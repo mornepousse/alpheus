@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/alpheus-common", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch"]
+members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch"]
 
 [workspace.package]
 version = "0.2.0"
@@ -10,6 +10,7 @@ license = "MIT"
 
 [workspace.dependencies]
 alpheus-common = { path = "crates/alpheus-common" }
+alpheus-center = { path = "crates/alpheus-center" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "1"

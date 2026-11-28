@@ -2,10 +2,10 @@
 //! commands are launched; nothing talks to the compositor directly, and
 //! nothing touches turning displays off.
 
-use alpheus::app::worker::{Domain, Op, fetch, perform};
-use alpheus::backends::{Backends, NodeRef, PowerAction};
-use alpheus::displays::{Plan, Step};
-use alpheus::exec::fake::FakeExecutor;
+use alpheus_center::app::worker::{Domain, Op, fetch, perform};
+use alpheus_center::backends::{Backends, NodeRef, PowerAction};
+use alpheus_center::displays::{Plan, Step};
+use alpheus_center::exec::fake::FakeExecutor;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -27,7 +27,7 @@ const ALLOWED: [&str; 12] = [
 /// The bug report's clipboard program, read from the config's default rather than spelled here: the
 /// daemon's guardrail keeps its name out of every test file, so that no test can start it by hand.
 fn copy_program() -> String {
-    alpheus::config::DiagnosticsConfig::default().copy.remove(0)
+    alpheus_center::config::DiagnosticsConfig::default().copy.remove(0)
 }
 
 /// The only `systemctl` lines the TUI's executor may run: the three power actions, the
@@ -53,8 +53,8 @@ fn systemctl_line_is_allowed(line: &str) -> bool {
 
 /// The diagnostics backend's reads and actions, all of them, on the fake executor.
 fn exercise_diagnostics(b: &Backends) {
-    use alpheus::backends::UnitAction;
-    use alpheus::diagnostics::query::{JournalQuery, Preset, Scope};
+    use alpheus_center::backends::UnitAction;
+    use alpheus_center::diagnostics::query::{JournalQuery, Preset, Scope};
     for scope in [Scope::System, Scope::User] {
         let _ = b.diagnostics.failed(scope);
         let _ = b.diagnostics.restarts(scope, 3);
@@ -205,7 +205,7 @@ fn systemctl_never_starts_stops_or_changes_the_environment() {
     ];
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
     let mut files = Vec::new();
-    for krate in ["alpheus", "alpheus-common"] {
+    for krate in ["alpheus", "alpheus-center", "alpheus-common"] {
         rs_files(&crates.join(krate).join("src"), &mut files);
     }
     let mut scanned = 0;
