@@ -6,7 +6,7 @@ read from their parsers.
 ## `alpheus` (the control center)
 
 ```
-alpheus [--terminal] [--tab <name>]
+alpheus [--terminal] [--tab <name>] [--preset <slug>]
 alpheus [--tab=<name>]
 alpheus --tab diagnostics --preset <slug>
 ```
