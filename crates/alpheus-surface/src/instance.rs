@@ -138,17 +138,20 @@ fn peer_is(s: &UnixStream, uid: u32) -> bool {
     r == 0 && cred.uid == uid
 }
 
-/// The line one connection sends: at most `MAX_LINE` and its newline, from our own user, within
-/// `READ_WAIT`. None for anything else.
+/// The line one connection sends: at most `MAX_LINE` bytes with its newline (`decode` refuses
+/// longer), from our own user, all of it within `READ_WAIT`. None for anything else.
 fn read_line(mut s: UnixStream, uid: u32) -> Option<String> {
     use std::io::Read;
     if !peer_is(&s, uid) {
         return None;
     }
-    s.set_read_timeout(Some(READ_WAIT)).ok()?;
+    let deadline = Instant::now() + READ_WAIT;
     let mut buf = [0u8; MAX_LINE + 1];
     let mut n = 0;
     while n < buf.len() && !buf[..n].contains(&b'\n') {
+        // The whole line shares the delay: a writer dripping bytes does not stretch it.
+        let left = deadline.checked_duration_since(Instant::now()).filter(|d| !d.is_zero())?;
+        s.set_read_timeout(Some(left)).ok()?;
         match s.read(&mut buf[n..]) {
             Ok(0) => break,
             Ok(k) => n += k,

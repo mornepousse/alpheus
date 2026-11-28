@@ -811,3 +811,9 @@ the pool are gone, the app and the fonts stay), then with the terminal ended and
 **10,568 KB** (anonymous 1,456 KB, peak RSS 13,828…14,400 KB). Hiding releases about 1.7 MB; the box
 made again is about 0.7 MB above its first one (the allocator keeps what the first walk grew). All
 three under the startup (15 MB) and steady (30 MB) budgets of a part that is not resident.
+
+Fix round 1 of Tasks 12 and 13 (hidden loop without timer, signals on a signalfd, terminal released
+on close), same walk, 3 runs: open 8,988 KB PSS, every tab visited 9,714…9,902 KB, tool running with
+the box hidden **8,074…8,114 KB** (anonymous 1,584…1,624 KB), box back 10,480…10,560 KB. The hidden
+figure is unchanged within the spread (8,142…8,146 KB before); what changes is that the hidden loop
+no longer wakes ten times a second nor runs the tab's reads (not measurable in PSS).

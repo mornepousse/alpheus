@@ -253,3 +253,24 @@ fn only_our_own_user_is_heard() {
     drop(owner);
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_writer_dripping_bytes_does_not_stretch_the_wait() {
+    let dir = temp_dir("drip");
+    let owner = first(claim(&dir, &Request::Toggle));
+    let mut s = UnixStream::connect(dir.join(SOCKET)).unwrap();
+    let drip = std::thread::spawn(move || {
+        for _ in 0..50 {
+            if s.write_all(b"t").is_err() {
+                return;
+            }
+            sleep(Duration::from_millis(3));
+        }
+    });
+    let t = Instant::now();
+    assert!(served(&owner).is_empty());
+    assert!(t.elapsed() < Duration::from_millis(100), "one deadline for the whole line: {:?}", t.elapsed());
+    drip.join().unwrap();
+    drop(owner);
+    let _ = fs::remove_dir_all(&dir);
+}
