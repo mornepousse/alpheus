@@ -129,6 +129,24 @@ fn the_tool_s_exit_re_reads_the_tab() {
     assert!(!h.tools(&mut a, &mut s, now()), "and nothing is left to do");
 }
 
+/// While the terminal runs and the box is hidden the tab is not polled; shown again it is.
+#[test]
+fn a_hidden_box_does_not_poll_its_tab() {
+    let (mut h, _fake) = hand();
+    let mut a = app(Tab::Sound);
+    let mut s = Events::default();
+    open_mixer(&mut a);
+    h.tools(&mut a, &mut s, now());
+    a.take_requests();
+    for secs in [3, 30, 300] {
+        a.on_tick(now() + std::time::Duration::from_secs(secs));
+    }
+    assert!(a.take_requests().is_empty(), "hidden: nothing read");
+    h.request(Request::Toggle, &mut a, &mut s, now());
+    a.on_tick(now() + std::time::Duration::from_secs(301));
+    assert!(!a.take_requests().is_empty(), "shown again: the tab is read on its period");
+}
+
 #[test]
 fn a_unit_s_terminal_that_ends_refreshes_without_a_toast() {
     let (mut h, fake) = hand();

@@ -477,3 +477,21 @@ fn center_super_a_while_hidden_shows_the_box_and_leaves_the_tool() {
     assert!(center.child.try_wait().unwrap().is_none());
     center.end();
 }
+
+/// Hidden, the loop sleeps without a timer: a stop signal must still end it (the signal interrupts
+/// the wait) with the same close, the tool's terminal left as it is.
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_a_stop_while_hidden_ends_the_surface() {
+    let sway = Sway::start("center-stop-hidden", 1);
+    let mut center = Center::start(&sway);
+    let e = expected();
+    wait_for_box(&sway, &e);
+    open_mixer(&sway);
+    let pid = fake_terminal_pid(&sway);
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "the box is hidden while the tool runs");
+    // SAFETY: SIGTERM to the pid of the program this test started (`Child::id`), not yet reaped.
+    unsafe { libc::kill(center.child.id() as i32, libc::SIGTERM) };
+    assert!(center.exit().is_some(), "the hidden surface ends on a stop");
+    end_fake_terminal(pid);
+}

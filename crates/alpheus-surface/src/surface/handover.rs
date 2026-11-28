@@ -89,7 +89,7 @@ impl Handovers {
             }
             let Running { what, .. } = self.running.take().expect("a running hand-over");
             screen.unwatch();
-            self.reveal(screen);
+            self.reveal(app, screen);
             match what {
                 HandOver::Tool(e) => app.external_done(e, Ok(()), now),
                 HandOver::Unit(job) => app.system_unit_returned(&job, now),
@@ -130,12 +130,14 @@ impl Handovers {
         }
         screen.hide();
         self.hidden = true;
+        app.set_hidden(true);
         self.running = Some(Running { child, what });
     }
 
     /// The box back on screen, if it was hidden.
-    fn reveal(&mut self, screen: &mut impl Screen) {
+    fn reveal(&mut self, app: &mut App, screen: &mut impl Screen) {
         if std::mem::take(&mut self.hidden) {
+            app.set_hidden(false);
             screen.show();
         }
     }
@@ -145,13 +147,13 @@ impl Handovers {
     pub fn request(&mut self, r: Request, app: &mut App, screen: &mut impl Screen, now: Instant) {
         match answer(r, self.hidden) {
             Answer::Close => app.should_quit = true,
-            Answer::Show => self.reveal(screen),
+            Answer::Show => self.reveal(app, screen),
             Answer::Switch(tab, preset) => {
                 app.go_tab(tab, now);
                 if let Some(preset) = preset {
                     open_preset(app, preset);
                 }
-                self.reveal(screen);
+                self.reveal(app, screen);
             }
         }
     }

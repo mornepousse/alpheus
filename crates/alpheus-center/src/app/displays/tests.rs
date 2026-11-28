@@ -291,6 +291,16 @@ fn the_countdown_follows_the_daemon() {
 }
 
 #[test]
+fn a_hidden_app_still_rolls_a_trial_back_at_its_deadline() {
+    let t0 = Instant::now();
+    let (mut a, _plan) = applied(t0);
+    a.set_hidden(true);
+    a.on_tick(later(t0, 15_000));
+    assert_eq!(sent(&mut a), vec![Op::RevertDisplays], "the deadline is kept while hidden");
+    assert_eq!(a.displays.trial, None);
+}
+
+#[test]
 fn automatic_rollback_after_fifteen_seconds() {
     let t0 = Instant::now();
     let (mut a, plan) = applied(t0);

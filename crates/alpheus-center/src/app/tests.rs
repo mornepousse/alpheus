@@ -525,3 +525,20 @@ fn an_empty_session_command_hides_its_power_action() {
     a.clamp_focus();
     assert_eq!(a.focus, 0);
 }
+
+/// A box hidden behind a tool's terminal reads nothing on its period; shown again, it does.
+#[test]
+fn a_hidden_app_does_not_refresh_its_tab() {
+    let t0 = Instant::now();
+    let mut a = ready_app();
+    a.go_tab(Tab::Sound, t0);
+    a.take_requests();
+    a.set_hidden(true);
+    for secs in [3, 10, 60, 600] {
+        a.on_tick(t0 + Duration::from_secs(secs));
+    }
+    assert!(a.take_requests().is_empty(), "hidden: no read");
+    a.set_hidden(false);
+    a.on_tick(t0 + Duration::from_secs(601));
+    assert!(!a.take_requests().is_empty(), "shown: the period runs again");
+}

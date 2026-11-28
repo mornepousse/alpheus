@@ -30,7 +30,7 @@ use alpheus_center::exec::SystemExecutor;
 use alpheus_center::ui::{self, HitMap};
 use alpheus_common::config::font::bar_font;
 use alpheus_common::config::terminals::launcher_terminals;
-use alpheus_common::shutdown::{STOP_REQUESTED, install_signals};
+use alpheus_common::shutdown::STOP_REQUESTED;
 use alpheus_paint::fonts::Fonts;
 use ratatui::Terminal;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
@@ -57,6 +57,13 @@ fn esc_closes(app: &App, key: &KeyEvent, repeat: bool) -> bool {
         && matches!(app.overlay, Overlay::None)
         && !app.search.editing
         && app.search.text.is_empty()
+}
+
+/// How long a turn waits for input. Hidden behind a tool's terminal nothing is polled: the socket,
+/// the terminal's pidfd and the compositor wake the loop, no timer does, except while a display
+/// trial counts down (its deadline must still fire the revert).
+fn wait_for(hidden: bool, trial_open: bool) -> Option<Duration> {
+    (!hidden || trial_open).then_some(TURN)
 }
 
 /// The window, its loop and the ratatui terminal over the surface's backend.
@@ -145,7 +152,7 @@ impl Front for SurfaceFront {
     }
 
     fn wait(&mut self, app: &mut App) -> io::Result<()> {
-        self.event_loop.dispatch(Some(TURN), &mut self.window).map_err(io::Error::other)?;
+        self.event_loop.dispatch(wait_for(self.hand.hidden(), app.trial_open()), &mut self.window).map_err(io::Error::other)?;
         self.window.after_dispatch();
         let now = Instant::now();
         for input in self.window.drain_inputs() {
@@ -191,7 +198,8 @@ fn listen(event_loop: &EventLoop<'static, Window>, owner: &Owner, into: Rc<RefCe
 /// Runs the control center as a layer-shell box until the user closes it or a stop signal arrives.
 /// `owner` is the lock and socket of the one surface (`instance`), held until the close begins.
 pub fn run_surface(options: Options, owner: Owner) -> io::Result<()> {
-    install_signals()?;
+    // Before any thread: the stop signals are read on the loop (`stop`), not in a handler.
+    let stop = super::stop::block()?;
     let dir = config_dir();
     let mut app = build_app(&dir, options.tab, Instant::now());
     if let Some(preset) = options.preset {
@@ -207,6 +215,7 @@ pub fn run_surface(options: Options, owner: Owner) -> io::Result<()> {
         app.warn(w);
     }
     let event_loop = EventLoop::try_new().map_err(|_| io::Error::other("no event loop"))?;
+    super::stop::install(&event_loop, &stop)?;
     let mut window = Window::connect(fonts, &event_loop).map_err(io::Error::other)?;
     window.show().map_err(io::Error::other)?;
     let Ok(terminal) = Terminal::new(SurfaceBackend::new(window.cells()));

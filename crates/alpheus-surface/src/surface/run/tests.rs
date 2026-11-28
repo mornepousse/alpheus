@@ -42,3 +42,13 @@ fn a_repeat_of_escape_never_closes_the_box() {
     assert!(!esc_closes(&a, &esc(), true), "a repeat on Home leaves the box open");
     assert!(esc_closes(&a, &esc(), false), "a fresh press on Home closes it");
 }
+
+/// Hidden, the loop sleeps until something wakes it; it keeps its 100 ms turn when the box is
+/// shown, and while a display trial counts down.
+#[test]
+fn a_hidden_loop_has_no_timer_unless_a_trial_counts_down() {
+    assert_eq!(wait_for(false, false), Some(TURN));
+    assert_eq!(wait_for(true, false), None);
+    assert_eq!(wait_for(true, true), Some(TURN));
+    assert_eq!(wait_for(false, true), Some(TURN));
+}
