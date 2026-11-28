@@ -101,12 +101,13 @@ outright read the comments too — and fails on a forbidden pattern.
 
 ## Crates
 
-One Cargo workspace, four crates:
+One Cargo workspace, five crates:
 
 | Crate | What it is | Does not depend on |
 |---|---|---|
 | `alpheus-common` | the shared foundation: the [executor](GLOSSARY.md#executor) (`exec`), configuration, theme model, the control center's backends (sound, network, Bluetooth, brightness, energy, power, displays, diagnostics), compositor detection and the launcher's wire protocol (which also carries the Displays tab's verbs) | ratatui, Wayland |
-| `alpheus` | the control center (ratatui) | Wayland |
+| `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a library: ratatui, no terminal handling, no Wayland | Wayland |
+| `alpheus` | the control center program (the binary; re-exports `alpheus-center`) | Wayland |
 | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) | ratatui |
 | `alpheus-launch` | a small client for the daemon's socket (`--toggle`, `--dmenu`, `--quick`, ...) | Wayland, fonts |
 
@@ -115,7 +116,7 @@ center re-exports the shared modules (`alpheus::backends`, `config`, `diagnostic
 `exec`).
 
 **Architecture invariant:** the foundation carries no display dependency
-(`the_foundation_carries_no_display_dependency`), the control center no Wayland
+(`the_foundation_carries_no_display_dependency`), the control center's state and drawing (`alpheus-center`) no Wayland
 (`the_tui_does_not_carry_wayland`), the daemon no ratatui (`the_daemon_does_not_carry_ratatui`),
 `alpheus-launch` only `alpheus-common` (`alpheus_launch_stays_tiny`), and the D-Bus library stays
 in the daemon (`dbus_stays_in_the_daemon`, `neither_zbus_nor_blocking_is_in_the_daemon`).
@@ -134,7 +135,7 @@ resources timer; `start_modules` and `start_sources` start what the configured m
 `App::stop` is set, then `shut_down`. The loop lives in `startup.rs`; `wayland.rs` holds `App` and
 the Wayland handlers.
 
-**The control center.** `crates/alpheus/src/main.rs` calls `app::run::run`, which builds the `App`,
+**The control center.** `crates/alpheus/src/main.rs` calls `app::run::run` (in `crates/alpheus-center/src`), which builds the `App`,
 starts the worker (`worker::spawn_with`) and loops: send the requests the `App` queued, draw
 (`ui::render`), wait up to 100 ms for an event, hand over the worker's answers, `App::on_tick`.
 
@@ -340,7 +341,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   `the_clipboard_selection_is_set_only_by_the_own_source`,
   `the_clipboard_sensitive_hint_type_is_never_received`.
 
-## The control center (`crates/alpheus/src`)
+## The control center (`crates/alpheus-center/src`)
 
 - **`app/`** is the state and logic: the `App` that every key, mouse event, worker answer and tick
   changes. `tab.rs` has one `TabSpec` per tab; each tab has `app/<tab>.rs` (items and keys) and
@@ -360,7 +361,7 @@ the polkit agent can ask (alpheus never runs `sudo` or `pkexec`); see
 **Architecture invariant:** `every_launched_command_is_on_the_allowlist`,
 `systemctl_never_starts_stops_or_changes_the_environment` and
 `the_source_never_talks_to_the_compositor_or_the_displays_directly`, in
-`crates/alpheus/tests/guardrails.rs`.
+`crates/alpheus-center/tests/guardrails.rs`.
 
 ## The foundation and the client
 
@@ -401,7 +402,7 @@ plus transient command reapers).
 ## Tests
 
 Unit tests sit beside the code. Guardrail tests read the *source files*
-(`crates/alpheus-daemon/tests/guardrails.rs`, `crates/alpheus/tests/guardrails.rs`,
+(`crates/alpheus-daemon/tests/guardrails.rs`, `crates/alpheus-center/tests/guardrails.rs`,
 `crates/alpheus-common/tests/boundaries.rs`). Integration tests use a private `dbus-daemon` (never
 the session or system bus), fake Hyprland and Mango sockets, a headless sway and fake `pw-dump` and
 MPRIS peers; those that need sway are `#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test)

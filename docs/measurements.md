@@ -540,3 +540,21 @@ release, `--include-ignored --test-threads=1`, each run under the memory lock, p
 The daemon reads the same to within the run-to-run noise of its per-source figures. The control
 center's two start and tab figures are equal; the figure after 20 cycles reads +4…+12 KB, inside the
 spread the test already shows between rounds (the base alone spans 4 KB), with no new code on that path.
+
+## The surface plan, Task 2: the control center's state and drawing in `alpheus-center`
+
+Same method as Task 1 (3 rounds alternated, release, memory lock, pc-simu, 2026-11-28), the test
+`the_control_center_stays_light_through_every_tab` only. The program is the same code behind a crate
+boundary; the stripped binary is the same size (2,061,312 B on both sides).
+
+| Control center | Base 38b79019 | Branch |
+|---|---|---|
+| PSS: start / every tab / after 20 more cycles | 3,530…3,534 / 3,754…3,758 / 3,850…3,858 KB | 3,534 (×3) / 3,818…3,822 / 3,914…3,922 KB |
+| anonymous: start / tabs / cycles | 708…712 / 868…872 / 964…972 KB | 712 / 868…872 / 964…972 KB |
+| peak RSS | 5,432…5,440 KB | 5,496…5,504 KB |
+
+Not equal, against what a pure move predicts: from the first tab visits the branch reads +64 KB of
+PSS (constant over the three rounds, start equal), and its anonymous memory is
+the same, so the difference is file-backed: the executable's pages that the tabs fault in (the
+crate split changes the symbol hashes and the code layout; the binary's size is unchanged). It stays
+inside the test's bounds and is not a leak (the cycles add the same ~100 KB on both sides).

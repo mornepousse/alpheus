@@ -1754,7 +1754,7 @@ Date: 2026-10-03 · Source: tests `tick_refreshes_home_every_second`, `tick_refr
 The first render never waits for a system tool: it is drawn at once and filled as the worker thread
 answers, so the window opens in under 100 ms even when every tool takes 500 ms to answer.
 
-Date: 2026-10-04 · Source: tests `first_render_under_100_ms_even_with_slow_tools`, `first_render_of_the_dashboard_under_100_ms_even_with_slow_tools` and `first_render_of_diagnostics_under_100_ms_even_with_slow_tools` (`crates/alpheus/tests/first_render.rs`)
+Date: 2026-10-04 · Source: tests `first_render_under_100_ms_even_with_slow_tools`, `first_render_of_the_dashboard_under_100_ms_even_with_slow_tools` and `first_render_of_diagnostics_under_100_ms_even_with_slow_tools` (`crates/alpheus-center/tests/first_render.rs`)
 
 ### The control center runs a fixed list of commands, and systemctl only to read, or to restart or clear a user unit
 
@@ -1764,7 +1764,7 @@ services, `show-environment` and `--version`, and, for the user manager only, re
 blocking or resetting its failed state: it never starts or stops a unit or changes the environment.
 Actions on a system unit never reach the executor: they run in the control center's own window.
 
-Date: 2026-10-04 · Source: tests `every_launched_command_is_on_the_allowlist`, `systemctl_never_starts_stops_or_changes_the_environment` and `the_systemctl_line_rule_itself_bites` (`crates/alpheus/tests/guardrails.rs`)
+Date: 2026-10-04 · Source: tests `every_launched_command_is_on_the_allowlist`, `systemctl_never_starts_stops_or_changes_the_environment` and `the_systemctl_line_rule_itself_bites` (`crates/alpheus-center/tests/guardrails.rs`)
 
 ### The control center draws its rail from 84 by 26 cells, and its dashboard from 64 by 20
 

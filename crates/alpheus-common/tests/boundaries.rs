@@ -48,7 +48,7 @@ fn the_foundation_carries_no_display_dependency() {
 
 #[test]
 fn the_tui_does_not_carry_wayland() {
-    let f = closure(&graph(), "alpheus");
+    let f = closure(&graph(), "alpheus-center");
     assert!(f.contains("alpheus-common") && f.contains("ratatui"), "{f:?}");
     // The displays tab talks to the daemon over its socket: no output protocol, no launch client.
     for forbidden in ["wayland-client", "smithay-client-toolkit", "cosmic-text", "wayland-protocols-wlr", "alpheus-launch"] {
@@ -69,7 +69,7 @@ fn the_daemon_does_not_carry_ratatui() {
 fn dbus_stays_in_the_daemon() {
     let g = graph();
     assert!(closure(&g, "alpheus-daemon").contains("dbus"), "the daemon reads the system bus");
-    for p in ["alpheus-common", "alpheus", "alpheus-launch"] {
+    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-launch"] {
         for krate in ["dbus", "dbus-crossroads"] {
             assert!(!closure(&g, p).contains(krate), "{p} pulls in {krate}");
         }
@@ -102,7 +102,7 @@ fn the_absence_check_bites_on_a_tree_with_zbus() {
 fn nucleo_stays_in_the_daemon() {
     let g = graph();
     assert!(closure(&g, "alpheus-daemon").contains("nucleo-matcher"), "the launcher ranks with nucleo-matcher");
-    for p in ["alpheus-common", "alpheus", "alpheus-launch"] {
+    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-launch"] {
         assert!(!closure(&g, p).contains("nucleo-matcher"), "{p} pulls in nucleo-matcher");
     }
 }

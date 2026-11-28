@@ -62,7 +62,7 @@
         default = self.packages.${pkgs.stdenv.hostPlatform.system}.alpheus;
         alpheus = paquet pkgs {
           pname = "alpheus";
-          tests = [ "alpheus" "alpheus-common" ];
+          tests = [ "alpheus" "alpheus-center" "alpheus-common" ];
           description = "TUI control center (sound, network, Bluetooth, power, displays, theme)";
         };
         alpheus-demon = paquet pkgs {
