@@ -729,6 +729,18 @@ pub fn daemon_binary() -> PathBuf {
     env::var_os("ALPHEUS_DEMON_UNDER_TEST").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_alpheus-demon")))
 }
 
+/// The control center under test: this workspace's `alpheus`, or the binary named by
+/// `ALPHEUS_CENTER_UNDER_TEST` (to measure another build on the same harness). A package's test
+/// cannot name another package's binary, so the default is the daemon's neighbour in the same target
+/// directory: `cargo build -p alpheus` first.
+pub fn center_binary() -> PathBuf {
+    env::var_os("ALPHEUS_CENTER_UNDER_TEST").map(PathBuf::from).unwrap_or_else(|| {
+        let binary = daemon_binary().with_file_name("alpheus");
+        assert!(binary.exists(), "{} is missing: run `cargo build -p alpheus` first", binary.display());
+        binary
+    })
+}
+
 /// `ALPHEUS_TEST_BASE_CONFIG=1`, set with `ALPHEUS_DEMON_UNDER_TEST` when that binary is a base
 /// build from before `[displays]`: the harness then leaves out the tables such a build does not
 /// know (bar.toml has `deny_unknown_fields`: one unknown table and the whole file is rejected,

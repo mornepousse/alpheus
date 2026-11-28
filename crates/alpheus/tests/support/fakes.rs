@@ -1,0 +1,76 @@
+//! The private-`PATH` fakes of the control center's tests: each tool a tab reads is a shell script
+//! that prints an anonymised fixture of `alpheus-common/tests/fixtures`, records its calls and
+//! fails anything it does not know, so no real session tool ever runs and nothing is changed.
+//! Included through `#[path]` by `memory.rs` and by the daemon crate's `center_surface.rs`.
+
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+
+const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-common/tests/fixtures");
+
+fn fixture(name: &str) -> String {
+    fs::read_to_string(Path::new(FIXTURES).join(name)).unwrap()
+}
+
+/// `text` as one single-quoted shell word.
+fn quoted(text: &str) -> String {
+    format!("'{}'", text.replace('\'', "'\\''"))
+}
+
+/// A fake `name` in `bin`: it appends `name` to `<bin>/calls` (which tabs were really visited),
+/// then for each (shell pattern over its arguments, output) prints the output with the shell's own
+/// `printf` (no other program, so PATH needs nothing else), and fails any other call, appending it
+/// to `<bin>/unexpected`: a write such as `wpctl set-volume` never succeeds, never reaches the real
+/// tool, and a read whose argv changed is caught instead of measuring an error screen.
+fn fake(bin: &Path, name: &str, answers: &[(&str, String)]) {
+    let calls = quoted(&bin.join("calls").display().to_string());
+    let unexpected = quoted(&bin.join("unexpected").display().to_string());
+    let mut script = format!(
+        "#!/bin/sh\n# Fake {name} of the control center's memory test: prints a fixture, changes nothing.\n\
+         printf '%s\\n' {name} >> {calls}\ncase \"$*\" in\n"
+    );
+    for (pattern, out) in answers {
+        script.push_str(&format!("  {pattern}) printf '%s' {} ;;\n", quoted(out)));
+    }
+    script.push_str(&format!("  *) printf '%s\\n' \"{name} $*\" >> {unexpected}; exit 1 ;;\nesac\n"));
+    let path = bin.join(name);
+    fs::write(&path, script).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+/// The reads every tab makes, answered from the fixtures.
+pub fn fake_tools(bin: &Path) {
+    fs::create_dir_all(bin).unwrap();
+    fake(bin, "wpctl", &[("'status'", fixture("wpctl-status.txt")), ("'get-volume @DEFAULT_AUDIO_SINK@'", "Volume: 0.45\n".into())]);
+    fake(bin, "nmcli", &[("'-t radio wifi'", "enabled\n".into()), ("*'connection show --active'", fixture("nmcli-active.txt"))]);
+    fake(
+        bin,
+        "bluetoothctl",
+        &[("'show'", fixture("bluetoothctl-show.txt")), ("'devices Connected'", fixture("bluetoothctl-devices.txt"))],
+    );
+    fake(bin, "brightnessctl", &[("'-m --class=backlight info'", "intel_backlight,backlight,600,60%,1000\n".into())]);
+    fake(bin, "powerprofilesctl", &[("'list'", fixture("powerprofilesctl-list.txt"))]);
+    fake(bin, "shell-ctl", &[("'dnd-status'", "off\n".into())]);
+    fake(
+        bin,
+        "systemctl",
+        &[
+            ("*'list-units --failed'*", fixture("diag-failed-system.json")),
+            ("*'list-units --type=service'*", fixture("diag-failed-system.json")),
+            ("*'show --property='*", fixture("diag-show-restarts.txt")),
+            ("*'show-environment'", fixture("diag-show-environment.txt")),
+            ("'--version'", "systemd 257 (257.6)\n".into()),
+        ],
+    );
+    fake(
+        bin,
+        "systemd-analyze",
+        &[
+            ("'time --no-pager'", "Startup finished in 2.1s (kernel) + 5.3s (userspace) = 7.4s\n".into()),
+            ("'blame --no-pager'", fixture("diag-blame.txt")),
+        ],
+    );
+    fake(bin, "coredumpctl", &[("'list '*", fixture("diag-coredumps.json"))]);
+    fake(bin, "journalctl", &[("*", fixture("diag-journal.jsonl"))]);
+}

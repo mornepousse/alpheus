@@ -43,7 +43,7 @@ use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, Instant};
 
 /// Maximum time a system command gets before being killed.
-const TOOL_TIMEOUT: Duration = Duration::from_secs(2);
+pub const TOOL_TIMEOUT: Duration = Duration::from_secs(2);
 
 /// Raised once `run` is done, cleanup included.
 static LOOP_DONE: AtomicBool = AtomicBool::new(false);
@@ -61,12 +61,12 @@ fn revert_on_close(app: &App, displays: &dyn Displays) {
 
 /// How long closing waits for a displays action still in the worker (a Keep pressed just before
 /// quitting, a try not answered yet) before deciding on the revert.
-const CLOSE_WAIT: Duration = Duration::from_secs(2);
+pub const CLOSE_WAIT: Duration = Duration::from_secs(2);
 
 /// Closing: what the app queued goes to the worker; a displays action still in flight is waited
 /// for, at most `wait`, so a Keep reaches the daemon and a try is not overtaken by the revert;
 /// then a trial still open is reverted.
-fn close(app: &mut App, tx: &Sender<Request>, rx: &Receiver<Update>, displays: &dyn Displays, wait: Duration) {
+pub fn close(app: &mut App, tx: &Sender<Request>, rx: &Receiver<Update>, displays: &dyn Displays, wait: Duration) {
     for r in app.take_requests() {
         let _ = tx.send(r);
     }
@@ -96,7 +96,7 @@ fn spawn_guard(exec: Arc<SystemExecutor>) {
 }
 
 /// Should the loop stop? ("q" or a stop signal received.)
-fn should_exit(app: &App, done: &AtomicBool) -> bool {
+pub fn should_exit(app: &App, done: &AtomicBool) -> bool {
     app.should_quit || done.load(Ordering::SeqCst)
 }
 
@@ -151,7 +151,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
 }
 
 /// Opens the Diag tab's journal on `preset`, as Enter on its chip does.
-fn open_preset(app: &mut App, preset: Preset) {
+pub fn open_preset(app: &mut App, preset: Preset) {
     app.diag_activate(DiagItem::Preset(preset));
 }
 
@@ -206,8 +206,14 @@ impl Drop for Cleanup {
 
 /// The tool backends, the session actions running the app's own `[quick]` commands: the Power tab
 /// shows the buttons of `app.session`, so what a button runs must come from the same value.
-fn backends_for(app: &App, exec: Arc<dyn crate::exec::Executor>, runtime_dir: std::path::PathBuf) -> Backends {
+pub fn backends_for(app: &App, exec: Arc<dyn crate::exec::Executor>, runtime_dir: std::path::PathBuf) -> Backends {
     Backends::system(exec, runtime_dir, app.session.clone())
+}
+
+/// What the worker's health checks read from the environment: the process's own. The one place
+/// besides `build_app` that reads it; the surface asks here too (the guardrail counts the reads).
+pub fn process_env() -> worker::Env {
+    Arc::new(|k| std::env::var_os(k))
 }
 
 /// Runs the control center until the user quits or a stop signal arrives.
@@ -220,7 +226,7 @@ pub fn run(options: Options) -> io::Result<()> {
     let exec = Arc::new(SystemExecutor::new(TOOL_TIMEOUT));
     let backends = backends_for(&app, exec.clone(), runtime_dir());
     let displays = backends.displays.clone();
-    let (tx, rx) = worker::spawn_with(backends, Arc::new(|k| std::env::var_os(k)));
+    let (tx, rx) = worker::spawn_with(backends, process_env());
     spawn_guard(exec.clone());
     let r = {
         let mut terminal = ratatui::init(); // also installs terminal restoration on panic
@@ -231,7 +237,108 @@ pub fn run(options: Options) -> io::Result<()> {
     r
 }
 
-/// The loop: see the header. It returns when `should_exit` says so; the `Cleanup` guard restores the
+/// The time a turn waits for input: the loop's only timer, so nothing wakes the process more often.
+pub const TURN: Duration = Duration::from_millis(100);
+
+/// What differs between the versions of the control center in a turn: how the screen is drawn, how
+/// an external tool takes the window, and how input is waited for. Everything else is `turn`.
+pub trait Front {
+    /// Draws the app's screen, keeping the regions it drew for the clicks `wait` hands over.
+    fn draw(&mut self, app: &App) -> io::Result<()>;
+    /// Opens the external tool the app asked for, if it did: true once it ran (the turn ends there).
+    fn tools(&mut self, app: &mut App) -> io::Result<bool>;
+    /// Waits up to `TURN` for input and gives it to the app.
+    fn wait(&mut self, app: &mut App) -> io::Result<()>;
+}
+
+/// How a turn ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Flow {
+    Continue,
+    /// The app was closed (`close` ran): the loop returns.
+    Done,
+}
+
+/// One turn of the loop, the same for the terminal and the surface: stop check (then `close`),
+/// the app's requests to the worker, the draw, the quit check (then `close`), the external tools,
+/// the wait for input, the worker's answers, `App::on_tick`.
+pub fn turn(
+    front: &mut impl Front,
+    app: &mut App,
+    stop: &AtomicBool,
+    tx: &Sender<Request>,
+    rx: &Receiver<Update>,
+    displays: &dyn Displays,
+) -> io::Result<Flow> {
+    if should_exit(app, stop) {
+        close(app, tx, rx, displays, CLOSE_WAIT);
+        return Ok(Flow::Done);
+    }
+    for r in app.take_requests() {
+        let _ = tx.send(r);
+    }
+    front.draw(app)?;
+    if app.should_quit {
+        close(app, tx, rx, displays, CLOSE_WAIT);
+        return Ok(Flow::Done);
+    }
+    if front.tools(app)? {
+        return Ok(Flow::Continue);
+    }
+    front.wait(app)?;
+    while let Ok(u) = rx.try_recv() {
+        app.on_update(u, Instant::now());
+    }
+    app.on_tick(Instant::now());
+    Ok(Flow::Continue)
+}
+
+/// The terminal: ratatui's, crossterm's input, and the external tools in its own window.
+struct TerminalFront<'a> {
+    terminal: &'a mut DefaultTerminal,
+    hits: ui::HitMap,
+}
+
+impl Front for TerminalFront<'_> {
+    fn draw(&mut self, app: &App) -> io::Result<()> {
+        self.terminal.draw(|f| self.hits = ui::render(f, app))?;
+        Ok(())
+    }
+
+    fn tools(&mut self, app: &mut App) -> io::Result<bool> {
+        if let Some(ext) = app.take_external() {
+            let r = external_tools::open(&mut CrosstermScreen, &mut ProcessLauncher, &app.external_argv(ext));
+            self.terminal.clear()?;
+            app.external_done(ext, r, Instant::now());
+            return Ok(true);
+        }
+        if let Some(job) = app.take_system_unit() {
+            // In the TUI's own window, never through the executor: systemd asks for the password
+            // on the terminal it is given.
+            let argv = App::system_unit_argv(&job);
+            let intro = App::system_unit_intro(&job);
+            let r = external_tools::open_noticed(&mut CrosstermScreen, &mut ProcessLauncher, &argv, &intro);
+            self.terminal.clear()?;
+            app.system_unit_done(&job, r, Instant::now());
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
+    fn wait(&mut self, app: &mut App) -> io::Result<()> {
+        if event::poll(TURN)? {
+            let now = Instant::now();
+            match event::read()? {
+                Event::Key(k) => app.on_key(k, now),
+                Event::Mouse(m) => app.on_mouse(m, &self.hits, now),
+                _ => {} // resize: redrawn on the next turn
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The loop: see the header. It returns when `turn` says `Done`; the `Cleanup` guard restores the
 /// terminal after it.
 fn event_loop(
     terminal: &mut DefaultTerminal,
@@ -240,49 +347,9 @@ fn event_loop(
     rx: &Receiver<Update>,
     displays: &dyn Displays,
 ) -> io::Result<()> {
-    loop {
-        if should_exit(&app, &STOP_REQUESTED) {
-            close(&mut app, tx, rx, displays, CLOSE_WAIT);
-            return Ok(()); // the Cleanup guard restores the terminal and kills the tools
-        }
-        for r in app.take_requests() {
-            let _ = tx.send(r);
-        }
-        let mut hits = ui::HitMap::default();
-        terminal.draw(|f| hits = ui::render(f, &app))?;
-        if app.should_quit {
-            close(&mut app, tx, rx, displays, CLOSE_WAIT);
-            return Ok(());
-        }
-        if let Some(ext) = app.take_external() {
-            let r = external_tools::open(&mut CrosstermScreen, &mut ProcessLauncher, &app.external_argv(ext));
-            terminal.clear()?;
-            app.external_done(ext, r, Instant::now());
-            continue;
-        }
-        if let Some(job) = app.take_system_unit() {
-            // In the TUI's own window, never through the executor: systemd asks for the password
-            // on the terminal it is given.
-            let argv = App::system_unit_argv(&job);
-            let intro = App::system_unit_intro(&job);
-            let r = external_tools::open_noticed(&mut CrosstermScreen, &mut ProcessLauncher, &argv, &intro);
-            terminal.clear()?;
-            app.system_unit_done(&job, r, Instant::now());
-            continue;
-        }
-        if event::poll(Duration::from_millis(100))? {
-            let now = Instant::now();
-            match event::read()? {
-                Event::Key(k) => app.on_key(k, now),
-                Event::Mouse(m) => app.on_mouse(m, &hits, now),
-                _ => {} // resize: redrawn on the next turn
-            }
-        }
-        while let Ok(u) = rx.try_recv() {
-            app.on_update(u, Instant::now());
-        }
-        app.on_tick(Instant::now());
-    }
+    let mut front = TerminalFront { terminal, hits: ui::HitMap::default() };
+    while turn(&mut front, &mut app, &STOP_REQUESTED, tx, rx, displays)? == Flow::Continue {}
+    Ok(()) // the Cleanup guard restores the terminal and kills the tools
 }
 
 #[cfg(test)]
@@ -527,5 +594,81 @@ mod tests {
         done.store(false, Ordering::SeqCst);
         a.should_quit = true;
         assert!(should_exit(&a, &done));
+    }
+
+    /// A front that only writes down what the turn asks of it, and what the worker had been sent
+    /// when the draw came.
+    type Log = std::rc::Rc<std::cell::RefCell<Vec<String>>>;
+
+    struct Probe {
+        log: Log,
+        sent: Receiver<Request>,
+        tool: bool,
+        quit_on_wait: bool,
+    }
+
+    impl Front for Probe {
+        fn draw(&mut self, _: &App) -> io::Result<()> {
+            let n = self.sent.try_iter().count();
+            self.log.borrow_mut().push(format!("draw after {n} requests"));
+            Ok(())
+        }
+        fn tools(&mut self, _: &mut App) -> io::Result<bool> {
+            self.log.borrow_mut().push("tools".into());
+            Ok(self.tool)
+        }
+        fn wait(&mut self, app: &mut App) -> io::Result<()> {
+            self.log.borrow_mut().push("wait".into());
+            app.should_quit = self.quit_on_wait;
+            Ok(())
+        }
+    }
+
+    fn probe(tool: bool, quit_on_wait: bool) -> (Probe, Sender<Request>, Receiver<Update>, Log) {
+        let (tx, sent) = std::sync::mpsc::channel::<Request>();
+        let (_up, rx) = std::sync::mpsc::channel::<Update>();
+        let log = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        (Probe { log: log.clone(), sent, tool, quit_on_wait }, tx, rx, log)
+    }
+
+    /// The surface and the terminal run the same `turn`: requests go to the worker before the
+    /// draw, a stop closes before anything is drawn, a tool ends the turn before the wait.
+    #[test]
+    fn the_surface_turn_is_the_terminal_turn() {
+        let t0 = Instant::now();
+        let never = AtomicBool::new(false);
+        let fake = FakeDisplays::default();
+
+        // The app's queued requests reach the worker before the draw; the wait comes last.
+        let (mut front, tx, rx, log) = probe(false, false);
+        let mut a = ready_app();
+        a.go_tab(Tab::Sound, t0);
+        assert_eq!(turn(&mut front, &mut a, &never, &tx, &rx, &fake).unwrap(), Flow::Continue);
+        let seen = log.borrow().clone();
+        assert!(seen[0].starts_with("draw after ") && seen[0] != "draw after 0 requests", "{seen:?}");
+        assert_eq!(seen[1..], ["tools", "wait"]);
+
+        // A tool that ran ends the turn: no wait.
+        let (mut front, tx, rx, log) = probe(true, false);
+        assert_eq!(turn(&mut front, &mut ready_app(), &never, &tx, &rx, &fake).unwrap(), Flow::Continue);
+        assert_eq!(log.borrow()[1..], ["tools"]);
+
+        // A quit asked for during the wait: the next turn closes before it draws.
+        let (mut front, tx, rx, log) = probe(false, true);
+        let mut a = ready_app();
+        assert_eq!(turn(&mut front, &mut a, &never, &tx, &rx, &fake).unwrap(), Flow::Continue);
+        assert_eq!(turn(&mut front, &mut a, &never, &tx, &rx, &fake).unwrap(), Flow::Done);
+        assert_eq!(log.borrow().len(), 3, "nothing drawn after the quit: {:?}", log.borrow());
+
+        // A stop (a signal) with a trial open: the close reverts it, and nothing was drawn.
+        let (mut front, tx, rx, log) = probe(false, false);
+        let mut a = ready_app();
+        a.go_tab(Tab::Displays, t0);
+        a.toggle_output("HDMI-A-1", t0);
+        let stop = AtomicBool::new(true);
+        let fake = FakeDisplays::default();
+        assert_eq!(turn(&mut front, &mut a, &stop, &tx, &rx, &fake).unwrap(), Flow::Done);
+        assert!(log.borrow().is_empty(), "closed before the draw: {:?}", log.borrow());
+        assert_eq!(fake.calls(), vec!["revert"]);
     }
 }

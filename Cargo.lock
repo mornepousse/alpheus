@@ -32,6 +32,7 @@ dependencies = [
  "alpheus-paint",
  "libc",
  "ratatui",
+ "smithay-client-toolkit",
  "xkeysym",
 ]
 

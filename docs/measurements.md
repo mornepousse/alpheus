@@ -729,3 +729,35 @@ PSS at start reads +72…76 KB (constant over the three rounds) while the anonym
 within the spread (+0…4 KB): a shift in the executable's file-backed pages, as after the crate split
 (Tasks 2 to 4), and the figure is back to +12…16 KB once the tabs have been visited. Nothing the
 terminal path runs reads the new code.
+
+## The surface plan, Task 11: the window and the loop
+
+`the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock, pc-simu,
+2026-11-28, 3 rounds alternated, base 38b79019 against the branch). This is the task that links the
+Wayland half into `alpheus`: smithay-client-toolkit, the calloop loop, cosmic-text and the font
+stack (through `alpheus-paint`) and `libxkbcommon.so.0`, loaded at start by the dynamic linker even
+when the terminal version runs. The binary goes from 2.06 MB to 4.86 MB.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,505…3,509 / 3,729 (×3) / 3,829…3,833 KB | 4,439…4,443 / 4,727 (×3) / 4,827…4,835 KB |
+| anonymous at start / tabs / cycles | 708…712 / 868 (×3) / 968…972 KB | 860…864 / 1,020 (×3) / 1,120…1,128 KB |
+| peak RSS | 5,432…5,436 KB | 6,428…6,436 KB |
+
+The terminal version now costs about +0.94 MB of PSS at start and +1.0 MB after the tabs
+(+152 KB of it anonymous: relocations of the larger binary), a constant offset over the three
+rounds, not noise: the dynamic libraries and the code the terminal never runs are mapped and
+relocated at start. Still under the test's bounds (8 MB PSS, 11 MB peak). Before this task the
+branch was +72 KB at start (Task 10).
+
+The surface itself, measured by hand (the headless sway of `tests/center_surface.rs`, release
+builds, 3 runs; Task 15 automates it): open and painted, then every tab visited with the keys and
+back to Home, then closed with `q`.
+
+| | PSS | anonymous | file-backed | peak RSS |
+|---|---|---|---|---|
+| open and painted | 9,266…9,270 KB | 1,120…1,124 KB | 6,454 KB | 13,024…13,028 KB |
+| every tab visited | 9,984…10,044 KB | 1,496…1,556 KB | 6,796 KB | 13,880…13,940 KB |
+
+Within the startup (15 MB) and steady (30 MB) budgets of a part that is not resident; most of it is
+file-backed pages (the fonts and libraries mapped), and the process is gone after the close.

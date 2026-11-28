@@ -142,3 +142,11 @@ fn bold_and_underline_carry_over() {
     let s = cell_style(&cell(Color::Reset, Color::Reset, Modifier::empty()), &t);
     assert!(!s.bold && !s.underline);
 }
+
+#[test]
+fn the_border_is_the_bars_own() {
+    let roles = Roles { fg_dim: Rgb(200, 100, 50), bar_bg: Rgb(10, 20, 30), ..Roles::default() };
+    assert_eq!(border(&Theme::from(roles)), roles.border_over(roles.bar_bg));
+    let d = Roles::default();
+    assert_eq!(border(&Theme::default()), d.border_over(d.bar_bg));
+}

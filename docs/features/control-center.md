@@ -24,6 +24,37 @@ The next section, "How it is built (the whole program)", describes what every ta
 loop, the worker thread, the refresh rule, the keymap, the theme and the drawing. The sections
 after it are one per tab.
 
+## Two versions, one program
+
+The same `alpheus` runs in two ways, and what it shows and does is the same in both: the `App` and
+`ui/` are shared, only the window and the input differ.
+
+| | Terminal | Surface |
+|---|---|---|
+| Opens when | standard input and output are a terminal, or `--terminal` is given | neither is (a key binding, a launcher entry, a script): the environment never decides, so a `WAYLAND_DISPLAY` inherited over SSH does not turn a terminal into a surface |
+| Window | the terminal's own | a centred layer-shell box on the `Overlay` layer, 87 × 26 cells (fewer on an output too small for it), with exclusive keyboard focus; the bar's font and the theme's colours |
+| Instances | as many as are started | one: a second start toggles the box, or switches its tab with `--tab` (`docs/cli.md`) |
+| Closes on | `q`, a stop signal | `q`, `Esc` on Home with nothing to go back from, a click outside the box, a stop signal |
+| Keys and clicks | crossterm's | Wayland's, turned into the same events (`surface/input.rs`): the `App` cannot tell them apart |
+
+A transparent scrim covers each output, so a click outside the box closes it. When the output the
+box is on changes scale or mode (a display trial from the Displays tab, a plugged screen) the box is
+fitted and painted again at the new scale. The surface repaints only when a turn changed a cell, or
+the window itself needs it (a configure, a scale change): a turn that changed nothing paints and
+commits nothing, and the loop wakes at most every 100 ms, as the terminal's does. Closing runs the
+terminal's `close` (queued requests sent, up to two seconds for a displays action, an open display
+trial reverted), then the process ends: nothing stays resident.
+
+The box stays open when it loses the keyboard focus (another exclusive layer opening over it), as the
+terminal window stays open when unfocused *(a choice of the implementation, to be confirmed by the
+owner)*. External tools (a terminal for a journal, a unit's `systemctl`) come with the surface's tool
+window, not yet.
+
+How it is built: `crates/alpheus/src/surface/` (`window.rs` the Wayland side, `run.rs` the loop,
+`backend.rs` and `colors.rs` the painting of ratatui's cells through `alpheus-paint`, `geometry.rs`
+the box, `input.rs` the events); the loop's turn, `turn` in `alpheus-center`'s `app/run.rs`, is the
+one the terminal runs.
+
 ## Keys, layout and shapes at a glance
 
 | Key | Action |
@@ -32,7 +63,7 @@ after it are one per tab.
 | `Ctrl+P` | command palette (fuzzy search) |
 | `/`, `Ctrl+F` | search a list |
 | `F1`, `?` | help |
-| `Esc` | go back; `q` quits |
+| `Esc` | go back (on the surface, also closes the box from Home); `q` quits |
 
 `alpheus --tab <name>` opens directly on a tab (`home`, `sound`, `network`, `bluetooth`, `power`,
 `displays`, `appearance`, `diagnostics`; `theme` is accepted for `appearance`, `diag` for

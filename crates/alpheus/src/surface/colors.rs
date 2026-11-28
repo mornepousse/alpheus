@@ -6,7 +6,7 @@
 //! only ever sees a foreground, a background, bold and underline.
 
 use alpheus_center::theme::Theme;
-use alpheus_common::theme::Rgb;
+use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::cells::CellStyle;
 use alpheus_paint::pixels::mix;
 use ratatui::buffer::Cell;
@@ -28,6 +28,13 @@ fn role(theme: &Theme, pick: fn(&Theme) -> Color) -> Rgb {
             _ => Rgb(0, 0, 0),
         },
     }
+}
+
+/// The colour of the box's frame: the theme's `fg_dim` at 40 % over its screen, as every boxed
+/// surface of the bar draws it (`Roles::border_over`; a `Theme` keeps the two roles it needs).
+pub fn border(theme: &Theme) -> Rgb {
+    let roles = Roles { fg_dim: role(theme, |t| t.muted), ..Roles::default() };
+    roles.border_over(role(theme, |t| t.bg))
 }
 
 /// `c` as RGB on `side`, the named and indexed colours through the theme's roles.

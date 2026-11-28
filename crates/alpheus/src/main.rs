@@ -9,22 +9,35 @@
 //!
 //! See: docs/cli.md (the options and the exit codes), docs/features/control-center.md.
 
-use alpheus::mode::{Mode, choose, parse_cli, stdio_is_tty};
+use alpheus::instance::{Claim, claim, dir, request_for};
+use alpheus::mode::{Cli, Mode, choose, parse_cli, stdio_is_tty};
+use alpheus::surface::run::run_surface;
 
 fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match parse_cli(&args) {
         Ok(cli) => match choose(stdio_is_tty(), &cli) {
             Mode::Terminal => alpheus::app::run::run(cli.options),
-            // The surface arrives with its Wayland half; until then there is none.
-            Mode::Surface => {
-                eprintln!("alpheus: no Wayland layer-shell, run it from a terminal");
-                std::process::exit(1);
-            }
+            Mode::Surface => surface(cli, &args),
         },
         Err(m) => {
             eprintln!("alpheus: {m}");
             std::process::exit(2);
+        }
+    }
+}
+
+/// The surface: the one instance runs it, a second start hands its request to the first and ends.
+fn surface(cli: Cli, args: &[String]) -> std::io::Result<()> {
+    let tab_given = args.iter().any(|a| a == "--tab" || a.starts_with("--tab="));
+    match claim(&dir(), &request_for(&cli, tab_given)) {
+        Ok(Claim::First(owner)) => run_surface(cli, owner),
+        Ok(Claim::Sent) => Ok(()),
+        Err(e) => {
+            // Fixed words: neither a path nor the system's text.
+            let why = if e.kind() == std::io::ErrorKind::TimedOut { "the running control center did not answer" } else { "cannot start" };
+            eprintln!("alpheus: {why}");
+            std::process::exit(1);
         }
     }
 }

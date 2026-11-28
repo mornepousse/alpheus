@@ -1,0 +1,286 @@
+//! The control center as a layer-shell box, end to end: the real `alpheus` (no terminal, so the
+//! surface) on a disposable headless sway, its keys sent by wtype, its clicks by the harness's
+//! virtual pointer, its pixels read back with grim.
+//!
+//! Nothing touches the session: a temporary run directory, a cleared environment, and a PATH made of
+//! this test's fake tools alone (`crates/alpheus/tests/support/fakes.rs`, the fixtures of
+//! `alpheus-common`). The box is found on the screenshot by its theme: the colours file gives it a
+//! `bg` the output never has. Build the binary first: `cargo build -p alpheus`.
+
+mod common;
+
+#[path = "../../alpheus/tests/support/fakes.rs"]
+mod fakes;
+
+use alpheus_common::config::font::bar_font;
+use alpheus_paint::fonts::Fonts;
+use alpheus_paint::frame::Frame;
+use alpheus_paint::overlay::box_size;
+use common::{GroupChild, OUTPUT_SIZE, Ppm, Sway, center_binary, wtype};
+use std::cell::Cell;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+use std::process::{Command, ExitStatus, Stdio};
+use std::time::{Duration, Instant};
+use std::{env, fs, thread};
+
+const DELAY: Duration = Duration::from_secs(15);
+/// The bar's default row height, logical px (`surface::window::ROW_HEIGHT`).
+const ROW_HEIGHT: u32 = 22;
+const CELLS: (u16, u16) = (87, 26);
+/// The theme's `bg`, which no pixel of an empty output has.
+const BG: [u8; 3] = [0x10, 0x20, 0x30];
+const COLORS: &str = "bg = \"#102030\"\nfg = \"#e0e0e0\"\naccent = \"#ffaa00\"\nmuted = \"#808080\"\nsurface = \"#203040\"\nerror = \"#ff5555\"\nok = \"#55ff55\"\n";
+
+/// The control center in its own process group, on `sway`; killed with the group on drop.
+struct Center {
+    child: GroupChild,
+}
+
+impl Center {
+    fn start(sway: &Sway) -> Center {
+        Center { child: GroupChild::spawn(&mut Center::command(sway)) }
+    }
+
+    /// The command, its environment cleared and made of this test's own directories.
+    fn command(sway: &Sway) -> Command {
+        let home = &sway.runtime;
+        let config = home.join("config/alpheus");
+        fs::create_dir_all(&config).unwrap();
+        fs::write(config.join("colors.toml"), COLORS).unwrap();
+        let bin = home.join("bin");
+        fakes::fake_tools(&bin);
+        let no_bus = format!("unix:path={}", home.join("no-bus").display());
+        let mut command = Command::new(center_binary());
+        command
+            .env_clear()
+            .env("PATH", &bin)
+            .env("HOME", home)
+            .env("XDG_RUNTIME_DIR", home)
+            .env("XDG_CONFIG_HOME", home.join("config"))
+            .env("XDG_DATA_HOME", home.join("data"))
+            .env("XDG_STATE_HOME", home.join("state"))
+            .env("XDG_CACHE_HOME", home.join("cache"))
+            .env("WAYLAND_DISPLAY", &sway.wayland)
+            .env("DBUS_SESSION_BUS_ADDRESS", &no_bus)
+            .env("DBUS_SYSTEM_BUS_ADDRESS", &no_bus)
+            .env("ALPHEUS_POLICES", env::var_os("ALPHEUS_POLICES").unwrap_or_default())
+            .stdin(Stdio::null())
+            .stdout(Stdio::null());
+        command
+    }
+
+    /// Waits for the process to end, 15 s at most; None if it is still there.
+    fn exit(&mut self) -> Option<ExitStatus> {
+        let t = Instant::now();
+        while t.elapsed() < DELAY {
+            if let Some(status) = self.child.try_wait().unwrap() {
+                return Some(status);
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        None
+    }
+
+    /// Whether anything of this test's process group is left: `pgrep -g` on the group the child leads.
+    fn group_is_empty(&self) -> bool {
+        let pgid = self.child.id().to_string();
+        !Command::new("pgrep").args(["-g", &pgid]).stdout(Stdio::null()).status().unwrap().success()
+    }
+}
+
+/// What the box must be on a 1280 × 720 output at scale 1, from the same font the program loads.
+struct Expected {
+    size: (u32, u32),
+    frame: Frame,
+    advance: f32,
+}
+
+fn expected() -> Expected {
+    let (mut fonts, _) = Fonts::load(&bar_font(Path::new("/nonexistent")).0, ROW_HEIGHT).expect("a monospace font");
+    let frame = fonts.frame(1);
+    let advance = fonts.advance(1);
+    let size = box_size(CELLS.0, CELLS.1, advance, ROW_HEIGHT, 1, &frame);
+    assert!(size.0 <= OUTPUT_SIZE.0 && size.1 <= OUTPUT_SIZE.1, "the output has room for the box: {size:?}");
+    Expected { size, frame, advance }
+}
+
+/// The rectangle of the pixels that are not the empty output's black: (left, top, width, height).
+fn bounds(s: &Ppm) -> Option<(u32, u32, u32, u32)> {
+    let (mut x0, mut y0, mut x1, mut y1) = (u32::MAX, u32::MAX, 0, 0);
+    for y in 0..s.height {
+        for x in 0..s.width {
+            if s.at(x, y) != Some([0, 0, 0]) {
+                (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
+            }
+        }
+    }
+    (x0 != u32::MAX).then(|| (x0, y0, x1 - x0 + 1, y1 - y0 + 1))
+}
+
+/// Waits for the box, and returns its place.
+fn wait_for_box(sway: &Sway, e: &Expected) -> (u32, u32) {
+    let found = Cell::new(None);
+    let shown = sway.wait_for_screen("HEADLESS-1", |s| {
+        found.set(bounds(s).filter(|b| (b.2, b.3) == e.size));
+        found.get().is_some()
+    });
+    assert!(shown, "the box never showed at {:?}", e.size);
+    let (x, y, ..) = found.get().unwrap();
+    (x, y)
+}
+
+/// The pixel at the middle of cell (`column`, `row`) of a box whose corner is at `origin`.
+fn cell_xy(e: &Expected, origin: (u32, u32), column: u16, row: u16) -> (u32, u32) {
+    let frame = e.frame.fitted(CELLS, e.advance, ROW_HEIGHT, e.size);
+    let x = origin.0 + frame.side + (f32::from(column) * e.advance + e.advance / 2.0) as u32;
+    let y = origin.1 + frame.top + u32::from(row) * ROW_HEIGHT + ROW_HEIGHT / 2;
+    (x, y)
+}
+
+/// The rail's cell of the tab at `index` (one blank cell after its name, before its number).
+fn rail_cell(index: u16) -> (u16, u16) {
+    (12, 5 + 2 * index)
+}
+
+fn colour_at(sway: &Sway, at: (u32, u32)) -> [u8; 3] {
+    sway.screenshot("HEADLESS-1").and_then(|s| s.at(at.0, at.1)).expect("a screenshot")
+}
+
+/// Sends `keys` to the box: the virtual keyboard exists only while wtype runs, and the box binds its own
+/// as the capability appears, so the key waits a moment.
+fn keys(sway: &Sway, args: &[&str]) {
+    let mut all = vec!["-s", "400"];
+    all.extend_from_slice(args);
+    assert!(wtype(sway, &all).success(), "wtype");
+}
+
+/// `keys`, with wtype staying a while after the last key: its virtual keyboard, the box's only one,
+/// is still there when the box closes, as it is when a person's keyboard is.
+fn keys_then_hold(sway: &Sway, args: &[&str]) {
+    let mut all = args.to_vec();
+    all.extend(["-s", "2000"]);
+    keys(sway, &all);
+}
+
+/// The Home tab is the active one at first: its rail entry has the `accent_container` fill, the
+/// Network one has not; on `s` the two have swapped when Network is.
+fn tabs_swapped(s: &Ppm, e: &Expected, origin: (u32, u32), before: ([u8; 3], [u8; 3])) -> bool {
+    let home = cell_xy(e, origin, rail_cell(0).0, rail_cell(0).1);
+    let network = cell_xy(e, origin, rail_cell(2).0, rail_cell(2).1);
+    s.at(home.0, home.1) == Some(before.1) && s.at(network.0, network.1) == Some(before.0)
+}
+
+/// The Home and Network rail cells' colours as they are on the first screen.
+fn rail_colours(sway: &Sway, e: &Expected, origin: (u32, u32)) -> ([u8; 3], [u8; 3]) {
+    let home = cell_xy(e, origin, rail_cell(0).0, rail_cell(0).1);
+    let network = cell_xy(e, origin, rail_cell(2).0, rail_cell(2).1);
+    let colours = (colour_at(sway, home), colour_at(sway, network));
+    assert_ne!(colours.0, colours.1, "the active tab is told from the others by its fill");
+    colours
+}
+
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_opens_centred_at_87_by_26_cells() {
+    let sway = Sway::start("center-open", 1);
+    let _center = Center::start(&sway);
+    let e = expected();
+    let (x, y) = wait_for_box(&sway, &e);
+    // The theme's bg is what the box is made of.
+    let s = sway.screenshot("HEADLESS-1").unwrap();
+    let inside = (x + e.size.0 / 2, y + e.size.1 - 3);
+    assert!((0..e.size.0).any(|dx| s.at(x + dx, inside.1) == Some(BG)), "the box is painted in the theme's bg");
+    let centre = (i64::from(x) * 2 + i64::from(e.size.0), i64::from(y) * 2 + i64::from(e.size.1));
+    let output = (i64::from(OUTPUT_SIZE.0), i64::from(OUTPUT_SIZE.1));
+    assert!((centre.0 - output.0).abs() <= 2 && (centre.1 - output.1).abs() <= 2, "centred: box at {x},{y} of {:?}", e.size);
+}
+
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_a_key_switches_tab() {
+    let sway = Sway::start("center-key", 1);
+    let _center = Center::start(&sway);
+    let e = expected();
+    let origin = wait_for_box(&sway, &e);
+    let before = rail_colours(&sway, &e, origin);
+    // "3" is the Network tab's own key.
+    keys(&sway, &["3"]);
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| tabs_swapped(s, &e, origin, before)), "the rail's fill never moved to Network");
+}
+
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_a_click_on_the_rail_switches_tab() {
+    let sway = Sway::start("center-click-rail", 1);
+    let _center = Center::start(&sway);
+    let e = expected();
+    let origin = wait_for_box(&sway, &e);
+    let before = rail_colours(&sway, &e, origin);
+    let (x, y) = cell_xy(&e, origin, 4, rail_cell(2).1);
+    sway.click(x, y, "button1");
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| tabs_swapped(s, &e, origin, before)), "the click on Network did nothing");
+}
+
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_a_click_outside_closes() {
+    let sway = Sway::start("center-click-outside", 1);
+    let mut center = Center::start(&sway);
+    let e = expected();
+    wait_for_box(&sway, &e);
+    sway.click(5, 5, "button1");
+    assert_eq!(center.exit().and_then(|s| s.code()), Some(0), "a click outside ends the process, successfully");
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "nothing of the box is left on the screen");
+    assert!(center.group_is_empty());
+}
+
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_escape_closes() {
+    let sway = Sway::start("center-escape", 1);
+    let mut center = Center::start(&sway);
+    let e = expected();
+    wait_for_box(&sway, &e);
+    keys_then_hold(&sway, &["-k", "Escape"]);
+    assert_eq!(center.exit().and_then(|s| s.code()), Some(0), "Esc on the root ends the process, successfully");
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "nothing of the box is left on the screen");
+}
+
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_no_process_remains() {
+    let sway = Sway::start("center-no-process", 1);
+    let mut center = Center::start(&sway);
+    let e = expected();
+    wait_for_box(&sway, &e);
+    assert!(!center.group_is_empty(), "the check sees the running process");
+    keys_then_hold(&sway, &["q"]);
+    assert_eq!(center.exit().and_then(|s| s.code()), Some(0));
+    assert!(center.group_is_empty(), "nothing of the control center's group is left");
+    // The harness's own file is gone with it: no socket left in the runtime directory.
+    let socket = sway.runtime.join("alpheus/control-center.sock");
+    assert!(!socket.exists(), "the socket is removed on close");
+    assert!(fs::metadata(sway.runtime.join("alpheus")).is_ok_and(|m| m.permissions().mode() & 0o777 == 0o700));
+}
+
+/// A keyboard that goes (wtype's virtual one ends with each call) and comes back is bound again,
+/// and the box still closes cleanly with the last one in place.
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_a_keyboard_that_comes_back_still_types() {
+    let sway = Sway::start("center-keyboard-back", 1);
+    let mut center = Center::start(&sway);
+    let e = expected();
+    let origin = wait_for_box(&sway, &e);
+    let first = rail_colours(&sway, &e, origin);
+    // Held past the key repeat's delay, so the keyboard goes with its repeat timer long gone: the
+    // compositor's `delete_id` then reads the last reference inside the loop's dispatch (`Window::retire`).
+    keys_then_hold(&sway, &["3"]);
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| tabs_swapped(s, &e, origin, first)), "the first keyboard's key did nothing");
+    keys_then_hold(&sway, &["1"]);
+    let home = cell_xy(&e, origin, rail_cell(0).0, rail_cell(0).1);
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(home.0, home.1) == Some(first.0)), "the second keyboard's key did nothing");
+    keys_then_hold(&sway, &["q"]);
+    assert_eq!(center.exit().and_then(|s| s.code()), Some(0), "closed with the third keyboard still there");
+}
