@@ -56,6 +56,23 @@ fn the_tui_does_not_carry_wayland() {
     }
 }
 
+/// The terminal control center is the `alpheus` program, and the layer-shell surface another one
+/// (`alpheus-surface`, which `alpheus` execs without a TTY): the terminal version must not pay for
+/// the surface, neither in its binary nor in its libraries (owner's decision, 2026-11-28).
+#[test]
+fn the_terminal_binary_does_not_carry_the_surface() {
+    let g = graph();
+    let f = closure(&g, "alpheus");
+    assert!(f.contains("alpheus-center") && f.contains("ratatui"), "{f:?}");
+    for forbidden in
+        ["alpheus-surface", "alpheus-paint", "cosmic-text", "wayland-client", "smithay-client-toolkit", "calloop-wayland-source", "xkeysym"]
+    {
+        assert!(!f.contains(forbidden), "the terminal binary pulls in {forbidden}");
+    }
+    let s = closure(&g, "alpheus-surface");
+    assert!(s.contains("alpheus-center") && s.contains("smithay-client-toolkit") && s.contains("alpheus-paint"), "{s:?}");
+}
+
 #[test]
 fn the_daemon_does_not_carry_ratatui() {
     let f = closure(&graph(), "alpheus-daemon");
