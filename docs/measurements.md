@@ -558,3 +558,32 @@ PSS (constant over the three rounds, start equal), and its anonymous memory is
 the same, so the difference is file-backed: the executable's pages that the tabs fault in (the
 crate split changes the symbol hashes and the code layout; the binary's size is unchanged). It stays
 inside the test's bounds and is not a leak (the cycles add the same ~100 KB on both sides).
+
+## The surface plan, Task 3: fonts, glyphs and pixel primitives in `alpheus-paint`
+
+The same code behind a crate boundary (pc-simu, release, `nice -n 19`, memory lock, 2026-11-28),
+base 38b79019 against the branch, alternated: round 1 is the whole `memory` suite (111 tests, all
+pass on both sides, 2,636 s and 2,639 s); rounds 2 and 3 are the 11 tests that read start-up and
+per-style PSS (`pss_under_budget_and_stable`, `default_bar_at_start`, `startup_pss_per_style`,
+`startup_pss_per_backend`, `fallback_font_pss_cost`, `launcher_open_close_cycles_no_growth`,
+`popups_free_everything_on_close`, `style_switches_no_growth`, `theme_reloads_no_growth`,
+`startup_pss_with_the_tray_under_15_mb`, `osd_pss_idle_shown_and_gone`), again 3 rounds a side.
+The stripped `alpheus-demon` grows from 9,057,208 B to 9,077,688 B (+20,480 B, +0.23%).
+
+| Daemon | Base 38b79019 | Branch |
+|---|---|---|
+| default bar at start: PSS / anonymous | 10,122…10,126 / 1,152…1,156 KB | 10,274…10,278 / 1,160…1,164 KB |
+| start-up PSS per style, flat / floating | 10,344 / 10,460…10,464 KB | 10,488…10,492 / 10,608…10,704 KB |
+| start-up PSS per backend, Sway | 10,524…10,536 KB | 10,684…10,688 KB |
+| every module, 10 tray items | 10,606…10,610 KB (10,770 once) | 10,750…10,758 KB |
+| style switches: warm-up / after 48 more | 9,689 / 9,705 KB (×3) | 9,773 / 9,789 KB (×3) |
+| theme reloads: warm-up / after 50 more | 9,717 / 9,721 KB (×3) | 9,801…9,813 / 9,805…9,813 KB |
+| launcher closed / after 50 cycles | 10,004 / 10,817…10,829 KB | 10,148…10,152 / 11,025…11,053 KB |
+
+Not within noise, against what a boundary that costs nothing predicts: the branch reads +144…+152 KB
+of PSS from the start (constant over the rounds, on every scenario), anonymous memory +4…+8 KB, and
+what grows under every other test is the same offset: the growth within a test (style switches
++16 KB, theme reloads +4 KB, the launcher's 50 cycles) is equal on both sides. As in Task 2 the
+difference is file-backed: the executable's pages the daemon faults in (smaps `binary` +16 KB at
+rest, +144 KB under the resources popup), the split having changed the code layout under full LTO.
+It is 1.4% of the start-up figure, 10.3 MB against the 15 MB budget, and no leak.
