@@ -730,34 +730,41 @@ within the spread (+0…4 KB): a shift in the executable's file-backed pages, as
 (Tasks 2 to 4), and the figure is back to +12…16 KB once the tabs have been visited. Nothing the
 terminal path runs reads the new code.
 
-## The surface plan, Task 11: the window and the loop
+## The surface plan, Task 11 and 11b: the window and the loop, in its own program
 
-`the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock, pc-simu,
-2026-11-28, 3 rounds alternated, base 38b79019 against the branch). This is the task that links the
-Wayland half into `alpheus`: smithay-client-toolkit, the calloop loop, cosmic-text and the font
-stack (through `alpheus-paint`) and `libxkbcommon.so.0`, loaded at start by the dynamic linker even
-when the terminal version runs. The binary goes from 2.06 MB to 4.86 MB.
+History: Task 11 (f6f87103) linked the Wayland half into `alpheus`. The terminal version, which
+never runs it, then cost +0.94 MB of PSS at start (4,439…4,443 KB against 3,505…3,509 KB) and +1.0 MB
+after the tabs, its binary went from 2.06 MB to 4.86 MB, and `libxkbcommon.so.0` was loaded at start by
+the dynamic linker. The owner chose two programs (2026-11-28): the surface is `alpheus-surface`,
+its own package, which `alpheus` execs without a TTY. A package and not a second binary of `alpheus`,
+because the dependencies of a package are those of all its binaries and `boundaries.rs` reads them from
+`Cargo.lock`.
+
+Terminal version, `the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory
+lock, pc-simu, 2026-11-28, 3 rounds alternated, base 38b79019 against the branch after Task 11b):
 
 | | Base 38b79019 | Branch |
 |---|---|---|
-| PSS at start / every tab visited / after 20 more cycles | 3,505…3,509 / 3,729 (×3) / 3,829…3,833 KB | 4,439…4,443 / 4,727 (×3) / 4,827…4,835 KB |
-| anonymous at start / tabs / cycles | 708…712 / 868 (×3) / 968…972 KB | 860…864 / 1,020 (×3) / 1,120…1,128 KB |
-| peak RSS | 5,432…5,436 KB | 6,428…6,436 KB |
+| PSS at start / every tab visited / after 20 more cycles | 3,526…3,530 / 3,750 (×3) / 3,838…3,854 KB | 3,598…3,602 / 3,822…3,826 / 3,918…3,922 KB |
+| anonymous at start / tabs / cycles | 708…712 / 868 (×3) / 956…972 KB | 708…712 / 868…872 / 964…968 KB |
+| peak RSS | 5,420…5,436 KB | 5,500…5,504 KB |
 
-The terminal version now costs about +0.94 MB of PSS at start and +1.0 MB after the tabs
-(+152 KB of it anonymous: relocations of the larger binary), a constant offset over the three
-rounds, not noise: the dynamic libraries and the code the terminal never runs are mapped and
-relocated at start. Still under the test's bounds (8 MB PSS, 11 MB peak). Before this task the
-branch was +72 KB at start (Task 10).
++72 KB at start and after the tabs, the level of Task 10 (the single-instance module is no longer in
+`alpheus`: this is the shift of file-backed pages that Tasks 2 to 4 and 10 already show, with the
+anonymous memory equal within the spread). `readelf -d`: `alpheus` needs `libgcc_s`, `libm`, `libc`
+only, as the base does; no `libxkbcommon`. Binary sizes (release): base 2,061,312 B, `alpheus`
+2,065,408 B, `alpheus-surface` 4,862,984 B (needs `libxkbcommon.so.0` too).
 
-The surface itself, measured by hand (the headless sway of `tests/center_surface.rs`, release
-builds, 3 runs; Task 15 automates it): open and painted, then every tab visited with the keys and
-back to Home, then closed with `q`.
+The surface, by hand (the headless sway of `tests/center_surface.rs` through `alpheus` and its exec,
+release builds, 3 runs, the PID of the started `alpheus` read: it is the surface's; Task 15 automates
+this): open and painted, then every tab visited with the keys and back to Home.
 
-| | PSS | anonymous | file-backed | peak RSS |
-|---|---|---|---|---|
-| open and painted | 9,266…9,270 KB | 1,120…1,124 KB | 6,454 KB | 13,024…13,028 KB |
-| every tab visited | 9,984…10,044 KB | 1,496…1,556 KB | 6,796 KB | 13,880…13,940 KB |
+| | PSS | anonymous | peak RSS |
+|---|---|---|---|
+| open and painted | 9,326…9,334 KB | 1,116…1,124 KB | 13,084…13,092 KB |
+| every tab visited | 10,164…10,208 KB | 1,612…1,656 KB | 14,168…14,260 KB |
 
-Within the startup (15 MB) and steady (30 MB) budgets of a part that is not resident; most of it is
-file-backed pages (the fonts and libraries mapped), and the process is gone after the close.
+Task 11's figures for the same walk (surface linked into `alpheus`) were 9,266…9,270 KB open and
+9,984…10,044 KB after the tabs, so the exec costs nothing measurable beyond run-to-run spread
+(+60 KB open, +120…200 KB after the tabs, from a slightly different tab walk). Within the startup (15 MB) and
+steady (30 MB) budgets of a part that is not resident; the process is gone after the close.
