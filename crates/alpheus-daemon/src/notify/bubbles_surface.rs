@@ -27,7 +27,7 @@ use crate::launcher::surface::{Redraw, plan_configure, plan_redraw};
 use crate::log::write as log;
 use crate::notify::CloseReason;
 use crate::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
-use crate::painter::FrameInk;
+use crate::painter::{FrameInk, GridPaint};
 use crate::popup::box_size;
 use crate::session_bus::notifications::Notifications;
 use crate::state::Feed;

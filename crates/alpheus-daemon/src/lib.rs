@@ -9,6 +9,7 @@
 //! See: docs/ARCHITECTURE.md (the codemap and the rules), docs/tour.md (one event from end to end),
 //! docs/features/README.md (one page per feature), docs/SCOPE.md (sub-project 2).
 
+pub use alpheus_paint::memory;
 pub mod actions;
 pub mod appearance;
 pub mod background;
@@ -34,7 +35,6 @@ pub mod list;
 pub mod lock;
 pub mod log;
 pub mod media;
-pub mod memory;
 pub mod modules;
 pub mod nonblocking;
 pub mod notes;

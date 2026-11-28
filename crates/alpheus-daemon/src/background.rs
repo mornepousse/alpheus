@@ -17,8 +17,10 @@
 //! the 48 switches).
 
 use crate::grid::{Group, Style};
+use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
-use alpheus_common::theme::{Rgb, Roles};
+pub use alpheus_paint::pixels::cell_edge;
+use alpheus_paint::pixels::{fill_rect, premultiplied};
 
 /// What the bar's background pass needs besides the grid and the roles.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -50,12 +52,6 @@ pub struct BarGeometry {
     /// Physical px per cell at `scale` (`Fonts::advance`).
     pub advance: f32,
     pub scale: i32,
-}
-
-/// Physical x of cell `col`'s left edge for cells `advance` physical px wide: the painter's own
-/// rounding (`paint_cells`), shared by every pass and the opaque region.
-pub fn cell_edge(col: u16, advance: f32) -> u32 {
-    (f32::from(col) * advance).round().max(0.0) as u32
 }
 
 impl BarGeometry {
@@ -121,115 +117,6 @@ pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, o
             }
             if h > 2 * r && w > 0 {
                 out.push(Rect { x: 0, y: r, width: w, height: h - 2 * r });
-            }
-        }
-    }
-}
-
-/// The largest corner radius a mask is made for, physical px: a hostile scale cannot grow it past
-/// 2 × 256 × 256 bytes.
-pub const MAX_MASK_RADIUS: u32 = 256;
-
-/// The anti-aliased coverage of a rounded corner, `radius` × `radius` physical px, for the
-/// top-left quarter (the other three mirror it). `outer`: the corner's disc; `inner`: the same disc
-/// shrunk by `stroke`, the inside edge of a border `stroke` px thick.
-#[derive(Debug, PartialEq, Eq)]
-pub struct CornerMask {
-    pub radius: u32,
-    pub stroke: u32,
-    outer: Vec<u8>,
-    inner: Vec<u8>,
-}
-
-impl CornerMask {
-    fn new(radius: u32, stroke: u32) -> CornerMask {
-        let n = radius as usize;
-        let (mut outer, mut inner) = (vec![0u8; n * n], vec![0u8; n * n]);
-        let (rf, sf) = (radius as f32, stroke as f32);
-        let level = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
-        for cy in 0..n {
-            for cx in 0..n {
-                // The pixel's centre to the corner circle's centre (the same measure as `draw_frame`).
-                let d = ((rf - cx as f32 - 0.5).powi(2) + (rf - cy as f32 - 0.5).powi(2)).sqrt();
-                outer[cy * n + cx] = level(rf - d + 0.5);
-                inner[cy * n + cx] = level(rf - sf - d + 0.5);
-            }
-        }
-        CornerMask { radius, stroke, outer, inner }
-    }
-
-    /// The disc's coverage of pixel (`cx`, `cy`) of the top-left quarter; 0 outside the mask.
-    pub fn outer_at(&self, cx: u32, cy: u32) -> u8 {
-        self.at(&self.outer, cx, cy)
-    }
-
-    /// The shrunk disc's coverage: a border's ring is `outer_at - inner_at`.
-    pub fn inner_at(&self, cx: u32, cy: u32) -> u8 {
-        self.at(&self.inner, cx, cy)
-    }
-
-    fn at(&self, v: &[u8], cx: u32, cy: u32) -> u8 {
-        if cx >= self.radius || cy >= self.radius {
-            return 0;
-        }
-        v.get(cy as usize * self.radius as usize + cx as usize).copied().unwrap_or(0)
-    }
-}
-
-/// Corner masks per (logical radius, scale), each created on its first use and kept: a style
-/// that never draws a rounded shape never makes one, and a repaint reuses them (a few KB each).
-///
-/// Bound: the cache never evicts, its callers bound it. Every radius they ask is fitted
-/// (`blocks::fitted_radius`) from the island radius (at most 8) or `floating::FLOAT_RADIUS` (10),
-/// so 0..=10: at most 11 masks per scale seen (one or two per session), each
-/// 2 × (radius × scale)² bytes with its physical radius capped at `MAX_MASK_RADIUS`. At scale 1
-/// and 2 together that is at most 22 masks and about 4 KB. A box's shapes (`Fonts::paint_boxed`)
-/// ask 4, 5 and 6, and a switch two radii set by the font's advance (its track and its knob, a
-/// few px): a handful more per scale.
-#[derive(Debug, Default)]
-pub struct MaskCache {
-    masks: Vec<((u32, i32), CornerMask)>,
-}
-
-impl MaskCache {
-    /// The mask for `radius` logical px at `scale` (stroke: one logical px), made on first use.
-    pub fn get(&mut self, radius: u32, scale: i32) -> &CornerMask {
-        let e = scale.max(1);
-        let i = match self.masks.iter().position(|(key, _)| *key == (radius, e)) {
-            Some(i) => i,
-            None => {
-                let phys = radius.saturating_mul(e as u32).min(MAX_MASK_RADIUS);
-                self.masks.push(((radius, e), CornerMask::new(phys, (e as u32).min(phys))));
-                self.masks.len() - 1
-            }
-        };
-        &self.masks[i].1
-    }
-
-    /// Masks made so far.
-    pub fn len(&self) -> usize {
-        self.masks.len()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.masks.is_empty()
-    }
-}
-
-/// `c` at `alpha`, premultiplied, as the buffer's bytes (B, G, R, A).
-pub fn premultiplied(Rgb(r, g, b): Rgb, alpha: u8) -> [u8; 4] {
-    let m = |c: u8| ((u16::from(c) * u16::from(alpha) + 127) / 255) as u8;
-    [m(b), m(g), m(r), alpha]
-}
-
-/// Writes `pixel` over x ∈ [x.0, x.1), y ∈ [y.0, y.1), clipped to the buffer (whatever was there
-/// is replaced, alpha included).
-pub fn fill_rect(px: &mut [u8], width: u32, height: u32, x: (u32, u32), y: (u32, u32), pixel: [u8; 4]) {
-    for yy in y.0..y.1.min(height) {
-        for xx in x.0..x.1.min(width) {
-            let o = (yy as usize * width as usize + xx as usize) * 4;
-            if let Some(dst) = px.get_mut(o..o + 4) {
-                dst.copy_from_slice(&pixel);
             }
         }
     }
@@ -377,78 +264,6 @@ mod tests {
         assert_eq!((g2.edge(1), g2.edge(5)), (17, 85));
         assert_eq!(g2.inside(1, 5), (9, 42));
         assert_eq!(g2.inside(5, 5), (43, 43), "an empty run stays empty, never negative");
-    }
-
-    // ---- corner masks ----
-
-    /// The top-left quarter of an 8 px corner: transparent at the very corner, opaque inside, a
-    /// partial coverage on the arc; symmetric about its diagonal.
-    #[test]
-    fn a_corner_mask_is_anti_aliased_on_its_arc() {
-        let mut cache = MaskCache::default();
-        let m = cache.get(8, 1);
-        assert_eq!((m.radius, m.stroke), (8, 1));
-        assert_eq!((m.outer_at(0, 0), m.outer_at(1, 1)), (0, 0), "outside the disc");
-        let arc = m.outer_at(2, 2);
-        assert!(arc > 0 && arc < 255, "the arc is anti-aliased: {arc}");
-        assert_eq!((m.outer_at(3, 3), m.outer_at(7, 7), m.outer_at(7, 1)), (255, 255, 255));
-        for y in 0..8 {
-            for x in 0..8 {
-                assert_eq!(m.outer_at(x, y), m.outer_at(y, x), "({x}, {y})");
-                assert!(m.inner_at(x, y) <= m.outer_at(x, y), "the inner disc is inside the outer");
-            }
-        }
-        assert_eq!(m.inner_at(2, 2), 0, "one px in: the border's ring there");
-        assert_eq!(m.inner_at(4, 4), 255);
-        assert_eq!(m.outer_at(8, 0), 0, "past the mask: nothing");
-    }
-
-    #[test]
-    fn a_mask_at_scale_2_is_twice_as_large_with_a_two_px_stroke() {
-        let mut cache = MaskCache::default();
-        let m = cache.get(8, 2);
-        assert_eq!((m.radius, m.stroke), (16, 2));
-        assert_eq!(m.outer_at(0, 0), 0);
-        assert!((0..16).any(|i| (1..255).contains(&m.outer_at(i, i))), "an anti-aliased arc");
-        assert_eq!(m.outer_at(15, 15), 255);
-    }
-
-    /// Created on first use, one per (radius, scale), then reused as is: no allocation per frame.
-    #[test]
-    fn masks_are_cached_per_radius_and_scale() {
-        let mut cache = MaskCache::default();
-        assert!(cache.is_empty(), "nothing before the first use");
-        let first = cache.get(8, 1).outer.as_ptr();
-        assert_eq!(cache.get(8, 1).outer.as_ptr(), first, "the same mask again");
-        assert_eq!(cache.len(), 1);
-        cache.get(8, 2);
-        cache.get(10, 1);
-        assert_eq!(cache.len(), 3, "another scale, another radius: one more each");
-        assert_eq!(cache.get(8, 1).outer.as_ptr(), first, "still the first one");
-        cache.get(8, 0);
-        assert_eq!(cache.len(), 3, "scale 0 is scale 1");
-    }
-
-    #[test]
-    fn degenerate_masks_never_panic_nor_grow() {
-        let mut cache = MaskCache::default();
-        let m = cache.get(0, 1);
-        assert_eq!((m.radius, m.outer_at(0, 0)), (0, 0));
-        let huge = cache.get(10, 100_000);
-        assert_eq!(huge.radius, MAX_MASK_RADIUS, "capped");
-        assert_eq!(cache.get(u32::MAX, i32::MAX).radius, MAX_MASK_RADIUS);
-        assert_eq!(cache.len(), 3, "one entry per (radius, scale) asked, whatever its size");
-        cache.get(u32::MAX, i32::MAX);
-        assert_eq!(cache.len(), 3, "asked again: reused");
-    }
-
-    // ---- fills ----
-
-    #[test]
-    fn every_pixel_written_is_premultiplied() {
-        assert_eq!(premultiplied(Rgb(255, 128, 0), 255), [0, 128, 255, 255]);
-        assert_eq!(premultiplied(Rgb(255, 128, 0), 128), [0, 64, 128, 128]);
-        assert_eq!(premultiplied(Rgb(255, 255, 255), 0), [0, 0, 0, 0]);
     }
 
     #[test]

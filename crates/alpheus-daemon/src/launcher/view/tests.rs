@@ -1350,6 +1350,7 @@ fn panel_home_snapshot() {
 fn painted(fonts: &mut crate::painter::Fonts, l: &Launcher, b: &BoxLayout, scale: i32) -> (Vec<Rgb>, u32, u32, crate::painter::Frame) {
     use crate::config::DEFAULT_HEIGHT;
     use crate::launcher::surface::{box_frame, layout_size};
+    use crate::painter::GridPaint;
     let rows = draw_in(l, b);
     let (e, roles) = (scale as u32, Roles::default());
     let rh = DEFAULT_HEIGHT * e;

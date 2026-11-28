@@ -31,7 +31,7 @@ use crate::list::Boxed;
 use crate::log::write as log;
 use crate::notify::bubbles;
 use crate::osd::{self, Heard, Osd, Pill};
-use crate::painter::FrameInk;
+use crate::painter::{FrameInk, GridPaint};
 use crate::popup::box_size;
 use crate::state::Msg;
 use crate::system::SoundState;

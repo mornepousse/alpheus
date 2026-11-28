@@ -27,7 +27,7 @@ use crate::keys::Mods;
 use crate::launcher::surface::{CloseReason, FALLBACK_OUTPUT_SIZE, pool_size};
 use crate::list;
 use crate::log::write as log;
-use crate::painter::FrameInk;
+use crate::painter::{FrameInk, GridPaint};
 use crate::popup::{PopupClose, box_size};
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};

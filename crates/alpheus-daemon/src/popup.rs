@@ -45,7 +45,7 @@ use crate::list::Boxed;
 use crate::log::write as log;
 use crate::media::popup::MediaPopup;
 use crate::notify::panel::Panel;
-use crate::painter::{Frame, FrameInk};
+use crate::painter::{Frame, FrameInk, GridPaint};
 use crate::power::Power;
 use crate::quick::Quick;
 use crate::resources::ResourcesPopup;

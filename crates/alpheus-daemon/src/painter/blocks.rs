@@ -5,12 +5,14 @@
 //! is premultiplied ARGB8888 (wl_shm: B, G, R, A).
 
 use super::{Background, color};
-use crate::background::{CornerMask, MaskCache, cell_edge, premultiplied};
+use crate::background::cell_edge;
 use crate::config::ModuleId;
 use crate::grid::{Group, Style, Tint};
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};
+use alpheus_paint::masks::{CornerMask, MaskCache};
+use alpheus_paint::pixels::premultiplied;
 
 /// A premultiplied ARGB8888 pixel in wl_shm byte order: B, G, R, A.
 pub(crate) type Px = [u8; 4];
@@ -42,7 +44,7 @@ const ISLAND_RADIUS_CAP: u32 = 8;
 pub(crate) const ISLAND_INSET: u32 = 2;
 
 /// The plain fill (`background::fill_rect`), under the name the block passes use.
-pub(crate) use crate::background::fill_rect as fill_px;
+pub(crate) use alpheus_paint::pixels::fill_rect as fill_px;
 
 /// The pills text colours over the cells [start, end) of one block: `ink` for normal text, `muted`
 /// for a muted cell (`Tint::FgDim`).

@@ -57,6 +57,7 @@ version = "0.2.0"
 dependencies = [
  "alpheus-common",
  "alpheus-launch",
+ "alpheus-paint",
  "cosmic-text",
  "dbus",
  "dbus-crossroads",
@@ -78,6 +79,15 @@ name = "alpheus-launch"
 version = "0.2.0"
 dependencies = [
  "alpheus-common",
+]
+
+[[package]]
+name = "alpheus-paint"
+version = "0.2.0"
+dependencies = [
+ "alpheus-common",
+ "cosmic-text",
+ "libc",
 ]
 
 [[package]]
