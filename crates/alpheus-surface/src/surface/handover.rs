@@ -16,7 +16,7 @@
 //!
 //! See: docs/features/control-center.md.
 
-use crate::instance::{Answer, Request, answer};
+use crate::instance::{Answer, Owner, Request, answer};
 use alpheus_center::app::App;
 use alpheus_center::app::action::External;
 use alpheus_center::app::run::open_preset;
@@ -62,17 +62,27 @@ struct Running {
     what: HandOver,
 }
 
-/// The hand-overs of one surface: at most one terminal at a time, and whether the box is hidden.
+/// The hand-overs of one surface (at most one terminal at a time, whether the box is hidden) and the
+/// instance it holds: everything of the front that needs no compositor, so it is driven through
+/// `turn` in tests.
 pub struct Handovers {
     terminals: Terminals,
     exec: Arc<dyn Executor>,
     running: Option<Running>,
     hidden: bool,
+    /// The lock and the socket of the one surface, until the close begins (`closing`).
+    owner: Option<Owner>,
 }
 
 impl Handovers {
-    pub fn new(terminals: Terminals, exec: Arc<dyn Executor>) -> Self {
-        Handovers { terminals, exec, running: None, hidden: false }
+    pub fn new(terminals: Terminals, exec: Arc<dyn Executor>, owner: Option<Owner>) -> Self {
+        Handovers { terminals, exec, running: None, hidden: false, owner }
+    }
+
+    /// The close begins: the instance goes first (the socket, then the lock), so a start from now on
+    /// is a new surface and not a request to this dying one.
+    pub fn closing(&mut self) {
+        self.owner = None;
     }
 
     /// The box is not on screen (a tool runs and nobody asked for it back).

@@ -51,7 +51,7 @@ fn terminals() -> Terminals {
 fn hand() -> (Handovers, Arc<FakeExecutor>) {
     let fake = Arc::new(FakeExecutor::new());
     fake.watch_ok("foot", None);
-    (Handovers::new(terminals(), fake.clone()), fake)
+    (Handovers::new(terminals(), fake.clone(), None), fake)
 }
 
 fn open_mixer(a: &mut App) {
@@ -92,7 +92,7 @@ fn a_unit_action_runs_in_terminal_hold() {
 fn a_terminal_that_fails_to_start_toasts_and_keeps_the_box() {
     let fake = Arc::new(FakeExecutor::new());
     fake.watch_err("foot", ExecError::NotFound);
-    let mut h = Handovers::new(terminals(), fake.clone());
+    let mut h = Handovers::new(terminals(), fake.clone(), None);
     let mut a = app(Tab::Sound);
     let mut s = Events::default();
     open_mixer(&mut a);
@@ -281,7 +281,30 @@ impl Front for Hidden {
     }
     fn closing(&mut self) {
         self.closings += 1;
+        self.hand.closing();
     }
+}
+
+/// A display trial waiting for Keep: Space on an output of the Displays tab, the worker's answer to
+/// the try delivered (so a close has nothing to wait for).
+fn open_trial(a: &mut App) {
+    a.go_tab(Tab::Displays, now());
+    a.on_update(Update::Displays(Ok(Snapshot { status: Status::Ready, outputs: testing::machine(), trial: TrialState::None })), now());
+    let space = KeyEvent::new(KeyCode::Char(' '), KeyModifiers::NONE);
+    for _ in 0..8 {
+        if a.trial_open() {
+            break;
+        }
+        a.on_key(space, now());
+        a.on_key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE), now());
+    }
+    assert!(a.trial_open(), "a trial is open");
+    for r in a.take_requests() {
+        if let Work::Do(op) = r {
+            a.on_update(Update::Done(op, Ok(())), now());
+        }
+    }
+    assert!(a.trial_open(), "and the trial still waits for Keep");
 }
 
 /// A stop (SIGTERM, logout) while the tool's terminal is open and the box hidden runs the same
@@ -298,29 +321,67 @@ fn a_stop_while_hidden_runs_the_same_close() {
     let never = AtomicBool::new(false);
     assert_eq!(turn(&mut front, &mut a, &never, &tx, &rx, &displays).unwrap(), Flow::Continue);
     assert!(front.hand.hidden(), "the tool runs and the box is hidden");
-    // A display trial is open when the stop comes: Space on an output of the Displays tab.
-    a.go_tab(Tab::Displays, now());
-    a.on_update(Update::Displays(Ok(Snapshot { status: Status::Ready, outputs: testing::machine(), trial: TrialState::None })), now());
-    let space = KeyEvent::new(KeyCode::Char(' '), KeyModifiers::NONE);
-    for _ in 0..8 {
-        if a.trial_open() {
-            break;
-        }
-        a.on_key(space, now());
-        a.on_key(KeyEvent::new(KeyCode::Down, KeyModifiers::NONE), now());
-    }
-    assert!(a.trial_open(), "a trial is open");
-    // The worker answered the try: the close has nothing to wait for.
-    for r in a.take_requests() {
-        if let Work::Do(op) = r {
-            a.on_update(Update::Done(op, Ok(())), now());
-        }
-    }
-    assert!(a.trial_open(), "and the trial still waits for Keep");
+    open_trial(&mut a);
     let stop = AtomicBool::new(true);
     assert_eq!(turn(&mut front, &mut a, &stop, &tx, &rx, &displays).unwrap(), Flow::Done);
     assert_eq!(front.closings, 1, "the same close, once");
     assert_eq!(*displays.0.lock().unwrap(), ["revert"], "the trial is reverted");
     assert!(a.take_requests().is_empty(), "what was queued went to the worker");
     assert!(sent.try_iter().count() > 0);
+}
+
+/// A displays fake whose revert, the first thing the close does after the front is told, is a new
+/// start: the instance must already be free, or that start would be a request to this one.
+struct StartsDuringRevert {
+    dir: std::path::PathBuf,
+    got: Mutex<Option<&'static str>>,
+    kept: Mutex<Option<Owner>>,
+}
+
+impl Displays for StartsDuringRevert {
+    fn snapshot(&self) -> Result<Snapshot, String> {
+        Err("none".into())
+    }
+    fn try_(&self, _: &[Step]) -> Result<(), String> {
+        Ok(())
+    }
+    fn keep(&self) -> Result<(), String> {
+        Ok(())
+    }
+    fn revert(&self) -> Result<(), String> {
+        use crate::instance::{Claim, Request as Ask, claim};
+        *self.got.lock().unwrap() = Some(match claim(&self.dir, &Ask::Toggle) {
+            Ok(Claim::First(owner)) => {
+                *self.kept.lock().unwrap() = Some(owner);
+                "first"
+            }
+            Ok(Claim::Sent) => "sent",
+            Err(_) => "error",
+        });
+        Ok(())
+    }
+}
+
+/// Carry-over of the Task 12 review: the instance is dropped first when the close begins, so a
+/// Super+A during the up-to-two-second close starts a fresh surface instead of hanging on this one.
+#[test]
+fn the_instance_is_free_before_the_close_acts() {
+    use crate::instance::{Claim, Request as Ask, claim};
+    let dir = std::env::temp_dir().join(format!("alpheus-handover-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let Ok(Claim::First(owner)) = claim(&dir, &Ask::Toggle) else { panic!("expected to own the surface") };
+    let fake = Arc::new(FakeExecutor::new());
+    let hand = Handovers::new(terminals(), fake, Some(owner));
+    let mut front = Hidden { hand, screen: Events::default(), closings: 0 };
+    let mut a = app(Tab::Sound);
+    open_trial(&mut a);
+    let (tx, rx_work) = std::sync::mpsc::channel::<Work>();
+    let (_up, rx) = std::sync::mpsc::channel::<Update>();
+    let displays = StartsDuringRevert { dir: dir.clone(), got: Mutex::new(None), kept: Mutex::new(None) };
+    let stop = AtomicBool::new(true);
+    assert_eq!(turn(&mut front, &mut a, &stop, &tx, &rx, &displays).unwrap(), Flow::Done);
+    drop(rx_work);
+    assert_eq!(*displays.got.lock().unwrap(), Some("first"), "a start during the close owns the surface");
+    drop(displays);
+    let _ = std::fs::remove_dir_all(&dir);
 }

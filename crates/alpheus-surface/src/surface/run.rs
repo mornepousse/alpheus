@@ -78,8 +78,6 @@ struct SurfaceFront {
     hand: Handovers,
     /// The loop's source on the running terminal's end, while there is one.
     watch: Option<RegistrationToken>,
-    /// The lock and the socket of the one surface: dropped first when the close begins.
-    owner: Option<Owner>,
 }
 
 /// What the hand-overs do to the window, borrowed from the front for one call.
@@ -176,7 +174,7 @@ impl Front for SurfaceFront {
     /// The single instance goes before anything else of the close: a start from now on is a new
     /// surface, not a request to this one.
     fn closing(&mut self) {
-        self.owner = None;
+        self.hand.closing();
     }
 }
 
@@ -225,8 +223,8 @@ pub fn run_surface(options: Options, owner: Owner) -> io::Result<()> {
     let (tx, rx) = worker::spawn_with(backends, process_env());
     let requests = Rc::new(RefCell::new(Vec::new()));
     listen(&event_loop, &owner, requests.clone())?;
-    let hand = Handovers::new(terminals, exec.clone());
-    let mut front = SurfaceFront { event_loop, window, terminal, hits: HitMap::default(), requests, hand, watch: None, owner: Some(owner) };
+    let hand = Handovers::new(terminals, exec.clone(), Some(owner));
+    let mut front = SurfaceFront { event_loop, window, terminal, hits: HitMap::default(), requests, hand, watch: None };
     let r = loop {
         match turn(&mut front, &mut app, &STOP_REQUESTED, &tx, &rx, &*displays) {
             Ok(Flow::Continue) => {}

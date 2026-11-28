@@ -686,7 +686,8 @@ mod tests {
     }
 
     /// The front hears of the close before anything is sent or reverted, on a stop and on a quit
-    /// (the surface frees its instance there), and never on a turn that goes on.
+    /// (the surface frees its instance there), and never on a turn that goes on. Both leave through
+    /// the first check: the one after the draw cannot fire (`draw` reads the app, it cannot quit it).
     #[test]
     fn the_front_is_told_before_the_close_sends_anything() {
         let t0 = Instant::now();
