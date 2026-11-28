@@ -632,3 +632,20 @@ anonymous memory after 10 more cycles is equal, the open cost reads +50…+100 K
 spread the base shows between rounds, and the growth over 50 cycles is noisy on both sides (base
 +20…+96 KB, branch +120…+200 KB in this round, −8…+132 KB in the Task 3 round), under the test's bound.
 The `alpheus-launch` figures are identical to the byte.
+
+## The surface plan, Task 5: the RGB cell painter in `alpheus-paint`
+
+Same method (pc-simu, release, `nice -n 19`, memory lock, 2026-11-28, base 38b79019 against the
+branch, 3 rounds alternated), the daemon's `default_bar_at_start` and `pss_under_budget_and_stable`
+of the `memory` suite (run by exact name; both pass on both sides). `paint_cell` is not called by
+the daemon: it is dead code there. The stripped `alpheus-demon` is 9,057,208 B on the base and
+9,077,688 B on the branch, byte for byte what it was after Task 4: the painter adds nothing to it.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| default bar at start: PSS / anonymous | 10,110…10,114 / 1,152…1,156 KB | 10,278…10,282 / 1,160…1,164 KB |
+| default bar at start, no session bus | 9,915 KB (run 1) | 10,071 KB (run 1) |
+| `pss_under_budget_and_stable`: at startup / after warm-up | 10,864…10,868 / 11,928…12,212 KB | 11,012…11,028 / 12,284…12,316 KB |
+
+The +168 KB at start is the offset of Tasks 3 and 4 (file-backed pages of the executable, whose
+layout the crate split moved); the anonymous memory reads +8 KB, inside the spread of the base.

@@ -15,6 +15,7 @@
 //!
 //! See: docs/ARCHITECTURE.md ("The core"), docs/measurements.md.
 
+pub mod cells;
 pub mod fonts;
 pub mod frame;
 pub mod masks;
