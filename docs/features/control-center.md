@@ -5,9 +5,9 @@ Bluetooth (BT), Power, Displays, Theme, Diag). This page is written one tab at a
 tabs are brought to the house standard (`docs/STYLE.md`); today it holds the Sound, Network,
 Bluetooth, Power, Home, Displays, Theme and Diag tabs, which is all of them.
 
-How the program is laid out, for every tab. The state lives in `crates/alpheus/src/app/` (one
+How the program is laid out, for every tab. The state lives in `crates/alpheus-center/src/app/` (one
 `App` that every key, mouse event and worker answer changes, with no terminal and no thread of its
-own) and the drawing in `crates/alpheus/src/ui/` (`render` draws the whole screen and returns the
+own) and the drawing in `crates/alpheus-center/src/ui/` (`render` draws the whole screen and returns the
 map of clickable regions). A tab that has code of its own has a file of the same name in each
 folder: `app/sound.rs` and `ui/sound.rs`, `app/network.rs` and `ui/network.rs`, and so on. What
 every tab shares stays in `app/mod.rs`, `app/tab.rs` (one row of plain data per tab),
@@ -78,7 +78,7 @@ serial numbers are not touched**. Read the report before copying it.
 
 ## How it is built (the whole program)
 
-The pieces, from the process outwards. Everything named here is in `crates/alpheus/src/`.
+The pieces, from the process outwards. Everything named here is in `crates/alpheus-center/src/`, but `main.rs`, which is in `crates/alpheus/src/`.
 
 **One loop, one worker thread.** `app/run.rs` starts the program: it reads the command line
 (`alpheus [--tab <name>] [--preset <slug>]`; a preset is opened once the `App` is built), builds the
