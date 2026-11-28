@@ -56,3 +56,16 @@ fn an_unknown_option_names_terminal_in_the_usage() {
     assert!(e.contains("--terminal"), "{e}");
     assert!(e.contains("--tab"), "{e}");
 }
+
+#[test]
+fn the_surface_is_the_program_next_to_this_one() {
+    // Never a search of PATH: the neighbour of the running binary.
+    assert_eq!(surface_path(Path::new("/nix/store/x-alpheus/bin/alpheus")), Path::new("/nix/store/x-alpheus/bin/alpheus-surface"));
+    assert_eq!(surface_path(Path::new("alpheus")), Path::new("alpheus-surface"));
+}
+
+#[test]
+fn a_failed_exec_runs_the_terminal_only_where_there_is_one() {
+    assert_eq!(after_failed_exec(true), Fallback::Terminal);
+    assert_eq!(after_failed_exec(false), Fallback::Message);
+}

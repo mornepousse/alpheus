@@ -732,11 +732,14 @@ pub fn daemon_binary() -> PathBuf {
 /// The control center under test: this workspace's `alpheus`, or the binary named by
 /// `ALPHEUS_CENTER_UNDER_TEST` (to measure another build on the same harness). A package's test
 /// cannot name another package's binary, so the default is the daemon's neighbour in the same target
-/// directory: `cargo build -p alpheus` first.
+/// directory: `cargo build -p alpheus -p alpheus-surface` first (`alpheus` execs the `alpheus-surface`
+/// next to it, so both must be there).
 pub fn center_binary() -> PathBuf {
     env::var_os("ALPHEUS_CENTER_UNDER_TEST").map(PathBuf::from).unwrap_or_else(|| {
         let binary = daemon_binary().with_file_name("alpheus");
-        assert!(binary.exists(), "{} is missing: run `cargo build -p alpheus` first", binary.display());
+        for b in [binary.clone(), binary.with_file_name("alpheus-surface")] {
+            assert!(b.exists(), "{} is missing: run `cargo build -p alpheus -p alpheus-surface` first", b.display());
+        }
         binary
     })
 }

@@ -205,7 +205,7 @@ fn systemctl_never_starts_stops_or_changes_the_environment() {
     ];
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
     let mut files = Vec::new();
-    for krate in ["alpheus", "alpheus-center", "alpheus-common"] {
+    for krate in ["alpheus", "alpheus-surface", "alpheus-center", "alpheus-common"] {
         rs_files(&crates.join(krate).join("src"), &mut files);
     }
     let mut scanned = 0;
@@ -251,16 +251,19 @@ fn the_source_never_talks_to_the_compositor_or_the_displays_directly() {
     }
 }
 
-/// The control center program's files: this package and the `alpheus` binary package (its
+/// The control center program's files: this package and the `alpheus` and `alpheus-surface` binary packages (their
 /// `main.rs` and its memory test), `src/` and `tests/` of both, with `crates/` as the root their
 /// paths are read against. The binary's files were under the scan before the state and drawing
 /// moved out of it.
 fn program_files() -> (PathBuf, Vec<PathBuf>) {
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
     let mut files = Vec::new();
-    for krate in ["alpheus-center", "alpheus"] {
+    for krate in ["alpheus-center", "alpheus", "alpheus-surface"] {
         rs_files(&crates.join(krate).join("src"), &mut files);
-        rs_files(&crates.join(krate).join("tests"), &mut files);
+        // `alpheus-surface` has no `tests/` of its own.
+        if crates.join(krate).join("tests").is_dir() {
+            rs_files(&crates.join(krate).join("tests"), &mut files);
+        }
     }
     (crates, files)
 }
