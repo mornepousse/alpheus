@@ -47,12 +47,20 @@ commits nothing, and the loop wakes at most every 100 ms, as the terminal's does
 terminal's `close` (queued requests sent, up to two seconds for a displays action, an open display
 trial reverted), then the process ends: nothing stays resident.
 
+A second `alpheus` started without a terminal does not open a second box: it writes one line to the
+surface's socket (`$XDG_RUNTIME_DIR/alpheus/control-center.sock`, mode 0700 directory) and exits. A bare
+start closes the box; `--tab <name>` (and `--preset`) switches the open box to that tab. The socket is
+a source of the surface's loop, so it adds no wake-up: each readable event accepts every waiting
+connection (at most 65 bytes read from each, only from the same user, a silent writer dropped after
+5 ms), so the queue never fills and a start never blocks on it. A crashed surface leaves a socket
+file that only the lock tells from a live one: the next start takes the lock and replaces it.
+
 The box stays open when it loses the keyboard focus (another exclusive layer opening over it), as the
 terminal window stays open when unfocused *(a choice of the implementation, to be confirmed by the
 owner)*. External tools (a terminal for a journal, a unit's `systemctl`) come with the surface's tool
 window, not yet.
 
-How it is built: `crates/alpheus-surface/src/surface/` (`window.rs the Wayland side, `run.rs` the loop,
+How it is built: `crates/alpheus-surface/src/surface/` (`window.rs` the Wayland side, `run.rs` the loop,
 `backend.rs` and `colors.rs` the painting of ratatui's cells through `alpheus-paint`, `geometry.rs`
 the box, `input.rs` the events); the loop's turn, `turn` in `alpheus-center`'s `app/run.rs`, is the
 one the terminal runs.

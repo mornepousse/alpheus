@@ -18,7 +18,7 @@
 
 use super::backend::SurfaceBackend;
 use super::window::{Input, ROW_HEIGHT, Window};
-use crate::instance::Owner;
+use crate::instance::{Answer, Owner, Request, answer, serve};
 use alpheus_center::app::action::Tab;
 use alpheus_center::app::run::{
     CLOSE_WAIT, Flow, Front, Options, TOOL_TIMEOUT, backends_for, build_app, close, config_dir, open_preset, process_env, runtime_dir, turn,
@@ -32,8 +32,11 @@ use alpheus_common::shutdown::{STOP_REQUESTED, install_signals};
 use alpheus_paint::fonts::Fonts;
 use ratatui::Terminal;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
-use smithay_client_toolkit::reexports::calloop::EventLoop;
+use smithay_client_toolkit::reexports::calloop::generic::Generic;
+use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, Mode, PostAction};
+use std::cell::RefCell;
 use std::io;
+use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -50,12 +53,29 @@ fn esc_closes(app: &App, key: &KeyEvent) -> bool {
         && app.search.text.is_empty()
 }
 
+/// What a second start asked for, done to the app. True when the box must be on screen after it.
+fn apply(app: &mut App, a: Answer, now: Instant) -> bool {
+    match a {
+        Answer::Close => app.should_quit = true,
+        Answer::Show => {}
+        Answer::Switch(tab, preset) => {
+            app.go_tab(tab, now);
+            if let Some(preset) = preset {
+                open_preset(app, preset);
+            }
+        }
+    }
+    !app.should_quit
+}
+
 /// The window, its loop and the ratatui terminal over the surface's backend.
 struct SurfaceFront {
     event_loop: EventLoop<'static, Window>,
     window: Window,
     terminal: Terminal<SurfaceBackend>,
     hits: HitMap,
+    /// The requests of second starts, filled by the socket's source, answered after each dispatch.
+    requests: Rc<RefCell<Vec<Request>>>,
 }
 
 impl Front for SurfaceFront {
@@ -85,6 +105,12 @@ impl Front for SurfaceFront {
                 Input::Mouse(m) => app.on_mouse(m, &self.hits, now),
             }
         }
+        let asked = std::mem::take(&mut *self.requests.borrow_mut());
+        for r in asked {
+            if apply(app, answer(r, false), now) {
+                let _ = self.window.show();
+            }
+        }
         if self.window.wants_close() {
             app.should_quit = true;
         }
@@ -92,10 +118,24 @@ impl Front for SurfaceFront {
     }
 }
 
+/// The socket of second starts as a source of the loop: each readable event is served until the
+/// queue is empty (`serve`), the requests wait in `into` for the loop's next turn.
+fn listen(event_loop: &EventLoop<'static, Window>, owner: &Owner, into: Rc<RefCell<Vec<Request>>>) -> io::Result<()> {
+    // A duplicate of the listener: the owner keeps its own, and the flag (nonblocking) is shared.
+    let source = Generic::new(owner.listener().try_clone()?, Interest::READ, Mode::Level);
+    event_loop
+        .handle()
+        .insert_source(source, move |_, listener, _| {
+            serve(listener, &mut into.borrow_mut());
+            Ok(PostAction::Continue)
+        })
+        .map_err(|_| io::Error::other("no socket source"))?;
+    Ok(())
+}
+
 /// Runs the control center as a layer-shell box until the user closes it or a stop signal arrives.
 /// `owner` is the lock and socket of the one surface (`instance`), held until the process ends.
 pub fn run_surface(options: Options, owner: Owner) -> io::Result<()> {
-    let _owner = owner;
     install_signals()?;
     let dir = config_dir();
     let mut app = build_app(&dir, options.tab, Instant::now());
@@ -115,7 +155,10 @@ pub fn run_surface(options: Options, owner: Owner) -> io::Result<()> {
     let backends = backends_for(&app, exec.clone(), runtime_dir());
     let displays = backends.displays.clone();
     let (tx, rx) = worker::spawn_with(backends, process_env());
-    let mut front = SurfaceFront { event_loop, window, terminal, hits: HitMap::default() };
+    let requests = Rc::new(RefCell::new(Vec::new()));
+    listen(&event_loop, &owner, requests.clone())?;
+    let _owner = owner;
+    let mut front = SurfaceFront { event_loop, window, terminal, hits: HitMap::default(), requests };
     let r = loop {
         match turn(&mut front, &mut app, &STOP_REQUESTED, &tx, &rx, &*displays) {
             Ok(Flow::Continue) => {}

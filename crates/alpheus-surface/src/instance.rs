@@ -122,6 +122,57 @@ impl Drop for Owner {
     }
 }
 
+/// The longest a connection is waited on for its line: an honest start writes it the moment it
+/// connects, a silent one is dropped.
+const READ_WAIT: Duration = Duration::from_millis(5);
+/// Accepting stops after this long in one call (a flood of silent connections); the listener is
+/// still readable, so the loop comes back.
+const SERVE_BUDGET: Duration = Duration::from_millis(50);
+
+/// Whether the peer of `s` runs as user `uid` (SO_PEERCRED).
+fn peer_is(s: &UnixStream, uid: u32) -> bool {
+    let mut cred = libc::ucred { pid: 0, uid: 0, gid: 0 };
+    let mut len = size_of::<libc::ucred>() as libc::socklen_t;
+    // SAFETY: getsockopt(2) on a descriptor `s` owns, into a `ucred` of the length given.
+    let r = unsafe { libc::getsockopt(s.as_raw_fd(), libc::SOL_SOCKET, libc::SO_PEERCRED, (&raw mut cred).cast(), &mut len) };
+    r == 0 && cred.uid == uid
+}
+
+/// The line one connection sends: at most `MAX_LINE` and its newline, from our own user, within
+/// `READ_WAIT`. None for anything else.
+fn read_line(mut s: UnixStream, uid: u32) -> Option<String> {
+    use std::io::Read;
+    if !peer_is(&s, uid) {
+        return None;
+    }
+    s.set_read_timeout(Some(READ_WAIT)).ok()?;
+    let mut buf = [0u8; MAX_LINE + 1];
+    let mut n = 0;
+    while n < buf.len() && !buf[..n].contains(&b'\n') {
+        match s.read(&mut buf[n..]) {
+            Ok(0) => break,
+            Ok(k) => n += k,
+            Err(_) => return None,
+        }
+    }
+    String::from_utf8(buf[..n].to_vec()).ok()
+}
+
+/// Accepts every connection waiting on `listener` (until none is left, or `SERVE_BUDGET` passed),
+/// reads the one line each carries and pushes the requests that decode onto `out`. A backlog
+/// is never left to fill: a start would then block on its connect.
+pub fn serve(listener: &UnixListener, out: &mut Vec<Request>) {
+    // SAFETY: geteuid(2) takes nothing.
+    let uid = unsafe { libc::geteuid() };
+    let start = Instant::now();
+    while start.elapsed() < SERVE_BUDGET {
+        let Ok((s, _)) = listener.accept() else { return };
+        if let Some(r) = read_line(s, uid).and_then(|l| decode(&l)) {
+            out.push(r);
+        }
+    }
+}
+
 /// Who this start is.
 pub enum Claim {
     /// Nobody was there: this start owns the surface.

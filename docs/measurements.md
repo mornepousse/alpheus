@@ -768,3 +768,24 @@ Task 11's figures for the same walk (surface linked into `alpheus`) were 9,266�
 9,984…10,044 KB after the tabs, so the exec costs nothing measurable beyond run-to-run spread
 (+60 KB open, +120…200 KB after the tabs, from a slightly different tab walk). Within the startup (15 MB) and
 steady (30 MB) budgets of a part that is not resident; the process is gone after the close.
+
+## The surface plan, Task 12: the instance in the loop
+
+The socket is a calloop source of the surface's loop (a duplicate of the listener, level-triggered),
+and a request is answered after the dispatch it woke: no thread, no timer.
+
+Terminal version, `the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock,
+pc-simu, 2026-11-28, 3 rounds alternated, base 38b79019 against the branch):
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,530 / 3,750 / 3,846…3,854 KB | 3,602 / 3,822 / 3,918…3,934 KB |
+| anonymous at start / tabs / cycles | 712 / 868 / 964…972 KB | 712 / 868 / 964…980 KB |
+| peak RSS | 5,428…5,436 KB | 5,500…5,516 KB |
+
+The same +72 KB of file-backed pages as after Task 11b: the terminal version does not run the surface.
+
+The surface, by hand (as in Task 11b: headless sway, release builds, 3 runs, the PID of the started
+`alpheus`): open and painted 9,168…9,172 KB PSS (anonymous 1,116…1,120 KB), every tab visited
+9,902…10,038 KB (anonymous 1,508…1,644 KB), peak RSS 13,900…14,604 KB. Task 11b's figures were
+9,326…9,334 and 10,164…10,208 KB: the socket source costs nothing measurable.

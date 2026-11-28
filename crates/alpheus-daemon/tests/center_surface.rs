@@ -44,6 +44,11 @@ impl Center {
         Center { child: GroupChild::spawn(&mut Center::command(sway)) }
     }
 
+    /// Another start, with `args`: a second start sends its request to the first and exits.
+    fn start_with(sway: &Sway, args: &[&str]) -> Center {
+        Center { child: GroupChild::spawn(Center::command(sway).args(args)) }
+    }
+
     /// The command, its environment cleared and made of this test's own directories.
     fn command(sway: &Sway) -> Command {
         let home = &sway.runtime;
@@ -298,4 +303,57 @@ fn center_a_keyboard_that_comes_back_still_types() {
     keys_then_hold(&sway, &["q"]);
     assert_eq!(center.exit().and_then(|s| s.code()), Some(0), "closed with the third keyboard still there");
     assert!(center.group_is_empty(), "nothing of the control center's group is left");
+}
+
+/// A second start closes the box it finds, and exits successfully as well.
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_a_second_start_closes_the_first() {
+    let sway = Sway::start("center-second-closes", 1);
+    let mut first = Center::start(&sway);
+    let e = expected();
+    wait_for_box(&sway, &e);
+    let mut second = Center::start_with(&sway, &[]);
+    assert_eq!(second.exit().and_then(|s| s.code()), Some(0), "the second start exits successfully");
+    assert_eq!(first.exit().and_then(|s| s.code()), Some(0), "the first closes, successfully");
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "nothing of the box is left on the screen");
+    assert!(first.group_is_empty() && second.group_is_empty());
+}
+
+/// `alpheus --tab sound` while the box is open on Home: still open, on Sound.
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_a_second_start_with_a_tab_switches_it() {
+    let sway = Sway::start("center-second-tab", 1);
+    let mut first = Center::start(&sway);
+    let e = expected();
+    let origin = wait_for_box(&sway, &e);
+    let before = rail_colours(&sway, &e, origin);
+    let mut second = Center::start_with(&sway, &["--tab", "sound"]);
+    assert_eq!(second.exit().and_then(|s| s.code()), Some(0), "the second start exits successfully");
+    let home = cell_xy(&e, origin, rail_cell(0).0, rail_cell(0).1);
+    let sound = cell_xy(&e, origin, rail_cell(1).0, rail_cell(1).1);
+    let switched = |s: &Ppm| s.at(home.0, home.1) == Some(before.1) && s.at(sound.0, sound.1) == Some(before.0);
+    assert!(sway.wait_for_screen("HEADLESS-1", switched), "the rail's fill never moved to Sound");
+    assert!(first.child.try_wait().unwrap().is_none(), "the box is still open");
+    assert!(second.group_is_empty());
+    first.end();
+}
+
+/// A crashed instance leaves its socket and its lock file; the next start opens a box.
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_a_crashed_instance_does_not_block_the_next() {
+    let sway = Sway::start("center-crashed", 1);
+    let mut first = Center::start(&sway);
+    let e = expected();
+    wait_for_box(&sway, &e);
+    // The process this test started, by its own handle.
+    first.child.kill().unwrap();
+    first.child.wait().unwrap();
+    assert!(sway.runtime.join("alpheus/control-center.sock").exists(), "the crash left its socket");
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "the dead box is gone");
+    let again = Center::start(&sway);
+    wait_for_box(&sway, &e);
+    again.end();
 }

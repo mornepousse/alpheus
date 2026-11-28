@@ -164,3 +164,92 @@ fn an_existing_loose_dir_is_made_owner_only() {
     drop(owner);
     let _ = fs::remove_dir_all(&dir);
 }
+
+fn served(owner: &Owner) -> Vec<Request> {
+    let mut out = Vec::new();
+    serve(owner.listener(), &mut out);
+    out
+}
+
+#[test]
+fn every_request_waiting_is_served_in_one_event() {
+    let dir = temp_dir("backlog");
+    let owner = first(claim(&dir, &Request::Toggle));
+    // Under the listen backlog (128): connects return at once, nothing is read yet.
+    for _ in 0..100 {
+        assert!(matches!(claim(&dir, &Request::Toggle).unwrap(), Claim::Sent));
+    }
+    let got = served(&owner);
+    assert_eq!(got.len(), 100, "one readable event empties the queue");
+    assert!(got.iter().all(|r| *r == Request::Toggle));
+    assert!(served(&owner).is_empty(), "nothing is left to accept");
+    drop(owner);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// More starts than the backlog holds: each connect would block once it is full, so every start
+/// is served only if the listener is drained as they come.
+#[test]
+fn many_back_to_back_starts_are_all_served() {
+    const N: usize = 400;
+    let dir = temp_dir("many");
+    let owner = first(claim(&dir, &Request::Toggle));
+    let d = dir.clone();
+    let starts = std::thread::spawn(move || {
+        for _ in 0..N {
+            assert!(matches!(claim(&d, &Request::Show { tab: Tab::Sound, preset: None }).unwrap(), Claim::Sent));
+        }
+    });
+    let mut all = Vec::new();
+    let t = Instant::now();
+    while all.len() < N && t.elapsed() < Duration::from_secs(20) {
+        serve(owner.listener(), &mut all);
+        sleep(Duration::from_millis(1));
+    }
+    assert_eq!(all.len(), N);
+    starts.join().unwrap();
+    drop(owner);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_silent_writer_is_dropped_and_does_not_stall_the_others() {
+    let dir = temp_dir("silent");
+    let owner = first(claim(&dir, &Request::Toggle));
+    let _silent = UnixStream::connect(dir.join(SOCKET)).unwrap();
+    assert!(matches!(claim(&dir, &Request::Toggle).unwrap(), Claim::Sent));
+    let (tx, rx) = std::sync::mpsc::channel();
+    let handle = std::thread::spawn(move || {
+        let got = served(&owner);
+        tx.send(got).unwrap();
+        owner
+    });
+    let got = rx.recv_timeout(Duration::from_secs(2)).expect("the silent writer stalled the loop");
+    assert_eq!(got, vec![Request::Toggle]);
+    drop(handle.join().unwrap());
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_line_without_an_end_is_dropped() {
+    let dir = temp_dir("endless");
+    let owner = first(claim(&dir, &Request::Toggle));
+    let mut s = UnixStream::connect(dir.join(SOCKET)).unwrap();
+    s.write_all(&[b'a'; 200]).unwrap();
+    assert!(served(&owner).is_empty());
+    drop(owner);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn only_our_own_user_is_heard() {
+    let dir = temp_dir("peer");
+    let owner = first(claim(&dir, &Request::Toggle));
+    let s = UnixStream::connect(dir.join(SOCKET)).unwrap();
+    // SAFETY: geteuid(2) takes nothing.
+    let me = unsafe { libc::geteuid() };
+    assert!(peer_is(&s, me));
+    assert!(!peer_is(&s, me.wrapping_add(1)));
+    drop(owner);
+    let _ = fs::remove_dir_all(&dir);
+}
