@@ -52,9 +52,10 @@ fn requests_round_trip() {
 fn a_long_or_unknown_line_is_refused() {
     assert_eq!(decode(&format!("show {}\n", "a".repeat(80))), None);
     assert_eq!(decode(&format!("toggle{}\n", " ".repeat(80))), None);
-    // Valid but for its length: the slug lookup trims white space, only the bound refuses this.
-    assert_eq!(decode(&format!("show sound{}\n", "\t".repeat(70))), None);
-    assert_eq!(decode("show sound\t\n"), Some(Request::Show { tab: Tab::Sound, preset: None }));
+    // White space other than the single separators is refused, not trimmed away.
+    assert_eq!(decode("show sound\t\n"), None);
+    assert_eq!(decode("show\tsound\n"), None);
+    assert_eq!(decode("show sound \n"), None);
     for bad in ["", "\n", "quit\n", "show\n", "show nowhere\n", "show sound nopreset\n", "show sound usb extra\n", "toggle now\n"] {
         assert_eq!(decode(bad), None, "{bad:?}");
     }
@@ -133,5 +134,34 @@ fn a_busy_lock_with_no_listener_gives_up_after_half_a_second() {
     assert_eq!(e.kind(), io::ErrorKind::TimedOut);
     assert!(t.elapsed() >= RETRY_FOR && t.elapsed() < Duration::from_secs(3));
     drop(lock);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_lock_released_while_waiting_makes_this_start_the_owner() {
+    let dir = temp_dir("released");
+    fs::create_dir_all(&dir).unwrap();
+    // An owner closing: its lock goes at about 100 ms, its socket is already gone.
+    let lock = File::create(dir.join(LOCK)).unwrap();
+    // SAFETY: flock(2) on a descriptor this test owns.
+    assert_eq!(unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) }, 0);
+    let releaser = std::thread::spawn(move || {
+        sleep(Duration::from_millis(100));
+        drop(lock);
+    });
+    let owner = first(claim(&dir, &Request::Toggle));
+    releaser.join().unwrap();
+    drop(owner);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_existing_loose_dir_is_made_owner_only() {
+    let dir = temp_dir("loose");
+    fs::create_dir_all(&dir).unwrap();
+    fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+    let owner = first(claim(&dir, &Request::Toggle));
+    assert_eq!(fs::metadata(&dir).unwrap().permissions().mode() & 0o777, 0o700);
+    drop(owner);
     let _ = fs::remove_dir_all(&dir);
 }

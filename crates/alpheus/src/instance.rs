@@ -16,7 +16,7 @@ use alpheus_center::diagnostics::query::Preset;
 use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, Write};
 use std::os::fd::AsRawFd;
-use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
 use std::thread::sleep;
@@ -63,7 +63,12 @@ pub fn decode(line: &str) -> Option<Request> {
     if line.len() > MAX_LINE {
         return None;
     }
-    let mut words = line.strip_suffix('\n').unwrap_or(line).split(' ');
+    let line = line.strip_suffix('\n').unwrap_or(line);
+    // Only single spaces separate the words; any other white space is not a request.
+    if line.chars().any(|c| c.is_whitespace() && c != ' ') {
+        return None;
+    }
+    let mut words = line.split(' ');
     let request = match words.next()? {
         "toggle" => Request::Toggle,
         "show" => Request::Show {
@@ -95,7 +100,8 @@ pub fn answer(r: Request, hidden: bool) -> Answer {
     }
 }
 
-/// The surface that owns the lock and the socket; dropping it frees both.
+/// The surface that owns the lock and the socket; dropping it frees both. Drop it first when
+/// closing: the socket goes before the lock, and a request written to it after the last read is lost.
 pub struct Owner {
     listener: UnixListener,
     socket: PathBuf,
@@ -124,40 +130,43 @@ pub enum Claim {
     Sent,
 }
 
-/// Owns the surface in `dir` (created 0700), or sends `r` to its owner. An owner that holds the
-/// lock but does not answer within `RETRY_FOR` is an error (`TimedOut`): nothing is opened.
+/// Owns the surface in `dir` (created, and kept, 0700), or sends `r` to its owner. The start
+/// tries the lock, then the owner's socket, again and again for `RETRY_FOR`: an owner that is
+/// starting has the lock before its socket, one that is closing drops the socket before the lock.
+/// Neither within the delay is an error (`TimedOut`): nothing is opened.
 pub fn claim(dir: &Path, r: &Request) -> io::Result<Claim> {
     DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
+    // A directory made earlier, with another mode, is tightened.
+    fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
     let lock = OpenOptions::new().create(true).truncate(false).write(true).mode(0o600).open(dir.join(LOCK))?;
-    // SAFETY: flock(2) on a descriptor this function owns.
-    if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
-        let socket = dir.join(SOCKET);
-        // Holding the lock, a file here is a crashed instance's.
-        match fs::remove_file(&socket) {
-            Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
-            _ => {}
-        }
-        let listener = UnixListener::bind(&socket)?;
-        listener.set_nonblocking(true)?;
-        return Ok(Claim::First(Owner { listener, socket, _lock: lock }));
-    }
-    let busy = io::Error::last_os_error();
-    if busy.kind() != io::ErrorKind::WouldBlock {
-        return Err(busy);
-    }
-    send(&dir.join(SOCKET), r)?;
-    Ok(Claim::Sent)
-}
-
-/// Writes `r` to the owner, retrying while it is still binding its socket.
-fn send(socket: &Path, r: &Request) -> io::Result<()> {
+    let socket = dir.join(SOCKET);
     let start = Instant::now();
     loop {
-        match UnixStream::connect(socket) {
-            Ok(mut s) => return s.write_all(encode(r).as_bytes()),
-            Err(_) if start.elapsed() < RETRY_FOR => sleep(RETRY_EVERY),
-            Err(_) => return Err(io::Error::new(io::ErrorKind::TimedOut, "no answer")),
+        // SAFETY: flock(2) on a descriptor this function owns.
+        if unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0 {
+            // Holding the lock, a file here is a crashed instance's.
+            match fs::remove_file(&socket) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+                _ => {}
+            }
+            let listener = UnixListener::bind(&socket)?;
+            listener.set_nonblocking(true)?;
+            return Ok(Claim::First(Owner { listener, socket, _lock: lock }));
         }
+        let busy = io::Error::last_os_error();
+        if busy.kind() != io::ErrorKind::WouldBlock {
+            return Err(busy);
+        }
+        // A blocking connect: std has no timeout for Unix sockets, so a frozen owner whose backlog
+        // is full can hold this start here (a start is a short-lived process, never the surface).
+        if let Ok(mut s) = UnixStream::connect(&socket) {
+            s.write_all(encode(r).as_bytes())?;
+            return Ok(Claim::Sent);
+        }
+        if start.elapsed() >= RETRY_FOR {
+            return Err(io::Error::new(io::ErrorKind::TimedOut, "no answer"));
+        }
+        sleep(RETRY_EVERY);
     }
 }
 
