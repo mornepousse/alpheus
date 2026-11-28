@@ -73,7 +73,7 @@ Batches B and C are independent once A is merged into the branch: each may run i
 
 ## Batch A: Shared ground, no visible change (Tasks 1–4)
 
-- [ ] **Batch A done** (implemented, reviewed, merged into `feat/control-center-surface`)
+- [x] **Batch A done** (implemented, reviewed, merged into `feat/control-center-surface`)
 
 After this batch nothing a user sees has changed; the daemon's painter tests, its memory suite and
 the control center's memory suite are the proof.
