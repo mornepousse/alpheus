@@ -5252,7 +5252,7 @@ const VOLUME_AT: (u32, u32) = (16, 10);
 
 /// The quick panel's bar (catppuccin dark): the volume and the panel, a private system bus with no
 /// power-profiles-daemon (the D-Bus source settles instead of retrying), the `Fifo` fake pw-dump,
-/// fake `wpctl`, `brightnessctl`, `rfkill` and `alpheus-toggle` recording their calls, a fake
+/// fake `wpctl`, `brightnessctl`, `rfkill` and `alpheus` recording their calls, a fake
 /// backlight.
 fn quick_daemon(name: &str, extra: &str) -> (PrivateBus, Sway, FakeHyprland, Daemon) {
     quick_daemon_on(name, QUICK_BAR, extra)
@@ -5271,7 +5271,7 @@ fn quick_daemon_on_outputs(name: &str, outputs: u32, modules: &str, extra: &str)
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
-    for program in ["wpctl", "brightnessctl", "rfkill", "alpheus-toggle"] {
+    for program in ["wpctl", "brightnessctl", "rfkill", "alpheus"] {
         fake_recorder(&sway, program);
     }
     fake_backlight(&sway, "intel_backlight", 9696, 19393);
@@ -5418,7 +5418,7 @@ fn quick_a_microphone_muted_while_closed_shows_at_the_next_open() {
 fn quick_the_right_click_still_opens_the_tui_tab() {
     let (_bus, sway, _hypr, d) = quick_daemon("quick-right", "");
     sway.click(VOLUME_AT.0, VOLUME_AT.1, "button3");
-    assert!(wait_for_call(&sway, "alpheus-toggle", "alpheus-toggle sound"), "{:?} {:?}", recorded(&sway, "alpheus-toggle"), d.log());
+    assert!(wait_for_call(&sway, "alpheus", "alpheus --tab sound"), "{:?} {:?}", recorded(&sway, "alpheus"), d.log());
     assert_eq!(d.count("quick shown"), 0, "the right click opens no panel");
 }
 

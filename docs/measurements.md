@@ -817,3 +817,19 @@ on close), same walk, 3 runs: open 8,988 KB PSS, every tab visited 9,714…9,902
 the box hidden **8,074…8,114 KB** (anonymous 1,584…1,624 KB), box back 10,480…10,560 KB. The hidden
 figure is unchanged within the spread (8,142…8,146 KB before); what changes is that the hidden loop
 no longer wakes ten times a second nor runs the tab's reads (not measurable in PSS).
+
+## The surface plan, Task 14: the bar and the Tools menu open the surface
+
+Daemon, `startup_pss_per_source` (release, `nice -n 19`, memory lock, pc-simu, 2026-11-28, 3 rounds
+alternated, base 38b79019 against the branch). A default string (`[actions] open_tab`) and the preset's
+argv changed; nothing resident did:
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS, bar only | 9,209…9,213 KB | 9,301 KB |
+| PSS, everything | 10,404…10,408 KB | 10,560 KB |
+| anonymous, bar only / everything | 1,004…1,008 / 1,140…1,144 KB | 1,012 / 1,148 KB |
+
+The anonymous memory is equal within 8 KB. The 90 to 150 KB of PSS is file-backed: the branch's daemon
+binary carries the plan's earlier moves (`alpheus-common`, `alpheus-paint`), and this task adds only a
+changed default string and one `Ok(Some(..))` in place of a call, so it is code layout, not a heap or a thread. The terminal version and the surface are not touched by this commit.

@@ -79,9 +79,14 @@ fn a_refused_value_says_which_key_and_why() {
 }
 
 #[test]
+fn open_tab_defaults_to_alpheus_with_the_tab() {
+    assert_eq!(BarConfig::default().actions.open_tab, ["alpheus", "--tab", "{tab}"]);
+}
+
+#[test]
 fn actions_and_resources_defaults_and_settings() {
     let d = BarConfig::default();
-    assert_eq!(d.actions.open_tab, ["alpheus-toggle", "{tab}"]);
+    assert_eq!(d.actions.open_tab, ["alpheus", "--tab", "{tab}"]);
     assert_eq!(d.actions.resources, ["foot", "-e", "btop"]);
     assert_eq!((d.resources.interval, d.resources.graph, d.resources.sensor.as_str()), (2, 20, ""));
     let text = "[actions]\nopen_tab = [\"my-panel\", \"--tab\", \"{tab}\"]\nresources = [\"foot\", \"htop\"]\n[resources]\ninterval = 5\ngraph = 0\nsensor = \"k10temp\"\n";

@@ -128,10 +128,10 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
         calls.extend(fake.calls());
     }
     let fixed = [
-        "alpheus-toggle sound",
-        "alpheus-toggle network",
-        "alpheus-toggle bluetooth",
-        "alpheus-toggle home",
+        "alpheus --tab sound",
+        "alpheus --tab network",
+        "alpheus --tab bluetooth",
+        "alpheus --tab home",
         "foot -e btop",
         "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
         "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
@@ -6666,7 +6666,7 @@ fn the_tools_glue_spawns_only_through_launch() {
 /// terminal running `alpheus --tab <tab>`, nothing else, never through a shell. The diagnostics are
 /// the only ones that name a program of their own, each in the one form pinned below: the fixed USB
 /// events script and the default USB reset (the only two `sh -c`, both in the held terminal), the
-/// control center with `--preset`, and the ten nmap lines, each target behind `--`.
+/// control center with `--preset` (bare: it opens its own surface), and the ten nmap lines, each target behind `--`.
 #[test]
 fn every_builtin_argv_stays_on_the_allowlist() {
     use alpheus_daemon::config::QuickConfig;
@@ -6751,7 +6751,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
                 "trap 'trap - EXIT INT TERM; kill 0' EXIT INT TERM; udevadm monitor --udev --subsystem-match=usb & journalctl -kf -n 30 --grep=usb",
             ])),
             BuiltinAction::UsbReset => Some(held(&["sh", "-c", "sudo modprobe -r xhci_pci && sudo modprobe xhci_pci"])),
-            BuiltinAction::Preset(p) => Some(strings(&["foot", "alpheus", "--tab", "diagnostics", "--preset", p.slug()])),
+            BuiltinAction::Preset(p) => Some(strings(&["alpheus", "--tab", "diagnostics", "--preset", p.slug()])),
             _ => None,
         };
         assert_eq!(got, expected, "{}", b.id);
