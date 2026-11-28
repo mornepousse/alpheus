@@ -65,6 +65,17 @@ fn the_daemon_does_not_carry_ratatui() {
     }
 }
 
+/// The painting core is shared by the bar and the control center's surface: it carries the font
+/// stack and nothing of a UI toolkit or a bus, so neither side drags the other's world in.
+#[test]
+fn the_paint_crate_carries_neither_ratatui_nor_dbus() {
+    let f = closure(&graph(), "alpheus-paint");
+    assert!(f.contains("alpheus-common") && f.contains("cosmic-text"), "{f:?}");
+    for forbidden in ["ratatui", "crossterm", "dbus", "dbus-crossroads", "zbus"] {
+        assert!(!f.contains(forbidden), "alpheus-paint pulls in {forbidden}");
+    }
+}
+
 #[test]
 fn dbus_stays_in_the_daemon() {
     let g = graph();
