@@ -251,22 +251,33 @@ fn the_source_never_talks_to_the_compositor_or_the_displays_directly() {
     }
 }
 
+/// The control center program's files: this package and the `alpheus` binary package (its
+/// `main.rs` and its memory test), `src/` and `tests/` of both, with `crates/` as the root their
+/// paths are read against. The binary's files were under the scan before the state and drawing
+/// moved out of it.
+fn program_files() -> (PathBuf, Vec<PathBuf>) {
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
+    let mut files = Vec::new();
+    for krate in ["alpheus-center", "alpheus"] {
+        rs_files(&crates.join(krate).join("src"), &mut files);
+        rs_files(&crates.join(krate).join("tests"), &mut files);
+    }
+    (crates, files)
+}
+
 /// The health checks connect to the compositor's socket named by the environment: only the real
 /// entry point (`run.rs`, two reads) hands them the process's own; every other file under `src/`
 /// and `tests/` (the worker, the checks, every test) gets an injected one, so `cargo test` never
 /// reaches the session it runs in.
 #[test]
 fn nothing_but_the_real_entry_point_reads_the_process_environment() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut files = Vec::new();
-    rs_files(&root.join("src"), &mut files);
-    rs_files(&root.join("tests"), &mut files);
+    let (root, files) = program_files();
     assert!(files.len() >= 20, "{files:?}");
     let mut run_rs = 0;
     for f in files.into_iter().filter(|f| f.file_name().is_some_and(|n| n != "guardrails.rs")) {
         let t = std::fs::read_to_string(&f).unwrap();
         let n: usize = ["env::var_os", "env::var(", "env::vars"].iter().map(|call| t.matches(call).count()).sum();
-        if f == root.join("src/app/run.rs") {
+        if f == root.join("alpheus-center/src/app/run.rs") {
             run_rs = n;
         } else {
             assert_eq!(n, 0, "an environment read in {}: the environment must be injected", f.display());
@@ -282,22 +293,19 @@ fn nothing_but_the_real_entry_point_reads_the_process_environment() {
 /// know no names.
 #[test]
 fn only_the_real_worker_builds_the_system_backends() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let mut files = Vec::new();
-    rs_files(&root.join("src"), &mut files);
-    rs_files(&root.join("tests"), &mut files);
+    let (root, files) = program_files();
     let mut found = Vec::new();
     for f in files.into_iter().filter(|f| f.file_name().is_some_and(|n| n != "guardrails.rs")) {
         let t = std::fs::read_to_string(&f).unwrap();
         // The text of a call, not of a doc comment that names it.
         for (n, line) in t.lines().enumerate() {
             if line.contains("Backends::system(") && !line.trim_start().starts_with("//") {
-                found.push(format!("{}:{}", f.strip_prefix(root).unwrap().display(), n + 1));
+                found.push(format!("{}:{}", f.strip_prefix(&root).unwrap().display(), n + 1));
             }
         }
     }
     assert_eq!(found.len(), 1, "Backends::system( outside the real worker: {found:?}");
-    assert!(found[0].starts_with("src/app/run.rs:"), "{found:?}");
+    assert!(found[0].starts_with("alpheus-center/src/app/run.rs:"), "{found:?}");
     // And the isolated one never reads the machine.
     let b = Backends::system_isolated(
         Arc::new(FakeExecutor::new()),
