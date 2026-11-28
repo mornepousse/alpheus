@@ -7,4 +7,6 @@
 //!
 //! See: docs/superpowers/specs/2026-11-28-control-center-surface-design.md.
 
+pub mod backend;
 pub mod colors;
+pub mod geometry;

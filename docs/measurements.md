@@ -663,3 +663,19 @@ links `alpheus-paint` and the colour resolution; the terminal path does not call
 | peak RSS | 5,432…5,440 KB | 5,432…5,448 KB |
 
 +4…8 KB of PSS, the new code's file-backed pages; the anonymous memory is equal within the spread.
+
+## The surface plan, Task 7: the surface's backend and box geometry
+
+Same test and method as Task 6 (`the_control_center_stays_light_through_every_tab`, release,
+`nice -n 19`, memory lock, 2026-11-28, 3 rounds alternated, base 38b79019 against the branch).
+The backend, the box geometry and the buffer painter are linked into the binary; the terminal path
+does not call them, so this is the cost of carrying them. The surface's own figure comes with its
+memory test.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,530 / 3,750 / 3,846…3,854 KB | 3,530…3,534 / 3,754 / 3,854…3,858 KB |
+| anonymous at start / tabs / cycles | 712 / 868 / 964…972 KB | 708…712 / 868 / 968…972 KB |
+| peak RSS | 5,428…5,436 KB | 5,436…5,440 KB |
+
++0…4 KB of PSS at start and after the tabs, +4…8 KB peak: inside the rounds' own spread.
