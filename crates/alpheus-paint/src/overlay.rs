@@ -8,10 +8,17 @@
 //! See: docs/ARCHITECTURE.md ("The core").
 
 use crate::frame::Frame;
-use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_shm};
+use smithay_client_toolkit::compositor::{CompositorState, SurfaceData};
+use smithay_client_toolkit::reexports::calloop::LoopHandle;
+use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_output, wl_seat, wl_shm, wl_surface};
+use smithay_client_toolkit::reexports::client::{Dispatch, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewport::WpViewport;
+use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
+use smithay_client_toolkit::reexports::protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1::ZwlrLayerSurfaceV1;
+use smithay_client_toolkit::seat::SeatState;
+use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardData, KeyboardError, KeyboardHandler};
 use smithay_client_toolkit::shell::WaylandSurface;
-use smithay_client_toolkit::shell::wlr_layer::{Layer, LayerSurface};
+use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerShell, LayerSurface, LayerSurfaceData};
 use smithay_client_toolkit::shm::slot::{Buffer, CreateBufferError, SlotPool};
 
 /// Logical size assumed when no output announced one (never seen on a real
@@ -98,6 +105,25 @@ pub fn scrim_layer() -> Layer {
     Layer::Overlay
 }
 
+/// What runs for each repeated key: SCTK's own `RepeatCallback`, which it does not export.
+pub type Repeat<D> = Box<dyn FnMut(&mut D, &wl_keyboard::WlKeyboard, KeyEvent) + 'static>;
+
+/// The keyboard of `seat`, with SCTK's key repeat on `handle`'s loop (`repeat` runs for each repeated
+/// key). The one place the binding call is made: the bar's popups and the launcher, and the control
+/// center's surface, share it.
+pub fn keyboard_with_repeat<D>(
+    seats: &mut SeatState,
+    qh: &QueueHandle<D>,
+    seat: &wl_seat::WlSeat,
+    handle: LoopHandle<'static, D>,
+    repeat: Repeat<D>,
+) -> Result<wl_keyboard::WlKeyboard, KeyboardError>
+where
+    D: Dispatch<wl_keyboard::WlKeyboard, KeyboardData<D, ()>> + KeyboardHandler + 'static,
+{
+    seats.get_keyboard_with_repeat(qh, seat, None, handle, repeat)
+}
+
 /// A transparent 1×1 surface covering one output (outside the bar's
 /// exclusive zone): a press on it is a click outside the box.
 pub struct Scrim {
@@ -108,6 +134,36 @@ pub struct Scrim {
 }
 
 impl Scrim {
+    /// One output's scrim under `namespace`: a layer surface over the whole output (beside the bar's
+    /// exclusive zone, never over it) taking no keyboard, a viewport to scale its 1×1 buffer to the
+    /// output. None without `wp_viewporter`.
+    pub fn new<D>(
+        compositor: &CompositorState,
+        layers: &LayerShell,
+        viewporter: Option<&WpViewporter>,
+        output: wl_output::WlOutput,
+        qh: &QueueHandle<D>,
+        namespace: &'static str,
+    ) -> Option<Scrim>
+    where
+        D: Dispatch<wl_surface::WlSurface, SurfaceData<()>>
+            + Dispatch<WpViewport, ()>
+            + Dispatch<ZwlrLayerSurfaceV1, LayerSurfaceData>
+            + 'static,
+    {
+        let viewporter = viewporter?;
+        let surface = compositor.create_surface(qh);
+        let layer = layers.create_layer_surface(qh, surface, scrim_layer(), Some(namespace), Some(&output));
+        layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
+        // 0: placed beside the bar's exclusive zone, never over the bar.
+        layer.set_exclusive_zone(0);
+        layer.set_keyboard_interactivity(KeyboardInteractivity::None);
+        layer.set_size(0, 0);
+        let viewport = viewporter.get_viewport(layer.wl_surface(), qh, ());
+        layer.commit();
+        Some(Scrim { output, layer, viewport, buffer: None })
+    }
+
     /// Attaches the 1×1 transparent buffer (once) and scales it to `size`; the buffer's failure is the
     /// caller's to log.
     pub fn show(&mut self, pool: &mut SlotPool, (w, h): (u32, u32)) -> Result<(), CreateBufferError> {

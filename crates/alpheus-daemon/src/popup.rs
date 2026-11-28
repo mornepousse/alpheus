@@ -56,6 +56,7 @@ use crate::session_bus::menu::{Menu, MenuAction};
 use crate::session_bus::menu_session::MenuSession;
 use crate::timer::popup::TimerPopup;
 use crate::wayland::{App, pick_buffer, position_by};
+use alpheus_paint::overlay;
 pub use alpheus_paint::overlay::{box_size, cell_under_fitted};
 use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
@@ -944,7 +945,7 @@ impl App {
             app.key_event(event);
             app.keyboard.repeat = false;
         });
-        match self.seats.get_keyboard_with_repeat(qh, &seat, None, handle, repeat) {
+        match overlay::keyboard_with_repeat(&mut self.seats, qh, &seat, handle, repeat) {
             Ok(k) => self.keyboard.device = Some(k),
             // UnsupportedCapability just means the seat has no keyboard yet
             // (retried once the capability appears, new_capability): routine,

@@ -25,7 +25,7 @@ use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;
 pub use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, output_cells};
-pub(crate) use alpheus_paint::overlay::{Redraw, Scrim, adds_scrim, plan_configure, plan_redraw, pool_size, scrim_layer};
+pub(crate) use alpheus_paint::overlay::{Redraw, Scrim, adds_scrim, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
 use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
@@ -33,7 +33,7 @@ use smithay_client_toolkit::seat::SeatError;
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardError};
 use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind};
 use smithay_client_toolkit::shell::WaylandSurface;
-use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerSurface};
+use smithay_client_toolkit::shell::wlr_layer::{KeyboardInteractivity, Layer, LayerSurface};
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -438,17 +438,7 @@ impl App {
     /// `wp_viewporter` (already logged once at open by `launcher_scrims` — a hot-plugged output
     /// stays silent about it too, nothing new to say).
     pub(crate) fn make_scrim(&mut self, qh: &QueueHandle<App>, output: wl_output::WlOutput, namespace: &'static str) -> Option<Scrim> {
-        let viewporter = self.viewporter.as_ref()?;
-        let surface = self.compositor.create_surface(qh);
-        let layer = self.layers.create_layer_surface(qh, surface, scrim_layer(), Some(namespace), Some(&output));
-        layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-        // 0: placed beside the bar's exclusive zone, never over the bar.
-        layer.set_exclusive_zone(0);
-        layer.set_keyboard_interactivity(KeyboardInteractivity::None);
-        layer.set_size(0, 0);
-        let viewport = viewporter.get_viewport(layer.wl_surface(), qh, ());
-        layer.commit();
-        Some(Scrim { output, layer, viewport, buffer: None })
+        Scrim::new(&self.compositor, &self.layers, self.viewporter.as_ref(), output, qh, namespace)
     }
 
     /// A new output while the launcher is open: it gets a scrim of its own,

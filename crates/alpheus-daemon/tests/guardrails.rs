@@ -1750,7 +1750,7 @@ fn the_only_stream_is_pw_dump_monitor() {
 /// write these tokens in a comment).
 #[test]
 fn nothing_resident_while_the_launcher_is_closed() {
-    const TOKENS: [&str; 5] = ["Timer::", "thread::Builder", "thread::spawn", "Generic::new", "get_keyboard"];
+    const TOKENS: [&str; 6] = ["Timer::", "thread::Builder", "thread::spawn", "Generic::new", "get_keyboard", "keyboard_with_repeat"];
     const ALLOWED: &[(&str, &str, usize)] = &[
         // The bar's clock and resources timers.
         ("startup.rs", "Timer::", 2),
@@ -1844,8 +1844,11 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // `choices_cmd`, started while the menu is open, ending with its last delivery.
         ("launcher/tools/read.rs", "thread::Builder", 1),
         // The keyboard, shared by the launcher and the grabbing popups: bound
-        // while one of them is open, released once neither is.
-        ("popup.rs", "get_keyboard", 1),
+        // while one of them is open, released once neither is. The binding call itself is made in
+        // `alpheus-paint` (`overlay::keyboard_with_repeat`, shared with the control center's
+        // surface): a direct call in the daemon (`get_keyboard`) is in no row and fails, and the
+        // helper's one use stays here.
+        ("popup.rs", "keyboard_with_repeat", 1),
         // The Shield command or read: one worker thread, alive only while that
         // command or read runs (one action slot and one read slot, each held until the worker's
         // report), and its one DeadlineTimer, built in `ShieldApp::new`: armed only while a
