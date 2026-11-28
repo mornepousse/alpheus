@@ -5,7 +5,9 @@
 //! Nothing touches the session: a temporary run directory, a cleared environment, and a PATH made of
 //! this test's fake tools alone (`crates/alpheus/tests/support/fakes.rs`, the fixtures of
 //! `alpheus-common`). The box is found on the screenshot by its theme: the colours file gives it a
-//! `bg` the output never has. Build the binary first: `cargo build -p alpheus`.
+//! `bg` the output never has. Build the programs first, and again after every edit of them
+//! (the harness refuses stale ones): `cargo build -p alpheus -p alpheus-surface && cargo test -p
+//! alpheus-daemon --test center_surface -- --include-ignored`.
 
 mod common;
 
