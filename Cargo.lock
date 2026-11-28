@@ -28,7 +28,10 @@ name = "alpheus"
 version = "0.2.0"
 dependencies = [
  "alpheus-center",
+ "alpheus-common",
+ "alpheus-paint",
  "libc",
+ "ratatui",
 ]
 
 [[package]]

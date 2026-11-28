@@ -649,3 +649,17 @@ the daemon: it is dead code there. The stripped `alpheus-demon` is 9,057,208 B o
 
 The +168 KB at start is the offset of Tasks 3 and 4 (file-backed pages of the executable, whose
 layout the crate split moved); the anonymous memory reads +8 KB, inside the spread of the base.
+
+## The surface plan, Task 6: colours and modifiers resolved to RGB
+
+The control center's `the_control_center_stays_light_through_every_tab` (release, `nice -n 19`,
+memory lock, 2026-11-28, 3 rounds alternated, base 38b79019 against the branch). The binary now
+links `alpheus-paint` and the colour resolution; the terminal path does not call them.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,526…3,530 / 3,750 / 3,850…3,858 KB | 3,534 / 3,754…3,758 / 3,850…3,866 KB |
+| anonymous at start / tabs / cycles | 708…712 / 868 / 968…976 KB | 712 / 868…872 / 964…980 KB |
+| peak RSS | 5,432…5,440 KB | 5,432…5,448 KB |
+
++4…8 KB of PSS, the new code's file-backed pages; the anonymous memory is equal within the spread.

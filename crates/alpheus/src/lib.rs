@@ -2,3 +2,5 @@
 //! `alpheus-center` re-exported (docs/ARCHITECTURE.md).
 
 pub use alpheus_center::*;
+
+pub mod surface;

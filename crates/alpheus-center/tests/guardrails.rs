@@ -315,3 +315,37 @@ fn only_the_real_worker_builds_the_system_backends() {
     let text = b.diagnostics.report("Mango", 3);
     assert!(!text.contains("kernel "), "no kernel release was read: {text}");
 }
+
+/// The surface paints bold, underline, reversed and dim (`alpheus` `surface/colors.rs`) and has
+/// one face per weight. A modifier the painter cannot draw would show in the terminal and
+/// vanish on the surface: a later `ITALIC` must come with an italic face in `alpheus-paint`
+/// (`useful_faces` loads regular and bold only), and this list with it.
+#[test]
+fn ui_uses_only_the_modifiers_the_surface_paints() {
+    const PAINTED: [&str; 4] = ["BOLD", "UNDERLINED", "REVERSED", "DIM"];
+    // The `Stylize` shorthands of the modifiers that are not painted.
+    const SHORTHANDS: [&str; 5] = [".italic()", ".crossed_out()", ".slow_blink()", ".rapid_blink()", ".hidden()"];
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
+    let mut files = Vec::new();
+    for dir in ["ui", "app"] {
+        rs_files(&crates.join("alpheus-center/src").join(dir), &mut files);
+    }
+    assert!(files.len() > 20, "{files:?}");
+    let mut seen = 0;
+    for f in files {
+        let t = std::fs::read_to_string(&f).unwrap();
+        for part in t.split("Modifier::").skip(1) {
+            let flag: String = part.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+            seen += 1;
+            assert!(
+                PAINTED.contains(&flag.as_str()) || flag == "empty",
+                "Modifier::{flag} in {}: the surface does not paint it",
+                f.display()
+            );
+        }
+        for call in SHORTHANDS {
+            assert!(!t.contains(call), "{call} in {}: the surface does not paint it", f.display());
+        }
+    }
+    assert!(seen > 20, "the modifiers the ui uses were not found");
+}
