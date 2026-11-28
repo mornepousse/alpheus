@@ -140,7 +140,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
                 format!("unknown preset: \"{value}\" (expected: {})", names.join(", "))
             })?);
         } else {
-            return Err(format!("unknown option: \"{a}\" (usage: alpheus [--tab <name>] [--preset <slug>])"));
+            return Err(format!("unknown option: \"{a}\" (usage: alpheus [--terminal] [--tab <name>] [--preset <slug>])"));
         }
         i += 1;
     }

@@ -679,3 +679,19 @@ memory test.
 | peak RSS | 5,428…5,436 KB | 5,436…5,440 KB |
 
 +0…4 KB of PSS at start and after the tabs, +4…8 KB peak: inside the rounds' own spread.
+
+## The surface plan, Task 8: which version runs
+
+`the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock, pc-simu,
+2026-11-28, 3 rounds alternated, base 38b79019 against the branch). `main` now asks `isatty` twice
+and `libc` becomes a regular dependency of the binary (it was already in the tree); the test runs
+the binary in a pseudo-terminal, so it takes the terminal path.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,509 (×3) / 3,729…3,733 / 3,829…3,833 KB | 3,517…3,521 / 3,741…3,745 / 3,833…3,845 KB |
+| anonymous at start / tabs / cycles | 712 / 868…872 / 968…972 KB | 712…716 / 872…876 / 964…976 KB |
+| peak RSS | 5,432…5,436 KB | 5,436…5,448 KB |
+
++8…12 KB of PSS at start and after the tabs, +0…12 KB after the cycles, anonymous memory equal
+within the spread: the new code's file-backed pages.

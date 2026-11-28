@@ -6,12 +6,18 @@ read from their parsers.
 ## `alpheus` (the control center)
 
 ```
-alpheus [--tab <name>]
+alpheus [--terminal] [--tab <name>]
 alpheus [--tab=<name>]
 alpheus --tab diagnostics --preset <slug>
 ```
 
-Opens the TUI in the current terminal, on the Home tab unless told otherwise.
+Opens the control center on the Home tab unless told otherwise. **Which version runs** depends on
+the terminal, never on the environment: when standard input and standard output are both a TTY
+(a terminal, or an SSH session, whatever `WAYLAND_DISPLAY` says), the terminal version runs in it;
+otherwise (started from a compositor binding) it opens as a layer-shell surface. `--terminal` forces
+the terminal version without a TTY. When the surface is chosen and no layer-shell is there, there is
+no terminal to fall back on: `alpheus: no Wayland layer-shell, run it from a terminal` on standard
+error and exit code 1.
 `<name>` is one of `home`, `sound`, `network`, `bluetooth`, `power`,
 `displays`, `appearance`, `diagnostics` (`theme` is accepted for `appearance`
 and `diag` for `diagnostics`; case is ignored). The tabs are also reached with
@@ -24,7 +30,7 @@ There is no `--help`; the usage appears in the error text.
 | Exit code | Meaning |
 |---|---|
 | 0 | ended with `q`, or stopped cleanly by SIGTERM/SIGHUP |
-| 1 | a terminal I/O error |
+| 1 | a terminal I/O error, or the surface chosen with no Wayland layer-shell |
 | 128 + signal | a stop signal the loop did not honour within 0.3 s (e.g. a closed terminal) |
 | 2 | an unknown option, a missing `--tab` or `--preset` value, an unknown tab or preset name, or a preset without `--tab diagnostics` (message on standard error) |
 
