@@ -52,7 +52,7 @@ terminal window stays open when unfocused *(a choice of the implementation, to b
 owner)*. External tools (a terminal for a journal, a unit's `systemctl`) come with the surface's tool
 window, not yet.
 
-How it is built: `crates/alpheus/src/surface/` (`window.rs` the Wayland side, `run.rs` the loop,
+How it is built: `crates/alpheus-surface/src/surface/` (`window.rs the Wayland side, `run.rs` the loop,
 `backend.rs` and `colors.rs` the painting of ratatui's cells through `alpheus-paint`, `geometry.rs`
 the box, `input.rs` the events); the loop's turn, `turn` in `alpheus-center`'s `app/run.rs`, is the
 one the terminal runs.

@@ -260,8 +260,8 @@ fn program_files() -> (PathBuf, Vec<PathBuf>) {
     let mut files = Vec::new();
     for krate in ["alpheus-center", "alpheus", "alpheus-surface"] {
         rs_files(&crates.join(krate).join("src"), &mut files);
-        // `alpheus-surface` has no `tests/` of its own.
-        if crates.join(krate).join("tests").is_dir() {
+        // `alpheus-surface` alone has no `tests/` of its own: losing another's is noticed.
+        if krate != "alpheus-surface" || crates.join(krate).join("tests").is_dir() {
             rs_files(&crates.join(krate).join("tests"), &mut files);
         }
     }
@@ -319,7 +319,7 @@ fn only_the_real_worker_builds_the_system_backends() {
     assert!(!text.contains("kernel "), "no kernel release was read: {text}");
 }
 
-/// The surface paints bold, underline, reversed and dim (`alpheus` `surface/colors.rs`) and has
+/// The surface paints bold, underline, reversed and dim (`alpheus-surface`, `surface/colors.rs`) and has
 /// one face per weight. A modifier the painter cannot draw would show in the terminal and
 /// vanish on the surface: a later `ITALIC` must come with an italic face in `alpheus-paint`
 /// (`useful_faces` loads regular and bold only), and this list with it.
