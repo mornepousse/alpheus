@@ -1,0 +1,161 @@
+//! The tools a tab cannot run in the box (a mixer, a network or Bluetooth screen, a unit's
+//! `systemctl`): they run in the user's terminal, the one the launcher uses (`launcher.toml`'s
+//! `terminal` and `terminal_hold`). While one runs the box is hidden (the window dropped, the app
+//! and the fonts kept) and comes back when the terminal ends, on the same tab, read again.
+//!
+//! The state is here and the screen is behind `Screen`, so everything but the Wayland calls is
+//! tested without a compositor. A second request of a tool waits in the app's slot until the first
+//! has ended, as the terminal version's blocking call made it.
+//!
+//! Never:
+//! - run anything but the configured terminal's argv followed by the app's own tool argv: the
+//!   guardrail test of `alpheus-center` lists the programs;
+//! - log or show the argv: a failure to start is a fixed sentence;
+//! - wait for the tool: its end is a descriptor of the loop (`Screen::watch`);
+//! - keep the window while hidden, or draw for it.
+//!
+//! See: docs/features/control-center.md.
+
+use crate::instance::{Answer, Request, answer};
+use alpheus_center::app::App;
+use alpheus_center::app::action::External;
+use alpheus_center::app::run::open_preset;
+use alpheus_center::backends::UnitAction;
+use alpheus_common::config::terminals::Terminals;
+use alpheus_common::exec::{Executor, Watched};
+use std::os::fd::OwnedFd;
+use std::sync::Arc;
+use std::time::Instant;
+
+/// What a tab asked to run outside the box.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HandOver {
+    Tool(External),
+    Unit((UnitAction, String)),
+}
+
+/// The command line of `h`: the terminal then the tool; a unit action goes through `terminal_hold`
+/// so the terminal stays open to show what `systemctl` said (and to ask for authorisation).
+pub fn argv(h: &HandOver, app: &App, t: &Terminals) -> Vec<String> {
+    match h {
+        HandOver::Tool(e) => t.terminal.iter().cloned().chain(app.external_argv(*e)).collect(),
+        HandOver::Unit(job) => t.terminal_hold.iter().cloned().chain(App::system_unit_argv(job)).collect(),
+    }
+}
+
+/// What the hand-over does to the screen: the window goes and comes back, and the loop listens to
+/// the descriptor of the terminal's end.
+pub trait Screen {
+    /// Drops the window (the box, the scrims, the buffers).
+    fn hide(&mut self);
+    /// Creates the window again.
+    fn show(&mut self);
+    /// Wakes the loop when `fd` becomes readable (the child ended).
+    fn watch(&mut self, fd: OwnedFd);
+    /// Stops listening to the descriptor given to `watch`.
+    fn unwatch(&mut self);
+}
+
+/// The terminal that runs, and what it runs.
+struct Running {
+    child: Box<dyn Watched>,
+    what: HandOver,
+}
+
+/// The hand-overs of one surface: at most one terminal at a time, and whether the box is hidden.
+pub struct Handovers {
+    terminals: Terminals,
+    exec: Arc<dyn Executor>,
+    running: Option<Running>,
+    hidden: bool,
+}
+
+impl Handovers {
+    pub fn new(terminals: Terminals, exec: Arc<dyn Executor>) -> Self {
+        Handovers { terminals, exec, running: None, hidden: false }
+    }
+
+    /// The box is not on screen (a tool runs and nobody asked for it back).
+    pub fn hidden(&self) -> bool {
+        self.hidden
+    }
+
+    /// One turn's work: the end of the running terminal, else the start of the one the app asks for.
+    /// True when something happened (the turn ends there).
+    pub fn tools(&mut self, app: &mut App, screen: &mut impl Screen, now: Instant) -> bool {
+        if let Some(r) = self.running.as_mut() {
+            if r.child.try_exit().is_none() {
+                return false; // one at a time: the app's slot keeps the next request
+            }
+            let Running { what, .. } = self.running.take().expect("a running hand-over");
+            screen.unwatch();
+            self.reveal(screen);
+            match what {
+                HandOver::Tool(e) => app.external_done(e, Ok(()), now),
+                HandOver::Unit(job) => app.system_unit_returned(&job, now),
+            }
+            return true;
+        }
+        let what = if let Some(e) = app.take_external() {
+            HandOver::Tool(e)
+        } else if let Some(job) = app.take_system_unit() {
+            HandOver::Unit(job)
+        } else {
+            return false;
+        };
+        self.start(what, app, screen, now);
+        true
+    }
+
+    /// Starts the terminal for `what`. A terminal that cannot start is a message and the box stays.
+    fn start(&mut self, what: HandOver, app: &mut App, screen: &mut impl Screen, now: Instant) {
+        let line = argv(&what, app, &self.terminals);
+        let started = match line.split_first() {
+            Some((program, rest)) => {
+                let rest: Vec<&str> = rest.iter().map(String::as_str).collect();
+                self.exec.spawn_watched(program, &rest, None).ok()
+            }
+            None => None,
+        };
+        let Some(child) = started else {
+            let why = "cannot open the terminal".to_string();
+            match what {
+                HandOver::Tool(e) => app.external_done(e, Err(why), now),
+                HandOver::Unit(job) => app.system_unit_done(&job, Err(why), now),
+            }
+            return;
+        };
+        if let Some(fd) = child.exit_fd() {
+            screen.watch(fd);
+        }
+        screen.hide();
+        self.hidden = true;
+        self.running = Some(Running { child, what });
+    }
+
+    /// The box back on screen, if it was hidden.
+    fn reveal(&mut self, screen: &mut impl Screen) {
+        if std::mem::take(&mut self.hidden) {
+            screen.show();
+        }
+    }
+
+    /// What a second start asked for (`instance::answer`), done: a close, a tab (with its preset),
+    /// the box back when it was hidden. The terminal of a tool, if one runs, is left alone.
+    pub fn request(&mut self, r: Request, app: &mut App, screen: &mut impl Screen, now: Instant) {
+        match answer(r, self.hidden) {
+            Answer::Close => app.should_quit = true,
+            Answer::Show => self.reveal(screen),
+            Answer::Switch(tab, preset) => {
+                app.go_tab(tab, now);
+                if let Some(preset) = preset {
+                    open_preset(app, preset);
+                }
+                self.reveal(screen);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

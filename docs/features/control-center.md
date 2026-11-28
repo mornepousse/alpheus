@@ -57,11 +57,24 @@ file that only the lock tells from a live one: the next start takes the lock and
 
 The box stays open when it loses the keyboard focus (another exclusive layer opening over it), as the
 terminal window stays open when unfocused *(a choice of the implementation, to be confirmed by the
-owner)*. External tools (a terminal for a journal, a unit's `systemctl`) come with the surface's tool
-window, not yet.
+owner)*.
+
+A tool that needs a terminal (the per-app mixer, a network or Bluetooth screen, a system unit's
+`systemctl restart` or `reset-failed`) opens in the terminal the launcher uses: `terminal` of
+`launcher.toml` followed by the tool, or `terminal_hold` for a unit (so its answer stays on screen;
+the defaults are `foot -e` and `foot --hold -e`). The box is hidden while it runs (its window, the
+scrims and the buffers are dropped; the state and the fonts are kept) and comes back on the same tab,
+read again, when the terminal ends. A terminal that cannot start is a toast and the box stays. A
+second `alpheus` (Super+A) while the box is hidden shows it again and leaves the tool running; with
+the box shown it closes, and the tool's terminal ends with the surface. One tool at a time: a second
+request waits until the first has ended. A unit action ends with the tab read again but no
+"Restarted" toast, unlike the terminal version, because the terminal that stays open does not tell
+the surface `systemctl`'s status *(a choice of the implementation, to be confirmed by the owner)*.
+A stop signal while hidden runs the same close as ever. The instance is freed first, so a start
+during the close (up to two seconds) opens a new box.
 
 How it is built: `crates/alpheus-surface/src/surface/` (`window.rs` the Wayland side, `run.rs` the loop,
-`backend.rs` and `colors.rs` the painting of ratatui's cells through `alpheus-paint`, `geometry.rs`
+`handover.rs` the tools' terminal, `backend.rs` and `colors.rs` the painting of ratatui's cells through `alpheus-paint`, `geometry.rs`
 the box, `input.rs` the events); the loop's turn, `turn` in `alpheus-center`'s `app/run.rs`, is the
 one the terminal runs.
 

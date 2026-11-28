@@ -17,8 +17,9 @@
 //! See: docs/features/control-center.md.
 
 use super::backend::SurfaceBackend;
+use super::handover::{Handovers, Screen};
 use super::window::{Input, ROW_HEIGHT, Window};
-use crate::instance::{Answer, Owner, Request, answer, serve};
+use crate::instance::{Owner, Request, serve};
 use alpheus_center::app::action::Tab;
 use alpheus_center::app::run::{
     CLOSE_WAIT, Flow, Front, Options, TOOL_TIMEOUT, backends_for, build_app, close, config_dir, open_preset, process_env, runtime_dir, turn,
@@ -28,14 +29,16 @@ use alpheus_center::app::{App, Overlay};
 use alpheus_center::exec::SystemExecutor;
 use alpheus_center::ui::{self, HitMap};
 use alpheus_common::config::font::bar_font;
+use alpheus_common::config::terminals::launcher_terminals;
 use alpheus_common::shutdown::{STOP_REQUESTED, install_signals};
 use alpheus_paint::fonts::Fonts;
 use ratatui::Terminal;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
-use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, Mode, PostAction};
+use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction, RegistrationToken};
 use std::cell::RefCell;
 use std::io;
+use std::os::fd::OwnedFd;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -56,21 +59,6 @@ fn esc_closes(app: &App, key: &KeyEvent, repeat: bool) -> bool {
         && app.search.text.is_empty()
 }
 
-/// What a second start asked for, done to the app. True when the box must be on screen after it.
-fn apply(app: &mut App, a: Answer, now: Instant) -> bool {
-    match a {
-        Answer::Close => app.should_quit = true,
-        Answer::Show => {}
-        Answer::Switch(tab, preset) => {
-            app.go_tab(tab, now);
-            if let Some(preset) = preset {
-                open_preset(app, preset);
-            }
-        }
-    }
-    !app.should_quit
-}
-
 /// The window, its loop and the ratatui terminal over the surface's backend.
 struct SurfaceFront {
     event_loop: EventLoop<'static, Window>,
@@ -79,10 +67,67 @@ struct SurfaceFront {
     hits: HitMap,
     /// The requests of second starts, filled by the socket's source, answered after each dispatch.
     requests: Rc<RefCell<Vec<Request>>>,
+    /// The tools that run in a terminal while the box is hidden.
+    hand: Handovers,
+    /// The loop's source on the running terminal's end, while there is one.
+    watch: Option<RegistrationToken>,
+    /// The lock and the socket of the one surface: dropped first when the close begins.
+    owner: Option<Owner>,
+}
+
+/// What the hand-overs do to the window, borrowed from the front for one call.
+struct Shell<'a> {
+    window: &'a mut Window,
+    terminal: &'a mut Terminal<SurfaceBackend>,
+    handle: LoopHandle<'static, Window>,
+    watch: &'a mut Option<RegistrationToken>,
+}
+
+impl Screen for Shell<'_> {
+    fn hide(&mut self) {
+        self.window.hide();
+    }
+
+    fn show(&mut self) {
+        // A box that cannot be made again leaves the app running with nothing to see: the close
+        // path takes it from there (the compositor's leave is not coming, nothing was shown).
+        if self.window.show().is_err() {
+            self.window.request_close();
+            return;
+        }
+        let cells = self.window.cells();
+        let backend = self.terminal.backend_mut();
+        if (backend.buffer().area.width, backend.buffer().area.height) != cells {
+            backend.resize(cells);
+        }
+    }
+
+    fn watch(&mut self, fd: OwnedFd) {
+        // Readable once the terminal has ended: the dispatch wakes, `tools` reads the end.
+        let source = Generic::new(fd, Interest::READ, Mode::Level);
+        *self.watch = self.handle.insert_source(source, |_, _, _| Ok(PostAction::Continue)).ok();
+    }
+
+    fn unwatch(&mut self) {
+        if let Some(token) = self.watch.take() {
+            self.handle.remove(token);
+        }
+    }
+}
+
+impl SurfaceFront {
+    fn shell(&mut self) -> (Shell<'_>, &mut Handovers) {
+        let shell =
+            Shell { window: &mut self.window, terminal: &mut self.terminal, handle: self.event_loop.handle(), watch: &mut self.watch };
+        (shell, &mut self.hand)
+    }
 }
 
 impl Front for SurfaceFront {
     fn draw(&mut self, app: &App) -> io::Result<()> {
+        if self.hand.hidden() {
+            return Ok(()); // no window: nothing to draw into
+        }
         if let Some(cells) = self.window.take_resized() {
             self.terminal.backend_mut().resize(cells);
         }
@@ -92,9 +137,11 @@ impl Front for SurfaceFront {
         Ok(())
     }
 
-    /// No external tool on the surface yet: the app's requests for one wait.
-    fn tools(&mut self, _: &mut App) -> io::Result<bool> {
-        Ok(false)
+    /// A tool the app asks for runs in the configured terminal, the box hidden meanwhile; its end
+    /// brings the box back.
+    fn tools(&mut self, app: &mut App) -> io::Result<bool> {
+        let (mut shell, hand) = self.shell();
+        Ok(hand.tools(app, &mut shell, Instant::now()))
     }
 
     fn wait(&mut self, app: &mut App) -> io::Result<()> {
@@ -109,15 +156,20 @@ impl Front for SurfaceFront {
             }
         }
         let asked = std::mem::take(&mut *self.requests.borrow_mut());
+        let (mut shell, hand) = self.shell();
         for r in asked {
-            if apply(app, answer(r, false), now) {
-                let _ = self.window.show();
-            }
+            hand.request(r, app, &mut shell, now);
         }
         if self.window.wants_close() {
             app.should_quit = true;
         }
         Ok(())
+    }
+
+    /// The single instance goes before anything else of the close: a start from now on is a new
+    /// surface, not a request to this one.
+    fn closing(&mut self) {
+        self.owner = None;
     }
 }
 
@@ -137,13 +189,17 @@ fn listen(event_loop: &EventLoop<'static, Window>, owner: &Owner, into: Rc<RefCe
 }
 
 /// Runs the control center as a layer-shell box until the user closes it or a stop signal arrives.
-/// `owner` is the lock and socket of the one surface (`instance`), held until the process ends.
+/// `owner` is the lock and socket of the one surface (`instance`), held until the close begins.
 pub fn run_surface(options: Options, owner: Owner) -> io::Result<()> {
     install_signals()?;
     let dir = config_dir();
     let mut app = build_app(&dir, options.tab, Instant::now());
     if let Some(preset) = options.preset {
         open_preset(&mut app, preset);
+    }
+    let (terminals, terminal_warning) = launcher_terminals(&dir.join("launcher.toml"));
+    if let Some(w) = terminal_warning {
+        app.warn(w);
     }
     let (font, warning) = bar_font(&dir.join("bar.toml"));
     let (fonts, replaced) = Fonts::load(&font, ROW_HEIGHT).map_err(|_| io::Error::other("no usable monospace font"))?;
@@ -160,14 +216,15 @@ pub fn run_surface(options: Options, owner: Owner) -> io::Result<()> {
     let (tx, rx) = worker::spawn_with(backends, process_env());
     let requests = Rc::new(RefCell::new(Vec::new()));
     listen(&event_loop, &owner, requests.clone())?;
-    let _owner = owner;
-    let mut front = SurfaceFront { event_loop, window, terminal, hits: HitMap::default(), requests };
+    let hand = Handovers::new(terminals, exec.clone());
+    let mut front = SurfaceFront { event_loop, window, terminal, hits: HitMap::default(), requests, hand, watch: None, owner: Some(owner) };
     let r = loop {
         match turn(&mut front, &mut app, &STOP_REQUESTED, &tx, &rx, &*displays) {
             Ok(Flow::Continue) => {}
             Ok(Flow::Done) => break Ok(()),
             Err(e) => {
                 // The compositor went away or a dispatch failed: the close still runs.
+                front.closing();
                 close(&mut app, &tx, &rx, &*displays, CLOSE_WAIT);
                 break Err(e);
             }

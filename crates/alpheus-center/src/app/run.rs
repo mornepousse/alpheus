@@ -249,6 +249,10 @@ pub trait Front {
     fn tools(&mut self, app: &mut App) -> io::Result<bool>;
     /// Waits up to `TURN` for input and gives it to the app.
     fn wait(&mut self, app: &mut App) -> io::Result<()>;
+    /// The turn is about to run `close`, before it sends anything: the surface frees its single
+    /// instance here, so a start during the close (up to `CLOSE_WAIT`) opens a new box instead of
+    /// waiting on a dying one. Nothing for the terminal.
+    fn closing(&mut self) {}
 }
 
 /// How a turn ended.
@@ -271,6 +275,7 @@ pub fn turn(
     displays: &dyn Displays,
 ) -> io::Result<Flow> {
     if should_exit(app, stop) {
+        front.closing();
         close(app, tx, rx, displays, CLOSE_WAIT);
         return Ok(Flow::Done);
     }
@@ -279,6 +284,7 @@ pub fn turn(
     }
     front.draw(app)?;
     if app.should_quit {
+        front.closing();
         close(app, tx, rx, displays, CLOSE_WAIT);
         return Ok(Flow::Done);
     }
@@ -602,6 +608,8 @@ mod tests {
 
     struct Probe {
         log: Log,
+        /// What `closing` saw.
+        closed: Log,
         sent: Receiver<Request>,
         tool: bool,
         quit_on_wait: bool,
@@ -622,13 +630,18 @@ mod tests {
             app.should_quit = self.quit_on_wait;
             Ok(())
         }
+        fn closing(&mut self) {
+            // What the worker had been sent when the close began: nothing yet.
+            let n = self.sent.try_iter().count();
+            self.closed.borrow_mut().push(format!("closing after {n} requests"));
+        }
     }
 
     fn probe(tool: bool, quit_on_wait: bool) -> (Probe, Sender<Request>, Receiver<Update>, Log) {
         let (tx, sent) = std::sync::mpsc::channel::<Request>();
         let (_up, rx) = std::sync::mpsc::channel::<Update>();
         let log = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
-        (Probe { log: log.clone(), sent, tool, quit_on_wait }, tx, rx, log)
+        (Probe { log: log.clone(), closed: Log::default(), sent, tool, quit_on_wait }, tx, rx, log)
     }
 
     /// The surface and the terminal run the same `turn`: requests go to the worker before the
@@ -670,5 +683,28 @@ mod tests {
         assert_eq!(turn(&mut front, &mut a, &stop, &tx, &rx, &fake).unwrap(), Flow::Done);
         assert!(log.borrow().is_empty(), "closed before the draw: {:?}", log.borrow());
         assert_eq!(fake.calls(), vec!["revert"]);
+    }
+
+    /// The front hears of the close before anything is sent or reverted, on a stop and on a quit
+    /// (the surface frees its instance there), and never on a turn that goes on.
+    #[test]
+    fn the_front_is_told_before_the_close_sends_anything() {
+        let t0 = Instant::now();
+        let fake = FakeDisplays::default();
+        for stop in [true, false] {
+            let (mut front, tx, rx, log) = probe(false, false);
+            let mut a = ready_app();
+            a.go_tab(Tab::Sound, t0); // requests are queued
+            a.should_quit = !stop;
+            let flag = AtomicBool::new(stop);
+            assert_eq!(turn(&mut front, &mut a, &flag, &tx, &rx, &fake).unwrap(), Flow::Done);
+            assert!(log.borrow().is_empty(), "closed before the draw");
+            assert_eq!(*front.closed.borrow(), ["closing after 0 requests"], "told first, nothing sent yet");
+            assert!(front.sent.try_iter().count() > 0, "the close then sent what was queued");
+        }
+        let (mut front, tx, rx, _) = probe(false, false);
+        let never = AtomicBool::new(false);
+        turn(&mut front, &mut ready_app(), &never, &tx, &rx, &fake).unwrap();
+        assert!(front.closed.borrow().is_empty(), "a turn that goes on is not a close");
     }
 }

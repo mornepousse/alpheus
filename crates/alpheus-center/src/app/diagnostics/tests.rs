@@ -629,6 +629,24 @@ mod overview {
         assert_eq!(App::system_unit_argv(&job), ["systemctl", "reset-failed", "--", "example-sync.service"]);
     }
 
+    /// The surface cannot learn `systemctl`'s status through a terminal that stays open: the tab is
+    /// read again and says what the unit is now, with no toast and no status line of its own.
+    #[test]
+    fn system_unit_returned_refreshes_without_a_toast() {
+        let mut a = diag_app(true);
+        let job = (UnitAction::Restart, "mnt-data.mount".to_string());
+        sent(&mut a);
+        a.system_unit_returned(&job, Instant::now());
+        assert!(a.toasts.is_empty(), "no \"Restarted\" toast: the exit status is not known");
+        assert_eq!(a.status.last, None);
+        assert_eq!(a.status.error, None);
+        let r = sent(&mut a);
+        assert!(
+            r.contains(&Request::Do(Op::FailedRefresh)) && r.contains(&Request::Refresh(vec![Domain::Failed, Domain::Health])),
+            "{r:?}"
+        );
+    }
+
     #[test]
     fn a_system_unit_name_is_checked_again_before_it_is_an_argument() {
         let mut a = diag_app(true);

@@ -789,3 +789,25 @@ The surface, by hand (as in Task 11b: headless sway, release builds, 3 runs, the
 `alpheus`): open and painted 9,168…9,172 KB PSS (anonymous 1,116…1,120 KB), every tab visited
 9,902…10,038 KB (anonymous 1,508…1,644 KB), peak RSS 13,900…14,604 KB. Task 11b's figures were
 9,326…9,334 and 10,164…10,208 KB: the socket source costs nothing measurable.
+
+## The surface plan, Task 13: tools that need a terminal
+
+Terminal version, `the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock,
+pc-simu, 2026-11-28, 3 rounds alternated, base 38b79019 against the branch):
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,526…3,530 / 3,750 / 3,850 KB | 3,602 / 3,822…3,826 / 3,918…3,926 KB |
+| anonymous at start / tabs / cycles | 708…712 / 868 / 968 KB | 712 / 868…872 / 964…972 KB |
+| peak RSS | 5,432 KB | 5,500…5,508 KB |
+
+Unchanged since Task 11b (+72 KB of file-backed pages, anonymous memory equal): the hand-over lives in
+`alpheus-surface`; `alpheus-center` gained a default method and a function the terminal never calls.
+
+The surface, by hand (headless sway, release builds, 3 runs, the PID of the started `alpheus`; `fake-term`
+as the terminal): open and painted 9,040…9,044 KB PSS, every tab visited 9,862…9,866 KB, then with a
+tool running and the box hidden **8,142…8,146 KB** (anonymous 1,596…1,600 KB: the window, the scrims and
+the pool are gone, the app and the fonts stay), then with the terminal ended and the box back
+**10,568 KB** (anonymous 1,456 KB, peak RSS 13,828…14,400 KB). Hiding releases about 1.7 MB; the box
+made again is about 0.7 MB above its first one (the allocator keeps what the first walk grew). All
+three under the startup (15 MB) and steady (30 MB) budgets of a part that is not resident.

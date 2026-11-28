@@ -200,6 +200,17 @@ impl Window {
         Ok(())
     }
 
+    /// Takes the box off the screen (scrims, box, buffers, pool) and keeps what `show` needs to
+    /// bring it back: the devices, the fonts, the outputs. Whatever the user was doing with the
+    /// pointer is over.
+    pub fn hide(&mut self) {
+        self.open = None;
+        self.held = false;
+        self.leave = false;
+        self.wheel = 0.0;
+        self.last_cell = None;
+    }
+
     /// The box's size in cells (what ratatui draws into).
     pub fn cells(&self) -> (u16, u16) {
         self.open.as_ref().map_or(super::geometry::CELLS, |o| o.geometry.cells)
@@ -214,6 +225,11 @@ impl Window {
     /// The events received since the last call, for the app.
     pub fn drain_inputs(&mut self) -> std::vec::Drain<'_, Input> {
         self.inputs.drain(..)
+    }
+
+    /// The box cannot be shown: the loop quits the app.
+    pub fn request_close(&mut self) {
+        self.leave = true;
     }
 
     /// A click outside, or the compositor closed the box: the loop quits the app.

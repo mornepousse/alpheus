@@ -352,3 +352,57 @@ fn ui_uses_only_the_modifiers_the_surface_paints() {
     }
     assert!(seen > 20, "the modifiers the ui uses were not found");
 }
+
+/// The surface runs a tool in the user's terminal (`alpheus-surface`, `surface/handover.rs`): the
+/// terminal's own argv from `launcher.toml`, then exactly what the terminal version runs in its own
+/// window: the three configured tools, or `systemctl restart|reset-failed -- <unit>` for a system
+/// unit. Nothing else is new, and no other file of the surface starts a process.
+#[test]
+fn the_surface_starts_the_configured_terminal_and_the_known_tools_only() {
+    use alpheus_center::app::action::External;
+    use alpheus_center::app::{App, keymap::Keymap};
+    use alpheus_center::backends::UnitAction;
+    use alpheus_center::config::{Config, terminals::Terminals};
+    use alpheus_center::theme::Theme;
+    use std::time::Instant;
+
+    const TOOLS: [&str; 3] = ["wiremix", "nmtui", "bluetui"];
+    let app = App::new(Config::default(), Theme::default(), Keymap::default(), Instant::now());
+    let t = Terminals::default();
+    // What the surface runs, as `handover::argv` builds it: wrapper, then the tool.
+    for e in [External::Mixer, External::Network, External::Bluetooth] {
+        let line: Vec<String> = t.terminal.iter().cloned().chain(app.external_argv(e)).collect();
+        let (wrapper, tool) = line.split_at(t.terminal.len());
+        assert_eq!(wrapper, t.terminal, "the terminal wrapper comes first");
+        assert!(tool.len() == 1 && TOOLS.contains(&tool[0].as_str()), "tool off the list: {tool:?}");
+    }
+    for action in [UnitAction::Restart, UnitAction::ResetFailed] {
+        let job = (action, "example-sync.service".to_string());
+        let line: Vec<String> = t.terminal_hold.iter().cloned().chain(App::system_unit_argv(&job)).collect();
+        let (wrapper, rest) = line.split_at(t.terminal_hold.len());
+        assert_eq!(wrapper, t.terminal_hold);
+        let rest = rest.join(" ");
+        assert!(
+            rest == "systemctl restart -- example-sync.service" || rest == "systemctl reset-failed -- example-sync.service",
+            "systemctl line off the list: {rest}"
+        );
+        assert!(!rest.contains("--user") && !rest.split(' ').any(|w| w == "start" || w == "stop"), "{rest}");
+    }
+    // The only start of a process in the surface is the hand-over's, through the executor.
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("alpheus-surface/src");
+    let mut files = Vec::new();
+    rs_files(&src, &mut files);
+    let mut spawns = Vec::new();
+    for f in files.iter().filter(|f| !f.components().any(|c| c.as_os_str() == "tests") && f.file_name().is_some_and(|n| n != "tests.rs")) {
+        let text = std::fs::read_to_string(f).unwrap();
+        let code = text.split("#[cfg(test)]").next().unwrap();
+        for word in ["Command::new", "process::Command", ".spawn(", ".exec("] {
+            let allowed = word == ".exec(" && f.ends_with("alpheus-surface/src/fallback.rs");
+            assert!(allowed || !code.contains(word), "\"{word}\" in {}", f.display());
+        }
+        if code.contains("spawn_watched(") {
+            spawns.push(f.file_name().unwrap().to_string_lossy().into_owned());
+        }
+    }
+    assert_eq!(spawns, ["handover.rs"], "spawn_watched( only in the hand-over");
+}

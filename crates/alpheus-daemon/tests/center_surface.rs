@@ -34,6 +34,57 @@ const CELLS: (u16, u16) = (87, 26);
 const BG: [u8; 3] = [0x10, 0x20, 0x30];
 const COLORS: &str = "bg = \"#102030\"\nfg = \"#e0e0e0\"\naccent = \"#ffaa00\"\nmuted = \"#808080\"\nsurface = \"#203040\"\nerror = \"#ff5555\"\nok = \"#55ff55\"\n";
 
+/// The `fake-term` of the hand-over tests, on the private PATH: it records its argv, then its pid (so
+/// the test ends it by that pid and no other), then becomes `sleep 600`, a terminal that stays open.
+fn fake_terminal(bin: &Path) {
+    let sleep = env::split_paths(&env::var_os("PATH").unwrap_or_default())
+        .map(|d| d.join("sleep"))
+        .find(|p| p.is_file())
+        .expect("sleep on the test's PATH");
+    let dir = bin.display();
+    let script = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$@\" > '{dir}/fake-term.argv'\necho $$ > '{dir}/fake-term.pid'\nexec {} 600\n",
+        sleep.display()
+    );
+    let path = bin.join("fake-term");
+    fs::write(&path, script).unwrap();
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+/// The pid the fake terminal wrote, once it ran.
+fn fake_terminal_pid(sway: &Sway) -> u32 {
+    let file = sway.runtime.join("bin/fake-term.pid");
+    let t = Instant::now();
+    while t.elapsed() < DELAY {
+        if let Some(pid) = fs::read_to_string(&file).ok().and_then(|s| s.trim().parse().ok()) {
+            return pid;
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    panic!("the fake terminal never ran");
+}
+
+fn alive(pid: u32) -> bool {
+    Path::new(&format!("/proc/{pid}")).exists()
+}
+
+/// Ends the fake terminal by the pid it wrote (a process this test started, through the box), and
+/// waits for it to be gone.
+fn end_fake_terminal(pid: u32) {
+    // SAFETY: kill(2) on the pid the fake terminal wrote itself, started by this test's program.
+    unsafe { libc::kill(pid as i32, libc::SIGTERM) };
+    let t = Instant::now();
+    while alive(pid) && t.elapsed() < DELAY {
+        thread::sleep(Duration::from_millis(50));
+    }
+    assert!(!alive(pid), "the fake terminal ended");
+}
+
+/// Ctrl+P, "mixer", Enter: the palette's way to the per-app mixer, whatever the tab.
+fn open_mixer(sway: &Sway) {
+    keys_then_hold(sway, &["-M", "ctrl", "-k", "p", "-m", "ctrl", "-s", "300", "mixer", "-k", "Return"]);
+}
+
 /// The control center in its own process group, on `sway`; killed with the group on drop.
 struct Center {
     child: GroupChild,
@@ -57,6 +108,12 @@ impl Center {
         fs::write(config.join("colors.toml"), COLORS).unwrap();
         let bin = home.join("bin");
         fakes::fake_tools(&bin);
+        fake_terminal(&bin);
+        fs::write(
+            config.join("launcher.toml"),
+            "terminal = [\"fake-term\", \"-e\"]\nterminal_hold = [\"fake-term\", \"--hold\", \"-e\"]\n",
+        )
+        .unwrap();
         let no_bus = format!("unix:path={}", home.join("no-bus").display());
         let mut command = Command::new(center_binary());
         command
@@ -375,5 +432,48 @@ fn center_a_held_escape_goes_home_and_does_not_close() {
     assert!(wtype(&sway, &["-s", "400", "-P", "Escape", "-s", "1500", "-p", "Escape", "-s", "1000"]).success(), "wtype");
     assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(home.0, home.1) == Some(sound_fill)), "Esc went back to Home");
     assert!(center.child.try_wait().unwrap().is_none(), "the repeats did not close the box");
+    center.end();
+}
+
+/// A tool that needs a terminal opens in the configured one and the box goes while it runs; when the
+/// terminal ends the box comes back.
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_a_tool_hides_the_box_and_its_exit_brings_it_back() {
+    let sway = Sway::start("center-tool", 1);
+    let center = Center::start(&sway);
+    let e = expected();
+    wait_for_box(&sway, &e);
+    open_mixer(&sway);
+    let pid = fake_terminal_pid(&sway);
+    let argv = fs::read_to_string(sway.runtime.join("bin/fake-term.argv")).unwrap();
+    assert_eq!(argv, "-e\nwiremix\n", "the configured terminal, then the tool");
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "the box is hidden while the tool runs");
+    assert!(alive(pid), "and the tool runs");
+    end_fake_terminal(pid);
+    wait_for_box(&sway, &e);
+    center.end();
+}
+
+/// Super+A while the box is hidden: the box shows again and the tool is left running.
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_super_a_while_hidden_shows_the_box_and_leaves_the_tool() {
+    let sway = Sway::start("center-tool-back", 1);
+    let mut center = Center::start(&sway);
+    let e = expected();
+    wait_for_box(&sway, &e);
+    open_mixer(&sway);
+    let pid = fake_terminal_pid(&sway);
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "the box is hidden while the tool runs");
+    let mut second = Center::start_with(&sway, &[]);
+    assert_eq!(second.exit().and_then(|s| s.code()), Some(0), "the second start exits successfully");
+    wait_for_box(&sway, &e);
+    assert!(alive(pid), "the tool still runs");
+    assert!(center.child.try_wait().unwrap().is_none(), "the surface is still there");
+    end_fake_terminal(pid);
+    // The tool's end with the box shown changes nothing on screen: still one box.
+    wait_for_box(&sway, &e);
+    assert!(center.child.try_wait().unwrap().is_none());
     center.end();
 }
