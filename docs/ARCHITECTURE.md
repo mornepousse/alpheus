@@ -108,7 +108,8 @@ One Cargo workspace, six crates:
 | `alpheus-common` | the shared foundation: the [executor](GLOSSARY.md#executor) (`exec`), configuration, theme model, the control center's backends (sound, network, Bluetooth, brightness, energy, power, displays, diagnostics), compositor detection and the launcher's wire protocol (which also carries the Displays tab's verbs) | ratatui, Wayland |
 | `alpheus-paint` | the painting core the bar and the control center's surface share: the fonts and their capped glyph caches, the pixel primitives, the corner masks, the frame of a boxed surface, and the overlay pieces (cell grid, box size, hit test, the scrim) | ratatui, D-Bus |
 | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a library: ratatui, no terminal handling, no Wayland | Wayland |
-| `alpheus` | the control center program (the binary; re-exports `alpheus-center`). Today it carries no Wayland; the layer-shell surface will make it the one program that does, next to the terminal one | D-Bus |
+| `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it execs `alpheus-surface`. It carries no Wayland and no painting | D-Bus, Wayland, fonts |
+| `alpheus-surface` | the control center as a layer-shell box (binary `alpheus-surface`, installed next to `alpheus`): window, input, the ratatui backend painted by `alpheus-paint`, the single-instance lock | D-Bus |
 | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) | ratatui |
 | `alpheus-launch` | a small client for the daemon's socket (`--toggle`, `--dmenu`, `--quick`, ...) | Wayland, fonts |
 
@@ -118,7 +119,7 @@ center re-exports the shared modules (`alpheus::backends`, `config`, `diagnostic
 
 **Architecture invariant:** the foundation carries no display dependency
 (`the_foundation_carries_no_display_dependency`), the control center's state and drawing (`alpheus-center`) no Wayland
-(`the_tui_does_not_carry_wayland`; it pins `alpheus-center`, not `alpheus`, which will carry the surface), the painting core neither ratatui nor D-Bus
+(`the_tui_does_not_carry_wayland`), the terminal program none of the surface (`the_terminal_binary_does_not_carry_the_surface`), the painting core neither ratatui nor D-Bus
 (`the_paint_crate_carries_neither_ratatui_nor_dbus`), the daemon no ratatui (`the_daemon_does_not_carry_ratatui`),
 `alpheus-launch` only `alpheus-common` (`alpheus_launch_stays_tiny`), and the D-Bus library stays
 in the daemon (`dbus_stays_in_the_daemon`, `neither_zbus_nor_blocking_is_in_the_daemon`).

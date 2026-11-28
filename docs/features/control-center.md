@@ -24,9 +24,11 @@ The next section, "How it is built (the whole program)", describes what every ta
 loop, the worker thread, the refresh rule, the keymap, the theme and the drawing. The sections
 after it are one per tab.
 
-## Two versions, one program
+## Two versions, two programs
 
-The same `alpheus` runs in two ways, and what it shows and does is the same in both: the `App` and
+`alpheus` runs the terminal version, and execs `alpheus-surface` (installed next to it) when it has no
+TTY, so the terminal version carries none of the surface's code: its binary and its memory are those of a
+program with no Wayland (`the_terminal_binary_does_not_carry_the_surface`). What it shows and does is the same in both: the `App` and
 `ui/` are shared, only the window and the input differ.
 
 | | Terminal | Surface |

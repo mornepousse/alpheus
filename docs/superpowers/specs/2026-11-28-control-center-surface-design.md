@@ -76,8 +76,12 @@ duplicating the drawing.
 
 ### How it opens
 
-- One binary, `alpheus`. Started from a terminal (standard input is a TTY) it runs the terminal
-  version, as today. Started without one (a key bind, the bar) it opens the surface. `--terminal`
+- Two programs, `alpheus` and `alpheus-surface`, installed side by side; `alpheus` stays the only
+  command typed or bound *(owner's decision, 2026-11-28: the terminal version must not pay for the
+  surface)*. Started from a terminal (standard input is a TTY) `alpheus` runs the terminal version,
+  as today, and links none of the Wayland half. Started without one (a key bind, the bar) it execs
+  `alpheus-surface` (found next to it, not on the `PATH`; same PID and process group, arguments
+  passed through), which opens the surface. `--terminal`
   forces the terminal version *(writer's call: a `--surface` flag to force the other way is left
   to the builder)*. Without a Wayland display, or when the compositor lacks layer-shell, it falls
   back to the terminal version if it has one, else exits with a message on standard error.
@@ -98,7 +102,7 @@ duplicating the drawing.
 
 - A centred `Overlay` layer surface with exclusive keyboard focus, like the launcher (see
   `docs/features/launcher.md`, `surface.rs`): a transparent scrim per output catches a click
-  outside, which closes the box. Esc on the root and `q` close it, as in the terminal.
+  outside, which closes the box. Esc on the root and `q` close it, as in the terminal *(owner's decision: on the surface, Esc on Home closes; in the terminal it only goes back)*.
 - Fixed size: 87 × 26 cells, enough for the rail layout (rail from 84 × 26), at the bar's font and
   scale; the box is sized once per open and never jumps. On an output too small for it, the
   largest size that fits, and `ui/` picks its classic layout as it already does below 84 × 26

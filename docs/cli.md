@@ -15,9 +15,16 @@ Opens the control center on the Home tab unless told otherwise. **Which version 
 the terminal, never on the environment: when standard input and standard output are both a TTY
 (a terminal, or an SSH session, whatever `WAYLAND_DISPLAY` says), the terminal version runs in it;
 otherwise (started from a compositor binding) it opens as a layer-shell surface. `--terminal` forces
-the terminal version without a TTY. When the surface is chosen and no layer-shell is there, there is
-no terminal to fall back on: `alpheus: no Wayland layer-shell, run it from a terminal` on standard
-error and exit code 1.
+the terminal version without a TTY.
+
+There are two programs, and only `alpheus` is typed or bound. `alpheus` is the terminal version and
+carries none of the surface's code. Without a TTY it replaces itself (`exec`: same PID, same process
+group) by `alpheus-surface`, installed next to it (the `PATH` is not searched), with its arguments
+(`--tab`, `--preset`). `alpheus-surface` owns the single-instance lock and the box. When the surface
+cannot start (the program is missing, no Wayland display, no layer-shell) there is no terminal to
+fall back on: `alpheus: the control center surface is not available` (or `alpheus-surface: cannot
+open the control center`) on standard error and exit code 1; with a TTY the terminal version runs
+instead.
 `<name>` is one of `home`, `sound`, `network`, `bluetooth`, `power`,
 `displays`, `appearance`, `diagnostics` (`theme` is accepted for `appearance`
 and `diag` for `diagnostics`; case is ignored). The tabs are also reached with
