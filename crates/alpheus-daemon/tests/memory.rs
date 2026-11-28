@@ -2855,6 +2855,18 @@ fn smaps_by_mapping(d: &Daemon) -> std::collections::BTreeMap<String, u64> {
     map
 }
 
+/// PSS in KB by mapping name and permissions ("name perms: KB"), the address ranges dropped so two
+/// builds compare line by line; printed for the report (which file carries a start-up delta), never asserted.
+fn smaps_by_name(d: &Daemon) -> String {
+    let mut by_name = std::collections::BTreeMap::<String, u64>::new();
+    for (key, kb) in smaps_by_mapping(d) {
+        let mut w = key.splitn(3, ' ');
+        let (_, perms, name) = (w.next(), w.next().unwrap_or(""), w.next().unwrap_or("[anon]"));
+        *by_name.entry(format!("{name} {perms}")).or_insert(0) += kb;
+    }
+    by_name.into_iter().filter(|(_, kb)| *kb > 0).map(|(k, kb)| format!("{k}: {kb}")).collect::<Vec<_>>().join("\n  ")
+}
+
 /// The mappings whose PSS moved by 8 KB or more between two `smaps_by_mapping` readings, with the
 /// kind of each (binary code r-x, binary data, font file, heap, stack, memfd/shm pool, other anon
 /// = thread arenas and the rest), for the report; printed, never asserted.
@@ -4563,6 +4575,7 @@ fn default_bar_at_start() {
     let r = failed_rig("default-start", "", 0, 0, true, false);
     let (pss, anon, threads, sockets) = start_figures(&r);
     eprintln!("the default bar at start: PSS {pss} KB, Pss_Anon {anon} KB, {threads} threads, {sockets} sockets");
+    eprintln!("the default bar at start, PSS by mapping: {}", smaps_by_name(&r.d));
     assert!(pss < STARTUP_MAX_KB, "the default bar: {pss} KB >= 15 MB — report it, never raise");
     drop(r);
     // The same with no session bus at all: which links are the session bus's.
