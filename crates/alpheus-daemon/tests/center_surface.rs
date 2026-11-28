@@ -84,6 +84,14 @@ impl Center {
         None
     }
 
+    /// Ends a test whose box is still open: the group is killed, and nothing of it may be left.
+    fn end(self) {
+        let pgid = self.child.id().to_string();
+        drop(self.child);
+        let left = Command::new("pgrep").args(["-g", &pgid]).stdout(Stdio::null()).status().unwrap().success();
+        assert!(!left, "nothing of the control center's group is left");
+    }
+
     /// Whether anything of this test's process group is left: `pgrep -g` on the group the child leads.
     fn group_is_empty(&self) -> bool {
         let pgid = self.child.id().to_string();
@@ -186,7 +194,7 @@ fn rail_colours(sway: &Sway, e: &Expected, origin: (u32, u32)) -> ([u8; 3], [u8;
 #[ignore = "headless sway and grim (nix develop)"]
 fn center_opens_centred_at_87_by_26_cells() {
     let sway = Sway::start("center-open", 1);
-    let _center = Center::start(&sway);
+    let center = Center::start(&sway);
     let e = expected();
     let (x, y) = wait_for_box(&sway, &e);
     // The theme's bg is what the box is made of.
@@ -196,32 +204,35 @@ fn center_opens_centred_at_87_by_26_cells() {
     let centre = (i64::from(x) * 2 + i64::from(e.size.0), i64::from(y) * 2 + i64::from(e.size.1));
     let output = (i64::from(OUTPUT_SIZE.0), i64::from(OUTPUT_SIZE.1));
     assert!((centre.0 - output.0).abs() <= 2 && (centre.1 - output.1).abs() <= 2, "centred: box at {x},{y} of {:?}", e.size);
+    center.end();
 }
 
 #[test]
 #[ignore = "headless sway and grim (nix develop)"]
 fn center_a_key_switches_tab() {
     let sway = Sway::start("center-key", 1);
-    let _center = Center::start(&sway);
+    let center = Center::start(&sway);
     let e = expected();
     let origin = wait_for_box(&sway, &e);
     let before = rail_colours(&sway, &e, origin);
     // "3" is the Network tab's own key.
     keys(&sway, &["3"]);
     assert!(sway.wait_for_screen("HEADLESS-1", |s| tabs_swapped(s, &e, origin, before)), "the rail's fill never moved to Network");
+    center.end();
 }
 
 #[test]
 #[ignore = "headless sway and grim (nix develop)"]
 fn center_a_click_on_the_rail_switches_tab() {
     let sway = Sway::start("center-click-rail", 1);
-    let _center = Center::start(&sway);
+    let center = Center::start(&sway);
     let e = expected();
     let origin = wait_for_box(&sway, &e);
     let before = rail_colours(&sway, &e, origin);
     let (x, y) = cell_xy(&e, origin, 4, rail_cell(2).1);
     sway.click(x, y, "button1");
     assert!(sway.wait_for_screen("HEADLESS-1", |s| tabs_swapped(s, &e, origin, before)), "the click on Network did nothing");
+    center.end();
 }
 
 #[test]
@@ -247,6 +258,7 @@ fn center_escape_closes() {
     keys_then_hold(&sway, &["-k", "Escape"]);
     assert_eq!(center.exit().and_then(|s| s.code()), Some(0), "Esc on the root ends the process, successfully");
     assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "nothing of the box is left on the screen");
+    assert!(center.group_is_empty(), "nothing of the control center's group is left");
 }
 
 #[test]
@@ -285,4 +297,5 @@ fn center_a_keyboard_that_comes_back_still_types() {
     assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(home.0, home.1) == Some(first.0)), "the second keyboard's key did nothing");
     keys_then_hold(&sway, &["q"]);
     assert_eq!(center.exit().and_then(|s| s.code()), Some(0), "closed with the third keyboard still there");
+    assert!(center.group_is_empty(), "nothing of the control center's group is left");
 }
