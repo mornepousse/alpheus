@@ -88,6 +88,7 @@ dependencies = [
  "alpheus-common",
  "cosmic-text",
  "libc",
+ "smithay-client-toolkit",
 ]
 
 [[package]]

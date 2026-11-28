@@ -46,6 +46,7 @@ pub use alpheus_paint::fonts::{Fonts, MAX_CACHE};
 use alpheus_paint::fonts::{find_replacement, no_upright_face};
 use alpheus_paint::frame::{CHIP_INSET, draw_frame};
 pub use alpheus_paint::frame::{Frame, FrameInk, Ink};
+pub use alpheus_paint::overlay::columns;
 use alpheus_paint::pixels::{fill, mix, pixel, premultiplied, rect};
 use blocks::OnBlock;
 use cosmic_text::Color;
@@ -119,14 +120,6 @@ fn shape_columns(sh: &Shape) -> u16 {
 fn covers(sh: &Shape, row: usize, col: usize) -> bool {
     let cols = usize::from(sh.col)..usize::from(sh.col) + usize::from(shape_columns(sh));
     (sh.row..sh.row.saturating_add(usize::from(sh.rows))).contains(&row) && cols.contains(&col)
-}
-
-/// Number of cells in a physical width.
-pub fn columns(width_phys: u32, advance: f32) -> u16 {
-    if advance <= 0.0 {
-        return 0;
-    }
-    ((width_phys as f32 / advance).floor() as u32).min(u32::from(u16::MAX)) as u16
 }
 
 /// Cell under a point (x in logical px, like the Wayland pointer).

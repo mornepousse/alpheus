@@ -495,7 +495,9 @@ impl App {
         }
         let OpenNotes { scrims, pool, .. } = open;
         let Some(s) = scrims.iter_mut().find(|s| s.layer.wl_surface() == surface) else { return false };
-        s.show(pool, size);
+        if let Err(e) = s.show(pool, size) {
+            log(&format!("scrim buffer: {word}", word = crate::log::error_word(&e)));
+        }
         true
     }
 

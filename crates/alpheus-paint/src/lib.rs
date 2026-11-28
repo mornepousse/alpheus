@@ -16,4 +16,5 @@ pub mod fonts;
 pub mod frame;
 pub mod masks;
 pub mod memory;
+pub mod overlay;
 pub mod pixels;

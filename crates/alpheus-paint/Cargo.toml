@@ -10,6 +10,7 @@ description = "alpheus's painting core: fonts, glyphs and pixel primitives over 
 alpheus-common.workspace = true
 cosmic-text.workspace = true
 libc.workspace = true
+smithay-client-toolkit.workspace = true
 
 [lints]
 workspace = true
