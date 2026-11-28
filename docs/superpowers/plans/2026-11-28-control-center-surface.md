@@ -240,7 +240,7 @@ pub fn paint(fonts: &mut Fonts, buf: &Buffer, theme: &Theme, border: Rgb, g: &Bo
 
 ## Batch C: Command line, input and the single instance (Tasks 8–10)
 
-- [ ] **Batch C done** (implemented, reviewed, merged into `feat/control-center-surface`)
+- [x] **Batch C done** (implemented, reviewed, merged into `feat/control-center-surface`)
 
 Pure work, no Wayland. Can run beside Batch B.
 
