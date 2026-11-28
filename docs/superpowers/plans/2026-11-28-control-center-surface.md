@@ -316,7 +316,7 @@ Mechanism (builder's call, decided): `dir` = `alpheus_common::paths::runtime_dir
 
 ## Batch D: The surface, live (Tasks 11–13)
 
-- [ ] **Batch D done** (implemented, reviewed, merged into `feat/control-center-surface`)
+- [x] **Batch D done** (implemented, reviewed, merged into `feat/control-center-surface`)
 
 Needs Batches A–C. Headless tests live in `crates/alpheus-daemon/tests/center_surface.rs`, which has
 the sway harness; the harness gains `center_binary()` (env `ALPHEUS_CENTER_UNDER_TEST`, else
