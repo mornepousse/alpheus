@@ -12,6 +12,7 @@ alpheus-common.workspace = true
 alpheus-paint.workspace = true
 libc.workspace = true
 ratatui.workspace = true
+xkeysym.workspace = true
 
 [lints]
 workspace = true

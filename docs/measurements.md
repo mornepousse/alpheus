@@ -695,3 +695,19 @@ the binary in a pseudo-terminal, so it takes the terminal path.
 
 +8…12 KB of PSS at start and after the tabs, +0…12 KB after the cycles, anonymous memory equal
 within the spread: the new code's file-backed pages.
+
+## The surface plan, Task 9: Wayland keys and pointer as crossterm events
+
+`the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock, pc-simu,
+2026-11-28, 3 rounds alternated, base 38b79019 against the branch). `alpheus` now links `xkeysym`
+(already in the lock through smithay-client-toolkit) for the key table; the terminal path does not
+call it.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,509 (×3) / 3,729…3,733 / 3,833…3,837 KB | 3,517…3,521 / 3,741…3,745 / 3,837…3,849 KB |
+| anonymous at start / tabs / cycles | 712 / 868…872 / 972…976 KB | 712…716 / 872…876 / 968…980 KB |
+| peak RSS | 5,436…5,440 KB | 5,440…5,452 KB |
+
++8…12 KB of PSS at start and after the tabs, +4…12 KB after the cycles; the anonymous memory is
+equal within the spread (file-backed pages of the new code, as for Task 8).
