@@ -97,7 +97,7 @@ fn the_paint_crate_carries_neither_ratatui_nor_dbus() {
 fn dbus_stays_in_the_daemon() {
     let g = graph();
     assert!(closure(&g, "alpheus-daemon").contains("dbus"), "the daemon reads the system bus");
-    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-launch"] {
+    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-surface", "alpheus-launch"] {
         for krate in ["dbus", "dbus-crossroads"] {
             assert!(!closure(&g, p).contains(krate), "{p} pulls in {krate}");
         }
@@ -130,7 +130,7 @@ fn the_absence_check_bites_on_a_tree_with_zbus() {
 fn nucleo_stays_in_the_daemon() {
     let g = graph();
     assert!(closure(&g, "alpheus-daemon").contains("nucleo-matcher"), "the launcher ranks with nucleo-matcher");
-    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-launch"] {
+    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-surface", "alpheus-launch"] {
         assert!(!closure(&g, p).contains("nucleo-matcher"), "{p} pulls in nucleo-matcher");
     }
 }
