@@ -584,9 +584,27 @@ Not within noise, against what a boundary that costs nothing predicts: the branc
 of PSS from the start (constant over the rounds, on every scenario), anonymous memory +4…+8 KB, and
 what grows under every other test is the same offset: the growth within a test (style switches
 +16 KB, theme reloads +4 KB, the launcher's 50 cycles) is equal on both sides. As in Task 2 the
-difference is file-backed: the executable's pages the daemon faults in (smaps `binary` +16 KB at
-rest, +144 KB under the resources popup), the split having changed the code layout under full LTO.
-It is 1.4% of the start-up figure, 10.3 MB against the 15 MB budget, and no leak.
+difference is file-backed and sits in the executable's own code pages, the split having changed the
+code layout under full LTO. Read by mapping (`default_bar_at_start` prints the PSS by mapping name;
+the base's daemon run under `ALPHEUS_DEMON_UNDER_TEST` on the same harness, one run each, 2026-11-28),
+the whole +152 KB is accounted for:
+
+| Mapping (PSS) | Base 38b79019 | Branch | Delta |
+|---|---|---|---|
+| `alpheus-demon` r-xp (code) | 6,092 KB | 6,300 KB | +208 KB |
+| `alpheus-demon` r--p (read-only data) | 1,280 KB | 1,220 KB | −60 KB |
+| `alpheus-demon` rw-p | 4 KB | 4 KB | 0 |
+| `[stack]` | 188 KB | 192 KB | +4 KB |
+| `[heap]` / other anon / the shm pool | 420 / 184 / 220 KB | 420 / 184 / 220 KB | 0 |
+| the three font files (Bold, Regular, DejaVu) | 304 / 556 / 188 KB | 304 / 556 / 188 KB | 0 |
+| libc, libm, libdbus, ld.so and the other 20 mappings | identical | identical | 0 |
+| total over all 32 mappings | 10,125 KB | 10,277 KB | +152 KB |
+
+No font, library, heap or pool changes: the binary's code pages read +208 KB and its read-only data
+−60 KB (the kernel maps 64 KB of the file around each fault, so which pages the start-up touches
+follows where the code lies), +4 KB of stack. (An earlier reading here put `binary` at +16 KB at
+rest; that figure did not match the total and is withdrawn.) It is 1.5% of the start-up figure,
+10.3 MB against the 15 MB budget, and no leak.
 
 ## The surface plan, Task 4: the launcher's overlay pieces in `alpheus-paint`
 
