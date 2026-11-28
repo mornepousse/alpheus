@@ -68,6 +68,20 @@ fn alive(pid: u32) -> bool {
     Path::new(&format!("/proc/{pid}")).exists()
 }
 
+/// The fake terminal's pid, ended when this drops (a test that panics before its own end leaves no
+/// `sleep 600` behind). Only a live `sleep` of that pid is signalled, by the pid alone.
+struct Terminal(u32);
+
+impl Drop for Terminal {
+    fn drop(&mut self) {
+        let comm = fs::read_to_string(format!("/proc/{}/comm", self.0)).unwrap_or_default();
+        if comm.trim() == "sleep" {
+            // SAFETY: kill(2) on the pid the fake terminal wrote itself, still a `sleep` of ours.
+            unsafe { libc::kill(self.0 as i32, libc::SIGTERM) };
+        }
+    }
+}
+
 /// Ends the fake terminal by the pid it wrote (a process this test started, through the box), and
 /// waits for it to be gone.
 fn end_fake_terminal(pid: u32) {
@@ -446,6 +460,7 @@ fn center_a_tool_hides_the_box_and_its_exit_brings_it_back() {
     wait_for_box(&sway, &e);
     open_mixer(&sway);
     let pid = fake_terminal_pid(&sway);
+    let _terminal = Terminal(pid);
     let argv = fs::read_to_string(sway.runtime.join("bin/fake-term.argv")).unwrap();
     assert_eq!(argv, "-e\nwiremix\n", "the configured terminal, then the tool");
     assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "the box is hidden while the tool runs");
@@ -465,6 +480,7 @@ fn center_super_a_while_hidden_shows_the_box_and_leaves_the_tool() {
     wait_for_box(&sway, &e);
     open_mixer(&sway);
     let pid = fake_terminal_pid(&sway);
+    let _terminal = Terminal(pid);
     assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "the box is hidden while the tool runs");
     let mut second = Center::start_with(&sway, &[]);
     assert_eq!(second.exit().and_then(|s| s.code()), Some(0), "the second start exits successfully");
@@ -489,6 +505,7 @@ fn center_a_stop_while_hidden_ends_the_surface() {
     wait_for_box(&sway, &e);
     open_mixer(&sway);
     let pid = fake_terminal_pid(&sway);
+    let _terminal = Terminal(pid);
     assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "the box is hidden while the tool runs");
     // SAFETY: SIGTERM to the pid of the program this test started (`Child::id`), not yet reaped.
     unsafe { libc::kill(center.child.id() as i32, libc::SIGTERM) };
@@ -508,6 +525,7 @@ fn center_closing_the_box_leaves_the_tool_running() {
     wait_for_box(&sway, &e);
     open_mixer(&sway);
     let pid = fake_terminal_pid(&sway);
+    let _terminal = Terminal(pid);
     assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "the box is hidden while the tool runs");
     // Super+A brings the box back over the tool, then `q` closes it.
     let mut second = Center::start_with(&sway, &[]);
