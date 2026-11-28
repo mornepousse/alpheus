@@ -587,3 +587,30 @@ what grows under every other test is the same offset: the growth within a test (
 difference is file-backed: the executable's pages the daemon faults in (smaps `binary` +16 KB at
 rest, +144 KB under the resources popup), the split having changed the code layout under full LTO.
 It is 1.4% of the start-up figure, 10.3 MB against the 15 MB budget, and no leak.
+
+## The surface plan, Task 4: the launcher's overlay pieces in `alpheus-paint`
+
+Same method (pc-simu, release, `nice -n 19`, memory lock, 2026-11-28, base 38b79019 against the
+branch, 3 rounds alternated). The whole `launch_memory` suite (2 tests: `alpheus-launch`, which
+this change does not touch) and the daemon's launcher tests of the `memory` suite
+(`launcher_*`, `at_rest_no_wakeups_after_a_launcher_cycle`, `binds_pss_*`,
+`default_bar_at_start`, `pss_under_budget_and_stable`); all pass on both sides. The stripped
+`alpheus-demon` is 9,057,208 B on the base and 9,077,688 B on the branch, the same size as after Task 3
+(the overlay pieces add nothing measurable); `alpheus-launch` 406,288 → 410,384 B comes from Task 1's
+config move into `alpheus-common`, not from this task.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| `alpheus-launch` `--toggle` / `--dmenu` (300 lines): PSS; peak RSS | 804 / 843 KB; 2,312 / 2,296 KB (×3) | 804 / 843 KB; 2,312 / 2,296 KB (×3) |
+| default bar at start: PSS / anonymous | 10,126…10,130 / 1,156…1,160 KB | 10,274…10,278 / 1,156…1,160 KB |
+| launcher closed / open | 9,996…10,004 / +1,755…+1,839 KB | 10,148…10,156 / +1,883…+1,891 KB |
+| launcher after one cycle / after 50 more | 10,729…10,797 / 10,817…10,825 KB | 10,913…10,945 / 11,033…11,145 KB |
+| binds, anonymous after 10 more cycles | 1,292…1,304 KB | 1,280…1,296 KB |
+| open latency, median | 1,254…1,315 µs | 1,176…1,224 µs |
+
+The launcher's stable figures sit at the same +144…+152 KB offset as Task 3 (file-backed pages of
+the executable, whose layout the crate split changed); what a cycle adds is not higher in kind: the
+anonymous memory after 10 more cycles is equal, the open cost reads +50…+100 KB inside the
+spread the base shows between rounds, and the growth over 50 cycles is noisy on both sides (base
++20…+96 KB, branch +120…+200 KB in this round, −8…+132 KB in the Task 3 round), under the test's bound.
+The `alpheus-launch` figures are identical to the byte.
