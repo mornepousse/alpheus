@@ -8,6 +8,9 @@
 //!
 //! See: docs/configuration.md (`config.toml`), docs/features/control-center.md.
 
+pub mod font;
+pub mod terminals;
+
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::Path;

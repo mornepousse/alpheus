@@ -522,3 +522,21 @@ rest of its open PSS being the box's pools, as at Tasks 2 to 5. The power button
 paint faults in); the open menu, with two rows more than the base's, +10…+26 KB more over the
 button; closed and cycled, the branch keeps +4…+12 KB more over rest than the base, within the test's
 bounds. No wake-up at rest on the branch in any run.
+
+## The surface plan, Task 1: the bar font and the launcher's terminals read in `alpheus-common`
+
+`main` 38b79019 in its own worktree and target directory against the branch, alternated, 3 rounds,
+release, `--include-ignored --test-threads=1`, each run under the memory lock, pc-simu, 2026-11-28.
+`FontConfig` moves to `alpheus-common` (the daemon re-exports it) and the launcher's `terminal` and
+`terminal_hold` defaults come from `Terminals::default()`: no new code runs in the daemon at start.
+
+| Test | Base 38b79019 | Branch |
+|---|---|---|
+| daemon `startup_pss_per_source`: bar only / everything / + wallpaper | 9,213 (×3) / 10,404…10,412 / 10,443…10,455 KB | 9,213 (×3) / 10,408 (×3) / 10,443…10,447 KB |
+| same, anonymous: bar only / everything | 1,008 / 1,144 KB (×3) | 1,008 / 1,144 KB (×3) |
+| control center `the_control_center_stays_light_through_every_tab`: start / every tab / after 20 more cycles | 3,530…3,534 / 3,754 / 3,850…3,854 KB | 3,534 / 3,754 / 3,858…3,866 KB |
+| same, anonymous: start / tabs / cycles; peak RSS | 708…712 / 868 / 964…968 KB; 5,432…5,436 KB | 712 / 868 / 968…980 KB; 5,440…5,448 KB |
+
+The daemon reads the same to within the run-to-run noise of its per-source figures. The control
+center's two start and tab figures are equal; the figure after 20 cycles reads +4…+12 KB, inside the
+spread the test already shows between rounds (the base alone spans 4 KB), with no new code on that path.

@@ -1539,3 +1539,28 @@ fn a_power_entry_naming_sleep_makes_bar_toml_invalid() {
     // Sway's output command is too generic to spot without refusing harmless rows: allowed.
     assert!(BarConfig::from_text("[[power.entry]]\nname = \"N\"\nrun = [\"fake-wm\", \"output\", \"*\", \"power\", \"off\"]\n").is_ok());
 }
+
+/// The control center's surface reads the font and the terminals through `alpheus-common`; the
+/// daemon reads them through its own parsers. Three texts, both readers, the same answer.
+#[test]
+fn the_daemon_and_common_read_the_same_font_and_terminals() {
+    use crate::launcher::config::LauncherConfig;
+    use alpheus_common::config::{font::bar_font, terminals::launcher_terminals};
+    let bar_texts = [
+        "",
+        "[font]\nfamily = \"Some Mono\"\nsize = 11.5\nfallback = []\n",
+        "height = 28\n[font]\nsize = 16.0\nfallback = [\"A\", \"B\"]\n",
+    ];
+    let launcher_texts =
+        ["", "terminal = [\"kitty\"]\nterminal_hold = [\"kitty\", \"--hold\"]\n", "terminal = [\"alacritty\", \"-e\"]\nrows = 6\n"];
+    for (bar, launcher) in bar_texts.into_iter().zip(launcher_texts) {
+        let path = file("parity", bar);
+        assert_eq!((BarConfig::from_text(bar).unwrap().font, None), bar_font(&path), "{bar}");
+        let lp = TempPath::dir("launcher-parity").below("launcher.toml");
+        std::fs::write(&lp, launcher).unwrap();
+        let daemon = LauncherConfig::from_text(launcher).unwrap();
+        let (common, warning) = launcher_terminals(&lp);
+        assert_eq!(warning, None);
+        assert_eq!((daemon.terminal, daemon.terminal_hold), (common.terminal, common.terminal_hold), "{launcher}");
+    }
+}
