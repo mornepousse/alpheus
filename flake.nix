@@ -69,7 +69,7 @@
           pname = "alpheus-demon";
           # The crate is alpheus-daemon; its binary (and so the package, the process) stays alpheus-demon.
           crate = "alpheus-daemon";
-          tests = [ "alpheus-daemon" ];
+          tests = [ "alpheus-daemon" "alpheus-paint" ];
           description = "alpheus resident daemon: the bar, launcher, notifications and OSD (layer-shell; Hyprland, Sway, Mango and niri)";
           env.ALPHEUS_POLICES = fontDir pkgs;
           thirdParty = true;
