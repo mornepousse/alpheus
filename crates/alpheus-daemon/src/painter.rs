@@ -7,16 +7,17 @@
 //! text pass; `plot` draws the resources popup's graphs, whose columns are whole pixels so they
 //! tile exactly at any scale.
 //!
-//! Bounded memory: the font database holds only the faces that turn out to be useful (cosmic-text
-//! would otherwise parse every monospace face it can find at start), and the glyph cache is
-//! cleared past `MAX_CACHE` entries. A character with no glyph in the family or any fallback is
-//! not drawn at all, rather than drawn as the resolved face's `.notdef` box; its cell keeps the
-//! width `Grid::write` gave it.
+//! Bounded memory is the font stack's, in `alpheus-paint` (`fonts.rs`: the font database holds only
+//! the faces that prove useful, the glyph cache and the shape memo are cleared past `MAX_CACHE`
+//! entries); this file only draws through it. A character with no glyph in the family or any
+//! fallback is not drawn at all, rather than drawn as the resolved face's `.notdef` box; its cell
+//! keeps the width `Grid::write` gave it.
 //!
 //! Never:
 //! - paint with anything but the theme's sixteen roles
 //!   (`the_daemon_paints_with_roles_never_the_legacy_palette`);
-//! - grow without bound: the cache and the database are the two that could, and both are capped;
+//! - grow without bound: the cache and the database are the two that could, and both are capped
+//!   (in `alpheus-paint`);
 //! - block or allocate per frame beyond the pool the surface owns (the memory suite's PSS tests
 //!   per popup and per style measure it).
 //!
