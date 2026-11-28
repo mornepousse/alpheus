@@ -29,11 +29,8 @@ version = "0.2.0"
 dependencies = [
  "alpheus-center",
  "alpheus-common",
- "alpheus-paint",
  "libc",
  "ratatui",
- "smithay-client-toolkit",
- "xkeysym",
 ]
 
 [[package]]
@@ -94,6 +91,19 @@ dependencies = [
  "cosmic-text",
  "libc",
  "smithay-client-toolkit",
+]
+
+[[package]]
+name = "alpheus-surface"
+version = "0.2.0"
+dependencies = [
+ "alpheus-center",
+ "alpheus-common",
+ "alpheus-paint",
+ "libc",
+ "ratatui",
+ "smithay-client-toolkit",
+ "xkeysym",
 ]
 
 [[package]]

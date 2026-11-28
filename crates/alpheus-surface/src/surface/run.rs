@@ -19,10 +19,9 @@
 use super::backend::SurfaceBackend;
 use super::window::{Input, ROW_HEIGHT, Window};
 use crate::instance::Owner;
-use crate::mode::Cli;
 use alpheus_center::app::action::Tab;
 use alpheus_center::app::run::{
-    CLOSE_WAIT, Flow, Front, TOOL_TIMEOUT, backends_for, build_app, close, config_dir, open_preset, process_env, runtime_dir, turn,
+    CLOSE_WAIT, Flow, Front, Options, TOOL_TIMEOUT, backends_for, build_app, close, config_dir, open_preset, process_env, runtime_dir, turn,
 };
 use alpheus_center::app::worker;
 use alpheus_center::app::{App, Overlay};
@@ -95,12 +94,12 @@ impl Front for SurfaceFront {
 
 /// Runs the control center as a layer-shell box until the user closes it or a stop signal arrives.
 /// `owner` is the lock and socket of the one surface (`instance`), held until the process ends.
-pub fn run_surface(cli: Cli, owner: Owner) -> io::Result<()> {
+pub fn run_surface(options: Options, owner: Owner) -> io::Result<()> {
     let _owner = owner;
     install_signals()?;
     let dir = config_dir();
-    let mut app = build_app(&dir, cli.options.tab, Instant::now());
-    if let Some(preset) = cli.options.preset {
+    let mut app = build_app(&dir, options.tab, Instant::now());
+    if let Some(preset) = options.preset {
         open_preset(&mut app, preset);
     }
     let (font, warning) = bar_font(&dir.join("bar.toml"));

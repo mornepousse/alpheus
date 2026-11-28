@@ -10,8 +10,8 @@
 //!
 //! See: docs/superpowers/specs/2026-11-28-control-center-surface-design.md.
 
-use crate::mode::Cli;
 use alpheus_center::app::action::Tab;
+use alpheus_center::app::run::Options;
 use alpheus_center::diagnostics::query::Preset;
 use std::fs::{self, DirBuilder, File, OpenOptions};
 use std::io::{self, Write};
@@ -45,8 +45,8 @@ pub enum Request {
 }
 
 /// `--tab` given asks for that tab; a bare `alpheus` toggles.
-pub fn request_for(cli: &Cli, tab_given: bool) -> Request {
-    if tab_given { Request::Show { tab: cli.options.tab, preset: cli.options.preset } } else { Request::Toggle }
+pub fn request_for(options: &Options, tab_given: bool) -> Request {
+    if tab_given { Request::Show { tab: options.tab, preset: options.preset } } else { Request::Toggle }
 }
 
 /// The wire form: `toggle\n` or `show <tab>[ <preset>]\n`.

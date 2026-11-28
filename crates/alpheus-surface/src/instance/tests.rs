@@ -64,9 +64,8 @@ fn a_long_or_unknown_line_is_refused() {
 #[test]
 fn the_tab_flag_makes_a_show_request() {
     let options = Options { tab: Tab::Network, preset: None };
-    let cli = Cli { options, terminal: false };
-    assert_eq!(request_for(&cli, true), Request::Show { tab: Tab::Network, preset: None });
-    assert_eq!(request_for(&cli, false), Request::Toggle);
+    assert_eq!(request_for(&options, true), Request::Show { tab: Tab::Network, preset: None });
+    assert_eq!(request_for(&options, false), Request::Toggle);
 }
 
 #[test]

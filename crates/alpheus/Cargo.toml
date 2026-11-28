@@ -9,11 +9,8 @@ description = "Terminal control center of the alpheus desktop shell"
 [dependencies]
 alpheus-center.workspace = true
 alpheus-common.workspace = true
-alpheus-paint.workspace = true
 libc.workspace = true
 ratatui.workspace = true
-smithay-client-toolkit.workspace = true
-xkeysym.workspace = true
 
 [lints]
 workspace = true
