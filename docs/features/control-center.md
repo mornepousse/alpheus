@@ -73,7 +73,7 @@ one the terminal runs.
 | `Ctrl+P` | command palette (fuzzy search) |
 | `/`, `Ctrl+F` | search a list |
 | `F1`, `?` | help |
-| `Esc` | go back (on the surface, also closes the box from Home); `q` quits |
+| `Esc` | go back (on the surface, also closes the box from Home, by a fresh press only: a held Esc stops at Home); `q` quits |
 
 `alpheus --tab <name>` opens directly on a tab (`home`, `sound`, `network`, `bluetooth`, `power`,
 `displays`, `appearance`, `diagnostics`; `theme` is accepted for `appearance`, `diag` for

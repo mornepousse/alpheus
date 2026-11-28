@@ -44,9 +44,12 @@ use std::time::{Duration, Instant};
 pub const TURN: Duration = alpheus_center::app::run::TURN;
 
 /// Esc with nothing left to go back from: on Home, no overlay, no search. The terminal's Esc does
-/// nothing there (it is a window the user closes), the box has no other way out but `q`.
-fn esc_closes(app: &App, key: &KeyEvent) -> bool {
-    key.code == KeyCode::Esc
+/// nothing there (it is a window the user closes), the box has no other way out but `q`. Only a
+/// fresh press closes: a held Esc that took the box back to Home must not close it with its next
+/// repeat (the terminal keeps Home open for the same hold).
+fn esc_closes(app: &App, key: &KeyEvent, repeat: bool) -> bool {
+    !repeat
+        && key.code == KeyCode::Esc
         && app.tab == Tab::Home
         && matches!(app.overlay, Overlay::None)
         && !app.search.editing
@@ -100,8 +103,8 @@ impl Front for SurfaceFront {
         let now = Instant::now();
         for input in self.window.drain_inputs() {
             match input {
-                Input::Key(k) if esc_closes(app, &k) => app.should_quit = true,
-                Input::Key(k) => app.on_key(k, now),
+                Input::Key(k, repeat) if esc_closes(app, &k, repeat) => app.should_quit = true,
+                Input::Key(k, _) => app.on_key(k, now),
                 Input::Mouse(m) => app.on_mouse(m, &self.hits, now),
             }
         }

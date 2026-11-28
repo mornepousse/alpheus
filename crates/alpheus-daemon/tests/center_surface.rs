@@ -357,3 +357,23 @@ fn center_a_crashed_instance_does_not_block_the_next() {
     wait_for_box(&sway, &e);
     again.end();
 }
+
+/// Esc held on a sub-tab goes back to Home; the repeats that follow leave the box open, as the
+/// terminal keeps Home open for the same hold (only a fresh press on Home closes).
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_a_held_escape_goes_home_and_does_not_close() {
+    let sway = Sway::start("center-held-escape", 1);
+    let mut center = Center::start_with(&sway, &["--tab", "sound"]);
+    let e = expected();
+    let origin = wait_for_box(&sway, &e);
+    let home = cell_xy(&e, origin, rail_cell(0).0, rail_cell(0).1);
+    let sound = cell_xy(&e, origin, rail_cell(1).0, rail_cell(1).1);
+    let (sound_fill, home_idle) = (colour_at(&sway, sound), colour_at(&sway, home));
+    assert_ne!(sound_fill, home_idle, "Sound is the active tab at first");
+    // Held 1.5 s: far past the repeat delay, so repeats arrive on Home.
+    assert!(wtype(&sway, &["-s", "400", "-P", "Escape", "-s", "1500", "-p", "Escape", "-s", "1000"]).success(), "wtype");
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(home.0, home.1) == Some(sound_fill)), "Esc went back to Home");
+    assert!(center.child.try_wait().unwrap().is_none(), "the repeats did not close the box");
+    center.end();
+}

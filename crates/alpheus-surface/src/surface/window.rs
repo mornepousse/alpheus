@@ -65,7 +65,8 @@ const NOTCH: f64 = 10.0;
 /// What the window hands the loop: an event for `App`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Input {
-    Key(KeyEvent),
+    /// A key press; true for an auto-repeat of a held key (`esc_closes` ignores those).
+    Key(KeyEvent, bool),
     Mouse(MouseEvent),
 }
 
@@ -245,9 +246,9 @@ impl Window {
         open.dirty = false;
     }
 
-    fn key(&mut self, e: SeatKey) {
+    fn key(&mut self, e: SeatKey, repeat: bool) {
         if let Some(k) = key_event(e.keysym, e.utf8.as_deref(), self.mods) {
-            self.inputs.push(Input::Key(k));
+            self.inputs.push(Input::Key(k, repeat));
         }
     }
 
@@ -377,7 +378,7 @@ impl Window {
         if self.keyboard.is_some() {
             return;
         }
-        let repeat = Box::new(|w: &mut Window, _: &wl_keyboard::WlKeyboard, e: SeatKey| w.key(e));
+        let repeat = Box::new(|w: &mut Window, _: &wl_keyboard::WlKeyboard, e: SeatKey| w.key(e, true));
         if let Ok(k) = keyboard_with_repeat(&mut self.seats, &self.qh, seat, self.handle.clone(), repeat) {
             self.keyboard = Some(k);
         }
@@ -567,13 +568,13 @@ impl KeyboardHandler for Window {
     fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: &wl_surface::WlSurface, _: u32) {}
 
     fn press_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: SeatKey) {
-        self.key(event);
+        self.key(event, false);
     }
 
     /// A repeat is another press, as crossterm reports it (compositor-side repeats, wl_keyboard v10;
     /// SCTK's own go through the callback given at bind time, to `key` as well).
     fn repeat_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: SeatKey) {
-        self.key(event);
+        self.key(event, true);
     }
 
     fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, _: SeatKey) {}
