@@ -74,6 +74,17 @@ mod tests {
         assert_eq!(w, None);
     }
 
+    /// The default family is a product choice the docs and the NixOS fonts name: it changes on
+    /// purpose, with them.
+    #[test]
+    fn the_default_font_is_jetbrains_mono_nerd_font_mono() {
+        let d = FontConfig::default();
+        assert_eq!(
+            (d.family.as_str(), d.size, d.fallback.as_slice()),
+            ("JetBrainsMono Nerd Font Mono", 14.0, ["DejaVu Sans Mono".to_string()].as_slice())
+        );
+    }
+
     #[test]
     fn a_missing_bar_toml_gives_the_default_font() {
         let (f, w) = bar_font(Path::new("/nonexistent/alpheus/bar.toml"));
