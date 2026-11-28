@@ -167,7 +167,7 @@ The scrim namespace becomes a parameter (`alpheus-launcher-scrim` for the daemon
 
 ## Batch B: Painting a ratatui buffer (Tasks 5–7)
 
-- [ ] **Batch B done** (implemented, reviewed, merged into `feat/control-center-surface`)
+- [x] **Batch B done** (implemented, reviewed, merged into `feat/control-center-surface`)
 
 Pure work: pixel buffers in memory, no Wayland. Can run beside Batch C.
 
