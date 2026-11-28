@@ -316,6 +316,13 @@ fn the_notification_rules_log_nothing() {
 /// Every `.rs` file under `src/`, `tests.rs` included: for the scans of raw
 /// text, which must also see test code (no real call, no forbidden word).
 fn all_source_files() -> Vec<(PathBuf, String)> {
+    let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
+    assert!(f.len() > 10);
+    f
+}
+
+/// Every `.rs` file below `dir`, with its text.
+fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
     fn walk(d: &Path, out: &mut Vec<PathBuf>) {
         for e in std::fs::read_dir(d).unwrap().flatten() {
             let p = e.path();
@@ -327,8 +334,7 @@ fn all_source_files() -> Vec<(PathBuf, String)> {
         }
     }
     let mut f = Vec::new();
-    walk(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut f);
-    assert!(f.len() > 10);
+    walk(dir, &mut f);
     f.into_iter()
         .map(|p| {
             let t = std::fs::read_to_string(&p).unwrap();
@@ -1892,6 +1898,38 @@ fn nothing_resident_while_the_launcher_is_closed() {
     let mut expected: Vec<(String, &str, usize)> = ALLOWED.iter().map(|(f, t, n)| (f.to_string(), *t, *n)).collect();
     expected.sort();
     assert_eq!(found, expected, "a thread, timer, fd watch or keyboard outside the reviewed list");
+    // The row above counts the helper's name, so a rename (`use … keyboard_with_repeat as bind`) would
+    // keep the count at one while hiding the call: every mention is the path `overlay::keyboard_with_repeat`, never renamed with `as`.
+    for (p, t) in source_files() {
+        let prod = production_code(&t);
+        assert_eq!(
+            prod.matches("keyboard_with_repeat").count(),
+            prod.matches("overlay::keyboard_with_repeat").count(),
+            "keyboard_with_repeat named other than as overlay::keyboard_with_repeat (an alias) in {}",
+            relative_path(&p)
+        );
+        assert!(!prod.contains("keyboard_with_repeat as"), "keyboard_with_repeat renamed with `as` in {}", relative_path(&p));
+    }
+}
+
+/// `alpheus-paint` holds code the daemon runs (fonts, masks, pixels, the overlay pieces): it is
+/// resident, so it starts no thread, arms no timer, watches no fd and runs no command, and the
+/// keyboard binding is made in exactly one place there. Production code only; the daemon's own
+/// scans cannot see these files.
+#[test]
+fn the_painting_crate_starts_no_thread_timer_watch_or_command() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-paint/src");
+    let files = files_under(&src);
+    assert!(files.len() >= 6, "alpheus-paint's files were not found");
+    let mut binds = 0;
+    for (p, t) in files.iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")) {
+        let prod = production_code(t);
+        for never in ["thread::", "Timer::", "Generic::new", "Executor", "actions::run", ".stream(", "Command::new", "spawn("] {
+            assert!(!prod.contains(never), "{never} in {}", p.display());
+        }
+        binds += prod.matches("get_keyboard").count();
+    }
+    assert_eq!(binds, 1, "the keyboard is bound in one place in alpheus-paint (overlay::keyboard_with_repeat)");
 }
 
 /// D-Bus only in src/sources/ (like the compositor's sockets), through one
