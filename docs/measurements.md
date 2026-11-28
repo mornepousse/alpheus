@@ -711,3 +711,21 @@ call it.
 
 +8…12 KB of PSS at start and after the tabs, +4…12 KB after the cycles; the anonymous memory is
 equal within the spread (file-backed pages of the new code, as for Task 8).
+
+## The surface plan, Task 10: one surface at a time
+
+`the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock, pc-simu,
+2026-11-28, 3 rounds alternated, base 38b79019 against the branch). The single-instance module
+(request lines, `flock`, a Unix listener) is linked into the binary; the terminal version takes no
+part in it and never calls it.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,509 (×3) / 3,729 (×3) / 3,821…3,833 KB | 3,581…3,585 / 3,741…3,745 / 3,845…3,849 KB |
+| anonymous at start / tabs / cycles | 712 / 868 / 960…972 KB | 712…716 / 872…876 / 976…980 KB |
+| peak RSS | 5,424…5,436 KB | 5,448…5,452 KB |
+
+PSS at start reads +72…76 KB (constant over the three rounds) while the anonymous memory is equal
+within the spread (+0…4 KB): a shift in the executable's file-backed pages, as after the crate split
+(Tasks 2 to 4), and the figure is back to +12…16 KB once the tabs have been visited. Nothing the
+terminal path runs reads the new code.
