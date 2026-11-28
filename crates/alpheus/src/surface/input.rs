@@ -103,15 +103,16 @@ fn button(code: u32) -> Option<MouseButton> {
     }
 }
 
-/// The event `App::on_mouse` reads for `p` over `cell`. A bare `Motion` is `None`: `app/mouse.rs`
-/// reads `Drag(Left)` and `Up(Left)` only, and a motion carries no button state.
+/// The event `App::on_mouse` reads for `p` over `cell`. A `Motion` is a left `Drag`: the App keeps
+/// the held-slider state itself (`app/mouse.rs`) and ignores a drag when none is held.
 pub fn mouse_event(p: Pointer, cell: (u16, u16), mods: Mods) -> Option<MouseEvent> {
     let kind = match p {
         Pointer::Press(b) => MouseEventKind::Down(button(b)?),
         Pointer::Release(b) => MouseEventKind::Up(button(b)?),
         Pointer::Wheel(n) if n < 0 => MouseEventKind::ScrollUp,
         Pointer::Wheel(n) if n > 0 => MouseEventKind::ScrollDown,
-        Pointer::Wheel(_) | Pointer::Motion => return None,
+        Pointer::Motion => MouseEventKind::Drag(MouseButton::Left),
+        Pointer::Wheel(_) => return None,
     };
     Some(MouseEvent { kind, column: cell.0, row: cell.1, modifiers: mods.bits() })
 }

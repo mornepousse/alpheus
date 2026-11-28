@@ -116,10 +116,11 @@ fn buttons_and_wheel_map_to_mouse_events() {
 }
 
 #[test]
-fn motion_without_a_button_is_none() {
-    // app/mouse.rs reads Drag(Left), but a bare motion carries no button state: the surface
-    // reports a drag as Motion while a press is held (Task 11), and no event is built here.
-    assert_eq!(mouse_event(Pointer::Motion, (1, 1), NONE), None);
+fn motion_is_a_left_drag() {
+    // app/mouse.rs acts on Drag(Left) only while a slider is held (set by a left Down, cleared by
+    // Up), so every motion can be reported as a drag: off a slider the App ignores it.
+    let e = mouse_event(Pointer::Motion, (4, 9), NONE).unwrap();
+    assert_eq!((e.kind, e.column, e.row), (MouseEventKind::Drag(MouseButton::Left), 4, 9));
 }
 
 /// The keysyms a layout can give for a character: its own symbol and text.
@@ -156,5 +157,5 @@ fn every_key_the_keymap_names_has_a_wayland_source() {
 
 #[test]
 fn a_control_character_text_is_not_a_char() {
-    assert_eq!(key_event(sym(key::Alt_L), Some("\u{7}"), NONE), None);
+    assert_eq!(key_event(sym(key::g), Some("\u{7}"), NONE), None);
 }
