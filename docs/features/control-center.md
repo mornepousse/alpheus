@@ -66,7 +66,11 @@ the defaults are `foot -e` and `foot --hold -e`). The box is hidden while it run
 scrims and the buffers are dropped; the state and the fonts are kept) and comes back on the same tab,
 read again, when the terminal ends. A terminal that cannot start is a toast and the box stays. A
 second `alpheus` (Super+A) while the box is hidden shows it again and leaves the tool running; with
-the box shown it closes, and the tool's terminal ends with the surface. One tool at a time: a second
+the box shown it closes, and the tool's terminal stays open on its own, as one opened by hand (the
+owner's decision, 2026-11-28: the tool survives the box; it is started without a death signal and
+released, never killed, when the box closes by `q`, Esc, a click outside, a second start or a stop). While
+the box is hidden nothing is polled: the loop sleeps until the terminal's end, a second start, a stop
+signal or a display trial's deadline wakes it. One tool at a time: a second
 request waits until the first has ended. A unit action ends with the tab read again but no
 "Restarted" toast, unlike the terminal version, because the terminal that stays open does not tell
 the surface `systemctl`'s status *(a choice of the implementation, to be confirmed by the owner)*.

@@ -8,6 +8,8 @@
 //! has ended, as the terminal version's blocking call made it.
 //!
 //! Never:
+//! - kill or signal a tool's terminal when the box closes: it is started free (no death signal
+//!   with the surface) and released, the owner's decision (2026-11-28: the tool survives the box);
 //! - run anything but the configured terminal's argv followed by the app's own tool argv: the
 //!   guardrail test of `alpheus-center` lists the programs;
 //! - log or show the argv: a failure to start is a fixed sentence;
@@ -40,6 +42,13 @@ pub fn argv(h: &HandOver, app: &App, t: &Terminals) -> Vec<String> {
     match h {
         HandOver::Tool(e) => t.terminal.iter().cloned().chain(app.external_argv(*e)).collect(),
         HandOver::Unit(job) => t.terminal_hold.iter().cloned().chain(App::system_unit_argv(job)).collect(),
+    }
+}
+
+/// A surface that ends in any way leaves a running terminal alone: dropping the handle would kill it.
+impl Drop for Handovers {
+    fn drop(&mut self) {
+        self.release();
     }
 }
 
@@ -83,6 +92,15 @@ impl Handovers {
     /// is a new surface and not a request to this dying one.
     pub fn closing(&mut self) {
         self.owner = None;
+        self.release();
+    }
+
+    /// The terminal of a tool still running is let go, not signalled: it stays open on its own, as a
+    /// terminal opened by hand (the owner's decision: the tool survives the box).
+    fn release(&mut self) {
+        if let Some(r) = self.running.take() {
+            r.child.release();
+        }
     }
 
     /// The box is not on screen (a tool runs and nobody asked for it back).
@@ -123,7 +141,8 @@ impl Handovers {
         let started = match line.split_first() {
             Some((program, rest)) => {
                 let rest: Vec<&str> = rest.iter().map(String::as_str).collect();
-                self.exec.spawn_watched(program, &rest, None).ok()
+                // Free: no PDEATHSIG, so the terminal outlives the surface (`release` on close).
+                self.exec.spawn_watched_free(program, &rest).ok()
             }
             None => None,
         };

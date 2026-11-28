@@ -493,5 +493,29 @@ fn center_a_stop_while_hidden_ends_the_surface() {
     // SAFETY: SIGTERM to the pid of the program this test started (`Child::id`), not yet reaped.
     unsafe { libc::kill(center.child.id() as i32, libc::SIGTERM) };
     assert!(center.exit().is_some(), "the hidden surface ends on a stop");
+    assert!(alive(pid), "and the tool's terminal stays open");
+    end_fake_terminal(pid);
+}
+
+/// The owner's decision: the tool survives the box. Closing the box while the terminal runs leaves
+/// the terminal running, as one opened by hand; the test ends it by the pid it wrote.
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_closing_the_box_leaves_the_tool_running() {
+    let sway = Sway::start("center-tool-survives", 1);
+    let mut center = Center::start(&sway);
+    let e = expected();
+    wait_for_box(&sway, &e);
+    open_mixer(&sway);
+    let pid = fake_terminal_pid(&sway);
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "the box is hidden while the tool runs");
+    // Super+A brings the box back over the tool, then `q` closes it.
+    let mut second = Center::start_with(&sway, &[]);
+    assert_eq!(second.exit().and_then(|s| s.code()), Some(0));
+    wait_for_box(&sway, &e);
+    keys_then_hold(&sway, &["q"]);
+    assert_eq!(center.exit().and_then(|s| s.code()), Some(0), "the box closes");
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "nothing of the box is left");
+    assert!(alive(pid), "the tool's terminal is still open");
     end_fake_terminal(pid);
 }

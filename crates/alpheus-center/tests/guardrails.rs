@@ -397,12 +397,17 @@ fn the_surface_starts_the_configured_terminal_and_the_known_tools_only() {
         let text = std::fs::read_to_string(f).unwrap();
         let code = text.split("#[cfg(test)]").next().unwrap();
         for word in ["Command::new", "process::Command", ".spawn(", ".exec("] {
-            let allowed = word == ".exec(" && f.ends_with("alpheus-surface/src/fallback.rs");
-            assert!(allowed || !code.contains(word), "\"{word}\" in {}", f.display());
+            assert!(!code.contains(word), "\"{word}\" in {}", f.display());
         }
-        if code.contains("spawn_watched(") {
+        // The surface's own start is the free one (no death signal: the tool outlives the box, the
+        // owner's decision), through the terminal wrapper's line and nothing else.
+        let free = code.matches("spawn_watched_free(").count();
+        assert!(!code.contains("spawn_watched("), "the kill-on-drop start in {}", f.display());
+        if free > 0 {
+            assert_eq!(free, 1, "one start in {}", f.display());
+            assert!(code.contains("spawn_watched_free(program, &rest)"), "started from the wrapper's line only");
             spawns.push(f.file_name().unwrap().to_string_lossy().into_owned());
         }
     }
-    assert_eq!(spawns, ["handover.rs"], "spawn_watched( only in the hand-over");
+    assert_eq!(spawns, ["handover.rs"], "spawn_watched_free( only in the hand-over");
 }

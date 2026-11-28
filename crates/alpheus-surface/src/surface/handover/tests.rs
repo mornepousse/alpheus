@@ -385,3 +385,27 @@ fn the_instance_is_free_before_the_close_acts() {
     drop(displays);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The owner's decision: the tool survives the box. Closing while the terminal runs lets it go, with
+/// no signal and no kill, and a surface dropped any other way does the same.
+#[test]
+fn closing_releases_the_running_terminal_without_a_signal() {
+    let (mut h, fake) = hand();
+    let mut a = app(Tab::Sound);
+    let mut s = Events::default();
+    open_mixer(&mut a);
+    h.tools(&mut a, &mut s, now());
+    let child = fake.children()[0].clone();
+    assert!(!child.released());
+    h.closing();
+    assert!(child.released(), "let go");
+    assert!(!child.killed() && child.interrupts() == 0, "never killed nor interrupted");
+    drop(h);
+    assert!(!child.killed());
+    // A drop without a close (an error path) leaves it as well.
+    let (mut h, fake) = hand();
+    open_mixer(&mut a);
+    h.tools(&mut a, &mut s, now());
+    drop(h);
+    assert!(fake.children()[0].released() && !fake.children()[0].killed());
+}
