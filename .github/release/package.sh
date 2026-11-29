@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package the three release binaries into alpheus-VERSION-x86_64-linux.tar.gz
+# Package the four release binaries into alpheus-VERSION-x86_64-linux.tar.gz
 # and write SHA256SUMS next to it. The tarball is reproducible: sorted entries,
 # numeric root owner, mtime from SOURCE_DATE_EPOCH (default: the HEAD commit
 # time, else 0) and no gzip timestamp. The binaries are already stripped by the
@@ -16,7 +16,7 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/$name" "$out"
 chmod 755 "$stage/$name"
-for b in alpheus alpheus-demon alpheus-launch; do
+for b in alpheus alpheus-surface alpheus-demon alpheus-launch; do
   install -m755 "$bindir/$b" "$stage/$name/$b"
 done
 install -m644 LICENSE NOTICE README.md "$stage/$name/"

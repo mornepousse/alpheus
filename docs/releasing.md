@@ -27,7 +27,7 @@ uploaded by hand.
 - **build** (read-only): checks that the tag equals the workspace version, that `flake.nix`
   carries the same one and that the CHANGELOG heading is dated, extracts the
   CHANGELOG section of that version (`.github/release/notes.sh`; it fails when the section is
-  missing or empty, and points relative links at the files of the tag), builds the three binaries in release mode on `ubuntu-24.04`, packages them
+  missing or empty, and points relative links at the files of the tag), builds the four binaries in release mode on `ubuntu-24.04`, packages them
   (`.github/release/package.sh`: reproducible tarball, stripped binaries, `LICENSE`, `NOTICE`, `README.md`, `INSTALL`)
   as `alpheus-X.Y.Z-x86_64-linux.tar.gz` with a `SHA256SUMS` file, and uploads them as a workflow
   artifact.
