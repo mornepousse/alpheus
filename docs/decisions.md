@@ -2328,7 +2328,7 @@ change): damage tracking would add state for an 87 by 26 grid that costs one pas
 painting core, because only the surface knows ratatui. A tool that needs a terminal (the per-app
 mixer, a unit's restart) opens in the launcher's terminal and the box hides meanwhile.
 
-Date: 2026-11-28 · Source: tests `a_wide_symbol_spans_two_cells`, `a_stale_socket_without_the_lock_is_replaced`, `the_surface_turn_is_the_terminal_turn`, `center_surface_at_rest_wakes_no_more_than_the_terminal` (`tests/center_memory.rs`); guardrail `the_terminal_binary_does_not_carry_the_surface`
+Date: 2026-11-28 · Source: tests `a_wide_symbol_spans_two_cells`, `a_stale_socket_without_the_lock_is_replaced`, `the_surface_turn_is_the_terminal_turn`, `center_surface_at_rest_wakes_at_most_once_per_turn` (`tests/center_memory.rs`); guardrail `the_terminal_binary_does_not_carry_the_surface`
 
 ### The control center is two programs: `alpheus` execs `alpheus-surface` when it has no TTY
 

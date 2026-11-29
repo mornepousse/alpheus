@@ -110,7 +110,7 @@ what the bar runs to open a tab.
   `a_hidden_box_does_not_poll_its_tab`, `a_stop_while_hidden_runs_the_same_close`,
   `the_surface_starts_the_configured_terminal_and_the_known_tools_only` (guardrail).
 - The bar's click: `open_tab_defaults_to_alpheus_with_the_tab`, `a_diagnostics_preset_runs_alpheus_bare`.
-- Cost: `center_surface_pss_open_walk_close`, `center_surface_at_rest_wakes_no_more_than_the_terminal`,
+- Cost: `center_surface_pss_open_walk_close`, `center_surface_at_rest_wakes_at_most_once_per_turn`,
   `center_surface_leaves_nothing_after_close`.
 
 ### What it costs

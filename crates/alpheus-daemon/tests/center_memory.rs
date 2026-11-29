@@ -384,7 +384,7 @@ fn idle_wakeups(pid: u32) -> (u64, u64) {
 
 #[test]
 #[ignore = "release only, headless sway: see the module doc"]
-fn center_surface_at_rest_wakes_no_more_than_the_terminal() {
+fn center_surface_at_rest_wakes_at_most_once_per_turn() {
     require_release(cfg!(debug_assertions));
     // The terminal version first: the loop's own cadence, one turn per `TURN`.
     let home = TempDir::new("alpheus-center-memory-terminal");
