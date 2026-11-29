@@ -423,6 +423,7 @@ Flow: take a hand-over → `spawn_watched_free(argv[0], &argv[1..])` through the
 - [ ] `CHANGELOG.md` entry; a screenshot of the surface from the headless run, anonymised data, in `docs/images/` and the README's control-center image if it shows a terminal frame.
 - [ ] Owner's note at the end of the feature page's PR description, not a change made: the compositor binds (Mango, Sway) and any `alpheus-toggle` in the NixOS configuration move to `alpheus`.
 - [ ] Final checks: `nix develop -c cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, the headless suites touched (`headless_session` launcher tests, `center_surface`), `nix build .#alpheus-demon .#alpheus .#alpheus-launch`, `nix flake check`; `.#alpheus` gets `env.ALPHEUS_POLICES = fontDir pkgs`, `thirdParty = true`, `pkg-config` and `libxkbcommon` like `.#alpheus-demon` (done in Task 11 if the build needs it then).
+- Note (final review): `.#alpheus` deliberately omits `thirdParty = true`: only the daemon embeds Unicode data (the emoji table); `alpheus-paint`, `alpheus-center` and `alpheus-surface` embed none and read fonts at runtime from `ALPHEUS_POLICES`, so no NOTICE and no `unicode-30` licence belong to this package.
 - [ ] Commit `docs(center): the control center's surface`.
 
 ## Self-review
