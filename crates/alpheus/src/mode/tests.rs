@@ -13,7 +13,11 @@ fn cli(a: &[&str]) -> Cli {
 #[test]
 fn a_tty_runs_the_terminal_even_with_a_wayland_display() {
     // `choose` never reads the environment: a WAYLAND_DISPLAY inherited over SSH cannot matter.
+    // SAFETY: no other test of this crate reads or writes WAYLAND_DISPLAY.
+    unsafe { std::env::set_var("WAYLAND_DISPLAY", "wayland-test") };
     assert_eq!(choose(true, &cli(&[])), Mode::Terminal);
+    assert_eq!(choose(false, &cli(&[])), Mode::Surface);
+    unsafe { std::env::remove_var("WAYLAND_DISPLAY") };
 }
 
 #[test]
