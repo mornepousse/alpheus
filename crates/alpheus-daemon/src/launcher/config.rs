@@ -40,6 +40,7 @@
 
 use super::tools::config::{self as tools_config, ToolsConfig};
 use crate::wallpaper::{self, WallpaperConfig};
+use alpheus_common::config::terminals::Terminals;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -118,9 +119,10 @@ pub struct LauncherConfig {
 
 impl Default for LauncherConfig {
     fn default() -> Self {
+        let terminals = Terminals::default();
         LauncherConfig {
-            terminal: vec!["foot".into(), "-e".into()],
-            terminal_hold: vec!["foot".into(), "--hold".into(), "-e".into()],
+            terminal: terminals.terminal,
+            terminal_hold: terminals.terminal_hold,
             copy: vec!["wl-copy".into()],
             search: "https://duckduckgo.com/?q={query}".into(),
             open: vec!["xdg-open".into()],

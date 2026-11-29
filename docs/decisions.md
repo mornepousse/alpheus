@@ -951,7 +951,7 @@ The resident daemon, not the control center, speaks the compositor's output prot
 center must stay free of Wayland (a boundaries test), and a control center that dies mid-trial can no
 longer leave a broken layout, because the daemon reverts at the deadline.
 
-Date: 2026-10-30 · Source: test `the_trial_reverts_at_the_deadline_without_the_tui` (`outputs/control/tests.rs`); guardrail `the_displays_are_restored_before_the_app_is_dropped`; the boundaries tests of alpheus-common and the control center
+Date: 2026-10-30 · Source: test `the_trial_reverts_at_the_deadline_without_the_tui` (`outputs/control/tests.rs`); guardrail `the_displays_are_restored_before_the_app_is_dropped`; the boundaries tests of alpheus-common and the control center (`the_tui_does_not_carry_wayland`, retargeted to `alpheus-center` when the surface arrived)
 
 ### displays.toml is read at each evaluation of the profiles, never watched
 
@@ -1754,7 +1754,7 @@ Date: 2026-10-03 · Source: tests `tick_refreshes_home_every_second`, `tick_refr
 The first render never waits for a system tool: it is drawn at once and filled as the worker thread
 answers, so the window opens in under 100 ms even when every tool takes 500 ms to answer.
 
-Date: 2026-10-04 · Source: tests `first_render_under_100_ms_even_with_slow_tools`, `first_render_of_the_dashboard_under_100_ms_even_with_slow_tools` and `first_render_of_diagnostics_under_100_ms_even_with_slow_tools` (`crates/alpheus/tests/first_render.rs`)
+Date: 2026-10-04 · Source: tests `first_render_under_100_ms_even_with_slow_tools`, `first_render_of_the_dashboard_under_100_ms_even_with_slow_tools` and `first_render_of_diagnostics_under_100_ms_even_with_slow_tools` (`crates/alpheus-center/tests/first_render.rs`)
 
 ### The control center runs a fixed list of commands, and systemctl only to read, or to restart or clear a user unit
 
@@ -1764,7 +1764,7 @@ services, `show-environment` and `--version`, and, for the user manager only, re
 blocking or resetting its failed state: it never starts or stops a unit or changes the environment.
 Actions on a system unit never reach the executor: they run in the control center's own window.
 
-Date: 2026-10-04 · Source: tests `every_launched_command_is_on_the_allowlist`, `systemctl_never_starts_stops_or_changes_the_environment` and `the_systemctl_line_rule_itself_bites` (`crates/alpheus/tests/guardrails.rs`)
+Date: 2026-10-04 · Source: tests `every_launched_command_is_on_the_allowlist`, `systemctl_never_starts_stops_or_changes_the_environment` and `the_systemctl_line_rule_itself_bites` (`crates/alpheus-center/tests/guardrails.rs`)
 
 ### The control center draws its rail from 84 by 26 cells, and its dashboard from 64 by 20
 
@@ -2049,7 +2049,7 @@ The control center is launched on demand as its own layer-shell program, outside
 daemon, for isolation and for the resident budget. It reuses the daemon's grid and painter through a
 shared crate. A command that needs a terminal still opens one.
 
-Date: 2026-11-26 · Source: none yet (its design comes after the Super+X overview)
+Date: 2026-11-26 · Source: `alpheus-paint` (the shared crate), `crates/alpheus-surface/src/surface/` (the program); the next entries say how
 
 ### The Tools menu opens on a command panel; a letter runs only a tool whose capsule shows, never after `/` or Space nor from Mod+Space; a choice runs only once the user picks it
 
@@ -2313,3 +2313,58 @@ written to disk; `--wallpaper next` then steps from the name the running daemon 
 Rotation is an external timer calling `--wallpaper next`: the daemon keeps no timer for it.
 
 Date: 2026-11-27 · Source: tests `the_wallpaper_ends_only_the_setter_it_started` (`tests/guardrails.rs`, owner decision 9), `a_restart_drops_only_the_old_handle_after_the_new_one_started`, `a_one_shot_setter_succeeds_only_on_exit_zero` (`wallpaper/setter/tests.rs`), `the_remembered_wallpaper_is_applied_at_start_without_then`, `next_without_remember_steps_from_the_name_last_applied` (`wallpaper/app/tests.rs`), `wallpaper_setter_dies_with_the_daemon`, `tools_wallpaper_replaces_the_setter` (`tests/headless_session.rs`), `at_rest_no_wakeups_with_a_wallpaper_setter`, `wallpaper_setter_replaced_50_times_no_growth` (`tests/memory.rs`); spec `docs/superpowers/specs/2026-11-27-wallpaper-design.md`
+
+### The control center paints its ratatui buffer on a layer surface through the shared painter
+
+Without a terminal (a key binding, a launcher entry) the control center opens as a centred layer-shell
+box on the Overlay layer, so it no longer needs a terminal emulator to exist. It draws once: the
+`App` and `ui/` are the terminal's, unchanged, and a ratatui backend turns each cell into pixels with
+`alpheus-paint`, the fonts and primitives the bar uses, so there is one drawing and one font path. One
+instance at a time: a `flock` in `$XDG_RUNTIME_DIR/alpheus` and a Unix socket beside it, so a second
+start toggles the box or switches its tab; the lock alone tells a live socket from a stale one. The
+box repaints in full, only when a turn changed a cell or the window needs it (a configure, a scale
+change): damage tracking would add state for an 87 by 26 grid that costs one pass. The colour table
+(ratatui colours and modifiers to the theme's RGB) lives with the surface (`colors.rs`), not in the
+painting core, because only the surface knows ratatui. A tool that needs a terminal (the per-app
+mixer, a unit's restart) opens in the launcher's terminal and the box hides meanwhile.
+
+Date: 2026-11-28 · Source: tests `a_wide_symbol_spans_two_cells`, `a_stale_socket_without_the_lock_is_replaced`, `the_surface_turn_is_the_terminal_turn`, `center_surface_at_rest_wakes_at_most_once_per_turn` (`tests/center_memory.rs`); guardrail `the_terminal_binary_does_not_carry_the_surface`
+
+### The control center is two programs: `alpheus` execs `alpheus-surface` when it has no TTY
+
+`alpheus` is the terminal version and links no Wayland; with no TTY it execs `alpheus-surface`
+(installed next to it, same PID, so a bar's child or a service sees one process). Linking the surface
+into one binary cost the terminal version +0.94 MB of PSS at start for code it never runs; the split
+leaves +72 KB (layout). A terminal (a TTY on standard input and output, and a controlling terminal) always wins over
+the environment, so a `WAYLAND_DISPLAY` inherited over SSH does not open a box; the controlling
+terminal keeps a compositor started from a VT, whose bound children inherit the VT as stdio, from
+running the terminal version invisibly there (owner-approved 2026-11-29).
+
+Date: 2026-11-28 · Source: tests `the_terminal_binary_does_not_carry_the_surface`, `a_tty_runs_the_terminal_even_with_a_wayland_display`, `a_terminal_needs_a_tty_on_both_streams_and_a_controlling_terminal`; `docs/measurements.md`
+
+### On the surface, Esc on Home closes the box; a held Esc never does
+
+The box has no terminal around it to close, so `Esc` at the root (Home, no overlay, no search) closes
+it, as `q` does. A key repeat is passed to the `App` as a press but never closes: a held `Esc` that goes
+back through the screens must not end on a close.
+
+Date: 2026-11-28 · Source: tests `escape_closes_the_box_only_at_the_root`, `a_repeat_of_escape_never_closes_the_box`
+
+### A tool's terminal opened from the surface survives the box; a hidden box waits without a timer
+
+A terminal opened for a tool is started free (no death signal, its own process group), released and never
+signalled: closing the box by any way leaves it open, like a terminal opened by hand. While it runs the
+box is hidden (window and buffers dropped), the loop has no timer, and the tab's refresh is held, so
+waiting costs nothing; its end, a second start, a stop signal or a display trial's deadline wakes it.
+
+Date: 2026-11-28 · Source: tests `closing_releases_the_running_terminal_without_a_signal`, `a_hidden_loop_has_no_timer_unless_a_trial_counts_down`, `a_hidden_app_does_not_refresh_its_tab`; headless `center_closing_the_box_leaves_the_tool_running`
+
+### The surface's focus loss, the "Restarted" toast, a second tool and the frame colour are implementation choices
+
+Focus loss does not close the box; a unit action run through the terminal re-reads the tab without a
+"Restarted" toast (the surface does not see `systemctl`'s status); a second tool request waits silently
+while one runs; the box's frame takes the launcher's border colour. All four are to be confirmed by the
+owner at the trial.
+
+Date: 2026-11-28 · Source: tests `a_unit_s_terminal_that_ends_refreshes_without_a_toast`, `a_second_tool_waits_for_the_first`
+Status: awaiting confirmation at the trial

@@ -31,11 +31,12 @@
         ];
       }}";
       # crate: the Cargo package to build when its name differs from the package's (the daemon).
+      # extraCrates: more packages built into the same output (alpheus's surface program).
       # nativeBuildInputs / buildInputs: system libraries a package links
       # (the daemon's libxkbcommon); empty by default.
       # thirdParty: the package embeds third-party data (the daemon's emoji
       # table, Unicode License v3): its licence joins MIT and NOTICE is installed.
-      paquet = pkgs: { pname, crate ? pname, tests, description, env ? { }, nativeBuildInputs ? [ ], buildInputs ? [ ], thirdParty ? false }:
+      paquet = pkgs: { pname, crate ? pname, extraCrates ? [ ], tests, description, env ? { }, nativeBuildInputs ? [ ], buildInputs ? [ ], thirdParty ? false }:
         pkgs.rustPlatform.buildRustPackage {
           inherit pname env nativeBuildInputs buildInputs;
           postInstall = pkgs.lib.optionalString thirdParty ''
@@ -47,7 +48,7 @@
           # Workspace: one package per binary. Session tools are called by NAME
           # on the session's PATH; the build's tests launch none of them (fake
           # executor, fake sockets) and those that need sway are ignored.
-          cargoBuildFlags = [ "-p" crate ];
+          cargoBuildFlags = [ "-p" crate ] ++ nixpkgs.lib.concatMap (p: [ "-p" p ]) extraCrates;
           cargoTestFlags = nixpkgs.lib.concatMap (p: [ "-p" p ]) tests;
           meta = {
             inherit description;
@@ -62,14 +63,20 @@
         default = self.packages.${pkgs.stdenv.hostPlatform.system}.alpheus;
         alpheus = paquet pkgs {
           pname = "alpheus";
-          tests = [ "alpheus" "alpheus-common" ];
-          description = "TUI control center (sound, network, Bluetooth, power, displays, theme)";
+          extraCrates = [ "alpheus-surface" ];
+          # alpheus-surface paints with the bar's fonts (alpheus-paint) and reads the keyboard through
+          # sctk's xkbcommon; the terminal program links neither (see the boundary test).
+          env.ALPHEUS_POLICES = fontDir pkgs;
+          nativeBuildInputs = [ pkgs.pkg-config ];
+          buildInputs = [ pkgs.libxkbcommon ];
+          tests = [ "alpheus" "alpheus-surface" "alpheus-center" "alpheus-common" ];
+          description = "Control center (sound, network, Bluetooth, power, displays, theme): a terminal program, and a layer-shell surface (alpheus-surface) it execs without a TTY";
         };
         alpheus-demon = paquet pkgs {
           pname = "alpheus-demon";
           # The crate is alpheus-daemon; its binary (and so the package, the process) stays alpheus-demon.
           crate = "alpheus-daemon";
-          tests = [ "alpheus-daemon" ];
+          tests = [ "alpheus-daemon" "alpheus-paint" ];
           description = "alpheus resident daemon: the bar, launcher, notifications and OSD (layer-shell; Hyprland, Sway, Mango and niri)";
           env.ALPHEUS_POLICES = fontDir pkgs;
           thirdParty = true;

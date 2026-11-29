@@ -17,7 +17,7 @@ use crate::notes::keys;
 use crate::notes::model::{Notes, NotesOutcome};
 use crate::notes::store;
 use crate::notes::view::{self, NotesLayout};
-use crate::painter::{self, Frame, FrameInk};
+use crate::painter::{self, Frame, FrameInk, GridPaint};
 use crate::popup::{PopupClose, box_size, cell_under_fitted};
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
@@ -495,7 +495,9 @@ impl App {
         }
         let OpenNotes { scrims, pool, .. } = open;
         let Some(s) = scrims.iter_mut().find(|s| s.layer.wl_surface() == surface) else { return false };
-        s.show(pool, size);
+        if let Err(e) = s.show(pool, size) {
+            log(&format!("scrim buffer: {word}", word = crate::log::error_word(&e)));
+        }
         true
     }
 

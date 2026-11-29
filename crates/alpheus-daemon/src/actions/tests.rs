@@ -212,7 +212,7 @@ fn without_quick(mut b: Bar) -> Bar {
 fn volume_clicks_tab_mute_and_wheel() {
     let b = without_quick(full());
     let v = Target::Module(ModuleId::Volume);
-    assert_eq!(command(&b, "HDMI-A-1", &v, Button::Left), argv(&["alpheus-toggle", "sound"]));
+    assert_eq!(command(&b, "HDMI-A-1", &v, Button::Left), argv(&["alpheus", "--tab", "sound"]));
     assert_eq!(command(&b, "HDMI-A-1", &v, Button::Right), argv(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
     assert_eq!(command(&b, "HDMI-A-1", &v, Button::WheelUp), argv(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+"]));
     assert_eq!(command(&b, "HDMI-A-1", &v, Button::WheelDown), argv(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%-"]));
@@ -236,7 +236,7 @@ fn indicators_open_their_tab() {
     let b = without_quick(full());
     for (m, tab) in [(ModuleId::Network, "network"), (ModuleId::Bluetooth, "bluetooth"), (ModuleId::Battery, "home")] {
         let t = Target::Module(m);
-        assert_eq!(command(&b, "eDP-1", &t, Button::Left), argv(&["alpheus-toggle", tab]), "{m:?}");
+        assert_eq!(command(&b, "eDP-1", &t, Button::Left), argv(&["alpheus", "--tab", tab]), "{m:?}");
         for other in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
             assert_eq!(command(&b, "eDP-1", &t, other), None, "{m:?} {other:?}");
         }
@@ -265,7 +265,7 @@ fn resources_left_opens_the_popup_right_runs_the_monitor() {
 fn a_left_click_opens_the_diag_tab() {
     let b = full();
     let t = Target::Module(ModuleId::Failed);
-    assert_eq!(command(&b, "eDP-1", &t, Button::Left), argv(&["alpheus-toggle", "diagnostics"]));
+    assert_eq!(command(&b, "eDP-1", &t, Button::Left), argv(&["alpheus", "--tab", "diagnostics"]));
     for other in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
         assert_eq!(command(&b, "eDP-1", &t, other), None, "{other:?}");
     }
@@ -293,11 +293,11 @@ fn with_the_quick_panel_the_right_click_opens_the_tab() {
     for (m, tab) in [(ModuleId::Volume, "sound"), (ModuleId::Network, "network"), (ModuleId::Bluetooth, "bluetooth")] {
         let t = Target::Module(m);
         assert_eq!(command(&b, "eDP-1", &t, Button::Left), None, "{m:?}: the panel's");
-        assert_eq!(command(&b, "eDP-1", &t, Button::Right), argv(&["alpheus-toggle", tab]), "{m:?}");
+        assert_eq!(command(&b, "eDP-1", &t, Button::Right), argv(&["alpheus", "--tab", tab]), "{m:?}");
     }
     let v = Target::Module(ModuleId::Volume);
     assert_eq!(command(&b, "eDP-1", &v, Button::WheelUp), argv(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+"]));
-    assert_eq!(command(&b, "eDP-1", &Target::Module(ModuleId::Battery), Button::Left), argv(&["alpheus-toggle", "home"]));
+    assert_eq!(command(&b, "eDP-1", &Target::Module(ModuleId::Battery), Button::Left), argv(&["alpheus", "--tab", "home"]));
 }
 
 #[test]
@@ -394,7 +394,7 @@ fn each_verb_resolves() {
     let v = Target::Module(ModuleId::Volume);
     assert_eq!(bound(&b, "DP-1", &v, Button::Left), Some(Bound::Nothing));
     assert_eq!(bound(&b, "DP-1", &v, Button::Right), run_argv(&["wpctl", "set-mute", SINK, "toggle"]));
-    assert_eq!(bound(&b, "DP-1", &v, Button::Middle), run_argv(&["alpheus-toggle", "sound"]));
+    assert_eq!(bound(&b, "DP-1", &v, Button::Middle), run_argv(&["alpheus", "--tab", "sound"]));
     assert_eq!(bound(&b, "DP-1", &v, Button::WheelUp), Some(Bound::Popup(ModulePopup::Quick)));
     assert_eq!(bound(&b, "DP-1", &v, Button::WheelDown), Some(Bound::Launcher));
     let c = Target::Module(ModuleId::Clock);
@@ -470,5 +470,22 @@ fn a_passive_zone_takes_no_click_of_its_own() {
                 assert_eq!(bound(&b, "DP-1", &t, bt), None, "no binding: nothing");
             }
         }
+    }
+}
+
+/// Every `{tab}` the bar can send is a tab the control center accepts: the five of the spec, the
+/// list `alpheus`'s `the_bars_tab_names_are_all_accepted` pins on its side.
+#[test]
+fn every_bar_tab_name_is_a_center_tab() {
+    const CENTER_TABS: [&str; 5] = ["sound", "network", "bluetooth", "home", "diagnostics"];
+    let mut seen = Vec::new();
+    for m in ModuleId::ALL {
+        if let Some(t) = tab(m) {
+            assert!(CENTER_TABS.contains(&t), "{m:?}: {t}");
+            seen.push(t);
+        }
+    }
+    for t in CENTER_TABS {
+        assert!(seen.contains(&t), "no module opens {t}");
     }
 }

@@ -144,7 +144,7 @@ dim passes on it.
 
 | Command | Who runs it | Configurable | Expects |
 |---|---|---|---|
-| `alpheus-toggle <tab>` (`sound`, `network`, `bluetooth`, `home`, `diagnostics`) | the bar, on a click on volume, network, Bluetooth or battery | yes: `[actions] open_tab`, `{tab}` replaced | open (or toggle) the TUI at that tab, typically `alpheus --tab <tab>` in a floating terminal. Without the script a click does nothing, so set `open_tab` (for example to `["foot", "--app-id", "alpheus-tui", "-e", "alpheus", "--tab", "{tab}"]`) |
+| `alpheus --tab <tab>` (`sound`, `network`, `bluetooth`, `home`, `diagnostics`) | the bar, on a click on volume, network, Bluetooth or battery; the Tools menu | yes: `[actions] open_tab`, `{tab}` replaced | with no TTY (a bar click, a compositor bind) `alpheus` opens the control center as its own surface on that tab, in no terminal; bind `alpheus` itself to a key to toggle it. `alpheus-toggle`, the maintainer's floating-terminal script, is no longer needed. Set `open_tab` only to use another opener (for example `["foot", "--app-id", "alpheus-tui", "-e", "alpheus", "--tab", "{tab}"]`) |
 | `foot -e btop` | the bar, right click on the resources module, and the popup's `Monitor…` row | yes: `[actions] resources` | any terminal command |
 | `foot` / `foot --hold` | the launcher, for terminal apps (`terminal`, `terminal_hold`) | yes: `launcher.toml` | a terminal that accepts a command after its arguments |
 | `systemd-run --user --scope --quiet --collect -- <command>` | the launcher, to start apps | no (falls back to a detached spawn when `systemd-run` is not installed) | systemd with a user manager |

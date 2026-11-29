@@ -27,6 +27,16 @@ checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 name = "alpheus"
 version = "0.2.0"
 dependencies = [
+ "alpheus-center",
+ "alpheus-common",
+ "libc",
+ "ratatui",
+]
+
+[[package]]
+name = "alpheus-center"
+version = "0.2.0"
+dependencies = [
  "alpheus-common",
  "insta",
  "libc",
@@ -49,6 +59,7 @@ version = "0.2.0"
 dependencies = [
  "alpheus-common",
  "alpheus-launch",
+ "alpheus-paint",
  "cosmic-text",
  "dbus",
  "dbus-crossroads",
@@ -70,6 +81,29 @@ name = "alpheus-launch"
 version = "0.2.0"
 dependencies = [
  "alpheus-common",
+]
+
+[[package]]
+name = "alpheus-paint"
+version = "0.2.0"
+dependencies = [
+ "alpheus-common",
+ "cosmic-text",
+ "libc",
+ "smithay-client-toolkit",
+]
+
+[[package]]
+name = "alpheus-surface"
+version = "0.2.0"
+dependencies = [
+ "alpheus-center",
+ "alpheus-common",
+ "alpheus-paint",
+ "libc",
+ "ratatui",
+ "smithay-client-toolkit",
+ "xkeysym",
 ]
 
 [[package]]

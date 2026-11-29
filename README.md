@@ -12,7 +12,9 @@ does not need and wakes up for nothing at rest. Mouse and keyboard everywhere.
 
 ![The quick settings panel: volume and output, brightness, microphone, do-not-disturb, power profile, keep-awake, night light, session buttons (fictional data, real font, default theme (catppuccin, dark), zoomed ×2)](docs/images/quick.png)
 
-![The control center's Home dashboard at 87×26, catppuccin dark, sample data](docs/images/control-center-home.png)
+![The control center's surface, opened by a key binding: the Home dashboard in a layer-shell box, catppuccin dark, fictional data, real font](docs/images/control-center-surface.png)
+
+![The terminal version of the control center (run from a terminal), Home dashboard at 87×26, catppuccin dark, sample data](docs/images/control-center-home.png)
 
 ## Status
 
@@ -59,8 +61,9 @@ feature: [`docs/comparison.md`](docs/comparison.md).
 
 ## What is in the box
 
-Three programs from one Cargo workspace: `alpheus-demon` (the resident daemon), `alpheus-launch`
-(a tiny client that talks to it from a key bind or a script) and `alpheus` (the control center).
+Four programs from one Cargo workspace: `alpheus-demon` (the resident daemon), `alpheus-launch`
+(a tiny client that talks to it from a key bind or a script), `alpheus` (the control center) and
+`alpheus-surface` (its box, which `alpheus` starts without a terminal).
 
 - [**The bar**](docs/features/bar.md): workspaces, window title, media, sound, network, Bluetooth, battery,
   resources, tray, clock, one bar per screen; with the [tray](docs/features/tray.md),
@@ -78,7 +81,7 @@ Three programs from one Cargo workspace: `alpheus-demon` (the resident daemon), 
 - [**The OSD**](docs/features/osd.md): a pill for volume, microphone and brightness.
 - [**Quick settings**](docs/features/quick-settings.md): volume, brightness, Wi-Fi, Bluetooth, VPN,
   do-not-disturb, power profile, session buttons.
-- [**The control center**](docs/features/control-center.md): a terminal program, eight tabs from Sound to Diag.
+- [**The control center**](docs/features/control-center.md): eight tabs from Sound to Diag, in a terminal or in its own box.
 - [**Displays**](docs/features/displays.md): screen layouts and profiles, with a "keep these settings?" trial.
 - [**Themes and bar styles**](docs/features/themes.md): fifteen presets or your wallpaper, light and dark, six bar shapes.
 - [**Shield mode**](docs/features/shield.md): a public-network security mode, shown and switched by alpheus.

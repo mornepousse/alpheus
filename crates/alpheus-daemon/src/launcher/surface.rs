@@ -18,21 +18,22 @@ use crate::launcher::tools::nav::ToolAction;
 use crate::launcher::view::{self, BoxLayout, Click};
 use crate::list::Boxed;
 use crate::log::write as log;
-use crate::painter::{self, Fonts, Frame};
+use crate::painter::{self, Fonts, Frame, GridPaint};
 use crate::popup::{PopupClose, box_size, cell_under_fitted};
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;
+pub use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, output_cells};
+pub(crate) use alpheus_paint::overlay::{Redraw, Scrim, adds_scrim, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
-use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_shm, wl_surface};
+use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
-use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewport::WpViewport;
 use smithay_client_toolkit::seat::SeatError;
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardError};
 use smithay_client_toolkit::seat::pointer::{CursorIcon, PointerEvent, PointerEventKind};
 use smithay_client_toolkit::shell::WaylandSurface;
-use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerSurface};
+use smithay_client_toolkit::shell::wlr_layer::{KeyboardInteractivity, Layer, LayerSurface};
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -40,10 +41,6 @@ use std::time::Instant;
 
 const NAMESPACE: &str = "alpheus-launcher";
 const SCRIM_NAMESPACE: &str = "alpheus-launcher-scrim";
-/// Logical size assumed when no output announced one (never seen on a real
-/// compositor; keeps the box sane rather than zero-sized).
-pub(crate) const FALLBACK_OUTPUT_SIZE: (u32, u32) = (1280, 720);
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CloseReason {
     Escape,
@@ -74,14 +71,6 @@ impl CloseReason {
     }
 }
 
-/// Output grid in cells (for view::layout) from its logical size.
-pub fn output_cells(width: u32, height: u32, advance_phys: f32, row_height: u32, scale: i32) -> (u16, u16) {
-    let e = scale.max(1) as u32;
-    let columns = painter::columns(width * e, advance_phys);
-    let rows = (height * e).checked_div(row_height).map_or(0, |r| r.min(u32::from(u16::MAX)) as u16);
-    (columns, rows)
-}
-
 /// The pixel frame `model`'s box is sized, hit and painted with (`view::edge`).
 pub(crate) fn box_frame(fonts: &mut Fonts, scale: i32, model: &Launcher) -> Frame {
     fonts.boxed_frame(scale, view::edge(model))
@@ -110,26 +99,6 @@ pub(crate) fn hit_cell(
         .map(|(column, row)| (column + 1, row + 1))
 }
 
-/// What a redraw does with the box (pure decision).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Redraw {
-    /// New logical size: set_size + commit; the compositor's configure redraws.
-    Resize(u32, u32),
-    Draw,
-    /// Not configured yet: the first configure draws.
-    Wait,
-}
-
-pub(crate) fn plan_redraw(current: (u32, u32), wanted: (u32, u32), configured: bool) -> Redraw {
-    if current != wanted {
-        Redraw::Resize(wanted.0, wanted.1)
-    } else if configured {
-        Redraw::Draw
-    } else {
-        Redraw::Wait
-    }
-}
-
 /// The box's layout, decided once per open (2026-10-05): the preview
 /// panel is reserved for the app launcher from the first frame — blank while
 /// the selection has nothing to preview or the catalog is not in yet — so
@@ -154,30 +123,6 @@ pub(crate) fn open_panel_for_open(output_columns: u16, output_rows: u16, model: 
     }
     let (columns, rows) = view::panel_room(output_columns, output_rows);
     model.open_panel(columns, rows);
-}
-
-/// The size a configure imposes, when it is not the one asked: a 0
-/// dimension is "the client's choice", i.e. what was asked.
-pub(crate) fn plan_configure(asked: (u32, u32), configured: (u32, u32)) -> Option<(u32, u32)> {
-    let w = if configured.0 == 0 { asked.0 } else { configured.0 };
-    let h = if configured.1 == 0 { asked.1 } else { configured.1 };
-    ((w, h) != asked).then_some((w, h))
-}
-
-/// Bytes the box's shared-memory pool must carry: two buffers of its own
-/// frame (`pick_buffer` alternates between them so a redraw never waits on
-/// the compositor still holding the previous one), plus a small, fixed
-/// share per output for that output's scrim — a 1×1 buffer, a handful of
-/// real bytes, rounded up generously for wl_shm's own per-slot bookkeeping.
-/// The box and every scrim share this one pool (`Scrim::show`'s `pool`
-/// argument is `OpenLauncher::pool`, the same value): sizing it for the box
-/// alone left a scrim with nowhere to allocate its buffer on a multi-output
-/// session.
-///
-/// SlotPool rounds each slot up to 64 bytes: each frame is counted rounded, or the second buffer
-/// would miss by a few bytes and the pool would double at the first redraw.
-pub(crate) fn pool_size(frame_bytes: usize, outputs: usize) -> usize {
-    2 * frame_bytes.next_multiple_of(64) + 64 * outputs
 }
 
 /// Whether a surface event belongs to the launcher: pure past the two
@@ -255,16 +200,6 @@ pub(crate) fn pool_failure_order(reply: impl FnOnce(), drop_model: impl FnOnce()
     release();
 }
 
-/// Whether a newly announced output should get a scrim of its own: only
-/// while the launcher is open (closed: nothing to catch a click outside
-/// of) AND only with `wp_viewporter` (`make_scrim`'s own early return
-/// already covers it, this is the decision pulled out in front of it).
-/// Pulled out so it is tested without
-/// a real output or viewporter.
-pub(crate) fn adds_scrim(open: bool, has_viewporter: bool) -> bool {
-    open && has_viewporter
-}
-
 /// Some(path) unless the history is disabled (`history = 0`).
 pub(crate) fn history_path_for(config: &LauncherConfig, state_dir: &Path) -> Option<PathBuf> {
     (config.history > 0).then(|| history::history_path(state_dir))
@@ -300,59 +235,6 @@ pub(crate) fn open_path_dirs(script: bool, var: impl Fn(&str) -> Option<OsString
 /// happens. Anything else (a dead seat, a protocol error) is.
 pub(crate) fn should_log_keyboard_error(e: &KeyboardError) -> bool {
     !matches!(e, KeyboardError::Seat(SeatError::UnsupportedCapability(_)))
-}
-
-/// Which wlr-layer-shell layer a scrim uses: `Layer::Overlay`, the SAME
-/// layer as the box — not `Layer::Top`, which Hyprland draws BENEATH a
-/// fullscreen window (a fullscreen game on Hyprland, for example). A scrim on Top would then never see a click at all, silently
-/// breaking "click outside" the moment a game is focused.
-/// Pulled out as its own function so the choice is a
-/// tested value, not just a literal buried in `make_scrim`.
-pub(crate) fn scrim_layer() -> Layer {
-    Layer::Overlay
-}
-
-/// A transparent 1×1 surface covering one output (outside the bar's
-/// exclusive zone): a press on it is a click outside the box.
-pub(crate) struct Scrim {
-    pub(crate) output: wl_output::WlOutput,
-    pub(crate) layer: LayerSurface,
-    pub(crate) viewport: WpViewport,
-    pub(crate) buffer: Option<Buffer>,
-}
-
-impl Scrim {
-    /// Attaches the 1×1 transparent buffer (once) and scales it to `size`.
-    pub(crate) fn show(&mut self, pool: &mut SlotPool, (w, h): (u32, u32)) {
-        if self.buffer.is_none() {
-            match pool.create_buffer(1, 1, 4, wl_shm::Format::Argb8888) {
-                Ok((buffer, canvas)) => {
-                    canvas.fill(0);
-                    self.buffer = Some(buffer);
-                }
-                Err(e) => {
-                    log(&format!("scrim buffer: {word}", word = crate::log::error_word(&e)));
-                    return;
-                }
-            }
-        }
-        self.viewport.set_destination(w.max(1) as i32, h.max(1) as i32);
-        let surface = self.layer.wl_surface();
-        if let Some(b) = &self.buffer {
-            // On a reconfigure the compositor still holds it: attach fails
-            // and only the destination changes, which is all that's needed.
-            let _ = b.attach_to(surface);
-        }
-        surface.damage_buffer(0, 0, 1, 1);
-        self.layer.commit();
-    }
-}
-
-impl Drop for Scrim {
-    fn drop(&mut self) {
-        // The viewport before its surface (the layer surface goes with the field).
-        self.viewport.destroy();
-    }
 }
 
 /// Everything one open launcher holds; dropped whole on close.
@@ -556,17 +438,7 @@ impl App {
     /// `wp_viewporter` (already logged once at open by `launcher_scrims` — a hot-plugged output
     /// stays silent about it too, nothing new to say).
     pub(crate) fn make_scrim(&mut self, qh: &QueueHandle<App>, output: wl_output::WlOutput, namespace: &'static str) -> Option<Scrim> {
-        let viewporter = self.viewporter.as_ref()?;
-        let surface = self.compositor.create_surface(qh);
-        let layer = self.layers.create_layer_surface(qh, surface, scrim_layer(), Some(namespace), Some(&output));
-        layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-        // 0: placed beside the bar's exclusive zone, never over the bar.
-        layer.set_exclusive_zone(0);
-        layer.set_keyboard_interactivity(KeyboardInteractivity::None);
-        layer.set_size(0, 0);
-        let viewport = viewporter.get_viewport(layer.wl_surface(), qh, ());
-        layer.commit();
-        Some(Scrim { output, layer, viewport, buffer: None })
+        Scrim::new(&self.compositor, &self.layers, self.viewporter.as_ref(), output, qh, namespace)
     }
 
     /// A new output while the launcher is open: it gets a scrim of its own,
@@ -954,7 +826,9 @@ impl App {
         }
         let OpenLauncher { scrims, pool, .. } = open;
         let Some(s) = scrims.iter_mut().find(|s| s.layer.wl_surface() == surface) else { return false };
-        s.show(pool, size);
+        if let Err(e) = s.show(pool, size) {
+            log(&format!("scrim buffer: {word}", word = crate::log::error_word(&e)));
+        }
         true
     }
 
@@ -1007,21 +881,6 @@ mod tests {
     use std::ffi::OsString;
     use std::io::Read;
 
-    #[test]
-    fn output_cells_counts_whole_cells_at_any_scale() {
-        assert_eq!(output_cells(1920, 1080, 8.25, 22, 1), (232, 49));
-        assert_eq!(output_cells(1920, 1080, 16.5, 44, 2), (232, 49), "same logical size, scale 2");
-        assert_eq!(output_cells(1920, 1080, 8.25, 0, 1).1, 0, "no row height: no rows, no division by zero");
-    }
-
-    #[test]
-    fn redraw_resizes_on_a_new_size_and_waits_for_the_first_configure() {
-        assert_eq!(plan_redraw((495, 330), (495, 330), true), Redraw::Draw);
-        assert_eq!(plan_redraw((495, 330), (495, 330), false), Redraw::Wait, "never draw before the first configure");
-        assert_eq!(plan_redraw((495, 330), (496, 330), true), Redraw::Resize(496, 330), "a scale change rounds the box anew");
-        assert_eq!(plan_redraw((495, 330), (495, 154), false), Redraw::Resize(495, 154), "a size change is sent even before configure");
-    }
-
     fn apps() -> Launcher {
         Launcher::for_apps(LauncherConfig::default(), Vec::new(), history::History::empty(200), 0)
     }
@@ -1042,14 +901,6 @@ mod tests {
         );
         assert_eq!(open_layout(200, 60, &script()).preview_columns, 0, "a script menu has nothing to preview");
         assert_eq!(open_layout(98, 60, &apps()).preview_columns, 0, "an output too narrow: no panel, and still a fixed width");
-    }
-
-    #[test]
-    fn a_configure_with_another_size_is_obeyed() {
-        assert_eq!(plan_configure((495, 330), (495, 330)), None, "the size asked: nothing to change");
-        assert_eq!(plan_configure((495, 330), (0, 0)), None, "0 × 0: the client's choice, i.e. what it asked");
-        assert_eq!(plan_configure((800, 330), (640, 330)), Some((640, 330)), "a smaller output than the one the box was sized for");
-        assert_eq!(plan_configure((495, 330), (640, 0)), Some((640, 330)), "a 0 dimension keeps what was asked");
     }
 
     /// A frame as the workstation's font measures it at scale 1 (8.25 px cells, 22 px rows).
@@ -1122,35 +973,6 @@ mod tests {
             ["reply", "drop", "release"],
             "the model must be gone before release_memory runs, so it actually frees pages"
         );
-    }
-
-    /// The scrims must share the
-    /// box's layer (Overlay), not Top — Hyprland draws Top beneath a
-    /// fullscreen window, which would let a click through to the game
-    /// instead of closing the launcher.
-    #[test]
-    fn scrims_share_the_box_s_overlay_layer_not_top() {
-        assert_eq!(scrim_layer(), Layer::Overlay);
-    }
-
-    /// A hot-plugged output only gets
-    /// a scrim while the launcher is actually open, and only with
-    /// `wp_viewporter` available.
-    #[test]
-    fn adds_scrim_needs_both_an_open_launcher_and_wp_viewporter() {
-        assert!(adds_scrim(true, true));
-        assert!(!adds_scrim(false, true), "closed: nothing to catch a click outside of");
-        assert!(!adds_scrim(true, false), "no wp_viewporter: make_scrim already returns None either way");
-        assert!(!adds_scrim(false, false));
-    }
-
-    #[test]
-    fn pool_size_carries_two_frames_and_a_scrim_share_per_output() {
-        assert_eq!(pool_size(1024, 0), 2048, "no scrim at all: just the two box buffers");
-        assert_eq!(pool_size(1024, 3), 2048 + 192, "one 64-byte share per output's scrim");
-        // SlotPool rounds every slot up to 64 bytes: a frame that is not a multiple of 64 must be
-        // counted rounded, or the second buffer does not fit and the pool doubles.
-        assert_eq!(pool_size(1000, 1), 2 * 1024 + 64);
     }
 
     #[test]

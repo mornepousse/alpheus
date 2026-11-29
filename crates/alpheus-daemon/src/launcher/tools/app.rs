@@ -327,14 +327,14 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
             }
             return in_terminal(c.terminal_hold, "terminal_hold", c.usb_reset.to_vec(), c.path_dirs);
         }
-        // `open_tab`'s script takes a tab and nothing else, so a preset always runs the TUI itself.
+        // `open_tab` takes a tab and nothing else, so a preset runs `alpheus` itself, with no
+        // terminal in front: without a TTY it opens its own surface.
         BuiltinAction::Preset(preset) => {
             let Some(tab) = tools::join::DIAGNOSTICS_TAB else { return Err("nothing to run".to_string()) };
             if !has_program(c.path_dirs, "alpheus") {
                 return Err(run::failure("alpheus", not_found()));
             }
-            let rest = ["alpheus", "--tab", tab, "--preset", preset.slug()].map(String::from).to_vec();
-            return in_terminal(c.terminal, "terminal", rest, c.path_dirs);
+            return Ok(Some(["alpheus", "--tab", tab, "--preset", preset.slug()].map(String::from).to_vec()));
         }
         BuiltinAction::Quick(_)
         | BuiltinAction::Dnd

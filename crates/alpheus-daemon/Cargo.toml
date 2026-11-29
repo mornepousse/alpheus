@@ -13,6 +13,7 @@ path = "src/main.rs"
 
 [dependencies]
 alpheus-common.workspace = true
+alpheus-paint.workspace = true
 cosmic-text.workspace = true
 dbus.workspace = true
 dbus-crossroads.workspace = true

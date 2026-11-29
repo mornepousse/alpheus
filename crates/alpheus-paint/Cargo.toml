@@ -1,0 +1,16 @@
+[package]
+name = "alpheus-paint"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "alpheus's painting core: fonts, glyphs and pixel primitives over a shared-memory buffer (no ratatui, no D-Bus; Wayland only through smithay-client-toolkit for the overlay pieces)"
+
+[dependencies]
+alpheus-common.workspace = true
+cosmic-text.workspace = true
+libc.workspace = true
+smithay-client-toolkit.workspace = true
+
+[lints]
+workspace = true

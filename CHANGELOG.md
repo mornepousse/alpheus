@@ -6,6 +6,25 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### 2026-11
+
+#### Added
+
+- **The control center without a terminal** (28): started from a key binding, a launcher entry or the
+  bar (`alpheus --tab sound`), `alpheus` opens as a centred layer-shell box with the bar's font and the
+  theme's colours, the same eight tabs, keys and clicks as the terminal version; from a terminal it
+  still runs there (`--terminal` forces it). One box at a time: a second start closes it or switches its
+  tab. `Esc` on Home or a click outside closes. A tool that needs a terminal (the mixer, `nmtui`, a
+  unit's restart) opens in the launcher's terminal and survives the box. Two programs: `alpheus` links no
+  Wayland and execs `alpheus-surface`. Cost: the terminal version +72 KB PSS at start; the box about 9 MB
+  PSS while open, about 137 wake-ups in 5 s over every thread (one turn per 100 ms), nothing resident.
+  The bar's `open_tab` default is now
+  `alpheus --tab {tab}` (no terminal). Moving the compositor binds to `alpheus` is yours to do.
+  [Page](docs/features/control-center.md),
+  [decisions](docs/decisions.md#the-control-center-paints-its-ratatui-buffer-on-a-layer-surface-through-the-shared-painter).
+
 ## [0.2.0] - 2026-11-28
 
 ### 2026-11

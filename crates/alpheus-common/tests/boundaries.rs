@@ -48,12 +48,29 @@ fn the_foundation_carries_no_display_dependency() {
 
 #[test]
 fn the_tui_does_not_carry_wayland() {
-    let f = closure(&graph(), "alpheus");
+    let f = closure(&graph(), "alpheus-center");
     assert!(f.contains("alpheus-common") && f.contains("ratatui"), "{f:?}");
     // The displays tab talks to the daemon over its socket: no output protocol, no launch client.
     for forbidden in ["wayland-client", "smithay-client-toolkit", "cosmic-text", "wayland-protocols-wlr", "alpheus-launch"] {
         assert!(!f.contains(forbidden), "the TUI pulls in {forbidden}");
     }
+}
+
+/// The terminal control center is the `alpheus` program, and the layer-shell surface another one
+/// (`alpheus-surface`, which `alpheus` execs without a TTY): the terminal version must not pay for
+/// the surface, neither in its binary nor in its libraries (owner's decision, 2026-11-28).
+#[test]
+fn the_terminal_binary_does_not_carry_the_surface() {
+    let g = graph();
+    let f = closure(&g, "alpheus");
+    assert!(f.contains("alpheus-center") && f.contains("ratatui"), "{f:?}");
+    for forbidden in
+        ["alpheus-surface", "alpheus-paint", "cosmic-text", "wayland-client", "smithay-client-toolkit", "calloop-wayland-source", "xkeysym"]
+    {
+        assert!(!f.contains(forbidden), "the terminal binary pulls in {forbidden}");
+    }
+    let s = closure(&g, "alpheus-surface");
+    assert!(s.contains("alpheus-center") && s.contains("smithay-client-toolkit") && s.contains("alpheus-paint"), "{s:?}");
 }
 
 #[test]
@@ -65,11 +82,22 @@ fn the_daemon_does_not_carry_ratatui() {
     }
 }
 
+/// The painting core is shared by the bar and the control center's surface: it carries the font
+/// stack and nothing of a UI toolkit or a bus, so neither side drags the other's world in.
+#[test]
+fn the_paint_crate_carries_neither_ratatui_nor_dbus() {
+    let f = closure(&graph(), "alpheus-paint");
+    assert!(f.contains("alpheus-common") && f.contains("cosmic-text"), "{f:?}");
+    for forbidden in ["ratatui", "crossterm", "dbus", "dbus-crossroads", "zbus"] {
+        assert!(!f.contains(forbidden), "alpheus-paint pulls in {forbidden}");
+    }
+}
+
 #[test]
 fn dbus_stays_in_the_daemon() {
     let g = graph();
     assert!(closure(&g, "alpheus-daemon").contains("dbus"), "the daemon reads the system bus");
-    for p in ["alpheus-common", "alpheus", "alpheus-launch"] {
+    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-surface", "alpheus-launch"] {
         for krate in ["dbus", "dbus-crossroads"] {
             assert!(!closure(&g, p).contains(krate), "{p} pulls in {krate}");
         }
@@ -102,7 +130,7 @@ fn the_absence_check_bites_on_a_tree_with_zbus() {
 fn nucleo_stays_in_the_daemon() {
     let g = graph();
     assert!(closure(&g, "alpheus-daemon").contains("nucleo-matcher"), "the launcher ranks with nucleo-matcher");
-    for p in ["alpheus-common", "alpheus", "alpheus-launch"] {
+    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-surface", "alpheus-launch"] {
         assert!(!closure(&g, p).contains("nucleo-matcher"), "{p} pulls in nucleo-matcher");
     }
 }

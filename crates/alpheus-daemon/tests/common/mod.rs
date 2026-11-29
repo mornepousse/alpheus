@@ -729,6 +729,49 @@ pub fn daemon_binary() -> PathBuf {
     env::var_os("ALPHEUS_DEMON_UNDER_TEST").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_alpheus-demon")))
 }
 
+/// The control center under test: this workspace's `alpheus`, or the binary named by
+/// `ALPHEUS_CENTER_UNDER_TEST` (to measure another build on the same harness). A package's test
+/// cannot name another package's binary, so the default is this build's neighbour in the same target
+/// directory (not `ALPHEUS_DEMON_UNDER_TEST`'s: a base daemon does not make a base center). `alpheus`
+/// execs the `alpheus-surface` next to it, so both must be there, and newer than every source of the
+/// crates each is made of: `cargo test -p alpheus-daemon` builds neither, and a binary left from
+/// before an edit would make a test (or a mutation run) pass or fail on the wrong code.
+pub fn center_binary() -> PathBuf {
+    env::var_os("ALPHEUS_CENTER_UNDER_TEST").map(PathBuf::from).unwrap_or_else(|| {
+        let binary = PathBuf::from(env!("CARGO_BIN_EXE_alpheus-demon")).with_file_name("alpheus");
+        // Each program against the crates it is made of: cargo does not relink `alpheus` for an edit
+        // of the surface, which it does not contain.
+        let terminal = ["alpheus", "alpheus-center", "alpheus-common"];
+        let surface = ["alpheus-surface", "alpheus-center", "alpheus-common", "alpheus-paint"];
+        for (b, sources) in [(binary.clone(), &terminal[..]), (binary.with_file_name("alpheus-surface"), &surface[..])] {
+            let modified = fs::metadata(&b).and_then(|m| m.modified());
+            let fresh = modified.as_ref().is_ok_and(|m| *m >= newest_source(sources));
+            assert!(fresh, "{} is missing or older than its sources: run `cargo build -p alpheus -p alpheus-surface` first", b.display());
+        }
+        binary
+    })
+}
+
+/// The newest modification time of the `.rs` files under `crates/<name>/src` for each name.
+fn newest_source(crates: &[&str]) -> std::time::SystemTime {
+    fn walk(dir: &Path, newest: &mut std::time::SystemTime) {
+        for entry in fs::read_dir(dir).unwrap().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                walk(&path, newest);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                *newest = (*newest).max(entry.metadata().unwrap().modified().unwrap());
+            }
+        }
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let mut newest = std::time::UNIX_EPOCH;
+    for name in crates {
+        walk(&root.join(name).join("src"), &mut newest);
+    }
+    newest
+}
+
 /// `ALPHEUS_TEST_BASE_CONFIG=1`, set with `ALPHEUS_DEMON_UNDER_TEST` when that binary is a base
 /// build from before `[displays]`: the harness then leaves out the tables such a build does not
 /// know (bar.toml has `deny_unknown_fields`: one unknown table and the whole file is rejected,

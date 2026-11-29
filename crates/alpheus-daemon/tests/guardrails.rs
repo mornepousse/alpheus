@@ -128,10 +128,10 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
         calls.extend(fake.calls());
     }
     let fixed = [
-        "alpheus-toggle sound",
-        "alpheus-toggle network",
-        "alpheus-toggle bluetooth",
-        "alpheus-toggle home",
+        "alpheus --tab sound",
+        "alpheus --tab network",
+        "alpheus --tab bluetooth",
+        "alpheus --tab home",
         "foot -e btop",
         "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
         "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
@@ -316,6 +316,13 @@ fn the_notification_rules_log_nothing() {
 /// Every `.rs` file under `src/`, `tests.rs` included: for the scans of raw
 /// text, which must also see test code (no real call, no forbidden word).
 fn all_source_files() -> Vec<(PathBuf, String)> {
+    let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
+    assert!(f.len() > 10);
+    f
+}
+
+/// Every `.rs` file below `dir`, with its text.
+fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
     fn walk(d: &Path, out: &mut Vec<PathBuf>) {
         for e in std::fs::read_dir(d).unwrap().flatten() {
             let p = e.path();
@@ -327,8 +334,7 @@ fn all_source_files() -> Vec<(PathBuf, String)> {
         }
     }
     let mut f = Vec::new();
-    walk(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut f);
-    assert!(f.len() > 10);
+    walk(dir, &mut f);
     f.into_iter()
         .map(|p| {
             let t = std::fs::read_to_string(&p).unwrap();
@@ -1750,7 +1756,7 @@ fn the_only_stream_is_pw_dump_monitor() {
 /// write these tokens in a comment).
 #[test]
 fn nothing_resident_while_the_launcher_is_closed() {
-    const TOKENS: [&str; 5] = ["Timer::", "thread::Builder", "thread::spawn", "Generic::new", "get_keyboard"];
+    const TOKENS: [&str; 6] = ["Timer::", "thread::Builder", "thread::spawn", "Generic::new", "get_keyboard", "keyboard_with_repeat"];
     const ALLOWED: &[(&str, &str, usize)] = &[
         // The bar's clock and resources timers.
         ("startup.rs", "Timer::", 2),
@@ -1844,8 +1850,11 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // `choices_cmd`, started while the menu is open, ending with its last delivery.
         ("launcher/tools/read.rs", "thread::Builder", 1),
         // The keyboard, shared by the launcher and the grabbing popups: bound
-        // while one of them is open, released once neither is.
-        ("popup.rs", "get_keyboard", 1),
+        // while one of them is open, released once neither is. The binding call itself is made in
+        // `alpheus-paint` (`overlay::keyboard_with_repeat`, shared with the control center's
+        // surface): a direct call in the daemon (`get_keyboard`) is in no row and fails, and the
+        // helper's one use stays here.
+        ("popup.rs", "keyboard_with_repeat", 1),
         // The Shield command or read: one worker thread, alive only while that
         // command or read runs (one action slot and one read slot, each held until the worker's
         // report), and its one DeadlineTimer, built in `ShieldApp::new`: armed only while a
@@ -1889,6 +1898,38 @@ fn nothing_resident_while_the_launcher_is_closed() {
     let mut expected: Vec<(String, &str, usize)> = ALLOWED.iter().map(|(f, t, n)| (f.to_string(), *t, *n)).collect();
     expected.sort();
     assert_eq!(found, expected, "a thread, timer, fd watch or keyboard outside the reviewed list");
+    // The row above counts the helper's name, so a rename (`use … keyboard_with_repeat as bind`) would
+    // keep the count at one while hiding the call: every mention is the path `overlay::keyboard_with_repeat`, never renamed with `as`.
+    for (p, t) in source_files() {
+        let prod = production_code(&t);
+        assert_eq!(
+            prod.matches("keyboard_with_repeat").count(),
+            prod.matches("overlay::keyboard_with_repeat").count(),
+            "keyboard_with_repeat named other than as overlay::keyboard_with_repeat (an alias) in {}",
+            relative_path(&p)
+        );
+        assert!(!prod.contains("keyboard_with_repeat as"), "keyboard_with_repeat renamed with `as` in {}", relative_path(&p));
+    }
+}
+
+/// `alpheus-paint` holds code the daemon runs (fonts, masks, pixels, the overlay pieces): it is
+/// resident, so it starts no thread, arms no timer, watches no fd and runs no command, and the
+/// keyboard binding is made in exactly one place there. Production code only; the daemon's own
+/// scans cannot see these files.
+#[test]
+fn the_painting_crate_starts_no_thread_timer_watch_or_command() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-paint/src");
+    let files = files_under(&src);
+    assert!(files.len() >= 6, "alpheus-paint's files were not found");
+    let mut binds = 0;
+    for (p, t) in files.iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")) {
+        let prod = production_code(t);
+        for never in ["thread::", "Timer::", "Generic::new", "Executor", "actions::run", ".stream(", "Command::new", "spawn("] {
+            assert!(!prod.contains(never), "{never} in {}", p.display());
+        }
+        binds += prod.matches("get_keyboard").count();
+    }
+    assert_eq!(binds, 1, "the keyboard is bound in one place in alpheus-paint (overlay::keyboard_with_repeat)");
 }
 
 /// D-Bus only in src/sources/ (like the compositor's sockets), through one
@@ -4697,7 +4738,7 @@ fn the_join_hooks_are_filled_in() {
     assert!(available.contains("shield.is_some()") && available.contains("quick_enabled()"), "shield_available: {available}");
     assert!(function_body(&join, "pub fn open_shield").contains("shield_open_detail()"), "open_shield goes through the Shield feature");
     assert!(join.contains("pub const DIAGNOSTICS_TAB: Option<&str> = Some(\"diagnostics\");"), "DIAGNOSTICS_TAB");
-    let tab = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus/src/app/tab.rs")).expect("the TUI's tab.rs");
+    let tab = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-center/src/app/tab.rs")).expect("the TUI's tab.rs");
     assert!(tab.contains("slug: \"diagnostics\""), "the control center has no tab with the slug alpheus-launch passes");
 }
 
@@ -6625,7 +6666,7 @@ fn the_tools_glue_spawns_only_through_launch() {
 /// terminal running `alpheus --tab <tab>`, nothing else, never through a shell. The diagnostics are
 /// the only ones that name a program of their own, each in the one form pinned below: the fixed USB
 /// events script and the default USB reset (the only two `sh -c`, both in the held terminal), the
-/// control center with `--preset`, and the ten nmap lines, each target behind `--`.
+/// control center with `--preset` (bare: it opens its own surface), and the ten nmap lines, each target behind `--`.
 #[test]
 fn every_builtin_argv_stays_on_the_allowlist() {
     use alpheus_daemon::config::QuickConfig;
@@ -6710,7 +6751,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
                 "trap 'trap - EXIT INT TERM; kill 0' EXIT INT TERM; udevadm monitor --udev --subsystem-match=usb & journalctl -kf -n 30 --grep=usb",
             ])),
             BuiltinAction::UsbReset => Some(held(&["sh", "-c", "sudo modprobe -r xhci_pci && sudo modprobe xhci_pci"])),
-            BuiltinAction::Preset(p) => Some(strings(&["foot", "alpheus", "--tab", "diagnostics", "--preset", p.slug()])),
+            BuiltinAction::Preset(p) => Some(strings(&["alpheus", "--tab", "diagnostics", "--preset", p.slug()])),
             _ => None,
         };
         assert_eq!(got, expected, "{}", b.id);

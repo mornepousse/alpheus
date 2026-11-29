@@ -7,13 +7,10 @@ license.workspace = true
 description = "Terminal control center of the alpheus desktop shell"
 
 [dependencies]
+alpheus-center.workspace = true
 alpheus-common.workspace = true
-ratatui.workspace = true
 libc.workspace = true
-
-[dev-dependencies]
-alpheus-common = { workspace = true, features = ["testing"] }
-insta.workspace = true
+ratatui.workspace = true
 
 [lints]
 workspace = true

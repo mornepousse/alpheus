@@ -21,7 +21,7 @@
 //! [workspaces]
 //! command = ["wm-set", "workspace", "{workspace}", "{output}"]
 //! [actions]                                                 # clicks on the system modules
-//! open_tab = ["alpheus-toggle", "{tab}"]                    # {tab}: home, sound, network, bluetooth, diagnostics
+//! open_tab = ["alpheus", "--tab", "{tab}"]                  # {tab}: home, sound, network, bluetooth, diagnostics
 //! resources = ["foot", "-e", "btop"]                        # right click on the resources, and the popup's Monitor…
 //! [bindings.volume]                                         # one table per module (not workspaces, tray, osd, quick, displays); none: today's clicks
 //! right = ["pavucontrol"]                                   # left, middle, right, wheel_up, wheel_down: argv (1 to 16, {tab} and {output} whole, once) or a verb
@@ -226,31 +226,7 @@ impl ModuleId {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct FontConfig {
-    /// Monospace family; absent from the system: another monospace one.
-    pub family: String,
-    /// Size in logical px.
-    pub size: f32,
-    /// Fallback families for characters `family` lacks (emoji, CJK, odd
-    /// window-title symbols…), tried in order. Defaults to DejaVu Sans
-    /// Mono, a small font (4 faces, only its regular and bold ones ever
-    /// loaded) shipped alongside alpheus specifically to cover the symbols
-    /// a Nerd Font window manager or terminal likes to put in a title (✳,
-    /// ◐◓◑◒…) that JetBrainsMono Nerd Font Mono itself does not have; each
-    /// added or removed family costs at most its regular and bold faces (`useful_faces`),
-    /// `[]` disables fallback entirely. A character that still has no
-    /// glyph anywhere (checked family then every fallback) is masked
-    /// rather than drawn as a `.notdef` box (`painter.rs`).
-    pub fallback: Vec<String>,
-}
-
-impl Default for FontConfig {
-    fn default() -> Self {
-        FontConfig { family: "JetBrainsMono Nerd Font Mono".into(), size: 14.0, fallback: vec!["DejaVu Sans Mono".into()] }
-    }
-}
+pub use alpheus_common::config::font::FontConfig;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -356,9 +332,8 @@ impl Default for WorkspacesConfig {
 pub struct ActionsConfig {
     /// Opens alpheus on a tab (left click on volume, network, Bluetooth, battery, `failed`);
     /// `{tab}` becomes home, sound, network, bluetooth or diagnostics (the TUI's `--tab`).
-    /// Default: `alpheus-toggle`, a script of the maintainer's own session (docs/compositors.md,
-    /// "External commands") that opens the TUI in a floating terminal, or closes it if already
-    /// open — not a neutral default yet, which CONTRIBUTING.md's "What is accepted" asks for.
+    /// Default: `alpheus --tab {tab}`: with no terminal around it opens the control center's own
+    /// surface on that tab; a user's own opener replaces it.
     pub open_tab: Vec<String>,
     /// Right click on the resources, and the popup's `Monitor…` row (the left click opens the
     /// popup): a system monitor. Default: btop in
@@ -370,7 +345,7 @@ pub struct ActionsConfig {
 impl Default for ActionsConfig {
     fn default() -> Self {
         ActionsConfig {
-            open_tab: ["alpheus-toggle", "{tab}"].map(String::from).to_vec(),
+            open_tab: ["alpheus", "--tab", "{tab}"].map(String::from).to_vec(),
             resources: ["foot", "-e", "btop"].map(String::from).to_vec(),
         }
     }

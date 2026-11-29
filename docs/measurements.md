@@ -302,6 +302,21 @@ while other worktrees' headless suites ran on the same machine:
 | `alpheus-launch --toggle` | PSS 597–602 KB; peak resident size 2,296 KB | `alpheus_launch_stays_light`, headless sway: sampled every 10 ms while the daemon, stopped for 300 ms, keeps the client waiting for its reply; exit 0 once continued |
 | `alpheus-launch --dmenu`, 300 lines | PSS 643–648 KB; peak resident size 2,276 KB | sampled every 10 ms while it waits on the open menu; exit 1 (cancelled) once `--close` closes it |
 
+The control center's box (`alpheus-surface`, what `alpheus` execs without a TTY), 2026-11-28, release,
+three runs, `crates/alpheus-daemon/tests/center_memory.rs` (a headless sway, the same fakes):
+
+| Part | Memory | Notes |
+|---|---:|---|
+| Surface, open and painted | PSS 8.9 to 9.0 MB (8,904-8,985 KB); anonymous 1,116-1,124 KB | `center_surface_pss_open_walk_close` |
+| Surface, every tab visited once | PSS 9.7 to 9.8 MB (9,682-9,771 KB); anonymous 1,560 KB | Tab eight times, 400 ms each |
+| Surface, after 20 more cycles | PSS 9.8 to 9.9 MB (9,794-9,903 KB); anonymous 1,672-1,692 KB (+112 to +132 KB) | 160 more tab changes; peak 13.9 MB (13,880-13,900 KB `VmHWM`) |
+| Surface, wake-ups at rest | 135 to 139 in 5 s over every thread (the loop thread 50 to 54, one turn per 100 ms, plus the worker thread the terminal version shares); the terminal version 236 to 238 with its 50 ms guard thread | `voluntary_ctxt_switches` summed over `/proc/<pid>/task/*`; bounds 175 for all threads, 60 for the loop thread |
+
+Bounds, about twice the highest figure rounded up to the megabyte: PSS 20 MB, peak 28 MB, growth over the
+cycles 1 MB of anonymous memory (the terminal's); wake-ups 5 s / `TURN` + 10 % + 5 (the window's edges).
+The box costs about 6 MB more than the terminal version for the window, the pool of two buffers, the
+scrims and the fonts; it exists only while open (closed, the process is gone: `center_surface_leaves_nothing_after_close`).
+
 The bounds are first bounds, about twice the highest figure rounded up to the megabyte: PSS 8 MB
 and peak 11 MB for the control center (its PSS read 3.6 MB once, in an earlier run of the same
 test while more builds shared the machine), PSS 2 MB and peak 5 MB for `alpheus-launch`. They
@@ -522,3 +537,344 @@ rest of its open PSS being the box's pools, as at Tasks 2 to 5. The power button
 paint faults in); the open menu, with two rows more than the base's, +10…+26 KB more over the
 button; closed and cycled, the branch keeps +4…+12 KB more over rest than the base, within the test's
 bounds. No wake-up at rest on the branch in any run.
+
+## The surface plan, Task 1: the bar font and the launcher's terminals read in `alpheus-common`
+
+`main` 38b79019 in its own worktree and target directory against the branch, alternated, 3 rounds,
+release, `--include-ignored --test-threads=1`, each run under the memory lock, pc-simu, 2026-11-28.
+`FontConfig` moves to `alpheus-common` (the daemon re-exports it) and the launcher's `terminal` and
+`terminal_hold` defaults come from `Terminals::default()`: no new code runs in the daemon at start.
+
+| Test | Base 38b79019 | Branch |
+|---|---|---|
+| daemon `startup_pss_per_source`: bar only / everything / + wallpaper | 9,213 (×3) / 10,404…10,412 / 10,443…10,455 KB | 9,213 (×3) / 10,408 (×3) / 10,443…10,447 KB |
+| same, anonymous: bar only / everything | 1,008 / 1,144 KB (×3) | 1,008 / 1,144 KB (×3) |
+| control center `the_control_center_stays_light_through_every_tab`: start / every tab / after 20 more cycles | 3,530…3,534 / 3,754 / 3,850…3,854 KB | 3,534 / 3,754 / 3,858…3,866 KB |
+| same, anonymous: start / tabs / cycles; peak RSS | 708…712 / 868 / 964…968 KB; 5,432…5,436 KB | 712 / 868 / 968…980 KB; 5,440…5,448 KB |
+
+The daemon reads the same to within the run-to-run noise of its per-source figures. The control
+center's two start and tab figures are equal; the figure after 20 cycles reads +4…+12 KB, inside the
+spread the test already shows between rounds (the base alone spans 4 KB), with no new code on that path.
+
+## The surface plan, Task 2: the control center's state and drawing in `alpheus-center`
+
+Same method as Task 1 (3 rounds alternated, release, memory lock, pc-simu, 2026-11-28), the test
+`the_control_center_stays_light_through_every_tab` only. The program is the same code behind a crate
+boundary; the stripped binary is the same size (2,061,312 B on both sides).
+
+| Control center | Base 38b79019 | Branch |
+|---|---|---|
+| PSS: start / every tab / after 20 more cycles | 3,530…3,534 / 3,754…3,758 / 3,850…3,858 KB | 3,534 (×3) / 3,818…3,822 / 3,914…3,922 KB |
+| anonymous: start / tabs / cycles | 708…712 / 868…872 / 964…972 KB | 712 / 868…872 / 964…972 KB |
+| peak RSS | 5,432…5,440 KB | 5,496…5,504 KB |
+
+Not equal, against what a pure move predicts: from the first tab visits the branch reads +64 KB of
+PSS (constant over the three rounds, start equal), and its anonymous memory is
+the same, so the difference is file-backed: the executable's pages that the tabs fault in (the
+crate split changes the symbol hashes and the code layout; the binary's size is unchanged). It stays
+inside the test's bounds and is not a leak (the cycles add the same ~100 KB on both sides).
+
+## The surface plan, Task 3: fonts, glyphs and pixel primitives in `alpheus-paint`
+
+The same code behind a crate boundary (pc-simu, release, `nice -n 19`, memory lock, 2026-11-28),
+base 38b79019 against the branch, alternated: round 1 is the whole `memory` suite (111 tests, all
+pass on both sides, 2,636 s and 2,639 s); rounds 2 and 3 are the 11 tests that read start-up and
+per-style PSS (`pss_under_budget_and_stable`, `default_bar_at_start`, `startup_pss_per_style`,
+`startup_pss_per_backend`, `fallback_font_pss_cost`, `launcher_open_close_cycles_no_growth`,
+`popups_free_everything_on_close`, `style_switches_no_growth`, `theme_reloads_no_growth`,
+`startup_pss_with_the_tray_under_15_mb`, `osd_pss_idle_shown_and_gone`), again 3 rounds a side.
+The stripped `alpheus-demon` grows from 9,057,208 B to 9,077,688 B (+20,480 B, +0.23%).
+
+| Daemon | Base 38b79019 | Branch |
+|---|---|---|
+| default bar at start: PSS / anonymous | 10,122…10,126 / 1,152…1,156 KB | 10,274…10,278 / 1,160…1,164 KB |
+| start-up PSS per style, flat / floating | 10,344 / 10,460…10,464 KB | 10,488…10,492 / 10,608…10,704 KB |
+| start-up PSS per backend, Sway | 10,524…10,536 KB | 10,684…10,688 KB |
+| every module, 10 tray items | 10,606…10,610 KB (10,770 once) | 10,750…10,758 KB |
+| style switches: warm-up / after 48 more | 9,689 / 9,705 KB (×3) | 9,773 / 9,789 KB (×3) |
+| theme reloads: warm-up / after 50 more | 9,717 / 9,721 KB (×3) | 9,801…9,813 / 9,805…9,813 KB |
+| launcher closed / after 50 cycles | 10,004 / 10,817…10,829 KB | 10,148…10,152 / 11,025…11,053 KB |
+
+Not within noise, against what a boundary that costs nothing predicts: the branch reads +144…+152 KB
+of PSS from the start (constant over the rounds, on every scenario), anonymous memory +4…+8 KB, and
+what grows under every other test is the same offset: the growth within a test (style switches
++16 KB, theme reloads +4 KB, the launcher's 50 cycles) is equal on both sides. As in Task 2 the
+difference is file-backed and sits in the executable's own code pages, the split having changed the
+code layout under full LTO. Read by mapping (`default_bar_at_start` prints the PSS by mapping name;
+the base's daemon run under `ALPHEUS_DEMON_UNDER_TEST` on the same harness, one run each, 2026-11-28),
+the whole +152 KB is accounted for:
+
+| Mapping (PSS) | Base 38b79019 | Branch | Delta |
+|---|---|---|---|
+| `alpheus-demon` r-xp (code) | 6,092 KB | 6,300 KB | +208 KB |
+| `alpheus-demon` r--p (read-only data) | 1,280 KB | 1,220 KB | −60 KB |
+| `alpheus-demon` rw-p | 4 KB | 4 KB | 0 |
+| `[stack]` | 188 KB | 192 KB | +4 KB |
+| `[heap]` / other anon / the shm pool | 420 / 184 / 220 KB | 420 / 184 / 220 KB | 0 |
+| the three font files (Bold, Regular, DejaVu) | 304 / 556 / 188 KB | 304 / 556 / 188 KB | 0 |
+| libc, libm, libdbus, ld.so and the other 20 mappings | identical | identical | 0 |
+| total over all 32 mappings | 10,125 KB | 10,277 KB | +152 KB |
+
+No font, library, heap or pool changes: the binary's code pages read +208 KB and its read-only data
+−60 KB (the kernel maps 64 KB of the file around each fault, so which pages the start-up touches
+follows where the code lies), +4 KB of stack. (An earlier reading here put `binary` at +16 KB at
+rest; that figure did not match the total and is withdrawn.) It is 1.5% of the start-up figure,
+10.3 MB against the 15 MB budget, and no leak.
+
+## The surface plan, Task 4: the launcher's overlay pieces in `alpheus-paint`
+
+Same method (pc-simu, release, `nice -n 19`, memory lock, 2026-11-28, base 38b79019 against the
+branch, 3 rounds alternated). The whole `launch_memory` suite (2 tests: `alpheus-launch`, which
+this change does not touch) and the daemon's launcher tests of the `memory` suite
+(`launcher_*`, `at_rest_no_wakeups_after_a_launcher_cycle`, `binds_pss_*`,
+`default_bar_at_start`, `pss_under_budget_and_stable`); all pass on both sides. The stripped
+`alpheus-demon` is 9,057,208 B on the base and 9,077,688 B on the branch, the same size as after Task 3
+(the overlay pieces add nothing measurable); `alpheus-launch` 406,288 → 410,384 B comes from Task 1's
+config move into `alpheus-common`, not from this task.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| `alpheus-launch` `--toggle` / `--dmenu` (300 lines): PSS; peak RSS | 804 / 843 KB; 2,312 / 2,296 KB (×3) | 804 / 843 KB; 2,312 / 2,296 KB (×3) |
+| default bar at start: PSS / anonymous | 10,126…10,130 / 1,156…1,160 KB | 10,274…10,278 / 1,156…1,160 KB |
+| launcher closed / open | 9,996…10,004 / +1,755…+1,839 KB | 10,148…10,156 / +1,883…+1,891 KB |
+| launcher after one cycle / after 50 more | 10,729…10,797 / 10,817…10,825 KB | 10,913…10,945 / 11,033…11,145 KB |
+| binds, anonymous after 10 more cycles | 1,292…1,304 KB | 1,280…1,296 KB |
+| open latency, median | 1,254…1,315 µs | 1,176…1,224 µs |
+
+The launcher's stable figures sit at the same +144…+152 KB offset as Task 3 (file-backed pages of
+the executable, whose layout the crate split changed); what a cycle adds is not higher in kind: the
+anonymous memory after 10 more cycles is equal, the open cost reads +50…+100 KB inside the
+spread the base shows between rounds, and the growth over 50 cycles is noisy on both sides (base
++20…+96 KB, branch +120…+200 KB in this round, −8…+132 KB in the Task 3 round), under the test's bound.
+The `alpheus-launch` figures are identical to the byte.
+
+## The surface plan, Task 5: the RGB cell painter in `alpheus-paint`
+
+Same method (pc-simu, release, `nice -n 19`, memory lock, 2026-11-28, base 38b79019 against the
+branch, 3 rounds alternated), the daemon's `default_bar_at_start` and `pss_under_budget_and_stable`
+of the `memory` suite (run by exact name; both pass on both sides). `paint_cell` is not called by
+the daemon: it is dead code there. The stripped `alpheus-demon` is 9,057,208 B on the base and
+9,077,688 B on the branch, byte for byte what it was after Task 4: the painter adds nothing to it.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| default bar at start: PSS / anonymous | 10,110…10,114 / 1,152…1,156 KB | 10,278…10,282 / 1,160…1,164 KB |
+| default bar at start, no session bus | 9,915 KB (run 1) | 10,071 KB (run 1) |
+| `pss_under_budget_and_stable`: at startup / after warm-up | 10,864…10,868 / 11,928…12,212 KB | 11,012…11,028 / 12,284…12,316 KB |
+
+The +168 KB at start is the offset of Tasks 3 and 4 (file-backed pages of the executable, whose
+layout the crate split moved); the anonymous memory reads +8 KB, inside the spread of the base.
+
+## The surface plan, Task 6: colours and modifiers resolved to RGB
+
+The control center's `the_control_center_stays_light_through_every_tab` (release, `nice -n 19`,
+memory lock, 2026-11-28, 3 rounds alternated, base 38b79019 against the branch). The binary now
+links `alpheus-paint` and the colour resolution; the terminal path does not call them.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,526…3,530 / 3,750 / 3,850…3,858 KB | 3,534 / 3,754…3,758 / 3,850…3,866 KB |
+| anonymous at start / tabs / cycles | 708…712 / 868 / 968…976 KB | 712 / 868…872 / 964…980 KB |
+| peak RSS | 5,432…5,440 KB | 5,432…5,448 KB |
+
++4…8 KB of PSS, the new code's file-backed pages; the anonymous memory is equal within the spread.
+
+## The surface plan, Task 7: the surface's backend and box geometry
+
+Same test and method as Task 6 (`the_control_center_stays_light_through_every_tab`, release,
+`nice -n 19`, memory lock, 2026-11-28, 3 rounds alternated, base 38b79019 against the branch).
+The backend, the box geometry and the buffer painter are linked into the binary; the terminal path
+does not call them, so this is the cost of carrying them. The surface's own figure comes with its
+memory test.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,530 / 3,750 / 3,846…3,854 KB | 3,530…3,534 / 3,754 / 3,854…3,858 KB |
+| anonymous at start / tabs / cycles | 712 / 868 / 964…972 KB | 708…712 / 868 / 968…972 KB |
+| peak RSS | 5,428…5,436 KB | 5,436…5,440 KB |
+
++0…4 KB of PSS at start and after the tabs, +4…8 KB peak: inside the rounds' own spread.
+
+## The surface plan, Task 8: which version runs
+
+`the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock, pc-simu,
+2026-11-28, 3 rounds alternated, base 38b79019 against the branch). `main` now asks `isatty` twice
+and `libc` becomes a regular dependency of the binary (it was already in the tree); the test runs
+the binary in a pseudo-terminal, so it takes the terminal path.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,509 (×3) / 3,729…3,733 / 3,829…3,833 KB | 3,517…3,521 / 3,741…3,745 / 3,833…3,845 KB |
+| anonymous at start / tabs / cycles | 712 / 868…872 / 968…972 KB | 712…716 / 872…876 / 964…976 KB |
+| peak RSS | 5,432…5,436 KB | 5,436…5,448 KB |
+
++8…12 KB of PSS at start and after the tabs, +0…12 KB after the cycles, anonymous memory equal
+within the spread: the new code's file-backed pages.
+
+## The surface plan, Task 9: Wayland keys and pointer as crossterm events
+
+`the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock, pc-simu,
+2026-11-28, 3 rounds alternated, base 38b79019 against the branch). `alpheus` now links `xkeysym`
+(already in the lock through smithay-client-toolkit) for the key table; the terminal path does not
+call it.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,509 (×3) / 3,729…3,733 / 3,833…3,837 KB | 3,517…3,521 / 3,741…3,745 / 3,837…3,849 KB |
+| anonymous at start / tabs / cycles | 712 / 868…872 / 972…976 KB | 712…716 / 872…876 / 968…980 KB |
+| peak RSS | 5,436…5,440 KB | 5,440…5,452 KB |
+
++8…12 KB of PSS at start and after the tabs, +4…12 KB after the cycles; the anonymous memory is
+equal within the spread (file-backed pages of the new code, as for Task 8).
+
+## The surface plan, Task 10: one surface at a time
+
+`the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock, pc-simu,
+2026-11-28, 3 rounds alternated, base 38b79019 against the branch). The single-instance module
+(request lines, `flock`, a Unix listener) is linked into the binary; the terminal version takes no
+part in it and never calls it.
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,509 (×3) / 3,729 (×3) / 3,821…3,833 KB | 3,581…3,585 / 3,741…3,745 / 3,845…3,849 KB |
+| anonymous at start / tabs / cycles | 712 / 868 / 960…972 KB | 712…716 / 872…876 / 976…980 KB |
+| peak RSS | 5,424…5,436 KB | 5,448…5,452 KB |
+
+PSS at start reads +72…76 KB (constant over the three rounds) while the anonymous memory is equal
+within the spread (+0…4 KB): a shift in the executable's file-backed pages, as after the crate split
+(Tasks 2 to 4), and the figure is back to +12…16 KB once the tabs have been visited. Nothing the
+terminal path runs reads the new code.
+
+## The surface plan, Task 11 and 11b: the window and the loop, in its own program
+
+History: Task 11 (f6f87103) linked the Wayland half into `alpheus`. The terminal version, which
+never runs it, then cost +0.94 MB of PSS at start (4,439…4,443 KB against 3,505…3,509 KB) and +1.0 MB
+after the tabs, its binary went from 2.06 MB to 4.86 MB, and `libxkbcommon.so.0` was loaded at start by
+the dynamic linker. The owner chose two programs (2026-11-28): the surface is `alpheus-surface`,
+its own package, which `alpheus` execs without a TTY. A package and not a second binary of `alpheus`,
+because the dependencies of a package are those of all its binaries and `boundaries.rs` reads them from
+`Cargo.lock`.
+
+Terminal version, `the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory
+lock, pc-simu, 2026-11-28, 3 rounds alternated, base 38b79019 against the branch after Task 11b):
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,526…3,530 / 3,750 (×3) / 3,838…3,854 KB | 3,598…3,602 / 3,822…3,826 / 3,918…3,922 KB |
+| anonymous at start / tabs / cycles | 708…712 / 868 (×3) / 956…972 KB | 708…712 / 868…872 / 964…968 KB |
+| peak RSS | 5,420…5,436 KB | 5,500…5,504 KB |
+
++72 KB at start and after the tabs, the level of Task 10 (the single-instance module is no longer in
+`alpheus`: this is the shift of file-backed pages that Tasks 2 to 4 and 10 already show, with the
+anonymous memory equal within the spread). `readelf -d`: `alpheus` needs `libgcc_s`, `libm`, `libc`
+only, as the base does; no `libxkbcommon`. Binary sizes (release): base 2,061,312 B, `alpheus`
+2,065,408 B, `alpheus-surface` 4,862,984 B (needs `libxkbcommon.so.0` too).
+
+The surface, by hand (the headless sway of `tests/center_surface.rs` through `alpheus` and its exec,
+release builds, 3 runs, the PID of the started `alpheus` read: it is the surface's; Task 15 automates
+this): open and painted, then every tab visited with the keys and back to Home.
+
+| | PSS | anonymous | peak RSS |
+|---|---|---|---|
+| open and painted | 9,326…9,334 KB | 1,116…1,124 KB | 13,084…13,092 KB |
+| every tab visited | 10,164…10,208 KB | 1,612…1,656 KB | 14,168…14,260 KB |
+
+Task 11's figures for the same walk (surface linked into `alpheus`) were 9,266…9,270 KB open and
+9,984…10,044 KB after the tabs, so the exec costs nothing measurable beyond run-to-run spread
+(+60 KB open, +120…200 KB after the tabs, from a slightly different tab walk). Within the startup (15 MB) and
+steady (30 MB) budgets of a part that is not resident; the process is gone after the close.
+
+## The surface plan, Task 12: the instance in the loop
+
+The socket is a calloop source of the surface's loop (a duplicate of the listener, level-triggered),
+and a request is answered after the dispatch it woke: no thread, no timer.
+
+Terminal version, `the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock,
+pc-simu, 2026-11-28, 3 rounds alternated, base 38b79019 against the branch):
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,530 / 3,750 / 3,846…3,854 KB | 3,602 / 3,822 / 3,918…3,934 KB |
+| anonymous at start / tabs / cycles | 712 / 868 / 964…972 KB | 712 / 868 / 964…980 KB |
+| peak RSS | 5,428…5,436 KB | 5,500…5,516 KB |
+
+The same +72 KB of file-backed pages as after Task 11b: the terminal version does not run the surface.
+
+The surface, by hand (as in Task 11b: headless sway, release builds, 3 runs, the PID of the started
+`alpheus`): open and painted 9,168…9,172 KB PSS (anonymous 1,116…1,120 KB), every tab visited
+9,902…10,038 KB (anonymous 1,508…1,644 KB), peak RSS 13,900…14,604 KB. Task 11b's figures were
+9,326…9,334 and 10,164…10,208 KB: the socket source costs nothing measurable.
+
+## The surface plan, Task 13: tools that need a terminal
+
+Terminal version, `the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock,
+pc-simu, 2026-11-28, 3 rounds alternated, base 38b79019 against the branch):
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start / every tab visited / after 20 more cycles | 3,526…3,530 / 3,750 / 3,850 KB | 3,602 / 3,822…3,826 / 3,918…3,926 KB |
+| anonymous at start / tabs / cycles | 708…712 / 868 / 968 KB | 712 / 868…872 / 964…972 KB |
+| peak RSS | 5,432 KB | 5,500…5,508 KB |
+
+Unchanged since Task 11b (+72 KB of file-backed pages, anonymous memory equal): the hand-over lives in
+`alpheus-surface`; `alpheus-center` gained a default method and a function the terminal never calls.
+
+The surface, by hand (headless sway, release builds, 3 runs, the PID of the started `alpheus`; `fake-term`
+as the terminal): open and painted 9,040…9,044 KB PSS, every tab visited 9,862…9,866 KB, then with a
+tool running and the box hidden **8,142…8,146 KB** (anonymous 1,596…1,600 KB: the window, the scrims and
+the pool are gone, the app and the fonts stay), then with the terminal ended and the box back
+**10,568 KB** (anonymous 1,456 KB, peak RSS 13,828…14,400 KB). Hiding releases about 1.7 MB; the box
+made again is about 0.7 MB above its first one (the allocator keeps what the first walk grew). All
+three under the startup (15 MB) and steady (30 MB) budgets of a part that is not resident.
+
+Fix round 1 of Tasks 12 and 13 (hidden loop without timer, signals on a signalfd, terminal released
+on close), same walk, 3 runs: open 8,988 KB PSS, every tab visited 9,714…9,902 KB, tool running with
+the box hidden **8,074…8,114 KB** (anonymous 1,584…1,624 KB), box back 10,480…10,560 KB. The hidden
+figure is unchanged within the spread (8,142…8,146 KB before); what changes is that the hidden loop
+no longer wakes ten times a second nor runs the tab's reads (not measurable in PSS).
+
+## The surface plan, Task 14: the bar and the Tools menu open the surface
+
+Daemon, `startup_pss_per_source` (release, `nice -n 19`, memory lock, pc-simu, 2026-11-28, 3 rounds
+alternated, base 38b79019 against the branch). A default string (`[actions] open_tab`) and the preset's
+argv changed; nothing resident did:
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS, bar only | 9,209…9,213 KB | 9,301 KB |
+| PSS, everything | 10,404…10,408 KB | 10,560 KB |
+| anonymous, bar only / everything | 1,004…1,008 / 1,140…1,144 KB | 1,012 / 1,148 KB |
+
+The anonymous memory is equal within 8 KB. The 90 to 150 KB of PSS is file-backed: the branch's daemon
+binary carries the plan's earlier moves (`alpheus-common`, `alpheus-paint`), and this task adds only a
+changed default string and one `Ok(Some(..))` in place of a call, so it is code layout, not a heap or a thread. The terminal version and the surface are not touched by this commit.
+
+## The surface plan, Task 15: memory and wake-ups of the surface
+
+Terminal version, `the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock,
+pc-simu, 2026-11-28, 3 rounds alternated, base 38b79019 against the branch):
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start | 3,121…3,279 KB | 3,197…3,351 KB |
+| PSS every tab visited / after 20 more cycles | 3,345…3,503 / 3,441…3,607 KB | 3,417…3,571 / 3,521…3,667 KB |
+| anonymous at start / tabs / cycles | 716…720 / 876…880 / 972…984 KB | 720 / 876…880 / 972…984 KB |
+| peak RSS | 5,436…5,448 KB | 5,508…5,520 KB |
+
+The anonymous memory is equal. The PSS deltas (+76, -82, +76 KB at start, the sign changing between
+rounds) are inside the run-to-run spread of one build, which is about 150 KB. The earlier +72 KB is
+code layout, not code: `size` of the two `alpheus` binaries reads text 2,015,795 B (base) against
+2,016,114 B (branch), +319 B (+0.02 %), and the files differ by one page (2,061,312 against 2,065,408 B);
+the surface is a separate program and the terminal gained nothing but a `fn`'s worth of code. The peak
+is +60 to +80 KB, the same layout.
+
+Surface: see "Parts that are not resident". Wake-ups at rest over 5 s, every thread: surface 135 to 139 (loop thread 50 to 54),
+terminal 236 to 238 (bounds 175 and, for the loop thread, 60).
+
+Daemon, full memory suite, one run each (44 minutes a run; the three-run rule is kept for the
+Task 14 figures above and for the cheap suites): base 111 passed; branch 110 passed and
+`at_rest_no_wakeups_after_the_resources_popup` failing with one loop-thread wake-up in 10 s. Rerun
+alone five times each on the branch and on the base: the branch passed 4 of 5 (a first, separate series
+of three failed twice), the base passed 4 of 5 and failed once with the same single wake-up. The same
+flake on the base, a late event after the popup's third close, not a cost of this branch; the daemon
+figures at rest are otherwise equal (loop-thread wake-ups 0 in every other rest test).

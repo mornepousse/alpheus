@@ -33,7 +33,7 @@ use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
 use crate::grid::{Grid, Target};
 use crate::launcher::surface::{CloseReason, OpenLauncher};
-use crate::painter::{self, Background, BarGeometry, Fonts, Rect};
+use crate::painter::{self, Background, BarGeometry, Fonts, GridPaint, Rect};
 use crate::placement::{Placement, input_rect};
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, OpenPopup, PopupBody, PopupClose, PopupPointer};
 use crate::session_bus::ItemKey;

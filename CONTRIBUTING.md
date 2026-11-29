@@ -23,7 +23,7 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   clipboard's own selection in `clipboard/control.rs`), never manages output
   power, and keeps nothing resident while unused. The guardrail tests are
   `crates/alpheus-daemon/tests/guardrails.rs`,
-  `crates/alpheus/tests/guardrails.rs` and
+  `crates/alpheus-center/tests/guardrails.rs` and
   `crates/alpheus-common/tests/boundaries.rs`. A change leaves them untouched
   or makes them stricter; it never loosens one to pass. If a guardrail looks
   wrong, open an issue first.

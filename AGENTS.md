@@ -15,7 +15,9 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
 
 - `crates/alpheus-common`: the executor (`exec`), configuration, theme, compositor detection,
   backends shared by the other two crates. No UI, no Wayland.
-- `crates/alpheus`: the control center, a ratatui program (`alpheus`).
+- `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
+- `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`.
+- `crates/alpheus-surface`: the control center as a layer-shell box (`alpheus-surface`), which `alpheus` execs without a TTY.
 - `crates/alpheus-daemon`: the resident bar (`alpheus-demon`) and `alpheus-launch`: layer-shell
   through smithay-client-toolkit, cosmic-text, calloop; sources on their own threads feed one
   `Mail` channel; state, then grid, then painter.

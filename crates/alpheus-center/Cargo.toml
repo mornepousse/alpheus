@@ -1,0 +1,19 @@
+[package]
+name = "alpheus-center"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The alpheus control center's state and drawing (ratatui, no terminal and no Wayland)"
+
+[dependencies]
+alpheus-common.workspace = true
+ratatui.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+alpheus-common = { workspace = true, features = ["testing"] }
+insta.workspace = true
+
+[lints]
+workspace = true
