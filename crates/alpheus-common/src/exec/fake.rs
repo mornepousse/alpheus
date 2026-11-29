@@ -37,6 +37,18 @@ pub struct FakeExecutor {
     /// interrupt, or not by itself).
     watched: Mutex<HashMap<String, WatchAnswer>>,
     children: Mutex<Vec<FakeChild>>,
+    /// What the children's `exit_fd` answers; see `exit_fds`.
+    exit_fds: Mutex<ExitFds>,
+}
+
+/// What a fake child's `exit_fd` answers.
+#[derive(Default, Clone, Copy, PartialEq)]
+enum ExitFds {
+    /// None, as before the surface needed one.
+    #[default]
+    Absent,
+    /// A descriptor that never becomes readable (an eventfd nobody writes).
+    Silent,
 }
 
 impl FakeExecutor {
@@ -127,6 +139,12 @@ impl FakeExecutor {
         self.watched.lock().unwrap().insert(prog.to_string(), Err(e));
     }
 
+    /// Gives the children a descriptor for `exit_fd` (never readable: the test ends a child with
+    /// `FakeChild::end`), or none (`false`, the default: as a pidfd that could not be duplicated).
+    pub fn exit_fds(&self, present: bool) {
+        *self.exit_fds.lock().unwrap() = if present { ExitFds::Silent } else { ExitFds::Absent };
+    }
+
     /// The children `spawn_watched` started, in order.
     pub fn children(&self) -> Vec<FakeChild> {
         self.children.lock().unwrap().clone()
@@ -148,6 +166,7 @@ struct FakeChildState {
     waits: Vec<Duration>,
     dropped: bool,
     released: bool,
+    exit_fd: bool,
 }
 
 impl FakeChild {
@@ -194,7 +213,13 @@ struct FakeWatched(FakeChild);
 
 impl Watched for FakeWatched {
     fn exit_fd(&self) -> Option<std::os::fd::OwnedFd> {
-        None
+        if !self.0.0.lock().unwrap().exit_fd {
+            return None;
+        }
+        // SAFETY: eventfd(2) returns a fresh descriptor, owned here; it is never written, so never readable.
+        let fd = unsafe { libc::eventfd(0, libc::EFD_CLOEXEC) };
+        // SAFETY: `fd` is valid and owned by nobody else.
+        (fd >= 0).then(|| unsafe { std::os::fd::FromRawFd::from_raw_fd(fd) })
     }
 
     fn try_exit(&mut self) -> Option<Option<i32>> {
@@ -345,6 +370,7 @@ impl Executor for FakeExecutor {
             s.line = l;
             s.stdout = stdout.map(Path::to_path_buf);
             s.on_interrupt = on_interrupt;
+            s.exit_fd = *self.exit_fds.lock().unwrap() == ExitFds::Silent;
         }
         self.children.lock().unwrap().push(child.clone());
         Ok(Box::new(FakeWatched(child)))

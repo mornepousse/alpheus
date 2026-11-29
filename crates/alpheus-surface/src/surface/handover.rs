@@ -135,7 +135,7 @@ impl Handovers {
         true
     }
 
-    /// Starts the terminal for `what`. A terminal that cannot start is a message and the box stays.
+    /// Starts the terminal for `what`. A terminal that cannot start, or whose end cannot be watched, is a message and the box stays.
     fn start(&mut self, what: HandOver, app: &mut App, screen: &mut impl Screen, now: Instant) {
         let line = argv(&what, app, &self.terminals);
         let started = match line.split_first() {
@@ -146,7 +146,9 @@ impl Handovers {
             }
             None => None,
         };
-        let Some(child) = started else {
+        // A terminal whose end cannot be watched would leave the box hidden for good: a failed start.
+        let watched = started.and_then(|child| child.exit_fd().map(|fd| (child, fd)));
+        let Some((child, fd)) = watched else {
             let why = "cannot open the terminal".to_string();
             match what {
                 HandOver::Tool(e) => app.external_done(e, Err(why), now),
@@ -154,9 +156,7 @@ impl Handovers {
             }
             return;
         };
-        if let Some(fd) = child.exit_fd() {
-            screen.watch(fd);
-        }
+        screen.watch(fd);
         screen.hide();
         self.hidden = true;
         app.set_hidden(true);

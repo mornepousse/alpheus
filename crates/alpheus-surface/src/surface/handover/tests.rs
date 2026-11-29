@@ -51,6 +51,7 @@ fn terminals() -> Terminals {
 fn hand() -> (Handovers, Arc<FakeExecutor>) {
     let fake = Arc::new(FakeExecutor::new());
     fake.watch_ok("foot", None);
+    fake.exit_fds(true);
     (Handovers::new(terminals(), fake.clone(), None), fake)
 }
 
@@ -71,7 +72,7 @@ fn a_tool_runs_in_the_configured_terminal() {
     open_mixer(&mut a);
     assert!(h.tools(&mut a, &mut s, now()));
     assert_eq!(fake.children()[0].line(), "foot -e wiremix");
-    assert_eq!(s.0, ["hide"], "the box goes while the terminal runs");
+    assert_eq!(s.0, ["watch", "hide"], "the box goes while the terminal runs");
     assert!(h.hidden());
     // The terminal wrapper comes from launcher.toml, not from a constant.
     let t = Terminals { terminal: vec!["kitty".into(), "--".into()], terminal_hold: vec!["kitty".into()] };
@@ -85,7 +86,7 @@ fn a_unit_action_runs_in_terminal_hold() {
     let mut s = Events::default();
     h.start(unit(), &mut a, &mut s, now());
     assert_eq!(fake.children()[0].line(), "foot --hold -e systemctl restart -- x.service");
-    assert_eq!(s.0, ["hide"]);
+    assert_eq!(s.0, ["watch", "hide"]);
 }
 
 #[test]
@@ -110,6 +111,23 @@ fn a_terminal_that_fails_to_start_toasts_and_keeps_the_box() {
 }
 
 #[test]
+fn a_terminal_whose_end_cannot_be_watched_is_a_failed_start() {
+    // The pidfd could not be duplicated (EMFILE): nothing would wake the hidden box when the
+    // terminal ends, so it is never hidden.
+    let (mut h, fake) = hand();
+    fake.exit_fds(false);
+    let mut a = app(Tab::Sound);
+    let mut s = Events::default();
+    open_mixer(&mut a);
+    assert!(h.tools(&mut a, &mut s, now()));
+    assert!(s.0.is_empty(), "the box is never hidden: {:?}", s.0);
+    assert!(!h.hidden());
+    assert!(a.toasts.last().expect("a toast").error);
+    assert_eq!(a.take_external(), None, "the request is spent");
+    assert!(fake.children()[0].killed(), "the terminal nobody can wait for is not left running");
+}
+
+#[test]
 fn the_tool_s_exit_re_reads_the_tab() {
     let (mut h, fake) = hand();
     let mut a = app(Tab::Sound);
@@ -118,10 +136,10 @@ fn the_tool_s_exit_re_reads_the_tab() {
     h.tools(&mut a, &mut s, now());
     a.take_requests();
     assert!(!h.tools(&mut a, &mut s, now()), "still running: nothing to do");
-    assert!(a.take_requests().is_empty() && s.0 == ["hide"]);
+    assert!(a.take_requests().is_empty() && s.0 == ["watch", "hide"]);
     fake.children()[0].end(Some(0));
     assert!(h.tools(&mut a, &mut s, now()));
-    assert_eq!(s.0, ["hide", "unwatch", "show"], "the box comes back");
+    assert_eq!(s.0, ["watch", "hide", "unwatch", "show"], "the box comes back");
     assert!(!h.hidden());
     assert_eq!(a.tab, Tab::Sound, "on the same tab");
     assert!(!a.take_requests().is_empty(), "the tab is read again");
@@ -184,7 +202,7 @@ fn super_a_while_hidden_shows_the_box_and_leaves_the_tool() {
     open_mixer(&mut a);
     h.tools(&mut a, &mut s, now());
     h.request(Request::Toggle, &mut a, &mut s, now());
-    assert_eq!(s.0, ["hide", "show"]);
+    assert_eq!(s.0, ["watch", "hide", "show"]);
     assert!(!h.hidden() && !a.should_quit, "a toggle while hidden shows, it does not close");
     let child: FakeChild = fake.children()[0].clone();
     assert!(!child.killed() && child.interrupts() == 0, "the tool keeps running");
@@ -201,7 +219,7 @@ fn super_a_while_hidden_shows_the_box_and_leaves_the_tool() {
     a.take_requests();
     fake.children()[0].end(Some(0));
     assert!(h.tools(&mut a, &mut s, now()));
-    assert_eq!(s.0, ["hide", "show", "unwatch"]);
+    assert_eq!(s.0, ["watch", "hide", "show", "unwatch"]);
     assert!(!a.take_requests().is_empty());
 }
 
@@ -213,7 +231,7 @@ fn a_tab_request_while_hidden_shows_the_box_on_that_tab() {
     open_mixer(&mut a);
     h.tools(&mut a, &mut s, now());
     h.request(Request::Show { tab: Tab::Network, preset: None }, &mut a, &mut s, now());
-    assert_eq!(s.0, ["hide", "show"]);
+    assert_eq!(s.0, ["watch", "hide", "show"]);
     assert_eq!(a.tab, Tab::Network);
 }
 
