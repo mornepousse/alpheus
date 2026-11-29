@@ -1,6 +1,6 @@
 # The control center
 
-`alpheus` is the terminal control center: a ratatui program with eight tabs (Home, Sound, Network,
+`alpheus` is the control center: a ratatui program, in a terminal or in its own layer-shell box, with eight tabs (Home, Sound, Network,
 Bluetooth (BT), Power, Displays, Theme, Diag). This page is written one tab at a time, in the order the
 tabs are brought to the house standard (`docs/STYLE.md`); today it holds the Sound, Network,
 Bluetooth, Power, Home, Displays, Theme and Diag tabs, which is all of them.
@@ -76,6 +76,50 @@ request waits until the first has ended. A unit action ends with the tab read ag
 the surface `systemctl`'s status *(a choice of the implementation, to be confirmed by the owner)*.
 A stop signal while hidden runs the same close as ever. The instance is freed first, so a start
 during the close (up to two seconds) opens a new box.
+
+### Using it (both versions)
+
+From a terminal, run `alpheus` (or `alpheus --tab sound`, `--preset <slug>` for a Diag preset); it needs
+no Wayland. From a key binding, a launcher entry or the bar's click, the same command opens the box:
+point the binding at `alpheus` itself (no terminal in the command). `alpheus --terminal` forces the
+terminal version; `alpheus --tab <name>` on an open box switches it. Keys and clicks mean the same in both;
+the box adds `Esc` on Home to close (a held `Esc` never does: the key repeat only goes back) and a click
+outside. `docs/cli.md` has the synopsis and the fallback when the surface cannot start.
+
+### Configuration
+
+No key is new. The box reads the font family from `bar.toml` (`font`, the bar's own, at the bar's default
+row height of 22 px) and the colours from the theme; `launcher.toml`'s `terminal` and `terminal_hold`
+name the terminal a tool opens in; `[actions] open_tab` in `bar.toml` (default `alpheus --tab {tab}`) is
+what the bar runs to open a tab.
+
+### Rules it keeps
+
+- The terminal program carries none of the surface: `the_terminal_binary_does_not_carry_the_surface`;
+  `alpheus-center` stays free of Wayland: `the_tui_does_not_carry_wayland`; the painting core has no
+  ratatui or D-Bus: `the_paint_crate_carries_neither_ratatui_nor_dbus`.
+- A TTY always means the terminal version: `a_tty_runs_the_terminal_even_with_a_wayland_display`.
+- Drawing: `a_wide_symbol_spans_two_cells`, `the_cell_after_a_wide_symbol_paints_no_glyph`,
+  `box_cells_shrinks_to_the_output_and_never_exceeds_it`.
+- One instance: `a_stale_socket_without_the_lock_is_replaced`, `every_request_waiting_is_served_in_one_event`,
+  `only_our_own_user_is_heard`; the headless `center_a_second_start_closes_the_first`.
+- Same turn as the terminal: `the_surface_turn_is_the_terminal_turn`; `Esc` only at the root:
+  `escape_closes_the_box_only_at_the_root`, `a_repeat_of_escape_never_closes_the_box`.
+- Tools: `a_tool_runs_in_the_configured_terminal`, `closing_releases_the_running_terminal_without_a_signal`,
+  `a_hidden_box_does_not_poll_its_tab`, `a_stop_while_hidden_runs_the_same_close`,
+  `the_surface_starts_the_configured_terminal_and_the_known_tools_only` (guardrail).
+- The bar's click: `open_tab_defaults_to_alpheus_with_the_tab`, `a_diagnostics_preset_runs_alpheus_bare`.
+- Cost: `center_surface_pss_open_walk_close`, `center_surface_at_rest_wakes_no_more_than_the_terminal`,
+  `center_surface_leaves_nothing_after_close`.
+
+### What it costs
+
+The terminal version: +72 KB PSS at start against the build before the surface (layout; anonymous memory
+equal; `alpheus` still needs only libgcc_s, libm and libc). The box, open and painted: about 9 MB PSS
+(8.9 to 9.0), 9.8 to 9.9 MB after every tab and 20 more cycles (anonymous +112 to +132 KB), peak 13.9 MB;
+about 8.1 MB while a tool's terminal runs and the box is hidden; 135 to 139 wake-ups in 5 s at rest over every thread (the loop's
+own 50 to 54, one turn per 100 ms; the terminal version's 236 to 238 include its guard thread); the process is gone once closed. Nothing is resident. The figures are in
+`docs/measurements.md`.
 
 How it is built: `crates/alpheus-surface/src/surface/` (`window.rs` the Wayland side, `run.rs` the loop,
 `handover.rs` the tools' terminal, `backend.rs` and `colors.rs` the painting of ratatui's cells through `alpheus-paint`, `geometry.rs`

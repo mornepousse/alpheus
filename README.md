@@ -78,7 +78,7 @@ Three programs from one Cargo workspace: `alpheus-demon` (the resident daemon), 
 - [**The OSD**](docs/features/osd.md): a pill for volume, microphone and brightness.
 - [**Quick settings**](docs/features/quick-settings.md): volume, brightness, Wi-Fi, Bluetooth, VPN,
   do-not-disturb, power profile, session buttons.
-- [**The control center**](docs/features/control-center.md): a terminal program, eight tabs from Sound to Diag.
+- [**The control center**](docs/features/control-center.md): eight tabs from Sound to Diag, in a terminal or in its own box.
 - [**Displays**](docs/features/displays.md): screen layouts and profiles, with a "keep these settings?" trial.
 - [**Themes and bar styles**](docs/features/themes.md): fifteen presets or your wallpaper, light and dark, six bar shapes.
 - [**Shield mode**](docs/features/shield.md): a public-network security mode, shown and switched by alpheus.

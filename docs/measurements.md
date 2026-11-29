@@ -310,7 +310,7 @@ three runs, `crates/alpheus-daemon/tests/center_memory.rs` (a headless sway, the
 | Surface, open and painted | PSS 8.9 to 9.0 MB (8,904-8,985 KB); anonymous 1,116-1,124 KB | `center_surface_pss_open_walk_close` |
 | Surface, every tab visited once | PSS 9.7 to 9.8 MB (9,682-9,771 KB); anonymous 1,560 KB | Tab eight times, 400 ms each |
 | Surface, after 20 more cycles | PSS 9.8 to 9.9 MB (9,794-9,903 KB); anonymous 1,672-1,692 KB (+112 to +132 KB) | 160 more tab changes; peak 13.9 MB (13,880-13,900 KB `VmHWM`) |
-| Surface, wake-ups at rest | 51, 55, 55 in 5 s (the terminal version 54, 54, 54) | `voluntary_ctxt_switches` of the main thread: one turn per 100 ms |
+| Surface, wake-ups at rest | 135 to 139 in 5 s over every thread (the loop thread 50 to 54, one turn per 100 ms, plus the worker thread the terminal version shares); the terminal version 236 to 238 with its 50 ms guard thread | `voluntary_ctxt_switches` summed over `/proc/<pid>/task/*`; bounds 175 for all threads, 60 for the loop thread |
 
 Bounds, about twice the highest figure rounded up to the megabyte: PSS 20 MB, peak 28 MB, growth over the
 cycles 1 MB of anonymous memory (the terminal's); wake-ups 5 s / `TURN` + 10 % + 5 (the window's edges).
@@ -868,8 +868,8 @@ code layout, not code: `size` of the two `alpheus` binaries reads text 2,015,795
 the surface is a separate program and the terminal gained nothing but a `fn`'s worth of code. The peak
 is +60 to +80 KB, the same layout.
 
-Surface: see "Parts that are not resident". Wake-ups at rest over 5 s: surface 51, 55, 55, terminal
-54, 54, 54 (bound 60).
+Surface: see "Parts that are not resident". Wake-ups at rest over 5 s, every thread: surface 135 to 139 (loop thread 50 to 54),
+terminal 236 to 238 (bounds 175 and, for the loop thread, 60).
 
 Daemon, full memory suite, one run each (44 minutes a run; the three-run rule is kept for the
 Task 14 figures above and for the cheap suites): base 111 passed; branch 110 passed and
