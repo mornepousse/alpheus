@@ -2340,7 +2340,7 @@ the environment, so a `WAYLAND_DISPLAY` inherited over SSH does not open a box; 
 terminal keeps a compositor started from a VT, whose bound children inherit the VT as stdio, from
 running the terminal version invisibly there (owner-approved 2026-11-29).
 
-Date: 2026-11-28 · Source: tests `the_terminal_binary_does_not_carry_the_surface`, `a_tty_runs_the_terminal_even_with_a_wayland_display`; `docs/measurements.md`
+Date: 2026-11-28 · Source: tests `the_terminal_binary_does_not_carry_the_surface`, `a_tty_runs_the_terminal_even_with_a_wayland_display`, `a_terminal_needs_a_tty_on_both_streams_and_a_controlling_terminal`; `docs/measurements.md`
 
 ### On the surface, Esc on Home closes the box; a held Esc never does
 

@@ -17,7 +17,8 @@ the terminal, never on the environment: when standard input and standard output 
 whatever `WAYLAND_DISPLAY` says), the terminal version runs in it; otherwise (started from a
 compositor binding) it opens as a layer-shell surface. The second condition matters for a
 compositor started from a VT: its bound children inherit the VT as standard input and output but,
-being session leaders of their own, have no controlling terminal. `--terminal` forces the terminal
+on the compositors that run binds in a new session (sway, Mango, Hyprland), have no controlling
+terminal. A compositor that forks binds without a new session would still hand them its VT. `--terminal` forces the terminal
 version without a TTY.
 
 There are two programs, and only `alpheus` is typed or bound. `alpheus` is the terminal version and
