@@ -8,7 +8,7 @@
 //! See: docs/cli.md (the two programs), docs/features/control-center.md.
 
 use alpheus_center::app::run::parse_options;
-use alpheus_surface::fallback::{Fallback, on_failure, stdio_is_tty};
+use alpheus_common::fallback::{Fallback, on_failure, stdio_is_tty};
 use alpheus_surface::instance::{Claim, claim, dir, request_for};
 use alpheus_surface::surface::run::run_surface;
 

@@ -9,7 +9,8 @@
 //!
 //! See: docs/cli.md (the options and the exit codes), docs/features/control-center.md.
 
-use alpheus::mode::{Fallback, Mode, after_failed_exec, choose, parse_cli, stdio_is_tty, surface_path};
+use alpheus::mode::{Mode, choose, parse_cli, surface_path};
+use alpheus_common::fallback::{Fallback, on_failure, stdio_is_tty};
 use std::os::unix::process::CommandExt;
 
 fn main() -> std::io::Result<()> {
@@ -35,7 +36,7 @@ fn surface(cli: &alpheus::mode::Cli, args: &[String]) -> std::io::Result<()> {
 }
 
 fn unavailable(cli: &alpheus::mode::Cli) -> std::io::Result<()> {
-    match after_failed_exec(stdio_is_tty()) {
+    match on_failure(stdio_is_tty()) {
         Fallback::Terminal => alpheus::app::run::run(cli.options),
         Fallback::Message => {
             // Fixed words: neither a path nor the system's text.

@@ -1,17 +1,17 @@
-//! What the surface does when it cannot open (no Wayland display, no layer shell, a compositor
-//! that went away): the terminal version where there is a terminal, a fixed message elsewhere.
+//! What the control center does when the surface cannot start: the terminal version where there is
+//! a terminal, a fixed message elsewhere. One copy, for `alpheus` and `alpheus-surface`.
 //!
 //! Never:
-//! - read the environment: the TTY is the rule, as for `alpheus` (docs/cli.md).
+//! - read the environment: the TTY is the rule (docs/cli.md).
 
-/// What to do after a failure to open.
+/// What to do when the surface could not be started or opened.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Fallback {
     Terminal,
     Message,
 }
 
-/// The terminal version when standard input and output are terminals, a message otherwise.
+/// The terminal version where there is a terminal; a fixed message and exit 1 elsewhere.
 pub fn on_failure(tty: bool) -> Fallback {
     if tty { Fallback::Terminal } else { Fallback::Message }
 }

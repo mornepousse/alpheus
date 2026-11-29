@@ -18,6 +18,7 @@ pub mod config;
 pub mod diagnostics;
 pub mod displays;
 pub mod exec;
+pub mod fallback;
 pub mod launcher_ipc;
 pub mod local_time;
 pub mod paths;
