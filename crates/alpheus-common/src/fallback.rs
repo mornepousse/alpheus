@@ -18,7 +18,8 @@ pub fn on_failure(tty: bool) -> Fallback {
 
 /// A terminal is here when standard input and output are TTYs and the process has a controlling
 /// terminal. The second condition tells a terminal from a compositor started on a VT, whose
-/// bound children inherit the VT as stdio but, being session leaders of their own, have none.
+/// bound children inherit the VT as stdio but, on compositors that run binds in a new session
+/// (sway, Mango, Hyprland), have none.
 pub fn is_terminal(stdio_tty: bool, controlling_tty: bool) -> bool {
     stdio_tty && controlling_tty
 }
@@ -34,7 +35,7 @@ pub fn has_terminal() -> bool {
 fn has_controlling_terminal() -> bool {
     // SAFETY: a NUL-terminated path; the descriptor is closed at once.
     unsafe {
-        let fd = libc::open(c"/dev/tty".as_ptr(), libc::O_RDWR | libc::O_CLOEXEC);
+        let fd = libc::open(c"/dev/tty".as_ptr(), libc::O_RDWR | libc::O_NOCTTY | libc::O_NONBLOCK | libc::O_CLOEXEC);
         if fd < 0 {
             return false;
         }
