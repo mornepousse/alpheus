@@ -509,7 +509,8 @@ fn center_a_stop_while_hidden_ends_the_surface() {
     assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "the box is hidden while the tool runs");
     // SAFETY: SIGTERM to the pid of the program this test started (`Child::id`), not yet reaped.
     unsafe { libc::kill(center.child.id() as i32, libc::SIGTERM) };
-    assert!(center.exit().is_some(), "the hidden surface ends on a stop");
+    // A handled stop is a clean close: exit 0 (a stop guard dropped early would die by the signal).
+    assert_eq!(center.exit().and_then(|s| s.code()), Some(0), "the hidden surface ends on a stop, successfully");
     assert!(alive(pid), "and the tool's terminal stays open");
     end_fake_terminal(pid);
 }
@@ -536,4 +537,36 @@ fn center_closing_the_box_leaves_the_tool_running() {
     assert!(sway.wait_for_screen("HEADLESS-1", |s| bounds(s).is_none()), "nothing of the box is left");
     assert!(alive(pid), "the tool's terminal is still open");
     end_fake_terminal(pid);
+}
+
+/// A pointer drag on a slider, end to end: the press sets the volume where it lands, the motion with
+/// the button down follows the pointer (`Pointer::Motion` becomes `Drag(Left)`), the release lets go.
+/// The Home tab's first row is the volume slider (columns 20 to 36 of row 13 at 87 by 26 cells); the
+/// fake `wpctl` refuses every write and records it, so each volume the box asks for is a line of
+/// `bin/unexpected`.
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_a_pointer_drag_follows_the_slider() {
+    let sway = Sway::start("center-drag", 1);
+    let center = Center::start(&sway);
+    let e = expected();
+    let origin = wait_for_box(&sway, &e);
+    thread::sleep(Duration::from_millis(1500)); // the first refresh answered: the slider is there
+    let (from, to) = (cell_xy(&e, origin, 22, 13), cell_xy(&e, origin, 34, 13));
+    sway.drag(from, to, false);
+    let writes = || -> Vec<String> {
+        let log = fs::read_to_string(sway.runtime.join("bin/unexpected")).unwrap_or_default();
+        log.lines().filter(|l| l.starts_with("wpctl set-volume")).map(String::from).collect()
+    };
+    let t = Instant::now();
+    while writes().len() < 3 && t.elapsed() < DELAY {
+        thread::sleep(Duration::from_millis(50));
+    }
+    let writes = writes();
+    // Down, the middle of the drag, its end: three different volumes, rising with the pointer.
+    assert!(writes.len() >= 3, "the press and the drag each asked for a volume: {writes:?}");
+    let volume = |l: &String| l.rsplit(' ').next().and_then(|v| v.trim_end_matches('%').parse::<f32>().ok()).expect("a volume");
+    let levels: Vec<f32> = writes.iter().map(volume).collect();
+    assert!(levels.windows(2).all(|w| w[0] <= w[1]) && levels[0] < levels[levels.len() - 1], "rising with the pointer: {writes:?}");
+    center.end();
 }

@@ -302,6 +302,21 @@ while other worktrees' headless suites ran on the same machine:
 | `alpheus-launch --toggle` | PSS 597–602 KB; peak resident size 2,296 KB | `alpheus_launch_stays_light`, headless sway: sampled every 10 ms while the daemon, stopped for 300 ms, keeps the client waiting for its reply; exit 0 once continued |
 | `alpheus-launch --dmenu`, 300 lines | PSS 643–648 KB; peak resident size 2,276 KB | sampled every 10 ms while it waits on the open menu; exit 1 (cancelled) once `--close` closes it |
 
+The control center's box (`alpheus-surface`, what `alpheus` execs without a TTY), 2026-11-28, release,
+three runs, `crates/alpheus-daemon/tests/center_memory.rs` (a headless sway, the same fakes):
+
+| Part | Memory | Notes |
+|---|---:|---|
+| Surface, open and painted | PSS 8.9 to 9.0 MB (8,904-8,985 KB); anonymous 1,116-1,124 KB | `center_surface_pss_open_walk_close` |
+| Surface, every tab visited once | PSS 9.7 to 9.8 MB (9,682-9,771 KB); anonymous 1,560 KB | Tab eight times, 400 ms each |
+| Surface, after 20 more cycles | PSS 9.8 to 9.9 MB (9,794-9,903 KB); anonymous 1,672-1,692 KB (+112 to +132 KB) | 160 more tab changes; peak 13.9 MB (13,880-13,900 KB `VmHWM`) |
+| Surface, wake-ups at rest | 51, 55, 55 in 5 s (the terminal version 54, 54, 54) | `voluntary_ctxt_switches` of the main thread: one turn per 100 ms |
+
+Bounds, about twice the highest figure rounded up to the megabyte: PSS 20 MB, peak 28 MB, growth over the
+cycles 1 MB of anonymous memory (the terminal's); wake-ups 5 s / `TURN` + 10 % + 5 (the window's edges).
+The box costs about 6 MB more than the terminal version for the window, the pool of two buffers, the
+scrims and the fonts; it exists only while open (closed, the process is gone: `center_surface_leaves_nothing_after_close`).
+
 The bounds are first bounds, about twice the highest figure rounded up to the megabyte: PSS 8 MB
 and peak 11 MB for the control center (its PSS read 3.6 MB once, in an earlier run of the same
 test while more builds shared the machine), PSS 2 MB and peak 5 MB for `alpheus-launch`. They
@@ -833,3 +848,33 @@ argv changed; nothing resident did:
 The anonymous memory is equal within 8 KB. The 90 to 150 KB of PSS is file-backed: the branch's daemon
 binary carries the plan's earlier moves (`alpheus-common`, `alpheus-paint`), and this task adds only a
 changed default string and one `Ok(Some(..))` in place of a call, so it is code layout, not a heap or a thread. The terminal version and the surface are not touched by this commit.
+
+## The surface plan, Task 15: memory and wake-ups of the surface
+
+Terminal version, `the_control_center_stays_light_through_every_tab` (release, `nice -n 19`, memory lock,
+pc-simu, 2026-11-28, 3 rounds alternated, base 38b79019 against the branch):
+
+| | Base 38b79019 | Branch |
+|---|---|---|
+| PSS at start | 3,121…3,279 KB | 3,197…3,351 KB |
+| PSS every tab visited / after 20 more cycles | 3,345…3,503 / 3,441…3,607 KB | 3,417…3,571 / 3,521…3,667 KB |
+| anonymous at start / tabs / cycles | 716…720 / 876…880 / 972…984 KB | 720 / 876…880 / 972…984 KB |
+| peak RSS | 5,436…5,448 KB | 5,508…5,520 KB |
+
+The anonymous memory is equal. The PSS deltas (+76, -82, +76 KB at start, the sign changing between
+rounds) are inside the run-to-run spread of one build, which is about 150 KB. The earlier +72 KB is
+code layout, not code: `size` of the two `alpheus` binaries reads text 2,015,795 B (base) against
+2,016,114 B (branch), +319 B (+0.02 %), and the files differ by one page (2,061,312 against 2,065,408 B);
+the surface is a separate program and the terminal gained nothing but a `fn`'s worth of code. The peak
+is +60 to +80 KB, the same layout.
+
+Surface: see "Parts that are not resident". Wake-ups at rest over 5 s: surface 51, 55, 55, terminal
+54, 54, 54 (bound 60).
+
+Daemon, full memory suite, one run each (44 minutes a run; the three-run rule is kept for the
+Task 14 figures above and for the cheap suites): base 111 passed; branch 110 passed and
+`at_rest_no_wakeups_after_the_resources_popup` failing with one loop-thread wake-up in 10 s. Rerun
+alone five times each on the branch and on the base: the branch passed 4 of 5 (a first, separate series
+of three failed twice), the base passed 4 of 5 and failed once with the same single wake-up. The same
+flake on the base, a late event after the popup's third close, not a cost of this branch; the daemon
+figures at rest are otherwise equal (loop-thread wake-ups 0 in every other rest test).
