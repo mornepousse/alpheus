@@ -389,6 +389,7 @@ Flow: take a hand-over → `spawn_watched_free(argv[0], &argv[1..])` through the
 ## Batch E: Callers, proof and docs (Tasks 14–16)
 
 - [x] **Batch E done** (implemented, reviewed, merged into `feat/control-center-surface`)
+- [x] **Final branch review done** (findings fixed: controlling-terminal rule, one fallback copy, failed start on a missing exit fd, the surface picture; awaiting the owner's go to merge)
 
 ### Task 14: The bar and the Tools menu open the surface
 
