@@ -2363,8 +2363,9 @@ Date: 2026-11-28 · Source: tests `closing_releases_the_running_terminal_without
 
 Focus loss does not close the box; a unit action run through the terminal re-reads the tab without a
 "Restarted" toast (the surface does not see `systemctl`'s status); a second tool request waits silently
-while one runs; the box's frame takes the launcher's border colour. All four are to be confirmed by the
-owner at the trial.
+while one runs; the box's frame takes the launcher's border colour. The owner confirmed the focus loss,
+the missing toast and the frame colour at the trial (2026-11-29); the silent wait of a second tool is
+still to be confirmed.
 
-Date: 2026-11-28 · Source: tests `a_unit_s_terminal_that_ends_refreshes_without_a_toast`, `a_second_tool_waits_for_the_first`
-Status: awaiting confirmation at the trial
+Date: 2026-11-28 (confirmed in part 2026-11-29) · Source: tests `a_unit_s_terminal_that_ends_refreshes_without_a_toast`, `a_second_tool_waits_for_the_first`
+Status: awaiting confirmation at the trial for one part, the silent wait of a second tool; the rest is settled
