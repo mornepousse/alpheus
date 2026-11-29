@@ -22,12 +22,14 @@ mod common;
 mod fakes;
 
 use common::{GroupChild, Sway, TempDir, center_binary, wtype};
+use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::io::Read;
 use std::os::fd::{FromRawFd, OwnedFd};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -89,11 +91,77 @@ fn peak_rss_kb(pid: u32) -> u64 {
     field_kb(&fs::read_to_string(format!("/proc/{pid}/status")).expect("the surface is still running"), "VmHWM:")
 }
 
-/// The loop's wake-ups so far: `voluntary_ctxt_switches` of the main thread (`/proc/<pid>/status`
-/// is the thread group leader's, where the loop runs).
+/// The process's wake-ups so far: `voluntary_ctxt_switches` summed over every thread
+/// (`/proc/<pid>/task/*/status`), as the daemon's rest tests count. A helper thread that sleeps in a
+/// loop, the worker or the terminal version's 50 ms guard shows here; the leader alone would not.
 fn wakeups(pid: u32) -> u64 {
-    let t = fs::read_to_string(format!("/proc/{pid}/status")).expect("the process is still running");
-    field_kb(&t, "voluntary_ctxt_switches:")
+    fs::read_dir(format!("/proc/{pid}/task"))
+        .expect("the process is still running")
+        .flatten()
+        .map(|t| fs::read_to_string(t.path().join("status")).map_or(0, |s| field_kb(&s, "voluntary_ctxt_switches:")))
+        .sum()
+}
+
+/// `(thread name, wake-ups)` of every thread of `pid`, for the log of a run.
+fn threads(pid: u32) -> Vec<(String, u64)> {
+    let mut all = Vec::new();
+    for t in fs::read_dir(format!("/proc/{pid}/task")).into_iter().flatten().flatten() {
+        let name = fs::read_to_string(t.path().join("comm")).unwrap_or_default().trim_end().to_string();
+        let n = fs::read_to_string(t.path().join("status")).map_or(0, |s| field_kb(&s, "voluntary_ctxt_switches:"));
+        all.push((name, n));
+    }
+    all
+}
+
+/// Every process that descends from `root` right now, through the PPid chains of `/proc/*/stat`
+/// (the executor starts each child in its own process group, so the group says nothing).
+fn descendants(root: u32) -> Vec<u32> {
+    let mut parent = Vec::new();
+    for entry in fs::read_dir("/proc").into_iter().flatten().flatten() {
+        let Some(pid) = entry.file_name().to_str().and_then(|n| n.parse::<u32>().ok()) else { continue };
+        // `pid (comm) S ppid ...`: the comm may hold spaces and parentheses, so cut after the last one.
+        let Ok(stat) = fs::read_to_string(entry.path().join("stat")) else { continue };
+        let ppid = stat.rsplit_once(')').and_then(|(_, rest)| rest.split_whitespace().nth(1)).and_then(|p| p.parse::<u32>().ok());
+        if let Some(ppid) = ppid {
+            parent.push((pid, ppid));
+        }
+    }
+    let mut found = vec![root];
+    let mut i = 0;
+    while i < found.len() {
+        let at = found[i];
+        found.extend(parent.iter().filter(|(_, ppid)| *ppid == at).map(|(pid, _)| *pid));
+        i += 1;
+    }
+    found.remove(0);
+    found
+}
+
+/// A thread that notes every descendant of `root` it sees, every 5 ms, until `finish`.
+struct Spy {
+    stop: Arc<AtomicBool>,
+    seen: thread::JoinHandle<BTreeSet<u32>>,
+}
+
+impl Spy {
+    fn start(root: u32) -> Spy {
+        let stop = Arc::new(AtomicBool::new(false));
+        let flag = stop.clone();
+        let seen = thread::spawn(move || {
+            let mut seen = BTreeSet::new();
+            while !flag.load(Ordering::Relaxed) {
+                seen.extend(descendants(root));
+                thread::sleep(Duration::from_millis(5));
+            }
+            seen
+        });
+        Spy { stop, seen }
+    }
+
+    fn finish(self) -> BTreeSet<u32> {
+        self.stop.store(true, Ordering::Relaxed);
+        self.seen.join().unwrap()
+    }
 }
 
 /// The surface in its own process group on `sway`, started as `alpheus` with no TTY.
@@ -303,11 +371,15 @@ impl Drop for Terminal {
     }
 }
 
-/// The wake-ups of `pid` over `IDLE`.
-fn idle_wakeups(pid: u32) -> u64 {
-    let before = wakeups(pid);
+/// The wake-ups of `pid` over `IDLE`: (every thread, the loop's thread alone).
+fn idle_wakeups(pid: u32) -> (u64, u64) {
+    let main =
+        |pid: u32| fs::read_to_string(format!("/proc/{pid}/task/{pid}/status")).map_or(0, |s| field_kb(&s, "voluntary_ctxt_switches:"));
+    let (before, main_before, each_before) = (wakeups(pid), main(pid), threads(pid));
     thread::sleep(IDLE);
-    wakeups(pid) - before
+    let (after, main_after) = (wakeups(pid), main(pid));
+    println!("threads (name, total so far) before {each_before:?}, after {:?}", threads(pid));
+    (after.saturating_sub(before), main_after.saturating_sub(main_before))
 }
 
 #[test]
@@ -323,25 +395,40 @@ fn center_surface_at_rest_wakes_no_more_than_the_terminal() {
         thread::sleep(Duration::from_millis(20));
     }
     thread::sleep(SETTLE);
-    let terminal_wakeups = idle_wakeups(terminal.pid as u32);
+    let (terminal_wakeups, _) = idle_wakeups(terminal.pid as u32);
     drop(terminal);
 
     let sway = Sway::start("center-wakeups", 1);
     let surface = Surface::start(&sway);
     wait_for_box(&sway);
     thread::sleep(SETTLE);
-    let surface_wakeups = idle_wakeups(surface.pid());
-    // One turn per `TURN` at most, 10 % for the timer's slack, and five for the window's edges (three
-    // runs read 51, 55 and 55 for the surface and 54 for the terminal version, against 50 turns). A
-    // repaint of every turn reads thousands.
+    let (surface_wakeups, loop_wakeups) = idle_wakeups(surface.pid());
+    // The loop's thread: one turn per `TURN` at most, 10 % for the timer's slack, and five for the
+    // window's edges (three runs read 50 to 55). A repaint per turn reads thousands.
     let turns = IDLE.as_millis() / TURN.as_millis();
-    let bound = turns as u64 * 11 / 10 + 5;
-    println!("wake-ups over {IDLE:?} at rest: surface {surface_wakeups}, terminal {terminal_wakeups}, bound {bound}");
-    assert!(surface_wakeups <= bound, "the surface woke {surface_wakeups} times in {IDLE:?}, more than one turn per TURN (+10 %): {bound}");
-    assert!(
-        surface_wakeups <= terminal_wakeups + terminal_wakeups / 10 + 2,
-        "the surface woke {surface_wakeups} times, the terminal version {terminal_wakeups}"
+    let loop_bound = turns as u64 * 11 / 10 + 5;
+    // Every thread: the loop's, plus the worker thread `alpheus-center` shares with the terminal version
+    // (about 17 a second in both). Three runs read 135 to 139; a bound a quarter above the highest. A
+    // helper that wakes every 50 ms adds 100 and fails; a 1 Hz one passes. The terminal's figure, which
+    // carries a 50 ms guard thread of its own, is printed, not asserted: a looser bound decides nothing.
+    const ALL_THREADS_MAX: u64 = 175;
+    println!(
+        "wake-ups over {IDLE:?} at rest: surface {surface_wakeups} (loop thread {loop_wakeups}), terminal {terminal_wakeups}, bounds {ALL_THREADS_MAX} and {loop_bound}"
     );
+    assert!(
+        loop_wakeups <= loop_bound,
+        "the loop woke {loop_wakeups} times in {IDLE:?}, more than one turn per TURN (+10 %): {loop_bound}"
+    );
+    assert!(surface_wakeups <= ALL_THREADS_MAX, "the surface's threads woke {surface_wakeups} times in {IDLE:?}: {ALL_THREADS_MAX}");
+}
+
+/// `TURN` above is the loop's own (`alpheus_center::app::run::TURN`, which this crate does not depend
+/// on): the bound follows it, so the two must agree.
+#[test]
+fn the_turn_here_is_the_loops_turn() {
+    let run = fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../alpheus-center/src/app/run.rs")).unwrap();
+    let line = format!("pub const TURN: Duration = Duration::from_millis({});", TURN.as_millis());
+    assert!(run.contains(&line), "run.rs no longer declares `{line}`: update TURN in this test");
 }
 
 #[test]
@@ -352,10 +439,22 @@ fn center_surface_leaves_nothing_after_close() {
     let mut surface = Surface::start(&sway);
     wait_for_box(&sway);
     let pid = surface.pid();
+    // The tabs' refreshes start tools (each in a process group of its own): every descendant seen
+    // while the box is open and while it closes.
+    let spy = Spy::start(pid);
+    tabs(&sway, TABS, VISIT_MS);
     keys(&sway, &["q"]);
     assert_eq!(surface.exit().and_then(|s| s.code()), Some(0), "q ends the process, successfully");
+    let seen = spy.finish();
     assert!(!Path::new(&format!("/proc/{pid}")).exists(), "our pid is gone");
-    assert!(surface.group_is_empty(), "no child of our group is left");
+    assert!(surface.group_is_empty(), "no process of our group is left");
+    let t = Instant::now();
+    while seen.iter().any(|p| Path::new(&format!("/proc/{p}")).exists()) && t.elapsed() < Duration::from_secs(3) {
+        thread::sleep(Duration::from_millis(50));
+    }
+    let left: Vec<_> = seen.iter().filter(|p| Path::new(&format!("/proc/{p}")).exists()).collect();
+    println!("descendants seen while open: {}", seen.len());
+    assert!(left.is_empty(), "children of the surface outlived it: {left:?}");
     assert!(
         sway.wait_for_screen("HEADLESS-1", |s| (0..s.height)
             .step_by(4)
