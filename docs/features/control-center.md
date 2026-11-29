@@ -57,8 +57,8 @@ connection (at most 65 bytes read from each, only from the same user, a silent w
 file that only the lock tells from a live one: the next start takes the lock and replaces it.
 
 The box stays open when it loses the keyboard focus (another exclusive layer opening over it), as the
-terminal window stays open when unfocused *(a choice of the implementation, to be confirmed by the
-owner)*. The box's frame takes the launcher's border colour *(also to be confirmed by the owner)*.
+terminal window stays open when unfocused. The box's frame takes the launcher's border colour. Both
+were confirmed by the owner at the trial.
 
 A tool that needs a terminal (the per-app mixer, a network or Bluetooth screen, a system unit's
 `systemctl restart` or `reset-failed`) opens in the terminal the launcher uses: `terminal` of
@@ -74,7 +74,7 @@ the box is hidden nothing is polled: the loop sleeps until the terminal's end, a
 signal or a display trial's deadline wakes it. One tool at a time: a second
 request waits until the first has ended. A unit action ends with the tab read again but no
 "Restarted" toast, unlike the terminal version, because the terminal that stays open does not tell
-the surface `systemctl`'s status *(a choice of the implementation, to be confirmed by the owner)*.
+the surface `systemctl`'s status (confirmed by the owner at the trial).
 A stop signal while hidden runs the same close as ever. The instance is freed first, so a start
 during the close (up to two seconds) opens a new box.
 
