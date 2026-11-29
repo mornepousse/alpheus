@@ -8,7 +8,7 @@
 //! See: docs/cli.md (the two programs), docs/features/control-center.md.
 
 use alpheus_center::app::run::parse_options;
-use alpheus_common::fallback::{Fallback, on_failure, stdio_is_tty};
+use alpheus_common::fallback::{Fallback, has_terminal, on_failure};
 use alpheus_surface::instance::{Claim, claim, dir, request_for};
 use alpheus_surface::surface::run::run_surface;
 
@@ -25,7 +25,7 @@ fn main() -> std::io::Result<()> {
     match claim(&dir(), &request_for(&options, tab_given)) {
         Ok(Claim::First(owner)) => match run_surface(options, owner) {
             Ok(()) => Ok(()),
-            Err(_) => match on_failure(stdio_is_tty()) {
+            Err(_) => match on_failure(has_terminal()) {
                 Fallback::Terminal => alpheus_center::app::run::run(options),
                 Fallback::Message => {
                     eprintln!("alpheus-surface: cannot open the control center");

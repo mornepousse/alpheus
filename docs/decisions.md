@@ -2335,8 +2335,10 @@ Date: 2026-11-28 · Source: tests `a_wide_symbol_spans_two_cells`, `a_stale_sock
 `alpheus` is the terminal version and links no Wayland; with no TTY it execs `alpheus-surface`
 (installed next to it, same PID, so a bar's child or a service sees one process). Linking the surface
 into one binary cost the terminal version +0.94 MB of PSS at start for code it never runs; the split
-leaves +72 KB (layout). A TTY always wins over the environment, so a `WAYLAND_DISPLAY` inherited over
-SSH does not open a box.
+leaves +72 KB (layout). A terminal (a TTY on standard input and output, and a controlling terminal) always wins over
+the environment, so a `WAYLAND_DISPLAY` inherited over SSH does not open a box; the controlling
+terminal keeps a compositor started from a VT, whose bound children inherit the VT as stdio, from
+running the terminal version invisibly there (owner-approved 2026-11-29).
 
 Date: 2026-11-28 · Source: tests `the_terminal_binary_does_not_carry_the_surface`, `a_tty_runs_the_terminal_even_with_a_wayland_display`; `docs/measurements.md`
 

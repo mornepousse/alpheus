@@ -2,7 +2,7 @@
 //!
 //! Never:
 //! - read the environment: a `WAYLAND_DISPLAY` inherited over SSH must not turn a terminal into a
-//!   surface, so the choice is the TTY and the flag, nothing else.
+//!   surface, so the choice is the terminal probe and the flag, nothing else.
 //!
 //! The surface is another program, `alpheus-surface`, which `alpheus` execs: the terminal version
 //! carries none of its code (owner's decision, 2026-11-28).
@@ -33,7 +33,8 @@ pub fn parse_cli(args: &[String]) -> Result<Cli, String> {
     Ok(Cli { options: parse_options(&rest)?, terminal })
 }
 
-/// The terminal when asked for or when standard input and output are one; the surface otherwise.
+/// The terminal when asked for or when there is one (`alpheus_common::fallback::has_terminal`); the
+/// surface otherwise.
 pub fn choose(tty: bool, cli: &Cli) -> Mode {
     if cli.terminal || tty { Mode::Terminal } else { Mode::Surface }
 }

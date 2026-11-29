@@ -99,7 +99,9 @@ what the bar runs to open a tab.
 - The terminal program carries none of the surface: `the_terminal_binary_does_not_carry_the_surface`;
   `alpheus-center` stays free of Wayland: `the_tui_does_not_carry_wayland`; the painting core has no
   ratatui or D-Bus: `the_paint_crate_carries_neither_ratatui_nor_dbus`.
-- A TTY always means the terminal version: `a_tty_runs_the_terminal_even_with_a_wayland_display`.
+- A terminal (TTYs on stdin and stdout and a controlling terminal) always means the terminal
+  version: `a_tty_runs_the_terminal_even_with_a_wayland_display`,
+  `a_terminal_needs_a_tty_on_both_streams_and_a_controlling_terminal`.
 - Drawing: `a_wide_symbol_spans_two_cells`, `the_cell_after_a_wide_symbol_paints_no_glyph`,
   `box_cells_shrinks_to_the_output_and_never_exceeds_it`.
 - One instance: `a_stale_socket_without_the_lock_is_replaced`, `every_request_waiting_is_served_in_one_event`,

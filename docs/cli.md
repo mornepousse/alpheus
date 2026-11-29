@@ -13,17 +13,20 @@ alpheus --tab diagnostics --preset <slug>
 
 Opens the control center on the Home tab unless told otherwise. **Which version runs** depends on
 the terminal, never on the environment: when standard input and standard output are both a TTY
-(a terminal, or an SSH session, whatever `WAYLAND_DISPLAY` says), the terminal version runs in it;
-otherwise (started from a compositor binding) it opens as a layer-shell surface. `--terminal` forces
-the terminal version without a TTY.
+**and** the process has a controlling terminal (`/dev/tty` opens: a terminal, or an SSH session,
+whatever `WAYLAND_DISPLAY` says), the terminal version runs in it; otherwise (started from a
+compositor binding) it opens as a layer-shell surface. The second condition matters for a
+compositor started from a VT: its bound children inherit the VT as standard input and output but,
+being session leaders of their own, have no controlling terminal. `--terminal` forces the terminal
+version without a TTY.
 
 There are two programs, and only `alpheus` is typed or bound. `alpheus` is the terminal version and
-carries none of the surface's code. Without a TTY it replaces itself (`exec`: same PID, same process
+carries none of the surface's code. Without a terminal it replaces itself (`exec`: same PID, same process
 group) by `alpheus-surface`, installed next to it (the `PATH` is not searched), with its arguments
 (`--tab`, `--preset`). `alpheus-surface` owns the single-instance lock and the box. When the surface
 cannot start (the program is missing, no Wayland display, no layer-shell) there is no terminal to
 fall back on: `alpheus: the control center surface is not available` (or `alpheus-surface: cannot
-open the control center`) on standard error and exit code 1; with a TTY the terminal version runs
+open the control center`) on standard error and exit code 1; with a terminal the terminal version runs
 instead.
 `<name>` is one of `home`, `sound`, `network`, `bluetooth`, `power`,
 `displays`, `appearance`, `diagnostics` (`theme` is accepted for `appearance`

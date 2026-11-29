@@ -10,13 +10,13 @@
 //! See: docs/cli.md (the options and the exit codes), docs/features/control-center.md.
 
 use alpheus::mode::{Mode, choose, parse_cli, surface_path};
-use alpheus_common::fallback::{Fallback, on_failure, stdio_is_tty};
+use alpheus_common::fallback::{Fallback, has_terminal, on_failure};
 use std::os::unix::process::CommandExt;
 
 fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match parse_cli(&args) {
-        Ok(cli) => match choose(stdio_is_tty(), &cli) {
+        Ok(cli) => match choose(has_terminal(), &cli) {
             Mode::Terminal => alpheus::app::run::run(cli.options),
             Mode::Surface => surface(&cli, &args),
         },
@@ -36,7 +36,7 @@ fn surface(cli: &alpheus::mode::Cli, args: &[String]) -> std::io::Result<()> {
 }
 
 fn unavailable(cli: &alpheus::mode::Cli) -> std::io::Result<()> {
-    match on_failure(stdio_is_tty()) {
+    match on_failure(has_terminal()) {
         Fallback::Terminal => alpheus::app::run::run(cli.options),
         Fallback::Message => {
             // Fixed words: neither a path nor the system's text.
