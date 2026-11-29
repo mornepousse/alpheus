@@ -1,6 +1,7 @@
 # The control center
 
-`alpheus` is the control center: a ratatui program, in a terminal or in its own layer-shell box, with eight tabs (Home, Sound, Network,
+`alpheus` is the control center: a ratatui program, in a terminal or in its own layer-shell box, with
+eight tabs (Home, Sound, Network,
 Bluetooth (BT), Power, Displays, Theme, Diag). This page is written one tab at a time, in the order the
 tabs are brought to the house standard (`docs/STYLE.md`); today it holds the Sound, Network,
 Bluetooth, Power, Home, Displays, Theme and Diag tabs, which is all of them.
@@ -57,7 +58,7 @@ file that only the lock tells from a live one: the next start takes the lock and
 
 The box stays open when it loses the keyboard focus (another exclusive layer opening over it), as the
 terminal window stays open when unfocused *(a choice of the implementation, to be confirmed by the
-owner)*.
+owner)*. The box's frame takes the launcher's border colour *(also to be confirmed by the owner)*.
 
 A tool that needs a terminal (the per-app mixer, a network or Bluetooth screen, a system unit's
 `systemctl restart` or `reset-failed`) opens in the terminal the launcher uses: `terminal` of
@@ -117,8 +118,9 @@ what the bar runs to open a tab.
 The terminal version: +72 KB PSS at start against the build before the surface (layout; anonymous memory
 equal; `alpheus` still needs only libgcc_s, libm and libc). The box, open and painted: about 9 MB PSS
 (8.9 to 9.0), 9.8 to 9.9 MB after every tab and 20 more cycles (anonymous +112 to +132 KB), peak 13.9 MB;
-about 8.1 MB while a tool's terminal runs and the box is hidden; 135 to 139 wake-ups in 5 s at rest over every thread (the loop's
-own 50 to 54, one turn per 100 ms; the terminal version's 236 to 238 include its guard thread); the process is gone once closed. Nothing is resident. The figures are in
+about 8.1 MB while a tool's terminal runs and the box is hidden; 135 to 139 wake-ups in 5 s at rest over
+every thread (the loop's own 50 to 54, one turn per 100 ms; the terminal version's 236 to 238 include its
+guard thread); the process is gone once closed. Nothing is resident. The figures are in
 `docs/measurements.md`.
 
 How it is built: `crates/alpheus-surface/src/surface/` (`window.rs` the Wayland side, `run.rs` the loop,

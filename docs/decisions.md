@@ -2323,7 +2323,7 @@ box on the Overlay layer, so it no longer needs a terminal emulator to exist. It
 instance at a time: a `flock` in `$XDG_RUNTIME_DIR/alpheus` and a Unix socket beside it, so a second
 start toggles the box or switches its tab; the lock alone tells a live socket from a stale one. The
 box repaints in full, only when a turn changed a cell or the window needs it (a configure, a scale
-change): damage tracking would add state for a 87 by 26 grid that costs one pass. The colour table
+change): damage tracking would add state for an 87 by 26 grid that costs one pass. The colour table
 (ratatui colours and modifiers to the theme's RGB) lives with the surface (`colors.rs`), not in the
 painting core, because only the surface knows ratatui. A tool that needs a terminal (the per-app
 mixer, a unit's restart) opens in the launcher's terminal and the box hides meanwhile.
@@ -2357,11 +2357,12 @@ waiting costs nothing; its end, a second start, a stop signal or a display trial
 
 Date: 2026-11-28 · Source: tests `closing_releases_the_running_terminal_without_a_signal`, `a_hidden_loop_has_no_timer_unless_a_trial_counts_down`, `a_hidden_app_does_not_refresh_its_tab`; headless `center_closing_the_box_leaves_the_tool_running`
 
-### The surface's focus loss, the "Restarted" toast and a second tool are implementation choices
+### The surface's focus loss, the "Restarted" toast, a second tool and the frame colour are implementation choices
 
 Focus loss does not close the box; a unit action run through the terminal re-reads the tab without a
 "Restarted" toast (the surface does not see `systemctl`'s status); a second tool request waits silently
-while one runs. All three are to be confirmed by the owner at the trial.
+while one runs; the box's frame takes the launcher's border colour. All four are to be confirmed by the
+owner at the trial.
 
 Date: 2026-11-28 · Source: tests `a_unit_s_terminal_that_ends_refreshes_without_a_toast`, `a_second_tool_waits_for_the_first`
 Status: awaiting confirmation at the trial

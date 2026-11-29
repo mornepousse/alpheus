@@ -19,7 +19,8 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   tab. `Esc` on Home or a click outside closes. A tool that needs a terminal (the mixer, `nmtui`, a
   unit's restart) opens in the launcher's terminal and survives the box. Two programs: `alpheus` links no
   Wayland and execs `alpheus-surface`. Cost: the terminal version +72 KB PSS at start; the box about 9 MB
-  PSS while open, about 137 wake-ups in 5 s over every thread (one turn per 100 ms), nothing resident. The bar's `open_tab` default is now
+  PSS while open, about 137 wake-ups in 5 s over every thread (one turn per 100 ms), nothing resident.
+  The bar's `open_tab` default is now
   `alpheus --tab {tab}` (no terminal). Moving the compositor binds to `alpheus` is yours to do.
   [Page](docs/features/control-center.md),
   [decisions](docs/decisions.md#the-control-center-paints-its-ratatui-buffer-on-a-layer-surface-through-the-shared-painter).

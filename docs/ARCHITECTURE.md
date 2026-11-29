@@ -145,7 +145,7 @@ starts the worker (`worker::spawn_with`) and loops: send the requests the `App` 
 Without a TTY `alpheus` execs `alpheus-surface` (`crates/alpheus-surface/src/main.rs`), which takes the
 instance lock and runs the same `turn` of `alpheus-center` through a calloop loop. One key in the
 surface: the compositor sends it to the box's layer surface (exclusive keyboard); `window.rs` has xkbcommon
-turn it into a key event (a repeat is flagged); `input.rs` hands it to `esc_closes` and then `App::on_key`;
+turn it into a key event (a repeat is flagged); `input.rs` turns it into an `Input`, the turn in `run.rs` asks `esc_closes` and then hands it to `App::on_key`;
 the turn then sends the worker the requests, draws (`ui::render` into a ratatui buffer) and, only if a cell
 changed, `backend.rs` paints the buffer into a shm buffer with `alpheus-paint` (colours from `colors.rs`)
 and commits it; the worker's answers and the tick follow, then the loop sleeps up to 100 ms.
