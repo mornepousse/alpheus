@@ -17,6 +17,7 @@ fn a_tty_runs_the_terminal_even_with_a_wayland_display() {
     unsafe { std::env::set_var("WAYLAND_DISPLAY", "wayland-test") };
     assert_eq!(choose(true, &cli(&[])), Mode::Terminal);
     assert_eq!(choose(false, &cli(&[])), Mode::Surface);
+    // SAFETY: as above.
     unsafe { std::env::remove_var("WAYLAND_DISPLAY") };
 }
 
