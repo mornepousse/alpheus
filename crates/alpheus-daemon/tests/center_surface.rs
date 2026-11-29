@@ -116,10 +116,17 @@ impl Center {
 
     /// The command, its environment cleared and made of this test's own directories.
     fn command(sway: &Sway) -> Command {
+        Center::command_with(sway, Some(COLORS))
+    }
+
+    /// As `command`, with `colors` as the theme's colours file; None leaves the default theme.
+    fn command_with(sway: &Sway, colors: Option<&str>) -> Command {
         let home = &sway.runtime;
         let config = home.join("config/alpheus");
         fs::create_dir_all(&config).unwrap();
-        fs::write(config.join("colors.toml"), COLORS).unwrap();
+        if let Some(colors) = colors {
+            fs::write(config.join("colors.toml"), colors).unwrap();
+        }
         let bin = home.join("bin");
         fakes::fake_tools(&bin);
         fake_terminal(&bin);
@@ -568,5 +575,36 @@ fn center_a_pointer_drag_follows_the_slider() {
     let volume = |l: &String| l.rsplit(' ').next().and_then(|v| v.trim_end_matches('%').parse::<f32>().ok()).expect("a volume");
     let levels: Vec<f32> = writes.iter().map(volume).collect();
     assert!(levels.windows(2).all(|w| w[0] <= w[1]) && levels[0] < levels[levels.len() - 1], "rising with the pointer: {writes:?}");
+    center.end();
+}
+
+/// The picture of the box for the docs (`docs/images/control-center-surface.png`): the default
+/// theme, the fake tools' anonymised data, nothing of the session. It always writes the PNG into the
+/// test's own run directory and checks it; with `ALPHEUS_DOCS_IMAGE=<file>` it also copies it there.
+#[test]
+#[ignore = "headless sway and grim (nix develop)"]
+fn center_a_picture_of_the_box_for_the_docs() {
+    let sway = Sway::start("center-picture", 1);
+    let center = Center { child: GroupChild::spawn(&mut Center::command_with(&sway, None)) };
+    let e = expected();
+    let (x, y) = wait_for_box(&sway, &e);
+    let picture = sway.runtime.join("center.png");
+    let region = format!("{x},{y} {}x{}", e.size.0, e.size.1);
+    let grim = Command::new("grim")
+        .env_clear()
+        .env("PATH", env::var_os("PATH").unwrap_or_default())
+        .env("XDG_RUNTIME_DIR", &sway.runtime)
+        .env("WAYLAND_DISPLAY", &sway.wayland)
+        .args(["-t", "png", "-g", &region])
+        .arg(&picture)
+        .status()
+        .unwrap();
+    assert!(grim.success(), "grim wrote the picture");
+    let png = fs::read(&picture).unwrap();
+    assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+    assert_eq!(u32::from_be_bytes(png[16..20].try_into().unwrap()), e.size.0, "the picture is the box's width");
+    if let Some(to) = env::var_os("ALPHEUS_DOCS_IMAGE") {
+        fs::copy(&picture, to).unwrap();
+    }
     center.end();
 }

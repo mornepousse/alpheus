@@ -12,7 +12,9 @@ does not need and wakes up for nothing at rest. Mouse and keyboard everywhere.
 
 ![The quick settings panel: volume and output, brightness, microphone, do-not-disturb, power profile, keep-awake, night light, session buttons (fictional data, real font, default theme (catppuccin, dark), zoomed ×2)](docs/images/quick.png)
 
-![The control center's Home dashboard at 87×26, catppuccin dark, sample data](docs/images/control-center-home.png)
+![The control center's surface, opened by a key binding: the Home dashboard in a layer-shell box, catppuccin dark, fictional data, real font](docs/images/control-center-surface.png)
+
+![The terminal version of the control center (run from a terminal), Home dashboard at 87×26, catppuccin dark, sample data](docs/images/control-center-home.png)
 
 ## Status
 
