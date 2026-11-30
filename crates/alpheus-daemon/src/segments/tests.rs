@@ -1082,27 +1082,25 @@ fn the_shield_glyph_shows_only_while_on() {
 }
 
 #[test]
-fn short_layout_takes_the_letters_in_parentheses() {
-    assert_eq!(short_layout("English (US)"), "us");
-    assert_eq!(short_layout("German (CH)"), "ch");
-    assert_eq!(short_layout("Serbian (SRB)"), "srb", "three letters too");
-}
-
-#[test]
-fn short_layout_falls_back_to_the_first_two_letters() {
-    assert_eq!(short_layout("French (AZERTY)"), "fr", "more than three letters in parentheses");
-    assert_eq!(short_layout("English (Dvorak)"), "en");
-    assert_eq!(short_layout("Russian"), "ru");
-    assert_eq!(short_layout("English (U)"), "en", "fewer than two letters in parentheses");
-    assert_eq!(short_layout("English (U.S.)"), "en", "only ASCII letters count");
-}
-
-#[test]
-fn short_layout_of_an_empty_or_symbol_name() {
-    assert_eq!(short_layout(""), "");
-    assert_eq!(short_layout("(é)"), "(é");
-    assert_eq!(short_layout("É"), "é");
-    assert_eq!(short_layout("Ελληνικά"), "ελ", "characters, never bytes");
+fn short_layout_names() {
+    // (long name, short form, what it shows)
+    let names = [
+        ("English (US)", "us", "the letters in parentheses"),
+        ("German (CH)", "ch", "the letters in parentheses"),
+        ("Serbian (SRB)", "srb", "three letters too"),
+        ("French (AZERTY)", "fr", "more than three letters in parentheses: the first two of the name"),
+        ("English (Dvorak)", "en", "more than three letters in parentheses: the first two of the name"),
+        ("Russian", "ru", "no parentheses: the first two letters"),
+        ("English (U)", "en", "fewer than two letters in parentheses"),
+        ("English (U.S.)", "en", "only ASCII letters count"),
+        ("", "", "an empty name"),
+        ("(é)", "(é", "a symbol name"),
+        ("É", "é", "a lone capital"),
+        ("Ελληνικά", "ελ", "characters, never bytes"),
+    ];
+    for (name, short, why) in names {
+        assert_eq!(short_layout(name), short, "{name:?}: {why}");
+    }
 }
 
 fn kb(layout: Option<&str>, mode: Option<&str>) -> Feed<CompositorState> {
