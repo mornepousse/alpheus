@@ -4,6 +4,9 @@
 //! `cargo test -p alpheus-daemon --test headless_session -- --ignored --test-threads=1`.
 
 mod common;
+#[path = "headless_session/shared.rs"]
+mod shared;
+use shared::*;
 
 use alpheus_common::displays::wire::{self, Snapshot, Status, TrialEnd, TrialState};
 use alpheus_common::displays::{Active, Mode, Scale, Step};
@@ -515,30 +518,11 @@ fn tools_panel_rest(name: &str, wallpaper: bool) {
 // Each test names only fake scripts (never a real tool). Assertions are recorders and log lines,
 // never drawn text (the rows are pinned by the view's snapshots).
 
-/// An executable `<runtime>/bin/<name>` with `body` (after the shebang); returns its path.
-fn tools_script(sway: &Sway, name: &str, body: &str) -> PathBuf {
-    let bin = sway.runtime.join("bin");
-    std::fs::create_dir_all(&bin).unwrap();
-    let path = bin.join(name);
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-    path
-}
-
 /// A daemon on the Sway-less default (fake Hyprland) with this launcher.toml.
 fn tools_daemon(name: &str, launcher_toml: &str) -> (Sway, FakeHyprland, Daemon) {
     let (sway, hypr, d) = boot(name, 1, &DaemonOptions { launcher_toml: Some(launcher_toml), ..DaemonOptions::default() });
     ready(&d);
     (sway, hypr, d)
-}
-
-/// `--tools` once more, the `n`th box of the test shown, then wtype's `args` (its own 300 ms start).
-fn tools_open_and_type(sway: &Sway, d: &Daemon, n: usize, args: &[&str]) {
-    assert_eq!(launcher(sway, &Request::Tools), Reply::Done);
-    assert!(d.wait_for_count(SHOWN, n, DELAY), "{:?}", d.log());
-    let mut all = vec!["-s", "300"];
-    all.extend_from_slice(args);
-    assert!(wtype(sway, &all).success());
 }
 
 /// `--tools` opens with no scan; a second one inside the debounce changes nothing, one past it
@@ -769,35 +753,6 @@ fn tools_choices_cmd_filters_and_runs() {
     tools_open_and_type(&sway, &d, 2, &["-k", "Return", "-s", "800", "-k", "Escape"]);
     assert!(wait_until(|| runs() == 2), "the command runs at each drill-in: {:?}", d.log());
     assert!(d.log().iter().all(|l| !l.contains("two three")), "never a line in the log: {:?}", d.log());
-}
-
-/// A folder of two empty images and a fake setter on the private `PATH` (never a real one): each
-/// start appends its arguments to `<runtime>/setter-argv`, then a `--` line, and its PID to
-/// `<runtime>/setter-pids`, then sleeps as swaybg would. Returns the daemon's launcher.toml.
-fn wallpaper_setup(sway: &Sway) -> String {
-    let walls = sway.runtime.join("walls");
-    std::fs::create_dir_all(&walls).unwrap();
-    for f in ["a.png", "b.png"] {
-        std::fs::write(walls.join(f), b"").unwrap();
-    }
-    let (argv, pids) = (sway.runtime.join("setter-argv"), sway.runtime.join("setter-pids"));
-    tools_script(
-        sway,
-        "fake-setter",
-        &format!(
-            "for a in \"$@\"; do printf '%s\\n' \"$a\"; done >> '{}'\nprintf '%s\\n' '--' >> '{}'\necho $$ >> '{}'\nexec sleep 600",
-            argv.display(),
-            argv.display(),
-            pids.display()
-        ),
-    );
-    format!("[wallpaper]\ndir = \"{}\"\nset = [\"fake-setter\", \"-i\", \"{{file}}\"]\n", walls.display())
-}
-
-/// The fake setter's starts, one `Vec` of arguments each, in order.
-fn setter_starts(sway: &Sway) -> Vec<Vec<String>> {
-    let text = std::fs::read_to_string(sway.runtime.join("setter-argv")).unwrap_or_default();
-    text.split("--\n").filter(|c| !c.is_empty()).map(|c| c.lines().map(String::from).collect()).collect()
 }
 
 /// The PIDs the fake setter wrote (its own processes: the only ones this test reads).
@@ -1602,20 +1557,6 @@ fn a_closed_session_bus_empties_the_tray_once() {
     assert_eq!(d.exit(Duration::from_millis(100)), None, "the daemon alive: {log:?}");
 }
 
-/// A bar with the tray first (its first icon at cell 1, x ≈ 12 px) and the clock last (right end),
-/// on a private session bus; one KDE-like fake item.
-fn tray_bar(name: &str, extra: &str) -> (PrivateBus, Sway, FakeHyprland, Daemon, FakeItem) {
-    let bus = PrivateBus::start(name);
-    let (sway, hypr) = compositor(name, 1);
-    let toml = format!("modules = [\"tray\", \"clock\"]\n{extra}");
-    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(&toml), session_bus: Some(&bus.address), ..DaemonOptions::default() });
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    let item = FakeItem::start(&bus, Spec::kde(1));
-    // Registered, its eight Gets answered, the bar redrawn: well under a second on the private bus.
-    thread::sleep(Duration::from_secs(1));
-    (bus, sway, hypr, d, item)
-}
-
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn a_tooltip_appears_after_half_a_second_and_goes_on_leave() {
@@ -1844,30 +1785,6 @@ fn entry_id(menu: &FakeMenu, label: &str) -> i32 {
         })
     }
     find(&menu.root, label).unwrap_or_else(|| panic!("no {label:?} in {menu:?}"))
-}
-
-/// A KDE-like fake whose menu is FakeMenu::sample(): "Open" (selected at open), "Mute", "Low",
-/// "High", a separator, "Disabled", a hidden entry, "More" (two children, fetched on demand).
-fn menu_bar(name: &str) -> (PrivateBus, Sway, FakeHyprland, Daemon, FakeItem) {
-    let bus = PrivateBus::start(name);
-    let (sway, hypr) = compositor(name, 1);
-    let toml = "modules = [\"tray\", \"clock\"]\n";
-    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(toml), session_bus: Some(&bus.address), ..DaemonOptions::default() });
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    let mut spec = Spec::kde(1);
-    spec.menu = Some(FakeMenu::sample());
-    let item = FakeItem::start(&bus, spec);
-    thread::sleep(Duration::from_secs(1)); // registered, read, drawn
-    (bus, sway, hypr, d, item)
-}
-
-/// Keys typed after wtype's keyboard appeared (the bar's surface takes it).
-fn keys(sway: &Sway, names: &[&str]) {
-    let mut args = vec!["-s", "300"];
-    for n in names {
-        args.extend(["-k", n]);
-    }
-    assert!(wtype(sway, &args).success());
 }
 
 #[test]
@@ -2266,16 +2183,6 @@ fn the_menu_closes_when_its_path_changes_under_it() {
     assert!(d.wait_for("tray: menu session closed", DELAY), "{:?}", d.log());
 }
 
-/// A bar with only the clock (cells 1 to ~16 of HEADLESS-1, from x ≈ 8 px), and `extra` bar.toml lines.
-fn clock_bar(name: &str, extra: &str) -> (Sway, FakeHyprland, Daemon) {
-    let (sway, hypr) = compositor(name, 1);
-    let toml = format!("modules = [\"clock\"]\n{extra}");
-    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(&toml), ..DaemonOptions::default() });
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    thread::sleep(Duration::from_millis(300)); // configured and drawn
-    (sway, hypr, d)
-}
-
 /// `[bindings.clock] right = [recorder, "{output}"]`: a right click on the clock runs the recorder
 /// with the bar's connector, one argument, nothing logged of it; the left click keeps the calendar.
 #[test]
@@ -2408,13 +2315,6 @@ fn a_click_elsewhere_closes_it_and_leaves_no_timer() {
     assert_no_spin(d.main_thread_cpu_ticks() - ticks, Duration::from_secs(5), "after the calendar");
 }
 
-/// The bar still runs a second later, and never panicked: a debug build's panic takes a while to
-/// print its backtrace before the abort, so the log is checked too.
-fn survives(d: &mut Daemon, after: &str) {
-    assert_eq!(d.exit(Duration::from_millis(1000)), None, "the bar died after {after}: {:?}", d.log());
-    assert!(!d.log().iter().any(|l| l.contains("panicked")), "the bar panicked after {after}: {:?}", d.log());
-}
-
 /// The crash of 2026-10-06 and 2026-10-09: "RefCell already borrowed" in calloop, then an abort):
 /// a key that repeats (any letter, Right…) arms SCTK's repeat timer; once its delay has passed,
 /// the timer is gone but its token stays in the keyboard's data. The keyboard released after that,
@@ -2533,45 +2433,6 @@ fn a_tray_menu_replaces_the_calendar() {
     assert!(d.log().iter().any(|l| l.contains("popup closed (outside click)")), "{:?}", d.log());
     keys(&sway, &["Escape"]);
     assert!(d.wait_for("popup closed (escape)", DELAY), "{:?}", d.log());
-}
-
-/// The bar alone with its clock: its left edge is plain background.
-const CLOCK_BAR: &str = "modules = [\"clock\"]\n";
-/// A pixel of the bar's plain background on HEADLESS-1, far from the clock.
-const BAR_BACKGROUND: (u32, u32) = (2, 2);
-/// The clock of a bar with only that module sits at the left edge (as `clock_bar`'s click at x = 40).
-const CLOCK_AT: (u32, u32) = (40, 10);
-
-fn rgb(c: Rgb) -> [u8; 3] {
-    [c.0, c.1, c.2]
-}
-
-fn bar_bg(theme: &str) -> [u8; 3] {
-    rgb(preset(theme).unwrap().dark.bar_bg)
-}
-
-fn popup_bg(theme: &str) -> [u8; 3] {
-    rgb(preset(theme).unwrap().dark.popup_bg)
-}
-
-/// A column of pixels, top to bottom.
-fn column(s: &Ppm, x: u32) -> Vec<[u8; 3]> {
-    (0..s.height).filter_map(|y| s.at(x, y)).collect()
-}
-
-/// A bar on catppuccin dark, painted (its background checked), its config directory returned.
-fn theme_bar(name: &str) -> (Sway, FakeHyprland, Daemon, PathBuf) {
-    let (sway, hypr) = compositor(name, 1);
-    let config = sway.runtime.join("config/alpheus");
-    std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
-    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(CLOCK_BAR), ..DaemonOptions::default() });
-    assert!(d.wait_for("theme: catppuccin, dark", DELAY), "{:?}", d.log());
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    let (x, y) = BAR_BACKGROUND;
-    let mocha = bar_bg("catppuccin");
-    assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(x, y) == Some(mocha)), "never on Mantle: {:?}", d.log());
-    (sway, hypr, d, config)
 }
 
 /// A wake-up is the loop blocking then running again: a voluntary switch. Involuntary ones are
@@ -2752,46 +2613,6 @@ fn a_truncated_colour_file_keeps_the_colours_until_the_full_one() {
     assert_eq!(d.count("theme reloaded:"), reloads + 1, "one repaint for the truncated-then-full pair: {:?}", d.log());
     assert_eq!(d.count("invalid colors.toml"), 1, "the bad file logged once: {:?}", d.log());
     assert_eq!(d.count("keeping the current colours"), 1, "{:?}", d.log());
-}
-
-/// The bar's middle row (22 px high by default).
-const MIDDLE: u32 = 11;
-
-/// Polls `ok` for 10 s at most.
-fn wait_until(ok: impl Fn() -> bool) -> bool {
-    let t = Instant::now();
-    while t.elapsed() < DELAY {
-        if ok() {
-            return true;
-        }
-        thread::sleep(Duration::from_millis(50));
-    }
-    false
-}
-
-/// A bar on catppuccin dark holding only the clock, at the left edge. Also returns
-/// what the compositor draws where the bar's right end will be, read BEFORE the bar exists: what a
-/// transparent pixel there must show (grim drops alpha, and there is no swaybg in these tests).
-fn shape_bar(name: &str) -> (Sway, FakeHyprland, Daemon, PathBuf, [u8; 3]) {
-    let sway = Sway::start(name, 1);
-    let t = Instant::now();
-    let behind = loop {
-        if let Some(p) = sway.screenshot("HEADLESS-1").and_then(|s| s.at(s.width - 20, MIDDLE)) {
-            break p;
-        }
-        assert!(t.elapsed() < DELAY, "grim never read the empty output");
-        thread::sleep(Duration::from_millis(50));
-    };
-    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let config = sway.runtime.join("config/alpheus");
-    std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
-    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(CLOCK_BAR), ..DaemonOptions::default() });
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    let mocha = bar_bg("catppuccin");
-    assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(s.width - 20, MIDDLE) == Some(mocha)), "flat, end to end: {:?}", d.log());
-    assert_ne!(behind, mocha, "the checks bite only if the compositor's background differs from bar_bg");
-    (sway, hypr, d, config, behind)
 }
 
 #[test]
@@ -2987,13 +2808,6 @@ fn switching_to_auto_turns_the_bar_light_and_the_mode_file_follows() {
     assert_eq!(perms, 0o700, "owner-only");
 }
 
-/// A legacy wallpaper colour file whose `bg` (the bar's background) is `bg`.
-fn wallpaper(bg: &str) -> String {
-    format!(
-        "bg = \"{bg}\"\nfg = \"#e0e0e0\"\naccent = \"#ffaa00\"\nmuted = \"#808080\"\nsurface = \"#203040\"\nerror = \"#ff5555\"\nok = \"#55ff55\"\n"
-    )
-}
-
 /// An empty theme.toml left on purpose means the defaults: at startup with no line about it, and on
 /// a reload the colour files are still read, so matugen's next wallpaper repaints the bar.
 #[test]
@@ -3084,61 +2898,6 @@ fn a_late_portal_paints_dark_first_then_light() {
     assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(x, y) == Some(light)), "{:?}", d.log());
     assert!(wait_for_mode_file(&sway, "light\n"), "{:?}", mode_file(&sway));
     assert_eq!(d.count("appearance: no portal"), 0, "1 s is within the 2 s deadline: {:?}", d.log());
-}
-
-/// How many connections `pid` holds on `bus`, as the bus driver sees them (each unique name's process).
-fn connections_of(bus: &PrivateBus, pid: u32) -> usize {
-    let peer = Peer::connect(bus);
-    let call = |member: &str| {
-        dbus::Message::new_method_call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", member).unwrap()
-    };
-    let names: Vec<String> = peer.call(call("ListNames")).unwrap().read1().unwrap();
-    names
-        .iter()
-        .filter(|n| n.starts_with(':'))
-        .filter(|n| {
-            // `String::as_str`, not `RefArg::as_str` (in scope here), which gives an Option.
-            let m = call("GetConnectionUnixProcessID").append1(String::as_str(n));
-            peer.call(m).ok().and_then(|r| r.read1::<u32>().ok()) == Some(pid)
-        })
-        .count()
-}
-
-/// The media module at the left of the bar (`modules`), on a private session bus, with one fake
-/// player playing "Harbor Lights" (fictional) started before the daemon; `theme` written to
-/// theme.toml when given.
-fn media_daemon(name: &str, modules: &str, theme: Option<&str>) -> (PrivateBus, Sway, FakeHyprland, Daemon, FakePlayer) {
-    let (bus, sway, hypr, d, player, ()) = media_daemon_with(name, modules, theme, |_| ());
-    (bus, sway, hypr, d, player)
-}
-
-/// `media_daemon`, with `before` run on the bus once the player is up and before the daemon starts
-/// (a peer the daemon must find there, like the portal); its result is handed back last.
-fn media_daemon_with<T>(
-    name: &str,
-    modules: &str,
-    theme: Option<&str>,
-    before: impl FnOnce(&PrivateBus) -> T,
-) -> (PrivateBus, Sway, FakeHyprland, Daemon, FakePlayer, T) {
-    let bus = PrivateBus::start(name);
-    let player = FakePlayer::start(&bus, PlayerSpec::playing("tidewave", "Harbor Lights"));
-    let extra = before(&bus);
-    let (sway, hypr) = compositor(name, 1);
-    if let Some(text) = theme {
-        let config = sway.runtime.join("config/alpheus");
-        std::fs::create_dir_all(&config).unwrap();
-        std::fs::write(config.join("theme.toml"), text).unwrap();
-    }
-    let d =
-        start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(modules), session_bus: Some(&bus.address), ..DaemonOptions::default() });
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    (bus, sway, hypr, d, player, extra)
-}
-
-/// The pixels of the media module at the bar's left edge ("▶ Harbor Lights", cells 1 to 16 at
-/// ≈ 8.4 px), the clock's cells left out.
-fn media_cells(s: &Ppm) -> Vec<[u8; 3]> {
-    (2..20).flat_map(|y| (8..130).map(move |x| (x, y))).filter_map(|(x, y)| s.at(x, y)).collect()
 }
 
 const MEDIA_LINK_BAR: &str = "modules = [\"media\", \"clock\"]\n";
@@ -3306,84 +3065,12 @@ fn media_bar(name: &str, outputs: u32, extra: &[&str]) -> (PrivateBus, Sway, Fak
     (bus, sway, hypr, d, players)
 }
 
-/// The pixels of the media popup's title row (row 0, its 30 content cells), hung from MEDIA_AT.
-fn popup_title(s: &Ppm) -> Vec<[u8; 3]> {
-    let ((x0, y), (x1, _)) = (popup_cell(0, 1, 0), popup_cell(0, 30, 0));
-    (y - 8..y + 8).flat_map(|y| (x0 - 4..x1 + 4).map(move |x| (x, y))).filter_map(|(x, y)| s.at(x, y)).collect()
-}
-
 /// How many pixels of the popup's row `row` differ from its first pixel (the background): zero for a
 /// row with nothing drawn.
 fn popup_row_ink(s: &Ppm, row: u32) -> usize {
     let ((x0, y), (x1, _)) = (popup_cell(0, 1, row), popup_cell(0, 30, row));
     let px: Vec<[u8; 3]> = (y - 8..y + 8).flat_map(|y| (x0..x1).map(move |x| (x, y))).filter_map(|(x, y)| s.at(x, y)).collect();
     px.first().map_or(0, |bg| px.iter().filter(|p| *p != bg).count())
-}
-
-/// Waits until the media popup is on screen: its title row drawn in the accent (catppuccin dark).
-/// "media popup shown" is logged when the popup is asked for, before the compositor's configure
-/// and the first buffer that maps it; a click in that gap lands on no surface, and sway ends the
-/// grab ("popup closed (dismissed)"). A click meant for the popup waits for this.
-fn wait_for_the_popup_drawn(sway: &Sway, d: &Daemon) {
-    let accent = rgb(preset("catppuccin").unwrap().dark.accent);
-    assert!(sway.wait_for_screen("HEADLESS-1", |s| popup_title(s).contains(&accent)), "the popup drawn: {:?}", d.log());
-}
-
-/// Layout coordinates of the popup's cell (column, row) on a bar whose media zone starts at cell 1 at
-/// x = `bar_x`: the popup hangs from that cell (≈ 8 px), under the 22 px bar, its frame ≈ 4 px at the
-/// sides and ≈ 7 px at the top, ≈ 8.4 px cells, 22 px rows. The middle of the cell: a few px of
-/// error in these estimates still lands in it (a button takes 5 cells, a row 22 px).
-fn popup_cell(bar_x: u32, column: u32, row: u32) -> (u32, u32) {
-    (bar_x + 8 + 4 + (column * 84 + 42) / 10, 22 + 7 + row * 22 + 11)
-}
-
-/// Waits until the minute's turn (the clock's redraw, one per bar) is neither about to come nor
-/// just past: seconds 2 to 50.
-fn away_from_the_minute() {
-    while !(2..=50).contains(&alpheus_daemon::clock::LocalTime::now().0.second) {
-        thread::sleep(Duration::from_millis(200));
-    }
-}
-
-/// The loop thread's wake-ups and CPU ticks over 5 s, away from the minute's turn (the clock is the
-/// bar's only other timer).
-fn activity_over_5_s(d: &Daemon) -> (u64, u64) {
-    away_from_the_minute();
-    thread::sleep(Duration::from_millis(300));
-    let (before, ticks) = (d.main_thread_wakeups(), d.main_thread_cpu_ticks());
-    thread::sleep(Duration::from_secs(5));
-    (d.main_thread_wakeups().saturating_sub(before), d.main_thread_cpu_ticks().saturating_sub(ticks))
-}
-
-/// The loop thread's wake-ups over 5 s while something ticks.
-fn wakeups_over_5_s(d: &Daemon) -> u64 {
-    activity_over_5_s(d).0
-}
-
-/// The loop thread's wake-ups over 5 s at rest, its CPU checked too: a busy spin makes no wake-up.
-fn rest_over_5_s(d: &Daemon) -> u64 {
-    let (wakeups, ticks) = activity_over_5_s(d);
-    assert_no_spin(ticks, Duration::from_secs(5), "the loop thread");
-    wakeups
-}
-
-/// Fails with `why` (and the log) when the loop woke or spun over the next 5 s, away from the minute's turn.
-fn assert_at_rest(d: &Daemon, why: &str) {
-    let wakeups = rest_over_5_s(d);
-    assert_eq!(wakeups, 0, "the loop woke {wakeups} times: {why}: {:?}", d.log());
-}
-
-/// The loop's wake-ups while `player` broadcasts five Seeked over 1.5 s: none once the popup closed,
-/// since the bar's Seeked match rule goes with it (the bus then delivers it nothing).
-fn wakeups_over_seeked(d: &Daemon, player: &FakePlayer) -> u64 {
-    away_from_the_minute();
-    let (before, ticks) = (d.main_thread_wakeups(), d.main_thread_cpu_ticks());
-    for us in 1..=5 {
-        player.seeked(us * 1_000_000);
-        thread::sleep(Duration::from_millis(300));
-    }
-    assert_no_spin(d.main_thread_cpu_ticks().saturating_sub(ticks), Duration::from_millis(1500), "the loop thread");
-    d.main_thread_wakeups().saturating_sub(before)
 }
 
 #[test]
@@ -3569,23 +3256,6 @@ fn a_restyle_closes_the_media_popup_on_the_second_output_once() {
 
 // ---- The bell ----
 
-const BELL_BAR: &str = "modules = [\"notifications\", \"clock\"]\n";
-/// Inside the bell on a bar whose first module is `notifications` (cell 1, ≈ 8.4 px a cell): the
-/// status block starts at the left edge when there is no workspace or window module, as the tray's
-/// icon at (12, 10) does in the tray tests.
-const BELL_AT: (u32, u32) = (12, 10);
-
-/// The bell alone on the bar (or `modules`), on a private session bus; `before` runs on the bus
-/// before the daemon starts (a mako already holding the name).
-fn bell_daemon<T>(name: &str, modules: &str, before: impl FnOnce(&PrivateBus) -> T) -> (PrivateBus, Sway, FakeHyprland, Daemon, T) {
-    let bus = PrivateBus::start(name);
-    let extra = before(&bus);
-    let (sway, hypr, d) =
-        boot(name, 1, &DaemonOptions { bar_toml: Some(modules), session_bus: Some(&bus.address), ..DaemonOptions::default() });
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    (bus, sway, hypr, d, extra)
-}
-
 /// The pid behind a unique name on `bus`.
 fn pid_of(bus: &PrivateBus, unique: &str) -> Option<u32> {
     let peer = Peer::connect(bus);
@@ -3682,10 +3352,6 @@ fn dnd_from_alpheus_launch_is_saved_shown_and_restored() {
     let options = DaemonOptions { bar_toml: Some(BELL_BAR), session_bus: Some(&bus.address), ..DaemonOptions::default() };
     let d = start_daemon_with(&sway, &options);
     assert!(d.wait_for("bell: dnd on", DELAY), "restored at the next start: {:?}", d.log());
-}
-
-fn unix_now() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()
 }
 
 /// The bell bar on a private bus, started after `text` was written to the do-not-disturb file.
@@ -3827,38 +3493,6 @@ fn the_bells_middle_click_toggles_do_not_disturb() {
 }
 
 // ---- The bubbles ----
-
-/// Waits (10 s at most) until `org.freedesktop.Notifications` has an owner on `bus`: the daemon serves.
-fn wait_for_the_server(bus: &PrivateBus) {
-    let peer = Peer::connect(bus);
-    let t = Instant::now();
-    loop {
-        let m = dbus::Message::new_method_call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner")
-            .unwrap()
-            .append1("org.freedesktop.Notifications");
-        if peer.call(m).unwrap().read1::<bool>().unwrap() {
-            return;
-        }
-        assert!(t.elapsed() < DELAY, "the daemon never took org.freedesktop.Notifications");
-        thread::sleep(Duration::from_millis(20));
-    }
-}
-
-/// Do-not-disturb on before the daemon starts: the empty file `$XDG_STATE_HOME/alpheus/dnd` (the
-/// harness points `XDG_STATE_HOME` at `<runtime>/state`).
-fn dnd_on_before_start(sway: &Sway) {
-    write_dnd_file(sway, "");
-}
-
-/// The same with `text` in the file (`until <unix>\n`, `sharing\n`).
-fn write_dnd_file(sway: &Sway, text: &str) {
-    let dir = sway.runtime.join("state/alpheus");
-    std::fs::create_dir_all(&dir).unwrap();
-    for d in [sway.runtime.join("state"), dir.clone()] {
-        std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700)).unwrap();
-    }
-    std::fs::write(dir.join("dnd"), text).unwrap();
-}
 
 /// The bell bar on catppuccin dark, serving notifications, a client connected. `on_headless`: the
 /// fake Hyprland's outputs renamed after sway's, its focused one HEADLESS-2; otherwise its focused
@@ -4507,57 +4141,6 @@ fn a_pw_dump_send_above_pipe_buf_fails_clearly() {
 // ---- The OSD. The fake pw-dump is `Fifo`; the backlight a fake tree
 // under the test's runtime directory, never /sys. ----
 
-/// The OSD's tests' bar: the volume (its sound source), the OSD, the clock. `extra`: more `[osd]`
-/// lines.
-fn osd_bar(sway: &Sway, extra: &str) -> String {
-    format!(
-        "modules = [\"workspaces\", \"volume\", \"osd\", \"clock\"]\n[osd]\nbacklight_dir = \"{}\"\n{extra}",
-        sway.runtime.join("backlight").display()
-    )
-}
-
-/// After the baseline, past the start-up grace (1 s).
-const GRACE_OVER: Duration = Duration::from_millis(1300);
-
-/// A daemon on `outputs` headless outputs (the fixture's focus on HEADLESS-2 when there are two),
-/// catppuccin dark, the `Fifo` fake pw-dump. Returned once the OSD took its sound baseline and the
-/// grace is over. `before`: what the test puts in place first (a fake backlight).
-fn osd_daemon(name: &str, outputs: u32, extra: &str, before: impl FnOnce(&Sway)) -> (Sway, FakeHyprland, Daemon) {
-    let sway = Sway::start(name, outputs);
-    let hypr = FakeHyprland::start_on_headless(&sway.runtime, SIGNATURE);
-    let config = sway.runtime.join("config/alpheus");
-    std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
-    before(&sway);
-    let toml = osd_bar(&sway, extra);
-    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(&toml), pw_dump: PwDump::Fifo, ..DaemonOptions::default() });
-    assert!(d.wait_for(&format!("bar placed on HEADLESS-{outputs}"), DELAY), "{:?}", d.log());
-    assert!(d.wait_for("osd: sound baseline", DELAY), "{:?}", d.log());
-    thread::sleep(GRACE_OVER);
-    (sway, hypr, d)
-}
-
-/// The pill on `s` in the colour `bg`: its gap to the bottom edge (px below its last background
-/// row, down the output's centre column) and its leftmost and rightmost background pixels 3 px
-/// above that row (inside its bottom inset, where no glyph is). None: no pill on that column.
-fn osd_box_in(s: &Ppm, bg: [u8; 3]) -> Option<(u32, u32, u32)> {
-    let cx = s.width / 2;
-    let bottom = (0..s.height).rev().find(|&y| s.at(cx, y) == Some(bg))?;
-    let y = bottom.checked_sub(3)?;
-    let (mut left, mut right) = (cx, cx);
-    while left > 0 && s.at(left - 1, y) == Some(bg) {
-        left -= 1;
-    }
-    while s.at(right + 1, y) == Some(bg) {
-        right += 1;
-    }
-    Some((s.height - 1 - bottom, left, right))
-}
-
-fn osd_box(s: &Ppm) -> Option<(u32, u32, u32)> {
-    osd_box_in(s, popup_bg("catppuccin"))
-}
-
 /// A volume change shows the pill bottom centre, `margin` px above the edge, on
 /// the focused output only; it goes `timeout_ms` after the change.
 #[test]
@@ -4756,22 +4339,6 @@ fn osd_off_never_reads_the_sound() {
     assert_eq!(osd_box(&sway.screenshot("HEADLESS-1").expect("grim")), None);
 }
 
-/// A fake backlight device under the test's runtime directory (`osd_bar`'s `backlight_dir`), as
-/// sysfs shows it: a number and a newline in each file.
-fn fake_backlight(sway: &Sway, name: &str, brightness: u32, max: u32) -> PathBuf {
-    let dir = sway.runtime.join("backlight").join(name);
-    std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("brightness"), format!("{brightness}\n")).unwrap();
-    std::fs::write(dir.join("max_brightness"), format!("{max}\n")).unwrap();
-    dir
-}
-
-fn osd_brightness(sway: &Sway) -> i32 {
-    let (mut out, mut err) = (Vec::new(), Vec::new());
-    let args = [OsString::from("--osd"), OsString::from(OsdVerb::Brightness.word())];
-    run(&args, &socket_path(&sway.runtime), &mut std::io::empty(), &mut out, &mut err)
-}
-
 /// `alpheus-launch --osd brightness` reads the fake backlight once and shows its
 /// level; the files are never written.
 #[test]
@@ -4916,13 +4483,6 @@ fn osd_the_pills_own_output_going_away_drops_it() {
 }
 
 // ---- The OSD's passive kinds: Bluetooth, do-not-disturb, the power profile. ----
-
-/// Waits for the pill's surface line that ends with `what` (`osd::describe`'s words), whatever the
-/// output it is on. The line is written when the surface appears, not for a change it then shows.
-fn osd_shown(d: &Daemon, what: &str) -> bool {
-    let end = format!(": {what}");
-    wait_until(|| d.log().iter().any(|l| l.contains("osd surface on ") && l.ends_with(&end)))
-}
 
 /// The OSD alone with `kinds`, on a private system bus that `serve` fills (a fake BlueZ, a fake
 /// power-profiles-daemon); returned once the source's first state is the baseline and its grace is
@@ -5143,47 +4703,6 @@ fn osd_the_new_kinds_off_cost_no_wakeup() {
     assert_eq!(d.count("osd surface on"), 0, "{:?}", d.log());
 }
 
-const QUICK_BAR: &str = "modules = [\"volume\", \"quick\", \"clock\"]\n";
-/// A press on the volume module: the first one, from cell 1.
-const VOLUME_AT: (u32, u32) = (16, 10);
-
-/// The quick panel's bar (catppuccin dark): the volume and the panel, a private system bus with no
-/// power-profiles-daemon (the D-Bus source settles instead of retrying), the `Fifo` fake pw-dump,
-/// fake `wpctl`, `brightnessctl`, `rfkill` and `alpheus` recording their calls, a fake
-/// backlight.
-fn quick_daemon(name: &str, extra: &str) -> (PrivateBus, Sway, FakeHyprland, Daemon) {
-    quick_daemon_on(name, QUICK_BAR, extra)
-}
-
-/// `quick_daemon` with its own `modules` line.
-fn quick_daemon_on(name: &str, modules: &str, extra: &str) -> (PrivateBus, Sway, FakeHyprland, Daemon) {
-    quick_daemon_on_outputs(name, 1, modules, extra)
-}
-
-/// `quick_daemon_on` on `outputs` screens (the fake Hyprland's focused output is HEADLESS-2).
-fn quick_daemon_on_outputs(name: &str, outputs: u32, modules: &str, extra: &str) -> (PrivateBus, Sway, FakeHyprland, Daemon) {
-    let bus = PrivateBus::start(name);
-    let sway = Sway::start(name, outputs);
-    let hypr = FakeHyprland::start_on_headless(&sway.runtime, SIGNATURE);
-    let config = sway.runtime.join("config/alpheus");
-    std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
-    for program in ["wpctl", "brightnessctl", "rfkill", "alpheus"] {
-        fake_recorder(&sway, program);
-    }
-    fake_backlight(&sway, "intel_backlight", 9696, 19393);
-    let toml = format!("{modules}[osd]\nbacklight_dir = \"{}\"\n{extra}", sway.runtime.join("backlight").display());
-    let options =
-        DaemonOptions { bar_toml: Some(&toml), system_bus: Some(&bus.address), pw_dump: PwDump::Fifo, ..DaemonOptions::default() };
-    let d = start_daemon_with(&sway, &options);
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    for output in 2..=outputs {
-        assert!(d.wait_for(&format!("bar placed on HEADLESS-{output}"), DELAY), "{:?}", d.log());
-    }
-    thread::sleep(Duration::from_millis(500)); // pw-dump's initial state read, the bar drawn
-    (bus, sway, hypr, d)
-}
-
 /// `Mixer…`, three rows under the volume: Enter runs `[quick] mixer` and closes the panel; the log
 /// names the row, never the command.
 #[test]
@@ -5199,11 +4718,6 @@ fn quick_the_mixer_row_runs_its_command_and_closes_the_panel() {
     assert!(d.wait_for("quick: mixer", DELAY), "{:?}", d.log());
     assert!(d.wait_for("popup closed (activated)", DELAY), "{:?}", d.log());
     assert!(!d.log().iter().any(|l| l.contains("fake-mixer")), "the command never reaches the log: {:?}", d.log());
-}
-
-/// Waits until `program` recorded `call`.
-fn wait_for_call(sway: &Sway, program: &str, call: &str) -> bool {
-    wait_until(|| recorded(sway, program).iter().any(|c| c == call))
 }
 
 /// The pixels of the panel's volume bar (row 0, its 22 cells), the panel hanging from cell 1.
@@ -5282,12 +4796,6 @@ fn quick_a_volume_change_elsewhere_repaints_the_open_panel() {
     assert!(sway.wait_for_screen("HEADLESS-1", |s| quick_volume_bar(s) != before), "84 % to 30 %: the bar repainted: {:?}", d.log());
 }
 
-/// The panel's lines below the bar (the first six, its whole width), hanging from cell 1.
-fn quick_panel(s: &Ppm) -> Vec<[u8; 3]> {
-    let ((x0, y0), (x1, y1)) = (popup_cell(0, 0, 0), popup_cell(0, u32::from(alpheus_daemon::quick::WIDTH) + 1, 5));
-    (y0 - 11..y1 + 11).flat_map(|y| (x0..x1).map(move |x| (x, y))).filter_map(|(x, y)| s.at(x, y)).collect()
-}
-
 /// Without the `osd` module the sound thread never publishes a
 /// microphone mute alone; the panel reads the state at open, so a mute made while it was closed
 /// shows at the next open, never the stale row.
@@ -5346,16 +4854,6 @@ fn quick_escape_and_clicks_close_it_and_nothing_stays_awake() {
     assert_at_rest(&d, "closed: nothing left awake");
 }
 
-/// The loop thread's wake-ups in the second after `batch` reaches the fake pw-dump.
-fn wakeups_over_a_batch(sway: &Sway, d: &Daemon, batch: &str) -> u64 {
-    away_from_the_minute();
-    thread::sleep(Duration::from_millis(300));
-    let before = d.main_thread_wakeups();
-    pw_dump_send(&sway.runtime, batch);
-    thread::sleep(Duration::from_secs(1));
-    d.main_thread_wakeups().saturating_sub(before)
-}
-
 /// Closing the panel takes the sound thread back to its own scope. Open, a sink unplugged
 /// that is not the default changes the list, published and drawn (a wake-up); closed, the same
 /// change is no news to the bar (no `osd`: `Scope::Bar`) and wakes nothing.
@@ -5372,12 +4870,6 @@ fn quick_closed_the_sound_thread_wakes_nothing_for_the_sink_list() {
     assert!(d.wait_for_count("keyboard released", 1, DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_secs(1)); // the close settles (one late wake-up, pw-dump's or not)
     assert_eq!(wakeups_over_a_batch(&sway, &d, r#"[{"id":99,"info":null}]"#), 0, "closed: the base scope, nothing published");
-}
-
-fn quick_verb(sway: &Sway, args: &[&str]) -> i32 {
-    let (mut out, mut err) = (Vec::new(), Vec::new());
-    let args: Vec<OsString> = args.iter().map(OsString::from).collect();
-    run(&args, &socket_path(&sway.runtime), &mut std::io::empty(), &mut out, &mut err)
 }
 
 /// The verb's panel hangs from the bar's right end: its first row (the volume, its bar lit in the
@@ -5458,9 +4950,6 @@ fn quick_the_verb_opens_under_the_bar_of_the_focused_output() {
     let first = sway.screenshot("HEADLESS-2").expect("grim");
     assert!(!quick_drawn_on_the_right(&first), "nothing on the output that lost the focus");
 }
-
-/// Twice the daemon's TOGGLE_DEBOUNCE (250 ms, crate-private): a verb that really toggles.
-const PAST_DEBOUNCE: Duration = Duration::from_millis(500);
 
 /// Hyprland re-fires a press bind, so two verbs back to back are one key press:
 /// the second is debounced and the panel stays open; a third, past the window, closes it.
@@ -5589,70 +5078,8 @@ fn the_radio_rows_send_their_commands_and_leave_the_loop_at_rest() {
     assert!(whole <= 4, "{whole} whole-daemon wake-ups in 5 s at rest: {:?}", d.log());
 }
 
-/// The network module and the panel; `More…` a fake; the backlight directory one with no device
-/// (never the real /sys).
-fn wifi_bar(sway: &Sway) -> String {
-    format!(
-        "modules = [\"network\", \"quick\", \"clock\"]\n[quick]\nwifi_more = [\"fake-more\"]\n[osd]\nbacklight_dir = \"{}\"\n",
-        sway.runtime.join("no-backlight").display()
-    )
-}
 /// A press on the network module: the first one, from cell 1.
 const NETWORK_AT: (u32, u32) = (16, 10);
-
-/// The quick panel's Wi-Fi (catppuccin dark): the network module and the panel; a private system bus
-/// with the fake NetworkManager (fictional: Maison-Test 80 % saved, Bureau-Test 60 % WPA2, Cafe-Libre
-/// 40 % open; nothing connected); a fake `nmcli` recording its argv and its standard input; the
-/// `Fifo` fake pw-dump.
-fn wifi_daemon(name: &str) -> (PrivateBus, FakeNetworkManager, Sway, FakeHyprland, Daemon) {
-    let bus = PrivateBus::start(name);
-    let aps = vec![FakeAp::new("Maison-Test", 80, true), FakeAp::new("Bureau-Test", 60, true), FakeAp::new("Cafe-Libre", 40, false)];
-    let nm = FakeNetworkManager::serve(&bus, aps, vec![(UUID_HOME.into(), "Maison-Test".into())]);
-    let sway = Sway::start(name, 1);
-    let hypr = FakeHyprland::start_on_headless(&sway.runtime, SIGNATURE);
-    let config = sway.runtime.join("config/alpheus");
-    std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
-    fake_stdin_recorder(&sway, "nmcli");
-    fake_recorder(&sway, "fake-more");
-    let toml = wifi_bar(&sway);
-    let options =
-        DaemonOptions { bar_toml: Some(&toml), system_bus: Some(&bus.address), pw_dump: PwDump::Fifo, ..DaemonOptions::default() };
-    let d = start_daemon_with(&sway, &options);
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    thread::sleep(Duration::from_millis(500)); // the network module drawn
-    (bus, nm, sway, hypr, d)
-}
-
-/// Waits until the fake NetworkManager answered the detail's reads: its own evidence is the access
-/// points' reads (only the Wi-Fi detail makes them) and a saved profile's settings (the last of the
-/// detail's reads); the VPN row reads the same profiles with the same calls, so
-/// then the calls must stop coming for 300 ms, which also lets the state reach the panel and be painted.
-/// The VPN reading ends on the actives the network domain reads too, so there is no call of its own
-/// to wait for: calls that never stop for DELAY (a reader re-reading in a loop) are a failure.
-fn wait_for_the_detail(nm: &FakeNetworkManager) -> bool {
-    let has = |prefix: &str| nm.calls().iter().any(|c| c.starts_with(prefix));
-    let read = wait_until(|| has("GetAll /org/freedesktop/NetworkManager/AccessPoint/") && has("GetSettings "));
-    let start = Instant::now();
-    let mut seen = nm.calls().len();
-    while start.elapsed() < DELAY {
-        thread::sleep(Duration::from_millis(300));
-        let now = nm.calls().len();
-        if now == seen {
-            return read;
-        }
-        seen = now;
-    }
-    false
-}
-
-/// Waits until the fake NetworkManager was asked for the saved profile `n` (from 1).
-fn wait_for_the_profile(nm: &FakeNetworkManager, n: usize) -> bool {
-    let call = format!("GetSettings /org/freedesktop/NetworkManager/Settings/{n}");
-    let read = wait_until(|| nm.calls().contains(&call));
-    thread::sleep(Duration::from_millis(300));
-    read
-}
 
 /// No SSID of the fixture in the daemon's log.
 fn no_ssid_logged(d: &Daemon) -> bool {
@@ -5687,12 +5114,6 @@ fn quick_wifi_a_click_on_the_network_opens_the_detail_and_enter_connects_a_saved
     assert!(wait_for_call(&sway, "nmcli", &up), "{:?} {:?}", recorded(&sway, "nmcli"), d.log());
     assert!(d.wait_for("quick: wifi connect (saved)", DELAY), "{:?}", d.log());
     assert!(no_ssid_logged(&d), "never an SSID in the log: {:?}", d.log());
-}
-
-/// Any pixel of the panel's first lines in catppuccin dark's warn: the `failed` tag.
-fn warn_in_the_panel(s: &Ppm) -> bool {
-    let warn = rgb(preset("catppuccin").unwrap().dark.warn);
-    quick_panel(s).contains(&warn)
 }
 
 /// A new secured network asks for its password; typed and Enter, nmcli
@@ -5784,12 +5205,6 @@ fn a_new_network_attempt(nm: &FakeNetworkManager, sway: &Sway, d: &Daemon) -> In
     entered
 }
 
-/// Closes the panel with Escape (out of the detail, then the rows).
-fn close_the_panel(sway: &Sway, d: &Daemon) {
-    keys(sway, &["Escape", "Escape"]);
-    assert!(d.wait_for("popup closed (escape)", DELAY), "{:?}", d.log());
-}
-
 /// Decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): the panel closed during an attempt on a new network does not abandon it. The
 /// fake NetworkManager makes its profile (seen while the panel was open), then says nothing more:
 /// at the 20 s timeout (the panel's one timer, still armed for that attempt alone) the failure is
@@ -5879,8 +5294,6 @@ fn quick_wifi_closed_during_a_successful_new_network_attempt_deletes_nothing() {
 const BT_MODULES: &str = "\"bluetooth\", \"quick\", \"clock\"";
 /// A press on the bluetooth module: the first one of `BT_MODULES`, from cell 1.
 const BLUETOOTH_AT: (u32, u32) = (16, 10);
-/// The fake BlueZ's paired headset, `CasqueBT` (support/bluez.rs: device 2).
-const CASQUE: u8 = 2;
 
 /// The quick panel's Bluetooth (catppuccin dark): `modules` and the panel; a private system bus with
 /// the fake BlueZ (hci0 powered, CasqueBT paired, not connected); fake `wpctl` and `rfkill`
@@ -5925,14 +5338,6 @@ fn open_the_bt_detail(sway: &Sway, d: &Daemon, b: &FakeBluez) {
     assert!(d.wait_for("quick shown", DELAY), "{:?}", d.log());
     assert!(wait_for_the_bt_detail(b), "{:?} {:?}", b.calls(), d.log());
     assert!(sway.wait_for_screen("HEADLESS-1", |s| panel_height(s) > 22), "the panel drawn: {:?}", d.log());
-}
-
-/// No device name, address or object path of the fixtures in the daemon's log (BlueZ
-/// paths embed the address).
-fn no_device_logged(d: &Daemon) -> bool {
-    !d.log()
-        .iter()
-        .any(|l| ["CasqueBT", "Keyboard-Test", "Speaker-X", "AA:BB", "AA_BB", "/org/bluez/hci0/dev"].iter().any(|s| l.contains(s)))
 }
 
 /// The panel's height: `popup_bg` pixels down its third cell's column.
@@ -6278,13 +5683,6 @@ fn sway_fixtures_match_a_live_headless_sway() {
 /// The bar of the backend tests: workspaces at the left edge, then the title, the clock at the right.
 const BACKEND_BAR: &str = "modules = [\"workspaces\", \"window\", \"clock\"]\n";
 
-/// Pixels of the bar's text band — rows 4 to 17, columns [x0, x1) — that differ from the bar's own
-/// background (its pixel at (x1, 1), above any text).
-fn ink(shot: &Ppm, x0: u32, x1: u32) -> usize {
-    let Some(background) = shot.at(x1, 1) else { return 0 };
-    (4..18).flat_map(|y| (x0..x1).map(move |x| (x, y))).filter(|&(x, y)| shot.at(x, y).is_some_and(|p| p != background)).count()
-}
-
 /// On the isolated headless sway, read as the compositor ($SWAYSOCK of
 /// THIS sway), the bar shows the focused window's title, a click on workspace 1 runs `wm-set
 /// workspace 1 HEADLESS-1` (a fake wm-set), and the title goes with the window.
@@ -6441,24 +5839,6 @@ fn under_mango_the_bar_reads_the_fake_mangos_tags() {
     assert!(d.log().iter().all(|l| !l.contains("compositor source down")), "{:?}", d.log());
 }
 
-/// A bar under the fake Mango on catppuccin dark with `module_colors = "none"`, `modules` its
-/// `modules = […]` line; returned once both watches are connected and the bar is placed.
-fn mango_keyboard_daemon(name: &str, modules: &str) -> (Sway, FakeMango, Daemon) {
-    let sway = Sway::start(name, 1);
-    let mango = FakeMango::start(&sway.runtime);
-    let config = sway.runtime.join("config/alpheus");
-    std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\nmodule_colors = \"none\"\n").unwrap();
-    let d = start_daemon_with(
-        &sway,
-        &DaemonOptions { bar_toml: Some(modules), backend: Backend::Mango(&mango.socket), ..DaemonOptions::default() },
-    );
-    assert!(d.wait_for("compositor: Mango ($MANGO_INSTANCE_SIGNATURE)", DELAY), "{:?}", d.log());
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    assert!(wait_until(|| mango.requests() == ["watch all-clients", "watch all-monitors"]), "{:?}", mango.requests());
-    (sway, mango, d)
-}
-
 /// The pixels of the bar inked in `colour`.
 fn inked_pixels(s: &Ppm, colour: [u8; 3]) -> Vec<(u32, u32)> {
     (0..BAR_HEIGHT)
@@ -6500,22 +5880,6 @@ fn keyboard_under_mango_shows_the_layout_and_follows_a_change() {
     assert!(f1.abs_diff(us_end) <= 4 && m0 > f1, "the mode after the layout: {f0}..{f1} then {m0}..{m1}");
     assert_ne!(inked_pixels(&before, fg), inked_pixels(&after, fg), "other letters: fr, not us");
     assert!(d.log().iter().all(|l| !l.contains("compositor source down")), "{:?}", d.log());
-}
-
-/// Waits until the loop's wake-up count holds still for 300 ms (the first snapshots drawn; 5 s at
-/// most) and returns it.
-fn quiet_loop(d: &Daemon) -> u64 {
-    let t = Instant::now();
-    let mut last = d.main_thread_wakeups();
-    loop {
-        thread::sleep(Duration::from_millis(300));
-        let now = d.main_thread_wakeups();
-        if now == last {
-            return now;
-        }
-        assert!(t.elapsed() < DELAY, "the loop never settled: {:?}", d.log());
-        last = now;
-    }
 }
 
 /// With the keyboard module, a snapshot that changes only the layout and the mode (the active
@@ -7033,9 +6397,6 @@ fn resources_escape_closes_and_right_click_runs_the_monitor() {
 // ---- The privacy indicators. The fake pw-dump is `Fifo`, the batches
 // synthetic (`capture_delta`); wpctl a fake recorder; the compositor the fake Hyprland. ----
 
-/// The bar's height in px (default font): the glyphs are looked for above it.
-const BAR_HEIGHT: u32 = 22;
-
 /// A daemon with the default modules (privacy among them) on one output,
 /// catppuccin dark with `module_colors = "none"`: no other module paints a hue, so a pixel in
 /// orange, green or red on the bar is a privacy glyph (they keep their hue whatever
@@ -7045,99 +6406,6 @@ const BAR_HEIGHT: u32 = 22;
 /// bar is placed and pw-dump's initial state is read, with no glyph drawn yet.
 fn privacy_daemon(name: &str, modules: &str) -> (Sway, FakeHyprland, Daemon) {
     privacy_daemon_with(name, modules, "", &[privacy_orange(), privacy_red()])
-}
-
-/// `privacy_daemon` with `extra` appended to bar.toml (a `[privacy]` section pointing at fake
-/// roots) and `quiet` the hues that must be absent from the bar once it is up.
-fn privacy_daemon_with(name: &str, modules: &str, extra: &str, quiet: &[[u8; 3]]) -> (Sway, FakeHyprland, Daemon) {
-    privacy_daemon_before(name, modules, extra, quiet, |_| ())
-}
-
-/// `privacy_daemon_with`, `before` running once sway is up and before the daemon starts.
-fn privacy_daemon_before(
-    name: &str,
-    modules: &str,
-    extra: &str,
-    quiet: &[[u8; 3]],
-    before: impl FnOnce(&Sway),
-) -> (Sway, FakeHyprland, Daemon) {
-    let sway = Sway::start(name, 1);
-    before(&sway);
-    let hypr = FakeHyprland::start_on_headless(&sway.runtime, SIGNATURE);
-    let config = sway.runtime.join("config/alpheus");
-    std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\nmodule_colors = \"none\"\n").unwrap();
-    fake_recorder(&sway, "wpctl");
-    let toml = format!("{modules}[resources]\nsensor = \"alpheus-it-no-sensor\"\n{extra}");
-    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(&toml), pw_dump: PwDump::Fifo, ..DaemonOptions::default() });
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    thread::sleep(Duration::from_millis(500)); // pw-dump's initial state read, the bar drawn
-    let shot = sway.screenshot("HEADLESS-1").expect("grim");
-    for &hue in quiet {
-        assert_eq!(on_the_bar(&shot, hue), None, "no glyph at rest, nothing else in {hue:?}: {:?}", d.log());
-    }
-    (sway, hypr, d)
-}
-
-/// The rest tests' bar: the default modules but the resources, which tick by design.
-const PRIVACY_REST_BAR: &str = "modules = [\"workspaces\", \"window\", \"privacy\", \"volume\", \"clock\"]\n";
-
-fn privacy_orange() -> [u8; 3] {
-    rgb(preset("catppuccin").unwrap().dark.hues.orange)
-}
-
-fn privacy_green() -> [u8; 3] {
-    rgb(preset("catppuccin").unwrap().dark.hues.green)
-}
-
-fn privacy_red() -> [u8; 3] {
-    rgb(preset("catppuccin").unwrap().dark.hues.red)
-}
-
-/// Whether `p` is `colour` drawn over the bar's background at half coverage or more: on the line
-/// from the background to `colour`, at least half way, within a few levels of it. The screen glyph
-/// is thin outlines: anti-aliased, no pixel of it is fully covered at scale 1.
-fn inked_in(p: [u8; 3], colour: [u8; 3]) -> bool {
-    let bg = bar_bg("catppuccin").map(f64::from);
-    let (p, c) = (p.map(f64::from), colour.map(f64::from));
-    let (d, v): (Vec<f64>, Vec<f64>) = (0..3).map(|i| (c[i] - bg[i], p[i] - bg[i])).unzip();
-    let t = (0..3).map(|i| d[i] * v[i]).sum::<f64>() / (0..3).map(|i| d[i] * d[i]).sum::<f64>();
-    let off = (0..3).map(|i| (v[i] - t * d[i]).powi(2)).sum::<f64>().sqrt();
-    t >= 0.5 && off <= 16.0
-}
-
-/// The leftmost and rightmost x of the pixels inked in `colour` on the bar. None: none there.
-fn on_the_bar(s: &Ppm, colour: [u8; 3]) -> Option<(u32, u32)> {
-    let xs: Vec<u32> = (0..BAR_HEIGHT)
-        .flat_map(|y| (0..s.width).map(move |x| (x, y)))
-        .filter(|&(x, y)| s.at(x, y).is_some_and(|p| inked_in(p, colour)))
-        .map(|(x, _)| x)
-        .collect();
-    Some((*xs.iter().min()?, *xs.iter().max()?))
-}
-
-/// Waits until a glyph in `colour` is on the bar; returns the middle of its x span.
-fn wait_for_the_glyph(sway: &Sway, d: &Daemon, colour: [u8; 3]) -> u32 {
-    let at = Cell::new(None);
-    let shown = sway.wait_for_screen("HEADLESS-1", |s| {
-        at.set(on_the_bar(s, colour));
-        at.get().is_some()
-    });
-    assert!(shown, "the glyph {colour:?} never drawn: {:?}", d.log());
-    let (x0, x1) = at.get().unwrap();
-    (x0 + x1) / 2
-}
-
-/// Screenshots until no glyph in `colour` is on the bar (10 s at most); how long that took from
-/// `since`, or None if it never went.
-fn glyph_gone_after(sway: &Sway, colour: [u8; 3], since: Instant) -> Option<Duration> {
-    while since.elapsed() < DELAY {
-        if sway.screenshot("HEADLESS-1").is_some_and(|s| on_the_bar(&s, colour).is_none()) {
-            return Some(since.elapsed());
-        }
-        thread::sleep(Duration::from_millis(20));
-    }
-    None
 }
 
 /// The microphone lit by `firefox` (node 200, link 300); returns the glyph's x.
@@ -7152,36 +6420,6 @@ fn firefox_records(sway: &Sway, d: &Daemon) -> u32 {
 /// configure and the first buffer: a key or click in that gap is lost.
 fn wait_for_the_privacy_popup(sway: &Sway, d: &Daemon) {
     wait_for_the_privacy_popup_in(sway, d, privacy_orange(), 45..=70);
-}
-
-/// `wait_for_the_privacy_popup` for a heading in `orange`'s place: the camera's green. Its holder's
-/// name, `fakecam`, is 7 cells as `firefox` is.
-fn wait_for_the_privacy_popup_in(sway: &Sway, d: &Daemon, heading_hue: [u8; 3], name_width: std::ops::RangeInclusive<u32>) {
-    let (orange, bg) = (heading_hue, popup_bg("catppuccin"));
-    let drawn = |s: &Ppm| {
-        let heading: Vec<(u32, u32)> = (BAR_HEIGHT + 2..s.height.min(120))
-            .flat_map(|y| (0..s.width).map(move |x| (x, y)))
-            .filter(|&(x, y)| s.at(x, y) == Some(orange))
-            .collect();
-        let (Some(left), Some(top), Some(bottom)) =
-            (heading.iter().map(|p| p.0).min(), heading.iter().map(|p| p.1).min(), heading.iter().map(|p| p.1).max())
-        else {
-            return false;
-        };
-        // The name's row: 22 px under the heading's, on the popup's background.
-        let middle = (top + bottom) / 2 + 22;
-        let ink: Vec<u32> = (middle - 8..middle + 8)
-            .flat_map(|y| (left..left + 100).map(move |x| (x, y)))
-            .filter(|&(x, y)| s.at(x, y).is_some_and(|c| c != bg))
-            .map(|(x, _)| x)
-            .collect();
-        let (Some(from), Some(to)) = (ink.iter().min(), ink.iter().max()) else {
-            return false;
-        };
-        // 4 cells in (≈ 34 px; the scan stops short of the narrowest popup's right frame, the camera's), 7 cells wide (≈ 59 px), a few px of glyph bearing either way.
-        (24..=44).contains(&(from - left)) && name_width.contains(&(to - from))
-    };
-    assert!(sway.wait_for_screen("HEADLESS-1", drawn), "the popup with its holder drawn: {:?}", d.log());
 }
 
 /// A recording stream lights the microphone in orange; its removal hides
@@ -7725,22 +6963,6 @@ fn hooks_daemon(name: &str, bar_toml: &str, before: impl FnOnce(&Sway)) -> (Sway
     (sway, d)
 }
 
-/// Waits for `hook-rec` to have recorded `n` calls, then returns them.
-fn hook_calls(sway: &Sway, d: &Daemon, n: usize) -> Vec<String> {
-    assert!(
-        wait_until(|| recorded(sway, "hook-rec").len() >= n),
-        "{n} calls never recorded: {:?} {:?}",
-        recorded(sway, "hook-rec"),
-        d.log()
-    );
-    recorded(sway, "hook-rec")
-}
-
-/// Past the quiet window: an edge before it only moves a seed.
-fn past_the_quiet_window() {
-    thread::sleep(alpheus_daemon::hooks::QUIET + Duration::from_millis(500));
-}
-
 const HOOKS_DND_BAR: &str = "modules = [\"notifications\", \"clock\"]\n[hooks]\nstarted = [\"hook-rec\", \"up\"]\ndnd = [\"hook-rec\"]\n";
 
 /// `started` runs with its variable and its arguments; a do-not-disturb loaded
@@ -7962,8 +7184,6 @@ fn timer_the_popups_second_tick_stops_at_close() {
     let closed = d.main_thread_wakeups().saturating_sub(before);
     assert_eq!(closed, 0, "closed: no second tick, {closed} wake-ups in 3 s: {:?}", d.log());
 }
-
-const TIMER_END_MODULES: &str = "[\"timer\", \"notifications\", \"clock\"]";
 
 /// `--timer start 2s` ends with the notification (a bubble) and the sound
 /// (the stub touches `<runtime>/rang`), and the state file is gone once it ended.
@@ -8359,8 +7579,6 @@ fn quick_the_dnd_detail_sets_a_timed_do_not_disturb() {
 }
 
 // `alpheus-launch --notes` end to end, on the Sway backend.
-
-const NOTES_SHOWN: &str = "notes shown on";
 
 fn notes_daemon(name: &str) -> (Sway, Daemon) {
     let sway = Sway::start(name, 1);
@@ -8991,38 +8209,9 @@ fn the_failed_notice_goes_on_a_rise_and_is_rearmed_at_zero() {
 // `wl_copy` children are dropped before an Enter whose result `wl_paste` checks, so the only
 // possible owner of the selection is the daemon's own source.
 
-const CLIP_ON: &str = "[clipboard]\nenabled = true\n";
 const CLIP_TEXTS: &[&str] = &["alpha", "beta", "milk", "1234", "5678"];
 /// The history is drawn and the keys follow: `wtype`'s first key after its own start-up delay.
 const CLIP_KEY_DELAY: &str = "300";
-
-fn clip_daemon(name: &str, bar_toml: Option<&str>) -> (Sway, Daemon) {
-    let sway = Sway::start(name, 1);
-    let d = start_daemon_with(&sway, &DaemonOptions { backend: Backend::Sway, bar_toml, ..DaemonOptions::default() });
-    ready(&d);
-    (sway, d)
-}
-
-/// One copy by an app: it lasts as long as the child lives. Waits (bounded) until the selection
-/// is this text, then a short settle lets the daemon read it.
-fn clip_copy(sway: &Sway, text: &str, sensitive: bool) -> common::WlCopyChild {
-    clip_copy_or_refused(sway, text, sensitive).expect("the copy helper exited before it served the text")
-}
-
-/// `clip_copy`, or None when `wl-copy` itself exits with a failure (an option it does not know).
-fn clip_copy_or_refused(sway: &Sway, text: &str, sensitive: bool) -> Option<common::WlCopyChild> {
-    let mut child = wl_copy(sway, text, None, sensitive);
-    let start = Instant::now();
-    while wl_paste(sway).as_deref() != Some(text) {
-        if child.failed() {
-            return None;
-        }
-        assert!(start.elapsed() < Duration::from_secs(5), "the selection never became the copied text");
-        thread::sleep(Duration::from_millis(20));
-    }
-    thread::sleep(Duration::from_millis(200));
-    Some(child)
-}
 
 /// `--clipboard`, the `n`th box of the test shown, then `keys` typed (wtype arguments).
 fn clip_open_and_type(sway: &Sway, d: &Daemon, n: usize, keys: &[&str]) {
@@ -9231,30 +8420,6 @@ fn clipboard_replaces_another_launcher_mode() {
 
 // ---- Shield mode ----
 
-/// What a Shield test starts the daemon with.
-struct ShieldSetup<'a> {
-    /// The argument `on` passes to `fake-shield`: `on`, or `fail` for a refused password.
-    on_arg: &'a str,
-    /// How many of the fixture's blocked devices `fake-shield list` prints.
-    devices: usize,
-    /// The flag exists before the daemon starts.
-    flag_present: bool,
-    /// `[shield]` is written (false: no table at all).
-    configured: bool,
-    /// A private session bus: alpheus takes `org.freedesktop.Notifications` on it (notices are given).
-    serving: bool,
-    /// More of bar.toml (`[hooks]`).
-    extra: &'a str,
-    /// The `notifications` module is in `modules` (without a session bus its connection retries on a
-    /// doubling backoff: a few wake-ups in the first seconds, nothing to do with Shield mode).
-    notifications: bool,
-    /// `fake-shield list` sleeps this many seconds before it prints.
-    list_secs: u32,
-    /// The flag's directory is a link to the config directory: the watch cannot tell them apart, so
-    /// the flag is not watched (the degraded mode).
-    degraded: bool,
-}
-
 impl Default for ShieldSetup<'_> {
     fn default() -> Self {
         ShieldSetup {
@@ -9269,72 +8434,6 @@ impl Default for ShieldSetup<'_> {
             degraded: false,
         }
     }
-}
-
-struct ShieldWorld {
-    sway: Sway,
-    _hypr: FakeHyprland,
-    d: Daemon,
-    flag: PathBuf,
-    record: PathBuf,
-    _bus: Option<PrivateBus>,
-    /// The system bus, serving nothing: the D-Bus source settles instead of retrying on a backoff.
-    _system: PrivateBus,
-}
-
-/// The Shield bar (catppuccin dark): only `quick`, `notifications` and `shield`, an empty pw-dump graph
-/// (no volume row), no NetworkManager, BlueZ or power profile, no backlight, no session command: the
-/// Shield row is the panel's first (each test reads the rows from the `quick shown` line before pressing
-/// a key, so a harness change fails loudly instead of acting on another row).
-fn shield_daemon(name: &str, o: &ShieldSetup) -> ShieldWorld {
-    let bus = o.serving.then(|| PrivateBus::start(name));
-    let system = PrivateBus::start(&format!("{name}-system"));
-    let sway = Sway::start(name, 1);
-    let hypr = FakeHyprland::start_on_headless(&sway.runtime, SIGNATURE);
-    let config = sway.runtime.join("config/alpheus");
-    std::fs::create_dir_all(&config).unwrap();
-    std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\nmodule_colors = \"none\"\n").unwrap();
-    let flag = if o.degraded {
-        let link = sway.runtime.join("shield-link");
-        std::os::unix::fs::symlink(&config, &link).unwrap();
-        link.join("flag")
-    } else {
-        sway.runtime.join("shield-state/flag")
-    };
-    let record = sway.runtime.join("shield-record");
-    fake_env_recorder(&sway, "hook-rec");
-    shield_stub(&sway, &flag, &record, o.devices, o.list_secs);
-    if o.flag_present {
-        std::fs::write(&flag, "").unwrap();
-    }
-    let table = if o.configured {
-        format!(
-            "[shield]\nflag = {:?}\non = [\"fake-shield\", {:?}]\noff = [\"fake-shield\", \"off\"]\nblocked = [\"fake-shield\", \"list\"]\nallow = [\"fake-shield\", \"allow\", \"{{id}}\"]\n",
-            flag.display().to_string(),
-            o.on_arg
-        )
-    } else {
-        String::new()
-    };
-    let modules = if o.notifications { "[\"quick\", \"notifications\", \"shield\"]" } else { "[\"quick\", \"shield\"]" };
-    let toml =
-        format!("modules = {modules}\n[osd]\nbacklight_dir = \"{}\"\n{table}{}", sway.runtime.join("no-backlight").display(), o.extra);
-    let d = start_daemon_with(
-        &sway,
-        &DaemonOptions {
-            bar_toml: Some(&toml),
-            pw_dump: PwDump::Empty,
-            system_bus: Some(&system.address),
-            session_bus: bus.as_ref().map(|b| b.address.as_str()),
-            ..DaemonOptions::default()
-        },
-    );
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    if let Some(b) = &bus {
-        wait_for_the_server(b);
-    }
-    thread::sleep(Duration::from_millis(500)); // the first reading of the flag, the bar drawn
-    ShieldWorld { sway, _hypr: hypr, d, flag, record, _bus: bus, _system: system }
 }
 
 impl ShieldWorld {
@@ -9453,18 +8552,6 @@ fn shield_the_detail_lists_and_allows() {
     keys(&w.sway, &["Down", "Return"]); // the second device: Test Stick, id 12
     assert!(wait_until(|| w.record() == ["list", "allow 12", "list"]), "{:?} {:?}", w.record(), w.d.log());
     assert!(w.d.wait_for("shield: allow", DELAY), "{:?}", w.d.log());
-}
-
-/// A hash of the whole screen (two screens are told apart, never read).
-fn fingerprint(s: &Ppm) -> u64 {
-    let mut h = 0xcbf2_9ce4_8422_2325_u64;
-    for y in 0..s.height {
-        for x in 0..s.width {
-            let p = s.at(x, y).map_or(0, |p| u64::from(p[0]) << 16 | u64::from(p[1]) << 8 | u64::from(p[2]));
-            h = (h ^ p).wrapping_mul(0x100_0000_01b3);
-        }
-    }
-    h
 }
 
 /// A listing that ends after the panel closed is dropped: nothing breaks, nothing is kept, and the
