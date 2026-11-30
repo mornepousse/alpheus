@@ -191,23 +191,19 @@ fn prepare_for_sleep(arg0: &str) -> Signal {
 }
 
 #[test]
-fn resume_from_sleep_re_reads_every_shown_domain() {
-    let mut bus = FakeBus::workstation();
-    bus.script = VecDeque::from([(prepare_for_sleep("false"), wifi_primary as fn(&mut FakeBus))]);
-    let (seen, r) = run(&mut bus);
-    assert_eq!(r.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
-    assert_eq!(seen.len(), 2, "initial state + one publication for the resume");
-    assert!(matches!(&seen[1].network, Some(NetState::Online { link: Link::Wifi, .. })), "re-read after resume: {:?}", seen[1]);
-    assert_eq!(seen[1].battery, Some(workstation_battery()), "every domain re-read, not only the one NetworkManager changed");
-}
-
-#[test]
-fn going_to_sleep_re_reads_nothing() {
-    let mut bus = FakeBus::workstation();
-    bus.script = VecDeque::from([(prepare_for_sleep("true"), wifi_primary as fn(&mut FakeBus))]);
-    let (seen, r) = run(&mut bus);
-    assert_eq!(r.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
-    assert_eq!(seen.len(), 1, "PrepareForSleep(true): not a wake, no re-read");
+fn only_waking_from_sleep_re_reads_every_shown_domain() {
+    // PrepareForSleep(false) is the resume, (true) the going down.
+    for (arg0, publications) in [("false", 2), ("true", 1)] {
+        let mut bus = FakeBus::workstation();
+        bus.script = VecDeque::from([(prepare_for_sleep(arg0), wifi_primary as fn(&mut FakeBus))]);
+        let (seen, r) = run(&mut bus);
+        assert_eq!(r.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
+        assert_eq!(seen.len(), publications, "PrepareForSleep({arg0}): initial state, plus one publication for a resume only");
+        if arg0 == "false" {
+            assert!(matches!(&seen[1].network, Some(NetState::Online { link: Link::Wifi, .. })), "re-read after resume: {:?}", seen[1]);
+            assert_eq!(seen[1].battery, Some(workstation_battery()), "every domain re-read, not only the one NetworkManager changed");
+        }
+    }
 }
 
 #[test]
