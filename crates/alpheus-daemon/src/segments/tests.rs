@@ -1086,6 +1086,7 @@ fn short_layout_names() {
         ("Russian", "ru", "no parentheses: the first two letters"),
         ("English (U)", "en", "fewer than two letters in parentheses"),
         ("English (U.S.)", "en", "only ASCII letters count"),
+        ("English (U1)", "en", "a digit in parentheses: only ASCII letters count"),
         ("", "", "an empty name"),
         ("(é)", "(é", "a symbol name"),
         ("É", "é", "a lone capital"),
