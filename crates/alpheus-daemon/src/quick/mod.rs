@@ -55,9 +55,7 @@ use crate::session::{self, Activation};
 pub use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentId, AgentRequest};
 use crate::state::{Bar, Feed};
-use crate::system::{
-    BtScope, BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState,
-};
+use crate::system::{BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState};
 pub use draw::rows;
 // `pub(crate)`: visible inside the daemon, not outside it.
 pub(crate) use draw::{dnd_switch, note_row, session_cells, switch, text_row};
@@ -1609,11 +1607,6 @@ impl Quick {
     /// its proper path before opening the Shield's (the VPN and do-not-disturb details close in place).
     pub fn other_detail_open(&self) -> bool {
         self.bt.open || self.wifi.open
-    }
-
-    /// What the Bluetooth reading covers while the panel is open: the detail's lists, else the row.
-    pub fn bt_scope(&self) -> BtScope {
-        self.bt.scope(true)
     }
 
     /// The acting connection's answer to `call` (`Bt::answered`), then fitted; the log line, if any.

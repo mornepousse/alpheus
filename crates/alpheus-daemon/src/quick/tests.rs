@@ -13,11 +13,11 @@ use crate::quick::dnd::DndChoice;
 use crate::quick::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
 use crate::segments::BLUETOOTH_CONNECTED;
 use crate::segments::VOLUME_MEDIUM;
-use crate::system::Volume;
 use crate::system::{
     AccessPoint, ActiveVpn, BtDevice, Headset, HeadsetMode, Profile, SavedWifi, Security, VpnKind, VpnProfile, VpnScope, VpnState,
     WifiDevice, WifiState,
 };
+use crate::system::{BtScope, Volume};
 
 /// A volume at `percent`, muted or not.
 fn a_volume_of(percent: u8, muted: bool) -> Option<Volume> {
@@ -398,7 +398,7 @@ fn focus_bluetooth_opens_the_detail() {
     assert!(q.bt.open);
     assert_eq!(q.selected, Row::Bluetooth);
     assert_eq!(lines(&w.live(), &q)[..2], [Line::BtHeader, Line::Separator]);
-    assert_eq!(q.bt_scope(), BtScope::Detail);
+    assert_eq!(q.bt.scope(true), BtScope::Detail);
     let l = w.live();
     let mut q = panel_opened_on(&w, Focus::Top);
     assert_eq!(shown(&l, &q), [Row::Volume, Row::Brightness, Row::Bluetooth, Row::Mic, Row::Dnd, Row::Profile, Row::Session]);
