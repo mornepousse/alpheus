@@ -32,6 +32,7 @@ const WORDS: &[(&str, &str)] = &[
     ("[workspaces]\nbogus = 1", "unknown field `bogus`, expected `command`"),
     ("[workspaces]\ncommand = 3", "invalid type: integer `3`, expected a sequence"),
     ("[actions]\nbogus = 1", "unknown field `bogus`, expected `open_tab` or `resources`"),
+    ("[actions]\nopen_tab = 3", "invalid type: integer `3`, expected a sequence"),
     (
         "[resources]\nbogus = 1",
         "unknown field `bogus`, expected one of `interval`, `graph`, `sensor`, `show`, `gpu_sensor`, `gpu_metric`, `net_interface`, `disk_mounts`, `disk_interval`",

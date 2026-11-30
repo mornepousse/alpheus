@@ -95,10 +95,11 @@ The segment is what the module draws in the bar: `segments::timer(chip, module_c
 ## 5. Configuration keys
 
 - `src/config/timer.rs` (one file per section under `src/config/`): a struct for the section (`TimerConfig`, with `#[serde(default,
-  deny_unknown_fields)]` and a `Default`), a field on `Raw` (the file as parsed) and on
+  deny_unknown_fields)]` and a `Default`), a line in the `raw!` key list of `config.rs` (the file as parsed) and a field on
   `BarConfig`, and a check function called while loading (`check_timer`: every length 1 to 180,
   `rounds` 1 to 12, a non-blank sound program). An invalid value is refused with a message, never
-  silently clamped. Tests: `timer_defaults_and_bounds` in `src/config/tests.rs`.
+  silently clamped. Tests: `timer_defaults_and_bounds` in `src/config/tests.rs`, and a row or two in
+  `tests/config_errors.rs` (an unknown key, a wrong type) so the section's error words are pinned.
 - The header comment of `config.rs` lists every key with its default; add yours there.
 - `docs/configuration.md`: a table for the section (`### [timer]`) with key, type, default, bounds
   and meaning, and a link to the feature page. Every default in that table comes from the code,
