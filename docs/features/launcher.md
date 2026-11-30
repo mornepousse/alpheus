@@ -178,7 +178,8 @@ freed at close.
   rows), `tools.rs` (the Tools mode and the binds level) and `processes.rs` (the kill list); each
   has its tests beside it.
 - `view.rs`: the box drawn as rows of cells (the modes row, the input line, the results, the help
-  line, and a preview panel on the right when there is something to show).
+  line, and a preview panel on the right when there is something to show); `view/rows.rs` builds
+  the rows and `view/preview.rs` the preview panel's lines.
 - `run.rs`: the only place the launcher builds a command line. Apps start in their own systemd scope
   when a user manager exists, fully detached otherwise, and `Exec` is expanded per the Desktop Entry
   specification.

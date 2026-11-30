@@ -136,6 +136,7 @@ Files in `crates/alpheus-daemon/src/notify/`, and the parts of other files that 
 - `dnd.rs`: do-not-disturb as a pure model (`Dnd`, the three forms of the state file).
 - `battery_alert.rs`: the alerts as a pure model (`BatteryAlerts`, `incoming`).
 - `bubbles.rs`: the pure layout of the bubbles (rows, spans, the hit map, the click rule).
+- `text.rs`: the text rules, the caps, the markup, the cleaners, the glyph of a category.
 - `bubbles_surface.rs`: the layer surface, its buffers, the pointer and the expiry timer.
 - `panel.rs` and `panel_app.rs`: the panel's pure rows, selection and keys, and its wiring.
 - Elsewhere: `session_bus/notifications.rs` (the server's D-Bus side), `session_bus/codec.rs` (decoding
