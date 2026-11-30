@@ -243,21 +243,51 @@ fn invalid_passive_mode_is_an_error() {
 }
 
 #[test]
-fn an_icon_wider_than_two_cells_or_empty_is_an_error() {
-    let err = |t: &str| BarConfig::from_text(&format!("[tray.icons]\n{t}\n")).unwrap_err();
-    // The key is escaped ({key:?}, not {key}): "tray.icons.\"foo\"", not "tray.icons.foo".
-    assert!(err("foo = \"abc\"").contains("tray.icons.\"foo\""), "three cells");
-    assert!(err("foo = \"日a\"").contains("tray.icons.\"foo\""), "a wide character and one more: three cells");
-    assert!(err("foo = \"\"").contains("tray.icons.\"foo\""), "empty");
-    assert!(err("foo = \"\u{301}\"").contains("tray.icons.\"foo\""), "a lone combining mark: no cell");
-    assert!(err("foo = \"a\\u0007\"").contains("tray.icons.\"foo\""), "a control character");
-    assert!(err("\"\" = \"x\"").contains("empty key"), "an empty key");
-    assert!(err("\" \" = \"x\"").contains("empty key"), "a blank key");
-    assert!(err("\" discord\" = \"x\"").contains("blanks around the key"), "a key with blanks around it");
-    assert!(err("\"discord \" = \"x\"").contains("blanks around the key"), "trailing blanks too");
-    for ok in ["foo = \"x\"", "foo = \"ab\"", "foo = \"日\"", "foo = \"\u{f066f}\""] {
-        assert!(BarConfig::from_text(&format!("[tray.icons]\n{ok}\n")).is_ok(), "{ok}: one or two cells");
+fn tray_icons_are_checked() {
+    let icons = |n: usize| format!("[tray.icons]\n{}", (0..n).map(|i| format!("app{i} = \"x\"\n")).collect::<String>());
+    let foo = "tray.icons.\"foo\""; // the key is escaped ({key:?}, not {key}), never tray.icons.foo
+    // A literal quote stands in for a TOML-escaped control character (ESC, a newline…): `{key:?}`
+    // must escape it, `{key}` would print it raw and could inject the character into the log line.
+    let quoted = "fo\\\"o";
+    let case = "another key differs from it only by case";
+    // text, then the words its error holds; None: the file is accepted.
+    let rows: Vec<(String, Option<Vec<&str>>)> = vec![
+        ("foo = \"abc\"".into(), Some(vec![foo])), // three cells
+        ("foo = \"日a\"".into(), Some(vec![foo])), // a wide character and one more: three cells
+        ("foo = \"\"".into(), Some(vec![foo])),
+        ("foo = \"\u{301}\"".into(), Some(vec![foo])),  // a lone combining mark: no cell
+        ("foo = \"a\\u0007\"".into(), Some(vec![foo])), // a control character
+        ("\"\" = \"x\"".into(), Some(vec!["empty key"])),
+        ("\" \" = \"x\"".into(), Some(vec!["empty key"])), // a blank key
+        ("\" discord\" = \"x\"".into(), Some(vec!["blanks around the key"])),
+        ("\"discord \" = \"x\"".into(), Some(vec!["blanks around the key"])), // trailing blanks too
+        ("foo = \"x\"".into(), None),
+        ("foo = \"ab\"".into(), None),
+        ("foo = \"日\"".into(), None),
+        ("foo = \"\u{f066f}\"".into(), None), // one or two cells
+        ("\"a\\u0007b\" = \"x\"".into(), Some(vec!["tray.icons.", "control character"])),
+        ("discord = \"x\"".into(), None), // an ordinary key still passes
+        ("Discord = \"x\"\ndiscord = \"y\"".into(), Some(vec!["tray.icons.", case])),
+        ("discord = \"x\"\nsteam = \"y\"".into(), None), // distinct keys
+        ("'fo\"o' = \"abc\"".into(), Some(vec![quoted])),
+        ("'Fo\"o' = \"x\"\n'fo\"o' = \"y\"".into(), Some(vec![quoted])),
+    ];
+    for (text, words) in rows {
+        let got = BarConfig::from_text(&format!("[tray.icons]\n{text}\n"));
+        match words {
+            None => assert!(got.is_ok(), "{text}: {got:?}"),
+            Some(words) => {
+                let e = got.expect_err(&text);
+                assert!(words.iter().all(|w| e.contains(w)), "{text}: {e}");
+            }
+        }
     }
+    assert_eq!(BarConfig::from_text(&icons(TRAY_ICONS_MAX)).unwrap().tray.icons.len(), TRAY_ICONS_MAX);
+    let e = BarConfig::from_text(&icons(TRAY_ICONS_MAX + 1)).unwrap_err();
+    assert!(e.contains("tray.icons") && e.contains("128"), "{e}");
+    let (c, w) = BarConfig::load(&file("icon-case", "[tray.icons]\nSteam = \"x\"\nSTEAM = \"y\"\n"));
+    assert_eq!(c, BarConfig::default(), "defaults, never one of the two glyphs picked silently");
+    assert!(w.is_some_and(|w| w.contains("bar.toml invalid")));
 }
 
 #[test]
@@ -265,35 +295,6 @@ fn unknown_tray_key_is_an_error() {
     let e = BarConfig::from_text("[tray]\ncolour = \"red\"").unwrap_err();
     assert!(e.contains("colour"), "{e}");
     assert!(BarConfig::from_text("[tray.icons]\nanything = \"x\"").is_ok(), "[tray.icons] takes any key");
-}
-
-#[test]
-fn too_many_icons_is_an_error() {
-    let icons = |n: usize| format!("[tray.icons]\n{}", (0..n).map(|i| format!("app{i} = \"x\"\n")).collect::<String>());
-    assert_eq!(BarConfig::from_text(&icons(TRAY_ICONS_MAX)).unwrap().tray.icons.len(), TRAY_ICONS_MAX);
-    let e = BarConfig::from_text(&icons(TRAY_ICONS_MAX + 1)).unwrap_err();
-    assert!(e.contains("tray.icons") && e.contains("128"), "{e}");
-}
-
-#[test]
-fn tray_icon_keys_differing_only_by_case_are_an_error() {
-    let e = BarConfig::from_text("[tray.icons]\nDiscord = \"x\"\ndiscord = \"y\"\n").unwrap_err();
-    assert!(e.contains("tray.icons.") && e.contains("another key differs from it only by case"), "{e}");
-    let (c, w) = BarConfig::load(&file("icon-case", "[tray.icons]\nSteam = \"x\"\nSTEAM = \"y\"\n"));
-    assert_eq!(c, BarConfig::default(), "defaults, never one of the two glyphs picked silently");
-    assert!(w.is_some_and(|w| w.contains("bar.toml invalid")));
-    assert!(BarConfig::from_text("[tray.icons]\ndiscord = \"x\"\nsteam = \"y\"\n").is_ok(), "distinct keys");
-}
-
-#[test]
-fn tray_icons_error_messages_escape_the_key() {
-    // A literal quote stands in for a TOML-escaped control character
-    // (ESC, a newline…): `{key:?}` must escape it, `{key}` would print
-    // it raw and could inject the character straight into the log line.
-    let glyph_err = BarConfig::from_text("[tray.icons]\n'fo\"o' = \"abc\"\n").unwrap_err();
-    assert!(glyph_err.contains("fo\\\"o"), "{glyph_err}");
-    let case_err = BarConfig::from_text("[tray.icons]\n'Fo\"o' = \"x\"\n'fo\"o' = \"y\"\n").unwrap_err();
-    assert!(case_err.contains("fo\\\"o"), "{case_err}");
 }
 
 #[test]
@@ -467,13 +468,6 @@ fn notifications_refused_with_reason() {
     let (c, w) = BarConfig::load(&file("notifications", "[notifications]\nwidth = 5\n"));
     assert_eq!(c, BarConfig::default(), "defaults, as for any invalid bar.toml");
     assert!(w.is_some_and(|w| w.contains("bar.toml invalid") && w.contains("notifications.width")));
-}
-
-#[test]
-fn tray_icon_key_with_a_control_character_is_an_error() {
-    let e = BarConfig::from_text("[tray.icons]\n\"a\\u0007b\" = \"x\"\n").unwrap_err();
-    assert!(e.contains("tray.icons.") && e.contains("control character"), "{e}");
-    assert!(BarConfig::from_text("[tray.icons]\ndiscord = \"x\"\n").is_ok(), "an ordinary key still passes");
 }
 
 #[test]
