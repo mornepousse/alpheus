@@ -1319,6 +1319,9 @@ fn the_binding_table() {
             }
         }
     }
+    // An absent module's binding is accepted and kept, not dropped.
+    let absent = BarConfig::from_text("modules = [\"clock\"]\n[bindings.volume]\nright = [\"pavucontrol\"]").unwrap();
+    assert!(absent.bindings.contains_key(&ModuleId::Volume));
 }
 
 #[test]
