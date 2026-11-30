@@ -354,9 +354,10 @@ fn failed_is_hidden_at_zero_and_unknown() {
 }
 
 #[test]
-fn media_glyphs_are_one_cell_each() {
+fn the_media_and_bell_glyphs_are_one_cell_each() {
     assert_eq!([PLAY, PAUSE, SKIP_PREVIOUS, SKIP_NEXT], ['\u{f040a}', '\u{f03e4}', '\u{f04ae}', '\u{f04ad}']);
-    for g in [PLAY, PAUSE, SKIP_PREVIOUS, SKIP_NEXT] {
+    assert_eq!([BELL, BELL_OFF], ['\u{f009a}', '\u{f009b}']);
+    for g in [PLAY, PAUSE, SKIP_PREVIOUS, SKIP_NEXT, BELL, BELL_OFF] {
         assert_eq!(crate::grid::text_width(&g.to_string()), 1, "{g:?}");
     }
 }
@@ -385,14 +386,6 @@ fn do_not_disturb_crosses_the_bell_and_not_serving_dims_it() {
     assert_eq!(d(bell(5, false, false)), ("\u{f009a} 5".into(), "mmm".into()), "with the history it already has");
     assert_eq!(d(bell(1, true, false)), ("\u{f009b} 1".into(), "mmm".into()));
     assert!(notifications(None).is_none(), "nothing heard yet: no segment");
-}
-
-#[test]
-fn bell_glyphs_are_one_cell_each() {
-    assert_eq!([BELL, BELL_OFF], ['\u{f009a}', '\u{f009b}']);
-    for g in [BELL, BELL_OFF] {
-        assert_eq!(crate::grid::text_width(&g.to_string()), 1, "{g:?}");
-    }
 }
 
 fn three_modules_bar() -> Bar {
