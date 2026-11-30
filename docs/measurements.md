@@ -924,7 +924,7 @@ read as section padding, not as a gain. In the memory suite, the base itself fai
 
 ### Lot 4: test-only accessors and a dead name removed, one compositor name table, test tables
 
-Seven small production deletions (`LOGIN1`, six test-only accessors and a wrapper), one name table for
+Seven small production deletions (`LOGIN1`, five test-only accessors and a wrapper), one name table for
 the four compositors, and the tests merged into tables (segments, layout, `sources/dbus`, one painter
 test counting instead of timing). Production: +32 −63 lines; the whole lot: +401 −525 across `alpheus-common`
 (+26 −0), `alpheus-center` (+18 −22) and `alpheus-daemon` (+351 −501). Measured on pc-simu against
@@ -933,7 +933,7 @@ three: a run takes 44 minutes).
 
 | Measure | `main` 08df73e5 | Lot 4 |
 |---|---|---|
-| Stripped bytes: `alpheus-demon` / `alpheus` / `alpheus-surface` / `alpheus-launch` | 9 077 688 / 2 065 408 / 4 891 656 / 410 384 | identical, byte for byte, on the four |
+| Stripped bytes: `alpheus-demon` / `alpheus` / `alpheus-surface` / `alpheus-launch` | 9 077 688 / 2 065 408 / 4 891 656 / 410 384 | same stripped size on the four |
 | Default bar at start, PSS / `Pss_Anon` (KB) | 10 110 / 1 164 | 10 113 / 1 164 |
 | Default bar, no session bus, PSS / `Pss_Anon` (KB) | 9 899 / 1 140 | 9 902 / 1 140 |
 | Startup PSS, every module (KB) | 10 301 | 10 309 |
@@ -941,7 +941,7 @@ three: a run takes 44 minutes).
 | `alpheus-surface` PSS, open / every tab / after 20 cycles (KB) | 8 889 / 9 666 / 9 801 | 8 887 / 9 634 / 9 857 |
 | Wake-ups at rest under Sway (5 s) / control center, surface and terminal (5 s) | 0 / 139 and 239 | 0 / 139 and 239 |
 
-The four binaries are byte-identical to the base once stripped (the deletions and the name table are
+The four binaries have the base's stripped size (the deletions and the name table are
 smaller than a page, and Lot 3's one-page drop of `alpheus-launch` does not show against `main`'s
 build here), so every figure is within the run-to-run noise: no new thread, timer or wake-up, and
 `Pss_Anon` is equal where it is read on both sides. `at_rest_no_wakeups_after_the_resources_popup`
