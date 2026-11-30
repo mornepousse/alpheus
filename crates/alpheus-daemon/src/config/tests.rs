@@ -1256,7 +1256,8 @@ fn the_binding_table() {
     // text, then the words its error holds (None: the file is accepted), then the words it must not echo.
     let unbindable = ["tray", "workspaces", "osd", "quick", "displays"];
     let keys: Vec<String> = unbindable.iter().map(|m| format!("bindings.{m}")).collect();
-    let mut rows: Vec<(String, Option<Vec<&str>>, Vec<&str>)> = vec![
+    type Row<'a> = (String, Option<Vec<&'a str>>, Vec<&'a str>);
+    let mut rows: Vec<Row> = vec![
         ("[bindings.volume]\nright = []".into(), Some(vec!["bindings.volume.right", "none"]), vec![]), // [] points to the verb "none"
         ("[bindings.volume]\nright = [\" \"]".into(), Some(vec!["bindings.volume.right"]), vec![]),
         ("[bindings.clock]\nwheel_down = [\"\"]".into(), Some(vec!["bindings.clock.wheel_down"]), vec![]),
