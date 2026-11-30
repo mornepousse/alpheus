@@ -809,6 +809,7 @@ fn the_panel_wipes_its_text_temporaries_and_the_row_text_is_borrowed() {
     let src = include_str!("../view.rs");
     let render = src.split("pub fn render(").nth(1).and_then(|s| s.split("\n}\n").next()).unwrap();
     assert!(render.contains("wipe(&mut cut)") && render.contains("wipe(text)"), "render must wipe the panel's temporaries");
+    let src = include_str!("rows.rs");
     let describe = src.split("fn describe(").nth(1).and_then(|s| s.split("\n}\n").next()).unwrap();
     assert!(describe.contains("Cow::Borrowed(c.first.as_str())"), "a history row's text is borrowed, never cloned");
 }
