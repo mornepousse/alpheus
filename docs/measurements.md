@@ -948,3 +948,34 @@ build here), so every figure is within the run-to-run noise: no new thread, time
 failed once on the branch (one loop-thread wake-up in 10 s); rerun alone three times it passed three
 times on the branch, and the base failed it once in its own three reruns: the same flake as in Lot 3's
 and the first batch's notes, not a cost of this lot.
+
+### Lot 5: the tray watcher by hand, `bar.toml` read key by key, `config.rs` split
+
+`dbus-crossroads` removed (Task 14), `Raw` read one key at a time from `toml::de::DeTable` (Task 15),
+`config.rs` split into six section files and its tests merged into tables (Task 16, moves and test
+tables: no release line changed). Measured on pc-simu against `main` at `08df73e5` (release, each in its
+own target directory, one run of the memory suite each, not three: a run takes 44 minutes). Stripped
+`alpheus-demon` step by step: `main` 9 077 688, after Task 14 8 557 496 (−520 192), after Task 15
+8 528 824 (−28 672), after Task 16 8 516 536 (−12 288: the split moves code between modules, which
+shifts what the linker keeps together; the memory suite's own build of the branch measured 8 520 632).
+
+| Measure | `main` 08df73e5 | Lot 5 |
+|---|---|---|
+| Stripped bytes: `alpheus-demon` | 9 077 688 | 8 516 536 (−561 152, −548 KiB) |
+| Stripped bytes: `alpheus` / `alpheus-surface` / `alpheus-launch` | 2 065 408 / 4 891 656 / 410 384 | unchanged |
+| Default bar at start, PSS / `Pss_Anon` (KB) | 10 100 / 1 164 | 9 860 / 1 136 |
+| Default bar, no session bus, PSS / `Pss_Anon` (KB) | 9 885 / 1 136 | 9 728 / 1 128 |
+| Startup PSS / `Pss_Anon`, every module (KB) | 10 289 / 1 148 | 10 125 / 1 132 |
+| Startup PSS, every module, 10 tray items, 3 outputs (KB) | 10 516 | 10 340 |
+| Startup, warm-up, steady PSS after ~8 300 events (KB) | 10 804 / 11 800 / 12 064 | 10 632 / 11 636 / 11 916 |
+| Wake-ups at rest under Sway (5 s), whole daemon | 0 | 0 |
+
+`Pss_Anon` and PSS fall (the binary is 548 KiB smaller; the one-run figures sit within the noise
+elsewhere); no new thread, timer or wake-up, and the wake-ups at rest are 0 on both sides, so the lot
+can be ticked on the measure. In the memory suite the base failed `privacy_camera_pss_and_rest` (the known
+flake, once) and the branch two: `at_rest_no_wakeups_after_the_resources_popup` (one loop-thread wake-up
+in 10 s) and `resources_pss_default_and_every_item` (a 203 KB growth over ~60 passes). Rerun alone three
+times with `--exact`: the resources test passes 3 of 3 on the branch (own memory 8 903 / 8 901 / 8 898 KB
+settled, 8 930 / 8 930 / 8 927 KB after ~60 passes: +27 / +29 / +29) and 3 of 3 on `main` (+24 / +25 /
++21); the popup wake-up test fails once in three on the branch and once in three on `main` (the second
+run both times): the same flake as in Lots 3 and 4, not a cost of this lot.
