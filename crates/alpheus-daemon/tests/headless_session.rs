@@ -2335,9 +2335,11 @@ fn month_step(m: &str, by: i32) -> String {
     format!("{}-{:02}", n.div_euclid(12), n.rem_euclid(12) + 1)
 }
 
+/// The calendar opens on a click on the clock and closes both ways: Escape (the keyboard released at
+/// its key-up) and a second click on the clock (an outside click, not reopened, a third click opens it).
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
-fn the_calendar_opens_on_the_clock_and_closes_on_escape() {
+fn the_calendar_opens_on_the_clock_and_closes_on_escape_or_a_second_click() {
     let (sway, _hypr, d) = clock_bar("calendar-escape", "");
     sway.click(40, 10, "button1");
     assert!(d.wait_for("calendar shown", DELAY), "{:?}", d.log());
@@ -2345,6 +2347,14 @@ fn the_calendar_opens_on_the_clock_and_closes_on_escape() {
     assert!(d.wait_for("popup closed (escape)", DELAY), "{:?}", d.log());
     assert!(d.wait_for_count("keyboard released", 1, DELAY), "released at Escape's key-up: {:?}", d.log());
     assert_eq!(d.count("calendar shown"), 1, "{:?}", d.log());
+    sway.click(40, 10, "button1");
+    assert!(d.wait_for_count("calendar shown", 2, DELAY), "{:?}", d.log());
+    sway.click(40, 10, "button1");
+    assert!(d.wait_for("popup closed (outside click)", DELAY), "{:?}", d.log());
+    thread::sleep(Duration::from_millis(500));
+    assert_eq!(d.count("calendar shown"), 2, "closed, not reopened: {:?}", d.log());
+    sway.click(40, 10, "button1");
+    assert!(d.wait_for_count("calendar shown", 3, DELAY), "a third click opens it again: {:?}", d.log());
 }
 
 #[test]
@@ -2367,20 +2377,6 @@ fn the_wheel_and_arrows_change_month() {
     let expected: Vec<String> = [0, 1, 2, 1, 0, -1].iter().map(|by| month_step(&today, *by)).collect();
     assert_eq!(m, expected, "{:?}", d.log());
     assert!(d.log().iter().all(|l| !l.contains("popup closed")), "still open: {:?}", d.log());
-}
-
-#[test]
-#[ignore = "headless sway (nix develop)"]
-fn a_second_click_closes_it() {
-    let (sway, _hypr, d) = clock_bar("calendar-twice", "");
-    sway.click(40, 10, "button1");
-    assert!(d.wait_for("calendar shown", DELAY), "{:?}", d.log());
-    sway.click(40, 10, "button1");
-    assert!(d.wait_for("popup closed (outside click)", DELAY), "{:?}", d.log());
-    thread::sleep(Duration::from_millis(500));
-    assert_eq!(d.count("calendar shown"), 1, "closed, not reopened: {:?}", d.log());
-    sway.click(40, 10, "button1");
-    assert!(d.wait_for_count("calendar shown", 2, DELAY), "a third click opens it again: {:?}", d.log());
 }
 
 #[test]
