@@ -293,7 +293,11 @@ pub(crate) const BELL_BAR: &str = "modules = [\"notifications\", \"clock\"]\n";
 pub(crate) const BELL_AT: (u32, u32) = (12, 10);
 /// The bell alone on the bar (or `modules`), on a private session bus; `before` runs on the bus
 /// before the daemon starts (a mako already holding the name).
-pub(crate) fn bell_daemon<T>(name: &str, modules: &str, before: impl FnOnce(&PrivateBus) -> T) -> (PrivateBus, Sway, FakeHyprland, Daemon, T) {
+pub(crate) fn bell_daemon<T>(
+    name: &str,
+    modules: &str,
+    before: impl FnOnce(&PrivateBus) -> T,
+) -> (PrivateBus, Sway, FakeHyprland, Daemon, T) {
     let bus = PrivateBus::start(name);
     let extra = before(&bus);
     let (sway, hypr, d) =

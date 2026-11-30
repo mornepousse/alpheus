@@ -3,49 +3,49 @@
 //! end. Requires headless sway and wtype (`nix develop`):
 //! `cargo test -p alpheus-daemon --test headless_session -- --ignored --test-threads=1`.
 
+#[path = "headless_session/bluetooth.rs"]
+mod bluetooth;
+#[path = "headless_session/captures.rs"]
+mod captures;
+#[path = "headless_session/clipboard.rs"]
+mod clipboard;
 mod common;
-#[path = "headless_session/shared.rs"]
-mod shared;
+#[path = "headless_session/displays_hooks.rs"]
+mod displays_hooks;
+#[path = "headless_session/failed_units.rs"]
+mod failed_units;
 #[path = "headless_session/harness.rs"]
 mod harness;
 #[path = "headless_session/launcher.rs"]
 mod launcher;
-#[path = "headless_session/tools.rs"]
-mod tools;
-#[path = "headless_session/tray.rs"]
-mod tray;
-#[path = "headless_session/menus.rs"]
-mod menus;
-#[path = "headless_session/theme.rs"]
-mod theme;
 #[path = "headless_session/media.rs"]
 mod media;
+#[path = "headless_session/menus.rs"]
+mod menus;
+#[path = "headless_session/notes.rs"]
+mod notes;
 #[path = "headless_session/notifications.rs"]
 mod notifications;
 #[path = "headless_session/osd.rs"]
 mod osd;
 #[path = "headless_session/quick.rs"]
 mod quick;
-#[path = "headless_session/bluetooth.rs"]
-mod bluetooth;
-#[path = "headless_session/sources_and_backends.rs"]
-mod sources_and_backends;
 #[path = "headless_session/resources_privacy.rs"]
 mod resources_privacy;
-#[path = "headless_session/displays_hooks.rs"]
-mod displays_hooks;
-#[path = "headless_session/timer.rs"]
-mod timer;
-#[path = "headless_session/notes.rs"]
-mod notes;
-#[path = "headless_session/failed_units.rs"]
-mod failed_units;
-#[path = "headless_session/clipboard.rs"]
-mod clipboard;
+#[path = "headless_session/shared.rs"]
+mod shared;
 #[path = "headless_session/shield.rs"]
 mod shield;
-#[path = "headless_session/captures.rs"]
-mod captures;
+#[path = "headless_session/sources_and_backends.rs"]
+mod sources_and_backends;
+#[path = "headless_session/theme.rs"]
+mod theme;
+#[path = "headless_session/timer.rs"]
+mod timer;
+#[path = "headless_session/tools.rs"]
+mod tools;
+#[path = "headless_session/tray.rs"]
+mod tray;
 use shared::*;
 
 use alpheus_common::displays::wire::{self, Snapshot, Status, TrialEnd, TrialState};
