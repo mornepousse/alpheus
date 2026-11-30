@@ -9097,7 +9097,7 @@ fn clipboard_start_line_names_the_protocol() {
 
 #[test]
 #[ignore = "headless sway, wtype and wl-clipboard (nix develop)"]
-fn clipboard_enter_copies_back_without_a_new_entry() {
+fn clipboard_enter_copies_back_without_a_new_entry_and_clear_keeps_pins() {
     let (sway, d) = clip_daemon("clip-enter", Some(CLIP_ON));
     let (first, second) = (clip_copy(&sway, "alpha", false), clip_copy(&sway, "beta", false));
     drop((first, second));
@@ -9118,6 +9118,15 @@ fn clipboard_enter_copies_back_without_a_new_entry() {
     clip_open_and_type(&sway, &d, 4, &["-k", "Down", "-k", "Down", "-k", "Return", "-s", "200", "-k", "Escape"]);
     assert!(d.wait_for("launcher closed (escape)", DELAY), "{:?}", d.log());
     assert_eq!(wl_paste(&sway).as_deref(), Some("beta"), "the re-copies added no entry: {:?}", d.log());
+    // The clear keeps pins: alpha (second row) pinned with Ctrl+Enter, the box stays open (Escape closes
+    // it), beta cleared. No unpinned entry is left and no Clear row: Down stays on alpha, and its copy
+    // back (the daemon owned beta until now) proves the pin survived.
+    clip_open_and_type(&sway, &d, 5, &["-k", "Down", "-M", "ctrl", "-k", "Return", "-m", "ctrl", "-s", "200", "-k", "Escape"]);
+    assert!(d.wait_for_count("launcher closed (escape)", 2, DELAY), "{:?}", d.log());
+    assert_eq!(script(&sway, &["--clipboard-clear"], "").join().unwrap(), (EXIT_OK, String::new(), String::new()), "{:?}", d.log());
+    clip_open_and_type(&sway, &d, 6, &["-k", "Down", "-k", "Return"]);
+    clip_activated(&d, 4);
+    assert_eq!(wl_paste(&sway).as_deref(), Some("alpha"), "the pin outlived the clear: {:?}", d.log());
     clip_no_leak(&d);
 }
 
@@ -9174,24 +9183,6 @@ fn clipboard_skips_a_text_over_4_kib() {
     thread::sleep(Duration::from_millis(300));
     let (mut shown, mut activated) = (0, 0);
     clip_probe(&sway, &d, &["beta"], &mut shown, &mut activated);
-    clip_no_leak(&d);
-}
-
-#[test]
-#[ignore = "headless sway, wtype and wl-clipboard (nix develop)"]
-fn clipboard_clear_keeps_pins() {
-    let (sway, d) = clip_daemon("clip-clear", Some(CLIP_ON));
-    let (first, second) = (clip_copy(&sway, "alpha", false), clip_copy(&sway, "beta", false));
-    drop((first, second));
-    thread::sleep(Duration::from_millis(300));
-    // beta (newest, first row) pinned with Ctrl+Enter, the box stays open: Escape closes it.
-    clip_open_and_type(&sway, &d, 1, &["-M", "ctrl", "-k", "Return", "-m", "ctrl", "-s", "200", "-k", "Escape"]);
-    assert!(d.wait_for("launcher closed (escape)", DELAY), "{:?}", d.log());
-    assert_eq!(script(&sway, &["--clipboard-clear"], "").join().unwrap(), (EXIT_OK, String::new(), String::new()), "{:?}", d.log());
-    // alpha is gone, so there is no unpinned entry and no Clear row: Down stays on beta.
-    clip_open_and_type(&sway, &d, 2, &["-k", "Down", "-k", "Return"]);
-    clip_activated(&d, 1);
-    assert_eq!(wl_paste(&sway).as_deref(), Some("beta"), "{:?}", d.log());
     clip_no_leak(&d);
 }
 
