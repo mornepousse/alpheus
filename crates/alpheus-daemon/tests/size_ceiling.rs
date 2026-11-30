@@ -41,7 +41,6 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
 
 /// Test files over the ceiling (`guardrails.rs` stays whole: the one permanent exception), with their own ceiling (workspace-relative path, lines).
 const TEST_LISTED: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/tests/headless_session.rs", 10578),
     ("crates/alpheus-daemon/tests/guardrails.rs", 7300),
     ("crates/alpheus-daemon/tests/memory.rs", 6164),
     ("crates/alpheus-daemon/src/launcher/model/tests.rs", 2811),
