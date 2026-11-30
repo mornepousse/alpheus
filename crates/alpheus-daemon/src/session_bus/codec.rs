@@ -470,7 +470,7 @@ fn properties_updated(it: &mut Iter<'_>) -> Option<(Vec<(i32, MenuProps)>, Vec<(
 }
 
 /// A method call to the notification server, decoded raw: never
-/// through crossroads' typed handlers, which would decode `image-data` into dynamic values.
+/// through a typed `read` of the whole body, which would decode `image-data` into dynamic values.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Inbound {
     Notify(Incoming),
