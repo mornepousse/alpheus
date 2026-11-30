@@ -1196,59 +1196,36 @@ fn keyboard_is_not_a_default_module() {
 }
 
 #[test]
-fn osd_kinds_default_is_the_three_levels() {
-    assert_eq!(OsdConfig::default().kinds, [OsdKind::Volume, OsdKind::Mic, OsdKind::Brightness]);
-    let c = BarConfig::from_text("[osd]\nwidth = 40\n").unwrap();
-    assert_eq!(c.osd.kinds, [OsdKind::Volume, OsdKind::Mic, OsdKind::Brightness], "absent: the three levels");
-}
-
-#[test]
-fn osd_kinds_parses_every_name() {
-    let c = BarConfig::from_text(
-        "[osd]\nkinds = [\"volume\", \"mic\", \"brightness\", \"bluetooth\", \"dnd\", \"profile\", \"layout\", \"track\"]\n",
-    )
-    .unwrap();
-    assert_eq!(
-        c.osd.kinds,
-        [
-            OsdKind::Volume,
-            OsdKind::Mic,
-            OsdKind::Brightness,
-            OsdKind::Bluetooth,
-            OsdKind::Dnd,
-            OsdKind::Profile,
-            OsdKind::Layout,
-            OsdKind::Track
-        ]
-    );
-    assert_eq!(BarConfig::from_text("[osd]\nkinds = []\n").unwrap().osd.kinds, [], "no pill at all");
-    assert_eq!(BarConfig::from_text("[osd]\nkinds = [\"bluetooth\"]\n").unwrap().osd.kinds, [OsdKind::Bluetooth]);
-}
-
-#[test]
-fn osd_kinds_unknown_name_is_invalid() {
-    let e = BarConfig::from_text("[osd]\nkinds = [\"wifi\"]\n").unwrap_err();
-    assert!(e.contains("wifi"), "{e}");
-    let e = BarConfig::from_text("[osd]\nkinds = [\"Volume\"]\n").unwrap_err();
-    assert!(e.contains("Volume"), "lower case only: {e}");
-    let e = BarConfig::from_text("[osd]\nkinds = [\"mic\", \"mic\"]\n").unwrap_err();
-    assert!(e.contains("osd.kinds: duplicate \"mic\""), "{e}");
+fn osd_kinds_are_read_and_checked() {
+    use OsdKind::*;
+    let all = "\"volume\", \"mic\", \"brightness\", \"bluetooth\", \"dnd\", \"profile\", \"layout\", \"track\"";
+    let three = [Volume, Mic, Brightness];
+    // text, then the kinds read, or the words the error holds.
+    let rows: Vec<(String, Result<&[OsdKind], &str>)> = vec![
+        ("[osd]\nwidth = 40\n".into(), Ok(&three)), // absent: the three levels
+        (format!("[osd]\nkinds = [{all}]\n"), Ok(&[Volume, Mic, Brightness, Bluetooth, Dnd, Profile, Layout, Track])),
+        ("[osd]\nkinds = []\n".into(), Ok(&[])), // no pill at all
+        ("[osd]\nkinds = [\"bluetooth\"]\n".into(), Ok(&[Bluetooth])),
+        ("[osd]\nkinds = [\"wifi\"]\n".into(), Err("wifi")),
+        ("[osd]\nkinds = [\"Volume\"]\n".into(), Err("Volume")), // lower case only
+        ("[osd]\nkinds = [\"mic\", \"mic\"]\n".into(), Err("osd.kinds: duplicate \"mic\"")),
+        ("modules = [\"osd\", \"clock\"]\n[osd]\nkinds = [\"dnd\"]\n".into(), Err("osd.kinds: \"dnd\" needs \"notifications\" in modules")),
+        ("modules = [\"osd\", \"notifications\"]\n[osd]\nkinds = [\"dnd\"]\n".into(), Ok(&[Dnd])),
+        ("[osd]\nkinds = [\"dnd\"]\n".into(), Ok(&[Dnd])), // the default modules hold notifications
+        // no other kind needs a module
+        ("modules = [\"osd\", \"clock\"]\n[osd]\nkinds = [\"bluetooth\", \"profile\"]\n".into(), Ok(&[Bluetooth, Profile])),
+    ];
+    assert_eq!(OsdConfig::default().kinds, three);
+    for (text, want) in rows {
+        match (BarConfig::from_text(&text), want) {
+            (Ok(c), Ok(kinds)) => assert_eq!(c.osd.kinds, kinds, "{text:?}"),
+            (Err(e), Err(words)) => assert!(e.contains(words), "{text:?}: {e}"),
+            (got, want) => panic!("{text:?}: {got:?} against {want:?}"),
+        }
+    }
     let (c, w) = BarConfig::load(&file("osd-kinds", "[osd]\nkinds = [\"wifi\"]\n"));
     assert_eq!(c, BarConfig::default());
     assert!(w.is_some_and(|w| w.contains("bar.toml invalid")));
-}
-
-#[test]
-fn osd_dnd_kind_needs_the_notifications_module() {
-    let e = BarConfig::from_text("modules = [\"osd\", \"clock\"]\n[osd]\nkinds = [\"dnd\"]\n").unwrap_err();
-    assert!(e.contains("osd.kinds: \"dnd\" needs \"notifications\" in modules"), "{e}");
-    let c = BarConfig::from_text("modules = [\"osd\", \"notifications\"]\n[osd]\nkinds = [\"dnd\"]\n").unwrap();
-    assert_eq!(c.osd.kinds, [OsdKind::Dnd]);
-    assert!(BarConfig::from_text("[osd]\nkinds = [\"dnd\"]\n").is_ok(), "the default modules hold notifications");
-    assert!(
-        BarConfig::from_text("modules = [\"osd\", \"clock\"]\n[osd]\nkinds = [\"bluetooth\", \"profile\"]\n").is_ok(),
-        "no other kind needs a module"
-    );
 }
 
 #[test]
