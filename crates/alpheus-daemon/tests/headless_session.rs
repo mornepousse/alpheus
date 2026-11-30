@@ -483,17 +483,12 @@ fn tools_panel_tab_changes_the_tab() {
 
 /// Nothing at rest after a cycle of moves: opened with every shown built-in, moved through the
 /// panel's rows (→ and ← on a tool without choices do nothing), closed by Escape; no loop wake-up in 5 s, the thread count where it was.
-#[test]
-#[ignore = "headless sway and wtype (nix develop)"]
-fn tools_panel_at_rest_no_wakeups_after_a_cycle() {
-    tools_panel_rest("tools-panel-rest", false);
-}
-
-/// The same with `[wallpaper]` set (its entry shown in Utilities, the folder never read by a move):
+/// Then the same with `[wallpaper]` set (its entry shown in Utilities, the folder never read by a move):
 /// still no loop wake-up and no thread left.
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
-fn tools_panel_at_rest_no_wakeups_after_a_cycle_with_a_wallpaper() {
+fn tools_panel_at_rest_no_wakeups_after_a_cycle_with_and_without_a_wallpaper() {
+    tools_panel_rest("tools-panel-rest", false);
     tools_panel_rest("tools-panel-rest-wall", true);
 }
 
