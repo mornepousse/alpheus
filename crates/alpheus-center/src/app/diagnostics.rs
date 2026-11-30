@@ -30,7 +30,7 @@ use crate::diagnostics::names::valid_unit;
 use crate::diagnostics::query::{JournalQuery, Preset, Scope};
 use crate::diagnostics::show::Restarts;
 use crate::diagnostics::units::FailedUnit;
-use alpheus_common::compositor::{self, Compositor};
+use alpheus_common::compositor;
 use alpheus_common::text::clean_line;
 use std::ffi::OsString;
 use std::os::unix::fs::FileTypeExt;
@@ -219,16 +219,6 @@ pub struct HealthRead {
     pub own_env: Vec<(String, String)>,
 }
 
-/// The name of a compositor and the environment variable that names it.
-fn describe(c: &Compositor) -> (&'static str, &'static str) {
-    match c {
-        Compositor::Sway { .. } => ("Sway", "SWAYSOCK"),
-        Compositor::Hyprland { .. } => ("Hyprland", "HYPRLAND_INSTANCE_SIGNATURE"),
-        Compositor::Mango { .. } => ("Mango", "MANGO_INSTANCE_SIGNATURE"),
-        Compositor::Niri { .. } => ("Niri", "NIRI_SOCKET"),
-    }
-}
-
 /// Connects to `path` and closes at once: nothing is ever written to a compositor.
 fn socket_answers(path: &Path) -> bool {
     UnixStream::connect(path).is_ok()
@@ -260,7 +250,7 @@ fn wayland_health(var: &dyn Fn(&str) -> Option<OsString>) -> WaylandHealth {
 pub fn health(b: &crate::backends::Backends, var: &dyn Fn(&str) -> Option<OsString>) -> HealthRead {
     let detected = compositor::detect(var);
     let comp = detected.as_ref().map(|c| {
-        let (name, v) = describe(c);
+        let (name, v) = c.name();
         CompositorHealth { name, var: v, answers: socket_answers(&c.ipc_socket()) }
     });
     let mut names = vec!["WAYLAND_DISPLAY"];

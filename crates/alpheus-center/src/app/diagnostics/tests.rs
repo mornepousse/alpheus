@@ -361,6 +361,16 @@ fn the_compositor_socket_is_never_written() {
     assert_eq!(health(&backends, &|_| None).compositor, None);
 }
 
+/// niri is spelt as its project spells it, like the daemon's start line.
+#[test]
+fn the_diagnostics_spell_niri_in_lowercase() {
+    let dir = TempPath::dir("diag-niri");
+    let backends = Backends::system_isolated(Arc::new(FakeExecutor::new()), dir.join("none"));
+    let var = |k: &str| -> Option<OsString> { (k == "NIRI_SOCKET").then(|| dir.join("niri.sock").into_os_string()) };
+    let c = health(&backends, &var).compositor.expect("niri is detected");
+    assert_eq!((c.name, c.var), ("niri", "NIRI_SOCKET"));
+}
+
 #[test]
 fn the_wayland_socket_is_looked_up_where_it_should_be() {
     let dir = TempPath::dir("diag-wayland");

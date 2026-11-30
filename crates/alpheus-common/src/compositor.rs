@@ -29,6 +29,17 @@ impl Compositor {
             Compositor::Hyprland { directory } => directory.join(".socket.sock"),
         }
     }
+
+    /// Its name and the environment variable that named it: the daemon's start line and the
+    /// control center's diagnostics both say this, niri spelt as its project spells it.
+    pub fn name(&self) -> (&'static str, &'static str) {
+        match self {
+            Compositor::Sway { .. } => ("Sway", "SWAYSOCK"),
+            Compositor::Hyprland { .. } => ("Hyprland", "HYPRLAND_INSTANCE_SIGNATURE"),
+            Compositor::Mango { .. } => ("Mango", "MANGO_INSTANCE_SIGNATURE"),
+            Compositor::Niri { .. } => ("niri", "NIRI_SOCKET"),
+        }
+    }
 }
 
 /// The four variables, in detection order.
@@ -67,6 +78,21 @@ pub fn mango_socket(var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_compositor_has_its_name_and_its_variable() {
+        let p = PathBuf::new;
+        let all = [
+            (Compositor::Sway { socket: p() }, ("Sway", "SWAYSOCK")),
+            (Compositor::Hyprland { directory: p() }, ("Hyprland", "HYPRLAND_INSTANCE_SIGNATURE")),
+            (Compositor::Mango { socket: p() }, ("Mango", "MANGO_INSTANCE_SIGNATURE")),
+            (Compositor::Niri { socket: p() }, ("niri", "NIRI_SOCKET")),
+        ];
+        for (compositor, name) in &all {
+            assert_eq!(compositor.name(), *name);
+            assert!(VARIABLES.contains(&name.1), "{name:?}: the variable is one of the four");
+        }
+    }
 
     #[test]
     fn compositor_ipc_sockets() {
