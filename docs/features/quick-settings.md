@@ -468,7 +468,7 @@ Figures are those recorded when each part merged, in release, back to back with 
   (`bluetooth_acting_connection_cost`), the headset row +12…+20 KB (`bluetooth_headset_row_cost`).
 - **Wake-ups:** none at rest after the panel closes, for the loop and for the D-Bus thread
   (`at_rest_no_wakeups_after_the_quick_panel`, `at_rest_no_wakeups_after_the_wifi_detail`,
-  `at_rest_no_wakeups_after_the_radio_rows` for the whole daemon after both rows' keys,
+  `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` for the whole daemon after both rows' keys,
   `at_rest_no_wakeups_after_the_vpn_detail`, `bluetooth_at_rest_no_wakeups_after_the_detail`). A
   one-second timer left armed by a close was shown to turn the quick panel's, the Wi-Fi detail's and
   the VPN detail's tests red.

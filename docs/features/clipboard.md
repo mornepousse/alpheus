@@ -144,9 +144,9 @@ These are enforced by tests, so a change that breaks one fails the build.
 - `a_clipboard_row_spawns_nothing_from_the_launcher`: no key or click on a history row reaches an
   executor.
 - The headless tests run the real daemon on an isolated compositor:
-  `clipboard_start_line_names_the_protocol`, `clipboard_enter_copies_back_without_a_new_entry`,
+  `clipboard_start_line_names_the_protocol`, `clipboard_enter_copies_back_without_a_new_entry_and_clear_keeps_pins`,
   `clipboard_skips_sensitive_copies`, `clipboard_skips_copies_around_a_password_prompt`,
-  `clipboard_skips_a_text_over_4_kib`, `clipboard_clear_keeps_pins`,
+  `clipboard_skips_a_text_over_4_kib`,
   `clipboard_quote_prefix_in_the_all_launcher`, `clipboard_verbs_when_off_exit_2` and
   `clipboard_replaces_another_launcher_mode`.
 

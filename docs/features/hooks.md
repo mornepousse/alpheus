@@ -110,7 +110,7 @@ one `Option` check.
   hook goes through `Executor::spawn_with_env`, the one way to give a child variables without a
   shell.
 - The tests sit next to each file (`hooks/tests.rs`, `hooks/app/tests.rs`) and in
-  `tests/headless_session.rs` (the `hooks_*` tests).
+  `tests/headless_session/displays_hooks.rs` (the `hooks_*` tests).
 
 **The log.** Fixed words only: `hook: <event>` when one runs; `hook: <event> failed (<kind>)` with
 the kind `program not found`, `systemd-run failed` or `could not start`; `hook: <event> throttled`;

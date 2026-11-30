@@ -89,7 +89,7 @@ tells the hooks, applies `Msg::UserUnits` to the bar and calls `failed_notify`.
 
 The tests are next to the files: `failed/tests.rs` (the model), `failed/app/tests.rs` (the user
 manager's count against a fake outbox), `tests/failed_private_bus.rs` (a private bus) and the
-`failed_*` tests of `tests/headless_session.rs`.
+`failed_*` tests of `tests/headless_session/failed_units.rs`.
 
 ## Rules it keeps
 

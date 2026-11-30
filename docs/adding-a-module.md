@@ -207,9 +207,10 @@ a call proves nothing to them either way.
 
 ## 10. A headless test
 
-`tests/headless_session.rs` runs the real daemon on a headless Sway, a private D-Bus and fake
+`tests/headless_session.rs` and its modules in `tests/headless_session/` (one per feature, helpers in
+`shared.rs`) run the real daemon on a headless Sway, a private D-Bus and fake
 peers, in the isolated harness; those tests are `#[ignore]`d and run with `--ignored`. The timer's
-are named `timer_*`, with a shared helper `timer_daemon`:
+are named `timer_*` (`timer::`), with a shared helper `timer_daemon`:
 
 - `timer_a_click_opens_the_popup_and_enter_starts_a_countdown`: click the chip, press Enter, read
   the log line `timer: countdown started (10 min)`;
@@ -281,6 +282,6 @@ anything.
 | popup | `src/timer/popup.rs`, `src/popup.rs` | `one_popup_row_per_variant_in_variant_order` |
 | verb | `launcher_ipc.rs`, `launcher_ipc/verbs.rs`, `alpheus-launch/src/lib.rs`, `socket_glue.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
 | guardrails | `tests/guardrails.rs` | the ones named in step 9 |
-| headless | `tests/headless_session.rs` | `timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |
+| headless | `tests/headless_session/timer.rs` | `timer::timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |
 | memory, rest | `tests/memory.rs` | `timer_pss_idle_running_and_popup`, `at_rest_no_wakeups_with_the_timer_idle_or_paused` |
 | documents | `docs/features/timer.md`, `decisions.md`, `comparison.md`, `configuration.md` | `lychee` |
