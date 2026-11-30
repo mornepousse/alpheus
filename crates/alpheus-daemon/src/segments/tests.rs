@@ -517,47 +517,43 @@ fn peripherals_after_the_battery_hidden_without_anything_to_show() {
     assert_eq!(draw(&battery(&Feed::Down, d).unwrap()), ("\u{f0079} –".into(), "mmm".into()));
 }
 
+/// `[battery] peripherals` on a real-percentage peripheral: "always" (default) shows it whatever the
+/// level, "low" only below 20 %, "never" hides it outright. `[battery] coarse` on a peripheral with
+/// only a coarse `BatteryLevel`: "always" shows the bare icon whatever the level (warn tint only
+/// when low), "low" (default) only when Low or Critical, "never" hides it outright.
 #[test]
-fn peripherals_visibility_always_low_never() {
-    // `[battery] peripherals` on a real-percentage peripheral: "always" (default) shows it whatever the level,
-    // "low" only below 20 %, "never" hides it outright.
-    let mouse = |percent| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(percent), low: false };
-    let s = |percent| Feed::Ready(PowerState { laptop: None, peripherals: vec![mouse(percent)] });
-    let c = |peripherals| BatteryConfig { peripherals, ..BatteryConfig::default() };
-
-    let always = c(BatteryVisibility::Always);
-    assert_eq!(draw(&battery(&s(80), &always).unwrap()).0, "\u{f037d} 80%", "always: shown above 20 %");
-    assert_eq!(draw(&battery(&s(15), &always).unwrap()).0, "\u{f037d} 15%", "always: shown below 20 % too");
-
-    let low = c(BatteryVisibility::Low);
-    assert!(battery(&s(80), &low).is_none(), "low: hidden above 20 %");
-    assert_eq!(draw(&battery(&s(15), &low).unwrap()).0, "\u{f037d} 15%", "low: shown below 20 %");
-
-    let never = c(BatteryVisibility::Never);
-    assert!(battery(&s(80), &never).is_none(), "never: hidden above 20 %");
-    assert!(battery(&s(15), &never).is_none(), "never: hidden below 20 % too");
-}
-
-#[test]
-fn coarse_visibility_always_low_never() {
-    // `[battery] coarse` on a peripheral with only a coarse `BatteryLevel` ("always" shows the bare icon whatever the
-    // level (warn tint only when low), "low" (default) only when Low or
-    // Critical, "never" hides it outright.
-    let device = |low| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: None, low };
-    let s = |low| Feed::Ready(PowerState { laptop: None, peripherals: vec![device(low)] });
-    let c = |coarse| BatteryConfig { coarse, ..BatteryConfig::default() };
-
-    let always = c(BatteryVisibility::Always);
-    assert_eq!(draw(&battery(&s(false), &always).unwrap()), ("\u{f037d}".into(), ".".into()), "always: shown, normal tint");
-    assert_eq!(draw(&battery(&s(true), &always).unwrap()), ("\u{f037d}".into(), "w".into()), "always: shown, warn tint when low");
-
-    let low = c(BatteryVisibility::Low);
-    assert!(battery(&s(false), &low).is_none(), "low: hidden when not low");
-    assert_eq!(draw(&battery(&s(true), &low).unwrap()).1, "w", "low: shown, warn tint when low");
-
-    let never = c(BatteryVisibility::Never);
-    assert!(battery(&s(false), &never).is_none(), "never: hidden when not low");
-    assert!(battery(&s(true), &never).is_none(), "never: hidden when low too");
+fn the_visibility_settings_always_low_never() {
+    use BatteryVisibility::{Always, Low, Never};
+    let mouse = |percent, low| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent, low };
+    let feed = |p| Feed::Ready(PowerState { laptop: None, peripherals: vec![p] });
+    let icon = "\u{f037d}";
+    // (visibility, percentage, expected text: None when hidden)
+    let percent = [
+        (Always, 80, Some("\u{f037d} 80%")),
+        (Always, 15, Some("\u{f037d} 15%")),
+        (Low, 80, None),
+        (Low, 15, Some("\u{f037d} 15%")),
+        (Never, 80, None),
+        (Never, 15, None),
+    ];
+    for (peripherals, p, text) in percent {
+        let shown = battery(&feed(mouse(Some(p), false)), &BatteryConfig { peripherals, ..BatteryConfig::default() });
+        assert_eq!(shown.map(|s| draw(&s).0), text.map(String::from), "peripherals {peripherals:?} at {p} %");
+    }
+    // (visibility, Low or Critical, expected text and tint: None when hidden)
+    let coarse = [
+        (Always, false, Some((icon, "."))),
+        (Always, true, Some((icon, "w"))),
+        (Low, false, None),
+        (Low, true, Some((icon, "w"))),
+        (Never, false, None),
+        (Never, true, None),
+    ];
+    for (coarse, low, expected) in coarse {
+        let shown = battery(&feed(mouse(None, low)), &BatteryConfig { coarse, ..BatteryConfig::default() });
+        let expected = expected.map(|(t, m)| (t.to_string(), m.to_string()));
+        assert_eq!(shown.map(|s| draw(&s)), expected, "coarse {coarse:?}, low {low}");
+    }
 }
 
 fn resources_with(last: Sample) -> Resources {
