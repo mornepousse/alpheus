@@ -66,19 +66,75 @@ fn an_error_row_reads_error_in_the_error_style() {
     assert!(lines.iter().all(|t| !t.starts_with("enter")), "nothing to copy: {lines:?}");
 }
 
+/// One prefixed query per mode: the row's text and icon, the help line, the panel's first line,
+/// the panel lines that must be there, and the panel line (if any) that starts with a prefix.
 #[test]
-fn the_search_row_and_its_help() {
-    let mut l = launcher();
-    typed(&mut l, "? rust");
-    let (b, rows) = draw(&mut l, 100);
-    let row = rows.rows[usize::from(b.list_top) - 1].text();
-    assert!(row.contains("Search the web: rust") && row.contains("web"), "{row}");
-    assert!(row.contains(SEARCH_ICON), "{row}");
-    assert_eq!(help_text(&l), "enter search · esc close");
-    let lines: Vec<String> = panel(&rows, &b).iter().map(|t| t.trim().to_string()).collect();
-    assert_eq!(lines[0], "rust", "{lines:?}");
-    assert!(lines[1].starts_with("https://duckduckgo.com/?q=rust"), "{lines:?}");
-    assert!(lines.iter().any(|t| t == "enter  search"), "{lines:?}");
+fn a_prefixed_query_draws_its_row_its_help_and_its_panel() {
+    struct Case {
+        query: &'static str,
+        row: &'static [&'static str],
+        icon: Option<char>,
+        help: &'static str,
+        first: &'static str,
+        second_starts: Option<&'static str>,
+        lines: &'static [&'static str],
+    }
+    let cases = [
+        Case {
+            query: "? rust",
+            row: &["Search the web: rust", "web"],
+            icon: Some(SEARCH_ICON),
+            help: "enter search · esc close",
+            first: "rust",
+            second_starts: Some("https://duckduckgo.com/?q=rust"),
+            lines: &["enter  search"],
+        },
+        Case {
+            query: ":flag: France",
+            row: &["flag: France", "\u{1f1eb}\u{1f1f7}"],
+            icon: None,
+            help: "enter copy \u{b7} ctrl+enter copy name \u{b7} esc close",
+            first: "flag: France",
+            second_starts: None,
+            lines: &["\u{1f1eb}\u{1f1f7}", "enter  copy", "ctrl+enter  copy name"],
+        },
+        Case {
+            query: "$ ls -la",
+            row: &["Run in a shell: ls -la", "shell"],
+            icon: None,
+            help: "enter run \u{b7} ctrl+enter run in terminal \u{b7} esc close",
+            first: "ls -la",
+            second_starts: None,
+            lines: &["enter  run in background", "ctrl+enter  run in terminal"],
+        },
+    ];
+    for c in cases {
+        let mut l = launcher();
+        typed(&mut l, c.query);
+        let (b, rows) = draw(&mut l, 100);
+        let row = rows.rows[usize::from(b.list_top) - 1].text();
+        assert!(c.row.iter().all(|t| row.contains(t)), "{}: {row}", c.query);
+        if let Some(icon) = c.icon {
+            assert!(row.contains(icon), "{}: {row}", c.query);
+        }
+        assert_eq!(help_text(&l), c.help, "{}", c.query);
+        let lines: Vec<String> = panel(&rows, &b).iter().map(|t| t.trim().to_string()).collect();
+        assert_eq!(lines[0], c.first, "{}: {lines:?}", c.query);
+        if let Some(start) = c.second_starts {
+            assert!(lines[1].starts_with(start), "{}: {lines:?}", c.query);
+        }
+        for want in c.lines {
+            assert!(lines.iter().any(|t| t == want), "{}: {lines:?}", c.query);
+        }
+    }
+}
+
+#[test]
+fn an_emoji_with_no_copy_target_offers_only_close() {
+    let config = LauncherConfig { copy: vec![], ..LauncherConfig::default() };
+    let mut c = Launcher::for_apps(config, windows(), History::empty(200), NOW);
+    typed(&mut c, ":flag");
+    assert_eq!(help_text(&c), "esc close");
 }
 
 #[test]
@@ -96,38 +152,6 @@ fn a_bare_prefix_shows_its_hint_not_scanning() {
     typed(&mut l, ":zzqx");
     let (_, rows) = draw(&mut l, 100);
     assert!(snapshot(&rows).contains("no match"));
-}
-
-#[test]
-fn an_emoji_row_keeps_its_name_visible() {
-    let mut l = launcher();
-    typed(&mut l, ":flag: France");
-    let (b, rows) = draw(&mut l, 100);
-    let row = rows.rows[usize::from(b.list_top) - 1].text();
-    assert!(row.contains("flag: France") && row.contains("\u{1f1eb}\u{1f1f7}"), "{row}");
-    assert_eq!(help_text(&l), "enter copy \u{b7} ctrl+enter copy name \u{b7} esc close");
-    let lines: Vec<String> = panel(&rows, &b).iter().map(|t| t.trim().to_string()).collect();
-    assert_eq!(lines[0], "flag: France", "{lines:?}");
-    assert!(lines.iter().any(|t| t == "\u{1f1eb}\u{1f1f7}"), "{lines:?}");
-    assert!(lines.iter().any(|t| t == "enter  copy") && lines.iter().any(|t| t == "ctrl+enter  copy name"), "{lines:?}");
-    let config = LauncherConfig { copy: vec![], ..LauncherConfig::default() };
-    let mut c = Launcher::for_apps(config, windows(), History::empty(200), NOW);
-    typed(&mut c, ":flag");
-    assert_eq!(help_text(&c), "esc close");
-}
-
-#[test]
-fn the_shell_row_and_its_help() {
-    let mut l = launcher();
-    typed(&mut l, "$ ls -la");
-    let (b, rows) = draw(&mut l, 100);
-    let row = rows.rows[usize::from(b.list_top) - 1].text();
-    assert!(row.contains("Run in a shell: ls -la") && row.contains("shell"), "{row}");
-    assert_eq!(help_text(&l), "enter run \u{b7} ctrl+enter run in terminal \u{b7} esc close");
-    let lines: Vec<String> = panel(&rows, &b).iter().map(|t| t.trim().to_string()).collect();
-    assert_eq!(lines[0], "ls -la", "{lines:?}");
-    assert!(lines.iter().any(|t| t == "enter  run in background"), "{lines:?}");
-    assert!(lines.iter().any(|t| t == "ctrl+enter  run in terminal"), "{lines:?}");
 }
 
 #[test]
@@ -194,36 +218,53 @@ fn the_clipboard_mode_has_its_placeholder_until_something_is_typed() {
     assert!(!rows.rows[usize::from(b.list_top) - 2].text().contains("type to filter"));
 }
 
+/// The kill list's rows: the fields each shows, which of them are dimmed, and what a sent signal
+/// changes on its row. One `kill_box` setup per part.
 #[test]
-fn a_kill_list_row_reads_name_command_line_pid_cpu_and_memory() {
-    let mut l = kill_box();
-    let (b, rows) = draw(&mut l, 100);
-    assert!(!l.has_modes() && l.is_bare(), "no modes row and no preview panel");
-    let texts = row_texts(&rows, &b);
-    let first = &texts[0];
-    assert!(first.contains("firefox") && first.contains("/nix/store/x-firefox"), "{first:?}");
-    assert!(first.contains("4242") && first.contains("12.3 %") && first.contains("148 MB"), "{first:?}");
-    assert!(
-        texts[1].contains("sleep 600") && texts[1].contains("77") && texts[1].contains("-") && texts[1].contains("640 KB"),
-        "{:?}",
-        texts[1]
-    );
-    assert!(texts[2].contains("2.0 GB") && texts[2].contains("0.0 %"), "{:?}", texts[2]);
-}
-
-#[test]
-fn the_command_line_is_dim_on_the_row_and_the_stats_too() {
-    let mut l = kill_box();
-    l.key(Key::Down);
-    let (b, rows) = draw(&mut l, 100);
-    let top = usize::from(b.list_top) - 1;
-    let styles = rows.rows[top].styles();
-    // Row 0 is not selected: the name is normal text, the command line and the stats are muted.
-    let text = rows.rows[top].text();
-    let at = text.find("/nix/store").unwrap();
-    let name_at = text.find("firefox").unwrap();
-    let style_at = |col: usize| styles.chars().nth(col).unwrap();
-    assert_ne!(style_at(name_at), style_at(at), "the command line has its own, dimmer style");
+fn a_kill_list_row_reads_its_fields_dims_the_command_line_and_marks_a_signal() {
+    use crate::launcher::processes::Sig;
+    // The row reads name, command line, pid, cpu and memory.
+    {
+        let mut l = kill_box();
+        let (b, rows) = draw(&mut l, 100);
+        assert!(!l.has_modes() && l.is_bare(), "no modes row and no preview panel");
+        let texts = row_texts(&rows, &b);
+        let first = &texts[0];
+        assert!(first.contains("firefox") && first.contains("/nix/store/x-firefox"), "{first:?}");
+        assert!(first.contains("4242") && first.contains("12.3 %") && first.contains("148 MB"), "{first:?}");
+        assert!(
+            texts[1].contains("sleep 600") && texts[1].contains("77") && texts[1].contains("-") && texts[1].contains("640 KB"),
+            "{:?}",
+            texts[1]
+        );
+        assert!(texts[2].contains("2.0 GB") && texts[2].contains("0.0 %"), "{:?}", texts[2]);
+    }
+    // The command line and the stats are dim.
+    {
+        let mut l = kill_box();
+        l.key(Key::Down);
+        let (b, rows) = draw(&mut l, 100);
+        let top = usize::from(b.list_top) - 1;
+        let styles = rows.rows[top].styles();
+        // Row 0 is not selected: the name is normal text, the command line and the stats are muted.
+        let text = rows.rows[top].text();
+        let at = text.find("/nix/store").unwrap();
+        let name_at = text.find("firefox").unwrap();
+        let style_at = |col: usize| styles.chars().nth(col).unwrap();
+        assert_ne!(style_at(name_at), style_at(at), "the command line has its own, dimmer style");
+    }
+    // A signalled row is dim and says what it was sent.
+    {
+        let mut l = kill_box();
+        l.signal_result(4242, Sig::Term, Ok(()));
+        let (b, rows) = draw(&mut l, 100);
+        let texts = row_texts(&rows, &b);
+        assert!(texts[0].contains("firefox") && texts[0].contains("asked to quit"), "{:?}", texts[0]);
+        assert!(!texts[0].contains("/nix/store"), "the marked row drops its stats and command line: {:?}", texts[0]);
+        l.signal_result(77, Sig::Kill, Ok(()));
+        let (b, rows) = draw(&mut l, 100);
+        assert!(row_texts(&rows, &b)[1].contains("killed"));
+    }
 }
 
 #[test]
@@ -281,20 +322,6 @@ fn a_hostile_process_name_never_misaligns_the_box() {
     let mut l = Launcher::for_processes(LauncherConfig::default(), vec![hostile]);
     let (_, rows) = draw(&mut l, 60);
     assert_no_raw_hostile_characters(&rows);
-}
-
-#[test]
-fn a_signalled_row_is_dim_and_says_what_it_was_sent() {
-    use crate::launcher::processes::Sig;
-    let mut l = kill_box();
-    l.signal_result(4242, Sig::Term, Ok(()));
-    let (b, rows) = draw(&mut l, 100);
-    let texts = row_texts(&rows, &b);
-    assert!(texts[0].contains("firefox") && texts[0].contains("asked to quit"), "{:?}", texts[0]);
-    assert!(!texts[0].contains("/nix/store"), "the marked row drops its stats and command line: {:?}", texts[0]);
-    l.signal_result(77, Sig::Kill, Ok(()));
-    let (b, rows) = draw(&mut l, 100);
-    assert!(row_texts(&rows, &b)[1].contains("killed"));
 }
 
 #[test]
