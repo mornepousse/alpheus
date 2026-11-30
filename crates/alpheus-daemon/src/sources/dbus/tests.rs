@@ -1383,58 +1383,50 @@ fn the_network_domains_reread_refreshes_the_open_vpn() {
     assert_eq!(actives, [None, Some(3), Some(2)], "{seen:?}");
 }
 
-/// A network signal with the VPN tap Closed: the network domain re-reads as it always does, and
-/// the VPN reader asks NetworkManager nothing (no list, no settings, no active connection's
-/// properties beyond what the domain's own link read takes).
+/// A network signal with the VPN tap closed: the network domain re-reads as it always does, and the
+/// VPN reader asks NetworkManager nothing (no list, no settings, no active connection's properties
+/// beyond what the domain's own link read takes). Two closers: never opened, and opened at the row
+/// then closed (a later signal reads only the domain's own, the root and each active connection
+/// once, never the VPN reader's again).
 #[test]
 fn a_network_signal_with_the_vpn_tap_closed_calls_no_vpn() {
-    let mut bus = vpn::tests::vpn_bus();
     let state = with_names(
         signal("/org/freedesktop/NetworkManager/ActiveConnection/20", PROPERTIES, "PropertiesChanged", Some(network::ACTIVE)),
         &["State"],
     );
-    let steps: [Step; 1] = [(state, vpn_up)];
-    bus.script = VecDeque::from(steps);
-    let (seen, _) = run(&mut bus);
-    assert!(seen.iter().all(|s| s.vpn.is_none()), "{seen:?}");
-    assert_eq!(calls_of(&bus, "ListConnections "), 0, "{:?}", bus.calls);
-    assert_eq!(calls_of(&bus, "GetSettings "), 0, "{:?}", bus.calls);
-    // The domain reads each active connection once at the start and once after the signal; a VPN
-    // reading would add more.
-    for n in [10, 9, 3, 2, 20] {
-        let path = format!("/org/freedesktop/NetworkManager/ActiveConnection/{n} ");
-        let reads = bus.calls.iter().filter(|c| c.starts_with("GetAll ") && c.contains(&path)).count();
-        assert_eq!(reads, 2, "active connection {n}: {:?}", bus.calls);
+    // (steps, no vpn in every publication or only the last, reads of each active connection, root reads)
+    let closers: [(&[Step], bool, usize, Option<usize>); 2] = [
+        // The domain reads each active connection once at the start and once after the signal; a VPN
+        // reading would add more.
+        (&[(state.clone(), vpn_up)], true, 2, None),
+        (&[(Signal::poke(), vpn_row), (Signal::poke(), vpn_closed), (state, forget_the_calls_then_vpn_up)], false, 1, Some(1)),
+    ];
+    for (steps, every, reads, root_reads) in closers {
+        let mut bus = vpn::tests::vpn_bus();
+        bus.script = VecDeque::from(steps.to_vec());
+        let (seen, _) = run(&mut bus);
+        if every {
+            assert!(seen.iter().all(|s| s.vpn.is_none()), "{seen:?}");
+        } else {
+            assert_eq!(seen.last().map(|s| s.vpn.is_none()), Some(true), "{seen:?}");
+        }
+        assert_eq!(calls_of(&bus, "ListConnections "), 0, "{:?}", bus.calls);
+        assert_eq!(calls_of(&bus, "GetSettings "), 0, "{:?}", bus.calls);
+        if let Some(n) = root_reads {
+            let root = format!("GetAll {NM_OWNER} {} {}", network::PATH, network::INTERFACE);
+            assert_eq!(bus.calls.iter().filter(|c| **c == root).count(), n, "the domain's root read only: {:?}", bus.calls);
+        }
+        for n in [10, 9, 3, 2, 20] {
+            let path = format!("/org/freedesktop/NetworkManager/ActiveConnection/{n} ");
+            let got = bus.calls.iter().filter(|c| c.starts_with("GetAll ") && c.contains(&path)).count();
+            assert_eq!(got, reads, "active connection {n}: {:?}", bus.calls);
+        }
     }
 }
 
 fn forget_the_calls_then_vpn_up(b: &mut FakeBus) {
     b.calls.clear();
     vpn_up(b);
-}
-
-/// Opened at the row then closed: a later network signal reads only the domain's own (the root and
-/// each active connection once), never the VPN reader's again.
-#[test]
-fn a_network_signal_after_the_vpn_row_closed_calls_no_vpn() {
-    let mut bus = vpn::tests::vpn_bus();
-    let state = with_names(
-        signal("/org/freedesktop/NetworkManager/ActiveConnection/20", PROPERTIES, "PropertiesChanged", Some(network::ACTIVE)),
-        &["State"],
-    );
-    let steps: [Step; 3] = [(Signal::poke(), vpn_row), (Signal::poke(), vpn_closed), (state, forget_the_calls_then_vpn_up)];
-    bus.script = VecDeque::from(steps);
-    let (seen, _) = run(&mut bus);
-    assert_eq!(seen.last().map(|s| s.vpn.is_none()), Some(true), "{seen:?}");
-    assert_eq!(calls_of(&bus, "ListConnections "), 0, "{:?}", bus.calls);
-    assert_eq!(calls_of(&bus, "GetSettings "), 0, "{:?}", bus.calls);
-    let root = format!("GetAll {NM_OWNER} {} {}", network::PATH, network::INTERFACE);
-    assert_eq!(bus.calls.iter().filter(|c| **c == root).count(), 1, "the domain's root read only: {:?}", bus.calls);
-    for n in [10, 9, 3, 2, 20] {
-        let path = format!("/org/freedesktop/NetworkManager/ActiveConnection/{n} ");
-        let reads = bus.calls.iter().filter(|c| c.starts_with("GetAll ") && c.contains(&path)).count();
-        assert_eq!(reads, 1, "active connection {n}: {:?}", bus.calls);
-    }
 }
 
 fn starts(bus: &FakeBus) -> Vec<&String> {
