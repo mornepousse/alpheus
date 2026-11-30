@@ -238,6 +238,20 @@ const SHOWN: &str = "launcher shown on";
 /// What a scan logs as it starts: its absence proves no scan ran only next to a control that logs it.
 const SCAN_STARTED: &str = "launcher scan: started";
 
+/// The disposable sway with `outputs` outputs and the fake Hyprland socket the daemon's backend reads.
+fn compositor(name: &str, outputs: u32) -> (Sway, FakeHyprland) {
+    let sway = Sway::start(name, outputs);
+    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    (sway, hypr)
+}
+
+/// `compositor` and the daemon started on `o` (what each test then waits for stays its own).
+fn boot(name: &str, outputs: u32, o: &DaemonOptions) -> (Sway, FakeHyprland, Daemon) {
+    let (sway, hypr) = compositor(name, outputs);
+    let d = start_daemon_with(&sway, o);
+    (sway, hypr, d)
+}
+
 fn ready(d: &Daemon) {
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
 }
@@ -270,9 +284,7 @@ fn script(sway: &Sway, args: &[&str], stdin: &str) -> thread::JoinHandle<(i32, S
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn toggle_opens_and_closes_the_launcher() {
-    let sway = Sway::start("launcher-toggle", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let mut d = start_daemon(&sway);
+    let (sway, _hypr, mut d) = boot("launcher-toggle", 1, &DaemonOptions::default());
     ready(&d);
     let mode = std::fs::metadata(socket_path(&sway.runtime)).unwrap().permissions().mode();
     assert_eq!(mode & 0o777, 0o600, "owner-only socket");
@@ -312,8 +324,7 @@ fn toggle_opens_and_closes_the_launcher() {
 #[ignore = "headless sway and wtype (nix develop)"]
 fn calc_opens_the_calculator_and_enter_copies() {
     use std::os::unix::fs::PermissionsExt;
-    let sway = Sway::start("launcher-calc", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("launcher-calc", 1);
     let copied = sway.runtime.join("copied");
     let stub = sway.runtime.join("fake-copy");
     std::fs::write(&stub, format!("#!/bin/sh\ncat > '{0}.tmp' && mv '{0}.tmp' '{0}'\n", copied.display())).unwrap();
@@ -349,8 +360,7 @@ fn calc_opens_the_calculator_and_enter_copies() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_opens_and_a_builtin_runs_after_the_box_closed() {
-    let sway = Sway::start("tools-open", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-open", 1);
     fake_recorder(&sway, "fake-reload");
     let toml = "[tools]\nreload = [\"fake-reload\", \"--now\"]\n";
     let mut d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(toml), ..DaemonOptions::default() });
@@ -377,8 +387,7 @@ fn tools_opens_and_a_builtin_runs_after_the_box_closed() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_a_letter_runs_its_builtin_after_the_box_closed() {
-    let sway = Sway::start("tools-letter", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-letter", 1);
     let rec = fake_recorder(&sway, "fake-mine");
     let toml =
         format!("[tools]\nroot = [\"notes\"]\n[[tools.entry]]\nname = \"Mine\"\nrun = [\"{}\", \"--go\"]\nkey = \"y\"\n", rec.display());
@@ -408,8 +417,7 @@ fn tools_a_letter_runs_its_builtin_after_the_box_closed() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_panel_slash_then_letters_search() {
-    let sway = Sway::start("tools-slash-letters", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-slash-letters", 1);
     let rec = fake_recorder(&sway, "fake-mine");
     let toml = format!("[[tools.entry]]\nname = \"Mine\"\nrun = [\"{}\"]\nkey = \"n\"\n", rec.display());
     let d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
@@ -449,8 +457,7 @@ fn tools_panel_slash_then_letters_search() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_panel_tab_changes_the_tab() {
-    let sway = Sway::start("tools-panel-tab", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-panel-tab", 1);
     let a = fake_recorder(&sway, "fake-alpha");
     let b = fake_recorder(&sway, "fake-beta");
     let toml = format!(
@@ -491,8 +498,7 @@ fn tools_panel_at_rest_no_wakeups_after_a_cycle_with_a_wallpaper() {
 }
 
 fn tools_panel_rest(name: &str, wallpaper: bool) {
-    let sway = Sway::start(name, 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor(name, 1);
     let toml = wallpaper.then(|| wallpaper_setup(&sway));
     let d =
         start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(CLOCK_BAR), launcher_toml: toml.as_deref(), ..DaemonOptions::default() });
@@ -526,9 +532,7 @@ fn tools_script(sway: &Sway, name: &str, body: &str) -> PathBuf {
 
 /// A daemon on the Sway-less default (fake Hyprland) with this launcher.toml.
 fn tools_daemon(name: &str, launcher_toml: &str) -> (Sway, FakeHyprland, Daemon) {
-    let sway = Sway::start(name, 1);
-    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(launcher_toml), ..DaemonOptions::default() });
+    let (sway, hypr, d) = boot(name, 1, &DaemonOptions { launcher_toml: Some(launcher_toml), ..DaemonOptions::default() });
     ready(&d);
     (sway, hypr, d)
 }
@@ -652,8 +656,7 @@ fn binds_verb_is_refused_on_hyprland() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_drills_runs_and_keeps_argv_whole() {
-    let sway = Sway::start("tools-argv", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-argv", 1);
     let rec = fake_argv_recorder(&sway, "argv-rec");
     let toml = format!(
         "[tools]\nbuiltins = false\n[[tools.category]]\nname = \"Fake\"\n[[tools.entry]]\nname = \"Pick\"\ncategory = \"Fake\"\n\
@@ -687,8 +690,7 @@ fn tools_drills_runs_and_keeps_argv_whole() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_confirm_needs_a_second_enter_after_0_4_s() {
-    let sway = Sway::start("tools-confirm", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-confirm", 1);
     fake_recorder(&sway, "fake-danger");
     let toml = format!(
         "[tools]\nbuiltins = false\n[[tools.entry]]\nname = \"Danger\"\nrun = [\"{}\"]\nconfirm = true\n",
@@ -718,8 +720,7 @@ fn tools_confirm_needs_a_second_enter_after_0_4_s() {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn tools_states_are_read_and_a_hung_one_killed() {
-    let sway = Sway::start("tools-states", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-states", 1);
     let on = tools_script(&sway, "fake-on", "exit 0");
     let off = tools_script(&sway, "fake-off", "exit 1");
     wait_until_executable(&on);
@@ -752,8 +753,7 @@ fn tools_states_are_read_and_a_hung_one_killed() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_choices_cmd_filters_and_runs() {
-    let sway = Sway::start("tools-choices-cmd", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-choices-cmd", 1);
     let rec = fake_argv_recorder(&sway, "argv-rec");
     let counter = sway.runtime.join("choices-runs");
     let lister =
@@ -815,8 +815,7 @@ fn setter_pids(sway: &Sway) -> Vec<i32> {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_wallpaper_picks_and_starts_the_setter() {
-    let sway = Sway::start("tools-wallpaper", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-wallpaper", 1);
     let toml = wallpaper_setup(&sway);
     let mut d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);
@@ -839,8 +838,7 @@ fn tools_wallpaper_picks_and_starts_the_setter() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_wallpaper_replaces_the_setter() {
-    let sway = Sway::start("tools-wallpaper-again", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-wallpaper-again", 1);
     let toml = wallpaper_setup(&sway);
     let d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);
@@ -880,8 +878,7 @@ fn wallpaper_next(sway: &Sway) -> i32 {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn wallpaper_reapplied_at_start() {
-    let sway = Sway::start("wallpaper-start", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("wallpaper-start", 1);
     let toml = wallpaper_with_then(&sway, Some("b.png"));
     let d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);
@@ -900,8 +897,7 @@ fn wallpaper_reapplied_at_start() {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn wallpaper_next_steps_through_the_folder() {
-    let sway = Sway::start("wallpaper-next", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("wallpaper-next", 1);
     let toml = wallpaper_with_then(&sway, None);
     let d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);
@@ -923,8 +919,7 @@ fn wallpaper_next_steps_through_the_folder() {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn wallpaper_next_steps_without_remember() {
-    let sway = Sway::start("wallpaper-next-forget", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("wallpaper-next-forget", 1);
     let toml = format!("{}remember = false\n", wallpaper_setup(&sway));
     let d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);
@@ -942,8 +937,7 @@ fn wallpaper_next_steps_without_remember() {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn wallpaper_setter_dies_with_the_daemon() {
-    let sway = Sway::start("wallpaper-dies", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("wallpaper-dies", 1);
     let toml = wallpaper_with_then(&sway, Some("a.png"));
     let mut d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);
@@ -960,8 +954,7 @@ fn wallpaper_setter_dies_with_the_daemon() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_a_held_enter_drills_once_and_runs_nothing() {
-    let sway = Sway::start("tools-held", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-held", 1);
     fake_recorder(&sway, "fake-plain");
     let toml = format!(
         "[tools]\nbuiltins = false\n[[tools.category]]\nname = \"Fake\"\n[[tools.entry]]\nname = \"Plain\"\ncategory = \"Fake\"\nrun = [\"{}\", \"{{choice}}\"]\n\
@@ -1037,8 +1030,7 @@ fn tools_clipboard_builtin_opens_the_history() {
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_emoji_builtin_opens_the_picker() {
     use std::os::unix::fs::PermissionsExt;
-    let sway = Sway::start("tools-emoji", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-emoji", 1);
     let copied = sway.runtime.join("copied");
     let stub = sway.runtime.join("fake-copy");
     std::fs::write(&stub, format!("#!/bin/sh\ncat > '{0}.tmp' && mv '{0}.tmp' '{0}'\n", copied.display())).unwrap();
@@ -1065,8 +1057,7 @@ fn tools_emoji_builtin_opens_the_picker() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_slash_prefix_keeps_the_apps() {
-    let sway = Sway::start("tools-slash", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-slash", 1);
     fake_program(&sway, "fake-notes");
     let on = tools_script(&sway, "fake-on", "exit 0");
     wait_until_executable(&on);
@@ -1111,8 +1102,7 @@ fn tools_slash_prefix_keeps_the_apps() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_tab_builtin_runs_open_tab_or_falls_back() {
-    let sway = Sway::start("tools-tab", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-tab", 1);
     let open = fake_recorder(&sway, "fake-open");
     let bar = format!("[actions]\nopen_tab = [\"{}\", \"{{tab}}\"]\n", open.display());
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(&bar), ..DaemonOptions::default() });
@@ -1122,8 +1112,7 @@ fn tools_tab_builtin_runs_open_tab_or_falls_back() {
     assert!(d.wait_for("tools: built-in tab.displays", DELAY), "{:?}", d.log());
     drop(d);
     // The fallback: open_tab's program is not there; the terminal gets `alpheus --tab displays`.
-    let sway = Sway::start("tools-tab-fallback", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-tab-fallback", 1);
     let term = fake_argv_recorder(&sway, "term-rec");
     let bar = "[actions]\nopen_tab = [\"no-such-program-xyz\", \"{tab}\"]\n";
     let toml = format!("terminal = [\"{}\"]\n", term.display());
@@ -1140,8 +1129,7 @@ fn tools_tab_builtin_runs_open_tab_or_falls_back() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn a_diag_preset_entry_opens_the_tab_on_it() {
-    let sway = Sway::start("tools-diag-presets", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-diag-presets", 1);
     let term = fake_argv_recorder(&sway, "term-rec");
     fake_recorder(&sway, "alpheus"); // a preset runs `alpheus` bare, which must be on the PATH
     let hold = fake_argv_recorder(&sway, "hold-rec");
@@ -1185,8 +1173,7 @@ fn tools_shield_builtin_opens_the_detail_when_configured() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_diagnostics_builtin_opens_its_tab() {
-    let sway = Sway::start("tools-diag", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-diag", 1);
     let open = fake_recorder(&sway, "fake-open");
     let bar = format!("[actions]\nopen_tab = [\"{}\", \"{{tab}}\"]\n", open.display());
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(&bar), ..DaemonOptions::default() });
@@ -1201,8 +1188,7 @@ fn tools_diagnostics_builtin_opens_its_tab() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_at_rest_no_wakeups_after_a_cycle() {
-    let sway = Sway::start("tools-rest", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tools-rest", 1);
     fake_recorder(&sway, "fake-danger");
     let on = tools_script(&sway, "fake-on", "exit 0");
     wait_until_executable(&on);
@@ -1258,8 +1244,7 @@ fn tools_at_rest_no_wakeups_after_a_cycle() {
 #[ignore = "headless sway and wtype (nix develop)"]
 fn a_question_mark_opens_the_search_url() {
     use std::os::unix::fs::PermissionsExt;
-    let sway = Sway::start("launcher-search", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("launcher-search", 1);
     let opened = sway.runtime.join("opened");
     let stub = sway.runtime.join("fake-open");
     std::fs::write(&stub, format!("#!/bin/sh\nprintf '%s\\n' \"$@\" > '{0}.tmp' && mv '{0}.tmp' '{0}'\n", opened.display())).unwrap();
@@ -1279,8 +1264,7 @@ fn a_question_mark_opens_the_search_url() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn typing_launches_the_fake_program() {
-    let sway = Sway::start("launcher-type", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("launcher-type", 1);
     fake_program(&sway, "fake-notes");
     let entry = desktop("Fakenotes", "fake-notes --new-window %U");
     let files = [("alpheus-fake-notes.desktop", entry.as_str())];
@@ -1303,9 +1287,7 @@ fn typing_launches_the_fake_program() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn dmenu_round_trip_and_cancel() {
-    let sway = Sway::start("launcher-dmenu", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let d = start_daemon(&sway);
+    let (sway, _hypr, d) = boot("launcher-dmenu", 1, &DaemonOptions::default());
     ready(&d);
     // A choice: the line on stdout, exit 0.
     let menu = script(&sway, &["--dmenu", "--prompt", "Pick"], "alpha\nbeta\ngamma\n");
@@ -1373,9 +1355,7 @@ fn typed_menu(sway: &Sway, d: &Daemon, shown: usize, args: &[&str], text: &str) 
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn dmenu_password_shows_dots_and_keeps_nothing() {
-    let sway = Sway::start("launcher-password", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let d = start_daemon(&sway);
+    let (sway, _hypr, d) = boot("launcher-password", 1, &DaemonOptions::default());
     ready(&d);
     let (first, got) = typed_menu(&sway, &d, 1, &["--dmenu", "--password", "-p", "Key"], "hunter2");
     assert_eq!(got, (EXIT_OK, "hunter2\n".into(), String::new()));
@@ -1397,9 +1377,7 @@ fn dmenu_password_shows_dots_and_keeps_nothing() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn dmenu_index_prints_the_position() {
-    let sway = Sway::start("launcher-index", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let d = start_daemon(&sway);
+    let (sway, _hypr, d) = boot("launcher-index", 1, &DaemonOptions::default());
     ready(&d);
     let menu = script(&sway, &["--dmenu", "--index"], "alpha\nbeta\ngamma\ndelta\n");
     assert!(d.wait_for_count(SHOWN, 1, DELAY), "{:?}", d.log());
@@ -1416,9 +1394,7 @@ fn dmenu_index_prints_the_position() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn dmenu_visible_lists_the_first_lines_and_searches_them_all() {
-    let sway = Sway::start("launcher-visible", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let d = start_daemon(&sway);
+    let (sway, _hypr, d) = boot("launcher-visible", 1, &DaemonOptions::default());
     ready(&d);
     let input = "Captures\nAffichage\nCaptures · Zone\nAffichage · Luminosité · 50%\n";
     let menu = script(&sway, &["--dmenu", "--visible", "2"], input);
@@ -1454,9 +1430,7 @@ fn dmenu_visible_lists_the_first_lines_and_searches_them_all() {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn dmenu_client_killed_closes_the_launcher() {
-    let sway = Sway::start("launcher-killed", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let d = start_daemon(&sway);
+    let (sway, _hypr, d) = boot("launcher-killed", 1, &DaemonOptions::default());
     ready(&d);
     let mut client = UnixStream::connect(socket_path(&sway.runtime)).unwrap();
     client
@@ -1511,9 +1485,7 @@ fn alpheus_launch_exits_3_when_the_daemon_is_absent() {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn sigterm_cancels_a_waiting_script_and_removes_the_socket() {
-    let sway = Sway::start("launcher-sigterm", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let mut d = start_daemon(&sway);
+    let (sway, _hypr, mut d) = boot("launcher-sigterm", 1, &DaemonOptions::default());
     ready(&d);
     let menu = script(&sway, &["--dmenu"], "a\nb\n");
     assert!(d.wait_for(SHOWN, DELAY), "{:?}", d.log());
@@ -1558,10 +1530,8 @@ const FIRST_ICON: (u32, u32) = (12, 10);
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn a_fake_app_shows_in_the_tray_and_a_left_click_activates_it() {
     let bus = PrivateBus::start("tray-click");
-    let sway = Sway::start("tray-click", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let d =
-        start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(TRAY_ONLY), session_bus: Some(&bus.address), ..DaemonOptions::default() });
+    let (sway, _hypr, d) =
+        boot("tray-click", 1, &DaemonOptions { bar_toml: Some(TRAY_ONLY), session_bus: Some(&bus.address), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     wait_for_the_watcher(&bus);
     let nimbus = FakeItem::start(&bus, Spec::kde(1));
@@ -1596,8 +1566,7 @@ fn a_fake_app_shows_in_the_tray_and_a_left_click_activates_it() {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn the_bar_works_without_a_session_bus() {
-    let sway = Sway::start("tray-no-bus", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("tray-no-bus", 1);
     // No session_bus: the harness points DBUS_SESSION_BUS_ADDRESS where nothing listens.
     let mut d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(TRAY_ONLY), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
@@ -1612,10 +1581,8 @@ fn the_bar_works_without_a_session_bus() {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn a_closed_session_bus_empties_the_tray_once() {
     let mut bus = PrivateBus::start("tray-closed");
-    let sway = Sway::start("tray-closed", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let mut d =
-        start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(TRAY_ONLY), session_bus: Some(&bus.address), ..DaemonOptions::default() });
+    let (_sway, _hypr, mut d) =
+        boot("tray-closed", 1, &DaemonOptions { bar_toml: Some(TRAY_ONLY), session_bus: Some(&bus.address), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     wait_for_the_watcher(&bus);
     let _nimbus = FakeItem::start(&bus, Spec::kde(1));
@@ -1644,8 +1611,7 @@ fn a_closed_session_bus_empties_the_tray_once() {
 /// on a private session bus; one KDE-like fake item.
 fn tray_bar(name: &str, extra: &str) -> (PrivateBus, Sway, FakeHyprland, Daemon, FakeItem) {
     let bus = PrivateBus::start(name);
-    let sway = Sway::start(name, 1);
-    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, hypr) = compositor(name, 1);
     let toml = format!("modules = [\"tray\", \"clock\"]\n{extra}");
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(&toml), session_bus: Some(&bus.address), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
@@ -1916,8 +1882,7 @@ fn entry_id(menu: &FakeMenu, label: &str) -> i32 {
 /// "High", a separator, "Disabled", a hidden entry, "More" (two children, fetched on demand).
 fn menu_bar(name: &str) -> (PrivateBus, Sway, FakeHyprland, Daemon, FakeItem) {
     let bus = PrivateBus::start(name);
-    let sway = Sway::start(name, 1);
-    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, hypr) = compositor(name, 1);
     let toml = "modules = [\"tray\", \"clock\"]\n";
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(toml), session_bus: Some(&bus.address), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
@@ -1985,8 +1950,7 @@ fn a_submenu_opens_with_right_and_back_with_left() {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn steam_left_click_opens_the_menu() {
     let bus = PrivateBus::start("menu-steam");
-    let sway = Sway::start("menu-steam", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("menu-steam", 1);
     let toml = "modules = [\"tray\", \"clock\"]\n";
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(toml), session_bus: Some(&bus.address), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
@@ -2004,8 +1968,7 @@ fn steam_left_click_opens_the_menu() {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn a_second_left_click_on_steams_icon_only_closes_its_menu() {
     let bus = PrivateBus::start("menu-steam-toggle");
-    let sway = Sway::start("menu-steam-toggle", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("menu-steam-toggle", 1);
     let toml = "modules = [\"tray\", \"clock\"]\n";
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(toml), session_bus: Some(&bus.address), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
@@ -2161,8 +2124,7 @@ fn slow_activate_item(bus: &PrivateBus, delay: Duration) {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn a_late_failed_activate_after_clicking_elsewhere_opens_nothing() {
     let bus = PrivateBus::start("menu-elsewhere");
-    let sway = Sway::start("menu-elsewhere", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("menu-elsewhere", 1);
     let toml = "modules = [\"tray\", \"clock\"]\n";
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(toml), session_bus: Some(&bus.address), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
@@ -2179,8 +2141,7 @@ fn a_late_failed_activate_after_clicking_elsewhere_opens_nothing() {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn a_silent_menu_never_opens_and_leaves_nothing_pending() {
     let bus = PrivateBus::start("menu-silent");
-    let sway = Sway::start("menu-silent", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("menu-silent", 1);
     let toml = "modules = [\"tray\", \"clock\"]\n";
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(toml), session_bus: Some(&bus.address), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
@@ -2284,8 +2245,7 @@ fn a_quick_right_click_after_closing_reopens_the_menu() {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn a_menu_answering_after_2_s_is_not_shown() {
     let bus = PrivateBus::start("menu-late");
-    let sway = Sway::start("menu-late", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("menu-late", 1);
     let toml = "modules = [\"tray\", \"clock\"]\n";
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(toml), session_bus: Some(&bus.address), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
@@ -2321,8 +2281,7 @@ fn a_dead_session_bus_closes_an_open_menu() {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn the_menu_closes_when_its_path_changes_under_it() {
     let bus = PrivateBus::start("menu-path-changed");
-    let sway = Sway::start("menu-path-changed", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("menu-path-changed", 1);
     let toml = "modules = [\"tray\", \"clock\"]\n";
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(toml), session_bus: Some(&bus.address), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
@@ -2341,8 +2300,7 @@ fn the_menu_closes_when_its_path_changes_under_it() {
 
 /// A bar with only the clock (cells 1 to ~16 of HEADLESS-1, from x ≈ 8 px), and `extra` bar.toml lines.
 fn clock_bar(name: &str, extra: &str) -> (Sway, FakeHyprland, Daemon) {
-    let sway = Sway::start(name, 1);
-    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, hypr) = compositor(name, 1);
     let toml = format!("modules = [\"clock\"]\n{extra}");
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(&toml), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
@@ -2355,8 +2313,7 @@ fn clock_bar(name: &str, extra: &str) -> (Sway, FakeHyprland, Daemon) {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn a_user_binding_runs_its_argv_on_a_click() {
-    let sway = Sway::start("binding-argv", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("binding-argv", 1);
     let rec = fake_argv_recorder(&sway, "bound");
     let toml = format!("modules = [\"clock\"]\n[bindings.clock]\nright = [\"{}\", \"{{output}}\"]\n", rec.display());
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(&toml), ..DaemonOptions::default() });
@@ -2378,8 +2335,7 @@ fn a_user_binding_runs_its_argv_on_a_click() {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn a_bound_left_click_never_shows_the_calendar() {
-    let sway = Sway::start("binding-left", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("binding-left", 1);
     let rec = fake_argv_recorder(&sway, "left");
     let toml = format!("modules = [\"clock\"]\n[bindings.clock]\nleft = [\"{}\", \"{{output}}\"]\n", rec.display());
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(&toml), ..DaemonOptions::default() });
@@ -2578,9 +2534,8 @@ fn thirty_launcher_closes_by_key_then_an_outside_click_keep_the_bar_alive() {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn an_output_going_away_closes_the_calendar() {
-    let sway = Sway::start("calendar-gone", 2);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let mut d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some("modules = [\"clock\"]\n"), ..DaemonOptions::default() });
+    let (sway, _hypr, mut d) =
+        boot("calendar-gone", 2, &DaemonOptions { bar_toml: Some("modules = [\"clock\"]\n"), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-2", DELAY), "{:?}", d.log());
     sway.command("output HEADLESS-1 pos 0 0"); // pinned: the click below lands on HEADLESS-1
     sway.command("output HEADLESS-2 pos 3000 0");
@@ -2642,8 +2597,7 @@ fn column(s: &Ppm, x: u32) -> Vec<[u8; 3]> {
 
 /// A bar on catppuccin dark, painted (its background checked), its config directory returned.
 fn theme_bar(name: &str) -> (Sway, FakeHyprland, Daemon, PathBuf) {
-    let sway = Sway::start(name, 1);
-    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, hypr) = compositor(name, 1);
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
@@ -2718,8 +2672,7 @@ fn writing_theme_toml_repaints_the_bar_in_the_new_bar_bg() {
 #[test]
 #[ignore = "headless sway and grim (nix develop)"]
 fn a_style_set_at_startup_is_painted() {
-    let sway = Sway::start("shapes-underline", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("shapes-underline", 1);
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\nstyle = \"underline\"\n").unwrap();
@@ -3011,8 +2964,7 @@ fn wait_for_mode_file(sway: &Sway, text: &str) -> bool {
 fn mode_auto_follows_the_portal_without_the_tray() {
     let bus = PrivateBus::start("appearance-auto");
     let portal = FakePortal::start(&bus, 1);
-    let sway = Sway::start("appearance-auto", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("appearance-auto", 1);
     // No theme.toml: mode "auto" is the default.
     let d =
         start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(CLOCK_BAR), session_bus: Some(&bus.address), ..DaemonOptions::default() });
@@ -3030,8 +2982,7 @@ fn mode_auto_follows_the_portal_without_the_tray() {
 fn a_fixed_mode_without_the_tray_never_opens_the_session_bus() {
     let bus = PrivateBus::start("appearance-fixed");
     let portal = FakePortal::start(&bus, 2);
-    let sway = Sway::start("appearance-fixed", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("appearance-fixed", 1);
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("theme.toml"), "mode = \"dark\"\n").unwrap();
@@ -3051,8 +3002,7 @@ fn a_fixed_mode_without_the_tray_never_opens_the_session_bus() {
 fn switching_to_auto_turns_the_bar_light_and_the_mode_file_follows() {
     let bus = PrivateBus::start("appearance-light");
     let portal = FakePortal::start(&bus, 2);
-    let sway = Sway::start("appearance-light", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("appearance-light", 1);
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
@@ -3085,8 +3035,7 @@ fn wallpaper(bg: &str) -> String {
 #[test]
 #[ignore = "headless sway and grim (nix develop)"]
 fn an_empty_theme_toml_repaints_on_a_new_wallpaper() {
-    let sway = Sway::start("theme-blank-wallpaper", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("theme-blank-wallpaper", 1);
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("theme.toml"), "").unwrap();
@@ -3131,8 +3080,7 @@ fn a_truncated_theme_toml_keeps_the_style_and_still_reads_a_new_wallpaper() {
 fn an_empty_theme_toml_follows_the_portal_and_the_mode_file_too() {
     let bus = PrivateBus::start("appearance-blank");
     let portal = FakePortal::start(&bus, 1);
-    let sway = Sway::start("appearance-blank", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("appearance-blank", 1);
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("theme.toml"), "").unwrap();
@@ -3158,8 +3106,7 @@ fn an_empty_theme_toml_follows_the_portal_and_the_mode_file_too() {
 fn a_late_portal_paints_dark_first_then_light() {
     let bus = PrivateBus::start("appearance-late");
     let _portal = FakePortal::start_late(&bus, 2, Duration::from_secs(1));
-    let sway = Sway::start("appearance-late", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("appearance-late", 1);
     // No theme.toml: catppuccin, mode "auto".
     let d =
         start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(CLOCK_BAR), session_bus: Some(&bus.address), ..DaemonOptions::default() });
@@ -3212,8 +3159,7 @@ fn media_daemon_with<T>(
     let bus = PrivateBus::start(name);
     let player = FakePlayer::start(&bus, PlayerSpec::playing("tidewave", "Harbor Lights"));
     let extra = before(&bus);
-    let sway = Sway::start(name, 1);
-    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, hypr) = compositor(name, 1);
     if let Some(text) = theme {
         let config = sway.runtime.join("config/alpheus");
         std::fs::create_dir_all(&config).unwrap();
@@ -3369,8 +3315,7 @@ fn a_middle_click_and_the_wheel_reach_the_player_through_the_tray() {
 /// "Paper Lanterns" by Marlowe Vane (fictional), plus one playing "Second Song" per name in `extra`; read and drawn.
 fn media_bar(name: &str, outputs: u32, extra: &[&str]) -> (PrivateBus, Sway, FakeHyprland, Daemon, Vec<FakePlayer>) {
     let bus = PrivateBus::start(name);
-    let sway = Sway::start(name, outputs);
-    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, hypr) = compositor(name, outputs);
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
@@ -3671,10 +3616,8 @@ const BELL_AT: (u32, u32) = (12, 10);
 fn bell_daemon<T>(name: &str, modules: &str, before: impl FnOnce(&PrivateBus) -> T) -> (PrivateBus, Sway, FakeHyprland, Daemon, T) {
     let bus = PrivateBus::start(name);
     let extra = before(&bus);
-    let sway = Sway::start(name, 1);
-    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let d =
-        start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(modules), session_bus: Some(&bus.address), ..DaemonOptions::default() });
+    let (sway, hypr, d) =
+        boot(name, 1, &DaemonOptions { bar_toml: Some(modules), session_bus: Some(&bus.address), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     (bus, sway, hypr, d, extra)
 }
@@ -3784,8 +3727,7 @@ fn unix_now() -> u64 {
 /// The bell bar on a private bus, started after `text` was written to the do-not-disturb file.
 fn bell_daemon_with_dnd_file(name: &str, text: &str) -> (PrivateBus, Sway, FakeHyprland, Daemon) {
     let bus = PrivateBus::start(name);
-    let sway = Sway::start(name, 1);
-    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, hypr) = compositor(name, 1);
     write_dnd_file(&sway, text);
     let d =
         start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(BELL_BAR), session_bus: Some(&bus.address), ..DaemonOptions::default() });
@@ -4296,9 +4238,7 @@ fn with_the_tray_dnd_from_alpheus_launch_updates_the_bell() {
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn without_a_session_bus_the_bell_is_muted_and_still_toggles_dnd() {
-    let sway = Sway::start("bell-no-bus", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(BELL_BAR), ..DaemonOptions::default() });
+    let (sway, _hypr, d) = boot("bell-no-bus", 1, &DaemonOptions { bar_toml: Some(BELL_BAR), ..DaemonOptions::default() });
     assert!(d.wait_for("notifications: no session bus", DELAY), "{:?}", d.log());
     assert!(d.wait_for("bell: not serving", DELAY), "the bell drawn muted: {:?}", d.log());
     ready(&d);
@@ -4324,8 +4264,7 @@ const PANEL_BAR: &str = "modules = [\"notifications\", \"media\", \"clock\"]\n";
 fn panel_daemon(name: &str) -> (PrivateBus, Sway, FakeHyprland, Daemon, FakeClient, FakePlayer) {
     let bus = PrivateBus::start(name);
     let player = FakePlayer::start(&bus, PlayerSpec::playing("lumen", "Paper Lanterns"));
-    let sway = Sway::start(name, 1);
-    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, hypr) = compositor(name, 1);
     let config = sway.runtime.join("config/alpheus");
     std::fs::create_dir_all(&config).unwrap();
     std::fs::write(config.join("theme.toml"), "theme = \"catppuccin\"\nmode = \"dark\"\n").unwrap();
@@ -5580,8 +5519,7 @@ fn quick_a_verb_right_after_the_verb_opened_it_is_debounced() {
 #[test]
 #[ignore = "headless sway, dbus-daemon (nix develop)"]
 fn quick_without_the_module_the_verb_exits_0_and_opens_nothing() {
-    let sway = Sway::start("quick-off", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("quick-off", 1);
     let toml = "modules = [\"volume\", \"clock\"]\n";
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(toml), pw_dump: PwDump::Fifo, ..DaemonOptions::default() });
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
@@ -6217,8 +6155,7 @@ fn source_lines() -> Vec<String> {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn a_source_entry_is_found_by_typing_and_runs_its_whole_line() {
-    let sway = Sway::start("launcher-source", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("launcher-source", 1);
     let toml = fake_source(&sway.runtime, "Outils", &source_lines());
     let d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);
@@ -6266,8 +6203,7 @@ fn settled_box(sway: &Sway) -> Vec<[u8; 3]> {
 #[test]
 #[ignore = "headless sway, wtype and grim (nix develop)"]
 fn the_empty_query_shows_no_source_entry() {
-    let sway = Sway::start("launcher-source-empty", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("launcher-source-empty", 1);
     let toml = fake_source(&sway.runtime, "Outils", &source_lines());
     let d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);
@@ -6291,8 +6227,7 @@ fn the_empty_query_shows_no_source_entry() {
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn a_hung_source_is_killed_and_nothing_stays_awake() {
-    let sway = Sway::start("launcher-source-rest", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("launcher-source-rest", 1);
     // Written first: this script hangs, so `wait_until_executable` cannot run it to rule out a
     // "Text file busy" (a fork elsewhere in this process briefly holding its write descriptor).
     // `fake_source` below writes and runs its own until it executes, long after any such fork has
@@ -8439,8 +8374,7 @@ fn battery_low_at_start_alerts_once_for_the_lowest_threshold() {
     let system = PrivateBus::start("battery-alert-system");
     let _workstation = Workstation::serve_with_display(&system, 8.0, 2);
     let bus = PrivateBus::start("battery-alert-session");
-    let sway = Sway::start("battery-alert", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("battery-alert", 1);
     let toml = "modules = [\"battery\", \"notifications\", \"clock\"]\n";
     let d = start_daemon_with(
         &sway,
@@ -9852,8 +9786,7 @@ fn shield_the_hook_fires_on_a_change_past_the_quiet_window() {
 #[ignore = "headless sway and wtype (nix develop)"]
 fn kill_list_opens_and_signals_by_enter() {
     use std::os::unix::process::ExitStatusExt;
-    let sway = Sway::start("kill-list", 1);
-    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let (sway, _hypr) = compositor("kill-list", 1);
     let proc_dir = sway.runtime.join("proc");
     std::fs::create_dir_all(&proc_dir).unwrap();
     std::os::unix::fs::symlink("/proc/uptime", proc_dir.join("uptime")).unwrap();
