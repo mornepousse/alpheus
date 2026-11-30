@@ -611,19 +611,51 @@ fn with_mic(mut b: Bar) -> Bar {
     b
 }
 
+/// The order a narrow bar sheds its modules (the bell never leaves), and the block of each module
+/// that has one of its own: privacy has no hue, shield is green, the timer yellow and just before
+/// the clock in `ModuleId::ALL`.
 #[test]
-fn privacy_is_its_own_block_with_no_hue_removed_just_before_power() {
-    assert_eq!(ModuleId::Privacy.spec().group, GroupKind::Privacy);
-    assert_eq!(ModuleId::Privacy.spec().hue, None, "its glyphs carry their own hues");
-    assert_eq!(REMOVAL[REMOVAL.len() - 2..], [ModuleId::Privacy, ModuleId::Power]);
+fn the_removal_order_and_the_blocks_of_the_modules_that_leave() {
+    use ModuleId as M;
+    assert_eq!(
+        REMOVAL,
+        [
+            M::Resources,
+            M::Tray,
+            M::Media,
+            M::Window,
+            M::Keyboard,
+            M::Bluetooth,
+            M::Network,
+            M::Volume,
+            M::Battery,
+            M::Launcher,
+            M::Timer,
+            M::Failed,
+            M::Shield,
+            M::Privacy,
+            M::Power
+        ]
+    );
+    // (module, its group, its hue where one is set)
+    for (module, group, hue) in [
+        (M::Privacy, GroupKind::Privacy, Some(None)),
+        (M::Shield, GroupKind::Shield, Some(Some(Hue::Green))),
+        (M::Failed, GroupKind::Failed, None),
+        (M::Timer, GroupKind::Timer, Some(Some(Hue::Yellow))),
+    ] {
+        assert_eq!(module.spec().group, group, "{module:?}");
+        if let Some(hue) = hue {
+            assert_eq!(module.spec().hue, hue, "{module:?}");
+        }
+    }
+    let at = |m| M::ALL.iter().position(|x| *x == m).unwrap();
+    assert_eq!(at(M::Timer) + 1, at(M::Clock), "the timer sits just before the clock");
 }
 
-/// Its own block, always green, dropped on a narrow bar just before privacy.
+/// Dropped on a narrow bar just before privacy.
 #[test]
 fn shield_is_its_own_block_dropped_just_before_privacy() {
-    assert_eq!(ModuleId::Shield.spec().group, GroupKind::Shield);
-    assert_eq!(ModuleId::Shield.spec().hue, Some(Hue::Green));
-    assert_eq!(REMOVAL[REMOVAL.len() - 3..], [ModuleId::Shield, ModuleId::Privacy, ModuleId::Power]);
     let mut seen_without_shield = false;
     for style in BarStyle::ALL {
         let mut b = styled(bar_with_right_modules(), style);
@@ -666,16 +698,6 @@ fn privacy_stays_on_a_narrow_bar_while_the_title_goes() {
         }
     }
     assert!(seen_without_title, "a width where the title is gone and privacy stays");
-}
-
-/// The failed count has a block of its own and leaves after the timer, before
-/// the Shield glyph and the privacy indicators.
-#[test]
-fn failed_is_its_own_block_removed_after_the_timer_and_before_shield() {
-    assert_eq!(ModuleId::Failed.spec().group, GroupKind::Failed);
-    let at = |m| REMOVAL.iter().position(|x| *x == m).unwrap();
-    assert_eq!(at(ModuleId::Failed), at(ModuleId::Timer) + 1);
-    assert_eq!(at(ModuleId::Failed) + 1, at(ModuleId::Shield));
 }
 
 // ---- the media module ----
@@ -741,8 +763,6 @@ fn a_paused_media_block_takes_no_hue_even_with_pills() {
 
 #[test]
 fn media_leaves_after_the_tray_and_before_the_title() {
-    let at = |m: ModuleId| REMOVAL.iter().position(|r| *r == m);
-    assert!(at(ModuleId::Tray) < at(ModuleId::Media) && at(ModuleId::Media) < at(ModuleId::Window));
     let b = bar_with_media(true);
     let shown = |w: u16| {
         let t = b.grid("HDMI-A-1", w).text();
@@ -814,7 +834,6 @@ fn the_bell_joins_the_status_block_and_takes_no_hue() {
 
 #[test]
 fn the_bell_is_never_dropped_on_a_narrow_output() {
-    assert!(!REMOVAL.contains(&ModuleId::Notifications));
     let b = bar_with_bell(THREE);
     let volume_gone =
         (30u16..=100).rev().find(|&w| !b.grid("HDMI-A-1", w).text().contains('\u{f057e}')).expect("narrow enough, the volume leaves");
@@ -928,14 +947,6 @@ fn with_timer(mut b: Bar) -> Bar {
 
 #[test]
 fn the_timer_is_a_block_of_its_own_before_the_clock() {
-    assert_eq!(ModuleId::Timer.spec().group, GroupKind::Timer);
-    assert_eq!(ModuleId::Timer.spec().hue, Some(Hue::Yellow));
-    let at = |m| ModuleId::ALL.iter().position(|x| *x == m).unwrap();
-    assert_eq!(at(ModuleId::Timer) + 1, at(ModuleId::Clock), "just before the clock");
-    assert_eq!(
-        REMOVAL[REMOVAL.len() - 6..],
-        [ModuleId::Launcher, ModuleId::Timer, ModuleId::Failed, ModuleId::Shield, ModuleId::Privacy, ModuleId::Power]
-    );
     // Its own yellow block under a block style.
     let mut b = with_timer(bar());
     b.config.modules = vec![ModuleId::Workspaces, ModuleId::Timer, ModuleId::Clock];
@@ -984,14 +995,4 @@ fn the_timer_leaves_after_the_launcher_and_before_privacy() {
         }
         assert!(timer_gone && privacy_gone, "{style:?}: narrow enough to lose both");
     }
-}
-
-/// The keyboard module leaves a narrow bar right after the title: it says what the user set, not
-/// what changed, so it goes before the status icons.
-#[test]
-fn the_keyboard_leaves_right_after_the_title() {
-    assert_eq!(REMOVAL.len(), 15);
-    let at = |m| REMOVAL.iter().position(|x| *x == m).unwrap();
-    assert_eq!(at(ModuleId::Keyboard), at(ModuleId::Window) + 1);
-    assert_eq!(at(ModuleId::Bluetooth), at(ModuleId::Keyboard) + 1, "then the system indicators");
 }
