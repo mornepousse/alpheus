@@ -1110,39 +1110,30 @@ fn kb(layout: Option<&str>, mode: Option<&str>) -> Feed<CompositorState> {
 const SHORT: KeyboardConfig = KeyboardConfig { short: true, show_mode: true };
 
 #[test]
-fn keyboard_segment_shows_the_short_layout() {
+fn the_keyboard_segment_shows_the_layout_and_the_mode() {
     let s = keyboard(&kb(Some("English (US)"), Some("default")), &SHORT).unwrap();
-    assert_eq!(draw(&s), ("\u{f030c} us".into(), "....".into()));
     assert_eq!(KEYBOARD, '\u{f030c}');
     assert_eq!((s.module, &s.target, s.withhold_hue), (ModuleId::Keyboard, &None, false), "display only: no click zone");
-}
-
-#[test]
-fn keyboard_segment_full_name_when_not_short() {
     let full = KeyboardConfig { short: false, ..SHORT };
-    assert_eq!(draw(&keyboard(&kb(Some("English (US)"), None), &full).unwrap()).0, "\u{f030c} English (US)");
-}
-
-#[test]
-fn keyboard_segment_shows_a_mode_other_than_default() {
-    let s = keyboard(&kb(Some("English (US)"), Some("resize")), &SHORT).unwrap();
-    assert_eq!(draw(&s), ("\u{f030c} us resize".into(), "....aaaaaaa".into()), "the mode in the accent");
-    let s = keyboard(&kb(None, Some("resize")), &SHORT).unwrap();
-    assert_eq!(draw(&s), ("\u{f030c} resize".into(), ".aaaaaaa".into()), "a mode without a layout yet");
-}
-
-#[test]
-fn keyboard_segment_hides_default_and_respects_show_mode() {
-    assert_eq!(draw(&keyboard(&kb(Some("English (US)"), Some("default")), &SHORT).unwrap()).0, "\u{f030c} us");
     let quiet = KeyboardConfig { show_mode: false, ..SHORT };
-    assert_eq!(draw(&keyboard(&kb(Some("English (US)"), Some("resize")), &quiet).unwrap()).0, "\u{f030c} us");
-    assert!(keyboard(&kb(None, Some("resize")), &quiet).is_none(), "only a hidden mode: nothing");
-    assert!(keyboard(&kb(None, Some("default")), &SHORT).is_none(), "only the default mode: nothing");
-}
-
-#[test]
-fn keyboard_segment_absent_without_layout_nor_mode() {
-    assert!(keyboard(&kb(None, None), &SHORT).is_none());
+    // (layout, mode, config, shown text and, where checked, tint: None text when the segment is absent)
+    let rows = [
+        (Some("English (US)"), Some("default"), &SHORT, Some("\u{f030c} us"), Some("....")),
+        (Some("English (US)"), None, &full, Some("\u{f030c} English (US)"), None),
+        (Some("English (US)"), Some("resize"), &SHORT, Some("\u{f030c} us resize"), Some("....aaaaaaa")),
+        (None, Some("resize"), &SHORT, Some("\u{f030c} resize"), Some(".aaaaaaa")),
+        (Some("English (US)"), Some("resize"), &quiet, Some("\u{f030c} us"), None),
+        (None, Some("resize"), &quiet, None, None),
+        (None, Some("default"), &SHORT, None, None),
+        (None, None, &SHORT, None, None),
+    ];
+    for (layout, mode, config, text, tint) in rows {
+        let shown = keyboard(&kb(layout, mode), config).map(|s| draw(&s));
+        assert_eq!(shown.as_ref().map(|d| d.0.as_str()), text, "{layout:?} {mode:?}");
+        if let (Some(d), Some(tint)) = (&shown, tint) {
+            assert_eq!(d.1, tint, "{layout:?} {mode:?}: the mode in the accent");
+        }
+    }
     assert!(keyboard(&Feed::Down, &SHORT).is_none(), "not a status that can be down");
     assert!(keyboard(&Feed::Waiting, &SHORT).is_none());
 }
