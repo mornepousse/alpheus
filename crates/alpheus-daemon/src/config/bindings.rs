@@ -217,3 +217,6 @@ pub(super) fn check_bindings(b: &BTreeMap<ModuleId, ButtonBindings>, modules: &[
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;
