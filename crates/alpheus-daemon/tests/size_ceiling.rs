@@ -23,8 +23,6 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-center/src/app/mod.rs", 1154),
     ("crates/alpheus-daemon/src/popup.rs", 1142),
     ("crates/alpheus-daemon/src/timer/app.rs", 1132),
-    ("crates/alpheus-common/src/launcher_ipc.rs", 1083),
-    ("crates/alpheus-common/src/exec.rs", 1080),
     ("crates/alpheus-center/src/app/displays.rs", 1034),
     ("crates/alpheus-daemon/src/quick/app.rs", 1029),
     ("crates/alpheus-daemon/src/quick/wifi.rs", 998),
@@ -39,7 +37,6 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/sources/resources.rs", 883),
     ("crates/alpheus-daemon/src/launcher/surface.rs", 877),
     ("crates/alpheus-common/src/theme/presets.rs", 862),
-    ("crates/alpheus-common/src/diagnostics/report.rs", 833),
     ("crates/alpheus-daemon/src/launcher/tools/app.rs", 827),
 ];
 
