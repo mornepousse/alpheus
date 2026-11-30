@@ -53,7 +53,7 @@ const TEST_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/quick/tests.rs", 2412),
     ("crates/alpheus-daemon/src/launcher/view/tests.rs", 2360),
     ("crates/alpheus-daemon/src/sources/dbus/tests.rs", 1806),
-    ("crates/alpheus-daemon/src/painter/tests.rs", 1788),
+    ("crates/alpheus-daemon/src/painter/tests.rs", 1777),
     ("crates/alpheus-daemon/src/config/tests.rs", 1571),
     ("crates/alpheus-daemon/tests/tray_private_bus.rs", 1518),
 ];
