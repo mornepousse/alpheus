@@ -26,9 +26,6 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/quick/wifi.rs", 998),
     ("crates/alpheus-daemon/src/startup.rs", 987),
     ("crates/alpheus-daemon/src/painter/shape_tests.rs", 966),
-    ("crates/alpheus-daemon/src/launcher/view.rs", 947),
-    ("crates/alpheus-daemon/src/notify/mod.rs", 931),
-    ("crates/alpheus-daemon/src/session_bus/codec.rs", 916),
     ("crates/alpheus-daemon/src/launcher/tools/nav.rs", 911),
     ("crates/alpheus-daemon/src/quick/bt.rs", 888),
     ("crates/alpheus-daemon/src/sources/resources.rs", 883),
@@ -42,7 +39,7 @@ const TEST_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/tests/guardrails.rs", 7300),
     ("crates/alpheus-daemon/tests/common/mod.rs", 2716),
     ("crates/alpheus-daemon/src/quick/tests.rs", 2412),
-    ("crates/alpheus-daemon/src/launcher/view/tests.rs", 2360),
+    ("crates/alpheus-daemon/src/launcher/view/tests.rs", 1919),
     ("crates/alpheus-daemon/src/sources/dbus/tests.rs", 1806),
     ("crates/alpheus-daemon/tests/tray_private_bus.rs", 1518),
 ];
