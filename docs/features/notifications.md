@@ -81,7 +81,7 @@ do-not-disturb on; a rule that mutes a flood is bounded only by the history's ow
 
 ## Configuration
 
-`[notifications]` in `bar.toml` (the struct is `NotificationsConfig` in `config.rs`); the server takes
+`[notifications]` in `bar.toml` (the struct is `NotificationsConfig` in `config/notify.rs`); the server takes
 it when it starts, so a change takes effect when `alpheus-demon` restarts (bar.toml is read once at start). Unknown keys are
 refused.
 

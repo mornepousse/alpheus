@@ -171,7 +171,7 @@ does for the user.
 - **`state.rs`, `system.rs`, `config.rs`, `modules.rs`.** `state::Bar` is the pure state: what the
   sources said, nothing else. `system.rs` holds the normalised readings (sound, network, Bluetooth,
   power, resources). `config.rs` reads `bar.toml` once at start and defines `ModuleId` (the bar's
-  modules in their default order). `modules.rs` has one row per module (`MODULES`) and the `Needs`
+  modules in their default order); the sections' structs and checks live in `config/` (one file each). `modules.rs` has one row per module (`MODULES`) and the `Needs`
   flags: the sources a module asks for, so that an absent module costs nothing.
 - **`layout.rs`, `segments.rs`, `grid.rs`.** From state to a screen: each module produces a
   [segment](GLOSSARY.md#segment), `layout` places them left to right in `bar.toml` order and writes

@@ -92,7 +92,7 @@ show_mode = false  # never the bind mode
 - **The redraw.** `state::same_drawing` reads the layout and the mode beside the workspaces and
   the title, so a state that changes only the layout or the mode redraws the bar. Without the
   module both stay None and never cause a redraw.
-- **The configuration** is `KeyboardConfig` in `config.rs`; `ModuleId::defaults` is the default
+- **The configuration** is `KeyboardConfig` in `config/timer.rs`; `ModuleId::defaults` is the default
   `modules`, every module but this one.
 
 **The path of one change.** Mango writes a new monitors snapshot on the watch the compositor

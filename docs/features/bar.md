@@ -267,7 +267,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   the defaults only: a user's binding runs what the user wrote.
 - `every_user_binding_runs_as_written`: every button of every bindable module bound to an argv runs
   exactly that program and those arguments, `{tab}` and `{output}` replaced, through the executor:
-  never `sh`, never `-c`, never `dpms`. `bindings_refuse_the_sleep_words` (`config/tests.rs`): an
+  never `sh`, never `-c`, never `dpms`. `bindings_refuse_the_sleep_words` (`config/bindings/tests.rs`): an
   argv holding `suspend`, `hibernate`, `hybrid-sleep`, `rtcwake` or `zzz` as a whole word (a
   capital after a lowercase letter starts a word: `HybridSleep`), or `systemctl` or `loginctl` then
   `sleep` (an option's value skipped), is an error naming only the key; `systemd-inhibit

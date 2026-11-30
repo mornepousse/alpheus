@@ -94,7 +94,7 @@ The segment is what the module draws in the bar: `segments::timer(chip, module_c
 
 ## 5. Configuration keys
 
-- `src/config.rs`: a struct for the section (`TimerConfig`, with `#[serde(default,
+- `src/config/timer.rs` (one file per section under `src/config/`): a struct for the section (`TimerConfig`, with `#[serde(default,
   deny_unknown_fields)]` and a `Default`), a field on `Raw` (the file as parsed) and on
   `BarConfig`, and a check function called while loading (`check_timer`: every length 1 to 180,
   `rounds` 1 to 12, a non-blank sound program). An invalid value is refused with a message, never
@@ -273,7 +273,7 @@ anything.
 | row in `MODULES`, `Needs`, `tab` | `src/modules.rs` | `one_row_per_module_in_variant_order`, `names_are_the_bar_toml_spelling` |
 | `REMOVAL` | `src/layout.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
 | segment | `src/segments.rs` (`timer`) | `src/segments/tests.rs` |
-| config keys | `src/config.rs` (`TimerConfig`) | `timer_defaults_and_bounds` |
+| config keys | `src/config/timer.rs` (`TimerConfig`) | `timer_defaults_and_bounds` |
 | glue, its `App` field | `src/timer/app.rs`, `src/wayland.rs` | `src/timer/app/tests.rs` |
 | clock tick, start | `src/startup.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `src/actions.rs` (`timer_middle`) | `src/actions/tests.rs` |
