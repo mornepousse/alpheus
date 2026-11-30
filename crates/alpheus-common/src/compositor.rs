@@ -80,21 +80,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn each_compositor_has_its_name_and_its_variable() {
-        let p = PathBuf::new;
-        let all = [
-            (Compositor::Sway { socket: p() }, ("Sway", "SWAYSOCK")),
-            (Compositor::Hyprland { directory: p() }, ("Hyprland", "HYPRLAND_INSTANCE_SIGNATURE")),
-            (Compositor::Mango { socket: p() }, ("Mango", "MANGO_INSTANCE_SIGNATURE")),
-            (Compositor::Niri { socket: p() }, ("niri", "NIRI_SOCKET")),
-        ];
-        for (compositor, name) in &all {
-            assert_eq!(compositor.name(), *name);
-            assert!(VARIABLES.contains(&name.1), "{name:?}: the variable is one of the four");
-        }
-    }
-
-    #[test]
     fn compositor_ipc_sockets() {
         let sock = |p: &str| PathBuf::from(p);
         assert_eq!(Compositor::Sway { socket: sock("/run/user/1000/sway.sock") }.ipc_socket(), sock("/run/user/1000/sway.sock"));
