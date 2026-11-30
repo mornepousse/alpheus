@@ -1,0 +1,266 @@
+//! The launcher protocol's verbs: the do-not-disturb, OSD, capture, shield, quick, wallpaper and
+//! timer enums, each with its words and its parsing.
+
+/// The shortest and longest timed do-not-disturb, in seconds (1 minute, 24 hours).
+pub const DND_MIN_SECS: u32 = 60;
+pub const DND_MAX_SECS: u32 = 86_400;
+
+/// When a timed do-not-disturb ends: after this many seconds, or at this Unix time (the client
+/// resolves a local `HH:MM` itself, so the daemon needs no time zone).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DndEnd {
+    For(u32),
+    Until(u64),
+}
+
+/// `--dnd`'s word: the bar's do-not-disturb.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DndVerb {
+    On,
+    Off,
+    Toggle,
+}
+
+impl DndVerb {
+    pub const ALL: [DndVerb; 3] = [DndVerb::On, DndVerb::Off, DndVerb::Toggle];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            DndVerb::On => "on",
+            DndVerb::Off => "off",
+            DndVerb::Toggle => "toggle",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<DndVerb> {
+        DndVerb::ALL.into_iter().find(|v| v.word() == s)
+    }
+}
+
+/// `--osd`'s word: what the on-screen display reads, then shows. Volume and the
+/// microphone have none: the bar follows them on its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OsdVerb {
+    Brightness,
+}
+
+impl OsdVerb {
+    pub const ALL: [OsdVerb; 1] = [OsdVerb::Brightness];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            OsdVerb::Brightness => "brightness",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<OsdVerb> {
+        OsdVerb::ALL.into_iter().find(|v| v.word() == s)
+    }
+}
+
+/// `--capture`'s word: what to capture and what to do with it. `select` is the debug verb: it
+/// runs the area selector alone and captures nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaptureVerb {
+    /// The focused output, copied.
+    Full,
+    /// An area picked with the selector, copied.
+    Area,
+    /// An area, saved to the pictures folder.
+    AreaSave,
+    /// The colour of one pixel, copied.
+    Pick,
+    /// An area, handed to the annotation tool.
+    Annotate,
+    /// An area's text, copied.
+    Ocr,
+    /// The focused output, recorded.
+    Record,
+    /// An area, recorded.
+    RecordArea,
+    /// Ends the recording.
+    Stop,
+    Select,
+}
+
+impl CaptureVerb {
+    pub const ALL: [CaptureVerb; 10] = [
+        CaptureVerb::Full,
+        CaptureVerb::Area,
+        CaptureVerb::AreaSave,
+        CaptureVerb::Pick,
+        CaptureVerb::Annotate,
+        CaptureVerb::Ocr,
+        CaptureVerb::Record,
+        CaptureVerb::RecordArea,
+        CaptureVerb::Stop,
+        CaptureVerb::Select,
+    ];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            CaptureVerb::Full => "full",
+            CaptureVerb::Area => "area",
+            CaptureVerb::AreaSave => "area-save",
+            CaptureVerb::Pick => "pick",
+            CaptureVerb::Annotate => "annotate",
+            CaptureVerb::Ocr => "ocr",
+            CaptureVerb::Record => "record",
+            CaptureVerb::RecordArea => "record-area",
+            CaptureVerb::Stop => "stop",
+            CaptureVerb::Select => "select",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<CaptureVerb> {
+        CaptureVerb::ALL.into_iter().find(|v| v.word() == s)
+    }
+}
+
+/// `--shield`'s word.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShieldVerb {
+    On,
+    Off,
+    Toggle,
+    /// Prints the state, and the blocked USB devices while on.
+    Status,
+    /// Opens the picker of the blocked USB devices in the launcher's box.
+    Allow,
+}
+
+impl ShieldVerb {
+    pub const ALL: [ShieldVerb; 5] = [ShieldVerb::On, ShieldVerb::Off, ShieldVerb::Toggle, ShieldVerb::Status, ShieldVerb::Allow];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            ShieldVerb::On => "on",
+            ShieldVerb::Off => "off",
+            ShieldVerb::Toggle => "toggle",
+            ShieldVerb::Status => "status",
+            ShieldVerb::Allow => "allow",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<ShieldVerb> {
+        ShieldVerb::ALL.into_iter().find(|v| v.word() == s)
+    }
+}
+
+/// `--quick`'s optional word: where the panel opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QuickVerb {
+    /// `--quick`: the first row.
+    Top,
+    /// `--quick sound`: the volume row.
+    Sound,
+    /// `--quick wifi`: the Wi-Fi detail, once the Wi-Fi state is read.
+    Wifi,
+    /// `--quick bluetooth`: the Bluetooth detail.
+    Bluetooth,
+    /// `--quick vpn`: the VPN detail.
+    Vpn,
+}
+
+impl QuickVerb {
+    pub const ALL: [QuickVerb; 5] = [QuickVerb::Top, QuickVerb::Sound, QuickVerb::Wifi, QuickVerb::Bluetooth, QuickVerb::Vpn];
+
+    /// The word after `quick` (wire) and `--quick` (command line); None for the top.
+    pub fn word(self) -> Option<&'static str> {
+        match self {
+            QuickVerb::Top => None,
+            QuickVerb::Sound => Some("sound"),
+            QuickVerb::Wifi => Some("wifi"),
+            QuickVerb::Bluetooth => Some("bluetooth"),
+            QuickVerb::Vpn => Some("vpn"),
+        }
+    }
+
+    /// A word after `quick`: "sound", "wifi", "bluetooth" or "vpn".
+    pub fn parse(s: &str) -> Option<QuickVerb> {
+        QuickVerb::ALL.into_iter().find(|v| v.word() == Some(s))
+    }
+}
+
+/// `--wallpaper`'s word: the folder's next image, for an external timer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WallpaperVerb {
+    /// The image after the last one applied (remembered, or in memory with `remember = false`; the
+    /// first when none), applied with `then`.
+    Next,
+}
+
+impl WallpaperVerb {
+    pub const ALL: [WallpaperVerb; 1] = [WallpaperVerb::Next];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            WallpaperVerb::Next => "next",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<WallpaperVerb> {
+        WallpaperVerb::ALL.into_iter().find(|v| v.word() == s)
+    }
+}
+
+/// The shortest and the longest countdown `--timer start` asks for, in seconds.
+pub const TIMER_MIN_SECS: u32 = 1;
+pub const TIMER_MAX_SECS: u32 = 86_400;
+
+/// `--timer`'s verb.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TimerVerb {
+    /// A countdown of this many seconds (`TIMER_MIN_SECS..=TIMER_MAX_SECS`).
+    Start(u32),
+    Pomodoro,
+    Stopwatch,
+    Pause,
+    Resume,
+    Toggle,
+    Stop,
+    Skip,
+    /// Opens or closes the popup.
+    Popup,
+    /// Schedules a shutdown this many seconds from now (`TIMER_MIN_SECS..=TIMER_MAX_SECS`),
+    /// replacing any pending one. It runs alongside the timer.
+    Shutdown(u32),
+    /// Cancels the scheduled shutdown.
+    ShutdownCancel,
+}
+
+impl TimerVerb {
+    /// The word after `timer` (wire) and `--timer` (command line); `start` for a countdown.
+    pub fn word(self) -> &'static str {
+        match self {
+            TimerVerb::Start(_) => "start",
+            TimerVerb::Pomodoro => "pomodoro",
+            TimerVerb::Stopwatch => "stopwatch",
+            TimerVerb::Pause => "pause",
+            TimerVerb::Resume => "resume",
+            TimerVerb::Toggle => "toggle",
+            TimerVerb::Stop => "stop",
+            TimerVerb::Skip => "skip",
+            TimerVerb::Popup => "popup",
+            TimerVerb::Shutdown(_) => "shutdown",
+            TimerVerb::ShutdownCancel => "shutdown-cancel",
+        }
+    }
+
+    /// Every word but `start` and `shutdown`, which carry a duration.
+    pub fn parse_word(s: &str) -> Option<TimerVerb> {
+        [
+            TimerVerb::Pomodoro,
+            TimerVerb::Stopwatch,
+            TimerVerb::Pause,
+            TimerVerb::Resume,
+            TimerVerb::Toggle,
+            TimerVerb::Stop,
+            TimerVerb::Skip,
+            TimerVerb::Popup,
+            TimerVerb::ShutdownCancel,
+        ]
+        .into_iter()
+        .find(|v| v.word() == s)
+    }
+}
