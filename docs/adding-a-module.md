@@ -157,8 +157,8 @@ A module popup is three small additions (then fill in the row's `popup` field):
 
 `alpheus-launch --timer ...` reaches the daemon through the launcher's socket:
 
-- `crates/alpheus-common/src/launcher_ipc.rs`: `Request::Timer(TimerVerb)`, its wire line
-  (`alpheus-launcher/1 timer start <secs>`), and the parser.
+- `crates/alpheus-common/src/launcher_ipc.rs`: `Request::Timer(TimerVerb)` and its wire line
+  (`alpheus-launcher/1 timer start <secs>`); `launcher_ipc/verbs.rs`: `TimerVerb` and its parser.
 - `crates/alpheus-launch/src/lib.rs`: the flag (`"--timer" => ...`, `timer_arg`) and the usage text;
   `parse_timer_duration` reads `90s`, `25m`, `1h30m`.
 - **The old-daemon exit.** A daemon from before the verb answers it with an "unknown request"
@@ -279,7 +279,7 @@ anything.
 | clock tick, start | `src/startup.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `src/actions.rs` (`timer_middle`) | `src/actions/tests.rs` |
 | popup | `src/timer/popup.rs`, `src/popup.rs` | `one_popup_row_per_variant_in_variant_order` |
-| verb | `launcher_ipc.rs`, `alpheus-launch/src/lib.rs`, `socket_glue.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
+| verb | `launcher_ipc.rs`, `launcher_ipc/verbs.rs`, `alpheus-launch/src/lib.rs`, `socket_glue.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
 | guardrails | `tests/guardrails.rs` | the ones named in step 9 |
 | headless | `tests/headless_session.rs` | `timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |
 | memory, rest | `tests/memory.rs` | `timer_pss_idle_running_and_popup`, `at_rest_no_wakeups_with_the_timer_idle_or_paused` |

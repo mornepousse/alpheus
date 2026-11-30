@@ -48,7 +48,7 @@ domain.
 ### Executor
 
 The `Executor` trait in `alpheus-common/src/exec.rs`, the only way alpheus starts an external
-program: `SystemExecutor` in production, `FakeExecutor` in tests, and `NonBlocking` in the daemon,
+program: `SystemExecutor` (`exec/system.rs`) in production, `FakeExecutor` in tests, and `NonBlocking` in the daemon,
 which refuses the call that would block the event loop.
 
 ### Feed
