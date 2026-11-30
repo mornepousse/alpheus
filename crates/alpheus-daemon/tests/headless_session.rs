@@ -1639,28 +1639,43 @@ fn a_tooltip_appears_after_half_a_second_and_goes_on_leave() {
     assert_eq!(d.count("tooltip shown"), 1, "nothing shown again off the icons: {:?}", d.log());
 }
 
-/// The hover timer exists only while the pointer rests on an icon or a module with a tooltip:
-/// resting on the bar's empty middle (no zone), the loop sleeps (the window avoids the clock's
-/// minute tick).
+/// The hover timer exists only while the pointer rests on an icon or a module with a tooltip. Three
+/// rests where it must not exist, each on its own bar: the bar's empty middle (no zone), the clock
+/// with `tooltips = false`, and the tray's icon with `[tray] tooltips = false`. Each leaves the loop
+/// asleep (the window avoids the clock's minute tick: its wake-up would count), no spin, and no
+/// "tooltip" line.
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
-fn no_timer_while_the_pointer_is_elsewhere() {
-    let (_bus, sway, _hypr, d, _item) = tray_bar("tooltip-rest", "");
-    sway.hover(640, 400); // the virtual pointer exists, off the bar
-    while alpheus_daemon::clock::LocalTime::now().0.second > 50 {
+fn no_hover_timer_where_none_may_arm() {
+    // (name, tray bar?, bar.toml lines, the pointer's cell, window in s, latest second to start at)
+    let cases = [
+        ("tooltip-rest", true, "", (640, 10), 5, 50),
+        ("tooltip-module-off", false, "tooltips = false\n", (40, 10), 2, 55),
+        ("tooltip-off", true, "[tray]\ntooltips = false\n", (12, 10), 2, 55),
+    ];
+    for (name, tray, extra, (x, y), window, latest) in cases {
+        let (sway, _keep, d): (_, Box<dyn std::any::Any>, _) = if tray {
+            let (bus, sway, hypr, d, item) = tray_bar(name, extra);
+            (sway, Box::new((item, hypr, bus)), d)
+        } else {
+            let (sway, hypr, d) = clock_bar(name, extra);
+            (sway, Box::new(hypr), d)
+        };
+        sway.hover(640, 400); // the virtual pointer exists, off the bar
+        while alpheus_daemon::clock::LocalTime::now().0.second > latest {
+            thread::sleep(Duration::from_millis(200));
+        }
         thread::sleep(Duration::from_millis(200));
+        sway.hover(x, y); // armed with tooltips on over an icon or a module, never elsewhere or with them off
+        thread::sleep(Duration::from_millis(200));
+        let (before, ticks) = (d.main_thread_wakeups(), d.main_thread_cpu_ticks());
+        thread::sleep(Duration::from_secs(window));
+        let delta = d.main_thread_wakeups().saturating_sub(before);
+        assert_eq!(delta, 0, "{name}: the loop woke {delta} times with the pointer at ({x}, {y}): {:?}", d.log());
+        assert_no_spin(d.main_thread_cpu_ticks() - ticks, Duration::from_secs(window), name);
+        assert!(d.log().iter().all(|l| !l.contains("tooltip")), "{name}: {:?}", d.log());
     }
-    sway.hover(640, 10); // the bar's empty middle, between the tray and the clock
-    // The motion handled; a timer armed by it would fire at 0.5 s, inside the window.
-    thread::sleep(Duration::from_millis(200));
-    let (before, ticks) = (d.main_thread_wakeups(), d.main_thread_cpu_ticks());
-    thread::sleep(Duration::from_secs(5));
-    let delta = d.main_thread_wakeups().saturating_sub(before);
-    assert_eq!(delta, 0, "the loop woke {delta} times with the pointer on the bar: {:?}", d.log());
-    assert_no_spin(d.main_thread_cpu_ticks() - ticks, Duration::from_secs(5), "the pointer on the bar");
-    assert!(d.log().iter().all(|l| !l.contains("tooltip")), "{:?}", d.log());
 }
-
 /// The clock's tooltip, on the tray's hover timer: shown after ½ s of rest on the clock, closed
 /// when the pointer leaves the bar, never shown twice.
 #[test]
@@ -1699,26 +1714,6 @@ fn a_module_tooltip_fires_once_then_the_loop_sleeps() {
     assert_eq!(delta, 0, "the loop woke {delta} times with the clock's tooltip shown: {:?}", d.log());
     assert_no_spin(d.main_thread_cpu_ticks() - ticks, Duration::from_secs(5), "the clock's tooltip shown");
     assert_eq!(d.count("tooltip shown"), 1, "{:?}", d.log());
-}
-
-/// `tooltips = false`: resting on the clock arms nothing, shows nothing, wakes nothing.
-#[test]
-#[ignore = "headless sway (nix develop)"]
-fn tooltips_false_shows_nothing_on_a_module() {
-    let (sway, _hypr, d) = clock_bar("tooltip-module-off", "tooltips = false\n");
-    sway.hover(640, 400);
-    while alpheus_daemon::clock::LocalTime::now().0.second > 55 {
-        thread::sleep(Duration::from_millis(200));
-    }
-    thread::sleep(Duration::from_millis(200));
-    sway.hover(40, 10); // the clock: armed with tooltips on, never with them off
-    thread::sleep(Duration::from_millis(200));
-    let (before, ticks) = (d.main_thread_wakeups(), d.main_thread_cpu_ticks());
-    thread::sleep(Duration::from_secs(2));
-    assert_no_spin(d.main_thread_cpu_ticks() - ticks, Duration::from_secs(2), "tooltips = false");
-    let delta = d.main_thread_wakeups().saturating_sub(before);
-    assert_eq!(delta, 0, "tooltips = false: the loop woke {delta} times with the pointer on the clock: {:?}", d.log());
-    assert!(d.log().iter().all(|l| !l.contains("tooltip")), "{:?}", d.log());
 }
 
 /// Opening the launcher used to close an open
@@ -1812,28 +1807,6 @@ fn an_animating_icon_still_gets_its_tooltip_after_half_a_second() {
     }
     assert!(d.wait_for("tooltip shown", DELAY), "{:?}", d.log());
     assert!(t.elapsed() >= Duration::from_millis(450), "not before ½ s: {:?}", t.elapsed());
-}
-
-/// `[tray] tooltips = false` arms no timer at all, even
-/// resting right on an icon — no wake-up of the loop, no "tooltip" log line ever.
-#[test]
-#[ignore = "headless sway and dbus-daemon (nix develop)"]
-fn tooltips_false_gives_no_timer_and_no_tooltip() {
-    let (_bus, sway, _hypr, d, _item) = tray_bar("tooltip-off", "[tray]\ntooltips = false\n");
-    sway.hover(640, 400); // the virtual pointer exists, off the bar
-    // Not across a minute tick: the clock's own wake-up would count (as in the test above).
-    while alpheus_daemon::clock::LocalTime::now().0.second > 55 {
-        thread::sleep(Duration::from_millis(200));
-    }
-    thread::sleep(Duration::from_millis(200));
-    sway.hover(12, 10); // the tray's one icon: armed with tooltips on, never with them off
-    thread::sleep(Duration::from_millis(200));
-    let (before, ticks) = (d.main_thread_wakeups(), d.main_thread_cpu_ticks());
-    thread::sleep(Duration::from_secs(2));
-    assert_no_spin(d.main_thread_cpu_ticks() - ticks, Duration::from_secs(2), "tooltips = false");
-    let delta = d.main_thread_wakeups().saturating_sub(before);
-    assert_eq!(delta, 0, "tooltips = false: the loop woke {delta} times with the pointer on the icon: {:?}", d.log());
-    assert!(d.log().iter().all(|l| !l.contains("tooltip")), "{:?}", d.log());
 }
 
 /// A press on the bar, even away from the hovered icon, closes
