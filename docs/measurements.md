@@ -904,8 +904,7 @@ runs each, KB. The full tables are in `docs/superpowers/audits/2026-11-30-lighte
 Twelve inline `mod tests` bodies moved to sibling `tests.rs` files and thirteen near-identical
 `alpheus-launch` client tests became four table tests: no production line changed. Measured on pc-simu
 against `main` at `08df73e5` (release, each in its own target directory, one run of the memory suite
-each, not three: a run takes 44 minutes); stripped sizes also against the lot's starting commit
-`dbae00a5`.
+each, not three: a run takes 44 minutes).
 
 | Measure | `main` 08df73e5 | Lot 3 |
 |---|---|---|
@@ -916,7 +915,9 @@ each, not three: a run takes 44 minutes); stripped sizes also against the lot's 
 | Steady PSS after 8 300 events (KB) | 12 132 | 12 136 |
 | Wake-ups at rest under Sway (5 s) | 0 | 0 |
 
-Figures are within the run-to-run noise. In the memory suite, the base itself failed three tests in one run
+Figures are within the run-to-run noise. The one-page drop of `alpheus-launch` is not explained: no
+release code of `alpheus-launch` or `alpheus-common` changed (only `#[cfg(test)]` bodies moved), so it is
+read as section padding, not as a gain. In the memory suite, the base itself failed three tests in one run
 (`at_rest_no_wakeups_after_the_resources_popup`, `power_menu_pss_idle_open_and_closed`,
 `privacy_camera_pss_and_rest`) and the lot two (`privacy_camera_pss_and_rest`,
 `shield_pss_detail_open_and_closed`); rerun alone three times, `shield_pss_detail_open_and_closed` passes on both and `privacy_camera_pss_and_rest` is flaky on both (the base fails it too), so none is a regression.
