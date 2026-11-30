@@ -108,8 +108,9 @@ the match rule of the menu's session.
 ## Rules it keeps
 
 - `the_tray_spawns_no_thread`: `tray/` and `session_bus/` start no thread, process or command.
-- `tray_d_bus_is_confined_and_allowlisted`: `dbus_crossroads` is used in `session_bus/watcher.rs`
-  alone, every call under `session_bus/` is built in `session_bus/bus.rs` from a typed `Call`, the
+- `tray_d_bus_is_confined_and_allowlisted`: `dbus_crossroads` (no longer a dependency: the
+  watcher dispatches by hand) is used nowhere but `session_bus/watcher.rs`, every call under
+  `session_bus/` is built in `session_bus/bus.rs` from a typed `Call`, the
   list `TrayMethod::ALL` is pinned member by member, some tokens are forbidden (blocking calls,
   `REPLACE_EXISTING`, `ALLOW_REPLACEMENT`, libdbus's own session lookup), and `RequestName` asks for
   exactly two names: the watcher's, with `DO_NOT_QUEUE`, and the notification server's, with flags 0.

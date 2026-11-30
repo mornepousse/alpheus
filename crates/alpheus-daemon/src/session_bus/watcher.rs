@@ -1,9 +1,9 @@
-//! The `org.kde.StatusNotifierWatcher` object, served through
-//! dbus-crossroads (the only file that knows it): what real clients check
+//! The `org.kde.StatusNotifierWatcher` object, dispatched by hand on the incoming `dbus::Message`
+//! (as `router.rs` does for the other objects): what real clients check
 //! before registering — Chromium reads
 //! `IsStatusNotifierHostRegistered`, KDE reads `ProtocolVersion`,
 //! libayatana falls back on an error reply — plus `Introspectable` and
-//! `Peer`. Registrations are answered at once and queued for the host;
+//! `Peer.Ping`. Registrations are answered at once and queued for the host;
 //! nothing is served unless the daemon owns the watcher's name.
 //!
 //! Never:
@@ -20,58 +20,70 @@ use super::host::Changes;
 use super::{WATCHER_INTERFACE, WATCHER_PATH};
 use crate::sources::dbus::PROPERTIES;
 use dbus::Message;
-use dbus::strings::{ErrorName, Path};
-use dbus_crossroads::{Crossroads, IfaceBuilder};
-use std::cell::RefCell;
+use dbus::arg::{IterAppend, Variant};
+use dbus::strings::{ErrorName, Signature};
 
-/// The object's data, reached by the method handlers (`&mut State`) and by
-/// the watcher (`Crossroads::data_mut`).
+const INTROSPECTABLE: &str = "org.freedesktop.DBus.Introspectable";
+const PEER: &str = "org.freedesktop.DBus.Peer";
+
+/// The watcher's interface as `Introspect` describes it.
+const INTROSPECTION: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node>
+ <interface name="org.freedesktop.DBus.Introspectable">
+  <method name="Introspect"><arg name="xml_data" type="s" direction="out"/></method>
+ </interface>
+ <interface name="org.freedesktop.DBus.Peer">
+  <method name="Ping"/>
+ </interface>
+ <interface name="org.freedesktop.DBus.Properties">
+  <method name="Get"><arg name="interface_name" type="s" direction="in"/><arg name="property_name" type="s" direction="in"/><arg name="value" type="v" direction="out"/></method>
+  <method name="GetAll"><arg name="interface_name" type="s" direction="in"/><arg name="props" type="a{sv}" direction="out"/></method>
+  <method name="Set"><arg name="interface_name" type="s" direction="in"/><arg name="property_name" type="s" direction="in"/><arg name="value" type="v" direction="in"/></method>
+  <signal name="PropertiesChanged"/>
+ </interface>
+ <interface name="org.kde.StatusNotifierWatcher">
+  <method name="RegisterStatusNotifierItem"><arg name="service" type="s" direction="in"/></method>
+  <method name="RegisterStatusNotifierHost"><arg name="service" type="s" direction="in"/></method>
+  <property name="RegisteredStatusNotifierItems" type="as" access="read"/>
+  <property name="IsStatusNotifierHostRegistered" type="b" access="read"/>
+  <property name="ProtocolVersion" type="i" access="read"/>
+  <signal name="StatusNotifierItemRegistered"><arg name="service" type="s"/></signal>
+  <signal name="StatusNotifierItemUnregistered"><arg name="service" type="s"/></signal>
+  <signal name="StatusNotifierHostRegistered"/>
+ </interface>
+</node>"#;
+
+/// The root only lists the watcher's object.
+const ROOT_INTROSPECTION: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node>
+ <node name="StatusNotifierWatcher"/>
+</node>"#;
+
+/// `org.kde.StatusNotifierWatcher` at WATCHER_PATH: RegisterStatusNotifierItem(s) (answered at once,
+/// idempotent), RegisterStatusNotifierHost(s) (accepted), properties RegisteredStatusNotifierItems (as),
+/// IsStatusNotifierHostRegistered (b, true while serving), ProtocolVersion (i, 0), Set → PropertyReadOnly;
+/// Introspectable on WATCHER_PATH and "/", Peer.Ping.
 #[derive(Debug, Default)]
-struct State {
+pub struct Watcher {
+    serving: bool,
     /// RegisteredStatusNotifierItems, Plasma's "<service><path>".
     entries: Vec<String>,
     /// Registrations not taken yet: (service string, sender's unique name).
     registrations: Vec<(String, String)>,
 }
 
-/// `org.kde.StatusNotifierWatcher` at WATCHER_PATH: RegisterStatusNotifierItem(s) (answered at once,
-/// idempotent), RegisterStatusNotifierHost(s) (accepted), properties RegisteredStatusNotifierItems (as),
-/// IsStatusNotifierHostRegistered (b, true while serving), ProtocolVersion (i, 0), Set → PropertyReadOnly;
-/// Introspectable on WATCHER_PATH and "/", Peer.
-pub struct Watcher {
-    cr: Crossroads,
-    serving: bool,
+/// The answer to `call`, none when it asked for none.
+fn answer(call: &Message, reply: Message) -> Vec<Message> {
+    if call.get_no_reply() { Vec::new() } else { vec![reply] }
 }
 
-impl Default for Watcher {
-    fn default() -> Self {
-        Watcher::new()
-    }
+fn failure(call: &Message, name: &str, text: &std::ffi::CStr) -> Vec<Message> {
+    answer(call, call.error(&ErrorName::from(name), text))
 }
 
 impl Watcher {
     pub fn new() -> Watcher {
-        let mut cr = Crossroads::new();
-        let iface = cr.register(WATCHER_INTERFACE, |b: &mut IfaceBuilder<State>| {
-            b.method("RegisterStatusNotifierItem", ("service",), (), |ctx, state: &mut State, (service,): (String,)| {
-                let sender = ctx.message().sender().map(|s| s.to_string()).unwrap_or_default();
-                // Longer than any service string the host would accept: dropped before it is kept.
-                if service.len() <= MAX_SERVICE {
-                    state.registrations.push((service, sender));
-                }
-                Ok(())
-            });
-            // Plasma ignores the argument too: we are the only host that matters here.
-            b.method("RegisterStatusNotifierHost", ("service",), (), |_, _, (_,): (String,)| Ok(()));
-            b.property("RegisteredStatusNotifierItems").get(|_, state| Ok(state.entries.clone()));
-            b.property("IsStatusNotifierHostRegistered").get(|_, _| Ok(true));
-            b.property("ProtocolVersion").get(|_, _| Ok(0i32));
-            b.signal::<(String,), _>("StatusNotifierItemRegistered", ("service",));
-            b.signal::<(String,), _>("StatusNotifierItemUnregistered", ("service",));
-            b.signal::<(), _>("StatusNotifierHostRegistered", ());
-        });
-        cr.insert(WATCHER_PATH, &[iface], State::default());
-        Watcher { cr, serving: false }
+        Watcher::default()
     }
 
     /// Serving only while the daemon owns WATCHER_NAME; otherwise every call is refused (UnknownMethod).
@@ -83,51 +95,112 @@ impl Watcher {
         self.serving
     }
 
-    fn state(&mut self) -> &mut State {
-        self.cr.data_mut::<State>(&Path::from(WATCHER_PATH)).expect("the watcher object is inserted in new()")
-    }
-
     /// Handles one incoming method call; the messages to send back (replies, errors).
     pub fn handle(&mut self, call: Message) -> Vec<Message> {
-        let set = call.path().is_some_and(|p| &*p == WATCHER_PATH)
-            && call.interface().is_some_and(|i| &*i == PROPERTIES)
-            && call.member().is_some_and(|m| &*m == "Set");
+        let path = call.path();
+        let interface = call.interface();
+        let member = call.member();
+        let (path, interface, member) =
+            (path.as_deref().unwrap_or(""), interface.as_deref().unwrap_or(""), member.as_deref().unwrap_or(""));
+        let set = path == WATCHER_PATH && interface == PROPERTIES && member == "Set";
         if !self.serving || set {
-            if call.get_no_reply() {
-                return Vec::new();
-            }
-            let name = ErrorName::from("org.freedesktop.DBus.Error.PropertyReadOnly");
-            return vec![if self.serving { call.error(&name, c"the watcher's properties are read-only") } else { refusal(&call) }];
+            return if self.serving {
+                failure(&call, "org.freedesktop.DBus.Error.PropertyReadOnly", c"the watcher's properties are read-only")
+            } else if call.get_no_reply() {
+                Vec::new()
+            } else {
+                vec![refusal(&call)]
+            };
         }
-        let sink = RefCell::new(Vec::new());
-        let _ = self.cr.handle_message(call, &sink);
-        sink.into_inner()
+        match (path, interface, member) {
+            ("/", INTROSPECTABLE, "Introspect") => answer(&call, call.method_return().append1(ROOT_INTROSPECTION)),
+            (WATCHER_PATH, INTROSPECTABLE, "Introspect") => answer(&call, call.method_return().append1(INTROSPECTION)),
+            (WATCHER_PATH, PEER, "Ping") => answer(&call, call.method_return()),
+            (WATCHER_PATH, WATCHER_INTERFACE, "RegisterStatusNotifierItem") => match call.read1::<String>() {
+                Ok(service) => {
+                    // Longer than any service string the host would accept: dropped before it is kept.
+                    if service.len() <= MAX_SERVICE {
+                        let sender = call.sender().map(|s| s.to_string()).unwrap_or_default();
+                        self.registrations.push((service, sender));
+                    }
+                    answer(&call, call.method_return())
+                }
+                Err(_) => failure(&call, "org.freedesktop.DBus.Error.InvalidArgs", c"expected a string"),
+            },
+            // Plasma ignores the argument too: we are the only host that matters here.
+            (WATCHER_PATH, WATCHER_INTERFACE, "RegisterStatusNotifierHost") => match call.read1::<String>() {
+                Ok(_) => answer(&call, call.method_return()),
+                Err(_) => failure(&call, "org.freedesktop.DBus.Error.InvalidArgs", c"expected a string"),
+            },
+            (WATCHER_PATH, PROPERTIES, "Get") => match call.read2::<String, String>() {
+                Ok((iface, _)) if iface != WATCHER_INTERFACE => {
+                    failure(&call, "org.freedesktop.DBus.Error.UnknownInterface", c"no such interface")
+                }
+                Ok((_, name)) => {
+                    let mut reply = call.method_return();
+                    if self.append_property(&mut IterAppend::new(&mut reply), &name) {
+                        answer(&call, reply)
+                    } else {
+                        failure(&call, "org.freedesktop.DBus.Error.UnknownProperty", c"no such property")
+                    }
+                }
+                Err(_) => failure(&call, "org.freedesktop.DBus.Error.InvalidArgs", c"expected two strings"),
+            },
+            (WATCHER_PATH, PROPERTIES, "GetAll") => match call.read1::<String>() {
+                Ok(iface) if iface != WATCHER_INTERFACE => {
+                    failure(&call, "org.freedesktop.DBus.Error.UnknownInterface", c"no such interface")
+                }
+                Ok(_) => {
+                    let mut reply = call.method_return();
+                    IterAppend::new(&mut reply).append_dict(&Signature::make::<String>(), &Signature::make::<Variant<bool>>(), |dict| {
+                        for name in ["RegisteredStatusNotifierItems", "IsStatusNotifierHostRegistered", "ProtocolVersion"] {
+                            dict.append_dict_entry(|entry| {
+                                entry.append(name);
+                                self.append_property(entry, name);
+                            });
+                        }
+                    });
+                    answer(&call, reply)
+                }
+                Err(_) => failure(&call, "org.freedesktop.DBus.Error.InvalidArgs", c"expected a string"),
+            },
+            _ => answer(&call, refusal(&call)),
+        }
+    }
+
+    /// Appends the variant holding property `name`; false (nothing appended) when there is none.
+    fn append_property(&self, out: &mut IterAppend<'_>, name: &str) -> bool {
+        match name {
+            "RegisteredStatusNotifierItems" => out.append(Variant(&self.entries)),
+            "IsStatusNotifierHostRegistered" => out.append(Variant(true)),
+            "ProtocolVersion" => out.append(Variant(0i32)),
+            _ => return false,
+        }
+        true
     }
 
     /// Registrations received since the last call: (service string, sender's unique name).
     pub fn take_registrations(&mut self) -> Vec<(String, String)> {
-        std::mem::take(&mut self.state().registrations)
+        std::mem::take(&mut self.registrations)
     }
 
     /// Applies the host's changes to RegisteredStatusNotifierItems; the signals to emit
     /// (StatusNotifierItemRegistered / …Unregistered, only while serving).
     pub fn publish(&mut self, changes: &Changes) -> Vec<Message> {
-        let serving = self.serving;
-        let state = self.state();
         let mut signals = Vec::new();
         for gone in &changes.unregistered {
-            if let Some(i) = state.entries.iter().position(|e| e == gone) {
-                state.entries.remove(i);
+            if let Some(i) = self.entries.iter().position(|e| e == gone) {
+                self.entries.remove(i);
                 signals.push(("StatusNotifierItemUnregistered", gone.clone()));
             }
         }
         for new in &changes.registered {
-            if !state.entries.contains(new) {
-                state.entries.push(new.clone());
+            if !self.entries.contains(new) {
+                self.entries.push(new.clone());
                 signals.push(("StatusNotifierItemRegistered", new.clone()));
             }
         }
-        if !serving {
+        if !self.serving {
             return Vec::new();
         }
         signals.into_iter().map(|(member, entry)| signal(member).append1(entry)).collect()
@@ -203,6 +276,35 @@ mod tests {
         quiet.set_no_reply(true);
         assert!(w.handle(quiet).is_empty(), "no reply when none is expected");
         assert_eq!(w.take_registrations().len(), 1, "but registered");
+    }
+
+    #[test]
+    fn a_malformed_call_is_answered_with_its_error_name() {
+        let mut w = Watcher::new();
+        w.set_serving(true);
+        let named = |w: &mut Watcher, m: Message| error_name(w.handle(m).into_iter().next().unwrap());
+        let props = "org.freedesktop.DBus.Properties";
+        assert_eq!(
+            named(&mut w, call(WATCHER_PATH, props, "Get").append2("org.example.Other", "ProtocolVersion")),
+            "org.freedesktop.DBus.Error.UnknownInterface"
+        );
+        assert_eq!(
+            named(&mut w, call(WATCHER_PATH, props, "Get").append2(WATCHER_INTERFACE, "Nonesuch")),
+            "org.freedesktop.DBus.Error.UnknownProperty"
+        );
+        assert_eq!(
+            named(&mut w, call(WATCHER_PATH, props, "GetAll").append1("org.example.Other")),
+            "org.freedesktop.DBus.Error.UnknownInterface"
+        );
+        assert_eq!(
+            named(&mut w, call(WATCHER_PATH, WATCHER_INTERFACE, "RegisterStatusNotifierItem").append1(7u32)),
+            "org.freedesktop.DBus.Error.InvalidArgs"
+        );
+        assert_eq!(
+            named(&mut w, call(WATCHER_PATH, WATCHER_INTERFACE, "RegisterStatusNotifierHost")),
+            "org.freedesktop.DBus.Error.InvalidArgs"
+        );
+        assert!(w.take_registrations().is_empty());
     }
 
     #[test]
