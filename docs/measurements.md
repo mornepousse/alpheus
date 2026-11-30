@@ -878,3 +878,21 @@ alone five times each on the branch and on the base: the branch passed 4 of 5 (a
 of three failed twice), the base passed 4 of 5 and failed once with the same single wake-up. The same
 flake on the base, a late event after the popup's third close, not a cost of this branch; the daemon
 figures at rest are otherwise equal (loop-thread wake-ups 0 in every other rest test).
+
+## The lightening pass
+
+Goal: less code, smaller files, more useful tests, no visible change (`docs/superpowers/plans/2026-11-30-lighten.md`).
+Every batch is measured against the base below: `main` at `08df73e5`, release memory suites, three
+runs each, KB. The full tables are in `docs/superpowers/audits/2026-11-30-lighten-inventory.md`
+("Figures", section 5). A pure move or split changes no binary and is measured once per batch.
+
+| Measure | Base (runs 1 / 2 / 3) |
+|---|---|
+| Daemon startup PSS (`pss_under_budget_and_stable`) | 10 941 / 10 957 / 10 957 |
+| Daemon startup `Pss_File` | 8 749 / 8 749 / 8 749 |
+| Daemon steady PSS | 12 275 / 12 253 / 12 242 |
+| Daemon steady `Pss_File` | 9 239 / 9 197 / 9 198 |
+| Daemon with 10 tray items, startup PSS | 10 627 / 10 631 / 10 631 |
+| `alpheus` TUI, PSS start / every tab / after 20 cycles | 3 576 / 3 732 / 3 840 (run 1) |
+| `alpheus-launch`, `--toggle` / `--dmenu` 300 lines | 802 / 841 |
+| `alpheus-surface`, PSS open / every tab / after 20 cycles | 9 084 / 9 870 / 9 946 (run 1) |

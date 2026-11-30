@@ -39,6 +39,18 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   go red, and restore. A test that stays green under a mutation of the thing
   it covers is not testing it; say so in the pull request and add the smallest
   test that bites.
+- **Useful tests.** A test protects something seen or a project rule (a
+  rendering, a D-Bus message, a budget, a privacy guardrail, a config default)
+  and fails only when that behaviour changes. A test that pins an internal
+  detail (a private field, the call order of a helper), or repeats another with
+  a different value and no new case, is not useful: merge it into a table,
+  lift it to the module's public surface, or delete it. A deleted test is
+  covered by another, and the commit body names that test.
+- **File size ceiling.** A production `.rs` file stays under 800 lines and a
+  test file under 1 500. `crates/alpheus-daemon/tests/size_ceiling.rs` lists
+  the files over their class ceiling with their own size; `guardrails.rs` is
+  the one permanent exception. An entry only goes down. A big file is split,
+  never its ceiling raised.
 - **Never a real session tool in a test.** These tools act on the machine that
   runs the tests, so a test never starts one for real: `wpctl`, `nmcli`,
   `bluetoothctl`, `rfkill`, `systemctl`, `journalctl`, `coredumpctl`,
