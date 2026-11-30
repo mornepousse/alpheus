@@ -504,8 +504,7 @@ fn tools_panel_rest(name: &str, wallpaper: bool) {
     assert_eq!(d.count("tools: built-in"), 0, "a move runs nothing: {:?}", d.log());
     thread::sleep(Duration::from_millis(1500));
     away_from_the_minute();
-    let rest = rest_over_5_s(&d);
-    assert_eq!(rest, 0, "the loop woke {rest} times at rest after a cycle of moves: {:?}", d.log());
+    assert_at_rest(&d, "at rest after a cycle of moves");
     assert_eq!(d.threads(), threads, "no thread left behind");
     assert!(setter_starts(&sway).is_empty(), "no setter started by a move");
 }
@@ -1231,15 +1230,13 @@ fn tools_at_rest_no_wakeups_after_a_cycle() {
     assert_eq!(recorded(&sway, "fake-danger").len(), 0, "only ever asked: {:?}", d.log());
     thread::sleep(Duration::from_millis(1500));
     away_from_the_minute();
-    let first = rest_over_5_s(&d);
-    assert_eq!(first, 0, "the loop woke {first} times at rest after a question closed with the box: {:?}", d.log());
+    assert_at_rest(&d, "at rest after a question closed with the box");
     // A question left to expire (3.5 s), then the box closed.
     tools_open_and_type(&sway, &d, 2, &["-k", "Return", "-s", "100", "-k", "Return", "-s", "3500", "-k", "Escape"]);
     assert!(d.wait_for_count("launcher closed (escape)", 1, DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_millis(1500));
     away_from_the_minute();
-    let second = rest_over_5_s(&d);
-    assert_eq!(second, 0, "the loop woke {second} times at rest after an expired question: {:?}", d.log());
+    assert_at_rest(&d, "at rest after an expired question");
     // The box left open after a question expired: no timer keeps ticking (wtype's keyboard stays up).
     // Started early in the minute and held 25 s, so the hold outlives the window whatever
     // `away_from_the_minute` waits for (no step of the keyboard's leaving inside it).
@@ -1250,8 +1247,7 @@ fn tools_at_rest_no_wakeups_after_a_cycle() {
     assert!(d.wait_for_count(SHOWN, 3, DELAY), "{:?}", d.log());
     let held = wtype_spawn(&sway, &["-s", "300", "-k", "Return", "-s", "100", "-k", "Return", "-s", "25000"]);
     thread::sleep(Duration::from_millis(4000)); // asked at 0.4 s, expired at 3.4 s, redrawn
-    let open = rest_over_5_s(&d);
-    assert_eq!(open, 0, "the loop woke {open} times with the box open after the question expired: {:?}", d.log());
+    assert_at_rest(&d, "with the box open after the question expired");
     drop(held);
     assert_eq!(d.threads(), threads, "no thread left behind");
 }
@@ -3462,6 +3458,12 @@ fn rest_over_5_s(d: &Daemon) -> u64 {
     wakeups
 }
 
+/// Fails with `why` (and the log) when the loop woke or spun over the next 5 s, away from the minute's turn.
+fn assert_at_rest(d: &Daemon, why: &str) {
+    let wakeups = rest_over_5_s(d);
+    assert_eq!(wakeups, 0, "the loop woke {wakeups} times: {why}: {:?}", d.log());
+}
+
 /// The loop's wake-ups while `player` broadcasts five Seeked over 1.5 s: none once the popup closed,
 /// since the bar's Seeked match rule goes with it (the bus then delivers it nothing).
 fn wakeups_over_seeked(d: &Daemon, player: &FakePlayer) -> u64 {
@@ -3551,16 +3553,14 @@ fn a_bar_removed_while_escape_is_down_releases_the_keyboard() {
 fn the_tick_runs_only_while_the_popup_is_open_and_the_player_plays() {
     let (_bus, sway, _hypr, d, players) = media_bar("media-tick", 1, &[]);
     sway.hover(640, 400);
-    let closed = rest_over_5_s(&d);
-    assert_eq!(closed, 0, "the loop woke {closed} times at rest, popup closed, player playing: {:?}", d.log());
+    assert_at_rest(&d, "at rest, popup closed, player playing");
     sway.click(MEDIA_AT.0, MEDIA_AT.1, "button1");
     assert!(d.wait_for("media popup shown", DELAY), "{:?}", d.log());
     let open = wakeups_over_5_s(&d);
     assert!((4..=12).contains(&open), "about one tick a second while open and playing: {open}");
     players[0].set_status("Paused");
     thread::sleep(Duration::from_secs(1));
-    let paused = rest_over_5_s(&d);
-    assert_eq!(paused, 0, "paused while open: the tick is disarmed ({paused} wake-ups)");
+    assert_at_rest(&d, "paused while open: the tick is disarmed");
     players[0].set_status("Playing");
     thread::sleep(Duration::from_secs(1));
     assert!(wakeups_over_5_s(&d) >= 4, "playing again: the tick is back");
@@ -3570,8 +3570,7 @@ fn the_tick_runs_only_while_the_popup_is_open_and_the_player_plays() {
     // SCTK arms its key repeat timer at the press of Escape and, at the release, only forgets the
     // key: the timer fires once at the repeat delay (600 ms on sway), finds no key and drops itself.
     thread::sleep(Duration::from_secs(1));
-    let after = rest_over_5_s(&d);
-    assert_eq!(after, 0, "closed: nothing armed is left ({after} wake-ups)");
+    assert_at_rest(&d, "closed: nothing armed is left");
     let seeked = wakeups_over_seeked(&d, &players[0]);
     assert_eq!(seeked, 0, "closed: the Seeked rule went with the popup ({seeked} wake-ups)");
 }
@@ -3647,7 +3646,7 @@ fn a_restyle_closes_the_media_popup_on_the_second_output_once() {
     thread::sleep(Duration::from_secs(1));
     assert_eq!(d.count("popup closed"), 1, "closed once, though both bars moved: {:?}", d.log());
     sway.hover(640, 400);
-    assert_eq!(rest_over_5_s(&d), 0, "the timer went with the popup");
+    assert_at_rest(&d, "the timer went with the popup");
     assert_eq!(wakeups_over_seeked(&d, &players[0]), 0, "and the Seeked rule");
     // Floating: the bar 6 px down and in.
     sway.click(3000 + MEDIA_AT.0 + 6, MEDIA_AT.1 + 6, "button1");
@@ -4151,12 +4150,10 @@ fn no_wakeup_at_rest_after_the_bubbles_expire_or_under_a_sticky_one() {
     sway.hover(20, 400);
     let id = client.notify(&Note::new("Mailer", "Weekly report ready").timeout(2_000)).unwrap();
     assert!(client.wait_heard(&Heard::Closed(id, 1)), "{:?}", d.log());
-    let after = rest_over_5_s(&d);
-    assert_eq!(after, 0, "expired: nothing armed ({after} wake-ups): {:?}", d.log());
+    assert_at_rest(&d, "expired: nothing armed");
     client.notify(&Note::new("Monitor", "Disk almost full").critical()).unwrap();
     assert!(d.wait_for_count("bubbles shown: 1", 2, DELAY), "{:?}", d.log());
-    let sticky = rest_over_5_s(&d);
-    assert_eq!(sticky, 0, "a sticky bubble arms no timer ({sticky} wake-ups)");
+    assert_at_rest(&d, "a sticky bubble arms no timer");
 }
 
 /// The focused output changes while a bubble shows. The bubble stays where it is until
@@ -4445,7 +4442,7 @@ fn the_panel_closed_after_a_repeat_delay_keeps_the_bar_alive() {
 fn the_panel_ticks_only_while_its_card_plays() {
     let (_bus, sway, _hypr, d, _client, player) = panel_daemon("panel-tick");
     sway.hover(640, 400);
-    assert_eq!(rest_over_5_s(&d), 0, "closed: nothing ticks: {:?}", d.log());
+    assert_at_rest(&d, "closed: nothing ticks");
     sway.click(BELL_AT.0, BELL_AT.1, "button1");
     assert!(d.wait_for("panel shown (entries: 0, card: yes)", DELAY), "{:?}", d.log());
     wait_for_the_popup_drawn(&sway, &d);
@@ -4457,8 +4454,7 @@ fn the_panel_ticks_only_while_its_card_plays() {
     // SCTK's key repeat timer, armed at Escape's press, fires once at the repeat delay (600 ms on
     // sway) and drops itself, as in the media popup's tick test.
     thread::sleep(Duration::from_secs(1));
-    let after = rest_over_5_s(&d);
-    assert_eq!(after, 0, "closed: the tick went with it ({after} wake-ups)");
+    assert_at_rest(&d, "closed: the tick went with it");
     let seeked = wakeups_over_seeked(&d, &player);
     assert_eq!(seeked, 0, "closed: the Seeked rule went with the panel ({seeked} wake-ups)");
 }
@@ -4817,12 +4813,10 @@ fn osd_a_theme_change_repaints_the_shown_pill() {
 fn osd_no_wakeup_at_rest_before_or_after_a_pill() {
     let (sway, _hypr, d) = osd_daemon("osd-rest", 1, "", |_| ());
     sway.hover(20, 400);
-    let before = rest_over_5_s(&d);
-    assert_eq!(before, 0, "nothing shown yet ({before} wake-ups): {:?}", d.log());
+    assert_at_rest(&d, "nothing shown yet");
     pw_dump_send(&sway.runtime, &volume_delta(AG06_SINK, 90, false));
     assert!(d.wait_for("osd surface dropped (timeout", DELAY), "{:?}", d.log());
-    let after = rest_over_5_s(&d);
-    assert_eq!(after, 0, "the pill gone: no timer left ({after} wake-ups): {:?}", d.log());
+    assert_at_rest(&d, "the pill gone: no timer left");
 }
 
 /// Without `osd` in `modules`, the OSD is never fed: no baseline, no pill, though the
@@ -5431,7 +5425,7 @@ fn quick_escape_and_clicks_close_it_and_nothing_stays_awake() {
     sway.click(VOLUME_AT.0, VOLUME_AT.1, "button1");
     assert!(d.wait_for("quick shown", DELAY), "{:?}", d.log());
     wait_for_the_popup_drawn(&sway, &d);
-    assert_eq!(rest_over_5_s(&d), 0, "open and idle: nothing armed, nothing wakes");
+    assert_at_rest(&d, "open and idle: nothing armed, nothing wakes");
     keys(&sway, &["Escape"]);
     assert!(d.wait_for("popup closed (escape)", DELAY), "{:?}", d.log());
     assert!(d.wait_for_count("keyboard released", 1, DELAY), "{:?}", d.log());
@@ -5446,7 +5440,7 @@ fn quick_escape_and_clicks_close_it_and_nothing_stays_awake() {
     wait_for_the_popup_drawn(&sway, &d);
     sway.click(640, 10, "button1"); // the bar, far from the volume
     assert!(d.wait_for_count("popup closed (outside click)", 2, DELAY), "{:?}", d.log());
-    assert_eq!(rest_over_5_s(&d), 0, "closed: nothing left awake");
+    assert_at_rest(&d, "closed: nothing left awake");
 }
 
 /// The loop thread's wake-ups in the second after `batch` reaches the fake pw-dump.
@@ -5526,7 +5520,7 @@ fn quick_the_verb_toggles_the_panel_and_its_keys_work_without_a_grab() {
     assert!(wait_until(|| sway.seat_focus().is_some_and(|f| f != 0)), "the verb again: the bar is back to None");
     drop(typist);
     thread::sleep(Duration::from_secs(1)); // the virtual keyboard's capability going settles
-    assert_eq!(rest_over_5_s(&d), 0, "nothing left awake");
+    assert_at_rest(&d, "nothing left awake");
 }
 
 /// The verb opens the panel under the bar of the focused output, whichever it is:
@@ -5858,7 +5852,7 @@ fn quick_wifi_a_new_secured_network_takes_its_password_on_stdin_only_then_fails_
     assert!(d.wait_for("popup closed (escape)", DELAY), "{:?}", d.log());
     assert!(d.wait_for_count("keyboard released", 1, DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_secs(1)); // the close settles (wtype's keyboard going, the D-Bus thread's last word)
-    assert_eq!(rest_over_5_s(&d), 0, "closed: the failed mark's timer went with the panel");
+    assert_at_rest(&d, "closed: the failed mark's timer went with the panel");
 }
 
 /// Open, an access point's change is followed; closed with no attempt under
@@ -5877,7 +5871,7 @@ fn quick_wifi_closed_nothing_follows_the_access_points_and_nothing_wakes() {
     sway.click(NETWORK_AT.0, NETWORK_AT.1, "button1");
     assert!(d.wait_for("popup closed (outside click)", DELAY), "{:?}", d.log());
     the_wifi_rules_are_gone(&nm, &d);
-    assert_eq!(rest_over_5_s(&d), 0);
+    assert_at_rest(&d, "at rest");
 }
 
 /// `alpheus-launch --quick wifi` opens the panel on the Wi-Fi detail (its
@@ -5933,7 +5927,7 @@ fn quick_wifi_closed_during_a_failing_new_network_attempt_still_deletes_its_prof
     assert_eq!(d.count("quick: wifi connection failed"), 1, "logged once: {:?}", d.log());
     assert!(no_ssid_logged(&d), "{:?}", d.log());
     the_wifi_rules_are_gone(&nm, &d);
-    assert_eq!(rest_over_5_s(&d), 0, "ended: the timer and the follower gone");
+    assert_at_rest(&d, "ended: the timer and the follower gone");
 }
 
 /// Decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): the panel reopened from the network module while an attempt
@@ -5996,7 +5990,7 @@ fn quick_wifi_closed_during_a_successful_new_network_attempt_deletes_nothing() {
     thread::sleep(past);
     assert_eq!(d.count("quick: wifi connection failed"), 0, "connected: never a failure: {:?}", d.log());
     assert!(recorded(&sway, "nmcli").iter().all(|c| !c.contains("delete")), "nothing deleted: {:?}", recorded(&sway, "nmcli"));
-    assert_eq!(rest_over_5_s(&d), 0, "ended: the timer and the follower gone");
+    assert_at_rest(&d, "ended: the timer and the follower gone");
 }
 
 const BT_MODULES: &str = "\"bluetooth\", \"quick\", \"clock\"";
@@ -6192,7 +6186,7 @@ fn bluetooth_at_rest_no_wakeups_after_the_panel_closes() {
     bluez.add_nearby(4, "Speaker-X", -60);
     thread::sleep(Duration::from_secs(1));
     assert_eq!(bluez.calls().len(), calls, "closed: nothing read: {:?}", &bluez.calls()[calls..]);
-    assert_eq!(rest_over_5_s(&d), 0, "closed: nothing left awake");
+    assert_at_rest(&d, "closed: nothing left awake");
 }
 
 /// BlueZ leaving while a `Pair` is under way ends it silently: no
@@ -6345,7 +6339,7 @@ fn a_hung_source_is_killed_and_nothing_stays_awake() {
     // (an open with none shows it too). Let it land, as the other rest tests do.
     sway.hover(640, 400);
     thread::sleep(Duration::from_millis(500));
-    assert_eq!(rest_over_5_s(&d), 0, "the loop woke at rest after an open that ran sources");
+    assert_at_rest(&d, "at rest after an open that ran sources");
 }
 
 /// The Sway fixtures come from THIS isolated headless sway, never the user's
@@ -7380,8 +7374,7 @@ fn privacy_the_popup_closes_when_the_capture_ends() {
     let closed = sent.elapsed();
     assert!(closed >= Duration::from_millis(400), "open through the off-delay, closed after {closed:?}: {:?}", d.log());
     assert_eq!(on_the_bar(&sway.screenshot("HEADLESS-1").expect("grim"), privacy_orange()), None, "the glyph went too");
-    let rest = rest_over_5_s(&d);
-    assert_eq!(rest, 0, "the popup closed, nothing pending: no timer ({rest} wake-ups): {:?}", d.log());
+    assert_at_rest(&d, "the popup closed, nothing pending: no timer");
 }
 
 /// Hyprland's screencast events light the screen glyph in red; the release
@@ -7514,8 +7507,7 @@ fn privacy_at_rest_no_wakeups_after_a_capture() {
     firefox_records(&sway, &d);
     pw_dump_send(&sway.runtime, &capture_gone(200, 300));
     assert!(glyph_gone_after(&sway, privacy_orange(), Instant::now()).is_some(), "{:?}", d.log());
-    let rest = rest_over_5_s(&d);
-    assert_eq!(rest, 0, "nothing pending: no timer ({rest} wake-ups): {:?}", d.log());
+    assert_at_rest(&d, "nothing pending: no timer");
 }
 
 // ---- The camera opened outside PipeWire. Fake `/dev` and `/proc` trees in a
@@ -8881,7 +8873,7 @@ fn quick_vpn_a_failed_activation_is_logged_and_the_rest_stays_quiet() {
     close_the_panel(&sway, &d);
     assert!(d.wait_for_count("keyboard released", 1, DELAY), "{:?}", d.log());
     thread::sleep(Duration::from_secs(1)); // the close settles (wtype's keyboard going, the D-Bus thread's last word)
-    assert_eq!(rest_over_5_s(&d), 0, "closed: the failed mark's timer went with the panel");
+    assert_at_rest(&d, "closed: the failed mark's timer went with the panel");
 }
 
 // ---- The failed-units module. Two private buses: the system one and
