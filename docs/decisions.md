@@ -2260,7 +2260,7 @@ pill's rules (`osd::Passive`): the first state after its source (re)starts is th
 grace follows, a source going down takes a new baseline. Bluetooth shows on a power flip only,
 never a device, and no pill or log line names a device or a profile.
 
-Date: 2026-11-27 · Source: tests `osd_kinds_default_is_the_three_levels`, `osd_dnd_kind_needs_the_notifications_module` (`config/tests.rs`), `osd_without_sound_kinds_needs_no_sound`, `osd_kinds_bring_their_source`, `kinds_without_the_osd_module_bring_nothing` (`startup/tests.rs`), `passive_first_value_is_the_baseline`, `passive_a_source_going_down_takes_a_new_baseline`, `bluetooth_device_changes_do_not_show` (`osd/tests.rs`), `the_osd_logs_are_fixed_words` (`tests/guardrails.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
+Date: 2026-11-27 · Source: tests `osd_kinds_are_read_and_checked` (`config/tests.rs`), `osd_without_sound_kinds_needs_no_sound`, `osd_kinds_bring_their_source`, `kinds_without_the_osd_module_bring_nothing` (`startup/tests.rs`), `passive_first_value_is_the_baseline`, `passive_a_source_going_down_takes_a_new_baseline`, `bluetooth_device_changes_do_not_show` (`osd/tests.rs`), `the_osd_logs_are_fixed_words` (`tests/guardrails.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
 
 ### A user binding replaces a module's default for that button only; a verb runs no new command
 
@@ -2282,7 +2282,7 @@ message names the key, never the command. The workspaces and the tray take no bi
 clicks are navigation. Prior art: waybar's `on-click` keys and i3status-rust's `[[click]]` arrays;
 one table per module with one key per button leaves no duplicate to detect.
 
-Date: 2026-11-27 · Source: tests `a_command_binding_runs_as_written`, `each_verb_resolves`, `an_unbound_button_keeps_today`, `empty_bindings_change_no_click_byte_for_byte` (`actions/tests.rs`), `bindings_refuse_the_sleep_words`, `bindings_default_empty_and_tooltips_on` (`config/tests.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (owner's draft Q1, Q2)
+Date: 2026-11-27 · Source: tests `a_command_binding_runs_as_written`, `each_verb_resolves`, `an_unbound_button_keeps_today`, `empty_bindings_change_no_click_byte_for_byte` (`actions/tests.rs`), `bindings_refuse_the_sleep_words` (`config/bindings/tests.rs`), `bindings_default_empty_and_tooltips_on` (`config/tests.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (owner's draft Q1, Q2)
 
 ### A tooltip spells out only what the bar draws (no SSID, device label or window class)
 
