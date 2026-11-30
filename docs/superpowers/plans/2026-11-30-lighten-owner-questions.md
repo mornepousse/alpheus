@@ -29,7 +29,7 @@ from the pass.
 ## Q2. The `dbus_crossroads` guard is now vacuous
 
 `guardrails.rs:2133` (`uses_crate(&t, "dbus_crossroads")`) can no longer fail, because Lot 5 Task 14
-removed the crate. Outside the frozen file, `dbus-crossroads` is being added to `GONE` in
-`crates/alpheus-common/tests/boundaries.rs`, so its return fails a test.
+removed the crate. Outside the frozen file, the Lot 5 Task 14 fix round adds `dbus-crossroads` to `GONE` in
+`crates/alpheus-common/tests/boundaries.rs`, so its return fails a test (check that commit landed).
 
 **Question:** should the vacuous test be deleted from `guardrails.rs`, or kept as a frozen record?
