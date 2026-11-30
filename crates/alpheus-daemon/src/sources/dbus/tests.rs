@@ -650,10 +650,14 @@ fn a_device_connecting_in_the_detail_reaches_the_bar_and_the_panel() {
 }
 
 #[test]
-fn messages_has_six_and_bt_none_when_down() {
+fn messages_has_eight_and_the_panels_are_none_when_down() {
+    assert_eq!(messages(None).len(), 8);
     assert_eq!(messages(None)[5], Msg::Bt { open: None, state: None });
-    let s = SystemState { bt: Some(BtView::default()), bt_open: 4, ..SystemState::default() };
-    assert_eq!(messages(Some(s))[5], Msg::Bt { open: Some(4), state: Some(BtView::default()) });
+    assert_eq!(messages(None)[6], Msg::Vpn { open: None, state: None });
+    let bt = SystemState { bt: Some(BtView::default()), bt_open: 4, ..SystemState::default() };
+    assert_eq!(messages(Some(bt))[5], Msg::Bt { open: Some(4), state: Some(BtView::default()) });
+    let vpn = SystemState { vpn: Some(VpnState::default()), vpn_open: 3, ..SystemState::default() };
+    assert_eq!(messages(Some(vpn))[6], Msg::Vpn { open: Some(3), state: Some(VpnState::default()) });
 }
 
 #[test]
@@ -1364,14 +1368,6 @@ fn a_vpn_close_and_reopen_read_as_one_poke_is_a_new_open() {
     assert!(seen[2].vpn.is_some());
     assert!(seen[2].vpn_open > seen[1].vpn_open, "tagged with the new open");
     assert_eq!(calls_of(&bus, "ListConnections "), 2, "listed again: {:?}", bus.calls);
-}
-
-#[test]
-fn messages_has_eight_and_vpn_none_when_down() {
-    assert_eq!(messages(None).len(), 8);
-    assert_eq!(messages(None)[6], Msg::Vpn { open: None, state: None });
-    let s = SystemState { vpn: Some(VpnState::default()), vpn_open: 3, ..SystemState::default() };
-    assert_eq!(messages(Some(s))[6], Msg::Vpn { open: Some(3), state: Some(VpnState::default()) });
 }
 
 fn vpn_dropped(b: &mut FakeBus) {
