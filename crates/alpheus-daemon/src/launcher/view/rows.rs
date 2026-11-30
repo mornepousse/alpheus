@@ -288,3 +288,6 @@ pub(super) fn entry_row(g: &mut Grid, start: u16, end: u16, entry: &str, path: O
         g.write(x, stop, &truncate(path, stop.saturating_sub(x)), pick(Style::MUTED));
     }
 }
+
+#[cfg(test)]
+mod tests;
