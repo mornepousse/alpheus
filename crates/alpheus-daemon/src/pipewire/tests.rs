@@ -413,9 +413,7 @@ fn the_tap_reads_the_sinks_at_open_and_the_stream_carries_them_while_open() {
         assert!(s.sinks.is_none(), "closed: no list");
         // Opened while the stream is live (pw-dump silent after its initial dump).
         at_open = Some(tap.open());
-        assert!(tap.is_open());
         tap.close();
-        assert!(!tap.is_open());
         true
     });
     assert_eq!(at_open.and_then(|s| s.sinks).map(|l| l.len()), Some(3), "the thread's model: read at once");

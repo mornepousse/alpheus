@@ -49,10 +49,6 @@ impl SoundTap {
         }
     }
 
-    pub fn is_open(&self) -> bool {
-        self.lock().panel
-    }
-
     /// Whether the last publication kept is holding a sink list (tests).
     #[cfg(test)]
     pub(super) fn keeps_a_list(&self) -> bool {
