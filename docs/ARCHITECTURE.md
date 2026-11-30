@@ -75,7 +75,7 @@ outright read the comments too — and fails on a forbidden pattern.
    and pinned. One: at a session's start, if the battery is wanted and UPower has no owner, one
    `StartServiceByName` goes to the bus driver (`upower::activate_if_absent`; decisions: "UPower is
    the one service the daemon may start"), and `start_service_by_name_names_upower_alone`
-   (`sources/dbus/dbusrs_bus.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
+   (`sources/dbus/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
    acting connection, `sources/dbus/bt_act.rs`.
    **Architecture invariant:** the `dbus` crate is named only in the files of `DBUS_FILES` (the
    system bus's `dbusrs_bus.rs`, `bt_act.rs` and four files of `session_bus/`) and the system

@@ -1591,7 +1591,7 @@ The frame and border colour is not a 17th role: it is `fg_dim` at about 40 % alp
 sits on. A colour file with only the old seven keys stays valid, each missing role derived from them,
 and a missing hue is a fixed reference hue mixed 30 % toward the accent, so the theme stays in tune.
 
-Date: 2026-10-07 · Source: tests `role_names_cover_every_field_once_in_order`, `hue_names_cover_every_field_once_in_order`, `a_legacy_file_is_derived_for_dark`, `a_legacy_file_is_derived_for_light` and `missing_hues_are_the_catppuccin_reference_mixed_30_percent_toward_the_accent` (`alpheus-common/src/theme/mod.rs`); `hues_come_from_the_official_palettes` (`theme/presets.rs`)
+Date: 2026-10-07 · Source: tests `role_names_cover_every_field_once_in_order`, `hue_names_cover_every_field_once_in_order`, `a_legacy_file_is_derived_for_dark`, `a_legacy_file_is_derived_for_light` and `missing_hues_are_the_catppuccin_reference_mixed_30_percent_toward_the_accent` (`alpheus-common/src/theme/mod.rs`); `hues_come_from_the_official_palettes` (`theme/presets/tests.rs`)
 
 ### A bad theme input falls back one line at a time, and a reload keeps the colours
 
@@ -1603,7 +1603,7 @@ truncating it mid-save) keeps what is in effect instead of falling back: the col
 settings stay while the colour files and the portal's light or dark switch are still read. At start an
 empty file means the defaults.
 
-Date: 2026-10-07 · Source: tests `an_unknown_theme_warns_and_keeps_the_default`, `an_unknown_style_warns_once_and_falls_back_to_flat` and `an_opacity_out_of_range_is_clamped_with_one_warning` (`theme/settings/tests.rs`); `an_empty_theme_toml_during_a_reload_keeps_the_settings`, `an_empty_theme_toml_still_reads_the_colour_files` and `a_reload_logs_only_new_warnings` (`watch.rs`); headless `a_truncated_theme_toml_keeps_the_style_and_still_reads_a_new_wallpaper`
+Date: 2026-10-07 · Source: tests `an_unknown_theme_warns_and_keeps_the_default`, `an_unknown_style_warns_once_and_falls_back_to_flat` and `an_opacity_out_of_range_is_clamped_with_one_warning` (`theme/settings/tests.rs`); `an_empty_theme_toml_during_a_reload_keeps_the_settings`, `an_empty_theme_toml_still_reads_the_colour_files` and `a_reload_logs_only_new_warnings` (`watch/tests.rs`); headless `a_truncated_theme_toml_keeps_the_style_and_still_reads_a_new_wallpaper`
 
 ### The bar has six styles, and `flat` is the bar as it always was
 
@@ -1624,7 +1624,7 @@ the new placement). A bar never freezes waiting for an exact echo: only the firs
 placement, and only one that answers the previous placement, keeps the hold; the second ends it
 whatever its height, so a compositor that refuses the resize cannot hold the bar.
 
-Date: 2026-10-08 · Source: tests `a_bar_waiting_for_its_new_placement_is_not_drawn`, `only_the_answer_to_the_previous_placement_keeps_holding` and `the_second_configure_after_a_placement_always_ends_the_hold` (`wayland/tests.rs`); `only_a_switch_to_or_from_floating_reconfigures_the_surfaces` (`watch.rs`); headless `floating_moves_the_bar_down_by_its_margin_and_back`
+Date: 2026-10-08 · Source: tests `a_bar_waiting_for_its_new_placement_is_not_drawn`, `only_the_answer_to_the_previous_placement_keeps_holding` and `the_second_configure_after_a_placement_always_ends_the_hold` (`wayland/tests.rs`); `only_a_switch_to_or_from_floating_reconfigures_the_surfaces` (`watch/tests.rs`); headless `floating_moves_the_bar_down_by_its_margin_and_back`
 
 ### The Mango and Sway backends read bounded data
 
@@ -1672,7 +1672,7 @@ source costs nothing, and a source that panics loses its own entries, never the 
 show in the All mode on a typed query only; at equal score they come after windows, apps and tools and
 before commands, and their frecency is kept per source and line.
 
-Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`launcher/scan/tests.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`launcher/host.rs`), `entries_arriving_after_typing_join_the_results` (`launcher/model/tests.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`launcher/matching/tests.rs`); headless `the_empty_query_shows_no_source_entry`
+Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`launcher/scan/tests.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`launcher/host/tests.rs`), `entries_arriving_after_typing_join_the_results` (`launcher/model/tests.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`launcher/matching/tests.rs`); headless `the_empty_query_shows_no_source_entry`
 
 ### A command source is bounded and cannot stall the launcher
 
@@ -2022,7 +2022,7 @@ No sender check is added on top: every service the bar listens to broadcasts, an
 reaches the bar only through a rule whose `sender=` the bus itself resolves to the name's current
 owner, so a second table of owners kept by the bar would only copy the bus's own check.
 
-Date: 2026-11-25 · Source: tests `a_unicast_signal_is_never_heard` (`sources/dbus/dbusrs_bus.rs`), `a_unicast_signal_to_the_bar_is_never_heard` (`tests/dbus_private_bus.rs`, private bus), guardrail `d_bus_is_confined_to_sources_and_read_only`
+Date: 2026-11-25 · Source: tests `a_unicast_signal_is_never_heard` (`sources/dbus/dbusrs_bus/tests.rs`), `a_unicast_signal_to_the_bar_is_never_heard` (`tests/dbus_private_bus.rs`, private bus), guardrail `d_bus_is_confined_to_sources_and_read_only`
 
 ### A Bluetooth removal is confirmed by a read
 
