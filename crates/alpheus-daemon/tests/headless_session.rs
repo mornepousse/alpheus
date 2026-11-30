@@ -5556,47 +5556,28 @@ fn on_row_press(sway: &Sway, downs: usize, key: &'static str) {
 }
 
 /// The keyboard backlight row: → from level 0 of 2 sets level 1 through `brightnessctl` on the LED
-/// class and the fake device; the log names the level, never the device.
+/// class and the fake device; the log names the level, never the device. The airplane mode row:
+/// Space with Wi-Fi and Bluetooth on blocks the three radio types in one `rfkill` command (the
+/// recorders: never the machine's radios). After both (their pacing, settle and re-read timers),
+/// the panel closed: the loop never wakes in 5 s, the whole daemon at most 4 times.
 #[test]
 #[ignore = "headless sway, dbus-daemon and wtype (nix develop)"]
-fn quick_kbd_backlight_right_sends_brightnessctl_leds() {
-    let (_bus, sway, _hypr, d) = radios_daemon("quick-kbd");
+fn the_radio_rows_send_their_commands_and_leave_the_loop_at_rest() {
+    let (_bus, sway, _hypr, d) = radios_daemon("quick-radios-rest");
     let downs = open_on_row(&sway, &d, 1, "kbd-backlight");
     on_row_press(&sway, downs, "Right");
     let call = "brightnessctl --class=leds --device=fake::kbd_backlight set 1";
     assert!(wait_for_call(&sway, "brightnessctl", call), "{:?} {:?}", recorded(&sway, "brightnessctl"), d.log());
     assert!(d.wait_for("quick: keyboard backlight 1", DELAY), "{:?}", d.log());
     assert!(!d.log().iter().any(|l| l.contains("fake::")), "the device never reaches the log: {:?}", d.log());
-}
-
-/// The airplane mode row: Space with Wi-Fi and Bluetooth on blocks the three radio types in one
-/// `rfkill` command (the recorder: never the machine's radios).
-#[test]
-#[ignore = "headless sway, dbus-daemon and wtype (nix develop)"]
-fn quick_airplane_space_blocks_through_rfkill() {
-    let (_bus, sway, _hypr, d) = radios_daemon("quick-airplane");
-    let downs = open_on_row(&sway, &d, 1, "airplane");
+    keys(&sway, &["Escape"]);
+    assert!(d.wait_for_count("keyboard released", 1, DELAY), "{:?}", d.log());
+    let downs = open_on_row(&sway, &d, 2, "airplane");
     on_row_press(&sway, downs, "space");
     let call = "rfkill block wlan bluetooth wwan";
     assert!(wait_for_call(&sway, "rfkill", call), "{:?} {:?}", recorded(&sway, "rfkill"), d.log());
     assert!(d.wait_for("quick: airplane on", DELAY), "{:?}", d.log());
     assert_eq!(recorded(&sway, "rfkill").len(), 1, "one command: {:?}", recorded(&sway, "rfkill"));
-}
-
-/// After the keyboard backlight's → and airplane mode's Space (their pacing, settle and re-read
-/// timers), the panel closed: the loop never wakes in 5 s, the whole daemon at most 4 times.
-#[test]
-#[ignore = "headless sway, dbus-daemon and wtype (nix develop)"]
-fn at_rest_no_wakeups_after_the_radio_rows() {
-    let (_bus, sway, _hypr, d) = radios_daemon("quick-radios-rest");
-    let downs = open_on_row(&sway, &d, 1, "kbd-backlight");
-    on_row_press(&sway, downs, "Right");
-    assert!(d.wait_for("quick: keyboard backlight 1", DELAY), "{:?}", d.log());
-    keys(&sway, &["Escape"]);
-    assert!(d.wait_for_count("keyboard released", 1, DELAY), "{:?}", d.log());
-    let downs = open_on_row(&sway, &d, 2, "airplane");
-    on_row_press(&sway, downs, "space");
-    assert!(d.wait_for("quick: airplane on", DELAY), "{:?}", d.log());
     keys(&sway, &["Escape"]);
     assert!(d.wait_for_count("popup closed (escape)", 2, DELAY), "{:?}", d.log());
     assert!(d.wait_for_count("keyboard released", 2, DELAY), "{:?}", d.log());
