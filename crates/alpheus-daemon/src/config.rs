@@ -146,8 +146,10 @@ use crate::grid::text_width;
 use crate::modules::Needs;
 use crate::system::DISKS;
 use serde::Deserialize;
+use serde::de::IntoDeserializer;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use toml::de::DeTable;
 
 /// The bar's modules, left to right by default: `[bar] modules` both orders the bar and
 /// says which daemon features run at all, so the OSD, the quick panel and the screens are named
@@ -1706,67 +1708,65 @@ impl Default for BarConfig {
     }
 }
 
-fn default_height() -> u32 {
-    DEFAULT_HEIGHT
+/// One value read as `T`, the error reduced to its message.
+#[inline(never)]
+fn read<'de, T: Deserialize<'de>>(value: impl IntoDeserializer<'de, toml::de::Error>) -> Result<T, String> {
+    T::deserialize(value.into_deserializer()).map_err(|e| e.message().to_string())
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Raw {
-    #[serde(default)]
-    modules: Option<Vec<ModuleId>>,
-    #[serde(default = "default_height")]
-    height: u32,
-    #[serde(default)]
-    font: FontConfig,
-    #[serde(default)]
-    clock: ClockConfig,
-    #[serde(default)]
-    workspaces: WorkspacesConfig,
-    #[serde(default)]
-    actions: ActionsConfig,
-    #[serde(default)]
-    resources: ResourcesConfig,
-    #[serde(default)]
-    battery: BatteryConfig,
-    #[serde(default)]
-    tray: TrayConfig,
-    #[serde(default)]
-    media: MediaConfig,
-    #[serde(default)]
-    privacy: PrivacyConfig,
-    #[serde(default)]
-    failed: FailedConfig,
-    #[serde(default)]
-    notifications: NotificationsConfig,
-    #[serde(default)]
-    osd: OsdConfig,
-    #[serde(default)]
-    quick: QuickConfig,
-    #[serde(default)]
-    power: PowerConfig,
-    #[serde(default)]
-    timer: TimerConfig,
-    #[serde(default)]
-    keyboard: KeyboardConfig,
-    #[serde(default)]
-    clipboard: ClipboardConfig,
-    #[serde(default)]
-    displays: DisplaysConfig,
-    #[serde(default)]
-    hooks: HooksConfig,
-    #[serde(default)]
-    shield: ShieldConfig,
-    #[serde(default)]
-    captures: CapturesConfig,
-    #[serde(default)]
-    bindings: BTreeMap<ModuleId, ButtonBindings>,
-    #[serde(default = "default_tooltips")]
-    tooltips: bool,
+/// What `bar.toml` holds, read one section at a time (`Raw::from_table`): each section is its own
+/// `Deserialize` call (`read`), so the compiler keeps one visitor per section instead of folding them
+/// into a single one for the whole file. The words of an error are the derive's: same messages, and the
+/// first in the keys' alphabetical order (the table is a sorted map).
+macro_rules! raw {
+    ($($key:ident: $ty:ty = $default:expr,)*) => {
+        struct Raw { $($key: $ty,)* }
+
+        impl Raw {
+            fn from_table(text: &str) -> Result<Raw, String> {
+                let table = DeTable::parse(text).map_err(|e| e.message().to_string())?.into_inner();
+                let mut raw = Raw { $($key: $default,)* };
+                for (key, value) in table {
+                    match &**key.get_ref() {
+                        $(stringify!($key) => raw.$key = read(value)?,)*
+                        _ => {
+                            const KEYS: &[&str] = &[$(stringify!($key)),*];
+                            return Err(<toml::de::Error as serde::de::Error>::unknown_field(key.get_ref(), KEYS).message().to_string());
+                        }
+                    }
+                }
+                Ok(raw)
+            }
+        }
+    };
 }
 
-fn default_tooltips() -> bool {
-    true
+raw! {
+    modules: Option<Vec<ModuleId>> = None,
+    height: u32 = DEFAULT_HEIGHT,
+    font: FontConfig = Default::default(),
+    clock: ClockConfig = Default::default(),
+    workspaces: WorkspacesConfig = Default::default(),
+    actions: ActionsConfig = Default::default(),
+    resources: ResourcesConfig = Default::default(),
+    battery: BatteryConfig = Default::default(),
+    tray: TrayConfig = Default::default(),
+    media: MediaConfig = Default::default(),
+    privacy: PrivacyConfig = Default::default(),
+    failed: FailedConfig = Default::default(),
+    notifications: NotificationsConfig = Default::default(),
+    osd: OsdConfig = Default::default(),
+    quick: QuickConfig = Default::default(),
+    power: PowerConfig = Default::default(),
+    timer: TimerConfig = Default::default(),
+    keyboard: KeyboardConfig = Default::default(),
+    clipboard: ClipboardConfig = Default::default(),
+    displays: DisplaysConfig = Default::default(),
+    hooks: HooksConfig = Default::default(),
+    shield: ShieldConfig = Default::default(),
+    captures: CapturesConfig = Default::default(),
+    bindings: BTreeMap<ModuleId, ButtonBindings> = Default::default(),
+    tooltips: bool = true,
 }
 
 impl BarConfig {
@@ -1783,7 +1783,7 @@ impl BarConfig {
     }
 
     pub fn from_text(s: &str) -> Result<BarConfig, String> {
-        let b: Raw = toml::from_str(s).map_err(|e| e.message().to_string())?;
+        let b = Raw::from_table(s)?;
         let modules = b.modules.unwrap_or_else(ModuleId::defaults);
         for (i, m) in modules.iter().enumerate() {
             if modules[..i].contains(m) {
