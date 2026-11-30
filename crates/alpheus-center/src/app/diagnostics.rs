@@ -147,13 +147,9 @@ pub fn middle_cut(s: &str, max: usize) -> String {
     out
 }
 
-/// "Restart mnt-data.mount (system)?": what the unit confirmation asks.
-pub fn unit_question(scope: Scope, unit: &str, action: UnitAction) -> String {
-    unit_question_cut(scope, unit, action, 80)
-}
-
-/// The same with the unit name cut in the middle to `max_unit` characters: the dialog passes its
-/// own width, so the wrapping never has to cut the name's end off.
+/// "Restart mnt-data.mount (system)?": what the unit confirmation asks, with the unit name cut in
+/// the middle to `max_unit` characters: the dialog passes its own width, so the wrapping never has
+/// to cut the name's end off.
 pub fn unit_question_cut(scope: Scope, unit: &str, action: UnitAction, max_unit: usize) -> String {
     let verb = match action {
         UnitAction::Restart => "Restart",

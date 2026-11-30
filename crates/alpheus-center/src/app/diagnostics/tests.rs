@@ -920,11 +920,11 @@ mod overview {
 #[test]
 fn the_question_keeps_the_end_of_a_long_unit_name() {
     let long = |tail: &str| format!("example-{}-{tail}.service", "very-long-segment-".repeat(8));
-    let (a, b) =
-        (unit_question(Scope::User, &long("alpha"), UnitAction::Restart), unit_question(Scope::User, &long("bravo"), UnitAction::Restart));
+    let ask = |unit: &str| unit_question_cut(Scope::User, unit, UnitAction::Restart, 80);
+    let (a, b) = (ask(&long("alpha")), ask(&long("bravo")));
     assert_ne!(a, b, "two long units that differ only at the end stay distinguishable");
     assert!(a.contains("alpha.service") && a.contains('…'), "{a}");
     assert!(a.starts_with("Restart example-"), "{a}");
-    let short = unit_question(Scope::User, "example-app.service", UnitAction::Restart);
+    let short = ask("example-app.service");
     assert_eq!(short, "Restart example-app.service (user)?", "a short name is whole");
 }
