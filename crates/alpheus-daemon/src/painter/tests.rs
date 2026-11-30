@@ -195,39 +195,28 @@ fn memoized_shaping_is_pixel_identical_to_reshaping_every_glyph() {
     assert_eq!(memo_px, fresh_px, "memoized shaping must draw byte-identical pixels");
 }
 
-/// Release micro-benchmark (not run by default: `--ignored`), prints
-/// µs/paint with and without the shaping memo. Run with:
-/// `nix develop -c cargo test --release -p alpheus-daemon --lib painter::tests::glyph_shaping_memo_speeds_up_paint -- --ignored --nocapture`
+/// A repeated paint reads the shaping memo: no glyph is shaped again, and a memoized glyph is the
+/// same shared shape, not a copy (`memoized_shaping_is_pixel_identical_to_reshaping_every_glyph`
+/// keeps the pixels).
 #[test]
-#[ignore = "timing: run in release, numbers are meaningless in debug"]
-fn glyph_shaping_memo_speeds_up_paint() {
+fn a_repeated_paint_shapes_no_glyph_again() {
     let mut memo = fonts();
-    let mut fresh = fonts();
     let pal = Roles::default();
     let av = memo.advance(1);
-    fresh.advance(1);
-    // A realistic bar line: repeats of a modest alphabet, as redrawn
-    // every tick, not thousands of distinct glyphs (that's what
-    // `glyph_cache_bounded_on_varied_titles` already covers).
+    // A realistic bar line: repeats of a modest alphabet, as redrawn every tick.
     let text = "workspaces  01:23:45  CPU 42%  MEM 38%  firefox — Title of the active window";
     let cols = text.chars().count() as u16;
     let mut g = Grid::empty(cols);
     g.write(0, cols, text, Style::NORMAL);
     let (w, h) = ((av * f32::from(cols)).ceil() as u32, DEFAULT_HEIGHT);
     let mut px = vec![0u8; (w * h * 4) as usize];
-    const ITERATIONS: u32 = 300;
-    let t0 = std::time::Instant::now();
-    for _ in 0..ITERATIONS {
-        paint_reshaping_every_glyph(&mut fresh, &g, &pal, &mut px, w, h, 1);
-    }
-    let before = t0.elapsed() / ITERATIONS;
-    let t1 = std::time::Instant::now();
-    for _ in 0..ITERATIONS {
-        memo.paint(&g, &pal, &mut px, w, h, 1);
-    }
-    let after = t1.elapsed() / ITERATIONS;
-    eprintln!("paint: {before:?}/call reshaping every glyph, {after:?}/call with the shaping memo");
-    assert!(after < before, "the memo should speed up a repeated paint: before {before:?}, after {after:?}");
+    memo.paint(&g, &pal, &mut px, w, h, 1);
+    let shaped = memo.shaped_glyphs();
+    assert!(shaped > 0, "the first paint fills the memo");
+    memo.paint(&g, &pal, &mut px, w, h, 1);
+    assert_eq!(memo.shaped_glyphs(), shaped, "the second paint shapes nothing new");
+    let c = text.chars().next().unwrap();
+    assert!(std::rc::Rc::ptr_eq(&memo.shaped(c, false), &memo.shaped(c, false)), "a hit shares the memoized shape");
 }
 
 #[test]
