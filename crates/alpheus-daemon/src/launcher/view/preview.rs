@@ -184,3 +184,6 @@ pub(super) fn preview_lines(l: &Launcher, width: u16, budget: usize) -> Vec<(Str
     }
     out
 }
+
+#[cfg(test)]
+mod tests;
