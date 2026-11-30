@@ -7,7 +7,8 @@ use std::process::{Child, ChildStdout};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use super::{CaptureLimits, Running, exited, kill_group};
+use super::CaptureLimits;
+use super::system::{Running, exited, kill_group};
 
 /// How `read_until` stopped.
 pub(super) enum Stop {
