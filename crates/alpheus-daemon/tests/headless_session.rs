@@ -2,6 +2,12 @@
 //! hot plugging, clean shutdown, only one daemon, and the launcher end to
 //! end. Requires headless sway and wtype (`nix develop`):
 //! `cargo test -p alpheus-daemon --test headless_session -- --ignored --test-threads=1`.
+//!
+//! One module per feature in `headless_session/` (declared with `#[path]`: a plain `mod x;` would be
+//! `tests/x.rs`, a test target of its own), the helpers more than one uses in `shared.rs`. This root
+//! keeps the lifecycle tests, the power menu and the shutdown tests: the guardrail
+//! `a_test_that_schedules_a_shutdown_configures_a_harmless_poweroff` scans only this file, so a test
+//! that schedules a shutdown or names `poweroff` stays here.
 
 #[path = "headless_session/bluetooth.rs"]
 mod bluetooth;
