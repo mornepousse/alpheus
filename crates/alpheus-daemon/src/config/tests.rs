@@ -1249,101 +1249,79 @@ fn binding_err(text: &str) -> String {
 }
 
 #[test]
-fn bindings_reject_blank_programs_unknown_modules_and_unknown_verbs() {
-    for (text, named) in [
-        ("[bindings.volume]\nright = []", "bindings.volume.right"),
-        ("[bindings.volume]\nright = [\" \"]", "bindings.volume.right"),
-        ("[bindings.clock]\nwheel_down = [\"\"]", "bindings.clock.wheel_down"),
-        ("[bindings.nowhere]\nright = [\"x\"]", "nowhere"),
-        ("[bindings.volume]\nright = \"explode\"", "verb"),
-        ("[bindings.volume]\nscroll = [\"x\"]", "scroll"),
-    ] {
-        let e = binding_err(text);
-        assert!(e.contains(named), "{text:?}: {e:?} names {named:?}");
+fn the_binding_table() {
+    let argv = |items: &[&str]| format!("[{}]", items.iter().map(|a| format!("{a:?}")).collect::<Vec<_>>().join(", "));
+    let on = |module: &str, items: &[&str]| format!("[bindings.{module}]\nright = {}", argv(items));
+    let with = |modules: &str, module: &str, verb: &str| format!("modules = [{modules}]\n[bindings.{module}]\nmiddle = \"{verb}\"");
+    let all = "\"volume\", \"battery\", \"clock\", \"quick\", \"notifications\"";
+    let no_quick = "\"volume\", \"battery\", \"clock\", \"notifications\"";
+    let sixteen = vec!["x"; BINDING_ARGV_MAX];
+    let seventeen = vec!["x"; BINDING_ARGV_MAX + 1];
+    // text, then the words its error holds (None: the file is accepted), then the words it must not echo.
+    let unbindable = ["tray", "workspaces", "osd", "quick", "displays"];
+    let keys: Vec<String> = unbindable.iter().map(|m| format!("bindings.{m}")).collect();
+    let mut rows: Vec<(String, Option<Vec<&str>>, Vec<&str>)> = vec![
+        ("[bindings.volume]\nright = []".into(), Some(vec!["bindings.volume.right", "none"]), vec![]), // [] points to the verb "none"
+        ("[bindings.volume]\nright = [\" \"]".into(), Some(vec!["bindings.volume.right"]), vec![]),
+        ("[bindings.clock]\nwheel_down = [\"\"]".into(), Some(vec!["bindings.clock.wheel_down"]), vec![]),
+        ("[bindings.nowhere]\nright = [\"x\"]".into(), Some(vec!["nowhere"]), vec![]),
+        ("[bindings.volume]\nright = \"explode\"".into(), Some(vec!["verb", "open_tab"]), vec![]), // names the accepted list
+        ("[bindings.volume]\nscroll = [\"x\"]".into(), Some(vec!["scroll"]), vec![]),
+        ("[bindings.volume]\nright = 3".into(), Some(vec![]), vec![]), // neither a string nor a list
+        (on("volume", &sixteen), None, vec![]),
+        (on("volume", &seventeen), Some(vec!["bindings.volume.right"]), vec![]),
+        ("[bindings.volume]\nright = [\"x\", \"a\\u0000b\"]".into(), Some(vec!["bindings.volume.right", "NUL"]), vec![]),
+        (on("clock", &["x", "{tab}"]), Some(vec!["bindings.clock.right"]), vec![]), // the clock has no tab
+        (on("volume", &["x", "{tab}"]), None, vec![]),                              // the volume has the sound tab
+        (on("volume", &["x", "{tab}", "{tab}"]), Some(vec![]), vec![]),             // twice
+        (on("volume", &["x", "x{tab}"]), Some(vec![]), vec![]),                     // inside an argument
+        (on("volume", &["{tab}"]), Some(vec![]), vec![]),                           // as the program
+        (on("clock", &["x", "{output}"]), None, vec![]),                            // once
+        (on("clock", &["x", "{output}", "{output}"]), Some(vec![]), vec![]),        // twice
+        (on("clock", &["{output}"]), Some(vec![]), vec![]),                         // as the program
+        (with(all, "battery", "popup"), Some(vec!["bindings.battery.middle"]), vec![]), // the battery has no popup
+        (with(no_quick, "volume", "popup"), Some(vec!["bindings.volume.middle"]), vec![]), // the volume's popup is the quick panel
+        (with(all, "volume", "popup"), None, vec![]),
+        (with(no_quick, "clock", "popup"), None, vec![]), // the calendar needs no quick panel
+        (with(no_quick, "clock", "quick"), Some(vec!["bindings.clock.middle"]), vec![]),
+        (with(all, "clock", "quick"), None, vec![]),
+        (with(all, "clock", "open_tab"), Some(vec!["bindings.clock.middle"]), vec![]), // the clock has no tab
+        (with(all, "battery", "open_tab"), None, vec![]),
+        (with("\"clock\"", "clock", "dnd"), Some(vec!["bindings.clock.middle"]), vec![]),
+        (with(all, "clock", "dnd"), None, vec![]),
+        ("modules = [\"clock\"]\n[bindings.volume]\nright = [\"pavucontrol\"]".into(), None, vec![]), // an absent module is accepted
+        // The error names the key, never the command.
+        ("[bindings.volume]\nright = [\"secret-tool\", \"\\u0000\"]".into(), Some(vec![]), vec!["secret-tool"]),
+        // {tab} on a tab-less module reads plainly.
+        ("[bindings.clock]\nright = [\"secret-tool\", \"{tab}\"]".into(), Some(vec!["not accepted"]), vec!["secret-tool"]),
+        // A command written as a string is an unknown verb: serde would echo it whole.
+        ("[bindings.volume]\nright = \"secret-tool --token\"".into(), Some(vec!["open_tab"]), vec!["secret-tool"]),
+        ("[bindings.volume]\nright = [\"secret-tool\", 3]".into(), Some(vec!["string"]), vec!["secret-tool", "3"]),
+    ];
+    for verb in ["none", "launcher", "mute"] {
+        rows.push((with("\"clock\"", "clock", verb), None, vec![])); // needs nothing
     }
-    assert!(binding_err("[bindings.volume]\nright = []").contains("none"), "[] points to the verb \"none\"");
-    assert!(binding_err("[bindings.volume]\nright = \"explode\"").contains("open_tab"), "an unknown verb names the accepted list");
-    assert!(BarConfig::from_text("[bindings.volume]\nright = 3").is_err(), "neither a string nor a list");
-}
-
-#[test]
-fn bindings_reject_unbindable_modules() {
-    for m in ["tray", "workspaces", "osd", "quick", "displays"] {
-        let e = binding_err(&format!("[bindings.{m}]\nright = [\"x\"]"));
-        assert!(e.contains(&format!("bindings.{m}")), "{m}: {e:?}");
+    for (m, key) in unbindable.iter().zip(&keys) {
+        rows.push((on(m, &["x"]), Some(vec![key]), vec![]));
     }
     for m in ModuleId::ALL {
         let unbindable = matches!(m, ModuleId::Workspaces | ModuleId::Tray | ModuleId::Osd | ModuleId::Quick | ModuleId::Displays);
         assert_eq!(m.bindable(), !unbindable, "{m:?}");
         if m.bindable() {
-            BarConfig::from_text(&format!("[bindings.{}]\nright = [\"x\"]", m.name())).unwrap();
+            rows.push((on(m.name(), &["x"]), None, vec![]));
         }
     }
-}
-
-#[test]
-fn binding_argv_bounds_and_placeholders() {
-    let argv = |items: &[&str]| -> String {
-        let quoted: Vec<String> = items.iter().map(|a| format!("{a:?}")).collect();
-        format!("[{}]", quoted.join(", "))
-    };
-    let on = |module: &str, items: &[&str]| BarConfig::from_text(&format!("[bindings.{module}]\nright = {}", argv(items)));
-    let sixteen = vec!["x"; BINDING_ARGV_MAX];
-    assert!(on("volume", &sixteen).is_ok(), "16 items");
-    let seventeen = vec!["x"; BINDING_ARGV_MAX + 1];
-    assert!(on("volume", &seventeen).unwrap_err().contains("bindings.volume.right"), "17 items");
-    let nul = BarConfig::from_text("[bindings.volume]\nright = [\"x\", \"a\\u0000b\"]").unwrap_err();
-    assert!(nul.contains("bindings.volume.right") && nul.contains("NUL"), "{nul:?}");
-    assert!(on("clock", &["x", "{tab}"]).unwrap_err().contains("bindings.clock.right"), "the clock has no tab");
-    assert!(on("volume", &["x", "{tab}"]).is_ok(), "the volume has the sound tab");
-    assert!(on("volume", &["x", "{tab}", "{tab}"]).is_err(), "twice");
-    assert!(on("volume", &["x", "x{tab}"]).is_err(), "inside an argument");
-    assert!(on("volume", &["{tab}"]).is_err(), "as the program");
-    assert!(on("clock", &["x", "{output}"]).is_ok(), "{{output}} once");
-    assert!(on("clock", &["x", "{output}", "{output}"]).is_err(), "{{output}} twice");
-    assert!(on("clock", &["{output}"]).is_err(), "{{output}} as the program");
-}
-
-#[test]
-fn binding_verbs_need_what_they_act_on() {
-    let with = |modules: &str, module: &str, verb: &str| {
-        BarConfig::from_text(&format!("modules = [{modules}]\n[bindings.{module}]\nmiddle = \"{verb}\""))
-    };
-    let all = "\"volume\", \"battery\", \"clock\", \"quick\", \"notifications\"";
-    let no_quick = "\"volume\", \"battery\", \"clock\", \"notifications\"";
-    assert!(with(all, "battery", "popup").unwrap_err().contains("bindings.battery.middle"), "the battery has no popup");
-    assert!(with(no_quick, "volume", "popup").unwrap_err().contains("bindings.volume.middle"), "the volume's popup is the quick panel");
-    assert!(with(all, "volume", "popup").is_ok());
-    assert!(with(no_quick, "clock", "popup").is_ok(), "the calendar needs no quick panel");
-    assert!(with(no_quick, "clock", "quick").unwrap_err().contains("bindings.clock.middle"));
-    assert!(with(all, "clock", "quick").is_ok());
-    assert!(with(all, "clock", "open_tab").unwrap_err().contains("bindings.clock.middle"), "the clock has no tab");
-    assert!(with(all, "battery", "open_tab").is_ok());
-    assert!(with("\"clock\"", "clock", "dnd").unwrap_err().contains("bindings.clock.middle"));
-    assert!(with(all, "clock", "dnd").is_ok());
-    for verb in ["none", "launcher", "mute"] {
-        assert!(with("\"clock\"", "clock", verb).is_ok(), "{verb} needs nothing");
+    for (text, holds, never) in rows {
+        let got = BarConfig::from_text(&text);
+        match holds {
+            None => assert!(got.is_ok(), "{text:?}: {got:?}"),
+            Some(words) => {
+                let e = got.expect_err(&text);
+                assert!(words.iter().all(|w| e.contains(w)), "{text:?}: {e:?} holds {words:?}");
+                assert!(never.iter().all(|w| !e.contains(w)), "{text:?}: {e:?} never holds {never:?}");
+            }
+        }
     }
-}
-
-#[test]
-fn a_binding_for_an_absent_module_is_accepted() {
-    let c = BarConfig::from_text("modules = [\"clock\"]\n[bindings.volume]\nright = [\"pavucontrol\"]").unwrap();
-    assert!(c.bindings.contains_key(&ModuleId::Volume));
-}
-
-#[test]
-fn binding_errors_never_quote_the_command() {
-    let e = binding_err("[bindings.volume]\nright = [\"secret-tool\", \"\\u0000\"]");
-    assert!(!e.contains("secret-tool"), "{e:?}");
-    let e = binding_err("[bindings.clock]\nright = [\"secret-tool\", \"{tab}\"]");
-    assert!(!e.contains("secret-tool"), "{e:?}");
-    assert!(e.contains("not accepted"), "{{tab}} on a tab-less module reads plainly: {e:?}");
-    // A command written as a string is an unknown verb: serde would echo it whole.
-    let e = binding_err("[bindings.volume]\nright = \"secret-tool --token\"");
-    assert!(!e.contains("secret-tool") && e.contains("open_tab"), "{e:?}");
-    let e = binding_err("[bindings.volume]\nright = [\"secret-tool\", 3]");
-    assert!(!e.contains("secret-tool") && !e.contains('3') && e.contains("string"), "{e:?}");
 }
 
 /// A binding never sleeps the machine: a suspend froze the DisplayLink dock, so `suspend`,
