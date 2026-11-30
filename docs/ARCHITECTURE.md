@@ -420,7 +420,7 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | `alpheus-tools` | one Tools entry's state or choices | `launcher/tools/read.rs` | only while the Tools box is open |
 | `alpheus-shield` | one Shield command or device read | `shield/run.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `captures/app.rs` | until it has reported (one capture at a time) |
-| pipe readers | drain a command's output so a full pipe cannot block it | `alpheus-common/src/exec.rs` (`drain`) | until the command ends |
+| pipe readers | drain a command's output so a full pipe cannot block it | `alpheus-common/src/exec/system.rs` (`drain`) | until the command ends |
 
 At rest, with every module on, the daemon has **six threads**: the loop, `guard`, `compositor`, the
 font thread, `sound` and `D-Bus`; everything else exists only while it has work. The count is

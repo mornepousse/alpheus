@@ -156,8 +156,8 @@ A module popup is three small additions (then fill in the row's `popup` field):
 
 `alpheus-launch --timer ...` reaches the daemon through the launcher's socket:
 
-- `crates/alpheus-common/src/launcher_ipc.rs`: `Request::Timer(TimerVerb)`, its wire line
-  (`alpheus-launcher/1 timer start <secs>`), and the parser.
+- `crates/alpheus-common/src/launcher_ipc.rs`: `Request::Timer(TimerVerb)` and its wire line
+  (`alpheus-launcher/1 timer start <secs>`); `launcher_ipc/verbs.rs`: `TimerVerb` and its parser.
 - `crates/alpheus-launch/src/lib.rs`: the flag (`"--timer" => ...`, `timer_arg`) and the usage text;
   `parse_timer_duration` reads `90s`, `25m`, `1h30m`.
 - **The old-daemon exit.** A daemon from before the verb answers it with an "unknown request"
