@@ -617,6 +617,8 @@ fn with_mic(mut b: Bar) -> Bar {
 #[test]
 fn the_removal_order_and_the_blocks_of_the_modules_that_leave() {
     use ModuleId as M;
+    // The keyboard leaves right after the title: it says what the user set, not what changed.
+    // Failed leaves after the timer, before the Shield glyph and the privacy indicators.
     assert_eq!(
         REMOVAL,
         [
