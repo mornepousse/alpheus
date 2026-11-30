@@ -850,15 +850,51 @@ fn a_shutdown_and_a_timer_run_side_by_side() {
 /// fight over the same sockets when run in parallel. Not ignored: it only reads this file.
 #[test]
 fn every_test_compositor_has_its_own_name() {
-    // Everything above this test: its own list of starters is not a test's name.
-    let source = include_str!("headless_session.rs").split("fn every_test_compositor_has_its_own_name").next().unwrap_or("");
-    let starters = ["Sway::start(", "tray_bar(", "menu_bar(", "clock_bar(", "theme_bar(", "shape_bar(", "media_daemon(", "timer_daemon("];
+    // The root above this test (its own list of starters is not a test's name) and every module.
+    let sources = [
+        include_str!("headless_session.rs").split("fn every_test_compositor_has_its_own_name").next().unwrap_or(""),
+        include_str!("headless_session/bluetooth.rs"),
+        include_str!("headless_session/captures.rs"),
+        include_str!("headless_session/clipboard.rs"),
+        include_str!("headless_session/displays_hooks.rs"),
+        include_str!("headless_session/failed_units.rs"),
+        include_str!("headless_session/harness.rs"),
+        include_str!("headless_session/launcher.rs"),
+        include_str!("headless_session/media.rs"),
+        include_str!("headless_session/menus.rs"),
+        include_str!("headless_session/notes.rs"),
+        include_str!("headless_session/notifications.rs"),
+        include_str!("headless_session/osd.rs"),
+        include_str!("headless_session/quick.rs"),
+        include_str!("headless_session/resources_privacy.rs"),
+        include_str!("headless_session/shared.rs"),
+        include_str!("headless_session/shield.rs"),
+        include_str!("headless_session/sources_and_backends.rs"),
+        include_str!("headless_session/theme.rs"),
+        include_str!("headless_session/timer.rs"),
+        include_str!("headless_session/tools.rs"),
+        include_str!("headless_session/tray.rs"),
+    ];
+    let starters = [
+        "Sway::start(",
+        "compositor(",
+        "boot(",
+        "tray_bar(",
+        "menu_bar(",
+        "clock_bar(",
+        "theme_bar(",
+        "shape_bar(",
+        "media_daemon(",
+        "timer_daemon(",
+    ];
     let mut names = Vec::new();
-    for starter in starters {
-        for (at, _) in source.match_indices(starter) {
-            let rest = &source[at + starter.len()..];
-            if let Some(name) = rest.strip_prefix('"').and_then(|r| r.split('"').next()) {
-                names.push(name);
+    for source in sources {
+        for starter in starters {
+            for (at, _) in source.match_indices(starter) {
+                let rest = &source[at + starter.len()..];
+                if let Some(name) = rest.strip_prefix('"').and_then(|r| r.split('"').next()) {
+                    names.push(name);
+                }
             }
         }
     }
