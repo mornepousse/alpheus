@@ -964,40 +964,90 @@ fn clock(step: std::time::Duration) -> impl FnMut() -> Instant {
     }
 }
 
+/// What the supervisor publishes while it backs off after an outage (the first two publications
+/// are the session's own, then the backoff's "down" value): a tagged domain failure keeps the
+/// others' last published value showing, the bus itself going away blanks everything. Two scripted
+/// sessions, then two over the real `session` with a `FakeBus`.
 #[test]
-fn a_domain_outage_blanks_only_that_domain_during_the_backoff() {
-    // I2, review: a tagged domain failure keeps the others' last
-    // published value showing during the backoff delay.
-    let sends = RefCell::new(Vec::new());
-    let shown = SystemState {
+fn an_outage_blanks_only_what_it_covers_during_the_backoff() {
+    type Session = Box<dyn FnMut(&mut dyn FnMut(SystemState) -> bool) -> io::Result<()>>;
+    type Check = Box<dyn Fn(&SystemState)>;
+    let shown = |bluetooth| SystemState {
         network: Some(NetState::Offline),
-        bluetooth: None,
+        bluetooth,
         battery: Some(PowerState::default()),
-        power: None,
-        units: None,
-        wifi: None,
-        wifi_open: 0,
-        bt: None,
-        bt_open: 0,
-        vpn: None,
-        vpn_open: 0,
+        ..SystemState::default()
     };
-    run_supervised(
-        |publish: &mut dyn FnMut(SystemState) -> bool| {
-            publish(shown.clone());
-            Err(tag(io::Error::other("wedged"), Outage::Domain(Domain::Bluetooth)))
-        },
-        &|v: Option<SystemState>| {
-            sends.borrow_mut().push(v);
-            sends.borrow().len() < 2
-        },
-        |_| {},
-        clock(Duration::ZERO),
-        |_| {},
-    );
-    let seen = sends.borrow();
-    assert_eq!(seen[0], Some(shown.clone()), "the initial publish: bluetooth already \"–\"");
-    assert_eq!(seen[1], seen[0], "the backoff \"down\" value: the same state, not a full blank");
+    let scripted = |state: SystemState, error: fn() -> io::Error| -> Session {
+        Box::new(move |publish: &mut dyn FnMut(SystemState) -> bool| {
+            publish(state.clone());
+            Err(error())
+        })
+    };
+    // BlueZ's GetManagedObjects always times out, or the bus is already gone at the first signal
+    // (an empty script ends the session: a real bus going away, untagged).
+    let real = |wedged: bool| -> Session {
+        Box::new(move |publish: &mut dyn FnMut(SystemState) -> bool| {
+            let mut bus = FakeBus::workstation();
+            if wedged {
+                bus.failing.insert("/".into());
+            }
+            plain_session(
+                &mut bus,
+                &DOMAINS,
+                &mut DomainLog::default(),
+                &WifiTap::default(),
+                &BtTap::default(),
+                &VpnTap::default(),
+                publish,
+            )
+        })
+    };
+    let initially = |state: SystemState| -> Check { Box::new(move |s| assert_eq!(*s, state)) };
+    // (what, the session, a check of its initial publication, whether the backoff blanks everything)
+    let rows: [(&str, Session, Check, bool); 4] = [
+        (
+            "a bluetooth domain outage",
+            scripted(shown(None), || tag(io::Error::other("wedged"), Outage::Domain(Domain::Bluetooth))),
+            initially(shown(None)),
+            false,
+        ),
+        (
+            "a bus outage",
+            scripted(shown(Some(BtState::Absent)), || io::Error::new(io::ErrorKind::UnexpectedEof, "system bus closed")),
+            initially(shown(Some(BtState::Absent))),
+            true,
+        ),
+        (
+            "a wedged BlueZ",
+            real(true),
+            Box::new(|s| {
+                assert_eq!(s.bluetooth, None, "BlueZ wedged: \"–\"");
+                assert_eq!(s.network, Some(workstation_network()), "network still shown");
+                assert_eq!(s.battery, Some(workstation_battery()), "battery still shown");
+            }),
+            false,
+        ),
+        ("the bus lost after good reads", real(false), Box::new(|_| {}), true),
+    ];
+    for (what, session, check, blank) in rows {
+        let sends = RefCell::new(Vec::new());
+        run_supervised(
+            session,
+            &|v: Option<SystemState>| {
+                sends.borrow_mut().push(v);
+                sends.borrow().len() < 2
+            },
+            |_| {},
+            clock(Duration::ZERO),
+            |_| {},
+        );
+        let seen = sends.borrow();
+        let initial = seen[0].clone().unwrap_or_else(|| panic!("{what}: no initial state published"));
+        check(&initial);
+        let backoff = if blank { None } else { Some(initial) };
+        assert_eq!(seen[1], backoff, "{what}: the backoff value {}", if blank { "is \"–\" everywhere" } else { "keeps the others shown" });
+    }
 }
 
 /// A session that panics is an outage like an `Err`, and its one line says "panic" and nothing the
@@ -1098,40 +1148,6 @@ fn a_network_outage_resends_no_vpn() {
     }
 }
 
-#[test]
-fn a_bus_outage_blanks_everything_during_the_backoff() {
-    let sends = RefCell::new(Vec::new());
-    let shown = SystemState {
-        network: Some(NetState::Offline),
-        bluetooth: Some(BtState::Absent),
-        battery: Some(PowerState::default()),
-        power: None,
-        units: None,
-        wifi: None,
-        wifi_open: 0,
-        bt: None,
-        bt_open: 0,
-        vpn: None,
-        vpn_open: 0,
-    };
-    run_supervised(
-        |publish: &mut dyn FnMut(SystemState) -> bool| {
-            publish(shown.clone());
-            Err(io::Error::new(io::ErrorKind::UnexpectedEof, "system bus closed"))
-        },
-        &|v: Option<SystemState>| {
-            sends.borrow_mut().push(v);
-            sends.borrow().len() < 2
-        },
-        |_| {},
-        clock(Duration::ZERO),
-        |_| {},
-    );
-    let seen = sends.borrow();
-    assert_eq!(seen[0], Some(shown));
-    assert_eq!(seen[1], None, "the bus itself gone: \"–\" everywhere, untagged errors default to it");
-}
-
 /// A single domain's own read
 /// failing because the BUS went away mid-call (`UnexpectedEof`, as
 /// `dbusrs_bus::error` maps `Disconnected`) must be tagged `Outage::Bus`,
@@ -1163,73 +1179,6 @@ fn a_bus_outage_later_in_read_all_overrides_an_earlier_domain_outage() {
     let e = read_all(&mut bus, &DOMAINS, &mut s, &mut DomainLog::default(), &mut false).expect("both reads failed");
     assert_eq!(e.kind(), io::ErrorKind::UnexpectedEof);
     assert_eq!(outage_of(&e), Outage::Bus, "the later bus outage must win over the earlier domain one");
-}
-
-#[test]
-fn a_wedged_bluez_leaves_network_and_battery_shown_while_bluetooth_shows_dash() {
-    // Through the real `session` and
-    // a `FakeBus`: BlueZ's GetManagedObjects always times out.
-    let sends = RefCell::new(Vec::new());
-    let domains = DOMAINS;
-    run_supervised(
-        |publish: &mut dyn FnMut(SystemState) -> bool| {
-            let mut bus = FakeBus::workstation();
-            bus.failing.insert("/".into());
-            plain_session(
-                &mut bus,
-                &domains,
-                &mut DomainLog::default(),
-                &WifiTap::default(),
-                &BtTap::default(),
-                &VpnTap::default(),
-                publish,
-            )
-        },
-        &|v: Option<SystemState>| {
-            sends.borrow_mut().push(v);
-            sends.borrow().len() < 2
-        },
-        |_| {},
-        clock(Duration::ZERO),
-        |_| {},
-    );
-    let seen = sends.borrow();
-    let initial = seen[0].clone().expect("an initial state, even with bluetooth down");
-    assert_eq!(initial.bluetooth, None, "BlueZ wedged: \"–\"");
-    assert_eq!(initial.network, Some(workstation_network()), "network still shown");
-    assert_eq!(initial.battery, Some(workstation_battery()), "battery still shown");
-    assert_eq!(seen[1], seen[0], "the backoff \"down\" value keeps them shown too");
-}
-
-#[test]
-fn bus_loss_blanks_everything_even_after_good_reads() {
-    let sends = RefCell::new(Vec::new());
-    let domains = DOMAINS;
-    run_supervised(
-        // An empty script: the next (and only) call to `next_signal`
-        // ends the session — a real bus going away, untagged.
-        |publish: &mut dyn FnMut(SystemState) -> bool| {
-            plain_session(
-                &mut FakeBus::workstation(),
-                &domains,
-                &mut DomainLog::default(),
-                &WifiTap::default(),
-                &BtTap::default(),
-                &VpnTap::default(),
-                publish,
-            )
-        },
-        &|v: Option<SystemState>| {
-            sends.borrow_mut().push(v);
-            sends.borrow().len() < 2
-        },
-        |_| {},
-        clock(Duration::ZERO),
-        |_| {},
-    );
-    let seen = sends.borrow();
-    assert!(seen[0].is_some(), "the initial state published fine");
-    assert_eq!(seen[1], None, "the bus itself gone: \"–\" everywhere, not just the last domain touched");
 }
 
 #[test]
