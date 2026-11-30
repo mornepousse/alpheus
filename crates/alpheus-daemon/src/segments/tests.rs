@@ -130,12 +130,60 @@ fn bluetooth_device_battery_and_others() {
     assert_eq!(draw(&bluetooth(&Feed::Down).unwrap()), ("\u{f00af} –".into(), "mmm".into()));
 }
 
+/// The warn tint is strictly below LOW (20 %, 2026-10-04: 19 % is low, 20 % is not), on the
+/// Bluetooth device, the laptop battery and each peripheral independently; the error tint of the
+/// temperature starts at HOT (85 degrees, waybar's own critical threshold). Each row: what a module
+/// draws for the levels given, the last one below and the first one at the threshold.
 #[test]
-fn bluetooth_battery_tint_boundary_at_19_and_20() {
-    // Warn tint strictly below LOW (20): 19 % is low, 20 % is not (see
-    // the `b < LOW` comparison in `bluetooth`).
-    assert_eq!(draw(&bluetooth(&on(&[("CasqueBT", Some(19))])).unwrap()).1, "aa........wwww");
-    assert_eq!(draw(&bluetooth(&on(&[("CasqueBT", Some(20))])).unwrap()).1, "aa........mmmm");
+fn the_tints_change_at_their_thresholds() {
+    type Render = Box<dyn Fn(&[u8]) -> (String, String)>;
+    // (levels, the text where it is checked, the tint)
+    type Case = (&'static [u8], Option<&'static str>, &'static str);
+    let mouse = |percent| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(percent), low: false };
+    let rows: [(&str, Render, &[Case]); 4] = [
+        (
+            "bluetooth",
+            Box::new(|l| draw(&bluetooth(&on(&[("CasqueBT", Some(l[0]))])).unwrap())),
+            &[(&[19], None, "aa........wwww"), (&[20], None, "aa........mmmm")],
+        ),
+        (
+            "battery",
+            Box::new(|l| {
+                let laptop =
+                    Feed::Ready(PowerState { laptop: Some(Battery { percent: l[0], charge: Charge::Discharging }), peripherals: vec![] });
+                draw(&battery(&laptop, &BatteryConfig::default()).unwrap())
+            }),
+            &[(&[19], None, "wwwww"), (&[20], None, ".....")],
+        ),
+        (
+            "peripherals: the first (19 %) warns, the second (20 %) is drawn plain",
+            Box::new(move |l| {
+                let s = Feed::Ready(PowerState { laptop: None, peripherals: l.iter().map(|&p| mouse(p)).collect() });
+                draw(&battery(&s, &BatteryConfig::default()).unwrap())
+            }),
+            &[(&[19, 20], None, "wwwww......")],
+        ),
+        (
+            "temperature",
+            Box::new(|l| {
+                let s = Sample { cpu: Some(50), memory: None, temperature: Some(i16::from(l[0])), ..Sample::default() };
+                draw(&resources(&resources_with(s)).unwrap())
+            }),
+            &[
+                (&[84], Some("\u{f061a} 50%   \u{f050f} 84\u{b0}"), "............."),
+                (&[85], Some("\u{f061a} 50%   \u{f050f} 85\u{b0}"), ".....eeeeeeee"),
+            ],
+        ),
+    ];
+    for (name, render, cases) in rows {
+        for &(levels, text, tint) in cases {
+            let (t, m) = render(levels);
+            assert_eq!(m, tint, "{name} at {levels:?}");
+            if let Some(text) = text {
+                assert_eq!(t, text, "{name} at {levels:?}");
+            }
+        }
+    }
 }
 
 #[test]
@@ -415,25 +463,6 @@ fn a_charging_battery_is_green_under_icons_and_full() {
 }
 
 #[test]
-fn battery_tint_boundary_at_19_and_20() {
-    // Warn tint strictly below LOW (20): 19 % is low, 20 % is not
-    // (2026-10-04); see the `b.percent < LOW` comparison in `battery`.
-    let laptop = |percent| Feed::Ready(PowerState { laptop: Some(Battery { percent, charge: Charge::Discharging }), peripherals: vec![] });
-    let d = &BatteryConfig::default();
-    assert_eq!(draw(&battery(&laptop(19), d).unwrap()).1, "wwwww", "19%: warn");
-    assert_eq!(draw(&battery(&laptop(20), d).unwrap()).1, ".....", "20%: normal");
-}
-
-#[test]
-fn peripheral_tint_boundary_at_19_and_20() {
-    // Same thresholds as the laptop battery, on each peripheral independently: the first (19 %)
-    // warns (`w`), the second (20 %) is drawn plain.
-    let mouse = |percent| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(percent), low: false };
-    let s = Feed::Ready(PowerState { laptop: None, peripherals: vec![mouse(19), mouse(20)] });
-    assert_eq!(draw(&battery(&s, &BatteryConfig::default()).unwrap()).1, "wwwww......");
-}
-
-#[test]
 fn a_coarse_peripheral_is_hidden_unless_low_or_critical() {
     // 2026-10-05: BatteryLevel not None means Percentage is not to
     // be trusted (UPower's own words). Default `[battery] coarse = "low"`:
@@ -549,24 +578,6 @@ fn resources_cpu_memory_temperature() {
     assert!(resources(&Resources::default()).is_none(), "nothing read yet");
     let small = Sample { cpu: Some(9), memory: Some(5), temperature: None, ..Sample::default() };
     assert_eq!(draw(&resources(&resources_with(small)).unwrap()).0, "\u{f061a} 9%   \u{f035b} 0.5G");
-}
-
-#[test]
-fn resources_temperature_tint_boundary_at_84_and_85() {
-    // The error tint from HOT (85 \u{b0}C, waybar's own critical threshold,
-    // 2026-10-04): 84\u{b0} is still normal, 85\u{b0} already errs.
-    let normal = Sample { cpu: Some(50), memory: None, temperature: Some(84), ..Sample::default() };
-    let hot = Sample { cpu: Some(50), memory: None, temperature: Some(85), ..Sample::default() };
-    assert_eq!(
-        draw(&resources(&resources_with(normal)).unwrap()),
-        ("\u{f061a} 50%   \u{f050f} 84\u{b0}".into(), ".............".into()),
-        "84\u{b0}: normal"
-    );
-    assert_eq!(
-        draw(&resources(&resources_with(hot)).unwrap()),
-        ("\u{f061a} 50%   \u{f050f} 85\u{b0}".into(), ".....eeeeeeee".into()),
-        "85\u{b0}: error"
-    );
 }
 
 fn full_bar() -> Bar {
