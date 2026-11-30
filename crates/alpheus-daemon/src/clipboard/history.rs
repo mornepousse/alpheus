@@ -185,10 +185,6 @@ impl History {
         pinned.into_iter().chain(rest).map(row).collect()
     }
 
-    pub fn has_unpinned(&self) -> bool {
-        self.entries.iter().any(|e| !e.is_pinned())
-    }
-
     pub fn len(&self) -> usize {
         self.entries.len()
     }
