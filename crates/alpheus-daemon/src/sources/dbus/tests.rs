@@ -1670,23 +1670,31 @@ fn a_refused_subscribe_falls_back_to_piggyback() {
     assert_eq!(seen.last().unwrap().units, Some(4), "and it is the new count");
 }
 
+/// Another domain's signal reads the unsubscribed count at most once per interval (10 s). Three
+/// signals within the interval, one past it, two more after it: at start, then once at 11 s, then
+/// once at 22 s. A systemd that times out is not asked again at every wake-up: the failed attempt
+/// counts as the last read for the piggyback.
 #[test]
 fn another_domains_signal_piggybacks_once_per_interval() {
-    let mut bus = FakeBus::workstation();
-    bus.with_systemd(1);
-    // Three signals within the interval, one past it, two more after it: at start, then once at
-    // 11 s, then once at 22 s.
-    let steps: [Step; 6] = [
-        (battery_wakes(), five_seconds_pass),
-        (battery_wakes(), nothing),
-        (battery_wakes(), six_more_seconds_pass),
-        (battery_wakes(), nothing),
-        (battery_wakes(), eleven_more),
-        (battery_wakes(), nothing),
+    let wake_and = |pass: fn(&mut FakeBus)| [(battery_wakes(), pass), (battery_wakes(), nothing as fn(&mut FakeBus))];
+    let steps: [(bool, Vec<Step>, usize); 2] = [
+        (
+            false,
+            [five_seconds_pass, six_more_seconds_pass, eleven_more].into_iter().flat_map(wake_and).collect(),
+            3, // at start, past 10 s, past 10 s again
+        ),
+        (true, [five_seconds_pass, six_more_seconds_pass].into_iter().flat_map(wake_and).collect(), 2), // at start, then past 10 s
     ];
-    bus.script = VecDeque::from(steps);
-    let _ = run_units(&mut bus, &[Domain::Battery, Domain::Units], opts(false, 10));
-    assert_eq!(bus.units_gets(), 3, "at start, past 10 s, past 10 s again: {:?}", bus.calls);
+    for (failing, steps, gets) in steps {
+        let mut bus = FakeBus::workstation();
+        bus.with_systemd(1);
+        if failing {
+            bus.failing.insert(units::PATH.into());
+        }
+        bus.script = VecDeque::from(steps);
+        let _ = run_units(&mut bus, &[Domain::Battery, Domain::Units], opts(false, 10));
+        assert_eq!(bus.units_gets(), gets, "failing {failing}: {:?}", bus.calls);
+    }
 }
 
 /// A subscribed count is pushed by systemd, so another domain's wake-up never
@@ -1800,24 +1808,6 @@ fn a_units_read_error_ends_no_session_on_resume_or_its_own_signal() {
     assert_eq!(told, 0);
     assert_eq!(outage_of(&r.unwrap_err()), Outage::Bus, "only the scripted end");
     assert_eq!(battery_reads(&bus), 3, "start, the resume, the signal: {:?}", bus.calls);
-}
-
-/// A systemd that times out is not asked again at every other domain's wake-up: the failed
-/// attempt counts as the last read for the piggyback.
-#[test]
-fn a_failed_count_is_not_piggybacked_before_its_interval() {
-    let mut bus = FakeBus::workstation();
-    bus.with_systemd(1);
-    bus.failing.insert(units::PATH.into());
-    let steps: [Step; 4] = [
-        (battery_wakes(), five_seconds_pass),
-        (battery_wakes(), nothing),
-        (battery_wakes(), six_more_seconds_pass),
-        (battery_wakes(), nothing),
-    ];
-    bus.script = VecDeque::from(steps);
-    let _ = run_units(&mut bus, &[Domain::Battery, Domain::Units], opts(false, 10));
-    assert_eq!(bus.units_gets(), 2, "at start, then once past 10 s: {:?}", bus.calls);
 }
 
 /// The bus itself going away under the count's read stays the whole session's outage.
