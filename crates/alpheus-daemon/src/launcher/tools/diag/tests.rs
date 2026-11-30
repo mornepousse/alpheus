@@ -38,8 +38,9 @@ fn the_scans_are_ten_in_the_menus_order() {
         assert_eq!(Scan::from_label(s.label()), Some(s), "{s:?} round-trips");
     }
     assert_eq!(Scan::from_label("nope"), None);
-    assert!(!Scan::HostDiscovery.asks_target());
-    assert!(Scan::ALL[1..].iter().all(|s| s.asks_target()));
+    // Only the sweep runs without a target: every other scan refuses until it has one.
+    assert!(scan_argv(Scan::HostDiscovery, None, None, Some("10.0.0.0/24")).is_some());
+    assert!(Scan::ALL[1..].iter().all(|s| scan_argv(*s, None, Some("80"), Some("10.0.0.0/24")).is_none()));
 }
 
 #[test]
