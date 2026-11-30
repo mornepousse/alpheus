@@ -892,6 +892,8 @@ runs each, KB. The full tables are in `docs/superpowers/audits/2026-11-30-lighte
 | Daemon startup `Pss_File` | 8 749 / 8 749 / 8 749 |
 | Daemon steady PSS | 12 275 / 12 253 / 12 242 |
 | Daemon steady `Pss_File` | 9 239 / 9 197 / 9 198 |
+| Daemon startup `Pss_Anon` | 1 200 / 1 216 / 1 216 |
+| Daemon steady `Pss_Anon` | 2 044 / 2 064 / 2 052 |
 | Daemon with 10 tray items, startup PSS | 10 627 / 10 631 / 10 631 |
 | `alpheus` TUI, PSS start / every tab / after 20 cycles | 3 576 / 3 732 / 3 840 (run 1) |
 | `alpheus-launch`, `--toggle` / `--dmenu` 300 lines | 802 / 841 |

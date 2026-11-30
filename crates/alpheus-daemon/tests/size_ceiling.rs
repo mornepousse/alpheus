@@ -1,5 +1,5 @@
-//! A ratchet on file size: a production `.rs` file stays under 800 lines and a test file under
-//! 1 500. A file over its class ceiling today is listed with its current size as its own
+//! A ratchet on file size: a production `.rs` file has at most 800 lines and a test file at
+//! most 1 500. A file over its class ceiling today is listed with its current size as its own
 //! ceiling; an entry only goes down, and a big file is split, never its ceiling raised.
 
 use std::path::{Path, PathBuf};
@@ -150,7 +150,7 @@ fn the_ceiling_lists_hold_no_stale_entry() {
     for (class, ceiling, listed) in [(Class::Production, PRODUCTION_CEILING, PRODUCTION_LISTED), (Class::Test, TEST_CEILING, TEST_LISTED)] {
         for (path, size) in listed {
             match all.iter().find(|s| s.rel == *path) {
-                None => stale.push(format!("{path} is listed but does not exist or is not in this class: remove the entry")),
+                None => stale.push(format!("{path} is listed but does not exist: remove the entry")),
                 Some(s) if s.class != class => stale.push(format!("{path} is listed in the wrong class: move or remove the entry")),
                 Some(s) if s.lines <= ceiling => stale.push(format!("{path} has {} lines, under {ceiling}: remove the entry", s.lines)),
                 Some(s) if *size > s.lines + SLACK => {

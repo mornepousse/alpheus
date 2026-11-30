@@ -46,8 +46,8 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   a different value and no new case, is not useful: merge it into a table,
   lift it to the module's public surface, or delete it. A deleted test is
   covered by another, and the commit body names that test.
-- **File size ceiling.** A production `.rs` file stays under 800 lines and a
-  test file under 1 500. `crates/alpheus-daemon/tests/size_ceiling.rs` lists
+- **File size ceiling.** A production `.rs` file has at most 800 lines and a
+  test file at most 1 500. `crates/alpheus-daemon/tests/size_ceiling.rs` lists
   the files over their class ceiling with their own size; `guardrails.rs` is
   the one permanent exception. An entry only goes down. A big file is split,
   never its ceiling raised.
