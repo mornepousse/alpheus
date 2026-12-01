@@ -300,80 +300,57 @@ fn a_switch_draws_its_knob_on_the_side_of_its_state() {
     }
 }
 
-/// The off track stands out of whatever it lies on (the list, the selected row's band, a
-/// card) in the Ink theme and the default one: a luminance ratio of at least 1.5 to the surface
-/// around it (the theme's frame and separator lines, `border_over`, sit between 1.3 and 1.9;
-/// a filled track is a whole shape, so a ratio past the weakest line's reads as one), and the
-/// knob, which carries the state, at least 3:1 on its track (WCAG 2's floor for the parts of a
-/// control). `pill_bg`, the track before, was 1.09 on Ink's list.
+/// A switch's off track and a tool's tile stand out of whatever they lie on (the list, the
+/// selected row's band, a card) in the Ink theme and the default one: a luminance ratio of at
+/// least 1.5 to the surface around them (the theme's frame and separator lines, `border_over`,
+/// sit between 1.3 and 1.9; a filled track or tile is a whole shape, so a ratio past the
+/// weakest line's reads as one). `pill_bg`, the track and the tile before, was 1.09 on Ink's
+/// list. The off track's knob, which carries the state, is at least 3:1 on its track (WCAG 2's
+/// floor for the parts of a control); the tile's glyph, in any category hue, at least 3:1 on its
+/// fill (WCAG 2's floor for a graphic). A fill light enough to stand out by itself took the
+/// glyphs down to 1.5.
 #[test]
-fn the_off_track_stands_out_of_the_surface_under_it() {
+fn the_off_track_and_a_tile_stand_out_of_the_surface_under_them() {
     let mut p = fonts();
     let ink = alpheus_common::theme::presets::preset("ink").expect("the Ink theme").dark;
-    for (theme, r) in [("ink", ink), ("default", Roles::default())] {
-        for under in [None, Some(ShapeKind::Band), Some(ShapeKind::Card)] {
-            let mut b = blank(20, 3);
-            if let Some(kind) = under {
-                b.shapes.push(shape(0, 2, 16, 3, kind));
-            }
-            b.shapes.push(shape(1, 8, 2, 1, ShapeKind::Switch(false)));
-            for scale in [1, 2] {
-                let (advance, frame) = (p.advance(scale), p.frame(scale));
-                let (cols, rows) = b.cells();
-                let rh = DEFAULT_HEIGHT * scale as u32;
-                let (w, h) = ((f32::from(cols) * advance).ceil() as u32 + frame.extra().0, u32::from(rows) * rh + frame.extra().1);
-                let mut px = vec![0x11u8; (w * h * 4) as usize];
-                p.paint_boxed(&b, &r, &mut px, w, h, rh, scale, FrameInk::Border);
-                let at = |x: u32, y: u32| {
-                    let o = ((y * w + x) * 4) as usize;
-                    Rgb(px[o + 2], px[o + 1], px[o])
-                };
-                let (x0, x1) = (frame.side + p.edge(8), frame.side + p.edge(10));
-                let cy = frame.top + rh + rh / 2;
-                let (track, around, knob) = (at(x1 - 3 * scale as u32, cy), at(x0 - 2, cy), r.fg);
-                let what = format!("{theme}, on {under:?}, scale {scale}: track {track:?} on {around:?}");
-                assert!(ratio(track, around) >= 1.5, "{what}: {:.2}", ratio(track, around));
-                assert!(ratio(knob, track) >= 3.0, "{what}: the knob {:.2}", ratio(knob, track));
-            }
-        }
-    }
-}
-
-/// A tool's tile stands out of whatever it lies on (the list, the selected row's band, the
-/// detail card) in the Ink theme and the default one, by the off track's measure: its ring at a
-/// luminance ratio of at least 1.5 to the surface around it (`pill_bg` alone, the tile before,
-/// was 1.09 on Ink's list), and its glyph, in any category hue, at least 3:1 on its fill
-/// (WCAG 2's floor for a graphic). A fill light enough to stand out by itself took the glyphs
-/// down to 1.5.
-#[test]
-fn a_tile_stands_out_of_the_surface_under_it() {
-    let mut p = fonts();
-    let ink = alpheus_common::theme::presets::preset("ink").expect("the Ink theme").dark;
-    for (theme, r) in [("ink", ink), ("default", Roles::default())] {
-        for under in [None, Some(ShapeKind::Band), Some(ShapeKind::Card)] {
-            let mut b = blank(20, 4);
-            if let Some(kind) = under {
-                b.shapes.push(shape(0, 2, 16, 4, kind));
-            }
-            b.shapes.push(shape(1, 8, 3, 2, ShapeKind::Tile));
-            for scale in [1, 2] {
-                let (advance, frame) = (p.advance(scale), p.frame(scale));
-                let (cols, rows) = b.cells();
-                let rh = DEFAULT_HEIGHT * scale as u32;
-                let (w, h) = ((f32::from(cols) * advance).ceil() as u32 + frame.extra().0, u32::from(rows) * rh + frame.extra().1);
-                let mut px = vec![0x11u8; (w * h * 4) as usize];
-                p.paint_boxed(&b, &r, &mut px, w, h, rh, scale, FrameInk::Border);
-                let at = |x: u32, y: u32| {
-                    let o = ((y * w + x) * 4) as usize;
-                    Rgb(px[o + 2], px[o + 1], px[o])
-                };
-                let (x0, x1) = (frame.side + p.edge(8), frame.side + p.edge(11));
-                let cy = frame.top + 2 * rh;
-                let (tile, ring, around) = (at((x0 + x1) / 2, cy), at(x0, cy), at(x0 - 2, cy));
-                let what = format!("{theme}, on {under:?}, scale {scale}: ring {ring:?} on {around:?}");
-                assert!(ratio(ring, around) >= 1.5, "{what}: {:.2}", ratio(ring, around));
-                for hue in [r.hues.red, r.hues.orange, r.hues.yellow, r.hues.green, r.hues.cyan, r.hues.blue, r.hues.purple] {
-                    assert!(ratio(hue, tile) >= 3.0, "{what}: a glyph in {hue:?} on the fill {tile:?}: {:.2}", ratio(hue, tile));
+    for is_tile in [false, true] {
+        let (rows, kind) = if is_tile { (4, ShapeKind::Tile) } else { (3, ShapeKind::Switch(false)) };
+        let (width, height) = if is_tile { (3, 2) } else { (2, 1) };
+        for (theme, r) in [("ink", ink), ("default", Roles::default())] {
+            for under in [None, Some(ShapeKind::Band), Some(ShapeKind::Card)] {
+                let mut b = blank(20, rows);
+                if let Some(kind) = under {
+                    b.shapes.push(shape(0, 2, 16, rows as u16, kind));
+                }
+                b.shapes.push(shape(1, 8, width, height, kind));
+                for scale in [1, 2] {
+                    let (advance, frame) = (p.advance(scale), p.frame(scale));
+                    let (cols, rows) = b.cells();
+                    let rh = DEFAULT_HEIGHT * scale as u32;
+                    let (w, h) = ((f32::from(cols) * advance).ceil() as u32 + frame.extra().0, u32::from(rows) * rh + frame.extra().1);
+                    let mut px = vec![0x11u8; (w * h * 4) as usize];
+                    p.paint_boxed(&b, &r, &mut px, w, h, rh, scale, FrameInk::Border);
+                    let at = |x: u32, y: u32| {
+                        let o = ((y * w + x) * 4) as usize;
+                        Rgb(px[o + 2], px[o + 1], px[o])
+                    };
+                    let x0 = frame.side + p.edge(8);
+                    let x1 = frame.side + p.edge(8 + usize::from(width));
+                    if is_tile {
+                        let cy = frame.top + 2 * rh;
+                        let (tile, ring, around) = (at((x0 + x1) / 2, cy), at(x0, cy), at(x0 - 2, cy));
+                        let what = format!("{theme}, on {under:?}, scale {scale}: ring {ring:?} on {around:?}");
+                        assert!(ratio(ring, around) >= 1.5, "{what}: {:.2}", ratio(ring, around));
+                        for hue in [r.hues.red, r.hues.orange, r.hues.yellow, r.hues.green, r.hues.cyan, r.hues.blue, r.hues.purple] {
+                            assert!(ratio(hue, tile) >= 3.0, "{what}: a glyph in {hue:?} on the fill {tile:?}: {:.2}", ratio(hue, tile));
+                        }
+                    } else {
+                        let cy = frame.top + rh + rh / 2;
+                        let (track, around, knob) = (at(x1 - 3 * scale as u32, cy), at(x0 - 2, cy), r.fg);
+                        let what = format!("{theme}, on {under:?}, scale {scale}: track {track:?} on {around:?}");
+                        assert!(ratio(track, around) >= 1.5, "{what}: {:.2}", ratio(track, around));
+                        assert!(ratio(knob, track) >= 3.0, "{what}: the knob {:.2}", ratio(knob, track));
+                    }
                 }
             }
         }
