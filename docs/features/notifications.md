@@ -125,8 +125,7 @@ A `modules` list of your own needs `"notifications"` for the bell and the server
 
 Files in `crates/alpheus-daemon/src/notify/`, and the parts of other files that carry it:
 
-- `mod.rs`: the pure model. The cleaners (`app_text`, `summary_text`, `body_text`, `hint_text`,
-  `action`, `strip_markup`), `Incoming` (what a call gives), `Entry` (what the bubbles and the panel
+- `mod.rs`: the pure model. `Incoming` (what a call gives), `Entry` (what the bubbles and the panel
   see) and `Center`: ids, tags and revisions, `notify`, `close`, `invoke`, `expire`, `next_expiry`,
   `bubbles`, `history`, the token buckets, the rules and the unread count. The tests are in `tests.rs`.
 - `app.rs`: the wiring on the daemon's state. `start_notifications` picks where the server lives,
@@ -175,7 +174,7 @@ on or off changed, repaints the quick panel's row and moves the timer. A state r
   `notify/bubbles_surface.rs`, `notify/panel.rs`, `notify/panel_app.rs`, `state_file.rs`,
   `session_bus/codec.rs`, `session_bus/codec/menu.rs`, `session_bus/codec/signal.rs` and the signal builders of `session_bus/bus.rs` hold no `.unwrap()`, `.expect(`
   or `panic!(` in their production code (everything but the items after `#[cfg(test)]`).
-- `the_notification_rules_log_nothing`: `notify/mod.rs` writes no log line, so a rule never names an app
+- `the_notification_rules_log_nothing`: `notify/mod.rs` and `notify/text.rs` write no log line, so a rule never names an app
   or a text.
 - `the_tray_spawns_no_thread`: `notify/mod.rs`, `notify/text.rs`, `app.rs`, `dnd.rs`, `battery_alert.rs`, `bubbles.rs`,
   `bubbles_surface.rs` and `panel.rs` start no thread and run no command (`panel_app.rs` is not on its

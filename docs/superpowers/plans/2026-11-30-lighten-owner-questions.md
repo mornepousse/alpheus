@@ -61,3 +61,11 @@ SPLIT-05 moves code into `quick/{keys,follow,rows}.rs`. The new files would be i
   `tests/headless_session/` and `tests/memory/`, as `no_test_spawns_wl_copy_outside_the_harness_helper` walks the tree.
 
 These are the only edits to `guardrails.rs` the pass may make, and each one only widens a check.
+
+## Noted for later (owner, 2026-12-01)
+
+- `the_poweroff_bar_is_harmless` (`guardrails.rs`, about line 4362) checks `TIMER_POWEROFF_BAR` in the root
+  `memory.rs` only. A suite module that defined its own such constant with `systemctl` would satisfy the
+  Q4 scan unchecked. The owner chose to leave this for a later decision.
+- The widening of `the_notification_rules_log_nothing` (it reads `notify/text.rs` too) was authorised as
+  Q1's missed fourth list; it only widens the check.
