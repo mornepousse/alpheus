@@ -87,7 +87,7 @@ fn describe(l: &Launcher, s: Source) -> (Option<char>, Cow<'_, str>, String) {
 }
 
 /// A history row's dim tail: how many lines its first line leaves out.
-fn more_lines(n: usize) -> String {
+pub(super) fn more_lines(n: usize) -> String {
     match n {
         0 => String::new(),
         1 => "+1 line".into(),
@@ -96,7 +96,7 @@ fn more_lines(n: usize) -> String {
 }
 
 /// The calculator row's text: `= 4 · 0x4 · 0b100`, or `error: division by zero`.
-fn calc_text(l: &Launcher) -> String {
+pub(super) fn calc_text(l: &Launcher) -> String {
     match &l.calc {
         Some(Ok(a)) => a.shown(),
         Some(Err(e)) => format!("error: {e}"),

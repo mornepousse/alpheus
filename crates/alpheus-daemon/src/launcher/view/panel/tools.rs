@@ -154,6 +154,7 @@ pub(in crate::launcher::view) fn sheet<'a>(l: &'a Launcher) -> Option<Sheet<'a>>
         tabs: tab_names(t, panel),
         open_tab: Some(panel.active),
         rows,
+        first: 0,
         selected,
         follow: (!l.results.is_empty()).then_some(l.selected),
         top: l.top,

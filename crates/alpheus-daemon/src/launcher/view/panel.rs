@@ -15,7 +15,9 @@ use crate::list::{self, Boxed, Shape, ShapeKind, tail, wrap};
 use alpheus_common::launcher_ipc::wipe;
 use std::borrow::Cow;
 
+mod launcher;
 mod tools;
+pub(super) use launcher::{drawn as launcher_drawn, hit as launcher_hit, render as launcher_render};
 pub(super) use tools::{level_card, level_detail, section, shown};
 
 /// The rows around the panes: the ring's two, the search field, a blank row (the P1 render's gap),
@@ -480,7 +482,7 @@ pub(super) fn hit_sheet(s: &Sheet, b: &BoxLayout, column: u16, row: u16) -> Clic
         && let Some((k, ..)) =
             chip_layout(chip_columns(&item.trail, g.list), chips, picked).chips.iter().find(|(_, x, w, _)| (*x..x + w).contains(&column))
     {
-        return Click::Chip(found.tool, *k);
+        return Click::Chip(s.first + found.tool, *k);
     }
-    Click::Result(found.tool)
+    Click::Result(s.first + found.tool)
 }

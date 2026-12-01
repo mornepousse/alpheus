@@ -97,6 +97,9 @@ pub struct Sheet<'a> {
     pub tabs: Vec<Cow<'a, str>>,
     pub open_tab: Option<usize>,
     pub rows: Vec<SheetRow<'a>>,
+    /// The index, among all the source's results, of the first item of `rows` (a source lists only
+    /// the page it draws; a click's result is counted from there).
+    pub first: usize,
     /// The item drawn selected, an index among the items.
     pub selected: Option<usize>,
     /// The item the page keeps whole in view (the model's selection, even when it is not drawn

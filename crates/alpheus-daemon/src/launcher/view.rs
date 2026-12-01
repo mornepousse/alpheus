@@ -54,7 +54,7 @@ pub const PANEL_COLUMNS: u16 = 104;
 /// measured to a text's first column, one cell in).
 const TOOLS_INSET: u16 = 1;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BoxLayout {
     pub columns: u16,
     pub rows: u16,
@@ -63,6 +63,9 @@ pub struct BoxLayout {
     pub list_rows: u16,
     /// 0 when no preview panel is reserved (a script menu, or an output too narrow).
     pub preview_columns: u16,
+    /// A box sized for the command panel (`tools_box`): the launcher's modes are drawn as its
+    /// sheet there, not as the list view.
+    pub panel: bool,
 }
 
 impl BoxLayout {
@@ -87,7 +90,7 @@ pub fn layout(output_columns: u16, output_rows: u16, config_rows: u16, script: b
     let columns = wanted.min(room).max(MIN_COLUMNS.min(output_columns));
     let chrome = if script { 4 } else { 5 };
     let list_rows = config_rows.min(output_rows.saturating_sub(chrome)).max(1);
-    BoxLayout { columns, rows: chrome + list_rows, list_top: chrome - 2, list_rows, preview_columns }
+    BoxLayout { columns, rows: chrome + list_rows, list_top: chrome - 2, list_rows, preview_columns, panel: false }
 }
 
 /// The rows of the Tools panel's box around its panes (`panel::CHROME_ROWS`).
@@ -124,7 +127,7 @@ pub fn tools_box(max_columns: u16, max_rows: u16, wanted: (u16, u16)) -> BoxLayo
     // Never narrower than today's box, unless the room is.
     let columns = wanted.0.saturating_add(2).min(max_columns).max(BOX_COLUMNS.min(max_columns));
     let rows = wanted.1.saturating_add(PANEL_CHROME_ROWS).min(max_rows).max(PANEL_CHROME_ROWS);
-    BoxLayout { columns, rows, list_top: 2, list_rows: rows - 4, preview_columns: 0 }
+    BoxLayout { columns, rows, list_top: 2, list_rows: rows - 4, preview_columns: 0, panel: true }
 }
 
 /// The modes row's labels and their columns [start, end).
@@ -200,6 +203,9 @@ pub fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
     }
     if tools && binds::shown(l) {
         return Boxed { edge: edge(l), ..binds::render(l, b) };
+    }
+    if b.panel && panel::launcher_drawn(l) {
+        return Boxed { edge: Edge::Shapes, ..panel::launcher_render(l, b) };
     }
     let unpaned = without_preview(l, b);
     let b = &unpaned;
@@ -412,6 +418,9 @@ pub fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Option<Click> 
     }
     if l.mode == Mode::Tools && binds::shown(l) {
         return Some(binds::hit(l, b, column, row));
+    }
+    if b.panel && panel::launcher_drawn(l) {
+        return Some(panel::launcher_hit(l, b, column, row));
     }
     // A level below the panel's root: the card right of its rows is no row.
     let listed = if l.mode == Mode::Tools { panel::level_card(l, b).map(|(_, end, _)| list_pane(b, end)) } else { None };
