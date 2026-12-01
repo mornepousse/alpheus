@@ -40,7 +40,11 @@
 
 ---
 
-- [ ] Lot 1 : the probe and the first two gestures (Tasks 1–4)
+- [x] Lot 1 : the probe and the first two gestures (Tasks 1–4)
+
+  Done 2026-12-01. After review: sampling every 1 ms (a 5 ms interval hid a burst over `SPIKE` split across two samples), `check` refuses a gesture that measured nothing, the start sampled from spawn. Measured on pc-simu: start 8.1–8.8 ms total, burst 6.3–8.5 ms (in `KNOWN_SPIKES`); theme change 0.3–0.4 ms, burst 0.
+
+  **Owner's call, 2026-12-01: calibrate on the X230t before Lot 2** ("pour bien tester sur une patate"). Its NixOS update is done; it is `mae@192.168.1.20`. The two gestures of Lot 1, three runs there, give a first measured `X230T_FACTOR` so Lots 2–3 record against it; Lot 6 still measures every gesture at the end.
 
 ### Task 1: Move the shared gesture drivers into `tests/common` (move only)
 
@@ -222,7 +226,7 @@ Every gesture test follows Task 3's shape: rest, `Sampler::start`, trigger, wait
 - [ ] Full memory suite and both CPU suites on pc-simu: green (three-rerun rule for a single failure).
 - [ ] Commit any figure update to `docs/measurements.md`.
 
-- [ ] Lot 6 : the X230t factor (blocked until the owner finishes the X230t's NixOS update)
+- [ ] Lot 6 : the X230t factor (unblocked 2026-12-01: update done; first factor from Lot 1's gestures, see the note under Lot 1)
 
 ### Task 19: Measure the factor
 
