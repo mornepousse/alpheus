@@ -150,7 +150,7 @@ pub(in crate::launcher::view) fn sheet<'a>(l: &'a Launcher) -> Option<Sheet<'a>>
     };
     let keys: &[&str] = if l.origin == Origin::Tools { &["Super", "X"] } else { &[] };
     Some(Sheet {
-        field: Field { text: &l.query, placeholder: TOOLS_PLACEHOLDER, keys },
+        field: Field { text: &l.query, placeholder: TOOLS_PLACEHOLDER, keys, crumb: None, masked: false },
         tabs: tab_names(t, panel),
         open_tab: Some(panel.active),
         rows,
@@ -189,7 +189,7 @@ fn item<'a>(l: &'a Launcher, t: &'a ToolsState, e: usize, k: usize, search: bool
             name: Cow::Borrowed(""),
             name_style: Style::NORMAL,
             marks: &[],
-            description: None,
+            description: Some(Cow::Borrowed("")),
             trail: Trail::default(),
         };
     };
@@ -212,8 +212,10 @@ fn item<'a>(l: &'a Launcher, t: &'a ToolsState, e: usize, k: usize, search: bool
         switch: entry.has_state.then(|| t.state_of(e)),
         chevron: opens_level(entry) && chips.is_none(),
         chips,
+        note: None,
     };
-    Item { tile: Some(tile(t, entry)), name, name_style, marks, description: description.map(Cow::Borrowed), trail }
+    // A tool always takes two lines, its second blank when it has nothing to say.
+    Item { tile: Some(tile(t, entry)), name, name_style, marks, description: Some(Cow::Borrowed(description.unwrap_or(""))), trail }
 }
 
 /// Tool `e`'s card: its tile, its name, its category and kind dim, its description, its actions

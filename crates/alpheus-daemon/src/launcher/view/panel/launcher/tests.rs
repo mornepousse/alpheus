@@ -1,16 +1,20 @@
 //! The launcher's modes drawn as the command panel, on anonymised fixtures.
 
 use super::*;
+use crate::clipboard::history::ClipRow;
 use crate::compositor::Toplevel;
 use crate::keys::Key;
 use crate::launcher::config::LauncherConfig;
 use crate::launcher::desktop::DesktopAction;
 use crate::launcher::history::History;
 use crate::launcher::matching::Mode;
+use crate::launcher::processes::ProcRow;
 use crate::launcher::scan::Catalog;
 use crate::launcher::view::panel::pane_lines;
 use crate::launcher::view::tests::{NOW, app, draw_in, snapshot_with_shapes, tool_text};
-use crate::launcher::view::{BoxLayout, Click, hit, panel_room, tools_layout};
+use crate::launcher::view::{BoxLayout, Click, SEARCH_ICON, hit, panel_room, tools_layout};
+use crate::list::{Boxed, ShapeKind};
+use alpheus_common::launcher_ipc::DmenuFlags;
 
 fn catalog() -> Catalog {
     let mut browser = app("browser.desktop", "Browser", Some("Web Browser"), "browser %u");
@@ -116,4 +120,92 @@ fn a_click_on_a_row_selects_it() {
     let second = row_of(&text, "Editor") as u16;
     assert_eq!(hit(&l, &b, 10, second + 1), Some(Click::Result(1)), "the row's first line");
     assert_eq!(hit(&l, &b, 10, second + 2), Some(Click::Result(1)), "its second line");
+}
+
+// --- the reduced panel: variants without descriptions or actions (spec "Calls left to the builder") ---
+
+/// `l` in the panel's box, its page fitted as the panel does.
+fn in_panel(mut l: Launcher) -> (Launcher, BoxLayout) {
+    let (columns, rows) = panel_room(232, 49);
+    let b = tools_layout(232, 49, (columns, rows));
+    l.set_list_rows(pane_lines(&b));
+    (l, b)
+}
+
+fn type_text(l: &mut Launcher, text: &str) {
+    for c in text.chars() {
+        l.key(Key::Char(c));
+    }
+}
+
+/// Whether the box draws a detail card.
+fn has_card(rows: &Boxed) -> bool {
+    rows.shapes.iter().any(|s| s.kind == ShapeKind::Card)
+}
+
+#[test]
+fn dmenu_rows_are_one_line_and_have_no_card() {
+    let lines = ["alpha", "beta", "gamma"].map(String::from).to_vec();
+    let (l, b) = in_panel(Launcher::for_dmenu(LauncherConfig::default(), None, lines, DmenuFlags::default()));
+    let rows = draw_in(&l, &b);
+    let text = tool_text(&rows);
+    let first = row_of(&text, "alpha");
+    assert_eq!((row_of(&text, "beta"), row_of(&text, "gamma")), (first + 1, first + 2), "one line each: {text:#?}");
+    assert!(!has_card(&rows), "no description, no action: nothing for a card: {text:#?}");
+    assert!(text[2].trim().is_empty(), "one mode, no tab strip: {text:#?}");
+}
+
+#[test]
+fn password_draws_bullets_only() {
+    let flags = DmenuFlags { password: true, ..DmenuFlags::default() };
+    let (mut l, b) = in_panel(Launcher::for_dmenu(LauncherConfig::default(), None, vec![], flags));
+    type_text(&mut l, "hunter2");
+    let rows = draw_in(&l, &b);
+    let text = tool_text(&rows);
+    assert!(text[0].contains("•••••••"), "one bullet per character: {text:#?}");
+    assert!(!snapshot_with_shapes(&rows).contains("hunter2"), "the text is never drawn");
+    assert!(text[3..].iter().all(|r| r.trim().is_empty() || r.contains("Esc")), "no row, no \"no match\": {text:#?}");
+}
+
+#[test]
+fn the_switcher_has_no_tab_strip() {
+    let (l, b) = in_panel(Launcher::for_windows(LauncherConfig::default(), windows()));
+    assert!(l.is_switcher());
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text[0].contains(SEARCH_ICON), "the panel's field: {text:#?}");
+    assert!(text[2].trim().is_empty(), "one mode, no tab strip: {text:#?}");
+    assert!(text.iter().any(|r| r.contains("Notes — editor")), "{text:#?}");
+}
+
+#[test]
+fn clipboard_rows_are_one_line() {
+    let row = |id: u64, text: &str| ClipRow { id, preview: text.into(), first: text.into(), more_lines: 0, pinned: false };
+    let (l, b) = in_panel(Launcher::for_clipboard(LauncherConfig::default(), vec![row(1, "first copy"), row(2, "second copy")]));
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text[0].contains(SEARCH_ICON), "the panel's field: {text:#?}");
+    assert_eq!(row_of(&text, "second copy"), row_of(&text, "first copy") + 1, "one line each: {text:#?}");
+}
+
+#[test]
+fn the_kill_list_cards_its_signals() {
+    let proc = ProcRow { pid: 100, start: 1, name: "editor".into(), cmdline: "editor --flag".into(), rss_kb: 2048, cpu_pct: None };
+    let (l, b) = in_panel(Launcher::for_processes(LauncherConfig::default(), vec![proc]));
+    let text = tool_text(&draw_in(&l, &b));
+    let row = row_of(&text, "editor");
+    assert!(text[row + 1].contains("100 · 2 MB"), "pid and memory under the name: {text:#?}");
+    let card: Vec<&str> = text.iter().map(|r| r.get(62..).unwrap_or("")).collect();
+    assert!(
+        card.iter().any(|r| r.contains("Quit")) && card.iter().any(|r| r.contains("Force kill")),
+        "the signals are the card's actions: {text:#?}"
+    );
+}
+
+#[test]
+fn calc_alone_shows_its_answer() {
+    let (mut l, b) = in_panel(Launcher::for_calc(LauncherConfig::default()));
+    type_text(&mut l, "2+2");
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text[0].contains(SEARCH_ICON), "the panel's field: {text:#?}");
+    assert!(text.iter().any(|r| r.contains("= 4")), "{text:#?}");
+    assert!(text[2].trim().is_empty(), "one mode, no tab strip: {text:#?}");
 }

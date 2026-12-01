@@ -17,6 +17,11 @@ pub struct Field<'a> {
     pub placeholder: &'a str,
     /// Keys named in capsules at the field's right end, in reading order, when it is wide enough.
     pub keys: &'a [&'a str],
+    /// Bold in the accent before the text (a level's breadcrumb, a menu's prompt), cut from the
+    /// left when too long.
+    pub crumb: Option<&'a str>,
+    /// One bullet per character is drawn instead of the text, which is never copied.
+    pub masked: bool,
 }
 
 /// A glyph on a 3 x 2 tile: the one it asks for, the one drawn when no loaded face has it, and
@@ -43,6 +48,8 @@ pub struct Trail<'a> {
     pub chevron: bool,
     /// Chips on the second line, instead of the description (and no chevron).
     pub chips: Option<Chips<'a>>,
+    /// Dim, right-aligned: what the old list said at the right of a row.
+    pub note: Option<Cow<'a, str>>,
 }
 
 /// A row of the list: a section label (one line) or an item (two).
@@ -68,6 +75,22 @@ pub struct Item<'a> {
     /// Dim, under the name.
     pub description: Option<Cow<'a, str>>,
     pub trail: Trail<'a>,
+}
+
+impl Item<'_> {
+    /// The lines the item takes: two with a description (or chips), one without.
+    pub fn lines(&self) -> usize {
+        if self.description.is_some() || self.trail.chips.is_some() { 2 } else { 1 }
+    }
+}
+
+impl SheetRow<'_> {
+    pub fn lines(&self) -> usize {
+        match self {
+            SheetRow::Label { .. } => 1,
+            SheetRow::Item(i) => i.lines(),
+        }
+    }
 }
 
 /// A line of the card's actions: its words, and the keys at its right (one or two).

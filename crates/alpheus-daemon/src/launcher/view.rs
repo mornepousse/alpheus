@@ -378,9 +378,10 @@ fn key_hints(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, start: u16, end: u
 fn tools_chip(l: &Launcher, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize) {
     let panel = l.tools().is_some_and(ToolsState::at_panel);
     let keys: &[&str] = if l.origin == Origin::Tools { &["Super", "X"] } else { &[] };
-    let field = sheet::Field { text: &l.query, placeholder: if panel { TOOLS_PLACEHOLDER } else { "" }, keys };
     let crumb = if panel { None } else { Some(l.tools().map_or_else(String::new, |t| t.breadcrumb())) };
-    panel::field(b, g, shapes, y, &field, crumb.as_deref());
+    let placeholder = if panel { TOOLS_PLACEHOLDER } else { "" };
+    let field = sheet::Field { text: &l.query, placeholder, keys, crumb: crumb.as_deref(), masked: false };
+    panel::field(b, g, shapes, y, &field);
 }
 
 /// What `l`'s box has at its edges (`list::Edge`): a `--tools` open's Tools mode draws shapes

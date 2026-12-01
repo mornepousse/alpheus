@@ -37,6 +37,8 @@ const SWITCH_CELLS: u16 = 3;
 /// The narrowest search field (its chip's columns) that still shows the `Super` `X` capsules
 /// beside the magnifier and the placeholder.
 const KEY_HINT_COLUMNS: u16 = 56;
+/// What a masked field draws for each character typed.
+const MASK: char = '•';
 /// The search field's cursor: a thin bar, as a block would spill past the chip's rounded edge.
 const CURSOR: &str = "▏";
 
@@ -101,20 +103,20 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
     let mut shapes = Vec::new();
     let mut grid: Vec<Grid> = (0..rows).map(|_| blank(b)).collect();
     if let Some(row) = grid.get_mut(1) {
-        field(b, row, &mut shapes, 1, &s.field, None);
+        field(b, row, &mut shapes, 1, &s.field);
     }
     if let Some(row) = grid.get_mut(g.tabs) {
         tab_strip(&s.tabs, s.open_tab.unwrap_or(0), b, row, &mut shapes, g.tabs);
     }
-    let (lines, start) = window_of(s.rows.iter().map(|r| matches!(r, SheetRow::Item(_))), s.top, s.follow, g.pane_rows);
+    let (lines, start) = window_of(s.rows.iter().map(|r| (matches!(r, SheetRow::Item(_)), r.lines())), s.top, s.follow, g.pane_rows);
     // Whether an item drawn carries a letter: the footer offers `a-z` only then (read off this
     // window, never a second one).
     let mut letters = false;
-    for (line, row) in lines.iter().zip(&s.rows) {
+    for (i, (line, row)) in lines.iter().zip(&s.rows).enumerate() {
         let Some(offset) = line.at.checked_sub(start) else { continue };
         // Only what shows whole: an item cut by the pane's edge is left out, and a label with it
         // (a label always has an item under it: an empty section is not listed).
-        let height = if line.item { 2 } else { 3 };
+        let height = if line.item { line.lines } else { 1 + lines.get(i + 1).map_or(2, |next| next.lines) };
         if offset + height > g.pane_rows {
             break;
         }
@@ -158,7 +160,7 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
 /// breadcrumb, cut from the left when too long), the text and its cursor (the placeholder while
 /// the text is empty), and at its right the field's keys in capsules when it is at least
 /// `KEY_HINT_COLUMNS` wide.
-pub(super) fn field(b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, f: &Field, crumb: Option<&str>) {
+pub(super) fn field(b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, f: &Field) {
     let (start, end) = (1 + TOOLS_INSET, b.pane_end().saturating_sub(TOOLS_INSET));
     shapes.push(ring_shape(y, start, end.saturating_sub(start), 1, ShapeKind::Chip(Tint::Pill)));
     let mut stop = end.saturating_sub(1);
@@ -173,13 +175,14 @@ pub(super) fn field(b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usi
     }
     let mut x = g.write(start + 1, stop, &SEARCH_ICON.to_string(), Style::MUTED);
     x = g.write(x, stop, " ", Style::NORMAL);
-    if let Some(crumb) = crumb {
+    if let Some(crumb) = f.crumb {
         let crumb = tail(crumb, stop.saturating_sub(x) / 2);
         x = g.write(x, stop, &crumb, Style::BOLD_ACCENT);
         x = g.write(x, stop, " ", Style::NORMAL);
     }
-    // One cell kept for the cursor, one for the margin.
-    let mut shown = tail(f.text, stop.saturating_sub(x).saturating_sub(2));
+    // One cell kept for the cursor, one for the margin; a masked field never copies its text.
+    let room = stop.saturating_sub(x).saturating_sub(2);
+    let mut shown = if f.masked { tail(&MASK.to_string().repeat(f.text.chars().count()), room) } else { tail(f.text, room) };
     x = g.write(x, stop, &shown, Style::NORMAL);
     wipe(&mut shown);
     x = g.write(x, stop, CURSOR, Style::ACCENT);
@@ -254,17 +257,19 @@ pub(super) fn draw_label(dot: Option<Tint>, text: &str, list: (u16, u16), g: &mu
     g.write(x, list.1, &truncate(text, list.1.saturating_sub(x + 1)), Style::MUTED);
 }
 
-/// An item on rows `y` and `y + 1`: its tile (`push_tile`), its name (the matched characters in
+/// An item on rows `y` and `y + 1` (`y` alone without a description: no tile, its name from the
+/// tile's column): its tile (`push_tile`), its name (the matched characters in
 /// the accent), its description dim below, or its fixed choices as chips, the picked one filled;
 /// at the right of the first line its letter's capsule, its switch (the slot kept from the first
 /// frame for an item with a state), `›` when it opens a level.
 fn item_row(item: &Item, selected: bool, y: usize, list: (u16, u16), grid: &mut [Grid], shapes: &mut Vec<Shape>) {
+    let lines = item.lines();
     if selected {
         // Under the tile and the capsule, listed before them.
-        shapes.push(ring_shape(y, list.0, list.1.saturating_sub(list.0), 2, ShapeKind::Band));
+        shapes.push(ring_shape(y, list.0, list.1.saturating_sub(list.0), u16::try_from(lines).unwrap_or(1), ShapeKind::Band));
     }
     let tile = list.0 + 1;
-    if let Some(t) = &item.tile {
+    if let Some(t) = item.tile.as_ref().filter(|_| lines == 2) {
         push_tile(t, y, tile, shapes);
     }
     // From the right: the letter's capsule (its cells kept whether it shows), the switch, `›`.
@@ -283,7 +288,13 @@ fn item_row(item: &Item, selected: bool, y: usize, list: (u16, u16), grid: &mut 
         right = right.saturating_sub(2);
         grid[y].write(right, right + 1, "›", Style::MUTED);
     }
-    let (x, stop) = (tile + 4, right.saturating_sub(1));
+    if let Some(note) = &t.note {
+        let note = truncate(note, right.saturating_sub(tile) / 3);
+        let from = right.saturating_sub(text_width(&note));
+        grid[y].write(from, right, &note, Style::MUTED);
+        right = from.saturating_sub(1);
+    }
+    let (x, stop) = (if lines == 2 { tile + 4 } else { tile + 1 }, right.saturating_sub(1));
     let room = stop.saturating_sub(x);
     if item.marks.is_empty() {
         grid[y].write(x, stop, &truncate(&item.name, room), item.name_style);
@@ -469,10 +480,10 @@ pub(super) fn hit_sheet(s: &Sheet, b: &BoxLayout, column: u16, row: u16) -> Clic
     if !(g.list.0..g.list.1).contains(&column) || row < g.pane_top || row >= g.pane_top + g.pane_rows {
         return Click::Inside;
     }
-    let (lines, start) = window_of(s.rows.iter().map(|r| matches!(r, SheetRow::Item(_))), s.top, s.follow, g.pane_rows);
+    let (lines, start) = window_of(s.rows.iter().map(|r| (matches!(r, SheetRow::Item(_)), r.lines())), s.top, s.follow, g.pane_rows);
     let line = start + row - g.pane_top;
     let Some((found, SheetRow::Item(item))) =
-        lines.iter().zip(&s.rows).find(|(x, _)| x.drawn(start, g.pane_rows) && (x.at..x.at + 2).contains(&line))
+        lines.iter().zip(&s.rows).find(|(x, _)| x.drawn(start, g.pane_rows) && (x.at..x.at + x.lines).contains(&line))
     else {
         return Click::Inside;
     };

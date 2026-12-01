@@ -152,7 +152,7 @@ pub(super) fn result_row(l: &Launcher, b: &BoxLayout, g: &mut Grid, index: usize
 }
 
 /// A process's memory as a short word: `148 MB`, `1.2 GB`, `640 KB`.
-fn memory_text(kb: u64) -> String {
+pub(super) fn memory_text(kb: u64) -> String {
     match kb {
         0..1024 => format!("{kb} KB"),
         1024..1_048_576 => format!("{} MB", kb / 1024),
