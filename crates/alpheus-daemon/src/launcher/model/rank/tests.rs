@@ -53,15 +53,19 @@ fn an_error_row_activates_nothing() {
     assert_eq!(l.key(Key::CtrlEnter), Outcome::Nothing);
 }
 
+/// With no `copy` command the calculator row and the emoji row are still listed, and copy nothing.
 #[test]
 fn an_empty_copy_hides_the_action() {
-    let config = LauncherConfig { copy: vec![], ..LauncherConfig::default() };
-    let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
-    l.set_catalog(catalog());
-    typed(&mut l, "2+2");
-    assert_eq!(l.results[0].source, Source::Calc);
-    assert_eq!(l.key(Key::Enter), Outcome::Nothing);
-    assert_eq!(l.key(Key::CtrlEnter), Outcome::Nothing);
+    for (query, calc) in [("2+2", true), (":heart", false)] {
+        let config = LauncherConfig { copy: vec![], ..LauncherConfig::default() };
+        let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
+        l.set_catalog(catalog());
+        typed(&mut l, query);
+        let listed = if calc { l.results[0].source == Source::Calc } else { matches!(l.results[0].source, Source::Emoji(_)) };
+        assert!(listed, "{query}: the row is listed");
+        assert_eq!(l.key(Key::Enter), Outcome::Nothing, "{query}");
+        assert_eq!(l.key(Key::CtrlEnter), Outcome::Nothing, "{query}");
+    }
 }
 
 #[test]
@@ -193,16 +197,6 @@ fn a_zwj_emoji_copies_the_whole_sequence() {
     let mut l = emoji_launcher(5);
     typed(&mut l, ":family: man, woman, girl");
     assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: "\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467}".into() }));
-}
-
-#[test]
-fn an_empty_copy_copies_no_emoji() {
-    let config = LauncherConfig { copy: vec![], ..LauncherConfig::default() };
-    let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
-    typed(&mut l, ":heart");
-    assert!(matches!(l.results[0].source, Source::Emoji(_)));
-    assert_eq!(l.key(Key::Enter), Outcome::Nothing);
-    assert_eq!(l.key(Key::CtrlEnter), Outcome::Nothing);
 }
 
 #[test]
