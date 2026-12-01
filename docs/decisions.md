@@ -2466,3 +2466,13 @@ shorter, the rows below moving up. Match marks are computed for the visible page
 at rank time and when the page moves, and dropped with the launcher.
 
 Date: 2026-12-01 · Source: tests `the_launcher_box_is_the_panels_size`, `rows_caps_the_results_listed`, `a_one_mode_box_loses_the_tab_row`, `launcher_rows_mark_the_match`, `marks_follow_the_visible_page_only`
+
+### Without window pids, the managed window is the focused `alpheus` one
+
+On a compositor that names no window pids, `ours()` (`center/mod.rs`) takes the focused toplevel of the
+app id `alpheus`, so a window opened by the no-daemon fallback (`alone_argv`, same app id) could be
+taken for ours and closed or focused by a press. Accepted: Sway, Hyprland, niri and Mango all give
+pids, and a press then compares them with our terminal's. If it ever matters: give the fallback its own
+app id, or let `Close` require a pid match.
+
+Date: 2026-12-01 · Source: tests `a_window_with_a_foreign_pid_is_never_ours`, `without_pids_the_focused_one_of_two_windows_is_ours`
