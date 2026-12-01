@@ -350,7 +350,7 @@ fn dropping_the_glue_lets_the_terminal_run_on() {
 }
 
 #[test]
-fn the_press_compares_windows_with_our_childs_pid() {
+fn the_press_compares_windows_with_our_child_pid() {
     let mut rig = Rig::new("center-pid", Spawner::Detached);
     rig.press(&ask(None), None);
     rig.exec.children()[0].set_pid(100);
