@@ -96,15 +96,23 @@ fn sampler_sees_a_spin_in_this_process() {
 
 #[test]
 fn a_burst_just_over_the_spike_straddling_samples_is_seen() {
-    // 8.4 ms of run time (SPIKE is 8 ms) from t = 0.3 ms to 8.7 ms, read every millisecond: the
-    // first and last intervals are partly busy, each still over half. A burst of 4.4 ms read every
-    // 5 ms splits 2.4 + 2.4 and reads 0 (the old resolution; the second series below).
+    // SPIKE + 0.4 ms of run time, read every millisecond: the first interval is 0.7 ms busy, then
+    // whole busy intervals, the last one partly busy (0.7 ms again, SPIKE being whole
+    // milliseconds), each still over half. A burst of 4.4 ms read every 5 ms splits 2.4 + 2.4 and
+    // reads 0 (the old resolution; the second series below).
     let us = |n: u64| Duration::from_micros(n);
+    let total = SPIKE.as_micros() as u64 + 400;
+    let (first, full) = (700u64, (total - 700) / 1000);
     let mut s = vec![(us(0), 0u64)];
-    for i in 1..=9u64 {
-        s.push((us(1000 * i), if i < 9 { 700_000 + 1_000_000 * (i - 1) } else { 8_400_000 }));
+    let mut run = first;
+    s.push((us(1000), run * 1000));
+    for i in 2..=full + 1 {
+        run += 1000;
+        s.push((us(1000 * i), run * 1000));
     }
-    s.push((us(10_000), 8_400_000));
+    s.push((us(1000 * (full + 2)), total * 1000));
+    s.push((us(1000 * (full + 3)), total * 1000));
+    assert!(total - run < 1000 && total - run >= 500, "the last interval must be partly busy over half");
     assert!(longest_burst(&s) >= SPIKE, "{:?}", longest_burst(&s));
     let coarse = [(us(0), 0u64), (us(5000), 0), (us(10000), 2_400_000), (us(15000), 4_800_000), (us(20000), 4_800_000)];
     assert_eq!(longest_burst(&coarse), Duration::ZERO, "documents what a coarse interval loses");
