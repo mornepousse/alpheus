@@ -1118,8 +1118,8 @@ burst is what a person sees as a stutter, a total is only a regression guard.
   lost); a thread born during it counts from zero. For a process just spawned (the start) every
   thread counts from zero, so exec and the dynamic linker are inside the total.
 - **`SPIKE`.** One 60 Hz frame (16 ms) on the X230t, divided by `X230T_FACTOR` to be read on
-  pc-simu: 4 ms with the provisional factor 4 (Ryzen 9 5900X against an i5-3320M, one thread). The
-  factor stays provisional until the X230t itself is measured. A gesture whose burst is over the
+  pc-simu: 8 ms with the factor 2, measured on 2026-12-01 from Lot 1's two gestures (see below; Ryzen 9
+  5900X against an i5-3320M). The factor is confirmed on every gesture in Lot 6. A gesture whose burst is over the
   line fails, unless it is listed in `KNOWN_SPIKES` with the burst recorded (a ceiling of that
   figure plus 20 %): the list is the input of the hunt and shrinks to empty.
 - **Total CPU** of a gesture is budgeted at `max(2 x median, median + 20 ms)` of three release
@@ -1141,7 +1141,7 @@ yet):
 
 | # | Gesture | Total (ms) | Burst (ms) | Date |
 |---|---|---|---|---|
-| 1 | Daemon start, 3 outputs | 8.1-8.8 | 6.3-8.5 (over `SPIKE`, in `KNOWN_SPIKES`) | 2026-12-01 |
+| 1 | Daemon start, 3 outputs | 8.1-8.9 | 6.3-8.6 (over `SPIKE`, in `KNOWN_SPIKES`) | 2026-12-01 |
 | 2 | Launcher: open, typing on 2,000 lines, `:` emoji | - | - | |
 | 3 | Volume key held, OSD shown | - | - | |
 | 4 | Theme change, 3 outputs | 0.3-0.4 | 0.0 (none over 0.5 ms) | 2026-12-01 |
@@ -1151,3 +1151,22 @@ yet):
 | 8 | Super+X panel and the TUI, open | - | - | |
 | 9 | Wallpaper change, 4K image | - | - | |
 | 10 | hyprlock, lock and unlock | - | - | |
+
+### X230t factor, first measure (2026-12-01)
+
+The two gestures of Lot 1, release, three runs each, the same commit (d5736cd8), run on the
+X230t (i5-3320M, its own clone, test binary built there, isolated harness) and on pc-simu (Ryzen 9
+5900X). Median, then range, in ms:
+
+| Gesture | Measure | pc-simu | X230t | Ratio |
+|---|---|---|---|---|
+| Start, 3 outputs | total | 8.6 (8.4-8.7) | 14.1 (13.9-19.5) | 1.6 |
+| Start, 3 outputs | burst | 6.5 (6.3-7.7) | 7.3 (7.2-10.1) | 1.1 |
+| Theme change | total | 0.4 (0.3-0.4) | 1.1 (0.6-1.5) | 2.8 |
+| Theme change | burst | 0.0 | 0.9 (0.0-1.1) | - |
+
+`X230T_FACTOR` = the lowest whole number at or above the median of the three ratios (1.1, 1.6,
+2.8), so 2. The theme change is under 2 ms, so its ratio is noisy; the start's burst, the figure
+that matters, is only 1.1 times slower on the X230t (it is mostly waiting and memory, not
+arithmetic). On the X230t the start's burst (7.2-10.1 ms) is under one 16 ms frame. Lot 6 measures
+every gesture before the factor is final.

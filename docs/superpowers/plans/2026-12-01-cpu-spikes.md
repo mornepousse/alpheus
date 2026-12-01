@@ -46,6 +46,8 @@
 
   **Owner's call, 2026-12-01: calibrate on the X230t before Lot 2** ("pour bien tester sur une patate"). Its NixOS update is done; it is `mae@192.168.1.20`. The two gestures of Lot 1, three runs there, give a first measured `X230T_FACTOR` so Lots 2–3 record against it; Lot 6 still measures every gesture at the end.
 
+  Calibration done 2026-12-01: `X230T_FACTOR` = 2 (median ratio 1.6; start burst only 1.1x, theme change total 2.8x on under 2 ms). Figures in `docs/measurements.md`, section CPU, "X230t factor, first measure"; `SPIKE` is now 8 ms.
+
 ### Task 1: Move the shared gesture drivers into `tests/common` (move only)
 
 **Files:**

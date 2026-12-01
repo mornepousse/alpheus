@@ -9,11 +9,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-/// How many times slower the X230t's i5-3320M is than pc-simu's Ryzen 9 5900X on one thread.
-/// Provisional until the X230t is measured (spec "The X230t factor").
-pub const X230T_FACTOR: u32 = 4;
+/// How many times slower the X230t's i5-3320M is than pc-simu's Ryzen 9 5900X on this suite.
+/// Measured 2026-12-01 on Lot 1's two gestures, three runs each on both machines: median ratios
+/// 1.6 (start, total), 1.1 (start, burst), 2.8 (theme change, total; under 2 ms, noisy), so the
+/// median 1.6 rounds up to 2. Still to be confirmed on every gesture in Lot 6
+/// (`docs/measurements.md`, section CPU).
+pub const X230T_FACTOR: u32 = 2;
 
-/// A spike: one 60 Hz frame (16 ms) on the X230t, as pc-simu sees it. Provisional with the factor.
+/// A spike: one 60 Hz frame (16 ms) on the X230t, as pc-simu sees it. Follows the factor.
 pub const SPIKE: Duration = Duration::from_millis(16 / X230T_FACTOR as u64);
 
 /// How often the sampler reads. A burst crossing a sample boundary splits in two, and each half
