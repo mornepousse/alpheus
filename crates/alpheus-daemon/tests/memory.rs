@@ -3693,13 +3693,14 @@ fn small_features_cost_nothing_at_start() {
     assert!(wall <= base + 128, "{wall} KB vs {base} KB anonymous: more than 128 KB for an idle [wallpaper] — report, never raise");
 }
 
-/// One `--calc` cycle: open, `6*7` typed, closed by a typed Escape; the n-th of each. The open
-/// reading is taken while the box is still up (one wtype process keeps its virtual keyboard from the
-/// typing through the Escape, as in `launcher_open_close_cycles_no_growth`).
-fn calc_cycle(sway: &Sway, d: &Daemon, n: usize) -> u64 {
-    assert_eq!(launcher(sway, &Request::Calc), Reply::Done);
+/// One cycle of a launcher box with `typed` typed: open by `request`, the text typed, closed by a
+/// typed Escape; the n-th of each. The open reading is taken while the box is still up (one wtype
+/// process keeps its virtual keyboard from the typing through the Escape, as in
+/// `launcher_open_close_cycles_no_growth`).
+fn typed_cycle(sway: &Sway, d: &Daemon, n: usize, request: &Request, typed: &str) -> u64 {
+    assert_eq!(launcher(sway, request), Reply::Done);
     assert!(d.wait_for_count("launcher shown on", n, DELAY), "{:?}", d.log());
-    let typing = wtype_spawn(sway, &["-s", "300", "6*7", "-s", "3000", "-k", "Escape"]);
+    let typing = wtype_spawn(sway, &["-s", "300", typed, "-s", "3000", "-k", "Escape"]);
     std::thread::sleep(Duration::from_millis(1500));
     let open = d.pss_kb();
     assert_eq!(d.count("launcher closed ("), n - 1, "closed before the open reading: {:?}", d.log());
@@ -3707,6 +3708,42 @@ fn calc_cycle(sway: &Sway, d: &Daemon, n: usize) -> u64 {
     assert!(d.wait_for_count("launcher closed (escape)", n, DELAY), "{:?}", d.log());
     std::thread::sleep(Duration::from_secs(2));
     open
+}
+
+/// One launcher box's own bounds, KB: the warm-up's over cold (`None`: printed only), open over
+/// closed, closed again over closed.
+struct BoxBounds {
+    warm_up: Option<u64>,
+    open: u64,
+    again: u64,
+}
+
+/// A launcher box opened by `request` with `typed` typed, then closed (a typed Escape): the box's
+/// cost, and nothing kept once it is gone. The first open of any launcher box warms file-backed
+/// pages (code, fonts) and the glyph cache once (+0.4-0.7 MB, measured for a plain Toggle with the
+/// same typing too), so `closed` is read after one warm-up cycle; the first cycle's figures are
+/// printed.
+fn typed_box_pss(name: &str, label: &str, request: &Request, typed: &str, bounds: &BoxBounds) {
+    require_release(cfg!(debug_assertions));
+    let bus = PrivateBus::start(name);
+    let (sway, _hypr, d) = start_launcher(name, &bus, None, &many_apps(), None);
+    std::thread::sleep(Duration::from_secs(3));
+    let cold = d.pss_kb();
+    let first_open = typed_cycle(&sway, &d, 1, request, typed);
+    let closed = d.pss_kb();
+    let open = typed_cycle(&sway, &d, 2, request, typed);
+    let again = d.pss_kb();
+    eprintln!(
+        "{label} PSS (KB): cold {cold}, first open {first_open}, warmed closed {closed} (+{} the warm-up), open with {typed} {open} (+{}), closed again {again}",
+        closed.saturating_sub(cold),
+        open.saturating_sub(closed)
+    );
+    if let Some(max) = bounds.warm_up {
+        assert!(closed <= cold + max, "closed after the warm-up {closed} KB vs cold {cold} KB: more than {max} KB — report, never raise");
+    }
+    let cost = open.saturating_sub(closed);
+    assert!(cost <= bounds.open, "open costs {cost} KB > {} KB — report, never raise", bounds.open);
+    assert!(again <= closed + bounds.again, "closed again {again} KB vs {closed} KB before: more than {} KB kept", bounds.again);
 }
 
 /// `--calc` opened with `6*7` typed, then closed (a typed Escape): the box's
@@ -3717,23 +3754,7 @@ fn calc_cycle(sway: &Sway, d: &Daemon, n: usize) -> u64 {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn launcher_calc_pss_open_and_closed() {
-    require_release(cfg!(debug_assertions));
-    let bus = PrivateBus::start("calc-cost");
-    let (sway, _hypr, d) = start_launcher("calc-cost", &bus, None, &many_apps(), None);
-    std::thread::sleep(Duration::from_secs(3));
-    let cold = d.pss_kb();
-    let first_open = calc_cycle(&sway, &d, 1);
-    let closed = d.pss_kb();
-    let open = calc_cycle(&sway, &d, 2);
-    let again = d.pss_kb();
-    eprintln!(
-        "calculator PSS (KB): cold {cold}, first open {first_open}, warmed closed {closed} (+{} the warm-up), open with 6*7 {open} (+{}), closed again {again}",
-        closed.saturating_sub(cold),
-        open.saturating_sub(closed)
-    );
-    assert!(closed <= cold + 768, "closed after the warm-up {closed} KB vs cold {cold} KB: more than 768 KB — report, never raise");
-    assert!(open <= closed + 1536, "open costs {} KB > 1.5 MB — report, never raise", open.saturating_sub(closed));
-    assert!(again <= closed + 256, "closed again {again} KB vs {closed} KB before: more than 256 KB kept");
+    typed_box_pss("calc-cost", "calculator", &Request::Calc, "6*7", &BoxBounds { warm_up: Some(768), open: 1536, again: 256 });
 }
 
 /// A do-not-disturb with an end an hour away is one armed timer and nothing
@@ -3818,7 +3839,7 @@ fn notes_daemon(name: &str) -> (Sway, Daemon) {
 
 /// One `--notes` cycle: open, 2,000 characters typed, closed by a typed Escape; the n-th of each.
 /// The open reading is taken with the pad up and the text in it (one wtype process keeps its
-/// virtual keyboard through the Escape, as in `calc_cycle`). Returns the open reading.
+/// virtual keyboard through the Escape, as in `typed_cycle`). Returns the open reading.
 fn notes_cycle(sway: &Sway, d: &Daemon, n: usize) -> u64 {
     assert_eq!(launcher(sway, &Request::Notes), Reply::Done);
     assert!(d.wait_for_count("notes shown on", n, DELAY), "{:?}", d.log());
@@ -3934,43 +3955,12 @@ fn at_rest_no_wakeups_after_notes() {
     drop(typing);
 }
 
-/// One prefix cycle: open (`--toggle`), `:face` typed, closed by a typed Escape; the n-th of each.
-/// Returns the reading taken with the box open and the query typed (one wtype process, as in
-/// `calc_cycle`).
-fn prefix_cycle(sway: &Sway, d: &Daemon, n: usize) -> u64 {
-    assert_eq!(launcher(sway, &Request::Toggle), Reply::Done);
-    assert!(d.wait_for_count("launcher shown on", n, DELAY), "{:?}", d.log());
-    let typing = wtype_spawn(sway, &["-s", "300", ":face", "-s", "3000", "-k", "Escape"]);
-    std::thread::sleep(Duration::from_millis(1500));
-    let open = d.pss_kb();
-    assert_eq!(d.count("launcher closed ("), n - 1, "closed before the open reading: {:?}", d.log());
-    assert!(typing.wait().unwrap().success());
-    assert!(d.wait_for_count("launcher closed (escape)", n, DELAY), "{:?}", d.log());
-    std::thread::sleep(Duration::from_secs(2));
-    open
-}
-
 /// Launcher 2: the `:` prefix (the emoji table, 1,906 entries in the binary's read-only data) typed
 /// as `:face`, then closed. As for the calculator, `closed` is read after one warm-up cycle.
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn launcher_prefixes_pss_open_and_closed() {
-    require_release(cfg!(debug_assertions));
-    let bus = PrivateBus::start("prefix-cost");
-    let (sway, _hypr, d) = start_launcher("prefix-cost", &bus, None, &many_apps(), None);
-    std::thread::sleep(Duration::from_secs(3));
-    let cold = d.pss_kb();
-    let first_open = prefix_cycle(&sway, &d, 1);
-    let closed = d.pss_kb();
-    let open = prefix_cycle(&sway, &d, 2);
-    let again = d.pss_kb();
-    eprintln!(
-        "prefixes PSS (KB): cold {cold}, first open {first_open}, warmed closed {closed} (+{} the warm-up), open with :face {open} (+{}), closed again {again}",
-        closed.saturating_sub(cold),
-        open.saturating_sub(closed)
-    );
-    assert!(open <= closed + 1536, "open costs {} KB > 1.5 MB — report, never raise", open.saturating_sub(closed));
-    assert!(again <= closed + 256, "closed again {again} KB vs {closed} KB before: more than 256 KB kept");
+    typed_box_pss("prefix-cost", "prefixes", &Request::Toggle, ":face", &BoxBounds { warm_up: None, open: 1536, again: 256 });
 }
 
 /// Launcher 2: the window switcher with three windows, opened by `--windows` and stepped (a
