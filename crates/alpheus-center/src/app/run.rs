@@ -30,8 +30,8 @@ use crate::exec::SystemExecutor;
 use crate::external_tools::{self, CrosstermScreen, ProcessLauncher};
 use crate::theme::Theme;
 use crate::ui;
-pub use alpheus_common::paths::{config_dir, runtime_dir};
 use alpheus_common::center_control;
+pub use alpheus_common::paths::{config_dir, runtime_dir};
 use alpheus_common::shutdown::{SIGNAL_RECEIVED, STOP_REQUESTED, install_signals, watch};
 use ratatui::DefaultTerminal;
 use ratatui::crossterm::event::{self, DisableMouseCapture, EnableMouseCapture, Event};
@@ -42,6 +42,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, Instant};
+
+pub mod managed;
 
 /// Maximum time a system command gets before being killed.
 pub const TOOL_TIMEOUT: Duration = Duration::from_secs(2);
@@ -170,9 +172,7 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
             }
             managed = Some(value.to_string());
         } else {
-            return Err(format!(
-                "unknown option: \"{a}\" (usage: alpheus [--terminal] [--tab <name>] [--preset <slug> | --tool <name>])"
-            ));
+            return Err(format!("unknown option: \"{a}\" (usage: alpheus [--terminal] [--tab <name>] [--preset <slug> | --tool <name>])"));
         }
         i += 1;
     }
@@ -266,7 +266,9 @@ pub fn run(options: Options) -> io::Result<()> {
     let r = {
         let mut terminal = ratatui::init(); // also installs terminal restoration on panic
         let _cleanup = Cleanup { exec };
-        execute!(io::stdout(), EnableMouseCapture).and_then(|_| event_loop(&mut terminal, app, &tx, &rx, &*displays))
+        // A socket that cannot be bound leaves a window that works and is never asked anything.
+        let control = options.managed.as_deref().and_then(|t| managed::Control::bind(&center_control::dir(), t).ok());
+        execute!(io::stdout(), EnableMouseCapture).and_then(|_| event_loop(&mut terminal, app, options.tool, control, &tx, &rx, &*displays))
     }; // Cleanup runs here
     LOOP_DONE.store(true, Ordering::SeqCst);
     r
@@ -338,6 +340,8 @@ pub fn turn(
 struct TerminalFront<'a> {
     terminal: &'a mut DefaultTerminal,
     hits: ui::HitMap,
+    /// The daemon's control socket and busy lock, for a managed window.
+    control: Option<managed::Control>,
 }
 
 impl Front for TerminalFront<'_> {
@@ -348,7 +352,8 @@ impl Front for TerminalFront<'_> {
 
     fn tools(&mut self, app: &mut App) -> io::Result<bool> {
         if let Some(ext) = app.take_external() {
-            let r = external_tools::open(&mut CrosstermScreen, &mut ProcessLauncher, &app.external_argv(ext));
+            let argv = app.external_argv(ext);
+            let r = managed::while_busy(self.control.as_ref(), || external_tools::open(&mut CrosstermScreen, &mut ProcessLauncher, &argv));
             self.terminal.clear()?;
             app.external_done(ext, r, Instant::now());
             return Ok(true);
@@ -358,7 +363,9 @@ impl Front for TerminalFront<'_> {
             // on the terminal it is given.
             let argv = App::system_unit_argv(&job);
             let intro = App::system_unit_intro(&job);
-            let r = external_tools::open_noticed(&mut CrosstermScreen, &mut ProcessLauncher, &argv, &intro);
+            let r = managed::while_busy(self.control.as_ref(), || {
+                external_tools::open_noticed(&mut CrosstermScreen, &mut ProcessLauncher, &argv, &intro)
+            });
             self.terminal.clear()?;
             app.system_unit_done(&job, r, Instant::now());
             return Ok(true);
@@ -375,6 +382,9 @@ impl Front for TerminalFront<'_> {
                 _ => {} // resize: redrawn on the next turn
             }
         }
+        if let Some(c) = &self.control {
+            c.serve(app, Instant::now());
+        }
         Ok(())
     }
 }
@@ -384,11 +394,14 @@ impl Front for TerminalFront<'_> {
 fn event_loop(
     terminal: &mut DefaultTerminal,
     mut app: App,
+    tool: Option<External>,
+    control: Option<managed::Control>,
     tx: &Sender<Request>,
     rx: &Receiver<Update>,
     displays: &dyn Displays,
 ) -> io::Result<()> {
-    let mut front = TerminalFront { terminal, hits: ui::HitMap::default() };
+    let mut front = TerminalFront { terminal, hits: ui::HitMap::default(), control };
+    managed::start_tool(&mut front, &mut app, tool, Instant::now())?;
     while turn(&mut front, &mut app, &STOP_REQUESTED, tx, rx, displays)? == Flow::Continue {}
     Ok(()) // the Cleanup guard restores the terminal and kills the tools
 }
