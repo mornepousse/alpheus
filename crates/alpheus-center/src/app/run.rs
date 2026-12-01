@@ -110,7 +110,7 @@ pub struct Options {
     pub tab: Tab,
     /// The Diag tab's preset to open on startup (`--preset <slug>`, only with `--tab diagnostics`).
     pub preset: Option<Preset>,
-    /// The tool to run before the first draw (`--tool <mixer|network|bluetooth>`).
+    /// The tool to run before the first draw (`--tool <mixer|network|bluetooth|connections>`).
     pub tool: Option<External>,
     /// The token of the window the daemon manages (`--managed <token>`, internal): it names the
     /// control socket and the busy lock this process serves.
@@ -353,6 +353,7 @@ impl Front for TerminalFront<'_> {
     fn tools(&mut self, app: &mut App) -> io::Result<bool> {
         if let Some(ext) = app.take_external() {
             let argv = app.external_argv(ext);
+            // The `while_busy` wrapping is not covered by a test: it needs this real front.
             let r = managed::while_busy(self.control.as_ref(), || external_tools::open(&mut CrosstermScreen, &mut ProcessLauncher, &argv));
             self.terminal.clear()?;
             app.external_done(ext, r, Instant::now());
@@ -363,6 +364,7 @@ impl Front for TerminalFront<'_> {
             // on the terminal it is given.
             let argv = App::system_unit_argv(&job);
             let intro = App::system_unit_intro(&job);
+            // Same: the `while_busy` wrapping is not covered by a test.
             let r = managed::while_busy(self.control.as_ref(), || {
                 external_tools::open_noticed(&mut CrosstermScreen, &mut ProcessLauncher, &argv, &intro)
             });
@@ -401,9 +403,8 @@ fn event_loop(
     displays: &dyn Displays,
 ) -> io::Result<()> {
     let mut front = TerminalFront { terminal, hits: ui::HitMap::default(), control };
-    managed::start_tool(&mut front, &mut app, tool, Instant::now())?;
-    while turn(&mut front, &mut app, &STOP_REQUESTED, tx, rx, displays)? == Flow::Continue {}
-    Ok(()) // the Cleanup guard restores the terminal and kills the tools
+    managed::run_loop(&mut front, &mut app, tool, &STOP_REQUESTED, tx, rx, displays)
+    // (the Cleanup guard restores the terminal and kills the tools)
 }
 
 #[cfg(test)]

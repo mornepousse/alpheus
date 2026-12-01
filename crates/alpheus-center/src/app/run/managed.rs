@@ -11,14 +11,18 @@
 //!
 //! See: docs/features/control-center.md, docs/decisions.md.
 
-use super::Front;
+use super::{Flow, Front};
 use crate::app::App;
 use crate::app::action::{External, Tab};
+use crate::app::worker::{Request, Update};
+use crate::backends::Displays;
 use crate::diagnostics::query::Preset;
 use alpheus_common::center_control::{Busy, Server, Show};
 use alpheus_common::launcher_ipc::CenterThen;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::sync::mpsc::{Receiver, Sender};
 use std::time::Instant;
 
 /// What follows the tab of a request.
@@ -68,6 +72,22 @@ pub fn start_tool(front: &mut impl Front, app: &mut App, tool: Option<External>,
         app.show(tool.tab(), Some(Then::Tool(tool)), now);
         front.tools(app)?;
     }
+    Ok(())
+}
+
+/// The loop of a window: the `--tool` tool first (before anything is drawn), then the turns until
+/// one says `Done`.
+pub fn run_loop(
+    front: &mut impl Front,
+    app: &mut App,
+    tool: Option<External>,
+    stop: &AtomicBool,
+    tx: &Sender<Request>,
+    rx: &Receiver<Update>,
+    displays: &dyn Displays,
+) -> io::Result<()> {
+    start_tool(front, app, tool, Instant::now())?;
+    while super::turn(front, app, stop, tx, rx, displays)? == Flow::Continue {}
     Ok(())
 }
 

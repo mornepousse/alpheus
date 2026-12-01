@@ -6,6 +6,7 @@ use alpheus_common::center_control::{self, Show};
 use alpheus_common::temp_path::TempPath;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::AtomicBool;
 
 fn show(tab: &str, then: Option<CenterThen>) -> Show {
     Show { tab: tab.into(), then }
@@ -69,7 +70,7 @@ fn a_request_on_the_socket_is_applied_by_serve() {
     assert_eq!(a.tab, Tab::Bluetooth);
 }
 
-/// What a front was asked, in order.
+/// What a front was asked, in order; it quits at its first wait.
 struct Probe(Rc<RefCell<Vec<&'static str>>>);
 
 impl Front for Probe {
@@ -81,25 +82,32 @@ impl Front for Probe {
         self.0.borrow_mut().push("tools");
         Ok(app.take_external().is_some())
     }
-    fn wait(&mut self, _: &mut App) -> io::Result<()> {
+    fn wait(&mut self, app: &mut App) -> io::Result<()> {
+        app.should_quit = true;
         Ok(())
     }
 }
 
 #[test]
 fn a_start_tool_runs_before_the_first_draw() {
-    for (tool, tab) in [(External::Mixer, Tab::Sound), (External::Network, Tab::Network), (External::Bluetooth, Tab::Bluetooth)] {
+    use crate::app::testing::FakeDisplays;
+    use std::sync::mpsc::channel;
+    let run = |tool: Option<External>| {
         let log = Rc::default();
+        let (tx, _sent) = channel();
+        let (_up, rx) = channel();
         let mut a = ready_app();
-        start_tool(&mut Probe(Rc::clone(&log)), &mut a, Some(tool), Instant::now()).unwrap();
-        let mut front = Probe(Rc::clone(&log));
-        front.draw(&a).unwrap();
-        assert_eq!(*log.borrow(), ["tools", "draw"], "{tool:?}");
-        assert_eq!(a.tab, tab);
+        let stop = AtomicBool::new(false);
+        run_loop(&mut Probe(Rc::clone(&log)), &mut a, tool, &stop, &tx, &rx, &FakeDisplays::default()).unwrap();
+        let seen = log.borrow().clone();
+        (seen, a.tab)
+    };
+    for (tool, tab) in [(External::Mixer, Tab::Sound), (External::Network, Tab::Network), (External::Bluetooth, Tab::Bluetooth)] {
+        let (seen, at) = run(Some(tool));
+        assert_eq!(seen[..2], ["tools", "draw"], "{tool:?}: {seen:?}");
+        assert_eq!(at, tab);
     }
-    let log = Rc::default();
-    start_tool(&mut Probe(Rc::clone(&log)), &mut ready_app(), None, Instant::now()).unwrap();
-    assert!(log.borrow().is_empty(), "no tool, nothing asked");
+    assert_eq!(run(None).0[0], "draw", "no tool, the first thing is the draw");
 }
 
 struct NoScreen;
