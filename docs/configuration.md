@@ -283,9 +283,9 @@ See [the on-screen display](features/osd.md).
 | `logout` | command | `[]` | same | Log out; empty by default, so it shows only once you set it. |
 | `reboot` | command | `["systemctl", "reboot"]` | same | Reboot (asks once more). |
 | `poweroff` | command | `["systemctl", "poweroff"]` | same | Power off (asks once more). |
-| `wifi_more` | command | launcher.toml's `terminal` + `nmtui` | same | `More…` in the Wi-Fi detail; absent: the default; `[]` hides it. |
-| `vpn_more` | command | launcher.toml's `terminal` + `nmtui-edit` | same | `More…` in the VPN detail; absent: the default; `[]` hides it. |
-| `mixer` | command | launcher.toml's `terminal` + `wiremix` | same | `Mixer…` under the microphone; absent: the default (not checked against `$PATH`: without wiremix its terminal closes at once); `[]` hides it. |
+| `wifi_more` | command | absent: the managed window on the network tool | same | `More…` in the Wi-Fi detail; set: run as given; `[]` hides it. |
+| `vpn_more` | command | absent: the managed window on the connection editor | same | `More…` in the VPN detail; set: run as given; `[]` hides it. |
+| `mixer` | command | absent: the managed window on the mixer (`[commands] mixer`) | same | `Mixer…` under the microphone; set: run as given; `[]` hides it. |
 | `dnd_until` | string `HH:MM` | `"08:00"` | a local time 0:00 to 23:59 | The do-not-disturb detail's "Until" entry (tomorrow if already past). |
 | `kbd_backlight` | bool | `true` | | The keyboard backlight row; still hidden without a `*::kbd_backlight` LED. `false`: nothing is read when the panel opens. |
 | `kbd_backlight_dir` | path | `"/sys/class/leds"` | absolute | Where LEDs are listed; read when the panel opens (and 150 ms after its command), never written. |
@@ -531,9 +531,9 @@ lock = ["loginctl", "lock-session"]        # session buttons and the ⏻ menu's 
 logout = []
 reboot = ["systemctl", "reboot"]           # reboot and power off ask once more
 poweroff = ["systemctl", "poweroff"]
-# wifi_more = ["foot", "-e", "nmtui"]      # More… in the Wi-Fi detail; absent (the default): launcher.toml's terminal, then nmtui; [] hides it
-# vpn_more = ["foot", "-e", "nmtui-edit"]  # More… in the VPN detail; absent (the default): launcher.toml's terminal, then nmtui-edit; [] hides it
-# mixer = ["foot", "-e", "wiremix"]        # Mixer… under the microphone; absent (the default): launcher.toml's terminal, then wiremix; [] hides it
+# wifi_more = ["foot", "-e", "nmtui"]      # More… in the Wi-Fi detail; absent (the default): the managed window on the network tool; [] hides it
+# vpn_more = ["foot", "-e", "nmtui-edit"]  # More… in the VPN detail; absent (the default): the managed window on the connection editor; [] hides it
+# mixer = ["foot", "-e", "wiremix"]        # Mixer… under the microphone; absent (the default): the managed window on the mixer; [] hides it
 dnd_until = "08:00"                         # the do-not-disturb detail's "Until" entry, HH:MM (local time, tomorrow if past)
 kbd_backlight = true                        # the keyboard backlight row (hidden without a *::kbd_backlight LED); false: nothing read
 kbd_backlight_dir = "/sys/class/leds"       # where LEDs are listed (absolute); read when the panel opens, never written

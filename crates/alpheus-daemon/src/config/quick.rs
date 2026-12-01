@@ -33,15 +33,14 @@ pub struct QuickConfig {
     pub reboot: Vec<String>,
     pub poweroff: Vec<String>,
     /// The Wi-Fi detail's `More…`, run as given: enterprise Wi-Fi, hidden
-    /// networks, VPN, hotspot. None: absent from bar.toml, resolved at load time
-    /// (`resolve_wifi_more`); an empty list hides the row.
+    /// networks, VPN, hotspot. None: absent from bar.toml, the managed window on the network
+    /// tool (`quick/more.rs`); an empty list hides the row.
     pub wifi_more: Option<Vec<String>>,
     /// The VPN detail's `More…`, run as given: editing a profile, a secret. None:
-    /// absent from bar.toml, resolved at load time (`resolve_vpn_more`); an empty list hides the row.
+    /// absent from bar.toml, the managed window on the connection editor; an empty list hides the row.
     pub vpn_more: Option<Vec<String>>,
-    /// The `Mixer…` row, run as given. None: absent from bar.toml, resolved at load time
-    /// (`resolve_mixer`; an unresolved config, a test's default, shows no row); an empty list
-    /// hides the row.
+    /// The `Mixer…` row, run as given. None: absent from bar.toml, the managed window on the
+    /// mixer; an empty list hides the row.
     pub mixer: Option<Vec<String>>,
     /// The do-not-disturb detail's "Until" entry, `HH:MM` (local time).
     pub dnd_until: String,
@@ -88,35 +87,6 @@ impl Default for QuickConfig {
             rfkill_dir: PathBuf::from("/sys/class/rfkill"),
         }
     }
-}
-
-/// `[quick] wifi_more` absent from bar.toml: the launcher's terminal (launcher.toml's `terminal`),
-/// then "nmtui". Given (even empty): kept as is.
-pub fn resolve_wifi_more(q: &mut QuickConfig, terminal: &[String]) {
-    if q.wifi_more.is_none() {
-        q.wifi_more = Some(in_terminal(terminal, "nmtui"));
-    }
-}
-
-/// `[quick] vpn_more` absent from bar.toml: the launcher's terminal, then "nmtui-edit". Given (even
-/// empty): kept as is.
-pub fn resolve_vpn_more(q: &mut QuickConfig, terminal: &[String]) {
-    if q.vpn_more.is_none() {
-        q.vpn_more = Some(in_terminal(terminal, "nmtui-edit"));
-    }
-}
-
-/// `[quick] mixer` absent from bar.toml: the launcher's terminal, then "wiremix". Given (even
-/// empty): kept as is. Not looked up on `$PATH`: the panel has no such lookup, and a missing
-/// wiremix is a terminal that closes at once.
-pub fn resolve_mixer(q: &mut QuickConfig, terminal: &[String]) {
-    if q.mixer.is_none() {
-        q.mixer = Some(in_terminal(terminal, "wiremix"));
-    }
-}
-
-fn in_terminal(terminal: &[String], program: &str) -> Vec<String> {
-    terminal.iter().cloned().chain(std::iter::once(program.to_string())).collect()
 }
 
 /// A toggle's `state`, read.

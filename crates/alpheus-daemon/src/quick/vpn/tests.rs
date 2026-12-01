@@ -360,13 +360,13 @@ fn the_detail_lines_are_the_header_the_profiles_and_more() {
     );
     assert_eq!(
         v.lines(&QuickConfig::default()),
-        [VpnHeader, Separator, VpnProfile(0), VpnProfile(1), VpnProfile(2)],
-        "unresolved: no More…"
+        [VpnHeader, Separator, VpnProfile(0), VpnProfile(1), VpnProfile(2), Separator, VpnMore],
+        "unset: More… opens the managed window"
     );
     let hidden = QuickConfig { vpn_more: Some(vec![]), ..QuickConfig::default() };
     assert_eq!(v.lines(&hidden).last(), Some(&VpnProfile(2)), "[]: no More…, no separator");
-    assert_eq!(more(&config()), ["fake-vpn-more"]);
-    assert!(more(&QuickConfig::default()).is_empty());
+    assert!(crate::quick::more::vpn(&config()).shown());
+    assert!(!crate::quick::more::vpn(&hidden).shown());
     // The rows as drawn: ● on the activated one, the glyph by kind.
     assert_eq!(row(&v, VpnProfile(0), false).text().trim_end(), format!(" ● {WIREGUARD} WG-Test"));
     assert_eq!(row(&v, VpnProfile(1), false).text().trim_end(), format!("   {} VPN-Test-1", crate::segments::VPN));

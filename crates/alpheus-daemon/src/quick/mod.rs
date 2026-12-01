@@ -13,7 +13,7 @@
 //! and `wifi.rs`, `bt.rs`, `vpn.rs`, `dnd.rs` and `shield.rs` are the lists with a detail: each
 //! is its own struct with its own state, rows, keys and safety rules. This file only hands such a
 //! list its turn (`Row`, `ROWS`, `Line`, `lines`, `selected_line`, `key`, `press`, `fit`) and
-//! gives it the helpers they share (`nav`, `moved`, `run`, `run_and_close`, `argv`, `FAILED_SHOWN`,
+//! gives it the helpers they share (`nav`, `moved`, `run`, `argv`, `FAILED_SHOWN`,
 //! the tags, and `text_row` and `note_row` from `draw.rs`, re-exported here).
 //!
 //! Never:
@@ -57,6 +57,7 @@ pub use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Se
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentId, AgentRequest};
 use crate::state::{Bar, Feed};
 use crate::system::{BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState};
+use alpheus_common::launcher_ipc::CenterAsk;
 pub use draw::rows;
 pub use rows::{Line, Row, lines, shown};
 use rows::{ROWS, present};
@@ -250,6 +251,9 @@ pub enum QuickAction {
         argv: Vec<String>,
         what: String,
     },
+    /// `More…` and `Mixer…` left unset: the managed window on a tab and tool (`App::center_verb`),
+    /// then the panel closes.
+    Center(CenterAsk),
     /// A session button: spawn, then close the panel.
     RunAndClose {
         argv: Vec<String>,
@@ -445,12 +449,6 @@ fn bar_value(col: u16) -> Option<u8> {
     }
     // Cell 0 of the bar is 1/22 of the way: 4 %, the last cell 100 %.
     Some(((u32::from(col - BAR_START) + 1) * 100 / u32::from(BAR)) as u8)
-}
-
-/// A configured command (`More…`, `Mixer…`) run as given, then the panel closes; nothing when it
-/// is empty. Its argv never reaches the log, only `what`.
-pub(crate) fn run_and_close(argv: &[String], what: &str) -> QuickAction {
-    if argv.is_empty() { QuickAction::Nothing } else { QuickAction::RunAndClose { argv: argv.to_vec(), what: what.into() } }
 }
 
 /// Enter or a click on the profile: the next one the daemon offers, wrapping.
@@ -956,6 +954,7 @@ pub mod dnd;
 mod draw;
 mod follow;
 mod keys;
+pub mod more;
 mod rows;
 pub mod secret;
 pub mod shield;

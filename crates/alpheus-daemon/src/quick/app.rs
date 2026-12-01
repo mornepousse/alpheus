@@ -664,6 +664,7 @@ impl App {
                 self.quick_spawn(&argv, &what);
                 self.quick_refresh();
             }
+            QuickAction::Center(ask) => self.quick_center(ask),
             QuickAction::RunAndClose { argv, what } => {
                 self.quick_spawn(&argv, &what);
                 self.popup_close(PopupClose::Activated);
@@ -683,9 +684,8 @@ impl App {
                 self.set_dnd(on);
                 log(&format!("quick: do not disturb {}", if on { "on" } else { "off" }));
             }
-            // Shield mode (shield/app.rs): a switch or an allow. A switch changes the view, and its
-            // publish repaints the panel (the row says `…`); an allow or a refusal changes only the
-            // panel's own state, repainted here: one paint either way.
+            // Shield mode (shield/app.rs): a switch repaints through its publish (the row says `…`); an
+            // allow or a refusal changes only the panel's own state, repainted here: one paint either way.
             QuickAction::Shield(ask) => {
                 let before = self.bar.shield;
                 self.shield_ask(ask);

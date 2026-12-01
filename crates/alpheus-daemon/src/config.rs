@@ -83,9 +83,9 @@
 //! logout = []
 //! reboot = ["systemctl", "reboot"]                          # reboot and poweroff ask once more first
 //! poweroff = ["systemctl", "poweroff"]
-//! wifi_more = ["foot", "-e", "nmtui"]                       # More… in the Wi-Fi detail; absent: launcher.toml's terminal then nmtui; [] hides it
-//! vpn_more = ["foot", "-e", "nmtui-edit"]                   # More… in the VPN detail; absent: launcher.toml's terminal, then nmtui-edit; [] hides it
-//! mixer = ["foot", "-e", "wiremix"]                        # Mixer… in the panel; absent: launcher.toml's terminal then wiremix; [] hides it
+//! wifi_more = ["foot", "-e", "nmtui"]                       # More… in the Wi-Fi detail; absent: the managed window on the network tool; [] hides it
+//! vpn_more = ["foot", "-e", "nmtui-edit"]                   # More… in the VPN detail; absent: the managed window on the connection editor; [] hides it
+//! mixer = ["foot", "-e", "wiremix"]                        # Mixer… in the panel; absent: the managed window on the mixer; [] hides it
 //! dnd_until = "08:00"                                       # the do-not-disturb detail's "Until" entry, HH:MM
 //! kbd_backlight = true                                      # the keyboard backlight row (hidden without a *::kbd_backlight LED); false: nothing read
 //! kbd_backlight_dir = "/sys/class/leds"                     # where LEDs are listed (an absolute path); read when the panel opens, never written

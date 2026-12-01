@@ -115,7 +115,7 @@ impl Quick {
             (Row::Vpn, Key::Char(' ')) => self.vpn.toggle(now),
             (Row::Vpn, Key::Enter | Key::Right) => self.open_vpn(live),
             (Row::Mic, Key::Char(' ') | Key::Enter) => run(&["wpctl", "set-mute", SOURCE, "toggle"], "microphone mute"),
-            (Row::Mixer, Key::Char(' ') | Key::Enter) => run_and_close(live.config.mixer.as_deref().unwrap_or(&[]), "mixer"),
+            (Row::Mixer, Key::Char(' ') | Key::Enter) => more::mixer(live.config).action("mixer"),
             (Row::Shield, Key::Char(' ')) => match live.shield {
                 Some(v) if v.state.is_some() && !v.switching => QuickAction::Shield(ShieldAsk::Toggle),
                 _ => QuickAction::Nothing,

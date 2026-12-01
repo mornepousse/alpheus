@@ -530,21 +530,15 @@ fn osd_refused_with_reason() {
     assert!(w.is_some_and(|w| w.contains("bar.toml invalid") && w.contains("osd.width")));
 }
 
-/// `wifi_more` as given; absent, resolved at load time from the launcher's
-/// terminal; an explicit empty list hides `More…` and is never replaced.
+/// `wifi_more` as given; absent, left `None` (the managed window); an explicit empty list hides
+/// `More…`.
 #[test]
 fn wifi_more_is_read_checked_and_resolved() {
-    assert_eq!(QuickConfig::default().wifi_more, None, "absent: resolved at load time");
+    assert_eq!(QuickConfig::default().wifi_more, None, "absent: the managed window");
     let c = BarConfig::from_text("[quick]\nwifi_more = [\"foot\", \"-e\", \"nmtui\"]\n").unwrap();
     assert_eq!(c.quick.wifi_more, Some(vec!["foot".to_string(), "-e".into(), "nmtui".into()]));
     let hidden = BarConfig::from_text("[quick]\nwifi_more = []\n").unwrap();
     assert_eq!(hidden.quick.wifi_more, Some(vec![]), "an explicit empty list");
-    let mut q = QuickConfig::default();
-    resolve_wifi_more(&mut q, &["alacritty".to_string(), "-e".into()]);
-    assert_eq!(q.wifi_more, Some(vec!["alacritty".to_string(), "-e".into(), "nmtui".into()]));
-    let mut kept = hidden.quick.clone();
-    resolve_wifi_more(&mut kept, &["foot".to_string()]);
-    assert_eq!(kept.wifi_more, Some(vec![]), "given: never replaced");
     for (t, want) in [
         ("[quick]\nwifi_more = [\" \"]", "quick.wifi_more: the program is blank"),
         ("[quick]\nwifi_more = [\"foot\", \"a\\u0000b\"]", "quick.wifi_more: an argument holds a NUL"),
@@ -555,22 +549,14 @@ fn wifi_more_is_read_checked_and_resolved() {
     assert!(BarConfig::from_text("[quick]\nwifi_mor = []").unwrap_err().contains("wifi_mor"), "unknown key refused");
 }
 
-/// `vpn_more` is read as `wifi_more` is, its default the launcher's terminal then
-/// `nmtui-edit`.
+/// `vpn_more` is read as `wifi_more` is.
 #[test]
 fn vpn_more_is_read_checked_and_resolved() {
-    assert_eq!(QuickConfig::default().vpn_more, None, "absent: resolved at load time");
+    assert_eq!(QuickConfig::default().vpn_more, None, "absent: the managed window");
     let c = BarConfig::from_text("[quick]\nvpn_more = [\"foot\", \"-e\", \"nmtui-edit\"]\n").unwrap();
     assert_eq!(c.quick.vpn_more, Some(vec!["foot".to_string(), "-e".into(), "nmtui-edit".into()]));
     let hidden = BarConfig::from_text("[quick]\nvpn_more = []\n").unwrap();
     assert_eq!(hidden.quick.vpn_more, Some(vec![]), "an explicit empty list");
-    let mut q = QuickConfig::default();
-    resolve_vpn_more(&mut q, &["alacritty".to_string(), "-e".into()]);
-    assert_eq!(q.vpn_more, Some(vec!["alacritty".to_string(), "-e".into(), "nmtui-edit".into()]));
-    assert_eq!(q.wifi_more, None, "the other default is its own");
-    let mut kept = hidden.quick.clone();
-    resolve_vpn_more(&mut kept, &["foot".to_string()]);
-    assert_eq!(kept.vpn_more, Some(vec![]), "given: never replaced");
     for (t, want) in [
         ("[quick]\nvpn_more = [\" \"]", "quick.vpn_more: the program is blank"),
         ("[quick]\nvpn_more = [\"foot\", \"a\\u0000b\"]", "quick.vpn_more: an argument holds a NUL"),
@@ -581,22 +567,14 @@ fn vpn_more_is_read_checked_and_resolved() {
     assert!(BarConfig::from_text("[quick]\nvpn_mor = []").unwrap_err().contains("vpn_mor"), "unknown key refused");
 }
 
-/// `mixer` is read as `wifi_more` is: as given, absent resolved at load time from the launcher's
-/// terminal then wiremix, `[]` hides the row and is never replaced.
+/// `mixer` is read as `wifi_more` is: as given, absent `None`, `[]` hides the row.
 #[test]
 fn mixer_is_read_checked_and_resolved() {
-    assert_eq!(QuickConfig::default().mixer, None, "absent: resolved at load time");
+    assert_eq!(QuickConfig::default().mixer, None, "absent: the managed window");
     let c = BarConfig::from_text("[quick]\nmixer = [\"foot\", \"-e\", \"wiremix\"]\n").unwrap();
     assert_eq!(c.quick.mixer, Some(vec!["foot".to_string(), "-e".into(), "wiremix".into()]));
     let hidden = BarConfig::from_text("[quick]\nmixer = []\n").unwrap();
     assert_eq!(hidden.quick.mixer, Some(vec![]));
-    let mut q = QuickConfig::default();
-    resolve_mixer(&mut q, &["alacritty".to_string(), "-e".into()]);
-    assert_eq!(q.mixer, Some(vec!["alacritty".to_string(), "-e".into(), "wiremix".into()]));
-    assert_eq!(q.wifi_more, None, "the other default is its own");
-    let mut kept = hidden.quick.clone();
-    resolve_mixer(&mut kept, &["foot".to_string()]);
-    assert_eq!(kept.mixer, Some(vec![]), "given: never replaced");
     for (t, want) in [
         ("[quick]\nmixer = [\" \"]", "quick.mixer: the program is blank"),
         ("[quick]\nmixer = [\"foot\", \"a\\u0000b\"]", "quick.mixer: an argument holds a NUL"),

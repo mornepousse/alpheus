@@ -173,8 +173,8 @@ The daemon focuses the window through the `focus` command of `launcher.toml` (`w
 | `tools-menu "Garder éveillé"` | the TUI's "Keep awake" | no | toggles keep-awake; alpheus reads the state from the flag file `$XDG_RUNTIME_DIR/garder-eveille`, which the script must create or remove (names kept as the author's contract) |
 | `wpctl`, `nmcli`, `bluetoothctl`, `brightnessctl`, `powerprofilesctl` | the TUI's tabs | no | the stock tools |
 | `wiremix`, `nmtui`, `bluetui` | the TUI, to open a full tool | yes: `[commands] mixer`, `network`, `bluetooth` in `config.toml` | an interactive terminal program |
-| `foot -e wiremix` | the quick panel's "Mixer…" | yes: `[quick] mixer` | a terminal command; the default is shown even without wiremix installed |
-| `foot -e nmtui` | the quick panel's Wi-Fi "More…" | yes: `[quick] wifi_more` | a terminal command |
+| `wiremix` in the managed window | the quick panel's "Mixer…" | yes: `[quick] mixer` (run as given) | the default opens the managed window on the mixer |
+| `nmtui` in the managed window | the quick panel's Wi-Fi "More…" | yes: `[quick] wifi_more` (run as given) | the default opens the managed window on the network tool |
 | `[[sources]]` `list` / `run` | the launcher's command sources | yes: `launcher.toml` | `list` prints one entry per line within 1 s; `run` receives the chosen line as `{line}` |
 
 The TUI hard-wires `shell-ctl` and `tools-menu` today; making them
