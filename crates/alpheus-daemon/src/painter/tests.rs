@@ -1049,6 +1049,7 @@ fn underline_paints_blocks_a_bottom_line_and_the_active_underline() {
         // Under the module colours, a block with a hue is underlined in it; one without is not.
         for mc in [ModuleColors::Icons, ModuleColors::Full, ModuleColors::Pills] {
             let bg = Background { module_colors: mc, ..bg };
+            px.fill(0x33);
             p.paint_bar(&grid, &pal, &bg, &mut px, w, h, scale);
             assert!(px.chunks(4).all(|c| c[3] == 0xff), "{mc:?}: a transparent pixel left, scale {scale}");
             assert_eq!(rgba(&px, w, mid(8.0), h - 2 * s), opaque(pal.hues.blue), "{mc:?}: the status block's blue");
