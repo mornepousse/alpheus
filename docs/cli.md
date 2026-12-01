@@ -28,7 +28,7 @@ so the control center still opens; a daemon that did not answer in time is not r
 opened the window): `alpheus: the daemon did not open the control center` on standard error and
 exit code 1.
 
-`--tool <mixer|network|bluetooth>` runs that tool in the window at once, on its tab; it cannot go
+`--tool <mixer|network|bluetooth|connections>` runs that tool in the window at once, on its tab; it cannot go
 with `--preset`. `--managed <token>` is internal: the daemon passes the token of the window it
 started, and only a process started with it serves the window's control socket.
 

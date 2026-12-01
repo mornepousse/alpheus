@@ -38,14 +38,22 @@ fn terminal_flag_or_tty_runs_here() {
 
 #[test]
 fn ask_of_maps_tab_preset_and_tool() {
-    let ask = |a: &[&str]| ask_of(&cli(a).options);
+    let ask = |a: &[&str]| ask_of(&cli(a).options, tab_given(&args(a)));
     assert_eq!(ask(&[]), CenterAsk { tab: None, then: None });
     assert_eq!(ask(&["--tab", "sound"]), CenterAsk { tab: Some("sound".into()), then: None });
+    // A tab given is sent even when it is Home: the press switches, it is not a toggle.
+    assert_eq!(ask(&["--tab", "home"]), CenterAsk { tab: Some("home".into()), then: None });
+    assert_eq!(ask(&["--tab=home"]), CenterAsk { tab: Some("home".into()), then: None });
     assert_eq!(
         ask(&["--tab", "network", "--tool", "network"]),
         CenterAsk { tab: Some("network".into()), then: Some(CenterThen::Tool("network".into())) }
     );
-    assert_eq!(ask(&["--tool", "mixer"]), CenterAsk { tab: None, then: Some(CenterThen::Tool("mixer".into())) });
+    // The wire has no `then` without a tab: a tool brings its own.
+    assert_eq!(ask(&["--tool", "mixer"]), CenterAsk { tab: Some("sound".into()), then: Some(CenterThen::Tool("mixer".into())) });
+    assert_eq!(
+        ask(&["--tool", "connections"]),
+        CenterAsk { tab: Some("network".into()), then: Some(CenterThen::Tool("connections".into())) }
+    );
     assert_eq!(
         ask(&["--tab", "diag", "--preset", "usb"]),
         CenterAsk { tab: Some("diagnostics".into()), then: Some(CenterThen::Preset("usb".into())) }
@@ -55,9 +63,35 @@ fn ask_of_maps_tab_preset_and_tool() {
 }
 
 #[test]
+fn every_ask_survives_the_wire() {
+    use alpheus_common::launcher_ipc::{Request, RequestDecoder, encode_request};
+    for a in [&[][..], &["--tab", "home"], &["--tool", "mixer"], &["--tool", "bluetooth"], &["--tab", "diag", "--preset", "usb"]] {
+        let ask = ask_of(&cli(a).options, tab_given(&args(a)));
+        let bytes = encode_request(&Request::Center(ask.clone()));
+        let mut d = RequestDecoder::new();
+        let got = d.feed(&bytes).unwrap_or_else(|e| panic!("{a:?}: {e:?}"));
+        assert_eq!(got, Some(Request::Center(ask)), "{a:?}");
+    }
+}
+
+#[test]
+fn only_an_old_daemon_s_refusal_starts_the_terminal_alone() {
+    let refused = |m: &str| outcome(Ok(Reply::Error(m.into())));
+    assert_eq!(refused("malformed request: unknown request \"center\""), Outcome::Alone);
+    assert_eq!(refused("not a launcher request"), Outcome::Alone);
+    assert_eq!(refused("malformed request: bad center word \"x\""), Outcome::Failed);
+}
+
+#[test]
 fn no_daemon_starts_the_terminal_itself() {
     let argv = alone_argv(&Terminals::default(), &args(&["--tab", "sound"]));
     assert_eq!(argv, ["foot", "--app-id=alpheus", "-e", "alpheus", "--terminal", "--tab", "sound"]);
+}
+
+#[test]
+fn a_typed_managed_token_never_reaches_the_new_window() {
+    let a = alone_argv(&Terminals::default(), &args(&["--managed", "42-1", "--tab", "sound", "--managed=7-8"]));
+    assert_eq!(a, ["foot", "--app-id=alpheus", "-e", "alpheus", "--terminal", "--tab", "sound"]);
 }
 
 #[test]
@@ -67,7 +101,6 @@ fn the_answers_to_the_ask() {
     // No daemon, or one that does not know the verb: the terminal starts itself.
     assert_eq!(outcome(err(io::ErrorKind::NotFound)), Outcome::Alone);
     assert_eq!(outcome(err(io::ErrorKind::ConnectionRefused)), Outcome::Alone);
-    assert_eq!(outcome(Ok(Reply::Error("unknown request".into()))), Outcome::Alone);
     // A daemon that did not answer may have opened it: no second window.
     assert_eq!(outcome(err(io::ErrorKind::TimedOut)), Outcome::Failed);
     assert_eq!(outcome(Ok(Reply::Busy)), Outcome::Failed);

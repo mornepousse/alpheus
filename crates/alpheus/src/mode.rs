@@ -43,15 +43,22 @@ pub fn choose(tty: bool, cli: &Cli) -> Mode {
     if cli.terminal || tty { Mode::Terminal } else { Mode::Ask }
 }
 
-/// The request for the options: the tab unless it is Home (the daemon's own default), then the
-/// preset or the tool. `--managed` is the daemon's own token and is never asked for.
-pub fn ask_of(o: &Options) -> CenterAsk {
-    let then = match (o.preset, o.tool) {
-        (Some(p), _) => Some(CenterThen::Preset(p.slug().to_string())),
-        (None, Some(t)) => Some(CenterThen::Tool(t.slug().to_string())),
-        (None, None) => None,
+/// Whether the command line names a tab (`--tab X` or `--tab=X`): a Home that was asked for is
+/// not the Home of no option.
+pub fn tab_given(args: &[String]) -> bool {
+    args.iter().any(|a| a == "--tab" || a.starts_with("--tab="))
+}
+
+/// The request for the options: the tab when it was given, then the preset or the tool. The wire
+/// has no `then` without a tab, so a tool brings its own and a preset the Diagnostics one.
+/// `--managed` is the daemon's own token and is never asked for.
+pub fn ask_of(o: &Options, tab_given: bool) -> CenterAsk {
+    let (tab, then) = match (o.preset, o.tool) {
+        (Some(p), _) => (Some(Tab::Diagnostics), Some(CenterThen::Preset(p.slug().to_string()))),
+        (None, Some(t)) => (Some(t.tab()), Some(CenterThen::Tool(t.slug().to_string()))),
+        (None, None) => (tab_given.then_some(o.tab), None),
     };
-    CenterAsk { tab: (o.tab != Tab::Home).then(|| o.tab.slug().to_string()), then }
+    CenterAsk { tab: tab.map(|t| t.slug().to_string()), then }
 }
 
 /// What to do with the daemon's answer.
@@ -68,7 +75,9 @@ pub enum Outcome {
 pub fn outcome(r: io::Result<Reply>) -> Outcome {
     match r {
         Ok(Reply::Done) => Outcome::Done,
-        Ok(Reply::Error(_)) => Outcome::Alone,
+        // What a daemon without the verb answers (its decoder, or the launcher host before the
+        // verb): an old daemon. Any other refusal is a real one and opens nothing a second time.
+        Ok(Reply::Error(m)) if m == "malformed request: unknown request \"center\"" || m == "not a launcher request" => Outcome::Alone,
         Err(e) if matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused) => Outcome::Alone,
         _ => Outcome::Failed,
     }
@@ -78,7 +87,17 @@ pub fn outcome(r: io::Result<Reply>) -> Outcome {
 /// owns the theme), so this window serves nothing.
 pub fn alone_argv(t: &Terminals, args: &[String]) -> Vec<String> {
     let mut command = vec!["alpheus".to_string(), "--terminal".to_string()];
-    command.extend(args.iter().cloned());
+    // `--managed` names a live window's socket: a typed one never goes on to a new window.
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--managed" => {
+                it.next();
+            }
+            a if a.starts_with("--managed=") => {}
+            _ => command.push(a.clone()),
+        }
+    }
     window_argv(&t.terminal, None, &command)
 }
 

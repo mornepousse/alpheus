@@ -9,7 +9,7 @@
 //!
 //! See: docs/cli.md (the options and the exit codes), docs/features/control-center.md.
 
-use alpheus::mode::{Cli, Mode, Outcome, alone_argv, ask_of, choose, outcome, parse_cli};
+use alpheus::mode::{Cli, Mode, Outcome, alone_argv, ask_of, choose, outcome, parse_cli, tab_given};
 use alpheus_common::config::terminals::launcher_terminals;
 use alpheus_common::fallback::has_terminal;
 use alpheus_common::launcher_ipc::{Request, exchange, socket_path};
@@ -37,7 +37,7 @@ fn main() -> std::io::Result<()> {
 /// Asks the daemon for the window; without a daemon, opens the user's terminal on `alpheus
 /// --terminal` itself (this process becomes it: same PID, same process group).
 fn ask(cli: &Cli, args: &[String]) -> std::io::Result<()> {
-    let request = Request::Center(ask_of(&cli.options));
+    let request = Request::Center(ask_of(&cli.options, tab_given(args)));
     match outcome(exchange(&socket_path(&runtime_dir()), &request, ANSWER)) {
         Outcome::Done => Ok(()),
         Outcome::Alone => {
