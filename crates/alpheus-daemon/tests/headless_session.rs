@@ -881,6 +881,9 @@ fn every_test_compositor_has_its_own_name() {
         include_str!("headless_session/tools.rs"),
         include_str!("headless_session/tray.rs"),
     ];
+    // A module left out of the list above would escape the check without a word.
+    let modules = include_str!("headless_session.rs").matches("#[path = \"headless_session/").count();
+    assert_eq!(sources.len() - 1, modules, "every module of the root is in the list above");
     let starters = [
         "Sway::start(",
         "compositor(",

@@ -133,6 +133,8 @@ fn a_tooltip_appears_after_half_a_second_and_goes_on_leave() {
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn no_hover_timer_where_none_may_arm() {
     // (name, tray bar?, bar.toml lines, the pointer's cell, window in s, latest second to start at)
+    // The names go through `tray_bar(name` / `clock_bar(name`, which `every_test_compositor_has_its_own_name`
+    // does not read: keep them unique by hand.
     let cases = [
         ("tooltip-rest", true, "", (640, 10), 5, 50),
         ("tooltip-module-off", false, "tooltips = false\n", (40, 10), 2, 55),
@@ -161,6 +163,7 @@ fn no_hover_timer_where_none_may_arm() {
         assert!(d.log().iter().all(|l| !l.contains("tooltip")), "{name}: {:?}", d.log());
     }
 }
+
 /// The clock's tooltip, on the tray's hover timer: shown after ½ s of rest on the clock, closed
 /// when the pointer leaves the bar, never shown twice.
 #[test]
