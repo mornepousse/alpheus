@@ -93,19 +93,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "alpheus-surface"
-version = "0.3.0"
-dependencies = [
- "alpheus-center",
- "alpheus-common",
- "alpheus-paint",
- "libc",
- "ratatui",
- "smithay-client-toolkit",
- "xkeysym",
-]
-
-[[package]]
 name = "anyhow"
 version = "1.0.104"
 source = "registry+https://github.com/rust-lang/crates.io-index"

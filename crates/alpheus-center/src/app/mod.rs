@@ -289,9 +289,6 @@ pub struct App {
     pub theme: Theme,
     /// Set by the Quit action; `run.rs` leaves its loop when it sees it.
     pub should_quit: bool,
-    /// The box is hidden behind a tool's terminal (the surface): nobody sees the tab, so its
-    /// periodic reads are held (`set_hidden`).
-    hidden: bool,
     pub displays: DisplaysTab,
     pub appearance: AppearanceTab,
     pub diag: DiagnosticsTab,
@@ -338,7 +335,6 @@ impl App {
             session: SessionCommands::default(),
             theme,
             should_quit: false,
-            hidden: false,
             displays: DisplaysTab::default(),
             appearance: AppearanceTab::default(),
             diag: DiagnosticsTab::default(),
@@ -378,12 +374,7 @@ impl App {
 
     /// The command that opens `e`, from `[commands]` in config.toml (or its default).
     pub fn external_argv(&self, e: External) -> Vec<String> {
-        let c = &self.config.commands;
-        match e {
-            External::Mixer => c.mixer.clone(),
-            External::Network => c.network.clone(),
-            External::Bluetooth => c.bluetooth.clone(),
-        }
+        e.argv(&self.config.commands)
     }
 
     /// The external tool has returned: an error becomes a message, and the tab is read again
@@ -553,10 +544,7 @@ impl App {
     /// A tab with no period (Power, Theme) is never read on a tick.
     pub fn on_tick(&mut self, now: Instant) {
         self.toasts.retain(|t| t.until > now);
-        self.displays_tick(now); // a trial's deadline holds even hidden: the revert must fire
-        if self.hidden {
-            return; // no periodic read, journal follow or refresh for a tab nobody sees
-        }
+        self.displays_tick(now);
         self.journal_tick(now);
         if self.diagnostics_refresh_held() {
             return;
@@ -585,12 +573,6 @@ impl App {
             self.last_refresh = now;
         }
         self.push_refresh(ds, now);
-    }
-
-    /// Hides or shows the app: while hidden the tab is not read on its period (the surface's tool
-    /// window; the tab is read again on the way back). The first tick after a show is due at once.
-    pub fn set_hidden(&mut self, hidden: bool) {
-        self.hidden = hidden;
     }
 
     /// Requests a re-read of `ds` and records the time, domain by domain.

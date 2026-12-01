@@ -34,6 +34,7 @@ use crate::popup::ModulePopup;
 use crate::session_bus::{Gesture, Orientation};
 use crate::state::{Bar, Feed};
 use alpheus_common::exec::Executor;
+use alpheus_common::launcher_ipc::CenterAsk;
 
 use crate::log::write as log;
 
@@ -105,14 +106,26 @@ fn tab(m: ModuleId) -> Option<&'static str> {
     m.spec().tab
 }
 
-/// The TUI tab of `m`, through `[actions] open_tab`.
-fn open_tab(bar: &Bar, m: ModuleId) -> Option<Vec<String>> {
-    let t = tab(m)?;
-    Some(bar.config.actions.open_tab.iter().map(|a| substitute(a, &[("{tab}", t)])).collect())
+/// What a click does: a command run as written, or the managed window asked for a tab.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Action {
+    Run(Vec<String>),
+    Center(CenterAsk),
 }
 
-fn module_command(bar: &Bar, m: ModuleId, b: Button) -> Option<Vec<String>> {
+/// The TUI tab of `m`: `[actions] open_tab` as given when set, else the managed window.
+fn open_tab(bar: &Bar, m: ModuleId) -> Option<Action> {
+    let t = tab(m)?;
+    let set = &bar.config.actions.open_tab;
+    if set.is_empty() {
+        return Some(Action::Center(CenterAsk { tab: Some(t.to_string()), then: None }));
+    }
+    Some(Action::Run(set.iter().map(|a| substitute(a, &[("{tab}", t)])).collect()))
+}
+
+fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action> {
     let quick = bar.config.modules.contains(&ModuleId::Quick);
+    let run = |argv: Vec<String>| Some(Action::Run(argv));
     match (m, b) {
         // Opens the launcher inside the daemon (`toggles_launcher`): no command.
         (ModuleId::Launcher, _) => None,
@@ -120,24 +133,24 @@ fn module_command(bar: &Bar, m: ModuleId, b: Button) -> Option<Vec<String>> {
         // right click takes over the TUI tab the left click used to open.
         (ModuleId::Volume | ModuleId::Network | ModuleId::Bluetooth, Button::Left) if quick => None,
         (ModuleId::Volume | ModuleId::Network | ModuleId::Bluetooth, Button::Right) if quick => open_tab(bar, m),
-        (ModuleId::Volume, Button::Right) => Some(wpctl(&["set-mute", SINK, "toggle"])),
+        (ModuleId::Volume, Button::Right) => run(wpctl(&["set-mute", SINK, "toggle"])),
         // `-l 1.0`: a wheel notch never takes the volume beyond 100 %, like the TUI.
-        (ModuleId::Volume, Button::WheelUp) => Some(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_UP])),
-        (ModuleId::Volume, Button::WheelDown) => Some(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_DOWN])),
-        (ModuleId::Resources, Button::Right) => Some(bar.config.actions.resources.clone()),
+        (ModuleId::Volume, Button::WheelUp) => run(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_UP])),
+        (ModuleId::Volume, Button::WheelDown) => run(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_DOWN])),
+        (ModuleId::Resources, Button::Right) => run(bar.config.actions.resources.clone()),
         // The default source's mute, the quick panel's microphone command.
-        (ModuleId::Privacy, Button::Middle) => Some(wpctl(&["set-mute", crate::quick::SOURCE, "toggle"])),
+        (ModuleId::Privacy, Button::Middle) => run(wpctl(&["set-mute", crate::quick::SOURCE, "toggle"])),
         (m, Button::Left) => open_tab(bar, m),
         _ => None,
     }
 }
 
-/// Command for a click on `target` in the bar of `output`. Going to a
+/// What a click on `target` in the bar of `output` does. Going to a
 /// workspace goes through the bar.toml command (`[workspaces] command`); the
-/// system modules open a TUI tab (`[actions] open_tab`), btop (`[actions]
-/// resources`), or change the volume through wpctl. Never by writing to the
+/// system modules open a TUI tab (the managed window, or `[actions] open_tab` when set), btop
+/// (`[actions] resources`), or change the volume through wpctl. Never by writing to the
 /// compositor directly.
-pub fn command(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Vec<String>> {
+pub fn action(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Action> {
     match target {
         Target::Workspace { reference, output: o } => {
             let (workspace, workspace_output) = match b {
@@ -149,12 +162,23 @@ pub fn command(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Ve
                 Button::Right | Button::Middle => return None,
             };
             let template = &bar.config.workspaces.command;
-            Some(template.iter().map(|a| substitute(a, &[("{workspace}", &workspace), ("{output}", &workspace_output)])).collect())
+            Some(Action::Run(
+                template.iter().map(|a| substitute(a, &[("{workspace}", &workspace), ("{output}", &workspace_output)])).collect(),
+            ))
         }
-        Target::Module(m) => module_command(bar, *m, b),
+        Target::Module(m) => module_action(bar, *m, b),
         // A `Passive` zone has no click of its own (`bound` has its bindings'); the tray never
         // runs a command: its gestures are D-Bus calls.
         Target::Passive(_) | Target::TrayItem(_) => None,
+    }
+}
+
+/// The command of `action`: None for a click that asks the managed window instead. Only the tests
+/// and guardrails use it; the daemon goes through `action`.
+pub fn command(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Vec<String>> {
+    match action(bar, output, target, b)? {
+        Action::Run(argv) => Some(argv),
+        Action::Center(_) => None,
     }
 }
 
@@ -165,6 +189,8 @@ pub enum Bound {
     Nothing,
     /// An argv run as written: the user's, `open_tab`'s or `mute`'s.
     Run(Vec<String>),
+    /// The managed window on the module's tab: `open_tab` with `[actions] open_tab` empty.
+    Center(CenterAsk),
     /// A module popup toggled under the zone pressed: `popup`, `quick`.
     Popup(ModulePopup),
     /// The launcher toggled, as its button does (`decide_click`).
@@ -196,7 +222,11 @@ pub fn bound(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Boun
         // through, the button does nothing rather than today's default.
         Binding::Verb(Verb::None) => Bound::Nothing,
         Binding::Verb(Verb::Mute) => Bound::Run(wpctl(&["set-mute", SINK, "toggle"])),
-        Binding::Verb(Verb::OpenTab) => open_tab(bar, *m).map_or(Bound::Nothing, Bound::Run),
+        Binding::Verb(Verb::OpenTab) => match open_tab(bar, *m) {
+            Some(Action::Run(argv)) => Bound::Run(argv),
+            Some(Action::Center(ask)) => Bound::Center(ask),
+            None => Bound::Nothing,
+        },
         Binding::Verb(Verb::Popup) => m.spec().popup.map_or(Bound::Nothing, Bound::Popup),
         Binding::Verb(Verb::Quick) => Bound::Popup(ModulePopup::Quick),
         Binding::Verb(Verb::Launcher) => Bound::Launcher,
@@ -250,9 +280,9 @@ fn run_logged(exec: &dyn Executor, argv: &[String], log: &mut dyn FnMut(&str)) {
 
 /// Click at `x_logical` (logical px, like the Wayland pointer) on the bar of
 /// `output`, whose `grid` is the last one drawn.
-pub fn click(bar: &Bar, output: &str, grid: &Grid, x_logical: f64, scale: i32, advance: f32, b: Button) -> Option<Vec<String>> {
+pub fn click(bar: &Bar, output: &str, grid: &Grid, x_logical: f64, scale: i32, advance: f32, b: Button) -> Option<Action> {
     let col = column_under(x_logical, scale, advance);
-    command(bar, output, grid.target_at(col)?, b)
+    action(bar, output, grid.target_at(col)?, b)
 }
 
 /// Notch size of `Gesture::Scroll` (Qt's angle delta,

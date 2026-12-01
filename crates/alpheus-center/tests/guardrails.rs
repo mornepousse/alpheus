@@ -205,7 +205,7 @@ fn systemctl_never_starts_stops_or_changes_the_environment() {
     ];
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
     let mut files = Vec::new();
-    for krate in ["alpheus", "alpheus-surface", "alpheus-center", "alpheus-common"] {
+    for krate in ["alpheus", "alpheus-center", "alpheus-common"] {
         rs_files(&crates.join(krate).join("src"), &mut files);
     }
     let mut scanned = 0;
@@ -251,19 +251,16 @@ fn the_source_never_talks_to_the_compositor_or_the_displays_directly() {
     }
 }
 
-/// The control center program's files: this package and the `alpheus` and `alpheus-surface` binary packages (their
+/// The control center program's files: this package and the `alpheus` binary package (their
 /// `main.rs` and its memory test), `src/` and `tests/` of both, with `crates/` as the root their
 /// paths are read against. The binary's files were under the scan before the state and drawing
 /// moved out of it.
 fn program_files() -> (PathBuf, Vec<PathBuf>) {
     let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
     let mut files = Vec::new();
-    for krate in ["alpheus-center", "alpheus", "alpheus-surface"] {
+    for krate in ["alpheus-center", "alpheus"] {
         rs_files(&crates.join(krate).join("src"), &mut files);
-        // `alpheus-surface` alone has no `tests/` of its own: losing another's is noticed.
-        if krate != "alpheus-surface" || crates.join(krate).join("tests").is_dir() {
-            rs_files(&crates.join(krate).join("tests"), &mut files);
-        }
+        rs_files(&crates.join(krate).join("tests"), &mut files);
     }
     (crates, files)
 }
@@ -319,95 +316,37 @@ fn only_the_real_worker_builds_the_system_backends() {
     assert!(!text.contains("kernel "), "no kernel release was read: {text}");
 }
 
-/// The surface paints bold, underline, reversed and dim (`alpheus-surface`, `surface/colors.rs`) and has
-/// one face per weight. A modifier the painter cannot draw would show in the terminal and
-/// vanish on the surface: a later `ITALIC` must come with an italic face in `alpheus-paint`
-/// (`useful_faces` loads regular and bold only), and this list with it.
+/// The control center starts a process of its own in two places only: `external_tools.rs` (the
+/// tool a tab hands the terminal to) and the binary's `main.rs` (the terminal when no daemon runs).
+/// The tools it can start by default are the four known ones, whatever `[commands]` says later.
 #[test]
-fn ui_uses_only_the_modifiers_the_surface_paints() {
-    const PAINTED: [&str; 4] = ["BOLD", "UNDERLINED", "REVERSED", "DIM"];
-    // The `Stylize` shorthands of the modifiers that are not painted.
-    const SHORTHANDS: [&str; 5] = [".italic()", ".crossed_out()", ".slow_blink()", ".rapid_blink()", ".hidden()"];
-    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
-    let mut files = Vec::new();
-    for dir in ["ui", "app"] {
-        rs_files(&crates.join("alpheus-center/src").join(dir), &mut files);
-    }
-    assert!(files.len() > 20, "{files:?}");
-    let mut seen = 0;
-    for f in files {
-        let t = std::fs::read_to_string(&f).unwrap();
-        for part in t.split("Modifier::").skip(1) {
-            let flag: String = part.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
-            seen += 1;
-            assert!(
-                PAINTED.contains(&flag.as_str()) || flag == "empty",
-                "Modifier::{flag} in {}: the surface does not paint it",
-                f.display()
-            );
-        }
-        for call in SHORTHANDS {
-            assert!(!t.contains(call), "{call} in {}: the surface does not paint it", f.display());
-        }
-    }
-    assert!(seen > 20, "the modifiers the ui uses were not found");
-}
-
-/// The surface runs a tool in the user's terminal (`alpheus-surface`, `surface/handover.rs`): the
-/// terminal's own argv from `launcher.toml`, then exactly what the terminal version runs in its own
-/// window: the three configured tools, or `systemctl restart|reset-failed -- <unit>` for a system
-/// unit. Nothing else is new, and no other file of the surface starts a process.
-#[test]
-fn the_surface_starts_the_configured_terminal_and_the_known_tools_only() {
+fn the_control_center_starts_the_known_tools_only() {
+    use alpheus_center::app::App;
     use alpheus_center::app::action::External;
-    use alpheus_center::app::{App, keymap::Keymap};
-    use alpheus_center::backends::UnitAction;
-    use alpheus_center::config::{Config, terminals::Terminals};
+    use alpheus_center::app::keymap::Keymap;
+    use alpheus_center::config::Config;
     use alpheus_center::theme::Theme;
     use std::time::Instant;
 
-    const TOOLS: [&str; 3] = ["wiremix", "nmtui", "bluetui"];
+    const TOOLS: [&str; 4] = ["wiremix", "nmtui", "bluetui", "nmtui-edit"];
     let app = App::new(Config::default(), Theme::default(), Keymap::default(), Instant::now());
-    let t = Terminals::default();
-    // What the surface runs, as `handover::argv` builds it: wrapper, then the tool.
-    for e in [External::Mixer, External::Network, External::Bluetooth] {
-        let line: Vec<String> = t.terminal.iter().cloned().chain(app.external_argv(e)).collect();
-        let (wrapper, tool) = line.split_at(t.terminal.len());
-        assert_eq!(wrapper, t.terminal, "the terminal wrapper comes first");
-        assert!(tool.len() == 1 && TOOLS.contains(&tool[0].as_str()), "tool off the list: {tool:?}");
+    for e in External::ALL {
+        let argv = app.external_argv(e);
+        assert!(argv.first().is_some_and(|p| TOOLS.contains(&p.as_str())), "program off the list: {argv:?}");
     }
-    for action in [UnitAction::Restart, UnitAction::ResetFailed] {
-        let job = (action, "example-sync.service".to_string());
-        let line: Vec<String> = t.terminal_hold.iter().cloned().chain(App::system_unit_argv(&job)).collect();
-        let (wrapper, rest) = line.split_at(t.terminal_hold.len());
-        assert_eq!(wrapper, t.terminal_hold);
-        let rest = rest.join(" ");
-        assert!(
-            rest == "systemctl restart -- example-sync.service" || rest == "systemctl reset-failed -- example-sync.service",
-            "systemctl line off the list: {rest}"
-        );
-        assert!(!rest.contains("--user") && !rest.split(' ').any(|w| w == "start" || w == "stop"), "{rest}");
-    }
-    // The only start of a process in the surface is the hand-over's, through the executor.
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().join("alpheus-surface/src");
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
     let mut files = Vec::new();
-    rs_files(&src, &mut files);
-    let mut spawns = Vec::new();
-    for f in files.iter().filter(|f| !f.components().any(|c| c.as_os_str() == "tests") && f.file_name().is_some_and(|n| n != "tests.rs")) {
+    for krate in ["alpheus-center", "alpheus"] {
+        rs_files(&crates.join(krate).join("src"), &mut files);
+    }
+    let mut starters = Vec::new();
+    for f in files.iter().filter(|f| f.file_name().is_some_and(|n| n != "tests.rs") && !f.components().any(|c| c.as_os_str() == "tests")) {
         let text = std::fs::read_to_string(f).unwrap();
         let code = text.split("#[cfg(test)]").next().unwrap();
-        for word in ["Command::new", "process::Command", ".spawn(", ".exec("] {
-            assert!(!code.contains(word), "\"{word}\" in {}", f.display());
-        }
-        // The surface's own start is the free one (no death signal: the tool outlives the box, the
-        // owner's decision), through the terminal wrapper's line and nothing else.
-        let free = code.matches("spawn_watched_free(").count();
-        assert!(!code.contains("spawn_watched("), "the kill-on-drop start in {}", f.display());
-        if free > 0 {
-            assert_eq!(free, 1, "one start in {}", f.display());
-            assert!(code.contains("spawn_watched_free(program, &rest)"), "started from the wrapper's line only");
-            spawns.push(f.file_name().unwrap().to_string_lossy().into_owned());
+        if ["Command::new", ".spawn(", ".exec("].iter().any(|w| code.contains(w)) {
+            starters.push(f.file_name().unwrap().to_string_lossy().into_owned());
         }
     }
-    assert_eq!(spawns, ["handover.rs"], "spawn_watched_free( only in the hand-over");
+    starters.sort();
+    assert_eq!(starters, ["external_tools.rs", "main.rs"], "a process is started outside the two known places");
 }

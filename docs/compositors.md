@@ -140,11 +140,29 @@ accepts). Mango's layer close animation has not been checked: if a capture shows
 same namespaces no animation there. Sway draws no such animation, and the headless test of the
 dim passes on it.
 
+### The control center's window
+
+`alpheus-launch --center` opens the control center in one terminal window with the app id `alpheus`
+(`docs/features/control-center.md`). The window is a normal toplevel: give it a floating rule.
+
+Use `foot`. With `footclient`, or any terminal alpheus does not know (the table is `foot`, `kitty` and
+`alacritty`), each press opens a new window and there is no toggle: the process the daemon starts is
+not the one that owns the window (`footclient` hands the window to the foot server and, with
+`--no-wait`, exits at once), so the daemon cannot tell which window is its own, and it never closes or
+focuses a window it did not start. `footclient` does accept `--app-id`, which is not the point.
+
+- Sway: `for_window [app_id="alpheus"] floating enable, resize set 900 600, move position center`
+- Mango: `windowrule=isfloating:1,width:900,height:600,appid:alpheus` (unverified: the rule syntax changes
+  between Mango releases, check the one you run).
+
+The daemon focuses the window through the `focus` command of `launcher.toml` (`wm-set focus-window
+{window}` by default), so a compositor `wm-set` supports needs nothing more.
+
 ### Other commands
 
 | Command | Who runs it | Configurable | Expects |
 |---|---|---|---|
-| `alpheus --tab <tab>` (`sound`, `network`, `bluetooth`, `home`, `diagnostics`) | the bar, on a click on volume, network, Bluetooth or battery; the Tools menu | yes: `[actions] open_tab`, `{tab}` replaced | with no TTY (a bar click, a compositor bind) `alpheus` opens the control center as its own surface on that tab, in no terminal; bind `alpheus` itself to a key to toggle it. `alpheus-toggle`, the maintainer's floating-terminal script, is no longer needed. Set `open_tab` only to use another opener (for example `["foot", "--app-id", "alpheus-tui", "-e", "alpheus", "--tab", "{tab}"]`) |
+| `alpheus --tab <tab>` (`sound`, `network`, `bluetooth`, `home`, `diagnostics`) | the bar, on a click on volume, network, Bluetooth or battery; the Tools menu | yes: `[actions] open_tab`, `{tab}` replaced | empty by default: the click asks the daemon's managed window on that tab (`alpheus-launch --center <tab>`), nothing is run. Set `open_tab` only to use another opener (for example `["foot", "--app-id", "alpheus-tui", "-e", "alpheus", "--tab", "{tab}"]`), run as given. With no TTY, `alpheus` itself asks the same window; bind `alpheus` or `alpheus-launch --center` to a key to toggle it |
 | `foot -e btop` | the bar, right click on the resources module, and the popup's `Monitor…` row | yes: `[actions] resources` | any terminal command |
 | `foot` / `foot --hold` | the launcher, for terminal apps (`terminal`, `terminal_hold`) | yes: `launcher.toml` | a terminal that accepts a command after its arguments |
 | `systemd-run --user --scope --quiet --collect -- <command>` | the launcher, to start apps | no (falls back to a detached spawn when `systemd-run` is not installed) | systemd with a user manager |
@@ -155,8 +173,8 @@ dim passes on it.
 | `tools-menu "Garder éveillé"` | the TUI's "Keep awake" | no | toggles keep-awake; alpheus reads the state from the flag file `$XDG_RUNTIME_DIR/garder-eveille`, which the script must create or remove (names kept as the author's contract) |
 | `wpctl`, `nmcli`, `bluetoothctl`, `brightnessctl`, `powerprofilesctl` | the TUI's tabs | no | the stock tools |
 | `wiremix`, `nmtui`, `bluetui` | the TUI, to open a full tool | yes: `[commands] mixer`, `network`, `bluetooth` in `config.toml` | an interactive terminal program |
-| `foot -e wiremix` | the quick panel's "Mixer…" | yes: `[quick] mixer` | a terminal command; the default is shown even without wiremix installed |
-| `foot -e nmtui` | the quick panel's Wi-Fi "More…" | yes: `[quick] wifi_more` | a terminal command |
+| `wiremix` in the managed window | the quick panel's "Mixer…" | yes: `[quick] mixer` (run as given) | the default opens the managed window on the mixer |
+| `nmtui` in the managed window | the quick panel's Wi-Fi "More…" | yes: `[quick] wifi_more` (run as given) | the default opens the managed window on the network tool |
 | `[[sources]]` `list` / `run` | the launcher's command sources | yes: `launcher.toml` | `list` prints one entry per line within 1 s; `run` receives the chosen line as `{line}` |
 
 The TUI hard-wires `shell-ctl` and `tools-menu` today; making them

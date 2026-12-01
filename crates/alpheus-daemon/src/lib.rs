@@ -16,6 +16,7 @@ pub mod background;
 pub mod backlight;
 pub mod calendar;
 pub mod captures;
+pub mod center;
 pub mod clipboard;
 pub mod clock;
 pub mod compositor;

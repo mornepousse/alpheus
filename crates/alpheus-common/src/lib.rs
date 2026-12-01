@@ -13,6 +13,7 @@
 //! See: docs/ARCHITECTURE.md ("Crates", "The foundation and the client"), AGENTS.md ("The code").
 
 pub mod backends;
+pub mod center_control;
 pub mod compositor;
 pub mod config;
 pub mod diagnostics;

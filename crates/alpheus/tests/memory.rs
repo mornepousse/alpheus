@@ -3,7 +3,9 @@
 //! rule (docs/decisions.md "Every part is measured, resident or not"): every change measures every
 //! part it touches, the resident daemon and the parts it starts on demand alike.
 //!
-//! The real binary runs in a pseudo-terminal this test opens (no terminal emulator), in its own
+//! The real binary runs as the managed window runs it (`--managed <token>`, the control socket
+//! served in the temporary runtime directory), in a pseudo-terminal this test opens (no terminal
+//! emulator: the same figures as inside `foot -e alpheus --managed <token>`, minus the emulator), in its own
 //! session, its environment cleared: a temporary HOME and XDG directories (no config, no daemon
 //! socket), no compositor variable, no D-Bus bus, and a PATH holding only this test's fake tools.
 //! Each fake prints an anonymised fixture of `alpheus-common/tests/fixtures` for the reads the tabs
@@ -114,7 +116,11 @@ impl Tui {
         let (master, slave) = unsafe { (File::from_raw_fd(master), OwnedFd::from_raw_fd(slave)) };
         let no_bus = format!("unix:path={}", runtime.join("no-bus").display());
         let mut command = Command::new(env!("CARGO_BIN_EXE_alpheus"));
+        // `--managed <token>`: the program as the daemon's window runs it (it serves the control socket
+        // under the temporary runtime directory), so the figures are the managed window's.
         command
+            .arg("--managed")
+            .arg("1-1")
             .env_clear()
             .env("PATH", &bin)
             .env("HOME", home)

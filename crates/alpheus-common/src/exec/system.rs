@@ -660,6 +660,14 @@ impl Watched for WatchedChild {
         signal_group_and_pid(self.child.id(), libc::SIGINT)
     }
 
+    fn terminate(&mut self) -> bool {
+        if self.try_exit().is_some() {
+            return false;
+        }
+        // Not reaped (try_exit just saw it running): its pid, its group's, is still ours.
+        signal_group_and_pid(self.child.id(), libc::SIGTERM)
+    }
+
     fn wait_exit(&mut self, limit: Duration) -> Option<Option<i32>> {
         use std::os::fd::AsRawFd;
         let start = Instant::now();
@@ -672,6 +680,10 @@ impl Watched for WatchedChild {
             }
         }
         self.try_exit()
+    }
+
+    fn pid(&self) -> Option<u32> {
+        self.ended.is_none().then(|| self.child.id())
     }
 
     fn release(mut self: Box<Self>) {

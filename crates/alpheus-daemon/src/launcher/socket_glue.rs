@@ -215,6 +215,8 @@ fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight
                 Route::Capture => reply_guarded(conn, &state.capture_verb(&request)),
                 // The wallpaper's verb: answered here, never the launcher's.
                 Route::Wallpaper => reply_guarded(conn, &state.wallpaper_verb(&request)),
+                // The managed window's verb: answered here, never the launcher's.
+                Route::Center => reply_guarded(conn, &state.center_verb(&request)),
                 Route::Launcher => {
                     // A dmenu request may have buffered up to 4 MiB: once it
                     // reached RELEASE_AFTER, give the pages back as soon as it
@@ -284,6 +286,7 @@ enum Route {
     Failed,
     Capture,
     Wallpaper,
+    Center,
     Launcher,
 }
 
@@ -294,6 +297,7 @@ fn route(request: &Request) -> Route {
         Request::Quick(_) => Route::Quick,
         Request::Timer(_) => Route::Timer,
         Request::Notes => Route::Notes,
+        Request::Center(_) => Route::Center,
         Request::Power => Route::Power,
         Request::ClipboardClear => Route::Clipboard,
         Request::FailedRefresh => Route::Failed,

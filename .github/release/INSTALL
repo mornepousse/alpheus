@@ -1,16 +1,15 @@
 alpheus: install from the release tarball
 =========================================
 
-This tarball holds four x86_64 Linux programs, built on Ubuntu 24.04:
+This tarball holds three x86_64 Linux programs, built on Ubuntu 24.04:
 
-  alpheus          the control center: in a terminal, or as a box without one
-  alpheus-surface  the control center's box, which alpheus starts (keep it next to alpheus)
+  alpheus          the control center, a terminal program (the daemon runs it in its own terminal window)
   alpheus-demon    the resident daemon: bar, launcher, notifications, OSD
   alpheus-launch   the client that talks to the daemon (bind it to keys)
 
 Put them on your PATH, for example:
 
-  install -Dm755 -t ~/.local/bin alpheus alpheus-surface alpheus-demon alpheus-launch
+  install -Dm755 -t ~/.local/bin alpheus alpheus-demon alpheus-launch
 
 Runtime libraries (dynamically linked):
 

@@ -46,7 +46,7 @@ A row whose tool, hardware or command is missing is not shown.
   `crw-rw-r--+` with `user:<the logged-in user>:rw-`. **Not yet verified:** `rfkill` itself has not
   been run by any test (the tests use a recorder); the first real switch is the trial's.
 - **Microphone.** `Microphone`, muted or live. Hidden without a default source.
-- **Mixer.** `Mixer…` opens a terminal mixer (`[quick] mixer`).
+- **Mixer.** `Mixer…` opens the mixer in the managed window (`[quick] mixer` set: that command, run as given).
 - **Do not disturb.** Space toggles it. Enter or → opens a detail with six choices (`Off`,
   `30 minutes`, `1 hour`, `2 hours`, `Until <dnd_until>`, `Until I turn it off`); a timed one reads
   `until HH:MM` on the row. Shown only with the `notifications` module.
@@ -76,7 +76,7 @@ SSID shows nothing (zeros, or nothing left once cleaned) is not listed. A row is
 network, the SSID, four signal steps, a lock for a secured one and a tag: `saved`, `…` while an
 attempt is under way on it, or `failed` for 4 s after one failed. The signal and the lock sit in one
 column on every row. In place of the list the detail can show `Searching…` (the list is not read
-yet), `No networks` or `Wi-Fi is off`. `More…` runs `[quick] wifi_more` and closes the panel. ↑ ↓
+yet), `No networks` or `Wi-Fi is off`. `More…` opens the network tool in the managed window (or runs `[quick] wifi_more` when set) and closes the panel. ↑ ↓
 Home End walk the networks and `More…` without wrapping, Enter acts, Esc or ← go back to the rows; a
 left press on a network chooses and enters it, a press on the header goes back.
 
@@ -224,8 +224,8 @@ in front of the name, any other the VPN glyph of the `network` module. Enter on 
 down when it is activating or activated (`nmcli connection down uuid <uuid>`), does nothing while it
 deactivates, and otherwise brings it up (`nmcli connection up uuid <uuid>`). The tag after a name is
 `…` while an attempt is under way on it or NetworkManager activates or deactivates it, `failed` for 4
-s after a failure. One attempt at a time: during one only `More…` acts. `More…` runs `[quick]
-vpn_more` and closes the panel. ↑ ↓ Home End walk the profiles and `More…` without wrapping, Esc or ←
+s after a failure. One attempt at a time: during one only `More…` acts. `More…` opens the
+connection editor in the managed window (or runs `[quick] vpn_more` when set) and closes the panel. ↑ ↓ Home End walk the profiles and `More…` without wrapping, Esc or ←
 go back, a left press chooses and enters, a press on the header goes back.
 
 **An attempt** ends when NetworkManager reports the profile activated. It fails when the connection
@@ -296,9 +296,9 @@ ignored (`quick: toggle debounced`), because Hyprland fires a press bind again.
 | `logout` | `[]` | the Log out button's command (empty by default, so the button is hidden) |
 | `reboot` | `["systemctl", "reboot"]` | the Reboot button's command; empty hides the button |
 | `poweroff` | `["systemctl", "poweroff"]` | the Power off button's command; empty hides the button |
-| `wifi_more` | launcher.toml's terminal and `nmtui` | the Wi-Fi detail's `More…`; `[]` hides the row |
-| `vpn_more` | launcher.toml's terminal and `nmtui-edit` | the VPN detail's `More…`; `[]` hides the row |
-| `mixer` | launcher.toml's terminal and `wiremix` | the `Mixer…` row; `[]` hides it |
+| `wifi_more` | the managed window on the network tool | the Wi-Fi detail's `More…`; `[]` hides the row |
+| `vpn_more` | the managed window on the connection editor | the VPN detail's `More…`; `[]` hides the row |
+| `mixer` | the managed window on the mixer | the `Mixer…` row; `[]` hides it |
 | `dnd_until` | `"08:00"` | the time of the do-not-disturb detail's `Until` entry, `HH:MM` local |
 | `kbd_backlight` | `true` | the keyboard backlight row (still hidden without a `*::kbd_backlight` LED); `false` reads nothing |
 | `kbd_backlight_dir` | `"/sys/class/leds"` | where LEDs are listed, an absolute path; read only |

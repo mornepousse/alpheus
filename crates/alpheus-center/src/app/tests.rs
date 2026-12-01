@@ -224,7 +224,14 @@ fn items_per_tab() {
     a.go_tab(Tab::Power, Instant::now());
     assert_eq!(a.items(), PowerAction::ALL.iter().map(|p| Item::Button(Command::Power(*p))).collect::<Vec<_>>());
     a.go_tab(Tab::Network, Instant::now());
-    assert_eq!(a.items(), vec![Item::Toggle(ToggleId::Wifi), Item::Button(Command::Open(External::Network))]);
+    assert_eq!(
+        a.items(),
+        vec![
+            Item::Toggle(ToggleId::Wifi),
+            Item::Button(Command::Open(External::Network)),
+            Item::Button(Command::Open(External::Connections))
+        ]
+    );
     a.go_tab(Tab::Bluetooth, Instant::now());
     assert_eq!(a.items(), vec![Item::Toggle(ToggleId::Bluetooth), Item::Button(Command::Open(External::Bluetooth))]);
 }
@@ -279,6 +286,22 @@ fn power_with_or_without_confirmation() {
     assert_eq!(a.take_requests(), vec![Request::Do(Op::Power(PowerAction::Poweroff))]);
     a.run_command(Command::Power(PowerAction::Lock), Instant::now());
     assert_eq!(a.take_requests(), vec![Request::Do(Op::Power(PowerAction::Lock))]);
+}
+
+#[test]
+fn connections_runs_nmtui_edit_by_default() {
+    let mut a = ready_app();
+    assert_eq!(a.external_argv(External::Connections), ["nmtui-edit"]);
+    assert_eq!(External::Connections.label(), "Edit connections");
+    assert_eq!(External::from_slug("connections"), Some(External::Connections));
+    assert_eq!(External::Connections.tab(), Tab::Network);
+    a.run_command(Command::Open(External::Connections), Instant::now());
+    assert_eq!(a.take_external(), Some(External::Connections));
+    // A command the user set is run as given.
+    a.config.commands.connections = vec!["my-editor".into(), "--x".into()];
+    assert_eq!(a.external_argv(External::Connections), ["my-editor", "--x"]);
+    let entries = palette_entries(&[], &[], &Default::default());
+    assert!(entries.iter().any(|(l, c)| l == "Edit connections" && *c == Command::Open(External::Connections)), "the palette lists it");
 }
 
 #[test]
@@ -524,21 +547,4 @@ fn an_empty_session_command_hides_its_power_action() {
     a.focus = 3;
     a.clamp_focus();
     assert_eq!(a.focus, 0);
-}
-
-/// A box hidden behind a tool's terminal reads nothing on its period; shown again, it does.
-#[test]
-fn a_hidden_app_does_not_refresh_its_tab() {
-    let t0 = Instant::now();
-    let mut a = ready_app();
-    a.go_tab(Tab::Sound, t0);
-    a.take_requests();
-    a.set_hidden(true);
-    for secs in [3, 10, 60, 600] {
-        a.on_tick(t0 + Duration::from_secs(secs));
-    }
-    assert!(a.take_requests().is_empty(), "hidden: no read");
-    a.set_hidden(false);
-    a.on_tick(t0 + Duration::from_secs(601));
-    assert!(!a.take_requests().is_empty(), "shown: the period runs again");
 }

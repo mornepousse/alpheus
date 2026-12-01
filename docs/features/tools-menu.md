@@ -247,9 +247,8 @@ output stays readable; alpheus itself never runs as root.
   Enter (default `sudo modprobe -r xhci_pci && sudo modprobe xhci_pci`); `[]` hides it.
 - **The journal presets** (`Errors this boot`, `USB`, `Suspend and resume`, `Out of memory`,
   `Thermal and throttling`, `NetworkManager`, `Live journal`, `Logs of a service…`), shown when the
-  control center's Diag tab is: each runs `alpheus --tab diagnostics --preset <slug>`
-  with no terminal in front, so the control center opens as its own surface on that preset (never
-  through `[actions] open_tab`, which takes only a tab; see [the control center](control-center.md)).
+  control center's Diag tab is: each asks the managed window for the Diag tab and that preset,
+  whatever `[actions] open_tab` says (it takes only a tab; see [the control center](control-center.md)).
 
 ### Captures
 
@@ -308,8 +307,8 @@ most 128) has:
 A command's reads (`state`, `choices_cmd`) are cut at 1 s, 2,000 lines and 256 KiB; a `state` that hangs is
 killed at 1 s and shows nothing (neither on nor off). Past a bound the first
 ones are kept and one line of counts is logged. Invalid structure makes `launcher.toml` invalid, as for
-every other key. A built-in that opens a tab runs `[actions] open_tab` with `{tab}`, else the launcher's
-terminal with `alpheus --tab <name>`. An entry of a category cut by the 16-category bound is dropped,
+every other key. A built-in that opens a tab asks the managed window, or runs `[actions] open_tab` with `{tab}` when
+that is set. An entry of a category cut by the 16-category bound is dropped,
 not moved to the root.
 
 **Binding it.** Bind `alpheus-launch --tools` yourself (Mango `bind=SUPER,x,spawn,alpheus-launch --tools`,
@@ -433,8 +432,8 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
 - `the_tools_glue_spawns_only_through_launch`: `app.rs` starts no process itself and calls the
   launcher's start function exactly once.
 - `every_builtin_argv_stays_on_the_allowlist`: a built-in's argv is the configured command,
-  `[actions] open_tab`, the terminal running `alpheus --tab`, bare `alpheus --tab diagnostics --preset <slug>` for a journal
-  preset, or one of the scans' exact `nmap` lines, never through a shell except two `sh -c` scripts in the held terminal: the USB events (two streams
+  `[actions] open_tab` when set, nothing for a journal
+  preset (it asks the managed window), or one of the scans' exact `nmap` lines, never through a shell except two `sh -c` scripts in the held terminal: the USB events (two streams
   share one terminal, fixed) and the USB reset (`modprobe -r` then `modprobe`, chained; the default of
   `[tools.builtin] usb_reset`, which the owner may replace). Nothing typed ever goes into either.
 - `the_parallel_branches_are_named_only_in_tools_join`, `the_join_hooks_are_filled_in`: the folder's other
@@ -474,7 +473,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   script on a private `PATH`; none runs a real command of the session.
 - The reasons are in [decisions.md](../decisions.md): "The Tools menu reaches the clipboard, the shield
   and the diagnostics tab through one file", "A built-in replays the daemon's own verb after the box has
-  closed", "A tab opens through `[actions] open_tab`, else in the terminal", "Everything a built-in
+  closed", "A tab opens in the managed window unless `[actions] open_tab` is set", "Everything a built-in
   spawns runs in its own scope", "The Tools menu reads states and choices one job at a time on a short-lived
   thread", "Only the user's own processes are offered, and a reused pid is never signalled", "A typed
   text is one argv element and is never logged", "The diagnostics tools run in the held terminal, and

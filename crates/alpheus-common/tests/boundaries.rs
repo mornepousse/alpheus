@@ -56,21 +56,17 @@ fn the_tui_does_not_carry_wayland() {
     }
 }
 
-/// The terminal control center is the `alpheus` program, and the layer-shell surface another one
-/// (`alpheus-surface`, which `alpheus` execs without a TTY): the terminal version must not pay for
-/// the surface, neither in its binary nor in its libraries (owner's decision, 2026-11-28).
+/// The control center is the `alpheus` terminal program alone (the layer-shell surface is gone,
+/// 2026-12-01): it must not pay for painting or Wayland, neither in its binary nor in its libraries
+/// (owner's decision, 2026-11-28).
 #[test]
-fn the_terminal_binary_does_not_carry_the_surface() {
+fn the_terminal_binary_does_not_carry_painting_or_wayland() {
     let g = graph();
     let f = closure(&g, "alpheus");
     assert!(f.contains("alpheus-center") && f.contains("ratatui"), "{f:?}");
-    for forbidden in
-        ["alpheus-surface", "alpheus-paint", "cosmic-text", "wayland-client", "smithay-client-toolkit", "calloop-wayland-source", "xkeysym"]
-    {
+    for forbidden in ["alpheus-paint", "cosmic-text", "wayland-client", "smithay-client-toolkit", "calloop-wayland-source", "xkeysym"] {
         assert!(!f.contains(forbidden), "the terminal binary pulls in {forbidden}");
     }
-    let s = closure(&g, "alpheus-surface");
-    assert!(s.contains("alpheus-center") && s.contains("smithay-client-toolkit") && s.contains("alpheus-paint"), "{s:?}");
 }
 
 #[test]
@@ -97,7 +93,7 @@ fn the_paint_crate_carries_neither_ratatui_nor_dbus() {
 fn dbus_stays_in_the_daemon() {
     let g = graph();
     assert!(closure(&g, "alpheus-daemon").contains("dbus"), "the daemon reads the system bus");
-    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-surface", "alpheus-launch"] {
+    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-launch"] {
         for krate in ["dbus", "dbus-crossroads"] {
             assert!(!closure(&g, p).contains(krate), "{p} pulls in {krate}");
         }
@@ -131,7 +127,7 @@ fn the_absence_check_bites_on_a_tree_with_zbus() {
 fn nucleo_stays_in_the_daemon() {
     let g = graph();
     assert!(closure(&g, "alpheus-daemon").contains("nucleo-matcher"), "the launcher ranks with nucleo-matcher");
-    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-surface", "alpheus-launch"] {
+    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-launch"] {
         assert!(!closure(&g, p).contains("nucleo-matcher"), "{p} pulls in nucleo-matcher");
     }
 }

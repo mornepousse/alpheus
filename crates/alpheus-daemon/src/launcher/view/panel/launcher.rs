@@ -1,0 +1,407 @@
+//! The launcher's modes (All, Apps, Windows, Commands and the prefixes' rows) read as a `Sheet`:
+//! a tab per mode, a tile in a hue per source, the name over what says more about it, the
+//! selected row's card with its actions, the footer's keys.
+//!
+//! See: docs/superpowers/specs/2026-12-01-menus-unify-design.md ("The launcher").
+
+use super::{hit_sheet, pane_lines, render_sheet};
+use crate::grid::{Hue, Style, Tint};
+use crate::icons;
+use crate::launcher::emoji;
+use crate::launcher::matching::{Mode, Source, app_for_window, command_path, exec_program};
+use crate::launcher::model::Launcher;
+use crate::launcher::prefix::{self, Prefix, search_url};
+use crate::launcher::processes::Sig;
+use crate::launcher::tools::nav::{RowId, Trail as ToolTrail};
+use crate::launcher::view::rows::{calc_text, memory_text, more_lines, window_title};
+use crate::launcher::view::sheet::{Card, CardAction, Field, Item, Sheet, SheetRow, Tile, Trail};
+use crate::launcher::view::{
+    BoxLayout, CALC_ICON, CLIPBOARD_PLACEHOLDER, COMMAND_ICON, Click, Hint, PIN_ICON, PROCESSES_PLACEHOLDER, SEARCH_ICON,
+};
+use crate::list::Boxed;
+use std::borrow::Cow;
+
+const OPEN_HINTS: [Hint; 3] = [(&["⏎"], "Open"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const FOCUS_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const RUN_HINTS: [Hint; 3] = [(&["⏎"], "Run"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const OPEN_ACTIONS_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["→"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const WEB_HINTS: [Hint; 3] = [(&["⏎"], "Search"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const COPY_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const MODE_CLOSE_HINTS: [Hint; 2] = [(&["Tab"], "Mode"), (&["Esc"], "Close")];
+// The menus with no modes row.
+const CHOOSE_HINTS: [Hint; 2] = [(&["⏎"], "Choose"), (&["Esc"], "Cancel")];
+const SWITCH_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Next"), (&["Esc"], "Close")];
+const COPY_BARE_HINTS: [Hint; 2] = [(&["⏎"], "Copy"), (&["Esc"], "Close")];
+const CLIP_HINTS: [Hint; 4] = [(&["⏎"], "Copy"), (&["Ctrl", "⏎"], "Pin"), (&["Del"], "Forget"), (&["Esc"], "Close")];
+const PROC_HINTS: [Hint; 3] = [(&["⏎"], "Quit"), (&["Ctrl", "⏎"], "Force kill"), (&["Esc"], "Close")];
+/// A force kill asked: Enter again does it, any other key cancels.
+const PROC_ASK_HINTS: [Hint; 2] = [(&["⏎"], "Force kill"), (&["Any key"], "Cancel")];
+const CLOSE_HINTS: [Hint; 1] = [(&["Esc"], "Close")];
+
+/// Whether the launcher's panel draws `l`: every mode but the Tools menu, which has its own sheet.
+pub(in crate::launcher::view) fn drawn(l: &Launcher) -> bool {
+    l.mode != Mode::Tools
+}
+
+/// `l` drawn in `b`.
+pub(in crate::launcher::view) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
+    render_sheet(&sheet(l, page(l, b)), b)
+}
+
+/// Cell (column, row) of the box → what it hits: a tab is the mode it names.
+pub(in crate::launcher::view) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Click {
+    match hit_sheet(&sheet(l, page(l, b)), b, column, row) {
+        Click::Tab(i) => Mode::CYCLE.get(i).map_or(Click::Inside, |m| Click::Mode(*m)),
+        click => click,
+    }
+}
+
+/// The lines of a row: one for the menus whose rows carry no description (a script's lines, the
+/// history's copies), two for the others.
+fn row_lines(l: &Launcher) -> usize {
+    match l.mode {
+        Mode::Clipboard => 1,
+        Mode::Script if l.entries.is_none() => 1,
+        _ => 2,
+    }
+}
+
+/// The items `b`'s pane holds, at most `launcher.toml`'s `rows`: what the model pages by.
+pub(in crate::launcher::view) fn page(l: &Launcher, b: &BoxLayout) -> usize {
+    (pane_lines(b) / row_lines(l)).clamp(1, usize::from(l.config.rows).max(1))
+}
+
+/// The glyph of an app's or a window's tile when no loaded face has its own.
+const FALLBACK: char = icons::GENERIC;
+
+/// The hue of a source's tile, as the Tools menu's categories have theirs.
+fn tint(source: Source) -> Tint {
+    match source {
+        Source::Window(_) => Tint::Accent2,
+        Source::Command(_) | Source::Shell => Tint::Warn,
+        Source::Calc | Source::Search | Source::Emoji(_) => Tint::Hue(Hue::Green),
+        _ => Tint::Accent,
+    }
+}
+
+fn tile(glyph: char, source: Source) -> Option<Tile> {
+    Some(Tile { glyph, fallback: FALLBACK, tint: tint(source) })
+}
+
+/// The launcher's sheet: the `page` results from where the model's page starts, kept so the
+/// selected one shows.
+pub(in crate::launcher::view) fn sheet(l: &Launcher, page: usize) -> Sheet<'_> {
+    let page = page.max(1);
+    let mut first = l.top.min(l.results.len());
+    if !l.selection_lost() && l.selected >= first + page {
+        first = l.selected + 1 - page;
+    }
+    let shown = l.results.get(first..).unwrap_or(&[]);
+    let rows: Vec<SheetRow> = shown.iter().take(page).enumerate().map(|(i, h)| SheetRow::Item(item(l, first + i, h.source))).collect();
+    let selected = (!l.selection_lost()).then(|| l.selected.checked_sub(first)).flatten().filter(|i| *i < rows.len());
+    let tabs = l.has_modes();
+    let placeholder = match l.mode {
+        Mode::Clipboard => CLIPBOARD_PLACEHOLDER,
+        Mode::Processes => PROCESSES_PLACEHOLDER,
+        _ => "",
+    };
+    Sheet {
+        field: Field { text: &l.query, placeholder, keys: &[], crumb: l.prompt.as_deref().filter(|_| l.is_script()), masked: l.password },
+        tabs: if tabs { Mode::CYCLE.iter().map(|m| Cow::Borrowed(m.label())).collect() } else { Vec::new() },
+        open_tab: Mode::CYCLE.iter().position(|m| *m == l.mode).filter(|_| tabs),
+        rows,
+        first,
+        selected,
+        follow: selected,
+        top: 0,
+        card: l.selected_hit().and_then(|h| card(l, h.source)),
+        hints: hints(l),
+        letter_hints: None,
+        message: l.message.as_deref(),
+        empty: empty(l),
+    }
+}
+
+/// The footer's keys: what Enter does with the selected row, then the keys around it.
+fn hints(l: &Launcher) -> &'static [Hint] {
+    let tabs = l.has_modes();
+    let copies = !l.config.copy.is_empty();
+    let source = l.selected_hit().map(|h| h.source);
+    match (l.mode, source) {
+        (Mode::Processes, _) if l.proc_question() => &PROC_ASK_HINTS,
+        (Mode::Processes, Some(_)) => &PROC_HINTS,
+        (_, Some(Source::Clip(_))) => &CLIP_HINTS,
+        (Mode::Script, Some(_)) => &CHOOSE_HINTS,
+        // Enter picks the text typed when no line matches.
+        (Mode::Script, None) if !l.query.is_empty() => &CHOOSE_HINTS,
+        (_, Some(Source::Window(_))) if l.is_switcher() => &SWITCH_HINTS,
+        (_, Some(Source::Window(_))) => &FOCUS_HINTS,
+        (_, Some(Source::Command(_) | Source::Shell)) => &RUN_HINTS,
+        (_, Some(Source::Calc | Source::Emoji(_))) if copies => {
+            if tabs {
+                &COPY_HINTS
+            } else {
+                &COPY_BARE_HINTS
+            }
+        }
+        (_, Some(Source::Search)) => &WEB_HINTS,
+        (_, Some(Source::App(i))) if tabs && has_actions(l, i) => &OPEN_ACTIONS_HINTS,
+        (_, Some(_)) if tabs => &OPEN_HINTS,
+        _ if tabs => &MODE_CLOSE_HINTS,
+        _ => &CLOSE_HINTS,
+    }
+}
+
+fn has_actions(l: &Launcher, app: usize) -> bool {
+    l.catalog.as_ref().and_then(|c| c.apps.get(app)).is_some_and(|e| !e.actions.is_empty())
+}
+
+/// What the empty list says: one line per mode, as the list view did; nothing under `--password`
+/// (there is no list to be empty).
+fn empty(l: &Launcher) -> &'static str {
+    if l.password {
+        return "";
+    }
+    match l.mode {
+        _ if let Some((p, text)) = l.prefixed() => {
+            if text.is_empty() {
+                prefix::hint(p)
+            } else {
+                "no match"
+            }
+        }
+        Mode::Calc => "type an expression",
+        Mode::Clipboard if l.query.trim().is_empty() => prefix::hint(Prefix::Clipboard),
+        Mode::Processes if l.procs.is_empty() => "no process",
+        _ if l.is_switcher() => "no window open",
+        _ if l.catalog.is_none() && !l.is_script() => "scanning…",
+        _ => "no match",
+    }
+}
+
+/// `source` as a row: its tile, its name, and under it what says more (the old right-aligned
+/// kind when nothing does).
+fn item(l: &Launcher, index: usize, source: Source) -> Item<'_> {
+    let apps = l.catalog.as_ref().map(|c| &c.apps[..]).unwrap_or(&[]);
+    let commands = l.catalog.as_ref().map(|c| &c.commands[..]).unwrap_or(&[]);
+    let mut note = None;
+    let mut name_style = Style::NORMAL;
+    let (tile, name, description): (_, Cow<str>, Option<Cow<str>>) = match source {
+        Source::App(i) => match apps.get(i) {
+            Some(e) => {
+                let more = e.generic_name.as_deref().or(e.comment.as_deref()).unwrap_or("application");
+                (tile(icons::glyph(&e.id), source), Cow::Borrowed(&e.name[..]), Some(Cow::Borrowed(more)))
+            }
+            None => (None, Cow::Borrowed(""), None),
+        },
+        Source::Window(i) => match l.windows.get(i) {
+            Some(w) => (
+                tile(icons::glyph(&w.class), source),
+                Cow::Borrowed(window_title(w)),
+                Some(Cow::Owned(format!("{} · {}", w.workspace, w.class))),
+            ),
+            None => (None, Cow::Borrowed(""), None),
+        },
+        Source::Command(i) => {
+            (tile(COMMAND_ICON, source), Cow::Borrowed(commands.get(i).map_or("", String::as_str)), Some("command".into()))
+        }
+        Source::Line(i) => (None, Cow::Borrowed(l.lines.get(i).map_or("", String::as_str)), None),
+        Source::Entry(i) => match l.entries.as_ref().and_then(|e| e.items.get(i)) {
+            Some(e) => (tile(COMMAND_ICON, source), Cow::Borrowed(&e.entry[..]), e.path.as_deref().map(Cow::Borrowed)),
+            None => (None, Cow::Borrowed(""), None),
+        },
+        Source::Calc => (tile(CALC_ICON, source), Cow::Owned(calc_text(l)), Some("calculator".into())),
+        Source::Search => (tile(SEARCH_ICON, source), Cow::Owned(format!("Search the web: {}", typed(l))), Some("web".into())),
+        Source::Emoji(offset) => {
+            let (emoji, name) = emoji::at(offset).unwrap_or_default();
+            (None, Cow::Owned(format!("{emoji}  {name}")), Some("emoji".into()))
+        }
+        Source::Shell => (tile(COMMAND_ICON, source), Cow::Owned(format!("Run in a shell: {}", typed(l))), Some("shell".into())),
+        // A history row is one line: a pin before a pinned copy, what its first line leaves out at
+        // the right.
+        Source::Clip(i) => match l.clips.get(i) {
+            Some(c) => {
+                let name = if c.pinned { Cow::Owned(format!("{PIN_ICON} {}", c.first)) } else { Cow::Borrowed(&c.first[..]) };
+                note = Some(more_lines(c.more_lines)).filter(|n| !n.is_empty()).map(Cow::Owned);
+                (None, name, None)
+            }
+            None => (None, Cow::Borrowed(""), None),
+        },
+        Source::ClipClear => {
+            note = Some("pins kept".into());
+            if l.clear_question() {
+                name_style = Style::WARN;
+                (None, "Clear? ⏎".into(), None)
+            } else {
+                (None, "Clear history".into(), None)
+            }
+        }
+        Source::Proc(i) => match l.procs.get(i) {
+            Some(p) if l.proc_question_key() == Some((p.pid, p.start)) => {
+                name_style = Style::WARN;
+                (None, Cow::Owned(format!("Force kill {}? Enter again", p.name)), None)
+            }
+            Some(p) => {
+                // A process that was sent a signal stays listed, dim, until the next read.
+                if let Some(sig) = l.proc_mark(p.pid) {
+                    name_style = Style::MUTED;
+                    note = Some(if sig == Sig::Kill { "killed" } else { "asked to quit" }.into());
+                }
+                (None, Cow::Borrowed(&p.name[..]), Some(Cow::Owned(format!("{} · {}", p.pid, memory_text(p.rss_kb)))))
+            }
+            None => (None, Cow::Borrowed(""), None),
+        },
+        Source::Tool(i) => match l.tool_rows().get(i) {
+            Some(r) => {
+                // A tile needs a second line: a root entry (no category) says "tool", as the
+                // other sources say their kind.
+                let category = match &r.trail {
+                    ToolTrail::Category(c) if !c.is_empty() => Some(Cow::Borrowed(&c[..])),
+                    _ => r.icon.map(|_| "tool".into()),
+                };
+                (r.icon.and_then(|g| tile(g, source)), Cow::Borrowed(&r.text[..]), category)
+            }
+            None => (None, Cow::Borrowed(""), None),
+        },
+    };
+    if matches!(source, Source::Calc) && matches!(l.calc, Some(Err(_))) {
+        name_style = Style::ERROR;
+    }
+    Item { tile, name, name_style, marks: l.row_marks(index), description, tall: false, trail: Trail { note, ..Trail::default() } }
+}
+
+/// What the `?`, `$` prefix's row was typed after it.
+fn typed(l: &Launcher) -> &str {
+    l.prefixed().map_or("", |(_, t)| t)
+}
+
+fn muted(t: Cow<'_, str>) -> (Cow<'_, str>, Style) {
+    (t, Style::MUTED)
+}
+
+fn act(label: &'static str, keys: &[&'static str]) -> CardAction<'static> {
+    let key = |i: usize| keys.get(i).map(|k| Cow::Borrowed(*k));
+    CardAction { label: Cow::Borrowed(label), keys: [key(0), key(1)] }
+}
+
+/// The card of the selected `source`: what it is, then what Enter and the other keys do with it.
+fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
+    let copies = !l.config.copy.is_empty();
+    let mut c =
+        Card { tile: None, title: Cow::Borrowed(""), lines: Vec::new(), description: None, actions: Vec::new(), picked: None, tail: None };
+    match source {
+        Source::App(i) => {
+            let e = l.catalog.as_ref()?.apps.get(i)?;
+            c.tile = tile(icons::glyph(&e.id), source);
+            c.title = Cow::Borrowed(&e.name);
+            c.lines.extend(e.generic_name.as_deref().map(|g| muted(g.into())));
+            c.lines.extend(exec_program(&e.exec).map(|p| muted(format!("exec: {p}").into())));
+            c.description = e.comment.as_deref();
+            c.actions.push(act("Open", &["⏎"]));
+            c.picked = (!e.actions.is_empty()).then(|| l.card_action());
+            // Ctrl+Enter runs the first one (`Launcher::secondary`).
+            c.actions.extend(e.actions.iter().enumerate().map(|(k, a)| CardAction {
+                label: Cow::Borrowed(&a.name),
+                keys: [(k == 0).then_some(Cow::Borrowed("Ctrl")), (k == 0).then_some(Cow::Borrowed("⏎"))],
+            }));
+        }
+        Source::Window(i) => {
+            let w = l.windows.get(i)?;
+            let app = l.catalog.as_ref().and_then(|c| app_for_window(&c.apps, &w.class).and_then(|a| c.apps.get(a)));
+            c.tile = tile(icons::glyph(&w.class), source);
+            c.title = Cow::Borrowed(window_title(w));
+            c.lines.push(muted(Cow::Borrowed(app.map_or(&w.class[..], |a| &a.name[..]))));
+            c.lines.push(muted(format!("window · workspace {}", w.workspace).into()));
+            c.actions.push(act("Focus", &["⏎"]));
+        }
+        Source::Command(i) => {
+            let name = l.catalog.as_ref()?.commands.get(i)?;
+            c.tile = tile(COMMAND_ICON, source);
+            c.title = Cow::Borrowed(name);
+            let path = command_path(&l.path_dirs, name).map(|p| p.display().to_string()).unwrap_or_else(|| "command on $PATH".into());
+            c.lines.push(muted(path.into()));
+            c.actions.push(act("Run in terminal", &["⏎"]));
+            c.actions.push(act("Run in background", &["Ctrl", "⏎"]));
+        }
+        Source::Entry(i) => {
+            let e = l.entries.as_ref()?.items.get(i)?;
+            c.tile = tile(COMMAND_ICON, source);
+            c.title = Cow::Borrowed(&e.entry);
+            c.lines.extend(e.path.as_deref().map(|p| muted(p.into())));
+            c.actions.push(act("Run", &["⏎"]));
+        }
+        Source::Calc => {
+            c.tile = tile(CALC_ICON, source);
+            c.title = Cow::Borrowed(l.query.trim());
+            if l.calc.is_some() {
+                c.lines.push((calc_text(l).into(), if matches!(l.calc, Some(Err(_))) { Style::ERROR } else { Style::NORMAL }));
+            }
+            if copies {
+                c.actions.push(act("Copy", &["⏎"]));
+                c.actions.push(act("Copy expression", &["Ctrl", "⏎"]));
+            }
+        }
+        Source::Search => {
+            let text = typed(l);
+            c.tile = tile(SEARCH_ICON, source);
+            c.title = Cow::Borrowed(text);
+            c.lines.push(muted(search_url(&l.config.search, text).into()));
+            c.actions.push(act("Search", &["⏎"]));
+        }
+        Source::Emoji(offset) => {
+            let (emoji, name) = emoji::at(offset)?;
+            c.title = Cow::Borrowed(name);
+            c.lines.push((Cow::Borrowed(emoji), Style::NORMAL));
+            if copies {
+                c.actions.push(act("Copy", &["⏎"]));
+                c.actions.push(act("Copy name", &["Ctrl", "⏎"]));
+            }
+        }
+        Source::Shell => {
+            c.tile = tile(COMMAND_ICON, source);
+            c.title = Cow::Borrowed(typed(l));
+            c.actions.push(act("Run in background", &["⏎"]));
+            c.actions.push(act("Run in terminal", &["Ctrl", "⏎"]));
+        }
+        Source::Clip(i) => {
+            let clip = l.clips.get(i)?;
+            c.title = Cow::Borrowed("Clipboard");
+            c.description = Some(&clip.preview);
+            c.actions.push(act("Copy", &["⏎"]));
+            c.actions.push(act("Pin", &["Ctrl", "⏎"]));
+            c.actions.push(act("Forget", &["Del"]));
+        }
+        Source::ClipClear => {
+            c.title = Cow::Borrowed("Forget every copy");
+            c.lines.push(muted("pinned ones stay".into()));
+            c.actions.push(act("Clear", &["⏎"]));
+        }
+        Source::Tool(i) => {
+            let row = l.tool_rows().get(i)?;
+            c.title = Cow::Borrowed(&row.text);
+            if let ToolTrail::Category(cat) = &row.trail
+                && !cat.is_empty()
+            {
+                c.lines.push(muted(Cow::Borrowed(cat)));
+            }
+            // A binding is shown, never run: no key to tell.
+            if !matches!(row.id, RowId::Bind(_)) {
+                c.actions.push(act("Open", &["⏎"]));
+            }
+        }
+        Source::Proc(i) => {
+            let p = l.procs.get(i)?;
+            c.title = Cow::Borrowed(&p.name);
+            c.lines.extend(Some(&p.cmdline).filter(|c| !c.is_empty()).map(|c| muted(Cow::Borrowed(&c[..]))));
+            c.actions.push(act("Quit", &["⏎"]));
+            c.actions.push(act("Force kill", &["Ctrl", "⏎"]));
+        }
+        // A menu's line has neither a description nor an action: no card.
+        Source::Line(_) => return None,
+    }
+    // Nothing to say beyond the title: no card (spec "Calls left to the builder").
+    Some(c).filter(|c| !c.lines.is_empty() || c.description.is_some() || !c.actions.is_empty())
+}
+
+#[cfg(test)]
+mod tests;

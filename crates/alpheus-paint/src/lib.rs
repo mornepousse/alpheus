@@ -1,8 +1,8 @@
-//! The painting core shared by the bar daemon and the control center's surface.
+//! The painting core of the bar daemon and its overlays.
 //!
 //! Fonts loaded once and their glyphs rasterised through cosmic-text, the pixel primitives over a
 //! premultiplied ARGB8888 buffer, the rounded-corner masks and the frame of a boxed surface. What
-//! it paints is decided by its callers (the daemon's grid painting, the surface's cell painting):
+//! it paints is decided by its callers (the daemon's grid painting):
 //! this crate knows neither a grid nor a widget.
 //!
 //! Never:
@@ -15,7 +15,6 @@
 //!
 //! See: docs/ARCHITECTURE.md ("The core"), docs/measurements.md.
 
-pub mod cells;
 pub mod fonts;
 pub mod frame;
 pub mod masks;

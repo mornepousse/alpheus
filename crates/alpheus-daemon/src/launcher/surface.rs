@@ -10,6 +10,7 @@ use crate::keys;
 use crate::launcher::config::LauncherConfig;
 use crate::launcher::history;
 use crate::launcher::host::ScriptOwner;
+use crate::launcher::matching::Mode;
 use crate::launcher::model::{Activation, Launcher, Origin, Outcome};
 use crate::launcher::run::{self, Done, RunContext, Spawner};
 use crate::launcher::scan::ScanEnv;
@@ -99,17 +100,16 @@ pub(crate) fn hit_cell(
         .map(|(column, row)| (column + 1, row + 1))
 }
 
-/// The box's layout, decided once per open (2026-10-05): the preview
-/// panel is reserved for the app launcher from the first frame — blank while
-/// the selection has nothing to preview or the catalog is not in yet — so
-/// the box never changes width as the selection moves; a script menu never
-/// has one (the switcher's has no modes row, so one row less). Driven by the model's kind alone, never by the selection.
-/// An opened Tools panel sizes the box to its own cells instead (`view::tools_layout`), at every
-/// level of the open, so search and levels draw inside it.
+/// The box's layout, decided once per open (2026-10-05): the panel's size for every mode
+/// (`view::launcher_layout`, `rows` caps the results listed, not the box), so the box never
+/// changes size as the selection moves; a menu with one mode (dmenu, the switcher, the
+/// calculator...) has no tab row and is a line shorter. Driven by the model's kind alone, never by
+/// the selection. An opened Tools panel sizes the box to its own cells instead
+/// (`view::tools_layout`), at every level of the open, so search and levels draw inside it.
 pub(crate) fn open_layout(output_columns: u16, output_rows: u16, model: &Launcher) -> BoxLayout {
     match model.panel_size() {
         Some(wanted) => view::tools_layout(output_columns, output_rows, wanted),
-        None => view::layout(output_columns, output_rows, model.config.rows, !model.has_modes(), !model.is_bare()),
+        None => view::launcher_layout(output_columns, output_rows, model.has_modes() || model.mode == Mode::Tools),
     }
 }
 
@@ -154,7 +154,7 @@ pub(crate) fn layout_within(
     match model.panel_size() {
         // The output's cap was applied when the box was asked: only the imposed cells bound it here.
         Some(wanted) => view::tools_box(columns.saturating_add(2), rows.saturating_add(2), wanted),
-        None => open_layout(columns.saturating_add(4), rows.saturating_add(2), model),
+        None => view::launcher_box(columns.saturating_add(2), rows.saturating_add(2), model.has_modes() || model.mode == Mode::Tools),
     }
 }
 

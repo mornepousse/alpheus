@@ -73,22 +73,18 @@ A Wayland surface of the layer-shell protocol (`zwlr_layer_surface_v1`) that a c
 a fixed layer: the bar is `Top`; the launcher, the bubbles, the OSD pill and the notes pad are
 `Overlay`.
 
-### Surface (the control center's)
-
-`alpheus-surface`: the control center as a centred layer-shell box, painted from the same ratatui
-buffer the terminal version draws. `alpheus` execs it when it has no TTY.
-
-### Hand-over
-
-What the surface does for a tool that needs a terminal: it hides the box, starts the configured
-terminal free of the box (it survives it), and shows the box again, the tab read again, when that
-terminal ends.
-
 ### Mail
 
 The `Mail` enum in `startup.rs`: what the other threads send the event loop through one channel (a
 bar message, a finished launcher scan, a Shield result, ...). Each message is handled on the loop's
 thread.
+
+### Managed window
+
+The one terminal window the daemon starts for the deep tools (the control center, `nmtui`, `wiremix`,
+Diag's actions): app id `alpheus`, running `alpheus --managed <token>`. A press of the `center` verb
+starts it, brings it to the front or closes it; the daemon keeps one `Option<Managed>` and only ever
+touches the window it started (`docs/features/control-center.md`).
 
 ### Message
 

@@ -152,7 +152,7 @@ pub(super) const ROWS: [RowSpec; 16] = [
         row: Row::Mixer,
         name: "mixer",
         group: 1,
-        present: |live, _| live.config.mixer.as_deref().is_some_and(|m| !m.is_empty()),
+        present: |live, _| super::more::mixer(live.config).shown(),
         draw: |g, _, _, selected| text_row(g, Some(MIXER), "Mixer…", "", Style::NORMAL, selected),
     },
     RowSpec {

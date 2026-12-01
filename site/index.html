@@ -56,7 +56,7 @@
 
 <dt><b>The launcher</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/launcher.md">launcher.md</a>)</dt>
 <dd><p>Apps, windows, commands, a calculator, emoji, web search, a window switcher, your own command sources, and a <b>--dmenu</b> mode for scripts.</p>
-<figure class="shot"><img src="images/launcher.png" alt="The launcher open on a short query, with apps and windows in the results" width="810" height="306"></figure></dd>
+<figure class="shot"><img src="images/launcher.png" alt="The launcher open on a short query, with apps and windows in the results" width="884" height="528"></figure></dd>
 
 <dt><b>Notifications</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/notifications.md">notifications.md</a>)</dt>
 <dd><p>alpheus's own server, bubbles, a bell, a history panel.</p>
@@ -109,7 +109,7 @@ curl -fLO "$base/alpheus-$v-x86_64-linux.tar.gz"
 curl -fLO "$base/SHA256SUMS"
 sha256sum -c SHA256SUMS
 tar -xzf "alpheus-$v-x86_64-linux.tar.gz"
-install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-surface "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch</code></pre>
+install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch</code></pre>
 <p>Or with Nix, or from source:</p>
 <pre><code>nix run github:mornepousse/alpheus#alpheus-demon       # straight from GitHub, no clone
 nix build .#alpheus-demon .#alpheus-launch .#alpheus   # or: cargo build --release</code></pre>

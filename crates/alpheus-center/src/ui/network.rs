@@ -16,7 +16,7 @@ use crate::app::keymap::Keymap;
 use crate::app::{App, Loadable};
 
 /// Adds the Network tab's rows to `rows`: the Wi-Fi switch, the "Active connections" heading with
-/// one line per connection that passes the search, then the "Choose a network" button.
+/// one line per connection that passes the search, then the "Choose a network" and "Edit connections" buttons.
 ///
 /// `rail` says the tab is drawn with the left rail (from 84 columns by 26 rows), where each line
 /// starts with a glyph for the kind of connection, then the name (padded to 24), the kind (padded
@@ -24,7 +24,7 @@ use crate::app::{App, Loadable};
 /// then the device in parentheses. A list that has not loaded shows `…`, a failed read shows its
 /// error, and an empty one shows `none`.
 pub(super) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
-    // The switch and the button are the two items of `items` in `app/network.rs`, by position.
+    // The switch and the buttons are the three items of `items` in `app/network.rs`, by position.
     rows.push(Row::Item(0));
     rows.push(Row::Blank);
     rows.push(Row::Heading("Active connections"));
@@ -53,6 +53,7 @@ pub(super) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
     }
     rows.push(Row::Blank);
     rows.push(Row::Item(1));
+    rows.push(Row::Item(2));
 }
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: switch Wi-Fi, open the network tool, and search

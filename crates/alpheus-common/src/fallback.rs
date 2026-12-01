@@ -1,20 +1,8 @@
-//! What the control center does when the surface cannot start: the terminal version where there is
-//! a terminal, a fixed message elsewhere. One copy, for `alpheus` and `alpheus-surface`.
+//! Whether the process runs in a terminal: what `alpheus` uses to choose between its own screen
+//! and the daemon's managed window.
 //!
 //! Never:
 //! - read the environment: the TTY and the controlling terminal are the rule (docs/cli.md).
-
-/// What to do when the surface could not be started or opened.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Fallback {
-    Terminal,
-    Message,
-}
-
-/// The terminal version where there is a terminal; a fixed message and exit 1 elsewhere.
-pub fn on_failure(tty: bool) -> Fallback {
-    if tty { Fallback::Terminal } else { Fallback::Message }
-}
 
 /// A terminal is here when standard input and output are TTYs and the process has a controlling
 /// terminal. The second condition tells a terminal from a compositor started on a VT, whose

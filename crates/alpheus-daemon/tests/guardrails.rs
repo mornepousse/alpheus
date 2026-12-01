@@ -117,7 +117,9 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
     without_quick.config.modules.retain(|m| *m != ModuleId::Quick);
     assert!(full_bar().grid("eDP-1", 240).text().contains("us resize"), "the keyboard module is drawn");
     let mut calls = Vec::new();
-    for b in [full_bar(), without_quick] {
+    for mut b in [full_bar(), without_quick] {
+        // The default `open_tab` is empty (the managed window, no command: `actions/tests.rs`); a set one is run as given.
+        b.config.actions.open_tab = ["alpheus", "--tab", "{tab}"].map(String::from).to_vec();
         let fake = FakeExecutor::new();
         for output in ["eDP-1", "HDMI-A-1"] {
             let g = b.grid(output, 240);
@@ -225,8 +227,7 @@ fn compositor_requests_are_read_only() {
     assert_eq!(sway::Message::ALL.map(sway::Message::payload), payloads, "the bytes each message carries, not only their lengths");
 }
 
-/// Every other way to write on a socket, refused in the Mango and Sway sources: their one
-/// `write_all(` is the only write.
+/// Every other way to write on a socket, refused in the Mango and Sway sources: their one `write_all(` is the only write.
 const OTHER_WRITES: [&str; 8] =
     [".write(", "libc::write", "libc::send", "send_to(", "write_vectored(", "write!(", "writeln!(", "write_fmt("];
 
@@ -1004,7 +1005,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
 #[test]
 fn adding_a_request_variant_must_update_this_exhaustive_match() {
     use alpheus_common::launcher_ipc::{
-        CaptureVerb, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, Request, ShieldVerb, TimerVerb, WallpaperVerb,
+        CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, Request, ShieldVerb, TimerVerb, WallpaperVerb,
     };
     fn verb(r: &Request) -> &'static str {
         match r {
@@ -1034,6 +1035,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::Shield(_) => "shield",
             Request::Capture(_) => "capture",
             Request::Wallpaper(_) => "wallpaper",
+            Request::Center(_) => "center",
         }
     }
     let all = [
@@ -1063,37 +1065,13 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
         Request::Shield(ShieldVerb::Status),
         Request::Capture(CaptureVerb::Select),
         Request::Wallpaper(WallpaperVerb::Next),
+        Request::Center(CenterAsk::default()),
     ];
     assert_eq!(
         all.iter().map(verb).collect::<Vec<_>>(),
-        [
-            "toggle",
-            "close",
-            "calc",
-            "windows",
-            "notes",
-            "clipboard",
-            "clipboard-clear",
-            "tools",
-            "binds",
-            "kill",
-            "power",
-            "dmenu",
-            "dnd",
-            "dnd-on",
-            "clear-notifications",
-            "failed-refresh",
-            "osd",
-            "quick",
-            "timer",
-            "outputs",
-            "outputs-try",
-            "outputs-keep",
-            "outputs-revert",
-            "shield",
-            "capture",
-            "wallpaper"
-        ]
+        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper center"
+            .split(' ')
+            .collect::<Vec<_>>()
     );
 }
 
@@ -1747,13 +1725,11 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The launcher's request deadline, armed per connection and removed once it is read; the
         // listener's resume, armed only after an accept() error.
         ("launcher/socket_glue.rs", "Timer::", 2),
-        // DeadlineTimer::default() and Timer::from_deadline: the tray's call
-        // timeout, armed only while a call is pending.
+        // DeadlineTimer::default() and Timer::from_deadline: the tray's call timeout, armed only while a call is pending.
         ("deadline.rs", "Timer::", 2),
         // The bar's signal guard.
         ("startup.rs", "thread::Builder", 1),
-        // The launcher's listening socket (its fd: the one thing at rest) and
-        // one watch per connection being read.
+        // The launcher's listening socket (its fd: the one thing at rest) and one watch per connection being read.
         ("launcher/socket_glue.rs", "Generic::new", 2),
         // The tray's session-bus fd (only inserted when "tray" is in modules and a
         // session bus answers — an unused module costs nothing at runtime, but the call itself is
@@ -1799,14 +1775,12 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // change of screens), the watchdog (5 s, while a configuration waits for its answer) or the
         // trial (15 s), armed only while one of them is pending.
         ("outputs/app.rs", "Timer::", 1),
-        // The timed do-not-disturb's end, built in `DndTimed::new`: armed only while a timed
-        // do-not-disturb is on.
+        // The timed do-not-disturb's end, built in `DndTimed::new`: armed only while a timed do-not-disturb is on.
         ("notify/app.rs", "Timer::", 1),
         // The clipboard history's read deadline, built in `ClipboardApp::bind`: armed only while a
         // read is pending, disarmed by every way a read ends.
         ("clipboard/app.rs", "Timer::", 1),
-        // The pad's save, armed only while it is open and edited (quick notes), built in
-        // `NotesApp::new`.
+        // The pad's save, armed only while it is open and edited (quick notes), built in `NotesApp::new`.
         ("notes/app.rs", "Timer::", 1),
         // The Displays tab's try client's hang-up watch: only while its `outputs-try` waits for
         // the compositor's answer (the watchdog: 5 s at most), removed with the answer.
@@ -1857,6 +1831,9 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // it runs, and the recorder while it records, each removed with the child's end. A pidfd turns
         // readable only when its process ends, so it never wakes the loop before.
         ("captures/app.rs", "Generic::new", 1),
+        // The managed control-center window's terminal: its pidfd is on the loop from its start to its
+        // end, readable only then (`center/app.rs`).
+        ("center/app.rs", "Generic::new", 1),
         // The scheduled shutdown's power off command (`[quick] poweroff`), a watched child: its pidfd
         // is on the loop from the command's start to its end, so an error exit or a refusal is told
         // to the user instead of vanishing. Readable only when the command ends.
@@ -2552,6 +2529,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
         title: "t".into(),
         workspace: "1".into(),
         focused: false,
+        pid: None,
     };
     let windows = vec![toplevel("address:0x583d9c60da90"), toplevel("id:12")];
     // A source line full of shell syntax: it must reach `run` as one argument, as is.
@@ -6116,7 +6094,6 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("launcher/surface.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
-        ("launcher/view/preview.rs", "error: {e}", "the launcher's own message line, not the log"),
         ("outputs/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         ("session_bus/codec.rs", "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"),
@@ -6705,16 +6682,14 @@ fn every_builtin_argv_stays_on_the_allowlist() {
     quick.keep_awake.toggle = vec!["keepawake".into(), "--flip".into()];
     quick.night_light.toggle = vec!["nightlight".into()];
     let reload = vec!["shell-ctl".to_string(), "reload-bar".to_string()];
-    let terminal = vec!["foot".to_string()];
-    // `open_tab`'s program is missing: the terminal fallback is what runs.
-    let open_tab = vec!["missing-opener".to_string(), "{tab}".to_string()];
+    // A set `open_tab` is run as given (empty, a tab asks the managed window and spawns nothing).
+    let open_tab = vec!["alpheus".to_string(), "--tab".to_string(), "{tab}".to_string()];
     let hold = vec!["foot".to_string(), "--hold".to_string(), "-e".to_string()];
     let usb_reset = BuiltinCommands::default().usb_reset;
     let c = Commands {
         quick: &quick,
         reload: &reload,
         open_tab: &open_tab,
-        terminal: &terminal,
         terminal_hold: &hold,
         usb_reset: &usb_reset,
         subnet: &Net,
@@ -6754,7 +6729,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
             BuiltinAction::Reload => Some(reload.clone()),
             BuiltinAction::Tab => {
                 let slug = b.id.strip_prefix("tab.").expect("a tab id");
-                Some(["foot", "alpheus", "--tab", slug].map(String::from).to_vec())
+                Some(["alpheus", "--tab", slug].map(String::from).to_vec())
             }
             BuiltinAction::UsbEvents => Some(held(&[
                 "sh",
@@ -6762,7 +6737,6 @@ fn every_builtin_argv_stays_on_the_allowlist() {
                 "trap 'trap - EXIT INT TERM; kill 0' EXIT INT TERM; udevadm monitor --udev --subsystem-match=usb & journalctl -kf -n 30 --grep=usb",
             ])),
             BuiltinAction::UsbReset => Some(held(&["sh", "-c", "sudo modprobe -r xhci_pci && sudo modprobe xhci_pci"])),
-            BuiltinAction::Preset(p) => Some(strings(&["alpheus", "--tab", "diagnostics", "--preset", p.slug()])),
             _ => None,
         };
         assert_eq!(got, expected, "{}", b.id);
@@ -7125,9 +7099,9 @@ fn a_picker_buffer_is_recorded_before_its_attach() {
 /// alpheus signals only the external program it started itself: the recorder's stop and the
 /// shutdown go through `Watched::interrupt` (the program's own process group, by the pid alpheus is
 /// still the parent of), in `record.rs` only. No capture or wallpaper file sends a signal of its own,
-/// names a process by a pattern or reads another process; only the tools, the recorder and the
-/// wallpaper's setter start a watched child (the setter: the owner's go, 2026-11-27; it is ended by
-/// its handle only, `the_wallpaper_ends_only_the_setter_it_started`).
+/// names a process by a pattern or reads another process; only the tools, the recorder, the wallpaper's setter
+/// (`the_wallpaper_ends_only_the_setter_it_started`) and the control center's managed terminal, started free in
+/// `center/run.rs` (`center_signals_only_the_terminal_it_started`), start one: the owner's go, 2026-11-27 and 2026-12-01.
 #[test]
 fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
     for (p, t) in source_files() {
@@ -7136,10 +7110,10 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         if code.contains(".interrupt()") {
             assert_eq!(name, "captures/record.rs", "a watched child interrupted outside the recorder");
         }
-        // The free start (no signal at its launcher's end) is the power off command's alone; this
-        // crate's executor wrapper only forwards it.
+        // The free start (no signal at its launcher's end): the power off command's and the managed
+        // control-center window's; this crate's executor wrapper only forwards it.
         if code.contains("spawn_watched_free(") {
-            assert!(["timer/app.rs", "nonblocking.rs"].contains(&name.as_str()), "a free watched child in {name}");
+            assert!(["timer/app.rs", "center/run.rs", "nonblocking.rs"].contains(&name.as_str()), "a free watched child in {name}");
         }
         if code.contains("spawn_watched(") {
             assert!(

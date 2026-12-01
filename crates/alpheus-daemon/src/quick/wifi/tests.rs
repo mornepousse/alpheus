@@ -212,7 +212,9 @@ fn the_detail_lines_hold_a_note_when_there_is_no_list() {
     let w = open(off);
     assert_eq!(w.lines(&c)[2..], [Line::WifiNote(OFF_NOTE), Line::Separator, Line::WifiMore], "the radio off: the list emptied");
     assert_eq!(w.pick, Pick::More);
-    assert_eq!(open(state()).lines(&QuickConfig::default()).last(), Some(&Line::Network(3)), "no wifi_more: no More…, no separator");
+    let none = QuickConfig { wifi_more: Some(vec![]), ..QuickConfig::default() };
+    assert_eq!(open(state()).lines(&none).last(), Some(&Line::Network(3)), "wifi_more = []: no More…, no separator");
+    assert_eq!(open(state()).lines(&QuickConfig::default()).last(), Some(&Line::WifiMore), "unset: More… opens the managed window");
 }
 
 #[test]

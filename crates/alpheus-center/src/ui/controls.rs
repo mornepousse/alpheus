@@ -135,6 +135,7 @@ pub fn command_glyph(c: &Command) -> &'static str {
         Command::Power(PowerAction::Poweroff) => "󰐥",
         Command::Open(External::Mixer) => "󰝚",
         Command::Open(External::Network) => "󰖩",
+        Command::Open(External::Connections) => "󰒓",
         Command::Open(External::Bluetooth) => "󰂯",
         _ => "󰐕",
     }
@@ -290,6 +291,7 @@ mod tests {
             (Power(PowerAction::Poweroff), "󰐥"),
             (Open(External::Mixer), "󰝚"),
             (Open(External::Network), "󰖩"),
+            (Open(External::Connections), "󰒓"),
             (Open(External::Bluetooth), "󰂯"),
             (ToggleDnd, "󰐕"),
             (GoTab(crate::app::action::Tab::Home), "󰐕"),

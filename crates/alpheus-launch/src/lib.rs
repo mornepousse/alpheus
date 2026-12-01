@@ -20,9 +20,9 @@
 //! See: docs/cli.md (every verb, option and exit code), docs/features/launcher.md.
 
 use alpheus_common::launcher_ipc::{
-    CaptureVerb, DND_MAX_SECS, DND_MIN_SECS, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES, MAX_PROMPT, OsdVerb, QuickVerb,
-    REPLY_TIMEOUT, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb, WallpaperVerb, exchange_waiting, numbered_lines,
-    wipe,
+    CaptureVerb, CenterAsk, CenterThen, DND_MAX_SECS, DND_MIN_SECS, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES, MAX_PROMPT,
+    OsdVerb, QuickVerb, REPLY_TIMEOUT, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb, WallpaperVerb,
+    center_word_ok, exchange_waiting, numbered_lines, wipe,
 };
 use alpheus_common::local_time;
 pub use alpheus_common::local_time::parse_clock;
@@ -45,7 +45,7 @@ pub const CLIENT_REPLY_TIMEOUT: Duration = REPLY_TIMEOUT;
 
 const USAGE: &str = "\
 Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [--password] [--visible N]
-                      | --dnd on|off|toggle [--for 1h30m | --until HH:MM] | --clear-notifications | --failed-refresh | --osd brightness | --quick [sound|wifi|bluetooth|vpn] | --calc | --windows
+                      | --dnd on|off|toggle [--for 1h30m | --until HH:MM] | --clear-notifications | --failed-refresh | --osd brightness | --quick [sound|wifi|bluetooth|vpn] | --center [TAB] [--preset SLUG | --tool NAME] | --calc | --windows
                       | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
                       | --timer shutdown DURATION | --timer shutdown-cancel | --notes
                       | --clipboard | --clipboard-clear | --tools | --binds | --kill | --power | --shield on|off|toggle|status|allow | --capture full|area|area-save|pick|annotate|ocr|record|record-area|stop
@@ -73,6 +73,9 @@ Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [-
   --quick [sound|wifi|bluetooth|vpn]
                           open or close the bar's quick settings (at the volume with sound, on the Wi-Fi
                           with wifi, on Bluetooth with bluetooth, on the VPNs with vpn)
+  --center [TAB] [--preset SLUG | --tool NAME]
+                          open, focus or close the control center's terminal window, on TAB, with a
+                          Diagnostics preset or a tool started (words: a-z, 0-9 and -)
   --calc                  open the launcher as a calculator (Enter copies the result), or close it
   --windows               open the window switcher (the previous window selected), or select the next window when it is open
   --timer start DURATION  start the bar's focus timer: 90s, 25m, 1h30m or a bare number of minutes (1 s to 24 h)
@@ -102,7 +105,7 @@ Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [-
 Exit codes: 0 done or chosen (--osd: also when there is nothing to show; --quick: also without the quick module), 1 menu cancelled,
 2 error (another menu open, bad usage, no answer, the bar restarting mid-request, the notifications
 or timer module not in bar.toml, the clipboard history off in bar.toml or without a data-control protocol, no [quick] session command for --power, --binds on a compositor with no key bindings source, no [shield] in bar.toml, [wallpaper] off or its folder without an image, a shield command already running, --shield status with the state unreadable, or --shield allow with the mode off), 3 alpheus-demon not running (launcher unreachable), or older than
---index/--password/--visible/--for/--until/--quick (or its wifi, bluetooth or vpn word)/--calc/--windows/--timer/--notes/--failed-refresh/--clipboard/--clipboard-clear/--tools/--binds/--kill/--power/--shield/--capture/--wallpaper (restarted since the upgrade? until then, use another menu).
+--index/--password/--visible/--for/--until/--quick (or its wifi, bluetooth or vpn word)/--center/--calc/--windows/--timer/--notes/--failed-refresh/--clipboard/--clipboard-clear/--tools/--binds/--kill/--power/--shield/--capture/--wallpaper (restarted since the upgrade? until then, use another menu).
 
 --shield allow waits for a choice the same way; Escape exits 1.
 --dmenu waits for a choice with no timeout of its own: as long as the
@@ -126,6 +129,7 @@ pub enum Invocation {
     FailedRefresh,
     Osd(OsdVerb),
     Quick(QuickVerb),
+    Center(CenterAsk),
     Calc,
     Windows,
     Timer(TimerVerb),
@@ -155,6 +159,8 @@ pub fn parse_args(args: &[OsString]) -> Result<Invocation, String> {
     let mut dmenu_only: Option<&'static str> = None;
     // `--for` / `--until`, as typed (the first one's flag and value, and whether both came).
     let mut end: Option<(&'static str, EndArg)> = None;
+    // `--preset` / `--tool`, as typed (the first one's flag and its word).
+    let mut then: Option<(&'static str, CenterThen)> = None;
     let mut it = args.iter().peekable();
     while let Some(arg) = it.next() {
         let arg = utf8(arg)?;
@@ -176,6 +182,32 @@ pub fn parse_args(args: &[OsString]) -> Result<Invocation, String> {
                     None => QuickVerb::Top,
                 };
                 choose(&mut mode, Invocation::Quick(verb))?;
+            }
+            "--center" => {
+                // The one optional word: taken only when it has a center word's shape and is no option.
+                let tab = match it.peek().and_then(|a| a.to_str()).filter(|w| center_word_ok(w)) {
+                    Some(w) => {
+                        let w = w.to_string();
+                        it.next();
+                        Some(w)
+                    }
+                    None => None,
+                };
+                choose(&mut mode, Invocation::Center(CenterAsk { tab, then: None }))?;
+            }
+            flag @ ("--preset" | "--tool") => {
+                let flag = if flag == "--preset" { "--preset" } else { "--tool" };
+                let value = utf8(it.next().ok_or_else(|| format!("{flag} needs a word"))?)?;
+                if !center_word_ok(value) {
+                    return Err(format!("{flag} takes a word of a-z, 0-9 and - (1 to 24 characters)"));
+                }
+                let word = value.to_string();
+                let word = if flag == "--preset" { CenterThen::Preset(word) } else { CenterThen::Tool(word) };
+                match &then {
+                    Some((first, _)) if *first == flag => return Err(format!("{flag} given twice")),
+                    Some(_) => return Err("--preset and --tool do not go together".into()),
+                    None => then = Some((flag, word)),
+                }
             }
             "--for" => {
                 let value = it.next().ok_or_else(|| "--for needs a duration".to_string())?;
@@ -256,6 +288,15 @@ pub fn parse_args(args: &[OsString]) -> Result<Invocation, String> {
         (Some(Invocation::Dnd(DndVerb::On, _)), Some((_, arg))) => Some(Invocation::Dnd(DndVerb::On, Some(arg))),
         (_, Some((flag, _))) => return Err(format!("{flag} only goes with --dnd on")),
     };
+    // The preset or tool belongs to `--center` alone, and needs its tab.
+    let mode = match (mode, then) {
+        (mode, None) => mode,
+        (Some(Invocation::Center(CenterAsk { tab: Some(tab), .. })), Some((_, then))) => {
+            Some(Invocation::Center(CenterAsk { tab: Some(tab), then: Some(then) }))
+        }
+        (Some(Invocation::Center(_)), Some((flag, _))) => return Err(format!("{flag} needs a tab after --center")),
+        (_, Some((flag, _))) => return Err(format!("{flag} only goes with --center")),
+    };
     match (mode, dmenu_only) {
         // A masked entry has no list to point into: refused rather than silently answered -1.
         (Some(Invocation::Dmenu { .. }), _) if flags.index && flags.password => Err("--password and --index do not go together".into()),
@@ -321,6 +362,7 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
         Invocation::FailedRefresh => Request::FailedRefresh,
         Invocation::Osd(v) => Request::Osd(v),
         Invocation::Quick(v) => Request::Quick(v),
+        Invocation::Center(ask) => Request::Center(ask),
         Invocation::Calc => Request::Calc,
         Invocation::Windows => Request::Windows,
         Invocation::Timer(v) => Request::Timer(v),
@@ -439,7 +481,7 @@ fn utf8(arg: &OsString) -> Result<&str, String> {
 fn choose(slot: &mut Option<Invocation>, i: Invocation) -> Result<(), String> {
     if slot.is_some() {
         return Err(
-            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --quick, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help"
+            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --quick, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help"
                 .into(),
         );
     }
@@ -540,6 +582,7 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
             | Invocation::FailedRefresh
             | Invocation::Osd(_)
             | Invocation::Quick(_)
+            | Invocation::Center(_)
             | Invocation::Calc
             | Invocation::Windows
             | Invocation::Timer(_)
@@ -606,6 +649,7 @@ fn reply_to_exit(request: &Request, reply: Reply, positions: &[usize], stdout: &
             | Request::FailedRefresh
             | Request::Osd(_)
             | Request::Quick(_)
+            | Request::Center(_)
             | Request::Calc
             | Request::Windows
             | Request::Timer(_)
@@ -669,6 +713,7 @@ fn too_old_for(request: &Request, error: &str) -> Option<&'static str> {
         Request::FailedRefresh if error == "malformed request: unknown request \"failed-refresh\"" => Some("--failed-refresh"),
         Request::Shield(_) if error == "malformed request: unknown request \"shield\"" => Some("--shield"),
         Request::Wallpaper(_) if error == "malformed request: unknown request \"wallpaper\"" => Some("--wallpaper"),
+        Request::Center(_) if error == "malformed request: unknown request \"center\"" => Some("--center"),
         Request::Capture(_) if error == OLD_CAPTURE || error.starts_with(OLD_CAPTURE_WORD) => Some("--capture"),
         Request::Clipboard | Request::ClipboardClear => OLD_CLIPBOARD.iter().find(|(refusal, _)| *refusal == error).map(|(_, what)| *what),
         // `dnd on for 60` is the unknown request "dnd" to a daemon that knows only `dnd <word>`.

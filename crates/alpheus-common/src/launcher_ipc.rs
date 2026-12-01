@@ -139,6 +139,9 @@ pub enum Request {
     /// The wallpaper picker: answered Done once the setter started, or an error when `[wallpaper]`
     /// is off or the folder holds no image. An older daemon refuses it as an unknown request.
     Wallpaper(WallpaperVerb),
+    /// The managed terminal window: started, focused, closed or switched to a tab by the daemon.
+    /// Answered Done. An older daemon refuses it as an unknown request.
+    Center(CenterAsk),
 }
 
 impl Request {
@@ -263,6 +266,20 @@ pub fn encode_request(r: &Request) -> Vec<u8> {
         Request::Shield(v) => format!("{MAGIC} shield {}\n", v.word()).into_bytes(),
         Request::Capture(v) => format!("{MAGIC} capture {}\n", v.word()).into_bytes(),
         Request::Wallpaper(v) => format!("{MAGIC} wallpaper {}\n", v.word()).into_bytes(),
+        Request::Center(ask) => {
+            let mut line = format!("{MAGIC} center");
+            if let Some(tab) = &ask.tab {
+                line.push(' ');
+                line.push_str(tab);
+            }
+            match &ask.then {
+                Some(CenterThen::Preset(w)) => line.push_str(&format!(" preset={w}")),
+                Some(CenterThen::Tool(w)) => line.push_str(&format!(" tool={w}")),
+                None => {}
+            }
+            line.push('\n');
+            line.into_bytes()
+        }
         Request::Outputs => format!("{MAGIC} outputs\n").into_bytes(),
         Request::OutputsKeep => format!("{MAGIC} outputs-keep\n").into_bytes(),
         Request::OutputsRevert => format!("{MAGIC} outputs-revert\n").into_bytes(),

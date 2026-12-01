@@ -103,33 +103,58 @@ impl Line {
     }
 }
 
+/// A line of a list of labels and items, whatever they hold: the panel's `Line` without its
+/// row.
+#[derive(Debug, Clone, Copy)]
+pub struct Slot {
+    pub at: usize,
+    pub item: bool,
+    /// The lines the row takes: a label's one, an item's one or two.
+    pub lines: usize,
+    /// The item's index among the items; a label's, the next item's.
+    pub tool: usize,
+}
+
+impl Slot {
+    /// Whether this is an item drawn whole in a pane of `pane_rows` lines from line `start`.
+    pub fn drawn(&self, start: usize, pane_rows: usize) -> bool {
+        self.item && self.at >= start && self.at + self.lines <= start + pane_rows
+    }
+}
+
 /// The list's lines, then the first line shown: tool `top` (with its label right above it), moved
 /// down only as far as tool `selected` needs to show whole. Shared by the view and the letters, so
 /// a letter reaches exactly the tools drawn.
 pub fn window(rows: &[PanelRow], top: usize, selected: Option<usize>, pane_rows: usize) -> (Vec<Line>, usize) {
-    let mut lines = Vec::with_capacity(rows.len());
+    let kinds = rows.iter().map(|r| match r {
+        PanelRow::Tool(_) => (true, 2),
+        PanelRow::Section(_) => (false, 1),
+    });
+    let (slots, start) = window_of(kinds, top, selected, pane_rows);
+    let lines = rows.iter().zip(slots).map(|(&row, s)| Line { at: s.at, row, tool: s.tool }).collect();
+    (lines, start)
+}
+
+/// `window` over rows known only as label (`false`) or item (`true`), and the lines each takes.
+pub fn window_of(rows: impl Iterator<Item = (bool, usize)>, top: usize, selected: Option<usize>, pane_rows: usize) -> (Vec<Slot>, usize) {
+    let mut lines = Vec::with_capacity(rows.size_hint().0);
     let (mut at, mut tool) = (0, 0);
-    for &row in rows {
-        lines.push(Line { at, row, tool });
-        match row {
-            PanelRow::Section(_) => at += 1,
-            PanelRow::Tool(_) => {
-                at += 2;
-                tool += 1;
-            }
-        }
+    for (item, height) in rows {
+        lines.push(Slot { at, item, lines: height, tool });
+        at += height;
+        tool += usize::from(item);
     }
     let total = at;
     // The first line of tool `k`, its label's when the label is right above it.
     let begin = |k: usize| {
-        let Some(i) = lines.iter().position(|x| matches!(x.row, PanelRow::Tool(_)) && x.tool == k) else { return 0 };
-        let above = i.checked_sub(1).and_then(|p| lines.get(p)).filter(|x| matches!(x.row, PanelRow::Section(_)));
+        let Some(i) = lines.iter().position(|x| x.item && x.tool == k) else { return 0 };
+        let above = i.checked_sub(1).and_then(|p| lines.get(p)).filter(|x| !x.item);
         above.or_else(|| lines.get(i)).map_or(0, |x| x.at)
     };
     let mut start = begin(top);
     if let Some(selected) = selected {
         let first = begin(selected);
-        let end = lines.iter().find(|x| matches!(x.row, PanelRow::Tool(_)) && x.tool == selected).map_or(0, |x| x.at + 2);
+        let end = lines.iter().find(|x| x.item && x.tool == selected).map_or(0, |x| x.at + x.lines);
         if end > start + pane_rows {
             start = end - pane_rows;
         }

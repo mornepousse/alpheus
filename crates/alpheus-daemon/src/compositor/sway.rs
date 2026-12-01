@@ -63,6 +63,7 @@ struct Found {
     /// The enclosing workspace's raw name (the counts' key).
     workspace: String,
     focused: bool,
+    pid: Option<u32>,
 }
 
 /// The tree's windows, most recently focused first: never the scratchpad's, at most MAX_WINDOWS,
@@ -87,6 +88,7 @@ fn windows(tree: &Value) -> Vec<Found> {
                 title: clean(name),
                 workspace,
                 focused: flag(node, "focused"),
+                pid: node.get("pid").and_then(Value::as_u64).and_then(|p| u32::try_from(p).ok()),
             });
             continue;
         }
@@ -289,6 +291,7 @@ impl Model {
                 title: w.title.clone(),
                 workspace: clean(&w.workspace),
                 focused: w.focused,
+                pid: w.pid,
             })
             .collect();
         Ok(CompositorState { workspaces, window, toplevels, layout: self.layout.clone(), mode: self.mode.clone(), ..Default::default() })
@@ -351,6 +354,16 @@ mod tests {
             .filter_map(|(_, children)| children.as_array_mut())
             .flatten()
             .find_map(|c| node(c, app_id))
+    }
+
+    /// The window's process id, from the node's `pid`: what tells our terminal's window from another's.
+    #[test]
+    fn a_toplevel_carries_its_pid() {
+        let e = state(WORKSPACES, TREE).unwrap();
+        assert!(e.toplevels.iter().all(|t| t.pid == Some(1_335_326)), "{:?}", e.toplevels);
+        let tree = tree_with(|v| node(v, "fixture-a").unwrap()["pid"] = 4242.into());
+        let e = state(WORKSPACES, &tree).unwrap();
+        assert_eq!(e.toplevels.iter().find(|t| t.class == "fixture-a").map(|t| t.pid), Some(Some(4242)));
     }
 
     /// GET_WORKSPACES' order; num, or name:<name>; counts from the tree (floating

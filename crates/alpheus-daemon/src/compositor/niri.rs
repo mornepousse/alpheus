@@ -39,6 +39,8 @@ struct WindowN {
     #[serde(default)]
     app_id: Option<String>,
     #[serde(default)]
+    pid: Option<u32>,
+    #[serde(default)]
     workspace_id: Option<u64>,
     #[serde(default)]
     is_focused: bool,
@@ -236,6 +238,7 @@ impl Model {
                 title: w.title.clone().unwrap_or_default(),
                 workspace: workspace_name(w.workspace_id),
                 focused: w.is_focused,
+                pid: w.pid,
             })
             .collect();
         if let Some(i) = toplevels.iter().position(|t| t.focused) {

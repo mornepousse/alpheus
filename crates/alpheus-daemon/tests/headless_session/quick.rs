@@ -121,8 +121,16 @@ fn quick_a_microphone_muted_while_closed_shows_at_the_next_open() {
 #[ignore = "headless sway, dbus-daemon (nix develop)"]
 fn quick_the_right_click_still_opens_the_tui_tab() {
     let (_bus, sway, _hypr, d) = quick_daemon("quick-right", "");
+    // The default click asks the managed window: the terminal (read again at each press) runs
+    // `-e alpheus --managed <token> --tab sound`.
+    let term = fake_argv_recorder(&sway, "term-rec");
+    std::fs::write(sway.runtime.join("config/alpheus/launcher.toml"), format!("terminal = [{:?}, \"-e\"]\n", term.display().to_string()))
+        .unwrap();
     sway.click(VOLUME_AT.0, VOLUME_AT.1, "button3");
-    assert!(wait_for_call(&sway, "alpheus", "alpheus --tab sound"), "{:?} {:?}", recorded(&sway, "alpheus"), d.log());
+    assert!(wait_until(|| recorded_argv(&sway, "term-rec").len() == 1), "{:?}", d.log());
+    let argv = &recorded_argv(&sway, "term-rec")[0];
+    let words: Vec<&str> = argv.iter().map(String::as_str).collect();
+    assert_eq!((&words[..3], &words[4..]), (&["-e", "alpheus", "--managed"][..], &["--tab", "sound"][..]), "{argv:?}");
     assert_eq!(d.count("quick shown"), 0, "the right click opens no panel");
 }
 

@@ -200,18 +200,13 @@ fn program_is_present(argv: &[String], path_dirs: &[PathBuf]) -> bool {
     }
 }
 
-/// The argv that opens the control center tab `slug`: `[actions] open_tab` with `{tab}` substituted
-/// when its program is on the open's `$PATH`, else the launcher's terminal running
-/// `alpheus --tab <slug>`; None when neither program is there. See docs/decisions.md, "A tab opens
-/// through `[actions] open_tab`, else in the terminal".
-pub fn tab_argv(open_tab: &[String], slug: &str, terminal: &[String], path_dirs: &[PathBuf]) -> Option<Vec<String>> {
+/// The argv that opens the control center tab `slug` when `[actions] open_tab` is set: that
+/// command with `{tab}` substituted, run as given, when its program is on the open's `$PATH`; None
+/// otherwise. An empty `open_tab` is the managed window (`Builtin::center_ask`). See
+/// docs/decisions.md, "A tab opens in the managed window unless `[actions] open_tab` is set".
+pub fn tab_argv(open_tab: &[String], slug: &str, path_dirs: &[PathBuf]) -> Option<Vec<String>> {
     if program_is_present(open_tab, path_dirs) {
         return Some(open_tab.iter().map(|a| substitute(a, &[("{tab}", slug)])).collect());
-    }
-    if program_is_present(terminal, path_dirs) {
-        let mut argv = terminal.to_vec();
-        argv.extend(["alpheus".to_string(), "--tab".to_string(), slug.to_string()]);
-        return Some(argv);
     }
     None
 }
@@ -248,10 +243,8 @@ pub struct Commands<'a> {
     pub quick: &'a QuickConfig,
     /// `[tools] reload`.
     pub reload: &'a [String],
-    /// `[actions] open_tab`.
+    /// `[actions] open_tab`: empty, a tab or a preset opens the managed window.
     pub open_tab: &'a [String],
-    /// launcher.toml's `terminal`.
-    pub terminal: &'a [String],
     /// launcher.toml's `terminal_hold`: where the diagnostics run, so `sudo` can ask there.
     pub terminal_hold: &'a [String],
     /// `[tools.builtin] usb_reset`.
@@ -304,19 +297,14 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
         BuiltinAction::Toggle(t) => t.config(c.quick).toggle.clone(),
         BuiltinAction::Lock => c.quick.lock.clone(),
         BuiltinAction::Reload => c.reload.to_vec(),
+        // A tab with `open_tab` empty (and a preset, below, always: `open_tab` takes a tab and
+        // nothing else) asks the managed window, by `run_builtin`; set: run as given.
+        BuiltinAction::Tab if c.open_tab.is_empty() => return Ok(None),
         BuiltinAction::Tab => {
             let slug = b.tab_slug().unwrap_or_default();
-            return match tab_argv(c.open_tab, slug, c.terminal, c.path_dirs) {
+            return match tab_argv(c.open_tab, slug, c.path_dirs) {
                 Some(argv) => Ok(Some(argv)),
-                None => {
-                    // The program named in the message is the one the user configured: `open_tab`'s,
-                    // else the terminal's, else the word "terminal".
-                    let program = match c.open_tab.first().or(c.terminal.first()) {
-                        Some(program) => program.as_str(),
-                        None => "terminal",
-                    };
-                    Err(run::failure(program, not_found()))
-                }
+                None => Err(run::failure(c.open_tab.first().map(String::as_str).unwrap_or_default(), not_found())),
             };
         }
         BuiltinAction::Scan => return scan_in_terminal(c),
@@ -326,15 +314,6 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
                 return Err("nothing to run".to_string());
             }
             return in_terminal(c.terminal_hold, "terminal_hold", c.usb_reset.to_vec(), c.path_dirs);
-        }
-        // `open_tab` takes a tab and nothing else, so a preset runs `alpheus` itself, with no
-        // terminal in front: without a TTY it opens its own surface.
-        BuiltinAction::Preset(preset) => {
-            let Some(tab) = tools::join::DIAGNOSTICS_TAB else { return Err("nothing to run".to_string()) };
-            if !has_program(c.path_dirs, "alpheus") {
-                return Err(run::failure("alpheus", not_found()));
-            }
-            return Ok(Some(["alpheus", "--tab", tab, "--preset", preset.slug()].map(String::from).to_vec()));
         }
         BuiltinAction::Quick(_)
         | BuiltinAction::Dnd
@@ -348,7 +327,8 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
         | BuiltinAction::Kill
         | BuiltinAction::Capture(_)
         | BuiltinAction::Wallpaper
-        | BuiltinAction::Binds => return Ok(None),
+        | BuiltinAction::Binds
+        | BuiltinAction::Preset(_) => return Ok(None),
     };
     let Some(program) = argv.first() else { return Err("nothing to run".to_string()) };
     if !has_program(c.path_dirs, program) {
@@ -696,7 +676,6 @@ impl App {
             quick: &self.bar.config.quick,
             reload: &open.model.config.tools.reload,
             open_tab: &self.bar.config.actions.open_tab,
-            terminal: &open.model.config.terminal,
             terminal_hold: &open.model.config.terminal_hold,
             usb_reset: &open.model.config.tools.builtin.usb_reset,
             subnet: &diag::ProcSubnet::new(),
@@ -723,12 +702,15 @@ impl App {
             | BuiltinAction::Scan
             | BuiltinAction::UsbEvents
             | BuiltinAction::UsbReset
-            | BuiltinAction::Preset(_) => {
-                if let Some(argv) = argv {
+            | BuiltinAction::Preset(_) => match (argv, b.center_ask()) {
+                (Some(argv), _) => {
                     self.tools_spawn(id, argv);
+                    None
                 }
-                None
-            }
+                // No command: `open_tab` is empty, the managed window.
+                (None, Some(ask)) => Some(self.center_verb(&Request::Center(ask))),
+                (None, None) => None,
+            },
             BuiltinAction::Notes => Some(self.notes_verb(qh, &Request::Notes)),
             BuiltinAction::Timer => Some(self.timer_verb(&Request::Timer(TimerVerb::Popup))),
             // Chosen without a duration or a name (never from the menu: they have choices): nothing to do.

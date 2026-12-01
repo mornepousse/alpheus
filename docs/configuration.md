@@ -117,7 +117,7 @@ See [the calendar](features/calendar.md).
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `open_tab` | command | `["alpheus", "--tab", "{tab}"]` | non-empty, non-blank program | Opens the control center on a tab: a click on volume, network, Bluetooth, battery or `failed`; `{tab}` becomes `sound`, `network`, `bluetooth`, `home` (battery) or `diagnostics` (`failed`); no other module runs it. With the quick panel (`quick` in `modules`) a left click on volume, network or Bluetooth opens the panel instead, and `open_tab` runs on the right click. The Tools menu's control-center entries use it too. The default runs `alpheus` with no terminal: without a TTY it opens the control center as its own surface (see [compositors.md](compositors.md#external-commands)); a Journal preset entry runs `alpheus --tab diagnostics --preset <slug>` the same way. |
+| `open_tab` | command | `[]` (the managed window) | empty, or a non-blank program | Opens the control center on a tab: a click on volume, network, Bluetooth, battery or `failed`; `{tab}` becomes `sound`, `network`, `bluetooth`, `home` (battery) or `diagnostics` (`failed`); no other module runs it. With the quick panel (`quick` in `modules`) a left click on volume, network or Bluetooth opens the panel instead, and `open_tab` runs on the right click. The Tools menu's control-center entries use it too. Empty (the default), they ask the daemon's managed window (see [the control center](features/control-center.md)); set, the command is run as given; a Journal preset entry always asks the managed window. |
 | `resources` | command | `["foot", "-e", "btop"]` | non-empty, non-blank program | A system monitor: the right click on the resources module, and the popup's `Monitor…` row (a left click opens the popup); with it empty the popup has no `Monitor…` row. |
 
 ### `[bindings.<module>]`
@@ -283,9 +283,9 @@ See [the on-screen display](features/osd.md).
 | `logout` | command | `[]` | same | Log out; empty by default, so it shows only once you set it. |
 | `reboot` | command | `["systemctl", "reboot"]` | same | Reboot (asks once more). |
 | `poweroff` | command | `["systemctl", "poweroff"]` | same | Power off (asks once more). |
-| `wifi_more` | command | launcher.toml's `terminal` + `nmtui` | same | `More…` in the Wi-Fi detail; absent: the default; `[]` hides it. |
-| `vpn_more` | command | launcher.toml's `terminal` + `nmtui-edit` | same | `More…` in the VPN detail; absent: the default; `[]` hides it. |
-| `mixer` | command | launcher.toml's `terminal` + `wiremix` | same | `Mixer…` under the microphone; absent: the default (not checked against `$PATH`: without wiremix its terminal closes at once); `[]` hides it. |
+| `wifi_more` | command | absent: the managed window on the network tool | same | `More…` in the Wi-Fi detail; set: run as given; `[]` hides it. |
+| `vpn_more` | command | absent: the managed window on the connection editor | same | `More…` in the VPN detail; set: run as given; `[]` hides it. |
+| `mixer` | command | absent: the managed window on the mixer (`[commands] mixer`) | same | `Mixer…` under the microphone; set: run as given; `[]` hides it. |
 | `dnd_until` | string `HH:MM` | `"08:00"` | a local time 0:00 to 23:59 | The do-not-disturb detail's "Until" entry (tomorrow if already past). |
 | `kbd_backlight` | bool | `true` | | The keyboard backlight row; still hidden without a `*::kbd_backlight` LED. `false`: nothing is read when the panel opens. |
 | `kbd_backlight_dir` | path | `"/sys/class/leds"` | absolute | Where LEDs are listed; read when the panel opens (and 150 ms after its command), never written. |
@@ -454,7 +454,7 @@ week_numbers = false  # ISO week numbers in the calendar
 command = ["wm-set", "workspace", "{workspace}", "{output}"]
 
 [actions]
-open_tab = ["alpheus", "--tab", "{tab}"] # a click on volume, network, Bluetooth, battery or failed: {tab} becomes sound, network, bluetooth, home or diagnostics
+# open_tab = ["alpheus-toggle", "{tab}"] # a click on volume, network, Bluetooth, battery or failed; absent or []: the managed window; {tab} becomes sound, network, bluetooth, home or diagnostics
 resources = ["foot", "-e", "btop"]       # a right click on the resources module, and the popup's Monitor… row (a left click opens the popup)
 # {tab} is "sound" for volume, "network" for network, "bluetooth" for Bluetooth, "home" for battery and "diagnostics" for failed; no other module runs open_tab.
 # With the quick panel (`quick` in modules) a left click on volume, network or Bluetooth opens the panel instead, and open_tab runs on the right click.
@@ -531,9 +531,9 @@ lock = ["loginctl", "lock-session"]        # session buttons and the ⏻ menu's 
 logout = []
 reboot = ["systemctl", "reboot"]           # reboot and power off ask once more
 poweroff = ["systemctl", "poweroff"]
-# wifi_more = ["foot", "-e", "nmtui"]      # More… in the Wi-Fi detail; absent (the default): launcher.toml's terminal, then nmtui; [] hides it
-# vpn_more = ["foot", "-e", "nmtui-edit"]  # More… in the VPN detail; absent (the default): launcher.toml's terminal, then nmtui-edit; [] hides it
-# mixer = ["foot", "-e", "wiremix"]        # Mixer… under the microphone; absent (the default): launcher.toml's terminal, then wiremix; [] hides it
+# wifi_more = ["foot", "-e", "nmtui"]      # More… in the Wi-Fi detail; absent (the default): the managed window on the network tool; [] hides it
+# vpn_more = ["foot", "-e", "nmtui-edit"]  # More… in the VPN detail; absent (the default): the managed window on the connection editor; [] hides it
+# mixer = ["foot", "-e", "wiremix"]        # Mixer… under the microphone; absent (the default): the managed window on the mixer; [] hides it
 dnd_until = "08:00"                         # the do-not-disturb detail's "Until" entry, HH:MM (local time, tomorrow if past)
 kbd_backlight = true                        # the keyboard backlight row (hidden without a *::kbd_backlight LED); false: nothing read
 kbd_backlight_dir = "/sys/class/leds"       # where LEDs are listed (absolute); read when the panel opens, never written
@@ -605,7 +605,7 @@ setting both of the first two.
 |---|---|---|---|---|
 | `terminal` | command | `["foot", "-e"]` | non-empty, non-blank program | Runs `Terminal=true` apps, plain. |
 | `terminal_hold` | command | `["foot", "--hold", "-e"]` | non-empty, non-blank program | A command or typed shell text on Enter: the terminal stays open to read the output (`Ctrl+Enter` runs detached instead). |
-| `rows` | integer | `10` | 3 to 30 | Result rows. The `--tools` command panel's box ignores it: about 106 cells wide, at most 90 % × 80 % of the output. |
+| `rows` | integer | `10` | 3 to 30 | The most results listed. It no longer sizes the box: every launcher mode opens in the command panel's box (about 106 cells wide, at most 90 % × 80 % of the output; a menu with one mode a line shorter), and `rows` caps how many results it lists. |
 | `history` | integer | `200` | 0 to 1000 | Entries kept; 0: no history file (never read, never written). |
 | `proc_dir` | path | `"/proc"` | absolute | A testing seam for the kill list (`alpheus-launch --kill`): it decides only which pids are listed (a folder of links to `/proc/<pid>` narrows the list). Start times, ancestors and signals always use the real `/proc`. Leave it alone: the headless tests point it at a folder of their own so that they can never list a real process. |
 | `focus` | command | `["wm-set", "focus-window", "{window}"]` | non-empty, non-blank program that does not contain `{window}`; some element must contain `{window}` | Run to focus a window; `{window}` is `address:0x…` on Hyprland, `id:N` elsewhere. `wm-set` is an external script, see [compositors.md](compositors.md#external-commands). |
@@ -701,7 +701,7 @@ Names, commands and lines are never logged: a message names an entry by its posi
 # launcher.toml — default values
 terminal = ["foot", "-e"]                        # Terminal=true apps, plain
 terminal_hold = ["foot", "--hold", "-e"]         # a command or typed shell text on Enter: the terminal stays open
-rows = 10                                        # result rows (3 to 30)
+rows = 10                                        # most results listed (3 to 30)
 history = 200                                    # entries kept (0 to 1000; 0: no history file)
 proc_dir = "/proc"                               # testing seam: only narrows which pids the kill list shows; leave it
 focus = ["wm-set", "focus-window", "{window}"]   # run to focus a window; {window} is required (address:0x… on Hyprland, id:N elsewhere)
@@ -974,6 +974,7 @@ their values).
 | `[commands] mixer` | command | `["wiremix"]` | | Opened in alpheus's own window. |
 | `[commands] network` | command | `["nmtui"]` | | Opened in alpheus's own window. |
 | `[commands] bluetooth` | command | `["bluetui"]` | | Opened in alpheus's own window. |
+| `[commands] connections` | command | `["nmtui-edit"]` | | The Network tab's "Edit connections" button; opened in alpheus's own window. |
 | `[diagnostics] copy` | command | `["wl-copy"]` | | The bug report's clipboard program (the text on its standard input); `[]` disables Copy. |
 | `[diagnostics] system_actions` | bool | `true` | | Restart and reset-failed on system units, in the control center's own window (polkit asks there); `false` hides both keys on system units. |
 | `[diagnostics] restart_loop` | integer | `3` | 1 to 1000 | `NRestarts` at or above this is "restarting in a loop". |
@@ -1007,6 +1008,7 @@ dvorak_nav = false   # true: d/h/t/n also move left/down/up/right, beside the ar
 mixer = ["wiremix"]
 network = ["nmtui"]
 bluetooth = ["bluetui"]
+connections = ["nmtui-edit"]
 
 [diagnostics]        # the Diag tab
 copy = ["wl-copy"]           # the bug report's clipboard program, the text on its standard input; [] disables Copy

@@ -874,6 +874,21 @@ fn wait_exit_stops_at_its_limit_and_a_drop_kills() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The handle's pid is the program's own (the pid a compositor names for its window), and none once
+/// it has been reaped.
+#[test]
+fn a_watched_child_reports_its_own_pid() {
+    let dir = scratch("pid");
+    let pid_file = dir.join("pid");
+    let mut child = exec().spawn_watched("sh", &["-c", &format!("echo $$ > {}; exec sleep 30", pid_file.display())], None).unwrap();
+    let pid = pid_written(&pid_file);
+    assert_eq!(child.pid(), Some(pid as u32));
+    assert!(child.terminate());
+    assert_eq!(child.wait_exit(Duration::from_secs(5)).map(|_| ()), Some(()));
+    assert_eq!(child.pid(), None, "reaped: the number may be someone else's");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The standard output goes to the file given (private, written from its start), else nowhere; the
 /// standard input is empty.
 #[test]
@@ -1011,6 +1026,9 @@ fn a_watched_program_s_signals_fall_back_to_its_pid() {
     };
     assert!(body("    fn interrupt(&mut self) -> bool {").contains("signal_group_and_pid(self.child.id(), libc::SIGINT)"));
     assert!(body("    fn drop(&mut self) {").contains("signal_group_and_pid(self.child.id(), libc::SIGKILL)"));
+    let terminate = body("    fn terminate(&mut self) -> bool {");
+    assert!(terminate.contains("self.try_exit().is_some()"), "a reaped pid is never signalled");
+    assert!(terminate.contains("signal_group_and_pid(self.child.id(), libc::SIGTERM)"));
 }
 
 /// A program that moved to another group of the session while a helper stays in its original one:
@@ -1128,4 +1146,34 @@ fn a_free_watched_program_outlives_its_launching_thread_and_a_watched_one_does_n
     let closed = exec();
     closed.stop_running();
     assert!(matches!(closed.spawn_watched_free("sh", &["-c", "true"]), Err(ExecError::Io(_))), "refused once closed");
+}
+
+/// `terminate` ends a program that ignores nothing: SIGTERM to its group, killed by the signal (no code).
+#[test]
+fn terminate_ends_a_free_child() {
+    let mut child = exec().spawn_watched_free("sleep", &["30"]).unwrap();
+    assert!(child.terminate());
+    assert_eq!(child.wait_exit(Duration::from_secs(2)), Some(None), "ended by the signal");
+}
+
+/// An ended program is not signalled: its pid may be another process's by now.
+#[test]
+fn terminate_after_the_end_sends_nothing() {
+    let mut child = exec().spawn_watched_free("sh", &["-c", "true"]).unwrap();
+    assert_eq!(child.wait_exit(Duration::from_secs(3)), Some(Some(0)));
+    assert!(!child.terminate());
+}
+
+/// The fake records the request and answers by its state: true while it runs, false once ended.
+#[test]
+fn fake_watched_records_terminate() {
+    let fake = fake::FakeExecutor::new();
+    fake.watch_ok("prog", None);
+    let mut watched = fake.spawn_watched("prog", &[], None).unwrap();
+    let child = fake.children().remove(0);
+    assert!(watched.terminate());
+    assert_eq!(child.terminates(), 1);
+    child.end(None);
+    assert!(!watched.terminate(), "an ended program gets nothing");
+    assert_eq!(child.terminates(), 1);
 }

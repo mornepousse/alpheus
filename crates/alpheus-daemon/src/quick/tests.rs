@@ -66,7 +66,8 @@ impl World {
             dnd: Some(false),
             dnd_end: None,
             profile: ProfileState { active: Some(Profile::Balanced), offered: Profile::ALL.to_vec() },
-            config: QuickConfig::default(),
+            // The Mixer… row is its own test's: unset it opens the managed window and shows.
+            config: QuickConfig { mixer: Some(vec![]), ..QuickConfig::default() },
             bluetooth: None,
             shield: None,
         }
@@ -153,7 +154,7 @@ fn every_session_button_takes_the_same_label_form() {
 fn a_press_hits_the_button_drawn_under_it() {
     let now = Instant::now();
     let with = |lock: bool, logout: bool, poweroff: bool, reboot: bool| {
-        let mut c = QuickConfig::default();
+        let mut c = QuickConfig { mixer: Some(vec![]), ..QuickConfig::default() };
         let set = |on: bool| if on { vec!["fake".to_string()] } else { vec![] };
         c.lock = set(lock);
         c.logout = set(logout);
@@ -161,7 +162,12 @@ fn a_press_hits_the_button_drawn_under_it() {
         c.reboot = set(reboot);
         c
     };
-    let configs = [with(true, false, false, false), with(true, false, true, false), QuickConfig::default(), with(true, true, true, true)];
+    let configs = [
+        with(true, false, false, false),
+        with(true, false, true, false),
+        QuickConfig { mixer: Some(vec![]), ..QuickConfig::default() },
+        with(true, true, true, true),
+    ];
     for config in configs {
         let mut w = World::full();
         w.config = config;
@@ -357,8 +363,11 @@ fn a_row_whose_tool_hardware_or_command_is_missing_is_not_shown() {
     let one = Live { config: &c, ..l };
     let b = rows(&one, &Quick::new(Focus::Top, &one, two_sinks(), None, [None, None], 40));
     assert_eq!(row_texts(&b).last().cloned(), Some(session_text(&[Session::Logout])), "one button: log out");
-    let k =
-        QuickConfig { keep_awake: ToggleConfig { toggle: vec!["fake-keep-awake".into()], state: String::new() }, ..QuickConfig::default() };
+    let k = QuickConfig {
+        keep_awake: ToggleConfig { toggle: vec!["fake-keep-awake".into()], state: String::new() },
+        mixer: Some(vec![]),
+        ..QuickConfig::default()
+    };
     assert_eq!(
         rows_of(&Live { config: &k, ..l }, None)[4..],
         [Row::KeepAwake, Row::Session],
@@ -369,7 +378,7 @@ fn a_row_whose_tool_hardware_or_command_is_missing_is_not_shown() {
 /// Nothing at all to show.
 #[test]
 fn with_nothing_to_show_the_panel_is_empty() {
-    let c = QuickConfig { lock: vec![], reboot: vec![], poweroff: vec![], ..QuickConfig::default() };
+    let c = QuickConfig { lock: vec![], reboot: vec![], poweroff: vec![], mixer: Some(vec![]), ..QuickConfig::default() };
     let l = Live { sound: None, dnd: None, dnd_end: None, profile: None, config: &c, bluetooth: None, shield: None };
     let q = Quick::new(Focus::Sound, &l, Vec::new(), None, [None, None], 40);
     assert!(q.is_empty(&l), "nothing to open: the wiring logs it and opens nothing");
@@ -1266,14 +1275,19 @@ fn a_pending_toggle_reread_is_the_deadline_whichever_toggle() {
     }
 }
 
-/// `[quick] mixer`: a `Mixer…` row right after the microphone, shown only with a command (an
-/// unresolved config, a test's default, or `[]` hides it), run as given and then the panel closes.
+/// `[quick] mixer`: a `Mixer…` row right after the microphone, hidden by `[]`, run as given when
+/// set (unset: the managed window on the mixer) and then the panel closes.
 #[test]
 fn the_mixer_row_runs_its_command_then_closes() {
     let command = vec!["fake-term".to_string(), "-e".into(), "fake-mixer".into()];
     let mut w = World::full();
     let t = Instant::now();
-    assert!(!shown(&w.live(), &panel_opened_on(&w, Focus::Top)).contains(&Row::Mixer), "unresolved: no row");
+    w.config.mixer = None;
+    assert!(shown(&w.live(), &panel_opened_on(&w, Focus::Top)).contains(&Row::Mixer), "unset: the managed window");
+    let q = panel_opened_on(&w, Focus::Top);
+    let mut q = q;
+    q.selected = Row::Mixer;
+    assert_eq!(q.key(&w.live(), Key::Enter, false, t), QuickAction::Center(mixer_ask()), "unset: sound tab, mixer tool");
     w.config.mixer = Some(vec![]);
     assert!(!shown(&w.live(), &panel_opened_on(&w, Focus::Top)).contains(&Row::Mixer), "[] hides it");
     w.config.mixer = Some(command.clone());
@@ -1295,4 +1309,9 @@ fn the_mixer_row_runs_its_command_then_closes() {
     let mut q = panel_opened_on(&w, Focus::Top);
     q.selected = Row::Mixer;
     assert_eq!(q.key(&l, Key::Left, false, t), QuickAction::Nothing, "arrows do nothing");
+}
+
+fn mixer_ask() -> CenterAsk {
+    use alpheus_common::launcher_ipc::CenterThen;
+    CenterAsk { tab: Some("sound".into()), then: Some(CenterThen::Tool("mixer".into())) }
 }

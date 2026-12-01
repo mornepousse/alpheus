@@ -1,0 +1,196 @@
+//! The managed control-center window's guardrails: its files log fixed words only (the nine
+//! below), never a command, tool, tab, path or token, and signal nothing but the terminal the
+//! daemon started, through its handle. Separate from `guardrails.rs`, which sits at its ceiling.
+
+use alpheus_daemon::actions::Button;
+use std::path::Path;
+
+#[path = "support/files.rs"]
+mod files;
+use files::files_under;
+
+/// Every line `src/center/` may write.
+const WORDS: [&str; 9] = [
+    "center: opened",
+    "center: focused",
+    "center: closed",
+    "center: ended",
+    "center: busy",
+    "center: switch not delivered",
+    "center: terminal not started",
+    "center: not watched",
+    "center: starting",
+];
+
+/// The production code of every file of `src/center/` (its tests dropped, comment lines blanked),
+/// with the file's name.
+fn center_code() -> Vec<(String, String)> {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/center");
+    files_under(&dir)
+        .into_iter()
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .map(|(p, t)| {
+            let prod = t.split("#[cfg(test)]").next().unwrap_or("");
+            let code: Vec<&str> = prod.lines().filter(|l| !l.trim_start().starts_with("//")).collect();
+            (p.file_name().unwrap().to_string_lossy().into_owned(), code.join("\n"))
+        })
+        .collect()
+}
+
+/// The text between the parentheses of each `log(` call, balanced.
+fn log_args(code: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for (at, _) in code.match_indices("log(") {
+        if code[..at].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_') {
+            continue;
+        }
+        let (mut depth, mut end) = (0u32, code.len());
+        for (i, c) in code[at + 3..].char_indices() {
+            match c {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = at + 3 + i;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        out.push(code[at + 4..end].trim().to_string());
+    }
+    out
+}
+
+#[test]
+fn center_logs_only_fixed_words() {
+    let mut seen = Vec::new();
+    for (name, code) in center_code() {
+        for arg in log_args(&code) {
+            let word = arg.strip_prefix('"').and_then(|a| a.strip_suffix('"'));
+            assert!(word.is_some_and(|w| WORDS.contains(&w)), "a log call in {name} that is not one of the fixed words: log({arg})");
+            seen.push(arg);
+        }
+        for p in ["eprintln!(", "println!(", "dbg!(", "log::write(", ".unwrap()", ".expect(", "panic!("] {
+            assert!(!code.contains(p), "{p} in center/{name}");
+        }
+    }
+    for w in WORDS {
+        assert!(seen.iter().any(|a| a.trim_matches('"') == w), "the word {w:?} is never logged: drop it from the list");
+    }
+}
+
+/// The window is ended by its handle only: SIGTERM to the child's own group through
+/// `Watched::terminate`, in `run.rs`; no signal call, pattern or `/proc` read of its own.
+#[test]
+fn center_signals_only_the_terminal_it_started() {
+    let mut terminates = Vec::new();
+    for (name, code) in center_code() {
+        for p in [
+            "kill(",
+            "killpg",
+            "SIGTERM",
+            "SIGKILL",
+            "SIGINT",
+            "libc::",
+            "pkill",
+            "killall",
+            "pgrep",
+            "pidof",
+            "/proc",
+            "Command::new",
+            ".interrupt()",
+        ] {
+            assert!(!code.contains(p), "{p} in center/{name}");
+        }
+        for _ in code.matches(".terminate()") {
+            terminates.push(name.clone());
+        }
+    }
+    assert_eq!(terminates, ["run.rs"], "one close, on our own child's handle");
+}
+
+/// A full bar, as `guardrails.rs`'s: every module shown, with the data that draws its zones.
+fn full_bar() -> alpheus_daemon::state::Bar {
+    use alpheus_daemon::compositor::{CompositorState, Window, Workspace};
+    use alpheus_daemon::config::{BarConfig, ModuleId};
+    use alpheus_daemon::privacy::{Capture, Indicator};
+    use alpheus_daemon::state::{Bar, Msg};
+    use alpheus_daemon::system::*;
+    let ws = |name: &str, output: &str, windows: u16, visible: bool| Workspace {
+        name: name.into(),
+        reference: name.into(),
+        output: output.into(),
+        windows,
+        urgent: false,
+        visible,
+        focused: visible,
+    };
+    let mut b = Bar::new(BarConfig { modules: ModuleId::ALL.to_vec(), ..BarConfig::default() });
+    b.apply(Msg::Compositor(Some(CompositorState {
+        workspaces: vec![ws("1", "eDP-1", 1, true), ws("2", "eDP-1", 0, false), ws("3", "HDMI-A-1", 2, true)],
+        window: Some(Window { class: "firefox".into(), title: "t".into() }),
+        toplevels: vec![],
+        layout: Some("English (US)".into()),
+        mode: Some("resize".into()),
+        ..CompositorState::default()
+    })));
+    b.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 50, muted: false }), ..SoundState::default() })));
+    b.apply(Msg::Network(Some(NetState::Online { link: Link::Wifi, vpns: 0, limited: false })));
+    b.apply(Msg::Bluetooth(Some(BtState::On { devices: vec![BtDevice { name: "CasqueBT".into(), battery: Some(72) }] })));
+    b.apply(Msg::Battery(Some(PowerState { laptop: Some(Battery { percent: 60, charge: Charge::Discharging }), peripherals: vec![] })));
+    b.apply(Msg::Resources(Sample { cpu: Some(12), memory: Some(61), temperature: Some(60), ..Sample::default() }));
+    let mic = Capture { mic: Indicator { names: vec!["firefox".into()], unnamed: false }, ..Capture::default() };
+    b.privacy_at(&Msg::Sound(Some(SoundState { capture: Some(mic), ..SoundState::default() })), std::time::Instant::now());
+    b
+}
+
+/// Every zone of a full bar with the DEFAULT `[actions] open_tab`, every button, with the quick panel
+/// and without it: the tab clicks ask the managed window for one of the control center's tabs (never a
+/// preset or a tool), and every command is on the allowlist, none of them `alpheus` in any form (a
+/// `foot -e alpheus --tab …` would be a regression).
+#[test]
+fn a_default_bar_click_only_asks_the_window_for_a_tab() {
+    use alpheus_daemon::actions::{Action, action};
+    use alpheus_daemon::config::ModuleId;
+    let mut without_quick = full_bar();
+    without_quick.config.modules.retain(|m| *m != ModuleId::Quick);
+    let allowed = [
+        "foot -e btop",
+        "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
+        "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-",
+        "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
+    ];
+    let mut asked = 0;
+    for b in [full_bar(), without_quick] {
+        assert!(b.config.actions.open_tab.is_empty(), "the default");
+        for output in ["eDP-1", "HDMI-A-1"] {
+            let g = b.grid(output, 240);
+            for z in g.zones() {
+                for bt in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
+                    match action(&b, output, &z.target, bt) {
+                        Some(Action::Center(ask)) => {
+                            let tab = ask.tab.as_deref().unwrap_or_default();
+                            assert!(["home", "sound", "network", "bluetooth", "diagnostics"].contains(&tab), "{tab}");
+                            assert_eq!(ask.then, None, "no preset or tool from a bar click");
+                            asked += 1;
+                        }
+                        Some(Action::Run(argv)) => {
+                            let line = argv.join(" ");
+                            assert!(!line.contains("alpheus"), "{line}");
+                            assert!(!line.to_lowercase().contains("dpms"), "{line}");
+                            assert!(
+                                line.starts_with("wm-set workspace ") || allowed.contains(&line.as_str()),
+                                "outside the allowlist: {line}"
+                            );
+                        }
+                        None => {}
+                    }
+                }
+            }
+        }
+    }
+    assert!(asked >= 4, "the tab clicks were reached: {asked}");
+}

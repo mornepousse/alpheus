@@ -162,6 +162,8 @@ pub struct Launcher {
     pub mode: Mode,
     pub query: String,
     pub selected: usize,
+    /// The card's picked action for the row it was picked on (`card_action`).
+    card_pick: Option<(Source, usize)>,
     /// First visible result row.
     pub top: usize,
     /// Shown on the help line in the error style until the next key.
@@ -234,6 +236,11 @@ pub struct Launcher {
     /// name. Empty otherwise.
     tool_chips: Vec<(usize, usize)>,
     tool_marks: Vec<Vec<u32>>,
+    /// Per row of the visible page (`marks_top..`), the positions of the characters the query
+    /// matched in its name: computed for the page alone, at rank time and when `top` moves.
+    /// Dropped with the launcher.
+    marks: Vec<Vec<u32>>,
+    marks_top: usize,
     /// When the Clear row asked `Clear? ⏎`: it never expires (no timer), only another key or click cancels it.
     clear_asked: Option<Instant>,
     /// The instant of the key or click being handled: the host sets it before each one and the
@@ -277,6 +284,7 @@ impl Launcher {
             mode,
             query: String::new(),
             selected: 0,
+            card_pick: None,
             top: 0,
             message: None,
             prompt: None,
@@ -309,6 +317,8 @@ impl Launcher {
             tool_flat_shown: true,
             tool_chips: Vec::new(),
             tool_marks: Vec::new(),
+            marks: Vec::new(),
+            marks_top: 0,
             clear_asked: None,
             at: None,
             ranker: Ranker::new(),
@@ -484,6 +494,12 @@ impl Launcher {
         })
     }
 
+    /// The positions of the characters the query matched in the name of result `index`, when it
+    /// is on the visible page (`refresh_marks`); none elsewhere.
+    pub fn row_marks(&self, index: usize) -> &[u32] {
+        index.checked_sub(self.marks_top).and_then(|i| self.marks.get(i)).map_or(&[], Vec::as_slice)
+    }
+
     /// Rows the view shows (PageUp/PageDown step, `top` clamping).
     pub fn set_list_rows(&mut self, rows: usize) {
         self.list_rows = rows.max(1);
@@ -535,6 +551,7 @@ impl Launcher {
         }
         self.moved = true;
         self.selected = to;
+        self.card_pick = None;
         self.keep_visible();
         Outcome::Redraw
     }
@@ -553,6 +570,7 @@ impl Launcher {
         }
         self.moved = true;
         self.selected = to;
+        self.card_pick = None;
         self.keep_visible();
         Outcome::Redraw
     }

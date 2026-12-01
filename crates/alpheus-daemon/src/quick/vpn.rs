@@ -39,7 +39,7 @@ use crate::keys::Key;
 pub use crate::quick::FAILED_SHOWN;
 use crate::quick::wifi::NM_GONE;
 pub use crate::quick::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
-use crate::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, run, run_and_close, text_row};
+use crate::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, run, text_row};
 use crate::session;
 use crate::system::{VpnKind, VpnProfile, VpnScope, VpnState};
 use std::time::Instant;
@@ -418,22 +418,17 @@ impl Vpn {
     }
 }
 
-/// `[quick] vpn_more`, resolved at startup; unresolved (what a test's default config gives) or
-/// empty: there is no `More…`.
-pub fn more(config: &QuickConfig) -> &[String] {
-    config.vpn_more.as_deref().unwrap_or(&[])
-}
-
-/// `More…`: `vpn_more` as given, then the panel closes; nothing when it is empty.
+/// `More…`: `vpn_more` as given, else the managed window on the connection editor; then the panel
+/// closes. Nothing when it is empty.
 fn run_more(config: &QuickConfig) -> QuickAction {
-    run_and_close(more(config), "vpn more")
+    crate::quick::more::vpn(config).action("vpn more")
 }
 
 impl Vpn {
     /// The picks in order: the profiles listed, then `More…` when shown.
     fn picks(&self, config: &QuickConfig) -> Vec<Pick> {
         let mut v: Vec<Pick> = self.listed().into_iter().map(|p| Pick::Profile(p.uuid)).collect();
-        if !more(config).is_empty() {
+        if crate::quick::more::vpn(config).shown() {
             v.push(Pick::More);
         }
         v
@@ -460,7 +455,7 @@ impl Vpn {
     pub fn lines(&self, config: &QuickConfig) -> Vec<Line> {
         let mut v = vec![Line::VpnHeader, Line::Separator];
         v.extend((0..self.listed().len()).map(Line::VpnProfile));
-        if !more(config).is_empty() {
+        if crate::quick::more::vpn(config).shown() {
             v.push(Line::Separator);
             v.push(Line::VpnMore);
         }

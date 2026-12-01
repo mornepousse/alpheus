@@ -76,6 +76,13 @@ fn initial_state_from_the_stream() {
 }
 
 #[test]
+fn a_toplevel_carries_its_pid() {
+    let pid = |e: &CompositorState, id: &str| e.toplevels.iter().find(|t| t.selector == id).map(|t| t.pid);
+    let e = after(6);
+    assert_eq!((pid(&e, "id:11"), pid(&e, "id:12"), pid(&e, "id:13")), (Some(Some(4242)), Some(Some(4243)), Some(Some(4243))));
+}
+
+#[test]
 fn urgency_focus_opening_closing() {
     assert!(after(7).workspaces[2].urgent, "window 12 urgent → workspace web urgent");
     let e = after(8);

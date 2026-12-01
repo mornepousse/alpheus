@@ -21,7 +21,7 @@
 //! [workspaces]
 //! command = ["wm-set", "workspace", "{workspace}", "{output}"]
 //! [actions]                                                 # clicks on the system modules
-//! open_tab = ["alpheus", "--tab", "{tab}"]                  # {tab}: home, sound, network, bluetooth, diagnostics
+//! # open_tab = ["my-opener", "{tab}"]                       # absent or []: the managed window; {tab}: home, sound, network, bluetooth, diagnostics
 //! resources = ["foot", "-e", "btop"]                        # right click on the resources, and the popup's Monitor…
 //! [bindings.volume]                                         # one table per module (not workspaces, tray, osd, quick, displays); none: today's clicks
 //! right = ["pavucontrol"]                                   # left, middle, right, wheel_up, wheel_down: argv (1 to 16, {tab} and {output} whole, once) or a verb
@@ -83,9 +83,9 @@
 //! logout = []
 //! reboot = ["systemctl", "reboot"]                          # reboot and poweroff ask once more first
 //! poweroff = ["systemctl", "poweroff"]
-//! wifi_more = ["foot", "-e", "nmtui"]                       # More… in the Wi-Fi detail; absent: launcher.toml's terminal then nmtui; [] hides it
-//! vpn_more = ["foot", "-e", "nmtui-edit"]                   # More… in the VPN detail; absent: launcher.toml's terminal, then nmtui-edit; [] hides it
-//! mixer = ["foot", "-e", "wiremix"]                        # Mixer… in the panel; absent: launcher.toml's terminal then wiremix; [] hides it
+//! wifi_more = ["foot", "-e", "nmtui"]                       # More… in the Wi-Fi detail; absent: the managed window on the network tool; [] hides it
+//! vpn_more = ["foot", "-e", "nmtui-edit"]                   # More… in the VPN detail; absent: the managed window on the connection editor; [] hides it
+//! mixer = ["foot", "-e", "wiremix"]                        # Mixer… in the panel; absent: the managed window on the mixer; [] hides it
 //! dnd_until = "08:00"                                       # the do-not-disturb detail's "Until" entry, HH:MM
 //! kbd_backlight = true                                      # the keyboard backlight row (hidden without a *::kbd_backlight LED); false: nothing read
 //! kbd_backlight_dir = "/sys/class/leds"                     # where LEDs are listed (an absolute path); read when the panel opens, never written
@@ -347,8 +347,7 @@ impl Default for WorkspacesConfig {
 pub struct ActionsConfig {
     /// Opens alpheus on a tab (left click on volume, network, Bluetooth, battery, `failed`);
     /// `{tab}` becomes home, sound, network, bluetooth or diagnostics (the TUI's `--tab`).
-    /// Default: `alpheus --tab {tab}`: with no terminal around it opens the control center's own
-    /// surface on that tab; a user's own opener replaces it.
+    /// Default `[]`: the managed window, on that tab (`center/`); a set command is run as given.
     pub open_tab: Vec<String>,
     /// Right click on the resources, and the popup's `Monitor…` row (the left click opens the
     /// popup): a system monitor. Default: btop in
@@ -359,10 +358,7 @@ pub struct ActionsConfig {
 
 impl Default for ActionsConfig {
     fn default() -> Self {
-        ActionsConfig {
-            open_tab: ["alpheus", "--tab", "{tab}"].map(String::from).to_vec(),
-            resources: ["foot", "-e", "btop"].map(String::from).to_vec(),
-        }
+        ActionsConfig { open_tab: Vec::new(), resources: ["foot", "-e", "btop"].map(String::from).to_vec() }
     }
 }
 
@@ -571,8 +567,11 @@ impl BarConfig {
         if !(1..=DISK_INTERVAL_MAX).contains(&b.resources.disk_interval) {
             return Err(format!("resources.disk_interval {} out of range 1 to {DISK_INTERVAL_MAX} s", b.resources.disk_interval));
         }
-        for (key, command) in [("actions.open_tab", &b.actions.open_tab), ("actions.resources", &b.actions.resources)] {
-            if command.first().is_none_or(|p| p.trim().is_empty()) {
+        // `open_tab` may be empty: the managed window. A set one needs a program.
+        for (key, command, may_be_empty) in
+            [("actions.open_tab", &b.actions.open_tab, true), ("actions.resources", &b.actions.resources, false)]
+        {
+            if command.first().is_none_or(|p| p.trim().is_empty()) && !(may_be_empty && command.is_empty()) {
                 return Err(format!("{key} empty (expected: [\"program\", \"argument\", …])"));
             }
         }

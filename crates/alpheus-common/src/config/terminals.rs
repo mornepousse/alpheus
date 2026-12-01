@@ -1,9 +1,10 @@
-//! The launcher's two terminal commands, read alone from launcher.toml: the control center's
-//! surface opens a tool in the same terminal the launcher would. The daemon's defaults and
-//! validation are these.
+//! The launcher's two terminal commands, read alone from launcher.toml, without linking the daemon: the
+//! managed window and the tools open in the same terminal the launcher would. The daemon's
+//! defaults and validation are these.
 //!
 //! Never: read another key of launcher.toml, stop on a bad file (default + a fixed warning).
 
+use crate::theme::Rgb;
 use serde::Deserialize;
 use std::path::Path;
 
@@ -49,6 +50,56 @@ pub fn launcher_terminals(path: &Path) -> (Terminals, Option<String>) {
     }
 }
 
+/// The app id of the managed control-center window: a fixed word (`docs/decisions.md`).
+pub const APP_ID: &str = "alpheus";
+
+/// The colours a terminal that takes them is started with, so the window wears the theme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TermColors {
+    pub background: Rgb,
+    pub foreground: Rgb,
+    pub selection: Rgb,
+}
+
+/// A known emulator: its program's file name, how it is given an app id, whether it takes colours.
+struct Emulator {
+    name: &'static str,
+    app_id: &'static [&'static str],
+    colors: bool,
+}
+
+/// `footclient` is not here on purpose: it shares one server process, so a window of its own
+/// would not carry the id (the docs ask for `foot`).
+const EMULATORS: [Emulator; 3] = [
+    Emulator { name: "foot", app_id: &["--app-id=alpheus"], colors: true },
+    Emulator { name: "kitty", app_id: &["--class", "alpheus"], colors: false },
+    Emulator { name: "alacritty", app_id: &["--class", "alpheus"], colors: false },
+];
+
+/// The argv that opens the managed window: `terminal[0]`, then the known emulator's app-id and
+/// colour options, then `terminal[1..]` (the user's own flags and the run-this flag), then
+/// `command`. An unknown terminal is left as is: it may lose the app id or the theme, never the
+/// function. foot gets `colors-dark.*`: its `[colors]` section is deprecated (a warning line at
+/// the top of each window) and later removed, so a foot older than `[colors-dark]` is not served.
+pub fn window_argv(terminal: &[String], colors: Option<&TermColors>, command: &[String]) -> Vec<String> {
+    let Some((program, rest)) = terminal.split_first() else { return command.to_vec() };
+    let file = Path::new(program).file_name().and_then(|f| f.to_str()).unwrap_or(program);
+    let mut argv = vec![program.clone()];
+    if let Some(known) = EMULATORS.iter().find(|e| e.name == file) {
+        argv.extend(known.app_id.iter().map(|a| a.to_string()));
+        if let (true, Some(c)) = (known.colors, colors) {
+            let hex = |Rgb(r, g, b): Rgb| format!("{r:02x}{g:02x}{b:02x}");
+            for (key, v) in [("background", c.background), ("foreground", c.foreground), ("selection-background", c.selection)] {
+                argv.push("-o".into());
+                argv.push(format!("colors-dark.{key}={}", hex(v)));
+            }
+        }
+    }
+    argv.extend(rest.iter().cloned());
+    argv.extend(command.iter().cloned());
+    argv
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,5 +136,61 @@ mod tests {
             assert_eq!(t, Terminals::default(), "{text}");
             assert_eq!(w.as_deref(), Some("launcher.toml: invalid terminal, defaults used"), "{text}");
         }
+    }
+
+    fn v(a: &[&str]) -> Vec<String> {
+        a.iter().map(|s| s.to_string()).collect()
+    }
+
+    fn colors() -> TermColors {
+        TermColors { background: Rgb(0x1e, 0x1e, 0x2e), foreground: Rgb(0xcd, 0xd6, 0xf4), selection: Rgb(0x45, 0x47, 0x5a) }
+    }
+
+    #[test]
+    fn foot_gets_app_id_and_colors() {
+        assert_eq!(
+            window_argv(&v(&["foot", "-e"]), Some(&colors()), &v(&["alpheus", "--managed", "7-1"])),
+            v(&[
+                "foot",
+                "--app-id=alpheus",
+                "-o",
+                "colors-dark.background=1e1e2e",
+                "-o",
+                "colors-dark.foreground=cdd6f4",
+                "-o",
+                "colors-dark.selection-background=45475a",
+                "-e",
+                "alpheus",
+                "--managed",
+                "7-1"
+            ])
+        );
+        assert_eq!(window_argv(&v(&["foot", "-e"]), None, &v(&["x"])), v(&["foot", "--app-id=alpheus", "-e", "x"]), "no colours asked");
+    }
+
+    #[test]
+    fn kitty_and_alacritty_get_their_class() {
+        for t in ["kitty", "alacritty"] {
+            assert_eq!(window_argv(&v(&[t, "-e"]), Some(&colors()), &v(&["x"])), v(&[t, "--class", "alpheus", "-e", "x"]), "{t}");
+        }
+    }
+
+    #[test]
+    fn the_program_is_known_by_its_file_name() {
+        assert_eq!(window_argv(&v(&["/usr/bin/foot", "-e"]), None, &v(&["x"])), v(&["/usr/bin/foot", "--app-id=alpheus", "-e", "x"]));
+    }
+
+    #[test]
+    fn an_unknown_terminal_is_left_as_is() {
+        let c = colors();
+        assert_eq!(
+            window_argv(&v(&["wezterm", "start", "--"]), Some(&c), &v(&["alpheus", "--managed", "7-1"])),
+            v(&["wezterm", "start", "--", "alpheus", "--managed", "7-1"])
+        );
+        assert_eq!(
+            window_argv(&v(&["footclient", "-e"]), Some(&c), &v(&["x"])),
+            v(&["footclient", "-e", "x"]),
+            "footclient shares a process"
+        );
     }
 }

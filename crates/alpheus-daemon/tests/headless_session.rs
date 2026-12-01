@@ -12,6 +12,8 @@
 mod bluetooth;
 #[path = "headless_session/captures.rs"]
 mod captures;
+#[path = "headless_session/center.rs"]
+mod center;
 #[path = "headless_session/clipboard.rs"]
 mod clipboard;
 mod common;
@@ -860,6 +862,7 @@ fn every_test_compositor_has_its_own_name() {
         include_str!("headless_session.rs").split("fn every_test_compositor_has_its_own_name").next().unwrap_or(""),
         include_str!("headless_session/bluetooth.rs"),
         include_str!("headless_session/captures.rs"),
+        include_str!("headless_session/center.rs"),
         include_str!("headless_session/clipboard.rs"),
         include_str!("headless_session/displays_hooks.rs"),
         include_str!("headless_session/failed_units.rs"),

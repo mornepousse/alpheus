@@ -22,23 +22,23 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/timer/app.rs", 1132),
     ("crates/alpheus-center/src/app/displays.rs", 1034),
     ("crates/alpheus-daemon/src/quick/app.rs", 1029),
-    ("crates/alpheus-daemon/src/quick/wifi.rs", 998),
-    ("crates/alpheus-daemon/src/startup.rs", 987),
+    ("crates/alpheus-daemon/src/quick/wifi.rs", 993),
+    ("crates/alpheus-daemon/src/startup.rs", 983),
     ("crates/alpheus-daemon/src/painter/shape_tests.rs", 966),
-    ("crates/alpheus-daemon/src/quick/mod.rs", 967),
+    ("crates/alpheus-daemon/src/quick/mod.rs", 966),
     ("crates/alpheus-daemon/src/launcher/tools/nav.rs", 911),
     ("crates/alpheus-daemon/src/quick/bt.rs", 888),
     ("crates/alpheus-daemon/src/sources/resources.rs", 883),
     ("crates/alpheus-daemon/src/launcher/surface.rs", 877),
     ("crates/alpheus-common/src/theme/presets.rs", 862),
-    ("crates/alpheus-daemon/src/launcher/tools/app.rs", 827),
+    ("crates/alpheus-daemon/src/launcher/tools/app.rs", 809),
 ];
 
 /// Test files over the ceiling (`guardrails.rs` stays whole: the one permanent exception), with their own ceiling (workspace-relative path, lines).
 const TEST_LISTED: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/tests/guardrails.rs", 7329),
+    ("crates/alpheus-daemon/tests/guardrails.rs", 7305),
     ("crates/alpheus-daemon/tests/common/mod.rs", 2716),
-    ("crates/alpheus-daemon/src/launcher/view/tests.rs", 1919),
+    ("crates/alpheus-daemon/src/launcher/view/tests.rs", 1547),
     ("crates/alpheus-daemon/src/sources/dbus/tests.rs", 1806),
     ("crates/alpheus-daemon/tests/tray_private_bus.rs", 1518),
 ];
@@ -98,7 +98,7 @@ fn check(class: Class, ceiling: usize, listed: &[(&str, usize)]) -> Vec<String> 
 #[test]
 fn the_walker_sees_every_crate() {
     let all = sources(&root());
-    for krate in ["alpheus", "alpheus-center", "alpheus-common", "alpheus-daemon", "alpheus-launch", "alpheus-paint", "alpheus-surface"] {
+    for krate in ["alpheus", "alpheus-center", "alpheus-common", "alpheus-daemon", "alpheus-launch", "alpheus-paint"] {
         let prefix = format!("crates/{krate}/src/");
         assert!(
             all.iter().any(|s| s.class == Class::Production && s.rel.starts_with(&prefix)),

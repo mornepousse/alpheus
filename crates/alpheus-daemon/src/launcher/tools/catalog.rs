@@ -8,7 +8,7 @@ use super::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT};
 use crate::grid::Hue;
 use crate::quick::Toggle;
 use alpheus_common::diagnostics::query::Preset;
-use alpheus_common::launcher_ipc::{CaptureVerb, QuickVerb};
+use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, QuickVerb};
 use std::borrow::Cow;
 
 /// A category with no glyph of its own.
@@ -83,13 +83,24 @@ impl Builtin {
         Builtin { key: Some(key), ..self }
     }
 
-    /// The control center tab a `Tab` built-in opens: its id after `tab.` (`tab.network` is
-    /// `network`). Derived, not written twice, so the diagnostics tab's name lives in
+    /// The control center tab a `Tab` built-in opens: its id after `tab.` (`tab.displays` is
+    /// `displays`). Derived, not written twice, so the diagnostics tab's name lives in
     /// `join.rs` alone (the branches' hook points are named only there).
     pub fn tab_slug(&self) -> Option<&'static str> {
         match self.action {
             BuiltinAction::Tab => self.id.strip_prefix("tab."),
             _ => None,
+        }
+    }
+
+    /// What the managed window is asked when this built-in is chosen with `[actions] open_tab` empty:
+    /// a `Tab` its own tab, a `Preset` the Diagnostics tab and its preset. None for any other.
+    pub fn center_ask(&self) -> Option<CenterAsk> {
+        match self.action {
+            BuiltinAction::Preset(p) => {
+                Some(CenterAsk { tab: Some(super::join::DIAGNOSTICS_TAB?.into()), then: Some(CenterThen::Preset(p.slug().into())) })
+            }
+            _ => Some(CenterAsk { tab: Some(self.tab_slug()?.into()), then: None }),
         }
     }
 }
@@ -117,7 +128,7 @@ const DIAGNOSTICS: &str = "Diagnostics";
 
 /// The built-in table, in its order: one row per line, read as a table.
 #[rustfmt::skip]
-pub const BUILTINS: [Builtin; 47] = [
+pub const BUILTINS: [Builtin; 44] = [
     b("quick.sound", "Sound", QUICK, "Set volume and output in quick settings", '\u{F057E}', BuiltinAction::Quick(QuickVerb::Sound)),
     b("quick.wifi", "Wi-Fi", QUICK, "Pick a Wi-Fi network in quick settings", '\u{F05A9}', BuiltinAction::Quick(QuickVerb::Wifi)).with_key('w'),
     b("quick.bluetooth", "Bluetooth", QUICK, "Connect a device in quick settings", '\u{F00AF}', BuiltinAction::Quick(QuickVerb::Bluetooth)).with_key('b'),
@@ -127,9 +138,6 @@ pub const BUILTINS: [Builtin; 47] = [
     b("keep_awake", "Keep awake", QUICK, "Keep the screen on, or let it sleep", '\u{F0176}', BuiltinAction::Toggle(Toggle::KeepAwake)).with_key('z'),
     b("night_light", "Night light", QUICK, "Turn warmer screen colours on or off", '\u{F0594}', BuiltinAction::Toggle(Toggle::NightLight)).with_key('i'),
     b("tab.home", "Home", CONTROL, "Open the control center's Home tab", '\u{F02DC}', BuiltinAction::Tab),
-    b("tab.sound", "Sound", CONTROL, "Open the control center's Sound tab", '\u{F057E}', BuiltinAction::Tab),
-    b("tab.network", "Network", CONTROL, "Open the control center's Network tab", '\u{F06F3}', BuiltinAction::Tab),
-    b("tab.bluetooth", "Bluetooth", CONTROL, "Open the control center's Bluetooth tab", '\u{F00AF}', BuiltinAction::Tab),
     b("tab.power", "Power", CONTROL, "Open the control center's Power tab", '\u{F0079}', BuiltinAction::Tab),
     b("tab.displays", "Displays", CONTROL, "Open the control center's Displays tab", '\u{F0379}', BuiltinAction::Tab),
     b("tab.appearance", "Theme", CONTROL, "Open the control center's Theme tab", '\u{F03D8}', BuiltinAction::Tab),

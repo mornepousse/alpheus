@@ -40,11 +40,18 @@ pub struct CommandsConfig {
     pub mixer: Vec<String>,
     pub network: Vec<String>,
     pub bluetooth: Vec<String>,
+    /// The connection profiles' editor (the Network tab's "Edit connections").
+    pub connections: Vec<String>,
 }
 
 impl Default for CommandsConfig {
     fn default() -> Self {
-        CommandsConfig { mixer: vec!["wiremix".into()], network: vec!["nmtui".into()], bluetooth: vec!["bluetui".into()] }
+        CommandsConfig {
+            mixer: vec!["wiremix".into()],
+            network: vec!["nmtui".into()],
+            bluetooth: vec!["bluetui".into()],
+            connections: vec!["nmtui-edit".into()],
+        }
     }
 }
 
@@ -152,6 +159,7 @@ mod tests {
         assert_eq!(c, Config::default());
         assert_eq!(w, None);
         assert_eq!(c.commands.mixer, vec!["wiremix"]);
+        assert_eq!(c.commands.connections, vec!["nmtui-edit"]);
         assert!(!c.keys.dvorak_nav);
     }
 

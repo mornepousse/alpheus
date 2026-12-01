@@ -147,15 +147,10 @@ pub fn starts_attempt(what: &str) -> bool {
     what.starts_with("wifi connect")
 }
 
-/// `[quick] wifi_more`, resolved at startup; unresolved (what a test's default config gives) or
-/// empty: there is no `More…`.
-pub fn more(config: &QuickConfig) -> &[String] {
-    config.wifi_more.as_deref().unwrap_or(&[])
-}
-
-/// `More…`: `wifi_more` as given, then the panel closes; nothing when it is empty.
+/// `More…`: `wifi_more` as given, else the managed window on the network tool; then the panel
+/// closes. Nothing when it is empty.
 fn run_more(config: &QuickConfig) -> QuickAction {
-    crate::quick::run_and_close(more(config), "wifi more")
+    crate::quick::more::wifi(config).action("wifi more")
 }
 
 /// What Enter does on a network.
@@ -690,7 +685,7 @@ impl Wifi {
                 v.push(Pick::Password);
             }
         }
-        if !more(config).is_empty() {
+        if crate::quick::more::wifi(config).shown() {
             v.push(Pick::More);
         }
         v
@@ -746,7 +741,7 @@ impl Wifi {
                 }
             }
         }
-        if !more(config).is_empty() {
+        if crate::quick::more::wifi(config).shown() {
             v.push(Line::Separator);
             v.push(Line::WifiMore);
         }
@@ -880,7 +875,7 @@ impl Wifi {
                 self.pick = Pick::Password;
                 QuickAction::Redraw
             }
-            Kind::Unsupported if !more(config).is_empty() => {
+            Kind::Unsupported if crate::quick::more::wifi(config).shown() => {
                 self.pick = Pick::More;
                 QuickAction::Redraw
             }
