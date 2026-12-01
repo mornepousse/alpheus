@@ -163,6 +163,7 @@ struct FakeChildState {
     ended: Option<Option<i32>>,
     on_interrupt: Option<Option<i32>>,
     interrupts: usize,
+    terminates: usize,
     waits: Vec<Duration>,
     dropped: bool,
     released: bool,
@@ -188,6 +189,11 @@ impl FakeChild {
     /// How many interrupts reached it while it ran.
     pub fn interrupts(&self) -> usize {
         self.0.lock().unwrap().interrupts
+    }
+
+    /// How many terminations reached it while it ran.
+    pub fn terminates(&self) -> usize {
+        self.0.lock().unwrap().terminates
     }
 
     /// The limit of each `wait_exit`, in order.
@@ -235,6 +241,15 @@ impl Watched for FakeWatched {
         if let Some(code) = s.on_interrupt {
             s.ended = Some(code);
         }
+        true
+    }
+
+    fn terminate(&mut self) -> bool {
+        let mut s = self.0.0.lock().unwrap();
+        if s.ended.is_some() {
+            return false;
+        }
+        s.terminates += 1;
         true
     }
 

@@ -1129,3 +1129,33 @@ fn a_free_watched_program_outlives_its_launching_thread_and_a_watched_one_does_n
     closed.stop_running();
     assert!(matches!(closed.spawn_watched_free("sh", &["-c", "true"]), Err(ExecError::Io(_))), "refused once closed");
 }
+
+/// `terminate` ends a program that ignores nothing: SIGTERM to its group, killed by the signal (no code).
+#[test]
+fn terminate_ends_a_free_child() {
+    let mut child = exec().spawn_watched_free("sleep", &["30"]).unwrap();
+    assert!(child.terminate());
+    assert_eq!(child.wait_exit(Duration::from_secs(2)), Some(None), "ended by the signal");
+}
+
+/// An ended program is not signalled: its pid may be another process's by now.
+#[test]
+fn terminate_after_the_end_sends_nothing() {
+    let mut child = exec().spawn_watched_free("sh", &["-c", "true"]).unwrap();
+    assert_eq!(child.wait_exit(Duration::from_secs(3)), Some(Some(0)));
+    assert!(!child.terminate());
+}
+
+/// The fake records the request and answers by its state: true while it runs, false once ended.
+#[test]
+fn fake_watched_records_terminate() {
+    let fake = fake::FakeExecutor::new();
+    fake.watch_ok("prog", None);
+    let mut watched = fake.spawn_watched("prog", &[], None).unwrap();
+    let child = fake.children().remove(0);
+    assert!(watched.terminate());
+    assert_eq!(child.terminates(), 1);
+    child.end(None);
+    assert!(!watched.terminate(), "an ended program gets nothing");
+    assert_eq!(child.terminates(), 1);
+}

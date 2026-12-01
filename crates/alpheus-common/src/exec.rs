@@ -219,6 +219,9 @@ pub trait Watched: Send {
     /// Sends SIGINT to the program's own process group (the program and what it started, never
     /// another group). False when it has already ended: nothing is sent.
     fn interrupt(&mut self) -> bool;
+    /// Sends SIGTERM to the program's own process group, as `interrupt` does with SIGINT: asks it to
+    /// end. False when it has already ended: nothing is sent.
+    fn terminate(&mut self) -> bool;
     /// Waits at most `limit` for the program's end (on its descriptor: no busy loop), then answers
     /// as `try_exit`. Blocks: only where blocking is the point (the daemon's shutdown).
     fn wait_exit(&mut self, limit: Duration) -> Option<Option<i32>>;
