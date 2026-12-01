@@ -125,22 +125,19 @@ fn plot_writes_only_exact_colours() {
 }
 
 #[test]
-fn plot_line_series_draws_only_its_top() {
+fn plot_lines_draw_only_their_top_and_win_over_the_fills() {
     let roles = distinct();
+    let cyan = color(&roles, BG, Tint::Hue(Hue::Cyan));
+    // A line series alone: its top row, no body under it.
     let (w, h) = (40, 30);
     let g = graph(vec![Some(500); 10], Tint::Hue(Hue::Cyan), false);
     let mut v = px(w, h);
     plot(&mut v, w, h, (0, 0, 40, 21), &g, &roles, BG, 1, 1);
-    let cyan = color(&roles, BG, Tint::Hue(Hue::Cyan));
     assert_eq!(get(&v, w, 5, 10), cyan, "the line at bottom (20) - 10");
     for y in (0..10).chain(11..20) {
         assert_eq!(get(&v, w, 5, y), BG, "row {y}");
     }
-}
-
-#[test]
-fn plot_draws_lines_over_the_fills() {
-    let roles = distinct();
+    // Over a filled series: the line wins, whatever the order written.
     let (w, h) = (20, 30);
     let g = Graph {
         row: 0,
