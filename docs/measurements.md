@@ -1091,7 +1091,7 @@ A bug of Task 20's test, found here: `crates/alpheus/tests/memory.rs` starts the
 `--managed memory-1`, but `center_control::token_ok` only accepts `<digits>-<digits>`; the program exits with
 "--managed expects the daemon's token", so `the_control_center_stays_light_through_every_tab` fails on head with
 "the control center never drew". The figures above come from the remote worktree with the token changed to
-`1-1` (not committed, nothing else changed): the test needs that one-word fix in the branch.
+`1-1` (nothing else changed); the branch's test now passes `1-1` too.
 
 The surface box's first run failed for a missing `alpheus-surface` release build on the base (the test refuses a
 stale binary): built, then three runs (8 997 / 8 975 / 8 997 KB at open). Nothing was left unrun.

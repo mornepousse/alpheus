@@ -120,7 +120,7 @@ impl Tui {
         // under the temporary runtime directory), so the figures are the managed window's.
         command
             .arg("--managed")
-            .arg("memory-1")
+            .arg("1-1")
             .env_clear()
             .env("PATH", &bin)
             .env("HOME", home)
