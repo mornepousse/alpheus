@@ -49,7 +49,7 @@
 
 ---
 
-## - [ ] Lot 1 : building blocks (wire, terminal argv, terminate, control channel)
+## - [x] Lot 1 : building blocks (wire, terminal argv, terminate, control channel)
 
 ### Task 1: the `center` verb on the wire and in `alpheus-launch`
 
@@ -126,6 +126,12 @@
 - [ ] **Step 4:** PASS. Mutate `send` to a blocking `UnixStream::connect` with a frozen server whose backlog is full (test `send_never_waits_on_a_full_backlog`, listener bound with backlog 1 and never accepted, three connects): the test times out at 1 s and fails.
 - [ ] **Step 5:** Commit `feat(common): a per-window control socket and busy lock for the managed window`.
 
+**Lot 1 notes (done 2026-12-01, `5fa5c1e0..a90464b3`, reviewed once, fixes applied):**
+- foot gets `colors-dark.*` (owner's choice: `[colors]` is deprecated in foot 1.27 and warns in the window); the docs of the managed window (Task 13's note, Lot 7's pages) say a foot that knows `[colors-dark]` is needed for the theme.
+- `center_word_ok` refuses a leading `-`. `center_control::Server::listener()` exists for the loop; `Server` drops its socket only if the path is still its inode; `Busy::hold` keeps the directory 0700 and never removes its file (the daemon removes both files).
+- The fake counts terminations: `FakeChild::terminates()` (no `"terminate"` log line).
+- Until Lot 2, a `center` request reaches the launcher host and is answered `Error("not a launcher request")` (client exit 2).
+
 ## - [ ] Lot 2 : the daemon manages the window
 
 ### Task 5: `center::Managed`, the press as a pure decision
@@ -176,7 +182,7 @@ Behaviour per `Step`: `Start` → token `"<daemon pid>-<counter>"`, argv = `wrap
 
 Log words (all of them): `center: opened`, `center: focused`, `center: closed`, `center: ended`, `center: busy`, `center: switch not delivered`, `center: terminal not started`, `center: not watched`.
 
-- [ ] **Step 1: Failing tests** (`center/tests.rs`, `FakeExecutor` with a scripted watched child): `a_first_press_spawns_the_scoped_terminal` (argv begins `systemd-run --user --scope --quiet --collect -- foot --app-id=alpheus`, ends `alpheus --managed <token>`); `a_second_press_on_the_focused_window_terminates_our_child` (fake log contains `terminate`, never `pkill`/`kill`/the app id as an argument); `a_door_focuses_then_writes_show` (a bound `center_control::Server` in a temp dir receives `show network tool=network`); `the_end_removes_the_token_files`; `a_child_that_ends_at_once_is_forgotten` (child scripted to exit; next press spawns again, no `terminate`); `center_logs_only_fixed_words` in `guardrails.rs` (the log lines of `center/` are among the list above, as the other features' tests do).
+- [ ] **Step 1: Failing tests** (`center/tests.rs`, `FakeExecutor` with a scripted watched child): `a_first_press_spawns_the_scoped_terminal` (argv begins `systemd-run --user --scope --quiet --collect -- foot --app-id=alpheus`, ends `alpheus --managed <token>`); `a_second_press_on_the_focused_window_terminates_our_child` (`FakeChild::terminates() == 1`, the fake counts terminations since Lot 1; the spawn log never has `pkill`/`kill`/the app id as an argument); `a_door_focuses_then_writes_show` (a bound `center_control::Server` in a temp dir receives `show network tool=network`); `the_end_removes_the_token_files`; `a_child_that_ends_at_once_is_forgotten` (child scripted to exit; next press spawns again, no `terminate`); `center_logs_only_fixed_words` in `guardrails.rs` (the log lines of `center/` are among the list above, as the other features' tests do).
 - [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon center` → FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** PASS; `nix develop -c cargo clippy --workspace --all-targets -- -D warnings`. Mutate `Close` to call `release()`: `a_second_press_on_the_focused_window_terminates_our_child` fails.
