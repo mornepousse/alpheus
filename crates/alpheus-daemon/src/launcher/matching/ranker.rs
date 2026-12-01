@@ -412,7 +412,7 @@ impl Ranker {
             prepared.refresh_windows(q);
         }
         // Commands mode with non-blank text that contains whitespace ("git log") is text the
-        // model runs through the shell (model.rs's `primary`/`secondary`), never a command to
+        // model runs through the shell (`model/choose.rs`'s `primary`/`secondary`), never a command to
         // pick: nothing here would be meaningful to select, so nothing is ranked
         // (a feedback round). A blank/whitespace-only query ("", "  ") is still the
         // empty-query case below: there is no typed text to run either way (`shell`'s own
