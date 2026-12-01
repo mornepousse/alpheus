@@ -366,11 +366,11 @@ fn the_surface_starts_the_configured_terminal_and_the_known_tools_only() {
     use alpheus_center::theme::Theme;
     use std::time::Instant;
 
-    const TOOLS: [&str; 3] = ["wiremix", "nmtui", "bluetui"];
+    const TOOLS: [&str; 4] = ["wiremix", "nmtui", "bluetui", "nmtui-edit"];
     let app = App::new(Config::default(), Theme::default(), Keymap::default(), Instant::now());
     let t = Terminals::default();
     // What the surface runs, as `handover::argv` builds it: wrapper, then the tool.
-    for e in [External::Mixer, External::Network, External::Bluetooth] {
+    for e in External::ALL {
         let line: Vec<String> = t.terminal.iter().cloned().chain(app.external_argv(e)).collect();
         let (wrapper, tool) = line.split_at(t.terminal.len());
         assert_eq!(wrapper, t.terminal, "the terminal wrapper comes first");
