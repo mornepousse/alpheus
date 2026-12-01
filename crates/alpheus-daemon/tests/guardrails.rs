@@ -310,10 +310,12 @@ fn the_media_files_have_no_panicking_path() {
 /// notify/mod.rs, the pure model, logs nothing.
 #[test]
 fn the_notification_rules_log_nothing() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/notify/mod.rs")).unwrap();
-    let prod = production_code(&text);
-    for log in ["log(", "log::write", "crate::log"] {
-        assert!(!prod.contains(log), "notify/mod.rs logs nothing ({log})");
+    for file in ["notify/mod.rs", "notify/text.rs"] {
+        let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
+        let prod = production_code(&text);
+        for log in ["log(", "log::write", "crate::log"] {
+            assert!(!prod.contains(log), "{file} logs nothing ({log})");
+        }
     }
 }
 
