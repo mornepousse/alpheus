@@ -38,7 +38,7 @@ use crate::actions::Button;
 use crate::backlight::Reread;
 use crate::clock::LocalTime;
 use crate::config::{ModuleId, QuickConfig, ToggleConfig};
-use crate::grid::{Grid, Style, Target, text_width};
+use crate::grid::{Target, text_width};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::list;
@@ -50,19 +50,16 @@ use crate::quick::shield::{ShieldAsk, ShieldPanel};
 use crate::quick::vpn::Vpn;
 use crate::quick::wifi::Wifi;
 use crate::rfkill::Airplane;
-use crate::segments::BELL;
 use crate::session::{self, Activation};
 pub use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentId, AgentRequest};
 use crate::state::{Bar, Feed};
 use crate::system::{BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState};
 pub use draw::rows;
+pub use rows::{Line, Row, lines, shown};
+use rows::{ROWS, present};
 // `pub(crate)`: visible inside the daemon, not outside it.
 pub(crate) use draw::{dnd_switch, note_row, session_cells, switch, text_row};
-use draw::{
-    draw_airplane, draw_bluetooth, draw_brightness, draw_headset, draw_kbd, draw_mark, draw_mic, draw_profile, draw_shield, draw_volume,
-    draw_vpn, draw_wifi, session_row, write_cell,
-};
 use std::time::{Duration, Instant};
 
 /// Content width in cells; a row is two more (a blank pad cell each side, as the other popups').
@@ -147,53 +144,6 @@ impl Focus {
     }
 }
 
-/// One row of the panel. The declaration order is the panel's top-to-bottom order, and `ROWS` is
-/// indexed by the variant (`Row::spec`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Row {
-    Volume,
-    /// The default sink's Bluetooth headset: Hi-Fi or call mode.
-    Headset,
-    Brightness,
-    /// The keyboard backlight: right under the brightness, the last of the sliders.
-    KbdBacklight,
-    /// Airplane mode: first under the sliders' separator, right above the radios it switches.
-    Airplane,
-    /// The Wi-Fi: right under the airplane mode row.
-    Wifi,
-    /// The Bluetooth adapter: right under the Wi-Fi row.
-    Bluetooth,
-    /// The VPN: right under the Bluetooth row.
-    Vpn,
-    /// Shield mode: right under the VPN row.
-    Shield,
-    Mic,
-    /// `Mixer…` (`[quick] mixer`): opens a terminal mixer, right under the microphone.
-    Mixer,
-    Dnd,
-    Profile,
-    KeepAwake,
-    NightLight,
-    Session,
-}
-
-impl Row {
-    /// Its table row (`ROWS` is indexed by the variant).
-    fn spec(self) -> &'static RowSpec {
-        &ROWS[self as usize]
-    }
-
-    /// For the log line "quick shown (rows: …)".
-    pub fn name(self) -> &'static str {
-        self.spec().name
-    }
-
-    /// Its block: the sliders, the toggles, the session buttons (a 1 px line between two).
-    fn group(self) -> u8 {
-        self.spec().group
-    }
-}
-
 /// A configured toggle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Toggle {
@@ -226,54 +176,6 @@ impl Toggle {
             Toggle::NightLight => "night light",
         }
     }
-}
-
-/// One line of the panel as drawn.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Line {
-    Row(Row),
-    /// A blank row the painter draws as a 1 px line.
-    Separator,
-    /// The outputs detail's "‹ Outputs".
-    Header,
-    /// The n-th of `Quick::sinks`.
-    Sink(usize),
-    /// The Wi-Fi detail's "‹ Wi-Fi".
-    WifiHeader,
-    /// The n-th of the Wi-Fi detail's networks (`Wifi::networks`).
-    Network(usize),
-    /// "Wi-Fi is off", "Searching…", "No networks".
-    WifiNote(&'static str),
-    /// "More…" (`[quick] wifi_more`).
-    WifiMore,
-    /// The Wi-Fi detail's password field, under its network.
-    Password,
-    /// The Bluetooth detail's "‹ Bluetooth" (selectable: Space powers the adapter).
-    BtHeader,
-    /// The n-th of the Bluetooth detail's devices (`Bt::devices`).
-    BtDevice(usize),
-    /// The "Nearby" heading over the devices found while the detail is open.
-    BtNearby,
-    /// "Bluetooth is off".
-    BtNote(&'static str),
-    /// The pairing code under its device.
-    BtCode,
-    /// The VPN detail's "‹ VPN".
-    VpnHeader,
-    /// The n-th of the VPN detail's profiles (`Vpn::listed`).
-    VpnProfile(usize),
-    /// "More…" (`[quick] vpn_more`).
-    VpnMore,
-    /// The Shield detail's "‹ Shield".
-    ShieldHeader,
-    /// The n-th of the Shield detail's blocked devices.
-    ShieldDevice(usize),
-    /// "Reading…", "No blocked device", "Cannot list the devices", "Shield is off".
-    ShieldNote(&'static str),
-    /// The do-not-disturb detail's "‹ Do not disturb".
-    DndHeader,
-    /// The n-th of the do-not-disturb detail's choices (`dnd::CHOICES`).
-    DndChoice(usize),
 }
 
 /// The backlight as the panel shows it: its device (`brightnessctl --device=`) and level.
@@ -632,132 +534,6 @@ fn default_sink(sinks: &[Sink]) -> Option<u32> {
         Some(s) => Some(s.id),
         None => sinks.first().map(|s| s.id),
     }
-}
-
-/// One row of the panel's table.
-struct RowSpec {
-    /// The variant this row is for; also its index (a test pins it).
-    row: Row,
-    /// For the log line "quick shown (rows: …)".
-    name: &'static str,
-    /// Its block: the sliders, the toggles, the session buttons (a 1 px line between two).
-    group: u8,
-    /// Whether it shows: a row whose tool, hardware or command is missing does not.
-    present: fn(&Live, &Quick) -> bool,
-    /// Draws it, `selected` for the band.
-    draw: fn(&mut Grid, &Live, &Quick, bool),
-}
-
-/// Every row, top to bottom: also the order a selection falls back along when its row
-/// goes. A test pins each entry's `row` to its index. Adding a row:
-/// - a toggle with no configuration (like the microphone or do-not-disturb): a `Row` variant at its
-///   place, one entry here (its `draw_*` in `draw.rs`, `draw_mark` for a switch), its Space/Enter arm
-///   in `Quick::act`;
-/// - a configured toggle (like keep awake): also a `Toggle` variant with its `index`, `config` and
-///   `word` arms, its `QuickConfig` field in config.rs (default, argv and state checks, the bar.toml
-///   header) and its state read in `app.rs`. The per-toggle arrays follow `Toggle::ALL`.
-const ROWS: [RowSpec; 16] = [
-    RowSpec {
-        row: Row::Volume,
-        name: "volume",
-        group: 0,
-        present: |live, _| live.sound.is_some_and(|s| s.sink.is_some()),
-        draw: draw_volume,
-    },
-    RowSpec { row: Row::Headset, name: "headset", group: 0, present: |_, q| q.headset.is_some(), draw: draw_headset },
-    RowSpec { row: Row::Brightness, name: "brightness", group: 0, present: |_, q| q.backlight.is_some(), draw: draw_brightness },
-    RowSpec { row: Row::KbdBacklight, name: "kbd-backlight", group: 0, present: |_, q| q.kbd.is_some(), draw: draw_kbd },
-    RowSpec { row: Row::Airplane, name: "airplane", group: 1, present: |_, q| q.airplane.is_some(), draw: draw_airplane },
-    RowSpec { row: Row::Wifi, name: "wifi", group: 1, present: |_, q| q.wifi.shows(), draw: draw_wifi },
-    RowSpec { row: Row::Bluetooth, name: "bluetooth", group: 1, present: |live, _| Bt::shows(live.bluetooth), draw: draw_bluetooth },
-    RowSpec { row: Row::Vpn, name: "vpn", group: 1, present: |_, q| q.vpn.shows(), draw: draw_vpn },
-    RowSpec { row: Row::Shield, name: "shield", group: 1, present: |live, _| live.shield.is_some(), draw: draw_shield },
-    RowSpec { row: Row::Mic, name: "mic", group: 1, present: |live, _| live.sound.is_some_and(|s| s.source.is_some()), draw: draw_mic },
-    RowSpec {
-        row: Row::Mixer,
-        name: "mixer",
-        group: 1,
-        present: |live, _| live.config.mixer.as_deref().is_some_and(|m| !m.is_empty()),
-        draw: |g, _, _, selected| text_row(g, Some(MIXER), "Mixer…", "", Style::NORMAL, selected),
-    },
-    RowSpec {
-        row: Row::Dnd,
-        name: "dnd",
-        group: 1,
-        present: |live, _| live.dnd.is_some(),
-        draw: |g, live, _, selected| {
-            text_row(g, Some(BELL), "Do not disturb", "", Style::NORMAL, selected);
-            let (text, style) = dnd_switch(live);
-            write_cell(g, &text, style);
-        },
-    },
-    RowSpec {
-        row: Row::Profile,
-        name: "profile",
-        group: 1,
-        present: |live, _| live.profile.is_some_and(|p| p.active.is_some() && !p.offered.is_empty()),
-        draw: draw_profile,
-    },
-    RowSpec {
-        row: Row::KeepAwake,
-        name: "keep-awake",
-        group: 1,
-        present: |live, _| !live.config.keep_awake.toggle.is_empty(),
-        draw: |g, _, q, selected| draw_mark(g, KEEP_AWAKE, "Keep awake", q.toggles[Toggle::KeepAwake.index()], selected),
-    },
-    RowSpec {
-        row: Row::NightLight,
-        name: "night-light",
-        group: 1,
-        present: |live, _| !live.config.night_light.toggle.is_empty(),
-        draw: |g, _, q, selected| draw_mark(g, NIGHT_LIGHT, "Night light", q.toggles[Toggle::NightLight.index()], selected),
-    },
-    RowSpec { row: Row::Session, name: "session", group: 2, present: |live, _| session::any_configured(live.config), draw: session_row },
-];
-
-/// Whether `r` shows: a row whose tool, hardware or command is missing does not.
-fn present(r: Row, live: &Live, q: &Quick) -> bool {
-    (r.spec().present)(live, q)
-}
-
-/// The rows shown, top to bottom.
-pub fn shown(live: &Live, q: &Quick) -> Vec<Row> {
-    ROWS.iter().map(|s| s.row).filter(|r| present(*r, live, q)).collect()
-}
-
-/// The lines drawn: the rows with a separator between two blocks; in the detail, its header, a
-/// separator and the sinks.
-pub fn lines(live: &Live, q: &Quick) -> Vec<Line> {
-    if q.bt.open {
-        return q.bt.lines();
-    }
-    if q.vpn.open {
-        return q.vpn.lines(live.config);
-    }
-    if q.dnd.open {
-        return q.dnd.lines();
-    }
-    if q.shield.open {
-        return q.shield.lines();
-    }
-    if q.wifi.open {
-        return q.wifi.lines(live.config);
-    }
-    if q.detail {
-        let mut v = vec![Line::Header, Line::Separator];
-        v.extend((0..q.sinks.len()).map(Line::Sink));
-        return v;
-    }
-    let mut v = Vec::new();
-    let mut block = None;
-    for r in shown(live, q) {
-        if block.is_some_and(|b| b != r.group()) {
-            v.push(Line::Separator);
-        }
-        block = Some(r.group());
-        v.push(Line::Row(r));
-    }
-    v
 }
 
 impl Quick {
@@ -1754,6 +1530,7 @@ pub mod bt;
 pub mod bt_app;
 pub mod dnd;
 mod draw;
+mod rows;
 pub mod secret;
 pub mod shield;
 pub mod state;
