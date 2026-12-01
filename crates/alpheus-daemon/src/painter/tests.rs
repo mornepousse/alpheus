@@ -1016,7 +1016,8 @@ fn underline_fixture() -> (Grid, Vec<Group>) {
 
 /// `underline`: the bar on bar_bg, the blocks on pill_bg, a one logical px
 /// bottom line in the border colour, two logical px of accent under the active workspace; the
-/// blocks' hues underline them under the module colours only.
+/// blocks' hues underline them under the module colours only. Every pixel of the bar is written,
+/// opaque: the buffer's previous frame never shows.
 #[test]
 fn underline_paints_blocks_a_bottom_line_and_the_active_underline() {
     let pal = distinct();
@@ -1029,6 +1030,7 @@ fn underline_paints_blocks_a_bottom_line_and_the_active_underline() {
         let mid = |col: f32| ((col + 0.5) * av) as u32;
         let bg = Background { style: BarStyle::Underline, opacity: 0.8, module_colors: ModuleColors::None, groups: &groups };
         p.paint_bar(&grid, &pal, &bg, &mut px, w, h, scale);
+        assert!(px.chunks(4).all(|c| c[3] == 0xff), "a transparent pixel left, scale {scale}");
         let border = pal.border_over(pal.bar_bg);
         for x in [0, mid(8.0), w - 1] {
             assert_eq!(rgba(&px, w, x, h - 1), opaque(border), "the bottom line at x {x}, scale {scale}");
@@ -1048,6 +1050,7 @@ fn underline_paints_blocks_a_bottom_line_and_the_active_underline() {
         for mc in [ModuleColors::Icons, ModuleColors::Full, ModuleColors::Pills] {
             let bg = Background { module_colors: mc, ..bg };
             p.paint_bar(&grid, &pal, &bg, &mut px, w, h, scale);
+            assert!(px.chunks(4).all(|c| c[3] == 0xff), "{mc:?}: a transparent pixel left, scale {scale}");
             assert_eq!(rgba(&px, w, mid(8.0), h - 2 * s), opaque(pal.hues.blue), "{mc:?}: the status block's blue");
             assert_eq!(rgba(&px, w, mid(16.0), h - 2 * s), opaque(pal.pill_bg), "{mc:?}: the clock has no hue");
             assert_eq!(rgba(&px, w, mid(2.0), h - 2 * s), opaque(pal.accent), "{mc:?}: the active workspace keeps its accent");
@@ -1097,18 +1100,6 @@ fn underline_marks_the_active_workspace_by_its_text_and_line_not_a_fill() {
         assert!(urgent, "scale {scale}: an urgent workspace keeps its colour");
         assert_eq!(rgba(&px, w, (u0 + u1) / 2, h - 2 * s), opaque(pal.pill_bg), "scale {scale}: no underline under it");
     }
-}
-
-/// Every pixel of an underline bar is written, opaque: the buffer's previous frame never shows.
-#[test]
-fn underline_writes_every_pixel_opaque() {
-    let pal = distinct();
-    let mut p = fonts();
-    let (grid, groups) = underline_fixture();
-    let (w, h, mut px) = bar_buffer(&mut p, 20, 1, 0x00);
-    let bg = Background { style: BarStyle::Underline, opacity: 0.8, module_colors: ModuleColors::Icons, groups: &groups };
-    p.paint_bar(&grid, &pal, &bg, &mut px, w, h, 1);
-    assert!(px.chunks(4).all(|c| c[3] == 0xff), "a transparent pixel left");
 }
 
 #[test]
