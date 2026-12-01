@@ -258,12 +258,11 @@ fn tools_chip(l: &Launcher, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>
     panel::field(b, g, shapes, y, &field);
 }
 
-/// What `l`'s box has at its edges (`list::Edge`): a `--tools` open's Tools mode draws shapes
-/// there (the search field's chip on the first row, the footer's capsules on the last, the chips,
-/// bands and card from `TOOLS_INSET` in), every other box text. Mod+Space's `/` jump keeps its
-/// box's frame: the box was sized for its modes row.
-pub fn edge(l: &Launcher) -> Edge {
-    if panel::launcher_drawn(l) || (l.mode == Mode::Tools && l.origin == Origin::Tools) { Edge::Shapes } else { Edge::Text }
+/// What `l`'s box has at its edges (`list::Edge`): shapes, in every mode: the command panel's chips,
+/// bands and card, and the Tools list's search chip on its first row and capsules on its last (so
+/// Mod+Space's `/` jump keeps the frame its box was sized with, whichever of the two draws it).
+pub fn edge(_l: &Launcher) -> Edge {
+    Edge::Shapes
 }
 
 /// The box's frame: the urgent tint while a Tools question waits for its second Enter.
@@ -322,5 +321,7 @@ mod sheet;
 pub use panel::{fit, model_rows, pane_lines};
 use rows::*;
 
+#[cfg(test)]
+mod list_tests;
 #[cfg(test)]
 mod tests;

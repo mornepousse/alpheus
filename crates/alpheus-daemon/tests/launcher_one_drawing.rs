@@ -33,7 +33,8 @@ fn the_launcher_box_has_one_drawing() {
     assert!(render.contains("panel::launcher_render(l, b)"), "{render}");
     assert!(!render.contains("Edge::"), "render takes its edge from `edge`, the one `box_frame` reads: {render}");
     assert!(!render.contains("preview_lines") && !render.contains("capped_wrap"), "no preview pane: {render}");
-    assert!(body(&view, "pub fn edge(").contains("panel::launcher_drawn(l)"), "the panel's boxes are drawn in shapes");
+    assert!(body(&view, "pub fn edge(").contains("Edge::Shapes"), "every launcher box is drawn in shapes");
+    assert!(!body(&view, "pub fn edge(").contains("Edge::Text"), "no box measures its frame to letters");
     assert!(!view.contains("pub panel: bool") && !view.contains("b.panel"), "no second kind of box to tell the drawings apart");
     assert!(!view_dir().join("preview.rs").exists(), "the card's text has one source, `panel/launcher.rs`");
 }

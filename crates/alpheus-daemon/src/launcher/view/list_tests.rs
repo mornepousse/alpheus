@@ -1,0 +1,28 @@
+//! The Tools mode's own list (`[tools] panel = false`, a level below the panel, Mod+Space's `/`
+//! jump), the one list the launcher's box still draws outside the command panel.
+
+use super::tests::*;
+use super::*;
+use crate::config::{DEFAULT_HEIGHT, FontConfig};
+use crate::launcher::config::LauncherConfig;
+
+/// Mod+Space's `/` jump is drawn as a list in the frame its box was sized with: painted, sized and
+/// hit (`surface::box_frame`) with the same edge as before the jump.
+#[test]
+fn the_slash_jump_is_painted_in_the_frame_the_box_was_sized_with() {
+    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
+    let mut l = launcher();
+    l.set_tools(crate::launcher::tools::catalog::Catalog::build(&config.tools, &every_builtin(), &mut |_| {}));
+    let b = launcher_layout(232, 49, true);
+    assert_eq!(render(&l, &b).edge, edge(&l));
+    typed(&mut l, "/");
+    assert_eq!(l.mode, Mode::Tools, "the `/` jump");
+    assert_eq!(render(&l, &b).edge, edge(&l), "painted with the edge it is sized and hit with");
+    assert_eq!(render(&l, &b).edge, render(&launcher(), &b).edge, "the same edge as before the jump");
+    for scale in [1, 2] {
+        let sized = crate::launcher::surface::box_frame(&mut fonts, scale, &l);
+        let drawn = painted(&mut fonts, &l, &b, scale).3;
+        assert_eq!((drawn.stroke, drawn.radius), (sized.stroke, sized.radius), "scale {scale}");
+    }
+}

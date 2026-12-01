@@ -612,10 +612,10 @@ fn the_panel_s_content_is_as_far_from_the_frame_on_every_side() {
     }
 }
 
-/// Every box the command panel draws measures its frame to shapes; Mod+Space's Tools jump, drawn as a
-/// list, keeps it measured to its letters.
+/// Every launcher box measures its frame to shapes, Mod+Space's Tools jump (drawn as a list) too:
+/// the frame the box was sized with is the one it is painted and hit with after `/`.
 #[test]
-fn only_the_panel_s_boxes_measure_their_frame_to_shapes() {
+fn every_launcher_box_measures_its_frame_to_shapes() {
     use crate::config::{DEFAULT_HEIGHT, FontConfig};
     use crate::launcher::surface::box_frame;
     let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
@@ -625,10 +625,8 @@ fn only_the_panel_s_boxes_measure_their_frame_to_shapes() {
     typed(&mut apps, "/");
     assert_eq!(apps.mode, Mode::Tools, "the `/` jump");
     for scale in [1, 2] {
-        let text = fonts.frame(scale);
-        assert_ne!(box_frame(&mut fonts, scale, &launcher()), text, "scale {scale}: Mod+Space is the panel's");
         assert_eq!(box_frame(&mut fonts, scale, &launcher()), box_frame(&mut fonts, scale, &panel_box("").0), "scale {scale}");
-        assert_eq!(box_frame(&mut fonts, scale, &apps), text, "scale {scale}: Mod+Space's Tools jump");
+        assert_eq!(box_frame(&mut fonts, scale, &apps), box_frame(&mut fonts, scale, &launcher()), "scale {scale}: the `/` jump");
     }
     assert_eq!(
         render(&launcher(), &launcher_layout(100, 40, true)).edge,
