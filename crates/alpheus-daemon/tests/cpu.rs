@@ -96,5 +96,7 @@ fn check_refuses_a_gesture_that_measured_nothing() {
 
 #[path = "cpu/launcher.rs"]
 mod launcher;
+#[path = "cpu/sound.rs"]
+mod sound;
 #[path = "cpu/startup_theme.rs"]
 mod startup_theme;
