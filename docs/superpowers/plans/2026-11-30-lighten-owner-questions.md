@@ -33,3 +33,14 @@ removed the crate. Outside the frozen file, the Lot 5 Task 14 fix round adds `db
 `crates/alpheus-common/tests/boundaries.rs`, so its return fails a test (check that commit landed).
 
 **Question:** should the vacuous test be deleted from `guardrails.rs`, or kept as a frozen record?
+
+## Q3. Lot 10 Task 25: `quick/mod.rs` has the same problem as Q1
+
+`quick/mod.rs` is named exactly in three lists of the frozen `guardrails.rs`:
+- `NO_THREAD_NOR_COMMAND` (about line 2313);
+- `QUICK_MODEL_FILES` in `the_quick_model_and_its_state_reader_only_read` (about line 3241);
+- the list of `the_quick_panel_has_no_panicking_path` (about line 3678).
+
+SPLIT-05 moves code into `quick/{keys,follow,rows}.rs`. The new files would be in none of the three lists, so the bans on threads, commands, writes and panics would stop applying to that code without any test going red. Task 25 has not been started; Task 26 (painter) goes ahead, because `painter/` is a folder entry.
+
+**Question:** same as Q1. My recommendation: one guardrail commit, authorised by you, that adds the new paths to the three lists (this only widens the checks); then Task 25 runs as planned. The alternative is to drop SPLIT-05 from the pass.
