@@ -133,31 +133,33 @@ Burst rule (not determined by the signature): between two consecutive samples, t
 - [x] **Step 2:** `git diff --stat` shows only these files; `AGENTS.md`'s uncommitted "Token economy" hunk of the owner is NOT staged with this commit (stage with `git add -p` or after the owner committed it; ask if it is still uncommitted).
 - [x] **Step 3: Commit** `docs(cpu): how the CPU suite measures and runs`.
 
-- [ ] Lot 2 : launcher, volume burst, notifications, hotplug (Tasks 5–8)
+- [x] Lot 2 : launcher, volume burst, notifications, hotplug (Tasks 5–8)
+
+  Done 2026-12-01 (X230t calibration first: factor 2, SPIKE 8 ms). Every Lot 2 burst is under SPIKE on pc-simu, nothing added to `KNOWN_SPIKES`; figures in `docs/measurements.md`. Review fixes: hotplug end state read once after `stop()`, probe series derived from `SPIKE`. Two review findings moved to Task 16 (the unplug's head move) and Task 19 (factor from burst ratios). Owner's request added as Task 15b (the polkit agent).
 
 Every gesture test follows Task 3's shape: rest, `Sampler::start`, trigger, wait for the line the memory suite already waits for, settle 500 ms, `stop`, `report`, `check`. A wait the owner would feel is also measured: `Daemon::wait_for_since(&self, pattern: &str, t0: Instant, timeout: Duration) -> Option<Duration>` (add to `common/mod.rs` in Task 5, polling every 1 ms instead of `wait_for`'s 20 ms) and printed as `wait X.X ms` on the `cpu` line (add an `Option<Duration>` field `wait` to `Gesture`'s report, not to the probe).
 
 ### Task 5: Gesture 2, the launcher (`tests/cpu/launcher.rs`)
 
-- [ ] Test `launcher_dmenu_2000_lines_cpu`: `Request::Dmenu` of 2,000 lines (`entry-{i}`) through `alpheus_launch::exchange` on a thread, as `large_dmenu_pss_is_reported`; measure open (to `launcher shown on`, with `wait`), then typing `entry-1999` with `wtype -d 30` as a second gesture; Escape; the menu thread returns `Reply::Cancelled`.
-- [ ] Test `launcher_emoji_typing_cpu`: open the launcher, type `:` then `smile` (`wtype -d 30`), one gesture; Escape.
-- [ ] The `alpheus-launch` client's own CPU: the dmenu test also spawns the release `alpheus-launch --dmenu` binary (as `launch_memory.rs` finds it) on 2,000 lines from a file and reads its `runtime_ns` before it exits; printed, budgeted like the rest.
-- [ ] Run, record, commit `test(cpu): the launcher on 2,000 lines and on emoji`.
+- [x] Test `launcher_dmenu_2000_lines_cpu`: `Request::Dmenu` of 2,000 lines (`entry-{i}`) through `alpheus_launch::exchange` on a thread, as `large_dmenu_pss_is_reported`; measure open (to `launcher shown on`, with `wait`), then typing `entry-1999` with `wtype -d 30` as a second gesture; Escape; the menu thread returns `Reply::Cancelled`.
+- [x] Test `launcher_emoji_typing_cpu`: open the launcher, type `:` then `smile` (`wtype -d 30`), one gesture; Escape.
+- [x] The `alpheus-launch` client's own CPU: the dmenu test also spawns the release `alpheus-launch --dmenu` binary (as `launch_memory.rs` finds it) on 2,000 lines from a file and reads its `runtime_ns` before it exits; printed, budgeted like the rest.
+- [x] Run, record, commit `test(cpu): the launcher on 2,000 lines and on emoji`.
 
 ### Task 6: Gesture 3, a held volume key (`tests/cpu/sound.rs`)
 
-- [ ] Test `volume_key_held_burst_cpu`: `PwDump::Fifo`, OSD bar (the `OSD_BAR` constant of `memory/bar_modules.rs`, moved to `common::drive` in this task as its own small move commit if needed); wait `osd: sound baseline`; sampler on the daemon AND on the fake `pw-dump` (its PID from `<runtime>/pw-dump.pid`, `wait_for_pid_file`); 30 `pw_dump_send(volume_delta(AG06_SINK, 50 + i, false))` 33 ms apart (a key repeat at 30 Hz); wait `osd surface on` (the `wait`); stop 500 ms after the last delta. Report daemon and `pw-dump` separately.
-- [ ] Run, record, commit `test(cpu): a held volume key, daemon and pw-dump`.
+- [x] Test `volume_key_held_burst_cpu`: `PwDump::Fifo`, OSD bar (the `OSD_BAR` constant of `memory/bar_modules.rs`, moved to `common::drive` in this task as its own small move commit if needed); wait `osd: sound baseline`; sampler on the daemon AND on the fake `pw-dump` (its PID from `<runtime>/pw-dump.pid`, `wait_for_pid_file`); 30 `pw_dump_send(volume_delta(AG06_SINK, 50 + i, false))` 33 ms apart (a key repeat at 30 Hz); wait `osd surface on` (the `wait`); stop 500 ms after the last delta. Report daemon and `pw-dump` separately.
+- [x] Run, record, commit `test(cpu): a held volume key, daemon and pw-dump`.
 
 ### Task 7: Gesture 6, a burst of notifications (`tests/cpu/notifications.rs`)
 
-- [ ] Test `twenty_notifications_in_a_second_cpu`: private session bus, `wait_for_the_notification_server`, `Peer::connect`, 20 `notify(...)` 50 ms apart (mixed urgencies 0/1/2, 5 s expiry, anonymised summaries `Message {i}`); wait until the log counts the bubbles shown (the memory test's `shown_after` pattern); stop.
-- [ ] Run, record, commit `test(cpu): twenty notifications in a second`.
+- [x] Test `twenty_notifications_in_a_second_cpu`: private session bus, `wait_for_the_notification_server`, `Peer::connect`, 20 `notify(...)` 50 ms apart (mixed urgencies 0/1/2, 5 s expiry, anonymised summaries `Message {i}`); wait until the log counts the bubbles shown (the memory test's `shown_after` pattern); stop.
+- [x] Run, record, commit `test(cpu): twenty notifications in a second`.
 
 ### Task 8: Gesture 5, an output plugged and unplugged (`tests/cpu/displays.rs`)
 
-- [ ] Test `output_plug_and_unplug_cpu`: `drive::hotplug` one cycle as two gestures (plug: to the new bar's `bar placed on`; unplug: to the line the memory test waits for).
-- [ ] Run, record, commit `test(cpu): an output plugged and unplugged`.
+- [x] Test `output_plug_and_unplug_cpu`: `drive::hotplug` one cycle as two gestures (plug: to the new bar's `bar placed on`; unplug: to the line the memory test waits for).
+- [x] Run, record, commit `test(cpu): an output plugged and unplugged`.
 
 - [ ] Lot 3 : Wi-Fi, Super+X and TUI, wallpaper, budgets set (Tasks 9–12)
 
@@ -207,9 +209,21 @@ Every gesture test follows Task 3's shape: rest, `Sampler::start`, trigger, wait
 - [ ] Docs: `docs/features/wallpaper.md` gets a "Which setter" paragraph from Task 14's figures; a note for the owner `docs/superpowers/audits/2026-12-01-cpu-spikes.md#hyprlock` (blur passes, screenshot, fade) — never an edit of the owner's config.
 - [ ] Commit `test(cpu): hyprlock lock and unlock` then `docs(wallpaper): which setter is lightest`.
 
+### Task 15b: The polkit agent at rest (owner's request, 2026-12-01)
+
+The owner wants to know what `polkit-gnome-authentication-agent-1` costs, as a step towards leaving the GNOME pieces; Xwayland, fwupd, cups, udisks, greetd and the other services are out of scope (owner, 2026-12-01).
+
+- [ ] On the X230t, read only: PSS (`/proc/<pid>/smaps_rollup`, the agent runs as the owner's user, no root needed) and CPU over 10 minutes at rest (`/proc/<pid>/stat` utime+stime before and after) of the running polkit agent. Never signal it, never register another agent on the real system bus (that would replace the owner's).
+- [ ] Prior art, no install: the running GNOME agent and the lighter agents (e.g. lxqt-policykit, mate-polkit, soteria, hyprpolkitagent): toolkit, the libraries the running agent actually maps (`/proc/<pid>/maps`, its own user's process), dependency closure size from `nix path-info -rS` of the nixpkgs attribute (a store query, nothing started), maintenance state.
+- [ ] The minimum an agent needs (owner, 2026-12-01: "il y a un monde où le réécrire est très intéressant"): the D-Bus calls (`RegisterAuthenticationAgent`, `BeginAuthentication`, `CancelAuthentication`), how the password reaches PAM (`polkit-agent-helper-1`, or its socket-activated form in recent polkit: check the pinned version), what an alpheus prompt would reuse (zbus, the launcher's keyboard-exclusive surface) and what it would add. Input for a later `/flow conception`, no design here.
+- [ ] A section `#polkit-agent` in `docs/superpowers/audits/2026-12-01-cpu-spikes.md`: the figures, the alternatives, a recommendation for the owner (a swap is a nixos-config change the owner makes; an agent inside alpheus would be a system replacement, against the 2026-10-11 refocus: only on the owner's explicit decision).
+- [ ] Commit `docs(audit): the polkit agent at rest and lighter alternatives`.
+
 - [ ] Lot 5 : the hunt (Tasks 16–18)
 
 ### Task 16: Profile the heaviest gestures
+
+Also an input from Lot 2's review (2026-12-01): after an unplug, HEADLESS-1 moves from (1920,0) to (0,0) at the end of the 500 ms displays debounce, although `drive.rs:132` and `memory/res_priv_disp.rs:525-526` say the lone profile "sends nothing", and `control.rs`'s `is_noop` branch says "nothing sent" yet returns `self.send(...)`. Find which side moves the head (daemon or sway); if the daemon sends a needless apply, it is a Task 17 finding. `drive::hotplug` waits for (1920,0) after the unplug: true only before the debounce ends, a latent flake on a slow machine; fix the wait with the finding.
 
 - [ ] On pc-simu, from the `## CPU` table: the three to five gestures with the highest burst (then total). For each, `perf record -e cycles:u -g --call-graph dwarf -p <daemon pid>` around one gesture driven by its test (a `CPU_PERF=1` env read by the test only, which prints the PID and waits for Enter before and after; never the owner's session). `perf report --no-children --stdio | head -60` summaries.
 - [ ] Write `docs/superpowers/audits/2026-12-01-cpu-spikes.md`: per gesture, the figure, the top frames, the suspected cause, the proposed fix and whether it is visible to the user. Any fix visible to the user: stop and ask the owner.
@@ -233,7 +247,7 @@ Every gesture test follows Task 3's shape: rest, `Sampler::start`, trigger, wait
 ### Task 19: Measure the factor
 
 - [ ] On the X230t (its own clone, built from the P16 with `--target-host` if needed, no session touched): the daemon's CPU suite once, three runs. Ratio per gesture = X230t median / pc-simu median; record per gesture in `docs/measurements.md`.
-- [ ] `X230T_FACTOR` = the lowest whole number ≥ the median ratio; `SPIKE` follows; budgets' comments say what each means on the X230t. If a gesture now has a burst over `SPIKE`, it returns to Task 17.
+- [ ] `X230T_FACTOR` = the lowest whole number ≥ the median of the per-gesture **burst** ratios (Lot 2 review: a compute-bound burst may scale nearer 2.8 than the start's 1.6; check the highest ratio too and say if one gesture alone would cross a frame); `SPIKE` follows; budgets' comments say what each means on the X230t. If a gesture now has a burst over `SPIKE`, it returns to Task 17.
 - [ ] Commit `test(cpu): the X230t factor measured`.
 
 Then: final review of the whole branch in its own session; merge only on the owner's go.
