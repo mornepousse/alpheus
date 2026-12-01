@@ -187,7 +187,7 @@ In the daemon:
 
 These are enforced by tests, so a change that breaks one fails the build.
 
-- `every_preset_is_legible_in_both_modes` (`theme/presets.rs`): in every preset and both modes (a
+- `every_preset_is_legible_in_both_modes` (`theme/presets/tests.rs`): in every preset and both modes (a
   dark-only preset is checked again as the light mode's fallback), text reaches 4.5:1 on the bar and
   on the popups, text on an accent reaches 4.5:1 on `accent_container`, and secondary text, the four
   state colours and the seven hues reach 3:1 on the bar.

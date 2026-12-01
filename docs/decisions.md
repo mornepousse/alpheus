@@ -1591,7 +1591,7 @@ The frame and border colour is not a 17th role: it is `fg_dim` at about 40 % alp
 sits on. A colour file with only the old seven keys stays valid, each missing role derived from them,
 and a missing hue is a fixed reference hue mixed 30 % toward the accent, so the theme stays in tune.
 
-Date: 2026-10-07 · Source: tests `role_names_cover_every_field_once_in_order`, `hue_names_cover_every_field_once_in_order`, `a_legacy_file_is_derived_for_dark`, `a_legacy_file_is_derived_for_light` and `missing_hues_are_the_catppuccin_reference_mixed_30_percent_toward_the_accent` (`alpheus-common/src/theme/mod.rs`); `hues_come_from_the_official_palettes` (`theme/presets.rs`)
+Date: 2026-10-07 · Source: tests `role_names_cover_every_field_once_in_order`, `hue_names_cover_every_field_once_in_order`, `a_legacy_file_is_derived_for_dark`, `a_legacy_file_is_derived_for_light` and `missing_hues_are_the_catppuccin_reference_mixed_30_percent_toward_the_accent` (`alpheus-common/src/theme/mod.rs`); `hues_come_from_the_official_palettes` (`theme/presets/tests.rs`)
 
 ### A bad theme input falls back one line at a time, and a reload keeps the colours
 
@@ -1603,7 +1603,7 @@ truncating it mid-save) keeps what is in effect instead of falling back: the col
 settings stay while the colour files and the portal's light or dark switch are still read. At start an
 empty file means the defaults.
 
-Date: 2026-10-07 · Source: tests `an_unknown_theme_warns_and_keeps_the_default`, `an_unknown_style_warns_once_and_falls_back_to_flat` and `an_opacity_out_of_range_is_clamped_with_one_warning` (`theme/settings/tests.rs`); `an_empty_theme_toml_during_a_reload_keeps_the_settings`, `an_empty_theme_toml_still_reads_the_colour_files` and `a_reload_logs_only_new_warnings` (`watch.rs`); headless `a_truncated_theme_toml_keeps_the_style_and_still_reads_a_new_wallpaper`
+Date: 2026-10-07 · Source: tests `an_unknown_theme_warns_and_keeps_the_default`, `an_unknown_style_warns_once_and_falls_back_to_flat` and `an_opacity_out_of_range_is_clamped_with_one_warning` (`theme/settings/tests.rs`); `an_empty_theme_toml_during_a_reload_keeps_the_settings`, `an_empty_theme_toml_still_reads_the_colour_files` and `a_reload_logs_only_new_warnings` (`watch/tests.rs`); headless `a_truncated_theme_toml_keeps_the_style_and_still_reads_a_new_wallpaper`
 
 ### The bar has six styles, and `flat` is the bar as it always was
 
@@ -1624,7 +1624,7 @@ the new placement). A bar never freezes waiting for an exact echo: only the firs
 placement, and only one that answers the previous placement, keeps the hold; the second ends it
 whatever its height, so a compositor that refuses the resize cannot hold the bar.
 
-Date: 2026-10-08 · Source: tests `a_bar_waiting_for_its_new_placement_is_not_drawn`, `only_the_answer_to_the_previous_placement_keeps_holding` and `the_second_configure_after_a_placement_always_ends_the_hold` (`wayland/tests.rs`); `only_a_switch_to_or_from_floating_reconfigures_the_surfaces` (`watch.rs`); headless `floating_moves_the_bar_down_by_its_margin_and_back`
+Date: 2026-10-08 · Source: tests `a_bar_waiting_for_its_new_placement_is_not_drawn`, `only_the_answer_to_the_previous_placement_keeps_holding` and `the_second_configure_after_a_placement_always_ends_the_hold` (`wayland/tests.rs`); `only_a_switch_to_or_from_floating_reconfigures_the_surfaces` (`watch/tests.rs`); headless `floating_moves_the_bar_down_by_its_margin_and_back`
 
 ### The Mango and Sway backends read bounded data
 
@@ -1672,7 +1672,7 @@ source costs nothing, and a source that panics loses its own entries, never the 
 show in the All mode on a typed query only; at equal score they come after windows, apps and tools and
 before commands, and their frecency is kept per source and line.
 
-Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`launcher/scan/tests.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`launcher/host.rs`), `entries_arriving_after_typing_join_the_results` (`launcher/model/tests.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`launcher/matching/tests.rs`); headless `the_empty_query_shows_no_source_entry`
+Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`launcher/scan/tests.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`launcher/host/tests.rs`), `entries_arriving_after_typing_join_the_results` (`launcher/model/tests.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`launcher/matching/tests.rs`); headless `the_empty_query_shows_no_source_entry`
 
 ### A command source is bounded and cannot stall the launcher
 
@@ -1992,7 +1992,7 @@ readable by every user in `/proc/<pid>/cmdline`. It is never in a log line, the 
 (which keeps the entry and its fixed choice), a `{:?}` of the action, or another mode's query when
 the prompt is left by a click.
 
-Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`launcher/run/tests.rs`), `invalid_rules_make_the_file_invalid` (`launcher/tools/config/tests.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`launcher/tools/nav/tests.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`launcher/model/tests.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails.rs`)
+Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`launcher/run/tests.rs`), `invalid_rules_make_the_file_invalid` (`launcher/tools/config/tests.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`launcher/tools/nav/tests.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`launcher/model/tools/tests.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails.rs`)
 
 ### The diagnostics tools run in the held terminal, and the scan's target is typed
 
@@ -2022,7 +2022,7 @@ No sender check is added on top: every service the bar listens to broadcasts, an
 reaches the bar only through a rule whose `sender=` the bus itself resolves to the name's current
 owner, so a second table of owners kept by the bar would only copy the bus's own check.
 
-Date: 2026-11-25 · Source: tests `a_unicast_signal_is_never_heard` (`sources/dbus/dbusrs_bus.rs`), `a_unicast_signal_to_the_bar_is_never_heard` (`tests/dbus_private_bus.rs`, private bus), guardrail `d_bus_is_confined_to_sources_and_read_only`
+Date: 2026-11-25 · Source: tests `a_unicast_signal_is_never_heard` (`sources/dbus/dbusrs_bus/tests.rs`), `a_unicast_signal_to_the_bar_is_never_heard` (`tests/dbus_private_bus.rs`, private bus), guardrail `d_bus_is_confined_to_sources_and_read_only`
 
 ### A Bluetooth removal is confirmed by a read
 
@@ -2071,7 +2071,7 @@ launcher's existing history (no new file), so a tool run from Mod+Space counts t
 sized once per open and keeps that size, so nothing jumps on the first key; one font size only, so
 no second font is loaded. `[tools] panel = false` keeps the category list.
 
-Date: 2026-11-26 · Source: tests `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`, `a_held_letter_runs_nothing`, `a_mod_space_jump_into_tools_never_runs_a_letter`, `enter_without_a_picked_chip_opens_the_choices`, `a_click_on_a_chip_picks_it_and_runs_nothing`, `panel_off_keeps_today_s_root` (`launcher/model/tests.rs`), `a_chip_is_picked_only_by_words_found_in_its_text` (`launcher/matching/tests.rs`), `tools_panel_slash_then_letters_search`, `tools_panel_tab_changes_the_tab` (`tests/headless_session.rs`); spec `docs/superpowers/specs/2026-11-26-superx-panel-design.md`
+Date: 2026-11-26 · Source: tests `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`, `a_held_letter_space_or_slash_runs_and_types_nothing`, `a_mod_space_jump_into_tools_never_runs_a_letter`, `enter_without_a_picked_chip_opens_the_choices`, `a_click_on_a_chip_picks_it_and_runs_nothing`, `panel_off_keeps_today_s_root` (`launcher/model/tools/tests.rs`), `a_chip_is_picked_only_by_words_found_in_its_text` (`launcher/matching/tests.rs`), `tools_panel_slash_then_letters_search`, `tools_panel_tab_changes_the_tab` (`tests/headless_session/launcher.rs`); spec `docs/superpowers/specs/2026-11-26-superx-panel-design.md`
 
 ### Every part is measured, resident or not
 
@@ -2100,7 +2100,7 @@ tests. The state is read from sysfs when the panel opens and 300 ms after a radi
 `/dev/rfkill` fd, watch or thread. A radio held off by a kill switch does not count, and when every
 one is, the row says `hard blocked` and does nothing.
 
-Date: 2026-11-27 · Source: tests `airplane_toggle_runs_one_rfkill_for_the_three_types`, `airplane_space_does_nothing_when_hard_blocked` (`quick/tests.rs`), `airplane_state_from_sysfs` (`rfkill.rs`), `every_quick_command_stays_on_the_allowlist` (`tests/guardrails.rs`), `quick_airplane_space_blocks_through_rfkill` (`tests/headless_session.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decisions 1 and 2)
+Date: 2026-11-27 · Source: test `airplane_toggle_runs_one_rfkill_for_the_three_types_and_nothing_when_hard_blocked` (`quick/tests/airplane.rs`), `airplane_state_from_sysfs` (`rfkill.rs`), `every_quick_command_stays_on_the_allowlist` (`tests/guardrails.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decisions 1 and 2)
 
 ### The keyboard backlight steps through the device's own levels, and 0 is allowed
 
@@ -2111,7 +2111,7 @@ A 5 % step like the screen's would move nothing on a keyboard with two lit level
 screen, which the panel never sets below 1 % (a black screen leaves no way back), 0 is allowed: an
 unlit keyboard is a normal state, and the screen still shows the row to light it again.
 
-Date: 2026-11-27 · Source: tests `kbd_backlight_steps_by_level_or_by_percent` (`kbd_backlight.rs`), `kbd_backlight_sets_with_brightnessctl_leds_class`, `kbd_backlight_enter_and_space_cycle` (`quick/tests.rs`), `quick_kbd_backlight_right_sends_brightnessctl_leds` (`tests/headless_session.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decision 3)
+Date: 2026-11-27 · Source: tests `kbd_backlight_steps_by_level_or_by_percent` (`kbd_backlight.rs`), `kbd_backlight_keys_clicks_and_the_wheel_ask_the_leds_class_command` (`quick/tests/kbd_backlight.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decision 3)
 
 ### The bar shows the fullest disk, the popup one block per path
 
@@ -2260,7 +2260,7 @@ pill's rules (`osd::Passive`): the first state after its source (re)starts is th
 grace follows, a source going down takes a new baseline. Bluetooth shows on a power flip only,
 never a device, and no pill or log line names a device or a profile.
 
-Date: 2026-11-27 · Source: tests `osd_kinds_default_is_the_three_levels`, `osd_dnd_kind_needs_the_notifications_module` (`config/tests.rs`), `osd_without_sound_kinds_needs_no_sound`, `osd_kinds_bring_their_source`, `kinds_without_the_osd_module_bring_nothing` (`startup/tests.rs`), `passive_first_value_is_the_baseline`, `passive_a_source_going_down_takes_a_new_baseline`, `bluetooth_device_changes_do_not_show` (`osd/tests.rs`), `the_osd_logs_are_fixed_words` (`tests/guardrails.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
+Date: 2026-11-27 · Source: tests `osd_kinds_are_read_and_checked` (`config/tests.rs`), `osd_without_sound_kinds_needs_no_sound`, `osd_kinds_bring_their_source`, `kinds_without_the_osd_module_bring_nothing` (`startup/tests.rs`), `passive_first_value_is_the_baseline`, `passive_a_source_going_down_takes_a_new_baseline`, `bluetooth_device_changes_do_not_show` (`osd/tests.rs`), `the_osd_logs_are_fixed_words` (`tests/guardrails.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
 
 ### A user binding replaces a module's default for that button only; a verb runs no new command
 
@@ -2282,7 +2282,7 @@ message names the key, never the command. The workspaces and the tray take no bi
 clicks are navigation. Prior art: waybar's `on-click` keys and i3status-rust's `[[click]]` arrays;
 one table per module with one key per button leaves no duplicate to detect.
 
-Date: 2026-11-27 · Source: tests `a_command_binding_runs_as_written`, `each_verb_resolves`, `an_unbound_button_keeps_today`, `empty_bindings_change_no_click_byte_for_byte` (`actions/tests.rs`), `bindings_refuse_the_sleep_words`, `bindings_default_empty_and_tooltips_on` (`config/tests.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (owner's draft Q1, Q2)
+Date: 2026-11-27 · Source: tests `a_command_binding_runs_as_written`, `each_verb_resolves`, `an_unbound_button_keeps_today`, `empty_bindings_change_no_click_byte_for_byte` (`actions/tests.rs`), `bindings_refuse_the_sleep_words` (`config/bindings/tests.rs`), `bindings_default_empty_and_tooltips_on` (`config/tests.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (owner's draft Q1, Q2)
 
 ### A tooltip spells out only what the bar draws (no SSID, device label or window class)
 
@@ -2295,7 +2295,7 @@ tooltip may show them whole, cleaned and capped like any application text. A too
 taken when it shows and never refreshed while shown, and it is never logged. One top-level key,
 `tooltips`, turns every tooltip off, the tray's included; `[tray] tooltips = false` still does.
 
-Date: 2026-11-27 · Source: tests `tooltips_name_no_private_field` (`tests/guardrails.rs`), `the_network_tooltip_says_link_vpns_and_limits` (`tooltips/tests.rs`), `a_hostile_title_is_drawn_clean_and_capped`, `nothing_left_to_read_shows_no_tooltip` (`session_bus/hover.rs`), `tooltips_false_shows_nothing_on_a_module` (`tests/headless_session.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (decision 7)
+Date: 2026-11-27 · Source: tests `tooltips_name_no_private_field` (`tests/guardrails.rs`), `the_network_tooltip_says_link_vpns_and_limits` (`tooltips/tests.rs`), `a_hostile_title_is_drawn_clean_and_capped`, `nothing_left_to_read_shows_no_tooltip` (`session_bus/hover.rs`), `tray::no_hover_timer_where_none_may_arm` (`tests/headless_session/tray.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (decision 7)
 
 ### The wallpaper setter is alpheus's child, replaced new-first and ended only by its handle; it dies with the daemon, which re-applies the last choice at start
 

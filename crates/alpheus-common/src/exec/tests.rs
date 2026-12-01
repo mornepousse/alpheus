@@ -279,7 +279,7 @@ fn run_with_stdin_file_never_follows_a_link() {
 /// cannot tell a quiet wait from a polling one, so the source is read.
 #[test]
 fn run_with_stdin_file_waits_on_the_pidfd_without_polling() {
-    let source = include_str!("../exec.rs");
+    let source = include_str!("system.rs");
     let open = source.find("O_NOFOLLOW").expect("the copy's input is opened");
     let start = source[..open].rfind("    fn run_with_stdin_file(").expect("the executor's method");
     let body = &source[start..start + source[start..].find("\n    }\n").expect("its end")];
@@ -952,7 +952,7 @@ fn a_watched_program_is_interrupted_when_its_thread_ends() {
 /// process's, and no test can make the kernel reuse it on cue, so the order is read in the source.
 #[test]
 fn an_interrupt_is_never_sent_to_a_reaped_pid() {
-    let source = include_str!("../exec.rs");
+    let source = include_str!("system.rs");
     let start = source.find("    fn interrupt(&mut self) -> bool {").expect("the watched interrupt");
     let body = &source[start..start + source[start..].find("\n    }\n").expect("its end")];
     let checked = body.find("if self.try_exit().is_some() {").expect("the end is checked first");
@@ -1002,7 +1002,7 @@ fn a_program_outside_its_group_is_signalled_by_its_pid() {
 /// its group is still stopped, and a drop never waits for a program its kill missed.
 #[test]
 fn a_watched_program_s_signals_fall_back_to_its_pid() {
-    let source = include_str!("../exec.rs");
+    let source = include_str!("system.rs");
     let start = source.find("impl Watched for WatchedChild {").expect("the watched child");
     let rest = &source[start..];
     let body = |name: &str| {

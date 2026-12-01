@@ -57,6 +57,18 @@ that a plain `cargo test` skips them, together with the few ordinary tests of
 the file; the header of `tests/memory.rs` gives the same command with
 `--ignored`, which runs the budget tests alone.
 
+The file is a root and nine modules (`tests/memory.rs`, `tests/memory/*.rs`); a test of a module is
+named by its path, so a rerun alone reads `--exact startup_tray::pss_under_budget_and_stable`, and
+`-- --list` prints every path (a plain filter still matches the bare name). The root keeps the
+shared helpers, the power menu and the timer tests (the scheduled-shutdown ones included: a guardrail
+scans the root for them); the modules are `startup_tray` (launcher cycles, the startup budget,
+resources, the tray, popups), `bar_modules` (theme, styles, media, notifications, OSD), `quick` (the
+quick panel, the Wi-Fi, VPN and Bluetooth details, OSD kinds), `backends` (Sway and Mango reads, the
+keyboard module), `res_priv_disp` (the resources popup, privacy and camera, displays),
+`small_features` (small features, calculator, prefixes, notes, windows, hooks), `failed_clip`
+(failed units, clipboard), `tools` (the Tools menu, wallpaper) and `shield_kill` (Shield, the kill
+list, captures and recordings).
+
 On the Nix setup, prefix it with `nix develop -c`. The tests need a headless
 Sway, a `dbus-daemon` and the other tools of the dev shell; they never run
 against the live session.
@@ -878,3 +890,141 @@ alone five times each on the branch and on the base: the branch passed 4 of 5 (a
 of three failed twice), the base passed 4 of 5 and failed once with the same single wake-up. The same
 flake on the base, a late event after the popup's third close, not a cost of this branch; the daemon
 figures at rest are otherwise equal (loop-thread wake-ups 0 in every other rest test).
+
+## The lightening pass
+
+Goal: less code, smaller files, more useful tests, no visible change (`docs/superpowers/plans/2026-11-30-lighten.md`).
+Every batch is measured against the base below: `main` at `08df73e5`, release memory suites, three
+runs each, KB. The full tables are in `docs/superpowers/audits/2026-11-30-lighten-inventory.md`
+("Figures", section 5). A pure move or split changes no binary and is measured once per batch.
+
+| Measure | Base (runs 1 / 2 / 3) |
+|---|---|
+| Daemon startup PSS (`pss_under_budget_and_stable`) | 10 941 / 10 957 / 10 957 |
+| Daemon startup `Pss_File` | 8 749 / 8 749 / 8 749 |
+| Daemon steady PSS | 12 275 / 12 253 / 12 242 |
+| Daemon steady `Pss_File` | 9 239 / 9 197 / 9 198 |
+| Daemon startup `Pss_Anon` | 1 200 / 1 216 / 1 216 |
+| Daemon steady `Pss_Anon` | 2 044 / 2 064 / 2 052 |
+| Daemon with 10 tray items, startup PSS | 10 627 / 10 631 / 10 631 |
+| `alpheus` TUI, PSS start / every tab / after 20 cycles | 3 576 / 3 732 / 3 840 (run 1) |
+| `alpheus-launch`, `--toggle` / `--dmenu` 300 lines | 802 / 841 |
+| `alpheus-surface`, PSS open / every tab / after 20 cycles | 9 084 / 9 870 / 9 946 (run 1) |
+
+### Lot 3: inline tests moved out, the launch client's tests tabled
+
+Twelve inline `mod tests` bodies moved to sibling `tests.rs` files and thirteen near-identical
+`alpheus-launch` client tests became four table tests: no production line changed. Measured on pc-simu
+against `main` at `08df73e5` (release, each in its own target directory, one run of the memory suite
+each, not three: a run takes 44 minutes).
+
+| Measure | `main` 08df73e5 | Lot 3 |
+|---|---|---|
+| Stripped bytes: `alpheus-demon` / `alpheus` / `alpheus-surface` | 9 077 688 / 2 065 408 / 4 891 656 | 9 077 688 / 2 065 408 / 4 891 656 (identical) |
+| Stripped bytes: `alpheus-launch` | 410 384 | 406 288 (-4 096, one page) |
+| Default bar at start, PSS / `Pss_Anon` (KB) | 10 131 / 1 164 | 10 126 / 1 160 |
+| Startup PSS, every module (KB) | 10 324 | 10 332 |
+| Steady PSS after 8 300 events (KB) | 12 132 | 12 136 |
+| Wake-ups at rest under Sway (5 s) | 0 | 0 |
+
+Figures are within the run-to-run noise. The one-page drop of `alpheus-launch` is not explained: no
+release code of `alpheus-launch` or `alpheus-common` changed (only `#[cfg(test)]` bodies moved), so it is
+read as section padding, not as a gain. In the memory suite, the base itself failed three tests in one run
+(`at_rest_no_wakeups_after_the_resources_popup`, `power_menu_pss_idle_open_and_closed`,
+`privacy_camera_pss_and_rest`) and the lot two (`privacy_camera_pss_and_rest`,
+`shield_pss_detail_open_and_closed`); rerun alone three times, `shield_pss_detail_open_and_closed` passes on both and `privacy_camera_pss_and_rest` is flaky on both (the base fails it too), so none is a regression.
+
+### Lot 4: test-only accessors and a dead name removed, one compositor name table, test tables
+
+Seven small production deletions (`LOGIN1`, five test-only accessors and a wrapper), one name table for
+the four compositors, and the tests merged into tables (segments, layout, `sources/dbus`, one painter
+test counting instead of timing). Production: +32 −63 lines; the whole lot: +401 −525 across `alpheus-common`
+(+26 −0), `alpheus-center` (+18 −22) and `alpheus-daemon` (+351 −501). Measured on pc-simu against
+`main` at `08df73e5` (release, each in its own target directory, one run of the memory suite each, not
+three: a run takes 44 minutes).
+
+| Measure | `main` 08df73e5 | Lot 4 |
+|---|---|---|
+| Stripped bytes: `alpheus-demon` / `alpheus` / `alpheus-surface` / `alpheus-launch` | 9 077 688 / 2 065 408 / 4 891 656 / 410 384 | same stripped size on the four |
+| Default bar at start, PSS / `Pss_Anon` (KB) | 10 110 / 1 164 | 10 113 / 1 164 |
+| Default bar, no session bus, PSS / `Pss_Anon` (KB) | 9 899 / 1 140 | 9 902 / 1 140 |
+| Startup PSS, every module (KB) | 10 301 | 10 309 |
+| Steady PSS after 8 300 events (KB) | 12 094 | 12 116 |
+| `alpheus-surface` PSS, open / every tab / after 20 cycles (KB) | 8 889 / 9 666 / 9 801 | 8 887 / 9 634 / 9 857 |
+| Wake-ups at rest under Sway (5 s) / control center, surface and terminal (5 s) | 0 / 139 and 239 | 0 / 139 and 239 |
+
+The four binaries have the base's stripped size (the deletions and the name table are
+smaller than a page, and Lot 3's one-page drop of `alpheus-launch` does not show against `main`'s
+build here), so every figure is within the run-to-run noise: no new thread, timer or wake-up, and
+`Pss_Anon` is equal where it is read on both sides. `at_rest_no_wakeups_after_the_resources_popup`
+failed once on the branch (one loop-thread wake-up in 10 s); rerun alone three times it passed three
+times on the branch, and the base failed it once in its own three reruns: the same flake as in Lot 3's
+and the first batch's notes, not a cost of this lot.
+
+### Lot 5: the tray watcher by hand, `bar.toml` read key by key, `config.rs` split
+
+`dbus-crossroads` removed (Task 14), `Raw` read one key at a time from `toml::de::DeTable` (Task 15),
+`config.rs` split into six section files and its tests merged into tables (Task 16, moves and test
+tables: no release line changed). Measured on pc-simu against `main` at `08df73e5` (release, each in its
+own target directory, one run of the memory suite each, not three: a run takes 44 minutes). Stripped
+`alpheus-demon` step by step: `main` 9 077 688, after Task 14 8 557 496 (−520 192), after Task 15
+8 528 824 (−28 672), after Task 16 8 516 536 (−12 288: the split moves code between modules, which
+shifts what the linker keeps together; the memory suite's own build of the branch measured 8 520 632).
+
+| Measure | `main` 08df73e5 | Lot 5 |
+|---|---|---|
+| Stripped bytes: `alpheus-demon` | 9 077 688 | 8 516 536 (−561 152, −548 KiB) |
+| Stripped bytes: `alpheus` / `alpheus-surface` / `alpheus-launch` | 2 065 408 / 4 891 656 / 410 384 | unchanged |
+| Default bar at start, PSS / `Pss_Anon` (KB) | 10 100 / 1 164 | 9 860 / 1 136 |
+| Default bar, no session bus, PSS / `Pss_Anon` (KB) | 9 885 / 1 136 | 9 728 / 1 128 |
+| Startup PSS / `Pss_Anon`, every module (KB) | 10 289 / 1 148 | 10 125 / 1 132 |
+| Startup PSS, every module, 10 tray items, 3 outputs (KB) | 10 516 | 10 340 |
+| Startup, warm-up, steady PSS after ~8 300 events (KB) | 10 804 / 11 800 / 12 064 | 10 632 / 11 636 / 11 916 |
+| Wake-ups at rest under Sway (5 s), whole daemon | 0 | 0 |
+
+`Pss_Anon` and PSS fall (the binary is 548 KiB smaller; the one-run figures sit within the noise
+elsewhere); no new thread, timer or wake-up, and the wake-ups at rest are 0 on both sides, so the lot
+can be ticked on the measure. In the memory suite the base failed `privacy_camera_pss_and_rest` (the known
+flake, once) and the branch two: `at_rest_no_wakeups_after_the_resources_popup` (one loop-thread wake-up
+in 10 s) and `resources_pss_default_and_every_item` (a 203 KB growth over ~60 passes). Rerun alone three
+times with `--exact`: the resources test passes 3 of 3 on the branch (own memory 8 903 / 8 901 / 8 898 KB
+settled, 8 930 / 8 930 / 8 927 KB after ~60 passes: +27 / +29 / +29) and 3 of 3 on `main` (+24 / +25 /
++21); the popup wake-up test fails once in three on the branch and once in three on `main` (the second
+run both times): the same flake as in Lots 3 and 4, not a cost of this lot.
+
+### Lots 6 and 7: `alpheus-common` splits (moves) and the memory suite's tables and modules
+
+Lot 6 moved code between files of `alpheus-common` (no line changed) and Lot 7 changed test code only (the
+Wi-Fi, VPN and Bluetooth details and the calculator and prefix tests share one protocol each, then
+`tests/memory.rs` was split into a root and nine modules): no release line differs from the base, so the
+binaries are measured once, and the memory suite is run back to back, base and branch, two runs each
+(not three: a run takes 44 minutes and the pc-simu is shared). Base: `main` at `a7d343b3` (Lot 6 merged), each
+side in its own worktree and target directory, release, `--include-ignored --test-threads=1`, on pc-simu.
+
+| Measure | base `a7d343b3` (runs 1 / 2) | Lot 7 (runs 1 / 2) |
+|---|---|---|
+| Stripped bytes: `alpheus-demon` / `alpheus` / `alpheus-surface` / `alpheus-launch` | 8 524 728 / 2 065 408 / 4 891 656 / 406 288 | same code, not rebuilt (tests only) |
+| Startup PSS per source, "bar only" / "everything" (KB) | 8 901 / 10 128, 8 901 / 10 125 | 8 901 / 10 129, 8 902 / 10 129 |
+| Startup PSS, every module, 10 tray items, 3 outputs (KB) | 10 276 / 10 279 | 10 277 / 10 280 |
+| Default bar at start, PSS / `Pss_Anon` (KB) | 9 829 / 1 136, 9 863 / 1 136 | 9 860 / 1 132, 9 863 / 1 136 |
+| Quick Wi-Fi detail, cost open / closed / cycled over rest (KB) | +970 / +559 / +592, +938 / +615 / +636 | +966 / +556 / +579, +971 / +553 / +592 |
+| Quick VPN detail, cost open / closed / cycled over rest (KB) | +786 / +580 / +624, +631 / +463 / +480 | +786 / +572 / +628, +790 / +583 / +623 |
+| Bluetooth detail, cost open (KB) | +1 069, +1 544 | +686, +1 192 (pools open 356 / 860, the part that moves) |
+| Calculator box, open over closed / closed again (KB) | +698 / -7, +696 / +5 | +836 / +16, +820 / 0 |
+| Prefix box, open over closed / closed again (KB) | +1 279 / +36, +1 223 / +226 | +1 226 / +108, +1 175 / +69 |
+| Wake-ups at rest, Wi-Fi / VPN / Bluetooth details | 0 whole daemon, 0 loop, 0 D-Bus | same |
+
+The stripped sizes are the base's own build of the four binaries (the Lot 6 splits and Lot 5's review fix
+are in it: `alpheus-demon` 8 516 536 at Lot 5's end plus the 8 192 bytes of crossroads' answers restored).
+Every figure of the changed tests stays within its bound, but not all inside the base's two-run spread: the
+calculator box's open is about +130 KB on both branch runs (+836 / +820 against +698 / +696), VPN closed +583
+against at most +580, Bluetooth open below the base. The likely cause is the new run order: with one test thread,
+libtest runs tests by full name, the module paths reorder the suite, and the file-backed pages mapped depend on
+the tests run before. Failures, by run: base 1 `at_rest_no_wakeups_after_the_resources_popup`
+(the known one-wake-up flake) and `tools_pss_open_and_closed`; base 2 `quick_pss_idle_open_and_closed`; branch 1 the
+resources popup; branch 2 the resources popup and `quick::osd_kinds_pss_off_and_on` (80 KB of anonymous
+memory against 64). The base's `tools_pss_open_and_closed` and `quick_pss_idle_open_and_closed` pass on the branch;
+`osd_kinds_pss_off_and_on` rerun alone three times with `--exact` passes 3 of 3 on the branch (anonymous default / on / gone: 1 040 / 1 068 / 1 048,
+1 040 / 1 040 / 1 044, 1 036 / 1 040 / 1 044 KB) and 3 of 3 on the base: flakes, none repeats. Wake-ups at rest after a recording
+read 2 on both branch runs and 0 on both base runs, and after a capture 0 on both branch runs against 2 and 0:
+the whole-daemon count of two tests with no minute guard, within their own bound (4), the loop thread silent.

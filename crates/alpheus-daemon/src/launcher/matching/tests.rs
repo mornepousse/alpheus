@@ -258,7 +258,7 @@ fn a_name_typed_whole_beats_frecency_within_its_bucket() {
 }
 
 /// Commands mode with whitespace in the query is text the model runs through the shell
-/// (model.rs's `primary`/`secondary`), never a command to pick: ranking it would show a
+/// (`model/choose.rs`'s `primary`/`secondary`), never a command to pick: ranking it would show a
 /// row Enter then ignores. `gitlog` would otherwise fuzzy-match both atoms of "git log".
 #[test]
 fn commands_mode_does_not_rank_a_query_with_whitespace() {
@@ -421,13 +421,6 @@ fn exec_program_follows_exec_argv_s_quoting() {
 // frecency map and a window → app index, plus two minor correctness fixes. ---
 
 #[test]
-fn fold_cow_matches_fold_key_even_without_an_ascii_uppercase_letter() {
-    // "École": a capital letter that is not in the ASCII range at all — the fast
-    // "no ASCII uppercase" check must not mistake that for "nothing to fold".
-    assert_eq!(fold_cow("École"), fold_key("École"), "a capital letter can sit on a non-ASCII byte too");
-}
-
-#[test]
 fn a_dmenu_line_longer_than_nucleos_matrix_limit_does_not_panic() {
     let mut l = Lists::new();
     let long = "a".repeat(5_000);
@@ -541,8 +534,7 @@ impl Lcg {
 /// sort) must produce exactly the same order as an obviously-correct full sort over the
 /// same hits, even on a large list with heavy ties in score, frecency and name, mixed
 /// case and accents (a `fold_cow` bug that mistakes "no ASCII uppercase"
-/// for "nothing to fold" must be caught here too — on a tied list is exactly where it
-/// would bite — not only by the small dedicated `fold_cow_matches_fold_key_…` test).
+/// for "nothing to fold" is caught here: on a tied list is exactly where it would bite).
 #[test]
 fn optimized_ranking_matches_a_reference_full_sort_on_a_large_tied_list() {
     let mut rng = Lcg(0x5EED_C0FF_EEEE_1234);

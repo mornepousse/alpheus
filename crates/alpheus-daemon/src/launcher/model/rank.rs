@@ -1,0 +1,193 @@
+//! Ranking: the results of the query in each mode, the refilter that keeps the selection.
+
+use super::*;
+
+impl Launcher {
+    pub(super) fn rank(&mut self) {
+        self.tool_chips.clear();
+        self.tool_marks.clear();
+        // `--password`: no list to rank, and a nucleo pattern built from the query would copy
+        // the secret into heap buffers the drop cannot wipe.
+        if self.password {
+            self.results.clear();
+            self.calc = None;
+            return;
+        }
+        // The kill list: the query filters its rows.
+        if self.mode == Mode::Processes {
+            self.results = self.ranker.rank_procs(&self.query, &self.procs);
+            self.calc = None;
+            return;
+        }
+        // The history alone: the query filters its rows.
+        if self.mode == Mode::Clipboard {
+            self.results = self.ranker.rank_clips(&self.query, &self.clips);
+            self.calc = None;
+            return;
+        }
+        if self.mode == Mode::Tools {
+            self.rank_tools();
+            return;
+        }
+        // A prefix lists only its own rows: no catalog ranking, no calculator.
+        // Field by field, not `prefixed()`: the ranker is borrowed mutably below.
+        if let Some((p, text)) = split_query(self.mode, &self.query, &self.config, self.clipboard) {
+            self.results = match p {
+                Prefix::Clipboard => self.ranker.rank_clips(text, &self.clips),
+                Prefix::Search if !text.is_empty() => vec![Hit { source: Source::Search, score: u32::MAX, frecency: 0 }],
+                Prefix::Emoji => self.ranker.rank_emoji(text, usize::from(self.config.rows)),
+                Prefix::Shell if !text.is_empty() => vec![Hit { source: Source::Shell, score: u32::MAX, frecency: 0 }],
+                _ => Vec::new(),
+            };
+            self.calc = None;
+            return;
+        }
+        let (apps, commands) = match &self.catalog {
+            Some(c) => (&c.apps[..], &c.commands[..]),
+            None => (&[][..], &[][..]),
+        };
+        let (entries, entry_sources) = match &self.entries {
+            Some(e) => (&e.items[..], &e.sources[..]),
+            None => (&[][..], &[][..]),
+        };
+        // Mod+Space's typed search ranks the flat rows.
+        self.tool_flat_shown = true;
+        let tools = match &self.tools {
+            Some(t) => t.flat().1,
+            None => &[],
+        };
+        let q = Query {
+            text: &self.query,
+            mode: self.mode,
+            apps,
+            commands,
+            windows: &self.windows,
+            lines: &self.lines,
+            entries,
+            entry_sources,
+            tools,
+            history: &self.history,
+            now: self.now,
+        };
+        self.results = self.ranker.rank(&q);
+        // `--visible N`: an empty query lists the first N lines (`everything` keeps input order).
+        // Empty as the ranker sees it: a blank query ("  ") holds no atom and lists every line.
+        if let Some(n) = self.visible
+            && self.query.trim().is_empty()
+        {
+            self.results.truncate(n);
+        }
+        // The calculator row: first in All (for a query that looks like math), alone in Calc.
+        self.calc = match self.mode {
+            Mode::All => evaluate(&self.query).filter(|_| looks_like_math(&self.query)),
+            Mode::Calc => evaluate(&self.query),
+            _ => None,
+        };
+        if self.calc.is_some() {
+            self.results.insert(0, Hit { source: Source::Calc, score: u32::MAX, frecency: 0 });
+        }
+    }
+
+    /// The Tools mode: the open level's rows (or, at the root, the flat search of a typed query),
+    /// in the level's order, ranked by what is typed.
+    fn rank_tools(&mut self) {
+        self.calc = None;
+        let Some(t) = &self.tools else {
+            self.results.clear();
+            return;
+        };
+        let flat = t.at_root() && !self.query.trim().is_empty();
+        if flat != self.tool_flat_shown {
+            // The prepared facts are per list: another list, another facts.
+            self.ranker.forget();
+        }
+        self.tool_flat_shown = flat;
+        let key = (t.level(), t.rev());
+        if !flat && self.tool_level_key != Some(key) {
+            self.tool_level_key = Some(key);
+            #[cfg(test)]
+            {
+                self.tool_level_builds += 1;
+            }
+            let rows = t.rows();
+            self.tool_level_hits = rows.iter().map(|r| t.hit_row(r)).collect();
+            self.tool_level = rows;
+        }
+        // A prompt's one row is never filtered: what is typed is its answer.
+        if t.prompting() {
+            self.results = vec![Hit { source: Source::Tool(0), score: 0, frecency: 0 }];
+            return;
+        }
+        let tools = if flat { t.flat().1 } else { &self.tool_level_hits[..] };
+        let q = Query {
+            text: &self.query,
+            mode: Mode::Tools,
+            apps: &[],
+            commands: &[],
+            windows: &[],
+            lines: &[],
+            entries: &[],
+            entry_sources: &[],
+            tools,
+            history: &self.history,
+            now: self.now,
+        };
+        let ranked = self.ranker.rank(&q);
+        if flat && t.panel().is_some() {
+            let groups = group_by_category(&ranked, tools, |choice| holds_every_word(&self.query, choice));
+            self.tool_marks = groups
+                .hits
+                .iter()
+                .map(|h| match h.source {
+                    Source::Tool(i) => tools.get(i).map(|r| self.ranker.marks(&self.query, &r.name)).unwrap_or_default(),
+                    _ => Vec::new(),
+                })
+                .collect();
+            self.results = groups.hits;
+            self.tool_chips = groups.chips;
+        } else if let Some(b) = t.binds() {
+            self.results = binds::group_hits(&ranked, &self.tool_level, b);
+        } else {
+            self.results = group_choices(ranked, tools);
+        }
+    }
+
+    /// New results, selection back on the first one. A typed character, Backspace, Ctrl+U,
+    /// Ctrl+W, Tab/BackTab and a prefix jump all go through here: each one resets `moved`
+    /// (2026-10-05) — the selection is on top unless the user navigated since the last
+    /// query or mode change.
+    pub(super) fn refilter(&mut self) {
+        self.proc_lost = false;
+        self.rank();
+        // A new query picks the chips it matched, every other row its first.
+        if let Some(t) = self.tools.as_mut() {
+            t.pick_chips(&self.tool_chips);
+        }
+        self.selected = 0;
+        self.top = 0;
+        self.moved = false;
+    }
+
+    /// Re-ranks. Before the user has moved the selection (`self.moved`), a catalog or window
+    /// update always lands back on top (index 0): the default selection is a placeholder, not
+    /// a choice, and must not survive apps outranking the window it happened to start on
+    /// (2026-10-05). Once the user has moved, puts the selection back on `kept` (captured
+    /// by the caller *before* replacing the list it identifies into — see
+    /// `set_catalog`/`set_windows`) if it is still among the results, else 0.
+    pub(super) fn refilter_keeping(&mut self, kept: Option<Identity>) {
+        self.rank();
+        self.selected = if self.moved {
+            kept.and_then(|id| self.results.iter().position(|h| self.identity(h.source).as_ref() == Some(&id))).unwrap_or(0)
+        } else {
+            0
+        };
+        self.keep_visible();
+    }
+
+    pub(super) fn keep_visible(&mut self) {
+        self.top = list::keep_visible(self.selected, self.top, self.list_rows, self.results.len());
+    }
+}
+
+#[cfg(test)]
+mod tests;

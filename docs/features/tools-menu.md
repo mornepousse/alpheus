@@ -450,9 +450,9 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `recent_is_deduplicated_and_skips_pinned`, `recent_holds_at_most_four` and
   `recent_skips_tools_that_do_not_show` (`tools/panel/tests.rs`) pin the tabs and sections;
   `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`,
-  `a_letter_without_a_capsule_starts_the_search_with_it`, `a_held_letter_runs_nothing`,
+  `a_letter_without_a_capsule_starts_the_search_with_it`, `a_held_letter_space_or_slash_runs_and_types_nothing`,
   `a_tool_shown_twice_keeps_one_letter`, `a_mod_space_jump_into_tools_never_runs_a_letter` and
-  `panel_off_keeps_today_s_root` (`model/tests.rs`) pin when a letter acts;
+  `panel_off_keeps_today_s_root` (`model/tools/tests.rs`) pin when a letter acts;
   `enter_without_a_picked_chip_opens_the_choices`, `a_query_picks_the_matching_chip_of_each_entry`,
   `a_click_on_a_chip_picks_it_and_runs_nothing` and `a_click_on_a_picked_chip_selects_its_row` pin
   that a choice runs only once the user picks it; `every_description_starts_with_a_verb` the
@@ -463,7 +463,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
 - The headless tests `tools_a_letter_runs_its_builtin_after_the_box_closed`,
   `tools_panel_slash_then_letters_search` (after `/` or Space a letter is text; the letters taken
   twice are one count in the log), `tools_panel_tab_changes_the_tab` and
-  `tools_panel_at_rest_no_wakeups_after_a_cycle` drive the panel through a disposable Sway.
+  `launcher::tools_panel_at_rest_no_wakeups_after_a_cycle_with_and_without_a_wallpaper` drive the panel through a disposable Sway.
 - The headless tests (`tools_opens_and_a_builtin_runs_after_the_box_closed`,
   `tools_drills_runs_and_keeps_argv_whole`, `tools_confirm_needs_a_second_enter_after_0_4_s`,
   `tools_states_are_read_and_a_hung_one_killed`, `tools_choices_cmd_filters_and_runs`,

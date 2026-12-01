@@ -70,10 +70,10 @@ fn pins_are_bounded_listed_first_and_kept_by_clear() {
     let rows = h.rows();
     assert!(rows.iter().take(MAX_PINS).all(|r| r.pinned));
     assert_eq!(rows[0].id, ids[MAX_PINS - 1], "most recently pinned first");
-    assert!(h.has_unpinned());
+    assert!(h.rows().iter().any(|r| !r.pinned));
     assert_eq!(h.clear(), 2);
     assert_eq!(h.len(), MAX_PINS);
-    assert!(!h.has_unpinned());
+    assert!(h.rows().iter().all(|r| r.pinned));
     assert!(h.delete(ids[0]), "delete removes a pinned entry");
     assert_eq!(h.len(), MAX_PINS - 1);
     assert_eq!(h.toggle_pin(ids[1]), Ok(false), "twice unpins");

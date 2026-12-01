@@ -344,10 +344,10 @@ fn tool_running(goal: Goal) -> (Flow, u64) {
 #[test]
 fn an_annotation_runs_the_tool_then_copies_what_it_wrote() {
     let (mut flow, g) = tool_running(Goal::Annotate);
-    assert!(flow.is_busy() && flow.waits_for_tool(), "one capture at a time, the tool's run included");
+    assert!(flow.is_busy() && flow.stage == Stage::Tool, "one capture at a time, the tool's run included");
     assert_eq!(flow.begin(job(Scope::Screen, Goal::Copy)), None, "a screenshot waits for the editor to close");
     assert_eq!(flow.tool_ended(g, ToolEnd::Annotated), Step::CopyAnnotated);
-    assert!(!flow.waits_for_tool());
+    assert!(flow.stage != Stage::Tool);
     assert_eq!(flow.tool_ended(g, ToolEnd::Annotated), Step::Nothing, "once");
     assert_eq!(flow.delivered(g, Finish::Annotated), Step::Finish(Finish::Annotated));
     assert!(!flow.is_busy());
@@ -409,7 +409,7 @@ fn a_tool_end_of_another_capture_is_ignored() {
     flow.grabbed(g, true);
     assert_eq!(flow.delivered(g, Finish::Prepared), Step::RunTool);
     assert_eq!(flow.tool_ended(old, ToolEnd::Annotated), Step::Nothing, "the old tool's end");
-    assert!(flow.waits_for_tool(), "the new capture still waits for its own tool");
+    assert!(flow.stage == Stage::Tool, "the new capture still waits for its own tool");
     assert_eq!(flow.tool_ended(g, ToolEnd::Cancelled), Step::Finish(Finish::Cancelled));
     // A worker that prepared an image for a capture with no tool fails it rather than hang.
     let (mut copy, g2) = grabbing(Scope::Screen);

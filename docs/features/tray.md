@@ -71,7 +71,7 @@ defaults, as for every other table. `[clock] calendar` and `week_numbers` belong
 The tray is on a second D-Bus connection, to the **session** bus, non-blocking, whose file
 descriptor is a source of the bar's own event loop. It adds no thread. The pieces are in
 `crates/alpheus-daemon/src/session_bus/` (`bus.rs`: the connection, the typed calls and their
-2 s timeouts; `codec.rs`: replies and signals read in place, with bounds; `watcher.rs`: the
+2 s timeouts; `codec.rs`: replies and signals read in place, with bounds (`codec/signal.rs` the signals, `codec/menu.rs` the menu tree); `watcher.rs`: the
 `org.kde.StatusNotifierWatcher` object; `host.rs`: the items; `menu_session.rs`: one menu's
 dbusmenu session; `router.rs`: `Tray`, which owns them all). This page is about the two files that
 connect that to the bar, in `crates/alpheus-daemon/src/tray/`:
@@ -108,8 +108,9 @@ the match rule of the menu's session.
 ## Rules it keeps
 
 - `the_tray_spawns_no_thread`: `tray/` and `session_bus/` start no thread, process or command.
-- `tray_d_bus_is_confined_and_allowlisted`: `dbus_crossroads` is used in `session_bus/watcher.rs`
-  alone, every call under `session_bus/` is built in `session_bus/bus.rs` from a typed `Call`, the
+- `tray_d_bus_is_confined_and_allowlisted`: `dbus_crossroads` (no longer a dependency: the
+  watcher dispatches by hand) is used nowhere but `session_bus/watcher.rs`, every call under
+  `session_bus/` is built in `session_bus/bus.rs` from a typed `Call`, the
   list `TrayMethod::ALL` is pinned member by member, some tokens are forbidden (blocking calls,
   `REPLACE_EXISTING`, `ALLOW_REPLACEMENT`, libdbus's own session lookup), and `RequestName` asks for
   exactly two names: the watcher's, with `DO_NOT_QUEUE`, and the notification server's, with flags 0.

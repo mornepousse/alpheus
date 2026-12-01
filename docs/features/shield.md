@@ -62,7 +62,7 @@ than the verb (the one code a caller falls back on).
 
 ## Configuration
 
-`[shield]` in `bar.toml` (the struct is `ShieldConfig` in `config.rs`); read at start, so a change
+`[shield]` in `bar.toml` (the struct is `ShieldConfig` in `config/captures.rs`); read at start, so a change
 takes effect when `alpheus-demon` restarts (bar.toml is read once at start).
 
 | Key | Default | What it does |

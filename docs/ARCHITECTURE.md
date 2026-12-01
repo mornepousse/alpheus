@@ -75,7 +75,7 @@ outright read the comments too — and fails on a forbidden pattern.
    and pinned. One: at a session's start, if the battery is wanted and UPower has no owner, one
    `StartServiceByName` goes to the bus driver (`upower::activate_if_absent`; decisions: "UPower is
    the one service the daemon may start"), and `start_service_by_name_names_upower_alone`
-   (`sources/dbus/dbusrs_bus.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
+   (`sources/dbus/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
    acting connection, `sources/dbus/bt_act.rs`.
    **Architecture invariant:** the `dbus` crate is named only in the files of `DBUS_FILES` (the
    system bus's `dbusrs_bus.rs`, `bt_act.rs` and four files of `session_bus/`) and the system
@@ -171,7 +171,7 @@ does for the user.
 - **`state.rs`, `system.rs`, `config.rs`, `modules.rs`.** `state::Bar` is the pure state: what the
   sources said, nothing else. `system.rs` holds the normalised readings (sound, network, Bluetooth,
   power, resources). `config.rs` reads `bar.toml` once at start and defines `ModuleId` (the bar's
-  modules in their default order). `modules.rs` has one row per module (`MODULES`) and the `Needs`
+  modules in their default order); the sections' structs and checks live in `config/` (one file each). `modules.rs` has one row per module (`MODULES`) and the `Needs`
   flags: the sources a module asks for, so that an absent module costs nothing.
 - **`layout.rs`, `segments.rs`, `grid.rs`.** From state to a screen: each module produces a
   [segment](GLOSSARY.md#segment), `layout` places them left to right in `bar.toml` order and writes
@@ -246,7 +246,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
 
 - **`quick/`** ([quick settings](features/quick-settings.md)). The panel under the bar's right end:
   rows and a [detail](GLOSSARY.md#detail) for each list (`wifi.rs`, `bt.rs`, `vpn.rs`, `dnd.rs`,
-  `shield.rs`). `mod.rs` holds `Quick`; `app.rs` the wiring; `state.rs` the state reader;
+  `shield.rs`). `mod.rs` holds `Quick`, with `rows.rs`, `keys.rs` and `follow.rs` beside it; `app.rs` the wiring; `state.rs` the state reader;
   `bt_app.rs` Bluetooth's glue. The D-Bus thread reads only while the panel is open, through a
   `PanelScope` and a `Tap`. It never runs a command that is not configured or on the allowlist,
   never puts a password on an argument line, never logs a name.
@@ -420,12 +420,12 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | `alpheus-tools` | one Tools entry's state or choices | `launcher/tools/read.rs` | only while the Tools box is open |
 | `alpheus-shield` | one Shield command or device read | `shield/run.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `captures/app.rs` | until it has reported (one capture at a time) |
-| pipe readers | drain a command's output so a full pipe cannot block it | `alpheus-common/src/exec.rs` (`drain`) | until the command ends |
+| pipe readers | drain a command's output so a full pipe cannot block it | `alpheus-common/src/exec/system.rs` (`drain`) | until the command ends |
 
 At rest, with every module on, the daemon has **six threads**: the loop, `guard`, `compositor`, the
 font thread, `sound` and `D-Bus`; everything else exists only while it has work. The count is
 recorded in [`measurements.md`](measurements.md). `at_rest_no_wakeups`
-(`crates/alpheus-daemon/tests/memory.rs`) asserts that the `sound` and `D-Bus` threads wake 0
+(`crates/alpheus-daemon/tests/memory/startup_tray.rs`) asserts that the `sound` and `D-Bus` threads wake 0
 times, the whole daemon at most 4 times in 5 s, and the thread count stays at or under 12 (the six
 plus transient command reapers).
 
@@ -436,7 +436,7 @@ Unit tests sit beside the code. Guardrail tests read the *source files*
 `crates/alpheus-common/tests/boundaries.rs`). Integration tests use a private `dbus-daemon` (never
 the session or system bus), fake Hyprland and Mango sockets, a headless sway and fake `pw-dump` and
 MPRIS peers; those that need sway are `#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test)
-(`crates/alpheus-daemon/tests/memory.rs`) measure [PSS](GLOSSARY.md#pss) and wake-ups of the real
+(`crates/alpheus-daemon/tests/memory.rs` and `memory/`) measure [PSS](GLOSSARY.md#pss) and wake-ups of the real
 daemon in a release build, see [`measurements.md`](measurements.md). Fixtures are anonymised
 captures. Every test must *bite*: [prove-it-bites](GLOSSARY.md#prove-it-bites) and
 [`CONTRIBUTING.md`](../CONTRIBUTING.md).

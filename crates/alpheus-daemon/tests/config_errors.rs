@@ -1,0 +1,109 @@
+//! The words `bar.toml` errors are shown in, pinned per section of the file, so that how the file
+//! is read (one derive, or section by section) never changes what the user is told. Only the message
+//! reaches the user (`bar.toml invalid: {message}`): the key path, line and column of the parser are
+//! dropped by `from_text`, so they are not part of the words.
+
+use alpheus_daemon::config::BarConfig;
+
+/// One bad value per section `Raw` holds (an unknown key, a wrong type, an out-of-range number), then
+/// the top level's own (unknown key, TOML syntax, a repeated key, a section that is not a table), then
+/// files with two errors, which report the first one in the keys' alphabetical order (the parser's table is a sorted map).
+const WORDS: &[(&str, &str)] = &[
+    (
+        "bogus = 1",
+        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `bindings`, `tooltips`",
+    ),
+    ("modules = [", "unclosed array, expected `]`"),
+    ("font = 3", "invalid type: integer `3`, expected struct FontConfig"),
+    ("height = 1\nheight = 2", "duplicate key"),
+    ("[font]\nsize = 1\n[font]\nsize = 2", "duplicate key"),
+    ("modules = \"clock\"", "invalid type: string \"clock\", expected a sequence"),
+    (
+        "modules = [\"nonesuch\"]",
+        "unknown variant `nonesuch`, expected one of `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`, `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`, `notifications`, `osd`, `quick`, `displays`, `timer`, `clock`, `power`",
+    ),
+    ("height = \"tall\"", "invalid type: string \"tall\", expected u32"),
+    ("height = -1", "invalid value: integer `-1`, expected u32"),
+    ("tooltips = \"yes\"", "invalid type: string \"yes\", expected a boolean"),
+    ("[font]\nbogus = 1", "unknown field `bogus`, expected one of `family`, `size`, `fallback`"),
+    ("[font]\nsize = \"big\"", "invalid type: string \"big\", expected f32"),
+    ("[clock]\nbogus = 1", "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`"),
+    ("[clock]\nformat = 3", "invalid type: integer `3`, expected a string"),
+    ("[workspaces]\nbogus = 1", "unknown field `bogus`, expected `command`"),
+    ("[workspaces]\ncommand = 3", "invalid type: integer `3`, expected a sequence"),
+    ("[actions]\nbogus = 1", "unknown field `bogus`, expected `open_tab` or `resources`"),
+    ("[actions]\nopen_tab = 3", "invalid type: integer `3`, expected a sequence"),
+    (
+        "[resources]\nbogus = 1",
+        "unknown field `bogus`, expected one of `interval`, `graph`, `sensor`, `show`, `gpu_sensor`, `gpu_metric`, `net_interface`, `disk_mounts`, `disk_interval`",
+    ),
+    ("[resources]\ninterval = \"fast\"", "invalid type: string \"fast\", expected u64"),
+    ("[resources]\ngraph = 70000", "invalid value: integer `70000`, expected u16"),
+    ("[battery]\nbogus = 1", "unknown field `bogus`, expected one of `peripherals`, `coarse`, `warn`"),
+    ("[battery]\nperipherals = 3", "wanted string or table"),
+    ("[tray]\nbogus = 1", "unknown field `bogus`, expected one of `passive`, `tooltips`, `icons`"),
+    ("[tray]\ntooltips = \"yes\"", "invalid type: string \"yes\", expected a boolean"),
+    ("[media]\nbogus = 1", "unknown field `bogus`, expected `title_max` or `ignore`"),
+    ("[media]\ntitle_max = -1", "invalid value: integer `-1`, expected u16"),
+    ("[privacy]\nbogus = 1", "unknown field `bogus`, expected one of `ignore`, `dev_dir`, `proc_dir`"),
+    ("[privacy]\nignore = 3", "invalid type: integer `3`, expected a sequence"),
+    ("[failed]\nbogus = 1", "unknown field `bogus`, expected one of `user_units`, `subscribe`, `notify`"),
+    ("[failed]\nuser_units = \"yes\"", "invalid type: string \"yes\", expected a boolean"),
+    (
+        "[notifications]\nbogus = 1",
+        "unknown field `bogus`, expected one of `timeout`, `timeout_min`, `timeout_max`, `max_visible`, `width`, `history`, `dnd_while_sharing`, `rules`",
+    ),
+    ("[notifications]\ntimeout = \"soon\"", "invalid type: string \"soon\", expected u32"),
+    ("[osd]\nbogus = 1", "unknown field `bogus`, expected one of `timeout_ms`, `width`, `margin`, `backlight`, `backlight_dir`, `kinds`"),
+    ("[osd]\ntimeout_ms = -5", "invalid value: integer `-5`, expected u32"),
+    ("[osd]\nwidth = 70000", "invalid value: integer `70000`, expected u16"),
+    (
+        "[quick]\nbogus = 1",
+        "unknown field `bogus`, expected one of `step`, `keep_awake`, `night_light`, `lock`, `logout`, `reboot`, `poweroff`, `wifi_more`, `vpn_more`, `mixer`, `dnd_until`, `kbd_backlight`, `kbd_backlight_dir`, `airplane`, `rfkill_dir`",
+    ),
+    ("[quick]\nstep = 300", "invalid value: integer `300`, expected u8"),
+    ("[power]\nbogus = 1", "unknown field `bogus`, expected one of `countdown`, `builtins`, `entry`"),
+    ("[power]\ncountdown = 300", "invalid value: integer `300`, expected u8"),
+    (
+        "[timer]\nbogus = 1",
+        "unknown field `bogus`, expected one of `countdown`, `work`, `short_break`, `long_break`, `rounds`, `sound`, `idle`, `proc_dir`",
+    ),
+    ("[timer]\ncountdown = \"soon\"", "invalid type: string \"soon\", expected u32"),
+    ("[keyboard]\nbogus = 1", "unknown field `bogus`, expected `short` or `show_mode`"),
+    ("[keyboard]\nshort = 3", "invalid type: integer `3`, expected a boolean"),
+    ("[clipboard]\nbogus = 1", "unknown field `bogus`, expected `enabled`"),
+    ("[clipboard]\nenabled = \"yes\"", "invalid type: string \"yes\", expected a boolean"),
+    ("[displays]\nbogus = 1", "unknown field `bogus`, expected `auto` or `drm_dir`"),
+    ("[displays]\nauto = \"yes\"", "invalid type: string \"yes\", expected a boolean"),
+    (
+        "[hooks]\nbogus = 1",
+        "unknown field `bogus`, expected one of `started`, `theme_mode`, `dnd`, `battery_charge`, `battery_level`, `power_profile`, `network`, `vpn`, `bluetooth`, `privacy`, `displays`, `shield`, `failed_units`",
+    ),
+    ("[hooks]\nstarted = 3", "invalid type: integer `3`, expected a sequence"),
+    ("[shield]\nbogus = 1", "unknown field `bogus`, expected one of `flag`, `on`, `off`, `allow`, `blocked`, `on_text`, `off_text`"),
+    ("[shield]\nflag = 3", "invalid type: integer `3`, expected a string"),
+    ("[captures]\nbogus = 1", "unknown field `bogus`, expected one of `dir`, `annotate`, `ocr`, `record`, `pick_format`"),
+    ("[captures]\ndir = 3", "invalid type: integer `3`, expected a string"),
+    ("[bindings]\nclock = 3", "invalid type: integer `3`, expected struct ButtonBindings"),
+    (
+        "[bindings.nonesuch]\nleft = \"x\"",
+        "unknown variant `nonesuch`, expected one of `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`, `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`, `notifications`, `osd`, `quick`, `displays`, `timer`, `clock`, `power`",
+    ),
+    ("[bindings.clock]\nbogus = 1", "unknown field `bogus`, expected one of `left`, `middle`, `right`, `wheel_up`, `wheel_down`"),
+    ("[osd]\nbogus = 1\n[clock]\nbogus = 1", "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`"),
+    ("[clock]\nbogus = 1\n[osd]\nbogus = 1", "unknown field `bogus`, expected one of `format`, `date`, `calendar`, `week_numbers`"),
+    ("[font]\nsize = \"big\"\nbogus = 1", "unknown field `bogus`, expected one of `family`, `size`, `fallback`"),
+    (
+        "bogus = 1\n[font]\nsize = \"big\"",
+        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `bindings`, `tooltips`",
+    ),
+    ("[font]\nsize = \"big\"\n[clock]\nformat = 3", "invalid type: integer `3`, expected a string"),
+    ("zzz = 1\n[font]\nsize = \"big\"", "invalid type: string \"big\", expected f32"),
+];
+
+#[test]
+fn every_config_error_reads_as_before() {
+    for (text, words) in WORDS {
+        assert_eq!(BarConfig::from_text(text).unwrap_err(), *words, "{text:?}");
+    }
+}

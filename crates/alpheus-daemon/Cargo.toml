@@ -16,7 +16,6 @@ alpheus-common.workspace = true
 alpheus-paint.workspace = true
 cosmic-text.workspace = true
 dbus.workspace = true
-dbus-crossroads.workspace = true
 libc.workspace = true
 nucleo-matcher.workspace = true
 png.workspace = true

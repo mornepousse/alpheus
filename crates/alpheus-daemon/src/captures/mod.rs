@@ -354,11 +354,6 @@ impl Flow {
         })
     }
 
-    /// Whether the external tool runs and its end is awaited.
-    pub fn waits_for_tool(&self) -> bool {
-        self.stage == Stage::Tool
-    }
-
     /// The scope of the capture in progress, or of the last one, kept once it ended.
     pub fn scope(&self) -> Scope {
         self.last.scope

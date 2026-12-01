@@ -92,7 +92,7 @@ show_mode = false  # never the bind mode
 - **The redraw.** `state::same_drawing` reads the layout and the mode beside the workspaces and
   the title, so a state that changes only the layout or the mode redraws the bar. Without the
   module both stay None and never cause a redraw.
-- **The configuration** is `KeyboardConfig` in `config.rs`; `ModuleId::defaults` is the default
+- **The configuration** is `KeyboardConfig` in `config/timer.rs`; `ModuleId::defaults` is the default
   `modules`, every module but this one.
 
 **The path of one change.** Mango writes a new monitors snapshot on the watch the compositor
@@ -101,10 +101,10 @@ so it mails `Msg::Compositor`. The bar applies it and redraws; the segment reads
 Under Sway, the switch arrives as one `input` event on the subscribed connection, and the
 compositor thread mails the last state with the new layout, without a read.
 
-The tests: `short_layout_*` and `keyboard_segment_*` (`segments/tests.rs`), `keyboard_defaults`,
+The tests: `short_layout_names` and `the_keyboard_segment_shows_the_layout_and_the_mode` (`segments/tests.rs`), `keyboard_defaults`,
 `keyboard_unknown_key_is_invalid`, `keyboard_is_not_a_default_module` (`config/tests.rs`),
 `keyboard_needs_the_keyboard_fields_only` (`modules/tests.rs`), `keyboard_wanted_with_the_module`
-(`startup/tests.rs`), `the_keyboard_leaves_right_after_the_title` (`layout/tests.rs`), and two
+(`startup/tests.rs`), `the_removal_order_and_the_blocks_of_the_modules_that_leave` (`layout/tests.rs`), and two
 headless tests under a fake Mango (`keyboard_under_mango_shows_the_layout_and_follows_a_change`,
 `keyboard_under_mango_draws_a_layout_only_change`,
 `keyboard_off_under_mango_redraws_nothing_on_a_layout_change`); `a_layout_or_mode_only_change_redraws`

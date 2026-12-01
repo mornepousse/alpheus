@@ -41,7 +41,10 @@ nix flake check
 - The headless suite starts a disposable sway through `crates/alpheus-daemon/tests/common`; the
   memory suite refuses debug builds. Both are heavy: run them at `nice -n 19`.
 - A total-PSS test of the memory suite that fails once is rerun alone, three times, with
-  `--exact`; only a failure that repeats is a regression. Leak bounds read anonymous memory.
+  `--exact`; only a failure that repeats is a regression. Leak bounds read anonymous memory. The
+  tests of `tests/memory/` carry their module in the path
+  (`--exact startup_tray::pss_under_budget_and_stable`); `--test memory -- --list` prints every
+  path, and a plain filter still matches the bare name.
 - Measure a cost back to back against a base commit built in its own target directory
   (`docs/measurements.md` gives the method); trust deltas, not absolute figures.
 

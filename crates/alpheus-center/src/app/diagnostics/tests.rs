@@ -361,6 +361,16 @@ fn the_compositor_socket_is_never_written() {
     assert_eq!(health(&backends, &|_| None).compositor, None);
 }
 
+/// niri is spelt as its project spells it, like the daemon's start line.
+#[test]
+fn the_diagnostics_spell_niri_in_lowercase() {
+    let dir = TempPath::dir("diag-niri");
+    let backends = Backends::system_isolated(Arc::new(FakeExecutor::new()), dir.join("none"));
+    let var = |k: &str| -> Option<OsString> { (k == "NIRI_SOCKET").then(|| dir.join("niri.sock").into_os_string()) };
+    let c = health(&backends, &var).compositor.expect("niri is detected");
+    assert_eq!((c.name, c.var), ("niri", "NIRI_SOCKET"));
+}
+
 #[test]
 fn the_wayland_socket_is_looked_up_where_it_should_be() {
     let dir = TempPath::dir("diag-wayland");
@@ -920,11 +930,11 @@ mod overview {
 #[test]
 fn the_question_keeps_the_end_of_a_long_unit_name() {
     let long = |tail: &str| format!("example-{}-{tail}.service", "very-long-segment-".repeat(8));
-    let (a, b) =
-        (unit_question(Scope::User, &long("alpha"), UnitAction::Restart), unit_question(Scope::User, &long("bravo"), UnitAction::Restart));
+    let ask = |unit: &str| unit_question_cut(Scope::User, unit, UnitAction::Restart, 80);
+    let (a, b) = (ask(&long("alpha")), ask(&long("bravo")));
     assert_ne!(a, b, "two long units that differ only at the end stay distinguishable");
     assert!(a.contains("alpha.service") && a.contains('…'), "{a}");
     assert!(a.starts_with("Restart example-"), "{a}");
-    let short = unit_question(Scope::User, "example-app.service", UnitAction::Restart);
+    let short = ask("example-app.service");
     assert_eq!(short, "Restart example-app.service (user)?", "a short name is whole");
 }

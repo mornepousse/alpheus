@@ -122,7 +122,7 @@ start.
   `wallpaper_next_steps_through_the_folder` (`a.png` then `b.png`, `then` after each),
   `wallpaper_next_steps_without_remember` (the same with `remember = false`, no state file),
   `wallpaper_setter_dies_with_the_daemon`,
-  `tools_panel_at_rest_no_wakeups_after_a_cycle_with_a_wallpaper` (the entry shown, no loop
+  `launcher::tools_panel_at_rest_no_wakeups_after_a_cycle_with_and_without_a_wallpaper` (the entry shown, no loop
   wake-up after moves, no setter started).
 - Memory (release): `small_features_cost_nothing_at_start` (an idle `[wallpaper]` on an empty
   folder, anonymous memory within 128 KB of none), `at_rest_no_wakeups_with_a_wallpaper_setter`

@@ -130,12 +130,60 @@ fn bluetooth_device_battery_and_others() {
     assert_eq!(draw(&bluetooth(&Feed::Down).unwrap()), ("\u{f00af} –".into(), "mmm".into()));
 }
 
+/// The warn tint is strictly below LOW (20 %, 2026-10-04: 19 % is low, 20 % is not), on the
+/// Bluetooth device, the laptop battery and each peripheral independently; the error tint of the
+/// temperature starts at HOT (85 degrees, waybar's own critical threshold). Each row: what a module
+/// draws for the levels given, the last one below and the first one at the threshold.
 #[test]
-fn bluetooth_battery_tint_boundary_at_19_and_20() {
-    // Warn tint strictly below LOW (20): 19 % is low, 20 % is not (see
-    // the `b < LOW` comparison in `bluetooth`).
-    assert_eq!(draw(&bluetooth(&on(&[("CasqueBT", Some(19))])).unwrap()).1, "aa........wwww");
-    assert_eq!(draw(&bluetooth(&on(&[("CasqueBT", Some(20))])).unwrap()).1, "aa........mmmm");
+fn the_tints_change_at_their_thresholds() {
+    type Render = Box<dyn Fn(&[u8]) -> (String, String)>;
+    // (levels, the text where it is checked, the tint)
+    type Case = (&'static [u8], Option<&'static str>, &'static str);
+    let mouse = |percent| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(percent), low: false };
+    let rows: [(&str, Render, &[Case]); 4] = [
+        (
+            "bluetooth",
+            Box::new(|l| draw(&bluetooth(&on(&[("CasqueBT", Some(l[0]))])).unwrap())),
+            &[(&[19], None, "aa........wwww"), (&[20], None, "aa........mmmm")],
+        ),
+        (
+            "battery",
+            Box::new(|l| {
+                let laptop =
+                    Feed::Ready(PowerState { laptop: Some(Battery { percent: l[0], charge: Charge::Discharging }), peripherals: vec![] });
+                draw(&battery(&laptop, &BatteryConfig::default()).unwrap())
+            }),
+            &[(&[19], None, "wwwww"), (&[20], None, ".....")],
+        ),
+        (
+            "peripherals: the first (19 %) warns, the second (20 %) is drawn plain",
+            Box::new(move |l| {
+                let s = Feed::Ready(PowerState { laptop: None, peripherals: l.iter().map(|&p| mouse(p)).collect() });
+                draw(&battery(&s, &BatteryConfig::default()).unwrap())
+            }),
+            &[(&[19, 20], None, "wwwww......")],
+        ),
+        (
+            "temperature",
+            Box::new(|l| {
+                let s = Sample { cpu: Some(50), memory: None, temperature: Some(i16::from(l[0])), ..Sample::default() };
+                draw(&resources(&resources_with(s)).unwrap())
+            }),
+            &[
+                (&[84], Some("\u{f061a} 50%   \u{f050f} 84\u{b0}"), "............."),
+                (&[85], Some("\u{f061a} 50%   \u{f050f} 85\u{b0}"), ".....eeeeeeee"),
+            ],
+        ),
+    ];
+    for (name, render, cases) in rows {
+        for &(levels, text, tint) in cases {
+            let (t, m) = render(levels);
+            assert_eq!(m, tint, "{name} at {levels:?}");
+            if let Some(text) = text {
+                assert_eq!(t, text, "{name} at {levels:?}");
+            }
+        }
+    }
 }
 
 #[test]
@@ -306,9 +354,10 @@ fn failed_is_hidden_at_zero_and_unknown() {
 }
 
 #[test]
-fn media_glyphs_are_one_cell_each() {
+fn the_media_and_bell_glyphs_are_one_cell_each() {
     assert_eq!([PLAY, PAUSE, SKIP_PREVIOUS, SKIP_NEXT], ['\u{f040a}', '\u{f03e4}', '\u{f04ae}', '\u{f04ad}']);
-    for g in [PLAY, PAUSE, SKIP_PREVIOUS, SKIP_NEXT] {
+    assert_eq!([BELL, BELL_OFF], ['\u{f009a}', '\u{f009b}']);
+    for g in [PLAY, PAUSE, SKIP_PREVIOUS, SKIP_NEXT, BELL, BELL_OFF] {
         assert_eq!(crate::grid::text_width(&g.to_string()), 1, "{g:?}");
     }
 }
@@ -337,14 +386,6 @@ fn do_not_disturb_crosses_the_bell_and_not_serving_dims_it() {
     assert_eq!(d(bell(5, false, false)), ("\u{f009a} 5".into(), "mmm".into()), "with the history it already has");
     assert_eq!(d(bell(1, true, false)), ("\u{f009b} 1".into(), "mmm".into()));
     assert!(notifications(None).is_none(), "nothing heard yet: no segment");
-}
-
-#[test]
-fn bell_glyphs_are_one_cell_each() {
-    assert_eq!([BELL, BELL_OFF], ['\u{f009a}', '\u{f009b}']);
-    for g in [BELL, BELL_OFF] {
-        assert_eq!(crate::grid::text_width(&g.to_string()), 1, "{g:?}");
-    }
 }
 
 fn three_modules_bar() -> Bar {
@@ -415,25 +456,6 @@ fn a_charging_battery_is_green_under_icons_and_full() {
 }
 
 #[test]
-fn battery_tint_boundary_at_19_and_20() {
-    // Warn tint strictly below LOW (20): 19 % is low, 20 % is not
-    // (2026-10-04); see the `b.percent < LOW` comparison in `battery`.
-    let laptop = |percent| Feed::Ready(PowerState { laptop: Some(Battery { percent, charge: Charge::Discharging }), peripherals: vec![] });
-    let d = &BatteryConfig::default();
-    assert_eq!(draw(&battery(&laptop(19), d).unwrap()).1, "wwwww", "19%: warn");
-    assert_eq!(draw(&battery(&laptop(20), d).unwrap()).1, ".....", "20%: normal");
-}
-
-#[test]
-fn peripheral_tint_boundary_at_19_and_20() {
-    // Same thresholds as the laptop battery, on each peripheral independently: the first (19 %)
-    // warns (`w`), the second (20 %) is drawn plain.
-    let mouse = |percent| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(percent), low: false };
-    let s = Feed::Ready(PowerState { laptop: None, peripherals: vec![mouse(19), mouse(20)] });
-    assert_eq!(draw(&battery(&s, &BatteryConfig::default()).unwrap()).1, "wwwww......");
-}
-
-#[test]
 fn a_coarse_peripheral_is_hidden_unless_low_or_critical() {
     // 2026-10-05: BatteryLevel not None means Percentage is not to
     // be trusted (UPower's own words). Default `[battery] coarse = "low"`:
@@ -488,47 +510,43 @@ fn peripherals_after_the_battery_hidden_without_anything_to_show() {
     assert_eq!(draw(&battery(&Feed::Down, d).unwrap()), ("\u{f0079} –".into(), "mmm".into()));
 }
 
+/// `[battery] peripherals` on a real-percentage peripheral: "always" (default) shows it whatever the
+/// level, "low" only below 20 %, "never" hides it outright. `[battery] coarse` on a peripheral with
+/// only a coarse `BatteryLevel`: "always" shows the bare icon whatever the level (warn tint only
+/// when low), "low" (default) only when Low or Critical, "never" hides it outright.
 #[test]
-fn peripherals_visibility_always_low_never() {
-    // `[battery] peripherals` on a real-percentage peripheral: "always" (default) shows it whatever the level,
-    // "low" only below 20 %, "never" hides it outright.
-    let mouse = |percent| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(percent), low: false };
-    let s = |percent| Feed::Ready(PowerState { laptop: None, peripherals: vec![mouse(percent)] });
-    let c = |peripherals| BatteryConfig { peripherals, ..BatteryConfig::default() };
-
-    let always = c(BatteryVisibility::Always);
-    assert_eq!(draw(&battery(&s(80), &always).unwrap()).0, "\u{f037d} 80%", "always: shown above 20 %");
-    assert_eq!(draw(&battery(&s(15), &always).unwrap()).0, "\u{f037d} 15%", "always: shown below 20 % too");
-
-    let low = c(BatteryVisibility::Low);
-    assert!(battery(&s(80), &low).is_none(), "low: hidden above 20 %");
-    assert_eq!(draw(&battery(&s(15), &low).unwrap()).0, "\u{f037d} 15%", "low: shown below 20 %");
-
-    let never = c(BatteryVisibility::Never);
-    assert!(battery(&s(80), &never).is_none(), "never: hidden above 20 %");
-    assert!(battery(&s(15), &never).is_none(), "never: hidden below 20 % too");
-}
-
-#[test]
-fn coarse_visibility_always_low_never() {
-    // `[battery] coarse` on a peripheral with only a coarse `BatteryLevel` ("always" shows the bare icon whatever the
-    // level (warn tint only when low), "low" (default) only when Low or
-    // Critical, "never" hides it outright.
-    let device = |low| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: None, low };
-    let s = |low| Feed::Ready(PowerState { laptop: None, peripherals: vec![device(low)] });
-    let c = |coarse| BatteryConfig { coarse, ..BatteryConfig::default() };
-
-    let always = c(BatteryVisibility::Always);
-    assert_eq!(draw(&battery(&s(false), &always).unwrap()), ("\u{f037d}".into(), ".".into()), "always: shown, normal tint");
-    assert_eq!(draw(&battery(&s(true), &always).unwrap()), ("\u{f037d}".into(), "w".into()), "always: shown, warn tint when low");
-
-    let low = c(BatteryVisibility::Low);
-    assert!(battery(&s(false), &low).is_none(), "low: hidden when not low");
-    assert_eq!(draw(&battery(&s(true), &low).unwrap()).1, "w", "low: shown, warn tint when low");
-
-    let never = c(BatteryVisibility::Never);
-    assert!(battery(&s(false), &never).is_none(), "never: hidden when not low");
-    assert!(battery(&s(true), &never).is_none(), "never: hidden when low too");
+fn the_visibility_settings_always_low_never() {
+    use BatteryVisibility::{Always, Low, Never};
+    let mouse = |percent, low| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent, low };
+    let feed = |p| Feed::Ready(PowerState { laptop: None, peripherals: vec![p] });
+    let icon = "\u{f037d}";
+    // (visibility, percentage, expected text: None when hidden)
+    let percent = [
+        (Always, 80, Some("\u{f037d} 80%")),
+        (Always, 15, Some("\u{f037d} 15%")),
+        (Low, 80, None),
+        (Low, 15, Some("\u{f037d} 15%")),
+        (Never, 80, None),
+        (Never, 15, None),
+    ];
+    for (peripherals, p, text) in percent {
+        let shown = battery(&feed(mouse(Some(p), false)), &BatteryConfig { peripherals, ..BatteryConfig::default() });
+        assert_eq!(shown.map(|s| draw(&s).0), text.map(String::from), "peripherals {peripherals:?} at {p} %");
+    }
+    // (visibility, Low or Critical, expected text and tint: None when hidden)
+    let coarse = [
+        (Always, false, Some((icon, "."))),
+        (Always, true, Some((icon, "w"))),
+        (Low, false, None),
+        (Low, true, Some((icon, "w"))),
+        (Never, false, None),
+        (Never, true, None),
+    ];
+    for (coarse, low, expected) in coarse {
+        let shown = battery(&feed(mouse(None, low)), &BatteryConfig { coarse, ..BatteryConfig::default() });
+        let expected = expected.map(|(t, m)| (t.to_string(), m.to_string()));
+        assert_eq!(shown.map(|s| draw(&s)), expected, "coarse {coarse:?}, low {low}");
+    }
 }
 
 fn resources_with(last: Sample) -> Resources {
@@ -549,24 +567,6 @@ fn resources_cpu_memory_temperature() {
     assert!(resources(&Resources::default()).is_none(), "nothing read yet");
     let small = Sample { cpu: Some(9), memory: Some(5), temperature: None, ..Sample::default() };
     assert_eq!(draw(&resources(&resources_with(small)).unwrap()).0, "\u{f061a} 9%   \u{f035b} 0.5G");
-}
-
-#[test]
-fn resources_temperature_tint_boundary_at_84_and_85() {
-    // The error tint from HOT (85 \u{b0}C, waybar's own critical threshold,
-    // 2026-10-04): 84\u{b0} is still normal, 85\u{b0} already errs.
-    let normal = Sample { cpu: Some(50), memory: None, temperature: Some(84), ..Sample::default() };
-    let hot = Sample { cpu: Some(50), memory: None, temperature: Some(85), ..Sample::default() };
-    assert_eq!(
-        draw(&resources(&resources_with(normal)).unwrap()),
-        ("\u{f061a} 50%   \u{f050f} 84\u{b0}".into(), ".............".into()),
-        "84\u{b0}: normal"
-    );
-    assert_eq!(
-        draw(&resources(&resources_with(hot)).unwrap()),
-        ("\u{f061a} 50%   \u{f050f} 85\u{b0}".into(), ".....eeeeeeee".into()),
-        "85\u{b0}: error"
-    );
 }
 
 fn full_bar() -> Bar {
@@ -1075,27 +1075,26 @@ fn the_shield_glyph_shows_only_while_on() {
 }
 
 #[test]
-fn short_layout_takes_the_letters_in_parentheses() {
-    assert_eq!(short_layout("English (US)"), "us");
-    assert_eq!(short_layout("German (CH)"), "ch");
-    assert_eq!(short_layout("Serbian (SRB)"), "srb", "three letters too");
-}
-
-#[test]
-fn short_layout_falls_back_to_the_first_two_letters() {
-    assert_eq!(short_layout("French (AZERTY)"), "fr", "more than three letters in parentheses");
-    assert_eq!(short_layout("English (Dvorak)"), "en");
-    assert_eq!(short_layout("Russian"), "ru");
-    assert_eq!(short_layout("English (U)"), "en", "fewer than two letters in parentheses");
-    assert_eq!(short_layout("English (U.S.)"), "en", "only ASCII letters count");
-}
-
-#[test]
-fn short_layout_of_an_empty_or_symbol_name() {
-    assert_eq!(short_layout(""), "");
-    assert_eq!(short_layout("(é)"), "(é");
-    assert_eq!(short_layout("É"), "é");
-    assert_eq!(short_layout("Ελληνικά"), "ελ", "characters, never bytes");
+fn short_layout_names() {
+    // (long name, short form, what it shows)
+    let names = [
+        ("English (US)", "us", "the letters in parentheses"),
+        ("German (CH)", "ch", "the letters in parentheses"),
+        ("Serbian (SRB)", "srb", "three letters too"),
+        ("French (AZERTY)", "fr", "more than three letters in parentheses: the first two of the name"),
+        ("English (Dvorak)", "en", "more than three letters in parentheses: the first two of the name"),
+        ("Russian", "ru", "no parentheses: the first two letters"),
+        ("English (U)", "en", "fewer than two letters in parentheses"),
+        ("English (U.S.)", "en", "only ASCII letters count"),
+        ("English (U1)", "en", "a digit in parentheses: only ASCII letters count"),
+        ("", "", "an empty name"),
+        ("(é)", "(é", "a symbol name"),
+        ("É", "é", "a lone capital"),
+        ("Ελληνικά", "ελ", "characters, never bytes"),
+    ];
+    for (name, short, why) in names {
+        assert_eq!(short_layout(name), short, "{name:?}: {why}");
+    }
 }
 
 fn kb(layout: Option<&str>, mode: Option<&str>) -> Feed<CompositorState> {
@@ -1105,39 +1104,30 @@ fn kb(layout: Option<&str>, mode: Option<&str>) -> Feed<CompositorState> {
 const SHORT: KeyboardConfig = KeyboardConfig { short: true, show_mode: true };
 
 #[test]
-fn keyboard_segment_shows_the_short_layout() {
+fn the_keyboard_segment_shows_the_layout_and_the_mode() {
     let s = keyboard(&kb(Some("English (US)"), Some("default")), &SHORT).unwrap();
-    assert_eq!(draw(&s), ("\u{f030c} us".into(), "....".into()));
     assert_eq!(KEYBOARD, '\u{f030c}');
     assert_eq!((s.module, &s.target, s.withhold_hue), (ModuleId::Keyboard, &None, false), "display only: no click zone");
-}
-
-#[test]
-fn keyboard_segment_full_name_when_not_short() {
     let full = KeyboardConfig { short: false, ..SHORT };
-    assert_eq!(draw(&keyboard(&kb(Some("English (US)"), None), &full).unwrap()).0, "\u{f030c} English (US)");
-}
-
-#[test]
-fn keyboard_segment_shows_a_mode_other_than_default() {
-    let s = keyboard(&kb(Some("English (US)"), Some("resize")), &SHORT).unwrap();
-    assert_eq!(draw(&s), ("\u{f030c} us resize".into(), "....aaaaaaa".into()), "the mode in the accent");
-    let s = keyboard(&kb(None, Some("resize")), &SHORT).unwrap();
-    assert_eq!(draw(&s), ("\u{f030c} resize".into(), ".aaaaaaa".into()), "a mode without a layout yet");
-}
-
-#[test]
-fn keyboard_segment_hides_default_and_respects_show_mode() {
-    assert_eq!(draw(&keyboard(&kb(Some("English (US)"), Some("default")), &SHORT).unwrap()).0, "\u{f030c} us");
     let quiet = KeyboardConfig { show_mode: false, ..SHORT };
-    assert_eq!(draw(&keyboard(&kb(Some("English (US)"), Some("resize")), &quiet).unwrap()).0, "\u{f030c} us");
-    assert!(keyboard(&kb(None, Some("resize")), &quiet).is_none(), "only a hidden mode: nothing");
-    assert!(keyboard(&kb(None, Some("default")), &SHORT).is_none(), "only the default mode: nothing");
-}
-
-#[test]
-fn keyboard_segment_absent_without_layout_nor_mode() {
-    assert!(keyboard(&kb(None, None), &SHORT).is_none());
+    // (layout, mode, config, shown text and, where checked, tint: None text when the segment is absent)
+    let rows = [
+        (Some("English (US)"), Some("default"), &SHORT, Some("\u{f030c} us"), Some("....")),
+        (Some("English (US)"), None, &full, Some("\u{f030c} English (US)"), None),
+        (Some("English (US)"), Some("resize"), &SHORT, Some("\u{f030c} us resize"), Some("....aaaaaaa")),
+        (None, Some("resize"), &SHORT, Some("\u{f030c} resize"), Some(".aaaaaaa")),
+        (Some("English (US)"), Some("resize"), &quiet, Some("\u{f030c} us"), None),
+        (None, Some("resize"), &quiet, None, None),
+        (None, Some("default"), &SHORT, None, None),
+        (None, None, &SHORT, None, None),
+    ];
+    for (layout, mode, config, text, tint) in rows {
+        let shown = keyboard(&kb(layout, mode), config).map(|s| draw(&s));
+        assert_eq!(shown.as_ref().map(|d| d.0.as_str()), text, "{layout:?} {mode:?}");
+        if let (Some(d), Some(tint)) = (&shown, tint) {
+            assert_eq!(d.1, tint, "{layout:?} {mode:?}: the mode in the accent");
+        }
+    }
     assert!(keyboard(&Feed::Down, &SHORT).is_none(), "not a status that can be down");
     assert!(keyboard(&Feed::Waiting, &SHORT).is_none());
 }

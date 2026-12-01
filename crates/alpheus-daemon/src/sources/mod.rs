@@ -36,23 +36,6 @@ use std::time::{Duration, Instant};
 
 pub use alpheus_common::compositor::{Compositor, VARIABLES, detect, mango_socket};
 
-/// The daemon's start line naming a compositor (`Compositor` itself lives in alpheus-common).
-pub trait CompositorName {
-    /// Its name and the variable that named it, for the start line (`describe`).
-    fn name(&self) -> (&'static str, &'static str);
-}
-
-impl CompositorName for Compositor {
-    fn name(&self) -> (&'static str, &'static str) {
-        match self {
-            Compositor::Sway { .. } => ("Sway", "SWAYSOCK"),
-            Compositor::Hyprland { .. } => ("Hyprland", "HYPRLAND_INSTANCE_SIGNATURE"),
-            Compositor::Mango { .. } => ("Mango", "MANGO_INSTANCE_SIGNATURE"),
-            Compositor::Niri { .. } => ("niri", "NIRI_SOCKET"),
-        }
-    }
-}
-
 /// The socket a Mango session opens: `$MANGO_INSTANCE_SIGNATURE` read again (the path
 /// embeds Mango's pid), or the detected path if the variable is gone or unusable.
 fn mango_path(var: impl Fn(&str) -> Option<OsString>, detected: &Path) -> PathBuf {

@@ -107,8 +107,9 @@ fn dbus_stays_in_the_daemon() {
 /// The names that must never come back into the daemon's tree: zbus and
 /// its async stack, whose executor thread and `blocking`'s pool thread
 /// (1.7 wakes every 500 ms forever) the move to dbus-rs removed. (libdbus
-/// and libsystemd are system libraries, not crates: allowed.)
-const GONE: [&str; 4] = ["zbus", "blocking", "async-io", "async-executor"];
+/// and libsystemd are system libraries, not crates: allowed.) `dbus-crossroads`
+/// went with the watcher's hand dispatch: its return is a regression too.
+const GONE: [&str; 5] = ["zbus", "blocking", "async-io", "async-executor", "dbus-crossroads"];
 
 fn forbidden_in(deps: &BTreeSet<String>) -> Vec<&'static str> {
     GONE.into_iter().filter(|g| deps.contains(*g)).collect()
@@ -122,8 +123,8 @@ fn neither_zbus_nor_blocking_is_in_the_daemon() {
 
 #[test]
 fn the_absence_check_bites_on_a_tree_with_zbus() {
-    let tree: BTreeSet<String> = ["dbus", "zbus", "blocking"].map(String::from).into();
-    assert_eq!(forbidden_in(&tree), ["zbus", "blocking"]);
+    let tree: BTreeSet<String> = ["dbus", "zbus", "blocking", "dbus-crossroads"].map(String::from).into();
+    assert_eq!(forbidden_in(&tree), ["zbus", "blocking", "dbus-crossroads"]);
 }
 
 #[test]

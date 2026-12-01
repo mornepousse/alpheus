@@ -45,6 +45,10 @@ use alpheus_daemon::system::*;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+#[path = "support/files.rs"]
+mod files;
+use files::files_under;
+
 fn workspace(name: &str, output: &str, windows: u16, visible: bool) -> Workspace {
     Workspace { name: name.into(), reference: name.into(), output: output.into(), windows, urgent: false, visible, focused: visible }
 }
@@ -306,10 +310,12 @@ fn the_media_files_have_no_panicking_path() {
 /// notify/mod.rs, the pure model, logs nothing.
 #[test]
 fn the_notification_rules_log_nothing() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/notify/mod.rs")).unwrap();
-    let prod = production_code(&text);
-    for log in ["log(", "log::write", "crate::log"] {
-        assert!(!prod.contains(log), "notify/mod.rs logs nothing ({log})");
+    for file in ["notify/mod.rs", "notify/text.rs"] {
+        let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
+        let prod = production_code(&text);
+        for log in ["log(", "log::write", "crate::log"] {
+            assert!(!prod.contains(log), "{file} logs nothing ({log})");
+        }
     }
 }
 
@@ -319,28 +325,6 @@ fn all_source_files() -> Vec<(PathBuf, String)> {
     let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
     assert!(f.len() > 10);
     f
-}
-
-/// Every `.rs` file below `dir`, with its text.
-fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
-    fn walk(d: &Path, out: &mut Vec<PathBuf>) {
-        for e in std::fs::read_dir(d).unwrap().flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                walk(&p, out);
-            } else if p.extension().is_some_and(|x| x == "rs") {
-                out.push(p);
-            }
-        }
-    }
-    let mut f = Vec::new();
-    walk(dir, &mut f);
-    f.into_iter()
-        .map(|p| {
-            let t = std::fs::read_to_string(&p).unwrap();
-            (p, t)
-        })
-        .collect()
 }
 
 /// The production files: `all_source_files()` without the `tests.rs` files
@@ -2304,6 +2288,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "tray/",
     "media/mod.rs",
     "notify/mod.rs",
+    "notify/text.rs",
     "osd/mod.rs",
     "osd/surface.rs",
     "backlight.rs",
@@ -2329,6 +2314,9 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "placement.rs",
     "text.rs",
     "quick/mod.rs",
+    "quick/rows.rs",
+    "quick/keys.rs",
+    "quick/follow.rs",
     "quick/draw.rs",
     "quick/state.rs",
     "quick/wifi.rs",
@@ -3039,6 +3027,7 @@ fn the_notification_server_has_no_panicking_path() {
         |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{name}"));
     for name in [
         "notify/mod.rs",
+        "notify/text.rs",
         "session_bus/notifications.rs",
         "notify/app.rs",
         "notify/dnd.rs",
@@ -3048,6 +3037,8 @@ fn the_notification_server_has_no_panicking_path() {
         "notify/panel_app.rs",
         "state_file.rs",
         "session_bus/codec.rs",
+        "session_bus/codec/menu.rs",
+        "session_bus/codec/signal.rs",
     ] {
         let t = text(name);
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
@@ -3257,6 +3248,9 @@ fn the_resources_popup_has_no_panicking_path() {
 fn the_quick_model_and_its_state_reader_only_read() {
     const QUICK_MODEL_FILES: &[&str] = &[
         "quick/mod.rs",
+        "quick/rows.rs",
+        "quick/keys.rs",
+        "quick/follow.rs",
         "quick/draw.rs",
         "quick/state.rs",
         "quick/wifi.rs",
@@ -3694,6 +3688,9 @@ fn the_quick_panel_has_no_panicking_path() {
     let files = source_files();
     for name in [
         "quick/mod.rs",
+        "quick/rows.rs",
+        "quick/keys.rs",
+        "quick/follow.rs",
         "quick/draw.rs",
         "quick/state.rs",
         "quick/app.rs",
@@ -3832,7 +3829,17 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     assert!(matches!((input, sent), (Some(i), Some(s)) if i < s), "handed on stdin, then the field closed: {body}");
     assert!(body.contains("b\"\\n\""), "followed by a newline: {body}");
     assert!(!body.contains(".spawn("), "never an argument: {body}");
-    for name in ["quick/mod.rs", "quick/wifi.rs", "quick/secret.rs", "quick/app.rs", "quick/draw.rs", "popup.rs"] {
+    for name in [
+        "quick/mod.rs",
+        "quick/rows.rs",
+        "quick/keys.rs",
+        "quick/follow.rs",
+        "quick/wifi.rs",
+        "quick/secret.rs",
+        "quick/app.rs",
+        "quick/draw.rs",
+        "popup.rs",
+    ] {
         let prod = production_code(raw(name));
         for leak in
             ["{k:?}", "{key:?}", "secret:?", "password:?", "{field:?}", "{k:#?}", "{key:#?}", "secret:#?", "password:#?", "{field:#?}"]
@@ -4365,7 +4372,10 @@ fn the_poweroff_bar_is_harmless(source: &str) -> bool {
 #[test]
 fn a_test_that_schedules_a_shutdown_configures_a_harmless_poweroff() {
     let mut scheduling = 0;
-    for source in [include_str!("headless_session.rs"), include_str!("memory.rs")] {
+    let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests"); // the roots, then every module under their folders
+    let mut sources = vec![include_str!("headless_session.rs").to_owned(), include_str!("memory.rs").to_owned()];
+    sources.extend(["headless_session", "memory"].iter().flat_map(|d| files_under(&tests.join(d))).map(|(_, t)| t));
+    for source in &sources {
         let all = shutdown_tests_without_a_poweroff(source);
         assert!(all.is_empty(), "tests that schedule a shutdown on the default poweroff command: {all:?}");
         scheduling += source.matches("\"--timer\", \"shutdown\", \"").count() + source.matches("TimerVerb::Shutdown(").count();
@@ -6105,7 +6115,8 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("launcher/run.rs", "{program}: {m}", "the same"),
         ("launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("launcher/surface.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
-        ("launcher/view.rs", "error: {e}", "the launcher's own message line, not the log"),
+        ("launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
+        ("launcher/view/preview.rs", "error: {e}", "the launcher's own message line, not the log"),
         ("outputs/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         ("session_bus/codec.rs", "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"),

@@ -91,7 +91,6 @@ pub const BUS_DRIVER_PATH: &str = "/org/freedesktop/DBus";
 pub const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
 pub const OBJECT_MANAGER: &str = "org.freedesktop.DBus.ObjectManager";
 /// Not called (reading only): only its `PrepareForSleep` signal is heard.
-pub const LOGIN1: &str = "org.freedesktop.login1";
 pub const LOGIN1_MANAGER: &str = "org.freedesktop.login1.Manager";
 
 /// What the bar asks of the system bus: reads, and waiting for a signal.

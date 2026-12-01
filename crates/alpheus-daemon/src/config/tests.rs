@@ -243,21 +243,51 @@ fn invalid_passive_mode_is_an_error() {
 }
 
 #[test]
-fn an_icon_wider_than_two_cells_or_empty_is_an_error() {
-    let err = |t: &str| BarConfig::from_text(&format!("[tray.icons]\n{t}\n")).unwrap_err();
-    // The key is escaped ({key:?}, not {key}): "tray.icons.\"foo\"", not "tray.icons.foo".
-    assert!(err("foo = \"abc\"").contains("tray.icons.\"foo\""), "three cells");
-    assert!(err("foo = \"日a\"").contains("tray.icons.\"foo\""), "a wide character and one more: three cells");
-    assert!(err("foo = \"\"").contains("tray.icons.\"foo\""), "empty");
-    assert!(err("foo = \"\u{301}\"").contains("tray.icons.\"foo\""), "a lone combining mark: no cell");
-    assert!(err("foo = \"a\\u0007\"").contains("tray.icons.\"foo\""), "a control character");
-    assert!(err("\"\" = \"x\"").contains("empty key"), "an empty key");
-    assert!(err("\" \" = \"x\"").contains("empty key"), "a blank key");
-    assert!(err("\" discord\" = \"x\"").contains("blanks around the key"), "a key with blanks around it");
-    assert!(err("\"discord \" = \"x\"").contains("blanks around the key"), "trailing blanks too");
-    for ok in ["foo = \"x\"", "foo = \"ab\"", "foo = \"日\"", "foo = \"\u{f066f}\""] {
-        assert!(BarConfig::from_text(&format!("[tray.icons]\n{ok}\n")).is_ok(), "{ok}: one or two cells");
+fn tray_icons_are_checked() {
+    let icons = |n: usize| format!("[tray.icons]\n{}", (0..n).map(|i| format!("app{i} = \"x\"\n")).collect::<String>());
+    let foo = "tray.icons.\"foo\""; // the key is escaped ({key:?}, not {key}), never tray.icons.foo
+    // A literal quote stands in for a TOML-escaped control character (ESC, a newline…): `{key:?}`
+    // must escape it, `{key}` would print it raw and could inject the character into the log line.
+    let quoted = "fo\\\"o";
+    let case = "another key differs from it only by case";
+    // text, then the words its error holds; None: the file is accepted.
+    let rows: Vec<(String, Option<Vec<&str>>)> = vec![
+        ("foo = \"abc\"".into(), Some(vec![foo])), // three cells
+        ("foo = \"日a\"".into(), Some(vec![foo])), // a wide character and one more: three cells
+        ("foo = \"\"".into(), Some(vec![foo])),
+        ("foo = \"\u{301}\"".into(), Some(vec![foo])),  // a lone combining mark: no cell
+        ("foo = \"a\\u0007\"".into(), Some(vec![foo])), // a control character
+        ("\"\" = \"x\"".into(), Some(vec!["empty key"])),
+        ("\" \" = \"x\"".into(), Some(vec!["empty key"])), // a blank key
+        ("\" discord\" = \"x\"".into(), Some(vec!["blanks around the key"])),
+        ("\"discord \" = \"x\"".into(), Some(vec!["blanks around the key"])), // trailing blanks too
+        ("foo = \"x\"".into(), None),
+        ("foo = \"ab\"".into(), None),
+        ("foo = \"日\"".into(), None),
+        ("foo = \"\u{f066f}\"".into(), None), // one or two cells
+        ("\"a\\u0007b\" = \"x\"".into(), Some(vec!["tray.icons.", "control character"])),
+        ("discord = \"x\"".into(), None), // an ordinary key still passes
+        ("Discord = \"x\"\ndiscord = \"y\"".into(), Some(vec!["tray.icons.", case])),
+        ("discord = \"x\"\nsteam = \"y\"".into(), None), // distinct keys
+        ("'fo\"o' = \"abc\"".into(), Some(vec![quoted])),
+        ("'Fo\"o' = \"x\"\n'fo\"o' = \"y\"".into(), Some(vec![quoted])),
+    ];
+    for (text, words) in rows {
+        let got = BarConfig::from_text(&format!("[tray.icons]\n{text}\n"));
+        match words {
+            None => assert!(got.is_ok(), "{text}: {got:?}"),
+            Some(words) => {
+                let e = got.expect_err(&text);
+                assert!(words.iter().all(|w| e.contains(w)), "{text}: {e}");
+            }
+        }
     }
+    assert_eq!(BarConfig::from_text(&icons(TRAY_ICONS_MAX)).unwrap().tray.icons.len(), TRAY_ICONS_MAX);
+    let e = BarConfig::from_text(&icons(TRAY_ICONS_MAX + 1)).unwrap_err();
+    assert!(e.contains("tray.icons") && e.contains("128"), "{e}");
+    let (c, w) = BarConfig::load(&file("icon-case", "[tray.icons]\nSteam = \"x\"\nSTEAM = \"y\"\n"));
+    assert_eq!(c, BarConfig::default(), "defaults, never one of the two glyphs picked silently");
+    assert!(w.is_some_and(|w| w.contains("bar.toml invalid")));
 }
 
 #[test]
@@ -265,35 +295,6 @@ fn unknown_tray_key_is_an_error() {
     let e = BarConfig::from_text("[tray]\ncolour = \"red\"").unwrap_err();
     assert!(e.contains("colour"), "{e}");
     assert!(BarConfig::from_text("[tray.icons]\nanything = \"x\"").is_ok(), "[tray.icons] takes any key");
-}
-
-#[test]
-fn too_many_icons_is_an_error() {
-    let icons = |n: usize| format!("[tray.icons]\n{}", (0..n).map(|i| format!("app{i} = \"x\"\n")).collect::<String>());
-    assert_eq!(BarConfig::from_text(&icons(TRAY_ICONS_MAX)).unwrap().tray.icons.len(), TRAY_ICONS_MAX);
-    let e = BarConfig::from_text(&icons(TRAY_ICONS_MAX + 1)).unwrap_err();
-    assert!(e.contains("tray.icons") && e.contains("128"), "{e}");
-}
-
-#[test]
-fn tray_icon_keys_differing_only_by_case_are_an_error() {
-    let e = BarConfig::from_text("[tray.icons]\nDiscord = \"x\"\ndiscord = \"y\"\n").unwrap_err();
-    assert!(e.contains("tray.icons.") && e.contains("another key differs from it only by case"), "{e}");
-    let (c, w) = BarConfig::load(&file("icon-case", "[tray.icons]\nSteam = \"x\"\nSTEAM = \"y\"\n"));
-    assert_eq!(c, BarConfig::default(), "defaults, never one of the two glyphs picked silently");
-    assert!(w.is_some_and(|w| w.contains("bar.toml invalid")));
-    assert!(BarConfig::from_text("[tray.icons]\ndiscord = \"x\"\nsteam = \"y\"\n").is_ok(), "distinct keys");
-}
-
-#[test]
-fn tray_icons_error_messages_escape_the_key() {
-    // A literal quote stands in for a TOML-escaped control character
-    // (ESC, a newline…): `{key:?}` must escape it, `{key}` would print
-    // it raw and could inject the character straight into the log line.
-    let glyph_err = BarConfig::from_text("[tray.icons]\n'fo\"o' = \"abc\"\n").unwrap_err();
-    assert!(glyph_err.contains("fo\\\"o"), "{glyph_err}");
-    let case_err = BarConfig::from_text("[tray.icons]\n'Fo\"o' = \"x\"\n'fo\"o' = \"y\"\n").unwrap_err();
-    assert!(case_err.contains("fo\\\"o"), "{case_err}");
 }
 
 #[test]
@@ -467,13 +468,6 @@ fn notifications_refused_with_reason() {
     let (c, w) = BarConfig::load(&file("notifications", "[notifications]\nwidth = 5\n"));
     assert_eq!(c, BarConfig::default(), "defaults, as for any invalid bar.toml");
     assert!(w.is_some_and(|w| w.contains("bar.toml invalid") && w.contains("notifications.width")));
-}
-
-#[test]
-fn tray_icon_key_with_a_control_character_is_an_error() {
-    let e = BarConfig::from_text("[tray.icons]\n\"a\\u0007b\" = \"x\"\n").unwrap_err();
-    assert!(e.contains("tray.icons.") && e.contains("control character"), "{e}");
-    assert!(BarConfig::from_text("[tray.icons]\ndiscord = \"x\"\n").is_ok(), "an ordinary key still passes");
 }
 
 #[test]
@@ -1133,35 +1127,25 @@ fn the_tool_placeholders_are_whole_arguments_where_each_tool_needs_them() {
 }
 
 #[test]
-fn kbd_backlight_keys_default_and_parse() {
+fn the_kbd_backlight_and_airplane_keys_default_parse_and_refuse_a_relative_dir() {
     let d = QuickConfig::default();
     assert!(d.kbd_backlight, "on by default (still hidden without a device)");
     assert_eq!(d.kbd_backlight_dir, PathBuf::from("/sys/class/leds"));
+    assert!(d.airplane, "on by default (still hidden without a radio)");
+    assert_eq!(d.rfkill_dir, PathBuf::from("/sys/class/rfkill"));
     let c = BarConfig::from_text("[quick]\nkbd_backlight = false\nkbd_backlight_dir = \"/tmp/leds\"\n").unwrap();
     assert!(!c.quick.kbd_backlight);
     assert_eq!(c.quick.kbd_backlight_dir, PathBuf::from("/tmp/leds"));
-}
-
-#[test]
-fn a_relative_kbd_backlight_dir_is_refused() {
-    let err = BarConfig::from_text("[quick]\nkbd_backlight_dir = \"leds\"\n").unwrap_err();
-    assert!(err.contains("quick.kbd_backlight_dir must be an absolute path"), "{err}");
-}
-
-#[test]
-fn airplane_keys_default_and_parse() {
-    let d = QuickConfig::default();
-    assert!(d.airplane, "on by default (still hidden without a radio)");
-    assert_eq!(d.rfkill_dir, PathBuf::from("/sys/class/rfkill"));
     let c = BarConfig::from_text("[quick]\nairplane = false\nrfkill_dir = \"/tmp/rfkill\"\n").unwrap();
     assert!(!c.quick.airplane);
     assert_eq!(c.quick.rfkill_dir, PathBuf::from("/tmp/rfkill"));
-}
-
-#[test]
-fn a_relative_rfkill_dir_is_refused() {
-    let err = BarConfig::from_text("[quick]\nrfkill_dir = \"rfkill\"\n").unwrap_err();
-    assert!(err.contains("quick.rfkill_dir must be an absolute path"), "{err}");
+    for (text, want) in [
+        ("[quick]\nkbd_backlight_dir = \"leds\"\n", "quick.kbd_backlight_dir must be an absolute path"),
+        ("[quick]\nrfkill_dir = \"rfkill\"\n", "quick.rfkill_dir must be an absolute path"),
+    ] {
+        let err = BarConfig::from_text(text).unwrap_err();
+        assert!(err.contains(want), "{err}");
+    }
 }
 
 #[test]
@@ -1196,59 +1180,36 @@ fn keyboard_is_not_a_default_module() {
 }
 
 #[test]
-fn osd_kinds_default_is_the_three_levels() {
-    assert_eq!(OsdConfig::default().kinds, [OsdKind::Volume, OsdKind::Mic, OsdKind::Brightness]);
-    let c = BarConfig::from_text("[osd]\nwidth = 40\n").unwrap();
-    assert_eq!(c.osd.kinds, [OsdKind::Volume, OsdKind::Mic, OsdKind::Brightness], "absent: the three levels");
-}
-
-#[test]
-fn osd_kinds_parses_every_name() {
-    let c = BarConfig::from_text(
-        "[osd]\nkinds = [\"volume\", \"mic\", \"brightness\", \"bluetooth\", \"dnd\", \"profile\", \"layout\", \"track\"]\n",
-    )
-    .unwrap();
-    assert_eq!(
-        c.osd.kinds,
-        [
-            OsdKind::Volume,
-            OsdKind::Mic,
-            OsdKind::Brightness,
-            OsdKind::Bluetooth,
-            OsdKind::Dnd,
-            OsdKind::Profile,
-            OsdKind::Layout,
-            OsdKind::Track
-        ]
-    );
-    assert_eq!(BarConfig::from_text("[osd]\nkinds = []\n").unwrap().osd.kinds, [], "no pill at all");
-    assert_eq!(BarConfig::from_text("[osd]\nkinds = [\"bluetooth\"]\n").unwrap().osd.kinds, [OsdKind::Bluetooth]);
-}
-
-#[test]
-fn osd_kinds_unknown_name_is_invalid() {
-    let e = BarConfig::from_text("[osd]\nkinds = [\"wifi\"]\n").unwrap_err();
-    assert!(e.contains("wifi"), "{e}");
-    let e = BarConfig::from_text("[osd]\nkinds = [\"Volume\"]\n").unwrap_err();
-    assert!(e.contains("Volume"), "lower case only: {e}");
-    let e = BarConfig::from_text("[osd]\nkinds = [\"mic\", \"mic\"]\n").unwrap_err();
-    assert!(e.contains("osd.kinds: duplicate \"mic\""), "{e}");
+fn osd_kinds_are_read_and_checked() {
+    use OsdKind::*;
+    let all = "\"volume\", \"mic\", \"brightness\", \"bluetooth\", \"dnd\", \"profile\", \"layout\", \"track\"";
+    let three = [Volume, Mic, Brightness];
+    // text, then the kinds read, or the words the error holds.
+    let rows: Vec<(String, Result<&[OsdKind], &str>)> = vec![
+        ("[osd]\nwidth = 40\n".into(), Ok(&three)), // absent: the three levels
+        (format!("[osd]\nkinds = [{all}]\n"), Ok(&[Volume, Mic, Brightness, Bluetooth, Dnd, Profile, Layout, Track])),
+        ("[osd]\nkinds = []\n".into(), Ok(&[])), // no pill at all
+        ("[osd]\nkinds = [\"bluetooth\"]\n".into(), Ok(&[Bluetooth])),
+        ("[osd]\nkinds = [\"wifi\"]\n".into(), Err("wifi")),
+        ("[osd]\nkinds = [\"Volume\"]\n".into(), Err("Volume")), // lower case only
+        ("[osd]\nkinds = [\"mic\", \"mic\"]\n".into(), Err("osd.kinds: duplicate \"mic\"")),
+        ("modules = [\"osd\", \"clock\"]\n[osd]\nkinds = [\"dnd\"]\n".into(), Err("osd.kinds: \"dnd\" needs \"notifications\" in modules")),
+        ("modules = [\"osd\", \"notifications\"]\n[osd]\nkinds = [\"dnd\"]\n".into(), Ok(&[Dnd])),
+        ("[osd]\nkinds = [\"dnd\"]\n".into(), Ok(&[Dnd])), // the default modules hold notifications
+        // no other kind needs a module
+        ("modules = [\"osd\", \"clock\"]\n[osd]\nkinds = [\"bluetooth\", \"profile\"]\n".into(), Ok(&[Bluetooth, Profile])),
+    ];
+    assert_eq!(OsdConfig::default().kinds, three);
+    for (text, want) in rows {
+        match (BarConfig::from_text(&text), want) {
+            (Ok(c), Ok(kinds)) => assert_eq!(c.osd.kinds, kinds, "{text:?}"),
+            (Err(e), Err(words)) => assert!(e.contains(words), "{text:?}: {e}"),
+            (got, want) => panic!("{text:?}: {got:?} against {want:?}"),
+        }
+    }
     let (c, w) = BarConfig::load(&file("osd-kinds", "[osd]\nkinds = [\"wifi\"]\n"));
     assert_eq!(c, BarConfig::default());
     assert!(w.is_some_and(|w| w.contains("bar.toml invalid")));
-}
-
-#[test]
-fn osd_dnd_kind_needs_the_notifications_module() {
-    let e = BarConfig::from_text("modules = [\"osd\", \"clock\"]\n[osd]\nkinds = [\"dnd\"]\n").unwrap_err();
-    assert!(e.contains("osd.kinds: \"dnd\" needs \"notifications\" in modules"), "{e}");
-    let c = BarConfig::from_text("modules = [\"osd\", \"notifications\"]\n[osd]\nkinds = [\"dnd\"]\n").unwrap();
-    assert_eq!(c.osd.kinds, [OsdKind::Dnd]);
-    assert!(BarConfig::from_text("[osd]\nkinds = [\"dnd\"]\n").is_ok(), "the default modules hold notifications");
-    assert!(
-        BarConfig::from_text("modules = [\"osd\", \"clock\"]\n[osd]\nkinds = [\"bluetooth\", \"profile\"]\n").is_ok(),
-        "no other kind needs a module"
-    );
 }
 
 #[test]
@@ -1283,159 +1244,84 @@ fn a_binding_parses_as_argv_or_verb() {
     assert_eq!(c.bindings.len(), 1);
 }
 
-fn binding_err(text: &str) -> String {
-    BarConfig::from_text(text).expect_err(text)
-}
-
 #[test]
-fn bindings_reject_blank_programs_unknown_modules_and_unknown_verbs() {
-    for (text, named) in [
-        ("[bindings.volume]\nright = []", "bindings.volume.right"),
-        ("[bindings.volume]\nright = [\" \"]", "bindings.volume.right"),
-        ("[bindings.clock]\nwheel_down = [\"\"]", "bindings.clock.wheel_down"),
-        ("[bindings.nowhere]\nright = [\"x\"]", "nowhere"),
-        ("[bindings.volume]\nright = \"explode\"", "verb"),
-        ("[bindings.volume]\nscroll = [\"x\"]", "scroll"),
-    ] {
-        let e = binding_err(text);
-        assert!(e.contains(named), "{text:?}: {e:?} names {named:?}");
+fn the_binding_table() {
+    let argv = |items: &[&str]| format!("[{}]", items.iter().map(|a| format!("{a:?}")).collect::<Vec<_>>().join(", "));
+    let on = |module: &str, items: &[&str]| format!("[bindings.{module}]\nright = {}", argv(items));
+    let with = |modules: &str, module: &str, verb: &str| format!("modules = [{modules}]\n[bindings.{module}]\nmiddle = \"{verb}\"");
+    let all = "\"volume\", \"battery\", \"clock\", \"quick\", \"notifications\"";
+    let no_quick = "\"volume\", \"battery\", \"clock\", \"notifications\"";
+    let sixteen = vec!["x"; BINDING_ARGV_MAX];
+    let seventeen = vec!["x"; BINDING_ARGV_MAX + 1];
+    // text, then the words its error holds (None: the file is accepted), then the words it must not echo.
+    let unbindable = ["tray", "workspaces", "osd", "quick", "displays"];
+    let keys: Vec<String> = unbindable.iter().map(|m| format!("bindings.{m}")).collect();
+    type Row<'a> = (String, Option<Vec<&'a str>>, Vec<&'a str>);
+    let mut rows: Vec<Row> = vec![
+        ("[bindings.volume]\nright = []".into(), Some(vec!["bindings.volume.right", "none"]), vec![]), // [] points to the verb "none"
+        ("[bindings.volume]\nright = [\" \"]".into(), Some(vec!["bindings.volume.right"]), vec![]),
+        ("[bindings.clock]\nwheel_down = [\"\"]".into(), Some(vec!["bindings.clock.wheel_down"]), vec![]),
+        ("[bindings.nowhere]\nright = [\"x\"]".into(), Some(vec!["nowhere"]), vec![]),
+        ("[bindings.volume]\nright = \"explode\"".into(), Some(vec!["verb", "open_tab"]), vec![]), // names the accepted list
+        ("[bindings.volume]\nscroll = [\"x\"]".into(), Some(vec!["scroll"]), vec![]),
+        ("[bindings.volume]\nright = 3".into(), Some(vec![]), vec![]), // neither a string nor a list
+        (on("volume", &sixteen), None, vec![]),
+        (on("volume", &seventeen), Some(vec!["bindings.volume.right"]), vec![]),
+        ("[bindings.volume]\nright = [\"x\", \"a\\u0000b\"]".into(), Some(vec!["bindings.volume.right", "NUL"]), vec![]),
+        (on("clock", &["x", "{tab}"]), Some(vec!["bindings.clock.right"]), vec![]), // the clock has no tab
+        (on("volume", &["x", "{tab}"]), None, vec![]),                              // the volume has the sound tab
+        (on("volume", &["x", "{tab}", "{tab}"]), Some(vec![]), vec![]),             // twice
+        (on("volume", &["x", "x{tab}"]), Some(vec![]), vec![]),                     // inside an argument
+        (on("volume", &["{tab}"]), Some(vec![]), vec![]),                           // as the program
+        (on("clock", &["x", "{output}"]), None, vec![]),                            // once
+        (on("clock", &["x", "{output}", "{output}"]), Some(vec![]), vec![]),        // twice
+        (on("clock", &["{output}"]), Some(vec![]), vec![]),                         // as the program
+        (with(all, "battery", "popup"), Some(vec!["bindings.battery.middle"]), vec![]), // the battery has no popup
+        (with(no_quick, "volume", "popup"), Some(vec!["bindings.volume.middle"]), vec![]), // the volume's popup is the quick panel
+        (with(all, "volume", "popup"), None, vec![]),
+        (with(no_quick, "clock", "popup"), None, vec![]), // the calendar needs no quick panel
+        (with(no_quick, "clock", "quick"), Some(vec!["bindings.clock.middle"]), vec![]),
+        (with(all, "clock", "quick"), None, vec![]),
+        (with(all, "clock", "open_tab"), Some(vec!["bindings.clock.middle"]), vec![]), // the clock has no tab
+        (with(all, "battery", "open_tab"), None, vec![]),
+        (with("\"clock\"", "clock", "dnd"), Some(vec!["bindings.clock.middle"]), vec![]),
+        (with(all, "clock", "dnd"), None, vec![]),
+        ("modules = [\"clock\"]\n[bindings.volume]\nright = [\"pavucontrol\"]".into(), None, vec![]), // an absent module is accepted
+        // The error names the key, never the command.
+        ("[bindings.volume]\nright = [\"secret-tool\", \"\\u0000\"]".into(), Some(vec![]), vec!["secret-tool"]),
+        // {tab} on a tab-less module reads plainly.
+        ("[bindings.clock]\nright = [\"secret-tool\", \"{tab}\"]".into(), Some(vec!["not accepted"]), vec!["secret-tool"]),
+        // A command written as a string is an unknown verb: serde would echo it whole.
+        ("[bindings.volume]\nright = \"secret-tool --token\"".into(), Some(vec!["open_tab"]), vec!["secret-tool"]),
+        ("[bindings.volume]\nright = [\"secret-tool\", 3]".into(), Some(vec!["string"]), vec!["secret-tool", "3"]),
+    ];
+    for verb in ["none", "launcher", "mute"] {
+        rows.push((with("\"clock\"", "clock", verb), None, vec![])); // needs nothing
     }
-    assert!(binding_err("[bindings.volume]\nright = []").contains("none"), "[] points to the verb \"none\"");
-    assert!(binding_err("[bindings.volume]\nright = \"explode\"").contains("open_tab"), "an unknown verb names the accepted list");
-    assert!(BarConfig::from_text("[bindings.volume]\nright = 3").is_err(), "neither a string nor a list");
-}
-
-#[test]
-fn bindings_reject_unbindable_modules() {
-    for m in ["tray", "workspaces", "osd", "quick", "displays"] {
-        let e = binding_err(&format!("[bindings.{m}]\nright = [\"x\"]"));
-        assert!(e.contains(&format!("bindings.{m}")), "{m}: {e:?}");
+    for (m, key) in unbindable.iter().zip(&keys) {
+        rows.push((on(m, &["x"]), Some(vec![key]), vec![]));
     }
     for m in ModuleId::ALL {
         let unbindable = matches!(m, ModuleId::Workspaces | ModuleId::Tray | ModuleId::Osd | ModuleId::Quick | ModuleId::Displays);
         assert_eq!(m.bindable(), !unbindable, "{m:?}");
         if m.bindable() {
-            BarConfig::from_text(&format!("[bindings.{}]\nright = [\"x\"]", m.name())).unwrap();
+            rows.push((on(m.name(), &["x"]), None, vec![]));
         }
     }
-}
-
-#[test]
-fn binding_argv_bounds_and_placeholders() {
-    let argv = |items: &[&str]| -> String {
-        let quoted: Vec<String> = items.iter().map(|a| format!("{a:?}")).collect();
-        format!("[{}]", quoted.join(", "))
-    };
-    let on = |module: &str, items: &[&str]| BarConfig::from_text(&format!("[bindings.{module}]\nright = {}", argv(items)));
-    let sixteen = vec!["x"; BINDING_ARGV_MAX];
-    assert!(on("volume", &sixteen).is_ok(), "16 items");
-    let seventeen = vec!["x"; BINDING_ARGV_MAX + 1];
-    assert!(on("volume", &seventeen).unwrap_err().contains("bindings.volume.right"), "17 items");
-    let nul = BarConfig::from_text("[bindings.volume]\nright = [\"x\", \"a\\u0000b\"]").unwrap_err();
-    assert!(nul.contains("bindings.volume.right") && nul.contains("NUL"), "{nul:?}");
-    assert!(on("clock", &["x", "{tab}"]).unwrap_err().contains("bindings.clock.right"), "the clock has no tab");
-    assert!(on("volume", &["x", "{tab}"]).is_ok(), "the volume has the sound tab");
-    assert!(on("volume", &["x", "{tab}", "{tab}"]).is_err(), "twice");
-    assert!(on("volume", &["x", "x{tab}"]).is_err(), "inside an argument");
-    assert!(on("volume", &["{tab}"]).is_err(), "as the program");
-    assert!(on("clock", &["x", "{output}"]).is_ok(), "{{output}} once");
-    assert!(on("clock", &["x", "{output}", "{output}"]).is_err(), "{{output}} twice");
-    assert!(on("clock", &["{output}"]).is_err(), "{{output}} as the program");
-}
-
-#[test]
-fn binding_verbs_need_what_they_act_on() {
-    let with = |modules: &str, module: &str, verb: &str| {
-        BarConfig::from_text(&format!("modules = [{modules}]\n[bindings.{module}]\nmiddle = \"{verb}\""))
-    };
-    let all = "\"volume\", \"battery\", \"clock\", \"quick\", \"notifications\"";
-    let no_quick = "\"volume\", \"battery\", \"clock\", \"notifications\"";
-    assert!(with(all, "battery", "popup").unwrap_err().contains("bindings.battery.middle"), "the battery has no popup");
-    assert!(with(no_quick, "volume", "popup").unwrap_err().contains("bindings.volume.middle"), "the volume's popup is the quick panel");
-    assert!(with(all, "volume", "popup").is_ok());
-    assert!(with(no_quick, "clock", "popup").is_ok(), "the calendar needs no quick panel");
-    assert!(with(no_quick, "clock", "quick").unwrap_err().contains("bindings.clock.middle"));
-    assert!(with(all, "clock", "quick").is_ok());
-    assert!(with(all, "clock", "open_tab").unwrap_err().contains("bindings.clock.middle"), "the clock has no tab");
-    assert!(with(all, "battery", "open_tab").is_ok());
-    assert!(with("\"clock\"", "clock", "dnd").unwrap_err().contains("bindings.clock.middle"));
-    assert!(with(all, "clock", "dnd").is_ok());
-    for verb in ["none", "launcher", "mute"] {
-        assert!(with("\"clock\"", "clock", verb).is_ok(), "{verb} needs nothing");
+    for (text, holds, never) in rows {
+        let got = BarConfig::from_text(&text);
+        match holds {
+            None => assert!(got.is_ok(), "{text:?}: {got:?}"),
+            Some(words) => {
+                let e = got.expect_err(&text);
+                assert!(words.iter().all(|w| e.contains(w)), "{text:?}: {e:?} holds {words:?}");
+                assert!(never.iter().all(|w| !e.contains(w)), "{text:?}: {e:?} never holds {never:?}");
+            }
+        }
     }
-}
-
-#[test]
-fn a_binding_for_an_absent_module_is_accepted() {
-    let c = BarConfig::from_text("modules = [\"clock\"]\n[bindings.volume]\nright = [\"pavucontrol\"]").unwrap();
-    assert!(c.bindings.contains_key(&ModuleId::Volume));
-}
-
-#[test]
-fn binding_errors_never_quote_the_command() {
-    let e = binding_err("[bindings.volume]\nright = [\"secret-tool\", \"\\u0000\"]");
-    assert!(!e.contains("secret-tool"), "{e:?}");
-    let e = binding_err("[bindings.clock]\nright = [\"secret-tool\", \"{tab}\"]");
-    assert!(!e.contains("secret-tool"), "{e:?}");
-    assert!(e.contains("not accepted"), "{{tab}} on a tab-less module reads plainly: {e:?}");
-    // A command written as a string is an unknown verb: serde would echo it whole.
-    let e = binding_err("[bindings.volume]\nright = \"secret-tool --token\"");
-    assert!(!e.contains("secret-tool") && e.contains("open_tab"), "{e:?}");
-    let e = binding_err("[bindings.volume]\nright = [\"secret-tool\", 3]");
-    assert!(!e.contains("secret-tool") && !e.contains('3') && e.contains("string"), "{e:?}");
-}
-
-/// A binding never sleeps the machine: a suspend froze the DisplayLink dock, so `suspend`,
-/// `hibernate`, `hybrid-sleep`, `rtcwake` and `zzz` are refused as a whole word anywhere in the
-/// argv, whatever the case (a lowercase letter then a capital splits words: `HybridSleep`), and so
-/// is `systemctl` or `loginctl` then `sleep`, an option's value skipped; `systemd-inhibit`'s own
-/// `--what`, `--who` and `--why` only describe the lock it takes (keep-awake), so they are not read;
-/// the error names the key, never the command.
-#[test]
-fn bindings_refuse_the_sleep_words() {
-    for argv in [
-        "[\"systemctl\", \"suspend\"]",
-        "[\"systemctl\", \"HIBERNATE\"]",
-        "[\"loginctl\", \"Hybrid-Sleep\"]",
-        "[\"/usr/bin/suspend\"]",
-        "[\"systemctl\", \"suspend-then-hibernate\"]",
-        "[\"sh-wrapper\", \"--then=suspend\"]",
-        "[\"busctl\", \"SuspendThenHibernate\"]",
-        "[\"busctl\", \"HybridSleep\"]",
-        "[\"x\", \"hybridsleep\"]",
-        "[\"systemctl\", \"sleep\"]",
-        "[\"/run/current-system/sw/bin/loginctl\", \"--no-ask-password\", \"Sleep\"]",
-        "[\"sh\", \"-c\", \"systemctl sleep\"]",
-        "[\"rtcwake\", \"-m\", \"mem\", \"-s\", \"60\"]",
-        "[\"/usr/bin/zzz\"]",
-        "[\"sh\", \"-c\", \"ZZZ -z\"]",
-        "[\"systemctl\", \"--check-inhibitors\", \"yes\", \"sleep\"]",
-        "[\"sh\", \"-c\", \"loginctl -H host sleep\"]",
-        "[\"systemd-inhibit\", \"--what=idle\", \"systemctl\", \"suspend\"]",
-        "[\"systemd-inhibit\", \"--what=sleep\", \"systemctl\", \"--no-wall\", \"sleep\"]",
-    ] {
-        let e = binding_err(&format!("[bindings.clock]\nright = {argv}"));
-        assert!(e.contains("bindings.clock.right"), "{argv}: {e:?}");
-        assert!(!e.contains("systemctl") && !e.contains("loginctl") && !e.contains("wrapper"), "{argv}: the key only: {e:?}");
-        assert!(!e.to_lowercase().contains("suspend") && !e.to_lowercase().contains("hibernate"), "{argv}: nothing of the argv: {e:?}");
-    }
-    for argv in [
-        "[\"suspended-jobs\"]",
-        "[\"my_suspend\"]",
-        "[\"notify-send\", \"unsuspendable\"]",
-        "[\"hibernates\"]",
-        "[\"echo\", \"hibernated\"]",
-        "[\"sleep\", \"5\"]",
-        "[\"systemctl\", \"status\"]",
-        "[\"busctl\", \"mySuspended\"]",
-        "[\"systemctl\", \"--user\", \"status\"]",
-        "[\"systemctl\", \"--user\", \"restart\", \"sleep-watch\"]",
-        "[\"systemd-inhibit\", \"--what=handle-suspend-key\", \"sleep\", \"infinity\"]",
-        "[\"/run/current-system/sw/bin/systemd-inhibit\", \"--what\", \"handle-suspend-key:handle-hibernate-key\", \"--why=No suspend now\", \"--who=keep-awake\", \"cat\"]",
-        "[\"echo\", \"zzzz\"]",
-    ] {
-        assert!(BarConfig::from_text(&format!("[bindings.clock]\nright = {argv}")).is_ok(), "{argv}: not the whole word");
-    }
+    // An absent module's binding is accepted and kept, not dropped.
+    let absent = BarConfig::from_text("modules = [\"clock\"]\n[bindings.volume]\nright = [\"pavucontrol\"]").unwrap();
+    assert!(absent.bindings.contains_key(&ModuleId::Volume));
 }
 
 #[test]

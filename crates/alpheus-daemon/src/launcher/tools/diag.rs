@@ -72,11 +72,6 @@ impl Scan {
     pub fn from_label(label: &str) -> Option<Scan> {
         Scan::ALL.into_iter().find(|s| s.label() == label)
     }
-
-    /// Every scan but the sweep asks for a target.
-    pub fn asks_target(self) -> bool {
-        self != Scan::HostDiscovery
-    }
 }
 
 /// The text of the prompt of a scan that asks for a target alone.

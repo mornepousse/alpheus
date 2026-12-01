@@ -267,7 +267,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   the defaults only: a user's binding runs what the user wrote.
 - `every_user_binding_runs_as_written`: every button of every bindable module bound to an argv runs
   exactly that program and those arguments, `{tab}` and `{output}` replaced, through the executor:
-  never `sh`, never `-c`, never `dpms`. `bindings_refuse_the_sleep_words` (`config/tests.rs`): an
+  never `sh`, never `-c`, never `dpms`. `bindings_refuse_the_sleep_words` (`config/bindings/tests.rs`): an
   argv holding `suspend`, `hibernate`, `hybrid-sleep`, `rtcwake` or `zzz` as a whole word (a
   capital after a lowercase letter starts a word: `HybridSleep`), or `systemctl` or `loginctl` then
   `sleep` (an option's value skipped), is an error naming only the key; `systemd-inhibit
@@ -303,8 +303,8 @@ These are enforced by tests, so a change that breaks one fails the build.
   on a closed standard error; every line goes through its own log writer.
 - `the_panic_hook_is_installed_before_anything_else`: the hook names the thread and the place, never
   the panic's message.
-- The headless suite (`tests/headless_session.rs`) runs the real daemon against a disposable Sway
-  and fake tools for each module's behaviour, and `tests/memory.rs` holds the budgets below.
+- The headless suite (`tests/headless_session.rs` and `tests/headless_session/`) runs the real daemon against a disposable Sway
+  and fake tools for each module's behaviour, and `tests/memory.rs` with its modules in `tests/memory/` holds the budgets below.
 - The reasons are in [decisions.md](../decisions.md): "A source that is down is not a state", "A
   closed session bus is never reconnected", "UPower is the one service the daemon may start" and
   "alpheus never handles sleep or the screens' power".

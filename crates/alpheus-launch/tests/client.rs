@@ -544,136 +544,97 @@ fn quick_sends_its_word_and_exits_0() {
     }
 }
 
-/// `--calc` sends its request and exits 0 on Done; a daemon too old for it
-/// answers the unknown request: exit 3, one request.
+/// Each verb that an old daemon refuses sends its own request and exits 0 on Done.
 #[test]
-fn calc_sends_its_request_and_an_old_daemon_exits_3() {
-    let (socket, daemon) = answering("calc", Reply::Done);
-    assert_eq!(launch(&["--calc"], &socket, b""), (EXIT_OK, String::new(), String::new()));
-    assert_eq!(daemon.join().unwrap(), Request::Calc);
-    let (socket, connections, stop, daemon) =
-        replying_daemon("calc-old", Reply::Error("malformed request: unknown request \"calc\"".into()));
-    let (code, out, err) = launch(&["--calc"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{err}");
-    assert!(err.contains("--calc"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
-    assert_eq!(connections.load(Ordering::SeqCst), 1);
+fn each_verb_sends_its_request_and_exits_0_on_done() {
+    let rows = [
+        (&["--calc"][..], Request::Calc),
+        (&["--timer", "start", "25m"], Request::Timer(TimerVerb::Start(1500))),
+        (&["--windows"], Request::Windows),
+        (&["--notes"], Request::Notes),
+        (&["--kill"], Request::Kill),
+        (&["--clipboard-clear"], Request::ClipboardClear),
+        (&["--clipboard"], Request::Clipboard),
+        (&["--tools"], Request::Tools),
+        (&["--power"], Request::Power),
+        (&["--binds"], Request::Binds),
+    ];
+    for (i, (args, want)) in rows.into_iter().enumerate() {
+        let (socket, daemon) = answering(&format!("done-{i}"), Reply::Done);
+        assert_eq!(launch(args, &socket, b""), (EXIT_OK, String::new(), String::new()), "{args:?}");
+        assert_eq!(daemon.join().unwrap(), want, "{args:?}");
+    }
 }
 
-/// `--timer` sends its request and exits 0 on Done; a daemon too old for it answers
-/// the unknown request: exit 3, one request; any other error is exit 2 with its text.
-#[test]
-fn timer_sends_its_request_and_an_old_daemon_exits_3() {
-    let (socket, daemon) = answering("timer", Reply::Done);
-    assert_eq!(launch(&["--timer", "start", "25m"], &socket, b""), (EXIT_OK, String::new(), String::new()));
-    assert_eq!(daemon.join().unwrap(), Request::Timer(TimerVerb::Start(1500)));
-    let (socket, connections, stop, daemon) =
-        replying_daemon("timer-old", Reply::Error("malformed request: unknown request \"timer\"".into()));
-    let (code, out, err) = launch(&["--timer", "popup"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{err}");
-    assert!(err.contains("--timer"), "{err}");
+/// A daemon answering `refusal` to `args`: exit 3, `stderr_word` named, exactly one request (never retried
+/// without what it refused: an index printed as text, a password shown in clear).
+fn assert_refused_once(name: &str, args: &[&str], refusal: &str, stderr_word: &str) {
+    let (socket, connections, stop, daemon) = replying_daemon(name, Reply::Error(refusal.into()));
+    let (code, out, err) = launch(args, &socket, b"a\n");
+    assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{args:?} / {refusal}: {err}");
+    assert!(err.contains(stderr_word), "{args:?} / {refusal}: {err}");
     stop.store(true, Ordering::SeqCst);
     daemon.join().unwrap();
-    assert_eq!(connections.load(Ordering::SeqCst), 1);
-    let (socket, _connections, stop, daemon) = replying_daemon("timer-off", Reply::Error("the timer module is not in modules".into()));
-    let (code, out, err) = launch(&["--timer", "stop"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_ERROR, ""), "{err}");
-    assert!(err.contains("the timer module is not in modules"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
+    assert_eq!(connections.load(Ordering::SeqCst), 1, "{args:?} / {refusal}: one request, no retry");
 }
 
-/// Launcher 2: `--windows` sends its request and exits 0 on Done; a daemon too old for it answers
-/// the unknown request: exit 3, one request.
+/// A daemon too old for a verb answers the unknown request (`socket::describe` prefixes
+/// "malformed request: "): exit 3, one request, the flag in stderr. `--visible` is refused either as an
+/// unknown request or as an unknown dmenu flag, with the same outcome.
 #[test]
-fn windows_sends_its_request_and_an_old_daemon_exits_3() {
-    let (socket, daemon) = answering("windows", Reply::Done);
-    assert_eq!(launch(&["--windows"], &socket, b""), (EXIT_OK, String::new(), String::new()));
-    assert_eq!(daemon.join().unwrap(), Request::Windows);
-    let (socket, connections, stop, daemon) =
-        replying_daemon("windows-old", Reply::Error("malformed request: unknown request \"windows\"".into()));
-    let (code, out, err) = launch(&["--windows"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{err}");
-    assert!(err.contains("--windows"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
-    assert_eq!(connections.load(Ordering::SeqCst), 1);
+fn an_old_daemon_refusing_a_verb_exits_3_after_one_request() {
+    let rows = [
+        (&["--calc"][..], "malformed request: unknown request \"calc\"", "--calc"),
+        (&["--timer", "popup"], "malformed request: unknown request \"timer\"", "--timer"),
+        (&["--windows"], "malformed request: unknown request \"windows\"", "--windows"),
+        (&["--notes"], "malformed request: unknown request \"notes\"", "--notes"),
+        (&["--quick"], "malformed request: unknown request \"quick\"", "--quick"),
+        (&["--kill"], "malformed request: unknown request \"kill\"", "--kill"),
+        (&["--clipboard-clear"], "malformed request: unknown request \"clipboard-clear\"", "--clipboard-clear"),
+        (&["--tools"], "malformed request: unknown request \"tools\"", "--tools"),
+        (&["--power"], "malformed request: unknown request \"power\"", "--power"),
+        (&["--binds"], "malformed request: unknown request \"binds\"", "--binds"),
+        (&["--dmenu", "--visible", "2"], OLD_DAEMON_ERROR, "--visible"),
+        (&["--dmenu", "--visible", "2"], "malformed request: unknown dmenu flag \"visible\"", "--visible"),
+    ];
+    for (i, (args, refusal, word)) in rows.into_iter().enumerate() {
+        assert_refused_once(&format!("old-verb-{i}"), args, refusal, word);
+    }
 }
 
-/// Quick notes: `--notes` sends its request and exits 0 on Done; a daemon too old for it answers
-/// the unknown request: exit 3, one request.
+/// A daemon that knows `quick` but not one of its words: exit 3, as for any verb an older daemon
+/// refuses, one request, no retry; with no daemon at all, 3 as well.
 #[test]
-fn notes_sends_its_request_and_an_old_daemon_exits_3() {
-    let (socket, daemon) = answering("notes", Reply::Done);
-    assert_eq!(launch(&["--notes"], &socket, b""), (EXIT_OK, String::new(), String::new()));
-    assert_eq!(daemon.join().unwrap(), Request::Notes);
-    let (socket, connections, stop, daemon) =
-        replying_daemon("notes-old", Reply::Error("malformed request: unknown request \"notes\"".into()));
-    let (code, out, err) = launch(&["--notes"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{err}");
-    assert!(err.contains("--notes"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
-    assert_eq!(connections.load(Ordering::SeqCst), 1);
-}
-
-/// A daemon older than `--quick` refuses the word as an unknown request: exit 3, as for
-/// the other verbs, one request, no retry.
-#[test]
-fn an_old_daemon_refusing_quick_exits_3() {
-    let (socket, connections, stop, daemon) =
-        replying_daemon("quick-old", Reply::Error("malformed request: unknown request \"quick\"".into()));
-    let (code, out, err) = launch(&["--quick"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{err}");
-    assert!(err.contains("--quick"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
-    assert_eq!(connections.load(Ordering::SeqCst), 1);
+fn a_daemon_without_a_quick_word_exits_3() {
+    let rows = [
+        (&["--quick", "wifi"][..], "malformed request: unknown quick word \"wifi\"", "--quick wifi"),
+        (&["--quick", "bluetooth"], "malformed request: unknown quick word \"bluetooth\"", "--quick bluetooth"),
+        (&["--quick", "vpn"], "malformed request: unknown quick word \"vpn\"", "--quick vpn"),
+    ];
+    for (i, (args, refusal, word)) in rows.into_iter().enumerate() {
+        assert_refused_once(&format!("quick-word-{i}"), args, refusal, word);
+    }
     let socket = temp_socket("quick-absent");
     assert_eq!(launch(&["--quick", "sound"], &socket, b"").0, EXIT_UNREACHABLE, "no daemon: 3");
 }
 
-/// A daemon that knows `quick` but not its `wifi` word: exit 3, as for
-/// any verb an older daemon refuses, one request, no retry.
+/// Any other error a daemon answers a verb is exit 2 with its text.
 #[test]
-fn a_daemon_without_the_wifi_word_exits_3() {
-    let (socket, connections, stop, daemon) =
-        replying_daemon("quick-wifi-old", Reply::Error("malformed request: unknown quick word \"wifi\"".into()));
-    let (code, out, err) = launch(&["--quick", "wifi"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{err}");
-    assert!(err.contains("--quick wifi"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
-    assert_eq!(connections.load(Ordering::SeqCst), 1);
-}
-
-/// A daemon that knows `quick` and `wifi` but not its `bluetooth` word: exit
-/// 3, as for any verb an older daemon refuses, one request, no retry.
-#[test]
-fn a_daemon_without_the_bluetooth_word_exits_3() {
-    let (socket, connections, stop, daemon) =
-        replying_daemon("quick-bt-old", Reply::Error("malformed request: unknown quick word \"bluetooth\"".into()));
-    let (code, out, err) = launch(&["--quick", "bluetooth"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{err}");
-    assert!(err.contains("--quick bluetooth"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
-    assert_eq!(connections.load(Ordering::SeqCst), 1);
-}
-
-/// A daemon that knows `quick`, `wifi` and `bluetooth` but not its `vpn` word: exit 3, one
-/// request, no retry.
-#[test]
-fn a_daemon_without_the_vpn_word_exits_3() {
-    let (socket, connections, stop, daemon) =
-        replying_daemon("quick-vpn-old", Reply::Error("malformed request: unknown quick word \"vpn\"".into()));
-    let (code, out, err) = launch(&["--quick", "vpn"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{err}");
-    assert!(err.contains("--quick vpn"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
-    assert_eq!(connections.load(Ordering::SeqCst), 1);
+fn a_verb_refused_for_another_reason_exits_2_with_the_text() {
+    let rows = [
+        (&["--timer", "stop"][..], "the timer module is not in modules"),
+        (&["--clipboard"], "the clipboard history is off ([clipboard] enabled in bar.toml)"),
+        (&["--power"], "no session command is set ([quick] lock, logout, reboot, poweroff)"),
+        (&["--binds"], "no key bindings source for this compositor"),
+    ];
+    for (i, (args, error)) in rows.into_iter().enumerate() {
+        let (socket, _connections, stop, daemon) = replying_daemon(&format!("other-{i}"), Reply::Error(error.into()));
+        let (code, out, err) = launch(args, &socket, b"");
+        assert_eq!((code, out.as_str()), (EXIT_ERROR, ""), "{args:?}: {err}");
+        assert!(err.contains(error), "{args:?}: {err}");
+        stop.store(true, Ordering::SeqCst);
+        daemon.join().unwrap();
+    }
 }
 
 /// `--dnd toggle` with no daemon exits 3, like every verb (tools-menu falls back on 3).
@@ -742,21 +703,6 @@ fn visible_with_index_counts_empty_lines() {
     daemon.join().unwrap();
 }
 
-/// A daemon that knows `--index`/`--password` but not `--visible` refuses the word: like an older
-/// daemon, exit 3, one connection, so tools-menu falls back to fuzzel.
-#[test]
-fn a_daemon_without_visible_exits_3_without_a_retry() {
-    for (i, error) in [OLD_DAEMON_ERROR, "malformed request: unknown dmenu flag \"visible\""].into_iter().enumerate() {
-        let (socket, connections, stop, daemon) = replying_daemon(&format!("no-visible-{i}"), Reply::Error(error.into()));
-        let (code, out, err) = launch(&["--dmenu", "--visible", "2"], &socket, b"a\n");
-        assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{error}: {err}");
-        assert!(err.contains("--visible"), "{err}");
-        stop.store(true, Ordering::SeqCst);
-        daemon.join().unwrap();
-        assert_eq!(connections.load(Ordering::SeqCst), 1, "one request, no retry");
-    }
-}
-
 /// Only that refusal, only for a flagged request: anything else stays an error (2).
 #[test]
 fn other_refusals_of_a_dmenu_stay_errors() {
@@ -773,79 +719,6 @@ fn other_refusals_of_a_dmenu_stay_errors() {
         assert_eq!(code, EXIT_ERROR, "{args:?} / {error}: {err}");
         daemon.join().unwrap();
     }
-}
-
-/// `--kill` sends its request and exits 0 on Done; a daemon from before the kill list answers the
-/// unknown request: exit 3, one request, naming the flag.
-#[test]
-fn kill_sends_its_request_and_an_old_daemon_exits_3() {
-    let (socket, daemon) = answering("kill", Reply::Done);
-    assert_eq!(launch(&["--kill"], &socket, b""), (EXIT_OK, String::new(), String::new()));
-    assert_eq!(daemon.join().unwrap(), Request::Kill);
-    let (socket, connections, stop, daemon) =
-        replying_daemon("kill-old", Reply::Error("malformed request: unknown request \"kill\"".into()));
-    let (code, out, err) = launch(&["--kill"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{err}");
-    assert!(err.contains("--kill"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
-    assert_eq!(connections.load(Ordering::SeqCst), 1);
-}
-
-/// Both verbs send their request and exit 0 on Done; a daemon too old for one
-/// answers the unknown request: exit 3, one request; an error reply is exit 2 with its text.
-#[test]
-fn clipboard_clear_sends_its_request_and_an_old_daemon_exits_3() {
-    let (socket, daemon) = answering("clipboard-clear", Reply::Done);
-    assert_eq!(launch(&["--clipboard-clear"], &socket, b""), (EXIT_OK, String::new(), String::new()));
-    assert_eq!(daemon.join().unwrap(), Request::ClipboardClear);
-    let (socket, daemon) = answering("clipboard", Reply::Done);
-    assert_eq!(launch(&["--clipboard"], &socket, b""), (EXIT_OK, String::new(), String::new()));
-    assert_eq!(daemon.join().unwrap(), Request::Clipboard);
-    let (socket, connections, stop, daemon) =
-        replying_daemon("clipboard-old", Reply::Error("malformed request: unknown request \"clipboard-clear\"".into()));
-    let (code, out, err) = launch(&["--clipboard-clear"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{err}");
-    assert!(err.contains("--clipboard-clear"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
-    assert_eq!(connections.load(Ordering::SeqCst), 1);
-    let (socket, _connections, stop, daemon) =
-        replying_daemon("clipboard-off", Reply::Error("the clipboard history is off ([clipboard] enabled in bar.toml)".into()));
-    let (code, out, err) = launch(&["--clipboard"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_ERROR, ""), "{err}");
-    assert!(err.contains("the clipboard history is off"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
-}
-
-/// Both verbs send their request and exit 0 on Done; a daemon too old for one
-/// answers the unknown request: exit 3, one request; the power menu's refusal is exit 2 with its text.
-#[test]
-fn tools_and_power_send_their_requests_and_an_old_daemon_exits_3() {
-    let (socket, daemon) = answering("tools", Reply::Done);
-    assert_eq!(launch(&["--tools"], &socket, b""), (EXIT_OK, String::new(), String::new()));
-    assert_eq!(daemon.join().unwrap(), Request::Tools);
-    let (socket, daemon) = answering("power", Reply::Done);
-    assert_eq!(launch(&["--power"], &socket, b""), (EXIT_OK, String::new(), String::new()));
-    assert_eq!(daemon.join().unwrap(), Request::Power);
-    for (flag, word) in [("--tools", "tools"), ("--power", "power")] {
-        let (socket, connections, stop, daemon) =
-            replying_daemon(&format!("{word}-old"), Reply::Error(format!("malformed request: unknown request \"{word}\"")));
-        let (code, out, err) = launch(&[flag], &socket, b"");
-        assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{err}");
-        assert!(err.contains(flag), "{err}");
-        stop.store(true, Ordering::SeqCst);
-        daemon.join().unwrap();
-        assert_eq!(connections.load(Ordering::SeqCst), 1);
-    }
-    let refusal = "no session command is set ([quick] lock, logout, reboot, poweroff)";
-    let (socket, _connections, stop, daemon) = replying_daemon("power-refused", Reply::Error(refusal.into()));
-    let (code, out, err) = launch(&["--power"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_ERROR, ""), "{err}");
-    assert!(err.contains(refusal), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
 }
 
 /// Every word sends its request; `status` prints the body (exit 0, 2 when the
@@ -879,30 +752,6 @@ fn shield_verbs_send_their_request_and_map_the_answers() {
     let (code, out, err) = launch(&["--shield", "on"], &socket, b"");
     assert_eq!((code, out.as_str()), (EXIT_ERROR, ""), "{err}");
     assert!(err.contains("shield is not configured"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
-}
-
-/// `--binds` sends its request and exits 0 on Done; a daemon too old for it answers the unknown
-/// request: exit 3, one request; a compositor with no bindings source is exit 2 with its text.
-#[test]
-fn the_client_maps_binds_and_an_old_daemon_to_3() {
-    let (socket, daemon) = answering("binds", Reply::Done);
-    assert_eq!(launch(&["--binds"], &socket, b""), (EXIT_OK, String::new(), String::new()));
-    assert_eq!(daemon.join().unwrap(), Request::Binds);
-    let (socket, connections, stop, daemon) =
-        replying_daemon("binds-old", Reply::Error("malformed request: unknown request \"binds\"".into()));
-    let (code, out, err) = launch(&["--binds"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_UNREACHABLE, ""), "{err}");
-    assert!(err.contains("--binds"), "{err}");
-    stop.store(true, Ordering::SeqCst);
-    daemon.join().unwrap();
-    assert_eq!(connections.load(Ordering::SeqCst), 1);
-    let refusal = "no key bindings source for this compositor";
-    let (socket, _connections, stop, daemon) = replying_daemon("binds-refused", Reply::Error(refusal.into()));
-    let (code, out, err) = launch(&["--binds"], &socket, b"");
-    assert_eq!((code, out.as_str()), (EXIT_ERROR, ""), "{err}");
-    assert!(err.contains(refusal), "{err}");
     stop.store(true, Ordering::SeqCst);
     daemon.join().unwrap();
 }

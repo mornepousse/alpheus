@@ -1,0 +1,206 @@
+//! The quick panel following what the rest of the daemon learns: the outputs, Wi-Fi, Bluetooth,
+//! VPN, do-not-disturb and Shield details opening, and the states, scopes and answers the wiring
+//! hands the panel while one is open (`open_*`, `set_*`, `follow_*`, `*_scope`, `bt_*`).
+//!
+//! Moved out of `mod.rs`: the same bans apply (no command run, no thread, no clock, no panic).
+
+use super::*;
+
+impl Quick {
+    /// `›`, or Enter on the volume: the outputs in place of the rows, the default chosen.
+    /// With a single sink, nothing.
+    pub(super) fn open_outputs(&mut self) -> QuickAction {
+        if self.sinks.len() < 2 {
+            return QuickAction::Nothing;
+        }
+        self.detail = true;
+        self.sink = default_sink(&self.sinks);
+        self.top = 0;
+        QuickAction::Redraw
+    }
+
+    /// Enter, →, or a click on the Wi-Fi row: its detail in place of the rows.
+    pub(super) fn open_wifi(&mut self) -> QuickAction {
+        if !self.wifi.shows() {
+            return QuickAction::Nothing;
+        }
+        self.detail = false;
+        self.top = 0;
+        self.wifi.open_detail()
+    }
+
+    /// The D-Bus thread's Wi-Fi state, while open (`app.rs`, `quick_take`). Asked for from the
+    /// network module or `--quick wifi`, the first state with a device selects the row and opens the
+    /// detail.
+    pub fn set_wifi(&mut self, state: Option<WifiState>, now: Instant) -> WifiNews {
+        let (action, failed) = self.wifi.set_state(state, now);
+        WifiNews { action: self.spend_wifi_focus().unwrap_or(action), failed }
+    }
+
+    /// The focus asked at open, spent on the first state with a device: the row
+    /// selected and the detail opened (its action). A state without one keeps it
+    /// (NetworkManager not read yet is no reason to give up); the user's first key, click or
+    /// wheel notch drops it (the panel never jumps under them).
+    fn spend_wifi_focus(&mut self) -> Option<QuickAction> {
+        // `std::mem::take` reads the flag and leaves `false` behind in one step, so the focus is
+        // spent at most once. It runs only when the row shows (`&&` stops at the first `false`).
+        if !(self.wifi.shows() && std::mem::take(&mut self.wifi.focus_pending)) {
+            return None;
+        }
+        self.selected = Row::Wifi;
+        Some(self.open_wifi())
+    }
+
+    /// A followed attempt was just taken back with the state it saw (`app.rs`, `resumed`): the
+    /// focus asked at open spent on that state, since none is coming. None: nothing to open.
+    pub fn resumed_wifi_focus(&mut self) -> Option<QuickAction> {
+        self.wifi.state.as_ref()?;
+        self.spend_wifi_focus()
+    }
+
+    /// The D-Bus thread's Wi-Fi state for the open panel (`app.rs`, `quick_take`): `set_wifi`, then
+    /// fitted. The window follows the selection only when the state moved it (a reorder, the detail opened),
+    /// never undoing a wheel scroll on a mere strength change.
+    pub fn follow_wifi(&mut self, live: &Live, state: Option<WifiState>, now: Instant) -> WifiNews {
+        let news = self.set_wifi(state, now);
+        self.follow_selection(live);
+        news
+    }
+
+    /// Fitted after a list's new state; the window moves only when the selected line did.
+    fn follow_selection(&mut self, live: &Live) {
+        self.fit(live);
+        let all = lines(live, self);
+        let at = self.selected_line(&all);
+        if at != self.kept_at {
+            self.keep_visible(at, all.len());
+        }
+    }
+
+    /// What the D-Bus thread is to read while the panel is open.
+    pub fn wifi_scope(&self) -> WifiScope {
+        self.wifi.scope()
+    }
+
+    /// Enter, →, or a click on the Bluetooth row: its detail in place of
+    /// the rows, discovery started on a powered adapter.
+    pub(super) fn open_bt(&mut self, live: &Live) -> QuickAction {
+        if !present(Row::Bluetooth, live, self) {
+            return QuickAction::Nothing;
+        }
+        self.detail = false;
+        self.wifi.close_detail();
+        self.top = 0;
+        self.bt.open_detail()
+    }
+
+    /// Enter, →, or a click on the VPN row: its detail in place of the rows.
+    pub(super) fn open_vpn(&mut self, live: &Live) -> QuickAction {
+        if !present(Row::Vpn, live, self) {
+            return QuickAction::Nothing;
+        }
+        self.detail = false;
+        self.wifi.close_detail();
+        self.top = 0;
+        self.vpn.open_detail()
+    }
+
+    /// The D-Bus thread's VPN state, while open (`app.rs`, `quick_take`). Asked for by `--quick vpn`,
+    /// the first state with a profile selects the row and opens the detail. Returns why a connection failed,
+    /// for the log (`WifiNews`' shape, no action: nothing is cleaned up).
+    pub fn set_vpn(&mut self, state: Option<VpnState>, now: Instant) -> WifiNews {
+        let failed = self.vpn.set_state(state, now);
+        let action = if self.vpn.shows() && std::mem::take(&mut self.vpn.focus_pending) {
+            self.selected = Row::Vpn;
+            self.detail = false;
+            self.wifi.close_detail();
+            self.top = 0;
+            self.vpn.open_detail()
+        } else {
+            QuickAction::Redraw
+        };
+        WifiNews { action, failed }
+    }
+
+    /// `set_vpn`, then fitted; the window follows the selection only when the state moved it (as
+    /// `follow_wifi`).
+    pub fn follow_vpn(&mut self, live: &Live, state: Option<VpnState>, now: Instant) -> WifiNews {
+        let news = self.set_vpn(state, now);
+        self.follow_selection(live);
+        news
+    }
+
+    /// What the D-Bus thread is to read for the VPNs while the panel is open.
+    pub fn vpn_scope(&self) -> VpnScope {
+        self.vpn.scope()
+    }
+
+    /// Enter, →, or a press on the switch of the do-not-disturb row: its detail in place of the rows.
+    pub(super) fn open_dnd(&mut self, live: &Live) -> QuickAction {
+        if !present(Row::Dnd, live, self) {
+            return QuickAction::Nothing;
+        }
+        self.detail = false;
+        self.top = 0;
+        self.dnd.open(live);
+        QuickAction::Redraw
+    }
+
+    /// Enter, →, or a click on the Shield row: its detail in place of the rows, a
+    /// read of the blocked devices asked for while the mode is on. Nothing when `blocked` is `[]`.
+    pub fn open_shield(&mut self, live: &Live) -> QuickAction {
+        let (Some(view), true) = (live.shield, present(Row::Shield, live, self)) else { return QuickAction::Nothing };
+        self.detail = false;
+        self.wifi.close_detail();
+        self.vpn.close_detail();
+        self.dnd.open = false;
+        self.top = 0;
+        self.shield.open_detail(&view)
+    }
+
+    /// A detail the Shield's cannot replace in place is open: the Bluetooth one carries orders for the
+    /// acting connection and the Wi-Fi one a password field, so the wiring closes the whole panel through
+    /// its proper path before opening the Shield's (the VPN and do-not-disturb details close in place).
+    pub fn other_detail_open(&self) -> bool {
+        self.bt.open || self.wifi.open
+    }
+
+    /// The acting connection's answer to `call` (`Bt::answered`), then fitted; the log line, if any.
+    pub fn bt_answered(&mut self, call: &ActCall, result: Result<(), ActError>, now: Instant) -> (QuickAction, Option<String>) {
+        let r = self.bt.answered(call, result, now);
+        self.bt.fit();
+        r
+    }
+
+    /// One of BlueZ's agent requests (`Bt::agent`), then fitted; a code question cancels a pending
+    /// `Forget?`.
+    pub fn bt_agent(&mut self, id: AgentId, request: AgentRequest, now: Instant) -> QuickAction {
+        let a = self.bt.agent(id, request, now);
+        if matches!(self.bt.code, Some(Code::Question { .. })) && matches!(self.confirm, Some((Question::Forget(_), _))) {
+            self.confirm = None;
+        }
+        self.bt.fit();
+        a
+    }
+
+    /// The panel closing: a pending `Forget?` dropped, then `Bt::leaving`'s orders.
+    pub fn bt_leaving(&mut self) -> Vec<BtOrder> {
+        if matches!(self.confirm, Some((Question::Forget(_), _))) {
+            self.confirm = None;
+        }
+        self.bt.leaving()
+    }
+
+    /// The D-Bus thread's Bluetooth view for the open panel (`Bt::set_view`), then fitted: the
+    /// selection back on the row when the detail closed under it; the window follows the selection
+    /// only when it moved (as `follow_wifi`).
+    pub fn follow_bt(&mut self, live: &Live, view: Option<BtView>, now: Instant) -> QuickAction {
+        let was_open = self.bt.open;
+        let action = self.bt.set_view(view, now);
+        if was_open && !self.bt.open {
+            self.back_on(Row::Bluetooth);
+        }
+        self.follow_selection(live);
+        action
+    }
+}

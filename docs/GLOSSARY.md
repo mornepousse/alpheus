@@ -14,7 +14,7 @@ block of their own.
 
 ### Budget test
 
-A test in `crates/alpheus-daemon/tests/memory.rs` that starts the real daemon and asserts a memory
+A test in `crates/alpheus-daemon/tests/memory.rs` or its modules in `tests/memory/` that starts the real daemon and asserts a memory
 or wake-up bound; it refuses a debug build, so it is run in release (see
 [`measurements.md`](measurements.md)).
 
@@ -48,7 +48,7 @@ domain.
 ### Executor
 
 The `Executor` trait in `alpheus-common/src/exec.rs`, the only way alpheus starts an external
-program: `SystemExecutor` in production, `FakeExecutor` in tests, and `NonBlocking` in the daemon,
+program: `SystemExecutor` (`exec/system.rs`) in production, `FakeExecutor` in tests, and `NonBlocking` in the daemon,
 which refuses the call that would block the event loop.
 
 ### Feed

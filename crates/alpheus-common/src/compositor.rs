@@ -29,6 +29,17 @@ impl Compositor {
             Compositor::Hyprland { directory } => directory.join(".socket.sock"),
         }
     }
+
+    /// Its name and the environment variable that named it: the daemon's start line and the
+    /// control center's diagnostics both say this, niri spelt as its project spells it.
+    pub fn name(&self) -> (&'static str, &'static str) {
+        match self {
+            Compositor::Sway { .. } => ("Sway", "SWAYSOCK"),
+            Compositor::Hyprland { .. } => ("Hyprland", "HYPRLAND_INSTANCE_SIGNATURE"),
+            Compositor::Mango { .. } => ("Mango", "MANGO_INSTANCE_SIGNATURE"),
+            Compositor::Niri { .. } => ("niri", "NIRI_SOCKET"),
+        }
+    }
 }
 
 /// The four variables, in detection order.

@@ -94,11 +94,12 @@ The segment is what the module draws in the bar: `segments::timer(chip, module_c
 
 ## 5. Configuration keys
 
-- `src/config.rs`: a struct for the section (`TimerConfig`, with `#[serde(default,
-  deny_unknown_fields)]` and a `Default`), a field on `Raw` (the file as parsed) and on
+- `src/config/timer.rs` (one file per section under `src/config/`): a struct for the section (`TimerConfig`, with `#[serde(default,
+  deny_unknown_fields)]` and a `Default`), a line in the `raw!` key list of `config.rs` (the file as parsed) and a field on
   `BarConfig`, and a check function called while loading (`check_timer`: every length 1 to 180,
   `rounds` 1 to 12, a non-blank sound program). An invalid value is refused with a message, never
-  silently clamped. Tests: `timer_defaults_and_bounds` in `src/config/tests.rs`.
+  silently clamped. Tests: `timer_defaults_and_bounds` in `src/config/tests.rs`, and a row or two in
+  `tests/config_errors.rs` (an unknown key, a wrong type) so the section's error words are pinned.
 - The header comment of `config.rs` lists every key with its default; add yours there.
 - `docs/configuration.md`: a table for the section (`### [timer]`) with key, type, default, bounds
   and meaning, and a link to the feature page. Every default in that table comes from the code,
@@ -156,8 +157,8 @@ A module popup is three small additions (then fill in the row's `popup` field):
 
 `alpheus-launch --timer ...` reaches the daemon through the launcher's socket:
 
-- `crates/alpheus-common/src/launcher_ipc.rs`: `Request::Timer(TimerVerb)`, its wire line
-  (`alpheus-launcher/1 timer start <secs>`), and the parser.
+- `crates/alpheus-common/src/launcher_ipc.rs`: `Request::Timer(TimerVerb)` and its wire line
+  (`alpheus-launcher/1 timer start <secs>`); `launcher_ipc/verbs.rs`: `TimerVerb` and its parser.
 - `crates/alpheus-launch/src/lib.rs`: the flag (`"--timer" => ...`, `timer_arg`) and the usage text;
   `parse_timer_duration` reads `90s`, `25m`, `1h30m`.
 - **The old-daemon exit.** A daemon from before the verb answers it with an "unknown request"
@@ -166,7 +167,7 @@ A module popup is three small additions (then fill in the row's `popup` field):
   arm there and, for a verb with several words, a table of refusals (the timer's is `OLD_TIMER`;
   `OLD_QUICK` and `OLD_CLIPBOARD` are the others), and adds the verb to the exit-3 sentence of the
   help text. Its tests: `a_daemon_without_timer_is_too_old` (`src/lib.rs`) and
-  `timer_sends_its_request_and_an_old_daemon_exits_3` (`crates/alpheus-launch/tests/client.rs`).
+  `an_old_daemon_refusing_a_verb_exits_3_after_one_request` (`crates/alpheus-launch/tests/client.rs`).
 - `src/launcher/socket_glue.rs`: `Route::Timer` sends the request to `App::timer_verb`
   (`src/timer/app.rs`), answered before the launcher's own guard. The reply is an error when the
   module is not in `modules` (a headless test, `timer_verbs_need_the_module`).
@@ -206,9 +207,10 @@ a call proves nothing to them either way.
 
 ## 10. A headless test
 
-`tests/headless_session.rs` runs the real daemon on a headless Sway, a private D-Bus and fake
+`tests/headless_session.rs` and its modules in `tests/headless_session/` (one per feature, helpers in
+`shared.rs`) run the real daemon on a headless Sway, a private D-Bus and fake
 peers, in the isolated harness; those tests are `#[ignore]`d and run with `--ignored`. The timer's
-are named `timer_*`, with a shared helper `timer_daemon`:
+are named `timer_*` (`timer::`), with a shared helper `timer_daemon`:
 
 - `timer_a_click_opens_the_popup_and_enter_starts_a_countdown`: click the chip, press Enter, read
   the log line `timer: countdown started (10 min)`;
@@ -220,7 +222,7 @@ the daemon against your own session.
 
 ## 11. The memory test and the rest wake-up test
 
-A module that costs memory or wakes the loop must prove it in `tests/memory.rs`, release builds
+A module that costs memory or wakes the loop must prove it in `tests/memory.rs` or a module of `tests/memory/`, release builds
 only (`require_release`):
 
 - `timer_pss_idle_running_and_popup`: the idle chip's cost against the same bar without it, a
@@ -273,13 +275,13 @@ anything.
 | row in `MODULES`, `Needs`, `tab` | `src/modules.rs` | `one_row_per_module_in_variant_order`, `names_are_the_bar_toml_spelling` |
 | `REMOVAL` | `src/layout.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
 | segment | `src/segments.rs` (`timer`) | `src/segments/tests.rs` |
-| config keys | `src/config.rs` (`TimerConfig`) | `timer_defaults_and_bounds` |
+| config keys | `src/config/timer.rs` (`TimerConfig`) | `timer_defaults_and_bounds` |
 | glue, its `App` field | `src/timer/app.rs`, `src/wayland.rs` | `src/timer/app/tests.rs` |
 | clock tick, start | `src/startup.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `src/actions.rs` (`timer_middle`) | `src/actions/tests.rs` |
 | popup | `src/timer/popup.rs`, `src/popup.rs` | `one_popup_row_per_variant_in_variant_order` |
-| verb | `launcher_ipc.rs`, `alpheus-launch/src/lib.rs`, `socket_glue.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
+| verb | `launcher_ipc.rs`, `launcher_ipc/verbs.rs`, `alpheus-launch/src/lib.rs`, `socket_glue.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
 | guardrails | `tests/guardrails.rs` | the ones named in step 9 |
-| headless | `tests/headless_session.rs` | `timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |
-| memory, rest | `tests/memory.rs` | `timer_pss_idle_running_and_popup`, `at_rest_no_wakeups_with_the_timer_idle_or_paused` |
+| headless | `tests/headless_session/timer.rs` | `timer::timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |
+| memory, rest | `tests/memory.rs` (the timer's stay in the root) | `timer_pss_idle_running_and_popup`, `at_rest_no_wakeups_with_the_timer_idle_or_paused` |
 | documents | `docs/features/timer.md`, `decisions.md`, `comparison.md`, `configuration.md` | `lychee` |

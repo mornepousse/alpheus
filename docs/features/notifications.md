@@ -81,7 +81,7 @@ do-not-disturb on; a rule that mutes a flood is bounded only by the history's ow
 
 ## Configuration
 
-`[notifications]` in `bar.toml` (the struct is `NotificationsConfig` in `config.rs`); the server takes
+`[notifications]` in `bar.toml` (the struct is `NotificationsConfig` in `config/notify.rs`); the server takes
 it when it starts, so a change takes effect when `alpheus-demon` restarts (bar.toml is read once at start). Unknown keys are
 refused.
 
@@ -125,8 +125,7 @@ A `modules` list of your own needs `"notifications"` for the bell and the server
 
 Files in `crates/alpheus-daemon/src/notify/`, and the parts of other files that carry it:
 
-- `mod.rs`: the pure model. The cleaners (`app_text`, `summary_text`, `body_text`, `hint_text`,
-  `action`, `strip_markup`), `Incoming` (what a call gives), `Entry` (what the bubbles and the panel
+- `mod.rs`: the pure model. `Incoming` (what a call gives), `Entry` (what the bubbles and the panel
   see) and `Center`: ids, tags and revisions, `notify`, `close`, `invoke`, `expire`, `next_expiry`,
   `bubbles`, `history`, the token buckets, the rules and the unread count. The tests are in `tests.rs`.
 - `app.rs`: the wiring on the daemon's state. `start_notifications` picks where the server lives,
@@ -136,6 +135,7 @@ Files in `crates/alpheus-daemon/src/notify/`, and the parts of other files that 
 - `dnd.rs`: do-not-disturb as a pure model (`Dnd`, the three forms of the state file).
 - `battery_alert.rs`: the alerts as a pure model (`BatteryAlerts`, `incoming`).
 - `bubbles.rs`: the pure layout of the bubbles (rows, spans, the hit map, the click rule).
+- `text.rs`: the text rules, the caps, the markup, the cleaners, the glyph of a category.
 - `bubbles_surface.rs`: the layer surface, its buffers, the pointer and the expiry timer.
 - `panel.rs` and `panel_app.rs`: the panel's pure rows, selection and keys, and its wiring.
 - Elsewhere: `session_bus/notifications.rs` (the server's D-Bus side), `session_bus/codec.rs` (decoding
@@ -169,14 +169,14 @@ on or off changed, repaints the quick panel's row and moves the timer. A state r
 
 ## Rules it keeps
 
-- `the_notification_server_has_no_panicking_path`: `notify/mod.rs` (the model), the server's consumer
+- `the_notification_server_has_no_panicking_path`: `notify/mod.rs` (the model), `notify/text.rs`, the server's consumer
   (`session_bus/notifications.rs`), `notify/app.rs`, `notify/dnd.rs`, `notify/bubbles.rs`,
   `notify/bubbles_surface.rs`, `notify/panel.rs`, `notify/panel_app.rs`, `state_file.rs`,
-  `session_bus/codec.rs` and the signal builders of `session_bus/bus.rs` hold no `.unwrap()`, `.expect(`
+  `session_bus/codec.rs`, `session_bus/codec/menu.rs`, `session_bus/codec/signal.rs` and the signal builders of `session_bus/bus.rs` hold no `.unwrap()`, `.expect(`
   or `panic!(` in their production code (everything but the items after `#[cfg(test)]`).
-- `the_notification_rules_log_nothing`: `notify/mod.rs` writes no log line, so a rule never names an app
+- `the_notification_rules_log_nothing`: `notify/mod.rs` and `notify/text.rs` write no log line, so a rule never names an app
   or a text.
-- `the_tray_spawns_no_thread`: `notify/mod.rs`, `app.rs`, `dnd.rs`, `battery_alert.rs`, `bubbles.rs`,
+- `the_tray_spawns_no_thread`: `notify/mod.rs`, `notify/text.rs`, `app.rs`, `dnd.rs`, `battery_alert.rs`, `bubbles.rs`,
   `bubbles_surface.rs` and `panel.rs` start no thread and run no command (`panel_app.rs` is not on its
   list).
 - `every_dnd_change_goes_through_dnd_apply`, `the_dnd_tick_fires_before_checking` and

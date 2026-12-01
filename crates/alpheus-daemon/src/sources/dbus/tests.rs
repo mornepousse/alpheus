@@ -191,23 +191,19 @@ fn prepare_for_sleep(arg0: &str) -> Signal {
 }
 
 #[test]
-fn resume_from_sleep_re_reads_every_shown_domain() {
-    let mut bus = FakeBus::workstation();
-    bus.script = VecDeque::from([(prepare_for_sleep("false"), wifi_primary as fn(&mut FakeBus))]);
-    let (seen, r) = run(&mut bus);
-    assert_eq!(r.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
-    assert_eq!(seen.len(), 2, "initial state + one publication for the resume");
-    assert!(matches!(&seen[1].network, Some(NetState::Online { link: Link::Wifi, .. })), "re-read after resume: {:?}", seen[1]);
-    assert_eq!(seen[1].battery, Some(workstation_battery()), "every domain re-read, not only the one NetworkManager changed");
-}
-
-#[test]
-fn going_to_sleep_re_reads_nothing() {
-    let mut bus = FakeBus::workstation();
-    bus.script = VecDeque::from([(prepare_for_sleep("true"), wifi_primary as fn(&mut FakeBus))]);
-    let (seen, r) = run(&mut bus);
-    assert_eq!(r.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
-    assert_eq!(seen.len(), 1, "PrepareForSleep(true): not a wake, no re-read");
+fn only_waking_from_sleep_re_reads_every_shown_domain() {
+    // PrepareForSleep(false) is the resume, (true) the going down.
+    for (arg0, publications) in [("false", 2), ("true", 1)] {
+        let mut bus = FakeBus::workstation();
+        bus.script = VecDeque::from([(prepare_for_sleep(arg0), wifi_primary as fn(&mut FakeBus))]);
+        let (seen, r) = run(&mut bus);
+        assert_eq!(r.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
+        assert_eq!(seen.len(), publications, "PrepareForSleep({arg0}): initial state, plus one publication for a resume only");
+        if arg0 == "false" {
+            assert!(matches!(&seen[1].network, Some(NetState::Online { link: Link::Wifi, .. })), "re-read after resume: {:?}", seen[1]);
+            assert_eq!(seen[1].battery, Some(workstation_battery()), "every domain re-read, not only the one NetworkManager changed");
+        }
+    }
 }
 
 #[test]
@@ -650,10 +646,14 @@ fn a_device_connecting_in_the_detail_reaches_the_bar_and_the_panel() {
 }
 
 #[test]
-fn messages_has_six_and_bt_none_when_down() {
+fn messages_has_eight_and_the_panels_are_none_when_down() {
+    assert_eq!(messages(None).len(), 8);
     assert_eq!(messages(None)[5], Msg::Bt { open: None, state: None });
-    let s = SystemState { bt: Some(BtView::default()), bt_open: 4, ..SystemState::default() };
-    assert_eq!(messages(Some(s))[5], Msg::Bt { open: Some(4), state: Some(BtView::default()) });
+    assert_eq!(messages(None)[6], Msg::Vpn { open: None, state: None });
+    let bt = SystemState { bt: Some(BtView::default()), bt_open: 4, ..SystemState::default() };
+    assert_eq!(messages(Some(bt))[5], Msg::Bt { open: Some(4), state: Some(BtView::default()) });
+    let vpn = SystemState { vpn: Some(VpnState::default()), vpn_open: 3, ..SystemState::default() };
+    assert_eq!(messages(Some(vpn))[6], Msg::Vpn { open: Some(3), state: Some(VpnState::default()) });
 }
 
 #[test]
@@ -964,40 +964,90 @@ fn clock(step: std::time::Duration) -> impl FnMut() -> Instant {
     }
 }
 
+/// What the supervisor publishes while it backs off after an outage (the first two publications
+/// are the session's own, then the backoff's "down" value): a tagged domain failure keeps the
+/// others' last published value showing, the bus itself going away blanks everything. Two scripted
+/// sessions, then two over the real `session` with a `FakeBus`.
 #[test]
-fn a_domain_outage_blanks_only_that_domain_during_the_backoff() {
-    // I2, review: a tagged domain failure keeps the others' last
-    // published value showing during the backoff delay.
-    let sends = RefCell::new(Vec::new());
-    let shown = SystemState {
+fn an_outage_blanks_only_what_it_covers_during_the_backoff() {
+    type Session = Box<dyn FnMut(&mut dyn FnMut(SystemState) -> bool) -> io::Result<()>>;
+    type Check = Box<dyn Fn(&SystemState)>;
+    let shown = |bluetooth| SystemState {
         network: Some(NetState::Offline),
-        bluetooth: None,
+        bluetooth,
         battery: Some(PowerState::default()),
-        power: None,
-        units: None,
-        wifi: None,
-        wifi_open: 0,
-        bt: None,
-        bt_open: 0,
-        vpn: None,
-        vpn_open: 0,
+        ..SystemState::default()
     };
-    run_supervised(
-        |publish: &mut dyn FnMut(SystemState) -> bool| {
-            publish(shown.clone());
-            Err(tag(io::Error::other("wedged"), Outage::Domain(Domain::Bluetooth)))
-        },
-        &|v: Option<SystemState>| {
-            sends.borrow_mut().push(v);
-            sends.borrow().len() < 2
-        },
-        |_| {},
-        clock(Duration::ZERO),
-        |_| {},
-    );
-    let seen = sends.borrow();
-    assert_eq!(seen[0], Some(shown.clone()), "the initial publish: bluetooth already \"–\"");
-    assert_eq!(seen[1], seen[0], "the backoff \"down\" value: the same state, not a full blank");
+    let scripted = |state: SystemState, error: fn() -> io::Error| -> Session {
+        Box::new(move |publish: &mut dyn FnMut(SystemState) -> bool| {
+            publish(state.clone());
+            Err(error())
+        })
+    };
+    // BlueZ's GetManagedObjects always times out, or the bus is already gone at the first signal
+    // (an empty script ends the session: a real bus going away, untagged).
+    let real = |wedged: bool| -> Session {
+        Box::new(move |publish: &mut dyn FnMut(SystemState) -> bool| {
+            let mut bus = FakeBus::workstation();
+            if wedged {
+                bus.failing.insert("/".into());
+            }
+            plain_session(
+                &mut bus,
+                &DOMAINS,
+                &mut DomainLog::default(),
+                &WifiTap::default(),
+                &BtTap::default(),
+                &VpnTap::default(),
+                publish,
+            )
+        })
+    };
+    let initially = |state: SystemState| -> Check { Box::new(move |s| assert_eq!(*s, state)) };
+    // (what, the session, a check of its initial publication, whether the backoff blanks everything)
+    let rows: [(&str, Session, Check, bool); 4] = [
+        (
+            "a bluetooth domain outage",
+            scripted(shown(None), || tag(io::Error::other("wedged"), Outage::Domain(Domain::Bluetooth))),
+            initially(shown(None)),
+            false,
+        ),
+        (
+            "a bus outage",
+            scripted(shown(Some(BtState::Absent)), || io::Error::new(io::ErrorKind::UnexpectedEof, "system bus closed")),
+            initially(shown(Some(BtState::Absent))),
+            true,
+        ),
+        (
+            "a wedged BlueZ",
+            real(true),
+            Box::new(|s| {
+                assert_eq!(s.bluetooth, None, "BlueZ wedged: \"–\"");
+                assert_eq!(s.network, Some(workstation_network()), "network still shown");
+                assert_eq!(s.battery, Some(workstation_battery()), "battery still shown");
+            }),
+            false,
+        ),
+        ("the bus lost after good reads", real(false), Box::new(|_| {}), true),
+    ];
+    for (what, session, check, blank) in rows {
+        let sends = RefCell::new(Vec::new());
+        run_supervised(
+            session,
+            &|v: Option<SystemState>| {
+                sends.borrow_mut().push(v);
+                sends.borrow().len() < 2
+            },
+            |_| {},
+            clock(Duration::ZERO),
+            |_| {},
+        );
+        let seen = sends.borrow();
+        let initial = seen[0].clone().unwrap_or_else(|| panic!("{what}: no initial state published"));
+        check(&initial);
+        let backoff = if blank { None } else { Some(initial) };
+        assert_eq!(seen[1], backoff, "{what}: the backoff value {}", if blank { "is \"–\" everywhere" } else { "keeps the others shown" });
+    }
 }
 
 /// A session that panics is an outage like an `Err`, and its one line says "panic" and nothing the
@@ -1098,40 +1148,6 @@ fn a_network_outage_resends_no_vpn() {
     }
 }
 
-#[test]
-fn a_bus_outage_blanks_everything_during_the_backoff() {
-    let sends = RefCell::new(Vec::new());
-    let shown = SystemState {
-        network: Some(NetState::Offline),
-        bluetooth: Some(BtState::Absent),
-        battery: Some(PowerState::default()),
-        power: None,
-        units: None,
-        wifi: None,
-        wifi_open: 0,
-        bt: None,
-        bt_open: 0,
-        vpn: None,
-        vpn_open: 0,
-    };
-    run_supervised(
-        |publish: &mut dyn FnMut(SystemState) -> bool| {
-            publish(shown.clone());
-            Err(io::Error::new(io::ErrorKind::UnexpectedEof, "system bus closed"))
-        },
-        &|v: Option<SystemState>| {
-            sends.borrow_mut().push(v);
-            sends.borrow().len() < 2
-        },
-        |_| {},
-        clock(Duration::ZERO),
-        |_| {},
-    );
-    let seen = sends.borrow();
-    assert_eq!(seen[0], Some(shown));
-    assert_eq!(seen[1], None, "the bus itself gone: \"–\" everywhere, untagged errors default to it");
-}
-
 /// A single domain's own read
 /// failing because the BUS went away mid-call (`UnexpectedEof`, as
 /// `dbusrs_bus::error` maps `Disconnected`) must be tagged `Outage::Bus`,
@@ -1163,73 +1179,6 @@ fn a_bus_outage_later_in_read_all_overrides_an_earlier_domain_outage() {
     let e = read_all(&mut bus, &DOMAINS, &mut s, &mut DomainLog::default(), &mut false).expect("both reads failed");
     assert_eq!(e.kind(), io::ErrorKind::UnexpectedEof);
     assert_eq!(outage_of(&e), Outage::Bus, "the later bus outage must win over the earlier domain one");
-}
-
-#[test]
-fn a_wedged_bluez_leaves_network_and_battery_shown_while_bluetooth_shows_dash() {
-    // Through the real `session` and
-    // a `FakeBus`: BlueZ's GetManagedObjects always times out.
-    let sends = RefCell::new(Vec::new());
-    let domains = DOMAINS;
-    run_supervised(
-        |publish: &mut dyn FnMut(SystemState) -> bool| {
-            let mut bus = FakeBus::workstation();
-            bus.failing.insert("/".into());
-            plain_session(
-                &mut bus,
-                &domains,
-                &mut DomainLog::default(),
-                &WifiTap::default(),
-                &BtTap::default(),
-                &VpnTap::default(),
-                publish,
-            )
-        },
-        &|v: Option<SystemState>| {
-            sends.borrow_mut().push(v);
-            sends.borrow().len() < 2
-        },
-        |_| {},
-        clock(Duration::ZERO),
-        |_| {},
-    );
-    let seen = sends.borrow();
-    let initial = seen[0].clone().expect("an initial state, even with bluetooth down");
-    assert_eq!(initial.bluetooth, None, "BlueZ wedged: \"–\"");
-    assert_eq!(initial.network, Some(workstation_network()), "network still shown");
-    assert_eq!(initial.battery, Some(workstation_battery()), "battery still shown");
-    assert_eq!(seen[1], seen[0], "the backoff \"down\" value keeps them shown too");
-}
-
-#[test]
-fn bus_loss_blanks_everything_even_after_good_reads() {
-    let sends = RefCell::new(Vec::new());
-    let domains = DOMAINS;
-    run_supervised(
-        // An empty script: the next (and only) call to `next_signal`
-        // ends the session — a real bus going away, untagged.
-        |publish: &mut dyn FnMut(SystemState) -> bool| {
-            plain_session(
-                &mut FakeBus::workstation(),
-                &domains,
-                &mut DomainLog::default(),
-                &WifiTap::default(),
-                &BtTap::default(),
-                &VpnTap::default(),
-                publish,
-            )
-        },
-        &|v: Option<SystemState>| {
-            sends.borrow_mut().push(v);
-            sends.borrow().len() < 2
-        },
-        |_| {},
-        clock(Duration::ZERO),
-        |_| {},
-    );
-    let seen = sends.borrow();
-    assert!(seen[0].is_some(), "the initial state published fine");
-    assert_eq!(seen[1], None, "the bus itself gone: \"–\" everywhere, not just the last domain touched");
 }
 
 #[test]
@@ -1366,14 +1315,6 @@ fn a_vpn_close_and_reopen_read_as_one_poke_is_a_new_open() {
     assert_eq!(calls_of(&bus, "ListConnections "), 2, "listed again: {:?}", bus.calls);
 }
 
-#[test]
-fn messages_has_eight_and_vpn_none_when_down() {
-    assert_eq!(messages(None).len(), 8);
-    assert_eq!(messages(None)[6], Msg::Vpn { open: None, state: None });
-    let s = SystemState { vpn: Some(VpnState::default()), vpn_open: 3, ..SystemState::default() };
-    assert_eq!(messages(Some(s))[6], Msg::Vpn { open: Some(3), state: Some(VpnState::default()) });
-}
-
 fn vpn_dropped(b: &mut FakeBus) {
     b.set_actives(&[10, 9, 3, 2]);
 }
@@ -1391,58 +1332,50 @@ fn the_network_domains_reread_refreshes_the_open_vpn() {
     assert_eq!(actives, [None, Some(3), Some(2)], "{seen:?}");
 }
 
-/// A network signal with the VPN tap Closed: the network domain re-reads as it always does, and
-/// the VPN reader asks NetworkManager nothing (no list, no settings, no active connection's
-/// properties beyond what the domain's own link read takes).
+/// A network signal with the VPN tap closed: the network domain re-reads as it always does, and the
+/// VPN reader asks NetworkManager nothing (no list, no settings, no active connection's properties
+/// beyond what the domain's own link read takes). Two closers: never opened, and opened at the row
+/// then closed (a later signal reads only the domain's own, the root and each active connection
+/// once, never the VPN reader's again).
 #[test]
 fn a_network_signal_with_the_vpn_tap_closed_calls_no_vpn() {
-    let mut bus = vpn::tests::vpn_bus();
     let state = with_names(
         signal("/org/freedesktop/NetworkManager/ActiveConnection/20", PROPERTIES, "PropertiesChanged", Some(network::ACTIVE)),
         &["State"],
     );
-    let steps: [Step; 1] = [(state, vpn_up)];
-    bus.script = VecDeque::from(steps);
-    let (seen, _) = run(&mut bus);
-    assert!(seen.iter().all(|s| s.vpn.is_none()), "{seen:?}");
-    assert_eq!(calls_of(&bus, "ListConnections "), 0, "{:?}", bus.calls);
-    assert_eq!(calls_of(&bus, "GetSettings "), 0, "{:?}", bus.calls);
-    // The domain reads each active connection once at the start and once after the signal; a VPN
-    // reading would add more.
-    for n in [10, 9, 3, 2, 20] {
-        let path = format!("/org/freedesktop/NetworkManager/ActiveConnection/{n} ");
-        let reads = bus.calls.iter().filter(|c| c.starts_with("GetAll ") && c.contains(&path)).count();
-        assert_eq!(reads, 2, "active connection {n}: {:?}", bus.calls);
+    // (steps, no vpn in every publication or only the last, reads of each active connection, root reads)
+    let closers: [(&[Step], bool, usize, Option<usize>); 2] = [
+        // The domain reads each active connection once at the start and once after the signal; a VPN
+        // reading would add more.
+        (&[(state.clone(), vpn_up)], true, 2, None),
+        (&[(Signal::poke(), vpn_row), (Signal::poke(), vpn_closed), (state, forget_the_calls_then_vpn_up)], false, 1, Some(1)),
+    ];
+    for (steps, every, reads, root_reads) in closers {
+        let mut bus = vpn::tests::vpn_bus();
+        bus.script = VecDeque::from(steps.to_vec());
+        let (seen, _) = run(&mut bus);
+        if every {
+            assert!(seen.iter().all(|s| s.vpn.is_none()), "{seen:?}");
+        } else {
+            assert_eq!(seen.last().map(|s| s.vpn.is_none()), Some(true), "{seen:?}");
+        }
+        assert_eq!(calls_of(&bus, "ListConnections "), 0, "{:?}", bus.calls);
+        assert_eq!(calls_of(&bus, "GetSettings "), 0, "{:?}", bus.calls);
+        if let Some(n) = root_reads {
+            let root = format!("GetAll {NM_OWNER} {} {}", network::PATH, network::INTERFACE);
+            assert_eq!(bus.calls.iter().filter(|c| **c == root).count(), n, "the domain's root read only: {:?}", bus.calls);
+        }
+        for n in [10, 9, 3, 2, 20] {
+            let path = format!("/org/freedesktop/NetworkManager/ActiveConnection/{n} ");
+            let got = bus.calls.iter().filter(|c| c.starts_with("GetAll ") && c.contains(&path)).count();
+            assert_eq!(got, reads, "active connection {n}: {:?}", bus.calls);
+        }
     }
 }
 
 fn forget_the_calls_then_vpn_up(b: &mut FakeBus) {
     b.calls.clear();
     vpn_up(b);
-}
-
-/// Opened at the row then closed: a later network signal reads only the domain's own (the root and
-/// each active connection once), never the VPN reader's again.
-#[test]
-fn a_network_signal_after_the_vpn_row_closed_calls_no_vpn() {
-    let mut bus = vpn::tests::vpn_bus();
-    let state = with_names(
-        signal("/org/freedesktop/NetworkManager/ActiveConnection/20", PROPERTIES, "PropertiesChanged", Some(network::ACTIVE)),
-        &["State"],
-    );
-    let steps: [Step; 3] = [(Signal::poke(), vpn_row), (Signal::poke(), vpn_closed), (state, forget_the_calls_then_vpn_up)];
-    bus.script = VecDeque::from(steps);
-    let (seen, _) = run(&mut bus);
-    assert_eq!(seen.last().map(|s| s.vpn.is_none()), Some(true), "{seen:?}");
-    assert_eq!(calls_of(&bus, "ListConnections "), 0, "{:?}", bus.calls);
-    assert_eq!(calls_of(&bus, "GetSettings "), 0, "{:?}", bus.calls);
-    let root = format!("GetAll {NM_OWNER} {} {}", network::PATH, network::INTERFACE);
-    assert_eq!(bus.calls.iter().filter(|c| **c == root).count(), 1, "the domain's root read only: {:?}", bus.calls);
-    for n in [10, 9, 3, 2, 20] {
-        let path = format!("/org/freedesktop/NetworkManager/ActiveConnection/{n} ");
-        let reads = bus.calls.iter().filter(|c| c.starts_with("GetAll ") && c.contains(&path)).count();
-        assert_eq!(reads, 1, "active connection {n}: {:?}", bus.calls);
-    }
 }
 
 fn starts(bus: &FakeBus) -> Vec<&String> {
@@ -1678,23 +1611,31 @@ fn a_refused_subscribe_falls_back_to_piggyback() {
     assert_eq!(seen.last().unwrap().units, Some(4), "and it is the new count");
 }
 
+/// Another domain's signal reads the unsubscribed count at most once per interval (10 s). Three
+/// signals within the interval, one past it, two more after it: at start, then once at 11 s, then
+/// once at 22 s. A systemd that times out is not asked again at every wake-up: the failed attempt
+/// counts as the last read for the piggyback.
 #[test]
 fn another_domains_signal_piggybacks_once_per_interval() {
-    let mut bus = FakeBus::workstation();
-    bus.with_systemd(1);
-    // Three signals within the interval, one past it, two more after it: at start, then once at
-    // 11 s, then once at 22 s.
-    let steps: [Step; 6] = [
-        (battery_wakes(), five_seconds_pass),
-        (battery_wakes(), nothing),
-        (battery_wakes(), six_more_seconds_pass),
-        (battery_wakes(), nothing),
-        (battery_wakes(), eleven_more),
-        (battery_wakes(), nothing),
+    let wake_and = |pass: fn(&mut FakeBus)| [(battery_wakes(), pass), (battery_wakes(), nothing as fn(&mut FakeBus))];
+    let steps: [(bool, Vec<Step>, usize); 2] = [
+        (
+            false,
+            [five_seconds_pass, six_more_seconds_pass, eleven_more].into_iter().flat_map(wake_and).collect(),
+            3, // at start, past 10 s, past 10 s again
+        ),
+        (true, [five_seconds_pass, six_more_seconds_pass].into_iter().flat_map(wake_and).collect(), 2), // at start, then past 10 s
     ];
-    bus.script = VecDeque::from(steps);
-    let _ = run_units(&mut bus, &[Domain::Battery, Domain::Units], opts(false, 10));
-    assert_eq!(bus.units_gets(), 3, "at start, past 10 s, past 10 s again: {:?}", bus.calls);
+    for (failing, steps, gets) in steps {
+        let mut bus = FakeBus::workstation();
+        bus.with_systemd(1);
+        if failing {
+            bus.failing.insert(units::PATH.into());
+        }
+        bus.script = VecDeque::from(steps);
+        let _ = run_units(&mut bus, &[Domain::Battery, Domain::Units], opts(false, 10));
+        assert_eq!(bus.units_gets(), gets, "failing {failing}: {:?}", bus.calls);
+    }
 }
 
 /// A subscribed count is pushed by systemd, so another domain's wake-up never
@@ -1808,24 +1749,6 @@ fn a_units_read_error_ends_no_session_on_resume_or_its_own_signal() {
     assert_eq!(told, 0);
     assert_eq!(outage_of(&r.unwrap_err()), Outage::Bus, "only the scripted end");
     assert_eq!(battery_reads(&bus), 3, "start, the resume, the signal: {:?}", bus.calls);
-}
-
-/// A systemd that times out is not asked again at every other domain's wake-up: the failed
-/// attempt counts as the last read for the piggyback.
-#[test]
-fn a_failed_count_is_not_piggybacked_before_its_interval() {
-    let mut bus = FakeBus::workstation();
-    bus.with_systemd(1);
-    bus.failing.insert(units::PATH.into());
-    let steps: [Step; 4] = [
-        (battery_wakes(), five_seconds_pass),
-        (battery_wakes(), nothing),
-        (battery_wakes(), six_more_seconds_pass),
-        (battery_wakes(), nothing),
-    ];
-    bus.script = VecDeque::from(steps);
-    let _ = run_units(&mut bus, &[Domain::Battery, Domain::Units], opts(false, 10));
-    assert_eq!(bus.units_gets(), 2, "at start, then once past 10 s: {:?}", bus.calls);
 }
 
 /// The bus itself going away under the count's read stays the whole session's outage.
