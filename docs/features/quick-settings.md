@@ -326,9 +326,14 @@ dnd_until = "07:30"
 The files are in `crates/alpheus-daemon/src/quick/`, split the way alpheus splits most features: a
 pure model, pure details, and the wiring that touches the outside world.
 
-- `mod.rs`: the model. `Quick` is the open panel's state, `Live` borrows what the daemon knows,
-  `QuickAction` is what a key or a click asks of the wiring, and `ROWS` says which rows exist.
-  It reads no clock (the wiring passes `now`) and runs and starts nothing.
+- `mod.rs`: the model. `Quick` is the open panel's state, `Live` borrows what the daemon knows and
+  `QuickAction` is what a key or a click asks of the wiring. It reads no clock (the wiring passes
+  `now`) and runs and starts nothing; the three files below are its `impl` and tables, split out.
+- `rows.rs`: `Row`, `Line`, and the `ROWS` table that says which rows exist and when each shows
+  (`shown`, `lines`).
+- `keys.rs`: what a key, a click and the wheel do (`Quick::key`, `press`, `scroll`).
+- `follow.rs`: the details opening, and the states, scopes and answers the wiring hands the panel
+  while one is open (`open_*`, `set_*`, `follow_*`, `bt_*`).
 - `draw.rs`: the model's state turned into cells (rows, sliders, switches, session buttons).
 - `app.rs`: the wiring (`QuickApp` on the `App`, and the `quick_*` methods): opening, the reads,
   spawning commands, the timer, and the Wi-Fi attempt that outlives the panel.
@@ -349,7 +354,8 @@ pure model, pure details, and the wiring that touches the outside world.
 - `session.rs` (outside this folder): the session entries and the confirmation rule, shared with the
   power menu.
 - The tests sit next to each file (`tests.rs`, `app/tests.rs`, `dnd/tests.rs`, `shield/tests.rs`,
-  and so on).
+  and so on); the panel's own tests are `tests.rs` and its children in `tests/` (one per row or
+  detail: `airplane.rs`, `bluetooth.rs`, `dnd.rs`, `kbd_backlight.rs`, `shield.rs`, `vpn_panel.rs`).
 
 **The one timer.** The panel owns a single `DeadlineTimer`, armed only while the panel is open and
 something is pending: a slider's 150 ms window, a re-read after a command, the reboot question's 3 s,
@@ -394,10 +400,10 @@ These are enforced by tests, so a change that breaks one fails the build.
   every row and every press of every cell, is one of the exact shapes; the configured commands run as
   given.
 - `the_quick_panel_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production code
-  of the panel's files (`mod.rs`, `draw.rs`, `state.rs`, `app.rs`, `wifi.rs`, `secret.rs`, `bt.rs`,
+  of the panel's files (`mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `draw.rs`, `state.rs`, `app.rs`, `wifi.rs`, `secret.rs`, `bt.rs`,
   `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `bt_app.rs`).
 - `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`: the password is written to `nmcli`'s
-  standard input, followed by a newline, and then the field closes; `quick/mod.rs`, `wifi.rs`,
+  standard input, followed by a newline, and then the field closes; `quick/mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `wifi.rs`,
   `secret.rs`, `app.rs`, `draw.rs` and `popup.rs` format no key, secret, password or field with
   `Debug`; the password buffer derives neither `Debug` nor `Clone` and has one `unsafe` block, the
   volatile wipe.

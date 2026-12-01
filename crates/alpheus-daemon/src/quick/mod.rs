@@ -5,8 +5,10 @@
 //! popup; `Live` borrows what the rest of the daemon knows (the sound state, do-not-disturb, the
 //! power profile, the configuration) each time it is used; `QuickAction` is what a key or a click
 //! asks the wiring to do (run a command, close the panel, repaint). `ROWS` says which rows exist
-//! and when each shows, and the selection is kept by the row it is on, not by its position.
-//! The other files of this folder: `app.rs` is the wiring (the popup, the reads, spawning the
+//! and when each shows (in `rows.rs`), and the selection is kept by the row it is on, not by its position.
+//! The other files of this folder: `rows.rs` holds `Row`, `Line` and the `ROWS` table, `keys.rs` what a
+//! key, a click and the wheel do, `follow.rs` the details opening and following what the daemon
+//! learns; `app.rs` is the wiring (the popup, the reads, spawning the
 //! commands), `state.rs` reads a configured toggle's state, `draw.rs` turns the state into cells,
 //! and `wifi.rs`, `bt.rs`, `vpn.rs`, `dnd.rs` and `shield.rs` are the lists with a detail: each
 //! is its own struct with its own state, rows, keys and safety rules. This file only hands such a
