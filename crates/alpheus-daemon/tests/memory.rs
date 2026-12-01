@@ -230,6 +230,170 @@ fn key_cycle(sway: &Sway, d: &Daemon, n: usize) {
     assert!(last.is_some_and(|l| l.contains("(escape)")), "closed by the key, not otherwise: {last:?}");
 }
 
+/// Every module, the launcher's included, as a `modules` list: `startup_pss_per_source`'s
+/// "everything" case and `EVERYTHING`, one literal for both.
+macro_rules! every_module {
+    () => {
+        "\"launcher\", \"workspaces\", \"window\", \"volume\", \"network\", \"bluetooth\", \"battery\", \"resources\", \"timer\", \"clock\""
+    };
+}
+
+/// Every module that rests (no resources: they tick by design), the displays module left out.
+macro_rules! resting_modules {
+    () => {
+        "\"launcher\", \"workspaces\", \"window\", \"volume\", \"network\", \"bluetooth\", \"battery\", \"clock\""
+    };
+}
+
+/// Waits until the loop's wake-up count holds still for 300 ms (a redraw and its frame callback
+/// done; 5 s at most).
+fn quiet_loop(d: &Daemon) {
+    let t = Instant::now();
+    let mut last = d.main_thread_wakeups();
+    loop {
+        std::thread::sleep(Duration::from_millis(300));
+        let now = d.main_thread_wakeups();
+        if now == last {
+            return;
+        }
+        assert!(t.elapsed() < DELAY, "the loop never settled: {:?}", d.log());
+        last = now;
+    }
+}
+
+/// Waits until the daemon has sent the fake Mango both watch lines (5 s at most): a figure taken
+/// before would measure a daemon not reading it yet.
+fn wait_until_read(fake: &FakeMango, d: &Daemon) {
+    let t = Instant::now();
+    while fake.requests() != ["watch all-clients", "watch all-monitors"] {
+        assert!(t.elapsed() < DELAY, "the daemon never read the fake Mango: {:?} {:?}", fake.requests(), d.log());
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+/// The bell and the server on the bar's own session link (tray off).
+const NOTIFY_BAR: &str = "modules = [\"workspaces\", \"window\", \"notifications\", \"clock\"]\n";
+
+/// Waits (10 s at most) until the daemon owns `org.freedesktop.Notifications` on `session`.
+fn wait_for_the_notification_server(session: &PrivateBus) {
+    let peer = Peer::connect(session);
+    let t = Instant::now();
+    loop {
+        let m = dbus::Message::new_method_call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner")
+            .unwrap()
+            .append1("org.freedesktop.Notifications");
+        if peer.call(m).unwrap().read1::<bool>().unwrap() {
+            return;
+        }
+        assert!(t.elapsed() < DELAY, "the daemon never took org.freedesktop.Notifications");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// `Notify` from `peer` (fictional texts, a two-line body): the id.
+fn notify(peer: &Peer, app: &str, summary: &str, urgency: u8, expire_ms: i32) -> u32 {
+    let mut hints = dbus::arg::PropMap::new();
+    hints.insert("urgency".to_string(), dbus::arg::Variant(Box::new(urgency) as Box<dyn dbus::arg::RefArg>));
+    let m = dbus::Message::new_method_call(
+        "org.freedesktop.Notifications",
+        "/org/freedesktop/Notifications",
+        "org.freedesktop.Notifications",
+        "Notify",
+    )
+    .unwrap()
+    .append3(app, 0u32, "")
+    .append3(summary, "A fictional first line of the body.\nAnd a second one.", Vec::<&str>::new())
+    .append2(hints, expire_ms);
+    peer.call(m).unwrap().read1::<u32>().unwrap()
+}
+
+/// Every module, the launcher's included: `startup_pss_per_source`'s "everything" case.
+const EVERYTHING: &str = concat!("modules = [", every_module!(), "]\n");
+
+/// Polls `d.threads()` every 100 ms until two consecutive reads agree, or
+/// `timeout` elapses: a bounded wait for "settled" instead of a fixed
+/// sleep, which either undershoots (flaky on a loaded machine) or
+/// overshoots (slow on every run alike) a one-off delay.
+/// Stable means 3 equal consecutive readings, 100 ms apart, never trusted
+/// before 500 ms have passed: a single repeat (the old rule) could land on
+/// a transient plateau mid-startup (a thread about to spawn, between two
+/// polls) and report that count as final.
+fn wait_for_stable_threads(d: &Daemon, timeout: Duration) -> usize {
+    const MIN_WAIT: Duration = Duration::from_millis(500);
+    const STABLE_READINGS: u32 = 3;
+    let t = Instant::now();
+    let mut last = d.threads();
+    let mut streak = 1;
+    loop {
+        std::thread::sleep(Duration::from_millis(100));
+        let now = d.threads();
+        streak = if now == last { streak + 1 } else { 1 };
+        last = now;
+        if (streak >= STABLE_READINGS && t.elapsed() >= MIN_WAIT) || t.elapsed() >= timeout {
+            return now;
+        }
+    }
+}
+
+/// No loop-thread and no whole-daemon wake-up, no spin, in `rest` from now (the caller keeps the
+/// window away from the minute: the clock is the only timer left).
+fn displays_rest(d: &Daemon, rest: Duration, what: &str) {
+    let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
+    std::thread::sleep(rest);
+    assert_no_spin(d.cpu_ticks() - ticks, rest, what);
+    let delta = d.wakeups().saturating_sub(before);
+    let main_delta = d.main_thread_wakeups().saturating_sub(main_before);
+    eprintln!("wake-ups at rest {what} ({rest:?}): {delta} whole daemon, {main_delta} loop thread");
+    assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups {what}: a debounce, watchdog or trial timer left armed");
+    assert_eq!(delta, 0, "{delta} wake-ups of the daemon {what}");
+}
+
+/// The bar without the resources timer: the clock is the only timer, which `away_from_the_minute` avoids.
+const AT_REST_NO_RESOURCES: &str = "modules = [\"workspaces\", \"window\", \"clock\"]\n";
+
+/// Sleeps until a `window` starting now fits inside one minute, 2 s from
+/// each boundary: the clock (the only timer at rest without resources) then
+/// never ticks inside the measurement, and any loop-thread wake-up is a fault.
+fn away_from_the_minute(window: Duration) {
+    let into = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() % 60;
+    if into < 2 {
+        std::thread::sleep(Duration::from_secs(2 - into));
+    } else if !fits_the_minute(window) {
+        std::thread::sleep(Duration::from_secs(60 - into + 2));
+    }
+}
+
+/// Whether a `window` starting now fits inside one minute, 2 s from each boundary
+/// (`away_from_the_minute`'s rule), without sleeping.
+fn fits_the_minute(window: Duration) -> bool {
+    let into = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() % 60;
+    into >= 2 && into + window.as_secs() + 2 < 60
+}
+
+/// Past the daemon's TOGGLE_DEBOUNCE (250 ms): a verb right after the verb opened the panel is
+/// ignored, so a close waits this long.
+const PAST_DEBOUNCE: Duration = Duration::from_millis(300);
+
+/// The leak bounds of the Wi-Fi and VPN details on anonymous memory, in KB (`anon_kb`). Three
+/// release runs (2026-11-15): closed over rest, Wi-Fi +84…+100 and VPN
+/// +60…+68 (the main heap: most likely the painter's glyph caches, bounded by MAX_CACHE); 10
+/// more cycles over closed, Wi-Fi +0…+40 and VPN +4…+72. A leak of 300 KB per open fails both
+/// tests at the close, one of 30 KB per open fails the cycles.
+const ANON_CLOSED: u64 = 256;
+
+const ANON_CYCLED: u64 = 128;
+
+/// An executable `<runtime>/bin/<name>` with `body` (after the shebang).
+fn tools_mem_script(sway: &Sway, name: &str, body: &str) -> PathBuf {
+    use std::os::unix::fs::PermissionsExt;
+    let bin = sway.runtime.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let path = bin.join(name);
+    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    path
+}
+
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn launcher_open_latency_under_20ms() {
@@ -495,17 +659,6 @@ fn pss_under_budget_and_stable() {
     assert!(end.abs_diff(initial) <= RETURN_MARGIN_KB, "PSS does not come back close to the start: {initial} KB -> {end} KB");
     assert!(d.log().iter().all(|l| !l.contains("sound source down")), "pw-dump kept up: {:?}", d.log());
 }
-
-/// Every module, the launcher's included, as a `modules` list: `startup_pss_per_source`'s
-/// "everything" case and `EVERYTHING`, one literal for both.
-macro_rules! every_module {
-    () => {
-        "\"launcher\", \"workspaces\", \"window\", \"volume\", \"network\", \"bluetooth\", \"battery\", \"resources\", \"timer\", \"clock\""
-    };
-}
-
-/// Every module, the launcher's included: `startup_pss_per_source`'s "everything" case.
-const EVERYTHING: &str = concat!("modules = [", every_module!(), "]\n");
 
 /// Startup PSS per source, against the firm 15 MB budget: the first three modules
 /// (workspaces, window, clock) alone, then each new source on its own, then everything. Printed:
@@ -816,31 +969,6 @@ fn no_thread_leak_across_system_bus_restarts() {
     assert!(after <= 12, "{after} threads");
 }
 
-/// Polls `d.threads()` every 100 ms until two consecutive reads agree, or
-/// `timeout` elapses: a bounded wait for "settled" instead of a fixed
-/// sleep, which either undershoots (flaky on a loaded machine) or
-/// overshoots (slow on every run alike) a one-off delay.
-/// Stable means 3 equal consecutive readings, 100 ms apart, never trusted
-/// before 500 ms have passed: a single repeat (the old rule) could land on
-/// a transient plateau mid-startup (a thread about to spawn, between two
-/// polls) and report that count as final.
-fn wait_for_stable_threads(d: &Daemon, timeout: Duration) -> usize {
-    const MIN_WAIT: Duration = Duration::from_millis(500);
-    const STABLE_READINGS: u32 = 3;
-    let t = Instant::now();
-    let mut last = d.threads();
-    let mut streak = 1;
-    loop {
-        std::thread::sleep(Duration::from_millis(100));
-        let now = d.threads();
-        streak = if now == last { streak + 1 } else { 1 };
-        last = now;
-        if (streak >= STABLE_READINGS && t.elapsed() >= MIN_WAIT) || t.elapsed() >= timeout {
-            return now;
-        }
-    }
-}
-
 /// The D-Bus source costs exactly one thread, its own (`D-Bus`): no
 /// executor, reactor or pool thread behind it (zbus had two, plus
 /// `blocking`'s). Same bar but for the three D-Bus modules, on the same
@@ -899,25 +1027,6 @@ fn ten_fake_items_cost_at_most_2_mb() {
          {full} with 10 fake items (items cost {items_cost})"
     );
     assert!(items_cost <= 2048, "10 fake items cost {items_cost} KB, budget 2,048 KB (module alone: {module_cost} KB)");
-}
-
-/// Sleeps until a `window` starting now fits inside one minute, 2 s from
-/// each boundary: the clock (the only timer at rest without resources) then
-/// never ticks inside the measurement, and any loop-thread wake-up is a fault.
-fn away_from_the_minute(window: Duration) {
-    let into = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() % 60;
-    if into < 2 {
-        std::thread::sleep(Duration::from_secs(2 - into));
-    } else if !fits_the_minute(window) {
-        std::thread::sleep(Duration::from_secs(60 - into + 2));
-    }
-}
-
-/// Whether a `window` starting now fits inside one minute, 2 s from each boundary
-/// (`away_from_the_minute`'s rule), without sleeping.
-fn fits_the_minute(window: Duration) -> bool {
-    let into = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() % 60;
-    into >= 2 && into + window.as_secs() + 2 < 60
 }
 
 #[test]
@@ -1396,42 +1505,7 @@ fn at_rest_no_wakeups_with_a_playing_player() {
     }
 }
 
-/// The bell and the server on the bar's own session link (tray off).
-const NOTIFY_BAR: &str = "modules = [\"workspaces\", \"window\", \"notifications\", \"clock\"]\n";
 const NO_NOTIFY_BAR: &str = "modules = [\"workspaces\", \"window\", \"clock\"]\n";
-
-/// Waits (10 s at most) until the daemon owns `org.freedesktop.Notifications` on `session`.
-fn wait_for_the_notification_server(session: &PrivateBus) {
-    let peer = Peer::connect(session);
-    let t = Instant::now();
-    loop {
-        let m = dbus::Message::new_method_call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner")
-            .unwrap()
-            .append1("org.freedesktop.Notifications");
-        if peer.call(m).unwrap().read1::<bool>().unwrap() {
-            return;
-        }
-        assert!(t.elapsed() < DELAY, "the daemon never took org.freedesktop.Notifications");
-        std::thread::sleep(Duration::from_millis(20));
-    }
-}
-
-/// `Notify` from `peer` (fictional texts, a two-line body): the id.
-fn notify(peer: &Peer, app: &str, summary: &str, urgency: u8, expire_ms: i32) -> u32 {
-    let mut hints = dbus::arg::PropMap::new();
-    hints.insert("urgency".to_string(), dbus::arg::Variant(Box::new(urgency) as Box<dyn dbus::arg::RefArg>));
-    let m = dbus::Message::new_method_call(
-        "org.freedesktop.Notifications",
-        "/org/freedesktop/Notifications",
-        "org.freedesktop.Notifications",
-        "Notify",
-    )
-    .unwrap()
-    .append3(app, 0u32, "")
-    .append3(summary, "A fictional first line of the body.\nAnd a second one.", Vec::<&str>::new())
-    .append2(hints, expire_ms);
-    peer.call(m).unwrap().read1::<u32>().unwrap()
-}
 
 fn close_notification(peer: &Peer, id: u32) {
     let m = dbus::Message::new_method_call(
@@ -1625,10 +1699,6 @@ fn quick_bar(with_quick: bool, backlight_dir: &Path) -> String {
         backlight_dir.display().to_string()
     )
 }
-
-/// Past the daemon's TOGGLE_DEBOUNCE (250 ms): a verb right after the verb opened the panel is
-/// ignored, so a close waits this long.
-const PAST_DEBOUNCE: Duration = Duration::from_millis(300);
 
 /// A fake backlight directory: one device at 75 %.
 fn fake_backlight(name: &str) -> TempDir {
@@ -1842,14 +1912,6 @@ fn detail_read(nm: &FakeNetworkManager, n: usize) -> bool {
     }
     false
 }
-
-/// The leak bounds of the Wi-Fi and VPN details on anonymous memory, in KB (`anon_kb`). Three
-/// release runs (2026-11-15): closed over rest, Wi-Fi +84…+100 and VPN
-/// +60…+68 (the main heap: most likely the painter's glyph caches, bounded by MAX_CACHE); 10
-/// more cycles over closed, Wi-Fi +0…+40 and VPN +4…+72. A leak of 300 KB per open fails both
-/// tests at the close, one of 30 KB per open fails the cycles.
-const ANON_CLOSED: u64 = 256;
-const ANON_CYCLED: u64 = 128;
 
 /// The daemon's PSS, shm pools and anonymous memory at one moment, in KB.
 #[derive(Clone, Copy)]
@@ -2517,16 +2579,6 @@ fn start_reading(name: &str, outputs: u32, bus: &PrivateBus, bar_toml: Option<&s
     (sway, fake, d)
 }
 
-/// Waits until the daemon has sent the fake Mango both watch lines (5 s at most): a figure taken
-/// before would measure a daemon not reading it yet.
-fn wait_until_read(fake: &FakeMango, d: &Daemon) {
-    let t = Instant::now();
-    while fake.requests() != ["watch all-clients", "watch all-monitors"] {
-        assert!(t.elapsed() < DELAY, "the daemon never read the fake Mango: {:?} {:?}", fake.requests(), d.log());
-        std::thread::sleep(Duration::from_millis(50));
-    }
-}
-
 /// Startup PSS, every module, 3 outputs, under each backend — the fake
 /// Hyprland (the reference, as `startup_pss_per_source`), Sway (this headless sway read through
 /// its i3 IPC), Mango (a fake socket serving the real captures). Printed for the rows of docs/measurements.md.
@@ -2643,22 +2695,6 @@ fn report_keyboard_figures(what: &str, figures: &[(u64, u64)]) {
     assert!(on_anon <= off_anon + 64, "the module costs {} KB anonymous", on_anon.saturating_sub(off_anon));
     assert!(half_anon <= on_anon + 64, "100 layout changes kept {} KB anonymous", half_anon.saturating_sub(on_anon));
     assert!(after_anon <= half_anon + 8, "the next 100 layout changes kept {} KB anonymous", after_anon.saturating_sub(half_anon));
-}
-
-/// Waits until the loop's wake-up count holds still for 300 ms (a redraw and its frame callback
-/// done; 5 s at most).
-fn quiet_loop(d: &Daemon) {
-    let t = Instant::now();
-    let mut last = d.main_thread_wakeups();
-    loop {
-        std::thread::sleep(Duration::from_millis(300));
-        let now = d.main_thread_wakeups();
-        if now == last {
-            return;
-        }
-        assert!(t.elapsed() < DELAY, "the loop never settled: {:?}", d.log());
-        last = now;
-    }
 }
 
 /// The bar under the isolated Sway read as the compositor, with its two-layout virtual keyboard
@@ -3373,28 +3409,8 @@ fn camera_scan_duration() {
     assert!(median <= Duration::from_millis(10), "median {median:?} > 10 ms: report to the controller");
 }
 
-/// Every module that rests (no resources: they tick by design), the displays module left out.
-macro_rules! resting_modules {
-    () => {
-        "\"launcher\", \"workspaces\", \"window\", \"volume\", \"network\", \"bluetooth\", \"battery\", \"clock\""
-    };
-}
-
 /// The displays trials' and hotplug's bar: nothing that ticks, so the loop rests between events.
 const DISPLAYS_BAR: &str = "modules = [\"workspaces\", \"window\", \"displays\", \"clock\"]\n";
-
-/// No loop-thread and no whole-daemon wake-up, no spin, in `rest` from now (the caller keeps the
-/// window away from the minute: the clock is the only timer left).
-fn displays_rest(d: &Daemon, rest: Duration, what: &str) {
-    let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
-    std::thread::sleep(rest);
-    assert_no_spin(d.cpu_ticks() - ticks, rest, what);
-    let delta = d.wakeups().saturating_sub(before);
-    let main_delta = d.main_thread_wakeups().saturating_sub(main_before);
-    eprintln!("wake-ups at rest {what} ({rest:?}): {delta} whole daemon, {main_delta} loop thread");
-    assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups {what}: a debounce, watchdog or trial timer left armed");
-    assert_eq!(delta, 0, "{delta} wake-ups of the daemon {what}");
-}
 
 /// The module on at start, with 1 and 3 headless outputs (their heads
 /// and modes read), against the same bar without it on this build (the base has no module: its
@@ -4064,9 +4080,6 @@ fn windows_switcher_pss_and_rest() {
     eprintln!("loop-thread wake-ups at rest after the window switcher (5 s): {main_delta}");
     assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups in 5 s after the window switcher");
 }
-
-/// The bar without the resources timer: the clock is the only timer, which `away_from_the_minute` avoids.
-const AT_REST_NO_RESOURCES: &str = "modules = [\"workspaces\", \"window\", \"clock\"]\n";
 
 /// `[hooks]` with every key set to the recording stub.
 fn all_hooks() -> String {
@@ -4832,17 +4845,6 @@ fn at_rest_no_wakeups_after_copies() {
 }
 
 // ---- the Tools menu ----
-
-/// An executable `<runtime>/bin/<name>` with `body` (after the shebang).
-fn tools_mem_script(sway: &Sway, name: &str, body: &str) -> PathBuf {
-    use std::os::unix::fs::PermissionsExt;
-    let bin = sway.runtime.join("bin");
-    std::fs::create_dir_all(&bin).unwrap();
-    let path = bin.join(name);
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-    path
-}
 
 /// A bar that makes every built-in shown (quick, notifications, timer, the two toggles, the
 /// session commands, the clipboard) and a launcher.toml with 40 user entries in 6 categories,
@@ -6137,3 +6139,5 @@ fn at_rest_no_wakeups_after_a_recording() {
     eprintln!("wake-ups at rest after a recording (5 s): {delta}");
     assert!(delta <= 4, "{delta} wake-ups in 5 s at rest after recordings");
 }
+
+// The suite's other scenarios, by theme, one file each (declared here: below the macros they use).
