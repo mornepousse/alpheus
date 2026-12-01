@@ -44,11 +44,6 @@ const PROCESSES_PLACEHOLDER: &str = "type to filter the processes";
 const PROMPT: &str = "❯";
 /// The Tools search field's placeholder at the panel's root.
 const TOOLS_PLACEHOLDER: &str = "Search tools";
-/// The Tools search field's cursor.
-const TOOLS_CURSOR: &str = "▏";
-/// The narrowest search field (its chip's columns) that still shows the `Super` `X` capsules
-/// beside the magnifier and the placeholder.
-const KEY_HINT_COLUMNS: u16 = 56;
 /// The cells of a tool's letter capsule at the right of its row: the letter between two blanks.
 const LETTER_CELLS: u16 = 3;
 /// The widest the Super+X panel's box is asked, its ring left out: 104 cells (spec "Box": about
@@ -373,38 +368,13 @@ fn key_hints(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, start: u16, end: u
 
 /// The Tools mode's search field on row `y`: a chip across the box, the magnifier, the breadcrumb
 /// below the root, the query and its cursor (the placeholder at the panel's root), and at its right
-/// the `Super` `X` capsules in a `--tools` open whose field is at least `KEY_HINT_COLUMNS` wide.
+/// the `Super` `X` capsules in a `--tools` open whose field is wide enough (`panel::field`).
 fn tools_chip(l: &Launcher, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize) {
-    let (start, end) = (1 + TOOLS_INSET, b.pane_end().saturating_sub(TOOLS_INSET));
-    shapes.push(ring_shape(y, start, end.saturating_sub(start), 1, ShapeKind::Chip(Tint::Pill)));
-    let mut stop = end.saturating_sub(1);
-    if l.origin == Origin::Tools && end.saturating_sub(start) >= KEY_HINT_COLUMNS {
-        let mut x = stop;
-        for key in ["X", "Super"] {
-            x = x.saturating_sub(text_width(key) + 2);
-            capsule(g, shapes, y, x, stop, key, Tint::Selection);
-            x = x.saturating_sub(1);
-        }
-        stop = x;
-    }
     let panel = l.tools().is_some_and(ToolsState::at_panel);
-    let mut x = g.write(start + 1, stop, &SEARCH_ICON.to_string(), Style::MUTED);
-    x = g.write(x, stop, " ", Style::NORMAL);
-    if !panel {
-        // The breadcrumb, cut from the left when too long.
-        let crumb = l.tools().map_or_else(String::new, |t| tail(&t.breadcrumb(), stop.saturating_sub(x) / 2));
-        x = g.write(x, stop, &crumb, Style::BOLD_ACCENT);
-        x = g.write(x, stop, " ", Style::NORMAL);
-    }
-    // One cell kept for the cursor, one for the margin.
-    let mut shown = tail(&l.query, stop.saturating_sub(x).saturating_sub(2));
-    x = g.write(x, stop, &shown, Style::NORMAL);
-    wipe(&mut shown);
-    // A thin bar, as the field's own: a block would spill past the chip's rounded edge.
-    x = g.write(x, stop, TOOLS_CURSOR, Style::ACCENT);
-    if panel && l.query.is_empty() {
-        g.write(x + 1, stop, TOOLS_PLACEHOLDER, Style::MUTED);
-    }
+    let keys: &[&str] = if l.origin == Origin::Tools { &["Super", "X"] } else { &[] };
+    let field = sheet::Field { text: &l.query, placeholder: if panel { TOOLS_PLACEHOLDER } else { "" }, keys };
+    let crumb = if panel { None } else { Some(l.tools().map_or_else(String::new, |t| t.breadcrumb())) };
+    panel::field(b, g, shapes, y, &field, crumb.as_deref());
 }
 
 /// What `l`'s box has at its edges (`list::Edge`): a `--tools` open's Tools mode draws shapes
@@ -473,6 +443,7 @@ mod binds;
 mod panel;
 mod preview;
 mod rows;
+mod sheet;
 pub use panel::{fit, model_rows};
 use preview::*;
 use rows::*;
