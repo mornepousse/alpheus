@@ -58,15 +58,12 @@ pub(crate) struct Center {
     counter: u32,
     /// Terminals no longer current that still run (their window was not found when a new one
     /// started): kept so their end is reaped, never released (a released child that ends is a
-    /// zombie nobody reaps). At most `MAX_RETIRED`.
+    /// zombie nobody reaps). Not capped: each is a terminal still running, so the list costs one
+    /// pidfd per such terminal, and a cap could only be kept by releasing a live one.
     retired: Vec<Managed>,
     /// The loop watches of terminals dropped from the lists: the glue removes them.
     stale: Vec<RegistrationToken>,
 }
-
-/// The most terminals kept to be reaped. A fifth running old one means the compositor never shows
-/// our windows: the oldest is then let go (released, its watch removed).
-const MAX_RETIRED: usize = 4;
 
 impl Center {
     pub(crate) fn new() -> Center {
@@ -138,11 +135,6 @@ impl Center {
     fn forget(&mut self, dir: &Path) {
         let Some(mut old) = self.managed.take() else { return };
         if old.child.as_mut().is_some_and(|c| c.try_exit().is_none()) {
-            if self.retired.len() >= MAX_RETIRED {
-                let mut oldest = self.retired.remove(0);
-                self.stale.extend(oldest.watch.take());
-                remove_files(dir, &oldest.token);
-            }
             self.retired.push(old);
         } else {
             self.stale.extend(old.watch.take());

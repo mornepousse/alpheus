@@ -303,13 +303,20 @@ fn a_retired_terminal_that_nobody_heard_is_reaped_at_the_next_press() {
 }
 
 #[test]
-fn the_retired_terminals_are_bounded() {
+fn a_running_retired_terminal_is_never_released_and_is_reaped_when_it_ends() {
     let mut rig = Rig::new("center-bound", Spawner::Detached);
-    rig.exec.watch_ok("foot", None);
-    for _ in 0..20 {
-        rig.press(&ask(None), Some(&state(vec![top("id:8", "firefox", true)])));
+    let elsewhere = state(vec![top("id:8", "firefox", true)]);
+    for _ in 0..8 {
+        rig.press(&ask(None), Some(&elsewhere));
     }
-    assert!(rig.center.retired_len() <= 4, "{}", rig.center.retired_len());
+    // Eight started, seven retired: none is let go while it runs (a released child that ends
+    // is a zombie nobody reaps), however many there are.
+    assert_eq!(rig.center.retired_len(), 7);
+    assert!(rig.exec.children().iter().all(|c| !c.released() && !c.killed()));
+    rig.exec.children()[0].end(Some(0));
+    rig.press(&ask(None), Some(&elsewhere));
+    assert_eq!(rig.center.retired_len(), 7, "the oldest was reaped, one more retired");
+    assert!(rig.exec.children()[1..].iter().all(|c| !c.released()), "only the ended one is dropped");
 }
 
 #[test]
