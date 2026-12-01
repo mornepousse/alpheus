@@ -126,7 +126,9 @@ fn a_line_without_an_end_is_dropped() {
     let mut s = UnixStream::connect(socket_path(&dir, TOKEN)).unwrap();
     s.write_all(&[b'a'; 200]).unwrap();
     // 65 bytes without a newline are read and kept: decode refuses them (too long).
-    assert!(served(&server).iter().all(|l| l.len() > MAX_LINE));
+    let lines = served(&server);
+    assert!(!lines.is_empty(), "the over-long line is read and kept, for decode to refuse");
+    assert!(lines.iter().all(|l| l.len() > MAX_LINE));
 }
 
 #[test]
