@@ -402,7 +402,7 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 - Task 19: open PSS +1.0..1.4 MB against main (the box's shm buffers, about four times the pixels), open latency 1.6-2.2 ms against 1.0-1.1, nothing grows over 50 cycles. Missing runs moved to Task 22's pass. Screenshot `docs/images/launcher.png` retaken on harness fixtures.
 - The merge resolution added `pid: None` to two fixtures and joined one comment in `view/tests.rs` to stay at 1547.
 
-## - [ ] Lot 7 : `alpheus-surface` goes, the docs follow
+## - [x] Lot 7 : `alpheus-surface` goes, the docs follow
 
 ### Task 20: remove `alpheus-surface` and the surface-only paths
 
@@ -447,3 +447,9 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 - [ ] **Step 1:** On pc-simu, back to back against `main`: the daemon resident (the memory suite's startup tests), three runs each; `alpheus` in `foot` with `--managed` against the old `alpheus-surface` box (base build) — `crates/alpheus/tests/memory.rs` cases, adapted in Task 20 to measure the terminal version.
 - [ ] **Step 2:** Expected: the resident daemon does not grow (a growth is a regression: stop and report). Write the figures in `docs/measurements.md`.
 - [ ] **Step 3:** Commit `docs(measurements): the managed window against the surface box`. Then the final branch review (dedicated session) and the merge only on the owner's go.
+
+**Lot 7 notes (done 2026-12-01):** Tasks 20-21 `905222c9..c3615a0a` (reviewed, fixes applied); `main` merged in as `da44ff1b` (the machine-id fix, so `nix build .#alpheus-demon` passes; a merge, not a rebase, by the owner's choice, so the SHAs above stay valid); Task 22 measured in `a09099b6` (base `a0655b54`, head `da44ff1b`, `pc-simu-vpn`), its test's token fixed in `f0bd28ec`.
+- The resident daemon: +24 KB PSS at start, about +0.1 MB after warm-up (mostly the larger binary's pages), +8 to +12 KB anonymous, zero wake-ups at rest. Accepted by the owner (2026-12-01) as the managed window's price, against the spec's stop rule.
+- The launcher open: +1.0 to 1.4 MB, the clipboard view on 50 entries +2.4 MB, all returned on close, nothing grows over 50 cycles. Accepted by the owner as the panel-sized box's transient price.
+- The control center: `alpheus --managed` 3.5 MB PSS against 9.8 MB for the old surface box (`foot` not counted).
+- Next: the final review of the whole branch in a dedicated session, then the merge only on the owner's go.
