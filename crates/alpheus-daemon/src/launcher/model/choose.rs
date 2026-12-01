@@ -231,3 +231,6 @@ impl Launcher {
         if cancelled && o == Outcome::Nothing { Outcome::Redraw } else { o }
     }
 }
+
+#[cfg(test)]
+mod tests;
