@@ -1011,6 +1011,9 @@ fn a_watched_program_s_signals_fall_back_to_its_pid() {
     };
     assert!(body("    fn interrupt(&mut self) -> bool {").contains("signal_group_and_pid(self.child.id(), libc::SIGINT)"));
     assert!(body("    fn drop(&mut self) {").contains("signal_group_and_pid(self.child.id(), libc::SIGKILL)"));
+    let terminate = body("    fn terminate(&mut self) -> bool {");
+    assert!(terminate.contains("self.try_exit().is_some()"), "a reaped pid is never signalled");
+    assert!(terminate.contains("signal_group_and_pid(self.child.id(), libc::SIGTERM)"));
 }
 
 /// A program that moved to another group of the session while a helper stays in its original one:
