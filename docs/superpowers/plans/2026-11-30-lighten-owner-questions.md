@@ -50,3 +50,14 @@ SPLIT-05 moves code into `quick/{keys,follow,rows}.rs`. The new files would be i
 `a_test_that_schedules_a_shutdown_configures_a_harmless_poweroff` (`guardrails.rs`, about line 4350) reads `include_str!("headless_session.rs")` and `include_str!("memory.rs")`. Lots 7 and 8 split both suites into modules (`tests/headless_session/*.rs`, `tests/memory/*.rs`) and kept every shutdown test in the roots, so nothing escapes today. A comment beside each root's `mod` lines says so. But a future shutdown test written in a module would not be scanned, and no test would go red.
 
 **Question:** may one guardrail commit widen this test to read the modules too? It only widens the scan. My recommendation is yes: read every file under `tests/headless_session/` and `tests/memory/`, like `no_test_spawns_wl_copy_outside_the_harness_helper` already walks the tree.
+
+## Answers (owner, 2026-12-01)
+
+- **Q1 and Q3: widen.** One authorised guardrail commit adds the new paths to the lists Q1 and Q3 name
+  (same reason text on each new allowlist row); it only widens the checks. Then the parked Task 18 commits
+  are rebased onto `refactor/lighten`, and Task 25 runs as planned.
+- **Q2: keep** the vacuous `dbus_crossroads` guard as a frozen record; `boundaries.rs`'s `GONE` holds the real check.
+- **Q4: widen.** One authorised guardrail commit makes the harmless-poweroff test read every file under
+  `tests/headless_session/` and `tests/memory/`, as `no_test_spawns_wl_copy_outside_the_harness_helper` walks the tree.
+
+These are the only edits to `guardrails.rs` the pass may make, and each one only widens a check.
