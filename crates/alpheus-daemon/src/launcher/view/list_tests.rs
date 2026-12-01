@@ -6,6 +6,17 @@ use super::*;
 use crate::config::{DEFAULT_HEIGHT, FontConfig};
 use crate::launcher::config::LauncherConfig;
 
+#[test]
+fn a_choice_under_its_entry_leaves_its_glyph_cell_blank() {
+    let cfg = "[tools]\nbuiltins = false\npanel = false\n[[tools.entry]]\nname = \"Generation\"\nicon = \"G\"\nrun = [\"x\", \"{choice}\"]\nchoices = [\"list\"]\n";
+    let mut l = super::tests::tools_box(cfg);
+    typed(&mut l, "Generation");
+    let text = tool_text(&draw_in(&l, &tools_layout(100, 40, (80, 20))));
+    let at = |name: &str| text.iter().find(|r| r.contains(name)).unwrap().chars().skip(2).collect::<String>();
+    assert!(at("Generation ").starts_with("G "), "the entry keeps its glyph: {text:#?}");
+    assert!(at("· list").starts_with("  "), "its choice leaves the cell blank: {text:#?}");
+}
+
 /// Mod+Space's `/` jump is drawn as a list in the frame its box was sized with: painted, sized and
 /// hit (`surface::box_frame`) with the same edge as before the jump.
 #[test]
