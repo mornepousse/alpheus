@@ -94,6 +94,8 @@ fn check_refuses_a_gesture_that_measured_nothing() {
     check("something", &something, Duration::MAX);
 }
 
+#[path = "cpu/displays.rs"]
+mod displays;
 #[path = "cpu/launcher.rs"]
 mod launcher;
 #[path = "cpu/notifications.rs"]

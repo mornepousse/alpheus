@@ -1,0 +1,79 @@
+use super::*;
+use alpheus_common::displays::wire::TrialState;
+use common::displays::{outputs_snapshot, snapshot_until};
+use common::drive::hotplug_profiles;
+use std::time::Instant;
+
+/// Total CPU of one output plugged, its profile applied. Set in Task 11.
+const PLUG_CPU_MAX: Duration = Duration::MAX; // set in Task 11
+
+/// Total CPU of the same output unplugged. Set in Task 11.
+const UNPLUG_CPU_MAX: Duration = Duration::MAX; // set in Task 11
+
+/// After the log line: the profile is applied once the 500 ms debounce ends (`control::DEBOUNCE`),
+/// and nothing is logged for it, so the settle must outlast it.
+const SETTLE: Duration = Duration::from_millis(1200);
+
+const BAR: &str = "modules = [\"workspaces\", \"window\", \"displays\", \"clock\"]\n";
+
+/// One hotplug cycle of `drive::hotplug`, as two gestures: `create_output` to the new bar's
+/// "bar placed on", then `unplug` to "bar removed from". The memory test waits on daemon snapshots;
+/// those requests would be the daemon's own work inside the measure, so the waits here are log
+/// lines (1 ms) and the snapshot (the profile applied, one head left) is read once after each
+/// sampler stopped. Each gesture settles past the profile's 500 ms debounce, which logs nothing.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn output_plug_and_unplug_cpu() {
+    require_release(cfg!(debug_assertions));
+    let bus = PrivateBus::start("cpu-hotplug");
+    let sway = Sway::start("cpu-hotplug", 1);
+    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let config = sway.runtime.join("config/alpheus");
+    std::fs::create_dir_all(&config).unwrap();
+    std::fs::write(
+        config.join("displays.toml"),
+        "[[profile]]\nname = \"Elsewhere\"\n[[profile.display]]\ndescription = \"Nobody P0 X0\"\nmode = \"640x480@60\"\nplacement = { x = 0, y = 0 }\n",
+    )
+    .unwrap();
+    let options = DaemonOptions { bar_toml: Some(BAR), system_bus: Some(&bus.address), ..DaemonOptions::default() };
+    let d = common::start_daemon_with(&sway, &options);
+    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
+    let first = outputs_snapshot(&sway, &d, 1..=1).outputs[0].description.clone();
+    assert!(d.wait_for("displays: no profile for these screens", DELAY), "{:?}", d.log());
+    std::fs::write(config.join("displays.toml"), hotplug_profiles(&first, 3)).unwrap();
+    std::thread::sleep(Duration::from_secs(2));
+
+    let sampler = common::cpu::Sampler::start(d.pid());
+    let t0 = Instant::now();
+    std::fs::write(config.join("displays.toml"), hotplug_profiles(&first, 3)).unwrap();
+    sway.command("create_output");
+    let wait = d.wait_for_since("bar placed on HEADLESS-2", t0, DELAY);
+    assert!(wait.is_some(), "{:?}", d.log());
+    std::thread::sleep(SETTLE);
+    let g = sampler.stop();
+    // The profile applied: the snapshot (outside the measure) says so, and names the plugged head.
+    let s = snapshot_until(&sway, &d, |s| {
+        s.outputs.len() == 2
+            && s.trial == TrialState::None
+            && s.outputs
+                .iter()
+                .all(|o| o.active.as_ref().is_some_and(|a| (a.x, a.y) == if o.name == "HEADLESS-1" { (1920, 0) } else { (0, 0) }))
+    });
+    report("output plugged", &g, wait);
+    check("output plugged", &g, PLUG_CPU_MAX);
+
+    let plugged = s.outputs.iter().find(|o| o.name != "HEADLESS-1").expect("the plugged head").name.clone();
+    let sampler = common::cpu::Sampler::start(d.pid());
+    let t0 = Instant::now();
+    sway.command(&format!("output {plugged} unplug"));
+    let wait = d.wait_for_since("bar removed from", t0, DELAY);
+    assert!(wait.is_some(), "{:?}", d.log());
+    std::thread::sleep(SETTLE);
+    let g = sampler.stop();
+    // One head and no trial, read once outside the measure. (Not the memory test's position check:
+    // that one is read within 3 ms of the unplug, and 500 ms later, at the debounce's end, sway
+    // has HEADLESS-1 at the origin again: the test would fail on what it measures.)
+    snapshot_until(&sway, &d, |s| s.outputs.len() == 1 && s.trial == TrialState::None);
+    report("output unplugged", &g, wait);
+    check("output unplugged", &g, UNPLUG_CPU_MAX);
+}
