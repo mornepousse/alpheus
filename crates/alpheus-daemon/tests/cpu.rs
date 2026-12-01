@@ -41,9 +41,16 @@ fn require_release_panics_only_on_a_debug_build() {
     assert!(panicked, "a debug build must refuse to run these budget tests");
 }
 
-/// The line every gesture prints (`grep '^cpu '`).
-fn report(what: &str, g: &Gesture) {
-    eprintln!("cpu {what}: total {:.1} ms, burst {:.1} ms, threads {}", g.cpu.as_secs_f64() * 1e3, g.burst.as_secs_f64() * 1e3, g.threads);
+/// The line every gesture prints (`grep '^cpu '`); `wait` is what the owner feels, from the
+/// trigger to the line the test waits for, when the gesture has one.
+fn report(what: &str, g: &Gesture, wait: Option<Duration>) {
+    let wait = wait.map_or(String::new(), |w| format!(", wait {:.1} ms", w.as_secs_f64() * 1e3));
+    eprintln!(
+        "cpu {what}: total {:.1} ms, burst {:.1} ms, threads {}{wait}",
+        g.cpu.as_secs_f64() * 1e3,
+        g.burst.as_secs_f64() * 1e3,
+        g.threads
+    );
 }
 
 /// The burst a gesture may have: `SPIKE`, or its recorded burst + 20 % when it is a known spike.
@@ -52,10 +59,15 @@ fn burst_ceiling(what: &str) -> Duration {
 }
 
 fn check(what: &str, g: &Gesture, total_max: Duration) {
+    check_threads(what, g, total_max, 2);
+}
+
+/// `check` for a process that may have one thread only (the `alpheus-launch` client).
+fn check_threads(what: &str, g: &Gesture, total_max: Duration, min_threads: usize) {
     const RERUN: &str = "rerun it alone three times with --exact: only a failure that repeats is a regression";
     // A sampler on the wrong process (a wrapper in front of the daemon) reads one idle thread.
     assert!(
-        g.threads >= 2 && g.cpu > Duration::ZERO,
+        g.threads >= min_threads && g.cpu > Duration::ZERO,
         "{what}: nothing measured ({} threads, {:?}): is the PID the daemon's?",
         g.threads,
         g.cpu
@@ -82,5 +94,7 @@ fn check_refuses_a_gesture_that_measured_nothing() {
     check("something", &something, Duration::MAX);
 }
 
+#[path = "cpu/launcher.rs"]
+mod launcher;
 #[path = "cpu/startup_theme.rs"]
 mod startup_theme;

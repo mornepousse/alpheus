@@ -28,7 +28,7 @@ fn startup_cpu_on_three_outputs() {
     assert!(d.wait_for("bar placed on HEADLESS-3", DELAY), "{:?}", d.log());
     std::thread::sleep(Duration::from_millis(500));
     let g = sampler.stop();
-    report("startup, 3 outputs", &g);
+    report("startup, 3 outputs", &g, None);
     check("startup, 3 outputs", &g, STARTUP_CPU_MAX);
 }
 
@@ -45,6 +45,6 @@ fn theme_change_repaints_three_outputs_cpu() {
     assert!(d.wait_for("theme reloaded: gruvbox, dark", DELAY), "{:?}", d.log());
     std::thread::sleep(Duration::from_millis(500));
     let g = sampler.stop();
-    report("theme change, 3 outputs", &g);
+    report("theme change, 3 outputs", &g, None);
     check("theme change, 3 outputs", &g, THEME_CPU_MAX);
 }

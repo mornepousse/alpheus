@@ -1353,6 +1353,12 @@ impl Daemon {
         false
     }
 
+    /// Like `wait_for`, for a gesture's latency: polls every millisecond and returns the time from
+    /// `t0` (the trigger) to the line, `None` after `timeout` from `t0`.
+    pub fn wait_for_since(&self, pattern: &str, t0: Instant, timeout: Duration) -> Option<Duration> {
+        poll_since(t0, timeout, || self.log.lock().unwrap().iter().any(|l| l.contains(pattern)))
+    }
+
     pub fn log(&self) -> Vec<String> {
         self.log.lock().unwrap().clone()
     }
@@ -2680,4 +2686,18 @@ pub fn write_atomically(dir: &Path, name: &str, text: &str) {
     let tmp = dir.join(format!("{name}.tmp"));
     fs::write(&tmp, text).unwrap();
     fs::rename(&tmp, dir.join(name)).unwrap();
+}
+
+/// Looks every millisecond until `seen` holds: the time since `t0`, or `None` once `timeout` from
+/// `t0` has passed. The poll behind `Daemon::wait_for_since`.
+pub fn poll_since(t0: Instant, timeout: Duration, mut seen: impl FnMut() -> bool) -> Option<Duration> {
+    loop {
+        if seen() {
+            return Some(t0.elapsed());
+        }
+        if t0.elapsed() >= timeout {
+            return None;
+        }
+        thread::sleep(Duration::from_millis(1));
+    }
 }

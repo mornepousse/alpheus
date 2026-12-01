@@ -96,19 +96,15 @@ fn sampler_sees_a_spin_in_this_process() {
 
 #[test]
 fn a_burst_just_over_the_spike_straddling_samples_is_seen() {
-    // 4.4 ms of run time from t = 0.3 ms to 4.7 ms, read every millisecond: the first and last
-    // intervals are partly busy, each still over half. The same burst read every 5 ms splits
-    // 2.4 + 2.4 and reads 0 (the old resolution).
+    // 8.4 ms of run time (SPIKE is 8 ms) from t = 0.3 ms to 8.7 ms, read every millisecond: the
+    // first and last intervals are partly busy, each still over half. A burst of 4.4 ms read every
+    // 5 ms splits 2.4 + 2.4 and reads 0 (the old resolution; the second series below).
     let us = |n: u64| Duration::from_micros(n);
-    let s = [
-        (us(0), 0u64),
-        (us(1000), 700_000),
-        (us(2000), 1_700_000),
-        (us(3000), 2_700_000),
-        (us(4000), 3_700_000),
-        (us(5000), 4_400_000),
-        (us(6000), 4_400_000),
-    ];
+    let mut s = vec![(us(0), 0u64)];
+    for i in 1..=9u64 {
+        s.push((us(1000 * i), if i < 9 { 700_000 + 1_000_000 * (i - 1) } else { 8_400_000 }));
+    }
+    s.push((us(10_000), 8_400_000));
     assert!(longest_burst(&s) >= SPIKE, "{:?}", longest_burst(&s));
     let coarse = [(us(0), 0u64), (us(5000), 0), (us(10000), 2_400_000), (us(15000), 4_800_000), (us(20000), 4_800_000)];
     assert_eq!(longest_burst(&coarse), Duration::ZERO, "documents what a coarse interval loses");
@@ -143,4 +139,24 @@ fn a_just_spawned_process_counts_every_thread_from_zero() {
     let s = series(&[(1, &[(0, 100), (12, 200)])]);
     assert_eq!(gesture_of(&s, true).cpu, Duration::from_nanos(200));
     assert_eq!(gesture_of(&s, false).cpu, Duration::from_nanos(100));
+}
+
+#[test]
+fn poll_since_counts_from_the_trigger_not_from_the_call() {
+    let t0 = Instant::now() - ms(50);
+    let mut calls = 0;
+    let waited = common::poll_since(t0, ms(1_000), || {
+        calls += 1;
+        calls == 3
+    })
+    .expect("the third look succeeds");
+    assert!(waited >= ms(50), "{waited:?}: measured from the call, not from t0");
+    assert_eq!(calls, 3);
+}
+
+#[test]
+fn poll_since_gives_up_after_the_timeout() {
+    let t0 = Instant::now();
+    assert_eq!(common::poll_since(t0, ms(20), || false), None);
+    assert!(t0.elapsed() >= ms(20));
 }
