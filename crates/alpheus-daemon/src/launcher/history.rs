@@ -163,14 +163,14 @@ impl History {
 
     /// Frecency of every "source:" entry, keyed by the id with that prefix stripped
     /// (`source_id`: "<name>:<line>"), borrowed from the entry. Built once per catalog of
-    /// entries, only when there are entries to rank (matching.rs).
+    /// entries, only when there are entries to rank (`matching/ranker.rs`).
     pub fn source_frecency(&self, now: u64) -> HashMap<&str, u32> {
         self.entries.iter().filter_map(|u| u.id.strip_prefix(SOURCE_PREFIX).map(|id| (id, frecency_of(u, now)))).collect()
     }
 
     /// Frecency of every "tool:" entry, keyed by its whole id (`tool:builtin:<id>`,
     /// `tool:user:<category>/<name>[/<choice>]`), borrowed from the entry. Built once per
-    /// catalog of tool rows, only when there are rows to rank (matching.rs).
+    /// catalog of tool rows, only when there are rows to rank (`matching/ranker.rs`).
     pub fn tool_frecency(&self, now: u64) -> HashMap<&str, u32> {
         self.entries.iter().filter(|u| u.id.starts_with(TOOL_PREFIX)).map(|u| (u.id.as_str(), frecency_of(u, now))).collect()
     }

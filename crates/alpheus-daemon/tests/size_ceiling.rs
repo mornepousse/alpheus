@@ -16,7 +16,6 @@ const SLACK: usize = 50;
 /// Production files over the ceiling, with their own ceiling (workspace-relative path, lines).
 const PRODUCTION_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/launcher/emoji/table.rs", 1919),
-    ("crates/alpheus-daemon/src/launcher/model.rs", 1832),
     ("crates/alpheus-daemon/src/quick/mod.rs", 1771),
     ("crates/alpheus-daemon/src/wayland.rs", 1761),
     ("crates/alpheus-center/src/app/mod.rs", 1154),
@@ -29,7 +28,6 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/painter/shape_tests.rs", 966),
     ("crates/alpheus-daemon/src/launcher/view.rs", 947),
     ("crates/alpheus-daemon/src/notify/mod.rs", 931),
-    ("crates/alpheus-daemon/src/launcher/matching.rs", 916),
     ("crates/alpheus-daemon/src/session_bus/codec.rs", 916),
     ("crates/alpheus-daemon/src/launcher/tools/nav.rs", 911),
     ("crates/alpheus-daemon/src/quick/bt.rs", 888),
@@ -42,7 +40,6 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
 /// Test files over the ceiling (`guardrails.rs` stays whole: the one permanent exception), with their own ceiling (workspace-relative path, lines).
 const TEST_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/tests/guardrails.rs", 7300),
-    ("crates/alpheus-daemon/src/launcher/model/tests.rs", 2811),
     ("crates/alpheus-daemon/tests/common/mod.rs", 2716),
     ("crates/alpheus-daemon/src/quick/tests.rs", 2412),
     ("crates/alpheus-daemon/src/launcher/view/tests.rs", 2360),

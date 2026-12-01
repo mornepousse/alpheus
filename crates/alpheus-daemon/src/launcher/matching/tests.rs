@@ -258,7 +258,7 @@ fn a_name_typed_whole_beats_frecency_within_its_bucket() {
 }
 
 /// Commands mode with whitespace in the query is text the model runs through the shell
-/// (model.rs's `primary`/`secondary`), never a command to pick: ranking it would show a
+/// (`model/choose.rs`'s `primary`/`secondary`), never a command to pick: ranking it would show a
 /// row Enter then ignores. `gitlog` would otherwise fuzzy-match both atoms of "git log".
 #[test]
 fn commands_mode_does_not_rank_a_query_with_whitespace() {

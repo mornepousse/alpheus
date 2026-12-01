@@ -164,8 +164,8 @@ freed at close.
   `$PATH`, bounded everywhere (files, depth, counts). Nothing of it outlives the delivery.
 - `sources.rs`: the command sources, read on that same thread through `Executor::capture`.
 - `matching.rs`: the matching and the ranking. `nucleo-matcher` (fzf scoring, smart case, Unicode
-  folding), then frecency from the history; the `Ranker` owns the matcher's scratch memory, built
-  when the launcher opens.
+  folding), then frecency from the history; the `Ranker` (in `matching/ranker.rs`) owns the
+  matcher's scratch memory, built when the launcher opens.
 - `calc.rs`: the calculator — a hand-written lexer, a recursive-descent parser with a depth counter,
   and evaluation over exact `i128` values that fall back to `f64`. No state, no I/O.
 - `prefix.rs` and `emoji.rs`: the prefixes of the All mode, and the emoji table (one `&'static str`
@@ -173,7 +173,10 @@ freed at close.
   read-only section and no allocation).
 - `model.rs`: the state and every key rule — the query, the mode and the prefixes that jump to one,
   the selection, the visible window of results, and what Enter and Ctrl+Enter activate. The Wayland
-  side feeds it keys and clicks and applies the `Outcome`.
+  side feeds it keys and clicks and applies the `Outcome`. Its methods sit in `model/`: `keys.rs`
+  (the key rules), `rank.rs` (the results of a query), `choose.rs` (Enter, clicks, the clipboard
+  rows), `tools.rs` (the Tools mode and the binds level) and `processes.rs` (the kill list); each
+  has its tests beside it.
 - `view.rs`: the box drawn as rows of cells (the modes row, the input line, the results, the help
   line, and a preview panel on the right when there is something to show).
 - `run.rs`: the only place the launcher builds a command line. Apps start in their own systemd scope
