@@ -79,14 +79,15 @@ fn a_refused_value_says_which_key_and_why() {
 }
 
 #[test]
-fn open_tab_defaults_to_alpheus_with_the_tab() {
-    assert_eq!(BarConfig::default().actions.open_tab, ["alpheus", "--tab", "{tab}"]);
+fn open_tab_defaults_to_the_managed_window() {
+    assert!(BarConfig::default().actions.open_tab.is_empty(), "empty: the managed window");
+    assert!(BarConfig::from_text("[actions]\nopen_tab = []").is_ok(), "an explicit empty list is the default");
 }
 
 #[test]
 fn actions_and_resources_defaults_and_settings() {
     let d = BarConfig::default();
-    assert_eq!(d.actions.open_tab, ["alpheus", "--tab", "{tab}"]);
+    assert!(d.actions.open_tab.is_empty());
     assert_eq!(d.actions.resources, ["foot", "-e", "btop"]);
     assert_eq!((d.resources.interval, d.resources.graph, d.resources.sensor.as_str()), (2, 20, ""));
     let text = "[actions]\nopen_tab = [\"my-panel\", \"--tab\", \"{tab}\"]\nresources = [\"foot\", \"htop\"]\n[resources]\ninterval = 5\ngraph = 0\nsensor = \"k10temp\"\n";
@@ -182,7 +183,8 @@ fn actions_and_resources_refused_with_reason() {
     assert!(err("[resources]\ninterval = 0").contains("resources.interval"));
     assert!(err("[resources]\ninterval = 61").contains("resources.interval"));
     assert!(err("[resources]\ngraph = 61").contains("resources.graph"));
-    assert!(err("[actions]\nopen_tab = []").contains("actions.open_tab"));
+    assert!(err("[actions]\nopen_tab = [\" \"]").contains("actions.open_tab"));
+    assert!(err("[actions]\nresources = []").contains("actions.resources"));
     assert!(err("[actions]\nresources = [\" \"]").contains("actions.resources"));
     assert!(err("[resources]\nperiod = 2").contains("period"), "unknown key refused");
     let c = BarConfig::from_text("[resources]\ninterval = 60\ngraph = 60").unwrap();

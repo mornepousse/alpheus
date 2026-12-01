@@ -26,8 +26,8 @@ expression: snapshot_with_shapes(&rows)
   ● CONTROL CENTER                                                                                      
       Home                                                                                              
       Open the control center's Home tab                                                                
-      Sound                                                                                             
-      Open the control center's Sound tab                                                               
+      Power                                                                                             
+      Open the control center's Power tab                                                               
                                                                                                         
   ⏎  Run    →  Options    Tab  Category    a-z  Quick key    Esc  Close                                 
 
@@ -92,7 +92,7 @@ Chip(Pill) at row 17 col 58 width 3 rows 1
 Tile at row 19 col 2 width 3 rows 2 glyph '\u{f0594}' in Hue(Blue)
 Chip(Pill) at row 19 col 58 width 3 rows 1
 Tile at row 22 col 2 width 3 rows 2 glyph '\u{f02dc}' in Hue(Purple)
-Tile at row 24 col 2 width 3 rows 2 glyph '\u{f057e}' in Hue(Purple)
+Tile at row 24 col 2 width 3 rows 2 glyph '\u{f0079}' in Hue(Purple)
 Card at row 4 col 63 width 40 rows 22
 Tile at row 5 col 65 width 3 rows 2 glyph '\u{f057e}' in Hue(Blue)
 Chip(Selection) at row 12 col 98 width 3 rows 1

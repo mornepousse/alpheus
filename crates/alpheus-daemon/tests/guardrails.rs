@@ -117,7 +117,9 @@ fn every_click_on_a_full_bar_stays_on_the_allowlist() {
     without_quick.config.modules.retain(|m| *m != ModuleId::Quick);
     assert!(full_bar().grid("eDP-1", 240).text().contains("us resize"), "the keyboard module is drawn");
     let mut calls = Vec::new();
-    for b in [full_bar(), without_quick] {
+    for mut b in [full_bar(), without_quick] {
+        // The default `open_tab` is empty (the managed window, no command: `actions/tests.rs`); a set one is run as given.
+        b.config.actions.open_tab = ["alpheus", "--tab", "{tab}"].map(String::from).to_vec();
         let fake = FakeExecutor::new();
         for output in ["eDP-1", "HDMI-A-1"] {
             let g = b.grid(output, 240);
@@ -6681,16 +6683,14 @@ fn every_builtin_argv_stays_on_the_allowlist() {
     quick.keep_awake.toggle = vec!["keepawake".into(), "--flip".into()];
     quick.night_light.toggle = vec!["nightlight".into()];
     let reload = vec!["shell-ctl".to_string(), "reload-bar".to_string()];
-    let terminal = vec!["foot".to_string()];
-    // `open_tab`'s program is missing: the terminal fallback is what runs.
-    let open_tab = vec!["missing-opener".to_string(), "{tab}".to_string()];
+    // A set `open_tab` is run as given (empty, a tab asks the managed window and spawns nothing).
+    let open_tab = vec!["alpheus".to_string(), "--tab".to_string(), "{tab}".to_string()];
     let hold = vec!["foot".to_string(), "--hold".to_string(), "-e".to_string()];
     let usb_reset = BuiltinCommands::default().usb_reset;
     let c = Commands {
         quick: &quick,
         reload: &reload,
         open_tab: &open_tab,
-        terminal: &terminal,
         terminal_hold: &hold,
         usb_reset: &usb_reset,
         subnet: &Net,
@@ -6730,7 +6730,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
             BuiltinAction::Reload => Some(reload.clone()),
             BuiltinAction::Tab => {
                 let slug = b.id.strip_prefix("tab.").expect("a tab id");
-                Some(["foot", "alpheus", "--tab", slug].map(String::from).to_vec())
+                Some(["alpheus", "--tab", slug].map(String::from).to_vec())
             }
             BuiltinAction::UsbEvents => Some(held(&[
                 "sh",

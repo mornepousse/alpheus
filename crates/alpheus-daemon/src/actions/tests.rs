@@ -5,6 +5,7 @@ use crate::state::Msg;
 use crate::system::*;
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_common::launcher_ipc::CenterAsk;
 
 #[test]
 fn only_the_timer_chips_middle_button_is_the_timers() {
@@ -73,12 +74,12 @@ fn click_chain_coordinate_cell_zone_command() {
     let b = bar();
     let g = b.grid("HDMI-A-1", 100); // launcher button in cell 1, "4" in cells 11 to 19 (x = 100 is cell 12)
     // 8 px advance at scale 1, 16 px at scale 2: same cell.
-    assert_eq!(click(&b, "HDMI-A-1", &g, 100.0, 1, 8.0, Button::Left), argv(&["wm-set", "workspace", "4", "HDMI-A-1"]));
-    assert_eq!(click(&b, "HDMI-A-1", &g, 100.0, 2, 16.0, Button::Left), argv(&["wm-set", "workspace", "4", "HDMI-A-1"]));
+    assert_eq!(click(&b, "HDMI-A-1", &g, 100.0, 1, 8.0, Button::Left), act(&["wm-set", "workspace", "4", "HDMI-A-1"]));
+    assert_eq!(click(&b, "HDMI-A-1", &g, 100.0, 2, 16.0, Button::Left), act(&["wm-set", "workspace", "4", "HDMI-A-1"]));
     assert_eq!(click(&b, "HDMI-A-1", &g, 4.0, 1, 8.0, Button::Left), None, "margin");
     assert_eq!(click(&b, "HDMI-A-1", &g, 12.0, 1, 8.0, Button::Left), None, "launcher button: no command");
     assert_eq!(click(&b, "HDMI-A-1", &g, 400.0, 1, 8.0, Button::Left), None, "title");
-    assert_eq!(click(&b, "HDMI-A-1", &g, 100.0, 1, 8.0, Button::WheelDown), argv(&["wm-set", "workspace", "4", "HDMI-A-1"]));
+    assert_eq!(click(&b, "HDMI-A-1", &g, 100.0, 1, 8.0, Button::WheelDown), act(&["wm-set", "workspace", "4", "HDMI-A-1"]));
 }
 
 fn bar() -> Bar {
@@ -89,6 +90,16 @@ fn bar() -> Bar {
 
 fn workspace(reference: &str, output: &str) -> Target {
     Target::Workspace { reference: reference.into(), output: output.into() }
+}
+
+/// The action of a command run as written.
+fn act(v: &[&str]) -> Option<Action> {
+    argv(v).map(Action::Run)
+}
+
+/// The managed window, asked for a tab.
+fn center(tab: &str) -> Option<Action> {
+    Some(Action::Center(CenterAsk { tab: Some(tab.into()), then: None }))
 }
 
 fn argv(v: &[&str]) -> Option<Vec<String>> {
@@ -212,7 +223,7 @@ fn without_quick(mut b: Bar) -> Bar {
 fn volume_clicks_tab_mute_and_wheel() {
     let b = without_quick(full());
     let v = Target::Module(ModuleId::Volume);
-    assert_eq!(command(&b, "HDMI-A-1", &v, Button::Left), argv(&["alpheus", "--tab", "sound"]));
+    assert_eq!(action(&b, "HDMI-A-1", &v, Button::Left), center("sound"));
     assert_eq!(command(&b, "HDMI-A-1", &v, Button::Right), argv(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
     assert_eq!(command(&b, "HDMI-A-1", &v, Button::WheelUp), argv(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+"]));
     assert_eq!(command(&b, "HDMI-A-1", &v, Button::WheelDown), argv(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%-"]));
@@ -224,9 +235,9 @@ fn volume_clicks_tab_mute_and_wheel() {
 #[test]
 fn a_middle_click_on_privacy_toggles_the_source_mute() {
     for b in [full(), without_quick(full())] {
-        assert_eq!(module_command(&b, ModuleId::Privacy, Button::Middle), argv(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]));
+        assert_eq!(module_action(&b, ModuleId::Privacy, Button::Middle), act(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]));
         for bt in [Button::Left, Button::Right, Button::WheelUp, Button::WheelDown] {
-            assert_eq!(module_command(&b, ModuleId::Privacy, bt), None, "{bt:?}");
+            assert_eq!(module_action(&b, ModuleId::Privacy, bt), None, "{bt:?}");
         }
     }
 }
@@ -236,7 +247,7 @@ fn indicators_open_their_tab() {
     let b = without_quick(full());
     for (m, tab) in [(ModuleId::Network, "network"), (ModuleId::Bluetooth, "bluetooth"), (ModuleId::Battery, "home")] {
         let t = Target::Module(m);
-        assert_eq!(command(&b, "eDP-1", &t, Button::Left), argv(&["alpheus", "--tab", tab]), "{m:?}");
+        assert_eq!(action(&b, "eDP-1", &t, Button::Left), center(tab), "{m:?}");
         for other in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
             assert_eq!(command(&b, "eDP-1", &t, other), None, "{m:?} {other:?}");
         }
@@ -265,11 +276,25 @@ fn resources_left_opens_the_popup_right_runs_the_monitor() {
 fn a_left_click_opens_the_diag_tab() {
     let b = full();
     let t = Target::Module(ModuleId::Failed);
-    assert_eq!(command(&b, "eDP-1", &t, Button::Left), argv(&["alpheus", "--tab", "diagnostics"]));
+    assert_eq!(action(&b, "eDP-1", &t, Button::Left), center("diagnostics"));
     for other in [Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
         assert_eq!(command(&b, "eDP-1", &t, other), None, "{other:?}");
     }
     assert_eq!(ModulePopup::of(&t, Button::Left, true), None, "no popup");
+}
+
+/// With `[actions] open_tab` empty (the default) a click on a module's tab asks the managed window;
+/// set, the command runs as given and the window is not asked.
+#[test]
+fn a_bar_click_with_default_open_tab_opens_the_managed_window() {
+    let b = without_quick(full());
+    let v = Target::Module(ModuleId::Volume);
+    assert!(b.config.actions.open_tab.is_empty());
+    assert_eq!(action(&b, "eDP-1", &v, Button::Left), center("sound"));
+    assert_eq!(command(&b, "eDP-1", &v, Button::Left), None, "no command to run");
+    let mut set = b.clone();
+    set.config.actions.open_tab = vec!["my-panel".into(), "{tab}".into()];
+    assert_eq!(action(&set, "eDP-1", &v, Button::Left), act(&["my-panel", "sound"]), "a set open_tab runs as given");
 }
 
 #[test]
@@ -293,11 +318,11 @@ fn with_the_quick_panel_the_right_click_opens_the_tab() {
     for (m, tab) in [(ModuleId::Volume, "sound"), (ModuleId::Network, "network"), (ModuleId::Bluetooth, "bluetooth")] {
         let t = Target::Module(m);
         assert_eq!(command(&b, "eDP-1", &t, Button::Left), None, "{m:?}: the panel's");
-        assert_eq!(command(&b, "eDP-1", &t, Button::Right), argv(&["alpheus", "--tab", tab]), "{m:?}");
+        assert_eq!(action(&b, "eDP-1", &t, Button::Right), center(tab), "{m:?}");
     }
     let v = Target::Module(ModuleId::Volume);
     assert_eq!(command(&b, "eDP-1", &v, Button::WheelUp), argv(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+"]));
-    assert_eq!(command(&b, "eDP-1", &Target::Module(ModuleId::Battery), Button::Left), argv(&["alpheus", "--tab", "home"]));
+    assert_eq!(action(&b, "eDP-1", &Target::Module(ModuleId::Battery), Button::Left), center("home"));
 }
 
 #[test]
@@ -321,10 +346,10 @@ fn right_click_on_the_drawn_volume_mutes() {
     let g = b.grid("HDMI-A-1", 160);
     let col = g.cells().iter().position(|c| c.ch == crate::segments::VOLUME_HIGH).unwrap();
     let x = col as f64 * 8.0 + 4.0;
-    assert_eq!(click(&b, "HDMI-A-1", &g, x, 1, 8.0, Button::Right), argv(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
+    assert_eq!(click(&b, "HDMI-A-1", &g, x, 1, 8.0, Button::Right), act(&["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]));
     assert_eq!(
         click(&b, "HDMI-A-1", &g, x, 1, 8.0, Button::WheelUp),
-        argv(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+"])
+        act(&["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+"])
     );
 }
 
@@ -394,7 +419,7 @@ fn each_verb_resolves() {
     let v = Target::Module(ModuleId::Volume);
     assert_eq!(bound(&b, "DP-1", &v, Button::Left), Some(Bound::Nothing));
     assert_eq!(bound(&b, "DP-1", &v, Button::Right), run_argv(&["wpctl", "set-mute", SINK, "toggle"]));
-    assert_eq!(bound(&b, "DP-1", &v, Button::Middle), run_argv(&["alpheus", "--tab", "sound"]));
+    assert_eq!(bound(&b, "DP-1", &v, Button::Middle), Some(Bound::Center(CenterAsk { tab: Some("sound".into()), then: None })));
     assert_eq!(bound(&b, "DP-1", &v, Button::WheelUp), Some(Bound::Popup(ModulePopup::Quick)));
     assert_eq!(bound(&b, "DP-1", &v, Button::WheelDown), Some(Bound::Launcher));
     let c = Target::Module(ModuleId::Clock);

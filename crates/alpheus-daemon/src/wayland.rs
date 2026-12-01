@@ -28,7 +28,7 @@
 //! See: docs/ARCHITECTURE.md ("The core"), docs/tour.md (a click from the pointer to the command),
 //! docs/features/bar.md, docs/compositors.md (what each compositor gives).
 
-use crate::actions::{self, Bound, Button, Wheel};
+use crate::actions::{self, Action, Bound, Button, Wheel};
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
 use crate::grid::{Grid, Target};
@@ -1000,6 +1000,7 @@ impl App {
         match action {
             Bound::Nothing => {}
             Bound::Run(argv) => actions::run(self.exec.as_ref(), &argv),
+            Bound::Center(ask) => self.run_action(Some(Action::Center(ask))),
             Bound::Popup(p) => (p.ops().toggle)(self, qh, anchor, &target),
             Bound::Launcher => {
                 if decide_click(true, launcher_was_open) == ClickDecision::ToggleLauncher {
@@ -1056,9 +1057,8 @@ impl App {
             ClickDecision::RunBarAction => {
                 let s = &self.surfaces[i];
                 let Some(grid) = &s.last else { return };
-                if let Some(argv) = actions::click(&self.bar, &s.name, grid, x, e, advance, b) {
-                    actions::run(self.exec.as_ref(), &argv);
-                }
+                let action = actions::click(&self.bar, &s.name, grid, x, e, advance, b);
+                self.run_action(action);
             }
         }
     }

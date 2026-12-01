@@ -7,6 +7,7 @@
 //! See: docs/features/control-center.md.
 
 use super::Setup;
+use crate::actions::{self, Action};
 use crate::launcher::config::{LauncherConfig, config_path};
 use crate::launcher::run::spawner;
 use crate::state::Feed;
@@ -19,6 +20,16 @@ use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction};
 
 impl App {
+    /// A bar click's action: a command run as written, or the managed window asked as
+    /// `alpheus-launch --center` would.
+    pub(crate) fn run_action(&mut self, action: Option<Action>) {
+        match action {
+            Some(Action::Run(argv)) => actions::run(self.exec.as_ref(), &argv),
+            Some(Action::Center(ask)) => drop(self.center_verb(&Request::Center(ask))),
+            None => {}
+        }
+    }
+
     /// `alpheus-launch --center` (`launcher/socket_glue.rs`): the press, then the terminal's end
     /// put on the loop when one was started. Done; an error only when the terminal did not start.
     pub(crate) fn center_verb(&mut self, request: &Request) -> Reply {

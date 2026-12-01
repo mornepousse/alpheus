@@ -117,7 +117,7 @@ See [the calendar](features/calendar.md).
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `open_tab` | command | `["alpheus", "--tab", "{tab}"]` | non-empty, non-blank program | Opens the control center on a tab: a click on volume, network, Bluetooth, battery or `failed`; `{tab}` becomes `sound`, `network`, `bluetooth`, `home` (battery) or `diagnostics` (`failed`); no other module runs it. With the quick panel (`quick` in `modules`) a left click on volume, network or Bluetooth opens the panel instead, and `open_tab` runs on the right click. The Tools menu's control-center entries use it too. The default runs `alpheus` with no terminal: without a TTY it opens the control center as its own surface (see [compositors.md](compositors.md#external-commands)); a Journal preset entry runs `alpheus --tab diagnostics --preset <slug>` the same way. |
+| `open_tab` | command | `[]` (the managed window) | empty, or a non-blank program | Opens the control center on a tab: a click on volume, network, Bluetooth, battery or `failed`; `{tab}` becomes `sound`, `network`, `bluetooth`, `home` (battery) or `diagnostics` (`failed`); no other module runs it. With the quick panel (`quick` in `modules`) a left click on volume, network or Bluetooth opens the panel instead, and `open_tab` runs on the right click. The Tools menu's control-center entries use it too. Empty (the default), they ask the daemon's managed window (see [the control center](features/control-center.md)); set, the command is run as given, and a Journal preset entry runs `alpheus --tab diagnostics --preset <slug>`. |
 | `resources` | command | `["foot", "-e", "btop"]` | non-empty, non-blank program | A system monitor: the right click on the resources module, and the popup's `Monitor…` row (a left click opens the popup); with it empty the popup has no `Monitor…` row. |
 
 ### `[bindings.<module>]`
@@ -454,7 +454,7 @@ week_numbers = false  # ISO week numbers in the calendar
 command = ["wm-set", "workspace", "{workspace}", "{output}"]
 
 [actions]
-open_tab = ["alpheus", "--tab", "{tab}"] # a click on volume, network, Bluetooth, battery or failed: {tab} becomes sound, network, bluetooth, home or diagnostics
+# open_tab = ["alpheus-toggle", "{tab}"] # a click on volume, network, Bluetooth, battery or failed; absent or []: the managed window; {tab} becomes sound, network, bluetooth, home or diagnostics
 resources = ["foot", "-e", "btop"]       # a right click on the resources module, and the popup's Monitor… row (a left click opens the popup)
 # {tab} is "sound" for volume, "network" for network, "bluetooth" for Bluetooth, "home" for battery and "diagnostics" for failed; no other module runs open_tab.
 # With the quick panel (`quick` in modules) a left click on volume, network or Bluetooth opens the panel instead, and open_tab runs on the right click.

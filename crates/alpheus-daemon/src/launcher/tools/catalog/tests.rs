@@ -111,9 +111,6 @@ fn the_table_is_the_specs() {
             "keep_awake",
             "night_light",
             "tab.home",
-            "tab.sound",
-            "tab.network",
-            "tab.bluetooth",
             "tab.power",
             "tab.displays",
             "tab.appearance",
@@ -168,9 +165,6 @@ fn the_table_is_the_specs() {
             "Keep awake",
             "Night light",
             "Home",
-            "Sound",
-            "Network",
-            "Bluetooth",
             "Power",
             "Displays",
             "Theme",
@@ -212,7 +206,7 @@ fn the_table_is_the_specs() {
     let [quick, control, utilities, captures, system, session, diagnostics] = BUILTIN_CATEGORIES;
     assert_eq!(captures, "Captures");
     let mut expected = vec![quick; 8];
-    expected.extend([control; 8]);
+    expected.extend([control; 5]);
     expected.extend([utilities; 5]);
     expected.extend([captures; 9]);
     expected.extend([system; 3]);
@@ -223,7 +217,7 @@ fn the_table_is_the_specs() {
     let orders: Vec<(&str, u16)> = BUILTIN_CATEGORIES.into_iter().zip(BUILTIN_ORDERS).collect();
     assert_eq!(orders, [(quick, 10), (control, 20), (utilities, 30), (captures, 40), (system, 80), (session, 90), (diagnostics, 70)]);
     let slugs: Vec<&str> = BUILTINS.iter().filter_map(|b| b.tab_slug()).collect();
-    assert_eq!(slugs, ["home", "sound", "network", "bluetooth", "power", "displays", "appearance", "diagnostics"]);
+    assert_eq!(slugs, ["home", "power", "displays", "appearance", "diagnostics"]);
     assert!(BUILTINS.iter().all(|b| b.glyph != ' ' && !b.glyph.is_ascii()), "every built-in has a Nerd Font glyph");
     // The verbs they replay.
     let action = |id: &str| BUILTINS.iter().find(|b| b.id == id).unwrap().action;
@@ -233,7 +227,7 @@ fn the_table_is_the_specs() {
     assert_eq!(action("quick.vpn"), BuiltinAction::Quick(QuickVerb::Vpn));
     assert_eq!(action("keep_awake"), BuiltinAction::Toggle(Toggle::KeepAwake));
     assert_eq!(action("night_light"), BuiltinAction::Toggle(Toggle::NightLight));
-    assert_eq!(action("tab.network"), BuiltinAction::Tab);
+    assert_eq!(action("tab.displays"), BuiltinAction::Tab);
     assert_eq!(action("quick.shield"), BuiltinAction::Shield);
     assert_eq!(action("process.kill"), BuiltinAction::Kill);
     assert_eq!(action("wallpaper.pick"), BuiltinAction::Wallpaper);
@@ -275,20 +269,8 @@ fn shown_follows_the_context() {
     let none = Context::default();
     assert_eq!(
         ids_shown(&none),
-        [
-            "tab.home",
-            "tab.sound",
-            "tab.network",
-            "tab.bluetooth",
-            "tab.power",
-            "tab.displays",
-            "tab.appearance",
-            "notes",
-            "emoji",
-            "process.kill",
-            "diag.usb_events"
-        ],
-        "the seven tabs (not diagnostics), notes, emoji, the kill list and the USB events"
+        ["tab.home", "tab.power", "tab.displays", "tab.appearance", "notes", "emoji", "process.kill", "diag.usb_events"],
+        "the four tabs (not diagnostics), notes, emoji, the kill list and the USB events"
     );
     type Flip = (fn(&mut Context), &'static [&'static str]);
     let flips: [Flip; 17] = [
@@ -342,7 +324,7 @@ fn shown_follows_the_context() {
         flip_off(&mut off, rows);
         assert_eq!(before.len() - ids_shown(&off).len(), rows.len());
     }
-    assert_eq!(ids_shown(&all()).len(), 45, "the table's 47, less the two Record rows hidden while recording");
+    assert_eq!(ids_shown(&all()).len(), 42, "the table's 44, less the two Record rows hidden while recording");
 }
 
 /// `all()` with the flag behind `rows` turned off.
@@ -379,14 +361,38 @@ fn builtin_ids(cat: &Catalog) -> Vec<&'static str> {
         .collect()
 }
 
+/// Sound, Network and Bluetooth have a quick-settings entry each and no control center tab entry
+/// beside it: one entry per setting. Their quick entries keep their letters.
+#[test]
+fn the_tools_menu_has_one_entry_per_setting() {
+    let ids: Vec<&str> = BUILTINS.iter().map(|b| b.id).collect();
+    for gone in ["tab.sound", "tab.network", "tab.bluetooth"] {
+        assert!(!ids.contains(&gone), "{gone}");
+    }
+    for kept in ["tab.home", "tab.power", "tab.displays", "tab.appearance", "tab.diagnostics"] {
+        assert!(ids.contains(&kept), "{kept}");
+    }
+    let keys: Vec<(&str, Option<char>)> = BUILTINS.iter().filter(|b| b.id.starts_with("quick.")).map(|b| (b.id, b.key)).collect();
+    assert_eq!(
+        keys,
+        [
+            ("quick.sound", None),
+            ("quick.wifi", Some('w')),
+            ("quick.bluetooth", Some('b')),
+            ("quick.vpn", Some('v')),
+            ("quick.shield", Some('h'))
+        ]
+    );
+}
+
 #[test]
 fn hide_and_builtins_false() {
     let (cat, notes) = build("", &all());
-    assert_eq!(builtin_ids(&cat).len(), 45);
+    assert_eq!(builtin_ids(&cat).len(), 42);
     assert!(notes.is_empty());
     let (cat, _) = build("[tools]\nhide = [\"tab.power\", \"notes\"]\n", &all());
     let ids = builtin_ids(&cat);
-    assert_eq!(ids.len(), 43);
+    assert_eq!(ids.len(), 40);
     assert!(!ids.contains(&"tab.power") && !ids.contains(&"notes"));
     let (cat, _) = build("[tools]\nbuiltins = false\nroot = [\"notes\"]\n[[tools.entry]]\nname = \"Mine\"\nrun = [\"x\"]\n", &all());
     assert!(builtin_ids(&cat).is_empty(), "no built-in, not even a root one");

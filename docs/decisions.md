@@ -1017,6 +1017,8 @@ Status: awaiting confirmation at the trial
 
 ### A tab opens through `[actions] open_tab`, else in the terminal
 
+Superseded by "A tab opens in the managed window unless `[actions] open_tab` is set".
+
 A built-in for a control center tab runs `[actions] open_tab` with `{tab}` replaced by the tab's name, when
 its program is on the `$PATH` of the open. When it is not, it runs the launcher's terminal with
 `alpheus --tab <name>`. When neither program is there, the box says `program not found` and stays open
@@ -1024,6 +1026,20 @@ its program is on the `$PATH` of the open. When it is not, it runs the launcher'
 this point: `bar.toml` refuses it. Why the terminal is the fallback is not recorded.
 
 Date: 2026-11-21 · Source: tests `a_tab_opens_through_open_tab_or_the_terminal` and `a_tab_with_no_program_to_open_it_names_the_open_tab_program_else_the_terminal`; headless `tools_tab_builtin_runs_open_tab_or_falls_back`
+
+Status: superseded
+
+### A tab opens in the managed window unless `[actions] open_tab` is set
+
+A built-in for a control center tab or a journal preset, and a bar click on a module's tab, ask the daemon's
+managed window (`center`, on that tab and preset) when `[actions] open_tab` is empty, which is the default.
+A set `open_tab` is run as given, with `{tab}` replaced; when its program is not on the `$PATH` the box says
+`program not found` and stays open, and no terminal is tried in its place. The Tools menu keeps one entry per
+setting: Sound, Network and Bluetooth are the quick settings' entries (their detail has `More…` and `Mixer…`
+for the deep tools), the tabs with no quick setting (Home, Power, Displays, Theme, Diagnostics) keep theirs.
+`bar.toml` accepts an empty `open_tab`; a set one still needs a program.
+
+Date: 2026-12-01 · Source: tests `a_tab_entry_asks_the_managed_window`, `a_preset_asks_the_managed_window`, `a_set_open_tab_runs_as_given`, `the_tools_menu_has_one_entry_per_setting`, `a_bar_click_with_default_open_tab_opens_the_managed_window`, `a_default_bar_click_only_asks_the_window_for_a_tab`
 
 Status: awaiting confirmation at the trial
 

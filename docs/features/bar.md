@@ -107,7 +107,7 @@ workspaces, the clock and the notification bell always stay.
 **Clicks.** A left click opens the module's popup where it has one (media, privacy, the resources
 figures, the timer chip, the bell, the clock, the power button, and the quick panel on volume,
 network, Bluetooth and the Shield glyph); the other button — the right one, or the left one on a
-module with no popup — opens the matching tab of the control center, through `[actions] open_tab`.
+module with no popup — opens the matching tab of the control center, in the managed window (or through `[actions] open_tab` when set).
 A middle click toggles do-not-disturb on the bell, pauses or resumes the timer on its chip, and
 mutes the microphone on the privacy indicators. The wheel changes the volume on the volume module,
 the track on media, and the workspace on the workspaces. Each module's page has its own table.

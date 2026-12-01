@@ -2,6 +2,7 @@
 //! below), never a command, tool, tab, path or token, and signal nothing but the terminal the
 //! daemon started, through its handle. Separate from `guardrails.rs`, which sits at its ceiling.
 
+use alpheus_daemon::actions::Button;
 use std::path::Path;
 
 #[path = "support/files.rs"]
@@ -107,4 +108,32 @@ fn center_signals_only_the_terminal_it_started() {
         }
     }
     assert_eq!(terminates, ["run.rs"], "one close, on our own child's handle");
+}
+
+/// A click on any module with the default `[actions] open_tab` asks the managed window for one
+/// of the control center's tabs, never a preset or a tool, and runs no `alpheus` command of its own
+/// (a set `open_tab` is the user's, run as given).
+#[test]
+fn a_default_bar_click_only_asks_the_window_for_a_tab() {
+    use alpheus_daemon::actions::{Action, action};
+    use alpheus_daemon::config::{BarConfig, ModuleId};
+    use alpheus_daemon::grid::Target;
+    use alpheus_daemon::state::Bar;
+    let bar = Bar::new(BarConfig { modules: ModuleId::ALL.to_vec(), ..BarConfig::default() });
+    let mut asked = 0;
+    for m in ModuleId::ALL {
+        for b in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
+            match action(&bar, "eDP-1", &Target::Module(m), b) {
+                Some(Action::Center(ask)) => {
+                    let tab = ask.tab.as_deref().unwrap_or_default();
+                    assert!(["home", "sound", "network", "bluetooth", "diagnostics"].contains(&tab), "{m:?}: {tab}");
+                    assert_eq!(ask.then, None, "{m:?}: no preset or tool from a bar click");
+                    asked += 1;
+                }
+                Some(Action::Run(argv)) => assert_ne!(argv.first().map(String::as_str), Some("alpheus"), "{m:?}"),
+                None => {}
+            }
+        }
+    }
+    assert!(asked >= 4, "the tab clicks were reached: {asked}");
 }
