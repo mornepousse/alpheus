@@ -247,9 +247,8 @@ output stays readable; alpheus itself never runs as root.
   Enter (default `sudo modprobe -r xhci_pci && sudo modprobe xhci_pci`); `[]` hides it.
 - **The journal presets** (`Errors this boot`, `USB`, `Suspend and resume`, `Out of memory`,
   `Thermal and throttling`, `NetworkManager`, `Live journal`, `Logs of a service…`), shown when the
-  control center's Diag tab is: each asks the managed window for the Diag tab and that preset
-  (with `[actions] open_tab` set, which takes only a tab, each runs `alpheus --tab diagnostics
-  --preset <slug>` itself; see [the control center](control-center.md)).
+  control center's Diag tab is: each asks the managed window for the Diag tab and that preset,
+  whatever `[actions] open_tab` says (it takes only a tab; see [the control center](control-center.md)).
 
 ### Captures
 
@@ -433,8 +432,8 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
 - `the_tools_glue_spawns_only_through_launch`: `app.rs` starts no process itself and calls the
   launcher's start function exactly once.
 - `every_builtin_argv_stays_on_the_allowlist`: a built-in's argv is the configured command,
-  `[actions] open_tab` when set, bare `alpheus --tab diagnostics --preset <slug>` for a journal
-  preset when it is set, or one of the scans' exact `nmap` lines, never through a shell except two `sh -c` scripts in the held terminal: the USB events (two streams
+  `[actions] open_tab` when set, nothing for a journal
+  preset (it asks the managed window), or one of the scans' exact `nmap` lines, never through a shell except two `sh -c` scripts in the held terminal: the USB events (two streams
   share one terminal, fixed) and the USB reset (`modprobe -r` then `modprobe`, chained; the default of
   `[tools.builtin] usb_reset`, which the owner may replace). Nothing typed ever goes into either.
 - `the_parallel_branches_are_named_only_in_tools_join`, `the_join_hooks_are_filled_in`: the folder's other

@@ -297,14 +297,14 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
         BuiltinAction::Toggle(t) => t.config(c.quick).toggle.clone(),
         BuiltinAction::Lock => c.quick.lock.clone(),
         BuiltinAction::Reload => c.reload.to_vec(),
-        // Empty `open_tab`: the managed window, asked by `run_builtin` (a preset with it set runs
-        // `alpheus` itself: `open_tab` takes a tab and nothing else); set: run as given.
-        BuiltinAction::Tab | BuiltinAction::Preset(_) if c.open_tab.is_empty() => return Ok(None),
+        // A tab with `open_tab` empty (and a preset, below, always: `open_tab` takes a tab and
+        // nothing else) asks the managed window, by `run_builtin`; set: run as given.
+        BuiltinAction::Tab if c.open_tab.is_empty() => return Ok(None),
         BuiltinAction::Tab => {
             let slug = b.tab_slug().unwrap_or_default();
             return match tab_argv(c.open_tab, slug, c.path_dirs) {
                 Some(argv) => Ok(Some(argv)),
-                None => Err(run::failure(c.open_tab.first().map_or("terminal", String::as_str), not_found())),
+                None => Err(run::failure(c.open_tab.first().map(String::as_str).unwrap_or_default(), not_found())),
             };
         }
         BuiltinAction::Scan => return scan_in_terminal(c),
@@ -314,14 +314,6 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
                 return Err("nothing to run".to_string());
             }
             return in_terminal(c.terminal_hold, "terminal_hold", c.usb_reset.to_vec(), c.path_dirs);
-        }
-        // A preset with `open_tab` set runs `alpheus` itself (without a TTY it asks the daemon).
-        BuiltinAction::Preset(preset) => {
-            let Some(tab) = tools::join::DIAGNOSTICS_TAB else { return Err("nothing to run".to_string()) };
-            if !has_program(c.path_dirs, "alpheus") {
-                return Err(run::failure("alpheus", not_found()));
-            }
-            return Ok(Some(["alpheus", "--tab", tab, "--preset", preset.slug()].map(String::from).to_vec()));
         }
         BuiltinAction::Quick(_)
         | BuiltinAction::Dnd
@@ -335,7 +327,8 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
         | BuiltinAction::Kill
         | BuiltinAction::Capture(_)
         | BuiltinAction::Wallpaper
-        | BuiltinAction::Binds => return Ok(None),
+        | BuiltinAction::Binds
+        | BuiltinAction::Preset(_) => return Ok(None),
     };
     let Some(program) = argv.first() else { return Err("nothing to run".to_string()) };
     if !has_program(c.path_dirs, program) {

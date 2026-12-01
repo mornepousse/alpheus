@@ -173,7 +173,8 @@ pub fn action(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Act
     }
 }
 
-/// The command of `action`: None for a click that asks the managed window instead.
+/// The command of `action`: None for a click that asks the managed window instead. Only the tests
+/// and guardrails use it; the daemon goes through `action`.
 pub fn command(bar: &Bar, output: &str, target: &Target, b: Button) -> Option<Vec<String>> {
     match action(bar, output, target, b)? {
         Action::Run(argv) => Some(argv),

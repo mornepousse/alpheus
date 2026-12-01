@@ -1031,8 +1031,9 @@ Status: superseded
 
 ### A tab opens in the managed window unless `[actions] open_tab` is set
 
-A built-in for a control center tab or a journal preset, and a bar click on a module's tab, ask the daemon's
-managed window (`center`, on that tab and preset) when `[actions] open_tab` is empty, which is the default.
+A built-in for a control center tab, and a bar click on a module's tab, ask the daemon's
+managed window (`center`, on that tab) when `[actions] open_tab` is empty, which is the default; a journal
+preset always asks it, on the Diag tab and that preset (`open_tab` takes a tab and nothing else).
 A set `open_tab` is run as given, with `{tab}` replaced; when its program is not on the `$PATH` the box says
 `program not found` and stays open, and no terminal is tried in its place. The Tools menu keeps one entry per
 setting: Sound, Network and Bluetooth are the quick settings' entries (their detail has `More…` and `Mixer…`

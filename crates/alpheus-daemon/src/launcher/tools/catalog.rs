@@ -83,8 +83,8 @@ impl Builtin {
         Builtin { key: Some(key), ..self }
     }
 
-    /// The control center tab a `Tab` built-in opens: its id after `tab.` (`tab.network` is
-    /// `network`). Derived, not written twice, so the diagnostics tab's name lives in
+    /// The control center tab a `Tab` built-in opens: its id after `tab.` (`tab.displays` is
+    /// `displays`). Derived, not written twice, so the diagnostics tab's name lives in
     /// `join.rs` alone (the branches' hook points are named only there).
     pub fn tab_slug(&self) -> Option<&'static str> {
         match self.action {

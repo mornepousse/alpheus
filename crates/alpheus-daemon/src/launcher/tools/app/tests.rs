@@ -551,30 +551,19 @@ fn the_usb_events_run_the_fixed_script_in_the_held_terminal() {
 }
 
 #[test]
-fn a_diagnostics_preset_runs_alpheus_bare_when_open_tab_is_set() {
+fn a_preset_asks_the_managed_window_even_with_open_tab_set() {
     use alpheus_common::diagnostics::query::Preset;
-    let bin = Bin::new("preset", &["foot", "alpheus"]);
+    let bin = Bin::new("preset", &["alpheus"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
-    // `open_tab` cannot carry a preset (it takes a tab only): alpheus runs itself, with no terminal
-    // in front: without a TTY it opens its own surface.
-    let open_tab = strings(&["alpheus", "--tab", "{tab}"]);
-    for p in Preset::ALL {
+    // `open_tab` takes a tab only, so it never carries a preset: nothing is spawned, whatever it says.
+    for open_tab in [vec![], strings(&["alpheus", "--tab", "{tab}"])] {
         let c = commands_with(&quick, &[], &open_tab, &dirs);
-        let b = builtin_by_id(&format!("diag.preset.{}", p.slug()));
-        assert_eq!(builtin_argv(b, &c), Ok(Some(strings(&["alpheus", "--tab", "diagnostics", "--preset", p.slug()]))), "{p:?}");
+        for p in Preset::ALL {
+            let b = builtin_by_id(&format!("diag.preset.{}", p.slug()));
+            assert_eq!(builtin_argv(b, &c), Ok(None), "{p:?}");
+        }
     }
-    // No terminal configured: the preset does not need one.
-    let c = commands_with(&quick, &[], &open_tab, &dirs);
-    assert_eq!(
-        builtin_argv(builtin_by_id("diag.preset.usb"), &c),
-        Ok(Some(strings(&["alpheus", "--tab", "diagnostics", "--preset", "usb"])))
-    );
-    // `alpheus` itself missing from the `$PATH`: refused like any other program, never spawned.
-    let bare = Bin::new("preset-bare", &["foot"]);
-    let dirs = [bare.0.clone()];
-    let c = commands_with(&quick, &[], &open_tab, &dirs);
-    assert_eq!(builtin_argv(builtin_by_id("diag.preset.usb"), &c), Err("alpheus: program not found".into()));
 }
 
 /// The Wallpaper built-in spawns nothing through the Tools glue: the setter is the wallpaper's own

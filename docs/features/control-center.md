@@ -127,8 +127,8 @@ outside. `docs/cli.md` has the synopsis and the fallback when the surface cannot
 
 No key is new. The box reads the font family from `bar.toml` (`font`, the bar's own, at the bar's default
 row height of 22 px) and the colours from the theme; `launcher.toml`'s `terminal` and `terminal_hold`
-name the terminal a tool opens in; `[actions] open_tab` in `bar.toml` (default `alpheus --tab {tab}`) is
-what the bar runs to open a tab.
+name the terminal a tool opens in; `[actions] open_tab` in `bar.toml` (default `[]`: the managed window) is
+what the bar runs to open a tab when set.
 
 ### Rules it keeps
 

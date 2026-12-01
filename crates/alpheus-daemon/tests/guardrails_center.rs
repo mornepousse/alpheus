@@ -180,7 +180,10 @@ fn a_default_bar_click_only_asks_the_window_for_a_tab() {
                             let line = argv.join(" ");
                             assert!(!line.contains("alpheus"), "{line}");
                             assert!(!line.to_lowercase().contains("dpms"), "{line}");
-                            assert!(line.starts_with("wm-set workspace ") || allowed.contains(&line.as_str()), "outside the allowlist: {line}");
+                            assert!(
+                                line.starts_with("wm-set workspace ") || allowed.contains(&line.as_str()),
+                                "outside the allowlist: {line}"
+                            );
                         }
                         None => {}
                     }
