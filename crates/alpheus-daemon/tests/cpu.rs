@@ -20,8 +20,8 @@ const DELAY: Duration = Duration::from_secs(10);
 /// figure plus 20 % instead, so a known defect cannot grow while the hunt removes it.
 const KNOWN_SPIKES: &[(&str, Duration)] = &[
     // 2026-12-01, pc-simu release, 1 ms sampling: 6.3 to 8.6 ms over twelve runs (the limit is 8 ms
-    // with factor 2); recorded at 8.5 ms. On the X230t itself the burst is 7.2 to 10.1 ms, under one frame.
-    ("startup, 3 outputs", Duration::from_micros(8_500)),
+    // with factor 2); recorded at 8.6 ms. On the X230t itself the burst is 7.2 to 10.1 ms, under one frame.
+    ("startup, 3 outputs", Duration::from_micros(8_600)),
 ];
 
 /// Refuses to measure on a debug build (a debug binary is several times slower, so its bursts and
