@@ -46,7 +46,8 @@ fn launcher() -> Launcher {
         class: "firefox".into(),
         title: "t".into(),
         workspace: "1".into(),
-        focused: false, pid: None,
+        focused: false,
+        pid: None,
     };
     let mut l = Launcher::for_apps(LauncherConfig::default(), vec![w("address:0x583d9c60da90"), w("id:12")], History::empty(200), NOW);
     l.set_catalog(catalog());

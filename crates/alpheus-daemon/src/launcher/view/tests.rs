@@ -64,7 +64,8 @@ pub(super) fn windows() -> Vec<Toplevel> {
         class: class.into(),
         title: title.into(),
         workspace: workspace.into(),
-        focused: false, pid: None,
+        focused: false,
+        pid: None,
     };
     vec![w("id:1", "Alacritty", "~/projects — zsh", "3"), w("id:2", "firefox", "Web page — Mozilla Firefox", "2")]
 }
@@ -150,8 +151,7 @@ fn script_mode_with_and_without_prompt() {
     insta::assert_snapshot!("script", snapshot(&rows));
 }
 
-/// `--password`: one `•` per character typed (not per byte), never the text; no list, not
-/// even "no match".
+/// `--password`: one `•` per character typed (not per byte), never the text; no list, not even "no match".
 #[test]
 fn password_mode_draws_dots_and_no_list() {
     let flags = DmenuFlags { index: false, password: true, visible: None };

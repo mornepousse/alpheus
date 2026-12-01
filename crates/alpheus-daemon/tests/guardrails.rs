@@ -225,8 +225,7 @@ fn compositor_requests_are_read_only() {
     assert_eq!(sway::Message::ALL.map(sway::Message::payload), payloads, "the bytes each message carries, not only their lengths");
 }
 
-/// Every other way to write on a socket, refused in the Mango and Sway sources: their one
-/// `write_all(` is the only write.
+/// Every other way to write on a socket, refused in the Mango and Sway sources: their one `write_all(` is the only write.
 const OTHER_WRITES: [&str; 8] =
     [".write(", "libc::write", "libc::send", "send_to(", "write_vectored(", "write!(", "writeln!(", "write_fmt("];
 
@@ -2527,7 +2526,8 @@ fn every_launcher_activation_stays_on_the_allowlist() {
         class: "firefox".into(),
         title: "t".into(),
         workspace: "1".into(),
-        focused: false, pid: None,
+        focused: false,
+        pid: None,
     };
     let windows = vec![toplevel("address:0x583d9c60da90"), toplevel("id:12")];
     // A source line full of shell syntax: it must reach `run` as one argument, as is.
