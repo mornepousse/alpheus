@@ -416,6 +416,12 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 - [ ] **Step 1:** `grep -rn 'surface' docs/features/control-center.md docs/cli.md README.md docs/GLOSSARY.md` → each control-center-surface mention rewritten.
 - [ ] **Step 2:** Commit `docs: the two families of menus, the surface decisions superseded`.
 
+**Lot 7 progress (2026-12-01): Tasks 20 and 21 done and reviewed (`905222c9..c3615a0a`), Task 22 not started.**
+- Removed with the crate: the ignored headless `center_surface.rs`/`center_memory.rs`, the surface guardrails and the hidden-box tests (subjects gone, named in `905222c9`'s body); `alpheus-paint::cells` and `config::font::bar_font` (test-only after the surface). New guardrail `the_control_center_starts_the_known_tools_only`. `crates/alpheus/tests/memory.rs` now starts `alpheus --managed memory-1` for Task 22; its base is `center_memory.rs` at `main`.
+- Lot 4 had left three ignored headless tests stale; rewritten (`e6bdab1c`, `4c903253`). Headless suite on pc-simu: 349/350, the one red `displays_hooks::hotplug_applies_the_matching_profile_once` (a wake-up under load) passes 3/3 alone with `--exact`.
+- `CHANGELOG.md` Unreleased describes Lot 6's end state: merge `feat/menus-unify-lot5` (Lot 6) into this branch before Task 22 and before ticking Lot 7.
+- `nix build .#alpheus-demon` SIGABRTs in the sandbox (libdbus, no `/etc/machine-id`), pre-existing on `main` since `216fcc73`: owner's choice, a dedicated `/flow bug` session from `docs/superpowers/bugs/machine-id-abort.md` (in the main checkout, uncommitted), then this branch rebased onto the fix before the final review.
+
 ### Task 22: measure the daemon and the window
 
 - [ ] **Step 1:** On pc-simu, back to back against `main`: the daemon resident (the memory suite's startup tests), three runs each; `alpheus` in `foot` with `--managed` against the old `alpheus-surface` box (base build) — `crates/alpheus/tests/memory.rs` cases, adapted in Task 20 to measure the terminal version.
