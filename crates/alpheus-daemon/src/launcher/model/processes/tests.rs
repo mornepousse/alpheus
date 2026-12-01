@@ -64,26 +64,21 @@ fn ctrl_enter_asks_and_a_second_enter_after_0_4_s_kills() {
     assert!(!l.proc_question());
 }
 
+/// After Ctrl+Enter's question: a second Ctrl+Enter inside the window never confirms nor restarts
+/// it; an Enter once the three seconds are over (the timer has not fired yet) is no answer to it,
+/// it only asks the process to quit.
 #[test]
-fn ctrl_enter_never_confirms_its_own_question() {
-    let mut l = kill_list();
-    let t = Instant::now();
-    l.set_now(t);
-    l.key(Key::CtrlEnter);
-    l.set_now(t + Duration::from_secs(1));
-    assert_eq!(l.key(Key::CtrlEnter), Outcome::Nothing);
-    assert!(l.proc_question(), "still asking, not restarted");
-}
-
-#[test]
-fn an_enter_after_the_question_ran_out_asks_to_quit_only() {
-    let mut l = kill_list();
-    let t = Instant::now();
-    l.set_now(t);
-    l.key(Key::CtrlEnter);
-    // The timer has not fired yet but the three seconds are over: the question is no longer one.
-    l.set_now(t + Duration::from_secs(4));
-    assert_eq!(l.key(Key::Enter), Outcome::Signal { pid: 200, start: 2000, sig: Sig::Term });
+fn a_question_is_not_confirmed_by_its_own_key_nor_after_it_ran_out() {
+    let term = Outcome::Signal { pid: 200, start: 2000, sig: Sig::Term };
+    for (key, secs, expected, asking) in [(Key::CtrlEnter, 1, Outcome::Nothing, true), (Key::Enter, 4, term, false)] {
+        let mut l = kill_list();
+        let t = Instant::now();
+        l.set_now(t);
+        l.key(Key::CtrlEnter);
+        l.set_now(t + Duration::from_secs(secs));
+        assert_eq!(l.key(key), expected, "{key:?} after {secs} s");
+        assert_eq!(l.proc_question(), asking, "{key:?} after {secs} s");
+    }
 }
 
 #[test]
