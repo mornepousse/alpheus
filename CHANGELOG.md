@@ -10,6 +10,36 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 - The control center's diagnostics spell the compositor `niri`, as the daemon's log does.
 
+### Changed
+
+- **Two families of menus.** Short gestures stay drawn natively in the daemon, in one look: the
+  launcher takes the command panel's layout (framed field, tab strip, two-line rows, detail card,
+  key capsules) and one box size for every mode; `launcher.toml`'s `rows` now caps the results listed. Deep
+  tools run in one terminal window the daemon manages (app id `alpheus`, `foot` supported).
+  [Page](docs/features/control-center.md),
+  [decisions](docs/decisions.md#deep-tools-run-in-one-terminal-window-the-daemon-manages).
+- **The control center is a terminal program only.** `alpheus` started without a terminal asks the
+  daemon for the managed window (and opens the terminal itself when no daemon runs). A second press of
+  Super+A brings the window to the front or closes it; a tab asked while it is open switches it. Child
+  tools (mixer, `nmtui`, Bluetooth, unit actions) run inside the window and come back to the tab.
+- The defaults of the quick panel's `Wi-Fi More…`, `VPN More…` and `Mixer…` rows and of `[actions]
+  open_tab` now open the managed window (`open_tab` is `[]`); a value you set is still run as given
+  and `[]` hides a quick row. The Tools menu loses `tab.sound`, `tab.network` and `tab.bluetooth`
+  (one entry per setting is left).
+
+### Added
+
+- `alpheus-launch --center [TAB] [--preset SLUG | --tool NAME]` and the `center` verb; `[commands]
+  connections` (the Network tab's "Edit connections" button, default `nmtui-edit`).
+- `alpheus --managed <token>` (the daemon's own window; not typed by hand).
+
+### Removed
+
+- `alpheus-surface`, the control center's layer-shell box, its package output and its release file;
+  the control center's picture in the docs. Point key bindings at `alpheus` or `alpheus-launch
+  --center`, and set `launcher.toml`'s `terminal` to `foot` (not `footclient`); the floating rule for
+  the app id `alpheus` is yours to add (`docs/compositors.md`).
+
 ## [0.3.0] - 2026-11-29
 
 ### 2026-11

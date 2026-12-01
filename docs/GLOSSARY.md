@@ -79,6 +79,13 @@ The `Mail` enum in `startup.rs`: what the other threads send the event loop thro
 bar message, a finished launcher scan, a Shield result, ...). Each message is handled on the loop's
 thread.
 
+### Managed window
+
+The one terminal window the daemon starts for the deep tools (the control center, `nmtui`, `wiremix`,
+Diag's actions): app id `alpheus`, running `alpheus --managed <token>`. A press of the `center` verb
+starts it, brings it to the front or closes it; the daemon keeps one `Option<Managed>` and only ever
+touches the window it started (`docs/features/control-center.md`).
+
 ### Message
 
 A `Msg` in `state.rs`: one thing a source said (the compositor's state, the clock, the sound, a

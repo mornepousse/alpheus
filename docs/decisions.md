@@ -2062,6 +2062,8 @@ Date: 2026-11-26 · Source: `tests/memory.rs` (startup budget `STARTUP_MAX_KB`; 
 
 ### The control center becomes its own layer-shell program
 
+Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
+
 The control center is launched on demand as its own layer-shell program, outside the resident
 daemon, for isolation and for the resident budget. It reuses the daemon's grid and painter through a
 shared crate. A command that needs a terminal still opens one.
@@ -2333,6 +2335,8 @@ Date: 2026-11-27 · Source: tests `the_wallpaper_ends_only_the_setter_it_started
 
 ### The control center paints its ratatui buffer on a layer surface through the shared painter
 
+Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
+
 Without a terminal (a key binding, a launcher entry) the control center opens as a centred layer-shell
 box on the Overlay layer, so it no longer needs a terminal emulator to exist. It draws once: the
 `App` and `ui/` are the terminal's, unchanged, and a ratatui backend turns each cell into pixels with
@@ -2349,6 +2353,8 @@ Date: 2026-11-28 · Source: tests `a_wide_symbol_spans_two_cells`, `a_stale_sock
 
 ### The control center is two programs: `alpheus` execs `alpheus-surface` when it has no TTY
 
+Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
+
 `alpheus` is the terminal version and links no Wayland; with no TTY it execs `alpheus-surface`
 (installed next to it, same PID, so a bar's child or a service sees one process). Linking the surface
 into one binary cost the terminal version +0.94 MB of PSS at start for code it never runs; the split
@@ -2361,6 +2367,8 @@ Date: 2026-11-28 · Source: tests `the_terminal_binary_does_not_carry_the_surfac
 
 ### On the surface, Esc on Home closes the box; a held Esc never does
 
+Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
+
 The box has no terminal around it to close, so `Esc` at the root (Home, no overlay, no search) closes
 it, as `q` does. A key repeat is passed to the `App` as a press but never closes: a held `Esc` that goes
 back through the screens must not end on a close.
@@ -2368,6 +2376,8 @@ back through the screens must not end on a close.
 Date: 2026-11-28 · Source: tests `escape_closes_the_box_only_at_the_root`, `a_repeat_of_escape_never_closes_the_box`
 
 ### A tool's terminal opened from the surface survives the box; a hidden box waits without a timer
+
+Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
 
 A terminal opened for a tool is started free (no death signal, its own process group), released and never
 signalled: closing the box by any way leaves it open, like a terminal opened by hand. While it runs the
@@ -2377,6 +2387,8 @@ waiting costs nothing; its end, a second start, a stop signal or a display trial
 Date: 2026-11-28 · Source: tests `closing_releases_the_running_terminal_without_a_signal`, `a_hidden_loop_has_no_timer_unless_a_trial_counts_down`, `a_hidden_app_does_not_refresh_its_tab`; headless `center_closing_the_box_leaves_the_tool_running`
 
 ### The surface's focus loss, the "Restarted" toast, a second tool and the frame colour are implementation choices
+
+Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
 
 Focus loss does not close the box; a unit action run through the terminal re-reads the tab without a
 "Restarted" toast (the surface does not see `systemctl`'s status); a second tool request waits silently
@@ -2398,3 +2410,48 @@ for the Tools menu's diagnostics tools (the nmap scans, the USB events), which a
 and not control-center ones.
 
 Date: 2026-12-01 · Source: tests `a_unit_action_waits_for_enter_after_success`, `leave_run_restore_sequence`, `connections_runs_nmtui_edit_by_default`
+
+### Deep tools run in one terminal window the daemon manages
+
+The control center, the mixer, `nmtui`, `nmtui-edit`, the Bluetooth TUI and the Diag actions are
+terminal programs, and they open in one terminal window the daemon manages: `alpheus-surface`, the
+layer-shell box that painted the control center's cells in pixels, is removed. The short gestures
+(launcher, Tools menu, quick panel, bar popups) stay drawn natively, in one look.
+
+- **One verb.** `center[ <tab>[ preset=<slug>| tool=<name>]]` on the launcher socket; every door sends it
+  (`alpheus-launch --center`, `alpheus` without a TTY, the quick panel's `More…` and `Mixer…`, the
+  Tools menu's tab entries, the bar's click). `alpheus-common` checks only the word shape (ASCII
+  `a-z0-9-`, 1 to 24 bytes, no leading `-`); `alpheus` checks the meaning.
+- **One window, one `Option<Managed>`.** The daemon starts `terminal` of `launcher.toml` with the app
+  id `alpheus`, running `alpheus --managed <token>`, in a systemd scope when the user manager exists, as
+  a free child (no death signal): the window outlives the bar. Its pidfd is the only thing on the loop:
+  no thread, no timer, no polling, nothing once it is closed.
+- **A press** starts the window when there is none, brings it to the front when it is not focused,
+  closes it when it is focused and idle (SIGTERM to the process group the daemon started), and does
+  nothing while a tool runs in it. A window is ours when its pid is the terminal the daemon started
+  (the app id alone only on a compositor that gives no pid); a window the user opened is never focused
+  nor closed. `foot` is the supported terminal; with `footclient` or a terminal outside the table each
+  press opens a new window and nothing toggles.
+- **Control channel.** Per window, `$XDG_RUNTIME_DIR/alpheus/center-<token>.sock` (served by the managed
+  `alpheus` once per turn: a tab or tool switch) and `center-<token>.busy` (a flock held while a child
+  tool runs; the daemon probes it with one `flock(LOCK_SH|LOCK_NB)` at the press). A request while a
+  tool runs brings the window to the front and waits in the socket until the tool ends. After a daemon
+  restart no old window is adopted: a new daemon never knows an old token.
+- **Child tools run on the window's own TTY**, and come back to the TUI: an interactive tool at once,
+  a unit action after Enter. `terminal_hold` stays for the Tools menu's diagnostics tools.
+- **A command the user set is run as given** (`[quick] wifi_more`, `vpn_more`, `mixer`, `[actions]
+  open_tab`); only the defaults change (`open_tab` defaults to `[]`, the managed window).
+- **Colours.** For foot, the daemon writes `[colors-dark]` (the plain `[colors]` is deprecated in foot
+  1.27 and warns in the window). An unknown terminal still opens the window; it may lose the app id or
+  the theme, never the function.
+- **Floating rules** for the app id `alpheus` are the compositor's business and are documented in
+  `docs/compositors.md`; the Mango rule is not verified.
+
+Why: the box kept a terminal's limits (a cell grid, frames in characters) without its strengths
+(scrollback, selection, a real TTY for child programs) nor a native drawing's finish, and the deep
+tools were opened as loose terminal windows that stacked and never closed. Replacing `nmtui` or
+`wiremix` by native code is too large and is not wanted.
+
+Date: 2026-12-01 · Source: `docs/superpowers/specs/2026-12-01-menus-unify-design.md`; tests
+`a_child_that_ends_at_once_is_forgotten`, `no_child_no_window_is_ours`, `a_busy_focused_window_is_not_closed`,
+`every_ask_survives_the_wire`, `no_daemon_starts_the_terminal_itself`
