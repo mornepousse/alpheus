@@ -26,7 +26,7 @@ bar and the launcher are configurable, and a missing command fails visibly and b
 nothing else ([the contract](docs/compositors.md#wm-set)).
 
 What it leaves to other tools: idle, sleep and screen power-off (hypridle, swayidle…), the lock screen
-(a replacement is paused), file choosers and the wallpaper (swaybg works). alpheus never touches sleep
+(a replacement is paused), file choosers and the wallpaper (your own setter: swaybg, wbg, swww...). alpheus never touches sleep
 or screen power-off. On some outputs (DisplayLink in particular), a misplaced
 power-off can freeze the machine.
 
@@ -39,8 +39,8 @@ component by component.
 
 | Shell | Toolkit | Resident memory | What it covers |
 |---|---|---:|---|
-| **alpheus** (today, hybrid mode: the alpheus bar and sound source, plus the borrowed tools in the rows below) | Rust, no toolkit | **≈ 15 MB** (to be re-measured) | alpheus's live total ≈ 14 MB (bar and sound source) + swaybg 1.4 MB (optional) borrowed; swayosd (7.6 MB) is no longer used since the OSD replaced it, and mako (6.7 MB) since the notifications did; the live figure was measured before several deliveries and is to be re-measured |
-| waybar + mako + swayosd + swaybg | GTK / C | ≈ 55 MB ([see the note](docs/measurements.md#alpheus-component-by-component)) | bar, notifications, OSD, wallpaper |
+| **alpheus** | Rust, no toolkit | **≈ 12 MB** | bar, notifications, OSD, launcher, sound source: the release memory suite's daemon, 10.5 MB at start, 11.3 to 11.9 MB at steady state (test harness, re-measured 2026-11-26) |
+| waybar + mako + swayosd | GTK / C | ≈ 53 MB ([see the note](docs/measurements.md#alpheus-component-by-component)) | bar, notifications, OSD |
 | HyprPanel | GJS | ≈ 151 MB | bar, notifications, OSD (Hyprland only) |
 | Wayle | Rust, GTK4 | ≈ 168 MB | bar, panels |
 | ashell + swaync | Rust, iced | ≈ 194 MB | bar, notifications |
