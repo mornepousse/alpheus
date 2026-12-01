@@ -1154,8 +1154,10 @@ yet):
 | 6 | Burst of 20 notifications (wait 1.4 ms) | 7.6-8.0 (median 7.9) | 0.9-1.2 | 2026-12-01 |
 | 7 | Quick settings panel open (wait 0.4-0.5 ms) | 1.9-2.5 (median 2.0) | 1.2-2.1 | 2026-12-01 |
 |   | Wi-Fi detail, 40 access points (wait 6.6-6.7 ms) | 4.1-4.3 (median 4.1) | 0.9-1.0 | 2026-12-01 |
-| 8 | Super+X panel and the TUI, open | - | - | |
-| 9 | Wallpaper change, 4K image | - | - | |
+| 8 | Super+X panel open, daemon (wait 8.6-9.8 ms; twelve runs) | 16.3-17.9 (median 17.0) | 5.0-8.3 (median 7.3; one run in twelve over `SPIKE`, in `KNOWN_SPIKES`) | 2026-12-01 |
+|   | The control center TUI, open | - | - | |
+| 9 | Wallpaper change, daemon side, fake setter on an empty file (wait 2.4-2.5 ms; the replaced setter 0 ticks in the daemon's `cutime + cstime`) | 0.6-0.7 (median 0.6) | 0.0 | 2026-12-01 |
+|   | Wallpaper change, real setters on a 4K image | - | - | |
 | 10 | hyprlock, lock and unlock | - | - | |
 
 ### X230t factor, first measure (2026-12-01)

@@ -1,0 +1,94 @@
+use super::*;
+use alpheus_common::launcher_ipc::{Reply, Request, WallpaperVerb};
+use common::drive::{setter_alive, setter_pids, wallpaper_mem_setup};
+use common::{Backend, launcher};
+use std::time::Instant;
+
+/// Total CPU of the Super+X panel opening (40 user entries, 16 states). Set in Task 11.
+const SUPER_X_OPEN_CPU_MAX: Duration = Duration::MAX; // set in Task 11
+
+/// Total CPU of the daemon over one wallpaper change. Set in Task 11.
+const WALLPAPER_CHANGE_CPU_MAX: Duration = Duration::MAX; // set in Task 11
+
+/// The Super+X panel (`--tools`) with every built-in, 40 user entries and 16 states, opened to its
+/// "launcher shown on" line. The states are read on a thread after the open and logged when done:
+/// the settle outlasts them, and the count of that line is read once after the stop. Closed after.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn super_x_panel_open_cpu() {
+    require_release(cfg!(debug_assertions));
+    let bus = PrivateBus::start("cpu-tools");
+    let (sway, d) = common::drive::tools_mem_start("cpu-tools", &bus);
+    std::thread::sleep(Duration::from_secs(2));
+
+    let sampler = common::cpu::Sampler::start(d.pid());
+    let t0 = Instant::now();
+    assert_eq!(launcher(&sway, &Request::Tools), Reply::Done);
+    let wait = d.wait_for_since("launcher shown on", t0, DELAY);
+    assert!(wait.is_some(), "{:?}", d.log());
+    std::thread::sleep(Duration::from_millis(700));
+    let g = sampler.stop();
+    assert!(d.count("tools: states read (") >= 1, "the states were not read within the window: {:?}", d.log());
+    report("Super+X panel open", &g, wait);
+    check("Super+X panel open", &g, SUPER_X_OPEN_CPU_MAX);
+
+    assert_eq!(launcher(&sway, &Request::Tools), Reply::Done);
+    assert!(d.wait_for("launcher closed (toggle)", DELAY), "{:?}", d.log());
+}
+
+/// One `--wallpaper next` with a fake setter (never a real one) running from the start: the old
+/// setter ended by its handle and reaped, the new one spawned, the name saved. The daemon's
+/// threads are sampled; the replaced setter's own ticks are the daemon's `cutime + cstime`
+/// (`children_ticks`), read before and after. The wait is the new setter's script having run.
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn wallpaper_change_cpu() {
+    require_release(cfg!(debug_assertions));
+    let sway = Sway::start("cpu-wallpaper", 1);
+    let toml = wallpaper_mem_setup(&sway, Some("a.png"));
+    let d = common::start_daemon_with(
+        &sway,
+        &DaemonOptions {
+            bar_toml: Some("modules = [\"workspaces\", \"window\", \"clock\"]\n"),
+            launcher_toml: Some(&toml),
+            backend: Backend::Sway,
+            ..DaemonOptions::default()
+        },
+    );
+    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
+    assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
+    assert!(d.wait_for("wallpaper: applied", DELAY), "the remembered wallpaper was not applied: {:?}", d.log());
+    std::thread::sleep(Duration::from_secs(3));
+    let old = setter_pids(&sway);
+    assert_eq!(old.len(), 1, "one setter started at start: {:?}", d.log());
+    let stat = || std::fs::read_to_string(format!("/proc/{}/stat", d.pid())).expect("the daemon's own stat");
+    let children_before = common::cpu::children_ticks(&stat());
+
+    let sampler = common::cpu::Sampler::start(d.pid());
+    let t0 = Instant::now();
+    assert_eq!(launcher(&sway, &Request::Wallpaper(WallpaperVerb::Next)), Reply::Done, "{:?}", d.log());
+    let wait = loop {
+        if setter_pids(&sway).len() >= 2 {
+            break Some(t0.elapsed());
+        }
+        if t0.elapsed() > DELAY {
+            break None;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    assert!(wait.is_some(), "the new setter never ran: {:?}", d.log());
+    std::thread::sleep(Duration::from_millis(500));
+    let g = sampler.stop();
+    let after = stat();
+    // The children delta was read from a real stat line (fields 16 and 17 present), even if 0.
+    assert!(after.rsplit_once(')').is_some_and(|(_, rest)| rest.split_whitespace().nth(14).is_some()), "no cutime/cstime in {after:?}");
+    let children = common::cpu::children_ticks(&after).checked_sub(children_before).expect("cutime and cstime never go down");
+    // One read after the stop: the old setter is gone (ended and reaped inside the window), the new one runs.
+    assert_eq!(d.count("wallpaper: applied"), 2, "{:?}", d.log());
+    assert!(!setter_alive(old[0]), "the replaced setter still runs: {:?}", d.log());
+    let pids = setter_pids(&sway);
+    assert!(pids.len() == 2 && setter_alive(pids[1]), "the new setter runs: {pids:?}");
+    report("wallpaper change", &g, wait);
+    eprintln!("cpu wallpaper change: replaced setter {children} ticks (children of the daemon)");
+    check("wallpaper change", &g, WALLPAPER_CHANGE_CPU_MAX);
+}
