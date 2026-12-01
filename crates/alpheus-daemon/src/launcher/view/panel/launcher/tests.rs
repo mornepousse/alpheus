@@ -644,3 +644,23 @@ fn a_tool_row_in_all_has_its_tools_glyph_as_a_tile() {
     assert!(rows.shapes.iter().any(|s| s.kind == ShapeKind::Band), "the flat selection stays: {}", snapshot_with_shapes(&rows));
     assert!(rows.shapes.iter().any(|s| s.glyph.is_some_and(|(g, _, _)| g == 'L')), "the tile draws the entry's glyph: {}", snapshot_with_shapes(&rows));
 }
+
+#[test]
+fn a_window_row_marks_the_name_it_draws() {
+    let mut w = windows();
+    w[0].title = "\u{200e}\u{200f}".into();
+    let (mut l, b) = in_panel(Launcher::for_apps(LauncherConfig::default(), w, History::empty(200), NOW));
+    l.set_catalog(catalog());
+    l.key(Key::Tab);
+    l.key(Key::Tab);
+    type_text(&mut l, "edt");
+    assert!(matches!(l.selected_hit().map(|h| h.source), Some(Source::Window(_))), "the window matches by its class");
+    let rows = draw_in(&l, &b);
+    let text = tool_text(&rows);
+    let y = text.iter().position(|r| r.contains("editor") && !r.contains("2 ·")).expect("the window's name line");
+    let x = text[y].find("editor").unwrap();
+    let styles: Vec<char> = rows.rows[y].styles().chars().collect();
+    let marked: String =
+        text[y].chars().skip(x).take(6).zip(styles.iter().skip(x)).filter(|(_, s)| **s == Style::ACCENT.code()).map(|(c, _)| c).collect();
+    assert_eq!(marked, "edt", "the class the row falls back to carries the marks: {}", rows.rows[y].styles());
+}

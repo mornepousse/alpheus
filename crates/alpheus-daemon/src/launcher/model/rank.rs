@@ -5,11 +5,10 @@ use super::*;
 impl Launcher {
     pub(super) fn rank(&mut self) {
         self.rank_results();
-        self.refresh_marks();
     }
 
     /// The match marks of the visible page (`top..top + list_rows`) alone, one `Vec` per row;
-    /// none without a query or under `--password`. Called wherever the results or `top` change.
+    /// none without a query or under `--password`. Called wherever `top` is settled after a ranking (`refilter`, `keep_visible`).
     pub(super) fn refresh_marks(&mut self) {
         self.marks.clear();
         self.marks_top = self.top;
@@ -21,7 +20,8 @@ impl Launcher {
             let name = match h.source {
                 Source::App(i) => self.catalog.as_ref().and_then(|c| c.apps.get(i)).map(|e| e.name.as_str()),
                 Source::Command(i) => self.catalog.as_ref().and_then(|c| c.commands.get(i)).map(String::as_str),
-                Source::Window(i) => self.windows.get(i).map(|w| w.title.as_str()),
+                // The name the row draws (`view`).
+                Source::Window(i) => self.windows.get(i).map(crate::launcher::view::window_title),
                 Source::Line(i) => self.lines.get(i).map(String::as_str),
                 Source::Entry(i) => self.entries.as_ref().and_then(|e| e.items.get(i)).map(|e| e.entry.as_str()),
                 Source::Proc(i) => self.procs.get(i).map(|p| p.name.as_str()),

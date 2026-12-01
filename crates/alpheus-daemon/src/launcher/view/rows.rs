@@ -5,7 +5,7 @@ use super::*;
 /// A window's title, or its class when the title is empty — or made only of
 /// zero-width characters (a lone bidi mark, a combining mark with nothing to combine with):
 /// `text_width` sees that as nothing to show, where `str::is_empty`/`trim` would not.
-pub(super) fn window_title(w: &Toplevel) -> &str {
+pub(crate) fn window_title(w: &Toplevel) -> &str {
     if text_width(&w.title) == 0 { &w.class } else { &w.title }
 }
 

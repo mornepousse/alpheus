@@ -320,6 +320,7 @@ mod panel;
 mod rows;
 mod sheet;
 pub use panel::{fit, model_rows, pane_lines};
+pub(crate) use rows::window_title;
 use rows::*;
 
 #[cfg(test)]
