@@ -409,8 +409,7 @@ pub(crate) struct Surface {
     /// The opaque region last sent (logical px, `painter::opaque_rects`): sent again only when it
     /// changes. Empty before the first draw.
     opaque: Vec<Rect>,
-    /// The last attempt to send the opaque region failed: retried on every frame, logged once
-    /// (`first_failure`).
+    /// The last attempt to send the opaque region failed: retried on every frame, logged once (`first_failure`).
     opaque_failing: bool,
 }
 
@@ -473,8 +472,7 @@ pub struct App {
     pub(crate) tray: Option<Tray>,
     /// Armed only while tray calls are pending (2 s timeouts).
     pub(crate) tray_timer: DeadlineTimer,
-    /// The bar surface whose frame callback was asked for the tray's dirty
-    /// properties (None: none asked).
+    /// The bar surface whose frame callback was asked for the tray's dirty properties (None: none asked).
     pub(crate) tray_frame_pending: Option<wl_surface::WlSurface>,
     /// The bar's own session link, its timer and its bookkeeping (link.rs).
     pub(crate) link: crate::link::LinkState,
@@ -514,6 +512,8 @@ pub struct App {
     pub(crate) capture: crate::captures::app::CaptureApp,
     /// The wallpaper's setter: the one alpheus started, while it runs; empty at rest.
     pub(crate) wallpaper: crate::wallpaper::setter::Setter,
+    /// The managed control-center window; `None` inside while closed.
+    pub(crate) center: crate::center::Center,
     /// The loop's mailbox (startup.rs sets it): a scan posts its catalog there.
     pub(crate) mail: Option<channel::Sender<Mail>>,
     /// xdg_wm_base, for the popups; None: no popups (logged once at startup).
@@ -545,8 +545,7 @@ pub struct App {
     /// The quick panel's timer, taps, acting Bluetooth connection and followed Wi-Fi attempt
     /// (`quick/app.rs`).
     pub(crate) quick: crate::quick::app::QuickApp,
-    /// The failed-units count's word to the D-Bus thread; None without the
-    /// `Units` domain.
+    /// The failed-units count's word to the D-Bus thread; None without the `Units` domain.
     pub(crate) units_tap: Option<Arc<crate::sources::dbus::UnitsTap>>,
     /// The power menu's timer: armed only while it is open and the reboot or
     /// power-off question (3 s) is pending.
@@ -719,6 +718,7 @@ impl App {
             pick: None,
             capture: crate::captures::app::CaptureApp::new(),
             wallpaper: crate::wallpaper::setter::Setter::new(),
+            center: crate::center::Center::new(),
             mail: None,
             xdg,
             popup: None,

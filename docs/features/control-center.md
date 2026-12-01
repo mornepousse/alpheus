@@ -78,6 +78,32 @@ the surface `systemctl`'s status (confirmed by the owner at the trial).
 A stop signal while hidden runs the same close as ever. The instance is freed first, so a start
 during the close (up to two seconds) opens a new box.
 
+### The managed window (the daemon's half)
+
+`alpheus-launch --center [TAB] [--preset SLUG | --tool NAME]` asks the bar's daemon (`alpheus-demon`)
+for one terminal window that holds the control center. The daemon starts `terminal` of `launcher.toml`
+(`foot -e` by default) with the app id `alpheus` and, for a foot that knows `[colors-dark]`, the theme's
+colours, running `alpheus --managed <token>`. It is started in a systemd scope when the user manager
+exists and is a free child: the window outlives the bar. What a press does (`center::press`, one row
+per test in `center/tests.rs`):
+
+| Our terminal | Window of app id `alpheus` | Press |
+|---|---|---|
+| gone, or never started | any (a window the user opened is never ours) | starts a new terminal |
+| running | none seen | starts a new terminal; the old one runs on |
+| running | not focused | brings it to the front (the `focus` template of `launcher.toml`) |
+| running | focused, no tool in it | closes it: SIGTERM to the terminal the daemon started, its own process group |
+| running | focused, a tool runs in it | nothing (the busy lock of the window is held) |
+| running | any, and a tab asked | brings it to the front and sends it the tab (and preset or tool) |
+
+The daemon keeps one `Option<Managed>`: the child handle, its place on the loop and the token of the
+window's control files (`$XDG_RUNTIME_DIR/alpheus/center-<token>.sock` and `.busy`, removed when the
+child ends). Its pidfd is the only thing on the loop while a window is open: no timer, no thread, no
+polling, and nothing at all once it is closed. A terminal that exits at once (`footclient`, a
+single-instance terminal) is forgotten and the next press opens a new window, with no error. Use a
+terminal that runs one process per window, such as `foot`. The log carries eight fixed words
+(`tests/guardrails_center.rs`), never a command, tool, tab or path.
+
 ### Using it (both versions)
 
 From a terminal, run `alpheus` (or `alpheus --tab sound`, `--preset <slug>` for a Diag preset); it needs

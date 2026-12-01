@@ -87,3 +87,161 @@ fn the_focused_one_of_two_windows_is_ours() {
     let c = state(vec![top("id:7", "alpheus", false), top("id:9", "alpheus", true)]);
     assert_eq!(press(&ask(None), &seen(true, Some(&c), false)), Step::Close);
 }
+
+// The glue: `Center` over a `FakeExecutor` whose children the test ends.
+
+use crate::launcher::run::Spawner;
+use alpheus_common::center_control::{self, Busy, Server, Show};
+use alpheus_common::config::terminals::TermColors;
+use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_common::launcher_ipc::Reply;
+use alpheus_common::temp_path::TempPath;
+use alpheus_common::theme::Rgb;
+
+struct Rig {
+    exec: FakeExecutor,
+    dir: TempPath,
+    center: Center,
+    spawner: Spawner,
+}
+
+impl Rig {
+    fn new(name: &str, spawner: Spawner) -> Rig {
+        let exec = FakeExecutor::new();
+        exec.watch_ok(if spawner == Spawner::SystemdScope { "systemd-run" } else { "foot" }, None);
+        exec.ok("wm-set focus-window id:7", "");
+        Rig { exec, dir: TempPath::dir(name), center: Center::new(), spawner }
+    }
+
+    fn press(&mut self, ask: &CenterAsk, compositor: Option<&CompositorState>) -> Reply {
+        let terminal = ["foot", "-e"].map(String::from);
+        let focus = ["wm-set", "focus-window", "{window}"].map(String::from);
+        let colors = Some(TermColors { background: Rgb(1, 2, 3), foreground: Rgb(4, 5, 6), selection: Rgb(7, 8, 9) });
+        let setup = Setup { exec: &self.exec, dir: &self.dir, spawner: self.spawner, terminal: &terminal, focus: &focus, colors };
+        self.center.press(&setup, ask, compositor)
+    }
+
+    /// The token of the window started last, read from its command line.
+    fn token(&self) -> String {
+        let line = self.exec.children().last().unwrap().line();
+        line.rsplit(' ').next().unwrap().to_string()
+    }
+}
+
+fn ours_focused(focused: bool) -> CompositorState {
+    state(vec![top("id:7", "alpheus", focused)])
+}
+
+#[test]
+fn a_first_press_spawns_the_scoped_terminal() {
+    let mut rig = Rig::new("center-first", Spawner::SystemdScope);
+    assert_eq!(rig.press(&ask(None), None), Reply::Done);
+    let line = rig.exec.children()[0].line();
+    assert!(line.starts_with("systemd-run --user --scope --quiet --collect -- foot --app-id=alpheus "), "{line}");
+    assert!(line.contains(" -o colors-dark.background=010203 "), "{line}");
+    let token = rig.token();
+    assert!(center_control::token_ok(&token), "{token}");
+    assert!(line.ends_with(&format!(" -e alpheus --managed {token}")), "{line}");
+    assert!(rig.center.exit_fd_to_watch().is_none(), "the fake gives no descriptor, nothing to watch");
+}
+
+#[test]
+fn a_press_with_no_terminal_that_starts_is_an_error() {
+    let mut rig = Rig::new("center-fails", Spawner::Detached);
+    rig.exec.watch_err("foot", alpheus_common::exec::ExecError::NotFound);
+    assert_eq!(rig.press(&ask(None), None), Reply::Error("the terminal could not start".into()));
+    assert!(rig.center.exit_fd_to_watch().is_none());
+    assert_eq!(rig.exec.children().len(), 0);
+}
+
+#[test]
+fn a_second_press_on_the_focused_window_terminates_our_child() {
+    let mut rig = Rig::new("center-close", Spawner::Detached);
+    rig.press(&ask(None), None);
+    let c = ours_focused(true);
+    assert_eq!(rig.press(&ask(None), Some(&c)), Reply::Done);
+    let child = &rig.exec.children()[0];
+    assert_eq!(child.terminates(), 1);
+    assert!(!child.killed() && rig.exec.children().len() == 1);
+    // Only the terminal and the focus program were ever started: no signal tool, never the app id alone.
+    assert!(rig.exec.calls().iter().all(|l| !l.contains("kill") && !l.starts_with("alpheus")), "{:?}", rig.exec.calls());
+}
+
+#[test]
+fn a_busy_window_is_not_closed() {
+    let mut rig = Rig::new("center-busy", Spawner::Detached);
+    rig.press(&ask(None), None);
+    let _held = Busy::hold(&rig.dir, &rig.token()).unwrap();
+    assert_eq!(rig.press(&ask(None), Some(&ours_focused(true))), Reply::Done);
+    assert_eq!(rig.exec.children()[0].terminates(), 0);
+}
+
+#[test]
+fn an_unfocused_window_is_focused_through_the_template() {
+    let mut rig = Rig::new("center-focus", Spawner::Detached);
+    rig.press(&ask(None), None);
+    rig.press(&ask(None), Some(&ours_focused(false)));
+    assert_eq!(rig.exec.calls().last().unwrap(), "wm-set focus-window id:7");
+    assert_eq!(rig.exec.children()[0].terminates(), 0);
+}
+
+#[test]
+fn a_door_focuses_then_writes_show() {
+    let mut rig = Rig::new("center-show", Spawner::Detached);
+    rig.press(&ask(None), None);
+    let server = Server::bind(&rig.dir, &rig.token()).unwrap();
+    let door = CenterAsk { tab: Some("network".into()), then: Some(CenterThen::Tool("network".into())) };
+    assert_eq!(rig.press(&door, Some(&ours_focused(false))), Reply::Done);
+    assert_eq!(rig.exec.calls().last().unwrap(), "wm-set focus-window id:7");
+    let mut got = Vec::new();
+    server.serve(&mut got);
+    assert_eq!(got, [Show { tab: "network".into(), then: Some(CenterThen::Tool("network".into())) }]);
+}
+
+#[test]
+fn the_end_removes_the_token_files() {
+    let mut rig = Rig::new("center-end", Spawner::Detached);
+    rig.press(&ask(None), None);
+    let token = rig.token();
+    let (sock, busy) = (center_control::socket_path(&rig.dir, &token), center_control::busy_path(&rig.dir, &token));
+    let _server = Server::bind(&rig.dir, &token).unwrap();
+    drop(Busy::hold(&rig.dir, &token).unwrap());
+    assert!(sock.exists() && busy.exists());
+    assert!(!rig.center.ended(&rig.dir), "it still runs");
+    rig.exec.children()[0].end(Some(0));
+    assert!(rig.center.ended(&rig.dir));
+    assert!(!sock.exists() && !busy.exists());
+    assert!(!rig.center.ended(&rig.dir), "nothing is left to end");
+}
+
+#[test]
+fn a_child_that_ends_at_once_is_forgotten_by_the_glue() {
+    let mut rig = Rig::new("center-gone", Spawner::Detached);
+    rig.press(&ask(None), None);
+    rig.exec.children()[0].end(Some(0));
+    // The next press, even with a window of our app id on screen, opens a new one.
+    assert_eq!(rig.press(&ask(None), Some(&ours_focused(true))), Reply::Done);
+    assert_eq!(rig.exec.children().len(), 2);
+    let first = &rig.exec.children()[0];
+    assert_eq!((first.terminates(), first.killed()), (0, false));
+    assert!(!rig.exec.calls().iter().any(|l| l.starts_with("wm-set")), "nothing is focused");
+}
+
+#[test]
+fn a_new_window_lets_the_old_one_run_on() {
+    let mut rig = Rig::new("center-replace", Spawner::Detached);
+    rig.press(&ask(None), None);
+    // Alive, but no window of the app id seen: a new one opens, the old one is released, not killed.
+    rig.press(&ask(None), Some(&state(vec![top("id:8", "firefox", true)])));
+    let first = &rig.exec.children()[0];
+    assert!(first.released() && !first.killed() && first.terminates() == 0);
+}
+
+#[test]
+fn dropping_the_glue_lets_the_terminal_run_on() {
+    let mut rig = Rig::new("center-drop", Spawner::Detached);
+    rig.press(&ask(None), None);
+    let child = rig.exec.children()[0].clone();
+    drop(rig.center);
+    assert!(child.released() && !child.killed(), "the window outlives the bar");
+}

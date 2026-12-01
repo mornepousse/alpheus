@@ -1724,13 +1724,11 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The launcher's request deadline, armed per connection and removed once it is read; the
         // listener's resume, armed only after an accept() error.
         ("launcher/socket_glue.rs", "Timer::", 2),
-        // DeadlineTimer::default() and Timer::from_deadline: the tray's call
-        // timeout, armed only while a call is pending.
+        // DeadlineTimer::default() and Timer::from_deadline: the tray's call timeout, armed only while a call is pending.
         ("deadline.rs", "Timer::", 2),
         // The bar's signal guard.
         ("startup.rs", "thread::Builder", 1),
-        // The launcher's listening socket (its fd: the one thing at rest) and
-        // one watch per connection being read.
+        // The launcher's listening socket (its fd: the one thing at rest) and one watch per connection being read.
         ("launcher/socket_glue.rs", "Generic::new", 2),
         // The tray's session-bus fd (only inserted when "tray" is in modules and a
         // session bus answers — an unused module costs nothing at runtime, but the call itself is
@@ -1776,14 +1774,12 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // change of screens), the watchdog (5 s, while a configuration waits for its answer) or the
         // trial (15 s), armed only while one of them is pending.
         ("outputs/app.rs", "Timer::", 1),
-        // The timed do-not-disturb's end, built in `DndTimed::new`: armed only while a timed
-        // do-not-disturb is on.
+        // The timed do-not-disturb's end, built in `DndTimed::new`: armed only while a timed do-not-disturb is on.
         ("notify/app.rs", "Timer::", 1),
         // The clipboard history's read deadline, built in `ClipboardApp::bind`: armed only while a
         // read is pending, disarmed by every way a read ends.
         ("clipboard/app.rs", "Timer::", 1),
-        // The pad's save, armed only while it is open and edited (quick notes), built in
-        // `NotesApp::new`.
+        // The pad's save, armed only while it is open and edited (quick notes), built in `NotesApp::new`.
         ("notes/app.rs", "Timer::", 1),
         // The Displays tab's try client's hang-up watch: only while its `outputs-try` waits for
         // the compositor's answer (the watchdog: 5 s at most), removed with the answer.
@@ -1834,6 +1830,9 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // it runs, and the recorder while it records, each removed with the child's end. A pidfd turns
         // readable only when its process ends, so it never wakes the loop before.
         ("captures/app.rs", "Generic::new", 1),
+        // The managed control-center window's terminal: its pidfd is on the loop from its start to its
+        // end, readable only then (`center/app.rs`).
+        ("center/app.rs", "Generic::new", 1),
         // The scheduled shutdown's power off command (`[quick] poweroff`), a watched child: its pidfd
         // is on the loop from the command's start to its end, so an error exit or a refusal is told
         // to the user instead of vanishing. Readable only when the command ends.
@@ -7113,10 +7112,10 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         if code.contains(".interrupt()") {
             assert_eq!(name, "captures/record.rs", "a watched child interrupted outside the recorder");
         }
-        // The free start (no signal at its launcher's end) is the power off command's alone; this
-        // crate's executor wrapper only forwards it.
+        // The free start (no signal at its launcher's end): the power off command's and the managed
+        // control-center window's; this crate's executor wrapper only forwards it.
         if code.contains("spawn_watched_free(") {
-            assert!(["timer/app.rs", "nonblocking.rs"].contains(&name.as_str()), "a free watched child in {name}");
+            assert!(["timer/app.rs", "center/run.rs", "nonblocking.rs"].contains(&name.as_str()), "a free watched child in {name}");
         }
         if code.contains("spawn_watched(") {
             assert!(

@@ -140,6 +140,20 @@ accepts). Mango's layer close animation has not been checked: if a capture shows
 same namespaces no animation there. Sway draws no such animation, and the headless test of the
 dim passes on it.
 
+### The control center's window
+
+`alpheus-launch --center` opens the control center in one terminal window with the app id `alpheus`
+(`docs/features/control-center.md`). The window is a normal toplevel: give it a floating rule. Use a
+terminal that runs one process per window, `foot`, not `footclient` (a shared server process cannot
+give each window the app id, and the press then opens a new window each time).
+
+- Sway: `for_window [app_id="alpheus"] floating enable, resize set 900 600, move position center`
+- Mango: `windowrule=isfloating:1,width:900,height:600,appid:alpheus` (the rule syntax changes between
+  Mango releases: check the one you run).
+
+The daemon focuses the window through the `focus` command of `launcher.toml` (`wm-set focus-window
+{window}` by default), so a compositor `wm-set` supports needs nothing more.
+
 ### Other commands
 
 | Command | Who runs it | Configurable | Expects |

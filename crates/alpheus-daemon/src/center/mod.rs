@@ -11,6 +11,11 @@
 //!
 //! See: docs/superpowers/specs/2026-12-01-menus-unify-design.md ("Closing").
 
+mod app;
+mod run;
+
+pub(crate) use run::{Center, Setup};
+
 use crate::compositor::{CompositorState, Toplevel};
 use alpheus_common::config::terminals::APP_ID;
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
