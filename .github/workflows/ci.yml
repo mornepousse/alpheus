@@ -30,12 +30,15 @@ jobs:
       # wtype, grim, wl-clipboard: the headless tests' virtual keyboard, pixel
       #   reader and clipboard helper (test-only, as in flake.nix's dev shell).
       # fonts-dejavu-core: DejaVu Sans Mono, the daemon's fallback face.
+      # foot: the terminal of the managed control-center window's headless test
+      #   (test-only, as in flake.nix's dev shell). Ubuntu's foot predates
+      #   [colors-dark]: it reports the theme's overrides and still opens.
       - name: System packages
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             pkg-config libdbus-1-dev libxkbcommon-dev \
-            sway dbus wtype grim wl-clipboard fonts-dejavu-core
+            sway dbus wtype grim wl-clipboard fonts-dejavu-core foot
 
       # The default font, JetBrainsMono Nerd Font Mono, from its release at a
       # pinned version and checked against a pinned checksum.

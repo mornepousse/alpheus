@@ -42,6 +42,8 @@ enabeld = "enabeld"
 # the tests and notes use it in, and nowhere else.
 [default]
 extend-ignore-re = [
+    # A commit hash or range cited in backticks (`1ed32460..ba5669ad`): hex, not words.
+    "`[0-9a-f]{7,40}(?:\\.\\.[0-9a-f]{7,40})?`",
     # `ue`: the scale in the bubbles' and the pill's pixel code.
     "let ue\\b|\\* ue\\b",
     # `fo`: the focused flag of the workspace test builders; `fo"o`, a key
