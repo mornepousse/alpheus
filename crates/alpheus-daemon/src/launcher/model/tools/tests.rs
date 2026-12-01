@@ -340,14 +340,6 @@ fn a_prefix_entry_never_runs_a_letter() {
 }
 
 #[test]
-fn a_held_letter_runs_nothing() {
-    let mut l = panel_box(PINNED);
-    assert_eq!(l.key_repeat(Key::Char('w'), true), Outcome::Nothing);
-    assert_eq!(l.key_repeat(Key::Char('y'), true), Outcome::Nothing, "a held letter types nothing either");
-    assert_eq!(l.query, "");
-}
-
-#[test]
 fn a_confirm_tool_s_letter_asks_first() {
     let mut l = panel_box(PINNED);
     let t = Instant::now();
@@ -576,15 +568,20 @@ fn a_held_letter_that_drilled_types_nothing_below() {
     assert_eq!(l.query, "", "the answer starts empty");
 }
 
+/// A held key at the panel's root runs and types nothing: letters that were never pressed, and the
+/// space or slash whose press started the search.
 #[test]
-fn a_held_space_or_slash_types_nothing() {
-    for c in [' ', '/'] {
+fn a_held_letter_space_or_slash_runs_and_types_nothing() {
+    for (pressed, held) in [(None, ['w', 'y']), (Some(' '), [' ', ' ']), (Some('/'), ['/', '/'])] {
         let mut l = panel_box(PINNED);
-        l.key(Key::Char(c));
-        assert_eq!(l.key_repeat(Key::Char(c), true), Outcome::Nothing);
-        assert_eq!(l.key_repeat(Key::Char(c), true), Outcome::Nothing);
-        assert_eq!(l.query, "");
-        assert!(l.searching);
+        if let Some(c) = pressed {
+            l.key(Key::Char(c));
+        }
+        for c in held {
+            assert_eq!(l.key_repeat(Key::Char(c), true), Outcome::Nothing, "{c:?} held after {pressed:?}");
+        }
+        assert_eq!(l.query, "", "held after {pressed:?}");
+        assert_eq!(l.searching, pressed.is_some(), "held after {pressed:?}");
     }
 }
 
