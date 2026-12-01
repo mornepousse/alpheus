@@ -1141,7 +1141,7 @@ yet):
 
 | # | Gesture | Total (ms) | Burst (ms) | Date |
 |---|---|---|---|---|
-| 1 | Daemon start, 3 outputs | 8.1-8.4 | 6.3-6.5 (over `SPIKE`, in `KNOWN_SPIKES`) | 2026-12-01 |
+| 1 | Daemon start, 3 outputs | 8.1-8.8 | 6.3-8.5 (over `SPIKE`, in `KNOWN_SPIKES`) | 2026-12-01 |
 | 2 | Launcher: open, typing on 2,000 lines, `:` emoji | - | - | |
 | 3 | Volume key held, OSD shown | - | - | |
 | 4 | Theme change, 3 outputs | 0.3-0.4 | 0.0 (none over 0.5 ms) | 2026-12-01 |
