@@ -110,28 +110,81 @@ fn center_signals_only_the_terminal_it_started() {
     assert_eq!(terminates, ["run.rs"], "one close, on our own child's handle");
 }
 
-/// A click on any module with the default `[actions] open_tab` asks the managed window for one
-/// of the control center's tabs, never a preset or a tool, and runs no `alpheus` command of its own
-/// (a set `open_tab` is the user's, run as given).
+/// A full bar, as `guardrails.rs`'s: every module shown, with the data that draws its zones.
+fn full_bar() -> alpheus_daemon::state::Bar {
+    use alpheus_daemon::compositor::{CompositorState, Window, Workspace};
+    use alpheus_daemon::config::{BarConfig, ModuleId};
+    use alpheus_daemon::privacy::{Capture, Indicator};
+    use alpheus_daemon::state::{Bar, Msg};
+    use alpheus_daemon::system::*;
+    let ws = |name: &str, output: &str, windows: u16, visible: bool| Workspace {
+        name: name.into(),
+        reference: name.into(),
+        output: output.into(),
+        windows,
+        urgent: false,
+        visible,
+        focused: visible,
+    };
+    let mut b = Bar::new(BarConfig { modules: ModuleId::ALL.to_vec(), ..BarConfig::default() });
+    b.apply(Msg::Compositor(Some(CompositorState {
+        workspaces: vec![ws("1", "eDP-1", 1, true), ws("2", "eDP-1", 0, false), ws("3", "HDMI-A-1", 2, true)],
+        window: Some(Window { class: "firefox".into(), title: "t".into() }),
+        toplevels: vec![],
+        layout: Some("English (US)".into()),
+        mode: Some("resize".into()),
+        ..CompositorState::default()
+    })));
+    b.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 50, muted: false }), ..SoundState::default() })));
+    b.apply(Msg::Network(Some(NetState::Online { link: Link::Wifi, vpns: 0, limited: false })));
+    b.apply(Msg::Bluetooth(Some(BtState::On { devices: vec![BtDevice { name: "CasqueBT".into(), battery: Some(72) }] })));
+    b.apply(Msg::Battery(Some(PowerState { laptop: Some(Battery { percent: 60, charge: Charge::Discharging }), peripherals: vec![] })));
+    b.apply(Msg::Resources(Sample { cpu: Some(12), memory: Some(61), temperature: Some(60), ..Sample::default() }));
+    let mic = Capture { mic: Indicator { names: vec!["firefox".into()], unnamed: false }, ..Capture::default() };
+    b.privacy_at(&Msg::Sound(Some(SoundState { capture: Some(mic), ..SoundState::default() })), std::time::Instant::now());
+    b
+}
+
+/// Every zone of a full bar with the DEFAULT `[actions] open_tab`, every button, with the quick panel
+/// and without it: the tab clicks ask the managed window for one of the control center's tabs (never a
+/// preset or a tool), and every command is on the allowlist, none of them `alpheus` in any form (a
+/// `foot -e alpheus --tab …` would be a regression).
 #[test]
 fn a_default_bar_click_only_asks_the_window_for_a_tab() {
     use alpheus_daemon::actions::{Action, action};
-    use alpheus_daemon::config::{BarConfig, ModuleId};
-    use alpheus_daemon::grid::Target;
-    use alpheus_daemon::state::Bar;
-    let bar = Bar::new(BarConfig { modules: ModuleId::ALL.to_vec(), ..BarConfig::default() });
+    use alpheus_daemon::config::ModuleId;
+    let mut without_quick = full_bar();
+    without_quick.config.modules.retain(|m| *m != ModuleId::Quick);
+    let allowed = [
+        "foot -e btop",
+        "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+        "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
+        "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-",
+        "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
+    ];
     let mut asked = 0;
-    for m in ModuleId::ALL {
-        for b in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
-            match action(&bar, "eDP-1", &Target::Module(m), b) {
-                Some(Action::Center(ask)) => {
-                    let tab = ask.tab.as_deref().unwrap_or_default();
-                    assert!(["home", "sound", "network", "bluetooth", "diagnostics"].contains(&tab), "{m:?}: {tab}");
-                    assert_eq!(ask.then, None, "{m:?}: no preset or tool from a bar click");
-                    asked += 1;
+    for b in [full_bar(), without_quick] {
+        assert!(b.config.actions.open_tab.is_empty(), "the default");
+        for output in ["eDP-1", "HDMI-A-1"] {
+            let g = b.grid(output, 240);
+            for z in g.zones() {
+                for bt in [Button::Left, Button::Right, Button::Middle, Button::WheelUp, Button::WheelDown] {
+                    match action(&b, output, &z.target, bt) {
+                        Some(Action::Center(ask)) => {
+                            let tab = ask.tab.as_deref().unwrap_or_default();
+                            assert!(["home", "sound", "network", "bluetooth", "diagnostics"].contains(&tab), "{tab}");
+                            assert_eq!(ask.then, None, "no preset or tool from a bar click");
+                            asked += 1;
+                        }
+                        Some(Action::Run(argv)) => {
+                            let line = argv.join(" ");
+                            assert!(!line.contains("alpheus"), "{line}");
+                            assert!(!line.to_lowercase().contains("dpms"), "{line}");
+                            assert!(line.starts_with("wm-set workspace ") || allowed.contains(&line.as_str()), "outside the allowlist: {line}");
+                        }
+                        None => {}
+                    }
                 }
-                Some(Action::Run(argv)) => assert_ne!(argv.first().map(String::as_str), Some("alpheus"), "{m:?}"),
-                None => {}
             }
         }
     }
