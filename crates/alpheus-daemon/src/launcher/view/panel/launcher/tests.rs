@@ -11,7 +11,9 @@ use crate::launcher::matching::{Mode, Source};
 use crate::launcher::model::{Activation, Outcome};
 use crate::launcher::processes::ProcRow;
 use crate::launcher::scan::Catalog;
-use crate::launcher::view::tests::{NOW, app, draw_in, snapshot_with_shapes, tool_text};
+use crate::launcher::view::tests::{
+    NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,
+};
 use crate::launcher::view::{BoxLayout, Click, SEARCH_ICON, fit, hit, launcher_layout};
 use crate::list::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
@@ -343,4 +345,162 @@ fn marks_follow_the_visible_page_only() {
     }
     assert!(l.top > 0 && !l.row_marks(l.top).is_empty(), "the page that scrolled in is marked");
     assert!(l.row_marks(0).is_empty(), "the one that scrolled out is freed");
+}
+
+// --- what the list view's tests pinned, kept on the panel ---
+
+#[test]
+fn hostile_names_never_misalign_the_panel() {
+    let hostile = [
+        "x".repeat(300),
+        "tab\there\nnewline\u{1b}[31m escape".to_string(),
+        "\u{202e}reversed\u{200e} bidi \u{2066}isolate\u{2069}".to_string(),
+        "日本語のアプリケーション名前がとても長い場合".to_string(),
+        "🦀🦀🦀 crab 🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀".to_string(),
+        "\u{2028}line\u{2029}para".to_string(),
+    ];
+    let mut c = catalog();
+    for (i, h) in hostile.iter().enumerate() {
+        let mut e = app(&format!("h{i}.desktop"), h, Some(h), h);
+        e.comment = Some(h.clone());
+        e.actions = vec![DesktopAction { key: "a".into(), name: h.clone(), exec: "x".into() }];
+        c.apps.push(e);
+        c.commands.push(h.clone());
+    }
+    let mut w = windows();
+    for h in &hostile {
+        w.push(Toplevel { selector: "id:9".into(), class: h.clone(), title: h.clone(), workspace: h.clone(), focused: false });
+    }
+    for columns in [24u16, 40, 61, 99, 200] {
+        for mode_keys in [&[][..], &[Key::Tab][..], &[Key::Tab, Key::Tab][..], &[Key::BackTab][..]] {
+            let mut l = Launcher::for_apps(LauncherConfig::default(), w.clone(), History::empty(200), NOW);
+            l.set_catalog(c.clone());
+            for k in mode_keys {
+                l.key(*k);
+            }
+            for _ in 0..l.results.len() {
+                check(&mut l, columns);
+                l.key(Key::Down);
+            }
+        }
+        let mut s = Launcher::for_script(LauncherConfig::default(), Some(hostile[1].clone()), hostile.to_vec());
+        type_text(&mut s, &hostile[0]);
+        check(&mut s, columns);
+        s.key(Key::CtrlU);
+        check(&mut s, columns);
+    }
+
+    fn check(l: &mut Launcher, columns: u16) {
+        let b = launcher_layout(columns, 49, l.has_modes());
+        fit(l, &b);
+        let rows = draw_in(l, &b);
+        for r in &rows.rows {
+            assert!(r.cells().iter().all(|c| !c.ch.is_control() || c.ch == crate::grid::CONT), "{:?}", r.text());
+            assert!(!r.text().contains(['\u{2028}', '\u{2029}']), "{:?}", r.text());
+        }
+        assert_no_raw_hostile_characters(&rows);
+    }
+}
+
+#[test]
+fn an_error_row_reads_error_in_the_error_style() {
+    let (mut l, b) = panel_launcher();
+    type_text(&mut l, "1/0");
+    let rows = draw_in(&l, &b);
+    let y = row_of(&tool_text(&rows), "error: division by zero");
+    assert!(rows.rows[y].styles().contains(Style::ERROR.code()), "{}", rows.rows[y].styles());
+}
+
+#[test]
+fn the_clear_row_reads_its_question() {
+    let (mut l, b) = in_panel(clip_box(vec![clip_row(1, "milk", "milk", 0, false)]));
+    let text = tool_text(&draw_in(&l, &b));
+    let clear = &text[row_of(&text, "Clear history")];
+    assert!(clear.contains("pins kept"), "{clear}");
+    l.selected = 1;
+    l.key(Key::Enter);
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text.iter().any(|r| r.contains("Clear? ⏎")) && !text.iter().any(|r| r.contains("Clear history")), "{text:#?}");
+}
+
+#[test]
+fn a_force_kill_question_replaces_the_row_and_the_footer() {
+    let (mut l, b) = in_panel(kill_box());
+    l.set_now(std::time::Instant::now());
+    assert_eq!(l.key(Key::CtrlEnter), Outcome::Asked);
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text.iter().any(|r| r.contains("Force kill firefox? Enter again")), "{text:#?}");
+    assert!(text.iter().any(|r| r.contains("sleep")), "the other rows stay");
+    assert!(text.iter().any(|r| r.contains("Cancel")), "the footer offers Cancel: {text:#?}");
+}
+
+#[test]
+fn a_signalled_row_is_dim_and_says_what_it_was_sent() {
+    use crate::launcher::processes::Sig;
+    let (mut l, b) = in_panel(kill_box());
+    l.signal_result(4242, Sig::Term, Ok(()));
+    l.signal_result(77, Sig::Kill, Ok(()));
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text[row_of(&text, "firefox")].contains("asked to quit"), "{text:#?}");
+    assert!(text[row_of(&text, "sleep")].contains("killed"), "{text:#?}");
+}
+
+#[test]
+fn an_empty_list_says_why() {
+    for (query, hint) in [("?", "type to search the web"), (":", "type an emoji name"), ("$", "type a command to run in a shell")] {
+        let mut l = Launcher::for_apps(LauncherConfig::default(), windows(), History::empty(200), NOW);
+        assert!(l.catalog.is_none());
+        let b = launcher_layout(232, 49, true);
+        fit(&mut l, &b);
+        type_text(&mut l, query);
+        let text = tool_text(&draw_in(&l, &b)).join("\n");
+        assert!(text.contains(hint) && !text.contains("scanning"), "{query}: {text}");
+    }
+    let (l, b) = in_panel(clip_box(vec![]));
+    assert!(tool_text(&draw_in(&l, &b)).iter().any(|r| r.contains("the clipboard history is empty")));
+    let (l, b) = in_panel(Launcher::for_processes(LauncherConfig::default(), vec![]));
+    assert!(tool_text(&draw_in(&l, &b)).iter().any(|r| r.contains("no process")));
+    let (l, b) = in_panel(Launcher::for_calc(LauncherConfig::default()));
+    assert!(tool_text(&draw_in(&l, &b)).iter().any(|r| r.contains("type an expression")));
+    let (l, b) = in_panel(Launcher::for_windows(LauncherConfig::default(), Vec::new()));
+    assert!(tool_text(&draw_in(&l, &b)).iter().any(|r| r.contains("no window open")));
+    let (l, b) = in_panel(Launcher::for_apps(LauncherConfig::default(), Vec::new(), History::empty(200), NOW));
+    assert!(tool_text(&draw_in(&l, &b)).iter().any(|r| r.contains("scanning")));
+}
+
+#[test]
+fn the_history_and_the_kill_list_have_their_placeholders() {
+    let (mut l, b) = in_panel(clip_box(vec![clip_row(1, "milk", "milk", 0, false)]));
+    assert!(tool_text(&draw_in(&l, &b))[0].contains("type to filter the clipboard history"));
+    type_text(&mut l, "m");
+    assert!(!tool_text(&draw_in(&l, &b))[0].contains("type to filter"));
+    let (l, b) = in_panel(kill_box());
+    assert!(tool_text(&draw_in(&l, &b))[0].contains("type to filter the processes"));
+}
+
+#[test]
+fn a_history_row_shows_its_first_line_its_hidden_lines_and_its_pin() {
+    let (l, b) = in_panel(clip_box(vec![
+        clip_row(1, "fn main second line", "fn main", 2, true),
+        clip_row(2, "plain", "plain", 0, false),
+        clip_row(3, "one more", "one more", 1, false),
+    ]));
+    let text = tool_text(&draw_in(&l, &b));
+    let (r0, r1, r2) = (&text[row_of(&text, "fn main")], &text[row_of(&text, "plain")], &text[row_of(&text, "one more")]);
+    assert!(r0.contains("+2 lines") && r0.contains(PIN_ICON), "{r0}");
+    assert!(!r0.contains("second line"), "only the first line is shown: {r0}");
+    assert!(!r1.contains("lines") && !r1.contains(PIN_ICON), "{r1}");
+    assert!(r2.contains("+1 line") && !r2.contains("+1 lines"), "{r2}");
+}
+
+#[test]
+fn with_nothing_selected_no_row_is_banded() {
+    let (mut l, b) = in_panel(kill_box());
+    l.key(Key::Down);
+    let bands = |l: &Launcher| draw_in(l, &b).shapes.iter().filter(|s| s.kind == ShapeKind::Band).count();
+    assert_eq!(bands(&l), 1, "the second row is banded");
+    let row = |pid, name: &str| ProcRow { pid, start: 1, name: name.into(), cmdline: String::new(), rss_kb: 1, cpu_pct: Some(0.0) };
+    l.set_procs(vec![row(4242, "firefox"), row(9, "browser")]);
+    assert!(l.selection_lost());
+    assert_eq!(bands(&l), 0, "no band when nothing is selected");
 }

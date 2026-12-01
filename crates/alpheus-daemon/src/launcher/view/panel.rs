@@ -443,7 +443,10 @@ pub(super) fn draw_card(card: &Card, columns: (u16, u16), (top, rows): (usize, u
     // A line of the card at `y`, when it fits: `y` then moves past it.
     let put = |grid: &mut [Grid], y: &mut usize, text: &str, style: Style| {
         if *y < bottom {
-            grid[*y].write(x, end, &truncate(text, width), style);
+            // The card may show a history row's text: the copy is overwritten before it is freed.
+            let mut cut = truncate(text, width);
+            grid[*y].write(x, end, &cut, style);
+            wipe(&mut cut);
             *y += 1;
         }
     };
@@ -453,9 +456,12 @@ pub(super) fn draw_card(card: &Card, columns: (u16, u16), (top, rows): (usize, u
     }
     if let Some(d) = card.description {
         let mut lines = wrap(d, width);
+        // What is cut off is overwritten too.
+        lines.iter_mut().skip(CARD_DESCRIPTION_LINES).for_each(wipe);
         lines.truncate(CARD_DESCRIPTION_LINES);
-        for line in &lines {
+        for line in &mut lines {
             put(grid, &mut y, line, Style::NORMAL);
+            wipe(line);
         }
     }
     put(grid, &mut y, &"─".repeat(usize::from(width)), Style::MUTED);

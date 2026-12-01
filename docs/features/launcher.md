@@ -67,7 +67,7 @@ taken first). The attribution of the emoji names is in `NOTICE`.
 the last window. A second `--windows` while it is open steps down the list, as `Tab` does
 (`Shift+Tab` up), wrapping, so holding the modifier and pressing the key again walks it. A
 `--windows` within 250 ms of the switcher's own open is ignored, because some compositors fire a key
-bind twice (Hyprland re-fires a press bind on release). Esc closes. There is no modes row, no
+bind twice (Hyprland re-fires a press bind on release). Esc closes. There is no tab strip, no
 thumbnail, no scan of apps or `$PATH`, and nothing resident.
 
 ### The command sources
@@ -177,9 +177,10 @@ freed at close.
   (the key rules), `rank.rs` (the results of a query), `choose.rs` (Enter, clicks, the clipboard
   rows), `tools.rs` (the Tools mode and the binds level) and `processes.rs` (the kill list); each
   has its tests beside it.
-- `view.rs`: the box drawn as rows of cells (the modes row, the input line, the results, the help
-  line, and a preview panel on the right when there is something to show); `view/rows.rs` builds
-  the rows and `view/preview.rs` the preview panel's lines.
+- `view.rs`: the box's size and its drawing entry points. Every mode is drawn as the command
+  panel's sheet: `view/panel/launcher.rs` turns the model into a `Sheet` (the tabs, the two-line
+  rows, the card, the footer's keys) and `view/panel.rs` draws it; `view/rows.rs` keeps the rows of
+  the Tools mode's list below its panel's root.
 - `run.rs`: the only place the launcher builds a command line. Apps start in their own systemd scope
   when a user manager exists, fully detached otherwise, and `Exec` is expanded per the Desktop Entry
   specification.
