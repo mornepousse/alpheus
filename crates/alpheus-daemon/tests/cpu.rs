@@ -100,6 +100,8 @@ mod displays;
 mod launcher;
 #[path = "cpu/notifications.rs"]
 mod notifications;
+#[path = "cpu/quick.rs"]
+mod quick;
 #[path = "cpu/sound.rs"]
 mod sound;
 #[path = "cpu/startup_theme.rs"]

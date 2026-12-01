@@ -1152,7 +1152,8 @@ yet):
 | 5 | Output plugged (wait 6.1-6.5 ms) | 0.5-0.6 (median 0.5) | 0.0 | 2026-12-01 |
 |   | Output unplugged (wait 2.6-3.1 ms) | 0.2-0.3 (median 0.3) | 0.0 | 2026-12-01 |
 | 6 | Burst of 20 notifications (wait 1.4 ms) | 7.6-8.0 (median 7.9) | 0.9-1.2 | 2026-12-01 |
-| 7 | Quick settings, Wi-Fi detail, 40 access points | - | - | |
+| 7 | Quick settings panel open (wait 0.4-0.5 ms) | 1.9-2.5 (median 2.0) | 1.2-2.1 | 2026-12-01 |
+|   | Wi-Fi detail, 40 access points (wait 6.6-6.7 ms) | 4.1-4.3 (median 4.1) | 0.9-1.0 | 2026-12-01 |
 | 8 | Super+X panel and the TUI, open | - | - | |
 | 9 | Wallpaper change, 4K image | - | - | |
 | 10 | hyprlock, lock and unlock | - | - | |
