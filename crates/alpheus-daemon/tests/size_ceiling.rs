@@ -36,7 +36,7 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
 
 /// Test files over the ceiling (`guardrails.rs` stays whole: the one permanent exception), with their own ceiling (workspace-relative path, lines).
 const TEST_LISTED: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/tests/guardrails.rs", 7329),
+    ("crates/alpheus-daemon/tests/guardrails.rs", 7306),
     ("crates/alpheus-daemon/tests/common/mod.rs", 2716),
     ("crates/alpheus-daemon/src/launcher/view/tests.rs", 1919),
     ("crates/alpheus-daemon/src/sources/dbus/tests.rs", 1806),
