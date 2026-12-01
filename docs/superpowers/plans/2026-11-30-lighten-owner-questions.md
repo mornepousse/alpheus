@@ -44,3 +44,9 @@ removed the crate. Outside the frozen file, the Lot 5 Task 14 fix round adds `db
 SPLIT-05 moves code into `quick/{keys,follow,rows}.rs`. The new files would be in none of the three lists, so the bans on threads, commands, writes and panics would stop applying to that code without any test going red. Task 25 has not been started; Task 26 (painter) goes ahead, because `painter/` is a folder entry.
 
 **Question:** same as Q1. My recommendation: one guardrail commit, authorised by you, that adds the new paths to the three lists (this only widens the checks); then Task 25 runs as planned. The alternative is to drop SPLIT-05 from the pass.
+
+## Q4. The harmless-poweroff guardrail reads only the two root files
+
+`a_test_that_schedules_a_shutdown_configures_a_harmless_poweroff` (`guardrails.rs`, about line 4350) reads `include_str!("headless_session.rs")` and `include_str!("memory.rs")`. Lots 7 and 8 split both suites into modules (`tests/headless_session/*.rs`, `tests/memory/*.rs`) and kept every shutdown test in the roots, so nothing escapes today. A comment beside each root's `mod` lines says so. But a future shutdown test written in a module would not be scanned, and no test would go red.
+
+**Question:** may one guardrail commit widen this test to read the modules too? It only widens the scan. My recommendation is yes: read every file under `tests/headless_session/` and `tests/memory/`, like `no_test_spawns_wl_copy_outside_the_harness_helper` already walks the tree.
