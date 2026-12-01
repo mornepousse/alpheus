@@ -106,7 +106,8 @@ impl Launcher {
             Key::BackTab => self.switch_mode(self.mode.previous()),
             // Forgets the selected history row (nothing on any other row).
             Key::Delete => self.delete(),
-            Key::Left | Key::Right => Outcome::Nothing,
+            Key::Left => self.pick_action(-1),
+            Key::Right => self.pick_action(1),
             Key::Escape => Outcome::Close,
             Key::Enter => self.primary(),
             Key::CtrlEnter => self.secondary(),

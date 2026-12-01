@@ -44,11 +44,6 @@ const PROCESSES_PLACEHOLDER: &str = "type to filter the processes";
 const PROMPT: &str = "❯";
 /// The Tools search field's placeholder at the panel's root.
 const TOOLS_PLACEHOLDER: &str = "Search tools";
-/// The Tools search field's cursor.
-const TOOLS_CURSOR: &str = "▏";
-/// The narrowest search field (its chip's columns) that still shows the `Super` `X` capsules
-/// beside the magnifier and the placeholder.
-const KEY_HINT_COLUMNS: u16 = 56;
 /// The cells of a tool's letter capsule at the right of its row: the letter between two blanks.
 const LETTER_CELLS: u16 = 3;
 /// The widest the Super+X panel's box is asked, its ring left out: 104 cells (spec "Box": about
@@ -59,7 +54,7 @@ pub const PANEL_COLUMNS: u16 = 104;
 /// measured to a text's first column, one cell in).
 const TOOLS_INSET: u16 = 1;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BoxLayout {
     pub columns: u16,
     pub rows: u16,
@@ -68,6 +63,9 @@ pub struct BoxLayout {
     pub list_rows: u16,
     /// 0 when no preview panel is reserved (a script menu, or an output too narrow).
     pub preview_columns: u16,
+    /// A box sized for the command panel (`tools_box`): the launcher's modes are drawn as its
+    /// sheet there, not as the list view.
+    pub panel: bool,
 }
 
 impl BoxLayout {
@@ -92,7 +90,7 @@ pub fn layout(output_columns: u16, output_rows: u16, config_rows: u16, script: b
     let columns = wanted.min(room).max(MIN_COLUMNS.min(output_columns));
     let chrome = if script { 4 } else { 5 };
     let list_rows = config_rows.min(output_rows.saturating_sub(chrome)).max(1);
-    BoxLayout { columns, rows: chrome + list_rows, list_top: chrome - 2, list_rows, preview_columns }
+    BoxLayout { columns, rows: chrome + list_rows, list_top: chrome - 2, list_rows, preview_columns, panel: false }
 }
 
 /// The rows of the Tools panel's box around its panes (`panel::CHROME_ROWS`).
@@ -129,7 +127,7 @@ pub fn tools_box(max_columns: u16, max_rows: u16, wanted: (u16, u16)) -> BoxLayo
     // Never narrower than today's box, unless the room is.
     let columns = wanted.0.saturating_add(2).min(max_columns).max(BOX_COLUMNS.min(max_columns));
     let rows = wanted.1.saturating_add(PANEL_CHROME_ROWS).min(max_rows).max(PANEL_CHROME_ROWS);
-    BoxLayout { columns, rows, list_top: 2, list_rows: rows - 4, preview_columns: 0 }
+    BoxLayout { columns, rows, list_top: 2, list_rows: rows - 4, preview_columns: 0, panel: true }
 }
 
 /// The modes row's labels and their columns [start, end).
@@ -205,6 +203,9 @@ pub fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
     }
     if tools && binds::shown(l) {
         return Boxed { edge: edge(l), ..binds::render(l, b) };
+    }
+    if b.panel && panel::launcher_drawn(l) {
+        return Boxed { edge: Edge::Shapes, ..panel::launcher_render(l, b) };
     }
     let unpaned = without_preview(l, b);
     let b = &unpaned;
@@ -373,38 +374,14 @@ fn key_hints(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, start: u16, end: u
 
 /// The Tools mode's search field on row `y`: a chip across the box, the magnifier, the breadcrumb
 /// below the root, the query and its cursor (the placeholder at the panel's root), and at its right
-/// the `Super` `X` capsules in a `--tools` open whose field is at least `KEY_HINT_COLUMNS` wide.
+/// the `Super` `X` capsules in a `--tools` open whose field is wide enough (`panel::field`).
 fn tools_chip(l: &Launcher, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize) {
-    let (start, end) = (1 + TOOLS_INSET, b.pane_end().saturating_sub(TOOLS_INSET));
-    shapes.push(ring_shape(y, start, end.saturating_sub(start), 1, ShapeKind::Chip(Tint::Pill)));
-    let mut stop = end.saturating_sub(1);
-    if l.origin == Origin::Tools && end.saturating_sub(start) >= KEY_HINT_COLUMNS {
-        let mut x = stop;
-        for key in ["X", "Super"] {
-            x = x.saturating_sub(text_width(key) + 2);
-            capsule(g, shapes, y, x, stop, key, Tint::Selection);
-            x = x.saturating_sub(1);
-        }
-        stop = x;
-    }
     let panel = l.tools().is_some_and(ToolsState::at_panel);
-    let mut x = g.write(start + 1, stop, &SEARCH_ICON.to_string(), Style::MUTED);
-    x = g.write(x, stop, " ", Style::NORMAL);
-    if !panel {
-        // The breadcrumb, cut from the left when too long.
-        let crumb = l.tools().map_or_else(String::new, |t| tail(&t.breadcrumb(), stop.saturating_sub(x) / 2));
-        x = g.write(x, stop, &crumb, Style::BOLD_ACCENT);
-        x = g.write(x, stop, " ", Style::NORMAL);
-    }
-    // One cell kept for the cursor, one for the margin.
-    let mut shown = tail(&l.query, stop.saturating_sub(x).saturating_sub(2));
-    x = g.write(x, stop, &shown, Style::NORMAL);
-    wipe(&mut shown);
-    // A thin bar, as the field's own: a block would spill past the chip's rounded edge.
-    x = g.write(x, stop, TOOLS_CURSOR, Style::ACCENT);
-    if panel && l.query.is_empty() {
-        g.write(x + 1, stop, TOOLS_PLACEHOLDER, Style::MUTED);
-    }
+    let keys: &[&str] = if l.origin == Origin::Tools { &["Super", "X"] } else { &[] };
+    let crumb = if panel { None } else { Some(l.tools().map_or_else(String::new, |t| t.breadcrumb())) };
+    let placeholder = if panel { TOOLS_PLACEHOLDER } else { "" };
+    let field = sheet::Field { text: &l.query, placeholder, keys, crumb: crumb.as_deref(), masked: false };
+    panel::field(b, g, shapes, y, &field);
 }
 
 /// What `l`'s box has at its edges (`list::Edge`): a `--tools` open's Tools mode draws shapes
@@ -443,6 +420,9 @@ pub fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Option<Click> 
     if l.mode == Mode::Tools && binds::shown(l) {
         return Some(binds::hit(l, b, column, row));
     }
+    if b.panel && panel::launcher_drawn(l) {
+        return Some(panel::launcher_hit(l, b, column, row));
+    }
     // A level below the panel's root: the card right of its rows is no row.
     let listed = if l.mode == Mode::Tools { panel::level_card(l, b).map(|(_, end, _)| list_pane(b, end)) } else { None };
     let b = listed.as_ref().unwrap_or(b);
@@ -473,6 +453,7 @@ mod binds;
 mod panel;
 mod preview;
 mod rows;
+mod sheet;
 pub use panel::{fit, model_rows};
 use preview::*;
 use rows::*;

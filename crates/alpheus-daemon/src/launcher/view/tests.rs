@@ -345,15 +345,15 @@ fn hostile_names_never_misalign_the_box() {
 
 #[test]
 fn layout_on_tiny_and_huge_outputs() {
-    assert_eq!(layout(200, 60, 10, false, false), BoxLayout { columns: 60, rows: 15, list_top: 3, list_rows: 10, preview_columns: 0 });
-    assert_eq!(layout(200, 60, 10, true, false), BoxLayout { columns: 60, rows: 14, list_top: 2, list_rows: 10, preview_columns: 0 });
+    assert_eq!(layout(200, 60, 10, false, false), BoxLayout { columns: 60, rows: 15, list_top: 3, list_rows: 10, ..Default::default() });
+    assert_eq!(layout(200, 60, 10, true, false), BoxLayout { columns: 60, rows: 14, list_top: 2, list_rows: 10, ..Default::default() });
     assert_eq!(layout(200, 60, 10, false, true).columns, 97, "60 + 36 + 1");
     assert_eq!(layout(99, 60, 10, false, true).preview_columns, PREVIEW_COLUMNS, "97 + 2 just fits");
-    assert_eq!(layout(98, 60, 10, false, true), BoxLayout { columns: 60, rows: 15, list_top: 3, list_rows: 10, preview_columns: 0 });
+    assert_eq!(layout(98, 60, 10, false, true), BoxLayout { columns: 60, rows: 15, list_top: 3, list_rows: 10, ..Default::default() });
     assert_eq!(layout(40, 60, 10, false, false).columns, 38, "output - 2");
     assert_eq!(layout(25, 60, 10, false, false).columns, 24, "never under MIN_COLUMNS");
     assert_eq!(layout(10, 60, 10, false, false).columns, 10, "unless the output is smaller");
-    assert_eq!(layout(0, 0, 10, false, false), BoxLayout { columns: 0, rows: 6, list_top: 3, list_rows: 1, preview_columns: 0 });
+    assert_eq!(layout(0, 0, 10, false, false), BoxLayout { columns: 0, rows: 6, list_top: 3, list_rows: 1, ..Default::default() });
     assert_eq!(layout(200, 12, 10, false, false).list_rows, 7, "the height leaves 7 rows");
     assert_eq!(layout(200, 3, 30, false, false).list_rows, 1, "at least one");
     assert_eq!(layout(u16::MAX, u16::MAX, 30, false, true).columns, 97);
@@ -1471,7 +1471,7 @@ fn the_tools_layout_takes_the_panel_s_size_capped_at_90_and_80_percent() {
     let b = tools_layout(232, 49, (105, 20));
     assert_eq!(
         b,
-        BoxLayout { columns: 107, rows: 28, list_top: 2, list_rows: 24, preview_columns: 0 },
+        BoxLayout { columns: 107, rows: 28, list_top: 2, list_rows: 24, preview_columns: 0, panel: true },
         "the list and the ring across; the chip, a blank row, the tabs, a line, the panes, a line and the footer down"
     );
     let capped = tools_layout(80, 30, (200, 100));

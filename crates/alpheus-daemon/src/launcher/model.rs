@@ -162,6 +162,8 @@ pub struct Launcher {
     pub mode: Mode,
     pub query: String,
     pub selected: usize,
+    /// The card's picked action for the row it was picked on (`card_action`).
+    card_pick: Option<(Source, usize)>,
     /// First visible result row.
     pub top: usize,
     /// Shown on the help line in the error style until the next key.
@@ -277,6 +279,7 @@ impl Launcher {
             mode,
             query: String::new(),
             selected: 0,
+            card_pick: None,
             top: 0,
             message: None,
             prompt: None,
@@ -535,6 +538,7 @@ impl Launcher {
         }
         self.moved = true;
         self.selected = to;
+        self.card_pick = None;
         self.keep_visible();
         Outcome::Redraw
     }
@@ -553,6 +557,7 @@ impl Launcher {
         }
         self.moved = true;
         self.selected = to;
+        self.card_pick = None;
         self.keep_visible();
         Outcome::Redraw
     }
