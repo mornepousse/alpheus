@@ -624,3 +624,23 @@ fn the_footer_names_what_enter_does_for_each_source_and_fits_the_narrowest_box()
         assert!(text.chars().count() + 2 * text.matches(", ").count() <= 58, "{text:?} must fit 58 cells");
     }
 }
+
+#[test]
+fn a_tool_row_in_all_has_its_tools_glyph_as_a_tile() {
+    use crate::launcher::tools::catalog::{Catalog, Context};
+    use crate::launcher::view::tests::TOOLS_CFG;
+    let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
+    let tools = Catalog::build(&config.tools, &Context::default(), &mut |_| {});
+    let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
+    l.set_catalog(catalog());
+    l.set_tools(tools);
+    let b = launcher_layout(232, 49, true);
+    fit(&mut l, &b);
+    type_text(&mut l, "lock now");
+    assert!(matches!(l.selected_hit().map(|h| h.source), Some(Source::Tool(_))), "the tool row is selected");
+    let rows = draw_in(&l, &b);
+    let text = tool_text(&rows);
+    row_of(&text, "Lock now");
+    assert!(rows.shapes.iter().any(|s| s.kind == ShapeKind::Band), "the flat selection stays: {}", snapshot_with_shapes(&rows));
+    assert!(rows.shapes.iter().any(|s| s.glyph.is_some_and(|(g, _, _)| g == 'L')), "the tile draws the entry's glyph: {}", snapshot_with_shapes(&rows));
+}

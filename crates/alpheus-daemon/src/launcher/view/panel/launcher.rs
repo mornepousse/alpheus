@@ -253,11 +253,13 @@ fn item(l: &Launcher, index: usize, source: Source) -> Item<'_> {
         },
         Source::Tool(i) => match l.tool_rows().get(i) {
             Some(r) => {
+                // A tile needs a second line: a root entry (no category) says "tool", as the
+                // other sources say their kind.
                 let category = match &r.trail {
                     ToolTrail::Category(c) if !c.is_empty() => Some(Cow::Borrowed(&c[..])),
-                    _ => None,
+                    _ => r.icon.map(|_| "tool".into()),
                 };
-                (None, Cow::Borrowed(&r.text[..]), category)
+                (r.icon.and_then(|g| tile(g, source)), Cow::Borrowed(&r.text[..]), category)
             }
             None => (None, Cow::Borrowed(""), None),
         },
