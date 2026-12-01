@@ -2369,3 +2369,15 @@ still to be confirmed.
 
 Date: 2026-11-28 (confirmed in part 2026-11-29) · Source: tests `a_unit_s_terminal_that_ends_refreshes_without_a_toast`, `a_second_tool_waits_for_the_first`
 Status: awaiting confirmation at the trial for one part, the silent wait of a second tool; the rest is settled
+
+### Child tools run on the control center's own TTY; `terminal_hold` stays for the Tools menu's diagnostics
+
+The control center now lives in a terminal window of its own (the managed window), so a child tool
+(`wiremix`, `nmtui`, `bluetui`, `nmtui-edit`, a unit action) takes that window's TTY as the control
+center gives its screen up: no second terminal, no `terminal_hold`. An interactive tool gives the
+screen back as soon as it ends; a unit action prints its result and always waits for Enter (success
+too), since the output would otherwise be wiped by the redraw. `launcher.toml`'s `terminal_hold` stays
+for the Tools menu's diagnostics tools (the nmap scans, the USB events), which are Tools-menu actions
+and not control-center ones.
+
+Date: 2026-12-01 · Source: tests `a_unit_action_waits_for_enter_after_success`, `leave_run_restore_sequence`, `connections_runs_nmtui_edit_by_default`

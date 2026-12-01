@@ -101,6 +101,8 @@ pub enum External {
     Mixer,
     Network,
     Bluetooth,
+    /// `nmtui-edit`, by default: the connection profiles, the VPN ones among them.
+    Connections,
 }
 
 impl External {
@@ -110,6 +112,7 @@ impl External {
             External::Mixer => "Per-app mixer",
             External::Network => "Choose a network",
             External::Bluetooth => "Pair a device",
+            External::Connections => "Edit connections",
         }
     }
 
@@ -119,22 +122,33 @@ impl External {
             External::Mixer => "mixer",
             External::Network => "network",
             External::Bluetooth => "bluetooth",
+            External::Connections => "connections",
         }
     }
 
     /// Every tool `--tool` names.
-    pub const ALL: [External; 3] = [External::Mixer, External::Network, External::Bluetooth];
+    pub const ALL: [External; 4] = [External::Mixer, External::Network, External::Bluetooth, External::Connections];
 
     /// The tool named `name` (its `slug`), case ignored.
     pub fn from_slug(name: &str) -> Option<External> {
         External::ALL.into_iter().find(|e| e.slug().eq_ignore_ascii_case(name.trim()))
     }
 
+    /// The command that opens the tool: `[commands]` in config.toml, or its default.
+    pub fn argv(self, c: &alpheus_common::config::CommandsConfig) -> Vec<String> {
+        match self {
+            External::Mixer => c.mixer.clone(),
+            External::Network => c.network.clone(),
+            External::Bluetooth => c.bluetooth.clone(),
+            External::Connections => c.connections.clone(),
+        }
+    }
+
     /// The tab the tool belongs to: where the control center stands while it runs.
     pub fn tab(self) -> Tab {
         match self {
             External::Mixer => Tab::Sound,
-            External::Network => Tab::Network,
+            External::Network | External::Connections => Tab::Network,
             External::Bluetooth => Tab::Bluetooth,
         }
     }
@@ -319,7 +333,7 @@ pub fn profile_label(p: &str) -> String {
 pub fn palette_entries(profiles: &[String], display_profiles: &[String], session: &SessionCommands) -> Vec<(String, Command)> {
     let mut v: Vec<Command> = vec![Command::ToggleDnd, Command::ToggleWifi, Command::ToggleBluetooth, Command::ToggleKeepAwake];
     v.extend(Tab::ALL.map(Command::GoTab));
-    v.extend([External::Mixer, External::Network, External::Bluetooth].map(Command::Open));
+    v.extend(External::ALL.map(Command::Open));
     v.extend(profiles.iter().cloned().map(Command::SetProfile));
     v.extend(display_profiles.iter().cloned().map(Command::ApplyDisplayProfile));
     v.extend(PowerAction::ALL.into_iter().filter(|a| session.shows(*a)).map(Command::Power));

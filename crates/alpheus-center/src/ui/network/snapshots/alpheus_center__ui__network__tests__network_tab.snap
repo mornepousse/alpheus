@@ -11,7 +11,7 @@ expression: "draw(&a, 80, 24).0.join(\"\\n\")"
    Ethernet   Wired connection 1  (enp0s0u1u2i10)                               
                                                                                 
    [ Choose a network ]                                                         
-                                                                                
+   [ Edit connections ]                                                         
                                                                                 
                                                                                 
                                                                                 

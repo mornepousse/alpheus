@@ -378,12 +378,7 @@ impl App {
 
     /// The command that opens `e`, from `[commands]` in config.toml (or its default).
     pub fn external_argv(&self, e: External) -> Vec<String> {
-        let c = &self.config.commands;
-        match e {
-            External::Mixer => c.mixer.clone(),
-            External::Network => c.network.clone(),
-            External::Bluetooth => c.bluetooth.clone(),
-        }
+        e.argv(&self.config.commands)
     }
 
     /// The external tool has returned: an error becomes a message, and the tab is read again

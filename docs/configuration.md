@@ -974,6 +974,7 @@ their values).
 | `[commands] mixer` | command | `["wiremix"]` | | Opened in alpheus's own window. |
 | `[commands] network` | command | `["nmtui"]` | | Opened in alpheus's own window. |
 | `[commands] bluetooth` | command | `["bluetui"]` | | Opened in alpheus's own window. |
+| `[commands] connections` | command | `["nmtui-edit"]` | | The Network tab's "Edit connections" button; opened in alpheus's own window. |
 | `[diagnostics] copy` | command | `["wl-copy"]` | | The bug report's clipboard program (the text on its standard input); `[]` disables Copy. |
 | `[diagnostics] system_actions` | bool | `true` | | Restart and reset-failed on system units, in the control center's own window (polkit asks there); `false` hides both keys on system units. |
 | `[diagnostics] restart_loop` | integer | `3` | 1 to 1000 | `NRestarts` at or above this is "restarting in a loop". |
@@ -1007,6 +1008,7 @@ dvorak_nav = false   # true: d/h/t/n also move left/down/up/right, beside the ar
 mixer = ["wiremix"]
 network = ["nmtui"]
 bluetooth = ["bluetui"]
+connections = ["nmtui-edit"]
 
 [diagnostics]        # the Diag tab
 copy = ["wl-copy"]           # the bug report's clipboard program, the text on its standard input; [] disables Copy
