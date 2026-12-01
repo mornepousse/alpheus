@@ -5,8 +5,8 @@
 //! clicks of the detail, the exact `nmcli` commands they ask for (as `QuickAction`s) and the
 //! connection attempt (`Attempt`), which NetworkManager's states and the clock follow to its end.
 //! The states come from the D-Bus thread (`sources/dbus/vpn.rs`) only while the panel is open. The
-//! row's place on the panel and the window over the lines belong to `mod.rs`, which hands this file
-//! its turn.
+//! row's place on the panel belongs to `ROWS` in `rows.rs` and the window over the lines to
+//! `mod.rs`; the panel hands this file its turn.
 //!
 //! Never:
 //! - write or create a file, or make a raw system call (guardrail

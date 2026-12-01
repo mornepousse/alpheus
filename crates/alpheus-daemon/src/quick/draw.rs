@@ -83,7 +83,7 @@ pub fn rows(live: &Live, q: &Quick) -> Boxed {
 /// The cells of one row of the table: its `draw` function, `selected` when it is the selected row.
 /// Every row's `draw_*` (the ones `ROWS` names) has the same four parameters because
 /// `RowSpec::draw` holds them as one function type; a `_` marks a parameter that row does not use.
-// `pub(super)` on the `draw_*` below: visible in `quick` (`mod.rs`, which names them in `ROWS`), not
+// `pub(super)` on the `draw_*` below: visible in `quick` (`rows.rs`, which names them in `ROWS`), not
 // outside it.
 fn draw(g: &mut Grid, row: Row, live: &Live, q: &Quick) {
     (row.spec().draw)(g, live, q, q.selected == row);

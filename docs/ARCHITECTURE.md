@@ -246,7 +246,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
 
 - **`quick/`** ([quick settings](features/quick-settings.md)). The panel under the bar's right end:
   rows and a [detail](GLOSSARY.md#detail) for each list (`wifi.rs`, `bt.rs`, `vpn.rs`, `dnd.rs`,
-  `shield.rs`). `mod.rs` holds `Quick`; `app.rs` the wiring; `state.rs` the state reader;
+  `shield.rs`). `mod.rs` holds `Quick`, with `rows.rs`, `keys.rs` and `follow.rs` beside it; `app.rs` the wiring; `state.rs` the state reader;
   `bt_app.rs` Bluetooth's glue. The D-Bus thread reads only while the panel is open, through a
   `PanelScope` and a `Tap`. It never runs a command that is not configured or on the allowlist,
   never puts a password on an argument line, never logs a name.

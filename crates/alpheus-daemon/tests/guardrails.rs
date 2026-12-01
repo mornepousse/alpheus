@@ -2314,6 +2314,9 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "placement.rs",
     "text.rs",
     "quick/mod.rs",
+    "quick/rows.rs",
+    "quick/keys.rs",
+    "quick/follow.rs",
     "quick/draw.rs",
     "quick/state.rs",
     "quick/wifi.rs",
@@ -3245,6 +3248,9 @@ fn the_resources_popup_has_no_panicking_path() {
 fn the_quick_model_and_its_state_reader_only_read() {
     const QUICK_MODEL_FILES: &[&str] = &[
         "quick/mod.rs",
+        "quick/rows.rs",
+        "quick/keys.rs",
+        "quick/follow.rs",
         "quick/draw.rs",
         "quick/state.rs",
         "quick/wifi.rs",
@@ -3682,6 +3688,9 @@ fn the_quick_panel_has_no_panicking_path() {
     let files = source_files();
     for name in [
         "quick/mod.rs",
+        "quick/rows.rs",
+        "quick/keys.rs",
+        "quick/follow.rs",
         "quick/draw.rs",
         "quick/state.rs",
         "quick/app.rs",
@@ -3820,7 +3829,17 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     assert!(matches!((input, sent), (Some(i), Some(s)) if i < s), "handed on stdin, then the field closed: {body}");
     assert!(body.contains("b\"\\n\""), "followed by a newline: {body}");
     assert!(!body.contains(".spawn("), "never an argument: {body}");
-    for name in ["quick/mod.rs", "quick/wifi.rs", "quick/secret.rs", "quick/app.rs", "quick/draw.rs", "popup.rs"] {
+    for name in [
+        "quick/mod.rs",
+        "quick/rows.rs",
+        "quick/keys.rs",
+        "quick/follow.rs",
+        "quick/wifi.rs",
+        "quick/secret.rs",
+        "quick/app.rs",
+        "quick/draw.rs",
+        "popup.rs",
+    ] {
         let prod = production_code(raw(name));
         for leak in
             ["{k:?}", "{key:?}", "secret:?", "password:?", "{field:?}", "{k:#?}", "{key:#?}", "secret:#?", "password:#?", "{field:#?}"]
