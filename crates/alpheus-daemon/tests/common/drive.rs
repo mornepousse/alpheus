@@ -155,6 +155,16 @@ pub fn hotplug(sway: &Sway, d: &Daemon, first: &str, n: usize) {
 /// runs it bare once: it then exits at once); `remembered` saved in the harness's own state
 /// directory. Returns the daemon's launcher.toml.
 pub fn wallpaper_mem_setup(sway: &Sway, remembered: Option<&str>) -> String {
+    wallpaper_setup(sway, remembered, "")
+}
+
+/// `wallpaper_mem_setup` whose setter first burns CPU (a shell loop of ~300k iterations) before it
+/// sleeps, so the daemon's `children_ticks` delta over a replacement is not 0 by construction.
+pub fn wallpaper_burning_setup(sway: &Sway, remembered: Option<&str>) -> String {
+    wallpaper_setup(sway, remembered, "i=0\nwhile [ $i -lt 300000 ]; do i=$((i+1)); done\n")
+}
+
+fn wallpaper_setup(sway: &Sway, remembered: Option<&str>, burn: &str) -> String {
     let walls = sway.runtime.join("walls");
     std::fs::create_dir_all(&walls).unwrap();
     for f in ["a.png", "b.png", "c.png"] {
@@ -162,7 +172,7 @@ pub fn wallpaper_mem_setup(sway: &Sway, remembered: Option<&str>) -> String {
     }
     let pids = sway.runtime.join("setter-pids");
     let setter =
-        tools_mem_script(sway, "fake-setter", &format!("[ -n \"$1\" ] || exit 0\necho $$ >> '{}'\nexec sleep 600", pids.display()));
+        tools_mem_script(sway, "fake-setter", &format!("[ -n \"$1\" ] || exit 0\necho $$ >> '{}'\n{burn}exec sleep 600", pids.display()));
     wait_until_executable(&setter);
     if let Some(name) = remembered {
         alpheus_daemon::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), name).unwrap();

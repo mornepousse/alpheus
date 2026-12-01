@@ -1,6 +1,6 @@
 use super::*;
 use alpheus_common::launcher_ipc::{Reply, Request, WallpaperVerb};
-use common::drive::{setter_alive, setter_pids, wallpaper_mem_setup};
+use common::drive::{setter_alive, setter_pids, wallpaper_burning_setup};
 use common::{Backend, launcher};
 use std::time::Instant;
 
@@ -36,7 +36,7 @@ fn super_x_panel_open_cpu() {
     assert!(d.wait_for("launcher closed (toggle)", DELAY), "{:?}", d.log());
 }
 
-/// One `--wallpaper next` with a fake setter (never a real one) running from the start: the old
+/// One `--wallpaper next` with a fake setter (never a real one, burning some CPU before it sleeps) running from the start: the old
 /// setter ended by its handle and reaped, the new one spawned, the name saved. The daemon's
 /// threads are sampled; the replaced setter's own ticks are the daemon's `cutime + cstime`
 /// (`children_ticks`), read before and after. The wait is the new setter's script having run.
@@ -45,7 +45,7 @@ fn super_x_panel_open_cpu() {
 fn wallpaper_change_cpu() {
     require_release(cfg!(debug_assertions));
     let sway = Sway::start("cpu-wallpaper", 1);
-    let toml = wallpaper_mem_setup(&sway, Some("a.png"));
+    let toml = wallpaper_burning_setup(&sway, Some("a.png"));
     let d = common::start_daemon_with(
         &sway,
         &DaemonOptions {
@@ -80,9 +80,10 @@ fn wallpaper_change_cpu() {
     std::thread::sleep(Duration::from_millis(500));
     let g = sampler.stop();
     let after = stat();
-    // The children delta was read from a real stat line (fields 16 and 17 present), even if 0.
-    assert!(after.rsplit_once(')').is_some_and(|(_, rest)| rest.split_whitespace().nth(14).is_some()), "no cutime/cstime in {after:?}");
     let children = common::cpu::children_ticks(&after).checked_sub(children_before).expect("cutime and cstime never go down");
+    // The setter burns CPU before it sleeps, so its reaping inside the window adds at least a tick
+    // (a 0 here means the probe reads the wrong fields, or the setter was not reaped).
+    assert!(children >= 1, "the replaced setter's CPU never reached the daemon's children ticks: {children}");
     // One read after the stop: the old setter is gone (ended and reaped inside the window), the new one runs.
     assert_eq!(d.count("wallpaper: applied"), 2, "{:?}", d.log());
     assert!(!setter_alive(old[0]), "the replaced setter still runs: {:?}", d.log());
