@@ -504,3 +504,68 @@ fn with_nothing_selected_no_row_is_banded() {
     assert!(l.selection_lost());
     assert_eq!(bands(&l), 0, "no band when nothing is selected");
 }
+
+/// The card's cells (right of the list), blank rows left out.
+fn card_text(l: &Launcher, b: &BoxLayout) -> Vec<String> {
+    tool_text(&draw_in(l, b)).iter().map(|r| r.get(62..).unwrap_or("").trim().to_string()).filter(|r| !r.is_empty()).collect()
+}
+
+#[test]
+fn the_window_card_names_its_app_through_the_class_link_or_the_class_itself() {
+    let (mut l, b) = panel_launcher();
+    l.key(Key::Tab);
+    l.key(Key::Tab);
+    assert_eq!(l.mode, Mode::Windows);
+    let card = card_text(&l, &b);
+    assert!(card.iter().any(|r| r == "Editor"), "the class \"editor\" links to the app's name: {card:#?}");
+    assert!(!card.iter().any(|r| r == "editor"), "not the raw class: {card:#?}");
+    let mut w = windows();
+    w[0].class = "unknown-app".into();
+    let (mut l, b) = in_panel(Launcher::for_apps(LauncherConfig::default(), w, History::empty(200), NOW));
+    l.set_catalog(catalog());
+    l.key(Key::Tab);
+    l.key(Key::Tab);
+    let card = card_text(&l, &b);
+    assert!(card.iter().any(|r| r == "unknown-app"), "no linked app: the class itself: {card:#?}");
+}
+
+#[test]
+fn a_title_made_only_of_zero_width_characters_falls_back_to_the_class() {
+    let mut w = windows();
+    w[0].title = "\u{200e}\u{200f}\u{2066}\u{2069}".into();
+    let (mut l, b) = in_panel(Launcher::for_apps(LauncherConfig::default(), w, History::empty(200), NOW));
+    l.set_catalog(catalog());
+    l.key(Key::Tab);
+    l.key(Key::Tab);
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text[row_of(&text, "2 · editor")].contains("editor"), "{text:#?}");
+    let card = card_text(&l, &b);
+    assert_eq!(card.first().map(String::as_str), Some("editor"), "the card's title falls back to the class: {card:#?}");
+}
+
+#[test]
+fn the_command_card_shows_the_full_path_when_known() {
+    let dir = crate::launcher::testing::TempDir::new("view-command-path");
+    std::fs::write(dir.join("btop"), b"").unwrap();
+    let (mut l, b) = panel_launcher();
+    l.path_dirs = vec![dir.to_path_buf()];
+    type_text(&mut l, ">btop");
+    let card = card_text(&l, &b);
+    let expected = dir.join("btop").display().to_string();
+    assert!(!card.iter().any(|r| r.contains("command on $PATH")), "a real path was resolved: {card:#?}");
+    // The card is narrow: a long $TMPDIR path is cut, its prefix stays verbatim.
+    assert!(card.iter().any(|r| r.contains(&expected[..20.min(expected.len())])), "{card:#?}\nexpected a prefix of {expected:?}");
+}
+
+#[test]
+fn an_empty_copy_leaves_the_copy_actions_out_of_the_card() {
+    let config = LauncherConfig { copy: vec![], ..LauncherConfig::default() };
+    let (mut l, b) = in_panel(Launcher::for_apps(config, windows(), History::empty(200), NOW));
+    type_text(&mut l, "2+2");
+    assert!(l.selected_hit().is_some_and(|h| h.source == Source::Calc));
+    let card = card_text(&l, &b);
+    assert!(card.iter().all(|r| !r.contains("Copy")), "{card:#?}");
+    let (mut l, b) = panel_launcher();
+    type_text(&mut l, "2+2");
+    assert!(card_text(&l, &b).iter().any(|r| r.contains("Copy")), "with a copy command the actions are there");
+}
