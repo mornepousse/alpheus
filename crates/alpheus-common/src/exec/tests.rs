@@ -874,6 +874,21 @@ fn wait_exit_stops_at_its_limit_and_a_drop_kills() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The handle's pid is the program's own (the pid a compositor names for its window), and none once
+/// it has been reaped.
+#[test]
+fn a_watched_child_reports_its_own_pid() {
+    let dir = scratch("pid");
+    let pid_file = dir.join("pid");
+    let mut child = exec().spawn_watched("sh", &["-c", &format!("echo $$ > {}; exec sleep 30", pid_file.display())], None).unwrap();
+    let pid = pid_written(&pid_file);
+    assert_eq!(child.pid(), Some(pid as u32));
+    assert!(child.terminate());
+    assert_eq!(child.wait_exit(Duration::from_secs(5)).map(|_| ()), Some(()));
+    assert_eq!(child.pid(), None, "reaped: the number may be someone else's");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The standard output goes to the file given (private, written from its start), else nowhere; the
 /// standard input is empty.
 #[test]

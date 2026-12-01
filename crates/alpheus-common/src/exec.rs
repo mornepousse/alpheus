@@ -225,6 +225,11 @@ pub trait Watched: Send {
     /// Waits at most `limit` for the program's end (on its descriptor: no busy loop), then answers
     /// as `try_exit`. Blocks: only where blocking is the point (the daemon's shutdown).
     fn wait_exit(&mut self, limit: Duration) -> Option<Option<i32>>;
+    /// The program's process id while it is our child (not yet reaped); None for the fakes that
+    /// give none. It is also its process group's: what a compositor's window `pid` is compared to.
+    fn pid(&self) -> Option<u32> {
+        None
+    }
     /// Lets the program run on with nobody watching: the handle goes without the kill a drop sends.
     /// For the daemon's shutdown, once a recorder it interrupted has had its time and may still be
     /// finishing its file: a kill would leave the file unplayable. The program is not reaped here; it

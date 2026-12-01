@@ -77,9 +77,10 @@ impl Center {
     /// but a terminal that could not start.
     pub(crate) fn press(&mut self, s: &Setup, ask: &CenterAsk, compositor: Option<&CompositorState>) -> Reply {
         self.reap(s.dir);
+        let ours_pid = self.managed.as_ref().and_then(|m| m.child.as_ref()).and_then(|c| c.pid());
         let ours_alive = self.managed.as_mut().and_then(|m| m.child.as_mut()).is_some_and(|c| c.try_exit().is_none());
         let busy = ours_alive && self.managed.as_ref().is_some_and(|m| center_control::is_busy(s.dir, &m.token));
-        match press(ask, &Seen { ours_alive, compositor, busy }) {
+        match press(ask, &Seen { ours_alive, ours_pid, compositor, busy }) {
             Step::Start => return self.start(s, ask),
             Step::Focus { selector } => {
                 focus(s, &selector);

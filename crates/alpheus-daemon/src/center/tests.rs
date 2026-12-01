@@ -17,7 +17,11 @@ fn ask(tab: Option<&str>) -> CenterAsk {
 }
 
 fn seen(ours_alive: bool, compositor: Option<&CompositorState>, busy: bool) -> Seen<'_> {
-    Seen { ours_alive, compositor, busy }
+    Seen { ours_alive, ours_pid: None, compositor, busy }
+}
+
+fn top_pid(selector: &str, focused: bool, pid: u32) -> Toplevel {
+    Toplevel { pid: Some(pid), ..top(selector, "alpheus", focused) }
 }
 
 #[test]
@@ -83,9 +87,33 @@ fn managed_argv_carries_the_ask() {
 }
 
 #[test]
-fn the_focused_one_of_two_windows_is_ours() {
+fn without_pids_the_focused_one_of_two_windows_is_ours() {
+    // A compositor that gives no pid: the app id alone, the focused window first.
     let c = state(vec![top("id:7", "alpheus", false), top("id:9", "alpheus", true)]);
     assert_eq!(press(&ask(None), &seen(true, Some(&c), false)), Step::Close);
+}
+
+#[test]
+fn a_window_with_a_foreign_pid_is_never_ours() {
+    // A window of the app id left by a daemon that restarted, focused, and ours, behind it.
+    let c = state(vec![top_pid("id:7", false, 100), top_pid("id:9", true, 999)]);
+    let ours = |busy| Seen { ours_alive: true, ours_pid: Some(100), compositor: Some(&c), busy };
+    assert_eq!(press(&ask(None), &ours(false)), Step::Focus { selector: "id:7".into() }, "ours is brought up, the foreign one not touched");
+    assert_eq!(press(&ask(Some("network")), &ours(false)), Step::FocusAndShow { selector: "id:7".into() });
+    let only_foreign = state(vec![top_pid("id:9", true, 999)]);
+    let seen = Seen { ours_alive: true, ours_pid: Some(100), compositor: Some(&only_foreign), busy: false };
+    assert_eq!(press(&ask(None), &seen), Step::Start, "a focused foreign window is not closed");
+    let c = state(vec![top_pid("id:7", true, 100), top_pid("id:9", false, 999)]);
+    let seen = Seen { ours_alive: true, ours_pid: Some(100), compositor: Some(&c), busy: false };
+    assert_eq!(press(&ask(None), &seen), Step::Close, "ours focused: closed");
+}
+
+#[test]
+fn a_known_pid_with_no_window_of_ours_starts_a_new_one() {
+    // Pids given, but none is ours: never the app id alone.
+    let c = state(vec![top_pid("id:9", false, 999)]);
+    let seen = Seen { ours_alive: true, ours_pid: None, compositor: Some(&c), busy: false };
+    assert_eq!(press(&ask(None), &seen), Step::Start);
 }
 
 // The glue: `Center` over a `FakeExecutor` whose children the test ends.
@@ -291,4 +319,17 @@ fn dropping_the_glue_lets_the_terminal_run_on() {
     let child = rig.exec.children()[0].clone();
     drop(rig.center);
     assert!(child.released() && !child.killed(), "the window outlives the bar");
+}
+
+#[test]
+fn the_press_compares_windows_with_our_childs_pid() {
+    let mut rig = Rig::new("center-pid", Spawner::Detached);
+    rig.press(&ask(None), None);
+    rig.exec.children()[0].set_pid(100);
+    // A foreign window of the same app id is focused; ours (pid 100) is behind it.
+    let c = state(vec![top_pid("id:7", false, 100), top_pid("id:9", true, 999)]);
+    rig.press(&ask(None), Some(&c));
+    assert_eq!(rig.exec.calls().last().unwrap(), "wm-set focus-window id:7");
+    assert_eq!(rig.exec.children()[0].terminates(), 0, "the foreign window is not ours to close");
+    assert_eq!(rig.exec.children().len(), 1);
 }

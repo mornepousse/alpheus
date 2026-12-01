@@ -168,6 +168,7 @@ struct FakeChildState {
     dropped: bool,
     released: bool,
     exit_fd: bool,
+    pid: Option<u32>,
 }
 
 impl FakeChild {
@@ -206,6 +207,11 @@ impl FakeChild {
     pub fn killed(&self) -> bool {
         let s = self.0.lock().unwrap();
         s.dropped && s.ended.is_none() && !s.released
+    }
+
+    /// The process id it reports (`Watched::pid`), none until the test gives one.
+    pub fn set_pid(&self, pid: u32) {
+        self.0.lock().unwrap().pid = Some(pid);
     }
 
     /// Whether its owner let it run on (`Watched::release`).
@@ -257,6 +263,10 @@ impl Watched for FakeWatched {
         let mut s = self.0.0.lock().unwrap();
         s.waits.push(limit);
         s.ended
+    }
+
+    fn pid(&self) -> Option<u32> {
+        self.0.0.lock().unwrap().pid
     }
 
     fn release(self: Box<Self>) {
@@ -513,6 +523,16 @@ mod tests {
             [("nmcli --ask device wifi connect Bureau-Test".to_string(), b"fake-pass\n".to_vec()), ("nmcli x".to_string(), b"y".to_vec())]
         );
         assert!(f.calls().iter().all(|c| !c.contains("fake-pass")), "the input is not on the line");
+    }
+
+    #[test]
+    fn a_fake_child_reports_the_pid_the_test_gives() {
+        let f = FakeExecutor::new();
+        f.watch_ok("term", None);
+        let child = f.spawn_watched("term", &[], None).unwrap();
+        assert_eq!(child.pid(), None);
+        f.children()[0].set_pid(4242);
+        assert_eq!(child.pid(), Some(4242));
     }
 
     #[test]

@@ -682,6 +682,10 @@ impl Watched for WatchedChild {
         self.try_exit()
     }
 
+    fn pid(&self) -> Option<u32> {
+        self.ended.is_none().then(|| self.child.id())
+    }
+
     fn release(mut self: Box<Self>) {
         self.released = true;
     }

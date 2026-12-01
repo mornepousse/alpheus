@@ -24,6 +24,8 @@ use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
 pub struct Seen<'a> {
     /// The terminal the daemon started still runs.
     pub ours_alive: bool,
+    /// Our terminal's process id, when it is running and the executor gives one.
+    pub ours_pid: Option<u32>,
     /// The compositor's windows; None until it answered or when it gives none.
     pub compositor: Option<&'a CompositorState>,
     /// A tool runs inside the window (its busy lock is held).
@@ -45,9 +47,12 @@ pub enum Step {
     Nothing,
 }
 
-/// The window of our app id: the focused one when several, else the last listed (the most recent).
-fn ours(c: &CompositorState) -> Option<&Toplevel> {
-    let mut found = c.toplevels.iter().filter(|t| t.class == APP_ID);
+/// Our window: of the app id, and, when any of them names a process, the one whose pid is our
+/// terminal's (a window left by a daemon that restarted is not ours, nor is one the user opened).
+/// A compositor that names no pid for them: the focused one of the app id, else the last listed.
+fn ours(c: &CompositorState, pid: Option<u32>) -> Option<&Toplevel> {
+    let known = c.toplevels.iter().any(|t| t.class == APP_ID && t.pid.is_some());
+    let mut found = c.toplevels.iter().filter(|t| t.class == APP_ID && (!known || (t.pid.is_some() && t.pid == pid)));
     let first = found.next()?;
     Some(found.fold(first, |best, t| if t.focused || !best.focused { t } else { best }))
 }
@@ -57,7 +62,7 @@ pub fn press(ask: &CenterAsk, seen: &Seen) -> Step {
     if !seen.ours_alive {
         return Step::Start;
     }
-    let Some(window) = seen.compositor.and_then(ours) else { return Step::Start };
+    let Some(window) = seen.compositor.and_then(|c| ours(c, seen.ours_pid)) else { return Step::Start };
     let selector = window.selector.clone();
     match (ask.tab.is_some(), window.focused, seen.busy) {
         (true, ..) => Step::FocusAndShow { selector },
