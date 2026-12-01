@@ -38,6 +38,7 @@ fn windows() -> Vec<Toplevel> {
         title: "Notes — editor".into(),
         workspace: "2".into(),
         focused: false,
+        pid: None,
     }]
 }
 
