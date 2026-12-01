@@ -63,48 +63,49 @@ fn kbd_backlight_row_follows_its_device() {
 }
 
 #[test]
-fn kbd_backlight_sets_with_brightnessctl_leds_class() {
-    let w = World::full();
-    let l = w.live();
-    let mut q = kbd_panel(&w, 1, 2);
-    let t = Instant::now();
-    assert_eq!(q.key(&l, Key::Right, false, t), set_kbd_level(2), "one level up");
-    assert_eq!(q.kbd, a_kbd(2, 2), "shown at once");
-    assert_eq!(q.key(&l, Key::Right, false, later(t, 1)), QuickAction::Redraw, "already at max: no command");
-    assert_eq!(q.kbd, a_kbd(2, 2));
-    assert_eq!(q.key(&l, Key::Left, false, later(t, 2)), set_kbd_level(1));
-    assert_eq!(q.key(&l, Key::Left, false, later(t, 3)), set_kbd_level(0), "0 is allowed: an unlit keyboard");
-    assert_eq!(q.key(&l, Key::Left, false, later(t, 4)), QuickAction::Redraw, "already at 0: no command");
-    assert_eq!(q.press(&l, (BAR_START, kbd_line(&l, &q)), Button::Left, later(t, 5)), QuickAction::Redraw, "4 % of 2 is 0: no command");
-    assert_eq!(q.flush(), vec![], "nothing waits either");
-}
-
-#[test]
-fn kbd_backlight_enter_and_space_cycle() {
-    let w = World::full();
-    let l = w.live();
-    let mut q = kbd_panel(&w, 2, 2);
-    let t = Instant::now();
-    assert_eq!(q.key(&l, Key::Enter, false, t), set_kbd_level(0), "max wraps to 0");
-    assert_eq!(q.key(&l, Key::Char(' '), false, later(t, 1)), set_kbd_level(1), "Space cycles too");
-    assert_eq!(q.key(&l, Key::Enter, false, later(t, 2)), set_kbd_level(2));
-    assert_eq!(q.key(&l, Key::Enter, true, later(t, 3)), QuickAction::Nothing, "a held Enter acts once");
-}
-
-#[test]
-fn kbd_backlight_press_on_the_bar_sets_the_nearest_level() {
-    let w = World::full();
-    let l = w.live();
-    let mut q = kbd_panel(&w, 0, 2);
-    let y = kbd_line(&l, &q);
-    let t = Instant::now();
-    assert_eq!(q.press(&l, (BAR_START + 10, y), Button::Left, t), set_kbd_level(1), "50 % of 2");
-    assert_eq!(q.press(&l, (BAR_START + BAR - 1, y), Button::Left, later(t, 1)), set_kbd_level(2), "the last cell");
-    assert_eq!(q.press(&l, (BAR_START, y), Button::Left, later(t, 2)), set_kbd_level(0), "4 % of 2: 0");
-    assert_eq!(q.press(&l, (1, y), Button::Left, later(t, 3)), QuickAction::Nothing, "the glyph is no level");
-    q.selected = Row::Volume;
-    assert_eq!(q.scroll(&l, Some((5, y)), -1, later(t, 4)), set_kbd_level(1), "the wheel up: one level");
-    assert_eq!(q.scroll(&l, Some((5, y)), 3, later(t, 5)), set_kbd_level(0), "three notches down, one command");
+fn kbd_backlight_keys_clicks_and_the_wheel_ask_the_leds_class_command() {
+    // The arrows step one level; the ends send nothing.
+    {
+        let w = World::full();
+        let l = w.live();
+        let mut q = kbd_panel(&w, 1, 2);
+        let t = Instant::now();
+        assert_eq!(q.key(&l, Key::Right, false, t), set_kbd_level(2), "one level up");
+        assert_eq!(q.kbd, a_kbd(2, 2), "shown at once");
+        assert_eq!(q.key(&l, Key::Right, false, later(t, 1)), QuickAction::Redraw, "already at max: no command");
+        assert_eq!(q.kbd, a_kbd(2, 2));
+        assert_eq!(q.key(&l, Key::Left, false, later(t, 2)), set_kbd_level(1));
+        assert_eq!(q.key(&l, Key::Left, false, later(t, 3)), set_kbd_level(0), "0 is allowed: an unlit keyboard");
+        assert_eq!(q.key(&l, Key::Left, false, later(t, 4)), QuickAction::Redraw, "already at 0: no command");
+        assert_eq!(q.press(&l, (BAR_START, kbd_line(&l, &q)), Button::Left, later(t, 5)), QuickAction::Redraw, "4 % of 2 is 0: no command");
+        assert_eq!(q.flush(), vec![], "nothing waits either");
+    }
+    // Enter and Space cycle, wrapping at the top; a held Enter acts once.
+    {
+        let w = World::full();
+        let l = w.live();
+        let mut q = kbd_panel(&w, 2, 2);
+        let t = Instant::now();
+        assert_eq!(q.key(&l, Key::Enter, false, t), set_kbd_level(0), "max wraps to 0");
+        assert_eq!(q.key(&l, Key::Char(' '), false, later(t, 1)), set_kbd_level(1), "Space cycles too");
+        assert_eq!(q.key(&l, Key::Enter, false, later(t, 2)), set_kbd_level(2));
+        assert_eq!(q.key(&l, Key::Enter, true, later(t, 3)), QuickAction::Nothing, "a held Enter acts once");
+    }
+    // A click on the bar and the wheel set the nearest level.
+    {
+        let w = World::full();
+        let l = w.live();
+        let mut q = kbd_panel(&w, 0, 2);
+        let y = kbd_line(&l, &q);
+        let t = Instant::now();
+        assert_eq!(q.press(&l, (BAR_START + 10, y), Button::Left, t), set_kbd_level(1), "50 % of 2");
+        assert_eq!(q.press(&l, (BAR_START + BAR - 1, y), Button::Left, later(t, 1)), set_kbd_level(2), "the last cell");
+        assert_eq!(q.press(&l, (BAR_START, y), Button::Left, later(t, 2)), set_kbd_level(0), "4 % of 2: 0");
+        assert_eq!(q.press(&l, (1, y), Button::Left, later(t, 3)), QuickAction::Nothing, "the glyph is no level");
+        q.selected = Row::Volume;
+        assert_eq!(q.scroll(&l, Some((5, y)), -1, later(t, 4)), set_kbd_level(1), "the wheel up: one level");
+        assert_eq!(q.scroll(&l, Some((5, y)), 3, later(t, 5)), set_kbd_level(0), "three notches down, one command");
+    }
 }
 
 #[test]
