@@ -991,3 +991,37 @@ times with `--exact`: the resources test passes 3 of 3 on the branch (own memory
 settled, 8 930 / 8 930 / 8 927 KB after ~60 passes: +27 / +29 / +29) and 3 of 3 on `main` (+24 / +25 /
 +21); the popup wake-up test fails once in three on the branch and once in three on `main` (the second
 run both times): the same flake as in Lots 3 and 4, not a cost of this lot.
+
+### Lots 6 and 7: `alpheus-common` splits (moves) and the memory suite's tables and modules
+
+Lot 6 moved code between files of `alpheus-common` (no line changed) and Lot 7 changed test code only (the
+Wi-Fi, VPN and Bluetooth details and the calculator and prefix tests share one protocol each, then
+`tests/memory.rs` was split into a root and ten modules): no release line differs from the base, so the
+binaries are measured once, and the memory suite is run back to back, base and branch, two runs each
+(not three: a run takes 44 minutes and the pc-simu is shared). Base: `main` at `a7d343b3` (Lot 6 merged), each
+side in its own worktree and target directory, release, `--include-ignored --test-threads=1`, on pc-simu.
+
+| Measure | base `a7d343b3` (runs 1 / 2) | Lot 7 (runs 1 / 2) |
+|---|---|---|
+| Stripped bytes: `alpheus-demon` / `alpheus` / `alpheus-surface` / `alpheus-launch` | 8 524 728 / 2 065 408 / 4 891 656 / 406 288 | same code, not rebuilt (tests only) |
+| Startup PSS per source, "bar only" / "everything" (KB) | 8 901 / 10 128, 8 901 / 10 125 | 8 901 / 10 129, 8 902 / 10 129 |
+| Startup PSS, every module, 10 tray items, 3 outputs (KB) | 10 276 / 10 279 | 10 277 / 10 280 |
+| Default bar at start, PSS / `Pss_Anon` (KB) | 9 829 / 1 136, 9 863 / 1 136 | 9 860 / 1 132, 9 863 / 1 136 |
+| Quick Wi-Fi detail, cost open / closed / cycled over rest (KB) | +970 / +559 / +592, +938 / +615 / +636 | +966 / +556 / +579, +971 / +553 / +592 |
+| Quick VPN detail, cost open / closed / cycled over rest (KB) | +786 / +580 / +624, +631 / +463 / +480 | +786 / +572 / +628, +790 / +583 / +623 |
+| Bluetooth detail, cost open (KB) | +1 069, +1 544 | +686, +1 192 (pools open 356 / 860, the part that moves) |
+| Calculator box, open over closed / closed again (KB) | +698 / -7, +696 / +5 | +836 / +16, +820 / 0 |
+| Prefix box, open over closed / closed again (KB) | +1 279 / +36, +1 223 / +226 | +1 226 / +108, +1 175 / +69 |
+| Wake-ups at rest, Wi-Fi / VPN / Bluetooth details | 0 whole daemon, 0 loop, 0 D-Bus | same |
+
+The stripped sizes are the base's own build of the four binaries (the Lot 6 splits and Lot 5's review fix
+are in it: `alpheus-demon` 8 516 536 at Lot 5's end plus the 8 192 bytes of crossroads' answers restored).
+Every figure of the changed tests sits inside the base's two-run spread (the Bluetooth pools and the prefix
+box move by hundreds of KB between two base runs themselves). Failures, by run: base 1 `at_rest_no_wakeups_after_the_resources_popup`
+(the known one-wake-up flake) and `tools_pss_open_and_closed`; base 2 `quick_pss_idle_open_and_closed`; branch 1 the
+resources popup; branch 2 the resources popup and `quick::osd_kinds_pss_off_and_on` (80 KB of anonymous
+memory against 64). The base's `tools_pss_open_and_closed` and `quick_pss_idle_open_and_closed` pass on the branch;
+`osd_kinds_pss_off_and_on` rerun alone three times with `--exact` passes 3 of 3 on the branch (anonymous default / on / gone: 1 040 / 1 068 / 1 048,
+1 040 / 1 040 / 1 044, 1 036 / 1 040 / 1 044 KB) and 3 of 3 on the base: flakes, none repeats. Wake-ups at rest after a recording
+read 2 on both branch runs and 0 on both base runs, and after a capture 0 on both branch runs against 2 and 0:
+the whole-daemon count of two tests with no minute guard, within their own bound (4), the loop thread silent.
