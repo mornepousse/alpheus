@@ -95,13 +95,13 @@ impl Launcher {
 
     /// The Tools mode shows the panel's root: opened as the panel, with nothing typed (a typed
     /// query lists the flat search instead).
-    pub(super) fn at_panel(&self) -> bool {
+    fn at_panel(&self) -> bool {
         self.mode == Mode::Tools && self.query.is_empty() && self.tools.as_ref().is_some_and(ToolsState::at_panel)
     }
 
     /// The panel's list as the view lays it out: scrolled to tool `top`, the selected tool (none
     /// on an empty list) shown whole.
-    pub(super) fn panel_window(&self) -> (usize, Option<usize>) {
+    fn panel_window(&self) -> (usize, Option<usize>) {
         (self.top, (!self.results.is_empty()).then_some(self.selected))
     }
 
@@ -365,7 +365,7 @@ impl Launcher {
     }
 
     /// The selected Tools row's identity.
-    pub(super) fn selected_tool(&self) -> Option<RowId> {
+    fn selected_tool(&self) -> Option<RowId> {
         match self.selected_hit()?.source {
             Source::Tool(i) => self.tool_rows().get(i).map(|r| r.id),
             _ => None,

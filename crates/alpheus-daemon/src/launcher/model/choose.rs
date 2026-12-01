@@ -87,7 +87,7 @@ impl Launcher {
 
     /// The Clear row's Enter: the first asks `Clear? ⏎`, a second from 0.4 s on (never too late)
     /// clears (the rows the history keeps, pins, stay).
-    pub(super) fn clear(&mut self) -> Outcome {
+    fn clear(&mut self) -> Outcome {
         let now = self.at.unwrap_or_else(Instant::now);
         match self.clear_asked {
             None => {
