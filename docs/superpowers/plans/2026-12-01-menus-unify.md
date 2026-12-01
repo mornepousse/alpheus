@@ -433,6 +433,7 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 - **What to run, three times each, base then head back to back:**
   - the daemon resident: `--test memory -- --list | grep startup_tray` (e.g. `startup_tray::pss_under_budget_and_stable`, `startup_tray::startup_pss_per_source`), with `--release --include-ignored --exact`;
   - the control center: base `crates/alpheus-daemon/tests/center_memory.rs::center_surface_pss_open_walk_close` (the surface box, headless) and base `crates/alpheus/tests/memory.rs::the_control_center_stays_light_through_every_tab`; head `crates/alpheus/tests/memory.rs::the_control_center_stays_light_through_every_tab` (now `alpheus --managed memory-1`).
+- **Task 19's leftovers, same pass:** `startup_tray::at_rest_no_wakeups_after_a_launcher_cycle` and the clipboard launcher test (`--list | grep clipboard_launcher`), three runs each base and head; and the third `--exact` rerun of `startup_tray::startup_pss_per_source` on head. Figures added to Lot 6's section of `docs/measurements.md`.
 - **Stop rule:** the resident daemon grows → stop and report (spec). A total-PSS failure once → rerun alone three times with `--exact`.
 - **After:** remote worktrees and temporary branches removed, `pgrep` shows nothing of the run; figures in `docs/measurements.md`.
 
