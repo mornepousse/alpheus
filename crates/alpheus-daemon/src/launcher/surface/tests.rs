@@ -32,6 +32,14 @@ fn a_small_output_still_fits() {
         assert!(b.columns <= 80 && b.rows <= 24 && b.rows >= 7, "{b:?}");
         assert!(view::pane_lines(&b) >= 1, "a line for the list: {b:?}");
     }
+    // Tiny outputs: the box may pass them, never the pane's one line; huge ones saturate.
+    for (columns, rows) in [(200, 12), (200, 3), (1, 1), (0, 0), (u16::MAX, u16::MAX)] {
+        for mode in [apps(), script()] {
+            let b = open_layout(columns, rows, &mode);
+            assert!(view::pane_lines(&b) >= 1, "{columns} x {rows}: a line for the list: {b:?}");
+            assert!(b.list_rows >= 1, "{columns} x {rows}: {b:?}");
+        }
+    }
 }
 
 /// A frame as the workstation's font measures it at scale 1 (8.25 px cells, 22 px rows).

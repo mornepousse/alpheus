@@ -118,7 +118,8 @@ fn sized_box(max_columns: u16, max_rows: u16, wanted: (u16, u16), tabs: bool) ->
     let chrome = panel::chrome_rows(tabs);
     // Never narrower than today's box, unless the room is.
     let columns = wanted.0.saturating_add(2).min(max_columns).max(BOX_COLUMNS.min(max_columns));
-    let rows = wanted.1.saturating_add(chrome).min(max_rows).max(chrome);
+    // Never under one line for the panes, even where the output has no room for it.
+    let rows = wanted.1.saturating_add(chrome).min(max_rows).max(chrome + 1);
     BoxLayout { columns, rows, list_top: 2, list_rows: rows.saturating_sub(4), preview_columns: 0, tabs }
 }
 
