@@ -132,7 +132,7 @@
 - The fake counts terminations: `FakeChild::terminates()` (no `"terminate"` log line).
 - Until Lot 2, a `center` request reaches the launcher host and is answered `Error("not a launcher request")` (client exit 2).
 
-## - [ ] Lot 2 : the daemon manages the window
+## - [x] Lot 2 : the daemon manages the window
 
 ### Task 5: `center::Managed`, the press as a pure decision
 
@@ -197,6 +197,14 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
   The harness needs `foot` on its `PATH`: if the dev shell lacks it, add it to the flake's dev shell only (never a runtime dependency) and say so in the commit body.
 - [ ] **Step 2:** On pc-simu: `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored center_` → FAIL before Task 6 is merged in the run's tree (check by reverting the route locally), PASS after.
 - [ ] **Step 3:** Commit `test(center): the managed window in a headless sway`.
+
+**Lot 2 notes (done 2026-12-01, `aff334c4..5e12d18f`, reviewed once, fixes applied):**
+- Owner's go (2026-12-01) on two allowlist entries in `tests/guardrails.rs`: `spawn_watched_free` in `center/run.rs` (the terminal outlives the bar), and the pidfd `Generic` of `center/app.rs` in `nothing_resident_while_the_launcher_is_closed`'s reviewed list. `tests/guardrails_center.rs` holds the feature's own guardrails (fixed log words, one `.terminate()` in `run.rs`, no kill, pattern or `/proc`).
+- Owner's decision A: a window is ours when its pid is our terminal's (`Toplevel.pid` from sway, Hyprland, niri and Mango); the app id alone only when the compositor gives no pid (the restart case documented). `Watched::pid()` added in `alpheus-common`.
+- A terminal whose window is not found is retired (bounded at 4), keeps its pidfd watch and is reaped at its end or at the next press; never released while running (zombies otherwise).
+- Owner's decision C: docs say use `foot`; with `footclient` or a terminal outside the table each press opens a new window, no toggle. The Mango floating rule in `docs/compositors.md` is unverified: check it on the owner's Mango before Lot 7's pages.
+- `foot` is in the flake's dev shell only. The headless test passed on pc-simu; its final "nothing remains" check has no demonstrated bite (a drop guard kills only the PIDs the test recorded).
+- A reflex press within milliseconds of a focus change may close instead of focus (the sway tree is re-read on each event); accepted, no GET_TREE at the press.
 
 ## - [x] Lot 3 : `alpheus` lives in the window
 
