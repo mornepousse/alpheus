@@ -104,7 +104,22 @@ pub fn newt_colors(var: impl Fn(&str) -> Option<OsString>) -> Option<&'static st
 }
 
 /// The real launcher: runs the program with `std::process::Command` and waits for it.
-pub struct ProcessLauncher;
+pub struct ProcessLauncher {
+    newt_colors: Option<&'static str>,
+}
+
+impl ProcessLauncher {
+    /// `newt_colors`: the palette to hand to the tool (`newt_colors`), `None` to leave its
+    /// environment untouched.
+    pub fn new(newt_colors: Option<&'static str>) -> Self {
+        Self { newt_colors }
+    }
+
+    /// The palette this launcher hands to the tool.
+    pub fn newt_colors(&self) -> Option<&'static str> {
+        self.newt_colors
+    }
+}
 
 impl Launcher for ProcessLauncher {
     fn run(&mut self, argv: &[String]) -> Result<(), String> {
@@ -122,7 +137,13 @@ impl Launcher for ProcessLauncher {
         let handler = ignore_signal as extern "C" fn(libc::c_int) as libc::sighandler_t;
         // SAFETY: signal(2) with an empty handler (async-signal-safe).
         let (old_int, old_quit) = unsafe { (libc::signal(libc::SIGINT, handler), libc::signal(libc::SIGQUIT, handler)) };
-        let status = Command::new(prog).args(args).status();
+        let mut cmd = Command::new(prog);
+        cmd.args(args);
+        // Only newt programs (nmtui, nmtui-edit) read it; the others ignore it.
+        if let Some(palette) = self.newt_colors {
+            cmd.env("NEWT_COLORS", palette);
+        }
+        let status = cmd.status();
         // SAFETY: restores the previous handlers.
         unsafe {
             libc::signal(libc::SIGINT, old_int);
@@ -303,7 +324,7 @@ mod tests {
     // Real launcher: only `sh` (no session tool).
     #[test]
     fn the_real_launcher_is_the_one_configured() {
-        let mut l = ProcessLauncher;
+        let mut l = ProcessLauncher::new(None);
         assert_eq!(l.run(&argv("sh -c true")), Ok(()));
         assert!(l.run(&["sh".into(), "-c".into(), "exit 4".into()]).unwrap_err().contains("4"));
         assert_eq!(l.run(&argv("alpheus-nonexistent-program")), Err("alpheus-nonexistent-program not found".into()));
@@ -314,7 +335,7 @@ mod tests {
         // Ctrl+C in the tool sends SIGINT to the whole foreground group,
         // alpheus included. Simulated here: the tool kills its parent with
         // SIGINT. Without protection, the whole test binary would die.
-        let mut l = ProcessLauncher;
+        let mut l = ProcessLauncher::new(None);
         let r = l.run(&["sh".into(), "-c".into(), "kill -INT $PPID; sleep 0.2".into()]);
         assert_eq!(r, Ok(()));
     }
@@ -377,5 +398,21 @@ mod tests {
             assert!(!bg.contains(','), "{e}");
             assert!(!(fg.is_empty() && bg.is_empty()), "{e}");
         }
+    }
+
+    #[test]
+    fn the_real_launcher_hands_the_palette_to_the_tool() {
+        let mut l = ProcessLauncher::new(Some(NEWT_PALETTE));
+        let script = r#"[ "$NEWT_COLORS" = "$1" ]"#;
+        assert_eq!(l.run(&["sh".into(), "-c".into(), script.into(), "sh".into(), NEWT_PALETTE.into()]), Ok(()));
+    }
+
+    #[test]
+    fn a_launcher_without_palette_sets_nothing() {
+        // The child must not see the palette: the launcher adds nothing (a palette the developer
+        // exports identically would be the one false alarm).
+        let mut l = ProcessLauncher::new(None);
+        let script = r#"[ "${NEWT_COLORS-unset}" != "$1" ]"#;
+        assert_eq!(l.run(&["sh".into(), "-c".into(), script.into(), "sh".into(), NEWT_PALETTE.into()]), Ok(()));
     }
 }

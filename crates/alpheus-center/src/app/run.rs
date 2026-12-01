@@ -251,6 +251,12 @@ pub fn process_env() -> worker::Env {
     Arc::new(|k| std::env::var_os(k))
 }
 
+/// The launcher for a tool, with the newt palette decided once from `env` (the environment
+/// `process_env` reads, so `external_tools` reads none).
+fn launcher(env: &worker::Env) -> ProcessLauncher {
+    ProcessLauncher::new(external_tools::newt_colors(|k| env(k)))
+}
+
 /// Runs the control center until the user quits or a stop signal arrives.
 pub fn run(options: Options) -> io::Result<()> {
     install_signals()?;
@@ -347,8 +353,11 @@ impl Front for TerminalFront<'_> {
     fn tools(&mut self, app: &mut App) -> io::Result<bool> {
         if let Some(ext) = app.take_external() {
             let argv = app.external_argv(ext);
-            // The `while_busy` wrapping is not covered by a test: it needs this real front.
-            let r = managed::while_busy(self.control.as_ref(), || external_tools::open(&mut CrosstermScreen, &mut ProcessLauncher, &argv));
+            // The `while_busy` wrapping and the launcher passed here (`launcher`, not a bare
+            // `ProcessLauncher::new(None)`) are not covered by a test: they need this real front.
+            let r = managed::while_busy(self.control.as_ref(), || {
+                external_tools::open(&mut CrosstermScreen, &mut launcher(&process_env()), &argv)
+            });
             self.terminal.clear()?;
             app.external_done(ext, r, Instant::now());
             return Ok(true);
@@ -358,9 +367,9 @@ impl Front for TerminalFront<'_> {
             // on the terminal it is given.
             let argv = App::system_unit_argv(&job);
             let intro = App::system_unit_intro(&job);
-            // Same: the `while_busy` wrapping is not covered by a test.
+            // Same: the `while_busy` wrapping and the launcher passed here are not covered by a test.
             let r = managed::while_busy(self.control.as_ref(), || {
-                external_tools::open_noticed(&mut CrosstermScreen, &mut ProcessLauncher, &argv, &intro)
+                external_tools::open_noticed(&mut CrosstermScreen, &mut launcher(&process_env()), &argv, &intro)
             });
             self.terminal.clear()?;
             app.system_unit_done(&job, r, Instant::now());
@@ -409,6 +418,17 @@ mod tests {
     use crate::app::testing::FakeDisplays;
     use crate::app::worker::{Op, fetch};
     use crate::exec::fake::FakeExecutor;
+
+    fn fake_env(pairs: &'static [(&'static str, &'static str)]) -> worker::Env {
+        Arc::new(move |k| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| std::ffi::OsString::from(v)))
+    }
+
+    #[test]
+    fn the_launcher_is_fed_the_palette_decision_of_the_environment() {
+        assert_eq!(launcher(&fake_env(&[])).newt_colors(), Some(external_tools::NEWT_PALETTE));
+        assert_eq!(launcher(&fake_env(&[("NEWT_COLORS", "")])).newt_colors(), None);
+        assert_eq!(launcher(&fake_env(&[("NEWT_COLORS_FILE", "/x")])).newt_colors(), None);
+    }
 
     fn args(v: &[&str]) -> Vec<String> {
         v.iter().map(|s| s.to_string()).collect()
