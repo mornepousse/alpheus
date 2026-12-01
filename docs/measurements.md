@@ -1155,7 +1155,8 @@ yet):
 | 7 | Quick settings panel open (wait 0.4-0.5 ms) | 1.9-2.5 (median 2.0) | 1.2-2.1 | 2026-12-01 |
 |   | Wi-Fi detail, 40 access points (wait 6.6-6.7 ms) | 4.1-4.3 (median 4.1) | 0.9-1.0 | 2026-12-01 |
 | 8 | Super+X panel open, daemon (wait 8.6-9.8 ms; twelve runs) | 16.3-17.9 (median 17.0) | 5.0-8.3 (median 7.3; one run in twelve over `SPIKE`, in `KNOWN_SPIKES`) | 2026-12-01 |
-|   | The control center TUI, open | - | - | |
+|   | The control center TUI, spawn to the first full frame, `alpheus --managed` in a pty (wait 2.9-3.1 ms; its own threads, the forked fakes not counted) | 2.3-2.4 (median 2.4) | 1.2-1.7 (median 1.5) | 2026-12-01 |
+|   | The control center TUI, one Tab walk Home to Diag (wait 7.6-7.7 ms) | 2.4-2.5 (median 2.4) | 0.0 | 2026-12-01 |
 | 9 | Wallpaper change, daemon side, fake setter on an empty file (wait 2.4-2.5 ms; the replaced setter 0 ticks in the daemon's `cutime + cstime`) | 0.6-0.7 (median 0.6) | 0.0 | 2026-12-01 |
 |   | Wallpaper change, real setters on a 4K image | - | - | |
 | 10 | hyprlock, lock and unlock | - | - | |

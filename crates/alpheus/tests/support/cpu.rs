@@ -1,0 +1,141 @@
+//! The CPU probe of the control center's CPU test: a copy of the parts it uses of
+//! `crates/alpheus-daemon/tests/common/cpu.rs` (the run time of a process's threads from
+//! `/proc/<pid>/task/*/schedstat`, the sampler, the burst). **The two must change together**: a
+//! shared test crate is out of scope (spec "Calls made"), so a change to the sampling interval,
+//! the burst rule, `X230T_FACTOR` or `SPIKE` is made in both files.
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+
+/// How many times slower the X230t's i5-3320M is than pc-simu's Ryzen 9 5900X on this suite.
+/// Measured 2026-12-01 on Lot 1's two gestures, three runs each on both machines: median ratios
+/// 1.6 (start, total), 1.1 (start, burst), 2.8 (theme change, total; under 2 ms, noisy), so the
+/// median 1.6 rounds up to 2. Still to be confirmed on every gesture in Lot 6
+/// (`docs/measurements.md`, section CPU).
+pub const X230T_FACTOR: u32 = 2;
+
+/// A spike: one 60 Hz frame (16 ms) on the X230t, as pc-simu sees it. Follows the factor.
+pub const SPIKE: Duration = Duration::from_millis(16 / X230T_FACTOR as u64);
+
+/// How often the sampler reads. A burst crossing a sample boundary splits in two, and each half
+/// must still fill half an interval to count as busy: the interval stays under `SPIKE / 4`, so
+/// a burst just over `SPIKE` is always seen whole (and a loaded machine stretching a sleep by
+/// a few ms does not hide it).
+pub const SAMPLE_EVERY: Duration = Duration::from_millis(1);
+
+/// (TID, run time ns) of each thread that could be read.
+fn threads_runtime_under(proc_root: &Path, pid: u32) -> Vec<(u32, u64)> {
+    let Ok(dir) = std::fs::read_dir(proc_root.join(pid.to_string()).join("task")) else { return Vec::new() };
+    dir.flatten()
+        .filter_map(|e| {
+            let tid = e.file_name().to_str()?.parse::<u32>().ok()?;
+            let text = std::fs::read_to_string(e.path().join("schedstat")).ok()?;
+            Some((tid, text.split_whitespace().next()?.parse::<u64>().ok()?))
+        })
+        .collect()
+}
+
+/// The longest burst of one thread. `samples`: (elapsed, cumulative run time ns). An interval is
+/// busy when the run time grew by at least half the wall time between its two samples; a burst is
+/// a maximal run of busy intervals, its length the run time accumulated over them.
+fn longest_burst(samples: &[(Duration, u64)]) -> Duration {
+    let mut longest = 0u64;
+    let mut current = 0u64;
+    for w in samples.windows(2) {
+        let wall = w[1].0.saturating_sub(w[0].0).as_nanos() as u64;
+        let run = w[1].1.saturating_sub(w[0].1);
+        if wall > 0 && run * 2 >= wall {
+            current += run;
+            longest = longest.max(current);
+        } else {
+            current = 0;
+        }
+    }
+    Duration::from_nanos(longest)
+}
+
+/// What one gesture cost.
+#[derive(Debug, Clone, Copy)]
+pub struct Gesture {
+    /// Run time of every thread of the process over the gesture.
+    pub cpu: Duration,
+    /// The longest burst of any one thread.
+    pub burst: Duration,
+    /// Threads seen at least once.
+    pub threads: usize,
+}
+
+/// A test thread reading every thread's schedstat every `SAMPLE_EVERY`, from `start` to `stop`.
+pub struct Sampler {
+    stop: Arc<AtomicBool>,
+    handle: JoinHandle<Series>,
+    base_zero: bool,
+}
+
+/// Per thread: (elapsed, cumulative run time ns) samples.
+pub type Series = HashMap<u32, Vec<(Duration, u64)>>;
+
+impl Sampler {
+    /// Samples a process that has been running for a while: each thread's run time at its first
+    /// read is its base (what it did before the gesture is not the gesture's).
+    pub fn start(pid: u32) -> Sampler {
+        Sampler::spawn(pid)
+    }
+
+    /// Samples a process just spawned: every thread's base is 0, so exec, the dynamic linker and
+    /// the start of `main` before the first read count.
+    pub fn start_at_spawn(pid: u32) -> Sampler {
+        let mut s = Sampler::spawn(pid);
+        s.base_zero = true;
+        s
+    }
+
+    fn spawn(pid: u32) -> Sampler {
+        let stop = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&stop);
+        let handle = std::thread::spawn(move || {
+            let t0 = Instant::now();
+            let mut series = Series::new();
+            loop {
+                let done = flag.load(Ordering::Relaxed);
+                let at = t0.elapsed();
+                for (tid, ns) in threads_runtime_under(Path::new("/proc"), pid) {
+                    series.entry(tid).or_default().push((at, ns));
+                }
+                if done {
+                    break;
+                }
+                std::thread::sleep(SAMPLE_EVERY);
+            }
+            series
+        });
+        Sampler { stop, handle, base_zero: false }
+    }
+
+    pub fn stop(self) -> Gesture {
+        self.stop.store(true, Ordering::Relaxed);
+        gesture_of(&self.handle.join().expect("the sampler thread"), self.base_zero)
+    }
+}
+
+/// The gesture a set of series makes. The total sums each thread's own growth, so a thread that
+/// exits during the gesture keeps its run time up to its last sample (a process-wide sum would
+/// lose all of it). A thread first seen after the first round was born during the gesture: it
+/// counts from 0. With `base_zero` (a process just spawned) every thread counts from 0.
+fn gesture_of(series: &Series, base_zero: bool) -> Gesture {
+    let first_round = series.values().filter_map(|s| s.first().map(|f| f.0)).min();
+    let cpu_ns: u64 = series
+        .values()
+        .map(|s| {
+            let born_before = s.first().map(|f| f.0) == first_round;
+            let base = if born_before && !base_zero { s[0].1 } else { 0 };
+            s[s.len() - 1].1.saturating_sub(base)
+        })
+        .sum();
+    let burst = series.values().map(|s| longest_burst(s)).max().unwrap_or_default();
+    Gesture { cpu: Duration::from_nanos(cpu_ns), burst, threads: series.len() }
+}
