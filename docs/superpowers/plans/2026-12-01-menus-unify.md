@@ -298,7 +298,7 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 - [ ] **Step 1:** Write: the Mango and Sway floating rules for app id `alpheus` (copied from `docs/compositors.md`), Super+A bound to `alpheus-launch --center` (or `alpheus`, both work), `launcher.toml` `terminal` must be `foot` not `footclient`, the bar.toml keys that, if set, keep the old behaviour (`wifi_more`, `vpn_more`, `mixer`, `open_tab`).
 - [ ] **Step 2:** Commit `docs(notes): what the owner sets for the managed window`.
 
-## - [ ] Lot 5 : the launcher on the command panel (one drawing type)
+## - [x] Lot 5 : the launcher on the command panel (one drawing type)
 
 ### Task 14: `Sheet`, the panel's content as data; the Tools menu drawn from it
 
@@ -349,6 +349,13 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 - [ ] **Step 1: Failing tests:** `dmenu_rows_are_one_line_and_have_no_card`; `password_draws_bullets_only` (the field shows `•••`, no row, the text absent from the `Boxed` snapshot); `the_switcher_has_no_tab_strip`; `clipboard_rows_are_one_line`; `the_kill_list_cards_its_signals`; `calc_alone_shows_its_answer`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS; mutation: keep tabs with one mode → `the_switcher_has_no_tab_strip` fails.
 - [ ] **Step 5:** Commit `feat(launcher): a reduced panel for menus without descriptions or actions`.
+
+**Lot 5 notes (done 2026-12-01, branch `feat/menus-unify-lot5` `e786d07b..4550bb10`, run in parallel with Lots 2-3; reviewed once, fixes applied):**
+- `Sheet` is wider than this plan's sketch so the Tools snapshots stay byte for byte: `Tile` struct, `Trail` a struct (letter, switch, chevron together), `CardAction{label, keys}`, `marks: &[u32]`, `hit_sheet -> Click`. `sheet(l, page)` builds only the visible slice.
+- Staged behind `BoxLayout::panel` (true only for `tools_box`): no launcher mode reaches the panel in production until Lot 6 sizes the box.
+- The card's picked action: →/← step a desktop entry's actions, Enter runs the picked one, a new selection drops it; footer `→ Actions`. The clipboard card wraps the copy (title `Clipboard`).
+- Owner (2026-12-01): footer verbs per source kept (`⏎ Focus/Run/Copy/Search/Quit`); a command row says `command`, its path only in the card (no stat per row per frame). `Tint::Hue(Hue::Green)` stands for the plan's `Tint::Ok`.
+- Moved to Lot 6 Task 17 (owner): collapse the blank tab row of one-mode panels; match marks for the visible page, computed at rank time and on scroll.
 
 ## - [ ] Lot 6 : one drawing left, the box sized like the panel
 
