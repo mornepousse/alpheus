@@ -264,3 +264,23 @@ impl TimerVerb {
         .find(|v| v.word() == s)
     }
 }
+
+/// What `center` asks for after the tab: a preset of the Diagnostics tab or a tool to run.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CenterThen {
+    Preset(String),
+    Tool(String),
+}
+
+/// `--center [TAB] [--preset SLUG | --tool NAME]`: the words are only checked for their shape
+/// here (`center_word_ok`); `alpheus` checks their meaning.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CenterAsk {
+    pub tab: Option<String>,
+    pub then: Option<CenterThen>,
+}
+
+/// A `center` word: ASCII `a-z0-9-`, 1 to 24 bytes.
+pub fn center_word_ok(w: &str) -> bool {
+    (1..=24).contains(&w.len()) && w.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}

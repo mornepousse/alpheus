@@ -309,6 +309,9 @@ fn route(request: &Request) -> Route {
         | Request::Tools
         | Request::Binds
         | Request::Kill
+        // The managed window's verb is the daemon's own, answered once it lands (the launcher
+        // refuses it as no launcher request until then).
+        | Request::Center(_)
         | Request::Dmenu { .. } => Route::Launcher,
     }
 }

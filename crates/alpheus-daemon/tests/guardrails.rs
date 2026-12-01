@@ -1004,7 +1004,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
 #[test]
 fn adding_a_request_variant_must_update_this_exhaustive_match() {
     use alpheus_common::launcher_ipc::{
-        CaptureVerb, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, Request, ShieldVerb, TimerVerb, WallpaperVerb,
+        CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, Request, ShieldVerb, TimerVerb, WallpaperVerb,
     };
     fn verb(r: &Request) -> &'static str {
         match r {
@@ -1034,6 +1034,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::Shield(_) => "shield",
             Request::Capture(_) => "capture",
             Request::Wallpaper(_) => "wallpaper",
+            Request::Center(_) => "center",
         }
     }
     let all = [
@@ -1063,6 +1064,7 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
         Request::Shield(ShieldVerb::Status),
         Request::Capture(CaptureVerb::Select),
         Request::Wallpaper(WallpaperVerb::Next),
+        Request::Center(CenterAsk::default()),
     ];
     assert_eq!(
         all.iter().map(verb).collect::<Vec<_>>(),
@@ -1092,7 +1094,8 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             "outputs-revert",
             "shield",
             "capture",
-            "wallpaper"
+            "wallpaper",
+            "center"
         ]
     );
 }

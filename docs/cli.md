@@ -92,6 +92,7 @@ alpheus-launch [--toggle | --close
                | --failed-refresh
                | --osd brightness
                | --quick [sound|wifi|bluetooth|vpn]
+               | --center [TAB] [--preset SLUG | --tool NAME]
                | --calc | --windows | --notes
                | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
                | --timer shutdown DURATION | --timer shutdown-cancel
@@ -119,6 +120,7 @@ for the answer: no Wayland, no fonts. Exactly one verb is allowed; with none,
 | `--failed-refresh` | read the failed-unit counts again now (the system manager's through the D-Bus thread, the user manager's on the loop), whatever `[failed] subscribe` says; the control center sends it itself after a unit action and when the Diag tab shows |
 | `--osd brightness` | show the laptop backlight's level in the OSD (read once, never changed) |
 | `--quick [sound\|wifi\|bluetooth\|vpn]` | open or close the quick settings panel on the focused output; the word opens it on that detail (`sound`: at the volume; exit 0 also without the `quick` module); a `--quick` less than 250 ms after the one that opened the panel is ignored |
+| `--center [TAB] [--preset SLUG \| --tool NAME]` | ask the daemon for the control center's managed terminal window: started, focused or closed by the daemon, on `TAB` (a word of `a-z`, `0-9` and `-`, 1 to 24 bytes; the wire is `center[ <tab>[ preset=<slug>\| tool=<name>]]`). `--preset` (a Diagnostics preset) and `--tool` (a tool to run) each take one such word, go only with `--center` and a tab, and not together; `alpheus` checks their meaning. Exit 3 when the daemon is not running or too old to know `center` |
 | `--calc` | open the launcher in calculator mode: closed, it opens; open, in whatever mode (apps box or script menu), it closes, as `--toggle` does; a `--calc` less than 250 ms after the one that opened it is ignored |
 | `--windows` | open the window switcher with the previous window selected; a second `--windows` while it is open steps to the next window; it replaces any other open launcher and cancels a waiting `--dmenu` (a password prompt included); only a `--windows` within 250 ms of the switcher's own open is ignored |
 | `--notes` | open or close the quick notepad ([notes](features/notes.md)); a `--notes` less than 250 ms after the one that opened it is ignored |
@@ -196,7 +198,7 @@ and bytes; over the cap is an error before any connection).
 | 0 | done, or a line was chosen (`--osd`: also when there is nothing to show or the `osd` module is off; `--quick`: also without the `quick` module; `--failed-refresh`: also without the `failed` module, where nothing is read) |
 | 1 | the dmenu was cancelled (Escape) |
 | 2 | an error: another menu is open, bad usage, no answer, input too large, the bar restarting mid-request, the notifications module not in `bar.toml` (for `--dnd`, `--clear-notifications`) |
-| 3 | `alpheus-demon` is not running (no socket), or is older than the verb or option used (`--index`, `--password`, `--visible`, `--failed-refresh`, `--quick` and its words, `--calc`, `--windows`, `--notes`, `--timer` and its `shutdown` and `shutdown-cancel` words, `--shield`, `--capture`, `--clipboard`, `--clipboard-clear`, `--tools`, `--binds`, `--kill`, `--power`, `--wallpaper`): restart it after an upgrade (a script then falls back to another menu with the same options). The only code on which a caller should fall back to another menu |
+| 3 | `alpheus-demon` is not running (no socket), or is older than the verb or option used (`--index`, `--password`, `--visible`, `--failed-refresh`, `--quick` and its words, `--center`, `--calc`, `--windows`, `--notes`, `--timer` and its `shutdown` and `shutdown-cancel` words, `--shield`, `--capture`, `--clipboard`, `--clipboard-clear`, `--tools`, `--binds`, `--kill`, `--power`, `--wallpaper`): restart it after an upgrade (a script then falls back to another menu with the same options). The only code on which a caller should fall back to another menu |
 
 Messages go to standard error, prefixed `alpheus-launch:`. The 250 ms rule on
 `--quick`, `--calc`, `--windows`, `--notes`, `--timer popup`, `--clipboard`, `--tools`, `--binds` and

@@ -405,7 +405,8 @@ impl App {
             | Request::OutputsRevert
             | Request::Shield(_)
             | Request::Capture(_)
-            | Request::Wallpaper(_) => {}
+            | Request::Wallpaper(_)
+            | Request::Center(_) => {}
         }
         Reply::Done
     }

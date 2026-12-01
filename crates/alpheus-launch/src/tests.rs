@@ -109,7 +109,7 @@ fn refused_invocations() {
         (&["--quick", "--close"], "only one of"),
         (
             &["--calc", "--toggle"],
-            "--quick, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help",
+            "--quick, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help",
         ),
         (&["--windows", "--toggle"], "--windows"),
         (&["--notes", "--toggle"], "--notes"),
@@ -521,4 +521,39 @@ fn alpheus_launch_parses_wallpaper_next() {
     assert!(String::from_utf8_lossy(&err).contains("wallpaper is off"));
     assert_eq!(reply_to_exit(&request, Reply::Done, &[], &mut Vec::new(), &mut Vec::new()), EXIT_OK);
     assert!(USAGE.contains("--wallpaper next"));
+}
+
+#[test]
+fn center_parses() {
+    let ask = |tab: Option<&str>, then: Option<CenterThen>| Invocation::Center(CenterAsk { tab: tab.map(String::from), then });
+    assert_eq!(parse_args(&args(&["--center"])), Ok(ask(None, None)));
+    assert_eq!(parse_args(&args(&["--center", "sound"])), Ok(ask(Some("sound"), None)));
+    assert_eq!(
+        parse_args(&args(&["--center", "network", "--tool", "network"])),
+        Ok(ask(Some("network"), Some(CenterThen::Tool("network".into()))))
+    );
+    assert_eq!(
+        parse_args(&args(&["--center", "diagnostics", "--preset", "boot"])),
+        Ok(ask(Some("diagnostics"), Some(CenterThen::Preset("boot".into()))))
+    );
+    let request = request_of(ask(Some("sound"), None), 0);
+    assert_eq!(request, Ok(Request::Center(CenterAsk { tab: Some("sound".into()), then: None })));
+    assert_eq!(reply_to_exit(&request.unwrap(), Reply::Done, &[], &mut Vec::new(), &mut Vec::new()), EXIT_OK);
+    assert!(USAGE.contains("--center"));
+}
+
+#[test]
+fn center_options_need_center() {
+    assert!(parse_args(&args(&["--tool", "network"])).unwrap_err().contains("only goes with --center"));
+    assert!(parse_args(&args(&["--preset", "boot"])).unwrap_err().contains("only goes with --center"));
+    assert!(parse_args(&args(&["--toggle", "--tool", "network"])).unwrap_err().contains("only goes with --center"));
+    assert!(parse_args(&args(&["--center", "--tool"])).unwrap_err().contains("needs"));
+}
+
+#[test]
+fn preset_and_tool_do_not_go_together() {
+    let err = parse_args(&args(&["--center", "diagnostics", "--preset", "boot", "--tool", "network"])).unwrap_err();
+    assert!(err.contains("--preset") && err.contains("--tool"), "{err}");
+    assert!(parse_args(&args(&["--center", "x", "--tool", "Bad"])).is_err(), "the word's shape is checked");
+    assert!(parse_args(&args(&["--center", "x", "--tool", "a", "--tool", "b"])).is_err());
 }

@@ -3,7 +3,7 @@
 
 use super::*;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Header {
     Toggle,
     Close,
@@ -31,6 +31,7 @@ enum Header {
     Shield(ShieldVerb),
     Capture(CaptureVerb),
     Wallpaper(WallpaperVerb),
+    Center(CenterAsk),
 }
 
 /// Incremental decoder (the daemon reads without blocking).
@@ -79,7 +80,7 @@ impl RequestDecoder {
         }
         let mut bytes = bytes;
         let header = match self.header {
-            Some(h) => h,
+            Some(ref h) => h.clone(),
             None => {
                 // Never buffer more than one header line, '\n' included.
                 let room = (MAX_HEADER + 1).saturating_sub(self.buf.len());
@@ -98,7 +99,7 @@ impl RequestDecoder {
                 if let Header::OutputsTry { body } = h {
                     self.buf.reserve_exact(body);
                 }
-                self.header = Some(h);
+                self.header = Some(h.clone());
                 bytes = &bytes[end + 1..];
                 h
             }
@@ -190,8 +191,35 @@ fn bare_request(h: Header) -> Option<Request> {
         Header::Shield(v) => Some(Request::Shield(v)),
         Header::Capture(v) => Some(Request::Capture(v)),
         Header::Wallpaper(v) => Some(Request::Wallpaper(v)),
+        Header::Center(ask) => Some(Request::Center(ask)),
         Header::Dmenu { .. } | Header::OutputsTry { .. } => None,
     }
+}
+
+/// `center [<tab>[ preset=<slug>| tool=<name>]]`: every word of shape `center_word_ok`.
+fn parse_center(words: &[&str]) -> Result<CenterAsk, IpcError> {
+    let bad = |w: &str| IpcError::Malformed(format!("bad center word {:?}", cut(w)));
+    let (tab, then) = match words {
+        [] => (None, None),
+        [tab] => (Some(*tab), None),
+        [tab, then] => (Some(*tab), Some(*then)),
+        _ => return Err(IpcError::Malformed("too many center words".into())),
+    };
+    if let Some(tab) = tab.filter(|t| !center_word_ok(t)) {
+        return Err(bad(tab));
+    }
+    let then = match then {
+        None => None,
+        Some(w) => match (w.strip_prefix("preset="), w.strip_prefix("tool=")) {
+            (Some(v), _) if center_word_ok(v) => Some(CenterThen::Preset(v.into())),
+            (_, Some(v)) if center_word_ok(v) => Some(CenterThen::Tool(v.into())),
+            _ => return Err(bad(w)),
+        },
+    };
+    if tab.is_none() && then.is_some() {
+        return Err(IpcError::Malformed("center option without a tab".into()));
+    }
+    Ok(CenterAsk { tab: tab.map(String::from), then })
 }
 
 fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
@@ -226,6 +254,7 @@ fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
         ["osd", word] => {
             OsdVerb::parse(word).map(Header::Osd).ok_or_else(|| IpcError::Malformed(format!("unknown osd word {:?}", cut(word))))
         }
+        ["center", rest @ ..] => parse_center(rest).map(Header::Center),
         ["quick"] => Ok(Header::Quick(QuickVerb::Top)),
         ["quick", word] => {
             QuickVerb::parse(word).map(Header::Quick).ok_or_else(|| IpcError::Malformed(format!("unknown quick word {:?}", cut(word))))

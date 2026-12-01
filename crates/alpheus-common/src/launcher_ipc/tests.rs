@@ -678,3 +678,37 @@ fn a_shield_body_past_16_kib_is_refused() {
     assert_eq!(decode_reply(b"shield 5\nabc"), Err(IpcError::Truncated));
     assert!(matches!(decode_reply(b"shield 2\nabc"), Err(IpcError::Malformed(_))));
 }
+
+#[test]
+fn center_round_trips() {
+    let ask = |tab: Option<&str>, then: Option<CenterThen>| Request::Center(CenterAsk { tab: tab.map(String::from), then });
+    for (line, request) in [
+        ("center", ask(None, None)),
+        ("center sound", ask(Some("sound"), None)),
+        ("center diagnostics preset=boot", ask(Some("diagnostics"), Some(CenterThen::Preset("boot".into())))),
+        ("center network tool=network", ask(Some("network"), Some(CenterThen::Tool("network".into())))),
+    ] {
+        let bytes = format!("{MAGIC} {line}\n").into_bytes();
+        assert_eq!(encode_request(&request), bytes, "{line}");
+        assert_eq!(decode(&bytes), Ok(Some(request)), "{line}");
+    }
+}
+
+#[test]
+fn center_refuses_bad_words() {
+    let long = "a".repeat(25);
+    for line in [
+        "center Sound".to_string(),
+        "center a b c".into(),
+        "center sound tool=".into(),
+        format!("center {long}"),
+        format!("center sound tool={long}"),
+        "center preset=boot".into(),
+        "center sound foo=bar".into(),
+    ] {
+        let bytes = format!("{MAGIC} {line}\n").into_bytes();
+        assert!(matches!(decode(&bytes), Err(IpcError::Malformed(_))), "{line}");
+    }
+    assert!(center_word_ok(&"a".repeat(24)) && center_word_ok("a-1"));
+    assert!(!center_word_ok("") && !center_word_ok("A") && !center_word_ok("a_b"));
+}
