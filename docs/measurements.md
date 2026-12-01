@@ -57,6 +57,18 @@ that a plain `cargo test` skips them, together with the few ordinary tests of
 the file; the header of `tests/memory.rs` gives the same command with
 `--ignored`, which runs the budget tests alone.
 
+The file is a root and ten modules (`tests/memory.rs`, `tests/memory/*.rs`); a test of a module is
+named by its path, so a rerun alone reads `--exact startup_tray::pss_under_budget_and_stable`, and
+`-- --list` prints every path (a plain filter still matches the bare name). The root keeps the
+shared helpers, the power menu and the timer tests (the scheduled-shutdown ones included: a guardrail
+scans the root for them); the modules are `startup_tray` (launcher cycles, the startup budget,
+resources, the tray, popups), `bar_modules` (theme, styles, media, notifications, OSD), `quick` (the
+quick panel, the Wi-Fi, VPN and Bluetooth details, OSD kinds), `backends` (Sway and Mango reads, the
+keyboard module), `res_priv_disp` (the resources popup, privacy and camera, displays),
+`small_features` (small features, calculator, prefixes, notes, windows, hooks), `failed_clip`
+(failed units, clipboard), `tools` (the Tools menu, wallpaper) and `shield_kill` (Shield, the kill
+list, captures and recordings).
+
 On the Nix setup, prefix it with `nix develop -c`. The tests need a headless
 Sway, a `dbus-daemon` and the other tools of the dev shell; they never run
 against the live session.

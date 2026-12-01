@@ -425,7 +425,7 @@ The daemon is one event loop plus a few threads that block without a timeout:
 At rest, with every module on, the daemon has **six threads**: the loop, `guard`, `compositor`, the
 font thread, `sound` and `D-Bus`; everything else exists only while it has work. The count is
 recorded in [`measurements.md`](measurements.md). `at_rest_no_wakeups`
-(`crates/alpheus-daemon/tests/memory.rs`) asserts that the `sound` and `D-Bus` threads wake 0
+(`crates/alpheus-daemon/tests/memory/startup_tray.rs`) asserts that the `sound` and `D-Bus` threads wake 0
 times, the whole daemon at most 4 times in 5 s, and the thread count stays at or under 12 (the six
 plus transient command reapers).
 
@@ -436,7 +436,7 @@ Unit tests sit beside the code. Guardrail tests read the *source files*
 `crates/alpheus-common/tests/boundaries.rs`). Integration tests use a private `dbus-daemon` (never
 the session or system bus), fake Hyprland and Mango sockets, a headless sway and fake `pw-dump` and
 MPRIS peers; those that need sway are `#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test)
-(`crates/alpheus-daemon/tests/memory.rs`) measure [PSS](GLOSSARY.md#pss) and wake-ups of the real
+(`crates/alpheus-daemon/tests/memory.rs` and `memory/`) measure [PSS](GLOSSARY.md#pss) and wake-ups of the real
 daemon in a release build, see [`measurements.md`](measurements.md). Fixtures are anonymised
 captures. Every test must *bite*: [prove-it-bites](GLOSSARY.md#prove-it-bites) and
 [`CONTRIBUTING.md`](../CONTRIBUTING.md).
