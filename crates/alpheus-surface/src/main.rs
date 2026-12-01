@@ -23,7 +23,7 @@ fn main() -> std::io::Result<()> {
     };
     let tab_given = args.iter().any(|a| a == "--tab" || a.starts_with("--tab="));
     match claim(&dir(), &request_for(&options, tab_given)) {
-        Ok(Claim::First(owner)) => match run_surface(options, owner) {
+        Ok(Claim::First(owner)) => match run_surface(options.clone(), owner) {
             Ok(()) => Ok(()),
             Err(_) => match on_failure(has_terminal()) {
                 Fallback::Terminal => alpheus_center::app::run::run(options),

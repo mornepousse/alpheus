@@ -18,7 +18,7 @@
 //! docs/decisions.md ("The control center runs a fixed list of commands, and systemctl only to read, or to restart or clear a user unit").
 
 use super::App;
-use super::action::Tab;
+use super::action::{External, Tab};
 use super::diagnostics::DiagItem;
 use super::keymap::Keymap;
 use super::worker::{self, Domain, Request, Update};
@@ -30,6 +30,7 @@ use crate::exec::SystemExecutor;
 use crate::external_tools::{self, CrosstermScreen, ProcessLauncher};
 use crate::theme::Theme;
 use crate::ui;
+use alpheus_common::center_control;
 pub use alpheus_common::paths::{config_dir, runtime_dir};
 use alpheus_common::shutdown::{SIGNAL_RECEIVED, STOP_REQUESTED, install_signals, watch};
 use ratatui::DefaultTerminal;
@@ -41,6 +42,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, Instant};
+
+pub mod managed;
 
 /// Maximum time a system command gets before being killed.
 pub const TOOL_TIMEOUT: Duration = Duration::from_secs(2);
@@ -101,19 +104,26 @@ pub fn should_exit(app: &App, done: &AtomicBool) -> bool {
 }
 
 /// Command-line options.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Options {
     /// Tab shown on startup (`--tab <name>`).
     pub tab: Tab,
     /// The Diag tab's preset to open on startup (`--preset <slug>`, only with `--tab diagnostics`).
     pub preset: Option<Preset>,
+    /// The tool to run before the first draw (`--tool <mixer|network|bluetooth|connections>`).
+    pub tool: Option<External>,
+    /// The token of the window the daemon manages (`--managed <token>`, internal): it names the
+    /// control socket and the busy lock this process serves.
+    pub managed: Option<String>,
 }
 
-/// `alpheus [--tab <name>] [--preset <slug>]`, also `--tab=<name>`, `--preset=<slug>`; a preset needs
-/// `--tab diagnostics`. The error is a message for the user: main shows it and exits with code 2.
+/// `alpheus [--tab <name>] [--preset <slug> | --tool <name>] [--managed <token>]`, also the
+/// `--option=value` forms; a preset needs `--tab diagnostics`. The error is a message for the user: main shows it and exits with code 2.
 pub fn parse_options(args: &[String]) -> Result<Options, String> {
     let mut tab = Tab::Home;
     let mut preset = None;
+    let mut tool = None;
+    let mut managed = None;
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
@@ -139,15 +149,40 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
                 let names: Vec<&str> = Preset::ALL.iter().map(|p| p.slug()).collect();
                 format!("unknown preset: \"{value}\" (expected: {})", names.join(", "))
             })?);
+        } else if a == "--tool" || a.starts_with("--tool=") {
+            let value = if a == "--tool" {
+                i += 1;
+                args.get(i).map(String::as_str).ok_or("--tool expects a tool name")?
+            } else {
+                &a["--tool=".len()..]
+            };
+            tool = Some(External::from_slug(value).ok_or_else(|| {
+                let names: Vec<&str> = External::ALL.iter().map(|e| e.slug()).collect();
+                format!("unknown tool: \"{value}\" (expected: {})", names.join(", "))
+            })?);
+        } else if a == "--managed" || a.starts_with("--managed=") {
+            let value = if a == "--managed" {
+                i += 1;
+                args.get(i).map(String::as_str).ok_or("--managed expects a token")?
+            } else {
+                &a["--managed=".len()..]
+            };
+            if !center_control::token_ok(value) {
+                return Err("--managed expects the daemon's token".to_string());
+            }
+            managed = Some(value.to_string());
         } else {
-            return Err(format!("unknown option: \"{a}\" (usage: alpheus [--terminal] [--tab <name>] [--preset <slug>])"));
+            return Err(format!("unknown option: \"{a}\" (usage: alpheus [--terminal] [--tab <name>] [--preset <slug> | --tool <name>])"));
         }
         i += 1;
     }
     if preset.is_some() && tab != Tab::Diagnostics {
         return Err("--preset needs --tab diagnostics".to_string());
     }
-    Ok(Options { tab, preset })
+    if preset.is_some() && tool.is_some() {
+        return Err("--tool cannot go with --preset".to_string());
+    }
+    Ok(Options { tab, preset, tool, managed })
 }
 
 /// Opens the Diag tab's journal on `preset`, as Enter on its chip does.
@@ -231,7 +266,9 @@ pub fn run(options: Options) -> io::Result<()> {
     let r = {
         let mut terminal = ratatui::init(); // also installs terminal restoration on panic
         let _cleanup = Cleanup { exec };
-        execute!(io::stdout(), EnableMouseCapture).and_then(|_| event_loop(&mut terminal, app, &tx, &rx, &*displays))
+        // A socket that cannot be bound leaves a window that works and is never asked anything.
+        let control = options.managed.as_deref().and_then(|t| managed::Control::bind(&center_control::dir(), t).ok());
+        execute!(io::stdout(), EnableMouseCapture).and_then(|_| event_loop(&mut terminal, app, options.tool, control, &tx, &rx, &*displays))
     }; // Cleanup runs here
     LOOP_DONE.store(true, Ordering::SeqCst);
     r
@@ -303,6 +340,8 @@ pub fn turn(
 struct TerminalFront<'a> {
     terminal: &'a mut DefaultTerminal,
     hits: ui::HitMap,
+    /// The daemon's control socket and busy lock, for a managed window.
+    control: Option<managed::Control>,
 }
 
 impl Front for TerminalFront<'_> {
@@ -313,7 +352,9 @@ impl Front for TerminalFront<'_> {
 
     fn tools(&mut self, app: &mut App) -> io::Result<bool> {
         if let Some(ext) = app.take_external() {
-            let r = external_tools::open(&mut CrosstermScreen, &mut ProcessLauncher, &app.external_argv(ext));
+            let argv = app.external_argv(ext);
+            // The `while_busy` wrapping is not covered by a test: it needs this real front.
+            let r = managed::while_busy(self.control.as_ref(), || external_tools::open(&mut CrosstermScreen, &mut ProcessLauncher, &argv));
             self.terminal.clear()?;
             app.external_done(ext, r, Instant::now());
             return Ok(true);
@@ -323,7 +364,10 @@ impl Front for TerminalFront<'_> {
             // on the terminal it is given.
             let argv = App::system_unit_argv(&job);
             let intro = App::system_unit_intro(&job);
-            let r = external_tools::open_noticed(&mut CrosstermScreen, &mut ProcessLauncher, &argv, &intro);
+            // Same: the `while_busy` wrapping is not covered by a test.
+            let r = managed::while_busy(self.control.as_ref(), || {
+                external_tools::open_noticed(&mut CrosstermScreen, &mut ProcessLauncher, &argv, &intro)
+            });
             self.terminal.clear()?;
             app.system_unit_done(&job, r, Instant::now());
             return Ok(true);
@@ -340,6 +384,9 @@ impl Front for TerminalFront<'_> {
                 _ => {} // resize: redrawn on the next turn
             }
         }
+        if let Some(c) = &self.control {
+            c.serve(app, Instant::now());
+        }
         Ok(())
     }
 }
@@ -349,13 +396,15 @@ impl Front for TerminalFront<'_> {
 fn event_loop(
     terminal: &mut DefaultTerminal,
     mut app: App,
+    tool: Option<External>,
+    control: Option<managed::Control>,
     tx: &Sender<Request>,
     rx: &Receiver<Update>,
     displays: &dyn Displays,
 ) -> io::Result<()> {
-    let mut front = TerminalFront { terminal, hits: ui::HitMap::default() };
-    while turn(&mut front, &mut app, &STOP_REQUESTED, tx, rx, displays)? == Flow::Continue {}
-    Ok(()) // the Cleanup guard restores the terminal and kills the tools
+    let mut front = TerminalFront { terminal, hits: ui::HitMap::default(), control };
+    managed::run_loop(&mut front, &mut app, tool, &STOP_REQUESTED, tx, rx, displays)
+    // (the Cleanup guard restores the terminal and kills the tools)
 }
 
 #[cfg(test)]
@@ -371,14 +420,40 @@ mod tests {
         v.iter().map(|s| s.to_string()).collect()
     }
 
+    fn opts(tab: Tab, preset: Option<Preset>) -> Options {
+        Options { tab, preset, tool: None, managed: None }
+    }
+
+    #[test]
+    fn tool_and_managed_parse() {
+        let o = parse_options(&args(&["--tool", "network", "--managed", "42-1"])).unwrap();
+        assert_eq!(o.tool, Some(External::Network));
+        assert_eq!(o.managed.as_deref(), Some("42-1"));
+        assert_eq!(parse_options(&args(&["--tool=mixer"])).unwrap().tool, Some(External::Mixer));
+        assert_eq!(parse_options(&args(&["--managed=7-8"])).unwrap().managed.as_deref(), Some("7-8"));
+        let e = parse_options(&args(&["--tool", "weather"])).unwrap_err();
+        assert!(e.contains("weather") && e.contains("mixer, network, bluetooth"), "{e}");
+        assert!(parse_options(&args(&["--tool"])).unwrap_err().contains("expects"));
+        let both = parse_options(&args(&["--tab", "diagnostics", "--preset", "usb", "--tool", "mixer"]));
+        assert!(both.unwrap_err().contains("--tool"));
+    }
+
+    #[test]
+    fn a_bad_token_is_refused() {
+        for t in ["", "x", "1", "1-", "-1", "1-2-3", "../1-2", "1-2/../x", "12345678901234567890-12345"] {
+            assert!(parse_options(&args(&["--managed", t])).is_err(), "{t:?}");
+        }
+        assert!(parse_options(&args(&["--managed"])).unwrap_err().contains("expects"));
+    }
+
     #[test]
     fn the_command_line_options_are_read() {
-        assert_eq!(parse_options(&[]), Ok(Options { tab: Tab::Home, preset: None }));
-        assert_eq!(parse_options(&args(&["--tab", "sound"])), Ok(Options { tab: Tab::Sound, preset: None }));
-        assert_eq!(parse_options(&args(&["--tab=Network"])), Ok(Options { tab: Tab::Network, preset: None }));
-        assert_eq!(parse_options(&args(&["--tab", "displays"])), Ok(Options { tab: Tab::Displays, preset: None }));
-        assert_eq!(parse_options(&args(&["--tab", "diagnostics"])), Ok(Options { tab: Tab::Diagnostics, preset: None }));
-        assert_eq!(parse_options(&args(&["--tab=diag"])), Ok(Options { tab: Tab::Diagnostics, preset: None }));
+        assert_eq!(parse_options(&[]), Ok(opts(Tab::Home, None)));
+        assert_eq!(parse_options(&args(&["--tab", "sound"])), Ok(opts(Tab::Sound, None)));
+        assert_eq!(parse_options(&args(&["--tab=Network"])), Ok(opts(Tab::Network, None)));
+        assert_eq!(parse_options(&args(&["--tab", "displays"])), Ok(opts(Tab::Displays, None)));
+        assert_eq!(parse_options(&args(&["--tab", "diagnostics"])), Ok(opts(Tab::Diagnostics, None)));
+        assert_eq!(parse_options(&args(&["--tab=diag"])), Ok(opts(Tab::Diagnostics, None)));
         let e = parse_options(&args(&["--tab", "weather"])).unwrap_err();
         assert!(e.contains("weather") && e.contains("home, sound"), "{e}");
         assert!(parse_options(&args(&["--tab"])).unwrap_err().contains("expects"));
@@ -388,12 +463,12 @@ mod tests {
     #[test]
     fn parse_options_accepts_a_preset_with_the_diagnostics_tab() {
         use crate::diagnostics::query::Preset;
-        let want = Ok(Options { tab: Tab::Diagnostics, preset: Some(Preset::Usb) });
+        let want = Ok(opts(Tab::Diagnostics, Some(Preset::Usb)));
         assert_eq!(parse_options(&args(&["--tab", "diagnostics", "--preset", "usb"])), want);
         assert_eq!(parse_options(&args(&["--preset=usb", "--tab=diag"])), want, "the order does not matter");
         for p in Preset::ALL {
             let r = parse_options(&args(&["--tab", "diagnostics", "--preset", p.slug()]));
-            assert_eq!(r, Ok(Options { tab: Tab::Diagnostics, preset: Some(p) }));
+            assert_eq!(r, Ok(opts(Tab::Diagnostics, Some(p))));
         }
         let e = parse_options(&args(&["--tab", "diagnostics", "--preset", "weather"])).unwrap_err();
         assert!(e.contains("weather") && e.contains("errors, usb"), "{e}");

@@ -452,6 +452,7 @@ failed it shows its error; with no connection it shows `none`.
    Ethernet   Wired connection 1  (enp0s0u1u2i10)
 
    [ Choose a network ]
+   [ Edit connections ]
 ```
 
 (The classic layout, in a window narrower than 84 columns or shorter than 26 rows. From that size the tab is
@@ -481,12 +482,21 @@ command fails, a message says `Wi-Fi: <error>` and the tab is read again, which 
 `nmcli` says (the comment in `App::op_done`: "cancels the optimistic display").
 
 These commands are also in the palette (Ctrl+P, on any tab: `palette_entries`): **Wi-Fi** is the
-same switch and **Choose a network** the same button, so they can be run from another tab.
+same switch, **Choose a network** and **Edit connections** the same buttons, so they can be run from another tab.
 
 The **Choose a network** button opens the program set under `[commands] network` in `config.toml`
 (default `nmtui`) in alpheus's own window: alpheus leaves its screen, the tool runs, and alpheus
 takes its screen back when it ends and reads the tab again, because the tool may have changed
 anything. If the tool cannot start, the status line and a message say `Choose a network: <why>`.
+
+The **Edit connections** button does the same with `[commands] connections` (default `nmtui-edit`:
+the connection profiles, the VPN ones among them), and `alpheus --tool connections` starts on it.
+
+A tool that is interactive (the mixer, the network tool, the Bluetooth tool, the connections
+editor) gives the screen back as soon as it ends. A unit action run in the window (restart, reset
+failed: polkit asks on this terminal) prints its result and waits for Enter, success or failure,
+because the control center now runs in a terminal window of its own and nothing else would show
+the output before the screen is redrawn.
 
 ### Configuration
 
@@ -495,6 +505,7 @@ The tab has one setting of its own, in `config.toml`, read once when the control
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `[commands] network` | `["nmtui"]` | the program and arguments the Choose a network button runs |
+| `[commands] connections` | `["nmtui-edit"]` | the program and arguments the Edit connections button runs |
 
 The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `activate`, `search`,
 `refresh`; see [the action list](../configuration.md#configtoml)).
@@ -503,14 +514,14 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `acti
 
 Two files, one per layer, and the tab's row in `app/tab.rs`.
 
-- `app/network.rs`: `items` (the Wi-Fi switch, then the button). Three things are in `app/mod.rs`
+- `app/network.rs`: `items` (the Wi-Fi switch, then the two buttons). Three things are in `app/mod.rs`
   and `app/action.rs`, each because another place uses it: the switch's change (`App::toggle`,
   `ToggleId::Wifi`; Home has the same switch), the network data (`App::data.network`, a
   `NetStatus`; Home reads `Domain::Network` too) and the opening of the external tool
-  (`Command::Open`, `External::Network`; the palette's "Choose a network" and Sound's mixer
+  (`Command::Open`, `External::Network` and `External::Connections`; the palette's "Choose a network" and Sound's mixer
   button run the same command).
-- `ui/network.rs`: `rows` (the switch, the heading, the connection lines, the button) and `hints`
-  (the keys named on the shortcut bar, or the keycaps row in the rail). The switch and the button
+- `ui/network.rs`: `rows` (the switch, the heading, the connection lines, the buttons) and `hints`
+  (the keys named on the shortcut bar, or the keycaps row in the rail). The switch and the buttons
   are drawn by the shared item drawing in `ui/tabs.rs`. A connection line is the kind (padded to
   10), the name and the device in parentheses in the classic layout; in the rail, a glyph, the
   name (padded to 24), the kind (padded to 10) and the device.

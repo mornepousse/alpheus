@@ -224,7 +224,14 @@ fn items_per_tab() {
     a.go_tab(Tab::Power, Instant::now());
     assert_eq!(a.items(), PowerAction::ALL.iter().map(|p| Item::Button(Command::Power(*p))).collect::<Vec<_>>());
     a.go_tab(Tab::Network, Instant::now());
-    assert_eq!(a.items(), vec![Item::Toggle(ToggleId::Wifi), Item::Button(Command::Open(External::Network))]);
+    assert_eq!(
+        a.items(),
+        vec![
+            Item::Toggle(ToggleId::Wifi),
+            Item::Button(Command::Open(External::Network)),
+            Item::Button(Command::Open(External::Connections))
+        ]
+    );
     a.go_tab(Tab::Bluetooth, Instant::now());
     assert_eq!(a.items(), vec![Item::Toggle(ToggleId::Bluetooth), Item::Button(Command::Open(External::Bluetooth))]);
 }
@@ -279,6 +286,22 @@ fn power_with_or_without_confirmation() {
     assert_eq!(a.take_requests(), vec![Request::Do(Op::Power(PowerAction::Poweroff))]);
     a.run_command(Command::Power(PowerAction::Lock), Instant::now());
     assert_eq!(a.take_requests(), vec![Request::Do(Op::Power(PowerAction::Lock))]);
+}
+
+#[test]
+fn connections_runs_nmtui_edit_by_default() {
+    let mut a = ready_app();
+    assert_eq!(a.external_argv(External::Connections), ["nmtui-edit"]);
+    assert_eq!(External::Connections.label(), "Edit connections");
+    assert_eq!(External::from_slug("connections"), Some(External::Connections));
+    assert_eq!(External::Connections.tab(), Tab::Network);
+    a.run_command(Command::Open(External::Connections), Instant::now());
+    assert_eq!(a.take_external(), Some(External::Connections));
+    // A command the user set is run as given.
+    a.config.commands.connections = vec!["my-editor".into(), "--x".into()];
+    assert_eq!(a.external_argv(External::Connections), ["my-editor", "--x"]);
+    let entries = palette_entries(&[], &[], &Default::default());
+    assert!(entries.iter().any(|(l, c)| l == "Edit connections" && *c == Command::Open(External::Connections)), "the palette lists it");
 }
 
 #[test]

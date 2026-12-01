@@ -3,7 +3,7 @@
 //!
 //! The control center gives up the terminal (`Screen::suspend`), the tool runs in the foreground
 //! (`Launcher::run`), then the control center takes its screen back (`Screen::resume`). `open` is
-//! that sequence; `open_noticed` adds a line printed first and a wait for Enter after a failure, so
+//! that sequence; `open_noticed` adds a line printed first and a wait for Enter after the tool, so
 //! the error is read before the screen is redrawn. `ProcessLauncher` and `CrosstermScreen` are the
 //! real ones; the sequence is tested with a fake screen and a fake launcher.
 //!
@@ -52,9 +52,10 @@ pub fn open(screen: &mut dyn Screen, launcher: &mut dyn Launcher, argv: &[String
     }
 }
 
-/// `open`, for a command that may need the user's eyes: `intro` is printed before it runs (what is
-/// being run, and how to stop waiting), and a failure is printed and waits for Enter before the
-/// alternate screen comes back, so the error is read rather than wiped.
+/// `open`, for a command that prints something to read: `intro` is printed before it runs (what is
+/// being run, and how to stop waiting), and, success or failure, the result is printed and waits for
+/// Enter before the alternate screen comes back, so the output and the error are read rather than
+/// wiped (the control center now runs in a window of its own: no other place shows them).
 pub fn open_noticed(screen: &mut dyn Screen, launcher: &mut dyn Launcher, argv: &[String], intro: &str) -> Result<(), String> {
     if argv.is_empty() {
         return Err("empty command".into());
@@ -62,10 +63,11 @@ pub fn open_noticed(screen: &mut dyn Screen, launcher: &mut dyn Launcher, argv: 
     screen.suspend().map_err(|e| format!("could not give up the terminal: {e}"))?;
     let _ = screen.say(intro);
     let ran = launcher.run(argv);
-    if let Err(e) = &ran {
-        let _ = screen.say(&format!("{e}. Press Enter to go back to alpheus."));
-        let _ = screen.wait_enter();
-    }
+    let _ = screen.say(&match &ran {
+        Err(e) => format!("{e}. Press Enter to go back to alpheus."),
+        Ok(()) => "Done. Press Enter to go back to alpheus.".to_string(),
+    });
+    let _ = screen.wait_enter();
     match screen.resume() {
         Err(e) => Err(format!("alpheus's screen was not restored: {e}")),
         Ok(()) => ran,
@@ -205,7 +207,7 @@ mod tests {
     fn leave_run_restore_sequence() {
         let (log, mut s, mut l) = fakes(false, Ok(()));
         assert_eq!(open(&mut s, &mut l, &argv("wiremix")), Ok(()));
-        assert_eq!(*log.borrow(), vec!["leave screen", "run wiremix", "restore screen"]);
+        assert_eq!(*log.borrow(), vec!["leave screen", "run wiremix", "restore screen"], "an interactive tool comes back at once");
     }
 
     #[test]
@@ -245,6 +247,8 @@ mod tests {
                 "leave screen",
                 "say Running systemctl restart -- mnt-data.mount (Ctrl+C stops waiting)",
                 "run systemctl restart -- mnt-data.mount",
+                "say Done. Press Enter to go back to alpheus.",
+                "wait enter",
                 "restore screen"
             ]
         );
@@ -263,10 +267,21 @@ mod tests {
     }
 
     #[test]
-    fn a_successful_noticed_run_does_not_wait() {
+    fn a_unit_action_waits_for_enter_after_success() {
         let (log, mut s, mut l) = fakes(false, Ok(()));
-        let _ = open_noticed(&mut s, &mut l, &argv("systemctl restart -- a.service"), "Running");
-        assert!(!log.borrow().iter().any(|l| l == "wait enter"));
+        let r = open_noticed(&mut s, &mut l, &argv("systemctl restart -- a.service"), "Running");
+        assert_eq!(r, Ok(()));
+        assert_eq!(
+            *log.borrow(),
+            vec![
+                "leave screen",
+                "say Running",
+                "run systemctl restart -- a.service",
+                "say Done. Press Enter to go back to alpheus.",
+                "wait enter",
+                "restore screen"
+            ]
+        );
     }
 
     // Real launcher: only `sh` (no session tool).

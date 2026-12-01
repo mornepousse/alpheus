@@ -21,10 +21,10 @@ use super::action::{Command, External};
 use super::{Item, ToggleId};
 
 /// The focusable items of the Network tab, in the order they are drawn: the Wi-Fi switch, then
-/// the "Choose a network" button.
+/// the "Choose a network" and "Edit connections" buttons.
 ///
-/// `ui/network.rs` draws the switch before the list of active connections and the button after
-/// it, and finds them by these two positions (0 and 1).
+/// `ui/network.rs` draws the switch before the list of active connections and the buttons after
+/// it, and finds them by these three positions (0, 1 and 2).
 pub(super) fn items() -> Vec<Item> {
-    vec![Item::Toggle(ToggleId::Wifi), Item::Button(Command::Open(External::Network))]
+    vec![Item::Toggle(ToggleId::Wifi), Item::Button(Command::Open(External::Network)), Item::Button(Command::Open(External::Connections))]
 }
