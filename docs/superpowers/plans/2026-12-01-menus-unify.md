@@ -424,6 +424,18 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 
 ### Task 22: measure the daemon and the window
 
+**Preparation (written 2026-12-01, before Lot 6's merge):**
+- **Order:** merge `feat/menus-unify-lot5` (Lot 6, reviewed) into this branch, then `git rebase --rebase-merges main` (main now carries `ec844fa6`, the machine-id fix, so `nix build .#alpheus-demon` passes), update the SHAs the plan's notes cite, full test run, then Task 22.
+- **Base:** `main` at `a0655b54` (the rebase base, so the deltas are this branch's only), built in its own remote worktree and target dir; head: this branch after the rebase.
+- **One agent for the measurements only,** no code: budget ~1 h 30 and ~120k tokens, stated in its brief; it reports at the budget even if unfinished.
+- **Pre-flight, read-only, before any run** (`ssh pc-simu`): `lslocks | grep alpheus` (who holds `/tmp/alpheus-memory.lock`), `pgrep -af 'fake-record|sleep [0-9]+|alpheus'`, `git -C ~/projets/alpheus worktree list`, `uptime`. A holder or a leftover not of this run is reported to the owner, never killed.
+- **The lock:** `flock -o /tmp/alpheus-memory.lock nice -n 19 nix develop -c cargo test …`. Without `-o` the test's fakes (an orphan `sleep 600`) inherit the lock and keep it up to 10 min after each run (Lot 6 lost most of its time to it).
+- **What to run, three times each, base then head back to back:**
+  - the daemon resident: `--test memory -- --list | grep startup_tray` (e.g. `startup_tray::pss_under_budget_and_stable`, `startup_tray::startup_pss_per_source`), with `--release --include-ignored --exact`;
+  - the control center: base `crates/alpheus-daemon/tests/center_memory.rs::center_surface_pss_open_walk_close` (the surface box, headless) and base `crates/alpheus/tests/memory.rs::the_control_center_stays_light_through_every_tab`; head `crates/alpheus/tests/memory.rs::the_control_center_stays_light_through_every_tab` (now `alpheus --managed memory-1`).
+- **Stop rule:** the resident daemon grows → stop and report (spec). A total-PSS failure once → rerun alone three times with `--exact`.
+- **After:** remote worktrees and temporary branches removed, `pgrep` shows nothing of the run; figures in `docs/measurements.md`.
+
 - [ ] **Step 1:** On pc-simu, back to back against `main`: the daemon resident (the memory suite's startup tests), three runs each; `alpheus` in `foot` with `--managed` against the old `alpheus-surface` box (base build) — `crates/alpheus/tests/memory.rs` cases, adapted in Task 20 to measure the terminal version.
 - [ ] **Step 2:** Expected: the resident daemon does not grow (a growth is a regression: stop and report). Write the figures in `docs/measurements.md`.
 - [ ] **Step 3:** Commit `docs(measurements): the managed window against the surface box`. Then the final branch review (dedicated session) and the merge only on the owner's go.
