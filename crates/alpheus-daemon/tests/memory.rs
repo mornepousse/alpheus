@@ -904,8 +904,8 @@ fn timer_popup_ticks_each_second_only_while_open() {
 }
 
 // The suite's other scenarios, by theme, one file each (declared here: below the macros they use).
-// A test that schedules a shutdown, and `TIMER_POWEROFF_BAR`, stay in this file: the guardrail
-// `a_test_that_schedules_a_shutdown_configures_a_harmless_poweroff` reads only this file.
+// The guardrail `a_test_that_schedules_a_shutdown_configures_a_harmless_poweroff` scans this file and
+// the modules too; only `TIMER_POWEROFF_BAR` must stay here (`the_poweroff_bar_is_harmless` reads only this root).
 #[path = "memory/backends.rs"]
 mod backends;
 #[path = "memory/bar_modules.rs"]

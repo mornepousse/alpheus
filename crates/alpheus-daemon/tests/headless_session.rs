@@ -5,9 +5,8 @@
 //!
 //! One module per feature in `headless_session/` (declared with `#[path]`: a plain `mod x;` would be
 //! `tests/x.rs`, a test target of its own), the helpers more than one uses in `shared.rs`. This root
-//! keeps the lifecycle tests, the power menu and the shutdown tests: the guardrail
-//! `a_test_that_schedules_a_shutdown_configures_a_harmless_poweroff` scans only this file, so a test
-//! that schedules a shutdown or names `poweroff` stays here.
+//! keeps the lifecycle tests, the power menu and the shutdown tests; the guardrail
+//! `a_test_that_schedules_a_shutdown_configures_a_harmless_poweroff` scans this file and the modules.
 
 #[path = "headless_session/bluetooth.rs"]
 mod bluetooth;
