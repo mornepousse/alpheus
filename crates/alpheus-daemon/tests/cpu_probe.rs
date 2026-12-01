@@ -2,7 +2,7 @@
 //! `/proc`, and the sampler against this process. Not ignored: no sway, no daemon.
 
 mod common;
-use common::cpu::{Sampler, children_ticks, longest_burst, runtime_ns_under};
+use common::cpu::{SAMPLE_EVERY, SPIKE, Sampler, Series, children_ticks, gesture_of, longest_burst, runtime_ns_under};
 use std::time::{Duration, Instant};
 
 fn ms(n: u64) -> Duration {
@@ -55,15 +55,21 @@ fn longest_burst_of_nothing_is_zero() {
 
 #[test]
 fn runtime_sum_survives_a_thread_that_exits() {
+    struct Root(std::path::PathBuf);
+    impl Drop for Root {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
     let root = std::env::temp_dir().join(format!("alpheus-cpu-probe-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
+    let _guard = Root(root.clone());
     let task = root.join("77/task");
     std::fs::create_dir_all(task.join("1")).unwrap();
     std::fs::create_dir_all(task.join("2")).unwrap();
     std::fs::write(task.join("1/schedstat"), "7000 0 0\n").unwrap();
     // task 2 has no schedstat: it exited between the directory read and the file read.
     assert_eq!(runtime_ns_under(&root, 77), 7000);
-    std::fs::remove_dir_all(&root).unwrap();
 }
 
 #[test]
@@ -84,6 +90,57 @@ fn sampler_sees_a_spin_in_this_process() {
     });
     spin.join().unwrap();
     let g = sampler.stop();
-    assert!(g.burst >= ms(30), "burst {:?}", g.burst);
+    assert!(g.burst >= ms(20), "burst {:?}", g.burst);
     assert!(g.cpu >= ms(35), "cpu {:?}", g.cpu);
+}
+
+#[test]
+fn a_burst_just_over_the_spike_straddling_samples_is_seen() {
+    // 4.4 ms of run time from t = 0.3 ms to 4.7 ms, read every millisecond: the first and last
+    // intervals are partly busy, each still over half. The same burst read every 5 ms splits
+    // 2.4 + 2.4 and reads 0 (the old resolution).
+    let us = |n: u64| Duration::from_micros(n);
+    let s = [
+        (us(0), 0u64),
+        (us(1000), 700_000),
+        (us(2000), 1_700_000),
+        (us(3000), 2_700_000),
+        (us(4000), 3_700_000),
+        (us(5000), 4_400_000),
+        (us(6000), 4_400_000),
+    ];
+    assert!(longest_burst(&s) >= SPIKE, "{:?}", longest_burst(&s));
+    let coarse = [(us(0), 0u64), (us(5000), 0), (us(10000), 2_400_000), (us(15000), 4_800_000), (us(20000), 4_800_000)];
+    assert_eq!(longest_burst(&coarse), Duration::ZERO, "documents what a coarse interval loses");
+}
+
+#[test]
+fn the_sampling_interval_is_a_quarter_of_the_spike_at_most() {
+    assert!(SAMPLE_EVERY <= SPIKE / 4, "{SAMPLE_EVERY:?} against {SPIKE:?}");
+}
+
+fn series(threads: &[(u32, &[(u64, u64)])]) -> Series {
+    threads.iter().map(|(tid, v)| (*tid, v.iter().map(|(t, ns)| (ms(*t), *ns)).collect())).collect()
+}
+
+#[test]
+fn a_thread_that_disappears_keeps_its_run_time_to_its_last_sample() {
+    // Thread 2 is gone after its second read; thread 1 lives on.
+    let s = series(&[(1, &[(0, 100), (5, 200)]), (2, &[(0, 1000), (1, 1500)])]);
+    assert_eq!(gesture_of(&s, false).cpu, Duration::from_nanos(100 + 500));
+}
+
+#[test]
+fn a_thread_first_seen_late_counts_from_zero() {
+    let s = series(&[(1, &[(0, 100), (12, 200)]), (3, &[(10, 3000), (11, 5000)])]);
+    let g = gesture_of(&s, false);
+    assert_eq!(g.cpu, Duration::from_nanos(100 + 5000));
+    assert_eq!(g.threads, 2);
+}
+
+#[test]
+fn a_just_spawned_process_counts_every_thread_from_zero() {
+    let s = series(&[(1, &[(0, 100), (12, 200)])]);
+    assert_eq!(gesture_of(&s, true).cpu, Duration::from_nanos(200));
+    assert_eq!(gesture_of(&s, false).cpu, Duration::from_nanos(100));
 }

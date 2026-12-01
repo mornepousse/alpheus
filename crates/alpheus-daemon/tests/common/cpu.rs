@@ -16,7 +16,11 @@ pub const X230T_FACTOR: u32 = 4;
 /// A spike: one 60 Hz frame (16 ms) on the X230t, as pc-simu sees it. Provisional with the factor.
 pub const SPIKE: Duration = Duration::from_millis(16 / X230T_FACTOR as u64);
 
-const SAMPLE_EVERY: Duration = Duration::from_millis(5);
+/// How often the sampler reads. A burst crossing a sample boundary splits in two, and each half
+/// must still fill half an interval to count as busy: the interval stays under `SPIKE / 4`, so
+/// a burst just over `SPIKE` is always seen whole (and a loaded machine stretching a sleep by
+/// a few ms does not hide it).
+pub const SAMPLE_EVERY: Duration = Duration::from_millis(1);
 
 /// Run time, in ns, of every thread of `pid` summed. A thread that exited between the directory
 /// listing and the read counts 0.
@@ -79,17 +83,32 @@ pub struct Gesture {
     pub threads: usize,
 }
 
-/// A test thread reading every thread's schedstat every 5 ms, from `start` to `stop`.
+/// A test thread reading every thread's schedstat every `SAMPLE_EVERY`, from `start` to `stop`.
 pub struct Sampler {
     stop: Arc<AtomicBool>,
     handle: JoinHandle<Series>,
+    base_zero: bool,
 }
 
 /// Per thread: (elapsed, cumulative run time ns) samples.
-type Series = HashMap<u32, Vec<(Duration, u64)>>;
+pub type Series = HashMap<u32, Vec<(Duration, u64)>>;
 
 impl Sampler {
+    /// Samples a process that has been running for a while: each thread's run time at its first
+    /// read is its base (what it did before the gesture is not the gesture's).
     pub fn start(pid: u32) -> Sampler {
+        Sampler::spawn(pid)
+    }
+
+    /// Samples a process just spawned: every thread's base is 0, so exec, the dynamic linker and
+    /// the start of `main` before the first read count.
+    pub fn start_at_spawn(pid: u32) -> Sampler {
+        let mut s = Sampler::spawn(pid);
+        s.base_zero = true;
+        s
+    }
+
+    fn spawn(pid: u32) -> Sampler {
         let stop = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&stop);
         let handle = std::thread::spawn(move || {
@@ -108,25 +127,29 @@ impl Sampler {
             }
             series
         });
-        Sampler { stop, handle }
+        Sampler { stop, handle, base_zero: false }
     }
 
-    /// The total sums each thread's own growth, so a thread that exits during the gesture keeps
-    /// its run time up to its last sample (a process-wide sum would lose all of it). A thread
-    /// first seen after the first round was born during the gesture: it counts from 0.
     pub fn stop(self) -> Gesture {
         self.stop.store(true, Ordering::Relaxed);
-        let series = self.handle.join().expect("the sampler thread");
-        let first_round = series.values().filter_map(|s| s.first().map(|f| f.0)).min();
-        let cpu_ns: u64 = series
-            .values()
-            .map(|s| {
-                let born_before = s.first().map(|f| f.0) == first_round;
-                let base = if born_before { s[0].1 } else { 0 };
-                s[s.len() - 1].1.saturating_sub(base)
-            })
-            .sum();
-        let burst = series.values().map(|s| longest_burst(s)).max().unwrap_or_default();
-        Gesture { cpu: Duration::from_nanos(cpu_ns), burst, threads: series.len() }
+        gesture_of(&self.handle.join().expect("the sampler thread"), self.base_zero)
     }
+}
+
+/// The gesture a set of series makes. The total sums each thread's own growth, so a thread that
+/// exits during the gesture keeps its run time up to its last sample (a process-wide sum would
+/// lose all of it). A thread first seen after the first round was born during the gesture: it
+/// counts from 0. With `base_zero` (a process just spawned) every thread counts from 0.
+pub fn gesture_of(series: &Series, base_zero: bool) -> Gesture {
+    let first_round = series.values().filter_map(|s| s.first().map(|f| f.0)).min();
+    let cpu_ns: u64 = series
+        .values()
+        .map(|s| {
+            let born_before = s.first().map(|f| f.0) == first_round;
+            let base = if born_before && !base_zero { s[0].1 } else { 0 };
+            s[s.len() - 1].1.saturating_sub(base)
+        })
+        .sum();
+    let burst = series.values().map(|s| longest_burst(s)).max().unwrap_or_default();
+    Gesture { cpu: Duration::from_nanos(cpu_ns), burst, threads: series.len() }
 }
