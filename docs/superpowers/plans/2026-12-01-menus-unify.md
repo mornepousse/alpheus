@@ -198,7 +198,7 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 - [ ] **Step 2:** On pc-simu: `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored center_` → FAIL before Task 6 is merged in the run's tree (check by reverting the route locally), PASS after.
 - [ ] **Step 3:** Commit `test(center): the managed window in a headless sway`.
 
-## - [ ] Lot 3 : `alpheus` lives in the window
+## - [x] Lot 3 : `alpheus` lives in the window
 
 ### Task 8: `alpheus` without a TTY asks the daemon
 
@@ -244,6 +244,13 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** PASS. Mutate the wait back to failure-only: `a_unit_action_waits_for_enter_after_success` fails.
 - [ ] **Step 5:** Commit `feat(center-app): edit connections inline, and an output action waits for a key`.
+
+**Lot 3 notes (done 2026-12-01, branch `feat/menus-unify-lot3` `1ed32460..ba5669ad`, run in parallel with Lot 2 and merged after it; reviewed once, fixes applied):**
+- `ask_of(o, tab_given)`: a tool or preset always carries its tab (a tool its own tab, a preset `diagnostics`); a tab given on the command line is sent even when it is Home (the spec's "a door asking for something else switches"). `every_ask_survives_the_wire` pins `alpheus`'s ask against the daemon's decoder.
+- Only an old daemon's refusal (`unknown request "center"`, `not a launcher request`) starts the terminal alone; any other `Reply::Error` opens nothing a second time. Timeout or `Busy` prints a fixed message, exit 1. `alone_argv` strips `--managed`. `--tool` with `--preset` is refused (exit 2).
+- Task 9's code lives in `crates/alpheus-center/src/app/run/managed.rs` (`App::show`, `run_loop`, `while_busy`): `app/mod.rs` and `run.rs` sit at their ceilings. The `while_busy` wrapping in `TerminalFront::tools` is not covered by a test (real front), said in a comment.
+- Network tab: an `Edit connections` button (glyph 󰒓) under `Choose a network`; a unit action waits for Enter even on success ("Done. Press Enter to go back to alpheus.").
+- `alpheus-surface` got a two-line edit to compile (`Options` is no longer `Copy`). The ignored headless tests `crates/alpheus-daemon/tests/center_surface.rs` and `center_memory.rs` still assume `alpheus` execs `alpheus-surface`: they fail (safely, isolated) under `--include-ignored` until Lot 7 removes or rewrites them.
 
 ## - [ ] Lot 4 : the doors go through the managed window
 
