@@ -60,6 +60,26 @@ fn configure(sway: &Sway, terminal: &Path, focus: &Path) {
     std::fs::write(sway.runtime.join("config/alpheus/launcher.toml"), toml).unwrap();
 }
 
+/// The PIDs the stub `alpheus` recorded (its own and its parent's, the foot that runs it): the only
+/// processes this test started that outlive the daemon's bookkeeping. On drop, even while a failed
+/// assert unwinds, those still alive are killed by PID (never by a pattern).
+struct Started(PathBuf);
+
+impl Started {
+    fn pids(&self) -> Vec<i32> {
+        std::fs::read_to_string(&self.0).unwrap_or_default().split_whitespace().filter_map(|p| p.parse().ok()).collect()
+    }
+}
+
+impl Drop for Started {
+    fn drop(&mut self) {
+        for pid in self.pids().into_iter().filter(|p| *p > 1 && process_alive(*p)) {
+            // SAFETY: kill(2) of a PID this test's own stub recorded a moment ago.
+            unsafe { libc::kill(pid, libc::SIGKILL) };
+        }
+    }
+}
+
 /// One press opens a window of app id `alpheus`; a press with it unfocused brings it to the front
 /// (it is not closed); a press with it focused closes it; the next opens a new one. A terminal that
 /// exits at once (as `footclient` does) is forgotten: two presses, no error, no window kept, and the
@@ -70,7 +90,8 @@ fn center_opens_focuses_and_closes_one_window() {
     let sway = Sway::start("center-window", 1);
     let swaymsg = on_path("swaymsg");
     // The stub `alpheus` the terminal runs: it only waits, as the control center would.
-    tools_script(&sway, "alpheus", "exec sleep 300");
+    let started = Started(sway.runtime.join("center-pids"));
+    tools_script(&sway, "alpheus", &format!("echo \"$$ $PPID\" >> '{}'\nexec sleep 300", started.0.display()));
     let focus = tools_script(
         &sway,
         "center-focus",
@@ -113,4 +134,12 @@ fn center_opens_focuses_and_closes_one_window() {
     assert_eq!(d.count("center: terminal not started"), 0, "{:?}", d.log());
     assert_eq!(d.exit(Duration::from_millis(100)), None, "the bar keeps running");
     assert_eq!(launcher(&sway, &Request::Center(CenterAsk::default())), Reply::Done);
+    // Nothing of the test remains: every stub and foot it started is gone (the windows were closed).
+    let pids = started.pids();
+    assert!(pids.len() >= 4, "two windows, each a stub and its foot: {pids:?}");
+    assert!(
+        wait_until(|| pids.iter().all(|p| !process_alive(*p))),
+        "still alive: {:?}",
+        pids.iter().filter(|p| process_alive(**p)).collect::<Vec<_>>()
+    );
 }
