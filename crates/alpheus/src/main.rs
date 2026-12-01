@@ -26,6 +26,10 @@ fn main() -> std::io::Result<()> {
         Ok(cli) => match choose(has_terminal(), &cli) {
             Mode::Terminal => alpheus::app::run::run(cli.options),
             Mode::Ask => ask(&cli, &args),
+            Mode::Refused => {
+                eprintln!("alpheus: --managed needs a terminal");
+                std::process::exit(1);
+            }
         },
         Err(m) => {
             eprintln!("alpheus: {m}");

@@ -21,6 +21,8 @@ pub enum Mode {
     Terminal,
     /// No terminal: the daemon's managed window is asked for.
     Ask,
+    /// `--managed` with no terminal under it: a typed token, refused; the daemon is never asked.
+    Refused,
 }
 
 /// The command line: the options of the control center, and `--terminal`.
@@ -40,7 +42,13 @@ pub fn parse_cli(args: &[String]) -> Result<Cli, String> {
 /// The terminal when asked for or when there is one (`alpheus_common::fallback::has_terminal`); the
 /// daemon's window otherwise.
 pub fn choose(tty: bool, cli: &Cli) -> Mode {
-    if cli.terminal || tty { Mode::Terminal } else { Mode::Ask }
+    if cli.terminal || tty {
+        Mode::Terminal
+    } else if cli.options.managed.is_some() {
+        Mode::Refused
+    } else {
+        Mode::Ask
+    }
 }
 
 /// Whether the command line names a tab (`--tab X` or `--tab=X`): a Home that was asked for is

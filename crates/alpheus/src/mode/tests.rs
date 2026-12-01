@@ -31,6 +31,13 @@ fn no_tty_asks_the_daemon() {
 }
 
 #[test]
+fn managed_without_a_tty_is_refused_never_asked() {
+    // `--managed` names a live window's socket: with no terminal under it, nothing is asked.
+    assert_eq!(choose(false, &cli(&["--managed", "123-4"])), Mode::Refused);
+    assert_eq!(choose(true, &cli(&["--managed", "123-4"])), Mode::Terminal);
+}
+
+#[test]
 fn terminal_flag_or_tty_runs_here() {
     assert_eq!(choose(true, &cli(&[])), Mode::Terminal);
     assert_eq!(choose(false, &cli(&["--terminal"])), Mode::Terminal);
