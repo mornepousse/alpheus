@@ -2314,6 +2314,9 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "placement.rs",
     "text.rs",
     "quick/mod.rs",
+    "quick/rows.rs",
+    "quick/keys.rs",
+    "quick/follow.rs",
     "quick/draw.rs",
     "quick/state.rs",
     "quick/wifi.rs",
@@ -3245,6 +3248,9 @@ fn the_resources_popup_has_no_panicking_path() {
 fn the_quick_model_and_its_state_reader_only_read() {
     const QUICK_MODEL_FILES: &[&str] = &[
         "quick/mod.rs",
+        "quick/rows.rs",
+        "quick/keys.rs",
+        "quick/follow.rs",
         "quick/draw.rs",
         "quick/state.rs",
         "quick/wifi.rs",
@@ -3682,6 +3688,9 @@ fn the_quick_panel_has_no_panicking_path() {
     let files = source_files();
     for name in [
         "quick/mod.rs",
+        "quick/rows.rs",
+        "quick/keys.rs",
+        "quick/follow.rs",
         "quick/draw.rs",
         "quick/state.rs",
         "quick/app.rs",
