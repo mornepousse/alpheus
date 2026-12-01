@@ -25,22 +25,41 @@ fn kbd_line(l: &Live, q: &Quick) -> u16 {
 }
 
 #[test]
-fn kbd_backlight_row_shows_only_with_a_device() {
-    let w = World::full();
-    let l = w.live();
-    let mut q = panel_opened_on(&w, Focus::Top);
-    q.set_kbd(None);
-    assert!(!shown(&l, &q).contains(&Row::KbdBacklight), "no device, no row");
-    q.set_kbd(a_kbd(1, 2));
-    let rows = shown(&l, &q);
-    let at = rows.iter().position(|r| *r == Row::KbdBacklight).unwrap();
-    assert_eq!(rows[at - 1], Row::Brightness, "right under the brightness: {rows:?}");
-    assert_eq!(lines(&l, &q)[usize::from(kbd_line(&l, &q)) + 1], Line::Separator, "the last of the sliders' block");
-    q.backlight = None;
-    let rows = shown(&l, &q);
-    assert_eq!(rows[..2], [Row::Volume, Row::KbdBacklight], "without a backlight, right under the volume: {rows:?}");
-    let text = &row_texts(&rows_of(&l, &q))[usize::from(kbd_line(&l, &q))];
-    assert!(text.contains(KBD_BACKLIGHT) && text.ends_with(" 50%"), "the glyph and the level in percent: {text:?}");
+fn kbd_backlight_row_follows_its_device() {
+    // Shown only with a device, under the brightness, drawn with its level.
+    {
+        let w = World::full();
+        let l = w.live();
+        let mut q = panel_opened_on(&w, Focus::Top);
+        q.set_kbd(None);
+        assert!(!shown(&l, &q).contains(&Row::KbdBacklight), "no device, no row");
+        q.set_kbd(a_kbd(1, 2));
+        let rows = shown(&l, &q);
+        let at = rows.iter().position(|r| *r == Row::KbdBacklight).unwrap();
+        assert_eq!(rows[at - 1], Row::Brightness, "right under the brightness: {rows:?}");
+        assert_eq!(lines(&l, &q)[usize::from(kbd_line(&l, &q)) + 1], Line::Separator, "the last of the sliders' block");
+        q.backlight = None;
+        let rows = shown(&l, &q);
+        assert_eq!(rows[..2], [Row::Volume, Row::KbdBacklight], "without a backlight, right under the volume: {rows:?}");
+        let text = &row_texts(&rows_of(&l, &q))[usize::from(kbd_line(&l, &q))];
+        assert!(text.contains(KBD_BACKLIGHT) && text.ends_with(" 50%"), "the glyph and the level in percent: {text:?}");
+    }
+    // A re-read that finds the device gone hides the row and the selection falls back.
+    {
+        let w = World::full();
+        let l = w.live();
+        let mut q = kbd_panel(&w, 1, 2);
+        q.set_kbd_reread(KbdReread::Unreadable);
+        assert_eq!(q.kbd, a_kbd(1, 2), "one failed read keeps the row");
+        q.set_kbd_reread(KbdReread::Level(2));
+        assert_eq!(q.kbd, a_kbd(2, 2), "changed outside alpheus");
+        q.set_kbd_reread(KbdReread::Gone);
+        assert_eq!(q.kbd, None);
+        q.fit(&l);
+        assert!(!shown(&l, &q).contains(&Row::KbdBacklight));
+        assert_ne!(q.selected, Row::KbdBacklight, "the selection falls back on a shown row");
+        assert!(shown(&l, &q).contains(&q.selected));
+    }
 }
 
 #[test]
@@ -139,21 +158,4 @@ fn kbd_backlight_logs_no_device() {
         assert!(what.starts_with("keyboard backlight "), "{what}");
         assert!(!what.contains("kbd_backlight") && !what.contains("tpacpi"), "a device name in the log: {what}");
     }
-}
-
-#[test]
-fn kbd_backlight_reread_gone_hides_the_row() {
-    let w = World::full();
-    let l = w.live();
-    let mut q = kbd_panel(&w, 1, 2);
-    q.set_kbd_reread(KbdReread::Unreadable);
-    assert_eq!(q.kbd, a_kbd(1, 2), "one failed read keeps the row");
-    q.set_kbd_reread(KbdReread::Level(2));
-    assert_eq!(q.kbd, a_kbd(2, 2), "changed outside alpheus");
-    q.set_kbd_reread(KbdReread::Gone);
-    assert_eq!(q.kbd, None);
-    q.fit(&l);
-    assert!(!shown(&l, &q).contains(&Row::KbdBacklight));
-    assert_ne!(q.selected, Row::KbdBacklight, "the selection falls back on a shown row");
-    assert!(shown(&l, &q).contains(&q.selected));
 }
