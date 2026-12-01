@@ -353,7 +353,8 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
         }
         Source::Clip(i) => {
             let clip = l.clips.get(i)?;
-            c.title = Cow::Borrowed(&clip.preview);
+            c.title = Cow::Borrowed("Clipboard");
+            c.description = Some(&clip.preview);
             c.actions.push(act("Copy", &["⏎"]));
             c.actions.push(act("Pin", &["Ctrl", "⏎"]));
             c.actions.push(act("Forget", &["Del"]));

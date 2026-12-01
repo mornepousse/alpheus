@@ -270,3 +270,16 @@ fn the_picked_action_is_banded_and_the_footer_offers_the_pick() {
     let (l, b) = in_panel(Launcher::for_calc(LauncherConfig::default()));
     assert!(!tool_text(&draw_in(&l, &b)).last().unwrap().contains("Actions"), "no action to pick, no offer");
 }
+
+#[test]
+fn the_clipboard_card_wraps_the_copy() {
+    let copy = "first words of a long copied text that goes on and on and on until it must wrap onto a second line of the card";
+    let row = ClipRow { id: 1, preview: copy.into(), first: copy.into(), more_lines: 0, pinned: false };
+    let (l, b) = in_panel(Launcher::for_clipboard(LauncherConfig::default(), vec![row]));
+    let text = tool_text(&draw_in(&l, &b));
+    let card: Vec<&str> = text.iter().map(|r| r.get(62..).unwrap_or("")).filter(|r| !r.trim().is_empty()).collect();
+    assert!(
+        card.iter().any(|r| r.contains("first words")) && card.iter().any(|r| r.contains("until")),
+        "the copy wrapped in the card: {text:#?}"
+    );
+}
