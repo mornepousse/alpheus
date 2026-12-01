@@ -8,8 +8,8 @@
 //! while the panel is open. One action runs at a time (a power toggle, a connect, a disconnect, a
 //! pairing, a forget), each call with its own `CALL_DEADLINE`, which waits while a pairing code
 //! shows. BlueZ's agent requests are answered for the device being paired only. The row's place on
-//! the panel and the window over the lines belong to `mod.rs`, which calls into this file for the
-//! Bluetooth row and the detail's lines.
+//! the panel belongs to `ROWS` in `rows.rs` and the window over the lines to `mod.rs`; the panel
+//! calls into this file for the Bluetooth row and the detail's lines.
 //!
 //! Never:
 //! - write or create a file, or make a raw system call (guardrail
