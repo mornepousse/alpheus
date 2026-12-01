@@ -143,13 +143,17 @@ dim passes on it.
 ### The control center's window
 
 `alpheus-launch --center` opens the control center in one terminal window with the app id `alpheus`
-(`docs/features/control-center.md`). The window is a normal toplevel: give it a floating rule. Use a
-terminal that runs one process per window, `foot`, not `footclient` (a shared server process cannot
-give each window the app id, and the press then opens a new window each time).
+(`docs/features/control-center.md`). The window is a normal toplevel: give it a floating rule.
+
+Use `foot`. With `footclient`, or any terminal alpheus does not know (the table is `foot`, `kitty` and
+`alacritty`), each press opens a new window and there is no toggle: the process the daemon starts is
+not the one that owns the window (`footclient` hands the window to the foot server and, with
+`--no-wait`, exits at once), so the daemon cannot tell which window is its own, and it never closes or
+focuses a window it did not start. `footclient` does accept `--app-id`, which is not the point.
 
 - Sway: `for_window [app_id="alpheus"] floating enable, resize set 900 600, move position center`
-- Mango: `windowrule=isfloating:1,width:900,height:600,appid:alpheus` (the rule syntax changes between
-  Mango releases: check the one you run).
+- Mango: `windowrule=isfloating:1,width:900,height:600,appid:alpheus` (unverified: the rule syntax changes
+  between Mango releases, check the one you run).
 
 The daemon focuses the window through the `focus` command of `launcher.toml` (`wm-set focus-window
 {window}` by default), so a compositor `wm-set` supports needs nothing more.

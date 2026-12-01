@@ -99,10 +99,20 @@ per test in `center/tests.rs`):
 The daemon keeps one `Option<Managed>`: the child handle, its place on the loop and the token of the
 window's control files (`$XDG_RUNTIME_DIR/alpheus/center-<token>.sock` and `.busy`, removed when the
 child ends). Its pidfd is the only thing on the loop while a window is open: no timer, no thread, no
-polling, and nothing at all once it is closed. A terminal that exits at once (`footclient`, a
-single-instance terminal) is forgotten and the next press opens a new window, with no error. Use a
-terminal that runs one process per window, such as `foot`. The log carries eight fixed words
-(`tests/guardrails_center.rs`), never a command, tool, tab or path.
+polling, and nothing at all once it is closed. Use `foot`. With `footclient`, or a terminal alpheus does not know (`foot`, `kitty` and `alacritty` are
+known), each press opens a new window and there is no toggle: the process the daemon starts is not
+the one that owns the window (`footclient` hands it to the foot server, and with `--no-wait` exits
+at once), so the daemon cannot tell its window and never closes or focuses one it did not start.
+Such a terminal that is still running when the next window opens is kept (at most four) and reaped
+when it ends, never left a zombie. The log carries eight fixed words (`tests/guardrails_center.rs`),
+never a command, tool, tab or path.
+
+Which window is ours: the daemon compares the window's process id (Sway, Hyprland, niri and Mango
+give one) with its own terminal's, so a window of the app id left by an earlier daemon (after a
+restart) or opened by hand is never focused nor closed. A compositor that gives no pid for these
+windows falls back to the app id alone: after a daemon restart, while a leftover `alpheus` window of
+the old daemon is still open next to the new one, a press can focus or close the leftover instead
+(the focused one wins); close the leftover by hand.
 
 ### Using it (both versions)
 

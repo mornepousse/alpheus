@@ -7101,9 +7101,9 @@ fn a_picker_buffer_is_recorded_before_its_attach() {
 /// alpheus signals only the external program it started itself: the recorder's stop and the
 /// shutdown go through `Watched::interrupt` (the program's own process group, by the pid alpheus is
 /// still the parent of), in `record.rs` only. No capture or wallpaper file sends a signal of its own,
-/// names a process by a pattern or reads another process; only the tools, the recorder and the
-/// wallpaper's setter start a watched child (the setter: the owner's go, 2026-11-27; it is ended by
-/// its handle only, `the_wallpaper_ends_only_the_setter_it_started`).
+/// names a process by a pattern or reads another process; only the tools, the recorder, the wallpaper's setter
+/// (`the_wallpaper_ends_only_the_setter_it_started`) and the control center's managed terminal, started free in
+/// `center/run.rs` (`center_signals_only_the_terminal_it_started`), start one: the owner's go, 2026-11-27 and 2026-12-01.
 #[test]
 fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
     for (p, t) in source_files() {
