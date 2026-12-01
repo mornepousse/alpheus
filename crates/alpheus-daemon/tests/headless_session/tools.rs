@@ -457,7 +457,9 @@ fn tools_clipboard_builtin_opens_the_history() {
     let (sway, d) = clip_daemon("tools-clip-off", None);
     assert_eq!(launcher(&sway, &Request::Tools), Reply::Done);
     assert!(d.wait_for_count(SHOWN, 1, DELAY), "{:?}", d.log());
-    assert!(wtype(&sway, &["-s", "300", "/clip", "-k", "Return"]).success());
+    // The whole word: "clip" is a subsequence of the Displays entry's description ("Open the
+    // control center's Displays tab"), which now runs (the managed window) instead of staying put.
+    assert!(wtype(&sway, &["-s", "300", "/clipboard", "-k", "Return"]).success());
     thread::sleep(Duration::from_millis(500));
     assert_eq!(d.count("tools: built-in"), 0, "{:?}", d.log());
     assert_eq!(d.count("launcher closed (activated)"), 0, "{:?}", d.log());
