@@ -51,10 +51,10 @@
 **Interfaces:**
 - Produces: `common::drive::{start, notify, wait_for_the_notification_server, forty_networks, detail_read, wifi_bar, fake_backlight, hotplug_profiles, hotplug, tools_mem_start, tools_mem_config, tools_mem_script}`, names and signatures unchanged (a rename would be its own commit).
 
-- [ ] **Step 1:** Move the functions verbatim, make them `pub`, import them from `common::drive` in the memory suite. No body changes.
-- [ ] **Step 2:** `nix develop -c cargo test -q --release -p alpheus-daemon --test memory --no-run 2>&1 | tail -3` → builds; `--test memory -- --list | wc -l` equals the count before the move.
-- [ ] **Step 3:** `nix develop -c cargo clippy -q --workspace --all-targets -- -D warnings 2>&1 | tail -3` → clean (other test targets that `mod common;` must not warn about unused functions: follow the file's existing `#![allow(dead_code)]` convention if there is one, else add it to `drive.rs` with its reason).
-- [ ] **Step 4: Commit** `refactor(tests): move the gesture drivers the CPU suite shares into common` (move-only commit).
+- [x] **Step 1:** Move the functions verbatim, make them `pub`, import them from `common::drive` in the memory suite. No body changes.
+- [x] **Step 2:** `nix develop -c cargo test -q --release -p alpheus-daemon --test memory --no-run 2>&1 | tail -3` → builds; `--test memory -- --list | wc -l` equals the count before the move.
+- [x] **Step 3:** `nix develop -c cargo clippy -q --workspace --all-targets -- -D warnings 2>&1 | tail -3` → clean (other test targets that `mod common;` must not warn about unused functions: follow the file's existing `#![allow(dead_code)]` convention if there is one, else add it to `drive.rs` with its reason).
+- [x] **Step 4: Commit** `refactor(tests): move the gesture drivers the CPU suite shares into common` (move-only commit).
 
 ### Task 2: The CPU probe
 
@@ -73,7 +73,7 @@
 
 Burst rule (not determined by the signature): between two consecutive samples, the interval is *busy* when the run time grew by at least half the wall time between them. A burst is a maximal run of consecutive busy intervals; its length is the run time accumulated over them. One isolated busy interval is a burst too.
 
-- [ ] **Step 1: Write the failing tests** in a new non-ignored target `crates/alpheus-daemon/tests/cpu_probe.rs` (`mod common;`), since a `common` module's tests would run in every target:
+- [x] **Step 1: Write the failing tests** in a new non-ignored target `crates/alpheus-daemon/tests/cpu_probe.rs` (`mod common;`), since a `common` module's tests would run in every target:
 
 ```rust
 #[test] fn longest_burst_of_a_steady_spin() {
@@ -99,10 +99,10 @@ Burst rule (not determined by the signature): between two consecutive samples, t
 }
 ```
 
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon --test cpu_probe 2>&1 | tail -5` → FAIL (functions not defined).
-- [ ] **Step 3:** Implement the interfaces above. The sampler thread uses `Instant` for elapsed time (never assumes the sleep was exactly 5 ms) and keeps per-TID sample vectors (a TID seen late starts its own series).
-- [ ] **Step 4:** Same command → PASS. Mutation that must bite: change the busy threshold from 1/2 to 0 → `longest_burst_ignores_idle_wall_time` fails; revert.
-- [ ] **Step 5: Commit** `test(cpu): a schedstat probe and a 5 ms burst sampler for the harness`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon --test cpu_probe 2>&1 | tail -5` → FAIL (functions not defined).
+- [x] **Step 3:** Implement the interfaces above. The sampler thread uses `Instant` for elapsed time (never assumes the sleep was exactly 5 ms) and keeps per-TID sample vectors (a TID seen late starts its own series).
+- [x] **Step 4:** Same command → PASS. Mutation that must bite: change the busy threshold from 1/2 to 0 → `longest_burst_ignores_idle_wall_time` fails; revert.
+- [x] **Step 5: Commit** `test(cpu): a schedstat probe and a 5 ms burst sampler for the harness`.
 
 ### Task 3: The `cpu` target, gestures 1 (start) and 4 (theme change)
 
@@ -113,19 +113,19 @@ Burst rule (not determined by the signature): between two consecutive samples, t
 - Consumes: `common::cpu::{Sampler, Gesture, SPIKE}`, `common::drive::start`.
 - Produces: in `cpu.rs`, `fn report(what: &str, g: &Gesture)` (one `eprintln!` line `cpu <what>: total X.X ms, burst Y.Y ms, threads N`, the format every later gesture uses and Task 11 greps), and `fn check(what: &str, g: &Gesture, total_max: Duration)` asserting `g.cpu <= total_max` and `g.burst <= SPIKE` with messages that give both figures and the rerun rule. Also `const KNOWN_SPIKES: &[(&str, Duration)]` (empty now): a gesture listed there is asserted against its recorded burst + 20 % instead of `SPIKE`, so a known defect cannot grow while the hunt removes it; Lot 5 empties it.
 
-- [ ] **Step 1: Tests** `startup_cpu_on_three_outputs` (sampler started on the daemon's PID right after spawn; stopped once `bar placed on HEADLESS-3` is logged — `drive::start` needs a variant that returns before waiting, or the sampler starts from the `Daemon` returned by `start_daemon_with` before the wait: implementer picks, says which) and `theme_change_repaints_three_outputs_cpu` (3 outputs, rest 2 s, sampler, `write_atomically(... "theme = \"gruvbox\"...")`, wait for `theme reloaded: gruvbox, dark`, 500 ms settle, stop). Budget constants start at `Duration::MAX` with a `// set in Task 11` comment; the burst check is live.
-- [ ] **Step 2:** `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --ignored --test-threads=1 2>&1 | tail -8` → both run and print their `cpu` line (a burst over `SPIKE` fails: record the figure, add the gesture to `KNOWN_SPIKES` with the measured burst and a comment naming the date; that list is the hunt's input).
-- [ ] **Step 3:** `pgrep -u "$USER" -f 'sway|alpheus-demon' ` lists nothing of the test's (compare with before; never kill by pattern).
-- [ ] **Step 4: Commit** `test(cpu): a release CPU suite, daemon start and theme change`.
+- [x] **Step 1: Tests** `startup_cpu_on_three_outputs` (sampler started on the daemon's PID right after spawn; stopped once `bar placed on HEADLESS-3` is logged — `drive::start` needs a variant that returns before waiting, or the sampler starts from the `Daemon` returned by `start_daemon_with` before the wait: implementer picks, says which) and `theme_change_repaints_three_outputs_cpu` (3 outputs, rest 2 s, sampler, `write_atomically(... "theme = \"gruvbox\"...")`, wait for `theme reloaded: gruvbox, dark`, 500 ms settle, stop). Budget constants start at `Duration::MAX` with a `// set in Task 11` comment; the burst check is live.
+- [x] **Step 2:** `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --ignored --test-threads=1 2>&1 | tail -8` → both run and print their `cpu` line (a burst over `SPIKE` fails: record the figure, add the gesture to `KNOWN_SPIKES` with the measured burst and a comment naming the date; that list is the hunt's input).
+- [x] **Step 3:** `pgrep -u "$USER" -f 'sway|alpheus-demon' ` lists nothing of the test's (compare with before; never kill by pattern).
+- [x] **Step 4: Commit** `test(cpu): a release CPU suite, daemon start and theme change`.
 
 ### Task 4: Run instructions and the rerun rule
 
 **Files:**
 - Modify: `docs/measurements.md` (new `## CPU` section: method — schedstat, 5 ms sampler, `SPIKE`, factor; how to run; an empty table with one row per gesture of the spec), `AGENTS.md` (Commands: the `cpu` suite's command at `nice -n 19`; the three-rerun `--exact` rule extended to CPU budgets), `docs/features/README.md` only if it lists the suites.
 
-- [ ] **Step 1:** Write the sections; the command is `nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1`.
-- [ ] **Step 2:** `git diff --stat` shows only these files; `AGENTS.md`'s uncommitted "Token economy" hunk of the owner is NOT staged with this commit (stage with `git add -p` or after the owner committed it; ask if it is still uncommitted).
-- [ ] **Step 3: Commit** `docs(cpu): how the CPU suite measures and runs`.
+- [x] **Step 1:** Write the sections; the command is `nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1`.
+- [x] **Step 2:** `git diff --stat` shows only these files; `AGENTS.md`'s uncommitted "Token economy" hunk of the owner is NOT staged with this commit (stage with `git add -p` or after the owner committed it; ask if it is still uncommitted).
+- [x] **Step 3: Commit** `docs(cpu): how the CPU suite measures and runs`.
 
 - [ ] Lot 2 : launcher, volume burst, notifications, hotplug (Tasks 5–8)
 
