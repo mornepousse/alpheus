@@ -37,8 +37,8 @@ const SETTLE: Duration = Duration::from_millis(1500);
 const FRAME_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Budgets of the total CPU of each gesture.
-const OPEN_MAX: Duration = Duration::MAX; // set in Task 11
-const TAB_WALK_MAX: Duration = Duration::MAX; // set in Task 11
+const OPEN_MAX: Duration = Duration::from_millis(23); // median 2.3 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const TAB_WALK_MAX: Duration = Duration::from_millis(23); // median 2.5 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
 
 /// Gestures whose burst is over `SPIKE` today, with the burst measured: asserted against that
 /// figure plus 20 % instead, so a known defect cannot grow while the hunt removes it.

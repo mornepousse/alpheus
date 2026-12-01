@@ -4,11 +4,11 @@ use common::drive::{setter_alive, setter_pids, wallpaper_mem_setup};
 use common::{Backend, launcher};
 use std::time::Instant;
 
-/// Total CPU of the Super+X panel opening (40 user entries, 16 states). Set in Task 11.
-const SUPER_X_OPEN_CPU_MAX: Duration = Duration::MAX; // set in Task 11
+/// Total CPU of the Super+X panel opening (40 user entries, 16 states).
+const SUPER_X_OPEN_CPU_MAX: Duration = Duration::from_millis(37); // median 16.8 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
 
-/// Total CPU of the daemon over one wallpaper change. Set in Task 11.
-const WALLPAPER_CHANGE_CPU_MAX: Duration = Duration::MAX; // set in Task 11
+/// Total CPU of the daemon over one wallpaper change.
+const WALLPAPER_CHANGE_CPU_MAX: Duration = Duration::from_millis(21); // median 0.6 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
 
 /// The Super+X panel (`--tools`) with every built-in, 40 user entries and 16 states, opened to its
 /// "launcher shown on" line. The states are read on a thread after the open and logged when done:

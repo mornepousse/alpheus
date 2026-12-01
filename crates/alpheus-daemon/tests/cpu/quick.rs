@@ -4,11 +4,11 @@ use common::drive::{fake_backlight, forty_networks, start, wifi_bar};
 use common::{FakeNetworkManager, PrivateBus, PwDump, UUID_HOME, fake_stdin_recorder, launcher};
 use std::time::Instant;
 
-/// Total CPU of the quick panel opening at its first row. Set in Task 11.
-const QUICK_OPEN_CPU_MAX: Duration = Duration::MAX; // set in Task 11
+/// Total CPU of the quick panel opening at its first row.
+const QUICK_OPEN_CPU_MAX: Duration = Duration::from_millis(22); // median 2 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
 
-/// Total CPU of the panel opening on the Wi-Fi detail with 40 access points. Set in Task 11.
-const WIFI_DETAIL_CPU_MAX: Duration = Duration::MAX; // set in Task 11
+/// Total CPU of the panel opening on the Wi-Fi detail with 40 access points.
+const WIFI_DETAIL_CPU_MAX: Duration = Duration::from_millis(25); // median 4.5 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
 
 /// The saved profiles the fake NetworkManager has listed so far: the panel's VPN row and the
 /// Wi-Fi detail each list them once per open (`drive::detail_read`).

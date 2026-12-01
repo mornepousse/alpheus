@@ -1179,3 +1179,36 @@ X230t (i5-3320M, its own clone, test binary built there, isolated harness) and o
 that matters, is only 1.1 times slower on the X230t (it is mostly waiting and memory, not
 arithmetic). On the X230t the start's burst (7.2-10.1 ms) is under one 16 ms frame. Lot 6 measures
 every gesture before the factor is final.
+
+### CPU budgets (2026-12-01)
+
+Three back-to-back release runs of each suite on pc-simu (Ryzen 9 5900X, isolated harness, `nice -n
+19`, under the memory lock), the commit that adds these budgets. Median,
+then range, in ms. The budget is `max(2 x median, median + 20 ms)` of the total, rounded up to the
+ms; it catches a doubling, not noise. No gesture has a median burst over `SPIKE` except the Super+X
+panel (median 8.1 here, 7.3 over twelve earlier runs), already in `KNOWN_SPIKES`, as is the start
+(median burst 6.5, under the line but recorded because one run in the first twelve crossed it).
+
+| Gesture | Total | Burst | Wait | Budget |
+|---|---|---|---|---|
+| Daemon start, 3 outputs | 8.5 (8.2-8.8) | 6.5 (6.5-7.7) | - | 29 |
+| Theme change, 3 outputs | 0.3 (0.3-0.3) | 0.0 | - | 21 |
+| Launcher: open 2,000 lines | 3.5 (3.3-3.5) | 2.9 (2.7-3.0) | 3.2 | 24 |
+| Launcher: typing `entry-1999` | 7.2 (7.0-7.9) | 2.6 (2.5-3.1) | - | 28 |
+| `alpheus-launch --dmenu` client | 0.8 (0.8-0.8) | 0.8 | 3.3 (3.3-3.4) | 21 |
+| Launcher: `:smile` emoji typing | 6.3 (6.2-6.4) | 3.0 (2.8-3.2) | - | 27 |
+| Volume key held, daemon | 4.4 (4.2-4.6) | 0.0 (0.0-0.7) | 1.1 (1.1-1.4) | 25 |
+| Volume key held, fake `pw-dump` | 0.2 (0.2-0.2) | 0.0 | - | 21 |
+| Output plugged | 0.6 (0.5-0.6) | 0.0 | 6.3 (6.1-7.2) | 21 |
+| Output unplugged | 0.2 (0.2-0.3) | 0.0 | 2.5 (2.3-2.9) | 21 |
+| Twenty notifications | 7.6 (7.5-7.8) | 0.9 (0.7-1.0) | 1.4 (1.4-2.6) | 28 |
+| Quick panel open | 2.0 (2.0-2.1) | 1.7 (1.3-1.8) | 0.5 (0.4-0.5) | 22 |
+| Wi-Fi detail, 40 access points | 4.5 (4.4-4.6) | 1.0 (1.0-1.2) | 6.7 (6.7-6.9) | 25 |
+| Super+X panel open | 16.8 (16.6-16.9) | 8.1 (7.4-9.7) | 8.7 | 37 |
+| Wallpaper change, fake setter | 0.6 (0.6-0.6) | 0.6 (0.0-0.6) | 2.2 (2.2-2.3) | 21 |
+| Control center TUI, first frame | 2.3 (2.3-2.4) | 1.7 (1.1-1.8) | 2.9 | 23 |
+| Control center TUI, Tab walk | 2.5 (2.4-2.5) | 0.0 | 7.7 (7.6-7.7) | 23 |
+
+Each budget was proven to bite on a scratch copy of the tree (never committed): a 15 ms spin in
+the theme reload handler fails the theme test on its burst, and 85 pieces of 0.3 ms spin with a
+1 ms sleep between (a burst under `SPIKE`, a total of 25.9 ms) fails it on its total.

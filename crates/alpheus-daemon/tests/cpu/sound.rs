@@ -3,12 +3,12 @@ use common::drive::OSD_BAR;
 use common::{AG06_SINK, pw_dump_send, volume_delta, wait_for_pid_file};
 use std::time::Instant;
 
-/// Total CPU of the daemon over a held volume key (30 deltas). Set in Task 11.
-const VOLUME_DAEMON_CPU_MAX: Duration = Duration::MAX; // set in Task 11
+/// Total CPU of the daemon over a held volume key (30 deltas).
+const VOLUME_DAEMON_CPU_MAX: Duration = Duration::from_millis(25); // median 4.4 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
 
 /// Total CPU of the fake `pw-dump` over the same: a `cat` on a pipe, the stand-in for PipeWire's
-/// own side, kept to see the pipe's cost. Set in Task 11.
-const VOLUME_PW_DUMP_CPU_MAX: Duration = Duration::MAX; // set in Task 11
+/// own side, kept to see the pipe's cost.
+const VOLUME_PW_DUMP_CPU_MAX: Duration = Duration::from_millis(21); // median 0.2 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
 
 const KEY_REPEAT: Duration = Duration::from_millis(33);
 

@@ -4,11 +4,11 @@ use common::displays::outputs_snapshot;
 use common::drive::hotplug_profiles;
 use std::time::Instant;
 
-/// Total CPU of one output plugged, its profile applied. Set in Task 11.
-const PLUG_CPU_MAX: Duration = Duration::MAX; // set in Task 11
+/// Total CPU of one output plugged, its profile applied.
+const PLUG_CPU_MAX: Duration = Duration::from_millis(21); // median 0.6 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
 
-/// Total CPU of the same output unplugged. Set in Task 11.
-const UNPLUG_CPU_MAX: Duration = Duration::MAX; // set in Task 11
+/// Total CPU of the same output unplugged.
+const UNPLUG_CPU_MAX: Duration = Duration::from_millis(21); // median 0.2 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
 
 /// After the log line: the profile is applied once the 500 ms debounce ends (`control::DEBOUNCE`),
 /// and nothing is logged for it, so the settle must outlast it. The debounce is armed on the
