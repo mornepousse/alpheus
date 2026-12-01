@@ -44,7 +44,7 @@ pub struct FakeExecutor {
 /// What a fake child's `exit_fd` answers.
 #[derive(Default, Clone, Copy, PartialEq)]
 enum ExitFds {
-    /// None, as before the surface needed one.
+    /// None (a child with no exit descriptor).
     #[default]
     Absent,
     /// A descriptor that never becomes readable (an eventfd nobody writes).

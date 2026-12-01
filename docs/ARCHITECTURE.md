@@ -101,7 +101,7 @@ outright read the comments too — and fails on a forbidden pattern.
 
 ## Crates
 
-One Cargo workspace, seven crates:
+One Cargo workspace, six crates:
 
 | Crate | What it is | Does not depend on |
 |---|---|---|

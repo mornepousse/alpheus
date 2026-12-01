@@ -1,6 +1,6 @@
 # Command lines
 
-alpheus ships four programs. This page lists every option and exit code, as
+alpheus ships three programs. This page lists every option and exit code, as
 read from their parsers.
 
 ## `alpheus` (the control center)
