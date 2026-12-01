@@ -1142,11 +1142,16 @@ yet):
 | # | Gesture | Total (ms) | Burst (ms) | Date |
 |---|---|---|---|---|
 | 1 | Daemon start, 3 outputs | 8.1-8.9 | 6.3-8.6 (over `SPIKE`, in `KNOWN_SPIKES`) | 2026-12-01 |
-| 2 | Launcher: open, typing on 2,000 lines, `:` emoji | - | - | |
-| 3 | Volume key held, OSD shown | - | - | |
+| 2 | Launcher: open 2,000 lines (wait 3.2-3.4 ms) | 3.3-3.7 (median 3.3) | 2.5-2.9 | 2026-12-01 |
+|   | Launcher: typing `entry-1999` | 6.8-7.5 (median 7.3) | 2.6-3.0 | 2026-12-01 |
+|   | `alpheus-launch --dmenu` client, 2,000 lines | 0.7-0.8 (median 0.7) | 0.7-0.8 | 2026-12-01 |
+|   | Launcher: `:smile` emoji typing | 6.2-6.4 (median 6.3) | 2.5-3.0 | 2026-12-01 |
+| 3 | Volume key held, daemon (wait 1.1-1.4 ms) | 4.2-4.6 (median 4.3) | 0.0-0.6 | 2026-12-01 |
+|   | Volume key held, fake `pw-dump` | 0.2 | 0.0 | 2026-12-01 |
 | 4 | Theme change, 3 outputs | 0.3-0.4 | 0.0 (none over 0.5 ms) | 2026-12-01 |
-| 5 | Output plugged and unplugged | - | - | |
-| 6 | Burst of 20 notifications | - | - | |
+| 5 | Output plugged (wait 6.1-6.5 ms) | 0.5-0.6 (median 0.5) | 0.0 | 2026-12-01 |
+|   | Output unplugged (wait 2.6-3.1 ms) | 0.2-0.3 (median 0.3) | 0.0 | 2026-12-01 |
+| 6 | Burst of 20 notifications (wait 1.4 ms) | 7.6-8.0 (median 7.9) | 0.9-1.2 | 2026-12-01 |
 | 7 | Quick settings, Wi-Fi detail, 40 access points | - | - | |
 | 8 | Super+X panel and the TUI, open | - | - | |
 | 9 | Wallpaper change, 4K image | - | - | |
