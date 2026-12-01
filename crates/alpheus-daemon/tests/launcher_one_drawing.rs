@@ -31,6 +31,16 @@ fn the_launcher_box_has_one_drawing() {
     }
     let render = body(&view, "pub fn render(");
     assert!(render.contains("panel::launcher_render(l, b)"), "{render}");
+    // The list view's rows are the Tools mode's alone: `drawn` is every mode but Tools, its branch
+    // returns the panel's sheet, so a list path for another mode would have to sit before it.
+    let panel = code(&std::fs::read_to_string(view_dir().join("panel/launcher.rs")).unwrap());
+    assert!(body(&panel, "pub(in crate::launcher::view) fn drawn(").contains("l.mode != Mode::Tools"), "`drawn` is every mode but Tools");
+    let drawn = render.find("panel::launcher_drawn(l)").expect("the panel's branch");
+    for list in ["result_row(", "tools_chip("] {
+        assert_eq!(render.matches(list).count(), 1, "one list path in render: {render}");
+        assert!(render.find(list) > Some(drawn), "{list} is drawn before the panel's branch, for a launcher mode: {render}");
+    }
+    assert_eq!(render.matches("return ").count(), 3, "the Tools panel, the binds, the launcher's panel: no fourth drawing path: {render}");
     assert!(!render.contains("Edge::"), "render takes its edge from `edge`, the one `box_frame` reads: {render}");
     assert!(!render.contains("preview_lines") && !render.contains("capped_wrap"), "no preview pane: {render}");
     assert!(body(&view, "pub fn edge(").contains("Edge::Shapes"), "every launcher box is drawn in shapes");
