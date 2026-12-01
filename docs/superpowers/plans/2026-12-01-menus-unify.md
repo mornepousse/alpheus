@@ -364,7 +364,7 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 - Owner (2026-12-01): footer verbs per source kept (`⏎ Focus/Run/Copy/Search/Quit`); a command row says `command`, its path only in the card (no stat per row per frame). `Tint::Hue(Hue::Green)` stands for the plan's `Tint::Ok`.
 - Moved to Lot 6 Task 17 (owner): collapse the blank tab row of one-mode panels; match marks for the visible page, computed at rank time and on scroll.
 
-## - [ ] Lot 6 : one drawing left, the box sized like the panel
+## - [x] Lot 6 : one drawing left, the box sized like the panel
 
 ### Task 17: the launcher's box sized at open; `rows` becomes a cap on results
 
@@ -394,6 +394,13 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 - [ ] **Step 1:** On pc-simu, base `main` built in its own target dir, back to back: the memory suite's launcher-open test(s) (`--test memory -- --list | grep launcher`), three runs each; report PSS and anonymous deltas.
 - [ ] **Step 2:** Any growth stated and justified in the commit body.
 - [ ] **Step 3:** Commit `docs(launcher): the panel view measured, its screenshot retaken`.
+
+**Lot 6 notes (done 2026-12-01, branch `feat/menus-unify-lot5` `0791af01..98311ad2`, merged as `1e74a2e2`; reviewed once, fixes applied):**
+- Every launcher mode opens in the panel's box; `rows` caps the results; one-mode menus lose the tab row; match marks for the visible page only (`Launcher::row_marks`); the pane keeps at least one line on a tiny output. The box keeps the panel's height when `rows` caps the list (owner, 2026-12-01).
+- The list view is deleted; Mod+Space's `/` Tools jump keeps a list (decision "Mod+Space never shows the panel") drawn in the panel's frame, `edge()` is Shapes for every launcher box (owner). Tool rows in All carry their Tools glyph as a tile (owner); a root tool with no category says `tool`.
+- `the_launcher_box_has_one_drawing` lives in `tests/launcher_one_drawing.rs` (`guardrails.rs` at its ceiling). `view/tests.rs` 1919 → 1547 (still above the 1500 rule, only goes down); new `view/list_tests.rs`.
+- Task 19: open PSS +1.0..1.4 MB against main (the box's shm buffers, about four times the pixels), open latency 1.6-2.2 ms against 1.0-1.1, nothing grows over 50 cycles. Missing runs moved to Task 22's pass. Screenshot `docs/images/launcher.png` retaken on harness fixtures.
+- The merge resolution added `pid: None` to two fixtures and joined one comment in `view/tests.rs` to stay at 1547.
 
 ## - [ ] Lot 7 : `alpheus-surface` goes, the docs follow
 
