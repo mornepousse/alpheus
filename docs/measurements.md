@@ -1029,3 +1029,69 @@ memory against 64). The base's `tools_pss_open_and_closed` and `quick_pss_idle_o
 1 040 / 1 040 / 1 044, 1 036 / 1 040 / 1 044 KB) and 3 of 3 on the base: flakes, none repeats. Wake-ups at rest after a recording
 read 2 on both branch runs and 0 on both base runs, and after a capture 0 on both branch runs against 2 and 0:
 the whole-daemon count of two tests with no minute guard, within their own bound (4), the loop thread silent.
+
+## The menus plan, Tasks 19 and 22: the managed window against the surface box, and the daemon
+
+Back to back on pc-simu (reached through `pc-simu-vpn`), release, `--include-ignored --exact --test-threads=1`
+under `flock -o`, three runs each, medians below. Base: `main` at `a0655b54`; head: `feat/menus-unify` at
+`da44ff1b` (Lots 1 to 7 up to Task 21); each side in its own worktree and target directory. The harness
+points `proc_dir` (and the other roots) into the test's own temporary runtime directory, never the real
+`/proc`.
+
+**The resident daemon (Task 22, and Task 19's leftovers).** Ran: `startup_tray::pss_under_budget_and_stable`,
+`startup_tray::startup_pss_per_source`, `startup_tray::at_rest_no_wakeups_after_a_launcher_cycle`,
+`failed_clip::clipboard_launcher_open_and_closed`. All passed on both sides, three of three (the third
+`--exact` run of `startup_pss_per_source` on head included).
+
+| Measure (KB unless noted) | base | head | delta |
+|---|---|---|---|
+| Default bar at start, PSS | 10 749 | 10 773 | +24 |
+| After warm-up, PSS | 12 023 | 12 127 | +104 |
+| After 8 250 events and 5 plug cycles, PSS | 12 053 | 12 142 | +89 |
+| Per source, "bar only", PSS / `Pss_Anon` | 9 019 / 1 000 | 9 096 / 1 008 | +77 / +8 |
+| Per source, "everything", PSS / `Pss_Anon` | 10 276 / 1 132 | 10 307 / 1 140 | +31 / +8 |
+| Per source, "+ wallpaper", PSS / `Pss_Anon` | 10 275 / 1 136 | 10 393 / 1 148 | +118 / +12 |
+| Wake-ups at rest after a launcher cycle (5 s), threads | 0 (2 / 0 / 0), 5 | 0 (0 / 0 / 0), 5 | none, none |
+| Clipboard launcher, closed, PSS | 10 106 | 10 291 | +185 |
+| Clipboard launcher, open on 50 entries, PSS | 11 115 | 13 527 | +2 412 |
+| Clipboard launcher, closed again, PSS | 10 114 | 10 319 | +205 |
+| Clipboard launcher, anonymous warmed closed / closed again | 1 300 / 1 308 | 1 332 / 1 356 | +32 / +48 |
+
+The resident daemon grows slightly against base: about +0.1 MB PSS after warm-up and +8 to +12 KB of
+anonymous memory, on all three runs of each side, and within the budgets (start under 15 MB, steady under
+30 MB). The anonymous memory, the heap the program keeps, grows by at most 12 KB; the PSS step is the file-backed
+pages of a bigger binary (the unified drawing and the managed-window control code are linked in). Stable
+over time: the 8 250-event run ends +15 KB over its warm-up, as on base (+30). The clipboard launcher open on
+50 entries costs +2.4 MB more than on base and gives it all back on close (closed again +205 KB over base,
+the same gap as closed): this is the transient cost of the one drawing (the launcher's list painted through the
+shared path), not a leak (anonymous after four cycles +24 / +28 / -4 KB on head, +8 / +8 / -116 on base). Whether
+a 2.4 MB transient on an open clipboard list is acceptable is the owner's call: it is reported, not decided here.
+
+**The control center (Task 22).** The old surface box is the base's `center_surface_pss_open_walk_close`
+(`alpheus-surface`, headless sway, a Wayland box with its own painter); the managed terminal is the program
+as the daemon's window runs it, `alpheus --managed <token>` in a pty (`crates/alpheus/tests/memory.rs`), the
+figures of the program without the terminal emulator's own memory (`foot` is a separate process, not in them).
+The base's `alpheus` in a pty is the same program without `--managed`.
+
+| Measure (KB) | surface box, base | `alpheus` in a pty, base | managed `alpheus`, head |
+|---|---|---|---|
+| PSS at start | 8 997 | 3 337 | 3 221 |
+| PSS after every tab visited | 9 775 | 3 493 | 3 509 |
+| PSS after 20 more cycles | 9 869 | 3 597 | 3 609 |
+| `Pss_Anon` at start / tabs / cycles | 1 120 / 1 556 / 1 672 | 712 / 868 / 972 | 712 / 872 / 972 |
+| Peak RSS | 13 884 | 5 444 | 5 456 |
+
+The managed window's program costs 3.5 MB of PSS against 9.8 MB for the surface box (-6.3 MB, the Wayland
+connection, the font shaper and the painter are not in it), the same as the program run by hand (+12 KB peak,
++0 anonymous after the cycles); the terminal emulator that hosts it is not counted here and is the cost to add
+when the window is open. Runs on head: 3 183 / 3 221 / 3 225 at start (the test's three
+measured runs; two more earlier runs failed for the reason below).
+
+A bug of Task 20's test, found here: `crates/alpheus/tests/memory.rs` starts the head program with
+`--managed memory-1`, but `center_control::token_ok` only accepts `<digits>-<digits>`; the program exits with
+"--managed expects the daemon's token", so `the_control_center_stays_light_through_every_tab` fails on head with
+"the control center never drew". The figures above come from the remote worktree with the token changed to
+`1-1` (not committed, nothing else changed): the test needs that one-word fix in the branch.
+
+The surface box's first run failed for a missing `alpheus-surface` release build on the base (the test refuses a
+stale binary): built, then three runs (8 997 / 8 975 / 8 997 KB at open). Nothing was left unrun.
