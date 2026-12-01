@@ -13,6 +13,10 @@ use std::time::{Duration, Instant};
 
 const DELAY: Duration = Duration::from_secs(10);
 
+/// The bar with the OSD: the volume module (the sound source either way). A 5 s timeout, so the
+/// pill is still up when its PSS is read.
+pub const OSD_BAR: &str = "modules = [\"workspaces\", \"window\", \"volume\", \"osd\", \"clock\"]\n[osd]\ntimeout_ms = 5000\n";
+
 pub fn start(
     name: &str,
     outputs: u32,
