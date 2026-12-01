@@ -112,6 +112,32 @@ impl External {
             External::Bluetooth => "Pair a device",
         }
     }
+
+    /// The word of `--tool <name>` and of the `center` request's `tool=`.
+    pub fn slug(self) -> &'static str {
+        match self {
+            External::Mixer => "mixer",
+            External::Network => "network",
+            External::Bluetooth => "bluetooth",
+        }
+    }
+
+    /// Every tool `--tool` names.
+    pub const ALL: [External; 3] = [External::Mixer, External::Network, External::Bluetooth];
+
+    /// The tool named `name` (its `slug`), case ignored.
+    pub fn from_slug(name: &str) -> Option<External> {
+        External::ALL.into_iter().find(|e| e.slug().eq_ignore_ascii_case(name.trim()))
+    }
+
+    /// The tab the tool belongs to: where the control center stands while it runs.
+    pub fn tab(self) -> Tab {
+        match self {
+            External::Mixer => Tab::Sound,
+            External::Network => Tab::Network,
+            External::Bluetooth => Tab::Bluetooth,
+        }
+    }
 }
 
 /// Business effect, triggered by a key, the mouse or the palette.

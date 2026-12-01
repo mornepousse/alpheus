@@ -1,7 +1,7 @@
 //! The `alpheus` program: reads the command line (`alpheus [--terminal] [--tab <name>] [--preset
-//! <slug>]`), runs the terminal control center, or execs `alpheus-surface` when it has no TTY. A
-//! bad option prints a message and exits with code 2; everything else is in the library
-//! (`app::run`, `mode`).
+//! <slug> | --tool <name>]`) and runs the terminal control center, or, without a TTY, asks the
+//! daemon for its managed window (`center`). A bad option prints a message and exits with code 2;
+//! everything else is in the library (`app::run`, `mode`).
 //!
 //! Never:
 //! - do anything else: a bad option is a message and exit code 2, and everything that could fail
@@ -9,16 +9,23 @@
 //!
 //! See: docs/cli.md (the options and the exit codes), docs/features/control-center.md.
 
-use alpheus::mode::{Mode, choose, parse_cli, surface_path};
-use alpheus_common::fallback::{Fallback, has_terminal, on_failure};
+use alpheus::mode::{Cli, Mode, Outcome, alone_argv, ask_of, choose, outcome, parse_cli};
+use alpheus_common::config::terminals::launcher_terminals;
+use alpheus_common::fallback::has_terminal;
+use alpheus_common::launcher_ipc::{Request, exchange, socket_path};
+use alpheus_common::paths::{config_dir, runtime_dir};
 use std::os::unix::process::CommandExt;
+use std::time::Duration;
+
+/// How long the daemon has to answer: it only starts a window or writes a line.
+const ANSWER: Duration = Duration::from_secs(2);
 
 fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match parse_cli(&args) {
         Ok(cli) => match choose(has_terminal(), &cli) {
             Mode::Terminal => alpheus::app::run::run(cli.options),
-            Mode::Surface => surface(&cli, &args),
+            Mode::Ask => ask(&cli, &args),
         },
         Err(m) => {
             eprintln!("alpheus: {m}");
@@ -27,20 +34,22 @@ fn main() -> std::io::Result<()> {
     }
 }
 
-/// Replace this process by `alpheus-surface` (same PID, same process group), the arguments passed
-/// through. Only a failed exec returns here.
-fn surface(cli: &alpheus::mode::Cli, args: &[String]) -> std::io::Result<()> {
-    let Ok(me) = std::env::current_exe() else { return unavailable(cli) };
-    let _ = std::process::Command::new(surface_path(&me)).args(args).exec();
-    unavailable(cli)
-}
-
-fn unavailable(cli: &alpheus::mode::Cli) -> std::io::Result<()> {
-    match on_failure(has_terminal()) {
-        Fallback::Terminal => alpheus::app::run::run(cli.options),
-        Fallback::Message => {
-            // Fixed words: neither a path nor the system's text.
-            eprintln!("alpheus: the control center surface is not available");
+/// Asks the daemon for the window; without a daemon, opens the user's terminal on `alpheus
+/// --terminal` itself (this process becomes it: same PID, same process group).
+fn ask(cli: &Cli, args: &[String]) -> std::io::Result<()> {
+    let request = Request::Center(ask_of(&cli.options));
+    match outcome(exchange(&socket_path(&runtime_dir()), &request, ANSWER)) {
+        Outcome::Done => Ok(()),
+        Outcome::Alone => {
+            let (terminals, _) = launcher_terminals(&config_dir().join("launcher.toml"));
+            let argv = alone_argv(&terminals, args);
+            // Only a failed exec returns. Fixed words: neither the program nor the system's text.
+            let _ = std::process::Command::new(&argv[0]).args(&argv[1..]).exec();
+            eprintln!("alpheus: no terminal to open the control center in");
+            std::process::exit(1);
+        }
+        Outcome::Failed => {
+            eprintln!("alpheus: the daemon did not open the control center");
             std::process::exit(1);
         }
     }

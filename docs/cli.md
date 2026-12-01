@@ -6,29 +6,32 @@ read from their parsers.
 ## `alpheus` (the control center)
 
 ```
-alpheus [--terminal] [--tab <name>] [--preset <slug>]
+alpheus [--terminal] [--tab <name>] [--preset <slug> | --tool <name>]
 alpheus [--tab=<name>]
 alpheus --tab diagnostics --preset <slug>
+alpheus --tool network
 ```
 
 Opens the control center on the Home tab unless told otherwise. **Which version runs** depends on
 the terminal, never on the environment: when standard input and standard output are both a TTY
 **and** the process has a controlling terminal (`/dev/tty` opens: a terminal, or an SSH session,
-whatever `WAYLAND_DISPLAY` says), the terminal version runs in it; otherwise (started from a
-compositor binding) it opens as a layer-shell surface. The second condition matters for a
+whatever `WAYLAND_DISPLAY` says), the control center runs in it; otherwise (started from a
+compositor binding) it asks the daemon for its **managed window** (the `center` request, see
+`alpheus-launch --center`) and exits 0 once the daemon answered. The second condition matters for a
 compositor started from a VT: its bound children inherit the VT as standard input and output but,
 on the compositors that run binds in a new session (sway, Mango, Hyprland), have no controlling
-terminal. A compositor that forks binds without a new session would still hand them its VT. `--terminal` forces the terminal
-version without a TTY.
+terminal. `--terminal` forces the control center to run here without a TTY.
 
-There are two programs, and only `alpheus` is typed or bound. `alpheus` is the terminal version and
-carries none of the surface's code. Without a terminal it replaces itself (`exec`: same PID, same process
-group) by `alpheus-surface`, installed next to it (the `PATH` is not searched), with its arguments
-(`--tab`, `--preset`). `alpheus-surface` owns the single-instance lock and the box. When the surface
-cannot start (the program is missing, no Wayland display, no layer-shell) there is no terminal to
-fall back on: `alpheus: the control center surface is not available` (or `alpheus-surface: cannot
-open the control center`) on standard error and exit code 1; with a terminal the terminal version runs
-instead.
+Without a daemon (no socket, or one that does not know the verb) `alpheus` replaces itself (`exec`)
+by the terminal of `launcher.toml`'s `terminal` running `alpheus --terminal` with the same options,
+so the control center still opens; a daemon that did not answer in time is not retried (it may have
+opened the window): `alpheus: the daemon did not open the control center` on standard error and
+exit code 1.
+
+`--tool <mixer|network|bluetooth>` runs that tool in the window at once, on its tab; it cannot go
+with `--preset`. `--managed <token>` is internal: the daemon passes the token of the window it
+started, and only a process started with it serves the window's control socket.
+
 `<name>` is one of `home`, `sound`, `network`, `bluetooth`, `power`,
 `displays`, `appearance`, `diagnostics` (`theme` is accepted for `appearance`
 and `diag` for `diagnostics`; case is ignored). The tabs are also reached with
@@ -41,9 +44,9 @@ There is no `--help`; the usage appears in the error text.
 | Exit code | Meaning |
 |---|---|
 | 0 | ended with `q`, or stopped cleanly by SIGTERM/SIGHUP |
-| 1 | a terminal I/O error, or the surface chosen with no Wayland layer-shell |
+| 1 | a terminal I/O error, or the daemon that did not open the window |
 | 128 + signal | a stop signal the loop did not honour within 0.3 s (e.g. a closed terminal) |
-| 2 | an unknown option, a missing `--tab` or `--preset` value, an unknown tab or preset name, or a preset without `--tab diagnostics` (message on standard error) |
+| 2 | an unknown option, a missing `--tab`, `--preset`, `--tool` or `--managed` value, an unknown tab, preset or tool name, a bad token, a preset without `--tab diagnostics`, or `--tool` with `--preset` (message on standard error) |
 
 Configuration: `~/.config/alpheus/config.toml`, see the
 [configuration reference](configuration.md).
