@@ -1098,3 +1098,53 @@ A bug of Task 20's test, found here: `crates/alpheus/tests/memory.rs` starts the
 
 The surface box's first run failed for a missing `alpheus-surface` release build on the base (the test refuses a
 stale binary): built, then three runs (8 997 / 8 975 / 8 997 KB at open). Nothing was left unrun.
+
+## CPU
+
+What a heavy gesture costs in processor time, and the longest burst of computation inside it. A
+burst is what a person sees as a stutter, a total is only a regression guard.
+
+- **What is read.** The run time (nanoseconds on a CPU) of every thread of the measured process,
+  from `/proc/<pid>/task/*/schedstat`. Run time, never wall time: a loaded machine that deschedules
+  the daemon adds nothing. A child that exited during the gesture is read from the parent's
+  `cutime` and `cstime` (clock ticks, 10 ms).
+- **The sampler.** A test thread (`crates/alpheus-daemon/tests/common/cpu.rs`) reads every thread
+  every 5 ms. An interval is busy when the thread's run time grew by at least half of the wall time
+  between the two reads; a burst is a run of busy intervals and its length the run time over them.
+  A burst under about 2.5 ms never fills half an interval and is not seen, which is far under the
+  limit. A thread that exits during the gesture keeps its run time up to its last read (at most
+  5 ms are lost); a thread born during it counts from zero.
+- **`SPIKE`.** One 60 Hz frame (16 ms) on the X230t, divided by `X230T_FACTOR` to be read on
+  pc-simu: 4 ms with the provisional factor 4 (Ryzen 9 5900X against an i5-3320M, one thread). The
+  factor stays provisional until the X230t itself is measured. A gesture whose burst is over the
+  line fails, unless it is listed in `KNOWN_SPIKES` with the burst recorded (a ceiling of that
+  figure plus 20 %): the list is the input of the hunt and shrinks to empty.
+- **Total CPU** of a gesture is budgeted at `max(2 x median, median + 20 ms)` of three release
+  runs on pc-simu, the reason written next to the constant.
+- **Run it** (release only, headless, heavy: `nice -n 19`, alone, under the memory suite's lock on
+  pc-simu):
+
+  ```sh
+  nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1
+  ```
+
+  Each test prints one line, `cpu <gesture>: total X ms, burst Y ms, threads N`
+  (`--nocapture`). A failing test is rerun alone, three times, with `--exact`
+  (`--exact startup_theme::startup_cpu_on_three_outputs`); only a failure that repeats is a
+  regression.
+
+Measured on pc-simu, release, one row per gesture of the CPU spikes spec (a dash: not measured
+yet):
+
+| # | Gesture | Total (ms) | Burst (ms) | Date |
+|---|---|---|---|---|
+| 1 | Daemon start, 3 outputs | - | - | |
+| 2 | Launcher: open, typing on 2,000 lines, `:` emoji | - | - | |
+| 3 | Volume key held, OSD shown | - | - | |
+| 4 | Theme change, 3 outputs | - | - | |
+| 5 | Output plugged and unplugged | - | - | |
+| 6 | Burst of 20 notifications | - | - | |
+| 7 | Quick settings, Wi-Fi detail, 40 access points | - | - | |
+| 8 | Super+X panel and the TUI, open | - | - | |
+| 9 | Wallpaper change, 4K image | - | - | |
+| 10 | hyprlock, lock and unlock | - | - | |

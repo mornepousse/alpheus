@@ -33,15 +33,16 @@ nix develop -c cargo clippy --workspace --all-targets -- -D warnings
 nix develop -c cargo test --workspace
 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored
 nix develop -c cargo test -q --release -p alpheus-daemon --test memory -- --include-ignored --test-threads=1
+nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1
 nix build .#alpheus-demon .#alpheus .#alpheus-launch
 nix flake check
 ```
 
 - The headless suite starts a disposable sway through `crates/alpheus-daemon/tests/common`; the
-  memory suite refuses debug builds. Both are heavy: run them at `nice -n 19`.
-- A total-PSS test of the memory suite that fails once is rerun alone, three times, with
-  `--exact`; only a failure that repeats is a regression. Leak bounds read anonymous memory. The
-  tests of `tests/memory/` carry their module in the path
+  memory and `cpu` suites refuse debug builds. All are heavy: run them at `nice -n 19`.
+- A total-PSS test of the memory suite, or a CPU budget or burst of the `cpu` suite, that fails once
+  is rerun alone, three times, with `--exact`; only a failure that repeats is a regression. Leak
+  bounds read anonymous memory. The tests of `tests/memory/` carry their module in the path
   (`--exact startup_tray::pss_under_budget_and_stable`); `--test memory -- --list` prints every
   path, and a plain filter still matches the bare name.
 - Measure a cost back to back against a base commit built in its own target directory
