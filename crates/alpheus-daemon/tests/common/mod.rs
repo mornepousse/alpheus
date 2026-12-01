@@ -1711,6 +1711,8 @@ impl Peer {
     }
 }
 
+pub mod drive;
+
 #[path = "../support/busctl_wire.rs"]
 pub mod busctl_wire;
 

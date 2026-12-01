@@ -467,47 +467,6 @@ fn displays_pss_after_trials() {
     assert!(cycled_own <= first_own + 128, "cycled {cycled_own} KB vs {first_own} KB without the pools: 20 trials must keep nothing");
 }
 
-/// A displays.toml placing the plugged head `Headless output <n>` (the headless backend's counter)
-/// left of HEADLESS-1 (described `first`), and HEADLESS-1 alone where that left it. The plug
-/// applies a profile, each time a real one: the plugged head is a new screen, so each plug is a
-/// new set of screens, never held back by the limit of 3 automatic applies per set per minute.
-/// The unplug brings back the same set, {HEADLESS-1}, every cycle (more than 3 a minute): its
-/// profile matches but is already shown, so it is evaluated, never sent nor counted, and nothing
-/// is logged. (A profile moving HEADLESS-1 back to the origin would be skipped from the 4th cycle
-/// of a minute, and retried only when the minute ends.) Two profiles, a real file's size: the
-/// file is read at each debounce end, so its parse's own heap peak stays out of what the cycles
-/// measure.
-fn hotplug_profiles(first: &str, n: usize) -> String {
-    format!(
-        "[[profile]]\nname = \"Alone\"\n[[profile.display]]\ndescription = \"{first}\"\nmode = \"1280x720@0\"\nplacement = {{ x = 1920, y = 0 }}\n\
-         [[profile]]\nname = \"Desk\"\n\
-         [[profile.display]]\ndescription = \"Headless output {n}\"\nmode = \"1920x1080@0\"\nplacement = {{ x = 0, y = 0 }}\n\
-         [[profile.display]]\ndescription = \"{first}\"\nmode = \"1280x720@0\"\nplacement = {{ x = 1920, y = 0 }}\n"
-    )
-}
-
-/// The `n`th hotplug cycle: one screen plugged, its profile applied, then unplugged and HEADLESS-1
-/// left alone where the profile put it (the lone profile, already shown, sends nothing). The backend's counter, in the plugged head's description, runs two ahead
-/// (HEADLESS-1 is `Headless output 1`, the first plugged one `Headless output 3`).
-fn hotplug(sway: &Sway, d: &Daemon, first: &str, n: usize) {
-    std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles(first, n + 2)).unwrap();
-    sway.command("create_output");
-    let s = snapshot_until(sway, d, |s| {
-        s.outputs.len() == 2
-            && s.trial == TrialState::None
-            && s.outputs
-                .iter()
-                .all(|o| o.active.as_ref().is_some_and(|a| (a.x, a.y) == if o.name == "HEADLESS-1" { (1920, 0) } else { (0, 0) }))
-    });
-    let plugged = s.outputs.iter().find(|o| o.name != "HEADLESS-1").expect("the plugged head").name.clone();
-    sway.command(&format!("output {plugged} unplug"));
-    snapshot_until(sway, d, |s| {
-        s.outputs.len() == 1
-            && s.trial == TrialState::None
-            && output(s, "HEADLESS-1").active.as_ref().is_some_and(|a| (a.x, a.y) == (1920, 0))
-    });
-}
-
 /// Cycles in `displays_pss_after_hotplug_cycles`: one, then the readings every `HOTPLUG_STEP` after it.
 const HOTPLUG_CYCLES: usize = 61;
 const HOTPLUG_STEP: usize = 20;
