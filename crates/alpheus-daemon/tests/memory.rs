@@ -1851,6 +1851,208 @@ fn detail_read(nm: &FakeNetworkManager, n: usize) -> bool {
 const ANON_CLOSED: u64 = 256;
 const ANON_CYCLED: u64 = 128;
 
+/// The daemon's PSS, shm pools and anonymous memory at one moment, in KB.
+#[derive(Clone, Copy)]
+struct Reading {
+    pss: u64,
+    shm: u64,
+    anon: u64,
+}
+
+impl Reading {
+    /// `pools_apart`: the anonymous memory without the shm pools (`anon_kb`), else the rollup's (`anonymous_kb`).
+    fn of(d: &Daemon, pools_apart: bool) -> Reading {
+        let (pss, shm) = d.pss_and_shm_kb();
+        Reading { pss, shm, anon: if pools_apart { anon_kb(d) } else { d.anonymous_kb() } }
+    }
+
+    /// The daemon's own PSS, without the pools.
+    fn own(&self) -> u64 {
+        self.pss - self.shm
+    }
+}
+
+/// A panel's detail under measurement: how to open and close it, and how to know that its `n`-th
+/// open has been read.
+struct Detail<'a> {
+    d: &'a Daemon,
+    toggle: &'a dyn Fn(),
+    opened: &'a dyn Fn(usize) -> bool,
+}
+
+/// What one detail's measurement says about itself.
+struct Scenario<'a> {
+    label: &'a str,
+    open_what: &'a str,
+    /// Anonymous memory without the pools, and the smaps moves printed (else the rollup's).
+    pools_apart: bool,
+    /// Run once the first open is read, before the open reading (a device found while open).
+    after_first_open: &'a dyn Fn(),
+}
+
+/// The four readings of `measure_open_cycles`.
+struct Cycles {
+    idle: Reading,
+    open: Reading,
+    closed: Reading,
+    cycled: Reading,
+}
+
+/// One scenario's own bounds, KB, each over the rest reading unless said (`None`: not bounded).
+struct Bounds {
+    /// Total PSS of the open detail over rest.
+    open_cost: Option<u64>,
+    open_anon: Option<u64>,
+    open_pools: Option<u64>,
+    closed_anon: u64,
+    cycled_anon: u64,
+    closed_pools: u64,
+}
+
+/// What `Detail::rest_after_cycles` counted.
+struct Wakeups {
+    cycles: usize,
+    whole: u64,
+    main: u64,
+    dbus: u64,
+}
+
+impl Detail<'_> {
+    /// The `n`-th open of the detail (read), then, past the debounce, its close.
+    fn cycle(&self, n: usize) {
+        (self.toggle)();
+        assert!((self.opened)(n), "{:?}", self.d.log());
+        std::thread::sleep(PAST_DEBOUNCE);
+        (self.toggle)();
+        assert!(self.d.wait_for_count("popup closed", n, DELAY), "{:?}", self.d.log());
+    }
+
+    /// Idle, open, closed, then 10 more cycles: the readings, printed with the smaps moves.
+    fn measure_open_cycles(&self, s: &Scenario) -> Cycles {
+        let d = self.d;
+        std::thread::sleep(TRAY_SETTLE);
+        let idle = Reading::of(d, s.pools_apart);
+        let idle_map = s.pools_apart.then(|| smaps_by_mapping(d));
+        (self.toggle)();
+        assert!((self.opened)(1), "{:?}", d.log());
+        (s.after_first_open)();
+        std::thread::sleep(Duration::from_secs(1)); // read, published, configured and painted
+        let open = Reading::of(d, s.pools_apart);
+        (self.toggle)();
+        assert!(d.wait_for("popup closed", DELAY), "{:?}", d.log());
+        std::thread::sleep(TRAY_SETTLE);
+        let closed = Reading::of(d, s.pools_apart);
+        let closed_map = s.pools_apart.then(|| smaps_by_mapping(d));
+        if let (Some(from), Some(to)) = (&idle_map, &closed_map) {
+            eprintln!("{} smaps, idle to closed (KB): {}", s.label, smaps_moved(from, to));
+        }
+        for n in 2..=11 {
+            self.cycle(n);
+        }
+        std::thread::sleep(TRAY_SETTLE);
+        let cycled = Reading::of(d, s.pools_apart);
+        if let Some(from) = &closed_map {
+            eprintln!("{} smaps, closed to cycled (KB): {}", s.label, smaps_moved(from, &smaps_by_mapping(d)));
+        }
+        let row =
+            |f: &dyn Fn(&Reading) -> u64| format!("{} at rest, {} open, {} closed, {} cycled", f(&idle), f(&open), f(&closed), f(&cycled));
+        eprintln!(
+            "{} PSS (KB): {}; with {} (cost {}); without the shm pools: {}; the pools: {}; anonymous: {}; file-backed (own − anonymous): {}",
+            s.label,
+            row(&|r| r.pss),
+            s.open_what,
+            open.pss.saturating_sub(idle.pss),
+            row(&|r| r.own()),
+            row(&|r| r.shm),
+            row(&|r| r.anon),
+            row(&|r| r.own().saturating_sub(r.anon)),
+        );
+        Cycles { idle, open, closed, cycled }
+    }
+
+    /// Three cycles at least. From the third, away from the minute before the cycle, never between
+    /// the close and the window: that sleep would let a stray one-second timer armed by the close
+    /// fire before the window (then unseen). A last cycle overrunning its 5 s on a loaded machine
+    /// brings the minute's tick too close: checked again right after the close, without sleeping,
+    /// and then one more cycle. Then a window of `rest`, starting within a second of the close
+    /// (not the 3 s settle), counted on the daemon, its loop thread and its D-Bus thread.
+    fn rest_after_cycles(&self, rest: Duration, what: &str) -> Wakeups {
+        let d = self.d;
+        let mut n = 0;
+        loop {
+            n += 1;
+            if n >= 3 {
+                away_from_the_minute(rest + Duration::from_secs(5));
+            }
+            self.cycle(n);
+            if n >= 3 && fits_the_minute(rest + Duration::from_secs(1)) {
+                break;
+            }
+            assert!(n < 6, "the minute's tick always too close to the window");
+        }
+        let closed_at = Instant::now();
+        std::thread::sleep(Duration::from_millis(300));
+        let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
+        assert!(closed_at.elapsed() < Duration::from_millis(900), "the window starts within a second of the close");
+        let dbus_before = d.thread_wakeups("D-Bus").expect("the D-Bus thread");
+        std::thread::sleep(rest);
+        assert_no_spin(d.cpu_ticks() - ticks, rest, &format!("after the {what}"));
+        let whole = d.wakeups().saturating_sub(before);
+        let main = d.main_thread_wakeups().saturating_sub(main_before);
+        let dbus = d.thread_wakeups("D-Bus").expect("the D-Bus thread").saturating_sub(dbus_before);
+        eprintln!(
+            "wake-ups at rest after the {what} ({} s): {whole} whole daemon, {main} loop thread, {dbus} D-Bus thread",
+            rest.as_secs()
+        );
+        Wakeups { cycles: n, whole, main, dbus }
+    }
+}
+
+impl Cycles {
+    /// The leak bounds are on anonymous memory (`anon_kb`: heap, thread arenas, stacks, the
+    /// binary's written data; the shm pools apart, for the details that read it so): the first
+    /// open also brings in the binary's code pages and the font file's (file-backed, clean,
+    /// one-time), and how many depends on page-cache fault-around (64 KB around each fault) and
+    /// the tests run before, so a bound on the total PSS read +631…+704 KB one day and failed at
+    /// 640 another. Total PSS and the file-backed share stay printed, never asserted.
+    fn assert_bounds(&self, label: &str, b: &Bounds) {
+        let (idle, open, closed, cycled) = (&self.idle, &self.open, &self.closed, &self.cycled);
+        assert!(open.pss < STARTUP_MAX_KB, "{label}: {} KB >= 15 MB — report it, never raise", open.pss);
+        let cost = open.pss.saturating_sub(idle.pss);
+        if let Some(max) = b.open_cost {
+            assert!(cost <= max, "{label}: the detail open costs {cost} KB (bound {max}): report, never raise");
+        }
+        if let Some(max) = b.open_anon {
+            assert!(open.anon <= idle.anon + max, "{label}: open {} KB anon vs {} at rest: more than {max} KB", open.anon, idle.anon);
+        }
+        if let Some(max) = b.open_pools {
+            let pools = open.shm.saturating_sub(idle.shm);
+            assert!(pools <= max, "{label}: the pools open {pools} KB over rest (bound {max}) — report, never raise");
+        }
+        assert!(
+            closed.anon <= idle.anon + b.closed_anon,
+            "{label}: closed {} KB anonymous vs {} KB at rest: more than the first open's heap (bound {})",
+            closed.anon,
+            idle.anon,
+            b.closed_anon
+        );
+        assert!(
+            cycled.anon <= closed.anon + b.cycled_anon,
+            "{label}: cycled {} KB anonymous vs {} KB closed: 10 cycles must keep nothing (bound {})",
+            cycled.anon,
+            closed.anon,
+            b.cycled_anon
+        );
+        assert!(
+            closed.shm <= idle.shm + b.closed_pools,
+            "{label}: the pools closed {} KB vs {} KB at rest: the popup's pool kept (bound {})",
+            closed.shm,
+            idle.shm,
+            b.closed_pools
+        );
+    }
+}
+
 /// PSS with the panel at rest, the Wi-Fi detail open on 40 visible access
 /// points (32 listed), closed, and after 10 more cycles. A fake nmcli (never the real one) takes the
 /// rescans.
@@ -1864,69 +2066,19 @@ fn quick_wifi_pss_detail_open_and_closed() {
     let (sway, _hypr, d) = start("wifi-cost", 1, &bus, None, Some(&wifi_bar(&backlight.0)), PwDump::Fifo);
     fake_stdin_recorder(&sway, "nmcli");
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
-    std::thread::sleep(TRAY_SETTLE);
-    let (idle, idle_shm) = d.pss_and_shm_kb();
-    let idle_own = idle - idle_shm;
-    let idle_anon = anon_kb(&d);
-    let idle_map = smaps_by_mapping(&d);
     let toggle = || assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Wifi)), Reply::Done);
-    toggle();
-    assert!(detail_read(&nm, 1), "{:?} {:?}", nm.calls(), d.log());
-    std::thread::sleep(Duration::from_secs(1)); // published, configured and painted
-    let (open, _) = d.pss_and_shm_kb();
-    toggle();
-    assert!(d.wait_for("popup closed", DELAY), "{:?}", d.log());
-    std::thread::sleep(TRAY_SETTLE);
-    let (closed, closed_shm) = d.pss_and_shm_kb();
-    let closed_own = closed - closed_shm;
-    let closed_anon = anon_kb(&d);
-    let closed_map = smaps_by_mapping(&d);
-    eprintln!("quick Wi-Fi smaps, idle to closed (KB): {}", smaps_moved(&idle_map, &closed_map));
-    for n in 2..=11 {
-        toggle();
-        assert!(detail_read(&nm, n), "{:?}", d.log());
-        std::thread::sleep(PAST_DEBOUNCE);
-        toggle();
-        assert!(d.wait_for_count("popup closed", n, DELAY), "{:?}", d.log());
-    }
-    std::thread::sleep(TRAY_SETTLE);
-    let (cycled, cycled_shm) = d.pss_and_shm_kb();
-    let cycled_own = cycled - cycled_shm;
-    let cycled_anon = anon_kb(&d);
-    eprintln!("quick Wi-Fi smaps, closed to cycled (KB): {}", smaps_moved(&closed_map, &smaps_by_mapping(&d)));
-    let detail_cost = open.saturating_sub(idle);
-    eprintln!(
-        "quick Wi-Fi PSS (KB): {idle} at rest, {open} with the detail open on 32 networks (cost {detail_cost}), \
-         {closed} closed, {cycled} after 10 more cycles; without the shm pools: {idle_own} at rest, {closed_own} closed, \
-         {cycled_own} cycled; the pools: {idle_shm} at rest, {closed_shm} closed, {cycled_shm} cycled; \
-         anonymous: {idle_anon} at rest, {closed_anon} closed, {cycled_anon} cycled; file-backed (own − anonymous): \
-         {} at rest, {} closed, {} cycled",
-        idle_own.saturating_sub(idle_anon),
-        closed_own.saturating_sub(closed_anon),
-        cycled_own.saturating_sub(cycled_anon)
+    let opened = |n| detail_read(&nm, n);
+    let scenario =
+        Scenario { label: "quick Wi-Fi", open_what: "the detail open on 32 networks", pools_apart: true, after_first_open: &|| {} };
+    let cycles = Detail { d: &d, toggle: &toggle, opened: &opened }.measure_open_cycles(&scenario);
+    // Three release runs (2026-11-15): closed over rest +84…+100 (the main heap: most likely the
+    // painter's glyph caches, bounded by MAX_CACHE); 10 more cycles over closed +0…+40. A leak of
+    // 300 KB per open fails the close, one of 30 KB per open fails the cycles. The detail's cost
+    // is the panel ≤ 1 MB plus 40 access points read on the D-Bus thread and 32 rows.
+    cycles.assert_bounds(
+        scenario.label,
+        &Bounds { open_cost: Some(1536), open_anon: None, open_pools: None, closed_anon: 256, cycled_anon: 128, closed_pools: 128 },
     );
-    assert!(open < STARTUP_MAX_KB, "{open} KB >= 15 MB — report it, never raise");
-    assert!(
-        detail_cost <= 1536,
-        "the detail open costs {detail_cost} KB (the panel ≤ 1 MB, 40 access points read on the D-Bus thread, 32 rows): report, never raise"
-    );
-    // The leak bounds are on anonymous memory only (`anon_kb`: heap, thread arenas, stacks, the
-    // binary's written data; the shm pools apart): the first open also brings in the binary's code
-    // pages and the font file's (file-backed, clean, one-time), and how many depends on page-cache
-    // fault-around (64 KB around each fault) and the tests run before, so a bound on the total PSS
-    // read +631…+704 KB one day and failed at 640 another. Total PSS and the file-backed share
-    // stay printed above, never asserted.
-    assert!(
-        closed_anon <= idle_anon + ANON_CLOSED,
-        "closed {closed_anon} KB anonymous vs {idle_anon} KB at rest: more than the first open's heap (glyph caches)"
-    );
-    assert!(
-        cycled_anon <= closed_anon + ANON_CYCLED,
-        "cycled {cycled_anon} KB anonymous vs {closed_anon} KB closed: 10 cycles must keep nothing"
-    );
-    // The pools alone, looser: a pool or a buffer kept after the close shows here, the
-    // compositor's mapping and unmapping of a buffer stays within it.
-    assert!(closed_shm <= idle_shm + 128, "the pools closed {closed_shm} KB vs {idle_shm} KB at rest: the popup's pool kept");
 }
 
 /// Once the detail closed, no timer, no wake-up (the loop's nor the D-Bus
@@ -1941,43 +2093,12 @@ fn at_rest_no_wakeups_after_the_wifi_detail() {
     let (sway, _hypr, d) = start("wifi-rest", 1, &bus, None, Some(&wifi_bar(&backlight.0)), PwDump::Fifo);
     fake_stdin_recorder(&sway, "nmcli");
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
-    const REST: Duration = Duration::from_secs(10);
-    // Three cycles at least. From the third, away from the minute before the cycle, never between
-    // the close and the window: that sleep would let a stray one-second timer armed by the close
-    // fire before the window (then unseen). A last cycle overrunning its 5 s on a loaded machine
-    // brings the minute's tick too close: checked again right after the close, without sleeping,
-    // and then one more cycle.
-    let mut n = 0;
-    loop {
-        n += 1;
-        if n >= 3 {
-            away_from_the_minute(REST + Duration::from_secs(5));
-        }
-        assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Wifi)), Reply::Done);
-        assert!(detail_read(&nm, n), "{:?}", d.log());
-        std::thread::sleep(PAST_DEBOUNCE);
-        assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Wifi)), Reply::Done);
-        assert!(d.wait_for_count("popup closed", n, DELAY), "{:?}", d.log());
-        if n >= 3 && fits_the_minute(REST + Duration::from_secs(1)) {
-            break;
-        }
-        assert!(n < 6, "the minute's tick always too close to the window");
-    }
-    // Not the 3 s settle: a stray one-second timer armed by the last close must fall inside the window.
-    let closed_at = Instant::now();
-    std::thread::sleep(Duration::from_millis(300));
-    let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
-    assert!(closed_at.elapsed() < Duration::from_millis(900), "the window starts within a second of the close");
-    let dbus_before = d.thread_wakeups("D-Bus").expect("the D-Bus thread");
-    std::thread::sleep(REST);
-    assert_no_spin(d.cpu_ticks() - ticks, REST, "after the Wi-Fi detail");
-    let delta = d.wakeups().saturating_sub(before);
-    let main_delta = d.main_thread_wakeups().saturating_sub(main_before);
-    let dbus_delta = d.thread_wakeups("D-Bus").expect("the D-Bus thread").saturating_sub(dbus_before);
-    eprintln!("wake-ups at rest after the Wi-Fi detail (10 s): {delta} whole daemon, {main_delta} loop thread, {dbus_delta} D-Bus thread");
-    assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups in 10 s");
-    assert_eq!(dbus_delta, 0, "{dbus_delta} D-Bus-thread wake-ups in 10 s: its tap and its bus are quiet");
-    assert!(delta <= 8, "{delta} wake-ups in 10 s");
+    let toggle = || assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Wifi)), Reply::Done);
+    let opened = |n| detail_read(&nm, n);
+    let w = Detail { d: &d, toggle: &toggle, opened: &opened }.rest_after_cycles(Duration::from_secs(10), "Wi-Fi detail");
+    assert_eq!(w.main, 0, "{} loop-thread wake-ups in 10 s", w.main);
+    assert_eq!(w.dbus, 0, "{} D-Bus-thread wake-ups in 10 s: its tap and its bus are quiet", w.dbus);
+    assert!(w.whole <= 8, "{} wake-ups in 10 s", w.whole);
 }
 
 /// Ten fictional VPN profiles (OpenVPN-style and WireGuard alternating), no Wi-Fi profile saved, so
@@ -2012,63 +2133,16 @@ fn quick_vpn_pss_detail_open_with_10_profiles_and_after() {
     let (sway, _hypr, d) = start("vpn-cost", 1, &bus, None, Some(&wifi_bar(&backlight.0)), PwDump::Fifo);
     fake_stdin_recorder(&sway, "nmcli");
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
-    std::thread::sleep(TRAY_SETTLE);
-    let (idle, idle_shm) = d.pss_and_shm_kb();
-    let idle_own = idle - idle_shm;
-    let idle_anon = anon_kb(&d);
-    let idle_map = smaps_by_mapping(&d);
     let toggle = || assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Vpn)), Reply::Done);
-    toggle();
-    assert!(vpn_detail_read(&nm, 1), "{:?} {:?}", nm.calls(), d.log());
-    std::thread::sleep(Duration::from_secs(1)); // published, configured and painted
-    let (open, _) = d.pss_and_shm_kb();
-    toggle();
-    assert!(d.wait_for("popup closed", DELAY), "{:?}", d.log());
-    std::thread::sleep(TRAY_SETTLE);
-    let (closed, closed_shm) = d.pss_and_shm_kb();
-    let closed_own = closed - closed_shm;
-    let closed_anon = anon_kb(&d);
-    let closed_map = smaps_by_mapping(&d);
-    eprintln!("quick VPN smaps, idle to closed (KB): {}", smaps_moved(&idle_map, &closed_map));
-    for n in 2..=11 {
-        toggle();
-        assert!(vpn_detail_read(&nm, n), "{:?}", d.log());
-        std::thread::sleep(PAST_DEBOUNCE);
-        toggle();
-        assert!(d.wait_for_count("popup closed", n, DELAY), "{:?}", d.log());
-    }
-    std::thread::sleep(TRAY_SETTLE);
-    let (cycled, cycled_shm) = d.pss_and_shm_kb();
-    let cycled_own = cycled - cycled_shm;
-    let cycled_anon = anon_kb(&d);
-    eprintln!("quick VPN smaps, closed to cycled (KB): {}", smaps_moved(&closed_map, &smaps_by_mapping(&d)));
-    let detail_cost = open.saturating_sub(idle);
-    eprintln!(
-        "quick VPN PSS (KB): {idle} at rest, {open} with the detail open on 10 profiles (cost {detail_cost}), \
-         {closed} closed, {cycled} after 10 more cycles; without the shm pools: {idle_own} at rest, {closed_own} closed, \
-         {cycled_own} cycled; the pools: {idle_shm} at rest, {closed_shm} closed, {cycled_shm} cycled; \
-         anonymous: {idle_anon} at rest, {closed_anon} closed, {cycled_anon} cycled; file-backed (own − anonymous): \
-         {} at rest, {} closed, {} cycled",
-        idle_own.saturating_sub(idle_anon),
-        closed_own.saturating_sub(closed_anon),
-        cycled_own.saturating_sub(cycled_anon)
+    let opened = |n| vpn_detail_read(&nm, n);
+    let scenario =
+        Scenario { label: "quick VPN", open_what: "the detail open on 10 profiles", pools_apart: true, after_first_open: &|| {} };
+    let cycles = Detail { d: &d, toggle: &toggle, opened: &opened }.measure_open_cycles(&scenario);
+    // Three release runs (2026-11-15): closed over rest +60…+68; 10 more cycles over closed +4…+72.
+    cycles.assert_bounds(
+        scenario.label,
+        &Bounds { open_cost: None, open_anon: None, open_pools: None, closed_anon: 256, cycled_anon: 128, closed_pools: 128 },
     );
-    assert!(open < STARTUP_MAX_KB, "{open} KB >= 15 MB — report it, never raise");
-    // The leak bounds are on anonymous memory only (`anon_kb`: heap, thread arenas, stacks, the
-    // binary's written data; the shm pools apart): the first open also brings in the binary's code
-    // pages and the font file's (file-backed, clean, one-time), and how many depends on page-cache
-    // fault-around (64 KB around each fault) and the tests run before, so a bound on the total PSS
-    // read +631…+704 KB one day and failed at 640 another. Total PSS and the file-backed share
-    // stay printed above, never asserted.
-    assert!(
-        closed_anon <= idle_anon + ANON_CLOSED,
-        "closed {closed_anon} KB anonymous vs {idle_anon} KB at rest: more than the first open's heap (glyph caches)"
-    );
-    assert!(
-        cycled_anon <= closed_anon + ANON_CYCLED,
-        "cycled {cycled_anon} KB anonymous vs {closed_anon} KB closed: 10 cycles must keep nothing"
-    );
-    assert!(closed_shm <= idle_shm + 128, "the pools closed {closed_shm} KB vs {idle_shm} KB at rest: the popup's pool kept");
 }
 
 /// Once the VPN detail closed, no timer, no wake-up (the loop's nor the D-Bus
@@ -2083,39 +2157,12 @@ fn at_rest_no_wakeups_after_the_vpn_detail() {
     let (sway, _hypr, d) = start("vpn-rest", 1, &bus, None, Some(&wifi_bar(&backlight.0)), PwDump::Fifo);
     fake_stdin_recorder(&sway, "nmcli");
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
-    const REST: Duration = Duration::from_secs(5);
-    // As the Wi-Fi test: three cycles at least, the window away from the minute's tick and starting
-    // within a second of the last close (a stray one-second timer must fall inside it).
-    let mut n = 0;
-    loop {
-        n += 1;
-        if n >= 3 {
-            away_from_the_minute(REST + Duration::from_secs(5));
-        }
-        assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Vpn)), Reply::Done);
-        assert!(vpn_detail_read(&nm, n), "{:?}", d.log());
-        std::thread::sleep(PAST_DEBOUNCE);
-        assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Vpn)), Reply::Done);
-        assert!(d.wait_for_count("popup closed", n, DELAY), "{:?}", d.log());
-        if n >= 3 && fits_the_minute(REST + Duration::from_secs(1)) {
-            break;
-        }
-        assert!(n < 6, "the minute's tick always too close to the window");
-    }
-    let closed_at = Instant::now();
-    std::thread::sleep(Duration::from_millis(300));
-    let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
-    assert!(closed_at.elapsed() < Duration::from_millis(900), "the window starts within a second of the close");
-    let dbus_before = d.thread_wakeups("D-Bus").expect("the D-Bus thread");
-    std::thread::sleep(REST);
-    assert_no_spin(d.cpu_ticks() - ticks, REST, "after the VPN detail");
-    let delta = d.wakeups().saturating_sub(before);
-    let main_delta = d.main_thread_wakeups().saturating_sub(main_before);
-    let dbus_delta = d.thread_wakeups("D-Bus").expect("the D-Bus thread").saturating_sub(dbus_before);
-    eprintln!("wake-ups at rest after the VPN detail (5 s): {delta} whole daemon, {main_delta} loop thread, {dbus_delta} D-Bus thread");
-    assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups in 5 s");
-    assert_eq!(dbus_delta, 0, "{dbus_delta} D-Bus-thread wake-ups in 5 s: its tap and its bus are quiet");
-    assert!(delta <= 4, "{delta} wake-ups in 5 s");
+    let toggle = || assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Vpn)), Reply::Done);
+    let opened = |n| vpn_detail_read(&nm, n);
+    let w = Detail { d: &d, toggle: &toggle, opened: &opened }.rest_after_cycles(Duration::from_secs(5), "VPN detail");
+    assert_eq!(w.main, 0, "{} loop-thread wake-ups in 5 s", w.main);
+    assert_eq!(w.dbus, 0, "{} D-Bus-thread wake-ups in 5 s: its tap and its bus are quiet", w.dbus);
+    assert!(w.whole <= 4, "{} wake-ups in 5 s", w.whole);
     // Closed, a VPN change is read by the network domain alone. Sent right after the window (it
     // wakes the D-Bus thread, as any signal does): two signals (the root's ActiveConnections, the
     // active connection's State), the root and the active connection read once for each; a VPN
@@ -2297,71 +2344,38 @@ fn bluetooth_detail_pss_with_20_devices_and_after() {
     let bluez = FakeBluez::serve(&bus);
     let backlight = fake_backlight("bt-cost-backlight");
     let (sway, _hypr, d) = start_bt("bt-cost", &bus, &bt_bar(&backlight.0));
-    std::thread::sleep(TRAY_SETTLE);
-    let (idle, idle_shm) = d.pss_and_shm_kb();
-    let idle_own = idle - idle_shm;
-    let idle_anon = d.anonymous_kb();
     let toggle = || assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Bluetooth)), Reply::Done);
-    toggle();
-    assert!(detail_opened(&bluez, 1), "{:?} {:?}", bluez.calls(), d.log());
+    let opened = |n| detail_opened(&bluez, n);
     // CasqueBT is device 2: devices 3…21 make 20 with it.
-    for n in 3..=21u8 {
-        bluez.add_nearby(n, &format!("Device-Test-{n:02}"), -30 - i16::from(n));
-    }
-    std::thread::sleep(Duration::from_secs(1)); // read, published, configured and painted
-    let (open, open_shm) = d.pss_and_shm_kb();
-    let open_anon = d.anonymous_kb();
-    toggle();
-    assert!(d.wait_for("popup closed", DELAY), "{:?}", d.log());
-    std::thread::sleep(TRAY_SETTLE);
-    let (closed, closed_shm) = d.pss_and_shm_kb();
-    let closed_own = closed - closed_shm;
-    let closed_anon = d.anonymous_kb();
-    for n in 2..=11 {
-        toggle();
-        assert!(detail_opened(&bluez, n), "{:?}", d.log());
-        std::thread::sleep(PAST_DEBOUNCE);
-        toggle();
-        assert!(d.wait_for_count("popup closed", n, DELAY), "{:?}", d.log());
-    }
-    std::thread::sleep(TRAY_SETTLE);
-    let (cycled, cycled_shm) = d.pss_and_shm_kb();
-    let cycled_own = cycled - cycled_shm;
-    let cycled_anon = d.anonymous_kb();
-    let detail_cost = open.saturating_sub(idle);
-    eprintln!(
-        "quick Bluetooth PSS (KB): {idle} at rest, {open} with the detail open on 20 devices (cost {detail_cost}), \
-         {closed} closed, {cycled} after 10 more cycles; without the shm pools: {idle_own} at rest, {} open, {closed_own} closed, \
-         {cycled_own} cycled; the pools: {idle_shm} at rest, {open_shm} open, {closed_shm} closed, {cycled_shm} cycled; \
-         anonymous: {idle_anon} at rest, {open_anon} open, {closed_anon} closed, {cycled_anon} cycled",
-        open - open_shm
-    );
-    assert!(open < STARTUP_MAX_KB, "{open} KB >= 15 MB — report it, never raise");
+    let find_nearby = || {
+        for n in 3..=21u8 {
+            bluez.add_nearby(n, &format!("Device-Test-{n:02}"), -30 - i16::from(n));
+        }
+    };
+    let scenario = Scenario {
+        label: "quick Bluetooth",
+        open_what: "the detail open on 20 devices",
+        pools_apart: false,
+        after_first_open: &find_nearby,
+    };
+    let cycles = Detail { d: &d, toggle: &toggle, opened: &opened }.measure_open_cycles(&scenario);
     // Open, the cost splits in two (release, 2026-10-23, 8 runs: +1078…+1788 KB in all). The daemon's
     // own memory +436…+540 KB (4 runs): the D-Bus thread's 20 devices, the panel's model and the first
     // open's code, font and glyph-cache pages (most of which stay, below). The shm pools +774…+1240 KB
     // (4 runs), the moving part, most likely because the detail grows one row per device found while
     // it is open, so its buffers are re-made at each new height while the compositor may still hold
-    // the previous ones; all of it goes with the popup (the pools' closed bound below). Report, never
+    // the previous ones; all of it goes with the popup (the pools' closed bound). Report, never
     // raise.
     // The daemon's own memory is bounded on `Anonymous:` (heap, stacks, written data), as the Wi-Fi
     // and VPN details are: PSS without the pools also counts file-backed pages (code, fonts), which
     // page-cache fault-around maps 64 KB at a time depending on the binary and the tests before.
     // On the clipboard branch (+140 KiB of binary) the PSS form read +774…+890 KB against a 768
     // bound (base +420…+448) while anonymous memory was +196…+252: nothing on this path changed.
-    let open_pools = open_shm.saturating_sub(idle_shm);
-    assert!(open_anon <= idle_anon + 512, "open {open_anon} KB anon vs {idle_anon} at rest: more than 20 devices and the panel's model");
-    assert!(
-        open_pools <= 1536,
-        "the pools open {open_pools} KB over rest: more than a growing panel's buffers (≤ 32 rows) — report, never raise"
-    );
     // Closed, the daemon's anonymous memory is back near rest; 10 more cycles keep nothing.
-    assert!(
-        closed_anon <= idle_anon + 256,
-        "closed {closed_anon} KB anon vs {idle_anon} at rest: the first open left more than a warm-up's heap"
+    cycles.assert_bounds(
+        scenario.label,
+        &Bounds { open_cost: None, open_anon: Some(512), open_pools: Some(1536), closed_anon: 256, cycled_anon: 128, closed_pools: 128 },
     );
-    assert!(cycled_anon <= closed_anon + 128, "cycled {cycled_anon} KB anon vs {closed_anon} closed: 10 cycles must keep nothing");
-    assert!(closed_shm <= idle_shm + 128, "the pools closed {closed_shm} KB vs {idle_shm} KB at rest: the popup's pool kept");
 }
 
 /// The acting connection (a second system-bus connection with the
@@ -2476,43 +2490,14 @@ fn bluetooth_at_rest_no_wakeups_after_the_detail() {
     let bluez = FakeBluez::serve(&bus);
     let backlight = fake_backlight("bt-rest-backlight");
     let (sway, _hypr, d) = start_bt("bt-rest", &bus, &bt_bar(&backlight.0));
-    const REST: Duration = Duration::from_secs(10);
-    // As `at_rest_no_wakeups_after_the_wifi_detail`: three cycles at least, the last one away from
-    // the minute, the window within a second of the close.
-    let mut n = 0;
-    loop {
-        n += 1;
-        if n >= 3 {
-            away_from_the_minute(REST + Duration::from_secs(5));
-        }
-        assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Bluetooth)), Reply::Done);
-        assert!(detail_opened(&bluez, n), "{:?}", d.log());
-        std::thread::sleep(PAST_DEBOUNCE);
-        assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Bluetooth)), Reply::Done);
-        assert!(d.wait_for_count("popup closed", n, DELAY), "{:?}", d.log());
-        if n >= 3 && fits_the_minute(REST + Duration::from_secs(1)) {
-            break;
-        }
-        assert!(n < 6, "the minute's tick always too close to the window");
-    }
-    let closed_at = Instant::now();
-    std::thread::sleep(Duration::from_millis(300));
-    let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
-    assert!(closed_at.elapsed() < Duration::from_millis(900), "the window starts within a second of the close");
-    let dbus_before = d.thread_wakeups("D-Bus").expect("the D-Bus thread");
-    std::thread::sleep(REST);
-    assert_no_spin(d.cpu_ticks() - ticks, REST, "after the Bluetooth detail");
-    let delta = d.wakeups().saturating_sub(before);
-    let main_delta = d.main_thread_wakeups().saturating_sub(main_before);
-    let dbus_delta = d.thread_wakeups("D-Bus").expect("the D-Bus thread").saturating_sub(dbus_before);
-    eprintln!(
-        "wake-ups at rest after the Bluetooth detail (10 s): {delta} whole daemon, {main_delta} loop thread, {dbus_delta} D-Bus thread"
-    );
+    let toggle = || assert_eq!(launcher(&sway, &Request::Quick(QuickVerb::Bluetooth)), Reply::Done);
+    let opened = |n| detail_opened(&bluez, n);
+    let w = Detail { d: &d, toggle: &toggle, opened: &opened }.rest_after_cycles(Duration::from_secs(10), "Bluetooth detail");
     let unregistered = bluez.calls().iter().filter(|c| c.starts_with("UnregisterAgent ")).count();
-    assert_eq!(unregistered, n, "each close unregisters the agent: {:?}", bluez.calls());
-    assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups in 10 s");
-    assert_eq!(dbus_delta, 0, "{dbus_delta} D-Bus-thread wake-ups in 10 s: its taps and its bus are quiet");
-    assert!(delta <= 8, "{delta} wake-ups in 10 s");
+    assert_eq!(unregistered, w.cycles, "each close unregisters the agent: {:?}", bluez.calls());
+    assert_eq!(w.main, 0, "{} loop-thread wake-ups in 10 s", w.main);
+    assert_eq!(w.dbus, 0, "{} D-Bus-thread wake-ups in 10 s: its taps and its bus are quiet", w.dbus);
+    assert!(w.whole <= 8, "{} wake-ups in 10 s", w.whole);
 }
 
 /// The bar on `outputs` headless outputs reading this sway itself (`mango` false: $SWAYSOCK) or a
