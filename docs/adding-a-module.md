@@ -167,7 +167,7 @@ A module popup is three small additions (then fill in the row's `popup` field):
   arm there and, for a verb with several words, a table of refusals (the timer's is `OLD_TIMER`;
   `OLD_QUICK` and `OLD_CLIPBOARD` are the others), and adds the verb to the exit-3 sentence of the
   help text. Its tests: `a_daemon_without_timer_is_too_old` (`src/lib.rs`) and
-  `timer_sends_its_request_and_an_old_daemon_exits_3` (`crates/alpheus-launch/tests/client.rs`).
+  `an_old_daemon_refusing_a_verb_exits_3_after_one_request` (`crates/alpheus-launch/tests/client.rs`).
 - `src/launcher/socket_glue.rs`: `Route::Timer` sends the request to `App::timer_verb`
   (`src/timer/app.rs`), answered before the launcher's own guard. The reply is an error when the
   module is not in `modules` (a headless test, `timer_verbs_need_the_module`).
