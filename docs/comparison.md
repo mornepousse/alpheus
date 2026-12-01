@@ -8,7 +8,7 @@ fraction of their memory. ✅ done · 🚧 planned (delivery) · 💭 to decide 
 
 | Feature | **alpheus** | DMS | Noctalia | ashell | waybar stack¹ |
 |---|---|---|---|---|---|
-| **Resident memory** | **≈ 12 MB** today (test harness: bar and sound source), ≤ 15 MB budget at rest (see `decisions.md`) | ≈ 537 MB | ≈ 517 MB (4.7) | ≈ 194 MB² | ≈ 55 MB³ |
+| **Resident memory** | **≈ 12 MB** today (test harness: bar and sound source), ≤ 15 MB budget at rest (see `decisions.md`) | ≈ 537 MB | ≈ 517 MB (4.7) | ≈ 194 MB² | ≈ 53 MB³ |
 | **Bar** | | | | | |
 | Workspaces, active window | ✅ | ✅ | ✅ | ➖ | ✅ |
 | Clock | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -72,7 +72,7 @@ fraction of their memory. ✅ done · 🚧 planned (delivery) · 💭 to decide 
 | Extensions | script mode, no plugin API | ✅ | ✅ ~100 | ❌ | ➖ |
 
 ¹ waybar + mako + swayosd + fuzzel. ² ashell + swaync. ³ waybar + mako +
-swayosd + swaybg, from PSS figures of different days (see the waybar stack note
+swayosd (the wallpaper setter, which alpheus does not replace, is counted on no side), from PSS figures of different days (see the waybar stack note
 in [measurements](measurements.md#memory)). Other shells' features from their documentation or source (October 2026);
 the other shells' memory and alpheus's live figure were read on the author's laptop (alpheus's per-component rows are tests, see [measurements](measurements.md#method)). ⁴ No Mango backend found in Noctalia
 (October 2026, unverified). — : not found in that shell's documentation (not verified).
