@@ -7,7 +7,8 @@ use crate::keys::Key;
 use crate::launcher::config::LauncherConfig;
 use crate::launcher::desktop::DesktopAction;
 use crate::launcher::history::History;
-use crate::launcher::matching::Mode;
+use crate::launcher::matching::{Mode, Source};
+use crate::launcher::model::{Activation, Outcome};
 use crate::launcher::processes::ProcRow;
 use crate::launcher::scan::Catalog;
 use crate::launcher::view::panel::pane_lines;
@@ -208,4 +209,64 @@ fn calc_alone_shows_its_answer() {
     assert!(text[0].contains(SEARCH_ICON), "the panel's field: {text:#?}");
     assert!(text.iter().any(|r| r.contains("= 4")), "{text:#?}");
     assert!(text[2].trim().is_empty(), "one mode, no tab strip: {text:#?}");
+}
+
+// --- the card's picked action (spec "The launcher": →/← pick as the Tools menu's options do) ---
+
+/// What Enter hands out for the selected row.
+fn enter(l: &mut Launcher) -> Outcome {
+    l.key(Key::Enter)
+}
+
+fn app_action(action: Option<usize>) -> Outcome {
+    Outcome::Activate(Activation::App { index: 1, action })
+}
+
+#[test]
+fn right_picks_the_next_card_action() {
+    let (mut l, _) = panel_launcher();
+    assert_eq!(l.selected_hit().map(|h| h.source), Some(Source::App(1)), "Browser, which has one action");
+    assert_eq!(l.card_action(), 0, "the main one first");
+    l.key(Key::Right);
+    assert_eq!(l.card_action(), 1, "its first desktop action");
+    l.key(Key::Right);
+    assert_eq!(l.card_action(), 1, "no further");
+    l.key(Key::Left);
+    assert_eq!(l.card_action(), 0);
+}
+
+#[test]
+fn enter_runs_the_picked_action() {
+    let (mut l, _) = panel_launcher();
+    assert_eq!(enter(&mut l), app_action(None), "the main Exec");
+    l.key(Key::Right);
+    assert_eq!(enter(&mut l), app_action(Some(0)), "the picked .desktop action");
+}
+
+#[test]
+fn a_new_selection_drops_the_pick() {
+    let (mut l, _) = panel_launcher();
+    l.key(Key::Right);
+    l.key(Key::Down);
+    l.key(Key::Up);
+    assert_eq!(l.card_action(), 0);
+    assert_eq!(enter(&mut l), app_action(None));
+}
+
+#[test]
+fn the_picked_action_is_banded_and_the_footer_offers_the_pick() {
+    let (mut l, b) = panel_launcher();
+    // The one-row bands inside the card: the picked action's line.
+    let bands = |l: &Launcher| -> Vec<usize> {
+        draw_in(l, &b).shapes.iter().filter(|s| s.kind == ShapeKind::Band && s.rows == 1 && s.col > 60).map(|s| s.row).collect()
+    };
+    let before = bands(&l);
+    assert_eq!(before.len(), 1, "the main action is picked at first");
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text.last().unwrap().contains("Actions"), "→ Actions in the footer: {text:#?}");
+    l.key(Key::Right);
+    let after = bands(&l);
+    assert_eq!((after.len(), after[0]), (1, before[0] + 1), "the band moved to the next action line");
+    let (l, b) = in_panel(Launcher::for_calc(LauncherConfig::default()));
+    assert!(!tool_text(&draw_in(&l, &b)).last().unwrap().contains("Actions"), "no action to pick, no offer");
 }

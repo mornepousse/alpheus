@@ -24,6 +24,7 @@ use std::borrow::Cow;
 const OPEN_HINTS: [Hint; 3] = [(&["⏎"], "Open"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const FOCUS_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const RUN_HINTS: [Hint; 3] = [(&["⏎"], "Run"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const OPEN_ACTIONS_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["→"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const WEB_HINTS: [Hint; 3] = [(&["⏎"], "Search"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const COPY_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const MODE_CLOSE_HINTS: [Hint; 2] = [(&["Tab"], "Mode"), (&["Esc"], "Close")];
@@ -134,10 +135,15 @@ fn hints(l: &Launcher) -> &'static [Hint] {
             }
         }
         (_, Some(Source::Search)) => &WEB_HINTS,
+        (_, Some(Source::App(i))) if tabs && has_actions(l, i) => &OPEN_ACTIONS_HINTS,
         (_, Some(_)) if tabs => &OPEN_HINTS,
         _ if tabs => &MODE_CLOSE_HINTS,
         _ => &CLOSE_HINTS,
     }
+}
+
+fn has_actions(l: &Launcher, app: usize) -> bool {
+    l.catalog.as_ref().and_then(|c| c.apps.get(app)).is_some_and(|e| !e.actions.is_empty())
 }
 
 /// What the empty list says: one line per mode, as the list view did; nothing under `--password`
@@ -269,7 +275,8 @@ fn act(label: &'static str, keys: &[&'static str]) -> CardAction<'static> {
 /// The card of the selected `source`: what it is, then what Enter and the other keys do with it.
 fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
     let copies = !l.config.copy.is_empty();
-    let mut c = Card { tile: None, title: Cow::Borrowed(""), lines: Vec::new(), description: None, actions: Vec::new(), tail: None };
+    let mut c =
+        Card { tile: None, title: Cow::Borrowed(""), lines: Vec::new(), description: None, actions: Vec::new(), picked: None, tail: None };
     match source {
         Source::App(i) => {
             let e = l.catalog.as_ref()?.apps.get(i)?;
@@ -279,6 +286,7 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.lines.extend(exec_program(&e.exec).map(|p| muted(format!("exec: {p}").into())));
             c.description = e.comment.as_deref();
             c.actions.push(act("Open", &["⏎"]));
+            c.picked = (!e.actions.is_empty()).then(|| l.card_action());
             // Ctrl+Enter runs the first one (`Launcher::secondary`).
             c.actions.extend(e.actions.iter().enumerate().map(|(k, a)| CardAction {
                 label: Cow::Borrowed(&a.name),

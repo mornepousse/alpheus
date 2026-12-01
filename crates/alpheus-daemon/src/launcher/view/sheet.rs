@@ -110,6 +110,8 @@ pub struct Card<'a> {
     /// A text the card wraps to its width (at most three lines), after `lines`.
     pub description: Option<&'a str>,
     pub actions: Vec<CardAction<'a>>,
+    /// The action ← and → picked, banded.
+    pub picked: Option<usize>,
     /// Dim, after a blank line under the actions.
     pub tail: Option<&'static str>,
 }

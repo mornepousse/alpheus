@@ -441,9 +441,12 @@ pub(super) fn draw_card(card: &Card, columns: (u16, u16), (top, rows): (usize, u
         }
     }
     put(grid, &mut y, &"─".repeat(usize::from(width)), Style::MUTED);
-    for action in &card.actions {
+    for (i, action) in card.actions.iter().enumerate() {
         if y >= bottom {
             return;
+        }
+        if card.picked == Some(i) {
+            shapes.push(ring_shape(y, columns.0 + 1, columns.1.saturating_sub(columns.0 + 2), 1, ShapeKind::Band));
         }
         let mut kx = end;
         for key in action.keys.iter().rev().flatten() {

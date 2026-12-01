@@ -27,7 +27,10 @@ impl Launcher {
             },
             Mode::Commands if hit.is_none() || self.query.contains(char::is_whitespace) => self.shell(true),
             _ => match hit.map(|h| h.source) {
-                Some(Source::App(index)) => Outcome::Activate(Activation::App { index, action: None }),
+                Some(Source::App(index)) => {
+                    let pick = self.card_action();
+                    Outcome::Activate(Activation::App { index, action: pick.checked_sub(1) })
+                }
                 Some(Source::Window(i)) => Outcome::Activate(Activation::Window(i)),
                 Some(Source::Command(index)) => Outcome::Activate(Activation::Command { index, terminal: true }),
                 Some(Source::Line(i)) => self.choose_line(i),
@@ -150,6 +153,25 @@ impl Launcher {
             Some(text) => Outcome::Activate(Activation::Choose { text: text.clone(), line: Some(i) }),
             None => Outcome::Nothing,
         }
+    }
+
+    /// The card's picked action of the selected row: 0 the main Exec, `n` the app's `n`th
+    /// `.desktop` action. It belongs to the row it was picked on: another selection reads 0.
+    pub fn card_action(&self) -> usize {
+        let source = self.selected_hit().map(|h| h.source);
+        self.card_pick.filter(|(s, _)| Some(*s) == source).map_or(0, |(_, n)| n)
+    }
+
+    /// ← and →: step the card's picked action, within an app's actions; nothing on any other row.
+    pub(super) fn pick_action(&mut self, by: i32) -> Outcome {
+        let Some(source @ Source::App(index)) = self.selected_hit().map(|h| h.source) else { return Outcome::Nothing };
+        let last = self.catalog.as_ref().and_then(|c| c.apps.get(index)).map_or(0, |e| e.actions.len());
+        let to = self.card_action().saturating_add_signed(by as isize).min(last);
+        if to == self.card_action() {
+            return Outcome::Nothing;
+        }
+        self.card_pick = Some((source, to));
+        Outcome::Redraw
     }
 
     /// Ctrl+Enter: an app's first `.desktop` action (or its main Exec without one), a window as

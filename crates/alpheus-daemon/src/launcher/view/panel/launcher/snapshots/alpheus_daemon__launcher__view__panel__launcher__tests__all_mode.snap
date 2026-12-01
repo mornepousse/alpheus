@@ -29,7 +29,7 @@ expression: snapshot_with_shapes(&rows)
                                                                                                         
                                                                                                         
                                                                                                         
-  ⏎  Open    Tab  Mode    Esc  Close                                                                    
+  ⏎  Open    →  Actions    Tab  Mode    Esc  Close                                                      
 
 ..m.a...................................................................................................
 ........................................................................................................
@@ -58,7 +58,7 @@ expression: snapshot_with_shapes(&rows)
 ........................................................................................................
 ........................................................................................................
 ........................................................................................................
-..m..mmmm....mmm..mmmm....mmm..mmmmm....................................................................
+..m..mmmm....m..mmmmmmm....mmm..mmmm....mmm..mmmmm......................................................
 
 divider: none
 separators: [3, 26]
@@ -76,9 +76,11 @@ Tile at row 8 col 2 width 3 rows 2 glyph '\u{f08c6}' in Accent
 Tile at row 10 col 2 width 3 rows 2 glyph '\u{f08c6}' in Accent2
 Card at row 4 col 63 width 40 rows 22
 Tile at row 5 col 65 width 3 rows 2 glyph '\u{f08c6}' in Accent
+Band at row 12 col 64 width 38 rows 1
 Chip(Selection) at row 12 col 98 width 3 rows 1
 Chip(Selection) at row 13 col 98 width 3 rows 1
 Chip(Selection) at row 13 col 91 width 6 rows 1
 Chip(Pill) at row 27 col 1 width 3 rows 1
-Chip(Pill) at row 27 col 12 width 5 rows 1
-Chip(Pill) at row 27 col 25 width 5 rows 1
+Chip(Pill) at row 27 col 12 width 3 rows 1
+Chip(Pill) at row 27 col 26 width 5 rows 1
+Chip(Pill) at row 27 col 39 width 5 rows 1
