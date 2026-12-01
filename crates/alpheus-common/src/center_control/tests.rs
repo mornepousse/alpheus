@@ -76,6 +76,18 @@ fn server_drop_removes_its_socket() {
 }
 
 #[test]
+fn a_replaced_server_does_not_remove_its_successor_s_socket() {
+    let dir = TempPath::dir("cc-replaced");
+    let a = Server::bind(&dir, TOKEN).unwrap();
+    // The same token again (a restarted daemon can repeat `<pid>-<counter>`): B replaces A's file.
+    let b = Server::bind(&dir, TOKEN).unwrap();
+    drop(a);
+    assert!(socket_path(&dir, TOKEN).exists(), "A's drop left B's socket alone");
+    assert!(send_line(&dir, TOKEN, "show sound\n"));
+    assert_eq!(served(&b), vec!["show sound\n".to_string()]);
+}
+
+#[test]
 fn bind_keeps_the_directory_owner_only_and_replaces_a_stale_socket() {
     let dir = TempPath::new("cc-mode");
     fs::create_dir_all(&*dir).unwrap();

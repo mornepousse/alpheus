@@ -127,15 +127,19 @@ fn read_line(mut s: UnixStream, uid: u32) -> Option<String> {
     String::from_utf8(buf[..n].to_vec()).ok()
 }
 
-/// The socket a managed `alpheus` serves; dropping it removes the file.
+/// The socket a managed `alpheus` serves; dropping it removes the file, if it is still ours.
 pub struct Server {
     listener: UnixListener,
     socket: PathBuf,
+    /// (device, inode) of the file this server bound: a later window of the same token replaces
+    /// the file, and this one's drop must not remove that one.
+    id: (u64, u64),
 }
 
 impl Server {
     /// Binds the socket of `token` in `dir` (created, and kept, 0700). A file already there is a
-    /// crashed window's: tokens are never reused, so it is replaced.
+    /// crashed window's (a token is `<pid>-<counter>`, which a restarted daemon can repeat): it is
+    /// replaced, and its owner's drop leaves the new file alone (`Server::id`).
     pub fn bind(dir: &Path, token: &str) -> io::Result<Server> {
         if !token_ok(token) {
             return Err(bad_token());
@@ -149,7 +153,8 @@ impl Server {
         }
         let listener = UnixListener::bind(&socket)?;
         listener.set_nonblocking(true)?;
-        Ok(Server { listener, socket })
+        let id = file_id(&socket)?;
+        Ok(Server { listener, socket, id })
     }
 
     /// The listener, nonblocking, for the event loop to watch.
@@ -180,8 +185,16 @@ impl Server {
 
 impl Drop for Server {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.socket);
+        if file_id(&self.socket).is_ok_and(|id| id == self.id) {
+            let _ = fs::remove_file(&self.socket);
+        }
     }
+}
+
+/// (device, inode) of the file at `path`, symlinks not followed.
+fn file_id(path: &Path) -> io::Result<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    fs::symlink_metadata(path).map(|m| (m.dev(), m.ino()))
 }
 
 /// The lock held while a child tool runs: dropping it (or the process ending) frees it.
