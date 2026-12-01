@@ -2286,6 +2286,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "tray/",
     "media/mod.rs",
     "notify/mod.rs",
+    "notify/text.rs",
     "osd/mod.rs",
     "osd/surface.rs",
     "backlight.rs",
@@ -3021,6 +3022,7 @@ fn the_notification_server_has_no_panicking_path() {
         |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{name}"));
     for name in [
         "notify/mod.rs",
+        "notify/text.rs",
         "session_bus/notifications.rs",
         "notify/app.rs",
         "notify/dnd.rs",
@@ -3030,6 +3032,8 @@ fn the_notification_server_has_no_panicking_path() {
         "notify/panel_app.rs",
         "state_file.rs",
         "session_bus/codec.rs",
+        "session_bus/codec/menu.rs",
+        "session_bus/codec/signal.rs",
     ] {
         let t = text(name);
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
@@ -4347,7 +4351,10 @@ fn the_poweroff_bar_is_harmless(source: &str) -> bool {
 #[test]
 fn a_test_that_schedules_a_shutdown_configures_a_harmless_poweroff() {
     let mut scheduling = 0;
-    for source in [include_str!("headless_session.rs"), include_str!("memory.rs")] {
+    let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests"); // the roots, then every module under their folders
+    let mut sources = vec![include_str!("headless_session.rs").to_owned(), include_str!("memory.rs").to_owned()];
+    sources.extend(["headless_session", "memory"].iter().flat_map(|d| files_under(&tests.join(d))).map(|(_, t)| t));
+    for source in &sources {
         let all = shutdown_tests_without_a_poweroff(source);
         assert!(all.is_empty(), "tests that schedule a shutdown on the default poweroff command: {all:?}");
         scheduling += source.matches("\"--timer\", \"shutdown\", \"").count() + source.matches("TimerVerb::Shutdown(").count();
@@ -6087,7 +6094,8 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("launcher/run.rs", "{program}: {m}", "the same"),
         ("launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("launcher/surface.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
-        ("launcher/view.rs", "error: {e}", "the launcher's own message line, not the log"),
+        ("launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
+        ("launcher/view/preview.rs", "error: {e}", "the launcher's own message line, not the log"),
         ("outputs/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         ("session_bus/codec.rs", "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"),
