@@ -23,6 +23,11 @@ pub(super) use tools::{level_card, level_detail, section, shown};
 /// The rows around the panes: the ring's two, the search field, a blank row (the P1 render's gap),
 /// the tabs, the line under them, the line over the footer, the footer.
 pub(super) const CHROME_ROWS: u16 = 8;
+
+/// The box's chrome rows: the tab row is one of them, collapsed when the menu has one mode.
+pub(super) const fn chrome_rows(tabs: bool) -> u16 {
+    if tabs { CHROME_ROWS } else { CHROME_ROWS - 1 }
+}
 /// The panes' lines the box asks for: the planned 30-row box less its chrome, room for six
 /// two-line tools even when each sits under its own section label (18 lines, the worst case).
 pub(super) const PANE_ROWS: u16 = 22;
@@ -49,7 +54,10 @@ const ON_ACCENT: Style = Style { fg: Tint::OnAccent, bg: Tint::Bg, bold: true };
 /// Where the panel's parts lie in a box (ring coordinates, ends exclusive).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Geometry {
-    pub(super) tabs: usize,
+    /// The tab strip's row; none when the box collapses it.
+    pub(super) tabs: Option<usize>,
+    /// The line under the tabs (or under the blank row, without them).
+    pub(super) line: usize,
     pub(super) pane_top: usize,
     pub(super) pane_rows: usize,
     /// The list pane's columns.
@@ -68,18 +76,26 @@ pub(super) fn geometry(b: &BoxLayout) -> Geometry {
     } else {
         ((start, end), None)
     };
-    Geometry { tabs: 3, pane_top: 5, pane_rows: pane_lines(b), list, card }
+    let line = if b.tabs { 4 } else { 3 };
+    Geometry { tabs: b.tabs.then_some(3), line, pane_top: line + 1, pane_rows: pane_lines(b), list, card }
 }
 
-/// The model's page at the panel: one tool per two lines of its pane (`Launcher::set_list_rows`);
-/// any other box's list rows.
+/// The model's page in box `b`: the Tools panel's one tool per two lines of its pane
+/// (`Launcher::set_list_rows`), the launcher's items by the lines its rows take, at most
+/// `launcher.toml`'s `rows`; the Tools mode's list outside its panel, the box's list rows.
 pub fn model_rows(l: &Launcher, b: &BoxLayout) -> usize {
-    if l.panel_size().is_some() { (pane_lines(b) / 2).max(1) } else { usize::from(b.list_rows) }
+    if l.panel_size().is_some() {
+        (pane_lines(b) / 2).max(1)
+    } else if l.mode == crate::launcher::matching::Mode::Tools {
+        usize::from(b.list_rows)
+    } else {
+        launcher::page(l, b)
+    }
 }
 
 /// The lines of the panel's list pane in box `b`.
 pub fn pane_lines(b: &BoxLayout) -> usize {
-    usize::from(b.rows.saturating_sub(CHROME_ROWS))
+    usize::from(b.rows.saturating_sub(chrome_rows(b.tabs)))
 }
 
 /// Fits `l` to box `b`: its page (`model_rows`) and, at the panel, its pane's lines, so a letter
@@ -105,8 +121,10 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
     if let Some(row) = grid.get_mut(1) {
         field(b, row, &mut shapes, 1, &s.field);
     }
-    if let Some(row) = grid.get_mut(g.tabs) {
-        tab_strip(&s.tabs, s.open_tab.unwrap_or(0), b, row, &mut shapes, g.tabs);
+    if let Some(y) = g.tabs
+        && let Some(row) = grid.get_mut(y)
+    {
+        tab_strip(&s.tabs, s.open_tab.unwrap_or(0), b, row, &mut shapes, y);
     }
     let (lines, start) = window_of(s.rows.iter().map(|r| (matches!(r, SheetRow::Item(_)), r.lines())), s.top, s.follow, g.pane_rows);
     // Whether an item drawn carries a letter: the footer offers `a-z` only then (read off this
@@ -151,7 +169,7 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
             }
         }
     }
-    let mut boxed = list::boxed(&grid, &[g.tabs + 1, rows.saturating_sub(3)], None);
+    let mut boxed = list::boxed(&grid, &[g.line, rows.saturating_sub(3)], None);
     boxed.shapes = shapes;
     boxed
 }
@@ -473,7 +491,7 @@ pub(super) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Click {
 pub(super) fn hit_sheet(s: &Sheet, b: &BoxLayout, column: u16, row: u16) -> Click {
     let g = geometry(b);
     let row = usize::from(row);
-    if row == g.tabs {
+    if Some(row) == g.tabs {
         return strip(&s.tabs, s.open_tab.unwrap_or(0), b)
             .tabs
             .iter()

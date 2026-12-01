@@ -189,7 +189,8 @@ fn item<'a>(l: &'a Launcher, t: &'a ToolsState, e: usize, k: usize, search: bool
             name: Cow::Borrowed(""),
             name_style: Style::NORMAL,
             marks: &[],
-            description: Some(Cow::Borrowed("")),
+            description: None,
+            tall: true,
             trail: Trail::default(),
         };
     };
@@ -215,7 +216,7 @@ fn item<'a>(l: &'a Launcher, t: &'a ToolsState, e: usize, k: usize, search: bool
         note: None,
     };
     // A tool always takes two lines, its second blank when it has nothing to say.
-    Item { tile: Some(tile(t, entry)), name, name_style, marks, description: Some(Cow::Borrowed(description.unwrap_or(""))), trail }
+    Item { tile: Some(tile(t, entry)), name, name_style, marks, description: description.map(Cow::Borrowed), tall: true, trail }
 }
 
 /// Tool `e`'s card: its tile, its name, its category and kind dim, its description, its actions

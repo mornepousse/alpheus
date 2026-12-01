@@ -45,20 +45,30 @@ pub(in crate::launcher::view) fn drawn(l: &Launcher) -> bool {
 
 /// `l` drawn in `b`.
 pub(in crate::launcher::view) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
-    render_sheet(&sheet(l, page(b)), b)
+    render_sheet(&sheet(l, page(l, b)), b)
 }
 
 /// Cell (column, row) of the box → what it hits: a tab is the mode it names.
 pub(in crate::launcher::view) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Click {
-    match hit_sheet(&sheet(l, page(b)), b, column, row) {
+    match hit_sheet(&sheet(l, page(l, b)), b, column, row) {
         Click::Tab(i) => Mode::CYCLE.get(i).map_or(Click::Inside, |m| Click::Mode(*m)),
         click => click,
     }
 }
 
-/// The most items `b`'s pane holds: one line each, when none has a description.
-fn page(b: &BoxLayout) -> usize {
-    pane_lines(b).max(1)
+/// The lines of a row: one for the menus whose rows carry no description (a script's lines, the
+/// history's copies), two for the others.
+fn row_lines(l: &Launcher) -> usize {
+    match l.mode {
+        Mode::Clipboard => 1,
+        Mode::Script if l.entries.is_none() => 1,
+        _ => 2,
+    }
+}
+
+/// The items `b`'s pane holds, at most `launcher.toml`'s `rows`: what the model pages by.
+pub(in crate::launcher::view) fn page(l: &Launcher, b: &BoxLayout) -> usize {
+    (pane_lines(b) / row_lines(l)).clamp(1, usize::from(l.config.rows).max(1))
 }
 
 /// The glyph of an app's or a window's tile when no loaded face has its own.
@@ -87,7 +97,7 @@ pub(in crate::launcher::view) fn sheet(l: &Launcher, page: usize) -> Sheet<'_> {
         first = l.selected + 1 - page;
     }
     let shown = l.results.get(first..).unwrap_or(&[]);
-    let rows: Vec<SheetRow> = shown.iter().take(page).map(|h| SheetRow::Item(item(l, h.source))).collect();
+    let rows: Vec<SheetRow> = shown.iter().take(page).enumerate().map(|(i, h)| SheetRow::Item(item(l, first + i, h.source))).collect();
     let selected = (!l.selection_lost()).then(|| l.selected.checked_sub(first)).flatten().filter(|i| *i < rows.len());
     let tabs = l.has_modes();
     let placeholder = match l.mode {
@@ -171,7 +181,7 @@ fn empty(l: &Launcher) -> &'static str {
 
 /// `source` as a row: its tile, its name, and under it what says more (the old right-aligned
 /// kind when nothing does).
-fn item(l: &Launcher, source: Source) -> Item<'_> {
+fn item(l: &Launcher, index: usize, source: Source) -> Item<'_> {
     let apps = l.catalog.as_ref().map(|c| &c.apps[..]).unwrap_or(&[]);
     let commands = l.catalog.as_ref().map(|c| &c.commands[..]).unwrap_or(&[]);
     let mut note = None;
@@ -255,7 +265,7 @@ fn item(l: &Launcher, source: Source) -> Item<'_> {
     if matches!(source, Source::Calc) && matches!(l.calc, Some(Err(_))) {
         name_style = Style::ERROR;
     }
-    Item { tile, name, name_style, marks: &[], description, trail: Trail { note, ..Trail::default() } }
+    Item { tile, name, name_style, marks: l.row_marks(index), description, tall: false, trail: Trail { note, ..Trail::default() } }
 }
 
 /// What the `?`, `$` prefix's row was typed after it.

@@ -88,8 +88,9 @@ pub(super) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
         tools_chip(l, b, row, &mut shapes, 1);
     }
     // One group or none: All is the only tab, so no strip.
-    if let Some(row) = grid.get_mut(g.tabs).filter(|_| binds.groups.len() > 1) {
-        panel::tab_strip(&tab_names(binds), t.bind_tab(), b, row, &mut shapes, g.tabs);
+    let tab_row = g.line - 1;
+    if let Some(row) = grid.get_mut(tab_row).filter(|_| binds.groups.len() > 1) {
+        panel::tab_strip(&tab_names(binds), t.bind_tab(), b, row, &mut shapes, tab_row);
     }
     let list = list_rows(l, t, binds);
     let pane = list_lines(&g, binds);
@@ -149,7 +150,7 @@ pub(super) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
             }
         }
     }
-    let mut boxed = list::boxed(&grid, &[g.tabs + 1, rows.saturating_sub(3)], None);
+    let mut boxed = list::boxed(&grid, &[g.line, rows.saturating_sub(3)], None);
     boxed.shapes = shapes;
     boxed
 }
@@ -276,7 +277,7 @@ pub(super) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Click {
     let Some((t, binds)) = l.tools().and_then(|t| Some((t, t.binds()?))) else { return Click::Inside };
     let g = panel::geometry(b);
     let row = usize::from(row);
-    if row == g.tabs && binds.groups.len() > 1 {
+    if Some(row) == g.tabs && binds.groups.len() > 1 {
         return panel::strip(&tab_names(binds), t.bind_tab(), b)
             .tabs
             .iter()

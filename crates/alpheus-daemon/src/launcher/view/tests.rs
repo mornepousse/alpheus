@@ -1471,7 +1471,7 @@ fn the_tools_layout_takes_the_panel_s_size_capped_at_90_and_80_percent() {
     let b = tools_layout(232, 49, (105, 20));
     assert_eq!(
         b,
-        BoxLayout { columns: 107, rows: 28, list_top: 2, list_rows: 24, preview_columns: 0, panel: true },
+        BoxLayout { columns: 107, rows: 28, list_top: 2, list_rows: 24, preview_columns: 0, panel: true, tabs: true },
         "the list and the ring across; the chip, a blank row, the tabs, a line, the panes, a line and the footer down"
     );
     let capped = tools_layout(80, 30, (200, 100));
@@ -1521,9 +1521,9 @@ fn the_panel_pages_by_its_two_line_tools() {
     assert_eq!(model_rows(&l, &b), usize::from(b.rows - 7) / 2);
     l.key(Key::PageDown);
     assert_eq!(l.selected, usize::from(b.rows - 7) / 2);
-    let mut apps = launcher();
-    let (b, _) = draw(&mut apps, 100);
-    assert_eq!(model_rows(&apps, &b), usize::from(b.list_rows));
+    let apps = launcher();
+    let b = launcher_layout(232, 49, true);
+    assert_eq!(model_rows(&apps, &b), (pane_lines(&b) / 2).min(usize::from(apps.config.rows)), "two lines a row, `rows` the cap");
 }
 
 /// A box drawn shorter than planned (a size the compositor imposed) fits the model to it: the USB

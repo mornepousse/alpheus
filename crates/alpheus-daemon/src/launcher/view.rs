@@ -66,6 +66,9 @@ pub struct BoxLayout {
     /// A box sized for the command panel (`tools_box`): the launcher's modes are drawn as its
     /// sheet there, not as the list view.
     pub panel: bool,
+    /// Whether the panel keeps its tab row: a one-mode menu (dmenu, switcher, calculator...)
+    /// collapses it and the box is a line shorter.
+    pub tabs: bool,
 }
 
 impl BoxLayout {
@@ -90,11 +93,8 @@ pub fn layout(output_columns: u16, output_rows: u16, config_rows: u16, script: b
     let columns = wanted.min(room).max(MIN_COLUMNS.min(output_columns));
     let chrome = if script { 4 } else { 5 };
     let list_rows = config_rows.min(output_rows.saturating_sub(chrome)).max(1);
-    BoxLayout { columns, rows: chrome + list_rows, list_top: chrome - 2, list_rows, preview_columns, panel: false }
+    BoxLayout { columns, rows: chrome + list_rows, list_top: chrome - 2, list_rows, preview_columns, panel: false, tabs: false }
 }
-
-/// The rows of the Tools panel's box around its panes (`panel::CHROME_ROWS`).
-const PANEL_CHROME_ROWS: u16 = panel::CHROME_ROWS;
 
 /// The most of the output the panel's box takes (spec "Box"): 90 % of its columns, 80 % of
 /// its rows. `launcher.toml`'s `rows` does not cap it; it still caps every other mode.
@@ -107,8 +107,13 @@ fn panel_cap(output_columns: u16, output_rows: u16) -> (u16, u16) {
 /// `panel::PANE_ROWS` down at most (six two-line tools and their labels), within the cap less the
 /// box's ring and chrome, so `tools_layout` never cuts it.
 pub fn panel_room(output_columns: u16, output_rows: u16) -> (u16, u16) {
+    panel_room_for(output_columns, output_rows, true)
+}
+
+/// `panel_room` for a box that keeps its tab row (`tabs`) or collapses it.
+pub fn panel_room_for(output_columns: u16, output_rows: u16, tabs: bool) -> (u16, u16) {
     let (columns, rows) = panel_cap(output_columns, output_rows);
-    (columns.saturating_sub(2).min(PANEL_COLUMNS), rows.saturating_sub(PANEL_CHROME_ROWS).min(panel::PANE_ROWS))
+    (columns.saturating_sub(2).min(PANEL_COLUMNS), rows.saturating_sub(panel::chrome_rows(tabs)).min(panel::PANE_ROWS))
 }
 
 /// The Tools box sized to the panel's `wanted` cells (columns, rows), decided once per open
@@ -121,13 +126,31 @@ pub fn tools_layout(output_columns: u16, output_rows: u16, wanted: (u16, u16)) -
     tools_box(columns, rows, wanted)
 }
 
+/// The box of every launcher mode but the Tools panel: the panel's own size on this output, a
+/// line shorter without the tab row (`tabs`). `rows` in `launcher.toml` no longer sizes it
+/// (docs/decisions.md, "The launcher's box is the panel's").
+pub fn launcher_layout(output_columns: u16, output_rows: u16, tabs: bool) -> BoxLayout {
+    let (columns, rows) = panel_cap(output_columns, output_rows);
+    sized_box(columns, rows, panel_room_for(output_columns, output_rows, tabs), tabs)
+}
+
 /// `tools_layout` within `max_columns` × `max_rows` cells, the ring counted (a size the compositor
 /// imposed refits through it, the output's cap already applied when the box was asked).
 pub fn tools_box(max_columns: u16, max_rows: u16, wanted: (u16, u16)) -> BoxLayout {
+    sized_box(max_columns, max_rows, wanted, true)
+}
+
+/// `launcher_layout` within the cells a compositor imposed.
+pub fn launcher_box(max_columns: u16, max_rows: u16, tabs: bool) -> BoxLayout {
+    sized_box(max_columns, max_rows, (PANEL_COLUMNS, panel::PANE_ROWS), tabs)
+}
+
+fn sized_box(max_columns: u16, max_rows: u16, wanted: (u16, u16), tabs: bool) -> BoxLayout {
+    let chrome = panel::chrome_rows(tabs);
     // Never narrower than today's box, unless the room is.
     let columns = wanted.0.saturating_add(2).min(max_columns).max(BOX_COLUMNS.min(max_columns));
-    let rows = wanted.1.saturating_add(PANEL_CHROME_ROWS).min(max_rows).max(PANEL_CHROME_ROWS);
-    BoxLayout { columns, rows, list_top: 2, list_rows: rows - 4, preview_columns: 0, panel: true }
+    let rows = wanted.1.saturating_add(chrome).min(max_rows).max(chrome);
+    BoxLayout { columns, rows, list_top: 2, list_rows: rows.saturating_sub(4), preview_columns: 0, panel: true, tabs }
 }
 
 /// The modes row's labels and their columns [start, end).
@@ -454,7 +477,7 @@ mod panel;
 mod preview;
 mod rows;
 mod sheet;
-pub use panel::{fit, model_rows};
+pub use panel::{fit, model_rows, pane_lines};
 use preview::*;
 use rows::*;
 

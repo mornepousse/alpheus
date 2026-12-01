@@ -11,9 +11,8 @@ use crate::launcher::matching::{Mode, Source};
 use crate::launcher::model::{Activation, Outcome};
 use crate::launcher::processes::ProcRow;
 use crate::launcher::scan::Catalog;
-use crate::launcher::view::panel::pane_lines;
 use crate::launcher::view::tests::{NOW, app, draw_in, snapshot_with_shapes, tool_text};
-use crate::launcher::view::{BoxLayout, Click, SEARCH_ICON, hit, panel_room, tools_layout};
+use crate::launcher::view::{BoxLayout, Click, SEARCH_ICON, fit, hit, launcher_layout};
 use crate::list::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
 
@@ -45,9 +44,8 @@ fn windows() -> Vec<Toplevel> {
 fn panel_launcher() -> (Launcher, BoxLayout) {
     let mut l = Launcher::for_apps(LauncherConfig::default(), windows(), History::empty(200), NOW);
     l.set_catalog(catalog());
-    let (columns, rows) = panel_room(232, 49);
-    let b = tools_layout(232, 49, (columns, rows));
-    l.set_list_rows(pane_lines(&b) / 2);
+    let b = launcher_layout(232, 49, l.has_modes());
+    fit(&mut l, &b);
     (l, b)
 }
 
@@ -127,9 +125,8 @@ fn a_click_on_a_row_selects_it() {
 
 /// `l` in the panel's box, its page fitted as the panel does.
 fn in_panel(mut l: Launcher) -> (Launcher, BoxLayout) {
-    let (columns, rows) = panel_room(232, 49);
-    let b = tools_layout(232, 49, (columns, rows));
-    l.set_list_rows(pane_lines(&b));
+    let b = launcher_layout(232, 49, l.has_modes());
+    fit(&mut l, &b);
     (l, b)
 }
 
@@ -137,6 +134,13 @@ fn type_text(l: &mut Launcher, text: &str) {
     for c in text.chars() {
         l.key(Key::Char(c));
     }
+}
+
+/// Whether the box keeps a row for the tab strip: the line under it is the third row inside the
+/// ring, the second without it.
+fn has_tab_row(rows: &Boxed, b: &BoxLayout) -> bool {
+    assert_eq!(b.tabs, rows.separators.first() == Some(&3), "the layout and the drawing agree: {:?}", rows.separators);
+    rows.separators.first() == Some(&3)
 }
 
 /// Whether the box draws a detail card.
@@ -153,7 +157,7 @@ fn dmenu_rows_are_one_line_and_have_no_card() {
     let first = row_of(&text, "alpha");
     assert_eq!((row_of(&text, "beta"), row_of(&text, "gamma")), (first + 1, first + 2), "one line each: {text:#?}");
     assert!(!has_card(&rows), "no description, no action: nothing for a card: {text:#?}");
-    assert!(text[2].trim().is_empty(), "one mode, no tab strip: {text:#?}");
+    assert!(!has_tab_row(&rows, &b), "one mode, no tab row: {text:#?}");
 }
 
 #[test]
@@ -172,9 +176,10 @@ fn password_draws_bullets_only() {
 fn the_switcher_has_no_tab_strip() {
     let (l, b) = in_panel(Launcher::for_windows(LauncherConfig::default(), windows()));
     assert!(l.is_switcher());
-    let text = tool_text(&draw_in(&l, &b));
+    let rows = draw_in(&l, &b);
+    let text = tool_text(&rows);
     assert!(text[0].contains(SEARCH_ICON), "the panel's field: {text:#?}");
-    assert!(text[2].trim().is_empty(), "one mode, no tab strip: {text:#?}");
+    assert!(!has_tab_row(&rows, &b), "one mode, no tab row: {text:#?}");
     assert!(text.iter().any(|r| r.contains("Notes — editor")), "{text:#?}");
 }
 
@@ -205,10 +210,11 @@ fn the_kill_list_cards_its_signals() {
 fn calc_alone_shows_its_answer() {
     let (mut l, b) = in_panel(Launcher::for_calc(LauncherConfig::default()));
     type_text(&mut l, "2+2");
-    let text = tool_text(&draw_in(&l, &b));
+    let rows = draw_in(&l, &b);
+    let text = tool_text(&rows);
     assert!(text[0].contains(SEARCH_ICON), "the panel's field: {text:#?}");
     assert!(text.iter().any(|r| r.contains("= 4")), "{text:#?}");
-    assert!(text[2].trim().is_empty(), "one mode, no tab strip: {text:#?}");
+    assert!(!has_tab_row(&rows, &b), "one mode, no tab row: {text:#?}");
 }
 
 // --- the card's picked action (spec "The launcher": →/← pick as the Tools menu's options do) ---
@@ -282,4 +288,59 @@ fn the_clipboard_card_wraps_the_copy() {
         card.iter().any(|r| r.contains("first words")) && card.iter().any(|r| r.contains("until")),
         "the copy wrapped in the card: {text:#?}"
     );
+}
+
+#[test]
+fn a_one_mode_box_loses_the_tab_row() {
+    let tabbed = launcher_layout(232, 49, true);
+    let bare = launcher_layout(232, 49, false);
+    assert_eq!(tabbed.rows, bare.rows + 1, "the box is a line shorter");
+    assert_eq!(pane_lines(&tabbed), pane_lines(&bare), "the panes keep their lines");
+    let (l, b) = in_panel(Launcher::for_dmenu(LauncherConfig::default(), None, vec!["alpha".into()], DmenuFlags::default()));
+    assert!(!b.tabs && b.rows == bare.rows);
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text[1].trim().is_empty(), "the blank row under the field: {text:#?}");
+    assert!(text[3].contains("alpha"), "the list starts right under the line: {text:#?}");
+}
+
+#[test]
+fn rows_caps_the_results_listed() {
+    let apps: Vec<_> = (0..10).map(|i| app(&format!("a{i}.desktop"), &format!("Item {i}"), None, "x")).collect();
+    let mut l = Launcher::for_apps(LauncherConfig { rows: 3, ..LauncherConfig::default() }, Vec::new(), History::empty(200), NOW);
+    l.set_catalog(Catalog { apps, commands: vec![] });
+    let b = launcher_layout(232, 49, true);
+    fit(&mut l, &b);
+    let text = tool_text(&draw_in(&l, &b));
+    let listed = text.iter().filter(|r| r.get(..60).is_some_and(|r| r.contains("Item "))).count();
+    assert_eq!(listed, 3, "{text:#?}");
+}
+
+#[test]
+fn launcher_rows_mark_the_match() {
+    let (mut l, b) = panel_launcher();
+    type_text(&mut l, "edt");
+    let rows = draw_in(&l, &b);
+    let text = tool_text(&rows);
+    let y = row_of(&text, "Editor");
+    let x = text[y].find("Editor").unwrap();
+    let styles: Vec<char> = rows.rows[y].styles().chars().collect();
+    let marked: String =
+        text[y].chars().skip(x).take(6).zip(styles.iter().skip(x)).filter(|(_, s)| **s == Style::ACCENT.code()).map(|(c, _)| c).collect();
+    assert_eq!(marked, "Edt", "the characters the query matched are in the accent: {}", rows.rows[y].styles());
+}
+
+#[test]
+fn marks_follow_the_visible_page_only() {
+    let apps: Vec<_> = (0..40).map(|i| app(&format!("a{i}.desktop"), &format!("Item {i}"), None, "x")).collect();
+    let mut l = Launcher::for_apps(LauncherConfig { rows: 5, ..LauncherConfig::default() }, Vec::new(), History::empty(200), NOW);
+    l.set_catalog(Catalog { apps, commands: vec![] });
+    fit(&mut l, &launcher_layout(232, 49, true));
+    type_text(&mut l, "item");
+    assert!(!l.row_marks(0).is_empty(), "the first page is marked");
+    assert!(l.row_marks(30).is_empty(), "a row off the page is not");
+    for _ in 0..30 {
+        l.key(Key::Down);
+    }
+    assert!(l.top > 0 && !l.row_marks(l.top).is_empty(), "the page that scrolled in is marked");
+    assert!(l.row_marks(0).is_empty(), "the one that scrolled out is freed");
 }

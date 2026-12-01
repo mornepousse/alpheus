@@ -12,18 +12,26 @@ fn script() -> Launcher {
     Launcher::for_script(LauncherConfig::default(), None, vec!["a".into(), "b".into()])
 }
 
-/// 2026-10-05: the box's width is decided at open and never jumps.
-/// Nothing is selected yet here (no catalog): the panel is reserved anyway.
+/// The launcher's box is the panel's: one size for every mode (a menu with one mode a tab row
+/// shorter), decided at open and never moved by the selection.
 #[test]
-fn the_layout_is_decided_at_open_whatever_the_selection() {
-    let wide = open_layout(200, 60, &apps());
-    assert_eq!(
-        (wide.columns, wide.preview_columns),
-        (view::BOX_COLUMNS + view::PREVIEW_COLUMNS + 1, view::PREVIEW_COLUMNS),
-        "the app launcher reserves its preview from the first frame"
-    );
-    assert_eq!(open_layout(200, 60, &script()).preview_columns, 0, "a script menu has nothing to preview");
-    assert_eq!(open_layout(98, 60, &apps()).preview_columns, 0, "an output too narrow: no panel, and still a fixed width");
+fn the_launcher_box_is_the_panels_size() {
+    let (columns, rows) = view::panel_room(200, 60);
+    let panel = view::tools_layout(200, 60, (columns, rows));
+    let all = open_layout(200, 60, &apps());
+    assert_eq!((all.columns, all.rows, all.tabs), (panel.columns, panel.rows, true), "All has the Tools panel's box");
+    assert_eq!(all.preview_columns, 0, "no preview pane: the card is the panel's");
+    let one = open_layout(200, 60, &script());
+    assert_eq!((one.columns, one.rows, one.tabs), (panel.columns, panel.rows - 1, false), "one mode: no tab row");
+}
+
+#[test]
+fn a_small_output_still_fits() {
+    for mode in [apps(), script()] {
+        let b = open_layout(80, 24, &mode);
+        assert!(b.columns <= 80 && b.rows <= 24 && b.rows >= 7, "{b:?}");
+        assert!(view::pane_lines(&b) >= 1, "a line for the list: {b:?}");
+    }
 }
 
 /// A frame as the workstation's font measures it at scale 1 (8.25 px cells, 22 px rows).
@@ -33,11 +41,12 @@ fn frame1() -> Frame {
 
 #[test]
 fn a_layout_refitted_to_a_configured_size_fills_it_and_never_exceeds_it() {
-    // 495 × 330 logical px at 8.25 px × 22 px cells: exactly 60 × 15 cells, ring included.
+    // 495 × 330 logical px at 8.25 px × 22 px cells: 61 × 16 cells, ring included, fill the room
+    // the panel's box (104 × 22 at most) is cut to.
     let b = layout_within((495, 330), &apps(), 8.25, 22, 1, &frame1());
-    assert_eq!((b.columns, b.rows), (60, 15), "the box's own 60 columns and 10 list rows fit the room the frame leaves");
+    assert_eq!((b.columns, b.rows), (61, 16), "the panel's box is cut to the room the frame leaves");
     let (w, h) = layout_size(&b, 8.25, 22, 1, &frame1());
-    assert_eq!((w, h), (479 + 8, 13 * 22 + 13), "58 × 13 cells and the pixel frame: the rest of 495 × 330 is the painter's to share");
+    assert_eq!((w, h), (487 + 8, 14 * 22 + 13), "59 × 14 cells and the pixel frame: the rest of 495 × 330 is the painter's to share");
     assert!(w <= 495 && h <= 330, "never past the imposed size: {w} × {h}");
     let b = layout_within((400, 200), &apps(), 8.25, 22, 1, &frame1());
     let (w, h) = layout_size(&b, 8.25, 22, 1, &frame1());
@@ -47,21 +56,22 @@ fn a_layout_refitted_to_a_configured_size_fills_it_and_never_exceeds_it() {
 
 #[test]
 fn a_press_maps_to_the_layouts_cells_and_the_margin_hits_none() {
-    let b = layout_within((495, 330), &apps(), 8.25, 22, 1, &frame1());
     let f = frame1();
-    // The box is 487 × 299 in 495 × 330, its cells centred: 4 px more on each side, 15 above.
-    let size = (495, 330);
+    // The box is 495 × 321 in 499 × 321, its cells centred: 2 px more on each side, none above.
+    let size = (499, 321);
+    let b = layout_within(size, &apps(), 8.25, 22, 1, &f);
+    assert_eq!((b.columns, b.rows), (61, 16));
     let hit = |x: f64, y: f64| hit_cell((x, y), 1, 8.25, 22, &f, &b, size);
     // The first pixel of the first cell is the layout's cell (1, 1): the ring is the frame.
-    assert_eq!(hit(8.0, 22.0), Some((1, 1)));
-    assert_eq!(hit(7.0, 22.0), None, "the margin is as wide as the share says");
+    assert_eq!(hit(6.0, 7.0), Some((1, 1)));
+    assert_eq!(hit(5.0, 7.0), None, "the margin is as wide as the share says");
     // The third result row, a few columns in.
-    assert_eq!(hit(8.0 + 8.25 * 5.5, 22.0 + 22.0 * 3.5), Some((6, 4)));
+    assert_eq!(hit(6.0 + 8.25 * 5.5, 7.0 + 22.0 * 3.5), Some((6, 4)));
     // The margin: left, top, and the frame's other two sides.
-    assert_eq!(hit(3.0, 40.0), None);
-    assert_eq!(hit(40.0, 21.0), None);
-    assert_eq!(hit(494.0, 40.0), None, "right margin");
-    assert_eq!(hit(40.0, 329.0), None, "bottom margin");
+    assert_eq!(hit(1.0, 40.0), None);
+    assert_eq!(hit(40.0, 6.0), None);
+    assert_eq!(hit(498.0, 40.0), None, "right margin");
+    assert_eq!(hit(40.0, 320.0), None, "bottom margin");
     // And a press there is no click: `view::hit` never sees it.
     let mut l = apps();
     l.set_list_rows(usize::from(b.list_rows));
@@ -247,22 +257,22 @@ fn the_box_keeps_its_size_from_panel_to_search() {
 }
 
 #[test]
-fn rows_still_caps_the_other_modes() {
+fn rows_no_longer_sizes_the_box() {
     let capped = "rows = 4\n";
     let mut apps = apps_with_tools(capped);
     open_panel_for_open(232, 49, &mut apps);
-    assert_eq!(open_layout(232, 49, &apps).list_rows, 4, "Mod+Space keeps `rows`");
     let mut tools = tools_open(capped);
     open_panel_for_open(232, 49, &mut tools);
-    assert!(open_layout(232, 49, &tools).list_rows > 4, "`rows` does not cap the panel's box");
+    assert_eq!(open_layout(232, 49, &apps), open_layout(232, 49, &tools), "`rows` caps the results listed, not the box");
+    assert!(open_layout(232, 49, &apps).list_rows > 4);
 }
 
 #[test]
-fn panel_off_keeps_today_s_size() {
+fn panel_off_draws_the_launcher_box() {
     let mut l = tools_open("[tools]\npanel = false\n");
     open_panel_for_open(232, 49, &mut l);
     assert!(l.panel_size().is_none(), "off: never opened");
-    assert_eq!(open_layout(232, 49, &l), view::layout(232, 49, l.config.rows, true, true), "today's box");
+    assert_eq!(open_layout(232, 49, &l), view::launcher_layout(232, 49, true), "the launcher's box, the panel's size");
 }
 
 #[test]
@@ -271,7 +281,7 @@ fn a_mod_space_open_never_opens_the_panel() {
     let today = open_layout(232, 49, &l);
     open_panel_for_open(232, 49, &mut l);
     assert!(l.panel_size().is_none(), "Mod+Space keeps today's Tools root");
-    assert_eq!(open_layout(232, 49, &l), today, "and today's size");
+    assert_eq!(open_layout(232, 49, &l), today, "and the same size");
     l.key(Key::Char('/'));
     let unopened = {
         let mut m = apps_with_tools("");
