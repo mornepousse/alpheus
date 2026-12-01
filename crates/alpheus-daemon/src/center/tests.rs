@@ -123,8 +123,12 @@ impl Rig {
 
     /// The token of the window started last, read from its command line.
     fn token(&self) -> String {
-        let line = self.exec.children().last().unwrap().line();
-        line.rsplit(' ').next().unwrap().to_string()
+        self.token_of(self.exec.children().len() - 1)
+    }
+
+    /// The token of the `i`th window started.
+    fn token_of(&self, i: usize) -> String {
+        self.exec.children()[i].line().rsplit(' ').next().unwrap().to_string()
     }
 }
 
@@ -207,11 +211,11 @@ fn the_end_removes_the_token_files() {
     let _server = Server::bind(&rig.dir, &token).unwrap();
     drop(Busy::hold(&rig.dir, &token).unwrap());
     assert!(sock.exists() && busy.exists());
-    assert!(!rig.center.ended(&rig.dir), "it still runs");
+    assert!(!rig.center.ended(&rig.dir, &token), "it still runs");
     rig.exec.children()[0].end(Some(0));
-    assert!(rig.center.ended(&rig.dir));
+    assert!(rig.center.ended(&rig.dir, &token));
     assert!(!sock.exists() && !busy.exists());
-    assert!(!rig.center.ended(&rig.dir), "nothing is left to end");
+    assert!(!rig.center.ended(&rig.dir, &token), "nothing is left to end");
 }
 
 #[test]
@@ -227,14 +231,57 @@ fn a_child_that_ends_at_once_is_forgotten_by_the_glue() {
     assert!(!rig.exec.calls().iter().any(|l| l.starts_with("wm-set")), "nothing is focused");
 }
 
-#[test]
-fn a_new_window_lets_the_old_one_run_on() {
-    let mut rig = Rig::new("center-replace", Spawner::Detached);
+/// A window not found (a terminal with no app id, no window list) leaves the old terminal running.
+fn start_two(rig: &mut Rig) {
     rig.press(&ask(None), None);
-    // Alive, but no window of the app id seen: a new one opens, the old one is released, not killed.
     rig.press(&ask(None), Some(&state(vec![top("id:8", "firefox", true)])));
+}
+
+#[test]
+fn a_new_window_keeps_the_old_terminal_to_reap_it() {
+    let mut rig = Rig::new("center-replace", Spawner::Detached);
+    start_two(&mut rig);
     let first = &rig.exec.children()[0];
-    assert!(first.released() && !first.killed() && first.terminates() == 0);
+    // Never released while it runs: a released child that ends is a zombie nobody reaps.
+    assert!(!first.released() && !first.killed() && first.terminates() == 0);
+    assert_eq!(rig.center.retired_len(), 1);
+}
+
+#[test]
+fn a_retired_terminal_is_reaped_when_it_ends() {
+    let mut rig = Rig::new("center-reap", Spawner::Detached);
+    start_two(&mut rig);
+    let (old, new) = (rig.token_of(0), rig.token_of(1));
+    let files = (center_control::socket_path(&rig.dir, &old), center_control::busy_path(&rig.dir, &old));
+    let _server = Server::bind(&rig.dir, &old).unwrap();
+    drop(Busy::hold(&rig.dir, &old).unwrap());
+    assert!(!rig.center.ended(&rig.dir, &old), "it still runs");
+    rig.exec.children()[0].end(Some(0));
+    // Its own entry: the current window's token is not the retired one's.
+    assert!(!rig.center.ended(&rig.dir, &new), "the current terminal still runs");
+    assert!(rig.center.ended(&rig.dir, &old));
+    assert_eq!(rig.center.retired_len(), 0);
+    assert!(!files.0.exists() && !files.1.exists());
+    assert!(!rig.exec.children()[1].released(), "the current one is untouched");
+}
+
+#[test]
+fn a_retired_terminal_that_nobody_heard_is_reaped_at_the_next_press() {
+    let mut rig = Rig::new("center-lazy", Spawner::Detached);
+    start_two(&mut rig);
+    rig.exec.children()[0].end(Some(0));
+    rig.press(&ask(None), Some(&ours_focused(false)));
+    assert_eq!(rig.center.retired_len(), 0, "an ended one is dropped without waiting for its watch");
+}
+
+#[test]
+fn the_retired_terminals_are_bounded() {
+    let mut rig = Rig::new("center-bound", Spawner::Detached);
+    rig.exec.watch_ok("foot", None);
+    for _ in 0..20 {
+        rig.press(&ask(None), Some(&state(vec![top("id:8", "firefox", true)])));
+    }
+    assert!(rig.center.retired_len() <= 4, "{}", rig.center.retired_len());
 }
 
 #[test]

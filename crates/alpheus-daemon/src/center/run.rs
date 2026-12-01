@@ -56,18 +56,27 @@ pub(crate) struct Setup<'a> {
 pub(crate) struct Center {
     managed: Option<Managed>,
     counter: u32,
-    /// The loop watch of a terminal forgotten while it ran: the glue removes it.
-    stale: Option<RegistrationToken>,
+    /// Terminals no longer current that still run (their window was not found when a new one
+    /// started): kept so their end is reaped, never released (a released child that ends is a
+    /// zombie nobody reaps). At most `MAX_RETIRED`.
+    retired: Vec<Managed>,
+    /// The loop watches of terminals dropped from the lists: the glue removes them.
+    stale: Vec<RegistrationToken>,
 }
+
+/// The most terminals kept to be reaped. A fifth running old one means the compositor never shows
+/// our windows: the oldest is then let go (released, its watch removed).
+const MAX_RETIRED: usize = 4;
 
 impl Center {
     pub(crate) fn new() -> Center {
-        Center { managed: None, counter: 0, stale: None }
+        Center { managed: None, counter: 0, retired: Vec::new(), stale: Vec::new() }
     }
 
     /// Does what a press of `ask` calls for, given the compositor's windows. Done in every case
     /// but a terminal that could not start.
     pub(crate) fn press(&mut self, s: &Setup, ask: &CenterAsk, compositor: Option<&CompositorState>) -> Reply {
+        self.reap(s.dir);
         let ours_alive = self.managed.as_mut().and_then(|m| m.child.as_mut()).is_some_and(|c| c.try_exit().is_none());
         let busy = ours_alive && self.managed.as_ref().is_some_and(|m| center_control::is_busy(s.dir, &m.token));
         match press(ask, &Seen { ours_alive, compositor, busy }) {
@@ -122,18 +131,43 @@ impl Center {
         }
     }
 
-    /// Lets go of the terminal held, whatever its state: its watch is left for the glue to remove,
-    /// its files go, a running window keeps running.
+    /// Puts the terminal held away: one that ended goes with its files; one still running is kept
+    /// in `retired` with its watch and its files (its window is not found, but it lives), so its
+    /// end is reaped.
     fn forget(&mut self, dir: &Path) {
         let Some(mut old) = self.managed.take() else { return };
-        self.stale = old.watch.take();
-        remove_files(dir, &old.token);
+        if old.child.as_mut().is_some_and(|c| c.try_exit().is_none()) {
+            if self.retired.len() >= MAX_RETIRED {
+                let mut oldest = self.retired.remove(0);
+                self.stale.extend(oldest.watch.take());
+                remove_files(dir, &oldest.token);
+            }
+            self.retired.push(old);
+        } else {
+            self.stale.extend(old.watch.take());
+            remove_files(dir, &old.token);
+        }
     }
 
-    /// The pidfd of a terminal not yet on the loop; None when there is none or it is watched.
-    pub(crate) fn exit_fd_to_watch(&self) -> Option<OwnedFd> {
+    /// Drops the retired terminals that have ended without their watch having been heard (none
+    /// was set, or it is not yet served): a press is the moment, nothing polls.
+    fn reap(&mut self, dir: &Path) {
+        let (stale, retired) = (&mut self.stale, &mut self.retired);
+        retired.retain_mut(|m| {
+            let running = m.child.as_mut().is_some_and(|c| c.try_exit().is_none());
+            if !running {
+                stale.extend(m.watch.take());
+                remove_files(dir, &m.token);
+            }
+            running
+        });
+    }
+
+    /// The pidfd of a terminal not yet on the loop, with its token (the callback's name for it);
+    /// None when there is none or it is watched.
+    pub(crate) fn exit_fd_to_watch(&self) -> Option<(OwnedFd, String)> {
         let m = self.managed.as_ref().filter(|m| m.watch.is_none())?;
-        m.child.as_ref()?.exit_fd()
+        Some((m.child.as_ref()?.exit_fd()?, m.token.clone()))
     }
 
     /// The terminal is on the loop under `token`.
@@ -143,7 +177,8 @@ impl Center {
         }
     }
 
-    /// Nobody could hear the terminal's end: it is let go, its window keeps running.
+    /// Nobody could hear the terminal's end: it is kept like a retired one (reaped at the next
+    /// press), its window keeps running.
     pub(crate) fn unwatched(&mut self, dir: &Path) {
         if self.managed.as_ref().is_some_and(|m| m.watch.is_none()) {
             log("center: not watched");
@@ -151,14 +186,25 @@ impl Center {
         }
     }
 
-    /// The watch of a terminal let go, once, for the glue to take off the loop.
-    pub(crate) fn take_stale_watch(&mut self) -> Option<RegistrationToken> {
-        self.stale.take()
+    /// The watches of terminals dropped from the lists, for the glue to take off the loop.
+    pub(crate) fn take_stale_watches(&mut self) -> Vec<RegistrationToken> {
+        std::mem::take(&mut self.stale)
     }
 
-    /// Whether the terminal has ended (its pidfd turned readable): its files go and it is
-    /// forgotten. False while it still runs or when there is none.
-    pub(crate) fn ended(&mut self, dir: &Path) -> bool {
+    /// Whether the terminal named `token` has ended (its pidfd turned readable): it is reaped, its
+    /// files go and it is forgotten. False while it still runs or when it is not ours (any more).
+    pub(crate) fn ended(&mut self, dir: &Path, token: &str) -> bool {
+        if let Some(i) = self.retired.iter().position(|m| m.token == token) {
+            let gone = self.retired[i].child.as_mut().is_some_and(|c| c.try_exit().is_some());
+            if gone {
+                remove_files(dir, &self.retired.remove(i).token);
+                log("center: ended");
+            }
+            return gone;
+        }
+        if self.managed.as_ref().is_none_or(|m| m.token != token) {
+            return false;
+        }
         let gone = self.managed.as_mut().and_then(|m| m.child.as_mut()).is_some_and(|c| c.try_exit().is_some());
         if gone && let Some(m) = self.managed.take() {
             remove_files(dir, &m.token);
@@ -185,4 +231,12 @@ fn focus(s: &Setup, selector: &str) {
 fn remove_files(dir: &Path, token: &str) {
     let _ = std::fs::remove_file(center_control::socket_path(dir, token));
     let _ = std::fs::remove_file(center_control::busy_path(dir, token));
+}
+
+#[cfg(test)]
+impl Center {
+    /// How many running terminals are kept to be reaped.
+    pub(crate) fn retired_len(&self) -> usize {
+        self.retired.len()
+    }
 }

@@ -41,12 +41,15 @@ impl App {
         };
         let reply = self.center.press(&setup, ask, compositor);
         // A terminal let go while it ran: its watch goes first, so a late end finds nobody.
-        if let (Some(handle), Some(stale)) = (self.loop_handle.as_ref(), self.center.take_stale_watch()) {
-            handle.remove(stale);
+        for stale in self.center.take_stale_watches() {
+            if let Some(handle) = self.loop_handle.as_ref() {
+                handle.remove(stale);
+            }
         }
-        if let (Some(handle), Some(fd)) = (self.loop_handle.clone(), self.center.exit_fd_to_watch()) {
+        if let (Some(handle), Some((fd, name))) = (self.loop_handle.clone(), self.center.exit_fd_to_watch()) {
             let source = Generic::new(fd, Interest::READ, Mode::Level);
-            if let Ok(token) = handle.insert_source(source, |_, _, app: &mut App| Ok(app.center_ended())) {
+            // The callback names its own terminal: a retired one's end reaps that one, not the current.
+            if let Ok(token) = handle.insert_source(source, move |_, _, app: &mut App| Ok(app.center_ended(&name))) {
                 self.center.set_watch(token);
             }
         }
@@ -57,7 +60,7 @@ impl App {
 
     /// The terminal's pidfd turned readable: it has ended. Its files go and the watch with this
     /// answer; a wake-up that finds it still running keeps the watch.
-    fn center_ended(&mut self) -> PostAction {
-        if self.center.ended(&center_control::dir()) { PostAction::Remove } else { PostAction::Continue }
+    fn center_ended(&mut self, name: &str) -> PostAction {
+        if self.center.ended(&center_control::dir(), name) { PostAction::Remove } else { PostAction::Continue }
     }
 }
