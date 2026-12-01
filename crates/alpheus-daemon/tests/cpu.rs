@@ -19,8 +19,8 @@ const DELAY: Duration = Duration::from_secs(10);
 /// Gestures whose burst is over `SPIKE` today, with the burst measured: asserted against that
 /// figure plus 20 % instead, so a known defect cannot grow while the hunt removes it.
 const KNOWN_SPIKES: &[(&str, Duration)] = &[
-    // 2026-12-01, pc-simu release: 7.9, 8.6 and 8.5 ms over three runs (the limit is 4 ms).
-    ("startup, 3 outputs", Duration::from_micros(8_600)),
+    // 2026-12-01, pc-simu release, 1 ms sampling: 6.4, 6.5 and 6.3 ms over three runs (the limit is 4 ms).
+    ("startup, 3 outputs", Duration::from_micros(6_500)),
 ];
 
 /// Refuses to measure on a debug build (a debug binary is several times slower, so its bursts and
@@ -52,6 +52,13 @@ fn burst_ceiling(what: &str) -> Duration {
 
 fn check(what: &str, g: &Gesture, total_max: Duration) {
     const RERUN: &str = "rerun it alone three times with --exact: only a failure that repeats is a regression";
+    // A sampler on the wrong process (a wrapper in front of the daemon) reads one idle thread.
+    assert!(
+        g.threads >= 2 && g.cpu > Duration::ZERO,
+        "{what}: nothing measured ({} threads, {:?}): is the PID the daemon's?",
+        g.threads,
+        g.cpu
+    );
     assert!(g.cpu <= total_max, "{what}: {:?} of CPU, over its budget of {total_max:?} ({RERUN})", g.cpu);
     let ceiling = burst_ceiling(what);
     assert!(g.burst <= ceiling, "{what}: a burst of {:?}, over {ceiling:?} ({RERUN})", g.burst);
@@ -64,6 +71,14 @@ fn burst_ceiling_is_the_spike_unless_recorded() {
         assert!(*known > SPIKE, "{name} is listed but under the limit: take it off the list");
         assert!(burst_ceiling(name) > *known);
     }
+}
+
+#[test]
+fn check_refuses_a_gesture_that_measured_nothing() {
+    let nothing = Gesture { cpu: Duration::ZERO, burst: Duration::ZERO, threads: 1 };
+    assert!(std::panic::catch_unwind(|| check("nothing", &nothing, Duration::MAX)).is_err());
+    let something = Gesture { cpu: Duration::from_millis(1), burst: Duration::ZERO, threads: 3 };
+    check("something", &something, Duration::MAX);
 }
 
 #[path = "cpu/startup_theme.rs"]

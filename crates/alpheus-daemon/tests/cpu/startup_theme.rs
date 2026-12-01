@@ -23,7 +23,7 @@ fn startup_cpu_on_three_outputs() {
         &DaemonOptions { bar_toml: Some(BAR), system_bus: Some(&bus.address), pw_dump: PwDump::Silent, ..DaemonOptions::default() },
     );
     let mut d = d;
-    let sampler = common::cpu::Sampler::start(d.pid());
+    let sampler = common::cpu::Sampler::start_at_spawn(d.pid());
     d.assert_config_taken();
     assert!(d.wait_for("bar placed on HEADLESS-3", DELAY), "{:?}", d.log());
     std::thread::sleep(Duration::from_millis(500));
