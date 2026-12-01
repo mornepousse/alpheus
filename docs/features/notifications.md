@@ -170,14 +170,14 @@ on or off changed, repaints the quick panel's row and moves the timer. A state r
 
 ## Rules it keeps
 
-- `the_notification_server_has_no_panicking_path`: `notify/mod.rs` (the model), the server's consumer
+- `the_notification_server_has_no_panicking_path`: `notify/mod.rs` (the model), `notify/text.rs`, the server's consumer
   (`session_bus/notifications.rs`), `notify/app.rs`, `notify/dnd.rs`, `notify/bubbles.rs`,
   `notify/bubbles_surface.rs`, `notify/panel.rs`, `notify/panel_app.rs`, `state_file.rs`,
-  `session_bus/codec.rs` and the signal builders of `session_bus/bus.rs` hold no `.unwrap()`, `.expect(`
+  `session_bus/codec.rs`, `session_bus/codec/menu.rs`, `session_bus/codec/signal.rs` and the signal builders of `session_bus/bus.rs` hold no `.unwrap()`, `.expect(`
   or `panic!(` in their production code (everything but the items after `#[cfg(test)]`).
 - `the_notification_rules_log_nothing`: `notify/mod.rs` writes no log line, so a rule never names an app
   or a text.
-- `the_tray_spawns_no_thread`: `notify/mod.rs`, `app.rs`, `dnd.rs`, `battery_alert.rs`, `bubbles.rs`,
+- `the_tray_spawns_no_thread`: `notify/mod.rs`, `notify/text.rs`, `app.rs`, `dnd.rs`, `battery_alert.rs`, `bubbles.rs`,
   `bubbles_surface.rs` and `panel.rs` start no thread and run no command (`panel_app.rs` is not on its
   list).
 - `every_dnd_change_goes_through_dnd_apply`, `the_dnd_tick_fires_before_checking` and
