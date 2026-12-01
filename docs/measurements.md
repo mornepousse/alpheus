@@ -1106,14 +1106,17 @@ burst is what a person sees as a stutter, a total is only a regression guard.
 
 - **What is read.** The run time (nanoseconds on a CPU) of every thread of the measured process,
   from `/proc/<pid>/task/*/schedstat`. Run time, never wall time: a loaded machine that deschedules
-  the daemon adds nothing. A child that exited during the gesture is read from the parent's
-  `cutime` and `cstime` (clock ticks, 10 ms).
+  the daemon adds nothing. A child that exits during a gesture will be read from the parent's
+  `cutime` and `cstime` (clock ticks, 10 ms); the probe has the parser, the gesture that needs it
+  (the wallpaper setter) comes later in the plan.
 - **The sampler.** A test thread (`crates/alpheus-daemon/tests/common/cpu.rs`) reads every thread
-  every 5 ms. An interval is busy when the thread's run time grew by at least half of the wall time
+  every millisecond (`SAMPLE_EVERY`, a test asserts it stays at most a quarter of `SPIKE`, so a
+  burst just over `SPIKE` is seen even when it straddles a read). An interval is busy when the thread's run time grew by at least half of the wall time
   between the two reads; a burst is a run of busy intervals and its length the run time over them.
-  A burst under about 2.5 ms never fills half an interval and is not seen, which is far under the
-  limit. A thread that exits during the gesture keeps its run time up to its last read (at most
-  5 ms are lost); a thread born during it counts from zero.
+  A burst under about 0.5 ms never fills half an interval and is not seen, far under the limit.
+  A thread that exits during the gesture keeps its run time up to its last read (at most 1 ms is
+  lost); a thread born during it counts from zero. For a process just spawned (the start) every
+  thread counts from zero, so exec and the dynamic linker are inside the total.
 - **`SPIKE`.** One 60 Hz frame (16 ms) on the X230t, divided by `X230T_FACTOR` to be read on
   pc-simu: 4 ms with the provisional factor 4 (Ryzen 9 5900X against an i5-3320M, one thread). The
   factor stays provisional until the X230t itself is measured. A gesture whose burst is over the
@@ -1138,10 +1141,10 @@ yet):
 
 | # | Gesture | Total (ms) | Burst (ms) | Date |
 |---|---|---|---|---|
-| 1 | Daemon start, 3 outputs | - | - | |
+| 1 | Daemon start, 3 outputs | 8.1-8.4 | 6.3-6.5 (over `SPIKE`, in `KNOWN_SPIKES`) | 2026-12-01 |
 | 2 | Launcher: open, typing on 2,000 lines, `:` emoji | - | - | |
 | 3 | Volume key held, OSD shown | - | - | |
-| 4 | Theme change, 3 outputs | - | - | |
+| 4 | Theme change, 3 outputs | 0.3-0.4 | 0.0 (none over 0.5 ms) | 2026-12-01 |
 | 5 | Output plugged and unplugged | - | - | |
 | 6 | Burst of 20 notifications | - | - | |
 | 7 | Quick settings, Wi-Fi detail, 40 access points | - | - | |
