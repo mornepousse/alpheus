@@ -65,7 +65,7 @@ polling, and nothing at all once it is closed. Use `foot`. With `footclient`, or
 known), each press opens a new window and there is no toggle: the process the daemon starts is not
 the one that owns the window (`footclient` hands it to the foot server, and with `--no-wait` exits
 at once), so the daemon cannot tell its window and never closes or focuses one it did not start.
-Such a terminal that is still running when the next window opens is kept (at most four) and reaped
+Such a terminal that is still running when the next window opens is kept and reaped
 when it ends, never left a zombie. The log carries eight fixed words (`tests/guardrails_center.rs`),
 never a command, tool, tab or path.
 
