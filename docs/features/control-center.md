@@ -66,8 +66,12 @@ known), each press opens a new window and there is no toggle: the process the da
 the one that owns the window (`footclient` hands it to the foot server, and with `--no-wait` exits
 at once), so the daemon cannot tell its window and never closes or focuses one it did not start.
 Such a terminal that is still running when the next window opens is kept and reaped
-when it ends, never left a zombie. The log carries eight fixed words (`tests/guardrails_center.rs`),
+when it ends, never left a zombie. The log carries nine fixed words (`tests/guardrails_center.rs`),
 never a command, tool, tab or path.
+
+A press less than a second after a start, before the window is listed, opens nothing (a terminal
+takes about 150 ms to map, and a second one would retire the first); a tab a door asked is written
+to the window's control socket, best effort. The clock is read at the press only.
 
 Which window is ours: the daemon compares the window's process id (Sway, Hyprland, niri and Mango
 give one) with its own terminal's, so a window of the app id left by an earlier daemon (after a

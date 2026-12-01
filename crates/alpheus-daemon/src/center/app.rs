@@ -45,6 +45,7 @@ impl App {
             terminal: &config.terminal,
             focus: &config.focus,
             colors,
+            now: std::time::Instant::now(),
         };
         let compositor = match &self.bar.compositor {
             Feed::Ready(c) => Some(c),

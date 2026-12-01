@@ -17,7 +17,7 @@ fn ask(tab: Option<&str>) -> CenterAsk {
 }
 
 fn seen(ours_alive: bool, compositor: Option<&CompositorState>, busy: bool) -> Seen<'_> {
-    Seen { ours_alive, ours_pid: None, compositor, busy }
+    Seen { ours_alive, ours_pid: None, compositor, busy, young: false }
 }
 
 fn top_pid(selector: &str, focused: bool, pid: u32) -> Toplevel {
@@ -97,14 +97,14 @@ fn without_pids_the_focused_one_of_two_windows_is_ours() {
 fn a_window_with_a_foreign_pid_is_never_ours() {
     // A window of the app id left by a daemon that restarted, focused, and ours, behind it.
     let c = state(vec![top_pid("id:7", false, 100), top_pid("id:9", true, 999)]);
-    let ours = |busy| Seen { ours_alive: true, ours_pid: Some(100), compositor: Some(&c), busy };
+    let ours = |busy| Seen { ours_alive: true, ours_pid: Some(100), compositor: Some(&c), busy, young: false };
     assert_eq!(press(&ask(None), &ours(false)), Step::Focus { selector: "id:7".into() }, "ours is brought up, the foreign one not touched");
     assert_eq!(press(&ask(Some("network")), &ours(false)), Step::FocusAndShow { selector: "id:7".into() });
     let only_foreign = state(vec![top_pid("id:9", true, 999)]);
-    let seen = Seen { ours_alive: true, ours_pid: Some(100), compositor: Some(&only_foreign), busy: false };
+    let seen = Seen { ours_alive: true, ours_pid: Some(100), compositor: Some(&only_foreign), busy: false, young: false };
     assert_eq!(press(&ask(None), &seen), Step::Start, "a focused foreign window is not closed");
     let c = state(vec![top_pid("id:7", true, 100), top_pid("id:9", false, 999)]);
-    let seen = Seen { ours_alive: true, ours_pid: Some(100), compositor: Some(&c), busy: false };
+    let seen = Seen { ours_alive: true, ours_pid: Some(100), compositor: Some(&c), busy: false, young: false };
     assert_eq!(press(&ask(None), &seen), Step::Close, "ours focused: closed");
 }
 
@@ -112,8 +112,20 @@ fn a_window_with_a_foreign_pid_is_never_ours() {
 fn a_known_pid_with_no_window_of_ours_starts_a_new_one() {
     // Pids given, but none is ours: never the app id alone.
     let c = state(vec![top_pid("id:9", false, 999)]);
-    let seen = Seen { ours_alive: true, ours_pid: None, compositor: Some(&c), busy: false };
+    let seen = Seen { ours_alive: true, ours_pid: None, compositor: Some(&c), busy: false, young: false };
     assert_eq!(press(&ask(None), &seen), Step::Start);
+}
+
+#[test]
+fn a_young_child_with_no_window_yet_waits() {
+    let c = state(vec![]);
+    let young = Seen { ours_alive: true, ours_pid: None, compositor: Some(&c), busy: false, young: true };
+    assert_eq!(press(&ask(None), &young), Step::Wait);
+    assert_eq!(press(&ask(Some("sound")), &young), Step::Show);
+    // Once its window is listed, a young child is pressed like any other.
+    let c = state(vec![top("id:7", "alpheus", true)]);
+    let listed = Seen { compositor: Some(&c), ..young };
+    assert_eq!(press(&ask(None), &listed), Step::Close);
 }
 
 // The glue: `Center` over a `FakeExecutor` whose children the test ends.
@@ -131,6 +143,7 @@ struct Rig {
     dir: TempPath,
     center: Center,
     spawner: Spawner,
+    now: std::time::Instant,
 }
 
 impl Rig {
@@ -138,14 +151,22 @@ impl Rig {
         let exec = FakeExecutor::new();
         exec.watch_ok(if spawner == Spawner::SystemdScope { "systemd-run" } else { "foot" }, None);
         exec.ok("wm-set focus-window id:7", "");
-        Rig { exec, dir: TempPath::dir(name), center: Center::new(), spawner }
+        Rig { exec, dir: TempPath::dir(name), center: Center::new(), spawner, now: std::time::Instant::now() }
     }
 
+    /// A press a while after the last one (the terminal started is old by then).
     fn press(&mut self, ask: &CenterAsk, compositor: Option<&CompositorState>) -> Reply {
+        self.now += GRACE * 2;
+        self.press_now(ask, compositor)
+    }
+
+    /// A press at once after the last one.
+    fn press_now(&mut self, ask: &CenterAsk, compositor: Option<&CompositorState>) -> Reply {
         let terminal = ["foot", "-e"].map(String::from);
         let focus = ["wm-set", "focus-window", "{window}"].map(String::from);
         let colors = Some(TermColors { background: Rgb(1, 2, 3), foreground: Rgb(4, 5, 6), selection: Rgb(7, 8, 9) });
-        let setup = Setup { exec: &self.exec, dir: &self.dir, spawner: self.spawner, terminal: &terminal, focus: &focus, colors };
+        let setup =
+            Setup { exec: &self.exec, dir: &self.dir, spawner: self.spawner, terminal: &terminal, focus: &focus, colors, now: self.now };
         self.center.press(&setup, ask, compositor)
     }
 
@@ -339,4 +360,31 @@ fn the_press_compares_windows_with_our_childs_pid() {
     assert_eq!(rig.exec.calls().last().unwrap(), "wm-set focus-window id:7");
     assert_eq!(rig.exec.children()[0].terminates(), 0, "the foreign window is not ours to close");
     assert_eq!(rig.exec.children().len(), 1);
+}
+
+#[test]
+fn a_press_right_after_a_start_opens_nothing() {
+    let mut rig = Rig::new("center-young", Spawner::Detached);
+    rig.press(&ask(None), None);
+    assert_eq!(rig.press_now(&ask(None), Some(&state(vec![]))), Reply::Done);
+    assert_eq!(rig.exec.children().len(), 1, "no second terminal");
+    assert_eq!(rig.center.retired_len(), 0);
+    assert!(!rig.exec.children()[0].released() && rig.exec.children()[0].terminates() == 0);
+    // Past the grace, a window still not found is a terminal that never shows: a new one starts.
+    rig.press(&ask(None), Some(&state(vec![])));
+    assert_eq!(rig.exec.children().len(), 2);
+}
+
+#[test]
+fn a_doors_tab_right_after_a_start_is_sent_and_nothing_opens() {
+    let mut rig = Rig::new("center-young-tab", Spawner::Detached);
+    rig.press(&ask(None), None);
+    let server = Server::bind(&rig.dir, &rig.token()).unwrap();
+    let door = CenterAsk { tab: Some("network".into()), then: None };
+    assert_eq!(rig.press_now(&door, Some(&state(vec![]))), Reply::Done);
+    assert_eq!(rig.exec.children().len(), 1, "no second terminal");
+    assert!(!rig.exec.calls().iter().any(|l| l.starts_with("wm-set")), "nothing is focused");
+    let mut got = Vec::new();
+    server.serve(&mut got);
+    assert_eq!(got, [Show { tab: "network".into(), then: None }]);
 }

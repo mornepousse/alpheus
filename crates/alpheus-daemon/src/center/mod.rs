@@ -5,6 +5,9 @@
 //! Which window is ours: while our child runs, the toplevel whose app id is `alpheus`; with our
 //! child gone, none is. Without a window list each press opens a new window.
 //!
+//! A child started less than `GRACE` ago whose window is not yet listed is a window being mapped:
+//! a press then opens nothing (a second terminal would retire the first one).
+//!
 //! Never:
 //! - read the clock, a file or the compositor: the caller passes what it saw;
 //! - name a window that is not ours: the child's end is the only proof a window is ours.
@@ -19,6 +22,12 @@ pub(crate) use run::{Center, Setup};
 use crate::compositor::{CompositorState, Toplevel};
 use alpheus_common::config::terminals::APP_ID;
 use alpheus_common::launcher_ipc::{CenterAsk, CenterThen};
+use std::time::Duration;
+
+/// How long a terminal just started is given to map its window: a press in that time that finds
+/// no window of ours waits for it instead of starting a second terminal (a terminal takes about
+/// 150 ms to show; sway's key repeat comes faster still).
+pub(crate) const GRACE: Duration = Duration::from_secs(1);
 
 /// What a press looks at: our child, the compositor's windows, the window's busy lock.
 pub struct Seen<'a> {
@@ -30,6 +39,8 @@ pub struct Seen<'a> {
     pub compositor: Option<&'a CompositorState>,
     /// A tool runs inside the window (its busy lock is held).
     pub busy: bool,
+    /// Our terminal was started less than `GRACE` ago: its window may not be mapped yet.
+    pub young: bool,
 }
 
 /// What a press does.
@@ -41,10 +52,15 @@ pub enum Step {
     Focus { selector: String },
     /// Bring it to the front and send it the tab (or tool) asked.
     FocusAndShow { selector: String },
+    /// Send the tab (or tool) asked to the window still opening, without focusing: it is not
+    /// listed yet.
+    Show,
     /// End our terminal.
     Close,
     /// Nothing: a tool is running in the focused window.
     Nothing,
+    /// Nothing: our terminal was just started and its window is not listed yet.
+    Wait,
 }
 
 /// Our window: of the app id, and, when any of them names a process, the one whose pid is our
@@ -62,7 +78,13 @@ pub fn press(ask: &CenterAsk, seen: &Seen) -> Step {
     if !seen.ours_alive {
         return Step::Start;
     }
-    let Some(window) = seen.compositor.and_then(|c| ours(c, seen.ours_pid)) else { return Step::Start };
+    let Some(window) = seen.compositor.and_then(|c| ours(c, seen.ours_pid)) else {
+        return match (seen.young, ask.tab.is_some()) {
+            (false, _) => Step::Start,
+            (true, true) => Step::Show,
+            (true, false) => Step::Wait,
+        };
+    };
     let selector = window.selector.clone();
     match (ask.tab.is_some(), window.focused, seen.busy) {
         (true, ..) => Step::FocusAndShow { selector },

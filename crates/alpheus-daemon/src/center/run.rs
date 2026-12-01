@@ -13,7 +13,7 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::{Seen, Step, managed_argv, press};
+use super::{GRACE, Seen, Step, managed_argv, press};
 use crate::compositor::CompositorState;
 use crate::launcher::run::{Spawner, focus_argv, wrap};
 use crate::log::write as log;
@@ -24,12 +24,15 @@ use alpheus_common::launcher_ipc::{CenterAsk, Reply};
 use smithay_client_toolkit::reexports::calloop::RegistrationToken;
 use std::os::fd::OwnedFd;
 use std::path::Path;
+use std::time::Instant;
 
 /// The terminal the daemon started: its handle, its place on the loop, its control token.
 pub(crate) struct Managed {
     child: Option<Box<dyn Watched>>,
     watch: Option<RegistrationToken>,
     token: String,
+    /// When it was started: read at a press, to tell a window still opening from one never shown.
+    started: Instant,
 }
 
 impl Drop for Managed {
@@ -50,6 +53,8 @@ pub(crate) struct Setup<'a> {
     pub terminal: &'a [String],
     pub focus: &'a [String],
     pub colors: Option<TermColors>,
+    /// The time of this press (the only clock read: no timer).
+    pub now: Instant,
 }
 
 /// The daemon's side of the managed window: at rest one `None` and a counter.
@@ -77,7 +82,8 @@ impl Center {
         let ours_pid = self.managed.as_ref().and_then(|m| m.child.as_ref()).and_then(|c| c.pid());
         let ours_alive = self.managed.as_mut().and_then(|m| m.child.as_mut()).is_some_and(|c| c.try_exit().is_none());
         let busy = ours_alive && self.managed.as_ref().is_some_and(|m| center_control::is_busy(s.dir, &m.token));
-        match press(ask, &Seen { ours_alive, ours_pid, compositor, busy }) {
+        let young = self.managed.as_ref().is_some_and(|m| s.now.saturating_duration_since(m.started) < GRACE);
+        match press(ask, &Seen { ours_alive, ours_pid, compositor, busy, young }) {
             Step::Start => return self.start(s, ask),
             Step::Focus { selector } => {
                 focus(s, &selector);
@@ -91,6 +97,8 @@ impl Center {
                 }
                 self.show(s, ask);
             }
+            Step::Show => self.show(s, ask),
+            Step::Wait => log("center: starting"),
             Step::Close => {
                 if let Some(c) = self.managed.as_mut().and_then(|m| m.child.as_mut()) {
                     c.terminate();
@@ -122,7 +130,7 @@ impl Center {
         match s.exec.spawn_watched_free(prog, &args) {
             Ok(child) => {
                 log("center: opened");
-                self.managed = Some(Managed { child: Some(child), watch: None, token });
+                self.managed = Some(Managed { child: Some(child), watch: None, token, started: s.now });
                 Reply::Done
             }
             Err(_) => not_started(),
