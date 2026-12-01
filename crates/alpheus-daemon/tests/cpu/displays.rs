@@ -1,6 +1,6 @@
 use super::*;
 use alpheus_common::displays::wire::TrialState;
-use common::displays::{outputs_snapshot, snapshot_until};
+use common::displays::outputs_snapshot;
 use common::drive::hotplug_profiles;
 use std::time::Instant;
 
@@ -11,7 +11,10 @@ const PLUG_CPU_MAX: Duration = Duration::MAX; // set in Task 11
 const UNPLUG_CPU_MAX: Duration = Duration::MAX; // set in Task 11
 
 /// After the log line: the profile is applied once the 500 ms debounce ends (`control::DEBOUNCE`),
-/// and nothing is logged for it, so the settle must outlast it.
+/// and nothing is logged for it, so the settle must outlast it. The debounce is armed on the
+/// output's `done` event (`control.rs`), which precedes the logged line (the bar is placed on the
+/// same event, later), so the apply lands at most 500 ms plus its own time after the line: 1.2 s
+/// leaves margin for a loaded machine, and the snapshot after each stop proves it was enough.
 const SETTLE: Duration = Duration::from_millis(1200);
 
 const BAR: &str = "modules = [\"workspaces\", \"window\", \"displays\", \"clock\"]\n";
@@ -45,20 +48,22 @@ fn output_plug_and_unplug_cpu() {
 
     let sampler = common::cpu::Sampler::start(d.pid());
     let t0 = Instant::now();
-    std::fs::write(config.join("displays.toml"), hotplug_profiles(&first, 3)).unwrap();
     sway.command("create_output");
     let wait = d.wait_for_since("bar placed on HEADLESS-2", t0, DELAY);
     assert!(wait.is_some(), "{:?}", d.log());
     std::thread::sleep(SETTLE);
     let g = sampler.stop();
-    // The profile applied: the snapshot (outside the measure) says so, and names the plugged head.
-    let s = snapshot_until(&sway, &d, |s| {
-        s.outputs.len() == 2
-            && s.trial == TrialState::None
+    // One snapshot, after the sampler stopped: the layout is the applied profile's, so the apply
+    // happened inside the window (a late apply fails here instead of passing a poll).
+    let s = outputs_snapshot(&sway, &d, 2..=2);
+    assert!(
+        s.trial == TrialState::None
             && s.outputs
                 .iter()
-                .all(|o| o.active.as_ref().is_some_and(|a| (a.x, a.y) == if o.name == "HEADLESS-1" { (1920, 0) } else { (0, 0) }))
-    });
+                .all(|o| o.active.as_ref().is_some_and(|a| (a.x, a.y) == if o.name == "HEADLESS-1" { (1920, 0) } else { (0, 0) })),
+        "the profile was not applied within the window: {s:?} {:?}",
+        d.log()
+    );
     report("output plugged", &g, wait);
     check("output plugged", &g, PLUG_CPU_MAX);
 
@@ -70,10 +75,15 @@ fn output_plug_and_unplug_cpu() {
     assert!(wait.is_some(), "{:?}", d.log());
     std::thread::sleep(SETTLE);
     let g = sampler.stop();
-    // One head and no trial, read once outside the measure. (Not the memory test's position check:
-    // that one is read within 3 ms of the unplug, and 500 ms later, at the debounce's end, sway
-    // has HEADLESS-1 at the origin again: the test would fail on what it measures.)
-    snapshot_until(&sway, &d, |s| s.outputs.len() == 1 && s.trial == TrialState::None);
+    // One snapshot after the stop: one head, no trial, and HEADLESS-1 at the origin again, where it
+    // is once the debounce's end has passed (the memory test reads (1920, 0) within 3 ms of the
+    // unplug, before it), so the post-debounce work is inside the window.
+    let s = outputs_snapshot(&sway, &d, 1..=1);
+    assert!(
+        s.trial == TrialState::None && s.outputs[0].active.as_ref().is_some_and(|a| (a.x, a.y) == (0, 0)),
+        "the unplug's debounce was not over within the window: {s:?} {:?}",
+        d.log()
+    );
     report("output unplugged", &g, wait);
     check("output unplugged", &g, UNPLUG_CPU_MAX);
 }
