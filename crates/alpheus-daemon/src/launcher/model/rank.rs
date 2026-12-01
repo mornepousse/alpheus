@@ -188,3 +188,6 @@ impl Launcher {
         self.top = list::keep_visible(self.selected, self.top, self.list_rows, self.results.len());
     }
 }
+
+#[cfg(test)]
+mod tests;
