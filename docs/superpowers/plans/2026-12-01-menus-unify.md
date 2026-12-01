@@ -260,7 +260,7 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 - Network tab: an `Edit connections` button (glyph 󰒓) under `Choose a network`; a unit action waits for Enter even on success ("Done. Press Enter to go back to alpheus.").
 - `alpheus-surface` got a two-line edit to compile (`Options` is no longer `Copy`). The ignored headless tests `crates/alpheus-daemon/tests/center_surface.rs` and `center_memory.rs` still assume `alpheus` execs `alpheus-surface`: they fail (safely, isolated) under `--include-ignored` until Lot 7 removes or rewrites them.
 
-## - [ ] Lot 4 : the doors go through the managed window
+## - [x] Lot 4 : the doors go through the managed window
 
 ### Task 11: the quick panel's `More…` and `Mixer…` defaults
 
@@ -297,6 +297,13 @@ Log words (all of them): `center: opened`, `center: focused`, `center: closed`, 
 
 - [ ] **Step 1:** Write: the Mango and Sway floating rules for app id `alpheus` (copied from `docs/compositors.md`), Super+A bound to `alpheus-launch --center` (or `alpheus`, both work), `launcher.toml` `terminal` must be `foot` not `footclient`, the bar.toml keys that, if set, keep the old behaviour (`wifi_more`, `vpn_more`, `mixer`, `open_tab`).
 - [ ] **Step 2:** Commit `docs(notes): what the owner sets for the managed window`.
+
+**Lot 4 notes (done 2026-12-01, `0d18445b..e939d0af`, reviewed once, fixes applied):**
+- Defaults go through `center_verb` (quick `More…`/`Mixer…` via `quick/more.rs`, bar clicks via `actions::Action::Center`, Tools tabs via `Builtin::center_ask`); a set `wifi_more`/`vpn_more`/`mixer`/`open_tab` runs as given, `[]` hides a quick row. Tools catalog 47 → 44 (`tab.sound|network|bluetooth` gone).
+- A journal preset always asks the managed window, whatever `open_tab` says (a set `open_tab` cannot carry a preset; the old path spawned a bare `alpheus` that asked the daemon anyway).
+- Guardrails: `every_click_on_a_full_bar_stays_on_the_allowlist` now pins a set `open_tab`; the default config is pinned by `guardrails_center.rs::a_default_bar_click_only_asks_the_window_for_a_tab` on the drawn zones (no argv with `alpheus` or `dpms`).
+- `App::quick_center` and `App::run_action` (2-3 line matches onto `center_verb`) have no unit test (a full `App`).
+- Owner note: `docs/superpowers/notes/2026-12-01-menus-owner-note.md` (Mango rule unverified).
 
 ## - [x] Lot 5 : the launcher on the command panel (one drawing type)
 
