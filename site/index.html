@@ -109,7 +109,7 @@ curl -fLO "$base/alpheus-$v-x86_64-linux.tar.gz"
 curl -fLO "$base/SHA256SUMS"
 sha256sum -c SHA256SUMS
 tar -xzf "alpheus-$v-x86_64-linux.tar.gz"
-install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-surface "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch</code></pre>
+install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch</code></pre>
 <p>Or with Nix, or from source:</p>
 <pre><code>nix run github:mornepousse/alpheus#alpheus-demon       # straight from GitHub, no clone
 nix build .#alpheus-demon .#alpheus-launch .#alpheus   # or: cargo build --release</code></pre>

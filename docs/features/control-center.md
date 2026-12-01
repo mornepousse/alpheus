@@ -1,6 +1,7 @@
 # The control center
 
-`alpheus` is the control center: a ratatui program, in a terminal or in its own layer-shell box, with
+`alpheus` is the control center: a ratatui program that runs in a terminal (the daemon's managed
+window, or one you open yourself), with
 eight tabs (Home, Sound, Network,
 Bluetooth (BT), Power, Displays, Theme, Diag). This page is written one tab at a time, in the order the
 tabs are brought to the house standard (`docs/STYLE.md`); today it holds the Sound, Network,
@@ -25,58 +26,19 @@ The next section, "How it is built (the whole program)", describes what every ta
 loop, the worker thread, the refresh rule, the keymap, the theme and the drawing. The sections
 after it are one per tab.
 
-## Two versions, two programs
+## One program, in a terminal
 
-`alpheus` runs the terminal version, and execs `alpheus-surface` (installed next to it) when it has no
-TTY, so the terminal version carries none of the surface's code: its binary and its memory are those of a
-program with no Wayland (`the_terminal_binary_does_not_carry_the_surface`). What it shows and does is the same in both: the `App` and
-`ui/` are shared, only the window and the input differ.
+`alpheus` is a terminal program and nothing else: it carries no Wayland and no painting
+(`the_terminal_binary_does_not_carry_painting_or_wayland`). Started with a terminal it runs there. Started
+without one (a key binding, a launcher entry, the bar's click, a script) it asks the daemon, with the
+`center` verb, for the managed window below and exits; with no daemon it opens the terminal itself
+(`no_daemon_starts_the_terminal_itself`). The environment never decides: `WAYLAND_DISPLAY` does not make it
+a window (`a_tty_runs_the_terminal_even_with_a_wayland_display`).
 
-| | Terminal | Surface |
-|---|---|---|
-| Opens when | standard input and output are a terminal, or `--terminal` is given | neither is (a key binding, a launcher entry, a script): the environment never decides, so a `WAYLAND_DISPLAY` inherited over SSH does not turn a terminal into a surface |
-| Window | the terminal's own | a centred layer-shell box on the `Overlay` layer, 87 × 26 cells (fewer on an output too small for it), with exclusive keyboard focus; the bar's font and the theme's colours |
-| Instances | as many as are started | one: a second start toggles the box, or switches its tab with `--tab` (`docs/cli.md`) |
-| Closes on | `q`, a stop signal | `q`, `Esc` on Home with nothing to go back from, a click outside the box, a stop signal |
-| Keys and clicks | crossterm's | Wayland's, turned into the same events (`surface/input.rs`): the `App` cannot tell them apart |
-
-A transparent scrim covers each output, so a click outside the box closes it. When the output the
-box is on changes scale or mode (a display trial from the Displays tab, a plugged screen) the box is
-fitted and painted again at the new scale. The surface repaints only when a turn changed a cell, or
-the window itself needs it (a configure, a scale change): a turn that changed nothing paints and
-commits nothing, and the loop wakes at most every 100 ms, as the terminal's does. Closing runs the
-terminal's `close` (queued requests sent, up to two seconds for a displays action, an open display
-trial reverted), then the process ends: nothing stays resident.
-
-A second `alpheus` started without a terminal does not open a second box: it writes one line to the
-surface's socket (`$XDG_RUNTIME_DIR/alpheus/control-center.sock`, mode 0700 directory) and exits. A bare
-start closes the box; `--tab <name>` (and `--preset`) switches the open box to that tab. The socket is
-a source of the surface's loop, so it adds no wake-up: each readable event accepts every waiting
-connection (at most 65 bytes read from each, only from the same user, a silent writer dropped after
-5 ms), so the queue never fills and a start never blocks on it. A crashed surface leaves a socket
-file that only the lock tells from a live one: the next start takes the lock and replaces it.
-
-The box stays open when it loses the keyboard focus (another exclusive layer opening over it), as the
-terminal window stays open when unfocused. The box's frame takes the launcher's border colour. Both
-were confirmed by the owner at the trial.
-
-A tool that needs a terminal (the per-app mixer, a network or Bluetooth screen, a system unit's
-`systemctl restart` or `reset-failed`) opens in the terminal the launcher uses: `terminal` of
-`launcher.toml` followed by the tool, or `terminal_hold` for a unit (so its answer stays on screen;
-the defaults are `foot -e` and `foot --hold -e`). The box is hidden while it runs (its window, the
-scrims and the buffers are dropped; the state and the fonts are kept) and comes back on the same tab,
-read again, when the terminal ends. A terminal that cannot start is a toast and the box stays. A
-second `alpheus` (Super+A) while the box is hidden shows it again and leaves the tool running; with
-the box shown it closes, and the tool's terminal stays open on its own, as one opened by hand (the
-owner's decision, 2026-11-28: the tool survives the box; it is started without a death signal and
-released, never killed, when the box closes by `q`, Esc, a click outside, a second start or a stop). While
-the box is hidden nothing is polled: the loop sleeps until the terminal's end, a second start, a stop
-signal or a display trial's deadline wakes it. One tool at a time: a second
-request waits until the first has ended. A unit action ends with the tab read again but no
-"Restarted" toast, unlike the terminal version, because the terminal that stays open does not tell
-the surface `systemctl`'s status (confirmed by the owner at the trial).
-A stop signal while hidden runs the same close as ever. The instance is freed first, so a start
-during the close (up to two seconds) opens a new box.
+A tool that needs a terminal of its own (the per-app mixer, a network or Bluetooth screen) runs inside
+the window, in front of the tabs, and the tab is read again when it ends; the window is busy meanwhile
+and a press does not close it. A system unit's `systemctl restart` or `reset-failed` waits for Enter
+before it returns ("Done. Press Enter to go back to alpheus.").
 
 ### The managed window (the daemon's half)
 
@@ -114,57 +76,40 @@ windows falls back to the app id alone: after a daemon restart, while a leftover
 the old daemon is still open next to the new one, a press can focus or close the leftover instead
 (the focused one wins); close the leftover by hand.
 
-### Using it (both versions)
+### Using it
 
 From a terminal, run `alpheus` (or `alpheus --tab sound`, `--preset <slug>` for a Diag preset); it needs
-no Wayland. From a key binding, a launcher entry or the bar's click, the same command opens the box:
-point the binding at `alpheus` itself (no terminal in the command). `alpheus --terminal` forces the
-terminal version; `alpheus --tab <name>` on an open box switches it. Keys and clicks mean the same in both;
-the box adds `Esc` on Home to close (a held `Esc` never does: the key repeat only goes back) and a click
-outside. `docs/cli.md` has the synopsis and the fallback when the surface cannot start.
+no Wayland. From a key binding, a launcher entry or the bar's click, the same command, or
+`alpheus-launch --center [TAB]`, opens the managed window: point the binding at either (no terminal in
+the command). A tab asked while the window is open switches it. `docs/cli.md` has the synopsis.
+
+The compositor must float the window: a rule on the app id `alpheus` (the examples are in
+`docs/compositors.md`). The Mango rule is not verified.
 
 ### Configuration
 
-No key is new. The box reads the font family from `bar.toml` (`font`, the bar's own, at the bar's default
-row height of 22 px) and the colours from the theme; `launcher.toml`'s `terminal` and `terminal_hold`
-name the terminal a tool opens in; `[actions] open_tab` in `bar.toml` (default `[]`: the managed window) is
-what the bar runs to open a tab when set.
+No key is new. `launcher.toml`'s `terminal` (use `foot`, not `footclient`) and `terminal_hold` name the
+terminal the window and the tools open in; `[actions] open_tab` in `bar.toml` (default `[]`: the managed
+window) is what the bar runs to open a tab when set, as `[quick] wifi_more`, `vpn_more` and `mixer` are
+when set.
 
 ### Rules it keeps
 
-- The terminal program carries none of the surface: `the_terminal_binary_does_not_carry_the_surface`;
+- The terminal program carries no painting nor Wayland: `the_terminal_binary_does_not_carry_painting_or_wayland`;
   `alpheus-center` stays free of Wayland: `the_tui_does_not_carry_wayland`; the painting core has no
   ratatui or D-Bus: `the_paint_crate_carries_neither_ratatui_nor_dbus`.
 - A terminal (TTYs on stdin and stdout and a controlling terminal) always means the terminal
   version: `a_tty_runs_the_terminal_even_with_a_wayland_display`,
   `a_terminal_needs_a_tty_on_both_streams_and_a_controlling_terminal`.
-- Drawing: `a_wide_symbol_spans_two_cells`, `the_cell_after_a_wide_symbol_paints_no_glyph`,
-  `box_cells_shrinks_to_the_output_and_never_exceeds_it`.
-- One instance: `a_stale_socket_without_the_lock_is_replaced`, `every_request_waiting_is_served_in_one_event`,
-  `only_our_own_user_is_heard`; the headless `center_a_second_start_closes_the_first`.
-- Same turn as the terminal: `the_surface_turn_is_the_terminal_turn`; `Esc` only at the root:
-  `escape_closes_the_box_only_at_the_root`, `a_repeat_of_escape_never_closes_the_box`.
-- Tools: `a_tool_runs_in_the_configured_terminal`, `closing_releases_the_running_terminal_without_a_signal`,
-  `a_hidden_box_does_not_poll_its_tab`, `a_stop_while_hidden_runs_the_same_close`,
-  `the_surface_starts_the_configured_terminal_and_the_known_tools_only` (guardrail).
-- The bar's click: `open_tab_defaults_to_alpheus_with_the_tab`, `a_diagnostics_preset_runs_alpheus_bare`.
-- Cost: `center_surface_pss_open_walk_close`, `center_surface_at_rest_wakes_at_most_once_per_turn`,
-  `center_surface_leaves_nothing_after_close`.
+- The window: `no_child_no_window_is_ours`, `a_child_that_ends_at_once_is_forgotten`,
+  `a_busy_focused_window_is_not_closed` (`center/tests.rs`); the ask survives the wire:
+  `every_ask_survives_the_wire`.
 
 ### What it costs
 
-The terminal version: +72 KB PSS at start against the build before the surface (layout; anonymous memory
-equal; `alpheus` still needs only libgcc_s, libm and libc). The box, open and painted: about 9 MB PSS
-(8.9 to 9.0), 9.8 to 9.9 MB after every tab and 20 more cycles (anonymous +112 to +132 KB), peak 13.9 MB;
-about 8.1 MB while a tool's terminal runs and the box is hidden; 135 to 139 wake-ups in 5 s at rest over
-every thread (the loop's own 50 to 54, one turn per 100 ms; the terminal version's 236 to 238 include its
-guard thread); the process is gone once closed. Nothing is resident. The figures are in
-`docs/measurements.md`.
-
-How it is built: `crates/alpheus-surface/src/surface/` (`window.rs` the Wayland side, `run.rs` the loop,
-`handover.rs` the tools' terminal, `backend.rs` and `colors.rs` the painting of ratatui's cells through `alpheus-paint`, `geometry.rs`
-the box, `input.rs` the events); the loop's turn, `turn` in `alpheus-center`'s `app/run.rs`, is the
-one the terminal runs.
+`alpheus` still needs only libgcc_s, libm and libc, and nothing is resident: the process is gone once
+the window closes. The daemon pays one `Option<Managed>` and a pidfd while a window is open. The figures
+are in `docs/measurements.md`.
 
 ## Keys, layout and shapes at a glance
 
@@ -174,7 +119,7 @@ one the terminal runs.
 | `Ctrl+P` | command palette (fuzzy search) |
 | `/`, `Ctrl+F` | search a list |
 | `F1`, `?` | help |
-| `Esc` | go back (on the surface, also closes the box from Home, by a fresh press only: a held Esc stops at Home); `q` quits |
+| `Esc` | go back; `q` quits |
 
 `alpheus --tab <name>` opens directly on a tab (`home`, `sound`, `network`, `bluetooth`, `power`,
 `displays`, `appearance`, `diagnostics`; `theme` is accepted for `appearance`, `diag` for

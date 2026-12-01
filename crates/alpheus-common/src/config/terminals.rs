@@ -1,6 +1,6 @@
-//! The launcher's two terminal commands, read alone from launcher.toml: the control center's
-//! surface opens a tool in the same terminal the launcher would. The daemon's defaults and
-//! validation are these.
+//! The launcher's two terminal commands, read alone from launcher.toml, without linking the daemon: the
+//! managed window and the tools open in the same terminal the launcher would. The daemon's
+//! defaults and validation are these.
 //!
 //! Never: read another key of launcher.toml, stop on a bad file (default + a fixed warning).
 

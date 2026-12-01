@@ -106,10 +106,9 @@ One Cargo workspace, seven crates:
 | Crate | What it is | Does not depend on |
 |---|---|---|
 | `alpheus-common` | the shared foundation: the [executor](GLOSSARY.md#executor) (`exec`), configuration, theme model, the control center's backends (sound, network, Bluetooth, brightness, energy, power, displays, diagnostics), compositor detection and the launcher's wire protocol (which also carries the Displays tab's verbs) | ratatui, Wayland |
-| `alpheus-paint` | the painting core the bar and the control center's surface share: the fonts and their capped glyph caches, the pixel primitives, the corner masks, the frame of a boxed surface, and the overlay pieces (cell grid, box size, hit test, the scrim) | ratatui, D-Bus |
+| `alpheus-paint` | the painting core of the bar and the daemon's overlays: the fonts and their capped glyph caches, the pixel primitives, the corner masks, the frame of a boxed surface, and the overlay pieces (cell grid, box size, hit test, the scrim) | ratatui, D-Bus |
 | `alpheus-center` | the control center's state (`app/`) and drawing (`ui/`), a library: ratatui, no terminal handling, no Wayland | Wayland |
-| `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it execs `alpheus-surface`. It carries no Wayland and no painting | D-Bus, Wayland, fonts |
-| `alpheus-surface` | the control center as a layer-shell box (binary `alpheus-surface`, installed next to `alpheus`): window, input, the ratatui backend painted by `alpheus-paint`, the single-instance lock | D-Bus |
+| `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it asks the daemon for its managed terminal window (the `center` verb). It carries no Wayland and no painting | D-Bus, Wayland, fonts |
 | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) | ratatui |
 | `alpheus-launch` | a small client for the daemon's socket (`--toggle`, `--dmenu`, `--quick`, ...) | Wayland, fonts |
 
@@ -119,7 +118,7 @@ center re-exports the shared modules (`alpheus::backends`, `config`, `diagnostic
 
 **Architecture invariant:** the foundation carries no display dependency
 (`the_foundation_carries_no_display_dependency`), the control center's state and drawing (`alpheus-center`) no Wayland
-(`the_tui_does_not_carry_wayland`), the terminal program none of the surface (`the_terminal_binary_does_not_carry_the_surface`), the painting core neither ratatui nor D-Bus
+(`the_tui_does_not_carry_wayland`), the terminal program no painting nor Wayland (`the_terminal_binary_does_not_carry_painting_or_wayland`), the painting core neither ratatui nor D-Bus
 (`the_paint_crate_carries_neither_ratatui_nor_dbus`), the daemon no ratatui (`the_daemon_does_not_carry_ratatui`),
 `alpheus-launch` only `alpheus-common` (`alpheus_launch_stays_tiny`), and the D-Bus library stays
 in the daemon (`dbus_stays_in_the_daemon`, `neither_zbus_nor_blocking_is_in_the_daemon`).
@@ -142,13 +141,10 @@ the Wayland handlers.
 starts the worker (`worker::spawn_with`) and loops: send the requests the `App` queued, draw
 (`ui::render`), wait up to 100 ms for an event, hand over the worker's answers, `App::on_tick`.
 
-Without a TTY `alpheus` execs `alpheus-surface` (`crates/alpheus-surface/src/main.rs`), which takes the
-instance lock and runs the same `turn` of `alpheus-center` through a calloop loop. One key in the
-surface: the compositor sends it to the box's layer surface (exclusive keyboard); `window.rs` has xkbcommon
-turn it into a key event (a repeat is flagged); `input.rs` turns it into an `Input`, the turn in `run.rs` asks `esc_closes` and then hands it to `App::on_key`;
-the turn then sends the worker the requests, draws (`ui::render` into a ratatui buffer) and, only if a cell
-changed, `backend.rs` paints the buffer into a shm buffer with `alpheus-paint` (colours from `colors.rs`)
-and commits it; the worker's answers and the tick follow, then the loop sleeps up to 100 ms.
+Without a TTY `alpheus` sends the daemon the `center` verb (`alpheus-common`'s `launcher_ipc`) and exits: the
+daemon starts, focuses or closes the managed terminal window that runs `alpheus --managed <token>`, and a
+tab or tool switch reaches that window on its control socket (`center_control`, served once per turn by
+`app/run/managed.rs`).
 
 **`alpheus-launch`.** `crates/alpheus-launch/src/main.rs` calls `alpheus_launch::run` with the
 arguments, the socket path (`launcher_ipc::socket_path`) and the standard streams, and exits with
@@ -376,7 +372,7 @@ the polkit agent can ask (alpheus never runs `sudo` or `pkexec`); see
 
 ## The core (`crates/alpheus-paint/src`)
 
-What the bar and the control center's surface both paint with, so that neither links the other.
+What the bar and the daemon's overlays paint with.
 `fonts.rs` loads the font database once (only the faces that prove useful) and shapes and
 rasterises glyphs through cosmic-text; its glyph cache and shape memo are capped (`MAX_CACHE`).
 `pixels.rs` has the premultiplied ARGB8888 primitives, `masks.rs` the rounded-corner masks (made on
@@ -388,7 +384,7 @@ neither a grid nor a widget, and what drives it (state, the event loop) stays in
 depends on Wayland only through smithay-client-toolkit, for the overlay pieces, and on neither
 ratatui nor D-Bus. It is resident code, so it starts no thread, arms no timer, watches no fd and
 runs no command (`the_painting_crate_starts_no_thread_timer_watch_or_command`). Its start-up cost
-is measured in `docs/measurements.md` (the surface plan's Task 3 and Task 4 sections).
+is measured in `docs/measurements.md`.
 
 **Architecture invariant:** `the_paint_crate_carries_neither_ratatui_nor_dbus` and
 `the_painting_crate_starts_no_thread_timer_watch_or_command`.

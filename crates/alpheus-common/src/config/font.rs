@@ -1,5 +1,4 @@
-//! The bar's `[font]` table, read alone: the control center's surface draws with the bar's font
-//! without linking the daemon. The daemon parses the same type, so the two cannot drift.
+//! The bar's `[font]` table, read alone, without linking the daemon. The daemon parses the same type, so the two cannot drift.
 //!
 //! Never: read another table of bar.toml, stop on a bad file (default + a fixed warning).
 

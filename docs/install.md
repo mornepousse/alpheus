@@ -1,11 +1,10 @@
 # Installing alpheus
 
-alpheus is four programs built from one Cargo workspace:
+alpheus is three programs built from one Cargo workspace:
 
 | Program | Role |
 |---|---|
-| `alpheus` | the control center: in a terminal, or as a layer-shell box when started without one |
-| `alpheus-surface` | the control center's box, which `alpheus` execs; it must sit next to `alpheus` |
+| `alpheus` | the control center, a terminal program; without a terminal it asks the daemon to open it in its managed terminal window |
 | `alpheus-demon` | the resident daemon: bar, launcher, notifications, OSD, quick settings |
 | `alpheus-launch` | a tiny client that talks to the daemon (open the launcher, dmenu mode, do-not-disturb, quick panel) |
 
@@ -25,7 +24,7 @@ curl -fLO "$base/alpheus-$v-x86_64-linux.tar.gz"
 curl -fLO "$base/SHA256SUMS"
 sha256sum -c SHA256SUMS                      # must print: alpheus-0.3.0-x86_64-linux.tar.gz: OK
 tar -xzf "alpheus-$v-x86_64-linux.tar.gz"
-install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-surface "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch
+install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch
 ```
 
 The tarball also holds `LICENSE`, `NOTICE`, `README.md` and an `INSTALL` note. The
@@ -82,7 +81,7 @@ Whatever is not committed in a `git+file://` checkout is not seen by the build.
 ### Without Nix
 
 ```sh
-cargo build --release          # all four programs, in target/release/
+cargo build --release          # all three programs, in target/release/
 ```
 
 Build-time requirements:
@@ -99,8 +98,7 @@ Fedora `pkgconf-pkg-config dbus-devel libxkbcommon-devel`; on Arch
 distributions, not tested here.) The TUI alone (`cargo build --release -p alpheus`)
 needs none of these.
 
-Put the four binaries on your `PATH`, `alpheus-surface` in the same folder as `alpheus` (for example
-`~/.local/bin`).
+Put the three binaries on your `PATH` (for example `~/.local/bin`).
 Fonts: the daemon looks in `$ALPHEUS_POLICES` (a folder of font files; the run-time
 variable wins over the build-time one), otherwise in the system's fonts. Install
 a **Nerd Font** (the default is "JetBrainsMono Nerd Font Mono"; change

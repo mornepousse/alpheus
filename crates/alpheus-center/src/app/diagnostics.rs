@@ -600,13 +600,6 @@ impl App {
         self.after_unit_action(now);
     }
 
-    /// The terminal a system-unit action ran in has ended (the surface's tool window): its exit
-    /// status is not the unit's and is not known, so the tab is read again and shows the unit as it
-    /// is now. No "Restarted" toast: the terminal version's one claims a success it checked.
-    pub fn system_unit_returned(&mut self, _job: &(UnitAction, String), now: Instant) {
-        self.after_unit_action(now);
-    }
-
     /// Whatever the outcome, the bar's count and the list are read again.
     pub(crate) fn after_unit_action(&mut self, now: Instant) {
         self.requests.push(Request::Do(Op::FailedRefresh));

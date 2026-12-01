@@ -9,9 +9,6 @@
 //! - build a path from a token that fails `token_ok`;
 //! - log or send anything but the request's fixed words.
 //!
-//! Short-lived duplicate of the serving half of `alpheus-surface`'s `instance.rs`, which goes with
-//! that crate.
-//!
 //! See: docs/superpowers/specs/2026-12-01-menus-unify-design.md ("Calls left to the builder").
 
 use crate::launcher_ipc::{CenterThen, center_word_ok};

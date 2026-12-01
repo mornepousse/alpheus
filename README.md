@@ -61,9 +61,9 @@ feature: [`docs/comparison.md`](docs/comparison.md).
 
 ## What is in the box
 
-Four programs from one Cargo workspace: `alpheus-demon` (the resident daemon), `alpheus-launch`
-(a tiny client that talks to it from a key bind or a script), `alpheus` (the control center) and
-`alpheus-surface` (its box, which `alpheus` starts without a terminal).
+Three programs from one Cargo workspace: `alpheus-demon` (the resident daemon), `alpheus-launch`
+(a tiny client that talks to it from a key bind or a script) and `alpheus` (the control center, a
+terminal program the daemon runs in its own managed terminal window).
 
 - [**The bar**](docs/features/bar.md): workspaces, window title, media, sound, network, Bluetooth, battery,
   resources, tray, clock, one bar per screen; with the [tray](docs/features/tray.md),
