@@ -1,6 +1,6 @@
 # Two families of menus: one native panel, one terminal window
 
-Date: 2026-12-01 · Status: for the owner's approval
+Date: 2026-12-01 · Status: approved by the owner
 
 ## Intent
 
