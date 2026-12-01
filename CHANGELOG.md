@@ -6,6 +6,14 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Changed
+
+- The network tools the control center opens (`nmtui`, `nmtui-edit`) use the terminal's own colors instead of
+  newt's default palette; a `NEWT_COLORS` or `NEWT_COLORS_FILE` of your own wins ([control
+  center](docs/features/control-center.md#network)).
+
 ## [0.4.0] - 2026-12-01
 
 - The control center's diagnostics spell the compositor `niri`, as the daemon's log does.
