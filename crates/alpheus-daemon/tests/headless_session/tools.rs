@@ -536,8 +536,8 @@ fn tools_slash_prefix_keeps_the_apps() {
     assert_eq!(recorded_argv(&sway, "argv-rec")[0], ["Zulu line"]);
 }
 
-/// The Tab built-in runs `[actions] open_tab` with `{tab}`; with its program missing, the launcher's
-/// terminal runs `alpheus --tab <slug>`, argument by argument.
+/// The Tab built-in runs a set `[actions] open_tab` with `{tab}` (its program missing: nothing starts);
+/// left empty, the managed window's terminal runs `alpheus --managed <token> --tab <slug>`.
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn tools_tab_builtin_runs_open_tab_or_falls_back() {
@@ -550,34 +550,51 @@ fn tools_tab_builtin_runs_open_tab_or_falls_back() {
     assert!(wait_for_call(&sway, "fake-open", "fake-open displays"), "{:?} {:?}", recorded(&sway, "fake-open"), d.log());
     assert!(d.wait_for("tools: built-in tab.displays", DELAY), "{:?}", d.log());
     drop(d);
-    // The fallback: open_tab's program is not there; the terminal gets `alpheus --tab displays`.
-    let (sway, _hypr) = compositor("tools-tab-fallback", 1);
+    // Left empty (the default), a tab asks the managed window: the launcher's terminal gets
+    // `alpheus --managed <token> --tab displays`.
+    let (sway, _hypr) = compositor("tools-tab-managed", 1);
     let term = fake_argv_recorder(&sway, "term-rec");
-    let bar = "[actions]\nopen_tab = [\"no-such-program-xyz\", \"{tab}\"]\n";
-    let toml = format!("terminal = [\"{}\"]\n", term.display());
-    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(bar), launcher_toml: Some(&toml), ..DaemonOptions::default() });
+    let toml = format!("terminal = [\"{}\", \"-e\"]\n", term.display());
+    let d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);
     tools_open_and_type(&sway, &d, 1, &["Displays", "-k", "Return"]);
     assert!(wait_until(|| recorded_argv(&sway, "term-rec").len() == 1), "{:?}", d.log());
-    assert_eq!(recorded_argv(&sway, "term-rec")[0], ["alpheus", "--tab", "displays"]);
+    let argv = &recorded_argv(&sway, "term-rec")[0];
+    let words: Vec<&str> = argv.iter().map(String::as_str).collect();
+    assert_eq!((&words[..3], &words[4..]), (&["-e", "alpheus", "--managed"][..], &["--tab", "displays"][..]), "{argv:?}");
+    drop(d);
+    // A set open_tab whose program is missing says so and starts nothing, in the terminal either.
+    let (sway, _hypr) = compositor("tools-tab-missing", 1);
+    let term = fake_argv_recorder(&sway, "term-rec");
+    let bar = "[actions]\nopen_tab = [\"no-such-program-xyz\", \"{tab}\"]\n";
+    let toml = format!("terminal = [\"{}\", \"-e\"]\n", term.display());
+    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(bar), launcher_toml: Some(&toml), ..DaemonOptions::default() });
+    ready(&d);
+    tools_open_and_type(&sway, &d, 1, &["Displays", "-k", "Return"]);
+    assert!(!wait_until(|| !recorded_argv(&sway, "term-rec").is_empty()), "nothing started: {:?}", recorded_argv(&sway, "term-rec"));
 }
 
-/// A Diagnostics preset built-in runs `alpheus --tab diagnostics --preset <slug>` bare (the control
-/// center opens its own box; the launcher's terminal is not started), and "USB events" the fixed script
+/// A Diagnostics preset built-in asks the managed window (the terminal runs `alpheus --managed <token>
+/// --tab diagnostics --preset <slug>`), and "USB events" the fixed script
 /// in `terminal_hold`; both through recorders, and the log names the built-in by id only.
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn a_diag_preset_entry_opens_the_tab_on_it() {
     let (sway, _hypr) = compositor("tools-diag-presets", 1);
     let term = fake_argv_recorder(&sway, "term-rec");
-    fake_recorder(&sway, "alpheus"); // a preset runs `alpheus` bare, which must be on the PATH
     let hold = fake_argv_recorder(&sway, "hold-rec");
     let toml = format!("terminal = [\"{}\", \"-e\"]\nterminal_hold = [\"{}\", \"--hold\"]\n", term.display(), hold.display());
     let d = start_daemon_with(&sway, &DaemonOptions { launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);
     tools_open_and_type(&sway, &d, 1, &["Out of memory", "-k", "Return"]);
-    assert!(wait_for_call(&sway, "alpheus", "alpheus --tab diagnostics --preset oom"), "{:?} {:?}", recorded(&sway, "alpheus"), d.log());
-    assert!(recorded_argv(&sway, "term-rec").is_empty(), "no terminal for a preset: {:?}", recorded_argv(&sway, "term-rec"));
+    assert!(wait_until(|| recorded_argv(&sway, "term-rec").len() == 1), "{:?}", d.log());
+    let argv = &recorded_argv(&sway, "term-rec")[0];
+    let words: Vec<&str> = argv.iter().map(String::as_str).collect();
+    assert_eq!(
+        (&words[..3], &words[4..]),
+        (&["-e", "alpheus", "--managed"][..], &["--tab", "diagnostics", "--preset", "oom"][..]),
+        "{argv:?}"
+    );
     assert!(d.wait_for("tools: built-in diag.preset.oom", DELAY), "{:?}", d.log());
     assert!(d.wait_for("launcher closed (activated)", DELAY), "{:?}", d.log());
     tools_open_and_type(&sway, &d, 2, &["USB events", "-k", "Return"]);

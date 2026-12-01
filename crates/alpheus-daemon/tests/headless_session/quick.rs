@@ -122,7 +122,9 @@ fn quick_a_microphone_muted_while_closed_shows_at_the_next_open() {
 fn quick_the_right_click_still_opens_the_tui_tab() {
     let (_bus, sway, _hypr, d) = quick_daemon("quick-right", "");
     sway.click(VOLUME_AT.0, VOLUME_AT.1, "button3");
-    assert!(wait_for_call(&sway, "alpheus", "alpheus --tab sound"), "{:?} {:?}", recorded(&sway, "alpheus"), d.log());
+    // The default click asks the managed window: its terminal runs `alpheus --managed <token> --tab sound`.
+    let asked = || recorded(&sway, "alpheus").iter().any(|l| l.starts_with("alpheus --managed ") && l.ends_with(" --tab sound"));
+    assert!(wait_until(asked), "{:?} {:?}", recorded(&sway, "alpheus"), d.log());
     assert_eq!(d.count("quick shown"), 0, "the right click opens no panel");
 }
 
