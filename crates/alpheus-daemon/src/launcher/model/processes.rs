@@ -159,3 +159,6 @@ impl Launcher {
         Outcome::Asked
     }
 }
+
+#[cfg(test)]
+mod tests;
