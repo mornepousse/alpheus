@@ -12,7 +12,7 @@ Typing ranks the results with [nucleo](https://github.com/helix-editor/nucleo) (
 matcher) and then by frecency, which also orders the empty query, most-used first. Nothing of the
 launcher stays resident while it is closed, not even a thread.
 
-![The alpheus launcher, All mode, sample data (fictional apps and windows), default theme (catppuccin, dark), zoomed ×2](../images/launcher.png)
+![The alpheus launcher, All mode, sample data (fictional apps and windows), default theme (catppuccin, dark)](../images/launcher.png)
 
 ### The calculator
 

@@ -495,3 +495,56 @@ fn sigterm_cancels_a_waiting_script_and_removes_the_socket() {
     assert!(!socket_path(&sway.runtime).exists(), "the socket file goes with the daemon");
     drop(slow);
 }
+
+/// The picture of the box for the docs (`docs/images/launcher.png`): the default theme, three
+/// invented apps, a short query, nothing of the session. It always writes the PNG into the test's
+/// own run directory and checks it; with `ALPHEUS_DOCS_IMAGE=<file>` it also copies it there.
+#[test]
+#[ignore = "headless sway, grim and wtype (nix develop)"]
+fn a_picture_of_the_launcher_for_the_docs() {
+    let (sway, _hypr) = compositor("launcher-picture", 1);
+    let app = |name: &str, generic: &str, comment: &str| {
+        format!("[Desktop Entry]\nType=Application\nName={name}\nGenericName={generic}\nComment={comment}\nExec=true\n")
+    };
+    let files = [
+        ("alpheus-files.desktop", app("Files", "File Manager", "Browse folders and files")),
+        ("alpheus-browser.desktop", app("Browser", "Web Browser", "Browse the web")),
+        ("alpheus-editor.desktop", app("Editor", "Text Editor", "Edit text files")),
+        ("alpheus-terminal.desktop", app("Terminal", "Terminal Emulator", "Run commands")),
+    ];
+    let files: Vec<(&str, &str)> = files.iter().map(|(n, c)| (*n, c.as_str())).collect();
+    let d = start_daemon_with(&sway, &DaemonOptions { desktop_files: &files, ..DaemonOptions::default() });
+    ready(&d);
+    let before = sway.screenshot("HEADLESS-1").expect("grim reads the output");
+    assert_eq!(launcher(&sway, &Request::Toggle), Reply::Done);
+    assert!(d.wait_for(SHOWN, DELAY), "{:?}", d.log());
+    // The query stays on screen: the keyboard (wtype's own) lives as long as the process.
+    let typing = wtype_spawn(&sway, &["-s", "300", "e", "-s", "4000", "-k", "Escape"]);
+    thread::sleep(Duration::from_millis(1500));
+    let after = sway.screenshot("HEADLESS-1").expect("grim reads the output");
+    // The box is what changed on the output below the bar (its clock ticks).
+    let changed = |x: u32, y: u32| y >= 100 && before.at(x, y) != after.at(x, y);
+    let xs: Vec<u32> = (0..after.width).filter(|x| (0..after.height).any(|y| changed(*x, y))).collect();
+    let ys: Vec<u32> = (0..after.height).filter(|y| (0..after.width).any(|x| changed(x, *y))).collect();
+    let (x0, x1, y0, y1) = (xs[0], xs[xs.len() - 1], ys[0], ys[ys.len() - 1]);
+    let (w, h) = (x1 - x0 + 1, y1 - y0 + 1);
+    assert!(w > 400 && h > 200, "the box, not a flicker: {w}x{h}");
+    let picture = sway.runtime.join("launcher.png");
+    let grim = Command::new("grim")
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+        .env("XDG_RUNTIME_DIR", &sway.runtime)
+        .env("WAYLAND_DISPLAY", &sway.wayland)
+        .args(["-t", "png", "-g", &format!("{x0},{y0} {w}x{h}")])
+        .arg(&picture)
+        .status()
+        .unwrap();
+    assert!(grim.success(), "grim wrote the picture");
+    let png = std::fs::read(&picture).unwrap();
+    assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+    assert_eq!(u32::from_be_bytes(png[16..20].try_into().unwrap()), w, "the picture is the box's width");
+    if let Some(to) = std::env::var_os("ALPHEUS_DOCS_IMAGE") {
+        std::fs::copy(&picture, to).unwrap();
+    }
+    drop(typing);
+}
