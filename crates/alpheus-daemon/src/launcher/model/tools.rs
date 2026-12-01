@@ -519,3 +519,6 @@ impl Launcher {
         self.level_changed();
     }
 }
+
+#[cfg(test)]
+mod tests;
