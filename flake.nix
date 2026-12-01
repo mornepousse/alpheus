@@ -125,6 +125,8 @@
             pkgs.grim
             # wl-clipboard (test-only): `wl-copy` serves a fictional selection to the headless sway's seat for the notepad's paste test (through tests/common `wl_copy` only, never the session's compositor).
             pkgs.wl-clipboard
+            # foot (test-only): the terminal of the managed control-center window's headless test; never a runtime dependency.
+            pkgs.foot
           ];
           ALPHEUS_POLICES = fontDir pkgs;
         };

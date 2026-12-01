@@ -14,6 +14,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 impl Sway {
+    /// This sway's own IPC socket, for a stub that must reach it (never the session's).
+    pub fn ipc_path(&self) -> &std::path::Path {
+        &self.ipc
+    }
+
     /// One raw i3-ipc message (`kind`, `payload`) on THIS sway's own IPC socket; the reply's payload.
     /// Test code only: the daemon's own client is `sources::sway`.
     pub fn ipc_raw(&self, kind: u32, payload: &[u8]) -> Vec<u8> {
