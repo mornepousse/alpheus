@@ -619,30 +619,21 @@ fn uncovered_character_is_masked_with_a_consistent_width() {
     assert!(ink_b, "the character right after the masked one is still drawn, at its own column (consistent width)");
 }
 
-/// The OSD's own glyphs (osd/mod.rs) are in the bar's font: shaped, never masked.
+/// The glyphs the daemon's own modules draw are in the bar's font: shaped, never masked.
 #[test]
-fn the_osd_glyphs_are_in_the_font() {
-    let mut p = fonts();
-    for c in [crate::osd::MIC_ON, crate::osd::MIC_OFF, crate::osd::BRIGHTNESS] {
-        assert!(!p.shaped(c, false).is_empty(), "U+{:X} has no glyph in the bar's font", u32::from(c));
-    }
-}
-
-#[test]
-fn the_resource_glyphs_are_in_the_font() {
-    let mut p = fonts();
-    for c in [crate::segments::DOWNLOAD, crate::segments::UPLOAD, crate::segments::HARDDISK, crate::segments::GPU] {
-        assert!(!p.shaped(c, false).is_empty(), "U+{:X} has no glyph in the bar's font", u32::from(c));
-    }
-}
-
-#[test]
-fn the_timer_glyphs_are_in_the_font() {
+fn the_glyphs_the_modules_draw_are_in_the_font() {
     use crate::timer::popup::{PLUS, STOP};
     use crate::timer::{BREAK, DONE, STOPWATCH, TIMER, WORK};
+    let sets: [(&str, &[char]); 3] = [
+        ("osd", &[crate::osd::MIC_ON, crate::osd::MIC_OFF, crate::osd::BRIGHTNESS]),
+        ("resource", &[crate::segments::DOWNLOAD, crate::segments::UPLOAD, crate::segments::HARDDISK, crate::segments::GPU]),
+        ("timer", &[TIMER, WORK, BREAK, STOPWATCH, DONE, PLUS, STOP]),
+    ];
     let mut p = fonts();
-    for c in [TIMER, WORK, BREAK, STOPWATCH, DONE, PLUS, STOP] {
-        assert!(!p.shaped(c, false).is_empty(), "U+{:X} has no glyph in the bar's font", u32::from(c));
+    for (set, glyphs) in sets {
+        for &c in glyphs {
+            assert!(!p.shaped(c, false).is_empty(), "{set}: U+{:X} has no glyph in the bar's font", u32::from(c));
+        }
     }
 }
 
