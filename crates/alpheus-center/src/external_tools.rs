@@ -7,6 +7,8 @@
 //! the error is read before the screen is redrawn. `ProcessLauncher` and `CrosstermScreen` are the
 //! real ones; the sequence is tested with a fake screen and a fake launcher.
 //!
+//! `ProcessLauncher` also adds the newt palette to the tool's environment unless the user set one.
+//!
 //! Never:
 //! - open a real terminal or run a session tool in a test: the order of the sequence is tested with
 //!   the fakes; the real `ProcessLauncher` only runs harmless programs (`sh -c true`, `exit 4`, a
@@ -16,6 +18,7 @@
 //!
 //! See: docs/features/control-center.md.
 
+use std::ffi::OsString;
 use std::io;
 use std::process::Command;
 use std::sync::Mutex;
@@ -87,8 +90,36 @@ extern "C" fn ignore_signal(_: libc::c_int) {}
 /// also serializes the two tests that used to run it in parallel.
 static SIGNALS: Mutex<()> = Mutex::new(());
 
+/// The colors newt tools (`nmtui`, `nmtui-edit`) open with: the terminal's own palette, `default`
+/// keeping its background, dark text on blue for everything active or selected. One string with no
+/// whitespace: newt splits the variable on `;:` and blanks and silently drops a malformed entry.
+/// See: docs/superpowers/specs/2026-12-01-nmtui-colors-design.md.
+pub const NEWT_PALETTE: &str = "root=white,default;window=white,default;border=blue,default;shadow=default,default;title=brightblue,default;button=white,gray;actbutton=black,blue;compactbutton=white,default;checkbox=white,default;actcheckbox=black,blue;entry=white,black;disentry=gray,default;label=white,default;listbox=white,default;actlistbox=black,blue;sellistbox=black,blue;actsellistbox=black,blue;textbox=white,default;acttextbox=black,blue;helpline=gray,default;roottext=gray,default;emptyscale=,black;fullscale=,blue";
+
+/// The palette to hand to a tool, or `None` when the user chose their own. `newtInit` ignores
+/// `NEWT_COLORS_FILE` whenever `NEWT_COLORS` is defined, even empty, so an empty value counts as set.
+/// `var` is the environment lookup (a closure, so tests do not read the real one).
+pub fn newt_colors(var: impl Fn(&str) -> Option<OsString>) -> Option<&'static str> {
+    (var("NEWT_COLORS").is_none() && var("NEWT_COLORS_FILE").is_none()).then_some(NEWT_PALETTE)
+}
+
 /// The real launcher: runs the program with `std::process::Command` and waits for it.
-pub struct ProcessLauncher;
+pub struct ProcessLauncher {
+    newt_colors: Option<&'static str>,
+}
+
+impl ProcessLauncher {
+    /// `newt_colors`: the palette to hand to the tool (`newt_colors`), `None` to leave its
+    /// environment untouched.
+    pub fn new(newt_colors: Option<&'static str>) -> Self {
+        Self { newt_colors }
+    }
+
+    /// The palette this launcher hands to the tool.
+    pub fn newt_colors(&self) -> Option<&'static str> {
+        self.newt_colors
+    }
+}
 
 impl Launcher for ProcessLauncher {
     fn run(&mut self, argv: &[String]) -> Result<(), String> {
@@ -106,7 +137,13 @@ impl Launcher for ProcessLauncher {
         let handler = ignore_signal as extern "C" fn(libc::c_int) as libc::sighandler_t;
         // SAFETY: signal(2) with an empty handler (async-signal-safe).
         let (old_int, old_quit) = unsafe { (libc::signal(libc::SIGINT, handler), libc::signal(libc::SIGQUIT, handler)) };
-        let status = Command::new(prog).args(args).status();
+        let mut cmd = Command::new(prog);
+        cmd.args(args);
+        // Only newt programs (nmtui, nmtui-edit) read it; the others ignore it.
+        if let Some(palette) = self.newt_colors {
+            cmd.env("NEWT_COLORS", palette);
+        }
+        let status = cmd.status();
         // SAFETY: restores the previous handlers.
         unsafe {
             libc::signal(libc::SIGINT, old_int);
@@ -287,7 +324,7 @@ mod tests {
     // Real launcher: only `sh` (no session tool).
     #[test]
     fn the_real_launcher_is_the_one_configured() {
-        let mut l = ProcessLauncher;
+        let mut l = ProcessLauncher::new(None);
         assert_eq!(l.run(&argv("sh -c true")), Ok(()));
         assert!(l.run(&["sh".into(), "-c".into(), "exit 4".into()]).unwrap_err().contains("4"));
         assert_eq!(l.run(&argv("alpheus-nonexistent-program")), Err("alpheus-nonexistent-program not found".into()));
@@ -298,8 +335,84 @@ mod tests {
         // Ctrl+C in the tool sends SIGINT to the whole foreground group,
         // alpheus included. Simulated here: the tool kills its parent with
         // SIGINT. Without protection, the whole test binary would die.
-        let mut l = ProcessLauncher;
+        let mut l = ProcessLauncher::new(None);
         let r = l.run(&["sh".into(), "-c".into(), "kill -INT $PPID; sleep 0.2".into()]);
         assert_eq!(r, Ok(()));
+    }
+
+    fn env<'a>(pairs: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<OsString> + 'a {
+        move |k| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| OsString::from(v))
+    }
+
+    #[test]
+    fn the_palette_is_added_when_the_user_set_none() {
+        assert_eq!(newt_colors(env(&[])), Some(NEWT_PALETTE));
+        assert_eq!(newt_colors(env(&[("TERM", "foot")])), Some(NEWT_PALETTE));
+    }
+
+    #[test]
+    fn a_user_newt_colors_wins_even_empty() {
+        assert_eq!(newt_colors(env(&[("NEWT_COLORS", "root=red,black")])), None);
+        assert_eq!(newt_colors(env(&[("NEWT_COLORS", "")])), None);
+    }
+
+    #[test]
+    fn a_user_newt_colors_file_wins() {
+        assert_eq!(newt_colors(env(&[("NEWT_COLORS_FILE", "/x")])), None);
+    }
+
+    #[test]
+    fn every_palette_entry_is_well_formed_and_known_to_newt() {
+        const NAMES: [&str; 23] = [
+            "root",
+            "border",
+            "window",
+            "shadow",
+            "title",
+            "button",
+            "actbutton",
+            "checkbox",
+            "actcheckbox",
+            "entry",
+            "label",
+            "listbox",
+            "actlistbox",
+            "textbox",
+            "acttextbox",
+            "helpline",
+            "roottext",
+            "emptyscale",
+            "fullscale",
+            "disentry",
+            "compactbutton",
+            "actsellistbox",
+            "sellistbox",
+        ];
+        assert!(!NEWT_PALETTE.chars().any(|c| c.is_whitespace() || c == ':'));
+        let entries: Vec<&str> = NEWT_PALETTE.split(';').collect();
+        assert_eq!(entries.len(), NAMES.len());
+        for e in entries {
+            let (name, colors) = e.split_once('=').expect(e);
+            assert!(NAMES.contains(&name), "{name}");
+            let (fg, bg) = colors.split_once(',').expect(e);
+            assert!(!bg.contains(','), "{e}");
+            assert!(!(fg.is_empty() && bg.is_empty()), "{e}");
+        }
+    }
+
+    #[test]
+    fn the_real_launcher_hands_the_palette_to_the_tool() {
+        let mut l = ProcessLauncher::new(Some(NEWT_PALETTE));
+        let script = r#"[ "$NEWT_COLORS" = "$1" ]"#;
+        assert_eq!(l.run(&["sh".into(), "-c".into(), script.into(), "sh".into(), NEWT_PALETTE.into()]), Ok(()));
+    }
+
+    #[test]
+    fn a_launcher_without_palette_sets_nothing() {
+        // The child must not see the palette: the launcher adds nothing (a palette the developer
+        // exports identically would be the one false alarm).
+        let mut l = ProcessLauncher::new(None);
+        let script = r#"[ "${NEWT_COLORS-unset}" != "$1" ]"#;
+        assert_eq!(l.run(&["sh".into(), "-c".into(), script.into(), "sh".into(), NEWT_PALETTE.into()]), Ok(()));
     }
 }

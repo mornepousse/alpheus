@@ -76,7 +76,7 @@ SSID shows nothing (zeros, or nothing left once cleaned) is not listed. A row is
 network, the SSID, four signal steps, a lock for a secured one and a tag: `saved`, `…` while an
 attempt is under way on it, or `failed` for 4 s after one failed. The signal and the lock sit in one
 column on every row. In place of the list the detail can show `Searching…` (the list is not read
-yet), `No networks` or `Wi-Fi is off`. `More…` opens the network tool in the managed window (or runs `[quick] wifi_more` when set) and closes the panel. ↑ ↓
+yet), `No networks` or `Wi-Fi is off`. `More…` opens the network tool in the managed window (or runs `[quick] wifi_more` when set) and closes the panel. A custom `wifi_more` or `vpn_more` argv runs as given, without the newt palette of the control center's tools (set it there, for example `["env", "NEWT_COLORS=…", "foot", "-e", "nmtui"]`, or export `NEWT_COLORS` in the session). ↑ ↓
 Home End walk the networks and `More…` without wrapping, Enter acts, Esc or ← go back to the rows; a
 left press on a network chooses and enters it, a press on the header goes back.
 

@@ -447,6 +447,13 @@ anything. If the tool cannot start, the status line and a message say `Choose a 
 The **Edit connections** button does the same with `[commands] connections` (default `nmtui-edit`:
 the connection profiles, the VPN ones among them), and `alpheus --tool connections` starts on it.
 
+The tools open in the terminal's own colors: alpheus gives each one a `NEWT_COLORS` palette (`white`
+text on the terminal's background, `blue` borders, dark text on blue for what is active or
+selected), instead of newt's default blue root and salmon selection. Only newt programs (`nmtui`,
+`nmtui-edit`) read the variable; the mixer, the Bluetooth tool and the systemd actions ignore it. A
+`NEWT_COLORS` of your own, even an empty one, or a `NEWT_COLORS_FILE`, wins: alpheus then adds
+nothing.
+
 A tool that is interactive (the mixer, the network tool, the Bluetooth tool, the connections
 editor) gives the screen back as soon as it ends. A unit action run in the window (restart, reset
 failed: polkit asks on this terminal) prints its result and waits for Enter, success or failure,
@@ -469,6 +476,10 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `acti
 
 Two files, one per layer, and the tab's row in `app/tab.rs`.
 
+- `app/run.rs`: `launcher` decides the newt palette from the environment `run.rs` already reads
+  (`process_env`, at each opening) and hands it to `ProcessLauncher`; `external_tools.rs` holds the
+  palette and the decision (`NEWT_PALETTE`, `newt_colors`) but reads no environment, as the
+  guardrail on environment reads requires.
 - `app/network.rs`: `items` (the Wi-Fi switch, then the two buttons). Three things are in `app/mod.rs`
   and `app/action.rs`, each because another place uses it: the switch's change (`App::toggle`,
   `ToggleId::Wifi`; Home has the same switch), the network data (`App::data.network`, a
@@ -525,6 +536,11 @@ The control center is not measured tab by tab. What is fixed for it as a whole: 
 render in under 100 milliseconds, and nothing read while a tab is not shown. This tab's reads are
 two `nmcli` commands every 2 seconds while it is shown (the Wi-Fi radio, and the active
 connections), and nothing otherwise. (Reason for the 2 second period: not recorded.)
+
+The palette is a constant string handed to the tool when it starts: nothing while no tool is open.
+Measured 2026-12-01, release, back to back against the commit before: the stripped `alpheus` binary is
+2 094 080 bytes on both sides, and the memory suite's `the_control_center_stays_light_through_every_tab`
+(3 runs each) reads the same PSS within 4 KB (start 3 176 to 3 180 KB, after the cycles 3 500 to 3 512 KB).
 
 ## Bluetooth
 
