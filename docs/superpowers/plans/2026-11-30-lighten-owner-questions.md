@@ -69,3 +69,6 @@ These are the only edits to `guardrails.rs` the pass may make, and each one only
   Q4 scan unchecked. The owner chose to leave this for a later decision.
 - The widening of `the_notification_rules_log_nothing` (it reads `notify/text.rs` too) was authorised as
   Q1's missed fourth list; it only widens the check.
+- **Q3's missed fourth list (2026-12-01): widen.** `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`
+  named `quick/mod.rs` by exact path; Lot 10's `7df96b71` adds `quick/rows.rs`, `keys.rs`, `follow.rs`. The owner kept it;
+  `guardrails.rs`'s ceiling follows (7 329).
