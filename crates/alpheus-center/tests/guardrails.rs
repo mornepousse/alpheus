@@ -315,3 +315,38 @@ fn only_the_real_worker_builds_the_system_backends() {
     let text = b.diagnostics.report("Mango", 3);
     assert!(!text.contains("kernel "), "no kernel release was read: {text}");
 }
+
+/// The control center starts a process of its own in two places only: `external_tools.rs` (the
+/// tool a tab hands the terminal to) and the binary's `main.rs` (the terminal when no daemon runs).
+/// The tools it can start by default are the four known ones, whatever `[commands]` says later.
+#[test]
+fn the_control_center_starts_the_known_tools_only() {
+    use alpheus_center::app::App;
+    use alpheus_center::app::action::External;
+    use alpheus_center::app::keymap::Keymap;
+    use alpheus_center::config::Config;
+    use alpheus_center::theme::Theme;
+    use std::time::Instant;
+
+    const TOOLS: [&str; 4] = ["wiremix", "nmtui", "bluetui", "nmtui-edit"];
+    let app = App::new(Config::default(), Theme::default(), Keymap::default(), Instant::now());
+    for e in External::ALL {
+        let argv = app.external_argv(e);
+        assert!(argv.first().is_some_and(|p| TOOLS.contains(&p.as_str())), "program off the list: {argv:?}");
+    }
+    let crates = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
+    let mut files = Vec::new();
+    for krate in ["alpheus-center", "alpheus"] {
+        rs_files(&crates.join(krate).join("src"), &mut files);
+    }
+    let mut starters = Vec::new();
+    for f in files.iter().filter(|f| f.file_name().is_some_and(|n| n != "tests.rs") && !f.components().any(|c| c.as_os_str() == "tests")) {
+        let text = std::fs::read_to_string(f).unwrap();
+        let code = text.split("#[cfg(test)]").next().unwrap();
+        if ["Command::new", ".spawn(", ".exec("].iter().any(|w| code.contains(w)) {
+            starters.push(f.file_name().unwrap().to_string_lossy().into_owned());
+        }
+    }
+    starters.sort();
+    assert_eq!(starters, ["external_tools.rs", "main.rs"], "a process is started outside the two known places");
+}
