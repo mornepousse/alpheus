@@ -57,7 +57,7 @@ that a plain `cargo test` skips them, together with the few ordinary tests of
 the file; the header of `tests/memory.rs` gives the same command with
 `--ignored`, which runs the budget tests alone.
 
-The file is a root and ten modules (`tests/memory.rs`, `tests/memory/*.rs`); a test of a module is
+The file is a root and nine modules (`tests/memory.rs`, `tests/memory/*.rs`); a test of a module is
 named by its path, so a rerun alone reads `--exact startup_tray::pss_under_budget_and_stable`, and
 `-- --list` prints every path (a plain filter still matches the bare name). The root keeps the
 shared helpers, the power menu and the timer tests (the scheduled-shutdown ones included: a guardrail
@@ -996,7 +996,7 @@ run both times): the same flake as in Lots 3 and 4, not a cost of this lot.
 
 Lot 6 moved code between files of `alpheus-common` (no line changed) and Lot 7 changed test code only (the
 Wi-Fi, VPN and Bluetooth details and the calculator and prefix tests share one protocol each, then
-`tests/memory.rs` was split into a root and ten modules): no release line differs from the base, so the
+`tests/memory.rs` was split into a root and nine modules): no release line differs from the base, so the
 binaries are measured once, and the memory suite is run back to back, base and branch, two runs each
 (not three: a run takes 44 minutes and the pc-simu is shared). Base: `main` at `a7d343b3` (Lot 6 merged), each
 side in its own worktree and target directory, release, `--include-ignored --test-threads=1`, on pc-simu.
@@ -1016,8 +1016,11 @@ side in its own worktree and target directory, release, `--include-ignored --tes
 
 The stripped sizes are the base's own build of the four binaries (the Lot 6 splits and Lot 5's review fix
 are in it: `alpheus-demon` 8 516 536 at Lot 5's end plus the 8 192 bytes of crossroads' answers restored).
-Every figure of the changed tests sits inside the base's two-run spread (the Bluetooth pools and the prefix
-box move by hundreds of KB between two base runs themselves). Failures, by run: base 1 `at_rest_no_wakeups_after_the_resources_popup`
+Every figure of the changed tests stays within its bound, but not all inside the base's two-run spread: the
+calculator box's open is about +130 KB on both branch runs (+836 / +820 against +698 / +696), VPN closed +583
+against at most +580, Bluetooth open below the base. The likely cause is the new run order: with one test thread,
+libtest runs tests by full name, the module paths reorder the suite, and the file-backed pages mapped depend on
+the tests run before. Failures, by run: base 1 `at_rest_no_wakeups_after_the_resources_popup`
 (the known one-wake-up flake) and `tools_pss_open_and_closed`; base 2 `quick_pss_idle_open_and_closed`; branch 1 the
 resources popup; branch 2 the resources popup and `quick::osd_kinds_pss_off_and_on` (80 KB of anonymous
 memory against 64). The base's `tools_pss_open_and_closed` and `quick_pss_idle_open_and_closed` pass on the branch;
