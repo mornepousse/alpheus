@@ -4,6 +4,34 @@ use super::*;
 
 impl Launcher {
     pub(super) fn rank(&mut self) {
+        self.rank_results();
+    }
+
+    /// The match marks of the visible page (`top..top + list_rows`) alone, one `Vec` per row;
+    /// none without a query or under `--password`. Called wherever `top` is settled after a ranking (`refilter`, `keep_visible`).
+    pub(super) fn refresh_marks(&mut self) {
+        self.marks.clear();
+        self.marks_top = self.top;
+        if self.password || self.mode == Mode::Tools || self.query.trim().is_empty() {
+            return;
+        }
+        let end = self.top.saturating_add(self.list_rows).min(self.results.len());
+        for h in self.results.get(self.top..end).unwrap_or(&[]) {
+            let name = match h.source {
+                Source::App(i) => self.catalog.as_ref().and_then(|c| c.apps.get(i)).map(|e| e.name.as_str()),
+                Source::Command(i) => self.catalog.as_ref().and_then(|c| c.commands.get(i)).map(String::as_str),
+                // The name the row draws (`view`).
+                Source::Window(i) => self.windows.get(i).map(crate::launcher::view::window_title),
+                Source::Line(i) => self.lines.get(i).map(String::as_str),
+                Source::Entry(i) => self.entries.as_ref().and_then(|e| e.items.get(i)).map(|e| e.entry.as_str()),
+                Source::Proc(i) => self.procs.get(i).map(|p| p.name.as_str()),
+                _ => None,
+            };
+            self.marks.push(name.map(|n| self.ranker.marks(&self.query, n)).unwrap_or_default());
+        }
+    }
+
+    fn rank_results(&mut self) {
         self.tool_chips.clear();
         self.tool_marks.clear();
         // `--password`: no list to rank, and a nucleo pattern built from the query would copy
@@ -166,6 +194,7 @@ impl Launcher {
         self.selected = 0;
         self.top = 0;
         self.moved = false;
+        self.refresh_marks();
     }
 
     /// Re-ranks. Before the user has moved the selection (`self.moved`), a catalog or window
@@ -186,6 +215,7 @@ impl Launcher {
 
     pub(super) fn keep_visible(&mut self) {
         self.top = list::keep_visible(self.selected, self.top, self.list_rows, self.results.len());
+        self.refresh_marks();
     }
 }
 

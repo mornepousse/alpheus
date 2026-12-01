@@ -74,13 +74,16 @@ pub struct Item<'a> {
     pub marks: &'a [u32],
     /// Dim, under the name.
     pub description: Option<Cow<'a, str>>,
+    /// Two lines even with nothing under the name (a tool whose description and category are
+    /// both empty keeps the menu's rhythm).
+    pub tall: bool,
     pub trail: Trail<'a>,
 }
 
 impl Item<'_> {
-    /// The lines the item takes: two with a description (or chips), one without.
+    /// The lines the item takes: two with a description, chips or `tall`, one without.
     pub fn lines(&self) -> usize {
-        if self.description.is_some() || self.trail.chips.is_some() { 2 } else { 1 }
+        if self.tall || self.description.is_some() || self.trail.chips.is_some() { 2 } else { 1 }
     }
 }
 

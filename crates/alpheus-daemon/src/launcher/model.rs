@@ -236,6 +236,11 @@ pub struct Launcher {
     /// name. Empty otherwise.
     tool_chips: Vec<(usize, usize)>,
     tool_marks: Vec<Vec<u32>>,
+    /// Per row of the visible page (`marks_top..`), the positions of the characters the query
+    /// matched in its name: computed for the page alone, at rank time and when `top` moves.
+    /// Dropped with the launcher.
+    marks: Vec<Vec<u32>>,
+    marks_top: usize,
     /// When the Clear row asked `Clear? ⏎`: it never expires (no timer), only another key or click cancels it.
     clear_asked: Option<Instant>,
     /// The instant of the key or click being handled: the host sets it before each one and the
@@ -312,6 +317,8 @@ impl Launcher {
             tool_flat_shown: true,
             tool_chips: Vec::new(),
             tool_marks: Vec::new(),
+            marks: Vec::new(),
+            marks_top: 0,
             clear_asked: None,
             at: None,
             ranker: Ranker::new(),
@@ -485,6 +492,12 @@ impl Launcher {
                 Identity::Entry(source_key(&e.sources.get(item.source)?.name, &item.line))
             }
         })
+    }
+
+    /// The positions of the characters the query matched in the name of result `index`, when it
+    /// is on the visible page (`refresh_marks`); none elsewhere.
+    pub fn row_marks(&self, index: usize) -> &[u32] {
+        index.checked_sub(self.marks_top).and_then(|i| self.marks.get(i)).map_or(&[], Vec::as_slice)
     }
 
     /// Rows the view shows (PageUp/PageDown step, `top` clamping).

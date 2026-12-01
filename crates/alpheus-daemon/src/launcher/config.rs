@@ -12,7 +12,7 @@
 //! copy = ["wl-copy"]                               # the calculator's Enter: the result on its stdin; [] hides the action
 //! search = "https://duckduckgo.com/?q={query}"     # the `?` prefix's URL, {query} percent-encoded; "" disables `?`
 //! open = ["xdg-open"]                              # opens that URL (the URL is appended); [] disables `?`
-//! rows = 10                                        # result rows, 3 to 30
+//! rows = 10                                        # most results listed, 3 to 30
 //! proc_dir = "/proc"                               # a testing seam: only narrows which pids the kill list shows (an absolute path)
 //! history = 200                                    # entries kept, 0 to 1000; 0 disables the history
 //! focus = ["wm-set", "focus-window", "{window}"]   # {window}: address:0x… (Hyprland), id:N (niri)

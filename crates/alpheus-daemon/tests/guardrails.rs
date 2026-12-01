@@ -6094,7 +6094,6 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("launcher/surface.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
-        ("launcher/view/preview.rs", "error: {e}", "the launcher's own message line, not the log"),
         ("outputs/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         ("session_bus/codec.rs", "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"),

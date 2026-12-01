@@ -4,7 +4,7 @@ use crate::compositor::Toplevel;
 
 use crate::keys::Key;
 
-use crate::launcher::config::{LauncherConfig, SourceConfig};
+use crate::launcher::config::LauncherConfig;
 
 use crate::launcher::desktop::{DesktopAction, DesktopEntry};
 
@@ -12,11 +12,7 @@ use crate::launcher::history::History;
 
 use crate::launcher::scan::Catalog;
 
-use crate::launcher::sources::{Entries, SourceEntry};
-
-use crate::list::Edge;
-
-use alpheus_common::launcher_ipc::DmenuFlags;
+use crate::list::{Edge, tail, wrap};
 
 use alpheus_common::theme::{Rgb, Roles};
 
@@ -88,10 +84,13 @@ pub(super) fn typed(l: &mut Launcher, text: &str) {
     }
 }
 
-/// Lays out for an output of `columns` × 40 cells, like the launcher host does:
-/// the preview panel reserved for the app launcher, whatever the selection.
+/// The Tools mode's list box on an output of `columns` × 40 cells, as the list view sized it
+/// (its snapshots are kept): no modes row, no preview, `rows` lines of results.
 pub(super) fn draw(l: &mut Launcher, columns: u16) -> (BoxLayout, Boxed) {
-    let b = layout(columns, 40, l.config.rows, !l.has_modes(), !l.is_bare());
+    let room = columns.saturating_sub(2);
+    let width = if room >= 97 { 97 } else { room.min(60).max(24.min(columns)) };
+    let list_rows = l.config.rows.min(36);
+    let b = BoxLayout { columns: width, rows: 4 + list_rows, list_top: 2, list_rows, preview_columns: 0, tabs: true };
     l.set_list_rows(usize::from(b.list_rows));
     let rows = render(l, &b);
     for (i, r) in rows.rows.iter().enumerate() {
@@ -99,119 +98,6 @@ pub(super) fn draw(l: &mut Launcher, columns: u16) -> (BoxLayout, Boxed) {
     }
     assert_eq!(rows.rows.len(), usize::from(b.rows) - 2, "the ring's two rows are dropped");
     (b, rows)
-}
-
-#[test]
-fn all_mode_lists_apps_then_windows() {
-    let mut l = launcher();
-    let (b, rows) = draw(&mut l, 100);
-    // The user hasn't moved the selection yet, so the catalog's arrival (inside
-    // `launcher()`) put it back on top (2026-10-05): the first app, not the window
-    // `for_apps` started on. The panel still fills with its preview either way.
-    assert_eq!((b.columns, b.preview_columns), (97, PREVIEW_COLUMNS), "the panel reserved, filled: the selected app's preview");
-    insta::assert_snapshot!("all", snapshot(&rows));
-}
-
-#[test]
-fn apps_mode_with_the_preview() {
-    let mut l = launcher();
-    keys(&mut l, &[Key::Tab, Key::Down]); // Apps: Alacritty, btop++, Files, Firefox
-    keys(&mut l, &[Key::Down, Key::Down]);
-    let (b, rows) = draw(&mut l, 120);
-    assert_eq!((b.columns, b.preview_columns), (97, PREVIEW_COLUMNS), "Firefox has actions: its preview fills the panel");
-    insta::assert_snapshot!("apps_preview", snapshot(&rows));
-}
-
-#[test]
-fn windows_mode() {
-    let mut l = launcher();
-    keys(&mut l, &[Key::Tab, Key::Tab]);
-    let (_, rows) = draw(&mut l, 100);
-    insta::assert_snapshot!("windows", snapshot(&rows));
-}
-
-#[test]
-fn commands_mode_entered_by_its_prefix() {
-    let mut l = launcher();
-    typed(&mut l, ">top");
-    let (_, rows) = draw(&mut l, 100);
-    insta::assert_snapshot!("commands", snapshot(&rows));
-}
-
-#[test]
-fn script_mode_with_and_without_prompt() {
-    let lines = vec!["Scan rapide".to_string(), "Scan complet".to_string(), "Ports".to_string()];
-    let mut l = Launcher::for_script(LauncherConfig::default(), Some("nmap: ".into()), lines.clone());
-    typed(&mut l, "scan");
-    let (b, rows) = draw(&mut l, 100);
-    assert_eq!(b.list_top, 2, "no modes row");
-    insta::assert_snapshot!("script_prompt", snapshot(&rows));
-    let mut l = Launcher::for_script(LauncherConfig::default(), None, lines);
-    let (_, rows) = draw(&mut l, 100);
-    insta::assert_snapshot!("script", snapshot(&rows));
-}
-
-/// `--password`: one `•` per character typed (not per byte), never the text; no list, not even "no match".
-#[test]
-fn password_mode_draws_dots_and_no_list() {
-    let flags = DmenuFlags { index: false, password: true, visible: None };
-    let mut l = Launcher::for_dmenu(LauncherConfig::default(), Some("Key: ".into()), vec!["saved".into()], flags);
-    typed(&mut l, "pä ss");
-    let (b, rows) = draw(&mut l, 100);
-    let text = snapshot(&rows);
-    assert!(text.contains("Key: •••••"), "{text}");
-    assert!(!text.contains("••••••"), "one dot per character: {text}");
-    let input = rows.rows.iter().map(|r| r.text()).find(|t| t.contains("Key:")).expect("the input row");
-    assert!(!input.contains(['p', 'ä', 's']), "typed text shown: {input}");
-    assert!(!text.contains("saved") && !text.contains("no match"), "{text}");
-    let list: Vec<String> = rows.rows[usize::from(b.list_top) - 1..][..usize::from(b.list_rows)].iter().map(|r| r.text()).collect();
-    assert!(list.iter().all(|r| r.trim().is_empty() || r.trim() == "│"), "the list stays blank: {list:?}");
-}
-
-/// Helper shared with other tests: the preview panel's text, one entry per interior row.
-pub(super) fn panel(rows: &Boxed, b: &BoxLayout) -> Vec<String> {
-    let start = usize::from(b.columns - b.preview_columns - 2);
-    rows.rows.iter().map(|r| r.text().chars().skip(start).take(usize::from(b.preview_columns)).collect()).collect()
-}
-
-/// 2026-10-05, after seeing the real rendering: the box never changes width as the
-/// selection moves, and the panel — once reserved — always shows the selected result; it
-/// is never blank while one exists. `Left`/`Right` (the model has no toggle for them to drive, and no `Ctrl+Space`) are still
-/// recognised keys,
-/// simply ignored — pressing them changes nothing here either.
-#[test]
-fn the_panel_always_shows_the_selected_result() {
-    let blank = " ".repeat(usize::from(PREVIEW_COLUMNS));
-    let mut l = launcher();
-    let (b, rows) = draw(&mut l, 120);
-    // Not moved yet: the top app (Alacritty), not the window `for_apps` started on.
-    assert!(panel(&rows, &b).iter().any(|t| t.contains("Terminal")), "an app selected: its generic name\n{}", snapshot(&rows));
-    assert!(!panel(&rows, &b).iter().all(|t| *t == blank), "never blank while a result is selected");
-    keys(&mut l, &[Key::Tab, Key::End]); // Apps: Firefox, with actions
-    let (b2, rows) = draw(&mut l, 120);
-    assert_eq!(b2, b, "the same box");
-    assert!(panel(&rows, &b).iter().any(|t| t.contains("New Private Window")), "{}", snapshot(&rows));
-    keys(&mut l, &[Key::Up]); // Files, no actions: still shows its own info
-    let (b3, rows) = draw(&mut l, 120);
-    assert_eq!(b3, b, "never narrower");
-    assert!(panel(&rows, &b).iter().any(|t| t.contains("File Manager")), "no actions: still filled\n{}", snapshot(&rows));
-    l.key(Key::Left); // ignored now (it used to hide the preview)
-    let (b4, rows) = draw(&mut l, 120);
-    assert_eq!(b4, b, "still the same box");
-    assert!(panel(&rows, &b).iter().any(|t| t.contains("File Manager")), "Left no longer blanks it\n{}", snapshot(&rows));
-}
-
-/// At the minimum width, a long kind must not overwrite the icon.
-#[test]
-fn the_kind_column_never_overwrites_the_icon_at_minimum_width() {
-    let mut w = windows();
-    w[0].workspace = "many-many-many-characters".into(); // "window · many-many-…" would reach past the icon
-    let mut l = Launcher::for_apps(LauncherConfig::default(), w, History::empty(200), NOW);
-    l.set_catalog(catalog());
-    let (b, rows) = draw(&mut l, MIN_COLUMNS);
-    let row = &rows.rows[usize::from(b.list_top) - 1];
-    let icon = icons::glyph(&l.windows[0].class);
-    assert_eq!(row.text().chars().nth(1), Some(icon), "the icon must survive the kind column: {:?}", row.text());
 }
 
 /// `s`'s own trailing ellipsis, right at the cut point, must survive —
@@ -222,172 +108,11 @@ fn tail_strips_exactly_one_ellipsis_not_the_users_own() {
     assert_eq!(tail(&s, 5), "……AAA");
 }
 
-/// A "word" that displays as nothing must not force a space around it,
-/// nor stand as a line on its own.
+/// A "word" that displays as nothing must not force a space around it, nor stand as a line on its own.
 #[test]
 fn wrap_skips_zero_width_words() {
     assert_eq!(wrap("foo \u{200e} bar", 10), vec!["foo bar".to_string()]);
     assert_eq!(wrap("\u{200e} \u{200f}", 10), Vec::<String>::new(), "only invisible words: no blank line");
-}
-
-#[test]
-fn narrow_output_drops_the_preview_and_truncates() {
-    let mut l = launcher();
-    keys(&mut l, &[Key::Tab, Key::End]); // a result selected: the panel would fill if there were room
-    let (b, rows) = draw(&mut l, 40);
-    assert_eq!((b.columns, b.preview_columns), (38, 0));
-    insta::assert_snapshot!("narrow", snapshot(&rows));
-}
-
-/// The help line must still read in full in the narrow box (no preview panel reserved,
-/// `BOX_COLUMNS` — the floor a wide, preview-reserving box also shrinks to when there
-/// isn't room for the panel): the Commands help line used to be longer than what
-/// `render`'s `truncate` leaves it, silently losing its tail (2026-10-05).
-#[test]
-fn every_mode_help_line_fits_the_narrow_box() {
-    let mut l = launcher();
-    let b = layout(200, 40, l.config.rows, false, false);
-    assert_eq!(b.columns, BOX_COLUMNS, "a wide enough output: the narrow (non-preview) box");
-    let limit = usize::from(b.pane_end().saturating_sub(3));
-    for mode in [Mode::All, Mode::Apps, Mode::Windows, Mode::Commands] {
-        l.mode = mode;
-        let text = help_text(&l);
-        assert!(text.chars().count() <= limit, "{mode:?}: {text:?} is {} chars, limit {limit}", text.chars().count());
-    }
-    let s = Launcher::for_script(LauncherConfig::default(), None, vec![]);
-    let text = help_text(&s);
-    assert!(text.chars().count() <= limit, "Script: {text:?} is {} chars, limit {limit}", text.chars().count());
-    let c = Launcher::for_calc(LauncherConfig::default());
-    let text = help_text(&c);
-    assert!(text.chars().count() <= limit, "Calc: {text:?} is {} chars, limit {limit}", text.chars().count());
-}
-
-/// Windows mode never has a `.desktop` action to run: Ctrl+Enter on a window is just Enter
-/// again (`secondary`'s catch-all falls back to `primary`), so the generic "ctrl+enter
-/// action" line (true for Apps, and for All's app results) would be misleading here.
-#[test]
-fn windows_mode_help_does_not_promise_an_action() {
-    let mut l = launcher();
-    l.mode = Mode::Windows;
-    assert!(!help_text(&l).contains("action"), "{:?}", help_text(&l));
-}
-
-#[test]
-fn no_match_scanning_and_a_message() {
-    let mut l = launcher();
-    typed(&mut l, "zzzz");
-    let (_, rows) = draw(&mut l, 100);
-    insta::assert_snapshot!("no_match", snapshot(&rows));
-    let mut l = Launcher::for_apps(LauncherConfig::default(), windows(), History::empty(200), NOW);
-    typed(&mut l, "zzzz");
-    let (_, rows) = draw(&mut l, 100);
-    assert!(rows.rows[2].text().contains("scanning…"), "{}", snapshot(&rows));
-    let mut l = launcher();
-    l.show_message("firefox: program not found".into());
-    let (_, rows) = draw(&mut l, 100);
-    insta::assert_snapshot!("message", snapshot(&rows));
-}
-
-#[test]
-fn hostile_names_never_misalign_the_box() {
-    let hostile = [
-        "x".repeat(300),
-        "tab\there\nnewline\u{1b}[31m escape".to_string(),
-        "\u{202e}reversed\u{200e} bidi \u{2066}isolate\u{2069}".to_string(),
-        "日本語のアプリケーション名前がとても長い場合".to_string(),
-        "🦀🦀🦀 crab 🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀🦀".to_string(),
-        "\u{2028}line\u{2029}para".to_string(),
-    ];
-    let mut c = catalog();
-    for (i, h) in hostile.iter().enumerate() {
-        let mut e = app(&format!("h{i}.desktop"), h, Some(h), h);
-        e.comment = Some(h.clone());
-        e.actions = vec![DesktopAction { key: "a".into(), name: h.clone(), exec: "x".into() }];
-        c.apps.push(e);
-        c.commands.push(h.clone());
-    }
-    let mut w = windows();
-    for h in &hostile {
-        w.push(Toplevel { selector: "id:9".into(), class: h.clone(), title: h.clone(), workspace: h.clone(), focused: false, pid: None });
-    }
-    let lines = hostile.to_vec();
-    for columns in [24u16, 40, 61, 99, 200] {
-        for mode_keys in [&[][..], &[Key::Tab][..], &[Key::Tab, Key::Tab][..], &[Key::BackTab][..]] {
-            let mut l = Launcher::for_apps(LauncherConfig::default(), w.clone(), History::empty(200), NOW);
-            l.set_catalog(c.clone());
-            keys(&mut l, mode_keys);
-            for _ in 0..l.results.len() {
-                check(&mut l, columns);
-                l.key(Key::Down);
-            }
-        }
-        let mut s = Launcher::for_script(LauncherConfig::default(), Some(hostile[1].clone()), lines.clone());
-        typed(&mut s, &hostile[0]);
-        check(&mut s, columns);
-        s.key(Key::CtrlU);
-        check(&mut s, columns);
-    }
-
-    fn check(l: &mut Launcher, columns: u16) {
-        let (b, rows) = draw(l, columns);
-        for r in &rows.rows {
-            assert_eq!(r.width(), b.columns - 2);
-            assert!(r.cells().iter().all(|c| !c.ch.is_control() || c.ch == crate::grid::CONT), "{:?}", r.text());
-            assert!(!r.text().contains(['\u{2028}', '\u{2029}']), "{:?}", r.text());
-        }
-        // Every field this fixture makes hostile (window class, title and
-        // workspace; command names; action names; app name, generic name and comment; the
-        // dmenu prompt and its lines) is covered right here, not only by the six now-redundant
-        // single-field tests this replaces.
-        assert_no_raw_hostile_characters(&rows);
-    }
-}
-
-#[test]
-fn layout_on_tiny_and_huge_outputs() {
-    assert_eq!(layout(200, 60, 10, false, false), BoxLayout { columns: 60, rows: 15, list_top: 3, list_rows: 10, ..Default::default() });
-    assert_eq!(layout(200, 60, 10, true, false), BoxLayout { columns: 60, rows: 14, list_top: 2, list_rows: 10, ..Default::default() });
-    assert_eq!(layout(200, 60, 10, false, true).columns, 97, "60 + 36 + 1");
-    assert_eq!(layout(99, 60, 10, false, true).preview_columns, PREVIEW_COLUMNS, "97 + 2 just fits");
-    assert_eq!(layout(98, 60, 10, false, true), BoxLayout { columns: 60, rows: 15, list_top: 3, list_rows: 10, ..Default::default() });
-    assert_eq!(layout(40, 60, 10, false, false).columns, 38, "output - 2");
-    assert_eq!(layout(25, 60, 10, false, false).columns, 24, "never under MIN_COLUMNS");
-    assert_eq!(layout(10, 60, 10, false, false).columns, 10, "unless the output is smaller");
-    assert_eq!(layout(0, 0, 10, false, false), BoxLayout { columns: 0, rows: 6, list_top: 3, list_rows: 1, ..Default::default() });
-    assert_eq!(layout(200, 12, 10, false, false).list_rows, 7, "the height leaves 7 rows");
-    assert_eq!(layout(200, 3, 30, false, false).list_rows, 1, "at least one");
-    assert_eq!(layout(u16::MAX, u16::MAX, 30, false, true).columns, 97);
-    let mut l = launcher();
-    for (c, r) in [(0u16, 0u16), (1, 1), (10, 3), (u16::MAX, u16::MAX)] {
-        let b = layout(c, r, 10, false, true);
-        l.set_list_rows(usize::from(b.list_rows));
-        assert!(render(&l, &b).rows.iter().all(|g| g.width() == b.columns.saturating_sub(2)), "{c}×{r}");
-    }
-}
-
-#[test]
-fn hit_finds_results_modes_and_the_outside() {
-    let mut l = launcher();
-    let (b, _) = draw(&mut l, 100);
-    assert_eq!(hit(&l, &b, 5, b.list_top), Some(Click::Result(0)));
-    assert_eq!(hit(&l, &b, 58, b.list_top + 5), Some(Click::Result(5)), "last cell of the pane");
-    assert_eq!(hit(&l, &b, 5, b.list_top + 6), Some(Click::Inside), "below the last result");
-    assert_eq!(hit(&l, &b, 0, b.list_top), Some(Click::Inside), "the frame");
-    assert_eq!(hit(&l, &b, 1, 1), Some(Click::Mode(Mode::All)));
-    assert_eq!(hit(&l, &b, 6, 1), Some(Click::Mode(Mode::Apps)));
-    assert_eq!(hit(&l, &b, 12, 1), Some(Click::Mode(Mode::Windows)));
-    assert_eq!(hit(&l, &b, 25, 1), Some(Click::Mode(Mode::Commands)));
-    assert_eq!(hit(&l, &b, 40, 1), Some(Click::Inside), "after the labels");
-    assert_eq!(hit(&l, &b, 10, 2), Some(Click::Inside), "the input line");
-    assert_eq!(hit(&l, &b, b.columns, 3), None, "right of the box");
-    assert_eq!(hit(&l, &b, 3, b.rows), None, "below the box");
-    l.key(Key::PageDown);
-    l.set_list_rows(2);
-    assert_eq!(hit(&l, &b, 5, b.list_top), Some(Click::Result(l.top)), "absolute index once scrolled");
-    let mut s = Launcher::for_script(LauncherConfig::default(), None, vec!["a".into()]);
-    let (b, _) = draw(&mut s, 100);
-    assert_eq!(hit(&s, &b, 3, 1), Some(Click::Inside), "script: row 1 is the input line, no modes");
-    assert_eq!(hit(&s, &b, 3, 2), Some(Click::Result(0)));
 }
 
 /// Every string the view shows must have its
@@ -407,62 +132,6 @@ pub(super) fn assert_no_raw_hostile_characters(rows: &Boxed) {
     }
 }
 
-#[test]
-fn a_typed_query_lists_the_entry_with_its_path_and_previews_it() {
-    let mut l = launcher();
-    let source = SourceConfig { name: "Outils".into(), list: vec!["x".into()], run: vec!["x".into(), "{line}".into()] };
-    l.set_entries(Entries { sources: vec![source], items: vec![SourceEntry::new(0, "Apparence · Schéma couleurs · Vibrant")] });
-    typed(&mut l, "vibrant");
-    let (b, rows) = draw(&mut l, 100);
-    let first = rows.rows[usize::from(b.list_top) - 1].text();
-    assert!(first.contains("Vibrant  Apparence › Schéma couleurs"), "{first:?}");
-    let all = snapshot(&rows);
-    assert!(all.contains("enter  run"), "the preview says what Enter does: {all}");
-}
-
-#[test]
-fn the_calculator_mode_has_no_modes_row_and_its_own_help() {
-    let mut l = Launcher::for_calc(LauncherConfig::default());
-    let (b, rows) = draw(&mut l, 100);
-    assert_eq!(b.list_top, 2, "no modes row");
-    assert_eq!(b.preview_columns, 0, "no preview");
-    assert!(!rows.rows.iter().any(|r| r.text().contains("All")), "{}", snapshot(&rows));
-    assert!(rows.rows[usize::from(b.list_top) - 1].text().contains("type an expression"), "{}", snapshot(&rows));
-    assert!(!snapshot(&rows).contains("scanning"));
-    assert_eq!(help_text(&l), "enter copy · ctrl+enter copy expression · esc close");
-    typed(&mut l, "6*7");
-    let (b, rows) = draw(&mut l, 100);
-    assert!(rows.rows[usize::from(b.list_top) - 1].text().contains("= 42"), "{}", snapshot(&rows));
-    // Clicking where the modes row would be reaches no mode.
-    assert_eq!(hit(&l, &b, 3, 1), Some(Click::Inside));
-}
-
-#[test]
-fn the_switcher_help_and_empty_text() {
-    let mut l = Launcher::for_windows(LauncherConfig::default(), windows());
-    assert_eq!(help_text(&l), "enter focus · tab next · esc close");
-    l = Launcher::for_windows(LauncherConfig::default(), vec![]);
-    let (_, rows) = draw(&mut l, 100);
-    let text = snapshot(&rows);
-    assert!(text.contains("no window open"), "{text}");
-    assert!(!text.contains("scanning"), "{text}");
-}
-
-/// Launcher 2 review: the switcher is windows only, so no All/Apps/Windows/Commands row, and no
-/// click on where it was.
-#[test]
-fn the_switcher_has_no_modes_row() {
-    let mut l = Launcher::for_windows(LauncherConfig::default(), windows());
-    let (b, rows) = draw(&mut l, 100);
-    let text = snapshot(&rows);
-    for label in ["All", "Apps", "Windows", "Commands"] {
-        assert!(!text.contains(label), "{label} in {text}");
-    }
-    assert!(rows.rows[0].text().contains('\u{276f}'), "the input row comes first: {text}");
-    assert_eq!(hit(&l, &b, 3, 1), Some(Click::Inside), "row 1 is the input now");
-    assert!(!l.has_modes());
-}
-
 // ---- the clipboard history (clipboard history) ----
 
 pub(super) fn clip_row(id: u64, preview: &str, first: &str, more_lines: usize, pinned: bool) -> crate::clipboard::history::ClipRow {
@@ -473,18 +142,13 @@ pub(super) fn clip_box(rows: Vec<crate::clipboard::history::ClipRow>) -> Launche
     Launcher::for_clipboard(LauncherConfig::default(), rows)
 }
 
-pub(super) fn result_text(rows: &Boxed, b: &BoxLayout, i: u16) -> String {
-    rows.rows[usize::from(b.list_top - 1 + i)].text()
-}
-
 #[test]
-fn the_panel_wipes_its_text_temporaries_and_the_row_text_is_borrowed() {
-    let src = include_str!("../view.rs");
-    let render = src.split("pub fn render(").nth(1).and_then(|s| s.split("\n}\n").next()).unwrap();
-    assert!(render.contains("wipe(&mut cut)") && render.contains("wipe(text)"), "render must wipe the panel's temporaries");
-    let src = include_str!("rows.rs");
-    let describe = src.split("fn describe(").nth(1).and_then(|s| s.split("\n}\n").next()).unwrap();
-    assert!(describe.contains("Cow::Borrowed(c.first.as_str())"), "a history row's text is borrowed, never cloned");
+fn the_card_wipes_its_text_temporaries_and_the_row_text_is_borrowed() {
+    let src = include_str!("panel.rs");
+    let card = src.split("pub(super) fn draw_card(").nth(1).and_then(|s| s.split("\n}\n").next()).unwrap();
+    assert!(card.contains("wipe(&mut cut)") && card.contains("wipe(line)"), "the card must wipe a history row's text temporaries");
+    let src = include_str!("panel/launcher.rs");
+    assert!(src.contains("Cow::Borrowed(&c.first[..])"), "a history row's text is borrowed, never cloned");
 }
 
 // -- The Tools menu --
@@ -720,11 +384,6 @@ pub(super) fn kill_box() -> Launcher {
     )
 }
 
-pub(super) fn row_texts(rows: &Boxed, b: &BoxLayout) -> Vec<String> {
-    let top = usize::from(b.list_top) - 1;
-    rows.rows[top..top + 3].iter().map(Grid::text).collect()
-}
-
 // --- the Super+X panel's root (today's rows until the panel's own) ---
 
 /// Every built-in shown but "Stop recording".
@@ -953,9 +612,10 @@ fn the_panel_s_content_is_as_far_from_the_frame_on_every_side() {
     }
 }
 
-/// Mod+Space's box (and every box but a `--tools` open's) keeps the frame measured to its letters.
+/// Every launcher box measures its frame to shapes, Mod+Space's Tools jump (drawn as a list) too:
+/// the frame the box was sized with is the one it is painted and hit with after `/`.
 #[test]
-fn only_a_tools_open_measures_its_frame_to_shapes() {
+fn every_launcher_box_measures_its_frame_to_shapes() {
     use crate::config::{DEFAULT_HEIGHT, FontConfig};
     use crate::launcher::surface::box_frame;
     let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
@@ -965,12 +625,14 @@ fn only_a_tools_open_measures_its_frame_to_shapes() {
     typed(&mut apps, "/");
     assert_eq!(apps.mode, Mode::Tools, "the `/` jump");
     for scale in [1, 2] {
-        let text = fonts.frame(scale);
-        assert_eq!(box_frame(&mut fonts, scale, &launcher()), text, "scale {scale}: Mod+Space");
-        assert_eq!(box_frame(&mut fonts, scale, &apps), text, "scale {scale}: Mod+Space's Tools jump");
-        assert_ne!(box_frame(&mut fonts, scale, &panel_box("").0), text, "scale {scale}: the panel");
+        assert_eq!(box_frame(&mut fonts, scale, &launcher()), box_frame(&mut fonts, scale, &panel_box("").0), "scale {scale}");
+        assert_eq!(box_frame(&mut fonts, scale, &apps), box_frame(&mut fonts, scale, &launcher()), "scale {scale}: the `/` jump");
     }
-    assert_eq!(render(&launcher(), &layout(100, 40, 8, false, true)).edge, Edge::Text);
+    assert_eq!(
+        render(&launcher(), &launcher_layout(100, 40, true)).edge,
+        Edge::Shapes,
+        "the launcher's box is the panel's, drawn in shapes"
+    );
     let (l, b) = panel_box("");
     assert_eq!(render(&l, &b).edge, Edge::Shapes);
 }
@@ -1412,40 +1074,6 @@ fn the_footer_hides_letters_when_they_are_not_live() {
     assert!(!none.contains("a-z"), "{none:?}");
 }
 
-#[test]
-fn a_tool_row_in_all_keeps_the_flat_selection() {
-    use crate::launcher::tools::catalog::{Catalog, Context};
-    let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
-    let catalog = Catalog::build(&config.tools, &Context::default(), &mut |_| {});
-    let mut l = Launcher::for_apps(config, Vec::new(), History::empty(200), NOW);
-    l.set_tools(catalog);
-    typed(&mut l, "lock now");
-    let (b, rows) = draw(&mut l, 100);
-    assert!(matches!(l.selected_hit().map(|h| h.source), Some(Source::Tool(_))), "{}", snapshot(&rows));
-    let row = &rows.rows[usize::from(b.list_top) - 1];
-    assert!(row.text().contains("Lock now") && row.styles().contains(Style::SELECTED.code()), "{}", snapshot(&rows));
-    assert!(rows.shapes.is_empty(), "no band outside the Tools mode");
-}
-
-/// Tool rows in All (Mod+Space, a typed query) keep their own look: no glyph, the category two
-/// cells after the name, the flat selection; the Tools mode's restyle stays in the Tools mode.
-#[test]
-fn tool_rows_in_all_keep_their_look() {
-    use crate::launcher::tools::catalog::{Catalog, Context};
-    let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
-    let tools = Catalog::build(&config.tools, &Context::default(), &mut |_| {});
-    let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
-    l.set_catalog(catalog());
-    l.set_tools(tools);
-    typed(&mut l, "o");
-    let at = (0..l.results.len()).find(|&i| matches!(l.results[i].source, Source::Tool(_))).expect("a tool row");
-    for _ in 0..at {
-        l.key(Key::Down);
-    }
-    let (_, rows) = draw(&mut l, 100);
-    insta::assert_snapshot!("tools_in_all", snapshot(&rows));
-}
-
 /// A Tools question is asked in the Tools mode only: a confirm tool hit in All moves the box to
 /// its level with the question pending, and the frame turns urgent there.
 #[test]
@@ -1471,7 +1099,7 @@ fn the_tools_layout_takes_the_panel_s_size_capped_at_90_and_80_percent() {
     let b = tools_layout(232, 49, (105, 20));
     assert_eq!(
         b,
-        BoxLayout { columns: 107, rows: 28, list_top: 2, list_rows: 24, preview_columns: 0, panel: true },
+        BoxLayout { columns: 107, rows: 28, list_top: 2, list_rows: 24, preview_columns: 0, tabs: true },
         "the list and the ring across; the chip, a blank row, the tabs, a line, the panes, a line and the footer down"
     );
     let capped = tools_layout(80, 30, (200, 100));
@@ -1521,9 +1149,9 @@ fn the_panel_pages_by_its_two_line_tools() {
     assert_eq!(model_rows(&l, &b), usize::from(b.rows - 7) / 2);
     l.key(Key::PageDown);
     assert_eq!(l.selected, usize::from(b.rows - 7) / 2);
-    let mut apps = launcher();
-    let (b, _) = draw(&mut apps, 100);
-    assert_eq!(model_rows(&apps, &b), usize::from(b.list_rows));
+    let apps = launcher();
+    let b = launcher_layout(232, 49, true);
+    assert_eq!(model_rows(&apps, &b), (pane_lines(&b) / 2).min(usize::from(apps.config.rows)), "two lines a row, `rows` the cap");
 }
 
 /// A box drawn shorter than planned (a size the compositor imposed) fits the model to it: the USB

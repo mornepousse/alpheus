@@ -2455,3 +2455,14 @@ tools were opened as loose terminal windows that stacked and never closed. Repla
 Date: 2026-12-01 · Source: `docs/superpowers/specs/2026-12-01-menus-unify-design.md`; tests
 `a_child_that_ends_at_once_is_forgotten`, `no_child_no_window_is_ours`, `a_busy_focused_window_is_not_closed`,
 `every_ask_survives_the_wire`, `no_daemon_starts_the_terminal_itself`
+
+### The launcher's box is the panel's; `rows` caps the results
+
+Every launcher mode opens in the command panel's box, sized once at open from the output (about 106
+cells wide, at most 90 % × 80 % of it). `launcher.toml`'s `rows` no longer sizes the box: it caps how
+many results the page lists. A menu with one mode (dmenu, the window switcher, the calculator,
+`--password`, the history, the kill list) has no tab strip, so its box has no tab row and is a line
+shorter, the rows below moving up. Match marks are computed for the visible page only (`Launcher::row_marks`),
+at rank time and when the page moves, and dropped with the launcher.
+
+Date: 2026-12-01 · Source: tests `the_launcher_box_is_the_panels_size`, `rows_caps_the_results_listed`, `a_one_mode_box_loses_the_tab_row`, `launcher_rows_mark_the_match`, `marks_follow_the_visible_page_only`
