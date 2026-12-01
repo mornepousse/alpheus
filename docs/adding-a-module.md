@@ -222,7 +222,7 @@ the daemon against your own session.
 
 ## 11. The memory test and the rest wake-up test
 
-A module that costs memory or wakes the loop must prove it in `tests/memory.rs`, release builds
+A module that costs memory or wakes the loop must prove it in `tests/memory.rs` or a module of `tests/memory/`, release builds
 only (`require_release`):
 
 - `timer_pss_idle_running_and_popup`: the idle chip's cost against the same bar without it, a
@@ -283,5 +283,5 @@ anything.
 | verb | `launcher_ipc.rs`, `launcher_ipc/verbs.rs`, `alpheus-launch/src/lib.rs`, `socket_glue.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
 | guardrails | `tests/guardrails.rs` | the ones named in step 9 |
 | headless | `tests/headless_session/timer.rs` | `timer::timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |
-| memory, rest | `tests/memory.rs` | `timer_pss_idle_running_and_popup`, `at_rest_no_wakeups_with_the_timer_idle_or_paused` |
+| memory, rest | `tests/memory.rs` (the timer's stay in the root) | `timer_pss_idle_running_and_popup`, `at_rest_no_wakeups_with_the_timer_idle_or_paused` |
 | documents | `docs/features/timer.md`, `decisions.md`, `comparison.md`, `configuration.md` | `lychee` |

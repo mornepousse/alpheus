@@ -81,6 +81,9 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   nix develop -c cargo test -q --release -p alpheus-daemon --test memory -- --include-ignored --test-threads=1
   ```
 
+  The tests live in `tests/memory.rs` and in the modules of `tests/memory/`; a test there is named by
+  its path (`--exact startup_tray::pss_under_budget_and_stable`), and `-- --list` prints them all.
+
   Build the commit before and after in separate target directories, run the
   same test back to back (three times is the habit) and compare deltas, never
   absolute figures: PSS drifts by about half a megabyte between boots. Leak
