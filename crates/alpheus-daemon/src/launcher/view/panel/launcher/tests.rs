@@ -569,3 +569,58 @@ fn an_empty_copy_leaves_the_copy_actions_out_of_the_card() {
     type_text(&mut l, "2+2");
     assert!(card_text(&l, &b).iter().any(|r| r.contains("Copy")), "with a copy command the actions are there");
 }
+
+/// `hints(l)` as one line: each hint's keys joined with `+`, then its label.
+fn footer(l: &Launcher) -> String {
+    hints(l).iter().map(|(keys, label)| format!("{} {label}", keys.join("+"))).collect::<Vec<_>>().join(", ")
+}
+
+#[test]
+fn the_footer_names_what_enter_does_for_each_source_and_fits_the_narrowest_box() {
+    let (mut l, _) = panel_launcher();
+    // The apps come first, the browser (with a .desktop action) on top.
+    assert_eq!(footer(&l), "⏎ Open, → Actions, Tab Mode, Esc Close");
+    l.key(Key::Tab);
+    l.key(Key::Tab);
+    assert_eq!(l.mode, Mode::Windows);
+    assert_eq!(footer(&l), "⏎ Focus, Tab Mode, Esc Close", "no Ctrl+Enter on a window");
+    let mut all = Vec::new();
+    all.push(footer(&l));
+
+    let (mut c, _) = panel_launcher();
+    type_text(&mut c, ">btop");
+    assert_eq!(footer(&c), "⏎ Run, Tab Mode, Esc Close");
+    all.push(footer(&c));
+
+    let (mut calc, _) = panel_launcher();
+    type_text(&mut calc, "2+2");
+    assert_eq!(footer(&calc), "⏎ Copy, Tab Mode, Esc Close");
+    all.push(footer(&calc));
+    let mut bare = Launcher::for_calc(LauncherConfig::default());
+    type_text(&mut bare, "2+2");
+    assert_eq!(footer(&bare), "⏎ Copy, Esc Close", "a lone calculator has no modes to cycle");
+    let mut none = Launcher::for_calc(LauncherConfig { copy: vec![], ..LauncherConfig::default() });
+    type_text(&mut none, "2+2");
+    assert_eq!(footer(&none), "Esc Close", "no Copy with `copy = []`");
+    all.push(footer(&bare));
+
+    for copy in [vec!["wl-copy".to_string()], vec![]] {
+        let row = ClipRow { id: 1, preview: "text".into(), first: "text".into(), more_lines: 0, pinned: false };
+        let clip = Launcher::for_clipboard(LauncherConfig { copy, ..LauncherConfig::default() }, vec![row]);
+        assert_eq!(footer(&clip), "⏎ Copy, Ctrl+⏎ Pin, Del Forget, Esc Close");
+        all.push(footer(&clip));
+    }
+
+    let switcher = Launcher::for_windows(LauncherConfig::default(), windows());
+    assert_eq!(footer(&switcher), "⏎ Focus, Tab Next, Esc Close", "Tab walks the windows, there is no mode");
+    all.push(footer(&switcher));
+
+    let flags = DmenuFlags { password: true, ..DmenuFlags::default() };
+    let password = Launcher::for_dmenu(LauncherConfig::default(), None, vec![], flags);
+    assert_eq!(footer(&password), "Esc Close");
+
+    for text in all {
+        // Inside the ring, in the narrowest box (`BOX_COLUMNS`), with a two-cell gap between hints.
+        assert!(text.chars().count() + 2 * text.matches(", ").count() <= 58, "{text:?} must fit 58 cells");
+    }
+}
