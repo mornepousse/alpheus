@@ -463,7 +463,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
 - The headless tests `tools_a_letter_runs_its_builtin_after_the_box_closed`,
   `tools_panel_slash_then_letters_search` (after `/` or Space a letter is text; the letters taken
   twice are one count in the log), `tools_panel_tab_changes_the_tab` and
-  `tools_panel_at_rest_no_wakeups_after_a_cycle` drive the panel through a disposable Sway.
+  `launcher::tools_panel_at_rest_no_wakeups_after_a_cycle_with_and_without_a_wallpaper` drive the panel through a disposable Sway.
 - The headless tests (`tools_opens_and_a_builtin_runs_after_the_box_closed`,
   `tools_drills_runs_and_keeps_argv_whole`, `tools_confirm_needs_a_second_enter_after_0_4_s`,
   `tools_states_are_read_and_a_hung_one_killed`, `tools_choices_cmd_filters_and_runs`,

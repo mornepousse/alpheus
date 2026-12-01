@@ -215,6 +215,6 @@ woke, and `0` is the number of wake-ups until the next event.
   (`on_message` with a counting `DeferredRedraw`, no Wayland).
 - The alerts' place in `on_bar_message`: the guardrail `on_bar_message_feeds_the_battery_alerts`
   (`tests/guardrails.rs`); a real run with a private bus is
-  `battery_low_at_start_alerts_once_for_the_lowest_threshold` (`tests/headless_session.rs`).
+  `quick::battery_low_at_start_alerts_once_for_the_lowest_threshold` (`tests/headless_session/quick.rs`).
 
 For what a new module has to touch, read [`adding-a-module.md`](adding-a-module.md).

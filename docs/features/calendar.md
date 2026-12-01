@@ -70,7 +70,7 @@ reaches `calendar_key` and a wheel step `calendar_pointer`; both end in `calenda
 - `the_tray_spawns_no_thread`: `calendar/mod.rs` starts no thread, process or command.
 - `render_normalises_out_of_range_fields`: `shown` and `first_day` are public fields, and `render`
   never panics whatever they hold.
-- The headless tests `the_calendar_opens_on_the_clock_and_closes_on_escape`,
+- The headless tests `menus::the_calendar_opens_on_the_clock_and_closes_on_escape_or_a_second_click`,
   `calendar_false_opens_nothing`, `an_open_calendar_is_repainted_too`,
   `an_output_going_away_closes_the_calendar`, `opening_the_launcher_closes_the_calendar` and
   `a_tray_menu_replaces_the_calendar` pin how it opens and closes.
