@@ -37,39 +37,41 @@ fn airplane_row_sits_above_wifi() {
 }
 
 #[test]
-fn airplane_toggle_runs_one_rfkill_for_the_three_types() {
-    let w = World::full();
-    let l = w.live();
-    let t = Instant::now();
-    let mut q = airplane_panel(&w, Airplane::Off);
-    assert_eq!(q.key(&l, Key::Char(' '), false, t), airplane_command_of(true));
-    assert_eq!(q.reread_airplane, Some(t + TOGGLE_REREAD), "re-read once rfkill ran");
-    assert_eq!(q.deadline(), Some(t + TOGGLE_REREAD));
-    assert_eq!(q.due(t + TOGGLE_REREAD), Due { airplane: true, ..Due::default() });
-    assert_eq!(q.reread_airplane, None, "once");
-    let mut q = airplane_panel(&w, Airplane::On);
-    assert_eq!(q.key(&l, Key::Char(' '), false, t), airplane_command_of(false), "leaving unblocks all three");
-    let mut q = airplane_panel(&w, Airplane::Off);
-    assert_eq!(q.key(&l, Key::Enter, false, t), airplane_command_of(true), "Enter acts as Space");
-    let mut q = airplane_panel(&w, Airplane::Off);
-    assert_eq!(q.key(&l, Key::Char(' '), true, t), QuickAction::Nothing, "a held Space acts once");
-    let line = lines(&l, &q).iter().position(|x| *x == Line::Row(Row::Airplane)).unwrap() as u16;
-    q.selected = Row::Volume;
-    assert_eq!(q.press(&l, (5, line), Button::Left, t), airplane_command_of(true), "a click is Enter");
-    assert_eq!(q.selected, Row::Airplane);
-}
-
-#[test]
-fn airplane_space_does_nothing_when_hard_blocked() {
-    let w = World::full();
-    let l = w.live();
-    let t = Instant::now();
-    let mut q = airplane_panel(&w, Airplane::HardBlocked);
-    assert_eq!(q.key(&l, Key::Char(' '), false, t), QuickAction::Nothing);
-    assert_eq!(q.key(&l, Key::Enter, false, t), QuickAction::Nothing);
-    assert_eq!(q.reread_airplane, None, "nothing ran: nothing to re-read");
-    let line = lines(&l, &q).iter().position(|x| *x == Line::Row(Row::Airplane)).unwrap();
-    assert!(row_texts(&rows_of(&l, &q))[line].ends_with("hard blocked"), "{:?}", row_texts(&rows_of(&l, &q)));
+fn airplane_toggle_runs_one_rfkill_for_the_three_types_and_nothing_when_hard_blocked() {
+    // Space, Enter and a click run one rfkill for the three types.
+    {
+        let w = World::full();
+        let l = w.live();
+        let t = Instant::now();
+        let mut q = airplane_panel(&w, Airplane::Off);
+        assert_eq!(q.key(&l, Key::Char(' '), false, t), airplane_command_of(true));
+        assert_eq!(q.reread_airplane, Some(t + TOGGLE_REREAD), "re-read once rfkill ran");
+        assert_eq!(q.deadline(), Some(t + TOGGLE_REREAD));
+        assert_eq!(q.due(t + TOGGLE_REREAD), Due { airplane: true, ..Due::default() });
+        assert_eq!(q.reread_airplane, None, "once");
+        let mut q = airplane_panel(&w, Airplane::On);
+        assert_eq!(q.key(&l, Key::Char(' '), false, t), airplane_command_of(false), "leaving unblocks all three");
+        let mut q = airplane_panel(&w, Airplane::Off);
+        assert_eq!(q.key(&l, Key::Enter, false, t), airplane_command_of(true), "Enter acts as Space");
+        let mut q = airplane_panel(&w, Airplane::Off);
+        assert_eq!(q.key(&l, Key::Char(' '), true, t), QuickAction::Nothing, "a held Space acts once");
+        let line = lines(&l, &q).iter().position(|x| *x == Line::Row(Row::Airplane)).unwrap() as u16;
+        q.selected = Row::Volume;
+        assert_eq!(q.press(&l, (5, line), Button::Left, t), airplane_command_of(true), "a click is Enter");
+        assert_eq!(q.selected, Row::Airplane);
+    }
+    // Hard blocked: Space and Enter do nothing and the row says so.
+    {
+        let w = World::full();
+        let l = w.live();
+        let t = Instant::now();
+        let mut q = airplane_panel(&w, Airplane::HardBlocked);
+        assert_eq!(q.key(&l, Key::Char(' '), false, t), QuickAction::Nothing);
+        assert_eq!(q.key(&l, Key::Enter, false, t), QuickAction::Nothing);
+        assert_eq!(q.reread_airplane, None, "nothing ran: nothing to re-read");
+        let line = lines(&l, &q).iter().position(|x| *x == Line::Row(Row::Airplane)).unwrap();
+        assert!(row_texts(&rows_of(&l, &q))[line].ends_with("hard blocked"), "{:?}", row_texts(&rows_of(&l, &q)));
+    }
 }
 
 #[test]
