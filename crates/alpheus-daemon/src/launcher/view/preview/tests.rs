@@ -32,7 +32,7 @@ fn window_preview_names_its_app_via_the_class_link_or_the_class_itself() {
         class: "unknown-app".into(),
         title: "Mystery".into(),
         workspace: "9".into(),
-        focused: false,
+        focused: false, pid: None,
     });
     let mut l2 = Launcher::for_apps(LauncherConfig::default(), w, History::empty(200), NOW);
     l2.set_catalog(catalog());

@@ -64,7 +64,7 @@ pub(super) fn windows() -> Vec<Toplevel> {
         class: class.into(),
         title: title.into(),
         workspace: workspace.into(),
-        focused: false,
+        focused: false, pid: None,
     };
     vec![w("id:1", "Alacritty", "~/projects — zsh", "3"), w("id:2", "firefox", "Web page — Mozilla Firefox", "2")]
 }
@@ -308,7 +308,7 @@ fn hostile_names_never_misalign_the_box() {
     }
     let mut w = windows();
     for h in &hostile {
-        w.push(Toplevel { selector: "id:9".into(), class: h.clone(), title: h.clone(), workspace: h.clone(), focused: false });
+        w.push(Toplevel { selector: "id:9".into(), class: h.clone(), title: h.clone(), workspace: h.clone(), focused: false, pid: None });
     }
     let lines = hostile.to_vec();
     for columns in [24u16, 40, 61, 99, 200] {

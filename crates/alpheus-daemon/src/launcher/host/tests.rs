@@ -440,7 +440,7 @@ fn only_an_open_app_launcher_is_fed_windows() {
 }
 
 fn toplevel(selector: &str) -> Toplevel {
-    Toplevel { selector: selector.into(), class: "c".into(), title: "t".into(), workspace: "1".into(), focused: false }
+    Toplevel { selector: selector.into(), class: "c".into(), title: "t".into(), workspace: "1".into(), focused: false, pid: None }
 }
 
 #[test]

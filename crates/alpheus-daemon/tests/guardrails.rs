@@ -2527,7 +2527,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
         class: "firefox".into(),
         title: "t".into(),
         workspace: "1".into(),
-        focused: false,
+        focused: false, pid: None,
     };
     let windows = vec![toplevel("address:0x583d9c60da90"), toplevel("id:12")];
     // A source line full of shell syntax: it must reach `run` as one argument, as is.

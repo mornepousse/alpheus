@@ -5,7 +5,7 @@ use crate::compositor::{CompositorState, Toplevel};
 use alpheus_common::launcher_ipc::CenterThen;
 
 fn top(selector: &str, class: &str, focused: bool) -> Toplevel {
-    Toplevel { selector: selector.into(), class: class.into(), title: "t".into(), workspace: "1".into(), focused }
+    Toplevel { selector: selector.into(), class: class.into(), title: "t".into(), workspace: "1".into(), focused, pid: None }
 }
 
 fn state(tops: Vec<Toplevel>) -> CompositorState {

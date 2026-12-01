@@ -74,6 +74,8 @@ struct Client {
     #[serde(default)]
     appid: Option<String>,
     #[serde(default)]
+    pid: Option<u32>,
+    #[serde(default)]
     tags: Vec<u32>,
     #[serde(default)]
     is_focused: bool,
@@ -236,6 +238,7 @@ impl Model {
                 title: label(&c.title),
                 workspace: c.tags.first().map(u32::to_string).unwrap_or_default(),
                 focused: c.is_focused,
+                pid: c.pid,
             })
             .collect();
         // Mango keeps a layout and a mode per monitor; the active one's is the keyboard's.
@@ -494,6 +497,15 @@ mod tests {
             ],
             "the real capture: 26 focused last, the others never focused, in the snapshot's order"
         );
+    }
+
+    #[test]
+    fn a_toplevel_carries_its_pid_when_mango_gives_one() {
+        let e = model(MONITORS, CLIENTS).state();
+        let pid = |id: &str| e.toplevels.iter().find(|t| t.selector == id).map(|t| t.pid);
+        assert_eq!((pid("id:26"), pid("id:28"), pid("id:24")), (Some(Some(1001)), Some(Some(1000)), Some(Some(1002))));
+        // A client with no pid: none, never a guess.
+        assert_eq!(model(NULL_MONITORS, NULL_CLIENTS).state().toplevels[0].pid, None);
     }
 
     #[test]

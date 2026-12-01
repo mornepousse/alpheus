@@ -20,7 +20,7 @@ fn app(id: &str, name: &str, generic: Option<&str>, keywords: &[&str], exec: &st
 }
 
 fn window(selector: &str, class: &str, title: &str) -> Toplevel {
-    Toplevel { selector: selector.into(), class: class.into(), title: title.into(), workspace: "1".into(), focused: false }
+    Toplevel { selector: selector.into(), class: class.into(), title: title.into(), workspace: "1".into(), focused: false, pid: None }
 }
 
 fn apps() -> Vec<DesktopEntry> {

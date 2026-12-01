@@ -38,7 +38,7 @@ pub(super) fn catalog() -> Catalog {
 }
 
 fn window(selector: &str, class: &str, title: &str) -> Toplevel {
-    Toplevel { selector: selector.into(), class: class.into(), title: title.into(), workspace: "1".into(), focused: false }
+    Toplevel { selector: selector.into(), class: class.into(), title: title.into(), workspace: "1".into(), focused: false, pid: None }
 }
 
 pub(super) fn windows() -> Vec<Toplevel> {

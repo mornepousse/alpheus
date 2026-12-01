@@ -140,6 +140,8 @@ struct Client {
     class: String,
     #[serde(default)]
     title: String,
+    #[serde(default)]
+    pid: Option<u32>,
     /// 0: the focused window, 1: the one before…
     #[serde(rename = "focusHistoryID", default = "never_focused")]
     focus_history: i64,
@@ -153,6 +155,7 @@ struct ClientInfo {
     class: String,
     title: String,
     workspace: String,
+    pid: Option<u32>,
 }
 
 #[derive(Deserialize, Default)]
@@ -225,6 +228,7 @@ impl Snapshot {
                 class: c.class.clone(),
                 title: c.title.clone(),
                 workspace: c.workspace.name.clone(),
+                pid: c.pid,
             })
             .collect();
         if !active.address.is_empty() || !active.class.is_empty() {
@@ -354,6 +358,7 @@ impl Model {
                 title: c.title.clone(),
                 workspace: c.workspace.clone(),
                 focused: self.active.as_deref() == Some(c.address.as_str()),
+                pid: c.pid,
             })
             .collect();
         if let Some(i) = toplevels.iter().position(|t| t.focused) {
@@ -519,6 +524,12 @@ mod tests {
             ],
             "focusHistoryID order (1, 2), the focused one (0) last"
         );
+    }
+
+    #[test]
+    fn a_toplevel_carries_its_pid() {
+        let e = model_from_fixture().state();
+        assert_eq!(e.toplevels.iter().map(|t| t.pid).collect::<Vec<_>>(), [Some(4242), Some(4243), Some(4242)]);
     }
 
     #[test]
