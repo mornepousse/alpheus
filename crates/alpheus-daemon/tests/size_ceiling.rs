@@ -28,7 +28,6 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/painter/shape_tests.rs", 966),
     ("crates/alpheus-daemon/src/launcher/view.rs", 947),
     ("crates/alpheus-daemon/src/notify/mod.rs", 931),
-    ("crates/alpheus-daemon/src/launcher/matching.rs", 916),
     ("crates/alpheus-daemon/src/session_bus/codec.rs", 916),
     ("crates/alpheus-daemon/src/launcher/tools/nav.rs", 911),
     ("crates/alpheus-daemon/src/quick/bt.rs", 888),
