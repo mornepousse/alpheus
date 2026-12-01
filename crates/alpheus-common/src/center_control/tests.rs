@@ -88,6 +88,15 @@ fn a_replaced_server_does_not_remove_its_successor_s_socket() {
 }
 
 #[test]
+fn hold_keeps_the_directory_owner_only() {
+    let dir = TempPath::new("cc-hold-mode");
+    fs::create_dir_all(&*dir).unwrap();
+    fs::set_permissions(&*dir, fs::Permissions::from_mode(0o755)).unwrap();
+    let _busy = Busy::hold(&dir, TOKEN).unwrap();
+    assert_eq!(fs::metadata(&*dir).unwrap().permissions().mode() & 0o777, 0o700);
+}
+
+#[test]
 fn bind_keeps_the_directory_owner_only_and_replaces_a_stale_socket() {
     let dir = TempPath::new("cc-mode");
     fs::create_dir_all(&*dir).unwrap();

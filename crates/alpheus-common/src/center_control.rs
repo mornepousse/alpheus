@@ -92,6 +92,12 @@ pub fn decode(line: &str) -> Option<Show> {
     words.next().is_none().then(|| Show { tab: tab.into(), then })
 }
 
+/// Creates `dir` if need be and keeps it 0700: the sockets and locks are the owner's alone.
+fn private_dir(dir: &Path) -> io::Result<()> {
+    DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
+    fs::set_permissions(dir, fs::Permissions::from_mode(0o700))
+}
+
 fn bad_token() -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, "bad token")
 }
@@ -144,8 +150,7 @@ impl Server {
         if !token_ok(token) {
             return Err(bad_token());
         }
-        DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
-        fs::set_permissions(dir, fs::Permissions::from_mode(0o700))?;
+        private_dir(dir)?;
         let socket = socket_path(dir, token);
         match fs::remove_file(&socket) {
             Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
@@ -209,7 +214,7 @@ impl Busy {
         if !token_ok(token) {
             return Err(bad_token());
         }
-        DirBuilder::new().recursive(true).mode(0o700).create(dir)?;
+        private_dir(dir)?;
         let file = OpenOptions::new().create(true).truncate(false).write(true).mode(0o600).open(busy_path(dir, token))?;
         // SAFETY: flock(2) on a descriptor `file` owns.
         if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
