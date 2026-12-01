@@ -3,7 +3,8 @@
 //! signal the terminal.
 //!
 //! Which window is ours: while our child runs, the toplevel whose app id is `alpheus`; with our
-//! child gone, none is. Without a window list each press opens a new window.
+//! child gone, none is. Without a window list each press opens a new window, once the last one
+//! is older than `GRACE`.
 //!
 //! A child started less than `GRACE` ago whose window is not yet listed is a window being mapped:
 //! a press then opens nothing (a second terminal would retire the first one).

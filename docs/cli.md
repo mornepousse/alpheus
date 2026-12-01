@@ -30,7 +30,8 @@ exit code 1.
 
 `--tool <mixer|network|bluetooth|connections>` runs that tool in the window at once, on its tab; it cannot go
 with `--preset`. `--managed <token>` is internal: the daemon passes the token of the window it
-started, and only a process started with it serves the window's control socket.
+started, and only a process started with it serves the window's control socket. Without a terminal
+(no TTY and no `--terminal`) it is refused: `alpheus: --managed needs a terminal`, exit code 1.
 
 `<name>` is one of `home`, `sound`, `network`, `bluetooth`, `power`,
 `displays`, `appearance`, `diagnostics` (`theme` is accepted for `appearance`
@@ -44,7 +45,7 @@ There is no `--help`; the usage appears in the error text.
 | Exit code | Meaning |
 |---|---|
 | 0 | ended with `q`, or stopped cleanly by SIGTERM/SIGHUP |
-| 1 | a terminal I/O error, or the daemon that did not open the window |
+| 1 | a terminal I/O error, the daemon that did not open the window, or `--managed` without a terminal |
 | 128 + signal | a stop signal the loop did not honour within 0.3 s (e.g. a closed terminal) |
 | 2 | an unknown option, a missing `--tab`, `--preset`, `--tool` or `--managed` value, an unknown tab, preset or tool name, a bad token, a preset without `--tab diagnostics`, or `--tool` with `--preset` (message on standard error) |
 
