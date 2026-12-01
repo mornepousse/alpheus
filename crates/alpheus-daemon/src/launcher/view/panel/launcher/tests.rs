@@ -642,7 +642,11 @@ fn a_tool_row_in_all_has_its_tools_glyph_as_a_tile() {
     let text = tool_text(&rows);
     row_of(&text, "Lock now");
     assert!(rows.shapes.iter().any(|s| s.kind == ShapeKind::Band), "the flat selection stays: {}", snapshot_with_shapes(&rows));
-    assert!(rows.shapes.iter().any(|s| s.glyph.is_some_and(|(g, _, _)| g == 'L')), "the tile draws the entry's glyph: {}", snapshot_with_shapes(&rows));
+    assert!(
+        rows.shapes.iter().any(|s| s.glyph.is_some_and(|(g, _, _)| g == 'L')),
+        "the tile draws the entry's glyph: {}",
+        snapshot_with_shapes(&rows)
+    );
 }
 
 #[test]
