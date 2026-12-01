@@ -79,7 +79,8 @@ const EMULATORS: [Emulator; 3] = [
 /// The argv that opens the managed window: `terminal[0]`, then the known emulator's app-id and
 /// colour options, then `terminal[1..]` (the user's own flags and the run-this flag), then
 /// `command`. An unknown terminal is left as is: it may lose the app id or the theme, never the
-/// function.
+/// function. foot gets `colors-dark.*`: its `[colors]` section is deprecated (a warning line at
+/// the top of each window) and later removed, so a foot older than `[colors-dark]` is not served.
 pub fn window_argv(terminal: &[String], colors: Option<&TermColors>, command: &[String]) -> Vec<String> {
     let Some((program, rest)) = terminal.split_first() else { return command.to_vec() };
     let file = Path::new(program).file_name().and_then(|f| f.to_str()).unwrap_or(program);
@@ -90,7 +91,7 @@ pub fn window_argv(terminal: &[String], colors: Option<&TermColors>, command: &[
             let hex = |Rgb(r, g, b): Rgb| format!("{r:02x}{g:02x}{b:02x}");
             for (key, v) in [("background", c.background), ("foreground", c.foreground), ("selection-background", c.selection)] {
                 argv.push("-o".into());
-                argv.push(format!("colors.{key}={}", hex(v)));
+                argv.push(format!("colors-dark.{key}={}", hex(v)));
             }
         }
     }
@@ -153,11 +154,11 @@ mod tests {
                 "foot",
                 "--app-id=alpheus",
                 "-o",
-                "colors.background=1e1e2e",
+                "colors-dark.background=1e1e2e",
                 "-o",
-                "colors.foreground=cdd6f4",
+                "colors-dark.foreground=cdd6f4",
                 "-o",
-                "colors.selection-background=45475a",
+                "colors-dark.selection-background=45475a",
                 "-e",
                 "alpheus",
                 "--managed",
