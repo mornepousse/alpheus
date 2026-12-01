@@ -3,7 +3,7 @@
 //! before registering — Chromium reads
 //! `IsStatusNotifierHostRegistered`, KDE reads `ProtocolVersion`,
 //! libayatana falls back on an error reply — plus `Introspectable` and
-//! `Peer` (every path, through `default_reply`). Registrations are answered at once and queued for the host;
+//! `Peer` (every path; `GetMachineId` read from the files, `Ping` through `default_reply`). Registrations are answered at once and queued for the host;
 //! nothing is served unless the daemon owns the watcher's name.
 //!
 //! Never:
@@ -22,6 +22,8 @@ use crate::sources::dbus::PROPERTIES;
 use dbus::Message;
 use dbus::arg::{IterAppend, Variant};
 use dbus::strings::{ErrorName, Signature};
+
+const PEER: &str = "org.freedesktop.DBus.Peer";
 
 const INTROSPECTABLE: &str = "org.freedesktop.DBus.Introspectable";
 
@@ -91,8 +93,8 @@ const ROOT_INTROSPECTION: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D
 /// `org.kde.StatusNotifierWatcher` at WATCHER_PATH: RegisterStatusNotifierItem(s) (answered at once,
 /// idempotent), RegisterStatusNotifierHost(s) (accepted), properties RegisteredStatusNotifierItems (as),
 /// IsStatusNotifierHostRegistered (b, true while serving), ProtocolVersion (i, 0), Set → PropertyReadOnly;
-/// Introspectable on WATCHER_PATH and "/"; every other call gets `dbus::channel::default_reply` (Peer on any path,
-/// UnknownMethod), as under crossroads.
+/// Introspectable on WATCHER_PATH and "/"; Peer.GetMachineId on any path (read here, never by libdbus); every other
+/// call gets `dbus::channel::default_reply` (Peer.Ping on any path, UnknownMethod), as under crossroads.
 #[derive(Debug, Default)]
 pub struct Watcher {
     serving: bool,
@@ -100,6 +102,8 @@ pub struct Watcher {
     entries: Vec<String>,
     /// Registrations not taken yet: (service string, sender's unique name).
     registrations: Vec<(String, String)>,
+    /// Where `etc/machine-id` is looked for; none is `/`. Only a test sets it.
+    root: Option<std::path::PathBuf>,
 }
 
 /// The answer to `call`, none when it asked for none.
@@ -120,6 +124,23 @@ fn mismatch(call: &Message, error: dbus::arg::TypeMismatchError) -> Vec<Message>
 impl Watcher {
     pub fn new() -> Watcher {
         Watcher::default()
+    }
+
+    /// A watcher reading the machine-id under `root` instead of `/`.
+    #[cfg(test)]
+    fn with_root(root: &std::path::Path) -> Watcher {
+        Watcher { root: Some(root.to_path_buf()), ..Watcher::default() }
+    }
+
+    /// The machine-id: `/etc/machine-id`, then `/var/lib/dbus/machine-id`, 32 hex digits once trimmed.
+    /// Read here, never through libdbus, which aborts the process when neither file exists.
+    fn machine_id(&self) -> Option<String> {
+        let root = self.root.as_deref().unwrap_or(std::path::Path::new("/"));
+        ["etc/machine-id", "var/lib/dbus/machine-id"].iter().find_map(|file| {
+            let id = std::fs::read_to_string(root.join(file)).ok()?;
+            let id = id.trim();
+            (id.len() == 32 && id.bytes().all(|b| b.is_ascii_hexdigit())).then(|| id.to_owned())
+        })
     }
 
     /// Serving only while the daemon owns WATCHER_NAME; otherwise every call is refused (UnknownMethod).
@@ -196,7 +217,11 @@ impl Watcher {
                 }
                 Err(e) => mismatch(&call, e),
             },
-            // Peer on any path, UnknownMethod for the rest: what crossroads sent every unmatched call to.
+            (_, PEER, "GetMachineId") => match self.machine_id() {
+                Some(id) => answer(&call, call.method_return().append1(id)),
+                None => failure(&call, "org.freedesktop.DBus.Error.Failed", "Failed to retrieve UUID"),
+            },
+            // Ping on any path, UnknownMethod for the rest: what crossroads sent every unmatched call to.
             _ => dbus::channel::default_reply(&call).map_or_else(|| answer(&call, refusal(&call)), |reply| answer(&call, reply)),
         }
     }
@@ -374,7 +399,8 @@ mod tests {
 
     #[test]
     fn peer_is_answered_on_every_path_as_before() {
-        let mut w = Watcher::new();
+        let root = machine_root(Some("0123456789abcdef0123456789abcdef\n"));
+        let mut w = Watcher::with_root(&root.0);
         w.set_serving(true);
         let peer = "org.freedesktop.DBus.Peer";
         for path in [WATCHER_PATH, "/", "/nowhere"] {
@@ -395,6 +421,57 @@ mod tests {
         let mut quiet = call(WATCHER_PATH, peer, "Ping");
         quiet.set_no_reply(true);
         assert!(w.handle(quiet).is_empty());
+    }
+
+    /// A fixture root, removed on drop, holding `etc/machine-id` with `id` or no machine-id at all.
+    struct Root(std::path::PathBuf);
+
+    impl Drop for Root {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    static ROOTS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+    fn machine_root(id: Option<&str>) -> Root {
+        let n = ROOTS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let root = Root(std::env::temp_dir().join(format!("alpheus-machine-id-{}-{n}", std::process::id())));
+        std::fs::create_dir_all(root.0.join("etc")).unwrap();
+        if let Some(id) = id {
+            std::fs::write(root.0.join("etc/machine-id"), id).unwrap();
+        }
+        root
+    }
+
+    fn machine_id_reply(w: &mut Watcher) -> Message {
+        w.set_serving(true);
+        w.handle(call("/", "org.freedesktop.DBus.Peer", "GetMachineId")).into_iter().next().unwrap()
+    }
+
+    #[test]
+    fn get_machine_id_answers_the_file_without_libdbus() {
+        let root = machine_root(Some("0123456789abcdef0123456789abcdef\n"));
+        let mut r = machine_id_reply(&mut Watcher::with_root(&root.0));
+        assert_eq!(r.as_result().unwrap().read1::<&str>().unwrap(), "0123456789abcdef0123456789abcdef");
+    }
+
+    #[test]
+    fn get_machine_id_falls_back_on_the_dbus_copy() {
+        let root = machine_root(None);
+        std::fs::create_dir_all(root.0.join("var/lib/dbus")).unwrap();
+        std::fs::write(root.0.join("var/lib/dbus/machine-id"), "fedcba9876543210fedcba9876543210\n").unwrap();
+        let mut r = machine_id_reply(&mut Watcher::with_root(&root.0));
+        assert_eq!(r.as_result().unwrap().read1::<&str>().unwrap(), "fedcba9876543210fedcba9876543210");
+    }
+
+    #[test]
+    fn a_missing_or_malformed_machine_id_is_an_error_reply_not_an_abort() {
+        for id in [None, Some(""), Some("not-a-machine-id\n")] {
+            let root = machine_root(id);
+            let r = machine_id_reply(&mut Watcher::with_root(&root.0));
+            assert_eq!(error_name(r), "org.freedesktop.DBus.Error.Failed", "{id:?}");
+        }
     }
 
     #[test]
