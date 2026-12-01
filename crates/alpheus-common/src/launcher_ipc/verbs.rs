@@ -280,7 +280,9 @@ pub struct CenterAsk {
     pub then: Option<CenterThen>,
 }
 
-/// A `center` word: ASCII `a-z0-9-`, 1 to 24 bytes.
+/// A `center` word: ASCII `a-z0-9-`, 1 to 24 bytes, never starting with `-`.
 pub fn center_word_ok(w: &str) -> bool {
-    (1..=24).contains(&w.len()) && w.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    (1..=24).contains(&w.len())
+        && w.bytes().next().is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
+        && w.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }

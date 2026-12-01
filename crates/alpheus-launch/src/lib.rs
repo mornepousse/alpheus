@@ -185,7 +185,7 @@ pub fn parse_args(args: &[OsString]) -> Result<Invocation, String> {
             }
             "--center" => {
                 // The one optional word: taken only when it has a center word's shape and is no option.
-                let tab = match it.peek().and_then(|a| a.to_str()).filter(|w| center_word_ok(w) && !w.starts_with('-')) {
+                let tab = match it.peek().and_then(|a| a.to_str()).filter(|w| center_word_ok(w)) {
                     Some(w) => {
                         let w = w.to_string();
                         it.next();

@@ -705,6 +705,8 @@ fn center_refuses_bad_words() {
         format!("center sound tool={long}"),
         "center preset=boot".into(),
         "center sound foo=bar".into(),
+        "center diagnostics preset=--tool".into(),
+        "center -sound".into(),
     ] {
         let bytes = format!("{MAGIC} {line}\n").into_bytes();
         assert!(matches!(decode(&bytes), Err(IpcError::Malformed(_))), "{line}");
