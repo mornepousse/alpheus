@@ -2,15 +2,15 @@
 //! (`Surface` of a style's parts, docs/features/themes.md "Bar styles"). Two entry points, both
 //! for a `Shape::Band` bar:
 //! - `fill`, the band's background, before the cell backgrounds: `bar_bg` (solid), `bar_bg` at
-//!   half the opacity (ghost);
+//!   half the opacity (ghost), `bar_bg` tinted at both ends (fade), a vertical gradient (raised);
 //! - `overlay`, after `floating::edges` has rounded the band and cast its shadow: an outline
-//!   (ghost, gradient), a bottom line (stripe).
+//!   (ghost, gradient), a bottom line (stripe), a top highlight (raised).
 //!
 //! The silhouette is `floating::edges`' corner mask; a pass never paints outside it. Nothing here
 //! allocates: colours are computed per column or row.
 
 use super::Background;
-use super::blocks::{CLEAR, Px, fill_px, fitted_radius, opaque};
+use super::blocks::{CLEAR, Px, fill_px, fitted_radius, opaque, over};
 use super::floating::{FLOAT_RADIUS, SHADOW_ALPHA};
 use alpheus_common::theme::settings::Surface;
 use alpheus_common::theme::{Rgb, Roles};
@@ -21,6 +21,12 @@ use alpheus_paint::pixels::premultiplied;
 const GHOST_VEIL: f32 = 0.5;
 /// Logical px of gradient's outline and stripe's line.
 const THICK: u32 = 2;
+/// The fade's tint alpha at the band's ends, and the share of the width it takes to reach 0.
+const FADE_ALPHA: f32 = 0.2;
+const FADE_REACH: f32 = 0.35;
+/// The alpha of raised's top highlight (white), as a coverage out of 255, and of its shadow's top.
+const HIGHLIGHT: u8 = 33;
+const RAISED_SHADOW_ALPHA: f32 = 0.5;
 
 /// The alpha of a ghost's veil: `GHOST_VEIL × opacity`, a value that is not a number counting as 1.
 pub(crate) fn veil_alpha(opacity: f32) -> u8 {
@@ -32,6 +38,7 @@ pub(crate) fn veil_alpha(opacity: f32) -> u8 {
 pub(crate) fn shadow_peak(surface: Surface) -> f32 {
     match surface {
         Surface::Ghost => 0.0,
+        Surface::Raised => RAISED_SHADOW_ALPHA,
         _ => SHADOW_ALPHA,
     }
 }
@@ -47,6 +54,22 @@ pub(crate) fn fill(px: &mut [u8], width: u32, band: u32, roles: &Roles, bg: &Bac
     let base = roles.bar_bg;
     match bg.style.parts().surface {
         Surface::Ghost => fill_px(px, width, band, (0, width), (0, band), premultiplied(base, veil_alpha(bg.opacity))),
+        Surface::Fade => {
+            let reach = (width as f32 * FADE_REACH).max(1.0);
+            for x in 0..width {
+                let fall = |d: u32| FADE_ALPHA * (1.0 - d as f32 / reach).max(0.0);
+                let left = tint(roles.hues.purple, base, fall(x));
+                let c = tint(roles.hues.blue, left, fall(width - 1 - x));
+                fill_px(px, width, band, (x, x + 1), (0, band), opaque(c));
+            }
+        }
+        Surface::Raised => {
+            let last = band.saturating_sub(1).max(1) as f32;
+            for y in 0..band {
+                let c = tint(base, roles.raised, y as f32 / last);
+                fill_px(px, width, band, (0, width), (y, y + 1), opaque(c));
+            }
+        }
         _ => fill_px(px, width, band, (0, width), (0, band), opaque(base)),
     }
 }
@@ -68,6 +91,18 @@ pub(crate) fn overlay(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u3
         Surface::Stripe => {
             let (r, s) = (inset(mask, width, band), (THICK * e).min(band / 2));
             fill_px(px, width, band, (r, width.saturating_sub(r)), (band - s, band), opaque(roles.accent));
+        }
+        Surface::Raised => {
+            let r = inset(mask, width, band);
+            for y in 0..e.min(band) {
+                for x in r..width.saturating_sub(r) {
+                    let o = (y as usize * width as usize + x as usize) * 4;
+                    if let Some(d) = px.get_mut(o..o + 4) {
+                        let lit = over([255, 255, 255, 255], [d[0], d[1], d[2], d[3]], HIGHLIGHT);
+                        d.copy_from_slice(&lit);
+                    }
+                }
+            }
         }
         _ => {}
     }

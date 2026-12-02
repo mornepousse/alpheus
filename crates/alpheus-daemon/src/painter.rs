@@ -44,7 +44,7 @@ pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};
 use crate::config::FontConfig;
 use crate::grid::{CONT, Grid, Group, Hue, Style, Tint};
 use crate::list::{Boxed, Edge, Graph, Shape, ShapeKind};
-use crate::placement::{FLOAT_SHADOW, floats};
+use crate::placement::{floats, shadow_rows};
 use alpheus_common::theme::settings::{BarStyle, Decoration, Shape as StyleShape};
 use alpheus_common::theme::{Rgb, Roles};
 #[cfg(test)]
@@ -226,7 +226,7 @@ pub trait GridPaint {
     ///   their surface's overlay (`surfaces`), and underline's lines, over the cell backgrounds;
     /// - last the glyphs, in the pills inks under the block styles: no glyph pixel is ever erased.
     ///
-    /// Under floating the bar's band is the surface minus its shadow rows (`placement::FLOAT_SHADOW`):
+    /// Under floating the bar's band is the surface minus its shadow rows (`placement::shadow_rows`):
     /// the text never reaches the shadow. Under `flat` it paints exactly what `paint` paints, byte
     /// for byte.
     #[allow(clippy::too_many_arguments)]
@@ -353,9 +353,13 @@ trait Pieces {
 
 /// The physical rows `(top, bottom)` the bar's band takes inside a surface `surface_height` rows
 /// tall at `scale`: all of it, except under the styles that float, which keep the shadow rows
-/// (`placement::FLOAT_SHADOW`) below. Every pass draws the band through it.
+/// (`placement::shadow_rows`) below. Every pass draws the band through it.
 pub(crate) fn band_rows(style: BarStyle, surface_height: u32, scale: i32) -> (u32, u32) {
-    if floats(style) { (0, surface_height.saturating_sub(FLOAT_SHADOW.saturating_mul(scale.max(1) as u32))) } else { (0, surface_height) }
+    if floats(style) {
+        (0, surface_height.saturating_sub(shadow_rows(style).saturating_mul(scale.max(1) as u32)))
+    } else {
+        (0, surface_height)
+    }
 }
 
 impl GridPaint for Fonts {

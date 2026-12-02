@@ -13,12 +13,14 @@
 //!
 //! See: docs/features/themes.md ("Bar styles"), docs/measurements.md (the per-style figures).
 
-use alpheus_common::theme::settings::{BarStyle, Shape};
+use alpheus_common::theme::settings::{BarStyle, Shape, Surface};
 
 /// Logical px between a floating bar and the output's top, left and right edges.
 pub const FLOAT_MARGIN: u32 = 6;
 /// Logical px of the floating bar's shadow, below it, inside the surface.
 pub const FLOAT_SHADOW: u32 = 4;
+/// Logical px of `raised`'s deeper shadow.
+pub const RAISED_SHADOW: u32 = 6;
 /// The input region's width, logical px: wider than any output, clipped by the compositor to the
 /// surface (its real width is only known after the configure).
 pub const INPUT_WIDTH: i32 = 1 << 16;
@@ -45,7 +47,7 @@ impl Placement {
             let m = int(FLOAT_MARGIN);
             Placement {
                 margin: (m, m, 0, m),
-                surface_height: bar_height.saturating_add(FLOAT_SHADOW),
+                surface_height: bar_height.saturating_add(shadow_rows(style)),
                 // The bar alone: the compositor adds the top margin itself, so windows start just under the floating bar.
                 exclusive_zone: int(bar_height),
                 input_height: Some(bar_height),
@@ -60,6 +62,12 @@ impl Placement {
 /// band shapes, the two bands and the notch.
 pub(crate) fn floats(style: BarStyle) -> bool {
     matches!(style.parts().shape, Shape::Band | Shape::TwoBands | Shape::Notch)
+}
+
+/// Logical px of shadow below a floating bar: `raised` casts a deeper one. The surface and the
+/// painter's band (`painter::band_rows`) both read it, so they agree.
+pub(crate) fn shadow_rows(style: BarStyle) -> u32 {
+    if style.parts().surface == Surface::Raised { RAISED_SHADOW } else { FLOAT_SHADOW }
 }
 
 /// The input region's one rectangle (x, y, width, height), surface-local logical px; None: the
@@ -92,6 +100,13 @@ mod tests {
         }
     }
 
+    /// `raised`'s surface is the bar plus 6 px of shadow; the exclusive zone stays the bar.
+    #[test]
+    fn raised_shadow_is_deeper_and_unreserved() {
+        let p = Placement::for_style(BarStyle::Raised, 22);
+        assert_eq!((p.surface_height, p.exclusive_zone, p.input_height), (28, 22, Some(22)));
+    }
+
     /// The input region covers the bar, never the shadow; other styles keep the default
     /// (the whole surface, so clicks in the islands gaps still reach the bar's zones).
     #[test]
@@ -100,7 +115,8 @@ mod tests {
         assert_eq!(input_rect(&Placement::for_style(BarStyle::Islands, 22)), None);
     }
 
-    /// Floating's placement goes to the band shapes (ghost included), the two bands and the notch.
+    /// Floating's placement goes to the band shapes (ghost included), the two bands and the notch;
+    /// `raised` alone has a deeper shadow, so a taller surface and the same exclusive zone.
     /// Everything else is plain.
     #[test]
     fn placement_follows_the_shape() {
@@ -111,7 +127,10 @@ mod tests {
         for style in BarStyle::ALL {
             let parts = style.parts();
             let want_floats = matches!(parts.shape, Shape::Band | Shape::TwoBands | Shape::Notch);
-            let want = if want_floats { floating } else { plain };
+            let mut want = if want_floats { floating } else { plain };
+            if style == BarStyle::Raised {
+                want.surface_height = 22 + RAISED_SHADOW;
+            }
             assert_eq!(Placement::for_style(style, 22), want, "{style:?}");
             assert_eq!(floats(style), want_floats, "{style:?}");
         }

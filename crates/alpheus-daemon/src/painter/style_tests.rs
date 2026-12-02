@@ -54,6 +54,18 @@ fn every_style_paints_at_scale_two_inside_its_band() {
     }
 }
 
+/// The painter's band is the bar and the rest is the style's own shadow: placement and painter
+/// agree for every style, at both scales.
+#[test]
+fn the_band_is_the_bar_under_every_placement() {
+    for style in BarStyle::ALL {
+        for scale in [1, 2] {
+            let surface = Placement::for_style(style, DEFAULT_HEIGHT).surface_height * scale as u32;
+            assert_eq!(band_rows(style, surface, scale), (0, DEFAULT_HEIGHT * scale as u32), "{style:?} scale {scale}");
+        }
+    }
+}
+
 #[test]
 fn pills_applies_where_the_spec_says() {
     let groups = two_blocks(None);

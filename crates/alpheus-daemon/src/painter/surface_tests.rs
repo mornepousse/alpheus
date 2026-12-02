@@ -1,4 +1,4 @@
-//! Pixel tests of the band surfaces of lot 3: `ghost`, `gradient`, `stripe`
+//! Pixel tests of the band surfaces of lot 3: `ghost`, `gradient`, `stripe`, `fade` and `raised`
 //! (`surfaces.rs`), at scales 1 and 2. The helpers are `shape_tests`'.
 
 use super::shape_tests::{COLUMNS, Painted, background, fonts, opaque, two_blocks};
@@ -143,6 +143,83 @@ fn stripe_stays_between_the_corners() {
     }
 }
 
+/// Only the ends are tinted: the centre is `bar_bg`, the left end leans purple, the right blue.
+#[test]
+fn fade_tints_only_the_ends() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = bar(&mut p, BarStyle::Fade, 0.8, &roles, scale);
+        let (band, r) = band_and_radius(&s);
+        let y = band / 2;
+        assert_eq!(s.at(s.w / 2, y), opaque(roles.bar_bg), "scale {scale}: the centre");
+        let reach = s.w * 40 / 100;
+        for x in [reach, s.w - 1 - reach] {
+            assert_eq!(s.at(x, y), opaque(roles.bar_bg), "scale {scale}: past 35 % ({x})");
+        }
+        let (left, right) = (s.at(r, y), s.at(s.w - 1 - r, y));
+        assert_ne!(left, opaque(roles.bar_bg), "scale {scale}: left tinted");
+        assert_ne!(right, opaque(roles.bar_bg), "scale {scale}: right tinted");
+        // The tint is 0.2 at the very end, falling linearly to 0 at 35 % of the width.
+        let want = |hue: Rgb, d: u32| {
+            let a = 0.2 * (1.0 - d as f32 / (s.w as f32 * 0.35));
+            let m = |h: u8, b: u8| (f32::from(h) * a + f32::from(b) * (1.0 - a)).round() as u8;
+            [m(hue.0, roles.bar_bg.0), m(hue.1, roles.bar_bg.1), m(hue.2, roles.bar_bg.2), 255]
+        };
+        for (got, want) in [(left, want(roles.hues.purple, r)), (right, want(roles.hues.blue, r))] {
+            assert!((0..4).all(|i| got[i].abs_diff(want[i]) <= 1), "scale {scale}: {got:?}, wanted {want:?}");
+        }
+        assert!(dist(s.at(0, y), roles.hues.purple) < dist(left, roles.hues.purple), "scale {scale}: stronger at the very end");
+    }
+}
+
+fn luma(p: [u8; 4]) -> u32 {
+    u32::from(p[0]) + u32::from(p[1]) + u32::from(p[2])
+}
+
+/// Raised: `raised` at the top easing to `bar_bg` at the bottom, a white highlight on the top
+/// row between the corners.
+#[test]
+fn raised_is_lighter_at_the_top() {
+    let roles = Roles::default();
+    assert!(luma(opaque(roles.raised)) > luma(opaque(roles.bar_bg)), "the test bites only if raised is the lighter role");
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = bar(&mut p, BarStyle::Raised, 0.8, &roles, scale);
+        let (band, r) = band_and_radius(&s);
+        let x = s.w / 2;
+        assert_eq!(s.at(x, band - 1), opaque(roles.bar_bg), "scale {scale}: the bottom row is bar_bg");
+        assert_eq!(s.at(r - 1, band / 2), s.at(x, band / 2), "scale {scale}: a row is one colour");
+        let rows: Vec<u32> = (s.e..band).map(|y| luma(s.at(x, y))).collect();
+        assert!(rows.windows(2).all(|w| w[0] >= w[1]) && rows[0] > rows[rows.len() - 1], "scale {scale}: easing down");
+        let top = s.at(x, 0);
+        assert!(luma(top) > luma(opaque(roles.raised)), "scale {scale}: the highlight lightens the top row: {top:?}");
+        assert_eq!(top[3], 255);
+        assert!(luma(s.at(x, s.e)) <= luma(opaque(roles.raised)), "scale {scale}: the highlight is one logical px");
+        assert!(luma(s.at(0, 0)) == 0, "scale {scale}: the corner pixel stays clear");
+    }
+}
+
+/// The shadow is 6 logical px, from alpha 0.5, falling to 0, and below the band only: the surface
+/// is the bar + 6 and the exclusive zone the bar.
+#[test]
+fn raised_shadow_is_deeper_and_unreserved() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    let placement = Placement::for_style(BarStyle::Raised, DEFAULT_HEIGHT);
+    assert_eq!((placement.surface_height, placement.exclusive_zone), (DEFAULT_HEIGHT + 6, DEFAULT_HEIGHT as i32));
+    for scale in [1, 2] {
+        let s = bar(&mut p, BarStyle::Raised, 0.8, &roles, scale);
+        let (band, _) = band_and_radius(&s);
+        assert_eq!(band_rows(BarStyle::Raised, s.h, scale).1, band, "scale {scale}: the painter's band is the bar");
+        let alphas: Vec<u8> = (band..s.h).map(|y| s.at(s.w / 2, y)[3]).collect();
+        assert_eq!(alphas.len() as u32, 6 * s.e, "scale {scale}");
+        assert_eq!(alphas[0], 128, "scale {scale}: round(0.5 × 255) right below the bar");
+        assert_eq!(alphas.last(), Some(&0));
+        assert!(alphas.windows(2).all(|w| w[0] > w[1]), "scale {scale}: falling, {alphas:?}");
+    }
+}
+
 /// No glyph pixel is ever erased by a band surface: a full block inks every pixel it inks under
 /// flat, on top of the outline, the stripe and the highlight.
 #[test]
@@ -161,7 +238,7 @@ fn no_glyph_pixel_is_erased_by_the_band_surfaces() {
             Painted::new(&mut p, &grid, &roles, &flat, scale, DEFAULT_HEIGHT),
             Painted::new(&mut p, &empty, &roles, &flat, scale, DEFAULT_HEIGHT),
         );
-        for style in [BarStyle::Ghost, BarStyle::Gradient, BarStyle::Stripe] {
+        for style in [BarStyle::Ghost, BarStyle::Gradient, BarStyle::Stripe, BarStyle::Fade, BarStyle::Raised] {
             let bg = background(style, 0.8, ModuleColors::Icons, &groups);
             let rows = Placement::for_style(style, DEFAULT_HEIGHT).surface_height;
             let (with, without) =

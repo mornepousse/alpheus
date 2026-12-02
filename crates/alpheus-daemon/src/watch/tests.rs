@@ -48,8 +48,8 @@ fn only_a_switch_to_or_from_a_floating_placement_reconfigures_the_surfaces() {
     for (a, b) in [(Flat, Islands), (Islands, Powerline), (Floating, Floating), (Floating, Ghost), (Gradient, Stripe)] {
         assert!(!shape_change(&s(a), &s(b)).placement, "{a:?} -> {b:?} keeps the placement");
     }
-    // Ghost floats.
-    for (a, b) in [(Underline, Ghost), (Ghost, Flat)] {
+    // Ghost floats, and raised's surface is taller by its deeper shadow.
+    for (a, b) in [(Underline, Ghost), (Ghost, Flat), (Floating, Raised), (Raised, Fade)] {
         assert!(shape_change(&s(a), &s(b)).placement, "{a:?} -> {b:?} changes the placement");
     }
 }
