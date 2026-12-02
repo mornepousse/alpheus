@@ -16,6 +16,9 @@ no driver): CPU time is therefore an upper bound of what a GPU machine spends on
 relative figures between variants are the useful part. On the X230t the cost is its own GPU and
 CPU; it has not been measured there (to do by hand, in a nested sway, by the owner).
 
+The variant rows were made by hand: the test's copy of the configuration in the runtime directory
+was edited (one setting at a time) and the test run again; the committed test runs only the first row.
+
 | Variant of the configuration | CPU to lock | CPU of the locked screen per 2 s | PSS locked | CPU of the unlock |
 |------------------------------|-------------|----------------------------------|------------|-------------------|
 | as it is (screenshot background, 3 blur passes) | 404 and 411 ms (bursts 136 and 191 ms) | 1,250 ms | 199 MB | 465 and 477 ms (burst 16 to 22 ms) |
@@ -123,12 +126,13 @@ Not in nixpkgs, noted as prior art only: mini-polkit (a small C agent reading th
 stdin, meant for rofi or dmenu) and the cmd-polkit front-ends rofi-polkit-agent and fuzzel-polkit-agent
 (<https://github.com/czaplicki/rofi-polkit-agent>, <https://codeberg.org/autune/fuzzel-polkit-agent>).
 
-What to expect at run time: a Qt 6 QML agent (hyprpolkitagent, polkit-kde-agent) loads QtQuick and
-KDE Frameworks for one dialog and is very unlikely to be lighter than today's GTK 3 agent; mate-polkit
-is the same GTK 3 stack under a maintained name; soteria (GTK 4) trades GTK 3 for GTK 4. The one that
-can be clearly lighter is cmd-polkit: a GLib process with no window of its own, whose UI is a command
-started only when a prompt is due. If the owner wants a figure before choosing, the measure is the
-same `smaps_rollup` read on a candidate started by him in his session.
+What to expect at run time (expected from the toolkits, **not measured**: no candidate was started):
+a Qt 6 QML agent (hyprpolkitagent, polkit-kde-agent) loads QtQuick and KDE Frameworks for one dialog
+and is not expected to be lighter than today's GTK 3 agent; mate-polkit is the same GTK 3 stack under
+a maintained name; soteria (GTK 4) trades GTK 3 for GTK 4. cmd-polkit has no window of its own (its UI
+is a command started only when a prompt is due), but its store references include gtk3 (checked
+2026-12-02 against the binary cache), so whether its resident process maps GTK is open. The figure
+that settles it is the same `smaps_rollup` read on a candidate started by the owner in his session.
 
 ### The minimum an agent needs
 
@@ -162,10 +166,11 @@ From the D-Bus interfaces (<https://polkit.pages.freedesktop.org/polkit/eggdbus-
 What an alpheus prompt would reuse:
 
 - D-Bus: alpheus does **not** depend on zbus; it uses dbus-rs over libdbus (workspace `Cargo.toml`),
-  already holds a system bus connection on its D-Bus thread (NetworkManager, UPower, BlueZ) and
-  already exports an object (the tray's StatusNotifierWatcher with dbus-rs's object server). Exporting
-  the agent interface there costs no new dependency; a held method reply on a blocking dbus-rs thread
-  is the point to design.
+  already holds a system bus connection on its D-Bus thread (NetworkManager, UPower, BlueZ), which
+  today only subscribes and exports nothing. The object-server code exists on the **session** bus (the
+  tray's StatusNotifierWatcher, `session_bus/watcher.rs`). Exporting the agent interface on the system
+  bus costs no new dependency but is new work; a held method reply on that blocking thread is the
+  point to design.
 - A keyboard-exclusive layer-shell surface: the launcher (`launcher/surface.rs`), the popups
   (`popup.rs`) and the notes surface already take the keyboard exclusively; a password line with
   masked echo is a small variation.
@@ -189,8 +194,9 @@ What it would add:
 1. **Now, a swap in nixos-config (his change):** drop polkit-gnome. If he wants a ready dialog,
    **mate-polkit** is the zero-risk swap but is the same GTK 3 weight; **soteria** is the maintained,
    Wayland-native, polkit-127-aware choice (GTK 4, 6.5 MiB added on disk, memory to measure). The
-   lightest existing option is **cmd-polkit with a fuzzel or rofi front-end**: no GUI toolkit
-   resident, the prompt only exists while asked. Avoid the Qt/KDE agents (hyprpolkitagent,
+   option expected to be lightest is **cmd-polkit with a fuzzel or rofi front-end**: no window of
+   its own, the prompt only exists while asked (expected, not measured; its package references
+   gtk3, see above). Avoid the Qt/KDE agents (hyprpolkitagent,
    polkit-kde-agent, lxqt-policykit) on the X230t: QtQuick and KDE Frameworks for one dialog.
 2. **Later, if he decides to:** an alpheus agent is feasible with what the daemon already has
    (system bus, object server, exclusive keyboard surface); the new work is the helper socket
