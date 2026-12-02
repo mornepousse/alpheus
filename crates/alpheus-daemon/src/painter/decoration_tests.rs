@@ -129,3 +129,86 @@ fn cell_backgrounds_stay_inside_their_blocks() {
         }
     }
 }
+
+/// The rows `(top, bottom)` of a stroke `len` logical px tall, centred in the band, at `e`.
+fn rows(len: u32, e: u32) -> (u32, u32) {
+    let top = (DEFAULT_HEIGHT - len) / 2;
+    (top * e, (top + len) * e)
+}
+
+/// Rails: a 2 logical px line, 55 % of the band (12 of 22 px), centred in the cell before each
+/// group, in the group's hue (`fg_dim` for a group with none).
+#[test]
+fn rails_stand_before_each_group() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = bar(&mut p, BarStyle::Rails, ModuleColors::Icons, &roles, scale);
+        let (top, bottom) = rows(12, s.e);
+        for (col, ink) in [(5, hue(&roles)), (0, roles.fg_dim)] {
+            let x = s.edge(col) + (s.edge(col + 1) - s.edge(col) - 2 * s.e) / 2;
+            for dx in 0..2 * s.e {
+                assert_eq!(s.at(x + dx, s.h / 2), opaque_px(ink), "scale {scale}: rail before cell {}", col + 1);
+                assert_eq!(s.at(x + dx, top), opaque_px(ink), "scale {scale}: first row");
+                assert_eq!(s.at(x + dx, bottom - 1), opaque_px(ink), "scale {scale}: last row");
+                assert_eq!(s.at(x + dx, top - 1), opaque_px(roles.bar_bg), "scale {scale}: nothing above");
+                assert_eq!(s.at(x + dx, bottom), opaque_px(roles.bar_bg), "scale {scale}: nor below");
+            }
+            assert_eq!(s.at(x - 1, s.h / 2), opaque_px(roles.bar_bg), "scale {scale}: 2 px thick, left");
+            assert_eq!(s.at(x + 2 * s.e, s.h / 2), opaque_px(roles.bar_bg), "scale {scale}: and right");
+        }
+        assert_eq!(s.at(s.mid(7), s.h / 2), opaque_px(roles.bar_bg), "scale {scale}: nothing inside a group");
+    }
+}
+
+/// Brackets: a `(` before each group and a `)` after it, 1 logical px, 65 % of the band (14 of
+/// 22 px), the hooks bending toward the group.
+#[test]
+fn brackets_hug_each_group() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = bar(&mut p, BarStyle::Brackets, ModuleColors::Icons, &roles, scale);
+        let (top, bottom) = rows(14, s.e);
+        let (open, close) = ((s.edge(5) + s.edge(6)) / 2, (s.edge(10) + s.edge(11)) / 2);
+        let (mid, bg) = (s.h / 2, opaque_px(roles.bar_bg));
+        for dx in 0..s.e {
+            assert_eq!(s.at(open + dx, mid), opaque_px(hue(&roles)), "scale {scale}: the `(` stroke");
+            assert_eq!(s.at(close + dx, mid), opaque_px(hue(&roles)), "scale {scale}: the `)` stroke");
+        }
+        assert_eq!(s.at(open - 1, mid), bg, "scale {scale}: 1 logical px thick");
+        assert_eq!(s.at(open + s.e, mid), bg, "scale {scale}: nothing between stroke and group");
+        // The hooks: ink along the top row toward the group, none away from it, none above.
+        let hook = 3 * s.e - 1;
+        assert_ne!(s.at(open + hook, top), bg, "scale {scale}: the `(` hook reaches 3 px right");
+        assert_ne!(s.at(close + s.e - 1 - hook, bottom - 1), bg, "scale {scale}: the `)` hook reaches 3 px left");
+        assert_eq!(s.at(open - 1, top), bg, "scale {scale}: no hook away from the group");
+        assert_eq!(s.at(open + hook, top - 1), bg, "scale {scale}: nothing above");
+        assert_eq!(s.at(open, bottom), bg, "scale {scale}: nor below");
+        // The group without a hue: `fg_dim`, around the workspaces (cells 1..4).
+        assert_eq!(s.at((s.edge(0) + s.edge(1)) / 2, mid), opaque_px(roles.fg_dim), "scale {scale}: no hue");
+        assert_eq!(s.at(s.mid(7), mid), bg, "scale {scale}: nothing inside a group");
+    }
+}
+
+/// Every ink a stroke can take (the accent of ghost's outline and underline's line, `fg_dim`, the
+/// seven hues) reads on the bar of every light preset: 1.5:1 at least.
+#[test]
+fn every_stroke_reads_on_light_presets() {
+    use alpheus_common::theme::contrast::ratio;
+    for preset in alpheus_common::theme::presets::PRESETS {
+        let Some(r) = preset.light else { continue };
+        let h = r.hues;
+        for (name, ink) in [("accent", r.accent), ("fg_dim", r.fg_dim)].into_iter().chain([
+            ("red", h.red),
+            ("orange", h.orange),
+            ("yellow", h.yellow),
+            ("green", h.green),
+            ("cyan", h.cyan),
+            ("blue", h.blue),
+            ("purple", h.purple),
+        ]) {
+            assert!(ratio(ink, r.bar_bg) >= 1.5, "{} light: {name} reads {:.2}:1 on bar_bg", preset.name, ratio(ink, r.bar_bg));
+        }
+    }
+}

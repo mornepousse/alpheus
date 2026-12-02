@@ -848,8 +848,9 @@ fn every_claimed_opaque_px_is_painted_opaque() {
     grid.write(0, 1, "█", Style::NORMAL);
     let mut p = fonts();
     let mut rects = Vec::new();
-    use BarStyle as S;
-    let styles = [S::Flat, S::Islands, S::Powerline, S::Floating, S::Underline, S::Gradient, S::Stripe, S::Fade, S::Raised, S::Halo];
+    // Every band style claims its band (the ghost's veil, translucent, claims nothing), and the three others below.
+    let bands = BarStyle::ALL.into_iter().filter(|s| s.parts().shape == StyleShape::Band && *s != BarStyle::Ghost);
+    let styles = bands.chain([BarStyle::Flat, BarStyle::Islands, BarStyle::Powerline, BarStyle::Underline]);
     for style in styles {
         for mc in [ModuleColors::Icons, ModuleColors::Pills] {
             for scale in [1, 2] {

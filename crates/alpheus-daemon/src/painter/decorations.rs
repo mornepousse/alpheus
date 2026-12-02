@@ -5,16 +5,22 @@
 //! - `wells`: the band on `pill_bg`, each group a recessed well, `bar_bg` darkened by 35 %, its top
 //!   2 logical px shaded by a black gradient (the inner shadow).
 //!
-//! Both draw a block for every group, clip the cell backgrounds to it as `islands` does, and round
-//! it with the islands radius. Nothing allocates.
+//! - `rails`: in the free cell before each group, a 2 logical px vertical line, 55 % of the band's
+//!   height, centred, in the group's hue (`fg_dim` without one);
+//! - `brackets`: in the free cells on each side of a group, a 1 logical px rounded bracket, 65 % of
+//!   the band's height, its hooks a quarter circle of radius 3, in the group's hue (`fg_dim`).
+//!
+//! Capsules and wells draw a block for every group, clip the cell backgrounds to it as `islands`
+//! does, and round it with the islands radius. Every length is whole logical px. Nothing allocates.
 
 use super::Background;
-use super::blocks::{Px, block_fill, block_x, fill_px, fitted_radius, island_radius, island_y, opaque, round_block};
+use super::blocks::{Px, block_fill, block_x, fill_px, fitted_radius, island_radius, island_y, opaque, over, round_block};
 use super::surfaces::tint;
+use crate::background::cell_edge;
 use crate::grid::{Group, Tint};
 use alpheus_common::theme::settings::Decoration;
 use alpheus_common::theme::{Rgb, Roles};
-use alpheus_paint::masks::MaskCache;
+use alpheus_paint::masks::{CornerMask, MaskCache};
 
 /// How much of its hue a capsule takes, over `bar_bg`.
 const CAPSULE_TINT: f32 = 0.18;
@@ -23,6 +29,11 @@ const WELL_DARKEN: f32 = 0.35;
 /// Logical px of a well's inner shadow, and its alpha on the first row.
 const WELL_SHADE: u32 = 2;
 const WELL_SHADE_ALPHA: f32 = 0.45;
+/// Rails: logical px thick and the percentage of the band's height; brackets: the same, and the radius.
+const RAIL_WIDTH: u32 = 2;
+const RAIL_HEIGHT: u32 = 55;
+const BRACKET_HEIGHT: u32 = 65;
+const BRACKET_RADIUS: u32 = 3;
 
 /// Whether `bg`'s style draws a block for every group through this file.
 pub(crate) fn draws_blocks(bg: &Background) -> bool {
@@ -60,13 +71,96 @@ pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advan
     }
 }
 
-/// Edges pass, over the cell backgrounds and under the glyphs: each block rounded against the
-/// band, and the wells' inner shadow inside the rounded shape.
+/// Edges pass, over the cell backgrounds and under the glyphs: capsules' and wells' blocks
+/// rounded against the band (and the wells' inner shadow inside them), rails' lines and brackets'
+/// strokes.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn edges(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
-    if !draws_blocks(bg) {
+    match bg.style.parts().decoration {
+        Decoration::Capsules | Decoration::Wells => blocks(masks, px, width, band, scale, advance, roles, bg),
+        Decoration::Rails => rails(px, width, band, scale, advance, roles, bg),
+        Decoration::Brackets => brackets(masks, px, width, band, scale, advance, roles, bg),
+        _ => {}
+    }
+}
+
+/// The ink of the strokes beside `g`: its hue, `fg_dim` without one.
+fn stroke_ink(roles: &Roles, g: &Group) -> Px {
+    opaque(g.hue.map_or(roles.fg_dim, |h| super::color(roles, roles.bar_bg, Tint::Hue(h))))
+}
+
+/// The rows [top, bottom) of a stroke `pct` % of a `band` px tall band at `scale`, in whole logical
+/// px and centred: the length first, then widened by one logical px when the centring would leave
+/// an odd remainder.
+fn centred(band: u32, scale: i32, pct: u32) -> (u32, u32) {
+    let e = scale.max(1) as u32;
+    let rows = band / e;
+    let len = (rows * pct + 50) / 100;
+    let len = len + (rows.saturating_sub(len) & 1);
+    let top = rows.saturating_sub(len) / 2;
+    (top * e, (top + len) * e)
+}
+
+/// The physical x span of cell `col`, None when it is off the buffer's left or right.
+fn cell(col: i32, width: u32, advance: f32) -> Option<(u32, u32)> {
+    let col = u16::try_from(col).ok()?;
+    let (a, b) = (cell_edge(col, advance), cell_edge(col + 1, advance));
+    (b <= width).then_some((a, b))
+}
+
+/// Rails: before each group, a line centred in the free cell.
+fn rails(px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
+    let e = scale.max(1) as u32;
+    let rows = centred(band, scale, RAIL_HEIGHT);
+    for g in bg.groups {
+        let Some((a, b)) = cell(i32::from(g.start) - 1, width, advance) else { continue };
+        let x = a + (b - a).saturating_sub(RAIL_WIDTH * e) / 2;
+        fill_px(px, width, band, (x, x + RAIL_WIDTH * e), rows, stroke_ink(roles, g));
+    }
+}
+
+/// Brackets: a `(` in the free cell before each group and a `)` in the one after it.
+#[allow(clippy::too_many_arguments)]
+fn brackets(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
+    let rows = centred(band, scale, BRACKET_HEIGHT);
+    let mask = masks.get(BRACKET_RADIUS, scale);
+    for g in bg.groups {
+        let ink = stroke_ink(roles, g);
+        if let Some((a, b)) = cell(i32::from(g.start) - 1, width, advance) {
+            bracket(px, width, band, (a + b) / 2, rows, mask, ink, false);
+        }
+        if let Some((a, b)) = cell(i32::from(g.end), width, advance) {
+            bracket(px, width, band, (a + b) / 2, rows, mask, ink, true);
+        }
+    }
+}
+
+/// One bracket whose vertical stroke is the `mask.stroke` px column at `x`: the stroke between the
+/// two arcs, an arc at each end bending toward the group (right for `(`, left for `)`).
+#[allow(clippy::too_many_arguments)]
+fn bracket(px: &mut [u8], width: u32, band: u32, x: u32, rows: (u32, u32), mask: &CornerMask, ink: Px, closing: bool) {
+    let (s, r) = (mask.stroke, mask.radius);
+    if rows.1.saturating_sub(rows.0) < 2 * r {
         return;
     }
+    fill_px(px, width, band, (x, x + s), (rows.0 + r, rows.1 - r), ink);
+    for cy in 0..r {
+        for cx in 0..r {
+            let cover = mask.outer_at(cx, cy).saturating_sub(mask.inner_at(cx, cy));
+            let xx = if closing { (x + s).saturating_sub(1 + cx) } else { x + cx };
+            for y in [rows.0 + cy, rows.1 - 1 - cy] {
+                let o = (y as usize * width as usize + xx as usize) * 4;
+                let Some(d) = (xx < width && y < band).then(|| px.get_mut(o..o + 4)).flatten() else { continue };
+                let lit = over(ink, [d[0], d[1], d[2], d[3]], cover);
+                d.copy_from_slice(&lit);
+            }
+        }
+    }
+}
+
+/// Capsules' and wells' blocks.
+#[allow(clippy::too_many_arguments)]
+fn blocks(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
     let e = scale.max(1) as u32;
     let radius = island_radius(band / e);
     let (top, bottom) = island_y(band, scale);
