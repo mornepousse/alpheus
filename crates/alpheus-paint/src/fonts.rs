@@ -224,6 +224,23 @@ fn named_font_files(dir: &Path, families: &[&str]) -> Vec<PathBuf> {
     found
 }
 
+/// The metadata of the faces of `dir` worth knowing for `families`. Parsing a face is the cost: only
+/// the files named after a wanted family are parsed (the filter assumes all of a family's faces are
+/// named alike: a bold under another name is lost when the upright face was found by name), and the
+/// whole directory when that does not find every family (a file not named after its family, a family
+/// that is not there).
+pub fn directory_inventory(dir: &Path, families: &[&str]) -> fontdb::Database {
+    let mut inventory = fontdb::Database::new();
+    for file in named_font_files(dir, families) {
+        let _ = inventory.load_font_file(file);
+    }
+    if families.iter().any(|f| no_upright_face(&inventory, f)) {
+        inventory = fontdb::Database::new();
+        inventory.load_fonts_dir(dir);
+    }
+    inventory
+}
+
 impl Fonts {
     pub fn load(font: &FontConfig, height: u32) -> Result<(Fonts, Option<String>), String> {
         let directory = std::env::var_os("ALPHEUS_POLICES")
@@ -239,17 +256,8 @@ impl Fonts {
         let mut inventory = fontdb::Database::new();
         let wanted = std::iter::once(&font.family).chain(&font.fallback);
         if let Some(d) = directory {
-            // Parsing a face is the cost: only the files named after a wanted family are parsed, and
-            // the whole directory when that does not find every family (a file not named after its
-            // family, a family that is not there).
             let families: Vec<&str> = wanted.clone().map(String::as_str).collect();
-            for file in named_font_files(d, &families) {
-                let _ = inventory.load_font_file(file);
-            }
-            if wanted.clone().any(|f| no_upright_face(&inventory, f)) {
-                inventory = fontdb::Database::new();
-                inventory.load_fonts_dir(d);
-            }
+            inventory = directory_inventory(d, &families);
         }
         if wanted.clone().any(|f| no_upright_face(&inventory, f)) {
             inventory.load_system_fonts();

@@ -891,6 +891,20 @@ fn faces_kept_from_copies(label: &str, names: [&str; 2]) -> (usize, Option<Strin
     (p.loaded_faces(), w)
 }
 
+/// The inventory parses only the files named after the family: a decoy font of another family under an
+/// unrelated file name is not parsed (2 faces, 3 when the filter is reverted to a whole-directory read).
+#[test]
+fn the_inventory_leaves_out_a_font_not_named_after_the_family() {
+    let directory = test_dir("inventory-decoy");
+    for name in ["JetBrainsMonoNerdFontMono-Regular.ttf", "JetBrainsMonoNerdFontMono-Bold.ttf"] {
+        std::fs::copy(fonts_root().join(name), directory.join(name)).unwrap();
+    }
+    std::fs::copy(fonts_root().join("DejaVuSansMono.ttf"), directory.join("zz-unrelated.ttf")).unwrap();
+    let family = FontConfig::default().family;
+    let inventory = alpheus_paint::fonts::directory_inventory(&directory, &[family.as_str()]);
+    assert_eq!(inventory.faces().count(), 2, "the decoy was parsed: {} faces", inventory.faces().count());
+}
+
 /// The inventory parses the files named after the family only; files named otherwise are still found:
 /// no candidate by name, so the whole directory is read, and the family is not lost.
 #[test]
