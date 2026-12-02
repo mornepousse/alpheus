@@ -183,6 +183,7 @@ Every gesture test follows Task 3's shape: rest, `Sampler::start`, trigger, wait
 - [ ] **Step 2:** Each `*_MAX` constant = `max(2 × median, median + 20 ms)`, rounded up to the ms, comment: `// median M ms of three runs on pc-simu (2026-12-..), twice it or +20 ms: catches a doubling, not noise`. `KNOWN_SPIKES` gets every gesture whose median burst exceeds `SPIKE`.
 - [ ] **Step 3 (mutation):** in a scratch copy of the tree (never committed), add a 30 ms spin (`let t = Instant::now(); while t.elapsed() < Duration::from_millis(30) {}`) to the theme reload handler; the theme test fails on the burst check; also double the work (spin 2 × median) to fail the total; revert. Record both failures in the commit body.
 - [ ] **Step 4:** Unmutated, three full runs pass.
+  Note: the burst mutation used a 15 ms spin (not 30) because `check` asserted the total first; fixed by evaluating both limits (`check` reports the total and the burst together).
 - [ ] **Step 5:** Fill the `## CPU` table in `docs/measurements.md` (median and range of total, burst, wait; pc-simu, release, three runs).
 - [ ] **Step 6: Commit** `test(cpu): budgets from three runs on pc-simu`.
 

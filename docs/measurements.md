@@ -1157,7 +1157,7 @@ yet):
 | 8 | Super+X panel open, daemon (wait 8.6-9.8 ms; fifteen runs) | 16.3-17.9 (median 17.0) | 5.0-9.7 (median 7.3 over the first twelve; a few runs over `SPIKE`, in `KNOWN_SPIKES`, recorded at 9.7) | 2026-12-01 |
 |   | The control center TUI, spawn to the first full frame, `alpheus --managed` in a pty (wait 2.9-3.1 ms; its own threads, the forked fakes not counted) | 2.3-2.4 (median 2.4) | 1.2-1.7 (median 1.5) | 2026-12-01 |
 |   | The control center TUI, one Tab walk Home to Diag, to the Diag heading plus 500 ms (wait 7.5-7.6 ms; the Home tab's first refresh after the first frame is not counted) | 6.2-6.3 (median 6.3) | 0.0 | 2026-12-01 |
-| 9 | Wallpaper change, daemon side, fake setter on an empty file (wait 2.4-2.5 ms; the replaced setter 0 ticks in the daemon's `cutime + cstime`) | 0.6-0.7 (median 0.6) | 0.0 | 2026-12-01 |
+| 9 | Wallpaper change, daemon side, fake setter on an empty file that spins about 300k shell iterations before it sleeps (wait 2.4-2.5 ms; the replaced setter 60 ticks in the daemon's `cutime + cstime`) | 0.6-0.7 (median 0.6) | 0.0 | 2026-12-01 |
 |   | Wallpaper change, real setters on a 4K image | - | - | |
 | 10 | hyprlock, lock and unlock | - | - | |
 
@@ -1181,6 +1181,8 @@ arithmetic). On the X230t the start's burst (7.2-10.1 ms) is under one 16 ms fra
 every gesture before the factor is final.
 
 ### CPU budgets (2026-12-01)
+
+This table is the reference; the rows of the section above are earlier runs.
 
 Three back-to-back release runs of each suite on pc-simu (Ryzen 9 5900X, isolated harness, `nice -n
 19`, under the memory lock), the commit that adds these budgets. Median,

@@ -19,7 +19,8 @@ fn listings(nm: &FakeNetworkManager) -> usize {
 /// The quick panel on 40 access points, as two gestures: the panel opened at its first row, then
 /// closed and opened again on the Wi-Fi detail (`--quick wifi`), to the second listing of the
 /// saved profiles (the detail's own, which comes last). The wait polls the fake bus's call log
-/// from the test (1 ms), never the daemon. Past the detail's last read the panel draws its 32 rows
+/// from the test (1 ms), never the daemon. The wait ends at the detail's listing, a bit before the
+/// detail is drawn. Past the detail's last read the panel draws its 32 rows
 /// and nothing is logged, so the 500 ms settle outlasts it and the second "quick shown" is read
 /// once after the stop.
 #[test]
