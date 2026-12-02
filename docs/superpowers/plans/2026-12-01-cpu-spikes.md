@@ -161,35 +161,37 @@ Every gesture test follows Task 3's shape: rest, `Sampler::start`, trigger, wait
 - [x] Test `output_plug_and_unplug_cpu`: `drive::hotplug` one cycle as two gestures (plug: to the new bar's `bar placed on`; unplug: to the line the memory test waits for).
 - [x] Run, record, commit `test(cpu): an output plugged and unplugged`.
 
-- [ ] Lot 3 : Wi-Fi, Super+X and TUI, wallpaper, budgets set (Tasks 9–12)
+- [x] Lot 3 : Wi-Fi, Super+X and TUI, wallpaper, budgets set (Tasks 9–12)
+
+  Done 2026-12-02. Every gesture has a budget from three pc-simu runs (`### CPU budgets (2026-12-01)` in `docs/measurements.md`, the reference table). `KNOWN_SPIKES`: startup 8.6 ms, Super+X panel open 9.7 ms (total 16.8 ms, the heaviest gesture: first target of the hunt). Review fixes: the wallpaper setter burns CPU so the children ticks are proven (60 ticks), the TUI Tab walk window holds the Diag refresh (6.3 ms, budget 27 ms), `check` reports total and burst together. Task 12: the memory suite has 3 failures that fail identically on base a3a15b39 (`shield_kill::at_rest_no_wakeups_after_a_recording`, `small_features::launcher_calc_pss_open_and_closed` and `launcher_prefixes_pss_open_and_closed`, open ≈ 2.0 MB over 1.5 MB) and one flake (`backends::at_rest_no_wakeups_with_the_keyboard_module`, 1 of 3): not this branch's, reported to the owner. The `record-rest` tests left 8 orphan `fake-record` scripts on pc-simu (killed by PID): the harness leak is still open.
 
 ### Task 9: Gesture 7, Wi-Fi detail with 40 access points (`tests/cpu/quick.rs`)
 
-- [ ] Test `wifi_detail_forty_networks_cpu`: `FakeNetworkManager::serve(&bus, forty_networks(), vec![])`, `wifi_bar`, quick panel opened as `quick_wifi_pss_detail_open_and_closed` does; two gestures: panel open, detail open (until `detail_read(&nm, 40)`).
-- [ ] Run, record, commit `test(cpu): quick settings and the Wi-Fi detail with 40 networks`.
+- [x] Test `wifi_detail_forty_networks_cpu`: `FakeNetworkManager::serve(&bus, forty_networks(), vec![])`, `wifi_bar`, quick panel opened as `quick_wifi_pss_detail_open_and_closed` does; two gestures: panel open, detail open (until `detail_read(&nm, 40)`).
+- [x] Run, record, commit `test(cpu): quick settings and the Wi-Fi detail with 40 networks`.
 
 ### Task 10: Gestures 8 and 9 (`tests/cpu/tools.rs`, `crates/alpheus/tests/cpu.rs`)
 
-- [ ] Test `super_x_panel_open_cpu` (daemon): `tools_mem_start`, `launcher(&sway, &Request::Tools)` → `Reply::Done`, to its shown line.
-- [ ] Test `the_control_center_tui_open_cpu` in **`crates/alpheus/tests/cpu.rs`** (its own small harness, the pty and fakes of `crates/alpheus/tests/memory.rs` via `#[path = "support/..."]` or a copied minimal opener; no shared crate): `runtime_ns` of the `alpheus --managed` child from spawn until the first full frame the memory test waits for, then one Tab walk. Its own `require_release`. The probe functions are copied as a small `support/cpu.rs` (they are 40 lines; a shared test crate is out of scope, spec "Calls made").
-- [ ] Test `wallpaper_change_cpu` (daemon): the fake setter of `memory/tools.rs` (`wallpaper_mem_setup`, moved to `drive`), one change; daemon CPU plus the replaced setter's ticks through the daemon's `children_ticks` (Review Focus 3: assert the children delta is read, even if 0, and that the old setter PID is gone).
-- [ ] Run both suites, record, commit `test(cpu): Super+X, the control center TUI and a wallpaper change`.
+- [x] Test `super_x_panel_open_cpu` (daemon): `tools_mem_start`, `launcher(&sway, &Request::Tools)` → `Reply::Done`, to its shown line.
+- [x] Test `the_control_center_tui_open_cpu` in **`crates/alpheus/tests/cpu.rs`** (its own small harness, the pty and fakes of `crates/alpheus/tests/memory.rs` via `#[path = "support/..."]` or a copied minimal opener; no shared crate): `runtime_ns` of the `alpheus --managed` child from spawn until the first full frame the memory test waits for, then one Tab walk. Its own `require_release`. The probe functions are copied as a small `support/cpu.rs` (they are 40 lines; a shared test crate is out of scope, spec "Calls made").
+- [x] Test `wallpaper_change_cpu` (daemon): the fake setter of `memory/tools.rs` (`wallpaper_mem_setup`, moved to `drive`), one change; daemon CPU plus the replaced setter's ticks through the daemon's `children_ticks` (Review Focus 3: assert the children delta is read, even if 0, and that the old setter PID is gone).
+- [x] Run both suites, record, commit `test(cpu): Super+X, the control center TUI and a wallpaper change`.
 
 ### Task 11: Budgets from three runs, and the proof they bite
 
 **Files:** every `tests/cpu/*.rs`, `crates/alpheus/tests/cpu.rs`, `docs/measurements.md`
 
-- [ ] **Step 1:** On pc-simu (`ssh pc-simu-vpn`, the owner's checkout per memory "pc-simu", under `flock -o` of the memory lock, `nice -n 19`), three runs of both suites; collect every `cpu` line.
-- [ ] **Step 2:** Each `*_MAX` constant = `max(2 × median, median + 20 ms)`, rounded up to the ms, comment: `// median M ms of three runs on pc-simu (2026-12-..), twice it or +20 ms: catches a doubling, not noise`. `KNOWN_SPIKES` gets every gesture whose median burst exceeds `SPIKE`.
-- [ ] **Step 3 (mutation):** in a scratch copy of the tree (never committed), add a 30 ms spin (`let t = Instant::now(); while t.elapsed() < Duration::from_millis(30) {}`) to the theme reload handler; the theme test fails on the burst check; also double the work (spin 2 × median) to fail the total; revert. Record both failures in the commit body.
-- [ ] **Step 4:** Unmutated, three full runs pass.
+- [x] **Step 1:** On pc-simu (`ssh pc-simu-vpn`, the owner's checkout per memory "pc-simu", under `flock -o` of the memory lock, `nice -n 19`), three runs of both suites; collect every `cpu` line.
+- [x] **Step 2:** Each `*_MAX` constant = `max(2 × median, median + 20 ms)`, rounded up to the ms, comment: `// median M ms of three runs on pc-simu (2026-12-..), twice it or +20 ms: catches a doubling, not noise`. `KNOWN_SPIKES` gets every gesture whose median burst exceeds `SPIKE`.
+- [x] **Step 3 (mutation):** in a scratch copy of the tree (never committed), add a 30 ms spin (`let t = Instant::now(); while t.elapsed() < Duration::from_millis(30) {}`) to the theme reload handler; the theme test fails on the burst check; also double the work (spin 2 × median) to fail the total; revert. Record both failures in the commit body.
+- [x] **Step 4:** Unmutated, three full runs pass.
   Note: the burst mutation used a 15 ms spin (not 30) because `check` asserted the total first; fixed by evaluating both limits (`check` reports the total and the burst together).
-- [ ] **Step 5:** Fill the `## CPU` table in `docs/measurements.md` (median and range of total, burst, wait; pc-simu, release, three runs).
-- [ ] **Step 6: Commit** `test(cpu): budgets from three runs on pc-simu`.
+- [x] **Step 5:** Fill the `## CPU` table in `docs/measurements.md` (median and range of total, burst, wait; pc-simu, release, three runs).
+- [x] **Step 6: Commit** `test(cpu): budgets from three runs on pc-simu`.
 
 ### Task 12: Memory suite unchanged
 
-- [ ] Full memory suite once on pc-simu (`--include-ignored --test-threads=1`, `flock -o`): same pass count as on `main`; any failure rerun alone three times with `--exact` (it moved helpers in Task 1). No commit unless a doc figure changes.
+- [x] Full memory suite once on pc-simu (`--include-ignored --test-threads=1`, `flock -o`): same pass count as on `main`; any failure rerun alone three times with `--exact` (it moved helpers in Task 1). No commit unless a doc figure changes.
 
 - [ ] Lot 4 : outside pieces, setters and hyprlock (Tasks 13–15)
 
