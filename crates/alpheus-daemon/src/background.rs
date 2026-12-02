@@ -110,18 +110,22 @@ pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, o
         // The rounded bar without its corners, as two rectangles; the radius is the painter's own
         // (`floating::edges` fits `FLOAT_RADIUS` to the same physical size). `geometry.height` is
         // the bar alone: the shadow below it is never claimed.
+        // `halo`'s band sits `band_inset` px inside the surface, off its top, left and right: the
+        // claim is offset by it and as wide as the band.
         Shape::Band => {
             use crate::painter::blocks::fitted_radius;
             use crate::painter::floating::FLOAT_RADIUS;
             let e = geometry.scale.max(1) as u32;
-            let (pw, ph) = (geometry.width.saturating_mul(e), geometry.height.saturating_mul(e));
+            let inset = crate::placement::band_inset(style);
+            let bw = geometry.width.saturating_sub(2 * inset);
+            let (pw, ph) = (bw.saturating_mul(e), geometry.height.saturating_mul(e));
             let r = fitted_radius(FLOAT_RADIUS, pw, ph, geometry.scale) as i32;
-            let (w, h) = (geometry.width as i32, geometry.height as i32);
+            let (x0, y0, w, h) = (inset as i32, inset as i32, bw as i32, geometry.height as i32);
             if w > 2 * r && h > 0 {
-                out.push(Rect { x: r, y: 0, width: w - 2 * r, height: h });
+                out.push(Rect { x: x0 + r, y: y0, width: w - 2 * r, height: h });
             }
             if h > 2 * r && w > 0 {
-                out.push(Rect { x: 0, y: r, width: w, height: h - 2 * r });
+                out.push(Rect { x: x0, y: y0 + r, width: w, height: h - 2 * r });
             }
         }
     }
@@ -242,6 +246,18 @@ mod tests {
         assert_eq!(out, want, "logical px at scale 2");
         opaque_rects(BarStyle::Floating, &[], &BarGeometry { width: 12, height: 22, advance: 8.4, scale: 1 }, &mut out);
         assert_eq!(out, [Rect { x: 0, y: 6, width: 12, height: 10 }], "a bar too narrow for its radius: what is left");
+    }
+
+    /// Halo claims its band, 4 px in from the top and the sides, without the corners; never its
+    /// glow or its shadow.
+    #[test]
+    fn halo_claims_its_band_inside_its_glow() {
+        let mut out = Vec::new();
+        let want = [Rect { x: 14, y: 4, width: 1248, height: 22 }, Rect { x: 4, y: 14, width: 1268, height: 2 }];
+        opaque_rects(BarStyle::Halo, &[], &BarGeometry { width: 1276, height: 22, advance: 8.4, scale: 1 }, &mut out);
+        assert_eq!(out, want, "the surface is 8 px wider than the band");
+        opaque_rects(BarStyle::Halo, &[], &BarGeometry { width: 1276, height: 22, advance: 16.8, scale: 2 }, &mut out);
+        assert_eq!(out, want, "logical px at scale 2");
     }
 
     /// Islands claim their blocks, inset, without the rounded corners; in

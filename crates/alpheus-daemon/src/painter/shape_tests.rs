@@ -50,7 +50,7 @@ impl Painted {
     pub(super) fn new(p: &mut Fonts, grid: &Grid, roles: &Roles, bg: &Background, scale: i32, rows: u32) -> Painted {
         let advance = p.advance(scale);
         let e = scale as u32;
-        let (w, h) = ((f32::from(grid.width()) * advance).ceil() as u32, rows * e);
+        let (w, h) = ((f32::from(grid.width()) * advance).ceil() as u32 + 2 * band_inset(bg.style) * e, rows * e);
         let mut px = vec![0x11u8; (w * h * 4) as usize];
         p.paint_bar(grid, roles, bg, &mut px, w, h, scale);
         Painted { px, w, h, e, advance }
@@ -849,7 +849,7 @@ fn every_claimed_opaque_px_is_painted_opaque() {
     let mut p = fonts();
     let mut rects = Vec::new();
     use BarStyle as S;
-    let styles = [S::Flat, S::Islands, S::Powerline, S::Floating, S::Underline, S::Gradient, S::Stripe, S::Fade, S::Raised];
+    let styles = [S::Flat, S::Islands, S::Powerline, S::Floating, S::Underline, S::Gradient, S::Stripe, S::Fade, S::Raised, S::Halo];
     for style in styles {
         for mc in [ModuleColors::Icons, ModuleColors::Pills] {
             for scale in [1, 2] {

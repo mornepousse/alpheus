@@ -45,7 +45,8 @@ fn every_style_paints_at_scale_two_inside_its_band() {
         let s = Painted::new(&mut p, &split_grid(5), &roles, &bg, 2, rows);
         let (top, bottom) = band_rows(style, s.h, 2);
         assert!(top < bottom && bottom <= s.h, "{style:?}: band {top}..{bottom} of {}", s.h);
-        for y in bottom..s.h {
+        // Halo's glow also lies under its shadow, in the accent: its own test reads those rows.
+        for y in if style == BarStyle::Halo { s.h..s.h } else { bottom..s.h } {
             for x in 0..s.w {
                 let [r, g, b, _] = s.at(x, y);
                 assert_eq!((r, g, b), (0, 0, 0), "{style:?} at ({x}, {y}) below the band");
@@ -54,14 +55,15 @@ fn every_style_paints_at_scale_two_inside_its_band() {
     }
 }
 
-/// The painter's band is the bar and the rest is the style's own shadow: placement and painter
+/// The painter's band is the bar and the rest is the style's own shadow (and halo's glow room above): placement and painter
 /// agree for every style, at both scales.
 #[test]
 fn the_band_is_the_bar_under_every_placement() {
     for style in BarStyle::ALL {
         for scale in [1, 2] {
             let surface = Placement::for_style(style, DEFAULT_HEIGHT).surface_height * scale as u32;
-            assert_eq!(band_rows(style, surface, scale), (0, DEFAULT_HEIGHT * scale as u32), "{style:?} scale {scale}");
+            let top = if style == BarStyle::Halo { 4 * scale as u32 } else { 0 };
+            assert_eq!(band_rows(style, surface, scale), (top, top + DEFAULT_HEIGHT * scale as u32), "{style:?} scale {scale}");
         }
     }
 }

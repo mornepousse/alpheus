@@ -17,6 +17,12 @@ use alpheus_common::theme::settings::{BarStyle, Shape, Surface};
 
 /// Logical px between a floating bar and the output's top, left and right edges.
 pub const FLOAT_MARGIN: u32 = 6;
+/// Logical px between a `halo` surface and the output's edges: the glow's room is the rest of
+/// `FLOAT_MARGIN`, drawn inside the surface (`HALO_INSET`).
+pub const HALO_MARGIN: u32 = 2;
+/// Logical px a `halo` band sits inside its surface, off the top, left and right edges, so the
+/// band lands exactly where `floating`'s does.
+pub const HALO_INSET: u32 = FLOAT_MARGIN - HALO_MARGIN;
 /// Logical px of the floating bar's shadow, below it, inside the surface.
 pub const FLOAT_SHADOW: u32 = 4;
 /// Logical px of `raised`'s deeper shadow.
@@ -43,7 +49,18 @@ fn int(v: u32) -> i32 {
 impl Placement {
     /// The placement of a bar `bar_height` logical px tall under `style`.
     pub fn for_style(style: BarStyle, bar_height: u32) -> Placement {
-        if floats(style) {
+        let inset = band_inset(style);
+        if inset > 0 {
+            let m = int(HALO_MARGIN);
+            Placement {
+                margin: (m, m, 0, m),
+                // The glow's room above, the band, the shadow below.
+                surface_height: inset.saturating_add(bar_height).saturating_add(shadow_rows(style)),
+                // Windows start where they do under floating: the compositor adds the margin.
+                exclusive_zone: int(inset.saturating_add(bar_height)),
+                input_height: Some(inset.saturating_add(bar_height)),
+            }
+        } else if floats(style) {
             let m = int(FLOAT_MARGIN);
             Placement {
                 margin: (m, m, 0, m),
@@ -62,6 +79,12 @@ impl Placement {
 /// band shapes, the two bands and the notch.
 pub(crate) fn floats(style: BarStyle) -> bool {
     matches!(style.parts().shape, Shape::Band | Shape::TwoBands | Shape::Notch)
+}
+
+/// Logical px a style's band sits inside its surface from the top, left and right: `halo`'s glow
+/// room, 0 elsewhere. Placement, painter, opaque region and pointer all read it.
+pub(crate) fn band_inset(style: BarStyle) -> u32 {
+    if style.parts().surface == Surface::Halo { HALO_INSET } else { 0 }
 }
 
 /// Logical px of shadow below a floating bar: `raised` casts a deeper one. The surface and the
@@ -115,6 +138,33 @@ mod tests {
         assert_eq!(input_rect(&Placement::for_style(BarStyle::Islands, 22)), None);
     }
 
+    fn halo() -> Placement {
+        Placement::for_style(BarStyle::Halo, 22)
+    }
+
+    /// `halo`: margin 2, the band 4 px inside the surface (so it sits where floating's does), the
+    /// surface 4 + bar + 4 tall, input over the band's rows from the top.
+    #[test]
+    fn halo_band_sits_where_floating_does() {
+        assert_eq!(halo(), Placement { margin: (2, 2, 0, 2), surface_height: 30, exclusive_zone: 26, input_height: Some(26) });
+        assert_eq!(band_inset(BarStyle::Halo), 4);
+        // Surface edge + inset = floating's margin: the band lands on the same pixels.
+        assert_eq!(HALO_MARGIN + band_inset(BarStyle::Halo), FLOAT_MARGIN);
+        for style in BarStyle::ALL {
+            assert_eq!(band_inset(style) > 0, style == BarStyle::Halo, "{style:?}");
+        }
+    }
+
+    /// Windows start at margin + exclusive zone: the same row as under floating, and the glow's
+    /// room above and the shadow below are never reserved.
+    #[test]
+    fn halo_reserves_no_glow() {
+        let (f, h) = (Placement::for_style(BarStyle::Floating, 22), halo());
+        assert_eq!(h.margin.0 + h.exclusive_zone, f.margin.0 + f.exclusive_zone);
+        assert!(h.exclusive_zone < int(h.surface_height), "the shadow rows are not reserved");
+        assert_eq!(input_rect(&h), Some((0, 0, INPUT_WIDTH, 26)));
+    }
+
     /// Floating's placement goes to the band shapes (ghost included), the two bands and the notch;
     /// `raised` alone has a deeper shadow, so a taller surface and the same exclusive zone.
     /// Everything else is plain.
@@ -130,6 +180,9 @@ mod tests {
             let mut want = if want_floats { floating } else { plain };
             if style == BarStyle::Raised {
                 want.surface_height = 22 + RAISED_SHADOW;
+            }
+            if style == BarStyle::Halo {
+                want = halo();
             }
             assert_eq!(Placement::for_style(style, 22), want, "{style:?}");
             assert_eq!(floats(style), want_floats, "{style:?}");

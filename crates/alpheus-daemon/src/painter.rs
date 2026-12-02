@@ -26,6 +26,9 @@
 
 pub(crate) mod blocks;
 pub(crate) mod floating;
+mod halo;
+#[cfg(test)]
+mod halo_tests;
 #[cfg(test)]
 mod join_tests;
 mod powerline;
@@ -44,7 +47,7 @@ pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};
 use crate::config::FontConfig;
 use crate::grid::{CONT, Grid, Group, Hue, Style, Tint};
 use crate::list::{Boxed, Edge, Graph, Shape, ShapeKind};
-use crate::placement::{floats, shadow_rows};
+use crate::placement::{band_inset, floats, shadow_rows};
 use alpheus_common::theme::settings::{BarStyle, Decoration, Shape as StyleShape};
 use alpheus_common::theme::{Rgb, Roles};
 #[cfg(test)]
@@ -353,10 +356,11 @@ trait Pieces {
 
 /// The physical rows `(top, bottom)` the bar's band takes inside a surface `surface_height` rows
 /// tall at `scale`: all of it, except under the styles that float, which keep the shadow rows
-/// (`placement::shadow_rows`) below. Every pass draws the band through it.
+/// (`placement::shadow_rows`) below, and `halo`, which also keeps its glow's rows above. Every pass draws the band through it.
 pub(crate) fn band_rows(style: BarStyle, surface_height: u32, scale: i32) -> (u32, u32) {
+    let e = scale.max(1) as u32;
     if floats(style) {
-        (0, surface_height.saturating_sub(shadow_rows(style).saturating_mul(scale.max(1) as u32)))
+        (band_inset(style).saturating_mul(e), surface_height.saturating_sub(shadow_rows(style).saturating_mul(e)))
     } else {
         (0, surface_height)
     }
@@ -371,7 +375,16 @@ impl GridPaint for Fonts {
         let advance = self.advance;
         let edge = |col: u16| background::cell_edge(col, advance);
         let parts = bg.style.parts();
-        let band = band_rows(bg.style, height, scale).1;
+        // `halo` paints its bar as floating does into a buffer as wide as the band, then moves it
+        // in place (`halo::place`): the passes below see that smaller buffer.
+        let (full_w, full_h) = (width, height);
+        let (top, bottom) = band_rows(bg.style, height, scale);
+        let inset = band_inset(bg.style) * scale.max(1) as u32;
+        if inset > 0 && width <= 2 * inset {
+            px[..(width as usize) * (height as usize) * 4].fill(0);
+            return;
+        }
+        let (width, height, band) = (width - 2 * inset, height - top, bottom.saturating_sub(top));
         // The floating look: the band drawn by `floating` and `surfaces`, its edges and shadow by
         // `floating::edges`.
         let floating_look = parts.shape == StyleShape::Band;
@@ -428,6 +441,9 @@ impl GridPaint for Fonts {
         // foreground role.
         let (on, n) = blocks::pill_inks(roles, bg);
         self.glyphs(grid, roles, roles.bar_bg, px, width, band, 0, &on[..n], parts.decoration == Decoration::Underline);
+        if inset > 0 {
+            halo::place(&mut self.masks, px, full_w, full_h, width, band, inset, scale, roles);
+        }
     }
 
     fn paint(&mut self, grid: &Grid, roles: &Roles, px: &mut [u8], width: u32, height: u32, scale: i32) {

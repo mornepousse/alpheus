@@ -34,7 +34,7 @@ use crate::deadline::DeadlineTimer;
 use crate::grid::{Grid, Target};
 use crate::launcher::surface::{CloseReason, OpenLauncher};
 use crate::painter::{self, Background, BarGeometry, Fonts, GridPaint, Rect};
-use crate::placement::{Placement, input_rect};
+use crate::placement::{Placement, band_inset, input_rect};
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, OpenPopup, PopupBody, PopupClose, PopupPointer};
 use crate::session_bus::ItemKey;
 use crate::session_bus::hover::{self, Hover, HoverChange, HoverKey, HoverRef};
@@ -838,7 +838,7 @@ impl App {
         }
     }
 
-    fn index(&self, surface: &wl_surface::WlSurface) -> Option<usize> {
+    pub(crate) fn index(&self, surface: &wl_surface::WlSurface) -> Option<usize> {
         position_by(&self.surfaces, |s| s.layer.wl_surface(), surface)
     }
 
@@ -923,7 +923,7 @@ impl App {
         let e = s.scale.max(1);
         // The surface: the bar, plus floating's shadow below it (`Placement::surface_height`).
         let (w, h) = (s.width * e as u32, s.placement.surface_height * e as u32);
-        let grid = bar.grid(&s.name, painter::columns(w, fonts.advance(e)));
+        let grid = bar.grid(&s.name, painter::columns(w - 2 * band_inset(bar.style) * e as u32, fonts.advance(e)));
         if s.last.as_ref() == Some(&grid) {
             return; // nothing changed on this screen
         }
@@ -1447,7 +1447,7 @@ impl PointerHandler for App {
                 }
                 continue;
             }
-            let Some(i) = self.index(&ev.surface) else { continue };
+            let Some((i, ev)) = self.bar_pointer(&ev.surface, ev) else { continue };
             match &ev.kind {
                 PointerEventKind::Enter { .. } => {
                     if let Some(p) = &self.pointer {
