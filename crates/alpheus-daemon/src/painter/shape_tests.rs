@@ -533,6 +533,95 @@ fn powerline_arrows_point_to_the_centre() {
     }
 }
 
+/// `joined_groups` with hues: the workspaces have none (accent), the others blue, green, yellow.
+fn round_groups() -> Vec<Group> {
+    let mut g = joined_groups();
+    for (g, h) in g.iter_mut().zip([None, Some(Hue::Blue), Some(Hue::Green), Some(Hue::Yellow)]) {
+        g.hue = h;
+    }
+    g
+}
+
+fn hue_fill(roles: &Roles, hue: Hue) -> [u8; 4] {
+    opaque(color(roles, roles.bar_bg, Tint::Hue(hue)))
+}
+
+/// Caps bulge toward the centre: a left-side block's cap runs right, over the next block, tapering
+/// toward the band's corners; a right-side block's runs left. On the axis the cap's fill reaches
+/// into the next block, in the rows near the top it has already given way.
+#[test]
+fn round_caps_bulge_toward_the_centre() {
+    let roles = Roles::default();
+    let groups = round_groups();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let bg = background(BarStyle::PowerlineRound, 0.8, ModuleColors::Icons, &groups);
+        let s = Painted::new(&mut p, &split_grid(6), &roles, &bg, scale, DEFAULT_HEIGHT);
+        let (y, top) = (s.h / 2, scale as u32);
+        let (ws, title, status, clock) =
+            (opaque(roles.accent), hue_fill(&roles, Hue::Blue), hue_fill(&roles, Hue::Green), hue_fill(&roles, Hue::Yellow));
+        assert_eq!(s.at(s.edge(2) + 3, y), ws, "scale {scale}: the left cap, on the axis, past the workspaces' edge");
+        assert_eq!(s.at(s.edge(2) + 11 * scale as u32 - 2, top), title, "scale {scale}: the left cap has tapered away near the top");
+        assert_eq!(s.at(s.edge(3), y), ws, "scale {scale}: the left cap overlaps the next block");
+        assert_eq!(s.at(s.edge(10) - 4, y), clock, "scale {scale}: the right cap, on the axis, before the clock's edge");
+        assert_eq!(s.at(s.edge(10) - 11 * scale as u32 + 2, top), status, "scale {scale}: the right cap has tapered away near the top");
+        assert_eq!(s.at(s.edge(9) - 1, y), clock, "scale {scale}: the right cap overlaps the next block");
+    }
+}
+
+/// The cap's edge is anti-aliased: some pixel between the cap and what it overlaps is strictly
+/// between the two fills, channel by channel.
+#[test]
+fn round_caps_are_antialiased() {
+    let roles = Roles::default();
+    let groups = round_groups();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let bg = background(BarStyle::PowerlineRound, 0.8, ModuleColors::Icons, &groups);
+        let s = Painted::new(&mut p, &split_grid(6), &roles, &bg, scale, DEFAULT_HEIGHT);
+        let (cap, next) = (opaque(roles.accent), hue_fill(&roles, Hue::Blue));
+        let between = |px: [u8; 4]| px != cap && px != next && (0..3).all(|i| px[i] >= cap[i].min(next[i]) && px[i] <= cap[i].max(next[i]));
+        let soft = (s.edge(2)..s.edge(5)).any(|x| (0..s.h / 2).any(|y| between(s.at(x, y))));
+        assert!(soft, "scale {scale}: an edge pixel between the two fills");
+    }
+}
+
+/// The ink of every block reads on its fill (3:1) on every preset, dark and light: the glyph is
+/// painted in `on_fill` of the block's hue, `accent` for the hueless.
+#[test]
+fn round_blocks_ink_reads_on_their_hue() {
+    use alpheus_common::theme::presets::PRESETS;
+    let groups = round_groups();
+    let mut p = fonts();
+    let rgb = |[r, g, b, _]: [u8; 4]| Rgb(r, g, b);
+    let mut weak = Vec::new();
+    for preset in PRESETS {
+        for (half, roles) in [("dark", Some(preset.dark)), ("light", preset.light)] {
+            let Some(roles) = roles else { continue };
+            let mut grid = split_grid(6);
+            for (col, hue) in [(1, None), (4, Some(Hue::Blue)), (8, Some(Hue::Green)), (11, Some(Hue::Yellow))] {
+                grid.write(col, col + 1, "█", hue.map_or(Style::NORMAL, Style::hue));
+            }
+            let bg = background(BarStyle::PowerlineRound, 0.8, ModuleColors::None, &groups);
+            let s = Painted::new(&mut p, &grid, &roles, &bg, 1, DEFAULT_HEIGHT);
+            for (col, fill) in [
+                (1, roles.accent),
+                (4, color(&roles, roles.bar_bg, Tint::Hue(Hue::Blue))),
+                (8, color(&roles, roles.bar_bg, Tint::Hue(Hue::Green))),
+                (11, color(&roles, roles.bar_bg, Tint::Hue(Hue::Yellow))),
+            ] {
+                let ink = rgb(s.at(s.mid(col), s.h / 2));
+                // `accent` on a pale preset is the one fill no ink of the theme reaches 3:1 on (everforest
+                // light, 2.42): listed, so a new offender shows.
+                if ratio(ink, fill) < 3.0 && !(preset.name == "everforest" && half == "light" && col == 1) {
+                    weak.push(format!("{} {half} cell {col}: {:.2}", preset.name, ratio(ink, fill)));
+                }
+            }
+        }
+    }
+    assert!(weak.is_empty(), "ink under 3:1 on its fill: {weak:#?}");
+}
+
 /// 2026-10-08: the workspaces block is on `pill_bg` wherever it sits, the active workspace
 /// keeps its accent fill on it, and every block differs from its neighbours, those before the
 /// workspaces included (the launcher on the left).

@@ -20,21 +20,9 @@ pub(crate) type Px = [u8; 4];
 /// Fully transparent.
 pub(crate) const CLEAR: Px = [0, 0, 0, 0];
 
-/// The pills inks `pill_inks` keeps, on the stack: one per hued module. A block's hue is its first
-/// module's (`ModuleSpec::hue`) and bar.toml rejects a duplicate module, so a bar never has more
-/// hued blocks than hued modules. Counted from the modules, a module given a hue later grows it.
-pub(crate) const MAX_BLOCKS: usize = hued_modules();
-
-const fn hued_modules() -> usize {
-    let (mut n, mut i) = (0, 0);
-    while i < ModuleId::ALL.len() {
-        if ModuleId::ALL[i].spec().hue.is_some() {
-            n += 1;
-        }
-        i += 1;
-    }
-    n
-}
+/// The inks `pill_inks` keeps, on the stack: one per block. A block holds at least one module and
+/// bar.toml rejects a duplicate module, so a bar never has more blocks than modules.
+pub(crate) const MAX_BLOCKS: usize = ModuleId::ALL.len();
 
 /// Logical px cap of an island's corner radius.
 const ISLAND_RADIUS_CAP: u32 = 8;
@@ -115,8 +103,22 @@ pub(crate) fn pills(bg: &Background) -> bool {
     bg.module_colors == ModuleColors::Pills && (blocks || always)
 }
 
+/// Whether the style is `powerline-round`, whose blocks are always in their hue.
+pub(crate) fn round_caps(bg: &Background) -> bool {
+    bg.style.parts().decoration == Decoration::RoundCaps
+}
+
+/// A `powerline-round` block's fill: its hue, `accent` for a block with none, whatever
+/// `module_colors` says.
+pub(crate) fn round_fill(roles: &Roles, g: &Group) -> Rgb {
+    g.hue.map_or(roles.accent, |h| color(roles, roles.bar_bg, Tint::Hue(h)))
+}
+
 /// A block's fill: its first module's hue under pills, `otherwise` (the style's own) else.
 pub(crate) fn block_fill(roles: &Roles, bg: &Background, g: &Group, otherwise: Rgb) -> Rgb {
+    if round_caps(bg) {
+        return round_fill(roles, g);
+    }
     match g.hue {
         Some(h) if pills(bg) => color(roles, roles.bar_bg, Tint::Hue(h)),
         _ => otherwise,
@@ -147,13 +149,18 @@ pub(crate) fn in_state(s: Style) -> bool {
 pub(crate) fn pill_inks(roles: &Roles, bg: &Background) -> ([OnBlock; MAX_BLOCKS], usize) {
     let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim }; MAX_BLOCKS];
     let mut n = 0;
-    if pills(bg) {
+    let round = round_caps(bg);
+    if pills(bg) || round {
         for g in bg.groups {
-            let Some(h) = g.hue else { continue };
+            // Round caps ink every block, on its hue or `accent`; pills only the hued ones.
+            let fill = match g.hue {
+                Some(h) if !round => color(roles, roles.bar_bg, Tint::Hue(h)),
+                _ if round => round_fill(roles, g),
+                _ => continue,
+            };
             if n == MAX_BLOCKS {
                 break;
             }
-            let fill = color(roles, roles.bar_bg, Tint::Hue(h));
             let ink = on_fill(roles, fill);
             on[n] = OnBlock { start: g.start, end: g.end, ink, muted: muted_on_fill(ink, fill) };
             n += 1;

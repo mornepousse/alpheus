@@ -342,6 +342,24 @@ fn powerline_previews_full_blocks_and_arrows() {
     assert_eq!(cell(&b, 4, ":").1, rgb(p.pill_bg), "the clock");
 }
 
+/// `powerline-round` previews its own caps (half blocks, never the powerline arrows), blocks in
+/// their hue or `accent`, and an ink that reads on them.
+#[test]
+fn powerline_round_previews_half_block_caps_in_its_hues() {
+    let a = styled("prev-round", "powerline-round", "icons");
+    let p = preset("tokyo-night").unwrap().dark;
+    let b = buffer(&a);
+    let row: String = (33..100).map(|x| b[(x, 4)].symbol().to_string()).collect();
+    assert!(!row.contains('\u{e0b0}') && !row.contains('\u{e0b2}'), "no powerline arrow: {row:?}");
+    let outer = (33..100).find(|x| b[(*x, 4)].symbol() == "▌" && b[(*x, 4)].bg == rgb(p.bar_bg));
+    let outer = outer.unwrap_or_else(|| panic!("the left side's outermost cap, over bar_bg: {row:?}"));
+    assert_eq!(b[(outer, 4)].fg, rgb(p.accent), "the title's cap in its fill, accent with no hue");
+    assert!((33..100).any(|x| b[(x, 4)].symbol() == "▐" && b[(x, 4)].fg == rgb(p.hues.blue)), "a right cap in the blue hue");
+    let (ink, fill) = cell(&b, 4, "♪");
+    assert_eq!(fill, rgb(p.hues.blue), "the module's block in its hue");
+    assert_eq!(ink, rgb(if ratio(p.bar_bg, p.hues.blue) >= ratio(p.fg, p.hues.blue) { p.bar_bg } else { p.fg }), "the picked ink");
+}
+
 /// The daemon's rule with the title dropped (80 columns): the alternation counts the blocks
 /// shown, from the workspaces, so the status block right after them is raised.
 #[test]

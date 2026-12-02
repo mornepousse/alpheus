@@ -334,7 +334,9 @@ fn fill(p: &Roles, style: BarStyle, colors: ModuleColors, b: &Block, i: usize) -
     match (parts.decoration, parts.surface) {
         (Decoration::Separators, _) => None,
         (Decoration::Underline, _) => Some(p.pill_bg),
-        (Decoration::Arrows | Decoration::RoundCaps, _) => match (colors, b.hue) {
+        // Always in its hue, `accent` without one, whatever the module colours.
+        (Decoration::RoundCaps, _) => Some(b.hue.unwrap_or(p.accent)),
+        (Decoration::Arrows, _) => match (colors, b.hue) {
             (ModuleColors::Pills, Some(hue)) => Some(hue),
             _ if i.is_multiple_of(2) => Some(p.pill_bg),
             _ => Some(p.raised),
@@ -519,7 +521,8 @@ fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleC
     let rounded = !matches!(parts.decoration, Decoration::Separators | Decoration::Underline | Decoration::Arrows | Decoration::RoundCaps);
     // Pills fills and picks the text under the block styles only; under underline it is `full`,
     // which `blocks` already gives its runs.
-    let pills = colors == ModuleColors::Pills && parts.decoration != Decoration::Underline;
+    let round = parts.decoration == Decoration::RoundCaps;
+    let pills = (colors == ModuleColors::Pills && parts.decoration != Decoration::Underline) || round;
     // One block: lead cell, runs, trail cell; returns the x after it.
     // Underline: the active workspace has no fill, its text is accent.
     let underline = parts.decoration == Decoration::Underline;
@@ -542,7 +545,7 @@ fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleC
             // A visible workspace, as the bar paints it: `raised` on a `pill_bg` block.
             let bg = if run.visible { Some(if f == Some(p.pill_bg) { p.raised } else { p.pill_bg }) } else { bg };
             let ink = match f {
-                Some(f) if pills && b.hue.is_some() && !run.state && bg.is_none() => on_hue(p, f),
+                Some(f) if pills && (b.hue.is_some() || round) && !run.state && bg.is_none() => on_hue(p, f),
                 _ => fg,
             };
             let base = on(Style::default().fg(color(ink)), bg.or(f).or(row));
@@ -566,11 +569,14 @@ fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleC
     let arrow = |buf: &mut Buffer, x: u16, glyph: &str, from: Option<Rgb>, into: Option<Rgb>| -> u16 {
         put(buf, area, x, y, glyph, on(Style::default().fg(color(from.unwrap_or(p.bar_bg))), into.or(row)))
     };
+    // Round caps are half blocks, no Nerd Font glyph: the left half in the block's colour over the
+    // next one, a left side's cap bulging right and a right side's left.
+    let (lglyph, rglyph) = if round { ("▌", "▐") } else { ("\u{e0b0}", "\u{e0b2}") };
     let left_cells = left_end(&left, powerline);
     let start = area.right().saturating_sub(right_width(&right, powerline));
     let spans = [
         (!left.is_empty()).then_some((area.x, left_cells)),
-        (!right.is_empty() && start > left_cells).then_some((start, area.right() - start)),
+        (!right.is_empty() && start > area.x + left_cells).then_some((start, area.right() - start)),
     ];
     let side = matches!(shape, StyleShape::TwoBands | StyleShape::Wings);
     if side {
@@ -580,7 +586,7 @@ fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleC
     let mut x = area.x;
     for (i, b) in left.iter().enumerate() {
         x = block(buf, x, b, lfill[i]);
-        x += if powerline { arrow(buf, x, "\u{e0b0}", lfill[i], lfill.get(i + 1).copied().flatten()) } else { 1 };
+        x += if powerline { arrow(buf, x, lglyph, lfill[i], lfill.get(i + 1).copied().flatten()) } else { 1 };
     }
     let left_end = if powerline { x } else { x.saturating_sub(1) };
     // Right, right-aligned, only when it fits after the left side.
@@ -589,7 +595,7 @@ fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleC
         for (j, b) in right.iter().enumerate() {
             if powerline {
                 let behind = if j == 0 { None } else { rfill[j - 1] };
-                x += arrow(buf, x, "\u{e0b2}", rfill[j], behind);
+                x += arrow(buf, x, rglyph, rfill[j], behind);
             } else if j > 0 {
                 x += 1;
             }

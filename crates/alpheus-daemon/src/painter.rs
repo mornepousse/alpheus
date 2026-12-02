@@ -27,6 +27,7 @@
 pub(crate) mod blocks;
 pub(crate) mod floating;
 mod powerline;
+mod roundcaps;
 #[cfg(test)]
 mod shape_tests;
 #[cfg(test)]
@@ -385,6 +386,7 @@ impl GridPaint for Fonts {
                 blocks::background(px, width, band, scale, advance, roles, bg, outside);
                 rows = blocks::island_y(band, scale);
             }
+            None if blocks::round_caps(bg) => roundcaps::background(px, width, band, advance, roles, bg, grid.split()),
             None if arrows => powerline::background(px, width, band, advance, roles, bg, grid.split()),
             None if floating_look => {
                 floating::background(px, width, band, scale, advance, roles, bg);
