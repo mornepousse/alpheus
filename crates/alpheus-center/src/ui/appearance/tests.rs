@@ -614,3 +614,18 @@ fn the_preview_of_each_family_matches_its_snapshot() {
         insta::assert_snapshot!(format!("appearance_preview_{style}"), preview.join("\n"));
     }
 }
+
+/// Under `pills` the preview fills a hued block with its hue exactly where the daemon does
+/// (`painter::blocks::pills`): the styles that draw a block per group and floating; the other band
+/// styles keep the bar's own background behind it.
+#[test]
+fn the_preview_draws_pills_where_the_daemon_does() {
+    let p = preset("tokyo-night").unwrap().dark;
+    let with = ["islands", "powerline", "floating", "capsules", "wells", "brackets", "chips"];
+    let without = ["ghost", "gradient", "stripe", "halo", "fade", "raised", "rails", "dots", "dividers", "underline", "flat"];
+    for (style, drawn) in with.iter().map(|s| (s, true)).chain(without.iter().map(|s| (s, false))) {
+        let b = buffer(&styled(&format!("prev-pills-{style}"), style, "pills"));
+        let blue = cell(&b, 4, "8").1 == rgb(p.hues.blue);
+        assert_eq!(blue, drawn, "{style}: the sound block's text under pills");
+    }
+}

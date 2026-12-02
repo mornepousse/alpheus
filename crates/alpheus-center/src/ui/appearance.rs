@@ -324,13 +324,26 @@ fn on_hue(p: &Roles, hue: Rgb) -> Rgb {
     if ratio(p.bar_bg, hue) >= ratio(p.fg, hue) { p.bar_bg } else { p.fg }
 }
 
+/// Whether `module_colors = "pills"` does anything under `style`: the daemon's table
+/// (`painter::blocks::pills`), the styles that draw a block per group and floating.
+fn pills_apply(style: BarStyle) -> bool {
+    let parts = style.parts();
+    matches!(parts.shape, StyleShape::Islands | StyleShape::TwoBands)
+        || matches!(
+            parts.decoration,
+            Decoration::Capsules | Decoration::Wells | Decoration::Chips | Decoration::Brackets | Decoration::Arrows
+        )
+        || style == BarStyle::Floating
+}
+
 /// A block's background under `style`; None where the bar's own background shows. `i` is the
 /// block's index over the blocks shown on both sides (0: the workspaces), for powerline's
 /// alternation: as the daemon's, `pill_bg` at an even distance from the workspaces, `raised` at an
 /// odd one, so the workspaces are on `pill_bg` and neighbours differ.
 fn fill(p: &Roles, style: BarStyle, colors: ModuleColors, b: &Block, i: usize) -> Option<Rgb> {
     let parts = style.parts();
-    let pill = if colors == ModuleColors::Pills { Some(b.hue.unwrap_or(p.pill_bg)) } else { None };
+    let pills = colors == ModuleColors::Pills && pills_apply(style);
+    let pill = if pills { Some(b.hue.unwrap_or(p.pill_bg)) } else { None };
     match (parts.decoration, parts.surface) {
         (Decoration::Separators, _) => None,
         (Decoration::Underline, _) => Some(p.pill_bg),
@@ -343,13 +356,8 @@ fn fill(p: &Roles, style: BarStyle, colors: ModuleColors, b: &Block, i: usize) -
         },
         (Decoration::Blocks | Decoration::Capsules | Decoration::Wells, _) => Some(pill.unwrap_or(p.pill_bg)),
         // One band; under pills only the hued blocks are drawn inside it, as the daemon draws it.
-        _ => {
-            if colors == ModuleColors::Pills {
-                b.hue
-            } else {
-                None
-            }
-        }
+        _ if pills => b.hue,
+        _ => None,
     }
 }
 
@@ -521,7 +529,7 @@ fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleC
     // Pills fills and picks the text under the block styles only; under underline it is `full`,
     // which `blocks` already gives its runs.
     let round = parts.decoration == Decoration::RoundCaps;
-    let pills = (colors == ModuleColors::Pills && parts.decoration != Decoration::Underline) || round;
+    let pills = (colors == ModuleColors::Pills && pills_apply(style)) || round;
     // One block: lead cell, runs, trail cell; returns the x after it.
     // Underline: the active workspace has no fill, its text is accent.
     let underline = parts.decoration == Decoration::Underline;
