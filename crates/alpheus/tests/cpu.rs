@@ -38,7 +38,7 @@ const FRAME_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// Budgets of the total CPU of each gesture.
 const OPEN_MAX: Duration = Duration::from_millis(23); // median 2.3 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
-const TAB_WALK_MAX: Duration = Duration::from_millis(23); // median 2.5 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const TAB_WALK_MAX: Duration = Duration::from_millis(27); // median 6.3 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
 
 /// Gestures whose burst is over `SPIKE` today, with the burst measured: asserted against that
 /// figure plus 20 % instead, so a known defect cannot grow while the hunt removes it.
@@ -257,26 +257,29 @@ fn the_control_center_tui_open_cpu() {
     check("control center open", &open, OPEN_MAX);
 
     // One Tab walk from Home to the last tab, Diag: each Tab is waited for until its frame is
-    // out (the output grows), the last until the Diag tab's own heading is drawn.
+    // out (the output grows), the last until the Diag tab's own heading is drawn (from the walk's
+    // start mark: the heading is fixed text and may come before `systemctl` answers). The window
+    // then settles, so the Diag tab's own refresh lands inside it.
     std::thread::sleep(SETTLE);
     let t = Instant::now();
+    let start = tui.output_len();
     let sampler = Sampler::start(tui.pid as u32);
     for _ in 0..7 {
         let mark = tui.output_len();
         tui.keys(b"\t");
         tui.wait_for(mark, b"\x1b[");
     }
-    tui.wait_for(0, b"FAILED UNITS");
+    tui.wait_for(start, b"FAILED UNITS");
     let wait = t.elapsed();
+    std::thread::sleep(Duration::from_millis(500));
     let walk = sampler.stop();
     report("control center tab walk", &walk, wait);
     check("control center tab walk", &walk, TAB_WALK_MAX);
 
     // The end state, one read after the window: the Diag tab asked its tools, none fell through.
-    std::thread::sleep(SETTLE);
     let unexpected = fs::read_to_string(home.0.join("bin/unexpected")).unwrap_or_default();
     let calls = fs::read_to_string(home.0.join("bin/calls")).unwrap_or_default();
-    assert!(calls.lines().any(|l| l == "systemctl"), "the Diag tab never asked systemctl: {calls}");
+    assert!(calls.lines().any(|l| l == "systemctl"), "the Diag tab never asked systemctl within the window: {calls}");
     assert!(unexpected.is_empty(), "calls no fake answers (a backend's argv changed?): {unexpected}");
     tui.keys(b"q");
 }

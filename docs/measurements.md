@@ -1156,7 +1156,7 @@ yet):
 |   | Wi-Fi detail, 40 access points (wait 6.6-6.7 ms) | 4.1-4.3 (median 4.1) | 0.9-1.0 | 2026-12-01 |
 | 8 | Super+X panel open, daemon (wait 8.6-9.8 ms; twelve runs) | 16.3-17.9 (median 17.0) | 5.0-8.3 (median 7.3; one run in twelve over `SPIKE`, in `KNOWN_SPIKES`) | 2026-12-01 |
 |   | The control center TUI, spawn to the first full frame, `alpheus --managed` in a pty (wait 2.9-3.1 ms; its own threads, the forked fakes not counted) | 2.3-2.4 (median 2.4) | 1.2-1.7 (median 1.5) | 2026-12-01 |
-|   | The control center TUI, one Tab walk Home to Diag (wait 7.6-7.7 ms) | 2.4-2.5 (median 2.4) | 0.0 | 2026-12-01 |
+|   | The control center TUI, one Tab walk Home to Diag, to the Diag heading plus 500 ms (wait 7.5-7.6 ms; the Home tab's first refresh after the first frame is not counted) | 6.2-6.3 (median 6.3) | 0.0 | 2026-12-01 |
 | 9 | Wallpaper change, daemon side, fake setter on an empty file (wait 2.4-2.5 ms; the replaced setter 0 ticks in the daemon's `cutime + cstime`) | 0.6-0.7 (median 0.6) | 0.0 | 2026-12-01 |
 |   | Wallpaper change, real setters on a 4K image | - | - | |
 | 10 | hyprlock, lock and unlock | - | - | |
@@ -1207,7 +1207,7 @@ panel (median 8.1 here, 7.3 over twelve earlier runs), already in `KNOWN_SPIKES`
 | Super+X panel open | 16.8 (16.6-16.9) | 8.1 (7.4-9.7) | 8.7 | 37 |
 | Wallpaper change, fake setter | 0.6 (0.6-0.6) | 0.6 (0.0-0.6) | 2.2 (2.2-2.3) | 21 |
 | Control center TUI, first frame | 2.3 (2.3-2.4) | 1.7 (1.1-1.8) | 2.9 | 23 |
-| Control center TUI, Tab walk | 2.5 (2.4-2.5) | 0.0 | 7.7 (7.6-7.7) | 23 |
+| Control center TUI, Tab walk (to `FAILED UNITS` plus 500 ms) | 6.3 (6.2-6.3) | 0.0 | 7.5 (7.5-7.6) | 27 |
 
 Each budget was proven to bite on a scratch copy of the tree (never committed): a 15 ms spin in
 the theme reload handler fails the theme test on its burst, and 85 pieces of 0.3 ms spin with a
