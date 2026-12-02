@@ -191,24 +191,37 @@ fn brackets_hug_each_group() {
     }
 }
 
-/// Every ink a stroke can take (the accent of ghost's outline and underline's line, `fg_dim`, the
-/// seven hues) reads on the bar of every light preset: 1.5:1 at least.
+/// The ink the passes really paint (a rail's and a bracket's pixel, ghost's outline) for a group
+/// of each hue and for one with none reads on the bar of every light preset: 1.5:1 at least.
 #[test]
 fn every_stroke_reads_on_light_presets() {
+    use super::shape_tests::group;
+    use crate::grid::GroupKind;
     use alpheus_common::theme::contrast::ratio;
+    let hues = [Hue::Red, Hue::Orange, Hue::Yellow, Hue::Green, Hue::Cyan, Hue::Blue, Hue::Purple];
+    // Eight groups, each with a free cell before and after it; the last has no hue.
+    let groups: Vec<_> = (0..8u16).map(|k| group(GroupKind::Clock, 2 + 3 * k, 4 + 3 * k, hues.get(usize::from(k)).copied())).collect();
+    let grid = Grid::empty(28);
+    let mut p = fonts();
     for preset in alpheus_common::theme::presets::PRESETS {
         let Some(r) = preset.light else { continue };
-        let h = r.hues;
-        for (name, ink) in [("accent", r.accent), ("fg_dim", r.fg_dim)].into_iter().chain([
-            ("red", h.red),
-            ("orange", h.orange),
-            ("yellow", h.yellow),
-            ("green", h.green),
-            ("cyan", h.cyan),
-            ("blue", h.blue),
-            ("purple", h.purple),
-        ]) {
-            assert!(ratio(ink, r.bar_bg) >= 1.5, "{} light: {name} reads {:.2}:1 on bar_bg", preset.name, ratio(ink, r.bar_bg));
+        let mid = |s: &Painted, col: u16| (s.edge(col) + s.edge(col + 1)) / 2;
+        for style in [BarStyle::Rails, BarStyle::Brackets] {
+            let bg = background(style, 0.8, ModuleColors::Icons, &groups);
+            let rows = Placement::for_style(style, DEFAULT_HEIGHT).surface_height;
+            let s = Painted::new(&mut p, &grid, &r, &bg, 1, rows);
+            for g in &groups {
+                let ink = s.at(mid(&s, g.start - 1), s.h / 2);
+                let ink = Rgb(ink[0], ink[1], ink[2]);
+                assert_ne!(ink, r.bar_bg, "{} {style:?}: a stroke is painted before cell {}", preset.name, g.start);
+                assert!(ratio(ink, r.bar_bg) >= 1.5, "{} light {style:?}: {ink:?} reads {:.2}:1", preset.name, ratio(ink, r.bar_bg));
+            }
         }
+        let bg = background(BarStyle::Ghost, 0.8, ModuleColors::Icons, &groups);
+        let rows = Placement::for_style(BarStyle::Ghost, DEFAULT_HEIGHT).surface_height;
+        let s = Painted::new(&mut p, &grid, &r, &bg, 1, rows);
+        let line = s.at(s.w / 2, 0);
+        assert_eq!(line, opaque_px(r.accent), "{}: ghost's outline", preset.name);
+        assert!(ratio(r.accent, r.bar_bg) >= 1.5, "{} light: the accent reads {:.2}:1", preset.name, ratio(r.accent, r.bar_bg));
     }
 }
