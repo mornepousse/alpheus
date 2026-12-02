@@ -48,3 +48,153 @@ What it says:
 - The configuration sets `grace` in `general`: hyprlock 0.9.6 reports that option as unknown
   (`general:grace`), it may belong to a newer release or to another section. Check against the
   version that ships on the machines.
+
+## polkit agent
+
+Owner's request (2026-12-01): what does `polkit-gnome-authentication-agent-1` cost, as a step towards
+leaving the GNOME pieces, and what would an agent of our own take. Read-only study: nothing was
+signalled, attached to, registered on the system bus or installed.
+
+### Measured: the running GNOME agent on the X230t
+
+Machine: the X230t (i5-3320M, NixOS, 100 clock ticks per second). Date: 2026-12-02, about 22 h after
+login. The agent runs as a systemd user service (`app.slice/polkit-gnome-authentication-agent-1.service`),
+polkit-gnome 0.105 against polkit 127.
+
+| What | Figure |
+|---|---|
+| CPU at rest, 10-minute window (600.02 s wall) | 2 ticks = 20 ms (utime 26→27, stime 7→8): 0.003 % of one core; at one-tick resolution, "a few wake-ups" |
+| CPU since start (22 h 14 min) | 0.35 s (27 utime + 8 stime ticks): about 16 ms per hour |
+| Threads | 6 |
+| RSS | 28.1 MiB (28 748 kB) |
+| PSS | 17.3 MiB (17 751 kB): 7.2 MiB anonymous, 9.8 MiB file, 0.4 MiB shmem |
+| Anonymous (private, the part only this process pays) | 7.2 MiB (7 352 kB) |
+| Distinct shared libraries mapped | 71 |
+| Store closure (`nix path-info -rS`) | 296.7 MiB, of which the agent itself is 0.4 MiB |
+
+The libraries it maps are a whole GTK 3 desktop stack for one dialog that is shown a few times a
+month: gtk+3 and gdk-3, pango, cairo, harfbuzz, fontconfig, freetype, gdk-pixbuf, the at-spi2 bridge
+(atk, atk-bridge, atspi), the X11 client libraries (libX11, xcb, Xi, Xrandr, Xinerama, Xcursor,
+Xcomposite, Xdamage, Xfixes, Xext, Xrender) next to wayland-client, epoxy, dconf and gvfs GIO modules,
+tinysparql with sqlite, json-glib, libxml2, plus polkit's `libpolkit-agent-1` and
+`libpolkit-gobject-1`. The heaviest paths of its closure are gtk+3 (43.6 MB), icu4c (40.1 MB),
+glibc (35.1 MB), iso-codes (23.7 MB), systemd-minimal (21.2 MB) and glib (16.1 MB). All of them are
+already in the X230t's system closure for other programs, so removing the agent frees no disk; it
+frees the 7.2 MiB of anonymous memory and the agent's share of the file pages.
+
+Reading: at rest it costs no CPU worth counting; its cost is memory, about 7 MiB private and 17 MiB
+PSS, resident all session for a rare dialog. Upstream is archived (GNOME GitLab `Archive/policykit-gnome`,
+last release 0.105, 2011; Arch calls it "Legacy polkit authentication agent for GNOME",
+<https://archlinux.org/packages/extra/x86_64/polkit-gnome/>); distributions keep it alive with patches.
+
+### How the password reaches PAM on this machine
+
+polkit 127 runs on the X230t with the socket-activated helper: `polkit-agent-helper.socket` listens
+on `/run/polkit/agent-helper.socket` (`Accept=yes`, mode `srw-rw-rw-`) and starts
+`polkit-agent-helper-1 --socket-activated` as a root service per connection. There is no setuid
+wrapper in `/run/wrappers/bin` and the store copy of the helper is not setuid (`-r-xr-xr-x`).
+polkit's own `libpolkit-agent-1` tries the socket first and falls back to
+`/run/wrappers/bin/polkit-agent-helper-1` (strings of the library). Consequence: an agent that does
+not link `libpolkit-agent-1` from polkit ≥ 127 must speak the socket form itself, or it cannot
+authenticate on this machine. polkit 127's NEWS lists the setuid-free socket helper as a highlight
+(<https://sources.debian.org/src/policykit-1/127-2/NEWS.md>); some distributions broke agents that
+spawned the setuid path themselves
+(<https://discuss.cachyos.org/t/subject-cosmic-auth-failing-polkit-agent-helper-1-missing-suid-bit-on-cachyos/20587>).
+
+### Alternatives
+
+Closures from the X230t's pinned nixpkgs (the `system` registry entry, polkit 127), queried from
+`https://cache.nixos.org` without downloading. "Added" is what is not already in the X230t's system
+closure (4 675 paths): Qt 6 and KDE Frameworks are already there for other programs, which is why
+the Qt agents add little disk. Runtime memory of the alternatives was not measured (nothing started).
+
+| Agent (nixpkgs attr, version) | Toolkit | Closure | Added on the X230t | Maintenance | Wayland |
+|---|---|---|---|---|---|
+| polkit-gnome (`polkit_gnome`, 0.105), current | GTK 3, C | 296.7 MiB | 0 | Upstream archived; 0.105 from 2011 | GTK 3, works, X11 libs mapped anyway |
+| mate-polkit (`mate-polkit`, 1.28.1) | GTK 3, C (+ ayatana indicator) | 297.7 MiB | 0.3 MiB | MATE, maintained | GTK 3, same stack as today |
+| cmd-polkit (`cmd-polkit`, 0.3.0) | none of its own: talks JSON lines over stdin/stdout to any command (rofi, fuzzel, a script) | 296.4 MiB (its store references include gtk3) | 0.1 MiB | Small, active (<https://omarcastro.github.io/cmd-polkit>) | Whatever the front-end is |
+| soteria (`soteria`, 0.3.1) | GTK 4, Rust (relm4, zbus 5) | 989.7 MiB | 6.5 MiB | Active, small (<https://github.com/imvaskel/soteria>) | Native GTK 4; knows `/run/polkit/agent-helper.socket` (`socket_path` in its binary) |
+| lxqt-policykit (`lxqt.lxqt-policykit`, 2.4.0) | Qt 6 Widgets, polkit-qt | 775.0 MiB | 1.7 MiB | LXQt, maintained | Qt 6 Wayland |
+| hyprpolkitagent (`hyprpolkitagent`, 0.1.3) | Qt 6 QML + KDE Frameworks, gstreamer | 1.6 GiB | 1.3 MiB | hyprwm; 0.2.0 exists upstream (<https://archlinux.org/packages/extra/x86_64/hyprpolkitagent/>) | Native, Hyprland-oriented, needs hyprland-qt-support |
+| polkit-kde-agent-1 (`kdePackages.polkit-kde-agent-1`, 6.6.6) | Qt 6 QML + KDE Frameworks | 1.1 GiB | 0.4 MiB | KDE Plasma, maintained | Native |
+| pantheon-agent-polkit (`pantheon.pantheon-agent-polkit`, 8.0.2) | GTK 4 + libadwaita + granite | 998.5 MiB | 1.9 MiB | elementary, maintained | Native |
+
+Not in nixpkgs, noted as prior art only: mini-polkit (a small C agent reading the password from
+stdin, meant for rofi or dmenu) and the cmd-polkit front-ends rofi-polkit-agent and fuzzel-polkit-agent
+(<https://github.com/czaplicki/rofi-polkit-agent>, <https://codeberg.org/autune/fuzzel-polkit-agent>).
+
+What to expect at run time: a Qt 6 QML agent (hyprpolkitagent, polkit-kde-agent) loads QtQuick and
+KDE Frameworks for one dialog and is very unlikely to be lighter than today's GTK 3 agent; mate-polkit
+is the same GTK 3 stack under a maintained name; soteria (GTK 4) trades GTK 3 for GTK 4. The one that
+can be clearly lighter is cmd-polkit: a GLib process with no window of its own, whose UI is a command
+started only when a prompt is due. If the owner wants a figure before choosing, the measure is the
+same `smaps_rollup` read on a candidate started by him in his session.
+
+### The minimum an agent needs
+
+From the D-Bus interfaces (<https://polkit.pages.freedesktop.org/polkit/eggdbus-interface-org.freedesktop.PolicyKit1.AuthenticationAgent.html>,
+<https://freedesktop.org/software/polkit/docs/latest/polkit-agents.html>) and polkit 127's agent library:
+
+1. **System bus, register.** Call `org.freedesktop.PolicyKit1.Authority.RegisterAuthenticationAgent`
+   (`/org/freedesktop/PolicyKit1/Authority`) with the subject `("unix-session", {"session-id": <id>})`,
+   a locale and the object path where the agent exports its interface. One agent per session:
+   registration fails while another agent holds the session, so a swap means stopping the old one
+   first. `UnregisterAuthenticationAgent` on exit.
+2. **Export `org.freedesktop.PolicyKit1.AuthenticationAgent`.** `BeginAuthentication(action_id,
+   message, icon_name, details, cookie, identities)` (signature `sssa{ss}sa(sa{sv})`) is a method
+   whose reply is held until the attempt ends: reply empty on success, the error
+   `org.freedesktop.PolicyKit1.Error.Cancelled` when the user dismisses. `CancelAuthentication(cookie)`
+   is called by polkitd when the caller goes away; the dialog must close.
+3. **Identity choice.** `identities` lists `unix-user` (and possibly `unix-group`) entries: with
+   `wheel` admins it can be several users. A minimal prompt picks the current user when listed,
+   otherwise the first, and lets the user switch.
+4. **The helper, not the agent, checks the password.** The agent connects to
+   `/run/polkit/agent-helper.socket` (or, on an older polkit, spawns the setuid
+   `polkit-agent-helper-1`), sends the chosen user name and the cookie, then runs a line protocol:
+   the helper writes `PAM_PROMPT_ECHO_OFF <prompt>`, `PAM_PROMPT_ECHO_ON`, `PAM_ERROR_MSG`,
+   `PAM_TEXT_INFO` lines, the agent answers prompt lines with the typed text, and the helper ends
+   with `SUCCESS` or `FAILURE` (strings of `libpolkit-agent-1`). The helper, running as root, reports
+   the result to polkitd (`AuthenticationAgentResponse2` requires uid 0); the agent then returns from
+   `BeginAuthentication`. The exact handshake order of the socket form is to be read in polkit's
+   `polkitagentsession.c` at design time. soteria implements this in Rust over zbus and is the
+   closest code to read.
+
+What an alpheus prompt would reuse:
+
+- D-Bus: alpheus does **not** depend on zbus; it uses dbus-rs over libdbus (workspace `Cargo.toml`),
+  already holds a system bus connection on its D-Bus thread (NetworkManager, UPower, BlueZ) and
+  already exports an object (the tray's StatusNotifierWatcher with dbus-rs's object server). Exporting
+  the agent interface there costs no new dependency; a held method reply on a blocking dbus-rs thread
+  is the point to design.
+- A keyboard-exclusive layer-shell surface: the launcher (`launcher/surface.rs`), the popups
+  (`popup.rs`) and the notes surface already take the keyboard exclusively; a password line with
+  masked echo is a small variation.
+
+What it would add:
+
+- the agent's object and its registration on the system bus, with the session id from logind;
+- the helper socket protocol (a Unix stream, a few lines of text), with the password kept out of every
+  log line and buffer zeroed after use (guardrails: no action id, user name or prompt text in logs);
+- an identity picker for multi-admin machines;
+- interaction with the session lock: a layer-shell overlay is not shown above an
+  `ext_session_lock` surface, so a prompt that arrives while hyprlock holds the screen must wait or be
+  cancelled, and a prompt must not steal the keyboard from a fullscreen game without a visible
+  surface;
+- the cost model: inside the resident daemon it adds nothing at rest beyond a registered object
+  (no thread, no timer), which is the only way it beats cmd-polkit; but it makes alpheus a system
+  piece, against the 2026-10-11 refocus.
+
+### Recommendation for the owner
+
+1. **Now, a swap in nixos-config (his change):** drop polkit-gnome. If he wants a ready dialog,
+   **mate-polkit** is the zero-risk swap but is the same GTK 3 weight; **soteria** is the maintained,
+   Wayland-native, polkit-127-aware choice (GTK 4, 6.5 MiB added on disk, memory to measure). The
+   lightest existing option is **cmd-polkit with a fuzzel or rofi front-end**: no GUI toolkit
+   resident, the prompt only exists while asked. Avoid the Qt/KDE agents (hyprpolkitagent,
+   polkit-kde-agent, lxqt-policykit) on the X230t: QtQuick and KDE Frameworks for one dialog.
+2. **Later, if he decides to:** an alpheus agent is feasible with what the daemon already has
+   (system bus, object server, exclusive keyboard surface); the new work is the helper socket
+   protocol, identity choice and the lock interplay. A middle path that keeps alpheus out of the
+   system role: `alpheus-launch` as the front-end command of cmd-polkit (JSON lines on stdin and
+   stdout), which needs no system bus code in alpheus at all. Either way it is the owner's call, for
+   a later design session.
