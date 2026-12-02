@@ -75,9 +75,16 @@ fn check_threads(what: &str, g: &Gesture, total_max: Duration, min_threads: usiz
         g.threads,
         g.cpu
     );
-    assert!(g.cpu <= total_max, "{what}: {:?} of CPU, over its budget of {total_max:?} ({RERUN})", g.cpu);
+    // Both limits are evaluated, so a big spike shows its burst message and not only the total's.
+    let mut over = Vec::new();
+    if g.cpu > total_max {
+        over.push(format!("{what}: {:?} of CPU, over its budget of {total_max:?}", g.cpu));
+    }
     let ceiling = burst_ceiling(what);
-    assert!(g.burst <= ceiling, "{what}: a burst of {:?}, over {ceiling:?} ({RERUN})", g.burst);
+    if g.burst > ceiling {
+        over.push(format!("{what}: a burst of {:?}, over {ceiling:?}", g.burst));
+    }
+    assert!(over.is_empty(), "{} ({RERUN})", over.join("; "));
 }
 
 #[test]
@@ -95,6 +102,14 @@ fn check_refuses_a_gesture_that_measured_nothing() {
     assert!(std::panic::catch_unwind(|| check("nothing", &nothing, Duration::MAX)).is_err());
     let something = Gesture { cpu: Duration::from_millis(1), burst: Duration::ZERO, threads: 3 };
     check("something", &something, Duration::MAX);
+}
+
+#[test]
+fn check_reports_the_total_and_the_burst_together() {
+    let both = Gesture { cpu: Duration::from_millis(50), burst: Duration::from_millis(40), threads: 3 };
+    let payload = std::panic::catch_unwind(|| check("both", &both, Duration::from_millis(10))).expect_err("over both limits");
+    let message = payload.downcast_ref::<String>().cloned().unwrap_or_default();
+    assert!(message.contains("of CPU, over its budget") && message.contains("a burst of"), "{message}");
 }
 
 #[path = "cpu/displays.rs"]
