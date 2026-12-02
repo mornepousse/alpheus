@@ -147,8 +147,7 @@ enum Clip<'a> {
     /// Only the hued groups are blocks (floating's pills): a cell in one stays inside it, a cell on
     /// the bar itself is painted as under `None`.
     Hued(&'a [Group]),
-    /// Underline: as `None`, but the active workspace gets no fill (`underlined`), and a `Tint::Pill`
-    /// cell, on the blocks' `pill_bg`, is painted `raised` (`on_pill_bg`).
+    /// Underline: as `None`, but the active workspace gets no fill (`underlined`).
     Underline,
 }
 
@@ -381,7 +380,7 @@ impl GridPaint for Fonts {
         }
         let mut rows = (0, band);
         match outside {
-            _ if parts.decoration == Decoration::Underline => background::underline_blocks(px, width, band, roles, bg.groups, edge),
+            _ if parts.decoration == Decoration::Underline => background::underline_blocks(px, width, band, roles),
             Some(outside) => {
                 blocks::background(px, width, band, scale, advance, roles, bg, outside);
                 rows = blocks::island_y(band, scale);
@@ -531,10 +530,7 @@ impl Pieces for Fonts {
             let mut ink = color(roles, base, style.bg);
             let block = match clip {
                 Clip::None => None,
-                Clip::Underline => {
-                    ink = on_pill_bg(roles, style.bg);
-                    None
-                }
+                Clip::Underline => None,
                 Clip::Blocks(bg) => match bg.groups.iter().enumerate().find(|(_, g)| holds(g)) {
                     Some((i, g)) => {
                         let otherwise = if matches!(bg.style.parts().decoration, Decoration::Arrows | Decoration::RoundCaps) {

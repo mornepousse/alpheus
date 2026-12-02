@@ -79,14 +79,13 @@ const INNER: u16 = 2;
 enum Spacing {
     /// `SEPARATOR` between modules: `flat`, `underline`.
     Separators,
-    /// Pads, gaps, blank cells: every style but `flat` and, for now, `underline`.
+    /// Pads, gaps, blank cells: every style but `flat`.
     Blocks,
 }
 
 fn spacing(style: BarStyle) -> Spacing {
     match style.parts().decoration {
-        // `underline` keeps flat's cells until its own repair (Task 2.3) drops the separators.
-        Decoration::Separators | Decoration::Underline => Spacing::Separators,
+        Decoration::Separators => Spacing::Separators,
         _ => Spacing::Blocks,
     }
 }

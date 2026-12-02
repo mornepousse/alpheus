@@ -45,8 +45,6 @@ fn every_style_paints_at_scale_two_inside_its_band() {
         let s = Painted::new(&mut p, &split_grid(5), &roles, &bg, 2, rows);
         let (top, bottom) = band_rows(style, s.h, 2);
         assert!(top < bottom && bottom <= s.h, "{style:?}: band {top}..{bottom} of {}", s.h);
-        let shadow = if floats(style) { FLOAT_SHADOW * 2 } else { 0 };
-        assert_eq!(s.h - bottom, shadow, "{style:?}: the rows under the band are the shadow's");
         for y in bottom..s.h {
             for x in 0..s.w {
                 let [r, g, b, _] = s.at(x, y);

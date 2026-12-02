@@ -1001,10 +1001,53 @@ fn floating_text_never_reaches_the_shadow_even_when_it_overflows_the_bar() {
     }
 }
 
+/// Every group carries a two logical px line in its hue (`accent` without one), under every
+/// module colours setting: the line is the style's mark, not a module colour.
+#[test]
+fn every_group_is_underlined_in_its_hue() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    for hue in [None, Some(Hue::Blue), Some(Hue::Red)] {
+        let groups = two_blocks(hue);
+        for mc in [ModuleColors::None, ModuleColors::Icons, ModuleColors::Full, ModuleColors::Pills] {
+            for scale in [1, 2] {
+                let bg = background(BarStyle::Underline, 0.8, mc, &groups);
+                let s = Painted::new(&mut p, &Grid::empty(COLUMNS), &roles, &bg, scale, DEFAULT_HEIGHT);
+                let want = hue.map_or(opaque(roles.accent), |h| hue_fill(&roles, h));
+                for y in [s.h - 3 * s.e, s.h - s.e - 1] {
+                    assert_eq!(s.at(s.mid(7), y), want, "{hue:?} {mc:?} scale {scale}: the clock's line, row {y}");
+                }
+                // The workspaces never have a hue.
+                assert_eq!(s.at(s.mid(2), s.h - 2 * s.e), opaque(roles.accent), "{hue:?} {mc:?} scale {scale}: the workspaces' line");
+                assert_eq!(s.at(s.mid(5), s.h - 2 * s.e), opaque(roles.bar_bg), "{hue:?} {mc:?} scale {scale}: none between the groups");
+            }
+        }
+    }
+}
+
+/// The glow above a line fades upward: strongest just over the line, weaker half-way up, and gone
+/// (exactly `bar_bg`) from 70 % of the band's height.
+#[test]
+fn the_glow_fades_upward() {
+    let roles = Roles::default();
+    let groups = two_blocks(Some(Hue::Blue));
+    let mut p = fonts();
+    let dist = |a: [u8; 4]| (0..3).map(|i| i32::from(a[i]).abs_diff(i32::from(opaque(roles.bar_bg)[i]))).sum::<u32>();
+    for scale in [1, 2] {
+        let bg = background(BarStyle::Underline, 0.8, ModuleColors::Icons, &groups);
+        let s = Painted::new(&mut p, &Grid::empty(COLUMNS), &roles, &bg, scale, DEFAULT_HEIGHT);
+        let (near, mid, far) =
+            (dist(s.at(s.mid(7), s.h - 3 * s.e - 1)), dist(s.at(s.mid(7), s.h * 6 / 10)), s.at(s.mid(7), s.h * 3 / 10 - 1));
+        assert!(near > mid && mid > 0, "scale {scale}: {near} over the line, {mid} half-way up");
+        assert_eq!(far, opaque(roles.bar_bg), "scale {scale}: nothing at 70 % of the band");
+        assert_eq!(s.at(s.mid(7), 0), opaque(roles.bar_bg), "scale {scale}: nothing at the top");
+    }
+}
+
 /// A workspace visible on another output (`Style::SURFACE`, a `Tint::Pill` background) sits on a
-/// `pill_bg` block under islands, translucent, powerline and underline: it is painted `raised`, one
-/// step up, never `pill_bg` on `pill_bg` (it would look like any other workspace). Under flat and
-/// floating it sits on `bar_bg` and keeps `pill_bg`.
+/// `pill_bg` block under islands, translucent and powerline: it is painted `raised`, one
+/// step up, never `pill_bg` on `pill_bg` (it would look like any other workspace). Under flat, underline
+/// and floating it sits on `bar_bg` and keeps `pill_bg`.
 #[test]
 fn a_visible_workspace_on_a_pill_bg_block_is_raised() {
     let roles = Roles::default();
@@ -1013,7 +1056,7 @@ fn a_visible_workspace_on_a_pill_bg_block_is_raised() {
     grid.write(2, 3, " ", Style::SURFACE);
     let mut p = fonts();
     for scale in [1, 2] {
-        for style in [BarStyle::Islands, BarStyle::Ghost, BarStyle::Powerline, BarStyle::Underline] {
+        for style in [BarStyle::Islands, BarStyle::Ghost, BarStyle::Powerline] {
             for mc in [ModuleColors::Icons, ModuleColors::Pills] {
                 let bg = background(style, 0.8, mc, &groups);
                 let s = Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT);
@@ -1030,6 +1073,9 @@ fn a_visible_workspace_on_a_pill_bg_block_is_raised() {
             let s = Painted::new(&mut p, &other, &roles, &background(style, 0.8, mc, groups), scale, DEFAULT_HEIGHT);
             assert_eq!(s.at(s.mid(7), s.h / 2), opaque(roles.pill_bg), "{style:?} {mc:?} scale {scale}: off pill_bg, pill_bg");
         }
+        let under =
+            Painted::new(&mut p, &grid, &roles, &background(BarStyle::Underline, 0.8, ModuleColors::Icons, &groups), scale, DEFAULT_HEIGHT);
+        assert_eq!(under.at(under.mid(2), 0), opaque(roles.pill_bg), "Underline scale {scale}: no block under it, pill_bg stands out");
         for style in [BarStyle::Flat, BarStyle::Floating] {
             let bg = background(style, 0.8, ModuleColors::Icons, &groups);
             let s = Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT + FLOAT_SHADOW);

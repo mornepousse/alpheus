@@ -125,20 +125,24 @@ pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, o
     }
 }
 
-/// `underline`'s background: the bar on `bar_bg`, each block one tonal step up on
-/// `pill_bg`, square. `edge` is the painter's cell edge (physical px).
-pub fn underline_blocks(px: &mut [u8], width: u32, height: u32, roles: &Roles, groups: &[Group], edge: impl Fn(u16) -> u32) {
+/// `underline`'s background: the bar on `bar_bg`, nothing under the blocks (the lines mark them).
+pub fn underline_blocks(px: &mut [u8], width: u32, height: u32, roles: &Roles) {
     fill_rect(px, width, height, (0, width), (0, height), premultiplied(roles.bar_bg, 255));
-    let pill = premultiplied(roles.pill_bg, 255);
-    for g in groups {
-        fill_rect(px, width, height, (edge(g.start), edge(g.end)), (0, height), pill);
-    }
 }
 
-/// `underline`'s lines, over the cell backgrounds and under the text pass: a one logical px bottom line in the
-/// border colour across the bar, and two logical px of underline just above it: `accent` under the
-/// active workspace (the `Style::ACTIVE` cells); under the module colours (icons, full, pills),
-/// also each block's hue under the blocks that have one.
+/// Alpha of `underline`'s glow at its brightest, over the line.
+const GLOW_ALPHA: f32 = 0.22;
+
+/// How much of the band's height the glow climbs, from the bottom (the mockup's `70%`).
+const GLOW_REACH: f32 = 0.7;
+
+/// `underline`'s lines, over the cell backgrounds and under the text pass, per group in its hue
+/// (`accent` without one, whatever the module colours say):
+/// - a glow above the line: the hue over what is there, alpha `GLOW_ALPHA` at the line fading
+///   linearly to nothing at `GLOW_REACH` of the band's height;
+/// - two logical px of line, just above the bar's bottom border; `accent` instead under the
+///   active workspace (the `Style::ACTIVE` cells);
+/// - the one logical px bottom line in the border colour across the bar.
 #[allow(clippy::too_many_arguments)]
 pub fn underline_lines(
     px: &mut [u8],
@@ -154,13 +158,29 @@ pub fn underline_lines(
     let line = (height.saturating_sub(s), height);
     let under = (height.saturating_sub(s.saturating_mul(3)), height.saturating_sub(s));
     fill_rect(px, width, height, (0, width), line, premultiplied(roles.border_over(roles.bar_bg), 255));
-    if bg.module_colors != ModuleColors::None {
-        for g in bg.groups {
-            if let Some(h) = g.hue {
-                let hue = crate::painter::color(roles, roles.bar_bg, crate::grid::Tint::Hue(h));
-                fill_rect(px, width, height, (edge(g.start), edge(g.end)), under, premultiplied(hue, 255));
+    let reach = height as f32 * GLOW_REACH;
+    for g in bg.groups {
+        let hue = match g.hue {
+            Some(h) => crate::painter::color(roles, roles.bar_bg, crate::grid::Tint::Hue(h)),
+            None => roles.accent,
+        };
+        let x = (edge(g.start).min(width), edge(g.end).min(width));
+        let src = premultiplied(hue, 255);
+        for y in (height as f32 - reach).ceil() as u32..under.0 {
+            let d = height as f32 - y as f32 - 0.5;
+            let k = (GLOW_ALPHA * (1.0 - d / reach).max(0.0) * 255.0).round() as u8;
+            if k == 0 {
+                continue;
+            }
+            for xx in x.0..x.1 {
+                let o = (y as usize * width as usize + xx as usize) * 4;
+                if let Some(d) = px.get_mut(o..o + 4) {
+                    let p = crate::painter::blocks::over(src, [d[0], d[1], d[2], d[3]], k);
+                    d.copy_from_slice(&p);
+                }
             }
         }
+        fill_rect(px, width, height, x, under, src);
     }
     let accent = premultiplied(roles.accent, 255);
     for (start, end) in active {

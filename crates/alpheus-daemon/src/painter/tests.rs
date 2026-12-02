@@ -1014,10 +1014,10 @@ fn underline_fixture() -> (Grid, Vec<Group>) {
     (g, groups)
 }
 
-/// `underline`: the bar on bar_bg, the blocks on pill_bg, a one logical px
-/// bottom line in the border colour, two logical px of accent under the active workspace; the
-/// blocks' hues underline them under the module colours only. Every pixel of the bar is written,
-/// opaque: the buffer's previous frame never shows.
+/// `underline`: the bar on bar_bg, no block fill, a one logical px bottom line in the border
+/// colour, two logical px of accent under the active workspace, and under every group two logical
+/// px in its hue (accent without one), whatever the module colours. Every pixel of the bar is
+/// written, opaque: the buffer's previous frame never shows.
 #[test]
 fn underline_paints_blocks_a_bottom_line_and_the_active_underline() {
     let pal = distinct();
@@ -1037,23 +1037,23 @@ fn underline_paints_blocks_a_bottom_line_and_the_active_underline() {
             assert_eq!(rgba(&px, w, x, h - s), opaque(border), "one logical px thick, scale {scale}");
         }
         assert_eq!(rgba(&px, w, mid(0.0), h - s - 1), opaque(pal.bar_bg), "outside a block: bar_bg");
-        assert_eq!(rgba(&px, w, mid(8.0), h / 2), opaque(pal.pill_bg), "a block: pill_bg");
-        assert_eq!(rgba(&px, w, mid(16.0), h / 2), opaque(pal.pill_bg));
+        assert_eq!(rgba(&px, w, mid(8.0), 0), opaque(pal.bar_bg), "a block: no pill_bg fill, no glow at the top");
+        assert_eq!(rgba(&px, w, mid(16.0), 0), opaque(pal.bar_bg));
         assert_eq!(rgba(&px, w, mid(13.0), h / 2), opaque(pal.bar_bg), "between blocks");
-        assert_eq!(rgba(&px, w, mid(8.0), h - s - 1), opaque(pal.pill_bg), "no hue underline under none");
+        assert_eq!(rgba(&px, w, mid(8.0), h - s - 1), opaque(pal.hues.blue), "the hue underline, module colours none");
         for y in [h - 3 * s, h - s - 1] {
             assert_eq!(rgba(&px, w, mid(2.0), y), opaque(pal.accent), "the active underline at y {y}, scale {scale}");
         }
         assert_eq!(rgba(&px, w, mid(2.0), h - 3 * s - 1), opaque(pal.bar_bg), "two logical px only: the cell above, unfilled");
         assert_eq!(rgba(&px, w, mid(0.0), h - 2 * s), opaque(pal.bar_bg), "no underline off the active cells");
-        // Under the module colours, a block with a hue is underlined in it; one without is not.
+        // Whatever the module colours: a block with a hue is underlined in it, one without in accent.
         for mc in [ModuleColors::Icons, ModuleColors::Full, ModuleColors::Pills] {
             let bg = Background { module_colors: mc, ..bg };
             px.fill(0x33);
             p.paint_bar(&grid, &pal, &bg, &mut px, w, h, scale);
             assert!(px.chunks(4).all(|c| c[3] == 0xff), "{mc:?}: a transparent pixel left, scale {scale}");
             assert_eq!(rgba(&px, w, mid(8.0), h - 2 * s), opaque(pal.hues.blue), "{mc:?}: the status block's blue");
-            assert_eq!(rgba(&px, w, mid(16.0), h - 2 * s), opaque(pal.pill_bg), "{mc:?}: the clock has no hue");
+            assert_eq!(rgba(&px, w, mid(16.0), h - 2 * s), opaque(pal.accent), "{mc:?}: the clock has no hue: accent");
             assert_eq!(rgba(&px, w, mid(2.0), h - 2 * s), opaque(pal.accent), "{mc:?}: the active workspace keeps its accent");
         }
     }
@@ -1089,7 +1089,7 @@ fn underline_marks_the_active_workspace_by_its_text_and_line_not_a_fill() {
         let (d0, d1) = cell(2);
         let digit = (d0..d1).any(|x| (0..above).any(|y| rgba(&px, w, x, y) == opaque(pal.accent)));
         assert!(digit, "scale {scale}: the active workspace's text in accent");
-        assert_eq!(rgba(&px, w, (x0 + x1) / 2 - 1, above / 2), opaque(pal.pill_bg), "scale {scale}: the block's own fill behind it");
+        assert_eq!(rgba(&px, w, (x0 + x1) / 2 - 1, 0), opaque(pal.bar_bg), "scale {scale}: the bar behind it, no block fill");
         for x in [x0, (x0 + x1) / 2, x1 - 1] {
             for y in [h - 3 * s, h - s - 1] {
                 assert_eq!(rgba(&px, w, x, y), opaque(pal.accent), "scale {scale}: the underline at ({x}, {y})");
@@ -1099,7 +1099,7 @@ fn underline_marks_the_active_workspace_by_its_text_and_line_not_a_fill() {
         let (u0, u1) = cell(5);
         let urgent = (u0..u1).any(|x| (0..above).any(|y| rgba(&px, w, x, y) == opaque(pal.urgent)));
         assert!(urgent, "scale {scale}: an urgent workspace keeps its colour");
-        assert_eq!(rgba(&px, w, (u0 + u1) / 2, h - 2 * s), opaque(pal.pill_bg), "scale {scale}: no underline under it");
+        assert_eq!(rgba(&px, w, (u0 + u1) / 2, h - 2 * s), opaque(pal.accent), "scale {scale}: only the group's own line under it");
     }
 }
 
