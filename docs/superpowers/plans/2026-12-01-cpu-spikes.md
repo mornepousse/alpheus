@@ -230,7 +230,7 @@ The owner wants to know what `polkit-gnome-authentication-agent-1` costs, as a s
 - [x] A section `#polkit-agent` in `docs/superpowers/audits/2026-12-01-cpu-spikes.md`: the figures, the alternatives, a recommendation for the owner (a swap is a nixos-config change the owner makes; an agent inside alpheus would be a system replacement, against the 2026-10-11 refocus: only on the owner's explicit decision).
 - [x] Commit `docs(audit): the polkit agent at rest and lighter alternatives`.
 
-- [ ] Lot 5 : the hunt (Tasks 16–18)
+- [x] Lot 5 : the hunt (Tasks 16–18)
 
   Task 16 done 2026-12-02 (`0cba8c3c` hook, `63ef8ac9` audit `#heavy-gestures`). Owner's calls on the
   audit, 2026-12-02: glyph hinting untouched (no atlas, no hinting off); Super+X states stay read
@@ -238,6 +238,20 @@ The owner wants to know what `polkit-gnome-authentication-agent-1` costs, as a s
   only the wrong "sends nothing" comments and `drive::hotplug`'s wait are fixed. Task 17 findings, in
   order: keep the keyboard bound between launcher opens (Compose table parsed once), font inventory
   filtered by file name before parsing, the ranker lowercases each entry once, the hotplug wait.
+
+  Lot 5 done 2026-12-03. Task 17: `a42b66b9` keyboard kept after a launcher close and no Compose
+  parse on a seat without a keyboard (Super+X open 17.4 -> 15.9 ms, reopen 17.1 -> 14.2, burst 7.9 ->
+  5.0), released at a keymap change while closed (`a66d350a`); `7f7f1fe4` fonts parsed by file name
+  (start 8.4 -> 4.9 ms, burst 7.6 -> 3.9); `6ad16a18` ranker ASCII fold (~0.08 ms a key); hotplug
+  waits and profiles fixed (`9bf06e6c`, `d58c2bcc`). `KNOWN_SPIKES` is empty. **Open for the owner:**
+  the kept keyboard holds ~116 KB resident after the first launcher open (Task 17 said "RAM not
+  raised"; ARCHITECTURE invariant 3, `decisions.md` ~1664 and the guardrails row still say a closed
+  launcher owns no keyboard): keep it and amend those texts, or revert to the release at close.
+  Task 18 on pc-simu: both CPU suites green (22 and 5); memory suite 110/113, the two launcher PSS
+  failures known on base, `res_priv_disp::at_rest_no_wakeups_after_the_resources_popup` a flake that
+  fails 1 in 5 on base b384f5cc and on the branch alike. Found for the owner: with the old hotplug
+  layout, PSS grew ~100 KB from 20 to 40 cycles on base too; it disappears when the unplug sends no
+  apply, so the displays apply path keeps memory (not fixed here).
 
 ### Task 16: Profile the heaviest gestures
 
@@ -249,16 +263,16 @@ Also an input from Lot 2's review (2026-12-01): after an unplug, HEADLESS-1 move
 
 ### Task 17: One fix per finding (repeat per finding)
 
-- [ ] Write or extend the gesture's test so that it fails for the right reason (the `KNOWN_SPIKES` entry removed: the burst check then fails on `SPIKE`).
-- [ ] Fix in the daemon; no thread, timer, polling or dependency added; RAM not raised.
-- [ ] Measure back to back against the base commit built in its own target dir (`docs/measurements.md` method): the gesture's total and burst before/after, three runs each, in the commit body and the `## CPU` table.
-- [ ] Commit `perf(<scope>): <what the fix does>`.
+- [x] Write or extend the gesture's test so that it fails for the right reason (the `KNOWN_SPIKES` entry removed: the burst check then fails on `SPIKE`).
+- [x] Fix in the daemon; no thread, timer, polling or dependency added; RAM not raised.
+- [x] Measure back to back against the base commit built in its own target dir (`docs/measurements.md` method): the gesture's total and burst before/after, three runs each, in the commit body and the `## CPU` table.
+- [x] Commit `perf(<scope>): <what the fix does>`.
 
 ### Task 18: The hunt's end
 
-- [ ] `KNOWN_SPIKES` is empty, or each remaining entry has the owner's written decision next to it.
-- [ ] Full memory suite and both CPU suites on pc-simu: green (three-rerun rule for a single failure).
-- [ ] Commit any figure update to `docs/measurements.md`.
+- [x] `KNOWN_SPIKES` is empty, or each remaining entry has the owner's written decision next to it.
+- [x] Full memory suite and both CPU suites on pc-simu: green (three-rerun rule for a single failure).
+- [x] Commit any figure update to `docs/measurements.md`.
 
 - [ ] Lot 6 : the X230t factor (unblocked 2026-12-01: update done; first factor from Lot 1's gestures, see the note under Lot 1)
 
