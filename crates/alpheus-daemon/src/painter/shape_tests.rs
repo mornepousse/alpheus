@@ -141,17 +141,15 @@ fn islands_cell_backgrounds_stay_inside_their_block() {
     let mut grid = Grid::empty(COLUMNS);
     grid.write(2, 4, " ", Style::ACTIVE);
     let mut p = fonts();
-    for (style, outside) in [(BarStyle::Islands, CLEAR)] {
-        let mut roles = roles;
-        roles.bar_bg = Rgb(0x13, 0x13, 0x1a); // × 0.8, premultiplied: (0x0f, 0x0f, 0x15, 0xcc)
-        for scale in [1, 2] {
-            let bg = background(style, 0.8, ModuleColors::Icons, &groups);
-            let s = Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT);
-            let top = blocks::ISLAND_INSET * s.e;
-            assert_eq!(s.at(s.mid(2), s.h / 2), opaque(roles.accent_container), "{style:?} scale {scale}: the active cell");
-            assert_eq!(s.at(s.mid(2), top - 1), outside, "{style:?} scale {scale}: not above its block");
-            assert_eq!(s.at(s.mid(2), s.h - top), outside, "{style:?} scale {scale}: nor below it");
-        }
+    let mut roles = roles;
+    roles.bar_bg = Rgb(0x13, 0x13, 0x1a); // × 0.8, premultiplied: (0x0f, 0x0f, 0x15, 0xcc)
+    for scale in [1, 2] {
+        let bg = background(BarStyle::Islands, 0.8, ModuleColors::Icons, &groups);
+        let s = Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT);
+        let top = blocks::ISLAND_INSET * s.e;
+        assert_eq!(s.at(s.mid(2), s.h / 2), opaque(roles.accent_container), "scale {scale}: the active cell");
+        assert_eq!(s.at(s.mid(2), top - 1), CLEAR, "scale {scale}: not above its block");
+        assert_eq!(s.at(s.mid(2), s.h - top), CLEAR, "scale {scale}: nor below it");
     }
 }
 
@@ -850,11 +848,12 @@ fn every_claimed_opaque_px_is_painted_opaque() {
     grid.write(0, 1, "█", Style::NORMAL);
     let mut p = fonts();
     let mut rects = Vec::new();
-    let styles = [BarStyle::Flat, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Underline];
+    use BarStyle as S;
+    let styles = [S::Flat, S::Islands, S::Powerline, S::Floating, S::Underline, S::Gradient, S::Stripe, S::Fade, S::Raised];
     for style in styles {
         for mc in [ModuleColors::Icons, ModuleColors::Pills] {
             for scale in [1, 2] {
-                let rows = if style == BarStyle::Floating { FLOATING } else { DEFAULT_HEIGHT };
+                let rows = crate::placement::Placement::for_style(style, DEFAULT_HEIGHT).surface_height;
                 let s = Painted::new(&mut p, &grid, &roles, &background(style, 0.8, mc, &groups), scale, rows);
                 let geometry = BarGeometry { width: s.w / s.e, height: DEFAULT_HEIGHT, advance: s.advance, scale };
                 opaque_rects(style, &groups, &geometry, &mut rects);
