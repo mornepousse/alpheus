@@ -70,7 +70,7 @@ cares about, never on the 23 names. Each part is drawn once, in its own painter 
 - [x] Lot 1 : foundations (enum, parts, routing)
 - [x] Lot 2 : powerline, powerline-round, underline
 - [x] Lot 3 : ghost, gradient, stripe, fade, raised
-- [ ] Lot 4 : halo, capsules, wells, rails, brackets
+- [x] Lot 4 : halo, capsules, wells, rails, brackets
 - [ ] Lot 5 : chips, dots, dividers (+ hover)
 - [ ] Lot 6 : float-islands, wings, tab, notch
 - [ ] Lot 7 : docs, renders, measurements
@@ -504,3 +504,8 @@ unattended night run. Each says what was chosen and why; all are reversible.)
   (`shape_tests.rs:853`); unroll the one-element loop at `shape_tests.rs:144`; the Theme tab
   preview draws pills for every band style while the daemon only does for Floating
   (`ui/appearance.rs:345-352`): align the preview on `blocks::pills`' table.
+- Lot 4 done (33288034..92f8400d), reviewed and approved, one fix round (halo glow takes no
+  input; tiny surfaces saturate; stroke contrast test reads painted ink). Halo plumbs a
+  `band_inset` (4) through placement, painter, columns, pointer (`bar_pointer.rs`) and popup
+  anchors. For Lot 7: add a headless test comparing halo and floating (a window's y from
+  `get_tree`, and the calendar popup's rectangle after a click on the clock: both equal).
