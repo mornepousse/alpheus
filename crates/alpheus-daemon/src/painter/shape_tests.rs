@@ -458,6 +458,81 @@ fn powerline_arrows_are_one_cell_anti_aliased_triangles_in_their_blocks_colour()
     }
 }
 
+/// Four blocks, two a side with one free joint cell between them (cells 2 and 9); the split is 6.
+/// Fills alternate `pill_bg`, `raised`, `pill_bg`, `raised` from the workspaces.
+fn joined_groups() -> Vec<Group> {
+    vec![
+        group(GroupKind::Workspaces, 0, 2, None),
+        group(GroupKind::Title, 3, 5, None),
+        group(GroupKind::Status, 7, 9, None),
+        group(GroupKind::Clock, 10, 12, None),
+    ]
+}
+
+/// Two blocks of one side show no `bar_bg` between them: at the top row, where the arrow covers
+/// nothing, the joint cell holds the next block's fill (the left side's second block, the right
+/// side's first from the centre).
+#[test]
+fn powerline_joins_show_no_bar_between_blocks() {
+    let roles = Roles::default();
+    let groups = joined_groups();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let bg = background(BarStyle::Powerline, 0.8, ModuleColors::Icons, &groups);
+        let s = Painted::new(&mut p, &split_grid(6), &roles, &bg, scale, DEFAULT_HEIGHT);
+        for (cell, next) in [(2, roles.raised), (9, roles.pill_bg)] {
+            // The arrow covers the top row only near its base: the cell's far column is clear of it
+            // on the left, its near one on the right.
+            let clear = if cell < 6 { s.edge(cell + 1) - 1 } else { s.edge(cell) };
+            assert_eq!(s.at(clear, 0), opaque(next), "scale {scale}: joint {cell}, top row in the next block's fill");
+            for x in s.edge(cell)..s.edge(cell + 1) {
+                for y in 0..s.h {
+                    assert_ne!(s.at(x, y), opaque(roles.bar_bg), "scale {scale}: joint {cell}, ({x}, {y}): no bar between blocks");
+                }
+            }
+        }
+    }
+}
+
+/// The arrow's tip reaches the joint cell's far edge, drawn over the next block: its pixel there
+/// is a blend nearer the arrow's fill than the next block's, never the next fill alone.
+#[test]
+fn powerline_arrow_tip_is_whole() {
+    let roles = Roles::default();
+    let groups = joined_groups();
+    let mut p = fonts();
+    let dist = |a: [u8; 4], b: [u8; 4]| (0..3).map(|i| i32::from(a[i]).abs_diff(i32::from(b[i]))).sum::<u32>();
+    for scale in [1, 2] {
+        let bg = background(BarStyle::Powerline, 0.8, ModuleColors::Icons, &groups);
+        let s = Painted::new(&mut p, &split_grid(6), &roles, &bg, scale, DEFAULT_HEIGHT);
+        let y = s.h / 2;
+        for (cell, x, from, next) in [(2, s.edge(3) - 1, roles.pill_bg, roles.raised), (9, s.edge(9), roles.raised, roles.pill_bg)] {
+            let tip = s.at(x, y);
+            assert_ne!(tip, opaque(next), "scale {scale}: joint {cell}: the tip is not cut by the next block");
+            assert!(dist(tip, opaque(from)) < dist(tip, opaque(next)), "scale {scale}: joint {cell}: the tip is the arrow's, got {tip:?}");
+        }
+    }
+}
+
+/// Left blocks' arrows point right (wide at their base, narrowing toward the next block), right
+/// blocks' point left: near the top row the arrow's fill is present at its base column and gone
+/// at its tip column.
+#[test]
+fn powerline_arrows_point_to_the_centre() {
+    let roles = Roles::default();
+    let groups = joined_groups();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let bg = background(BarStyle::Powerline, 0.8, ModuleColors::Icons, &groups);
+        let s = Painted::new(&mut p, &split_grid(6), &roles, &bg, scale, DEFAULT_HEIGHT);
+        let y = 3 * scale as u32;
+        assert_eq!(s.at(s.edge(2), y), opaque(roles.pill_bg), "scale {scale}: left joint, base column in the workspaces' fill");
+        assert_eq!(s.at(s.edge(3) - 1, y), opaque(roles.raised), "scale {scale}: left joint, tip column back to the next block");
+        assert_eq!(s.at(s.edge(10) - 1, y), opaque(roles.raised), "scale {scale}: right joint, base column in the clock's fill");
+        assert_eq!(s.at(s.edge(9), y), opaque(roles.pill_bg), "scale {scale}: right joint, tip column back to the next block");
+    }
+}
+
 /// 2026-10-08: the workspaces block is on `pill_bg` wherever it sits, the active workspace
 /// keeps its accent fill on it, and every block differs from its neighbours, those before the
 /// workspaces included (the launcher on the left).
