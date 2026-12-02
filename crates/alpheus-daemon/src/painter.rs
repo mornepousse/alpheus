@@ -26,6 +26,8 @@
 
 pub(crate) mod blocks;
 pub(crate) mod floating;
+#[cfg(test)]
+mod join_tests;
 mod powerline;
 mod roundcaps;
 #[cfg(test)]
@@ -529,8 +531,7 @@ impl Pieces for Fonts {
             let holds = |g: &&Group| usize::from(g.start) <= col && col < usize::from(g.end);
             let mut ink = color(roles, base, style.bg);
             let block = match clip {
-                Clip::None => None,
-                Clip::Underline => None,
+                Clip::None | Clip::Underline => None,
                 Clip::Blocks(bg) => match bg.groups.iter().enumerate().find(|(_, g)| holds(g)) {
                     Some((i, g)) => {
                         let otherwise = if matches!(bg.style.parts().decoration, Decoration::Arrows | Decoration::RoundCaps) {

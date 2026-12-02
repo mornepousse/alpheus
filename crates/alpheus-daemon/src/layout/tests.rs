@@ -931,15 +931,13 @@ fn the_displays_row_draws_nothing() {
 
 #[test]
 fn flat_separates_with_a_dim_dot() {
-    for style in [BarStyle::Flat] {
-        let g = styled(bar(), style).grid("HDMI-A-1", 100);
-        let (t, st): (Vec<char>, Vec<char>) = (g.text().chars().collect(), g.styles().chars().collect());
-        // The launcher button is one cell after the margin; the separator follows it.
-        let at = 2;
-        assert_eq!(t[at..at + 5].iter().collect::<String>(), "  \u{b7}  ", "{style:?}: {}", g.text());
-        assert_eq!(st[at..at + 5].iter().collect::<String>(), "mmmmm", "{style:?}");
-        assert!(!g.text().contains('\u{2502}'), "no full-height bar left");
-    }
+    let g = styled(bar(), BarStyle::Flat).grid("HDMI-A-1", 100);
+    let (t, st): (Vec<char>, Vec<char>) = (g.text().chars().collect(), g.styles().chars().collect());
+    // The launcher button is one cell after the margin; the separator follows it.
+    let at = 2;
+    assert_eq!(t[at..at + 5].iter().collect::<String>(), "  \u{b7}  ", "flat: {}", g.text());
+    assert_eq!(st[at..at + 5].iter().collect::<String>(), "mmmmm", "flat");
+    assert!(!g.text().contains('\u{2502}'), "no full-height bar left");
     let t = styled(bar(), BarStyle::Islands).grid("HDMI-A-1", 100).text();
     assert!(!t.contains("  \u{b7}  "), "no separator under islands: {t}");
 }
