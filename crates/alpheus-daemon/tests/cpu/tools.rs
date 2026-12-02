@@ -28,7 +28,7 @@ fn super_x_panel_open_cpu() {
     assert!(wait.is_some(), "{:?}", d.log());
     std::thread::sleep(Duration::from_millis(700));
     let g = sampler.stop();
-    assert!(d.count("tools: states read (") >= 1, "the states were not read within the window: {:?}", d.log());
+    assert_eq!(d.count("tools: states read ("), 1, "the states were not read within the window: {:?}", d.log());
     report("Super+X panel open", &g, wait);
     check("Super+X panel open", &g, SUPER_X_OPEN_CPU_MAX);
 
