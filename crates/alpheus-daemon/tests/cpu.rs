@@ -118,6 +118,8 @@ mod displays;
 mod launcher;
 #[path = "cpu/notifications.rs"]
 mod notifications;
+#[path = "cpu/outside.rs"]
+mod outside;
 #[path = "cpu/quick.rs"]
 mod quick;
 #[path = "cpu/sound.rs"]
