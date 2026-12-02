@@ -1226,3 +1226,13 @@ pc-simu, release, three runs each, back to back (base b384f5cc in its own target
 
 Two causes. SCTK builds a keyboard's data, and parses the locale's Compose table, before it checks that the seat has a keyboard: a seat without one parsed the table at every launcher open and refused (`overlay::keyboard_with_repeat` now asks the seat first). With a keyboard, `launcher_close` released it at every close, so the table was parsed at every open; the launcher's close now keeps it bound (a popup or a capture that closes later still releases it, and a launcher panic too).
 Cost: at rest with a keyboard on the seat after one cycle, PSS 10,690-10,842 KB on base against 10,794-10,826 (medians 10,706 and 10,822, +116 KB), anonymous 1,324-1,476 KB against 1,428-1,460 (+116 KB): the parsed table, resident once a launcher has opened. A daemon whose launcher is never opened keeps nothing; a popup's close releases it again. Wake-ups at rest: `at_rest_no_wakeups_with_the_launcher_keyboard_kept`. The typing gestures bring their own virtual keyboard (`wtype`), which the seat announces and removes: their bind is not a re-open and is not changed.
+
+### Task 17, finding 2: the font inventory filtered by file name (2026-12-02)
+
+pc-simu, release, three runs each, back to back against b384f5cc (its own target directory), medians. `fontdb` parsed every file of the font directory (100 files) to keep four faces; the files whose name starts with a wanted family (`DejaVuSansMono*`, `JetBrainsMonoNerdFont*`) are now the only ones parsed, and the whole directory is read when that does not find every family (a file not named after its family, a family that is not there).
+
+| Gesture | Base | Fix |
+|---|---|---|
+| Daemon start, 3 outputs | 8.4 (8.3-8.4) total, burst 7.6 (7.5-8.1) | 4.9 (4.9-5.2) total, burst 3.9 (3.8-4.5) |
+
+The start leaves `KNOWN_SPIKES` (empty now); its budget falls from 29 to 25 ms (2 x 4.9 ms or +20 ms). RAM: the inventory holds four faces' metadata, not a hundred, for the length of `from_dir`; not raised.

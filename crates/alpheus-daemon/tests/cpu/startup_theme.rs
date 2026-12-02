@@ -1,7 +1,7 @@
 use super::*;
 
 /// Total CPU of the start.
-const STARTUP_CPU_MAX: Duration = Duration::from_millis(29); // median 8.5 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const STARTUP_CPU_MAX: Duration = Duration::from_millis(25); // median 4.9 ms of three runs on pc-simu (2026-12-02), twice it or +20 ms: catches a doubling, not noise
 
 /// Total CPU of one theme change on three bars.
 const THEME_CPU_MAX: Duration = Duration::from_millis(21); // median 0.3 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise

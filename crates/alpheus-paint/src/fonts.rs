@@ -188,6 +188,42 @@ fn useful_faces(inventory: &fontdb::Database, family: &str) -> Vec<fontdb::FaceI
         .collect()
 }
 
+/// A family's name for comparing with a file's: lower case, letters and digits only
+/// ("JetBrainsMono Nerd Font" and `JetBrainsMonoNerdFont-Bold.ttf` start alike).
+fn name_key(s: &str) -> String {
+    s.chars().filter(char::is_ascii_alphanumeric).map(|c| c.to_ascii_lowercase()).collect()
+}
+
+/// The font files under `dir` (subdirectories too, symlinks followed) whose name starts with one of
+/// `families`' (`name_key`): the only ones worth parsing for them. Opens nothing but the directories.
+fn named_font_files(dir: &Path, families: &[&str]) -> Vec<PathBuf> {
+    fn walk(dir: &Path, keys: &[String], depth: u8, found: &mut Vec<PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else { return };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let Ok(meta) = std::fs::metadata(&path) else { continue };
+            if meta.is_dir() {
+                if depth > 0 {
+                    walk(&path, keys, depth - 1, found);
+                }
+                continue;
+            }
+            let font = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| ["ttf", "ttc", "otf", "otc"].contains(&e.to_ascii_lowercase().as_str()));
+            let key = name_key(&entry.file_name().to_string_lossy());
+            if meta.is_file() && font && keys.iter().any(|k| key.starts_with(k.as_str())) {
+                found.push(path);
+            }
+        }
+    }
+    let keys: Vec<String> = families.iter().map(|f| name_key(f)).collect();
+    let mut found = Vec::new();
+    walk(dir, &keys, 4, &mut found);
+    found
+}
+
 impl Fonts {
     pub fn load(font: &FontConfig, height: u32) -> Result<(Fonts, Option<String>), String> {
         let directory = std::env::var_os("ALPHEUS_POLICES")
@@ -201,10 +237,20 @@ impl Fonts {
         // 1. Inventory (metadata only, discarded afterwards): the package's
         //    directory, then the system fonts if a family is missing from it.
         let mut inventory = fontdb::Database::new();
-        if let Some(d) = directory {
-            inventory.load_fonts_dir(d);
-        }
         let wanted = std::iter::once(&font.family).chain(&font.fallback);
+        if let Some(d) = directory {
+            // Parsing a face is the cost: only the files named after a wanted family are parsed, and
+            // the whole directory when that does not find every family (a file not named after its
+            // family, a family that is not there).
+            let families: Vec<&str> = wanted.clone().map(String::as_str).collect();
+            for file in named_font_files(d, &families) {
+                let _ = inventory.load_font_file(file);
+            }
+            if wanted.clone().any(|f| no_upright_face(&inventory, f)) {
+                inventory = fontdb::Database::new();
+                inventory.load_fonts_dir(d);
+            }
+        }
         if wanted.clone().any(|f| no_upright_face(&inventory, f)) {
             inventory.load_system_fonts();
         }
@@ -425,5 +471,66 @@ impl Fonts {
                 }
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn dir_with(name: &str, files: &[&str]) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("alpheus-fonts-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        for f in files {
+            std::fs::write(dir.join(f), b"").unwrap();
+        }
+        dir
+    }
+
+    fn names(dir: &Path, families: &[&str]) -> Vec<String> {
+        let mut found: Vec<String> =
+            named_font_files(dir, families).iter().map(|p| p.strip_prefix(dir).unwrap().display().to_string()).collect();
+        found.sort();
+        found
+    }
+
+    #[test]
+    fn only_the_files_named_after_a_wanted_family_are_candidates() {
+        let dir = dir_with(
+            "named",
+            &[
+                "DejaVuSansMono.ttf",
+                "DejaVuSansMono-Bold.TTF",
+                "DejaVuSans.ttf",
+                "JetBrainsMonoNerdFontMono-Regular.ttf",
+                "JetBrainsMonoNLNerdFont-Bold.ttf",
+                "dejavu sans mono-oblique.otf",
+                "DejaVuSansMono.txt",
+                "sub/DejaVuSansMono-Nested.ttf",
+            ],
+        );
+        let found = names(&dir, &["DejaVu Sans Mono", "JetBrainsMono Nerd Font Mono"]);
+        std::fs::remove_dir_all(&dir).unwrap();
+        // Case, spaces and punctuation of the family are ignored; the extension must be a font's;
+        // a subdirectory is searched; `DejaVuSans.ttf` is another family and `...NL...` another file.
+        assert_eq!(
+            found,
+            [
+                "DejaVuSansMono-Bold.TTF",
+                "DejaVuSansMono.ttf",
+                "JetBrainsMonoNerdFontMono-Regular.ttf",
+                "dejavu sans mono-oblique.otf",
+                "sub/DejaVuSansMono-Nested.ttf"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_directory_with_no_candidate_gives_none_so_the_caller_scans_everything() {
+        let dir = dir_with("none", &["Unrelated-Regular.ttf", "Other.otf"]);
+        let found = names(&dir, &["DejaVu Sans Mono"]);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(found.is_empty(), "{found:?}");
     }
 }
