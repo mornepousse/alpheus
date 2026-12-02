@@ -71,7 +71,7 @@ cares about, never on the 23 names. Each part is drawn once, in its own painter 
 - [x] Lot 2 : powerline, powerline-round, underline
 - [x] Lot 3 : ghost, gradient, stripe, fade, raised
 - [x] Lot 4 : halo, capsules, wells, rails, brackets
-- [ ] Lot 5 : chips, dots, dividers (+ hover)
+- [x] Lot 5 : chips, dots, dividers (+ hover)
 - [ ] Lot 6 : float-islands, wings, tab, notch
 - [ ] Lot 7 : docs, renders, measurements
 
@@ -509,3 +509,9 @@ unattended night run. Each says what was chosen and why; all are reversible.)
   `band_inset` (4) through placement, painter, columns, pointer (`bar_pointer.rs`) and popup
   anchors. For Lot 7: add a headless test comparing halo and floating (a window's y from
   `get_tree`, and the calendar popup's rectangle after a click on the clock: both equal).
+- Lot 5 done (f43fe8ef..2466012b), reviewed and approved. Icon cell = first private-use glyph
+  of a group; chips stay `pill_bg` under pills; dots' disc has an even diameter; hover keeps
+  `(output, first cell)` on `Bar.hover`. Minors carried to Lot 6: `bar_pointer.rs:80-85` reads the
+  groups from `surfaces[i].last`, which it clears itself: take them from `bar.grid(...)` (or leave
+  the slot when `last` is None) so a failed draw does not toggle repaints; comment at
+  `state.rs:196` on the stale-start-column limit; `dots_replace_the_icon`: plain `assert_ne!`.
