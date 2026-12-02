@@ -26,7 +26,7 @@ use alpheus_paint::pixels::{fill_rect, premultiplied};
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Background<'a> {
     pub style: BarStyle,
-    /// `translucent`'s bar alpha, 0.3..=1.0 (theme.toml's `opacity`).
+    /// `ghost`'s veil alpha scale, 0.3..=1.0 (theme.toml's `opacity`).
     pub opacity: f32,
     pub module_colors: ModuleColors,
     /// The grid's blocks (`Grid::groups`).
@@ -75,9 +75,11 @@ impl BarGeometry {
 pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, out: &mut Vec<Rect>) {
     out.clear();
     let parts = style.parts();
-    // `ghost` is a band by its parts but drawn as blocks on its translucent bar.
-    let shape = if parts.surface == Surface::Ghost { Shape::Islands } else { parts.shape };
-    match shape {
+    // `ghost` is a translucent veil: the compositor blends it, so no pixel of it is opaque.
+    if parts.surface == Surface::Ghost {
+        return;
+    }
+    match parts.shape {
         Shape::Full => {
             out.push(Rect { x: 0, y: 0, width: geometry.width as i32, height: geometry.height as i32 });
         }
@@ -242,18 +244,16 @@ mod tests {
         assert_eq!(out, [Rect { x: 0, y: 6, width: 12, height: 10 }], "a bar too narrow for its radius: what is left");
     }
 
-    /// Islands and translucent claim their blocks, inset, without the rounded corners; in
+    /// Islands claim their blocks, inset, without the rounded corners; in
     /// logical px at every scale; nothing without a block.
     #[test]
-    fn islands_and_translucent_claim_their_blocks_without_the_corners() {
+    fn islands_claim_their_blocks_without_the_corners() {
         let groups = [Group { kind: GroupKind::Clock, start: 10, end: 20, hue: None }];
         // Cells 10..20 at 8 px: x 80..160; rows 2..20; radius 8.
         let want = [Rect { x: 88, y: 2, width: 64, height: 18 }, Rect { x: 80, y: 10, width: 80, height: 2 }];
         let mut out = Vec::new();
-        for style in [BarStyle::Islands, BarStyle::Ghost] {
-            opaque_rects(style, &groups, &BarGeometry { width: 1280, height: 22, advance: 8.0, scale: 1 }, &mut out);
-            assert_eq!(out, want, "{style:?}");
-        }
+        opaque_rects(BarStyle::Islands, &groups, &BarGeometry { width: 1280, height: 22, advance: 8.0, scale: 1 }, &mut out);
+        assert_eq!(out, want);
         opaque_rects(BarStyle::Islands, &groups, &BarGeometry { width: 640, height: 22, advance: 16.0, scale: 2 }, &mut out);
         assert_eq!(out, want, "logical px at scale 2");
         opaque_rects(BarStyle::Islands, &[], &GEOMETRY, &mut out);
@@ -263,6 +263,18 @@ mod tests {
         opaque_rects(BarStyle::Islands, &narrow, &BarGeometry { width: 1280, height: 22, advance: 8.0, scale: 1 }, &mut out);
         // Cells 10..12: x 80..96, radius min(8, 16 / 2, 18 / 2) = 8: no straight top edge left.
         assert_eq!(out, [Rect { x: 80, y: 10, width: 16, height: 2 }]);
+    }
+
+    /// Ghost is a veil over the wallpaper: no opaque pixel, whatever it holds.
+    #[test]
+    fn ghost_claims_no_opaque_region() {
+        let groups = [Group { kind: GroupKind::Clock, start: 10, end: 20, hue: None }];
+        let mut out = vec![Rect { x: 1, y: 1, width: 1, height: 1 }];
+        for scale in [1, 2] {
+            let geometry = BarGeometry { width: 1280, height: 22, advance: 8.0 * scale as f32, scale };
+            opaque_rects(BarStyle::Ghost, &groups, &geometry, &mut out);
+            assert_eq!(out, [], "scale {scale}");
+        }
     }
 
     /// `opaque_rects` reuses `out`: no allocation per frame once it held a bar's rects.

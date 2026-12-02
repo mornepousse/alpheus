@@ -312,14 +312,15 @@ fn islands_previews_rounded_blocks_with_transparent_gaps() {
 }
 
 #[test]
-fn translucent_previews_the_blocks_on_the_bar_colour() {
-    let a = styled("prev-translucent", "translucent", "icons");
+fn ghost_previews_the_floating_band() {
+    let (ghost, floating) = (styled("prev-ghost", "ghost", "icons"), styled("prev-ghost-floating", "floating", "icons"));
+    let (g, f) = (buffer(&ghost), buffer(&floating));
     let p = preset("tokyo-night").unwrap().dark;
-    let b = buffer(&a);
-    let n = find(&b, 4, "n");
-    assert_eq!(b[(n, 4)].bg, rgb(p.pill_bg));
-    assert_eq!((b[(n - 1, 4)].fg, b[(n - 1, 4)].bg), (rgb(p.pill_bg), rgb(p.bar_bg)), "the end over bar_bg");
-    assert_eq!(b[(n - 2, 4)].bg, rgb(p.bar_bg), "the gap is the bar (cells cannot blend)");
+    let n = find(&g, 4, "n");
+    assert_eq!(g[(n, 4)].bg, rgb(p.bar_bg), "no block: the text is on the band");
+    for x in 33..100 {
+        assert_eq!(g[(x, 4)], f[(x, 4)], "column {x}: ghost's preview is floating's");
+    }
 }
 
 #[test]
@@ -415,19 +416,19 @@ fn underline_previews_a_rule_under_the_active_workspace_and_the_hued_blocks() {
 }
 
 /// A workspace visible on another output ("2"), as the bar paints it: `raised` on
-/// a `pill_bg` block (islands, translucent, powerline, underline, and islands under pills: the
-/// workspaces have no hue), `pill_bg` on the bar itself (floating); its padding stays the block's.
+/// a `pill_bg` block (islands, powerline, underline, and islands under pills: the
+/// workspaces have no hue), `pill_bg` on the bar itself (floating, ghost); its padding stays the block's.
 #[test]
 fn a_visible_workspace_is_raised_on_a_pill_bg_block() {
     let p = preset("tokyo-night").unwrap().dark;
     assert_ne!(p.raised, p.pill_bg, "the test bites only if the two differ");
     let cases = [
         ("islands", "icons", p.raised, p.pill_bg),
-        ("translucent", "icons", p.raised, p.pill_bg),
         ("powerline", "icons", p.raised, p.pill_bg),
         ("underline", "icons", p.raised, p.pill_bg),
         ("islands", "pills", p.raised, p.pill_bg),
         ("floating", "icons", p.pill_bg, p.bar_bg),
+        ("ghost", "icons", p.pill_bg, p.bar_bg),
     ];
     for (style, colors, want, block) in cases {
         let a = styled(&format!("prev-visible-{style}-{colors}"), style, colors);
@@ -476,7 +477,7 @@ fn under_flat_pills_previews_like_full() {
 
 #[test]
 fn every_style_preview_matches_its_snapshot() {
-    for style in ["flat", "islands", "powerline", "floating", "underline", "translucent"] {
+    for style in ["flat", "islands", "powerline", "floating", "underline", "ghost"] {
         let a = styled(&format!("snap-{style}"), style, "icons");
         let rows = draw(&a, 100, 24).0;
         let preview: Vec<String> = rows[3..=5].iter().map(|r| r.chars().skip(33).take(54).collect()).collect();
@@ -498,7 +499,7 @@ fn buffer_w(app: &App, w: u16) -> Buffer {
 /// block style. The title gives way, never the modules the preview is there to show.
 #[test]
 fn at_80_columns_every_block_style_keeps_its_modules_and_clock() {
-    for style in ["islands", "powerline", "floating", "underline", "translucent"] {
+    for style in ["islands", "powerline", "floating", "underline", "ghost"] {
         let a = styled(&format!("80-{style}"), style, "pills");
         let b = buffer_w(&a, 80);
         let row: String = (33..80).map(|x| b[(x, 4)].symbol().to_string()).collect();

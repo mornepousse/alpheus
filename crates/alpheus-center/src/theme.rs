@@ -59,7 +59,7 @@ pub struct Theme {
 /// How controls are cut, from theme.toml's `style`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Shape {
-    /// flat, translucent: square fills.
+    /// flat: square fills.
     #[default]
     Flat,
     /// islands: round caps, rounded frames.

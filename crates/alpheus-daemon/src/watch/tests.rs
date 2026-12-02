@@ -30,23 +30,27 @@ fn a_reload_restyles_on_a_new_style_opacity_or_module_colours() {
     assert_eq!((c.repaint, c.placement, c.note.as_str()), (true, false, ", style islands"));
     let c = shape_change(&flat, &shaped(BarStyle::Flat, 0.8, ModuleColors::Pills));
     assert_eq!((c.repaint, c.placement, c.note.as_str()), (true, false, ", module colours pills"));
-    let translucent = shaped(BarStyle::Ghost, 0.8, ModuleColors::Icons);
-    let c = shape_change(&translucent, &shaped(BarStyle::Ghost, 0.5, ModuleColors::Icons));
+    let ghost = shaped(BarStyle::Ghost, 0.8, ModuleColors::Icons);
+    let c = shape_change(&ghost, &shaped(BarStyle::Ghost, 0.5, ModuleColors::Icons));
     assert_eq!((c.repaint, c.placement, c.note.as_str()), (true, false, ", opacity 0.5"));
     let c = shape_change(&flat, &shaped(BarStyle::Flat, 0.5, ModuleColors::Icons));
-    assert_eq!((c.repaint, c.note.as_str()), (false, ""), "outside translucent the opacity changes no pixel");
+    assert_eq!((c.repaint, c.note.as_str()), (false, ""), "outside ghost the opacity changes no pixel");
     let c = shape_change(&flat, &shaped(BarStyle::Ghost, 0.5, ModuleColors::Full));
     assert_eq!(c.note, ", module colours full, style ghost, opacity 0.5", "every change, in a fixed order");
 }
 
 #[test]
-fn only_a_switch_to_or_from_floating_reconfigures_the_surfaces() {
+fn only_a_switch_to_or_from_a_floating_placement_reconfigures_the_surfaces() {
     use BarStyle::*;
     let s = |style| shaped(style, 0.8, ModuleColors::Icons);
     assert!(shape_change(&s(Flat), &s(Floating)).placement, "flat -> floating");
     assert!(shape_change(&s(Floating), &s(Islands)).placement, "floating -> islands");
-    for (a, b) in [(Flat, Islands), (Islands, Powerline), (Underline, Ghost), (Ghost, Flat), (Floating, Floating)] {
+    for (a, b) in [(Flat, Islands), (Islands, Powerline), (Floating, Floating), (Floating, Ghost), (Gradient, Stripe)] {
         assert!(!shape_change(&s(a), &s(b)).placement, "{a:?} -> {b:?} keeps the placement");
+    }
+    // Ghost floats.
+    for (a, b) in [(Underline, Ghost), (Ghost, Flat)] {
+        assert!(shape_change(&s(a), &s(b)).placement, "{a:?} -> {b:?} changes the placement");
     }
 }
 

@@ -58,7 +58,7 @@ fn every_style_paints_at_scale_two_inside_its_band() {
 fn pills_applies_where_the_spec_says() {
     let groups = two_blocks(None);
     for style in BarStyle::ALL {
-        // floating and ghost keep their pills from before the parts.
+        // floating keeps its pills from before the parts.
         let want = matches!(
             style,
             BarStyle::Islands
@@ -69,7 +69,6 @@ fn pills_applies_where_the_spec_says() {
                 | BarStyle::Brackets
                 | BarStyle::Powerline
                 | BarStyle::Floating
-                | BarStyle::Ghost
         );
         assert_eq!(blocks::pills(&background(style, 0.8, ModuleColors::Pills, &groups)), want, "{style:?}");
         assert!(!blocks::pills(&background(style, 0.8, ModuleColors::Icons, &groups)), "{style:?} without pills");

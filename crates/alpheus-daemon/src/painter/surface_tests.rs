@@ -1,0 +1,134 @@
+//! Pixel tests of the band surfaces of lot 3: `ghost`
+//! (`surfaces.rs`), at scales 1 and 2. The helpers are `shape_tests`'.
+
+use super::shape_tests::{COLUMNS, Painted, background, fonts, opaque, two_blocks};
+use super::*;
+use crate::config::DEFAULT_HEIGHT;
+use crate::grid::Grid;
+use crate::placement::Placement;
+use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_common::theme::{Rgb, Roles};
+
+/// `style`'s empty bar painted at `scale` on the surface its placement gives it.
+fn bar(p: &mut Fonts, style: BarStyle, opacity: f32, roles: &Roles, scale: i32) -> Painted {
+    let groups = two_blocks(None);
+    let bg = background(style, opacity, ModuleColors::Icons, &groups);
+    let rows = Placement::for_style(style, DEFAULT_HEIGHT).surface_height;
+    Painted::new(p, &Grid::empty(COLUMNS), roles, &bg, scale, rows)
+}
+
+/// The band's rows and the corner radius, physical px.
+fn band_and_radius(s: &Painted) -> (u32, u32) {
+    (DEFAULT_HEIGHT * s.e, 10 * s.e)
+}
+
+/// The veil is `bar_bg` at half of `opacity`, premultiplied.
+#[test]
+fn ghost_veil_follows_opacity() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        for (opacity, alpha) in [(0.3, 38u8), (0.8, 102), (1.0, 128)] {
+            let s = bar(&mut p, BarStyle::Ghost, opacity, &roles, scale);
+            let (band, _) = band_and_radius(&s);
+            let px = s.at(s.w / 2, band / 2);
+            assert_eq!(px, premultiplied_rgba(roles.bar_bg, alpha), "scale {scale}, opacity {opacity}");
+        }
+    }
+}
+
+/// The veil's alpha is half the opacity, rounded; a value that is not a number counts as opaque,
+/// and an excess is clamped: never a transparent bar from a bad value.
+#[test]
+fn the_veil_alpha_is_half_the_opacity_clamped() {
+    assert_eq!(surfaces::veil_alpha(0.8), 102);
+    assert_eq!(surfaces::veil_alpha(1.0), 128, "round(127.5)");
+    assert_eq!(surfaces::veil_alpha(0.0), 0);
+    assert_eq!(surfaces::veil_alpha(7.0), 128, "clamped");
+    assert_eq!(surfaces::veil_alpha(f32::NAN), 128, "as opacity 1.0");
+}
+
+/// `bar_bg` at `alpha`, as `Painted::at` reads it: (r, g, b, a) premultiplied.
+fn premultiplied_rgba(Rgb(r, g, b): Rgb, alpha: u8) -> [u8; 4] {
+    let m = |c: u8| ((u16::from(c) * u16::from(alpha) + 127) / 255) as u8;
+    [m(r), m(g), m(b), alpha]
+}
+
+/// The outline is one logical px of `accent`, opaque, along the four sides between the corners,
+/// and rings the corners; inside it the veil.
+#[test]
+fn ghost_outline_is_accent_and_whole() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = bar(&mut p, BarStyle::Ghost, 0.8, &roles, scale);
+        let (band, r) = band_and_radius(&s);
+        let (x, veil) = (s.w / 2, premultiplied_rgba(roles.bar_bg, 102));
+        for k in 0..s.e {
+            assert_eq!(s.at(x, k), opaque(roles.accent), "scale {scale}: top row {k}");
+            assert_eq!(s.at(x, band - 1 - k), opaque(roles.accent), "scale {scale}: bottom row {k}");
+            assert_eq!(s.at(k, band / 2), opaque(roles.accent), "scale {scale}: left column {k}");
+            assert_eq!(s.at(s.w - 1 - k, band / 2), opaque(roles.accent), "scale {scale}: right column {k}");
+        }
+        assert_eq!(s.at(x, s.e), veil, "scale {scale}: one px only");
+        assert_eq!(s.at(r, 0), opaque(roles.accent), "scale {scale}: the straight stroke starts where the arc ends");
+        assert!(
+            (0..r).any(|i| (1..255).contains(&s.at(i, i)[3]) || s.at(i, i)[..3] == opaque(roles.accent)[..3]),
+            "scale {scale}: the arc is inked"
+        );
+        assert_eq!(s.at(0, 0), [0, 0, 0, 0], "scale {scale}: the very corner stays transparent");
+    }
+}
+
+#[test]
+fn ghost_has_no_shadow() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = bar(&mut p, BarStyle::Ghost, 0.8, &roles, scale);
+        let (band, _) = band_and_radius(&s);
+        assert!(s.h > band, "scale {scale}: floating's surface keeps rows under the band");
+        for y in band..s.h {
+            for x in 0..s.w {
+                assert_eq!(s.at(x, y), [0, 0, 0, 0], "scale {scale}: ({x}, {y})");
+            }
+        }
+    }
+}
+
+/// No glyph pixel is ever erased by a band surface: a full block inks every pixel it inks under
+/// flat, on top of the outline, the stripe and the highlight.
+#[test]
+fn no_glyph_pixel_is_erased_by_the_band_surfaces() {
+    use crate::grid::Style;
+    let roles = Roles { fg: Rgb(0xff, 0x00, 0xff), ..Roles::default() }; // unlike every role the surfaces use
+    let groups = two_blocks(None);
+    let mut grid = Grid::empty(COLUMNS);
+    grid.write(0, 1, "█", Style::NORMAL); // over the left outline and the corner
+    grid.write(5, 6, "█", Style::NORMAL); // over the top and bottom lines, mid-bar
+    let empty = Grid::empty(COLUMNS);
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let flat = background(BarStyle::Flat, 0.8, ModuleColors::Icons, &groups);
+        let (ink, none) = (
+            Painted::new(&mut p, &grid, &roles, &flat, scale, DEFAULT_HEIGHT),
+            Painted::new(&mut p, &empty, &roles, &flat, scale, DEFAULT_HEIGHT),
+        );
+        for style in [BarStyle::Ghost] {
+            let bg = background(style, 0.8, ModuleColors::Icons, &groups);
+            let rows = Placement::for_style(style, DEFAULT_HEIGHT).surface_height;
+            let (with, without) =
+                (Painted::new(&mut p, &grid, &roles, &bg, scale, rows), Painted::new(&mut p, &empty, &roles, &bg, scale, rows));
+            let mut inked = 0;
+            for y in 0..ink.h {
+                for x in (ink.edge(0)..ink.edge(1)).chain(ink.edge(5)..ink.edge(6)) {
+                    if ink.at(x, y) != none.at(x, y) {
+                        inked += 1;
+                        assert_ne!(with.at(x, y), without.at(x, y), "{style:?} scale {scale}: the glyph's pixel ({x}, {y}) erased");
+                    }
+                }
+            }
+            assert!(inked > 0, "{style:?} scale {scale}: the full blocks were drawn");
+        }
+    }
+}

@@ -1,5 +1,5 @@
-//! The block styles' passes (docs/features/themes.md): `islands` and `translucent` (the bar
-//! transparent or `bar_bg` at `opacity`, each group a rounded `pill_bg` block with a 1 px border,
+//! The block styles' passes (docs/features/themes.md): `islands` (the bar
+//! transparent, each group a rounded `pill_bg` block with a 1 px border,
 //! inset 2 px from the bar's top and bottom), the `pills` fill and its text colour, and the
 //! premultiplied pixel helpers the powerline and floating passes share. Every pixel written here
 //! is premultiplied ARGB8888 (wl_shm: B, G, R, A).
@@ -9,7 +9,7 @@ use crate::background::cell_edge;
 use crate::config::ModuleId;
 use crate::grid::{Group, Style, Tint};
 use alpheus_common::theme::contrast::ratio;
-use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape, Surface};
+use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape};
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::masks::{CornerMask, MaskCache};
 use alpheus_paint::pixels::premultiplied;
@@ -48,15 +48,6 @@ pub(crate) fn opaque(c: Rgb) -> Px {
     premultiplied(c, 0xff)
 }
 
-/// `translucent`'s `opacity` as the alpha `background::premultiplied` takes (one
-/// premultiply helper): round(opacity × 255), clamped; a value that is not a number is opaque.
-pub(crate) fn opacity_alpha(opacity: f32) -> u8 {
-    if opacity.is_nan() {
-        return 0xff;
-    }
-    (opacity.clamp(0.0, 1.0) * 255.0).round() as u8
-}
-
 /// `src` with coverage `cov` (0..=255) over `dst`, both premultiplied: a per-channel mix.
 pub(crate) fn over(src: Px, dst: Px, cov: u8) -> Px {
     let k = u32::from(cov);
@@ -90,7 +81,7 @@ pub(crate) fn block_x(g: &Group, advance: f32) -> (u32, u32) {
 }
 
 /// Whether `pills` applies: only under the styles that draw blocks (islands, the two bands,
-/// capsules, wells, chips, brackets, arrows) and floating and ghost, which always did. Elsewhere
+/// capsules, wells, chips, brackets, arrows) and floating, which always did. Elsewhere
 /// the layout gives it `full`'s look, and the painter does nothing more.
 pub(crate) fn pills(bg: &Background) -> bool {
     let parts = bg.style.parts();
@@ -99,7 +90,7 @@ pub(crate) fn pills(bg: &Background) -> bool {
             parts.decoration,
             Decoration::Capsules | Decoration::Wells | Decoration::Chips | Decoration::Brackets | Decoration::Arrows
         );
-    let always = parts.surface == Surface::Ghost || bg.style == BarStyle::Floating;
+    let always = bg.style == BarStyle::Floating;
     bg.module_colors == ModuleColors::Pills && (blocks || always)
 }
 
@@ -229,8 +220,7 @@ pub(crate) fn round_block(
     }
 }
 
-/// Background pass of `islands` (`outside` = `CLEAR`) and `translucent` (`outside` = `bar_bg`
-/// at `opacity`):
+/// Background pass of the split shapes (`outside` = `CLEAR`):
 /// - the whole band `outside`;
 /// - each group a plain block in `pill_bg`, or its hue under pills, in the rows `island_y` gives
 ///   (inset 2 logical px top and bottom).
@@ -246,7 +236,7 @@ pub(crate) fn background(px: &mut [u8], width: u32, height: u32, scale: i32, adv
     }
 }
 
-/// Edges pass of `islands` and `translucent`, over the cell backgrounds and under the glyphs (no
+/// Edges pass of the block shapes (islands, the two bands, ...), over the cell backgrounds and under the glyphs (no
 /// glyph pixel is ever erased): each block's corners rounded to the island radius
 /// (cached mask per radius and scale), and a 1 logical px border in `border_over` its fill.
 #[allow(clippy::too_many_arguments)]
@@ -276,19 +266,6 @@ pub(crate) fn round_islands(
 mod tests {
     use super::*;
     use crate::grid::Hue;
-
-    /// One premultiply helper (`background::premultiplied`, a `u8` alpha); the
-    /// opacity becomes that alpha rounded to nearest.
-    #[test]
-    fn opacity_becomes_an_alpha_rounded_to_nearest() {
-        assert_eq!(opacity_alpha(0.5), 128, "round(127.5)");
-        assert_eq!(opacity_alpha(0.3), 77, "round(76.5)");
-        assert_eq!(opacity_alpha(1.0), 255);
-        assert_eq!(opacity_alpha(0.0), 0);
-        assert_eq!(opacity_alpha(7.0), 255, "clamped");
-        assert_eq!(opacity_alpha(f32::NAN), 255, "never a transparent bar from a bad value");
-        assert_eq!(premultiplied(Rgb(200, 100, 50), opacity_alpha(0.5)), [25, 50, 100, 128], "B, G, R halved");
-    }
 
     #[test]
     fn over_mixes_premultiplied_pixels_by_coverage() {
@@ -328,7 +305,7 @@ mod tests {
         }
     }
 
-    /// Toward a translucent bar (translucent's `outside`): a corner pixel the disc fully covers is
+    /// Toward a translucent `outside` (a half-clear colour): a corner pixel the disc fully covers is
     /// the block's own, never the bar showing through (no corner squares); one beyond the arc is the
     /// bar.
     #[test]

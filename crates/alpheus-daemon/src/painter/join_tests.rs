@@ -5,6 +5,7 @@ use super::shape_tests::{COLUMNS, Painted, background, fonts, group, opaque, spl
 use super::*;
 use crate::config::DEFAULT_HEIGHT;
 use crate::grid::{Grid, Group, GroupKind, Hue, Style};
+use crate::placement::FLOAT_SHADOW;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};
@@ -256,8 +257,8 @@ fn the_glow_fades_upward() {
 }
 
 /// A workspace visible on another output (`Style::SURFACE`, a `Tint::Pill` background) sits on a
-/// `pill_bg` block under islands, translucent and powerline: it is painted `raised`, one step up, never
-/// `pill_bg` on `pill_bg`. Under flat, underline and floating it sits on `bar_bg` and keeps `pill_bg`.
+/// `pill_bg` block under islands and powerline: it is painted `raised`, one step up, never
+/// `pill_bg` on `pill_bg`. Under flat, underline, floating and ghost it sits on `bar_bg` and keeps `pill_bg`.
 #[test]
 fn a_visible_workspace_on_a_pill_bg_block_is_raised() {
     let roles = Roles::default();
@@ -266,7 +267,7 @@ fn a_visible_workspace_on_a_pill_bg_block_is_raised() {
     grid.write(2, 3, " ", Style::SURFACE);
     let mut p = fonts();
     for scale in [1, 2] {
-        for style in [BarStyle::Islands, BarStyle::Ghost, BarStyle::Powerline] {
+        for style in [BarStyle::Islands, BarStyle::Powerline] {
             for mc in [ModuleColors::Icons, ModuleColors::Pills] {
                 let bg = background(style, 0.8, mc, &groups);
                 let s = Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT);
@@ -293,5 +294,9 @@ fn a_visible_workspace_on_a_pill_bg_block_is_raised() {
             assert_eq!(s.at(s.mid(2), y), opaque(roles.pill_bg), "{style:?} scale {scale}: on bar_bg, pill_bg stands out");
             assert_eq!(s.at(s.mid(3), y), opaque(roles.bar_bg), "{style:?} scale {scale}: no block around it");
         }
+        // Ghost is a veil on the same floating band: no block, the workspace stands out as there.
+        let ghost = background(BarStyle::Ghost, 0.8, ModuleColors::Icons, &groups);
+        let s = Painted::new(&mut p, &grid, &roles, &ghost, scale, DEFAULT_HEIGHT + FLOAT_SHADOW);
+        assert_eq!(s.at(s.mid(2), DEFAULT_HEIGHT * s.e / 2), opaque(roles.pill_bg), "ghost scale {scale}: pill_bg stands out");
     }
 }

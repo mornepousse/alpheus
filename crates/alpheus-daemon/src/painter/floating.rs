@@ -1,6 +1,6 @@
 //! The `floating` pass. The surface is the bar's band plus a shadow below it
 //! (`placement::FLOAT_SHADOW`):
-//! - the band is one rounded rectangle on `bar_bg`, radius 10 px, transparent outside its arcs;
+//! - the band is one rounded rectangle on `bar_bg` (or what `surfaces::fill` makes of it), radius 10 px, transparent outside its arcs;
 //! - under pills, each hued block is a rounded hue rectangle inside it, inset as an island
 //!   (`blocks::island_y`, islands radius, no border);
 //! - the shadow is black, its alpha falling from 0.35 to 0 downward, following the bar's rounded
@@ -29,7 +29,7 @@ pub(crate) fn shadow_alpha(k: u32, rows: u32) -> f32 {
 /// Background pass, the band only: opaque `bar_bg`, and under pills each hued block a plain hue
 /// rectangle in the island rows (rounded by `edges`).
 pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
-    fill_px(px, width, band, (0, width), (0, band), opaque(roles.bar_bg));
+    super::surfaces::fill(px, width, band, roles, bg);
     if pills(bg) {
         let rows = island_y(band, scale);
         for g in bg.groups.iter().filter(|g| g.hue.is_some()) {
@@ -67,7 +67,7 @@ pub(crate) fn edges(
     }
     let mask = masks.get(fitted_radius(FLOAT_RADIUS, width, band, scale), scale);
     round_block(px, width, band, (0, width), (0, band), mask, CLEAR, None);
-    shadow(px, width, height, band, mask);
+    shadow(px, width, height, band, mask, super::surfaces::shadow_peak(bg.style.parts().surface));
 }
 
 /// How much of column `x` the bar's bottom row covers: its rounded ends' outermost row, 255 between
@@ -85,12 +85,12 @@ fn silhouette(x: u32, width: u32, mask: &CornerMask) -> u8 {
     mask.outer_at(cx, 0)
 }
 
-/// Rows [band, height): premultiplied black at `shadow_alpha`, times the bar's silhouette. Every
+/// Rows [band, height): premultiplied black at `shadow_alpha` (scaled to `peak` for its first row; 0: none), times the bar's silhouette. Every
 /// pixel there is replaced: those rows hold nothing else.
-fn shadow(px: &mut [u8], width: u32, height: u32, band: u32, mask: &CornerMask) {
+fn shadow(px: &mut [u8], width: u32, height: u32, band: u32, mask: &CornerMask, peak: f32) {
     let rows = height.saturating_sub(band);
     for k in 0..rows {
-        let alpha = shadow_alpha(k, rows);
+        let alpha = shadow_alpha(k, rows) * (peak / SHADOW_ALPHA);
         let row = (band + k) as usize * width as usize;
         for x in 0..width {
             let a = (alpha * f32::from(silhouette(x, width, mask))).round() as u8;

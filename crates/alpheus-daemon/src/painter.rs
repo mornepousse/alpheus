@@ -34,6 +34,9 @@ mod roundcaps;
 mod shape_tests;
 #[cfg(test)]
 mod style_tests;
+#[cfg(test)]
+mod surface_tests;
+mod surfaces;
 
 use crate::background;
 pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};
@@ -42,7 +45,7 @@ use crate::config::FontConfig;
 use crate::grid::{CONT, Grid, Group, Hue, Style, Tint};
 use crate::list::{Boxed, Edge, Graph, Shape, ShapeKind};
 use crate::placement::{FLOAT_SHADOW, floats};
-use alpheus_common::theme::settings::{BarStyle, Decoration, Shape as StyleShape, Surface};
+use alpheus_common::theme::settings::{BarStyle, Decoration, Shape as StyleShape};
 use alpheus_common::theme::{Rgb, Roles};
 #[cfg(test)]
 use alpheus_paint::fonts::attrs;
@@ -53,7 +56,7 @@ use alpheus_paint::fonts::{find_replacement, no_upright_face};
 use alpheus_paint::frame::{CHIP_INSET, draw_frame};
 pub use alpheus_paint::frame::{Frame, FrameInk, Ink};
 pub use alpheus_paint::overlay::columns;
-use alpheus_paint::pixels::{fill, mix, pixel, premultiplied, rect};
+use alpheus_paint::pixels::{fill, mix, pixel, rect};
 use blocks::OnBlock;
 use cosmic_text::Color;
 #[cfg(test)]
@@ -142,7 +145,7 @@ enum Clip<'a> {
     /// No block: every cell background over the band's whole height (flat, underline, floating
     /// without pills, the boxed surfaces).
     None,
-    /// Every group is a block (islands, translucent, powerline): a cell background stays inside its
+    /// Every group is a block (islands, powerline): a cell background stays inside its
     /// block, and a cell outside every block gets none. A `Tint::Pill` cell on a block whose fill is
     /// `pill_bg` is painted `raised` (`on_pill_bg`).
     Blocks(&'a Background<'a>),
@@ -218,9 +221,9 @@ pub trait GridPaint {
     /// A bar in its style:
     /// - the style's background pass;
     /// - the cell backgrounds (under the block styles, clipped to their block: its x span, and
-    ///   under islands, translucent and floating's pills its inset rows);
-    /// - the edges pass of islands, translucent and floating (rounded corners, borders, floating's
-    ///   shadow), and underline's lines, over the cell backgrounds;
+    ///   under islands and floating's pills its inset rows);
+    /// - the edges pass of islands and the band styles (rounded corners, borders, the shadow) and
+    ///   their surface's overlay (`surfaces`), and underline's lines, over the cell backgrounds;
     /// - last the glyphs, in the pills inks under the block styles: no glyph pixel is ever erased.
     ///
     /// Under floating the bar's band is the surface minus its shadow rows (`placement::FLOAT_SHADOW`):
@@ -365,14 +368,12 @@ impl GridPaint for Fonts {
         let edge = |col: u16| background::cell_edge(col, advance);
         let parts = bg.style.parts();
         let band = band_rows(bg.style, height, scale).1;
-        // The floating look: the band drawn by `floating`, its edges and shadow by `floating::edges`.
-        let floating_look = parts.shape == StyleShape::Band && parts.surface != Surface::Ghost;
-        // Split shapes: transparent around the blocks; ghost: bar_bg at opacity, premultiplied.
-        let outside = match (parts.shape, parts.surface) {
-            (StyleShape::Islands | StyleShape::TwoBands | StyleShape::Wings | StyleShape::Tab | StyleShape::Notch, _) => {
-                Some(blocks::CLEAR)
-            }
-            (_, Surface::Ghost) => Some(premultiplied(roles.bar_bg, blocks::opacity_alpha(bg.opacity))),
+        // The floating look: the band drawn by `floating` and `surfaces`, its edges and shadow by
+        // `floating::edges`.
+        let floating_look = parts.shape == StyleShape::Band;
+        // Split shapes: transparent around the blocks.
+        let outside = match parts.shape {
+            StyleShape::Islands | StyleShape::TwoBands | StyleShape::Wings | StyleShape::Tab | StyleShape::Notch => Some(blocks::CLEAR),
             _ => None,
         };
         let arrows = matches!(parts.decoration, Decoration::Arrows | Decoration::RoundCaps);
@@ -413,6 +414,7 @@ impl GridPaint for Fonts {
         if floating_look {
             // The whole surface: the bar's ends, its pills blocks, and the shadow below the band.
             floating::edges(&mut self.masks, px, width, height, band, scale, advance, roles, bg);
+            surfaces::overlay(&mut self.masks, px, width, band, scale, roles, bg);
         }
         if parts.decoration == Decoration::Underline {
             // Over the cell backgrounds, under the glyphs: a descender is never cut.

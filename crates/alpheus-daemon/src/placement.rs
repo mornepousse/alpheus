@@ -13,7 +13,7 @@
 //!
 //! See: docs/features/themes.md ("Bar styles"), docs/measurements.md (the per-style figures).
 
-use alpheus_common::theme::settings::{BarStyle, Shape, Surface};
+use alpheus_common::theme::settings::{BarStyle, Shape};
 
 /// Logical px between a floating bar and the output's top, left and right edges.
 pub const FLOAT_MARGIN: u32 = 6;
@@ -57,11 +57,9 @@ impl Placement {
 }
 
 /// Whether `style` sits inset from the edges with a shadow row below (floating's placement): the
-/// band shapes, the two bands and the notch. `ghost` is a band by its parts but keeps the plain
-/// placement until its own pass draws it inset.
+/// band shapes, the two bands and the notch.
 pub(crate) fn floats(style: BarStyle) -> bool {
-    let parts = style.parts();
-    matches!(parts.shape, Shape::Band | Shape::TwoBands | Shape::Notch) && parts.surface != Surface::Ghost
+    matches!(style.parts().shape, Shape::Band | Shape::TwoBands | Shape::Notch)
 }
 
 /// The input region's one rectangle (x, y, width, height), surface-local logical px; None: the
@@ -88,7 +86,7 @@ mod tests {
 
     #[test]
     fn every_other_style_keeps_todays_placement() {
-        for style in [BarStyle::Flat, BarStyle::Islands, BarStyle::Powerline, BarStyle::Underline, BarStyle::Ghost] {
+        for style in [BarStyle::Flat, BarStyle::Islands, BarStyle::Powerline, BarStyle::Underline] {
             let today = Placement { margin: (0, 0, 0, 0), surface_height: 22, exclusive_zone: 22, input_height: None };
             assert_eq!(Placement::for_style(style, 22), today, "{style:?}");
         }
@@ -102,17 +100,17 @@ mod tests {
         assert_eq!(input_rect(&Placement::for_style(BarStyle::Islands, 22)), None);
     }
 
-    /// Floating's placement goes to the band shapes that float; ghost keeps the plain one until
-    /// its own pass (Lot 3) draws it inset. Everything else is plain.
+    /// Floating's placement goes to the band shapes (ghost included), the two bands and the notch.
+    /// Everything else is plain.
     #[test]
     fn placement_follows_the_shape() {
-        use alpheus_common::theme::settings::{Shape, Surface};
+        use alpheus_common::theme::settings::Shape;
         let floating = Placement::for_style(BarStyle::Floating, 22);
         let plain = Placement::for_style(BarStyle::Flat, 22);
         assert_ne!(floating, plain);
         for style in BarStyle::ALL {
             let parts = style.parts();
-            let want_floats = matches!(parts.shape, Shape::Band | Shape::TwoBands | Shape::Notch) && parts.surface != Surface::Ghost;
+            let want_floats = matches!(parts.shape, Shape::Band | Shape::TwoBands | Shape::Notch);
             let want = if want_floats { floating } else { plain };
             assert_eq!(Placement::for_style(style, 22), want, "{style:?}");
             assert_eq!(floats(style), want_floats, "{style:?}");

@@ -23,7 +23,7 @@ use crate::app::appearance::{Focus, STYLES, colors_label, mode_label, style_labe
 use crate::app::keymap::Keymap;
 use crate::theme::color;
 use alpheus_common::theme::contrast::ratio;
-use alpheus_common::theme::settings::{BarStyle, Decoration, Family, ModeSetting, ModuleColors, Shape as StyleShape, Surface};
+use alpheus_common::theme::settings::{BarStyle, Decoration, Family, ModeSetting, ModuleColors, Shape as StyleShape};
 use alpheus_common::theme::{Mode, Rgb, Roles};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -341,7 +341,7 @@ fn fill(p: &Roles, style: BarStyle, colors: ModuleColors, b: &Block, i: usize) -
             _ if i.is_multiple_of(2) => Some(p.pill_bg),
             _ => Some(p.raised),
         },
-        (Decoration::Blocks | Decoration::Capsules | Decoration::Wells, _) | (_, Surface::Ghost) => Some(pill.unwrap_or(p.pill_bg)),
+        (Decoration::Blocks | Decoration::Capsules | Decoration::Wells, _) => Some(pill.unwrap_or(p.pill_bg)),
         // One band; under pills only the hued blocks are drawn inside it, as the daemon draws it.
         _ => {
             if colors == ModuleColors::Pills {
@@ -489,8 +489,7 @@ fn split_first(text: &str) -> (&str, &str) {
 ///   the module's icon (dots), a filled first cell (chips), blocks as islands (capsules, wells).
 fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleColors, style: BarStyle) {
     let parts = style.parts();
-    // `ghost` is a band by its parts, but cells draw it as a full row on `bar_bg`.
-    let shape = if parts.surface == Surface::Ghost { StyleShape::Full } else { parts.shape };
+    let shape = parts.shape;
     let bar = if shape == StyleShape::Full { Some(p.bar_bg) } else { None };
     frame(buf, clip, r, on(Style::default().fg(color(p.fg)), bar), on(Style::default().fg(color(p.border_over(p.bar_bg))), bar));
     if r.width < 4 || r.height < 3 {
