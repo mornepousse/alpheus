@@ -299,3 +299,124 @@ fn a_group_without_icon_gets_no_square() {
         assert_eq!(warn.at(warn.mid(6), y), opaque_px(roles.pill_bg), "scale {scale}: a state's icon has no square");
     }
 }
+
+fn dots(p: &mut Fonts, grid: &Grid, roles: &Roles, scale: i32) -> Painted {
+    let groups = two_blocks(Some(Hue::Blue));
+    let bg = background(BarStyle::Dots, 0.8, ModuleColors::Icons, &groups);
+    Painted::new(p, grid, roles, &bg, scale, Placement::for_style(BarStyle::Dots, DEFAULT_HEIGHT).surface_height)
+}
+
+/// The pixels of cell `col` that are not `bar_bg`, farther than `r` physical px from the cell's
+/// centre (the band's middle row): none when only a disc of that radius is drawn there.
+fn ink_beyond(s: &Painted, col: u16, r: u32, bar_bg: Rgb) -> usize {
+    let cx = i64::from(s.mid(col));
+    let band = i64::from(DEFAULT_HEIGHT * s.e);
+    let mut n = 0;
+    for x in s.edge(col)..s.edge(col + 1) {
+        // The middle rows only: the band's rounded ends are not `bar_bg` either.
+        for y in (band / 4) as u32..(band * 3 / 4) as u32 {
+            let d = (((i64::from(x) - cx).pow(2) + (i64::from(y) - band / 2).pow(2)) as f64).sqrt();
+            if d > f64::from(r) + 1.0 && s.at(x, y) != opaque_px(bar_bg) {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
+/// A hued group's icon is a disc of 0.4 × the band's height (22 px: 8, an even count of logical
+/// px), centred in the icon's cell, in the group's hue; the glyph is not drawn. A group with no
+/// hue keeps its glyph.
+#[test]
+fn dots_replace_the_icon() {
+    let roles = Roles::default();
+    let mut grid = with_icons(Style::hue(Hue::Blue));
+    grid.write(1, COLUMNS, "\u{f0349}", Style::NORMAL);
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = dots(&mut p, &grid, &roles, scale);
+        let (x, y) = (s.mid(7), DEFAULT_HEIGHT * s.e / 2);
+        assert_eq!(s.at(x, y), opaque_px(hue(&roles)), "scale {scale}: the disc's centre");
+        assert_eq!(s.at(x + 4 * s.e + 1, y), opaque_px(roles.bar_bg), "scale {scale}: beyond its radius of 4 logical px");
+        assert_eq!(s.at(x, y - 4 * s.e - 1), opaque_px(roles.bar_bg), "scale {scale}: above");
+        assert!(
+            matches!(s.at(x + 4 * s.e - 1, y - 1)[0..3], [..] if s.at(x + 4 * s.e - 1, y - 1) != opaque_px(roles.bar_bg)),
+            "scale {scale}: its edge is inside radius 4"
+        );
+        assert_eq!(ink_beyond(&s, 7, 4 * s.e, roles.bar_bg), 0, "scale {scale}: the glyph is not drawn");
+        assert!(ink_beyond(&s, 1, 4 * s.e, roles.bar_bg) > 0, "scale {scale}: a group with no hue keeps its glyph");
+        let soft =
+            (x - 4 * s.e..x + 4 * s.e).any(|px| ![opaque_px(roles.bar_bg), opaque_px(hue(&roles))].contains(&s.at(px, y - 4 * s.e + 1)));
+        assert!(soft, "scale {scale}: anti-aliased");
+    }
+}
+
+/// An icon in a state (warn): its dot is the state's colour, not the hue.
+#[test]
+fn a_warn_state_colours_the_dot() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = dots(&mut p, &with_icons(Style::WARN), &roles, scale);
+        assert_eq!(s.at(s.mid(7), DEFAULT_HEIGHT * s.e / 2), opaque_px(color(&roles, roles.bar_bg, Tint::Warn)), "scale {scale}");
+    }
+}
+
+/// Counts this thread's allocations: the dots pass is measured against floating's, whose text
+/// pass is the same.
+mod counting {
+    use std::alloc::{GlobalAlloc, Layout, System};
+    use std::cell::Cell;
+
+    thread_local! { pub static COUNT: Cell<usize> = const { Cell::new(0) }; }
+
+    pub struct Counting;
+
+    // SAFETY: every call is forwarded to `System`; the counter is a plain thread-local `Cell`.
+    unsafe impl GlobalAlloc for Counting {
+        unsafe fn alloc(&self, l: Layout) -> *mut u8 {
+            COUNT.with(|c| c.set(c.get() + 1));
+            // SAFETY: the caller's contract is `System`'s.
+            unsafe { System.alloc(l) }
+        }
+        unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+            // SAFETY: the caller's contract is `System`'s.
+            unsafe { System.dealloc(p, l) }
+        }
+        unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
+            COUNT.with(|c| c.set(c.get() + 1));
+            // SAFETY: the caller's contract is `System`'s.
+            unsafe { System.realloc(p, l, n) }
+        }
+        unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 {
+            COUNT.with(|c| c.set(c.get() + 1));
+            // SAFETY: the caller's contract is `System`'s.
+            unsafe { System.alloc_zeroed(l) }
+        }
+    }
+}
+
+#[global_allocator]
+static ALLOCATOR: counting::Counting = counting::Counting;
+
+/// A second paint of a bar of dots allocates no more than floating's: the skipped columns live on
+/// the stack, and the disc reuses the cached mask.
+#[test]
+fn dots_allocate_nothing_per_paint() {
+    let roles = Roles::default();
+    let grid = with_icons(Style::hue(Hue::Blue));
+    let mut p = fonts();
+    let groups = two_blocks(Some(Hue::Blue));
+    let rows = Placement::for_style(BarStyle::Dots, DEFAULT_HEIGHT).surface_height;
+    let (w, h) = (1000u32, rows);
+    let mut px = vec![0u8; (w * h * 4) as usize];
+    let mut count = |style| {
+        let bg = background(style, 0.8, ModuleColors::Icons, &groups);
+        p.paint_bar(&grid, &roles, &bg, &mut px, w, h, 1);
+        let before = counting::COUNT.with(std::cell::Cell::get);
+        p.paint_bar(&grid, &roles, &bg, &mut px, w, h, 1);
+        counting::COUNT.with(std::cell::Cell::get) - before
+    };
+    let (floating, dots) = (count(BarStyle::Floating), count(BarStyle::Dots));
+    assert!(dots <= floating, "dots paint allocates {dots} times, floating {floating}");
+}

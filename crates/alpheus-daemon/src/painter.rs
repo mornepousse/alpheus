@@ -437,7 +437,7 @@ impl GridPaint for Fonts {
             // The whole surface: the bar's ends, its pills blocks, and the shadow below the band.
             floating::edges(&mut self.masks, px, width, height, band, scale, advance, roles, bg);
             surfaces::overlay(&mut self.masks, px, width, band, scale, roles, bg);
-            decorations::edges(&mut self.masks, px, width, band, scale, advance, roles, bg);
+            decorations::edges(&mut self.masks, px, width, band, scale, advance, roles, bg, grid.cells());
         }
         if parts.decoration == Decoration::Underline {
             // Over the cell backgrounds, under the glyphs: a descender is never cut.
@@ -446,7 +446,7 @@ impl GridPaint for Fonts {
         // No inks unless pills applies (`blocks::pills`): the other styles draw their glyphs in the
         // foreground role.
         let (on, n) = match parts.decoration {
-            Decoration::Chips => decorations::icon_inks(grid.cells(), roles, bg),
+            Decoration::Chips | Decoration::Dots => decorations::icon_inks(grid.cells(), roles, bg),
             _ => blocks::pill_inks(roles, bg),
         };
         self.glyphs(grid, roles, roles.bar_bg, px, width, band, 0, &on[..n], parts.decoration == Decoration::Underline);
@@ -611,13 +611,12 @@ impl Pieces for Fonts {
             }
             let style = if underline { underlined(c.style) } else { c.style };
             let own = color(roles, base, style.fg);
-            let ink = if blocks::in_state(style) {
-                own
-            } else {
-                on.iter()
-                    .find(|b| usize::from(b.start) <= col && col < usize::from(b.end))
-                    .map_or(own, |b| if c.style.fg == Tint::FgDim { b.muted } else { b.ink })
-            };
+            let over = on.iter().find(|b| usize::from(b.start) <= col && col < usize::from(b.end));
+            if over.is_some_and(|b| b.hidden) {
+                continue;
+            }
+            let ink =
+                if blocks::in_state(style) { own } else { over.map_or(own, |b| if c.style.fg == Tint::FgDim { b.muted } else { b.ink }) };
             self.glyph(c.ch, c.style.bold, edge(col) as f32, ink, px, width, (0, height));
         }
     }

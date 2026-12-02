@@ -42,6 +42,8 @@ pub(crate) struct OnBlock {
     pub end: u16,
     pub ink: Rgb,
     pub muted: Rgb,
+    /// The cells' glyphs are not drawn (a dot stands in for the icon).
+    pub hidden: bool,
 }
 
 pub(crate) fn opaque(c: Rgb) -> Px {
@@ -138,7 +140,7 @@ pub(crate) fn in_state(s: Style) -> bool {
 /// The pills ink of every hued block, on the stack (no allocation per frame); none when pills does
 /// not apply, so the text pass is then exactly today's.
 pub(crate) fn pill_inks(roles: &Roles, bg: &Background) -> ([OnBlock; MAX_BLOCKS], usize) {
-    let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim }; MAX_BLOCKS];
+    let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim, hidden: false }; MAX_BLOCKS];
     let mut n = 0;
     if pills(bg) || round_caps(bg) {
         for g in bg.groups {
@@ -149,7 +151,7 @@ pub(crate) fn pill_inks(roles: &Roles, bg: &Background) -> ([OnBlock; MAX_BLOCKS
                 break;
             }
             let ink = on_fill(roles, fill);
-            on[n] = OnBlock { start: g.start, end: g.end, ink, muted: muted_on_fill(ink, fill) };
+            on[n] = OnBlock { start: g.start, end: g.end, ink, muted: muted_on_fill(ink, fill), hidden: false };
             n += 1;
         }
     }

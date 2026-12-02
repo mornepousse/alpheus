@@ -9,6 +9,9 @@
 //!   icon) in a square of the group's hue (`accent` without one) from the chip's left edge, the
 //!   glyph inked by `blocks::on_fill`; an icon in a state (warn, error) gets no square and keeps
 //!   its colour;
+//! - `dots`: the icon of each hued group is not drawn; a disc of 0.4 × the band's height (whole
+//!   logical px, anti-aliased) stands in its cell, in the group's hue, or the icon's state colour
+//!   (warn, error); a group without a hue keeps its glyph;
 //! - `rails`: in the free cell before each group, a 2 logical px vertical line, 55 % of the band's
 //!   height, centred, in the group's hue (`fg_dim` without one);
 //! - `brackets`: in the free cells on each side of a group, a 1 logical px rounded bracket, 65 % of
@@ -43,6 +46,8 @@ const BRACKET_HEIGHT: u32 = 65;
 const BRACKET_RADIUS: u32 = 3;
 /// A chip's corner radius, logical px (capped by the islands radius on a short bar).
 const CHIP_RADIUS: u32 = 6;
+/// A dot's diameter, percent of the band's height (rounded to an even count of logical px).
+const DOT_DIAMETER: u32 = 40;
 
 /// Whether `bg`'s style draws a block for every group through this file.
 pub(crate) fn draws_blocks(bg: &Background) -> bool {
@@ -110,18 +115,21 @@ fn square(roles: &Roles, g: &Group) -> Rgb {
 }
 
 /// What the text pass changes in the icon cells: under chips, the glyph on its square (its
-/// `on_fill`); none elsewhere. On the stack, one entry per group at most.
+/// `on_fill`); under dots, the glyph hidden; none elsewhere. On the stack, one entry per group at most.
 pub(crate) fn icon_inks(cells: &[Cell], roles: &Roles, bg: &Background) -> ([OnBlock; MAX_BLOCKS], usize) {
-    let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim }; MAX_BLOCKS];
+    let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim, hidden: false }; MAX_BLOCKS];
     let mut n = 0;
-    if bg.style.parts().decoration == Decoration::Chips {
+    let decoration = bg.style.parts().decoration;
+    if matches!(decoration, Decoration::Chips | Decoration::Dots) {
         for g in bg.groups {
-            let Some((col, _)) = icon_col(cells, g).filter(|&(_, c)| !in_state(c.style)) else { continue };
-            if n == MAX_BLOCKS {
-                break;
+            let Some((col, c)) = icon_col(cells, g) else { continue };
+            let dots = decoration == Decoration::Dots;
+            // Chips: a state's icon keeps its colour on the chip. Dots: only a hued group has one.
+            if n == MAX_BLOCKS || (dots && g.hue.is_none()) || (!dots && in_state(c.style)) {
+                continue;
             }
-            let ink = on_fill(roles, square(roles, g));
-            on[n] = OnBlock { start: col, end: col + 1, ink, muted: ink };
+            let ink = if dots { roles.fg } else { on_fill(roles, square(roles, g)) };
+            on[n] = OnBlock { start: col, end: col + 1, ink, muted: ink, hidden: dots };
             n += 1;
         }
     }
@@ -132,11 +140,22 @@ pub(crate) fn icon_inks(cells: &[Cell], roles: &Roles, bg: &Background) -> ([OnB
 /// rounded against the band (and the wells' inner shadow inside them), rails' lines and brackets'
 /// strokes.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn edges(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
+pub(crate) fn edges(
+    masks: &mut MaskCache,
+    px: &mut [u8],
+    width: u32,
+    band: u32,
+    scale: i32,
+    advance: f32,
+    roles: &Roles,
+    bg: &Background,
+    cells: &[Cell],
+) {
     match bg.style.parts().decoration {
         Decoration::Capsules | Decoration::Wells | Decoration::Chips => blocks(masks, px, width, band, scale, advance, roles, bg),
         Decoration::Rails => rails(px, width, band, scale, advance, roles, bg),
         Decoration::Brackets => brackets(masks, px, width, band, scale, advance, roles, bg),
+        Decoration::Dots => dots(masks, px, width, band, scale, advance, roles, bg, cells),
         _ => {}
     }
 }
@@ -163,6 +182,51 @@ fn cell(col: i32, width: u32, advance: f32) -> Option<(u32, u32)> {
     let col = u16::try_from(col).ok()?;
     let (a, b) = (cell_edge(col, advance), cell_edge(col + 1, advance));
     (b <= width).then_some((a, b))
+}
+
+/// Dots: a disc in each hued group's icon cell, in the group's hue or, for an icon in a state, its
+/// colour (states win over hues); the glyph itself is hidden by `icon_inks`.
+#[allow(clippy::too_many_arguments)]
+fn dots(
+    masks: &mut MaskCache,
+    px: &mut [u8],
+    width: u32,
+    band: u32,
+    scale: i32,
+    advance: f32,
+    roles: &Roles,
+    bg: &Background,
+    cells: &[Cell],
+) {
+    let e = scale.max(1) as u32;
+    // Even logical diameter: four quarter masks make the disc.
+    let radius = ((band / e * DOT_DIAMETER + 100) / 200).max(1);
+    let mask = masks.get(radius, scale);
+    let r = mask.radius;
+    for g in bg.groups {
+        let Some(h) = g.hue else { continue };
+        let Some((col, c)) = icon_col(cells, g) else { continue };
+        let Some((a, b)) = cell(i32::from(col), width, advance) else { continue };
+        let ink =
+            if in_state(c.style) { super::color(roles, roles.bar_bg, c.style.fg) } else { super::color(roles, roles.bar_bg, Tint::Hue(h)) };
+        let (x0, y0) = ((a + b) / 2 - r.min((a + b) / 2), (band / 2).saturating_sub(r));
+        for cy in 0..r {
+            for cx in 0..r {
+                let cover = mask.outer_at(cx, cy);
+                for (xx, yy) in [
+                    (x0 + cx, y0 + cy),
+                    (x0 + 2 * r - 1 - cx, y0 + cy),
+                    (x0 + cx, y0 + 2 * r - 1 - cy),
+                    (x0 + 2 * r - 1 - cx, y0 + 2 * r - 1 - cy),
+                ] {
+                    let o = (yy as usize * width as usize + xx as usize) * 4;
+                    let Some(d) = (xx < width && yy < band).then(|| px.get_mut(o..o + 4)).flatten() else { continue };
+                    let lit = over(opaque(ink), [d[0], d[1], d[2], d[3]], cover);
+                    d.copy_from_slice(&lit);
+                }
+            }
+        }
+    }
 }
 
 /// Rails: before each group, a line centred in the free cell.
