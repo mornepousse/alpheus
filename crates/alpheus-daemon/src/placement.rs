@@ -42,7 +42,19 @@ impl Placement {
     /// The placement of a bar `bar_height` logical px tall under `style`.
     pub fn for_style(style: BarStyle, bar_height: u32) -> Placement {
         match style {
-            BarStyle::Floating => {
+            BarStyle::Floating
+            | BarStyle::Gradient
+            | BarStyle::Stripe
+            | BarStyle::Halo
+            | BarStyle::Fade
+            | BarStyle::Raised
+            | BarStyle::Capsules
+            | BarStyle::Rails
+            | BarStyle::Wells
+            | BarStyle::Chips
+            | BarStyle::Dots
+            | BarStyle::Brackets
+            | BarStyle::Dividers => {
                 let m = int(FLOAT_MARGIN);
                 Placement {
                     margin: (m, m, 0, m),
@@ -52,7 +64,16 @@ impl Placement {
                     input_height: Some(bar_height),
                 }
             }
-            BarStyle::Flat | BarStyle::Islands | BarStyle::Powerline | BarStyle::Underline | BarStyle::Translucent => {
+            BarStyle::Flat
+            | BarStyle::Islands
+            | BarStyle::FloatIslands
+            | BarStyle::Wings
+            | BarStyle::Tab
+            | BarStyle::Notch
+            | BarStyle::Powerline
+            | BarStyle::PowerlineRound
+            | BarStyle::Underline
+            | BarStyle::Ghost => {
                 Placement { margin: (0, 0, 0, 0), surface_height: bar_height, exclusive_zone: int(bar_height), input_height: None }
             }
         }
@@ -83,7 +104,7 @@ mod tests {
 
     #[test]
     fn every_other_style_keeps_todays_placement() {
-        for style in [BarStyle::Flat, BarStyle::Islands, BarStyle::Powerline, BarStyle::Underline, BarStyle::Translucent] {
+        for style in [BarStyle::Flat, BarStyle::Islands, BarStyle::Powerline, BarStyle::Underline, BarStyle::Ghost] {
             let today = Placement { margin: (0, 0, 0, 0), surface_height: 22, exclusive_zone: 22, input_height: None };
             assert_eq!(Placement::for_style(style, 22), today, "{style:?}");
         }

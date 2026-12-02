@@ -297,16 +297,30 @@ fn fill(p: &Roles, style: BarStyle, colors: ModuleColors, b: &Block, i: usize) -
     match style {
         BarStyle::Flat => None,
         BarStyle::Underline => Some(p.pill_bg),
-        BarStyle::Islands | BarStyle::Translucent => Some(pill.unwrap_or(p.pill_bg)),
+        BarStyle::Ghost | BarStyle::Islands | BarStyle::FloatIslands | BarStyle::Wings | BarStyle::Tab | BarStyle::Notch => {
+            Some(pill.unwrap_or(p.pill_bg))
+        }
         // One bar; under pills only the hued blocks are drawn inside it, as the daemon draws it.
-        BarStyle::Floating => {
+        BarStyle::Floating
+        | BarStyle::Gradient
+        | BarStyle::Stripe
+        | BarStyle::Halo
+        | BarStyle::Fade
+        | BarStyle::Raised
+        | BarStyle::Capsules
+        | BarStyle::Rails
+        | BarStyle::Wells
+        | BarStyle::Chips
+        | BarStyle::Dots
+        | BarStyle::Brackets
+        | BarStyle::Dividers => {
             if colors == ModuleColors::Pills {
                 b.hue
             } else {
                 None
             }
         }
-        BarStyle::Powerline => match (colors, b.hue) {
+        BarStyle::Powerline | BarStyle::PowerlineRound => match (colors, b.hue) {
             (ModuleColors::Pills, Some(hue)) => Some(hue),
             _ if i.is_multiple_of(2) => Some(p.pill_bg),
             _ => Some(p.raised),
@@ -380,7 +394,27 @@ fn fit(left: &mut Vec<Block>, right: &mut Vec<Block>, width: u16, powerline: boo
 /// - `islands` and `floating` leave the bar itself transparent, so the tab's background shows
 ///   there. `translucent` cannot blend in cells: its bar is drawn on `bar_bg`.
 fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleColors, style: BarStyle) {
-    let hole = matches!(style, BarStyle::Islands | BarStyle::Floating);
+    let hole = matches!(
+        style,
+        BarStyle::Islands
+            | BarStyle::FloatIslands
+            | BarStyle::Wings
+            | BarStyle::Tab
+            | BarStyle::Notch
+            | BarStyle::Floating
+            | BarStyle::Gradient
+            | BarStyle::Stripe
+            | BarStyle::Halo
+            | BarStyle::Fade
+            | BarStyle::Raised
+            | BarStyle::Capsules
+            | BarStyle::Rails
+            | BarStyle::Wells
+            | BarStyle::Chips
+            | BarStyle::Dots
+            | BarStyle::Brackets
+            | BarStyle::Dividers
+    );
     let bar = if hole { None } else { Some(p.bar_bg) };
     frame(buf, clip, r, on(Style::default().fg(color(p.fg)), bar), on(Style::default().fg(color(p.border_over(p.bar_bg))), bar));
     if r.width < 4 || r.height < 3 {
@@ -389,7 +423,22 @@ fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleC
     let y = r.y + 1;
     let inner = Rect::new(r.x + 1, y, r.width - 2, 1).intersection(clip);
     // Floating: one rounded bar on bar_bg across the row, its ends as half-blocks.
-    let (area, row) = if style == BarStyle::Floating {
+    let (area, row) = if matches!(
+        style,
+        BarStyle::Floating
+            | BarStyle::Gradient
+            | BarStyle::Stripe
+            | BarStyle::Halo
+            | BarStyle::Fade
+            | BarStyle::Raised
+            | BarStyle::Capsules
+            | BarStyle::Rails
+            | BarStyle::Wells
+            | BarStyle::Chips
+            | BarStyle::Dots
+            | BarStyle::Brackets
+            | BarStyle::Dividers
+    ) {
         put(buf, inner, inner.x, y, "▐", Style::default().fg(color(p.bar_bg)));
         put(buf, inner, inner.x + 1, y, &" ".repeat(usize::from(inner.width.saturating_sub(2))), on(Style::default(), Some(p.bar_bg)));
         put(buf, inner, inner.right().saturating_sub(1), y, "▌", Style::default().fg(color(p.bar_bg)));
@@ -398,11 +447,32 @@ fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleC
         (inner, bar)
     };
     let (mut left, mut right) = blocks(p, colors);
-    fit(&mut left, &mut right, area.width, style == BarStyle::Powerline);
+    fit(&mut left, &mut right, area.width, matches!(style, BarStyle::Powerline | BarStyle::PowerlineRound));
     let fills: Vec<Option<Rgb>> = left.iter().chain(&right).enumerate().map(|(i, b)| fill(p, style, colors, b, i)).collect();
     let (lfill, rfill) = fills.split_at(left.len());
-    let rounded = matches!(style, BarStyle::Islands | BarStyle::Translucent | BarStyle::Floating);
-    let powerline = style == BarStyle::Powerline;
+    let rounded = matches!(
+        style,
+        BarStyle::Ghost
+            | BarStyle::Islands
+            | BarStyle::FloatIslands
+            | BarStyle::Wings
+            | BarStyle::Tab
+            | BarStyle::Notch
+            | BarStyle::Floating
+            | BarStyle::Gradient
+            | BarStyle::Stripe
+            | BarStyle::Halo
+            | BarStyle::Fade
+            | BarStyle::Raised
+            | BarStyle::Capsules
+            | BarStyle::Rails
+            | BarStyle::Wells
+            | BarStyle::Chips
+            | BarStyle::Dots
+            | BarStyle::Brackets
+            | BarStyle::Dividers
+    );
+    let powerline = matches!(style, BarStyle::Powerline | BarStyle::PowerlineRound);
     // Pills fills and picks the text under the block styles only; under underline it is `full`,
     // which `blocks` already gives its runs.
     let pills = colors == ModuleColors::Pills && style != BarStyle::Underline;

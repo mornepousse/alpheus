@@ -264,7 +264,7 @@ fn the_style_row_is_drawn_under_the_colours_with_six_values_and_regions() {
     // 80 columns: chip against chip, all six inside the body.
     let (rows, hits) = draw(&a, 80, 24);
     assert!(rows.iter().any(|r| r.contains("Translucent")), "not clipped at 80 columns");
-    let last = hits.find(Target::AppearanceStyle(BarStyle::Translucent)).unwrap();
+    let last = hits.find(Target::AppearanceStyle(BarStyle::Ghost)).unwrap();
     assert!(last.right() <= 79, "{last:?}");
 }
 

@@ -75,13 +75,13 @@ impl BarGeometry {
 pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, out: &mut Vec<Rect>) {
     out.clear();
     match style {
-        BarStyle::Flat | BarStyle::Underline | BarStyle::Powerline => {
+        BarStyle::Flat | BarStyle::Underline | BarStyle::Powerline | BarStyle::PowerlineRound => {
             out.push(Rect { x: 0, y: 0, width: geometry.width as i32, height: geometry.height as i32 });
         }
         // Each block, inset (`island_y`) and shrunk to whole logical px (`inside`), as two rectangles
         // that leave its rounded corners out; the radius is the painter's own (`fitted_radius` over
         // the block's physical size), so the claim never covers a corner pixel.
-        BarStyle::Islands | BarStyle::Translucent => {
+        BarStyle::Ghost | BarStyle::Islands | BarStyle::FloatIslands | BarStyle::Wings | BarStyle::Tab | BarStyle::Notch => {
             use crate::painter::blocks::{fitted_radius, island_radius, island_y};
             let e = geometry.scale.max(1) as u32;
             // The painter's physical rows, shrunk to whole logical px (a tiny bar's odd inset).
@@ -105,7 +105,19 @@ pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, o
         // The rounded bar without its corners, as two rectangles; the radius is the painter's own
         // (`floating::edges` fits `FLOAT_RADIUS` to the same physical size). `geometry.height` is
         // the bar alone: the shadow below it is never claimed.
-        BarStyle::Floating => {
+        BarStyle::Floating
+        | BarStyle::Gradient
+        | BarStyle::Stripe
+        | BarStyle::Halo
+        | BarStyle::Fade
+        | BarStyle::Raised
+        | BarStyle::Capsules
+        | BarStyle::Rails
+        | BarStyle::Wells
+        | BarStyle::Chips
+        | BarStyle::Dots
+        | BarStyle::Brackets
+        | BarStyle::Dividers => {
             use crate::painter::blocks::fitted_radius;
             use crate::painter::floating::FLOAT_RADIUS;
             let e = geometry.scale.max(1) as u32;
@@ -227,7 +239,7 @@ mod tests {
         // Cells 10..20 at 8 px: x 80..160; rows 2..20; radius 8.
         let want = [Rect { x: 88, y: 2, width: 64, height: 18 }, Rect { x: 80, y: 10, width: 80, height: 2 }];
         let mut out = Vec::new();
-        for style in [BarStyle::Islands, BarStyle::Translucent] {
+        for style in [BarStyle::Islands, BarStyle::Ghost] {
             opaque_rects(style, &groups, &BarGeometry { width: 1280, height: 22, advance: 8.0, scale: 1 }, &mut out);
             assert_eq!(out, want, "{style:?}");
         }

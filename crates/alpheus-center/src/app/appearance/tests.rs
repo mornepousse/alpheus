@@ -213,7 +213,7 @@ fn the_style_row_chooses_with_the_arrows_and_applies_with_enter_writing_only_its
     for _ in 0..9 {
         act(&mut a, Action::Right);
     }
-    assert_eq!(a.appearance.style, BarStyle::Translucent, "bounded");
+    assert_eq!(a.appearance.style, BarStyle::Ghost, "bounded");
     act(&mut a, Action::Left);
     act(&mut a, Action::Left);
     assert_eq!(a.appearance.style, BarStyle::Floating);

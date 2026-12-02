@@ -30,12 +30,12 @@ fn a_reload_restyles_on_a_new_style_opacity_or_module_colours() {
     assert_eq!((c.repaint, c.placement, c.note.as_str()), (true, false, ", style islands"));
     let c = shape_change(&flat, &shaped(BarStyle::Flat, 0.8, ModuleColors::Pills));
     assert_eq!((c.repaint, c.placement, c.note.as_str()), (true, false, ", module colours pills"));
-    let translucent = shaped(BarStyle::Translucent, 0.8, ModuleColors::Icons);
-    let c = shape_change(&translucent, &shaped(BarStyle::Translucent, 0.5, ModuleColors::Icons));
+    let translucent = shaped(BarStyle::Ghost, 0.8, ModuleColors::Icons);
+    let c = shape_change(&translucent, &shaped(BarStyle::Ghost, 0.5, ModuleColors::Icons));
     assert_eq!((c.repaint, c.placement, c.note.as_str()), (true, false, ", opacity 0.5"));
     let c = shape_change(&flat, &shaped(BarStyle::Flat, 0.5, ModuleColors::Icons));
     assert_eq!((c.repaint, c.note.as_str()), (false, ""), "outside translucent the opacity changes no pixel");
-    let c = shape_change(&flat, &shaped(BarStyle::Translucent, 0.5, ModuleColors::Full));
+    let c = shape_change(&flat, &shaped(BarStyle::Ghost, 0.5, ModuleColors::Full));
     assert_eq!(c.note, ", module colours full, style translucent, opacity 0.5", "every change, in a fixed order");
 }
 
@@ -45,7 +45,7 @@ fn only_a_switch_to_or_from_floating_reconfigures_the_surfaces() {
     let s = |style| shaped(style, 0.8, ModuleColors::Icons);
     assert!(shape_change(&s(Flat), &s(Floating)).placement, "flat -> floating");
     assert!(shape_change(&s(Floating), &s(Islands)).placement, "floating -> islands");
-    for (a, b) in [(Flat, Islands), (Islands, Powerline), (Underline, Translucent), (Translucent, Flat), (Floating, Floating)] {
+    for (a, b) in [(Flat, Islands), (Islands, Powerline), (Underline, Ghost), (Ghost, Flat), (Floating, Floating)] {
         assert!(!shape_change(&s(a), &s(b)).placement, "{a:?} -> {b:?} keeps the placement");
     }
 }

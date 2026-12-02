@@ -489,10 +489,27 @@ pub(crate) fn shape_change(old: &ThemeSettings, new: &ThemeSettings) -> ShapeCha
         note.push_str(new.style.name());
     }
     // Only `translucent` reads the opacity: under any other style a new value changes no pixel.
-    if new.style == BarStyle::Translucent && old.opacity != new.opacity {
+    if new.style == BarStyle::Ghost && old.opacity != new.opacity {
         note.push_str(&format!(", opacity {}", new.opacity));
     }
-    let floating = |s: &ThemeSettings| s.style == BarStyle::Floating;
+    let floating = |s: &ThemeSettings| {
+        matches!(
+            s.style,
+            BarStyle::Floating
+                | BarStyle::Gradient
+                | BarStyle::Stripe
+                | BarStyle::Halo
+                | BarStyle::Fade
+                | BarStyle::Raised
+                | BarStyle::Capsules
+                | BarStyle::Rails
+                | BarStyle::Wells
+                | BarStyle::Chips
+                | BarStyle::Dots
+                | BarStyle::Brackets
+                | BarStyle::Dividers
+        )
+    };
     ShapeChange { repaint: !note.is_empty(), placement: floating(old) != floating(new), note }
 }
 

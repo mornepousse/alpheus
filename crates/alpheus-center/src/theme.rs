@@ -76,11 +76,23 @@ impl Shape {
     /// The shape of a bar style: flat and translucent are square, the others have their own.
     pub fn of(style: BarStyle) -> Shape {
         match style {
-            BarStyle::Flat | BarStyle::Translucent => Shape::Flat,
-            BarStyle::Islands => Shape::Round,
-            BarStyle::Powerline => Shape::Arrow,
+            BarStyle::Flat | BarStyle::Ghost => Shape::Flat,
+            BarStyle::Islands | BarStyle::FloatIslands | BarStyle::Wings | BarStyle::Tab | BarStyle::Notch => Shape::Round,
+            BarStyle::Powerline | BarStyle::PowerlineRound => Shape::Arrow,
             BarStyle::Underline => Shape::Line,
-            BarStyle::Floating => Shape::Float,
+            BarStyle::Floating
+            | BarStyle::Gradient
+            | BarStyle::Stripe
+            | BarStyle::Halo
+            | BarStyle::Fade
+            | BarStyle::Raised
+            | BarStyle::Capsules
+            | BarStyle::Rails
+            | BarStyle::Wells
+            | BarStyle::Chips
+            | BarStyle::Dots
+            | BarStyle::Brackets
+            | BarStyle::Dividers => Shape::Float,
         }
     }
 }
@@ -245,7 +257,7 @@ mod tests {
     #[test]
     fn shape_of_each_style() {
         use BarStyle as B;
-        let got = [B::Flat, B::Translucent, B::Islands, B::Powerline, B::Underline, B::Floating].map(Shape::of);
+        let got = [B::Flat, B::Ghost, B::Islands, B::Powerline, B::Underline, B::Floating].map(Shape::of);
         assert_eq!(got, [Shape::Flat, Shape::Flat, Shape::Round, Shape::Arrow, Shape::Line, Shape::Float]);
     }
 

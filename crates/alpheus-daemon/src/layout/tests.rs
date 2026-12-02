@@ -429,7 +429,7 @@ fn narrow_screen_keeps_the_gap_at_the_window_slot_as_modules_are_removed() {
 
 // ---- groups and per-style spacing ----
 
-const BLOCK_STYLES: [BarStyle; 4] = [BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Translucent];
+const BLOCK_STYLES: [BarStyle; 4] = [BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Ghost];
 
 fn styled(mut b: Bar, style: BarStyle) -> Bar {
     b.style = style;
@@ -732,7 +732,7 @@ fn media_sits_between_the_title_and_the_volume() {
 
 #[test]
 fn media_is_a_block_of_its_own_in_purple() {
-    for style in [BarStyle::Underline, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Translucent] {
+    for style in [BarStyle::Underline, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Ghost] {
         let g = styled(bar_with_media(true), style).grid("HDMI-A-1", 100);
         let kinds: Vec<GroupKind> = g.groups().iter().map(|x| x.kind).collect();
         assert_eq!(kinds, [GroupKind::Workspaces, GroupKind::Title, GroupKind::Media, GroupKind::Status, GroupKind::Clock], "{style:?}");
@@ -810,7 +810,7 @@ fn the_bell_sits_between_the_volume_and_the_clock() {
 
 #[test]
 fn the_bell_joins_the_status_block_and_takes_no_hue() {
-    for style in [BarStyle::Underline, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Translucent] {
+    for style in [BarStyle::Underline, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Ghost] {
         let g = styled(bar_with_bell(THREE), style).grid("HDMI-A-1", 100);
         let kinds: Vec<GroupKind> = g.groups().iter().map(|x| x.kind).collect();
         assert_eq!(kinds, [GroupKind::Workspaces, GroupKind::Title, GroupKind::Status, GroupKind::Clock], "{style:?}");

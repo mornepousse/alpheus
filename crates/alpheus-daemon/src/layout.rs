@@ -86,7 +86,27 @@ enum Spacing {
 fn spacing(style: BarStyle) -> Spacing {
     match style {
         BarStyle::Flat | BarStyle::Underline => Spacing::Separators,
-        BarStyle::Islands | BarStyle::Powerline | BarStyle::Floating | BarStyle::Translucent => Spacing::Blocks,
+        BarStyle::Ghost
+        | BarStyle::Islands
+        | BarStyle::FloatIslands
+        | BarStyle::Wings
+        | BarStyle::Tab
+        | BarStyle::Notch
+        | BarStyle::Powerline
+        | BarStyle::PowerlineRound
+        | BarStyle::Floating
+        | BarStyle::Gradient
+        | BarStyle::Stripe
+        | BarStyle::Halo
+        | BarStyle::Fade
+        | BarStyle::Raised
+        | BarStyle::Capsules
+        | BarStyle::Rails
+        | BarStyle::Wells
+        | BarStyle::Chips
+        | BarStyle::Dots
+        | BarStyle::Brackets
+        | BarStyle::Dividers => Spacing::Blocks,
     }
 }
 

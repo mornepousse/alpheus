@@ -166,7 +166,7 @@ fn module_colors_is_carried_through_load_settings_and_resolve_dir() {
 fn every_style_is_read_and_flat_is_the_default() {
     assert_eq!((BarStyle::default(), parse_settings("").0.style), (BarStyle::Flat, BarStyle::Flat));
     let names: Vec<&str> = BarStyle::ALL.iter().map(|s| s.name()).collect();
-    assert_eq!(names, ["flat", "islands", "powerline", "floating", "underline", "translucent"]);
+    assert_eq!(names.len(), 23);
     for style in BarStyle::ALL {
         let (s, w) = parse_settings(&format!("style = \"{}\"\n", style.name()));
         assert_eq!((s.style, w), (style, NONE), "{style:?}");
@@ -180,7 +180,13 @@ fn an_unknown_style_warns_once_and_falls_back_to_flat() {
         let (s, w) = parse_settings(text);
         assert_eq!(s.style, BarStyle::Flat, "{text}");
         assert_eq!(w.len(), 1, "{text}: {w:?}");
-        assert!(w[0].contains("style") && w[0].contains("\"translucent\"") && w[0].contains("using \"flat\""), "{w:?}");
+        assert!(
+            w[0].contains("style")
+                && w[0].contains("\"powerline-round\"")
+                && !w[0].contains("translucent")
+                && w[0].contains("using \"flat\""),
+            "{w:?}"
+        );
     }
     // The valid keys around it are kept.
     let (s, w) = parse_settings("theme = \"nord\"\nstyle = \"round\"\nmodule_colors = \"full\"\n");
@@ -223,9 +229,9 @@ fn style_and_opacity_are_carried_through_load_settings_and_resolve_dir() {
     assert_eq!((s.style, s.opacity, w), (BarStyle::Flat, 0.8, NONE));
     dir.write(THEME_FILE, "style = \"translucent\"\nopacity = 0.6\n");
     let (s, w) = load_settings(&dir);
-    assert_eq!((s.style, s.opacity, w), (BarStyle::Translucent, 0.6, NONE));
+    assert_eq!((s.style, s.opacity, w), (BarStyle::Ghost, 0.6, NONE));
     let (s, r) = resolve_dir(&dir, || None);
-    assert_eq!((s.style, s.opacity), (BarStyle::Translucent, 0.6));
+    assert_eq!((s.style, s.opacity), (BarStyle::Ghost, 0.6));
     assert_eq!(r.warnings, NONE);
     dir.write(THEME_FILE, "style = \"islands\"\nopacity = 0.1\n");
     let (s, r) = resolve_dir(&dir, || None);
@@ -554,4 +560,60 @@ fn mode_and_module_colours_names_round_trip_and_parse() {
     }
     assert_eq!(ModeSetting::from_name("Dark"), None);
     assert_eq!(ModuleColors::from_name(""), None);
+}
+
+// ---- the 23 styles and their parts ----
+
+#[test]
+fn every_name_round_trips() {
+    let mut names: Vec<&str> = BarStyle::ALL.iter().map(|s| s.name()).collect();
+    for s in BarStyle::ALL {
+        assert_eq!(BarStyle::from_name(s.name()), Some(s));
+    }
+    names.sort_unstable();
+    names.dedup();
+    assert_eq!(names.len(), 23);
+}
+
+#[test]
+fn translucent_reads_as_ghost() {
+    assert_eq!(BarStyle::from_name("translucent"), Some(BarStyle::Ghost));
+    assert_eq!(BarStyle::Ghost.name(), "ghost");
+    assert!(BarStyle::ALL.iter().all(|s| s.name() != "translucent"));
+}
+
+#[test]
+fn parts_of_the_old_styles() {
+    use {Decoration as D, Shape as H, Surface as S};
+    let p = |s: BarStyle| {
+        let p = s.parts();
+        (p.shape, p.surface, p.decoration)
+    };
+    assert_eq!(p(BarStyle::Flat), (H::Full, S::Solid, D::Separators));
+    assert_eq!(p(BarStyle::Underline), (H::Full, S::Solid, D::Underline));
+    assert_eq!(p(BarStyle::Powerline), (H::Full, S::Solid, D::Arrows));
+    assert_eq!(p(BarStyle::PowerlineRound), (H::Full, S::Solid, D::RoundCaps));
+    assert_eq!(p(BarStyle::Islands), (H::Islands, S::Solid, D::Blocks));
+    assert_eq!(p(BarStyle::Floating), (H::Band, S::Solid, D::None));
+    assert_eq!(p(BarStyle::Ghost), (H::Band, S::Ghost, D::None));
+    assert_eq!(p(BarStyle::Dividers), (H::Band, S::Solid, D::Dividers));
+    assert_eq!(p(BarStyle::FloatIslands), (H::TwoBands, S::Solid, D::None));
+    assert_eq!(p(BarStyle::Notch), (H::Notch, S::Solid, D::None));
+}
+
+#[test]
+fn families_in_tab_order() {
+    let fams: Vec<Family> = BarStyle::ALL.iter().map(|s| s.family()).collect();
+    let mut want = vec![Family::Plain; 4];
+    want.extend([Family::Band; 14]);
+    want.extend([Family::Split; 5]);
+    assert_eq!(fams, want);
+}
+
+#[test]
+fn an_unknown_style_lists_the_23_names() {
+    let (_, w) = parse_settings("style = \"pills\"\n");
+    // 23 quoted names, the offending value and "flat".
+    assert_eq!(w[0].matches('"').count(), 2 * 23 + 4, "{w:?}");
+    assert!(w[0].contains("\"float-islands\"") && !w[0].contains("translucent"));
 }

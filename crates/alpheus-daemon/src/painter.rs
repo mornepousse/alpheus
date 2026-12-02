@@ -353,14 +353,51 @@ impl GridPaint for Fonts {
         let advance = self.advance;
         let edge = |col: u16| background::cell_edge(col, advance);
         let band = match bg.style {
-            BarStyle::Floating => height.saturating_sub(FLOAT_SHADOW.saturating_mul(scale.max(1) as u32)),
-            BarStyle::Flat | BarStyle::Underline | BarStyle::Powerline | BarStyle::Islands | BarStyle::Translucent => height,
+            BarStyle::Floating
+            | BarStyle::Gradient
+            | BarStyle::Stripe
+            | BarStyle::Halo
+            | BarStyle::Fade
+            | BarStyle::Raised
+            | BarStyle::Capsules
+            | BarStyle::Rails
+            | BarStyle::Wells
+            | BarStyle::Chips
+            | BarStyle::Dots
+            | BarStyle::Brackets
+            | BarStyle::Dividers => height.saturating_sub(FLOAT_SHADOW.saturating_mul(scale.max(1) as u32)),
+            BarStyle::Flat
+            | BarStyle::Underline
+            | BarStyle::Ghost
+            | BarStyle::Islands
+            | BarStyle::FloatIslands
+            | BarStyle::Wings
+            | BarStyle::Tab
+            | BarStyle::Notch
+            | BarStyle::Powerline
+            | BarStyle::PowerlineRound => height,
         };
         // islands: transparent around the blocks; translucent: bar_bg at opacity, premultiplied.
         let outside = match bg.style {
-            BarStyle::Islands => Some(blocks::CLEAR),
-            BarStyle::Translucent => Some(premultiplied(roles.bar_bg, blocks::opacity_alpha(bg.opacity))),
-            BarStyle::Flat | BarStyle::Underline | BarStyle::Powerline | BarStyle::Floating => None,
+            BarStyle::Islands | BarStyle::FloatIslands | BarStyle::Wings | BarStyle::Tab | BarStyle::Notch => Some(blocks::CLEAR),
+            BarStyle::Ghost => Some(premultiplied(roles.bar_bg, blocks::opacity_alpha(bg.opacity))),
+            BarStyle::Flat
+            | BarStyle::Underline
+            | BarStyle::Powerline
+            | BarStyle::PowerlineRound
+            | BarStyle::Floating
+            | BarStyle::Gradient
+            | BarStyle::Stripe
+            | BarStyle::Halo
+            | BarStyle::Fade
+            | BarStyle::Raised
+            | BarStyle::Capsules
+            | BarStyle::Rails
+            | BarStyle::Wells
+            | BarStyle::Chips
+            | BarStyle::Dots
+            | BarStyle::Brackets
+            | BarStyle::Dividers => None,
         };
         let mut rows = (0, band);
         match (bg.style, outside) {
@@ -369,8 +406,23 @@ impl GridPaint for Fonts {
                 blocks::background(px, width, band, scale, advance, roles, bg, outside);
                 rows = blocks::island_y(band, scale);
             }
-            (BarStyle::Powerline, _) => powerline::background(px, width, band, advance, roles, bg, grid.split()),
-            (BarStyle::Floating, _) => {
+            (BarStyle::Powerline | BarStyle::PowerlineRound, _) => powerline::background(px, width, band, advance, roles, bg, grid.split()),
+            (
+                BarStyle::Floating
+                | BarStyle::Gradient
+                | BarStyle::Stripe
+                | BarStyle::Halo
+                | BarStyle::Fade
+                | BarStyle::Raised
+                | BarStyle::Capsules
+                | BarStyle::Rails
+                | BarStyle::Wells
+                | BarStyle::Chips
+                | BarStyle::Dots
+                | BarStyle::Brackets
+                | BarStyle::Dividers,
+                _,
+            ) => {
                 floating::background(px, width, band, scale, advance, roles, bg);
                 rows = blocks::island_y(band, scale);
             }
@@ -379,16 +431,67 @@ impl GridPaint for Fonts {
         // The block styles keep a cell background inside its block; flat, underline and
         // floating without pills draw no block and clip nothing.
         let clip = match bg.style {
-            BarStyle::Islands | BarStyle::Translucent | BarStyle::Powerline => Clip::Blocks(bg),
-            BarStyle::Floating if blocks::pills(bg) => Clip::Hued(bg.groups),
+            BarStyle::Ghost
+            | BarStyle::Islands
+            | BarStyle::FloatIslands
+            | BarStyle::Wings
+            | BarStyle::Tab
+            | BarStyle::Notch
+            | BarStyle::Powerline
+            | BarStyle::PowerlineRound => Clip::Blocks(bg),
+            BarStyle::Floating
+            | BarStyle::Gradient
+            | BarStyle::Stripe
+            | BarStyle::Halo
+            | BarStyle::Fade
+            | BarStyle::Raised
+            | BarStyle::Capsules
+            | BarStyle::Rails
+            | BarStyle::Wells
+            | BarStyle::Chips
+            | BarStyle::Dots
+            | BarStyle::Brackets
+            | BarStyle::Dividers
+                if blocks::pills(bg) =>
+            {
+                Clip::Hued(bg.groups)
+            }
             BarStyle::Underline => Clip::Underline,
-            BarStyle::Flat | BarStyle::Floating => Clip::None,
+            BarStyle::Flat
+            | BarStyle::Floating
+            | BarStyle::Gradient
+            | BarStyle::Stripe
+            | BarStyle::Halo
+            | BarStyle::Fade
+            | BarStyle::Raised
+            | BarStyle::Capsules
+            | BarStyle::Rails
+            | BarStyle::Wells
+            | BarStyle::Chips
+            | BarStyle::Dots
+            | BarStyle::Brackets
+            | BarStyle::Dividers => Clip::None,
         };
         self.cell_backgrounds(grid, roles, roles.bar_bg, px, width, band, 0, rows, clip);
         if let Some(outside) = outside {
             blocks::round_islands(&mut self.masks, px, width, band, scale, advance, roles, bg, outside);
         }
-        if bg.style == BarStyle::Floating {
+        if matches!(
+            bg.style,
+            BarStyle::Floating
+                | BarStyle::Gradient
+                | BarStyle::Stripe
+                | BarStyle::Halo
+                | BarStyle::Fade
+                | BarStyle::Raised
+                | BarStyle::Capsules
+                | BarStyle::Rails
+                | BarStyle::Wells
+                | BarStyle::Chips
+                | BarStyle::Dots
+                | BarStyle::Brackets
+                | BarStyle::Dividers
+        ) {
             // The whole surface: the bar's ends, its pills blocks, and the shadow below the band.
             floating::edges(&mut self.masks, px, width, height, band, scale, advance, roles, bg);
         }
@@ -516,7 +619,11 @@ impl Pieces for Fonts {
                 }
                 Clip::Blocks(bg) => match bg.groups.iter().enumerate().find(|(_, g)| holds(g)) {
                     Some((i, g)) => {
-                        let otherwise = if bg.style == BarStyle::Powerline { powerline::base(roles, bg.groups, i) } else { roles.pill_bg };
+                        let otherwise = if matches!(bg.style, BarStyle::Powerline | BarStyle::PowerlineRound) {
+                            powerline::base(roles, bg.groups, i)
+                        } else {
+                            roles.pill_bg
+                        };
                         if blocks::block_fill(roles, bg, g, otherwise) == roles.pill_bg {
                             ink = on_pill_bg(roles, style.bg);
                         }

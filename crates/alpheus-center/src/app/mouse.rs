@@ -405,7 +405,7 @@ mod tests {
         assert!(a.appearance.focus == Focus::Style);
         assert_eq!(a.appearance.applied_style, BarStyle::Powerline);
         // The rightmost chip is reachable even at 80 columns (`center` draws 80×24).
-        let (x, y) = center(&a, Target::AppearanceStyle(BarStyle::Translucent));
+        let (x, y) = center(&a, Target::AppearanceStyle(BarStyle::Ghost));
         click(&mut a, x, y);
         assert!(std::fs::read_to_string(dir.join("theme.toml")).unwrap().contains("style = \"translucent\""));
     }
