@@ -1214,3 +1214,15 @@ panel (median 8.1 here, burst 5.0-9.7 over fifteen runs), already in `KNOWN_SPIK
 Each budget was proven to bite on a scratch copy of the tree (never committed): a 15 ms spin in
 the theme reload handler fails the theme test on its burst, and 85 pieces of 0.3 ms spin with a
 1 ms sleep between (a burst under `SPIKE`, a total of 25.9 ms) fails it on its total.
+
+### Task 17, finding 1: the launcher's keyboard kept, no Compose parse on a seat without one (2026-12-02)
+
+pc-simu, release, three runs each, back to back (base b384f5cc in its own target directory, the new tests copied in), medians. Total CPU ms, burst ms.
+
+| Gesture | Base | Fix |
+|---|---|---|
+| Super+X panel open, seat without a keyboard (the harness's) | 17.4 (17.0-17.7), burst 7.6 (5.1-8.5) | 15.9 (15.6-16.4), burst 6.3 (6.2-6.8) |
+| Super+X panel reopen, a keyboard on the seat | 17.1 (17.1-17.2), burst 7.9 (7.9-9.9) | 14.2 (13.4-14.3), burst 5.0 (4.5-5.4) |
+
+Two causes. SCTK builds a keyboard's data, and parses the locale's Compose table, before it checks that the seat has a keyboard: a seat without one parsed the table at every launcher open and refused (`overlay::keyboard_with_repeat` now asks the seat first). With a keyboard, `launcher_close` released it at every close, so the table was parsed at every open; the launcher's close now keeps it bound (a popup or a capture that closes later still releases it, and a launcher panic too).
+Cost: at rest with a keyboard on the seat after one cycle, PSS 10,690-10,842 KB on base against 10,794-10,826 (medians 10,706 and 10,822, +116 KB), anonymous 1,324-1,476 KB against 1,428-1,460 (+116 KB): the parsed table, resident once a launcher has opened. A daemon whose launcher is never opened keeps nothing; a popup's close releases it again. Wake-ups at rest: `at_rest_no_wakeups_with_the_launcher_keyboard_kept`. The typing gestures bring their own virtual keyboard (`wtype`), which the seat announces and removes: their bind is not a re-open and is not changed.

@@ -299,9 +299,9 @@ fn dmenu_round_trip_and_cancel() {
     let (code, out, _) = menu.join().unwrap();
     assert_eq!((code, out.as_str()), (EXIT_CANCELLED, ""));
     assert!(d.wait_for("launcher closed (escape)", DELAY), "{:?}", d.log());
-    // Each close by a key (Return, then Escape) released the keyboard, though the key was still
+    // Each close by a key (Return, then Escape) kept the keyboard bound, though the key was still
     // down: its focus, the launcher's box, died with it.
-    assert!(d.wait_for_count("keyboard released", 2, DELAY), "the keyboard stayed bound at rest: {:?}", d.log());
+    assert!(d.wait_for_count("keyboard kept", 2, DELAY), "the keyboard was not kept at rest: {:?}", d.log());
     // Free text with no lines (tools-menu's "Cible (IP / hôte)"): Enter returns what was typed.
     let menu = script(&sway, &["--dmenu", "--prompt", "Target"], "");
     assert!(d.wait_for_count(SHOWN, 3, DELAY), "{:?}", d.log());

@@ -15,8 +15,8 @@ use smithay_client_toolkit::reexports::client::{Dispatch, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewport::WpViewport;
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
 use smithay_client_toolkit::reexports::protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1::ZwlrLayerSurfaceV1;
-use smithay_client_toolkit::seat::SeatState;
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardData, KeyboardError, KeyboardHandler};
+use smithay_client_toolkit::seat::{Capability, SeatError, SeatState};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerShell, LayerSurface, LayerSurfaceData};
 use smithay_client_toolkit::shm::slot::{Buffer, CreateBufferError, SlotPool};
@@ -121,6 +121,11 @@ pub fn keyboard_with_repeat<D>(
 where
     D: Dispatch<wl_keyboard::WlKeyboard, KeyboardData<D, ()>> + KeyboardHandler + 'static,
 {
+    // SCTK builds the keyboard's data (and parses the Compose table of the locale) before it looks
+    // at the seat's capabilities: a seat with no keyboard is refused here, parsing nothing.
+    if seats.info(seat).is_some_and(|info| !info.has_keyboard) {
+        return Err(SeatError::UnsupportedCapability(Capability::Keyboard).into());
+    }
     seats.get_keyboard_with_repeat(qh, seat, None, handle, repeat)
 }
 

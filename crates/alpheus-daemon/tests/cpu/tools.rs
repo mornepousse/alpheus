@@ -7,6 +7,9 @@ use std::time::Instant;
 /// Total CPU of the Super+X panel opening (40 user entries, 16 states).
 const SUPER_X_OPEN_CPU_MAX: Duration = Duration::from_millis(37); // median 16.8 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
 
+/// Total CPU of the Super+X panel's second open with a keyboard on the seat.
+const SUPER_X_REOPEN_CPU_MAX: Duration = Duration::from_millis(29); // median 14.2 ms of three runs on pc-simu (2026-12-02), twice it or +20 ms: catches a doubling, not noise
+
 /// Total CPU of the daemon over one wallpaper change.
 const WALLPAPER_CHANGE_CPU_MAX: Duration = Duration::from_millis(21); // median 0.6 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
 
@@ -34,6 +37,39 @@ fn super_x_panel_open_cpu() {
 
     assert_eq!(launcher(&sway, &Request::Tools), Reply::Done);
     assert!(d.wait_for("launcher closed (toggle)", DELAY), "{:?}", d.log());
+}
+
+/// The Super+X panel opened a second time on a seat that has a keyboard (a virtual one, held by the
+/// test): the first open binds the keyboard and SCTK parses the locale's Compose table, the close
+/// keeps the keyboard, the second open parses nothing. The second open is the gesture measured.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn super_x_panel_reopen_cpu() {
+    require_release(cfg!(debug_assertions));
+    let bus = PrivateBus::start("cpu-tools-reopen");
+    let (sway, d) = common::drive::tools_mem_start("cpu-tools-reopen", &bus);
+    let _keyboard = sway.keyboard();
+    std::thread::sleep(Duration::from_secs(2));
+    assert_eq!(launcher(&sway, &Request::Tools), Reply::Done);
+    assert!(d.wait_for_count("launcher shown on", 1, DELAY), "{:?}", d.log());
+    std::thread::sleep(Duration::from_millis(700));
+    assert_eq!(launcher(&sway, &Request::Tools), Reply::Done);
+    assert!(d.wait_for_count("launcher closed (toggle)", 1, DELAY), "{:?}", d.log());
+    std::thread::sleep(Duration::from_secs(1));
+
+    let sampler = common::cpu::Sampler::start(d.pid());
+    let t0 = Instant::now();
+    assert_eq!(launcher(&sway, &Request::Tools), Reply::Done);
+    assert!(d.wait_for_count("launcher shown on", 2, DELAY), "{:?}", d.log());
+    let wait = Some(t0.elapsed());
+    std::thread::sleep(Duration::from_millis(700));
+    let g = sampler.stop();
+    assert_eq!(d.count("tools: states read ("), 2, "the states were not read again within the window: {:?}", d.log());
+    report("Super+X panel reopen", &g, wait);
+    check("Super+X panel reopen", &g, SUPER_X_REOPEN_CPU_MAX);
+
+    assert_eq!(launcher(&sway, &Request::Tools), Reply::Done);
+    assert!(d.wait_for_count("launcher closed (toggle)", 2, DELAY), "{:?}", d.log());
 }
 
 /// One `--wallpaper next` with a fake setter (never a real one, burning some CPU before it sleeps) running from the start: the old

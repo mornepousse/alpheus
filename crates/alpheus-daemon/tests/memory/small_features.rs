@@ -194,6 +194,32 @@ fn at_rest_no_wakeups_after_a_calc_cycle() {
     assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups in 5 s after a calculator cycle");
 }
 
+/// The keyboard the launcher binds stays bound after it closes (the Compose table is parsed once):
+/// with a keyboard on the seat, no timer, watch or event wakes the loop at rest after a cycle.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn at_rest_no_wakeups_with_the_launcher_keyboard_kept() {
+    require_release(cfg!(debug_assertions));
+    let bus = PrivateBus::start("kept-kb-rest");
+    let (sway, _hypr, d) = start_launcher("kept-kb-rest", &bus, Some(AT_REST_NO_RESOURCES), &[], None);
+    let _keyboard = sway.keyboard();
+    std::thread::sleep(Duration::from_secs(2));
+    for n in 1..=2 {
+        cycle(&sway, &d, n);
+    }
+    assert_eq!(d.count("keyboard kept"), 2, "the keyboard must be kept at each close: {:?}", d.log());
+    assert_eq!(d.count("keyboard released"), 0, "{:?}", d.log());
+    std::thread::sleep(Duration::from_secs(3));
+    const REST: Duration = Duration::from_secs(5);
+    away_from_the_minute(REST);
+    let (main_before, ticks) = (d.main_thread_wakeups(), d.cpu_ticks());
+    std::thread::sleep(REST);
+    assert_no_spin(d.cpu_ticks() - ticks, REST, "with the keyboard kept");
+    let main_delta = d.main_thread_wakeups().saturating_sub(main_before);
+    eprintln!("loop-thread wake-ups at rest with the launcher's keyboard kept (5 s): {main_delta}");
+    assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups in 5 s with the keyboard kept");
+}
+
 /// Quick notes: a daemon on the headless sway (the backend the notes tests use), the bar reduced to
 /// the three base modules, the launcher socket ready; a private state directory (the harness's).
 fn notes_daemon(name: &str) -> (Sway, Daemon) {

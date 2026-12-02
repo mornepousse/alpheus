@@ -471,7 +471,7 @@ impl App {
         self.tools_timer_sync();
         self.processes_timer_sync();
         self.tools_reads_stop();
-        self.keyboard_release();
+        self.keyboard.device.iter().for_each(|_| log("keyboard kept")); // not released: the next open reuses its Compose table
         log(&format!("launcher closed ({})", reason.text()));
         // The catalog, the matcher's matrices, the box's pool: give the
         // freed pages back (50 open/close cycles stay within 1 MB).

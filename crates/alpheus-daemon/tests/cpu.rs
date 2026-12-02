@@ -22,9 +22,6 @@ const KNOWN_SPIKES: &[(&str, Duration)] = &[
     // 2026-12-01, pc-simu release, 1 ms sampling: 6.3 to 8.6 ms over twelve runs (the limit is 8 ms
     // with factor 2); recorded at 8.6 ms. On the X230t itself the burst is 7.2 to 10.1 ms, under one frame.
     ("startup, 3 outputs", Duration::from_micros(8_600)),
-    // 2026-12-01, pc-simu release, 1 ms sampling: 5.0 to 9.7 ms over fifteen runs (median 7.3 over
-    // the first twelve, a few runs over the 8 ms limit); recorded at the largest, 9.7 ms.
-    ("Super+X panel open", Duration::from_micros(9_700)),
 ];
 
 /// Refuses to measure on a debug build (a debug binary is several times slower, so its bursts and
