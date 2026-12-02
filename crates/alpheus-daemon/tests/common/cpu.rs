@@ -90,6 +90,7 @@ pub struct Gesture {
 
 /// A test thread reading every thread's schedstat every `SAMPLE_EVERY`, from `start` to `stop`.
 pub struct Sampler {
+    pid: u32,
     stop: Arc<AtomicBool>,
     handle: JoinHandle<Series>,
     base_zero: bool,
@@ -102,12 +103,14 @@ impl Sampler {
     /// Samples a process that has been running for a while: each thread's run time at its first
     /// read is its base (what it did before the gesture is not the gesture's).
     pub fn start(pid: u32) -> Sampler {
+        perf_gate(pid, "before");
         Sampler::spawn(pid)
     }
 
     /// Samples a process just spawned: every thread's base is 0, so exec, the dynamic linker and
     /// the start of `main` before the first read count.
     pub fn start_at_spawn(pid: u32) -> Sampler {
+        perf_gate(pid, "before");
         let mut s = Sampler::spawn(pid);
         s.base_zero = true;
         s
@@ -132,13 +135,34 @@ impl Sampler {
             }
             series
         });
-        Sampler { stop, handle, base_zero: false }
+        Sampler { pid, stop, handle, base_zero: false }
     }
 
     pub fn stop(self) -> Gesture {
         self.stop.store(true, Ordering::Relaxed);
-        gesture_of(&self.handle.join().expect("the sampler thread"), self.base_zero)
+        let g = gesture_of(&self.handle.join().expect("the sampler thread"), self.base_zero);
+        perf_gate(self.pid, "after");
+        g
     }
+}
+
+/// Profiling hook, test-only (`CPU_PERF=1`, nothing otherwise): prints the PID and blocks until the
+/// file `$TMPDIR/cpu-perf-<when>-<pid>` exists (polled every 50 ms; over ssh a `touch` from a second
+/// shell is all it takes, stdin is not usable under cargo test). `before` is the point where
+/// `perf record -p <pid>` is attached, `after` where it is stopped (Ctrl-C), the daemon still alive.
+/// For a start, point `ALPHEUS_DEMON_UNDER_TEST` at a script that waits for the same `before` file
+/// (`$$` is its PID, kept by `exec`) and then `exec`s the real daemon: perf, attached while the
+/// script waits, follows the exec, so the whole start is recorded.
+fn perf_gate(pid: u32, when: &str) {
+    if std::env::var_os("CPU_PERF").is_none_or(|v| v != "1") {
+        return;
+    }
+    let file = std::env::temp_dir().join(format!("cpu-perf-{when}-{pid}"));
+    eprintln!("cpu-perf: daemon pid {pid}, {when}: touch {}", file.display());
+    while !file.exists() {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let _ = std::fs::remove_file(&file);
 }
 
 /// The gesture a set of series makes. The total sums each thread's own growth, so a thread that
