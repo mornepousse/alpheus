@@ -3,7 +3,8 @@
 //! for a `Shape::Band` bar:
 //! - `fill`, the band's background, before the cell backgrounds: `bar_bg` (solid), `bar_bg` at
 //!   half the opacity (ghost);
-//! - `overlay`, after `floating::edges` has rounded the band and cast its shadow: an outline (ghost).
+//! - `overlay`, after `floating::edges` has rounded the band and cast its shadow: an outline
+//!   (ghost, gradient), a bottom line (stripe).
 //!
 //! The silhouette is `floating::edges`' corner mask; a pass never paints outside it. Nothing here
 //! allocates: colours are computed per column or row.
@@ -11,13 +12,15 @@
 use super::Background;
 use super::blocks::{CLEAR, Px, fill_px, fitted_radius, opaque};
 use super::floating::{FLOAT_RADIUS, SHADOW_ALPHA};
-use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::Surface;
+use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::masks::{CornerMask, MaskCache};
 use alpheus_paint::pixels::premultiplied;
 
 /// The share of `opacity` a ghost veil keeps: the default 0.8 gives 0.4, the mockup's look.
 const GHOST_VEIL: f32 = 0.5;
+/// Logical px of gradient's outline and stripe's line.
+const THICK: u32 = 2;
 
 /// The alpha of a ghost's veil: `GHOST_VEIL × opacity`, a value that is not a number counting as 1.
 pub(crate) fn veil_alpha(opacity: f32) -> u8 {
@@ -33,6 +36,12 @@ pub(crate) fn shadow_peak(surface: Surface) -> f32 {
     }
 }
 
+/// `c` at alpha `a` (0..=1) over `base`.
+fn tint(c: Rgb, base: Rgb, a: f32) -> Rgb {
+    let m = |c: u8, b: u8| (f32::from(c) * a + f32::from(b) * (1.0 - a)).round() as u8;
+    Rgb(m(c.0, base.0), m(c.1, base.1), m(c.2, base.2))
+}
+
 /// The band's background: rows [0, band) of a `width` px buffer.
 pub(crate) fn fill(px: &mut [u8], width: u32, band: u32, roles: &Roles, bg: &Background) {
     let base = roles.bar_bg;
@@ -42,12 +51,25 @@ pub(crate) fn fill(px: &mut [u8], width: u32, band: u32, roles: &Roles, bg: &Bac
     }
 }
 
+/// The colour of gradient's outline at column `x` of `width`: purple at the left end through blue
+/// in the middle to cyan at the right end, a linear run each half.
+fn run(roles: &Roles, x: u32, width: u32) -> Rgb {
+    let t = x as f32 / width.saturating_sub(1).max(1) as f32;
+    if t < 0.5 { tint(roles.hues.blue, roles.hues.purple, 2.0 * t) } else { tint(roles.hues.cyan, roles.hues.blue, 2.0 * t - 1.0) }
+}
+
 /// The overlays, over the rounded band and under the glyphs.
 pub(crate) fn overlay(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i32, roles: &Roles, bg: &Background) {
     let e = scale.max(1) as u32;
     let mask = masks.get(fitted_radius(FLOAT_RADIUS, width, band, scale), scale);
-    if bg.style.parts().surface == Surface::Ghost {
-        outline(px, width, band, mask, e, |_| opaque(roles.accent));
+    match bg.style.parts().surface {
+        Surface::Ghost => outline(px, width, band, mask, e, |_| opaque(roles.accent)),
+        Surface::Gradient => outline(px, width, band, mask, THICK * e, |x| opaque(run(roles, x, width))),
+        Surface::Stripe => {
+            let (r, s) = (inset(mask, width, band), (THICK * e).min(band / 2));
+            fill_px(px, width, band, (r, width.saturating_sub(r)), (band - s, band), opaque(roles.accent));
+        }
+        _ => {}
     }
 }
 

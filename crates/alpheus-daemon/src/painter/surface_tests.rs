@@ -1,4 +1,4 @@
-//! Pixel tests of the band surfaces of lot 3: `ghost`
+//! Pixel tests of the band surfaces of lot 3: `ghost`, `gradient`, `stripe`
 //! (`surfaces.rs`), at scales 1 and 2. The helpers are `shape_tests`'.
 
 use super::shape_tests::{COLUMNS, Painted, background, fonts, opaque, two_blocks};
@@ -20,6 +20,10 @@ fn bar(p: &mut Fonts, style: BarStyle, opacity: f32, roles: &Roles, scale: i32) 
 /// The band's rows and the corner radius, physical px.
 fn band_and_radius(s: &Painted) -> (u32, u32) {
     (DEFAULT_HEIGHT * s.e, 10 * s.e)
+}
+
+fn dist(a: [u8; 4], Rgb(r, g, b): Rgb) -> u32 {
+    [(a[0], r), (a[1], g), (a[2], b)].into_iter().map(|(x, y)| u32::from(x).abs_diff(u32::from(y))).sum()
 }
 
 /// The veil is `bar_bg` at half of `opacity`, premultiplied.
@@ -96,6 +100,49 @@ fn ghost_has_no_shadow() {
     }
 }
 
+/// The outline's colour on the top row runs purple, blue, cyan: each sample is nearest its hue.
+#[test]
+fn gradient_outline_runs_purple_blue_cyan() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    let hues = [roles.hues.purple, roles.hues.blue, roles.hues.cyan];
+    for scale in [1, 2] {
+        let s = bar(&mut p, BarStyle::Gradient, 0.8, &roles, scale);
+        let (band, r) = band_and_radius(&s);
+        for (x, want) in [(r, 0), (s.w / 2, 1), (s.w - r - 1, 2)] {
+            let at = s.at(x, 0);
+            let nearest = (0..3).min_by_key(|&i| dist(at, hues[i])).unwrap();
+            assert_eq!((nearest, at[3]), (want, 255), "scale {scale}, x {x}: {at:?}");
+        }
+        assert_eq!(s.at(0, band / 2), opaque(roles.hues.purple), "scale {scale}: the left end is purple");
+        assert_eq!(s.at(s.w - 1, band / 2), opaque(roles.hues.cyan), "scale {scale}: the right end is cyan");
+        let x = s.w / 2;
+        assert_eq!(s.at(x, 0), s.at(x, 2 * s.e - 1), "scale {scale}: two logical px thick");
+        assert_eq!(s.at(x, 2 * s.e), opaque(roles.bar_bg), "scale {scale}: and no more");
+        assert_eq!(s.at(x, band - 1), s.at(x, 0), "scale {scale}: the bottom side too");
+    }
+}
+
+/// The line is two logical px of `accent` on the band's bottom between the corner arcs, not in them.
+#[test]
+fn stripe_stays_between_the_corners() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = bar(&mut p, BarStyle::Stripe, 0.8, &roles, scale);
+        let (band, r) = band_and_radius(&s);
+        for y in band - 2 * s.e..band {
+            for x in [r, s.w / 2, s.w - r - 1] {
+                assert_eq!(s.at(x, y), opaque(roles.accent), "scale {scale}: ({x}, {y})");
+            }
+        }
+        assert_ne!(s.at(r - 1, band - 1), opaque(roles.accent), "scale {scale}: not into the arc");
+        assert_ne!(s.at(s.w - r, band - 1), opaque(roles.accent), "scale {scale}: nor the right one");
+        assert_eq!(s.at(s.w / 2, band - 2 * s.e - 1), opaque(roles.bar_bg), "scale {scale}: two px, no more");
+        assert_eq!(s.at(s.w / 2, 0), opaque(roles.bar_bg), "scale {scale}: nothing on top");
+    }
+}
+
 /// No glyph pixel is ever erased by a band surface: a full block inks every pixel it inks under
 /// flat, on top of the outline, the stripe and the highlight.
 #[test]
@@ -114,7 +161,7 @@ fn no_glyph_pixel_is_erased_by_the_band_surfaces() {
             Painted::new(&mut p, &grid, &roles, &flat, scale, DEFAULT_HEIGHT),
             Painted::new(&mut p, &empty, &roles, &flat, scale, DEFAULT_HEIGHT),
         );
-        for style in [BarStyle::Ghost] {
+        for style in [BarStyle::Ghost, BarStyle::Gradient, BarStyle::Stripe] {
             let bg = background(style, 0.8, ModuleColors::Icons, &groups);
             let rows = Placement::for_style(style, DEFAULT_HEIGHT).surface_height;
             let (with, without) =
