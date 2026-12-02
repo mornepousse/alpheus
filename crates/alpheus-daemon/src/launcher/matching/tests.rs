@@ -906,8 +906,8 @@ fn folded_eq_compares_mixed_case_and_accents_as_nucleo_folds() {
     assert!(folded_eq("ÉCOLE", "école"));
     assert!(!folded_eq("Firefox", "Firefo"));
     assert!(!folded_eq("Firefox", "Firefoxx"));
-    // A mixed-case name typed in lower case (smart case: an upper-case query would match case-sensitively) is "typed whole": it ranks above the longer names
-    // it also matches, whatever their frecency.
+    // A mixed-case name typed in lower case (smart case: an upper-case query would match case-sensitively)
+    // is "typed whole": it ranks above the longer names it also matches, whatever their frecency.
     let mut lists = Lists::new();
     lists.apps = [("a", "Calc Plus"), ("b", "CALC"), ("c", "Calculator")].iter().map(|(id, n)| app(id, n, None, &[], id)).collect();
     let hits = lists.rank(Mode::Apps, "calc");
