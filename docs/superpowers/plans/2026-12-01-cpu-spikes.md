@@ -232,13 +232,20 @@ The owner wants to know what `polkit-gnome-authentication-agent-1` costs, as a s
 
 - [ ] Lot 5 : the hunt (Tasks 16–18)
 
+  Task 16 done 2026-12-02 (`0cba8c3c` hook, `63ef8ac9` audit `#heavy-gestures`). Owner's calls on the
+  audit, 2026-12-02: glyph hinting untouched (no atlas, no hinting off); Super+X states stay read
+  before the first frame; the unplug's apply to (0,0) is wanted (layout normalised by `geometry.rs`):
+  only the wrong "sends nothing" comments and `drive::hotplug`'s wait are fixed. Task 17 findings, in
+  order: keep the keyboard bound between launcher opens (Compose table parsed once), font inventory
+  filtered by file name before parsing, the ranker lowercases each entry once, the hotplug wait.
+
 ### Task 16: Profile the heaviest gestures
 
 Also an input from Lot 2's review (2026-12-01): after an unplug, HEADLESS-1 moves from (1920,0) to (0,0) at the end of the 500 ms displays debounce, although `drive.rs:132` and `memory/res_priv_disp.rs:525-526` say the lone profile "sends nothing", and `control.rs`'s `is_noop` branch says "nothing sent" yet returns `self.send(...)`. Find which side moves the head (daemon or sway); if the daemon sends a needless apply, it is a Task 17 finding. `drive::hotplug` waits for (1920,0) after the unplug: true only before the debounce ends, a latent flake on a slow machine; fix the wait with the finding.
 
-- [ ] On pc-simu, from the `## CPU` table: the three to five gestures with the highest burst (then total). For each, `perf record -e cycles:u -g --call-graph dwarf -p <daemon pid>` around one gesture driven by its test (a `CPU_PERF=1` env read by the test only, which prints the PID and waits for Enter before and after; never the owner's session). `perf report --no-children --stdio | head -60` summaries.
-- [ ] Write `docs/superpowers/audits/2026-12-01-cpu-spikes.md`: per gesture, the figure, the top frames, the suspected cause, the proposed fix and whether it is visible to the user. Any fix visible to the user: stop and ask the owner.
-- [ ] Commit `docs(audit): where the CPU of each heavy gesture goes`.
+- [x] On pc-simu, from the `## CPU` table: the three to five gestures with the highest burst (then total). For each, `perf record -e cycles:u -g --call-graph dwarf -p <daemon pid>` around one gesture driven by its test (a `CPU_PERF=1` env read by the test only, which prints the PID and waits for Enter before and after; never the owner's session). `perf report --no-children --stdio | head -60` summaries.
+- [x] Write `docs/superpowers/audits/2026-12-01-cpu-spikes.md`: per gesture, the figure, the top frames, the suspected cause, the proposed fix and whether it is visible to the user. Any fix visible to the user: stop and ask the owner.
+- [x] Commit `docs(audit): where the CPU of each heavy gesture goes`.
 
 ### Task 17: One fix per finding (repeat per finding)
 
