@@ -339,10 +339,7 @@ fn dots_replace_the_icon() {
         assert_eq!(s.at(x, y), opaque_px(hue(&roles)), "scale {scale}: the disc's centre");
         assert_eq!(s.at(x + 4 * s.e + 1, y), opaque_px(roles.bar_bg), "scale {scale}: beyond its radius of 4 logical px");
         assert_eq!(s.at(x, y - 4 * s.e - 1), opaque_px(roles.bar_bg), "scale {scale}: above");
-        assert!(
-            matches!(s.at(x + 4 * s.e - 1, y - 1)[0..3], [..] if s.at(x + 4 * s.e - 1, y - 1) != opaque_px(roles.bar_bg)),
-            "scale {scale}: its edge is inside radius 4"
-        );
+        assert_ne!(s.at(x + 4 * s.e - 1, y - 1), opaque_px(roles.bar_bg), "scale {scale}: its edge is inside radius 4");
         assert_eq!(ink_beyond(&s, 7, 4 * s.e, roles.bar_bg), 0, "scale {scale}: the glyph is not drawn");
         assert!(ink_beyond(&s, 1, 4 * s.e, roles.bar_bg) > 0, "scale {scale}: a group with no hue keeps its glyph");
         let soft =

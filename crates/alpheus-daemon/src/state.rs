@@ -192,6 +192,8 @@ fn same_drawing(a: &Feed<CompositorState>, b: &Feed<CompositorState>) -> bool {
 impl Bar {
     /// The background `output`'s bar paints with: the bar's style and module colours, `opacity`,
     /// the grid's blocks and, under `dividers`, the block under the pointer on that output.
+    /// `hover` holds a first column: if the layout moves a block before the pointer does, that
+    /// column is stale until the next motion re-reads the blocks (at most one frame off).
     pub fn background<'a>(&self, output: &str, opacity: f32, grid: &'a crate::grid::Grid) -> crate::painter::Background<'a> {
         let hovered = self.hover.as_ref().filter(|(name, _)| name == output).map(|&(_, start)| start);
         crate::painter::Background { style: self.style, opacity, module_colors: self.module_colors, groups: grid.groups(), hovered }

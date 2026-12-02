@@ -79,7 +79,9 @@ impl App {
             Leave { .. } => None,
             _ => return Some((i, ev)),
         };
-        let groups = self.surfaces[i].last.as_ref().map_or(&[][..], |g| g.groups());
+        // No grid (a failed draw cleared it): leave the hover alone, so the bar is not asked to
+        // repaint over and over from groups it cannot see.
+        let Some(groups) = self.surfaces[i].last.as_ref().map(|g| g.groups()) else { return Some((i, ev)) };
         if hover_group(&mut self.bar.hover, self.bar.style, &self.surfaces[i].name, groups, col) {
             self.surfaces[i].last = None; // `draw` skips an unchanged grid
             self.redraw_all();
