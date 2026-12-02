@@ -184,7 +184,8 @@ fn wait_cpu(mut child: Child) -> Duration {
     // and nowhere else (`child` is forgotten below, never waited twice).
     let usage = unsafe {
         let mut usage: libc::rusage = std::mem::zeroed();
-        libc::wait4(pid, &mut status, 0, &mut usage);
+        let waited = libc::wait4(pid, &mut status, 0, &mut usage);
+        assert_eq!(waited, pid, "wait4 did not reap the client: its CPU would read 0");
         usage
     };
     let _ = child.stdin.take();
@@ -246,9 +247,10 @@ fn wallpaper_setters_compared() {
         assert!(setter.alive(), "{name} exited: {:?}", std::fs::read_to_string(sway.runtime.join(format!("{program}.err"))));
         let pss = pss_kb(setter.pid());
         let shown = sway.screenshot("HEADLESS-1").and_then(|s| s.at(640, 360)).is_some_and(|p| p != [0, 0, 0]);
+        assert!(shown, "{name}: the image was not on the screen (the setter refused the fixture)");
         let client_cpu = client_cpu.map_or(String::new(), |c| format!(", client {:.1} ms", c.as_secs_f64() * 1e3));
         eprintln!(
-            "cpu setter {name}: cpu {:.1} ms, burst {:.1} ms{client_cpu}, PSS {pss} KB at rest, image shown {shown}",
+            "cpu setter {name}: cpu {:.1} ms, burst {:.1} ms{client_cpu}, PSS {pss} KB at rest, image shown",
             g.cpu.as_secs_f64() * 1e3,
             g.burst.as_secs_f64() * 1e3
         );
@@ -257,33 +259,64 @@ fn wallpaper_setters_compared() {
 
 /// A copy of the owner's hyprlock configuration for the test's runtime directory: every
 /// `path =` value that names a file becomes `image` (the owner's pictures stay on his disk;
-/// `screenshot` is a keyword, not a file, and stays), and every `source =` target is copied
-/// next to the copy, read-only for the source, and the line points at that copy. `~` in a
-/// `source` is `home`, a relative one is relative to `dir` (the original's folder); a target
-/// missing there is looked up by file name in `dir`.
-fn hyprlock_conf_copy(conf: &str, dir: &Path, home: &Path, into: &Path, image: &Path) -> String {
+/// `screenshot` is a keyword, not a file, and stays), every value holding a `cmd[...]` becomes a
+/// fixed string (a label never runs a host command), `auth { fingerprint { enabled = false } }`
+/// is appended (no fprintd on the real system bus), and every `source =` target is copied next
+/// to the copy, read-only for the source, and the line points at that copy. `~` in a `source`
+/// is `home` (None: unknown, so the fallback), a relative one is relative to `dir` (the original's
+/// folder); a target missing there is looked up by file name in `dir`. An unreadable target, a
+/// glob or a loop of sources is an `Err` (the reason). hyprlock's own PAM stack is still the
+/// host's: nothing is ever typed into the lock screen.
+fn hyprlock_conf_copy(conf: &str, dir: &Path, home: Option<&Path>, into: &Path, image: &Path) -> Result<String, String> {
+    let mut out = copy_conf(conf, dir, home, into, image, &mut Vec::new(), &mut 0)?;
+    out.push_str("auth {\n    fingerprint {\n        enabled = false\n    }\n}\n");
+    Ok(out)
+}
+
+/// `hyprlock_conf_copy`'s walk: `stack` holds the files being copied (a loop is a source already
+/// in it), `count` numbers the copies.
+fn copy_conf(
+    conf: &str,
+    dir: &Path,
+    home: Option<&Path>,
+    into: &Path,
+    image: &Path,
+    stack: &mut Vec<PathBuf>,
+    count: &mut u32,
+) -> Result<String, String> {
     let mut out = String::new();
-    for (n, line) in conf.lines().enumerate() {
+    for line in conf.lines() {
         let trimmed = line.trim_start();
+        let indent = &line[..line.len() - trimmed.len()];
         let key_value = trimmed.split_once('=').map(|(k, v)| (k.trim(), v.trim()));
         match key_value {
-            Some(("path", value)) if value != "screenshot" => {
-                let indent = &line[..line.len() - trimmed.len()];
-                out.push_str(&format!("{indent}path = {}\n", image.display()));
-            }
+            Some((key, value)) if value.contains("cmd[") => out.push_str(&format!("{indent}{key} = fixed text\n")),
+            Some(("path", value)) if value != "screenshot" => out.push_str(&format!("{indent}path = {}\n", image.display())),
             Some(("source", value)) => {
-                let named = match value.strip_prefix("~/") {
-                    Some(rest) => home.join(rest),
-                    None => dir.join(value),
+                if value.contains(['*', '?', '[']) {
+                    return Err("a sourced file is a glob".into());
+                }
+                let named = match (value.strip_prefix("~/"), home) {
+                    (Some(rest), Some(home)) => home.join(rest),
+                    (Some(_), None) => PathBuf::new(),
+                    (None, _) => dir.join(value),
                 };
                 // Copied to another machine, the configuration has no `~/.config/hypr` there: the
                 // file of that name beside the copy stands in.
                 let beside = dir.join(Path::new(value).file_name().unwrap_or_default());
                 let original = if named.is_file() { named } else { beside };
-                let copy = into.join(format!("source-{n}.conf"));
-                let text = std::fs::read_to_string(&original).expect("a file the configuration sources");
-                // A sourced file holds no picture path of the owner's either.
-                std::fs::write(&copy, hyprlock_conf_copy(&text, original.parent().unwrap_or(dir), home, into, image)).expect("the copy");
+                let canonical = original.canonicalize().map_err(|_| "a sourced file is unreadable".to_string())?;
+                if stack.contains(&canonical) {
+                    return Err("the sourced files loop".into());
+                }
+                let text = std::fs::read_to_string(&canonical).map_err(|_| "a sourced file is unreadable".to_string())?;
+                *count += 1;
+                let copy = into.join(format!("source-{count}.conf"));
+                stack.push(canonical.clone());
+                // A sourced file holds no picture path or command of the owner's either.
+                let inner = copy_conf(&text, canonical.parent().unwrap_or(dir), home, into, image, stack, count)?;
+                stack.pop();
+                std::fs::write(&copy, inner).map_err(|_| "the copy cannot be written".to_string())?;
                 out.push_str(&format!("source = {}\n", copy.display()));
             }
             _ => {
@@ -292,7 +325,7 @@ fn hyprlock_conf_copy(conf: &str, dir: &Path, home: &Path, into: &Path, image: &
             }
         }
     }
-    out
+    Ok(out)
 }
 
 #[test]
@@ -303,20 +336,51 @@ fn hyprlock_conf_copy_replaces_pictures_and_follows_sources() {
     std::fs::create_dir_all(home.join(".config/hypr")).unwrap();
     std::fs::create_dir_all(&into).unwrap();
     std::fs::write(home.join(".config/hypr/colors.conf"), "$accent = rgba(10, 20, 30, 1.0)\n").unwrap();
-    let conf = "source = ~/.config/hypr/colors.conf\nbackground {\n    path = /nowhere/private.png\n    blur_passes = 3\n}\nbackground {\n    path = screenshot\n}\n";
+    let conf = "source = ~/.config/hypr/colors.conf\nbackground {\n    path = /nowhere/private.png\n    blur_passes = 3\n}\nbackground {\n    path = screenshot\n}\nlabel {\n    text = cmd[update:60000] touch /nowhere/ran\n}\n";
     let image = Path::new("/run/fixture.png");
-    let copy = hyprlock_conf_copy(conf, &home, &home, &into, image);
+    let copy = hyprlock_conf_copy(conf, &home, Some(&home), &into, image).unwrap();
     assert!(copy.contains("    path = /run/fixture.png\n"), "{copy}");
     assert!(!copy.contains("private.png"), "{copy}");
     assert!(copy.contains("    path = screenshot\n") && copy.contains("blur_passes = 3"), "{copy}");
+    assert!(!copy.contains("cmd[") && !copy.contains("touch") && copy.contains("    text = fixed text\n"), "{copy}");
+    assert!(copy.ends_with("auth {\n    fingerprint {\n        enabled = false\n    }\n}\n"), "{copy}");
     let sourced = copy.lines().next().unwrap().strip_prefix("source = ").unwrap();
     assert!(Path::new(sourced).starts_with(&into), "the source points into the copy: {copy}");
     assert_eq!(std::fs::read_to_string(sourced).unwrap(), "$accent = rgba(10, 20, 30, 1.0)\n");
-    // On another machine the sourced file sits beside the configuration, `home` has nothing.
+    // On another machine the sourced file sits beside the configuration, `home` has nothing; with
+    // no home at all (HOME unset or empty) `~/x` is never resolved against the working directory.
     std::fs::write(home.join("colors.conf"), "$accent = beside\n").unwrap();
-    let copy = hyprlock_conf_copy(conf, &home, &tmp.join("nohome"), &into, image);
-    let sourced = copy.lines().next().unwrap().strip_prefix("source = ").unwrap();
-    assert_eq!(std::fs::read_to_string(sourced).unwrap(), "$accent = beside\n");
+    for home in [Some(tmp.join("nohome")), None] {
+        let copy = hyprlock_conf_copy(conf, &home_dir(&tmp), home.as_deref(), &into, image).unwrap();
+        let sourced = copy.lines().next().unwrap().strip_prefix("source = ").unwrap();
+        assert_eq!(std::fs::read_to_string(sourced).unwrap(), "$accent = beside\n");
+    }
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
+fn home_dir(tmp: &Path) -> PathBuf {
+    tmp.join("home")
+}
+
+#[test]
+fn hyprlock_conf_copy_refuses_loops_globs_and_missing_sources() {
+    let tmp = std::env::temp_dir().join(format!("alpheus-it-{}-conf-loop", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let (dir, into) = (tmp.join("dir"), tmp.join("into"));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::create_dir_all(&into).unwrap();
+    let image = Path::new("/run/fixture.png");
+    let copy = |conf: &str| hyprlock_conf_copy(conf, &dir, None, &into, image);
+    std::fs::write(dir.join("self.conf"), "source = self.conf\n").unwrap();
+    std::fs::write(dir.join("a.conf"), "source = b.conf\n").unwrap();
+    std::fs::write(dir.join("b.conf"), "source = a.conf\n").unwrap();
+    assert!(copy("source = self.conf\n").unwrap_err().contains("loop"));
+    assert!(copy("source = a.conf\n").unwrap_err().contains("loop"));
+    assert!(copy("source = missing.conf\n").unwrap_err().contains("unreadable"));
+    assert!(copy("source = *.conf\n").unwrap_err().contains("glob"));
+    // The same file sourced twice, not nested, is no loop.
+    std::fs::write(dir.join("c.conf"), "x = 1\n").unwrap();
+    assert!(copy("source = c.conf\nsource = c.conf\n").is_ok());
     let _ = std::fs::remove_dir_all(&tmp);
 }
 
@@ -344,10 +408,13 @@ fn hyprlock_lock_and_unlock() {
     let image = sway.runtime.join("wall.png");
     std::fs::write(&image, png_fixture(IMAGE.0, IMAGE.1)).expect("the fixture");
     let text = std::fs::read_to_string(&conf).expect("the configuration");
-    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let home = std::env::var_os("HOME").map(PathBuf::from).filter(|h| !h.as_os_str().is_empty());
     let copy = sway.runtime.join("hyprlock.conf");
-    std::fs::write(&copy, hyprlock_conf_copy(&text, conf.parent().unwrap_or(Path::new(".")), &home, &sway.runtime, &image))
-        .expect("the copy");
+    let dir = conf.parent().unwrap_or(Path::new("."));
+    match hyprlock_conf_copy(&text, dir, home.as_deref(), &sway.runtime, &image) {
+        Ok(copied) => std::fs::write(&copy, copied).expect("the copy"),
+        Err(reason) => return skip(NAME, &reason),
+    }
     let err = sway.runtime.join("hyprlock.err");
     let mut lock = Outside::start(&sway, "hyprlock", &[std::ffi::OsStr::new("-v"), std::ffi::OsStr::new("-c"), copy.as_os_str()]);
     let sampler = common::cpu::Sampler::start_at_spawn(lock.pid());
