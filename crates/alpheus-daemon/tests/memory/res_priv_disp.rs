@@ -472,7 +472,7 @@ const HOTPLUG_CYCLES: usize = 61;
 const HOTPLUG_STEP: usize = 20;
 
 /// PSS idle, after one hotplug cycle (a screen plugged, its profile
-/// applied, unplugged: the next plug supersedes the lone profile's apply), then every 20 more, up to 60; then no wake-up at
+/// applied, unplugged: no apply follows, the lone profile is already shown), then every 20 more, up to 60; then no wake-up at
 /// rest after the last one (its debounce and watchdog inside the window). Bounded on what the
 /// daemon keeps, the shm pools left out: 20 cycles ≤ +128 KB, and the next 20 ≤ +32 KB (levelled
 /// off). The shm pools are printed only: a bar's pool grows to fit its largest buffer, and SCTK's
@@ -500,7 +500,7 @@ fn displays_pss_after_hotplug_cycles() {
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     let first = outputs_snapshot(&sway, &d, 1..=1).outputs[0].description.clone();
     assert!(d.wait_for("displays: no profile for these screens", DELAY), "{:?}", d.log());
-    std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles(&first, 3)).unwrap();
+    std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles_right(&first, 3)).unwrap();
     std::thread::sleep(TRAY_SETTLE);
     let (idle, idle_shm) = d.pss_and_shm_kb();
     let quiet = d.log().len();
@@ -522,10 +522,9 @@ fn displays_pss_after_hotplug_cycles() {
     loop {
         away_from_the_minute(REST + Duration::from_secs(5));
         hotplug(&sway, &d, &first, HOTPLUG_CYCLES + extra);
-        // The unplug's evaluation (its 500 ms debounce) applies the lone profile, HEADLESS-1 back at
-        // (0, 0): no earlier cycle waited for it (the next plug supersedes it), so these are the run's
-        // first, inside the limit of 3 applies a minute: waited out before the rest window.
-        unplug_applied(&sway, &d);
+        // The unplug's evaluation (its 500 ms debounce) still ends, with nothing to apply: let it
+        // go by before the rest window.
+        std::thread::sleep(Duration::from_secs(1));
         if fits_the_minute(REST) {
             break;
         }

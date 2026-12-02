@@ -2,7 +2,7 @@
 //! sway, a notification, a hotplug cycle, the Tools menu's fixtures. Moved here from
 //! `tests/memory*` unchanged.
 
-use super::displays::{output, snapshot_until};
+use super::displays::snapshot_until;
 use super::{
     Backend, Daemon, DaemonOptions, FakeAp, FakeHyprland, FakeNetworkManager, Peer, PrivateBus, PwDump, SIGNATURE, Sway, TempDir,
     binary_knows, daemon_binary, start_daemon_with, wait_until_executable,
@@ -119,7 +119,8 @@ pub fn fake_backlight(name: &str) -> TempDir {
 /// counted against the limit, so from the 4th cycle of a minute it is skipped (one line logged) and
 /// the head stays at (1920, 0). Two profiles, a real file's size: the
 /// file is read at each debounce end, so its parse's own heap peak stays out of what the cycles
-/// measure.
+/// measure. (The unplug's apply is what `tests/cpu/displays.rs` reads; `hotplug_profiles_right`
+/// is the layout where the unplug sends nothing.)
 pub fn hotplug_profiles(first: &str, n: usize) -> String {
     format!(
         "[[profile]]\nname = \"Alone\"\n[[profile.display]]\ndescription = \"{first}\"\nmode = \"1280x720@0\"\nplacement = {{ x = 1920, y = 0 }}\n\
@@ -129,34 +130,36 @@ pub fn hotplug_profiles(first: &str, n: usize) -> String {
     )
 }
 
-/// The `n`th hotplug cycle: one screen plugged, its profile applied, then unplugged. The cycle ends
-/// once the head is gone, not once the unplug's profile is applied: that apply comes at the end of the
-/// debounce, is skipped from the 4th cycle of a minute (`hotplug_profiles`), and the next plug
-/// supersedes it anyway; `unplug_applied` waits for it where a test needs it. The backend's counter, in
-/// the plugged head's description, runs two ahead (HEADLESS-1 is `Headless output 1`, the first plugged one
-/// `Headless output 3`).
+/// `hotplug_profiles` with the plugged head `Headless output <n>` to the right of HEADLESS-1, which
+/// stays at (0, 0) in both profiles: the lone profile is already what is shown when the head goes, so
+/// the unplug sends no apply and `too_many_applies` (3 a minute per set) never comes into a long run.
+pub fn hotplug_profiles_right(first: &str, n: usize) -> String {
+    format!(
+        "[[profile]]\nname = \"Alone\"\n[[profile.display]]\ndescription = \"{first}\"\nmode = \"1280x720@0\"\nplacement = {{ x = 0, y = 0 }}\n\
+         [[profile]]\nname = \"Desk\"\n\
+         [[profile.display]]\ndescription = \"{first}\"\nmode = \"1280x720@0\"\nplacement = {{ x = 0, y = 0 }}\n\
+         [[profile.display]]\ndescription = \"Headless output {n}\"\nmode = \"1920x1080@0\"\nplacement = {{ x = 1280, y = 0 }}\n"
+    )
+}
+
+/// The `n`th hotplug cycle: one screen plugged, its profile applied, then unplugged. The profiles are
+/// `hotplug_profiles_right`: the unplug leaves HEADLESS-1 at (0, 0), where the lone profile puts it,
+/// so no apply follows it and any number of cycles fits the limit. The backend's counter, in the
+/// plugged head's description, runs two ahead (HEADLESS-1 is `Headless output 1`, the first plugged
+/// one `Headless output 3`).
 pub fn hotplug(sway: &Sway, d: &Daemon, first: &str, n: usize) {
-    std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles(first, n + 2)).unwrap();
+    std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles_right(first, n + 2)).unwrap();
     sway.command("create_output");
     let s = snapshot_until(sway, d, |s| {
         s.outputs.len() == 2
             && s.trial == TrialState::None
             && s.outputs
                 .iter()
-                .all(|o| o.active.as_ref().is_some_and(|a| (a.x, a.y) == if o.name == "HEADLESS-1" { (1920, 0) } else { (0, 0) }))
+                .all(|o| o.active.as_ref().is_some_and(|a| (a.x, a.y) == if o.name == "HEADLESS-1" { (0, 0) } else { (1280, 0) }))
     });
     let plugged = s.outputs.iter().find(|o| o.name != "HEADLESS-1").expect("the plugged head").name.clone();
     sway.command(&format!("output {plugged} unplug"));
     snapshot_until(sway, d, |s| s.outputs.len() == 1 && s.trial == TrialState::None);
-}
-
-/// After `hotplug`'s unplug: waits for the lone profile's apply, HEADLESS-1 back at (0, 0) (the end of
-/// the 500 ms debounce). Only while the limit of 3 automatic applies per set per minute allows it: the
-/// first cycles of a run.
-pub fn unplug_applied(sway: &Sway, d: &Daemon) {
-    snapshot_until(sway, d, |s| {
-        s.outputs.len() == 1 && s.trial == TrialState::None && output(s, "HEADLESS-1").active.as_ref().is_some_and(|a| (a.x, a.y) == (0, 0))
-    });
 }
 
 /// A folder of three empty images and a fake setter (never a real one) that, handed a file,
