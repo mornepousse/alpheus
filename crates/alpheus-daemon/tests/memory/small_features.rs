@@ -220,6 +220,34 @@ fn at_rest_no_wakeups_with_the_launcher_keyboard_kept() {
     assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups in 5 s with the keyboard kept");
 }
 
+/// The kept keyboard is dropped when the compositor sends it a keymap while nothing wants it (a
+/// second keyboard became the seat's active one): SCTK compiles that keymap, so one compile at most,
+/// then the keyboard and its parsed table go, and the loop rests again.
+#[test]
+#[ignore = "headless sway, dbus-daemon and wtype (nix develop)"]
+fn a_keymap_change_releases_the_kept_launcher_keyboard() {
+    require_release(cfg!(debug_assertions));
+    let bus = PrivateBus::start("kept-kb-keymap");
+    let (sway, _hypr, d) = start_launcher("kept-kb-keymap", &bus, Some(AT_REST_NO_RESOURCES), &[], None);
+    let _keyboard = sway.keyboard();
+    std::thread::sleep(Duration::from_secs(2));
+    cycle(&sway, &d, 1);
+    assert_eq!(d.count("keyboard kept"), 1, "{:?}", d.log());
+    assert_eq!(d.count("keyboard released"), 0, "{:?}", d.log());
+    // A second virtual keyboard types once: the seat's active keyboard changes, wlroots sends the keymap.
+    assert!(wtype(&sway, &["-s", "300", "-k", "Shift_L"]).success());
+    assert!(d.wait_for("keyboard released", DELAY), "the keymap change kept the keyboard: {:?}", d.log());
+    std::thread::sleep(Duration::from_secs(3)); // the virtual keyboard going settles
+    const REST: Duration = Duration::from_secs(5);
+    away_from_the_minute(REST);
+    let (main_before, ticks) = (d.main_thread_wakeups(), d.cpu_ticks());
+    std::thread::sleep(REST);
+    assert_no_spin(d.cpu_ticks() - ticks, REST, "after the kept keyboard's release");
+    let main_delta = d.main_thread_wakeups().saturating_sub(main_before);
+    eprintln!("loop-thread wake-ups at rest after the keymap release (5 s): {main_delta}");
+    assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups in 5 s after the keymap release");
+}
+
 /// Quick notes: a daemon on the headless sway (the backend the notes tests use), the bar reduced to
 /// the three base modules, the launcher socket ready; a private state directory (the harness's).
 fn notes_daemon(name: &str) -> (Sway, Daemon) {

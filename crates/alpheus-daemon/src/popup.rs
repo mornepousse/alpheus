@@ -62,7 +62,7 @@ use held::{KeysDown, Release, release_decision};
 use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::xdg::shell::client::xdg_positioner::{Anchor as Edge, ConstraintAdjustment, Gravity};
-use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers, RawModifiers};
+use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardHandler, Keymap, Keysym, Modifiers, RawModifiers};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity;
 use smithay_client_toolkit::shell::xdg::XdgPositioner;
@@ -1027,6 +1027,14 @@ impl KeyboardHandler for App {
             self.select_guarded("key", move |app| app.select_key_released(event));
         }
         self.keyboard_release_deferred();
+    }
+
+    /// wlroots sends the keymap to every bound keyboard when the seat's active one changes (a second
+    /// keyboard, an input method, a layout reload) and SCTK compiles it: a keyboard kept past the
+    /// launcher's close is dropped here, after that one compile, not recompiled at every change.
+    fn update_keymap(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: Keymap<'_>) {
+        // A no-op while the keyboard is wanted (the first keymap, at the bind, arrives then).
+        self.keyboard_release();
     }
 
     #[allow(clippy::too_many_arguments)]
