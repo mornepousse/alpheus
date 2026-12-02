@@ -1236,3 +1236,7 @@ pc-simu, release, three runs each, back to back against b384f5cc (its own target
 | Daemon start, 3 outputs | 8.4 (8.3-8.4) total, burst 7.6 (7.5-8.1) | 4.9 (4.9-5.2) total, burst 3.9 (3.8-4.5) |
 
 The start leaves `KNOWN_SPIKES` (empty now); its budget falls from 29 to 25 ms (2 x 4.9 ms or +20 ms). RAM: the inventory holds four faces' metadata, not a hundred, for the length of `from_dir`; not raised.
+
+### Task 17, finding 3: the ranker's fold without the case-folding table for ASCII (2026-12-02)
+
+pc-simu, release, three runs each, back to back against b384f5cc (its own target directory), medians, `launcher_dmenu_2000_lines_cpu`: typing `entry-1999` (ten keys, 2,000 lines) total 7.3 ms (7.0-7.5), burst 3.0 ms (2.8-3.0) on base against 6.5 ms (6.4-7.8), burst 2.6 ms (2.5-3.4): about 0.08 ms a key, inside the noise of one run (7.8 ms). The cost was not folding each entry per key but `to_lower_case`'s binary search of a table for every character, ASCII included: `fold` now lowercases ASCII directly (`normalize` leaves it alone) and takes the table only for the rest. No folded copy of the names is kept (a `String` per entry, and per command of a 20,000-command history, for the same gain). The open (3.4 ms, burst 1.5-3.2 against 3.3 ms, burst 1.5-2.6) is unchanged.
