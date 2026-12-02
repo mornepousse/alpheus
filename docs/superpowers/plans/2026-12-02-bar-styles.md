@@ -68,7 +68,7 @@ cares about, never on the 23 names. Each part is drawn once, in its own painter 
 ## Lot progress
 
 - [x] Lot 1 : foundations (enum, parts, routing)
-- [ ] Lot 2 : powerline, powerline-round, underline
+- [x] Lot 2 : powerline, powerline-round, underline
 - [ ] Lot 3 : ghost, gradient, stripe, fade, raised
 - [ ] Lot 4 : halo, capsules, wells, rails, brackets
 - [ ] Lot 5 : chips, dots, dividers (+ hover)
@@ -482,6 +482,9 @@ unattended night run. Each says what was chosen and why; all are reversible.)
 - `TAB_INSET = 48` px, `HALO_MARGIN = 2`, `RAISED_SHADOW = 6`, rails 55 %, brackets 65 %:
   taken from the mockups.
 - The Theme tab's `Style` row is three labelled lines (Plain, Band, Split).
+- `powerline-round`: blocks without a hue (launcher, workspaces) take the two alternating greys of
+  `powerline`, not the accent as mockup D shows: with the accent, the active workspace vanished
+  (`accent_container == accent` in most presets) and two hueless neighbours merged.
 
 ## Progress notes
 
@@ -493,3 +496,5 @@ unattended night run. Each says what was chosen and why; all are reversible.)
   tautological shadow assert (Lot 2); stale `translucent` comments in `blocks.rs`, `background.rs`,
   `theme.rs:62`, `ui/shape.rs` (Task 3.1); `window-87x26` fixture name and control-center.md:136
   scrolling note (Task 7.1).
+- Lot 2 done (9b974d50..0e0c5454), reviewed; one fix round (powerline-round hueless blocks
+  alternate `pill_bg`/`raised`). Underline now lays out with Blocks spacing.
