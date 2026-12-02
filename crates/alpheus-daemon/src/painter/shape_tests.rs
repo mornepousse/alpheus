@@ -30,7 +30,7 @@ pub(super) fn two_blocks(hue: Option<Hue>) -> Vec<Group> {
 }
 
 pub(super) fn background(style: BarStyle, opacity: f32, module_colors: ModuleColors, groups: &[Group]) -> Background<'_> {
-    Background { style, opacity, module_colors, groups }
+    Background { style, opacity, module_colors, groups, hovered: None }
 }
 
 pub(super) fn opaque(Rgb(r, g, b): Rgb) -> [u8; 4] {

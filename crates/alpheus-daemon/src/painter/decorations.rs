@@ -12,6 +12,9 @@
 //! - `dots`: the icon of each hued group is not drawn; a disc of 0.4 × the band's height (whole
 //!   logical px, anti-aliased) stands in its cell, in the group's hue, or the icon's state colour
 //!   (warn, error); a group without a hue keeps its glyph;
+//! - `dividers`: in the free cell between two adjacent groups a 1 logical px hairline in the border
+//!   colour, the band's height less 6 logical px top and bottom; the group under the pointer
+//!   (`Background::hovered`) is a block on `pill_bg` in the islands rows, rounded as islands are;
 //! - `rails`: in the free cell before each group, a 2 logical px vertical line, 55 % of the band's
 //!   height, centred, in the group's hue (`fg_dim` without one);
 //! - `brackets`: in the free cells on each side of a group, a 1 logical px rounded bracket, 65 % of
@@ -48,6 +51,8 @@ const BRACKET_RADIUS: u32 = 3;
 const CHIP_RADIUS: u32 = 6;
 /// A dot's diameter, percent of the band's height (rounded to an even count of logical px).
 const DOT_DIAMETER: u32 = 40;
+/// A divider's inset from the band's top and bottom, logical px.
+const DIVIDER_INSET: u32 = 6;
 
 /// Whether `bg`'s style draws a block for every group through this file.
 pub(crate) fn draws_blocks(bg: &Background) -> bool {
@@ -80,6 +85,9 @@ fn around(roles: &Roles, bg: &Background) -> Rgb {
 /// under chips the square of each icon.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background, cells: &[Cell]) {
+    if let Some(g) = hovered(bg) {
+        fill_px(px, width, band, block_x(g, advance), island_y(band, scale), opaque(roles.pill_bg));
+    }
     if !draws_blocks(bg) {
         return;
     }
@@ -155,6 +163,7 @@ pub(crate) fn edges(
         Decoration::Capsules | Decoration::Wells | Decoration::Chips => blocks(masks, px, width, band, scale, advance, roles, bg),
         Decoration::Rails => rails(px, width, band, scale, advance, roles, bg),
         Decoration::Brackets => brackets(masks, px, width, band, scale, advance, roles, bg),
+        Decoration::Dividers => dividers(masks, px, width, band, scale, advance, roles, bg),
         Decoration::Dots => dots(masks, px, width, band, scale, advance, roles, bg, cells),
         _ => {}
     }
@@ -182,6 +191,37 @@ fn cell(col: i32, width: u32, advance: f32) -> Option<(u32, u32)> {
     let col = u16::try_from(col).ok()?;
     let (a, b) = (cell_edge(col, advance), cell_edge(col + 1, advance));
     (b <= width).then_some((a, b))
+}
+
+/// The group `bg.hovered` names, under `dividers` only.
+fn hovered<'a>(bg: &Background<'a>) -> Option<&'a Group> {
+    let start = bg.hovered.filter(|_| bg.style.parts().decoration == Decoration::Dividers)?;
+    bg.groups.iter().find(|g| g.start == start)
+}
+
+/// Dividers: a hairline in the free cell between two adjacent groups, and the hovered group's
+/// block rounded against the band.
+#[allow(clippy::too_many_arguments)]
+fn dividers(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
+    let e = scale.max(1) as u32;
+    if band > 2 * DIVIDER_INSET * e {
+        let rows = (DIVIDER_INSET * e, band - DIVIDER_INSET * e);
+        let ink = opaque(roles.border_over(roles.bar_bg));
+        for pair in bg.groups.windows(2) {
+            if pair[1].start != pair[0].end + 1 {
+                continue; // not neighbours: the free space between the sides is no joint
+            }
+            let Some((a, b)) = cell(i32::from(pair[0].end), width, advance) else { continue };
+            let x = a + (b - a).saturating_sub(e) / 2;
+            fill_px(px, width, band, (x, x + e), rows, ink);
+        }
+    }
+    if let Some(g) = hovered(bg) {
+        let x = block_x(g, advance);
+        let (top, bottom) = island_y(band, scale);
+        let mask = masks.get(fitted_radius(island_radius(band / e), x.1.saturating_sub(x.0), bottom - top, scale), scale);
+        round_block(px, width, band, x, (top, bottom), mask, opaque(roles.bar_bg), None);
+    }
 }
 
 /// Dots: a disc in each hued group's icon cell, in the group's hue or, for an icon in a state, its

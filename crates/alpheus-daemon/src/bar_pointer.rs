@@ -3,37 +3,88 @@
 //! `halo` keeps `placement::HALO_INSET` px of glow room around its band inside the surface, so the
 //! event's surface-local x is that much to the right of the band's cells; every other style has no
 //! inset and the event is handed on as it came.
+//!
+//! `dividers` also follows the block under the pointer (`Bar::hover`, painted by
+//! `decorations`): a repaint is asked only when that block changes, never for a motion inside it
+//! and never under another style. The pointer's own events are the only trigger: no timer.
 
+use crate::grid::Group;
+use crate::painter::column_under;
 use crate::placement::band_inset;
 use crate::wayland::App;
+use alpheus_common::theme::settings::{BarStyle, Decoration};
 use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;
 use smithay_client_toolkit::seat::pointer::PointerEvent;
 
 /// `x` moved from the surface's to the band's origin under `style`.
-pub(crate) fn band_x(style: alpheus_common::theme::settings::BarStyle, x: f64) -> f64 {
+pub(crate) fn band_x(style: BarStyle, x: f64) -> f64 {
     x - f64::from(band_inset(style))
 }
 
 /// Whether a surface-local point (logical px) is on the band of a `surface_width` wide bar
 /// `bar_height` tall under `style`: under halo the glow around it is not part of the bar, as
 /// floating's margin is not.
-pub(crate) fn on_band(style: alpheus_common::theme::settings::BarStyle, x: f64, y: f64, surface_width: u32, bar_height: u32) -> bool {
+pub(crate) fn on_band(style: BarStyle, x: f64, y: f64, surface_width: u32, bar_height: u32) -> bool {
     let inset = f64::from(band_inset(style));
     let band_width = f64::from(surface_width) - 2.0 * inset;
     x >= inset && x < inset + band_width && y >= inset && y < inset + f64::from(bar_height)
 }
 
+/// The first cell of the block of `groups` that covers cell `col`.
+fn group_at(groups: &[Group], col: u16) -> Option<u16> {
+    groups.iter().find(|g| g.start <= col && col < g.end).map(|g| g.start)
+}
+
+/// Moves `slot`, the hovered block, to the one under the pointer on `output` (`col`: the cell it
+/// is over; None: it left the bar). True when the bar must be painted again: the block changed.
+/// Only `dividers` follows the pointer: under any other style the slot is cleared and nothing is
+/// asked. A pointer leaving `output` does not clear the block another output holds.
+pub(crate) fn hover_group(slot: &mut Option<(String, u16)>, style: BarStyle, output: &str, groups: &[Group], col: Option<u16>) -> bool {
+    if style.parts().decoration != Decoration::Dividers {
+        *slot = None;
+        return false;
+    }
+    let found = col.and_then(|c| group_at(groups, c));
+    match (slot.as_ref(), found) {
+        (Some((name, start)), Some(f)) if name == output && *start == f => false,
+        (_, Some(f)) => {
+            *slot = Some((output.to_string(), f));
+            true
+        }
+        (Some((name, _)), None) if name == output => {
+            *slot = None;
+            true
+        }
+        _ => false,
+    }
+}
+
 impl App {
     /// The bar `surface` is, and `ev` with its x in the band's coordinates; None: not a bar, or a
-    /// press, motion or scroll in halo's glow.
-    pub(crate) fn bar_pointer(&self, surface: &WlSurface, ev: &PointerEvent) -> Option<(usize, PointerEvent)> {
+    /// press, motion or scroll in halo's glow. An enter, a motion or a leave also moves the
+    /// hovered block of `dividers`, and repaints the bar when it changed.
+    pub(crate) fn bar_pointer(&mut self, surface: &WlSurface, ev: &PointerEvent) -> Option<(usize, PointerEvent)> {
         use smithay_client_toolkit::seat::pointer::PointerEventKind::Leave;
         let i = self.index(surface)?;
         let (x, y) = ev.position;
         if !matches!(ev.kind, Leave { .. }) && !on_band(self.bar.style, x, y, self.surfaces[i].width, self.bar.config.height) {
             return None;
         }
-        Some((i, PointerEvent { position: (band_x(self.bar.style, x), y), ..ev.clone() }))
+        let ev = PointerEvent { position: (band_x(self.bar.style, x), y), ..ev.clone() };
+        use smithay_client_toolkit::seat::pointer::PointerEventKind::{Enter, Motion};
+        let col = match ev.kind {
+            Enter { .. } | Motion { .. } => {
+                Some(column_under(ev.position.0, self.surfaces[i].scale, self.fonts.advance(self.surfaces[i].scale)))
+            }
+            Leave { .. } => None,
+            _ => return Some((i, ev)),
+        };
+        let groups = self.surfaces[i].last.as_ref().map_or(&[][..], |g| g.groups());
+        if hover_group(&mut self.bar.hover, self.bar.style, &self.surfaces[i].name, groups, col) {
+            self.surfaces[i].last = None; // `draw` skips an unchanged grid
+            self.redraw_all();
+        }
+        Some((i, ev))
     }
 }
 
@@ -48,7 +99,6 @@ impl crate::popup::Placement {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use alpheus_common::theme::settings::BarStyle;
 
     /// The glow around halo's band is not clickable, nor hoverable: left, right and top of it.
     #[test]
@@ -77,6 +127,52 @@ mod tests {
         for style in BarStyle::ALL {
             let want = if style == BarStyle::Halo { 6.0 } else { 10.0 };
             assert_eq!(band_x(style, 10.0), want, "{style:?}");
+        }
+    }
+
+    use crate::grid::GroupKind;
+
+    fn groups() -> Vec<Group> {
+        let g = |kind, start, end| Group { kind, start, end, hue: None };
+        vec![g(GroupKind::Workspaces, 1, 4), g(GroupKind::Clock, 5, 9)]
+    }
+
+    /// Motions inside one block ask for no repaint; entering, crossing into another block and
+    /// leaving each ask for one; the gap between blocks counts as off.
+    #[test]
+    fn hover_repaints_only_on_group_change() {
+        let (groups, mut slot) = (groups(), None);
+        let mut moved = |col| hover_group(&mut slot, BarStyle::Dividers, "DP-1", &groups, col);
+        assert!(moved(Some(2)), "entering a block");
+        assert!(!moved(Some(2)) && !moved(Some(3)) && !moved(Some(1)), "motion inside it");
+        assert!(moved(Some(6)), "crossing into the next block");
+        assert!(!moved(Some(8)), "motion inside that one");
+        assert!(moved(Some(4)), "into the gap between blocks: it leaves the block");
+        assert!(!moved(Some(4)) && !moved(Some(0)), "and motion in free space is quiet");
+        assert!(moved(Some(2)), "entering again");
+        assert!(moved(None), "leaving the bar");
+        assert!(!moved(None), "nothing more once left");
+    }
+
+    /// Another output's pointer leaving does not clear the block hovered elsewhere.
+    #[test]
+    fn a_leave_elsewhere_keeps_the_hover() {
+        let (groups, mut slot) = (groups(), None);
+        assert!(hover_group(&mut slot, BarStyle::Dividers, "DP-2", &groups, Some(2)));
+        assert!(!hover_group(&mut slot, BarStyle::Dividers, "DP-1", &groups, None));
+        assert_eq!(slot, Some(("DP-2".to_string(), 1)));
+    }
+
+    /// No other style follows the pointer: no repaint, and nothing kept.
+    #[test]
+    fn no_hover_repaint_under_other_styles() {
+        let groups = groups();
+        for style in BarStyle::ALL.into_iter().filter(|s| *s != BarStyle::Dividers) {
+            let mut slot = Some(("DP-1".to_string(), 1));
+            for col in [Some(2), Some(6), None] {
+                assert!(!hover_group(&mut slot, style, "DP-1", &groups, col), "{style:?}");
+            }
+            assert_eq!(slot, None, "{style:?} keeps no hover");
         }
     }
 }

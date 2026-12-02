@@ -420,3 +420,75 @@ fn dots_allocate_nothing_per_paint() {
     let (floating, dots) = (count(BarStyle::Floating), count(BarStyle::Dots));
     assert!(dots <= floating, "dots paint allocates {dots} times, floating {floating}");
 }
+
+fn neighbours() -> Vec<Group> {
+    use super::shape_tests::group;
+    use crate::grid::GroupKind;
+    vec![group(GroupKind::Workspaces, 1, 4, None), group(GroupKind::Clock, 5, 9, Some(Hue::Blue)), group(GroupKind::Status, 11, 13, None)]
+}
+
+fn dividers(p: &mut Fonts, roles: &Roles, hovered: Option<u16>, scale: i32) -> Painted {
+    let groups = neighbours();
+    let bg = Background { hovered, ..background(BarStyle::Dividers, 0.8, ModuleColors::Icons, &groups) };
+    Painted::new(p, &Grid::empty(14), roles, &bg, scale, Placement::for_style(BarStyle::Dividers, DEFAULT_HEIGHT).surface_height)
+}
+
+/// Dividers: a 1 logical px `border` hairline centred in the cell between two adjacent groups,
+/// the band's height less 6 px at each end; none where the groups are not neighbours (the free
+/// space between the sides), and no fill behind a group.
+#[test]
+fn dividers_sit_between_groups() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    let ink = opaque_px(roles.border_over(roles.bar_bg));
+    for scale in [1, 2] {
+        let s = dividers(&mut p, &roles, None, scale);
+        let x = s.edge(4) + (s.edge(5) - s.edge(4) - s.e) / 2;
+        for dx in 0..s.e {
+            for y in [6 * s.e, s.h / 2, (DEFAULT_HEIGHT - 6) * s.e - 1] {
+                assert_eq!(s.at(x + dx, y), ink, "scale {scale}: hairline at row {y}");
+            }
+            assert_eq!(s.at(x + dx, 6 * s.e - 1), opaque_px(roles.bar_bg), "scale {scale}: 6 px short of the top");
+            assert_eq!(s.at(x + dx, (DEFAULT_HEIGHT - 6) * s.e), opaque_px(roles.bar_bg), "scale {scale}: and of the bottom");
+        }
+        assert_eq!(s.at(x - 1, s.h / 2), opaque_px(roles.bar_bg), "scale {scale}: 1 logical px thick");
+        assert_eq!(s.at(x + s.e, s.h / 2), opaque_px(roles.bar_bg), "scale {scale}: and no more");
+        for col in [9, 10] {
+            assert_eq!(s.at(s.mid(col), s.h / 2), opaque_px(roles.bar_bg), "scale {scale}: no divider in cell {col}, groups apart");
+        }
+        assert_eq!(s.at(s.mid(2), s.h / 2), opaque_px(roles.bar_bg), "scale {scale}: no fill behind a group at rest");
+    }
+}
+
+/// The hovered group is a `pill_bg` block in the islands rows, rounded; the others and the
+/// hairlines stay.
+#[test]
+fn the_hovered_group_is_a_pill_block() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = dividers(&mut p, &roles, Some(5), scale);
+        let top = blocks::ISLAND_INSET * s.e;
+        assert_eq!(s.at(s.mid(7), s.h / 2), opaque_px(roles.pill_bg), "scale {scale}: the hovered group");
+        assert_eq!(s.at(s.mid(7), top), opaque_px(roles.pill_bg), "scale {scale}: from the islands' first row");
+        assert_eq!(s.at(s.mid(7), top - 1), opaque_px(roles.bar_bg), "scale {scale}: not above it");
+        assert_eq!(s.at(s.edge(5), top), opaque_px(roles.bar_bg), "scale {scale}: rounded");
+        assert_eq!(s.at(s.mid(2), s.h / 2), opaque_px(roles.bar_bg), "scale {scale}: another group is untouched");
+        let other = dividers(&mut p, &roles, Some(3), scale);
+        assert_eq!(other.at(other.mid(7), other.h / 2), opaque_px(roles.bar_bg), "scale {scale}: no group starts at 3");
+    }
+    // Any other style ignores it.
+    let groups = neighbours();
+    for style in
+        BarStyle::ALL.into_iter().filter(|s| *s != BarStyle::Dividers && s.parts().shape == alpheus_common::theme::settings::Shape::Band)
+    {
+        let (bg, still) = (
+            background(style, 0.8, ModuleColors::Icons, &groups),
+            Background { hovered: Some(5), ..background(style, 0.8, ModuleColors::Icons, &groups) },
+        );
+        let rows = Placement::for_style(style, DEFAULT_HEIGHT).surface_height;
+        let (a, b) =
+            (Painted::new(&mut p, &Grid::empty(14), &roles, &bg, 1, rows), Painted::new(&mut p, &Grid::empty(14), &roles, &still, 1, rows));
+        assert!((0..a.w).all(|x| (0..a.h).all(|y| a.at(x, y) == b.at(x, y))), "{style:?} ignores a hover");
+    }
+}

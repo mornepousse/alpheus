@@ -363,7 +363,7 @@ mod tests {
             .map(|(i, hue)| Group { kind: GroupKind::Status, start: 2 * i, end: 2 * i + 1, hue: Some(hue) })
             .collect();
         assert!(groups.len() >= 6, "the hued modules: {}", groups.len());
-        let bg = Background { style: BarStyle::Islands, opacity: 0.8, module_colors: ModuleColors::Pills, groups: &groups };
+        let bg = Background { style: BarStyle::Islands, opacity: 0.8, module_colors: ModuleColors::Pills, groups: &groups, hovered: None };
         let (on, n) = pill_inks(&roles, &bg);
         assert_eq!(n, groups.len(), "one ink per hued block");
         assert_eq!(on[n - 1].start, groups[n - 1].start, "the last one included");

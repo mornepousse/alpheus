@@ -31,6 +31,9 @@ pub struct Background<'a> {
     pub module_colors: ModuleColors,
     /// The grid's blocks (`Grid::groups`).
     pub groups: &'a [Group],
+    /// `dividers`: the first cell of the block under the pointer, which gets `pill_bg`; None
+    /// under any other style and when the pointer is off the blocks.
+    pub hovered: Option<u16>,
 }
 
 /// A rectangle in logical px, surface-local: what `wl_region.add` takes.

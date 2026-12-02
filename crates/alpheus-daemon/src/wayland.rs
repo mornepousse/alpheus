@@ -632,8 +632,8 @@ fn first_failure(failing: &mut bool, failed: bool) -> bool {
 
 /// The background a bar paints with: the bar's style and module colours (set by the wiring from
 /// theme.toml), the theme's opacity, the grid's blocks.
-pub(crate) fn bar_background<'a>(bar: &Bar, settings: &ThemeSettings, grid: &'a Grid) -> Background<'a> {
-    Background { style: bar.style, opacity: settings.opacity, module_colors: bar.module_colors, groups: grid.groups() }
+pub(crate) fn bar_background<'a>(bar: &Bar, output: &str, settings: &ThemeSettings, grid: &'a Grid) -> Background<'a> {
+    bar.background(output, settings.opacity, grid)
 }
 
 impl App {
@@ -935,7 +935,7 @@ impl App {
             log(&format!("buffer {w}×{h}: unexpectedly busy right after allocation or reuse"));
             return;
         };
-        fonts.paint_bar(&grid, roles, &bar_background(bar, &theme.settings, &grid), pixels, w, h, e);
+        fonts.paint_bar(&grid, roles, &bar_background(bar, &s.name, &theme.settings, &grid), pixels, w, h, e);
         let surface = s.layer.wl_surface();
         // The compositor skips blending what the style paints opaque: told again only
         // when it changes (a new width, style or block layout).
