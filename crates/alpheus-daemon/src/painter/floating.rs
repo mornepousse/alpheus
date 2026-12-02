@@ -8,6 +8,7 @@
 
 use super::Background;
 use super::blocks::{CLEAR, block_fill, block_x, fill_px, fitted_radius, island_radius, island_y, opaque, pills, round_block};
+use crate::grid::Cell;
 use alpheus_common::theme::Roles;
 use alpheus_paint::masks::{CornerMask, MaskCache};
 
@@ -28,7 +29,8 @@ pub(crate) fn shadow_alpha(k: u32, rows: u32) -> f32 {
 
 /// Background pass, the band only: opaque `bar_bg`, and under pills each hued block a plain hue
 /// rectangle in the island rows (rounded by `edges`).
-pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background, cells: &[Cell]) {
     super::surfaces::fill(px, width, band, roles, bg);
     if pills(bg) {
         let rows = island_y(band, scale);
@@ -36,7 +38,7 @@ pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advan
             fill_px(px, width, band, block_x(g, advance), rows, opaque(block_fill(roles, bg, g, roles.bar_bg)));
         }
     }
-    super::decorations::background(px, width, band, scale, advance, roles, bg);
+    super::decorations::background(px, width, band, scale, advance, roles, bg, cells);
 }
 
 /// Edges pass, over the cell backgrounds and under the glyphs (no glyph pixel is ever erased),

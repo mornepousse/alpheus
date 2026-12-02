@@ -225,3 +225,77 @@ fn every_stroke_reads_on_light_presets() {
         assert!(ratio(r.accent, r.bar_bg) >= 1.5, "{} light: the accent reads {:.2}:1", preset.name, ratio(r.accent, r.bar_bg));
     }
 }
+
+/// The clock block of `two_blocks` with an icon first (cell 7, after the block's pad) and a text
+/// cell, the workspaces block starting with text.
+fn with_icons(clock_icon_style: Style) -> Grid {
+    let mut grid = Grid::empty(COLUMNS);
+    grid.write(2, COLUMNS, "12", Style::NORMAL);
+    grid.write(7, COLUMNS, "\u{f0349}", clock_icon_style);
+    grid.write(8, COLUMNS, "x", Style::NORMAL);
+    grid
+}
+
+fn chips(p: &mut Fonts, mc: ModuleColors, grid: &Grid, roles: &Roles, scale: i32) -> Painted {
+    let groups = two_blocks(Some(Hue::Blue));
+    let bg = background(BarStyle::Chips, 0.8, mc, &groups);
+    Painted::new(p, grid, roles, &bg, scale, Placement::for_style(BarStyle::Chips, DEFAULT_HEIGHT).surface_height)
+}
+
+/// A chip is `pill_bg` rounded at radius 6; its icon cell sits in a square of the group's hue from
+/// the chip's left edge to the icon cell's right edge, the glyph inked on that hue.
+#[test]
+fn chips_icon_sits_on_its_hue() {
+    let roles = Roles::default();
+    let (mut p, grid) = (fonts(), with_icons(Style::hue(Hue::Blue)));
+    for scale in [1, 2] {
+        let s = chips(&mut p, ModuleColors::Icons, &grid, &roles, scale);
+        let top = blocks::ISLAND_INSET * s.e;
+        assert_eq!(s.at(s.mid(6), top + 3 * s.e), opaque_px(hue(&roles)), "scale {scale}: the pad is in the square");
+        assert_eq!(
+            s.at(s.edge(8) - 1, top + 3 * s.e),
+            opaque_px(hue(&roles)),
+            "scale {scale}: the square reaches the icon cell's right edge"
+        );
+        assert_eq!(s.at(s.edge(8), top + 3 * s.e), opaque_px(roles.pill_bg), "scale {scale}: and stops there");
+        assert_eq!(s.at(s.edge(6), top), opaque_px(roles.bar_bg), "scale {scale}: the chip's corner is rounded over the square");
+        let ink = blocks::on_fill(&roles, hue(&roles));
+        let lit = (s.edge(7)..s.edge(8)).any(|x| (0..s.h).any(|y| s.at(x, y) == opaque_px(ink)));
+        assert!(lit, "scale {scale}: the glyph is inked with on_fill of the hue");
+    }
+}
+
+/// The text part is the chip's own `pill_bg`, even under pills, where the text takes the hue.
+#[test]
+fn chips_text_on_pill_bg() {
+    let roles = Roles::default();
+    let mut grid = with_icons(Style::hue(Hue::Blue));
+    grid.write(8, COLUMNS, "\u{2588}", Style::hue(Hue::Blue));
+    let mut p = fonts();
+    for mc in [ModuleColors::Icons, ModuleColors::Pills] {
+        for scale in [1, 2] {
+            let s = chips(&mut p, mc, &grid, &roles, scale);
+            let y = s.h / 2;
+            assert_eq!(s.at(s.mid(9), y), opaque_px(roles.pill_bg), "{mc:?} scale {scale}: the text part's fill");
+            assert_eq!(s.at(s.edge(10) - 1, y), opaque_px(roles.pill_bg), "{mc:?} scale {scale}: up to the chip's end");
+        }
+    }
+    let s = chips(&mut p, ModuleColors::Pills, &grid, &roles, 1);
+    let inked = (s.edge(8)..s.edge(9)).any(|x| (0..s.h).any(|y| s.at(x, y) == opaque_px(hue(&roles))));
+    assert!(inked, "under pills the text takes the hue");
+}
+
+/// A group that starts with text (the workspaces) has no square; an icon in a state keeps its
+/// colour on the chip, with no square either.
+#[test]
+fn a_group_without_icon_gets_no_square() {
+    let roles = Roles::default();
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = chips(&mut p, ModuleColors::Icons, &with_icons(Style::hue(Hue::Blue)), &roles, scale);
+        assert_eq!(s.at(s.mid(1), s.h / 2), opaque_px(roles.pill_bg), "scale {scale}: the workspaces' first cell");
+        let y = s.h / 2;
+        let warn = chips(&mut p, ModuleColors::Icons, &with_icons(Style::WARN), &roles, scale);
+        assert_eq!(warn.at(warn.mid(6), y), opaque_px(roles.pill_bg), "scale {scale}: a state's icon has no square");
+    }
+}

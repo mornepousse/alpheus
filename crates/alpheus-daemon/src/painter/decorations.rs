@@ -5,19 +5,26 @@
 //! - `wells`: the band on `pill_bg`, each group a recessed well, `bar_bg` darkened by 35 %, its top
 //!   2 logical px shaded by a black gradient (the inner shadow).
 //!
+//! - `chips`: each group a chip on `pill_bg`, radius 6, its icon cell (the first, when it is an
+//!   icon) in a square of the group's hue (`accent` without one) from the chip's left edge, the
+//!   glyph inked by `blocks::on_fill`; an icon in a state (warn, error) gets no square and keeps
+//!   its colour;
 //! - `rails`: in the free cell before each group, a 2 logical px vertical line, 55 % of the band's
 //!   height, centred, in the group's hue (`fg_dim` without one);
 //! - `brackets`: in the free cells on each side of a group, a 1 logical px rounded bracket, 65 % of
 //!   the band's height, its hooks a quarter circle of radius 3, in the group's hue (`fg_dim`).
 //!
-//! Capsules and wells draw a block for every group, clip the cell backgrounds to it as `islands`
+//! Capsules, wells and chips draw a block for every group, clip the cell backgrounds to it as `islands`
 //! does, and round it with the islands radius. Every length is whole logical px. Nothing allocates.
 
 use super::Background;
-use super::blocks::{Px, block_fill, block_x, fill_px, fitted_radius, island_radius, island_y, opaque, over, round_block};
+use super::blocks::{
+    MAX_BLOCKS, OnBlock, Px, block_fill, block_x, fill_px, fitted_radius, in_state, island_radius, island_y, on_fill, opaque, over,
+    round_block,
+};
 use super::surfaces::tint;
 use crate::background::cell_edge;
-use crate::grid::{Group, Tint};
+use crate::grid::{Cell, Group, Tint};
 use alpheus_common::theme::settings::Decoration;
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::masks::{CornerMask, MaskCache};
@@ -34,10 +41,12 @@ const RAIL_WIDTH: u32 = 2;
 const RAIL_HEIGHT: u32 = 55;
 const BRACKET_HEIGHT: u32 = 65;
 const BRACKET_RADIUS: u32 = 3;
+/// A chip's corner radius, logical px (capped by the islands radius on a short bar).
+const CHIP_RADIUS: u32 = 6;
 
 /// Whether `bg`'s style draws a block for every group through this file.
 pub(crate) fn draws_blocks(bg: &Background) -> bool {
-    matches!(bg.style.parts().decoration, Decoration::Capsules | Decoration::Wells)
+    matches!(bg.style.parts().decoration, Decoration::Capsules | Decoration::Wells | Decoration::Chips)
 }
 
 /// A well's fill: `bar_bg` darkened toward black.
@@ -50,6 +59,9 @@ fn fill(roles: &Roles, bg: &Background, g: &Group) -> Rgb {
     if bg.style.parts().decoration == Decoration::Wells {
         return block_fill(roles, bg, g, well_fill(roles));
     }
+    if bg.style.parts().decoration == Decoration::Chips {
+        return roles.pill_bg;
+    }
     let tinted = g.hue.map(|h| tint(super::color(roles, roles.bar_bg, Tint::Hue(h)), roles.bar_bg, CAPSULE_TINT));
     block_fill(roles, bg, g, tinted.unwrap_or(roles.pill_bg))
 }
@@ -59,8 +71,10 @@ fn around(roles: &Roles, bg: &Background) -> Rgb {
     if bg.style.parts().decoration == Decoration::Wells { roles.pill_bg } else { roles.bar_bg }
 }
 
-/// Background pass, after the band's fill: wells' lighter band, then every group's block.
-pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
+/// Background pass, after the band's fill: wells' lighter band, then every group's block, and
+/// under chips the square of each icon.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background, cells: &[Cell]) {
     if !draws_blocks(bg) {
         return;
     }
@@ -68,7 +82,50 @@ pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advan
     let rows = island_y(band, scale);
     for g in bg.groups {
         fill_px(px, width, band, block_x(g, advance), rows, opaque(fill(roles, bg, g)));
+        if bg.style.parts().decoration == Decoration::Chips
+            && let Some(col) = icon_col(cells, g).filter(|&(_, c)| !in_state(c.style)).map(|(col, _)| col)
+        {
+            let x = (cell_edge(g.start, advance), cell_edge(col + 1, advance).min(block_x(g, advance).1));
+            fill_px(px, width, band, x, rows, opaque(square(roles, g)));
+        }
     }
+}
+
+/// Whether `ch` is an icon: the private use areas, where the Nerd Font keeps every module's glyph.
+fn is_icon(ch: char) -> bool {
+    matches!(ch, '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..='\u{10fffd}')
+}
+
+/// The icon cell of `g`: its first cell with ink, when that is an icon (the column after the
+/// block's pad); a group that starts with text has none.
+fn icon_col(cells: &[Cell], g: &Group) -> Option<(u16, Cell)> {
+    let range = cells.get(usize::from(g.start)..usize::from(g.end).min(cells.len()))?;
+    let (i, c) = range.iter().enumerate().find(|(_, c)| c.ch != ' ')?;
+    is_icon(c.ch).then_some((g.start + i as u16, *c))
+}
+
+/// A chip's square: the group's hue, `accent` without one.
+fn square(roles: &Roles, g: &Group) -> Rgb {
+    g.hue.map_or(roles.accent, |h| super::color(roles, roles.bar_bg, Tint::Hue(h)))
+}
+
+/// What the text pass changes in the icon cells: under chips, the glyph on its square (its
+/// `on_fill`); none elsewhere. On the stack, one entry per group at most.
+pub(crate) fn icon_inks(cells: &[Cell], roles: &Roles, bg: &Background) -> ([OnBlock; MAX_BLOCKS], usize) {
+    let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim }; MAX_BLOCKS];
+    let mut n = 0;
+    if bg.style.parts().decoration == Decoration::Chips {
+        for g in bg.groups {
+            let Some((col, _)) = icon_col(cells, g).filter(|&(_, c)| !in_state(c.style)) else { continue };
+            if n == MAX_BLOCKS {
+                break;
+            }
+            let ink = on_fill(roles, square(roles, g));
+            on[n] = OnBlock { start: col, end: col + 1, ink, muted: ink };
+            n += 1;
+        }
+    }
+    (on, n)
 }
 
 /// Edges pass, over the cell backgrounds and under the glyphs: capsules' and wells' blocks
@@ -77,7 +134,7 @@ pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advan
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn edges(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
     match bg.style.parts().decoration {
-        Decoration::Capsules | Decoration::Wells => blocks(masks, px, width, band, scale, advance, roles, bg),
+        Decoration::Capsules | Decoration::Wells | Decoration::Chips => blocks(masks, px, width, band, scale, advance, roles, bg),
         Decoration::Rails => rails(px, width, band, scale, advance, roles, bg),
         Decoration::Brackets => brackets(masks, px, width, band, scale, advance, roles, bg),
         _ => {}
@@ -158,11 +215,12 @@ fn bracket(px: &mut [u8], width: u32, band: u32, x: u32, rows: (u32, u32), mask:
     }
 }
 
-/// Capsules' and wells' blocks.
+/// Capsules', wells' and chips' blocks.
 #[allow(clippy::too_many_arguments)]
 fn blocks(masks: &mut MaskCache, px: &mut [u8], width: u32, band: u32, scale: i32, advance: f32, roles: &Roles, bg: &Background) {
     let e = scale.max(1) as u32;
     let radius = island_radius(band / e);
+    let radius = if bg.style.parts().decoration == Decoration::Chips { radius.min(CHIP_RADIUS) } else { radius };
     let (top, bottom) = island_y(band, scale);
     let wells = bg.style.parts().decoration == Decoration::Wells;
     for g in bg.groups {

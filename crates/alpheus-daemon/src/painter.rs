@@ -411,7 +411,7 @@ impl GridPaint for Fonts {
             None if blocks::round_caps(bg) => roundcaps::background(px, width, band, advance, roles, bg, grid.split()),
             None if arrows => powerline::background(px, width, band, advance, roles, bg, grid.split()),
             None if floating_look => {
-                floating::background(px, width, band, scale, advance, roles, bg);
+                floating::background(px, width, band, scale, advance, roles, bg, grid.cells());
                 rows = blocks::island_y(band, scale);
             }
             None => fill(px, width, 0, width, band, roles.bar_bg),
@@ -445,7 +445,10 @@ impl GridPaint for Fonts {
         }
         // No inks unless pills applies (`blocks::pills`): the other styles draw their glyphs in the
         // foreground role.
-        let (on, n) = blocks::pill_inks(roles, bg);
+        let (on, n) = match parts.decoration {
+            Decoration::Chips => decorations::icon_inks(grid.cells(), roles, bg),
+            _ => blocks::pill_inks(roles, bg),
+        };
         self.glyphs(grid, roles, roles.bar_bg, px, width, band, 0, &on[..n], parts.decoration == Decoration::Underline);
         if inset > 0 {
             halo::place(&mut self.masks, px, full_w, full_h, width, band, inset, scale, roles);
