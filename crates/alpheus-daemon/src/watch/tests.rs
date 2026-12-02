@@ -36,7 +36,7 @@ fn a_reload_restyles_on_a_new_style_opacity_or_module_colours() {
     let c = shape_change(&flat, &shaped(BarStyle::Flat, 0.5, ModuleColors::Icons));
     assert_eq!((c.repaint, c.note.as_str()), (false, ""), "outside translucent the opacity changes no pixel");
     let c = shape_change(&flat, &shaped(BarStyle::Ghost, 0.5, ModuleColors::Full));
-    assert_eq!(c.note, ", module colours full, style translucent, opacity 0.5", "every change, in a fixed order");
+    assert_eq!(c.note, ", module colours full, style ghost, opacity 0.5", "every change, in a fixed order");
 }
 
 #[test]
@@ -503,4 +503,16 @@ fn a_missing_flag_directory_is_awaited_in_its_parent() {
     assert!(matches!(w.shield_on(), On::Parent(_)), "back to waiting: {:?}", w.shield_on());
     let _ = std::fs::remove_dir_all(&parent);
     let _ = std::fs::remove_dir_all(&cfg);
+}
+
+#[test]
+fn a_placement_change_is_noticed_between_any_two_styles() {
+    use crate::placement::Placement;
+    for a in BarStyle::ALL {
+        for b in BarStyle::ALL {
+            let (sa, sb) = (shaped(a, 0.8, ModuleColors::Icons), shaped(b, 0.8, ModuleColors::Icons));
+            let differ = Placement::for_style(a, 30) != Placement::for_style(b, 30);
+            assert_eq!(shape_change(&sa, &sb).placement, differ, "{a:?} -> {b:?}");
+        }
+    }
 }

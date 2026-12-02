@@ -25,11 +25,12 @@
 
 use crate::inotify::{Events, Inotify};
 use crate::log::write as log;
+use crate::placement::Placement;
 use crate::startup::describe;
 use crate::wayland::App;
 use alpheus_common::paths;
 use alpheus_common::theme::settings::{
-    BarStyle, DARK_FILE, LIGHT_FILE, ModeSetting, ModuleColors, Resolved, THEME_FILE, ThemeSettings, effective_mode, load_settings,
+    DARK_FILE, LIGHT_FILE, ModeSetting, ModuleColors, Resolved, Surface, THEME_FILE, ThemeSettings, effective_mode, load_settings,
     resolve_detailed, resolve_dir,
 };
 use alpheus_common::theme::{Mode, Roles};
@@ -469,9 +470,9 @@ fn colours_name(mc: ModuleColors) -> &'static str {
 /// What a reload changes in the bar's shape.
 #[derive(Debug, PartialEq)]
 pub(crate) struct ShapeChange {
-    /// The module colours, the style, or the opacity under `translucent` changed: re-lay out and repaint.
+    /// The module colours, the style, or the opacity under `ghost` changed: re-lay out and repaint.
     pub(crate) repaint: bool,
-    /// To or from `floating`: every bar's layer surface is reconfigured before it paints again.
+    /// Between two placements (floating's or the plain one): every bar's layer surface is reconfigured before it paints again.
     pub(crate) placement: bool,
     /// What changed, for the reload's line: ", module colours full, style islands, opacity 0.6".
     pub(crate) note: String,
@@ -488,29 +489,13 @@ pub(crate) fn shape_change(old: &ThemeSettings, new: &ThemeSettings) -> ShapeCha
         note.push_str(", style ");
         note.push_str(new.style.name());
     }
-    // Only `translucent` reads the opacity: under any other style a new value changes no pixel.
-    if new.style == BarStyle::Ghost && old.opacity != new.opacity {
+    // Only `ghost` reads the opacity: under any other style a new value changes no pixel.
+    if new.style.parts().surface == Surface::Ghost && old.opacity != new.opacity {
         note.push_str(&format!(", opacity {}", new.opacity));
     }
-    let floating = |s: &ThemeSettings| {
-        matches!(
-            s.style,
-            BarStyle::Floating
-                | BarStyle::Gradient
-                | BarStyle::Stripe
-                | BarStyle::Halo
-                | BarStyle::Fade
-                | BarStyle::Raised
-                | BarStyle::Capsules
-                | BarStyle::Rails
-                | BarStyle::Wells
-                | BarStyle::Chips
-                | BarStyle::Dots
-                | BarStyle::Brackets
-                | BarStyle::Dividers
-        )
-    };
-    ShapeChange { repaint: !note.is_empty(), placement: floating(old) != floating(new), note }
+    // Compared at a fixed height: only the shape of the placement matters here.
+    let placement = Placement::for_style(old.style, 30) != Placement::for_style(new.style, 30);
+    ShapeChange { repaint: !note.is_empty(), placement, note }
 }
 
 /// What a reload resolved.

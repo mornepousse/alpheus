@@ -9,7 +9,7 @@ use crate::background::cell_edge;
 use crate::config::ModuleId;
 use crate::grid::{Group, Style, Tint};
 use alpheus_common::theme::contrast::ratio;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape, Surface};
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::masks::{CornerMask, MaskCache};
 use alpheus_paint::pixels::premultiplied;
@@ -101,10 +101,18 @@ pub(crate) fn block_x(g: &Group, advance: f32) -> (u32, u32) {
     (cell_edge(g.start, advance), cell_edge(g.end, advance))
 }
 
-/// Whether `pills` applies: only under the block styles. Under flat and underline the
-/// layout gives it `full`'s look, and the painter does nothing more.
+/// Whether `pills` applies: only under the styles that draw blocks (islands, the two bands,
+/// capsules, wells, chips, brackets, arrows) and floating and ghost, which always did. Elsewhere
+/// the layout gives it `full`'s look, and the painter does nothing more.
 pub(crate) fn pills(bg: &Background) -> bool {
-    bg.module_colors == ModuleColors::Pills && !matches!(bg.style, BarStyle::Flat | BarStyle::Underline)
+    let parts = bg.style.parts();
+    let blocks = matches!(parts.shape, Shape::Islands | Shape::TwoBands)
+        || matches!(
+            parts.decoration,
+            Decoration::Capsules | Decoration::Wells | Decoration::Chips | Decoration::Brackets | Decoration::Arrows
+        );
+    let always = parts.surface == Surface::Ghost || bg.style == BarStyle::Floating;
+    bg.module_colors == ModuleColors::Pills && (blocks || always)
 }
 
 /// A block's fill: its first module's hue under pills, `otherwise` (the style's own) else.

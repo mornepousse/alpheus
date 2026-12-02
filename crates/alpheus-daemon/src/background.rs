@@ -18,7 +18,7 @@
 
 use crate::grid::{Group, Style};
 use alpheus_common::theme::Roles;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_common::theme::settings::{BarStyle, ModuleColors, Shape, Surface};
 pub use alpheus_paint::pixels::cell_edge;
 use alpheus_paint::pixels::{fill_rect, premultiplied};
 
@@ -70,18 +70,21 @@ impl BarGeometry {
 }
 
 /// The opaque parts of a bar for `style`, into `out` (cleared first, its capacity
-/// kept: no allocation once it has held a bar's rects). `flat`, `underline` and `powerline` paint
-/// every pixel opaque: the whole bar.
+/// kept: no allocation once it has held a bar's rects). The full-width styles paint every pixel
+/// opaque: the whole bar.
 pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, out: &mut Vec<Rect>) {
     out.clear();
-    match style {
-        BarStyle::Flat | BarStyle::Underline | BarStyle::Powerline | BarStyle::PowerlineRound => {
+    let parts = style.parts();
+    // `ghost` is a band by its parts but drawn as blocks on its translucent bar.
+    let shape = if parts.surface == Surface::Ghost { Shape::Islands } else { parts.shape };
+    match shape {
+        Shape::Full => {
             out.push(Rect { x: 0, y: 0, width: geometry.width as i32, height: geometry.height as i32 });
         }
         // Each block, inset (`island_y`) and shrunk to whole logical px (`inside`), as two rectangles
         // that leave its rounded corners out; the radius is the painter's own (`fitted_radius` over
         // the block's physical size), so the claim never covers a corner pixel.
-        BarStyle::Ghost | BarStyle::Islands | BarStyle::FloatIslands | BarStyle::Wings | BarStyle::Tab | BarStyle::Notch => {
+        Shape::Islands | Shape::TwoBands | Shape::Wings | Shape::Tab | Shape::Notch => {
             use crate::painter::blocks::{fitted_radius, island_radius, island_y};
             let e = geometry.scale.max(1) as u32;
             // The painter's physical rows, shrunk to whole logical px (a tiny bar's odd inset).
@@ -105,19 +108,7 @@ pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, o
         // The rounded bar without its corners, as two rectangles; the radius is the painter's own
         // (`floating::edges` fits `FLOAT_RADIUS` to the same physical size). `geometry.height` is
         // the bar alone: the shadow below it is never claimed.
-        BarStyle::Floating
-        | BarStyle::Gradient
-        | BarStyle::Stripe
-        | BarStyle::Halo
-        | BarStyle::Fade
-        | BarStyle::Raised
-        | BarStyle::Capsules
-        | BarStyle::Rails
-        | BarStyle::Wells
-        | BarStyle::Chips
-        | BarStyle::Dots
-        | BarStyle::Brackets
-        | BarStyle::Dividers => {
+        Shape::Band => {
             use crate::painter::blocks::fitted_radius;
             use crate::painter::floating::FLOAT_RADIUS;
             let e = geometry.scale.max(1) as u32;

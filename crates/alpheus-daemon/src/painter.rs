@@ -29,6 +29,8 @@ pub(crate) mod floating;
 mod powerline;
 #[cfg(test)]
 mod shape_tests;
+#[cfg(test)]
+mod style_tests;
 
 use crate::background;
 pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};
@@ -36,8 +38,8 @@ pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};
 use crate::config::FontConfig;
 use crate::grid::{CONT, Grid, Group, Hue, Style, Tint};
 use crate::list::{Boxed, Edge, Graph, Shape, ShapeKind};
-use crate::placement::FLOAT_SHADOW;
-use alpheus_common::theme::settings::BarStyle;
+use crate::placement::{FLOAT_SHADOW, floats};
+use alpheus_common::theme::settings::{BarStyle, Decoration, Shape as StyleShape, Surface};
 use alpheus_common::theme::{Rgb, Roles};
 #[cfg(test)]
 use alpheus_paint::fonts::attrs;
@@ -344,6 +346,13 @@ trait Pieces {
     fn boxed_glyphs(&mut self, b: &Boxed, i: usize, row: &Grid, roles: &Roles, base: Rgb, px: &mut [u8], width: u32, height: u32, x0: u32);
 }
 
+/// The physical rows `(top, bottom)` the bar's band takes inside a surface `surface_height` rows
+/// tall at `scale`: all of it, except under the styles that float, which keep the shadow rows
+/// (`placement::FLOAT_SHADOW`) below. Every pass draws the band through it.
+pub(crate) fn band_rows(style: BarStyle, surface_height: u32, scale: i32) -> (u32, u32) {
+    if floats(style) { (0, surface_height.saturating_sub(FLOAT_SHADOW.saturating_mul(scale.max(1) as u32))) } else { (0, surface_height) }
+}
+
 impl GridPaint for Fonts {
     fn paint_bar(&mut self, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], width: u32, height: u32, scale: i32) {
         if px.len() < (width as usize) * (height as usize) * 4 {
@@ -352,157 +361,64 @@ impl GridPaint for Fonts {
         self.set_scale(scale);
         let advance = self.advance;
         let edge = |col: u16| background::cell_edge(col, advance);
-        let band = match bg.style {
-            BarStyle::Floating
-            | BarStyle::Gradient
-            | BarStyle::Stripe
-            | BarStyle::Halo
-            | BarStyle::Fade
-            | BarStyle::Raised
-            | BarStyle::Capsules
-            | BarStyle::Rails
-            | BarStyle::Wells
-            | BarStyle::Chips
-            | BarStyle::Dots
-            | BarStyle::Brackets
-            | BarStyle::Dividers => height.saturating_sub(FLOAT_SHADOW.saturating_mul(scale.max(1) as u32)),
-            BarStyle::Flat
-            | BarStyle::Underline
-            | BarStyle::Ghost
-            | BarStyle::Islands
-            | BarStyle::FloatIslands
-            | BarStyle::Wings
-            | BarStyle::Tab
-            | BarStyle::Notch
-            | BarStyle::Powerline
-            | BarStyle::PowerlineRound => height,
+        let parts = bg.style.parts();
+        let band = band_rows(bg.style, height, scale).1;
+        // The floating look: the band drawn by `floating`, its edges and shadow by `floating::edges`.
+        let floating_look = parts.shape == StyleShape::Band && parts.surface != Surface::Ghost;
+        // Split shapes: transparent around the blocks; ghost: bar_bg at opacity, premultiplied.
+        let outside = match (parts.shape, parts.surface) {
+            (StyleShape::Islands | StyleShape::TwoBands | StyleShape::Wings | StyleShape::Tab | StyleShape::Notch, _) => {
+                Some(blocks::CLEAR)
+            }
+            (_, Surface::Ghost) => Some(premultiplied(roles.bar_bg, blocks::opacity_alpha(bg.opacity))),
+            _ => None,
         };
-        // islands: transparent around the blocks; translucent: bar_bg at opacity, premultiplied.
-        let outside = match bg.style {
-            BarStyle::Islands | BarStyle::FloatIslands | BarStyle::Wings | BarStyle::Tab | BarStyle::Notch => Some(blocks::CLEAR),
-            BarStyle::Ghost => Some(premultiplied(roles.bar_bg, blocks::opacity_alpha(bg.opacity))),
-            BarStyle::Flat
-            | BarStyle::Underline
-            | BarStyle::Powerline
-            | BarStyle::PowerlineRound
-            | BarStyle::Floating
-            | BarStyle::Gradient
-            | BarStyle::Stripe
-            | BarStyle::Halo
-            | BarStyle::Fade
-            | BarStyle::Raised
-            | BarStyle::Capsules
-            | BarStyle::Rails
-            | BarStyle::Wells
-            | BarStyle::Chips
-            | BarStyle::Dots
-            | BarStyle::Brackets
-            | BarStyle::Dividers => None,
-        };
+        let arrows = matches!(parts.decoration, Decoration::Arrows | Decoration::RoundCaps);
+        // Rows the shape leaves under the band (a split shape with floating's placement): clear.
+        if !floating_look && band < height {
+            px[(band as usize) * (width as usize) * 4..(height as usize) * (width as usize) * 4].fill(0);
+        }
         let mut rows = (0, band);
-        match (bg.style, outside) {
-            (BarStyle::Underline, _) => background::underline_blocks(px, width, band, roles, bg.groups, edge),
-            (_, Some(outside)) => {
+        match outside {
+            _ if parts.decoration == Decoration::Underline => background::underline_blocks(px, width, band, roles, bg.groups, edge),
+            Some(outside) => {
                 blocks::background(px, width, band, scale, advance, roles, bg, outside);
                 rows = blocks::island_y(band, scale);
             }
-            (BarStyle::Powerline | BarStyle::PowerlineRound, _) => powerline::background(px, width, band, advance, roles, bg, grid.split()),
-            (
-                BarStyle::Floating
-                | BarStyle::Gradient
-                | BarStyle::Stripe
-                | BarStyle::Halo
-                | BarStyle::Fade
-                | BarStyle::Raised
-                | BarStyle::Capsules
-                | BarStyle::Rails
-                | BarStyle::Wells
-                | BarStyle::Chips
-                | BarStyle::Dots
-                | BarStyle::Brackets
-                | BarStyle::Dividers,
-                _,
-            ) => {
+            None if arrows => powerline::background(px, width, band, advance, roles, bg, grid.split()),
+            None if floating_look => {
                 floating::background(px, width, band, scale, advance, roles, bg);
                 rows = blocks::island_y(band, scale);
             }
-            _ => fill(px, width, 0, width, band, roles.bar_bg),
+            None => fill(px, width, 0, width, band, roles.bar_bg),
         }
         // The block styles keep a cell background inside its block; flat, underline and
         // floating without pills draw no block and clip nothing.
-        let clip = match bg.style {
-            BarStyle::Ghost
-            | BarStyle::Islands
-            | BarStyle::FloatIslands
-            | BarStyle::Wings
-            | BarStyle::Tab
-            | BarStyle::Notch
-            | BarStyle::Powerline
-            | BarStyle::PowerlineRound => Clip::Blocks(bg),
-            BarStyle::Floating
-            | BarStyle::Gradient
-            | BarStyle::Stripe
-            | BarStyle::Halo
-            | BarStyle::Fade
-            | BarStyle::Raised
-            | BarStyle::Capsules
-            | BarStyle::Rails
-            | BarStyle::Wells
-            | BarStyle::Chips
-            | BarStyle::Dots
-            | BarStyle::Brackets
-            | BarStyle::Dividers
-                if blocks::pills(bg) =>
-            {
-                Clip::Hued(bg.groups)
-            }
-            BarStyle::Underline => Clip::Underline,
-            BarStyle::Flat
-            | BarStyle::Floating
-            | BarStyle::Gradient
-            | BarStyle::Stripe
-            | BarStyle::Halo
-            | BarStyle::Fade
-            | BarStyle::Raised
-            | BarStyle::Capsules
-            | BarStyle::Rails
-            | BarStyle::Wells
-            | BarStyle::Chips
-            | BarStyle::Dots
-            | BarStyle::Brackets
-            | BarStyle::Dividers => Clip::None,
+        let clip = if outside.is_some() || arrows {
+            Clip::Blocks(bg)
+        } else if parts.decoration == Decoration::Underline {
+            Clip::Underline
+        } else if floating_look && blocks::pills(bg) {
+            Clip::Hued(bg.groups)
+        } else {
+            Clip::None
         };
         self.cell_backgrounds(grid, roles, roles.bar_bg, px, width, band, 0, rows, clip);
         if let Some(outside) = outside {
             blocks::round_islands(&mut self.masks, px, width, band, scale, advance, roles, bg, outside);
         }
-        if matches!(
-            bg.style,
-            BarStyle::Floating
-                | BarStyle::Gradient
-                | BarStyle::Stripe
-                | BarStyle::Halo
-                | BarStyle::Fade
-                | BarStyle::Raised
-                | BarStyle::Capsules
-                | BarStyle::Rails
-                | BarStyle::Wells
-                | BarStyle::Chips
-                | BarStyle::Dots
-                | BarStyle::Brackets
-                | BarStyle::Dividers
-        ) {
+        if floating_look {
             // The whole surface: the bar's ends, its pills blocks, and the shadow below the band.
             floating::edges(&mut self.masks, px, width, height, band, scale, advance, roles, bg);
         }
-        if bg.style == BarStyle::Underline {
+        if parts.decoration == Decoration::Underline {
             // Over the cell backgrounds, under the glyphs: a descender is never cut.
             background::underline_lines(px, width, band, roles, bg, background::active_runs(grid.cells()), edge, self.scale);
         }
         // No inks unless pills applies (`blocks::pills`): the other styles draw their glyphs in the
         // foreground role.
         let (on, n) = blocks::pill_inks(roles, bg);
-        self.glyphs(grid, roles, roles.bar_bg, px, width, band, 0, &on[..n], bg.style == BarStyle::Underline);
+        self.glyphs(grid, roles, roles.bar_bg, px, width, band, 0, &on[..n], parts.decoration == Decoration::Underline);
     }
 
     fn paint(&mut self, grid: &Grid, roles: &Roles, px: &mut [u8], width: u32, height: u32, scale: i32) {
@@ -619,7 +535,7 @@ impl Pieces for Fonts {
                 }
                 Clip::Blocks(bg) => match bg.groups.iter().enumerate().find(|(_, g)| holds(g)) {
                     Some((i, g)) => {
-                        let otherwise = if matches!(bg.style, BarStyle::Powerline | BarStyle::PowerlineRound) {
+                        let otherwise = if matches!(bg.style.parts().decoration, Decoration::Arrows | Decoration::RoundCaps) {
                             powerline::base(roles, bg.groups, i)
                         } else {
                             roles.pill_bg

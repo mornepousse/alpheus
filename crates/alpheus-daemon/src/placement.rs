@@ -13,7 +13,7 @@
 //!
 //! See: docs/features/themes.md ("Bar styles"), docs/measurements.md (the per-style figures).
 
-use alpheus_common::theme::settings::BarStyle;
+use alpheus_common::theme::settings::{BarStyle, Shape, Surface};
 
 /// Logical px between a floating bar and the output's top, left and right edges.
 pub const FLOAT_MARGIN: u32 = 6;
@@ -41,43 +41,27 @@ fn int(v: u32) -> i32 {
 impl Placement {
     /// The placement of a bar `bar_height` logical px tall under `style`.
     pub fn for_style(style: BarStyle, bar_height: u32) -> Placement {
-        match style {
-            BarStyle::Floating
-            | BarStyle::Gradient
-            | BarStyle::Stripe
-            | BarStyle::Halo
-            | BarStyle::Fade
-            | BarStyle::Raised
-            | BarStyle::Capsules
-            | BarStyle::Rails
-            | BarStyle::Wells
-            | BarStyle::Chips
-            | BarStyle::Dots
-            | BarStyle::Brackets
-            | BarStyle::Dividers => {
-                let m = int(FLOAT_MARGIN);
-                Placement {
-                    margin: (m, m, 0, m),
-                    surface_height: bar_height.saturating_add(FLOAT_SHADOW),
-                    // The bar alone: the compositor adds the top margin itself, so windows start just under the floating bar.
-                    exclusive_zone: int(bar_height),
-                    input_height: Some(bar_height),
-                }
+        if floats(style) {
+            let m = int(FLOAT_MARGIN);
+            Placement {
+                margin: (m, m, 0, m),
+                surface_height: bar_height.saturating_add(FLOAT_SHADOW),
+                // The bar alone: the compositor adds the top margin itself, so windows start just under the floating bar.
+                exclusive_zone: int(bar_height),
+                input_height: Some(bar_height),
             }
-            BarStyle::Flat
-            | BarStyle::Islands
-            | BarStyle::FloatIslands
-            | BarStyle::Wings
-            | BarStyle::Tab
-            | BarStyle::Notch
-            | BarStyle::Powerline
-            | BarStyle::PowerlineRound
-            | BarStyle::Underline
-            | BarStyle::Ghost => {
-                Placement { margin: (0, 0, 0, 0), surface_height: bar_height, exclusive_zone: int(bar_height), input_height: None }
-            }
+        } else {
+            Placement { margin: (0, 0, 0, 0), surface_height: bar_height, exclusive_zone: int(bar_height), input_height: None }
         }
     }
+}
+
+/// Whether `style` sits inset from the edges with a shadow row below (floating's placement): the
+/// band shapes, the two bands and the notch. `ghost` is a band by its parts but keeps the plain
+/// placement until its own pass draws it inset.
+pub(crate) fn floats(style: BarStyle) -> bool {
+    let parts = style.parts();
+    matches!(parts.shape, Shape::Band | Shape::TwoBands | Shape::Notch) && parts.surface != Surface::Ghost
 }
 
 /// The input region's one rectangle (x, y, width, height), surface-local logical px; None: the
@@ -116,5 +100,22 @@ mod tests {
     fn the_input_region_covers_the_bar_only() {
         assert_eq!(input_rect(&Placement::for_style(BarStyle::Floating, 22)), Some((0, 0, INPUT_WIDTH, 22)));
         assert_eq!(input_rect(&Placement::for_style(BarStyle::Islands, 22)), None);
+    }
+
+    /// Floating's placement goes to the band shapes that float; ghost keeps the plain one until
+    /// its own pass (Lot 3) draws it inset. Everything else is plain.
+    #[test]
+    fn placement_follows_the_shape() {
+        use alpheus_common::theme::settings::{Shape, Surface};
+        let floating = Placement::for_style(BarStyle::Floating, 22);
+        let plain = Placement::for_style(BarStyle::Flat, 22);
+        assert_ne!(floating, plain);
+        for style in BarStyle::ALL {
+            let parts = style.parts();
+            let want_floats = matches!(parts.shape, Shape::Band | Shape::TwoBands | Shape::Notch) && parts.surface != Surface::Ghost;
+            let want = if want_floats { floating } else { plain };
+            assert_eq!(Placement::for_style(style, 22), want, "{style:?}");
+            assert_eq!(floats(style), want_floats, "{style:?}");
+        }
     }
 }

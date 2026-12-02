@@ -998,3 +998,11 @@ fn the_timer_leaves_after_the_launcher_and_before_privacy() {
         assert!(timer_gone && privacy_gone, "{style:?}: narrow enough to lose both");
     }
 }
+
+#[test]
+fn only_flat_and_underline_use_separators() {
+    for style in BarStyle::ALL {
+        let want = if matches!(style, BarStyle::Flat | BarStyle::Underline) { Spacing::Separators } else { Spacing::Blocks };
+        assert_eq!(spacing(style), want, "{style:?}");
+    }
+}

@@ -13,23 +13,23 @@ use alpheus_common::theme::{Rgb, Roles};
 const COLUMNS: u16 = 12;
 const CLEAR: [u8; 4] = [0, 0, 0, 0];
 
-fn fonts() -> Fonts {
+pub(super) fn fonts() -> Fonts {
     let (p, w) = Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT)
         .expect("no monospace font available: run the tests inside `nix develop` (ALPHEUS_POLICES)");
     assert_eq!(w, None, "JetBrainsMono Nerd Font Mono expected (nix develop)");
     p
 }
 
-fn group(kind: GroupKind, start: u16, end: u16, hue: Option<Hue>) -> Group {
+pub(super) fn group(kind: GroupKind, start: u16, end: u16, hue: Option<Hue>) -> Group {
     Group { kind, start, end, hue }
 }
 
 /// The workspaces on cells 1..4 (no hue), the clock on 6..10 (`hue`): gaps at 0, 4–5 and 10–11.
-fn two_blocks(hue: Option<Hue>) -> Vec<Group> {
+pub(super) fn two_blocks(hue: Option<Hue>) -> Vec<Group> {
     vec![group(GroupKind::Workspaces, 1, 4, None), group(GroupKind::Clock, 6, 10, hue)]
 }
 
-fn background(style: BarStyle, opacity: f32, module_colors: ModuleColors, groups: &[Group]) -> Background<'_> {
+pub(super) fn background(style: BarStyle, opacity: f32, module_colors: ModuleColors, groups: &[Group]) -> Background<'_> {
     Background { style, opacity, module_colors, groups }
 }
 
@@ -37,17 +37,17 @@ fn opaque(Rgb(r, g, b): Rgb) -> [u8; 4] {
     [r, g, b, 255]
 }
 
-struct Painted {
+pub(super) struct Painted {
     px: Vec<u8>,
-    w: u32,
-    h: u32,
+    pub(super) w: u32,
+    pub(super) h: u32,
     e: u32,
     advance: f32,
 }
 
 impl Painted {
     /// `grid` painted at `scale` on a surface `rows` logical px tall.
-    fn new(p: &mut Fonts, grid: &Grid, roles: &Roles, bg: &Background, scale: i32, rows: u32) -> Painted {
+    pub(super) fn new(p: &mut Fonts, grid: &Grid, roles: &Roles, bg: &Background, scale: i32, rows: u32) -> Painted {
         let advance = p.advance(scale);
         let e = scale as u32;
         let (w, h) = ((f32::from(grid.width()) * advance).ceil() as u32, rows * e);
@@ -57,7 +57,7 @@ impl Painted {
     }
 
     /// (r, g, b, a) as stored.
-    fn at(&self, x: u32, y: u32) -> [u8; 4] {
+    pub(super) fn at(&self, x: u32, y: u32) -> [u8; 4] {
         let o = ((y * self.w + x) * 4) as usize;
         [self.px[o + 2], self.px[o + 1], self.px[o], self.px[o + 3]]
     }
@@ -392,12 +392,12 @@ fn degenerate_blocks_draw_nothing_and_never_wrap() {
 /// - a right-pointing arrow in cell 3;
 /// - left-pointing arrows in cells 5 and 9;
 /// - cells 0, 4 and 11 plain bar.
-fn powerline_groups(clock: Option<Hue>) -> Vec<Group> {
+pub(super) fn powerline_groups(clock: Option<Hue>) -> Vec<Group> {
     vec![group(GroupKind::Workspaces, 1, 3, None), group(GroupKind::Clock, 6, 9, clock), group(GroupKind::Launcher, 10, 11, None)]
 }
 
 /// An empty powerline grid whose right-hand side starts at `split`.
-fn split_grid(split: u16) -> Grid {
+pub(super) fn split_grid(split: u16) -> Grid {
     let mut g = Grid::empty(COLUMNS);
     g.set_split(split);
     g

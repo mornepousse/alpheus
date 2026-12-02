@@ -32,7 +32,7 @@ use crate::grid::{Grid, Hue, Style, Target, text_width, truncate};
 pub use crate::grid::{Group, GroupKind};
 use crate::state::{Bar, Feed};
 use crate::{clock, icons, segments};
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors};
 
 /// Order of disappearance when space runs short: resources, media, title, the keyboard layout
 /// (it says what the user set, not what changed), then the system indicators (their own order is not recorded); the tray goes right after resources, and
@@ -79,34 +79,15 @@ const INNER: u16 = 2;
 enum Spacing {
     /// `SEPARATOR` between modules: `flat`, `underline`.
     Separators,
-    /// Pads, gaps, blank cells: `islands`, `powerline`, `floating`, `translucent`.
+    /// Pads, gaps, blank cells: every style but `flat` and, for now, `underline`.
     Blocks,
 }
 
 fn spacing(style: BarStyle) -> Spacing {
-    match style {
-        BarStyle::Flat | BarStyle::Underline => Spacing::Separators,
-        BarStyle::Ghost
-        | BarStyle::Islands
-        | BarStyle::FloatIslands
-        | BarStyle::Wings
-        | BarStyle::Tab
-        | BarStyle::Notch
-        | BarStyle::Powerline
-        | BarStyle::PowerlineRound
-        | BarStyle::Floating
-        | BarStyle::Gradient
-        | BarStyle::Stripe
-        | BarStyle::Halo
-        | BarStyle::Fade
-        | BarStyle::Raised
-        | BarStyle::Capsules
-        | BarStyle::Rails
-        | BarStyle::Wells
-        | BarStyle::Chips
-        | BarStyle::Dots
-        | BarStyle::Brackets
-        | BarStyle::Dividers => Spacing::Blocks,
+    match style.parts().decoration {
+        // `underline` keeps flat's cells until its own repair (Task 2.3) drops the separators.
+        Decoration::Separators | Decoration::Underline => Spacing::Separators,
+        _ => Spacing::Blocks,
     }
 }
 
