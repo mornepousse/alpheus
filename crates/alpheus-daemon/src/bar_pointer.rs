@@ -14,11 +14,26 @@ pub(crate) fn band_x(style: alpheus_common::theme::settings::BarStyle, x: f64) -
     x - f64::from(band_inset(style))
 }
 
+/// Whether a surface-local point (logical px) is on the band of a `surface_width` wide bar
+/// `bar_height` tall under `style`: under halo the glow around it is not part of the bar, as
+/// floating's margin is not.
+pub(crate) fn on_band(style: alpheus_common::theme::settings::BarStyle, x: f64, y: f64, surface_width: u32, bar_height: u32) -> bool {
+    let inset = f64::from(band_inset(style));
+    let band_width = f64::from(surface_width) - 2.0 * inset;
+    x >= inset && x < inset + band_width && y >= inset && y < inset + f64::from(bar_height)
+}
+
 impl App {
-    /// The bar `surface` is, and `ev` with its x in the band's coordinates; None: not a bar.
+    /// The bar `surface` is, and `ev` with its x in the band's coordinates; None: not a bar, or a
+    /// press, motion or scroll in halo's glow.
     pub(crate) fn bar_pointer(&self, surface: &WlSurface, ev: &PointerEvent) -> Option<(usize, PointerEvent)> {
+        use smithay_client_toolkit::seat::pointer::PointerEventKind::Leave;
         let i = self.index(surface)?;
-        Some((i, PointerEvent { position: (band_x(self.bar.style, ev.position.0), ev.position.1), ..ev.clone() }))
+        let (x, y) = ev.position;
+        if !matches!(ev.kind, Leave { .. }) && !on_band(self.bar.style, x, y, self.surfaces[i].width, self.bar.config.height) {
+            return None;
+        }
+        Some((i, PointerEvent { position: (band_x(self.bar.style, x), y), ..ev.clone() }))
     }
 }
 
@@ -34,6 +49,20 @@ impl crate::popup::Placement {
 mod tests {
     use super::*;
     use alpheus_common::theme::settings::BarStyle;
+
+    /// The glow around halo's band is not clickable, nor hoverable: left, right and top of it.
+    #[test]
+    fn a_click_in_the_halo_glow_does_nothing() {
+        let (w, h) = (1276, 22);
+        let halo = |x, y| on_band(BarStyle::Halo, x, y, w, h);
+        assert!(halo(4.0, 4.0) && halo(1271.9, 25.9) && halo(600.0, 10.0), "the band");
+        assert!(!halo(3.9, 10.0), "left glow");
+        assert!(!halo(1272.0, 10.0), "right glow");
+        assert!(!halo(600.0, 3.9), "top glow");
+        assert!(!halo(600.0, 26.0), "below the band");
+        // Floating's margin lies outside its surface: every other style takes the whole surface it has.
+        assert!(on_band(BarStyle::Floating, 0.0, 0.0, w, h));
+    }
 
     /// A popup hangs under the band's cells: the anchor moves with the band, in x and down to the band's bottom.
     #[test]

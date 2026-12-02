@@ -41,7 +41,8 @@ pub(crate) fn place(
     for y in (0..rows).rev() {
         px.copy_within(y * iw * 4..(y + 1) * iw * 4, ((i + y) * w + i) * 4);
     }
-    px[..i * w * 4].fill(0);
+    let len = px.len();
+    px[..(i * w * 4).min(len)].fill(0);
     for y in i..h {
         px[(y * w) * 4..(y * w + i) * 4].fill(0);
         px[(y * w + w - i) * 4..(y + 1) * w * 4].fill(0);

@@ -379,7 +379,7 @@ pub(crate) struct Surface {
     pub(crate) name: String,
     pub(crate) layer: LayerSurface,
     /// Logical width given by the compositor (0 before the first configure).
-    width: u32,
+    pub(crate) width: u32,
     pub(crate) scale: i32,
     pub(crate) configured: bool,
     /// Where this bar's layer surface is placed (margin, size, exclusive zone, input region): the
@@ -923,7 +923,7 @@ impl App {
         let e = s.scale.max(1);
         // The surface: the bar, plus floating's shadow below it (`Placement::surface_height`).
         let (w, h) = (s.width * e as u32, s.placement.surface_height * e as u32);
-        let grid = bar.grid(&s.name, painter::columns(w - 2 * band_inset(bar.style) * e as u32, fonts.advance(e)));
+        let grid = bar.grid(&s.name, painter::columns(w.saturating_sub(2 * band_inset(bar.style) * e as u32), fonts.advance(e)));
         if s.last.as_ref() == Some(&grid) {
             return; // nothing changed on this screen
         }

@@ -93,3 +93,19 @@ fn the_glow_alpha_falls_linearly_to_zero() {
     assert_eq!(halo::glow_alpha(9.0, 4.0), 0.0);
     assert_eq!(halo::glow_alpha(1.0, 0.0), 0.0, "no room, no glow");
 }
+
+/// A surface no wider than its insets, or shorter than the glow's room, paints without a panic.
+#[test]
+fn a_halo_surface_narrower_than_its_insets_does_not_panic() {
+    let (roles, mut p) = (Roles::default(), fonts());
+    let groups = two_blocks(None);
+    let bg = background(BarStyle::Halo, 0.8, ModuleColors::Icons, &groups);
+    for scale in [1, 2] {
+        for w in 0..=9u32 {
+            for h in [0u32, 1, 3, 4, 5, 9, 30] {
+                let mut px = vec![0x11u8; (w * h * 4) as usize];
+                p.paint_bar(&Grid::empty(COLUMNS), &roles, &bg, &mut px, w, h, scale);
+            }
+        }
+    }
+}

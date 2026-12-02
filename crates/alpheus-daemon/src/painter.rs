@@ -387,7 +387,7 @@ impl GridPaint for Fonts {
             px[..(width as usize) * (height as usize) * 4].fill(0);
             return;
         }
-        let (width, height, band) = (width - 2 * inset, height - top, bottom.saturating_sub(top));
+        let (width, height, band) = (width.saturating_sub(2 * inset), height.saturating_sub(top), bottom.saturating_sub(top));
         // The floating look: the band drawn by `floating` and `surfaces`, its edges and shadow by
         // `floating::edges`.
         let floating_look = parts.shape == StyleShape::Band;
