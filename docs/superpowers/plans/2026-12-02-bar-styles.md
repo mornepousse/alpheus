@@ -67,7 +67,7 @@ cares about, never on the 23 names. Each part is drawn once, in its own painter 
 
 ## Lot progress
 
-- [ ] Lot 1 : foundations (enum, parts, routing)
+- [x] Lot 1 : foundations (enum, parts, routing)
 - [ ] Lot 2 : powerline, powerline-round, underline
 - [ ] Lot 3 : ghost, gradient, stripe, fade, raised
 - [ ] Lot 4 : halo, capsules, wells, rails, brackets
@@ -482,3 +482,14 @@ unattended night run. Each says what was chosen and why; all are reversible.)
 - `TAB_INSET = 48` px, `HALO_MARGIN = 2`, `RAISED_SHADOW = 6`, rails 55 %, brackets 65 %:
   taken from the mockups.
 - The Theme tab's `Style` row is three labelled lines (Plain, Band, Split).
+
+## Progress notes
+
+- Lot 1 done (7bac1be5..849e493b), reviewed and approved. Kept deviations: underline keeps
+  Separators until Task 2.3 (then `only_flat_and_underline_use_separators` changes); `pills` keeps
+  Floating and Ghost as before (Ghost loses it in Task 3.1, no blocks); arrow keys clamp (existing
+  behaviour), not wrap; Ghost keeps translucent's placement and blocks until Task 3.1 (`floats()`).
+  Review minors carried: preview right-band test `appearance.rs:573` (Lot 2); `style_tests.rs`
+  tautological shadow assert (Lot 2); stale `translucent` comments in `blocks.rs`, `background.rs`,
+  `theme.rs:62`, `ui/shape.rs` (Task 3.1); `window-87x26` fixture name and control-center.md:136
+  scrolling note (Task 7.1).
