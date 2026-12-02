@@ -25,6 +25,9 @@
 //! docs/features/resources.md (the graphs), docs/measurements.md (the per-style figures).
 
 pub(crate) mod blocks;
+#[cfg(test)]
+mod decoration_tests;
+mod decorations;
 pub(crate) mod floating;
 mod halo;
 #[cfg(test)]
@@ -419,6 +422,8 @@ impl GridPaint for Fonts {
             Clip::Blocks(bg)
         } else if parts.decoration == Decoration::Underline {
             Clip::Underline
+        } else if floating_look && decorations::draws_blocks(bg) {
+            Clip::Blocks(bg)
         } else if floating_look && blocks::pills(bg) {
             Clip::Hued(bg.groups)
         } else {
@@ -432,6 +437,7 @@ impl GridPaint for Fonts {
             // The whole surface: the bar's ends, its pills blocks, and the shadow below the band.
             floating::edges(&mut self.masks, px, width, height, band, scale, advance, roles, bg);
             surfaces::overlay(&mut self.masks, px, width, band, scale, roles, bg);
+            decorations::edges(&mut self.masks, px, width, band, scale, advance, roles, bg);
         }
         if parts.decoration == Decoration::Underline {
             // Over the cell backgrounds, under the glyphs: a descender is never cut.

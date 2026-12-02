@@ -36,6 +36,7 @@ pub(crate) fn background(px: &mut [u8], width: u32, band: u32, scale: i32, advan
             fill_px(px, width, band, block_x(g, advance), rows, opaque(block_fill(roles, bg, g, roles.bar_bg)));
         }
     }
+    super::decorations::background(px, width, band, scale, advance, roles, bg);
 }
 
 /// Edges pass, over the cell backgrounds and under the glyphs (no glyph pixel is ever erased),
@@ -56,7 +57,8 @@ pub(crate) fn edges(
     bg: &Background,
 ) {
     let e = scale.max(1) as u32;
-    if pills(bg) {
+    // The decorations that draw every group's block round them themselves (`decorations::edges`).
+    if pills(bg) && !super::decorations::draws_blocks(bg) {
         let radius = island_radius(band / e);
         let (top, bottom) = island_y(band, scale);
         for g in bg.groups.iter().filter(|g| g.hue.is_some()) {

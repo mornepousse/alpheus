@@ -44,7 +44,7 @@ pub(crate) fn shadow_peak(surface: Surface) -> f32 {
 }
 
 /// `c` at alpha `a` (0..=1) over `base`.
-fn tint(c: Rgb, base: Rgb, a: f32) -> Rgb {
+pub(crate) fn tint(c: Rgb, base: Rgb, a: f32) -> Rgb {
     let m = |c: u8, b: u8| (f32::from(c) * a + f32::from(b) * (1.0 - a)).round() as u8;
     Rgb(m(c.0, base.0), m(c.1, base.1), m(c.2, base.2))
 }
