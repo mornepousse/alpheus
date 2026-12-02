@@ -6,8 +6,9 @@
 use super::*;
 use common::{Sway, skip};
 use std::os::unix::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::time::Instant;
 
 /// The wallpaper fixture's size: a 4K panel's.
 const IMAGE: (u32, u32) = (3840, 2160);
@@ -40,7 +41,7 @@ impl Outside {
             .env("XDG_RUNTIME_DIR", &sway.runtime)
             .env("WAYLAND_DISPLAY", &sway.wayland)
             .stdin(Stdio::null())
-            .stdout(Stdio::null())
+            .stdout(err.try_clone().expect("the stdout file"))
             .stderr(err)
             .process_group(0);
         // SAFETY: the closure runs in the child between fork and exec and makes one async-signal-safe
@@ -252,4 +253,146 @@ fn wallpaper_setters_compared() {
             g.burst.as_secs_f64() * 1e3
         );
     }
+}
+
+/// A copy of the owner's hyprlock configuration for the test's runtime directory: every
+/// `path =` value that names a file becomes `image` (the owner's pictures stay on his disk;
+/// `screenshot` is a keyword, not a file, and stays), and every `source =` target is copied
+/// next to the copy, read-only for the source, and the line points at that copy. `~` in a
+/// `source` is `home`, a relative one is relative to `dir` (the original's folder); a target
+/// missing there is looked up by file name in `dir`.
+fn hyprlock_conf_copy(conf: &str, dir: &Path, home: &Path, into: &Path, image: &Path) -> String {
+    let mut out = String::new();
+    for (n, line) in conf.lines().enumerate() {
+        let trimmed = line.trim_start();
+        let key_value = trimmed.split_once('=').map(|(k, v)| (k.trim(), v.trim()));
+        match key_value {
+            Some(("path", value)) if value != "screenshot" => {
+                let indent = &line[..line.len() - trimmed.len()];
+                out.push_str(&format!("{indent}path = {}\n", image.display()));
+            }
+            Some(("source", value)) => {
+                let named = match value.strip_prefix("~/") {
+                    Some(rest) => home.join(rest),
+                    None => dir.join(value),
+                };
+                // Copied to another machine, the configuration has no `~/.config/hypr` there: the
+                // file of that name beside the copy stands in.
+                let beside = dir.join(Path::new(value).file_name().unwrap_or_default());
+                let original = if named.is_file() { named } else { beside };
+                let copy = into.join(format!("source-{n}.conf"));
+                let text = std::fs::read_to_string(&original).expect("a file the configuration sources");
+                // A sourced file holds no picture path of the owner's either.
+                std::fs::write(&copy, hyprlock_conf_copy(&text, original.parent().unwrap_or(dir), home, into, image)).expect("the copy");
+                out.push_str(&format!("source = {}\n", copy.display()));
+            }
+            _ => {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn hyprlock_conf_copy_replaces_pictures_and_follows_sources() {
+    let tmp = std::env::temp_dir().join(format!("alpheus-it-{}-conf-copy", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let (home, into) = (tmp.join("home"), tmp.join("into"));
+    std::fs::create_dir_all(home.join(".config/hypr")).unwrap();
+    std::fs::create_dir_all(&into).unwrap();
+    std::fs::write(home.join(".config/hypr/colors.conf"), "$accent = rgba(10, 20, 30, 1.0)\n").unwrap();
+    let conf = "source = ~/.config/hypr/colors.conf\nbackground {\n    path = /nowhere/private.png\n    blur_passes = 3\n}\nbackground {\n    path = screenshot\n}\n";
+    let image = Path::new("/run/fixture.png");
+    let copy = hyprlock_conf_copy(conf, &home, &home, &into, image);
+    assert!(copy.contains("    path = /run/fixture.png\n"), "{copy}");
+    assert!(!copy.contains("private.png"), "{copy}");
+    assert!(copy.contains("    path = screenshot\n") && copy.contains("blur_passes = 3"), "{copy}");
+    let sourced = copy.lines().next().unwrap().strip_prefix("source = ").unwrap();
+    assert!(Path::new(sourced).starts_with(&into), "the source points into the copy: {copy}");
+    assert_eq!(std::fs::read_to_string(sourced).unwrap(), "$accent = rgba(10, 20, 30, 1.0)\n");
+    // On another machine the sourced file sits beside the configuration, `home` has nothing.
+    std::fs::write(home.join("colors.conf"), "$accent = beside\n").unwrap();
+    let copy = hyprlock_conf_copy(conf, &home, &tmp.join("nohome"), &into, image);
+    let sourced = copy.lines().next().unwrap().strip_prefix("source = ").unwrap();
+    assert_eq!(std::fs::read_to_string(sourced).unwrap(), "$accent = beside\n");
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
+/// hyprlock locking the headless sway and unlocking by SIGUSR1, with the owner's own
+/// configuration (`ALPHEUS_HYPRLOCK_CONF`, copied into the runtime directory, never edited,
+/// its pictures replaced, see `hyprlock_conf_copy`; without it the test skips). Printed, never
+/// budgeted: the CPU from the spawn to "locked" (the wait is the owner's), the PSS and the CPU
+/// over two seconds of the locked screen, the CPU of the unlock. Skipped when hyprlock is absent,
+/// the sway lacks `ext_session_lock_manager_v1`, or hyprlock cannot lock here (it draws with EGL).
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn hyprlock_lock_and_unlock() {
+    require_release(cfg!(debug_assertions));
+    const NAME: &str = "hyprlock_lock_and_unlock";
+    let Some(conf) = std::env::var_os("ALPHEUS_HYPRLOCK_CONF").map(PathBuf::from).filter(|p| p.is_file()) else {
+        return skip(NAME, "ALPHEUS_HYPRLOCK_CONF names no readable file");
+    };
+    if !on_path("hyprlock") {
+        return skip(NAME, "hyprlock is not on the PATH");
+    }
+    let sway = Sway::start("cpu-hyprlock", 1);
+    if !sway.offers("ext_session_lock_manager_v1") {
+        return skip(NAME, "this sway does not offer ext_session_lock_manager_v1");
+    }
+    let image = sway.runtime.join("wall.png");
+    std::fs::write(&image, png_fixture(IMAGE.0, IMAGE.1)).expect("the fixture");
+    let text = std::fs::read_to_string(&conf).expect("the configuration");
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let copy = sway.runtime.join("hyprlock.conf");
+    std::fs::write(&copy, hyprlock_conf_copy(&text, conf.parent().unwrap_or(Path::new(".")), &home, &sway.runtime, &image))
+        .expect("the copy");
+    let err = sway.runtime.join("hyprlock.err");
+    let mut lock = Outside::start(&sway, "hyprlock", &[std::ffi::OsStr::new("-v"), std::ffi::OsStr::new("-c"), copy.as_os_str()]);
+    let sampler = common::cpu::Sampler::start_at_spawn(lock.pid());
+    let t0 = Instant::now();
+    // hyprlock's own log (never printed: with `-v` it names the pictures): the line it writes when
+    // the compositor confirms the lock.
+    let locked = || std::fs::read_to_string(&err).is_ok_and(|t| t.contains("onLockLocked called"));
+    let wait = loop {
+        if locked() {
+            break Some(t0.elapsed());
+        }
+        if !lock.alive() || t0.elapsed() > DELAY {
+            break None;
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    let to_lock = sampler.stop();
+    let Some(wait) = wait else {
+        return skip(NAME, "hyprlock did not lock the headless sway (no EGL here?)");
+    };
+    let at_rest = common::cpu::Sampler::start(lock.pid());
+    std::thread::sleep(Duration::from_secs(2));
+    let at_rest = at_rest.stop();
+    let pss = pss_kb(lock.pid());
+
+    let unlock = common::cpu::Sampler::start(lock.pid());
+    let t1 = Instant::now();
+    // SAFETY: SIGUSR1 to our own child by its PID, hyprlock's documented unlock signal.
+    assert_eq!(unsafe { libc::kill(lock.pid() as libc::pid_t, libc::SIGUSR1) }, 0);
+    while lock.alive() && t1.elapsed() < DELAY {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let gone = !lock.alive();
+    let unlock_wait = t1.elapsed();
+    let unlock = unlock.stop();
+    assert!(gone, "hyprlock still runs {DELAY:?} after SIGUSR1");
+    let ms = |d: Duration| d.as_secs_f64() * 1e3;
+    eprintln!(
+        "cpu hyprlock: lock {:.1} ms of CPU (burst {:.1} ms) in {:.0} ms, locked {:.1} ms of CPU per 2 s, PSS {pss} KB, unlock {:.1} ms of CPU (burst {:.1} ms) in {:.0} ms",
+        ms(to_lock.cpu),
+        ms(to_lock.burst),
+        ms(wait),
+        ms(at_rest.cpu),
+        ms(unlock.cpu),
+        ms(unlock.burst),
+        ms(unlock_wait)
+    );
 }
