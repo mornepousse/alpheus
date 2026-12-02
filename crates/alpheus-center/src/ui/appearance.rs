@@ -334,8 +334,8 @@ fn fill(p: &Roles, style: BarStyle, colors: ModuleColors, b: &Block, i: usize) -
     match (parts.decoration, parts.surface) {
         (Decoration::Separators, _) => None,
         (Decoration::Underline, _) => Some(p.pill_bg),
-        // Always in its hue, `accent` without one, whatever the module colours.
-        (Decoration::RoundCaps, _) => Some(b.hue.unwrap_or(p.accent)),
+        // Always in its hue, whatever the module colours; without one, the alternating tones.
+        (Decoration::RoundCaps, _) => Some(b.hue.unwrap_or(if i.is_multiple_of(2) { p.pill_bg } else { p.raised })),
         (Decoration::Arrows, _) => match (colors, b.hue) {
             (ModuleColors::Pills, Some(hue)) => Some(hue),
             _ if i.is_multiple_of(2) => Some(p.pill_bg),
@@ -545,7 +545,7 @@ fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleC
             // A visible workspace, as the bar paints it: `raised` on a `pill_bg` block.
             let bg = if run.visible { Some(if f == Some(p.pill_bg) { p.raised } else { p.pill_bg }) } else { bg };
             let ink = match f {
-                Some(f) if pills && (b.hue.is_some() || round) && !run.state && bg.is_none() => on_hue(p, f),
+                Some(f) if pills && b.hue.is_some() && !run.state && bg.is_none() => on_hue(p, f),
                 _ => fg,
             };
             let base = on(Style::default().fg(color(ink)), bg.or(f).or(row));

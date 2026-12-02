@@ -108,16 +108,16 @@ pub(crate) fn round_caps(bg: &Background) -> bool {
     bg.style.parts().decoration == Decoration::RoundCaps
 }
 
-/// A `powerline-round` block's fill: its hue, `accent` for a block with none, whatever
-/// `module_colors` says.
-pub(crate) fn round_fill(roles: &Roles, g: &Group) -> Rgb {
-    g.hue.map_or(roles.accent, |h| color(roles, roles.bar_bg, Tint::Hue(h)))
+/// A `powerline-round` block's fill: its hue whatever `module_colors` says, `otherwise` (the
+/// alternating `pill_bg` / `raised` of `powerline::base`) for a block with none.
+pub(crate) fn round_fill(roles: &Roles, g: &Group, otherwise: Rgb) -> Rgb {
+    g.hue.map_or(otherwise, |h| color(roles, roles.bar_bg, Tint::Hue(h)))
 }
 
 /// A block's fill: its first module's hue under pills, `otherwise` (the style's own) else.
 pub(crate) fn block_fill(roles: &Roles, bg: &Background, g: &Group, otherwise: Rgb) -> Rgb {
     if round_caps(bg) {
-        return round_fill(roles, g);
+        return round_fill(roles, g, otherwise);
     }
     match g.hue {
         Some(h) if pills(bg) => color(roles, roles.bar_bg, Tint::Hue(h)),
@@ -149,15 +149,11 @@ pub(crate) fn in_state(s: Style) -> bool {
 pub(crate) fn pill_inks(roles: &Roles, bg: &Background) -> ([OnBlock; MAX_BLOCKS], usize) {
     let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim }; MAX_BLOCKS];
     let mut n = 0;
-    let round = round_caps(bg);
-    if pills(bg) || round {
+    if pills(bg) || round_caps(bg) {
         for g in bg.groups {
-            // Round caps ink every block, on its hue or `accent`; pills only the hued ones.
-            let fill = match g.hue {
-                Some(h) if !round => color(roles, roles.bar_bg, Tint::Hue(h)),
-                _ if round => round_fill(roles, g),
-                _ => continue,
-            };
+            // Hued blocks only: a hueless round block is `pill_bg` or `raised`, with the normal ink.
+            let Some(h) = g.hue else { continue };
+            let fill = color(roles, roles.bar_bg, Tint::Hue(h));
             if n == MAX_BLOCKS {
                 break;
             }

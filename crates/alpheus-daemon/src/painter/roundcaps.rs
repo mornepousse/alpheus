@@ -1,8 +1,8 @@
 //! The `powerline-round` pass: `powerline`'s blocks joined by half-discs instead of arrows
 //! (starship's round separator, drawn here rather than taken from a Nerd Font).
 //!
-//! - Every block is full height and filled with its hue, `accent` when it has none
-//!   (`blocks::round_fill`); the free cell between two blocks of one side takes the next block's
+//! - Every block is full height and filled with its hue, `pill_bg` or `raised` alternating
+//!   from the workspaces when it has none (`blocks::round_fill`); the free cell between two blocks of one side takes the next block's
 //!   fill, as in `powerline`.
 //! - Every join gets a cap: a half-ellipse as tall as the band whose flat side stands on the edge
 //!   of the block it comes from and which bulges toward the centre, over the next block (left side
@@ -14,7 +14,7 @@
 
 use super::Background;
 use super::blocks::{Px, block_fill, block_x, fill_px, opaque, over};
-use super::powerline::{Point, joints};
+use super::powerline::{Point, base, joints};
 use crate::background::cell_edge;
 use crate::grid::Group;
 use alpheus_common::theme::{Rgb, Roles};
@@ -96,7 +96,7 @@ fn room(groups: &[Group], advance: f32, width: u32, from: usize, point: Point, u
 pub(crate) fn background(px: &mut [u8], width: u32, height: u32, advance: f32, roles: &Roles, bg: &Background, split: u16) {
     fill_px(px, width, height, (0, width), (0, height), opaque(roles.bar_bg));
     let columns = super::columns(width, advance);
-    let fill_of = |i: usize| block_fill(roles, bg, &bg.groups[i], roles.accent);
+    let fill_of = |i: usize| block_fill(roles, bg, &bg.groups[i], base(roles, bg.groups, i));
     for (i, g) in bg.groups.iter().enumerate() {
         fill_px(px, width, height, block_x(g, advance), (0, height), opaque(fill_of(i)));
     }

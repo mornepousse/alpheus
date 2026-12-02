@@ -84,7 +84,7 @@ fn powerline_arrows_point_to_the_centre() {
     }
 }
 
-/// `joined_groups` with hues: the workspaces have none (accent), the others blue, green, yellow.
+/// `joined_groups` with hues: the workspaces have none (`pill_bg`), the others blue, green, yellow.
 fn round_groups() -> Vec<Group> {
     let mut g = joined_groups();
     for (g, h) in g.iter_mut().zip([None, Some(Hue::Blue), Some(Hue::Green), Some(Hue::Yellow)]) {
@@ -110,7 +110,7 @@ fn round_caps_bulge_toward_the_centre() {
         let s = Painted::new(&mut p, &split_grid(6), &roles, &bg, scale, DEFAULT_HEIGHT);
         let (y, top) = (s.h / 2, scale as u32);
         let (ws, title, status, clock) =
-            (opaque(roles.accent), hue_fill(&roles, Hue::Blue), hue_fill(&roles, Hue::Green), hue_fill(&roles, Hue::Yellow));
+            (opaque(roles.pill_bg), hue_fill(&roles, Hue::Blue), hue_fill(&roles, Hue::Green), hue_fill(&roles, Hue::Yellow));
         assert_eq!(s.at(s.edge(2) + 3, y), ws, "scale {scale}: the left cap, on the axis, past the workspaces' edge");
         assert_eq!(s.at(s.edge(2) + 11 * scale as u32 - 2, top), title, "scale {scale}: the left cap has tapered away near the top");
         assert_eq!(s.at(s.edge(3), y), ws, "scale {scale}: the left cap overlaps the next block");
@@ -130,15 +130,15 @@ fn round_caps_are_antialiased() {
     for scale in [1, 2] {
         let bg = background(BarStyle::PowerlineRound, 0.8, ModuleColors::Icons, &groups);
         let s = Painted::new(&mut p, &split_grid(6), &roles, &bg, scale, DEFAULT_HEIGHT);
-        let (cap, next) = (opaque(roles.accent), hue_fill(&roles, Hue::Blue));
+        let (cap, next) = (opaque(roles.pill_bg), hue_fill(&roles, Hue::Blue));
         let between = |px: [u8; 4]| px != cap && px != next && (0..3).all(|i| px[i] >= cap[i].min(next[i]) && px[i] <= cap[i].max(next[i]));
         let soft = (s.edge(2)..s.edge(5)).any(|x| (0..s.h / 2).any(|y| between(s.at(x, y))));
         assert!(soft, "scale {scale}: an edge pixel between the two fills");
     }
 }
 
-/// The ink of every block reads on its fill (3:1) on every preset, dark and light: the glyph is
-/// painted in `on_fill` of the block's hue, `accent` for the hueless.
+/// The ink of every hued block reads on its fill (3:1) on every preset, dark and light: the glyph is
+/// painted in `on_fill` of the block's hue.
 #[test]
 fn round_blocks_ink_reads_on_their_hue() {
     use alpheus_common::theme::presets::PRESETS;
@@ -150,21 +150,18 @@ fn round_blocks_ink_reads_on_their_hue() {
         for (half, roles) in [("dark", Some(preset.dark)), ("light", preset.light)] {
             let Some(roles) = roles else { continue };
             let mut grid = split_grid(6);
-            for (col, hue) in [(1, None), (4, Some(Hue::Blue)), (8, Some(Hue::Green)), (11, Some(Hue::Yellow))] {
+            for (col, hue) in [(4, Some(Hue::Blue)), (8, Some(Hue::Green)), (11, Some(Hue::Yellow))] {
                 grid.write(col, col + 1, "█", hue.map_or(Style::NORMAL, Style::hue));
             }
             let bg = background(BarStyle::PowerlineRound, 0.8, ModuleColors::None, &groups);
             let s = Painted::new(&mut p, &grid, &roles, &bg, 1, DEFAULT_HEIGHT);
             for (col, fill) in [
-                (1, roles.accent),
                 (4, color(&roles, roles.bar_bg, Tint::Hue(Hue::Blue))),
                 (8, color(&roles, roles.bar_bg, Tint::Hue(Hue::Green))),
                 (11, color(&roles, roles.bar_bg, Tint::Hue(Hue::Yellow))),
             ] {
                 let ink = rgb(s.at(s.mid(col), s.h / 2));
-                // `accent` on a pale preset is the one fill no ink of the theme reaches 3:1 on (everforest
-                // light, 2.42): listed, so a new offender shows.
-                if ratio(ink, fill) < 3.0 && !(preset.name == "everforest" && half == "light" && col == 1) {
+                if ratio(ink, fill) < 3.0 {
                     weak.push(format!("{} {half} cell {col}: {:.2}", preset.name, ratio(ink, fill)));
                 }
             }
@@ -173,7 +170,49 @@ fn round_blocks_ink_reads_on_their_hue() {
     assert!(weak.is_empty(), "ink under 3:1 on its fill: {weak:#?}");
 }
 
-/// Every group carries a two logical px line in its hue (`accent` without one), under every
+/// The active workspace's accent container differs from its (hueless) block under `powerline-round`
+/// on every preset, dark and light: the block is `pill_bg`, not `accent`.
+#[test]
+fn the_active_workspace_stands_out_under_powerline_round() {
+    use alpheus_common::theme::presets::PRESETS;
+    let groups = round_groups();
+    let mut grid = split_grid(6);
+    grid.write(1, 2, " ", Style::ACTIVE);
+    let mut p = fonts();
+    let mut same = Vec::new();
+    for preset in PRESETS {
+        for (half, roles) in [("dark", Some(preset.dark)), ("light", preset.light)] {
+            let Some(roles) = roles else { continue };
+            let bg = background(BarStyle::PowerlineRound, 0.8, ModuleColors::Icons, &groups);
+            let s = Painted::new(&mut p, &grid, &roles, &bg, 1, DEFAULT_HEIGHT);
+            let (cell, block) = (s.at(s.mid(1), s.h / 2), s.at(s.mid(0), s.h / 2));
+            assert_eq!(cell, opaque(roles.accent_container), "{} {half}: the active cell keeps its fill", preset.name);
+            if cell == block {
+                same.push(format!("{} {half}", preset.name));
+            }
+        }
+    }
+    assert!(same.is_empty(), "active workspace invisible on its block: {same:?}");
+}
+
+/// Two hueless blocks side by side differ (`pill_bg` then `raised`), on every preset.
+#[test]
+fn hueless_neighbours_stay_distinct_under_powerline_round() {
+    use alpheus_common::theme::presets::PRESETS;
+    let groups = joined_groups();
+    let mut p = fonts();
+    for preset in PRESETS {
+        for (half, roles) in [("dark", Some(preset.dark)), ("light", preset.light)] {
+            let Some(roles) = roles else { continue };
+            let bg = background(BarStyle::PowerlineRound, 0.8, ModuleColors::Icons, &groups);
+            let s = Painted::new(&mut p, &Grid::empty(COLUMNS), &roles, &bg, 1, DEFAULT_HEIGHT);
+            let y = s.h / 2;
+            assert_ne!(s.at(s.mid(0), y), s.at(s.mid(4), y), "{} {half}: workspaces and title merge", preset.name);
+        }
+    }
+}
+
+/// Every group carries a two logical px line in its hue (the alternating tone without one), under every
 /// module colours setting: the line is the style's mark, not a module colour.
 #[test]
 fn every_group_is_underlined_in_its_hue() {

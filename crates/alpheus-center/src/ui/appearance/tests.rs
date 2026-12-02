@@ -353,7 +353,7 @@ fn powerline_round_previews_half_block_caps_in_its_hues() {
     assert!(!row.contains('\u{e0b0}') && !row.contains('\u{e0b2}'), "no powerline arrow: {row:?}");
     let outer = (33..100).find(|x| b[(*x, 4)].symbol() == "▌" && b[(*x, 4)].bg == rgb(p.bar_bg));
     let outer = outer.unwrap_or_else(|| panic!("the left side's outermost cap, over bar_bg: {row:?}"));
-    assert_eq!(b[(outer, 4)].fg, rgb(p.accent), "the title's cap in its fill, accent with no hue");
+    assert_eq!(b[(outer, 4)].fg, rgb(p.raised), "the title's cap in its fill, the alternating tone with no hue");
     assert!((33..100).any(|x| b[(x, 4)].symbol() == "▐" && b[(x, 4)].fg == rgb(p.hues.blue)), "a right cap in the blue hue");
     let (ink, fill) = cell(&b, 4, "♪");
     assert_eq!(fill, rgb(p.hues.blue), "the module's block in its hue");
