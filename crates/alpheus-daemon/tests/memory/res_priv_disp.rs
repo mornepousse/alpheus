@@ -472,7 +472,7 @@ const HOTPLUG_CYCLES: usize = 61;
 const HOTPLUG_STEP: usize = 20;
 
 /// PSS idle, after one hotplug cycle (a screen plugged, its profile
-/// applied, unplugged, the lone profile evaluated, already shown), then every 20 more, up to 60; then no wake-up at
+/// applied, unplugged: the next plug supersedes the lone profile's apply), then every 20 more, up to 60; then no wake-up at
 /// rest after the last one (its debounce and watchdog inside the window). Bounded on what the
 /// daemon keeps, the shm pools left out: 20 cycles ≤ +128 KB, and the next 20 ≤ +32 KB (levelled
 /// off). The shm pools are printed only: a bar's pool grows to fit its largest buffer, and SCTK's
@@ -522,9 +522,10 @@ fn displays_pss_after_hotplug_cycles() {
     loop {
         away_from_the_minute(REST + Duration::from_secs(5));
         hotplug(&sway, &d, &first, HOTPLUG_CYCLES + extra);
-        // The unplug's evaluation (its 500 ms debounce) sends nothing, the lone profile being
-        // already shown, so no snapshot shows it: waited out before the rest window.
-        std::thread::sleep(Duration::from_secs(1));
+        // The unplug's evaluation (its 500 ms debounce) applies the lone profile, HEADLESS-1 back at
+        // (0, 0): no earlier cycle waited for it (the next plug supersedes it), so these are the run's
+        // first, inside the limit of 3 applies a minute: waited out before the rest window.
+        unplug_applied(&sway, &d);
         if fits_the_minute(REST) {
             break;
         }

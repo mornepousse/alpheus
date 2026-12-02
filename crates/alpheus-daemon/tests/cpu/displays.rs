@@ -75,9 +75,9 @@ fn output_plug_and_unplug_cpu() {
     assert!(wait.is_some(), "{:?}", d.log());
     std::thread::sleep(SETTLE);
     let g = sampler.stop();
-    // One snapshot after the stop: one head, no trial, and HEADLESS-1 at the origin again, where it
-    // is once the debounce's end has passed (the memory test reads (1920, 0) within 3 ms of the
-    // unplug, before it), so the post-debounce work is inside the window.
+    // One snapshot after the stop: one head, no trial, and HEADLESS-1 at the origin again, where the
+    // lone profile's apply puts it at the debounce's end (sway leaves it at (1920, 0) for 500 ms), so
+    // the post-debounce work is inside the window.
     let s = outputs_snapshot(&sway, &d, 1..=1);
     assert!(
         s.trial == TrialState::None && s.outputs[0].active.as_ref().is_some_and(|a| (a.x, a.y) == (0, 0)),

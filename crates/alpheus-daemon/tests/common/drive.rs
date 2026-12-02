@@ -113,10 +113,11 @@ pub fn fake_backlight(name: &str) -> TempDir {
 /// left of HEADLESS-1 (described `first`), and HEADLESS-1 alone where that left it. The plug
 /// applies a profile, each time a real one: the plugged head is a new screen, so each plug is a
 /// new set of screens, never held back by the limit of 3 automatic applies per set per minute.
-/// The unplug brings back the same set, {HEADLESS-1}, every cycle (more than 3 a minute): its
-/// profile matches but is already shown, so it is evaluated, never sent nor counted, and nothing
-/// is logged. (A profile moving HEADLESS-1 back to the origin would be skipped from the 4th cycle
-/// of a minute, and retried only when the minute ends.) Two profiles, a real file's size: the
+/// The unplug brings back the same set, {HEADLESS-1}, every cycle: its profile matches, but the
+/// layout is normalised to start at (0, 0) (`geometry.rs`), so "alone" means HEADLESS-1 at (0, 0)
+/// while sway leaves it at (1920, 0): a real apply, sent at the end of the 500 ms debounce and
+/// counted against the limit, so from the 4th cycle of a minute it is skipped (one line logged) and
+/// the head stays at (1920, 0). Two profiles, a real file's size: the
 /// file is read at each debounce end, so its parse's own heap peak stays out of what the cycles
 /// measure.
 pub fn hotplug_profiles(first: &str, n: usize) -> String {
@@ -128,9 +129,12 @@ pub fn hotplug_profiles(first: &str, n: usize) -> String {
     )
 }
 
-/// The `n`th hotplug cycle: one screen plugged, its profile applied, then unplugged and HEADLESS-1
-/// left alone where the profile put it (the lone profile, already shown, sends nothing). The backend's counter, in the plugged head's description, runs two ahead
-/// (HEADLESS-1 is `Headless output 1`, the first plugged one `Headless output 3`).
+/// The `n`th hotplug cycle: one screen plugged, its profile applied, then unplugged. The cycle ends
+/// once the head is gone, not once the unplug's profile is applied: that apply comes at the end of the
+/// debounce, is skipped from the 4th cycle of a minute (`hotplug_profiles`), and the next plug
+/// supersedes it anyway; `unplug_applied` waits for it where a test needs it. The backend's counter, in
+/// the plugged head's description, runs two ahead (HEADLESS-1 is `Headless output 1`, the first plugged one
+/// `Headless output 3`).
 pub fn hotplug(sway: &Sway, d: &Daemon, first: &str, n: usize) {
     std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles(first, n + 2)).unwrap();
     sway.command("create_output");
@@ -143,10 +147,15 @@ pub fn hotplug(sway: &Sway, d: &Daemon, first: &str, n: usize) {
     });
     let plugged = s.outputs.iter().find(|o| o.name != "HEADLESS-1").expect("the plugged head").name.clone();
     sway.command(&format!("output {plugged} unplug"));
+    snapshot_until(sway, d, |s| s.outputs.len() == 1 && s.trial == TrialState::None);
+}
+
+/// After `hotplug`'s unplug: waits for the lone profile's apply, HEADLESS-1 back at (0, 0) (the end of
+/// the 500 ms debounce). Only while the limit of 3 automatic applies per set per minute allows it: the
+/// first cycles of a run.
+pub fn unplug_applied(sway: &Sway, d: &Daemon) {
     snapshot_until(sway, d, |s| {
-        s.outputs.len() == 1
-            && s.trial == TrialState::None
-            && output(s, "HEADLESS-1").active.as_ref().is_some_and(|a| (a.x, a.y) == (1920, 0))
+        s.outputs.len() == 1 && s.trial == TrialState::None && output(s, "HEADLESS-1").active.as_ref().is_some_and(|a| (a.x, a.y) == (0, 0))
     });
 }
 
