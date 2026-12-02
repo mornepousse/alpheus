@@ -204,3 +204,144 @@ What it would add:
    system role: `alpheus-launch` as the front-end command of cmd-polkit (JSON lines on stdin and
    stdout), which needs no system bus code in alpheus at all. Either way it is the owner's call, for
    a later design session.
+
+## Heavy gestures
+
+Task 16. Where the CPU of the gestures with the highest burst, then total, goes. Figures are the
+CPU suite's (pc-simu, release, `docs/measurements.md`, "CPU budgets (2026-12-01)"); the frames are
+one `perf record` of one run of each gesture.
+
+### Method
+
+- The hook: `CPU_PERF=1`, read by the CPU suite's sampler only (`tests/common/cpu.rs`, `perf_gate`).
+  Before and after the measured gesture the test prints `cpu-perf: daemon pid N, before: touch FILE`
+  and waits for that file (`$TMPDIR/cpu-perf-<before|after>-<pid>`, polled every 50 ms). A file, not
+  stdin (not usable under cargo test) and not a FIFO (a `touch` is all an ssh session needs, and a
+  script can do it). `perf record -p <pid>` is attached before the first touch and stopped
+  before the second.
+- A daemon start is recorded from its first instruction: `ALPHEUS_DEMON_UNDER_TEST` points at a
+  two-line `sh` script that waits for the same `before` file (`$$` is its PID, kept by `exec`) and
+  then `exec`s the daemon; perf, attached to the PID while the script waits, follows the exec.
+- Command: `perf record -q -e cycles:u -F 20000 --user-callchains --call-graph dwarf,16384 -p <pid>`.
+  **`--user-callchains` is required** on pc-simu (`perf_event_paranoid` 2, perf 7.2.8): without it
+  `-g` or `--call-graph dwarf` with `cycles:u` fails with "Failure to open event". Build:
+  `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only CARGO_PROFILE_RELEASE_STRIP=false`, in its own
+  `CARGO_TARGET_DIR`; no `Cargo.toml` change.
+- What perf does not see: **user space only** (`cycles:u`): page faults, `mmap`, syscalls and
+  the kernel side of `fork` are missing, so a profile's burst is shorter than the suite's (the Super+X
+  burst: 4.5 ms in the profile against 5 to 8 ms measured). `perf record -p` also follows the
+  children (the `sh` scripts the Super+X panel runs; the tables below count the daemon's own
+  threads only). Percentages are of the burst's samples, inclusive, read from `perf script`
+  (the longest run of one thread's samples without a gap over 0.4 ms).
+
+### Super+X panel open (16.8 ms total, burst 8.1 ms)
+
+Two bursts on the main thread, in the order they happen:
+
+1. **4.5 ms in the profile**, the `Request::Tools` handler (`request_now` → `launcher_open`):
+   - 59 % `keyboard_acquire` → sctk `get_keyboard_with_repeat` → `xkb_compose_table_new_from_locale`:
+     `parse_file`, `lex`, `xkb_keysym_from_name`, `strcmp`: **the Compose file of the locale is parsed
+     at every launcher open**, because `keyboard_release` drops the keyboard (and sctk builds the
+     table inside the keyboard) each time the launcher closes.
+   - 27 % `tools_builtin_states` → `quick::state::read` and `known_builtin_states`: `statx`,
+     `theme::settings::read_capped`, `process_running` (a `/proc` scan), on the main thread, inside
+     the request.
+2. **2.3 ms**, `launcher_draw` on the first `configure`: 49 % `paint_boxed` → `Fonts::glyph` → swash
+   `scale_outline_impl` → skrifa **TrueType hinting** (`hint::engine::Engine::run`, the bytecode
+   interpreter): every glyph of the panel rasterized for the first time (a cold glyph cache).
+
+Suspected cause: the Compose table is a per-open cost by design (the keyboard is released to
+free its memory). Proposed fixes, by gain:
+
+| Fix | Gain | Cost | Visible |
+|---|---|---|---|
+| Keep the `wl_keyboard` bound between launcher opens (or only release it after a long idle, which needs a timer: not wanted) | 2.7 ms of the first burst, every open after the first | RAM of the Compose table held at rest: **not measured**, to measure first (`smaps` of the daemon with and without); the release logic and its guardrail tests change | No (same keys, same repeat) |
+| Hinting off for the panel's glyphs, or a pre-rendered glyph atlas for the digits and ASCII | most of burst 2 (2.3 ms), 7 to 12 % of every gesture that draws | none in RAM for "off"; a few KB for an atlas | **Hinting off changes the rendering of the text** (sharpness at small sizes): the owner's call |
+| `tools_builtin_states` after the first frame instead of before it | about 1.2 ms off burst 1 | code only | Maybe: a toggle shown "unknown" for one frame; look before deciding |
+
+### Daemon start, 3 outputs (8.5 ms total, burst 6.5 ms)
+
+The profile is of `startup::build_app` and the first paint; the burst is 9 ms wall in the
+profile (user space) on the main thread:
+
+- 54 % `build_app` → `Fonts::from_dir` → `fontdb::load_fonts_dir` → `load_font_file` →
+  `parse_face_info`, `canonicalize`, `munmap`: the **inventory parses every file** of the font
+  directory (`ALPHEUS_POLICES`: 100 files, DejaVu Sans Mono and all the JetBrains Mono Nerd Font
+  weights, 230 MB mapped), and keeps four. 16 % are `canonicalize` (a `readlink` per path component).
+- 13 % first `paint_bar` → `Fonts::glyph` → hinting (as above).
+- 14 % the dynamic linker (`_dl_relocate_object`): the process image, not ours.
+
+Proposed fix: before parsing, keep only the files whose name starts with a wanted family (a
+glob on `DejaVuSansMono*`/`JetBrainsMonoNerdFont*`, or the family name with spaces removed), the
+rest never opened. About 4 ms of the 9, so the burst falls from 6.5 to about 3.5 ms. Cost: about
+20 lines in `alpheus-paint/src/fonts.rs`; a font whose file name does not match its family falls
+back to the full scan. Visible: no (the same faces are kept). It runs once, at login: the
+least pressing of the five.
+
+### Launcher typing `entry-1999` (7.2 ms total, burst 2.6 ms) and `:smile` (6.3 ms, burst 3.0 ms)
+
+The burst is **not the typing**. 32 % (typing) and 34 % (`:smile`) of the samples, and 80 % of the
+longest burst, are `SeatHandler::new_capability` → `keyboard_acquire` → the same
+`xkb_compose_table_new_from_locale`: `wtype`, which drives the test, creates a virtual keyboard,
+the seat announces its capability again, and the daemon re-binds its keyboard and parses the Compose
+file. A real user meets it when a keyboard is plugged in or a virtual keyboard appears (an input
+method, `wtype`), rarely. Same fix as above (keep the keyboard): it removes it.
+
+What the typing itself costs: 0.4 to 0.7 ms per key, each in `launcher_key` → `Ranker::rank`
+(2,000 entries): 14 % of the samples in `ranker::finish`, 10 % in `fold` (`to_lower_case` on both
+sides of every `folded_eq` comparison), 21 % in `launcher_draw` → `paint_boxed`. Proposed fix:
+lowercase each entry once when the list is built (or compare ASCII bytes with
+`eq_ignore_ascii_case` when both sides are ASCII). About 0.1 to 0.2 ms per key, nothing over one
+frame. Visible: no. Cost: one more `String` per entry (about 10 to 30 KB for 2,000 entries, to
+measure) or none for the ASCII path. `:smile`: 14 % `rank_emoji` (`CharSearcher::next_match`, a
+substring search over the emoji table at each key); no fix proposed, 0.1 ms a key.
+
+### Twenty notifications (7.6 ms total, burst 0.9 ms)
+
+No burst: 0.4 ms per notification. 36 % `bubbles_draw` (25 % `bubbles_sync`), of which 21 %
+`Fonts::glyph` and 12 % hinting `Engine::run` (glyphs of "Message N" rasterized before the cache
+holds them), and 21 % the D-Bus read/dispatch in libdbus (`_dbus_connection_read_write_dispatch`,
+header and body validation of the incoming message). Same lever as above for the glyphs (hinting
+off or an atlas): the owner's call. Nothing else worth a change: the total is a regression
+guard, not a spike.
+
+### Ranking of the fixes by gain
+
+1. Keep the keyboard bound between opens: removes the biggest slice of the Super+X burst (2.7 of
+   4.5 ms), the whole typing and `:smile` bursts (3 ms) and the burst a keyboard plug causes. RAM
+   to measure first. Not visible.
+2. Font inventory by file name: about 4 ms of the 9 ms start. Not visible. Login only.
+3. Glyph hinting off or atlas: 2.3 ms of the Super+X first frame and a third of the notification
+   and launcher draw time. **Visible (text rendering): owner's call.**
+4. Super+X states after the first frame: about 1.2 ms. Maybe visible (one frame).
+5. Ranker comparison without lowercasing per compare: 0.1 to 0.2 ms a key. Not visible.
+
+None of the five brings a burst under the 8 ms line by itself except 1 on the launcher gestures; the
+Super+X burst needs 1 and 3 or 4 together.
+
+### Output unplug: who moves HEADLESS-1 to (0, 0)?
+
+**The daemon does; sway does not.** Evidence (a scratch test on pc-simu, not kept: the daemon run with
+`WAYLAND_DEBUG=1` through `ALPHEUS_DEMON_UNDER_TEST`, sway's `get_outputs` read every 50 ms):
+
+- Sway leaves HEADLESS-1 at (1920, 0) from the unplug to t = 461 ms, and at (0, 0) at t = 512 ms.
+- The protocol log shows, at exactly the end of the debounce (500 ms after the head's `finished`):
+  `create_configuration`, `enable_head`, `set_mode`, **`set_position(0, 0)`**, `set_transform`,
+  `set_scale`, **`apply()`**, then sway's `position (0, 0)` event.
+- Cause: `geometry.rs` shifts every layout so that its top-left corner is (0, 0), so the profile
+  "Alone" (`placement = { x = 1920, y = 0 }` for a lone screen) is the target (0, 0), not (1920, 0).
+  The head is at (1920, 0) after the unplug, so `is_noop` is false and `evaluate` takes the
+  `Some(t)` arm, a real `send` (and `note_auto(true)`: it counts towards the 3 automatic applies
+  per set per minute). The `is_noop` arm's comment ("nothing sent"), `drive.rs:132` and
+  `memory/res_priv_disp.rs:525-526` describe a case (the head already where the profile puts it) that
+  this fixture never reaches.
+- The `is_noop` branch is itself right: `send` returns no `Action::Send` when the targets change
+  nothing (`send_as`'s `noop`), so "returns `self.send(...)`" is how it records the profile as
+  applied without sending.
+- Consequences for Task 17, none for the daemon's code: (a) `drive::hotplug`'s wait for (1920, 0)
+  after the unplug is satisfied within 3 ms, before the debounce, so it does not wait for the
+  apply: wait for (0, 0) with no trial instead, and correct the three comments; (b) from the
+  fourth cycle of a minute the unplug set `{HEADLESS-1}` hits `too_many_applies`, so the apply is
+  skipped (and a skip line logged) and the head stays at (1920, 0): the memory suite's hotplug
+  cycles are faster than that, so check that a cycle past the third still ends where it should;
+  (c) the `Output unplugged` budget (0.2 ms, wait 2.5 ms) is measured with the apply included.
