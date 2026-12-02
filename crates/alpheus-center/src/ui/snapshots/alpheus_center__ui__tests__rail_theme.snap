@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus/src/ui/tests.rs
+source: crates/alpheus-center/src/ui/tests.rs
 expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
 ---
                                                                                                                         
@@ -27,10 +27,10 @@ expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
                                                                                                                         
                   Mode             Auto   Dark   Light                                                                  
                   Module colours   None   Icons   Full   Pills                                                          
-                  Style            Flat   Islands   Powerline   Floating   Underline   Translucent                      
-                                                                                                                        
-                                                                                                                        
-                                                                                                                        
+                  Style  Plain     Flat   Underline   Powerline   Powerline round                                       
+                         Band      Floating   Ghost   Gradient   Stripe   Halo   Fade   Raised   Capsules   Rails       
+                                   Wells   Chips   Dots   Brackets   Dividers                                           
+                         Split     Islands   Float islands   Wings   Tab   Notch                                        
                                                                                                                         
                                                                                                                         
                                                                                                                         

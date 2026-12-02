@@ -10,7 +10,7 @@ use crate::app::testing::ready_app;
 use alpheus_common::theme::Rgb;
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::presets::preset;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_common::theme::settings::{BarStyle, Family, ModuleColors};
 use ratatui::Terminal;
 use ratatui::backend::TestBackend;
 use ratatui::style::Color;
@@ -73,8 +73,9 @@ fn dark_only_tags_and_the_light_mode_fallback() {
     let (mut a, _dir) = open("snap-nord", &[("theme.toml", "theme = \"nord\"\nmode = \"light\"\n")]);
     a.on_key_action(Action::Down);
     insta::assert_snapshot!("appearance_dark_only", draw(&a, 100, 24).0.join("\n"));
-    let rows = draw(&a, 100, 24).0;
-    assert!(rows[2].contains("Preview — Dracula, dark"), "the header says what is drawn: {:?}", rows[2]);
+    // A taller window shows the whole list, Phosphor included.
+    let rows = draw(&a, 100, 30).0;
+    assert!(rows.iter().any(|r| r.contains("Preview — Dracula, dark")), "the header says what is drawn: {rows:?}");
     assert_eq!(rows.iter().filter(|r| r.contains("dark only")).count(), 3, "Nord, Dracula and Phosphor only");
 }
 
@@ -245,27 +246,39 @@ fn short_terminals_scroll_the_list_and_never_expose_a_hidden_hit() {
 }
 
 #[test]
-fn the_style_row_is_drawn_under_the_colours_with_six_values_and_regions() {
+fn the_style_rows_list_every_style_once_by_family() {
     let (a, _dir) = open("style-row", &[("theme.toml", "style = \"powerline\"\n")]);
-    let (rows, hits) = draw(&a, 100, 24);
-    let row = rows.iter().find(|r| r.starts_with(" Style")).expect("the row");
-    for label in ["Flat", "Islands", "Powerline", "Floating", "Underline", "Translucent"] {
-        assert!(row.contains(label), "{label} in {row:?}");
-    }
-    for s in STYLES {
-        assert!(hits.find(Target::AppearanceStyle(s)).is_some(), "{s:?}");
-    }
-    let colors_y = hits.find(Target::AppearanceColors(ModuleColors::ALL[0])).unwrap().y;
-    assert_eq!(hits.find(Target::AppearanceStyle(STYLES[0])).unwrap().y, colors_y + 1, "right under Module colours");
     let b = buffer(&a);
+    for (w, h) in [(100u16, 40u16), (80, 40)] {
+        let (rows, hits) = draw(&a, w, h);
+        let colors_y = hits.find(Target::AppearanceColors(ModuleColors::ALL[0])).unwrap().y;
+        let ys = |family| -> Vec<u16> {
+            STYLES.iter().filter(|s| s.family() == family).map(|s| hits.find(Target::AppearanceStyle(*s)).unwrap().y).collect()
+        };
+        let base = hits.find(Target::AppearanceStyle(BarStyle::Flat)).unwrap().x - CHIPS_X;
+        let (plain, band, split) = (ys(Family::Plain), ys(Family::Band), ys(Family::Split));
+        assert_eq!(plain.len() + band.len() + split.len(), 23);
+        assert_eq!(*plain.iter().min().unwrap(), colors_y + 1, "right under Module colours");
+        assert!(plain.iter().max() < band.iter().min() && band.iter().max() < split.iter().min(), "by family, in order at {w}");
+        // Each family has its name on the first of its lines, once.
+        for (name, ys) in [("Plain", &plain), ("Band", &band), ("Split", &split)] {
+            let at = |y: usize| rows[y].chars().skip(usize::from(base + FAMILY_X)).take(name.len()).collect::<String>();
+            let named: Vec<usize> = (0..rows.len()).filter(|y| at(*y) == name).collect();
+            assert_eq!(named, vec![usize::from(*ys.iter().min().unwrap())], "{name} at {w}");
+        }
+        for s in STYLES {
+            let r = hits.find(Target::AppearanceStyle(s)).unwrap();
+            assert!(r.right() < w, "{s:?} clipped at {w}: {r:?}");
+            let shown: String = rows[usize::from(r.y)].chars().skip(usize::from(r.x)).take(usize::from(r.width)).collect();
+            assert_eq!(shown, format!(" {} ", style_label(s)), "{s:?}");
+        }
+        let all = rows.join("\n");
+        assert!(all.contains("Powerline round") && all.contains("Float islands") && !all.contains("Translucent"));
+    }
+    let (_, hits) = draw(&a, 100, 24);
     let on = hits.find(Target::AppearanceStyle(BarStyle::Powerline)).unwrap();
     let off = hits.find(Target::AppearanceStyle(BarStyle::Flat)).unwrap();
     assert_ne!(b[(on.x + 1, on.y)].bg, b[(off.x + 1, off.y)].bg, "the loaded value is highlighted");
-    // 80 columns: chip against chip, all six inside the body.
-    let (rows, hits) = draw(&a, 80, 24);
-    assert!(rows.iter().any(|r| r.contains("Translucent")), "not clipped at 80 columns");
-    let last = hits.find(Target::AppearanceStyle(BarStyle::Ghost)).unwrap();
-    assert!(last.right() <= 79, "{last:?}");
 }
 
 /// x of the first cell showing `sym` in row `y` of the preview column (from x = 33).
@@ -538,11 +551,12 @@ fn every_block_style_preview_at_80_columns_matches_its_snapshot() {
     }
 }
 
-/// An 87 by 26 window: a 67×20 body beside the rail.
+/// An 87 by 30 window: a 67×24 body beside the rail, the least that holds the whole list and the
+/// style chips of the three families (a smaller one scrolls the list).
 #[test]
-fn the_theme_tab_fits_an_87_by_26_window() {
+fn the_theme_tab_fits_an_87_by_30_window() {
     let (a, _dir) = open("window-87x26", &[("theme.toml", "theme = \"nord\"\nstyle = \"islands\"\n")]);
-    let (rows, hits) = draw(&a, 87, 26);
+    let (rows, hits) = draw(&a, 87, 30);
     let all = rows.join("\n");
     // Every entry is on screen, with its tags (the wallpaper and the fifteen presets).
     assert_eq!(a.appearance.entries.len(), 16);
@@ -553,7 +567,7 @@ fn the_theme_tab_fits_an_87_by_26_window() {
     // The preview is whole: heading, bar frame, menu frame.
     assert!(all.contains("Preview — Nord, dark") && all.contains("└────────────┘"), "{all}");
     assert!(rows.iter().any(|r| r.contains('│') && r.contains("▐") && r.trim_end().ends_with('│')), "the mini bar's right edge:\n{all}");
-    // All six style names are whole and each hit rect is exactly its chip.
+    // All the style names are whole and each hit rect is exactly its chip.
     for s in STYLES {
         let label = style_label(s);
         let r = hits.find(Target::AppearanceStyle(s)).unwrap_or_else(|| panic!("{label} has no region"));
@@ -569,4 +583,15 @@ fn the_appearance_tab_at_80_by_24_matches_its_snapshot() {
     let mut a = ready_app();
     a.go_tab(Tab::Appearance, Instant::now());
     insta::assert_snapshot!("appearance_tab", draw(&a, 80, 24).0.join("\n"));
+}
+
+/// The preview of one style per family and decoration, as snapshots (surfaces are not shown).
+#[test]
+fn the_preview_of_each_family_matches_its_snapshot() {
+    for style in ["powerline-round", "capsules", "dots", "float-islands", "notch"] {
+        let a = styled(&format!("snap23-{style}"), style, "icons");
+        let rows = draw(&a, 100, 24).0;
+        let preview: Vec<String> = rows[3..=5].iter().map(|r| r.chars().skip(33).take(54).collect()).collect();
+        insta::assert_snapshot!(format!("appearance_preview_{style}"), preview.join("\n"));
+    }
 }

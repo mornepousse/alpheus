@@ -1,0 +1,7 @@
+---
+source: crates/alpheus-center/src/ui/appearance/tests.rs
+expression: "preview.join(\"\\n\")"
+---
+┌────────────────────────────────────────────────────┐
+│▐ 1 2 3!   notes.md    14:05         ♪ 84% ≈ ▮ 15% ▌│
+└────────────────────────────────────────────────────┘
