@@ -6,15 +6,14 @@
 //! lives in `OpenPopup` and is dropped whole on close, so nothing of a popup stays. What a popup
 //! shows (`PopupBody`) and how it answers a key or a press is each feature's (the tooltip, the
 //! menus, the calendar, the panels, the chips); the table `POPUPS` is how this file reaches them.
-//! This half is the Wayland side.
 //!
 //! The keyboard is shared with the launcher: bound while the launcher or a grabbing popup needs
-//! it, released once neither does. Headless sway 1.12 gives no keyboard focus to a grabbing popup
-//! whose parent layer surface has `KeyboardInteractivity::None`, so the bar's surface on that
-//! output is made `Exclusive` (committed before the popup is created) while a grabbing popup is
-//! open, and the keys arrive on the bar's surface — which is why they are routed by "which popup is
-//! open", never by surface. On Hyprland it is the other way round, and the bar stays `None`
-//! (`bar_exclusive_during_grab`).
+//! it, released once neither does, but the launcher's close keeps it (decisions.md, "The launcher
+//! keeps its keyboard after a close"). Headless sway 1.12 gives a grabbing popup no keyboard focus
+//! while its parent layer surface is `KeyboardInteractivity::None`, so the bar's surface on that
+//! output is made `Exclusive` while one is open, and the keys arrive on the bar's surface: they
+//! are routed by "which popup is open", never by surface. On Hyprland it is the other way round,
+//! and the bar stays `None` (`bar_exclusive_during_grab`).
 //!
 //! Never:
 //! - find a parent by an output's name: `popup_close` and `popup_output_gone` use the surface's
