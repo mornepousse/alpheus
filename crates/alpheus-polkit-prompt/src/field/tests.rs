@@ -107,3 +107,22 @@ fn wipe_bytes_zeroes() {
     wipe_bytes(&mut b);
     assert_eq!(b, [0; 6]);
 }
+
+#[test]
+fn typing_after_a_visible_answer_is_hidden() {
+    let mut f = Field::new();
+    f.ask("Code: ".into(), Echo::Visible);
+    type_str(&mut f, "123");
+    f.submitted();
+    type_str(&mut f, "pw");
+    assert!(matches!(f.view().shown, Shown::Dots(2)));
+}
+
+#[test]
+fn typing_after_a_reset_is_hidden() {
+    let mut f = Field::new();
+    f.ask("Code: ".into(), Echo::Visible);
+    f.reset();
+    type_str(&mut f, "pw");
+    assert!(matches!(f.view().shown, Shown::Dots(2)));
+}

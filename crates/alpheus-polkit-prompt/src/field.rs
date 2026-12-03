@@ -93,6 +93,7 @@ impl Field {
     pub fn submitted(&mut self) {
         self.secret.wipe();
         self.asked = false;
+        self.echo = Echo::Hidden;
     }
 
     pub fn notice(&mut self, n: Notice) {
@@ -107,6 +108,7 @@ impl Field {
     pub fn reset(&mut self) {
         self.secret.wipe();
         self.asked = false;
+        self.echo = Echo::Hidden;
         self.prompt.clear();
     }
 
