@@ -707,3 +707,10 @@ polkit-gnome runs again, nixos-config untouched.
 - Found and fixed on the way: the registration's object path was sent as `o` instead of `s`, and the real
   polkitd refused it (`435195fc`).
 - Left to the owner: the switch through nixos-config (the wiring note) and the check by hand, then this box.
+
+**Final review (2026-12-03).** Fixed: the echo mode leaked across answers (A, `field.rs`: `submitted()`
+and `reset()` now hide), and the resident never started a bus-activated polkitd (B: `StartServiceByName`
+before `GetNameOwner`, a name appearing from nobody is not a restart). Left open as minor: logind lookups
+never run against a fake login1 (`register.rs:92-106`); helper zombies until the next event
+(`helper.rs:95-98`, `conversation.rs:93`); the helper inherits the prompt's environment (`helper.rs:90`;
+the helper and glibc clean it); outputs added while the card is up are not dimmed (`app.rs:314`).

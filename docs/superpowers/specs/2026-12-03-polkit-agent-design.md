@@ -199,7 +199,8 @@ The password exists only in the prompt process, in a buffer zeroed after it is w
 - Prompt drawing: on the isolated headless sway of `crates/alpheus-daemon/tests/common`, the four
   states and the dim; Esc and Enter.
 - Memory: a `tests/memory` case for the resident process at rest, and before/after one fake request
-  (acceptances 1 and 3).
+  (acceptances 1 and 3). (Note 2026-12-03: shipped as `crates/alpheus-daemon/tests/polkit_memory.rs`,
+  plan T15.)
 - Guardrails: the log-line test above.
 - Never: a real polkitd, a real helper, a real password, the user's session.
 

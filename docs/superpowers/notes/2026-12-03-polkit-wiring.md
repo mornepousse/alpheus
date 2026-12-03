@@ -51,6 +51,13 @@ removed there, not with `systemctl`.
 - `systemctl --user status alpheus-polkit` is active, and `ps -o rss,nlwp -C alpheus-polkit` shows one
   thread.
 - `pkexec true` from a terminal shows the card; `Esc` cancels.
+- One successful authentication end to end: real PAM, real helper, the right password, `pkexec true`
+  runs.
+- One wrong password, then the right one: the card says so, stays up, and the second try succeeds.
+- `Tab` to another identity, if the machine has one (several admin users), and an answer for it.
+- The first prompt after a fresh boot, polkitd not yet started (the resident must activate it:
+  `systemctl status polkit` before the first `pkexec`, then the card appears and the unit never
+  reached its start limit).
 - The design's acceptance, on the X230t: the resident's `Anonymous:` and `Pss:` in
   `/proc/<pid>/smaps_rollup` against polkit-gnome's (7.2 MiB and 17.3 MiB), and the time from the
   request to the visible card (under 150 ms).
