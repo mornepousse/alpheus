@@ -347,3 +347,22 @@ fn a_child_speaking_garbage_is_dropped() {
         (branch.find("app.link_token = None;"), branch.find("app.child_lost();"), branch.find("PostAction::Remove"));
     assert!(token.is_some() && token < lost && lost < remove, "token forgotten, child lost, source removed: {branch}");
 }
+
+/// True when the content subsurface is given an empty input region before it is built: the
+/// request's text is in `cover`, ahead of `Some(Content {`.
+fn content_takes_no_pointer(prod: &str) -> bool {
+    let Some(built) = prod.find("Some(Content {") else { return false };
+    let before = &prod[..built];
+    before.contains("Region::new(") && before.rfind("set_input_region(Some(region.wl_region()))").is_some()
+}
+
+/// A click on the clock must not move the keyboard focus off the lock surface (sway focuses the
+/// surface under the pointer, a subsurface included), and a headless click cannot tell on this sway
+/// whether the region was there: so the request itself is pinned.
+#[test]
+fn the_content_takes_no_pointer() {
+    let text = sources().into_iter().find(|(n, _)| n == "session.rs").unwrap().1;
+    assert!(content_takes_no_pointer(code("session.rs", &text)), "the content surface sets an empty input region");
+    let bitten = "let (sub, surface) = create_subsurface(); sub.set_desync(); Some(Content { surface })";
+    assert!(!content_takes_no_pointer(bitten), "a content surface without the region is caught");
+}

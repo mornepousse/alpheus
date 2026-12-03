@@ -225,6 +225,91 @@ fn the_field_follows_when_its_output_goes() {
     assert!(l.alive());
 }
 
+/// The bounding box (x0, y0, x1, y1) of the pixels that are not `bar_bg`.
+fn ink_box(shot: &Ppm) -> Option<(u32, u32, u32, u32)> {
+    let bg = bar_bg();
+    let mut found: Option<(u32, u32, u32, u32)> = None;
+    for y in 0..shot.height {
+        for x in 0..shot.width {
+            if shot.at(x, y) != Some(bg) {
+                found = Some(match found {
+                    None => (x, y, x, y),
+                    Some((a, b, c, d)) => (a.min(x), b.min(y), c.max(x), d.max(y)),
+                });
+            }
+        }
+    }
+    found
+}
+
+#[test]
+#[ignore = "headless sway and grim (nix develop, --features fake-auth)"]
+fn the_content_is_centred() {
+    let (sway, l) = locked("lock-centred", 1);
+    let r = Roles::default();
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| count(s, rgb(r.fg)) > 200), "no clock: {:?}", l.log());
+    let shot = sway.screenshot("HEADLESS-1").unwrap();
+    let (x0, y0, x1, y1) = ink_box(&shot).expect("some ink");
+    let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2);
+    // Horizontally to 2 px. Vertically the box's last row (Caps Lock, empty here) holds no ink, so the
+    // ink sits half that row (plus its gap) above the box's centre: 14 px at the default font.
+    assert!(cx.abs_diff(shot.width / 2) <= 2, "ink box {x0},{y0}..{x1},{y1} is not centred across");
+    assert!(cy.abs_diff(shot.height / 2) <= 16, "ink box {x0},{y0}..{x1},{y1} is not centred down");
+}
+
+#[test]
+#[ignore = "headless sway and grim (nix develop, --features fake-auth)"]
+fn the_content_is_whole_at_scale_2() {
+    let sway = Sway::start_logged("lock-scale2", 1);
+    sway.command("output HEADLESS-1 scale 2");
+    let l = start_locker(&sway);
+    assert!(l.wait_for("session locked", DELAY), "{:?}", l.log());
+    let r = Roles::default();
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| count(s, rgb(r.fg)) > 800), "no clock at scale 2: {:?}", l.log());
+    let shot = sway.screenshot("HEADLESS-1").unwrap();
+    let (x0, y0, x1, y1) = ink_box(&shot).expect("some ink");
+    // The content box is 876x588 physical, centred: its edge is 2 px or more from the ink.
+    let (bx0, by0) = ((shot.width - 876) / 2, (shot.height - 588) / 2);
+    assert!(x0 > bx0 && y0 > by0 && x1 < bx0 + 875 && y1 < by0 + 587, "ink {x0},{y0}..{x1},{y1} touches the box at {bx0},{by0}");
+    for (x, y) in [(0, 0), (shot.width - 1, 0), (0, shot.height - 1), (shot.width - 1, shot.height - 1)] {
+        assert_eq!(shot.at(x, y), Some(bar_bg()), "corner {x},{y}");
+    }
+}
+
+#[test]
+#[ignore = "headless sway and grim (nix develop, --features fake-auth)"]
+fn a_tiny_output_is_covered_and_the_locker_lives() {
+    let sway = Sway::start_logged("lock-tiny", 1);
+    sway.command("output HEADLESS-1 mode 400x300");
+    let mut l = start_locker(&sway);
+    assert!(l.wait_for("session locked", DELAY), "{:?}", l.log());
+    let covered =
+        |s: &Ppm| s.width == 400 && s.height == 300 && [(0, 0), (399, 299)].iter().all(|&(x, y)| s.at(x, y).is_some_and(|p| !red(Some(p))));
+    assert!(sway.wait_for_screen("HEADLESS-1", covered), "not covered: {:?}", l.log());
+    // The content box (438 px wide at the default fonts) is wider than the output: it starts at the
+    // left edge, never off it, so its first ink is a text margin (13 px) in, not cut at 0.
+    let shot = sway.screenshot("HEADLESS-1").unwrap();
+    let (x0, _, _, _) = ink_box(&shot).expect("some ink");
+    assert!(x0 >= 8, "ink starts at {x0}: the content went off the left edge");
+    std::thread::sleep(Duration::from_secs(2));
+    assert!(l.alive(), "{:?}", l.log());
+    type_and_enter(&sway, FAKE_PASSWORD);
+    assert_eq!(l.exit(DELAY), Some(0), "{:?}", l.log());
+}
+
+#[test]
+#[ignore = "headless sway, wtype and grim (nix develop, --features fake-auth)"]
+fn a_click_on_the_clock_keeps_typing_in_the_field() {
+    let (sway, mut l) = locked("lock-click", 1);
+    let r = Roles::default();
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| count(s, rgb(r.fg)) > 200), "no clock: {:?}", l.log());
+    sway.click(640, 300, "button1");
+    type_and_enter(&sway, WRONG_PASSWORD);
+    assert!(l.wait_for("authentication failed", DELAY), "{:?}", l.log());
+    type_and_enter(&sway, FAKE_PASSWORD);
+    assert_eq!(l.exit(DELAY), Some(0), "{:?}", l.log());
+}
+
 /// The vertical runs of rows holding `colour` (first row, last row), top to bottom; rows less than
 /// a text line apart are one run (a descender leaves a gap).
 fn runs(shot: &Ppm, colour: [u8; 3]) -> Vec<(u32, u32)> {

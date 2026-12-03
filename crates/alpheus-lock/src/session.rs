@@ -5,7 +5,10 @@
 //!   at once for an output plugged in later;
 //! - a background of one 1x1 shm buffer, shared by every surface and stretched to the output by a
 //!   `wp_viewport` (without `wp_viewporter`: one whole-output buffer per output, at most two, from one
-//!   pool per surface, plan Decision 13).
+//!   pool per surface, plan Decision 13);
+//! - the clock, date and field on a small subsurface per output, centred, with an empty input region
+//!   (the keyboard stays on the lock surface): its buffers are the content box's size, never the
+//!   output's, at most two from one pool of that size.
 //!
 //! Nothing here unlocks but `auth_answer` (a guardrail counts it). A panic, an error, a signal, the
 //! connection dying or the compositor ending the lock all leave the session locked.
@@ -16,7 +19,7 @@ use crate::field::{Action, Field};
 use crate::layout;
 use crate::log::write as log;
 use crate::minute::{MinuteTimer, Tick};
-use crate::screen::{Painter, fill_rows};
+use crate::screen::{Painter, View, fill_rows};
 use crate::secret::wipe_bytes;
 use crate::wire::{Decoder, Verdict};
 use alpheus_common::theme::Rgb;
@@ -24,14 +27,14 @@ use alpheus_daemon::clock::{self, LocalTime};
 use alpheus_daemon::deadline::DeadlineTimer;
 use alpheus_daemon::keys::{Key, Mods, translate};
 use alpheus_daemon::retired::Retired;
-use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState};
+use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState, Region};
 use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction, RegistrationToken};
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use smithay_client_toolkit::reexports::client::delegate_noop;
 use smithay_client_toolkit::reexports::client::globals::{GlobalList, registry_queue_init};
-use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_output, wl_seat, wl_shm, wl_surface};
+use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_output, wl_seat, wl_shm, wl_subsurface, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewport::WpViewport;
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
@@ -167,6 +170,8 @@ struct LockSurface {
     lock_surface: SessionLockSurface,
     /// Some when the background is stretched; destroyed before the surface (`Drop`).
     viewport: Option<WpViewport>,
+    /// The clock and field; Some only with a viewport and a subcompositor.
+    content: Option<Content>,
     /// The shared 1x1 buffer is attached (once per surface).
     attached: bool,
     /// The whole-output fallback's buffers only.
@@ -177,8 +182,23 @@ struct LockSurface {
     scale: i32,
 }
 
+/// The subsurface carrying the clock, date and field: the content box's buffers only.
+struct Content {
+    surface: wl_surface::WlSurface,
+    sub: wl_subsurface::WlSubsurface,
+    pool: Option<SlotPool>,
+    buffers: Vec<Painted>,
+    /// A repaint found both buffers held by the compositor: retried after the next dispatch.
+    stale: bool,
+}
+
 impl Drop for LockSurface {
     fn drop(&mut self) {
+        // The subsurface, then its surface, before the lock surface goes.
+        if let Some(content) = self.content.take() {
+            content.sub.destroy();
+            content.surface.destroy();
+        }
         if let Some(viewport) = self.viewport.take() {
             viewport.destroy();
         }
@@ -199,7 +219,6 @@ pub struct App {
     shm: Shm,
     viewporter: Option<WpViewporter>,
     /// Bound for the content subsurface.
-    #[allow(dead_code)]
     subcompositor: Option<SubcompositorState>,
     background: Background,
     /// Made at the first stretched paint.
@@ -288,6 +307,7 @@ pub fn run(children: Children, painter: Painter, names: Names) -> i32 {
             return EXIT_ERROR;
         }
         app.retired.drain();
+        app.retry_stale();
     }
 }
 
@@ -362,12 +382,26 @@ impl App {
             Background::Stretched { .. } => self.viewporter.as_ref().map(|v| v.get_viewport(lock_surface.wl_surface(), qh, ())),
             Background::WholeOutput => None,
         };
+        let content = match (self.background, self.subcompositor.as_ref()) {
+            (Background::Stretched { content: true }, Some(sub)) => {
+                let (sub, surface) = sub.create_subsurface(lock_surface.wl_surface().clone(), qh);
+                sub.set_desync();
+                // Empty: no point of the clock takes a pointer event, so a click leaves the keyboard
+                // where it is. Copied by the request, so the region may go at once.
+                if let Ok(region) = Region::new(&self.compositor) {
+                    surface.set_input_region(Some(region.wl_region()));
+                }
+                Some(Content { surface, sub, pool: None, buffers: Vec::new(), stale: false })
+            }
+            _ => None,
+        };
         log(&format!("covering {name}"));
         self.surfaces.push(LockSurface {
             output,
             name,
             lock_surface,
             viewport,
+            content,
             attached: false,
             pool: None,
             buffers: Vec::new(),
@@ -423,6 +457,98 @@ impl App {
             s.attached = true;
         }
         surface.commit();
+    }
+
+    /// The content box's physical size at `scale`, rounded up to a whole number of logical px (the
+    /// compositor refuses a buffer that is not a multiple of its scale); None without fonts.
+    fn box_at(painter: &mut Painter, scale: i32) -> Option<(u32, u32)> {
+        let e = scale.max(1) as u32;
+        painter.content_size(scale).map(|(w, h)| (w.next_multiple_of(e), h.next_multiple_of(e)))
+    }
+
+    /// Surface `i`'s content: centred (the position applies with the parent's next commit), painted
+    /// whole into one of at most two buffers of the box's size, committed alone.
+    fn paint_content(&mut self, i: usize) {
+        let active = self.active();
+        let App { surfaces, shm, painter, time, date, field, caps, .. } = self;
+        let Some(s) = surfaces.get_mut(i) else { return };
+        let (w, h) = s.size;
+        let e = s.scale.max(1);
+        let ue = e as u32;
+        let Some(c) = s.content.as_mut() else { return };
+        if w == 0 || h == 0 {
+            return; // before the first configure: nothing to centre in
+        }
+        let Some(want) = Self::box_at(painter, e) else { return };
+        // Never negative: a box larger than the output starts at the corner and is clipped.
+        c.sub.set_position(layout::centred(w, want.0 / ue) as i32, layout::centred(h, want.1 / ue) as i32);
+        if c.buffers.iter().any(|b| b.size != want) {
+            // A new scale: the pool of the old size goes with its buffers.
+            c.buffers.clear();
+            c.pool = None;
+        }
+        let pool = match c.pool.as_mut() {
+            Some(p) => p,
+            None => match SlotPool::new(want.0 as usize * want.1 as usize * 4 * MAX_BUFFERS, shm) {
+                Ok(p) => c.pool.insert(p),
+                Err(err) => {
+                    log(&format!("{}: no shm pool: {err}", s.name));
+                    return;
+                }
+            },
+        };
+        let mut states = [((0, 0), false); MAX_BUFFERS];
+        for (slot, b) in states.iter_mut().zip(&c.buffers) {
+            *slot = (b.size, b.buffer.slot().has_active_buffers());
+        }
+        let index = match plan_buffer(states.get(..c.buffers.len().min(MAX_BUFFERS)).unwrap_or(&[]), want) {
+            BufferPlan::Reuse(k) => k,
+            BufferPlan::Wait => {
+                c.stale = true;
+                return;
+            }
+            BufferPlan::Add | BufferPlan::Restart => {
+                match pool.create_buffer(want.0 as i32, want.1 as i32, want.0 as i32 * 4, wl_shm::Format::Argb8888) {
+                    Ok((buffer, _)) => c.buffers.push(Painted { buffer, size: want }),
+                    Err(err) => {
+                        log(&format!("{}: no content buffer: {err}", s.name));
+                        return;
+                    }
+                }
+                c.buffers.len() - 1
+            }
+        };
+        let Some(painted) = c.buffers.get_mut(index) else { return };
+        let Some(px) = painted.buffer.canvas(pool) else {
+            log(&format!("{}: buffer unexpectedly busy", s.name));
+            return;
+        };
+        let on_field = Some(i) == active;
+        let view = View {
+            time: time.as_str(),
+            date: date.as_str(),
+            field: on_field.then(|| field.show()),
+            caps: *caps,
+            detail: if on_field { field.detail() } else { None },
+        };
+        painter.content(px, want.0, want.1, e, &view);
+        c.surface.set_buffer_scale(e);
+        c.surface.damage_buffer(0, 0, want.0 as i32, want.1 as i32);
+        if painted.buffer.attach_to(&c.surface).is_err() {
+            return;
+        }
+        c.stale = false;
+        c.surface.commit();
+    }
+
+    /// Repaints what found both buffers held: after a dispatch, so the compositor's release (an event
+    /// that wakes the loop) has been read. Nothing is stale at rest, so this costs a scan of the outputs.
+    fn retry_stale(&mut self) {
+        for i in 0..self.surfaces.len() {
+            if self.surfaces[i].content.as_ref().is_some_and(|c| c.stale) {
+                self.paint_content(i);
+            }
+        }
     }
 
     /// Without `wp_viewporter`: one bar_bg buffer the size of the output (physical px), at most
@@ -488,6 +614,7 @@ impl App {
     fn refresh(&mut self, i: usize) {
         // Every full paint shows the time as it is now (a configure racing the minute, a resume).
         self.clock_now();
+        self.paint_content(i);
         self.paint(i);
     }
 
@@ -537,8 +664,10 @@ impl App {
         if self.minute.as_ref().map(MinuteTimer::read) == Some(Tick::Nothing) {
             return;
         }
+        // The content only: the background and the positions are unchanged.
+        self.clock_now();
         for i in 0..self.surfaces.len() {
-            self.refresh(i);
+            self.paint_content(i);
         }
         self.minute_arm();
     }
@@ -665,8 +794,12 @@ impl App {
         self.repaint_field();
     }
 
-    /// The active output's field band.
-    fn repaint_field(&mut self) {}
+    /// The active output's content (the whole box: one small buffer, no partial paint to track).
+    fn repaint_field(&mut self) {
+        if let Some(i) = self.active() {
+            self.paint_content(i);
+        }
+    }
 
     /// Arms the one timer at the earlier of the message's end and the check's deadline.
     fn deadline_sync(&mut self) {
