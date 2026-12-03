@@ -28,7 +28,7 @@ fn locked(name: &str, outputs: u32) -> (Sway, Locker) {
 fn pss_locked_3_outputs_within_10_mb() {
     require_release();
     let (_sway, l) = locked("lock-pss-3", 3);
-    let children: Vec<u64> = l.children().iter().map(|p| pss_kb(*p)).collect();
+    let children: Vec<u64> = l.own_children().into_iter().map(pss_kb).collect();
     let total = l.pss_total_kb();
     println!("outputs 3: total {total} KB (locker {} KB, children {children:?} KB)", l.pss_kb());
     assert!(total <= 10 * 1024, "{total} KB over the 10 MB budget (spec Acceptance 1)");
@@ -64,13 +64,13 @@ fn twenty_wrong_attempts_do_not_grow() {
         assert!(l.wait_for_count("authentication failed", k + 1, DELAY), "{:?}", l.log());
     }
     std::thread::sleep(Duration::from_secs(3));
-    let before = l.pss_kb();
+    let before = l.pss_total_kb();
     for k in 1..=20 {
         type_and_enter(&sway, &format!("plover-wrong-{k}"));
         assert!(l.wait_for_count("authentication failed", 10 + k, DELAY), "{:?}", l.log());
     }
     std::thread::sleep(Duration::from_secs(3));
-    let after = l.pss_kb();
+    let after = l.pss_total_kb();
     println!("20 attempts: {before} → {after} KB");
     assert!(after <= before + 256, "grew {} KB over 20 attempts", after.saturating_sub(before));
 }
@@ -93,6 +93,7 @@ fn idle_between_minutes_it_never_wakes() {
     assert_eq!(w, 0, "{w} wake-ups while idle");
     assert!(r < 500_000, "{r} ns of CPU in 40 s");
 }
+
 /// Wake-ups across two full minutes (honest figure for the README: the minute timer, plus the
 /// buffer releases it triggers). Printed, not asserted beyond a loose bound.
 #[test]

@@ -152,7 +152,7 @@ impl Locker {
 
     /// The authentication children that really are this locker's children: the only other PIDs a
     /// measure ever reads (a stale or garbled log line reads nothing).
-    fn own_children(&self) -> Vec<i32> {
+    pub fn own_children(&self) -> Vec<i32> {
         let me = self.pid();
         self.children()
             .into_iter()
@@ -165,14 +165,17 @@ impl Locker {
         self.pss_kb() + self.own_children().into_iter().map(pss_kb).sum::<u64>()
     }
 
-    /// CPU time in ns of the locker's and its children's live threads (`schedstat` field 1).
+    /// CPU time in ns of the locker's and its children's live threads (`schedstat` field 1). Assumes
+    /// the locker is single-threaded (a thread that exits drops out of the sum, as does everything
+    /// after the process's own exit).
     pub fn runtime_ns(&self) -> u64 {
         std::iter::once(self.pid()).chain(self.own_children()).map(runtime_ns_of).sum()
     }
 
-    /// Voluntary context switches of every thread (world-readable even when hardened).
+    /// Voluntary context switches of every thread of the locker and of its children
+    /// (world-readable even when hardened).
     pub fn wakeups(&self) -> u64 {
-        thread_sum(self.pid(), |status, _| switches(status))
+        std::iter::once(self.pid()).chain(self.own_children()).map(|p| thread_sum(p, |status, _| switches(status))).sum()
     }
 
     /// CPU ticks of every thread.
