@@ -135,8 +135,8 @@ fn check_command(key: &str, argv: &[String], required: bool) -> Result<(), Strin
 
 /// `dir` with a leading `~/` replaced by `home`; None unless the result is absolute (no home, a
 /// relative home, `~user`, a relative `dir`): the folder is never relative to the daemon's. None
-/// too for a home that is not UTF-8: `fill` puts the path in an argv as text, and the path must
-/// reach the setter unchanged.
+/// too for a home that is not UTF-8: `fill` puts the path in `then`'s argv as text, and the path
+/// must reach that command unchanged.
 pub fn resolve_dir(dir: &str, home: Option<&Path>) -> Option<PathBuf> {
     let path = match dir.strip_prefix("~/") {
         Some(rest) => home?.join(rest),

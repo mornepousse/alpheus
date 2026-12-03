@@ -566,8 +566,8 @@ fn a_preset_asks_the_managed_window_even_with_open_tab_set() {
     }
 }
 
-/// The Wallpaper built-in spawns nothing through the Tools glue: the setter is the wallpaper's own
-/// child (`wallpaper/app.rs`), started after the box closed.
+/// The Wallpaper built-in spawns nothing through the Tools glue: the daemon draws the wallpaper itself
+/// (`wallpaper/app.rs`), after the box closed.
 #[test]
 fn the_wallpaper_builtin_spawns_nothing_through_the_tools_glue() {
     let quick = QuickConfig::default();

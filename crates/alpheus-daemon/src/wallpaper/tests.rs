@@ -66,7 +66,7 @@ fn resolve_dir_expands_home_and_refuses_relative() {
     assert_eq!(resolve_dir("/srv/walls", None), Some(PathBuf::from("/srv/walls")));
     assert_eq!(resolve_dir("~/Walls", None), None, "no home: never a relative folder");
     assert_eq!(resolve_dir("~/Walls", Some(Path::new("relative-home"))), None);
-    // A home that is not UTF-8: the path would change on its way into the setter's argv.
+    // A home that is not UTF-8: the path would change on its way into `then`'s argv.
     use std::os::unix::ffi::OsStrExt;
     let odd = Path::new(std::ffi::OsStr::from_bytes(b"/home/some\xffone"));
     assert_eq!(resolve_dir("~/Walls", Some(odd)), None, "a folder that is not UTF-8 is refused");

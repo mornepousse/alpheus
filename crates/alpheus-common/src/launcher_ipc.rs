@@ -136,7 +136,7 @@ pub enum Request {
     /// The captures: answered Done, also when the selector could not open. An older daemon
     /// refuses it as an unknown request.
     Capture(CaptureVerb),
-    /// The wallpaper picker: answered Done once the setter started, or an error when `[wallpaper]`
+    /// The wallpaper picker: answered Done once the image was asked of the daemon (a decode that fails is logged), or an error when `[wallpaper]`
     /// is off or the folder holds no image. An older daemon refuses it as an unknown request.
     Wallpaper(WallpaperVerb),
     /// The managed terminal window: started, focused, closed or switched to a tab by the daemon.

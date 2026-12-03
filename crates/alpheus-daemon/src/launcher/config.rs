@@ -35,7 +35,7 @@
 //! run = ["my-update", "--all"]                       # also: terminal, hold, confirm, state, choices, choices_cmd
 //! [wallpaper]                                      # the wallpaper picker, off while dir is empty, see crate::wallpaper
 //! dir = "~/Pictures/walls"
-//! set = ["swaybg", "-m", "fill", "-i", "{file}"]
+//! color = "#1d2021"                                # shown under the image and while none is drawn
 //! ```
 
 use super::tools::config::{self as tools_config, ToolsConfig};
