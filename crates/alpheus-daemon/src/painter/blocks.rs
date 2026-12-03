@@ -189,6 +189,24 @@ pub(crate) fn round_block(
     outside: Px,
     border: Option<(Px, u32)>,
 ) {
+    round_corners(px, width, height, x, y, mask, outside, border, [true; 4]);
+}
+
+/// `round_block` with only the corners `corners` rounded (top left, top right, bottom left, bottom
+/// right); the others stay square. Meant without a border: its straight strokes assume four
+/// rounded corners.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn round_corners(
+    px: &mut [u8],
+    width: u32,
+    height: u32,
+    x: (u32, u32),
+    y: (u32, u32),
+    mask: &CornerMask,
+    outside: Px,
+    border: Option<(Px, u32)>,
+    corners: [bool; 4],
+) {
     let (w, h) = (x.1.saturating_sub(x.0), y.1.saturating_sub(y.0));
     if w == 0 || h == 0 {
         return;
@@ -205,7 +223,8 @@ pub(crate) fn round_block(
         for cx in 0..r {
             // The corner mask, top-left quarter; the other three corners mirror it.
             let (outer, inner) = (mask.outer_at(cx, cy), mask.inner_at(cx, cy));
-            for (xx, yy) in [(x.0 + cx, y.0 + cy), (x.1 - 1 - cx, y.0 + cy), (x.0 + cx, y.1 - 1 - cy), (x.1 - 1 - cx, y.1 - 1 - cy)] {
+            let at = [(x.0 + cx, y.0 + cy), (x.1 - 1 - cx, y.0 + cy), (x.0 + cx, y.1 - 1 - cy), (x.1 - 1 - cx, y.1 - 1 - cy)];
+            for (&(xx, yy), _) in at.iter().zip(corners).filter(|(_, round)| *round) {
                 if xx >= width || yy >= height {
                     continue;
                 }

@@ -2,8 +2,8 @@
 //!
 //! `floating` moves the surface 6 px off the output's top, left and right edges, makes it taller by
 //! its shadow and keeps input to the bar, so windows start right under the floating bar and not
-//! under its margin. Every other style keeps the plain placement, anchored at the top with an
-//! exclusive zone the bar's height.
+//! under its margin. `wings` keeps the top edge at full width and adds the shadow rows. Every other
+//! style keeps the plain placement, anchored at the top with an exclusive zone the bar's height.
 //!
 //! Never:
 //! - claim more of the screen than the style draws: the exclusive zone follows the bar's own
@@ -50,6 +50,14 @@ impl Placement {
     /// The placement of a bar `bar_height` logical px tall under `style`.
     pub fn for_style(style: BarStyle, bar_height: u32) -> Placement {
         let inset = band_inset(style);
+        if style.parts().shape == Shape::Wings {
+            return Placement {
+                margin: (0, 0, 0, 0),
+                surface_height: bar_height.saturating_add(shadow_rows(style)),
+                exclusive_zone: int(bar_height),
+                input_height: Some(bar_height),
+            };
+        }
         if inset > 0 {
             let m = int(HALO_MARGIN);
             Placement {
@@ -79,6 +87,12 @@ impl Placement {
 /// band shapes, the two bands and the notch.
 pub(crate) fn floats(style: BarStyle) -> bool {
     matches!(style.parts().shape, Shape::Band | Shape::TwoBands | Shape::Notch)
+}
+
+/// Whether `style` has shadow rows below its band: the styles that float, and `wings`, which
+/// keeps the top edge.
+pub(crate) fn shadowed(style: BarStyle) -> bool {
+    floats(style) || style.parts().shape == Shape::Wings
 }
 
 /// Logical px a style's band sits inside its surface from the top, left and right: `halo`'s glow
@@ -178,6 +192,9 @@ mod tests {
             let parts = style.parts();
             let want_floats = matches!(parts.shape, Shape::Band | Shape::TwoBands | Shape::Notch);
             let mut want = if want_floats { floating } else { plain };
+            if parts.shape == Shape::Wings {
+                want = Placement { margin: (0, 0, 0, 0), surface_height: 26, exclusive_zone: 22, input_height: Some(22) };
+            }
             if style == BarStyle::Raised {
                 want.surface_height = 22 + RAISED_SHADOW;
             }
@@ -187,5 +204,14 @@ mod tests {
             assert_eq!(Placement::for_style(style, 22), want, "{style:?}");
             assert_eq!(floats(style), want_floats, "{style:?}");
         }
+    }
+
+    /// `wings` keeps the top edge at full width, adds the shadow rows, reserves the bar and keeps
+    /// input to its rows.
+    #[test]
+    fn wings_keep_the_top_edge() {
+        let p = Placement::for_style(BarStyle::Wings, 22);
+        assert_eq!(p, Placement { margin: (0, 0, 0, 0), surface_height: 26, exclusive_zone: 22, input_height: Some(22) });
+        assert_eq!(input_rect(&p), Some((0, 0, INPUT_WIDTH, 22)));
     }
 }
