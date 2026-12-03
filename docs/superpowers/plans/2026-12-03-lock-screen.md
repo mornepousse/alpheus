@@ -207,7 +207,20 @@ the end of this lot, with the old drawing. That is the baseline the new drawing 
 - [ ] **Step 3:** `pgrep -u "$USER" -f alpheus-lock-fake` prints nothing. Commit
   `test(lock): the headless suite on today's harness`.
 
-- [ ] **Lot 3 : le nouveau dessin**
+- [x] **Lot 3 : le nouveau dessin**
+
+  Done 2026-12-03 (9df5a88d..92718d21, review approved, its 5 Minor fixed). Content box 438×295 at
+  scale 1 (517 KB per buffer), 876×588 at scale 2; unit 102, guardrails 17, headless 29/29.
+  Beyond the plan: `content_size`/`stack_in` take logical rows, the cell advance and the top
+  margin; `MARGIN_Y` = 8 logical px; `Painter::band` removed (a key repaints the small box);
+  a repaint with both buffers held marks `stale`, retried after each dispatch (no timer); a
+  keyboard enter on a content subsurface maps to its output; the empty input region is pinned by
+  a text guardrail (a headless click cannot tell). Owner decisions (2026-12-03): `DATE_CELLS` 32
+  (40 broke the bound; dates are ≤ 23 cells in practice); the Caps Lock row stays reserved, so the
+  visible stack sits ~14 px above centre and nothing jumps on Caps Lock; Acceptance 1's
+  "≤ 1 MB per output" is read at scale 1, scale 2 is measured and recorded only. Open for Lot 4:
+  one unidentified headless failure in ~7 full runs (the rest 29/29); the acceptance runs repeat
+  the suite and name the test if it comes back.
 
 Starts only after the owner's Mango answer from Task 2 Step 6.
 
