@@ -14,7 +14,7 @@ use crate::field::{Action, Field};
 use crate::layout;
 use crate::log::write as log;
 use crate::minute::{MinuteTimer, Tick};
-use crate::screen::{Painter, View};
+use crate::screen::{Painter, View, blit, fill_rows};
 use crate::secret::wipe_bytes;
 use crate::wire::{Decoder, Verdict};
 use alpheus_daemon::clock::{self, LocalTime};
@@ -62,7 +62,8 @@ pub fn finished_exit(locked: bool) -> (i32, &'static str) {
 pub enum BufferPlan {
     Reuse(usize),
     Add,
-    ReplaceOldest,
+    /// Both are held by the compositor: paint nothing, the next paint retries (never a third).
+    Wait,
     /// The size changed: drop them all, then add.
     Restart,
 }
@@ -75,7 +76,7 @@ pub fn plan_buffer(buffers: &[((u32, u32), bool)], want: (u32, u32)) -> BufferPl
     if let Some(i) = buffers.iter().position(|(_, busy)| !busy) {
         return BufferPlan::Reuse(i);
     }
-    if buffers.len() < MAX_BUFFERS { BufferPlan::Add } else { BufferPlan::ReplaceOldest }
+    if buffers.len() < MAX_BUFFERS { BufferPlan::Add } else { BufferPlan::Wait }
 }
 
 /// What one byte from the child gives: its verdict once whole, and whether the child spoke garbage
@@ -327,12 +328,10 @@ impl App {
         }
         let index = match plan_buffer(states.get(..s.buffers.len().min(MAX_BUFFERS)).unwrap_or(&[]), (pw, ph)) {
             BufferPlan::Reuse(k) => k,
+            BufferPlan::Wait => return,
             plan => {
                 if plan == BufferPlan::Restart {
                     s.buffers.clear();
-                }
-                if plan == BufferPlan::ReplaceOldest && !s.buffers.is_empty() {
-                    s.buffers.remove(0);
                 }
                 match pool.create_buffer(pw as i32, ph as i32, pw as i32 * 4, wl_shm::Format::Argb8888) {
                     Ok((buffer, _)) => s.buffers.push(Painted { buffer, size: (pw, ph), generation: u64::MAX }),
@@ -359,12 +358,14 @@ impl App {
             caps: *caps,
             detail: if on_field { field.detail() } else { None },
         };
-        let (y0, y1) = if full {
-            painter.full(px, pw, ph, e, &view);
-            (0, ph)
-        } else {
-            painter.band(px, pw, ph, e, &view)
-        };
+        let _ = full;
+        fill_rows(px, pw, 0, ph, painter.bar_bg());
+        if let Some((cw, ch)) = painter.content_size(e) {
+            let mut scratch = vec![0u8; cw as usize * ch as usize * 4];
+            painter.content(&mut scratch, cw, ch, e, &view);
+            blit(px, pw, ph, &scratch, cw, ch, layout::centred(pw, cw), layout::centred(ph, ch));
+        }
+        let (y0, y1) = (0, ph);
         painted.generation = generation;
         let surface = s.lock_surface.wl_surface();
         surface.set_buffer_scale(e);
@@ -697,7 +698,7 @@ mod tests {
         assert_eq!(plan_buffer(&[], s), BufferPlan::Add);
         assert_eq!(plan_buffer(&[(s, true)], s), BufferPlan::Add, "the shown one is held: a second");
         assert_eq!(plan_buffer(&[(s, true), (s, false)], s), BufferPlan::Reuse(1));
-        assert_eq!(plan_buffer(&[(s, true), (s, true)], s), BufferPlan::ReplaceOldest, "never a third");
+        assert_eq!(plan_buffer(&[(s, true), (s, true)], s), BufferPlan::Wait, "both held: wait, never a third");
         assert_eq!(plan_buffer(&[(s, false)], (200, 50)), BufferPlan::Restart, "a new size drops them all");
     }
 }

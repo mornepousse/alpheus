@@ -61,23 +61,37 @@ impl Painter {
         Painter { roles, fonts: None, clock_row: 0, text_row: 0 }
     }
 
+    pub fn bar_bg(&self) -> Rgb {
+        self.roles.bar_bg
+    }
+
     pub fn has_fonts(&self) -> bool {
         self.fonts.is_some()
     }
 
-    /// The column on a surface `height` physical px tall; None without fonts.
-    pub fn stack(&mut self, height: u32, scale: i32) -> Option<Stack> {
+    /// The content box's physical size at `scale`, the same on every output; None without fonts.
+    pub fn content_size(&mut self, scale: i32) -> Option<(u32, u32)> {
+        let e = scale.max(1) as u32;
+        let (clock_row, text_row) = (self.clock_row, self.text_row);
+        let (_, text) = self.fonts.as_mut()?;
+        let (field_w, field_h) = field_size(text, text_row.saturating_mul(e), scale);
+        Some(layout::content_size(clock_row, text_row, text.advance(scale), field_w, field_h, scale))
+    }
+
+    /// The column in the content box, physical px from its top; None without fonts.
+    pub fn stack(&mut self, scale: i32) -> Option<Stack> {
         let e = scale.max(1) as u32;
         let (clock_row, text_row) = (self.clock_row.saturating_mul(e), self.text_row.saturating_mul(e));
         let (_, text) = self.fonts.as_mut()?;
         let (_, field_h) = field_size(text, text_row, scale);
-        Some(layout::stack(height, clock_row, text_row, field_h, scale))
+        Some(layout::stack_in(layout::MARGIN_Y * e, clock_row, text_row, field_h, scale))
     }
 
-    /// The whole surface: bar_bg, the clock, the date, then the field band.
-    pub fn full(&mut self, px: &mut [u8], w: u32, h: u32, scale: i32, view: &View) {
+    /// The whole content box (`w` × `h`, from `content_size`): bar_bg, the clock, the date, then the
+    /// field band.
+    pub fn content(&mut self, px: &mut [u8], w: u32, h: u32, scale: i32, view: &View) {
         fill_rows(px, w, 0, h, self.roles.bar_bg);
-        let Some(st) = self.stack(h, scale) else { return };
+        let Some(st) = self.stack(scale) else { return };
         let e = scale.max(1) as u32;
         let Painter { roles, fonts, clock_row, text_row } = self;
         let Some((clock, text)) = fonts.as_mut() else { return };
@@ -88,7 +102,7 @@ impl Painter {
 
     /// The field band's rows only (typing, Caps Lock, the message); returns them. (0, 0) without fonts.
     pub fn band(&mut self, px: &mut [u8], w: u32, h: u32, scale: i32, view: &View) -> (u32, u32) {
-        let Some(st) = self.stack(h, scale) else { return (0, 0) };
+        let Some(st) = self.stack(scale) else { return (0, 0) };
         let (y0, y1) = (st.field_y.min(h), st.bottom.min(h));
         fill_rows(px, w, y0, y1, self.roles.bar_bg);
         let e = scale.max(1) as u32;
@@ -202,9 +216,6 @@ mod tests {
     use super::*;
     use crate::field::{Tone, WRONG};
 
-    const W: u32 = 800;
-    const H: u32 = 600;
-
     fn painter() -> Painter {
         let (p, warnings) = Painter::new(Roles::default(), &FontConfig::default());
         assert!(p.has_fonts(), "{warnings:?}");
@@ -219,25 +230,71 @@ mod tests {
         px.as_chunks::<4>().0.iter().filter(|p| p[0] == b && p[1] == g && p[2] == r).count()
     }
 
-    fn rows(px: &[u8], y0: u32, y1: u32) -> &[u8] {
-        &px[(y0 * W * 4) as usize..(y1.min(H) * W * 4) as usize]
+    fn rows(px: &[u8], w: u32, y0: u32, y1: u32) -> &[u8] {
+        let h = (px.len() / 4 / w as usize) as u32;
+        &px[(y0 * w * 4) as usize..(y1.min(h) * w * 4) as usize]
     }
 
-    fn painted(field: Option<Show>, caps: bool) -> (Vec<u8>, Stack) {
+    /// A content box painted at `scale`: pixels, its size and the stack.
+    fn painted_at(view: &View, scale: i32) -> (Vec<u8>, (u32, u32), Stack) {
         let mut p = painter();
-        let mut px = vec![0u8; (W * H * 4) as usize];
-        p.full(&mut px, W, H, 1, &view(field, caps));
-        (px, p.stack(H, 1).unwrap())
+        let (w, h) = p.content_size(scale).unwrap();
+        let mut px = vec![0u8; (w * h * 4) as usize];
+        p.content(&mut px, w, h, scale, view);
+        (px, (w, h), p.stack(scale).unwrap())
+    }
+
+    fn painted(field: Option<Show>, caps: bool) -> (Vec<u8>, (u32, u32), Stack) {
+        painted_at(&view(field, caps), 1)
+    }
+
+    #[test]
+    fn the_content_size_ignores_the_output() {
+        let mut p = painter();
+        let (w, h) = p.content_size(1).unwrap();
+        assert_eq!(p.content_size(1), Some((w, h)), "the same each time, whatever the output");
+        eprintln!("content_size(1) = {w} x {h}");
+        assert!(u64::from(w) * u64::from(h) * 4 <= 512 * 1024, "{w}x{h}: two buffers must fit 1 MB");
+        eprintln!("content_size(2) = {:?}", p.content_size(2));
+    }
+
+    #[test]
+    fn scale_two_doubles_the_content_box() {
+        let mut p = painter();
+        let (w1, h1) = p.content_size(1).unwrap();
+        let (w2, h2) = p.content_size(2).unwrap();
+        assert!(w2.abs_diff(2 * w1) <= 2 && h2.abs_diff(2 * h1) <= 2, "{w1}x{h1} at 1, {w2}x{h2} at 2");
+    }
+
+    /// The widest of everything on one box: no ink on the outer row or column, at both scales.
+    #[test]
+    fn no_text_is_clipped_at_scale_1_and_2() {
+        use crate::field::ACCOUNT_REFUSED;
+        let r = Roles::default();
+        let detail = "Your account has expired; please contact your system administrator and ask for a new one.";
+        for scale in [1, 2] {
+            let show = Show::Message(ACCOUNT_REFUSED, Tone::Error);
+            let v = View { time: "23:59", date: "Wednesday 30 September", field: Some(show), caps: true, detail: Some(detail) };
+            for v in [v, View { field: Some(Show::Dots(FIELD_CELLS)), detail: None, ..v }] {
+                let (px, (w, h), _) = painted_at(&v, scale);
+                let ink = |x: u32, y: u32| {
+                    let o = ((y * w + x) * 4) as usize;
+                    px[o..o + 4] != [r.bar_bg.2, r.bar_bg.1, r.bar_bg.0, 0xff]
+                };
+                assert!((0..w).all(|x| !ink(x, 0) && !ink(x, h - 1)), "ink on a row edge at scale {scale}");
+                assert!((0..h).all(|y| !ink(0, y) && !ink(w - 1, y)), "ink on a column edge at scale {scale}");
+            }
+        }
     }
 
     #[test]
     fn the_clock_and_date_are_centred_on_bar_bg() {
         let r = Roles::default();
-        let (px, st) = painted(None, false);
-        assert_eq!(count(rows(&px, 0, st.clock_y), r.bar_bg) as u32, st.clock_y * W, "nothing above the clock");
-        let clock = rows(&px, st.clock_y, st.date_y);
+        let (px, (w, _), st) = painted(None, false);
+        assert_eq!(count(rows(&px, w, 0, st.clock_y), r.bar_bg) as u32, st.clock_y * w, "nothing above the clock");
+        let clock = rows(&px, w, st.clock_y, st.date_y);
         assert!(count(clock, r.fg) > 100, "the clock's digits in fg");
-        assert!(count(rows(&px, st.date_y, st.field_y), r.fg_dim) > 20, "the date in fg_dim");
+        assert!(count(rows(&px, w, st.date_y, st.field_y), r.fg_dim) > 20, "the date in fg_dim");
         assert_eq!(count(&px, r.popup_bg), 0, "no field on an inactive output");
         let xs: Vec<u32> = clock
             .as_chunks::<4>()
@@ -245,17 +302,17 @@ mod tests {
             .iter()
             .enumerate()
             .filter(|(_, p)| p[2] == r.fg.0 && p[1] == r.fg.1 && p[0] == r.fg.2)
-            .map(|(i, _)| i as u32 % W)
+            .map(|(i, _)| i as u32 % w)
             .collect();
-        let (left, right) = (xs.iter().min().unwrap(), W - 1 - xs.iter().max().unwrap());
+        let (left, right) = (xs.iter().min().unwrap(), w - 1 - xs.iter().max().unwrap());
         assert!(left.abs_diff(right) <= 40, "centred: {left} px left, {right} px right");
     }
 
     #[test]
     fn the_field_shows_only_on_the_active_output() {
         let r = Roles::default();
-        let (px, st) = painted(Some(Show::Empty), false);
-        let field = count(rows(&px, st.field_y, st.caps_y), r.popup_bg);
+        let (px, (w, _), st) = painted(Some(Show::Empty), false);
+        let field = count(rows(&px, w, st.field_y, st.caps_y), r.popup_bg);
         assert!(field > 500, "the field's box: {field}");
         assert_eq!(count(&px, r.popup_bg), field, "and nowhere else");
     }
@@ -263,16 +320,16 @@ mod tests {
     #[test]
     fn more_dots_more_ink() {
         let r = Roles::default();
-        let (three, st) = painted(Some(Show::Dots(3)), false);
-        let (nine, _) = painted(Some(Show::Dots(9)), false);
-        assert!(count(rows(&nine, st.field_y, st.caps_y), r.fg) > count(rows(&three, st.field_y, st.caps_y), r.fg));
+        let (three, (w, _), st) = painted(Some(Show::Dots(3)), false);
+        let (nine, _, _) = painted(Some(Show::Dots(9)), false);
+        assert!(count(rows(&nine, w, st.field_y, st.caps_y), r.fg) > count(rows(&three, w, st.field_y, st.caps_y), r.fg));
     }
 
     #[test]
     fn a_wrong_password_reads_in_error() {
         let r = Roles::default();
-        let (px, st) = painted(Some(Show::Message(WRONG, Tone::Error)), false);
-        assert!(count(rows(&px, st.field_y, st.caps_y), r.error) > 20);
+        let (px, (w, _), st) = painted(Some(Show::Message(WRONG, Tone::Error)), false);
+        assert!(count(rows(&px, w, st.field_y, st.caps_y), r.error) > 20);
     }
 
     /// The refusal's own message reads under the field in `error`, cut to the box's width, in the
@@ -281,28 +338,29 @@ mod tests {
     fn an_account_refusal_shows_its_message_under_the_field() {
         let r = Roles::default();
         let mut p = painter();
+        let (w, h) = p.content_size(1).unwrap();
         let long = "Your account has expired; please contact your system administrator and ask for a new one.";
         let paint = |p: &mut Painter, detail: Option<&str>, caps: bool| {
-            let mut px = vec![0u8; (W * H * 4) as usize];
+            let mut px = vec![0u8; (w * h * 4) as usize];
             let show = Show::Message(crate::field::ACCOUNT_REFUSED, Tone::Error);
-            p.full(&mut px, W, H, 1, &View { detail, caps, ..view(Some(show), false) });
+            p.content(&mut px, w, h, 1, &View { detail, caps, ..view(Some(show), false) });
             px
         };
-        let st = p.stack(H, 1).unwrap();
+        let st = p.stack(1).unwrap();
         let (plain, with) = (paint(&mut p, None, false), paint(&mut p, Some(long), false));
-        assert_eq!(count(rows(&plain, st.caps_y, st.bottom), r.error), 0, "no message, nothing under the field");
-        assert!(count(rows(&with, st.caps_y, st.bottom), r.error) > 100, "the message under the field, in error");
+        assert_eq!(count(rows(&plain, w, st.caps_y, st.bottom), r.error), 0, "no message, nothing under the field");
+        assert!(count(rows(&with, w, st.caps_y, st.bottom), r.error) > 100, "the message under the field, in error");
         // Never wider than the field's box.
         let (bw, _) = field_size(&mut p.fonts.as_mut().unwrap().1, p.text_row, 1);
-        let (left, right) = (centred(W, bw), centred(W, bw) + bw);
-        let band = rows(&with, st.caps_y, st.bottom);
+        let (left, right) = (centred(w, bw), centred(w, bw) + bw);
+        let band = rows(&with, w, st.caps_y, st.bottom);
         let xs: Vec<u32> = band
             .as_chunks::<4>()
             .0
             .iter()
             .enumerate()
             .filter(|(_, px)| px[2] == r.error.0 && px[1] == r.error.1 && px[0] == r.error.2)
-            .map(|(i, _)| i as u32 % W)
+            .map(|(i, _)| i as u32 % w)
             .collect();
         assert!(
             xs.iter().all(|x| (left..right).contains(x)),
@@ -312,8 +370,8 @@ mod tests {
         );
         // The detail takes Caps Lock's row; without a detail Caps Lock is back.
         let both = paint(&mut p, Some(long), true);
-        assert_eq!(count(rows(&both, st.caps_y, st.bottom), r.warn), 0, "the detail wins the row");
-        assert!(count(rows(&paint(&mut p, None, true), st.caps_y, st.bottom), r.warn) > 20);
+        assert_eq!(count(rows(&both, w, st.caps_y, st.bottom), r.warn), 0, "the detail wins the row");
+        assert!(count(rows(&paint(&mut p, None, true), w, st.caps_y, st.bottom), r.warn) > 20);
     }
 
     /// Every message the field can show fits its width whole: a cut "Account refused by the …"
@@ -329,40 +387,35 @@ mod tests {
     #[test]
     fn caps_lock_shows_in_warn_on_the_active_output_only() {
         let r = Roles::default();
-        let (on, st) = painted(Some(Show::Empty), true);
-        assert!(count(rows(&on, st.caps_y, st.bottom), r.warn) > 20);
-        let (off, _) = painted(None, true);
+        let (on, (w, _), st) = painted(Some(Show::Empty), true);
+        assert!(count(rows(&on, w, st.caps_y, st.bottom), r.warn) > 20);
+        let (off, _, _) = painted(None, true);
         assert_eq!(count(&off, r.warn), 0, "no field, no indicator");
     }
 
     #[test]
     fn band_repaints_only_the_field_rows() {
         let mut p = painter();
-        let mut px = vec![0u8; (W * H * 4) as usize];
-        p.full(&mut px, W, H, 1, &view(Some(Show::Empty), false));
+        let (w, h) = p.content_size(1).unwrap();
+        let mut px = vec![0u8; (w * h * 4) as usize];
+        p.content(&mut px, w, h, 1, &view(Some(Show::Empty), false));
         px[0..4].copy_from_slice(&[1, 2, 3, 255]);
-        let (y0, y1) = p.band(&mut px, W, H, 1, &view(Some(Show::Dots(4)), false));
-        let st = p.stack(H, 1).unwrap();
+        let (y0, y1) = p.band(&mut px, w, h, 1, &view(Some(Show::Dots(4)), false));
+        let st = p.stack(1).unwrap();
         assert_eq!((y0, y1), (st.field_y, st.bottom));
         assert_eq!(&px[0..4], &[1, 2, 3, 255], "the clock's rows are untouched");
-    }
-
-    #[test]
-    fn scale_two_doubles_the_column() {
-        let mut p = painter();
-        let (one, two) = (p.stack(H, 1).unwrap(), p.stack(2 * H, 2).unwrap());
-        let (a, b) = (one.bottom - one.clock_y, two.bottom - two.clock_y);
-        assert!(b.abs_diff(2 * a) <= 4, "{a} at scale 1, {b} at scale 2");
     }
 
     #[test]
     fn without_fonts_it_paints_its_colour_only() {
         let r = Roles::default();
         let mut p = Painter::solid(r);
-        let mut px = vec![0u8; (W * H * 4) as usize];
-        p.full(&mut px, W, H, 1, &view(Some(Show::Dots(3)), true));
-        assert_eq!(count(&px, r.bar_bg) as u32, W * H);
-        assert_eq!(p.band(&mut px, W, H, 1, &view(None, false)), (0, 0));
+        assert_eq!(p.content_size(1), None);
+        let (w, h) = (80, 60);
+        let mut px = vec![0u8; (w * h * 4) as usize];
+        p.content(&mut px, w, h, 1, &view(Some(Show::Dots(3)), true));
+        assert_eq!(count(&px, r.bar_bg) as u32, w * h);
+        assert_eq!(p.band(&mut px, w, h, 1, &view(None, false)), (0, 0));
     }
 
     #[test]

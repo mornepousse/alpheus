@@ -13,7 +13,9 @@ pub const CLOCK_ROW_RATIO: f32 = 1.25;
 /// Logical px: clock → date, date → field, field → Caps Lock.
 pub const GAPS: (u32, u32, u32) = (8, 32, 12);
 /// The date is cut there (a long locale name).
-pub const DATE_CELLS: u16 = 40;
+pub const DATE_CELLS: u16 = 32;
+/// Logical px of margin above and below the content box's column (the rows carry their own leading).
+pub const MARGIN_Y: u32 = 8;
 pub const CAPS_TEXT: &str = "Caps Lock";
 
 pub struct Sizes {
@@ -49,17 +51,29 @@ pub struct Stack {
     pub bottom: u32,
 }
 
-/// The column centred in `height`: the clock's and text's rows and the field box's height, all
-/// physical; the gaps at `scale`. A surface too short starts it at the top.
-pub fn stack(height: u32, clock_row: u32, text_row: u32, field_h: u32, scale: i32) -> Stack {
+/// The column laid out from `top` (physical px, the content box's top margin): the clock's and
+/// text's rows and the field box's height, all physical; the gaps at `scale`.
+pub fn stack_in(top: u32, clock_row: u32, text_row: u32, field_h: u32, scale: i32) -> Stack {
     let e = scale.max(1) as u32;
     let (g1, g2, g3) = (GAPS.0 * e, GAPS.1 * e, GAPS.2 * e);
-    let total = clock_row + g1 + text_row + g2 + field_h + g3 + text_row;
-    let clock_y = height.saturating_sub(total) / 2;
-    let date_y = clock_y + clock_row + g1;
+    let date_y = top + clock_row + g1;
     let field_y = date_y + text_row + g2;
     let caps_y = field_y + field_h + g3;
-    Stack { clock_y, date_y, field_y, caps_y, bottom: caps_y + text_row }
+    Stack { clock_y: top, date_y, field_y, caps_y, bottom: caps_y + text_row }
+}
+
+/// The content box's physical size (the clock, date, field and Caps Lock, with `MARGIN_Y` above
+/// and below and one text cell on each side), the same on every output: it depends on the fonts
+/// and the scale only, never on the output's size. `cell` is the text font's physical advance and
+/// `field_w`, `field_h` the field box's physical size; the width fits a full date row
+/// (`DATE_CELLS`) or the field, whichever is wider.
+pub fn content_size(clock_row: u32, text_row: u32, cell: f32, field_w: u32, field_h: u32, scale: i32) -> (u32, u32) {
+    let e = scale.max(1) as u32;
+    let (clock_row, text_row) = (clock_row * e, text_row * e);
+    let margin = MARGIN_Y * e;
+    let st = stack_in(margin, clock_row, text_row, field_h, scale);
+    let date_w = (f32::from(DATE_CELLS) * cell).ceil() as u32;
+    (field_w.max(date_w) + 2 * cell.ceil() as u32, st.bottom + margin)
 }
 
 pub fn centred(outer: u32, inner: u32) -> u32 {
@@ -113,10 +127,9 @@ mod tests {
     }
 
     #[test]
-    fn the_column_is_centred_and_ordered() {
-        let st = stack(1000, 100, 30, 50, 1);
-        let total = 100 + 8 + 30 + 32 + 50 + 12 + 30;
-        assert_eq!(st.clock_y, (1000 - total) / 2);
+    fn the_column_is_ordered_from_the_top() {
+        let st = stack_in(30, 100, 30, 50, 1);
+        assert_eq!(st.clock_y, 30);
         assert_eq!(st.date_y, st.clock_y + 100 + 8);
         assert_eq!(st.field_y, st.date_y + 30 + 32);
         assert_eq!(st.caps_y, st.field_y + 50 + 12);
@@ -124,10 +137,20 @@ mod tests {
     }
 
     #[test]
-    fn a_tiny_output_starts_at_the_top_and_scale_doubles_the_gaps() {
-        assert_eq!(stack(10, 100, 30, 50, 1).clock_y, 0);
-        let one = stack(1000, 100, 30, 50, 1);
-        let two = stack(2000, 200, 60, 100, 2);
+    fn the_content_box_has_a_margin_and_ignores_the_output() {
+        let s = sizes(&FontConfig::default());
+        let (w, h) = content_size(s.clock_row, s.text_row, 12.6, 300, 40, 1);
+        // 8 px of margin above and below the 105 + 8 + 34 + 32 + 40 + 12 + 34 column.
+        assert_eq!(h, 8 + (105 + 8 + 34 + 32 + 40 + 12 + 34) + 8);
+        // A full date row (32 cells) is wider than a narrow field: it sets the width, plus a cell each side.
+        assert_eq!(w, 404 + 2 * 13);
+        assert_eq!(content_size(s.clock_row, s.text_row, 12.6, 600, 40, 1).0, 600 + 26, "or the field, when wider");
+    }
+
+    #[test]
+    fn scale_doubles_the_gaps() {
+        let one = stack_in(0, 100, 30, 50, 1);
+        let two = stack_in(0, 200, 60, 100, 2);
         assert_eq!(two.bottom - two.clock_y, 2 * (one.bottom - one.clock_y));
     }
 
