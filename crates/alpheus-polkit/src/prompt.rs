@@ -36,8 +36,9 @@ impl Prompt {
         }
         let mut child = command.spawn()?;
         let pid = i32::try_from(child.id()).map_err(io::Error::other)?;
-        // A request is a few kilobytes: it fits the pipe, so this never blocks. A child that
-        // already left only makes the write fail, and its exit status says so.
+        // A request is a few kilobytes, but a pipe can be shrunk below that (pipe-user-pages-soft).
+        // The prompt reads its stdin first, so the write completes either way; a child that
+        // already left only makes it fail, and its exit status says so.
         if let Some(mut stdin) = child.stdin.take() {
             let _ = stdin.write_all(&polkit_request::encode(request));
         }

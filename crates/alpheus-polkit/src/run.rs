@@ -19,6 +19,7 @@ use dbus::Message;
 use dbus::channel::{BusType, Channel};
 use dbus::message::MessageType;
 use std::collections::VecDeque;
+use std::ffi::OsString;
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::path::{Path, PathBuf};
@@ -44,12 +45,13 @@ pub fn prompt_path(arg: Option<PathBuf>, exe: io::Result<PathBuf>, exists: impl 
 }
 
 /// `--prompt <path>` and nothing else; `Err` for any other argument.
-fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Option<PathBuf>, ()> {
+fn parse_args(mut args: impl Iterator<Item = OsString>) -> Result<Option<PathBuf>, ()> {
     let mut prompt = None;
     while let Some(arg) = args.next() {
-        match arg.as_str() {
-            "--prompt" => prompt = Some(PathBuf::from(args.next().ok_or(())?)),
-            _ => return Err(()),
+        if arg == "--prompt" {
+            prompt = Some(PathBuf::from(args.next().ok_or(())?));
+        } else {
+            return Err(());
         }
     }
     Ok(prompt)
@@ -92,9 +94,13 @@ fn watch_owner_changes(c: &Channel) -> bool {
         .is_ok_and(|m| call_block(c, m.append1(MATCH_RULE)).is_ok())
 }
 
-/// Whether `m` says polkit's name changed hands.
+/// Whether the bus daemon says polkit's name changed hands. The sender is checked: a peer can
+/// unicast a forged signal, and each false alarm is an exit that counts against the unit's
+/// start limit.
 fn is_owner_change(m: &Message) -> bool {
     m.msg_type() == MessageType::Signal
+        && m.sender().is_some_and(|s| &*s == "org.freedesktop.DBus")
+        && m.interface().is_some_and(|i| &*i == "org.freedesktop.DBus")
         && m.member().is_some_and(|n| &*n == "NameOwnerChanged")
         && m.read1::<&str>().is_ok_and(|name| name == POLKIT_NAME)
 }
@@ -200,14 +206,14 @@ impl Resident {
             if fds[2].revents != 0 {
                 self.prompt_ended();
             }
-            if fds[0].revents != 0 {
-                if self.channel.read_write(Some(Duration::ZERO)).is_err() {
-                    log("bus lost");
-                    return Ending::Failure;
-                }
-                if let Some(end) = self.drain() {
-                    return end;
-                }
+            if fds[0].revents != 0 && self.channel.read_write(Some(Duration::ZERO)).is_err() {
+                log("bus lost");
+                return Ending::Failure;
+            }
+            // Every pass ends by popping what libdbus holds: a `flush` (in `apply`) can read
+            // messages into its queue without the bus fd waking the next poll.
+            if let Some(end) = self.drain() {
+                return end;
             }
         }
     }
@@ -215,7 +221,7 @@ impl Resident {
 
 /// The resident: its exit status (`EXIT_OK` on SIGTERM or SIGINT, `EXIT_FAILURE` to be restarted,
 /// `EXIT_NOT_HERE` to stay down).
-pub fn run(args: impl Iterator<Item = String>) -> i32 {
+pub fn run(args: impl Iterator<Item = OsString>) -> i32 {
     let Ok(arg) = parse_args(args) else {
         log("bad argument");
         return EXIT_NOT_HERE;
@@ -240,14 +246,16 @@ pub fn run(args: impl Iterator<Item = String>) -> i32 {
         log("no session");
         return EXIT_FAILURE;
     };
-    let Some(owner) = polkit_owner(&channel) else {
-        log("polkit not ready");
-        return EXIT_FAILURE;
-    };
+    // The match comes before the owner is read: a polkitd restart between the two is queued as
+    // a signal, and the first drain turns it into an exit.
     if !watch_owner_changes(&channel) {
         log("no owner watch");
         return EXIT_FAILURE;
     }
+    let Some(owner) = polkit_owner(&channel) else {
+        log("polkit not ready");
+        return EXIT_FAILURE;
+    };
     let locale = locale(|k| std::env::var(k).ok());
     if let Err(e) = call_block(&channel, register_call(&session, &locale)) {
         return match classify(e.name()) {
@@ -268,10 +276,9 @@ pub fn run(args: impl Iterator<Item = String>) -> i32 {
         Ending::Signal => {
             let effects = resident.agent.on_shutdown();
             resident.apply(effects);
-            // A stopped prompt is collected here: dropping it kills what is left.
-            if let Some(p) = resident.prompt.take() {
-                p.reap();
-            }
+            // Dropping the prompt SIGKILLs and reaps it, bounded: a prompt that ignores SIGTERM
+            // cannot hold the shutdown (the Cancelled replies are already flushed).
+            drop(resident.prompt.take());
             let _ = call_block(&resident.channel, unregister_call(&session));
             log("stopped");
             EXIT_OK

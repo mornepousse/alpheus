@@ -7,5 +7,5 @@
 //! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
 
 fn main() {
-    std::process::exit(alpheus_polkit::run::run(std::env::args().skip(1)))
+    std::process::exit(alpheus_polkit::run::run(std::env::args_os().skip(1)))
 }
