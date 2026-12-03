@@ -22,7 +22,7 @@
 
 use super::decode::{Refused, Size, decode};
 use super::job::{Intent, Job, Purpose, View, after, missing_sizes, refresh_wanted, repair};
-use super::surface::Backdrop;
+use super::surface::{Backdrop, Frame};
 use super::{MAX_FILES, WallpaperConfig, fill, is_image_name, is_plain_name, list, next_after, parse_color, resolve_dir};
 use crate::launcher::config::{LauncherConfig, config_path};
 use crate::launcher::run::{self, RunContext};
@@ -343,9 +343,12 @@ impl App {
                 }
                 let sizes: Vec<Option<Size>> = self.wallpaper.backdrops.iter().map(Backdrop::buffer_size).collect();
                 let name = self.wallpaper.painting.clone();
-                for i in backdrops_for(&sizes, size) {
-                    if self.wallpaper.backdrops[i].paint_frame(&self.shm, size, &pixels, &name).is_err() {
-                        log("wallpaper: frame not painted");
+                let targets = backdrops_for(&sizes, size);
+                // One pool for the size, shared by its backdrops; a size no output has needs none.
+                if !targets.is_empty() {
+                    match Frame::new(&self.shm, size, pixels) {
+                        Ok(frame) => targets.into_iter().for_each(|i| self.wallpaper.backdrops[i].show(&frame, &name)),
+                        Err(_) => log("wallpaper: frame not painted"),
                     }
                 }
                 // A frame for a size no output has any more is skipped, the thread goes on.

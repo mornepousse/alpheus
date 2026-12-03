@@ -18,7 +18,7 @@ use smithay_client_toolkit::compositor::{CompositorState, Region};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::backend::protocol::Message;
 use smithay_client_toolkit::reexports::client::backend::{Backend, ObjectData, ObjectId};
-use smithay_client_toolkit::reexports::client::protocol::{wl_output::WlOutput, wl_shm};
+use smithay_client_toolkit::reexports::client::protocol::{wl_buffer::WlBuffer, wl_output::WlOutput, wl_shm};
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerShell, LayerSurface};
@@ -98,40 +98,67 @@ impl Backdrop {
         for chunk in pool.mmap().as_chunks_mut::<4>().0 {
             *chunk = px;
         }
-        self.attach(&mut pool, size)?;
+        let buffer = create_buffer(&mut pool, size)?;
+        self.attach(&buffer, size);
+        buffer.destroy();
         self.shown = None;
         Ok(())
     }
 
-    /// `pixels` (XRGB8888, `size` wide and high) over the whole surface, named `name`. `size` must
-    /// be the buffer size the surface needs.
-    pub fn paint_frame(&mut self, shm: &Shm, size: Size, pixels: &[u8], name: &str) -> Result<(), &'static str> {
-        if pixels.len() != size.0 as usize * size.1 as usize * 4 {
-            return Err("frame size");
-        }
-        let mut pool = RawPool::new(pixels.len(), shm).map_err(|_| "pool")?;
-        pool.mmap()[..pixels.len()].copy_from_slice(pixels);
-        self.attach(&mut pool, size)?;
-        self.shown = Some((size, name.into()));
-        Ok(())
+    /// `frame` over the whole surface, named `name`: its buffer attached, damaged and committed
+    /// (the compositor has its copy at the commit). `size` is the buffer size the surface needs.
+    pub fn show(&mut self, frame: &Frame, name: &str) {
+        self.attach(&frame.buffer, frame.size);
+        self.shown = Some((frame.size, name.into()));
     }
 
-    /// `pool`'s one buffer of `size` attached, damaged and committed; the buffer and the pool are
-    /// dropped on return, the compositor having its copy at the commit.
-    fn attach(&mut self, pool: &mut RawPool, (w, h): Size) -> Result<(), &'static str> {
-        let (iw, ih) = (i32::try_from(w).map_err(|_| "size")?, i32::try_from(h).map_err(|_| "size")?);
-        let buffer = pool.create_buffer_raw(0, iw, ih, iw.checked_mul(4).ok_or("size")?, wl_shm::Format::Xrgb8888, Arc::new(Unwatched));
+    fn attach(&mut self, buffer: &WlBuffer, (w, h): Size) {
         let surface = self.layer.wl_surface();
         match (&self.viewport, self.logical) {
             (Some(viewport), Some((lw, lh))) => viewport.set_destination(lw.max(1) as i32, lh.max(1) as i32),
             _ => surface.set_buffer_scale(self.scale),
         }
-        surface.attach(Some(&buffer), 0, 0);
-        surface.damage_buffer(0, 0, iw, ih);
+        surface.attach(Some(buffer), 0, 0);
+        // `create_buffer` checked both fit an i32.
+        surface.damage_buffer(0, 0, w as i32, h as i32);
         self.layer.commit();
-        buffer.destroy();
-        Ok(())
     }
+}
+
+/// One frame's pool and buffer, shared by every backdrop of its size and dropped as soon as the
+/// last one has committed it (swaybg's order): nothing of the image stays resident.
+pub(crate) struct Frame {
+    // Dropped after `buffer` is destroyed (below), never before.
+    _pool: RawPool,
+    buffer: WlBuffer,
+    size: Size,
+}
+
+impl Frame {
+    /// `pixels` (XRGB8888, `size` wide and high) copied into a pool of exactly their size, and
+    /// freed at once: the one copy is the shm buffer the compositor shows.
+    pub fn new(shm: &Shm, size: Size, pixels: Vec<u8>) -> Result<Frame, &'static str> {
+        if pixels.len() != size.0 as usize * size.1 as usize * 4 {
+            return Err("frame size");
+        }
+        let mut pool = RawPool::new(pixels.len(), shm).map_err(|_| "pool")?;
+        pool.mmap()[..pixels.len()].copy_from_slice(&pixels);
+        drop(pixels);
+        let buffer = create_buffer(&mut pool, size)?;
+        Ok(Frame { _pool: pool, buffer, size })
+    }
+}
+
+impl Drop for Frame {
+    fn drop(&mut self) {
+        self.buffer.destroy();
+    }
+}
+
+/// `pool`'s one buffer of `size`.
+fn create_buffer(pool: &mut RawPool, (w, h): Size) -> Result<WlBuffer, &'static str> {
+    let (iw, ih) = (i32::try_from(w).map_err(|_| "size")?, i32::try_from(h).map_err(|_| "size")?);
+    Ok(pool.create_buffer_raw(0, iw, ih, iw.checked_mul(4).ok_or("size")?, wl_shm::Format::Xrgb8888, Arc::new(Unwatched)))
 }
 
 impl Drop for Backdrop {
