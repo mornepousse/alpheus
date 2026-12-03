@@ -61,3 +61,17 @@ fn a_response_with_a_newline_is_refused() {
     assert_eq!(e.kind(), io::ErrorKind::InvalidInput);
     assert!(out.is_empty());
 }
+
+#[test]
+fn success_with_trailing_text_is_a_failure() {
+    assert!(parse_line(b"SUCCESS now") == HelperLine::Failure);
+    assert!(parse_line(b"SUCCESS ") == HelperLine::Failure);
+    assert!(parse_line(b"FAILURE x") == HelperLine::Failure);
+}
+
+#[test]
+fn a_text_kind_needs_its_trailing_space() {
+    assert!(parse_line(b"PAM_PROMPT_ECHO_OFF") == HelperLine::Failure);
+    assert!(parse_line(b"PAM_TEXT_INFO") == HelperLine::Failure);
+    assert!(parse_line(b"PAM_ERROR_MSG ") == HelperLine::Error(String::new()));
+}

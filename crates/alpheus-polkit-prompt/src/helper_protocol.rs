@@ -70,18 +70,24 @@ pub fn unescape(s: &[u8]) -> Vec<u8> {
 
 /// One helper line, without its `\n`. Anything unknown is a `Failure`.
 pub fn parse_line(line: &[u8]) -> HelperLine {
-    let (kind, text) = match line.iter().position(|&b| b == b' ') {
-        Some(at) => (&line[..at], &line[at + 1..]),
-        None => (line, &line[line.len()..]),
-    };
-    let text = || String::from_utf8_lossy(&unescape(text)).into_owned();
-    match kind {
-        b"PAM_PROMPT_ECHO_OFF" => HelperLine::EchoOff(text()),
-        b"PAM_PROMPT_ECHO_ON" => HelperLine::EchoOn(text()),
-        b"PAM_ERROR_MSG" => HelperLine::Error(text()),
-        b"PAM_TEXT_INFO" => HelperLine::Info(text()),
-        b"SUCCESS" => HelperLine::Success,
-        _ => HelperLine::Failure,
+    // Exactly as libpolkit-agent: the bare words only as the whole line, the text kinds only
+    // with their trailing space.
+    match line {
+        b"SUCCESS" => return HelperLine::Success,
+        b"FAILURE" => return HelperLine::Failure,
+        _ => {}
+    }
+    let text = |rest: &[u8]| String::from_utf8_lossy(&unescape(rest)).into_owned();
+    if let Some(rest) = line.strip_prefix(b"PAM_PROMPT_ECHO_OFF ") {
+        HelperLine::EchoOff(text(rest))
+    } else if let Some(rest) = line.strip_prefix(b"PAM_PROMPT_ECHO_ON ") {
+        HelperLine::EchoOn(text(rest))
+    } else if let Some(rest) = line.strip_prefix(b"PAM_ERROR_MSG ") {
+        HelperLine::Error(text(rest))
+    } else if let Some(rest) = line.strip_prefix(b"PAM_TEXT_INFO ") {
+        HelperLine::Info(text(rest))
+    } else {
+        HelperLine::Failure
     }
 }
 
