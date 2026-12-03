@@ -1,0 +1,19 @@
+[package]
+name = "alpheus-polkit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The resident authentication agent of alpheus: registers with polkitd and starts the prompt per request"
+
+[[bin]]
+name = "alpheus-polkit"
+path = "src/main.rs"
+
+[dependencies]
+alpheus-common.workspace = true
+dbus.workspace = true
+libc.workspace = true
+
+[lints]
+workspace = true

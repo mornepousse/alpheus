@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt"]
+members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-polkit"]
 
 [workspace.package]
 version = "0.4.1"
@@ -30,7 +30,7 @@ nucleo-matcher = "0.3"
 # Keysym names for the launcher's keys (same version smithay-client-toolkit already compiles).
 xkeysym = "0.2"
 # System D-Bus (NetworkManager, UPower, BlueZ) through dbus-rs over libdbus, blocking,
-# on the D-Bus thread and no thread of its own (2026-10-05). Daemon only.
+# on the D-Bus thread and no thread of its own (2026-10-05). Daemon and alpheus-polkit only.
 dbus = "0.9"
 # The tray's own StatusNotifierWatcher object (2026-10-05): dbus-rs's own object
 # server, no further dependency. Daemon only, in src/session_bus/watcher.rs.
