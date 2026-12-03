@@ -107,12 +107,22 @@ fn burst_ceiling_is_the_spike_unless_recorded() {
     }
 }
 
+/// The two halves of the "nothing measured" guard, one test each: either alone must refuse.
 #[test]
-fn check_refuses_a_gesture_that_measured_nothing() {
-    let nothing = Gesture { cpu: Duration::ZERO, burst: Duration::ZERO, threads: 1 };
-    assert!(std::panic::catch_unwind(|| check("nothing", &nothing, Duration::MAX)).is_err());
-    let something = Gesture { cpu: Duration::from_millis(1), burst: Duration::ZERO, threads: 3 };
-    check("something", &something, Duration::MAX);
+#[should_panic(expected = "nothing measured")]
+fn check_refuses_a_gesture_with_no_cpu() {
+    check("no cpu", &Gesture { cpu: Duration::ZERO, burst: Duration::ZERO, threads: 1 }, Duration::MAX);
+}
+
+#[test]
+#[should_panic(expected = "nothing measured")]
+fn check_refuses_a_gesture_with_too_few_threads() {
+    check("few threads", &Gesture { cpu: Duration::from_millis(1), burst: Duration::ZERO, threads: 0 }, Duration::MAX);
+}
+
+#[test]
+fn check_accepts_a_gesture_that_measured_something() {
+    check("something", &Gesture { cpu: Duration::from_millis(1), burst: Duration::ZERO, threads: 1 }, Duration::MAX);
 }
 
 #[test]
