@@ -196,3 +196,13 @@ fn a_single_name_wider_than_the_row_is_cut_with_an_ellipsis() {
     assert!(text(&row).ends_with('…'));
     assert!(text(&row).starts_with("[n"));
 }
+
+#[test]
+fn a_long_prompt_leaves_eight_columns_for_the_field() {
+    let prompt = "p".repeat(60);
+    let r = one(&alice(), None, FieldView { prompt: &prompt, shown: Shown::Dots(5) }, "m");
+    let row = text(&r[4]);
+    assert!(width(&r[4]) <= COLUMNS as usize - 2);
+    assert!(row.contains('…'));
+    assert!(row.ends_with("•••••▏"));
+}

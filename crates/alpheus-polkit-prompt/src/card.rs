@@ -19,6 +19,8 @@ pub const KEYS_TAB: &str = "  Tab User";
 pub const FAILED: &str = "Authentication failed";
 pub const UNAVAILABLE: &str = "Authentication unavailable";
 pub const CURSOR: char = '▏';
+/// Columns the field keeps for what is typed and the cursor, however long the PAM prompt.
+const MIN_FIELD: usize = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Tone {
@@ -213,7 +215,9 @@ fn users_row(users: &[String], chosen: usize, inner: usize) -> Vec<Span> {
 
 fn field_row(field: &FieldView, inner: usize) -> Vec<Span> {
     let avail = inner.saturating_sub(char_width(CURSOR));
-    let prompt = head(field.prompt, avail);
+    // A long PAM prompt is cut so the field keeps at least `MIN_FIELD` columns, cursor included.
+    let prompt = fit(field.prompt, inner.saturating_sub(MIN_FIELD));
+    let prompt = prompt.as_str();
     let room = avail - prompt.width();
     let mut row = Vec::new();
     if !prompt.is_empty() {
