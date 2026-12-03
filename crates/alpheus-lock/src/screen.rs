@@ -237,13 +237,9 @@ mod tests {
     }
 
     #[test]
-    fn the_content_size_ignores_the_output() {
-        let mut p = painter();
-        let (w, h) = p.content_size(1).unwrap();
-        assert_eq!(p.content_size(1), Some((w, h)), "the same each time, whatever the output");
-        eprintln!("content_size(1) = {w} x {h}");
+    fn two_content_buffers_fit_1_mb_at_scale_1() {
+        let (w, h) = painter().content_size(1).unwrap();
         assert!(u64::from(w) * u64::from(h) * 4 <= 512 * 1024, "{w}x{h}: two buffers must fit 1 MB");
-        eprintln!("content_size(2) = {:?}", p.content_size(2));
     }
 
     #[test]
@@ -271,6 +267,11 @@ mod tests {
                 };
                 assert!((0..w).all(|x| !ink(x, 0) && !ink(x, h - 1)), "ink on a row edge at scale {scale}");
                 assert!((0..h).all(|y| !ink(0, y) && !ink(w - 1, y)), "ink on a column edge at scale {scale}");
+                // The top and bottom margins hold at least 8 logical px of bar_bg.
+                let rows: Vec<u32> = (0..h).filter(|&y| (0..w).any(|x| ink(x, y))).collect();
+                let margin = 8 * scale as u32; // the designed margin, not the constant under test
+                assert!(rows.first().is_some_and(|&y| y >= margin), "top margin under {margin} px at scale {scale}");
+                assert!(rows.last().is_some_and(|&y| h - 1 - y >= margin), "bottom margin under {margin} px at scale {scale}");
             }
         }
     }
