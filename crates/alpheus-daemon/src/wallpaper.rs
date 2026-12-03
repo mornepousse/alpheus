@@ -36,11 +36,13 @@ pub struct WallpaperConfig {
     pub then: Vec<String>,
     /// Keep the last choice's name and apply it again when the daemon starts.
     pub remember: bool,
+    /// The solid colour under (or instead of) the image, `#rrggbb`.
+    pub color: String,
 }
 
 impl Default for WallpaperConfig {
     fn default() -> Self {
-        WallpaperConfig { dir: String::new(), set: Vec::new(), restart: true, then: Vec::new(), remember: true }
+        WallpaperConfig { dir: String::new(), set: Vec::new(), restart: true, then: Vec::new(), remember: true, color: "#000000".into() }
     }
 }
 
@@ -54,6 +56,9 @@ impl WallpaperConfig {
 /// `dir` empty, or absolute or `~/…` without NUL, and then `set` required; `set` and `then` by
 /// `check_command`. The messages name keys, never the folder nor an argument.
 pub fn validate(w: &WallpaperConfig) -> Result<(), String> {
+    if parse_color(&w.color).is_none() {
+        return Err("wallpaper.color must be \"#rrggbb\"".into());
+    }
     if !w.dir.is_empty() {
         if !(w.dir.starts_with('/') || w.dir.starts_with("~/")) || w.dir.contains('\0') {
             return Err("wallpaper.dir must be an absolute path or start with \"~/\"".into());
@@ -64,6 +69,15 @@ pub fn validate(w: &WallpaperConfig) -> Result<(), String> {
     }
     check_command("wallpaper.set", &w.set, true)?;
     check_command("wallpaper.then", &w.then, false)
+}
+
+/// `#rrggbb` (any case) as 0x00RRGGBB (XRGB8888, X = 0); None for anything else.
+pub fn parse_color(s: &str) -> Option<u32> {
+    let hex = s.strip_prefix('#')?;
+    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    u32::from_str_radix(hex, 16).ok()
 }
 
 /// An empty `argv` passes (its key's presence is checked by the caller); otherwise a non-blank

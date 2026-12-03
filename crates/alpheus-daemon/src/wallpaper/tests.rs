@@ -214,3 +214,30 @@ fn the_configuration_references_wallpaper_example_parses() {
     let c = LauncherConfig::from_text(block).unwrap();
     assert!(c.wallpaper.enabled() && c.wallpaper.restart && c.wallpaper.remember);
 }
+
+#[test]
+fn color_defaults_to_black() {
+    assert_eq!(WallpaperConfig::default().color, "#000000");
+    assert_eq!(parse_color(&WallpaperConfig::default().color), Some(0));
+    assert_eq!(LauncherConfig::from_text("[wallpaper]\ncolor = \"#102030\"\n").unwrap().wallpaper.color, "#102030");
+    assert_eq!(LauncherConfig::from_text("").unwrap().wallpaper.color, "#000000");
+}
+
+#[test]
+fn color_parsed() {
+    assert_eq!(parse_color("#1e2a3b"), Some(0x1e2a3b));
+    assert_eq!(parse_color("#1E2A3B"), Some(0x1e2a3b));
+    assert_eq!(parse_color("#ffffff"), Some(0xffffff));
+}
+
+#[test]
+fn a_bad_color_is_refused_naming_the_key() {
+    for bad in ["red", "#12345", "#1234567", "#gg0000", "", "1e2a3b", "#+12345", "#12 456", "#１２３４５６"] {
+        let w = WallpaperConfig { color: bad.into(), ..WallpaperConfig::default() };
+        let e = validate(&w).unwrap_err();
+        assert!(e.contains("wallpaper.color"), "{e}");
+        assert!(bad.is_empty() || !e.contains(bad), "the value never reaches the message: {e}");
+        assert_eq!(parse_color(bad), None, "{bad:?}");
+    }
+    assert!(validate(&WallpaperConfig { color: "#1e2a3b".into(), ..WallpaperConfig::default() }).is_ok());
+}
