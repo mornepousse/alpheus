@@ -133,6 +133,23 @@ Listed extensions: `png jpg jpeg` (owner's decision).
   16384 x 16384 and the decoded image at most 64 MB *(writer's call)*; a larger, truncated or
   malformed file is `Refused` with a fixed reason word. `png`'s `Limits` and `jpeg-decoder`'s
   `set_max_decoding_buffer_size` enforce it inside the decoders too.
+  **What a JPEG really holds** *(owner's decision, 2026-12-03)*: `jpeg-decoder` keeps the planes of
+  every component at the IDCT scale, then the output, so a baseline JPEG peaks at about twice its
+  decoded size; a *progressive* one also allocates full-resolution `i16` coefficient planes
+  (2 bytes per coefficient, every component) whatever the scale, up to 1.5 GB for a
+  16384 x 16384 file. A progressive JPEG is therefore held to a 32 MB coefficient budget
+  (`MAX_COEFFICIENTS`), computed from its header before decoding, and refused `TooLarge` above it
+  (about 3 000 x 1 800 pixels in three components, more than a 1080p wallpaper needs; a larger
+  progressive file keeps the previous wallpaper or the colour). The sampling factors are not
+  exposed, so every component is counted at full size, the conservative bound. The peak of a
+  JPEG set is thus the figure of the table above for the baseline case, and up to 32 MB more for
+  a progressive one, on the short-lived thread only.
+  **Detached decoder threads** *(owner's decision: accept and measure)*: `jpeg-decoder` starts one
+  worker thread per component for an image above 128 x 128, with no public switch to turn it off;
+  they are detached and end with the decode. They live as long as the decode (tens of
+  milliseconds), none rests after it, and the memory suite's thread count at rest (no resident
+  wallpaper thread) still holds. Their cost, a few threads and their stacks during a set, is
+  measured in the plan's memory and CPU tasks.
 - **`wallpaper/surface.rs`**: per output, a `Layer::Background` surface (namespace
   `alpheus-wallpaper`, anchored on all edges, exclusive zone -1, no keyboard, empty input region).
   Created with the output when the feature is on, removed with it. Its first content is the colour,
@@ -183,6 +200,9 @@ cost is measured in the plan (`size_ceiling.rs`). `png` is already a dependency.
 - On, at rest, one output: one layer surface and its proxies, about 0.1 to 0.25 MB; 0 wake-ups.
 - Setting a 4K image on a 1080p output: about 60 ms (JPEG) to 110 ms (PNG) on one short-lived
   thread, a peak of about 17 MB (JPEG) to 35 MB (PNG), back to the rest figure after.
+  Those are the prototype's baseline figures; a progressive JPEG adds its coefficient planes
+  (at most 32 MB, see "What a JPEG really holds"), and `jpeg-decoder` runs a few extra short-lived
+  worker threads during the decode.
 
 ## Tests (by task in the plan)
 
