@@ -32,6 +32,7 @@ fn spawn(path: &Path, user: &str, cookie: &str) -> io::Result<HelperSession> {
 
 fn wait_readable(s: &HelperSession) {
     let mut p = libc::pollfd { fd: std::os::fd::AsRawFd::as_raw_fd(&s.read_fd()), events: libc::POLLIN, revents: 0 };
+    // SAFETY: `p` is one valid pollfd and the count says so.
     unsafe { libc::poll(&mut p, 1, 5000) };
 }
 
@@ -78,7 +79,7 @@ fn setuid_handshake_passes_the_user_as_argument_and_the_cookie_on_stdin() {
     let dir = scratch("handshake");
     let sh = script(&dir, &format!("echo \"$1\" > {d}/user\nread c\necho \"$c\" > {d}/cookie\necho SUCCESS", d = dir.display()));
     let mut s = spawn(&sh, "alice", "c00kie").unwrap();
-    assert!(until_end(&mut s).iter().any(|l| *l == HelperLine::Success));
+    assert!(until_end(&mut s).contains(&HelperLine::Success));
     assert_eq!(fs::read_to_string(dir.join("user")).unwrap(), "alice\n");
     assert_eq!(fs::read_to_string(dir.join("cookie")).unwrap(), "c00kie\n");
     drop(s);
@@ -141,7 +142,7 @@ fn a_missing_socket_falls_back_to_setuid() {
     let sh = script(&dir, "read c\necho SUCCESS");
     let paths = HelperPaths { socket: Some(dir.join("no-such.socket")), setuid: Some(sh) };
     let mut s = HelperSession::open(&paths, "alice", "c").unwrap();
-    assert!(until_end(&mut s).iter().any(|l| *l == HelperLine::Success));
+    assert!(until_end(&mut s).contains(&HelperLine::Success));
     drop(s);
     fs::remove_dir_all(dir).unwrap();
 }

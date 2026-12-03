@@ -16,7 +16,7 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use alpheus_common::polkit_request::HelperPaths;
 
-use crate::helper_protocol::{write_response, HelperLine, LineBuffer};
+use crate::helper_protocol::{HelperLine, LineBuffer, write_response};
 
 enum Stream {
     Socket(UnixStream),
@@ -65,10 +65,10 @@ impl HelperSession {
 
     /// The socket when it answers, else the setuid helper, else `NotFound`.
     pub fn open(paths: &HelperPaths, user: &str, cookie: &str) -> io::Result<HelperSession> {
-        if let Some(socket) = &paths.socket {
-            if let Ok(stream) = UnixStream::connect(socket) {
-                return Self::over_socket(stream, user, cookie);
-            }
+        if let Some(socket) = &paths.socket
+            && let Ok(stream) = UnixStream::connect(socket)
+        {
+            return Self::over_socket(stream, user, cookie);
         }
         match &paths.setuid {
             Some(path) => Self::spawn_setuid(path, user, cookie),
