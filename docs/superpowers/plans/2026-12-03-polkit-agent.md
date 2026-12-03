@@ -113,7 +113,7 @@ Agent's calls (technical, or left to the builder by the spec):
 - [x] Lot 2 : the prompt (T5–T8)
 - [x] Lot 3 : the resident (T9–T11)
 - [x] Lot 4 : integration, headless, guardrails (T12–T14)
-- [ ] Lot 5 : memory and delivery (T15–T16)
+- [x] Lot 5 : memory and delivery (T15–T16)
 - [ ] Acceptance (owner): X230t figures against polkit-gnome, time to prompt < 150 ms
 
 ---
@@ -679,6 +679,7 @@ Agent's calls (technical, or left to the builder by the spec):
   `result/share/systemd/user/alpheus-polkit.service` with the store path in `ExecStart`.
 - [x] **Step 2:** `bash .github/release/linux-packages.sh 0.0.0 target/release "$(mktemp -d)"` after
   `cargo build --release --workspace` (on pc-simu if heavy) → `dpkg-deb --contents` lists both binaries and the unit; no `postinst`.
+  *Done by the orchestrator with `nix shell nixpkgs#dpkg nixpkgs#rpm nixpkgs#binutils` (release binaries, `alpheus` standing in for `alpheus-launch`): the .deb and the .rpm list the five binaries in `/usr/bin` and the unit in `/usr/lib/systemd/user/` with `ExecStart=/usr/bin/alpheus-polkit`; no maintainer script in either.*
 - [x] **Step 3:** `nix flake check` green; `nix develop -c cargo clippy --workspace --all-targets -- -D warnings`; `cargo fmt --all --check` on touched files.
 - [x] **Step 4:** commits, one each: `build(polkit): the agent's package and user unit`,
   `ci(release): the polkit agent in the tarball, the .deb and the .rpm`,
