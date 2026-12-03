@@ -73,7 +73,7 @@ cares about, never on the 23 names. Each part is drawn once, in its own painter 
 - [x] Lot 4 : halo, capsules, wells, rails, brackets
 - [x] Lot 5 : chips, dots, dividers (+ hover)
 - [x] Lot 6 : float-islands, wings, tab, notch
-- [ ] Lot 7 : docs, renders, measurements
+- [x] Lot 7 : docs, renders, measurements
 
 ---
 
@@ -478,10 +478,13 @@ file follow `docs/STYLE.md`. Commit `docs(themes): the twenty-three bar styles`.
 unattended night run. Each says what was chosen and why; all are reversible.)
 
 - Ghost's veil is `0.5 × opacity` (0.4 by default) so that the default `ghost` looks like the
-  mockup; `opacity = 1.0` gives an opaque veil.
+  mockup; `opacity = 1.0` gives a veil of 0.5, never opaque.
 - `TAB_INSET = 48` px, `HALO_MARGIN = 2`, `RAISED_SHADOW = 6`, rails 55 %, brackets 65 %:
   taken from the mockups.
 - The Theme tab's `Style` row is three labelled lines (Plain, Band, Split).
+- `dots`: every icon of a hued group becomes a dot in its own colour; groups without a hue
+  (launcher, bell, power, everything under `module_colors = "none"`) keep their glyphs.
+- `site/images/styles.png` and `docs/images/themes.png` still show the old styles: not regenerated.
 - `powerline-round`: blocks without a hue (launcher, workspaces) take the two alternating greys of
   `powerline`, not the accent as mockup D shows: with the accent, the active workspace vanished
   (`accent_container == accent` in most presets) and two hueless neighbours merged.
@@ -528,3 +531,7 @@ unattended night run. Each says what was chosen and why; all are reversible.)
   after its configure, open popup closed); notch (surface at y 0, zone 28, a window's top at 28,
   clock click opens the calendar at 28); float-islands (a gap click changes no window focus, zone =
   floating's); wings (zone = bar).
+- Lot 7 done: headless tests of the placed shapes (6, full suite 357/357), renders of all 23
+  (`docs/images/style-*.png`, `painter/doc_renders.rs`), measurements (every style within +314 KB
+  of flat, 0 wake-ups at rest, switches +2…+22 KB, `alpheus-demon` +52 KB, `alpheus` +8 KB), and
+  the docs. A headless test red since Lot 3 (translucent log line) fixed in 32c70269.
