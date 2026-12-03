@@ -289,15 +289,36 @@ const EXTERNAL_SOCKET: &str = "ALPHEUS_PROBE_WAYLAND_SOCKET";
 /// With the override, the output to screenshot (`grim -o`); unset, the colours are not checked.
 const EXTERNAL_OUTPUT: &str = "ALPHEUS_PROBE_OUTPUT";
 
-/// Panics when `path` is this process's own session socket (`$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY`),
-/// or is not an absolute path: the probe takes a real session lock and must never reach the live one.
+/// True when `path` sits in the owner's runtime directory (`/run/user/<uid>`, or `runtime`, the
+/// real `XDG_RUNTIME_DIR`): where the live compositor's socket is, whatever `WAYLAND_DISPLAY` says
+/// (it is unset over ssh or from a TTY). Compared as written and with symlinks resolved.
+fn in_the_live_runtime_dir(path: &Path, uid: u32, runtime: Option<&Path>) -> bool {
+    let run_user = PathBuf::from(format!("/run/user/{uid}"));
+    let live = |dir: &Path| {
+        dir == run_user
+            || runtime.is_some_and(|r| dir == r)
+            || dir.canonicalize().is_ok_and(|d| d == run_user || runtime.is_some_and(|r| r.canonicalize().is_ok_and(|r| d == r)))
+    };
+    path.parent().is_some_and(live) || path.canonicalize().ok().is_some_and(|p| p.parent().is_some_and(live))
+}
+
+/// Panics when `path` is not absolute or is in the owner's runtime directory: the probe takes a
+/// real session lock and must never reach the live compositor.
 fn refuse_the_live_session(path: &Path) {
     assert!(path.is_absolute(), "ALPHEUS_PROBE_WAYLAND_SOCKET must be an absolute socket path");
-    let live =
-        std::env::var_os("XDG_RUNTIME_DIR").zip(std::env::var_os("WAYLAND_DISPLAY")).map(|(dir, display)| PathBuf::from(dir).join(display));
-    if let (Ok(chosen), Some(Ok(live))) = (path.canonicalize(), live.map(|l| l.canonicalize())) {
-        assert!(chosen != live, "refusing to lock the live session");
-    }
+    // SAFETY: getuid(2) cannot fail.
+    let uid = unsafe { libc::getuid() };
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
+    assert!(!in_the_live_runtime_dir(path, uid, runtime.as_deref()), "refusing to lock the live session");
+}
+
+#[test]
+fn the_live_runtime_directory_is_refused_whatever_the_environment() {
+    let runtime = Path::new("/somewhere/runtime");
+    assert!(in_the_live_runtime_dir(Path::new("/run/user/1000/wayland-1"), 1000, None), "the uid's directory, no env at all");
+    assert!(in_the_live_runtime_dir(Path::new("/somewhere/runtime/wayland-0"), 1000, Some(runtime)), "the real XDG_RUNTIME_DIR");
+    assert!(!in_the_live_runtime_dir(Path::new("/run/user/1001/wayland-1"), 1000, None), "another uid's directory is not ours");
+    assert!(!in_the_live_runtime_dir(Path::new("/tmp/probe-sway/wayland-1"), 1000, Some(runtime)), "a private compositor is let through");
 }
 
 /// `output` of the compositor at `socket`, read with grim; `WAYLAND_DISPLAY` is set in grim's own
