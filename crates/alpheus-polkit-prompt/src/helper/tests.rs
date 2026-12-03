@@ -6,10 +6,26 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-fn scratch(name: &str) -> PathBuf {
+/// A scratch directory removed when the test ends, pass or fail.
+struct Scratch(PathBuf);
+
+impl std::ops::Deref for Scratch {
+    type Target = Path;
+    fn deref(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn scratch(name: &str) -> Scratch {
     let dir = std::env::temp_dir().join(format!("alpheus-helper-{}-{name}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
-    dir
+    Scratch(dir)
 }
 
 fn script(dir: &Path, body: &str) -> PathBuf {
@@ -83,7 +99,6 @@ fn setuid_handshake_passes_the_user_as_argument_and_the_cookie_on_stdin() {
     assert_eq!(fs::read_to_string(dir.join("user")).unwrap(), "alice\n");
     assert_eq!(fs::read_to_string(dir.join("cookie")).unwrap(), "c00kie\n");
     drop(s);
-    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -144,7 +159,6 @@ fn a_missing_socket_falls_back_to_setuid() {
     let mut s = HelperSession::open(&paths, "alice", "c").unwrap();
     assert!(until_end(&mut s).contains(&HelperLine::Success));
     drop(s);
-    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -170,4 +184,44 @@ fn asked_is_false_until_a_prompt_line() {
 fn a_user_or_cookie_with_a_newline_is_refused() {
     let (a, _b) = UnixStream::pair().unwrap();
     assert!(HelperSession::over_socket(a, "al\nice", "c").is_err());
+}
+
+#[test]
+fn lines_after_the_verdict_are_dropped() {
+    let (mut s, mut peer) = pair("alice", "c");
+    peer.write_all(b"SUCCESS\nPAM_ERROR_MSG x\n").unwrap();
+    assert!(s.read_available() == [HelperLine::Success]);
+    let (mut s, mut peer) = pair("alice", "c");
+    peer.write_all(b"PAM_TEXT_INFO a\nFAILURE\nPAM_PROMPT_ECHO_OFF p\n").unwrap();
+    assert!(s.read_available() == [HelperLine::Info("a".into()), HelperLine::Failure]);
+    assert!(!s.asked(), "a prompt after the verdict was never asked");
+}
+
+/// True once `pid` is no longer our child, i.e. it was waited for.
+fn reaped(pid: i32) -> bool {
+    let mut status = 0;
+    // SAFETY: waitpid on a pid with a valid status pointer; WNOHANG never blocks.
+    let r = unsafe { libc::waitpid(pid, &mut status, libc::WNOHANG) };
+    r == -1 && io::Error::last_os_error().raw_os_error() == Some(libc::ECHILD)
+}
+
+#[test]
+fn a_released_setuid_helper_is_reaped() {
+    let dir = scratch("reap");
+    // Waits for its stdin to close, as the real helper does, then exits.
+    let sh = script(&dir, &format!("echo $$ > {d}/pid\nread c\ncat > /dev/null", d = dir.display()));
+    let s = spawn(&sh, "alice", "c").unwrap();
+    let start = Instant::now();
+    while !dir.join("pid").exists() {
+        assert!(start.elapsed() < Duration::from_secs(5));
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let pid: i32 = fs::read_to_string(dir.join("pid")).unwrap().trim().parse().unwrap();
+    let mut kids: Vec<Child> = s.release().into_iter().collect();
+    while !kids.is_empty() {
+        assert!(start.elapsed() < Duration::from_secs(5), "the helper never ended");
+        reap(&mut kids);
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(reaped(pid), "the helper is still a zombie");
 }

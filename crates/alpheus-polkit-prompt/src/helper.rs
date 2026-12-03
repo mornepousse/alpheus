@@ -20,7 +20,7 @@ use crate::helper_protocol::{HelperLine, LineBuffer, write_response};
 
 enum Stream {
     Socket(UnixStream),
-    Pipes { stdin: Option<ChildStdin>, stdout: ChildStdout, child: Child },
+    Pipes { stdin: Option<ChildStdin>, stdout: ChildStdout, child: Option<Child> },
 }
 
 pub struct HelperSession {
@@ -97,7 +97,7 @@ impl HelperSession {
             let _ = child.try_wait();
             return Err(e);
         }
-        Ok(Self::new(Stream::Pipes { stdin: Some(stdin), stdout, child }))
+        Ok(Self::new(Stream::Pipes { stdin: Some(stdin), stdout, child: Some(child) }))
     }
 
     pub fn read_fd(&self) -> BorrowedFd<'_> {
@@ -134,6 +134,10 @@ impl HelperSession {
                 }
             }
         }
+        // Nothing after the verdict counts.
+        if let Some(i) = out.iter().position(|l| matches!(l, HelperLine::Success | HelperLine::Failure)) {
+            out.truncate(i + 1);
+        }
         for line in &out {
             match line {
                 HelperLine::EchoOff(_) | HelperLine::EchoOn(_) => self.asked = true,
@@ -142,6 +146,19 @@ impl HelperSession {
             }
         }
         out
+    }
+
+    /// Ends the session: closes the helper's pipes (EOF in its `fgets`), and hands back the setuid
+    /// child if it has not ended yet, for the caller to `reap` later. It runs as root: never killed.
+    pub fn release(mut self) -> Option<Child> {
+        self.release_inner()
+    }
+
+    fn release_inner(&mut self) -> Option<Child> {
+        let Stream::Pipes { stdin, child, .. } = &mut self.stream else { return None };
+        drop(stdin.take());
+        let mut child = child.take()?;
+        matches!(child.try_wait(), Ok(None)).then_some(child)
     }
 
     pub fn asked(&self) -> bool {
@@ -160,13 +177,16 @@ impl HelperSession {
 
 impl Drop for HelperSession {
     fn drop(&mut self) {
-        if let Stream::Pipes { stdin, child, .. } = &mut self.stream {
-            // Closing the pipes ends the helper (EOF in its `fgets`); it runs as root, so it is
-            // only reaped when already gone, never killed.
-            drop(stdin.take());
-            let _ = child.try_wait();
-        }
+        // The caller should `release` instead and keep the child until it is gone; this is the
+        // last resort and reaps only a helper that already ended.
+        drop(self.release_inner());
     }
+}
+
+/// Reaps the children in `children` that have ended; the others stay. Never kills: a setuid helper
+/// runs as root and ends by itself once its pipes are closed.
+pub fn reap(children: &mut Vec<Child>) {
+    children.retain_mut(|c| matches!(c.try_wait(), Ok(None)));
 }
 
 #[cfg(test)]
