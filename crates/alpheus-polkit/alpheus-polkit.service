@@ -1,0 +1,12 @@
+[Unit]
+Description=alpheus polkit authentication agent
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=@bindir@/alpheus-polkit
+Restart=on-failure
+RestartPreventExitStatus=3
+
+[Install]
+WantedBy=graphical-session.target

@@ -31,23 +31,25 @@
         ];
       }}";
       # crate: the Cargo package to build when its name differs from the package's (the daemon).
+      # crates: the Cargo packages to build when a package holds several binaries (the polkit agent's two).
+      # postInstall: shell run after the install, for what a package adds to its binaries (the polkit unit).
       # nativeBuildInputs / buildInputs: system libraries a package links
       # (the daemon's libxkbcommon); empty by default.
       # thirdParty: the package embeds third-party data (the daemon's emoji
       # table, Unicode License v3): its licence joins MIT and NOTICE is installed.
-      paquet = pkgs: { pname, crate ? pname, tests, description, env ? { }, nativeBuildInputs ? [ ], buildInputs ? [ ], thirdParty ? false }:
+      paquet = pkgs: { pname, crate ? pname, crates ? [ crate ], tests, description, env ? { }, nativeBuildInputs ? [ ], buildInputs ? [ ], thirdParty ? false, postInstall ? "" }:
         pkgs.rustPlatform.buildRustPackage {
           inherit pname env nativeBuildInputs buildInputs;
           postInstall = pkgs.lib.optionalString thirdParty ''
             install -Dm644 NOTICE $out/share/doc/alpheus/NOTICE
-          '';
+          '' + postInstall;
           version = "0.4.1";
           src = ./.;
           cargoLock.lockFile = ./Cargo.lock;
           # Workspace: one package per binary. Session tools are called by NAME
           # on the session's PATH; the build's tests launch none of them (fake
           # executor, fake sockets) and those that need sway are ignored.
-          cargoBuildFlags = [ "-p" crate ];
+          cargoBuildFlags = nixpkgs.lib.concatMap (c: [ "-p" c ]) crates;
           cargoTestFlags = nixpkgs.lib.concatMap (p: [ "-p" p ]) tests;
           meta = {
             inherit description;
@@ -86,10 +88,28 @@
           tests = [ "alpheus-launch" "alpheus-common" ];
           description = "Bridge to alpheus's launcher: toggle, close, dmenu-style menus";
         };
+        alpheus-polkit = paquet pkgs {
+          pname = "alpheus-polkit";
+          # Two binaries: the resident agent and the prompt it starts per request.
+          crates = [ "alpheus-polkit" "alpheus-polkit-prompt" ];
+          tests = [ "alpheus-polkit" "alpheus-polkit-prompt" "alpheus-paint" ];
+          description = "Polkit authentication agent: a resident on the system bus and a layer-shell prompt started per request";
+          env.ALPHEUS_POLICES = fontDir pkgs;
+          # libdbus for the resident, libxkbcommon for the prompt's keyboard (as the daemon).
+          nativeBuildInputs = [ pkgs.pkg-config ];
+          buildInputs = [ pkgs.dbus pkgs.libxkbcommon ];
+          # The user unit, pointing at this store path; packages install it, never enable it.
+          postInstall = ''
+            install -d $out/share/systemd/user
+            substitute crates/alpheus-polkit/alpheus-polkit.service \
+              $out/share/systemd/user/alpheus-polkit.service --subst-var-by bindir $out/bin
+          '';
+        };
       });
 
       # `nix flake check`: the code must stay formatted (rustfmt.toml).
       checks = forAll (pkgs: {
+        alpheus-polkit = self.packages.${pkgs.stdenv.hostPlatform.system}.alpheus-polkit;
         fmt = pkgs.runCommand "alpheus-fmt" { nativeBuildInputs = [ pkgs.cargo pkgs.rustfmt ]; } ''
           cd ${./.}
           cargo fmt --all --check
