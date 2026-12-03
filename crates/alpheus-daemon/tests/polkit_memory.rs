@@ -28,7 +28,7 @@ const WITHIN: Duration = Duration::from_secs(10);
 const RESIDENT_ANON_MAX_KB: u64 = 2048;
 /// The resident's PSS at rest, KB (the plan's bound).
 const RESIDENT_PSS_MAX_KB: u64 = 5120;
-/// What one answered request may leave behind in the resident's anonymous memory, KB.
+/// What 200 answered requests may leave behind in the resident's anonymous memory, KB.
 const LEAK_MAX_KB: u64 = 64;
 /// First bound of the prompt's highest PSS, KB: twice the highest of the first three runs (see
 /// docs/measurements.md), rounded up to the MB.
@@ -111,20 +111,36 @@ fn resident_at_rest_is_small_and_asleep() {
     assert_eq!(cpu_after, cpu, "the resident used CPU in 10 s at rest");
 }
 
+/// Requests answered one after the other in the leak test: 200 requests make a leak of a few
+/// hundred bytes each show as tens of pages, which one request (4 KB pages) never would.
+const REQUESTS: usize = 200;
+
+fn request_answered(r: &Rig, n: usize) {
+    let rx = r.authority.begin(&r.name, &format!("cookie-memory-{n}"), &[("unix-user", "uid", 1000)]);
+    assert_eq!(rx.recv_timeout(WITHIN).expect("polkitd gets one reply"), Ok(()));
+}
+
 #[test]
 #[ignore = "release only, private dbus-daemon (nix develop)"]
 fn resident_memory_after_a_prompt_equals_before() {
     require_release(cfg!(debug_assertions));
     let r = rig("memory-after", "exit 0");
     let pid = r.agent.id();
+    // One warm-up request first: the first one grows the heap once, whatever a request keeps.
+    request_answered(&r, 0);
     std::thread::sleep(Duration::from_secs(1));
     let before = field_or_panic(pid, "smaps_rollup", "Anonymous:");
-    let rx = r.authority.begin(&r.name, "cookie-memory", &[("unix-user", "uid", 1000)]);
-    assert_eq!(rx.recv_timeout(WITHIN).expect("polkitd gets one reply"), Ok(()));
+    for n in 1..=REQUESTS {
+        request_answered(&r, n);
+    }
     std::thread::sleep(Duration::from_millis(500));
     let after = field_or_panic(pid, "smaps_rollup", "Anonymous:");
-    println!("alpheus-polkit after a request: Anonymous {before} KB before, {after} KB after");
-    assert!(after.saturating_sub(before) <= LEAK_MAX_KB, "one request left {} KB (> {LEAK_MAX_KB} KB)", after.saturating_sub(before));
+    println!("alpheus-polkit after {REQUESTS} requests: Anonymous {before} KB before, {after} KB after");
+    assert!(
+        after.saturating_sub(before) <= LEAK_MAX_KB,
+        "{REQUESTS} requests left {} KB (> {LEAK_MAX_KB} KB)",
+        after.saturating_sub(before)
+    );
 }
 
 fn prompt_binary() -> PathBuf {
@@ -182,7 +198,8 @@ fn prompt_peak_is_recorded() {
     let mut prompt = spawn_prompt(&sway, &request);
     let pid = prompt.id();
     let (mut pss, mut peak) = (0, 0);
-    // Sampled every 10 ms from the spawn until the card has stood for a second.
+    // Sampled every 10 ms for 2 s from the spawn. Drawing is not checked here: polkit_prompt_headless.rs
+    // covers the card and the dim; this test only reads the prompt's memory while it runs.
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(2) {
         assert!(prompt.try_wait().unwrap().is_none(), "the prompt exited before Esc");
