@@ -361,7 +361,7 @@ Method: `Anonymous:` and `Pss:` of `/proc/<pid>/smaps_rollup`, `Threads:` and th
 `/proc/<pid>/status`, `utime + stime` of `/proc/<pid>/stat`, all read from the test on the child it
 started. At rest: 1 s after registration, then over 10 s the switches (voluntary plus involuntary)
 and the CPU ticks must not move at all. The prompt's `Pss:` and `VmHWM:` are sampled every 10 ms
-from its spawn until its card has stood for 2 s, then Esc ends it.
+for 2 s from the spawn, then Esc ends it (the card's drawing is checked by `polkit_prompt_headless.rs`).
 
 2026-12-03, release, the full test run three times (binaries: 816 KB resident, 3.45 MB prompt):
 
@@ -371,7 +371,7 @@ from its spawn until its card has stood for 2 s, then Esc ends it.
 | Resident at rest, PSS | 1,071 / 1,121 / 1,130 KB | 5,120 KB |
 | Resident at rest, threads | 1 / 1 / 1 | exactly 1 |
 | Resident, switches and CPU ticks over 10 s | 0 and 0 in every run | no change |
-| Resident, `Anonymous` before / after one answered request | 228 / 228 KB in every run | +64 KB |
+| Resident, `Anonymous` before / after 200 answered requests (one warm-up first) | 228 / 232 KB in each of three runs (+4 KB, one page) | +64 KB |
 | Prompt, highest PSS while the card is up | 5,014 / 4,771 / 4,680 KB | 10 MB (twice the highest, rounded up) |
 | Prompt, peak resident size (`VmHWM`) | 7,920 / 7,780 / 7,684 KB | 16 MB (twice the highest, rounded up) |
 
@@ -381,8 +381,10 @@ anonymous, 17.3 MiB PSS, 6 threads, 71 libraries), the resident holds about 3 % 
 memory and 6 to 7 % of the PSS in one thread; those figures come from another machine, so the owner's
 own comparison in his session (design spec, "Acceptance") is the one that decides. The prompt's
 5 MB is paid only while a card is up. The shipped bounds are first bounds: they catch a doubling,
-never a boot's drift. Mutation: an idle thread in the resident's `main` fails
-`resident_at_rest_is_small_and_asleep` on the thread count (2, not 1).
+never a boot's drift. Mutations: an idle thread in the resident's `main` fails
+`resident_at_rest_is_small_and_asleep` on the thread count (2, not 1); `poll(…, 1000)` for `poll(…, -1)` fails
+it on the context switches (18 against 8); a leaked 512-byte box per `BeginAuthentication` fails the
+200-request test (336 KB after, 108 KB of growth against 64 KB).
 
 ### Session menu and keybindings
 
