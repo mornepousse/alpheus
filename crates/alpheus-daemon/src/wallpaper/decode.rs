@@ -18,6 +18,10 @@ pub const MAX_SIDE: u32 = 16384;
 /// The decoded image's most bytes (also given to both decoders).
 pub const MAX_DECODED: usize = 64 << 20;
 
+/// A progressive JPEG's coefficient planes (full resolution whatever the IDCT scale, 2 bytes per
+/// coefficient, every component) are held to this many bytes: jpeg-decoder allocates them whole.
+pub const MAX_COEFFICIENTS: usize = 32 << 20;
+
 const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 
 /// Why a file gives no wallpaper (a fixed word for the caller's log).
@@ -253,6 +257,14 @@ fn decode_jpeg(reader: BufReader<File>, sizes: &[Size]) -> Result<Image, Refused
     };
     let source = (u32::from(info.width), u32::from(info.height));
     too_large(source.0, source.1, 1)?;
+    if info.coding_process == jpeg_decoder::CodingProcess::DctProgressive {
+        // The sampling factors are not exposed: every component counted at full size, the
+        // conservative bound (8 x 8 blocks, 2 bytes per coefficient).
+        let blocks = u64::from(source.0.div_ceil(8)) * u64::from(source.1.div_ceil(8));
+        if blocks * 64 * 2 * channels > MAX_COEFFICIENTS as u64 {
+            return Err(Refused::TooLarge);
+        }
+    }
     let (tw, th) = jpeg_target(source, sizes);
     let (w, h) = decoder.scale(tw, th).map_err(refused)?;
     too_large(u32::from(w), u32::from(h), channels)?;

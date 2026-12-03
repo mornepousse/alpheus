@@ -181,6 +181,61 @@ fn header_only_png(dir: &Path, name: &str, size: Size, color_type: u8) -> PathBu
     let mut body = b"IHDR".to_vec();
     body.extend(size.0.to_be_bytes());
     body.extend(size.1.to_be_bytes());
+/// `bytes` of a JPEG with its frame header (SOF0 baseline, SOF2 progressive) claiming `size`.
+fn claiming(bytes: &[u8], size: Size) -> Vec<u8> {
+    let mut out = bytes.to_vec();
+    let at = out.windows(2).position(|w| w == [0xff, 0xc0] || w == [0xff, 0xc2]).unwrap();
+    // marker (2), length (2), precision (1), then height and width, big endian.
+    out.splice(at + 5..at + 9, (size.1 as u16).to_be_bytes().into_iter().chain((size.0 as u16).to_be_bytes()));
+    out
+}
+
+fn jpeg_bytes(dir: &Path, name: &str, size: Size, progressive: bool) -> Vec<u8> {
+    let data: Vec<u8> = (0..size.0 * size.1).flat_map(|_| [30, 120, 200]).collect();
+    let path = dir.join(name);
+    let mut e = jpeg_encoder::Encoder::new_file(&path, 90).unwrap();
+    e.set_progressive(progressive);
+    e.encode(&data, size.0 as u16, size.1 as u16, jpeg_encoder::ColorType::Rgb).unwrap();
+    std::fs::read(path).unwrap()
+}
+
+#[test]
+fn a_progressive_jpeg_is_held_to_the_coefficient_budget() {
+    let dir = TempDir::new("decode-progressive");
+    let small = dir.join("small.jpg");
+    std::fs::write(&small, jpeg_bytes(&dir, "src.jpg", (64, 64), true)).unwrap();
+    let (r, got) = frames(&small, &[(32, 32)], 0);
+    assert_eq!((r, got.len()), (Ok(()), 1), "under the budget it decodes");
+    // The header claims 4000 x 4000: 3 components x 16 M coefficients x 2 bytes = 96 MB.
+    let big = dir.join("big.jpg");
+    std::fs::write(&big, claiming(&jpeg_bytes(&dir, "src2.jpg", (64, 64), true), (4000, 4000))).unwrap();
+    let mut called = false;
+    let r = decode(&big, &[(32, 32)], 0, &mut |_, _| {
+        called = true;
+        true
+    });
+    assert_eq!(r, Err(Refused::TooLarge));
+    assert!(!called);
+    // A baseline file of that claimed size is not held to it (it has no coefficient planes).
+    let base = dir.join("base.jpg");
+    std::fs::write(&base, claiming(&jpeg_bytes(&dir, "src3.jpg", (64, 64), false), (4000, 4000))).unwrap();
+    assert_ne!(decode(&base, &[(32, 32)], 0, &mut |_, _| true), Err(Refused::TooLarge));
+}
+
+#[test]
+fn a_jpeg_claiming_a_side_over_the_limit_is_refused() {
+    let dir = TempDir::new("decode-jpeg-side");
+    let path = dir.join("wide.jpg");
+    std::fs::write(&path, claiming(&jpeg_bytes(&dir, "src.jpg", (64, 64), false), (20_000, 8))).unwrap();
+    let mut called = false;
+    let r = decode(&path, &[(32, 32)], 0, &mut |_, _| {
+        called = true;
+        true
+    });
+    assert_eq!(r, Err(Refused::TooLarge));
+    assert!(!called);
+}
+
     body.extend([8, color_type, 0, 0, 0]);
     let mut file = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13];
     file.extend(&body);
