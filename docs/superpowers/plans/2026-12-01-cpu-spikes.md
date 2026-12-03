@@ -287,6 +287,31 @@ Also an input from Lot 2's review (2026-12-01): after an unplug, HEADLESS-1 move
   decision is back with the owner (options in the audit). Pending: pc-simu rerun of both CPU suites
   and the memory suite, then `X230T_FACTOR` = 3 and the Lot 6 measurements section.
 
+  **Owner's calls, 2026-12-03 evening:** the Super+X first open goes into `KNOWN_SPIKES` with that
+  decision written next to it (once per session, nothing visible; the reopen is under the line). A
+  `LauncherConfig` cache by mtime was tried and dropped: on the X230t the open moved from 32.1-37.4 to
+  26.7-35.8 ms total and 7.0-8.4 to 7.1-15.2 ms burst, within noise, for ~21 KB resident filled at start.
+
+  **Final review (of `main..08d3961a`) fixed the same evening**, reviewed again (no Critical, no
+  Important): kept-keyboard texts (`08d3961a`, `ce246146`); the two headless crash tests release
+  through a popup's close (`6daa0c8a`, `933b02bc`); a half-typed dead key is reset at the next open
+  (`acee8cbc`, `2e7fc708`); the nothing-measured guard per half (`07a05f17`); `CPU_PERF` own-process
+  hang (`ca462374`); the keyboard capability pre-check (`bc4fa6a5`); the hotplug memory test renamed
+  plug/unplug only (`f84d1332`) and a `Pss_Anon` bound on the apply path (`f699c49a`; the earlier
+  ~100 KB growth not reproduced in anonymous memory, the unplug-side apply not covered); docs
+  (`c9649398`, `adabae17`). Measured on the P16 and the X230t only.
+
+  **Next session (pc-simu back):**
+  1. pc-simu, own remote worktree, `flock -o`: both CPU suites and the memory suite, three runs;
+     rerun a single failure alone three times. Confirms `displays_pss_after_applied_plugs` there.
+  2. `X230T_FACTOR` = 3, `SPIKE` 5 ms, the Super+X open in `KNOWN_SPIKES` with the owner's decision;
+     any other pc-simu burst over 5 ms goes to the owner. Lot 6 section in `docs/measurements.md`
+     (per-gesture table from the X230t runs of 2026-12-03, pc-simu figures rerun) and the stale
+     reference table (start budget 29 vs 25, `KNOWN_SPIKES`, the Super+X reopen row).
+  3. Tick Task 19 and Lot 6, commit `test(cpu): the X230t factor measured`, one reviewer on it.
+  4. Merge: `main` moved on since a3a15b39 (bar-styles, themes, install docs): merge `main` into
+     the branch or rebase, on the owner's go, then merge on the owner's go.
+
 ### Task 19: Measure the factor
 
 - [ ] On the X230t (its own clone, built from the P16 with `--target-host` if needed, no session touched): the daemon's CPU suite once, three runs. Ratio per gesture = X230t median / pc-simu median; record per gesture in `docs/measurements.md`.
