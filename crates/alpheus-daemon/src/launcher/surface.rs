@@ -291,8 +291,7 @@ impl Drop for OpenLauncher {
     fn drop(&mut self) {
         // The client watch; scrims, box and pool follow as fields (viewports
         // before their surfaces, see Scrim's Drop). The keyboard is the App's
-        // (shared with the popups): launcher_close keeps it bound, a popup's
-        // close or a launcher panic releases it.
+        // (shared with the popups, kept bound by launcher_close).
         if let Some((handle, token)) = self.client_watch.take() {
             handle.remove(token);
         }
