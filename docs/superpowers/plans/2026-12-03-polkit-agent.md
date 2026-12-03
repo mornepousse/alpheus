@@ -626,16 +626,16 @@ Agent's calls (technical, or left to the builder by the spec):
 
 **Interfaces:** Consumes `support/polkit.rs` (T12), `common::Sway` for the prompt's figures. Release only (`require_release`, as `launch_memory.rs`).
 
-- [ ] **Step 1: tests** (`#[ignore]`):
+- [x] **Step 1: tests** (`#[ignore]`):
   `resident_at_rest_is_small_and_asleep`: agent registered, 1 s settle, then `Anonymous:` of
   `/proc/<pid>/smaps_rollup` ≤ **2048 KB**, `Pss:` ≤ **5120 KB**, `Threads:` = 1, and over 10 s
   `voluntary_ctxt_switches` + `nonvoluntary_ctxt_switches` and `utime+stime` (stat fields 14–15) unchanged;
   `resident_memory_after_a_prompt_equals_before`: anonymous before, one request answered by a fake prompt (`exit 0`), anonymous after − before ≤ **64 KB**;
   `prompt_peak_is_recorded`: the real prompt on the headless sway, `Pss:` and `VmHWM:` sampled every 10 ms
   until Esc; bound = about twice the highest of three runs, rounded up to the MB (the `launch_memory.rs` rule), figures in `docs/measurements.md`.
-- [ ] **Step 2:** `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test polkit_memory -- --ignored --test-threads=1` → PASS; a PSS failure is rerun alone three times with `--exact` before it counts.
-- [ ] **Step 3:** mutate (a `std::thread::spawn` idle thread in the resident) → the at-rest test fails; restore.
-- [ ] **Step 4:** commit `test(polkit): the resident's memory at rest and after a prompt`, then `docs(measurements): the polkit agent's figures`.
+- [x] **Step 2:** `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test polkit_memory -- --ignored --test-threads=1` → PASS; a PSS failure is rerun alone three times with `--exact` before it counts.
+- [x] **Step 3:** mutate (a `std::thread::spawn` idle thread in the resident) → the at-rest test fails; restore.
+- [x] **Step 4:** commit `test(polkit): the resident's memory at rest and after a prompt`, then `docs(measurements): the polkit agent's figures`.
 
 ### Task 16: delivery and documentation
 
@@ -675,12 +675,12 @@ Agent's calls (technical, or left to the builder by the spec):
   enable `alpheus-polkit.service` under `graphical-session.target`); never applied from here.
 - Feature page per `docs/STYLE.md`: what, use, construction (two processes), the rules its tests enforce, cost (T15's figures).
 
-- [ ] **Step 1:** `nix build .#alpheus-polkit` → `result/bin/alpheus-polkit`, `result/bin/alpheus-polkit-prompt`,
+- [x] **Step 1:** `nix build .#alpheus-polkit` → `result/bin/alpheus-polkit`, `result/bin/alpheus-polkit-prompt`,
   `result/share/systemd/user/alpheus-polkit.service` with the store path in `ExecStart`.
-- [ ] **Step 2:** `bash .github/release/linux-packages.sh 0.0.0 target/release "$(mktemp -d)"` after
+- [x] **Step 2:** `bash .github/release/linux-packages.sh 0.0.0 target/release "$(mktemp -d)"` after
   `cargo build --release --workspace` (on pc-simu if heavy) → `dpkg-deb --contents` lists both binaries and the unit; no `postinst`.
-- [ ] **Step 3:** `nix flake check` green; `nix develop -c cargo clippy --workspace --all-targets -- -D warnings`; `cargo fmt --all --check` on touched files.
-- [ ] **Step 4:** commits, one each: `build(polkit): the agent's package and user unit`,
+- [x] **Step 3:** `nix flake check` green; `nix develop -c cargo clippy --workspace --all-targets -- -D warnings`; `cargo fmt --all --check` on touched files.
+- [x] **Step 4:** commits, one each: `build(polkit): the agent's package and user unit`,
   `ci(release): the polkit agent in the tarball, the .deb and the .rpm`,
   `docs(polkit): the feature page, the README section and the owner's wiring note`.
 

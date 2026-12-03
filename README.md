@@ -84,6 +84,7 @@ terminal program the daemon runs in its own managed terminal window).
 - [**Themes and bar styles**](docs/features/themes.md): fifteen presets or your wallpaper, light and dark, 23 bar styles.
 - [**Shield mode**](docs/features/shield.md): a public-network security mode, shown and switched by alpheus.
 - [**Event hooks**](docs/features/hooks.md): a command of your own when something changes.
+- [**The polkit agent**](docs/features/polkit.md): a resident of under 1.2 MB and a card drawn in the theme, off until you enable its unit.
 - [Clipboard history](docs/features/clipboard.md) (off unless enabled) and a [quick notepad](docs/features/notes.md).
 
 Every key of every configuration file is in [`docs/configuration.md`](docs/configuration.md); the command
@@ -105,6 +106,20 @@ alpheus --tab sound                                    # the control center, on 
 Build and runtime dependencies, a flake input, and key binds for Hyprland, Sway, niri and Mango:
 [`docs/install.md`](docs/install.md). Everything is optional, under `$XDG_CONFIG_HOME/alpheus/`
 (`~/.config/alpheus/` by default).
+
+## The polkit agent
+
+`alpheus-polkit` is an authentication agent for polkit: a resident of about 1 MB (one thread, no
+wake-up at rest) and `alpheus-polkit-prompt`, which draws the card and exits.
+The packages install its unit and never enable it, because polkit accepts one agent per session:
+stop the one you run now, then enable this one.
+
+```sh
+systemctl --user disable --now <your current agent's unit>
+systemctl --user enable --now alpheus-polkit.service
+```
+
+[The feature page](docs/features/polkit.md) has the rest.
 
 ## Configure
 
