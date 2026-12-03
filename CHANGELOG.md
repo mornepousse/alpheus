@@ -6,6 +6,17 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## [Unreleased]
+
+### Added
+
+- **`alpheus-lock`, a lock screen.** A separate program that locks through `ext-session-lock-v1`,
+  covers every output in the theme's colour with the time, the date and a password field, and
+  checks PAM in a child forked before any thread. On the X230t's headless harness, back to back
+  with hyprlock: 5.3 MB of PSS against 112.6 MB, 13.7 ms of CPU to lock against 204.5 ms, 808 ms
+  to lock against 2 213 ms, 0 wake-ups idle, 260 KB per extra output. Not wired into anything yet.
+  [Page](docs/features/lock.md), [audit](docs/superpowers/audits/2026-12-03-lock-screen.md).
+
 ## [0.4.1] - 2026-12-03
 
 ### Changed

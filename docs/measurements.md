@@ -1099,3 +1099,26 @@ A bug of Task 20's test, found here: `crates/alpheus/tests/memory.rs` starts the
 
 The surface box's first run failed for a missing `alpheus-surface` release build on the base (the test refuses a
 stale binary): built, then three runs (8 997 / 8 975 / 8 997 KB at open). Nothing was left unrun.
+
+## The lock screen (`alpheus-lock`, 2026-12-03)
+
+The lock screen is a separate program, measured back to back with hyprlock on the same headless sway
+harness, one 1280x720 output, release build, three rounds alternating, medians, on the X230t (no GPU:
+hyprlock renders in software there). Lock at `d2308d8d`, hyprlock through
+`outside::hyprlock_lock_and_unlock` at `a27d60d2`. Full table, per-round values and caveats in
+[the audit](superpowers/audits/2026-12-03-lock-screen.md).
+
+| Measure | alpheus-lock | hyprlock |
+|---|---|---|
+| PSS locked, 1 output (KB) | 5 327 | 112 631 |
+| PSS locked, 3 outputs, with the authentication children (KB) | 5 843 | not measured |
+| PSS per extra output (KB) | 260 | not measured |
+| CPU to lock (ms) | 13.7 | 204.5 |
+| Time to lock (ms) | 808 | 2 213 |
+| CPU locked, per 2 s after locking (ms) | 2.5 | 1 928.4 |
+| Wake-ups idle, 40 s between minute ticks | 0 (0 ns of CPU) | not measured |
+| 20 wrong attempts, anonymous growth (KB) | +4 | not measured |
+| CPU of the unlock (ms) | 33.7 | 740.2 |
+
+The lock's unlock time is not comparable with hyprlock's (its clock starts after the typing), so only
+the CPU is compared. The acceptance bounds are the tests of `crates/alpheus-lock/tests/memory.rs`.
