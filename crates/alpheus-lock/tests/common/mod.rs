@@ -150,6 +150,26 @@ impl Locker {
         pss_kb(self.pid())
     }
 
+    /// The authentication children that really are this locker's children: the only other PIDs a
+    /// measure ever reads (a stale or garbled log line reads nothing).
+    fn own_children(&self) -> Vec<i32> {
+        let me = self.pid();
+        self.children()
+            .into_iter()
+            .filter(|c| *c > 1 && parent_of(&fs::read_to_string(format!("/proc/{c}/stat")).unwrap_or_default()) == Some(me))
+            .collect()
+    }
+
+    /// PSS in KB of the locker plus its authentication children (spec Acceptance 1).
+    pub fn pss_total_kb(&self) -> u64 {
+        self.pss_kb() + self.own_children().into_iter().map(pss_kb).sum::<u64>()
+    }
+
+    /// CPU time in ns of the locker's and its children's live threads (`schedstat` field 1).
+    pub fn runtime_ns(&self) -> u64 {
+        std::iter::once(self.pid()).chain(self.own_children()).map(runtime_ns_of).sum()
+    }
+
     /// Voluntary context switches of every thread (world-readable even when hardened).
     pub fn wakeups(&self) -> u64 {
         thread_sum(self.pid(), |status, _| switches(status))
@@ -171,6 +191,16 @@ pub fn pss_kb(pid: i32) -> u64 {
     let t =
         fs::read_to_string(format!("/proc/{pid}/smaps_rollup")).expect("smaps_rollup: is the locker dumpable (LockerOptions::dumpable)?");
     t.lines().find_map(|l| l.strip_prefix("Pss:")).and_then(|v| v.split_whitespace().next()).and_then(|v| v.parse().ok()).unwrap()
+}
+
+fn runtime_ns_of(pid: i32) -> u64 {
+    fs::read_dir(format!("/proc/{pid}/task"))
+        .map(|d| {
+            d.flatten()
+                .filter_map(|t| fs::read_to_string(t.path().join("schedstat")).ok()?.split_whitespace().next()?.parse::<u64>().ok())
+                .sum()
+        })
+        .unwrap_or(0)
 }
 
 fn thread_sum(pid: i32, f: impl Fn(&str, &str) -> u64) -> u64 {
