@@ -47,11 +47,14 @@ impl App {
         Placement::for_output(self.bar.style, self.bar.config.height, width)
     }
 
-    /// Re-places every bar for the bar's current `style`. Called after
-    /// a theme reload. A bar whose `Placement` changes (a switch to or from floating) gets
-    /// its new margin, size, exclusive zone and input region, and paints again only on the
-    /// compositor's configure (its size always changes, so that configure always comes). A no-op for
-    /// a bar already placed right, so it can be called on every reload.
+    /// Re-places every bar for the bar's current `style` and its output's size. Called after a
+    /// theme reload and when an output's size arrives or changes. A bar whose `Placement` changes
+    /// (a switch of shape, or `tab` on an output that turns out narrow) gets its new margin, size,
+    /// exclusive zone and input region, and paints again only on the compositor's configure. A
+    /// placement of the same surface height (only the margins differ) holds the bar until the
+    /// first configure of any height (`placed_from`); the bar never freezes for an echo that
+    /// does not come, since the second configure ends the hold whatever it says. A no-op for a bar
+    /// already placed right, so it can be called on every reload.
     ///
     /// A popup (menu, tooltip, calendar) is anchored to its bar's surface at the old
     /// size; it is closed before that bar moves, never left hanging from a stale geometry. The
@@ -68,9 +71,9 @@ impl App {
             apply_placement(compositor, &s.layer, &wanted);
             s.placed_from = placed_from(s.placement.surface_height, wanted.surface_height);
             s.placement = wanted;
-            // Assumption: a configure always follows this change. The surface's size changes with
-            // the placement (floating's margin and shadow), and a compositor answers a size change
-            // with a configure; until then `placing` holds the bar's paint.
+            // Assumption: a configure follows this change: the compositor answers a new margin
+            // or size with one (the headless tests pin it on sway); until then `placing` holds
+            // the bar's paint.
             s.placing = true;
             s.answered = 0;
             s.last = None;
@@ -79,7 +82,7 @@ impl App {
     }
 
     /// A reload changed the bar's shape.
-    /// - To or from `floating`, every bar is re-placed first (`apply_bar_placement`): margin,
+    /// - When the shape changed, every bar is re-placed first (`apply_bar_placement`): margin,
     ///   size, exclusive zone, input region, an open popup on a moved bar closed; each moved bar
     ///   holds its paint until its configure (`Surface.placing`).
     /// - Then every surface is repainted once: the bars that may paint, an open popup, the

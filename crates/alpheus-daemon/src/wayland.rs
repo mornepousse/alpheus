@@ -1132,6 +1132,11 @@ impl OutputHandler for App {
     }
 
     fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, output: wl_output::WlOutput) {
+        // The size may have arrived or changed: `tab`'s inset depends on it. First, so the draw
+        // below never paints at the old placement's size.
+        if self.surfaces.iter().any(|s| s.output == output && s.placement != self.bar_placement(&output)) {
+            self.apply_bar_placement();
+        }
         // Name announced or changed afterwards: the shown workspaces depend on it.
         let name = self.outputs.info(&output).and_then(|i| i.name);
         if let Some(i) = self.surfaces.iter().position(|s| s.output == output)
@@ -1141,11 +1146,6 @@ impl OutputHandler for App {
             self.surfaces[i].last = None;
             self.draw(i);
             self.hover_module_moved();
-        }
-        // The output's size may have arrived or changed: `tab`'s inset depends on it (a no-op
-        // for a bar already placed right).
-        if self.surfaces.iter().any(|s| s.output == output && s.placement != self.bar_placement(&output)) {
-            self.apply_bar_placement();
         }
     }
 
