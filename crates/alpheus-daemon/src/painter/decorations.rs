@@ -25,12 +25,12 @@
 
 use super::Background;
 use super::blocks::{
-    MAX_BLOCKS, OnBlock, Px, block_fill, block_x, fill_px, fitted_radius, in_state, island_radius, island_y, on_fill, opaque, over,
+    MAX_INKS, OnBlock, Px, block_fill, block_x, fill_px, fitted_radius, in_state, island_radius, island_y, on_fill, opaque, over,
     round_block,
 };
 use super::surfaces::tint;
 use crate::background::cell_edge;
-use crate::grid::{Cell, Group, Tint};
+use crate::grid::{Cell, Group, Hue, Tint};
 use alpheus_common::theme::settings::Decoration;
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::masks::{CornerMask, MaskCache};
@@ -117,6 +117,24 @@ fn icon_col(cells: &[Cell], g: &Group) -> Option<(u16, Cell)> {
     is_icon(c.ch).then_some((g.start + i as u16, *c))
 }
 
+/// Every icon cell of `g`, in order: the cells that hold an icon (the first cell of a glyph).
+fn icon_cells<'a>(cells: &'a [Cell], g: &Group) -> impl Iterator<Item = (u16, Cell)> + 'a {
+    let range = cells.get(usize::from(g.start)..usize::from(g.end).min(cells.len())).unwrap_or(&[]);
+    let start = g.start;
+    range.iter().enumerate().filter(|(_, c)| is_icon(c.ch)).map(move |(i, c)| (start + i as u16, *c))
+}
+
+/// A dot's colour: an icon in a state keeps its colour (states win over hues), one inked in a hue
+/// of its own keeps that hue, any other takes its group's.
+fn dot_ink(roles: &Roles, c: Cell, group_hue: Hue) -> Rgb {
+    let tint = match c.style.fg {
+        t @ Tint::Hue(_) => t,
+        t if in_state(c.style) => t,
+        _ => Tint::Hue(group_hue),
+    };
+    super::color(roles, roles.bar_bg, tint)
+}
+
 /// A chip's square: the group's hue, `accent` without one.
 fn square(roles: &Roles, g: &Group) -> Rgb {
     g.hue.map_or(roles.accent, |h| super::color(roles, roles.bar_bg, Tint::Hue(h)))
@@ -124,20 +142,33 @@ fn square(roles: &Roles, g: &Group) -> Rgb {
 
 /// What the text pass changes in the icon cells: under chips, the glyph on its square (its
 /// `on_fill`); under dots, the glyph hidden; none elsewhere. On the stack, one entry per group at most.
-pub(crate) fn icon_inks(cells: &[Cell], roles: &Roles, bg: &Background) -> ([OnBlock; MAX_BLOCKS], usize) {
-    let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim, hidden: false }; MAX_BLOCKS];
+pub(crate) fn icon_inks(cells: &[Cell], roles: &Roles, bg: &Background) -> ([OnBlock; MAX_INKS], usize) {
+    let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim, hidden: false }; MAX_INKS];
     let mut n = 0;
     let decoration = bg.style.parts().decoration;
     if matches!(decoration, Decoration::Chips | Decoration::Dots) {
         for g in bg.groups {
-            let Some((col, c)) = icon_col(cells, g) else { continue };
-            let dots = decoration == Decoration::Dots;
-            // Chips: a state's icon keeps its colour on the chip. Dots: only a hued group has one.
-            if n == MAX_BLOCKS || (dots && g.hue.is_none()) || (!dots && in_state(c.style)) {
+            if decoration == Decoration::Dots {
+                // Every icon of a hued group; a group with no hue keeps its glyphs.
+                if g.hue.is_none() {
+                    continue;
+                }
+                for (col, _) in icon_cells(cells, g) {
+                    if n == MAX_INKS {
+                        break;
+                    }
+                    on[n] = OnBlock { start: col, end: col + 1, ink: roles.fg, muted: roles.fg, hidden: true };
+                    n += 1;
+                }
                 continue;
             }
-            let ink = if dots { roles.fg } else { on_fill(roles, square(roles, g)) };
-            on[n] = OnBlock { start: col, end: col + 1, ink, muted: ink, hidden: dots };
+            let Some((col, c)) = icon_col(cells, g) else { continue };
+            // Chips: a state's icon keeps its colour on the chip.
+            if n == MAX_INKS || in_state(c.style) {
+                continue;
+            }
+            let ink = on_fill(roles, square(roles, g));
+            on[n] = OnBlock { start: col, end: col + 1, ink, muted: ink, hidden: false };
             n += 1;
         }
     }
@@ -245,24 +276,24 @@ fn dots(
     let r = mask.radius;
     for g in bg.groups {
         let Some(h) = g.hue else { continue };
-        let Some((col, c)) = icon_col(cells, g) else { continue };
-        let Some((a, b)) = cell(i32::from(col), width, advance) else { continue };
-        let ink =
-            if in_state(c.style) { super::color(roles, roles.bar_bg, c.style.fg) } else { super::color(roles, roles.bar_bg, Tint::Hue(h)) };
-        let (x0, y0) = ((a + b) / 2 - r.min((a + b) / 2), (band / 2).saturating_sub(r));
-        for cy in 0..r {
-            for cx in 0..r {
-                let cover = mask.outer_at(cx, cy);
-                for (xx, yy) in [
-                    (x0 + cx, y0 + cy),
-                    (x0 + 2 * r - 1 - cx, y0 + cy),
-                    (x0 + cx, y0 + 2 * r - 1 - cy),
-                    (x0 + 2 * r - 1 - cx, y0 + 2 * r - 1 - cy),
-                ] {
-                    let o = (yy as usize * width as usize + xx as usize) * 4;
-                    let Some(d) = (xx < width && yy < band).then(|| px.get_mut(o..o + 4)).flatten() else { continue };
-                    let lit = over(opaque(ink), [d[0], d[1], d[2], d[3]], cover);
-                    d.copy_from_slice(&lit);
+        for (col, c) in icon_cells(cells, g) {
+            let Some((a, b)) = cell(i32::from(col), width, advance) else { continue };
+            let ink = dot_ink(roles, c, h);
+            let (x0, y0) = ((a + b) / 2 - r.min((a + b) / 2), (band / 2).saturating_sub(r));
+            for cy in 0..r {
+                for cx in 0..r {
+                    let cover = mask.outer_at(cx, cy);
+                    for (xx, yy) in [
+                        (x0 + cx, y0 + cy),
+                        (x0 + 2 * r - 1 - cx, y0 + cy),
+                        (x0 + cx, y0 + 2 * r - 1 - cy),
+                        (x0 + 2 * r - 1 - cx, y0 + 2 * r - 1 - cy),
+                    ] {
+                        let o = (yy as usize * width as usize + xx as usize) * 4;
+                        let Some(d) = (xx < width && yy < band).then(|| px.get_mut(o..o + 4)).flatten() else { continue };
+                        let lit = over(opaque(ink), [d[0], d[1], d[2], d[3]], cover);
+                        d.copy_from_slice(&lit);
+                    }
                 }
             }
         }

@@ -348,6 +348,30 @@ fn dots_replace_the_icon() {
     }
 }
 
+/// A group of three hued modules (the resources': RAM, CPU, temperature) gets three discs, each in
+/// its icon's own hue, and none of the glyphs is drawn.
+#[test]
+fn every_module_icon_becomes_a_dot() {
+    let roles = Roles::default();
+    let hues = [Hue::Blue, Hue::Green, Hue::Red];
+    let mut grid = Grid::empty(COLUMNS);
+    for (i, h) in hues.into_iter().enumerate() {
+        grid.write(7 + i as u16, COLUMNS, "\u{f0349}", Style::hue(h));
+    }
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = dots(&mut p, &grid, &roles, scale);
+        let y = DEFAULT_HEIGHT * s.e / 2;
+        let inks: Vec<Rgb> = hues.iter().map(|h| color(&roles, roles.bar_bg, Tint::Hue(*h))).collect();
+        assert!(inks[0] != inks[1] && inks[1] != inks[2] && inks[0] != inks[2], "the check bites only with three colours");
+        for (i, ink) in inks.iter().enumerate() {
+            let col = 7 + i as u16;
+            assert_eq!(s.at(s.mid(col), y), opaque_px(*ink), "scale {scale}: disc {i}'s centre in its own hue");
+            assert_eq!(ink_beyond(&s, col, 4 * s.e, roles.bar_bg), 0, "scale {scale}: icon {i}'s glyph is not drawn");
+        }
+    }
+}
+
 /// An icon in a state (warn): its dot is the state's colour, not the hue.
 #[test]
 fn a_warn_state_colours_the_dot() {

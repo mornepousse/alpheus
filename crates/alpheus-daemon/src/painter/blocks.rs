@@ -23,6 +23,8 @@ pub(crate) const CLEAR: Px = [0, 0, 0, 0];
 /// The inks `pill_inks` keeps, on the stack: one per block. A block holds at least one module and
 /// bar.toml rejects a duplicate module, so a bar never has more blocks than modules.
 pub(crate) const MAX_BLOCKS: usize = ModuleId::ALL.len();
+/// Icons the text pass may restyle (dots hide every icon of a group; a group holds a handful).
+pub(crate) const MAX_INKS: usize = 4 * MAX_BLOCKS;
 
 /// Logical px cap of an island's corner radius.
 const ISLAND_RADIUS_CAP: u32 = 8;
@@ -139,8 +141,8 @@ pub(crate) fn in_state(s: Style) -> bool {
 
 /// The pills ink of every hued block, on the stack (no allocation per frame); none when pills does
 /// not apply, so the text pass is then exactly today's.
-pub(crate) fn pill_inks(roles: &Roles, bg: &Background) -> ([OnBlock; MAX_BLOCKS], usize) {
-    let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim, hidden: false }; MAX_BLOCKS];
+pub(crate) fn pill_inks(roles: &Roles, bg: &Background) -> ([OnBlock; MAX_INKS], usize) {
+    let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim, hidden: false }; MAX_INKS];
     let mut n = 0;
     if pills(bg) || round_caps(bg) {
         for g in bg.groups {
