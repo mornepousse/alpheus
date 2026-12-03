@@ -1,6 +1,6 @@
 //! The pieces every overlay surface (the launcher's box, the notepad's, the control center's) is made of:
 //! the output's cell grid, the redraw and configure decisions, the pool's size, the box's size and
-//! hit test in cells, and the transparent scrim that catches a click outside.
+//! hit test in cells, and the scrim: transparent to catch a click outside, or dimming the output.
 //!
 //! All pure but `Scrim`, which owns a layer surface and a viewport; what drives them (the
 //! surface's own state, the event loop) stays in each program.
@@ -124,19 +124,48 @@ where
     seats.get_keyboard_with_repeat(qh, seat, None, handle, repeat)
 }
 
-/// A transparent 1×1 surface covering one output (outside the bar's
-/// exclusive zone): a press on it is a click outside the box.
+/// What a scrim is painted with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScrimFill {
+    /// Fully transparent, beside the bar: only catches a click outside the box.
+    Clear,
+    /// Black at 40 %, over the bar: the prompt that must have the whole screen's attention.
+    Dim,
+}
+
+/// The dim: black at 40 %, premultiplied BGRA (owner's choice, 2026-12-03).
+pub const DIM_PIXEL: [u8; 4] = [0, 0, 0, 102];
+
+/// The scrim's one pixel.
+pub fn scrim_pixel(fill: ScrimFill) -> [u8; 4] {
+    match fill {
+        ScrimFill::Clear => [0; 4],
+        ScrimFill::Dim => DIM_PIXEL,
+    }
+}
+
+/// The scrim's exclusive zone: 0 places a clear one beside the bar, -1 stretches a dim one over it.
+pub fn scrim_exclusive_zone(fill: ScrimFill) -> i32 {
+    match fill {
+        ScrimFill::Clear => 0,
+        ScrimFill::Dim => -1,
+    }
+}
+
+/// A 1×1 surface covering one output, transparent (outside the bar's exclusive zone: a press on it
+/// is a click outside the box) or dimming (over the bar).
 pub struct Scrim {
     pub output: wl_output::WlOutput,
     pub layer: LayerSurface,
     pub viewport: WpViewport,
     pub buffer: Option<Buffer>,
+    pub fill: ScrimFill,
 }
 
 impl Scrim {
-    /// One output's scrim under `namespace`: a layer surface over the whole output (beside the bar's
-    /// exclusive zone, never over it) taking no keyboard, a viewport to scale its 1×1 buffer to the
-    /// output. None without `wp_viewporter`.
+    /// One output's transparent scrim under `namespace`: a layer surface over the whole output (beside
+    /// the bar's exclusive zone, never over it) taking no keyboard, a viewport to scale its 1×1 buffer
+    /// to the output. None without `wp_viewporter`.
     pub fn new<D>(
         compositor: &CompositorState,
         layers: &LayerShell,
@@ -151,25 +180,43 @@ impl Scrim {
             + Dispatch<ZwlrLayerSurfaceV1, LayerSurfaceData>
             + 'static,
     {
+        Self::with(compositor, layers, viewporter, output, qh, namespace, ScrimFill::Clear)
+    }
+
+    /// `new` with the fill chosen: `Dim` covers the bar too.
+    pub fn with<D>(
+        compositor: &CompositorState,
+        layers: &LayerShell,
+        viewporter: Option<&WpViewporter>,
+        output: wl_output::WlOutput,
+        qh: &QueueHandle<D>,
+        namespace: &'static str,
+        fill: ScrimFill,
+    ) -> Option<Scrim>
+    where
+        D: Dispatch<wl_surface::WlSurface, SurfaceData<()>>
+            + Dispatch<WpViewport, ()>
+            + Dispatch<ZwlrLayerSurfaceV1, LayerSurfaceData>
+            + 'static,
+    {
         let viewporter = viewporter?;
         let surface = compositor.create_surface(qh);
         let layer = layers.create_layer_surface(qh, surface, scrim_layer(), Some(namespace), Some(&output));
         layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
-        // 0: placed beside the bar's exclusive zone, never over the bar.
-        layer.set_exclusive_zone(0);
+        layer.set_exclusive_zone(scrim_exclusive_zone(fill));
         layer.set_keyboard_interactivity(KeyboardInteractivity::None);
         layer.set_size(0, 0);
         let viewport = viewporter.get_viewport(layer.wl_surface(), qh, ());
         layer.commit();
-        Some(Scrim { output, layer, viewport, buffer: None })
+        Some(Scrim { output, layer, viewport, buffer: None, fill })
     }
 
-    /// Attaches the 1×1 transparent buffer (once) and scales it to `size`; the buffer's failure is the
+    /// Attaches the 1×1 buffer of the scrim's fill (once) and scales it to `size`; the buffer's failure is the
     /// caller's to log.
     pub fn show(&mut self, pool: &mut SlotPool, (w, h): (u32, u32)) -> Result<(), CreateBufferError> {
         if self.buffer.is_none() {
             let (buffer, canvas) = pool.create_buffer(1, 1, 4, wl_shm::Format::Argb8888)?;
-            canvas.fill(0);
+            canvas[..4].copy_from_slice(&scrim_pixel(self.fill));
             self.buffer = Some(buffer);
         }
         self.viewport.set_destination(w.max(1) as i32, h.max(1) as i32);
