@@ -6,6 +6,10 @@
 //! Not the locker: a protocol client of its own, on the isolated headless sway only. It stays as
 //! the regression check of the compositor's behaviour. Needs headless sway and grim (`nix develop`):
 //! `cargo test -p alpheus-daemon --test session_lock_viewport -- --include-ignored`.
+//!
+//! Opt-in override for a nested or throwaway compositor: `ALPHEUS_PROBE_WAYLAND_SOCKET` (an absolute
+//! socket path) and, to check the colours, `ALPHEUS_PROBE_OUTPUT` (its output's name). The probe
+//! then starts no sway and kills nothing, and refuses the process's own session socket.
 
 mod common;
 
@@ -25,6 +29,8 @@ use smithay_client_toolkit::shm::{Shm, ShmHandler};
 use smithay_client_toolkit::subcompositor::SubcompositorState;
 use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
 use std::os::unix::net::UnixStream;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 const DELAY: Duration = Duration::from_secs(10);
@@ -179,14 +185,29 @@ fn pump(queue: &mut EventQueue<Probe>, probe: &mut Probe, done: impl Fn(&Probe) 
 #[test]
 #[ignore = "headless sway and grim (nix develop)"]
 fn a_viewport_sized_lock_surface_is_accepted() {
-    let sway = Sway::start("lock-viewport", 1);
-    for global in ["ext_session_lock_manager_v1", "wp_viewporter"] {
-        if !sway.offers(global) {
-            common::skip("a_viewport_sized_lock_surface_is_accepted", &format!("sway does not offer {global}"));
-            return;
+    // Opt-in: an absolute socket path of a nested or throwaway compositor, never a display name
+    // and never a fallback to WAYLAND_DISPLAY. Unset: the disposable headless sway.
+    let external = std::env::var_os(EXTERNAL_SOCKET).map(PathBuf::from);
+    let sway = match &external {
+        Some(path) => {
+            refuse_the_live_session(path);
+            None
+        }
+        None => Some(Sway::start("lock-viewport", 1)),
+    };
+    if let Some(sway) = &sway {
+        for global in ["ext_session_lock_manager_v1", "wp_viewporter"] {
+            if !sway.offers(global) {
+                common::skip("a_viewport_sized_lock_surface_is_accepted", &format!("sway does not offer {global}"));
+                return;
+            }
         }
     }
-    let stream = UnixStream::connect(sway.runtime.join(&sway.wayland)).unwrap();
+    let socket = external.clone().unwrap_or_else(|| {
+        let sway = sway.as_ref().unwrap();
+        sway.runtime.join(&sway.wayland)
+    });
+    let stream = UnixStream::connect(&socket).unwrap();
     let connection = Connection::from_socket(stream).unwrap();
     let (globals, mut queue) = registry_queue_init::<Probe>(&connection).unwrap();
     let qh = queue.handle();
@@ -225,14 +246,35 @@ fn a_viewport_sized_lock_surface_is_accepted() {
     queue.roundtrip(&mut probe).expect("protocol error after the commit");
 
     let (cw, ch) = CONTENT_SIZE;
-    assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(0, 0) == Some(MARKER_RGB)), "the background's top-left is not the marker");
-    let shot = sway.screenshot("HEADLESS-1").expect("grim");
+    let output_name = match &sway {
+        Some(_) => Some("HEADLESS-1".to_string()),
+        None => std::env::var(EXTERNAL_OUTPUT).ok(),
+    };
+    let Some(output_name) = output_name else {
+        common::skip("a_viewport_sized_lock_surface_is_accepted", "colours skipped: ALPHEUS_PROBE_OUTPUT is not set");
+        return finish(probe, queue, lock, lock_state, &connection);
+    };
+    let grab = || match &sway {
+        Some(sway) => sway.screenshot(&output_name),
+        None => grim(&socket, &output_name),
+    };
+    let t = Instant::now();
+    while grab().is_none_or(|s| s.at(0, 0) != Some(MARKER_RGB)) {
+        assert!(t.elapsed() < DELAY, "the background's top-left is not the marker");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let shot = grab().expect("grim");
     assert_eq!((shot.width, shot.height), (w, h));
     assert_eq!(shot.at(w - 1, h - 1), Some(MARKER_RGB), "the background does not reach the bottom-right");
     assert_eq!(shot.at(w / 2, h / 2), Some(CONTENT_RGB), "the content is not at the centre");
     assert_eq!(shot.at((w - cw) / 2 - 1, h / 2), Some(MARKER_RGB), "the content is wider than its buffer");
     assert_eq!(shot.at(w / 2, (h - ch) / 2 - 1), Some(MARKER_RGB), "the content is taller than its buffer");
 
+    finish(probe, queue, lock, lock_state, &connection);
+}
+
+/// Unlocks, round-trips and disconnects.
+fn finish(mut probe: Probe, mut queue: EventQueue<Probe>, lock: SessionLock, lock_state: SessionLockState, connection: &Connection) {
     probe.keep.clear();
     lock.unlock();
     queue.roundtrip(&mut probe).expect("protocol error at unlock");
@@ -240,4 +282,35 @@ fn a_viewport_sized_lock_surface_is_accepted() {
     drop(probe);
     drop(queue);
     connection.flush().unwrap();
+}
+
+/// The override: an absolute socket path of a compositor that is not the session's.
+const EXTERNAL_SOCKET: &str = "ALPHEUS_PROBE_WAYLAND_SOCKET";
+/// With the override, the output to screenshot (`grim -o`); unset, the colours are not checked.
+const EXTERNAL_OUTPUT: &str = "ALPHEUS_PROBE_OUTPUT";
+
+/// Panics when `path` is this process's own session socket (`$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY`),
+/// or is not an absolute path: the probe takes a real session lock and must never reach the live one.
+fn refuse_the_live_session(path: &Path) {
+    assert!(path.is_absolute(), "ALPHEUS_PROBE_WAYLAND_SOCKET must be an absolute socket path");
+    let live =
+        std::env::var_os("XDG_RUNTIME_DIR").zip(std::env::var_os("WAYLAND_DISPLAY")).map(|(dir, display)| PathBuf::from(dir).join(display));
+    if let (Ok(chosen), Some(Ok(live))) = (path.canonicalize(), live.map(|l| l.canonicalize())) {
+        assert!(chosen != live, "refusing to lock the live session");
+    }
+}
+
+/// `output` of the compositor at `socket`, read with grim; `WAYLAND_DISPLAY` is set in grim's own
+/// environment only.
+fn grim(socket: &Path, output: &str) -> Option<common::Ppm> {
+    let out = Command::new("grim")
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+        .env("XDG_RUNTIME_DIR", socket.parent()?)
+        .env("WAYLAND_DISPLAY", socket)
+        .args(["-t", "ppm", "-o", output, "-"])
+        .stderr(Stdio::null())
+        .output()
+        .ok()?;
+    out.status.success().then(|| common::Ppm::parse(&out.stdout)).flatten()
 }
