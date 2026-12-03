@@ -574,7 +574,7 @@ fn every_block_style_preview_at_80_columns_matches_its_snapshot() {
 /// style chips of the three families (a smaller one scrolls the list).
 #[test]
 fn the_theme_tab_fits_an_87_by_30_window() {
-    let (a, _dir) = open("window-87x26", &[("theme.toml", "theme = \"nord\"\nstyle = \"islands\"\n")]);
+    let (a, _dir) = open("window-87x30", &[("theme.toml", "theme = \"nord\"\nstyle = \"islands\"\n")]);
     let (rows, hits) = draw(&a, 87, 30);
     let all = rows.join("\n");
     // Every entry is on screen, with its tags (the wallpaper and the fifteen presets).
