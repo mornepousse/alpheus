@@ -1674,8 +1674,8 @@ Date: 2026-10-05 · Source: guardrail `nothing_resident_while_the_launcher_is_cl
 
 The launcher's close leaves the seat's keyboard bound, so SCTK parses the locale's Compose table once
 and not at every open: about 116 KB resident once a launcher has opened, no wake-up at rest, and
-3 ms less CPU per open after the first on pc-simu (the Super+X burst 7.9 -> 5.0 ms, under the 8 ms
-frame line, about 16 ms on the X230t). A popup's close, a capture, a notes pad, a launcher panic
+3 ms less CPU per open after the first on pc-simu (the Super+X burst 7.9 -> 5.0 ms, at the 5 ms
+line, 7.4 ms on the X230t, under a frame). A popup's close, a capture, a notes pad, a launcher panic
 and a keymap change while closed still release it; a daemon whose launcher never opens binds nothing.
 A dead key left half typed is the one exception at the next open: SCTK never resets its compose state, so the open drops the kept keyboard (`Composing`), and only that open parses the table again.
 The owner chose the CPU over the 116 KB on 2026-12-03.

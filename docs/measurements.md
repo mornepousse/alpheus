@@ -1227,8 +1227,9 @@ pc-simu is still due before the budgets are read again.
 
 Both CPU suites on `a27d60d2`, release, on the P16 (i7-12850HX, 24 threads), isolated harness,
 `flock -o` of the memory lock, `nice -n 19`; another worktree's headless tests ran on the same
-machine at the same time. Six runs of the daemon suite: five passed, one failed once on the Super+X
-reopen (burst 5.1 ms), which then passed three times alone with `--exact` (3.6-4.8 ms), so no
+machine at the same time. Six runs of the daemon suite (three with output captured, then three with
+`--nocapture`, which feed the table): five passed; one captured run failed on the Super+X reopen
+(burst 5.1 ms), which then passed three times alone with `--exact` (3.6-4.8 ms), so no
 regression by the rerun rule. The control center's suite passed six times. Burst and total from
 the three runs with output shown, median then range, in ms.
 
