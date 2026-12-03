@@ -40,7 +40,7 @@
 
 ## Lot progress
 
-- [ ] Lot 1 : the pure core (decode, scheduler, colour key) — Tasks 1-3
+- [x] Lot 1 : the pure core (decode, scheduler, colour key) — Tasks 1-3
 - [ ] Lot 2 : drawing in the daemon, the setter gone — Tasks 4-7
 - [ ] Lot 3 : the suites and the docs — Tasks 8-10
 - [ ] Lot 4 : CPU and the keep-or-drop measurement — Tasks 11-12
