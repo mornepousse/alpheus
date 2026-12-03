@@ -1735,6 +1735,9 @@ pub mod fake_mango;
 #[path = "../support/bluez.rs"]
 pub mod bluez;
 
+#[path = "../support/polkit.rs"]
+pub mod polkit;
+
 #[path = "../support/displays.rs"]
 pub mod displays;
 
