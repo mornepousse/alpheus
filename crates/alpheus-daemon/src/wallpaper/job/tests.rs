@@ -135,6 +135,37 @@ fn a_refresh_is_wanted_while_the_first_set_runs() {
 }
 
 #[test]
+fn a_set_asks_every_size_and_a_refresh_only_the_missing_ones() {
+    let set = Purpose::Set { run_then: true, remember: true };
+    let views = [view(Some((1, 1)), Some(((1, 1), "a.png"))), view(Some((2, 2)), None), view(None, None)];
+    assert_eq!(sizes_to_paint(set, &views, "a.png"), vec![(1, 1), (2, 2)], "the file may have changed");
+    assert_eq!(sizes_to_paint(Purpose::Refresh, &views, "a.png"), vec![(2, 2)]);
+}
+
+#[test]
+fn a_refused_first_set_puts_the_painted_backdrops_back_on_the_colour() {
+    let set = Purpose::Set { run_then: true, remember: true };
+    let views = [view(Some((1, 1)), Some(((1, 1), "a.png"))), view(Some((2, 2)), None)];
+    assert_eq!(stranded(set, false, None, &views), vec![0]);
+    assert!(stranded(set, false, Some("old.png"), &views).is_empty(), "repair paints the old name");
+    assert!(stranded(set, true, None, &views).is_empty(), "it worked");
+    assert!(stranded(Purpose::Refresh, false, None, &views).is_empty());
+}
+
+#[test]
+fn a_start_that_ends_at_once_leaves_the_job_idle() {
+    let mut job = Job::default();
+    let (a, _) = job.ask(set("a.png")).unwrap();
+    assert_eq!(job.ask(refresh("a.png")), None);
+    // A start that failed (no thread, a panic caught): the job ends it, the queued one starts.
+    let (done, next) = job.ended(a);
+    assert_eq!(done, Some(set("a.png")));
+    let (b, _) = next.unwrap();
+    let (_, next) = job.ended(b);
+    assert!(next.is_none() && !job.busy(), "idle again, nothing stuck running");
+}
+
+#[test]
 fn a_refused_set_repairs_the_screens_with_the_name_shown() {
     let purpose = Purpose::Set { run_then: true, remember: true };
     assert_eq!(repair(purpose, false, Some("old.png")), Some(refresh("old.png")));

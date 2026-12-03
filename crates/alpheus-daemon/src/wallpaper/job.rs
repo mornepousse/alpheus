@@ -108,6 +108,15 @@ pub fn missing_sizes(backdrops: &[View], name: &str) -> Vec<Size> {
     sizes
 }
 
+/// The sizes `purpose` asks for: a Set every configured size (the file may have changed under
+/// the name already shown), a Refresh only the sizes that lack `name`.
+pub fn sizes_to_paint(purpose: Purpose, backdrops: &[View], name: &str) -> Vec<Size> {
+    match purpose {
+        Purpose::Set { .. } => missing_sizes(backdrops, ""),
+        Purpose::Refresh => missing_sizes(backdrops, name),
+    }
+}
+
 /// Whether a configured backdrop calls for a Refresh. With a name shown: some size lacks it. With
 /// none yet: while a decode runs or waits (a Refresh queued behind it reads the name at its start
 /// and ends at once when nothing is missing), so an output configured during the first set of a
@@ -125,6 +134,16 @@ pub fn repair(purpose: Purpose, ok: bool, last: Option<&str>) -> Option<Intent> 
     match (purpose, ok, last) {
         (Purpose::Set { .. }, false, Some(name)) => Some(Intent { name: name.into(), purpose: Purpose::Refresh }),
         _ => None,
+    }
+}
+
+/// The backdrops (by index) to put back on the colour after a current Set was refused with no
+/// name ever chosen: a superseded Set may have painted some of them, and `repair` has no name to
+/// paint again.
+pub fn stranded(purpose: Purpose, ok: bool, last: Option<&str>, backdrops: &[View]) -> Vec<usize> {
+    match (purpose, ok, last) {
+        (Purpose::Set { .. }, false, None) => backdrops.iter().enumerate().filter(|(_, v)| v.shown.is_some()).map(|(i, _)| i).collect(),
+        _ => Vec::new(),
     }
 }
 

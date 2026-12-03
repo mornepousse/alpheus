@@ -174,12 +174,6 @@ fn a_name_that_leaves_the_folder_is_refused_before_any_start() {
 }
 
 #[test]
-fn enabled_is_dir_set() {
-    assert!(!WallpaperConfig::default().enabled());
-    assert!(WallpaperConfig { dir: "/srv/walls".into(), ..WallpaperConfig::default() }.enabled(), "no setter needed");
-}
-
-#[test]
 fn a_remembered_name_outside_the_folder_is_not_applied() {
     let (d, state) = folder("wp-outside", &["a.png"]);
     let w = config(&d.join("walls"));

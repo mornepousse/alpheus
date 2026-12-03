@@ -21,7 +21,7 @@
 //! See: docs/features/wallpaper.md, docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md.
 
 use super::decode::{Refused, Size, decode};
-use super::job::{Intent, Job, Purpose, View, after, missing_sizes, refresh_wanted, repair};
+use super::job::{Intent, Job, Purpose, View, after, refresh_wanted, repair, sizes_to_paint, stranded};
 use super::surface::{Backdrop, Frame};
 use super::{MAX_FILES, WallpaperConfig, fill, is_image_name, is_plain_name, list, next_after, parse_color, resolve_dir};
 use crate::launcher::config::{LauncherConfig, config_path};
@@ -256,6 +256,10 @@ impl App {
     /// fails is logged, as a pick's is); an error in fixed words when the feature is off or the
     /// folder holds no image.
     pub(crate) fn wallpaper_verb(&mut self, request: &Request) -> Reply {
+        self.wallpaper_guarded("verb", |app| app.wallpaper_next(request)).unwrap_or_else(|| Reply::Error("wallpaper failed".into()))
+    }
+
+    fn wallpaper_next(&mut self, request: &Request) -> Reply {
         let Request::Wallpaper(_) = request else { return Reply::Done };
         let (config, _) = LauncherConfig::load(&config_path(&paths::config_dir()));
         let w = config.wallpaper;
@@ -300,7 +304,12 @@ impl App {
     /// Starts what the scheduler handed back, and what each start that ends at once hands back.
     fn wallpaper_run(&mut self, mut next: Option<(u64, Intent)>) {
         while let Some((generation, intent)) = next.take() {
-            next = self.wallpaper_spawn(generation, intent);
+            // A panic in the start is caught: the job ends that generation, or it would stay
+            // running for good and every later set would queue behind it.
+            next = match self.wallpaper_guarded("spawn", |app| app.wallpaper_spawn(generation, intent)) {
+                Some(next) => next,
+                None => self.wallpaper.job.ended(generation).1,
+            };
         }
     }
 
@@ -315,7 +324,7 @@ impl App {
                 None => return self.wallpaper.job.ended(generation).1,
             },
         };
-        let sizes = missing_sizes(&self.wallpaper_views(), &name);
+        let sizes = sizes_to_paint(intent.purpose, &self.wallpaper_views(), &name);
         if sizes.is_empty() {
             if self.wallpaper.backdrops.iter().all(|b| b.logical.is_none()) {
                 // The outputs went meanwhile: a set waits for the next configure.
@@ -398,6 +407,10 @@ impl App {
             Err(Refused::TooLarge) => log("wallpaper: refused, too large"),
             Err(Refused::NotAnImage) => log("wallpaper: refused, not an image"),
             Err(Refused::Unsupported) => log("wallpaper: refused, unsupported"),
+        }
+        let stranded = stranded(intent.purpose, outcome.is_ok(), self.wallpaper.last.as_deref(), &self.wallpaper_views());
+        for i in stranded {
+            self.wallpaper_paint_color(i);
         }
         if let Some(intent) = repair(intent.purpose, outcome.is_ok(), self.wallpaper.last.as_deref()) {
             // Idle: it starts now. Busy (`next` started): it queues behind it.

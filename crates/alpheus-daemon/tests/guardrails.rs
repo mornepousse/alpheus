@@ -7185,6 +7185,7 @@ fn the_wallpaper_hooks_are_guarded() {
         "pub(crate) fn wallpaper_scale(",
         "pub(crate) fn wallpaper_closed(",
         "pub(crate) fn wallpaper_mail(",
+        "pub(crate) fn wallpaper_verb(",
     ] {
         assert!(function_body(&app, hook).contains("self.wallpaper_guarded("), "{hook} runs guarded");
     }
