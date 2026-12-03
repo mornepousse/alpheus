@@ -25,6 +25,8 @@ cosmic-text through `alpheus-paint` (prompt only), libc (pidfd, signalfd, mlock,
 Owner (2026-12-03, at plan time):
 - The PAM prompt text is shown **dim, before the field**: `Password: ••••••••▏`, `Verification code: 123456▏`.
 - The dim is **black at 40 %** (premultiplied `[0, 0, 0, 102]`), the bar included.
+- The users row **scrolls** so `[chosen]` is always whole, with `…` on each cut side; a single name wider than the row is cut with `…`.
+- A long PAM prompt is **cut with `…`** so at least 8 columns stay for the field (dots or text, and the cursor).
 
 Agent's calls (technical, or left to the builder by the spec):
 1. **Two crates**, so neither binary links the other's stack: `crates/alpheus-polkit` (resident:
