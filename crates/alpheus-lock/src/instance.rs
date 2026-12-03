@@ -53,8 +53,9 @@ pub fn claim(path: &Path) -> Instance {
     if let Some(dir) = path.parent() {
         let made =
             dir_is_ours(dir).and_then(|()| DirBuilder::new().recursive(true).mode(0o700).create(dir)).and_then(|()| dir_is_ours(dir));
-        if let Err(e) = made {
-            return Instance::Failed(format!("{}: {e}", dir.display()));
+        // dir_is_ours words its error with the path: only a fixed word reaches the log.
+        if made.is_err() {
+            return Instance::Failed("the runtime directory cannot be used".into());
         }
     }
     // O_NOFOLLOW: a symlink fails to open (ELOOP). O_NONBLOCK: a FIFO or a device never blocks
@@ -69,10 +70,10 @@ pub fn claim(path: &Path) -> Instance {
         .open(path)
     {
         Ok(f) => f,
-        Err(e) => return Instance::Failed(format!("{}: {e}", path.display())),
+        Err(e) => return Instance::Failed(format!("lock file cannot be opened: {e}")),
     };
     if let Err(why) = file_is_ours(&file) {
-        return Instance::Failed(format!("{}: {why}", path.display()));
+        return Instance::Failed(format!("lock file {why}"));
     }
     // SAFETY: flock(2) on a descriptor `file` owns for the whole call.
     if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
@@ -80,7 +81,7 @@ pub fn claim(path: &Path) -> Instance {
         return if err.raw_os_error() == Some(libc::EWOULDBLOCK) {
             Instance::Taken
         } else {
-            Instance::Failed(format!("{}: {err}", path.display()))
+            Instance::Failed(format!("lock file cannot be locked: {err}"))
         };
     }
     // The pid is for a person reading the file; nothing reads it back.
@@ -130,7 +131,7 @@ mod tests {
     #[test]
     fn an_unusable_runtime_directory_is_a_failure_not_a_lock() {
         let got = claim(Path::new("/proc/alpheus-lock-no/alpheus/lock.pid"));
-        assert!(matches!(got, Instance::Failed(ref m) if m.contains("/proc/alpheus-lock-no")));
+        assert!(matches!(got, Instance::Failed(ref m) if m.contains("runtime directory") && !m.contains("/proc")));
     }
 
     #[test]

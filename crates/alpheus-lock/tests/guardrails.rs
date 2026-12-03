@@ -401,3 +401,71 @@ fn no_buffer_is_sized_from_the_output() {
     let moved = "fn paint_whole_output(&mut self) { pool.create_buffer(pw as i32, ph as i32, pw as i32 * 4, wl_shm::Format::Argb8888) }\nfn another(&mut self) { pool.create_buffer(w as i32, h as i32, w as i32 * 4, wl_shm::Format::Argb8888) }";
     assert_eq!(buffers_sized_from_the_output(moved).len(), 1, "only the fallback is allowed its own size");
 }
+
+/// What a log line must never interpolate: a path (`.display()`), a secret or what holds one, the
+/// user's name or environment. A connector name (`DP-1`) is the one name a line may carry.
+const LOG_FORBIDDEN: [&str; 10] =
+    [".display()", "password", "secret", "attempt", "utf8", "username", "hostname", "env::var", "to_string_lossy", "as_os_str"];
+
+/// The forbidden tokens that are about a path: refused even outside a formatted string.
+const PATH_TOKENS: [&str; 3] = [".display()", "to_string_lossy", "as_os_str"];
+
+/// The argument text of every call of `callee` in `text` (up to its matching parenthesis).
+fn call_args<'a>(text: &'a str, callee: &str) -> Vec<&'a str> {
+    let mut out = Vec::new();
+    for (at, _) in text.match_indices(callee) {
+        let start = at + callee.len();
+        let mut depth = 1usize;
+        for (i, c) in text[start..].char_indices() {
+            match c {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        out.push(&text[start..start + i]);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+/// The forbidden interpolations of the log-bound text of `text`: the arguments of `log(`,
+/// `log::write(` and of `Instance::Failed(` (its message reaches the log from `lib.rs`).
+fn log_leaks(text: &str) -> Vec<String> {
+    let mut leaks = Vec::new();
+    for callee in ["log(", "log::write(", "Instance::Failed(", "Failed("] {
+        for arg in call_args(text, callee) {
+            // A fixed sentence may name a secret ("the password buffer is not locked"); only a
+            // formatted argument can carry one, so a literal without `{` is let through.
+            let formatted = arg.contains('{');
+            let lower = arg.to_lowercase();
+            for t in LOG_FORBIDDEN {
+                if lower.contains(t) && (formatted || PATH_TOKENS.contains(&t)) {
+                    leaks.push(format!("{callee}{arg}) carries {t}"));
+                }
+            }
+        }
+    }
+    leaks
+}
+
+#[test]
+fn the_log_scanner_bites() {
+    assert!(!log_leaks("log::write(&format!(\"lock file: {}\", path.display()));").is_empty());
+    assert!(!log_leaks("Instance::Failed(format!(\"{}: {e}\", dir.display()))").is_empty());
+    assert!(!log_leaks("log(&format!(\"wrong password {password}\"));").is_empty());
+    assert!(log_leaks("log(&format!(\"{}: no shm pool: {err}\", s.name));").is_empty());
+}
+
+/// No log line carries a path, a secret or the user's name (AGENTS.md: a log line is a fixed word).
+#[test]
+fn no_log_line_carries_a_path_or_a_secret() {
+    for (name, text) in sources() {
+        let leaks = log_leaks(code(&name, &text));
+        assert!(leaks.is_empty(), "{name}: {leaks:?}");
+    }
+}

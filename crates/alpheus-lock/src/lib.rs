@@ -51,7 +51,7 @@ pub fn run<A: auth::Authenticator, F: Fn() -> Option<A>>(hardening: Hardening, m
             return 0;
         }
         Instance::Failed(why) => {
-            log::write(&format!("lock file: {why}; locking anyway"));
+            log::write(&format!("{why}; locking anyway"));
             None
         }
         Instance::Mine(file) => Some(file),
