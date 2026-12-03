@@ -88,11 +88,13 @@ pub fn active(focused: Option<usize>, count: usize) -> Option<usize> {
     Some(focused.filter(|&i| i < count).unwrap_or(0))
 }
 
-/// The index of the surface holding the keyboard among `surfaces`, if any (compared by identity,
-/// so an earlier surface going shifts nothing). Pure: sway cannot move the lock's focus headlessly.
-pub fn focused<'a, T: PartialEq + 'a>(focus: Option<&T>, mut surfaces: impl Iterator<Item = &'a T>) -> Option<usize> {
+/// The index of the output holding the keyboard among `surfaces` ((lock surface, its content
+/// subsurface)), if any: compared by identity, so an earlier surface going shifts nothing, and a
+/// keyboard enter on a content subsurface counts for its parent's output. Pure: sway cannot move
+/// the lock's focus headlessly.
+pub fn focused<'a, T: PartialEq + 'a>(focus: Option<&T>, mut surfaces: impl Iterator<Item = (&'a T, Option<&'a T>)>) -> Option<usize> {
     let focus = focus?;
-    surfaces.position(|s| s == focus)
+    surfaces.position(|(lock, content)| lock == focus || content == Some(focus))
 }
 
 /// The focus once surface `gone` is removed: cleared if it was the focused one, else kept.
@@ -166,14 +168,18 @@ mod tests {
 
     #[test]
     fn the_focus_is_found_by_identity() {
-        let surfaces = ["a", "b", "c"];
-        assert_eq!(focused(Some(&"c"), surfaces.iter()), Some(2));
-        assert_eq!(focused(Some(&"a"), surfaces.iter()), Some(0));
-        assert_eq!(focused(Some(&"z"), surfaces.iter()), None, "a surface that is not there");
-        assert_eq!(focused(None, surfaces.iter()), None);
+        let surfaces = [("a", Some("A")), ("b", Some("B")), ("c", None)];
+        let all = || surfaces.iter().map(|(l, c)| (l, c.as_ref()));
+        assert_eq!(focused(Some(&"c"), all()), Some(2));
+        assert_eq!(focused(Some(&"a"), all()), Some(0));
+        assert_eq!(focused(Some(&"z"), all()), None, "a surface that is not there");
+        assert_eq!(focused(None, all()), None);
         // An earlier surface going shifts the index, not the identity.
-        assert_eq!(focused(Some(&"c"), ["b", "c"].iter()), Some(1));
-        assert_eq!(active(focused(Some(&"z"), surfaces.iter()), 3), Some(0), "unknown focus: the first output");
+        assert_eq!(focused(Some(&"c"), all().skip(1)), Some(1));
+        assert_eq!(active(focused(Some(&"z"), all()), 3), Some(0), "unknown focus: the first output");
+        // A keyboard enter on a content subsurface is its output's, never the first's.
+        assert_eq!(focused(Some(&"B"), all()), Some(1));
+        assert_eq!(active(focused(Some(&"B"), all()), 3), Some(1));
     }
 
     #[test]

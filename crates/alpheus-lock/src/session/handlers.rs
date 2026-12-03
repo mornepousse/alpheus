@@ -88,6 +88,9 @@ impl OutputHandler for App {
             // The focus is held by identity, so an earlier surface going shifts nothing; the focused
             // one going leaves it dangling: the field falls back to the first output.
             self.focus = layout::focus_after_removal(self.focus.take(), gone.lock_surface.wl_surface());
+            if let Some(content) = gone.content.as_ref() {
+                self.focus = layout::focus_after_removal(self.focus.take(), &content.surface);
+            }
             log(&format!("{} gone", gone.name));
             // The field moves to the new first output at once, before any keyboard enter.
             if let Some(next) = layout::refresh_after_removal(was_active, self.surfaces.len()) {

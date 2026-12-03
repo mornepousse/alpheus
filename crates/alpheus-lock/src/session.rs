@@ -388,8 +388,9 @@ impl App {
                 sub.set_desync();
                 // Empty: no point of the clock takes a pointer event, so a click leaves the keyboard
                 // where it is. Copied by the request, so the region may go at once.
-                if let Ok(region) = Region::new(&self.compositor) {
-                    surface.set_input_region(Some(region.wl_region()));
+                match Region::new(&self.compositor) {
+                    Ok(region) => surface.set_input_region(Some(region.wl_region())),
+                    Err(_) => log("no input region: the clock takes pointer events"),
                 }
                 Some(Content { surface, sub, pool: None, buffers: Vec::new(), stale: false })
             }
@@ -416,7 +417,10 @@ impl App {
 
     /// The output the field is on: the one whose lock surface has the keyboard, else the first.
     fn active(&self) -> Option<usize> {
-        let focused = layout::focused(self.focus.as_ref(), self.surfaces.iter().map(|s| s.lock_surface.wl_surface()));
+        let focused = layout::focused(
+            self.focus.as_ref(),
+            self.surfaces.iter().map(|s| (s.lock_surface.wl_surface(), s.content.as_ref().map(|c| &c.surface))),
+        );
         layout::active(focused, self.surfaces.len())
     }
 
