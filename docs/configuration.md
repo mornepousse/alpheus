@@ -769,9 +769,13 @@ empty nothing is read, listed or drawn, and no surface exists. alpheus starts no
 | `remember` | bool | `true` | | Keep the last choice's name in `$XDG_STATE_HOME/alpheus/wallpaper` and draw it again when the daemon starts. Off, nothing is written: `--wallpaper next` steps from the name the running daemon last drew. |
 
 `set` and `restart` (the setter's command, until 0.4.x) are no longer read: they are accepted for one
-release, each with one log line naming the key and never its value, and then refused as unknown keys.
-Remove them, and the setter your session starts (swaybg, wbg, swww): two background layers would
-otherwise stack.
+release, each with one log line naming the key and never its value (at each daemon start and each
+launcher open, when the file is read), and then refused as unknown keys. Remove them, and the line
+of your session that starts a setter (swaybg, wbg, swww; in sway's config an `output * bg ...` line
+too): two background layers would otherwise stack.
+
+The file is not watched: removing `dir` while the daemon runs leaves the backdrops as they are until
+it restarts.
 
 A link in the folder may point to a file elsewhere: it is listed like the others, and its target is
 drawn. A name holding a control or invisible formatting character (a right-to-left override, for

@@ -32,8 +32,11 @@ timer of its own. The verb answers once the decode has started: an image that ca
 one log line, not an error to the caller.
 
 **Upgrading from the setter.** `set` and `restart` are still accepted for one release and ignored,
-with one note per key (never its value). A session that still starts swaybg (or another setter)
-itself, from the compositor's autostart, has two background layers: remove that line.
+with one note per key (never its value), logged when the daemon starts and again each time the
+launcher opens (the file is read then). A session that still starts a setter itself has two
+background layers: remove that line, wherever it lives. For sway that is an `output * bg ...` line or
+an `exec swaybg`; for Hyprland an `exec-once = swaybg ...` (or wbg, swww); for Mango a line of its
+autostart; for any other session, its own autostart.
 
 ## What it does
 
@@ -43,9 +46,12 @@ itself, from the compositor's autostart, has two background layers: remove that 
 - After a set that worked, the name is kept (`remember`) and `then` runs.
 - The image is decoded once, on one short-lived `alpheus-wallpaper` thread, never on the event loop;
   the thread scales one frame per buffer size, the loop paints it into a fresh shm buffer, commits
-  and frees it, then the thread scales the next. A newer set replaces a pending one; a decode that
-  became stale (a newer set, an output that changed size) is dropped.
+  and frees it, then the thread scales the next. A newer set replaces a pending one and the one running is
+  dropped when it ends. A resize does not stale a decode: a refresh is queued behind it, and a frame
+  for a size no output has any more is skipped.
 - Nothing is kept after the commit: no decoded image, no scaled pixels, no thread, no timer.
+- A PNG much larger than the output (a big ratio) is scaled with 2-tap bilinear, which aliases on
+  fine detail; a JPEG is first decoded at a 1/2, 1/4 or 1/8 scale, which averages as it goes.
 - Limits, before any allocation: header at most 16384 x 16384, decoded image at most 64 MB. A
   progressive JPEG also holds full-resolution coefficients: at most 32 MB of them, counted from the
   frame header's sampling factors (a 4:2:0 file up to about 4,500 x 2,500, so a 3840 x 2160

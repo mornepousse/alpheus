@@ -283,10 +283,12 @@ the tests and which from a real session. Updated with every delivery.
 > The shells table's alpheus row is the release memory suite's daemon, not
 > that live total.
 >
-> **The wallpaper is counted on no row.** alpheus does not draw it: the
-> user's own setter does, whatever it is, with or without alpheus. Earlier
-> versions of the table added swaybg's 1.4 MB (2026-10-05) to both the
-> alpheus row and the waybar stack's; it is out of both now.
+> **The wallpaper is counted on no row.** The daemon now draws it itself
+> (its cost is in the wallpaper rows below and in
+> [features/wallpaper.md](features/wallpaper.md#what-it-costs)); the shells
+> table counts neither it nor swaybg. Earlier versions of the table added
+> swaybg's 1.4 MB (2026-10-05) to both the alpheus row and the waybar
+> stack's; it is out of both now.
 >
 > **The waybar stack's row** (≈ 53 MB) adds PSS figures from different
 > days: waybar 39 MB (the author's DMS trial, 2026-09-30), mako

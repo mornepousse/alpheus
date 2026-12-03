@@ -20,8 +20,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   coefficients pass 32 MB (counted with the file's chroma subsampling: 3840 x 2160 passes in 4:2:0,
   not in 4:4:4), is refused and the previous
   wallpaper or the colour stays. `set` and `restart` are accepted and ignored for one release, one
-  log line each naming the key, then refused: remove them, and the line of your session that starts
-  swaybg (or wbg, swww), or two background layers stack. Cost, release, 3 runs: anonymous memory at
+  log line each naming the key (at each start and each launcher open), then refused: remove them,
+  and the line of your session that starts swaybg (or wbg, swww: in sway an `output * bg ...` line
+  or `exec swaybg`, in Hyprland `exec-once = swaybg ...`, in Mango an autostart line), or two
+  background layers stack. Cost, release, 3 runs: anonymous memory at
   rest +72…+96 KB over the same session without `[wallpaper]` with a 4K PNG drawn (bound 512 KB),
   +240…+356 KB after ten 4K JPEG sets (`jpeg-decoder` starts a short thread per component; bound
   512 KB), twenty sets +80 KB (bound 128 KB); the peak while setting a 4K PNG about 31.5 to 32 MB,
