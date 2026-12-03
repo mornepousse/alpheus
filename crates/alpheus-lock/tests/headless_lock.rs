@@ -250,11 +250,15 @@ fn the_content_is_centred() {
     assert!(sway.wait_for_screen("HEADLESS-1", |s| count(s, rgb(r.fg)) > 200), "no clock: {:?}", l.log());
     let shot = sway.screenshot("HEADLESS-1").unwrap();
     let (x0, y0, x1, y1) = ink_box(&shot).expect("some ink");
-    let (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2);
-    // Horizontally to 2 px. Vertically the box's last row (Caps Lock, empty here) holds no ink, so the
-    // ink sits half that row (plus its gap) above the box's centre: 14 px at the default font.
+    let cx = (x0 + x1) / 2;
     assert!(cx.abs_diff(shot.width / 2) <= 2, "ink box {x0},{y0}..{x1},{y1} is not centred across");
-    assert!(cy.abs_diff(shot.height / 2) <= 16, "ink box {x0},{y0}..{x1},{y1} is not centred down");
+    // Down: the field's solid popup_bg rectangle sits at the box's top plus the stack's field_y. The box
+    // is 438x295 and field_y 187 at the default fonts (hard-coded as the scale-2 test hard-codes its
+    // sizes); the box's last row, Caps Lock, is empty, so the ink alone is not centred.
+    let field = rgb(r.popup_bg);
+    let top = (0..shot.height).find(|&y| (0..shot.width).any(|x| shot.at(x, y) == Some(field))).expect("the field");
+    let want = (720 - 295) / 2 + 187;
+    assert!(top.abs_diff(want) <= 2, "the field starts at y {top}, not {want}: the content is not centred down");
 }
 
 #[test]
