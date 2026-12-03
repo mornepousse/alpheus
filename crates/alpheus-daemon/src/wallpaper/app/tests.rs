@@ -162,6 +162,17 @@ fn a_refusal_is_carried_to_done() {
     handle.join().unwrap();
 }
 
+/// The name gate of `wallpaper_apply`: an escape or an unlisted name never reaches the thread.
+#[test]
+fn a_name_that_leaves_the_folder_is_refused_before_any_start() {
+    for bad in ["..", ".", "", "a\0.png", "../x/x.png", "/abs.png", "a/b.png", "sub/../a.png", "notes.txt", "a.webp", "a"] {
+        assert!(!startable_name(bad), "{bad:?}");
+    }
+    for good in ["a.png", "my wall.JPG", "..a.jpeg", ".hidden.png"] {
+        assert!(startable_name(good), "{good:?}");
+    }
+}
+
 #[test]
 fn enabled_is_dir_set() {
     assert!(!WallpaperConfig::default().enabled());

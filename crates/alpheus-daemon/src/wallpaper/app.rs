@@ -149,6 +149,12 @@ pub(crate) fn apply_outcome(ctx: &RunContext, state_dir: &Path, name: &str, file
     Outcome { saved, then }
 }
 
+/// Whether `name` may start a decode: a plain image name of the folder (no `/`, never `.` or `..`,
+/// no NUL, a listed extension), so the path joined to the folder never leaves it.
+fn startable_name(name: &str) -> bool {
+    is_plain_name(name) && is_image_name(name)
+}
+
 /// The indexes of the backdrops whose configured buffer size is `size` (None: not configured yet).
 fn backdrops_for(sizes: &[Option<Size>], size: Size) -> Vec<usize> {
     sizes.iter().enumerate().filter(|(_, s)| **s == Some(size)).map(|(i, _)| i).collect()
@@ -189,7 +195,7 @@ impl App {
             log("wallpaper: could not start");
             return;
         };
-        if !is_plain_name(name) || !is_image_name(name) {
+        if !startable_name(name) {
             log("wallpaper: refused, unsupported");
             return;
         }

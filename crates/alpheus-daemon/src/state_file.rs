@@ -499,4 +499,18 @@ mod tests {
         assert_eq!(read_private(&dir, "f", 8), PrivateRead::NotOurs, "a directory open to others");
         let _ = std::fs::remove_dir_all(&root);
     }
+
+    #[test]
+    fn the_wallpaper_file_round_trips_and_refuses_a_path() {
+        let state_dir = scratch("wallpaper-file").join("alpheus");
+        assert_eq!(read_wallpaper(&state_dir), None, "nothing saved yet");
+        save_wallpaper(&state_dir, " my wall.png").unwrap();
+        assert_eq!(read_wallpaper(&state_dir).as_deref(), Some(" my wall.png"), "a name with spaces kept as it is");
+        assert!(save_wallpaper(&state_dir, "../x.png").is_err(), "a path is never written");
+        write_private(&state_dir, WALLPAPER_FILE, b"../x.png\n").unwrap();
+        assert_eq!(read_wallpaper(&state_dir), None, "a path is never read back");
+        write_private(&state_dir, WALLPAPER_FILE, &[b'a'; 5000]).unwrap();
+        assert_eq!(read_wallpaper(&state_dir), None, "too long");
+        let _ = std::fs::remove_dir_all(state_dir.parent().unwrap());
+    }
 }
