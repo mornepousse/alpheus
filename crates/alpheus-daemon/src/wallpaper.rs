@@ -9,6 +9,7 @@
 
 pub mod app;
 pub mod decode;
+pub mod job;
 pub mod setter;
 
 use serde::Deserialize;
