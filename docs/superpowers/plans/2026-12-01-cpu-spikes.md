@@ -276,9 +276,9 @@ Also an input from Lot 2's review (2026-12-01): after an unplug, HEADLESS-1 move
 - [x] Full memory suite and both CPU suites on pc-simu: green (three-rerun rule for a single failure).
 - [x] Commit any figure update to `docs/measurements.md`.
 
-- [ ] Lot 6 : the X230t factor (unblocked 2026-12-01: update done; first factor from Lot 1's gestures, see the note under Lot 1)
+- [x] Lot 6 : the X230t factor (unblocked 2026-12-01: update done; first factor from Lot 1's gestures, see the note under Lot 1)
 
-  Lot 6 measured 2026-12-03 on the X230t: `X230T_FACTOR` is **3** (median burst ratio 2.25), so `SPIKE`
+  Lot 6 measured 2026-12-03 on the X230t: `X230T_FACTOR` is **3** (median burst ratio 2.2), so `SPIKE`
   will be 16 / 3 = 5 ms. Not committed yet. The Super+X open is over it (burst 15.1 ms on the X230t,
   6.3 ms on pc-simu). Owner's call 2026-12-03: hunt that open now. Result: profiled on the X230t
   (audit, "2026-12-03: the first open on the X230t"): a cold glyph cache in the first frame (hinting,
@@ -308,17 +308,14 @@ Also an input from Lot 2's review (2026-12-01): after an unplug, HEADLESS-1 move
   plus the reference table's stale rows. Checked on the P16: fmt, the non-ignored tests of both CPU
   suites and `cpu_probe` (`SAMPLE_EVERY <= SPIKE / 4` holds at 5 ms). Not run: clippy, the suites.
 
-  **Next session (pc-simu back):**
-  1. pc-simu, own remote worktree, `flock -o`: both CPU suites and the memory suite, three runs;
-     rerun a single failure alone three times. Confirms `displays_pss_after_applied_plugs` there.
-     Clippy on the workspace there too.
-  2. Any pc-simu burst over 5 ms goes to the owner. Watch first: the Super+X **reopen** (4.5-5.4 ms
-     on pc-simu at Lot 5, the line is now 5 ms, so some runs may fail) and the Super+X open against
-     its 8.2 ms ceiling (its pc-simu bursts were bimodal before Lot 5). Replace the Lot 5 figures of
-     the "X230t factor, every gesture" table with the rerun's and drop its "still due" paragraph.
-  3. Tick Lot 6, one reviewer on `8deefbe4` and the rerun's figures.
-  4. Merge: `main` moved on since a3a15b39 (bar-styles, themes, install docs): merge `main` into
-     the branch or rebase, on the owner's go, then merge on the owner's go.
+  **Done 2026-12-03, pc-simu still unreachable (owner: go on the P16):** clippy and fmt clean;
+  both CPU suites six times and the memory suite three times on the P16 (`fc0cfae6`, measurements
+  "The factor 3 on the P16"): every median burst under 5 ms, the Super+X reopen failed once at
+  5.1 ms and passed three times alone; the memory suite's three repeated failures fail the same way
+  on the base `a3a15b39`, so they belong to the P16. One reviewer on `8deefbe4` and `fc0cfae6`: no
+  Critical, no Important; the minor wording fixes applied. Still due when pc-simu is back: both CPU
+  suites there with the factor 3, before the budgets are read again (the reopen sits at the line).
+  Then `main` merged into the branch, checked again, and the merge into `main` on the owner's go.
 
 ### Task 19: Measure the factor
 
