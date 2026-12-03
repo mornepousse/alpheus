@@ -128,16 +128,44 @@ impl Sway {
     /// `start` with `config` as sway's configuration (a `mode` block, for one: Sway defines modes
     /// only while it reads its configuration).
     pub fn start_with_config(name: &str, outputs: u32, config: &str) -> Sway {
+        Sway::launch(name, outputs, config, false)
+    }
+
+    /// `start` with sway's debug log in `<runtime>/sway.log`: the lock's tests read the
+    /// compositor's own word ("session locked", "session lock abandoned"); sway's IPC has no lock state.
+    pub fn start_logged(name: &str, outputs: u32) -> Sway {
+        Sway::launch(name, outputs, "", true)
+    }
+
+    /// sway's log so far (empty unless `start_logged`).
+    pub fn log(&self) -> String {
+        fs::read_to_string(self.runtime.join("sway.log")).unwrap_or_default()
+    }
+
+    pub fn wait_for_log(&self, needle: &str, timeout: Duration) -> bool {
+        let t = Instant::now();
+        while t.elapsed() < timeout {
+            if self.log().contains(needle) {
+                return true;
+            }
+            thread::sleep(Duration::from_millis(50));
+        }
+        false
+    }
+
+    fn launch(name: &str, outputs: u32, config: &str, logged: bool) -> Sway {
         let runtime = env::temp_dir().join(format!("alpheus-it-{}-{name}", std::process::id()));
         let _ = fs::remove_dir_all(&runtime);
         fs::create_dir_all(&runtime).unwrap();
         fs::set_permissions(&runtime, fs::Permissions::from_mode(0o700)).unwrap();
         let conf = runtime.join("sway.conf");
         fs::write(&conf, config).unwrap();
+        let log = if logged { Stdio::from(fs::File::create(runtime.join("sway.log")).unwrap()) } else { Stdio::null() };
         let mut command = Command::new("sway");
         command
             .arg("-c")
             .arg(&conf)
+            .args(if logged { &["-d"][..] } else { &[][..] })
             .env_clear()
             .env("PATH", env::var_os("PATH").unwrap_or_default())
             .env("HOME", &runtime)
@@ -164,7 +192,7 @@ impl Sway {
             // PDEATHSIG; with it, everything dies.
             .env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent/alpheus-no-bus")
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(log)
             // Its own process group (pgid = its own pid): in case, despite
             // the variable above, some version of sway still went through a
             // relay that forks (defense in depth, not only for this one
