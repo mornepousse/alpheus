@@ -14,15 +14,33 @@ keys to it, and `alpheus` for the control center. Command lines are in
 
 ## Download a release
 
-Each release at <https://github.com/mornepousse/alpheus/releases> carries an
-x86_64 Linux tarball (built by CI on Ubuntu 24.04) and a `SHA256SUMS` file:
+Each release at <https://github.com/mornepousse/alpheus/releases> carries, for
+x86_64 Linux (built by CI on Ubuntu 24.04), a `.deb`, an `.rpm`, a tarball and a
+`SHA256SUMS` file.
+
+On Debian or Ubuntu, and on Fedora or another rpm distribution, the package
+manager pulls the libraries the programs link; the tools of optional modules
+(foot, PipeWire's tools, NetworkManager, BlueZ, power-profiles-daemon,
+brightnessctl) are only suggested, so install the ones your modules use (see
+[Runtime requirements](#runtime-requirements)):
+
+```sh
+v=0.4.1
+base=https://github.com/mornepousse/alpheus/releases/download/v$v
+curl -fLO "$base/SHA256SUMS"
+curl -fLO "$base/alpheus_${v}_amd64.deb"     # or: curl -fLO "$base/alpheus-$v-1.x86_64.rpm"
+sha256sum -c --ignore-missing SHA256SUMS
+sudo apt install "./alpheus_${v}_amd64.deb"  # or: sudo dnf install "./alpheus-$v-1.x86_64.rpm"
+```
+
+Elsewhere, the tarball:
 
 ```sh
 v=0.4.1
 base=https://github.com/mornepousse/alpheus/releases/download/v$v
 curl -fLO "$base/alpheus-$v-x86_64-linux.tar.gz"
 curl -fLO "$base/SHA256SUMS"
-sha256sum -c SHA256SUMS                      # must print: alpheus-0.4.1-x86_64-linux.tar.gz: OK
+sha256sum -c --ignore-missing SHA256SUMS     # must print: alpheus-0.4.1-x86_64-linux.tar.gz: OK
 tar -xzf "alpheus-$v-x86_64-linux.tar.gz"
 install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch
 ```
@@ -30,8 +48,10 @@ install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86
 The tarball also holds `LICENSE`, `NOTICE`, `README.md` and an `INSTALL` note. The
 binaries link libdbus-1 and libxkbcommon dynamically and need a Nerd Font (see
 [Without Nix](#without-nix) and [Runtime requirements](#runtime-requirements)); they
-are built against Ubuntu 24.04's glibc, so on an older distribution build from
-source or use Nix.
+are built against Ubuntu 24.04's glibc and need glibc 2.39 or newer (Debian 13,
+Ubuntu 24.04, Fedora 40 and later): on an older distribution, such as Debian 12, the
+packages refuse to install and the tarball's programs do not start, so build from source
+or use Nix.
 
 ## Build
 
