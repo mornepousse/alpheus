@@ -1,0 +1,349 @@
+//! The lock's guardrails (spec § 1, § 3, § 6): read from the sources, so a change that breaks a
+//! security rule fails here even when every behaviour test still passes.
+
+use std::path::{Path, PathBuf};
+
+/// Every `.rs` file under `src/` (bin/ included), as (path relative to src/, text).
+fn sources() -> Vec<(String, String)> {
+    fn walk(d: &Path, out: &mut Vec<PathBuf>) {
+        for e in std::fs::read_dir(d).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                walk(&p, out);
+            } else if p.extension().is_some_and(|x| x == "rs") {
+                out.push(p);
+            }
+        }
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut files = Vec::new();
+    walk(&root, &mut files);
+    files.sort();
+    files
+        .into_iter()
+        .map(|p| {
+            let rel = p.strip_prefix(&root).unwrap().to_string_lossy().into_owned();
+            (rel, std::fs::read_to_string(&p).unwrap())
+        })
+        .collect()
+}
+
+/// The production part of a file: everything before its first `#[cfg(test)]` (tests go last).
+/// None when any `#[cfg(test)]` is followed by something other than `mod tests`: the marker must
+/// not hide production code from the scanners.
+fn production(text: &str) -> Option<&str> {
+    const MARK: &str = "#[cfg(test)]";
+    let mut parts = text.split(MARK);
+    let head = parts.next()?;
+    parts.all(|rest| rest.trim_start().starts_with("mod tests")).then_some(head)
+}
+
+/// `production`, or a failure naming the file whose `#[cfg(test)]` hides something else.
+fn code<'a>(name: &str, text: &'a str) -> &'a str {
+    production(text).unwrap_or_else(|| panic!("{name}: #[cfg(test)] not followed by `mod tests`"))
+}
+
+/// Every Debug format spec in `text`: a `{…}` run with no space or brace in it, holding a `:` and
+/// ending in `?` (`{:?}`, `{x:5?}`, `{:>8?}`, `{0:#5?}`, `{:x?}`…).
+fn debug_specs(text: &str) -> Vec<&str> {
+    let mut hits = Vec::new();
+    for (start, _) in text.match_indices('{') {
+        let rest = &text[start + 1..];
+        let Some(end) = rest.find(|c: char| c == '}' || c == '{' || c.is_whitespace()) else { continue };
+        let inner = &rest[..end];
+        if rest[end..].starts_with('}') && inner.contains(':') && inner.ends_with('?') {
+            hits.push(&text[start..start + end + 2]);
+        }
+    }
+    hits
+}
+
+const PANICS: [&str; 10] =
+    [".unwrap()", ".expect(", "panic!(", "unreachable!(", "todo!(", "unimplemented!(", "assert!(", "assert_eq!(", "assert_ne!(", "dbg!("];
+const DEBUG_FORMATS: [&str; 5] = [":?}", ":#?}", "{:?", "{:#?", "dbg!("];
+const FORBIDDEN: [&str; 9] =
+    ["sigaction", "signal(", "SIGUSR", "Command::new", "dpms", "hyprctl", "swaymsg", "niri msg", "unlock_and_destroy"];
+
+fn found<'a>(text: &str, tokens: &[&'a str]) -> Vec<&'a str> {
+    tokens.iter().copied().filter(|t| text.contains(t)).collect()
+}
+
+#[test]
+fn the_scanners_bite() {
+    assert_eq!(found("let x = y.unwrap();", &PANICS), [".unwrap()"]);
+    assert_eq!(found("log(&format!(\"{event:?}\"))", &DEBUG_FORMATS), [":?}"]);
+    assert_eq!(found("libc::sigaction(", &FORBIDDEN), ["sigaction"]);
+    assert_eq!(production("a\n#[cfg(test)]\nmod tests { x.unwrap() }"), Some("a\n"));
+    assert_eq!(production("a\n#[cfg(test)]\nfn hidden() { x.unwrap() }"), None, "the marker hides only the test module");
+    assert_eq!(production("a\n#[cfg(test)]\nmod tests {}\n#[cfg(test)]\nfn b() {}"), None);
+    assert_eq!(found("assert_ne!(a, b);", &PANICS), ["assert_ne!("]);
+    for spec in ["{x:5?}", "{:>8?}", "{0:#5?}", "{:x?}", "{:?}", "{ev:#?}"] {
+        assert_eq!(debug_specs(&format!("log(&format!(\"{spec}\"))")), [spec], "{spec}");
+    }
+    assert!(debug_specs("let v = { f()? }; format!(\"{x:5}\"); Ok(x?)").is_empty());
+}
+
+/// Spec § 1: no panic paths in the binary.
+#[test]
+fn no_panicking_path() {
+    for (name, text) in sources() {
+        let hits = found(code(&name, &text), &PANICS);
+        assert!(hits.is_empty(), "{name}: {hits:?} in production code");
+    }
+}
+
+/// Spec § 3: key events are never formatted with Debug (sctk's KeyEvent Debug prints the text);
+/// nothing in the locker is.
+#[test]
+fn nothing_is_debug_formatted() {
+    for (name, text) in sources() {
+        let code = code(&name, &text);
+        let hits = found(code, &DEBUG_FORMATS);
+        assert!(hits.is_empty(), "{name}: {hits:?} in production code");
+        let specs = debug_specs(code);
+        assert!(specs.is_empty(), "{name}: {specs:?} in production code");
+    }
+}
+
+/// No signal handler (a signal must never unlock: the default action ends the process, and the
+/// session stays locked), no command, no compositor word, no direct unlock request.
+#[test]
+fn no_signal_handler_no_command_no_compositor_word() {
+    for (name, text) in sources() {
+        let hits = found(code(&name, &text), &FORBIDDEN);
+        assert!(hits.is_empty(), "{name}: {hits:?}");
+    }
+}
+
+/// What precedes item `head` in `text` back to the previous top-level item's end (a line that is
+/// `}` or ends in `;` at column 0): its doc comments and attributes, multi-line ones included.
+fn prelude<'a>(text: &'a str, head: &str) -> Option<&'a str> {
+    let at = text.find(head)?;
+    let before = &text[..at];
+    let mut from = 0;
+    let mut offset = 0;
+    for line in before.split_inclusive('\n') {
+        offset += line.len();
+        let l = line.trim_end();
+        if l == "}" || (l.ends_with(';') && !l.starts_with(char::is_whitespace) && !l.starts_with("//")) {
+            from = offset;
+        }
+    }
+    Some(&before[from..])
+}
+
+/// Every `impl … Debug for <name>` in `text`, whitespace-insensitive (`fmt::Debug`, `std::fmt::Debug`,
+/// split over lines).
+fn debug_impls(text: &str, name: &str) -> bool {
+    let flat: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    flat.contains(&format!("Debug for {name} ")) || flat.contains(&format!("Debug for {name}{{"))
+}
+
+#[test]
+fn the_secret_scanners_bite() {
+    let derive = "pub enum A {\n    X,\n}\n\n/// Doc.\n#[derive(\n    Debug,\n)]\n#[allow(dead_code)]\npub struct Field {";
+    assert!(prelude(derive, "pub struct Field").unwrap().contains("derive"));
+    let doc = "pub enum A {\n    X,\n}\n\n/// Its Debug output would print the text.\npub struct Field {";
+    assert!(prelude(doc, "pub struct Field").unwrap().contains("Debug"), "doc comments are scanned too");
+    let bare = "use x;\n\n/// The field.\npub struct Field {";
+    assert_eq!(prelude(bare, "pub struct Field"), Some("\n/// The field.\n"));
+    assert!(debug_impls("impl std::fmt::Debug\n    for Field {", "Field"));
+    assert!(debug_impls("impl fmt::Debug for Field{", "Field"));
+    assert!(!debug_impls("impl Default for Field {", "Field"));
+    assert!(!debug_impls("impl Debug for Fields {", "Field"));
+}
+
+/// Spec § 3: the password's types print nothing. `Secret` has no Debug at all, nor Clone; `Field`
+/// carries no derive and no attribute naming Debug, and no file implements Debug for either.
+#[test]
+fn the_secret_types_cannot_be_printed() {
+    let files = sources();
+    let file = |n: &str| files.iter().find(|(p, _)| p == n).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{n}"));
+    let secret = file("secret.rs");
+    assert!(!code("secret.rs", &secret).contains("Debug"), "secret.rs mentions Debug");
+    assert!(!code("secret.rs", &secret).contains("Clone"), "a Secret is never copied");
+    let field = file("field.rs");
+    let prelude = prelude(code("field.rs", &field), "pub struct Field ").expect("pub struct Field");
+    assert!(!prelude.contains("derive") && !prelude.contains("Debug"), "Field's attributes: {prelude}");
+    for (name, text) in &files {
+        for ty in ["Field", "Secret"] {
+            assert!(!debug_impls(code(name, text), ty), "{name} implements Debug for {ty}");
+        }
+    }
+}
+
+/// Spec § 6: the real libpam is never called in tests. Only pam.rs's production code names the
+/// PAM entry points, and no test anywhere builds a `Pam`.
+#[test]
+fn no_test_calls_pam() {
+    for (name, text) in sources() {
+        let prod = code(&name, &text);
+        let tests = &text[prod.len()..];
+        for call in ["pam_start(", "pam_authenticate(", "pam_acct_mgmt(", "pam_end("] {
+            assert!(name == "pam.rs" || !prod.contains(call), "{name} calls {call}");
+            assert!(!tests.contains(call), "{name}'s tests call {call}");
+        }
+        assert!(!tests.contains("Pam::for_current_user") && !tests.contains("Pam {"), "{name}'s tests build a Pam");
+    }
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests");
+    for e in std::fs::read_dir(&dir).unwrap().flatten().filter(|e| e.path().is_file()) {
+        let text = std::fs::read_to_string(e.path()).unwrap();
+        if e.file_name() != "guardrails.rs" {
+            assert!(!text.contains("pam::Pam") && !text.contains("Pam::"), "{:?} uses the real PAM", e.file_name());
+        }
+    }
+}
+
+/// The lock file must never land on a stdio slot (a child keeps 0–2): `run` opens /dev/null on
+/// any closed slot before it claims the lock file.
+#[test]
+fn stdio_is_filled_before_the_lock_file() {
+    let files = sources();
+    let lib = files.iter().find(|(p, _)| p == "lib.rs").map(|(_, t)| t.clone()).unwrap();
+    let code = code("lib.rs", &lib);
+    let fill = code.find("auth::stdio_open()").expect("run calls auth::stdio_open()");
+    let claim = code.find("instance::claim(").expect("run claims the lock file");
+    assert!(fill < claim, "stdio_open after the claim");
+}
+
+/// The production binary has no fake: it hardens fully, uses the system PAM, reads no environment
+/// variable; the fake exists only in tests and behind `fake-auth` (plan Decision 16).
+#[test]
+fn the_fake_stays_out_of_alpheus_lock() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let main = std::fs::read_to_string(root.join("src/main.rs")).unwrap();
+    assert!(main.contains("Hardening::Full") && main.contains("Pam::for_current_user"), "{main}");
+    for word in ["Fake", "fake", "env", "KeepDumpable"] {
+        assert!(!main.contains(word), "main.rs mentions {word}");
+    }
+    let lib = std::fs::read_to_string(root.join("src/lib.rs")).unwrap();
+    assert!(lib.contains("#[cfg(any(test, feature = \"fake-auth\"))]\npub mod fake;"), "the fake module is gated");
+    let manifest = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    assert!(manifest.contains("default = []") && manifest.contains("required-features = [\"fake-auth\"]"), "{manifest}");
+    for (name, text) in sources() {
+        let allowed = ["lib.rs", "harden.rs", "bin/alpheus-lock-fake.rs"].contains(&name.as_str());
+        assert!(allowed || !code(&name, &text).contains("KeepDumpable"), "{name} weakens the hardening");
+    }
+}
+
+/// Unit tests never open a Wayland connection: only session.rs's production code connects.
+#[test]
+fn no_unit_test_touches_wayland() {
+    for (name, text) in sources() {
+        let prod = code(&name, &text);
+        assert!(!text[prod.len()..].contains("connect_to_env"), "{name}'s tests connect to Wayland");
+        assert!(name == "session.rs" || !prod.contains("connect_to_env"), "{name} connects to Wayland");
+    }
+}
+
+/// Spec § 1: `unlock_and_destroy` is sent in exactly one place, after the child's OK. sctk's
+/// `SessionLock::unlock()` is that request; the locker calls it once, in `auth_answer`, in the
+/// `Verdict::Ok` arm and nowhere else.
+#[test]
+fn the_only_unlock_follows_the_ok_verdict() {
+    let mut calls = Vec::new();
+    for (name, text) in sources() {
+        let prod = code(&name, &text);
+        for (at, _) in prod.match_indices(".unlock()") {
+            calls.push((name.clone(), at));
+        }
+    }
+    assert_eq!(calls.len(), 1, "exactly one unlock call: {calls:?}");
+    let (name, at) = &calls[0];
+    assert_eq!(name, "session.rs");
+    let text = sources().into_iter().find(|(n, _)| n == "session.rs").unwrap().1;
+    let prod = code("session.rs", &text);
+    let body_start = prod.find("fn auth_answer(").expect("fn auth_answer");
+    let ok = prod[body_start..].find("Verdict::Ok =>").map(|o| body_start + o).expect("a Verdict::Ok arm in auth_answer");
+    assert!(*at > ok, "the unlock comes after Verdict::Ok =>");
+    let between = &prod[ok + "Verdict::Ok =>".len()..*at];
+    assert!(!between.contains("=>") && between.len() < 300, "nothing but the arm's opening lines before it: {between}");
+    // Nothing but a verdict nobody asked for is turned away before the match: the in-flight guard
+    // sits between the signature and `match verdict`, and leaves.
+    let m = prod[body_start..].find("match verdict").map(|o| body_start + o).expect("match verdict in auth_answer");
+    let guard = &prod[body_start..m];
+    let g = guard.find("if !self.field.checking()").expect("the in-flight guard before the match");
+    assert!(guard[g..].contains("return;"), "the guard leaves: {guard}");
+    // The Ok arm ends the lock and returns: no repaint, no timer after it.
+    let after = &prod[*at..];
+    let arm = &after[..after.find("Verdict::Fail =>").expect("the Fail arm follows")];
+    let exit = arm.find("self.exit = Some(EXIT_UNLOCKED);").expect("the Ok arm sets the unlocked exit");
+    assert!(arm[exit..].contains("return;"), "the Ok arm returns right after: {arm}");
+    // No wildcard arm in auth_answer: every verdict is named, so a new one cannot fall into Ok.
+    let end = prod[body_start..].find("\n    }\n").map_or(prod.len(), |e| body_start + e);
+    assert!(!prod[body_start..end].contains("_ =>"), "auth_answer matches every verdict by name");
+}
+
+/// Spec § 3: the typed text leaves sctk's KeyEvent only through `translate`, and `key` wipes it
+/// (`forget`) before acting on the key; a KeyEvent is never kept.
+#[test]
+fn the_key_text_is_read_once_then_wiped() {
+    let text = sources().into_iter().find(|(n, _)| n == "session.rs").unwrap().1;
+    let prod = code("session.rs", &text);
+    let uses = prod.matches("utf8").count();
+    let allowed = prod.matches("event.utf8.as_deref()").count() + prod.matches("= event.utf8 {").count();
+    assert_eq!(uses, allowed, "utf8 used another way");
+    let forget = &prod[prod.find("fn forget(event: KeyEvent)").expect("fn forget")..];
+    assert!(forget[..forget.find("\n}").unwrap_or(forget.len())].contains("wipe_bytes("), "forget wipes the text");
+    let key = &prod[prod.find("fn key(&mut self, event: KeyEvent)").expect("fn key")..];
+    let (wiped, acted) = (key.find("forget(event);"), key.find("let Some(key) = key"));
+    assert!(wiped.is_some() && wiped < acted, "key wipes the event's text before acting on the key");
+    assert!(!prod.contains("Option<KeyEvent>") && !prod.contains("Vec<KeyEvent>"), "a KeyEvent is never kept");
+}
+
+/// A released keyboard is held by `Retired` and dropped after `dispatch`, never inside it (a
+/// crash there locks Mae out): `keyboard_gone` holds it, the loop drains after dispatch. The
+/// headless test cannot tell on this sway, which releases late enough either way.
+#[test]
+fn a_released_keyboard_is_held_not_dropped() {
+    let text = sources().into_iter().find(|(n, _)| n == "session.rs").unwrap().1;
+    let prod = code("session.rs", &text);
+    let gone = &prod[prod.find("fn keyboard_gone(").expect("fn keyboard_gone")..];
+    let gone = &gone[..gone.find("\n    }\n").unwrap_or(gone.len())];
+    assert!(gone.contains("self.retired.hold(k)") && !gone.contains("drop("), "keyboard_gone holds the keyboard: {gone}");
+    let dispatch = prod.find("event_loop.dispatch(").expect("the dispatch");
+    let drain = prod.find("app.retired.drain()").expect("a drain");
+    assert!(drain > dispatch, "the drain follows the dispatch");
+}
+
+/// The shortened check deadline exists only in test builds and behind `fake-auth`: both of its
+/// sites (the method, its one caller) carry the gate, and nothing else reads the fake's variable.
+#[test]
+fn the_short_deadline_is_a_test_build_only() {
+    let gate = "#[cfg(any(test, feature = \"fake-auth\"))]";
+    let files = sources();
+    let file = |n: &str| files.iter().find(|(p, _)| p == n).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{n}"));
+    let auth = file("auth.rs");
+    let at = code("auth.rs", &auth).find("pub fn with_deadline(").expect("with_deadline");
+    assert!(code("auth.rs", &auth)[..at].trim_end().ends_with(gate), "with_deadline is gated");
+    let lib = file("lib.rs");
+    let lib = code("lib.rs", &lib);
+    let call = lib.find(".with_deadline(").expect("run applies it");
+    assert!(lib[..call].rfind(gate).is_some_and(|g| call - g < 120), "its caller is gated");
+    for (name, text) in &files {
+        let calls = code(name, text).matches("with_deadline(").count();
+        assert!(calls == 0 || name == "auth.rs" || name == "lib.rs", "{name} sets a deadline");
+        assert!(name == "fake.rs" || !code(name, text).contains("DEADLINE_ENV"), "{name} reads the fake's variable");
+    }
+    assert!(auth.contains("pub const CHECK_DEADLINE: Duration = Duration::from_secs(30);"), "production stays at 30 s");
+}
+
+/// A child that speaks garbage is dropped like a dead one: the watch's callback asks `child_said`,
+/// forgets its own token, runs `child_lost` (the spare, or "unavailable") and ends its source. The
+/// reply to `feed` is what decides; the order is the EOF path's.
+#[test]
+fn a_child_speaking_garbage_is_dropped() {
+    let text = sources().into_iter().find(|(n, _)| n == "session.rs").unwrap().1;
+    let prod = code("session.rs", &text);
+    let said = &prod[prod.find("fn child_said(").expect("fn child_said")..];
+    let said = &said[..said.find("\n    }\n").unwrap_or(said.len())];
+    assert!(
+        said.contains("feed(&mut self.decoder, byte)") && said.trim_end().ends_with("garbage"),
+        "child_said returns the garbage flag: {said}"
+    );
+    let at = prod.find("if app.child_said(").expect("the watch asks child_said");
+    let branch = &prod[at..prod[at..].find("Ok(PostAction::Continue)").map_or(prod.len(), |e| at + e)];
+    let (token, lost, remove) =
+        (branch.find("app.link_token = None;"), branch.find("app.child_lost();"), branch.find("PostAction::Remove"));
+    assert!(token.is_some() && token < lost && lost < remove, "token forgotten, child lost, source removed: {branch}");
+}
