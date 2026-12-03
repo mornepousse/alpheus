@@ -63,7 +63,7 @@ or around the groups. Nothing in a style is a literal colour: everything comes f
 roles and hues.
 
 *Every render below: catppuccin (dark), over a fictional wallpaper (sample data, real font, 2048 px
-wide so that the text stays readable, each bar split in two halves).*
+wide so that the text stays readable).*
 
 **Plain**: a full-width bar on the screen's top edge, like `flat`.
 

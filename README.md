@@ -140,7 +140,7 @@ A style nobody picks costs nothing, and none wakes the bar at rest.
 ![notch](docs/images/style-notch.png)
 
 *`flat`, `floating`, `powerline`, `capsules`, `float-islands` and `notch` on catppuccin (dark), over a
-fictional wallpaper (sample data, real font, each bar split in two halves).*
+fictional wallpaper (sample data, real font).*
 
 ## Keys
 

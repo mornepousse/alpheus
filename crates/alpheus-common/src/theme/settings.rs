@@ -293,7 +293,7 @@ impl BarStyle {
     }
 }
 
-/// `opacity` in theme.toml: the bar's alpha under `translucent`.
+/// `opacity` in theme.toml: under `ghost`, its veil's alpha is half of it.
 pub const OPACITY_DEFAULT: f32 = 0.8;
 /// The lowest `opacity`; below, clamped with one warning.
 pub const OPACITY_MIN: f32 = 0.3;
