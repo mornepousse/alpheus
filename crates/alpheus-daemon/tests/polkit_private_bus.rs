@@ -27,7 +27,7 @@ struct Rig {
     authority: FakeAuthority,
     name: String,
     _dir: TempDir,
-    _bus: PrivateBus,
+    bus: PrivateBus,
 }
 
 fn rig(test: &str, body: &str) -> Rig {
@@ -37,7 +37,7 @@ fn rig(test: &str, body: &str) -> Rig {
     let prompt = fake_prompt(&dir.0, body);
     let agent = start_agent(&bus, &prompt, true);
     let name = authority.registered(WITHIN).expect("the agent registers");
-    Rig { agent, authority, name, _dir: dir, _bus: bus }
+    Rig { agent, authority, name, _dir: dir, bus }
 }
 
 fn reply(rx: &Receiver<Result<(), String>>) -> Result<(), String> {
@@ -128,9 +128,10 @@ fn a_second_request_waits_for_the_first() {
 #[test]
 #[ignore = "private dbus-daemon (nix develop)"]
 fn a_second_request_sent_as_the_first_prompt_exits_still_starts() {
-    // The prompt lives about 100 ms; the second request is sent from 90 ms to 110 ms after the first,
-    // 1 ms further each round, so one of them lands as the first prompt ends (its reply is flushed
-    // then, and a flush can read the second request into libdbus's queue, where no poll wakes for it).
+    // A back-to-back sweep: the prompt lives about 100 ms and the second request is sent from 90 ms to
+    // 110 ms after the first, 1 ms further each round, around the first prompt's end. It fails when the
+    // loop's drain is removed entirely; it does not pin the microsecond window of a flush reading a
+    // request into libdbus's queue (narrowing the drain to the bus fd's wake-ups stays green).
     let r = rig("race", "sleep 0.1\nexit 0");
     for i in 0..20u64 {
         let first = r.authority.begin(&r.name, &format!("first-{i}"), USER);
@@ -175,13 +176,17 @@ fn a_refused_registration_exits_3() {
 #[test]
 #[ignore = "private dbus-daemon (nix develop)"]
 fn a_foreign_caller_is_denied() {
-    let r = rig("foreign", "exit 0");
-    let stranger = Peer::connect(&r._bus);
+    let dir = TempDir::new("alpheus-polkit-foreign-runs");
+    let runs = dir.0.join("runs");
+    let r = rig("foreign", &format!("echo run >> '{}'\nexit 0", runs.display()));
+    let stranger = Peer::connect(&r.bus);
     for member in ["BeginAuthentication", "CancelAuthentication"] {
         let call = Message::new_method_call(r.name.as_str(), AGENT_PATH, AGENT_IFACE, member).unwrap().append1("cookie-1");
         let error = stranger.call(call).expect_err("not polkit");
         assert_eq!(error.name(), Some("org.freedesktop.DBus.Error.AccessDenied"), "{member}");
     }
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(lines(&runs), 0, "a denied call starts no prompt");
 }
 
 #[test]

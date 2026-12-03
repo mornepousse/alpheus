@@ -95,11 +95,16 @@ fn is_fixed_word(arg: &str) -> bool {
 #[test]
 fn the_polkit_agent_logs_fixed_words_only() {
     let files = polkit_files();
-    let mut found = 0;
+    // Per crate, so one crate losing its sight is not covered by the other: 17 and 14 today.
+    let (mut resident, mut card) = (0, 0);
     for (name, code) in files.iter().filter(|(f, _)| !f.ends_with("/log.rs")) {
         for arg in calls(code, "log") {
             assert!(is_fixed_word(arg), "{name}: a log line that is not a fixed word: log({arg})");
-            found += 1;
+            if name.starts_with("alpheus-polkit/") {
+                resident += 1;
+            } else {
+                card += 1;
+            }
         }
         // Nothing else reaches stdout or stderr but `log` and log.rs's panic hook (left out of this
         // loop, pinned by `the_polkit_panic_hook_is_installed_first_and_prints_no_message`).
@@ -107,7 +112,8 @@ fn the_polkit_agent_logs_fixed_words_only() {
             assert!(!code.contains(print), "{name}: {print}");
         }
     }
-    assert!(found >= 6, "{found} log calls found: the scan lost its sight");
+    assert!(resident >= 15, "{resident} resident log calls found: the scan lost its sight");
+    assert!(card >= 12, "{card} card log calls found: the scan lost its sight");
     // `log` itself takes a `&'static str`, so a formatted line could not reach it either.
     for k in ["alpheus-polkit/log.rs", "alpheus-polkit-prompt/log.rs"] {
         assert!(file(&files, k).contains("pub fn log(word: &'static str)"), "{k}");
@@ -138,6 +144,11 @@ fn the_polkit_password_stays_in_its_buffer() {
     let secret = file(&files, "alpheus-polkit-prompt/secret.rs");
     for attr in attributes_above(secret, "pub struct Secret") {
         assert!(!attr.contains("Debug") && !attr.contains("Clone") && !attr.contains("Copy"), "Secret derives: {attr}");
+    }
+    // Secret is secret.rs's only struct: no derive of those traits anywhere in the file.
+    assert_eq!(secret.matches("struct ").count(), 1);
+    for line in secret.lines().filter(|l| l.contains("derive(")) {
+        assert!(!line.contains("Debug") && !line.contains("Clone") && !line.contains("Copy"), "{line}");
     }
     for (name, code) in &files {
         for line in code.lines().filter(|l| l.contains("for Secret")) {
@@ -203,6 +214,12 @@ fn the_polkit_request_never_goes_on_a_command_line() {
 #[test]
 fn the_polkit_agent_kills_only_its_prompt() {
     let files = polkit_files();
+    // No other way to signal, in either crate.
+    for (name, code) in &files {
+        for other in ["pidfd_send_signal", "sigqueue", "raise(", "killpg"] {
+            assert!(!code.contains(other), "{name}: {other}");
+        }
+    }
     // The card signals nothing (a setuid helper runs as root: closing its pipes ends it).
     for (name, code) in files.iter().filter(|(f, _)| f.starts_with("alpheus-polkit-prompt/")) {
         assert!(!code.contains("kill"), "{name} signals something");
@@ -221,7 +238,8 @@ fn the_polkit_agent_kills_only_its_prompt() {
     let ends = calls(prompt, "end");
     assert_eq!(ends, ["pid", "self.pid"], "`end` is called on the pid of the child it started, nothing else");
     assert!(body(prompt, "impl Drop for Prompt").contains("end(self.pid)"));
-    assert!(body(prompt, "pub fn start(").contains("end(pid)") && body(prompt, "pub fn start(").contains("child.id()"));
+    let start = body(prompt, "pub fn start(");
+    assert!(start.contains("let pid = i32::try_from(child.id())") && start.contains("end(pid)"), "{start}");
 }
 
 /// The panic hook: a polkit binary's panic would print its payload (a request's text, a PAM line, a

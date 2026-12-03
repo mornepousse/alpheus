@@ -310,7 +310,7 @@ fn instant_failure_does_not_loop() {
 }
 
 #[test]
-#[ignore = "headless sway (nix develop)"]
+#[ignore = "builds alpheus-polkit-prompt (nix develop)"]
 fn no_usable_identity_exits_1() {
     // Decided before any Wayland connection: no compositor at all here.
     let dir = TempDir::new("alpheus-polkit-prompt-noidentity");
@@ -322,7 +322,7 @@ fn no_usable_identity_exits_1() {
 }
 
 #[test]
-#[ignore = "headless sway (nix develop)"]
+#[ignore = "builds alpheus-polkit-prompt (nix develop)"]
 fn garbage_on_stdin_exits_2() {
     let dir = TempDir::new("alpheus-polkit-prompt-garbage");
     let mut prompt = spawn_prompt(&dir.0, None, b"this is not a request");
