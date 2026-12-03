@@ -44,7 +44,7 @@
 
   Done 2026-12-01. After review: sampling every 1 ms (a 5 ms interval hid a burst over `SPIKE` split across two samples), `check` refuses a gesture that measured nothing, the start sampled from spawn. Measured on pc-simu: start 8.1–8.8 ms total, burst 6.3–8.5 ms (in `KNOWN_SPIKES`); theme change 0.3–0.4 ms, burst 0.
 
-  **Owner's call, 2026-12-01: calibrate on the X230t before Lot 2** ("pour bien tester sur une patate"). Its NixOS update is done; it is `mae@192.168.1.20`. The two gestures of Lot 1, three runs there, give a first measured `X230T_FACTOR` so Lots 2–3 record against it; Lot 6 still measures every gesture at the end.
+  **Owner's call, 2026-12-01: calibrate on the X230t before Lot 2** ("to test properly on a potato"). Its NixOS update is done; it is on the owner's LAN. The two gestures of Lot 1, three runs there, give a first measured `X230T_FACTOR` so Lots 2–3 record against it; Lot 6 still measures every gesture at the end.
 
   Calibration done 2026-12-01: `X230T_FACTOR` = 2 (median ratio 1.6; start burst only 1.1x, theme change total 2.8x on under 2 ms). Figures in `docs/measurements.md`, section CPU, "X230t factor, first measure"; `SPIKE` is now 8 ms.
 
@@ -226,7 +226,7 @@ The owner wants to know what `polkit-gnome-authentication-agent-1` costs, as a s
 
 - [x] On the X230t, read only: PSS (`/proc/<pid>/smaps_rollup`, the agent runs as the owner's user, no root needed) and CPU over 10 minutes at rest (`/proc/<pid>/stat` utime+stime before and after) of the running polkit agent. Never signal it, never register another agent on the real system bus (that would replace the owner's).
 - [x] Prior art, no install: the running GNOME agent and the lighter agents (e.g. lxqt-policykit, mate-polkit, soteria, hyprpolkitagent): toolkit, the libraries the running agent actually maps (`/proc/<pid>/maps`, its own user's process), dependency closure size from `nix path-info -rS` of the nixpkgs attribute (a store query, nothing started), maintenance state.
-- [x] The minimum an agent needs (owner, 2026-12-01: "il y a un monde où le réécrire est très intéressant"): the D-Bus calls (`RegisterAuthenticationAgent`, `BeginAuthentication`, `CancelAuthentication`), how the password reaches PAM (`polkit-agent-helper-1`, or its socket-activated form in recent polkit: check the pinned version), what an alpheus prompt would reuse (zbus, the launcher's keyboard-exclusive surface) and what it would add. Input for a later `/flow conception`, no design here.
+- [x] The minimum an agent needs (owner, 2026-12-01: "there is a world where rewriting it is very interesting"): the D-Bus calls (`RegisterAuthenticationAgent`, `BeginAuthentication`, `CancelAuthentication`), how the password reaches PAM (`polkit-agent-helper-1`, or its socket-activated form in recent polkit: check the pinned version), what an alpheus prompt would reuse (zbus, the launcher's keyboard-exclusive surface) and what it would add. Input for a later `/flow conception`, no design here.
 - [x] A section `#polkit-agent` in `docs/superpowers/audits/2026-12-01-cpu-spikes.md`: the figures, the alternatives, a recommendation for the owner (a swap is a nixos-config change the owner makes; an agent inside alpheus would be a system replacement, against the 2026-10-11 refocus: only on the owner's explicit decision).
 - [x] Commit `docs(audit): the polkit agent at rest and lighter alternatives`.
 
