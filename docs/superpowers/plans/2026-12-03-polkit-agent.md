@@ -111,7 +111,7 @@ Agent's calls (technical, or left to the builder by the spec):
 
 - [x] Lot 1 : pure foundations (T1–T4)
 - [x] Lot 2 : the prompt (T5–T8)
-- [ ] Lot 3 : the resident (T9–T11)
+- [x] Lot 3 : the resident (T9–T11)
 - [ ] Lot 4 : integration, headless, guardrails (T12–T14)
 - [ ] Lot 5 : memory and delivery (T15–T16)
 - [ ] Acceptance (owner): X230t figures against polkit-gnome, time to prompt < 150 ms
@@ -431,13 +431,13 @@ Agent's calls (technical, or left to the builder by the spec):
   logind lookups (blocking calls at start only, 5 s reply timeout each) live in `register.rs` as
   `pub fn logind_by_pid(c: &Channel) -> Option<String>` and `pub fn logind_display(c: &Channel) -> Option<String>`.
 
-- [ ] **Step 1: failing tests**: `the_environment_wins_and_logind_is_not_asked` (closures panic if called);
+- [x] **Step 1: failing tests**: `the_environment_wins_and_logind_is_not_asked` (closures panic if called);
   `an_empty_env_falls_to_the_pid_then_the_display`; `none_when_all_fail`;
   `locale_order_and_default`; `register_call_carries_the_subject_and_path` (read back with `msg.read3::<(&str, PropMap), &str, Path>()`, `session-id` variant equals the input);
   `unregister_call_names_the_same_path`; `policykit_errors_are_refusals_others_not_ready`.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-polkit register` → FAIL.
-- [ ] **Step 3:** implement. **Step 4:** PASS; mutate (`classify` always `NotReady`) → test fails.
-- [ ] **Step 5:** commit `feat(polkit): the resident agent's session and registration`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-polkit register` → FAIL.
+- [x] **Step 3:** implement. **Step 4:** PASS; mutate (`classify` always `NotReady`) → test fails.
+- [x] **Step 5:** commit `feat(polkit): the resident agent's session and registration`.
 
 ### Task 10: the agent's dispatch
 
@@ -468,7 +468,7 @@ Agent's calls (technical, or left to the builder by the spec):
   `org.freedesktop.DBus.Introspectable.Introspect` → a fixed XML of the two methods; anything else → UnknownMethod.
   `Failed` outcomes and a spawn error (the loop calls `on_prompt_exit(Failed)`) log `"prompt failed"` in T11, not here.
 
-- [ ] **Step 1: failing tests** (messages built with `Message::new_method_call` + `set_sender`):
+- [x] **Step 1: failing tests** (messages built with `Message::new_method_call` + `set_sender`):
   `begin_starts_a_prompt_with_the_request` (cookie, message, identities decoded);
   `an_authenticated_prompt_replies_empty`; `a_cancelled_or_failed_prompt_replies_cancelled`;
   `a_second_begin_waits_then_starts` ; `cancel_of_the_running_cookie_stops_and_replies_at_exit`;
@@ -476,8 +476,8 @@ Agent's calls (technical, or left to the builder by the spec):
   `a_foreign_sender_is_denied`; `bad_arguments_are_invalid_args`; `shutdown_cancels_every_held_call`;
   `every_begin_gets_one_reply` (a sequence of begin/cancel/exit/shutdown, count method returns + errors per Begin serial == 1);
   `outcome_of_exit_statuses` (via `ExitStatus::from_raw`).
-- [ ] **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** PASS; mutate (forget to pop the queue on exit) → `a_second_begin_waits_then_starts` fails.
-- [ ] **Step 5:** commit `feat(polkit): the agent answers polkitd, one prompt at a time`.
+- [x] **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** PASS; mutate (forget to pop the queue on exit) → `a_second_begin_waits_then_starts` fails.
+- [x] **Step 5:** commit `feat(polkit): the agent answers polkitd, one prompt at a time`.
 
 ### Task 11: the resident's loop
 
@@ -510,19 +510,23 @@ Agent's calls (technical, or left to the builder by the spec):
   `reap` → `on_prompt_exit` (Failed → `"prompt failed"`); signal → `on_shutdown`, apply, unregister (5 s
   reply timeout), 0. A spawn error → `on_prompt_exit(Failed)`.
 
-- [ ] **Step 1: failing tests**: `the_prompt_argument_wins`; `the_sibling_is_found_beside_the_executable`;
+- [x] **Step 1: failing tests**: `the_prompt_argument_wins`; `the_sibling_is_found_beside_the_executable`;
   `no_prompt_anywhere_is_none`; `a_prompt_gets_the_request_on_stdin_and_no_argument` (start a `#!/bin/sh`
   script that writes `$#` and its stdin to files; decode equals; `$#` is `0`); `stop_ends_the_prompt_and_reap_says_failed`
   (script `exec sleep 30`); `an_exit_status_comes_back` (script `exit 1` → `Cancelled`).
-- [ ] **Step 2:** run → FAIL. **Step 3:** implement (one `unsafe` per libc call, `// SAFETY:` each).
-- [ ] **Step 4:** PASS; mutate (`stop` sends to pid 0) → the stop test hangs/fails (bound it with a 5 s guard in the test); restore. `pgrep -f alpheus-polkit` shows nothing of yours afterwards.
-- [ ] **Step 5:** commit `feat(polkit): the resident sleeps on the bus, its signals and its prompt`.
+- [x] **Step 2:** run → FAIL. **Step 3:** implement (one `unsafe` per libc call, `// SAFETY:` each).
+- [x] **Step 4:** PASS; mutate (`stop` sends to pid 0) → the stop test hangs/fails (bound it with a 5 s guard in the test); restore. `pgrep -f alpheus-polkit` shows nothing of yours afterwards.
+- [x] **Step 5:** commit `feat(polkit): the resident sleeps on the bus, its signals and its prompt`.
 
 ---
 
 ## Lot 4: integration, headless, guardrails
 
 ### Task 12: the resident against a private dbus-daemon
+
+**Carried from the Lot 3 review** (two more private-bus cases for this task):
+- A second `BeginAuthentication` sent right as the first prompt exits (the prompt script exits at once) must start the second prompt: no request is left unread in libdbus's queue.
+- Shutdown (SIGTERM) with a prompt that ignores SIGTERM (`trap '' TERM; exec sleep 30`) exits within a bound: the resident drops the prompt (SIGKILL), it does not wait for it.
 
 **Files:**
 - Create: `crates/alpheus-daemon/tests/polkit_private_bus.rs`, `crates/alpheus-daemon/tests/support/polkit.rs`
