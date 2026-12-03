@@ -106,6 +106,8 @@
           cargo fmt --all --check
           touch $out
         '';
+        # The locker builds and runs its tests (the package's checkPhase) under `nix flake check`.
+        alpheus-lock = self.packages.${pkgs.stdenv.hostPlatform.system}.alpheus-lock;
       });
 
       devShells = forAll (pkgs: {
