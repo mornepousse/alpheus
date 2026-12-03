@@ -3,8 +3,9 @@
 # rewrite SHA256SUMS over every file of OUT_DIR (tarball, .deb, .rpm).
 # Usage: linux-packages.sh VERSION BIN_DIR OUT_DIR
 #
-# The packages install the three programs in /usr/bin and the license and
-# readme in /usr/share/doc/alpheus. They require only the libraries the
+# The packages install the five programs in /usr/bin, the polkit agent's user unit
+# in /usr/lib/systemd/user (installed, never enabled: no maintainer script) and the
+# license and readme in /usr/share/doc/alpheus. They require only the libraries the
 # binaries link (glibc, libgcc_s, libdbus, libxkbcommon); the tools of
 # optional modules are Suggests, so nothing is installed that a bar without
 # those modules would not use. Run on Ubuntu with dpkg-deb and rpmbuild (package `rpm`).
@@ -14,7 +15,7 @@ bindir=${2:?usage: linux-packages.sh VERSION BIN_DIR OUT_DIR}
 out=${3:?usage: linux-packages.sh VERSION BIN_DIR OUT_DIR}
 epoch=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || echo 0)}
 export SOURCE_DATE_EPOCH=$epoch
-bins=(alpheus alpheus-demon alpheus-launch)
+bins=(alpheus alpheus-demon alpheus-launch alpheus-polkit alpheus-polkit-prompt)
 summary="Light Wayland desktop shell: bar, launcher, notifications, control center"
 homepage=https://github.com/mornepousse/alpheus
 maintainer="Mae PUGIN <48982737+mornepousse@users.noreply.github.com>"
@@ -30,6 +31,8 @@ test -n "$glibc"
 # One tree for both formats.
 root=$stage/root
 for b in "${bins[@]}"; do install -Dm755 "$bindir/$b" "$root/usr/bin/$b"; done
+sed 's|@bindir@|/usr/bin|' crates/alpheus-polkit/alpheus-polkit.service > "$stage/alpheus-polkit.service"
+install -Dm644 "$stage/alpheus-polkit.service" "$root/usr/lib/systemd/user/alpheus-polkit.service"
 install -Dm644 README.md "$root/usr/share/doc/alpheus/README.md"
 install -Dm644 NOTICE "$root/usr/share/doc/alpheus/NOTICE"
 install -Dm644 LICENSE "$root/usr/share/doc/alpheus/copyright"
@@ -94,6 +97,9 @@ cp -a $root/. %{buildroot}/
 /usr/bin/alpheus
 /usr/bin/alpheus-demon
 /usr/bin/alpheus-launch
+/usr/bin/alpheus-polkit
+/usr/bin/alpheus-polkit-prompt
+/usr/lib/systemd/user/alpheus-polkit.service
 EOF
 rpmbuild -bb --quiet \
   --define "_topdir $top" \

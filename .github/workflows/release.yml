@@ -122,7 +122,7 @@ jobs:
 
       - name: Run
         run: |
-          for b in alpheus alpheus-demon alpheus-launch; do
+          for b in alpheus alpheus-demon alpheus-launch alpheus-polkit alpheus-polkit-prompt; do
             if ldd "/usr/bin/$b" | grep 'not found'; then exit 1; fi
           done
           alpheus-launch --help > /dev/null
