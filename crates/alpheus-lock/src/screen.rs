@@ -100,19 +100,6 @@ impl Painter {
         line(text, roles, px, (w, h), st.date_y, text_row.saturating_mul(e), scale, &truncate(view.date, DATE_CELLS), Style::MUTED);
         draw_band(text, roles, px, (w, h), &st, text_row.saturating_mul(e), scale, view);
     }
-
-    /// The field band's rows only (typing, Caps Lock, the message); returns them. (0, 0) without fonts.
-    pub fn band(&mut self, px: &mut [u8], w: u32, h: u32, scale: i32, view: &View) -> (u32, u32) {
-        let Some(st) = self.stack(scale) else { return (0, 0) };
-        let (y0, y1) = (st.field_y.min(h), st.bottom.min(h));
-        fill_rows(px, w, y0, y1, self.roles.bar_bg);
-        let e = scale.max(1) as u32;
-        let Painter { roles, fonts, text_row, .. } = self;
-        if let Some((_, text)) = fonts.as_mut() {
-            draw_band(text, roles, px, (w, h), &st, text_row.saturating_mul(e), scale, view);
-        }
-        (y0, y1)
-    }
 }
 
 /// `text` in one row of `fonts`, centred across the surface at `y` (physical px): painted into a
@@ -395,19 +382,6 @@ mod tests {
     }
 
     #[test]
-    fn band_repaints_only_the_field_rows() {
-        let mut p = painter();
-        let (w, h) = p.content_size(1).unwrap();
-        let mut px = vec![0u8; (w * h * 4) as usize];
-        p.content(&mut px, w, h, 1, &view(Some(Show::Empty), false));
-        px[0..4].copy_from_slice(&[1, 2, 3, 255]);
-        let (y0, y1) = p.band(&mut px, w, h, 1, &view(Some(Show::Dots(4)), false));
-        let st = p.stack(1).unwrap();
-        assert_eq!((y0, y1), (st.field_y, st.bottom));
-        assert_eq!(&px[0..4], &[1, 2, 3, 255], "the clock's rows are untouched");
-    }
-
-    #[test]
     fn without_fonts_it_paints_its_colour_only() {
         let r = Roles::default();
         let mut p = Painter::solid(r);
@@ -416,7 +390,6 @@ mod tests {
         let mut px = vec![0u8; (w * h * 4) as usize];
         p.content(&mut px, w, h, 1, &view(Some(Show::Dots(3)), true));
         assert_eq!(count(&px, r.bar_bg) as u32, w * h);
-        assert_eq!(p.band(&mut px, w, h, 1, &view(None, false)), (0, 0));
     }
 
     #[test]
