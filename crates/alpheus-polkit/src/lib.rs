@@ -11,4 +11,6 @@
 
 pub mod agent;
 pub mod log;
+pub mod prompt;
 pub mod register;
+pub mod run;
