@@ -93,10 +93,32 @@ fn the_paint_crate_carries_neither_ratatui_nor_dbus() {
 fn dbus_stays_in_the_daemon() {
     let g = graph();
     assert!(closure(&g, "alpheus-daemon").contains("dbus"), "the daemon reads the system bus");
-    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-launch"] {
+    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-launch", "alpheus-polkit-prompt"] {
         for krate in ["dbus", "dbus-crossroads"] {
             assert!(!closure(&g, p).contains(krate), "{p} pulls in {krate}");
         }
+    }
+}
+
+/// The polkit agent's resident sleeps on one bus connection and draws nothing: no Wayland, no font, no
+/// terminal UI in its binary or its libraries (it stays tiny for ever: spec, "Cost").
+#[test]
+fn the_polkit_agent_carries_no_wayland_nor_fonts() {
+    let f = closure(&graph(), "alpheus-polkit");
+    assert!(f.contains("alpheus-common") && f.contains("dbus"), "{f:?}");
+    for forbidden in ["alpheus-paint", "smithay-client-toolkit", "cosmic-text", "wayland-client", "ratatui"] {
+        assert!(!f.contains(forbidden), "the polkit agent pulls in {forbidden}");
+    }
+}
+
+/// The card talks to polkit's helper through a socket or a pipe and to the compositor: it carries no
+/// bus (the resident owns it), no daemon and no terminal UI.
+#[test]
+fn the_polkit_prompt_carries_no_dbus() {
+    let f = closure(&graph(), "alpheus-polkit-prompt");
+    assert!(f.contains("alpheus-paint") && f.contains("smithay-client-toolkit"), "{f:?}");
+    for forbidden in ["dbus", "alpheus-daemon", "ratatui", "zbus"] {
+        assert!(!f.contains(forbidden), "the polkit prompt pulls in {forbidden}");
     }
 }
 
