@@ -567,7 +567,9 @@ fn a_keyboard_released_after_its_repeat_delay_keeps_the_bar_alive() {
     assert!(d.wait_for("keyboard released", DELAY), "{:?}", d.log());
     survives(&mut d, "the popup");
     let _ = held.wait();
-    // The launcher, a letter typed, then past the delay a Toggle closes it.
+    // The launcher, a letter typed, then past the delay a Toggle closes it: the close keeps the
+    // keyboard (decisions.md, "The launcher keeps its keyboard after a close"), so the calendar's
+    // outside click, a second after, is the release, with that letter's repeat token still held.
     for round in 1..=3 {
         assert_eq!(launcher(&sway, &Request::Toggle), Reply::Done);
         assert!(d.wait_for_count(SHOWN, round, DELAY), "{:?}", d.log());
@@ -575,6 +577,10 @@ fn a_keyboard_released_after_its_repeat_delay_keeps_the_bar_alive() {
         thread::sleep(Duration::from_millis(1300));
         assert_eq!(launcher(&sway, &Request::Toggle), Reply::Done);
         assert!(d.wait_for_count("launcher closed (toggle)", round, DELAY), "{:?}", d.log());
+        sway.click(40, 10, "button1");
+        assert!(d.wait_for_count("calendar shown", round + 1, DELAY), "{:?}", d.log());
+        sway.click(640, 10, "button1");
+        assert!(d.wait_for_count("popup closed (outside click)", round + 1, DELAY), "{:?}", d.log());
         assert!(d.wait_for_count("keyboard released", round + 1, DELAY), "{:?}", d.log());
         survives(&mut d, &format!("the launcher, round {round}"));
         let _ = held.wait();
@@ -603,21 +609,23 @@ fn thirty_launcher_closes_by_key_then_an_outside_click_keep_the_bar_alive() {
         assert!(d.wait_for_count(SHOWN, shown + 1, DELAY), "{:?}", d.log());
         assert!(wtype(&sway, &["-s", "300", "-k", "Escape"]).success());
         assert!(d.wait_for_count("launcher closed (escape)", round, DELAY), "{:?}", d.log());
+        // The launcher's closes keep the keyboard: the calendar's outside click, after Right's
+        // repeat delay, is the release of each round.
+        sway.click(40, 10, "button1");
+        assert!(d.wait_for_count("calendar shown", round, DELAY), "{:?}", d.log());
+        let held = wtype_spawn(&sway, &["-s", "300", "-k", "Right", "-s", "1500"]);
+        assert!(d.wait_for_count("calendar shows", round, DELAY), "{:?}", d.log());
+        thread::sleep(Duration::from_millis(800));
+        sway.click(640, 10, "button1");
+        assert!(d.wait_for_count("popup closed (outside click)", round, DELAY), "{:?}", d.log());
+        assert!(d.wait_for_count("keyboard released", round, DELAY), "{:?}", d.log());
+        let _ = held.wait();
     }
-    sway.click(40, 10, "button1");
-    assert!(d.wait_for("calendar shown", DELAY), "{:?}", d.log());
-    let held = wtype_spawn(&sway, &["-s", "300", "-k", "Right", "-s", "2500"]);
-    assert!(d.wait_for("calendar shows", DELAY), "{:?}", d.log());
-    thread::sleep(Duration::from_millis(1000));
-    sway.click(640, 10, "button1");
-    assert!(d.wait_for("popup closed (outside click)", DELAY), "{:?}", d.log());
-    survives(&mut d, "sixty launcher closes and an outside click");
-    let _ = held.wait();
-    // The retired list never grows: a keyboard released by Enter or Escape may still be held by
-    // that key's repeat timer (600 ms) at the next release, never longer; the outside click, over
-    // a second after the last close, finds none left.
+    survives(&mut d, "sixty launcher closes and thirty outside clicks");
+    // The retired list never grows: a keyboard released by an outside click may still be held by
+    // that key's repeat timer at the next release, never longer.
     let releases: Vec<String> = d.log().into_iter().filter(|l| l.contains("keyboard released")).collect();
-    assert!(releases.len() >= 61, "{releases:?}");
+    assert!(releases.len() >= 30, "{releases:?}");
     let ok = |l: &String| l.ends_with("keyboard released (0 retired)") || l.ends_with("keyboard released (1 retired)");
     assert!(releases.iter().all(ok), "the retired keyboards pile up: {releases:?}");
     assert!(releases.last().is_some_and(|l| l.ends_with("(0 retired)")), "{releases:?}");
