@@ -657,6 +657,7 @@ Agent's calls (technical, or left to the builder by the spec):
   [Service]
   ExecStart=@bindir@/alpheus-polkit
   Restart=on-failure
+  RestartSec=2
   RestartPreventExitStatus=3
 
   [Install]

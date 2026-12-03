@@ -45,10 +45,13 @@ One agent per session: polkit refuses a second one, so the desktop's own agent m
   Without it the resident never starts, or it exits 3 ("not here") and is not restarted.
 
 - **Exit statuses of the resident.** `0` on SIGTERM or SIGINT; `1` for an ordinary failure (the unit
-  restarts it); `3` for "not here": polkit refused the registration, there is no `WAYLAND_DISPLAY`,
+  restarts it after 2 s); `3` for "not here": polkit refused the registration, there is no `WAYLAND_DISPLAY`,
   or the prompt binary is missing (`RestartPreventExitStatus=3`: no restart loop).
-- **If polkitd restarts** (an update, a crash), the resident exits `1` and systemd starts it again,
-  so it registers with the new polkitd instead of sitting registered with nobody.
+- **If polkitd restarts** (an update, a crash), the resident exits `1` and systemd starts it again
+  after `RestartSec=2`, so it registers with the new polkitd instead of sitting registered with
+  nobody. The pause matters: until polkitd owns its name again the registration fails and the
+  resident exits `1` again, and without it systemd's start limit (5 in 10 s) would be reached in
+  about half a second and leave the agent down for the session.
 - **The prompt's exit status**: `0` authenticated, `1` cancelled (or no usable identity), `2` failed
   (a bad request, no Wayland).
 

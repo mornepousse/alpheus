@@ -6,6 +6,7 @@ After=graphical-session.target
 [Service]
 ExecStart=@bindir@/alpheus-polkit
 Restart=on-failure
+RestartSec=2
 RestartPreventExitStatus=3
 
 [Install]
