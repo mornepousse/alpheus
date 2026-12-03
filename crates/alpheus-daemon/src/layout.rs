@@ -32,7 +32,7 @@ use crate::grid::{Grid, Hue, Style, Target, text_width, truncate};
 pub use crate::grid::{Group, GroupKind};
 use crate::state::{Bar, Feed};
 use crate::{clock, icons, segments};
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape};
 
 /// Order of disappearance when space runs short: resources, media, title, the keyboard layout
 /// (it says what the user set, not what changed), then the system indicators (their own order is not recorded); the tray goes right after resources, and
@@ -79,14 +79,14 @@ const INNER: u16 = 2;
 enum Spacing {
     /// `SEPARATOR` between modules: `flat`, `underline`.
     Separators,
-    /// Pads, gaps, blank cells: `islands`, `powerline`, `floating`, `translucent`.
+    /// Pads, gaps, blank cells: every style but `flat`.
     Blocks,
 }
 
 fn spacing(style: BarStyle) -> Spacing {
-    match style {
-        BarStyle::Flat | BarStyle::Underline => Spacing::Separators,
-        BarStyle::Islands | BarStyle::Powerline | BarStyle::Floating | BarStyle::Translucent => Spacing::Blocks,
+    match style.parts().decoration {
+        Decoration::Separators => Spacing::Separators,
+        _ => Spacing::Blocks,
     }
 }
 
@@ -270,6 +270,16 @@ impl Bar {
             segs.retain(|s| s.module != removed);
         }
         let gap_at = self.window_gap(&segs);
+        // `notch`: the clock leaves the order for the centre, unless it does not fit there.
+        if self.style.parts().shape == Shape::Notch
+            && let Some(i) = segs.iter().position(|s| s.module == ModuleId::Clock)
+        {
+            let clock = segs.remove(i);
+            if let Some(g) = lay_out_notch(&segs, &clock, columns, self.window_gap(&segs)) {
+                return g;
+            }
+            segs.insert(i, clock);
+        }
         lay_out_styled(&segs, columns, gap_at, self.style)
     }
 
@@ -304,6 +314,52 @@ fn record_block(g: &mut Grid, block: Group) {
 }
 
 pub(crate) fn lay_out_styled(segs: &[Segment], columns: u16, gap_at: Option<usize>, style: BarStyle) -> Grid {
+    lay_out_capped(segs, columns, gap_at, style, u16::MAX)
+}
+
+/// Blank cells inside each end of the notch's clock tab.
+const NOTCH_PAD: u16 = 2;
+/// Blank cells the notch keeps between its clock tab and the blocks on each side.
+const NOTCH_GAP: u16 = 2;
+
+/// `notch`: `segs` (the clock apart) laid out as under `float-islands`, and `clock` in a tab centred
+/// on the surface, `NOTCH_PAD` blank cells inside each end, out of the order. None when it does not
+/// fit: the tab would be wider than the bar, or a block on either side would come within
+/// `NOTCH_GAP` cells of it. The title gives way first: it is cut short before the tab.
+pub(crate) fn lay_out_notch(segs: &[Segment], clock: &Segment, columns: u16, gap_at: Option<usize>) -> Option<Grid> {
+    let tab = clock.width().checked_add(2 * NOTCH_PAD).filter(|t| *t <= columns)?;
+    let (start, end) = ((columns - tab) / 2, (columns - tab) / 2 + tab);
+    // The title's block ends with a pad after its text: the text stops `NOTCH_GAP` + that pad short.
+    let cap = start.saturating_sub(NOTCH_GAP + PAD);
+    let mut g = lay_out_capped(segs, columns, gap_at, BarStyle::Notch, cap);
+    let split = g.split();
+    if g.groups()
+        .iter()
+        .any(|b| if b.start < split { b.end.saturating_add(NOTCH_GAP) > start } else { b.start < end.saturating_add(NOTCH_GAP) })
+    {
+        return None;
+    }
+    let mut x = start + NOTCH_PAD;
+    let text_start = x;
+    for p in &clock.pieces {
+        let from = x;
+        x = g.write(x, end, &p.text, p.style);
+        if let Some(t) = &p.target {
+            g.zone(from, x, t.clone());
+        }
+    }
+    if let Some(t) = &clock.target {
+        g.zone(text_start, x, t.clone());
+    }
+    let hue = if clock.withhold_hue { None } else { clock.module.spec().hue };
+    g.group(Group { kind: clock.module.spec().group, start, end, hue });
+    g.set_centred();
+    Some(g)
+}
+
+/// `lay_out_styled` with the elastic segment's text cut at column `cap` (its block still takes the
+/// free space, so what follows stays where it was).
+fn lay_out_capped(segs: &[Segment], columns: u16, gap_at: Option<usize>, style: BarStyle, cap: u16) -> Grid {
     let spacing = spacing(style);
     let mut g = Grid::empty(columns);
     let end = columns.saturating_sub(MARGIN);
@@ -345,7 +401,7 @@ pub(crate) fn lay_out_styled(segs: &[Segment], columns: u16, gap_at: Option<usiz
         let limit = if s.elastic { x.saturating_add(free).min(end) } else { end };
         let segment_start = x;
         for p in &s.pieces {
-            let text = if s.elastic { truncate(&p.text, limit.saturating_sub(x)) } else { p.text.clone() };
+            let text = if s.elastic { truncate(&p.text, limit.min(cap).saturating_sub(x)) } else { p.text.clone() };
             let start = x;
             x = g.write(x, limit, &text, p.style);
             if let Some(t) = &p.target {
@@ -370,5 +426,7 @@ pub(crate) fn lay_out_styled(segs: &[Segment], columns: u16, gap_at: Option<usiz
     g
 }
 
+#[cfg(test)]
+mod notch_tests;
 #[cfg(test)]
 mod tests;

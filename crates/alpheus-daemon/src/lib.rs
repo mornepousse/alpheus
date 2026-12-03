@@ -14,6 +14,7 @@ pub mod actions;
 pub mod appearance;
 pub mod background;
 pub mod backlight;
+mod bar_pointer;
 pub mod calendar;
 pub mod captures;
 pub mod center;

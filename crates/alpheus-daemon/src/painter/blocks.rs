@@ -1,5 +1,5 @@
-//! The block styles' passes (docs/features/themes.md): `islands` and `translucent` (the bar
-//! transparent or `bar_bg` at `opacity`, each group a rounded `pill_bg` block with a 1 px border,
+//! The block styles' passes (docs/features/themes.md): `islands` (the bar
+//! transparent, each group a rounded `pill_bg` block with a 1 px border,
 //! inset 2 px from the bar's top and bottom), the `pills` fill and its text colour, and the
 //! premultiplied pixel helpers the powerline and floating passes share. Every pixel written here
 //! is premultiplied ARGB8888 (wl_shm: B, G, R, A).
@@ -9,7 +9,7 @@ use crate::background::cell_edge;
 use crate::config::ModuleId;
 use crate::grid::{Group, Style, Tint};
 use alpheus_common::theme::contrast::ratio;
-use alpheus_common::theme::settings::{BarStyle, ModuleColors};
+use alpheus_common::theme::settings::{BarStyle, Decoration, ModuleColors, Shape};
 use alpheus_common::theme::{Rgb, Roles};
 use alpheus_paint::masks::{CornerMask, MaskCache};
 use alpheus_paint::pixels::premultiplied;
@@ -20,21 +20,11 @@ pub(crate) type Px = [u8; 4];
 /// Fully transparent.
 pub(crate) const CLEAR: Px = [0, 0, 0, 0];
 
-/// The pills inks `pill_inks` keeps, on the stack: one per hued module. A block's hue is its first
-/// module's (`ModuleSpec::hue`) and bar.toml rejects a duplicate module, so a bar never has more
-/// hued blocks than hued modules. Counted from the modules, a module given a hue later grows it.
-pub(crate) const MAX_BLOCKS: usize = hued_modules();
-
-const fn hued_modules() -> usize {
-    let (mut n, mut i) = (0, 0);
-    while i < ModuleId::ALL.len() {
-        if ModuleId::ALL[i].spec().hue.is_some() {
-            n += 1;
-        }
-        i += 1;
-    }
-    n
-}
+/// The inks `pill_inks` keeps, on the stack: one per block. A block holds at least one module and
+/// bar.toml rejects a duplicate module, so a bar never has more blocks than modules.
+pub(crate) const MAX_BLOCKS: usize = ModuleId::ALL.len();
+/// Icons the text pass may restyle (dots hide every icon of a group; a group holds a handful).
+pub(crate) const MAX_INKS: usize = 4 * MAX_BLOCKS;
 
 /// Logical px cap of an island's corner radius.
 const ISLAND_RADIUS_CAP: u32 = 8;
@@ -54,19 +44,12 @@ pub(crate) struct OnBlock {
     pub end: u16,
     pub ink: Rgb,
     pub muted: Rgb,
+    /// The cells' glyphs are not drawn (a dot stands in for the icon).
+    pub hidden: bool,
 }
 
 pub(crate) fn opaque(c: Rgb) -> Px {
     premultiplied(c, 0xff)
-}
-
-/// `translucent`'s `opacity` as the alpha `background::premultiplied` takes (one
-/// premultiply helper): round(opacity × 255), clamped; a value that is not a number is opaque.
-pub(crate) fn opacity_alpha(opacity: f32) -> u8 {
-    if opacity.is_nan() {
-        return 0xff;
-    }
-    (opacity.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
 /// `src` with coverage `cov` (0..=255) over `dst`, both premultiplied: a per-channel mix.
@@ -101,14 +84,36 @@ pub(crate) fn block_x(g: &Group, advance: f32) -> (u32, u32) {
     (cell_edge(g.start, advance), cell_edge(g.end, advance))
 }
 
-/// Whether `pills` applies: only under the block styles. Under flat and underline the
-/// layout gives it `full`'s look, and the painter does nothing more.
+/// Whether `pills` applies: only under the styles that draw blocks (islands, the two bands,
+/// capsules, wells, chips, brackets, arrows) and floating, which always did. Elsewhere
+/// the layout gives it `full`'s look, and the painter does nothing more.
 pub(crate) fn pills(bg: &Background) -> bool {
-    bg.module_colors == ModuleColors::Pills && !matches!(bg.style, BarStyle::Flat | BarStyle::Underline)
+    let parts = bg.style.parts();
+    let blocks = matches!(parts.shape, Shape::Islands | Shape::TwoBands)
+        || matches!(
+            parts.decoration,
+            Decoration::Capsules | Decoration::Wells | Decoration::Chips | Decoration::Brackets | Decoration::Arrows
+        );
+    let always = bg.style == BarStyle::Floating;
+    bg.module_colors == ModuleColors::Pills && (blocks || always)
+}
+
+/// Whether the style is `powerline-round`, whose blocks are always in their hue.
+pub(crate) fn round_caps(bg: &Background) -> bool {
+    bg.style.parts().decoration == Decoration::RoundCaps
+}
+
+/// A `powerline-round` block's fill: its hue whatever `module_colors` says, `otherwise` (the
+/// alternating `pill_bg` / `raised` of `powerline::base`) for a block with none.
+pub(crate) fn round_fill(roles: &Roles, g: &Group, otherwise: Rgb) -> Rgb {
+    g.hue.map_or(otherwise, |h| color(roles, roles.bar_bg, Tint::Hue(h)))
 }
 
 /// A block's fill: its first module's hue under pills, `otherwise` (the style's own) else.
 pub(crate) fn block_fill(roles: &Roles, bg: &Background, g: &Group, otherwise: Rgb) -> Rgb {
+    if round_caps(bg) {
+        return round_fill(roles, g, otherwise);
+    }
     match g.hue {
         Some(h) if pills(bg) => color(roles, roles.bar_bg, Tint::Hue(h)),
         _ => otherwise,
@@ -136,18 +141,19 @@ pub(crate) fn in_state(s: Style) -> bool {
 
 /// The pills ink of every hued block, on the stack (no allocation per frame); none when pills does
 /// not apply, so the text pass is then exactly today's.
-pub(crate) fn pill_inks(roles: &Roles, bg: &Background) -> ([OnBlock; MAX_BLOCKS], usize) {
-    let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim }; MAX_BLOCKS];
+pub(crate) fn pill_inks(roles: &Roles, bg: &Background) -> ([OnBlock; MAX_INKS], usize) {
+    let mut on = [OnBlock { start: 0, end: 0, ink: roles.fg, muted: roles.fg_dim, hidden: false }; MAX_INKS];
     let mut n = 0;
-    if pills(bg) {
+    if pills(bg) || round_caps(bg) {
         for g in bg.groups {
+            // Hued blocks only: a hueless round block is `pill_bg` or `raised`, with the normal ink.
             let Some(h) = g.hue else { continue };
+            let fill = color(roles, roles.bar_bg, Tint::Hue(h));
             if n == MAX_BLOCKS {
                 break;
             }
-            let fill = color(roles, roles.bar_bg, Tint::Hue(h));
             let ink = on_fill(roles, fill);
-            on[n] = OnBlock { start: g.start, end: g.end, ink, muted: muted_on_fill(ink, fill) };
+            on[n] = OnBlock { start: g.start, end: g.end, ink, muted: muted_on_fill(ink, fill), hidden: false };
             n += 1;
         }
     }
@@ -185,6 +191,24 @@ pub(crate) fn round_block(
     outside: Px,
     border: Option<(Px, u32)>,
 ) {
+    round_corners(px, width, height, x, y, mask, outside, border, [true; 4]);
+}
+
+/// `round_block` with only the corners `corners` rounded (top left, top right, bottom left, bottom
+/// right); the others stay square. Meant without a border: its straight strokes assume four
+/// rounded corners.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn round_corners(
+    px: &mut [u8],
+    width: u32,
+    height: u32,
+    x: (u32, u32),
+    y: (u32, u32),
+    mask: &CornerMask,
+    outside: Px,
+    border: Option<(Px, u32)>,
+    corners: [bool; 4],
+) {
     let (w, h) = (x.1.saturating_sub(x.0), y.1.saturating_sub(y.0));
     if w == 0 || h == 0 {
         return;
@@ -201,7 +225,8 @@ pub(crate) fn round_block(
         for cx in 0..r {
             // The corner mask, top-left quarter; the other three corners mirror it.
             let (outer, inner) = (mask.outer_at(cx, cy), mask.inner_at(cx, cy));
-            for (xx, yy) in [(x.0 + cx, y.0 + cy), (x.1 - 1 - cx, y.0 + cy), (x.0 + cx, y.1 - 1 - cy), (x.1 - 1 - cx, y.1 - 1 - cy)] {
+            let at = [(x.0 + cx, y.0 + cy), (x.1 - 1 - cx, y.0 + cy), (x.0 + cx, y.1 - 1 - cy), (x.1 - 1 - cx, y.1 - 1 - cy)];
+            for (&(xx, yy), _) in at.iter().zip(corners).filter(|(_, round)| *round) {
                 if xx >= width || yy >= height {
                     continue;
                 }
@@ -218,8 +243,7 @@ pub(crate) fn round_block(
     }
 }
 
-/// Background pass of `islands` (`outside` = `CLEAR`) and `translucent` (`outside` = `bar_bg`
-/// at `opacity`):
+/// Background pass of the split shapes (`outside` = `CLEAR`):
 /// - the whole band `outside`;
 /// - each group a plain block in `pill_bg`, or its hue under pills, in the rows `island_y` gives
 ///   (inset 2 logical px top and bottom).
@@ -235,7 +259,7 @@ pub(crate) fn background(px: &mut [u8], width: u32, height: u32, scale: i32, adv
     }
 }
 
-/// Edges pass of `islands` and `translucent`, over the cell backgrounds and under the glyphs (no
+/// Edges pass of the block shapes (islands, the two bands, ...), over the cell backgrounds and under the glyphs (no
 /// glyph pixel is ever erased): each block's corners rounded to the island radius
 /// (cached mask per radius and scale), and a 1 logical px border in `border_over` its fill.
 #[allow(clippy::too_many_arguments)]
@@ -265,19 +289,6 @@ pub(crate) fn round_islands(
 mod tests {
     use super::*;
     use crate::grid::Hue;
-
-    /// One premultiply helper (`background::premultiplied`, a `u8` alpha); the
-    /// opacity becomes that alpha rounded to nearest.
-    #[test]
-    fn opacity_becomes_an_alpha_rounded_to_nearest() {
-        assert_eq!(opacity_alpha(0.5), 128, "round(127.5)");
-        assert_eq!(opacity_alpha(0.3), 77, "round(76.5)");
-        assert_eq!(opacity_alpha(1.0), 255);
-        assert_eq!(opacity_alpha(0.0), 0);
-        assert_eq!(opacity_alpha(7.0), 255, "clamped");
-        assert_eq!(opacity_alpha(f32::NAN), 255, "never a transparent bar from a bad value");
-        assert_eq!(premultiplied(Rgb(200, 100, 50), opacity_alpha(0.5)), [25, 50, 100, 128], "B, G, R halved");
-    }
 
     #[test]
     fn over_mixes_premultiplied_pixels_by_coverage() {
@@ -317,7 +328,7 @@ mod tests {
         }
     }
 
-    /// Toward a translucent bar (translucent's `outside`): a corner pixel the disc fully covers is
+    /// Toward a translucent `outside` (a half-clear colour): a corner pixel the disc fully covers is
     /// the block's own, never the bar showing through (no corner squares); one beyond the arc is the
     /// bar.
     #[test]
@@ -373,7 +384,7 @@ mod tests {
             .map(|(i, hue)| Group { kind: GroupKind::Status, start: 2 * i, end: 2 * i + 1, hue: Some(hue) })
             .collect();
         assert!(groups.len() >= 6, "the hued modules: {}", groups.len());
-        let bg = Background { style: BarStyle::Islands, opacity: 0.8, module_colors: ModuleColors::Pills, groups: &groups };
+        let bg = Background { style: BarStyle::Islands, opacity: 0.8, module_colors: ModuleColors::Pills, groups: &groups, hovered: None };
         let (on, n) = pill_inks(&roles, &bg);
         assert_eq!(n, groups.len(), "one ink per hued block");
         assert_eq!(on[n - 1].start, groups[n - 1].start, "the last one included");

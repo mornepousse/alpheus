@@ -3,7 +3,7 @@
 //! One `chip` draws a filled label the way the shape cuts it: square, round caps, an arrow tip, or
 //! coloured underlined text. `band`, `frame` and `tile_fill` do the same for rows, cards and
 //! tiles. `Shape::of` (`theme.rs`) maps the styles: islands is `Shape::Round`, powerline `Shape::Arrow`, underline
-//! `Shape::Line` and floating `Shape::Float`; flat and translucent are `Shape::Flat`. The round and
+//! `Shape::Line` and the band styles (floating, ghost, ...) `Shape::Float`; flat is `Shape::Flat`. The round and
 //! arrow caps are Nerd Font glyphs.
 //!
 //! Never:

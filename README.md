@@ -19,8 +19,8 @@ does not need and wakes up for nothing at rest. Mouse and keyboard everywhere.
 A personal project, used daily by its author, who keeps adding to it; expect rough edges outside
 that setup. It works under
 Mango, Sway, Hyprland and niri ([what each compositor gives the bar](docs/compositors.md)).
-It is not packaged for any distribution yet: it builds with Nix or Cargo
-([install](docs/install.md)). Some defaults still call commands alpheus does not ship,
+Each release carries a `.deb`, an `.rpm` and a tarball for x86_64 Linux; it also builds with Nix
+or Cargo ([install](docs/install.md)). Some defaults still call commands alpheus does not ship,
 such as `wm-set` to switch a workspace or `shell-ctl` in the control center; those of the
 bar and the launcher are configurable, and a missing command fails visibly and breaks
 nothing else ([the contract](docs/compositors.md#wm-set)).
@@ -81,7 +81,7 @@ terminal program the daemon runs in its own managed terminal window).
   do-not-disturb, power profile, session buttons.
 - [**The control center**](docs/features/control-center.md): eight tabs from Sound to Diag, in a terminal (the daemon's managed window).
 - [**Displays**](docs/features/displays.md): screen layouts and profiles, with a "keep these settings?" trial.
-- [**Themes and bar styles**](docs/features/themes.md): fifteen presets or your wallpaper, light and dark, six bar shapes.
+- [**Themes and bar styles**](docs/features/themes.md): fifteen presets or your wallpaper, light and dark, 23 bar styles.
 - [**Shield mode**](docs/features/shield.md): a public-network security mode, shown and switched by alpheus.
 - [**Event hooks**](docs/features/hooks.md): a command of your own when something changes.
 - [Clipboard history](docs/features/clipboard.md) (off unless enabled) and a [quick notepad](docs/features/notes.md).
@@ -91,8 +91,8 @@ lines are in [`docs/cli.md`](docs/cli.md).
 
 ## Install
 
-Download the x86_64 Linux tarball of a [release](https://github.com/mornepousse/alpheus/releases)
-(with its `SHA256SUMS`: `sha256sum -c SHA256SUMS`), or use Nix, or build from source:
+Download the x86_64 Linux `.deb`, `.rpm` or tarball of a [release](https://github.com/mornepousse/alpheus/releases)
+(with its `SHA256SUMS`: `sha256sum -c --ignore-missing SHA256SUMS`), or use Nix, or build from source:
 
 ```sh
 nix run github:mornepousse/alpheus#alpheus-demon       # straight from GitHub, no clone
@@ -120,11 +120,27 @@ A taste, a whole `theme.toml`:
 theme = "catppuccin"   # a preset, or "wallpaper"
 mode  = "auto"         # "auto" (follow the desktop), "dark", "light"
 module_colors = "icons" # "none", "icons" (default), "full", "pills"
-style   = "flat"        # "islands", "powerline", "floating", "underline", "translucent"
-opacity = 0.8           # translucent only
+style   = "flat"        # one of 23: "underline", "powerline", "floating", "capsules", "notch"...
+opacity = 0.8           # ghost only
 ```
 
 Every key, its default and its bounds: [`docs/configuration.md`](docs/configuration.md).
+
+### Bar styles
+
+The bar has 23 styles, from the plain line of `flat` (the default) to floating bands and bars cut in
+pieces: a selection below, all of them in [`docs/features/themes.md`](docs/features/themes.md#bar-styles).
+A style nobody picks costs nothing, and none wakes the bar at rest.
+
+![flat](docs/images/style-flat.png)
+![floating](docs/images/style-floating.png)
+![powerline](docs/images/style-powerline.png)
+![capsules](docs/images/style-capsules.png)
+![float-islands](docs/images/style-float-islands.png)
+![notch](docs/images/style-notch.png)
+
+*`flat`, `floating`, `powerline`, `capsules`, `float-islands` and `notch` on catppuccin (dark), over a
+fictional wallpaper (sample data, real font).*
 
 ## Keys
 

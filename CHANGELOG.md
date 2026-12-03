@@ -6,13 +6,36 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
-## Unreleased
+## [0.4.1] - 2026-12-03
 
 ### Changed
 
+- **`powerline` and `underline` are repaired.** `powerline` is full-height blocks in two alternating
+  tones joined by arrows pointing to the centre, drawn whole (it painted every block grey, turned its
+  arrows round mid-bar and clipped their tips); `underline` has no `·` separators and no grey fills,
+  and underlines each group in its hue with a faint glow. [Page](docs/features/themes.md#bar-styles).
+- **`translucent` is now `ghost`.** The old name still reads. `ghost` is one band with an accent
+  outline and a veil at half of `opacity`, 6 px down and in from the edges like `floating`, with no
+  per-group blocks: a `translucent` bar moves and loses its blocks. The Theme tab writes `ghost`.
+  [Decision](docs/decisions.md#the-bars-23-named-styles-are-fixed-combinations-of-internal-parts).
 - The network tools the control center opens (`nmtui`, `nmtui-edit`) use the terminal's own colors instead of
   newt's default palette; a `NEWT_COLORS` or `NEWT_COLORS_FILE` of your own wins ([control
   center](docs/features/control-center.md#network)).
+
+### Added
+
+- **Eighteen more bar styles**, 23 in all: `powerline-round`, `floating` variants (`ghost`,
+  `gradient`, `stripe`, `halo`, `fade`, `raised`, `capsules`, `rails`, `wells`, `chips`, `dots`,
+  `brackets`, `dividers`) and the split shapes `float-islands`, `wings`, `tab` and `notch` (the clock
+  in a centred tab). `style` in `theme.toml` takes any of them, live, and a style nobody picks
+  costs nothing: 0 wake-ups at rest under each, +0…+314 KB at start over `flat`
+  ([measurements](docs/measurements.md)). [Page](docs/features/themes.md#bar-styles).
+- **The Theme tab lists the styles by family** (Plain, Band, Split), a line each, with a preview built
+  from the style's parts.
+- **A `.deb` and an `.rpm` with each release**, next to the tarball: the package manager pulls the
+  libraries the programs link, the tools of optional modules are only suggested, and CI installs
+  each package on clean Debian 13, Ubuntu 24.04 and Fedora 42 before publishing.
+  [Install](docs/install.md#download-a-release).
 
 ## [0.4.0] - 2026-12-01
 

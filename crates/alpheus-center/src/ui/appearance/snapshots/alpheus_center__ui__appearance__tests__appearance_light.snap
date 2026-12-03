@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus/src/ui/appearance/tests.rs
+source: crates/alpheus-center/src/ui/appearance/tests.rs
 expression: "draw(&a, 100, 24).0.join(\"\\n\")"
 ---
  alpheus   1 Home  2 Sound  3 Network  4 BT  5 Power  6 Displays  7 Theme  8 Diag                   
@@ -18,11 +18,11 @@ expression: "draw(&a, 100, 24).0.join(\"\\n\")"
      Ember                                                                                          
      Glacier                                                                                        
      Ink                                                                                            
-     High contrast                                                                                  
-     Sorbet                                                                                         
-     Phosphor      dark only                                                                        
  Mode             Auto   Dark   Light                                                               
  Module colours   None   Icons   Full   Pills                                                       
- Style            Flat   Islands   Powerline   Floating   Underline   Translucent                   
+ Style  Plain     Flat   Underline   Powerline   Powerline round                                    
+        Band      Floating   Ghost   Gradient   Stripe   Halo   Fade   Raised   Capsules   Rails    
+                  Wells   Chips   Dots   Brackets   Dividers                                        
+        Split     Islands   Float islands   Wings   Tab   Notch                                     
  Theme · ready                                                                                      
  ←/→ Choose  Enter Apply  q Quit  F1 Help  Ctrl+P Palette  Esc Back

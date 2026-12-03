@@ -25,10 +25,29 @@
 //! docs/features/resources.md (the graphs), docs/measurements.md (the per-style figures).
 
 pub(crate) mod blocks;
+#[cfg(test)]
+mod decoration_tests;
+mod decorations;
+#[cfg(test)]
+mod doc_renders;
 pub(crate) mod floating;
+mod halo;
+#[cfg(test)]
+mod halo_tests;
+#[cfg(test)]
+mod join_tests;
 mod powerline;
+mod roundcaps;
 #[cfg(test)]
 mod shape_tests;
+pub(crate) mod split;
+#[cfg(test)]
+mod split_tests;
+#[cfg(test)]
+mod style_tests;
+#[cfg(test)]
+mod surface_tests;
+mod surfaces;
 
 use crate::background;
 pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};
@@ -36,8 +55,8 @@ pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};
 use crate::config::FontConfig;
 use crate::grid::{CONT, Grid, Group, Hue, Style, Tint};
 use crate::list::{Boxed, Edge, Graph, Shape, ShapeKind};
-use crate::placement::FLOAT_SHADOW;
-use alpheus_common::theme::settings::BarStyle;
+use crate::placement::{band_inset, band_top, shadow_rows, shadowed};
+use alpheus_common::theme::settings::{BarStyle, Decoration, Shape as StyleShape};
 use alpheus_common::theme::{Rgb, Roles};
 #[cfg(test)]
 use alpheus_paint::fonts::attrs;
@@ -48,7 +67,7 @@ use alpheus_paint::fonts::{find_replacement, no_upright_face};
 use alpheus_paint::frame::{CHIP_INSET, draw_frame};
 pub use alpheus_paint::frame::{Frame, FrameInk, Ink};
 pub use alpheus_paint::overlay::columns;
-use alpheus_paint::pixels::{fill, mix, pixel, premultiplied, rect};
+use alpheus_paint::pixels::{fill, mix, pixel, rect};
 use blocks::OnBlock;
 use cosmic_text::Color;
 #[cfg(test)]
@@ -137,15 +156,14 @@ enum Clip<'a> {
     /// No block: every cell background over the band's whole height (flat, underline, floating
     /// without pills, the boxed surfaces).
     None,
-    /// Every group is a block (islands, translucent, powerline): a cell background stays inside its
+    /// Every group is a block (islands, powerline): a cell background stays inside its
     /// block, and a cell outside every block gets none. A `Tint::Pill` cell on a block whose fill is
     /// `pill_bg` is painted `raised` (`on_pill_bg`).
     Blocks(&'a Background<'a>),
     /// Only the hued groups are blocks (floating's pills): a cell in one stays inside it, a cell on
     /// the bar itself is painted as under `None`.
     Hued(&'a [Group]),
-    /// Underline: as `None`, but the active workspace gets no fill (`underlined`), and a `Tint::Pill`
-    /// cell, on the blocks' `pill_bg`, is painted `raised` (`on_pill_bg`).
+    /// Underline: as `None`, but the active workspace gets no fill (`underlined`).
     Underline,
 }
 
@@ -214,12 +232,12 @@ pub trait GridPaint {
     /// A bar in its style:
     /// - the style's background pass;
     /// - the cell backgrounds (under the block styles, clipped to their block: its x span, and
-    ///   under islands, translucent and floating's pills its inset rows);
-    /// - the edges pass of islands, translucent and floating (rounded corners, borders, floating's
-    ///   shadow), and underline's lines, over the cell backgrounds;
+    ///   under islands and floating's pills its inset rows);
+    /// - the edges pass of islands and the band styles (rounded corners, borders, the shadow) and
+    ///   their surface's overlay (`surfaces`), and underline's lines, over the cell backgrounds;
     /// - last the glyphs, in the pills inks under the block styles: no glyph pixel is ever erased.
     ///
-    /// Under floating the bar's band is the surface minus its shadow rows (`placement::FLOAT_SHADOW`):
+    /// Under floating the bar's band is the surface minus its shadow rows (`placement::shadow_rows`):
     /// the text never reaches the shadow. Under `flat` it paints exactly what `paint` paints, byte
     /// for byte.
     #[allow(clippy::too_many_arguments)]
@@ -344,6 +362,18 @@ trait Pieces {
     fn boxed_glyphs(&mut self, b: &Boxed, i: usize, row: &Grid, roles: &Roles, base: Rgb, px: &mut [u8], width: u32, height: u32, x0: u32);
 }
 
+/// The physical rows `(top, bottom)` the bar's band takes inside a surface `surface_height` rows
+/// tall at `scale`: all of it, except under the styles that float, which keep the shadow rows
+/// (`placement::shadow_rows`) below, and `halo`, which also keeps its glow's rows above. Every pass draws the band through it.
+pub(crate) fn band_rows(style: BarStyle, surface_height: u32, scale: i32) -> (u32, u32) {
+    let e = scale.max(1) as u32;
+    if shadowed(style) {
+        (band_top(style).saturating_mul(e), surface_height.saturating_sub(shadow_rows(style).saturating_mul(e)))
+    } else {
+        (0, surface_height)
+    }
+}
+
 impl GridPaint for Fonts {
     fn paint_bar(&mut self, grid: &Grid, roles: &Roles, bg: &Background, px: &mut [u8], width: u32, height: u32, scale: i32) {
         if px.len() < (width as usize) * (height as usize) * 4 {
@@ -352,54 +382,93 @@ impl GridPaint for Fonts {
         self.set_scale(scale);
         let advance = self.advance;
         let edge = |col: u16| background::cell_edge(col, advance);
-        let band = match bg.style {
-            BarStyle::Floating => height.saturating_sub(FLOAT_SHADOW.saturating_mul(scale.max(1) as u32)),
-            BarStyle::Flat | BarStyle::Underline | BarStyle::Powerline | BarStyle::Islands | BarStyle::Translucent => height,
-        };
-        // islands: transparent around the blocks; translucent: bar_bg at opacity, premultiplied.
-        let outside = match bg.style {
-            BarStyle::Islands => Some(blocks::CLEAR),
-            BarStyle::Translucent => Some(premultiplied(roles.bar_bg, blocks::opacity_alpha(bg.opacity))),
-            BarStyle::Flat | BarStyle::Underline | BarStyle::Powerline | BarStyle::Floating => None,
-        };
+        let parts = bg.style.parts();
+        // `halo` paints its bar as floating does into a buffer as wide as the band, then moves it
+        // in place (`halo::place`): the passes below see that smaller buffer.
+        let (full_w, full_h) = (width, height);
+        let (top, bottom) = band_rows(bg.style, height, scale);
+        let inset = band_inset(bg.style) * scale.max(1) as u32;
+        if inset > 0 && width <= 2 * inset {
+            px[..(width as usize) * (height as usize) * 4].fill(0);
+            return;
+        }
+        // `notch`: the clock's tab reaches the surface's top, above the band. Those rows are
+        // `above`; every pass below sees the surface from the band down.
+        let lead = if inset == 0 { top.min(height) } else { 0 };
+        let (above, px) = px.split_at_mut(lead as usize * width as usize * 4);
+        above.fill(0);
+        let (width, height, band) = (width.saturating_sub(2 * inset), height.saturating_sub(top), bottom.saturating_sub(top));
+        // The floating look: the band drawn by `floating` and `surfaces`, its edges and shadow by
+        // `floating::edges`.
+        // The split shapes (two bands, wings, tab, notch) are drawn the same way, then cut into
+        // their bands by `split::edges`.
+        let split_look = matches!(parts.shape, StyleShape::TwoBands | StyleShape::Wings | StyleShape::Tab | StyleShape::Notch);
+        let floating_look = parts.shape == StyleShape::Band || split_look;
+        let bands = if split_look { split::bands(parts.shape, bg.groups, grid.split(), grid.centred()) } else { [None; 3] };
+        // Islands: transparent around the blocks.
+        let outside = (parts.shape == StyleShape::Islands).then_some(blocks::CLEAR);
+        let arrows = matches!(parts.decoration, Decoration::Arrows | Decoration::RoundCaps);
+        // Rows the shape leaves under the band (a split shape with floating's placement): clear.
+        if !floating_look && band < height {
+            px[(band as usize) * (width as usize) * 4..(height as usize) * (width as usize) * 4].fill(0);
+        }
         let mut rows = (0, band);
-        match (bg.style, outside) {
-            (BarStyle::Underline, _) => background::underline_blocks(px, width, band, roles, bg.groups, edge),
-            (_, Some(outside)) => {
+        match outside {
+            _ if parts.decoration == Decoration::Underline => background::underline_blocks(px, width, band, roles),
+            Some(outside) => {
                 blocks::background(px, width, band, scale, advance, roles, bg, outside);
                 rows = blocks::island_y(band, scale);
             }
-            (BarStyle::Powerline, _) => powerline::background(px, width, band, advance, roles, bg, grid.split()),
-            (BarStyle::Floating, _) => {
-                floating::background(px, width, band, scale, advance, roles, bg);
+            None if blocks::round_caps(bg) => roundcaps::background(px, width, band, advance, roles, bg, grid.split()),
+            None if arrows => powerline::background(px, width, band, advance, roles, bg, grid.split()),
+            None if floating_look => {
+                floating::background(px, width, band, scale, advance, roles, bg, grid.cells());
                 rows = blocks::island_y(band, scale);
             }
-            _ => fill(px, width, 0, width, band, roles.bar_bg),
+            None => fill(px, width, 0, width, band, roles.bar_bg),
         }
         // The block styles keep a cell background inside its block; flat, underline and
         // floating without pills draw no block and clip nothing.
-        let clip = match bg.style {
-            BarStyle::Islands | BarStyle::Translucent | BarStyle::Powerline => Clip::Blocks(bg),
-            BarStyle::Floating if blocks::pills(bg) => Clip::Hued(bg.groups),
-            BarStyle::Underline => Clip::Underline,
-            BarStyle::Flat | BarStyle::Floating => Clip::None,
+        let clip = if outside.is_some() || arrows {
+            Clip::Blocks(bg)
+        } else if parts.decoration == Decoration::Underline {
+            Clip::Underline
+        } else if floating_look && decorations::draws_blocks(bg) {
+            Clip::Blocks(bg)
+        } else if floating_look && blocks::pills(bg) {
+            Clip::Hued(bg.groups)
+        } else {
+            Clip::None
         };
         self.cell_backgrounds(grid, roles, roles.bar_bg, px, width, band, 0, rows, clip);
         if let Some(outside) = outside {
             blocks::round_islands(&mut self.masks, px, width, band, scale, advance, roles, bg, outside);
         }
-        if bg.style == BarStyle::Floating {
+        if floating_look {
             // The whole surface: the bar's ends, its pills blocks, and the shadow below the band.
-            floating::edges(&mut self.masks, px, width, height, band, scale, advance, roles, bg);
+            if split_look {
+                split::edges(&mut self.masks, px, (width, height, band), scale, advance, roles, bg, &bands);
+                split::lift(above, width, &bands, edge, roles);
+            } else {
+                floating::edges(&mut self.masks, px, width, height, band, scale, advance, roles, bg);
+            }
+            surfaces::overlay(&mut self.masks, px, width, band, scale, roles, bg);
+            decorations::edges(&mut self.masks, px, width, band, scale, advance, roles, bg, grid.cells());
         }
-        if bg.style == BarStyle::Underline {
+        if parts.decoration == Decoration::Underline {
             // Over the cell backgrounds, under the glyphs: a descender is never cut.
             background::underline_lines(px, width, band, roles, bg, background::active_runs(grid.cells()), edge, self.scale);
         }
         // No inks unless pills applies (`blocks::pills`): the other styles draw their glyphs in the
         // foreground role.
-        let (on, n) = blocks::pill_inks(roles, bg);
-        self.glyphs(grid, roles, roles.bar_bg, px, width, band, 0, &on[..n], bg.style == BarStyle::Underline);
+        let (on, n) = match parts.decoration {
+            Decoration::Chips | Decoration::Dots => decorations::icon_inks(grid.cells(), roles, bg),
+            _ => blocks::pill_inks(roles, bg),
+        };
+        self.glyphs(grid, roles, roles.bar_bg, px, width, band, 0, &on[..n], parts.decoration == Decoration::Underline);
+        if inset > 0 {
+            halo::place(&mut self.masks, px, full_w, full_h, width, band, inset, scale, roles);
+        }
     }
 
     fn paint(&mut self, grid: &Grid, roles: &Roles, px: &mut [u8], width: u32, height: u32, scale: i32) {
@@ -509,14 +578,14 @@ impl Pieces for Fonts {
             let holds = |g: &&Group| usize::from(g.start) <= col && col < usize::from(g.end);
             let mut ink = color(roles, base, style.bg);
             let block = match clip {
-                Clip::None => None,
-                Clip::Underline => {
-                    ink = on_pill_bg(roles, style.bg);
-                    None
-                }
+                Clip::None | Clip::Underline => None,
                 Clip::Blocks(bg) => match bg.groups.iter().enumerate().find(|(_, g)| holds(g)) {
                     Some((i, g)) => {
-                        let otherwise = if bg.style == BarStyle::Powerline { powerline::base(roles, bg.groups, i) } else { roles.pill_bg };
+                        let otherwise = if matches!(bg.style.parts().decoration, Decoration::Arrows | Decoration::RoundCaps) {
+                            powerline::base(roles, bg.groups, i)
+                        } else {
+                            roles.pill_bg
+                        };
                         if blocks::block_fill(roles, bg, g, otherwise) == roles.pill_bg {
                             ink = on_pill_bg(roles, style.bg);
                         }
@@ -558,13 +627,12 @@ impl Pieces for Fonts {
             }
             let style = if underline { underlined(c.style) } else { c.style };
             let own = color(roles, base, style.fg);
-            let ink = if blocks::in_state(style) {
-                own
-            } else {
-                on.iter()
-                    .find(|b| usize::from(b.start) <= col && col < usize::from(b.end))
-                    .map_or(own, |b| if c.style.fg == Tint::FgDim { b.muted } else { b.ink })
-            };
+            let over = on.iter().find(|b| usize::from(b.start) <= col && col < usize::from(b.end));
+            if over.is_some_and(|b| b.hidden) {
+                continue;
+            }
+            let ink =
+                if blocks::in_state(style) { own } else { over.map_or(own, |b| if c.style.fg == Tint::FgDim { b.muted } else { b.ink }) };
             self.glyph(c.ch, c.style.bold, edge(col) as f32, ink, px, width, (0, height));
         }
     }

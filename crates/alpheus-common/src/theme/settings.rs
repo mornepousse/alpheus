@@ -93,43 +93,207 @@ impl ModuleColors {
     }
 }
 
-/// `style` in theme.toml: the bar's shape.
+/// `style` in theme.toml: the bar's look, a shape, a surface and a decoration (`parts`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BarStyle {
     /// Today's bar.
     #[default]
     Flat,
-    Islands,
-    Powerline,
-    Floating,
     Underline,
-    Translucent,
+    Powerline,
+    PowerlineRound,
+    Floating,
+    Ghost,
+    Gradient,
+    Stripe,
+    Halo,
+    Fade,
+    Raised,
+    Capsules,
+    Rails,
+    Wells,
+    Chips,
+    Dots,
+    Brackets,
+    Dividers,
+    Islands,
+    FloatIslands,
+    Wings,
+    Tab,
+    Notch,
+}
+
+/// The Theme tab's three lines.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Family {
+    /// A full-width bar.
+    Plain,
+    /// One band, inset from the edges.
+    Band,
+    /// Several pieces.
+    Split,
+}
+
+/// Where the bar's pixels sit in its surface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Shape {
+    Full,
+    Islands,
+    Band,
+    TwoBands,
+    Wings,
+    Tab,
+    Notch,
+}
+
+/// How the band is filled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Surface {
+    Solid,
+    Ghost,
+    Gradient,
+    Stripe,
+    Halo,
+    Fade,
+    Raised,
+}
+
+/// What is drawn on or between the blocks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Decoration {
+    Separators,
+    Underline,
+    Arrows,
+    RoundCaps,
+    Blocks,
+    None,
+    Capsules,
+    Rails,
+    Wells,
+    Chips,
+    Dots,
+    Brackets,
+    Dividers,
+}
+
+/// The three parts a style is made of; consumers match on one part, never on the names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StyleParts {
+    pub shape: Shape,
+    pub surface: Surface,
+    pub decoration: Decoration,
 }
 
 impl BarStyle {
     /// Every style, in the Theme tab's order.
-    pub const ALL: [BarStyle; 6] =
-        [BarStyle::Flat, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Underline, BarStyle::Translucent];
+    pub const ALL: [BarStyle; 23] = [
+        BarStyle::Flat,
+        BarStyle::Underline,
+        BarStyle::Powerline,
+        BarStyle::PowerlineRound,
+        BarStyle::Floating,
+        BarStyle::Ghost,
+        BarStyle::Gradient,
+        BarStyle::Stripe,
+        BarStyle::Halo,
+        BarStyle::Fade,
+        BarStyle::Raised,
+        BarStyle::Capsules,
+        BarStyle::Rails,
+        BarStyle::Wells,
+        BarStyle::Chips,
+        BarStyle::Dots,
+        BarStyle::Brackets,
+        BarStyle::Dividers,
+        BarStyle::Islands,
+        BarStyle::FloatIslands,
+        BarStyle::Wings,
+        BarStyle::Tab,
+        BarStyle::Notch,
+    ];
 
     /// Its value in theme.toml.
     pub fn name(self) -> &'static str {
         match self {
             BarStyle::Flat => "flat",
-            BarStyle::Islands => "islands",
-            BarStyle::Powerline => "powerline",
-            BarStyle::Floating => "floating",
             BarStyle::Underline => "underline",
-            BarStyle::Translucent => "translucent",
+            BarStyle::Powerline => "powerline",
+            BarStyle::PowerlineRound => "powerline-round",
+            BarStyle::Floating => "floating",
+            BarStyle::Ghost => "ghost",
+            BarStyle::Gradient => "gradient",
+            BarStyle::Stripe => "stripe",
+            BarStyle::Halo => "halo",
+            BarStyle::Fade => "fade",
+            BarStyle::Raised => "raised",
+            BarStyle::Capsules => "capsules",
+            BarStyle::Rails => "rails",
+            BarStyle::Wells => "wells",
+            BarStyle::Chips => "chips",
+            BarStyle::Dots => "dots",
+            BarStyle::Brackets => "brackets",
+            BarStyle::Dividers => "dividers",
+            BarStyle::Islands => "islands",
+            BarStyle::FloatIslands => "float-islands",
+            BarStyle::Wings => "wings",
+            BarStyle::Tab => "tab",
+            BarStyle::Notch => "notch",
         }
     }
 
-    /// The style theme.toml names `name` (exact, lower case), None otherwise.
+    /// The style theme.toml names `name` (exact, lower case), None otherwise. `translucent`,
+    /// the old name of `ghost`, still reads.
     pub fn from_name(name: &str) -> Option<BarStyle> {
+        if name == "translucent" {
+            return Some(BarStyle::Ghost);
+        }
         BarStyle::ALL.into_iter().find(|s| s.name() == name)
+    }
+
+    /// The Theme tab's line for this style.
+    pub fn family(self) -> Family {
+        match self.parts().shape {
+            Shape::Full => Family::Plain,
+            Shape::Band => Family::Band,
+            Shape::Islands | Shape::TwoBands | Shape::Wings | Shape::Tab | Shape::Notch => Family::Split,
+        }
+    }
+
+    /// The shape, surface and decoration this style is made of.
+    pub fn parts(self) -> StyleParts {
+        use Decoration as D;
+        use Shape as H;
+        use Surface as S;
+        let (shape, surface, decoration) = match self {
+            BarStyle::Flat => (H::Full, S::Solid, D::Separators),
+            BarStyle::Underline => (H::Full, S::Solid, D::Underline),
+            BarStyle::Powerline => (H::Full, S::Solid, D::Arrows),
+            BarStyle::PowerlineRound => (H::Full, S::Solid, D::RoundCaps),
+            BarStyle::Floating => (H::Band, S::Solid, D::None),
+            BarStyle::Ghost => (H::Band, S::Ghost, D::None),
+            BarStyle::Gradient => (H::Band, S::Gradient, D::None),
+            BarStyle::Stripe => (H::Band, S::Stripe, D::None),
+            BarStyle::Halo => (H::Band, S::Halo, D::None),
+            BarStyle::Fade => (H::Band, S::Fade, D::None),
+            BarStyle::Raised => (H::Band, S::Raised, D::None),
+            BarStyle::Capsules => (H::Band, S::Solid, D::Capsules),
+            BarStyle::Rails => (H::Band, S::Solid, D::Rails),
+            BarStyle::Wells => (H::Band, S::Solid, D::Wells),
+            BarStyle::Chips => (H::Band, S::Solid, D::Chips),
+            BarStyle::Dots => (H::Band, S::Solid, D::Dots),
+            BarStyle::Brackets => (H::Band, S::Solid, D::Brackets),
+            BarStyle::Dividers => (H::Band, S::Solid, D::Dividers),
+            BarStyle::Islands => (H::Islands, S::Solid, D::Blocks),
+            BarStyle::FloatIslands => (H::TwoBands, S::Solid, D::None),
+            BarStyle::Wings => (H::Wings, S::Solid, D::None),
+            BarStyle::Tab => (H::Tab, S::Solid, D::None),
+            BarStyle::Notch => (H::Notch, S::Solid, D::None),
+        };
+        StyleParts { shape, surface, decoration }
     }
 }
 
-/// `opacity` in theme.toml: the bar's alpha under `translucent`.
+/// `opacity` in theme.toml: under `ghost`, its veil's alpha is half of it.
 pub const OPACITY_DEFAULT: f32 = 0.8;
 /// The lowest `opacity`; below, clamped with one warning.
 pub const OPACITY_MIN: f32 = 0.3;

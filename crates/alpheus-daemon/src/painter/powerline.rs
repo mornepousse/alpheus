@@ -69,31 +69,60 @@ pub(super) fn base(roles: &Roles, groups: &[Group], i: usize) -> Rgb {
     if i.abs_diff(anchor) % 2 == 0 { roles.pill_bg } else { roles.raised }
 }
 
+/// One join: the free cell `cell` next to `groups[from]`, which it points away from, and, when a
+/// block of the same side lies right behind the cell, that block's index in `under`.
+pub(super) struct Joint {
+    pub(super) cell: u16,
+    pub(super) point: Point,
+    pub(super) from: usize,
+    pub(super) under: Option<usize>,
+}
+
+/// The joins of a bar, one per free cell. Left-side blocks (ending at or before `split`, the
+/// grid's right-hand side, `Grid::split`) join after them, pointing right; right-side blocks before
+/// them, pointing left. When one free cell lies between a left-side and a right-side block, the
+/// first join there, the left block's, keeps it, and no block lies `under` it.
+pub(super) fn joints(groups: &[Group], split: u16, columns: u16) -> impl Iterator<Item = Joint> + '_ {
+    let mut last = None;
+    groups.iter().enumerate().filter_map(move |(from, g)| {
+        let left = g.end <= split;
+        let (cell, point) = if left { (g.end, Point::Right) } else { (g.start.checked_sub(1)?, Point::Left) };
+        if cell >= columns || !free(groups, cell) || last == Some(cell) {
+            return None;
+        }
+        last = Some(cell);
+        let under = match point {
+            Point::Right => groups.iter().position(|n| n.start == cell + 1 && n.end <= split),
+            Point::Left => groups.iter().position(|n| n.end == cell && n.end > split),
+        };
+        Some(Joint { cell, point, from, under })
+    })
+}
+
 /// Background pass of `powerline`:
 /// - the band opaque `bar_bg`;
 /// - each group a full-height block, `pill_bg` or `raised` by the parity of its distance to the
 ///   workspaces block (on `pill_bg`, the first block when there is none), so neighbours always
 ///   differ and the active workspace's `accent_container` stands out (2026-10-08); under
 ///   pills, a hued block takes its first module's hue, the workspaces (no hue) stay `pill_bg`;
-/// - the block's arrow in its free neighbouring cell: after it, pointing right, when the block
-///   ends at or before `split` (the grid's right-hand side, `Grid::split`); before it, pointing
-///   left, otherwise.
-///
-/// When one free cell lies between a left-side and a right-side block, the first arrow drawn
-/// there, the left block's, keeps it.
+/// - between two blocks of one side, the free cell in the next block's fill, so no `bar_bg`
+///   shows between them (the seam disappears as in i3status-rust and starship);
+/// - then, every fill being down, each join's arrow in the colour of the block it comes from,
+///   over what is there: the next block, or `bar_bg` for the outermost.
 pub(crate) fn background(px: &mut [u8], width: u32, height: u32, advance: f32, roles: &Roles, bg: &Background, split: u16) {
     fill_px(px, width, height, (0, width), (0, height), opaque(roles.bar_bg));
     let columns = super::columns(width, advance);
-    let mut last_arrow = None;
+    let fill_of = |i: usize| block_fill(roles, bg, &bg.groups[i], base(roles, bg.groups, i));
     for (i, g) in bg.groups.iter().enumerate() {
-        let fill = block_fill(roles, bg, g, base(roles, bg.groups, i));
-        fill_px(px, width, height, block_x(g, advance), (0, height), opaque(fill));
-        let (cell, point) = if g.end <= split { (Some(g.end), Point::Right) } else { (g.start.checked_sub(1), Point::Left) };
-        let Some(cell) = cell else { continue };
-        if cell < columns && free(bg.groups, cell) && last_arrow != Some(cell) {
-            arrow(px, width, height, (cell_edge(cell, advance), cell_edge(cell + 1, advance)), point, fill);
-            last_arrow = Some(cell);
+        fill_px(px, width, height, block_x(g, advance), (0, height), opaque(fill_of(i)));
+    }
+    for j in joints(bg.groups, split, columns) {
+        if let Some(n) = j.under {
+            fill_px(px, width, height, (cell_edge(j.cell, advance), cell_edge(j.cell + 1, advance)), (0, height), opaque(fill_of(n)));
         }
+    }
+    for j in joints(bg.groups, split, columns) {
+        arrow(px, width, height, (cell_edge(j.cell, advance), cell_edge(j.cell + 1, advance)), j.point, fill_of(j.from));
     }
 }
 

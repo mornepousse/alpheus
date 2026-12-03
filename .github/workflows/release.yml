@@ -23,10 +23,11 @@ jobs:
           persist-credentials: false
 
       # pkg-config, libdbus-1-dev, libxkbcommon-dev: linked by the daemon.
+      # rpm: rpmbuild, for the .rpm (dpkg-deb is already there).
       - name: System packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libdbus-1-dev libxkbcommon-dev
+          sudo apt-get install -y --no-install-recommends pkg-config libdbus-1-dev libxkbcommon-dev rpm
 
       # A fixed toolchain, so a rebuild of a tag is the same build; bump it
       # deliberately (docs/releasing.md).
@@ -73,15 +74,20 @@ jobs:
         env:
           SOURCE_DATE_EPOCH: ${{ steps.version.outputs.epoch }}
           VERSION: ${{ steps.version.outputs.version }}
-        run: .github/release/package.sh "$VERSION" target/release "$RUNNER_TEMP/dist"
+        run: |
+          .github/release/package.sh "$VERSION" target/release "$RUNNER_TEMP/dist"
+          .github/release/linux-packages.sh "$VERSION" target/release "$RUNNER_TEMP/dist"
 
-      - name: Check the tarball
+      - name: Check the files
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           cd "$RUNNER_TEMP/dist"
           sha256sum -c SHA256SUMS
           tar -tzf "alpheus-$VERSION-x86_64-linux.tar.gz"
+          dpkg-deb --info "alpheus_${VERSION}_amd64.deb"
+          dpkg-deb --contents "alpheus_${VERSION}_amd64.deb"
+          rpm -qpi --requires --list "alpheus-$VERSION-1.x86_64.rpm"
 
       - uses: actions/upload-artifact@v7.0.2
         with:
@@ -89,10 +95,42 @@ jobs:
           path: ${{ runner.temp }}/dist/*
           if-no-files-found: error
 
+  # Each package installs on a clean distribution with its own package manager,
+  # which must pull every library the programs link; then a program runs.
+  packages:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:13
+            install: apt-get update && apt-get install -y ./files/alpheus_*_amd64.deb
+          - image: ubuntu:24.04
+            install: apt-get update && apt-get install -y ./files/alpheus_*_amd64.deb
+          - image: fedora:42
+            install: dnf install -y ./files/alpheus-*.x86_64.rpm
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-files
+          path: files
+
+      - name: Install
+        run: ${{ matrix.install }}
+
+      - name: Run
+        run: |
+          for b in alpheus alpheus-demon alpheus-launch; do
+            if ldd "/usr/bin/$b" | grep 'not found'; then exit 1; fi
+          done
+          alpheus-launch --help > /dev/null
+
   # Only a pushed tag publishes (never a manual run); the only job with write access.
   publish:
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: build
+    needs: [build, packages]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -108,5 +146,7 @@ jobs:
           body_path: files/notes.md
           files: |
             files/alpheus-*-x86_64-linux.tar.gz
+            files/alpheus_*_amd64.deb
+            files/alpheus-*.x86_64.rpm
             files/SHA256SUMS
           fail_on_unmatched_files: true

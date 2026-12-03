@@ -42,6 +42,17 @@ impl CornerMask {
         self.at(&self.inner, cx, cy)
     }
 
+    /// The coverage of pixel (`cx`, `cy`) by the disc shrunk by `stroke` physical px, for a border
+    /// thicker than the mask's own: `inner_at` when `stroke` is the mask's.
+    pub fn shrunk_at(&self, cx: u32, cy: u32, stroke: u32) -> u8 {
+        if cx >= self.radius || cy >= self.radius {
+            return 0;
+        }
+        let (rf, sf) = (self.radius as f32, stroke as f32);
+        let d = ((rf - cx as f32 - 0.5).powi(2) + (rf - cy as f32 - 0.5).powi(2)).sqrt();
+        ((rf - sf - d + 0.5).clamp(0.0, 1.0) * 255.0).round() as u8
+    }
+
     fn at(&self, v: &[u8], cx: u32, cy: u32) -> u8 {
         if cx >= self.radius || cy >= self.radius {
             return 0;
@@ -114,6 +125,22 @@ mod tests {
         assert_eq!(m.inner_at(2, 2), 0, "one px in: the border's ring there");
         assert_eq!(m.inner_at(4, 4), 255);
         assert_eq!(m.outer_at(8, 0), 0, "past the mask: nothing");
+    }
+
+    /// A thicker border's inner disc: the mask's own at its stroke, smaller and nested beyond.
+    #[test]
+    fn shrunk_at_matches_inner_at_for_the_masks_stroke_and_shrinks_with_more() {
+        let mut cache = MaskCache::default();
+        let m = cache.get(10, 2);
+        for y in 0..m.radius {
+            for x in 0..m.radius {
+                assert_eq!(m.shrunk_at(x, y, m.stroke), m.inner_at(x, y), "({x}, {y})");
+                assert!(m.shrunk_at(x, y, 2 * m.stroke) <= m.shrunk_at(x, y, m.stroke), "({x}, {y})");
+            }
+        }
+        let strictly = (0..m.radius).any(|i| m.shrunk_at(i, i, 2 * m.stroke) < m.shrunk_at(i, i, m.stroke));
+        assert!(strictly, "a thicker border covers more of the diagonal");
+        assert_eq!(m.shrunk_at(m.radius, 0, 1), 0, "past the mask: nothing");
     }
 
     #[test]

@@ -467,7 +467,7 @@ impl App {
         let advance = self.fonts.advance(scale);
         let frame = self.fonts.frame(scale);
         let size = box_size(columns, rows, advance, height * scale as u32, scale, &frame);
-        let p = placement(&anchor, size, logical_advance(advance, scale), height);
+        let p = placement(&anchor, size, logical_advance(advance, scale), height).inside(crate::placement::band_offset(self.bar.style));
         let bytes = (p.width as usize * scale as usize) * (p.height as usize * scale as usize) * 4;
         let pool = match SlotPool::new(bytes.max(4096), &self.shm) {
             Ok(pool) => pool,
@@ -581,13 +581,13 @@ impl App {
     fn popup_reposition(&mut self, cells: (u16, u16)) -> bool {
         let height = self.bar.config.height;
         let reposition = self.xdg.as_ref().is_some_and(|x| x.xdg_wm_base().version() >= REPOSITION_VERSION);
-        let App { popup, fonts, xdg, .. } = self;
+        let App { popup, fonts, xdg, bar, .. } = self;
         let Some(open) = popup.as_mut() else { return false };
         open.cells = cells;
         let e = open.scale.max(1);
         let advance = fonts.advance(e);
         let size = box_size(cells.0, cells.1, advance, height * e as u32, e, &fonts.frame(e));
-        let p = placement(&open.anchor, size, logical_advance(advance, e), height);
+        let p = placement(&open.anchor, size, logical_advance(advance, e), height).inside(crate::placement::band_offset(bar.style));
         open.size = (p.width as u32, p.height as u32);
         if let (true, Some(xdg)) = (reposition, xdg.as_ref())
             && let Ok(positioner) = XdgPositioner::new(xdg)
