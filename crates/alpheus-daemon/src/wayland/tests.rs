@@ -365,7 +365,7 @@ fn a_bar_paints_with_its_style_its_module_colours_and_the_theme_opacity() {
     let settings = ThemeSettings { opacity: 0.55, style: BarStyle::Islands, module_colors: ModuleColors::None, ..ThemeSettings::default() };
     let grid = bar.grid("HDMI-A-1", 100);
     assert!(!grid.groups().is_empty());
-    let bg = bar_background(&bar, &settings, &grid);
+    let bg = bar_background(&bar, "HDMI-A-1", &settings, &grid);
     assert_eq!((bg.style, bg.opacity, bg.module_colors), (BarStyle::Underline, 0.55, ModuleColors::Pills), "the bar's, not the file's");
     assert_eq!(bg.groups, grid.groups());
 }

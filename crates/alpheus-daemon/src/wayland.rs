@@ -34,7 +34,7 @@ use crate::deadline::DeadlineTimer;
 use crate::grid::{Grid, Target};
 use crate::launcher::surface::{CloseReason, OpenLauncher};
 use crate::painter::{self, Background, BarGeometry, Fonts, GridPaint, Rect};
-use crate::placement::{Placement, input_rect};
+use crate::placement::{Placement, band_inset};
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, OpenPopup, PopupBody, PopupClose, PopupPointer};
 use crate::session_bus::ItemKey;
 use crate::session_bus::hover::{self, Hover, HoverChange, HoverKey, HoverRef};
@@ -293,26 +293,6 @@ fn still_placing(placing: bool, height: u32, previous: u32, answered: u8) -> boo
     placing && answered == 0 && height == previous
 }
 
-/// Applies `p` to `layer`, uncommitted: margin, size, exclusive zone, and the input region (the
-/// bar only under floating; the default whole surface otherwise).
-fn apply_placement(compositor: &CompositorState, layer: &LayerSurface, p: &Placement) {
-    let (top, right, bottom, left) = p.margin;
-    layer.set_margin(top, right, bottom, left);
-    layer.set_size(0, p.surface_height);
-    layer.set_exclusive_zone(p.exclusive_zone);
-    match input_rect(p) {
-        None => layer.set_input_region(None),
-        Some((x, y, w, h)) => match Region::new(compositor) {
-            Ok(region) => {
-                region.add(x, y, w, h);
-                // Copied by the request: the region may be destroyed (dropped) right after.
-                layer.set_input_region(Some(region.wl_region()));
-            }
-            Err(e) => log(&format!("input region: {word}", word = crate::log::error_word(&e))),
-        },
-    }
-}
-
 /// Allocates a fresh ARGB8888 buffer `width` × `height` physical px in
 /// `pool` (same format and stride computation everywhere a buffer is
 /// created, whether on first draw, resize, or growing to a second buffer).
@@ -379,7 +359,7 @@ pub(crate) struct Surface {
     pub(crate) name: String,
     pub(crate) layer: LayerSurface,
     /// Logical width given by the compositor (0 before the first configure).
-    width: u32,
+    pub(crate) width: u32,
     pub(crate) scale: i32,
     pub(crate) configured: bool,
     /// Where this bar's layer surface is placed (margin, size, exclusive zone, input region): the
@@ -632,8 +612,8 @@ fn first_failure(failing: &mut bool, failed: bool) -> bool {
 
 /// The background a bar paints with: the bar's style and module colours (set by the wiring from
 /// theme.toml), the theme's opacity, the grid's blocks.
-pub(crate) fn bar_background<'a>(bar: &Bar, settings: &ThemeSettings, grid: &'a Grid) -> Background<'a> {
-    Background { style: bar.style, opacity: settings.opacity, module_colors: bar.module_colors, groups: grid.groups() }
+pub(crate) fn bar_background<'a>(bar: &Bar, output: &str, settings: &ThemeSettings, grid: &'a Grid) -> Background<'a> {
+    bar.background(output, settings.opacity, grid)
 }
 
 impl App {
@@ -761,11 +741,11 @@ impl App {
         let name = info.as_ref().and_then(|i| i.name.clone()).unwrap_or_default();
         let scale = info.map(|i| i.scale_factor).unwrap_or(1);
         // The bar's style: set from theme.toml at startup and on reload.
-        let placement = Placement::for_style(self.bar.style, self.bar.config.height);
+        let placement = self.bar_placement(&output);
         let surface = self.compositor.create_surface(qh);
         let layer = self.layers.create_layer_surface(qh, surface, Layer::Top, Some("alpheus-bar"), Some(&output));
         layer.set_anchor(Anchor::TOP | Anchor::LEFT | Anchor::RIGHT);
-        apply_placement(&self.compositor, &layer, &placement);
+        placing::apply_placement(&self.compositor, &layer, &placement);
         layer.set_keyboard_interactivity(KeyboardInteractivity::None);
         layer.commit();
         log(&format!("bar placed on {}", log_name(&name, &output)));
@@ -838,7 +818,7 @@ impl App {
         }
     }
 
-    fn index(&self, surface: &wl_surface::WlSurface) -> Option<usize> {
+    pub(crate) fn index(&self, surface: &wl_surface::WlSurface) -> Option<usize> {
         position_by(&self.surfaces, |s| s.layer.wl_surface(), surface)
     }
 
@@ -855,50 +835,6 @@ impl App {
             s.last = None;
         }
         self.redraw_all();
-    }
-
-    /// Re-places every bar for the bar's current `style`. Called after
-    /// a theme reload. A bar whose `Placement` changes (a switch to or from floating) gets
-    /// its new margin, size, exclusive zone and input region, and paints again only on the
-    /// compositor's configure (its size always changes, so that configure always comes). A no-op for
-    /// a bar already placed right, so it can be called on every reload.
-    ///
-    /// A popup (menu, tooltip, calendar) is anchored to its bar's surface at the old
-    /// size; it is closed before that bar moves, never left hanging from a stale geometry. The
-    /// launcher is its own layer surface, not anchored to a bar: it stays open.
-    pub(crate) fn apply_bar_placement(&mut self) {
-        let wanted = Placement::for_style(self.bar.style, self.bar.config.height);
-        let moving: Vec<wl_surface::WlSurface> =
-            self.surfaces.iter().filter(|s| s.placement != wanted).map(|s| s.layer.wl_surface().clone()).collect();
-        for parent in &moving {
-            self.popup_close_if_parent(parent, PopupClose::Restyled);
-        }
-        let App { surfaces, compositor, .. } = self;
-        for s in surfaces.iter_mut().filter(|s| s.placement != wanted) {
-            apply_placement(compositor, &s.layer, &wanted);
-            s.placed_from = s.placement.surface_height;
-            s.placement = wanted;
-            // Assumption: a configure always follows this change. The surface's size changes with
-            // the placement (floating's margin and shadow), and a compositor answers a size change
-            // with a configure; until then `placing` holds the bar's paint.
-            s.placing = true;
-            s.answered = 0;
-            s.last = None;
-            s.layer.commit();
-        }
-    }
-
-    /// A reload changed the bar's shape.
-    /// - To or from `floating`, every bar is re-placed first (`apply_bar_placement`): margin,
-    ///   size, exclusive zone, input region, an open popup on a moved bar closed; each moved bar
-    ///   holds its paint until its configure (`Surface.placing`).
-    /// - Then every surface is repainted once: the bars that may paint, an open popup, the
-    ///   launcher box.
-    pub(crate) fn restyle(&mut self, placement: bool) {
-        if placement {
-            self.apply_bar_placement();
-        }
-        self.repaint_all();
     }
 
     /// Called once per `loop.dispatch()` pass, right after `after_dispatch`
@@ -923,7 +859,7 @@ impl App {
         let e = s.scale.max(1);
         // The surface: the bar, plus floating's shadow below it (`Placement::surface_height`).
         let (w, h) = (s.width * e as u32, s.placement.surface_height * e as u32);
-        let grid = bar.grid(&s.name, painter::columns(w, fonts.advance(e)));
+        let grid = bar.grid(&s.name, painter::columns(w.saturating_sub(2 * band_inset(bar.style) * e as u32), fonts.advance(e)));
         if s.last.as_ref() == Some(&grid) {
             return; // nothing changed on this screen
         }
@@ -935,11 +871,18 @@ impl App {
             log(&format!("buffer {w}×{h}: unexpectedly busy right after allocation or reuse"));
             return;
         };
-        fonts.paint_bar(&grid, roles, &bar_background(bar, &theme.settings, &grid), pixels, w, h, e);
+        fonts.paint_bar(&grid, roles, &bar_background(bar, &s.name, &theme.settings, &grid), pixels, w, h, e);
         let surface = s.layer.wl_surface();
         // The compositor skips blending what the style paints opaque: told again only
         // when it changes (a new width, style or block layout).
-        let geometry = BarGeometry { width: s.width, height: bar.config.height, advance: fonts.advance(e), scale: e };
+        let geometry = BarGeometry {
+            width: s.width,
+            height: bar.config.height,
+            advance: fonts.advance(e),
+            scale: e,
+            split: grid.split(),
+            centred: grid.centred(),
+        };
         painter::opaque_rects(bar.style, grid.groups(), &geometry, opaque_scratch);
         let sent = send_opaque(
             &mut s.opaque,
@@ -1189,6 +1132,11 @@ impl OutputHandler for App {
     }
 
     fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, output: wl_output::WlOutput) {
+        // The size may have arrived or changed: `tab`'s inset depends on it. First, so the draw
+        // below never paints at the old placement's size.
+        if self.surfaces.iter().any(|s| s.output == output && s.placement != self.bar_placement(&output)) {
+            self.apply_bar_placement();
+        }
         // Name announced or changed afterwards: the shown workspaces depend on it.
         let name = self.outputs.info(&output).and_then(|i| i.name);
         if let Some(i) = self.surfaces.iter().position(|s| s.output == output)
@@ -1447,7 +1395,7 @@ impl PointerHandler for App {
                 }
                 continue;
             }
-            let Some(i) = self.index(&ev.surface) else { continue };
+            let Some((i, ev)) = self.bar_pointer(&ev.surface, ev) else { continue };
             match &ev.kind {
                 PointerEventKind::Enter { .. } => {
                     if let Some(p) = &self.pointer {
@@ -1757,5 +1705,6 @@ impl crate::startup::WindowsFeed for App {
     }
 }
 
+mod placing;
 #[cfg(test)]
 mod tests;

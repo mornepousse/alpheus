@@ -15,7 +15,7 @@
 
 use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::mode_file::read_mode;
-use alpheus_common::theme::settings::{BarStyle, resolve_dir};
+use alpheus_common::theme::settings::{BarStyle, Family, resolve_dir};
 use alpheus_common::theme::{Rgb, Roles};
 use ratatui::style::{Color, Modifier, Style};
 use std::path::Path;
@@ -59,7 +59,7 @@ pub struct Theme {
 /// How controls are cut, from theme.toml's `style`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Shape {
-    /// flat, translucent: square fills.
+    /// flat: square fills.
     #[default]
     Flat,
     /// islands: round caps, rounded frames.
@@ -73,14 +73,17 @@ pub enum Shape {
 }
 
 impl Shape {
-    /// The shape of a bar style: flat and translucent are square, the others have their own.
+    /// The shape of a bar style: the plain styles are square, with the line and arrows of their
+    /// own; a band floats; the split ones are round.
     pub fn of(style: BarStyle) -> Shape {
-        match style {
-            BarStyle::Flat | BarStyle::Translucent => Shape::Flat,
-            BarStyle::Islands => Shape::Round,
-            BarStyle::Powerline => Shape::Arrow,
-            BarStyle::Underline => Shape::Line,
-            BarStyle::Floating => Shape::Float,
+        match style.family() {
+            Family::Plain => match style {
+                BarStyle::Underline => Shape::Line,
+                BarStyle::Powerline | BarStyle::PowerlineRound => Shape::Arrow,
+                _ => Shape::Flat,
+            },
+            Family::Band => Shape::Float,
+            Family::Split => Shape::Round,
         }
     }
 }
@@ -245,8 +248,19 @@ mod tests {
     #[test]
     fn shape_of_each_style() {
         use BarStyle as B;
-        let got = [B::Flat, B::Translucent, B::Islands, B::Powerline, B::Underline, B::Floating].map(Shape::of);
-        assert_eq!(got, [Shape::Flat, Shape::Flat, Shape::Round, Shape::Arrow, Shape::Line, Shape::Float]);
+        for style in B::ALL {
+            let want = match style {
+                B::Underline => Shape::Line,
+                B::Powerline | B::PowerlineRound => Shape::Arrow,
+                B::Flat => Shape::Flat,
+                s if s.family() == Family::Band => Shape::Float,
+                _ => Shape::Round,
+            };
+            assert_eq!(Shape::of(style), want, "{style:?}");
+        }
+        assert_eq!(Shape::of(B::Flat), Shape::Flat);
+        assert_eq!(Shape::of(B::Islands), Shape::Round);
+        assert_eq!(Shape::of(B::Floating), Shape::Float);
     }
 
     #[test]

@@ -23,7 +23,7 @@ use crate::app::appearance::{Focus, STYLES, colors_label, mode_label, style_labe
 use crate::app::keymap::Keymap;
 use crate::theme::color;
 use alpheus_common::theme::contrast::ratio;
-use alpheus_common::theme::settings::{BarStyle, ModeSetting, ModuleColors};
+use alpheus_common::theme::settings::{BarStyle, Decoration, Family, ModeSetting, ModuleColors, Shape as StyleShape};
 use alpheus_common::theme::{Mode, Rgb, Roles};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -49,8 +49,8 @@ const PREVIEW_MIN: u16 = 22;
 const PREVIEW_BLOCKS_W: u16 = 54;
 /// Column of the chips of the mode, module-colours and style rows, from the body's left edge.
 const CHIPS_X: u16 = 16;
-/// The six style chips side by side with no gap: narrower than this, they wrap onto a second line.
-const STYLES_GLUED_W: u16 = 60;
+/// Column of a family's name on its first chip line, from the body's left edge.
+const FAMILY_X: u16 = 7;
 /// Column of the "dark only" tags in a list row.
 const TAG_X: u16 = 18;
 /// Inner width of the mini menu.
@@ -66,9 +66,9 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap) {
     // scrolled so the cursor stays visible. Nothing is drawn or made clickable outside `body`.
     let n = ap.entries.len();
     // A blank row sits between the list and the three chip rows when everything fits with it.
-    // A body too narrow for the six style chips on one line gives them a second one.
-    let wrap = body.width < CHIPS_X + STYLES_GLUED_W;
-    let chip_rows = 3 + usize::from(wrap);
+    // The style chips take as many lines as their three families need at this width.
+    let (style_chips, style_lines, firsts) = style_layout(body.width.saturating_sub(CHIPS_X));
+    let chip_rows = 2 + usize::from(style_lines);
     // The "Theme" caption goes when its row is the one that keeps the whole list on screen (the
     // rail's header already names the tab).
     let head = usize::from(usize::from(body.height) >= n + 1 + chip_rows || usize::from(body.height) < n + chip_rows);
@@ -126,19 +126,15 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap) {
     }
     let style_y = colors_y + 1;
     put(buf, body, body.x, style_y, "Style", Style::default().fg(th.muted).add_modifier(Modifier::BOLD));
-    // Six chips: the usual one-cell gap when they fit, chip against chip when only that fits (80
-    // columns), else one-cell gaps over two lines, so every chip is whole and clickable.
-    let full: u16 = STYLES.iter().map(|s| style_label(*s).len() as u16 + 3).sum::<u16>() - 1;
-    let step = u16::from(wrap || body.width >= CHIPS_X + full);
-    let (mut x, mut y) = (body.x + CHIPS_X, style_y);
-    for s in STYLES {
-        let w = style_label(s).len() as u16 + 2;
-        if wrap && x + w > body.right() {
-            (x, y) = (body.x + CHIPS_X, y + 1);
-        }
-        put(buf, body, x, y, &format!(" {} ", style_label(s)), chip(s == ap.style, ap.focus == Focus::Style, th));
-        hits.push(Rect::new(x, y, w, 1).intersection(body), Target::AppearanceStyle(s));
-        x = x.saturating_add(w + step);
+    // Three lines of chips, one per family, each wrapping at the body's width.
+    for (family, line) in FAMILIES.iter().zip(firsts) {
+        put(buf, body, body.x + FAMILY_X, style_y + line, family_name(*family), Style::default().fg(th.muted));
+    }
+    for c in &style_chips {
+        let (x, y) = (body.x + CHIPS_X + c.dx, style_y + c.line);
+        let w = style_label(c.style).len() as u16 + 2;
+        put(buf, body, x, y, &format!(" {} ", style_label(c.style)), chip(c.style == ap.style, ap.focus == Focus::Style, th));
+        hits.push(Rect::new(x, y, w, 1).intersection(body), Target::AppearanceStyle(c.style));
     }
     if let (Some(roles), Some(entry)) = (&ap.preview, ap.cursor_entry()) {
         // The chip rows reach into the preview's column: on short bodies the preview stops above
@@ -169,6 +165,46 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap) {
             }
         }
     }
+}
+
+/// The families, in the Theme tab's order.
+const FAMILIES: [Family; 3] = [Family::Plain, Family::Band, Family::Split];
+
+fn family_name(f: Family) -> &'static str {
+    match f {
+        Family::Plain => "Plain",
+        Family::Band => "Band",
+        Family::Split => "Split",
+    }
+}
+
+/// One style chip's place: its offset from the chips' column and its line under the "Style" row.
+struct StyleChip {
+    style: BarStyle,
+    dx: u16,
+    line: u16,
+}
+
+/// The style chips of each family, a family per line at least, wrapping within `width` cells with
+/// a one-cell gap. Returns the chips, the number of lines they take and the first line of each
+/// family.
+fn style_layout(width: u16) -> (Vec<StyleChip>, u16, [u16; 3]) {
+    let mut chips = Vec::with_capacity(STYLES.len());
+    let (mut line, mut firsts) = (0, [0; 3]);
+    for (i, family) in FAMILIES.iter().enumerate() {
+        firsts[i] = line;
+        let mut dx = 0;
+        for style in STYLES.iter().filter(|s| s.family() == *family) {
+            let w = style_label(*style).len() as u16 + 2;
+            if dx > 0 && dx + w > width {
+                (dx, line) = (0, line + 1);
+            }
+            chips.push(StyleChip { style: *style, dx, line });
+            dx += w + 1;
+        }
+        line += 1;
+    }
+    (chips, line, firsts)
 }
 
 /// A frame of `r` in `border` over `bg`, the inside filled with `bg`.
@@ -288,29 +324,40 @@ fn on_hue(p: &Roles, hue: Rgb) -> Rgb {
     if ratio(p.bar_bg, hue) >= ratio(p.fg, hue) { p.bar_bg } else { p.fg }
 }
 
+/// Whether `module_colors = "pills"` does anything under `style`: the daemon's table
+/// (`painter::blocks::pills`), the styles that draw a block per group and floating.
+fn pills_apply(style: BarStyle) -> bool {
+    let parts = style.parts();
+    matches!(parts.shape, StyleShape::Islands | StyleShape::TwoBands)
+        || matches!(
+            parts.decoration,
+            Decoration::Capsules | Decoration::Wells | Decoration::Chips | Decoration::Brackets | Decoration::Arrows
+        )
+        || style == BarStyle::Floating
+}
+
 /// A block's background under `style`; None where the bar's own background shows. `i` is the
 /// block's index over the blocks shown on both sides (0: the workspaces), for powerline's
 /// alternation: as the daemon's, `pill_bg` at an even distance from the workspaces, `raised` at an
 /// odd one, so the workspaces are on `pill_bg` and neighbours differ.
 fn fill(p: &Roles, style: BarStyle, colors: ModuleColors, b: &Block, i: usize) -> Option<Rgb> {
-    let pill = if colors == ModuleColors::Pills { Some(b.hue.unwrap_or(p.pill_bg)) } else { None };
-    match style {
-        BarStyle::Flat => None,
-        BarStyle::Underline => Some(p.pill_bg),
-        BarStyle::Islands | BarStyle::Translucent => Some(pill.unwrap_or(p.pill_bg)),
-        // One bar; under pills only the hued blocks are drawn inside it, as the daemon draws it.
-        BarStyle::Floating => {
-            if colors == ModuleColors::Pills {
-                b.hue
-            } else {
-                None
-            }
-        }
-        BarStyle::Powerline => match (colors, b.hue) {
+    let parts = style.parts();
+    let pills = colors == ModuleColors::Pills && pills_apply(style);
+    let pill = if pills { Some(b.hue.unwrap_or(p.pill_bg)) } else { None };
+    match (parts.decoration, parts.surface) {
+        (Decoration::Separators, _) => None,
+        (Decoration::Underline, _) => Some(p.pill_bg),
+        // Always in its hue, whatever the module colours; without one, the alternating tones.
+        (Decoration::RoundCaps, _) => Some(b.hue.unwrap_or(if i.is_multiple_of(2) { p.pill_bg } else { p.raised })),
+        (Decoration::Arrows, _) => match (colors, b.hue) {
             (ModuleColors::Pills, Some(hue)) => Some(hue),
             _ if i.is_multiple_of(2) => Some(p.pill_bg),
             _ => Some(p.raised),
         },
+        (Decoration::Blocks | Decoration::Capsules | Decoration::Wells, _) => Some(pill.unwrap_or(p.pill_bg)),
+        // One band; under pills only the hued blocks are drawn inside it, as the daemon draws it.
+        _ if pills => b.hue,
+        _ => None,
     }
 }
 
@@ -372,52 +419,135 @@ fn fit(left: &mut Vec<Block>, right: &mut Vec<Block>, width: u16, powerline: boo
     }
 }
 
-/// The mini bar under a style other than `flat`, approximated in cells.
+/// Cells a tab leaves free on each side of its band.
+const TAB_INSET: u16 = 3;
+
+/// Where a shape puts the content: the cells the blocks are laid out in and the background under
+/// the text (None: the tab's own shows through).
+struct Area {
+    cells: Rect,
+    row: Option<Rgb>,
+}
+
+/// One rounded band of `bar_bg` over `r` (a row), its ends half-blocks: the floating look.
+fn band(buf: &mut Buffer, r: Rect, y: u16, p: &Roles) {
+    put(buf, r, r.x, y, "▐", Style::default().fg(color(p.bar_bg)));
+    put(buf, r, r.x + 1, y, &" ".repeat(usize::from(r.width.saturating_sub(2))), on(Style::default(), Some(p.bar_bg)));
+    put(buf, r, r.right().saturating_sub(1), y, "▌", Style::default().fg(color(p.bar_bg)));
+}
+
+/// The shape part: draws what the shape draws before the blocks and returns where they go.
+/// Full: the row is the bar's. Islands: nothing, the blocks are the islands. One band
+/// (`floating`'s look, also under the notch): a rounded bar across. Tab: the same, inset.
+/// Two bands and wings: nothing yet, `side_bands` draws them once the blocks' extent is known.
+fn shape_area(buf: &mut Buffer, inner: Rect, y: u16, p: &Roles, shape: StyleShape) -> Area {
+    let inset = |r: Rect, by: u16| Rect::new(r.x + by, r.y, r.width.saturating_sub(2 * by), 1);
+    match shape {
+        StyleShape::Islands => Area { cells: inner, row: None },
+        StyleShape::Full | StyleShape::TwoBands | StyleShape::Wings => Area { cells: inner, row: Some(p.bar_bg) },
+        StyleShape::Band | StyleShape::Notch | StyleShape::Tab => {
+            let r = if shape == StyleShape::Tab { inset(inner, TAB_INSET) } else { inner };
+            band(buf, r, y, p);
+            Area { cells: inset(r, 1), row: Some(p.bar_bg) }
+        }
+    }
+}
+
+/// Two bands or wings, first pass: the band's background under each side's blocks, from `spans`
+/// (x, width) of the left and the right side.
+fn side_bands(buf: &mut Buffer, area: Rect, y: u16, p: &Roles, spans: [Option<(u16, u16)>; 2]) {
+    for (x, w) in spans.into_iter().flatten() {
+        put(buf, area, x, y, &" ".repeat(usize::from(w)), on(Style::default(), Some(p.bar_bg)));
+    }
+}
+
+/// Second pass, over the blocks: the ends of those bands, half-blocks. The wings keep their outer
+/// ends square, against the frame.
+fn side_caps(buf: &mut Buffer, area: Rect, y: u16, p: &Roles, shape: StyleShape, spans: [Option<(u16, u16)>; 2]) {
+    let cap = Style::default().fg(color(p.bar_bg));
+    for (i, span) in spans.into_iter().enumerate() {
+        let Some((x, w)) = span else { continue };
+        let square = |outer: bool| shape == StyleShape::Wings && outer;
+        if !square(i == 0) {
+            put(buf, area, x, y, "▐", cap);
+        }
+        if !square(i == 1) {
+            put(buf, area, x + w.saturating_sub(1), y, "▌", cap);
+        }
+    }
+}
+
+/// `text` split after its first character.
+fn split_first(text: &str) -> (&str, &str) {
+    match text.char_indices().nth(1) {
+        Some((i, _)) => text.split_at(i),
+        None => (text, ""),
+    }
+}
+
+/// The mini bar under a style other than `flat`, approximated in cells, from the style's parts:
+/// the shape first, then the decoration; the surface is not shown.
 /// - Blocks are cell backgrounds.
 /// - Rounded ends are half-blocks in the block's colour.
 /// - Powerline arrows are U+E0B0 / U+E0B2.
 /// - The underline is `━` on the frame's bottom row.
-/// - `islands` and `floating` leave the bar itself transparent, so the tab's background shows
-///   there. `translucent` cannot blend in cells: its bar is drawn on `bar_bg`.
+/// - A shape other than the full row leaves the bar itself transparent, so the tab's background
+///   shows there. `ghost` cannot blend in cells: its bar is drawn on `bar_bg`.
+/// - Decorations: `│` before a group (rails, dividers), `(` and `)` around it (brackets), `●` for
+///   the module's icon (dots), a filled first cell (chips), blocks as islands (capsules, wells).
 fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleColors, style: BarStyle) {
-    let hole = matches!(style, BarStyle::Islands | BarStyle::Floating);
-    let bar = if hole { None } else { Some(p.bar_bg) };
+    let parts = style.parts();
+    let shape = parts.shape;
+    let bar = if shape == StyleShape::Full { Some(p.bar_bg) } else { None };
     frame(buf, clip, r, on(Style::default().fg(color(p.fg)), bar), on(Style::default().fg(color(p.border_over(p.bar_bg))), bar));
     if r.width < 4 || r.height < 3 {
         return;
     }
     let y = r.y + 1;
     let inner = Rect::new(r.x + 1, y, r.width - 2, 1).intersection(clip);
-    // Floating: one rounded bar on bar_bg across the row, its ends as half-blocks.
-    let (area, row) = if style == BarStyle::Floating {
-        put(buf, inner, inner.x, y, "▐", Style::default().fg(color(p.bar_bg)));
-        put(buf, inner, inner.x + 1, y, &" ".repeat(usize::from(inner.width.saturating_sub(2))), on(Style::default(), Some(p.bar_bg)));
-        put(buf, inner, inner.right().saturating_sub(1), y, "▌", Style::default().fg(color(p.bar_bg)));
-        (Rect::new(inner.x + 1, y, inner.width.saturating_sub(2), 1), Some(p.bar_bg))
-    } else {
-        (inner, bar)
-    };
+    let Area { cells: area, row } = shape_area(buf, inner, y, p, shape);
+    let powerline = matches!(parts.decoration, Decoration::Arrows | Decoration::RoundCaps);
     let (mut left, mut right) = blocks(p, colors);
-    fit(&mut left, &mut right, area.width, style == BarStyle::Powerline);
-    let fills: Vec<Option<Rgb>> = left.iter().chain(&right).enumerate().map(|(i, b)| fill(p, style, colors, b, i)).collect();
-    let (lfill, rfill) = fills.split_at(left.len());
-    let rounded = matches!(style, BarStyle::Islands | BarStyle::Translucent | BarStyle::Floating);
-    let powerline = style == BarStyle::Powerline;
+    // The notch carries the clock in its middle: it leaves the right side before the sides are fitted.
+    let clock = if shape == StyleShape::Notch { right.pop() } else { None };
+    fit(&mut left, &mut right, area.width, powerline);
+    if let Some(c) = &clock {
+        // What would run under the clock gives way: the title first, then the right side's modules.
+        let w = c.width() + 2;
+        let cx = area.x + area.width.saturating_sub(w) / 2;
+        if left.len() > TITLE && area.x + left_end(&left, false) + 1 >= cx {
+            left.remove(TITLE);
+        }
+        while !right.is_empty() && area.right().saturating_sub(right_width(&right, false)) <= cx + w {
+            right.pop();
+        }
+    }
+    let fills: Vec<Option<Rgb>> = left.iter().chain(&right).chain(&clock).enumerate().map(|(i, b)| fill(p, style, colors, b, i)).collect();
+    let (lfill, rest) = fills.split_at(left.len());
+    let (rfill, cfill) = rest.split_at(right.len());
+    let rounded = !matches!(parts.decoration, Decoration::Separators | Decoration::Underline | Decoration::Arrows | Decoration::RoundCaps);
     // Pills fills and picks the text under the block styles only; under underline it is `full`,
     // which `blocks` already gives its runs.
-    let pills = colors == ModuleColors::Pills && style != BarStyle::Underline;
+    let round = parts.decoration == Decoration::RoundCaps;
+    let pills = (colors == ModuleColors::Pills && pills_apply(style)) || round;
     // One block: lead cell, runs, trail cell; returns the x after it.
     // Underline: the active workspace has no fill, its text is accent.
-    let underline = style == BarStyle::Underline;
+    let underline = parts.decoration == Decoration::Underline;
     let block = |buf: &mut Buffer, x: u16, b: &Block, f: Option<Rgb>| -> u16 {
         let end = |glyph: &'static str| match (rounded, f) {
             (true, Some(f)) => (glyph, on(Style::default().fg(color(f)), row)),
             _ => (" ", on(Style::default(), f.or(row))),
         };
+        // The decoration's own lead and trail cells, in the border colour.
+        let mark = |glyph: &'static str| (glyph, on(Style::default().fg(color(p.border_over(p.bar_bg))), f.or(row)));
+        let (lead, trail) = match parts.decoration {
+            Decoration::Rails | Decoration::Dividers => (mark("│"), end("▌")),
+            Decoration::Brackets => (mark("("), mark(")")),
+            _ => (end("▐"), end("▌")),
+        };
         let mut cx = x;
-        let (g, s) = end("▐");
-        cx += put(buf, area, cx, y, g, s);
-        for run in &b.runs {
+        cx += put(buf, area, cx, y, lead.0, lead.1);
+        for (k, run) in b.runs.iter().enumerate() {
             let (fg, bg) = if underline && run.bg.is_some() { (p.accent, None) } else { (run.fg, run.bg) };
             // A visible workspace, as the bar paints it: `raised` on a `pill_bg` block.
             let bg = if run.visible { Some(if f == Some(p.pill_bg) { p.raised } else { p.pill_bg }) } else { bg };
@@ -425,38 +555,74 @@ fn mini_blocks(buf: &mut Buffer, clip: Rect, r: Rect, p: &Roles, colors: ModuleC
                 Some(f) if pills && b.hue.is_some() && !run.state && bg.is_none() => on_hue(p, f),
                 _ => fg,
             };
-            cx += put(buf, area, cx, y, run.text, on(Style::default().fg(color(ink)), bg.or(f).or(row)));
+            let base = on(Style::default().fg(color(ink)), bg.or(f).or(row));
+            let (mut text, mut head) = (run.text, None);
+            if k == 0 && b.hue.is_some() {
+                // The module's icon: a dot under dots, a filled cell under chips.
+                let (icon, rest) = split_first(run.text);
+                match parts.decoration {
+                    Decoration::Dots => (head, text) = (Some(("●", base)), rest),
+                    Decoration::Chips => (head, text) = (Some((icon, base.bg(color(p.pill_bg)))), rest),
+                    _ => {}
+                }
+            }
+            if let Some((glyph, style)) = head {
+                cx += put(buf, area, cx, y, glyph, style);
+            }
+            cx += put(buf, area, cx, y, text, base);
         }
-        let (g, s) = end("▌");
-        cx + put(buf, area, cx, y, g, s)
+        cx + put(buf, area, cx, y, trail.0, trail.1)
     };
     let arrow = |buf: &mut Buffer, x: u16, glyph: &str, from: Option<Rgb>, into: Option<Rgb>| -> u16 {
         put(buf, area, x, y, glyph, on(Style::default().fg(color(from.unwrap_or(p.bar_bg))), into.or(row)))
     };
+    // Round caps are half blocks, no Nerd Font glyph: the left half in the block's colour over the
+    // next one, a left side's cap bulging right and a right side's left.
+    let (lglyph, rglyph) = if round { ("▌", "▐") } else { ("\u{e0b0}", "\u{e0b2}") };
+    let left_cells = left_end(&left, powerline);
+    let start = area.right().saturating_sub(right_width(&right, powerline));
+    let spans = [
+        (!left.is_empty()).then_some((area.x, left_cells)),
+        (!right.is_empty() && start > area.x + left_cells).then_some((start, area.right() - start)),
+    ];
+    let side = matches!(shape, StyleShape::TwoBands | StyleShape::Wings);
+    if side {
+        side_bands(buf, area, y, p, spans);
+    }
     // Left: blocks with one blank cell between them (powerline: an arrow out of each block).
     let mut x = area.x;
     for (i, b) in left.iter().enumerate() {
         x = block(buf, x, b, lfill[i]);
-        x += if powerline { arrow(buf, x, "\u{e0b0}", lfill[i], lfill.get(i + 1).copied().flatten()) } else { 1 };
+        x += if powerline { arrow(buf, x, lglyph, lfill[i], lfill.get(i + 1).copied().flatten()) } else { 1 };
     }
     let left_end = if powerline { x } else { x.saturating_sub(1) };
     // Right, right-aligned, only when it fits after the left side.
-    let start = area.right().saturating_sub(right_width(&right, powerline));
     if start > left_end {
         let mut x = start;
         for (j, b) in right.iter().enumerate() {
             if powerline {
                 let behind = if j == 0 { None } else { rfill[j - 1] };
-                x += arrow(buf, x, "\u{e0b2}", rfill[j], behind);
+                x += arrow(buf, x, rglyph, rfill[j], behind);
             } else if j > 0 {
                 x += 1;
             }
             x = block(buf, x, b, rfill[j]);
         }
     }
+    if side {
+        side_caps(buf, area, y, p, shape, spans);
+    }
+    // The notch's clock, in the middle of the band when it clears both sides.
+    if let (Some(b), Some(f)) = (&clock, cfill.first()) {
+        let w = b.width() + 2;
+        let cx = area.x + area.width.saturating_sub(w) / 2;
+        if cx > left_end && cx + w < start.min(area.right()) {
+            block(buf, cx, b, *f);
+        }
+    }
     // Underline: a rule on the frame's bottom row, in accent under the active workspace and, with
     // module colours icons, full or pills, in each hued block's hue under that block.
-    if style == BarStyle::Underline {
+    if underline {
         let bottom = r.bottom() - 1;
         let rule = |buf: &mut Buffer, x: u16, w: u16, c: Rgb| {
             put(buf, clip, x, bottom, &"━".repeat(usize::from(w)), on(Style::default().fg(color(c)), Some(p.bar_bg)));

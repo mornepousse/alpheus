@@ -1624,6 +1624,8 @@ Date: 2026-10-07 · Source: tests `an_unknown_theme_warns_and_keeps_the_default`
 
 ### The bar has six styles, and `flat` is the bar as it always was
 
+*Since 2026-12-03 the bar has 23 styles; see "The bar's 23 named styles are fixed combinations of internal parts" below. The rest of this entry stands.*
+
 `style` in `theme.toml` is one of `flat` (the default), `islands`, `powerline`, `floating`, `underline`
 and `translucent`; `opacity` (0.3 to 1.0) applies to `translucent` only. `flat` writes the same bytes the
 bar wrote before styles existed, so a user who sets nothing sees no change, and an unused style costs
@@ -2476,3 +2478,35 @@ pids, and a press then compares them with our terminal's. If it ever matters: gi
 app id, or let `Close` require a pid match.
 
 Date: 2026-12-01 · Source: tests `a_window_with_a_foreign_pid_is_never_ours`, `without_pids_the_focused_one_of_two_windows_is_ours`
+
+### The bar's 23 named styles are fixed combinations of internal parts
+
+`style` takes one of 23 names; each is a fixed shape (where the bands are), surface (how the band is
+filled) and decoration (what is drawn on or between the groups), mapped by `BarStyle::parts` and
+read by consumers through the part, never the name. The parts are not `theme.toml` keys: every
+combination would then be supported, the absurd ones included. `translucent`, near-identical to
+`islands` in a render, becomes `ghost` (an outline and a veil, no blocks); the old name still reads
+and the Theme tab never writes it. `powerline` and `underline` keep their names with repaired looks.
+Under `powerline-round` the blocks with no hue (workspaces, launcher) alternate `pill_bg` and `raised`
+as `powerline` does, not the accent: with the accent the active workspace vanished and two hueless
+neighbours merged.
+
+- **A shadow is never reserved.** It falls over the windows, as `floating`'s always did; the exclusive
+  zone is the bar's height (6 px more under `notch`, whose surface starts at the top edge, so the
+  compositor adds no margin above it) and the input region is the bar's rows.
+- **Clicks in a gap reach the bar.** Between `islands` blocks, `float-islands` or `wings` bands and
+  around `notch`'s tab the input region is one rectangle, not one per band, so a gap click lands on
+  the bar's zone under it (and, under `notch`, the 6 px strip above the side bands takes clicks).
+  `halo`'s glow is the one exception: it takes no input.
+- **`opacity` is `ghost`'s alone**, the veil being half of it (0.4 by default) so that the default
+  looks like the mockup.
+
+Date: 2026-12-03 · Source: `docs/superpowers/specs/2026-12-02-bar-styles-design.md`; tests
+`every_style_is_read_and_flat_is_the_default`, `translucent_reads_as_ghost`, `parts_of_the_old_styles`
+(`theme/settings/tests.rs`); `the_tab_never_writes_translucent` (`app/appearance/tests.rs`);
+`raised_shadow_is_deeper_and_unreserved` (`placement.rs`);
+`every_claimed_opaque_px_of_the_notch_is_painted_opaque`, `two_bands_leave_the_middle_transparent`
+(`painter/split_tests.rs`); `a_click_in_the_halo_glow_does_nothing` (`bar_pointer.rs`);
+`hueless_neighbours_stay_distinct_under_powerline_round` (`painter/join_tests.rs`); headless
+`float_islands_reserve_like_floating_and_a_gap_click_leaves_the_focus`,
+`halo_places_windows_and_the_calendar_like_floating`

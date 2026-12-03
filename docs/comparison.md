@@ -58,7 +58,7 @@ fraction of their memory. ✅ done · 🚧 planned (delivery) · 💭 to decide 
 | Colours from the wallpaper (matugen) | ✅ dark and light files, live | ✅ | ✅ | ❌ | ❌ |
 | Wallpaper picker | ✅ off unless `[wallpaper]` is set: images picked by name from one folder in the Tools menu (no thumbnails, no image decoded), your own setter (swaybg, wbg, swww) started as alpheus's child and replaced new-first, `then` for matugen, the last choice applied again at start, `alpheus-launch --wallpaper next` for a timer of your own (see [The wallpaper picker](features/wallpaper.md)) | ✅ | ✅ | ❌ | ❌ |
 | Colour themes, light/dark following the desktop | ✅ 15 presets, 7 hues per theme, per-module colours, auto light/dark, live reload | ✅ | ✅ | ➖ | ➖ |
-| Bar styles (islands, powerline, floating…) | ✅ 6 styles (flat, islands, powerline, floating, underline, translucent), pills, chosen in the Theme tab, live reload | ✅ | ✅ | ➖ | ➖ |
+| Bar styles (islands, powerline, floating…) | ✅ 23 styles (flat, islands, powerline, floating, capsules, notch…), pills, chosen in the Theme tab, live reload | ✅ | ✅ | ➖ | ➖ |
 | Appearance settings | ✅ the TUI's Theme tab: theme, light/dark mode, module colours, bar style, with a preview | ✅ | ✅ | ❌ | ❌ |
 | Lock screen | 💭 | ✅ | ✅ | ❌ | ❌ |
 | Settings GUI | ➖ TUI + TOML | ✅ | ✅ | ❌ | ❌ |

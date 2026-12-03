@@ -56,9 +56,17 @@ fn theme_reloads_no_growth() {
     assert!(end <= baseline + 768, "growth: {baseline} -> {end} KB over 50 reloads");
 }
 
-/// Every style, in the order the tests switch to them (`flat` last, so the
-/// switch back from translucent is measured too).
-const STYLES: [&str; 6] = ["islands", "powerline", "floating", "underline", "translucent", "flat"];
+/// Every style, in the Theme tab's order (`flat` first), straight from the crate's list.
+fn styles() -> Vec<&'static str> {
+    alpheus_common::theme::settings::BarStyle::ALL.into_iter().map(|s| s.name()).collect()
+}
+
+/// `styles()` with `flat` last: the daemon starts on `flat`, so writing it first would reload nothing.
+fn styles_flat_last() -> Vec<&'static str> {
+    let mut all = styles();
+    all.rotate_left(1);
+    all
+}
 
 /// No style adds a wake-up at rest, `floating`'s reconfigured surfaces included.
 /// Three outputs, 5 s per style, away from the minute so the clock never ticks inside a window.
@@ -72,7 +80,7 @@ fn at_rest_no_wakeups_under_each_style() {
     let config = sway.runtime.join("config/alpheus");
     const REST: Duration = Duration::from_secs(5);
     let mut report = Vec::new();
-    for style in STYLES {
+    for style in styles_flat_last() {
         write_atomically(&config, "theme.toml", &format!("theme = \"catppuccin\"\nmode = \"dark\"\nstyle = \"{style}\"\n"));
         assert!(d.wait_for(&format!(", style {style}"), DELAY), "{style}: {:?}", d.log());
         std::thread::sleep(Duration::from_secs(1)); // the repaint and, for floating, the configures settled
@@ -119,7 +127,7 @@ fn startup_pss_per_style() {
     let modules = "modules = [\"launcher\", \"workspaces\", \"window\", \"volume\", \"network\", \"bluetooth\", \"battery\", \
                    \"resources\", \"clock\"]\n";
     let mut report = Vec::new();
-    for (i, style) in ["flat", "islands", "powerline", "floating", "underline", "translucent"].into_iter().enumerate() {
+    for (i, style) in styles().into_iter().enumerate() {
         let theme = format!("theme = \"catppuccin\"\nmode = \"dark\"\nstyle = \"{style}\"\n");
         let (_sway, _hypr, d) = start_styled(&format!("per-style-{i}"), 3, &bus, modules, &theme);
         std::thread::sleep(Duration::from_secs(3)); // as in startup_pss_per_source
@@ -133,8 +141,8 @@ fn startup_pss_per_style() {
     }
 }
 
-/// 48 style switches (every style 8 times; floating reconfigures every bar, the
-/// masks are cached) leave no growth behind. Budget 768 KB, as for theme reloads.
+/// 69 style switches after two warm-up laps (every one of the 23 styles three times; floating
+/// reconfigures every bar, the masks are cached) leave no growth behind. Budget 768 KB, as for theme reloads.
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn style_switches_no_growth() {
@@ -144,23 +152,24 @@ fn style_switches_no_growth() {
     let (sway, _hypr, d) = start("style-switches", 3, &bus, None, Some(toml), PwDump::Silent);
     let config = sway.runtime.join("config/alpheus");
     let switch = |n: usize| {
-        let style = STYLES[n % STYLES.len()];
+        let styles = styles_flat_last();
+        let style = styles[n % styles.len()];
         write_atomically(&config, "theme.toml", &format!("theme = \"catppuccin\"\nmode = \"dark\"\nstyle = \"{style}\"\nopacity = 0.6\n"));
         assert!(d.wait_for_count("theme reloaded:", n + 1, DELAY), "switch {n} ({style}): {:?}", d.log());
         std::thread::sleep(Duration::from_millis(100)); // floating's configures land before the next write
     };
-    for n in 0..12 {
+    for n in 0..46 {
         switch(n); // warm-up: every style painted twice, every mask created
     }
     std::thread::sleep(Duration::from_secs(2));
     let baseline = d.pss_kb();
-    for n in 12..60 {
+    for n in 46..115 {
         switch(n);
     }
     std::thread::sleep(Duration::from_secs(2));
     let end = d.pss_kb();
-    eprintln!("style switches: PSS {baseline} KB after 12 warm-up switches, {end} KB after 48 more (3 outputs)");
-    assert!(end <= baseline + 768, "growth: {baseline} -> {end} KB over 48 style switches");
+    eprintln!("style switches: PSS {baseline} KB after 46 warm-up switches, {end} KB after 69 more (3 outputs)");
+    assert!(end <= baseline + 768, "growth: {baseline} -> {end} KB over 69 style switches");
 }
 
 /// The media module on the bar's own session link (tray off): its connection, Mpris, nothing else.

@@ -126,6 +126,9 @@ pub struct Bar {
     pub style: BarStyle,
     /// Shield mode's view; None without `[shield]`. Set by `ShieldApp`, never by a message.
     pub shield: Option<crate::shield::ShieldView>,
+    /// `dividers`: the output and first cell of the block under the pointer, kept by
+    /// `bar_pointer` and read by `bar_background`; None under any other style.
+    pub hover: Option<(String, u16)>,
 }
 
 /// The failed units of each manager: None when that count is unknown (a source that is down is not
@@ -187,6 +190,15 @@ fn same_drawing(a: &Feed<CompositorState>, b: &Feed<CompositorState>) -> bool {
 }
 
 impl Bar {
+    /// The background `output`'s bar paints with: the bar's style and module colours, `opacity`,
+    /// the grid's blocks and, under `dividers`, the block under the pointer on that output.
+    /// `hover` holds a first column: if the layout moves a block before the pointer does, that
+    /// column is stale until the next motion re-reads the blocks (at most one frame off).
+    pub fn background<'a>(&self, output: &str, opacity: f32, grid: &'a crate::grid::Grid) -> crate::painter::Background<'a> {
+        let hovered = self.hover.as_ref().filter(|(name, _)| name == output).map(|&(_, start)| start);
+        crate::painter::Background { style: self.style, opacity, module_colors: self.module_colors, groups: grid.groups(), hovered }
+    }
+
     pub fn new(config: BarConfig) -> Bar {
         let privacy = Privacy::new(config.privacy.ignore.clone());
         Bar {
@@ -208,6 +220,7 @@ impl Bar {
             module_colors: ModuleColors::None,
             style: BarStyle::Flat,
             shield: None,
+            hover: None,
         }
     }
 

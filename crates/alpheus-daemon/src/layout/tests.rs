@@ -429,7 +429,7 @@ fn narrow_screen_keeps_the_gap_at_the_window_slot_as_modules_are_removed() {
 
 // ---- groups and per-style spacing ----
 
-const BLOCK_STYLES: [BarStyle; 4] = [BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Translucent];
+const BLOCK_STYLES: [BarStyle; 5] = [BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Ghost, BarStyle::Underline];
 
 fn styled(mut b: Bar, style: BarStyle) -> Bar {
     b.style = style;
@@ -450,25 +450,31 @@ fn flat_records_no_group() {
     assert_eq!(bar_with_right_modules().grid("HDMI-A-1", 100).groups(), &[]);
 }
 
-/// `underline` keeps flat's cells and zones to the cell; it only records the blocks, each from
-/// its first module's first cell to its last module's last.
+/// `underline` lays its cells out like the block styles (no separator dots, a blank cell between
+/// blocks), so the same cells, zones and groups as `islands`; flat's differ.
 #[test]
-fn underline_keeps_the_flat_cells_and_records_the_blocks() {
+fn underline_lays_out_like_the_block_styles_without_dots() {
     for b in [bar(), bar_with_right_modules()] {
         for w in [100u16, 60, 40, 20] {
-            let (flat, under) = (b.grid("HDMI-A-1", w), styled(b.clone(), BarStyle::Underline).grid("HDMI-A-1", w));
-            assert_eq!((under.text(), under.styles(), under.zones()), (flat.text(), flat.styles(), flat.zones()), "{w}");
+            let (blocks, under) =
+                (styled(b.clone(), BarStyle::Islands).grid("HDMI-A-1", w), styled(b.clone(), BarStyle::Underline).grid("HDMI-A-1", w));
+            assert_eq!(
+                (under.text(), under.styles(), under.zones(), under.groups()),
+                (blocks.text(), blocks.styles(), blocks.zones(), blocks.groups()),
+                "{w}"
+            );
+            assert!(!under.text().contains("  \u{b7}  "), "no separator dot at {w}: {}", under.text());
         }
     }
     let g = styled(bar_with_right_modules(), BarStyle::Underline).grid("HDMI-A-1", 100);
     assert_eq!(
         g.groups(),
         &[
-            group(GroupKind::Launcher, 1, 2, None),
-            group(GroupKind::Workspaces, 7, 23, None),
-            group(GroupKind::Title, 28, 53, Some(Hue::Purple)),
-            group(GroupKind::Status, 58, 79, Some(Hue::Blue)),
-            group(GroupKind::Clock, 84, 99, None),
+            group(GroupKind::Launcher, 1, 4, None),
+            group(GroupKind::Workspaces, 5, 23, None),
+            group(GroupKind::Title, 24, 54, Some(Hue::Purple)),
+            group(GroupKind::Status, 64, 81, Some(Hue::Blue)),
+            group(GroupKind::Clock, 82, 99, None),
         ],
         "{}",
         g.text()
@@ -554,7 +560,9 @@ fn narrow_outputs_drop_modules_in_order_under_every_style() {
             let t = g.text();
             assert_eq!(g.width(), w, "{style:?}");
             let tail = if spacing(style) == Spacing::Blocks { " 14:05  " } else { " 14:05 " };
-            assert!(t.ends_with(tail) && t.contains(" 4!····+ "), "{style:?} at {w}: {t}");
+            // `notch` centres the clock, out of the order, when it fits there.
+            let clock_ok = if g.centred() { t.contains(tail) } else { t.ends_with(tail) };
+            assert!(clock_ok && t.contains(" 4!····+ "), "{style:?} at {w}: {t}");
             let shown = |m: ModuleId| match m {
                 ModuleId::Window => t.contains("Web"),
                 m => g.zones().iter().any(|z| z.target == Target::Module(m)),
@@ -732,7 +740,7 @@ fn media_sits_between_the_title_and_the_volume() {
 
 #[test]
 fn media_is_a_block_of_its_own_in_purple() {
-    for style in [BarStyle::Underline, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Translucent] {
+    for style in [BarStyle::Underline, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Ghost] {
         let g = styled(bar_with_media(true), style).grid("HDMI-A-1", 100);
         let kinds: Vec<GroupKind> = g.groups().iter().map(|x| x.kind).collect();
         assert_eq!(kinds, [GroupKind::Workspaces, GroupKind::Title, GroupKind::Media, GroupKind::Status, GroupKind::Clock], "{style:?}");
@@ -743,8 +751,7 @@ fn media_is_a_block_of_its_own_in_purple() {
             .filter(|c| c.ch != crate::grid::CONT)
             .map(|c| c.ch)
             .collect();
-        let want = if style == BarStyle::Underline { "\u{f040a} Bohemian Rhapsody" } else { " \u{f040a} Bohemian Rhapsody " };
-        assert_eq!(cells, want, "{style:?}: the block wraps the mark and the title, its pads included");
+        assert_eq!(cells, " \u{f040a} Bohemian Rhapsody ", "{style:?}: the block wraps the mark and the title, its pads included");
     }
     let g = styled(bar_with_media(true), BarStyle::Islands).grid("HDMI-A-1", 100);
     insta::assert_snapshot!("media_islands_100", snapshot(&g));
@@ -810,7 +817,7 @@ fn the_bell_sits_between_the_volume_and_the_clock() {
 
 #[test]
 fn the_bell_joins_the_status_block_and_takes_no_hue() {
-    for style in [BarStyle::Underline, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Translucent] {
+    for style in [BarStyle::Underline, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Ghost] {
         let g = styled(bar_with_bell(THREE), style).grid("HDMI-A-1", 100);
         let kinds: Vec<GroupKind> = g.groups().iter().map(|x| x.kind).collect();
         assert_eq!(kinds, [GroupKind::Workspaces, GroupKind::Title, GroupKind::Status, GroupKind::Clock], "{style:?}");
@@ -925,16 +932,14 @@ fn the_displays_row_draws_nothing() {
 }
 
 #[test]
-fn flat_and_underline_separate_with_a_dim_dot() {
-    for style in [BarStyle::Flat, BarStyle::Underline] {
-        let g = styled(bar(), style).grid("HDMI-A-1", 100);
-        let (t, st): (Vec<char>, Vec<char>) = (g.text().chars().collect(), g.styles().chars().collect());
-        // The launcher button is one cell after the margin; the separator follows it.
-        let at = 2;
-        assert_eq!(t[at..at + 5].iter().collect::<String>(), "  \u{b7}  ", "{style:?}: {}", g.text());
-        assert_eq!(st[at..at + 5].iter().collect::<String>(), "mmmmm", "{style:?}");
-        assert!(!g.text().contains('\u{2502}'), "no full-height bar left");
-    }
+fn flat_separates_with_a_dim_dot() {
+    let g = styled(bar(), BarStyle::Flat).grid("HDMI-A-1", 100);
+    let (t, st): (Vec<char>, Vec<char>) = (g.text().chars().collect(), g.styles().chars().collect());
+    // The launcher button is one cell after the margin; the separator follows it.
+    let at = 2;
+    assert_eq!(t[at..at + 5].iter().collect::<String>(), "  \u{b7}  ", "flat: {}", g.text());
+    assert_eq!(st[at..at + 5].iter().collect::<String>(), "mmmmm", "flat");
+    assert!(!g.text().contains('\u{2502}'), "no full-height bar left");
     let t = styled(bar(), BarStyle::Islands).grid("HDMI-A-1", 100).text();
     assert!(!t.contains("  \u{b7}  "), "no separator under islands: {t}");
 }
@@ -996,5 +1001,13 @@ fn the_timer_leaves_after_the_launcher_and_before_privacy() {
             }
         }
         assert!(timer_gone && privacy_gone, "{style:?}: narrow enough to lose both");
+    }
+}
+
+#[test]
+fn only_flat_uses_separators() {
+    for style in BarStyle::ALL {
+        let want = if style == BarStyle::Flat { Spacing::Separators } else { Spacing::Blocks };
+        assert_eq!(spacing(style), want, "{style:?}");
     }
 }

@@ -1,0 +1,130 @@
+<style>
+  .wall{background:linear-gradient(180deg,#24405f,#46669a);padding:10px 0 34px;border-radius:6px;overflow:hidden;width:100%}
+  .bar{font:13px/1 "JetBrains Mono","DejaVu Sans Mono",monospace;color:#cdd6f4;display:flex;justify-content:space-between;align-items:center;height:30px;white-space:nowrap}
+  .grp{display:flex;align-items:center;height:100%}
+  .seg{display:flex;align-items:center;gap:7px;height:100%;padding:0 11px;box-sizing:border-box}
+  .seg i{font-style:normal}
+  .dim{color:#a6adc8}.act{background:#45475a;padding:3px 6px;border-radius:3px;color:#cdd6f4}
+  .ws span{padding:3px 5px}
+  /* reference */
+  .flat{background:#181825;margin-top:-10px}
+  .floating{background:#181825;margin:0 12px;border-radius:15px;box-shadow:0 4px 10px #0008}
+  /* powerline */
+  .pl .seg{color:#11111b;font-weight:600;position:relative}
+  .pl .L .seg{clip-path:polygon(0 0,calc(100% - 12px) 0,100% 50%,calc(100% - 12px) 100%,0 100%);margin-right:-10px;padding-right:22px}
+  .pl .R .seg{clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%);margin-left:-10px;padding-left:22px}
+  .pl .L .seg:first-child{padding-left:12px}.pl .R .seg:last-child{padding-right:12px}
+  .pl.slant .L .seg{clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+  .pl.slant .R .seg{clip-path:polygon(12px 0,100% 0,100% 100%,0 100%)}
+  .pl.round .L .seg{clip-path:none;border-radius:0 15px 15px 0;margin-right:-15px;padding-right:26px}
+  .pl.round .R .seg{clip-path:none;border-radius:15px 0 0 15px;margin-left:-15px;padding-left:26px}
+  .pl:not(.tonal) .seg i,.pl:not(.tonal) .dim{color:#11111bcc!important}
+  .pl.round .L .seg{padding-left:20px}.pl.round .R .seg{padding-right:20px}
+  .pl.tonal .seg{color:#cdd6f4;font-weight:400}
+  .pl.tonal .seg i{color:var(--h)}
+  /* underline */
+  .ul{background:#181825;margin-top:-10px}
+  .ul .grp{gap:14px;padding:0 10px}
+  .ul .seg{padding:0 8px}
+  .ul.u1 .seg{box-shadow:inset 0 -3px 0 var(--h)}
+  .ul.u1 .seg i,.ul.u2 .seg i{color:var(--h)}
+  .ul.u2 .seg{box-shadow:inset 0 3px 0 var(--h)}
+  .ul.u3{box-shadow:inset 0 -1px 0 #313244}
+  .ul.u3 .seg{background:linear-gradient(0deg,color-mix(in srgb,var(--h) 22%,transparent),transparent 70%);box-shadow:inset 0 -2px 0 var(--h)}
+  .ul.u3 .seg i{color:var(--h)}
+  /* new */
+  .isl3{margin:0 12px}.isl3 .grp{background:#181825;border-radius:15px;box-shadow:0 4px 10px #0008;padding:0 4px}
+  .tab{background:#181825;margin:-10px 60px 0;border-radius:0 0 14px 14px;height:32px;box-shadow:0 4px 10px #0008}
+  .ghost{margin:0 12px;border-radius:15px;border:1.5px solid #cba6f7aa;background:#11111b55}
+  .flpill{background:#181825;margin:0 12px;border-radius:15px;box-shadow:0 4px 10px #0008;padding:0 3px}
+  .flpill .seg{height:22px;border-radius:11px;margin:0 2px;background:color-mix(in srgb,var(--h) 18%,transparent)}
+  .flpill .seg i{color:var(--h)}
+  .split{margin-top:-10px}.split .grp{background:#181825;height:30px;box-shadow:0 4px 10px #0008}
+  .split .L{border-radius:0 0 15px 0}.split .R{border-radius:0 0 0 15px}
+  .rail{background:#181825;margin:0 12px;border-radius:15px;box-shadow:0 4px 10px #0008}
+  .rail .seg{border-left:2px solid var(--h);padding-left:9px;height:16px;margin-left:6px}
+  .rail .seg i{color:var(--h)}
+  .lbl{font-size:12px;color:#888;margin:4px 0 2px}
+  /* v2 */
+  .gborder{margin:0 12px;border-radius:15px;background:linear-gradient(#181825,#181825) padding-box,linear-gradient(90deg,#cba6f7,#89b4fa,#94e2d5) border-box;border:2px solid transparent;box-shadow:0 4px 10px #0008}
+  .island{margin-top:-10px;position:relative}.island .grp{background:#181825;height:28px;border-radius:14px;box-shadow:0 4px 10px #0008;margin-top:10px;padding:0 4px}
+  .island .grp.C{position:absolute;left:50%;transform:translateX(-50%);margin-top:0;height:32px;border-radius:0 0 16px 16px;padding:0 16px;top:0}
+  .stripe{background:#181825;margin:0 12px;border-radius:15px;box-shadow:inset 0 -2px 0 #cba6f7,0 4px 10px #0008}
+  .wells{background:#1e1e2e;margin:0 12px;border-radius:15px;box-shadow:0 4px 10px #0008;padding:0 3px}
+  .wells .grp{background:#11111b;height:22px;border-radius:11px;box-shadow:inset 0 2px 3px #000a;margin:0 2px;padding:0 3px}
+  .wells .grp>.seg{padding:0 8px}
+  .chips{background:#181825;margin:0 12px;border-radius:15px;box-shadow:0 4px 10px #0008;padding:0 3px}
+  .chips .seg{height:22px;padding:0 9px 0 0;margin:0 3px;border-radius:7px;background:#313244;overflow:hidden;gap:8px}
+  .chips .seg i:first-child{background:var(--h);color:#11111b!important;height:100%;display:flex;align-items:center;padding:0 7px}
+  .glow{background:#181825;margin:0 12px;border-radius:15px;box-shadow:0 0 14px #cba6f766,0 4px 10px #0008}
+  .dots{background:#181825;margin:0 12px;border-radius:15px;box-shadow:0 4px 10px #0008}
+  .dots .seg:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--h);flex:none}
+  .dots .seg i{display:none}
+  .brk{background:#181825;margin:0 12px;border-radius:15px;box-shadow:0 4px 10px #0008}
+  .brk .seg{height:20px;margin:0 4px;border:1.5px solid var(--h);border-top-color:transparent;border-bottom-color:transparent;border-radius:6px}
+  .duo{margin:0 12px;border-radius:15px;box-shadow:0 4px 10px #0008;background:linear-gradient(90deg,#cba6f733,#181825 35%,#181825 65%,#89b4fa33)}
+  .raised{margin:0 12px;border-radius:15px;background:linear-gradient(#313244,#181825);box-shadow:inset 0 1px 0 #ffffff22,0 6px 14px #000a}
+  .stack{margin:0 12px;border-radius:15px;box-shadow:0 4px 10px #0008;background:#181825}
+  .stack .seg{height:100%;padding:0 12px;position:relative}
+  .stack .seg+.seg{box-shadow:inset 1px 0 0 #313244}
+  .stack .seg:hover{background:#313244}
+</style>
+
+<h2>Styles de barre : deuxième passe</h2>
+<p class="subtitle">En haut, les neuf que tu gardes. En dessous, dix nouvelles pistes. Clique ce qui te plaît et commente dans le terminal.</p>
+
+<div class="section"><div class="lbl">Référence : floating aujourd'hui</div><div id="ref"></div></div>
+
+<h3>Gardés (passe 1)</h3>
+<div class="options" data-multiselect id="kept"></div>
+
+<h3>Nouvelles pistes</h3>
+<div class="options" data-multiselect id="new2"></div>
+
+<script>
+const H={blue:'#89b4fa',sky:'#89dceb',green:'#a6e3a1',peach:'#fab387',yellow:'#f9e2af',red:'#f38ba8',mauve:'#cba6f7',lav:'#b4befe',sub:'#585b70'};
+const L=[
+ {h:H.blue,  html:'<i>⌕</i>'},
+ {h:H.lav,   html:'<span class="ws"><span class="act">1</span><span>2</span><span>3</span></span>'},
+ {h:H.mauve, html:'<i>◉</i> Page web — Mozilla Firefox'}];
+const R=[
+ {h:H.blue,  html:'<i>♪</i> 62%  <i style="color:'+H.sky+'">≋</i> wifi  <i style="color:'+H.green+'">▮</i> 92%'},
+ {h:H.peach, html:'<i>▣</i> 8%  <i style="color:'+H.yellow+'">◫</i> 8.0G  <i style="color:'+H.red+'">°</i> 67°'},
+ {h:H.mauve, html:'<i>◔</i> 3'},
+ {h:H.lav,   html:'<span class="dim">Sun 15 Nov</span> <b>13:17</b>'},
+ {h:H.red,   html:'<i>⏻</i>'}];
+const seg=(s,bg)=>`<div class="seg" style="--h:${s.h};${bg?'background:'+bg(s):''}">${s.html}</div>`;
+const bar=(cls,bg)=>`<div class="wall"><div class="bar ${cls}"><div class="grp L">${L.map((s,i)=>seg(s,bg&&(x=>bg(x,i,'L')))).join('')}</div><div class="grp R">${R.map((s,i)=>seg(s,bg&&(x=>bg(x,i,'R')))).join('')}</div></div></div>`;
+const opt=(id,letter,title,desc,html)=>`<div class="option" data-choice="${id}" onclick="toggleSelect(this)"><div class="letter">${letter}</div><div class="content" style="width:100%"><h3>${title}</h3><p>${desc}</p>${html}</div></div>`;
+const vivid=s=>s.h, tone=(s,i)=>i%2?'#313244':'#45475a';
+// z-order so arrows overlap the next segment
+const zfix=()=>document.querySelectorAll('.pl .L').forEach(g=>[...g.children].forEach((c,i,a)=>c.style.zIndex=a.length-i));
+document.getElementById('ref').innerHTML=bar('floating');
+document.getElementById('kept').innerHTML=[
+ opt('pl-tonal','B','Powerline tonal','',bar('pl tonal',tone)),
+ opt('pl-round','D','Powerline arrondi','',bar('pl round',vivid)),
+ opt('ul-glow','G','Underline + lueur','',bar('ul u3')),
+ opt('nw-islands3','H','Trois îles flottantes','',bar('isl3')),
+ opt('nw-tab','I','Onglet suspendu','',bar('tab')),
+ opt('nw-split','J','Deux ailes','',bar('split')),
+ opt('nw-ghost','K','Fantôme','',bar('ghost')),
+ opt('nw-flpill','L','Floating + pastilles','',bar('flpill')),
+ opt('nw-rail','M','Floating + filets','',bar('rail')),
+].join('');
+const isl=()=>`<div class="wall"><div class="bar island"><div class="grp L">${L.map(s=>seg(s)).join('')}</div><div class="grp C">${seg(R[3])}</div><div class="grp R">${[R[0],R[1],R[2],R[4]].map(s=>seg(s)).join('')}</div></div></div>`;
+const wells=()=>`<div class="wall"><div class="bar wells"><div style="display:flex;height:100%;align-items:center">${L.map(s=>'<div class="grp">'+seg(s)+'</div>').join('')}</div><div style="display:flex;height:100%;align-items:center">${R.map(s=>'<div class="grp">'+seg(s)+'</div>').join('')}</div></div></div>`;
+document.getElementById('new2').innerHTML=[
+ opt('v2-gborder','N','Bordure dégradée','Floating avec un contour qui passe d\'une teinte du thème à l\'autre.',bar('gborder')),
+ opt('v2-island','O','Île centrale','L\'horloge dans un onglet suspendu au milieu (façon « dynamic island »), le reste en deux îles.',isl()),
+ opt('v2-stripe','P','Floating + liseré','Floating, avec un fin trait d\'accent le long du bord bas.',bar('stripe')),
+ opt('v2-wells','Q','Creux','La bande floating, chaque module dans un creux sombre (ombre intérieure).',wells()),
+ opt('v2-chips','R','Puces à icône','Chaque module : un carré de sa teinte pour l\'icône, le texte sur gris (façon HyprPanel).',bar('chips')),
+ opt('v2-glow','S','Halo','Floating avec une lueur d\'accent autour.',bar('glow')),
+ opt('v2-dots','T','Pastilles de couleur','Floating sobre : un point coloré remplace l\'icône.',bar('dots')),
+ opt('v2-brk','U','Crochets','Chaque module entre deux crochets arrondis de sa teinte.',bar('brk')),
+ opt('v2-duo','V','Dégradé latéral','Floating, les deux bouts teintés par la couleur du thème qui s\'éteint vers le centre.',bar('duo')),
+ opt('v2-raised','W','Relief','Floating légèrement bombé : reflet en haut, ombre plus marquée.',bar('raised')),
+ opt('v2-stack','X','Cloisons','Floating, cloisons fines entre modules, survol en surbrillance.',bar('stack')),
+].join('');
+zfix();
+</script>

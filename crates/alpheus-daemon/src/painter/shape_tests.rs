@@ -10,64 +10,64 @@ use alpheus_common::theme::contrast::ratio;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use alpheus_common::theme::{Rgb, Roles};
 
-const COLUMNS: u16 = 12;
+pub(super) const COLUMNS: u16 = 12;
 const CLEAR: [u8; 4] = [0, 0, 0, 0];
 
-fn fonts() -> Fonts {
+pub(super) fn fonts() -> Fonts {
     let (p, w) = Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT)
         .expect("no monospace font available: run the tests inside `nix develop` (ALPHEUS_POLICES)");
     assert_eq!(w, None, "JetBrainsMono Nerd Font Mono expected (nix develop)");
     p
 }
 
-fn group(kind: GroupKind, start: u16, end: u16, hue: Option<Hue>) -> Group {
+pub(super) fn group(kind: GroupKind, start: u16, end: u16, hue: Option<Hue>) -> Group {
     Group { kind, start, end, hue }
 }
 
 /// The workspaces on cells 1..4 (no hue), the clock on 6..10 (`hue`): gaps at 0, 4–5 and 10–11.
-fn two_blocks(hue: Option<Hue>) -> Vec<Group> {
+pub(super) fn two_blocks(hue: Option<Hue>) -> Vec<Group> {
     vec![group(GroupKind::Workspaces, 1, 4, None), group(GroupKind::Clock, 6, 10, hue)]
 }
 
-fn background(style: BarStyle, opacity: f32, module_colors: ModuleColors, groups: &[Group]) -> Background<'_> {
-    Background { style, opacity, module_colors, groups }
+pub(super) fn background(style: BarStyle, opacity: f32, module_colors: ModuleColors, groups: &[Group]) -> Background<'_> {
+    Background { style, opacity, module_colors, groups, hovered: None }
 }
 
-fn opaque(Rgb(r, g, b): Rgb) -> [u8; 4] {
+pub(super) fn opaque(Rgb(r, g, b): Rgb) -> [u8; 4] {
     [r, g, b, 255]
 }
 
-struct Painted {
+pub(super) struct Painted {
     px: Vec<u8>,
-    w: u32,
-    h: u32,
-    e: u32,
+    pub(super) w: u32,
+    pub(super) h: u32,
+    pub(super) e: u32,
     advance: f32,
 }
 
 impl Painted {
     /// `grid` painted at `scale` on a surface `rows` logical px tall.
-    fn new(p: &mut Fonts, grid: &Grid, roles: &Roles, bg: &Background, scale: i32, rows: u32) -> Painted {
+    pub(super) fn new(p: &mut Fonts, grid: &Grid, roles: &Roles, bg: &Background, scale: i32, rows: u32) -> Painted {
         let advance = p.advance(scale);
         let e = scale as u32;
-        let (w, h) = ((f32::from(grid.width()) * advance).ceil() as u32, rows * e);
+        let (w, h) = ((f32::from(grid.width()) * advance).ceil() as u32 + 2 * band_inset(bg.style) * e, rows * e);
         let mut px = vec![0x11u8; (w * h * 4) as usize];
         p.paint_bar(grid, roles, bg, &mut px, w, h, scale);
         Painted { px, w, h, e, advance }
     }
 
     /// (r, g, b, a) as stored.
-    fn at(&self, x: u32, y: u32) -> [u8; 4] {
+    pub(super) fn at(&self, x: u32, y: u32) -> [u8; 4] {
         let o = ((y * self.w + x) * 4) as usize;
         [self.px[o + 2], self.px[o + 1], self.px[o], self.px[o + 3]]
     }
 
     /// Left edge of cell `col`, physical px (the painter's own rounding).
-    fn edge(&self, col: u16) -> u32 {
+    pub(super) fn edge(&self, col: u16) -> u32 {
         (f32::from(col) * self.advance).round() as u32
     }
 
-    fn mid(&self, col: u16) -> u32 {
+    pub(super) fn mid(&self, col: u16) -> u32 {
         (self.edge(col) + self.edge(col + 1)) / 2
     }
 }
@@ -141,17 +141,15 @@ fn islands_cell_backgrounds_stay_inside_their_block() {
     let mut grid = Grid::empty(COLUMNS);
     grid.write(2, 4, " ", Style::ACTIVE);
     let mut p = fonts();
-    for (style, outside) in [(BarStyle::Islands, CLEAR), (BarStyle::Translucent, [0x0f, 0x0f, 0x15, 0xcc])] {
-        let mut roles = roles;
-        roles.bar_bg = Rgb(0x13, 0x13, 0x1a); // × 0.8, premultiplied: (0x0f, 0x0f, 0x15, 0xcc)
-        for scale in [1, 2] {
-            let bg = background(style, 0.8, ModuleColors::Icons, &groups);
-            let s = Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT);
-            let top = blocks::ISLAND_INSET * s.e;
-            assert_eq!(s.at(s.mid(2), s.h / 2), opaque(roles.accent_container), "{style:?} scale {scale}: the active cell");
-            assert_eq!(s.at(s.mid(2), top - 1), outside, "{style:?} scale {scale}: not above its block");
-            assert_eq!(s.at(s.mid(2), s.h - top), outside, "{style:?} scale {scale}: nor below it");
-        }
+    let mut roles = roles;
+    roles.bar_bg = Rgb(0x13, 0x13, 0x1a); // × 0.8, premultiplied: (0x0f, 0x0f, 0x15, 0xcc)
+    for scale in [1, 2] {
+        let bg = background(BarStyle::Islands, 0.8, ModuleColors::Icons, &groups);
+        let s = Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT);
+        let top = blocks::ISLAND_INSET * s.e;
+        assert_eq!(s.at(s.mid(2), s.h / 2), opaque(roles.accent_container), "scale {scale}: the active cell");
+        assert_eq!(s.at(s.mid(2), top - 1), CLEAR, "scale {scale}: not above its block");
+        assert_eq!(s.at(s.mid(2), s.h - top), CLEAR, "scale {scale}: nor below it");
     }
 }
 
@@ -172,7 +170,7 @@ fn no_glyph_pixel_is_erased_by_the_block_styles() {
             Painted::new(&mut p, &grid, &roles, &flat, scale, DEFAULT_HEIGHT),
             Painted::new(&mut p, &empty, &roles, &flat, scale, DEFAULT_HEIGHT),
         );
-        for style in [BarStyle::Islands, BarStyle::Translucent] {
+        for style in [BarStyle::Islands] {
             let bg = background(style, 0.8, ModuleColors::Icons, &groups);
             let (with, without) = (
                 Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT),
@@ -230,31 +228,6 @@ fn no_glyph_pixel_is_erased_by_underline() {
     }
 }
 
-/// The bar is `bar_bg` at `opacity`, premultiplied; the blocks stay solid,
-/// inset, rounded and bordered as in islands.
-#[test]
-fn translucent_bar_is_bar_bg_at_opacity_premultiplied_and_blocks_opaque() {
-    let roles = Roles { bar_bg: Rgb(200, 100, 50), ..Roles::default() };
-    let groups = two_blocks(None);
-    let half = [100, 50, 25, 128]; // 200·0.5, 100·0.5, 50·0.5, round(255·0.5)
-    let mut p = fonts();
-    for scale in [1, 2] {
-        let bg = background(BarStyle::Translucent, 0.5, ModuleColors::Icons, &groups);
-        let s = Painted::new(&mut p, &Grid::empty(COLUMNS), &roles, &bg, scale, DEFAULT_HEIGHT);
-        let (x0, x1) = (s.edge(6), s.edge(10));
-        let top = blocks::ISLAND_INSET * s.e;
-        assert_eq!(s.at(s.mid(5), s.h / 2), half, "scale {scale}: a gap is bar_bg at opacity");
-        assert_eq!(s.at(s.mid(0), 0), half, "scale {scale}: the bar's corner too");
-        assert_eq!(s.at((x0 + x1) / 2, 0), half, "scale {scale}: the inset band above a block is the bar");
-        assert_eq!(s.at(x0, top), half, "scale {scale}: outside a block's arc, the bar shows");
-        assert_eq!(s.at((x0 + x1) / 2, s.h / 2), opaque(roles.pill_bg), "scale {scale}: a block is opaque");
-        assert_eq!(s.at((x0 + x1) / 2, top), opaque(roles.border_over(roles.pill_bg)), "scale {scale}: bordered as in islands");
-    }
-    let bg = background(BarStyle::Translucent, 1.0, ModuleColors::Icons, &groups);
-    let s = Painted::new(&mut p, &Grid::empty(COLUMNS), &roles, &bg, 1, DEFAULT_HEIGHT);
-    assert_eq!(s.at(s.mid(5), s.h / 2), opaque(roles.bar_bg), "opacity 1.0: an opaque bar");
-}
-
 /// Pills:
 /// - a hued block is filled with its hue, its text in the higher-contrast of bar_bg and fg;
 /// - states win;
@@ -271,7 +244,7 @@ fn pills_fill_blocks_with_their_hue_and_pick_the_text_by_contrast_and_states_win
     grid.write(8, 10, "█", Style::hue(Hue::Blue));
     grid.write(9, 10, "█", Style::WARN);
     let mut p = fonts();
-    for style in [BarStyle::Islands, BarStyle::Translucent] {
+    for style in [BarStyle::Islands] {
         for scale in [1, 2] {
             let bg = background(style, 0.8, ModuleColors::Pills, &groups);
             let s = Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT);
@@ -306,7 +279,7 @@ fn light_themes_keep_the_block_border_and_pick_the_pills_text_against_the_block(
     let mut grid = Grid::empty(COLUMNS);
     grid.write(7, 10, "█", Style::NORMAL);
     let mut p = fonts();
-    for style in [BarStyle::Islands, BarStyle::Translucent] {
+    for style in [BarStyle::Islands] {
         for scale in [1, 2] {
             let bg = background(style, 0.8, ModuleColors::Icons, &groups);
             let s = Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT);
@@ -370,7 +343,7 @@ fn degenerate_blocks_draw_nothing_and_never_wrap() {
     let roles = Roles::default();
     let groups = vec![group(GroupKind::Title, 3, 3, None), group(GroupKind::Tray, 11, 14, None)];
     let mut p = fonts();
-    for style in [BarStyle::Islands, BarStyle::Translucent] {
+    for style in [BarStyle::Islands] {
         for scale in [1, 2] {
             let bg = background(style, 0.8, ModuleColors::Icons, &groups);
             let s = Painted::new(&mut p, &Grid::empty(COLUMNS), &roles, &bg, scale, DEFAULT_HEIGHT);
@@ -392,12 +365,12 @@ fn degenerate_blocks_draw_nothing_and_never_wrap() {
 /// - a right-pointing arrow in cell 3;
 /// - left-pointing arrows in cells 5 and 9;
 /// - cells 0, 4 and 11 plain bar.
-fn powerline_groups(clock: Option<Hue>) -> Vec<Group> {
+pub(super) fn powerline_groups(clock: Option<Hue>) -> Vec<Group> {
     vec![group(GroupKind::Workspaces, 1, 3, None), group(GroupKind::Clock, 6, 9, clock), group(GroupKind::Launcher, 10, 11, None)]
 }
 
 /// An empty powerline grid whose right-hand side starts at `split`.
-fn split_grid(split: u16) -> Grid {
+pub(super) fn split_grid(split: u16) -> Grid {
     let mut g = Grid::empty(COLUMNS);
     g.set_split(split);
     g
@@ -563,7 +536,7 @@ fn block_styles_clip_cell_backgrounds_to_their_blocks_x_span() {
     grid.write(7, 8, " ", Style::ACTIVE);
     let empty = split_grid(5);
     let mut p = fonts();
-    for style in [BarStyle::Islands, BarStyle::Translucent, BarStyle::Powerline] {
+    for style in [BarStyle::Islands, BarStyle::Powerline] {
         for scale in [1, 2] {
             let bg = background(style, 0.8, ModuleColors::Icons, &groups);
             let (s, bare) = (
@@ -837,45 +810,6 @@ fn floating_text_never_reaches_the_shadow_even_when_it_overflows_the_bar() {
     }
 }
 
-/// A workspace visible on another output (`Style::SURFACE`, a `Tint::Pill` background) sits on a
-/// `pill_bg` block under islands, translucent, powerline and underline: it is painted `raised`, one
-/// step up, never `pill_bg` on `pill_bg` (it would look like any other workspace). Under flat and
-/// floating it sits on `bar_bg` and keeps `pill_bg`.
-#[test]
-fn a_visible_workspace_on_a_pill_bg_block_is_raised() {
-    let roles = Roles::default();
-    let groups = two_blocks(None);
-    let mut grid = Grid::empty(COLUMNS);
-    grid.write(2, 3, " ", Style::SURFACE);
-    let mut p = fonts();
-    for scale in [1, 2] {
-        for style in [BarStyle::Islands, BarStyle::Translucent, BarStyle::Powerline, BarStyle::Underline] {
-            for mc in [ModuleColors::Icons, ModuleColors::Pills] {
-                let bg = background(style, 0.8, mc, &groups);
-                let s = Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT);
-                let y = s.h / 2;
-                assert_eq!(s.at(s.mid(2), y), opaque(roles.raised), "{style:?} {mc:?} scale {scale}: the visible workspace raised");
-                assert_eq!(s.at(s.mid(3), y), opaque(roles.pill_bg), "{style:?} {mc:?} scale {scale}: its block on pill_bg");
-            }
-        }
-        // A block that is not `pill_bg` (powerline's `raised` neighbour, a pills hue): `pill_bg` shows.
-        let mut other = Grid::empty(COLUMNS);
-        other.write(7, 8, " ", Style::SURFACE);
-        let hued = two_blocks(Some(Hue::Blue));
-        for (style, mc, groups) in [(BarStyle::Powerline, ModuleColors::Icons, &groups), (BarStyle::Islands, ModuleColors::Pills, &hued)] {
-            let s = Painted::new(&mut p, &other, &roles, &background(style, 0.8, mc, groups), scale, DEFAULT_HEIGHT);
-            assert_eq!(s.at(s.mid(7), s.h / 2), opaque(roles.pill_bg), "{style:?} {mc:?} scale {scale}: off pill_bg, pill_bg");
-        }
-        for style in [BarStyle::Flat, BarStyle::Floating] {
-            let bg = background(style, 0.8, ModuleColors::Icons, &groups);
-            let s = Painted::new(&mut p, &grid, &roles, &bg, scale, DEFAULT_HEIGHT + FLOAT_SHADOW);
-            let y = DEFAULT_HEIGHT * s.e / 2;
-            assert_eq!(s.at(s.mid(2), y), opaque(roles.pill_bg), "{style:?} scale {scale}: on bar_bg, pill_bg stands out");
-            assert_eq!(s.at(s.mid(3), y), opaque(roles.bar_bg), "{style:?} scale {scale}: no block around it");
-        }
-    }
-}
-
 /// A visible workspace is told apart from its block (and powerline's blocks from their neighbours)
 /// only if `raised` is not `pill_bg`: true of a wallpaper theme from a legacy file (derived one step
 /// up) and of every preset half (a derived step was chosen for the three whose palettes gave both
@@ -914,14 +848,16 @@ fn every_claimed_opaque_px_is_painted_opaque() {
     grid.write(0, 1, "█", Style::NORMAL);
     let mut p = fonts();
     let mut rects = Vec::new();
-    let styles = [BarStyle::Flat, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Underline, BarStyle::Translucent];
+    // Every band style claims its band (the ghost's veil, translucent, claims nothing), and the three others below.
+    let bands = BarStyle::ALL.into_iter().filter(|s| s.parts().shape == StyleShape::Band && *s != BarStyle::Ghost);
+    let styles = bands.chain([BarStyle::Flat, BarStyle::Islands, BarStyle::Powerline, BarStyle::Underline]);
     for style in styles {
         for mc in [ModuleColors::Icons, ModuleColors::Pills] {
             for scale in [1, 2] {
-                let rows = if style == BarStyle::Floating { FLOATING } else { DEFAULT_HEIGHT };
+                let rows = crate::placement::Placement::for_style(style, DEFAULT_HEIGHT).surface_height;
                 let s = Painted::new(&mut p, &grid, &roles, &background(style, 0.8, mc, &groups), scale, rows);
-                let geometry = BarGeometry { width: s.w / s.e, height: DEFAULT_HEIGHT, advance: s.advance, scale };
-                opaque_rects(style, &groups, &geometry, &mut rects);
+                let g = BarGeometry { width: s.w / s.e, height: DEFAULT_HEIGHT, advance: s.advance, scale, split: 12, centred: false };
+                opaque_rects(style, &groups, &g, &mut rects);
                 assert!(!rects.is_empty(), "{style:?} {mc:?} scale {scale}: something is claimed");
                 for r in &rects {
                     let (x0, y0) = (r.x as u32 * s.e, r.y as u32 * s.e);
@@ -948,7 +884,7 @@ fn degenerate_sizes_never_panic_and_stay_premultiplied() {
     grid.write(0, COLUMNS, "█g1 █g2 █g3 ", Style::NORMAL);
     grid.write(2, 3, "1", Style::ACTIVE);
     let mut p = fonts();
-    let styles = [BarStyle::Flat, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Underline, BarStyle::Translucent];
+    let styles = [BarStyle::Flat, BarStyle::Islands, BarStyle::Powerline, BarStyle::Floating, BarStyle::Underline, BarStyle::Ghost];
     let sizes = [(3, DEFAULT_HEIGHT + FLOAT_SHADOW), (1, 1), (2, 1), (1, FLOAT_SHADOW - 1), (2, FLOAT_SHADOW / 2)];
     for style in styles {
         for mc in [ModuleColors::Icons, ModuleColors::Pills] {

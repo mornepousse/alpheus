@@ -209,13 +209,14 @@ fn the_style_row_chooses_with_the_arrows_and_applies_with_enter_writing_only_its
     assert_eq!((a.appearance.style, a.appearance.applied_style), (BarStyle::Flat, BarStyle::Flat), "the default");
     to_row(&mut a, 3);
     act(&mut a, Action::Right);
-    assert_eq!(a.appearance.style, BarStyle::Islands);
-    for _ in 0..9 {
+    assert_eq!(a.appearance.style, BarStyle::Underline);
+    for _ in 0..25 {
         act(&mut a, Action::Right);
     }
-    assert_eq!(a.appearance.style, BarStyle::Translucent, "bounded");
-    act(&mut a, Action::Left);
-    act(&mut a, Action::Left);
+    assert_eq!(a.appearance.style, BarStyle::Notch, "bounded");
+    for _ in 0..18 {
+        act(&mut a, Action::Left);
+    }
     assert_eq!(a.appearance.style, BarStyle::Floating);
     assert_eq!(theme_toml(&dir), "# mine\ntheme = \"nord\"\nmode = \"dark\"\nopacity = 0.6\n", "choosing writes nothing");
     act(&mut a, Action::Activate);
@@ -236,10 +237,10 @@ fn the_loaded_style_survives_a_theme_write_and_a_chosen_one_rides_along() {
     act(&mut a, Action::Activate);
     assert_eq!(theme_toml(&dir), "theme = \"wallpaper\"\nstyle = \"powerline\"\n", "a theme write leaves the style alone");
     a.appearance.focus = Focus::Style;
-    act(&mut a, Action::Right); // Powerline -> Floating
+    act(&mut a, Action::Right); // Powerline -> Powerline round
     a.appearance.focus = Focus::List;
     act(&mut a, Action::Activate); // Enter in the list: the chosen style is applied too
-    assert_eq!(theme_toml(&dir), "theme = \"wallpaper\"\nstyle = \"floating\"\n");
+    assert_eq!(theme_toml(&dir), "theme = \"wallpaper\"\nstyle = \"powerline-round\"\n");
 }
 
 #[test]
@@ -447,4 +448,30 @@ fn every_module_colours_value_reads_back() {
         assert_eq!((s.module_colors, w), (m, Vec::<String>::new()), "{m:?}");
     }
     assert_eq!(colors_label(ModuleColors::Pills), "Pills");
+}
+
+#[test]
+fn arrows_walk_the_23_styles_in_order() {
+    let (mut a, _dir) = open("style-walk", &[]);
+    to_row(&mut a, 3);
+    for (i, style) in BarStyle::ALL.into_iter().enumerate() {
+        assert_eq!(a.appearance.style, style, "step {i}");
+        act(&mut a, Action::Right);
+    }
+    assert_eq!(a.appearance.style, BarStyle::Notch, "bounded at the last");
+    for style in BarStyle::ALL.into_iter().rev() {
+        assert_eq!(a.appearance.style, style);
+        act(&mut a, Action::Left);
+    }
+    assert_eq!(a.appearance.style, BarStyle::Flat, "bounded at the first");
+}
+
+#[test]
+fn the_tab_never_writes_translucent() {
+    let (mut a, dir) = open("style-translucent", &[("theme.toml", "theme = \"nord\"\nstyle = \"translucent\"\n")]);
+    assert_eq!((a.appearance.style, a.appearance.applied_style), (BarStyle::Ghost, BarStyle::Ghost), "read as ghost");
+    to_row(&mut a, 3);
+    act(&mut a, Action::Activate);
+    let text = theme_toml(&dir);
+    assert!(text.contains("style = \"ghost\"") && !text.contains("translucent"), "{text}");
 }

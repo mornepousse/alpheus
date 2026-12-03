@@ -404,10 +404,20 @@ mod tests {
         assert_eq!(std::fs::read_to_string(dir.join("theme.toml")).unwrap(), "theme = \"nord\"\nstyle = \"powerline\"\n");
         assert!(a.appearance.focus == Focus::Style);
         assert_eq!(a.appearance.applied_style, BarStyle::Powerline);
-        // The rightmost chip is reachable even at 80 columns (`center` draws 80×24).
-        let (x, y) = center(&a, Target::AppearanceStyle(BarStyle::Translucent));
-        click(&mut a, x, y);
-        assert!(std::fs::read_to_string(dir.join("theme.toml")).unwrap().contains("style = \"translucent\""));
+    }
+
+    #[test]
+    fn a_click_on_any_chip_applies_it() {
+        use alpheus_common::theme::settings::BarStyle;
+        let (mut a, dir) = open("mouse-every-style", &[("theme.toml", "theme = \"nord\"\n")]);
+        // Every chip is reachable at 80×24 (`center` draws that), the last of each family included.
+        for style in BarStyle::ALL {
+            let (x, y) = center(&a, Target::AppearanceStyle(style));
+            click(&mut a, x, y);
+            assert_eq!(a.appearance.applied_style, style, "{style:?}");
+            let text = std::fs::read_to_string(dir.join("theme.toml")).unwrap();
+            assert!(text.contains(&format!("style = \"{}\"", style.name())), "{style:?}: {text}");
+        }
     }
 
     #[test]

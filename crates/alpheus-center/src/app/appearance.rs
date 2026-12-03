@@ -52,17 +52,34 @@ pub fn colors_label(m: ModuleColors) -> &'static str {
 
 /// The bar styles, in display order. theme.toml's value for a style is
 /// `BarStyle::name()`: no second table to keep in step.
-pub const STYLES: [BarStyle; 6] = BarStyle::ALL;
+pub const STYLES: [BarStyle; 23] = BarStyle::ALL;
 
-/// How a bar style reads on its chip.
+/// How a bar style reads on its chip: its name in title case, the hyphen a space.
 pub fn style_label(s: BarStyle) -> &'static str {
     match s {
         BarStyle::Flat => "Flat",
-        BarStyle::Islands => "Islands",
-        BarStyle::Powerline => "Powerline",
-        BarStyle::Floating => "Floating",
         BarStyle::Underline => "Underline",
-        BarStyle::Translucent => "Translucent",
+        BarStyle::Powerline => "Powerline",
+        BarStyle::PowerlineRound => "Powerline round",
+        BarStyle::Floating => "Floating",
+        BarStyle::Ghost => "Ghost",
+        BarStyle::Gradient => "Gradient",
+        BarStyle::Stripe => "Stripe",
+        BarStyle::Halo => "Halo",
+        BarStyle::Fade => "Fade",
+        BarStyle::Raised => "Raised",
+        BarStyle::Capsules => "Capsules",
+        BarStyle::Rails => "Rails",
+        BarStyle::Wells => "Wells",
+        BarStyle::Chips => "Chips",
+        BarStyle::Dots => "Dots",
+        BarStyle::Brackets => "Brackets",
+        BarStyle::Dividers => "Dividers",
+        BarStyle::Islands => "Islands",
+        BarStyle::FloatIslands => "Float islands",
+        BarStyle::Wings => "Wings",
+        BarStyle::Tab => "Tab",
+        BarStyle::Notch => "Notch",
     }
 }
 

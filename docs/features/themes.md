@@ -1,6 +1,6 @@
 # Themes and bar styles
 
-The colours everything alpheus draws takes, and the six shapes the bar can have. This page says what
+The colours everything alpheus draws takes, and the twenty-three styles the bar can have. This page says what
 it does, how to use it, how to configure it, how it is built, which rules the tests enforce on it,
 and what it costs. It describes the code as it is today.
 
@@ -54,30 +54,178 @@ so it never warns); under `none` it keeps the accent.
 
 ### Bar styles
 
-The bar has six shapes. `flat`, the default, is the bar as it always was; the six values of `style`
-are described in [`docs/configuration.md`](../configuration.md#style). Only `translucent` uses
-`opacity`.
+The bar has twenty-three styles, in three families (the Theme tab lists them the same way).
+`flat`, the default, is the bar as it always was. `style` in `theme.toml` takes any of the names
+below (they are also in [`docs/configuration.md`](../configuration.md#style)); the old name
+`translucent` still reads, as `ghost`. A style is always the same bar underneath (the same groups
+and text); what changes is where its pixels sit, how the band is filled and what is drawn between
+or around the groups. Nothing in a style is a literal colour: everything comes from the theme's
+roles and hues.
+
+*Every render below: catppuccin (dark), over a fictional wallpaper (sample data, real font, 2048 px
+wide so that the text stays readable).*
+
+**Plain**: a full-width bar on the screen's top edge, like `flat`.
 
 ![flat](../images/style-flat.png)
-![islands](../images/style-islands.png)
-![powerline](../images/style-powerline.png)
-![floating](../images/style-floating.png)
-![underline](../images/style-underline.png)
-![translucent](../images/style-translucent.png)
 
-*The six styles on catppuccin (dark), over a fictional wallpaper (sample data, real font, zoomed ×2,
-each bar split in two halves).*
+- `flat`: one line on `bar_bg`, groups separated by a dim `·`.
+
+![underline](../images/style-underline.png)
+
+- `underline`: no separators and no grey fills; every group has a 2 px line in the hue of its first
+  module (`accent` without one) with a faint glow of that hue rising from it, icons in their hue;
+  the active workspace's line and text are `accent`; a 1 px border-colour line runs along the bottom.
+
+![powerline](../images/style-powerline.png)
+
+- `powerline`: full-height blocks in two alternating tones (`pill_bg`, then `raised`, counted from
+  the workspaces, which are on `pill_bg`), joined by one-cell arrows pointing toward the centre
+  (right on the left half, left on the right half), drawn as anti-aliased triangles in the colour
+  of the block they come from, never a font glyph.
+
+![powerline-round](../images/style-powerline-round.png)
+
+- `powerline-round`: the same blocks, each filled with its hue and joined by half-ellipse caps
+  (starship's round separator, drawn, not a glyph). A block with no hue (the launcher, the
+  workspaces) takes the same two alternating tones as `powerline`, not the accent: with the accent
+  the active workspace disappeared (`accent_container` equals `accent` in most presets) and two
+  neighbours without a hue merged.
+
+**Band**: one rounded band, 6 px down and in from the top and the sides, 4 px of shadow below it
+(`floating`'s placement). Every style of this family is `floating` plus one thing.
+
+![floating](../images/style-floating.png)
+
+- `floating`: the band alone, on `bar_bg`, with a light shadow.
+
+![ghost](../images/style-ghost.png)
+
+- `ghost`: no solid fill; a 1 px accent outline and a veil of `bar_bg` at half of `opacity` (0.4 by
+  default, 0.5 at `opacity = 1.0`), no shadow, no blocks. It replaces `translucent`:
+  a `translucent` bar therefore moves 6 px down and in, and loses its per-group blocks.
+
+![gradient](../images/style-gradient.png)
+
+- `gradient`: a 2 px outline running from `purple` through `blue` to `cyan`.
+
+![stripe](../images/style-stripe.png)
+
+- `stripe`: a 2 px accent line along the band's bottom edge, between the corners.
+
+![halo](../images/style-halo.png)
+
+- `halo`: a soft accent glow around the band (accent at alpha 0.4 falling linearly to 0 over the
+  4 px between the band and the surface's edge). The surface is 2 px off the edges and the band
+  sits 4 px inside it, so the band lands where `floating`'s does.
+
+![fade](../images/style-fade.png)
+
+- `fade`: the two ends tinted by `purple` (left) and `blue` (right), at alpha 0.2 fading to the bar
+  colour over 35 % of the width.
+
+![raised](../images/style-raised.png)
+
+- `raised`: a 1 px light highlight along the top and a deeper shadow (6 px, not 4).
+
+![capsules](../images/style-capsules.png)
+
+- `capsules`: each group in a capsule, its hue at 18 % over `bar_bg` (`pill_bg` without a hue).
+
+![rails](../images/style-rails.png)
+
+- `rails`: a 2 px vertical line before each group, 55 % of the band's height, in its hue (`fg_dim`
+  without one).
+
+![wells](../images/style-wells.png)
+
+- `wells`: the band on `pill_bg`, each group in a recessed well (`bar_bg` darkened by 35 %, its top
+  2 px shaded to look inset).
+
+![chips](../images/style-chips.png)
+
+- `chips`: each group a rounded chip (radius 6) on `pill_bg`, its icon in a square of the group's
+  hue (`accent` without one), HyprPanel style. An icon showing a state (warn, error) gets no square
+  and keeps its colour. Only a group that starts with an icon glyph gets a square.
+
+![dots](../images/style-dots.png)
+
+- `dots`: a dot in the module's hue (0.4 × the band's height across) replaces the icon of every
+  hued group; a state (warn, error) colours the dot; a group with no hue keeps its glyph.
+
+![brackets](../images/style-brackets.png)
+
+- `brackets`: each group between two 1 px rounded brackets in its hue (`fg_dim`), 65 % of the
+  band's height.
+
+![dividers](../images/style-dividers.png)
+
+- `dividers`: a 1 px hairline in the border colour between adjacent groups; the group under the
+  pointer is drawn as a `pill_bg` block. The bar repaints when the pointer enters or leaves a
+  group, never per motion inside one.
+
+**Split**: the bar is several pieces on one surface, the gaps between them transparent.
+
+![islands](../images/style-islands.png)
+
+- `islands`: each group in its own rounded `pill_bg` block with a 1 px border, 2 px in from the
+  bar's top and bottom; the bar between the blocks is transparent. Full width, on the top edge.
+
+![float-islands](../images/style-float-islands.png)
+
+- `float-islands`: two floating bands, left half and right half, each with `floating`'s margin,
+  radius and shadow; the wallpaper shows between them.
+
+![wings](../images/style-wings.png)
+
+- `wings`: two bands attached to the top corners of the screen, only the inner bottom corner
+  rounded, nothing between them.
+
+![tab](../images/style-tab.png)
+
+- `tab`: one band hanging from the top edge, inset 48 px from both sides (none on an output under
+  296 px wide, where the band spans it), only its bottom corners rounded, with shadow.
+
+![notch](../images/style-notch.png)
+
+- `notch`: the clock in a tab hanging from the top edge at the centre of the screen (two blank
+  cells inside each end); the left half and the rest of the right half in two floating bands. The
+  tab is drawn from 69 columns with the default modules; below that the clock falls back to its
+  place in the order, and the existing drop order applies. Without the clock module, `notch` is
+  two floating bands. The title is cut short before it reaches the tab.
+
+#### Placement and clicks
+
+- **Floating family** (the Band family, `float-islands` and `notch`'s side bands): the surface is
+  6 px from the top and the sides, and windows start right under the band (the exclusive zone is
+  the bar's own height; the compositor adds the margin). **`wings`, `tab`, `flat` and the rest of
+  Plain and `islands`** sit on the top edge and reserve the bar's height. `notch`'s surface starts
+  at the top edge so the tab can reach it; it reserves 6 px plus the bar's height.
+- **A shadow is never reserved**: it falls over the windows, as `floating`'s always did, and takes
+  no click.
+- **Input** is one rectangle: the bar's rows of the surface. A click in a gap between bands
+  (`float-islands`, `wings`, `notch`, and between `islands` blocks) therefore reaches the bar and
+  its zone under the pointer; under `notch`, the 6 px strip above the side bands takes clicks
+  too, since the rectangle starts at the top edge. Under `halo`, the glow around the band takes no
+  input at all, neither a click nor a hover.
+- **`tab`'s inset** is 48 px a side; on an output narrower than 296 px (two insets plus 200 px) it
+  is 0. A change of the output's size re-places the bar.
+- **`opacity`** is read by `ghost` alone (and by `translucent`, which reads as `ghost`); under any
+  other style it is ignored, but an out-of-range value still logs its warning.
 
 The groups are the workspaces, the window title, the status modules (sound, network, Bluetooth,
 battery, the bell), the resources, the tray, the clock and the launcher button, and one block each
 for media, the privacy indicators, the Shield glyph, the failed-units count, the timer chip and the
 power button. A module that is absent makes no block. The text inside each block is the same in
-every style; only the background changes.
+every style.
 
 `module_colors = "pills"` fills each block with the hue of its first module. Its text and icons take
 whichever of the bar colour or the text colour reads better on that hue, and states still win (a low
-battery stays `warn`). Pills apply to `islands`, `powerline`, `floating` and `translucent`; under
-`flat` and `underline`, `pills` looks like `full`.
+battery stays `warn`). Pills apply to eight styles: `islands`, `float-islands`, `floating`,
+`capsules` (the capsule takes the full hue), `wells` (so does the well), `brackets` (the inside of
+the brackets), `powerline` (the block) and `chips`, where the chip stays `pill_bg` and its text takes
+the hue. Under the others (`powerline-round`, already filled with hues, included) `pills` looks like
+`full`, as under `flat`.
 
 ![pills](../images/style-pills.png)
 
@@ -85,19 +233,22 @@ battery stays `warn`). Pills apply to `islands`, `powerline`, `floating` and `tr
 
 **Changing the colours or the shape.** Edit `theme.toml`, or use the Theme tab of the control center,
 which edits the same keys and has a `Module colours` row (None, Icons, Full, Pills) and a `Style`
-row, each with a preview. The preview is drawn in terminal cells, so it is an approximation, not the
+row of three lines, Plain, Band and Split, each with a preview (the 23 names; `translucent` is never
+written, it is saved as `ghost`). The preview is drawn in terminal cells, so it is an approximation, not the
 real pixels.
 
 **A change applies at once.** The bar picks up a new `theme.toml`, `colors.toml` or
 `colors-light.toml` by itself, with no restart: one inotify watch, and nothing wakes at rest. A new
-style applies at once too; `floating` moves the bar 6 px down and in from the sides, and windows
-start right under it (6 px lower than under the other styles), then their usual gaps.
+style applies at once too; the floating family (the Band styles, `float-islands`, `notch`) moves the
+bar 6 px down and in from the sides, and windows start right under it (6 px lower than under the
+others), then their usual gaps.
 
-**Clicks.** Clicks in the transparent gaps between `islands` blocks still reach the bar. The shadow
-under `floating` lets clicks through to the window below.
+**Clicks.** Clicks in the transparent gaps between blocks or bands (`islands`, `float-islands`,
+`wings`, `notch`) still reach the bar. The shadows, and `halo`'s glow, let clicks through to the
+window below.
 
 **Blur.** alpheus never asks for blur. On Hyprland, a layer rule on the bar's namespace blurs what is
-behind the `translucent` bar, and behind the `islands` and `floating` blocks:
+behind the `ghost` bar, and behind the bands and blocks of the other styles:
 
 ```
 # hyprland.conf
@@ -130,13 +281,13 @@ with one warning and the rest applies.
 - `theme = "wallpaper"` reads the colour files matugen writes, `colors.toml` for the dark mode and
   `colors-light.toml` for the light one.
 - An `opacity` out of range is clamped with one log line, under any style, even one that does not
-  use it; it is set in the file only, never from the Theme tab.
+  use it (only `ghost` reads it); it is set in the file only, never from the Theme tab.
 
 ```toml
 # ~/.config/alpheus/theme.toml
 theme = "nord"
 mode = "dark"
-style = "islands"
+style = "islands"      # one of the 23 names of "Bar styles" above
 module_colors = "pills"
 ```
 
@@ -176,12 +327,24 @@ In the daemon:
   rule narrowed to that key. It rides the tray's session-bus connection when the tray module is on,
   otherwise the bar's own session link, which it may share with the media module: either way there is
   one connection. It also writes the mode file.
-- `placement.rs`: where a bar's layer surface sits, per style. `floating` moves it 6 px off the
-  output's top, left and right edges, makes the surface taller by its shadow, and keeps input to the
-  bar; every other style keeps the usual placement.
-- `painter/blocks.rs`: the block styles' passes — `islands` and `translucent` (each group a rounded
-  `pill_bg` block with a 1 px border, inset 2 px from the bar's top and bottom), the `pills` fill and
-  its text colour, and the premultiplied pixel helpers the powerline and floating passes share.
+- `placement.rs`: where a bar's layer surface sits, per style. The floating family moves it 6 px
+  off the output's top, left and right edges, makes the surface taller by its shadow (4 px, 6 under
+  `raised`) and keeps input to the bar's rows; `halo` keeps 2 px of margin and 4 px of glow room
+  inside the surface; `wings` and `tab` (inset 48 px, 0 under 296 px) keep the top edge; `notch`
+  starts at the top edge; the other styles keep the usual placement.
+- `BarStyle` (`alpheus-common/src/theme/settings.rs`) maps a name to three internal parts, a shape
+  (where the bands are), a surface (how the band is filled) and a decoration (what is drawn on or
+  between the groups). Consumers match on a part, never on a name. The parts are not `theme.toml`
+  keys: only the 23 names are.
+- `painter/blocks.rs`: the `islands` pass (each group a rounded `pill_bg` block with a 1 px border,
+  inset 2 px from the bar's top and bottom), the `pills` fill and its text colour (`pills`'
+  table), and the premultiplied pixel helpers the other passes share.
+- `painter/powerline.rs`, `roundcaps.rs`, `floating.rs`, `halo.rs`, `split.rs`, `surfaces.rs`,
+  `decorations.rs`: the arrows, the round caps, the floating band and its shadow, the glow, the
+  silhouettes of the split shapes, the band surfaces (ghost, gradient, stripe, fade, raised) and
+  the decorations of the band styles (capsules, rails, wells, chips, dots, brackets, dividers).
+  Nothing in them allocates per paint; the corner masks are cached and bounded.
+- `layout.rs`: the notch's centred clock (`lay_out_notch`).
 
 ## Rules it keeps
 
@@ -204,6 +367,32 @@ These are enforced by tests, so a change that breaks one fails the build.
   presets stay read-only data.
 - `the_theme_and_camera_watches_only_read` (`tests/guardrails.rs`): `watch.rs` and `inotify.rs` never
   write, create or remove a file, and no other file of the daemon names inotify.
+- **The styles** (`painter/*_tests.rs`, `theme/settings/tests.rs`, `placement.rs`, `layout/tests.rs`,
+  `background.rs`): the tests walk `BarStyle::ALL`, so a new style is covered by them without a line
+  of its own.
+  - `every_style_is_read_and_flat_is_the_default`, `translucent_reads_as_ghost` and
+    `an_unknown_style_lists_the_23_names`: the 23 names, the old one, the warning.
+  - `pills_applies_where_the_spec_says`: the eight styles that take pills, and no other.
+  - `every_style_paints_a_tiny_bar_without_panic`, `every_style_paints_at_scale_two_inside_its_band`
+    and `the_band_is_the_bar_under_every_placement`: every style, at every scale, stays inside its
+    band.
+  - `every_claimed_opaque_px_is_painted_opaque` and its split and notch variants: the opaque
+    region claims no corner, gap or shadow, and the ghost's veil claims nothing.
+  - `no_glyph_pixel_is_erased_by_the_band_surfaces`, `..._by_floating` and `..._by_underline`: no
+    surface or decoration paints over a glyph.
+  - `ghost_veil_follows_opacity` and `the_veil_alpha_is_half_the_opacity_clamped`: the veil.
+  - `halo_band_sits_where_floating_does` and `halo_room_holds_only_glow`; `a_click_in_the_halo_glow_does_nothing`
+    (`bar_pointer.rs`).
+  - `raised_shadow_is_deeper_and_unreserved` (`placement.rs`) and the placement tests: a shadow is
+    never in the exclusive zone.
+  - `hueless_neighbours_stay_distinct_under_powerline_round` and
+    `the_active_workspace_stands_out_under_powerline_round`.
+  - `every_module_icon_becomes_a_dot`, `dots_allocate_nothing_per_paint`,
+    `every_stroke_reads_on_light_presets` and `the_hovered_group_is_a_pill_block`.
+  - `no_hover_repaint_under_other_styles` (`bar_pointer.rs`): only `dividers` repaints on a
+    pointer enter or leave.
+  - `notch_without_a_centred_clock_is_two_bands` and `notch_reaches_the_top_edge`.
+  - `the_tab_never_writes_translucent` (the control center): the Theme tab saves `ghost`.
 - The headless tests run the real daemon on an isolated compositor:
   `writing_theme_toml_repaints_the_bar_in_the_new_bar_bg`,
   `a_module_colours_change_alone_repaints_the_bar`,
@@ -216,7 +405,13 @@ These are enforced by tests, so a change that breaks one fails the build.
   `a_fixed_mode_without_the_tray_never_opens_the_session_bus`,
   `switching_to_auto_turns_the_bar_light_and_the_mode_file_follows`,
   `an_empty_theme_toml_follows_the_portal_and_the_mode_file_too` and
-  `a_restyle_closes_the_media_popup_on_the_second_output_once`.
+  `a_restyle_closes_the_media_popup_on_the_second_output_once` and, for the shapes
+  (`tests/headless_session/bar_shapes.rs`),
+  `halo_places_windows_and_the_calendar_like_floating`,
+  `notch_reaches_the_top_and_reserves_its_rows`, `wings_reserve_the_bar_alone`,
+  `float_islands_reserve_like_floating_and_a_gap_click_leaves_the_focus`,
+  `tab_loses_its_inset_when_the_output_shrinks` and
+  `switching_between_split_shapes_repaints_each_and_closes_the_popup`.
 
 Measured in release, back to back with the version before it (the full tables are in
 [measurements](../measurements.md); the tests that measure are named here).
@@ -226,12 +421,18 @@ Measured in release, back to back with the version before it (the full tables ar
   fifteen presets are about 1.9 KB of read-only data in all, so an unused one costs nothing more.
 - **50 reloads** (3 outputs repainted each time): +0–444 KB (`theme_reloads_no_growth`: 0 KB in four
   of five runs, 444 KB in the first run after a build), and 0 loop wake-ups at rest after a reload.
-- **The six shapes, linked in:** within noise (−48…+156 KB); the binary grew from 5.20 to 5.24 MiB
-  (+44 KiB stripped). `flat` pays only the style match.
-- **Per style at start** (all modules, 3 outputs, `startup_pss_per_style`): flat ≈ 8.0 MB, the others
-  −76…+116 KB over flat; the corner masks on first use −32…+88 KB (islands − flat) and +36…+116 KB
-  (floating − flat, its taller buffer included).
-- **48 style switches** (3 outputs; `floating` reconfigures every bar): +20 KB in each of 3 runs
-  (`style_switches_no_growth`).
-- **At rest:** 0 loop wake-ups under each of the six styles
-  (`at_rest_no_wakeups_under_each_style`), and the theme watch adds none.
+- **The 23 styles, linked in** (17 more than the six before): within noise, slightly lower
+  (`default_bar_at_start` −158…−146 KB, `startup_pss_per_source` `everything` −100…−80 KB); the
+  stripped binaries grew by 52 KB (`alpheus-demon`, 8,561,592 to 8,614,840 bytes) and 8 KB
+  (`alpheus`). `flat` pays only the style match.
+- **Per style at start** (all modules, 3 outputs, `startup_pss_per_style`, flat 10.1–10.2 MB on the
+  measuring machine): every other style +0…+314 KB over flat, each under the 512 KB bound. The
+  smallest, `underline`, `powerline`, `islands` and `dots`, cost nothing measurable; the floating
+  family, `float-islands`, `ghost`, `gradient`, `stripe`, `fade`, `capsules`, `rails`, `wells`
+  and `dividers` +116…+126 KB (a taller buffer and more corner masks, created on first use);
+  `powerline-round` +138…+142; `raised` +176…+190; `chips` +258…+264 and `halo` +276…+282 (extra
+  shapes per module, a larger buffer); `notch` +292…+314.
+- **69 style switches** (3 outputs, all 23 cycled three times; the floating family reconfigures
+  every bar): +2…+22 KB (`style_switches_no_growth`, bound 768 KB).
+- **At rest:** 0 whole-daemon and 0 loop-thread wake-ups in 5 s under each of the 23 styles
+  (`at_rest_no_wakeups_under_each_style`, bound 4), and the theme watch adds none.
