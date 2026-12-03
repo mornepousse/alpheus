@@ -110,8 +110,10 @@ pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods) -> Option<Key> {
     }
 }
 
-/// Whether SCTK's compose state may hold a half-typed sequence: a dead key (or Compose) was pressed
-/// and no text came out yet. SCTK never resets that state and gives no way to read or reset it, so
+/// Whether SCTK's compose state may hold a half-typed sequence: a press gave no text while the
+/// state waits for more. SCTK answers `None` only for an ignored key (a modifier, skipped here), a
+/// sequence in progress or a cancelled one; a key outside any sequence always gives `Some`, even
+/// `Some("")` for Left. So no list of dead keys is needed: it also covers a user's `~/.XCompose`. SCTK never resets that state and gives no way to read or reset it, so
 /// the launcher's open drops the kept keyboard when this is set (`launcher_keyboard_acquire`): a
 /// fresh one starts with an empty state. A cancelled sequence leaves it set until the next text:
 /// a needless rebind at worst, never a missed one.
@@ -126,9 +128,7 @@ impl Composing {
         if matches!(raw, 0xfe01..=0xfe13 | 0xff7e..=0xff7f | 0xffe1..=0xffee) {
             return;
         }
-        // dead_grave..dead_greek, and Multi_key (Compose).
-        let starts = matches!(raw, 0xfe50..=0xfe8c | key::Multi_key);
-        self.0 = utf8.is_none() && (self.0 || starts);
+        self.0 = utf8.is_none();
     }
 
     /// Whether a sequence may be pending, cleared: asked once per open.
@@ -235,8 +235,15 @@ mod tests {
     fn plain_keys_never_start_a_sequence() {
         let mut c = Composing::default();
         c.pressed(sym(key::e), Some("e"));
-        c.pressed(sym(key::Left), None);
+        c.pressed(sym(key::Left), Some("")); // what SCTK sends for a key without text
         c.pressed(sym(key::Shift_L), None);
         assert!(!c.take());
+    }
+
+    #[test]
+    fn a_dead_key_outside_the_old_range_still_starts_a_sequence() {
+        let mut c = Composing::default();
+        c.pressed(sym(0xfe90), None); // dead_lowline
+        assert!(c.take());
     }
 }
