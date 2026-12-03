@@ -147,9 +147,9 @@ Listed extensions: `png jpg jpeg` (owner's decision).
   **Detached decoder threads** *(owner's decision: accept and measure)*: `jpeg-decoder` starts one
   worker thread per component for an image above 128 x 128, with no public switch to turn it off;
   they are detached and end with the decode. They live as long as the decode (tens of
-  milliseconds), none rests after it, and the memory suite's thread count at rest (no resident
-  wallpaper thread) still holds. Their cost, a few threads and their stacks during a set, is
-  measured in the plan's memory and CPU tasks.
+  milliseconds) and none should rest after it, so the memory suite's thread count at rest (no
+  resident wallpaper thread) must still hold. Their cost, a few threads and their stacks during a
+  set, and any malloc arena they leave behind, is measured in the plan's memory and CPU tasks.
 - **`wallpaper/surface.rs`**: per output, a `Layer::Background` surface (namespace
   `alpheus-wallpaper`, anchored on all edges, exclusive zone -1, no keyboard, empty input region).
   Created with the output when the feature is on, removed with it. Its first content is the colour,
