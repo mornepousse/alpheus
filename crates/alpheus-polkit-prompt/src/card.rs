@@ -140,27 +140,73 @@ pub fn wrap(text: &str, width: usize, rows: usize) -> Vec<String> {
     lines
 }
 
+/// The users, one space apart. When they do not fit, the row scrolls so the chosen one is whole
+/// and a `…` marks each cut side; a chosen name too wide for the row is itself cut.
 fn users_row(users: &[String], chosen: usize, inner: usize) -> Vec<Span> {
-    let mut row = Vec::new();
-    match users {
-        [] => {}
-        [only] => row.push(span(fit(only, inner), Tone::Text)),
-        many => {
-            let mut used = 0;
-            for (i, name) in many.iter().enumerate() {
-                let (shown, tone) = if i == chosen { (format!("[{name}]"), Tone::Selected) } else { (name.clone(), Tone::Dim) };
-                let sep = usize::from(i > 0);
-                if used + sep >= inner {
-                    break;
-                }
-                let part = head(&shown, inner - used - sep).to_string();
-                used += sep + part.width();
-                if i > 0 {
-                    row.push(span(" ", Tone::Dim));
-                }
-                row.push(span(part, tone));
+    if let [only] = users {
+        return vec![span(fit(only, inner), Tone::Text)];
+    }
+    // One cell per char: (char, token, starting column); tokens are the names and the spaces.
+    let mut cells: Vec<(char, usize, usize)> = Vec::new();
+    let mut tones: Vec<Tone> = Vec::new();
+    let mut col = 0;
+    let (mut from, mut to) = (0, 0);
+    for (i, name) in users.iter().enumerate() {
+        if i > 0 {
+            cells.push((' ', tones.len(), col));
+            tones.push(Tone::Dim);
+            col += 1;
+        }
+        let (shown, tone) = if i == chosen { (format!("[{name}]"), Tone::Selected) } else { (name.clone(), Tone::Dim) };
+        if i == chosen {
+            from = col;
+            if shown.width() + 2 > inner {
+                return vec![span(fit(&shown, inner), Tone::Selected)];
             }
         }
+        for c in shown.chars() {
+            cells.push((c, tones.len(), col));
+            col += char_width(c);
+        }
+        tones.push(tone);
+        if i == chosen {
+            to = col;
+        }
+    }
+    let total = col;
+    let (mut lo, mut hi, mut left, mut right) = (0, total, false, false);
+    if total > inner {
+        let mut start = ((from + to) / 2).saturating_sub(inner / 2).min(total - inner);
+        if start > 0 && from < start + 1 {
+            start = from - 1;
+        }
+        if start + inner < total && to > start + inner - 1 {
+            start = to + 1 - inner;
+        }
+        left = start > 0;
+        right = start + inner < total;
+        lo = start + usize::from(left);
+        hi = start + inner - usize::from(right);
+    }
+    let mut row: Vec<Span> = Vec::new();
+    if left {
+        row.push(span("…", Tone::Dim));
+    }
+    let mut last_token = usize::MAX;
+    for &(c, token, at) in &cells {
+        if at >= lo && at + char_width(c) <= hi {
+            if token == last_token {
+                if let Some(s) = row.last_mut() {
+                    s.text.push(c);
+                }
+            } else {
+                row.push(span(c, tones[token]));
+                last_token = token;
+            }
+        }
+    }
+    if right {
+        row.push(span("…", Tone::Dim));
     }
     row
 }
