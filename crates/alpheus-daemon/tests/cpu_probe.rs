@@ -2,7 +2,7 @@
 //! `/proc`, and the sampler against this process. Not ignored: no sway, no daemon.
 
 mod common;
-use common::cpu::{SAMPLE_EVERY, SPIKE, Sampler, Series, children_ticks, gesture_of, longest_burst, runtime_ns_under};
+use common::cpu::{SAMPLE_EVERY, SPIKE, Sampler, Series, children_ticks, gesture_of, longest_burst, perf_gate_wanted, runtime_ns_under};
 use std::time::{Duration, Instant};
 
 fn ms(n: u64) -> Duration {
@@ -76,6 +76,14 @@ fn runtime_sum_survives_a_thread_that_exits() {
 fn children_ticks_reads_fields_16_and_17() {
     let stat = "42 (a b) S 1 42 42 0 -1 0 0 0 0 0 10 20 3 4 20 0 1 0 0";
     assert_eq!(children_ticks(stat), 7);
+}
+
+#[test]
+fn the_perf_gate_never_waits_on_the_test_process_itself() {
+    let on = Some(std::ffi::OsStr::new("1"));
+    assert!(perf_gate_wanted(std::process::id() + 1, on), "another PID waits under CPU_PERF=1");
+    assert!(!perf_gate_wanted(std::process::id(), on), "this process would wait for a touch nobody makes");
+    assert!(!perf_gate_wanted(std::process::id() + 1, None), "nothing without CPU_PERF");
 }
 
 #[test]

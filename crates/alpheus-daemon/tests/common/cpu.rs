@@ -153,8 +153,11 @@ impl Sampler {
 /// For a start, point `ALPHEUS_DEMON_UNDER_TEST` at a script that waits for the same `before` file
 /// (`$$` is its PID, kept by `exec`) and then `exec`s the real daemon: perf, attached while the
 /// script waits, follows the exec, so the whole start is recorded.
+///
+/// Never gated on the test process itself (the unit test of the sampler samples its own PID, and
+/// nobody would be there to `touch` the file).
 fn perf_gate(pid: u32, when: &str) {
-    if std::env::var_os("CPU_PERF").is_none_or(|v| v != "1") {
+    if !perf_gate_wanted(pid, std::env::var_os("CPU_PERF").as_deref()) {
         return;
     }
     let file = std::env::temp_dir().join(format!("cpu-perf-{when}-{pid}"));
@@ -163,6 +166,11 @@ fn perf_gate(pid: u32, when: &str) {
         std::thread::sleep(Duration::from_millis(50));
     }
     let _ = std::fs::remove_file(&file);
+}
+
+/// Whether `perf_gate` waits: `CPU_PERF=1` and a PID that is not this process's.
+pub fn perf_gate_wanted(pid: u32, cpu_perf: Option<&std::ffi::OsStr>) -> bool {
+    cpu_perf.is_some_and(|v| v == "1") && pid != std::process::id()
 }
 
 /// The gesture a set of series makes. The total sums each thread's own growth, so a thread that
