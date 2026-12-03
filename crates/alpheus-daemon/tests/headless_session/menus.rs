@@ -613,9 +613,9 @@ fn thirty_launcher_closes_by_key_then_an_outside_click_keep_the_bar_alive() {
         // repeat delay, is the release of each round.
         sway.click(40, 10, "button1");
         assert!(d.wait_for_count("calendar shown", round, DELAY), "{:?}", d.log());
-        let held = wtype_spawn(&sway, &["-s", "300", "-k", "Right", "-s", "1500"]);
+        let held = wtype_spawn(&sway, &["-s", "300", "-k", "Right", "-s", "1700"]);
         assert!(d.wait_for_count("calendar shows", round, DELAY), "{:?}", d.log());
-        thread::sleep(Duration::from_millis(800));
+        thread::sleep(Duration::from_millis(1000));
         sway.click(640, 10, "button1");
         assert!(d.wait_for_count("popup closed (outside click)", round, DELAY), "{:?}", d.log());
         assert!(d.wait_for_count("keyboard released", round, DELAY), "{:?}", d.log());
