@@ -6,7 +6,7 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
-## Unreleased
+## [0.4.1] - 2026-12-03
 
 ### Changed
 
@@ -32,6 +32,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   ([measurements](docs/measurements.md)). [Page](docs/features/themes.md#bar-styles).
 - **The Theme tab lists the styles by family** (Plain, Band, Split), a line each, with a preview built
   from the style's parts.
+- **A `.deb` and an `.rpm` with each release**, next to the tarball: the package manager pulls the
+  libraries the programs link, the tools of optional modules are only suggested, and CI installs
+  each package on clean Debian 13, Ubuntu 24.04 and Fedora 42 before publishing.
+  [Install](docs/install.md#download-a-release).
 
 ## [0.4.0] - 2026-12-01
 
