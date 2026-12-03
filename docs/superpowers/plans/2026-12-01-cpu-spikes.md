@@ -301,22 +301,30 @@ Also an input from Lot 2's review (2026-12-01): after an unplug, HEADLESS-1 move
   ~100 KB growth not reproduced in anonymous memory, the unplug-side apply not covered); docs
   (`c9649398`, `adabae17`). Measured on the P16 and the X230t only.
 
+  **Done the night of 2026-12-03 without pc-simu (unreachable):** `8deefbe4` sets `X230T_FACTOR` = 3
+  (median of twelve burst ratios 2.2, highest 4.7 for the notifications), `SPIKE` 5 ms, the Super+X
+  first open in `KNOWN_SPIKES` at 6.8 ms (pc-simu's Lot 5 high) with the owner's decision, each
+  budget's comment with the X230t median, and `docs/measurements.md` "X230t factor, every gesture"
+  plus the reference table's stale rows. Checked on the P16: fmt, the non-ignored tests of both CPU
+  suites and `cpu_probe` (`SAMPLE_EVERY <= SPIKE / 4` holds at 5 ms). Not run: clippy, the suites.
+
   **Next session (pc-simu back):**
   1. pc-simu, own remote worktree, `flock -o`: both CPU suites and the memory suite, three runs;
      rerun a single failure alone three times. Confirms `displays_pss_after_applied_plugs` there.
-  2. `X230T_FACTOR` = 3, `SPIKE` 5 ms, the Super+X open in `KNOWN_SPIKES` with the owner's decision;
-     any other pc-simu burst over 5 ms goes to the owner. Lot 6 section in `docs/measurements.md`
-     (per-gesture table from the X230t runs of 2026-12-03, pc-simu figures rerun) and the stale
-     reference table (start budget 29 vs 25, `KNOWN_SPIKES`, the Super+X reopen row).
-  3. Tick Task 19 and Lot 6, commit `test(cpu): the X230t factor measured`, one reviewer on it.
+     Clippy on the workspace there too.
+  2. Any pc-simu burst over 5 ms goes to the owner. Watch first: the Super+X **reopen** (4.5-5.4 ms
+     on pc-simu at Lot 5, the line is now 5 ms, so some runs may fail) and the Super+X open against
+     its 8.2 ms ceiling (its pc-simu bursts were bimodal before Lot 5). Replace the Lot 5 figures of
+     the "X230t factor, every gesture" table with the rerun's and drop its "still due" paragraph.
+  3. Tick Lot 6, one reviewer on `8deefbe4` and the rerun's figures.
   4. Merge: `main` moved on since a3a15b39 (bar-styles, themes, install docs): merge `main` into
      the branch or rebase, on the owner's go, then merge on the owner's go.
 
 ### Task 19: Measure the factor
 
-- [ ] On the X230t (its own clone, built from the P16 with `--target-host` if needed, no session touched): the daemon's CPU suite once, three runs. Ratio per gesture = X230t median / pc-simu median; record per gesture in `docs/measurements.md`.
-- [ ] `X230T_FACTOR` = the lowest whole number ≥ the median of the per-gesture **burst** ratios (Lot 2 review: a compute-bound burst may scale nearer 2.8 than the start's 1.6; check the highest ratio too and say if one gesture alone would cross a frame); `SPIKE` follows; budgets' comments say what each means on the X230t. If a gesture now has a burst over `SPIKE`, it returns to Task 17.
-- [ ] Commit `test(cpu): the X230t factor measured`.
+- [x] On the X230t (its own clone, built from the P16 with `--target-host` if needed, no session touched): the daemon's CPU suite once, three runs. Ratio per gesture = X230t median / pc-simu median; record per gesture in `docs/measurements.md`.
+- [x] `X230T_FACTOR` = the lowest whole number ≥ the median of the per-gesture **burst** ratios (Lot 2 review: a compute-bound burst may scale nearer 2.8 than the start's 1.6; check the highest ratio too and say if one gesture alone would cross a frame); `SPIKE` follows; budgets' comments say what each means on the X230t. If a gesture now has a burst over `SPIKE`, it returns to Task 17.
+- [x] Commit `test(cpu): the X230t factor measured`.
 
 Then: final review of the whole branch in its own session; merge only on the owner's go.
 
