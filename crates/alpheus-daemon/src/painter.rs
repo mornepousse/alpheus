@@ -28,6 +28,8 @@ pub(crate) mod blocks;
 #[cfg(test)]
 mod decoration_tests;
 mod decorations;
+#[cfg(test)]
+mod doc_renders;
 pub(crate) mod floating;
 mod halo;
 #[cfg(test)]
