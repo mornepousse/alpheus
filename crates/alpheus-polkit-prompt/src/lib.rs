@@ -9,6 +9,7 @@
 
 pub mod app;
 pub mod card;
+pub mod conversation;
 pub mod draw;
 pub mod field;
 pub mod helper;

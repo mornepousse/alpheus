@@ -42,6 +42,7 @@ use smithay_client_toolkit::shm::{Shm, ShmHandler};
 use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
 
 use crate::card::{self, COLUMNS, FAILED, UNAVAILABLE};
+use crate::conversation::{Conversation, Event};
 use crate::draw;
 use crate::field::{Action, Echo, Field, Key, Notice};
 use crate::helper::HelperSession;
@@ -103,7 +104,9 @@ struct App {
     users: Vec<String>,
     chosen: usize,
     field: Field,
-    session: Option<(HelperSession, RegistrationToken)>,
+    conv: Conversation,
+    /// The source of the current session's descriptor.
+    token: Option<RegistrationToken>,
     /// PAM sent its own error line in this attempt: it is shown instead of `FAILED`.
     pam_error: bool,
     exit: Option<i32>,
@@ -169,9 +172,10 @@ impl App {
 
     /// Closes the current helper session, if any, and its source.
     fn stop_session(&mut self) {
-        if let Some((_, token)) = self.session.take() {
+        if let Some(token) = self.token.take() {
             self.handle.remove(token);
         }
+        self.conv.end();
     }
 
     fn unavailable(&mut self) {
@@ -189,22 +193,39 @@ impl App {
         let Ok(fd) = session.read_fd().try_clone_to_owned() else {
             return self.unavailable();
         };
+        let generation = self.conv.begin(session);
         let source = Generic::new(fd, Interest::READ, Mode::Level);
-        let inserted = self
-            .handle
-            .insert_source(source, |_, _, app: &mut App| Ok(if app.on_helper() { PostAction::Continue } else { PostAction::Remove }));
+        let inserted = self.handle.insert_source(source, move |_, _, app: &mut App| {
+            Ok(if app.on_helper(generation) { PostAction::Continue } else { PostAction::Remove })
+        });
         match inserted {
-            Ok(token) => self.session = Some((session, token)),
-            Err(_) => self.unavailable(),
+            Ok(token) => self.token = Some(token),
+            Err(_) => {
+                self.conv.end();
+                self.unavailable();
+            }
         }
     }
 
-    /// The helper spoke. False when its session ended (its source is then dropped by the loop).
-    fn on_helper(&mut self) -> bool {
-        let Some((session, _)) = self.session.as_mut() else { return false };
-        let lines = session.read_available();
-        let asked = session.asked();
-        let mut ended = false;
+    /// The helper of `generation` spoke. False when that source is to go: its session ended, or it
+    /// is no longer the current one.
+    fn on_helper(&mut self, generation: u64) -> bool {
+        let event = self.conv.read(generation);
+        if matches!(event, Event::Stale) {
+            return false;
+        }
+        self.conv.reap();
+        let (lines, ended, restart) = match event {
+            Event::Open(lines) => (lines, false, false),
+            Event::Authenticated(lines) => (lines, true, false),
+            Event::Failed { lines, restart } => (lines, true, restart),
+            Event::Stale => return false,
+        };
+        // The session is already released: this source goes by returning false below, so its
+        // token is forgotten now and a restart registers its own.
+        if ended {
+            self.token = None;
+        }
         for line in lines {
             match line {
                 HelperLine::EchoOff(text) => self.field.ask(text, Echo::Hidden),
@@ -214,27 +235,18 @@ impl App {
                     self.field.notice(Notice::Error(text));
                     self.pam_error = true;
                 }
-                HelperLine::Success => {
-                    self.exit = Some(EXIT_AUTHENTICATED);
-                    ended = true;
-                }
+                HelperLine::Success => self.exit = Some(EXIT_AUTHENTICATED),
                 HelperLine::Failure => {
                     if !self.pam_error {
                         self.field.notice(Notice::Error(FAILED.to_string()));
                     }
-                    ended = true;
-                    self.session = None;
                     self.field.reset();
-                    // A helper that never asked would only fail again at once: wait for Enter.
-                    if asked && self.exit.is_none() {
-                        self.start_session();
-                    }
-                    break;
                 }
             }
         }
-        if ended {
-            self.session = None;
+        // A helper that never asked would only fail again at once: wait for Enter.
+        if restart {
+            self.start_session();
         }
         self.draw();
         !ended
@@ -242,11 +254,12 @@ impl App {
 
     fn on_key(&mut self, event: &KeyEvent) {
         let Some(key) = key_of(event.keysym, event.utf8.as_deref()) else { return };
+        self.conv.reap();
         if self.exit.is_some() {
             return;
         }
         // No session (the helper was unreachable or failed without asking): Enter tries again.
-        if self.session.is_none() && matches!(key, Key::Enter) {
+        if !self.conv.is_live() && matches!(key, Key::Enter) {
             self.field.clear_notice();
             self.start_session();
             return self.draw();
@@ -263,10 +276,10 @@ impl App {
             }
             Action::Submit => {
                 self.field.clear_notice();
-                let sent = self.session.as_mut().map(|(s, _)| s.respond(self.field.secret()));
+                let sent = self.conv.respond(self.field.secret());
                 match sent {
-                    Some(Ok(())) => self.field.submitted(),
-                    _ => {
+                    Ok(()) => self.field.submitted(),
+                    Err(_) => {
                         self.stop_session();
                         self.field.reset();
                         self.unavailable();
@@ -463,7 +476,8 @@ pub fn run(request: Request) -> i32 {
         users,
         chosen: 0,
         field: Field::new(),
-        session: None,
+        conv: Conversation::default(),
+        token: None,
         pam_error: false,
         exit: None,
     };
@@ -500,6 +514,7 @@ pub fn run(request: Request) -> i32 {
         }
     }
     app.stop_session();
+    app.conv.reap();
     app.exit.unwrap_or(EXIT_FAILED)
 }
 
