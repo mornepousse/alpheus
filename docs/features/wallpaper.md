@@ -139,20 +139,23 @@ agree with the prototype's.
 - Twenty sets in a row, alternating a 4K PNG and a 4K JPEG: +80 / +80 / +80 KB after the twentieth
   over the reading after one of each (bound 128 KB), flat from the tenth on. Fifty `--wallpaper
   next` on small PNGs: +48 / +44 / +32 KB, no thread left.
-- The peak while setting, on the short-lived thread only. Growth of the daemon's peak (1 MB = 1,000 KB here) resident size
-  over its size at rest, the shm buffer apart (one `w * h * 4` per distinct size, which the
-  compositor needs for any client), 3 runs:
+- The peak while setting, on the short-lived thread only. Growth of the daemon's peak resident
+  size over its size at rest, less the largest shm frame (one `w * h * 4`, which the compositor
+  needs for any client; one pool is mapped at a time, each is dropped right after its commit), 3
+  runs, in KB:
 
   | Image, outputs | Peak growth | Bound |
   |---|---|---|
-  | 4K PNG, 1920 x 1080 | 31.5 to 32.0 MB | 36.5 MB (decoded + one frame + 4 MB) |
-  | 4K PNG, 1920 x 1080 and 1366 x 768 | 27.7 to 27.9 MB | 36.5 MB |
-  | 4K baseline JPEG, 1920 x 1080 | 13.4 to 13.8 MB | 60.8 MB (twice decoded + one frame + 4 MB) |
-  | 4K baseline JPEG, two sizes | 9.5 to 10.3 MB | 60.8 MB |
-  | progressive JPEG 3072 x 1728, 1920 x 1080 | 30.3 to 30.5 MB | 74.4 MB (twice decoded + its coefficients + one frame + 4 MB) |
+  | 4K PNG, 1920 x 1080 | 31,336 to 31,496 | 36,496 (decoded + one frame + 4 MB) |
+  | 4K PNG, 1920 x 1080 and 1366 x 768 | 31,360 to 32,028 | 36,496 |
+  | 4K baseline JPEG, 1920 x 1080 | 13,372 to 13,796 | 24,346 (twice decoded at half scale + one frame + 4 MB) |
+  | 4K baseline JPEG, two sizes | 13,476 to 13,728 | 24,346 |
+  | progressive JPEG 3072 x 1728, 1920 x 1080 | 53,432 to 57,876 | 74,404 (twice decoded at full scale + its coefficients + one frame + 4 MB) |
 
-  A JPEG is decoded at half scale here, so it peaks well under its bound; the bound is the worst
-  case of a decoder that holds its component planes and the converted output at once.
+  A baseline JPEG is decoded at half scale here (3840 x 2160 on 1920 x 1080), a progressive one at
+  full scale (3072 x 1728 is under twice the output, and its coefficients are held too). The bound
+  is the worst case of a decoder that holds its component planes and the converted output at
+  once; a spare 16 MB held through a decode fails the baseline rows.
 - The Tools menu with `[wallpaper]` set: no syscall per open. The Wallpaper level on 2,000 images:
   about +0.9 MB anonymous while the names show, back within +40 to +260 KB once closed, the reader
   thread gone.
