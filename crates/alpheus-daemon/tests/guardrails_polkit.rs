@@ -101,7 +101,8 @@ fn the_polkit_agent_logs_fixed_words_only() {
             assert!(is_fixed_word(arg), "{name}: a log line that is not a fixed word: log({arg})");
             found += 1;
         }
-        // Nothing else reaches stdout or stderr: every line goes through `log`.
+        // Nothing else reaches stdout or stderr but `log` and log.rs's panic hook (left out of this
+        // loop, pinned by `the_polkit_panic_hook_is_installed_first_and_prints_no_message`).
         for print in ["println!", "eprintln!", "print!", "eprint!", "dbg!", "write!(std::io::stderr", "writeln!(std::io::stderr"] {
             assert!(!code.contains(print), "{name}: {print}");
         }
@@ -221,4 +222,22 @@ fn the_polkit_agent_kills_only_its_prompt() {
     assert_eq!(ends, ["pid", "self.pid"], "`end` is called on the pid of the child it started, nothing else");
     assert!(body(prompt, "impl Drop for Prompt").contains("end(self.pid)"));
     assert!(body(prompt, "pub fn start(").contains("end(pid)") && body(prompt, "pub fn start(").contains("child.id()"));
+}
+
+/// The panic hook: a polkit binary's panic would print its payload (a request's text, a PAM line, a
+/// user name) to the journal. The first statement of each `main` installs the hook of its crate's
+/// log.rs, whose body prints the thread and the place and never the message.
+#[test]
+fn the_polkit_panic_hook_is_installed_first_and_prints_no_message() {
+    let files = polkit_files();
+    for (krate, path) in [("alpheus_polkit", "alpheus-polkit"), ("alpheus_polkit_prompt", "alpheus-polkit-prompt")] {
+        let main = body(file(&files, &format!("{path}/main.rs")), "fn main(");
+        let first = main.lines().map(str::trim).find(|l| !l.is_empty() && l != &"{");
+        assert_eq!(first, Some(format!("{krate}::log::install_panic_hook();").as_str()), "{main}");
+        let hook = body(file(&files, &format!("{path}/log.rs")), "pub fn install_panic_hook(");
+        assert!(hook.contains("set_hook("), "{hook}");
+        for leak in ["payload", "info.to_string", "{info}", "{info:", "message()", "downcast_ref"] {
+            assert!(!hook.contains(leak), "{path}: the hook must never print the panic's message ({leak}): {hook}");
+        }
+    }
 }

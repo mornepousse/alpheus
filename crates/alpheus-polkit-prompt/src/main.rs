@@ -10,6 +10,7 @@ use alpheus_polkit_prompt::app::{EXIT_FAILED, read_request, run};
 use alpheus_polkit_prompt::log::log;
 
 fn main() {
+    alpheus_polkit_prompt::log::install_panic_hook();
     let code = match read_request(&mut std::io::stdin().lock()) {
         Some(request) => run(request),
         None => {

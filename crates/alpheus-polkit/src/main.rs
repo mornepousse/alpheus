@@ -7,5 +7,6 @@
 //! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
 
 fn main() {
+    alpheus_polkit::log::install_panic_hook();
     std::process::exit(alpheus_polkit::run::run(std::env::args_os().skip(1)))
 }
