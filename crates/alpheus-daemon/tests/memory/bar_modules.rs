@@ -61,6 +61,13 @@ fn styles() -> Vec<&'static str> {
     alpheus_common::theme::settings::BarStyle::ALL.into_iter().map(|s| s.name()).collect()
 }
 
+/// `styles()` with `flat` last: the daemon starts on `flat`, so writing it first would reload nothing.
+fn styles_flat_last() -> Vec<&'static str> {
+    let mut all = styles();
+    all.rotate_left(1);
+    all
+}
+
 /// No style adds a wake-up at rest, `floating`'s reconfigured surfaces included.
 /// Three outputs, 5 s per style, away from the minute so the clock never ticks inside a window.
 #[test]
@@ -73,7 +80,7 @@ fn at_rest_no_wakeups_under_each_style() {
     let config = sway.runtime.join("config/alpheus");
     const REST: Duration = Duration::from_secs(5);
     let mut report = Vec::new();
-    for style in styles() {
+    for style in styles_flat_last() {
         write_atomically(&config, "theme.toml", &format!("theme = \"catppuccin\"\nmode = \"dark\"\nstyle = \"{style}\"\n"));
         assert!(d.wait_for(&format!(", style {style}"), DELAY), "{style}: {:?}", d.log());
         std::thread::sleep(Duration::from_secs(1)); // the repaint and, for floating, the configures settled
@@ -145,7 +152,7 @@ fn style_switches_no_growth() {
     let (sway, _hypr, d) = start("style-switches", 3, &bus, None, Some(toml), PwDump::Silent);
     let config = sway.runtime.join("config/alpheus");
     let switch = |n: usize| {
-        let styles = styles();
+        let styles = styles_flat_last();
         let style = styles[n % styles.len()];
         write_atomically(&config, "theme.toml", &format!("theme = \"catppuccin\"\nmode = \"dark\"\nstyle = \"{style}\"\nopacity = 0.6\n"));
         assert!(d.wait_for_count("theme reloaded:", n + 1, DELAY), "switch {n} ({style}): {:?}", d.log());
