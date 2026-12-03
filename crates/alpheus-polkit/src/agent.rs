@@ -20,6 +20,10 @@ use std::process::ExitStatus;
 pub const AGENT_IFACE: &str = "org.freedesktop.PolicyKit1.AuthenticationAgent";
 pub const CANCELLED: &str = "org.freedesktop.PolicyKit1.Error.Cancelled";
 
+/// Held requests waiting behind the running one: polkit sends a few at most, and each holds a
+/// request in memory, so a flood from a confused peer cannot grow the resident.
+pub const MAX_QUEUED: usize = 16;
+
 const ACCESS_DENIED: &str = "org.freedesktop.DBus.Error.AccessDenied";
 const INVALID_ARGS: &str = "org.freedesktop.DBus.Error.InvalidArgs";
 const UNKNOWN_METHOD: &str = "org.freedesktop.DBus.Error.UnknownMethod";
@@ -112,6 +116,9 @@ impl Agent {
         let member = call.member().map(|m| m.to_string()).unwrap_or_default();
         let iface = call.interface().map(|i| i.to_string());
         if iface.as_deref() == Some(INTROSPECTABLE) && member == "Introspect" {
+            if call.path().is_none_or(|p| &*p != AGENT_PATH) {
+                return vec![error(&call, UNKNOWN_OBJECT, c"Unknown object")];
+            }
             return vec![Effect::Send(call.method_return().append1(INTROSPECTION))];
         }
         let ours =
@@ -134,6 +141,9 @@ impl Agent {
         };
         let held = Held { call, request };
         if self.running.is_some() {
+            if self.queue.len() >= MAX_QUEUED {
+                return vec![cancelled(&held.call)];
+            }
             self.queue.push_back(held);
             return Vec::new();
         }

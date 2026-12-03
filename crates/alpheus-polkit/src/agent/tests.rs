@@ -248,3 +248,32 @@ fn outcome_of_exit_statuses() {
     assert_eq!(PromptOutcome::of(ExitStatus::from_raw(2 << 8)), PromptOutcome::Failed);
     assert_eq!(PromptOutcome::of(ExitStatus::from_raw(15)), PromptOutcome::Failed, "killed by a signal");
 }
+
+#[test]
+fn a_full_queue_answers_cancelled_at_once() {
+    let mut a = agent();
+    a.on_call(begin(1, "running"));
+    for i in 0..MAX_QUEUED {
+        let serial = 100 + i as u32;
+        let fx = a.on_call(begin(serial, &format!("q{i}")));
+        assert!(fx.is_empty(), "queued, reply held");
+    }
+    let fx = a.on_call(begin(999, "over"));
+    assert_eq!(replies_to(&fx, 999).len(), 1);
+    assert!(is_error(replies_to(&fx, 999)[0], CANCELLED));
+    // The over-the-cap one is gone for good: draining the rest never starts it.
+    let mut all = Vec::new();
+    for _ in 0..=MAX_QUEUED {
+        all.extend(a.on_prompt_exit(PromptOutcome::Authenticated));
+    }
+    assert!(!all.iter().any(|e| matches!(e, Effect::Start(r) if r.cookie == "over")));
+    assert_eq!(replies_to(&all, 999).len(), 0, "no second reply");
+}
+
+#[test]
+fn introspect_answers_on_the_agent_path_only() {
+    let mut a = agent();
+    let call = Message::new_method_call("org.alpheus.Agent", "/other", "org.freedesktop.DBus.Introspectable", "Introspect").unwrap();
+    let fx = a.on_call(from(call, 1, ":1.99"));
+    assert!(is_error(replies_to(&fx, 1)[0], "org.freedesktop.DBus.Error.UnknownObject"));
+}
