@@ -5,16 +5,16 @@ use std::process::{Command, Stdio};
 use std::time::Instant;
 
 /// Total CPU of opening a 2,000-line dmenu.
-const DMENU_OPEN_CPU_MAX: Duration = Duration::from_millis(24); // median 3.5 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const DMENU_OPEN_CPU_MAX: Duration = Duration::from_millis(24); // median 3.5 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 7.5 ms on the X230t (2026-12-03)
 
 /// Total CPU of typing `entry-1999` into it, ten keys.
-const DMENU_TYPING_CPU_MAX: Duration = Duration::from_millis(28); // median 7.2 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const DMENU_TYPING_CPU_MAX: Duration = Duration::from_millis(28); // median 7.2 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 23.5 ms on the X230t (2026-12-03)
 
 /// Total CPU of the `alpheus-launch --dmenu` client, from its spawn to the open menu.
-const CLIENT_CPU_MAX: Duration = Duration::from_millis(21); // median 0.8 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const CLIENT_CPU_MAX: Duration = Duration::from_millis(21); // median 0.8 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 2.5 ms on the X230t (2026-12-03)
 
 /// Total CPU of typing `:smile` into the launcher.
-const EMOJI_CPU_MAX: Duration = Duration::from_millis(27); // median 6.3 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const EMOJI_CPU_MAX: Duration = Duration::from_millis(27); // median 6.3 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 26.6 ms on the X230t (2026-12-03)
 
 const LINES: usize = 2_000;
 

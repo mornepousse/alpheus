@@ -5,13 +5,13 @@ use common::{Backend, launcher};
 use std::time::Instant;
 
 /// Total CPU of the Super+X panel opening (40 user entries, 16 states).
-const SUPER_X_OPEN_CPU_MAX: Duration = Duration::from_millis(37); // median 16.8 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const SUPER_X_OPEN_CPU_MAX: Duration = Duration::from_millis(37); // median 16.8 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 34.6 ms on the X230t (2026-12-03)
 
 /// Total CPU of the Super+X panel's second open with a keyboard on the seat.
-const SUPER_X_REOPEN_CPU_MAX: Duration = Duration::from_millis(29); // median 14.2 ms of three runs on pc-simu (2026-12-02), twice it or +20 ms: catches a doubling, not noise
+const SUPER_X_REOPEN_CPU_MAX: Duration = Duration::from_millis(29); // median 14.2 ms of three runs on pc-simu (2026-12-02), twice it or +20 ms: catches a doubling, not noise; 25.1 ms on the X230t (2026-12-03)
 
 /// Total CPU of the daemon over one wallpaper change.
-const WALLPAPER_CHANGE_CPU_MAX: Duration = Duration::from_millis(21); // median 0.6 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const WALLPAPER_CHANGE_CPU_MAX: Duration = Duration::from_millis(21); // median 0.6 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 1.5 ms on the X230t (2026-12-03)
 
 /// The Super+X panel (`--tools`) with every built-in, 40 user entries and 16 states, opened to its
 /// "launcher shown on" line. The states are read on a thread after the open and logged when done:

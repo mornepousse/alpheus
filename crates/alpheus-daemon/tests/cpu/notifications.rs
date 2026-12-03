@@ -4,7 +4,7 @@ use common::drive::{notify, wait_for_the_notification_server};
 use std::time::Instant;
 
 /// Total CPU of twenty notifications over one second.
-const NOTIFICATIONS_CPU_MAX: Duration = Duration::from_millis(28); // median 7.6 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const NOTIFICATIONS_CPU_MAX: Duration = Duration::from_millis(28); // median 7.6 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 33.3 ms on the X230t (2026-12-03)
 
 const BAR: &str = "modules = [\"workspaces\", \"window\", \"notifications\", \"clock\"]\n";
 

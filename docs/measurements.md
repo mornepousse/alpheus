@@ -1118,10 +1118,11 @@ burst is what a person sees as a stutter, a total is only a regression guard.
   lost); a thread born during it counts from zero. For a process just spawned (the start) every
   thread counts from zero, so exec and the dynamic linker are inside the total.
 - **`SPIKE`.** One 60 Hz frame (16 ms) on the X230t, divided by `X230T_FACTOR` to be read on
-  pc-simu: 8 ms with the factor 2, measured on 2026-12-01 from Lot 1's two gestures (see below; Ryzen 9
-  5900X against an i5-3320M). The factor is confirmed on every gesture in Lot 6. A gesture whose burst is over the
-  line fails, unless it is listed in `KNOWN_SPIKES` with the burst recorded (a ceiling of that
-  figure plus 20 %): the list is the input of the hunt and shrinks to empty.
+  pc-simu: 5 ms with the factor 3, measured on 2026-12-03 on every gesture ("X230t factor, every
+  gesture" below; Ryzen 9 5900X against an i5-3320M). A gesture whose burst is over the line
+  fails, unless it is listed in `KNOWN_SPIKES` with the burst recorded (a ceiling of that figure
+  plus 20 %) and the owner's decision written next to it. One entry today: the Super+X panel's
+  first open.
 - **Total CPU** of a gesture is budgeted at `max(2 x median, median + 20 ms)` of three release
   runs on pc-simu, the reason written next to the constant.
 - **Run it** (release only, headless, heavy: `nice -n 19`, alone, under the memory suite's lock on
@@ -1180,6 +1181,47 @@ that matters, is only 1.1 times slower on the X230t (it is mostly waiting and me
 arithmetic). On the X230t the start's burst (7.2-10.1 ms) is under one 16 ms frame. Lot 6 measures
 every gesture before the factor is final.
 
+### X230t factor, every gesture (2026-12-03)
+
+The whole daemon suite and the control center's, release, three runs on the X230t (its own clone,
+test binary built there, isolated harness) on `08d3961a`, against pc-simu's medians after Lot 5
+(the budget table below, the Task 17 rows for the start and the Super+X panel). Burst, median then
+range, in ms; a ratio only where pc-simu's burst is not zero.
+
+| Gesture | pc-simu burst | X230t burst | Ratio | X230t total |
+|---|---|---|---|---|
+| Daemon start, 3 outputs | 3.9 | 4.8 (4.6-5.8) | 1.2 | 9.9 (9.1-10.0) |
+| Theme change, 3 outputs | 0.0 | 1.4 (0.9-1.5) | - | 1.4 (1.4-1.9) |
+| Launcher: open 2,000 lines | 2.9 | 3.9 (3.3-4.2) | 1.3 | 7.5 (7.0-7.9) |
+| Launcher: typing `entry-1999` | 2.6 | 5.0 (4.6-6.8) | 1.9 | 23.5 (22.7-24.5) |
+| `alpheus-launch --dmenu` client | 0.8 | 2.0 (1.6-2.6) | 2.5 | 2.5 (1.6-2.6) |
+| Launcher: `:smile` emoji typing | 3.0 | 12.0 (5.0-13.4) | 4.0 | 26.6 (23.1-28.6) |
+| Volume key held, daemon | 0.0 | 1.8 (1.7-1.9) | - | 16.1 (15.6-16.2) |
+| Volume key held, fake `pw-dump` | 0.0 | 0.0 | - | 0.9 (0.8-0.9) |
+| Output plugged | 0.0 | 0.6 (0.0-0.7) | - | 1.7 (1.7-1.8) |
+| Output unplugged | 0.0 | 0.0 | - | 0.9 |
+| Twenty notifications | 0.9 | 4.2 (3.0-4.7) | 4.7 | 33.3 (32.3-34.5) |
+| Quick panel open | 1.7 | 7.0 (6.5-7.4) | 4.1 | 9.5 (7.9-10.8) |
+| Wi-Fi detail, 40 access points | 1.0 | 2.9 (2.8-4.8) | 2.9 | 12.5 (12.3-13.2) |
+| Super+X panel open | 6.3 | 15.1 (5.9-17.1) | 2.4 | 34.6 (27.9-36.5) |
+| Super+X panel reopen | 5.0 | 7.4 (6.0-7.7) | 1.5 | 25.1 (24.7-29.3) |
+| Wallpaper change, fake setter | 0.6 | 1.1 (0.8-1.2) | 1.8 | 1.5 (1.2-1.7) |
+| Control center TUI, first frame | 1.7 | 3.5 (3.1-3.6) | 2.1 | 4.3 (4.2-4.4) |
+| Control center TUI, Tab walk | 0.0 | 1.9 (1.9-2.5) | - | 16.2 (15.5-17.5) |
+
+`X230T_FACTOR` = the lowest whole number at or above the median of the twelve burst ratios
+(1.2 to 4.7, median 2.2), so 3, and `SPIKE` = 16 / 3 = 5 ms. The start and the reopen scale least
+(mostly waiting and memory); the notifications, the quick panel and the emoji search most (text
+shaping and rasterizing, arithmetic the Ryzen does far faster). The one gesture that crosses a
+16 ms frame on the X230t is the Super+X panel's first open (17.1 ms in one run of three; bimodal,
+see the audit's "the first open on the X230t"), in `KNOWN_SPIKES` by the owner's decision. The
+emoji search comes nearest after it (13.4 ms). Totals: the budgets are read on pc-simu; the
+X230t's totals are about three to four times theirs (its twenty notifications, 33 ms, are over the
+28 ms pc-simu budget, as expected). Each budget's comment carries the X230t's median.
+
+pc-simu figures are from before this change (Lot 5, 2026-12-02); a rerun of both suites there with
+the factor 3 is still due, and the Super+X reopen (4.5-5.4 ms there) sits at the new line.
+
 ### CPU budgets (2026-12-01)
 
 This table is the reference; the rows of the section above are earlier runs.
@@ -1190,10 +1232,12 @@ then range, in ms. The budget is `max(2 x median, median + 20 ms)` of the total,
 ms; it catches a doubling, not noise. No gesture has a median burst over `SPIKE` except the Super+X
 panel (median 8.1 here, burst 5.0-9.7 over fifteen runs), already in `KNOWN_SPIKES`, as is the start
 (median burst 6.5, under the line but recorded because one run in the first twelve crossed it).
+That was with `SPIKE` at 8 ms. Rows marked "was" carry the Lot 5 figures (Task 17 sections
+below); since 2026-12-03 `SPIKE` is 5 ms and `KNOWN_SPIKES` holds the Super+X first open only.
 
 | Gesture | Total | Burst | Wait | Budget |
 |---|---|---|---|---|
-| Daemon start, 3 outputs | 8.5 (8.2-8.8) | 6.5 (6.5-7.7) | - | 29 |
+| Daemon start, 3 outputs | 4.9 (4.9-5.2), 2026-12-02 (was 8.5) | 3.9 (3.8-4.5) (was 6.5) | - | 25 (was 29) |
 | Theme change, 3 outputs | 0.3 (0.3-0.3) | 0.0 | - | 21 |
 | Launcher: open 2,000 lines | 3.5 (3.3-3.5) | 2.9 (2.7-3.0) | 3.2 | 24 |
 | Launcher: typing `entry-1999` | 7.2 (7.0-7.9) | 2.6 (2.5-3.1) | - | 28 |
@@ -1206,7 +1250,8 @@ panel (median 8.1 here, burst 5.0-9.7 over fifteen runs), already in `KNOWN_SPIK
 | Twenty notifications | 7.6 (7.5-7.8) | 0.9 (0.7-1.0) | 1.4 (1.4-2.6) | 28 |
 | Quick panel open | 2.0 (2.0-2.1) | 1.7 (1.3-1.8) | 0.5 (0.4-0.5) | 22 |
 | Wi-Fi detail, 40 access points | 4.5 (4.4-4.6) | 1.0 (1.0-1.2) | 6.7 (6.7-6.9) | 25 |
-| Super+X panel open | 16.8 (16.6-16.9) | 8.1 (7.4-9.7) | 8.7 | 37 |
+| Super+X panel open | 15.9 (15.6-16.4), 2026-12-02 (was 16.8) | 6.3 (6.2-6.8) (was 8.1); in `KNOWN_SPIKES` | 8.7 | 37 |
+| Super+X panel reopen (2026-12-02) | 14.2 (13.4-14.3) | 5.0 (4.5-5.4) | - | 29 |
 | Wallpaper change, fake setter | 0.6 (0.6-0.6) | 0.6 (0.0-0.6) | 2.2 (2.2-2.3) | 21 |
 | Control center TUI, first frame | 2.3 (2.3-2.4) | 1.7 (1.1-1.8) | 2.9 | 23 |
 | Control center TUI, Tab walk (to `FAILED UNITS` plus 500 ms) | 6.3 (6.2-6.3) | 0.0 | 7.5 (7.5-7.6) | 27 |

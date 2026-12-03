@@ -4,11 +4,11 @@ use common::{AG06_SINK, pw_dump_send, volume_delta, wait_for_pid_file};
 use std::time::Instant;
 
 /// Total CPU of the daemon over a held volume key (30 deltas).
-const VOLUME_DAEMON_CPU_MAX: Duration = Duration::from_millis(25); // median 4.4 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const VOLUME_DAEMON_CPU_MAX: Duration = Duration::from_millis(25); // median 4.4 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 16.1 ms on the X230t (2026-12-03)
 
 /// Total CPU of the fake `pw-dump` over the same: a `cat` on a pipe, the stand-in for PipeWire's
 /// own side, kept to see the pipe's cost.
-const VOLUME_PW_DUMP_CPU_MAX: Duration = Duration::from_millis(21); // median 0.2 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const VOLUME_PW_DUMP_CPU_MAX: Duration = Duration::from_millis(21); // median 0.2 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 0.9 ms on the X230t (2026-12-03)
 
 const KEY_REPEAT: Duration = Duration::from_millis(33);
 

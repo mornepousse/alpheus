@@ -5,10 +5,10 @@ use common::{FakeNetworkManager, PrivateBus, PwDump, UUID_HOME, fake_stdin_recor
 use std::time::Instant;
 
 /// Total CPU of the quick panel opening at its first row.
-const QUICK_OPEN_CPU_MAX: Duration = Duration::from_millis(22); // median 2 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const QUICK_OPEN_CPU_MAX: Duration = Duration::from_millis(22); // median 2 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 9.5 ms on the X230t (2026-12-03)
 
 /// Total CPU of the panel opening on the Wi-Fi detail with 40 access points.
-const WIFI_DETAIL_CPU_MAX: Duration = Duration::from_millis(25); // median 4.5 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const WIFI_DETAIL_CPU_MAX: Duration = Duration::from_millis(25); // median 4.5 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 12.5 ms on the X230t (2026-12-03)
 
 /// The saved profiles the fake NetworkManager has listed so far: the panel's VPN row and the
 /// Wi-Fi detail each list them once per open (`drive::detail_read`).

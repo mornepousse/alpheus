@@ -18,7 +18,14 @@ const DELAY: Duration = Duration::from_secs(10);
 
 /// Gestures whose burst is over `SPIKE` today, with the burst measured: asserted against that
 /// figure plus 20 % instead, so a known defect cannot grow while the hunt removes it.
-const KNOWN_SPIKES: &[(&str, Duration)] = &[];
+const KNOWN_SPIKES: &[(&str, Duration)] = &[
+    // The first open of a session draws the whole panel with cold glyph and shape caches: burst
+    // 15.1 ms on the X230t (2026-12-03), 6.2-6.8 ms on pc-simu (2026-12-02); the reopen is under
+    // the line. Owner's decision, 2026-12-03: kept, once per session and nothing visible; no
+    // invisible fix lowers it without resident RAM or start work (audit 2026-12-01-cpu-spikes,
+    // "the first open on the X230t").
+    ("Super+X panel open", Duration::from_micros(6_800)),
+];
 
 /// Refuses to measure on a debug build (a debug binary is several times slower, so its bursts and
 /// totals say nothing about the one that ships). Takes the flag so the decision stays testable.

@@ -5,10 +5,10 @@ use common::drive::hotplug_profiles;
 use std::time::Instant;
 
 /// Total CPU of one output plugged, its profile applied.
-const PLUG_CPU_MAX: Duration = Duration::from_millis(21); // median 0.6 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const PLUG_CPU_MAX: Duration = Duration::from_millis(21); // median 0.6 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 1.7 ms on the X230t (2026-12-03)
 
 /// Total CPU of the same output unplugged.
-const UNPLUG_CPU_MAX: Duration = Duration::from_millis(21); // median 0.2 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise
+const UNPLUG_CPU_MAX: Duration = Duration::from_millis(21); // median 0.2 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 0.9 ms on the X230t (2026-12-03)
 
 /// After the log line: the profile is applied once the 500 ms debounce ends (`control::DEBOUNCE`),
 /// and nothing is logged for it, so the settle must outlast it. The debounce is armed on the
