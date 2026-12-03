@@ -130,6 +130,29 @@ impl Drop for FakeAuthority {
     }
 }
 
+/// The body's signature (every argument's, one after the other): what polkitd checks a call against.
+fn signature_of(m: &Message) -> String {
+    let mut iter = m.iter_init();
+    let mut out = String::new();
+    loop {
+        out.push_str(&iter.signature());
+        if !iter.next() {
+            return out;
+        }
+    }
+}
+
+/// polkitd answers a call whose arguments do not match its interface with InvalidArgs, as the real one
+/// does (data/org.freedesktop.PolicyKit1.Authority.xml: the object path is a string, `s`, not `o`).
+fn invalid_args(m: &Message, expected: &str) -> Option<Message> {
+    let got = signature_of(m);
+    (got != expected).then(|| {
+        let name = dbus::strings::ErrorName::new("org.freedesktop.DBus.Error.InvalidArgs").unwrap();
+        let text = std::ffi::CString::new(format!("Type of message, \"{got}\", does not match expected type \"{expected}\"")).unwrap();
+        m.error(&name, &text)
+    })
+}
+
 fn begin_call(agent: &str, cookie: &str, message: &str, identities: &[(String, String, u32)]) -> Message {
     let mut m = Message::new_method_call(agent, AGENT_PATH, AGENT_IFACE, "BeginAuthentication").unwrap();
     let ids: Vec<(String, PropMap)> = identities
@@ -149,6 +172,8 @@ fn begin_call(agent: &str, cookie: &str, message: &str, identities: &[(String, S
         i.append(cookie);
         i.append(ids);
     }
+    // The agent interface's own signature (org.freedesktop.PolicyKit1.AuthenticationAgent.xml).
+    assert_eq!(signature_of(&m), "sssa{ss}sa(sa{sv})", "the fake's BeginAuthentication is polkit's");
     m
 }
 
@@ -184,13 +209,23 @@ fn serve(peer: Peer, state: Arc<Mutex<State>>, refuse: bool, commands: Receiver<
                 if path.as_deref() != Some(AUTHORITY_PATH) {
                     continue;
                 }
+                let expected = match member.as_str() {
+                    "RegisterAuthenticationAgent" => Some("(sa{sv})ss"),
+                    "UnregisterAuthenticationAgent" => Some("(sa{sv})s"),
+                    _ => None,
+                };
+                if let Some(error) = expected.and_then(|e| invalid_args(&m, e)) {
+                    let _ = peer.channel.send(error);
+                    peer.channel.flush();
+                    continue;
+                }
                 let reply = match member.as_str() {
                     "RegisterAuthenticationAgent" if refuse => {
                         let name = dbus::strings::ErrorName::new("org.freedesktop.PolicyKit1.Error.Failed").unwrap();
                         m.error(&name, c"refused")
                     }
                     "RegisterAuthenticationAgent" => {
-                        if let Ok(((_, details), _, path)) = m.read3::<(String, PropMap), &str, dbus::Path>() {
+                        if let Ok(((_, details), _, path)) = m.read3::<(String, PropMap), &str, &str>() {
                             let mut s = state.lock().unwrap();
                             s.agent = m.sender().map(|n| n.to_string());
                             s.session = details.get("session-id").and_then(|v| v.0.as_str()).map(String::from);

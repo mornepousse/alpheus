@@ -1,7 +1,6 @@
 //! Tests of the registration: session lookup order, the calls' content, failure classes.
 
 use super::*;
-use dbus::Path;
 use dbus::arg::PropMap;
 
 fn never<T>() -> Option<T> {
@@ -35,6 +34,26 @@ fn locale_order_and_default() {
     assert_eq!(locale(env(&[])), "C");
 }
 
+/// The body's signature: every argument's, one after the other.
+fn signature_of(msg: &Message) -> String {
+    let mut iter = msg.iter_init();
+    let mut out = String::new();
+    loop {
+        out.push_str(&iter.signature());
+        if !iter.next() {
+            return out;
+        }
+    }
+}
+
+/// polkit's API takes the object path as a string (`s`), not a D-Bus path (`o`): polkitd answers a
+/// call of the wrong signature with InvalidArgs (data/org.freedesktop.PolicyKit1.Authority.xml).
+#[test]
+fn the_calls_have_polkits_signatures() {
+    assert_eq!(signature_of(&register_call("c2", "C")), "(sa{sv})ss");
+    assert_eq!(signature_of(&unregister_call("c2")), "(sa{sv})s");
+}
+
 #[test]
 fn register_call_carries_the_subject_and_path() {
     let msg = register_call("c2", "fr_FR");
@@ -42,21 +61,21 @@ fn register_call_carries_the_subject_and_path() {
     assert_eq!(&*msg.interface().unwrap(), AUTHORITY_IFACE);
     assert_eq!(&*msg.path().unwrap(), AUTHORITY_PATH);
     assert_eq!(&*msg.destination().unwrap(), POLKIT_NAME);
-    let ((kind, details), loc, path) = msg.read3::<(&str, PropMap), &str, Path>().unwrap();
+    let ((kind, details), loc, path) = msg.read3::<(&str, PropMap), &str, &str>().unwrap();
     assert_eq!(kind, "unix-session");
     assert_eq!(details["session-id"].0.as_str(), Some("c2"));
     assert_eq!(loc, "fr_FR");
-    assert_eq!(&*path, AGENT_PATH);
+    assert_eq!(path, AGENT_PATH);
 }
 
 #[test]
 fn unregister_call_names_the_same_path() {
     let msg = unregister_call("c2");
     assert_eq!(&*msg.member().unwrap(), "UnregisterAuthenticationAgent");
-    let ((kind, details), path) = msg.read2::<(&str, PropMap), Path>().unwrap();
+    let ((kind, details), path) = msg.read2::<(&str, PropMap), &str>().unwrap();
     assert_eq!(kind, "unix-session");
     assert_eq!(details["session-id"].0.as_str(), Some("c2"));
-    assert_eq!(&*path, AGENT_PATH);
+    assert_eq!(path, AGENT_PATH);
 }
 
 #[test]

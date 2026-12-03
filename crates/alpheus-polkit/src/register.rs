@@ -56,18 +56,15 @@ fn authority_call(member: &str) -> Message {
     Message::new_method_call(POLKIT_NAME, AUTHORITY_PATH, AUTHORITY_IFACE, member).expect("fixed names are valid")
 }
 
-fn agent_path() -> Path<'static> {
-    Path::from(AGENT_PATH)
-}
-
-/// `RegisterAuthenticationAgent(subject, locale, object_path)`.
+/// `RegisterAuthenticationAgent(subject, locale, object_path)`: the path is a string (`s`), as
+/// polkit's API has it, not a D-Bus path.
 pub fn register_call(session: &str, locale: &str) -> Message {
-    authority_call("RegisterAuthenticationAgent").append3(subject(session), locale, agent_path())
+    authority_call("RegisterAuthenticationAgent").append3(subject(session), locale, AGENT_PATH)
 }
 
 /// `UnregisterAuthenticationAgent(subject, object_path)`.
 pub fn unregister_call(session: &str) -> Message {
-    authority_call("UnregisterAuthenticationAgent").append2(subject(session), agent_path())
+    authority_call("UnregisterAuthenticationAgent").append2(subject(session), AGENT_PATH)
 }
 
 /// Refusal when polkit itself answered with one of its errors, not ready for anything else
