@@ -6,7 +6,7 @@
 mod common;
 
 use alpheus_common::polkit_request::{Identity, decode};
-use common::polkit::{AGENT_IFACE, AGENT_PATH, FakeAuthority, fake_prompt, start_agent};
+use common::polkit::{AGENT_IFACE, AGENT_PATH, FakeAuthority, fake_prompt, fake_script, start_agent};
 use common::{GroupChild, Peer, PrivateBus, TempDir, process_alive, wait_for_pid_file};
 use dbus::Message;
 use std::fs;
@@ -221,6 +221,22 @@ fn polkit_owner_change_exits_1() {
     let mut r = rig("owner", "exit 0");
     r.authority.release_name();
     assert_eq!(exit_of(&mut r.agent, WITHIN).expect("the agent exits").code(), Some(1));
+}
+
+#[test]
+#[ignore = "private dbus-daemon (nix develop)"]
+fn the_agent_starts_polkitd_when_it_is_not_running() {
+    // A real activation: polkit's name is declared in the private bus's service directory, its
+    // Exec touches a marker, and the fake takes the name only once the marker exists. Nothing
+    // else starts it, so the agent registers only if it asked the bus to activate polkitd.
+    let bus = PrivateBus::start("activation");
+    let dir = TempDir::new("alpheus-polkit-activation");
+    let marker = dir.0.join("activated");
+    bus.add_service("org.freedesktop.PolicyKit1", &fake_script(&dir.0, "polkitd", &format!("touch '{}'\nexec sleep 30", marker.display())));
+    let authority = FakeAuthority::start_when(&bus, &marker);
+    let mut agent = start_agent(&bus, &fake_prompt(&dir.0, "exit 0"), true);
+    assert!(authority.registered(WITHIN).is_some(), "the agent registers with the activated polkitd");
+    assert_eq!(exit_of(&mut agent, Duration::from_millis(300)), None, "the activation's NameOwnerChanged is not a restart");
 }
 
 #[test]

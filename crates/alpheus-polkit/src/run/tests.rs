@@ -25,7 +25,11 @@ fn no_prompt_anywhere_is_none() {
 }
 
 fn owner_change(sender: &str, iface: &str) -> Message {
-    let mut m = Message::new_signal("/org/freedesktop/DBus", iface, "NameOwnerChanged").unwrap().append3(POLKIT_NAME, ":1.1", "");
+    owner_change_from(sender, iface, ":1.1")
+}
+
+fn owner_change_from(sender: &str, iface: &str, old: &str) -> Message {
+    let mut m = Message::new_signal("/org/freedesktop/DBus", iface, "NameOwnerChanged").unwrap().append3(POLKIT_NAME, old, ":1.2");
     m.set_sender(Some(sender.into()));
     m
 }
@@ -35,6 +39,12 @@ fn only_the_bus_daemon_can_announce_an_owner_change() {
     assert!(is_owner_change(&owner_change("org.freedesktop.DBus", "org.freedesktop.DBus")));
     assert!(!is_owner_change(&owner_change(":1.66", "org.freedesktop.DBus")), "a peer's forged signal");
     assert!(!is_owner_change(&owner_change("org.freedesktop.DBus", "org.example.Other")));
+}
+
+#[test]
+fn polkit_appearing_is_not_a_restart() {
+    // Bus activation: the name goes from nobody to polkitd after the match is in place.
+    assert!(!is_owner_change(&owner_change_from("org.freedesktop.DBus", "org.freedesktop.DBus", "")));
 }
 
 #[test]

@@ -81,6 +81,15 @@ fn call_block(c: &Channel, msg: Message) -> Result<Message, dbus::Error> {
     c.send_with_reply_and_block(msg, REPLY_TIMEOUT)
 }
 
+/// Asks the bus daemon to activate polkitd: `GetNameOwner` does not, and polkitd is
+/// bus-activated, so at login nothing may have started it yet. The result is not read: an
+/// error falls through to `polkit_owner`, which reports "polkit not ready".
+fn start_polkit(c: &Channel) {
+    if let Ok(m) = Message::new_method_call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "StartServiceByName") {
+        let _ = call_block(c, m.append2(POLKIT_NAME, 0u32));
+    }
+}
+
 /// The unique name that owns polkit now.
 fn polkit_owner(c: &Channel) -> Option<String> {
     let msg = Message::new_method_call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner")
@@ -94,7 +103,7 @@ fn watch_owner_changes(c: &Channel) -> bool {
         .is_ok_and(|m| call_block(c, m.append1(MATCH_RULE)).is_ok())
 }
 
-/// Whether the bus daemon says polkit's name changed hands. The sender is checked: a peer can
+/// Whether the bus daemon says polkit's name left its owner. The sender is checked: a peer can
 /// unicast a forged signal, and each false alarm is an exit that counts against the unit's
 /// start limit.
 fn is_owner_change(m: &Message) -> bool {
@@ -102,7 +111,9 @@ fn is_owner_change(m: &Message) -> bool {
         && m.sender().is_some_and(|s| &*s == "org.freedesktop.DBus")
         && m.interface().is_some_and(|i| &*i == "org.freedesktop.DBus")
         && m.member().is_some_and(|n| &*n == "NameOwnerChanged")
-        && m.read1::<&str>().is_ok_and(|name| name == POLKIT_NAME)
+        // A name appearing from nobody is polkitd's bus activation, not a restart: the owner
+        // read right after it is the new one.
+        && m.read3::<&str, &str, &str>().is_ok_and(|(name, old, _)| name == POLKIT_NAME && !old.is_empty())
 }
 
 fn is_disconnect(m: &Message) -> bool {
@@ -252,6 +263,7 @@ pub fn run(args: impl Iterator<Item = OsString>) -> i32 {
         log("no owner watch");
         return EXIT_FAILURE;
     }
+    start_polkit(&channel);
     let Some(owner) = polkit_owner(&channel) else {
         log("polkit not ready");
         return EXIT_FAILURE;

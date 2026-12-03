@@ -70,7 +70,9 @@ Two programs, two crates, so that neither links the other's stack.
   bus descriptor, a signalfd and the prompt's pidfd. `BeginAuthentication` is answered only after
   the prompt exits; it serves only the unique name that owned `org.freedesktop.PolicyKit1` at
   registration. The session id is `XDG_SESSION_ID`, else logind's `GetSessionByPID`, else the
-  user's display session, as polkit's own agents do.
+  user's display session, as polkit's own agents do. Before reading the owner it asks the bus to
+  start polkitd (`StartServiceByName`), as polkit-gnome's proxy does: polkitd is bus-activated, and
+  at login nothing may have woken it yet.
 - **`alpheus-polkit-prompt`** (`crates/alpheus-polkit-prompt`, one per request): layer-shell and
   calloop through `alpheus-paint`, like the launcher. It resolves the identities itself (NSS loads
   modules into the process that calls it; the resident must stay small), speaks polkit's helper

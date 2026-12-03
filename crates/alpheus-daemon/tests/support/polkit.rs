@@ -64,6 +64,27 @@ impl FakeAuthority {
         FakeAuthority { state, commands, thread: Some(thread) }
     }
 
+    /// Takes polkit's name only once `marker` exists: a bus-activated polkitd, whose activation
+    /// script (`add_service`) touches the file. Until then the name has no owner.
+    pub fn start_when(bus: &PrivateBus, marker: &Path) -> FakeAuthority {
+        let peer = Peer::connect(bus);
+        let state = Arc::new(Mutex::new(State::default()));
+        let (commands, rx) = mpsc::channel();
+        let (s, marker) = (state.clone(), marker.to_path_buf());
+        let thread = thread::spawn(move || {
+            while !marker.exists() {
+                // No order is meaningful before polkitd exists; Stop ends the wait (a test whose
+                // activation never came must not hang in Drop).
+                if let Ok(Order::Stop) = rx.recv_timeout(POLL) {
+                    return;
+                }
+            }
+            peer.own(NAME);
+            serve(peer, s, false, rx);
+        });
+        FakeAuthority { state, commands, thread: Some(thread) }
+    }
+
     fn wait<T>(&self, within: Duration, read: impl Fn(&State) -> Option<T>) -> Option<T> {
         let end = Instant::now() + within;
         loop {
