@@ -247,6 +247,8 @@ The owner wants to know what `polkit-gnome-authentication-agent-1` costs, as a s
   the kept keyboard holds ~116 KB resident after the first launcher open (Task 17 said "RAM not
   raised"; ARCHITECTURE invariant 3, `decisions.md` ~1664 and the guardrails row still say a closed
   launcher owns no keyboard): keep it and amend those texts, or revert to the release at close.
+  **Owner's call, 2026-12-03: keep it;** the texts are amended (`decisions.md`, "The launcher keeps
+  its keyboard after a close").
   Task 18 on pc-simu: both CPU suites green (22 and 5); memory suite 110/113, the two launcher PSS
   failures known on base, `res_priv_disp::at_rest_no_wakeups_after_the_resources_popup` a flake that
   fails 1 in 5 on base b384f5cc and on the branch alike. Found for the owner: with the old hotplug

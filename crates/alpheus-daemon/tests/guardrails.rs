@@ -1808,7 +1808,9 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // `choices_cmd`, started while the menu is open, ending with its last delivery.
         ("launcher/tools/read.rs", "thread::Builder", 1),
         // The keyboard, shared by the launcher and the grabbing popups: bound
-        // while one of them is open, released once neither is. The binding call itself is made in
+        // while one of them is open, released once neither is, except after a launcher close, which
+        // keeps it (no wake-up; see "The launcher keeps its keyboard after a close" in
+        // `docs/decisions.md`). The binding call itself is made in
         // `alpheus-paint` (`overlay::keyboard_with_repeat`, shared with the control center's
         // surface): a direct call in the daemon (`get_keyboard`) is in no row and fails, and the
         // helper's one use stays here.
