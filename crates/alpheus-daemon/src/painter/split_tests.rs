@@ -1,4 +1,4 @@
-//! Pixel tests of the split shapes (`float-islands`, `wings`): each paints a 12-column bar
+//! Pixel tests of the split shapes (`float-islands`, `wings`, `tab`): each paints a 12-column bar
 //! through `Fonts::paint_bar` into a buffer pre-filled with 0x11, at scales 1 and 2.
 
 use super::shape_tests::{Painted, background, fonts, group, opaque, split_grid, two_blocks};
@@ -11,7 +11,7 @@ use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 
 const CLEAR: [u8; 4] = [0, 0, 0, 0];
-const SPLIT: [BarStyle; 2] = [BarStyle::FloatIslands, BarStyle::Wings];
+const SPLIT: [BarStyle; 3] = [BarStyle::FloatIslands, BarStyle::Wings, BarStyle::Tab];
 
 fn paint(p: &mut Fonts, style: BarStyle, groups: &[Group], split: u16, scale: i32, mc: ModuleColors) -> Painted {
     let rows = Placement::for_style(style, DEFAULT_HEIGHT).surface_height;
@@ -71,6 +71,26 @@ fn wings_touch_the_screen_edges() {
         assert_eq!(s.at(s.mid(5), 0), CLEAR, "scale {scale}: down to the top row");
         assert!(s.at(0, bottom + 1)[3] > 0, "scale {scale}: the shadow runs under a square outer corner");
         assert_eq!(s.at(s.edge(4) - 1, bottom + 1), CLEAR, "scale {scale}: and fades under the round one");
+    }
+}
+
+/// A tab: one band over the whole surface, its top corners square, its bottom ones round, the
+/// shadow under it following that silhouette.
+#[test]
+fn tab_top_corners_are_square() {
+    let roles = Roles::default();
+    let groups = two_blocks(None);
+    let mut p = fonts();
+    for scale in [1, 2] {
+        let s = paint(&mut p, BarStyle::Tab, &groups, 5, scale, ModuleColors::Icons);
+        let (right, bottom) = (s.w - 1, last(&s));
+        assert_eq!(s.at(0, 0), opaque(roles.bar_bg), "scale {scale}: top left");
+        assert_eq!(s.at(right, 0), opaque(roles.bar_bg), "scale {scale}: top right");
+        assert_eq!(s.at(0, bottom), CLEAR, "scale {scale}: bottom left is round");
+        assert_eq!(s.at(right, bottom), CLEAR, "scale {scale}: bottom right");
+        assert_eq!(s.at(s.mid(5), bottom / 2), opaque(roles.bar_bg), "scale {scale}: one band across the gap");
+        assert!(s.at(s.mid(5), bottom + 1)[3] > 0, "scale {scale}: the shadow under it");
+        assert_eq!(s.at(0, bottom + 1), CLEAR, "scale {scale}: none under the rounded end");
     }
 }
 

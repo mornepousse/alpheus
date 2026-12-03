@@ -395,10 +395,10 @@ impl GridPaint for Fonts {
         // `floating::edges`.
         // The split shapes (two bands, wings, tab, notch) are drawn the same way, then cut into
         // their bands by `split::edges`.
-        let split_look = matches!(parts.shape, StyleShape::TwoBands | StyleShape::Wings | StyleShape::Notch);
+        let split_look = matches!(parts.shape, StyleShape::TwoBands | StyleShape::Wings | StyleShape::Tab | StyleShape::Notch);
         let floating_look = parts.shape == StyleShape::Band || split_look;
         // Islands: transparent around the blocks.
-        let outside = matches!(parts.shape, StyleShape::Islands | StyleShape::Tab).then_some(blocks::CLEAR);
+        let outside = (parts.shape == StyleShape::Islands).then_some(blocks::CLEAR);
         let arrows = matches!(parts.decoration, Decoration::Arrows | Decoration::RoundCaps);
         // Rows the shape leaves under the band (a split shape with floating's placement): clear.
         if !floating_look && band < height {

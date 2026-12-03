@@ -30,7 +30,23 @@ pub(super) fn apply_placement(compositor: &CompositorState, layer: &LayerSurface
     }
 }
 
+/// The surface height `Surface.placed_from` keeps while a bar is re-placed from a surface `old`
+/// tall to one `new` tall. The configure that answers a placement of the same height (`tab` on an
+/// output that turns out narrow: only the margins differ) cannot be told from one that answers the
+/// old placement by its height: nothing is held back, so the first configure ends the hold.
+fn placed_from(old: u32, new: u32) -> u32 {
+    if old == new { u32::MAX } else { old }
+}
+
 impl App {
+    /// The placement of `output`'s bar: its style's, with the output's logical width (only `tab`
+    /// reads it: no inset on an output too narrow for it). An output whose size the compositor has
+    /// not told yet counts as wide; `update_output` re-places the bar when the size arrives.
+    pub(super) fn bar_placement(&self, output: &wl_output::WlOutput) -> Placement {
+        let width = self.outputs.info(output).and_then(|o| o.logical_size).map(|(w, _)| w.max(0) as u32);
+        Placement::for_output(self.bar.style, self.bar.config.height, width)
+    }
+
     /// Re-places every bar for the bar's current `style`. Called after
     /// a theme reload. A bar whose `Placement` changes (a switch to or from floating) gets
     /// its new margin, size, exclusive zone and input region, and paints again only on the
@@ -41,16 +57,16 @@ impl App {
     /// size; it is closed before that bar moves, never left hanging from a stale geometry. The
     /// launcher is its own layer surface, not anchored to a bar: it stays open.
     pub(crate) fn apply_bar_placement(&mut self) {
-        let wanted = Placement::for_style(self.bar.style, self.bar.config.height);
+        let wanted: Vec<Placement> = self.surfaces.iter().map(|s| self.bar_placement(&s.output)).collect();
         let moving: Vec<wl_surface::WlSurface> =
-            self.surfaces.iter().filter(|s| s.placement != wanted).map(|s| s.layer.wl_surface().clone()).collect();
+            (self.surfaces.iter().zip(&wanted)).filter(|(s, w)| s.placement != **w).map(|(s, _)| s.layer.wl_surface().clone()).collect();
         for parent in &moving {
             self.popup_close_if_parent(parent, PopupClose::Restyled);
         }
         let App { surfaces, compositor, .. } = self;
-        for s in surfaces.iter_mut().filter(|s| s.placement != wanted) {
+        for (s, wanted) in surfaces.iter_mut().zip(wanted).filter(|(s, w)| s.placement != *w) {
             apply_placement(compositor, &s.layer, &wanted);
-            s.placed_from = s.placement.surface_height;
+            s.placed_from = placed_from(s.placement.surface_height, wanted.surface_height);
             s.placement = wanted;
             // Assumption: a configure always follows this change. The surface's size changes with
             // the placement (floating's margin and shadow), and a compositor answers a size change
@@ -73,5 +89,19 @@ impl App {
             self.apply_bar_placement();
         }
         self.repaint_all();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A re-placement that keeps the surface's height does not hold the bar for a configure it
+    /// cannot recognise; one that changes it still holds it for the old height's configure.
+    #[test]
+    fn a_replacement_of_the_same_height_ends_its_hold_at_the_first_configure() {
+        assert!(!still_placing(true, 26, placed_from(26, 26), 0), "same height: the first configure ends the hold");
+        assert!(still_placing(true, 22, placed_from(22, 26), 0), "another height: the old configure keeps it");
+        assert!(!still_placing(true, 26, placed_from(22, 26), 0), "and the new one ends it");
     }
 }

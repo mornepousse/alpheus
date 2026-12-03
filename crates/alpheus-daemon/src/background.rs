@@ -92,7 +92,7 @@ pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, o
         // Each block, inset (`island_y`) and shrunk to whole logical px (`inside`), as two rectangles
         // that leave its rounded corners out; the radius is the painter's own (`fitted_radius` over
         // the block's physical size), so the claim never covers a corner pixel.
-        Shape::Islands | Shape::Tab => {
+        Shape::Islands => {
             use crate::painter::blocks::{fitted_radius, island_radius, island_y};
             let e = geometry.scale.max(1) as u32;
             // The painter's physical rows, shrunk to whole logical px (a tiny bar's odd inset).
@@ -115,7 +115,7 @@ pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, o
         }
         // Each band of a split shape, without the corners its silhouette rounds (`split::bands`),
         // from the surface's top; the radius is the painter's own, fitted to the band's physical size.
-        Shape::TwoBands | Shape::Wings | Shape::Notch => {
+        Shape::TwoBands | Shape::Wings | Shape::Tab | Shape::Notch => {
             use crate::painter::blocks::fitted_radius;
             use crate::painter::floating::FLOAT_RADIUS;
             let e = geometry.scale.max(1) as u32;

@@ -2,8 +2,10 @@
 //!
 //! `floating` moves the surface 6 px off the output's top, left and right edges, makes it taller by
 //! its shadow and keeps input to the bar, so windows start right under the floating bar and not
-//! under its margin. `wings` keeps the top edge at full width and adds the shadow rows. Every other
-//! style keeps the plain placement, anchored at the top with an exclusive zone the bar's height.
+//! under its margin. `wings` and `tab` keep the top edge (`tab` narrows the surface by
+//! `TAB_INSET` each side, none on an output too narrow for it) and add the shadow rows. Every
+//! other style keeps the plain placement, anchored at the top with an exclusive zone the bar's
+//! height.
 //!
 //! Never:
 //! - claim more of the screen than the style draws: the exclusive zone follows the bar's own
@@ -27,6 +29,11 @@ pub const HALO_INSET: u32 = FLOAT_MARGIN - HALO_MARGIN;
 pub const FLOAT_SHADOW: u32 = 4;
 /// Logical px of `raised`'s deeper shadow.
 pub const RAISED_SHADOW: u32 = 6;
+/// Logical px a `tab` surface is narrowed by, each side: the band hangs from the top between them.
+pub const TAB_INSET: u32 = 48;
+/// The least logical width a `tab` band keeps: an output narrower than `2 × TAB_INSET` plus this
+/// takes no inset, so the band spans it.
+pub const TAB_MIN_WIDTH: u32 = 200;
 /// The input region's width, logical px: wider than any output, clipped by the compositor to the
 /// surface (its real width is only known after the configure).
 pub const INPUT_WIDTH: i32 = 1 << 16;
@@ -47,12 +54,21 @@ fn int(v: u32) -> i32 {
 }
 
 impl Placement {
-    /// The placement of a bar `bar_height` logical px tall under `style`.
+    /// The placement of a bar `bar_height` logical px tall under `style`, on an output wide enough
+    /// for `tab`'s inset (see `for_output`).
     pub fn for_style(style: BarStyle, bar_height: u32) -> Placement {
+        Placement::for_output(style, bar_height, None)
+    }
+
+    /// The placement on an output `output_width` logical px wide (None: not known yet, wide
+    /// enough): only `tab` reads it, taking no inset on an output narrower than
+    /// `2 × TAB_INSET + TAB_MIN_WIDTH`.
+    pub fn for_output(style: BarStyle, bar_height: u32, output_width: Option<u32>) -> Placement {
         let inset = band_inset(style);
-        if style.parts().shape == Shape::Wings {
+        if matches!(style.parts().shape, Shape::Tab | Shape::Wings) {
+            let side = if style.parts().shape == Shape::Tab { tab_inset(output_width) } else { 0 };
             return Placement {
-                margin: (0, 0, 0, 0),
+                margin: (0, int(side), 0, int(side)),
                 surface_height: bar_height.saturating_add(shadow_rows(style)),
                 exclusive_zone: int(bar_height),
                 input_height: Some(bar_height),
@@ -89,10 +105,18 @@ pub(crate) fn floats(style: BarStyle) -> bool {
     matches!(style.parts().shape, Shape::Band | Shape::TwoBands | Shape::Notch)
 }
 
-/// Whether `style` has shadow rows below its band: the styles that float, and `wings`, which
-/// keeps the top edge.
+/// Whether `style` has shadow rows below its band: the styles that float, and `wings` and `tab`,
+/// which keep the top edge.
 pub(crate) fn shadowed(style: BarStyle) -> bool {
-    floats(style) || style.parts().shape == Shape::Wings
+    floats(style) || matches!(style.parts().shape, Shape::Wings | Shape::Tab)
+}
+
+/// The inset of a `tab` surface on an output `output_width` logical px wide.
+fn tab_inset(output_width: Option<u32>) -> u32 {
+    match output_width {
+        Some(w) if w < 2 * TAB_INSET + TAB_MIN_WIDTH => 0,
+        _ => TAB_INSET,
+    }
 }
 
 /// Logical px a style's band sits inside its surface from the top, left and right: `halo`'s glow
@@ -192,8 +216,11 @@ mod tests {
             let parts = style.parts();
             let want_floats = matches!(parts.shape, Shape::Band | Shape::TwoBands | Shape::Notch);
             let mut want = if want_floats { floating } else { plain };
-            if parts.shape == Shape::Wings {
+            if matches!(parts.shape, Shape::Wings | Shape::Tab) {
                 want = Placement { margin: (0, 0, 0, 0), surface_height: 26, exclusive_zone: 22, input_height: Some(22) };
+                if parts.shape == Shape::Tab {
+                    want.margin = (0, 48, 0, 48);
+                }
             }
             if style == BarStyle::Raised {
                 want.surface_height = 22 + RAISED_SHADOW;
@@ -213,5 +240,27 @@ mod tests {
         let p = Placement::for_style(BarStyle::Wings, 22);
         assert_eq!(p, Placement { margin: (0, 0, 0, 0), surface_height: 26, exclusive_zone: 22, input_height: Some(22) });
         assert_eq!(input_rect(&p), Some((0, 0, INPUT_WIDTH, 22)));
+    }
+
+    /// `tab` hangs from the top between two insets of 48 px; the surface is the bar and its
+    /// shadow, the zone the bar alone, input its rows.
+    #[test]
+    fn tab_hangs_from_the_top_inset() {
+        let p = Placement::for_style(BarStyle::Tab, 22);
+        assert_eq!(p, Placement { margin: (0, 48, 0, 48), surface_height: 26, exclusive_zone: 22, input_height: Some(22) });
+        assert_eq!(Placement::for_output(BarStyle::Tab, 22, Some(1920)), p);
+        assert_eq!(Placement::for_output(BarStyle::Tab, 22, Some(2 * TAB_INSET + TAB_MIN_WIDTH)), p, "just wide enough");
+    }
+
+    /// An output narrower than `2 × TAB_INSET + 200` takes no inset: the band spans it.
+    #[test]
+    fn tab_on_a_narrow_output_spans_it() {
+        let narrow = Placement::for_output(BarStyle::Tab, 22, Some(2 * TAB_INSET + TAB_MIN_WIDTH - 1));
+        assert_eq!(narrow.margin, (0, 0, 0, 0));
+        assert_eq!((narrow.surface_height, narrow.exclusive_zone), (26, 22));
+        assert_eq!(Placement::for_output(BarStyle::Tab, 22, Some(200)).margin, (0, 0, 0, 0));
+        for style in BarStyle::ALL.into_iter().filter(|s| *s != BarStyle::Tab) {
+            assert_eq!(Placement::for_output(style, 22, Some(300)), Placement::for_style(style, 22), "{style:?} ignores the width");
+        }
     }
 }

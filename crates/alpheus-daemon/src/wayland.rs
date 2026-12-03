@@ -741,7 +741,7 @@ impl App {
         let name = info.as_ref().and_then(|i| i.name.clone()).unwrap_or_default();
         let scale = info.map(|i| i.scale_factor).unwrap_or(1);
         // The bar's style: set from theme.toml at startup and on reload.
-        let placement = Placement::for_style(self.bar.style, self.bar.config.height);
+        let placement = self.bar_placement(&output);
         let surface = self.compositor.create_surface(qh);
         let layer = self.layers.create_layer_surface(qh, surface, Layer::Top, Some("alpheus-bar"), Some(&output));
         layer.set_anchor(Anchor::TOP | Anchor::LEFT | Anchor::RIGHT);
@@ -1134,6 +1134,11 @@ impl OutputHandler for App {
             self.surfaces[i].last = None;
             self.draw(i);
             self.hover_module_moved();
+        }
+        // The output's size may have arrived or changed: `tab`'s inset depends on it (a no-op
+        // for a bar already placed right).
+        if self.surfaces.iter().any(|s| s.output == output && s.placement != self.bar_placement(&output)) {
+            self.apply_bar_placement();
         }
     }
 

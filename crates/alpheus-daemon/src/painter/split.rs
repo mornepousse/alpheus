@@ -1,4 +1,4 @@
-//! The split shapes' silhouettes: `float-islands` and `wings` (and the notch's side bands).
+//! The split shapes' silhouettes: `float-islands`, `wings` and `tab` (and the notch's side bands).
 //!
 //! These bars are drawn as `floating` is (one band on `bar_bg`, pills blocks inside it, the shadow
 //! below), then cut into bands: the columns between the bands are made transparent, each band's
@@ -43,8 +43,12 @@ impl Band {
 ///   round;
 /// - `wings`: each side reaches the screen's edge, square there and at the top, its inner bottom
 ///   corner rounded;
+/// - `tab`: one band over the whole surface, its top corners square, its bottom ones rounded.
 pub(crate) fn bands(shape: Shape, groups: &[Group], split: u16) -> [Option<Band>; 2] {
     let (Some(first), Some(last)) = (groups.first(), groups.last()) else { return [None, None] };
+    if shape == Shape::Tab {
+        return [Some(Band { start: None, end: None, round: [false, false, true, true] }), None];
+    }
     let wings = shape == Shape::Wings;
     let left = groups.iter().take_while(|g| g.start < split).last();
     let right = groups.iter().find(|g| g.start >= split);
