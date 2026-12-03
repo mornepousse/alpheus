@@ -1,5 +1,6 @@
-//! What a lock surface shows (spec § 2), painted into an ARGB8888 buffer: the clock and date on bar_bg
-//! (every output), the field and Caps Lock under them (the active one).
+//! What the lock shows (spec § 2), painted into an ARGB8888 buffer: the clock and date on bar_bg
+//! (every output), the field and Caps Lock under them (the active one), all in one small content box
+//! whose size depends on the fonts and the scale only, never on the output's.
 
 use crate::field::{FIELD_CELLS, Show, Tone};
 use crate::layout::{self, CAPS_TEXT, DATE_CELLS, Stack, centred};

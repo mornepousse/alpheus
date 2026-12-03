@@ -366,3 +366,38 @@ fn the_content_takes_no_pointer() {
     let bitten = "let (sub, surface) = create_subsurface(); sub.set_desync(); Some(Content { surface })";
     assert!(!content_takes_no_pointer(bitten), "a content surface without the region is caught");
 }
+
+/// The `create_buffer(` calls of `prod` whose size may come from the output: each call's size
+/// arguments, unless they are the 1x1 pixel's, the content box's, or (alone) the whole-output
+/// fallback's `fn paint_whole_output`.
+fn buffers_sized_from_the_output(prod: &str) -> Vec<String> {
+    let mut bad = Vec::new();
+    for (at, _) in prod.match_indices("create_buffer(") {
+        let args = prod[at + "create_buffer(".len()..].split(", wl_shm").next().unwrap_or("");
+        let head = &prod[..at];
+        let fn_name = head.rfind("fn ").map(|f| head[f + 3..].split('(').next().unwrap_or("")).unwrap_or("");
+        let ok = args.starts_with("1, 1, ")
+            || args.starts_with("want.0 as i32, want.1 as i32")
+            || (fn_name == "paint_whole_output" && args.starts_with("pw as i32, ph as i32"));
+        if !ok {
+            bad.push(format!("{fn_name}: {args}"));
+        }
+    }
+    bad
+}
+
+/// The background is one pixel a viewport stretches and the text a box of its own size: a buffer
+/// sized from the output (the 2026-10-09 lock's, 3.5 MB at 1280x720) only exists in the no-viewporter
+/// fallback.
+#[test]
+fn no_buffer_is_sized_from_the_output() {
+    let text = sources().into_iter().find(|(n, _)| n == "session.rs").unwrap().1;
+    let prod = code("session.rs", &text);
+    assert!(prod.contains("create_buffer("), "the scanner finds the buffers");
+    let bad = buffers_sized_from_the_output(prod);
+    assert!(bad.is_empty(), "a buffer sized from the output: {bad:?}");
+    let old = "fn paint_content(&mut self) { pool.create_buffer(pw as i32, ph as i32, pw as i32 * 4, wl_shm::Format::Argb8888) }";
+    assert_eq!(buffers_sized_from_the_output(old).len(), 1, "the old whole-output call is caught outside the fallback");
+    let moved = "fn paint_whole_output(&mut self) { pool.create_buffer(pw as i32, ph as i32, pw as i32 * 4, wl_shm::Format::Argb8888) }\nfn another(&mut self) { pool.create_buffer(w as i32, h as i32, w as i32 * 4, wl_shm::Format::Argb8888) }";
+    assert_eq!(buffers_sized_from_the_output(moved).len(), 1, "only the fallback is allowed its own size");
+}
