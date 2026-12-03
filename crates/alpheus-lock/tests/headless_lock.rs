@@ -621,3 +621,13 @@ fn kill_child_refuses_a_process_of_another_parent() {
     assert!(refused.is_err(), "the helper panicked");
     assert!(alive, "and signalled nothing");
 }
+
+/// The log read right after `exit` holds the process's last lines: a grandchild keeping the pipe
+/// open for a moment stands for the reader thread lagging behind a process that already exited.
+#[test]
+fn exit_returns_once_the_last_lines_are_in_the_log() {
+    let child = Command::new("sh").args(["-c", "(sleep 0.3; echo last >&2) & exit 0"]).stderr(Stdio::piped()).spawn().unwrap();
+    let mut l = Locker::from_child(child);
+    assert_eq!(l.exit(Duration::from_secs(3)), Some(0));
+    assert_eq!(l.log(), ["last"]);
+}

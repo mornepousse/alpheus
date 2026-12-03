@@ -12,6 +12,7 @@ use alpheus_common::theme::Rgb;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use std::{env, fs, thread};
@@ -21,6 +22,8 @@ pub const DELAY: Duration = Duration::from_secs(10);
 pub struct Locker {
     child: Child,
     log: Arc<Mutex<Vec<String>>>,
+    /// Set by the reader thread at the end of the stream: an exit is only final once the log is read.
+    drained: Arc<AtomicBool>,
 }
 
 #[derive(Default)]
@@ -73,16 +76,24 @@ pub fn start_locker_with(sway: &Sway, o: &LockerOptions) -> Locker {
     if o.dumpable {
         command.env("ALPHEUS_LOCK_FAKE_DUMPABLE", "1");
     }
-    let mut child = command.spawn().unwrap();
-    let log = Arc::new(Mutex::new(Vec::new()));
-    let sink = log.clone();
-    let err = child.stderr.take().unwrap();
-    thread::spawn(move || {
-        for l in BufReader::new(err).lines().map_while(Result::ok) {
-            sink.lock().unwrap().push(l);
-        }
-    });
-    Locker { child, log }
+    Locker::from_child(command.spawn().unwrap())
+}
+
+impl Locker {
+    /// Wraps a child whose stderr is piped: a thread reads it line by line into the log.
+    pub fn from_child(mut child: Child) -> Locker {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let drained = Arc::new(AtomicBool::new(false));
+        let (sink, done) = (log.clone(), drained.clone());
+        let err = child.stderr.take().unwrap();
+        thread::spawn(move || {
+            for l in BufReader::new(err).lines().map_while(Result::ok) {
+                sink.lock().unwrap().push(l);
+            }
+            done.store(true, Ordering::Release);
+        });
+        Locker { child, log, drained }
+    }
 }
 
 impl Locker {
@@ -118,6 +129,12 @@ impl Locker {
         let t = Instant::now();
         while t.elapsed() < timeout {
             if let Some(s) = self.child.try_wait().unwrap() {
+                // The process is gone, its last lines may still sit in the pipe: wait for the
+                // reader (bounded: a child it left behind can hold the pipe open).
+                let t = Instant::now();
+                while !self.drained.load(Ordering::Acquire) && t.elapsed() < Duration::from_secs(1) {
+                    thread::sleep(Duration::from_millis(5));
+                }
                 return s.code();
             }
             thread::sleep(Duration::from_millis(20));
