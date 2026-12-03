@@ -95,3 +95,15 @@ fn probe_with_nothing_is_empty() {
 fn probe_help(present: &[&str]) -> HelperPaths {
     probe_helper(|p| present.iter().any(|s| Path::new(s) == p))
 }
+
+#[test]
+fn too_many_identities_is_refused() {
+    let mut bytes = b"AP1".to_vec();
+    for s in ["c", "m"] {
+        bytes.extend_from_slice(&1u32.to_le_bytes());
+        bytes.extend_from_slice(s.as_bytes());
+    }
+    bytes.extend_from_slice(&[0, 0]);
+    bytes.extend_from_slice(&65u32.to_le_bytes());
+    assert_eq!(decode(&bytes).err(), Some(DecodeError::TooLong));
+}
