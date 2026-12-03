@@ -89,6 +89,25 @@ fn killing_the_locker_leaves_sway_locked() {
 
 #[test]
 #[ignore = "headless sway and grim (nix develop, --features fake-auth)"]
+fn a_resized_output_stays_covered() {
+    let sway = Sway::start_logged("lock-resize", 1);
+    let l = start_locker(&sway);
+    assert!(l.wait_for("session locked", DELAY), "{:?}", l.log());
+    assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(10, 10) == Some(bar_bg())), "not covered at first: {:?} {}", l.log(), sway.log());
+    // A new mode: a new configure, the background follows at once and the content is recentred.
+    sway.command("output HEADLESS-1 mode 1024x600");
+    // Everything but the centre (where the content is) is bar_bg: the corners and the edges' middles.
+    let covered = |s: &Ppm| {
+        s.width == 1024
+            && s.height == 600
+            && (0..600).all(|y| (0..1024).all(|x| (200..824).contains(&x) && (100..500).contains(&y) || s.at(x, y) == Some(bar_bg())))
+    };
+    assert!(sway.wait_for_screen("HEADLESS-1", covered), "the resized output is not covered in bar_bg: {:?}", l.log());
+    assert!(l.alive());
+}
+
+#[test]
+#[ignore = "headless sway and grim (nix develop, --features fake-auth)"]
 fn an_output_plugged_in_while_locked_is_covered_at_once() {
     let sway = Sway::start_logged("lock-hotplug", 1);
     let l = start_locker(&sway);

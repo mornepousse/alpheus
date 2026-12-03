@@ -204,4 +204,7 @@ impl ProvidesRegistryState for App {
 }
 
 delegate_dispatch2!(App);
+// Neither the viewporter nor a viewport has events.
+delegate_noop!(App: ignore WpViewporter);
+delegate_noop!(App: ignore WpViewport);
 delegate_registry!(App);

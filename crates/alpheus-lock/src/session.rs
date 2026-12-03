@@ -3,7 +3,9 @@
 //! - one lock surface per output, created as each output is announced (the compositor sends
 //!   `locked` once the outputs show one; sway even says it before the client knows its outputs) and
 //!   at once for an output plugged in later;
-//! - full-size shm buffers, at most two per surface, from one pool per surface (plan Decision 13).
+//! - a background of one 1x1 shm buffer, shared by every surface and stretched to the output by a
+//!   `wp_viewport` (without `wp_viewporter`: one whole-output buffer per output, at most two, from one
+//!   pool per surface, plan Decision 13).
 //!
 //! Nothing here unlocks but `auth_answer` (a guardrail counts it). A panic, an error, a signal, the
 //! connection dying or the compositor ending the lock all leave the session locked.
@@ -14,9 +16,10 @@ use crate::field::{Action, Field};
 use crate::layout;
 use crate::log::write as log;
 use crate::minute::{MinuteTimer, Tick};
-use crate::screen::{Painter, View, blit, fill_rows};
+use crate::screen::{Painter, fill_rows};
 use crate::secret::wipe_bytes;
 use crate::wire::{Decoder, Verdict};
+use alpheus_common::theme::Rgb;
 use alpheus_daemon::clock::{self, LocalTime};
 use alpheus_daemon::deadline::DeadlineTimer;
 use alpheus_daemon::keys::{Key, Mods, translate};
@@ -26,9 +29,12 @@ use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction, RegistrationToken};
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
+use smithay_client_toolkit::reexports::client::delegate_noop;
 use smithay_client_toolkit::reexports::client::globals::{GlobalList, registry_queue_init};
 use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_output, wl_seat, wl_shm, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
+use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewport::WpViewport;
+use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
 use smithay_client_toolkit::registry::{ProvidesRegistryState, RegistryState};
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers, RawModifiers};
 use smithay_client_toolkit::seat::{Capability, SeatHandler, SeatState};
@@ -37,6 +43,7 @@ use smithay_client_toolkit::session_lock::{
 };
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use smithay_client_toolkit::shm::{Shm, ShmHandler};
+use smithay_client_toolkit::subcompositor::SubcompositorState;
 use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
 use std::io::{ErrorKind, Read};
 use std::os::unix::net::UnixStream;
@@ -79,6 +86,32 @@ pub fn plan_buffer(buffers: &[((u32, u32), bool)], want: (u32, u32)) -> BufferPl
     if buffers.len() < MAX_BUFFERS { BufferPlan::Add } else { BufferPlan::Wait }
 }
 
+/// How the background is made (decided once from the globals the compositor offers).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Background {
+    /// One 1x1 bar_bg buffer per lock surface, stretched by a viewport. `content`: the
+    /// subcompositor is there too, so a subsurface can carry the clock.
+    Stretched { content: bool },
+    /// One whole-output bar_bg buffer per output and no text: a lock that does not lock is worse
+    /// than a heavy one (owner, 2026-12-03).
+    WholeOutput,
+}
+
+pub fn background_plan(viewporter: bool, subcompositor: bool) -> Background {
+    if viewporter { Background::Stretched { content: subcompositor } } else { Background::WholeOutput }
+}
+
+impl Background {
+    /// The fixed log line for a missing global, if one is.
+    pub fn notice(self) -> Option<&'static str> {
+        match self {
+            Background::Stretched { content: true } => None,
+            Background::Stretched { content: false } => Some("wl_subcompositor missing: no clock"),
+            Background::WholeOutput => Some("wp_viewporter missing: a full-size background"),
+        }
+    }
+}
+
 /// What one byte from the child gives: its verdict once whole, and whether the child spoke garbage
 /// (its decoder is poisoned, nothing more can be trusted from it): the session then drops it.
 fn feed(decoder: &mut Decoder, byte: u8) -> (Option<Verdict>, bool) {
@@ -116,22 +149,46 @@ struct Painted {
     buffer: Buffer,
     /// Physical px.
     size: (u32, u32),
-    /// The surface generation this buffer last got a full paint for (`LockSurface::generation`).
-    generation: u64,
+}
+
+/// A 4-byte pool holding one opaque `rgb` pixel.
+fn make_pixel(shm: &Shm, rgb: Rgb) -> Result<Pixel, String> {
+    let mut pool = SlotPool::new(4, shm).map_err(|e| e.to_string())?;
+    let (buffer, canvas) = pool.create_buffer(1, 1, 4, wl_shm::Format::Argb8888).map_err(|e| e.to_string())?;
+    let Rgb(r, g, b) = rgb;
+    // The slot is rounded up past the 4 bytes of the pixel.
+    canvas.get_mut(..4).ok_or("the slot is shorter than a pixel")?.copy_from_slice(&[b, g, r, 0xff]);
+    Ok(Pixel { _pool: pool, buffer })
 }
 
 struct LockSurface {
     output: wl_output::WlOutput,
     name: String,
     lock_surface: SessionLockSurface,
+    /// Some when the background is stretched; destroyed before the surface (`Drop`).
+    viewport: Option<WpViewport>,
+    /// The shared 1x1 buffer is attached (once per surface).
+    attached: bool,
+    /// The whole-output fallback's buffers only.
     pool: Option<SlotPool>,
     buffers: Vec<Painted>,
     /// Logical size of the last configure; (0, 0) before the first: nothing is committed until then.
     size: (u32, u32),
     scale: i32,
-    /// Bumped when the whole surface must be painted again (the minute, a configure, a scale, the
-    /// field moving): a buffer from an older generation gets a full paint, never a field-only one.
-    generation: u64,
+}
+
+impl Drop for LockSurface {
+    fn drop(&mut self) {
+        if let Some(viewport) = self.viewport.take() {
+            viewport.destroy();
+        }
+    }
+}
+
+/// The one 1x1 bar_bg buffer every lock surface shows, from its own 4-byte pool.
+struct Pixel {
+    _pool: SlotPool,
+    buffer: Buffer,
 }
 
 pub struct App {
@@ -140,6 +197,13 @@ pub struct App {
     outputs: OutputState,
     compositor: CompositorState,
     shm: Shm,
+    viewporter: Option<WpViewporter>,
+    /// Bound for the content subsurface.
+    #[allow(dead_code)]
+    subcompositor: Option<SubcompositorState>,
+    background: Background,
+    /// Made at the first stretched paint.
+    pixel: Option<Pixel>,
     conn: Connection,
     seats: SeatState,
     seat: Option<wl_seat::WlSeat>,
@@ -239,6 +303,12 @@ impl App {
     ) -> Result<App, String> {
         let compositor = CompositorState::bind(globals, qh).map_err(|e| format!("wl_compositor: {e}"))?;
         let shm = Shm::bind(globals, qh).map_err(|e| format!("wl_shm: {e}"))?;
+        let viewporter = globals.bind::<WpViewporter, _, _>(qh, 1..=1, ()).ok();
+        let subcompositor = SubcompositorState::bind(compositor.wl_compositor().clone(), globals, qh).ok();
+        let background = background_plan(viewporter.is_some(), subcompositor.is_some());
+        if let Some(line) = background.notice() {
+            log(line);
+        }
         let lock_state = SessionLockState::new(globals, qh);
         let lock = lock_state.lock(qh).map_err(|e| format!("the compositor offers no ext-session-lock-v1: {e}"))?;
         Ok(App {
@@ -247,6 +317,10 @@ impl App {
             outputs: OutputState::new(globals, qh),
             compositor,
             shm,
+            viewporter,
+            subcompositor,
+            background,
+            pixel: None,
             conn,
             seats: SeatState::new(globals, qh),
             seat: None,
@@ -284,8 +358,22 @@ impl App {
         let name = info.as_ref().and_then(|i| i.name.clone()).unwrap_or_else(|| format!("output {}", output.id().protocol_id()));
         let scale = info.as_ref().map_or(1, |i| i.scale_factor.max(1));
         let lock_surface = lock.create_lock_surface(self.compositor.create_surface(qh), &output, qh);
+        let viewport = match self.background {
+            Background::Stretched { .. } => self.viewporter.as_ref().map(|v| v.get_viewport(lock_surface.wl_surface(), qh, ())),
+            Background::WholeOutput => None,
+        };
         log(&format!("covering {name}"));
-        self.surfaces.push(LockSurface { output, name, lock_surface, pool: None, buffers: Vec::new(), size: (0, 0), scale, generation: 0 });
+        self.surfaces.push(LockSurface {
+            output,
+            name,
+            lock_surface,
+            viewport,
+            attached: false,
+            pool: None,
+            buffers: Vec::new(),
+            size: (0, 0),
+            scale,
+        });
     }
 
     fn surface_of(&self, wl: &wl_surface::WlSurface) -> Option<usize> {
@@ -298,11 +386,49 @@ impl App {
         layout::active(focused, self.surfaces.len())
     }
 
-    /// Paints surface `i`: everything, or (`partial`) the field's rows only, into a buffer already
-    /// showing this generation; any other buffer gets everything.
-    fn paint(&mut self, i: usize, partial: bool) {
-        let active = self.active();
-        let App { surfaces, shm, painter, time, date, field, caps, .. } = self;
+    /// Shows surface `i`'s background: the shared pixel stretched to the output, or (no viewporter)
+    /// a whole-output buffer.
+    fn paint(&mut self, i: usize) {
+        match self.background {
+            Background::Stretched { .. } => self.stretch(i),
+            Background::WholeOutput => self.paint_whole_output(i),
+        }
+    }
+
+    /// The shared 1x1 buffer on surface `i`, its viewport at the output's size: a new configure
+    /// (a new mode) stretches it again at once.
+    fn stretch(&mut self, i: usize) {
+        let App { surfaces, shm, painter, pixel, .. } = self;
+        let Some(s) = surfaces.get_mut(i) else { return };
+        let (w, h) = s.size;
+        let Some(viewport) = s.viewport.as_ref() else { return };
+        if w == 0 || h == 0 {
+            return; // before the first configure: never commit (commit_before_first_ack)
+        }
+        if pixel.is_none() {
+            match make_pixel(shm, painter.bar_bg()) {
+                Ok(p) => *pixel = Some(p),
+                Err(err) => {
+                    log(&format!("{}: no background buffer: {err}", s.name));
+                    return;
+                }
+            }
+        }
+        let Some(pixel) = pixel.as_ref() else { return };
+        viewport.set_destination(w as i32, h as i32);
+        let surface = s.lock_surface.wl_surface();
+        if !s.attached {
+            surface.attach(Some(pixel.buffer.wl_buffer()), 0, 0);
+            surface.damage_buffer(0, 0, 1, 1);
+            s.attached = true;
+        }
+        surface.commit();
+    }
+
+    /// Without `wp_viewporter`: one bar_bg buffer the size of the output (physical px), at most
+    /// `MAX_BUFFERS` from one pool. The only place a buffer is sized from the output.
+    fn paint_whole_output(&mut self, i: usize) {
+        let App { surfaces, shm, painter, .. } = self;
         let Some(s) = surfaces.get_mut(i) else { return };
         let (w, h) = s.size;
         if w == 0 || h == 0 {
@@ -321,7 +447,7 @@ impl App {
                 }
             },
         };
-        // At most MAX_BUFFERS of them: no allocation for a keystroke.
+        // At most MAX_BUFFERS of them.
         let mut states = [((0, 0), false); MAX_BUFFERS];
         for (slot, b) in states.iter_mut().zip(&s.buffers) {
             *slot = (b.size, b.buffer.slot().has_active_buffers());
@@ -334,7 +460,7 @@ impl App {
                     s.buffers.clear();
                 }
                 match pool.create_buffer(pw as i32, ph as i32, pw as i32 * 4, wl_shm::Format::Argb8888) {
-                    Ok((buffer, _)) => s.buffers.push(Painted { buffer, size: (pw, ph), generation: u64::MAX }),
+                    Ok((buffer, _)) => s.buffers.push(Painted { buffer, size: (pw, ph) }),
                     Err(err) => {
                         log(&format!("{}: no buffer {pw}x{ph}: {err}", s.name));
                         return;
@@ -343,47 +469,26 @@ impl App {
                 s.buffers.len() - 1
             }
         };
-        let generation = s.generation;
         let Some(painted) = s.buffers.get_mut(index) else { return };
-        let full = !partial || painted.generation != generation;
         let Some(px) = painted.buffer.canvas(pool) else {
             log(&format!("{}: buffer unexpectedly busy", s.name));
             return;
         };
-        let on_field = Some(i) == active;
-        let view = View {
-            time: time.as_str(),
-            date: date.as_str(),
-            field: on_field.then(|| field.show()),
-            caps: *caps,
-            detail: if on_field { field.detail() } else { None },
-        };
-        let _ = full;
         fill_rows(px, pw, 0, ph, painter.bar_bg());
-        if let Some((cw, ch)) = painter.content_size(e) {
-            let mut scratch = vec![0u8; cw as usize * ch as usize * 4];
-            painter.content(&mut scratch, cw, ch, e, &view);
-            blit(px, pw, ph, &scratch, cw, ch, layout::centred(pw, cw), layout::centred(ph, ch));
-        }
-        let (y0, y1) = (0, ph);
-        painted.generation = generation;
         let surface = s.lock_surface.wl_surface();
         surface.set_buffer_scale(e);
-        surface.damage_buffer(0, y0 as i32, pw as i32, y1.saturating_sub(y0) as i32);
+        surface.damage_buffer(0, 0, pw as i32, ph as i32);
         if painted.buffer.attach_to(surface).is_err() {
             return;
         }
         surface.commit();
     }
 
-    /// Everything again on surface `i` (a new generation).
+    /// Everything again on surface `i`.
     fn refresh(&mut self, i: usize) {
         // Every full paint shows the time as it is now (a configure racing the minute, a resume).
         self.clock_now();
-        if let Some(s) = self.surfaces.get_mut(i) {
-            s.generation = s.generation.wrapping_add(1);
-        }
-        self.paint(i, false);
+        self.paint(i);
     }
 
     fn clock_now(&mut self) {
@@ -561,11 +666,7 @@ impl App {
     }
 
     /// The active output's field band.
-    fn repaint_field(&mut self) {
-        if let Some(i) = self.active() {
-            self.paint(i, true);
-        }
-    }
+    fn repaint_field(&mut self) {}
 
     /// Arms the one timer at the earlier of the message's end and the check's deadline.
     fn deadline_sync(&mut self) {
@@ -690,6 +791,18 @@ mod tests {
             assert_eq!(kept, kind == ErrorKind::InvalidInput);
             assert!(f.secret().is_empty(), "{kind}: the attempt is wiped");
         }
+    }
+
+    #[test]
+    fn the_background_follows_the_globals_on_offer() {
+        assert_eq!(background_plan(true, true), Background::Stretched { content: true });
+        assert_eq!(background_plan(true, false), Background::Stretched { content: false });
+        // Without the viewporter the lock is a whole-output buffer per output, and it still locks.
+        assert_eq!(background_plan(false, true), Background::WholeOutput);
+        assert_eq!(background_plan(false, false), Background::WholeOutput);
+        assert_eq!(background_plan(true, true).notice(), None);
+        assert_eq!(background_plan(true, false).notice(), Some("wl_subcompositor missing: no clock"));
+        assert_eq!(background_plan(false, true).notice(), Some("wp_viewporter missing: a full-size background"));
     }
 
     #[test]
