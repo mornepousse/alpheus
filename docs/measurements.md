@@ -1219,8 +1219,49 @@ emoji search comes nearest after it (13.4 ms). Totals: the budgets are read on p
 X230t's totals are about three to four times theirs (its twenty notifications, 33 ms, are over the
 28 ms pc-simu budget, as expected). Each budget's comment carries the X230t's median.
 
-pc-simu figures are from before this change (Lot 5, 2026-12-02); a rerun of both suites there with
-the factor 3 is still due, and the Super+X reopen (4.5-5.4 ms there) sits at the new line.
+pc-simu figures are from before this change (Lot 5, 2026-12-02); pc-simu was unreachable when the
+factor was set, so the rerun with the factor 3 was made on the P16 instead (below), and a rerun on
+pc-simu is still due before the budgets are read again.
+
+### The factor 3 on the P16 (2026-12-03)
+
+Both CPU suites on `a27d60d2`, release, on the P16 (i7-12850HX, 24 threads), isolated harness,
+`flock -o` of the memory lock, `nice -n 19`; another worktree's headless tests ran on the same
+machine at the same time. Six runs of the daemon suite: five passed, one failed once on the Super+X
+reopen (burst 5.1 ms), which then passed three times alone with `--exact` (3.6-4.8 ms), so no
+regression by the rerun rule. The control center's suite passed six times. Burst and total from
+the three runs with output shown, median then range, in ms.
+
+| Gesture | P16 burst | P16 total |
+|---|---|---|
+| Daemon start, 3 outputs | 2.9 (2.7-2.9) | 5.0 (4.8-5.0) |
+| Theme change, 3 outputs | 0.0 | 0.3 (0.2-0.4) |
+| Launcher: open 2,000 lines | 2.3 (2.2-3.0) | 3.0 (2.8-3.1) |
+| Launcher: typing `entry-1999` | 3.8 (3.7-4.1) | 9.7 (8.4-9.8) |
+| `alpheus-launch --dmenu` client | 0.8 (0.6-0.8) | 0.9 (0.9-1.2) |
+| Launcher: `:smile` emoji typing | 2.8 (2.6-3.8) | 8.6 (6.5-8.8) |
+| Volume key held, daemon | 0.6 (0.0-0.7) | 6.4 (5.5-7.1) |
+| Volume key held, fake `pw-dump` | 0.0 | 0.4 (0.3-0.5) |
+| Output plugged | 0.0 (0.0-0.9) | 0.7 (0.7-1.7) |
+| Output unplugged | 0.0 | 0.4 (0.3-0.6) |
+| Twenty notifications | 0.9 (0.9-1.0) | 7.9 (7.2-10.0) |
+| Quick panel open | 1.5 (0.7-1.7) | 2.1 (1.8-2.2) |
+| Wi-Fi detail, 40 access points | 1.3 (0.6-1.9) | 3.8 (3.2-5.3) |
+| Super+X panel open | 3.5 (3.0-5.5) | 12.4 (11.8-13.1) |
+| Super+X panel reopen | 3.7 (2.6-4.6) | 11.6 (10.7-13.2) |
+| Wallpaper change, fake setter | 0.0 | 0.6 (0.5-0.9) |
+| Control center TUI, first frame | 0.8 (0.0-1.9) | 2.8 (2.4-3.2) |
+| Control center TUI, Tab walk | 0.0 (0.0-0.6) | 8.4 (7.7-8.6) |
+
+Every median burst is under the 5 ms line. The Super+X first open crossed it once (5.5 ms), under
+its `KNOWN_SPIKES` ceiling; the reopen is the gesture nearest the line, as on pc-simu.
+
+The memory suite on the same machine, three runs: `launcher_calc_pss_open_and_closed` and
+`launcher_prefixes_pss_open_and_closed` (open costs 1.9-2.2 MB against 1.5 MB) and
+`resources_pss_default_and_every_item` (growth 76-222 KB) failed in every run, and fail the same way
+on the branch's base `a3a15b39` built in its own target directory (2.0-2.2 MB, 80-132 KB, three
+runs alone with `--exact`): a property of this machine, not of the branch. Three other tests
+failed in one run each and passed in the other two; the remaining 108 passed in all three.
 
 ### CPU budgets (2026-12-01)
 
