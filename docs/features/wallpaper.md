@@ -47,8 +47,10 @@ itself, from the compositor's autostart, has two background layers: remove that 
   became stale (a newer set, an output that changed size) is dropped.
 - Nothing is kept after the commit: no decoded image, no scaled pixels, no thread, no timer.
 - Limits, before any allocation: header at most 16384 x 16384, decoded image at most 64 MB. A
-  progressive JPEG also holds full-resolution coefficients: at most 32 MB of them (about 3,000 x
-  1,800 in three components), refused as too large above. Grey, grey with alpha, palette, 16-bit and
+  progressive JPEG also holds full-resolution coefficients: at most 32 MB of them, counted from the
+  frame header's sampling factors (a 4:2:0 file up to about 4,500 x 2,500, so a 3840 x 2160
+  wallpaper passes; a 4:4:4 one only up to about 3,000 x 1,800), refused as too large above. A
+  header that cannot be read is counted at full size. Grey, grey with alpha, palette, 16-bit and
   RGBA PNGs and CMYK JPEGs decode; alpha is blended over `color`. A JPEG is decoded at the smallest
   scale (1/8, 1/4, 1/2, 1) that still covers the largest output.
 - `jpeg-decoder` starts a short detached thread per component of an image above 128 x 128, with no

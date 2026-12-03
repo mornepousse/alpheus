@@ -2538,7 +2538,7 @@ last lot); otherwise it is dropped.
 
 Two decisions of the owner, 2026-12-03, bound the decoders. A progressive JPEG allocates
 full-resolution coefficient planes whatever the scale (up to 1.5 GB for 16384 x 16384), so its
-coefficients are held to a 32 MB budget computed from the header (`MAX_COEFFICIENTS`), refused
+coefficients are held to a 32 MB budget computed from the header, chroma at its subsampled size (`MAX_COEFFICIENTS`), refused
 `TooLarge` above; a baseline JPEG peaks at about twice its decoded size. And `jpeg-decoder` starts
 one short detached thread per component of an image above 128 x 128, with no public switch: accepted
 on the condition that the memory suite measures what ten JPEG sets leave behind

@@ -777,8 +777,8 @@ A link in the folder may point to a file elsewhere: it is listed like the others
 drawn. A name holding a control or invisible formatting character (a right-to-left override, for
 example) is not listed. File names, the folder and the commands are never logged. An image larger than
 16384 x 16384 pixels or 64 MB decoded is refused, and so is a progressive JPEG whose coefficients
-would pass 32 MB (about 3,000 x 1,800 pixels in three components): the previous wallpaper or the
-colour stays.
+would pass 32 MB (counted with the file's chroma subsampling: 3840 x 2160 passes in 4:2:0, not in
+4:4:4): the previous wallpaper or the colour stays.
 
 ```toml
 [wallpaper]

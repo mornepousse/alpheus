@@ -196,10 +196,15 @@ fn claiming(bytes: &[u8], size: Size) -> Vec<u8> {
 }
 
 fn jpeg_bytes(dir: &Path, name: &str, size: Size, progressive: bool) -> Vec<u8> {
+    jpeg_sampled(dir, name, size, progressive, jpeg_encoder::SamplingFactor::F_1_1)
+}
+
+fn jpeg_sampled(dir: &Path, name: &str, size: Size, progressive: bool, sampling: jpeg_encoder::SamplingFactor) -> Vec<u8> {
     let data: Vec<u8> = (0..size.0 * size.1).flat_map(|_| [30, 120, 200]).collect();
     let path = dir.join(name);
     let mut e = jpeg_encoder::Encoder::new_file(&path, 90).unwrap();
     e.set_progressive(progressive);
+    e.set_sampling_factor(sampling);
     e.encode(&data, size.0 as u16, size.1 as u16, jpeg_encoder::ColorType::Rgb).unwrap();
     std::fs::read(path).unwrap()
 }
@@ -225,6 +230,86 @@ fn a_progressive_jpeg_is_held_to_the_coefficient_budget() {
     let base = dir.join("base.jpg");
     std::fs::write(&base, claiming(&jpeg_bytes(&dir, "src3.jpg", (64, 64), false), (4000, 4000))).unwrap();
     assert_ne!(decode(&base, &[(32, 32)], 0, &mut |_, _| true), Err(Refused::TooLarge));
+}
+
+#[test]
+fn a_4k_progressive_jpeg_passes_when_its_chroma_is_subsampled() {
+    use jpeg_encoder::SamplingFactor::{F_1_1, F_2_2};
+    let dir = TempDir::new("decode-progressive-4k");
+    let refused_for = |sampling, name: &str| {
+        let path = dir.join(name);
+        std::fs::write(&path, claiming(&jpeg_sampled(&dir, "src.jpg", (64, 64), true, sampling), (3840, 2160))).unwrap();
+        decode(&path, &[(32, 32)], 0, &mut |_, _| true)
+    };
+    // 4:2:0: 24.9 MB of coefficients, under the 32 MiB budget; the file is a stub, so it may
+    // fail later, but not on the budget.
+    assert_ne!(refused_for(F_2_2, "420.jpg"), Err(Refused::TooLarge));
+    // 4:4:4: 49.8 MB.
+    assert_eq!(refused_for(F_1_1, "444.jpg"), Err(Refused::TooLarge));
+}
+
+fn sampling_of(bytes: &[u8]) -> Option<([(u8, u8); 4], usize)> {
+    frame_sampling(&mut std::io::Cursor::new(bytes))
+}
+
+/// SOI, an APPn of `app` bytes, then a SOF2 header with these `(id, hv)` components.
+fn header(app: usize, comps: &[(u8, u8)]) -> Vec<u8> {
+    let mut v = vec![0xff, 0xd8, 0xff, 0xe1];
+    v.extend(((app + 2) as u16).to_be_bytes());
+    v.extend(std::iter::repeat_n(7, app));
+    v.extend([0xff, 0xc2]);
+    v.extend(((8 + 3 * comps.len()) as u16).to_be_bytes());
+    v.extend([8, 0x08, 0x70, 0x0f, 0x00, comps.len() as u8]);
+    for (i, (_, hv)) in comps.iter().enumerate() {
+        v.extend([i as u8 + 1, *hv, 0]);
+    }
+    v
+}
+
+#[test]
+fn the_frame_header_walk_reads_the_sampling_factors() {
+    let (f, n) = sampling_of(&header(40_000, &[(1, 0x22), (2, 0x11), (3, 0x11)])).unwrap();
+    assert_eq!((&f[..n], n), (&[(2, 2), (1, 1), (1, 1)][..], 3));
+    assert_eq!(sampling_of(&header(0, &[(1, 0x21)])).map(|(f, n)| (f[0], n)), Some(((2, 1), 1)));
+}
+
+#[test]
+fn the_frame_header_walk_gives_up_on_anything_odd() {
+    let good = header(10, &[(1, 0x22), (2, 0x11), (3, 0x11)]);
+    for cut in 0..good.len() {
+        assert_eq!(sampling_of(&good[..cut]), None, "truncated at {cut}");
+    }
+    assert_eq!(sampling_of(&[]), None);
+    assert_eq!(sampling_of(&[0x89, b'P', b'N', b'G']), None);
+    assert_eq!(sampling_of(&header(0, &[(1, 0x52), (2, 0x11), (3, 0x11)])), None, "factor 5");
+    assert_eq!(sampling_of(&header(0, &[(1, 0x02), (2, 0x11), (3, 0x11)])), None, "factor 0");
+    // A scan before any frame, a length that does not fit the count, a segment length below 2.
+    assert_eq!(sampling_of(&[0xff, 0xd8, 0xff, 0xda, 0, 2]), None);
+    let mut bad = good.clone();
+    let at = bad.windows(2).position(|w| w == [0xff, 0xc2]).unwrap();
+    bad[at + 3] += 1;
+    assert_eq!(sampling_of(&bad), None);
+    assert_eq!(sampling_of(&[0xff, 0xd8, 0xff, 0xe1, 0, 1, 0, 0]), None);
+    // Too many segments before the frame.
+    let mut many = vec![0xff, 0xd8];
+    for _ in 0..=MAX_SEGMENTS {
+        many.extend([0xff, 0xe1, 0, 2]);
+    }
+    many.extend(&good[good.windows(2).position(|w| w == [0xff, 0xc2]).unwrap()..]);
+    assert_eq!(sampling_of(&many), None);
+}
+
+#[test]
+fn the_coefficient_bytes_follow_the_jpeg_decoder_block_sizes() {
+    let s420 = [(2, 2), (1, 1), (1, 1)];
+    // 4:2:0 4K: (240 * 2) * (135 * 2) + 2 * 240 * 135 = 194_400 blocks of 128 bytes.
+    assert_eq!(coefficient_bytes((3840, 2160), Some(&s420), 3), 194_400 * 128);
+    // MCU padding: 17 x 17 at 4:2:0 is 2 x 2 MCUs: 16 + 4 + 4 blocks.
+    assert_eq!(coefficient_bytes((17, 17), Some(&s420), 3), 24 * 128);
+    // No factors, or a count that is not the channels: full size.
+    assert_eq!(coefficient_bytes((3840, 2160), None, 3), 388_800 * 128);
+    assert_eq!(coefficient_bytes((3840, 2160), Some(&s420[..2]), 3), 388_800 * 128);
+    assert_eq!(coefficient_bytes((8, 8), Some(&[(2, 1)]), 1), 2 * 128);
 }
 
 #[test]

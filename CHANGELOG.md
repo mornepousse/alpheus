@@ -17,7 +17,8 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   nothing is kept after: no resident thread, timer or wake-up. Only `png`, `jpg` and `jpeg` are
   listed (WebP, BMP and GIF are not: a remembered name of those is not drawn, one line says so, the
   name is kept). An image over 16384 x 16384 pixels or 64 MB decoded, or a progressive JPEG whose
-  coefficients pass 32 MB (about 3,000 x 1,800 in three components), is refused and the previous
+  coefficients pass 32 MB (counted with the file's chroma subsampling: 3840 x 2160 passes in 4:2:0,
+  not in 4:4:4), is refused and the previous
   wallpaper or the colour stays. `set` and `restart` are accepted and ignored for one release, one
   log line each naming the key, then refused: remove them, and the line of your session that starts
   swaybg (or wbg, swww), or two background layers stack. Cost, release, 3 runs: anonymous memory at

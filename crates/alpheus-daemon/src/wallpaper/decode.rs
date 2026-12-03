@@ -8,7 +8,7 @@
 //! See: docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md.
 
 use std::fs::File;
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read, Seek};
 use std::path::Path;
 
 /// Physical buffer pixels, width then height.
@@ -241,8 +241,10 @@ fn decode_png(reader: BufReader<File>) -> Result<Image, Refused> {
     Ok(Image { size: (frame.width, frame.height), format, data })
 }
 
-fn decode_jpeg(reader: BufReader<File>, sizes: &[Size]) -> Result<Image, Refused> {
+fn decode_jpeg(mut reader: BufReader<File>, sizes: &[Size]) -> Result<Image, Refused> {
     use jpeg_decoder::PixelFormat;
+    let factors = frame_sampling(&mut reader);
+    reader.rewind().map_err(|_| Refused::Unreadable)?;
     let refused = |e: jpeg_decoder::Error| match e {
         jpeg_decoder::Error::Unsupported(_) => Refused::Unsupported,
         _ => Refused::NotAnImage,
@@ -260,10 +262,10 @@ fn decode_jpeg(reader: BufReader<File>, sizes: &[Size]) -> Result<Image, Refused
     let source = (u32::from(info.width), u32::from(info.height));
     too_large(source.0, source.1, 1)?;
     if info.coding_process == jpeg_decoder::CodingProcess::DctProgressive {
-        // The sampling factors are not exposed: every component counted at full size, the
-        // conservative bound (8 x 8 blocks, 2 bytes per coefficient).
-        let blocks = u64::from(source.0.div_ceil(8)) * u64::from(source.1.div_ceil(8));
-        if blocks * 64 * 2 * channels > MAX_COEFFICIENTS as u64 {
+        // The planes are sized by each component's sampling factors (read from the frame header);
+        // on any doubt about the header, every component counts at full size.
+        let bytes = coefficient_bytes(source, factors.as_ref().and_then(|(f, n)| f.get(..*n)), channels as usize);
+        if bytes > MAX_COEFFICIENTS as u64 {
             return Err(Refused::TooLarge);
         }
     }
@@ -272,6 +274,90 @@ fn decode_jpeg(reader: BufReader<File>, sizes: &[Size]) -> Result<Image, Refused
     too_large(u32::from(w), u32::from(h), channels)?;
     let data = decoder.decode().map_err(refused)?;
     Ok(Image { size: (u32::from(w), u32::from(h)), format, data })
+}
+
+/// Most segments walked before the frame header: a file with more is counted conservatively.
+const MAX_SEGMENTS: usize = 64;
+
+/// The `(horizontal, vertical)` sampling factors of the components in the first frame header
+/// (SOF0, SOF1 or SOF2) and their count, walking the markers by length. `None` on anything odd:
+/// no SOI, a scan before the frame, a truncated header, a factor outside 1..=4, more than 4
+/// components. The reader is left wherever the walk ended.
+fn frame_sampling<R: Read + Seek>(r: &mut R) -> Option<([(u8, u8); 4], usize)> {
+    let mut two = [0u8; 2];
+    r.read_exact(&mut two).ok()?;
+    if two != [0xff, 0xd8] {
+        return None;
+    }
+    for _ in 0..MAX_SEGMENTS {
+        let mut byte = [0u8; 1];
+        r.read_exact(&mut byte).ok()?;
+        if byte != [0xff] {
+            return None;
+        }
+        // Fill bytes (0xff) may repeat before the marker code.
+        let mut code = 0xff;
+        for _ in 0..MAX_SEGMENTS {
+            if code != 0xff {
+                break;
+            }
+            r.read_exact(&mut byte).ok()?;
+            code = u8::from_be_bytes(byte);
+        }
+        match code {
+            0x00 | 0xff | 0xda => return None,
+            0x01 | 0xd0..=0xd8 => continue,
+            0xc0..=0xc2 => {
+                r.read_exact(&mut two).ok()?;
+                let length = usize::from(u16::from_be_bytes(two));
+                // length, precision, height, width, Nf, then three bytes per component.
+                let mut head = [0u8; 6];
+                r.read_exact(&mut head).ok()?;
+                let count = usize::from(*head.last()?);
+                if !(1..=4).contains(&count) || length != 8 + 3 * count {
+                    return None;
+                }
+                let mut specs = [0u8; 12];
+                let specs = specs.get_mut(..3 * count)?;
+                r.read_exact(specs).ok()?;
+                let mut out = [(0, 0); 4];
+                let (chunks, _) = specs.as_chunks::<3>();
+                for (slot, [_, packed, _]) in out.iter_mut().zip(chunks) {
+                    let packed = *packed;
+                    *slot = (packed >> 4, packed & 15);
+                    if !(1..=4).contains(&slot.0) || !(1..=4).contains(&slot.1) {
+                        return None;
+                    }
+                }
+                return Some((out, count));
+            }
+            _ => {
+                r.read_exact(&mut two).ok()?;
+                let skip = i64::from(u16::from_be_bytes(two)).checked_sub(2).filter(|n| *n >= 0)?;
+                r.seek_relative(skip).ok()?;
+            }
+        }
+    }
+    None
+}
+
+/// Bytes of the coefficient planes jpeg-decoder allocates for a progressive frame of `size`:
+/// per component `ceil(w / (8 Hmax)) * Hi` by `ceil(h / (8 Vmax)) * Vi` blocks (its `block_size`,
+/// MCU padding included) of 64 two-byte coefficients. Without factors (`None`, or a count that
+/// is not `channels`), every component counts at full size.
+fn coefficient_bytes(size: Size, factors: Option<&[(u8, u8)]>, channels: usize) -> u64 {
+    let full = [(1u8, 1u8); 4];
+    let factors = factors.filter(|f| f.len() == channels).or(full.get(..channels.min(4))).unwrap_or(&[]);
+    let hmax = u64::from(factors.iter().map(|f| f.0).max().unwrap_or(1));
+    let vmax = u64::from(factors.iter().map(|f| f.1).max().unwrap_or(1));
+    factors
+        .iter()
+        .map(|&(h, v)| {
+            let across = u64::from(size.0).div_ceil(8 * hmax) * u64::from(h);
+            let down = u64::from(size.1).div_ceil(8 * vmax) * u64::from(v);
+            across * down * 64 * 2
+        })
+        .sum()
 }
 
 /// `TooLarge` when a side exceeds `MAX_SIDE` or `width * height * channels` exceeds `MAX_DECODED`.
