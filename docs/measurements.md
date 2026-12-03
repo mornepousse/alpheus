@@ -345,6 +345,45 @@ tries to open `/var/log/journal/*/system.journal` and reads nothing from it; no 
 state, tool or bus is touched. The test also asserts that every call the tabs made was one a
 fake answers, so a changed argv cannot measure error screens.
 
+### The polkit agent
+
+`alpheus-polkit` (the resident) and `alpheus-polkit-prompt` (started per request, exits when the
+card closes) are measured by `crates/alpheus-daemon/tests/polkit_memory.rs`, release only. The
+resident runs against a private `dbus-daemon` with a fake polkitd (`tests/support/polkit.rs`) and,
+for the request, a fake prompt (`exit 0`); the prompt runs on the isolated headless sway with a fake
+helper script. No real polkitd, helper, password or session is touched.
+
+```sh
+nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test polkit_memory -- --ignored --test-threads=1
+```
+
+Method: `Anonymous:` and `Pss:` of `/proc/<pid>/smaps_rollup`, `Threads:` and the context switches of
+`/proc/<pid>/status`, `utime + stime` of `/proc/<pid>/stat`, all read from the test on the child it
+started. At rest: 1 s after registration, then over 10 s the switches (voluntary plus involuntary)
+and the CPU ticks must not move at all. The prompt's `Pss:` and `VmHWM:` are sampled every 10 ms
+from its spawn until its card has stood for 2 s, then Esc ends it.
+
+2026-12-03, release, the full test run three times (binaries: 816 KB resident, 3.45 MB prompt):
+
+| Measure | Run 1 / 2 / 3 | Bound |
+|---|---|---|
+| Resident at rest, `Anonymous` | 228 / 228 / 228 KB | 2,048 KB |
+| Resident at rest, PSS | 1,071 / 1,121 / 1,130 KB | 5,120 KB |
+| Resident at rest, threads | 1 / 1 / 1 | exactly 1 |
+| Resident, switches and CPU ticks over 10 s | 0 and 0 in every run | no change |
+| Resident, `Anonymous` before / after one answered request | 228 / 228 KB in every run | +64 KB |
+| Prompt, highest PSS while the card is up | 5,014 / 4,771 / 4,680 KB | 10 MB (twice the highest, rounded up) |
+| Prompt, peak resident size (`VmHWM`) | 7,920 / 7,780 / 7,684 KB | 16 MB (twice the highest, rounded up) |
+
+Two more runs of the prompt test alone read 4,767 KB PSS and 7,680 KB peak, both times. Against
+polkit-gnome 0.105 (the figures of the design spec, taken on the X230t about 22 h after login: 7.2 MiB
+anonymous, 17.3 MiB PSS, 6 threads, 71 libraries), the resident holds about 3 % of the anonymous
+memory and 6 to 7 % of the PSS in one thread; those figures come from another machine, so the owner's
+own comparison in his session (design spec, "Acceptance") is the one that decides. The prompt's
+5 MB is paid only while a card is up. The shipped bounds are first bounds: they catch a doubling,
+never a boot's drift. Mutation: an idle thread in the resident's `main` fails
+`resident_at_rest_is_small_and_asleep` on the thread count (2, not 1).
+
 ### Session menu and keybindings
 
 Measured back to back against the branch's start (687fc186, the commit just before the work;
