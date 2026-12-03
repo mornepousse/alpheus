@@ -64,8 +64,10 @@ it, draw one buffer per output size, destroy the decoded image and the buffer af
 ## Constraints
 
 - **Lightness.** Budget against the measurement above: at most +0.5 MB anonymous at rest with a
-  wallpaper shown, 0 wake-ups at rest, the peak while setting at most the decoded image plus one
-  output buffer. The daemon's startup budget (15 MB) still holds with a wallpaper.
+  wallpaper shown, 0 wake-ups at rest, the peak of anonymous memory while setting at most the
+  decoded image plus one frame plus 4 MB. The shm buffer the compositor displays (one frame per
+  distinct physical size, transient, shared by the outputs of that size: every client needs it,
+  swaybg too) is counted separately. The daemon's startup budget (15 MB) still holds with a wallpaper.
 - **Memory return.** The daemon pins glibc's mmap threshold at 128 KiB (`startup.rs`,
   `limit_malloc_arenas`), so every decoded image and buffer is its own mapping, unmapped when freed;
   the prototype's `malloc_trim` is not needed. A memory test proves the return (below).
@@ -128,7 +130,8 @@ Listed extensions: `png jpg jpeg` (owner's decision).
   `jpeg-decoder` at the smallest IDCT scale still covering the largest requested size), and hands
   over one XRGB8888 frame per requested buffer size, scaled with cover-and-crop, bilinear, **one
   at a time** *(writer's call)*: the loop commits and frees a frame before the thread scales the
-  next, so the peak is the decoded image plus one frame in flight, whatever the number of outputs.
+  next, so the peak of anonymous memory is the decoded image plus one frame in flight, whatever the
+  number of outputs; the frame's pixels are freed as soon as they are copied into the shm pool.
   The decoded image is dropped once the last frame is out. Limits before any allocation: header dimensions at most
   16384 x 16384 and the decoded image at most 64 MB *(writer's call)*; a larger, truncated or
   malformed file is `Refused` with a fixed reason word. `png`'s `Limits` and `jpeg-decoder`'s
@@ -161,8 +164,9 @@ Listed extensions: `png jpg jpeg` (owner's decision).
   sizes the outputs need, starts one `alpheus-wallpaper` thread with the path and the sizes, and
   marks a generation number. The thread sends one `Mail::Wallpaper { generation, frame }` per size, then a
   last one with the outcome, on the existing `Mail` channel, and ends. On the loop: a stale generation is dropped (a newer set or a
-  size change came meanwhile); on success, each output's frame is copied into a fresh shm pool,
-  attached, committed, and the pool and frame freed at once (swaybg's order); then `remember`
+  size change came meanwhile); on success, each frame is copied once into a fresh shm pool
+  (one per distinct size), attached to every output of that size, committed, and the pool freed at
+  once (swaybg's order); then `remember`
   writes the name and `then` runs, as today's success path does. On failure: fixed word, nothing
   else changes. A size change or a new output with an image shown starts the same thread for the
   missing sizes only, without `then` and without writing the name. At most one decode thread at a
@@ -215,7 +219,7 @@ without `then` and without writing; one thread at a time, the latest request win
 `then`. Headless: the image is on screen on one and two outputs, a hot-plugged output gets it, a
 resolution change redraws it, a bad file leaves the old wallpaper. Memory: anonymous at rest with a
 wallpaper within +0.5 MB of the same session without; 20 sets in a row, no growth; the peak while
-setting below the decoded image plus one frame plus 4 MB, on one output and on two of different
+setting below the decoded image plus one frame plus 4 MB of anonymous memory (the shm buffer apart), on one output and on two of different
 sizes. CPU (`tests/cpu/`): setting a 4K JPEG
 and PNG, burst on the decode thread only, the bar's thread under `SPIKE`. Back to back against
 swaybg in `outside.rs`: kept as the proof that this is better.
