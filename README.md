@@ -19,8 +19,8 @@ does not need and wakes up for nothing at rest. Mouse and keyboard everywhere.
 A personal project, used daily by its author, who keeps adding to it; expect rough edges outside
 that setup. It works under
 Mango, Sway, Hyprland and niri ([what each compositor gives the bar](docs/compositors.md)).
-It is not packaged for any distribution yet: it builds with Nix or Cargo
-([install](docs/install.md)). Some defaults still call commands alpheus does not ship,
+Each release carries a `.deb`, an `.rpm` and a tarball for x86_64 Linux; it also builds with Nix
+or Cargo ([install](docs/install.md)). Some defaults still call commands alpheus does not ship,
 such as `wm-set` to switch a workspace or `shell-ctl` in the control center; those of the
 bar and the launcher are configurable, and a missing command fails visibly and breaks
 nothing else ([the contract](docs/compositors.md#wm-set)).
@@ -91,8 +91,8 @@ lines are in [`docs/cli.md`](docs/cli.md).
 
 ## Install
 
-Download the x86_64 Linux tarball of a [release](https://github.com/mornepousse/alpheus/releases)
-(with its `SHA256SUMS`: `sha256sum -c SHA256SUMS`), or use Nix, or build from source:
+Download the x86_64 Linux `.deb`, `.rpm` or tarball of a [release](https://github.com/mornepousse/alpheus/releases)
+(with its `SHA256SUMS`: `sha256sum -c --ignore-missing SHA256SUMS`), or use Nix, or build from source:
 
 ```sh
 nix run github:mornepousse/alpheus#alpheus-demon       # straight from GitHub, no clone

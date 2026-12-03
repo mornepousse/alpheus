@@ -102,12 +102,19 @@
 <section id="installation">
 <h2>INSTALLATION</h2>
 <div class="body">
-<p>The x86_64 Linux tarball of a <a href="https://github.com/mornepousse/alpheus/releases">release</a>, checked against its <b>SHA256SUMS</b>:</p>
+<p>The x86_64 Linux <b>.deb</b> or <b>.rpm</b> of a <a href="https://github.com/mornepousse/alpheus/releases">release</a>, checked against its <b>SHA256SUMS</b>. The package manager pulls the libraries the programs link; the tools of optional modules are only suggested:</p>
+<pre><code>v=0.4.1
+base=https://github.com/mornepousse/alpheus/releases/download/v$v
+curl -fLO "$base/SHA256SUMS"
+curl -fLO "$base/alpheus_${v}_amd64.deb"     # or: curl -fLO "$base/alpheus-$v-1.x86_64.rpm"
+sha256sum -c --ignore-missing SHA256SUMS
+sudo apt install "./alpheus_${v}_amd64.deb"  # or: sudo dnf install "./alpheus-$v-1.x86_64.rpm"</code></pre>
+<p>Elsewhere, the tarball:</p>
 <pre><code>v=0.4.1
 base=https://github.com/mornepousse/alpheus/releases/download/v$v
 curl -fLO "$base/alpheus-$v-x86_64-linux.tar.gz"
 curl -fLO "$base/SHA256SUMS"
-sha256sum -c SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS     # must print: alpheus-0.4.1-x86_64-linux.tar.gz: OK
 tar -xzf "alpheus-$v-x86_64-linux.tar.gz"
 install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch</code></pre>
 <p>Or with Nix, or from source:</p>
@@ -176,7 +183,7 @@ alpheus --tab sound          # the control center, on a tab</code></pre>
 <h2>BUGS</h2>
 <div class="body">
 <p>A personal project, used daily by its author, who keeps adding to it; expect rough edges outside that setup.</p>
-<p>It is not packaged for any distribution yet: it builds with Nix or Cargo. Some defaults still call commands alpheus does not ship, such as <b>wm-set</b> to switch a workspace; those of the bar and the launcher are configurable, and a missing command fails visibly and breaks nothing else.</p>
+<p>Each release carries a .deb, an .rpm and a tarball for x86_64 Linux; it also builds with Nix or Cargo. Some defaults still call commands alpheus does not ship, such as <b>wm-set</b> to switch a workspace; those of the bar and the launcher are configurable, and a missing command fails visibly and breaks nothing else.</p>
 <p>Issues: <a href="https://github.com/mornepousse/alpheus/issues">github.com/mornepousse/alpheus/issues</a>.</p>
 </div>
 </section>
