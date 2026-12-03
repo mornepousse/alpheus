@@ -89,7 +89,12 @@ Executors read both, and the first attempt's plan (`git show 794b9d0:docs/plans/
 
 ---
 
-- [ ] **Lot 1 : la porte (copie verbatim, preuve du viewport)**
+- [x] **Lot 1 : la porte (copie verbatim, preuve du viewport)**
+
+  Done 2026-12-03 (2f14878e..ab685edc). Beyond the plan: `session.rs` (912 lines) split under
+  `size_ceiling` right after the copy (78bbb223, code moved only; the copy commit alone is red);
+  the probe takes an opt-in `ALPHEUS_PROBE_WAYLAND_SOCKET` (+ `ALPHEUS_PROBE_OUTPUT`) to target a
+  nested compositor, refusing the live session (ab685edc). Owner's Mango check: pending.
 
 ### Task 1: The first attempt's crate, as it was
 
