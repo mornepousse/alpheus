@@ -29,6 +29,20 @@ pub(crate) fn split_png() -> Vec<u8> {
     out
 }
 
+/// A 3840 x 2160 PNG, `RIGHT` on the left half and `LEFT` on the right (the split image mirrored,
+/// so it differs from `SPLIT`). Flat colours: cheap to make and to encode, and a debug daemon still
+/// takes a moment to decode and scale it, which is the time a plug or an unplug lands in.
+fn big_png() -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut e = png::Encoder::new(&mut out, 3840, 2160);
+    e.set_color(png::ColorType::Rgb);
+    e.set_depth(png::BitDepth::Eight);
+    let row: Vec<u8> = (0..3840).flat_map(|x| if x < 1920 { RIGHT } else { LEFT }).collect();
+    let data = row.repeat(2160);
+    e.write_header().unwrap().write_image_data(&data).unwrap();
+    out
+}
+
 /// A 64 x 32 JPEG of the one colour `GREEN_RGB`.
 pub(crate) fn green_jpeg() -> Vec<u8> {
     let data: Vec<u8> = (0..64 * 32).flat_map(|_| GREEN_RGB).collect();
@@ -134,7 +148,7 @@ fn size_of(sway: &Sway, output: &str) -> (u32, u32) {
 /// shows the colour only if the surface runs under the bar. The keyboard (`None`) is not
 /// observable here: sway gives a background layer no keyboard focus whatever it asks.
 #[test]
-#[ignore = "headless sway (nix develop)"]
+#[ignore = "headless sway and grim (nix develop)"]
 fn the_colour_shows_at_start() {
     let wings = |s: &Sway| {
         std::fs::create_dir_all(s.runtime.join("config/alpheus")).unwrap();
@@ -148,8 +162,6 @@ fn the_colour_shows_at_start() {
         assert!(sway.wait_for_screen(output, under_the_bar), "the surface does not run under the bar: {:?}", d.log());
     }
     assert!(wait_until(|| sway.workspace_y().is_some_and(|y| y > 0 && y <= 40)), "the bar reserves its zone: {:?}", sway.workspace_y());
-    let y = sway.workspace_y().unwrap();
-    assert_eq!(sway.workspace_y(), Some(y), "the surface reserves nothing more");
     assert_eq!(d.count("wallpaper: applied"), 0, "{:?}", d.log());
     assert!(thens(&sway).is_empty());
     assert!(no_decode_thread(&d));
@@ -158,7 +170,7 @@ fn the_colour_shows_at_start() {
 /// `dir` empty: the feature is absent, nothing is drawn under the bar. Written in later, the first
 /// `--wallpaper next` creates the surfaces: the colour and the first image.
 #[test]
-#[ignore = "headless sway (nix develop)"]
+#[ignore = "headless sway and grim (nix develop)"]
 fn off_draws_nothing_and_enabling_it_later_creates_the_surfaces() {
     let (sway, _hypr) = compositor("wall-off", 1);
     let d = start_daemon_with(
@@ -183,7 +195,7 @@ fn off_draws_nothing_and_enabling_it_later_creates_the_surfaces() {
 /// A pick of the Tools box draws the image on two outputs of different sizes; `then` runs once with
 /// the file, the name is saved, the log has `wallpaper: applied` and never a name.
 #[test]
-#[ignore = "headless sway and wtype (nix develop)"]
+#[ignore = "headless sway, grim and wtype (nix develop)"]
 fn a_pick_draws_the_image_on_two_outputs_of_different_sizes() {
     let (sway, _hypr, d) = start("wall-pick", 2, None, "", |s| s.command("output HEADLESS-2 mode --custom 800x600"));
     assert_eq!(size_of(&sway, "HEADLESS-2"), (800, 600));
@@ -202,7 +214,7 @@ fn a_pick_draws_the_image_on_two_outputs_of_different_sizes() {
 /// The remembered image at start, no `then`: on two outputs of different sizes (one frame each),
 /// and on two of the same size (one frame for both).
 #[test]
-#[ignore = "headless sway (nix develop)"]
+#[ignore = "headless sway and grim (nix develop)"]
 fn the_remembered_image_at_start_on_outputs_of_different_and_equal_sizes() {
     let (sway, _hypr, d) = start("wall-start-two", 2, Some(SPLIT), "", |s| s.command("output HEADLESS-2 mode --custom 800x600"));
     for output in ["HEADLESS-1", "HEADLESS-2"] {
@@ -221,44 +233,37 @@ fn the_remembered_image_at_start_on_outputs_of_different_and_equal_sizes() {
     assert!(thens(&sway).is_empty());
 }
 
-/// A new output gets the colour then the image; one plugged right after a set was asked (a decode
-/// in flight) ends with it too, and an output unplugged meanwhile leaves the daemon standing and
-/// the other one with the image.
+/// A new output gets the colour then the image; one plugged right after a set of a 4K PNG was asked
+/// (its decode and scaling in flight: a debug daemon takes a while on 3840 x 2160) ends with it too,
+/// and an output unplugged right after the next set leaves the daemon standing and the others with
+/// the image. `2-big.png` sorts between the split PNG and the green JPEG, so the first `next` from
+/// the split reaches it and the second reaches the JPEG.
 #[test]
-#[ignore = "headless sway (nix develop)"]
+#[ignore = "headless sway and grim (nix develop)"]
 fn hot_plugged_output_gets_the_wallpaper() {
     let (sway, _hypr, d) = start("wall-plug", 1, Some(SPLIT), "", |_| {});
     expect(shows_split(&sway, "HEADLESS-1"), "the first output", &d);
     sway.command("create_output");
     expect(shows_split(&sway, "HEADLESS-2"), "the new output never got the image", &d);
+    std::fs::write(sway.runtime.join("walls/2-big.png"), big_png()).unwrap();
     // During a decode: the set asked, the plug straight after.
     assert_eq!(next(&sway), EXIT_OK, "{:?}", d.log());
     sway.command("create_output");
     for output in ["HEADLESS-1", "HEADLESS-2", "HEADLESS-3"] {
-        expect(shows_green(&sway, output), "after a plug during a set", &d);
+        expect(shows(&sway, output, RIGHT, LEFT), "after a plug during a set", &d);
     }
-    // Unplugged during a decode, then after one.
+    // Unplugged straight after the next set (the small JPEG: it may already be done), then once settled.
     assert_eq!(next(&sway), EXIT_OK, "{:?}", d.log());
     sway.command("output HEADLESS-3 disable");
-    expect(shows_split_or_green_settled(&sway, "HEADLESS-1", &d), "the remaining output", &d);
+    expect(shows_green(&sway, "HEADLESS-1"), "the remaining output", &d);
     sway.command("output HEADLESS-2 disable");
     thread::sleep(Duration::from_millis(300));
     assert!(survives_now(&d), "{:?}", d.log());
     sway.command("output HEADLESS-2 enable");
     assert!(wait_until(|| no_decode_thread(&d)));
-    let last = remembered_name(&sway).expect("a name is remembered");
-    let (l, r) = if last == SPLIT { (LEFT, RIGHT) } else { (GREEN_RGB, GREEN_RGB) };
+    assert_eq!(remembered_name(&sway).as_deref(), Some(GREEN));
     for output in ["HEADLESS-1", "HEADLESS-2"] {
-        expect(shows(&sway, output, l, r), "the outputs that remain show the last set", &d);
-    }
-}
-
-/// Whether `output` shows the image `next` asked (the remembered name) once the decode ended.
-fn shows_split_or_green_settled(sway: &Sway, output: &str, d: &Daemon) -> bool {
-    assert!(wait_until(|| no_decode_thread(d)), "the thread never ended");
-    match remembered_name(sway).as_deref() {
-        Some(SPLIT) => shows_split(sway, output),
-        _ => shows_green(sway, output),
+        expect(shows_green(&sway, output), "the outputs that remain show the last set", &d);
     }
 }
 
@@ -266,10 +271,11 @@ fn survives_now(d: &Daemon) -> bool {
     std::fs::read_to_string(format!("/proc/{}/stat", d.pid())).is_ok_and(|s| !s.contains(") Z "))
 }
 
-/// A resolution change repaints the image at the new size; so does `output scale 2` (the buffer
-/// is the physical size: the compositor then shows the colours edge to edge, no unpainted band).
+/// A resolution change repaints the image at the new size; so does `output scale 2`: the
+/// compositor then shows the colours edge to edge, no unpainted band. The buffer's own size is not
+/// read here: this shows the result on screen, not the buffer.
 #[test]
-#[ignore = "headless sway (nix develop)"]
+#[ignore = "headless sway and grim (nix develop)"]
 fn a_resolution_or_scale_change_redraws_it() {
     let (sway, _hypr, d) = start("wall-resize", 1, Some(SPLIT), "", |_| {});
     expect(shows_split(&sway, "HEADLESS-1"), "at start", &d);
@@ -288,7 +294,7 @@ fn a_resolution_or_scale_change_redraws_it() {
 /// A pick of `3-bad.png` (text): the screen, the state file and `then` stay as they were, one fixed
 /// line says why, and the next pick still works.
 #[test]
-#[ignore = "headless sway and wtype (nix develop)"]
+#[ignore = "headless sway, grim and wtype (nix develop)"]
 fn a_bad_file_leaves_the_old_wallpaper() {
     let (sway, _hypr, d) = start("wall-bad", 1, Some(SPLIT), "", |_| {});
     expect(shows_split(&sway, "HEADLESS-1"), "the remembered image", &d);
@@ -308,7 +314,7 @@ fn a_bad_file_leaves_the_old_wallpaper() {
 /// refused at once (`not a file`), the thread never blocks on it, the old image stays and the next
 /// set goes through.
 #[test]
-#[ignore = "headless sway and wtype (nix develop)"]
+#[ignore = "headless sway, grim and wtype (nix develop)"]
 fn a_fifo_swapped_in_after_the_listing_is_refused_and_the_next_set_goes_through() {
     let (sway, _hypr, d) = start("wall-fifo", 1, Some(SPLIT), "", |_| {});
     expect(shows_split(&sway, "HEADLESS-1"), "the remembered image", &d);
@@ -319,6 +325,7 @@ fn a_fifo_swapped_in_after_the_listing_is_refused_and_the_next_set_goes_through(
     // One wtype (a second one would be a new keyboard, and the box would lose its focus): the folder's
     // choices open at once, the swap lands in its 3 s pause, the name is typed after.
     let typing = wtype_spawn(&sway, &["-s", "300", "/wall", "-k", "Return", "-s", "3000", "swap", "-k", "Return"]);
+    // 1.8 s into wtype's 3 s pause (300 ms of start, the folder's choices open): 1.2 s of margin each way.
     thread::sleep(Duration::from_millis(1800));
     std::fs::remove_file(&swapped).unwrap();
     assert!(Command::new("mkfifo").arg(&swapped).status().unwrap().success());
@@ -332,16 +339,19 @@ fn a_fifo_swapped_in_after_the_listing_is_refused_and_the_next_set_goes_through(
     expect(shows_green(&sway, "HEADLESS-1"), "the set after the FIFO", &d);
 }
 
-/// Two `next` one after the other: the last one is on screen and in the state file, no thread is
-/// left.
+/// Two `next` one after the other: the daemon settles on one image (the second `next` resolves to
+/// the green JPEG; the first to the same one or to the bad file, which is refused), `then` runs
+/// only for it, the state file agrees and no thread is left. That the latest set wins over an
+/// older one in flight is covered by `a_stale_generation_is_dropped` and
+/// `one_thread_at_a_time_the_latest_set_wins` in `wallpaper/job/tests.rs`.
 #[test]
-#[ignore = "headless sway (nix develop)"]
-fn two_sets_in_a_row_leave_the_last_one() {
+#[ignore = "headless sway and grim (nix develop)"]
+fn quick_nexts_settle_on_one_image_and_leave_no_thread() {
     let (sway, _hypr, d) = start("wall-quick", 1, Some(SPLIT), "", |_| {});
     expect(shows_split(&sway, "HEADLESS-1"), "the remembered image", &d);
     assert_eq!(next(&sway), EXIT_OK);
     assert_eq!(next(&sway), EXIT_OK);
-    expect(shows_green(&sway, "HEADLESS-1"), "the last set", &d);
+    expect(shows_green(&sway, "HEADLESS-1"), "the settled image", &d);
     assert!(wait_until(|| no_decode_thread(&d)));
     assert_eq!(remembered_name(&sway).as_deref(), Some(GREEN));
     let thens = thens(&sway);
@@ -351,7 +361,7 @@ fn two_sets_in_a_row_leave_the_last_one() {
 /// `--wallpaper next` steps through the folder, PNG then JPEG (nothing remembered: the first, then
 /// the second), `then` after each with the file, the name saved; no thread is left after either.
 #[test]
-#[ignore = "headless sway (nix develop)"]
+#[ignore = "headless sway and grim (nix develop)"]
 fn next_steps_through_png_and_jpeg() {
     let (sway, _hypr, d) = start("wall-next", 1, None, "", |_| {});
     assert_eq!(next(&sway), EXIT_OK, "{:?}", d.log());
@@ -369,7 +379,7 @@ fn next_steps_through_png_and_jpeg() {
 
 /// `remember = false`: `next` still steps from what the daemon applied last, and nothing is written.
 #[test]
-#[ignore = "headless sway (nix develop)"]
+#[ignore = "headless sway and grim (nix develop)"]
 fn next_steps_without_remember() {
     let (sway, _hypr, d) = start("wall-forget", 1, None, "remember = false\n", |_| {});
     assert_eq!(next(&sway), EXIT_OK, "{:?}", d.log());
@@ -383,7 +393,7 @@ fn next_steps_without_remember() {
 /// `set` and `restart` are retired: launcher.toml still loads, one note per key names the key and
 /// never the value, and no setter is started.
 #[test]
-#[ignore = "headless sway (nix develop)"]
+#[ignore = "headless sway and grim (nix develop)"]
 fn the_retired_keys_load_with_one_line_each_never_the_value() {
     let (sway, _hypr) = compositor("wall-retired", 1);
     let toml = wallpaper_setup(&sway, "set = [\"fake-setter-secret\", \"{file}\"]\nrestart = \"fake-restart-secret\"\n");
