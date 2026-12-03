@@ -19,7 +19,7 @@ const SETTLE: Duration = Duration::from_millis(1200);
 
 const BAR: &str = "modules = [\"workspaces\", \"window\", \"displays\", \"clock\"]\n";
 
-/// One hotplug cycle of `drive::hotplug`, as two gestures: `create_output` to the new bar's
+/// One hotplug cycle (`drive::plug_unplug` with `hotplug_profiles`' applies), as two gestures: `create_output` to the new bar's
 /// "bar placed on", then `unplug` to "bar removed from". The memory test waits on daemon snapshots;
 /// those requests would be the daemon's own work inside the measure, so the waits here are log
 /// lines (1 ms) and the snapshot (the profile applied, one head left) is read once after each

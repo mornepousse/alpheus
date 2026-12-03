@@ -120,7 +120,7 @@ pub fn fake_backlight(name: &str) -> TempDir {
 /// the head stays at (1920, 0). Two profiles, a real file's size: the
 /// file is read at each debounce end, so its parse's own heap peak stays out of what the cycles
 /// measure. (The unplug's apply is what `tests/cpu/displays.rs` reads; `hotplug_profiles_right`
-/// is the layout where the unplug sends nothing.)
+/// is the layout where neither the plug nor the unplug sends one.)
 pub fn hotplug_profiles(first: &str, n: usize) -> String {
     format!(
         "[[profile]]\nname = \"Alone\"\n[[profile.display]]\ndescription = \"{first}\"\nmode = \"1280x720@0\"\nplacement = {{ x = 1920, y = 0 }}\n\
@@ -142,12 +142,13 @@ pub fn hotplug_profiles_right(first: &str, n: usize) -> String {
     )
 }
 
-/// The `n`th hotplug cycle: one screen plugged, its profile applied, then unplugged. The profiles are
-/// `hotplug_profiles_right`: the unplug leaves HEADLESS-1 at (0, 0), where the lone profile puts it,
-/// so no apply follows it and any number of cycles fits the limit. The backend's counter, in the
+/// The `n`th plug and unplug cycle: one screen plugged, then unplugged, with no apply at all. The
+/// profiles are `hotplug_profiles_right`: the plugged head already sits where the compositor puts
+/// it (1280, 0) at its default mode, and the unplug leaves HEADLESS-1 at (0, 0), where the lone
+/// profile puts it, so neither sends an apply and any number of cycles fits the limit. The backend's counter, in the
 /// plugged head's description, runs two ahead (HEADLESS-1 is `Headless output 1`, the first plugged
 /// one `Headless output 3`).
-pub fn hotplug(sway: &Sway, d: &Daemon, first: &str, n: usize) {
+pub fn plug_unplug(sway: &Sway, d: &Daemon, first: &str, n: usize) {
     std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles_right(first, n + 2)).unwrap();
     sway.command("create_output");
     let s = snapshot_until(sway, d, |s| {

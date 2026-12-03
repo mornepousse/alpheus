@@ -462,17 +462,19 @@ fn displays_pss_after_trials() {
     eprintln!("displays smaps once kept (KB): {first_smaps}; after the trials: {}", smaps_breakdown(&d));
     assert!(open < STARTUP_MAX_KB, "{open} KB >= 15 MB — report it, never raise");
     assert!(first <= idle + 512, "kept {first} KB vs idle {idle} KB: more than 512 KB — report, never raise");
-    // The shm pools are printed only (`displays_pss_after_hotplug_cycles` says why): a moved screen
+    // The shm pools are printed only (`displays_pss_after_plug_unplug_cycles` says why): a moved screen
     // has its bar drawn again, its pool holding one buffer or two (110 or 220 KB) as it happens.
     assert!(cycled_own <= first_own + 128, "cycled {cycled_own} KB vs {first_own} KB without the pools: 20 trials must keep nothing");
 }
 
-/// Cycles in `displays_pss_after_hotplug_cycles`: one, then the readings every `HOTPLUG_STEP` after it.
+/// Cycles in `displays_pss_after_plug_unplug_cycles`: one, then the readings every `HOTPLUG_STEP` after it.
 const HOTPLUG_CYCLES: usize = 61;
 const HOTPLUG_STEP: usize = 20;
 
-/// PSS idle, after one hotplug cycle (a screen plugged, its profile
-/// applied, unplugged: no apply follows, the lone profile is already shown), then every 20 more, up to 60; then no wake-up at
+/// PSS idle, after one plug and unplug cycle (a screen plugged and unplugged; the profiles
+/// (`hotplug_profiles_right`) leave both layouts as the compositor already has them, so no
+/// `zwlr_output_configuration_v1` is applied: the apply path is not exercised here, see
+/// `displays_pss_after_applied_plugs`), then every 20 more, up to 60; then no wake-up at
 /// rest after the last one (its debounce and watchdog inside the window). Bounded on what the
 /// daemon keeps, the shm pools left out: 20 cycles ≤ +128 KB, and the next 20 ≤ +32 KB (levelled
 /// off). The shm pools are printed only: a bar's pool grows to fit its largest buffer, and SCTK's
@@ -481,7 +483,7 @@ const HOTPLUG_STEP: usize = 20;
 /// 1280 px bars drew since (84 to 220 KB measured).
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
-fn displays_pss_after_hotplug_cycles() {
+fn displays_pss_after_plug_unplug_cycles() {
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("displays-plug");
     let sway = Sway::start("displays-plug", 1);
@@ -504,12 +506,12 @@ fn displays_pss_after_hotplug_cycles() {
     std::thread::sleep(TRAY_SETTLE);
     let (idle, idle_shm) = d.pss_and_shm_kb();
     let quiet = d.log().len();
-    hotplug(&sway, &d, &first, 1);
+    plug_unplug(&sway, &d, &first, 1);
     std::thread::sleep(TRAY_SETTLE);
     let mut readings = vec![(1, d.pss_and_shm_kb())];
     let once_smaps = smaps_breakdown(&d);
     for n in 2..HOTPLUG_CYCLES {
-        hotplug(&sway, &d, &first, n);
+        plug_unplug(&sway, &d, &first, n);
         if n % HOTPLUG_STEP == 1 {
             std::thread::sleep(TRAY_SETTLE);
             readings.push((n, d.pss_and_shm_kb()));
@@ -521,7 +523,7 @@ fn displays_pss_after_hotplug_cycles() {
     let mut extra = 0;
     loop {
         away_from_the_minute(REST + Duration::from_secs(5));
-        hotplug(&sway, &d, &first, HOTPLUG_CYCLES + extra);
+        plug_unplug(&sway, &d, &first, HOTPLUG_CYCLES + extra);
         // The unplug's evaluation (its 500 ms debounce) still ends, with nothing to apply: let it
         // go by before the rest window.
         std::thread::sleep(Duration::from_secs(1));
@@ -541,7 +543,7 @@ fn displays_pss_after_hotplug_cycles() {
     );
     eprintln!("displays smaps after one cycle (KB): {once_smaps}; after the last: {}", smaps_breakdown(&d));
     let applied = d.log()[quiet..].iter().filter(|l| l.contains("displays:")).cloned().collect::<Vec<_>>();
-    assert!(applied.is_empty(), "every profile applied, nothing refused: {applied:?}");
+    assert!(applied.is_empty(), "no `displays:` line (nothing applied, nothing refused): {applied:?}");
     let (once, once_own, own_20, own_40) = (readings[0].1.0, own[0].1, own[1].1, own[2].1);
     assert!(once <= idle + 512, "one cycle {once} KB vs idle {idle} KB: more than 512 KB — report, never raise");
     assert!(own_20 <= once_own + 128, "{own_20} KB after 20 more cycles vs {once_own} KB without the pools: hotplug must keep nothing");
