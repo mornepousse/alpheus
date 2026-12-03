@@ -112,7 +112,7 @@ Agent's calls (technical, or left to the builder by the spec):
 - [x] Lot 1 : pure foundations (T1–T4)
 - [x] Lot 2 : the prompt (T5–T8)
 - [x] Lot 3 : the resident (T9–T11)
-- [ ] Lot 4 : integration, headless, guardrails (T12–T14)
+- [x] Lot 4 : integration, headless, guardrails (T12–T14)
 - [ ] Lot 5 : memory and delivery (T15–T16)
 - [ ] Acceptance (owner): X230t figures against polkit-gnome, time to prompt < 150 ms
 
@@ -552,15 +552,15 @@ Agent's calls (technical, or left to the builder by the spec):
   ```
 - All tests `#[ignore = "private dbus-daemon (nix develop)"]`; the agent is killed by its PID, the bus stopped.
 
-- [ ] **Step 1: tests**: `registers_on_the_session_with_its_path`; `an_authenticated_prompt_answers_polkit`;
+- [x] **Step 1: tests**: `registers_on_the_session_with_its_path`; `an_authenticated_prompt_answers_polkit`;
   `a_cancelled_prompt_answers_cancelled`; `a_crashed_prompt_answers_cancelled_and_the_agent_stays`
   (script `kill -9 $$`, then a second begin succeeds); `cancel_authentication_stops_the_prompt`
   (script `exec sleep 30`: reply Cancelled within 2 s, the sleep's PID gone); `a_second_request_waits_for_the_first`;
   `the_request_reaches_the_prompt_on_stdin`; `a_refused_registration_exits_3`; `a_foreign_caller_is_denied`;
   `sigterm_unregisters_and_exits_0`; `polkit_owner_change_exits_1`; `no_wayland_exits_3_without_registering`.
-- [ ] **Step 2:** `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test polkit_private_bus -- --ignored` → PASS (the code exists since Lot 3; a failure is a bug to fix in T9–T11 first).
-- [ ] **Step 3:** mutate (agent ignores `NameOwnerChanged`) → `polkit_owner_change_exits_1` fails; restore. `pgrep -f 'alpheus-polkit|dbus-daemon'` shows nothing of yours.
-- [ ] **Step 4:** commit `test(polkit): the resident agent against a private bus and a fake polkitd`.
+- [x] **Step 2:** `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test polkit_private_bus -- --ignored` → PASS (the code exists since Lot 3; a failure is a bug to fix in T9–T11 first).
+- [x] **Step 3:** mutate (agent ignores `NameOwnerChanged`) → `polkit_owner_change_exits_1` fails; restore. `pgrep -f 'alpheus-polkit|dbus-daemon'` shows nothing of yours.
+- [x] **Step 4:** commit `test(polkit): the resident agent against a private bus and a fake polkitd`.
 
 ### Task 13: the prompt on the headless sway
 
@@ -582,7 +582,7 @@ Agent's calls (technical, or left to the builder by the spec):
   `right`, else `FAILURE`.
 - Every test `#[ignore = "headless sway (nix develop)"]`, two outputs.
 
-- [ ] **Step 1: tests**: `the_card_is_centred_and_every_output_dimmed` (pixel at the focused output's
+- [x] **Step 1: tests**: `the_card_is_centred_and_every_output_dimmed` (pixel at the focused output's
   centre = `popup_bg`; a corner of each output darker than the same corner before the prompt, the bar's
   row included); `the_right_password_exits_0`; `a_wrong_password_keeps_the_card_and_retries`
   (`users.log` has two lines, then `right` → exit 0); `escape_exits_1`; `tab_switches_the_user`
@@ -590,9 +590,9 @@ Agent's calls (technical, or left to the builder by the spec):
   `non_ascii_password_reaches_the_helper` (type `é`, `answers.log` holds `c3 a9`);
   `an_echo_on_answer_reaches_the_helper`; `instant_failure_does_not_loop` (helper prints `FAILURE` at once:
   after 1 s `users.log` has one line; Enter → two); `no_usable_identity_exits_1`; `garbage_on_stdin_exits_2`.
-- [ ] **Step 2:** `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test polkit_prompt_headless -- --ignored` → PASS (fix T8 where not).
-- [ ] **Step 3:** mutate (Dim scrim with zone 0) → the bar-row corner check fails; restore. `pgrep` clean.
-- [ ] **Step 4:** commit `test(polkit): the prompt's states on the headless sway`.
+- [x] **Step 2:** `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test polkit_prompt_headless -- --ignored` → PASS (fix T8 where not).
+- [x] **Step 3:** mutate (Dim scrim with zone 0) → the bar-row corner check fails; restore. `pgrep` clean.
+- [x] **Step 4:** commit `test(polkit): the prompt's states on the headless sway`.
 
 ### Task 14: guardrails and boundaries
 
@@ -600,7 +600,7 @@ Agent's calls (technical, or left to the builder by the spec):
 - Modify: `crates/alpheus-daemon/tests/guardrails.rs` (a `polkit_files()` reading both new crates' `src/` from `CARGO_MANIFEST_DIR/..`, through the existing `production_code_without_comments`)
 - Modify: `crates/alpheus-common/tests/boundaries.rs`
 
-- [ ] **Step 1: tests**, guardrails.rs:
+- [x] **Step 1: tests**, guardrails.rs:
   `the_polkit_agent_logs_fixed_words_only` (every `log(` call in both crates takes a string literal with no `{`; at least 6 found);
   `the_polkit_password_stays_in_its_buffer` (`struct Secret` derives neither `Debug` nor `Clone`;
   `secret.rs`'s `unsafe` blocks are only `write_volatile`, `mlock`, `munlock`; `Secret`/`.secret()` never appears in a `format!`, `String::from`, `to_string`, `to_owned` or `from_utf8(` line outside `field.rs`'s `view`);
@@ -610,9 +610,9 @@ Agent's calls (technical, or left to the builder by the spec):
   `alpheus-paint`, `smithay-client-toolkit`, `cosmic-text`, `wayland-client`, `ratatui`);
   `the_polkit_prompt_carries_no_dbus` (closure of `alpheus-polkit-prompt` lacks `dbus`, `alpheus-daemon`,
   `ratatui`, `zbus`); add `alpheus-polkit-prompt` to `dbus_stays_in_the_daemon`'s list (it is not loosened: a crate is added).
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon --test guardrails polkit` and `-p alpheus-common --test boundaries` → PASS.
-- [ ] **Step 3:** mutate each once (a `log(&format!(…{cookie}…))` line; `#[derive(Debug)]` on `Secret`; `.arg(` in `prompt.rs`; `dbus` in the prompt's Cargo.toml) → each fails; restore.
-- [ ] **Step 4:** commit `test(polkit): the agent's guardrails and crate boundaries`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon --test guardrails polkit` and `-p alpheus-common --test boundaries` → PASS.
+- [x] **Step 3:** mutate each once (a `log(&format!(…{cookie}…))` line; `#[derive(Debug)]` on `Secret`; `.arg(` in `prompt.rs`; `dbus` in the prompt's Cargo.toml) → each fails; restore.
+- [x] **Step 4:** commit `test(polkit): the agent's guardrails and crate boundaries`.
 
 ---
 
@@ -638,6 +638,8 @@ Agent's calls (technical, or left to the builder by the spec):
 - [ ] **Step 4:** commit `test(polkit): the resident's memory at rest and after a prompt`, then `docs(measurements): the polkit agent's figures`.
 
 ### Task 16: delivery and documentation
+
+**Carried from the Lot 4 review:** the optional cleanup of a `spawn_setuid` / `try_clone_to_owned` failure (hand the already-started child to `Conversation`'s reap list instead of a bare `try_wait`) is still open, as a follow-up.
 
 **Files:**
 - Create: `crates/alpheus-polkit/alpheus-polkit.service`, `docs/features/polkit.md`,
