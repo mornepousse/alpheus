@@ -98,7 +98,7 @@ fn check(class: Class, ceiling: usize, listed: &[(&str, usize)]) -> Vec<String> 
 #[test]
 fn the_walker_sees_every_crate() {
     let all = sources(&root());
-    for krate in ["alpheus", "alpheus-center", "alpheus-common", "alpheus-daemon", "alpheus-launch", "alpheus-paint"] {
+    for krate in ["alpheus", "alpheus-center", "alpheus-common", "alpheus-daemon", "alpheus-launch", "alpheus-lock", "alpheus-paint"] {
         let prefix = format!("crates/{krate}/src/");
         assert!(
             all.iter().any(|s| s.class == Class::Production && s.rel.starts_with(&prefix)),
