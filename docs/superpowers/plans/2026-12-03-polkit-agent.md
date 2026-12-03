@@ -694,3 +694,16 @@ Agent's calls (technical, or left to the builder by the spec):
   nixos-config (binaries built on pc-simu): `smaps_rollup` anonymous and PSS of the resident, read as the
   audit did, clearly below 7.2 MiB / 17.3 MiB; 0 ticks over 10 minutes at rest; a `pkexec true`
   shows the card in under 150 ms. If it is not better, the branch is not merged (spec § Intent).
+
+**Measured by the orchestrator on the X230t, 2026-12-03 evening** (owner's go to run anything there; the
+full table is in `docs/measurements.md` § The polkit agent). The transient-unit swap was undone afterwards:
+polkit-gnome runs again, nixos-config untouched.
+- Resident against the running polkit-gnome: 236 KB anonymous against 7,360 KB, 3.5 MB PSS against
+  17.8 MB, 1 thread against 6, 0 ticks and 0 switches over 10 min (polkit-gnome: 1 tick, 11 switches).
+  Anonymous after 5 prompts: 244 KB.
+- `pkexec true` to the card's first frame: 55 to 67 ms warm (six runs). **Open for the owner:** the very
+  first run, cold page cache, took 384 ms. A first prompt after boot may be that slow; polkit-gnome never
+  pays it, its dialog being already loaded.
+- Found and fixed on the way: the registration's object path was sent as `o` instead of `s`, and the real
+  polkitd refused it (`435195fc`).
+- Left to the owner: the switch through nixos-config (the wiring note) and the check by hand, then this box.

@@ -110,8 +110,10 @@ Measured in release, three runs (the method and the full table are in
   answers 200 in a row.
 - **The prompt, while a card is up:** 4.7 to 5.0 MB PSS, 7.7 to 7.9 MB peak resident size, paid only
   for the seconds the card is on screen.
-- **Against polkit-gnome 0.105** (7.2 MiB anonymous, 17.3 MiB PSS, 6 threads, measured on another
-  machine for the design): about 3 % of the anonymous memory in one thread. The owner's comparison
-  on his own session is the one that decides.
+- **Against polkit-gnome 0.105, side by side on the X230t** (the owner's session, the real polkitd):
+  236 KB of anonymous memory against 7,360 KB, 3.5 MB PSS against 17.8 MB, 1 thread against 6,
+  5 libraries against 71, and no tick over 10 minutes at rest (polkit-gnome: 1 tick, 11 switches).
+- **Time to the card:** 55 to 67 ms from `pkexec true` to the card's first frame over six warm runs on
+  the X230t, most of it pkexec and polkitd. The first run with nothing in the page cache took 384 ms.
 
 See: [decisions.md](../decisions.md) ("Every part is measured, resident or not").
