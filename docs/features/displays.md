@@ -134,9 +134,11 @@ Measured in release, back to back, 3 runs (the [memory tables](../measurements.m
   `startup_pss_per_source`; the binary grew 244 KiB stripped.
 - **On at start:** +56 to +204 KB with 1 output, −36 to +36 KB with 3 (`displays_pss_at_start`).
 - **Trials and hotplug:** a trial open −46 to +8 KB over idle and 20 more trials +0 KB of the daemon's own
-  memory (`displays_pss_after_trials`); 20 plug and unplug cycles (no apply; the apply path's own growth is a separate, parked topic) +40 to +44 KB, then +8 KB between cycles 21
-  and 41 and +0 to +8 KB from 41 to 61, in the daemon's own memory (PSS without the shm pools;
-  `displays_pss_after_plug_unplug_cycles`).
+  memory (`displays_pss_after_trials`); 20 plug and unplug cycles (no apply) +40 to +44 KB,
+  then +8 KB between cycles 21 and 41 and +0 to +8 KB from 41 to 61, in the daemon's own memory
+  (PSS without the shm pools; `displays_pss_after_plug_unplug_cycles`). The apply path has its
+  own test, `displays_pss_after_applied_plugs`, which bounds anonymous memory over 41 applied
+  plugs: flat, no leak found (`docs/measurements.md`).
 - **At rest:** 0 loop and 0 whole-daemon wake-ups after the start, a trial and the plug and unplug cycles.
 - **Parked:** a 64 KiB `displays.toml` raises the heap by about 2.8 MB once, because the parse peaks at
   about 44 times the file's size and the allocator keeps the high-water mark; a real file of a few

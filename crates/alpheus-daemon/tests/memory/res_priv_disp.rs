@@ -593,7 +593,10 @@ fn displays_pss_after_applied_plugs() {
     eprintln!("displays apply PSS without the pools (KB), (cycles, KB): {own:?}; Pss_Anon: {anon:?}; smaps: {}", smaps_breakdown(&d));
     let refused = d.log().iter().filter(|l| l.contains("not re-applied") || l.contains("refused")).cloned().collect::<Vec<_>>();
     assert!(refused.is_empty(), "an apply was refused, the cycles did not all apply: {refused:?}");
-    let (once, own_20, own_40) = (anon[0].1, anon[1].1, anon[2].1);
-    assert!(own_20 <= once + 128, "{own_20} KB after 20 more applied plugs vs {once} KB after one (Pss_Anon): the apply path keeps memory");
-    assert!(own_40 <= own_20 + 32, "{own_40} KB after 40 vs {own_20} KB after 20 (Pss_Anon): still growing");
+    let (once, anon_20, anon_40) = (anon[0].1, anon[1].1, anon[2].1);
+    assert!(
+        anon_20 <= once + 128,
+        "{anon_20} KB after 20 more applied plugs vs {once} KB after one (Pss_Anon): the apply path keeps memory"
+    );
+    assert!(anon_40 <= anon_20 + 32, "{anon_40} KB after 40 vs {anon_20} KB after 20 (Pss_Anon): still growing");
 }
