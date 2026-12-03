@@ -13,7 +13,8 @@
 ## Global Constraints
 
 - At rest with a wallpaper shown: at most **+0.5 MB anonymous** over the same session without `[wallpaper]`; **0 wake-ups**; no resident thread, timer or source for the wallpaper.
-- Peak while setting: at most **the decoded image + one output frame + 4 MB**, on one output and on two of different sizes.
+- Peak while setting: at most **the decoded image + one output frame + 4 MB**, on one output and on two of different sizes. JPEG is higher (owner's decision, 2026-12-03, after the Lot 1 review): a baseline JPEG holds its component planes and the converted output at once (about twice the decoded image); a progressive JPEG also holds full-resolution coefficients, capped at **32 MB** (`MAX_COEFFICIENTS`, refused `TooLarge` beyond). Task 9 bounds each format with its own formula.
+- jpeg-decoder spawns one short detached thread per component above 128 x 128 (no public switch). Accepted by the owner on condition of measurement: Task 9 and Task 12 check anonymous memory at rest after JPEG sets (malloc arenas left by those threads).
 - The daemon's startup budget (**15 MB**) holds with a wallpaper.
 - Never keep the decoded image or a scaled frame after its commit. Never decode on the loop's thread.
 - Decoder limits before any allocation: header **≤ 16384 x 16384**, decoded image **≤ 64 MB** (`64 << 20` bytes), also given to `png`'s `Limits` and `jpeg-decoder`'s `set_max_decoding_buffer_size`.
@@ -208,7 +209,7 @@
       fn wallpaper_refresh(&mut self);   // after a configure or scale change: Refresh for missing sizes
   }
   ```
-- One frame in flight: the thread holds the receiving end of `std::sync::mpsc::sync_channel::<()>(0)` and waits on it after each `Frame`; the loop sends `()` after painting, or drops the sender when the generation is stale, which ends the thread at its next wait. The thread is `std::thread::Builder::new().name("alpheus-wallpaper".into())`, runs `decode` inside `catch_unwind` (a decoder panic is `Done(Err(NotAnImage))`), sends `Done` and ends.
+- One frame in flight: the thread holds the receiving end of `std::sync::mpsc::sync_channel::<()>(0)` and waits on it after each `Frame`; the loop sends `()` after painting, or drops the sender when the generation is stale, which ends the thread at its next wait. The thread is `std::thread::Builder::new().name("alpheus-wallpaper".into())`, runs `decode` inside `catch_unwind` (a decoder panic is `Done(Err(NotAnImage))`, including a jpeg-decoder worker thread's error, which reaches the decode thread as a panic), sends `Done` and ends. `Done` is sent by a drop guard, so no path out of the thread leaves `Job` running (Lot 1 review); test it with a `decode` stand-in that panics.
 - Sizes are computed when a thread starts (`missing_sizes` over the backdrops then), never when the intent is queued.
 - `wallpaper_apply` re-reads nothing (its caller passes the config read at open or by the verb); it sets `on`, repaints the colour if `color` changed, creates missing backdrops, then `job.ask(Set { run_then, remember })`. With no configured backdrop yet the thread does not start; the first configure's `wallpaper_refresh` starts it.
 - On `Done` of a current Set: `after(..)` decides save and `then`; `last = name` on success; logs `wallpaper: applied`, or on failure one literal per reason: `wallpaper: refused, unreadable` / `not a file` / `too large` / `not an image` / `unsupported`, and the wanted name goes back to the one shown. `wallpaper: not saved`, `wallpaper: then could not start`, `wallpaper: could not start` (thread spawn failed), `wallpaper: next refused` stay. `start_choice` with a remembered name that is a file but not a listed image logs `wallpaper: remembered name not listed` once (the name stays on disk).
@@ -260,9 +261,9 @@
 - Modify: `crates/alpheus-daemon/tests/memory.rs` (`mod wallpaper;`), `tests/memory/small_features.rs:26-63` (no `set`; the bound stays **+128 KB** for an idle `[wallpaper]` on an empty folder, now with backdrops: if it fails, stop and report to the owner, never raise it), `tests/memory/startup_tray.rs:310-315` (the `+ wallpaper` row with a remembered image drawn)
 
 **Interfaces:**
-- Peak: reset the daemon's peak with `clear_refs` value `5` on the daemon's own PID (started by the harness), set, read `VmHWM`; the bound is `rss_before + decoded + frame + 4 MB` where `decoded = w * h * channels` of the fixture and `frame = output_w * output_h * 4`.
+- Peak: reset the daemon's peak with `clear_refs` value `5` on the daemon's own PID (started by the harness), set, read `VmHWM`; the bound is `rss_before + decoded + frame + 4 MB` where `decoded = w * h * channels` of the fixture and `frame = output_w * output_h * 4`; for a baseline JPEG `2 * decoded`, for a progressive JPEG `2 * decoded + coefficients` (the fixture's own coefficient bytes, ≤ 32 MB).
 
-- [ ] **Step 1: Tests**: `anonymous_at_rest_with_a_wallpaper` (a 4K PNG drawn on a 1920 x 1080 output vs. the same session without `[wallpaper]`: ≤ +512 KB anonymous); `twenty_sets_do_not_grow` (alternating PNG and JPEG, `--wallpaper next` 20 times, waiting for each `wallpaper: applied`: anonymous after ≤ after the first + 128 KB); `peak_while_setting_one_output` and `peak_while_setting_two_sizes` (1920 x 1080 and 1366 x 768).
+- [ ] **Step 1: Tests**: `anonymous_at_rest_with_a_wallpaper` (a 4K PNG drawn on a 1920 x 1080 output vs. the same session without `[wallpaper]`: ≤ +512 KB anonymous); `twenty_sets_do_not_grow` (alternating PNG and JPEG, `--wallpaper next` 20 times, waiting for each `wallpaper: applied`: anonymous after ≤ after the first + 128 KB); `peak_while_setting_one_output` and `peak_while_setting_two_sizes` (1920 x 1080 and 1366 x 768); `peak_while_setting_a_progressive_jpeg` (a 4K progressive fixture); `anonymous_at_rest_after_jpeg_sets` (ten 4K JPEG sets, then the same ≤ +512 KB bound as a PNG at rest: the jpeg-decoder worker threads must not leave arenas behind; if it fails, stop and report to the owner).
 - [ ] **Step 2:** `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test memory -- --include-ignored --test-threads=1 wallpaper 2>&1 | tail` → PASS three times; a total-PSS failure is rerun alone with `--exact` per `AGENTS.md`.
 - [ ] **Step 3:** Commit `test(memory): the drawn wallpaper at rest, after twenty sets, and its peak`.
 
@@ -290,6 +291,6 @@
 
 ### Task 12: keep or drop
 
-- [ ] **Step 1:** on pc-simu (an agent dedicated to it, with a budget; check the lock and leftovers first, `flock -o`, follow it at 30 min), back to back against `main` in its own target directory: PSS of the daemon with the wallpaper vs. the daemon without it plus swaybg (≥ 2 MB lower to keep), CPU to set a 4K JPEG and PNG on 1080p (not above swaybg's), the loop thread never over `SPIKE`. Once on the X230t with binaries built on pc-simu.
+- [ ] **Step 1:** on pc-simu (an agent dedicated to it, with a budget; check the lock and leftovers first, `flock -o`, follow it at 30 min), back to back against `main` in its own target directory: PSS of the daemon with the wallpaper vs. the daemon without it plus swaybg (≥ 2 MB lower to keep), CPU to set a 4K JPEG and PNG on 1080p (not above swaybg's), the loop thread never over `SPIKE`, anonymous memory at rest after JPEG sets (progressive included) against after PNG sets. Once on the X230t with binaries built on pc-simu.
 - [ ] **Step 2:** the figures in `docs/measurements.md` and `docs/features/wallpaper.md`; commit `docs(measurements): the drawn wallpaper against swaybg`.
 - [ ] **Step 3:** the verdict to the owner with the figures, and the note for his own configuration: remove the `swaybg` (or `[wallpaper] set`) line from his session and `launcher.toml`, add `color` if wanted. Merge only on his go.
