@@ -187,6 +187,12 @@ where
 }
 
 impl App {
+    /// Runs a hook the compositor's events or the mail reach; a panic is logged by the launcher's
+    /// guard (never its message) and the bar goes on.
+    fn wallpaper_guarded<R>(&mut self, what: &str, f: impl FnOnce(&mut App) -> R) -> Option<R> {
+        crate::launcher::host::guarded(what, || f(self))
+    }
+
     /// Applies `name` of `w`'s folder: asked of the decode thread, which paints it on every
     /// backdrop; on success the name is saved and `then` started when `run_then`. A name that does
     /// not decode leaves the wallpaper as it was. Backdrops missing for the outputs known are made.
@@ -338,8 +344,12 @@ impl App {
         None
     }
 
-    /// A mail of the decode thread, on the loop's thread.
     pub(crate) fn wallpaper_mail(&mut self, mail: WallpaperMail) {
+        self.wallpaper_guarded("mail", |app| app.mail(mail));
+    }
+
+    /// A mail of the decode thread, on the loop's thread.
+    fn mail(&mut self, mail: WallpaperMail) {
         match mail {
             WallpaperMail::Frame { generation, size, pixels } => {
                 if !self.wallpaper.job.is_current(generation) {
@@ -422,8 +432,12 @@ impl App {
 }
 
 impl App {
-    /// An output appeared: its backdrop, painted with the colour once the compositor configures it.
     pub(crate) fn wallpaper_output_added(&mut self, qh: &QueueHandle<App>, output: &WlOutput) {
+        self.wallpaper_guarded("output added", |app| app.output_added(qh, output));
+    }
+
+    /// An output appeared: its backdrop, painted with the colour once the compositor configures it.
+    fn output_added(&mut self, qh: &QueueHandle<App>, output: &WlOutput) {
         if !wants_backdrops(self.wallpaper.on) || self.wallpaper.backdrops.iter().any(|b| b.output == *output) {
             return;
         }
@@ -431,8 +445,12 @@ impl App {
         self.wallpaper.backdrops.push(Backdrop::new(&self.compositor, &self.layers, self.viewporter.as_ref(), output, scale, qh));
     }
 
-    /// An output went: its backdrop with it.
     pub(crate) fn wallpaper_output_gone(&mut self, output: &WlOutput) {
+        self.wallpaper_guarded("output gone", |app| app.output_gone(output));
+    }
+
+    /// An output went: its backdrop with it.
+    fn output_gone(&mut self, output: &WlOutput) {
         self.wallpaper.backdrops.retain(|b| b.output != *output);
     }
 
@@ -441,10 +459,14 @@ impl App {
         self.wallpaper.backdrops.iter().any(|b| b.layer.wl_surface() == surface)
     }
 
+    pub(crate) fn wallpaper_configured(&mut self, surface: &WlSurface, size: (u32, u32)) {
+        self.wallpaper_guarded("configure", |app| app.configured(surface, size));
+    }
+
     /// A backdrop's configure: the logical size kept (0 means the client's choice, which a surface
     /// anchored on every edge never gets) and the colour painted again unless a frame of that size
     /// is on screen.
-    pub(crate) fn wallpaper_configured(&mut self, surface: &WlSurface, size: (u32, u32)) {
+    fn configured(&mut self, surface: &WlSurface, size: (u32, u32)) {
         let Some(i) = self.wallpaper.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return };
         let b = &mut self.wallpaper.backdrops[i];
         if size.0 == 0 || size.1 == 0 || (b.logical == Some(size) && b.shown.is_some()) {
@@ -455,9 +477,13 @@ impl App {
         self.wallpaper_refresh();
     }
 
+    pub(crate) fn wallpaper_scale(&mut self, surface: &WlSurface, scale: i32) {
+        self.wallpaper_guarded("scale", |app| app.scale_changed(surface, scale));
+    }
+
     /// A backdrop's scale changed: the buffer size with it, so the colour again (a frame of the old
     /// size is gone; the next set for that size paints it).
-    pub(crate) fn wallpaper_scale(&mut self, surface: &WlSurface, scale: i32) {
+    fn scale_changed(&mut self, surface: &WlSurface, scale: i32) {
         let Some(i) = self.wallpaper.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return };
         let b = &mut self.wallpaper.backdrops[i];
         if b.scale == scale.max(1) {
@@ -470,8 +496,12 @@ impl App {
         }
     }
 
-    /// The compositor closed a backdrop: dropped, never recreated until its output comes again.
     pub(crate) fn wallpaper_closed(&mut self, surface: &WlSurface) {
+        self.wallpaper_guarded("closed", |app| app.closed(surface));
+    }
+
+    /// The compositor closed a backdrop: dropped, never recreated until its output comes again.
+    fn closed(&mut self, surface: &WlSurface) {
         self.wallpaper.backdrops.retain(|b| b.layer.wl_surface() != surface);
         log("wallpaper: surface closed");
     }

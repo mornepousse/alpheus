@@ -7160,6 +7160,7 @@ fn the_wallpaper_spawns_nothing_but_then() {
             "pidof",
             "/proc/",
             "\"/proc\"",
+            "\"kill\"",
             "libc::",
             "nix::",
         ] {
@@ -7170,6 +7171,23 @@ fn the_wallpaper_spawns_nothing_but_then() {
         }
     }
     assert_eq!(launches, ["wallpaper/app.rs"], "`then` is started once, in app.rs");
+}
+
+/// The hooks the compositor's events and the mail reach go through the panic boundary, as the
+/// other features' do: a panic in the wallpaper never takes the bar down.
+#[test]
+fn the_wallpaper_hooks_are_guarded() {
+    let app = production_code_without_comments(&captures_file("wallpaper/app.rs"));
+    for hook in [
+        "pub(crate) fn wallpaper_output_added(",
+        "pub(crate) fn wallpaper_output_gone(",
+        "pub(crate) fn wallpaper_configured(",
+        "pub(crate) fn wallpaper_scale(",
+        "pub(crate) fn wallpaper_closed(",
+        "pub(crate) fn wallpaper_mail(",
+    ] {
+        assert!(function_body(&app, hook).contains("self.wallpaper_guarded("), "{hook} runs guarded");
+    }
 }
 
 /// The wallpaper's files log fixed words only: every `log(` takes one string literal, never a
