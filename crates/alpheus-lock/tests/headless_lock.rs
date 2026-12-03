@@ -10,6 +10,7 @@ use alpheus_lock::fake::FAKE_PASSWORD;
 use common::*;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
+use std::process::{Command, Stdio};
 use std::time::Duration;
 
 fn bar_bg() -> [u8; 3] {
@@ -112,11 +113,9 @@ fn a_dead_child_gives_way_to_the_spare_and_the_lock_holds() {
     assert!(l.wait_for("session locked", DELAY), "{:?}", l.log());
     let children = l.children();
     assert_eq!(children.len(), 2);
-    // SAFETY: kill(2) towards the locker's own child (same user).
-    unsafe { libc::kill(children[0], libc::SIGKILL) };
+    kill_child(l.pid(), children[0]);
     assert!(l.wait_for("the spare takes over", DELAY), "{:?}", l.log());
-    // SAFETY: as above.
-    unsafe { libc::kill(children[1], libc::SIGKILL) };
+    kill_child(l.pid(), children[1]);
     assert!(l.wait_for("no child left", DELAY), "{:?}", l.log());
     assert!(l.alive());
     assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(10, 10) == Some(bar_bg())), "still locked, still drawn");
@@ -376,8 +375,7 @@ fn the_field_and_the_keyboard_stay_together_across_a_hotplug() {
 fn the_spare_answers_after_the_child_dies() {
     let (sway, mut l) = locked("lock-spare-answers", 1);
     let children = l.children();
-    // SAFETY: kill(2) towards the locker's own child.
-    unsafe { libc::kill(children[0], libc::SIGKILL) };
+    kill_child(l.pid(), children[0]);
     assert!(l.wait_for("the spare takes over", DELAY), "{:?}", l.log());
     type_and_enter(&sway, FAKE_PASSWORD);
     assert_eq!(l.exit(DELAY), Some(0), "{:?}", l.log());
@@ -388,8 +386,7 @@ fn the_spare_answers_after_the_child_dies() {
 fn with_no_child_left_nothing_unlocks() {
     let (sway, l) = locked("lock-no-child", 1);
     for pid in l.children() {
-        // SAFETY: as above.
-        unsafe { libc::kill(pid, libc::SIGKILL) };
+        kill_child(l.pid(), pid);
     }
     assert!(l.wait_for("no child left", DELAY), "{:?}", l.log());
     type_and_enter(&sway, FAKE_PASSWORD);
@@ -493,4 +490,26 @@ fn a_second_hung_check_leaves_no_child_and_says_unavailable_and_stays_locked() {
     std::thread::sleep(Duration::from_secs(2));
     assert!(l.alive() && !l.log().iter().any(|x| x.ends_with("unlocked")), "nothing unlocks without a child: {:?}", l.log());
     assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(10, 10) == Some(bar_bg())), "still locked");
+}
+
+/// The kill helper signals a child of the expected parent...
+#[test]
+fn kill_child_kills_a_child_of_the_expected_parent() {
+    let mut sleeper = Command::new("sleep").arg("60").stdout(Stdio::null()).spawn().unwrap();
+    kill_child(std::process::id() as i32, sleeper.id() as i32);
+    assert!(!sleeper.wait().unwrap().success(), "the child was killed");
+}
+
+/// ...and refuses any other, whoever the log claims it belongs to. The process it is aimed at is a
+/// harmless child of this test, so a helper that stopped checking would kill it and fail here.
+#[test]
+fn kill_child_refuses_a_process_of_another_parent() {
+    let mut sleeper = Command::new("sleep").arg("60").stdout(Stdio::null()).spawn().unwrap();
+    let wrong_parent = std::process::id() as i32 + 1;
+    let refused = std::panic::catch_unwind(|| kill_child(wrong_parent, sleeper.id() as i32));
+    let alive = sleeper.try_wait().unwrap().is_none();
+    sleeper.kill().unwrap();
+    sleeper.wait().unwrap();
+    assert!(refused.is_err(), "the helper panicked");
+    assert!(alive, "and signalled nothing");
 }

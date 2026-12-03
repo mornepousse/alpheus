@@ -311,3 +311,18 @@ pub fn assert_no_spin(ticks: u64, window: Duration, what: &str) {
     let allowed = rest_ticks(window);
     assert!(ticks <= allowed, "{what}: {ticks} CPU ticks in {window:?} at rest (≤ {allowed}): the loop spins");
 }
+
+/// The parent PID in a /proc stat line (field 4, after the command in parentheses).
+pub fn parent_of(stat: &str) -> Option<i32> {
+    stat.rsplit_once(')')?.1.split_whitespace().nth(1)?.parse().ok()
+}
+
+/// SIGKILLs `pid`, a PID read from the locker's log, only while it is a live child of `parent` (the
+/// locker's PID): a stale or garbled log line never makes the test signal an unrelated process. A
+/// pid that is gone or has another parent panics, signalling nothing.
+pub fn kill_child(parent: i32, pid: i32) {
+    let stat = fs::read_to_string(format!("/proc/{pid}/stat")).unwrap_or_default();
+    assert!(parent > 1 && pid > 1 && parent_of(&stat) == Some(parent), "refusing to kill a process that is not a live child of the locker");
+    // SAFETY: kill(2) towards a PID just checked to be our locker's child.
+    unsafe { libc::kill(pid, libc::SIGKILL) };
+}
