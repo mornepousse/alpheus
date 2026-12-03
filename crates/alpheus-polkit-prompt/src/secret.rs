@@ -8,6 +8,7 @@
 //! Never:
 //! - derive `Clone` or `Debug`: a copy or a dump would defeat the wipe;
 //! - hold the password in a growable type: a `Vec` or `String` may reallocate and leave a copy;
+//! - move a `Secret` out of its box: the move would leave an unwiped, unlocked copy behind;
 //! - hold more `unsafe` than the volatile write and `mlock`/`munlock`, each with its `// SAFETY:`.
 //!
 //! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
@@ -95,4 +96,35 @@ pub fn wipe_bytes(b: &mut [u8]) {
         unsafe { std::ptr::write_volatile(byte, 0) };
     }
     compiler_fence(Ordering::SeqCst);
+}
+
+#[cfg(test)]
+mod tests {
+    //! Tests that the buffer itself is zeroed, which the public API cannot show.
+
+    use super::*;
+
+    #[test]
+    fn wipe_zeroes_the_whole_array() {
+        let mut s = Secret::new();
+        for c in "hunté".chars() {
+            s.push(c);
+        }
+        s.wipe();
+        assert!(s.buf.iter().all(|&b| b == 0));
+        assert!(s.is_empty());
+    }
+
+    #[test]
+    fn pop_zeroes_the_popped_bytes() {
+        let mut s = Secret::new();
+        for c in "ab€".chars() {
+            s.push(c);
+        }
+        let before = s.len;
+        assert!(s.pop());
+        assert_eq!(before, 5);
+        assert!(s.buf[2..5].iter().all(|&b| b == 0));
+        assert_eq!(s.bytes(), b"ab");
+    }
 }
