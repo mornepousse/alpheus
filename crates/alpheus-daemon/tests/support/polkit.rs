@@ -277,3 +277,8 @@ pub fn start_agent(bus: &PrivateBus, prompt: &Path, wayland: bool) -> GroupChild
     }
     GroupChild::spawn(&mut command)
 }
+
+/// The coreutils directory the fake prompts and helpers get as their whole PATH.
+pub fn coreutils() -> PathBuf {
+    coreutils_dir()
+}
