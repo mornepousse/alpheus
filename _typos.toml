@@ -73,4 +73,6 @@ extend-ignore-re = [
     "\\bflate2\\b",
     # `wrapp`: a Nix `.x-wrapped` program name cut to the kernel's 15-byte comm.
     "\\.(?:hypr|sway)lock-wrapp\\b",
+    # `disentry`: newt's colour slot for a disabled entry, in the palette handed to nmtui.
+    "\\bdisentry(?:=|\")",
 ]

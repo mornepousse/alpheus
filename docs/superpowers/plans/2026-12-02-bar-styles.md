@@ -501,7 +501,7 @@ unattended night run. Each says what was chosen and why; all are reversible.)
   scrolling note (Task 7.1).
 - Lot 2 done (9b974d50..0e0c5454), reviewed; one fix round (powerline-round hueless blocks
   alternate `pill_bg`/`raised`). Underline now lays out with Blocks spacing.
-- Lot 3 done (ba99fb21..4d215209), reviewed and approved; commits rewritten so each builds alone.
+- Lot 3 done (`ba99fb21..4d215209`), reviewed and approved; commits rewritten so each builds alone.
   `CornerMask::shrunk_at` (alpheus-paint) draws strokes without new cache entries. Minors carried
   to Lot 4: add Gradient, Stripe, Fade, Raised to `every_claimed_opaque_px_is_painted_opaque`
   (`shape_tests.rs:853`); unroll the one-element loop at `shape_tests.rs:144`; the Theme tab
