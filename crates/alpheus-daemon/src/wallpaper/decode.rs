@@ -37,7 +37,7 @@ pub enum Format {
     GrayAlpha,
     Rgb,
     Rgba,
-    /// Adobe's convention: inverted ink, 255 is no ink (what JPEG files hold).
+    /// Plain ink, 0 = no ink, 255 = full (jpeg-decoder undoes Adobe's inversion itself).
     Cmyk,
 }
 
@@ -100,7 +100,10 @@ fn blended(image: &Image, x: usize, y: usize, under: [u32; 3]) -> [u32; 3] {
         Format::GrayAlpha => ([s(0); 3], s(1)),
         Format::Rgb => ([s(0), s(1), s(2)], 255),
         Format::Rgba => ([s(0), s(1), s(2)], s(3)),
-        Format::Cmyk => ([s(0) * s(3) / 255, s(1) * s(3) / 255, s(2) * s(3) / 255], 255),
+        Format::Cmyk => {
+            let key = 255 - s(3);
+            ([(255 - s(0)) * key / 255, (255 - s(1)) * key / 255, (255 - s(2)) * key / 255], 255)
+        }
     };
     if alpha == 255 {
         return rgb;

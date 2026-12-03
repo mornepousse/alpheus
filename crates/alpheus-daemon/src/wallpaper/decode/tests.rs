@@ -136,15 +136,17 @@ fn every_png_format_decodes_to_the_same_colour() {
 #[test]
 fn a_cmyk_jpeg_decodes() {
     let dir = TempDir::new("decode-cmyk");
-    // Adobe CMYK files hold inverted ink: 255 in every channel is white; (200, 100, 50, 128) is
-    // half of that RGB (each of C, M, Y scaled by K).
-    let data: Vec<u8> = (0..64).flat_map(|_| [200, 100, 50, 128]).collect();
-    let path = jpeg_file(&dir, "cmyk.jpg", (8, 8), jpeg_encoder::ColorType::Cmyk, &data);
-    let (r, got) = frames(&path, &[(8, 8)], 0);
-    assert_eq!(r, Ok(()));
-    let p = got.first().map(|g| pixel(&g.1, 8, 4, 4)).unwrap();
-    for (a, b) in p.iter().zip([100u8, 50, 25]) {
-        assert!(a.abs_diff(b) <= 8, "{p:?}");
+    // jpeg-decoder hands back plain ink (0 = no ink, 255 = full), whatever Adobe stored: no ink
+    // is white, full magenta and yellow is red, half black halves the colour.
+    for (ink, want) in [([0u8, 0, 0, 0], [255u8, 255, 255]), ([0, 255, 255, 0], [255, 0, 0]), ([0, 0, 0, 255], [0, 0, 0]), ([0, 0, 0, 128], [127, 127, 127])] {
+        let data: Vec<u8> = (0..64).flat_map(|_| ink).collect();
+        let path = jpeg_file(&dir, "cmyk.jpg", (8, 8), jpeg_encoder::ColorType::Cmyk, &data);
+        let (r, got) = frames(&path, &[(8, 8)], 0);
+        assert_eq!(r, Ok(()));
+        let p = got.first().map(|g| pixel(&g.1, 8, 4, 4)).unwrap();
+        for (a, b) in p.iter().zip(want) {
+            assert!(a.abs_diff(b) <= 8, "ink {ink:?} gave {p:?}, wanted {want:?}");
+        }
     }
 }
 
