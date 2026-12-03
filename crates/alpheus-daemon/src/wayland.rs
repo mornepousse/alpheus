@@ -1449,19 +1449,6 @@ impl PointerHandler for App {
     }
 }
 
-impl ShmHandler for App {
-    fn shm_state(&mut self) -> &mut Shm {
-        &mut self.shm
-    }
-}
-
-impl ProvidesRegistryState for App {
-    fn registry(&mut self) -> &mut RegistryState {
-        &mut self.registry
-    }
-    registry_handlers![OutputState, SeatState];
-}
-
 delegate_dispatch2!(App);
 // wp_viewporter and wp_viewport have no events.
 delegate_noop!(App: ignore WpViewporter);
@@ -1651,6 +1638,7 @@ impl crate::startup::WindowsFeed for App {
     }
 }
 
+mod globals;
 mod outputs;
 mod placing;
 #[cfg(test)]
