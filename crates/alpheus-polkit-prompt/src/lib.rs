@@ -7,6 +7,7 @@
 //!
 //! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
 
+pub mod card;
 pub mod field;
 pub mod helper;
 pub mod helper_protocol;

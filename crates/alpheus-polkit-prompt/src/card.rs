@@ -1,0 +1,205 @@
+//! What the prompt's card says, row by row, as spans of text with a tone. No drawing here.
+//!
+//! Never:
+//! - copy the password into a `String`: the field row builds its dots from the count, and shows
+//!   text only when the helper asked for visible echo;
+//! - let a row run past the card: everything is cut by display width, not by `char` count.
+//!
+//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+
+use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+
+use crate::field::{FieldView, Notice, Shown};
+
+pub const COLUMNS: u16 = 48;
+pub const MESSAGE_ROWS: usize = 3;
+pub const TITLE: &str = "\u{f023} Authentication required";
+pub const KEYS: &str = "⏎ Authenticate  Esc Cancel";
+pub const KEYS_TAB: &str = "  Tab User";
+pub const FAILED: &str = "Authentication failed";
+pub const UNAVAILABLE: &str = "Authentication unavailable";
+pub const CURSOR: char = '▏';
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tone {
+    Title,
+    Text,
+    Dim,
+    Error,
+    Selected,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Span {
+    pub text: String,
+    pub tone: Tone,
+}
+
+pub struct View<'a> {
+    pub message: &'a str,
+    pub users: &'a [String],
+    pub chosen: usize,
+    pub notice: Option<&'a Notice>,
+    pub field: FieldView<'a>,
+}
+
+fn span(text: impl Into<String>, tone: Tone) -> Span {
+    Span { text: text.into(), tone }
+}
+
+fn char_width(c: char) -> usize {
+    c.width().unwrap_or(0)
+}
+
+/// `text` cut to `width` columns, with `…` when something was dropped.
+fn fit(text: &str, width: usize) -> String {
+    if text.width() <= width {
+        return text.to_string();
+    }
+    let mut out = String::new();
+    let mut used = 0;
+    for c in text.chars() {
+        if used + char_width(c) + 1 > width {
+            break;
+        }
+        used += char_width(c);
+        out.push(c);
+    }
+    out.push('…');
+    out
+}
+
+/// `text` cut to its last `width` columns.
+fn tail(text: &str, width: usize) -> &str {
+    let mut used = 0;
+    for (i, c) in text.char_indices().rev() {
+        used += char_width(c);
+        if used > width {
+            return &text[i + c.len_utf8()..];
+        }
+    }
+    text
+}
+
+/// `text` cut to its first `width` columns.
+fn head(text: &str, width: usize) -> &str {
+    let mut used = 0;
+    for (i, c) in text.char_indices() {
+        used += char_width(c);
+        if used > width {
+            return &text[..i];
+        }
+    }
+    text
+}
+
+/// Wraps by display width: breaks at spaces, else inside a word; at most `rows` rows (at least
+/// one), the last ending in `…` when text was cut.
+pub fn wrap(text: &str, width: usize, rows: usize) -> Vec<String> {
+    let rows = rows.max(1);
+    let clean: String = text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+    let mut lines: Vec<String> = Vec::new();
+    let mut cur = String::new();
+    let mut cur_w = 0;
+    for word in clean.split_whitespace() {
+        let ww = word.width();
+        if !cur.is_empty() {
+            if cur_w + 1 + ww <= width {
+                cur.push(' ');
+                cur.push_str(word);
+                cur_w += 1 + ww;
+                continue;
+            }
+            lines.push(std::mem::take(&mut cur));
+            cur_w = 0;
+        }
+        for c in word.chars() {
+            let w = char_width(c);
+            if cur_w + w > width && !cur.is_empty() {
+                lines.push(std::mem::take(&mut cur));
+                cur_w = 0;
+            }
+            cur.push(c);
+            cur_w += w;
+        }
+    }
+    if !cur.is_empty() {
+        lines.push(cur);
+    }
+    if lines.is_empty() {
+        lines.push(String::new());
+    }
+    if lines.len() > rows {
+        lines.truncate(rows);
+        let last = &mut lines[rows - 1];
+        // Room for the ellipsis: cut the row to `width - 1` and drop a trailing space.
+        let mut cut = head(last, width.saturating_sub(1)).trim_end().to_string();
+        cut.push('…');
+        *last = cut;
+    }
+    lines
+}
+
+fn users_row(users: &[String], chosen: usize, inner: usize) -> Vec<Span> {
+    let mut row = Vec::new();
+    match users {
+        [] => {}
+        [only] => row.push(span(fit(only, inner), Tone::Text)),
+        many => {
+            let mut used = 0;
+            for (i, name) in many.iter().enumerate() {
+                let (shown, tone) = if i == chosen { (format!("[{name}]"), Tone::Selected) } else { (name.clone(), Tone::Dim) };
+                let sep = usize::from(i > 0);
+                if used + sep >= inner {
+                    break;
+                }
+                let part = head(&shown, inner - used - sep).to_string();
+                used += sep + part.width();
+                if i > 0 {
+                    row.push(span(" ", Tone::Dim));
+                }
+                row.push(span(part, tone));
+            }
+        }
+    }
+    row
+}
+
+fn field_row(field: &FieldView, inner: usize) -> Vec<Span> {
+    let avail = inner.saturating_sub(char_width(CURSOR));
+    let prompt = head(field.prompt, avail);
+    let room = avail - prompt.width();
+    let mut row = Vec::new();
+    if !prompt.is_empty() {
+        row.push(span(prompt, Tone::Dim));
+    }
+    let shown = match field.shown {
+        Shown::Dots(n) => "•".repeat(n.min(room)),
+        Shown::Text(t) => tail(t, room).to_string(),
+    };
+    row.push(span(shown, Tone::Text));
+    row.push(span(CURSOR, Tone::Text));
+    row
+}
+
+/// The card's rows, top to bottom: title, message, users, notice (blank when none), field, keys.
+pub fn rows(view: &View, columns: u16) -> Vec<Vec<Span>> {
+    let inner = usize::from(columns.saturating_sub(2));
+    let mut out = vec![vec![span(fit(TITLE, inner), Tone::Title)]];
+    for line in wrap(view.message, inner, MESSAGE_ROWS) {
+        out.push(vec![span(line, Tone::Text)]);
+    }
+    out.push(users_row(view.users, view.chosen, inner));
+    out.push(match view.notice {
+        Some(Notice::Info(t)) => vec![span(fit(t, inner), Tone::Dim)],
+        Some(Notice::Error(t)) => vec![span(fit(t, inner), Tone::Error)],
+        None => vec![span("", Tone::Dim)],
+    });
+    out.push(field_row(&view.field, inner));
+    let keys = if view.users.len() > 1 { format!("{KEYS}{KEYS_TAB}") } else { KEYS.to_string() };
+    out.push(vec![span(fit(&keys, inner), Tone::Dim)]);
+    out
+}
+
+#[cfg(test)]
+mod tests;
