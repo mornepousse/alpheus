@@ -120,7 +120,8 @@ fn every_png_format_decodes_to_the_same_colour() {
         png_file(&dir, "gray.png", (1, 1), Grayscale, Eight, &[100], |_| {}),
         png_file(&dir, "gray_alpha.png", (1, 1), GrayscaleAlpha, Eight, &[100, 255], |_| {}),
         png_file(&dir, "palette.png", (1, 1), Indexed, Eight, &[1], |e| e.set_palette(vec![0, 0, 0, 100, 100, 100])),
-        png_file(&dir, "rgb16.png", (1, 1), Rgb, Sixteen, &[100, 100, 100, 100, 100, 100], |_| {}),
+        // High byte 100, low byte 7: only a decoder that keeps the high byte gives 100.
+        png_file(&dir, "rgb16.png", (1, 1), Rgb, Sixteen, &[100, 7, 100, 7, 100, 7], |_| {}),
         png_file(&dir, "rgba.png", (1, 1), Rgba, Eight, &[100, 100, 100, 255], |_| {}),
     ];
     for f in &files {
@@ -131,6 +132,20 @@ fn every_png_format_decodes_to_the_same_colour() {
     let clear = png_file(&dir, "clear.png", (1, 1), Rgba, Eight, &[100, 100, 100, 0], |_| {});
     let (_, got) = frames(&clear, &[(1, 1)], 0x1e2a3b);
     assert_eq!(got.first().map(|g| pixel(&g.1, 1, 0, 0)), Some([0x1e, 0x2a, 0x3b]));
+    // Half transparent, in the pixel and through a palette's tRNS: the mix of the two colours.
+    let half = png_file(&dir, "half.png", (1, 1), Rgba, Eight, &[100, 100, 100, 128], |_| {});
+    let trns = png_file(&dir, "trns.png", (1, 1), Indexed, Eight, &[1], |e| {
+        e.set_palette(vec![0, 0, 0, 100, 100, 100]);
+        e.set_trns(vec![0, 128]);
+    });
+    for f in [&half, &trns] {
+        let (_, got) = frames(f, &[(1, 1)], 0x1e2a3b);
+        let p = got.first().map(|g| pixel(&g.1, 1, 0, 0)).unwrap();
+        for (a, u) in p.iter().zip([0x1eu32, 0x2a, 0x3b]) {
+            let want = (100 * 128 + u * 127) as f32 / 255.0;
+            assert!((f32::from(*a) - want).abs() <= 1.0, "{f:?}: {p:?}");
+        }
+    }
 }
 
 #[test]
@@ -138,7 +153,12 @@ fn a_cmyk_jpeg_decodes() {
     let dir = TempDir::new("decode-cmyk");
     // jpeg-decoder hands back plain ink (0 = no ink, 255 = full), whatever Adobe stored: no ink
     // is white, full magenta and yellow is red, half black halves the colour.
-    for (ink, want) in [([0u8, 0, 0, 0], [255u8, 255, 255]), ([0, 255, 255, 0], [255, 0, 0]), ([0, 0, 0, 255], [0, 0, 0]), ([0, 0, 0, 128], [127, 127, 127])] {
+    for (ink, want) in [
+        ([0u8, 0, 0, 0], [255u8, 255, 255]),
+        ([0, 255, 255, 0], [255, 0, 0]),
+        ([0, 0, 0, 255], [0, 0, 0]),
+        ([0, 0, 0, 128], [127, 127, 127]),
+    ] {
         let data: Vec<u8> = (0..64).flat_map(|_| ink).collect();
         let path = jpeg_file(&dir, "cmyk.jpg", (8, 8), jpeg_encoder::ColorType::Cmyk, &data);
         let (r, got) = frames(&path, &[(8, 8)], 0);
@@ -166,21 +186,6 @@ fn a_jpeg_decodes_and_is_scaled_down() {
     }
 }
 
-/// A PNG that is only a signature and a header claiming `size`.
-fn header_only_png(dir: &Path, name: &str, size: Size, color_type: u8) -> PathBuf {
-    fn crc(bytes: &[u8]) -> u32 {
-        let mut c = !0u32;
-        for b in bytes {
-            c ^= u32::from(*b);
-            for _ in 0..8 {
-                c = if c & 1 == 1 { (c >> 1) ^ 0xedb8_8320 } else { c >> 1 };
-            }
-        }
-        !c
-    }
-    let mut body = b"IHDR".to_vec();
-    body.extend(size.0.to_be_bytes());
-    body.extend(size.1.to_be_bytes());
 /// `bytes` of a JPEG with its frame header (SOF0 baseline, SOF2 progressive) claiming `size`.
 fn claiming(bytes: &[u8], size: Size) -> Vec<u8> {
     let mut out = bytes.to_vec();
@@ -236,6 +241,21 @@ fn a_jpeg_claiming_a_side_over_the_limit_is_refused() {
     assert!(!called);
 }
 
+/// A PNG that is only a signature and a header claiming `size`.
+fn header_only_png(dir: &Path, name: &str, size: Size, color_type: u8) -> PathBuf {
+    fn crc(bytes: &[u8]) -> u32 {
+        let mut c = !0u32;
+        for b in bytes {
+            c ^= u32::from(*b);
+            for _ in 0..8 {
+                c = if c & 1 == 1 { (c >> 1) ^ 0xedb8_8320 } else { c >> 1 };
+            }
+        }
+        !c
+    }
+    let mut body = b"IHDR".to_vec();
+    body.extend(size.0.to_be_bytes());
+    body.extend(size.1.to_be_bytes());
     body.extend([8, color_type, 0, 0, 0]);
     let mut file = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13];
     file.extend(&body);
@@ -284,10 +304,12 @@ fn a_fifo_is_refused_without_blocking() {
     let c_path = std::ffi::CString::new(fifo.to_str().unwrap()).unwrap();
     // SAFETY: `c_path` is a valid NUL-terminated path that outlives the call.
     assert_eq!(unsafe { libc::mkfifo(c_path.as_ptr(), 0o600) }, 0);
-    let start = std::time::Instant::now();
-    let r = decode(&fifo, &[(8, 8)], 0, &mut |_, _| true);
-    assert_eq!(r, Err(Refused::NotAFile));
-    assert!(start.elapsed() < std::time::Duration::from_secs(1));
+    // On a thread: a regression blocks that thread (the test fails on the timeout), not the suite.
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(decode(&fifo, &[(8, 8)], 0, &mut |_, _| true));
+    });
+    assert_eq!(rx.recv_timeout(std::time::Duration::from_secs(1)), Ok(Err(Refused::NotAFile)));
 }
 
 #[test]

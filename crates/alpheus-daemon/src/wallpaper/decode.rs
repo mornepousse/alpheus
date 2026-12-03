@@ -80,7 +80,9 @@ pub fn cover_request(source: Size, sizes: &[Size]) -> Size {
 }
 
 /// The size a JPEG is decoded at: the smallest IDCT scale (1/8, 1/4, 1/2, 1) that still covers
-/// every size of `sizes`.
+/// every size of `sizes`. jpeg-decoder's own `choose_idct_size` (idct.rs) accepts a scale when
+/// either axis reaches the request, so for tiny dimensions it may pick a smaller one than this:
+/// only the sharpness differs, `cover` scales whatever size comes back.
 pub(crate) fn jpeg_target(source: Size, sizes: &[Size]) -> (u16, u16) {
     let (rw, rh) = cover_request(source, sizes);
     let fit = |v: u32| u16::try_from(v).unwrap_or(u16::MAX);
