@@ -1,0 +1,23 @@
+[package]
+name = "alpheus-polkit-prompt"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The short-lived authentication card of alpheus-polkit: a layer-shell prompt that talks to polkit's helper"
+
+[[bin]]
+name = "alpheus-polkit-prompt"
+path = "src/main.rs"
+
+[dependencies]
+alpheus-common.workspace = true
+alpheus-paint.workspace = true
+smithay-client-toolkit.workspace = true
+libc.workspace = true
+unicode-width.workspace = true
+toml.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

@@ -93,6 +93,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-polkit-prompt"
+version = "0.4.1"
+dependencies = [
+ "alpheus-common",
+ "alpheus-paint",
+ "libc",
+ "serde",
+ "smithay-client-toolkit",
+ "toml",
+ "unicode-width",
+]
+
+[[package]]
 name = "anyhow"
 version = "1.0.104"
 source = "registry+https://github.com/rust-lang/crates.io-index"
