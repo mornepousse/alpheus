@@ -94,7 +94,10 @@ Executors read both, and the first attempt's plan (`git show 794b9d0:docs/plans/
   Done 2026-12-03 (2f14878e..ab685edc). Beyond the plan: `session.rs` (912 lines) split under
   `size_ceiling` right after the copy (78bbb223, code moved only; the copy commit alone is red);
   the probe takes an opt-in `ALPHEUS_PROBE_WAYLAND_SOCKET` (+ `ALPHEUS_PROBE_OUTPUT`) to target a
-  nested compositor, refusing the live session (ab685edc). Owner's Mango check: pending.
+  nested compositor, refusing the live session (ab685edc). Mango check: passed 2026-12-03 on the
+  owner's go, against Mango 0.19.6 run headless and isolated (`WLR_BACKENDS=headless`, throwaway
+  `XDG_RUNTIME_DIR`, `HOME` and empty `-c` config, `ALPHEUS_PROBE_OUTPUT=HEADLESS-1`): locked, no
+  protocol error, colours right; a wrong output name makes it fail, so the colours were checked.
 
 ### Task 1: The first attempt's crate, as it was
 
