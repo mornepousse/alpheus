@@ -203,10 +203,5 @@ impl ProvidesRegistryState for App {
     registry_handlers![OutputState, SeatState];
 }
 
-delegate_compositor!(App);
-delegate_output!(App);
-delegate_shm!(App);
-delegate_session_lock!(App);
-delegate_seat!(App);
-delegate_keyboard!(App);
+delegate_dispatch2!(App);
 delegate_registry!(App);

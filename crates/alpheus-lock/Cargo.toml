@@ -14,10 +14,11 @@ default = []
 fake-auth = []
 
 [dependencies]
-alpheus-commun.workspace = true
+alpheus-common.workspace = true
 # The bar's painter, fonts, grid, keys, timers and retired keyboards, as a library: LTO keeps only
 # what the locker calls (plan Decision 1; Task 7 checks the binary's NEEDED libraries).
-alpheus-demon.workspace = true
+alpheus-daemon = { path = "../alpheus-daemon" }
+alpheus-paint.workspace = true
 libc.workspace = true
 smithay-client-toolkit.workspace = true
 

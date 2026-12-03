@@ -20,7 +20,7 @@ pub mod secret;
 pub mod session;
 pub mod wire;
 
-use alpheus_commun::paths;
+use alpheus_common::paths;
 use instance::Instance;
 
 /// What `harden` applies (spec § 1). The production binary always passes `Full`; only the test
@@ -80,8 +80,8 @@ pub fn run<A: auth::Authenticator, F: Fn() -> Option<A>>(hardening: Hardening, m
 }
 
 /// bar.toml's `[font]` (the lock draws with the bar's font); a warning is a line.
-fn font(config_dir: &std::path::Path) -> alpheus_demon::config::FontConfig {
-    let (bar, warning) = alpheus_demon::config::BarConfig::load(&config_dir.join("bar.toml"));
+fn font(config_dir: &std::path::Path) -> alpheus_common::config::font::FontConfig {
+    let (bar, warning) = alpheus_daemon::config::BarConfig::load(&config_dir.join("bar.toml"));
     if let Some(w) = warning {
         log::write(&w);
     }
@@ -90,10 +90,10 @@ fn font(config_dir: &std::path::Path) -> alpheus_demon::config::FontConfig {
 
 /// The theme, once (spec § 2): theme.toml, presets, wallpaper colours; in mode `auto` the mode the
 /// daemon publishes, like the TUI (no D-Bus here). Each warning is one line.
-fn theme(config_dir: &std::path::Path) -> alpheus_commun::theme::Roles {
-    use alpheus_commun::theme::mode_file::{read_mode, runtime_from};
+fn theme(config_dir: &std::path::Path) -> alpheus_common::theme::Roles {
+    use alpheus_common::theme::mode_file::{read_mode, runtime_from};
     let runtime = runtime_from(|k| std::env::var_os(k));
-    let (_, resolved) = alpheus_commun::theme::settings::resolve_dir(config_dir, || Some(read_mode(runtime.as_deref())));
+    let (_, resolved) = alpheus_common::theme::settings::resolve_dir(config_dir, || Some(read_mode(runtime.as_deref())));
     for line in resolved.lines() {
         log::write(&line);
     }

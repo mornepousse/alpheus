@@ -14,7 +14,7 @@
 use crate::auth::Authenticator;
 use crate::secret::wipe_bytes;
 use crate::wire::{self, Verdict};
-use alpheus_demon::text;
+use alpheus_daemon::text;
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 
 pub const SERVICE: &CStr = c"alpheus-lock";

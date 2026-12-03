@@ -9,7 +9,7 @@ use std::os::fd::AsRawFd;
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
-use alpheus_demon::state_file::dir_is_ours;
+use alpheus_daemon::state_file::dir_is_ours;
 
 pub const DIR: &str = "alpheus";
 pub const FILE: &str = "lock.pid";

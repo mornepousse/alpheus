@@ -3,7 +3,7 @@
 //! the authentication child's answers, and paints what `show` says. It shows dots, never text.
 
 use crate::secret::Secret;
-use alpheus_demon::keys::Key;
+use alpheus_daemon::keys::Key;
 use std::time::{Duration, Instant};
 
 /// Cells of the field's content: the dots stop growing there (spec § 2).

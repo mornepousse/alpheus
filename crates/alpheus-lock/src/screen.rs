@@ -3,12 +3,14 @@
 
 use crate::field::{FIELD_CELLS, Show, Tone};
 use crate::layout::{self, CAPS_TEXT, DATE_CELLS, Stack, centred};
-use alpheus_commun::theme::{Rgb, Roles};
-use alpheus_demon::config::FontConfig;
-use alpheus_demon::grid::{Grid, Style, text_width, truncate};
-use alpheus_demon::list::padded;
-use alpheus_demon::painter::{Fonts, FrameInk};
-use alpheus_demon::popup::box_size;
+use alpheus_common::config::font::FontConfig;
+use alpheus_common::theme::{Rgb, Roles};
+use alpheus_daemon::grid::{Grid, Style, text_width, truncate};
+use alpheus_daemon::list::padded;
+use alpheus_daemon::painter::GridPaint;
+use alpheus_paint::fonts::Fonts;
+use alpheus_paint::frame::FrameInk;
+use alpheus_paint::overlay::box_size;
 
 /// One surface's content: the time and date (every output), the field and Caps Lock (the active one).
 #[derive(Clone, Copy)]
@@ -178,10 +180,8 @@ pub fn blit_over(dst: &mut [u8], dw: u32, dh: u32, src: &[u8], sw: u32, sh: u32,
         let s0 = row * sw as usize * 4;
         let d0 = ((y as usize + row) * dw as usize + x as usize) * 4;
         let (Some(s), Some(d)) = (src.get(s0..s0 + cols), dst.get_mut(d0..d0 + cols)) else { continue };
-        for (sp, dp) in s.chunks_exact(4).zip(d.chunks_exact_mut(4)) {
-            if let (&[sb, sg, sr, sa], [db, dg, dr, da]) = (sp, dp) {
-                (*db, *dg, *dr, *da) = (over(sb, *db, sa), over(sg, *dg, sa), over(sr, *dr, sa), 0xff);
-            }
+        for (&[sb, sg, sr, sa], [db, dg, dr, da]) in s.as_chunks::<4>().0.iter().zip(d.as_chunks_mut::<4>().0.iter_mut()) {
+            (*db, *dg, *dr, *da) = (over(sb, *db, sa), over(sg, *dg, sa), over(sr, *dr, sa), 0xff);
         }
     }
 }
@@ -191,8 +191,8 @@ pub fn fill_rows(px: &mut [u8], w: u32, y0: u32, y1: u32, Rgb(r, g, b): Rgb) {
     let start = y0 as usize * w as usize * 4;
     let end = (y1 as usize * w as usize * 4).min(px.len());
     if let Some(rows) = px.get_mut(start..end) {
-        for p in rows.chunks_exact_mut(4) {
-            p.copy_from_slice(&[b, g, r, 0xff]);
+        for p in rows.as_chunks_mut::<4>().0 {
+            *p = [b, g, r, 0xff];
         }
     }
 }
@@ -216,7 +216,7 @@ mod tests {
     }
 
     fn count(px: &[u8], Rgb(r, g, b): Rgb) -> usize {
-        px.chunks_exact(4).filter(|p| p[0] == b && p[1] == g && p[2] == r).count()
+        px.as_chunks::<4>().0.iter().filter(|p| p[0] == b && p[1] == g && p[2] == r).count()
     }
 
     fn rows(px: &[u8], y0: u32, y1: u32) -> &[u8] {
@@ -240,7 +240,9 @@ mod tests {
         assert!(count(rows(&px, st.date_y, st.field_y), r.fg_dim) > 20, "the date in fg_dim");
         assert_eq!(count(&px, r.popup_bg), 0, "no field on an inactive output");
         let xs: Vec<u32> = clock
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .enumerate()
             .filter(|(_, p)| p[2] == r.fg.0 && p[1] == r.fg.1 && p[0] == r.fg.2)
             .map(|(i, _)| i as u32 % W)
@@ -295,7 +297,9 @@ mod tests {
         let (left, right) = (centred(W, bw), centred(W, bw) + bw);
         let band = rows(&with, st.caps_y, st.bottom);
         let xs: Vec<u32> = band
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .enumerate()
             .filter(|(_, px)| px[2] == r.error.0 && px[1] == r.error.1 && px[0] == r.error.2)
             .map(|(i, _)| i as u32 % W)

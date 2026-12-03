@@ -17,10 +17,10 @@ use crate::minute::{MinuteTimer, Tick};
 use crate::screen::{Painter, View};
 use crate::secret::wipe_bytes;
 use crate::wire::{Decoder, Verdict};
-use alpheus_demon::clock::{self, LocalTime};
-use alpheus_demon::deadline::DeadlineTimer;
-use alpheus_demon::keys::{Key, Mods, translate};
-use alpheus_demon::retired::Retired;
+use alpheus_daemon::clock::{self, LocalTime};
+use alpheus_daemon::deadline::DeadlineTimer;
+use alpheus_daemon::keys::{Key, Mods, translate};
+use alpheus_daemon::retired::Retired;
 use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState};
 use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
@@ -37,10 +37,7 @@ use smithay_client_toolkit::session_lock::{
 };
 use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use smithay_client_toolkit::shm::{Shm, ShmHandler};
-use smithay_client_toolkit::{
-    delegate_compositor, delegate_keyboard, delegate_output, delegate_registry, delegate_seat, delegate_session_lock, delegate_shm,
-    registry_handlers,
-};
+use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
 use std::io::{ErrorKind, Read};
 use std::os::unix::net::UnixStream;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -681,7 +678,7 @@ mod tests {
         let typed = || {
             let mut f = Field::new();
             for c in "plover".chars() {
-                f.key(alpheus_demon::keys::Key::Char(c), true);
+                f.key(alpheus_daemon::keys::Key::Char(c), true);
             }
             f
         };

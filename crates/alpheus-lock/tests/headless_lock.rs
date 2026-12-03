@@ -5,7 +5,7 @@
 
 mod common;
 
-use alpheus_commun::theme::Roles;
+use alpheus_common::theme::Roles;
 use alpheus_lock::fake::FAKE_PASSWORD;
 use common::*;
 use std::fs;
@@ -165,7 +165,7 @@ fn idle_locked_it_does_not_wake() {
 /// Waits until the local second is in 52..=55: a locker started now sees the minute turn in a few
 /// seconds.
 fn just_before_the_minute() {
-    while !(52..=55).contains(&alpheus_demon::clock::LocalTime::now().0.second) {
+    while !(52..=55).contains(&alpheus_daemon::clock::LocalTime::now().0.second) {
         std::thread::sleep(Duration::from_millis(200));
     }
 }

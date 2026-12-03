@@ -124,7 +124,7 @@ impl Decoder {
         self.filled = 0;
         let text = self.buf.get(3..3 + len).map(std::str::from_utf8);
         match text {
-            Some(Ok(t)) => Some(Verdict::AccountRefused(cap(&alpheus_demon::text::clean(t)).to_string())),
+            Some(Ok(t)) => Some(Verdict::AccountRefused(cap(&alpheus_daemon::text::clean(t)).to_string())),
             _ => self.poison(),
         }
     }

@@ -4,11 +4,11 @@
 //! nothing else of the environment. Never the real PAM: only the fake binary is ever started.
 #![allow(dead_code)]
 
-#[path = "../../../alpheus-demon/tests/common/sway.rs"]
+#[path = "../../../alpheus-daemon/tests/common/sway.rs"]
 mod sway;
 pub use sway::*;
 
-use alpheus_commun::theme::Rgb;
+use alpheus_common::theme::Rgb;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -216,7 +216,98 @@ pub fn wait_until(ok: impl Fn() -> bool, timeout: Duration) -> bool {
 
 /// Waits until the clock is away from a minute's turn (the locker's one timer at rest).
 pub fn away_from_the_minute() {
-    while !(2..=50).contains(&alpheus_demon::clock::LocalTime::now().0.second) {
+    while !(2..=50).contains(&alpheus_daemon::clock::LocalTime::now().0.second) {
         thread::sleep(Duration::from_millis(200));
     }
+}
+
+// The small helpers the first attempt's sway file carried (the shared one keeps what every test crate needs).
+/// wtype against the headless compositor only (WAYLAND_DISPLAY = sway.wayland).
+pub fn wtype(sway: &Sway, args: &[&str]) -> std::process::ExitStatus {
+    wtype_spawn(sway, args).wait().expect("wtype not found: run these tests inside `nix develop`")
+}
+
+/// Like `wtype`, but does not wait: on headless sway (`WLR_LIBINPUT_NO_DEVICES=1`),
+/// the seat's only keyboard capability is wtype's own virtual keyboard, gone the
+/// moment its process exits — so a test that must do something (read PSS, for
+/// instance) between typing and a later key, while keeping the launcher's keyboard
+/// bound throughout, has to use one continuous wtype invocation (several `-s`
+/// delays) and this spawn, never two separate `wtype` calls.
+///
+/// Returns a guard, not the raw `Child`: a test that panics (an assertion
+/// between the spawn and the explicit `wait()`) must still not leave a
+/// `wtype` process running against the headless compositor.
+pub fn wtype_spawn(sway: &Sway, args: &[&str]) -> WtypeChild {
+    let child = Command::new("wtype")
+        .args(args)
+        .env_clear()
+        .env("PATH", env::var_os("PATH").unwrap_or_default())
+        .env("XDG_RUNTIME_DIR", &sway.runtime)
+        .env("WAYLAND_DISPLAY", &sway.wayland)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("wtype not found: run these tests inside `nix develop`");
+    WtypeChild(Some(child))
+}
+
+/// A spawned `wtype` process: killed and waited on drop if never explicitly
+/// `wait()`-ed, so a panic anywhere in a test using it never leaks the
+/// process into the headless compositor.
+pub struct WtypeChild(Option<Child>);
+
+impl WtypeChild {
+    pub fn wait(mut self) -> std::io::Result<std::process::ExitStatus> {
+        self.0.take().unwrap().wait()
+    }
+}
+
+impl Drop for WtypeChild {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.0.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+}
+
+/// Is `pid` alive? A zombie (waiting to be reaped) counts as dead.
+pub fn process_alive(pid: i32) -> bool {
+    match fs::read_to_string(format!("/proc/{pid}/stat")) {
+        Err(_) => false,
+        Ok(st) => st.rsplit_once(')').and_then(|(_, r)| r.trim_start().chars().next()) != Some('Z'),
+    }
+}
+
+/// Voluntary context switches in a /proc status file: the thread blocked, then ran again (a
+/// wake-up). Involuntary ones are preemptions under CPU load, noise for a wake-up budget.
+pub fn switches(status: &str) -> u64 {
+    status
+        .lines()
+        .filter(|l| l.starts_with("voluntary_ctxt_switches:"))
+        .filter_map(|l| l.split_whitespace().nth(1)?.parse::<u64>().ok())
+        .sum()
+}
+
+/// CPU clock ticks (utime + stime) in a /proc stat line: what a busy spin burns while it makes no
+/// voluntary switch (it never blocks), so no wake-up count ever sees it.
+pub fn cpu_ticks(stat: &str) -> u64 {
+    let Some((_, rest)) = stat.rsplit_once(')') else { return 0 };
+    // After the command: the state is field 3, utime and stime fields 14 and 15.
+    rest.split_whitespace().skip(11).take(2).filter_map(|v| v.parse::<u64>().ok()).sum()
+}
+
+/// CPU ticks a loop at rest may use over 5 s (the clock's tick is 10 ms on Linux): a spin uses
+/// hundreds.
+pub const REST_TICKS: u64 = 2;
+
+/// The CPU ticks allowed at rest over `window`: `REST_TICKS` per 5 s, never less than that.
+pub fn rest_ticks(window: Duration) -> u64 {
+    (REST_TICKS * window.as_secs().div_ceil(5)).max(REST_TICKS)
+}
+
+/// Asserts that `ticks` of CPU over an at-rest `window` are no spin.
+pub fn assert_no_spin(ticks: u64, window: Duration, what: &str) {
+    let allowed = rest_ticks(window);
+    assert!(ticks <= allowed, "{what}: {ticks} CPU ticks in {window:?} at rest (≤ {allowed}): the loop spins");
 }

@@ -1,6 +1,6 @@
 //! Where things go on a lock surface (spec § 2), in physical px, and which output is active. Pure.
 
-use alpheus_demon::config::FontConfig;
+use alpheus_common::config::font::FontConfig;
 
 /// The clock's size over the bar's font size (84 px by default; hyprlock's is 90).
 pub const CLOCK_SCALE: f32 = 6.0;
