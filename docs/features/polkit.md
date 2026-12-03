@@ -15,7 +15,8 @@ black at 40 %, the bar included, in the theme's colours and font, and talks to p
 - **The card** has a title, polkit's message (wrapped in at most three rows, `…` when cut), the
   identities, a notice row, the field and the keys. It is 48 columns wide and never changes height.
 - **Identities.** With one, nothing is shown to pick. With several, `[chosen]` is in the accent
-  colour and the others are dim; `Tab` cycles; the row scrolls so the chosen one is always whole.
+  colour and the others are dim; `Tab` cycles; the row scrolls so the chosen one is always whole. At most 64 identities are offered: a request
+  that carries more is cut to its first 64 by the resident (a huge admin group is not shown whole).
 - **The PAM conversation is shown as PAM sends it**: `Password: ••••••••` for a hidden answer,
   `Verification code: 123456` for a visible one, PAM's info and error lines in the notice row.
 - **A wrong password** keeps the card, clears the field and starts a new conversation. A helper that
@@ -104,8 +105,9 @@ Measured in release, three runs (the method and the full table are in
 
 - **The resident at rest:** 228 KB of anonymous memory, 1.07 to 1.13 MB PSS, one thread, no context
   switch and no CPU tick over 10 s (bounds 2 MB, 5 MB). The stripped binary is 816 KB.
-- **After a request:** anonymous memory 228 KB before and after (bound +64 KB): the prompt is
-  another process and takes its memory with it.
+- **After 200 requests:** anonymous memory 228 KB before and 232 KB after, +4 KB (bound +64 KB): the prompt is
+  another process and takes its memory with it. A request alone is too small to read, so the test
+  answers 200 in a row.
 - **The prompt, while a card is up:** 4.7 to 5.0 MB PSS, 7.7 to 7.9 MB peak resident size, paid only
   for the seconds the card is on screen.
 - **Against polkit-gnome 0.105** (7.2 MiB anonymous, 17.3 MiB PSS, 6 threads, measured on another

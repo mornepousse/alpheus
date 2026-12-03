@@ -120,7 +120,11 @@ systemctl --user enable --now alpheus-polkit.service
 ```
 
 An old agent that your compositor's autostart launches is removed from that autostart, not with
-`systemctl`. The unit needs the compositor's `WAYLAND_DISPLAY` in the user manager and `graphical-session.target` reached. Have the compositor's startup run `systemctl --user import-environment WAYLAND_DISPLAY` (or `dbus-update-activation-environment --systemd WAYLAND_DISPLAY`) before it starts that target. Without it the resident never starts, or it exits 3 ("not here") and is not restarted.
+`systemctl`. The unit needs the compositor's `WAYLAND_DISPLAY` in the user manager and
+`graphical-session.target` reached: have the compositor's startup run
+`systemctl --user import-environment WAYLAND_DISPLAY` (or
+`dbus-update-activation-environment --systemd WAYLAND_DISPLAY`) before it starts that target.
+Without it the resident never starts, or it exits 3 ("not here") and is not restarted.
 
 [The feature page](docs/features/polkit.md) has the rest.
 

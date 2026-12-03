@@ -143,7 +143,7 @@ The password exists only in the prompt process, in a buffer zeroed after it is w
  ░░   ┌──────────────────────────────────────┐   ░░
  ░░   │ 🔒 Authentication required           │   ░░
  ░░   │ <message from polkit>                │   ░░
- ░░   │ mae            (or: [mae] admin root)│   ░░
+ ░░   │ alice         (or: [alice] admin root)│   ░░
  ░░   │ <PAM info / error line, if any>      │   ░░
  ░░   │ ••••••••▏                            │   ░░
  ░░   │ ⏎ Authenticate  Esc Cancel  (Tab User)│  ░░
