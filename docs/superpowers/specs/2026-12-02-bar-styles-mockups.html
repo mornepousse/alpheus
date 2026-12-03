@@ -70,15 +70,15 @@
   .stack .seg:hover{background:#313244}
 </style>
 
-<h2>Styles de barre : deuxième passe</h2>
-<p class="subtitle">En haut, les neuf que tu gardes. En dessous, dix nouvelles pistes. Clique ce qui te plaît et commente dans le terminal.</p>
+<h2>Bar styles: second pass</h2>
+<p class="subtitle">At the top, the nine you keep. Below, ten new leads. Click what you like and comment in the terminal.</p>
 
-<div class="section"><div class="lbl">Référence : floating aujourd'hui</div><div id="ref"></div></div>
+<div class="section"><div class="lbl">Reference: floating today</div><div id="ref"></div></div>
 
-<h3>Gardés (passe 1)</h3>
+<h3>Kept (pass 1)</h3>
 <div class="options" data-multiselect id="kept"></div>
 
-<h3>Nouvelles pistes</h3>
+<h3>New leads</h3>
 <div class="options" data-multiselect id="new2"></div>
 
 <script>
@@ -102,29 +102,29 @@ const zfix=()=>document.querySelectorAll('.pl .L').forEach(g=>[...g.children].fo
 document.getElementById('ref').innerHTML=bar('floating');
 document.getElementById('kept').innerHTML=[
  opt('pl-tonal','B','Powerline tonal','',bar('pl tonal',tone)),
- opt('pl-round','D','Powerline arrondi','',bar('pl round',vivid)),
- opt('ul-glow','G','Underline + lueur','',bar('ul u3')),
- opt('nw-islands3','H','Trois îles flottantes','',bar('isl3')),
- opt('nw-tab','I','Onglet suspendu','',bar('tab')),
- opt('nw-split','J','Deux ailes','',bar('split')),
- opt('nw-ghost','K','Fantôme','',bar('ghost')),
- opt('nw-flpill','L','Floating + pastilles','',bar('flpill')),
- opt('nw-rail','M','Floating + filets','',bar('rail')),
+ opt('pl-round','D','Rounded powerline','',bar('pl round',vivid)),
+ opt('ul-glow','G','Underline + glow','',bar('ul u3')),
+ opt('nw-islands3','H','Three floating islands','',bar('isl3')),
+ opt('nw-tab','I','Hanging tab','',bar('tab')),
+ opt('nw-split','J','Two wings','',bar('split')),
+ opt('nw-ghost','K','Ghost','',bar('ghost')),
+ opt('nw-flpill','L','Floating + pills','',bar('flpill')),
+ opt('nw-rail','M','Floating + rails','',bar('rail')),
 ].join('');
 const isl=()=>`<div class="wall"><div class="bar island"><div class="grp L">${L.map(s=>seg(s)).join('')}</div><div class="grp C">${seg(R[3])}</div><div class="grp R">${[R[0],R[1],R[2],R[4]].map(s=>seg(s)).join('')}</div></div></div>`;
 const wells=()=>`<div class="wall"><div class="bar wells"><div style="display:flex;height:100%;align-items:center">${L.map(s=>'<div class="grp">'+seg(s)+'</div>').join('')}</div><div style="display:flex;height:100%;align-items:center">${R.map(s=>'<div class="grp">'+seg(s)+'</div>').join('')}</div></div></div>`;
 document.getElementById('new2').innerHTML=[
- opt('v2-gborder','N','Bordure dégradée','Floating avec un contour qui passe d\'une teinte du thème à l\'autre.',bar('gborder')),
- opt('v2-island','O','Île centrale','L\'horloge dans un onglet suspendu au milieu (façon « dynamic island »), le reste en deux îles.',isl()),
- opt('v2-stripe','P','Floating + liseré','Floating, avec un fin trait d\'accent le long du bord bas.',bar('stripe')),
- opt('v2-wells','Q','Creux','La bande floating, chaque module dans un creux sombre (ombre intérieure).',wells()),
- opt('v2-chips','R','Puces à icône','Chaque module : un carré de sa teinte pour l\'icône, le texte sur gris (façon HyprPanel).',bar('chips')),
- opt('v2-glow','S','Halo','Floating avec une lueur d\'accent autour.',bar('glow')),
- opt('v2-dots','T','Pastilles de couleur','Floating sobre : un point coloré remplace l\'icône.',bar('dots')),
- opt('v2-brk','U','Crochets','Chaque module entre deux crochets arrondis de sa teinte.',bar('brk')),
- opt('v2-duo','V','Dégradé latéral','Floating, les deux bouts teintés par la couleur du thème qui s\'éteint vers le centre.',bar('duo')),
- opt('v2-raised','W','Relief','Floating légèrement bombé : reflet en haut, ombre plus marquée.',bar('raised')),
- opt('v2-stack','X','Cloisons','Floating, cloisons fines entre modules, survol en surbrillance.',bar('stack')),
+ opt('v2-gborder','N','Gradient border','Floating with an outline that runs from one theme hue to another.',bar('gborder')),
+ opt('v2-island','O','Centre island','The clock in a tab hanging in the middle ("dynamic island" style), the rest in two islands.',isl()),
+ opt('v2-stripe','P','Floating + stripe','Floating, with a thin accent line along the bottom edge.',bar('stripe')),
+ opt('v2-wells','Q','Wells','The floating band, each module in a dark well (inner shadow).',wells()),
+ opt('v2-chips','R','Icon chips','Each module: a square of its hue for the icon, the text on grey (HyprPanel style).',bar('chips')),
+ opt('v2-glow','S','Halo','Floating with an accent glow around it.',bar('glow')),
+ opt('v2-dots','T','Colour dots','Plain floating: a coloured dot replaces the icon.',bar('dots')),
+ opt('v2-brk','U','Brackets','Each module between two rounded brackets of its hue.',bar('brk')),
+ opt('v2-duo','V','Side gradient','Floating, both ends tinted by the theme colour fading towards the centre.',bar('duo')),
+ opt('v2-raised','W','Raised','Slightly domed floating: a highlight on top, a deeper shadow.',bar('raised')),
+ opt('v2-stack','X','Dividers','Floating, thin dividers between modules, highlighted on hover.',bar('stack')),
 ].join('');
 zfix();
 </script>
