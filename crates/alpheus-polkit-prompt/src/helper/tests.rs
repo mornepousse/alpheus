@@ -35,15 +35,23 @@ fn script(dir: &Path, body: &str) -> PathBuf {
     path
 }
 
-/// Spawns, retrying while another test's fork still holds the script's write fd (ETXTBSY).
-fn spawn(path: &Path, user: &str, cookie: &str) -> io::Result<HelperSession> {
+/// Runs `attempt`, retrying while another test's fork still holds the script's write fd (ETXTBSY).
+fn retrying<T>(mut attempt: impl FnMut() -> io::Result<T>) -> io::Result<T> {
     for _ in 0..50 {
-        match HelperSession::spawn_setuid(path, user, cookie) {
+        match attempt() {
             Err(e) if e.raw_os_error() == Some(libc::ETXTBSY) => std::thread::sleep(Duration::from_millis(20)),
             other => return other,
         }
     }
-    HelperSession::spawn_setuid(path, user, cookie)
+    attempt()
+}
+
+fn spawn(path: &Path, user: &str, cookie: &str) -> io::Result<HelperSession> {
+    retrying(|| HelperSession::spawn_setuid(path, user, cookie))
+}
+
+fn open(paths: &HelperPaths, user: &str, cookie: &str) -> io::Result<HelperSession> {
+    retrying(|| HelperSession::open(paths, user, cookie))
 }
 
 fn wait_readable(s: &HelperSession) {
@@ -156,7 +164,7 @@ fn a_missing_socket_falls_back_to_setuid() {
     let dir = scratch("fallback");
     let sh = script(&dir, "read c\necho SUCCESS");
     let paths = HelperPaths { socket: Some(dir.join("no-such.socket")), setuid: Some(sh) };
-    let mut s = HelperSession::open(&paths, "alice", "c").unwrap();
+    let mut s = open(&paths, "alice", "c").unwrap();
     assert!(until_end(&mut s).contains(&HelperLine::Success));
     drop(s);
 }
@@ -164,7 +172,7 @@ fn a_missing_socket_falls_back_to_setuid() {
 #[test]
 fn neither_form_is_not_found() {
     let paths = HelperPaths { socket: None, setuid: None };
-    let err = HelperSession::open(&paths, "alice", "c").err().unwrap();
+    let err = open(&paths, "alice", "c").err().unwrap();
     assert_eq!(err.kind(), io::ErrorKind::NotFound);
 }
 
