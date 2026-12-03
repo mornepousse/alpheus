@@ -142,6 +142,33 @@ pub fn hotplug_profiles_right(first: &str, n: usize) -> String {
     )
 }
 
+/// `hotplug_profiles_right` with the plugged head below HEADLESS-1, at (0, 720), and scaled 1.25,
+/// instead of where the compositor puts it, (1280, 0) at scale 1: the plug is a real apply
+/// (position and scale through `zwlr_output_configuration_v1`; a headless head has no other mode
+/// to ask for) while the unplug stays a no-op (the lone profile is what is shown), so the three
+/// automatic applies a minute `too_many_applies` allows are never met: each plugged set is new.
+pub fn hotplug_profiles_below(first: &str, n: usize) -> String {
+    hotplug_profiles_right(first, n).replace("placement = { x = 1280, y = 0 }", "scale = 1.25\nplacement = { x = 0, y = 720 }")
+}
+
+/// The `n`th apply cycle: one screen plugged and moved below the first, scaled, by its profile (the
+/// wait is the changed position and scale, so one apply per cycle is proven), then unplugged with
+/// no apply after. Same counter as `plug_unplug`.
+pub fn plug_applied(sway: &Sway, d: &Daemon, first: &str, n: usize) {
+    std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles_below(first, n + 2)).unwrap();
+    sway.command("create_output");
+    let s = snapshot_until(sway, d, |s| {
+        s.outputs.len() == 2
+            && s.trial == TrialState::None
+            && s.outputs
+                .iter()
+                .any(|o| o.name != "HEADLESS-1" && o.active.as_ref().is_some_and(|a| (a.x, a.y, a.scale.0) == (0, 720, 1250)))
+    });
+    let plugged = s.outputs.iter().find(|o| o.name != "HEADLESS-1").expect("the plugged head").name.clone();
+    sway.command(&format!("output {plugged} unplug"));
+    snapshot_until(sway, d, |s| s.outputs.len() == 1 && s.trial == TrialState::None);
+}
+
 /// The `n`th plug and unplug cycle: one screen plugged, then unplugged, with no apply at all. The
 /// profiles are `hotplug_profiles_right`: the plugged head already sits where the compositor puts
 /// it (1280, 0) at its default mode, and the unplug leaves HEADLESS-1 at (0, 0), where the lone

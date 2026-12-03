@@ -26,8 +26,9 @@ use alpheus_common::theme::presets::preset;
 use common::bluez::FakeBluez;
 use common::displays::{displays, output, outputs_snapshot, snapshot_until};
 use common::drive::{
-    OSD_BAR, detail_read, fake_backlight, forty_networks, hotplug_profiles_right, notify, plug_unplug, setter_alive, setter_pids, start,
-    tools_mem_script, tools_mem_start, wait_for_the_notification_server, wallpaper_mem_setup, wifi_bar,
+    OSD_BAR, detail_read, fake_backlight, forty_networks, hotplug_profiles_below, hotplug_profiles_right, notify, plug_applied,
+    plug_unplug, setter_alive, setter_pids, start, tools_mem_script, tools_mem_start, wait_for_the_notification_server,
+    wallpaper_mem_setup, wifi_bar,
 };
 use common::fake_mango::FakeMango;
 use common::mpris::{FakePlayer, Spec as PlayerSpec};

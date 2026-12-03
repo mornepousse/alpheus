@@ -549,3 +549,51 @@ fn displays_pss_after_plug_unplug_cycles() {
     assert!(own_20 <= once_own + 128, "{own_20} KB after 20 more cycles vs {once_own} KB without the pools: hotplug must keep nothing");
     assert!(own_40 <= own_20 + 32, "{own_40} KB after 40 cycles vs {own_20} KB after 20, without the pools: still growing");
 }
+
+/// Cycles in `displays_pss_after_applied_plugs`: one, 21 and 41.
+const APPLY_CYCLES: usize = 41;
+
+/// The apply path: a screen plugged, moved below the first and scaled 1.25 by its profile (one real
+/// `zwlr_output_configuration_v1` apply per cycle, the wait being the changed position and scale),
+/// then unplugged with no apply after, 41 times. Bounded on the daemon's `Pss_Anon` (heap, stacks,
+/// caches), after cycles 1, 21 and 41: 20 cycles <= +128 KB, then the next 20 <= +32 KB (levelled
+/// off). The PSS without the shm pools is printed only: it swings with the file-backed font pages
+/// (179 to 823 KB between runs), not with what the apply keeps.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn displays_pss_after_applied_plugs() {
+    require_release(cfg!(debug_assertions));
+    let bus = PrivateBus::start("displays-apply");
+    let sway = Sway::start("displays-apply", 1);
+    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let config = sway.runtime.join("config/alpheus");
+    std::fs::create_dir_all(&config).unwrap();
+    std::fs::write(
+        config.join("displays.toml"),
+        "[[profile]]\nname = \"Elsewhere\"\n[[profile.display]]\ndescription = \"Nobody P0 X0\"\nmode = \"640x480@60\"\nplacement = { x = 0, y = 0 }\n",
+    )
+    .unwrap();
+    let options = DaemonOptions { bar_toml: Some(DISPLAYS_BAR), system_bus: Some(&bus.address), ..DaemonOptions::default() };
+    let d = start_daemon_with(&sway, &options);
+    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
+    let first = outputs_snapshot(&sway, &d, 1..=1).outputs[0].description.clone();
+    assert!(d.wait_for("displays: no profile for these screens", DELAY), "{:?}", d.log());
+    std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles_below(&first, 3)).unwrap();
+    std::thread::sleep(TRAY_SETTLE);
+    let (mut own, mut anon) = (Vec::new(), Vec::new());
+    for n in 1..=APPLY_CYCLES {
+        plug_applied(&sway, &d, &first, n);
+        if n % HOTPLUG_STEP == 1 {
+            std::thread::sleep(TRAY_SETTLE);
+            let (total, shm) = d.pss_and_shm_kb();
+            own.push((n, total - shm));
+            anon.push((n, d.pss_anon_kb()));
+        }
+    }
+    eprintln!("displays apply PSS without the pools (KB), (cycles, KB): {own:?}; Pss_Anon: {anon:?}; smaps: {}", smaps_breakdown(&d));
+    let refused = d.log().iter().filter(|l| l.contains("not re-applied") || l.contains("refused")).cloned().collect::<Vec<_>>();
+    assert!(refused.is_empty(), "an apply was refused, the cycles did not all apply: {refused:?}");
+    let (once, own_20, own_40) = (anon[0].1, anon[1].1, anon[2].1);
+    assert!(own_20 <= once + 128, "{own_20} KB after 20 more applied plugs vs {once} KB after one (Pss_Anon): the apply path keeps memory");
+    assert!(own_40 <= own_20 + 32, "{own_40} KB after 40 vs {own_20} KB after 20 (Pss_Anon): still growing");
+}
