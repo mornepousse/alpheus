@@ -804,8 +804,8 @@ link is not seen until the bar restarts (the bar logs it once at start).
 | `theme` | string | `"catppuccin"` (`"wallpaper"` when no `theme` key and `colors.toml` exists) | a preset below, or `"wallpaper"` | The colours. |
 | `mode` | `"auto"`, `"dark"` or `"light"` | `"auto"` | | `auto` follows the desktop (the portal's `org.freedesktop.appearance` `color-scheme`, read by the bar, which passes it on to the control center); the others fix it. |
 | `module_colors` | `"none"`, `"icons"`, `"full"` or `"pills"` | `"icons"` | | How much of each module takes its hue (see [`module_colors`](#module_colors)). |
-| `style` | `"flat"`, `"islands"`, `"powerline"`, `"floating"`, `"underline"` or `"translucent"` | `"flat"` | | The bar's shape (see [`style`](#style)). |
-| `opacity` | float | `0.8` | 0.3 to 1.0, clamped with one log line | `translucent` only; a value out of range still logs its warning under any other style. Set in the file only. |
+| `style` | `"flat"`, `"underline"`, `"powerline"`, `"powerline-round"`, `"floating"`, `"ghost"`, `"gradient"`, `"stripe"`, `"halo"`, `"fade"`, `"raised"`, `"capsules"`, `"rails"`, `"wells"`, `"chips"`, `"dots"`, `"brackets"`, `"dividers"`, `"islands"`, `"float-islands"`, `"wings"`, `"tab"` or `"notch"` | `"flat"` | an unknown value warns once and gives `flat`; the old `"translucent"` reads as `"ghost"` | The bar's look, one of 23 (see [`style`](#style)). |
+| `opacity` | float | `0.8` | 0.3 to 1.0, clamped with one log line | `ghost` only (the veil is half of it: 0.4 by default, 0.5 at most; the outline stays opaque); a value out of range still logs its warning under any other style. Set in the file only. |
 | `[colors]` | table of role or hue = `"#rrggbb"` | empty | a role or hue name; a bad name or colour is ignored with a warning | Overrides one role or hue, whatever the theme and mode. |
 
 ```toml
@@ -813,8 +813,8 @@ link is not seen until the bar restarts (the bar logs it once at start).
 theme = "catppuccin"   # a preset below, or "wallpaper"
 mode  = "auto"         # "auto" (follow the desktop), "dark", "light"
 module_colors = "icons" # "none", "icons" (default), "full", "pills": see the `module_colors` section
-style   = "flat"        # "islands", "powerline", "floating", "underline", "translucent": see the `style` section
-opacity = 0.8           # translucent only
+style   = "flat"        # one of 23 names, "underline", "powerline", "floating", "ghost", "notch"...: see the `style` section
+opacity = 0.8           # ghost only
 
 [colors]               # override any role, whatever the theme and mode
 # accent = "#ff9e64"
@@ -874,14 +874,35 @@ A theme also carries seven hues, `red`, `orange`, `yellow`, `green`, `cyan`, `bl
 
 ### `style`
 
+The 23 values, by family; the look of each, its sizes and its clicks are in
+[Bar styles](features/themes.md#bar-styles).
+
 | `style` | Look |
 |---|---|
 | `flat` | one line on the bar colour, modules separated by a dim dot |
+| `underline` | flat, no separators; each group underlined in its hue with a faint glow, the active workspace in the accent |
+| `powerline` | full-height blocks in two alternating tones, joined by arrows pointing to the centre |
+| `powerline-round` | blocks filled with their hue, joined by round caps |
+| `floating` | one rounded band, 6 px from the top and sides of the screen, with a light shadow |
+| `ghost` | `floating` with no solid fill: an accent outline and a veil at half of `opacity` |
+| `gradient` | `floating` with a 2 px outline from purple through blue to cyan |
+| `stripe` | `floating` with a 2 px accent line along its bottom edge |
+| `halo` | `floating` with a soft accent glow around it |
+| `fade` | `floating`, its ends tinted purple (left) and blue (right) |
+| `raised` | `floating` with a top highlight and a deeper shadow |
+| `capsules` | `floating`, each group in a capsule tinted with its hue |
+| `rails` | `floating`, a thin line in its hue before each group |
+| `wells` | `floating` one step lighter, each group in a darker recessed well |
+| `chips` | `floating`, each group a chip, its icon in a square of its hue |
+| `dots` | `floating`, a dot in the module's hue in place of its icon |
+| `brackets` | `floating`, each group between two brackets in its hue |
+| `dividers` | `floating`, a hairline between groups, the group under the pointer highlighted |
 | `islands` | each group of modules in its own rounded block; the bar between them is transparent |
-| `powerline` | full-height blocks joined by arrows, alternating two tones |
-| `floating` | one rounded bar, 6 px from the top and sides of the screen, with a light shadow |
-| `underline` | blocks one step lighter than the bar, a thin line under it, the active workspace in the accent, underlined |
-| `translucent` | the bar at `opacity` over the wallpaper, solid blocks |
+| `float-islands` | two floating bands, left and right, the wallpaper between them |
+| `wings` | two bands attached to the top corners of the screen |
+| `tab` | one band hanging from the top edge, inset 48 px from the sides (0 under 296 px) |
+| `notch` | the clock in a tab hanging from the top edge, centred; two floating bands on each side |
+| `translucent` | the old name of `ghost`; never written by the Theme tab |
 
 ### Wallpaper colours (matugen)
 

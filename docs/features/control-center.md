@@ -149,10 +149,11 @@ and brightness, switches and glyph buttons.
 with an automatic rollback after 15 seconds unless the change is kept.
 
 **Shapes.** The theme's `style` (see [Themes and bar styles](themes.md#bar-styles)) shapes the control
-center too: `islands` cuts round caps and rounded frames, `powerline` arrow tips, `underline` drops the
-fills for coloured, underlined text, `floating` draws double frames with drop shadows, and `flat` and
-`translucent` stay square. `islands` and `powerline` use Nerd Font glyphs (U+E0B0, U+E0B4, U+E0B6),
-like the bar: in a terminal without a Nerd Font they show as boxes; `flat` needs none.
+center too, by family: the Split styles (`islands`, `float-islands`, `wings`, `tab`, `notch`) cut round caps and
+rounded frames, `powerline` and `powerline-round` arrow tips, `underline` drops the fills for
+coloured, underlined text, the Band styles (`floating`, `ghost`, `capsules`...) draw double frames
+with drop shadows, and `flat` stays square. The round caps and arrow tips use Nerd Font glyphs (U+E0B0, U+E0B4, U+E0B6): in a
+terminal without a Nerd Font they show as boxes; the other styles need none.
 
 ![The control center, Home dashboard at 87×26, catppuccin dark, sample data](../images/control-center-home.png)
 
@@ -1034,7 +1035,12 @@ control center and for the bar, and writes the choice to `theme.toml`. It has a 
 presets with no light variant), a **preview** of the theme under the cursor (a mini bar in the chosen
 style and a mini menu, drawn with that theme's own colours), and three rows of chips under the list:
 **Mode** (`Auto`, `Dark`, `Light`), **Module colours** (`None`, `Icons`, `Full`, `Pills`) and
-**Style** (`Flat`, `Islands`, `Powerline`, `Floating`, `Underline`, `Translucent`).
+**Style**, the 23 styles on three labelled lines by family: Plain (`Flat`, `Underline`, `Powerline`,
+`Powerline round`), Band (`Floating`, `Ghost`, `Gradient`...) and Split (`Islands`, `Float islands`,
+`Wings`, `Tab`, `Notch`). Each line wraps at the body's width, and the preview is built from the
+style's own parts, in cells (where cells cannot show a surface, such as `Halo`'s glow, it shows the
+band). The whole list and the three style lines need a window of 87×30; a smaller one scrolls the
+theme list (at 87×26 it does).
 
 Moving the cursor or a chip changes the preview and nothing else. Applying writes `theme.toml`,
 reloads the control center's own theme at once, and the daemon, which watches the file, reloads the
@@ -1048,7 +1054,9 @@ bar, the popups and the launcher with no restart.
      ...            └──────────────────────────────────────┘
  Mode             Auto  Dark  Light
  Module colours   None  Icons  Full  Pills
- Style            Flat  Islands  Powerline  Floating  Underline  Translucent
+ Style  Plain    Flat  Underline  Powerline  Powerline round
+        Band     Floating  Ghost  Gradient  Stripe  ...
+        Split    Islands  Float islands  Wings  Tab  Notch
 ```
 
 (Sketch of the layout; the real one has the 16 themes and a mini menu under the mini bar. The
