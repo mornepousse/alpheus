@@ -338,6 +338,11 @@ per surface" → the new rule), `src/screen.rs` header, `tests/guardrails.rs`.
   per output, idle 0 wake-ups) against 204.5 ms / 2 213 ms / 112 631 KB; the four criteria pass.
   The harness flake (an exit reported before the locker's last lines were read) is fixed in
   2d9a94d5. Step 3 (the X230t's real session) is left to the owner as boxes in the audit file.
+  Final review of the whole branch: one blocker (`session.rs` over its 800-line ceiling, so
+  `cargo test --workspace` was red) and three Minor (the walker's crate list, a path in the lock
+  file's log lines, the probe's refusal of the live runtime directory), fixed in
+  6e3ac4e0..8666d55d and re-reviewed: ready to merge. Workspace tests, clippy, fmt, `nix build`
+  of the four packages and `nix flake check` green; the branch is 0 commits behind `main`.
 
 ### Task 9: The acceptance as tests
 
