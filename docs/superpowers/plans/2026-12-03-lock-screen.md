@@ -150,7 +150,13 @@ headless harness it needs and stays there as the regression check of the composi
   socket in a throwaway VT). It is his to run; the lot is done without it, but Lot 3 does not start
   until he answers.
 
-- [ ] **Lot 2 : le portage (compile et passe sur main d'aujourd'hui, dessin encore plein écran)**
+- [x] **Lot 2 : le portage (compile et passe sur main d'aujourd'hui, dessin encore plein écran)**
+
+  Done 2026-12-03 (a37e3fc0..e5d6f320). Depends on `alpheus-daemon` as a library; NEEDED: libpam,
+  libxkbcommon, libgcc_s, libm, libc. 140 tests then and now; headless 22/22. Before figures (old
+  drawing): PSS 1 output ≈ 8.5 MB, 3 outputs ≈ 15.6 MB (over the 10 MB bound, Lot 3's job), 20
+  attempts 8453 → 8493 KB, 4 wake-ups in 120 s. Beyond the plan: the sway debug log in the shared
+  harness, the timing and typing helpers moved into `sway.rs`, kills checked against the ppid.
 
 The port changes names, not behaviour: every unit, headless and guardrail test of 794b9d0 passes at
 the end of this lot, with the old drawing. That is the baseline the new drawing is measured against.
