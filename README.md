@@ -26,7 +26,7 @@ bar and the launcher are configurable, and a missing command fails visibly and b
 nothing else ([the contract](docs/compositors.md#wm-set)).
 
 What it leaves to other tools: idle, sleep and screen power-off (hypridle, swayidle…), the lock screen
-(a replacement is paused), file choosers and the wallpaper (your own setter: swaybg, wbg, swww...). alpheus never touches sleep
+(a replacement is paused), file choosers. alpheus never touches sleep
 or screen power-off. On some outputs (DisplayLink in particular), a misplaced
 power-off can freeze the machine.
 
@@ -83,6 +83,7 @@ terminal program the daemon runs in its own managed terminal window).
 - [**Displays**](docs/features/displays.md): screen layouts and profiles, with a "keep these settings?" trial.
 - [**Themes and bar styles**](docs/features/themes.md): fifteen presets or your wallpaper, light and dark, 23 bar styles.
 - [**Shield mode**](docs/features/shield.md): a public-network security mode, shown and switched by alpheus.
+- [**The wallpaper**](docs/features/wallpaper.md): drawn by the daemon on every output (off unless `[wallpaper] dir` is set), picked by name, no setter to run.
 - [**Event hooks**](docs/features/hooks.md): a command of your own when something changes.
 - [Clipboard history](docs/features/clipboard.md) (off unless enabled) and a [quick notepad](docs/features/notes.md).
 

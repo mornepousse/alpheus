@@ -758,31 +758,32 @@ state = ["my-gaming", "status"]      # exit 0 = on (a switch is shown), else off
 
 ### `[wallpaper]`
 
-The wallpaper picker: one folder's images, by name, and the setter you already use. All off by
-default: with `dir` empty nothing is read, listed or started. alpheus never draws, scales or
-decodes a wallpaper; it starts your setter with the chosen file.
+The wallpaper: alpheus draws it, one folder's images picked by name. All off by default: with `dir`
+empty nothing is read, listed or drawn, and no surface exists. alpheus starts no setter.
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `dir` | path | `""` (feature absent) | absolute or `~/…`, no NUL | The folder; a leading `~/` is your home. Its images are listed by name: `png jpg jpeg webp bmp gif` in any case, regular files and links to them, sorted, at most 2,000. |
-| `set` | command | `[]` | required when `dir` is set; non-blank program that is not `{file}`; `{file}` exactly once, as a whole element | The setter's argv; `{file}` becomes the chosen file's absolute path, as one argument (a name with spaces stays whole; it never starts with `-`). |
-| `restart` | bool | `true` | | `true`: the setter runs until replaced (swaybg, wbg); `false`: it exits once the wallpaper is applied (`swww img`), and success is its exit 0. |
+| `dir` | path | `""` (feature absent) | absolute or `~/…`, no NUL | The folder; a leading `~/` is your home. Its images are listed by name: `png jpg jpeg` in any case, regular files and links to them, sorted, at most 2,000. With `dir` set, every output shows `color` from the start. |
+| `color` | string | `"#000000"` | `#rrggbb` | The solid colour under the image (a transparent PNG shows it) or instead of it (nothing picked yet, or an image that cannot be drawn). Read again at each pick and at each `--wallpaper next`, repainted then; not watched. |
 | `then` | command | `[]` | non-blank program that is not `{file}`; `{file}` at most once, as a whole element | Run after a successful set (matugen, so the bar's colours follow); `[]`: nothing. |
-| `remember` | bool | `true` | | Keep the last choice's name in `$XDG_STATE_HOME/alpheus/wallpaper` and apply it again when the daemon starts. Off, nothing is written: `--wallpaper next` steps from the name the running daemon last applied. |
+| `remember` | bool | `true` | | Keep the last choice's name in `$XDG_STATE_HOME/alpheus/wallpaper` and draw it again when the daemon starts. Off, nothing is written: `--wallpaper next` steps from the name the running daemon last drew. |
 
-A link in the folder may point to a file elsewhere: it is listed like the others, and the setter reads its target. A name holding a control or invisible formatting character (a right-to-left override, for example) is not listed. File names, the folder and the commands are never logged.
+`set` and `restart` (the setter's command, until 0.4.x) are no longer read: they are accepted for one
+release, each with one log line naming the key and never its value, and then refused as unknown keys.
+Remove them, and the setter your session starts (swaybg, wbg, swww): two background layers would
+otherwise stack.
+
+A link in the folder may point to a file elsewhere: it is listed like the others, and its target is
+drawn. A name holding a control or invisible formatting character (a right-to-left override, for
+example) is not listed. File names, the folder and the commands are never logged. An image larger than
+16384 x 16384 pixels or 64 MB decoded is refused, and so is a progressive JPEG whose coefficients
+would pass 32 MB (about 3,000 x 1,800 pixels in three components): the previous wallpaper or the
+colour stays.
 
 ```toml
-# --- examples, not defaults: pick one setter ---
 [wallpaper]
 dir = "~/Pictures/walls"
-set = ["swaybg", "-m", "fill", "-i", "{file}"]   # restart = true (the default): runs until replaced
-
-# set = ["wbg", "{file}"]                        # wbg: also runs until replaced
-
-# swww: its daemon keeps the image, `swww img` exits once applied
-# set = ["swww", "img", "{file}"]
-# restart = false
+color = "#1e1e2e"                                # under and instead of the image
 
 # matugen after each set, so theme.toml's wallpaper colours follow
 # then = ["matugen", "image", "{file}"]

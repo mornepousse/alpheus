@@ -91,5 +91,6 @@ Each is designed, then implemented, on its own.
    minimal wiring of sub-project 1's v1 (input, keybinding, window rule)
    happens as part of v1.
 
-Wallpaper: swaybg (≈ 30 MB) stays in place; to be replaced only if the
-budget demands it once the daemon is measured.
+Wallpaper: drawn by the daemon since 2026-12-03 (a background layer surface per output, no
+setter; `docs/decisions.md`, "The daemon draws the wallpaper itself"). It was swaybg (≈ 30 MB in
+the early survey, 3.5 to 4 MB measured later); the daemon pays about 0.1 to 0.25 MB at rest for it.

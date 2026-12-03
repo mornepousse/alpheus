@@ -2320,6 +2320,8 @@ Date: 2026-11-27 · Source: tests `tooltips_name_no_private_field` (`tests/guard
 
 ### The wallpaper setter is alpheus's child, replaced new-first and ended only by its handle; it dies with the daemon, which re-applies the last choice at start
 
+Superseded by "The daemon draws the wallpaper itself" (2026-12-03).
+
 alpheus never draws a wallpaper: it starts the user's own setter (swaybg, wbg, `swww img`) with the
 chosen file as one argument, as a watched child of the daemon started on the event loop's thread,
 so the setter's parent-death signal is the daemon's own and it goes with the bar. A new setter
@@ -2510,3 +2512,39 @@ Date: 2026-12-03 · Source: `docs/superpowers/specs/2026-12-02-bar-styles-design
 `hueless_neighbours_stay_distinct_under_powerline_round` (`painter/join_tests.rs`); headless
 `float_islands_reserve_like_floating_and_a_gap_click_leaves_the_focus`,
 `halo_places_windows_and_the_calendar_like_floating`
+
+### The daemon draws the wallpaper itself
+
+Supersedes "The wallpaper setter is alpheus's child, replaced new-first and ended only by its
+handle", and the "no image decoder" of the first wallpaper spec (its decision 5, names only).
+
+alpheus draws the wallpaper: one `Layer::Background` surface per output (namespace
+`alpheus-wallpaper`, exclusive zone -1, no keyboard, empty input region), the `[wallpaper] color`
+first, the image once decoded, covering the output (cover, centred, cropped). A set or a size change
+starts one short-lived `alpheus-wallpaper` thread that decodes once (`png`, already a dependency;
+`jpeg-decoder`, new, no default features, at the smallest IDCT scale that covers the largest
+output) and hands the loop one frame per distinct buffer size, one at a time; the loop paints it
+into a fresh shm pool, commits and frees it. Nothing is kept after the commit: no decoded image, no
+scaled pixels, no resident thread, timer or source. The external setter, its child handle, its
+pidfd source and its guardrail exception go. The owner chose to replace the setter rather than keep
+it as an option (one path, less code); whoever wants swww's transitions runs it outside alpheus.
+`set` and `restart` are accepted and ignored for one release, one note per key naming the key.
+
+The reason is a measurement, not taste (the throwaway prototype of the spec, measured against
+swaybg 1.2.2): resident at rest 1.2 MB against 3.5 to 4 MB, peak while setting 35 MB (PNG) and 17 MB
+(JPEG) against 64 to 65 MB, CPU to set lower or equal, zero at rest either way. The redo is kept
+only if the same comparison on the real build, on pc-simu and the X230t, says the same (the plan's
+last lot); otherwise it is dropped.
+
+Two decisions of the owner, 2026-12-03, bound the decoders. A progressive JPEG allocates
+full-resolution coefficient planes whatever the scale (up to 1.5 GB for 16384 x 16384), so its
+coefficients are held to a 32 MB budget computed from the header (`MAX_COEFFICIENTS`), refused
+`TooLarge` above; a baseline JPEG peaks at about twice its decoded size. And `jpeg-decoder` starts
+one short detached thread per component of an image above 128 x 128, with no public switch: accepted
+on the condition that the memory suite measures what ten JPEG sets leave behind
+(`anonymous_at_rest_after_jpeg_sets`, at most +512 KB anonymous over the session without
+`[wallpaper]`). The decoder limits (16384 x 16384, 64 MB decoded) are checked before any allocation
+and given to both decoders. The listed formats shrink to `png jpg jpeg`; WebP, BMP and GIF would
+each be a dependency of their own, decided on a measurement.
+
+Date: 2026-12-03 · Source: spec `docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md`; tests `the_wallpaper_spawns_nothing_but_then` and `the_wallpaper_logs_fixed_words_only` (`tests/guardrails.rs`), `a_fifo_is_refused_without_blocking`, `every_png_format_decodes_to_the_same_colour` (`wallpaper/decode/tests.rs`), `peak_while_setting_one_output`, `peak_while_setting_a_progressive_jpeg`, `anonymous_at_rest_after_jpeg_sets` (`tests/memory/wallpaper.rs`)
