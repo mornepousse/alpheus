@@ -490,7 +490,7 @@ pub struct App {
     pub(crate) pick: Option<crate::captures::pick_app::OpenPick>,
     /// The capture flow: idle at rest, one capture at a time (nothing else of it resident).
     pub(crate) capture: crate::captures::app::CaptureApp,
-    /// The wallpaper's setter: the one alpheus started, while it runs; empty at rest.
+    /// The wallpaper: a backdrop per output, the decode thread's state; empty at rest.
     pub(crate) wallpaper: crate::wallpaper::app::Wallpaper,
     /// The managed control-center window; `None` inside while closed.
     pub(crate) center: crate::center::Center,

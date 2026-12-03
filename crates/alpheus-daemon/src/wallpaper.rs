@@ -1,8 +1,8 @@
 //! The wallpaper picker's pure part: `launcher.toml`'s `[wallpaper]`, the folder's listing, the
 //! name guard, the setter's argv and the rotation's next name.
 //!
-//! alpheus never draws a wallpaper: the user's setter (swaybg, wbg, swww) does, started with
-//! `{file}`, the absolute path of a name listed from `dir`. Off (`dir` empty) nothing here runs.
+//! The daemon draws the wallpaper itself (`app.rs`, `decode.rs`, `surface.rs`): a name listed from
+//! `dir`, a PNG or a JPEG. Off (`dir` empty) nothing here runs.
 //! No log: a file name, the folder or an argv never reaches one (the callers log fixed words).
 //!
 //! See: docs/configuration.md (`[wallpaper]`), docs/superpowers/specs/2026-11-27-wallpaper-design.md.
@@ -10,7 +10,6 @@
 pub mod app;
 pub mod decode;
 pub mod job;
-pub mod setter;
 pub(crate) mod surface;
 
 use serde::Deserialize;
@@ -19,7 +18,7 @@ use std::path::{Path, PathBuf};
 /// At most this many names listed: the level's bound (about 100 KB of names).
 pub const MAX_FILES: usize = 2000;
 /// The listed extensions, matched in any case.
-pub const EXTENSIONS: [&str; 6] = ["png", "jpg", "jpeg", "webp", "bmp", "gif"];
+pub const EXTENSIONS: [&str; 3] = ["png", "jpg", "jpeg"];
 /// The one element of `set` (and of `then`) replaced by the chosen file's absolute path, whole.
 pub const FILE_PLACEHOLDER: &str = "{file}";
 
@@ -48,25 +47,20 @@ impl Default for WallpaperConfig {
 }
 
 impl WallpaperConfig {
-    /// Whether the picker exists: a folder and a setter.
+    /// Whether the feature exists: a folder.
     pub fn enabled(&self) -> bool {
-        !self.dir.is_empty() && !self.set.is_empty()
+        !self.dir.is_empty()
     }
 }
 
-/// `dir` empty, or absolute or `~/…` without NUL, and then `set` required; `set` and `then` by
+/// `dir` empty, or absolute or `~/…` without NUL; `set` and `then` by
 /// `check_command`. The messages name keys, never the folder nor an argument.
 pub fn validate(w: &WallpaperConfig) -> Result<(), String> {
     if parse_color(&w.color).is_none() {
         return Err("wallpaper.color must be \"#rrggbb\"".into());
     }
-    if !w.dir.is_empty() {
-        if !(w.dir.starts_with('/') || w.dir.starts_with("~/")) || w.dir.contains('\0') {
-            return Err("wallpaper.dir must be an absolute path or start with \"~/\"".into());
-        }
-        if w.set.is_empty() {
-            return Err(format!("wallpaper.set empty (expected: [\"program\", \"argument\", …, \"{FILE_PLACEHOLDER}\"])"));
-        }
+    if !w.dir.is_empty() && (!(w.dir.starts_with('/') || w.dir.starts_with("~/")) || w.dir.contains('\0')) {
+        return Err("wallpaper.dir must be an absolute path or start with \"~/\"".into());
     }
     check_command("wallpaper.set", &w.set, true)?;
     check_command("wallpaper.then", &w.then, false)

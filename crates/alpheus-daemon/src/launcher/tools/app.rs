@@ -102,7 +102,7 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
     }
 }
 
-/// The folder the Wallpaper built-in lists: `[wallpaper]` set and its folder resolved. Never a
+/// The folder the Wallpaper built-in lists: `[wallpaper] dir`, resolved. Never a
 /// syscall on the event loop (a network folder that hangs would freeze the bar): a missing or
 /// unreadable folder is found by the `Job::Folder` on the reader thread, whose fixed note says so
 /// and whose level shows empty. None, with nothing read, while `[wallpaper]` is off.

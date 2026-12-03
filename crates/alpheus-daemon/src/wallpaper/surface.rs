@@ -105,7 +105,6 @@ impl Backdrop {
 
     /// `pixels` (XRGB8888, `size` wide and high) over the whole surface, named `name`. `size` must
     /// be the buffer size the surface needs.
-    #[expect(dead_code, reason = "painted by the decode thread's frames, in the next commit")]
     pub fn paint_frame(&mut self, shm: &Shm, size: Size, pixels: &[u8], name: &str) -> Result<(), &'static str> {
         if pixels.len() != size.0 as usize * size.1 as usize * 4 {
             return Err("frame size");

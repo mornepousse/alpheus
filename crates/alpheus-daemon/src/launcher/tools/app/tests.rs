@@ -580,13 +580,13 @@ fn the_wallpaper_builtin_spawns_nothing_through_the_tools_glue() {
 /// folder, or a file in its place, is the reader thread's to find); off or a relative one lists
 /// nothing.
 #[test]
-fn the_wallpaper_folder_is_a_set_directory() {
+fn the_wallpaper_folder_is_the_configured_directory() {
     let bin = Bin::new("wallpaper-folder", &["a.png"]);
     let set = |dir: &str| WallpaperConfig { dir: dir.to_string(), set: strings(&["swaybg", "-i", "{file}"]), ..WallpaperConfig::default() };
     let dir = bin.0.to_string_lossy().into_owned();
     assert_eq!(wallpaper_folder(&set(&dir), None), Some(bin.0.clone()));
     assert_eq!(wallpaper_folder(&set("~/"), Some(&bin.0)), Some(bin.0.join("")));
-    assert_eq!(wallpaper_folder(&WallpaperConfig { dir: dir.clone(), ..WallpaperConfig::default() }, None), None, "no setter: off");
+    assert_eq!(wallpaper_folder(&WallpaperConfig::default(), None), None, "no dir: off");
     assert_eq!(wallpaper_folder(&set(&format!("{dir}/a.png")), None), Some(bin.0.join("a.png")), "not checked on the loop");
     assert_eq!(wallpaper_folder(&set(&format!("{dir}/gone")), None), Some(bin.0.join("gone")), "not checked on the loop");
     assert_eq!(wallpaper_folder(&set("~/walls"), None), None, "no home");

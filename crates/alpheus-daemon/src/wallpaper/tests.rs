@@ -43,11 +43,9 @@ fn set_needs_file_once_as_a_whole_element() {
 }
 
 #[test]
-fn a_dir_without_set_is_invalid() {
+fn a_dir_alone_is_the_feature_on_and_the_folder_is_checked() {
     let w = WallpaperConfig { dir: "/srv/walls".into(), ..WallpaperConfig::default() };
-    assert!(!w.enabled());
-    let e = validate(&w).unwrap_err();
-    assert!(e.contains("wallpaper.set"), "{e}");
+    assert!(w.enabled() && validate(&w).is_ok(), "no setter is needed");
     // The folder is absolute or under `~/`, and never reaches the message.
     for dir in ["walls", "~walls", "/srv/wa\0lls"] {
         let e = validate(&WallpaperConfig { dir: dir.into(), ..configured(&["swaybg", "-i", "{file}"]) }).unwrap_err();
@@ -104,12 +102,12 @@ fn the_folder_listing_keeps_images_sorted_and_bounded() {
         std::fs::write(d.join(name), b"x").unwrap();
     }
     std::fs::create_dir(d.join("c.png")).unwrap();
-    std::os::unix::fs::symlink(d.join("a.png"), d.join("link.webp")).unwrap();
-    std::os::unix::fs::symlink(d.join("c.png"), d.join("dirlink.gif")).unwrap();
-    std::os::unix::fs::symlink(d.join("absent.png"), d.join("dangling.bmp")).unwrap();
+    std::os::unix::fs::symlink(d.join("a.png"), d.join("link.jpg")).unwrap();
+    std::os::unix::fs::symlink(d.join("c.png"), d.join("dirlink.jpeg")).unwrap();
+    std::os::unix::fs::symlink(d.join("absent.png"), d.join("dangling.png")).unwrap();
 
     let l = list(&d, 3).unwrap();
-    assert_eq!(l.names, ["a.png", "b.JPG", "link.webp"], "images only, files or links to files, sorted");
+    assert_eq!(l.names, ["a.png", "b.JPG", "link.jpg"], "images only, files or links to files, sorted");
     assert!(!l.cut);
 
     std::fs::write(d.join("0.jpeg"), b"x").unwrap();
@@ -124,7 +122,7 @@ fn the_folder_listing_keeps_images_sorted_and_bounded() {
     }
     let l = list(&d, 2).unwrap();
     assert_eq!((l.names.as_slice(), l.cut), (&["a.png".to_string(), "b.JPG".to_string()][..], false));
-    std::fs::write(d.join("c.gif"), b"x").unwrap();
+    std::fs::write(d.join("c.jpeg"), b"x").unwrap();
     let l = list(&d, 2).unwrap();
     assert!(l.cut);
     assert_eq!(l.names.len(), 2);
@@ -159,10 +157,11 @@ fn the_listing_is_sorted_whatever_the_folders_order() {
 
 #[test]
 fn image_names_are_matched_by_extension_in_any_case() {
-    for name in ["a.png", "a.JPG", "a.Jpeg", "a.webp", "a.BMP", "a.gif", "my wall.png"] {
+    for name in ["a.png", "a.JPG", "a.Jpeg", "my wall.png"] {
         assert!(is_image_name(name), "{name}");
     }
-    for name in ["png", ".png", "a.png.txt", "a.tiff", "a", "a."] {
+    // What the daemon cannot decode is not listed.
+    for name in ["a.webp", "a.BMP", "a.gif", "png", ".png", "a.png.txt", "a.tiff", "a", "a."] {
         assert!(!is_image_name(name), "{name}");
     }
 }
