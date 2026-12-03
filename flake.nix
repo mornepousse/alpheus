@@ -100,9 +100,9 @@
           buildInputs = [ pkgs.dbus pkgs.libxkbcommon ];
           # The user unit, pointing at this store path; packages install it, never enable it.
           postInstall = ''
-            install -d $out/share/systemd/user
+            install -d $out/lib/systemd/user
             substitute crates/alpheus-polkit/alpheus-polkit.service \
-              $out/share/systemd/user/alpheus-polkit.service --subst-var-by bindir $out/bin
+              $out/lib/systemd/user/alpheus-polkit.service --subst-var-by bindir $out/bin
           '';
         };
       });

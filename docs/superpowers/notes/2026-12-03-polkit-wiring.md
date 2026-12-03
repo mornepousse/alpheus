@@ -5,7 +5,7 @@ yours to make (`AGENTS.md`). Polkit accepts one agent per session, so the old on
 
 ## 1. The package and the unit
 
-The flake package `alpheus-polkit` holds both binaries and `share/systemd/user/alpheus-polkit.service`
+The flake package `alpheus-polkit` holds both binaries and `lib/systemd/user/alpheus-polkit.service`
 (its `ExecStart` is the store path). `systemd.packages` is required: it is what puts the unit in the
 user manager's unit path. `environment.systemPackages` is optional, only to put the binaries on PATH.
 

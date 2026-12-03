@@ -666,7 +666,7 @@ Agent's calls (technical, or left to the builder by the spec):
   package `alpheus-polkit` with `crates = [ "alpheus-polkit" "alpheus-polkit-prompt" ]`,
   `tests = [ "alpheus-polkit" "alpheus-polkit-prompt" "alpheus-paint" ]`, `env.ALPHEUS_POLICES = fontDir pkgs`,
   `buildInputs = [ pkgs.dbus pkgs.libxkbcommon ]`, `postInstall` installing the unit to
-  `$out/share/systemd/user/` with `@bindir@` → `$out/bin`; listed in `checks`.
+  `$out/lib/systemd/user/` with `@bindir@` → `$out/bin`; listed in `checks`.
 - `.deb`/`.rpm`/tarball: both binaries in `/usr/bin`, the unit in `/usr/lib/systemd/user/` (`@bindir@` → `/usr/bin`),
   **no** post-install enabling. CI `Run` step: both binaries in the `ldd` loop.
 - README: a short "polkit agent" section: what it is, `systemctl --user disable --now <old agent>`
@@ -676,7 +676,7 @@ Agent's calls (technical, or left to the builder by the spec):
 - Feature page per `docs/STYLE.md`: what, use, construction (two processes), the rules its tests enforce, cost (T15's figures).
 
 - [x] **Step 1:** `nix build .#alpheus-polkit` → `result/bin/alpheus-polkit`, `result/bin/alpheus-polkit-prompt`,
-  `result/share/systemd/user/alpheus-polkit.service` with the store path in `ExecStart`.
+  `result/lib/systemd/user/alpheus-polkit.service` with the store path in `ExecStart`.
 - [x] **Step 2:** `bash .github/release/linux-packages.sh 0.0.0 target/release "$(mktemp -d)"` after
   `cargo build --release --workspace` (on pc-simu if heavy) → `dpkg-deb --contents` lists both binaries and the unit; no `postinst`.
   *Done by the orchestrator with `nix shell nixpkgs#dpkg nixpkgs#rpm nixpkgs#binutils` (release binaries, `alpheus` standing in for `alpheus-launch`): the .deb and the .rpm list the five binaries in `/usr/bin` and the unit in `/usr/lib/systemd/user/` with `ExecStart=/usr/bin/alpheus-polkit`; no maintainer script in either.*
