@@ -259,6 +259,50 @@ free its memory). Proposed fixes, by gain:
 | Hinting off for the panel's glyphs, or a pre-rendered glyph atlas for the digits and ASCII | most of burst 2 (2.3 ms), 7 to 12 % of every gesture that draws | none in RAM for "off"; a few KB for an atlas | **Hinting off changes the rendering of the text** (sharpness at small sizes): the owner's call |
 | `tools_builtin_states` after the first frame instead of before it | about 1.2 ms off burst 1 | code only | Maybe: a toggle shown "unknown" for one frame; look before deciding |
 
+#### 2026-12-03: the first open on the X230t (after Lot 5, Lot 6 measurement)
+
+Figures, X230t (i5-3320M), release, `super_x_panel_open_cpu` on `08d3961a`, 15 runs over two
+sessions: burst 5.4 to 17.1 ms, **bimodal** (about 6 to 8 ms, or 10 to 17 ms; median of the
+Lot 6 runs 15.1 ms), total 27 to 40 ms. The reopen on the same binary: burst 5.8 to 10.8 ms, total
+25 to 33 ms. pc-simu: burst 6.3 ms (open), 5.0 ms (reopen).
+
+What the test's seat is: the open test runs on a seat **without a keyboard** (no virtual keyboard is
+created), so no `wl_keyboard` is bound and no Compose table is parsed (`a42b66b9`); the reopen test
+holds a virtual keyboard, and its first open binds it, so only the second open is measured. The open
+test therefore measures what a first open costs without the keyboard: the request and the first
+frame.
+
+Profile (`perf record -e cycles:u -F 20000 --user-callchains --call-graph dwarf,16384 -p <pid>`,
+six captures, the 15.6 ms run read here; a profile is about 1.3 times a run, perf's own overhead):
+the main thread has two pieces, back to back in the bad runs:
+
+1. `Request::Tools` in `request_now`, about 2.6 ms: `LauncherConfig::load` (`read_to_string`,
+   `toml::de::parser::parse_document`: 9 % of the burst, the launcher.toml of 40 entries parsed at
+   every open), `tools_catalog`, `tools_builtin_states` (`quick::state::read`, 3 %).
+2. `launcher_draw` on the first `configure`, about 9 ms against 3 ms for the reopen's: **a cold
+   glyph cache**. `Fonts::paint_boxed` (36 %) → `Fonts::glyph` → swash `scale_outline_impl` → skrifa
+   `FreeTypeScaler::load` → TrueType hinting `Engine::run` (33 %, bytecode interpreter), and
+   `Fonts::shaped_at` → cosmic-text `Buffer::shape_until_scroll` → `shape_fallback` / harfrust
+   (15 %): every glyph of the panel is shaped, hinted and rasterized once, the first time.
+
+Cause: the reopen is cheap because the glyph and shape caches are warm; the first open pays for the
+whole panel's glyphs. The burst is bimodal because the two pieces (about 6 ms and about 8 ms on the
+X230t) merge into one burst when sway's `configure` answers within the sampler's gap, and split into
+two bursts of 6 to 8 ms when it does not. A merged run is 13 to 17 ms.
+
+Fixes and what each costs:
+
+| Fix | Gain | Cost | Visible |
+|---|---|---|---|
+| Hinting off for the glyphs (the DISABLE_HINTING flag of the cache key) | tried locally, not kept: 3 runs each back to back on the X230t, open burst 5.4 to 9.7 ms on the base against 7.4 to 12.8 ms with it, total 31 to 38 ms against 31 to 36 ms: **no gain a run can show** | none | yes (text rendering), and the owner's call of 2026-12-02 keeps hinting |
+| Warm the glyph and shape caches before the first open (after the first bar paint, or at the first idle) | moves 6 ms (X230t) out of the open | resident RAM for the panel's glyphs held at rest (bounded by `MAX_CACHE`, not measured), and the same work added to the start's burst (3.9 ms on pc-simu today) or a deferred step; the owner's "RAM not raised" and "no timer" lines | no |
+| Draw the panel in two frames (chrome, then the entries) | splits the 13 to 17 ms burst into two | one more frame and a changed look at the open | yes |
+| Cache the parsed `LauncherConfig` by mtime | about 1.2 ms (X230t) of piece 1 | the parsed config resident (tens of KB) | no |
+| Record the gesture in `KNOWN_SPIKES` with the owner's written decision | none | none | no |
+
+None of the invisible fixes brings the merged burst under 5 ms on pc-simu without raising resident
+RAM or adding work at start: the stop rule of Task 17 applies, no code change.
+
 ### Daemon start, 3 outputs (8.5 ms total, burst 6.5 ms)
 
 The profile is of `startup::build_app` and the first paint; the burst is 9 ms wall in the

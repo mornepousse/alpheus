@@ -278,6 +278,15 @@ Also an input from Lot 2's review (2026-12-01): after an unplug, HEADLESS-1 move
 
 - [ ] Lot 6 : the X230t factor (unblocked 2026-12-01: update done; first factor from Lot 1's gestures, see the note under Lot 1)
 
+  Lot 6 measured 2026-12-03 on the X230t: `X230T_FACTOR` is **3** (median burst ratio 2.25), so `SPIKE`
+  will be 16 / 3 = 5 ms. Not committed yet. The Super+X open is over it (burst 15.1 ms on the X230t,
+  6.3 ms on pc-simu). Owner's call 2026-12-03: hunt that open now. Result: profiled on the X230t
+  (audit, "2026-12-03: the first open on the X230t"): a cold glyph cache in the first frame (hinting,
+  shaping) plus the request's launcher.toml parse; no invisible fix lowers the merged burst under
+  5 ms on pc-simu without raising resident RAM or adding start work, so no code change and the
+  decision is back with the owner (options in the audit). Pending: pc-simu rerun of both CPU suites
+  and the memory suite, then `X230T_FACTOR` = 3 and the Lot 6 measurements section.
+
 ### Task 19: Measure the factor
 
 - [ ] On the X230t (its own clone, built from the P16 with `--target-host` if needed, no session touched): the daemon's CPU suite once, three runs. Ratio per gesture = X230t median / pc-simu median; record per gesture in `docs/measurements.md`.
