@@ -65,6 +65,18 @@ impl Placement {
     /// `2 × TAB_INSET + TAB_MIN_WIDTH`.
     pub fn for_output(style: BarStyle, bar_height: u32, output_width: Option<u32>) -> Placement {
         let inset = band_inset(style);
+        if style.parts().shape == Shape::Notch {
+            let m = int(FLOAT_MARGIN);
+            // The surface starts at the top edge so the clock's tab can reach it; the side bands
+            // sit `FLOAT_MARGIN` down. The compositor adds no margin above, so the zone counts it.
+            let lead = FLOAT_MARGIN.saturating_add(bar_height);
+            return Placement {
+                margin: (0, m, 0, m),
+                surface_height: lead.saturating_add(shadow_rows(style)),
+                exclusive_zone: int(lead),
+                input_height: Some(lead),
+            };
+        }
         if matches!(style.parts().shape, Shape::Tab | Shape::Wings) {
             let side = if style.parts().shape == Shape::Tab { tab_inset(output_width) } else { 0 };
             return Placement {
@@ -123,6 +135,21 @@ fn tab_inset(output_width: Option<u32>) -> u32 {
 /// room, 0 elsewhere. Placement, painter, opaque region and pointer all read it.
 pub(crate) fn band_inset(style: BarStyle) -> u32 {
     if style.parts().surface == Surface::Halo { HALO_INSET } else { 0 }
+}
+
+/// Logical px a style's band sits inside its surface from the top: `halo`'s glow room, and the
+/// notch's margin (its surface starts at the output's top edge). 0 elsewhere.
+pub(crate) fn band_top(style: BarStyle) -> u32 {
+    match style.parts().shape {
+        Shape::Notch => FLOAT_MARGIN,
+        _ => band_inset(style),
+    }
+}
+
+/// A style's band offset inside its surface, logical px: from the left (and right), and from the
+/// top (`band_inset`, `band_top`). The popups' anchors move by it.
+pub(crate) fn band_offset(style: BarStyle) -> (u32, u32) {
+    (band_inset(style), band_top(style))
 }
 
 /// Logical px of shadow below a floating bar: `raised` casts a deeper one. The surface and the
@@ -215,6 +242,11 @@ mod tests {
         for style in BarStyle::ALL {
             let parts = style.parts();
             let want_floats = matches!(parts.shape, Shape::Band | Shape::TwoBands | Shape::Notch);
+            if parts.shape == Shape::Notch {
+                assert_eq!(Placement::for_style(style, 22), notch(), "{style:?}");
+                assert_eq!(floats(style), want_floats, "{style:?}");
+                continue;
+            }
             let mut want = if want_floats { floating } else { plain };
             if matches!(parts.shape, Shape::Wings | Shape::Tab) {
                 want = Placement { margin: (0, 0, 0, 0), surface_height: 26, exclusive_zone: 22, input_height: Some(22) };
@@ -261,6 +293,31 @@ mod tests {
         assert_eq!(Placement::for_output(BarStyle::Tab, 22, Some(200)).margin, (0, 0, 0, 0));
         for style in BarStyle::ALL.into_iter().filter(|s| *s != BarStyle::Tab) {
             assert_eq!(Placement::for_output(style, 22, Some(300)), Placement::for_style(style, 22), "{style:?} ignores the width");
+        }
+    }
+
+    fn notch() -> Placement {
+        Placement::for_style(BarStyle::Notch, 22)
+    }
+
+    /// `notch`: the surface starts at the top edge (margin 0 there) so the clock's tab reaches it,
+    /// the side bands sit 6 px down; the zone counts that margin because the compositor adds none;
+    /// input covers the top 6 + bar rows, never the shadow.
+    #[test]
+    fn notch_reaches_the_top_edge_and_reserves_its_margin() {
+        assert_eq!(notch(), Placement { margin: (0, 6, 0, 6), surface_height: 32, exclusive_zone: 28, input_height: Some(28) });
+        assert_eq!(input_rect(&notch()), Some((0, 0, INPUT_WIDTH, 28)));
+        assert_eq!(band_top(BarStyle::Notch), FLOAT_MARGIN);
+        // Windows start at the row they do under floating: margin 0 + zone 28 = 6 + 22.
+        let f = Placement::for_style(BarStyle::Floating, 22);
+        assert_eq!(notch().margin.0 + notch().exclusive_zone, f.margin.0 + f.exclusive_zone);
+        for style in BarStyle::ALL {
+            let want = match style {
+                BarStyle::Notch => FLOAT_MARGIN,
+                BarStyle::Halo => HALO_INSET,
+                _ => 0,
+            };
+            assert_eq!(band_top(style), want, "{style:?}");
         }
     }
 }

@@ -875,7 +875,14 @@ impl App {
         let surface = s.layer.wl_surface();
         // The compositor skips blending what the style paints opaque: told again only
         // when it changes (a new width, style or block layout).
-        let geometry = BarGeometry { width: s.width, height: bar.config.height, advance: fonts.advance(e), scale: e, split: grid.split() };
+        let geometry = BarGeometry {
+            width: s.width,
+            height: bar.config.height,
+            advance: fonts.advance(e),
+            scale: e,
+            split: grid.split(),
+            centred: grid.centred(),
+        };
         painter::opaque_rects(bar.style, grid.groups(), &geometry, opaque_scratch);
         let sent = send_opaque(
             &mut s.opaque,

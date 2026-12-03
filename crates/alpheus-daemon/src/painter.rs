@@ -53,7 +53,7 @@ pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};
 use crate::config::FontConfig;
 use crate::grid::{CONT, Grid, Group, Hue, Style, Tint};
 use crate::list::{Boxed, Edge, Graph, Shape, ShapeKind};
-use crate::placement::{band_inset, shadow_rows, shadowed};
+use crate::placement::{band_inset, band_top, shadow_rows, shadowed};
 use alpheus_common::theme::settings::{BarStyle, Decoration, Shape as StyleShape};
 use alpheus_common::theme::{Rgb, Roles};
 #[cfg(test)]
@@ -366,7 +366,7 @@ trait Pieces {
 pub(crate) fn band_rows(style: BarStyle, surface_height: u32, scale: i32) -> (u32, u32) {
     let e = scale.max(1) as u32;
     if shadowed(style) {
-        (band_inset(style).saturating_mul(e), surface_height.saturating_sub(shadow_rows(style).saturating_mul(e)))
+        (band_top(style).saturating_mul(e), surface_height.saturating_sub(shadow_rows(style).saturating_mul(e)))
     } else {
         (0, surface_height)
     }
@@ -390,6 +390,11 @@ impl GridPaint for Fonts {
             px[..(width as usize) * (height as usize) * 4].fill(0);
             return;
         }
+        // `notch`: the clock's tab reaches the surface's top, above the band. Those rows are
+        // `above`; every pass below sees the surface from the band down.
+        let lead = if inset == 0 { top.min(height) } else { 0 };
+        let (above, px) = px.split_at_mut(lead as usize * width as usize * 4);
+        above.fill(0);
         let (width, height, band) = (width.saturating_sub(2 * inset), height.saturating_sub(top), bottom.saturating_sub(top));
         // The floating look: the band drawn by `floating` and `surfaces`, its edges and shadow by
         // `floating::edges`.
@@ -397,6 +402,7 @@ impl GridPaint for Fonts {
         // their bands by `split::edges`.
         let split_look = matches!(parts.shape, StyleShape::TwoBands | StyleShape::Wings | StyleShape::Tab | StyleShape::Notch);
         let floating_look = parts.shape == StyleShape::Band || split_look;
+        let bands = if split_look { split::bands(parts.shape, bg.groups, grid.split(), grid.centred()) } else { [None; 3] };
         // Islands: transparent around the blocks.
         let outside = (parts.shape == StyleShape::Islands).then_some(blocks::CLEAR);
         let arrows = matches!(parts.decoration, Decoration::Arrows | Decoration::RoundCaps);
@@ -439,8 +445,8 @@ impl GridPaint for Fonts {
         if floating_look {
             // The whole surface: the bar's ends, its pills blocks, and the shadow below the band.
             if split_look {
-                let bands = split::bands(parts.shape, bg.groups, grid.split());
                 split::edges(&mut self.masks, px, (width, height, band), scale, advance, roles, bg, &bands);
+                split::lift(above, width, &bands, edge, roles);
             } else {
                 floating::edges(&mut self.masks, px, width, height, band, scale, advance, roles, bg);
             }

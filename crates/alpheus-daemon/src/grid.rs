@@ -201,6 +201,9 @@ pub struct Grid {
     /// First column of the bar's right-hand side: where the free space ends (the grid's width
     /// when there is none).
     split: u16,
+    /// `notch`: the clock's block was laid out centred on the bar, out of the order (`Grid::group`
+    /// of kind `Clock` is then the notch's tab, between the two sides).
+    centred: bool,
 }
 
 /// C0/C1 controls, and Unicode line/paragraph separators (U+2028, U+2029):
@@ -284,6 +287,7 @@ impl Grid {
             zones: Vec::new(),
             groups: Vec::new(),
             split: columns,
+            centred: false,
         }
     }
 
@@ -299,7 +303,7 @@ impl Grid {
     /// zones are not kept.
     pub fn without_edges(&self) -> Grid {
         let inner = self.cells.get(1..self.cells.len().saturating_sub(1)).unwrap_or(&[]);
-        Grid { cells: inner.to_vec(), zones: Vec::new(), groups: Vec::new(), split: inner.len() as u16 }
+        Grid { cells: inner.to_vec(), zones: Vec::new(), groups: Vec::new(), split: inner.len() as u16, centred: false }
     }
 
     pub fn zones(&self) -> &[Zone] {
@@ -354,12 +358,23 @@ impl Grid {
         }
     }
 
-    /// Records a block, cut to the grid; an empty one (`start >= end` once cut) is not kept.
+    /// Records a block, cut to the grid; an empty one (`start >= end` once cut) is not kept. The
+    /// blocks stay ordered by their first cell, whichever order they are recorded in.
     pub fn group(&mut self, g: Group) {
         let end = g.end.min(self.width());
         if g.start < end {
-            self.groups.push(Group { end, ..g });
+            let at = self.groups.partition_point(|b| b.start <= g.start);
+            self.groups.insert(at, Group { end, ..g });
         }
+    }
+
+    /// Whether the clock's block sits centred, out of the order (`notch`).
+    pub fn centred(&self) -> bool {
+        self.centred
+    }
+
+    pub fn set_centred(&mut self) {
+        self.centred = true;
     }
 
     pub fn groups(&self) -> &[Group] {

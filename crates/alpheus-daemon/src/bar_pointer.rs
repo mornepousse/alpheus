@@ -10,9 +10,9 @@
 
 use crate::grid::Group;
 use crate::painter::column_under;
-use crate::placement::band_inset;
+use crate::placement::{band_inset, band_top};
 use crate::wayland::App;
-use alpheus_common::theme::settings::{BarStyle, Decoration};
+use alpheus_common::theme::settings::{BarStyle, Decoration, Shape};
 use smithay_client_toolkit::reexports::client::protocol::wl_surface::WlSurface;
 use smithay_client_toolkit::seat::pointer::PointerEvent;
 
@@ -23,11 +23,14 @@ pub(crate) fn band_x(style: BarStyle, x: f64) -> f64 {
 
 /// Whether a surface-local point (logical px) is on the band of a `surface_width` wide bar
 /// `bar_height` tall under `style`: under halo the glow around it is not part of the bar, as
-/// floating's margin is not.
+/// floating's margin is not. The notch's surface starts at the output's top: its first rows
+/// belong to the clock's tab.
 pub(crate) fn on_band(style: BarStyle, x: f64, y: f64, surface_width: u32, bar_height: u32) -> bool {
     let inset = f64::from(band_inset(style));
     let band_width = f64::from(surface_width) - 2.0 * inset;
-    x >= inset && x < inset + band_width && y >= inset && y < inset + f64::from(bar_height)
+    let top = f64::from(band_top(style));
+    let first = if style.parts().shape == Shape::Notch { 0.0 } else { top };
+    x >= inset && x < inset + band_width && y >= first && y < top + f64::from(bar_height)
 }
 
 /// The first cell of the block of `groups` that covers cell `col`.
@@ -91,10 +94,11 @@ impl App {
 }
 
 impl crate::popup::Placement {
-    /// The anchor rect moved into a band that sits `inset` px inside its surface (`halo`).
-    pub fn inside(self, inset: u32) -> Self {
-        let inset = i32::try_from(inset).unwrap_or(0);
-        Self { anchor_x: self.anchor_x + inset, bar_height: self.bar_height + inset, ..self }
+    /// The anchor rect moved into a band that sits `inset` px inside its surface from the left
+    /// (`halo`) and `top` px from the top (`halo`, `notch`).
+    pub fn inside(self, (inset, top): (u32, u32)) -> Self {
+        let (inset, top) = (i32::try_from(inset).unwrap_or(0), i32::try_from(top).unwrap_or(0));
+        Self { anchor_x: self.anchor_x + inset, bar_height: self.bar_height + top, ..self }
     }
 }
 
@@ -116,11 +120,24 @@ mod tests {
         assert!(on_band(BarStyle::Floating, 0.0, 0.0, w, h));
     }
 
+    /// The notch's surface starts at the output's top: the clock's tab is clickable from its first
+    /// row, the bar down to its band's bottom, and the popups hang from that bottom (6 + the bar),
+    /// with no shift in x.
+    #[test]
+    fn the_notch_takes_its_whole_top_and_popups_hang_below_its_band() {
+        let notch = |x, y| on_band(BarStyle::Notch, x, y, 1268, 22);
+        assert!(notch(600.0, 0.0) && notch(600.0, 27.9) && notch(0.0, 10.0), "the tab, the band");
+        assert!(!notch(600.0, 28.0), "below the band");
+        assert_eq!(band_x(BarStyle::Notch, 10.0), 10.0);
+        let p = crate::popup::Placement { anchor_x: 100, anchor_width: 20, bar_height: 22, width: 50, height: 60 };
+        assert_eq!(p.inside(crate::placement::band_offset(BarStyle::Notch)), crate::popup::Placement { bar_height: 28, ..p });
+    }
+
     /// A popup hangs under the band's cells: the anchor moves with the band, in x and down to the band's bottom.
     #[test]
     fn a_popup_anchor_follows_the_band() {
         let p = crate::popup::Placement { anchor_x: 100, anchor_width: 20, bar_height: 22, width: 50, height: 60 };
-        assert_eq!((p.inside(0), p.inside(4)), (p, crate::popup::Placement { anchor_x: 104, bar_height: 26, ..p }));
+        assert_eq!((p.inside((0, 0)), p.inside((4, 4))), (p, crate::popup::Placement { anchor_x: 104, bar_height: 26, ..p }));
     }
 
     /// Halo's cells start 4 px into the surface; every other style's start at its edge.

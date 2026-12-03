@@ -58,6 +58,8 @@ pub struct BarGeometry {
     /// First column of the bar's right-hand side (`Grid::split`): where the split shapes' right
     /// band starts. `u16::MAX`: no right-hand side.
     pub split: u16,
+    /// `notch`: the clock's block is centred on the bar (`Grid::centred`).
+    pub centred: bool,
 }
 
 impl BarGeometry {
@@ -114,18 +116,21 @@ pub fn opaque_rects(style: BarStyle, groups: &[Group], geometry: &BarGeometry, o
             }
         }
         // Each band of a split shape, without the corners its silhouette rounds (`split::bands`),
-        // from the surface's top; the radius is the painter's own, fitted to the band's physical size.
+        // from the band's top (`placement::band_top`; the notch's tab from the surface's); the radius is the painter's own, fitted to the band's physical size.
         Shape::TwoBands | Shape::Wings | Shape::Tab | Shape::Notch => {
             use crate::painter::blocks::fitted_radius;
             use crate::painter::floating::FLOAT_RADIUS;
             let e = geometry.scale.max(1) as u32;
-            for b in crate::painter::split::bands(parts.shape, groups, geometry.split).iter().flatten() {
+            let top = crate::placement::band_top(style) as i32;
+            for b in crate::painter::split::bands(parts.shape, groups, geometry.split, geometry.centred).iter().flatten() {
                 let left = b.start.map_or(0, |c| geometry.edge(c).div_ceil(e) as i32);
                 let right = b.end.map_or(geometry.width as i32, |c| (geometry.edge(c) / e) as i32);
                 let edge = |c: Option<u16>, open: u32| c.map_or(open, |c| geometry.edge(c));
                 let physical = edge(b.end, geometry.width.saturating_mul(e)).saturating_sub(edge(b.start, 0));
                 let r = fitted_radius(FLOAT_RADIUS, physical, geometry.height.saturating_mul(e), geometry.scale) as i32;
-                crate::painter::split::rects((left, right), 0, geometry.height as i32, r, b.round, out);
+                // The notch's tab also covers the rows above the band.
+                let (y, rows) = if b.lift { (0, top + geometry.height as i32) } else { (top, geometry.height as i32) };
+                crate::painter::split::rects((left, right), y, rows, r, b.round, out);
             }
         }
         // The rounded bar without its corners, as two rectangles; the radius is the painter's own
@@ -238,7 +243,7 @@ mod tests {
     use super::*;
     use crate::grid::{Cell, Group, GroupKind};
 
-    const GEOMETRY: BarGeometry = BarGeometry { width: 1280, height: 22, advance: 8.4, scale: 1, split: u16::MAX };
+    const GEOMETRY: BarGeometry = BarGeometry { width: 1280, height: 22, advance: 8.4, scale: 1, split: u16::MAX, centred: false };
 
     // ---- the opaque region ----
 
@@ -250,7 +255,7 @@ mod tests {
             opaque_rects(style, &groups, &GEOMETRY, &mut out);
             assert_eq!(out, [Rect { x: 0, y: 0, width: 1280, height: 22 }], "{style:?}");
         }
-        let scaled = BarGeometry { width: 960, height: 30, advance: 16.8, scale: 2, split: u16::MAX };
+        let scaled = BarGeometry { width: 960, height: 30, advance: 16.8, scale: 2, split: u16::MAX, centred: false };
         opaque_rects(BarStyle::Flat, &groups, &scaled, &mut out);
         assert_eq!(out, [Rect { x: 0, y: 0, width: 960, height: 30 }], "logical px, not physical");
     }
@@ -261,11 +266,26 @@ mod tests {
     fn floating_claims_its_bar_without_the_corners_and_never_the_shadow() {
         let mut out = Vec::new();
         let want = [Rect { x: 10, y: 0, width: 1248, height: 22 }, Rect { x: 0, y: 10, width: 1268, height: 2 }];
-        opaque_rects(BarStyle::Floating, &[], &BarGeometry { width: 1268, height: 22, advance: 8.4, scale: 1, split: u16::MAX }, &mut out);
+        opaque_rects(
+            BarStyle::Floating,
+            &[],
+            &BarGeometry { width: 1268, height: 22, advance: 8.4, scale: 1, split: u16::MAX, centred: false },
+            &mut out,
+        );
         assert_eq!(out, want, "radius 10");
-        opaque_rects(BarStyle::Floating, &[], &BarGeometry { width: 1268, height: 22, advance: 16.8, scale: 2, split: u16::MAX }, &mut out);
+        opaque_rects(
+            BarStyle::Floating,
+            &[],
+            &BarGeometry { width: 1268, height: 22, advance: 16.8, scale: 2, split: u16::MAX, centred: false },
+            &mut out,
+        );
         assert_eq!(out, want, "logical px at scale 2");
-        opaque_rects(BarStyle::Floating, &[], &BarGeometry { width: 12, height: 22, advance: 8.4, scale: 1, split: u16::MAX }, &mut out);
+        opaque_rects(
+            BarStyle::Floating,
+            &[],
+            &BarGeometry { width: 12, height: 22, advance: 8.4, scale: 1, split: u16::MAX, centred: false },
+            &mut out,
+        );
         assert_eq!(out, [Rect { x: 0, y: 6, width: 12, height: 10 }], "a bar too narrow for its radius: what is left");
     }
 
@@ -275,9 +295,19 @@ mod tests {
     fn halo_claims_its_band_inside_its_glow() {
         let mut out = Vec::new();
         let want = [Rect { x: 14, y: 4, width: 1248, height: 22 }, Rect { x: 4, y: 14, width: 1268, height: 2 }];
-        opaque_rects(BarStyle::Halo, &[], &BarGeometry { width: 1276, height: 22, advance: 8.4, scale: 1, split: u16::MAX }, &mut out);
+        opaque_rects(
+            BarStyle::Halo,
+            &[],
+            &BarGeometry { width: 1276, height: 22, advance: 8.4, scale: 1, split: u16::MAX, centred: false },
+            &mut out,
+        );
         assert_eq!(out, want, "the surface is 8 px wider than the band");
-        opaque_rects(BarStyle::Halo, &[], &BarGeometry { width: 1276, height: 22, advance: 16.8, scale: 2, split: u16::MAX }, &mut out);
+        opaque_rects(
+            BarStyle::Halo,
+            &[],
+            &BarGeometry { width: 1276, height: 22, advance: 16.8, scale: 2, split: u16::MAX, centred: false },
+            &mut out,
+        );
         assert_eq!(out, want, "logical px at scale 2");
     }
 
@@ -292,14 +322,14 @@ mod tests {
         opaque_rects(
             BarStyle::Islands,
             &groups,
-            &BarGeometry { width: 1280, height: 22, advance: 8.0, scale: 1, split: u16::MAX },
+            &BarGeometry { width: 1280, height: 22, advance: 8.0, scale: 1, split: u16::MAX, centred: false },
             &mut out,
         );
         assert_eq!(out, want);
         opaque_rects(
             BarStyle::Islands,
             &groups,
-            &BarGeometry { width: 640, height: 22, advance: 16.0, scale: 2, split: u16::MAX },
+            &BarGeometry { width: 640, height: 22, advance: 16.0, scale: 2, split: u16::MAX, centred: false },
             &mut out,
         );
         assert_eq!(out, want, "logical px at scale 2");
@@ -310,7 +340,7 @@ mod tests {
         opaque_rects(
             BarStyle::Islands,
             &narrow,
-            &BarGeometry { width: 1280, height: 22, advance: 8.0, scale: 1, split: u16::MAX },
+            &BarGeometry { width: 1280, height: 22, advance: 8.0, scale: 1, split: u16::MAX, centred: false },
             &mut out,
         );
         // Cells 10..12: x 80..96, radius min(8, 16 / 2, 18 / 2) = 8: no straight top edge left.
@@ -323,7 +353,7 @@ mod tests {
         let groups = [Group { kind: GroupKind::Clock, start: 10, end: 20, hue: None }];
         let mut out = vec![Rect { x: 1, y: 1, width: 1, height: 1 }];
         for scale in [1, 2] {
-            let geometry = BarGeometry { width: 1280, height: 22, advance: 8.0 * scale as f32, scale, split: u16::MAX };
+            let geometry = BarGeometry { width: 1280, height: 22, advance: 8.0 * scale as f32, scale, split: u16::MAX, centred: false };
             opaque_rects(BarStyle::Ghost, &groups, &geometry, &mut out);
             assert_eq!(out, [], "scale {scale}");
         }
@@ -343,10 +373,10 @@ mod tests {
 
     #[test]
     fn cells_become_whole_logical_px_inside_them() {
-        let g = BarGeometry { width: 100, height: 22, advance: 8.4, scale: 1, split: u16::MAX };
+        let g = BarGeometry { width: 100, height: 22, advance: 8.4, scale: 1, split: u16::MAX, centred: false };
         assert_eq!((g.edge(0), g.edge(1), g.edge(5)), (0, 8, 42));
         assert_eq!(g.inside(1, 5), (8, 42));
-        let g2 = BarGeometry { width: 100, height: 22, advance: 16.9, scale: 2, split: u16::MAX };
+        let g2 = BarGeometry { width: 100, height: 22, advance: 16.9, scale: 2, split: u16::MAX, centred: false };
         // Physical 17 and 85: logical 8.5 and 42.5, shrunk to 9 and 42.
         assert_eq!((g2.edge(1), g2.edge(5)), (17, 85));
         assert_eq!(g2.inside(1, 5), (9, 42));

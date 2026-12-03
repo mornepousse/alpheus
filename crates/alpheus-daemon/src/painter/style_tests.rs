@@ -62,7 +62,7 @@ fn the_band_is_the_bar_under_every_placement() {
     for style in BarStyle::ALL {
         for scale in [1, 2] {
             let surface = Placement::for_style(style, DEFAULT_HEIGHT).surface_height * scale as u32;
-            let top = if style == BarStyle::Halo { 4 * scale as u32 } else { 0 };
+            let top = band_top(style) * scale as u32;
             assert_eq!(band_rows(style, surface, scale), (top, top + DEFAULT_HEIGHT * scale as u32), "{style:?} scale {scale}");
         }
     }

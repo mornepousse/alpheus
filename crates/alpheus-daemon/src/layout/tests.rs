@@ -560,7 +560,9 @@ fn narrow_outputs_drop_modules_in_order_under_every_style() {
             let t = g.text();
             assert_eq!(g.width(), w, "{style:?}");
             let tail = if spacing(style) == Spacing::Blocks { " 14:05  " } else { " 14:05 " };
-            assert!(t.ends_with(tail) && t.contains(" 4!····+ "), "{style:?} at {w}: {t}");
+            // `notch` centres the clock, out of the order, when it fits there.
+            let clock_ok = if g.centred() { t.contains(tail) } else { t.ends_with(tail) };
+            assert!(clock_ok && t.contains(" 4!····+ "), "{style:?} at {w}: {t}");
             let shown = |m: ModuleId| match m {
                 ModuleId::Window => t.contains("Web"),
                 m => g.zones().iter().any(|z| z.target == Target::Module(m)),

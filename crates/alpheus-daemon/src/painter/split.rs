@@ -13,21 +13,23 @@
 //! See: docs/features/themes.md ("Bar styles").
 
 use super::Background;
-use super::blocks::{CLEAR, fill_px, fitted_radius, round_corners};
+use super::blocks::{CLEAR, fill_px, fitted_radius, opaque, round_corners};
 use super::floating::{FLOAT_RADIUS, pills_blocks, shadow};
 use crate::background::Rect;
-use crate::grid::Group;
+use crate::grid::{Group, GroupKind};
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::settings::Shape;
 use alpheus_paint::masks::MaskCache;
 
-/// One band of a split shape: the cells it spans (None: to the screen's edge) and which corners are
-/// rounded (top left, top right, bottom left, bottom right).
+/// One band of a split shape: the cells it spans (None: to the screen's edge), which corners are
+/// rounded (top left, top right, bottom left, bottom right), and whether it also reaches up to the
+/// surface's top, above the others' rows (the notch's tab).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Band {
     pub start: Option<u16>,
     pub end: Option<u16>,
     pub round: [bool; 4],
+    pub lift: bool,
 }
 
 impl Band {
@@ -37,31 +39,43 @@ impl Band {
     }
 }
 
-/// The bands of `shape` over `groups`, the left one first; the right-hand side starts at `split`.
-/// No group at all: no band, nothing is drawn. A side without a group has no band.
+/// The bands of `shape` over `groups`, from left to right: the left side, the notch's tab, the
+/// right side; the right-hand side starts at `split`. No group at all: no band, nothing is drawn.
+/// A side without a group has no band.
 /// - `float-islands`: each side from its first block's start to its last block's end, rounded all
 ///   round;
 /// - `wings`: each side reaches the screen's edge, square there and at the top, its inner bottom
 ///   corner rounded;
-/// - `tab`: one band over the whole surface, its top corners square, its bottom ones rounded.
-pub(crate) fn bands(shape: Shape, groups: &[Group], split: u16) -> [Option<Band>; 2] {
-    let (Some(first), Some(last)) = (groups.first(), groups.last()) else { return [None, None] };
+/// - `tab`: one band over the whole surface, its top corners square, its bottom ones rounded;
+/// - `notch`: `float-islands`' two sides, and, when the layout centred the clock (`centred`), the
+///   clock's block as a tab: square on top, rounded below, from the surface's top. Otherwise the
+///   clock is a block of its side.
+pub(crate) fn bands(shape: Shape, groups: &[Group], split: u16, centred: bool) -> [Option<Band>; 3] {
+    if groups.is_empty() {
+        return [None; 3];
+    }
     if shape == Shape::Tab {
-        return [Some(Band { start: None, end: None, round: [false, false, true, true] }), None];
+        return [Some(Band { start: None, end: None, round: [false, false, true, true], lift: false }), None, None];
     }
     let wings = shape == Shape::Wings;
-    let left = groups.iter().take_while(|g| g.start < split).last();
-    let right = groups.iter().find(|g| g.start >= split);
+    let tab = groups.iter().find(|g| shape == Shape::Notch && centred && g.kind == GroupKind::Clock);
+    let side = || groups.iter().filter(|g| tab.is_none_or(|t| g.start != t.start));
+    let first = side().next();
+    let left = side().take_while(|g| g.start < split).last();
+    let right = side().find(|g| g.start >= split);
     [
-        left.map(|l| Band {
-            start: if wings { None } else { Some(first.start) },
+        left.zip(first).map(|(l, f)| Band {
+            start: if wings { None } else { Some(f.start) },
             end: Some(l.end),
             round: if wings { [false, false, false, true] } else { [true; 4] },
+            lift: false,
         }),
-        right.map(|r| Band {
+        tab.map(|t| Band { start: Some(t.start), end: Some(t.end), round: [false, false, true, true], lift: true }),
+        right.zip(side().next_back()).map(|(r, l)| Band {
             start: Some(r.start),
-            end: if wings { None } else { Some(last.end) },
+            end: if wings { None } else { Some(l.end) },
             round: if wings { [false, false, true, false] } else { [true; 4] },
+            lift: false,
         }),
     ]
 }
@@ -78,7 +92,7 @@ pub(crate) fn edges(
     advance: f32,
     roles: &Roles,
     bg: &Background,
-    bands: &[Option<Band>; 2],
+    bands: &[Option<Band>; 3],
 ) {
     pills_blocks(masks, px, width, band, scale, advance, roles, bg);
     let edge = |col: u16| crate::background::cell_edge(col, advance);
@@ -115,4 +129,13 @@ pub(crate) fn rects(x: (i32, i32), top: i32, rows: i32, r: i32, round: [bool; 4]
     push(x0 + pick(tl), x1 - pick(tr), top, top + r);
     push(x0, x1, top + r, top + rows - r);
     push(x0 + pick(bl), x1 - pick(br), top + rows - r, top + rows);
+}
+
+/// The rows above the band, `above` (surface rows [0, lead)), under a band that reaches up to the
+/// surface's top: opaque `bar_bg` over its span, as the band itself. The notch's tab.
+pub(crate) fn lift(above: &mut [u8], width: u32, bands: &[Option<Band>; 3], edge: impl Fn(u16) -> u32, roles: &Roles) {
+    let lead = (above.len() / 4).checked_div(width as usize).unwrap_or(0) as u32;
+    for b in bands.iter().flatten().filter(|b| b.lift) {
+        fill_px(above, width, lead, b.span(&edge, width), (0, lead), opaque(roles.bar_bg));
+    }
 }

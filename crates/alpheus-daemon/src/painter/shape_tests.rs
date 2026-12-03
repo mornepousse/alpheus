@@ -856,8 +856,8 @@ fn every_claimed_opaque_px_is_painted_opaque() {
             for scale in [1, 2] {
                 let rows = crate::placement::Placement::for_style(style, DEFAULT_HEIGHT).surface_height;
                 let s = Painted::new(&mut p, &grid, &roles, &background(style, 0.8, mc, &groups), scale, rows);
-                let geometry = BarGeometry { width: s.w / s.e, height: DEFAULT_HEIGHT, advance: s.advance, scale, split: grid.split() };
-                opaque_rects(style, &groups, &geometry, &mut rects);
+                let g = BarGeometry { width: s.w / s.e, height: DEFAULT_HEIGHT, advance: s.advance, scale, split: 12, centred: false };
+                opaque_rects(style, &groups, &g, &mut rects);
                 assert!(!rects.is_empty(), "{style:?} {mc:?} scale {scale}: something is claimed");
                 for r in &rects {
                     let (x0, y0) = (r.x as u32 * s.e, r.y as u32 * s.e);
