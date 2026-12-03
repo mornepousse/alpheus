@@ -19,32 +19,15 @@ pub(crate) fn tools_open_and_type(sway: &Sway, d: &Daemon, n: usize, args: &[&st
     all.extend_from_slice(args);
     assert!(wtype(sway, &all).success());
 }
-/// A folder of two empty images and a fake setter on the private `PATH` (never a real one): each
-/// start appends its arguments to `<runtime>/setter-argv`, then a `--` line, and its PID to
-/// `<runtime>/setter-pids`, then sleeps as swaybg would. Returns the daemon's launcher.toml.
-pub(crate) fn wallpaper_setup(sway: &Sway) -> String {
+/// A folder of the wallpaper tests' fixtures (`wallpaper::SPLIT`, `GREEN`, `BAD`), the three of them in this
+/// order, and the launcher.toml of a `[wallpaper]` on it: `color` and no `then` (`extra` adds keys).
+pub(crate) fn wallpaper_setup(sway: &Sway, extra: &str) -> String {
     let walls = sway.runtime.join("walls");
     std::fs::create_dir_all(&walls).unwrap();
-    for f in ["a.png", "b.png"] {
-        std::fs::write(walls.join(f), b"").unwrap();
-    }
-    let (argv, pids) = (sway.runtime.join("setter-argv"), sway.runtime.join("setter-pids"));
-    tools_script(
-        sway,
-        "fake-setter",
-        &format!(
-            "for a in \"$@\"; do printf '%s\\n' \"$a\"; done >> '{}'\nprintf '%s\\n' '--' >> '{}'\necho $$ >> '{}'\nexec sleep 600",
-            argv.display(),
-            argv.display(),
-            pids.display()
-        ),
-    );
-    format!("[wallpaper]\ndir = \"{}\"\nset = [\"fake-setter\", \"-i\", \"{{file}}\"]\n", walls.display())
-}
-/// The fake setter's starts, one `Vec` of arguments each, in order.
-pub(crate) fn setter_starts(sway: &Sway) -> Vec<Vec<String>> {
-    let text = std::fs::read_to_string(sway.runtime.join("setter-argv")).unwrap_or_default();
-    text.split("--\n").filter(|c| !c.is_empty()).map(|c| c.lines().map(String::from).collect()).collect()
+    std::fs::write(walls.join(wallpaper::SPLIT), wallpaper::split_png()).unwrap();
+    std::fs::write(walls.join(wallpaper::GREEN), wallpaper::green_jpeg()).unwrap();
+    std::fs::write(walls.join(wallpaper::BAD), b"not an image\n").unwrap();
+    format!("[wallpaper]\ndir = \"{}\"\ncolor = \"{}\"\n{extra}", walls.display(), wallpaper::COLOR)
 }
 /// A bar with the tray first (its first icon at cell 1, x ≈ 12 px) and the clock last (right end),
 /// on a private session bus; one KDE-like fake item.

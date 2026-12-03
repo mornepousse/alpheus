@@ -55,6 +55,8 @@ mod timer;
 mod tools;
 #[path = "headless_session/tray.rs"]
 mod tray;
+#[path = "headless_session/wallpaper.rs"]
+mod wallpaper;
 use shared::*;
 
 use alpheus_common::displays::wire::{self, Snapshot, Status, TrialEnd, TrialState};
@@ -885,6 +887,7 @@ fn every_test_compositor_has_its_own_name() {
         include_str!("headless_session/timer.rs"),
         include_str!("headless_session/tools.rs"),
         include_str!("headless_session/tray.rs"),
+        include_str!("headless_session/wallpaper.rs"),
     ];
     // A module left out of the list above would escape the check without a word.
     let modules = include_str!("headless_session.rs").matches("#[path = \"headless_session/").count();

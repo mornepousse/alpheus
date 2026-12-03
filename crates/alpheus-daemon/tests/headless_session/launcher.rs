@@ -215,7 +215,7 @@ fn tools_panel_at_rest_no_wakeups_after_a_cycle_with_and_without_a_wallpaper() {
 
 fn tools_panel_rest(name: &str, wallpaper: bool) {
     let (sway, _hypr) = compositor(name, 1);
-    let toml = wallpaper.then(|| wallpaper_setup(&sway));
+    let toml = wallpaper.then(|| wallpaper_setup(&sway, ""));
     let d =
         start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(CLOCK_BAR), launcher_toml: toml.as_deref(), ..DaemonOptions::default() });
     ready(&d);
@@ -228,7 +228,7 @@ fn tools_panel_rest(name: &str, wallpaper: bool) {
     away_from_the_minute();
     assert_at_rest(&d, "at rest after a cycle of moves");
     assert_eq!(d.threads(), threads, "no thread left behind");
-    assert!(setter_starts(&sway).is_empty(), "no setter started by a move");
+    assert_eq!(d.count("wallpaper: applied"), 0, "a move applies nothing: {:?}", d.log());
 }
 
 /// Launcher 2, `?`: Enter opens the percent-encoded search URL through `open` (a stub script,
