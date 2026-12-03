@@ -59,6 +59,11 @@ impl Job {
         None
     }
 
+    /// Whether a thread runs (a queued intent only exists behind one): the name shown is not settled yet.
+    pub fn busy(&self) -> bool {
+        self.running.is_some()
+    }
+
     /// Whether `generation` is the running thread's and no Set has superseded it.
     pub fn is_current(&self, generation: u64) -> bool {
         self.running.as_ref().is_some_and(|r| r.generation == generation && !r.stale)
@@ -101,6 +106,26 @@ pub fn missing_sizes(backdrops: &[View], name: &str) -> Vec<Size> {
         sizes.push(size);
     }
     sizes
+}
+
+/// Whether a configured backdrop calls for a Refresh. With a name shown: some size lacks it. With
+/// none yet: while a decode runs or waits (a Refresh queued behind it reads the name at its start
+/// and ends at once when nothing is missing), so an output configured during the first set of a
+/// session is not left on the colour.
+pub fn refresh_wanted(last: Option<&str>, backdrops: &[View], busy: bool) -> bool {
+    match last {
+        Some(name) => !missing_sizes(backdrops, name).is_empty(),
+        None => busy && backdrops.iter().any(|v| v.size.is_some()),
+    }
+}
+
+/// The intent that puts the screens back on `last` after a current Set was refused: an earlier,
+/// superseded Set may have painted some outputs with an image that never became the chosen one.
+pub fn repair(purpose: Purpose, ok: bool, last: Option<&str>) -> Option<Intent> {
+    match (purpose, ok, last) {
+        (Purpose::Set { .. }, false, Some(name)) => Some(Intent { name: name.into(), purpose: Purpose::Refresh }),
+        _ => None,
+    }
 }
 
 /// What a finished intent leads to: (save the name, run `then`).

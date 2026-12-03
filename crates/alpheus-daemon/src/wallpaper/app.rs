@@ -21,7 +21,7 @@
 //! See: docs/features/wallpaper.md, docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md.
 
 use super::decode::{Refused, Size, decode};
-use super::job::{Intent, Job, Purpose, View, after, missing_sizes};
+use super::job::{Intent, Job, Purpose, View, after, missing_sizes, refresh_wanted, repair};
 use super::surface::Backdrop;
 use super::{MAX_FILES, WallpaperConfig, fill, is_image_name, is_plain_name, list, next_after, parse_color, resolve_dir};
 use crate::launcher::config::{LauncherConfig, config_path};
@@ -265,11 +265,12 @@ impl App {
         let intent = match self.wallpaper.waiting.take() {
             Some(intent) => intent,
             None => {
-                let Some(name) = self.wallpaper.last.clone() else { return };
-                if missing_sizes(&self.wallpaper_views(), &name).is_empty() {
+                let last = self.wallpaper.last.clone();
+                if !refresh_wanted(last.as_deref(), &self.wallpaper_views(), self.wallpaper.job.busy()) {
                     return;
                 }
-                Intent { name, purpose: Purpose::Refresh }
+                // Without a name yet the refresh reads it when it starts, behind the set running.
+                Intent { name: last.unwrap_or_default(), purpose: Purpose::Refresh }
             }
         };
         let started = self.wallpaper.job.ask(intent);
@@ -378,6 +379,11 @@ impl App {
             Err(Refused::TooLarge) => log("wallpaper: refused, too large"),
             Err(Refused::NotAnImage) => log("wallpaper: refused, not an image"),
             Err(Refused::Unsupported) => log("wallpaper: refused, unsupported"),
+        }
+        if let Some(intent) = repair(intent.purpose, outcome.is_ok(), self.wallpaper.last.as_deref()) {
+            // Idle: it starts now. Busy (`next` started): it queues behind it.
+            let again = self.wallpaper.job.ask(intent);
+            return next.or(again);
         }
         next
     }

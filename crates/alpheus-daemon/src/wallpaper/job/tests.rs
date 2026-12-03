@@ -104,3 +104,41 @@ fn after_keeps_the_name_and_then_on_failure() {
     assert_eq!(after(set(true, false), true), (false, true));
     assert_eq!(after(Purpose::Refresh, true), (false, false));
 }
+
+#[test]
+fn busy_while_a_thread_runs() {
+    let mut job = Job::default();
+    assert!(!job.busy());
+    let (a, _) = job.ask(set("a.png")).unwrap();
+    assert!(job.busy());
+    let (_, next) = job.ended(a);
+    assert!(next.is_none() && !job.busy());
+    let (b, _) = job.ask(set("b.png")).unwrap();
+    job.ask(refresh("b.png"));
+    job.ended(b);
+    assert!(job.busy(), "the queued refresh started and runs");
+}
+
+#[test]
+fn a_refresh_is_wanted_while_the_first_set_runs() {
+    let one = [view(Some((1920, 1080)), None), view(Some((2560, 1440)), None)];
+    // Nothing shown yet, a set in flight: the second output must be asked for.
+    assert!(refresh_wanted(None, &one, true));
+    // Nothing shown, nothing in flight (the set failed or none was asked): nothing to do.
+    assert!(!refresh_wanted(None, &one, false));
+    // No configured output: nothing to paint on.
+    assert!(!refresh_wanted(None, &[view(None, None)], true));
+    // A name shown: wanted only for a size that lacks it.
+    let shown = [view(Some((1, 1)), Some(((1, 1), "a.png"))), view(Some((2, 2)), None)];
+    assert!(refresh_wanted(Some("a.png"), &shown, false));
+    assert!(!refresh_wanted(Some("a.png"), &shown[..1], false));
+}
+
+#[test]
+fn a_refused_set_repairs_the_screens_with_the_name_shown() {
+    let purpose = Purpose::Set { run_then: true, remember: true };
+    assert_eq!(repair(purpose, false, Some("old.png")), Some(refresh("old.png")));
+    assert_eq!(repair(purpose, false, None), None, "nothing was ever shown");
+    assert_eq!(repair(purpose, true, Some("old.png")), None, "it worked");
+    assert_eq!(repair(Purpose::Refresh, false, Some("old.png")), None, "a refresh that fails changes nothing");
+}
