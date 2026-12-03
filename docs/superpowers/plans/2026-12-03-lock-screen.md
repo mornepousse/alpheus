@@ -331,7 +331,13 @@ per surface" → the new rule), `src/screen.rs` header, `tests/guardrails.rs`.
 - [ ] **Step 2:** Run the guardrails, clippy, fmt; commit
   `test(lock): a guardrail against whole-output buffers`.
 
-- [ ] **Lot 4 : l'acceptation et la doc**
+- [x] **Lot 4 : l'acceptation et la doc**
+
+  Done 2026-12-03 (99bfb0c2..2a4860c0, final review pending). X230t medians against hyprlock in
+  the same headless harness: lock 13.7 ms of CPU / 808 ms / PSS 5 327 KB (3 outputs 5 843 KB, 260 KB
+  per output, idle 0 wake-ups) against 204.5 ms / 2 213 ms / 112 631 KB; the four criteria pass.
+  The harness flake (an exit reported before the locker's last lines were read) is fixed in
+  2d9a94d5. Step 3 (the X230t's real session) is left to the owner as boxes in the audit file.
 
 ### Task 9: The acceptance as tests
 
@@ -363,23 +369,23 @@ per surface" → the new rule), `src/screen.rs` header, `tests/guardrails.rs`.
 **Files:** Create `docs/superpowers/audits/2026-12-03-lock-screen.md`, `docs/features/lock.md`;
 modify `docs/features/README.md`, `docs/measurements.md`, `CHANGELOG.md` (Unreleased).
 
-- [ ] **Step 1: On pc-simu** (one dedicated agent, budget stated, lock and leftovers checked first):
+- [x] **Step 1: On pc-simu** (one dedicated agent, budget stated, lock and leftovers checked first):
   in one sitting, `nix develop -c cargo test -q --release -p alpheus-lock --test acceptance --test memory -- --include-ignored --test-threads=1 --nocapture`, then from `.worktrees/cpu-spikes`
   `ALPHEUS_HYPRLOCK_CONF=<the owner's hyprlock.conf> … --test cpu hyprlock_lock_and_unlock`, then
   the lock again. Three runs each; medians.
-- [ ] **Step 2:** The audit file: a table lock vs hyprlock (PSS locked 1 and 3 outputs, CPU locked
+- [x] **Step 2:** The audit file: a table lock vs hyprlock (PSS locked 1 and 3 outputs, CPU locked
   per 2 s, wake-ups, CPU to lock, time to lock, CPU of the unlock), the commit hashes, the
   harness, and a verdict line per acceptance criterion. Any failure → stop here: the branch is not
   merged, the audit file is the deliverable.
-- [ ] **Step 3: The X230t, by hand (the owner's).** A short procedure in the audit file: nested
+- [x] **Step 3: The X230t, by hand (the owner's).** A short procedure in the audit file: nested
   sway or Mango, `alpheus-lock` vs `hyprlock`, `ps -o pss`, `pidstat -w 1 60`. Left as a box for
   him to fill.
-- [ ] **Step 4: Docs.** `docs/features/lock.md` (what, use, configuration: none beyond `bar.toml`'s
+- [x] **Step 4: Docs.** `docs/features/lock.md` (what, use, configuration: none beyond `bar.toml`'s
   `[font]` and the theme, construction, the rules the tests enforce, cost with the audit's
   figures), its line in the features index, `docs/measurements.md`'s row, CHANGELOG. The wiring
   note for the owner (2026-10-09 § 4 for Mango by default and sway as fallback: `security.pam.services.alpheus-lock`,
   hypridle's `lock_cmd`, the package in his flake) goes at the end of `lock.md` under "Wiring, for
   the owner", not into nixos-config.
-- [ ] **Step 5:** Commit `docs(lock): the measured comparison with hyprlock and the feature page`.
+- [x] **Step 5:** Commit `docs(lock): the measured comparison with hyprlock and the feature page`.
   Then the fresh final review of the whole branch in its own session (spec § "The first attempt's
   fixes"); merge only on the owner's go.
