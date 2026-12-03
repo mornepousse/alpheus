@@ -582,7 +582,7 @@ fn the_wallpaper_builtin_spawns_nothing_through_the_tools_glue() {
 #[test]
 fn the_wallpaper_folder_is_the_configured_directory() {
     let bin = Bin::new("wallpaper-folder", &["a.png"]);
-    let set = |dir: &str| WallpaperConfig { dir: dir.to_string(), set: strings(&["swaybg", "-i", "{file}"]), ..WallpaperConfig::default() };
+    let set = |dir: &str| WallpaperConfig { dir: dir.to_string(), ..WallpaperConfig::default() };
     let dir = bin.0.to_string_lossy().into_owned();
     assert_eq!(wallpaper_folder(&set(&dir), None), Some(bin.0.clone()));
     assert_eq!(wallpaper_folder(&set("~/"), Some(&bin.0)), Some(bin.0.join("")));
