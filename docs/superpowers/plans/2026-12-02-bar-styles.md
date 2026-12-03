@@ -72,7 +72,7 @@ cares about, never on the 23 names. Each part is drawn once, in its own painter 
 - [x] Lot 3 : ghost, gradient, stripe, fade, raised
 - [x] Lot 4 : halo, capsules, wells, rails, brackets
 - [x] Lot 5 : chips, dots, dividers (+ hover)
-- [ ] Lot 6 : float-islands, wings, tab, notch
+- [x] Lot 6 : float-islands, wings, tab, notch
 - [ ] Lot 7 : docs, renders, measurements
 
 ---
@@ -515,3 +515,16 @@ unattended night run. Each says what was chosen and why; all are reversible.)
   groups from `surfaces[i].last`, which it clears itself: take them from `bar.grid(...)` (or leave
   the slot when `last` is None) so a failed draw does not toggle repaints; comment at
   `state.rs:196` on the stale-start-column limit; `dots_replace_the_icon`: plain `assert_ne!`.
+- Lot 6 done (e2e871af..c71e0a05), reviewed and approved. `Placement::for_output` (tab inset 0
+  under 296 px), re-placement on output resize, `placed_from = u32::MAX` for same-height
+  re-placements; `band_top`/`band_offset`, `split`/`centred` geometry; notch clips the title, centred
+  from 69 columns with default modules. Carried to Lot 7: re-place before drawing in
+  `update_output` (`wayland.rs:1142-1149`); stale doc at `wayland/placing.rs:50-53,71-73`; record in
+  `themes.md` that under notch the 6 px strip above the side bands takes clicks.
+- Lot 7 headless tests (from the Lot 4 and Lot 6 reviews), in `tests/headless_session/`:
+  halo vs floating (a window's y from `get_tree`, calendar popup rectangle after a clock click:
+  equal); tab on a wide output (inset 48, zone = bar), then output resized under 296 px (re-placed
+  with margin 0, painted, not frozen); runtime switches wings ↔ tab ↔ floating (each bar repaints
+  after its configure, open popup closed); notch (surface at y 0, zone 28, a window's top at 28,
+  clock click opens the calendar at 28); float-islands (a gap click changes no window focus, zone =
+  floating's); wings (zone = bar).
