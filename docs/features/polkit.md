@@ -35,6 +35,15 @@ One agent per session: polkit refuses a second one, so the desktop's own agent m
   systemctl --user enable --now alpheus-polkit.service
   ```
 
+  An old agent that your compositor's autostart launches is removed from that autostart, not with
+  `systemctl`.
+
+  The agent is a user unit that needs the compositor's `WAYLAND_DISPLAY` in the user manager and
+  `graphical-session.target` reached. Have the compositor's startup run
+  `systemctl --user import-environment WAYLAND_DISPLAY` (or
+  `dbus-update-activation-environment --systemd WAYLAND_DISPLAY`) before it starts that target.
+  Without it the resident never starts, or it exits 3 ("not here") and is not restarted.
+
 - **Exit statuses of the resident.** `0` on SIGTERM or SIGINT; `1` for an ordinary failure (the unit
   restarts it); `3` for "not here": polkit refused the registration, there is no `WAYLAND_DISPLAY`,
   or the prompt binary is missing (`RestartPreventExitStatus=3`: no restart loop).

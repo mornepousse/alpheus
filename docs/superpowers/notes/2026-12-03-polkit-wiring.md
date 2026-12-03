@@ -6,15 +6,14 @@ yours to make (`AGENTS.md`). Polkit accepts one agent per session, so the old on
 ## 1. The package and the unit
 
 The flake package `alpheus-polkit` holds both binaries and `share/systemd/user/alpheus-polkit.service`
-(its `ExecStart` is the store path). Add it to the packages that provide user units:
+(its `ExecStart` is the store path). `systemd.packages` is required: it is what puts the unit in the
+user manager's unit path. `environment.systemPackages` is optional, only to put the binaries on PATH.
 
 ```nix
-environment.systemPackages = [ inputs.alpheus.packages.${pkgs.system}.alpheus-polkit ];
 systemd.packages = [ inputs.alpheus.packages.${pkgs.system}.alpheus-polkit ];
+# optional, for PATH only:
+environment.systemPackages = [ inputs.alpheus.packages.${pkgs.system}.alpheus-polkit ];
 ```
-
-Use whichever of the two lines matches how alpheus's other user units are installed in nixos-config;
-`systemd.packages` makes the unit known to the user manager.
 
 ## 2. Stop polkit-gnome's agent
 
@@ -39,7 +38,15 @@ systemd.user.services.alpheus-polkit = {
 
 (Nothing else: `PartOf`, `After` and `Restart` come from the unit; exit 3 is not restarted.)
 
-## 4. What to check by hand
+## 4. The session must hand the display to the user manager
+
+The unit needs `WAYLAND_DISPLAY` in the user manager and `graphical-session.target` reached. In the
+compositor's startup, before that target starts: `systemctl --user import-environment WAYLAND_DISPLAY`
+(or `dbus-update-activation-environment --systemd WAYLAND_DISPLAY`). Without it the resident never
+starts, or exits 3 and is not restarted. An old agent launched from the compositor's autostart is
+removed there, not with `systemctl`.
+
+## 5. What to check by hand
 
 - `systemctl --user status alpheus-polkit` is active, and `ps -o rss,nlwp -C alpheus-polkit` shows one
   thread.
