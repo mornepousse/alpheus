@@ -17,8 +17,10 @@
 //!
 //! See: docs/features/wallpaper.md.
 
-use super::setter::{Applied, Ended, Started, apply_outcome};
-use super::{MAX_FILES, WallpaperConfig, is_image_name, list, next_after, resolve_dir};
+use super::job::Job;
+use super::setter::{Applied, Ended, Setter, Started, apply_outcome};
+use super::surface::Backdrop;
+use super::{MAX_FILES, WallpaperConfig, is_image_name, list, next_after, parse_color, resolve_dir};
 use crate::launcher::config::{LauncherConfig, config_path};
 use crate::launcher::run::{self, RunContext};
 use crate::launcher::scan::ScanEnv;
@@ -29,8 +31,33 @@ use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction, RegistrationToken};
+use smithay_client_toolkit::reexports::client::QueueHandle;
+use smithay_client_toolkit::reexports::client::protocol::{wl_output::WlOutput, wl_surface::WlSurface};
+use smithay_client_toolkit::shell::WaylandSurface;
 use std::os::fd::OwnedFd;
 use std::path::{Path, PathBuf};
+
+/// The wallpaper on the daemon's state: whether the feature is on, the colour, a backdrop per output.
+#[derive(Default)]
+pub(crate) struct Wallpaper {
+    /// `[wallpaper] dir` is set: outputs get a backdrop.
+    pub on: bool,
+    /// The solid colour, `0xrrggbb`.
+    pub color: u32,
+    pub backdrops: Vec<Backdrop>,
+    #[expect(dead_code, reason = "driven by the decode thread, in the next commit")]
+    pub job: Job,
+    /// The name last applied, for `--wallpaper next` (the setter's, until it goes).
+    #[expect(dead_code, reason = "set by the decode thread's outcome, in the next commit")]
+    pub last: Option<Box<str>>,
+    /// The external setter, until the daemon draws the image itself.
+    pub setter: Setter,
+}
+
+/// Whether outputs get a backdrop: only with the feature on, so that off costs nothing.
+pub(crate) fn wants_backdrops(on: bool) -> bool {
+    on
+}
 
 /// A name the daemon applies on its own, and whether `then` follows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -85,13 +112,13 @@ impl App {
             log("wallpaper: setter could not start");
             return;
         };
-        let Ok(started) = self.wallpaper.start(self.exec.as_ref(), w, &dir, name, run_then) else {
+        let Ok(started) = self.wallpaper.setter.start(self.exec.as_ref(), w, &dir, name, run_then) else {
             log("wallpaper: setter could not start");
             return;
         };
         // Without a loop or a descriptor the setter still runs; its end is then heard only when the
         // next start drops it (a zombie at most until then).
-        let fd = self.wallpaper.exit_fd();
+        let fd = self.wallpaper.setter.exit_fd();
         let _ = self.wallpaper_watch(fd);
         if let Started::Running(applied) = started {
             self.wallpaper_succeeded(&applied);
@@ -99,7 +126,14 @@ impl App {
     }
 
     /// At start, once the loop exists: the remembered wallpaper applied again, `then` not run.
-    pub(crate) fn wallpaper_at_start(&mut self, w: &WallpaperConfig) {
+    pub(crate) fn wallpaper_at_start(&mut self, w: &WallpaperConfig, qh: &QueueHandle<App>) {
+        self.wallpaper.on = w.enabled();
+        self.wallpaper.color = parse_color(&w.color).unwrap_or(0);
+        // Outputs already announced got no `new_output` after this: their backdrops now.
+        let known: Vec<WlOutput> = self.outputs.outputs().collect();
+        for output in known {
+            self.wallpaper_output_added(qh, &output);
+        }
         if let Some(choice) = start_choice(w, &paths::state_dir(), home().as_deref()) {
             self.wallpaper_apply(w, &choice.name, choice.run_then);
         }
@@ -114,7 +148,7 @@ impl App {
         let Request::Wallpaper(_) = request else { return Reply::Done };
         let (config, _) = LauncherConfig::load(&config_path(&paths::config_dir()));
         let w = config.wallpaper;
-        match next_choice(&w, &paths::state_dir(), home().as_deref(), self.wallpaper.last_applied()) {
+        match next_choice(&w, &paths::state_dir(), home().as_deref(), self.wallpaper.setter.last_applied()) {
             Ok(choice) => {
                 self.wallpaper_apply(&w, &choice.name, choice.run_then);
                 Reply::Done
@@ -142,7 +176,7 @@ impl App {
     /// A setter's pidfd turned readable: every ending there is to tell is told (and reaped). The
     /// source goes: its setter has ended, whether this call or an earlier one told it.
     fn wallpaper_child_ready(&mut self) {
-        while let Some((ended, applied)) = self.wallpaper.child_ended() {
+        while let Some((ended, applied)) = self.wallpaper.setter.child_ended() {
             match (ended, applied) {
                 (Ended::Applied, Some(applied)) => self.wallpaper_succeeded(&applied),
                 (Ended::Applied | Ended::Failed, _) => log("wallpaper: setter failed"),
@@ -167,6 +201,67 @@ impl App {
         }
         if outcome.then == Some(false) {
             log("wallpaper: then could not start");
+        }
+    }
+}
+
+impl App {
+    /// An output appeared: its backdrop, painted with the colour once the compositor configures it.
+    pub(crate) fn wallpaper_output_added(&mut self, qh: &QueueHandle<App>, output: &WlOutput) {
+        if !wants_backdrops(self.wallpaper.on) || self.wallpaper.backdrops.iter().any(|b| b.output == *output) {
+            return;
+        }
+        let scale = self.outputs.info(output).map_or(1, |i| i.scale_factor);
+        self.wallpaper.backdrops.push(Backdrop::new(&self.compositor, &self.layers, self.viewporter.as_ref(), output, scale, qh));
+    }
+
+    /// An output went: its backdrop with it.
+    pub(crate) fn wallpaper_output_gone(&mut self, output: &WlOutput) {
+        self.wallpaper.backdrops.retain(|b| b.output != *output);
+    }
+
+    /// Whether `surface` is a backdrop's (checked by identity, before the bar's own handling).
+    pub(crate) fn wallpaper_owns(&self, surface: &WlSurface) -> bool {
+        self.wallpaper.backdrops.iter().any(|b| b.layer.wl_surface() == surface)
+    }
+
+    /// A backdrop's configure: the logical size kept (0 means the client's choice, which a surface
+    /// anchored on every edge never gets) and the colour painted again unless a frame of that size
+    /// is on screen.
+    pub(crate) fn wallpaper_configured(&mut self, surface: &WlSurface, size: (u32, u32)) {
+        let Some(i) = self.wallpaper.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return };
+        let b = &mut self.wallpaper.backdrops[i];
+        if size.0 == 0 || size.1 == 0 || (b.logical == Some(size) && b.shown.is_some()) {
+            return;
+        }
+        b.logical = Some(size);
+        self.wallpaper_paint_color(i);
+    }
+
+    /// A backdrop's scale changed: the buffer size with it, so the colour again (a frame of the old
+    /// size is gone; the next set for that size paints it).
+    pub(crate) fn wallpaper_scale(&mut self, surface: &WlSurface, scale: i32) {
+        let Some(i) = self.wallpaper.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return };
+        let b = &mut self.wallpaper.backdrops[i];
+        if b.scale == scale.max(1) {
+            return;
+        }
+        b.scale = scale.max(1);
+        if b.logical.is_some() {
+            self.wallpaper_paint_color(i);
+        }
+    }
+
+    /// The compositor closed a backdrop: dropped, never recreated until its output comes again.
+    pub(crate) fn wallpaper_closed(&mut self, surface: &WlSurface) {
+        self.wallpaper.backdrops.retain(|b| b.layer.wl_surface() != surface);
+        log("wallpaper: surface closed");
+    }
+
+    fn wallpaper_paint_color(&mut self, i: usize) {
+        let color = self.wallpaper.color;
+        if self.wallpaper.backdrops[i].paint_color(&self.shm, color).is_err() {
+            log("wallpaper: colour not painted");
         }
     }
 }

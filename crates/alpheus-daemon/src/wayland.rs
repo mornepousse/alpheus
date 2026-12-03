@@ -491,7 +491,7 @@ pub struct App {
     /// The capture flow: idle at rest, one capture at a time (nothing else of it resident).
     pub(crate) capture: crate::captures::app::CaptureApp,
     /// The wallpaper's setter: the one alpheus started, while it runs; empty at rest.
-    pub(crate) wallpaper: crate::wallpaper::setter::Setter,
+    pub(crate) wallpaper: crate::wallpaper::app::Wallpaper,
     /// The managed control-center window; `None` inside while closed.
     pub(crate) center: crate::center::Center,
     /// The loop's mailbox (startup.rs sets it): a scan posts its catalog there.
@@ -697,7 +697,7 @@ impl App {
             select: None,
             pick: None,
             capture: crate::captures::app::CaptureApp::new(),
-            wallpaper: crate::wallpaper::setter::Setter::new(),
+            wallpaper: crate::wallpaper::app::Wallpaper::default(),
             center: crate::center::Center::new(),
             mail: None,
             xdg,
@@ -1027,6 +1027,10 @@ impl CompositorHandler for App {
             self.pick_guarded("scale", |app| app.pick_scale(f));
             return;
         }
+        if self.wallpaper_owns(surface) {
+            self.wallpaper_scale(surface, f);
+            return;
+        }
         if self.bubbles_scale(surface, f) {
             return;
         }
@@ -1080,6 +1084,10 @@ impl LayerShellHandler for App {
         if self.pick_owns_surface(layer.wl_surface()) {
             self.pick_guarded("closed", |app| app.pick_layer_closed());
             return; // the picker's surface: the bar's restore logic is not involved
+        }
+        if self.wallpaper_owns(layer.wl_surface()) {
+            self.wallpaper_closed(layer.wl_surface());
+            return; // a backdrop: the bar's restore logic is not involved
         }
         if self.bubbles_owns(layer.wl_surface()) {
             self.bubbles_layer_closed();
@@ -1140,6 +1148,10 @@ impl LayerShellHandler for App {
         }
         if self.pick_owns_surface(layer.wl_surface()) {
             self.pick_guarded("configure", |app| app.pick_configured(c.new_size));
+            return;
+        }
+        if self.wallpaper_owns(layer.wl_surface()) {
+            self.wallpaper_configured(layer.wl_surface(), c.new_size);
             return;
         }
         if self.bubbles_owns(layer.wl_surface()) {

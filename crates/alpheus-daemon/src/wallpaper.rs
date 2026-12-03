@@ -11,6 +11,7 @@ pub mod app;
 pub mod decode;
 pub mod job;
 pub mod setter;
+pub(crate) mod surface;
 
 use serde::Deserialize;
 use std::path::{Path, PathBuf};

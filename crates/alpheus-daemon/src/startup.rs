@@ -540,7 +540,7 @@ pub fn run() -> i32 {
     start_sources(&mut core.state, &core.tx, &plan, &exec);
     // The remembered wallpaper, on the loop's thread (the setter's PDEATHSIG is the daemon's) and
     // with the loop made (its pidfd watched). Off: nothing read.
-    core.state.wallpaper_at_start(&wallpaper);
+    core.state.wallpaper_at_start(&wallpaper, &core.qh);
     if let Some(server) = &launcher_server {
         match watch_launcher_socket(&core.handle, server, core.qh.clone()) {
             Ok(()) => log("launcher socket ready"),

@@ -16,6 +16,7 @@ impl OutputHandler for App {
         // click on it closes the launcher like any output already shown had.
         self.launcher_guarded("output added", |app| app.launcher_output_added(qh, output.clone()));
         self.notes_guarded("output added", |app| app.notes_output_added(qh, output.clone()));
+        self.wallpaper_output_added(qh, &output);
         self.place(qh, output);
     }
 
@@ -42,6 +43,7 @@ impl OutputHandler for App {
         self.notes_guarded("output", |app| app.notes_output_gone(&output));
         self.select_guarded("output", |app| app.select_output_gone(&output));
         self.pick_guarded("output", |app| app.pick_output_gone(&output));
+        self.wallpaper_output_gone(&output);
         self.bubbles_output_gone(&output);
         self.osd_output_gone(&output);
         if let Some(i) = self.surfaces.iter().position(|s| s.output == output) {
