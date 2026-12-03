@@ -2,12 +2,13 @@
 //! `[wallpaper]`, no growth over repeated sets, and the peak while one is decoded and scaled. The
 //! images are generated here (a 4K PNG, 4K JPEGs, a progressive JPEG), never a committed photo.
 //!
-//! The peak reads `VmHWM`, which counts the shm buffer the compositor displays (one `w * h * 4`
-//! per distinct physical size, every client needs it) and the file pages the decode touches. So
-//! the bound is on the growth of the peak over the daemon's resident size just before the set
-//! (`clear_refs` 5 on the daemon's own PID resets the peak), less one shm frame per distinct size:
-//! at most the decoded image + one frame + 4 MB. A baseline JPEG holds its planes and the converted
-//! output at once (`2 * decoded`); a progressive one also its coefficients.
+//! The peak reads `VmHWM`, which counts the shm buffer the compositor displays (`w * h * 4`, one
+//! at a time: each pool is dropped right after its commit; every client needs it) and the file
+//! pages the decode touches. So the bound is on the growth of the peak over the daemon's resident
+//! size just before the set (`clear_refs` 5 on the daemon's own PID resets the peak), less the
+//! largest shm frame: at most the decoded image + one frame + 4 MB. A baseline JPEG holds its
+//! planes and the converted output at once (`2 * decoded`, at the IDCT scale the decoder picks);
+//! a progressive one also its coefficients.
 
 use super::*;
 use alpheus_common::launcher_ipc::socket_path;
@@ -15,6 +16,9 @@ use std::ffi::OsString;
 
 const MB: u64 = 1024 * 1024;
 /// `MAX_COEFFICIENTS` is 32 MB at 2 bytes per coefficient and every component at full size.
+/// A 3840 x 2160 JPEG on a 1920 x 1080 output is decoded at half scale (`jpeg_target` in
+/// `src/wallpaper/decode.rs`, not reachable from here): 1920 x 1080 pixels.
+const HALF_4K: u64 = 1920 * 1080;
 const PROGRESSIVE_SIZE: (u32, u32) = (3072, 1728);
 
 /// A `w * h` RGB test pattern: smooth with a little structure, so every codec has work to do.
@@ -52,6 +56,10 @@ fn jpeg(w: u32, h: u32, seed: u32, progressive: bool) -> Vec<u8> {
     let mut out = Vec::new();
     let mut e = jpeg_encoder::Encoder::new(&mut out, 85);
     e.set_progressive(progressive);
+    if progressive {
+        // Full-size chroma, so the coefficient bound below is exact (quality 85 would pick 4:2:0).
+        e.set_sampling_factor(jpeg_encoder::SamplingFactor::F_1_1);
+    }
     e.encode(&pattern(w, h, seed), w as u16, h as u16, jpeg_encoder::ColorType::Rgb).unwrap();
     out
 }
@@ -158,7 +166,7 @@ fn twenty_sets_do_not_grow() {
 }
 
 /// One set on outputs of `sizes`: the growth of the daemon's peak resident size over its size
-/// before, less one shm frame per distinct size, in KB.
+/// before, less the largest shm frame, in KB.
 fn peak_growth(name: &str, sizes: &[(u32, u32)], image: (&str, &[u8])) -> (u64, u64) {
     let (sway, _hypr, d) = start_session(name, sizes, &[image], true);
     let before = status_kb(&d, "VmRSS:");
@@ -168,7 +176,8 @@ fn peak_growth(name: &str, sizes: &[(u32, u32)], image: (&str, &[u8])) -> (u64, 
     let mut distinct = sizes.to_vec();
     distinct.sort_unstable();
     distinct.dedup();
-    let frames_kb: u64 = distinct.iter().map(|(w, h)| u64::from(w * h * 4) / 1024).sum();
+    // One RawPool is mapped at a time (dropped after its commit): only the largest frame is in the peak.
+    let frames_kb: u64 = distinct.iter().map(|(w, h)| u64::from(w * h * 4) / 1024).max().unwrap_or(0);
     let hwm = status_kb(&d, "VmHWM:");
     (hwm.saturating_sub(before).saturating_sub(frames_kb), frames_kb)
 }
@@ -187,7 +196,7 @@ fn peak_while_setting_one_output() {
     assert_peak("4K PNG on one output", growth, 3840 * 2160 * 3 + 1920 * 1080 * 4 + 4 * MB);
     let jpg = jpeg(3840, 2160, 2, false);
     let (growth, _) = peak_growth("wall-peak-one-jpeg", &[(1920, 1080)], ("a.jpg", &jpg));
-    assert_peak("4K baseline JPEG on one output", growth, 2 * 3840 * 2160 * 3 + 1920 * 1080 * 4 + 4 * MB);
+    assert_peak("4K baseline JPEG on one output", growth, 2 * HALF_4K * 3 + 1920 * 1080 * 4 + 4 * MB);
 }
 
 #[test]
@@ -200,7 +209,7 @@ fn peak_while_setting_two_sizes() {
     assert_peak("4K PNG on two sizes", growth, 3840 * 2160 * 3 + 1920 * 1080 * 4 + 4 * MB);
     let jpg = jpeg(3840, 2160, 2, false);
     let (growth, _) = peak_growth("wall-peak-two-jpeg", &sizes, ("a.jpg", &jpg));
-    assert_peak("4K baseline JPEG on two sizes", growth, 2 * 3840 * 2160 * 3 + 1920 * 1080 * 4 + 4 * MB);
+    assert_peak("4K baseline JPEG on two sizes", growth, 2 * HALF_4K * 3 + 1920 * 1080 * 4 + 4 * MB);
 }
 
 #[test]

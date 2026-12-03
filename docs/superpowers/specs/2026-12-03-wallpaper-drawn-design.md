@@ -65,9 +65,9 @@ it, draw one buffer per output size, destroy the decoded image and the buffer af
 
 - **Lightness.** Budget against the measurement above: at most +0.5 MB anonymous at rest with a
   wallpaper shown, 0 wake-ups at rest, the peak of anonymous memory while setting at most the
-  decoded image plus one frame plus 4 MB. The shm buffer the compositor displays (one frame per
-  distinct physical size, transient, shared by the outputs of that size: every client needs it,
-  swaybg too) is counted separately. The daemon's startup budget (15 MB) still holds with a wallpaper.
+  decoded image plus one frame plus 4 MB. The shm buffer the compositor displays (one frame at a
+  time, the largest at the peak, each pool freed right after its commit; shared by the outputs of
+  that size: every client needs it, swaybg too) is counted separately. The daemon's startup budget (15 MB) still holds with a wallpaper.
 - **Memory return.** The daemon pins glibc's mmap threshold at 128 KiB (`startup.rs`,
   `limit_malloc_arenas`), so every decoded image and buffer is its own mapping, unmapped when freed;
   the prototype's `malloc_trim` is not needed. A memory test proves the return (below).
@@ -165,7 +165,7 @@ Listed extensions: `png jpg jpeg` (owner's decision).
   marks a generation number. The thread sends one `Mail::Wallpaper { generation, frame }` per size, then a
   last one with the outcome, on the existing `Mail` channel, and ends. On the loop: a stale generation is dropped (a newer set or a
   size change came meanwhile); on success, each frame is copied once into a fresh shm pool
-  (one per distinct size), attached to every output of that size, committed, and the pool freed at
+  (one per distinct size, each freed before the next is made), attached to every output of that size, committed, and the pool freed at
   once (swaybg's order); then `remember`
   writes the name and `then` runs, as today's success path does. On failure: fixed word, nothing
   else changes. A size change or a new output with an image shown starts the same thread for the
