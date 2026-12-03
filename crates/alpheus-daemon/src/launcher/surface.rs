@@ -422,7 +422,7 @@ impl App {
             last: None,
             client_watch: None,
         });
-        self.keyboard_acquire(qh);
+        self.launcher_keyboard_acquire(qh);
     }
 
     fn launcher_scrims(&mut self, qh: &QueueHandle<App>) -> Vec<Scrim> {

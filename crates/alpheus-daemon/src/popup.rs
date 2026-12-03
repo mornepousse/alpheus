@@ -423,6 +423,7 @@ pub(crate) struct Keyboard {
     /// Keys down on `device` (`KeysDown`): it is never released while one is down on a
     /// live focus (`release_decision`).
     pub(crate) keys_down: KeysDown,
+    pub(crate) composing: keys::Composing,
     /// The surface `device` entered, until its leave: alive or not decides whether a release waits.
     pub(crate) focus: Option<wl_surface::WlSurface>,
     /// `keyboard_release` was asked while a key was down: done at its release or a leave.
@@ -1008,7 +1009,7 @@ impl KeyboardHandler for App {
     }
 
     fn press_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
-        self.keyboard.keys_down.pressed(event.raw_code);
+        self.keyboard.pressed(&event);
         self.key_event(event);
     }
 

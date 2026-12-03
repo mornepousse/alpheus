@@ -420,6 +420,31 @@ fn dmenu_visible_lists_the_first_lines_and_searches_them_all() {
     assert_eq!(chosen.into_iter().collect::<Vec<_>>(), ["0\n", "1\n", "2\n", "3\n"], "every line reachable");
 }
 
+/// A dead key half typed in one launcher must not reach the next one: the keyboard is kept past
+/// a close (decisions.md, "The launcher keeps its keyboard after a close"), and SCTK never resets
+/// its compose state, so without a reset the next open's first `e` came out `é`. The dead key is
+/// typed by a wtype that stays alive past the close (its keyboard is the seat's, so the bound
+/// one is kept); the choice, not the query, is read back.
+#[test]
+#[ignore = "headless sway and wtype (nix develop)"]
+fn a_dead_key_left_pending_does_not_reach_the_next_open() {
+    let (sway, _hypr, mut d) = boot("launcher-dead-key", 1, &DaemonOptions::default());
+    ready(&d);
+    let menu = script(&sway, &["--dmenu"], "e\n\u{e9}\n");
+    assert!(d.wait_for_count(SHOWN, 1, DELAY), "{:?}", d.log());
+    let held = wtype_spawn(&sway, &["-s", "300", "-k", "dead_acute", "-s", "4000"]);
+    thread::sleep(Duration::from_millis(900));
+    assert_eq!(launcher(&sway, &Request::Toggle), Reply::Done);
+    assert!(d.wait_for("launcher closed (toggle)", DELAY), "{:?}", d.log());
+    let _ = menu.join().unwrap();
+    let menu = script(&sway, &["--dmenu"], "e\n\u{e9}\n");
+    assert!(d.wait_for_count(SHOWN, 2, DELAY), "{:?}", d.log());
+    assert!(wtype(&sway, &["-s", "300", "e", "-k", "Return"]).success());
+    assert_eq!(menu.join().unwrap(), (EXIT_OK, "e\n".into(), String::new()), "the first e stayed an e");
+    let _ = held.wait();
+    survives(&mut d, "the dead key");
+}
+
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn dmenu_client_killed_closes_the_launcher() {

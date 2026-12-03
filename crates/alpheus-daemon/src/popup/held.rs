@@ -47,6 +47,14 @@ impl KeysDown {
     }
 }
 
+impl super::Keyboard {
+    /// A press: the key goes down, and may start or go on with a compose sequence (`Composing`).
+    pub(crate) fn pressed(&mut self, event: &smithay_client_toolkit::seat::keyboard::KeyEvent) {
+        self.keys_down.pressed(event.raw_code);
+        self.composing.pressed(event.keysym, event.utf8.as_deref());
+    }
+}
+
 /// What `keyboard_release` does with the keyboard.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Release {

@@ -1677,9 +1677,10 @@ and not at every open: about 116 KB resident once a launcher has opened, no wake
 3 ms less CPU per open after the first on pc-simu (the Super+X burst 7.9 -> 5.0 ms, under the 8 ms
 frame line, about 16 ms on the X230t). A popup's close, a capture, a notes pad, a launcher panic
 and a keymap change while closed still release it; a daemon whose launcher never opens binds nothing.
+A dead key left half typed is the one exception at the next open: SCTK never resets its compose state, so the open drops the kept keyboard (`Composing`), and only that open parses the table again.
 The owner chose the CPU over the 116 KB on 2026-12-03.
 
-Date: 2026-12-03 · Source: memory `at_rest_no_wakeups_with_the_launcher_keyboard_kept` (`tests/memory/small_features.rs`); cpu Super+X reopen (`tests/cpu/tools.rs`); commits `a42b66b9`, `a66d350a`
+Date: 2026-12-03 · Source: memory `at_rest_no_wakeups_with_the_launcher_keyboard_kept` (`tests/memory/small_features.rs`); cpu Super+X reopen (`tests/cpu/tools.rs`); commits `a42b66b9`, `a66d350a`; headless `a_dead_key_left_pending_does_not_reach_the_next_open`
 
 ### A launched program is never a child of the bar
 
