@@ -110,7 +110,7 @@ Agent's calls (technical, or left to the builder by the spec):
 ## Lots
 
 - [x] Lot 1 : pure foundations (T1–T4)
-- [ ] Lot 2 : the prompt (T5–T8)
+- [x] Lot 2 : the prompt (T5–T8)
 - [ ] Lot 3 : the resident (T9–T11)
 - [ ] Lot 4 : integration, headless, guardrails (T12–T14)
 - [ ] Lot 5 : memory and delivery (T15–T16)
@@ -294,16 +294,16 @@ Agent's calls (technical, or left to the builder by the spec):
   impl Drop for HelperSession // closes both directions; a setuid child is reaped with try_wait only (it runs as root: never kill)
   ```
 
-- [ ] **Step 1: failing tests** (`UnixStream::pair` for the socket form; a `#!/bin/sh` fake helper in a `mktemp -d`-style dir under `std::env::temp_dir()` for the setuid form):
+- [x] **Step 1: failing tests** (`UnixStream::pair` for the socket form; a `#!/bin/sh` fake helper in a `mktemp -d`-style dir under `std::env::temp_dir()` for the setuid form):
   `socket_handshake_is_user_then_cookie` (peer reads `"alice\nc00kie\n"`);
   `setuid_handshake_passes_the_user_as_argument_and_the_cookie_on_stdin` (script writes `$1` and its first stdin line to files);
   `a_conversation_reaches_success` (peer: EchoOff → reads `"pw\n"` → `SUCCESS`);
   `a_wrong_answer_ends_in_failure`; `info_and_error_lines_come_through`;
   `eof_mid_conversation_is_a_failure`; `a_missing_socket_falls_back_to_setuid`;
   `neither_form_is_not_found`; `asked_is_false_until_a_prompt_line`.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-polkit-prompt helper::` → FAIL.
-- [ ] **Step 3:** implement. **Step 4:** PASS; mutate (cookie before user on the socket) → first test fails.
-- [ ] **Step 5:** commit `feat(polkit): a helper session over the socket or the setuid helper`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-polkit-prompt helper::` → FAIL.
+- [x] **Step 3:** implement. **Step 4:** PASS; mutate (cookie before user on the socket) → first test fails.
+- [x] **Step 5:** commit `feat(polkit): a helper session over the socket or the setuid helper`.
 
 ### Task 6: the card's rows
 
@@ -330,15 +330,15 @@ Agent's calls (technical, or left to the builder by the spec):
   Field row: prompt (Dim) + dots `•` or text (Text) + `CURSOR`; when longer than the row, the tail is kept.
   Notice: Info → Dim, Error → Error. One user → its name in Text.
 
-- [ ] **Step 1: failing tests**: `rows_in_order_with_one_user`; `several_users_bracket_the_chosen`;
+- [x] **Step 1: failing tests**: `rows_in_order_with_one_user`; `several_users_bracket_the_chosen`;
   `the_notice_row_is_kept_when_empty` (row count equal with and without a notice);
   `the_pam_prompt_is_dim_before_the_field` (`Password: ` Dim then `••••` then `▏`);
   `visible_echo_shows_the_text`; `a_long_field_keeps_its_tail`;
   `long_wide_message_wraps_in_three_rows` (300 × `漢` → 3 rows, each ≤ inner width by display width, last ends with `…`);
   `keys_offer_tab_only_with_several_users`; `no_row_is_wider_than_the_card`.
   The inner width is `COLUMNS - 2` (the pad cell each side, `Frame`'s rule).
-- [ ] **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** PASS; mutate (`chars().count()` instead of display width) → the wide-message test fails.
-- [ ] **Step 5:** commit `feat(polkit): what the prompt's card says, row by row`.
+- [x] **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** PASS; mutate (`chars().count()` instead of display width) → the wide-message test fails.
+- [x] **Step 5:** commit `feat(polkit): what the prompt's card says, row by row`.
 
 ### Task 7: a dimming scrim in alpheus-paint
 
@@ -356,11 +356,11 @@ Agent's calls (technical, or left to the builder by the spec):
   ```
   `Scrim` gains `pub fill: ScrimFill`. The daemon's callers are unchanged (they call `new`).
 
-- [ ] **Step 1: failing tests**: `dim_is_black_at_forty_percent`; `clear_stays_transparent`;
+- [x] **Step 1: failing tests**: `dim_is_black_at_forty_percent`; `clear_stays_transparent`;
   `dim_covers_the_bar_clear_does_not`.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-paint overlay` → FAIL.
-- [ ] **Step 3:** implement; update the module doc (the scrim now also dims). **Step 4:** PASS, plus `cargo test -q -p alpheus-daemon --lib` still green; mutate (`Dim` zone 0) → test fails.
-- [ ] **Step 5:** commit `feat(paint): a scrim that dims its output, the bar included`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-paint overlay` → FAIL.
+- [x] **Step 3:** implement; update the module doc (the scrim now also dims). **Step 4:** PASS, plus `cargo test -q -p alpheus-daemon --lib` still green; mutate (`Dim` zone 0) → test fails.
+- [x] **Step 5:** commit `feat(paint): a scrim that dims its output, the bar included`.
 
 ### Task 8: the prompt program
 
@@ -395,13 +395,13 @@ Agent's calls (technical, or left to the builder by the spec):
   Submit → `respond(secret)` then `field.submitted()`. Tab → drop session, rotate users, new session.
   Esc → 1. Theme read once at start; scale from the card surface's preferred scale.
 
-- [ ] **Step 1: failing tests** (unit, no Wayland): `read_request_refuses_oversized_input`;
+- [x] **Step 1: failing tests** (unit, no Wayland): `read_request_refuses_oversized_input`;
   `read_request_decodes_what_encode_wrote`; `font_config_reads_only_the_font_table` (a bar.toml with
   unknown tables and `[font] size = 18`); `font_config_defaults_on_garbage`;
   `key_of_maps_enter_escape_tab_backspace_and_text`.
-- [ ] **Step 2:** run → FAIL. **Step 3:** implement `app.rs`, `draw.rs` (text spans with `Fonts::glyph` and `Fonts::edge`, `pixels::rect` for the background, `draw_frame`), `main.rs` (`read_request(stdin)` → `run`, exit code).
-- [ ] **Step 4:** PASS; `nix develop -c cargo clippy -p alpheus-polkit-prompt --all-targets -- -D warnings` clean. The drawing is checked in T13.
-- [ ] **Step 5:** commit `feat(polkit): the prompt, a card over a dimmed screen`.
+- [x] **Step 2:** run → FAIL. **Step 3:** implement `app.rs`, `draw.rs` (text spans with `Fonts::glyph` and `Fonts::edge`, `pixels::rect` for the background, `draw_frame`), `main.rs` (`read_request(stdin)` → `run`, exit code).
+- [x] **Step 4:** PASS; `nix develop -c cargo clippy -p alpheus-polkit-prompt --all-targets -- -D warnings` clean. The drawing is checked in T13.
+- [x] **Step 5:** commit `feat(polkit): the prompt, a card over a dimmed screen`.
 
 ---
 
@@ -559,6 +559,11 @@ Agent's calls (technical, or left to the builder by the spec):
 - [ ] **Step 4:** commit `test(polkit): the resident agent against a private bus and a fake polkitd`.
 
 ### Task 13: the prompt on the headless sway
+
+**Carried from the Lot 2 review** (the `App` calloop wiring has no unit test; only these cover it):
+- a wrong password, then the right one, authenticates **without an extra Enter** (the restart keeps its new session);
+- a pixel outside the card reads as the dim `[0,0,0,102]` over the bar (nothing pure checks that `Scrim::show` uses the dim fill);
+- optional cleanup: a `spawn_setuid` failure after the child started (and a `try_clone_to_owned` failure in `app.rs`) should hand the child to `Conversation`'s reap list instead of a bare `try_wait`.
 
 **Files:** Create `crates/alpheus-daemon/tests/polkit_prompt_headless.rs`
 
