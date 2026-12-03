@@ -107,7 +107,7 @@ Agent's calls (technical, or left to the builder by the spec):
 
 ## Lots
 
-- [ ] Lot 1 : pure foundations (T1–T4)
+- [x] Lot 1 : pure foundations (T1–T4)
 - [ ] Lot 2 : the prompt (T5–T8)
 - [ ] Lot 3 : the resident (T9–T11)
 - [ ] Lot 4 : integration, headless, guardrails (T12–T14)
@@ -148,7 +148,7 @@ Agent's calls (technical, or left to the builder by the spec):
   identities as u32 LE count, then tag `1` user / `2` group + u32 LE id. `encode` cuts the message at
   `MAX_MESSAGE` on a char boundary and keeps the first `MAX_IDENTITIES`; `decode` refuses anything over a cap.
 
-- [ ] **Step 1: failing tests** in `polkit_request/tests.rs`:
+- [x] **Step 1: failing tests** in `polkit_request/tests.rs`:
   `round_trip_keeps_every_field` (two users, a group, both paths, a message with `é` and `\n`);
   `encode_cuts_a_long_message_on_a_char_boundary` (`"é".repeat(3000)` → decoded len ≤ 4096, valid UTF-8);
   `every_truncated_prefix_is_an_error` (for every `n < full.len()`, `decode(&full[..n])` is `Err`, no panic);
@@ -156,10 +156,10 @@ Agent's calls (technical, or left to the builder by the spec):
   `unknown_identity_tag_is_refused` (`Err(BadTag)`);
   `probe_prefers_the_socket_and_the_first_setuid_candidate` (`exists` true for the socket and candidates 2 and 3 → socket `Some`, setuid = candidate 2);
   `probe_with_nothing_is_empty`.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-common polkit_request` → FAIL (module missing).
-- [ ] **Step 3:** implement `polkit_request.rs` with a module doc (`//!` what, Never:, See: the spec).
-- [ ] **Step 4:** tests PASS; mutate (drop the `Trailing` check) → `trailing_bytes_are_refused` fails; restore.
-- [ ] **Step 5:** commit `feat(polkit): the request the agent hands its prompt`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-common polkit_request` → FAIL (module missing).
+- [x] **Step 3:** implement `polkit_request.rs` with a module doc (`//!` what, Never:, See: the spec).
+- [x] **Step 4:** tests PASS; mutate (drop the `Trailing` check) → `trailing_bytes_are_refused` fails; restore.
+- [x] **Step 5:** commit `feat(polkit): the request the agent hands its prompt`.
 
 ### Task 2: the helper's line protocol (prompt crate created here)
 
@@ -181,15 +181,15 @@ Agent's calls (technical, or left to the builder by the spec):
   ```
   `HelperLine` has no `Debug` (it may carry PAM text); tests compare with `matches!`/`==`.
 
-- [ ] **Step 1: failing tests**: `each_kind_is_parsed` (the six kinds, text after the first space);
+- [x] **Step 1: failing tests**: `each_kind_is_parsed` (the six kinds, text after the first space);
   `the_text_is_unescaped` (`b"PAM_TEXT_INFO a\\nb \\\"q\\\" \\303\\251"` → `Info("a\nb \"q\" é")`);
   `an_unknown_line_is_a_failure`; `lines_split_across_reads_are_joined` (push `b"PAM_PROMPT_ECHO_"`, then `b"OFF Password: \nSUCC"`, then `b"ESS\n"`);
   `an_endless_line_poisons_the_buffer`; `a_response_ends_with_one_newline` (`b"pw"` → `b"pw\n"`);
   `a_response_over_510_bytes_is_refused`; `a_response_with_a_newline_is_refused`.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-polkit-prompt helper_protocol` → FAIL.
-- [ ] **Step 3:** implement; module doc cites the polkit source files and Decision 3.
-- [ ] **Step 4:** PASS; mutate (`\ooo` octal ignored) → `the_text_is_unescaped` fails; restore.
-- [ ] **Step 5:** commit `feat(polkit): the helper's line protocol, as libpolkit-agent speaks it`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-polkit-prompt helper_protocol` → FAIL.
+- [x] **Step 3:** implement; module doc cites the polkit source files and Decision 3.
+- [x] **Step 4:** PASS; mutate (`\ooo` octal ignored) → `the_text_is_unescaped` fails; restore.
+- [x] **Step 5:** commit `feat(polkit): the helper's line protocol, as libpolkit-agent speaks it`.
 
 ### Task 3: identities to user names
 
@@ -211,12 +211,12 @@ Agent's calls (technical, or left to the builder by the spec):
   `gr_mem` order; a member that is not a user is dropped; a name appears once; the current user moved
   first when listed; `None` when nothing is left. The chosen user is always index 0.
 
-- [ ] **Step 1: failing tests** with a `FakeAccounts` (maps): `current_user_listed_comes_first`;
+- [x] **Step 1: failing tests** with a `FakeAccounts` (maps): `current_user_listed_comes_first`;
   `without_the_current_user_the_first_listed_leads`; `a_group_expands_in_member_order`;
   `a_member_that_is_no_user_is_dropped`; `a_name_appears_once` (user 1000 and a group containing it);
   `an_unknown_uid_is_dropped`; `nothing_left_is_none`; `system_resolves_root` (`System.user_name(0) == Some("root")`).
-- [ ] **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** PASS; mutate (skip the dedup) → `a_name_appears_once` fails.
-- [ ] **Step 5:** commit `feat(polkit): the users a request may authenticate as`.
+- [x] **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** PASS; mutate (skip the dedup) → `a_name_appears_once` fails.
+- [x] **Step 5:** commit `feat(polkit): the users a request may authenticate as`.
 
 ### Task 4: the secret and the field
 
@@ -254,16 +254,22 @@ Agent's calls (technical, or left to the builder by the spec):
   }
   ```
 
-- [ ] **Step 1: failing tests**: `typing_fills_and_backspace_removes`; `enter_submits_only_once_asked`;
+- [x] **Step 1: failing tests**: `typing_fills_and_backspace_removes`; `enter_submits_only_once_asked`;
   `escape_cancels`; `tab_moves_only_with_several_users`; `control_chars_are_ignored`;
   `full_secret_refuses_whole_char` (fill to 509 bytes, push `é` → refused, len 509; push `a` → 510);
   `hidden_shows_dots_visible_shows_text`; `submitted_wipes`; `wipe_bytes_zeroes`.
-- [ ] **Step 2:** run → FAIL. **Step 3:** implement (the only `unsafe` in `secret.rs`: the volatile write and `mlock`/`munlock`, each with a `// SAFETY:`). **Step 4:** PASS; mutate (`push` without the capacity check) → `full_secret_refuses_whole_char` fails.
-- [ ] **Step 5:** commit `feat(polkit): the password field and its wiped buffer`.
+- [x] **Step 2:** run → FAIL. **Step 3:** implement (the only `unsafe` in `secret.rs`: the volatile write and `mlock`/`munlock`, each with a `// SAFETY:`). **Step 4:** PASS; mutate (`push` without the capacity check) → `full_secret_refuses_whole_char` fails.
+- [x] **Step 5:** commit `feat(polkit): the password field and its wiped buffer`.
 
 ---
 
 ## Lot 2: the prompt
+
+**Carried from the Lot 1 review:**
+- The prompt reads its stdin with a bound (`take(...)` over the largest encodable request), never a bare `read_to_end`: `decode` caps fields, not the read.
+- sctk hands each typed character as `KeyEvent.utf8: Option<String>`, an unwiped `String` for a moment; unavoidable with sctk. The feature page (T16) says so instead of claiming the password never sits in a `String`.
+- `write_response` wipes its copy only if the writer is unbuffered (`UnixStream`, `ChildStdin`): never wrap the helper's stdin in a `BufWriter`.
+- Lot 3: the resident refuses a `BeginAuthentication` whose cookie exceeds `MAX_COOKIE` (see `polkit_request.rs` module doc).
 
 ### Task 5: the helper session
 
