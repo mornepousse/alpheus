@@ -49,11 +49,7 @@ fn tools_mem_start(name: &str, bus: &PrivateBus) -> (Sway, Daemon) {
         for i in 0..20 {
             std::fs::write(walls.join(format!("{i:02}.png")), b"").unwrap();
         }
-        launcher_toml.push_str(&format!(
-            "[wallpaper]\ndir = {:?}\nset = [{:?}, \"{{file}}\"]\n",
-            walls.display().to_string(),
-            run.display().to_string()
-        ));
+        launcher_toml.push_str(&format!("[wallpaper]\ndir = {:?}\n", walls.display().to_string()));
     }
     let d = start_daemon_with(
         &sway,
@@ -411,13 +407,7 @@ fn tools_wallpaper_2000_files() {
     for i in 0..2000 {
         std::fs::write(walls.join(format!("{i:04}.png")), b"").unwrap();
     }
-    let setter = tools_mem_script(&sway, "fake-setter", "exit 0");
-    wait_until_executable(&setter);
-    let toml = format!(
-        "[tools]\nbuiltins = true\n[wallpaper]\ndir = {:?}\nset = [{:?}, \"{{file}}\"]\n",
-        walls.display().to_string(),
-        setter.display().to_string()
-    );
+    let toml = format!("[tools]\nbuiltins = true\n[wallpaper]\ndir = {:?}\n", walls.display().to_string());
     let d = start_daemon_with(
         &sway,
         &DaemonOptions {
@@ -470,36 +460,18 @@ fn tools_wallpaper_2000_files() {
 
 // ---- the wallpaper ----
 
-/// A folder of three empty images and a fake setter (never a real one) that, handed a file,
-/// appends its PID to `<runtime>/setter-pids` and sleeps as swaybg would (`wait_until_executable`
-/// runs it bare once: it then exits at once); `remembered` saved in the harness's own state
-/// directory. Returns the daemon's launcher.toml.
+/// A folder of three small PNGs; `remembered` saved in the harness's own state directory.
+/// Returns the daemon's launcher.toml.
 fn wallpaper_mem_setup(sway: &Sway, remembered: Option<&str>) -> String {
     let walls = sway.runtime.join("walls");
     std::fs::create_dir_all(&walls).unwrap();
     for f in ["a.png", "b.png", "c.png"] {
-        std::fs::write(walls.join(f), b"").unwrap();
+        std::fs::write(walls.join(f), wallpaper::small_png()).unwrap();
     }
-    let pids = sway.runtime.join("setter-pids");
-    let setter =
-        tools_mem_script(sway, "fake-setter", &format!("[ -n \"$1\" ] || exit 0\necho $$ >> '{}'\nexec sleep 600", pids.display()));
-    wait_until_executable(&setter);
     if let Some(name) = remembered {
         alpheus_daemon::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), name).unwrap();
     }
-    format!("[wallpaper]\ndir = {:?}\nset = [{:?}, \"{{file}}\"]\n", walls.display().to_string(), setter.display().to_string())
-}
-
-/// The fake setters' PIDs, in the order they started (this test's own children, the only
-/// processes it reads).
-fn setter_pids(sway: &Sway) -> Vec<i32> {
-    std::fs::read_to_string(sway.runtime.join("setter-pids")).unwrap_or_default().lines().filter_map(|l| l.parse().ok()).collect()
-}
-
-/// Whether this test's fake setter `pid` still runs (a zombie does not).
-fn setter_alive(pid: i32) -> bool {
-    std::fs::read_to_string(format!("/proc/{pid}/stat"))
-        .is_ok_and(|s| s.rsplit_once(')').is_some_and(|(_, rest)| !rest.trim_start().starts_with('Z')))
+    format!("[wallpaper]\ndir = {:?}\n", walls.display().to_string())
 }
 
 /// A daemon on headless sway with the clock bar and this launcher.toml, its socket ready.
@@ -518,39 +490,36 @@ fn wallpaper_daemon(sway: &Sway, launcher_toml: &str) -> Daemon {
     d
 }
 
-/// A setter running (the remembered wallpaper applied at start, a fake setter asleep): its pidfd is
-/// a calloop source silent until the setter ends, so the loop does not wake in 5 s and no thread is
-/// added.
+/// A wallpaper drawn (the remembered image applied at start): no thread, timer or source of its
+/// own, so the loop does not wake in 5 s and no thread is added.
 #[test]
 #[ignore = "headless sway (nix develop)"]
-fn at_rest_no_wakeups_with_a_wallpaper_setter() {
+fn at_rest_no_wakeups_with_a_wallpaper_drawn() {
     require_release(cfg!(debug_assertions));
     let sway = Sway::start("wallpaper-rest", 1);
     let toml = wallpaper_mem_setup(&sway, Some("b.png"));
     let d = wallpaper_daemon(&sway, &toml);
     assert!(d.wait_for("wallpaper: applied", DELAY), "the remembered wallpaper was not applied: {:?}", d.log());
     std::thread::sleep(Duration::from_secs(2));
-    let pids = setter_pids(&sway);
-    assert_eq!(pids.len(), 1, "one setter started at start");
+    assert!(d.thread_wakeups("alpheus-wallpap").is_none(), "the decode thread is gone");
     const REST: Duration = Duration::from_secs(5);
     away_from_the_minute(REST);
     let (before, main_before, ticks) = (d.wakeups(), d.main_thread_wakeups(), d.cpu_ticks());
     std::thread::sleep(REST);
-    assert_no_spin(d.cpu_ticks() - ticks, REST, "the daemon with a wallpaper setter running");
+    assert_no_spin(d.cpu_ticks() - ticks, REST, "the daemon with a wallpaper drawn");
     let delta = d.wakeups().saturating_sub(before);
     let main_delta = d.main_thread_wakeups().saturating_sub(main_before);
-    eprintln!("wake-ups at rest with a wallpaper setter (5 s): {delta} whole daemon, {main_delta} loop thread; {} threads", d.threads());
-    assert!(setter_alive(pids[0]), "the setter still runs: {:?}", d.log());
-    assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups in 5 s with a setter running (no clock tick in the window)");
-    assert!(delta <= 4, "{delta} wake-ups in 5 s at rest with a setter running");
+    eprintln!("wake-ups at rest with a wallpaper drawn (5 s): {delta} whole daemon, {main_delta} loop thread; {} threads", d.threads());
+    assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups in 5 s with a wallpaper drawn (no clock tick in the window)");
+    assert!(delta <= 4, "{delta} wake-ups in 5 s at rest with a wallpaper drawn");
 }
 
-/// 50 `--wallpaper next` (each a setter started, the old one ended by its handle and reaped, the
-/// name saved): one setter left, no thread left, and the daemon's anonymous memory back within
-/// 128 KB. What `next` keeps between calls is this figure.
+/// 50 `--wallpaper next` (each a decode thread that ends, the name saved): no thread left, and the
+/// daemon's anonymous memory within 128 KB of its reading after two. What `next` keeps between
+/// calls is this figure.
 #[test]
 #[ignore = "headless sway (nix develop)"]
-fn wallpaper_setter_replaced_50_times_no_growth() {
+fn wallpaper_replaced_50_times_no_growth() {
     require_release(cfg!(debug_assertions));
     let sway = Sway::start("wallpaper-cycles", 1);
     let toml = wallpaper_mem_setup(&sway, None);
@@ -559,16 +528,9 @@ fn wallpaper_setter_replaced_50_times_no_growth() {
     let next = |n: usize| {
         assert_eq!(launcher(&sway, &Request::Wallpaper(WallpaperVerb::Next)), Reply::Done, "{:?}", d.log());
         assert!(d.wait_for_count("wallpaper: applied", n, DELAY), "{:?}", d.log());
-        // "applied" is logged at the spawn: wait for this setter's own PID too, or the next call
-        // could end it before its script ran.
-        let deadline = Instant::now() + DELAY;
-        while setter_pids(&sway).len() < n && Instant::now() < deadline {
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        assert_eq!(setter_pids(&sway).len(), n, "setter {n} never ran: {:?}", d.log());
     };
     let cold = (d.pss_kb(), anon_kb(&d));
-    // Two first: the setter, its source and the state file's first write exist from then on.
+    // Two first: the state file's first write and the decoder's first allocations exist from then on.
     next(1);
     next(2);
     std::thread::sleep(Duration::from_secs(1));
@@ -578,11 +540,6 @@ fn wallpaper_setter_replaced_50_times_no_growth() {
     }
     std::thread::sleep(Duration::from_secs(2));
     let end = (d.pss_kb(), anon_kb(&d));
-    let pids = setter_pids(&sway);
-    let deadline = Instant::now() + DELAY;
-    while pids.iter().filter(|&&p| setter_alive(p)).count() > 1 && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(50));
-    }
     eprintln!(
         "wallpaper next x50 PSS (KB): cold {}, after 2 {}, after 50 more {} ({:+}); anonymous cold {}, after 2 {}, after 50 more {} ({:+}); threads {} -> {}",
         cold.0,
@@ -596,11 +553,8 @@ fn wallpaper_setter_replaced_50_times_no_growth() {
         threads,
         d.threads()
     );
-    assert_eq!(pids.len(), 52, "a setter per next: {:?}", d.log());
-    assert_eq!(pids.iter().filter(|&&p| setter_alive(p)).count(), 1, "one setter left running");
-    assert!(setter_alive(pids[51]), "the last one");
     assert_eq!(d.threads(), threads, "no thread left behind");
-    // 128 KB, as `small_features_cost_nothing_at_start`: measured +0 KB, so a real leak per call shows.
+    // 128 KB, as `small_features_cost_nothing_at_start`: a real leak per call shows.
     assert!(end.1 <= warm.1 + 128, "50 nexts: {} KB anon vs {} KB: more than 128 KB kept", end.1, warm.1);
     assert!(
         d.log().iter().all(|l| ["a.png", "b.png", "c.png", "walls"].iter().all(|w| !l.contains(w))),

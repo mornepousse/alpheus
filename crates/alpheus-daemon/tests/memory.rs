@@ -924,3 +924,5 @@ mod small_features;
 mod startup_tray;
 #[path = "memory/tools.rs"]
 mod tools;
+#[path = "memory/wallpaper.rs"]
+mod wallpaper;

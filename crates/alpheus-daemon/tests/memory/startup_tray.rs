@@ -307,8 +307,8 @@ fn startup_pss_per_source() {
         report.push((*what, d.pss_kb()));
         anonymous.push((*what, d.anon_kb()));
     }
-    // `[wallpaper]` on with a name remembered: the setter started at start (a fake one: its own
-    // PSS is not the daemon's and is not counted). Only for a build that knows the table.
+    // `[wallpaper]` on with an image remembered: decoded and drawn at start, the frame freed after
+    // its commit. Only for a build that knows the table.
     if binary_knows(&daemon_binary(), "wallpaper.dir must be") {
         let (pss, anon) = startup_with_a_remembered_wallpaper(&bus);
         report.push(("+ wallpaper", pss));
@@ -339,28 +339,24 @@ fn startup_pss_per_source() {
     // The history on, nothing copied yet, reports a small step (report, never raise).
     let clipboard = kb("+ clipboard");
     assert!(clipboard <= everything + 256, "+ clipboard {clipboard} KB vs everything {everything} KB: more than 256 KB at rest");
-    // The remembered wallpaper is one setter handle and its pidfd source (report, never raise).
+    // The remembered wallpaper drawn is one surface per output and its shm buffer (report, never raise).
     if let Some((_, wallpaper)) = report.iter().find(|(what, _)| *what == "+ wallpaper") {
         assert!(*wallpaper <= everything + 256, "+ wallpaper {wallpaper} KB vs everything {everything} KB: more than 256 KB at rest");
     }
 }
 
 /// Every module, and launcher.toml's `[wallpaper]` with `b.png` remembered: the daemon's PSS and
-/// anonymous KB 3 s after the setter (a fake `exec sleep`) was started at start.
+/// anonymous KB 3 s after the remembered `b.png` (a real image) was drawn at start.
 fn startup_with_a_remembered_wallpaper(bus: &PrivateBus) -> (u64, u64) {
     let sway = Sway::start("per-source-wallpaper", 3);
     let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
     let walls = sway.runtime.join("walls");
     std::fs::create_dir_all(&walls).unwrap();
     for f in ["a.png", "b.png"] {
-        std::fs::write(walls.join(f), b"").unwrap();
+        std::fs::write(walls.join(f), wallpaper::small_png()).unwrap();
     }
-    // Sleeps as swaybg would only when handed a file: `wait_until_executable` runs it bare once.
-    let setter = tools_mem_script(&sway, "fake-setter", "[ -n \"$1\" ] || exit 0\nexec sleep 600");
-    wait_until_executable(&setter);
     alpheus_daemon::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), "b.png").unwrap();
-    let launcher_toml =
-        format!("[wallpaper]\ndir = {:?}\nset = [{:?}, \"{{file}}\"]\n", walls.display().to_string(), setter.display().to_string());
+    let launcher_toml = format!("[wallpaper]\ndir = {:?}\n", walls.display().to_string());
     let bar_toml = format!("modules = [{}]\n", every_module!());
     let d = start_daemon_with(
         &sway,
