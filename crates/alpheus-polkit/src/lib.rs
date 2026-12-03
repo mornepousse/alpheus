@@ -9,5 +9,6 @@
 //!
 //! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
 
+pub mod agent;
 pub mod log;
 pub mod register;
