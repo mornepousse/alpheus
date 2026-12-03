@@ -37,6 +37,8 @@ dbus = "0.9"
 # PNG writer of the captures (2026-11-24), on the short-lived capture thread. Default features
 # off: the crate has none beyond its (miniz_oxide) backend. Daemon only, in captures/encode.rs.
 png = { version = "0.18", default-features = false }
+jpeg-decoder = { version = "0.3", default-features = false }
+jpeg-encoder = "0.6"
 
 [profile.release]
 lto = true
