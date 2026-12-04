@@ -1,7 +1,7 @@
 //! The private-`PATH` fakes of the control center's tests: each tool a tab reads is a shell script
 //! that prints an anonymised fixture of `alpheus-common/tests/fixtures`, records its calls and
 //! fails anything it does not know, so no real session tool ever runs and nothing is changed.
-//! Included through `#[path]` by `memory.rs`.
+//! Included through `#[path]` by `memory.rs` and `cpu.rs`.
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;

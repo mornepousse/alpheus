@@ -6,15 +6,14 @@
 //! lives in `OpenPopup` and is dropped whole on close, so nothing of a popup stays. What a popup
 //! shows (`PopupBody`) and how it answers a key or a press is each feature's (the tooltip, the
 //! menus, the calendar, the panels, the chips); the table `POPUPS` is how this file reaches them.
-//! This half is the Wayland side.
 //!
 //! The keyboard is shared with the launcher: bound while the launcher or a grabbing popup needs
-//! it, released once neither does. Headless sway 1.12 gives no keyboard focus to a grabbing popup
-//! whose parent layer surface has `KeyboardInteractivity::None`, so the bar's surface on that
-//! output is made `Exclusive` (committed before the popup is created) while a grabbing popup is
-//! open, and the keys arrive on the bar's surface — which is why they are routed by "which popup is
-//! open", never by surface. On Hyprland it is the other way round, and the bar stays `None`
-//! (`bar_exclusive_during_grab`).
+//! it, released once neither does, but the launcher's close keeps it (decisions.md, "The launcher
+//! keeps its keyboard after a close"). Headless sway 1.12 gives a grabbing popup no keyboard focus
+//! while its parent layer surface is `KeyboardInteractivity::None`, so the bar's surface on that
+//! output is made `Exclusive` while one is open, and the keys arrive on the bar's surface: they
+//! are routed by "which popup is open", never by surface. On Hyprland it is the other way round,
+//! and the bar stays `None` (`bar_exclusive_during_grab`).
 //!
 //! Never:
 //! - find a parent by an output's name: `popup_close` and `popup_output_gone` use the surface's
@@ -58,10 +57,11 @@ use crate::timer::popup::TimerPopup;
 use crate::wayland::{App, pick_buffer, position_by};
 use alpheus_paint::overlay;
 pub use alpheus_paint::overlay::{box_size, cell_under_fitted};
+use held::{KeysDown, Release, release_decision};
 use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, Proxy, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::xdg::shell::client::xdg_positioner::{Anchor as Edge, ConstraintAdjustment, Gravity};
-use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers, RawModifiers};
+use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardHandler, Keymap, Keysym, Modifiers, RawModifiers};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::KeyboardInteractivity;
 use smithay_client_toolkit::shell::xdg::XdgPositioner;
@@ -414,9 +414,6 @@ pub(crate) fn popup_key_of(event: &KeyEvent, mods: Mods, power: bool) -> Option<
     typed
 }
 
-/// Most keys `KeysDown` follows at once (more than a hand can hold).
-pub(crate) const MAX_KEYS_DOWN: usize = 16;
-
 /// The keyboard feature's state, one field of `App`: the keyboard while bound and what follows its keys.
 #[derive(Default)]
 pub(crate) struct Keyboard {
@@ -426,6 +423,7 @@ pub(crate) struct Keyboard {
     /// Keys down on `device` (`KeysDown`): it is never released while one is down on a
     /// live focus (`release_decision`).
     pub(crate) keys_down: KeysDown,
+    pub(crate) composing: keys::Composing,
     /// The surface `device` entered, until its leave: alive or not decides whether a release waits.
     pub(crate) focus: Option<wl_surface::WlSurface>,
     /// `keyboard_release` was asked while a key was down: done at its release or a leave.
@@ -436,75 +434,6 @@ pub(crate) struct Keyboard {
     pub(crate) repeat: bool,
     /// The last key's time (dbusmenu Event's timestamp).
     pub(crate) time: u32,
-}
-
-/// The keys down on the bound keyboard, by raw code: those `enter` reports already held, then each
-/// press until its release; a leave clears them. A set, so a release of a key never counted (held
-/// before the keyboard was bound and not reported) cannot make another one look up.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct KeysDown {
-    codes: Vec<u32>,
-}
-
-impl KeysDown {
-    pub(crate) fn entered(&mut self, held: &[u32]) {
-        self.codes.clear();
-        held.iter().for_each(|&c| self.pressed(c));
-    }
-
-    /// Full, the oldest code goes: the key just pressed is the one whose release matters.
-    pub(crate) fn pressed(&mut self, code: u32) {
-        if self.codes.contains(&code) {
-            return;
-        }
-        if self.codes.len() >= MAX_KEYS_DOWN {
-            self.codes.remove(0);
-        }
-        self.codes.push(code);
-    }
-
-    pub(crate) fn released(&mut self, code: u32) {
-        self.codes.retain(|&c| c != code);
-    }
-
-    pub(crate) fn clear(&mut self) {
-        self.codes.clear();
-    }
-
-    pub(crate) fn any(&self) -> bool {
-        !self.codes.is_empty()
-    }
-
-    #[cfg(test)]
-    fn len(&self) -> usize {
-        self.codes.len()
-    }
-}
-
-/// What `keyboard_release` does with the keyboard.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Release {
-    /// The launcher or a grabbing popup still needs it.
-    Keep,
-    /// A key is down on a live focus: kept until every key is up or the focus leaves.
-    Defer,
-    Now,
-}
-
-/// SCTK repeats a held key on a calloop timer that stops only on that key's release, a leave, or
-/// the focused surface dying. Under a grab on sway or niri the focus is the bar's own layer surface
-/// (`exclusive_during_grab`), which lives on: a keyboard released while the key that closed the
-/// popup is still down gets neither event, and its timer repeats that key forever — so the release
-/// waits. A dead focus (the launcher's box, a popup on Hyprland) already stops the repeat, and may
-/// never bring the key-up nor a leave: released at once.
-fn release_decision(wanted: bool, keys: &KeysDown, focus_alive: bool) -> Release {
-    if wanted {
-        Release::Keep
-    } else if keys.any() && focus_alive {
-        Release::Defer
-    } else {
-        Release::Now
-    }
 }
 
 /// "2026-10": the shown month, for the log.
@@ -1080,7 +1009,7 @@ impl KeyboardHandler for App {
     }
 
     fn press_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
-        self.keyboard.keys_down.pressed(event.raw_code);
+        self.keyboard.pressed(&event);
         self.key_event(event);
     }
 
@@ -1098,6 +1027,14 @@ impl KeyboardHandler for App {
             self.select_guarded("key", move |app| app.select_key_released(event));
         }
         self.keyboard_release_deferred();
+    }
+
+    /// wlroots sends the keymap to every bound keyboard when the seat's active one changes (a second
+    /// keyboard, an input method, a layout reload) and SCTK compiles it: a keyboard kept past the
+    /// launcher's close is dropped here, after that one compile, not recompiled at every change.
+    fn update_keymap(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: Keymap<'_>) {
+        // A no-op while the keyboard is wanted (the first keymap, at the bind, arrives then).
+        self.keyboard_release();
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1138,5 +1075,6 @@ impl WindowHandler for App {
     fn configure(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &Window, _: WindowConfigure, _: u32) {}
 }
 
+mod held;
 #[cfg(test)]
 mod tests;

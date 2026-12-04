@@ -892,3 +892,24 @@ fn matched_positions_are_the_characters_the_query_found() {
     let found: String = marks.iter().map(|&i| chars[i as usize]).collect();
     assert!(marks.is_empty() || found == "bar", "{marks:?} marks {found:?}");
 }
+
+/// `fold` takes an ASCII fast path (no case-folding table search): it must give what nucleo's own
+/// `normalize` then `to_lower_case` give for every ASCII character, and mixed case, accents and
+/// non-ASCII upper case still compare as before.
+#[test]
+fn folded_eq_compares_mixed_case_and_accents_as_nucleo_folds() {
+    for c in (0u8..128).map(char::from) {
+        assert_eq!(ranker::fold(c), nucleo_matcher::chars::to_lower_case(nucleo_matcher::chars::normalize(c)), "{c:?}");
+    }
+    assert!(folded_eq("Firefox Developer Edition", "fIREFOX developer EDITION"));
+    assert!(folded_eq("Café", "CAFE"));
+    assert!(folded_eq("ÉCOLE", "école"));
+    assert!(!folded_eq("Firefox", "Firefo"));
+    assert!(!folded_eq("Firefox", "Firefoxx"));
+    // A mixed-case name typed in lower case (smart case: an upper-case query would match case-sensitively)
+    // is "typed whole": it ranks above the longer names it also matches, whatever their frecency.
+    let mut lists = Lists::new();
+    lists.apps = [("a", "Calc Plus"), ("b", "CALC"), ("c", "Calculator")].iter().map(|(id, n)| app(id, n, None, &[], id)).collect();
+    let hits = lists.rank(Mode::Apps, "calc");
+    assert_eq!(hits.first().map(|h| h.source), Some(Source::App(1)), "{hits:?}");
+}

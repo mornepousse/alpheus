@@ -63,7 +63,9 @@ outright read the comments too — and fails on a forbidden pattern.
    workspace switch on a click) runs a configured external command through the executor, see
    [`compositors.md`](compositors.md).
 3. **Nothing resident without a reason.** A closed feature owns no thread, timer, watched
-   descriptor or keyboard.
+   descriptor or keyboard. One exception, measured: once the launcher has opened, its keyboard
+   stays bound after the close (≈ 0.1 MB, no wake-up), so the Compose table is not parsed at every
+   open; see "The launcher keeps its keyboard after a close" in [`decisions.md`](decisions.md).
    **Architecture invariant:** `nothing_resident_while_the_launcher_is_closed`, despite its name,
    is a static table for the whole daemon: every production place that can start a thread, arm a
    timer, watch a descriptor (`Generic::new`) or bind a keyboard is listed with the reason it does

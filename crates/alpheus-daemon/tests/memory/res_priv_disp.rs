@@ -462,58 +462,19 @@ fn displays_pss_after_trials() {
     eprintln!("displays smaps once kept (KB): {first_smaps}; after the trials: {}", smaps_breakdown(&d));
     assert!(open < STARTUP_MAX_KB, "{open} KB >= 15 MB — report it, never raise");
     assert!(first <= idle + 512, "kept {first} KB vs idle {idle} KB: more than 512 KB — report, never raise");
-    // The shm pools are printed only (`displays_pss_after_hotplug_cycles` says why): a moved screen
+    // The shm pools are printed only (`displays_pss_after_plug_unplug_cycles` says why): a moved screen
     // has its bar drawn again, its pool holding one buffer or two (110 or 220 KB) as it happens.
     assert!(cycled_own <= first_own + 128, "cycled {cycled_own} KB vs {first_own} KB without the pools: 20 trials must keep nothing");
 }
 
-/// A displays.toml placing the plugged head `Headless output <n>` (the headless backend's counter)
-/// left of HEADLESS-1 (described `first`), and HEADLESS-1 alone where that left it. The plug
-/// applies a profile, each time a real one: the plugged head is a new screen, so each plug is a
-/// new set of screens, never held back by the limit of 3 automatic applies per set per minute.
-/// The unplug brings back the same set, {HEADLESS-1}, every cycle (more than 3 a minute): its
-/// profile matches but is already shown, so it is evaluated, never sent nor counted, and nothing
-/// is logged. (A profile moving HEADLESS-1 back to the origin would be skipped from the 4th cycle
-/// of a minute, and retried only when the minute ends.) Two profiles, a real file's size: the
-/// file is read at each debounce end, so its parse's own heap peak stays out of what the cycles
-/// measure.
-fn hotplug_profiles(first: &str, n: usize) -> String {
-    format!(
-        "[[profile]]\nname = \"Alone\"\n[[profile.display]]\ndescription = \"{first}\"\nmode = \"1280x720@0\"\nplacement = {{ x = 1920, y = 0 }}\n\
-         [[profile]]\nname = \"Desk\"\n\
-         [[profile.display]]\ndescription = \"Headless output {n}\"\nmode = \"1920x1080@0\"\nplacement = {{ x = 0, y = 0 }}\n\
-         [[profile.display]]\ndescription = \"{first}\"\nmode = \"1280x720@0\"\nplacement = {{ x = 1920, y = 0 }}\n"
-    )
-}
-
-/// The `n`th hotplug cycle: one screen plugged, its profile applied, then unplugged and HEADLESS-1
-/// left alone where the profile put it (the lone profile, already shown, sends nothing). The backend's counter, in the plugged head's description, runs two ahead
-/// (HEADLESS-1 is `Headless output 1`, the first plugged one `Headless output 3`).
-fn hotplug(sway: &Sway, d: &Daemon, first: &str, n: usize) {
-    std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles(first, n + 2)).unwrap();
-    sway.command("create_output");
-    let s = snapshot_until(sway, d, |s| {
-        s.outputs.len() == 2
-            && s.trial == TrialState::None
-            && s.outputs
-                .iter()
-                .all(|o| o.active.as_ref().is_some_and(|a| (a.x, a.y) == if o.name == "HEADLESS-1" { (1920, 0) } else { (0, 0) }))
-    });
-    let plugged = s.outputs.iter().find(|o| o.name != "HEADLESS-1").expect("the plugged head").name.clone();
-    sway.command(&format!("output {plugged} unplug"));
-    snapshot_until(sway, d, |s| {
-        s.outputs.len() == 1
-            && s.trial == TrialState::None
-            && output(s, "HEADLESS-1").active.as_ref().is_some_and(|a| (a.x, a.y) == (1920, 0))
-    });
-}
-
-/// Cycles in `displays_pss_after_hotplug_cycles`: one, then the readings every `HOTPLUG_STEP` after it.
+/// Cycles in `displays_pss_after_plug_unplug_cycles`: one, then the readings every `HOTPLUG_STEP` after it.
 const HOTPLUG_CYCLES: usize = 61;
 const HOTPLUG_STEP: usize = 20;
 
-/// PSS idle, after one hotplug cycle (a screen plugged, its profile
-/// applied, unplugged, the lone profile evaluated, already shown), then every 20 more, up to 60; then no wake-up at
+/// PSS idle, after one plug and unplug cycle (a screen plugged and unplugged; the profiles
+/// (`hotplug_profiles_right`) leave both layouts as the compositor already has them, so no
+/// `zwlr_output_configuration_v1` is applied: the apply path is not exercised here, see
+/// `displays_pss_after_applied_plugs`), then every 20 more, up to 60; then no wake-up at
 /// rest after the last one (its debounce and watchdog inside the window). Bounded on what the
 /// daemon keeps, the shm pools left out: 20 cycles ≤ +128 KB, and the next 20 ≤ +32 KB (levelled
 /// off). The shm pools are printed only: a bar's pool grows to fit its largest buffer, and SCTK's
@@ -522,7 +483,7 @@ const HOTPLUG_STEP: usize = 20;
 /// 1280 px bars drew since (84 to 220 KB measured).
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
-fn displays_pss_after_hotplug_cycles() {
+fn displays_pss_after_plug_unplug_cycles() {
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("displays-plug");
     let sway = Sway::start("displays-plug", 1);
@@ -541,16 +502,16 @@ fn displays_pss_after_hotplug_cycles() {
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     let first = outputs_snapshot(&sway, &d, 1..=1).outputs[0].description.clone();
     assert!(d.wait_for("displays: no profile for these screens", DELAY), "{:?}", d.log());
-    std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles(&first, 3)).unwrap();
+    std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles_right(&first, 3)).unwrap();
     std::thread::sleep(TRAY_SETTLE);
     let (idle, idle_shm) = d.pss_and_shm_kb();
     let quiet = d.log().len();
-    hotplug(&sway, &d, &first, 1);
+    plug_unplug(&sway, &d, &first, 1);
     std::thread::sleep(TRAY_SETTLE);
     let mut readings = vec![(1, d.pss_and_shm_kb())];
     let once_smaps = smaps_breakdown(&d);
     for n in 2..HOTPLUG_CYCLES {
-        hotplug(&sway, &d, &first, n);
+        plug_unplug(&sway, &d, &first, n);
         if n % HOTPLUG_STEP == 1 {
             std::thread::sleep(TRAY_SETTLE);
             readings.push((n, d.pss_and_shm_kb()));
@@ -562,9 +523,9 @@ fn displays_pss_after_hotplug_cycles() {
     let mut extra = 0;
     loop {
         away_from_the_minute(REST + Duration::from_secs(5));
-        hotplug(&sway, &d, &first, HOTPLUG_CYCLES + extra);
-        // The unplug's evaluation (its 500 ms debounce) sends nothing, the lone profile being
-        // already shown, so no snapshot shows it: waited out before the rest window.
+        plug_unplug(&sway, &d, &first, HOTPLUG_CYCLES + extra);
+        // The unplug's evaluation (its 500 ms debounce) still ends, with nothing to apply: let it
+        // go by before the rest window.
         std::thread::sleep(Duration::from_secs(1));
         if fits_the_minute(REST) {
             break;
@@ -582,9 +543,60 @@ fn displays_pss_after_hotplug_cycles() {
     );
     eprintln!("displays smaps after one cycle (KB): {once_smaps}; after the last: {}", smaps_breakdown(&d));
     let applied = d.log()[quiet..].iter().filter(|l| l.contains("displays:")).cloned().collect::<Vec<_>>();
-    assert!(applied.is_empty(), "every profile applied, nothing refused: {applied:?}");
+    assert!(applied.is_empty(), "no `displays:` line (nothing applied, nothing refused): {applied:?}");
     let (once, once_own, own_20, own_40) = (readings[0].1.0, own[0].1, own[1].1, own[2].1);
     assert!(once <= idle + 512, "one cycle {once} KB vs idle {idle} KB: more than 512 KB — report, never raise");
     assert!(own_20 <= once_own + 128, "{own_20} KB after 20 more cycles vs {once_own} KB without the pools: hotplug must keep nothing");
     assert!(own_40 <= own_20 + 32, "{own_40} KB after 40 cycles vs {own_20} KB after 20, without the pools: still growing");
+}
+
+/// Cycles in `displays_pss_after_applied_plugs`: one, 21 and 41.
+const APPLY_CYCLES: usize = 41;
+
+/// The apply path: a screen plugged, moved below the first and scaled 1.25 by its profile (one real
+/// `zwlr_output_configuration_v1` apply per cycle, the wait being the changed position and scale),
+/// then unplugged with no apply after, 41 times. Bounded on the daemon's `Pss_Anon` (heap, stacks,
+/// caches), after cycles 1, 21 and 41: 20 cycles <= +128 KB, then the next 20 <= +32 KB (levelled
+/// off). The PSS without the shm pools is printed only: it swings with the file-backed font pages
+/// (179 to 823 KB between runs), not with what the apply keeps.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn displays_pss_after_applied_plugs() {
+    require_release(cfg!(debug_assertions));
+    let bus = PrivateBus::start("displays-apply");
+    let sway = Sway::start("displays-apply", 1);
+    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let config = sway.runtime.join("config/alpheus");
+    std::fs::create_dir_all(&config).unwrap();
+    std::fs::write(
+        config.join("displays.toml"),
+        "[[profile]]\nname = \"Elsewhere\"\n[[profile.display]]\ndescription = \"Nobody P0 X0\"\nmode = \"640x480@60\"\nplacement = { x = 0, y = 0 }\n",
+    )
+    .unwrap();
+    let options = DaemonOptions { bar_toml: Some(DISPLAYS_BAR), system_bus: Some(&bus.address), ..DaemonOptions::default() };
+    let d = start_daemon_with(&sway, &options);
+    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
+    let first = outputs_snapshot(&sway, &d, 1..=1).outputs[0].description.clone();
+    assert!(d.wait_for("displays: no profile for these screens", DELAY), "{:?}", d.log());
+    std::fs::write(sway.runtime.join("config/alpheus/displays.toml"), hotplug_profiles_below(&first, 3)).unwrap();
+    std::thread::sleep(TRAY_SETTLE);
+    let (mut own, mut anon) = (Vec::new(), Vec::new());
+    for n in 1..=APPLY_CYCLES {
+        plug_applied(&sway, &d, &first, n);
+        if n % HOTPLUG_STEP == 1 {
+            std::thread::sleep(TRAY_SETTLE);
+            let (total, shm) = d.pss_and_shm_kb();
+            own.push((n, total - shm));
+            anon.push((n, d.pss_anon_kb()));
+        }
+    }
+    eprintln!("displays apply PSS without the pools (KB), (cycles, KB): {own:?}; Pss_Anon: {anon:?}; smaps: {}", smaps_breakdown(&d));
+    let refused = d.log().iter().filter(|l| l.contains("not re-applied") || l.contains("refused")).cloned().collect::<Vec<_>>();
+    assert!(refused.is_empty(), "an apply was refused, the cycles did not all apply: {refused:?}");
+    let (once, anon_20, anon_40) = (anon[0].1, anon[1].1, anon[2].1);
+    assert!(
+        anon_20 <= once + 128,
+        "{anon_20} KB after 20 more applied plugs vs {once} KB after one (Pss_Anon): the apply path keeps memory"
+    );
+    assert!(anon_40 <= anon_20 + 32, "{anon_40} KB after 40 vs {anon_20} KB after 20 (Pss_Anon): still growing");
 }

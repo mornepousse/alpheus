@@ -12,16 +12,6 @@ fn quick_bar(with_quick: bool, backlight_dir: &Path) -> String {
     )
 }
 
-/// A fake backlight directory: one device at 75 %.
-fn fake_backlight(name: &str) -> TempDir {
-    let dir = TempDir::new(name);
-    let device = dir.0.join("panel");
-    std::fs::create_dir_all(&device).unwrap();
-    std::fs::write(device.join("brightness"), "75\n").unwrap();
-    std::fs::write(device.join("max_brightness"), "100\n").unwrap();
-    dir
-}
-
 /// PSS without the module, with it at rest, the panel open (by the verb), closed,
 /// and after 20 more open/close cycles.
 #[test]
@@ -198,31 +188,6 @@ fn at_rest_no_wakeups_after_the_quick_panel() {
     eprintln!("wake-ups at rest after the quick panel (10 s): {delta} whole daemon, {main_delta} loop thread");
     assert_eq!(main_delta, 0, "{main_delta} loop-thread wake-ups in 10 s");
     assert!(delta <= 8, "{delta} wake-ups in 10 s");
-}
-
-/// The Wi-Fi measurements' bar: the network module and the panel (the D-Bus thread and the Wi-Fi tap
-/// are there either way); `[osd] backlight_dir` a fake directory of the test's own, never /sys.
-fn wifi_bar(backlight_dir: &Path) -> String {
-    format!("modules = [\"network\", \"quick\", \"clock\"]\n[osd]\nbacklight_dir = {:?}\n", backlight_dir.display().to_string())
-}
-
-/// 40 fictional access points (the detail lists 32), two in three WPA2, one saved.
-fn forty_networks() -> Vec<FakeAp> {
-    (1..=40).map(|n| FakeAp::new(&format!("Reseau-Test-{n:02}"), (n * 2) as u8, n % 3 != 0)).collect()
-}
-
-/// Waits until the fake NetworkManager has listed the saved profiles twice for each of `n` opens:
-/// the `n`-th open of the detail is read (they come last). The panel's VPN row lists them too, once
-/// per open, beside the Wi-Fi detail's own listing.
-fn detail_read(nm: &FakeNetworkManager, n: usize) -> bool {
-    let t = Instant::now();
-    while t.elapsed() < DELAY {
-        if nm.calls().iter().filter(|c| c.starts_with("ListConnections ")).count() >= 2 * n {
-            return true;
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-    false
 }
 
 /// The daemon's PSS, shm pools and anonymous memory at one moment, in KB.

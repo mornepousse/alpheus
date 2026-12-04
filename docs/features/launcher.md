@@ -200,8 +200,8 @@ freed at close.
 `host.rs`, which decides what it means and asks `surface.rs` for the box, while the scan thread
 builds the catalog (the apps, then the sources) and delivers it by generation, so a late answer for
 an earlier open is dropped. Keys reach `model.rs`, whose `Outcome` the Wayland side applies; an
-activation goes to `run.rs` and then to the executor. The close drops the surfaces, the keyboard, the
-ranker and the catalog.
+activation goes to `run.rs` and then to the executor. The close drops the surfaces, the ranker and
+the catalog, and keeps the keyboard bound (see "The keyboard after a close" below).
 
 ## Rules it keeps
 
@@ -250,11 +250,15 @@ here).
 
 - **Linked in, never opened** (no `launcher` module even): +0.3–0.7 MB over the delivery before it,
   the one-time cost of a bigger binary (`nucleo-matcher`, `xkeysym`, `xkbcommon`'s Rust bindings) plus
-  `libxkbcommon.so` itself (about 60 KB of it). **Closed:** +0 MB on top, since no thread, timer or
-  keyboard exists while it is closed.
+  `libxkbcommon.so` itself (about 60 KB of it). **Closed, never opened:** +0 MB on top, since no thread,
+  timer or keyboard exists.
 - **Open** (a typed query, the keyboard bound): ≈ +2.0–2.1 MB over closed, at a median open latency
   of ≈ 0.8–1.3 ms (max 1.7–2.9 ms over 20 opens, from the request accepted to the first frame
   committed).
+- **The keyboard after a close:** the launcher's close keeps it bound (a popup's close, a capture's
+  or a panic still releases it), so the locale's Compose table is parsed once and not at every open:
+  ≈ +0.1 MB at rest once a launcher has opened, −3 ms of CPU per open after the first. A daemon whose
+  launcher is never opened keeps nothing.
 - **50 open and close cycles:** ≈ +0.1–0.2 MB over the post-warm-up baseline, 17 of them closed by a
   typed Escape and the rest by the verb (`launcher_open_close_cycles_no_growth`, whose bound is
   1 MB; the delivery that added it read 148–220 KB across runs), and 0 wake-ups in 5 s at rest after

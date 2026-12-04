@@ -2,74 +2,6 @@ use super::*;
 
 // ---- the Tools menu ----
 
-/// A bar that makes every built-in shown (quick, notifications, timer, the two toggles, the
-/// session commands, the clipboard) and a launcher.toml with 40 user entries in 6 categories,
-/// the first 16 with a `state` (the reader's bound), the other 24 with 5 fixed choices (a state
-/// and choices exclude each other).
-fn tools_mem_config(on: &Path, run: &Path) -> (String, String) {
-    let bar = format!(
-        "modules = [\"workspaces\", \"window\", \"quick\", \"notifications\", \"timer\", \"clock\"]\n[clipboard]\nenabled = true\n\
-         [quick]\nkeep_awake = {{ toggle = [{run:?}], state = \"process:sleep\" }}\n\
-         night_light = {{ toggle = [{run:?}], state = \"file:/nonexistent\" }}\n",
-        run = run.display().to_string()
-    );
-    let mut launcher = String::from("[tools]\n");
-    for c in 0..6 {
-        launcher.push_str(&format!("[[tools.category]]\nname = \"Category {c}\"\n"));
-    }
-    // A state excludes choices (validation): the first 16 entries carry a state, the other 24 five choices.
-    for i in 0..40 {
-        let run_line = if i < 16 {
-            format!("[{:?}]", run.display().to_string())
-        } else {
-            format!("[{:?}, \"{{choice}}\"]", run.display().to_string())
-        };
-        launcher.push_str(&format!("[[tools.entry]]\nname = \"Entry {i}\"\ncategory = \"Category {}\"\nrun = {run_line}\n", i % 6));
-        if i < 16 {
-            launcher.push_str(&format!("state = [{:?}]\n", on.display().to_string()));
-        } else {
-            launcher.push_str("choices = [\"one\", \"two\", \"three\", \"four\", \"five\"]\n");
-        }
-    }
-    (bar, launcher)
-}
-
-fn tools_mem_start(name: &str, bus: &PrivateBus) -> (Sway, Daemon) {
-    let sway = Sway::start(name, 1);
-    let on = tools_mem_script(&sway, "fake-on", "exit 0");
-    wait_until_executable(&on);
-    let run = tools_mem_script(&sway, "fake-run", "exit 0");
-    wait_until_executable(&run);
-    let (bar, mut launcher_toml) = tools_mem_config(&on, &run);
-    // `[wallpaper]` set (its entry shown, its folder never stat'ed nor read): only for a
-    // daemon that knows the table (a base build would refuse the whole file).
-    if binary_knows(&daemon_binary(), "wallpaper.dir must be") {
-        let walls = sway.runtime.join("walls");
-        std::fs::create_dir_all(&walls).unwrap();
-        for i in 0..20 {
-            std::fs::write(walls.join(format!("{i:02}.png")), b"").unwrap();
-        }
-        launcher_toml.push_str(&format!(
-            "[wallpaper]\ndir = {:?}\nset = [{:?}, \"{{file}}\"]\n",
-            walls.display().to_string(),
-            run.display().to_string()
-        ));
-    }
-    let d = start_daemon_with(
-        &sway,
-        &DaemonOptions {
-            bar_toml: Some(&bar),
-            launcher_toml: Some(&launcher_toml),
-            system_bus: Some(&bus.address),
-            backend: Backend::Sway,
-            ..DaemonOptions::default()
-        },
-    );
-    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
-    assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
-    (sway, d)
-}
-
 /// One `--tools` cycle: four moves through the panel's rows (the typist then holds its
 /// keyboard, so no focus loss closes the box), the box closed by the verb; the n-th open waits for
 /// its states line. Returns the reading taken with the menu open and drawn after the moves: (PSS,
@@ -469,38 +401,6 @@ fn tools_wallpaper_2000_files() {
 }
 
 // ---- the wallpaper ----
-
-/// A folder of three empty images and a fake setter (never a real one) that, handed a file,
-/// appends its PID to `<runtime>/setter-pids` and sleeps as swaybg would (`wait_until_executable`
-/// runs it bare once: it then exits at once); `remembered` saved in the harness's own state
-/// directory. Returns the daemon's launcher.toml.
-fn wallpaper_mem_setup(sway: &Sway, remembered: Option<&str>) -> String {
-    let walls = sway.runtime.join("walls");
-    std::fs::create_dir_all(&walls).unwrap();
-    for f in ["a.png", "b.png", "c.png"] {
-        std::fs::write(walls.join(f), b"").unwrap();
-    }
-    let pids = sway.runtime.join("setter-pids");
-    let setter =
-        tools_mem_script(sway, "fake-setter", &format!("[ -n \"$1\" ] || exit 0\necho $$ >> '{}'\nexec sleep 600", pids.display()));
-    wait_until_executable(&setter);
-    if let Some(name) = remembered {
-        alpheus_daemon::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), name).unwrap();
-    }
-    format!("[wallpaper]\ndir = {:?}\nset = [{:?}, \"{{file}}\"]\n", walls.display().to_string(), setter.display().to_string())
-}
-
-/// The fake setters' PIDs, in the order they started (this test's own children, the only
-/// processes it reads).
-fn setter_pids(sway: &Sway) -> Vec<i32> {
-    std::fs::read_to_string(sway.runtime.join("setter-pids")).unwrap_or_default().lines().filter_map(|l| l.parse().ok()).collect()
-}
-
-/// Whether this test's fake setter `pid` still runs (a zombie does not).
-fn setter_alive(pid: i32) -> bool {
-    std::fs::read_to_string(format!("/proc/{pid}/stat"))
-        .is_ok_and(|s| s.rsplit_once(')').is_some_and(|(_, rest)| !rest.trim_start().starts_with('Z')))
-}
 
 /// A daemon on headless sway with the clock bar and this launcher.toml, its socket ready.
 fn wallpaper_daemon(sway: &Sway, launcher_toml: &str) -> Daemon {

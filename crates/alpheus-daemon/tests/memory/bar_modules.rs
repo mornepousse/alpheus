@@ -410,9 +410,7 @@ fn at_rest_no_wakeups_with_notifications() {
     }
 }
 
-/// The OSD's bars: the volume module (the sound source either way), with and without the OSD. A
-/// 5 s timeout, so the pill is still up when its PSS is read.
-const OSD_BAR: &str = "modules = [\"workspaces\", \"window\", \"volume\", \"osd\", \"clock\"]\n[osd]\ntimeout_ms = 5000\n";
+/// The bar without the OSD (`OSD_BAR` is in `common::drive`).
 const NO_OSD_BAR: &str = "modules = [\"workspaces\", \"window\", \"volume\", \"clock\"]\n";
 
 /// The module on with nothing shown (its cost over the same bar without it), one
