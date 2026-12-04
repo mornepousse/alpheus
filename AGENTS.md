@@ -98,6 +98,20 @@ anonymised fixtures, budgets, one change per commit, English) are in `CONTRIBUTI
   (`Co-Authored-By: Claude <model> <noreply@anthropic.com>`, then the session line).
 - A move or rename is its own commit.
 
+## Token economy
+
+Every turn re-sends the whole context, and every subagent starts without the parent's cache. So:
+
+- **One session per plan or per batch.** When a batch is merged into the plan's branch, the
+  orchestrating session ends (`/clear`) and the next one restarts from the plan file and its
+  progress notes, not from the conversation.
+- **Subagent-driven execution works in batches.** This overrides the per-task loop of the
+  `subagent-driven-development` skill: one `alpheus-implementer` takes 3 to 5 related tasks,
+  then one `alpheus-reviewer` reviews the batch; the final review of the whole branch stays.
+  A product-visible question or a BLOCKED task still stops the batch.
+- **Read narrow.** `grep -n` first, then ranges of at most ~80 lines; never `cat` a whole source
+  file; `git diff --stat` before a full diff; cargo with `-q` and `| tail`.
+
 ## Language
 
 Everything in the repository is English: code, comments, docs, commit messages, logs, UI strings.
