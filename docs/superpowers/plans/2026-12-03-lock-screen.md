@@ -89,7 +89,7 @@ Executors read both, and the first attempt's plan (`git show 794b9d0:docs/plans/
 
 ---
 
-- [x] **Lot 1 : la porte (copie verbatim, preuve du viewport)**
+- [x] **Lot 1: the gate (verbatim copy, proof of the viewport)**
 
   Done 2026-12-03 (2f14878e..ab685edc). Beyond the plan: `session.rs` (912 lines) split under
   `size_ceiling` right after the copy (78bbb223, code moved only; the copy commit alone is red);
@@ -153,7 +153,7 @@ headless harness it needs and stays there as the regression check of the composi
   socket in a throwaway VT). It is his to run; the lot is done without it, but Lot 3 does not start
   until he answers.
 
-- [x] **Lot 2 : le portage (compile et passe sur main d'aujourd'hui, dessin encore plein écran)**
+- [x] **Lot 2: the port (builds and passes on today's main, drawing still full screen)**
 
   Done 2026-12-03 (a37e3fc0..e5d6f320). Depends on `alpheus-daemon` as a library; NEEDED: libpam,
   libxkbcommon, libgcc_s, libm, libc. 140 tests then and now; headless 22/22. Before figures (old
@@ -207,7 +207,7 @@ the end of this lot, with the old drawing. That is the baseline the new drawing 
 - [ ] **Step 3:** `pgrep -u "$USER" -f alpheus-lock-fake` prints nothing. Commit
   `test(lock): the headless suite on today's harness`.
 
-- [x] **Lot 3 : le nouveau dessin**
+- [x] **Lot 3: the new drawing**
 
   Done 2026-12-03 (9df5a88d..92718d21, review approved, its 5 Minor fixed). Content box 438×295 at
   scale 1 (517 KB per buffer), 876×588 at scale 2; unit 102, guardrails 17, headless 29/29.
@@ -331,7 +331,7 @@ per surface" → the new rule), `src/screen.rs` header, `tests/guardrails.rs`.
 - [ ] **Step 2:** Run the guardrails, clippy, fmt; commit
   `test(lock): a guardrail against whole-output buffers`.
 
-- [x] **Lot 4 : l'acceptation et la doc**
+- [x] **Lot 4: acceptance and the docs**
 
   Done 2026-12-03 (99bfb0c2..2a4860c0, final review pending). X230t medians against hyprlock in
   the same headless harness: lock 13.7 ms of CPU / 808 ms / PSS 5 327 KB (3 outputs 5 843 KB, 260 KB
