@@ -27,9 +27,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   rest +72…+96 KB over the same session without `[wallpaper]` with a 4K PNG drawn (bound 512 KB),
   +240…+356 KB after ten 4K JPEG sets (`jpeg-decoder` starts a short thread per component; bound
   512 KB), twenty sets +80 KB (bound 128 KB); the peak while setting a 4K PNG about 31.5 to 32 MB,
-  a 4K JPEG about 13.5 MB; 0 wake-ups at rest; `alpheus-demon` +315,872 bytes (not stripped). The
-  comparison with swaybg on the real build is still to be measured (prototype: 1.2 MB at rest
-  against 3.5 to 4 MB, peak 17 to 35 MB against 64 MB).
+  a 4K JPEG about 13.5 MB; 0 wake-ups at rest; `alpheus-demon` +315,872 bytes (not stripped). Against
+  `main` with swaybg, the whole stack is 3.1 to 3.6 MB of PSS lower on the X230t and the P16;
+  setting a 4K JPEG on the X230t costs 110 ms of CPU against swaybg's 87 ms, a PNG 170 against
+  190 ms.
   [Page](docs/features/wallpaper.md),
   [configuration](docs/configuration.md#wallpaper),
   [decision](docs/decisions.md#the-daemon-draws-the-wallpaper-itself).

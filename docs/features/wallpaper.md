@@ -133,9 +133,8 @@ autostart; for any other session, its own autostart.
 
 Release builds on the headless sway, 3 runs each; every figure is in
 [../measurements.md](../measurements.md). The prototype's comparison with swaybg (the reason the
-setter went) and the redo's own are in the table below; the redo's rows marked *to be measured*
-are taken on pc-simu and the X230t (the last lot of the plan), and the redo is kept only if they
-agree with the prototype's.
+setter went) and the redo's own are in the table below; the redo's own comparison was taken on the X230t
+and the P16 (the last lot of the plan).
 
 - Off: nothing. No surface, nothing read, nothing started (`small_features_cost_nothing_at_start`).
 - On, nothing remembered (`[wallpaper]` on an empty folder, one surface per output showing the
@@ -178,8 +177,26 @@ agree with the prototype's.
 | swaybg 1.2.2, JPEG (same) | 64 ms | 4.0 MB | 65 MB | 0 | 118 to 150 ms |
 | the prototype, PNG (same) | 107 ms | 1.2 MB | 35 MB | 0 | 145 ms |
 | the prototype, JPEG at half scale (same) | 62 ms | 1.3 MB | 17 MB | 0 | 141 ms |
-| this build against swaybg, pc-simu | *to be measured* | *to be measured* | *to be measured* | *to be measured* | *to be measured* |
-| this build against swaybg, X230t | *to be measured* | *to be measured* | *to be measured* | *to be measured* | *to be measured* |
 
-The first four rows are the throwaway prototype's, in the spec's disposable sway on the P16;
-they are estimates of this build, not its figures.
+These rows are the throwaway prototype's, in the spec's disposable sway on the P16; they are
+estimates of this build, not its figures. This build's own comparison follows.
+
+This build (branch at a8445e1d) against `main` (87a97c10) with swaybg 1.2.2, on an isolated
+headless sway at 1920 x 1080, a generated 3840 x 2160 image (PNG, and a baseline JPEG at quality
+85), 3 runs each, back to back, mean. PSS in KB from `smaps_rollup`; the stack is the daemon alone
+with the wallpaper drawn, against the daemon without `[wallpaper]` plus swaybg. CPU to set: the
+daemon's CPU from `--wallpaper next` to 0.5 s after `wallpaper: applied`, against swaybg's whole
+run including its start. Built on the P16 (pc-simu was unreachable that night).
+
+| Machine, image | Stack PSS, drawn | Stack PSS, main + swaybg | Difference | Feature's own (drawn − no `[wallpaper]`) | CPU to set, drawn | CPU, swaybg |
+|---|---|---|---|---|---|---|
+| X230t (i5-3320M), PNG | 10,986 | 14,122 | −3,136 | +230 PSS, +96 anonymous | 170 ms | 190 ms |
+| X230t, JPEG | 11,131 | 14,380 | −3,249 | +375 PSS, +184 anonymous | 110 ms | 87 ms |
+| P16, PNG | 10,477 | 13,689 | −3,212 | +310 PSS, +90 anonymous | 87 ms | 133 ms |
+| P16, JPEG | 10,458 | 14,102 | −3,644 | +291 PSS, +168 anonymous | 37 ms | 37 ms |
+
+The plan's rule (the stack at least 2 MB lower) holds on both machines for both formats. Setting
+a 4K JPEG on the X230t costs about 23 ms more CPU than swaybg's whole run (swaybg decodes through
+libjpeg-turbo); the PNG costs less. The JPEG's extra anonymous memory is the malloc arenas
+`jpeg-decoder`'s worker threads leave behind. Peak, 15 s at rest and resize were not measured
+against swaybg on this build; the peak is bounded by the memory suite above.
