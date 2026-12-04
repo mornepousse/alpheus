@@ -1,0 +1,15 @@
+# ~/.config/alpheus/bar.toml
+# Two rows after the fixed ones; the second asks first. Every row waits 5 s once confirmed.
+[power]
+countdown = 5
+
+[[power.entry]]
+name = "Reload Sway"
+icon = "↻"
+run  = ["swaymsg", "reload"]
+
+[[power.entry]]
+name    = "Firmware setup"
+icon    = "⚙"
+run     = ["systemctl", "reboot", "--firmware-setup"]
+confirm = true

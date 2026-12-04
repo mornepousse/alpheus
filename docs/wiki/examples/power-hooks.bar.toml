@@ -1,0 +1,5 @@
+# ~/.config/alpheus/bar.toml
+# Pause the music when do not disturb turns on, and follow the theme mode in GTK apps.
+[hooks]
+dnd        = ["sh", "-c", '[ "$ALPHEUS_DND" = on ] && playerctl pause']
+theme_mode = ["sh", "-c", 'gsettings set org.gnome.desktop.interface color-scheme "prefer-$ALPHEUS_MODE"']

@@ -16,6 +16,7 @@ The full list of keys, with their types, bounds and defaults, stays in the refer
 - [Notifications](Notifications): mute or drop an app, do not disturb.
 - [Launcher](Launcher): your terminal, mode prefixes, a list of your own.
 - [Your compositor](Your-compositor): the commands behind a workspace click and a window focus.
+- [Power menu and hooks](Power-menu-and-hooks): rows of your own in the power menu, commands run on events.
 
 > This wiki is published from `docs/wiki/` in the repository; an edit made here is overwritten at
 > the next publication. Edit the files there:

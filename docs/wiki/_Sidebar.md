@@ -8,3 +8,4 @@
 - [Notifications](Notifications)
 - [Launcher](Launcher)
 - [Your compositor](Your-compositor)
+- [Power menu and hooks](Power-menu-and-hooks)
