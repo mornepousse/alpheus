@@ -2,7 +2,9 @@
 //! `/proc`, and the sampler against this process. Not ignored: no sway, no daemon.
 
 mod common;
-use common::cpu::{SAMPLE_EVERY, SPIKE, Sampler, Series, children_ticks, gesture_of, longest_burst, perf_gate_wanted, runtime_ns_under};
+use common::cpu::{
+    SAMPLE_EVERY, SPIKE, Sampler, Series, children_ticks, gesture_of, longest_burst, perf_gate_wanted, runtime_ns_under, threads_of,
+};
 use std::time::{Duration, Instant};
 
 fn ms(n: u64) -> Duration {
@@ -155,6 +157,25 @@ fn a_just_spawned_process_counts_every_thread_from_zero() {
     let s = series(&[(1, &[(0, 100), (12, 200)])]);
     assert_eq!(gesture_of(&s, true).cpu, Duration::from_nanos(200));
     assert_eq!(gesture_of(&s, false).cpu, Duration::from_nanos(100));
+}
+
+/// Samples (ms, ns) of a thread busy from `from` to `to` ms, one sample per ms, 1 ms of run time each.
+fn busy(from: u64, to: u64) -> Vec<(u64, u64)> {
+    (from..=to).map(|t| (t, (t - from) * 1_000_000)).collect()
+}
+
+#[test]
+fn threads_are_grouped_by_name_with_their_own_burst_and_cpu() {
+    // The loop thread busy 3 ms, a worker busy 20 ms, a second thread of the same name 5 ms.
+    let (a, b, c) = (busy(0, 3), busy(0, 20), busy(30, 35));
+    let s = series(&[(1, &a), (2, &b), (3, &c)]);
+    let names = [(1, "loop"), (2, "worker"), (3, "worker")].into_iter().map(|(t, n)| (t, n.to_string())).collect();
+    let mut by = threads_of(&s, &names, false);
+    by.sort_by(|x, y| x.name.cmp(&y.name));
+    assert_eq!(by.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(), ["loop", "worker"]);
+    assert_eq!((by[0].burst, by[0].cpu), (ms(3), ms(3)));
+    // The late thread counts from 0: 20 + 5 ms; the longest burst is the first's.
+    assert_eq!((by[1].burst, by[1].cpu), (ms(20), ms(25)));
 }
 
 #[test]
