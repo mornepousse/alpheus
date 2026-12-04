@@ -1,16 +1,20 @@
 # The state the host configuration should reach after the bump (lock, polkit agent, wallpaper):
 # the owner copies these changes into the host configuration. Each applies only when the host has
 # the piece it changes; report.nix says which were already there, which are added, which are absent.
-{ config, lib, pkgs, options, vmTest, ... }:
+{ config, lib, pkgs, vmTest, ... }:
 let
   inherit (vmTest) user alpheusPkgs hostConfig;
-  hasHm = options ? home-manager;
   hm = if hostConfig ? home-manager then hostConfig.home-manager.users.${user} or null else null;
+  # Home Manager holds the user's packages only when the host's configuration has the user in it.
+  hasHm = hm != null;
   packagesOf = hostConfig.environment.systemPackages ++ (if hm != null then hm.home.packages else [ ]);
   find = name: lib.findFirst (p: lib.getName p == name) null packagesOf;
   shellCtl = find "shell-ctl";
   restoreWallpaper = find "restore-wallpaper";
-  hypridleText = if hm != null && hm.home.file ? ".config/hypr/hypridle.conf" then hm.home.file.".config/hypr/hypridle.conf".text or null else null;
+  # Home Manager keys the file ".config/hypr/hypridle.conf" (home.file) or, for xdg.configFile and
+  # services.hypridle, under the absolute XDG config home.
+  hypridleKeys = if hm == null then [ ] else lib.filter (k: hm.home.file ? ${k}) [ ".config/hypr/hypridle.conf" "${hm.xdg.configHome}/hypr/hypridle.conf" ];
+  hypridleText = if hypridleKeys == [ ] then null else hm.home.file.${lib.head hypridleKeys}.text or null;
   hypridleHyprlock = "lock_cmd = pidof hyprlock || hyprlock";
 
   # Where a wrapper must live to shadow the host's script: the same profile.

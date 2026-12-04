@@ -24,6 +24,18 @@ let
       canary = "#12ab34";
     };
 
+  # Handed to the node's evaluation as `specialArgs`, not `_module.args`: the layer reads them while
+  # its own structure is built, and the report reads the evaluated node.
+  layerArgs = vmTest // {
+    wallpaperDir = pkgs.runCommand "canary-wallpaper" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
+      mkdir -p $out
+      magick -size 1920x1080 xc:'#12ab34' $out/canary.png
+    '';
+    alpheusPkgs = alpheus.packages.${pkgs.stdenv.hostPlatform.system};
+    hostSource = host.outPath;
+    hostConfig = hostSystem.config;
+  };
+
   header = v: rep: ''
     TARGET_CHANGES = ${builtins.toJSON rep.targetText}
     VM_CHANGES = ${builtins.toJSON rep.vmText}
@@ -61,26 +73,15 @@ let
 in
 {
   name = "session";
-  node.type = (hostSystem.extendModules { modules = nodeModules; }).type;
+  node.type = (hostSystem.extendModules { modules = nodeModules; specialArgs.vmTest = layerArgs; }).type;
   # The node keeps the host configuration's own nixpkgs settings (overlays, unfree), not the test's read-only pkgs.
   node.pkgs = lib.mkForce null;
   extraPythonPackages = p: [ p.pillow ];
 
-  nodes.machine = { config, pkgs, ... }: {
-    imports = [ ./layer/vm-only.nix ./layer/target.nix ];
-    _module.args.vmTest = vmTest // {
-      wallpaperDir = pkgs.runCommand "canary-wallpaper" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
-        mkdir -p $out
-        magick -size 1920x1080 xc:'#12ab34' $out/canary.png
-      '';
-      alpheusPkgs = alpheus.packages.${pkgs.stdenv.hostPlatform.system};
-      hostSource = host.outPath;
-      hostConfig = hostSystem.config;
-    };
-  };
+  nodes.machine.imports = [ ./layer/vm-only.nix ./layer/target.nix ];
 
   testScript =
-    header vmTest (import ./report.nix { base = hostSystem.config; layered = config.nodes.machine; inherit pkgs; })
+    header vmTest (import ./report.nix { base = hostSystem.config; layered = config.nodesCompat.machine; inherit pkgs; inherit (vmTest) user; })
     + builtins.readFile ./keyboard.py
     + builtins.readFile ./session.py
     + builtins.readFile ./scenario.py;
