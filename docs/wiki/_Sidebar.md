@@ -5,3 +5,4 @@
 - [Choosing modules](Choosing-modules)
 - [Theme](Theme)
 - [Plugging in your tools](Plugging-in-your-tools)
+- [Notifications](Notifications)

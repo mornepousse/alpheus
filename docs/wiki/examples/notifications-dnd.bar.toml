@@ -1,0 +1,7 @@
+# ~/.config/alpheus/bar.toml
+# Do not disturb while a screen capture runs, and 22:00 as the panel's "Until" entry.
+[notifications]
+dnd_while_sharing = true
+
+[quick]
+dnd_until = "22:00"
