@@ -1,0 +1,5 @@
+# ~/.config/alpheus/bar.toml
+# On the volume module: middle click mutes, right click opens a mixer.
+[bindings.volume]
+middle = "mute"
+right = ["foot", "-e", "wiremix"]

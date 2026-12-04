@@ -1,0 +1,4 @@
+# ~/.config/alpheus/bar.toml
+# Open the control center in your own terminal, on the tab the click asked for.
+[actions]
+open_tab = ["foot", "--app-id", "alpheus-tui", "-e", "alpheus", "--tab", "{tab}"]
