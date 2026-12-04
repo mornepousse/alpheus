@@ -8,9 +8,9 @@ folder). Every key is optional.
 
 ```toml
 # ~/.config/alpheus/theme.toml
-# A preset instead of the default, with the module icons left in their hues.
+# A preset instead of the default, with each module's icon and text in its hue.
 theme = "gruvbox"
-module_colors = "icons"
+module_colors = "full"
 ```
 
 Fifteen presets ship, among them `catppuccin`, `gruvbox`, `tokyo-night`, `nord`, `dracula` and
