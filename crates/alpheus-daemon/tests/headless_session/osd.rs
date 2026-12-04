@@ -558,6 +558,9 @@ fn osd_the_new_kinds_off_cost_no_wakeup() {
     let d = start_daemon_with(&sway, &options);
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     assert!(wait_until(|| mango.requests() == ["watch all-clients", "watch all-monitors"]), "{:?}", mango.requests());
+    // The default kinds hear the sound: its first dump is start-up work, and a slow runner reads it
+    // after the loop looks quiet. Counted from there, it would pass for a layout's or a track's wake-up.
+    assert!(d.wait_for("osd: sound baseline", DELAY), "{:?}", d.log());
     let before = quiet_loop(&d);
     mango.push_monitors("mango-monitors-layout-fr-only.json");
     player.set_track("Tidal Reach", "Wavecrest", 180_000_000);
