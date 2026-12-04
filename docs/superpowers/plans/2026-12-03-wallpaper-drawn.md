@@ -282,6 +282,8 @@
 
 **Precondition:** the CPU suite (`tests/cpu/`) lives on `feat/cpu-spikes`, not yet on `main`. This lot starts only once the owner has merged it and this branch is rebased on `main` (his call); until then it waits.
 
+**State on 2026-12-04:** Task 12's comparison is committed (3bae8ca9, X230t and P16, measured by hand without the CPU suite). The owner's verdict: **keep** the feature, although a 4K JPEG on the X230t costs 23 ms more CPU than swaybg (110 against 87 ms); the PNG costs less and the stack is 3.1 to 3.6 MB of PSS lower. Still to do once `feat/cpu-spikes` is merged and this branch rebased (owner's choice: wait, no rebase on the unmerged branch): Task 11 whole, and from Task 12 the loop thread under `SPIKE` and the anonymous memory at rest after progressive JPEG sets against after PNG sets.
+
 ### Task 11: CPU tests
 
 **Files:**
