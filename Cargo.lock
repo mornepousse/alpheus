@@ -25,7 +25,7 @@ checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
 
 [[package]]
 name = "alpheus"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "alpheus-center",
  "alpheus-common",
@@ -35,7 +35,7 @@ dependencies = [
 
 [[package]]
 name = "alpheus-center"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "alpheus-common",
  "insta",
@@ -45,7 +45,7 @@ dependencies = [
 
 [[package]]
 name = "alpheus-common"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "libc",
  "serde",
@@ -55,7 +55,7 @@ dependencies = [
 
 [[package]]
 name = "alpheus-daemon"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "alpheus-common",
  "alpheus-launch",
@@ -79,14 +79,14 @@ dependencies = [
 
 [[package]]
 name = "alpheus-launch"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "alpheus-common",
 ]
 
 [[package]]
 name = "alpheus-lock"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "alpheus-common",
  "alpheus-daemon",
@@ -97,7 +97,7 @@ dependencies = [
 
 [[package]]
 name = "alpheus-paint"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "alpheus-common",
  "cosmic-text",
@@ -107,7 +107,7 @@ dependencies = [
 
 [[package]]
 name = "alpheus-polkit"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "alpheus-common",
  "dbus",
@@ -116,7 +116,7 @@ dependencies = [
 
 [[package]]
 name = "alpheus-polkit-prompt"
-version = "0.4.1"
+version = "0.4.2"
 dependencies = [
  "alpheus-common",
  "alpheus-paint",

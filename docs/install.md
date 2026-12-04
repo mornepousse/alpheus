@@ -25,7 +25,7 @@ brightnessctl) are only suggested, so install the ones your modules use (see
 [Runtime requirements](#runtime-requirements)):
 
 ```sh
-v=0.4.1
+v=0.4.2
 base=https://github.com/mornepousse/alpheus/releases/download/v$v
 curl -fLO "$base/SHA256SUMS"
 curl -fLO "$base/alpheus_${v}_amd64.deb"     # or: curl -fLO "$base/alpheus-$v-1.x86_64.rpm"
@@ -36,11 +36,11 @@ sudo apt install "./alpheus_${v}_amd64.deb"  # or: sudo dnf install "./alpheus-$
 Elsewhere, the tarball:
 
 ```sh
-v=0.4.1
+v=0.4.2
 base=https://github.com/mornepousse/alpheus/releases/download/v$v
 curl -fLO "$base/alpheus-$v-x86_64-linux.tar.gz"
 curl -fLO "$base/SHA256SUMS"
-sha256sum -c --ignore-missing SHA256SUMS     # must print: alpheus-0.4.1-x86_64-linux.tar.gz: OK
+sha256sum -c --ignore-missing SHA256SUMS     # must print: alpheus-0.4.2-x86_64-linux.tar.gz: OK
 tar -xzf "alpheus-$v-x86_64-linux.tar.gz"
 install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch
 ```
@@ -110,11 +110,12 @@ Build-time requirements:
 - `pkg-config`.
 - The development files of **libdbus-1** (the system-bus connection goes
   through the `dbus` crate, which links libdbus) and **libxkbcommon** (the
-  launcher's keyboard; SCTK's `xkbcommon` feature).
+  launcher's keyboard; SCTK's `xkbcommon` feature), and of **PAM** (linked by
+  `alpheus-lock`, which the workspace builds).
 
-On Debian or Ubuntu that is `pkg-config libdbus-1-dev libxkbcommon-dev`; on
-Fedora `pkgconf-pkg-config dbus-devel libxkbcommon-devel`; on Arch
-`pkgconf dbus libxkbcommon`. (Package names are given from memory of those
+On Debian or Ubuntu that is `pkg-config libdbus-1-dev libxkbcommon-dev libpam0g-dev`; on
+Fedora `pkgconf-pkg-config dbus-devel libxkbcommon-devel pam-devel`; on Arch
+`pkgconf dbus libxkbcommon pam`. (Package names are given from memory of those
 distributions, not tested here.) The TUI alone (`cargo build --release -p alpheus`)
 needs none of these.
 

@@ -106,7 +106,7 @@ fn put_path(out: &mut Vec<u8>, p: Option<&Path>) {
     }
 }
 
-/// Reads one request, refusing anything truncated, over a cap, mis-tagged or followed by more bytes.
+/// Reads one request, refusing anything truncated, over a cap, wrongly tagged or followed by more bytes.
 pub fn decode(bytes: &[u8]) -> Result<Request, DecodeError> {
     let mut cur = Cursor { bytes };
     if cur.take(MAGIC.len())? != MAGIC {

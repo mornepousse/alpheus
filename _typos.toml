@@ -44,8 +44,8 @@ enabeld = "enabeld"
 extend-ignore-re = [
     # A commit hash or range cited in backticks (`1ed32460..ba5669ad`): hex, not words.
     "`[0-9a-f]{7,40}(?:\\.\\.[0-9a-f]{7,40})?`",
-    # `ue`: the scale in the bubbles' and the pill's pixel code.
-    "let ue\\b|\\* ue\\b",
+    # `ue`: the scale in the bubbles', the pill's and the lock's pixel code.
+    "let ue\\b|[*/] ue\\b|\\(ue\\)",
     # `fo`: the focused flag of the workspace test builders; `fo"o`, a key
     # with a quote in the tray-icon config tests.
     "\\bfo: bool|, fo\\)|[Ff]o\\\\+\"o",
@@ -75,4 +75,12 @@ extend-ignore-re = [
     "\\.(?:hypr|sway)lock-wrapp\\b",
     # `disentry`: newt's colour slot for a disabled entry, in the palette handed to nmtui.
     "\\bdisentry(?:=|\")",
+    # `PN`: the plural `PNGs` (image files, in the wallpaper's tests and notes).
+    "\\bPNGs\\b",
+    # `Pn`: `APPn`, a JPEG application marker, in the wallpaper decoder's tests.
+    "\\bAPPn\\b",
+    # `relm`: `relm4`, the GTK crate of a polkit agent in the prior-art audit.
+    "\\brelm4\\b",
+    # `commun`: `alpheus_commun`, the common crate's old name, in a rename table.
+    "\\balpheus_commun\\b",
 ]

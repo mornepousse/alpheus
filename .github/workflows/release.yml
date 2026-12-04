@@ -23,11 +23,12 @@ jobs:
           persist-credentials: false
 
       # pkg-config, libdbus-1-dev, libxkbcommon-dev: linked by the daemon.
+      # libpam0g-dev: linked by alpheus-lock, built with the workspace (not packaged).
       # rpm: rpmbuild, for the .rpm (dpkg-deb is already there).
       - name: System packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pkg-config libdbus-1-dev libxkbcommon-dev rpm
+          sudo apt-get install -y --no-install-recommends pkg-config libdbus-1-dev libxkbcommon-dev libpam0g-dev rpm
 
       # A fixed toolchain, so a rebuild of a tag is the same build; bump it
       # deliberately (docs/releasing.md).
