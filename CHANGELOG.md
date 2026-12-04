@@ -8,6 +8,14 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ## [Unreleased]
 
+### Added
+
+- **A polkit authentication agent**, `alpheus-polkit`: a resident on the system bus (one thread, no
+  wake-up at rest, about 230 KB of anonymous memory) and `alpheus-polkit-prompt`, a layer-shell card
+  drawn in the theme over a dimmed screen, started per request. It speaks polkit's helper protocol
+  (socket or setuid), handles several identities and any PAM conversation. The packages install
+  `alpheus-polkit.service` and never enable it. [Page](docs/features/polkit.md).
+
 ### Changed
 
 - **The wallpaper is drawn by the daemon; no setter is started any more.** With `[wallpaper] dir`

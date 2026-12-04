@@ -1,0 +1,128 @@
+//! Tests of the password field and its buffer.
+
+use super::*;
+use crate::secret::wipe_bytes;
+
+fn type_str(f: &mut Field, s: &str) {
+    for c in s.chars() {
+        f.key(Key::Text(c), 1);
+    }
+}
+
+#[test]
+fn typing_fills_and_backspace_removes() {
+    let mut f = Field::new();
+    assert_eq!(f.key(Key::Text('a'), 1), Action::Redraw);
+    type_str(&mut f, "é");
+    assert_eq!(f.secret(), "aé".as_bytes());
+    assert_eq!(f.key(Key::Backspace, 1), Action::Redraw);
+    assert_eq!(f.secret(), b"a");
+    f.key(Key::Backspace, 1);
+    assert_eq!(f.key(Key::Backspace, 1), Action::None);
+    assert!(f.secret().is_empty());
+}
+
+#[test]
+fn enter_submits_only_once_asked() {
+    let mut f = Field::new();
+    assert_eq!(f.key(Key::Enter, 1), Action::None);
+    f.ask("Password: ".into(), Echo::Hidden);
+    assert_eq!(f.key(Key::Enter, 1), Action::Submit);
+}
+
+#[test]
+fn escape_cancels() {
+    assert_eq!(Field::new().key(Key::Escape, 1), Action::Cancel);
+}
+
+#[test]
+fn tab_moves_only_with_several_users() {
+    let mut f = Field::new();
+    assert_eq!(f.key(Key::Tab, 1), Action::None);
+    assert_eq!(f.key(Key::Tab, 2), Action::NextUser);
+}
+
+#[test]
+fn control_chars_are_ignored() {
+    let mut f = Field::new();
+    assert_eq!(f.key(Key::Text('\n'), 1), Action::None);
+    assert_eq!(f.key(Key::Text('\u{1b}'), 1), Action::None);
+    assert!(f.secret().is_empty());
+}
+
+#[test]
+fn full_secret_refuses_whole_char() {
+    let mut f = Field::new();
+    type_str(&mut f, &"a".repeat(509));
+    assert_eq!(f.key(Key::Text('é'), 1), Action::None);
+    assert_eq!(f.secret().len(), 509);
+    assert_eq!(f.key(Key::Text('a'), 1), Action::Redraw);
+    assert_eq!(f.secret().len(), 510);
+    assert_eq!(f.key(Key::Text('a'), 1), Action::None);
+}
+
+#[test]
+fn hidden_shows_dots_visible_shows_text() {
+    let mut f = Field::new();
+    f.ask("Password: ".into(), Echo::Hidden);
+    type_str(&mut f, "aé");
+    assert!(matches!(f.view().shown, Shown::Dots(2)));
+    assert_eq!(f.view().prompt, "Password: ");
+    f.ask("Code: ".into(), Echo::Visible);
+    assert!(matches!(f.view().shown, Shown::Text("aé")));
+}
+
+#[test]
+fn submitted_wipes() {
+    let mut f = Field::new();
+    f.ask("Password: ".into(), Echo::Hidden);
+    type_str(&mut f, "hunter2");
+    f.submitted();
+    assert!(f.secret().is_empty());
+    assert_eq!(f.key(Key::Enter, 1), Action::None);
+}
+
+#[test]
+fn reset_clears_prompt_and_secret() {
+    let mut f = Field::new();
+    f.ask("Password: ".into(), Echo::Hidden);
+    type_str(&mut f, "x");
+    f.reset();
+    assert!(f.secret().is_empty());
+    assert_eq!(f.view().prompt, "");
+}
+
+#[test]
+fn notice_is_kept_until_cleared() {
+    let mut f = Field::new();
+    f.notice(Notice::Error("nope".into()));
+    assert!(matches!(f.notice_ref(), Some(Notice::Error(t)) if t == "nope"));
+    f.clear_notice();
+    assert!(f.notice_ref().is_none());
+}
+
+#[test]
+fn wipe_bytes_zeroes() {
+    let mut b = *b"secret";
+    wipe_bytes(&mut b);
+    assert_eq!(b, [0; 6]);
+}
+
+#[test]
+fn typing_after_a_visible_answer_is_hidden() {
+    let mut f = Field::new();
+    f.ask("Code: ".into(), Echo::Visible);
+    type_str(&mut f, "123");
+    f.submitted();
+    type_str(&mut f, "pw");
+    assert!(matches!(f.view().shown, Shown::Dots(2)));
+}
+
+#[test]
+fn typing_after_a_reset_is_hidden() {
+    let mut f = Field::new();
+    f.ask("Code: ".into(), Echo::Visible);
+    f.reset();
+    type_str(&mut f, "pw");
+    assert!(matches!(f.view().shown, Shown::Dots(2)));
+}

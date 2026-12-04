@@ -36,6 +36,7 @@ volume, the network, Bluetooth, the battery and the clock — are described on t
 
 ## Behind the scenes
 
+- [The polkit agent](polkit.md): a tiny resident that registers with polkit and a prompt, drawn in the theme, started per request; off until you enable its unit.
 - [Themes and bar styles](themes.md): presets or wallpaper colours, light and dark, module colours and the six bar shapes.
 - [Event hooks](hooks.md): a command of your own, run when something happens in the shell.
 - [Shield mode](shield.md): a public-network security mode, switched and shown by alpheus while your system does the root work.

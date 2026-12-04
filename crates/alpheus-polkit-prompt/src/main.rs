@@ -1,0 +1,22 @@
+//! The prompt's program: the request on stdin, the exit status says how it went (0 authenticated,
+//! 1 cancelled, 2 failed).
+//!
+//! Never:
+//! - print anything but `log`'s fixed words: a request's text must not reach a log.
+//!
+//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+
+use alpheus_polkit_prompt::app::{EXIT_FAILED, read_request, run};
+use alpheus_polkit_prompt::log::log;
+
+fn main() {
+    alpheus_polkit_prompt::log::install_panic_hook();
+    let code = match read_request(&mut std::io::stdin().lock()) {
+        Some(request) => run(request),
+        None => {
+            log("bad request");
+            EXIT_FAILED
+        }
+    };
+    std::process::exit(code)
+}

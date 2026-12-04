@@ -276,3 +276,5 @@ alpheus                  # the control center; 1 to 8 switch tabs, q quits
 
 The first log lines name the detected compositor (`compositor: Sway ($SWAYSOCK)`)
 and warn about any invalid configuration file.
+
+The polkit authentication agent (`alpheus-polkit`, off until its unit is enabled) is described in [features/polkit.md](features/polkit.md).
