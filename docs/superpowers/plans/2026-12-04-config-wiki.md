@@ -59,7 +59,7 @@ The keys of each recipe are in `docs/configuration.md` (sections given per task)
 
 ---
 
-- [ ] Lot 1 : the check and the first page (Tasks 1–3)
+- [x] Lot 1 : the check and the first page (Tasks 1–3)
 
 ### Task 1: Examples load with their loader
 
@@ -75,7 +75,7 @@ The keys of each recipe are in `docs/configuration.md` (sections given per task)
   - `fn warnings_of(kind: &str, path: &Path) -> Result<Vec<String>, String>` — `Err` for an unknown kind.
 - Consumes: `alpheus_daemon::config::BarConfig::load`, `alpheus_daemon::launcher::config::LauncherConfig::{load, from_text}` (and its `notes`), `alpheus_common::theme::settings::parse_settings`, `alpheus_common::config::Config::load`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```rust
 #[test]
@@ -98,11 +98,11 @@ fn an_unknown_second_extension_is_refused() {
 
 `warnings_of`: `bar` → `BarConfig::load(p).1` into a Vec; `launcher` → `load(p).1` plus, when the file parses, `from_text(&text).notes`; `theme` → `parse_settings(&read(p)).1`; `config` → `Config::load(p).1`.
 
-- [ ] **Step 2: Run** `nix develop -c cargo test -q -p alpheus-daemon --test wiki` — FAIL (no `wiki.rs` functions / no examples dir).
-- [ ] **Step 3: Implement** the helpers above and the example file.
-- [ ] **Step 4: Run** the same command — PASS.
-- [ ] **Step 5: Prove it bites** (not committed): rename a key in the example (`height` → `heigth`) → FAIL naming the file; add `docs/wiki/examples/stray.toml` → panic naming it; empty the directory → "holds no example". Restore.
-- [ ] **Step 6: Commit** `test(wiki): load every wiki example with its configuration loader`.
+- [x] **Step 2: Run** `nix develop -c cargo test -q -p alpheus-daemon --test wiki` — FAIL (no `wiki.rs` functions / no examples dir).
+- [x] **Step 3: Implement** the helpers above and the example file.
+- [x] **Step 4: Run** the same command — PASS.
+- [x] **Step 5: Prove it bites** (not committed): rename a key in the example (`height` → `heigth`) → FAIL naming the file; add `docs/wiki/examples/stray.toml` → panic naming it; empty the directory → "holds no example". Restore.
+- [x] **Step 6: Commit** `test(wiki): load every wiki example with its configuration loader`.
 
 ### Task 2: Pages and examples stay paired
 
@@ -114,7 +114,7 @@ fn an_unknown_second_extension_is_refused() {
 - Produces: `fn pages() -> Vec<(String /* page file */, String /* text */)>` (the `*.md` of `docs/wiki/`, sorted); `fn toml_blocks(text: &str) -> Vec<String>` (contents of fences opened by a line that is exactly ```` ```toml ````, up to the closing ```` ``` ```` line, each ending with `\n`).
 - Consumes: `examples()`, `wiki_dir()` from Task 1.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```rust
 #[test]
@@ -135,11 +135,11 @@ fn toml_blocks_reads_only_toml_fences() {
 }
 ```
 
-- [ ] **Step 2: Run** `nix develop -c cargo test -q -p alpheus-daemon --test wiki` — FAIL.
-- [ ] **Step 3: Implement** `pages`, `toml_blocks` and the two checks; write the stub page.
-- [ ] **Step 4: Run** — PASS.
-- [ ] **Step 5: Prove it bites:** change one character of the page's block → orphan-block failure; add a second example shown nowhere → unshown-example failure; retag a fence ```` ```TOML ```` → `fence_tags_are_exact` fails. Restore.
-- [ ] **Step 6: Commit** `test(wiki): pair every TOML block of the wiki with a tested example`.
+- [x] **Step 2: Run** `nix develop -c cargo test -q -p alpheus-daemon --test wiki` — FAIL.
+- [x] **Step 3: Implement** `pages`, `toml_blocks` and the two checks; write the stub page.
+- [x] **Step 4: Run** — PASS.
+- [x] **Step 5: Prove it bites:** change one character of the page's block → orphan-block failure; add a second example shown nowhere → unshown-example failure; retag a fence ```` ```TOML ```` → `fence_tags_are_exact` fails. Restore.
+- [x] **Step 6: Commit** `test(wiki): pair every TOML block of the wiki with a tested example`.
 
 ### Task 3: Home, sidebar, Getting started, and the links check
 
@@ -150,12 +150,12 @@ fn toml_blocks_reads_only_toml_fences() {
 
 **Interfaces:** Produces `#[test] fn wiki_links_resolve()`; consumes `pages()`, `wiki_dir()`.
 
-- [ ] **Step 1: Write the failing test** `wiki_links_resolve`: for every Markdown link `](target)` in every page — skip `#…` anchors and `http(s)://` targets outside the repository; a target starting `https://github.com/mornepousse/alpheus/blob/main/` must name an existing file of the repository (path up to any `#`); any other target must be an existing page (`<target without #…>.md` in `docs/wiki/`). Plus a unit test of the link extractor on `"[a](Theme) [b](https://x.org) [c](Home#top)"` → `["Theme", "https://x.org", "Home#top"]`.
-- [ ] **Step 2: Run** — FAIL (the link extractor does not exist yet). Implement it and `wiki_links_resolve`; run — PASS. `Home.md` and `_Sidebar.md` (next steps) list only the pages that exist at this point (Getting started); later tasks add their line.
-- [ ] **Step 3: Write `Home.md`:** what the wiki is (recipes by use case; `configuration.md` stays the reference, absolute link), the recipe list, and the notice: "This wiki is published from `docs/wiki/` in the repository; an edit made here is overwritten at the next publication. Edit the files there." with the absolute link to `https://github.com/mornepousse/alpheus/tree/main/docs/wiki`. `_Sidebar.md`: the recipe list only.
-- [ ] **Step 4: Write `Getting-started.md`** (spec recipe 1): where the files go, which file is read when (bar.toml at daemon start, theme live, launcher.toml at each open, config.toml at control-center start), restarting `alpheus-demon` (the one-instance rule; `kill` then start), where warnings go, and the "one typo discards the whole file" trap. Source: `configuration.md` § "Where the files are and when they are read" (lines 18–66). Finalise the example (a small, commented `bar.toml`).
-- [ ] **Step 5: Run** `nix develop -c cargo test -q -p alpheus-daemon --test wiki` — PASS. Prove it bites: a sidebar link `[X](No-such-page)` and a link to `…/blob/main/docs/nope.md` each fail. Restore.
-- [ ] **Step 6: Commit** `docs(wiki): add the Home page, the sidebar and Getting started`.
+- [x] **Step 1: Write the failing test** `wiki_links_resolve`: for every Markdown link `](target)` in every page — skip `#…` anchors and `http(s)://` targets outside the repository; a target starting `https://github.com/mornepousse/alpheus/blob/main/` must name an existing file of the repository (path up to any `#`); any other target must be an existing page (`<target without #…>.md` in `docs/wiki/`). Plus a unit test of the link extractor on `"[a](Theme) [b](https://x.org) [c](Home#top)"` → `["Theme", "https://x.org", "Home#top"]`.
+- [x] **Step 2: Run** — FAIL (the link extractor does not exist yet). Implement it and `wiki_links_resolve`; run — PASS. `Home.md` and `_Sidebar.md` (next steps) list only the pages that exist at this point (Getting started); later tasks add their line.
+- [x] **Step 3: Write `Home.md`:** what the wiki is (recipes by use case; `configuration.md` stays the reference, absolute link), the recipe list, and the notice: "This wiki is published from `docs/wiki/` in the repository; an edit made here is overwritten at the next publication. Edit the files there." with the absolute link to `https://github.com/mornepousse/alpheus/tree/main/docs/wiki`. `_Sidebar.md`: the recipe list only.
+- [x] **Step 4: Write `Getting-started.md`** (spec recipe 1): where the files go, which file is read when (bar.toml at daemon start, theme live, launcher.toml at each open, config.toml at control-center start), restarting `alpheus-demon` (the one-instance rule; `kill` then start), where warnings go, and the "one typo discards the whole file" trap. Source: `configuration.md` § "Where the files are and when they are read" (lines 18–66). Finalise the example (a small, commented `bar.toml`).
+- [x] **Step 5: Run** `nix develop -c cargo test -q -p alpheus-daemon --test wiki` — PASS. Prove it bites: a sidebar link `[X](No-such-page)` and a link to `…/blob/main/docs/nope.md` each fail. Restore.
+- [x] **Step 6: Commit** `docs(wiki): add the Home page, the sidebar and Getting started`.
 
 ---
 
