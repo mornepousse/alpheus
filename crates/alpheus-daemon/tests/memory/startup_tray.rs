@@ -353,7 +353,7 @@ fn startup_with_a_remembered_wallpaper(bus: &PrivateBus) -> (u64, u64) {
     let walls = sway.runtime.join("walls");
     std::fs::create_dir_all(&walls).unwrap();
     for f in ["a.png", "b.png"] {
-        std::fs::write(walls.join(f), wallpaper::small_png()).unwrap();
+        std::fs::write(walls.join(f), common::images::small_png()).unwrap();
     }
     alpheus_daemon::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), "b.png").unwrap();
     let launcher_toml = format!("[wallpaper]\ndir = {:?}\n", walls.display().to_string());

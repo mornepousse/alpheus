@@ -402,7 +402,7 @@ fn wallpaper_mem_setup(sway: &Sway, remembered: Option<&str>) -> String {
     let walls = sway.runtime.join("walls");
     std::fs::create_dir_all(&walls).unwrap();
     for f in ["a.png", "b.png", "c.png"] {
-        std::fs::write(walls.join(f), wallpaper::small_png()).unwrap();
+        std::fs::write(walls.join(f), common::images::small_png()).unwrap();
     }
     if let Some(name) = remembered {
         alpheus_daemon::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), name).unwrap();

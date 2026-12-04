@@ -1727,6 +1727,8 @@ pub mod cpu;
 
 pub mod drive;
 
+pub mod images;
+
 #[path = "../support/busctl_wire.rs"]
 pub mod busctl_wire;
 
