@@ -28,14 +28,24 @@ fn examples() -> Vec<(String, String)> {
         let name = entry.file_name().to_string_lossy().into_owned();
         let kind = entry.file_type().unwrap();
         assert!(kind.is_file(), "examples/{name}: not a regular file");
-        assert!(
-            name.ends_with(".toml") && KINDS.contains(&second_extension(&name)),
-            "examples/{name}: expected <recipe>-<variant>.<bar|launcher|theme|config>.toml"
-        );
+        if let Err(e) = check_example_name(&name) {
+            panic!("examples/{name}: {e}");
+        }
         list.push((name, std::fs::read_to_string(entry.path()).unwrap()));
     }
     list.sort();
     list
+}
+
+/// `<recipe>-<variant>.<bar|launcher|theme|config>.toml`, the recipe part not empty and not hidden.
+fn check_example_name(name: &str) -> Result<(), String> {
+    let expected = "expected <recipe>-<variant>.<bar|launcher|theme|config>.toml";
+    let kind = second_extension(name);
+    let recipe = name.strip_suffix(&format!(".{kind}.toml")).ok_or_else(|| expected.to_string())?;
+    if !KINDS.contains(&kind) || recipe.is_empty() || recipe.starts_with('.') {
+        return Err(expected.to_string());
+    }
+    Ok(())
 }
 
 /// The warnings the loader of `kind` gives for the file at `path`.
@@ -79,58 +89,89 @@ fn an_unknown_second_extension_is_refused() {
     assert!(warnings_of("toml", Path::new("x")).is_err());
 }
 
-/// The Markdown pages of `docs/wiki/`, sorted by file name.
+/// The Markdown pages of `docs/wiki/`, sorted by file name. Anything else in the folder is a panic,
+/// since the publication workflow copies the folder: only `*.md` files and `examples/` belong there.
 fn pages() -> Vec<(String, String)> {
     let mut list = Vec::new();
     for entry in std::fs::read_dir(wiki_dir()).unwrap() {
         let entry = entry.unwrap();
         let name = entry.file_name().to_string_lossy().into_owned();
-        if name.ends_with(".md") {
-            list.push((name, std::fs::read_to_string(entry.path()).unwrap()));
+        let kind = entry.file_type().unwrap();
+        match wiki_entry(&name, kind.is_dir(), kind.is_file()) {
+            Ok(true) => {}
+            Ok(false) => continue,
+            Err(e) => panic!("docs/wiki/{name}: {e}"),
         }
+        list.push((name, std::fs::read_to_string(entry.path()).unwrap()));
     }
     list.sort();
     list
 }
 
-/// The info string of every fence opener of `text` (the text after the three backticks, as
-/// written), outside any open fence. A fence closes on a line that is exactly three backticks.
-fn fence_openers(text: &str) -> Vec<&str> {
-    let mut tags = Vec::new();
-    let mut open = false;
-    for line in text.lines() {
-        if open {
-            open = line != "```";
-        } else if let Some(tag) = line.strip_prefix("```") {
-            tags.push(tag);
-            open = true;
-        }
+/// Whether an entry of `docs/wiki/` is a page (`Ok(true)`), the examples folder (`Ok(false)`), or
+/// does not belong there.
+fn wiki_entry(name: &str, is_dir: bool, is_file: bool) -> Result<bool, String> {
+    if is_dir && name == "examples" {
+        Ok(false)
+    } else if is_file && name.ends_with(".md") {
+        Ok(true)
+    } else {
+        Err("neither a *.md page nor examples/".to_string())
     }
-    tags
 }
 
-/// The contents of the fences opened by a line that is exactly "```toml", each ending in a newline.
-fn toml_blocks(text: &str) -> Vec<String> {
-    let mut blocks = Vec::new();
-    let mut current: Option<String> = None;
-    let mut other = false;
+/// A code fence of a page: the text after the opening run as written, and the content lines with
+/// the opener's indentation removed (at most that many leading spaces), each ending in a newline.
+struct Fence {
+    tag: String,
+    body: String,
+}
+
+/// The fences of `text` as CommonMark reads them: an opener is a line, possibly indented, made of a
+/// run of three or more backticks or tildes then the tag; it closes only on a line made of the same
+/// character, at least as long, and nothing else. A fence still open at the end is an error.
+fn fences(text: &str) -> Result<Vec<Fence>, String> {
+    let mut list = Vec::new();
+    let mut open: Option<(char, usize, usize, Fence)> = None;
     for line in text.lines() {
-        if let Some(block) = current.as_mut() {
-            if line == "```" {
-                blocks.push(current.take().unwrap());
+        let trimmed = line.trim_start();
+        let indent = line.len() - trimmed.len();
+        if let Some((c, n, opener_indent, fence)) = open.as_mut() {
+            let closing = trimmed.trim_end();
+            if closing.len() >= *n && closing.chars().all(|x| x == *c) {
+                list.push(open.take().unwrap().3);
             } else {
-                block.push_str(line);
-                block.push('\n');
+                let strip = indent.min(*opener_indent);
+                fence.body.push_str(&line[strip..]);
+                fence.body.push('\n');
             }
-        } else if other {
-            other = line != "```";
-        } else if line == "```toml" {
-            current = Some(String::new());
-        } else if line.starts_with("```") {
-            other = true;
+        } else if let Some(c) = trimmed.chars().next().filter(|c| *c == '`' || *c == '~') {
+            let run = trimmed.chars().take_while(|x| *x == c).count();
+            if run >= 3 {
+                let tag = trimmed[run..].to_string();
+                open = Some((c, run, indent, Fence { tag, body: String::new() }));
+            }
         }
     }
-    blocks
+    match open {
+        Some(_) => Err("a code fence is never closed".to_string()),
+        None => Ok(list),
+    }
+}
+
+/// The contents of the fences tagged exactly `toml`.
+fn toml_blocks(text: &str) -> Result<Vec<String>, String> {
+    Ok(fences(text)?.into_iter().filter(|f| f.tag == "toml").map(|f| f.body).collect())
+}
+
+/// The first line of a block must say the file it goes in: a comment ending in `/<kind>.toml`.
+fn check_first_line(block: &str, kind: &str) -> Result<(), String> {
+    let first = block.lines().next().unwrap_or("");
+    if first.starts_with('#') && first.trim_end().ends_with(&format!("/{kind}.toml")) {
+        Ok(())
+    } else {
+        Err(format!("first line {first:?} should be a comment ending in /{kind}.toml"))
+    }
 }
 
 #[test]
@@ -139,10 +180,14 @@ fn every_toml_block_is_an_example_and_every_example_is_shown() {
         examples().into_iter().map(|(name, text)| (name, format!("{}\n", text.trim_end_matches('\n')))).collect();
     let mut shown = vec![false; files.len()];
     for (page, text) in pages() {
-        for block in toml_blocks(&text) {
-            match files.iter().position(|(_, f)| *f == block) {
-                Some(i) => shown[i] = true,
-                None => panic!("{page}: a toml block is no example file (first line: {:?})", block.lines().next().unwrap_or("")),
+        for block in toml_blocks(&text).unwrap_or_else(|e| panic!("{page}: {e}")) {
+            let first = block.lines().next().unwrap_or("");
+            let Some(i) = files.iter().position(|(_, f)| *f == block) else {
+                panic!("{page}: a toml block is no example file (first line: {first:?})");
+            };
+            shown[i] = true;
+            if let Err(e) = check_first_line(&block, second_extension(&files[i].0)) {
+                panic!("{page}: {}: {e}", files[i].0);
             }
         }
     }
@@ -154,11 +199,12 @@ fn every_toml_block_is_an_example_and_every_example_is_shown() {
 #[test]
 fn fence_tags_are_exact() {
     for (page, text) in pages() {
-        for tag in fence_openers(&text) {
-            let lower = tag.trim().to_lowercase();
+        for fence in fences(&text).unwrap_or_else(|e| panic!("{page}: {e}")) {
+            let lower = fence.tag.trim().to_lowercase();
             assert!(
-                !lower.starts_with("toml") || tag == "toml",
-                "{page}: fence tagged {tag:?} would escape the pairing; use exactly ```toml"
+                !lower.starts_with("toml") || fence.tag == "toml",
+                "{page}: fence tagged {:?} would escape the pairing; use exactly ```toml",
+                fence.tag
             );
         }
     }
@@ -167,13 +213,64 @@ fn fence_tags_are_exact() {
 #[test]
 fn toml_blocks_reads_only_toml_fences() {
     let t = "a\n```toml\nx = 1\n```\n```sh\ny\n```\n```toml\n[s]\nk = 2\n```\n";
-    assert_eq!(toml_blocks(t), vec!["x = 1\n".to_string(), "[s]\nk = 2\n".to_string()]);
+    assert_eq!(toml_blocks(t).unwrap(), vec!["x = 1\n".to_string(), "[s]\nk = 2\n".to_string()]);
+}
+
+fn tags(text: &str) -> Vec<String> {
+    fences(text).unwrap().into_iter().map(|f| f.tag).collect()
 }
 
 #[test]
-fn fence_openers_skip_the_inside_of_a_fence() {
-    let t = "```sh\n```toml\n```\n```TOML\nx\n```\n";
-    assert_eq!(fence_openers(t), vec!["sh", "TOML"]);
+fn fences_skip_the_inside_of_a_fence() {
+    assert_eq!(tags("```sh\n```toml\n```\n```TOML\nx\n```\n"), vec!["sh", "TOML"]);
+}
+
+#[test]
+fn an_indented_fence_is_read_and_its_indentation_removed() {
+    let t = "- item\n\n  ```toml\n  # a\n    b = 1\n c = 2\n  ```\n";
+    assert_eq!(toml_blocks(t).unwrap(), vec!["# a\n  b = 1\nc = 2\n".to_string()]);
+}
+
+#[test]
+fn a_block_in_a_list_item_matches_its_example_byte_for_byte() {
+    let t = "1. step\n   ```toml\n   # ~/.config/alpheus/bar.toml\n   height = 28\n   ```\n";
+    assert_eq!(toml_blocks(t).unwrap(), vec!["# ~/.config/alpheus/bar.toml\nheight = 28\n".to_string()]);
+}
+
+#[test]
+fn tilde_and_long_fences_are_read() {
+    assert_eq!(tags("~~~TOML\nx\n~~~\n"), vec!["TOML"]);
+    assert_eq!(tags("````toml  \nx\n````\n"), vec!["toml  "]);
+    // a shorter run, or the other character, does not close
+    assert_eq!(toml_blocks("````toml\n```\n~~~~\nx\n````\n").unwrap(), vec!["```\n~~~~\nx\n".to_string()]);
+    assert_eq!(toml_blocks("~~~toml\nx\n```\n~~~\n").unwrap(), vec!["x\n```\n".to_string()]);
+    // a closing line may be longer
+    assert_eq!(toml_blocks("```toml\nx\n`````\n").unwrap(), vec!["x\n".to_string()]);
+}
+
+#[test]
+fn an_unclosed_fence_is_an_error() {
+    assert!(fences("a\n```toml\nx = 1\n").is_err());
+    assert!(toml_blocks("~~~sh\nx\n```\n").is_err());
+}
+
+#[test]
+fn the_first_line_names_the_kind_of_file() {
+    assert!(check_first_line("# ~/.config/alpheus/bar.toml\nx\n", "bar").is_ok());
+    assert!(check_first_line("# ~/.config/alpheus/bar.toml\nx\n", "launcher").is_err());
+    assert!(check_first_line("height = 1\n", "bar").is_err());
+    assert!(check_first_line("~/.config/alpheus/bar.toml\nx\n", "bar").is_err());
+    assert!(check_first_line("", "bar").is_err());
+}
+
+#[test]
+fn an_example_name_needs_a_recipe_part() {
+    assert!(check_example_name("minimal-bar.bar.toml").is_ok());
+    assert!(check_example_name(".bar.toml").is_err());
+    assert!(check_example_name("..x.bar.toml").is_err());
+    assert!(check_example_name("foo.toml").is_err());
+    assert!(check_example_name("notes.md").is_err());
+    assert!(check_example_name("x.displays.toml").is_err());
 }
 
 const REPO_BLOB: &str = "https://github.com/mornepousse/alpheus/blob/main/";
@@ -215,4 +312,15 @@ fn wiki_links_resolve() {
             }
         }
     }
+}
+
+#[test]
+fn only_pages_and_the_examples_folder_belong_in_the_wiki() {
+    assert_eq!(wiki_entry("Theme.md", false, true), Ok(true));
+    assert_eq!(wiki_entry("examples", true, false), Ok(false));
+    assert!(wiki_entry("notes.txt", false, true).is_err());
+    assert!(wiki_entry("Theme.MD", false, true).is_err());
+    assert!(wiki_entry("images", true, false).is_err());
+    assert!(wiki_entry("examples", false, true).is_err());
+    assert!(wiki_entry("x.md", true, false).is_err());
 }
