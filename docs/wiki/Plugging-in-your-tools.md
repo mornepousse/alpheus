@@ -75,8 +75,9 @@ it and open it again.
 
 `bar.toml` and `config.toml` reject unknown keys, so one typo discards the file; the warning is in
 the daemon's standard error for `bar.toml` and on the control center's status line for
-`config.toml`. A command with a blank program, more than 16 items, or a sleep command
-(`suspend`, `systemctl sleep` and the like) in a binding is refused. Otherwise alpheus runs exactly
+`config.toml`. A binding with a blank program, more than 16 items, or a sleep command
+(`suspend`, `systemctl sleep` and the like) also discards the whole `bar.toml`, with a warning
+naming the key. Otherwise alpheus runs exactly
 what you wrote.
 
 Reference: [`[actions]`](https://github.com/mornepousse/alpheus/blob/main/docs/configuration.md#actions),
