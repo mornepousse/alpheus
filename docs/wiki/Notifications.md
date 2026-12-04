@@ -43,8 +43,9 @@ With `dnd_while_sharing`, a screen capture turns do not disturb on and its end t
 you changed it yourself in between. It needs `privacy` and `notifications` in `modules` (both are
 in the default list). The `[quick]` key is the time the quick panel offers in its "Until" entry.
 
-Do not disturb itself is toggled from the bell, the quick panel, or
-`alpheus-launch --dnd on|off|toggle` (`--dnd on --for 30m` times it).
+Do not disturb itself is toggled from the `Do not disturb` row of the bell's panel, the quick
+panel, or `alpheus-launch --dnd on|off|toggle` (`--dnd on --for 30m` or `--dnd on --until 22:30`
+times it).
 
 ## Applying it
 
