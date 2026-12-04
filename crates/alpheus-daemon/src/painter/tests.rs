@@ -874,6 +874,49 @@ fn ttc_collection_one_face_per_chosen_weight() {
     assert_eq!(index, vec![0, 1], "indices of the faces loaded from the collection");
 }
 
+/// The two JetBrainsMono faces copied into a fresh directory under `names`, and the faces `Fonts` keeps
+/// from it with no fallback (the default one is absent from an isolated directory).
+fn faces_kept_from_copies(label: &str, names: [&str; 2]) -> (usize, Option<String>) {
+    let directory = test_dir(label);
+    for (from, to) in ["JetBrainsMonoNerdFontMono-Regular.ttf", "JetBrainsMonoNerdFontMono-Bold.ttf"].iter().zip(names) {
+        std::fs::copy(fonts_root().join(from), directory.join(to)).unwrap();
+    }
+    let font = FontConfig { fallback: Vec::new(), ..FontConfig::default() };
+    let (p, w) = Fonts::from_dir(Some(&directory), &font, DEFAULT_HEIGHT).expect("the copies hold a monospace font");
+    // Not a same-named system font (the development machine has one): every face comes from the copies.
+    for f in p.fs.db().faces() {
+        let (fontdb::Source::File(path) | fontdb::Source::SharedFile(path, _)) = &f.source else { panic!("not a file: {:?}", f.source) };
+        assert!(path.starts_with(&*directory), "a face from outside the directory: {}", path.display());
+    }
+    (p.loaded_faces(), w)
+}
+
+/// The inventory parses only the files named after the family: a decoy font of another family under an
+/// unrelated file name is not parsed (2 faces, 3 when the filter is reverted to a whole-directory read).
+#[test]
+fn the_inventory_leaves_out_a_font_not_named_after_the_family() {
+    let directory = test_dir("inventory-decoy");
+    for name in ["JetBrainsMonoNerdFontMono-Regular.ttf", "JetBrainsMonoNerdFontMono-Bold.ttf"] {
+        std::fs::copy(fonts_root().join(name), directory.join(name)).unwrap();
+    }
+    std::fs::copy(fonts_root().join("DejaVuSansMono.ttf"), directory.join("zz-unrelated.ttf")).unwrap();
+    let family = FontConfig::default().family;
+    let inventory = alpheus_paint::fonts::directory_inventory(&directory, &[family.as_str()]);
+    assert_eq!(inventory.faces().count(), 2, "the decoy was parsed: {} faces", inventory.faces().count());
+}
+
+/// The inventory parses the files named after the family only; files named otherwise are still found:
+/// no candidate by name, so the whole directory is read, and the family is not lost.
+#[test]
+fn a_family_in_files_not_named_after_it_is_found_by_the_full_scan() {
+    assert_eq!(faces_kept_from_copies("odd-names", ["face-a.ttf", "face-b.ttf"]), (2, None));
+}
+
+#[test]
+fn a_family_in_files_named_after_it_is_found_by_name() {
+    assert_eq!(faces_kept_from_copies("named", ["JetBrainsMonoNerdFontMono-Regular.ttf", "JetBrainsMonoNerdFontMono-Bold.ttf"]), (2, None));
+}
+
 /// Fake face (no real file: `push_face_info` does not read the source),
 /// to test the selection logic without depending on the fonts present
 /// on the machine running the test.

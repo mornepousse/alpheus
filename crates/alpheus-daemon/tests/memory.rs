@@ -25,12 +25,16 @@ use alpheus_common::launcher_ipc::{
 use alpheus_common::theme::presets::preset;
 use common::bluez::FakeBluez;
 use common::displays::{displays, output, outputs_snapshot, snapshot_until};
+use common::drive::{
+    OSD_BAR, detail_read, fake_backlight, forty_networks, hotplug_profiles_below, hotplug_profiles_right, notify, plug_applied,
+    plug_unplug, start, tools_mem_script, tools_mem_start, wait_for_the_notification_server, wifi_bar,
+};
 use common::fake_mango::FakeMango;
 use common::mpris::{FakePlayer, Spec as PlayerSpec};
 use common::sni::{FakeItem, Spec};
 use common::{
-    AG06_SINK, Backend, Daemon, DaemonOptions, FakeAp, FakeHyprland, FakeNetworkManager, FakeSystemd, FakeVpn, NmChange, Peer, PrivateBus,
-    PwDump, SIGNATURE, Sway, TempDir, UUID_HOME, VirtualKeyboard, Workstation, assert_no_spin, binary_knows, capture_delta, capture_gone,
+    AG06_SINK, Backend, Daemon, DaemonOptions, FakeHyprland, FakeNetworkManager, FakeSystemd, FakeVpn, NmChange, Peer, PrivateBus, PwDump,
+    SIGNATURE, Sway, TempDir, UUID_HOME, VirtualKeyboard, Workstation, assert_no_spin, binary_knows, capture_delta, capture_gone,
     daemon_binary, fake_env_recorder, fake_recorder, fake_source, fake_stdin_recorder, launcher, pw_dump_send, shield_record, shield_stub,
     start_daemon_with, volume_delta, wait_until_executable, write_atomically, wtype, wtype_spawn,
 };
@@ -90,30 +94,6 @@ fn pump(hypr: &FakeHyprland, duration: Duration, n: &mut u64) {
         *n += 1;
         std::thread::sleep(Duration::from_millis(5));
     }
-}
-
-fn start(
-    name: &str,
-    outputs: u32,
-    bus: &PrivateBus,
-    session: Option<&PrivateBus>,
-    bar_toml: Option<&str>,
-    pw_dump: PwDump,
-) -> (Sway, FakeHyprland, Daemon) {
-    let sway = Sway::start(name, outputs);
-    let hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let d = start_daemon_with(
-        &sway,
-        &DaemonOptions {
-            bar_toml,
-            system_bus: Some(&bus.address),
-            session_bus: session.map(|s| s.address.as_str()),
-            pw_dump,
-            ..DaemonOptions::default()
-        },
-    );
-    assert!(d.wait_for(&format!("bar placed on HEADLESS-{outputs}"), DELAY), "{:?}", d.log());
-    (sway, hypr, d)
 }
 
 /// 5 KDE-style items, 2 Qt-style, 2 Chromium-style, 1 Steam-like: the
@@ -274,39 +254,6 @@ fn wait_until_read(fake: &FakeMango, d: &Daemon) {
 /// The bell and the server on the bar's own session link (tray off).
 const NOTIFY_BAR: &str = "modules = [\"workspaces\", \"window\", \"notifications\", \"clock\"]\n";
 
-/// Waits (10 s at most) until the daemon owns `org.freedesktop.Notifications` on `session`.
-fn wait_for_the_notification_server(session: &PrivateBus) {
-    let peer = Peer::connect(session);
-    let t = Instant::now();
-    loop {
-        let m = dbus::Message::new_method_call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner")
-            .unwrap()
-            .append1("org.freedesktop.Notifications");
-        if peer.call(m).unwrap().read1::<bool>().unwrap() {
-            return;
-        }
-        assert!(t.elapsed() < DELAY, "the daemon never took org.freedesktop.Notifications");
-        std::thread::sleep(Duration::from_millis(20));
-    }
-}
-
-/// `Notify` from `peer` (fictional texts, a two-line body): the id.
-fn notify(peer: &Peer, app: &str, summary: &str, urgency: u8, expire_ms: i32) -> u32 {
-    let mut hints = dbus::arg::PropMap::new();
-    hints.insert("urgency".to_string(), dbus::arg::Variant(Box::new(urgency) as Box<dyn dbus::arg::RefArg>));
-    let m = dbus::Message::new_method_call(
-        "org.freedesktop.Notifications",
-        "/org/freedesktop/Notifications",
-        "org.freedesktop.Notifications",
-        "Notify",
-    )
-    .unwrap()
-    .append3(app, 0u32, "")
-    .append3(summary, "A fictional first line of the body.\nAnd a second one.", Vec::<&str>::new())
-    .append2(hints, expire_ms);
-    peer.call(m).unwrap().read1::<u32>().unwrap()
-}
-
 /// Every module, the launcher's included: `startup_pss_per_source`'s "everything" case.
 const EVERYTHING: &str = concat!("modules = [", every_module!(), "]\n");
 
@@ -382,17 +329,6 @@ const PAST_DEBOUNCE: Duration = Duration::from_millis(300);
 const ANON_CLOSED: u64 = 256;
 
 const ANON_CYCLED: u64 = 128;
-
-/// An executable `<runtime>/bin/<name>` with `body` (after the shebang).
-fn tools_mem_script(sway: &Sway, name: &str, body: &str) -> PathBuf {
-    use std::os::unix::fs::PermissionsExt;
-    let bin = sway.runtime.join("bin");
-    std::fs::create_dir_all(&bin).unwrap();
-    let path = bin.join(name);
-    std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-    path
-}
 
 /// The power menu's bars: the button and the clock, with two `[[power.entry]]` rows after the
 /// default three (their command, `true`, never runs: no test activates them), then the clock alone

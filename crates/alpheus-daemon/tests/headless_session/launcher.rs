@@ -299,9 +299,9 @@ fn dmenu_round_trip_and_cancel() {
     let (code, out, _) = menu.join().unwrap();
     assert_eq!((code, out.as_str()), (EXIT_CANCELLED, ""));
     assert!(d.wait_for("launcher closed (escape)", DELAY), "{:?}", d.log());
-    // Each close by a key (Return, then Escape) released the keyboard, though the key was still
+    // Each close by a key (Return, then Escape) kept the keyboard bound, though the key was still
     // down: its focus, the launcher's box, died with it.
-    assert!(d.wait_for_count("keyboard released", 2, DELAY), "the keyboard stayed bound at rest: {:?}", d.log());
+    assert!(d.wait_for_count("keyboard kept", 2, DELAY), "the keyboard was not kept at rest: {:?}", d.log());
     // Free text with no lines (tools-menu's "Cible (IP / hôte)"): Enter returns what was typed.
     let menu = script(&sway, &["--dmenu", "--prompt", "Target"], "");
     assert!(d.wait_for_count(SHOWN, 3, DELAY), "{:?}", d.log());
@@ -418,6 +418,31 @@ fn dmenu_visible_lists_the_first_lines_and_searches_them_all() {
         chosen.insert(out);
     }
     assert_eq!(chosen.into_iter().collect::<Vec<_>>(), ["0\n", "1\n", "2\n", "3\n"], "every line reachable");
+}
+
+/// A dead key half typed in one launcher must not reach the next one: the keyboard is kept past
+/// a close (decisions.md, "The launcher keeps its keyboard after a close"), and SCTK never resets
+/// its compose state, so without a reset the next open's first `e` came out `é`. The dead key is
+/// typed by a wtype that stays alive past the close (its keyboard is the seat's, so the bound
+/// one is kept); the choice, not the query, is read back.
+#[test]
+#[ignore = "headless sway and wtype (nix develop)"]
+fn a_dead_key_left_pending_does_not_reach_the_next_open() {
+    let (sway, _hypr, mut d) = boot("launcher-dead-key", 1, &DaemonOptions::default());
+    ready(&d);
+    let menu = script(&sway, &["--dmenu"], "e\n\u{e9}\n");
+    assert!(d.wait_for_count(SHOWN, 1, DELAY), "{:?}", d.log());
+    let held = wtype_spawn(&sway, &["-s", "300", "-k", "dead_acute", "-s", "4000"]);
+    thread::sleep(Duration::from_millis(900));
+    assert_eq!(launcher(&sway, &Request::Toggle), Reply::Done);
+    assert!(d.wait_for("launcher closed (toggle)", DELAY), "{:?}", d.log());
+    let _ = menu.join().unwrap();
+    let menu = script(&sway, &["--dmenu"], "e\n\u{e9}\n");
+    assert!(d.wait_for_count(SHOWN, 2, DELAY), "{:?}", d.log());
+    assert!(wtype(&sway, &["-s", "300", "e", "-k", "Return"]).success());
+    assert_eq!(menu.join().unwrap(), (EXIT_OK, "e\n".into(), String::new()), "the first e stayed an e");
+    let _ = held.wait();
+    survives(&mut d, "the dead key");
 }
 
 #[test]

@@ -833,6 +833,14 @@ fn under_table(text: &str, table: &str, keys: &str) -> String {
 }
 
 pub fn start_daemon_with(sway: &Sway, o: &DaemonOptions) -> Daemon {
+    let mut d = spawn_daemon_with(sway, o);
+    d.assert_config_taken();
+    d
+}
+
+/// `start_daemon_with` without the wait for the config line: the daemon has just been spawned
+/// (the CPU suite starts its sampler here, so the start itself is measured).
+pub fn spawn_daemon_with(sway: &Sway, o: &DaemonOptions) -> Daemon {
     let config = sway.runtime.join("config");
     fs::create_dir_all(config.join("alpheus")).unwrap();
     for empty in ["privacy-dev", "privacy-proc", "displays-drm", "timer-proc", "quick-leds", "quick-rfkill"] {
@@ -886,9 +894,7 @@ pub fn start_daemon_with(sway: &Sway, o: &DaemonOptions) -> Daemon {
             j.lock().unwrap().push(l);
         }
     });
-    let mut d = Daemon { child, log };
-    d.assert_config_taken();
-    d
+    Daemon { child, log }
 }
 
 /// One request on the daemon's launcher socket (this test's runtime dir).
@@ -1323,7 +1329,7 @@ impl Daemon {
     /// Fails the test when the daemon rejected the bar.toml the harness wrote: it would run on
     /// the defaults, every test setting ignored and the privacy roots back on the machine's.
     /// bar.toml's warnings come just before the `theme:` line (or the daemon ended first).
-    fn assert_config_taken(&mut self) {
+    pub fn assert_config_taken(&mut self) {
         let t = Instant::now();
         while t.elapsed() < Duration::from_secs(10) && !self.wait_for("theme: ", Duration::from_millis(20)) {
             if self.child.try_wait().ok().flatten().is_some() {
@@ -1345,6 +1351,12 @@ impl Daemon {
             thread::sleep(Duration::from_millis(20));
         }
         false
+    }
+
+    /// Like `wait_for`, for a gesture's latency: polls every millisecond and returns the time from
+    /// `t0` (the trigger) to the line, `None` after `timeout` from `t0`.
+    pub fn wait_for_since(&self, pattern: &str, t0: Instant, timeout: Duration) -> Option<Duration> {
+        poll_since(t0, timeout, || self.log.lock().unwrap().iter().any(|l| l.contains(pattern)))
     }
 
     pub fn log(&self) -> Vec<String> {
@@ -1710,6 +1722,10 @@ impl Peer {
         }
     }
 }
+
+pub mod cpu;
+
+pub mod drive;
 
 #[path = "../support/busctl_wire.rs"]
 pub mod busctl_wire;
@@ -2670,4 +2686,18 @@ pub fn write_atomically(dir: &Path, name: &str, text: &str) {
     let tmp = dir.join(format!("{name}.tmp"));
     fs::write(&tmp, text).unwrap();
     fs::rename(&tmp, dir.join(name)).unwrap();
+}
+
+/// Looks every millisecond until `seen` holds: the time since `t0`, or `None` once `timeout` from
+/// `t0` has passed. The poll behind `Daemon::wait_for_since`.
+pub fn poll_since(t0: Instant, timeout: Duration, mut seen: impl FnMut() -> bool) -> Option<Duration> {
+    loop {
+        if seen() {
+            return Some(t0.elapsed());
+        }
+        if t0.elapsed() >= timeout {
+            return None;
+        }
+        thread::sleep(Duration::from_millis(1));
+    }
 }

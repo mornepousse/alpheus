@@ -1667,9 +1667,22 @@ Date: 2026-10-13 · Source: tests `the_mango_path_is_read_again_at_each_session`
 
 The launcher is a layer-shell surface of the daemon, made when it opens and dropped when it closes, with
 its click-outside scrims and its catalog; only the history file stays, and the apps are scanned on a
-short-lived thread started at open. A launcher error closes the launcher and never the bar.
+short-lived thread started at open. A launcher error closes the launcher and never the bar. The one
+exception is the keyboard, kept after a close (the next entry).
 
 Date: 2026-10-05 · Source: guardrail `nothing_resident_while_the_launcher_is_closed`; memory `at_rest_no_wakeups_after_a_launcher_cycle` (`tests/memory.rs`); headless `thirty_launcher_closes_by_key_then_an_outside_click_keep_the_bar_alive`
+
+### The launcher keeps its keyboard after a close
+
+The launcher's close leaves the seat's keyboard bound, so SCTK parses the locale's Compose table once
+and not at every open: about 116 KB resident once a launcher has opened, no wake-up at rest, and
+3 ms less CPU per open after the first on pc-simu (the Super+X burst 7.9 -> 5.0 ms, at the 5 ms
+line, 7.4 ms on the X230t, under a frame). A popup's close, a capture, a notes pad, a launcher panic
+and a keymap change while closed still release it; a daemon whose launcher never opens binds nothing.
+A dead key left half typed is the one exception at the next open: SCTK never resets its compose state, so the open drops the kept keyboard (`Composing`), and only that open parses the table again.
+The owner chose the CPU over the 116 KB on 2026-12-03.
+
+Date: 2026-12-03 · Source: memory `at_rest_no_wakeups_with_the_launcher_keyboard_kept` (`tests/memory/small_features.rs`); cpu Super+X reopen (`tests/cpu/tools.rs`); commits `a42b66b9`, `a66d350a`; headless `a_dead_key_left_pending_does_not_reach_the_next_open`
 
 ### A launched program is never a child of the bar
 

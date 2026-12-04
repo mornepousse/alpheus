@@ -15,8 +15,8 @@ use smithay_client_toolkit::reexports::client::{Dispatch, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewport::WpViewport;
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::wp_viewporter::WpViewporter;
 use smithay_client_toolkit::reexports::protocols_wlr::layer_shell::v1::client::zwlr_layer_surface_v1::ZwlrLayerSurfaceV1;
-use smithay_client_toolkit::seat::SeatState;
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardData, KeyboardError, KeyboardHandler};
+use smithay_client_toolkit::seat::{Capability, SeatError, SeatState};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer, LayerShell, LayerSurface, LayerSurfaceData};
 use smithay_client_toolkit::shm::slot::{Buffer, CreateBufferError, SlotPool};
@@ -121,7 +121,19 @@ pub fn keyboard_with_repeat<D>(
 where
     D: Dispatch<wl_keyboard::WlKeyboard, KeyboardData<D, ()>> + KeyboardHandler + 'static,
 {
-    seats.get_keyboard_with_repeat(qh, seat, None, handle, repeat)
+    let has_keyboard = seats.info(seat).map(|info| info.has_keyboard);
+    bind_if_keyboard(has_keyboard, || seats.get_keyboard_with_repeat(qh, seat, None, handle, repeat))
+}
+
+/// SCTK builds the keyboard's data (and parses the Compose table of the locale, about 1.5 ms per
+/// open) before it looks at the seat's capabilities: a seat known to have no keyboard is refused
+/// here, `bind` never called. What a regression costs and how it is guarded:
+/// `docs/measurements.md`, "the `overlay.rs` seat pre-check".
+fn bind_if_keyboard<T>(has_keyboard: Option<bool>, bind: impl FnOnce() -> Result<T, KeyboardError>) -> Result<T, KeyboardError> {
+    if has_keyboard == Some(false) {
+        return Err(SeatError::UnsupportedCapability(Capability::Keyboard).into());
+    }
+    bind()
 }
 
 /// A transparent 1×1 surface covering one output (outside the bar's

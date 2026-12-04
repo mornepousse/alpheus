@@ -291,7 +291,7 @@ impl Drop for OpenLauncher {
     fn drop(&mut self) {
         // The client watch; scrims, box and pool follow as fields (viewports
         // before their surfaces, see Scrim's Drop). The keyboard is the App's
-        // (shared with the popups): launcher_close releases it.
+        // (shared with the popups, kept bound by launcher_close).
         if let Some((handle, token)) = self.client_watch.take() {
             handle.remove(token);
         }
@@ -422,7 +422,7 @@ impl App {
             last: None,
             client_watch: None,
         });
-        self.keyboard_acquire(qh);
+        self.launcher_keyboard_acquire(qh);
     }
 
     fn launcher_scrims(&mut self, qh: &QueueHandle<App>) -> Vec<Scrim> {
@@ -471,7 +471,7 @@ impl App {
         self.tools_timer_sync();
         self.processes_timer_sync();
         self.tools_reads_stop();
-        self.keyboard_release();
+        self.keyboard.device.iter().for_each(|_| log("keyboard kept")); // not released: the next open reuses its Compose table
         log(&format!("launcher closed ({})", reason.text()));
         // The catalog, the matcher's matrices, the box's pool: give the
         // freed pages back (50 open/close cycles stay within 1 MB).

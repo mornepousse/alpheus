@@ -634,6 +634,8 @@ pub(super) fn folded_eq(a: &str, b: &str) -> bool {
 /// Case- and accent-fold a character the way nucleo's `Normalization::Smart` +
 /// `CaseMatching::Smart` do once both apply (`chars::normalize` then `chars::to_lower_case`),
 /// so `é` and `e` compare equal here exactly as they do inside the matcher.
-fn fold(c: char) -> char {
-    nucleo_matcher::chars::to_lower_case(nucleo_matcher::chars::normalize(c))
+pub(super) fn fold(c: char) -> char {
+    // ASCII is what a keystroke compares: `normalize` leaves it alone and the case-folding of
+    // `to_lower_case` is a binary search in a table for every character, ASCII included.
+    if c.is_ascii() { c.to_ascii_lowercase() } else { nucleo_matcher::chars::to_lower_case(nucleo_matcher::chars::normalize(c)) }
 }

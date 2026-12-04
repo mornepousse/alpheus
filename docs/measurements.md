@@ -187,7 +187,7 @@ the tests and which from a real session. Updated with every delivery.
 | Privacy indicators, a camera opened directly | one-time cost −236…+100 KB (`everything`; one base run read 9.35 MB, a boot shift); module on at start +84…+192 KB (`+ privacy`) vs. the base just before this delivery, 3 runs each, retaken once the harness points every test daemon's `[privacy]` at empty directories (about 9.0–9.2 MB, 3 outputs); a holder shown −38…+70 KB over idle, 0…+4 KB once gone, +20 cycles +32…+64 KB (8.5–8.6 MB, 1 output) | binary 6.05 → 6.07 MiB (+24 KiB stripped); `privacy_camera_pss_and_rest`, 3 runs; 0 loop and 0 whole-daemon wake-ups in 5 s after the holder went (the 300 ms scan timer and the 0.5 s off-delay are armed only after a trigger); the scan stays on the event loop: median 4.0–4.1 ms on 120 processes × 30 descriptors (the daemon scans only its own user: 93 processes and 2,726 descriptors measured on the workstation), 14–15 ms on a synthetic 500 × 20 tree, the worst case seen |
 | Displays (output protocol), linked in but off | one-time cost +4…+168 KB (`everything` of `startup_pss_per_source`, nine pairings; no `displays` in that case) | binary 6.25 → 6.49 MiB (+244 KiB stripped); measured against the base just before this delivery, release, back to back, 3 runs each, separate target directories. `+ sound`, `+ D-Bus` and `+ resources` read about +124…+504 KB higher on the new build with no code change on those paths and `displays` absent from those cases: base-side harness spread (the base's `+ resources` read below its `bar only` in run 1), not a cost |
 | Displays, module on at start | +56…+204 KB with 1 output, −36…+36 KB with 3 | `displays_pss_at_start`, 3 runs (8.8–9.0 MB with 1 output, 9.3 MB with 3): heads and modes read at bind; bound base + 512 KB; 0 loop and 0 whole-daemon wake-ups at rest |
-| Displays, trials and hotplug | trial open −46…+8 KB over idle; 20 more trials +0 KB; 20 hotplug cycles +40…+44 KB, then **+8 KB** between cycles 21 and 41 and +0…+8 KB to 61 | `displays_pss_after_trials`, `displays_pss_after_hotplug_cycles`, 3 runs each, the daemon's own memory (PSS without the shm pools; checkpoint bound 32 KB). The pools are printed only: the bar's SCTK `RawPool` remaps on a resize (84…220 KB, also with the module off). 0 loop and 0 whole-daemon wake-ups after a trial (16 s) and after the cycles (10 s). A 64 KiB `displays.toml` raises the heap ≈ 2.8 MB once (the parse peaks ≈ 44× the file's size), re-parsed at each debounce end; a real file of a few profiles costs 20–60 KB |
+| Displays, trials and plug/unplug | trial open −46…+8 KB over idle; 20 more trials +0 KB; 20 plug and unplug cycles (no apply) +40…+44 KB, then **+8 KB** between cycles 21 and 41 and +0…+8 KB to 61 | `displays_pss_after_trials`, `displays_pss_after_plug_unplug_cycles`, 3 runs each, the daemon's own memory (PSS without the shm pools; checkpoint bound 32 KB). The pools are printed only: the bar's SCTK `RawPool` remaps on a resize (84…220 KB, also with the module off). 0 loop and 0 whole-daemon wake-ups after a trial (16 s) and after the cycles (10 s). A 64 KiB `displays.toml` raises the heap ≈ 2.8 MB once (the parse peaks ≈ 44× the file's size), re-parsed at each debounce end; a real file of a few profiles costs 20–60 KB |
 | Battery alerts, rules, timed do-not-disturb and calculator, linked in | +24…+88 KB vs. the delivery before this one | binary 6.50 → 6.59 MiB (+98 KiB stripped); measured against the base just before this delivery, release, back to back, 3 runs each, separate target directories, on the `everything` case of `startup_pss_per_source` (9,256–9,266 → 9,290–9,344 KB): code linked in |
 | 32 notification rules, four battery thresholds and `dnd_while_sharing` configured | −420…+64 KB at start | `small_features_cost_nothing_at_start`, 3 runs, 3 outputs, both bars with `notifications`, `battery` and `privacy` (8.6–8.8 MB; one base run read 9.1 MB, a boot shift: trust the −56…+64 KB of the other two): bounded at 128 KB; the rules are 32 short strings and the thresholds four numbers |
 | Timed do-not-disturb on | 0 loop wake-ups in 10 s | `at_rest_no_wakeups_with_a_timed_dnd`, 3 runs: one timer armed at the end, nothing before it (a 1 s timer reads 10 wake-ups in 10 s: the test bites) |
@@ -1106,3 +1106,240 @@ A bug of Task 20's test, found here: `crates/alpheus/tests/memory.rs` starts the
 
 The surface box's first run failed for a missing `alpheus-surface` release build on the base (the test refuses a
 stale binary): built, then three runs (8 997 / 8 975 / 8 997 KB at open). Nothing was left unrun.
+
+## CPU
+
+What a heavy gesture costs in processor time, and the longest burst of computation inside it. A
+burst is what a person sees as a stutter, a total is only a regression guard.
+
+- **What is read.** The run time (nanoseconds on a CPU) of every thread of the measured process,
+  from `/proc/<pid>/task/*/schedstat`. Run time, never wall time: a loaded machine that deschedules
+  the daemon adds nothing. A child that exits during a gesture will be read from the parent's
+  `cutime` and `cstime` (clock ticks, 10 ms); the probe has the parser, the gesture that needs it
+  (the wallpaper setter) comes later in the plan.
+- **The sampler.** A test thread (`crates/alpheus-daemon/tests/common/cpu.rs`) reads every thread
+  every millisecond (`SAMPLE_EVERY`, a test asserts it stays at most a quarter of `SPIKE`, so a
+  burst just over `SPIKE` is seen even when it straddles a read). An interval is busy when the thread's run time grew by at least half of the wall time
+  between the two reads; a burst is a run of busy intervals and its length the run time over them.
+  A burst under about 0.5 ms never fills half an interval and is not seen, far under the limit.
+  A thread that exits during the gesture keeps its run time up to its last read (at most 1 ms is
+  lost); a thread born during it counts from zero. For a process just spawned (the start) every
+  thread counts from zero, so exec and the dynamic linker are inside the total.
+- **`SPIKE`.** One 60 Hz frame (16 ms) on the X230t, divided by `X230T_FACTOR` to be read on
+  pc-simu: 5 ms with the factor 3, measured on 2026-12-03 on every gesture ("X230t factor, every
+  gesture" below; Ryzen 9 5900X against an i5-3320M). A gesture whose burst is over the line
+  fails, unless it is listed in `KNOWN_SPIKES` with the burst recorded (a ceiling of that figure
+  plus 20 %) and the owner's decision written next to it. One entry today: the Super+X panel's
+  first open.
+- **Total CPU** of a gesture is budgeted at `max(2 x median, median + 20 ms)` of three release
+  runs on pc-simu, the reason written next to the constant.
+- **Run it** (release only, headless, heavy: `nice -n 19`, alone, under the memory suite's lock on
+  pc-simu):
+
+  ```sh
+  nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1
+  ```
+
+  Each test prints one line, `cpu <gesture>: total X ms, burst Y ms, threads N`
+  (`--nocapture`). A failing test is rerun alone, three times, with `--exact`
+  (`--exact startup_theme::startup_cpu_on_three_outputs`); only a failure that repeats is a
+  regression.
+
+Measured on pc-simu, release, one row per gesture of the CPU spikes spec (a dash: not measured
+yet):
+
+| # | Gesture | Total (ms) | Burst (ms) | Date |
+|---|---|---|---|---|
+| 1 | Daemon start, 3 outputs | 8.1-8.9 | 6.3-8.6 (over `SPIKE`, in `KNOWN_SPIKES`) | 2026-12-01 |
+| 2 | Launcher: open 2,000 lines (wait 3.2-3.4 ms) | 3.3-3.7 (median 3.3) | 2.5-2.9 | 2026-12-01 |
+|   | Launcher: typing `entry-1999` | 6.8-7.5 (median 7.3) | 2.6-3.0 | 2026-12-01 |
+|   | `alpheus-launch --dmenu` client, 2,000 lines | 0.7-0.8 (median 0.7) | 0.7-0.8 | 2026-12-01 |
+|   | Launcher: `:smile` emoji typing | 6.2-6.4 (median 6.3) | 2.5-3.0 | 2026-12-01 |
+| 3 | Volume key held, daemon (wait 1.1-1.4 ms) | 4.2-4.6 (median 4.3) | 0.0-0.6 | 2026-12-01 |
+|   | Volume key held, fake `pw-dump` | 0.2 | 0.0 | 2026-12-01 |
+| 4 | Theme change, 3 outputs | 0.3-0.4 | 0.0 (none over 0.5 ms) | 2026-12-01 |
+| 5 | Output plugged (wait 6.1-6.5 ms) | 0.5-0.6 (median 0.5) | 0.0 | 2026-12-01 |
+|   | Output unplugged (wait 2.6-3.1 ms) | 0.2-0.3 (median 0.3) | 0.0 | 2026-12-01 |
+| 6 | Burst of 20 notifications (wait 1.4 ms) | 7.6-8.0 (median 7.9) | 0.9-1.2 | 2026-12-01 |
+| 7 | Quick settings panel open (wait 0.4-0.5 ms) | 1.9-2.5 (median 2.0) | 1.2-2.1 | 2026-12-01 |
+|   | Wi-Fi detail, 40 access points (wait 6.6-6.7 ms) | 4.1-4.3 (median 4.1) | 0.9-1.0 | 2026-12-01 |
+| 8 | Super+X panel open, daemon (wait 8.6-9.8 ms; fifteen runs) | 16.3-17.9 (median 17.0) | 5.0-9.7 (median 7.3 over the first twelve; a few runs over `SPIKE`, in `KNOWN_SPIKES`, recorded at 9.7) | 2026-12-01 |
+|   | The control center TUI, spawn to the first full frame, `alpheus --managed` in a pty (wait 2.9-3.1 ms; its own threads, the forked fakes not counted) | 2.3-2.4 (median 2.4) | 1.2-1.7 (median 1.5) | 2026-12-01 |
+|   | The control center TUI, one Tab walk Home to Diag, to the Diag heading plus 500 ms (wait 7.5-7.6 ms; the Home tab's first refresh after the first frame is not counted) | 6.2-6.3 (median 6.3) | 0.0 | 2026-12-01 |
+| 9 | Wallpaper change, daemon side, fake setter on an empty file that spins about 300k shell iterations before it sleeps (wait 2.4-2.5 ms; the replaced setter 60 ticks in the daemon's `cutime + cstime`) | 0.6-0.7 (median 0.6) | 0.0 | 2026-12-01 |
+|   | Wallpaper change, real setters on a 4K image | - | - | |
+| 10 | hyprlock, lock and unlock | - | - | |
+
+### X230t factor, first measure (2026-12-01)
+
+The two gestures of Lot 1, release, three runs each, the same commit (d5736cd8), run on the
+X230t (i5-3320M, its own clone, test binary built there, isolated harness) and on pc-simu (Ryzen 9
+5900X). Median, then range, in ms:
+
+| Gesture | Measure | pc-simu | X230t | Ratio |
+|---|---|---|---|---|
+| Start, 3 outputs | total | 8.6 (8.4-8.7) | 14.1 (13.9-19.5) | 1.6 |
+| Start, 3 outputs | burst | 6.5 (6.3-7.7) | 7.3 (7.2-10.1) | 1.1 |
+| Theme change | total | 0.4 (0.3-0.4) | 1.1 (0.6-1.5) | 2.8 |
+| Theme change | burst | 0.0 | 0.9 (0.0-1.1) | - |
+
+`X230T_FACTOR` = the lowest whole number at or above the median of the three ratios (1.1, 1.6,
+2.8), so 2. The theme change is under 2 ms, so its ratio is noisy; the start's burst, the figure
+that matters, is only 1.1 times slower on the X230t (it is mostly waiting and memory, not
+arithmetic). On the X230t the start's burst (7.2-10.1 ms) is under one 16 ms frame. Lot 6 measures
+every gesture before the factor is final.
+
+### X230t factor, every gesture (2026-12-03)
+
+The whole daemon suite and the control center's, release, three runs on the X230t (its own clone,
+test binary built there, isolated harness) on `08d3961a`, against pc-simu's medians after Lot 5
+(the budget table below, the Task 17 rows for the start and the Super+X panel). Burst, median then
+range, in ms; a ratio only where pc-simu's burst is not zero.
+
+| Gesture | pc-simu burst | X230t burst | Ratio | X230t total |
+|---|---|---|---|---|
+| Daemon start, 3 outputs | 3.9 | 4.8 (4.6-5.8) | 1.2 | 9.9 (9.1-10.0) |
+| Theme change, 3 outputs | 0.0 | 1.4 (0.9-1.5) | - | 1.4 (1.4-1.9) |
+| Launcher: open 2,000 lines | 2.9 | 3.9 (3.3-4.2) | 1.3 | 7.5 (7.0-7.9) |
+| Launcher: typing `entry-1999` | 2.6 | 5.0 (4.6-6.8) | 1.9 | 23.5 (22.7-24.5) |
+| `alpheus-launch --dmenu` client | 0.8 | 2.0 (1.6-2.6) | 2.5 | 2.5 (1.6-2.6) |
+| Launcher: `:smile` emoji typing | 3.0 | 12.0 (5.0-13.4) | 4.0 | 26.6 (23.1-28.6) |
+| Volume key held, daemon | 0.0 | 1.8 (1.7-1.9) | - | 16.1 (15.6-16.2) |
+| Volume key held, fake `pw-dump` | 0.0 | 0.0 | - | 0.9 (0.8-0.9) |
+| Output plugged | 0.0 | 0.6 (0.0-0.7) | - | 1.7 (1.7-1.8) |
+| Output unplugged | 0.0 | 0.0 | - | 0.9 |
+| Twenty notifications | 0.9 | 4.2 (3.0-4.7) | 4.7 | 33.3 (32.3-34.5) |
+| Quick panel open | 1.7 | 7.0 (6.5-7.4) | 4.1 | 9.5 (7.9-10.8) |
+| Wi-Fi detail, 40 access points | 1.0 | 2.9 (2.8-4.8) | 2.9 | 12.5 (12.3-13.2) |
+| Super+X panel open | 6.3 | 15.1 (5.9-17.1) | 2.4 | 34.6 (27.9-36.5) |
+| Super+X panel reopen | 5.0 | 7.4 (6.0-7.7) | 1.5 | 25.1 (24.7-29.3) |
+| Wallpaper change, fake setter | 0.6 | 1.1 (0.8-1.2) | 1.8 | 1.5 (1.2-1.7) |
+| Control center TUI, first frame | 1.7 | 3.5 (3.1-3.6) | 2.1 | 4.3 (4.2-4.4) |
+| Control center TUI, Tab walk | 0.0 | 1.9 (1.9-2.5) | - | 16.2 (15.5-17.5) |
+
+`X230T_FACTOR` = the lowest whole number at or above the median of the twelve burst ratios
+(1.2 to 4.7, median 2.2), so 3, and `SPIKE` = 16 / 3 = 5 ms. The start and the reopen scale least
+(mostly waiting and memory); the notifications, the quick panel and the emoji search most (text
+shaping and rasterizing, arithmetic the Ryzen does far faster). The one gesture that crosses a
+16 ms frame on the X230t is the Super+X panel's first open (17.1 ms in one run of three; bimodal,
+see the audit's "the first open on the X230t"), in `KNOWN_SPIKES` by the owner's decision. The
+emoji search comes nearest after it (13.4 ms). Totals: the budgets are read on pc-simu; the
+X230t's totals are about three to four times theirs (its twenty notifications, 33 ms, are over the
+28 ms pc-simu budget, as expected). Each budget's comment carries the X230t's median.
+
+pc-simu figures are from before this change (Lot 5, 2026-12-02); pc-simu was unreachable when the
+factor was set, so the rerun with the factor 3 was made on the P16 instead (below), and a rerun on
+pc-simu is still due before the budgets are read again.
+
+### The factor 3 on the P16 (2026-12-03)
+
+Both CPU suites on `a27d60d2`, release, on the P16 (i7-12850HX, 24 threads), isolated harness,
+`flock -o` of the memory lock, `nice -n 19`; another worktree's headless tests ran on the same
+machine at the same time. Six runs of the daemon suite (three with output captured, then three with
+`--nocapture`, which feed the table): five passed; one captured run failed on the Super+X reopen
+(burst 5.1 ms), which then passed three times alone with `--exact` (3.6-4.8 ms), so no
+regression by the rerun rule. The control center's suite passed six times. Burst and total from
+the three runs with output shown, median then range, in ms.
+
+| Gesture | P16 burst | P16 total |
+|---|---|---|
+| Daemon start, 3 outputs | 2.9 (2.7-2.9) | 5.0 (4.8-5.0) |
+| Theme change, 3 outputs | 0.0 | 0.3 (0.2-0.4) |
+| Launcher: open 2,000 lines | 2.3 (2.2-3.0) | 3.0 (2.8-3.1) |
+| Launcher: typing `entry-1999` | 3.8 (3.7-4.1) | 9.7 (8.4-9.8) |
+| `alpheus-launch --dmenu` client | 0.8 (0.6-0.8) | 0.9 (0.9-1.2) |
+| Launcher: `:smile` emoji typing | 2.8 (2.6-3.8) | 8.6 (6.5-8.8) |
+| Volume key held, daemon | 0.6 (0.0-0.7) | 6.4 (5.5-7.1) |
+| Volume key held, fake `pw-dump` | 0.0 | 0.4 (0.3-0.5) |
+| Output plugged | 0.0 (0.0-0.9) | 0.7 (0.7-1.7) |
+| Output unplugged | 0.0 | 0.4 (0.3-0.6) |
+| Twenty notifications | 0.9 (0.9-1.0) | 7.9 (7.2-10.0) |
+| Quick panel open | 1.5 (0.7-1.7) | 2.1 (1.8-2.2) |
+| Wi-Fi detail, 40 access points | 1.3 (0.6-1.9) | 3.8 (3.2-5.3) |
+| Super+X panel open | 3.5 (3.0-5.5) | 12.4 (11.8-13.1) |
+| Super+X panel reopen | 3.7 (2.6-4.6) | 11.6 (10.7-13.2) |
+| Wallpaper change, fake setter | 0.0 | 0.6 (0.5-0.9) |
+| Control center TUI, first frame | 0.8 (0.0-1.9) | 2.8 (2.4-3.2) |
+| Control center TUI, Tab walk | 0.0 (0.0-0.6) | 8.4 (7.7-8.6) |
+
+Every median burst is under the 5 ms line. The Super+X first open crossed it once (5.5 ms), under
+its `KNOWN_SPIKES` ceiling; the reopen is the gesture nearest the line, as on pc-simu.
+
+The memory suite on the same machine, three runs: `launcher_calc_pss_open_and_closed` and
+`launcher_prefixes_pss_open_and_closed` (open costs 1.9-2.2 MB against 1.5 MB) and
+`resources_pss_default_and_every_item` (growth 76-222 KB) failed in every run, and fail the same way
+on the branch's base `a3a15b39` built in its own target directory (2.0-2.2 MB, 80-132 KB, three
+runs alone with `--exact`): a property of this machine, not of the branch. Three other tests
+failed in one run each and passed in the other two; the remaining 108 passed in all three.
+
+### CPU budgets (2026-12-01)
+
+This table is the reference; the rows of the section above are earlier runs.
+
+Three back-to-back release runs of each suite on pc-simu (Ryzen 9 5900X, isolated harness, `nice -n
+19`, under the memory lock), the commit that adds these budgets. Median,
+then range, in ms. The budget is `max(2 x median, median + 20 ms)` of the total, rounded up to the
+ms; it catches a doubling, not noise. No gesture has a median burst over `SPIKE` except the Super+X
+panel (median 8.1 here, burst 5.0-9.7 over fifteen runs), already in `KNOWN_SPIKES`, as is the start
+(median burst 6.5, under the line but recorded because one run in the first twelve crossed it).
+That was with `SPIKE` at 8 ms. Rows marked "was" carry the Lot 5 figures (Task 17 sections
+below); since 2026-12-03 `SPIKE` is 5 ms and `KNOWN_SPIKES` holds the Super+X first open only.
+
+| Gesture | Total | Burst | Wait | Budget |
+|---|---|---|---|---|
+| Daemon start, 3 outputs | 4.9 (4.9-5.2), 2026-12-02 (was 8.5) | 3.9 (3.8-4.5) (was 6.5) | - | 25 (was 29) |
+| Theme change, 3 outputs | 0.3 (0.3-0.3) | 0.0 | - | 21 |
+| Launcher: open 2,000 lines | 3.5 (3.3-3.5) | 2.9 (2.7-3.0) | 3.2 | 24 |
+| Launcher: typing `entry-1999` | 7.2 (7.0-7.9) | 2.6 (2.5-3.1) | - | 28 |
+| `alpheus-launch --dmenu` client | 0.8 (0.8-0.8) | 0.8 | 3.3 (3.3-3.4) | 21 |
+| Launcher: `:smile` emoji typing | 6.3 (6.2-6.4) | 3.0 (2.8-3.2) | - | 27 |
+| Volume key held, daemon | 4.4 (4.2-4.6) | 0.0 (0.0-0.7) | 1.1 (1.1-1.4) | 25 |
+| Volume key held, fake `pw-dump` | 0.2 (0.2-0.2) | 0.0 | - | 21 |
+| Output plugged | 0.6 (0.5-0.6) | 0.0 | 6.3 (6.1-7.2) | 21 |
+| Output unplugged | 0.2 (0.2-0.3) | 0.0 | 2.5 (2.3-2.9) | 21 |
+| Twenty notifications | 7.6 (7.5-7.8) | 0.9 (0.7-1.0) | 1.4 (1.4-2.6) | 28 |
+| Quick panel open | 2.0 (2.0-2.1) | 1.7 (1.3-1.8) | 0.5 (0.4-0.5) | 22 |
+| Wi-Fi detail, 40 access points | 4.5 (4.4-4.6) | 1.0 (1.0-1.2) | 6.7 (6.7-6.9) | 25 |
+| Super+X panel open | 15.9 (15.6-16.4), 2026-12-02 (was 16.8) | 6.3 (6.2-6.8) (was 8.1); in `KNOWN_SPIKES` | 8.7 | 37 |
+| Super+X panel reopen (2026-12-02) | 14.2 (13.4-14.3) | 5.0 (4.5-5.4) | - | 29 |
+| Wallpaper change, fake setter | 0.6 (0.6-0.6) | 0.6 (0.0-0.6) | 2.2 (2.2-2.3) | 21 |
+| Control center TUI, first frame | 2.3 (2.3-2.4) | 1.7 (1.1-1.8) | 2.9 | 23 |
+| Control center TUI, Tab walk (to `FAILED UNITS` plus 500 ms) | 6.3 (6.2-6.3) | 0.0 | 7.5 (7.5-7.6) | 27 |
+
+Each budget was proven to bite on a scratch copy of the tree (never committed): a 15 ms spin in
+the theme reload handler fails the theme test on its burst, and 85 pieces of 0.3 ms spin with a
+1 ms sleep between (a burst under `SPIKE`, a total of 25.9 ms) fails it on its total.
+
+### Task 17, finding 1: the launcher's keyboard kept, no Compose parse on a seat without one (2026-12-02)
+
+pc-simu, release, three runs each, back to back (base b384f5cc in its own target directory, the new tests copied in), medians. Total CPU ms, burst ms.
+
+| Gesture | Base | Fix |
+|---|---|---|
+| Super+X panel open, seat without a keyboard (the harness's) | 17.4 (17.0-17.7), burst 7.6 (5.1-8.5) | 15.9 (15.6-16.4), burst 6.3 (6.2-6.8) |
+| Super+X panel reopen, a keyboard on the seat | 17.1 (17.1-17.2), burst 7.9 (7.9-9.9) | 14.2 (13.4-14.3), burst 5.0 (4.5-5.4) |
+
+Two causes. SCTK builds a keyboard's data, and parses the locale's Compose table, before it checks that the seat has a keyboard: a seat without one parsed the table at every launcher open and refused (`overlay::keyboard_with_repeat` now asks the seat first). With a keyboard, `launcher_close` released it at every close, so the table was parsed at every open; the launcher's close now keeps it bound (a popup or a capture that closes later still releases it, and a launcher panic too).
+Cost: at rest with a keyboard on the seat after one cycle, PSS 10,690-10,842 KB on base against 10,794-10,826 (medians 10,706 and 10,822, +116 KB), anonymous 1,324-1,476 KB against 1,428-1,460 (+116 KB): the parsed table, resident once a launcher has opened. A daemon whose launcher is never opened keeps nothing; a popup's close releases it again. Wake-ups at rest: `at_rest_no_wakeups_with_the_launcher_keyboard_kept`. The typing gestures bring their own virtual keyboard (`wtype`), which the seat announces and removes: their bind is not a re-open and is not changed. The `overlay.rs` seat pre-check (a seat without the keyboard capability refused before SCTK builds anything) has a unit test (`a_seat_without_a_keyboard_is_refused_before_anything_is_bound`, on a seat stand-in without Wayland) that guards the decision in `bind_if_keyboard`, not its call site: a direct `get_keyboard_with_repeat` call would still pass it; the measured CPU cannot (the budget of 37 ms against 17.4 ms on base). A regression costs about 1.5 ms of CPU per open on a seat without a keyboard (the Compose table parsed for nothing), and nothing on a seat that has one.
+
+### Task 17, finding 2: the font inventory filtered by file name (2026-12-02)
+
+pc-simu, release, three runs each, back to back against b384f5cc (its own target directory), medians. `fontdb` parsed every file of the font directory (100 files) to keep four faces; the files whose name starts with a wanted family (`DejaVuSansMono*`, `JetBrainsMonoNerdFont*`) are now the only ones parsed, and the whole directory is read when that does not find every family (a file not named after its family, a family that is not there).
+
+| Gesture | Base | Fix |
+|---|---|---|
+| Daemon start, 3 outputs | 8.4 (8.3-8.4) total, burst 7.6 (7.5-8.1) | 4.9 (4.9-5.2) total, burst 3.9 (3.8-4.5) |
+
+The start leaves `KNOWN_SPIKES` (empty now); its budget falls from 29 to 25 ms (2 x 4.9 ms or +20 ms). RAM: the inventory holds four faces' metadata, not a hundred, for the length of `from_dir`; not raised.
+
+### Task 17, finding 3: the ranker's fold without the case-folding table for ASCII (2026-12-02)
+
+pc-simu, release, three runs each, back to back against b384f5cc (its own target directory), medians, `launcher_dmenu_2000_lines_cpu`: typing `entry-1999` (ten keys, 2,000 lines) total 7.3 ms (7.0-7.5), burst 3.0 ms (2.8-3.0) on base against 6.5 ms (6.4-7.8), burst 2.6 ms (2.5-3.4): about 0.08 ms a key, inside the noise of one run (7.8 ms). The cost was not folding each entry per key but `to_lower_case`'s binary search of a table for every character, ASCII included: `fold` now lowercases ASCII directly (`normalize` leaves it alone) and takes the table only for the rest. No folded copy of the names is kept (a `String` per entry, and per command of a 20,000-command history, for the same gain). The open (3.4 ms, burst 1.5-3.2 against 3.3 ms, burst 1.5-2.6) is unchanged.
+
+### Task 17, finding 4: the hotplug cycle's unplug and the memory run's profiles (2026-12-02)
+
+A test-only change: no daemon code, so no before/after figure (the `Output unplugged` gesture already read the apply: 0.2 ms, budget unchanged). The unplug's profile moves HEADLESS-1 from (1920, 0) to (0, 0) at the end of the 500 ms debounce (a real, counted apply: `geometry.rs` normalises the layout to start at the origin). `drive::hotplug` waited for (1920, 0), true for the first 460 ms and so not a wait for the apply; the comments saying the lone profile "sends nothing" described a head already at the origin.
+
+Waiting for (0, 0) in every cycle of `displays_pss_after_plug_unplug_cycles` does not work: the unplug always brings back the set {HEADLESS-1}, which `too_many_applies` (a sliding 60 s window) stops at 3 automatic applies a minute. Run on pc-simu: cycles 1 to 3 apply, the 4th is skipped (one `displays: profile not re-applied (too many changes)` line logged), HEADLESS-1 stays at (1920, 0) and the wait never ends. `drive::hotplug` therefore ends when the head is gone. A first fix waited for the last unplug's apply only ("the run's first, within 3 a minute"), which was wrong: the `TRAY_SETTLE` sleeps after cycles 1, 21 and 41 each let the unplug's apply fire, so cycle 61's was the 4th inside the window unless the first was over 60 s old (about 9 s of margin on pc-simu; an `extra` cycle always failed).
+
+The memory run now uses `hotplug_profiles_right` (plug and unplug only: neither sends an apply, so the test no longer touches `zwlr_output_configuration_v1`; renamed `displays_pss_after_plug_unplug_cycles` on 2026-12-03, and `displays_pss_after_applied_plugs` is the test of the apply path): HEADLESS-1 at (0, 0) and the plugged head to its right (1280, 0), so the unplug leaves HEADLESS-1 where the lone profile puts it and sends no apply, whatever the number of cycles; a 1 s sleep after the last one lets the unplug's 500 ms debounce end before the rest window. `tests/cpu/displays.rs` keeps `hotplug_profiles` (the apply is what it reads). With no apply per cycle `displays_pss_after_plug_unplug_cycles` passed three times in a row on pc-simu: without the pools 9,345 / 9,345 / 9,345 KB after 21, 41 and 61 cycles (9,349 after 21 in the second run; 9,313-9,317 after 1), no growth after the 21st. With an apply per cycle (the layout before this change, 40 cycles against 20) the same test failed three times with +~100 KB "still growing", on this branch and on b384f5cc alike. That growth was a steady rise within each run, 3 out of 3, on the base too. The 179 to 823 KB spread of the font pages is across runs and does not explain it. It is not reproduced in anonymous memory by plug-side applies: the earlier reading was PSS without the pools, file pages included. The unplug-side apply (the old layout moved HEADLESS-1 back) is not covered by any test. `displays_pss_after_applied_plugs` (2026-12-03) plugs a head, moves it below the first and scales it 1.25 (one real `zwlr_output_configuration_v1` apply per cycle, the unplug applying nothing), 41 cycles, and bounds `Pss_Anon` (20 cycles <= +128 KB, the next 20 <= +32 KB): on the P16 under load, three runs, 1,064 KB after 1 cycle, 1,092-1,100 after 21 and 1,096-1,104 after 41, flat; the PSS without the pools printed beside it moved between 8,936 and 9,057 KB with no trend. An 8 KB `Box::leak` per apply made it fail (1,264 KB after 21 against 1,076 after 1). pc-simu confirms next.

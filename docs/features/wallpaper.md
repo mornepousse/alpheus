@@ -38,6 +38,24 @@ background layers: remove that line, wherever it lives. For sway that is an `out
 an `exec swaybg`; for Hyprland an `exec-once = swaybg ...` (or wbg, swww); for Mango a line of its
 autostart; for any other session, its own autostart.
 
+**Which setter.** Measured on pc-simu in a disposable sway with a 1280 x 720 output, on a
+generated 3840 x 2160 PNG (release, three runs; `cpu::outside::wallpaper_setters_compared`, which
+prints one `cpu setter` line each):
+
+| Setter | CPU from its start to two seconds later | Resident memory at rest (PSS) |
+|--------|-----------------------------------------|-------------------------------|
+| swaybg | 138 to 142 ms, one burst of up to 135 ms | 4.0 MB |
+| wbg | 110 to 114 ms, one burst of about 105 ms | 8.4 MB |
+| swww (`awww`) | 26 to 27 ms for the daemon, plus 138 to 140 ms for each `img` client | 12.0 MB |
+
+swaybg is the lightest to keep running (half of wbg's memory, a third of swww's), and setting an
+image costs a decode of about a tenth of a second for each of them, so alpheus's own wallpaper
+change (`wallpaper_change_cpu`, 0.6 ms in the daemon) is not where the cost is. If memory at rest
+matters, take swaybg; swww also keeps a daemon and runs its transition, which this table does
+not isolate. The decode is paid in one burst on the setter's own thread, and a 4K file costs
+more than one at the panel's size (not measured apart). The output here is smaller than a 4K
+panel, so a setter's resident memory on one is higher than in this table.
+
 ## What it does
 
 - A bad file (unreadable, not a regular file, not an image, too large, unsupported) is refused with

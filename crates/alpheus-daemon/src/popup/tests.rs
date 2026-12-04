@@ -1,3 +1,4 @@
+use super::held::MAX_KEYS_DOWN;
 use super::*;
 
 /// A key event as the compositor sends it: evdev `raw_code`, the layout's keysym and text.
