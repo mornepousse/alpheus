@@ -66,7 +66,7 @@ the NixOS test driver (Python, QEMU, Pillow), Home Manager options of the host's
 - **Overriding the user's own files without recursion:** the layer never redefines an option from
   its own value. hypridle gets `ExecStart = hypridle -c <rewritten copy>` (the copy is
   `replaceStrings` over `home.file.".config/hypr/hypridle.conf".text`); `shell-ctl` and
-  `restore-wallpaper` are shadowed with `lib.hiPrio` wrappers; `bar.toml` gets its `[wallpaper]`
+  `restore-wallpaper` are shadowed with `lib.hiPrio` wrappers; `launcher.toml` gets its `[wallpaper]`
   section from a Home Manager activation step after `linkGeneration` (VM-only).
 
 ## Review Focus
@@ -201,8 +201,8 @@ Run: `nice -n 19 nix build ./tests/vm#checks.x86_64-linux.session --no-write-loc
 `users.users.${user}.{password = vmTest.password; hashedPassword = null; hashedPasswordFile =
 null; initialHashedPassword = null;}`, the canary image (`runCommand` with ImageMagick:
 `magick -size 1920x1080 xc:'#12ab34' $out/canary.png`) as `wallpaperDir`, and a Home Manager
-activation entry after `linkGeneration` that replaces the `bar.toml` symlink with a copy holding
-`[wallpaper]\ndir = "<wallpaperDir>"` (replacing an existing `dir` under `[wallpaper]`). Boot
+activation entry after `linkGeneration` that replaces the `launcher.toml` symlink with a copy holding
+`[wallpaper]\ndir = "<wallpaperDir>"` (replacing the whole `[wallpaper]` section if there is one). Boot
 until it reaches the session; record the units that fail (`systemctl --failed`) in the VM-only
 report list (Task 3 prints it).
 
@@ -225,7 +225,7 @@ activation entry → `canary_fraction … > 0.9` fails with "step 'session up' f
   each entry `{ change: str; status: "already there" | "added by the VM layer" | "absent" }` for:
   `security.pam.services.alpheus-lock`; `alpheus-lock` on the PATH; `shell-ctl lock`; hypridle
   `lock_cmd = shell-ctl lock`; `alpheus-polkit` installed and enabled; polkit-gnome user service
-  removed; `swaybg`/`restore-wallpaper` not started; `[wallpaper] dir` in `bar.toml` (owner's
+  removed; `swaybg`/`restore-wallpaper` not started; `[wallpaper] dir` in `launcher.toml` (owner's
   decision, 2026-12-04: without it there is no background once swaybg goes). When the host's
   `restore-wallpaper` runs `matugen`, the report adds a warning line: "restore-wallpaper also
   generated the theme colours; without it the static fallback colours apply" (owner's decision:
@@ -239,8 +239,9 @@ activation entry → `canary_fraction … > 0.9` fails with "step 'session up' f
 inside the test, no owner data): a stub with `security.pam.services.alpheus-lock = { }` reports
 that entry "already there"; a stub without it reports "added by the VM layer"; a stub with no
 `shell-ctl` reports "absent" for `shell-ctl lock`. Scenario steps `one polkit agent` (exactly one
-of `polkit-gnome-authentication-agent-1`, `alpheus-polkit` running for `USER`, and polkitd's
-journal shows one more "Registered Authentication Agent" than "Unregistered"; else fail with
+of `polkit-gnome-authentication-agent-1`, `alpheus-polkit` running for `USER`, and, when
+polkitd logs its registrations (it does not at its default level, so there is no "Registered" line
+to require), they balance to one; else fail with
 "two polkit agents: the configuration must drop one") and `one wallpaper` (no `swaybg`, `wbg`,
 `swww-daemon` process).
 
