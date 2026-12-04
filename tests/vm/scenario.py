@@ -161,3 +161,33 @@ with step("fail closed"):
     machine.wait_until_tty_matches(str(tty), "login:", timeout=TIMEOUTS["unlock"])
     machine.send_key(f"ctrl-alt-f{vt}")
     machine.succeed(f"rm -f {home}/recover {home}/recover.log {home}/recover.status")
+
+with step("polkit"):
+    assert is_unlocked(), "the session is not unlocked before pkexec"
+    assert not prompt_alive(), "a polkit prompt is left over"
+
+    # Right password: the prompt appears and pkexec succeeds.
+    out = start_pkexec()
+    _wait(prompt_visible, TIMEOUTS["pkexec"], "the polkit prompt does not appear")
+    enter_password(PASSWORD)
+    _wait(lambda: pkexec_status(out) is not None, TIMEOUTS["pkexec"], "pkexec does not finish after the right password")
+    status = pkexec_status(out)
+    assert status == "rc=0", f"pkexec failed with the right password ({status})"
+    _wait(lambda: not prompt_alive(), 10, "the polkit prompt stays after the right password")
+
+    # Wrong password: the prompt may ask again (three tries), then Escape; pkexec must fail cleanly.
+    out = start_pkexec()
+    _wait(prompt_visible, TIMEOUTS["pkexec"], "the polkit prompt does not appear for the wrong password")
+    for _ in range(3):
+        enter_password(WRONG_PASSWORD)
+        machine.sleep(3)
+        if pkexec_status(out) is not None or not prompt_alive():
+            break
+        assert prompt_visible(), "the polkit prompt vanished without an answer"
+    if pkexec_status(out) is None:
+        machine.send_key("esc")
+    _wait(lambda: pkexec_status(out) is not None, TIMEOUTS["pkexec"], "pkexec does not finish after the wrong password")
+    status = pkexec_status(out)
+    assert status not in (None, "rc=0"), f"pkexec succeeded with a wrong password ({status})"
+    _wait(lambda: not prompt_alive(), 10, "the polkit prompt stays after a wrong password")
+    assert "ok" in in_session("echo ok"), "the session is not usable after the failed pkexec"

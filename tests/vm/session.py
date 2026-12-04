@@ -191,3 +191,30 @@ def tty_login(vt: int):
     type_text(PASSWORD)
     machine.send_key("ret")
     machine.wait_until_succeeds(f"pgrep -u {USER} -t tty{vt}", timeout=TIMEOUTS["login"])
+
+
+# The middle of the screen, where the polkit card is drawn over the dimmed canary.
+CENTRE = (0.4, 0.4, 0.6, 0.6)
+
+
+def prompt_alive() -> bool:
+    return machine.execute(f"pgrep -u {USER} -f '[a]lpheus-polkit-prompt'")[0] == 0
+
+
+def prompt_visible() -> bool:
+    return prompt_alive() and fraction(CENTRE) < 0.01
+
+
+def start_pkexec() -> str:
+    """Run `pkexec true` in the session, in the background; its status lands in the returned file."""
+    home = machine.succeed(f"getent passwd {USER} | cut -d: -f6").strip()
+    out = f"{home}/pkexec.out"
+    machine.succeed(f"rm -f {out}")
+    in_session(f"pkexec true; echo rc=$? > {shlex.quote(out)}", background=True)
+    return out
+
+
+def pkexec_status(out: str) -> str | None:
+    """The `rc=N` line once pkexec has finished, else None."""
+    code, text = machine.execute(f"cat {out}")
+    return text.strip() if code == 0 and text.strip() else None
