@@ -20,7 +20,13 @@ Design: `docs/superpowers/specs/2026-12-04-session-vm-test-design.md`.
 10. the lock fails closed, and a TTY recovers it;
 11. polkit: the right password, then a wrong one (Task 7, in progress).
 
-<!-- TODO(Task 8): list here the steps Task 8 moves to the manual checklist below, if any. -->
+Two steps are not automated and are on the manual checklist below, because the VM cannot run them:
+
+- hotplug while locked: a `virtio-vga` head is enabled only by a display front end (no QEMU monitor
+  command does it), and forcing the connector on from the guest (`status` in sysfs) sends no hotplug
+  uevent, so the compositor never sees the head;
+- suspend while locked: after `system_wakeup` the guest's root shell never answers again, the
+  `user.slice` thaw times out and the screen stays black, so nothing can be checked.
 
 ## Commands
 
@@ -92,4 +98,8 @@ Every scenario step by hand, then what a script cannot judge:
 - [ ] kill the locker: the screen stays closed; a TTY (`Ctrl+Alt+F2`) recovers it;
 - [ ] polkit: the right password accepts, a wrong one shows the error and asks again;
 - [ ] the look: the bar, the prompt card and the lock screen read well, margins equal on every side;
-- [ ] (Task 8 placeholder) steps moved here from the automated test, if any.
+- [ ] hotplug while locked: plug a second monitor while locked; it shows the lock, never the desktop,
+  and the right password unlocks both;
+- [ ] suspend while locked (`systemctl suspend`, wake it): the lock is on screen, takes keys, and the
+  right password unlocks; also suspend unlocked and check the lock is up on resume (the host's
+  hypridle has no `inhibit_sleep`, so `before_sleep_cmd = loginctl lock-session` races the sleep).
