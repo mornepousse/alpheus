@@ -8,17 +8,17 @@ Design: `docs/superpowers/specs/2026-12-04-session-vm-test-design.md`.
 
 ## What it proves
 
-1. the session comes up (the compositor, the bar, the shell);
-2. one polkit agent runs, not two;
-3. one wallpaper surface is drawn;
+1. `session up`: the compositor, the bar, the shell come up;
+2. `one polkit agent`: one polkit agent runs, not two;
+3. `one wallpaper`: one wallpaper surface is drawn;
 4. the target changes report is printed first (what the host configuration would change, below);
-5. lock through `shell-ctl lock`;
-6. lock through `loginctl lock-session`;
-7. the keyboard layout, typed into the lock;
-8. twenty wrong passwords do not unlock it;
-9. caps lock is shown;
-10. the lock fails closed, and a TTY recovers it;
-11. polkit: the right password, then a wrong one (Task 7, in progress).
+5. `lock via shell-ctl`;
+6. `lock via loginctl`;
+7. `layout`: the keyboard layout, typed into the lock;
+8. `twenty failures`: twenty wrong passwords do not unlock it;
+9. `caps lock`: caps lock makes the right password a wrong one;
+10. `fail closed`: the screen stays closed when the locker dies, and a TTY recovers it;
+11. `polkit`: the right password, then a wrong one.
 
 Two steps are not automated and are on the manual checklist below, because the VM cannot run them:
 
@@ -74,9 +74,13 @@ The report prints two lists:
 
 - **target changes**: what the VM layer changes that would also be right on the real machine (for
   example a unit the session needs). The owner applies these to the host by hand: they are notes, never
-  edits;
-- **VM only**: what exists only to make the machine boot as a guest (agenix secrets off, a canary
-  wallpaper, a known password, QEMU outputs). It is kept in `layer/vm-only.nix`.
+  edits. Each line carries a status: *already there* (the host has it), *added by the VM layer* (the
+  host lacks it and the layer supplies it: copy it), *not applied by the layer* (the host has the
+  piece but the layer could not change it: do it by hand), *absent* (the host has no such piece, so
+  nothing to change);
+- **VM only**: what exists only to make the machine boot as a guest (the VM's own disk, memory and
+  GPU, no WireGuard or secrets, a known password, copied dotfiles, a canary wallpaper). The report
+  prints the full list; it is kept in `layer/vm-only.nix` and `report.nix`.
 
 ## Facts to keep in mind
 
@@ -95,11 +99,15 @@ Every scenario step by hand, then what a script cannot judge:
 - [ ] the layout: type the password with the host's layout;
 - [ ] twenty wrong passwords: still locked, no slowdown that looks stuck;
 - [ ] caps lock shown in the lock, and gone once off;
-- [ ] kill the locker: the screen stays closed; a TTY (`Ctrl+Alt+F2`) recovers it;
+- [ ] kill the locker (from a VT, `Ctrl+Alt+F2`, run `kill -9 $(pidof alpheus-lock)`): the screen stays
+  closed; from the VT, start `alpheus-lock` again with the session's `WAYLAND_DISPLAY` to recover;
 - [ ] polkit: the right password accepts, a wrong one shows the error and asks again;
 - [ ] the look: the bar, the prompt card and the lock screen read well, margins equal on every side;
-- [ ] hotplug while locked: plug a second monitor while locked; it shows the lock, never the desktop,
-  and the right password unlocks both;
-- [ ] suspend while locked (`systemctl suspend`, wake it): the lock is on screen, takes keys, and the
-  right password unlocks; also suspend unlocked and check the lock is up on resume (the host's
-  hypridle has no `inhibit_sleep`, so `before_sleep_cmd = loginctl lock-session` races the sleep).
+- On the real machine (x230t), because the VM cannot run them:
+  - [ ] hotplug while locked: plug a second monitor while locked; it shows the lock, never the
+    desktop, and the right password unlocks both;
+  - [ ] suspend while locked: lock, `systemctl suspend`, wake with the lid or power key; the lock is
+    on screen first, takes keys, and the right password unlocks;
+  - [ ] suspend unlocked: `systemctl suspend`, wake; the lock is already up and no desktop frame shows
+    on resume (the host's hypridle has no `inhibit_sleep`, so
+    `before_sleep_cmd = loginctl lock-session` races the sleep).

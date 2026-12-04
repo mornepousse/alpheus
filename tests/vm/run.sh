@@ -78,5 +78,6 @@ if [ -z "$on" ]; then
 else
   ssh "$on" tar -C "$result" -cf - . | tar -C "$out" -xf -
 fi
+chmod -R u+w "$out"
 echo "screenshots and reports: $out"
 if [ -f "$out/target-changes.txt" ]; then cat "$out/target-changes.txt"; fi

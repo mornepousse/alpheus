@@ -347,8 +347,9 @@ polkit agent` fails with its message. Revert.
 - [ ] **Step 2: Run, see it fail.** If `pkexec` from the user manager finds no agent (no session
   subject), switch to spawning through the compositor and say so in the commit body.
 - [ ] **Step 3: Complete the step.**
-- [ ] **Step 4: Run, pass; mutation:** disable `alpheus-polkit` in `target.nix` → `one polkit agent`
-  or `polkit` fails with its message. Revert.
+- [ ] **Step 4: Run, pass; mutations:** mask `alpheus-polkit`
+  (`systemd.user.services.alpheus-polkit.enable = false` in `target.nix`) → `one polkit agent`
+  fails; for `polkit`, type the wrong password in the right phase → it fails. Revert.
 - [ ] **Step 5: Commit** — `test(vm): pkexec through the polkit agent`
 
 ### Task 8: the optional steps, kept or moved
