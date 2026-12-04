@@ -97,7 +97,6 @@ fn wallpaper_set(name: &str, what: &str, file: &str, image: &[u8], total_max: Du
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
     std::thread::sleep(Duration::from_secs(3));
-    let loop_name = std::fs::read_to_string(format!("/proc/{}/comm", d.pid())).expect("the daemon's own comm").trim_end().to_string();
 
     let sampler = common::cpu::Sampler::start(d.pid());
     let t0 = Instant::now();
@@ -110,15 +109,16 @@ fn wallpaper_set(name: &str, what: &str, file: &str, image: &[u8], total_max: Du
     for t in &by {
         eprintln!("cpu {what}: thread {:?}: cpu {:.1} ms, burst {:.1} ms", t.name, t.cpu.as_secs_f64() * 1e3, t.burst.as_secs_f64() * 1e3);
     }
-    check_wallpaper(what, &g, &by, &loop_name, total_max);
+    check_wallpaper(what, &g, &by, total_max);
 }
 
 /// The wallpaper gesture's limits: the loop thread (and every thread but the decode one) under
 /// `SPIKE`, the decode burst on `alpheus-wallpap` and nowhere else, the total under its budget.
-fn check_wallpaper(what: &str, g: &Gesture, by: &[common::cpu::ThreadCost], loop_name: &str, total_max: Duration) {
+fn check_wallpaper(what: &str, g: &Gesture, by: &[common::cpu::ThreadCost], total_max: Duration) {
+    use common::cpu::LOOP;
     const DECODE: &str = "alpheus-wallpap";
     let decode = by.iter().find(|t| t.name == DECODE).map(|t| t.burst);
-    let loop_burst = by.iter().find(|t| t.name == loop_name).map(|t| t.burst);
+    let loop_burst = by.iter().find(|t| t.name == LOOP).map(|t| t.burst);
     let mut over = Vec::new();
     match (decode, loop_burst) {
         (Some(d), Some(l)) => {
@@ -129,9 +129,9 @@ fn check_wallpaper(what: &str, g: &Gesture, by: &[common::cpu::ThreadCost], loop
                 over.push(format!("{what}: the loop thread burst {l:?}, over {SPIKE:?}"));
             }
         }
-        _ => over.push(format!("{what}: no {DECODE} or no {loop_name} thread sampled: {by:?}")),
+        _ => over.push(format!("{what}: no {DECODE} or no {LOOP} sampled: {by:?}")),
     }
-    for t in by.iter().filter(|t| t.name != DECODE && t.name != loop_name && t.burst > SPIKE) {
+    for t in by.iter().filter(|t| t.name != DECODE && t.name != LOOP && t.burst > SPIKE) {
         over.push(format!("{what}: thread {:?} burst {:?}, over {SPIKE:?}", t.name, t.burst));
     }
     if g.cpu > total_max {

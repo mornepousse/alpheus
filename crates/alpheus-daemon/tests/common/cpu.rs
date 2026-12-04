@@ -50,14 +50,6 @@ fn threads_runtime_under(proc_root: &Path, pid: u32) -> Vec<(u32, u64)> {
         .collect()
 }
 
-/// `cutime + cstime` (fields 16 and 17) of a `/proc/<pid>/stat` line, in clock ticks: the CPU of
-/// the children already waited for.
-pub fn children_ticks(stat: &str) -> u64 {
-    let Some((_, rest)) = stat.rsplit_once(')') else { return 0 };
-    // After the command: the state is field 3, so fields 16 and 17 are the 14th and 15th words.
-    rest.split_whitespace().skip(13).take(2).filter_map(|v| v.parse::<u64>().ok()).sum()
-}
-
 /// The longest burst of one thread. `samples`: (elapsed, cumulative run time ns). An interval is
 /// busy when the run time grew by at least half the wall time between its two samples; a burst is
 /// a maximal run of busy intervals, its length the run time accumulated over them.
@@ -99,7 +91,7 @@ pub struct Sampler {
 /// Per thread: (elapsed, cumulative run time ns) samples.
 pub type Series = HashMap<u32, Vec<(Duration, u64)>>;
 
-/// Per thread: its `comm` (name, 15 characters at most), read the first time the sampler saw it.
+/// Per thread: its `comm` (name, 15 characters at most).
 pub type Names = HashMap<u32, String>;
 
 impl Sampler {
@@ -131,9 +123,9 @@ impl Sampler {
                 let at = t0.elapsed();
                 for (tid, ns) in threads_runtime_under(Path::new("/proc"), pid) {
                     series.entry(tid).or_default().push((at, ns));
-                    if let std::collections::hash_map::Entry::Vacant(v) = names.entry(tid) {
+                    if needs_name(tid, pid, &names) {
                         let comm = std::fs::read_to_string(format!("/proc/{pid}/task/{tid}/comm")).unwrap_or_default();
-                        v.insert(comm.trim_end().to_string());
+                        names.insert(tid, comm.trim_end().to_string());
                     }
                 }
                 if done {
@@ -153,7 +145,8 @@ impl Sampler {
     /// `stop`, and what each thread name cost (the burst of one `alpheus-wallpap` thread, apart from the loop's).
     pub fn stop_by_thread(self) -> (Gesture, Vec<ThreadCost>) {
         self.stop.store(true, Ordering::Relaxed);
-        let (series, names) = self.handle.join().expect("the sampler thread");
+        let (series, mut names) = self.handle.join().expect("the sampler thread");
+        names.insert(self.pid, LOOP.to_string());
         let g = gesture_of(&series, self.base_zero);
         let by_name = threads_of(&series, &names, self.base_zero);
         perf_gate(self.pid, "after");
@@ -205,6 +198,21 @@ pub fn gesture_of(series: &Series, base_zero: bool) -> Gesture {
     let burst = series.values().map(|s| longest_burst(s)).max().unwrap_or_default();
     Gesture { cpu: Duration::from_nanos(cpu_ns), burst, threads: series.len() }
 }
+
+/// Whether the sampler reads `tid`'s comm again: never read, or a thread other than the main one
+/// (`tid` == `pid`) still carrying the main thread's name. A thread started through
+/// `Builder::name` has its parent's comm until it renames itself after the clone, so a sample in
+/// that gap must not settle its name.
+pub fn needs_name(tid: u32, pid: u32, names: &Names) -> bool {
+    match names.get(&tid) {
+        None => true,
+        Some(name) => tid != pid && names.get(&pid) == Some(name),
+    }
+}
+
+/// The name `stop_by_thread` gives the process's main thread (`tid == pid`, the event loop): the
+/// other threads that inherited its comm are told apart from it.
+pub const LOOP: &str = "loop thread";
 
 /// What the threads of one name cost over a gesture.
 #[derive(Debug, Clone, PartialEq, Eq)]
