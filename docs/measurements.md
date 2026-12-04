@@ -1167,7 +1167,7 @@ yet):
 |   | The control center TUI, spawn to the first full frame, `alpheus --managed` in a pty (wait 2.9-3.1 ms; its own threads, the forked fakes not counted) | 2.3-2.4 (median 2.4) | 1.2-1.7 (median 1.5) | 2026-12-01 |
 |   | The control center TUI, one Tab walk Home to Diag, to the Diag heading plus 500 ms (wait 7.5-7.6 ms; the Home tab's first refresh after the first frame is not counted) | 6.2-6.3 (median 6.3) | 0.0 | 2026-12-01 |
 | 9 | Wallpaper change, daemon side, fake setter on an empty file that spins about 300k shell iterations before it sleeps (wait 2.4-2.5 ms; the replaced setter 60 ticks in the daemon's `cutime + cstime`) | 0.6-0.7 (median 0.6) | 0.0 | 2026-12-01 |
-|   | Wallpaper change, real setters on a 4K image | - | - | |
+|   | Wallpaper set, drawn by the daemon, 4K PNG / 4K JPEG on 1920 x 1080 (wait 65.5-68.2 / 32.2-36.4 ms; the loop thread's burst 3.0-3.6 / 3.2-3.3 ms, the decode burst on `alpheus-wallpap`) | 63.8-65.5 (median 65.2) / 38.1-43.4 (median 39.6) | 58.4-60.5 / 14.5-27.7 (on the decode thread; the loop thread's own is under `SPIKE`) | 2026-12-04 |
 | 10 | hyprlock, lock and unlock | - | - | |
 
 ### X230t factor, first measure (2026-12-01)
@@ -1302,7 +1302,8 @@ below); since 2026-12-03 `SPIKE` is 5 ms and `KNOWN_SPIKES` holds the Super+X fi
 | Wi-Fi detail, 40 access points | 4.5 (4.4-4.6) | 1.0 (1.0-1.2) | 6.7 (6.7-6.9) | 25 |
 | Super+X panel open | 15.9 (15.6-16.4), 2026-12-02 (was 16.8) | 6.3 (6.2-6.8) (was 8.1); in `KNOWN_SPIKES` | 8.7 | 37 |
 | Super+X panel reopen (2026-12-02) | 14.2 (13.4-14.3) | 5.0 (4.5-5.4) | - | 29 |
-| Wallpaper change, fake setter | 0.6 (0.6-0.6) | 0.6 (0.0-0.6) | 2.2 (2.2-2.3) | 21 |
+| Wallpaper set 4K PNG, drawn (2026-12-04; replaces the fake setter row, 0.6 ms) | 65.2 (63.8-65.5) | 58.6 (58.4-60.5) on `alpheus-wallpap`, loop thread 3.5 (3.0-3.6) | 67.4 (65.5-68.2) | 131 |
+| Wallpaper set 4K JPEG, drawn (2026-12-04) | 39.6 (38.1-43.4) | 19.0 (14.5-27.7) on `alpheus-wallpap`, loop thread 3.2 (3.2-3.3) | 32.8 (32.2-36.4) | 80 |
 | Control center TUI, first frame | 2.3 (2.3-2.4) | 1.7 (1.1-1.8) | 2.9 | 23 |
 | Control center TUI, Tab walk (to `FAILED UNITS` plus 500 ms) | 6.3 (6.2-6.3) | 0.0 | 7.5 (7.5-7.6) | 27 |
 

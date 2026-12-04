@@ -49,8 +49,7 @@ prints one `cpu setter` line each):
 | swww (`awww`) | 26 to 27 ms for the daemon, plus 138 to 140 ms for each `img` client | 12.0 MB |
 
 swaybg is the lightest to keep running (half of wbg's memory, a third of swww's), and setting an
-image costs a decode of about a tenth of a second for each of them, so alpheus's own wallpaper
-change (`wallpaper_change_cpu`, 0.6 ms in the daemon) is not where the cost is. If memory at rest
+image costs a decode of about a tenth of a second for each of them. If memory at rest
 matters, take swaybg; swww also keeps a daemon and runs its transition, which this table does
 not isolate. The decode is paid in one burst on the setter's own thread, and a 4K file costs
 more than one at the panel's size (not measured apart). The output here is smaller than a 4K
@@ -138,10 +137,15 @@ panel, so a setter's resident memory on one is higher than in this table.
 - The Tools menu: `the_wallpaper_entry_is_absent_without_a_dir`,
   `the_folder_is_read_only_when_its_level_opens`, `a_folder_job_lists_names_like_a_choices_cmd`,
   `a_folder_cut_at_the_cap_says_so_in_a_fixed_note`, `a_wallpaper_name_is_never_in_the_flat_search`, `a_wallpaper_choice_is_recorded_without_its_name`.
+- CPU (release, `tests/cpu/tools.rs`): `wallpaper_set_4k_png` and `wallpaper_set_4k_jpeg` (the loop
+  thread and every thread but `alpheus-wallpap` under `SPIKE`, the decode burst on `alpheus-wallpap`,
+  a total budget); `outside.rs` keeps swaybg on the same images as the reference.
 - Memory (release, `tests/memory/wallpaper.rs`): `anonymous_at_rest_with_a_wallpaper` (a 4K PNG
   drawn on 1920 x 1080: at most +512 KB anonymous over the same session without `[wallpaper]`),
   `twenty_sets_do_not_grow`, `peak_while_setting_one_output`, `peak_while_setting_two_sizes`,
-  `peak_while_setting_a_progressive_jpeg`, `anonymous_at_rest_after_jpeg_sets`; and
+  `peak_while_setting_a_progressive_jpeg`, `anonymous_at_rest_after_jpeg_sets`,
+  `anonymous_at_rest_after_progressive_sets_against_png_sets` (+168 / +60 / +40 KB over ten PNG sets,
+  bound 512 KB); and
   `small_features_cost_nothing_at_start` (an idle `[wallpaper]` on an empty folder, anonymous
   memory within 128 KB of none), `at_rest_no_wakeups_with_a_wallpaper_drawn`,
   `wallpaper_replaced_50_times_no_growth`, `tools_wallpaper_2000_files`, `startup_pss_per_source`
@@ -164,6 +168,23 @@ and the P16 (the last lot of the plan).
 - Twenty sets in a row, alternating a 4K PNG and a 4K JPEG: +80 / +80 / +80 KB after the twentieth
   over the reading after one of each (bound 128 KB), flat from the tenth on. Fifty `--wallpaper
   next` on small PNGs: +48 / +44 / +32 KB, no thread left.
+- CPU to set a 4K image on a 1920 x 1080 output (release, pc-simu, 3 runs, `cpu::tools::wallpaper_set_4k_png`
+  and `wallpaper_set_4k_jpeg`; the daemon's threads from `--wallpaper next` to 0.5 s after
+  `wallpaper: applied`):
+
+  | Image | Total | Decode thread (`alpheus-wallpap`) | Its burst | Loop thread burst | Budget |
+  |---|---|---|---|---|---|
+  | 4K PNG | 65.2 ms (63.8 to 65.5) | 61.2 ms (60.0 to 61.2) | 58.6 ms (58.4 to 60.5) | 3.5 ms (3.0 to 3.6) | 131 ms |
+  | 4K JPEG (half scale) | 39.6 ms (38.1 to 43.4) | 28.0 ms (26.8 to 30.2) | 19.0 ms (14.5 to 27.7) | 3.2 ms (3.2 to 3.3) | 80 ms |
+
+  The decode is a burst of its own, on the short-lived thread; the loop thread only starts it and
+  commits the frame (3 to 4 ms, under `SPIKE`, 5 ms), which the gesture asserts, as it asserts that
+  no other thread has a burst over `SPIKE` and that the decode burst did land on `alpheus-wallpap`
+  (the JPEG's worker threads, `worker thread f`, add 7.5 to 10 ms of CPU in bursts under 1.5 ms).
+  swaybg on the same two images and output (`cpu::outside::wallpaper_swaybg_on_the_drawn_images`,
+  its CPU from the spawn to two seconds later, no budget): 68.5 / 66.9 / 69.3 ms for the PNG and
+  45.9 / 47.9 / 45.0 ms for the JPEG, in one burst of 43 to 68 ms; the drawn wallpaper costs about
+  3 ms less for the PNG and 7 ms less for the JPEG on this machine.
 - The peak while setting, on the short-lived thread only. Growth of the daemon's peak resident
   size over its size at rest, less the largest shm frame (one `w * h * 4`, which the compositor
   needs for any client; one pool is mapped at a time, each is dropped right after its commit), 3

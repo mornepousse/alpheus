@@ -43,7 +43,7 @@
 - [x] Lot 1 : the pure core (decode, scheduler, colour key) — Tasks 1-3
 - [x] Lot 2 : drawing in the daemon, the setter gone — Tasks 4-7
 - [x] Lot 3 : the suites and the docs — Tasks 8-10
-- [ ] Lot 4 : CPU and the keep-or-drop measurement — Tasks 11-12
+- [x] Lot 4 : CPU and the keep-or-drop measurement — Tasks 11-12
 
 ---
 
@@ -282,18 +282,18 @@
 
 **Precondition:** the CPU suite (`tests/cpu/`) lives on `feat/cpu-spikes`, not yet on `main`. This lot starts only once the owner has merged it and this branch is rebased on `main` (his call); until then it waits.
 
-**State on 2026-12-04:** Task 12's comparison is committed (3bae8ca9, X230t and P16, measured by hand without the CPU suite). The owner's verdict: **keep** the feature, although a 4K JPEG on the X230t costs 23 ms more CPU than swaybg (110 against 87 ms); the PNG costs less and the stack is 3.1 to 3.6 MB of PSS lower. Still to do once `feat/cpu-spikes` is merged and this branch rebased (owner's choice: wait, no rebase on the unmerged branch): Task 11 whole, and from Task 12 the loop thread under `SPIKE` and the anonymous memory at rest after progressive JPEG sets against after PNG sets.
+**State on 2026-12-04:** done. Task 12's comparison is committed (3bae8ca9, X230t and P16, measured by hand without the CPU suite). The owner's verdict: **keep** the feature, although a 4K JPEG on the X230t costs 23 ms more CPU than swaybg (110 against 87 ms); the PNG costs less and the stack is 3.1 to 3.6 MB of PSS lower. After `feat/cpu-spikes` was merged into this branch (b6f3955d): Task 11 whole (the sampler reports each thread name's burst, `wallpaper_set_4k_png` / `wallpaper_set_4k_jpeg` with budgets 131 / 80 ms, loop thread 3.0 to 3.6 ms under `SPIKE`, decode burst 58 ms (PNG) and 14 to 28 ms (JPEG) on `alpheus-wallpap`, swaybg on the same images 68 / 46 ms; the generators moved to `tests/common/images.rs`; the fake-setter helpers deleted), and from Task 12 the loop thread under `SPIKE` and `anonymous_at_rest_after_progressive_sets_against_png_sets` (+40 to +168 KB over ten PNG sets, bound 512 KB). Figures in `docs/features/wallpaper.md` and `docs/measurements.md`. Step 3 of Task 12 (the note for the owner's own configuration, the merge) stays his.
 
 ### Task 11: CPU tests
 
 **Files:**
 - Modify: `crates/alpheus-daemon/tests/cpu/tools.rs` (the setter gesture becomes the drawn one), `crates/alpheus-daemon/tests/cpu/outside.rs` (swaybg kept as the comparison)
 
-- [ ] **Step 1:** gestures `wallpaper_set_4k_png` and `wallpaper_set_4k_jpeg` on a 1920 x 1080 output: the burst on `alpheus-wallpaper` only, the loop thread under `SPIKE`; `outside.rs` keeps swaybg on the same images back to back.
-- [ ] **Step 2:** run per `docs/cpu` (three runs); commit `test(cpu): setting a 4K wallpaper drawn by the daemon`.
+- [x] **Step 1:** gestures `wallpaper_set_4k_png` and `wallpaper_set_4k_jpeg` on a 1920 x 1080 output: the burst on `alpheus-wallpaper` only, the loop thread under `SPIKE`; `outside.rs` keeps swaybg on the same images back to back.
+- [x] **Step 2:** run per `docs/cpu` (three runs); commit `test(cpu): setting a 4K wallpaper drawn by the daemon`.
 
 ### Task 12: keep or drop
 
-- [ ] **Step 1:** on pc-simu (an agent dedicated to it, with a budget; check the lock and leftovers first, `flock -o`, follow it at 30 min), back to back against `main` in its own target directory: PSS of the daemon with the wallpaper vs. the daemon without it plus swaybg (≥ 2 MB lower to keep), CPU to set a 4K JPEG and PNG on 1080p (not above swaybg's), the loop thread never over `SPIKE`, anonymous memory at rest after JPEG sets (progressive included) against after PNG sets. Once on the X230t with binaries built on pc-simu.
-- [ ] **Step 2:** the figures in `docs/measurements.md` and `docs/features/wallpaper.md`; commit `docs(measurements): the drawn wallpaper against swaybg`.
+- [x] **Step 1:** on pc-simu (an agent dedicated to it, with a budget; check the lock and leftovers first, `flock -o`, follow it at 30 min), back to back against `main` in its own target directory: PSS of the daemon with the wallpaper vs. the daemon without it plus swaybg (≥ 2 MB lower to keep), CPU to set a 4K JPEG and PNG on 1080p (not above swaybg's), the loop thread never over `SPIKE`, anonymous memory at rest after JPEG sets (progressive included) against after PNG sets. Once on the X230t with binaries built on pc-simu.
+- [x] **Step 2:** the figures in `docs/measurements.md` and `docs/features/wallpaper.md`; commit `docs(measurements): the drawn wallpaper against swaybg`.
 - [ ] **Step 3:** the verdict to the owner with the figures, and the note for his own configuration: remove the `swaybg` (or `[wallpaper] set`) line from his session and `launcher.toml`, add `color` if wanted. Merge only on his go.
