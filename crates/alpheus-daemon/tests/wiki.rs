@@ -78,3 +78,100 @@ fn an_unknown_second_extension_is_refused() {
     assert!(warnings_of("displays", Path::new("x")).is_err());
     assert!(warnings_of("toml", Path::new("x")).is_err());
 }
+
+/// The Markdown pages of `docs/wiki/`, sorted by file name.
+fn pages() -> Vec<(String, String)> {
+    let mut list = Vec::new();
+    for entry in std::fs::read_dir(wiki_dir()).unwrap() {
+        let entry = entry.unwrap();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.ends_with(".md") {
+            list.push((name, std::fs::read_to_string(entry.path()).unwrap()));
+        }
+    }
+    list.sort();
+    list
+}
+
+/// The info string of every fence opener of `text` (the text after the three backticks, as
+/// written), outside any open fence. A fence closes on a line that is exactly three backticks.
+fn fence_openers(text: &str) -> Vec<&str> {
+    let mut tags = Vec::new();
+    let mut open = false;
+    for line in text.lines() {
+        if open {
+            open = line != "```";
+        } else if let Some(tag) = line.strip_prefix("```") {
+            tags.push(tag);
+            open = true;
+        }
+    }
+    tags
+}
+
+/// The contents of the fences opened by a line that is exactly "```toml", each ending in a newline.
+fn toml_blocks(text: &str) -> Vec<String> {
+    let mut blocks = Vec::new();
+    let mut current: Option<String> = None;
+    let mut other = false;
+    for line in text.lines() {
+        if let Some(block) = current.as_mut() {
+            if line == "```" {
+                blocks.push(current.take().unwrap());
+            } else {
+                block.push_str(line);
+                block.push('\n');
+            }
+        } else if other {
+            other = line != "```";
+        } else if line == "```toml" {
+            current = Some(String::new());
+        } else if line.starts_with("```") {
+            other = true;
+        }
+    }
+    blocks
+}
+
+#[test]
+fn every_toml_block_is_an_example_and_every_example_is_shown() {
+    let files: Vec<(String, String)> =
+        examples().into_iter().map(|(name, text)| (name, format!("{}\n", text.trim_end_matches('\n')))).collect();
+    let mut shown = vec![false; files.len()];
+    for (page, text) in pages() {
+        for block in toml_blocks(&text) {
+            match files.iter().position(|(_, f)| *f == block) {
+                Some(i) => shown[i] = true,
+                None => panic!("{page}: a toml block is no example file (first line: {:?})", block.lines().next().unwrap_or("")),
+            }
+        }
+    }
+    for ((name, _), shown) in files.iter().zip(&shown) {
+        assert!(shown, "examples/{name} appears in no page");
+    }
+}
+
+#[test]
+fn fence_tags_are_exact() {
+    for (page, text) in pages() {
+        for tag in fence_openers(&text) {
+            let lower = tag.trim().to_lowercase();
+            assert!(
+                !lower.starts_with("toml") || tag == "toml",
+                "{page}: fence tagged {tag:?} would escape the pairing; use exactly ```toml"
+            );
+        }
+    }
+}
+
+#[test]
+fn toml_blocks_reads_only_toml_fences() {
+    let t = "a\n```toml\nx = 1\n```\n```sh\ny\n```\n```toml\n[s]\nk = 2\n```\n";
+    assert_eq!(toml_blocks(t), vec!["x = 1\n".to_string(), "[s]\nk = 2\n".to_string()]);
+}
+
+#[test]
+fn fence_openers_skip_the_inside_of_a_fence() {
+    let t = "```sh\n```toml\n```\n```TOML\nx\n```\n";
+    assert_eq!(fence_openers(t), vec!["sh", "TOML"]);
+}
