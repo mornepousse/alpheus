@@ -315,7 +315,12 @@ Also an input from Lot 2's review (2026-12-01): after an unplug, HEADLESS-1 move
   on the base `a3a15b39`, so they belong to the P16. One reviewer on `8deefbe4` and `fc0cfae6`: no
   Critical, no Important; the minor wording fixes applied. Still due when pc-simu is back: both CPU
   suites there with the factor 3, before the budgets are read again (the reopen sits at the line).
-  Then `main` merged into the branch, checked again, and the merge into `main` on the owner's go.
+  `main` merged into the branch (`44f9aee9`), no conflict; on the merge, on the P16: fmt, clippy,
+  workspace tests, the headless suite (358), both CPU suites three times and `nix flake check` pass.
+  Memory suite: the three P16 failures above, plus `quick::osd_kinds_pss_off_and_on` (anonymous
+  memory at the default bimodal, ~1,050 or ~1,150 KB, so 92-100 KB kept against 64 KB), which fails
+  alone two runs in three on the merge and one in three on `main` itself: unstable on the P16
+  before this branch, left for the owner. Next: the merge into `main` on the owner's go.
 
 ### Task 19: Measure the factor
 
