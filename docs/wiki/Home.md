@@ -10,6 +10,7 @@ The full list of keys, with their types, bounds and defaults, stays in the refer
 ## Recipes
 
 - [Getting started](Getting-started): where the files go, when each is read, and the typo trap.
+- [Choosing modules](Choosing-modules): which modules the bar shows, and in what order.
 
 > This wiki is published from `docs/wiki/` in the repository; an edit made here is overwritten at
 > the next publication. Edit the files there:

@@ -1,0 +1,13 @@
+# ~/.config/alpheus/bar.toml
+# A short bar: workspaces, the focused window, sound, network, battery,
+# the tray, notifications and the clock. Nothing else runs.
+modules = [
+  "workspaces",
+  "window",
+  "volume",
+  "network",
+  "battery",
+  "tray",
+  "notifications",
+  "clock",
+]
