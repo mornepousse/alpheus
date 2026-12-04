@@ -195,3 +195,22 @@ fn anonymous_at_rest_after_jpeg_sets() {
     eprintln!("wallpaper at rest after ten JPEG sets (KB anonymous): {with} against {base} without");
     assert!(with <= base + 512, "{with} KB vs {base} KB anonymous after ten JPEG sets: more than 512 KB — report to the owner");
 }
+
+/// Ten sets of progressive JPEGs against ten sets of PNGs (two files each, the same session
+/// otherwise): the progressive decoder keeps its coefficients per set, so a leak or an arena left
+/// behind shows as anonymous memory over what the PNG sets leave.
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn anonymous_at_rest_after_progressive_sets_against_png_sets() {
+    require_release(cfg!(debug_assertions));
+    let (w, h) = PROGRESSIVE_SIZE;
+    let (a, b) = (jpeg(w, h, 3, true), jpeg(w, h, 5, true));
+    let png = png_4k();
+    let (after_png, _) = rest_after("wall-prog-png", (1920, 1080), &[("a.png", &png), ("b.png", &png)], 10);
+    let (after_jpeg, _) = rest_after("wall-prog-jpeg", (1920, 1080), &[("a.jpg", &a), ("b.jpg", &b)], 10);
+    eprintln!("wallpaper at rest after ten sets (KB anonymous): {after_jpeg} progressive JPEG against {after_png} PNG");
+    assert!(
+        after_jpeg <= after_png + 512,
+        "{after_jpeg} KB after progressive sets vs {after_png} KB after PNG sets: more than 512 KB kept"
+    );
+}
