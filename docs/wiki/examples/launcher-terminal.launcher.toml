@@ -1,0 +1,4 @@
+# ~/.config/alpheus/launcher.toml
+# Run terminal apps and typed commands in kitty instead of foot.
+terminal      = ["kitty", "-e"]
+terminal_hold = ["kitty", "--hold", "-e"]

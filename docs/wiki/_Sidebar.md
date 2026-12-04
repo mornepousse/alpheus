@@ -6,3 +6,4 @@
 - [Theme](Theme)
 - [Plugging in your tools](Plugging-in-your-tools)
 - [Notifications](Notifications)
+- [Launcher](Launcher)

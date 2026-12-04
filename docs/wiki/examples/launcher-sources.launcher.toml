@@ -1,0 +1,6 @@
+# ~/.config/alpheus/launcher.toml
+# Search a list of bookmarks next to the apps; Enter opens the chosen line.
+[[sources]]
+name = "Bookmarks"
+list = ["sh", "-c", "cat ~/.config/alpheus/bookmarks.txt"]
+run  = ["xdg-open", "{line}"]
