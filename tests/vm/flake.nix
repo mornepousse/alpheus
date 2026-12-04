@@ -16,14 +16,22 @@
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
+      hasHost = host ? nixosConfigurations;
+      sessionFor = nixpkgs.lib.mapAttrs
+        (name: _: import ./lib.nix { inherit pkgs nixpkgs host alpheus name; })
+        (host.nixosConfigurations or { });
+      defaultHost = "x230t";
     in
     {
+      legacyPackages.${system}.sessionFor = sessionFor;
       checks.${system} = {
         keyboard = pkgs.runCommand "keyboard-test" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           cat ${./keyboard.py} ${./keyboard_test.py} > test.py
           python3 -I test.py
           touch $out
         '';
+      } // nixpkgs.lib.optionalAttrs (hasHost && sessionFor ? ${defaultHost}) {
+        session = sessionFor.${defaultHost};
       };
     };
 }
