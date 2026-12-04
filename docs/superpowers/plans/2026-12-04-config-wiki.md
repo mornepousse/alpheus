@@ -159,7 +159,7 @@ fn toml_blocks_reads_only_toml_fences() {
 
 ---
 
-- [ ] Lot 2 : recipes for the bar and the theme (Tasks 4–7)
+- [x] Lot 2 : recipes for the bar and the theme (Tasks 4–7)
 
 Each task: examples + page + a line in `Home.md` and `_Sidebar.md`; run the wiki test; commit `docs(wiki): add the <page> recipe`.
 
