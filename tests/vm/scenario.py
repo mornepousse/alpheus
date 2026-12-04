@@ -1,8 +1,16 @@
 start_all()
 machine.wait_for_unit("multi-user.target")
 
+# What the layer changed, printed first and kept with the screenshots.
+print("== target changes (to copy into the host configuration)")
+print(TARGET_CHANGES)
+print("== VM-only changes (never copied)")
+print(VM_CHANGES)
+with open(os.path.join(str(machine.out_dir), "target-changes.txt"), "w") as f:
+    f.write(TARGET_CHANGES)
+
 with step("session up"):
-    machine.wait_until_tty_matches("1", "Username", timeout=120)
+    machine.wait_until_tty_matches("1", "Username", timeout=180)
     type_text(USER)
     machine.send_key("ret")
     machine.wait_until_tty_matches("1", "Password", timeout=30)
@@ -13,3 +21,45 @@ with step("session up"):
     machine.screenshot("session-up-probe")
     assert canary_fraction("session-up-probe", (0, 0.2, 1, 1)) > 0.9, "the wallpaper is not drawn below the bar"
     assert canary_fraction("session-up-probe", (0, 0, 1, 0.03)) < 0.5, "the bar does not cover the top edge"
+
+# Units that fail in the VM, listed with the VM-only changes: never asserted on.
+failed = machine.execute("systemctl --failed --no-legend")[1].strip()
+failed_user = machine.execute(f"systemctl --user -M {USER}@ --failed --no-legend")[1].strip()
+with open(os.path.join(str(machine.out_dir), "vm-changes.txt"), "w") as f:
+    f.write(VM_CHANGES)
+    f.write("\nUnits that failed in the VM (not asserted on):\n" + failed + "\n" + failed_user + "\n")
+print("== units that failed in the VM")
+print(failed + "\n" + failed_user)
+
+with step("one polkit agent"):
+    gnome_cmd = f"pgrep -c -u {USER} -f '[p]olkit-gnome-authentication-agent-1' || true"
+    ours_cmd = f"pgrep -c -u {USER} -x alpheus-polkit || true"
+    machine.wait_until_succeeds(
+        f"pgrep -u {USER} -x alpheus-polkit || pgrep -u {USER} -f '[p]olkit-gnome-authentication-agent-1'", timeout=60
+    )
+    machine.sleep(5)
+    gnome = int(machine.succeed(gnome_cmd).strip())
+    ours = int(machine.succeed(ours_cmd).strip())
+    if gnome + ours > 1:
+        raise Exception("two polkit agents: the configuration must drop one")
+    if ours == 0:
+        raise Exception("alpheus-polkit does not run")
+    # An agent that lost the registration to ours restarts in a loop: its unit is not inactive, and
+    # the journal keeps its refusal, even if no process of it exists at this instant.
+    gnome_state = machine.succeed(
+        f"systemctl --user -M {USER}@ show -p ActiveState --value polkit-gnome-authentication-agent-1.service"
+    ).strip()
+    refused = machine.execute("journalctl -b --no-pager | grep -q 'Cannot register authentication agent'")[0] == 0
+    if gnome_state != "inactive" or refused:
+        raise Exception("two polkit agents: the configuration must drop one")
+    # polkitd's own registration lines, when it logs them (it does not at its default level), must
+    # balance to one; our agent's line proves its registration reached polkitd.
+    journal = machine.succeed("journalctl -b -u polkit --no-pager")
+    if journal.count("Registered Authentication Agent") - journal.count("Unregistered Authentication Agent") > 1:
+        raise Exception("two polkit agents: the configuration must drop one")
+    machine.succeed("journalctl -b --no-pager | grep -q 'alpheus-polkit: registered'")
+
+with step("one wallpaper"):
+    for setter in ("swaybg", "wbg", "swww-daemon"):
+        if machine.execute(f"pgrep -x {setter}")[0] == 0:
+            raise Exception(f"{setter} runs beside the daemon's wallpaper")

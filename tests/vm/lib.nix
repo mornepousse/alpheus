@@ -24,7 +24,9 @@ let
       canary = "#12ab34";
     };
 
-  header = v: ''
+  header = v: rep: ''
+    TARGET_CHANGES = ${builtins.toJSON rep.targetText}
+    VM_CHANGES = ${builtins.toJSON rep.vmText}
     USER = ${builtins.toJSON v.user}
     PASSWORD = ${builtins.toJSON v.password}
     WRONG_PASSWORD = ${builtins.toJSON v.wrongPassword}
@@ -65,7 +67,7 @@ in
   extraPythonPackages = p: [ p.pillow ];
 
   nodes.machine = { config, pkgs, ... }: {
-    imports = [ ./layer/vm-only.nix ];
+    imports = [ ./layer/vm-only.nix ./layer/target.nix ];
     _module.args.vmTest = vmTest // {
       wallpaperDir = pkgs.runCommand "canary-wallpaper" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
         mkdir -p $out
@@ -73,11 +75,12 @@ in
       '';
       alpheusPkgs = alpheus.packages.${pkgs.stdenv.hostPlatform.system};
       hostSource = host.outPath;
+      hostConfig = hostSystem.config;
     };
   };
 
   testScript =
-    header vmTest
+    header vmTest (import ./report.nix { base = hostSystem.config; layered = config.nodes.machine; inherit pkgs; })
     + builtins.readFile ./keyboard.py
     + builtins.readFile ./session.py
     + builtins.readFile ./scenario.py;

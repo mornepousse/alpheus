@@ -30,6 +30,7 @@
           python3 -I test.py
           touch $out
         '';
+        report = import ./report_test.nix { inherit pkgs nixpkgs alpheus; };
       } // nixpkgs.lib.optionalAttrs (hasHost && sessionFor ? ${defaultHost}) {
         session = sessionFor.${defaultHost};
       };
