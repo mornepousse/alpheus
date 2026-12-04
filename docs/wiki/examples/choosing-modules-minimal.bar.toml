@@ -1,6 +1,6 @@
 # ~/.config/alpheus/bar.toml
 # A short bar: workspaces, the focused window, sound, network, battery,
-# the tray, notifications and the clock. Nothing else runs.
+# the tray, notifications and the clock. The launcher still opens from your key.
 modules = [
   "workspaces",
   "window",

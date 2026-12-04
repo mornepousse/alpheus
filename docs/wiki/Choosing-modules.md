@@ -9,7 +9,7 @@ with `keyboard` added.
 ```toml
 # ~/.config/alpheus/bar.toml
 # A short bar: workspaces, the focused window, sound, network, battery,
-# the tray, notifications and the clock. Nothing else runs.
+# the tray, notifications and the clock. The launcher still opens from your key.
 modules = [
   "workspaces",
   "window",
@@ -24,7 +24,8 @@ modules = [
 
 The list is the whole bar: a module you do not name is gone, and so is the daemon feature behind
 it. `osd`, `quick` and `displays` draw nothing in the bar but are features with their own surface,
-so leaving them out turns them off. A module with nothing to show (`privacy`, `shield`, `failed`,
+so leaving them out turns them off. `launcher` is only the button: without it the launcher box
+still opens from your compositor key. A module with nothing to show (`privacy`, `shield`, `failed`,
 `media` while idle) draws nothing even when listed.
 
 ## The defaults, plus the keyboard layout
