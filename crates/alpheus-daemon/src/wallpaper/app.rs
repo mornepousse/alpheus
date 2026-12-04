@@ -1,36 +1,80 @@
-//! The wallpaper on the daemon's state: a name applied through the setter, the setter's pidfd on the
-//! event loop, and what a set's ending leads to.
+//! The wallpaper on the daemon's state: a backdrop per output, the short-lived decode thread and
+//! what a set's ending leads to.
 //!
-//! This is the wiring half (the setter is `setter.rs`, the pure part `wallpaper.rs`). It also
-//! applies on the daemon's own: the remembered name once the loop exists at start (without `then`:
-//! the colour files are already written), and the folder's next name for `alpheus-launch
-//! --wallpaper next` (an external timer's). `wallpaper_apply`
-//! runs on the loop's thread, so the setter's PDEATHSIG is the daemon's own. The pidfd of each
-//! setter started is a `Generic` source, silent until that setter ends: no wake-up while it runs.
-//! A source fires once and goes; the one of a setter replaced fires right after the drop that ended
-//! it and finds nothing left to tell.
+//! This is the wiring half (the pure parts are `wallpaper.rs`, `decode.rs`, `job.rs`; the surface
+//! is `surface.rs`). A set or a size change starts one `alpheus-wallpaper` thread (one at a time,
+//! `Job` decides) that decodes once and mails one frame per distinct buffer size, waiting after
+//! each for the loop's go: the loop paints the frame into a fresh pool, commits, frees it, then
+//! lets the thread scale the next. A stale generation's frames are dropped, which ends its thread
+//! at the next wait. The daemon also applies on its own: the remembered name once the loop exists
+//! at start (without `then`: the colour files are already written), and the folder's next name for
+//! `alpheus-launch --wallpaper next` (an external timer's). Nothing resident: no thread, timer or
+//! source while at rest.
 //!
 //! Never:
-//! - log a file name, the folder or an argv: one fixed word per ending (a guardrail,
+//! - decode on the loop's thread;
+//! - keep the decoded image or a frame after its commit;
+//! - log a file name, the folder or a size: one fixed word per ending (a guardrail,
 //!   `the_wallpaper_logs_fixed_words_only`);
-//! - end a setter any other way than `Setter` does (`the_wallpaper_ends_only_the_setter_it_started`).
+//! - start a process but `then` (`the_wallpaper_spawns_nothing_but_then`).
 //!
-//! See: docs/features/wallpaper.md.
+//! See: docs/features/wallpaper.md, docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md.
 
-use super::setter::{Applied, Ended, Started, apply_outcome};
-use super::{MAX_FILES, WallpaperConfig, is_image_name, list, next_after, resolve_dir};
+use super::decode::{Refused, Size, decode};
+use super::job::{Intent, Job, Purpose, View, after, refresh_wanted, repair, sizes_to_paint, stranded};
+use super::surface::{Backdrop, Frame};
+use super::{MAX_FILES, WallpaperConfig, fill, is_image_name, is_plain_name, list, next_after, parse_color, resolve_dir};
 use crate::launcher::config::{LauncherConfig, config_path};
 use crate::launcher::run::{self, RunContext};
 use crate::launcher::scan::ScanEnv;
 use crate::log::write as log;
-use crate::state_file::read_wallpaper;
+use crate::startup::Mail;
+use crate::state_file::{read_wallpaper, save_wallpaper};
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, Request};
 use alpheus_common::paths;
-use smithay_client_toolkit::reexports::calloop::generic::Generic;
-use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction, RegistrationToken};
-use std::os::fd::OwnedFd;
+use smithay_client_toolkit::reexports::calloop::channel::Sender;
+use smithay_client_toolkit::reexports::client::QueueHandle;
+use smithay_client_toolkit::reexports::client::protocol::{wl_output::WlOutput, wl_surface::WlSurface};
+use smithay_client_toolkit::shell::WaylandSurface;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+
+/// What reaches the loop from the decode thread.
+pub enum WallpaperMail {
+    /// One frame (XRGB8888) for a buffer size; the thread waits for the loop's go after it.
+    Frame { generation: u64, size: Size, pixels: Vec<u8> },
+    /// The thread's ending, sent whatever way it ends.
+    Done { generation: u64, outcome: Result<(), Refused> },
+}
+
+/// The wallpaper on the daemon's state: whether the feature is on, the colour, a backdrop per output.
+#[derive(Default)]
+pub(crate) struct Wallpaper {
+    /// `[wallpaper] dir` is set: outputs get a backdrop.
+    pub on: bool,
+    /// The solid colour, `0xrrggbb`.
+    pub color: u32,
+    pub backdrops: Vec<Backdrop>,
+    pub job: Job,
+    /// The name last applied, for `--wallpaper next` and for the sizes that lack it.
+    pub last: Option<Box<str>>,
+    /// The folder and `then` of the last set asked: what a thread's ending needs.
+    dir: PathBuf,
+    then: Vec<String>,
+    /// A set asked while no backdrop was configured: started by the first configure.
+    waiting: Option<Intent>,
+    /// The running thread's go-ahead channel; dropping it ends the thread at its next wait.
+    gate: Option<SyncSender<()>>,
+    /// The name the running thread paints.
+    painting: Box<str>,
+}
+
+/// Whether outputs get a backdrop: only with the feature on, so that off costs nothing.
+pub(crate) fn wants_backdrops(on: bool) -> bool {
+    on
+}
 
 /// A name the daemon applies on its own, and whether `then` follows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,20 +83,33 @@ pub(crate) struct Choice {
     pub run_then: bool,
 }
 
-/// The name to apply at start: with the picker on and `remember` set, the remembered name when it
+/// What the start does about the remembered name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Start {
+    /// Nothing remembered, or the feature is off, or the file is gone: quiet.
+    Nothing,
+    /// A file of the folder that is not a listed image (a name left from the time a setter drew it: `.webp`).
+    /// The name stays on disk; one word says why the colour shows.
+    Unlisted,
+    Apply(Choice),
+}
+
+/// The name to apply at start: with the feature on and `remember` set, the remembered name when it
 /// is still an image file of the folder. `then` does not follow (the colour files it writes are
 /// already there). Off, nothing is read.
-pub(crate) fn start_choice(w: &WallpaperConfig, state_dir: &Path, home: Option<&Path>) -> Option<Choice> {
+pub(crate) fn start_choice(w: &WallpaperConfig, state_dir: &Path, home: Option<&Path>) -> Start {
     if !w.enabled() || !w.remember {
-        return None;
+        return Start::Nothing;
     }
-    let dir = resolve_dir(&w.dir, home)?;
+    let Some(dir) = resolve_dir(&w.dir, home) else { return Start::Nothing };
     // `read_wallpaper` refuses a name with a `/`, `..` or NUL: the join stays in the folder.
-    let name = read_wallpaper(state_dir)?;
-    // `Setter::start` checks this again; checked here too so that a remembered file since removed
-    // is skipped quietly instead of logged as a setter that could not start at every login.
-    let file = std::fs::metadata(dir.join(&name)).is_ok_and(|m| m.is_file());
-    (is_image_name(&name) && file).then_some(Choice { name, run_then: false })
+    let Some(name) = read_wallpaper(state_dir) else { return Start::Nothing };
+    // Checked here too so that a remembered file since removed is skipped quietly instead of
+    // logged at every login.
+    if !std::fs::metadata(dir.join(&name)).is_ok_and(|m| m.is_file()) {
+        return Start::Nothing;
+    }
+    if is_image_name(&name) { Start::Apply(Choice { name, run_then: false }) } else { Start::Unlisted }
 }
 
 /// The name for `--wallpaper next`: the folder's name after the current one (the first when none,
@@ -76,45 +133,137 @@ fn home() -> Option<PathBuf> {
     std::env::var_os("HOME").map(PathBuf::from).filter(|p| p.is_absolute())
 }
 
+/// What followed a set that worked: whether the name was saved (None: not asked) and whether
+/// `then` started (None: no `then`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Outcome {
+    pub saved: Option<bool>,
+    pub then: Option<bool>,
+}
+
+/// After a set that worked: the name saved under `state_dir` when `save`, then `then` (empty: none)
+/// filled with `file` and started in its scope (`run::launch`, fire and forget).
+pub(crate) fn apply_outcome(ctx: &RunContext, state_dir: &Path, name: &str, file: &Path, then: &[String], save: bool) -> Outcome {
+    let saved = save.then(|| save_wallpaper(state_dir, name).is_ok());
+    let then = (!then.is_empty()).then(|| run::launch(ctx, fill(then, file)).is_ok());
+    Outcome { saved, then }
+}
+
+/// Whether `name` may start a decode: a plain image name of the folder (no `/`, never `.` or `..`,
+/// no NUL, a listed extension), so the path joined to the folder never leaves it.
+fn startable_name(name: &str) -> bool {
+    is_plain_name(name) && is_image_name(name)
+}
+
+/// The indexes of the backdrops whose configured buffer size is `size` (None: not configured yet).
+fn backdrops_for(sizes: &[Option<Size>], size: Size) -> Vec<usize> {
+    sizes.iter().enumerate().filter(|(_, s)| **s == Some(size)).map(|(i, _)| i).collect()
+}
+
+/// Sends `Done` when dropped, whatever way the thread leaves: no path out of it leaves `Job`
+/// running.
+struct Ending<'a, S: Fn(WallpaperMail) -> bool> {
+    send: &'a S,
+    generation: u64,
+    outcome: Result<(), Refused>,
+}
+
+impl<S: Fn(WallpaperMail) -> bool> Drop for Ending<'_, S> {
+    fn drop(&mut self) {
+        let _ = (self.send)(WallpaperMail::Done { generation: self.generation, outcome: self.outcome });
+    }
+}
+
+/// The thread's body: `body` (the decode) delivers each frame through the mail and waits for the
+/// loop's go on `gate` (a dropped sender ends it). A panic of `body` is `NotAnImage`.
+fn run_thread<S, B>(send: &S, generation: u64, gate: &Receiver<()>, body: B)
+where
+    S: Fn(WallpaperMail) -> bool,
+    B: FnOnce(&mut dyn FnMut(Size, Vec<u8>) -> bool) -> Result<(), Refused>,
+{
+    let mut ending = Ending { send, generation, outcome: Err(Refused::NotAnImage) };
+    let mut deliver = |size, pixels| send(WallpaperMail::Frame { generation, size, pixels }) && gate.recv().is_ok();
+    ending.outcome = catch_unwind(AssertUnwindSafe(|| body(&mut deliver))).unwrap_or(Err(Refused::NotAnImage));
+}
+
 impl App {
-    /// Applies `name` of `w`'s folder: the setter started (the old one dropped only once it runs),
-    /// watched, and on success the name saved and `then` started when `run_then`. A setter that
-    /// cannot start leaves the wallpaper as it was.
+    /// Runs a hook the compositor's events or the mail reach; a panic is logged by the launcher's
+    /// guard (never its message) and the bar goes on.
+    fn wallpaper_guarded<R>(&mut self, what: &str, f: impl FnOnce(&mut App) -> R) -> Option<R> {
+        crate::launcher::host::guarded(what, || f(self))
+    }
+
+    /// Applies `name` of `w`'s folder: asked of the decode thread, which paints it on every
+    /// backdrop; on success the name is saved and `then` started when `run_then`. A name that does
+    /// not decode leaves the wallpaper as it was. Backdrops missing for the outputs known are made.
     pub(crate) fn wallpaper_apply(&mut self, w: &WallpaperConfig, name: &str, run_then: bool) {
         let Some(dir) = resolve_dir(&w.dir, home().as_deref()) else {
-            log("wallpaper: setter could not start");
+            log("wallpaper: could not start");
             return;
         };
-        let Ok(started) = self.wallpaper.start(self.exec.as_ref(), w, &dir, name, run_then) else {
-            log("wallpaper: setter could not start");
+        if !startable_name(name) {
+            log("wallpaper: refused, unsupported");
             return;
-        };
-        // Without a loop or a descriptor the setter still runs; its end is then heard only when the
-        // next start drops it (a zombie at most until then).
-        let fd = self.wallpaper.exit_fd();
-        let _ = self.wallpaper_watch(fd);
-        if let Started::Running(applied) = started {
-            self.wallpaper_succeeded(&applied);
         }
+        self.wallpaper.dir = dir;
+        self.wallpaper.then = w.then.clone();
+        self.wallpaper.on = true;
+        let color = parse_color(&w.color).unwrap_or(0);
+        let recolored = color != self.wallpaper.color;
+        self.wallpaper.color = color;
+        let qh = self.qh.clone();
+        let known: Vec<WlOutput> = self.outputs.outputs().collect();
+        for output in known {
+            self.wallpaper_output_added(&qh, &output);
+        }
+        if recolored {
+            for i in 0..self.wallpaper.backdrops.len() {
+                if self.wallpaper.backdrops[i].logical.is_some() {
+                    self.wallpaper_paint_color(i);
+                }
+            }
+        }
+        let intent = Intent { name: name.into(), purpose: Purpose::Set { run_then, remember: w.remember } };
+        if self.wallpaper.backdrops.iter().all(|b| b.logical.is_none()) {
+            // Nothing to paint on yet: the first configure starts it.
+            self.wallpaper.waiting = Some(intent);
+            return;
+        }
+        self.wallpaper.waiting = None;
+        let started = self.wallpaper.job.ask(intent);
+        self.wallpaper_run(started);
     }
 
     /// At start, once the loop exists: the remembered wallpaper applied again, `then` not run.
-    pub(crate) fn wallpaper_at_start(&mut self, w: &WallpaperConfig) {
-        if let Some(choice) = start_choice(w, &paths::state_dir(), home().as_deref()) {
-            self.wallpaper_apply(w, &choice.name, choice.run_then);
+    pub(crate) fn wallpaper_at_start(&mut self, w: &WallpaperConfig, qh: &QueueHandle<App>) {
+        self.wallpaper.on = w.enabled();
+        self.wallpaper.color = parse_color(&w.color).unwrap_or(0);
+        // Outputs already announced got no `new_output` after this: their backdrops now.
+        let known: Vec<WlOutput> = self.outputs.outputs().collect();
+        for output in known {
+            self.wallpaper_output_added(qh, &output);
+        }
+        match start_choice(w, &paths::state_dir(), home().as_deref()) {
+            Start::Apply(choice) => self.wallpaper_apply(w, &choice.name, choice.run_then),
+            Start::Unlisted => log("wallpaper: remembered name not listed"),
+            Start::Nothing => {}
         }
     }
 
     /// `alpheus-launch --wallpaper next` (`launcher/socket_glue.rs`): `launcher.toml` read again (as
     /// an open does), the folder listed once, the image after the last one applied (remembered, or
-    /// in memory with `remember = false`) applied. Done once
-    /// the setter was asked to start (its failure is logged, as a pick's is); an error in fixed
-    /// words when the picker is off or the folder holds no image.
+    /// in memory with `remember = false`) applied. Done once the intent was asked (a decode that
+    /// fails is logged, as a pick's is); an error in fixed words when the feature is off or the
+    /// folder holds no image.
     pub(crate) fn wallpaper_verb(&mut self, request: &Request) -> Reply {
+        self.wallpaper_guarded("verb", |app| app.wallpaper_next(request)).unwrap_or_else(|| Reply::Error("wallpaper failed".into()))
+    }
+
+    fn wallpaper_next(&mut self, request: &Request) -> Reply {
         let Request::Wallpaper(_) = request else { return Reply::Done };
         let (config, _) = LauncherConfig::load(&config_path(&paths::config_dir()));
         let w = config.wallpaper;
-        match next_choice(&w, &paths::state_dir(), home().as_deref(), self.wallpaper.last_applied()) {
+        match next_choice(&w, &paths::state_dir(), home().as_deref(), self.wallpaper.last.as_deref()) {
             Ok(choice) => {
                 self.wallpaper_apply(&w, &choice.name, choice.run_then);
                 Reply::Done
@@ -126,47 +275,254 @@ impl App {
         }
     }
 
-    /// Puts a setter's pidfd on the loop: readable once that setter has ended, quiet until then.
-    /// None without a loop or a descriptor.
-    fn wallpaper_watch(&mut self, fd: Option<OwnedFd>) -> Option<RegistrationToken> {
-        let (Some(handle), Some(fd)) = (self.loop_handle.clone(), fd) else { return None };
-        let source = Generic::new(fd, Interest::READ, Mode::Level);
-        handle
-            .insert_source(source, |_, _, app: &mut App| {
-                app.wallpaper_child_ready();
-                Ok(PostAction::Remove)
-            })
-            .ok()
+    /// After a configure or a scale change: a set that waited for a backdrop starts, or the name
+    /// shown is asked again for the sizes that lack it.
+    fn wallpaper_refresh(&mut self) {
+        let intent = match self.wallpaper.waiting.take() {
+            Some(intent) => intent,
+            None => {
+                let last = self.wallpaper.last.clone();
+                if !refresh_wanted(last.as_deref(), &self.wallpaper_views(), self.wallpaper.job.busy()) {
+                    return;
+                }
+                // Without a name yet the refresh reads it when it starts, behind the set running.
+                Intent { name: last.unwrap_or_default(), purpose: Purpose::Refresh }
+            }
+        };
+        let started = self.wallpaper.job.ask(intent);
+        self.wallpaper_run(started);
     }
 
-    /// A setter's pidfd turned readable: every ending there is to tell is told (and reaped). The
-    /// source goes: its setter has ended, whether this call or an earlier one told it.
-    fn wallpaper_child_ready(&mut self) {
-        while let Some((ended, applied)) = self.wallpaper.child_ended() {
-            match (ended, applied) {
-                (Ended::Applied, Some(applied)) => self.wallpaper_succeeded(&applied),
-                (Ended::Applied | Ended::Failed, _) => log("wallpaper: setter failed"),
-                (Ended::Gone, _) => log("wallpaper: setter ended"),
+    fn wallpaper_views(&self) -> Vec<View<'_>> {
+        let view = |b| {
+            let Backdrop { shown, .. }: &Backdrop = b;
+            View { size: b.buffer_size(), shown: shown.as_ref().map(|(size, name)| (*size, &**name)) }
+        };
+        self.wallpaper.backdrops.iter().map(view).collect()
+    }
+
+    /// Starts what the scheduler handed back, and what each start that ends at once hands back.
+    fn wallpaper_run(&mut self, mut next: Option<(u64, Intent)>) {
+        while let Some((generation, intent)) = next.take() {
+            // A panic in the start is caught: the job ends that generation, or it would stay
+            // running for good and every later set would queue behind it.
+            next = match self.wallpaper_guarded("spawn", |app| app.wallpaper_spawn(generation, intent)) {
+                Some(next) => next,
+                None => self.wallpaper.job.ended(generation).1,
+            };
+        }
+    }
+
+    /// The thread of `generation` for `intent`, the sizes asked being those the outputs lack now.
+    /// A start that ends at once (nothing to paint, no thread) returns the next one to start.
+    fn wallpaper_spawn(&mut self, generation: u64, intent: Intent) -> Option<(u64, Intent)> {
+        // A refresh queued behind a set shows what that set chose: the name is read at the start.
+        let name = match intent.purpose {
+            Purpose::Set { .. } => intent.name.clone(),
+            Purpose::Refresh => match self.wallpaper.last.clone() {
+                Some(name) => name,
+                None => return self.wallpaper.job.ended(generation).1,
+            },
+        };
+        let sizes = sizes_to_paint(intent.purpose, &self.wallpaper_views(), &name);
+        if sizes.is_empty() {
+            if self.wallpaper.backdrops.iter().all(|b| b.logical.is_none()) {
+                // The outputs went meanwhile: a set waits for the next configure.
+                if matches!(intent.purpose, Purpose::Set { .. }) {
+                    self.wallpaper.waiting = Some(intent);
+                }
+                return self.wallpaper.job.ended(generation).1;
+            }
+            // Every output already shows it: nothing to paint, the set still ends well.
+            return self.wallpaper_finish(generation, Ok(()));
+        }
+        let Some(tx) = self.mail.clone() else { return self.wallpaper.job.ended(generation).1 };
+        let path = self.wallpaper.dir.join(&*name);
+        let color = self.wallpaper.color;
+        let (gate_tx, gate_rx) = sync_channel(1);
+        let started = std::thread::Builder::new().name("alpheus-wallpaper".into()).spawn(move || {
+            let send = |m| Sender::send(&tx, Mail::Wallpaper(m)).is_ok();
+            run_thread(&send, generation, &gate_rx, |deliver| decode(&path, &sizes, color, deliver));
+        });
+        if started.is_err() {
+            log("wallpaper: could not start");
+            return self.wallpaper.job.ended(generation).1;
+        }
+        self.wallpaper.gate = Some(gate_tx);
+        self.wallpaper.painting = name;
+        None
+    }
+
+    pub(crate) fn wallpaper_mail(&mut self, mail: WallpaperMail) {
+        self.wallpaper_guarded("mail", |app| app.mail(mail));
+    }
+
+    /// A mail of the decode thread, on the loop's thread.
+    fn mail(&mut self, mail: WallpaperMail) {
+        match mail {
+            WallpaperMail::Frame { generation, size, pixels } => {
+                if !self.wallpaper.job.is_current(generation) {
+                    // Superseded: the thread ends at its next wait.
+                    self.wallpaper.gate = None;
+                    return;
+                }
+                let sizes: Vec<Option<Size>> = self.wallpaper.backdrops.iter().map(Backdrop::buffer_size).collect();
+                let name = self.wallpaper.painting.clone();
+                let targets = backdrops_for(&sizes, size);
+                // One pool for the size, shared by its backdrops; a size no output has needs none.
+                if !targets.is_empty() {
+                    match Frame::new(&self.shm, size, pixels) {
+                        Ok(frame) => targets.into_iter().for_each(|i| self.wallpaper.backdrops[i].show(&frame, &name)),
+                        Err(_) => log("wallpaper: frame not painted"),
+                    }
+                }
+                // A frame for a size no output has any more is skipped, the thread goes on.
+                if self.wallpaper.gate.as_ref().is_some_and(|g| g.try_send(()).is_err()) {
+                    self.wallpaper.gate = None;
+                }
+            }
+            WallpaperMail::Done { generation, outcome } => {
+                let next = self.wallpaper_finish(generation, outcome);
+                self.wallpaper_run(next);
             }
         }
     }
 
+    /// The thread of `generation` ended: what a current set leads to, and the next to start.
+    fn wallpaper_finish(&mut self, generation: u64, outcome: Result<(), Refused>) -> Option<(u64, Intent)> {
+        self.wallpaper.gate = None;
+        let (done, next) = self.wallpaper.job.ended(generation);
+        let Some(intent) = done else { return next };
+        match outcome {
+            Ok(()) => {
+                if let Purpose::Set { .. } = intent.purpose {
+                    self.wallpaper.last = Some(intent.name.clone());
+                    log("wallpaper: applied");
+                }
+                let (save, run_then) = after(intent.purpose, true);
+                self.wallpaper_succeeded(&intent.name, save, run_then);
+            }
+            Err(Refused::Unreadable) => log("wallpaper: refused, unreadable"),
+            Err(Refused::NotAFile) => log("wallpaper: refused, not a file"),
+            Err(Refused::TooLarge) => log("wallpaper: refused, too large"),
+            Err(Refused::NotAnImage) => log("wallpaper: refused, not an image"),
+            Err(Refused::Unsupported) => log("wallpaper: refused, unsupported"),
+        }
+        let stranded = stranded(intent.purpose, outcome.is_ok(), self.wallpaper.last.as_deref(), &self.wallpaper_views());
+        for i in stranded {
+            self.wallpaper_paint_color(i);
+        }
+        if let Some(intent) = repair(intent.purpose, outcome.is_ok(), self.wallpaper.last.as_deref()) {
+            // Idle: it starts now. Busy (`next` started): it queues behind it.
+            let again = self.wallpaper.job.ask(intent);
+            return next.or(again);
+        }
+        next
+    }
+
     /// A set worked: the name saved when remembered, `then` started when there is one.
-    fn wallpaper_succeeded(&mut self, applied: &Applied) {
-        let path_dirs = if applied.then.is_empty() { Vec::new() } else { ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs };
+    fn wallpaper_succeeded(&mut self, name: &str, save: bool, run_then: bool) {
+        if !save && !run_then {
+            return;
+        }
+        let then = if run_then { self.wallpaper.then.clone() } else { Vec::new() };
+        let path_dirs = if then.is_empty() { Vec::new() } else { ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs };
         let ctx = RunContext {
             exec: self.exec.as_ref(),
             spawner: run::spawner(&paths::runtime_dir()),
             history_path: None,
             path_dirs: &path_dirs,
         };
-        let outcome = apply_outcome(&ctx, &paths::state_dir(), applied);
-        log("wallpaper: applied");
+        let file = self.wallpaper.dir.join(name);
+        let outcome = apply_outcome(&ctx, &paths::state_dir(), name, &file, &then, save);
         if outcome.saved == Some(false) {
             log("wallpaper: not saved");
         }
         if outcome.then == Some(false) {
             log("wallpaper: then could not start");
+        }
+    }
+}
+
+impl App {
+    pub(crate) fn wallpaper_output_added(&mut self, qh: &QueueHandle<App>, output: &WlOutput) {
+        self.wallpaper_guarded("output added", |app| app.output_added(qh, output));
+    }
+
+    /// An output appeared: its backdrop, painted with the colour once the compositor configures it.
+    fn output_added(&mut self, qh: &QueueHandle<App>, output: &WlOutput) {
+        if !wants_backdrops(self.wallpaper.on) || self.wallpaper.backdrops.iter().any(|b| b.output == *output) {
+            return;
+        }
+        let scale = self.outputs.info(output).map_or(1, |i| i.scale_factor);
+        self.wallpaper.backdrops.push(Backdrop::new(&self.compositor, &self.layers, self.viewporter.as_ref(), output, scale, qh));
+    }
+
+    pub(crate) fn wallpaper_output_gone(&mut self, output: &WlOutput) {
+        self.wallpaper_guarded("output gone", |app| app.output_gone(output));
+    }
+
+    /// An output went: its backdrop with it.
+    fn output_gone(&mut self, output: &WlOutput) {
+        self.wallpaper.backdrops.retain(|b| b.output != *output);
+    }
+
+    /// Whether `surface` is a backdrop's (checked by identity, before the bar's own handling).
+    pub(crate) fn wallpaper_owns(&self, surface: &WlSurface) -> bool {
+        self.wallpaper.backdrops.iter().any(|b| b.layer.wl_surface() == surface)
+    }
+
+    pub(crate) fn wallpaper_configured(&mut self, surface: &WlSurface, size: (u32, u32)) {
+        self.wallpaper_guarded("configure", |app| app.configured(surface, size));
+    }
+
+    /// A backdrop's configure: the logical size kept (0 means the client's choice, which a surface
+    /// anchored on every edge never gets) and the colour painted again unless a frame of that size
+    /// is on screen.
+    fn configured(&mut self, surface: &WlSurface, size: (u32, u32)) {
+        let Some(i) = self.wallpaper.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return };
+        let b = &mut self.wallpaper.backdrops[i];
+        if size.0 == 0 || size.1 == 0 || (b.logical == Some(size) && b.shown.is_some()) {
+            return;
+        }
+        b.logical = Some(size);
+        self.wallpaper_paint_color(i);
+        self.wallpaper_refresh();
+    }
+
+    pub(crate) fn wallpaper_scale(&mut self, surface: &WlSurface, scale: i32) {
+        self.wallpaper_guarded("scale", |app| app.scale_changed(surface, scale));
+    }
+
+    /// A backdrop's scale changed: the buffer size with it, so the colour again (a frame of the old
+    /// size is gone; the next set for that size paints it).
+    fn scale_changed(&mut self, surface: &WlSurface, scale: i32) {
+        let Some(i) = self.wallpaper.backdrops.iter().position(|b| b.layer.wl_surface() == surface) else { return };
+        let b = &mut self.wallpaper.backdrops[i];
+        if b.scale == scale.max(1) {
+            return;
+        }
+        b.scale = scale.max(1);
+        if b.logical.is_some() {
+            self.wallpaper_paint_color(i);
+            self.wallpaper_refresh();
+        }
+    }
+
+    pub(crate) fn wallpaper_closed(&mut self, surface: &WlSurface) {
+        self.wallpaper_guarded("closed", |app| app.closed(surface));
+    }
+
+    /// The compositor closed a backdrop: dropped, never recreated until its output comes again.
+    fn closed(&mut self, surface: &WlSurface) {
+        self.wallpaper.backdrops.retain(|b| b.layer.wl_surface() != surface);
+        log("wallpaper: surface closed");
+    }
+
+    fn wallpaper_paint_color(&mut self, i: usize) {
+        let color = self.wallpaper.color;
+        if self.wallpaper.backdrops[i].paint_color(&self.shm, color).is_err() {
+            log("wallpaper: colour not painted");
         }
     }
 }

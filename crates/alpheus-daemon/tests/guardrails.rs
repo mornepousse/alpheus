@@ -1485,9 +1485,10 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // is on the loop from the command's start to its end, so an error exit or a refusal is told
         // to the user instead of vanishing. Readable only when the command ends.
         ("timer/app.rs", "Generic::new", 1),
-        // The wallpaper's setter, a watched child: its pidfd is on the loop from its start to its end
-        // (a one-shot setter's exit decides whether the set worked). Readable only when it ends.
-        ("wallpaper/app.rs", "Generic::new", 1),
+        // The wallpaper's decode thread, `alpheus-wallpaper`: short-lived (it decodes once, mails one
+        // frame per buffer size and ends), one at a time, started by a set or a size change and never
+        // resident. The owner's decision, 2026-12-03, replacing the setter's pidfd source.
+        ("wallpaper/app.rs", "thread::Builder", 1),
         // The bar's sources (compositor, sound; D-Bus).
         ("sources/dbus/mod.rs", "thread::Builder", 1),
         ("sources/mod.rs", "thread::Builder", 1),
@@ -4275,7 +4276,7 @@ fn tooltips_name_no_private_field() {
 /// The wallpaper picker's pure files: no panicking path (a file name or the folder may sit in a
 /// message), no log (a name, the folder or an argv never reaches one), no slicing by range.
 /// Production code only; the setter and the glue are pinned by their own test.
-const WALLPAPER_PURE: &[&str] = &["wallpaper.rs"];
+const WALLPAPER_PURE: &[&str] = &["wallpaper.rs", "wallpaper/decode.rs", "wallpaper/job.rs"];
 
 #[test]
 fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
@@ -6746,8 +6747,7 @@ fn a_picker_buffer_is_recorded_before_its_attach() {
 /// alpheus signals only the external program it started itself: the recorder's stop and the
 /// shutdown go through `Watched::interrupt` (the program's own process group, by the pid alpheus is
 /// still the parent of), in `record.rs` only. No capture or wallpaper file sends a signal of its own,
-/// names a process by a pattern or reads another process; only the tools, the recorder, the wallpaper's setter
-/// (`the_wallpaper_ends_only_the_setter_it_started`) and the control center's managed terminal, started free in
+/// names a process by a pattern or reads another process; only the tools, the recorder and the control center's managed terminal, started free in
 /// `center/run.rs` (`center_signals_only_the_terminal_it_started`), start one: the owner's go, 2026-11-27 and 2026-12-01.
 #[test]
 fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
@@ -6763,10 +6763,7 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
             assert!(["timer/app.rs", "center/run.rs", "nonblocking.rs"].contains(&name.as_str()), "a free watched child in {name}");
         }
         if code.contains("spawn_watched(") {
-            assert!(
-                ["captures/tools.rs", "captures/record.rs", "wallpaper/setter.rs", "nonblocking.rs"].contains(&name.as_str()),
-                "a watched child in {name}"
-            );
+            assert!(["captures/tools.rs", "captures/record.rs", "nonblocking.rs"].contains(&name.as_str()), "a watched child in {name}");
         }
         if name.starts_with("captures/") || name.starts_with("wallpaper/") || name == "wallpaper.rs" {
             for p in ["kill(", "SIGINT", "SIGTERM", "SIGKILL", "pkill", "killall", "pgrep", "pidof", "/proc/"] {
@@ -6785,14 +6782,12 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
     assert!(end[wait..].contains("self.child.release()"), "a recorder still finishing its file is never killed");
 }
 
-/// The wallpaper's setter is the one process the picker ever ends, and only by dropping the handle
-/// of the child it started (SIGKILL to that child's own group, then reaped: `Watched`'s drop). No
-/// file of the picker signals, interrupts or lets a child run on, finds a process by name or reads
-/// another's `/proc`; the setter is started in `wallpaper/setter.rs` alone, once. The owner's go
-/// (2026-11-27) widened the watched-child list above for it and asked for this pin with it.
+/// The wallpaper draws the image itself: nothing in `wallpaper/` starts a process but `then` (once,
+/// `run::launch`, in `wallpaper/app.rs`), signals, finds a process by name or reads another's
+/// `/proc`. The owner's decision (2026-12-03) replaced the setter's pin with this stricter one.
 #[test]
-fn the_wallpaper_ends_only_the_setter_it_started() {
-    let mut spawns = Vec::new();
+fn the_wallpaper_spawns_nothing_but_then() {
+    let mut launches = Vec::new();
     for (p, t) in source_files() {
         let name = relative_path(&p);
         if !(name.starts_with("wallpaper/") || name == "wallpaper.rs") {
@@ -6800,14 +6795,12 @@ fn the_wallpaper_ends_only_the_setter_it_started() {
         }
         let code = production_code_without_comments(&t);
         for p in [
-            ".interrupt()",
-            ".release()",
+            "spawn_watched(",
+            "spawn_watched_free(",
+            "Command::new",
+            "std::process::",
             "kill(",
             "killpg",
-            "SIGINT",
-            "SIGTERM",
-            "SIGKILL",
-            "libc::",
             "pkill",
             "killall",
             "pgrep",
@@ -6815,35 +6808,34 @@ fn the_wallpaper_ends_only_the_setter_it_started() {
             "/proc/",
             "\"/proc\"",
             "\"kill\"",
-            "Command::new",
-            "std::process::",
+            "libc::",
             "nix::",
-            "spawn_watched_free(",
         ] {
             assert!(!code.contains(p), "{p} in {name}");
         }
-        for _ in code.matches("spawn_watched(") {
-            spawns.push(name.clone());
+        for _ in code.matches("run::launch(") {
+            launches.push(name.clone());
         }
     }
-    assert_eq!(spawns, ["wallpaper/setter.rs"], "one start of the setter, in setter.rs");
-    // The new setter is started before the old handle goes: the replacement follows the spawn.
-    let setter = production_code_without_comments(&captures_file("wallpaper/setter.rs"));
-    let start = function_body(&setter, "pub fn start(");
-    let spawn = start.find("spawn_watched(").expect("the start spawns");
-    let mut replacements = 0;
-    for what in ["self.child = ", "self.pending = ", "self.child.take()", "self.pending.take()", "mem::take", "mem::replace"] {
-        for (at, _) in start.match_indices(what) {
-            replacements += 1;
-            assert!(spawn < at, "{what}: the old handle is dropped only after the new setter started");
-        }
+    assert_eq!(launches, ["wallpaper/app.rs"], "`then` is started once, in app.rs");
+}
+
+/// The hooks the compositor's events and the mail reach go through the panic boundary, as the
+/// other features' do: a panic in the wallpaper never takes the bar down.
+#[test]
+fn the_wallpaper_hooks_are_guarded() {
+    let app = production_code_without_comments(&captures_file("wallpaper/app.rs"));
+    for hook in [
+        "pub(crate) fn wallpaper_output_added(",
+        "pub(crate) fn wallpaper_output_gone(",
+        "pub(crate) fn wallpaper_configured(",
+        "pub(crate) fn wallpaper_scale(",
+        "pub(crate) fn wallpaper_closed(",
+        "pub(crate) fn wallpaper_mail(",
+        "pub(crate) fn wallpaper_verb(",
+    ] {
+        assert!(function_body(&app, hook).contains("self.wallpaper_guarded("), "{hook} runs guarded");
     }
-    // Any other `.take()` may drop a handle too: never before the spawn, but it does not count as
-    // the replacement (an unrelated `Option::take` must not stand in for one).
-    for (at, _) in start.match_indices(".take()") {
-        assert!(spawn < at, ".take(): the old handle is dropped only after the new setter started");
-    }
-    assert!(replacements > 0, "the start replaces a handle");
 }
 
 /// The wallpaper's files log fixed words only: every `log(` takes one string literal, never a

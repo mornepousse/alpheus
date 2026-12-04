@@ -490,8 +490,8 @@ pub struct App {
     pub(crate) pick: Option<crate::captures::pick_app::OpenPick>,
     /// The capture flow: idle at rest, one capture at a time (nothing else of it resident).
     pub(crate) capture: crate::captures::app::CaptureApp,
-    /// The wallpaper's setter: the one alpheus started, while it runs; empty at rest.
-    pub(crate) wallpaper: crate::wallpaper::setter::Setter,
+    /// The wallpaper: a backdrop per output, the decode thread's state; empty at rest.
+    pub(crate) wallpaper: crate::wallpaper::app::Wallpaper,
     /// The managed control-center window; `None` inside while closed.
     pub(crate) center: crate::center::Center,
     /// The loop's mailbox (startup.rs sets it): a scan posts its catalog there.
@@ -697,7 +697,7 @@ impl App {
             select: None,
             pick: None,
             capture: crate::captures::app::CaptureApp::new(),
-            wallpaper: crate::wallpaper::setter::Setter::new(),
+            wallpaper: crate::wallpaper::app::Wallpaper::default(),
             center: crate::center::Center::new(),
             mail: None,
             xdg,
@@ -1007,64 +1007,6 @@ impl App {
     }
 }
 
-/// What a press on the bar does, decided purely (tested without Wayland):
-/// the launcher button toggles the launcher, UNLESS this very press just
-/// closed it as a click outside (`pointer_frame` closes before calling
-/// `click`) — then it is swallowed instead of reopening it. Anywhere else,
-/// the bar's own action (`actions::click`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ClickDecision {
-    ToggleLauncher,
-    Nothing,
-    RunBarAction,
-}
-
-fn decide_click(toggles_launcher: bool, launcher_was_open: bool) -> ClickDecision {
-    match (toggles_launcher, launcher_was_open) {
-        (true, false) => ClickDecision::ToggleLauncher,
-        (true, true) => ClickDecision::Nothing,
-        (false, _) => ClickDecision::RunBarAction,
-    }
-}
-
-/// 2026-10-05, generalised 2026-10-06: a click on the icon whose menu is shown, with the button
-/// that opened it, only closes that menu and does nothing else; a right click always closes it,
-/// whatever opened it — the press that closed it never reopens it (like `decide_click`
-/// for the launcher). Steam's menu, opened by a left click (a failed Activate, no `Menu` of its
-/// own on the press), is closed the same way: the same left click again, no new Activate, no
-/// flicker. See docs/decisions.md, "A tray menu is closed by the button that opened it, or by any
-/// right click".
-fn closes_own_menu(menu_shown_for: Option<&ItemKey>, pressed_icon: Option<&ItemKey>, b: Option<Button>, opened_by: Option<Button>) -> bool {
-    menu_shown_for.is_some() && menu_shown_for == pressed_icon && b.is_some() && (b == Some(Button::Right) || b == opened_by)
-}
-
-/// A compositor may deliver `xdg_
-/// popup.done` (closing the popup: `PopupClose::Dismissed`) before the press that follows it reaches
-/// the bar — by then `closes_own_menu` sees no menu open at all and would let this very press
-/// reopen what it just closed. `record` (the icon whose menu this was, the button that opened it,
-/// and when it closed) makes that press still only-closing: the same icon, a button `closes_own_
-/// menu` would also have accepted (its own opening button, or a right click), within `
-/// RECENT_CLOSE_WINDOW` of the close.
-const RECENT_CLOSE_WINDOW: Duration = Duration::from_millis(300);
-
-fn closed_recently(record: Option<&(ItemKey, Button, Instant)>, pressed_icon: Option<&ItemKey>, b: Option<Button>, now: Instant) -> bool {
-    let Some((key, opened_by, at)) = record else { return false };
-    b.is_some()
-        && pressed_icon == Some(key)
-        && (b == Some(Button::Right) || b == Some(*opened_by))
-        && now.duration_since(*at) < RECENT_CLOSE_WINDOW
-}
-
-/// The module popups' version of the race above. `record` holds the popup a compositor `done` closed,
-/// and when. A press that would toggle that same popup within `RECENT_CLOSE_WINDOW` only closes
-/// (returns true: do not reopen). Any press, this one included, consumes the record.
-fn closed_by_done(record: &mut Option<(ModulePopup, Instant)>, pressed: Option<ModulePopup>, now: Instant) -> bool {
-    match (record.take(), pressed) {
-        (Some((closed, at)), Some(p)) => closed == p && now.duration_since(at) < RECENT_CLOSE_WINDOW,
-        _ => false,
-    }
-}
-
 impl CompositorHandler for App {
     fn scale_factor_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, f: i32) {
         // Ownership decided first, outside any guard: a panic inside `launcher_scale` must never make a
@@ -1083,6 +1025,10 @@ impl CompositorHandler for App {
         }
         if self.pick_owns_surface(surface) {
             self.pick_guarded("scale", |app| app.pick_scale(f));
+            return;
+        }
+        if self.wallpaper_owns(surface) {
+            self.wallpaper_scale(surface, f);
             return;
         }
         if self.bubbles_scale(surface, f) {
@@ -1118,60 +1064,6 @@ impl CompositorHandler for App {
     fn surface_leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
 }
 
-impl OutputHandler for App {
-    fn output_state(&mut self) -> &mut OutputState {
-        &mut self.outputs
-    }
-
-    fn new_output(&mut self, _: &Connection, qh: &QueueHandle<Self>, output: wl_output::WlOutput) {
-        // Hot-plugged while the launcher is open: it gets a scrim too, so a
-        // click on it closes the launcher like any output already shown had.
-        self.launcher_guarded("output added", |app| app.launcher_output_added(qh, output.clone()));
-        self.notes_guarded("output added", |app| app.notes_output_added(qh, output.clone()));
-        self.place(qh, output);
-    }
-
-    fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, output: wl_output::WlOutput) {
-        // The size may have arrived or changed: `tab`'s inset depends on it. First, so the draw
-        // below never paints at the old placement's size.
-        if self.surfaces.iter().any(|s| s.output == output && s.placement != self.bar_placement(&output)) {
-            self.apply_bar_placement();
-        }
-        // Name announced or changed afterwards: the shown workspaces depend on it.
-        let name = self.outputs.info(&output).and_then(|i| i.name);
-        if let Some(i) = self.surfaces.iter().position(|s| s.output == output)
-            && let Some(n) = name.filter(|n| *n != self.surfaces[i].name)
-        {
-            self.surfaces[i].name = n;
-            self.surfaces[i].last = None;
-            self.draw(i);
-            self.hover_module_moved();
-        }
-    }
-
-    fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, output: wl_output::WlOutput) {
-        self.launcher_guarded("output", |app| app.launcher_output_gone(&output));
-        self.notes_guarded("output", |app| app.notes_output_gone(&output));
-        self.select_guarded("output", |app| app.select_output_gone(&output));
-        self.pick_guarded("output", |app| app.pick_output_gone(&output));
-        self.bubbles_output_gone(&output);
-        self.osd_output_gone(&output);
-        if let Some(i) = self.surfaces.iter().position(|s| s.output == output) {
-            self.remove(i);
-        }
-        // A truly destroyed output will never be restored again: any
-        // pending restore for it (if `closed` had just restored it with no
-        // configure yet succeeding, or marked it for restoration this same
-        // batch) would serve no more purpose — bounded memory, not an
-        // output forgotten per session that piles up. `restore_pending`
-        // would filter it out anyway (`pending_restores`), but dropping it
-        // here too keeps both lists free of outputs already known gone,
-        // rather than relying on that one later check alone.
-        self.awaiting_configure.retain(|s| *s != output);
-        self.pending_restore.retain(|s| *s != output);
-    }
-}
-
 impl LayerShellHandler for App {
     fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface) {
         // Ownership decided first, outside any guard: same reasoning as `scale_factor_changed`. Checked
@@ -1192,6 +1084,10 @@ impl LayerShellHandler for App {
         if self.pick_owns_surface(layer.wl_surface()) {
             self.pick_guarded("closed", |app| app.pick_layer_closed());
             return; // the picker's surface: the bar's restore logic is not involved
+        }
+        if self.wallpaper_owns(layer.wl_surface()) {
+            self.wallpaper_closed(layer.wl_surface());
+            return; // a backdrop: the bar's restore logic is not involved
         }
         if self.bubbles_owns(layer.wl_surface()) {
             self.bubbles_layer_closed();
@@ -1252,6 +1148,10 @@ impl LayerShellHandler for App {
         }
         if self.pick_owns_surface(layer.wl_surface()) {
             self.pick_guarded("configure", |app| app.pick_configured(c.new_size));
+            return;
+        }
+        if self.wallpaper_owns(layer.wl_surface()) {
+            self.wallpaper_configured(layer.wl_surface(), c.new_size);
             return;
         }
         if self.bubbles_owns(layer.wl_surface()) {
@@ -1503,19 +1403,6 @@ impl PointerHandler for App {
     }
 }
 
-impl ShmHandler for App {
-    fn shm_state(&mut self) -> &mut Shm {
-        &mut self.shm
-    }
-}
-
-impl ProvidesRegistryState for App {
-    fn registry(&mut self) -> &mut RegistryState {
-        &mut self.registry
-    }
-    registry_handlers![OutputState, SeatState];
-}
-
 delegate_dispatch2!(App);
 // wp_viewporter and wp_viewport have no events.
 delegate_noop!(App: ignore WpViewporter);
@@ -1705,6 +1592,10 @@ impl crate::startup::WindowsFeed for App {
     }
 }
 
+mod clicks;
+mod globals;
+mod outputs;
 mod placing;
+use clicks::*;
 #[cfg(test)]
 mod tests;

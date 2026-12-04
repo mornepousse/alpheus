@@ -6,59 +6,37 @@ fn argv(a: &[&str]) -> Vec<String> {
     a.iter().map(|s| s.to_string()).collect()
 }
 
-fn configured(set: &[&str]) -> WallpaperConfig {
-    WallpaperConfig { dir: "/srv/walls".into(), set: argv(set), ..WallpaperConfig::default() }
+fn configured() -> WallpaperConfig {
+    WallpaperConfig { dir: "/srv/walls".into(), ..WallpaperConfig::default() }
 }
 
 #[test]
 fn wallpaper_is_off_by_default() {
     let w = LauncherConfig::default().wallpaper;
     assert!(!w.enabled());
-    assert!(w.restart && w.remember, "restart and remember default to true");
+    assert!(w.remember, "remember defaults to true");
     assert_eq!(LauncherConfig::from_text("").unwrap().wallpaper, w);
     assert!(validate(&w).is_ok());
-    // A dir with a setter is the feature on; parsed from the file as written.
-    let c = LauncherConfig::from_text("[wallpaper]\ndir = \"~/Walls\"\nset = [\"swaybg\", \"-i\", \"{file}\"]\nrestart = false\n").unwrap();
-    assert!(c.wallpaper.enabled());
-    assert_eq!(c.wallpaper.set, argv(&["swaybg", "-i", "{file}"]));
-    assert!(!c.wallpaper.restart && c.wallpaper.remember);
+    // A dir is the feature on; parsed from the file as written.
+    let c = LauncherConfig::from_text("[wallpaper]\ndir = \"~/Walls\"\nremember = false\n").unwrap();
+    assert!(c.wallpaper.enabled() && !c.wallpaper.remember);
 }
 
 #[test]
-fn set_needs_file_once_as_a_whole_element() {
-    assert!(validate(&configured(&["swaybg", "-i", "{file}"])).is_ok());
-    for bad in [
-        &["swaybg", "-i"][..],
-        &["swaybg", "-i", "{file}", "{file}"],
-        &["swaybg", "-i", "x{file}"],
-        &["{file}"],
-        &["{file}", "-i", "{file}"],
-        &[" ", "{file}"],
-    ] {
-        assert!(validate(&configured(bad)).is_err(), "{bad:?}");
-    }
-    // Through the file: an invalid [wallpaper] makes the file invalid, like any other key.
-    let e = LauncherConfig::from_text("[wallpaper]\ndir = \"/srv/walls\"\nset = [\"swaybg\", \"-i\", \"x{file}\"]\n").unwrap_err();
-    assert!(e.contains("wallpaper.set"), "{e}");
-}
-
-#[test]
-fn a_dir_without_set_is_invalid() {
+fn a_dir_alone_is_the_feature_on_and_the_folder_is_checked() {
     let w = WallpaperConfig { dir: "/srv/walls".into(), ..WallpaperConfig::default() };
-    assert!(!w.enabled());
-    let e = validate(&w).unwrap_err();
-    assert!(e.contains("wallpaper.set"), "{e}");
+    assert!(w.enabled() && validate(&w).is_ok(), "no setter is needed");
     // The folder is absolute or under `~/`, and never reaches the message.
     for dir in ["walls", "~walls", "/srv/wa\0lls"] {
-        let e = validate(&WallpaperConfig { dir: dir.into(), ..configured(&["swaybg", "-i", "{file}"]) }).unwrap_err();
+        let e = validate(&WallpaperConfig { dir: dir.into(), ..configured() }).unwrap_err();
         assert!(e.contains("wallpaper.dir") && !e.contains("walls"), "{e}");
     }
-    assert!(validate(&WallpaperConfig { dir: "~/Walls".into(), ..configured(&["wbg", "{file}"]) }).is_ok());
+    assert!(validate(&WallpaperConfig { dir: "~/Walls".into(), ..configured() }).is_ok());
 }
 
 #[test]
 fn then_takes_file_at_most_once_whole() {
-    let with_then = |then: &[&str]| WallpaperConfig { then: argv(then), ..configured(&["swaybg", "-i", "{file}"]) };
+    let with_then = |then: &[&str]| WallpaperConfig { then: argv(then), ..configured() };
     assert!(validate(&with_then(&[])).is_ok());
     assert!(validate(&with_then(&["matugen", "image", "{file}"])).is_ok());
     assert!(validate(&with_then(&["my-reload"])).is_ok(), "{{file}} is optional in then");
@@ -88,7 +66,7 @@ fn resolve_dir_expands_home_and_refuses_relative() {
     assert_eq!(resolve_dir("/srv/walls", None), Some(PathBuf::from("/srv/walls")));
     assert_eq!(resolve_dir("~/Walls", None), None, "no home: never a relative folder");
     assert_eq!(resolve_dir("~/Walls", Some(Path::new("relative-home"))), None);
-    // A home that is not UTF-8: the path would change on its way into the setter's argv.
+    // A home that is not UTF-8: the path would change on its way into `then`'s argv.
     use std::os::unix::ffi::OsStrExt;
     let odd = Path::new(std::ffi::OsStr::from_bytes(b"/home/some\xffone"));
     assert_eq!(resolve_dir("~/Walls", Some(odd)), None, "a folder that is not UTF-8 is refused");
@@ -104,12 +82,12 @@ fn the_folder_listing_keeps_images_sorted_and_bounded() {
         std::fs::write(d.join(name), b"x").unwrap();
     }
     std::fs::create_dir(d.join("c.png")).unwrap();
-    std::os::unix::fs::symlink(d.join("a.png"), d.join("link.webp")).unwrap();
-    std::os::unix::fs::symlink(d.join("c.png"), d.join("dirlink.gif")).unwrap();
-    std::os::unix::fs::symlink(d.join("absent.png"), d.join("dangling.bmp")).unwrap();
+    std::os::unix::fs::symlink(d.join("a.png"), d.join("link.jpg")).unwrap();
+    std::os::unix::fs::symlink(d.join("c.png"), d.join("dirlink.jpeg")).unwrap();
+    std::os::unix::fs::symlink(d.join("absent.png"), d.join("dangling.png")).unwrap();
 
     let l = list(&d, 3).unwrap();
-    assert_eq!(l.names, ["a.png", "b.JPG", "link.webp"], "images only, files or links to files, sorted");
+    assert_eq!(l.names, ["a.png", "b.JPG", "link.jpg"], "images only, files or links to files, sorted");
     assert!(!l.cut);
 
     std::fs::write(d.join("0.jpeg"), b"x").unwrap();
@@ -124,7 +102,7 @@ fn the_folder_listing_keeps_images_sorted_and_bounded() {
     }
     let l = list(&d, 2).unwrap();
     assert_eq!((l.names.as_slice(), l.cut), (&["a.png".to_string(), "b.JPG".to_string()][..], false));
-    std::fs::write(d.join("c.gif"), b"x").unwrap();
+    std::fs::write(d.join("c.jpeg"), b"x").unwrap();
     let l = list(&d, 2).unwrap();
     assert!(l.cut);
     assert_eq!(l.names.len(), 2);
@@ -159,10 +137,11 @@ fn the_listing_is_sorted_whatever_the_folders_order() {
 
 #[test]
 fn image_names_are_matched_by_extension_in_any_case() {
-    for name in ["a.png", "a.JPG", "a.Jpeg", "a.webp", "a.BMP", "a.gif", "my wall.png"] {
+    for name in ["a.png", "a.JPG", "a.Jpeg", "my wall.png"] {
         assert!(is_image_name(name), "{name}");
     }
-    for name in ["png", ".png", "a.png.txt", "a.tiff", "a", "a."] {
+    // What the daemon cannot decode is not listed.
+    for name in ["a.webp", "a.BMP", "a.gif", "png", ".png", "a.png.txt", "a.tiff", "a", "a."] {
         assert!(!is_image_name(name), "{name}");
     }
 }
@@ -212,5 +191,70 @@ fn the_configuration_references_wallpaper_example_parses() {
         .find(|b| b.contains("[wallpaper]"))
         .expect("a toml block with [wallpaper] in docs/configuration.md");
     let c = LauncherConfig::from_text(block).unwrap();
-    assert!(c.wallpaper.enabled() && c.wallpaper.restart && c.wallpaper.remember);
+    assert!(c.wallpaper.enabled() && c.wallpaper.remember);
+}
+
+#[test]
+fn color_defaults_to_black() {
+    assert_eq!(WallpaperConfig::default().color, "#000000");
+    assert_eq!(parse_color(&WallpaperConfig::default().color), Some(0));
+    assert_eq!(LauncherConfig::from_text("[wallpaper]\ncolor = \"#102030\"\n").unwrap().wallpaper.color, "#102030");
+    assert_eq!(LauncherConfig::from_text("").unwrap().wallpaper.color, "#000000");
+}
+
+#[test]
+fn color_parsed() {
+    assert_eq!(parse_color("#1e2a3b"), Some(0x1e2a3b));
+    assert_eq!(parse_color("#1E2A3B"), Some(0x1e2a3b));
+    assert_eq!(parse_color("#ffffff"), Some(0xffffff));
+}
+
+#[test]
+fn a_bad_color_is_refused_naming_the_key() {
+    for bad in ["red", "#12345", "#1234567", "#gg0000", "", "1e2a3b", "#+12345", "#12 456", "#１２３４５６"] {
+        let w = WallpaperConfig { color: bad.into(), ..WallpaperConfig::default() };
+        let e = validate(&w).unwrap_err();
+        assert!(e.contains("wallpaper.color"), "{e}");
+        assert!(bad.is_empty() || !e.contains(bad), "the value never reaches the message: {e}");
+        assert_eq!(parse_color(bad), None, "{bad:?}");
+    }
+    assert!(validate(&WallpaperConfig { color: "#1e2a3b".into(), ..WallpaperConfig::default() }).is_ok());
+}
+
+#[test]
+fn retired_keys_warn_once_and_are_ignored() {
+    // A 0.4.x file: still loads, the feature is on, one note per retired key, no value in any.
+    let c =
+        LauncherConfig::from_text("[wallpaper]\ndir = \"/srv/walls\"\nset = [\"swaybg\", \"-i\", \"{file}\"]\nrestart = true\n").unwrap();
+    assert!(c.wallpaper.enabled());
+    assert_eq!(c.wallpaper.retired_keys(), ["set", "restart"]);
+    let notes: Vec<&String> = c.notes.iter().filter(|n| n.starts_with("wallpaper.")).collect();
+    assert_eq!(notes.len(), 2, "{:?}", c.notes);
+    assert_eq!(notes[0], "wallpaper.set is no longer read: alpheus draws the wallpaper; remove it, and the setter your session starts");
+    assert_eq!(notes[1], "wallpaper.restart is no longer read: remove it");
+    assert!(notes.iter().all(|n| !n.contains("swaybg") && !n.contains("{file}")), "{notes:?}");
+    // Whatever the value's type, the key is ignored, not refused.
+    let c = LauncherConfig::from_text("[wallpaper]\nset = \"anything\"\n").unwrap();
+    assert_eq!(c.wallpaper.retired_keys(), ["set"]);
+    // Absent: no note.
+    let c = LauncherConfig::from_text("[wallpaper]\ndir = \"/srv/walls\"\n").unwrap();
+    assert!(c.wallpaper.retired_keys().is_empty() && c.notes.iter().all(|n| !n.starts_with("wallpaper.")), "{:?}", c.notes);
+}
+
+#[test]
+fn an_unknown_key_is_still_refused() {
+    let e = LauncherConfig::from_text("[wallpaper]\nsett = []\n").unwrap_err();
+    assert!(e.contains("sett"), "{e}");
+}
+
+/// The start logs them: `settings` hands the notes back among the warnings, once.
+#[test]
+fn the_start_warns_of_retired_keys() {
+    let d = TempDir::new("wallpaper-retired-start");
+    std::fs::write(crate::launcher::config::config_path(&d), "[wallpaper]\ndir = \"/srv/walls\"\nset = [\"swaybg\"]\n").unwrap();
+    let (_, warnings, w) = crate::startup::settings(&d);
+    assert!(w.enabled());
+    let about: Vec<_> = warnings.iter().filter(|n| n.starts_with("wallpaper.set")).collect();
+    assert_eq!(about.len(), 1, "{warnings:?}");
+    assert!(warnings.iter().all(|n| !n.contains("swaybg")), "{warnings:?}");
 }

@@ -2,7 +2,7 @@
 //! `/proc`, and the sampler against this process. Not ignored: no sway, no daemon.
 
 mod common;
-use common::cpu::{SAMPLE_EVERY, SPIKE, Sampler, Series, children_ticks, gesture_of, longest_burst, perf_gate_wanted, runtime_ns_under};
+use common::cpu::{SAMPLE_EVERY, SPIKE, Sampler, Series, gesture_of, longest_burst, perf_gate_wanted, runtime_ns_under, threads_of};
 use std::time::{Duration, Instant};
 
 fn ms(n: u64) -> Duration {
@@ -70,12 +70,6 @@ fn runtime_sum_survives_a_thread_that_exits() {
     std::fs::write(task.join("1/schedstat"), "7000 0 0\n").unwrap();
     // task 2 has no schedstat: it exited between the directory read and the file read.
     assert_eq!(runtime_ns_under(&root, 77), 7000);
-}
-
-#[test]
-fn children_ticks_reads_fields_16_and_17() {
-    let stat = "42 (a b) S 1 42 42 0 -1 0 0 0 0 0 10 20 3 4 20 0 1 0 0";
-    assert_eq!(children_ticks(stat), 7);
 }
 
 #[test]
@@ -155,6 +149,47 @@ fn a_just_spawned_process_counts_every_thread_from_zero() {
     let s = series(&[(1, &[(0, 100), (12, 200)])]);
     assert_eq!(gesture_of(&s, true).cpu, Duration::from_nanos(200));
     assert_eq!(gesture_of(&s, false).cpu, Duration::from_nanos(100));
+}
+
+/// What a thread had run before the gesture: the base `threads_of` must subtract.
+const BASE_NS: u64 = 7_000_000;
+
+/// Samples (ms, ns) of a thread busy from `from` to `to` ms, one sample per ms, 1 ms of run time each.
+fn busy(from: u64, to: u64) -> Vec<(u64, u64)> {
+    (from..=to).map(|t| (t, BASE_NS + (t - from) * 1_000_000)).collect()
+}
+
+#[test]
+fn threads_are_grouped_by_name_with_their_own_burst_and_cpu() {
+    // The loop thread busy 3 ms, a worker busy 20 ms, a second thread of the same name 5 ms.
+    let (a, b, c) = (busy(0, 3), busy(0, 20), busy(30, 35));
+    let s = series(&[(1, &a), (2, &b), (3, &c)]);
+    let names = [(1, "loop"), (2, "worker"), (3, "worker")].into_iter().map(|(t, n)| (t, n.to_string())).collect();
+    let mut by = threads_of(&s, &names, false);
+    by.sort_by(|x, y| x.name.cmp(&y.name));
+    assert_eq!(by.iter().map(|t| t.name.as_str()).collect::<Vec<_>>(), ["loop", "worker"]);
+    assert_eq!((by[0].burst, by[0].cpu), (ms(3), ms(3)));
+    // The first-round worker has its 7 ms base taken off (20); the late one was born during the gesture
+    // and counts whole, base included (7 + 5): 32 ms. The longest burst is the first's.
+    assert_eq!((by[1].burst, by[1].cpu), (ms(20), ms(32)));
+}
+
+#[test]
+fn a_thread_keeps_looking_for_its_name_while_it_has_its_parents() {
+    use common::cpu::needs_name;
+    let mut names = common::cpu::Names::new();
+    assert!(needs_name(1, 1, &names), "never seen");
+    names.insert(1, "daemon".into());
+    assert!(!needs_name(1, 1, &names), "the main thread's name is final");
+    assert!(
+        needs_name(2, 1, &{
+            names.insert(2, "daemon".into());
+            names.clone()
+        }),
+        "a child still named as its parent has not renamed itself yet"
+    );
+    names.insert(2, "alpheus-wallpap".into());
+    assert!(!needs_name(2, 1, &names));
 }
 
 #[test]

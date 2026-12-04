@@ -56,7 +56,7 @@ fraction of their memory. ✅ done · 🚧 planned (delivery) · 💭 to decide 
 | Notification toasts | ✅ bubbles top centre on the focused output; a click runs the app's action, critical ones stay; replaces mako (≈ 6.7 MB) | ✅ | ✅ | ✅ | ✅ |
 | OSD (volume, brightness, and more) | ✅ volume and mute, and the microphone's mute (never its level: call apps move it), from PipeWire's own state (any app, any key, a Bluetooth headset), laptop brightness on `alpheus-launch --osd brightness`; opt-in kinds in `[osd] kinds`: Bluetooth power, do-not-disturb, the power profile, the keyboard layout and a new track, each starting only the source it reads; bottom centre on the focused output, never takes a click; replaces swayosd (≈ 7.6 MB) | ✅ | ✅ | ✅ | ✅ |
 | Colours from the wallpaper (matugen) | ✅ dark and light files, live | ✅ | ✅ | ❌ | ❌ |
-| Wallpaper picker | ✅ off unless `[wallpaper]` is set: images picked by name from one folder in the Tools menu (no thumbnails, no image decoded), your own setter (swaybg, wbg, swww) started as alpheus's child and replaced new-first, `then` for matugen, the last choice applied again at start, `alpheus-launch --wallpaper next` for a timer of your own (see [The wallpaper picker](features/wallpaper.md)) | ✅ | ✅ | ❌ | ❌ |
+| Wallpaper picker | ✅ off unless `[wallpaper]` is set: drawn by the daemon (png, jpg, jpeg; cover, one background surface per output, a colour under it), images picked by name from one folder in the Tools menu (no thumbnails), `then` for matugen, the last choice drawn again at start, `alpheus-launch --wallpaper next` for a timer of your own (see [The wallpaper picker](features/wallpaper.md)) | ✅ | ✅ | ❌ | ❌ |
 | Colour themes, light/dark following the desktop | ✅ 15 presets, 7 hues per theme, per-module colours, auto light/dark, live reload | ✅ | ✅ | ➖ | ➖ |
 | Bar styles (islands, powerline, floating…) | ✅ 23 styles (flat, islands, powerline, floating, capsules, notch…), pills, chosen in the Theme tab, live reload | ✅ | ✅ | ➖ | ➖ |
 | Appearance settings | ✅ the TUI's Theme tab: theme, light/dark mode, module colours, bar style, with a preview | ✅ | ✅ | ❌ | ❌ |
@@ -72,7 +72,7 @@ fraction of their memory. ✅ done · 🚧 planned (delivery) · 💭 to decide 
 | Extensions | script mode, no plugin API | ✅ | ✅ ~100 | ❌ | ➖ |
 
 ¹ waybar + mako + swayosd + fuzzel. ² ashell + swaync. ³ waybar + mako +
-swayosd (the wallpaper setter, which alpheus does not replace, is counted on no side), from PSS figures of different days (see the waybar stack note
+swayosd (the wallpaper, which alpheus now draws, is counted on no side: its comparison with swaybg is in [the wallpaper page](features/wallpaper.md#what-it-costs)), from PSS figures of different days (see the waybar stack note
 in [measurements](measurements.md#memory)). Other shells' features from their documentation or source (October 2026);
 the other shells' memory and alpheus's live figure were read on the author's laptop (alpheus's per-component rows are tests, see [measurements](measurements.md#method)). ⁴ No Mango backend found in Noctalia
 (October 2026, unverified). — : not found in that shell's documentation (not verified).

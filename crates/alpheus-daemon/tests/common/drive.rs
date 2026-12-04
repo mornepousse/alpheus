@@ -190,48 +190,6 @@ pub fn plug_unplug(sway: &Sway, d: &Daemon, first: &str, n: usize) {
     snapshot_until(sway, d, |s| s.outputs.len() == 1 && s.trial == TrialState::None);
 }
 
-/// A folder of three empty images and a fake setter (never a real one) that, handed a file,
-/// appends its PID to `<runtime>/setter-pids` and sleeps as swaybg would (`wait_until_executable`
-/// runs it bare once: it then exits at once); `remembered` saved in the harness's own state
-/// directory. Returns the daemon's launcher.toml.
-pub fn wallpaper_mem_setup(sway: &Sway, remembered: Option<&str>) -> String {
-    wallpaper_setup(sway, remembered, "")
-}
-
-/// `wallpaper_mem_setup` whose setter first burns CPU (a shell loop of ~300k iterations) before it
-/// sleeps, so the daemon's `children_ticks` delta over a replacement is not 0 by construction.
-pub fn wallpaper_burning_setup(sway: &Sway, remembered: Option<&str>) -> String {
-    wallpaper_setup(sway, remembered, "i=0\nwhile [ $i -lt 300000 ]; do i=$((i+1)); done\n")
-}
-
-fn wallpaper_setup(sway: &Sway, remembered: Option<&str>, burn: &str) -> String {
-    let walls = sway.runtime.join("walls");
-    std::fs::create_dir_all(&walls).unwrap();
-    for f in ["a.png", "b.png", "c.png"] {
-        std::fs::write(walls.join(f), b"").unwrap();
-    }
-    let pids = sway.runtime.join("setter-pids");
-    let setter =
-        tools_mem_script(sway, "fake-setter", &format!("[ -n \"$1\" ] || exit 0\necho $$ >> '{}'\n{burn}exec sleep 600", pids.display()));
-    wait_until_executable(&setter);
-    if let Some(name) = remembered {
-        alpheus_daemon::state_file::save_wallpaper(&sway.runtime.join("state/alpheus"), name).unwrap();
-    }
-    format!("[wallpaper]\ndir = {:?}\nset = [{:?}, \"{{file}}\"]\n", walls.display().to_string(), setter.display().to_string())
-}
-
-/// The fake setters' PIDs, in the order they started (this test's own children, the only
-/// processes it reads).
-pub fn setter_pids(sway: &Sway) -> Vec<i32> {
-    std::fs::read_to_string(sway.runtime.join("setter-pids")).unwrap_or_default().lines().filter_map(|l| l.parse().ok()).collect()
-}
-
-/// Whether this test's fake setter `pid` still runs (a zombie does not).
-pub fn setter_alive(pid: i32) -> bool {
-    std::fs::read_to_string(format!("/proc/{pid}/stat"))
-        .is_ok_and(|s| s.rsplit_once(')').is_some_and(|(_, rest)| !rest.trim_start().starts_with('Z')))
-}
-
 pub fn tools_mem_start(name: &str, bus: &PrivateBus) -> (Sway, Daemon) {
     let sway = Sway::start(name, 1);
     let on = tools_mem_script(&sway, "fake-on", "exit 0");
@@ -247,11 +205,7 @@ pub fn tools_mem_start(name: &str, bus: &PrivateBus) -> (Sway, Daemon) {
         for i in 0..20 {
             std::fs::write(walls.join(format!("{i:02}.png")), b"").unwrap();
         }
-        launcher_toml.push_str(&format!(
-            "[wallpaper]\ndir = {:?}\nset = [{:?}, \"{{file}}\"]\n",
-            walls.display().to_string(),
-            run.display().to_string()
-        ));
+        launcher_toml.push_str(&format!("[wallpaper]\ndir = {:?}\n", walls.display().to_string()));
     }
     let d = start_daemon_with(
         &sway,

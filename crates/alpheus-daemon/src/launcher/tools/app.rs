@@ -102,7 +102,7 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
     }
 }
 
-/// The folder the Wallpaper built-in lists: `[wallpaper]` set and its folder resolved. Never a
+/// The folder the Wallpaper built-in lists: `[wallpaper] dir`, resolved. Never a
 /// syscall on the event loop (a network folder that hangs would freeze the bar): a missing or
 /// unreadable folder is found by the `Job::Folder` on the reader thread, whose fixed note says so
 /// and whose level shows empty. None, with nothing read, while `[wallpaper]` is off.
@@ -743,7 +743,7 @@ impl App {
 
     /// Replays a built-in's chosen line after the box closed: the shutdown's label through the
     /// timer's own verbs (`--timer shutdown <secs>` or `shutdown-cancel`), one path for every way
-    /// in; the wallpaper's name to the setter, with `wallpaper` the open's `[wallpaper]` (read at
+    /// in; the wallpaper's name to the daemon's own painter, with `wallpaper` the open's `[wallpaper]` (read at
     /// open). One log line, by id: never the line.
     pub(crate) fn run_builtin_choice(&mut self, i: usize, choice: &str, wallpaper: &WallpaperConfig) {
         let Some(b) = BUILTINS.get(i) else { return };

@@ -27,11 +27,11 @@ fn small_features_cost_nothing_at_start() {
         let session = PrivateBus::start(&format!("{name}-session"));
         let sway = Sway::start(name, 3);
         let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-        // An empty folder, a setter that is never started (nothing remembered, no `next`).
+        // An empty folder: nothing remembered, no `next`, so nothing to draw but the colour.
         let launcher_toml = wallpaper.then(|| {
             let walls = sway.runtime.join("walls");
             std::fs::create_dir_all(&walls).unwrap();
-            format!("[wallpaper]\ndir = {:?}\nset = [\"fake-setter\", \"{{file}}\"]\n", walls.display().to_string())
+            format!("[wallpaper]\ndir = {:?}\n", walls.display().to_string())
         });
         let d = start_daemon_with(
             &sway,

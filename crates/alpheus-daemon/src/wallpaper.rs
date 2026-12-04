@@ -1,14 +1,16 @@
 //! The wallpaper picker's pure part: `launcher.toml`'s `[wallpaper]`, the folder's listing, the
-//! name guard, the setter's argv and the rotation's next name.
+//! name guard and the rotation's next name.
 //!
-//! alpheus never draws a wallpaper: the user's setter (swaybg, wbg, swww) does, started with
-//! `{file}`, the absolute path of a name listed from `dir`. Off (`dir` empty) nothing here runs.
+//! The daemon draws the wallpaper itself (`app.rs`, `decode.rs`, `surface.rs`): a name listed from
+//! `dir`, a PNG or a JPEG. Off (`dir` empty) nothing here runs.
 //! No log: a file name, the folder or an argv never reaches one (the callers log fixed words).
 //!
 //! See: docs/configuration.md (`[wallpaper]`), docs/superpowers/specs/2026-11-27-wallpaper-design.md.
 
 pub mod app;
-pub mod setter;
+pub mod decode;
+pub mod job;
+pub(crate) mod surface;
 
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -16,9 +18,19 @@ use std::path::{Path, PathBuf};
 /// At most this many names listed: the level's bound (about 100 KB of names).
 pub const MAX_FILES: usize = 2000;
 /// The listed extensions, matched in any case.
-pub const EXTENSIONS: [&str; 6] = ["png", "jpg", "jpeg", "webp", "bmp", "gif"];
+pub const EXTENSIONS: [&str; 3] = ["png", "jpg", "jpeg"];
 /// The one element of `set` (and of `then`) replaced by the chosen file's absolute path, whole.
 pub const FILE_PLACEHOLDER: &str = "{file}";
+
+/// A retired key's value: read and dropped, of any type (nothing of it is kept, so nothing reaches a log).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Retired;
+
+impl<'de> Deserialize<'de> for Retired {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        serde::de::IgnoredAny::deserialize(d).map(|_| Retired)
+    }
+}
 
 /// `[wallpaper]`: all off by default (`dir` empty: the feature is absent).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -26,42 +38,78 @@ pub const FILE_PLACEHOLDER: &str = "{file}";
 pub struct WallpaperConfig {
     /// The folder; a leading `~/` is the home. Absolute after expansion.
     pub dir: String,
-    /// The setter's argv: `{file}` exactly once, a whole element, never the program.
-    pub set: Vec<String>,
-    /// The setter runs until replaced (swaybg, wbg); `false` for one that exits once applied.
-    pub restart: bool,
+    /// Retired: accepted and ignored for one release (`retired_keys`), whatever it holds.
+    #[serde(rename = "set")]
+    pub retired_set: Option<Retired>,
+    /// Retired like `set`.
+    #[serde(rename = "restart")]
+    pub retired_restart: Option<Retired>,
     /// Run after a successful set: `{file}` at most once, a whole element, never the program.
     pub then: Vec<String>,
     /// Keep the last choice's name and apply it again when the daemon starts.
     pub remember: bool,
+    /// The solid colour under (or instead of) the image, `#rrggbb`.
+    pub color: String,
 }
 
 impl Default for WallpaperConfig {
     fn default() -> Self {
-        WallpaperConfig { dir: String::new(), set: Vec::new(), restart: true, then: Vec::new(), remember: true }
+        WallpaperConfig {
+            dir: String::new(),
+            retired_set: None,
+            retired_restart: None,
+            then: Vec::new(),
+            remember: true,
+            color: "#000000".into(),
+        }
     }
 }
 
 impl WallpaperConfig {
-    /// Whether the picker exists: a folder and a setter.
+    /// The keys a 0.4.x file still sets that are no longer read: `set` and `restart`, in that order.
+    pub fn retired_keys(&self) -> Vec<&'static str> {
+        [("set", self.retired_set.is_some()), ("restart", self.retired_restart.is_some())]
+            .into_iter()
+            .filter_map(|(key, present)| present.then_some(key))
+            .collect()
+    }
+
+    /// One note per retired key, naming the key and never its value.
+    pub fn retired_notes(&self) -> Vec<String> {
+        self.retired_keys()
+            .into_iter()
+            .map(|key| match key {
+                "set" => "wallpaper.set is no longer read: alpheus draws the wallpaper; remove it, and the setter your session starts"
+                    .to_string(),
+                _ => format!("wallpaper.{key} is no longer read: remove it"),
+            })
+            .collect()
+    }
+
+    /// Whether the feature exists: a folder.
     pub fn enabled(&self) -> bool {
-        !self.dir.is_empty() && !self.set.is_empty()
+        !self.dir.is_empty()
     }
 }
 
-/// `dir` empty, or absolute or `~/…` without NUL, and then `set` required; `set` and `then` by
-/// `check_command`. The messages name keys, never the folder nor an argument.
+/// `dir` empty, or absolute or `~/…` without NUL; `then` by `check_command`. The messages name keys, never the folder nor an argument.
 pub fn validate(w: &WallpaperConfig) -> Result<(), String> {
-    if !w.dir.is_empty() {
-        if !(w.dir.starts_with('/') || w.dir.starts_with("~/")) || w.dir.contains('\0') {
-            return Err("wallpaper.dir must be an absolute path or start with \"~/\"".into());
-        }
-        if w.set.is_empty() {
-            return Err(format!("wallpaper.set empty (expected: [\"program\", \"argument\", …, \"{FILE_PLACEHOLDER}\"])"));
-        }
+    if parse_color(&w.color).is_none() {
+        return Err("wallpaper.color must be \"#rrggbb\"".into());
     }
-    check_command("wallpaper.set", &w.set, true)?;
+    if !w.dir.is_empty() && (!(w.dir.starts_with('/') || w.dir.starts_with("~/")) || w.dir.contains('\0')) {
+        return Err("wallpaper.dir must be an absolute path or start with \"~/\"".into());
+    }
     check_command("wallpaper.then", &w.then, false)
+}
+
+/// `#rrggbb` (any case) as 0x00RRGGBB (XRGB8888, X = 0); None for anything else.
+pub fn parse_color(s: &str) -> Option<u32> {
+    let hex = s.strip_prefix('#')?;
+    if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    u32::from_str_radix(hex, 16).ok()
 }
 
 /// An empty `argv` passes (its key's presence is checked by the caller); otherwise a non-blank
@@ -87,8 +135,8 @@ fn check_command(key: &str, argv: &[String], required: bool) -> Result<(), Strin
 
 /// `dir` with a leading `~/` replaced by `home`; None unless the result is absolute (no home, a
 /// relative home, `~user`, a relative `dir`): the folder is never relative to the daemon's. None
-/// too for a home that is not UTF-8: `fill` puts the path in an argv as text, and the path must
-/// reach the setter unchanged.
+/// too for a home that is not UTF-8: `fill` puts the path in `then`'s argv as text, and the path
+/// must reach that command unchanged.
 pub fn resolve_dir(dir: &str, home: Option<&Path>) -> Option<PathBuf> {
     let path = match dir.strip_prefix("~/") {
         Some(rest) => home?.join(rest),

@@ -128,16 +128,16 @@ pub enum Mail {
     Shield(crate::shield::ShieldMail),
     /// A capture's frame, or the worker's ending.
     Capture(crate::captures::app::CaptureMail),
+    Wallpaper(crate::wallpaper::app::WallpaperMail),
     Stop,
 }
 
-/// bar.toml, read at startup, and its warnings to log, with launcher.toml's `[wallpaper]` kept (its
-/// warnings are the launcher's, logged at its own open), for the remembered wallpaper applied again at start.
+/// bar.toml, read at startup, and its warnings to log, with launcher.toml's `[wallpaper]` kept for the start.
 pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig) {
     let (mut config, warning) = BarConfig::load(&directory.join("bar.toml"));
     let (launcher, _) = crate::launcher::config::LauncherConfig::load(&crate::launcher::config::config_path(directory));
     let mut warnings: Vec<String> = warning.into_iter().collect();
-    warnings.extend(resolve_shield(&mut config.shield, directory));
+    warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(launcher.wallpaper.retired_notes()));
     (config, warnings, launcher.wallpaper)
 }
 
@@ -538,9 +538,8 @@ pub fn run() -> i32 {
     }
     start_modules(&mut core.state, &core.handle, &plan);
     start_sources(&mut core.state, &core.tx, &plan, &exec);
-    // The remembered wallpaper, on the loop's thread (the setter's PDEATHSIG is the daemon's) and
-    // with the loop made (its pidfd watched). Off: nothing read.
-    core.state.wallpaper_at_start(&wallpaper);
+    // The remembered wallpaper, once the loop and its mail exist. Off: nothing read.
+    core.state.wallpaper_at_start(&wallpaper, &core.qh);
     if let Some(server) = &launcher_server {
         match watch_launcher_socket(&core.handle, server, core.qh.clone()) {
             Ok(()) => log("launcher socket ready"),
@@ -738,6 +737,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
         }
         channel::Event::Msg(Mail::Shield(m)) => state.shield_mail(m),
         channel::Event::Msg(Mail::Capture(m)) => state.capture_mail(m),
+        channel::Event::Msg(Mail::Wallpaper(m)) => state.wallpaper_mail(m),
         channel::Event::Msg(Mail::Stop) | channel::Event::Closed => state.stop = true,
     });
     // Clock: one wakeup per display change (minute, or second if the format

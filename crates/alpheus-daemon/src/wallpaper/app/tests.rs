@@ -1,11 +1,11 @@
 //! Tests of what the daemon applies on its own: the remembered name at start (without `then`) and
-//! the folder's next name for `--wallpaper next`. No setter runs: a `FakeExecutor` plays it.
+//! the folder's next name for `--wallpaper next`, the decode thread's body and what a set's ending
+//! leads to. No process runs: a `FakeExecutor` plays `then`.
 
 use super::*;
 use crate::launcher::run::{RunContext, Spawner};
 use crate::launcher::testing::TempDir;
 use crate::state_file::{read_wallpaper, save_wallpaper};
-use crate::wallpaper::setter::{Setter, Started, apply_outcome};
 use alpheus_common::exec::fake::FakeExecutor;
 use std::os::unix::fs::PermissionsExt;
 
@@ -25,14 +25,9 @@ fn folder(name: &str, files: &[&str]) -> (TempDir, PathBuf) {
     (d, state)
 }
 
-/// swaybg on `walls`, matugen after it.
+/// `walls` as the folder, matugen after it.
 fn config(walls: &Path) -> WallpaperConfig {
-    WallpaperConfig {
-        dir: walls.to_string_lossy().into_owned(),
-        set: argv(&["swaybg", "-i", "{file}"]),
-        then: argv(&["matugen", "image", "{file}"]),
-        ..WallpaperConfig::default()
-    }
+    WallpaperConfig { dir: walls.to_string_lossy().into_owned(), then: argv(&["matugen", "image", "{file}"]), ..WallpaperConfig::default() }
 }
 
 #[test]
@@ -42,25 +37,140 @@ fn the_remembered_wallpaper_is_applied_at_start_without_then() {
     let w = config(&walls);
     save_wallpaper(&state, "b.png").unwrap();
     let choice = start_choice(&w, &state, None);
-    assert_eq!(choice, Some(Choice { name: "b.png".into(), run_then: false }), "the colour files are already written");
-    // Applied as the daemon does: the setter starts, `then` never does.
-    let choice = choice.unwrap();
-    let exec = FakeExecutor::new();
-    exec.watch_ok("swaybg", None);
-    let Ok(Started::Running(applied)) = Setter::new().start(&exec, &w, &walls, &choice.name, choice.run_then) else {
-        panic!("the setter starts")
-    };
-    // A `matugen` on the `$PATH`, so a `then` asked for would start and be recorded.
+    assert_eq!(choice, Start::Apply(Choice { name: "b.png".into(), run_then: false }), "the colour files are already written");
+    // Applied as the daemon does: `after` of a start's set (then not asked), a `matugen` on the
+    // `$PATH` that would start and be recorded.
+    let Start::Apply(choice) = choice else { unreachable!() };
     let bin = [d.join("bin")];
     std::fs::create_dir_all(&bin[0]).unwrap();
     std::fs::write(bin[0].join("matugen"), b"#!/bin/sh\n").unwrap();
     std::fs::set_permissions(bin[0].join("matugen"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    let exec = FakeExecutor::new();
     let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, history_path: None, path_dirs: &bin };
-    let outcome = apply_outcome(&ctx, &state, &applied);
+    let purpose = Purpose::Set { run_then: choice.run_then, remember: true };
+    let (save, run_then) = after(purpose, true);
+    let then = if run_then { w.then.clone() } else { Vec::new() };
+    let outcome = apply_outcome(&ctx, &state, &choice.name, &walls.join(&choice.name), &then, save);
     assert_eq!(outcome.then, None, "no then at start");
-    assert!(exec.calls().iter().all(|c| c.starts_with("swaybg ")), "nothing but the setter: {:?}", exec.calls());
+    assert!(exec.calls().is_empty(), "nothing started: {:?}", exec.calls());
     // Not remembered: nothing is applied at start.
-    assert_eq!(start_choice(&WallpaperConfig { remember: false, ..w }, &state, None), None);
+    assert_eq!(start_choice(&WallpaperConfig { remember: false, ..w }, &state, None), Start::Nothing);
+}
+
+#[test]
+fn a_set_that_worked_saves_the_name_and_starts_then_with_the_file() {
+    let (d, state) = folder("wp-then", &["a.png"]);
+    let walls = d.join("walls");
+    let bin = [d.join("bin")];
+    std::fs::create_dir_all(&bin[0]).unwrap();
+    std::fs::write(bin[0].join("matugen"), b"#!/bin/sh\n").unwrap();
+    std::fs::set_permissions(bin[0].join("matugen"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    let exec = FakeExecutor::new();
+    let file = walls.join("a.png");
+    exec.ok(&format!("matugen image {}", file.display()), "");
+    let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, history_path: None, path_dirs: &bin };
+    let then = argv(&["matugen", "image", "{file}"]);
+    let outcome = apply_outcome(&ctx, &state, "a.png", &walls.join("a.png"), &then, true);
+    assert_eq!(outcome, Outcome { saved: Some(true), then: Some(true) });
+    assert_eq!(read_wallpaper(&state).as_deref(), Some("a.png"));
+    let calls = exec.calls();
+    assert!(calls.iter().any(|c| c.starts_with("matugen image ") && c.ends_with("a.png")), "{calls:?}");
+    // Nothing asked: nothing done.
+    let (_, state) = folder("wp-then-none", &["a.png"]);
+    assert_eq!(apply_outcome(&ctx, &state, "a.png", &walls.join("a.png"), &[], false), Outcome { saved: None, then: None });
+    assert_eq!(read_wallpaper(&state), None);
+}
+
+#[test]
+fn start_choice_skips_an_unlisted_format_and_says_so() {
+    let (_d, state) = folder("wp-unlisted", &["a.png", "old.webp"]);
+    let w = config(&_d.join("walls"));
+    save_wallpaper(&state, "old.webp").unwrap();
+    assert_eq!(start_choice(&w, &state, None), Start::Unlisted);
+    assert_eq!(read_wallpaper(&state).as_deref(), Some("old.webp"), "the name stays on disk");
+    // A name that is gone is quiet, not "unlisted".
+    save_wallpaper(&state, "gone.webp").unwrap();
+    assert_eq!(start_choice(&w, &state, None), Start::Nothing);
+}
+
+#[test]
+fn a_frame_for_a_size_no_output_has_is_skipped() {
+    let sizes = [Some((1920, 1080)), None, Some((2560, 1440)), Some((1920, 1080))];
+    assert_eq!(backdrops_for(&sizes, (1920, 1080)), [0, 3], "every backdrop of that size");
+    assert_eq!(backdrops_for(&sizes, (800, 600)), Vec::<usize>::new(), "no output has it");
+    assert_eq!(backdrops_for(&[], (1, 1)), Vec::<usize>::new());
+}
+
+/// The thread's body with a mail that is a std channel.
+fn thread_run(
+    gate: Receiver<()>,
+    body: impl FnOnce(&mut dyn FnMut(Size, Vec<u8>) -> bool) -> Result<(), Refused> + Send + 'static,
+) -> (Receiver<WallpaperMail>, std::thread::JoinHandle<()>) {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let handle = std::thread::spawn(move || {
+        let send = |m| tx.send(m).is_ok();
+        run_thread(&send, 7, &gate, body);
+    });
+    (rx, handle)
+}
+
+#[test]
+fn the_thread_sends_one_frame_at_a_time_then_done() {
+    let (go, gate) = sync_channel(1);
+    let (rx, handle) = thread_run(gate, |deliver| {
+        assert!(deliver((2, 1), vec![1; 8]));
+        assert!(deliver((1, 1), vec![2; 4]));
+        Ok(())
+    });
+    let Ok(WallpaperMail::Frame { generation: 7, size: (2, 1), .. }) = rx.recv() else { panic!("first frame") };
+    // The second frame waits for the loop's go.
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    assert!(rx.try_recv().is_err(), "one frame in flight");
+    go.send(()).unwrap();
+    let Ok(WallpaperMail::Frame { size: (1, 1), .. }) = rx.recv() else { panic!("second frame") };
+    go.send(()).unwrap();
+    let Ok(WallpaperMail::Done { generation: 7, outcome: Ok(()) }) = rx.recv() else { panic!("done") };
+    handle.join().unwrap();
+}
+
+#[test]
+fn a_stale_set_ends_the_thread_at_its_next_wait() {
+    let (go, gate) = sync_channel(1);
+    let (rx, handle) = thread_run(gate, |deliver| {
+        assert!(!deliver((1, 1), vec![0; 4]), "the gate was dropped: stop");
+        Ok(())
+    });
+    let Ok(WallpaperMail::Frame { .. }) = rx.recv() else { panic!("frame") };
+    drop(go);
+    let Ok(WallpaperMail::Done { outcome: Ok(()), .. }) = rx.recv() else { panic!("done") };
+    handle.join().unwrap();
+}
+
+#[test]
+fn a_panicking_decode_still_ends_the_job() {
+    let (_go, gate) = sync_channel(1);
+    let (rx, handle) = thread_run(gate, |_| panic!("a decoder fault"));
+    let Ok(WallpaperMail::Done { generation: 7, outcome: Err(Refused::NotAnImage) }) = rx.recv() else { panic!("Done must be sent") };
+    handle.join().unwrap();
+}
+
+#[test]
+fn a_refusal_is_carried_to_done() {
+    let (_go, gate) = sync_channel(1);
+    let (rx, handle) = thread_run(gate, |_| Err(Refused::TooLarge));
+    let Ok(WallpaperMail::Done { outcome: Err(Refused::TooLarge), .. }) = rx.recv() else { panic!("done") };
+    handle.join().unwrap();
+}
+
+/// The name gate of `wallpaper_apply`: an escape or an unlisted name never reaches the thread.
+#[test]
+fn a_name_that_leaves_the_folder_is_refused_before_any_start() {
+    for bad in ["..", ".", "", "a\0.png", "../x/x.png", "/abs.png", "a/b.png", "sub/../a.png", "notes.txt", "a.webp", "a"] {
+        assert!(!startable_name(bad), "{bad:?}");
+    }
+    for good in ["a.png", "my wall.JPG", "..a.jpeg", ".hidden.png"] {
+        assert!(startable_name(good), "{good:?}");
+    }
 }
 
 #[test]
@@ -68,18 +178,18 @@ fn a_remembered_name_outside_the_folder_is_not_applied() {
     let (d, state) = folder("wp-outside", &["a.png"]);
     let w = config(&d.join("walls"));
     save_wallpaper(&state, "gone.png").unwrap();
-    assert_eq!(start_choice(&w, &state, None), None, "a name no longer in the folder");
+    assert_eq!(start_choice(&w, &state, None), Start::Nothing, "a name no longer in the folder");
     // A file beside the folder, not in it.
     std::fs::write(d.join("beside.png"), b"").unwrap();
     save_wallpaper(&state, "beside.png").unwrap();
-    assert_eq!(start_choice(&w, &state, None), None);
+    assert_eq!(start_choice(&w, &state, None), Start::Nothing);
     // A directory with an image's name is no file.
     std::fs::create_dir_all(d.join("walls/dir.png")).unwrap();
     save_wallpaper(&state, "dir.png").unwrap();
-    assert_eq!(start_choice(&w, &state, None), None);
+    assert_eq!(start_choice(&w, &state, None), Start::Nothing);
     // A path the state file was edited to hold.
     std::fs::write(state.join(crate::state_file::WALLPAPER_FILE), "../beside.png\n").unwrap();
-    assert_eq!(start_choice(&w, &state, None), None);
+    assert_eq!(start_choice(&w, &state, None), Start::Nothing);
 }
 
 #[test]
@@ -88,9 +198,9 @@ fn nothing_is_read_at_start_when_off() {
     // A state "directory" that cannot be read as one: any read of it would fail loudly in a test
     // that expected a name, and here nothing reads it.
     let missing = d.join("no-such-state");
-    assert_eq!(start_choice(&WallpaperConfig::default(), &missing, None), None, "off: no dir");
+    assert_eq!(start_choice(&WallpaperConfig::default(), &missing, None), Start::Nothing, "off: no dir");
     let w = WallpaperConfig { dir: "~/walls".into(), ..config(&d.join("walls")) };
-    assert_eq!(start_choice(&w, &missing, None), None, "no home: the folder does not resolve");
+    assert_eq!(start_choice(&w, &missing, None), Start::Nothing, "no home: the folder does not resolve");
     assert!(!missing.exists(), "nothing created");
 }
 
@@ -112,8 +222,8 @@ fn next_applies_the_name_after_the_remembered_one() {
     assert_eq!(next_choice(&config(&e.join("missing")), &state, None, None), Err("the folder cannot be read"));
 }
 
-/// `remember = false`: `next` steps from the name the setter last applied, held by the daemon
-/// alone; a stale state file is not read, and nothing is written.
+/// `remember = false`: `next` steps from the name last applied, held by the daemon alone; a stale
+/// state file is not read, and nothing is written.
 #[test]
 fn next_without_remember_steps_from_the_name_last_applied() {
     let (d, state) = folder("wp-next-forget", &["a.png", "b.png", "c.png"]);
@@ -122,14 +232,14 @@ fn next_without_remember_steps_from_the_name_last_applied() {
     // A name left by an earlier `remember = true`: read, it would make the first `next` b.png.
     save_wallpaper(&state, "a.png").unwrap();
     let exec = FakeExecutor::new();
-    exec.watch_ok("swaybg", None);
-    let mut setter = Setter::new();
+    let mut last: Option<Box<str>> = None;
     for want in ["a.png", "b.png", "c.png", "a.png"] {
-        let choice = next_choice(&w, &state, None, setter.last_applied()).unwrap();
+        let choice = next_choice(&w, &state, None, last.as_deref()).unwrap();
         assert_eq!(choice.name, want, "steps from the name last applied");
-        let Ok(Started::Running(applied)) = setter.start(&exec, &w, &walls, &choice.name, false) else { panic!("started") };
         let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, history_path: None, path_dirs: &[] };
-        assert_eq!(apply_outcome(&ctx, &state, &applied).saved, None, "not remembered: nothing saved");
+        let (save, _) = after(Purpose::Set { run_then: false, remember: w.remember }, true);
+        assert_eq!(apply_outcome(&ctx, &state, &choice.name, &walls.join(&choice.name), &[], save).saved, None, "nothing saved");
+        last = Some(choice.name.into());
     }
     assert_eq!(read_wallpaper(&state).as_deref(), Some("a.png"), "the state file is left as it was");
 }
@@ -145,15 +255,29 @@ fn next_with_a_failed_save_steps_from_the_name_last_applied() {
     save_wallpaper(&state, "c.png").unwrap();
     std::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o500)).unwrap();
     let exec = FakeExecutor::new();
-    exec.watch_ok("swaybg", None);
-    let mut setter = Setter::new();
+    let mut last: Option<Box<str>> = None;
     for want in ["a.png", "b.png"] {
-        let choice = next_choice(&w, &state, None, setter.last_applied()).unwrap();
+        let choice = next_choice(&w, &state, None, last.as_deref()).unwrap();
         assert_eq!(choice.name, want, "steps from the name last applied, not the stale one");
-        let Ok(Started::Running(applied)) = setter.start(&exec, &w, &walls, &choice.name, false) else { panic!("started") };
         let ctx = RunContext { exec: &exec, spawner: Spawner::Detached, history_path: None, path_dirs: &[] };
-        assert_eq!(apply_outcome(&ctx, &state, &applied).saved, Some(false), "the save fails");
+        assert_eq!(apply_outcome(&ctx, &state, &choice.name, &walls.join(&choice.name), &[], true).saved, Some(false), "the save fails");
+        last = Some(choice.name.into());
     }
     std::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700)).unwrap();
     assert_eq!(read_wallpaper(&state).as_deref(), Some("c.png"), "the stale name is still there");
+}
+
+#[test]
+fn buffer_size_is_logical_times_scale() {
+    use crate::wallpaper::surface::buffer_size;
+    assert_eq!(buffer_size((1366, 768), 1), (1366, 768));
+    assert_eq!(buffer_size((1280, 720), 2), (2560, 1440));
+    // A scale below 1 never shrinks the buffer to nothing.
+    assert_eq!(buffer_size((1280, 720), 0), (1280, 720));
+}
+
+#[test]
+fn no_backdrop_when_off() {
+    assert!(!wants_backdrops(false));
+    assert!(wants_backdrops(true));
 }

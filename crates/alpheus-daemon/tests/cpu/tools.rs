@@ -1,6 +1,5 @@
 use super::*;
 use alpheus_common::launcher_ipc::{Reply, Request, WallpaperVerb};
-use common::drive::{setter_alive, setter_pids, wallpaper_burning_setup};
 use common::{Backend, launcher};
 use std::time::Instant;
 
@@ -10,8 +9,11 @@ const SUPER_X_OPEN_CPU_MAX: Duration = Duration::from_millis(37); // median 16.8
 /// Total CPU of the Super+X panel's second open with a keyboard on the seat.
 const SUPER_X_REOPEN_CPU_MAX: Duration = Duration::from_millis(29); // median 14.2 ms of three runs on pc-simu (2026-12-02), twice it or +20 ms: catches a doubling, not noise; 25.1 ms on the X230t (2026-12-03)
 
-/// Total CPU of the daemon over one wallpaper change.
-const WALLPAPER_CHANGE_CPU_MAX: Duration = Duration::from_millis(21); // median 0.6 ms of three runs on pc-simu (2026-12-01), twice it or +20 ms: catches a doubling, not noise; 1.5 ms on the X230t (2026-12-03)
+/// Total CPU of the daemon over one 4K PNG set on a 1920 x 1080 output.
+const WALLPAPER_PNG_CPU_MAX: Duration = Duration::from_millis(131); // median 65.2 ms of three runs on pc-simu (2026-12-04), twice it: catches a doubling, not noise; the loop thread 3.0-3.6 ms, the decode burst 58-61 ms on `alpheus-wallpap`
+
+/// Total CPU of the daemon over one 4K JPEG set on a 1920 x 1080 output.
+const WALLPAPER_JPEG_CPU_MAX: Duration = Duration::from_millis(80); // median 39.6 ms of three runs on pc-simu (2026-12-04), twice it: catches a doubling, not noise; the loop thread 3.2-3.3 ms, the decode burst 14-28 ms on `alpheus-wallpap`
 
 /// The Super+X panel (`--tools`) with every built-in, 40 user entries and 16 states, opened to its
 /// "launcher shown on" line. The states are read on a thread after the open and logged when done:
@@ -72,16 +74,17 @@ fn super_x_panel_reopen_cpu() {
     assert!(d.wait_for_count("launcher closed (toggle)", 2, DELAY), "{:?}", d.log());
 }
 
-/// One `--wallpaper next` with a fake setter (never a real one, burning some CPU before it sleeps) running from the start: the old
-/// setter ended by its handle and reaped, the new one spawned, the name saved. The daemon's
-/// threads are sampled; the replaced setter's own ticks are the daemon's `cutime + cstime`
-/// (`children_ticks`), read before and after. The wait is the new setter's script having run.
-#[test]
-#[ignore = "headless sway (nix develop)"]
-fn wallpaper_change_cpu() {
+/// One `--wallpaper next` on a 1920 x 1080 output, the daemon drawing the image itself: the decode
+/// and the scaling run on the short-lived `alpheus-wallpap` thread (comm, 15 characters), the loop
+/// thread only starts it and commits the result. The wait is the `wallpaper: applied` line.
+fn wallpaper_set(name: &str, what: &str, file: &str, image: &[u8], total_max: Duration) {
     require_release(cfg!(debug_assertions));
-    let sway = Sway::start("cpu-wallpaper", 1);
-    let toml = wallpaper_burning_setup(&sway, Some("a.png"));
+    let sway = Sway::start(name, 1);
+    sway.command("output HEADLESS-1 mode --custom 1920x1080");
+    let walls = sway.runtime.join("walls");
+    std::fs::create_dir_all(&walls).unwrap();
+    std::fs::write(walls.join(file), image).unwrap();
+    let toml = format!("[wallpaper]\ndir = {:?}\n", walls.display().to_string());
     let d = common::start_daemon_with(
         &sway,
         &DaemonOptions {
@@ -93,39 +96,58 @@ fn wallpaper_change_cpu() {
     );
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     assert!(d.wait_for("launcher socket ready", DELAY), "{:?}", d.log());
-    assert!(d.wait_for("wallpaper: applied", DELAY), "the remembered wallpaper was not applied: {:?}", d.log());
     std::thread::sleep(Duration::from_secs(3));
-    let old = setter_pids(&sway);
-    assert_eq!(old.len(), 1, "one setter started at start: {:?}", d.log());
-    let stat = || std::fs::read_to_string(format!("/proc/{}/stat", d.pid())).expect("the daemon's own stat");
-    let children_before = common::cpu::children_ticks(&stat());
 
     let sampler = common::cpu::Sampler::start(d.pid());
     let t0 = Instant::now();
     assert_eq!(launcher(&sway, &Request::Wallpaper(WallpaperVerb::Next)), Reply::Done, "{:?}", d.log());
-    let wait = loop {
-        if setter_pids(&sway).len() >= 2 {
-            break Some(t0.elapsed());
-        }
-        if t0.elapsed() > DELAY {
-            break None;
-        }
-        std::thread::sleep(Duration::from_millis(1));
-    };
-    assert!(wait.is_some(), "the new setter never ran: {:?}", d.log());
+    let wait = d.wait_for_since("wallpaper: applied", t0, DELAY);
+    assert!(wait.is_some(), "the wallpaper was not applied: {:?}", d.log());
     std::thread::sleep(Duration::from_millis(500));
-    let g = sampler.stop();
-    let after = stat();
-    let children = common::cpu::children_ticks(&after).checked_sub(children_before).expect("cutime and cstime never go down");
-    // The setter burns CPU before it sleeps, so its reaping inside the window adds at least a tick
-    // (a 0 here means the probe reads the wrong fields, or the setter was not reaped).
-    assert!(children >= 1, "the replaced setter's CPU never reached the daemon's children ticks: {children}");
-    // One read after the stop: the old setter is gone (ended and reaped inside the window), the new one runs.
-    assert_eq!(d.count("wallpaper: applied"), 2, "{:?}", d.log());
-    assert!(!setter_alive(old[0]), "the replaced setter still runs: {:?}", d.log());
-    let pids = setter_pids(&sway);
-    assert!(pids.len() == 2 && setter_alive(pids[1]), "the new setter runs: {pids:?}");
-    report("wallpaper change", &g, wait);
-    eprintln!("cpu wallpaper change: replaced setter {children} ticks (children of the daemon)");
-    check("wallpaper change", &g, WALLPAPER_CHANGE_CPU_MAX);
+    let (g, by) = sampler.stop_by_thread();
+    report(what, &g, wait);
+    for t in &by {
+        eprintln!("cpu {what}: thread {:?}: cpu {:.1} ms, burst {:.1} ms", t.name, t.cpu.as_secs_f64() * 1e3, t.burst.as_secs_f64() * 1e3);
+    }
+    check_wallpaper(what, &g, &by, total_max);
+}
+
+/// The wallpaper gesture's limits: the loop thread (and every thread but the decode one) under
+/// `SPIKE`, the decode burst on `alpheus-wallpap` and nowhere else, the total under its budget.
+fn check_wallpaper(what: &str, g: &Gesture, by: &[common::cpu::ThreadCost], total_max: Duration) {
+    use common::cpu::LOOP;
+    const DECODE: &str = "alpheus-wallpap";
+    let decode = by.iter().find(|t| t.name == DECODE).map(|t| t.burst);
+    let loop_burst = by.iter().find(|t| t.name == LOOP).map(|t| t.burst);
+    let mut over = Vec::new();
+    match (decode, loop_burst) {
+        (Some(d), Some(l)) => {
+            if d <= SPIKE {
+                over.push(format!("{what}: the decode burst is only {d:?}: it did not land on {DECODE}"));
+            }
+            if l > SPIKE {
+                over.push(format!("{what}: the loop thread burst {l:?}, over {SPIKE:?}"));
+            }
+        }
+        _ => over.push(format!("{what}: no {DECODE} or no {LOOP} sampled: {by:?}")),
+    }
+    for t in by.iter().filter(|t| t.name != DECODE && t.name != LOOP && t.burst > SPIKE) {
+        over.push(format!("{what}: thread {:?} burst {:?}, over {SPIKE:?}", t.name, t.burst));
+    }
+    if g.cpu > total_max {
+        over.push(format!("{what}: {:?} of CPU, over its budget of {total_max:?}", g.cpu));
+    }
+    assert!(over.is_empty(), "{} (rerun it alone three times with --exact: only a failure that repeats is a regression)", over.join("; "));
+}
+
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn wallpaper_set_4k_png() {
+    wallpaper_set("cpu-wall-png", "wallpaper set 4K PNG", "a.png", &common::images::png_4k(), WALLPAPER_PNG_CPU_MAX);
+}
+
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn wallpaper_set_4k_jpeg() {
+    wallpaper_set("cpu-wall-jpeg", "wallpaper set 4K JPEG", "a.jpg", &common::images::jpeg(3840, 2160, 2, false), WALLPAPER_JPEG_CPU_MAX);
 }

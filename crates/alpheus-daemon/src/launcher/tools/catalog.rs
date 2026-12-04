@@ -56,7 +56,7 @@ pub enum BuiltinAction {
     Kill,
     /// A capture verb of the daemon (`--capture <word>`), replayed after the box closed.
     Capture(CaptureVerb),
-    /// The wallpaper folder's images by name (`[wallpaper]`): the chosen one goes to the setter.
+    /// The wallpaper folder's images by name (`[wallpaper]`): the chosen one is drawn by the daemon.
     Wallpaper,
     /// The Keybindings level, listing the compositor's key bindings (`binds/`): opened in the box,
     /// never run.

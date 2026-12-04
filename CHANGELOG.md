@@ -16,6 +16,33 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   (socket or setuid), handles several identities and any PAM conversation. The packages install
   `alpheus-polkit.service` and never enable it. [Page](docs/features/polkit.md).
 
+### Changed
+
+- **The wallpaper is drawn by the daemon; no setter is started any more.** With `[wallpaper] dir`
+  set, every output gets a background layer surface showing `color` (new key, `#rrggbb`, default
+  `#000000`) at once and the image once decoded, covering the output (cropped, centred). The image
+  is decoded once on a short-lived thread, one frame per output size is painted and freed, and
+  nothing is kept after: no resident thread, timer or wake-up. Only `png`, `jpg` and `jpeg` are
+  listed (WebP, BMP and GIF are not: a remembered name of those is not drawn, one line says so, the
+  name is kept). An image over 16384 x 16384 pixels or 64 MB decoded, or a progressive JPEG whose
+  coefficients pass 32 MB (counted with the file's chroma subsampling: 3840 x 2160 passes in 4:2:0,
+  not in 4:4:4), is refused and the previous
+  wallpaper or the colour stays. `set` and `restart` are accepted and ignored for one release, one
+  log line each naming the key (at each start and each launcher open), then refused: remove them,
+  and the line of your session that starts swaybg (or wbg, swww: in sway an `output * bg ...` line
+  or `exec swaybg`, in Hyprland `exec-once = swaybg ...`, in Mango an autostart line), or two
+  background layers stack. Cost, release, 3 runs: anonymous memory at
+  rest +72…+96 KB over the same session without `[wallpaper]` with a 4K PNG drawn (bound 512 KB),
+  +240…+356 KB after ten 4K JPEG sets (`jpeg-decoder` starts a short thread per component; bound
+  512 KB), twenty sets +80 KB (bound 128 KB); the peak while setting a 4K PNG about 31.5 to 32 MB,
+  a 4K JPEG about 13.5 MB; 0 wake-ups at rest; `alpheus-demon` +315,872 bytes (not stripped). Against
+  `main` with swaybg, the whole stack is 3.1 to 3.6 MB of PSS lower on the X230t and the P16;
+  setting a 4K JPEG on the X230t costs 110 ms of CPU against swaybg's 87 ms, a PNG 170 against
+  190 ms.
+  [Page](docs/features/wallpaper.md),
+  [configuration](docs/configuration.md#wallpaper),
+  [decision](docs/decisions.md#the-daemon-draws-the-wallpaper-itself).
+
 ## [0.4.1] - 2026-12-03
 
 ### Changed

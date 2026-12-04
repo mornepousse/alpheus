@@ -35,7 +35,7 @@
 //! run = ["my-update", "--all"]                       # also: terminal, hold, confirm, state, choices, choices_cmd
 //! [wallpaper]                                      # the wallpaper picker, off while dir is empty, see crate::wallpaper
 //! dir = "~/Pictures/walls"
-//! set = ["swaybg", "-m", "fill", "-i", "{file}"]
+//! color = "#1d2021"                                # shown under the image and while none is drawn
 //! ```
 
 use super::tools::config::{self as tools_config, ToolsConfig};
@@ -292,6 +292,7 @@ impl LauncherConfig {
         tools_config::validate(&tools)?;
         let tools = tools_config::bounded(tools, &mut |n| notes.push(n.to_string()));
         wallpaper::validate(&r.wallpaper)?;
+        notes.extend(r.wallpaper.retired_notes());
         Ok(LauncherConfig {
             terminal: r.terminal,
             terminal_hold: r.terminal_hold,

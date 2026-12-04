@@ -37,6 +37,12 @@ dbus = "0.9"
 # PNG writer of the captures (2026-11-24), on the short-lived capture thread. Default features
 # off: the crate has none beyond its (miniz_oxide) backend. Daemon only, in captures/encode.rs.
 png = { version = "0.18", default-features = false }
+# JPEG decoder of the wallpaper (2026-12-03), on its short-lived decode thread. Default features
+# off (no rayon). Daemon only, in wallpaper/decode.rs; the reason and its costs are in
+# docs/decisions.md ("The daemon draws the wallpaper itself").
+jpeg-decoder = { version = "0.3", default-features = false }
+# Dev only: writes the JPEG fixtures of the decoder's tests; never in a build of alpheus.
+jpeg-encoder = "0.6"
 
 [profile.release]
 lto = true
