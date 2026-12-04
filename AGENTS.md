@@ -36,6 +36,7 @@ nix develop -c cargo test -q --release -p alpheus-daemon --test memory -- --incl
 nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1
 nix build .#alpheus-demon .#alpheus .#alpheus-launch
 nix flake check
+tests/vm/run.sh <host flake> [--on <builder>]     # the session VM test of a host configuration (tests/vm/README.md)
 ```
 
 - The headless suite starts a disposable sway through `crates/alpheus-daemon/tests/common`; the

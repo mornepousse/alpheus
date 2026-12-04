@@ -21,9 +21,14 @@
         (name: _: import ./lib.nix { inherit pkgs nixpkgs host alpheus name; })
         (host.nixosConfigurations or { });
       defaultHost = "x230t";
+      # The same machine as a QEMU window, for trying the session by hand (README.md).
+      interactiveFor = nixpkgs.lib.mapAttrs (_: s: s.nodes.machine.system.build.vm) sessionFor;
     in
     {
-      legacyPackages.${system}.sessionFor = sessionFor;
+      legacyPackages.${system} = { inherit sessionFor interactiveFor; };
+      packages.${system} = nixpkgs.lib.optionalAttrs (interactiveFor ? ${defaultHost}) {
+        interactive = interactiveFor.${defaultHost};
+      };
       checks.${system} = {
         keyboard = pkgs.runCommand "keyboard-test" { nativeBuildInputs = [ pkgs.python3 ]; } ''
           cat ${./keyboard.py} ${./keyboard_test.py} > test.py
