@@ -83,3 +83,30 @@ with step("lock via loginctl"):
     assert is_locked(), "the session unlocked on a wrong password"
     enter_password(PASSWORD)
     wait_unlocked()
+
+with step("layout"):
+    if LAYOUT != CONSOLE_LAYOUT:
+        raise Exception("console and Wayland layouts differ")
+
+with step("twenty failures"):
+    assert is_unlocked(), "the session is not unlocked before locking"
+    in_session("shell-ctl lock", background=True)
+    wait_locked()
+    for _ in range(20):
+        enter_wrong_password()
+    assert is_locked(), "the session unlocked on a wrong password"
+    enter_password(PASSWORD)
+    wait_unlocked()
+
+with step("caps lock"):
+    assert is_unlocked(), "the session is not unlocked before locking"
+    in_session("shell-ctl lock", background=True)
+    wait_locked()
+    machine.send_key("caps_lock")
+    # The right password typed with Caps Lock on is a wrong one.
+    enter_wrong_password(PASSWORD)
+    machine.sleep(2)
+    assert is_locked(), "the session unlocked with Caps Lock on"
+    machine.send_key("caps_lock")
+    enter_password(PASSWORD)
+    wait_unlocked()

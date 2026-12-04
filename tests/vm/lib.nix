@@ -21,6 +21,8 @@ let
       password = "azqwm2";
       wrongPassword = "azqwm3";
       layout = lib.head (lib.splitString "," cfg.services.xserver.xkb.layout);
+      # The console's keymap family (`fr-bepo` is `fr`); a console that follows the xkb settings has the same layout.
+      consoleLayout = if cfg.console.useXkbConfig then lib.head (lib.splitString "," cfg.services.xserver.xkb.layout) else lib.head (lib.splitString "-" cfg.console.keyMap);
       canary = "#12ab34";
     };
 
@@ -43,6 +45,7 @@ let
     PASSWORD = ${builtins.toJSON v.password}
     WRONG_PASSWORD = ${builtins.toJSON v.wrongPassword}
     LAYOUT = ${builtins.toJSON v.layout}
+    CONSOLE_LAYOUT = ${builtins.toJSON v.consoleLayout}
     CANARY_RGB = (0x12, 0xab, 0x34)
   '';
 in
