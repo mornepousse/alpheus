@@ -8,13 +8,13 @@ Design: `docs/superpowers/specs/2026-12-04-session-vm-test-design.md`.
 
 ## What it proves
 
-1. `session up`: the compositor, the bar, the shell come up;
-2. `one polkit agent`: one polkit agent runs, not two;
-3. `one wallpaper`: one wallpaper surface is drawn;
-4. the target changes report is printed first (what the host configuration would change, below);
+1. the target changes report is printed first (what the host configuration would change, below);
+2. `session up`: the compositor, the bar, the shell come up;
+3. `one polkit agent`: one polkit agent runs, not two;
+4. `one wallpaper`: no separate wallpaper setter runs (`swaybg`, `wbg`, `swww-daemon`): the daemon draws it;
 5. `lock via shell-ctl`;
 6. `lock via loginctl`;
-7. `layout`: the keyboard layout, typed into the lock;
+7. `layout`: the session and the console use the same keyboard layout (the password steps type through it);
 8. `twenty failures`: twenty wrong passwords do not unlock it;
 9. `caps lock`: caps lock makes the right password a wrong one;
 10. `fail closed`: the screen stays closed when the locker dies, and a TTY recovers it;
@@ -64,7 +64,8 @@ The VM needs KVM on the machine that runs it.
 
 ## The interactive VM
 
-`--interactive` builds `packages.x86_64-linux.interactive`: the same machine as a QEMU window, to
+`--interactive` builds `legacyPackages.x86_64-linux.interactiveFor.<name>` (for the default host,
+also `packages.x86_64-linux.interactive`): the same machine as a QEMU window, to
 look and try by hand. Run `result/bin/run-*-vm` (the printed store path). Log in as the host's user;
 the VM layer's test password is in `lib.nix`.
 
@@ -77,7 +78,9 @@ The report prints two lists:
   edits. Each line carries a status: *already there* (the host has it), *added by the VM layer* (the
   host lacks it and the layer supplies it: copy it), *not applied by the layer* (the host has the
   piece but the layer could not change it: do it by hand), *absent* (the host has no such piece, so
-  nothing to change);
+  nothing to change). polkit-gnome is found only as a Home Manager user service: a host that
+  declares it as a NixOS `systemd.user.services` gets *absent*, though the `one polkit agent` step
+  still fails on two agents;
 - **VM only**: what exists only to make the machine boot as a guest (the VM's own disk, memory and
   GPU, no WireGuard or secrets, a known password, copied dotfiles, a canary wallpaper). The report
   prints the full list; it is kept in `layer/vm-only.nix` and `report.nix`.
