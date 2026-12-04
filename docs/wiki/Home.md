@@ -1,0 +1,16 @@
+# alpheus wiki
+
+Recipes for configuring alpheus, by what you want to do. Each recipe is a short page with
+a TOML example you can copy; every example is loaded by alpheus's own loaders in the test suite,
+so what you copy is accepted as written.
+
+The full list of keys, with their types, bounds and defaults, stays in the reference:
+[configuration.md](https://github.com/mornepousse/alpheus/blob/main/docs/configuration.md).
+
+## Recipes
+
+- [Getting started](Getting-started): where the files go, when each is read, and the typo trap.
+
+> This wiki is published from `docs/wiki/` in the repository; an edit made here is overwritten at
+> the next publication. Edit the files there:
+> [docs/wiki](https://github.com/mornepousse/alpheus/tree/main/docs/wiki).

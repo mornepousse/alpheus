@@ -175,3 +175,44 @@ fn fence_openers_skip_the_inside_of_a_fence() {
     let t = "```sh\n```toml\n```\n```TOML\nx\n```\n";
     assert_eq!(fence_openers(t), vec!["sh", "TOML"]);
 }
+
+const REPO_BLOB: &str = "https://github.com/mornepousse/alpheus/blob/main/";
+
+/// The target of every Markdown link `[text](target)` of `text`, in order.
+fn link_targets(text: &str) -> Vec<&str> {
+    let mut targets = Vec::new();
+    let mut rest = text;
+    while let Some(at) = rest.find("](") {
+        rest = &rest[at + 2..];
+        if let Some(end) = rest.find(')') {
+            targets.push(&rest[..end]);
+            rest = &rest[end..];
+        }
+    }
+    targets
+}
+
+#[test]
+fn link_targets_reads_every_link() {
+    assert_eq!(link_targets("[a](Theme) [b](https://x.org) [c](Home#top)"), vec!["Theme", "https://x.org", "Home#top"]);
+}
+
+#[test]
+fn wiki_links_resolve() {
+    let repo = wiki_dir().join("../..");
+    for (page, text) in pages() {
+        for target in link_targets(&text) {
+            if target.starts_with('#') {
+                continue;
+            }
+            let path = target.split('#').next().unwrap();
+            if let Some(file) = path.strip_prefix(REPO_BLOB) {
+                assert!(repo.join(file).is_file(), "{page}: {target} names no file of the repository");
+            } else if path.starts_with("http://") || path.starts_with("https://") {
+                continue;
+            } else {
+                assert!(wiki_dir().join(format!("{path}.md")).is_file(), "{page}: {target} names no wiki page");
+            }
+        }
+    }
+}
