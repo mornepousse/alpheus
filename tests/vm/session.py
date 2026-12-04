@@ -1,6 +1,7 @@
 # Helpers of the session scenario (the globals `machine`, USER, PASSWORD, LAYOUT, CANARY_RGB come
 # from the driver and the header).
 import os
+import shlex
 from contextlib import contextmanager
 
 from PIL import Image
@@ -67,3 +68,79 @@ def canary_fraction(shot: str, box) -> float:
         if abs(raw[i] - r) <= 8 and abs(raw[i + 1] - g) <= 8 and abs(raw[i + 2] - b) <= 8
     )
     return near / total
+
+
+# Seconds every wait may take before its step fails.
+TIMEOUTS = {"login": 300, "lock": 30, "unlock": 30, "pkexec": 60}
+
+# What the whole screen and the part below the bar look like, as boxes of `canary_fraction`.
+FULL = (0, 0, 1, 1)
+BELOW_BAR = (0, 0.2, 1, 1)
+
+
+def in_session(cmd: str, background: bool = False) -> str:
+    """Run `cmd` in the user's session (login shell, so the user's PATH). A background command
+    keeps its output in the journal, where the lock logs its fixed words."""
+    run = f"systemd-run --user -M {USER}@ --collect "
+    run += "--no-block " if background else "--wait --pipe "
+    return machine.succeed(f"{run}/run/current-system/sw/bin/bash -lc {shlex.quote(cmd)}")
+
+
+def fraction(box) -> float:
+    machine.screenshot("probe")
+    return canary_fraction("probe", box)
+
+
+def locker_alive() -> bool:
+    return machine.execute("pgrep -x alpheus-lock")[0] == 0
+
+
+def is_locked() -> bool:
+    return locker_alive() and fraction(FULL) < 0.01
+
+
+def is_unlocked() -> bool:
+    return (not locker_alive()) and fraction(BELOW_BAR) > 0.9
+
+
+def _wait(cond, seconds: int, what: str):
+    for _ in range(seconds):
+        if cond():
+            return
+        machine.sleep(1)
+    raise Exception(f"{what} within {seconds} s")
+
+
+def wait_locked():
+    _wait(is_locked, TIMEOUTS["lock"], "the screen is not locked")
+
+
+def wait_unlocked():
+    _wait(is_unlocked, TIMEOUTS["unlock"], "the session is not unlocked")
+
+
+def enter_password(pw: str):
+    type_text(pw)
+    machine.send_key("ret")
+
+
+def failed_attempts() -> int:
+    """How many wrong passwords the lock has logged since boot (it logs a fixed word, never the text)."""
+    out = machine.succeed("journalctl -b --no-pager | grep -c 'authentication failed' || true")
+    return int(out.strip() or 0)
+
+
+def enter_wrong_password(pw: str | None = None):
+    """Type a wrong password and wait until the lock has answered, then check it is still locked."""
+    before = failed_attempts()
+    enter_password(WRONG_PASSWORD if pw is None else pw)
+    _wait(lambda: failed_attempts() > before, TIMEOUTS["unlock"], "the lock does not answer a wrong password")
+    assert locker_alive(), "the locker exited on a wrong password"
+
+
+def session_id() -> str:
+    return machine.succeed(f"loginctl show-user {USER} -p Display --value").strip()
+
+
+def uid() -> str:
+    return machine.succeed(f"id -u {USER}").strip()

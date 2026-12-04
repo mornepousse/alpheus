@@ -63,3 +63,23 @@ with step("one wallpaper"):
     for setter in ("swaybg", "wbg", "swww-daemon"):
         if machine.execute(f"pgrep -x {setter}")[0] == 0:
             raise Exception(f"{setter} runs beside the daemon's wallpaper")
+
+with step("lock via shell-ctl"):
+    assert is_unlocked(), "the session is not unlocked before locking"
+    in_session("shell-ctl lock", background=True)
+    wait_locked()
+    enter_wrong_password()
+    machine.sleep(5)
+    assert is_locked(), "the session unlocked on a wrong password"
+    enter_password(PASSWORD)
+    wait_unlocked()
+
+with step("lock via loginctl"):
+    assert is_unlocked(), "the session is not unlocked before locking"
+    machine.succeed(f"loginctl lock-session {session_id()}")
+    wait_locked()
+    enter_wrong_password()
+    machine.sleep(5)
+    assert is_locked(), "the session unlocked on a wrong password"
+    enter_password(PASSWORD)
+    wait_unlocked()
