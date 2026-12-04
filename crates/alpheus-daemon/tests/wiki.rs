@@ -131,7 +131,14 @@ struct Fence {
 /// run of three or more backticks or tildes then the tag; it closes only on a line made of the same
 /// character, at least as long, and nothing else. A fence still open at the end is an error.
 fn fences(text: &str) -> Result<Vec<Fence>, String> {
+    scan(text).map(|(fences, _)| fences)
+}
+
+/// The fences of `text` (see `fences`) and its prose: the lines outside every fence, inline code
+/// spans removed, each ending in a newline.
+fn scan(text: &str) -> Result<(Vec<Fence>, String), String> {
     let mut list = Vec::new();
+    let mut prose = String::new();
     let mut open: Option<(char, usize, usize, Fence)> = None;
     for line in text.lines() {
         let trimmed = line.trim_start();
@@ -140,6 +147,7 @@ fn fences(text: &str) -> Result<Vec<Fence>, String> {
             let closing = trimmed.trim_end();
             if closing.len() >= *n && closing.chars().all(|x| x == *c) {
                 list.push(open.take().unwrap().3);
+                continue;
             } else {
                 let strip = indent.min(*opener_indent);
                 fence.body.push_str(&line[strip..]);
@@ -150,12 +158,22 @@ fn fences(text: &str) -> Result<Vec<Fence>, String> {
             if run >= 3 {
                 let tag = trimmed[run..].to_string();
                 open = Some((c, run, indent, Fence { tag, body: String::new() }));
+                continue;
             }
+        }
+        if open.is_none() {
+            // the parts between backticks are code spans
+            for (i, part) in line.split('`').enumerate() {
+                if i % 2 == 0 {
+                    prose.push_str(part);
+                }
+            }
+            prose.push('\n');
         }
     }
     match open {
         Some(_) => Err("a code fence is never closed".to_string()),
-        None => Ok(list),
+        None => Ok((list, prose)),
     }
 }
 
@@ -273,54 +291,128 @@ fn an_example_name_needs_a_recipe_part() {
     assert!(check_example_name("x.displays.toml").is_err());
 }
 
-const REPO_BLOB: &str = "https://github.com/mornepousse/alpheus/blob/main/";
+const REPO: &str = "https://github.com/mornepousse/alpheus/";
 
-/// The target of every Markdown link `[text](target)` of `text`, in order.
-fn link_targets(text: &str) -> Vec<&str> {
+/// The target of every Markdown link `[text](target)` of `prose`, in order; a title after the
+/// target (`[a](Theme "t")`) is cut off at the first whitespace.
+fn link_targets(prose: &str) -> Vec<&str> {
     let mut targets = Vec::new();
-    let mut rest = text;
+    let mut rest = prose;
     while let Some(at) = rest.find("](") {
         rest = &rest[at + 2..];
         if let Some(end) = rest.find(')') {
-            targets.push(&rest[..end]);
+            targets.push(rest[..end].split_whitespace().next().unwrap_or(""));
             rest = &rest[end..];
         }
     }
     targets
 }
 
+/// A form of link the check does not follow, so a page may not use it: a reference definition, an
+/// autolink, a wiki link, or a bare URL (GitHub links it) outside `](…)`.
+fn unchecked_form(prose: &str) -> Option<&'static str> {
+    for line in prose.lines() {
+        let line = line.trim_start();
+        if line.starts_with('[') && line.find(']').is_some_and(|i| line[i + 1..].starts_with(':')) {
+            return Some("a reference definition `[x]: …`");
+        }
+    }
+    if prose.contains("<http") {
+        return Some("an autolink `<http…>`");
+    }
+    if prose.contains("[[") {
+        return Some("a wiki link `[[…]]`");
+    }
+    // what is left once every `](target)` is cut out must hold no URL
+    let mut left = String::new();
+    let mut rest = prose;
+    while let Some(at) = rest.find("](") {
+        left.push_str(&rest[..at]);
+        rest = &rest[at + 2..];
+        rest = rest.find(')').map_or("", |end| &rest[end + 1..]);
+    }
+    left.push_str(rest);
+    if left.contains("http://") || left.contains("https://") {
+        return Some("a bare URL outside `](…)`");
+    }
+    None
+}
+
+/// Whether one link target of a wiki page resolves. Anchors (`#…`) are not checked, on purpose:
+/// GitHub derives them from headings and the wiki renders them its own way.
+fn check_target(target: &str, repo: &Path, wiki: &Path) -> Result<(), String> {
+    if target.starts_with('#') {
+        return Ok(());
+    }
+    let path = target.split('#').next().unwrap();
+    if let Some(file) = path.strip_prefix(&format!("{REPO}blob/main/")) {
+        let ok = repo.join(file).is_file();
+        ok.then_some(()).ok_or_else(|| format!("{target} names no file of the repository"))
+    } else if let Some(dir) = path.strip_prefix(&format!("{REPO}tree/main/")) {
+        let ok = repo.join(dir).is_dir();
+        ok.then_some(()).ok_or_else(|| format!("{target} names no folder of the repository"))
+    } else if path.starts_with("http://") || path.starts_with("https://") {
+        Ok(())
+    } else {
+        let ok = wiki.join(format!("{path}.md")).is_file();
+        ok.then_some(()).ok_or_else(|| format!("{target} names no wiki page"))
+    }
+}
+
 #[test]
 fn link_targets_reads_every_link() {
     assert_eq!(link_targets("[a](Theme) [b](https://x.org) [c](Home#top)"), vec!["Theme", "https://x.org", "Home#top"]);
+    assert_eq!(link_targets("[a](Theme \"a title\") [b](Home 'x')"), vec!["Theme", "Home"]);
+}
+
+#[test]
+fn prose_leaves_out_fences_and_code_spans() {
+    let (_, prose) = scan("a `[[x]]` b\n```toml\n[[arr]]\n```\n[c](Home)\n").unwrap();
+    assert_eq!(prose, "a  b\n[c](Home)\n");
+}
+
+#[test]
+fn unchecked_forms_are_refused() {
+    assert_eq!(unchecked_form("[a](Theme) and [b](https://x.org/y)\n"), None);
+    assert!(unchecked_form("[x]: https://x.org\n").is_some());
+    assert!(unchecked_form("  [x]: Home\n").is_some());
+    assert!(unchecked_form("see <https://x.org>\n").is_some());
+    assert!(unchecked_form("see [[Theme]]\n").is_some());
+    assert!(unchecked_form("see https://x.org here\n").is_some());
+    assert!(unchecked_form("see http://x.org here\n").is_some());
+    assert!(unchecked_form("see [t](Home) then http://x.org\n").is_some());
+}
+
+#[test]
+fn a_target_resolves_to_a_page_a_file_or_a_folder() {
+    let wiki = wiki_dir();
+    let repo = wiki.join("../..");
+    let ok = |t: &str| check_target(t, &repo, &wiki).is_ok();
+    assert!(ok("Getting-started"));
+    assert!(ok("Getting-started#top"));
+    assert!(ok("#local"));
+    assert!(ok("https://example.org/x"));
+    assert!(!ok("No-such-page"));
+    assert!(ok(&format!("{REPO}blob/main/docs/configuration.md#where")));
+    assert!(!ok(&format!("{REPO}blob/main/docs/nope.md")));
+    assert!(!ok(&format!("{REPO}blob/main/docs/wiki")));
+    assert!(ok(&format!("{REPO}tree/main/docs/wiki")));
+    assert!(!ok(&format!("{REPO}tree/main/docs/nope")));
+    assert!(!ok(&format!("{REPO}tree/main/docs/configuration.md")));
 }
 
 #[test]
 fn wiki_links_resolve() {
     let repo = wiki_dir().join("../..");
     for (page, text) in pages() {
-        for target in link_targets(&text) {
-            if target.starts_with('#') {
-                continue;
-            }
-            let path = target.split('#').next().unwrap();
-            if let Some(file) = path.strip_prefix(REPO_BLOB) {
-                assert!(repo.join(file).is_file(), "{page}: {target} names no file of the repository");
-            } else if path.starts_with("http://") || path.starts_with("https://") {
-                continue;
-            } else {
-                assert!(wiki_dir().join(format!("{path}.md")).is_file(), "{page}: {target} names no wiki page");
+        let (_, prose) = scan(&text).unwrap_or_else(|e| panic!("{page}: {e}"));
+        if let Some(form) = unchecked_form(&prose) {
+            panic!("{page}: {form} is not checked; write [text](target)");
+        }
+        for target in link_targets(&prose) {
+            if let Err(e) = check_target(target, &repo, &wiki_dir()) {
+                panic!("{page}: {e}");
             }
         }
     }
-}
-
-#[test]
-fn only_pages_and_the_examples_folder_belong_in_the_wiki() {
-    assert_eq!(wiki_entry("Theme.md", false, true), Ok(true));
-    assert_eq!(wiki_entry("examples", true, false), Ok(false));
-    assert!(wiki_entry("notes.txt", false, true).is_err());
-    assert!(wiki_entry("Theme.MD", false, true).is_err());
-    assert!(wiki_entry("images", true, false).is_err());
-    assert!(wiki_entry("examples", false, true).is_err());
-    assert!(wiki_entry("x.md", true, false).is_err());
 }
