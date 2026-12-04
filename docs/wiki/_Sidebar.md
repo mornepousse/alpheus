@@ -7,3 +7,4 @@
 - [Plugging in your tools](Plugging-in-your-tools)
 - [Notifications](Notifications)
 - [Launcher](Launcher)
+- [Your compositor](Your-compositor)

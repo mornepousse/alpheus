@@ -1,0 +1,3 @@
+# ~/.config/alpheus/launcher.toml
+# Focus the window chosen in the launcher's windows mode, on Sway.
+focus = ["sh", "-c", 'swaymsg "[con_id=${1#id:}] focus"', "focus-window", "{window}"]
