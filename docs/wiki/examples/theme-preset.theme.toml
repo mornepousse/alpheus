@@ -1,0 +1,4 @@
+# ~/.config/alpheus/theme.toml
+# A preset instead of the default, with the module icons left in their hues.
+theme = "gruvbox"
+module_colors = "icons"

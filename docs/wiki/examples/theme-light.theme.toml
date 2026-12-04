@@ -1,0 +1,4 @@
+# ~/.config/alpheus/theme.toml
+# Always the light variant of the preset, whatever the desktop says.
+theme = "solarized"
+mode = "light"

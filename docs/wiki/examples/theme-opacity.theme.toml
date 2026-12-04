@@ -1,0 +1,4 @@
+# ~/.config/alpheus/theme.toml
+# The ghost style: an accent outline and a veil. opacity sets how much of the bar shows through.
+style = "ghost"
+opacity = 0.6
