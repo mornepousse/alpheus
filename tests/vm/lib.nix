@@ -22,6 +22,7 @@ let
       wrongPassword = "azqwm3";
       layout = lib.head (lib.splitString "," cfg.services.xserver.xkb.layout);
       # The console's keymap family (`fr-bepo` is `fr`); a console that follows the xkb settings has the same layout.
+      # A path or an unusual `keyMap` name gives a family that is no layout: the "layout" step then fails safe, with "layouts differ".
       consoleLayout = if cfg.console.useXkbConfig then lib.head (lib.splitString "," cfg.services.xserver.xkb.layout) else lib.head (lib.splitString "-" cfg.console.keyMap);
       canary = "#12ab34";
     };

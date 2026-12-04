@@ -83,7 +83,7 @@ def in_session(cmd: str, background: bool = False) -> str:
     keeps its output in the journal, where the lock logs its fixed words."""
     run = f"systemd-run --user -M {USER}@ --collect "
     run += "--no-block " if background else "--wait --pipe "
-    return machine.succeed(f"{run}/run/current-system/sw/bin/bash -lc {shlex.quote(cmd)}")
+    return machine.succeed(f"{run}/run/current-system/sw/bin/bash -lc {shlex.quote(cmd)}", timeout=TIMEOUTS["pkexec"])
 
 
 def fraction(box) -> float:
@@ -111,6 +111,37 @@ def _wait(cond, seconds: int, what: str):
     raise Exception(f"{what} within {seconds} s")
 
 
+# The lock's field, as fractions of the screenshot: a black console has nothing there, the lock a framed box.
+LOCK_FIELD = (0.33, 0.54, 0.67, 0.63)
+
+
+def _field_pixels() -> bytes:
+    machine.screenshot("probe")
+    img = Image.open(_shot_path("probe")).convert("RGB")
+    w, h = img.size
+    x0, y0, x1, y1 = LOCK_FIELD
+    return img.crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h))).tobytes()
+
+
+def wait_lock_takes_keys():
+    """Wait until the lock is on screen and reads the keyboard, after a switch back to its terminal:
+    the switch takes seconds, and keys typed meanwhile go to the console or are lost. One probe
+    character must change the field, then Escape must empty it again."""
+    for _ in range(TIMEOUTS["lock"]):
+        machine.send_key("esc")
+        empty = _field_pixels()
+        if any(empty):
+            type_text("a")
+            machine.sleep(1)
+            if _field_pixels() != empty:
+                machine.send_key("esc")
+                machine.sleep(1)
+                if _field_pixels() == empty:
+                    return
+        machine.sleep(1)
+    raise Exception(f"the lock does not take keys within {TIMEOUTS['lock']} s")
+
+
 def wait_locked():
     _wait(is_locked, TIMEOUTS["lock"], "the screen is not locked")
 
@@ -126,7 +157,7 @@ def enter_password(pw: str):
 
 def failed_attempts() -> int:
     """How many wrong passwords the lock has logged since boot (it logs a fixed word, never the text)."""
-    out = machine.succeed("journalctl -b --no-pager | grep -c 'authentication failed' || true")
+    out = machine.succeed("journalctl -b -o cat --no-pager _COMM=alpheus-lock | grep -c 'authentication failed' || true")
     return int(out.strip() or 0)
 
 

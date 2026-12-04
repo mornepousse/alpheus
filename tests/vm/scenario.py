@@ -119,6 +119,8 @@ with step("fail closed"):
     # Premise: the locker is really gone (its children included) before the screen is judged.
     _wait(lambda: not locker_alive(), 5, "the locker did not die")
     for _ in range(10):
+        # A locker that came back (respawned) would paint the screen and fake the result.
+        assert not locker_alive(), "a locker came back after it died"
         if fraction(FULL) >= 0.01:
             raise Exception("session unlocked after the locker died")
         machine.sleep(1)
@@ -140,14 +142,22 @@ with step("fail closed"):
     _wait(lambda: locker_alive() or machine.execute(f"test -e {home}/recover.status")[0] == 0, 15, "no locker started from the terminal")
     if not locker_alive():
         status = machine.succeed(f"cat {home}/recover.status").strip()
-        raise Exception(f"recovery: the compositor refuses a new locker (exit {status})")
+        if status == "2":
+            raise Exception("recovery: the compositor refuses a new locker")
+        raise Exception(f"recovery: the new locker exited (status {status})")
     machine.send_key(f"ctrl-alt-f{vt}")
-    machine.sleep(5)
+    # Measured: the switch back takes seconds, and the keys typed while it finishes are lost (3 and
+    # 5 dots of 6, then a wrong password, with a fixed 5 s wait; 6 dots and the unlock once the
+    # lock answers a probe key). Stuck modifiers are not the cause: no tapping is needed.
+    wait_lock_takes_keys()
     assert is_locked(), "the session is not locked again by the new locker"
-    # The release of Ctrl and Alt of the terminal switch happened while the compositor was not
-    # reading the keyboard: tap the modifiers to clear what it may think is held.
-    for mod in ("ctrl", "alt", "shift"):
-        machine.send_key(mod)
-    machine.send_key("esc")
     enter_password(PASSWORD)
     wait_unlocked()
+    # Leave the terminal clean: log it out and drop the recovery files.
+    machine.send_key(f"ctrl-alt-f{tty}")
+    machine.sleep(3)
+    type_text("exit")
+    machine.send_key("ret")
+    machine.wait_until_tty_matches(str(tty), "login:", timeout=TIMEOUTS["unlock"])
+    machine.send_key(f"ctrl-alt-f{vt}")
+    machine.succeed(f"rm -f {home}/recover {home}/recover.log {home}/recover.status")
