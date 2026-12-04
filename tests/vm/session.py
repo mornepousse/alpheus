@@ -144,3 +144,19 @@ def session_id() -> str:
 
 def uid() -> str:
     return machine.succeed(f"id -u {USER}").strip()
+
+
+def session_vt() -> int:
+    return int(machine.succeed(f"loginctl show-session {session_id()} -p VTNr --value").strip())
+
+
+def tty_login(vt: int):
+    """Switch to a virtual terminal and log in there with the keyboard."""
+    machine.send_key(f"ctrl-alt-f{vt}")
+    machine.wait_until_tty_matches(str(vt), "login:", timeout=TIMEOUTS["login"])
+    type_text(USER)
+    machine.send_key("ret")
+    machine.wait_until_tty_matches(str(vt), "Password", timeout=TIMEOUTS["unlock"])
+    type_text(PASSWORD)
+    machine.send_key("ret")
+    machine.wait_until_succeeds(f"pgrep -u {USER} -t tty{vt}", timeout=TIMEOUTS["login"])

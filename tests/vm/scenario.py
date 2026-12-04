@@ -110,3 +110,44 @@ with step("caps lock"):
     machine.send_key("caps_lock")
     enter_password(PASSWORD)
     wait_unlocked()
+
+with step("fail closed"):
+    assert is_unlocked(), "the session is not unlocked before locking"
+    in_session("shell-ctl lock", background=True)
+    wait_locked()
+    machine.succeed("kill -9 $(pgrep -x alpheus-lock)")
+    # Premise: the locker is really gone (its children included) before the screen is judged.
+    _wait(lambda: not locker_alive(), 5, "the locker did not die")
+    for _ in range(10):
+        if fraction(FULL) >= 0.01:
+            raise Exception("session unlocked after the locker died")
+        machine.sleep(1)
+
+    # Recovery from a virtual terminal: the keyboard types plain words only, so the command is a
+    # script in the user's home, run as `sh recover`.
+    vt = session_vt()
+    tty = 2 if vt != 2 else 3
+    home = machine.succeed(f"getent passwd {USER} | cut -d: -f6").strip()
+    display = machine.succeed(f"ls /run/user/{uid()} | grep -E '^wayland-[0-9]+$' | head -n 1").strip()
+    machine.succeed(
+        f"printf '%s\\n' "
+        f"'WAYLAND_DISPLAY={display} XDG_RUNTIME_DIR=/run/user/{uid()} setsid sh -c \"alpheus-lock; echo \\$? > recover.status\" >recover.log 2>&1 &' "
+        f"> {home}/recover && chown {USER}: {home}/recover && rm -f {home}/recover.status"
+    )
+    tty_login(tty)
+    type_text("sh recover")
+    machine.send_key("ret")
+    _wait(lambda: locker_alive() or machine.execute(f"test -e {home}/recover.status")[0] == 0, 15, "no locker started from the terminal")
+    if not locker_alive():
+        status = machine.succeed(f"cat {home}/recover.status").strip()
+        raise Exception(f"recovery: the compositor refuses a new locker (exit {status})")
+    machine.send_key(f"ctrl-alt-f{vt}")
+    machine.sleep(5)
+    assert is_locked(), "the session is not locked again by the new locker"
+    # The release of Ctrl and Alt of the terminal switch happened while the compositor was not
+    # reading the keyboard: tap the modifiers to clear what it may think is held.
+    for mod in ("ctrl", "alt", "shift"):
+        machine.send_key(mod)
+    machine.send_key("esc")
+    enter_password(PASSWORD)
+    wait_unlocked()
