@@ -91,7 +91,7 @@ the NixOS test driver (Python, QEMU, Pillow), Home Manager options of the host's
 ## Batches
 
 - [x] Lot 1 : skeleton, boot, target layer (Tasks 1–3)
-- [ ] Lot 2 : the lock (Tasks 4–6)
+- [x] Lot 2 : the lock (Tasks 4–6)
 - [ ] Lot 3 : polkit, optional steps, the operator's surface (Tasks 7–9)
 
 ---
