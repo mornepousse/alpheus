@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package the three release binaries into alpheus-VERSION-x86_64-linux.tar.gz
+# Package the release binaries (and the polkit agent's user unit) into alpheus-VERSION-x86_64-linux.tar.gz
 # and write SHA256SUMS next to it. The tarball is reproducible: sorted entries,
 # numeric root owner, mtime from SOURCE_DATE_EPOCH (default: the HEAD commit
 # time, else 0) and no gzip timestamp. The binaries are already stripped by the
@@ -16,9 +16,12 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/$name" "$out"
 chmod 755 "$stage/$name"
-for b in alpheus alpheus-demon alpheus-launch; do
+for b in alpheus alpheus-demon alpheus-launch alpheus-polkit alpheus-polkit-prompt; do
   install -m755 "$bindir/$b" "$stage/$name/$b"
 done
+# The agent's unit, for /usr/bin as the packages do; a tarball user adjusts ExecStart to where the binary goes.
+sed 's|@bindir@|/usr/bin|' crates/alpheus-polkit/alpheus-polkit.service > "$stage/$name/alpheus-polkit.service"
+chmod 644 "$stage/$name/alpheus-polkit.service"
 install -m644 LICENSE NOTICE README.md "$stage/$name/"
 install -m644 .github/release/INSTALL "$stage/$name/INSTALL"
 

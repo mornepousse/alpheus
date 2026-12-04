@@ -345,6 +345,75 @@ tries to open `/var/log/journal/*/system.journal` and reads nothing from it; no 
 state, tool or bus is touched. The test also asserts that every call the tabs made was one a
 fake answers, so a changed argv cannot measure error screens.
 
+### The polkit agent
+
+`alpheus-polkit` (the resident) and `alpheus-polkit-prompt` (started per request, exits when the
+card closes) are measured by `crates/alpheus-daemon/tests/polkit_memory.rs`, release only. The
+resident runs against a private `dbus-daemon` with a fake polkitd (`tests/support/polkit.rs`) and,
+for the request, a fake prompt (`exit 0`); the prompt runs on the isolated headless sway with a fake
+helper script. No real polkitd, helper, password or session is touched.
+
+```sh
+nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test polkit_memory -- --ignored --test-threads=1
+```
+
+Method: `Anonymous:` and `Pss:` of `/proc/<pid>/smaps_rollup`, `Threads:` and the context switches of
+`/proc/<pid>/status`, `utime + stime` of `/proc/<pid>/stat`, all read from the test on the child it
+started. At rest: 1 s after registration, then over 10 s the switches (voluntary plus involuntary)
+and the CPU ticks must not move at all. The prompt's `Pss:` and `VmHWM:` are sampled every 10 ms
+for 2 s from the spawn, then Esc ends it (the card's drawing is checked by `polkit_prompt_headless.rs`).
+
+2026-12-03, release, the full test run three times (binaries: 816 KB resident, 3.45 MB prompt):
+
+| Measure | Run 1 / 2 / 3 | Bound |
+|---|---|---|
+| Resident at rest, `Anonymous` | 228 / 228 / 228 KB | 2,048 KB |
+| Resident at rest, PSS | 1,071 / 1,121 / 1,130 KB | 5,120 KB |
+| Resident at rest, threads | 1 / 1 / 1 | exactly 1 |
+| Resident, switches and CPU ticks over 10 s | 0 and 0 in every run | no change |
+| Resident, `Anonymous` before / after 200 answered requests (one warm-up first) | 228 / 232 KB in each of three runs (+4 KB, one page) | +64 KB |
+| Prompt, highest PSS while the card is up | 5,014 / 4,771 / 4,680 KB | 10 MB (twice the highest, rounded up) |
+| Prompt, peak resident size (`VmHWM`) | 7,920 / 7,780 / 7,684 KB | 16 MB (twice the highest, rounded up) |
+
+Two more runs of the prompt test alone read 4,767 KB PSS and 7,680 KB peak, both times. The prompt's
+5 MB is paid only while a card is up.
+
+**On the X230t, against polkit-gnome, 2026-12-03.** The real comparison, in the owner's Mango session
+with the real polkitd (owner's go). The package was built from the branch and copied with `nix copy`.
+polkit-gnome was read as it ran, about 3 h 20 min after login. It was then stopped with
+`systemctl --user stop`, and `alpheus-polkit` was started from the store as a transient user unit
+(`systemd-run --user`, so it found its session through logind, as the packaged unit does). `pkexec true`
+was started from another transient unit and cancelled by stopping that unit; no password was typed.
+polkit-gnome was started again afterwards. Same reads as above, on the running process:
+
+| Measure | polkit-gnome 0.105 | alpheus-polkit |
+|---|---|---|
+| `Anonymous` | 7,360 KB | 236 KB (244 KB after 5 prompts) |
+| PSS | 17,811 KB | 3,496 KB |
+| RSS | 28,856 KB | 3,512 KB |
+| Threads | 6 | 1 |
+| Shared libraries mapped | 71 | 5 |
+| CPU ticks and context switches over 10 min at rest | 1 tick, 11 switches | 0 ticks, 0 switches |
+
+The resident's PSS is higher here than under the test (3.5 MB against 1.1 MB): from the Nix store its
+libraries are shared with no other process of the session, so it pays all of them alone.
+
+Time from `pkexec true` to the card's first committed frame, read from `WAYLAND_DEBUG=1` timestamps
+against a `date +%s%N` taken just before `exec pkexec`: 61, 58, 60, 55, 67 and 62 ms over six warm runs
+(the prompt connects to Wayland 41 to 47 ms after the start, and draws 14 to 20 ms later). A run
+with `strace` on the resident alone placed the prompt's spawn 41 to 63 ms after the start: most of
+that time is pkexec and polkitd, which any agent pays. The very first run, with the freshly copied
+binaries and fonts not yet in the page cache, took 384 ms; a cold first prompt after boot may be as
+slow.
+
+A first try of this comparison found a real bug that the fake polkitd had let through: the resident
+sent its object path as a D-Bus path (`o`) where polkit wants a string (`s`), and polkitd refused the
+registration. The fake now checks polkit's exact signatures. The shipped bounds are first bounds: they catch a doubling,
+never a boot's drift. Mutations: an idle thread in the resident's `main` fails
+`resident_at_rest_is_small_and_asleep` on the thread count (2, not 1); `poll(…, 1000)` for `poll(…, -1)` fails
+it on the context switches (18 against 8); a leaked 512-byte box per `BeginAuthentication` fails the
+200-request test (336 KB after, 108 KB of growth against 64 KB).
+
 ### Session menu and keybindings
 
 Measured back to back against the branch's start (687fc186, the commit just before the work;

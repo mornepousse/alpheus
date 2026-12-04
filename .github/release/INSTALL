@@ -1,15 +1,17 @@
 alpheus: install from the release tarball
 =========================================
 
-This tarball holds three x86_64 Linux programs, built on Ubuntu 24.04:
+This tarball holds five x86_64 Linux programs, built on Ubuntu 24.04:
 
   alpheus          the control center, a terminal program (the daemon runs it in its own terminal window)
   alpheus-demon    the resident daemon: bar, launcher, notifications, OSD
   alpheus-launch   the client that talks to the daemon (bind it to keys)
+  alpheus-polkit, alpheus-polkit-prompt
+                   the polkit authentication agent and its prompt (optional; see below)
 
 Put them on your PATH, for example:
 
-  install -Dm755 -t ~/.local/bin alpheus alpheus-demon alpheus-launch
+  install -Dm755 -t ~/.local/bin alpheus alpheus-demon alpheus-launch alpheus-polkit alpheus-polkit-prompt
 
 Runtime libraries (dynamically linked):
 
@@ -22,6 +24,12 @@ bar.toml's [font], or point ALPHEUS_POLICES at a folder of font files.
 
 The binaries are built against Ubuntu 24.04's glibc: an older distribution may
 refuse them; build from source or use the Nix flake there.
+
+The polkit agent is off until you enable it: alpheus-polkit.service is a user unit
+with ExecStart=/usr/bin/alpheus-polkit (change it to where you put the binary; the
+prompt must sit beside it). Install it with
+`install -Dm644 alpheus-polkit.service ~/.config/systemd/user/`, disable any other
+agent, then `systemctl --user enable --now alpheus-polkit.service`.
 
 Start alpheus-demon from your compositor's autostart. Key binds, the other
 runtime tools each module uses and the configuration files are documented in

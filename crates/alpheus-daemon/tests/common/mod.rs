@@ -1560,21 +1560,31 @@ impl PrivateBus {
         PrivateBus { child, address, directory }
     }
 
-    /// A minimal configuration of our own, never the system's session.conf:
-    /// no `<standard_session_servicedirs/>` nor any `<servicedir>`, so nothing
-    /// can ever be activated on this bus; every client may own names and
-    /// send to anyone (the test peers stand in for system services).
+    /// A minimal configuration of our own, never the system's session.conf: no
+    /// `<standard_session_servicedirs/>`; the only `<servicedir>` is the bus's own, empty
+    /// `services` directory, so nothing is activatable unless a test calls `add_service`; every
+    /// client may own names and send to anyone (the test peers stand in for system services).
     fn config(directory: &Path, address: &str) -> PathBuf {
         let path = directory.join("bus.conf");
+        fs::create_dir_all(directory.join("services")).unwrap();
         let text = format!(
             "<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\"\n \
              \"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\">\n\
              <busconfig><type>session</type><listen>{address}</listen>\
+             <servicedir>{services}</servicedir>\
              <policy context=\"default\"><allow send_destination=\"*\" eavesdrop=\"true\"/>\
-             <allow eavesdrop=\"true\"/><allow own=\"*\"/></policy></busconfig>\n"
+             <allow eavesdrop=\"true\"/><allow own=\"*\"/></policy></busconfig>\n",
+            services = directory.join("services").display()
         );
         fs::write(&path, text).unwrap();
         path
+    }
+
+    /// Makes `name` activatable: the bus runs `exec` (absolute, no arguments) to start it.
+    #[allow(dead_code)]
+    pub fn add_service(&self, name: &str, exec: &Path) {
+        let text = format!("[D-BUS Service]\nName={name}\nExec={}\n", exec.display());
+        fs::write(self.directory.join("services").join(format!("{name}.service")), text).unwrap();
     }
 
     fn spawn(directory: &Path, address: &str) -> Child {
@@ -1750,6 +1760,9 @@ pub mod fake_mango;
 
 #[path = "../support/bluez.rs"]
 pub mod bluez;
+
+#[path = "../support/polkit.rs"]
+pub mod polkit;
 
 #[path = "../support/displays.rs"]
 pub mod displays;

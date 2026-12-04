@@ -6,6 +6,16 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## [Unreleased]
+
+### Added
+
+- **A polkit authentication agent**, `alpheus-polkit`: a resident on the system bus (one thread, no
+  wake-up at rest, about 230 KB of anonymous memory) and `alpheus-polkit-prompt`, a layer-shell card
+  drawn in the theme over a dimmed screen, started per request. It speaks polkit's helper protocol
+  (socket or setuid), handles several identities and any PAM conversation. The packages install
+  `alpheus-polkit.service` and never enable it. [Page](docs/features/polkit.md).
+
 ## [0.4.1] - 2026-12-03
 
 ### Changed
