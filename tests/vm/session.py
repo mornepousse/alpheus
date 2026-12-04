@@ -2,6 +2,7 @@
 # from the driver and the header).
 import os
 import shlex
+import time
 from contextlib import contextmanager
 
 from PIL import Image
@@ -71,7 +72,9 @@ def canary_fraction(shot: str, box) -> float:
 
 
 # Seconds every wait may take before its step fails.
-TIMEOUTS = {"login": 300, "lock": 30, "unlock": 30, "pkexec": 60}
+# Each wait fails with its step's message once its seconds are spent; "session" bounds one command
+# run in the user's session.
+TIMEOUTS = {"login": 300, "session": 60, "lock": 30, "unlock": 30, "pkexec": 60}
 
 # What the whole screen and the part below the bar look like, as boxes of `canary_fraction`.
 FULL = (0, 0, 1, 1)
@@ -83,7 +86,7 @@ def in_session(cmd: str, background: bool = False) -> str:
     keeps its output in the journal, where the lock logs its fixed words."""
     run = f"systemd-run --user -M {USER}@ --collect "
     run += "--no-block " if background else "--wait --pipe "
-    return machine.succeed(f"{run}/run/current-system/sw/bin/bash -lc {shlex.quote(cmd)}", timeout=TIMEOUTS["pkexec"])
+    return machine.succeed(f"{run}/run/current-system/sw/bin/bash -lc {shlex.quote(cmd)}", timeout=TIMEOUTS["session"])
 
 
 def fraction(box) -> float:
@@ -104,11 +107,14 @@ def is_unlocked() -> bool:
 
 
 def _wait(cond, seconds: int, what: str):
-    for _ in range(seconds):
+    # A deadline, not a count of tries: each `cond` may take a screenshot, which takes time too.
+    deadline = time.monotonic() + seconds
+    while True:
         if cond():
             return
+        if time.monotonic() >= deadline:
+            raise Exception(f"{what} within {seconds} s")
         machine.sleep(1)
-    raise Exception(f"{what} within {seconds} s")
 
 
 # The lock's field, as fractions of the screenshot: a black console has nothing there, the lock a framed box.
@@ -155,7 +161,8 @@ def wait_prompt_takes_keys():
     of terminal are lost): one probe character must change the centre, then BackSpace (never Escape,
     which cancels the prompt) must bring it back. A caller types its password right after."""
     _wait(prompt_alive, TIMEOUTS["pkexec"], "the polkit prompt does not appear")
-    for _ in range(TIMEOUTS["pkexec"]):
+    deadline = time.monotonic() + TIMEOUTS["pkexec"]
+    while time.monotonic() < deadline:
         empty = _centre_pixels()
         type_text("a")
         machine.sleep(1)

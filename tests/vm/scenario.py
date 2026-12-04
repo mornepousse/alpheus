@@ -17,9 +17,9 @@ with step("session up"):
     type_text(PASSWORD)
     machine.send_key("ret")
     machine.wait_until_succeeds(f"pgrep -u {USER} -x alpheus-demon", timeout=120)
-    machine.sleep(5)
+    # Software rendering on a loaded builder may draw the wallpaper seconds after the bar starts.
+    _wait(lambda: fraction(BELOW_BAR) > 0.9, TIMEOUTS["login"], "the wallpaper is not drawn below the bar")
     machine.screenshot("session-up-probe")
-    assert canary_fraction("session-up-probe", (0, 0.2, 1, 1)) > 0.9, "the wallpaper is not drawn below the bar"
     assert canary_fraction("session-up-probe", (0, 0, 1, 0.03)) < 0.5, "the bar does not cover the top edge"
 
 # Units that fail in the VM, listed with the VM-only changes: never asserted on.
@@ -154,11 +154,18 @@ with step("fail closed"):
     enter_password(PASSWORD)
     wait_unlocked()
     # Leave the terminal clean: log it out and drop the recovery files.
+    # Keys typed during the switch of terminal are lost: type `exit` again until the shell is gone
+    # (the old `login:` line on that terminal proves nothing).
     machine.send_key(f"ctrl-alt-f{tty}")
-    machine.sleep(3)
-    type_text("exit")
-    machine.send_key("ret")
-    machine.wait_until_tty_matches(str(tty), "login:", timeout=TIMEOUTS["unlock"])
+
+    def tty_logged_out() -> bool:
+        if machine.execute(f"pgrep -u {USER} -t tty{tty}")[0] != 0:
+            return True
+        type_text("exit")
+        machine.send_key("ret")
+        return False
+
+    _wait(tty_logged_out, TIMEOUTS["unlock"], "the recovery shell does not log out")
     machine.send_key(f"ctrl-alt-f{vt}")
     machine.succeed(f"rm -f {home}/recover {home}/recover.log {home}/recover.status")
     # The switch back takes seconds: the next step starts on the unlocked session, not the console.
