@@ -144,3 +144,5 @@ configuration. What the system needs, in nixos-config, in the owner's hands (202
 - Every trigger goes through `shell-ctl lock`: the lock key bind, the Tools menu's lock entry,
   `XF86ScreenSaver`, and the start-up lock after an autologin. The bar's power menu runs its
   `lock` command, `loginctl lock-session` by default, which reaches hypridle the same way.
+
+A VM test drives the lock screen in a real host configuration: [tests/vm/README.md](../../tests/vm/README.md).

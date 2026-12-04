@@ -119,3 +119,5 @@ Measured in release, three runs (the method and the full table are in
   the X230t, most of it pkexec and polkitd. The first run with nothing in the page cache took 384 ms.
 
 See: [decisions.md](../decisions.md) ("Every part is measured, resident or not").
+
+A VM test drives the polkit prompt in a real host configuration: [tests/vm/README.md](../../tests/vm/README.md).
