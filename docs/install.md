@@ -110,11 +110,12 @@ Build-time requirements:
 - `pkg-config`.
 - The development files of **libdbus-1** (the system-bus connection goes
   through the `dbus` crate, which links libdbus) and **libxkbcommon** (the
-  launcher's keyboard; SCTK's `xkbcommon` feature).
+  launcher's keyboard; SCTK's `xkbcommon` feature), and of **PAM** (linked by
+  `alpheus-lock`, which the workspace builds).
 
-On Debian or Ubuntu that is `pkg-config libdbus-1-dev libxkbcommon-dev`; on
-Fedora `pkgconf-pkg-config dbus-devel libxkbcommon-devel`; on Arch
-`pkgconf dbus libxkbcommon`. (Package names are given from memory of those
+On Debian or Ubuntu that is `pkg-config libdbus-1-dev libxkbcommon-dev libpam0g-dev`; on
+Fedora `pkgconf-pkg-config dbus-devel libxkbcommon-devel pam-devel`; on Arch
+`pkgconf dbus libxkbcommon pam`. (Package names are given from memory of those
 distributions, not tested here.) The TUI alone (`cargo build --release -p alpheus`)
 needs none of these.
 

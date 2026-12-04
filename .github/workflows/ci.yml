@@ -25,6 +25,7 @@ jobs:
           persist-credentials: false
 
       # pkg-config, libdbus-1-dev, libxkbcommon-dev: linked by the daemon.
+      # libpam0g-dev: linked by alpheus-lock.
       # sway: the headless compositor of the ignored end-to-end tests.
       # dbus: the private dbus-daemon of the ignored tests (never a session bus).
       # wtype, grim, wl-clipboard: the headless tests' virtual keyboard, pixel
@@ -37,7 +38,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            pkg-config libdbus-1-dev libxkbcommon-dev \
+            pkg-config libdbus-1-dev libxkbcommon-dev libpam0g-dev \
             sway dbus wtype grim wl-clipboard fonts-dejavu-core foot
 
       # The default font, JetBrainsMono Nerd Font Mono, from its release at a
