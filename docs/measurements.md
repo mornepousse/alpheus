@@ -1413,3 +1413,26 @@ A test-only change: no daemon code, so no before/after figure (the `Output unplu
 Waiting for (0, 0) in every cycle of `displays_pss_after_plug_unplug_cycles` does not work: the unplug always brings back the set {HEADLESS-1}, which `too_many_applies` (a sliding 60 s window) stops at 3 automatic applies a minute. Run on pc-simu: cycles 1 to 3 apply, the 4th is skipped (one `displays: profile not re-applied (too many changes)` line logged), HEADLESS-1 stays at (1920, 0) and the wait never ends. `drive::hotplug` therefore ends when the head is gone. A first fix waited for the last unplug's apply only ("the run's first, within 3 a minute"), which was wrong: the `TRAY_SETTLE` sleeps after cycles 1, 21 and 41 each let the unplug's apply fire, so cycle 61's was the 4th inside the window unless the first was over 60 s old (about 9 s of margin on pc-simu; an `extra` cycle always failed).
 
 The memory run now uses `hotplug_profiles_right` (plug and unplug only: neither sends an apply, so the test no longer touches `zwlr_output_configuration_v1`; renamed `displays_pss_after_plug_unplug_cycles` on 2026-12-03, and `displays_pss_after_applied_plugs` is the test of the apply path): HEADLESS-1 at (0, 0) and the plugged head to its right (1280, 0), so the unplug leaves HEADLESS-1 where the lone profile puts it and sends no apply, whatever the number of cycles; a 1 s sleep after the last one lets the unplug's 500 ms debounce end before the rest window. `tests/cpu/displays.rs` keeps `hotplug_profiles` (the apply is what it reads). With no apply per cycle `displays_pss_after_plug_unplug_cycles` passed three times in a row on pc-simu: without the pools 9,345 / 9,345 / 9,345 KB after 21, 41 and 61 cycles (9,349 after 21 in the second run; 9,313-9,317 after 1), no growth after the 21st. With an apply per cycle (the layout before this change, 40 cycles against 20) the same test failed three times with +~100 KB "still growing", on this branch and on b384f5cc alike. That growth was a steady rise within each run, 3 out of 3, on the base too. The 179 to 823 KB spread of the font pages is across runs and does not explain it. It is not reproduced in anonymous memory by plug-side applies: the earlier reading was PSS without the pools, file pages included. The unplug-side apply (the old layout moved HEADLESS-1 back) is not covered by any test. `displays_pss_after_applied_plugs` (2026-12-03) plugs a head, moves it below the first and scales it 1.25 (one real `zwlr_output_configuration_v1` apply per cycle, the unplug applying nothing), 41 cycles, and bounds `Pss_Anon` (20 cycles <= +128 KB, the next 20 <= +32 KB): on the P16 under load, three runs, 1,064 KB after 1 cycle, 1,092-1,100 after 21 and 1,096-1,104 after 41, flat; the PSS without the pools printed beside it moved between 8,936 and 9,057 KB with no trend. An 8 KB `Box::leak` per apply made it fail (1,264 KB after 21 against 1,076 after 1). pc-simu confirms next.
+
+## The lock screen (`alpheus-lock`, 2026-12-03)
+
+The lock screen is a separate program, measured back to back with hyprlock on the same headless sway
+harness, one 1280x720 output, release build, three rounds alternating, medians, on the X230t (no GPU:
+hyprlock renders in software there). Lock at `d2308d8d`, hyprlock through
+`outside::hyprlock_lock_and_unlock` at `a27d60d2`. Full table, per-round values and caveats in
+[the audit](superpowers/audits/2026-12-03-lock-screen.md).
+
+| Measure | alpheus-lock | hyprlock |
+|---|---|---|
+| PSS locked, 1 output (KB) | 5 327 | 112 631 |
+| PSS locked, 3 outputs, with the authentication children (KB) | 5 843 | not measured |
+| PSS per extra output (KB) | 260 | not measured |
+| CPU to lock (ms) | 13.7 | 204.5 |
+| Time to lock (ms) | 808 | 2 213 |
+| CPU locked, per 2 s after locking (ms) | 2.5 | 1 928.4 |
+| Wake-ups idle, 40 s between minute ticks | 0 (0 ns of CPU) | not measured |
+| 20 wrong attempts, anonymous growth (KB) | +4 | not measured |
+| CPU of the unlock (ms) | 33.7 | 740.2 |
+
+The lock's unlock time is not comparable with hyprlock's (its clock starts after the typing), so only
+the CPU is compared. The acceptance bounds are the tests of `crates/alpheus-lock/tests/memory.rs`.

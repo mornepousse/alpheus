@@ -85,6 +85,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-lock"
+version = "0.4.1"
+dependencies = [
+ "alpheus-common",
+ "alpheus-daemon",
+ "alpheus-paint",
+ "libc",
+ "smithay-client-toolkit",
+]
+
+[[package]]
 name = "alpheus-paint"
 version = "0.4.1"
 dependencies = [

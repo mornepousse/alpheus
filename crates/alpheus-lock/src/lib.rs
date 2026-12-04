@@ -1,0 +1,101 @@
+//! alpheus-lock — the lock screen (spec docs/specs/2026-10-09-alpheus-lock-design.md). A short-lived
+//! process started by hypridle's `lock_cmd`: it locks the session through ext-session-lock-v1, asks a
+//! forked authentication child (PAM) to check the password, and unlocks in one place only, after
+//! that child answers OK. Every other way out (a panic, an error, a signal, the compositor going)
+//! leaves the session locked.
+
+pub mod auth;
+pub mod date;
+#[cfg(any(test, feature = "fake-auth"))]
+pub mod fake;
+pub mod field;
+pub mod harden;
+pub mod instance;
+pub mod layout;
+pub mod log;
+pub mod minute;
+pub mod pam;
+pub mod screen;
+pub mod secret;
+pub mod session;
+pub mod wire;
+
+use alpheus_common::paths;
+use instance::Instance;
+
+/// What `harden` applies (spec § 1). The production binary always passes `Full`; only the test
+/// binary `alpheus-lock-fake` may keep the process dumpable, so the memory tests can read its PSS.
+pub enum Hardening {
+    Full,
+    KeepDumpable,
+}
+
+/// The whole locker; returns the process's exit code (plan Decision 8). `make` builds the
+/// authenticator inside each authentication child (`pam::Pam` in the locker, `fake::Fake` in the
+/// test binary).
+pub fn run<A: auth::Authenticator, F: Fn() -> Option<A>>(hardening: Hardening, make: F) -> i32 {
+    // Stdio first: a closed slot would take the lock file or a child's socket, which a child keeps.
+    if !auth::stdio_open() {
+        log::write("stdio: /dev/null could not be opened");
+    }
+    // Before anything else (spec § 1).
+    for line in harden::harden(&hardening) {
+        log::write(&format!("hardening: {line}"));
+    }
+    if std::env::args_os().len() > 1 {
+        log::write("arguments ignored: alpheus-lock takes none");
+    }
+    let _instance = match instance::claim(&instance::path(&paths::runtime_dir())) {
+        Instance::Taken => {
+            log::write("another alpheus-lock holds the lock: the session is already locked");
+            return 0;
+        }
+        Instance::Failed(why) => {
+            log::write(&format!("{why}; locking anyway"));
+            None
+        }
+        Instance::Mine(file) => Some(file),
+    };
+    // Before any thread or Wayland connection (spec § 1, § 3): only processes so far.
+    let (children, warnings) = auth::Children::fork(&make, &hardening, auth::CHILDREN);
+    for w in &warnings {
+        log::write(w);
+    }
+    #[cfg(any(test, feature = "fake-auth"))]
+    let children = match fake::deadline() {
+        Some(limit) => children.with_deadline(limit),
+        None => children,
+    };
+    log::write(&format!("authentication children: {}", children.describe()));
+    let config_dir = paths::config_dir();
+    let roles = theme(&config_dir);
+    // cosmic-text shapes with a rayon pool: one thread is enough (the bar's rule, launch.rs).
+    // SAFETY: no thread exists yet in this process; the children are separate processes.
+    unsafe { std::env::set_var("RAYON_NUM_THREADS", "1") };
+    let (painter, warnings) = screen::Painter::new(roles, &font(&config_dir));
+    for w in &warnings {
+        log::write(w);
+    }
+    session::run(children, painter, date::locale_names())
+}
+
+/// bar.toml's `[font]` (the lock draws with the bar's font); a warning is a line.
+fn font(config_dir: &std::path::Path) -> alpheus_common::config::font::FontConfig {
+    let (bar, warning) = alpheus_daemon::config::BarConfig::load(&config_dir.join("bar.toml"));
+    if let Some(w) = warning {
+        log::write(&w);
+    }
+    bar.font
+}
+
+/// The theme, once (spec § 2): theme.toml, presets, wallpaper colours; in mode `auto` the mode the
+/// daemon publishes, like the TUI (no D-Bus here). Each warning is one line.
+fn theme(config_dir: &std::path::Path) -> alpheus_common::theme::Roles {
+    use alpheus_common::theme::mode_file::{read_mode, runtime_from};
+    let runtime = runtime_from(|k| std::env::var_os(k));
+    let (_, resolved) = alpheus_common::theme::settings::resolve_dir(config_dir, || Some(read_mode(runtime.as_deref())));
+    for line in resolved.lines() {
+        log::write(&line);
+    }
+    resolved.roles
+}

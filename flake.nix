@@ -83,6 +83,17 @@
           nativeBuildInputs = [ pkgs.pkg-config ];
           buildInputs = [ pkgs.dbus pkgs.libxkbcommon ];
         };
+        alpheus-lock = paquet pkgs {
+          pname = "alpheus-lock";
+          tests = [ "alpheus-lock" ];
+          description = "alpheus's lock screen (ext-session-lock-v1, PAM in a forked child)";
+          # The bar's painter comes from alpheus-daemon's library, compiled here with its fonts
+          # directory (option_env!) and the system libraries that crate links (dbus, xkbcommon);
+          # libpam for the authentication child. LTO keeps only what the locker calls.
+          env.ALPHEUS_POLICES = fontDir pkgs;
+          nativeBuildInputs = [ pkgs.pkg-config ];
+          buildInputs = [ pkgs.dbus pkgs.libxkbcommon pkgs.pam ];
+        };
         alpheus-launch = paquet pkgs {
           pname = "alpheus-launch";
           tests = [ "alpheus-launch" "alpheus-common" ];
@@ -115,6 +126,8 @@
           cargo fmt --all --check
           touch $out
         '';
+        # The locker builds and runs its tests (the package's checkPhase) under `nix flake check`.
+        alpheus-lock = self.packages.${pkgs.stdenv.hostPlatform.system}.alpheus-lock;
       });
 
       devShells = forAll (pkgs: {
@@ -132,6 +145,8 @@
             pkgs.dbus
             pkgs.pkg-config
             pkgs.libxkbcommon
+            # libpam: linked by alpheus-lock (the binding is never called in a test).
+            pkgs.pam
             # wtype: virtual keyboard for the launcher's ignored end-to-end tests (headless sway only).
             pkgs.wtype
             # grim (test-only): reads the headless sway's pixels (wlr-screencopy) for the theme tests.

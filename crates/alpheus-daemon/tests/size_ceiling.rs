@@ -37,7 +37,7 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
 /// Test files over the ceiling (`guardrails.rs` stays whole: the one permanent exception), with their own ceiling (workspace-relative path, lines).
 const TEST_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/tests/guardrails.rs", 6950),
-    ("crates/alpheus-daemon/tests/common/mod.rs", 2716),
+    ("crates/alpheus-daemon/tests/common/mod.rs", 2135),
     ("crates/alpheus-daemon/src/launcher/view/tests.rs", 1547),
     ("crates/alpheus-daemon/src/sources/dbus/tests.rs", 1806),
     ("crates/alpheus-daemon/tests/tray_private_bus.rs", 1518),
@@ -98,7 +98,7 @@ fn check(class: Class, ceiling: usize, listed: &[(&str, usize)]) -> Vec<String> 
 #[test]
 fn the_walker_sees_every_crate() {
     let all = sources(&root());
-    for krate in ["alpheus", "alpheus-center", "alpheus-common", "alpheus-daemon", "alpheus-launch", "alpheus-paint"] {
+    for krate in ["alpheus", "alpheus-center", "alpheus-common", "alpheus-daemon", "alpheus-launch", "alpheus-lock", "alpheus-paint"] {
         let prefix = format!("crates/{krate}/src/");
         assert!(
             all.iter().any(|s| s.class == Class::Production && s.rel.starts_with(&prefix)),

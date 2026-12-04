@@ -33,6 +33,7 @@ volume, the network, Bluetooth, the battery and the clock — are described on t
 - [The Tools menu](tools-menu.md): one launcher-style box for "do something to my session", with a keybinding cheatsheet read from Mango's or Sway's config.
 - [Captures](captures.md): screenshots of the screen or an area, copied or saved, a colour picker, an area annotated or read as text (OCR) by an external tool, and screen recording, from a key or the Tools menu.
 - [The wallpaper](wallpaper.md): drawn by the daemon on a background surface of every output, picked by name from one folder, the last choice drawn again at start.
+- [The lock screen](lock.md): `alpheus-lock`, a separate program that locks the session through `ext-session-lock-v1`, shows the time and a password field, and checks PAM; nothing resident while unlocked.
 
 ## Behind the scenes
 

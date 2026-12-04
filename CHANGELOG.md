@@ -16,6 +16,13 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   (socket or setuid), handles several identities and any PAM conversation. The packages install
   `alpheus-polkit.service` and never enable it. [Page](docs/features/polkit.md).
 
+- **`alpheus-lock`, a lock screen.** A separate program that locks through `ext-session-lock-v1`,
+  covers every output in the theme's colour with the time, the date and a password field, and
+  checks PAM in a child forked before any thread. On the X230t's headless harness, back to back
+  with hyprlock: 5.3 MB of PSS against 112.6 MB, 13.7 ms of CPU to lock against 204.5 ms, 808 ms
+  to lock against 2 213 ms, 0 wake-ups idle, 260 KB per extra output. Not wired into anything yet.
+  [Page](docs/features/lock.md), [audit](docs/superpowers/audits/2026-12-03-lock-screen.md).
+
 ### Changed
 
 - **The wallpaper is drawn by the daemon; no setter is started any more.** With `[wallpaper] dir`
