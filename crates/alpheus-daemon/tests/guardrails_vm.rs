@@ -15,6 +15,10 @@ fn the_vm_test_carries_no_private_path() {
     while let Some(d) = stack.pop() {
         for e in std::fs::read_dir(&d).unwrap().flatten() {
             let p = e.path();
+            // A `result` link into the store is never walked.
+            if e.file_type().unwrap().is_symlink() {
+                continue;
+            }
             if p.is_dir() {
                 stack.push(p);
                 continue;
