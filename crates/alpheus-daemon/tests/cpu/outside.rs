@@ -257,6 +257,34 @@ fn wallpaper_setters_compared() {
     }
 }
 
+/// swaybg on the images the daemon's own `wallpaper_set_4k_png` and `wallpaper_set_4k_jpeg` set
+/// (`common::images`, a 1920 x 1080 output): the comparison the drawn wallpaper is kept against.
+/// Its CPU from the spawn to two seconds later; one `cpu swaybg` line each, no budget.
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn wallpaper_swaybg_on_the_drawn_images() {
+    require_release(cfg!(debug_assertions));
+    if !on_path("swaybg") {
+        skip("wallpaper_swaybg_on_the_drawn_images", "swaybg is not on the PATH");
+        return;
+    }
+    let images = [("PNG", "wall.png", common::images::png_4k()), ("JPEG", "wall.jpg", common::images::jpeg(3840, 2160, 2, false))];
+    for (what, file, bytes) in images {
+        let sway = Sway::start(&format!("cpu-swaybg-{what}"), 1);
+        sway.command("output HEADLESS-1 mode --custom 1920x1080");
+        let image = sway.runtime.join(file);
+        std::fs::write(&image, bytes).expect("the fixture");
+        let mut setter = Outside::start(&sway, "swaybg", &[std::ffi::OsStr::new("-m"), "fill".as_ref(), "-i".as_ref(), image.as_os_str()]);
+        let sampler = common::cpu::Sampler::start_at_spawn(setter.pid());
+        std::thread::sleep(Duration::from_secs(2));
+        let g = sampler.stop();
+        assert!(setter.alive(), "swaybg exited: {:?}", std::fs::read_to_string(sway.runtime.join("swaybg.err")));
+        let shown = sway.screenshot("HEADLESS-1").and_then(|s| s.at(960, 540)).is_some_and(|p| p != [0, 0, 0]);
+        assert!(shown, "swaybg {what}: the image was not on the screen");
+        eprintln!("cpu swaybg {what}: cpu {:.1} ms, burst {:.1} ms", g.cpu.as_secs_f64() * 1e3, g.burst.as_secs_f64() * 1e3);
+    }
+}
+
 /// A copy of the owner's hyprlock configuration for the test's runtime directory: every
 /// `path =` value that names a file becomes `image` (the owner's pictures stay on his disk;
 /// `screenshot` is a keyword, not a file, and stays), every value holding a `cmd[...]` becomes a
