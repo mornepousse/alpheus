@@ -161,6 +161,8 @@ with step("fail closed"):
     machine.wait_until_tty_matches(str(tty), "login:", timeout=TIMEOUTS["unlock"])
     machine.send_key(f"ctrl-alt-f{vt}")
     machine.succeed(f"rm -f {home}/recover {home}/recover.log {home}/recover.status")
+    # The switch back takes seconds: the next step starts on the unlocked session, not the console.
+    wait_unlocked()
 
 with step("polkit"):
     assert is_unlocked(), "the session is not unlocked before pkexec"
@@ -168,7 +170,8 @@ with step("polkit"):
 
     # Right password: the prompt appears and pkexec succeeds.
     out = start_pkexec()
-    _wait(prompt_visible, TIMEOUTS["pkexec"], "the polkit prompt does not appear")
+    wait_prompt_takes_keys()
+    assert prompt_visible(), "the polkit prompt is not drawn"
     enter_password(PASSWORD)
     _wait(lambda: pkexec_status(out) is not None, TIMEOUTS["pkexec"], "pkexec does not finish after the right password")
     status = pkexec_status(out)
@@ -177,8 +180,10 @@ with step("polkit"):
 
     # Wrong password: the prompt may ask again (three tries), then Escape; pkexec must fail cleanly.
     out = start_pkexec()
-    _wait(prompt_visible, TIMEOUTS["pkexec"], "the polkit prompt does not appear for the wrong password")
+    # Each try is typed only once the prompt answers a probe key, so a refusal proves a wrong
+    # password was typed and read, not that the keys were lost.
     for _ in range(3):
+        wait_prompt_takes_keys()
         enter_password(WRONG_PASSWORD)
         machine.sleep(3)
         if pkexec_status(out) is not None or not prompt_alive():

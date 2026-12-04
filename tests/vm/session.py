@@ -142,6 +142,32 @@ def wait_lock_takes_keys():
     raise Exception(f"the lock does not take keys within {TIMEOUTS['lock']} s")
 
 
+def _centre_pixels() -> bytes:
+    machine.screenshot("probe")
+    img = Image.open(_shot_path("probe")).convert("RGB")
+    w, h = img.size
+    x0, y0, x1, y1 = CENTRE
+    return img.crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h))).tobytes()
+
+
+def wait_prompt_takes_keys():
+    """Wait until the polkit prompt is up and reads the keyboard (keys typed right after a switch
+    of terminal are lost): one probe character must change the centre, then BackSpace (never Escape,
+    which cancels the prompt) must bring it back. A caller types its password right after."""
+    _wait(prompt_alive, TIMEOUTS["pkexec"], "the polkit prompt does not appear")
+    for _ in range(TIMEOUTS["pkexec"]):
+        empty = _centre_pixels()
+        type_text("a")
+        machine.sleep(1)
+        if _centre_pixels() != empty:
+            machine.send_key("backspace")
+            machine.sleep(1)
+            if _centre_pixels() == empty:
+                return
+        machine.sleep(1)
+    raise Exception(f"the polkit prompt does not take keys within {TIMEOUTS['pkexec']} s")
+
+
 def wait_locked():
     _wait(is_locked, TIMEOUTS["lock"], "the screen is not locked")
 
@@ -216,5 +242,5 @@ def start_pkexec() -> str:
 
 def pkexec_status(out: str) -> str | None:
     """The `rc=N` line once pkexec has finished, else None."""
-    code, text = machine.execute(f"cat {out}")
+    code, text = machine.execute(f"cat {shlex.quote(out)}")
     return text.strip() if code == 0 and text.strip() else None
