@@ -103,7 +103,7 @@ outright read the comments too — and fails on a forbidden pattern.
 
 ## Crates
 
-One Cargo workspace, six crates:
+One Cargo workspace; the table lists the shared and the main crates, then the card programs:
 
 | Crate | What it is | Does not depend on |
 |---|---|---|
@@ -113,6 +113,8 @@ One Cargo workspace, six crates:
 | `alpheus` | the control center program, the terminal version (re-exports `alpheus-center`); without a TTY it asks the daemon for its managed terminal window (the `center` verb). It carries no Wayland and no painting | D-Bus, Wayland, fonts |
 | `alpheus-daemon` (binary `alpheus-demon`) | the resident daemon: bar, launcher, notifications, OSD, tray, quick settings, privacy indicators, Shield mode, displays (the screens' layout through `zwlr_output_manager_v1`, profiles on hotplug) | ratatui |
 | `alpheus-launch` | a small client for the daemon's socket (`--toggle`, `--dmenu`, `--quick`, ...) | Wayland, fonts |
+| `alpheus-card` | the card the three prompts draw: card, field, `Secret`, drawing, style, the layer-shell loop, the lock that keeps one card on screen, and `harden` | crypto, D-Bus |
+| `alpheus-polkit-prompt`, `alpheus-keyring-prompt`, `alpheus-pinentry` | the three card programs, each started per request over `alpheus-card`: the polkit card, gcr's prompter on the session bus (with the `sx-aes-1` crypto), gpg-agent's PIN card (Assuan on stdin and stdout). `alpheus-polkit` is the polkit agent's resident, and `alpheus-lock` the lock screen | each other; the crypto crates are in the keyring prompt only |
 
 `crates/alpheus-common/tests/boundaries.rs` enforces these boundaries from `Cargo.lock`. The control
 center re-exports the shared modules (`alpheus::backends`, `config`, `diagnostics`, `displays`,

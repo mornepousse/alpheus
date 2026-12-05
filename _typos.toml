@@ -36,6 +36,7 @@ unparseable = "unparseable"
 # Deliberate misspellings, typed to check an unknown-key or did-you-mean path.
 cpoy = "cpoy"
 enabeld = "enabeld"
+heigth = "heigth"
 
 # Short or truncated words that real typos could hide behind are not listed as
 # words (that would allow them in every file): each is matched in the context
@@ -49,6 +50,8 @@ extend-ignore-re = [
     # `fo`: the focused flag of the workspace test builders; `fo"o`, a key
     # with a quote in the tray-icon config tests.
     "\\bfo: bool|, fo\\)|[Ff]o\\\\+\"o",
+    # `"fo"`: the RFC 4648 base64 test vectors ("f", "fo", "foo"...).
+    "\\(\"fo\", \"Zm8=\"\\)",
     # `mor`: unknown keys the config tests type on purpose.
     "(?:vpn|wifi)_mor\\b",
     # `caf`: "café" cut by lossy decoding, or typed as a prefix query.

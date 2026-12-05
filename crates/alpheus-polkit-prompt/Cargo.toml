@@ -12,12 +12,9 @@ path = "src/main.rs"
 
 [dependencies]
 alpheus-common.workspace = true
-alpheus-paint.workspace = true
+alpheus-card.workspace = true
 smithay-client-toolkit.workspace = true
 libc.workspace = true
-unicode-width.workspace = true
-toml.workspace = true
-serde.workspace = true
 
 [lints]
 workspace = true

@@ -5,7 +5,8 @@
 //!   text only when the helper asked for visible echo;
 //! - let a row run past the card: everything is cut by display width, not by `char` count.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md and
+//! docs/superpowers/specs/2026-12-05-keyring-prompt-design.md.
 
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
@@ -13,9 +14,9 @@ use crate::field::{FieldView, Notice, Shown};
 
 pub const COLUMNS: u16 = 48;
 pub const MESSAGE_ROWS: usize = 3;
-pub const TITLE: &str = "\u{f023} Authentication required";
-pub const KEYS: &str = "⏎ Authenticate  Esc Cancel";
-pub const KEYS_TAB: &str = "  Tab User";
+/// The most of a message the card reads, bytes: three rows of 48 columns need far less, and a
+/// caller's megabyte description must not be cleaned and wrapped again on every key.
+pub const MESSAGE_MAX_BYTES: usize = 4096;
 pub const FAILED: &str = "Authentication failed";
 pub const UNAVAILABLE: &str = "Authentication unavailable";
 pub const CURSOR: char = '▏';
@@ -37,12 +38,21 @@ pub struct Span {
     pub tone: Tone,
 }
 
+/// What sits under the notice: a password field, or nothing (a confirmation card).
+pub enum Body<'a> {
+    Field(FieldView<'a>),
+    Confirm,
+}
+
 pub struct View<'a> {
+    pub title: &'a str,
     pub message: &'a str,
+    /// Who may answer; an empty slice drops the row.
     pub users: &'a [String],
     pub chosen: usize,
     pub notice: Option<&'a Notice>,
-    pub field: FieldView<'a>,
+    pub body: Body<'a>,
+    pub keys: &'a str,
 }
 
 fn span(text: impl Into<String>, tone: Tone) -> Span {
@@ -96,9 +106,11 @@ fn head(text: &str, width: usize) -> &str {
 }
 
 /// Wraps by display width: breaks at spaces, else inside a word; at most `rows` rows (at least
-/// one), the last ending in `…` when text was cut.
+/// one), the last ending in `…` when text was cut. Only the first `MESSAGE_MAX_BYTES` are read.
 pub fn wrap(text: &str, width: usize, rows: usize) -> Vec<String> {
     let rows = rows.max(1);
+    let capped = text.len() > MESSAGE_MAX_BYTES;
+    let text = if capped { &text[..text.floor_char_boundary(MESSAGE_MAX_BYTES)] } else { text };
     let clean: String = text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
     let mut lines: Vec<String> = Vec::new();
     let mut cur = String::new();
@@ -131,13 +143,14 @@ pub fn wrap(text: &str, width: usize, rows: usize) -> Vec<String> {
     if lines.is_empty() {
         lines.push(String::new());
     }
-    if lines.len() > rows {
+    if lines.len() > rows || capped {
         lines.truncate(rows);
-        let last = &mut lines[rows - 1];
-        // Room for the ellipsis: cut the row to `width - 1` and drop a trailing space.
-        let mut cut = head(last, width.saturating_sub(1)).trim_end().to_string();
-        cut.push('…');
-        *last = cut;
+        if let Some(last) = lines.last_mut() {
+            // Room for the ellipsis: cut the row to `width - 1` and drop a trailing space.
+            let mut cut = head(last, width.saturating_sub(1)).trim_end().to_string();
+            cut.push('…');
+            *last = cut;
+        }
     }
     lines
 }
@@ -232,22 +245,26 @@ fn field_row(field: &FieldView, inner: usize) -> Vec<Span> {
     row
 }
 
-/// The card's rows, top to bottom: title, message, users, notice (blank when none), field, keys.
+/// The card's rows, top to bottom: title, message, users (none when there are none), notice (blank
+/// when none), field (none on a confirmation), keys.
 pub fn rows(view: &View, columns: u16) -> Vec<Vec<Span>> {
     let inner = usize::from(columns.saturating_sub(2));
-    let mut out = vec![vec![span(fit(TITLE, inner), Tone::Title)]];
+    let mut out = vec![vec![span(fit(view.title, inner), Tone::Title)]];
     for line in wrap(view.message, inner, MESSAGE_ROWS) {
         out.push(vec![span(line, Tone::Text)]);
     }
-    out.push(users_row(view.users, view.chosen, inner));
+    if !view.users.is_empty() {
+        out.push(users_row(view.users, view.chosen, inner));
+    }
     out.push(match view.notice {
         Some(Notice::Info(t)) => vec![span(fit(t, inner), Tone::Dim)],
         Some(Notice::Error(t)) => vec![span(fit(t, inner), Tone::Error)],
         None => vec![span("", Tone::Dim)],
     });
-    out.push(field_row(&view.field, inner));
-    let keys = if view.users.len() > 1 { format!("{KEYS}{KEYS_TAB}") } else { KEYS.to_string() };
-    out.push(vec![span(fit(&keys, inner), Tone::Dim)]);
+    if let Body::Field(field) = &view.body {
+        out.push(field_row(field, inner));
+    }
+    out.push(vec![span(fit(view.keys, inner), Tone::Dim)]);
     out
 }
 

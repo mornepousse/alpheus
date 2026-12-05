@@ -80,17 +80,22 @@ Two programs, two crates, so that neither links the other's stack.
 - **The request** (message, cookie, identities, helper paths) travels on the prompt's stdin, in the
   format of `alpheus-common/src/polkit_request.rs`: never on a command line, where `/proc` shows it.
 - **The password** lives only in the prompt's `Secret`: a fixed buffer, `mlock`ed, wiped with
-  volatile writes after each use and on drop; never a `String`, never `Clone` or `Debug`. A helper
+  volatile writes after each use and on drop; never a `String` of ours, never `Clone` or `Debug`.
+  Each typed character still arrives as the `utf8` `String` of smithay-client-toolkit's key event:
+  the card wipes its copy, sctk keeps its own until the next key
+  ([decisions.md](../decisions.md#the-typed-text-passes-through-sctk)). A helper
   answer is at most 510 bytes: a key that would pass it is refused whole, never half a character.
 
 ## Rules it keeps
 
 - `the_polkit_agent_logs_fixed_words_only`, `the_polkit_password_stays_in_its_buffer`,
   `the_polkit_request_never_goes_on_a_command_line`, `the_polkit_agent_kills_only_its_prompt` and
-  `the_polkit_panic_hook_is_installed_first_and_prints_no_message` (`tests/guardrails_polkit.rs`):
+  `the_polkit_panic_hook_is_installed_first_and_prints_no_message`,
+  `the_polkit_prompt_hardens_itself_before_reading` (`tests/guardrails_polkit.rs`):
   a log line is a fixed word (never the action, message, user, cookie, PAM text or a path), the
   password never leaves its buffer, the request never goes on an argv, only a PID the agent started
-  is signalled, and a panic prints no payload. `boundaries.rs` pins each crate's dependencies.
+  is signalled, a panic prints no payload, and the prompt sets `PR_SET_DUMPABLE` 0 and
+  `RLIMIT_CORE` 0 before it reads its request. `boundaries.rs` pins each crate's dependencies.
 - `tests/polkit_private_bus.rs` (a private `dbus-daemon`, a fake polkitd, fake prompts): every
   `BeginAuthentication` gets exactly one reply, a cancel always gets an empty return, a foreign
   caller is denied, a refused registration exits `3`, `polkit_owner_change_exits_1`.
@@ -98,7 +103,7 @@ Two programs, two crates, so that neither links the other's stack.
   and every output dimmed, a wrong password retries, `instant_failure_does_not_loop`,
   `non_ascii_password_reaches_the_helper`, and `the_lock_keeps_its_keys_while_a_card_waits` (a
   card asked for under a lock leaves the keys to the lock and takes them after the unlock;
-  [decisions](../decisions.md#the-polkit-card-asks-for-the-keyboard-only-once-the-compositor-has-presented-it)).
+  [decisions](../decisions.md#the-card-asks-for-the-keyboard-only-once-the-compositor-has-presented-it)).
 - `tests/polkit_memory.rs`: no thread, no wake-up and no growth, below.
 - Never a real polkitd, helper, password or session in a test.
 

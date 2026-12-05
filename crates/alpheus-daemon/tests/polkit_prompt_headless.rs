@@ -332,6 +332,44 @@ fn garbage_on_stdin_exits_2() {
     assert_eq!(code(&mut prompt), Some(2));
 }
 
+/// One dim over the bare wallpaper: black at 40 % over #808080. Two cards up would dim it twice.
+fn dimmed_once(s: &Ppm) -> bool {
+    s.at(5, 700) == Some([0x4d; 3])
+}
+
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn two_prompts_never_show_together() {
+    let s = Session::start("turn");
+    let h = helper(&s.dir.0, ASK_HIDDEN);
+    let r = request(&h, vec![Identity::User(me())]);
+    let mut prompts = [s.prompt(&r), s.prompt(&r)];
+    s.wait_for_card();
+    // Time for the second to show too, if it did not wait its turn.
+    std::thread::sleep(Duration::from_secs(1));
+    let shot = s.sway.screenshot(FIRST).unwrap();
+    assert!(dimmed_once(&shot), "one card's dim, not two: {:?}", shot.at(5, 700));
+    // Escape goes to the card on screen, which ends; the other is still waiting.
+    s.keys(&["-s", "200", "-k", "Escape"]);
+    let end = Instant::now() + WITHIN;
+    let first = loop {
+        if let Some(i) = (0..2).find(|&i| prompts[i].try_wait().unwrap().is_some()) {
+            break i;
+        }
+        assert!(Instant::now() < end, "neither prompt answered Escape");
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    assert_eq!(code(&mut prompts[first]), Some(1));
+    let second = 1 - first;
+    assert!(prompts[second].try_wait().unwrap().is_none(), "the waiting prompt stays");
+    // Its turn now: its card and its one dim show, and it takes the keys.
+    let Rgb(r, g, b) = s.popup_bg();
+    let shown = |p: &Ppm| dimmed_once(p) && (0..p.height).any(|y| p.at(640, y) == Some([r, g, b]));
+    assert!(s.sway.wait_for_screen(FIRST, shown), "the second card never showed");
+    s.keys(&["-s", "200", "-k", "Escape"]);
+    assert_eq!(code(&mut prompts[second]), Some(1));
+}
+
 #[test]
 #[ignore = "headless sway (nix develop)"]
 fn the_lock_keeps_its_keys_while_a_card_waits() {

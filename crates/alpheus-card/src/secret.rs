@@ -13,11 +13,11 @@
 //!
 //! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
 
-use crate::helper_protocol;
 use std::sync::atomic::{Ordering, compiler_fence};
 
-/// What the helper's `fgets` reads: 510 bytes.
-pub const CAPACITY: usize = helper_protocol::MAX_RESPONSE;
+/// What polkit's helper `fgets` reads: 510 bytes. The polkit prompt's `helper_protocol::MAX_RESPONSE`
+/// is the same figure, and a test there asserts they agree.
+pub const CAPACITY: usize = 510;
 
 pub struct Secret {
     buf: [u8; CAPACITY],

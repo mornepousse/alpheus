@@ -103,7 +103,7 @@
           pname = "alpheus-polkit";
           # Two binaries: the resident agent and the prompt it starts per request.
           crates = [ "alpheus-polkit" "alpheus-polkit-prompt" ];
-          tests = [ "alpheus-polkit" "alpheus-polkit-prompt" "alpheus-paint" ];
+          tests = [ "alpheus-polkit" "alpheus-polkit-prompt" "alpheus-card" "alpheus-paint" ];
           description = "Polkit authentication agent: a resident on the system bus and a layer-shell prompt started per request";
           env.ALPHEUS_POLICES = fontDir pkgs;
           # libdbus for the resident, libxkbcommon for the prompt's keyboard (as the daemon).
@@ -114,6 +114,33 @@
             install -d $out/lib/systemd/user
             substitute crates/alpheus-polkit/alpheus-polkit.service \
               $out/lib/systemd/user/alpheus-polkit.service --subst-var-by bindir $out/bin
+          '';
+        };
+        alpheus-pinentry = paquet pkgs {
+          pname = "alpheus-pinentry";
+          tests = [ "alpheus-pinentry" "alpheus-card" ];
+          description = "A pinentry for gpg-agent drawn as alpheus's authentication card (layer-shell, Assuan on stdin and stdout)";
+          env.ALPHEUS_POLICES = fontDir pkgs;
+          # libxkbcommon for the card's keyboard (as the polkit prompt), found through pkg-config.
+          nativeBuildInputs = [ pkgs.pkg-config ];
+          buildInputs = [ pkgs.libxkbcommon ];
+        };
+        alpheus-keyring-prompt = paquet pkgs {
+          pname = "alpheus-keyring-prompt";
+          tests = [ "alpheus-keyring-prompt" "alpheus-card" ];
+          description = "gcr's system prompter for gnome-keyring drawn as alpheus's authentication card, started by D-Bus";
+          env.ALPHEUS_POLICES = fontDir pkgs;
+          # libdbus for the session bus, libxkbcommon for the card's keyboard, through pkg-config.
+          nativeBuildInputs = [ pkgs.pkg-config ];
+          buildInputs = [ pkgs.dbus pkgs.libxkbcommon ];
+          # The activation files of both gcr prompter names, pointing at this store path: in
+          # services.dbus.packages in place of gcr's (the owner's wiring note says how).
+          postInstall = ''
+            install -d $out/share/dbus-1/services
+            for name in SystemPrompter PrivatePrompter; do
+              substitute crates/alpheus-keyring-prompt/org.gnome.keyring.$name.service.in \
+                $out/share/dbus-1/services/org.gnome.keyring.$name.service --subst-var-by bindir $out/bin
+            done
           '';
         };
       });

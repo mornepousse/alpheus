@@ -1,11 +1,12 @@
-//! Tests of the prompt's pure parts: the bounded read, the font table, the keys.
+//! Tests of the prompt's pure parts: the bounded read and the font table (the keys are `alpheus_card::shell`'s).
 
 use std::io::{self, Read};
 
 use alpheus_common::polkit_request::{HelperPaths, Identity, encode};
 
 use super::*;
-use crate::style::font_config;
+use alpheus_card::card::{COLUMNS, Span, Tone, rows};
+use alpheus_card::style::font_config;
 
 fn request() -> Request {
     Request {
@@ -74,15 +75,39 @@ fn font_config_defaults_on_garbage() {
     assert_eq!(font_config(&missing), alpheus_common::config::font::FontConfig::default());
 }
 
+fn span(text: &str, tone: Tone) -> Span {
+    Span { text: text.into(), tone }
+}
+
+/// The polkit card's rows, built from the driver's own view, against the literal words.
 #[test]
-fn key_of_maps_enter_escape_tab_backspace_and_text() {
-    assert!(matches!(key_of(Keysym::Return, Some("\r")), Some(Key::Enter)));
-    assert!(matches!(key_of(Keysym::KP_Enter, None), Some(Key::Enter)));
-    assert!(matches!(key_of(Keysym::Escape, Some("\u{1b}")), Some(Key::Escape)));
-    assert!(matches!(key_of(Keysym::Tab, Some("\t")), Some(Key::Tab)));
-    assert!(matches!(key_of(Keysym::ISO_Left_Tab, None), Some(Key::Tab)));
-    assert!(matches!(key_of(Keysym::BackSpace, Some("\u{8}")), Some(Key::Backspace)));
-    assert!(matches!(key_of(Keysym::a, Some("é")), Some(Key::Text('é'))), "the first char of what was typed");
-    assert!(key_of(Keysym::Shift_L, None).is_none(), "a modifier types nothing");
-    assert!(key_of(Keysym::a, Some("")).is_none());
+fn polkit_rows_are_unchanged() {
+    let polkit = Polkit {
+        handle: None,
+        turn: None,
+        request: Request { message: "Install software".into(), ..request() },
+        users: vec!["alice".to_string(), "bob".to_string()],
+        chosen: 1,
+        conv: Conversation::default(),
+        token: None,
+        pam_error: false,
+    };
+    let mut field = Field::new();
+    field.ask("Password: ".into(), Echo::Hidden);
+    for c in "abc".chars() {
+        field.key(Key::Text(c), 2);
+    }
+    field.notice(Notice::Error("Authentication failed".into()));
+    let r = rows(&polkit.view(&field), COLUMNS);
+    assert_eq!(
+        r,
+        [
+            vec![span("\u{f023} Authentication required", Tone::Title)],
+            vec![span("Install software", Tone::Text)],
+            vec![span("alice", Tone::Dim), span(" ", Tone::Dim), span("[bob]", Tone::Selected)],
+            vec![span("Authentication failed", Tone::Error)],
+            vec![span("Password: ", Tone::Dim), span("•••", Tone::Text), span("▏", Tone::Text)],
+            vec![span("⏎ Authenticate  Esc Cancel  Tab User", Tone::Dim)],
+        ]
+    );
 }

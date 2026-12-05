@@ -15,12 +15,22 @@ fn width(row: &[Span]) -> usize {
     text(row).width()
 }
 
+// Sample labels (the polkit prompt's; its own tests pin its rows against production).
+const TITLE: &str = "\u{f023} Authentication required";
+const KEYS: &str = "⏎ Authenticate  Esc Cancel";
+const KEYS_TAB: &str = "  Tab User";
+
+fn keys_for(users: &[String]) -> String {
+    if users.len() > 1 { format!("{KEYS}{KEYS_TAB}") } else { KEYS.to_string() }
+}
+
 fn field(prompt: &'static str, shown: Shown<'static>) -> FieldView<'static> {
     FieldView { prompt, shown }
 }
 
 fn one(users: &[String], notice: Option<&Notice>, f: FieldView<'_>, msg: &str) -> Vec<Vec<Span>> {
-    rows(&View { message: msg, users, chosen: 0, notice, field: f }, COLUMNS)
+    let keys = keys_for(users);
+    rows(&View { title: TITLE, message: msg, users, chosen: 0, notice, body: Body::Field(f), keys: &keys }, COLUMNS)
 }
 
 fn alice() -> Vec<String> {
@@ -45,7 +55,19 @@ fn rows_in_order_with_one_user() {
 #[test]
 fn several_users_bracket_the_chosen() {
     let users = vec!["alice".to_string(), "bob".to_string(), "carol".to_string()];
-    let r = rows(&View { message: "m", users: &users, chosen: 1, notice: None, field: field("", Shown::Dots(0)) }, COLUMNS);
+    let keys = keys_for(&users);
+    let r = rows(
+        &View {
+            title: TITLE,
+            message: "m",
+            users: &users,
+            chosen: 1,
+            notice: None,
+            body: Body::Field(field("", Shown::Dots(0))),
+            keys: &keys,
+        },
+        COLUMNS,
+    );
     assert_eq!(text(&r[2]), "alice [bob] carol");
     assert!(r[2].contains(&span("[bob]", Tone::Selected)));
     assert!(r[2].contains(&span("alice", Tone::Dim)));
@@ -113,28 +135,22 @@ fn wrap_breaks_at_spaces_and_keeps_short_text() {
 }
 
 #[test]
-fn keys_offer_tab_only_with_several_users() {
-    let one_user = one(&alice(), None, field("", Shown::Dots(0)), "m");
-    assert_eq!(text(one_user.last().unwrap()), KEYS);
-    let users = vec!["a".to_string(), "b".to_string()];
-    let r = rows(&View { message: "m", users: &users, chosen: 0, notice: None, field: field("", Shown::Dots(0)) }, COLUMNS);
-    assert_eq!(text(r.last().unwrap()), format!("{KEYS}{KEYS_TAB}"));
-}
-
-#[test]
 fn no_row_is_wider_than_the_card() {
     let inner = COLUMNS as usize - 2;
     let n = Notice::Error("x".repeat(200));
     let users: Vec<String> = (0..20).map(|i| format!("user-number-{i}")).collect();
     let message = "漢字 mixed ascii and wide ".repeat(30);
     let prompt = "P".repeat(100);
+    let keys = keys_for(&users);
     let r = rows(
         &View {
+            title: TITLE,
             message: &message,
             users: &users,
             chosen: 19,
             notice: Some(&n),
-            field: FieldView { prompt: &prompt, shown: Shown::Dots(300) },
+            body: Body::Field(FieldView { prompt: &prompt, shown: Shown::Dots(300) }),
+            keys: &keys,
         },
         COLUMNS,
     );
@@ -145,7 +161,19 @@ fn no_row_is_wider_than_the_card() {
 
 fn users_of(names: &[&str], chosen: usize) -> Vec<Span> {
     let users: Vec<String> = names.iter().map(|s| s.to_string()).collect();
-    let r = rows(&View { message: "m", users: &users, chosen, notice: None, field: field("", Shown::Dots(0)) }, COLUMNS);
+    let keys = keys_for(&users);
+    let r = rows(
+        &View {
+            title: TITLE,
+            message: "m",
+            users: &users,
+            chosen,
+            notice: None,
+            body: Body::Field(field("", Shown::Dots(0))),
+            keys: &keys,
+        },
+        COLUMNS,
+    );
     r[2].iter().map(|s| span(&s.text, s.tone)).collect()
 }
 
@@ -205,4 +233,68 @@ fn a_long_prompt_leaves_eight_columns_for_the_field() {
     assert!(width(&r[4]) <= COLUMNS as usize - 2);
     assert!(row.contains('…'));
     assert!(row.ends_with("•••••▏"));
+}
+
+fn long_text(chars: usize) -> String {
+    let mut text: String = "word ".repeat(chars / 5);
+    text.insert(10, '\n');
+    text.insert(200, '\n');
+    text
+}
+
+#[test]
+fn no_users_row_when_empty() {
+    let with = one(&alice(), None, field("Password: ", Shown::Dots(1)), "m");
+    let keys = KEYS;
+    let r = rows(
+        &View {
+            title: TITLE,
+            message: "m",
+            users: &[],
+            chosen: 0,
+            notice: None,
+            body: Body::Field(field("Password: ", Shown::Dots(1))),
+            keys,
+        },
+        COLUMNS,
+    );
+    assert_eq!(r.len(), with.len() - 1);
+    let t: Vec<String> = r.iter().map(|r| text(r)).collect();
+    assert_eq!(t, [TITLE, "m", "", "Password: •▏", KEYS]);
+}
+
+#[test]
+fn confirm_has_no_field_row() {
+    let r = rows(
+        &View { title: TITLE, message: "Allow it?", users: &[], chosen: 0, notice: None, body: Body::Confirm, keys: "⏎ OK  Esc Cancel" },
+        COLUMNS,
+    );
+    assert!(r.iter().all(|row| !text(row).contains(CURSOR)));
+    let t: Vec<String> = r.iter().map(|r| text(r)).collect();
+    assert_eq!(t, [TITLE, "Allow it?", "", "⏎ OK  Esc Cancel"]);
+}
+
+#[test]
+fn long_description_wraps_and_ends_with_ellipsis() {
+    let msg = long_text(400);
+    let r = rows(&View { title: TITLE, message: &msg, users: &[], chosen: 0, notice: None, body: Body::Confirm, keys: KEYS }, COLUMNS);
+    let message: Vec<&Vec<Span>> = r[1..1 + MESSAGE_ROWS].iter().collect();
+    assert_eq!(r.len(), 1 + MESSAGE_ROWS + 2);
+    assert!(text(message[MESSAGE_ROWS - 1]).ends_with('…'));
+    for row in &r {
+        assert!(width(row) <= COLUMNS as usize - 2, "{}", text(row));
+    }
+}
+
+#[test]
+fn wrap_reads_only_the_first_bytes_of_a_huge_message() {
+    // Three rows show; a megabyte description costs a few KB per key, and what lies past the cap is
+    // never read: here only spaces come before it, so the card shows the cut mark alone.
+    let msg = format!("{}late", " ".repeat(1 << 20));
+    assert_eq!(wrap(&msg, 40, 3), ["…"]);
+    // A cut inside a multi-byte character keeps the text whole.
+    let wide = "é".repeat(MESSAGE_MAX_BYTES);
+    let w = wrap(&wide, 40, 3);
+    assert_eq!(w.len(), 3);
+    assert!(w[2].ends_with('…'));
 }

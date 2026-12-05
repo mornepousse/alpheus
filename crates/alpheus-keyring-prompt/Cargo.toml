@@ -1,0 +1,24 @@
+[package]
+name = "alpheus-keyring-prompt"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "gcr's system prompter for gnome-keyring and its clients, drawn with alpheus's authentication card"
+
+[[bin]]
+name = "alpheus-keyring-prompt"
+path = "src/main.rs"
+
+[dependencies]
+alpheus-common.workspace = true
+smithay-client-toolkit.workspace = true
+alpheus-card.workspace = true
+dbus.workspace = true
+libc.workspace = true
+crypto-bigint.workspace = true
+sha2.workspace = true
+aes.workspace = true
+
+[lints]
+workspace = true

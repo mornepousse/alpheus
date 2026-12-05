@@ -2562,24 +2562,167 @@ each be a dependency of their own, decided on a measurement.
 
 Date: 2026-12-03 · Source: spec `docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md`; tests `the_wallpaper_spawns_nothing_but_then` and `the_wallpaper_logs_fixed_words_only` (`tests/guardrails.rs`), `a_fifo_is_refused_without_blocking`, `every_png_format_decodes_to_the_same_colour` (`wallpaper/decode/tests.rs`), `peak_while_setting_one_output`, `peak_while_setting_a_progressive_jpeg`, `anonymous_at_rest_after_jpeg_sets` (`tests/memory/wallpaper.rs`)
 
-### The polkit card asks for the keyboard only once the compositor has presented it
+### One card on screen: a shared lock under the runtime directory
 
-A polkit request can come while the screen is locked; the card maps at once and waits under the
-lock, since nothing in the prompt detects the lock. `ext-session-lock-v1` says the compositor gives
-input to lock surfaces only, but sway 1.12 focuses any mapped exclusive-keyboard overlay surface,
-lock or not (`desktop/layer_shell.c`: map and `arrange_layers` call `seat_set_focus_layer` without
-checking the lock). Mapped exclusive, the hidden card took the keys typed for the lock screen: the
-unlock password went to the polkit helper, and the lock got nothing, so the user could not unlock
-until the requester gave up.
+The polkit prompt, the keyring prompt and the pinentry are separate programs, each with a card that
+takes the keyboard to itself; two at once would fight for the keys and stack two dims. Before it
+maps its card, each takes an exclusive `flock` on `$XDG_RUNTIME_DIR/alpheus-card.lock` (created
+0600, never through a symbolic link) and holds it while its card is mapped (`alpheus_card::turn`):
+the polkit prompt until it ends, the pinentry until it hides its card, asking again for the next
+one. A program that finds the lock taken waits unmapped: one short thread blocks in `flock`, hands
+the turn to the loop on a calloop channel and ends; when the lock is free no thread starts. A waiter
+whose program went away drops the turn at once, so an abandoned wait never holds the next card back.
+The kernel releases a lock when its holder dies, so a crashed card blocks nothing.
 
-So the card maps with no keyboard interactivity and asks for one frame callback with its first
-buffer; when the callback comes back (the compositor has drawn the card) it sets `Exclusive` and
-commits, and sway focuses it. A locked compositor draws only lock surfaces and sends the callback
-after the unlock, so the lock keeps the keys meanwhile. Keys reaching the card before that are
-dropped, a second barrier for a compositor that would focus even a surface asking for no keyboard.
-Taking the keyboard brings a second configure at the same size; it only commits, since drawing on
-it would allocate a second buffer while the compositor still holds the first (472 KB measured when
-the same change was made to the shared card). One callback per mapping, no timer, no poll. A key
-pressed before the card's first frame is lost, and no one types for a card they cannot see yet.
+Why a lock and not a broker: the three programs are started by different parents (the polkit
+resident, D-Bus activation, gpg-agent) and share nothing else; a file lock costs no process, no
+socket and no timer, and its waiting is the kernel's, never a poll. A turn that cannot be asked for
+(no runtime directory, no lock file) does not keep a card from showing: the lock is a courtesy
+between alpheus's own cards, not a security boundary.
 
-Date: 2026-12-05 · Source: test `the_lock_keeps_its_keys_while_a_card_waits` (`tests/polkit_prompt_headless.rs`), with the test locker `tests/common/locker.rs`, which records what its keyboard receives
+Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("One card on screen across alpheus", the builder's call); tests `busy_lock_is_later_then_arrives`, `abandoned_wait_releases`, `lock_file_is_private` (`alpheus-card/src/turn/tests.rs`), `two_prompts_never_show_together` (`tests/polkit_prompt_headless.rs`)
+
+### The card asks for the keyboard only once the compositor has presented it
+
+A card asked for while the screen is locked maps at once and waits under the lock: nothing detects
+the lock (spec, "Screen locked"). `ext-session-lock-v1` says the compositor gives input to lock
+surfaces only, but sway 1.12 focuses any mapped exclusive-keyboard overlay surface, lock or not
+(`desktop/layer_shell.c`: map and `arrange_layers` call `seat_set_focus_layer` without checking the
+lock). Mapped exclusive, the hidden card took the password typed for the lock screen and passed it
+on to gpg-agent or gnome-keyring (`no_key_reaches_the_card_under_a_lock` showed `D typed`).
+
+Dropping keys at the card until it was drawn was the first fix, and it is not enough: the focus
+stays on the card, so the lock screen gets nothing and the user cannot unlock until the card goes
+(five minutes for the keyring prompt and the pinentry, never for the polkit prompt). So the card
+maps with no keyboard interactivity and asks for one frame callback; when the callback comes back
+(the compositor has drawn the card) it sets `Exclusive` and commits, and sway re-arranges its layers
+and focuses it. A locked compositor draws only lock surfaces and sends the callback after the
+unlock, so the lock keeps the keys meanwhile. The key gate stays as a second barrier, for a
+compositor that would focus even a surface that asks for no keyboard. One callback per mapping, no
+timer, no poll, still no knowledge of the lock. A key pressed before the card's first frame is lost,
+and no one types for a card they cannot see yet. Taking the keyboard brings a second configure at
+the same size; it only commits, since drawing on it allocated a second buffer while the compositor
+still held the first (+472 KB of PSS, found by the X230t run).
+
+Date: 2026-12-05 · Source: tests `no_key_reaches_the_card_under_a_lock` (`tests/pinentry_headless.rs`), `card_hidden_while_locked` (`tests/keyring_prompt_headless.rs`), `the_lock_keeps_its_keys_while_a_card_waits` (`tests/polkit_prompt_headless.rs`), with the test locker `tests/common/locker.rs`, which records what its keyboard receives
+
+### The keyring prompt's crypto: crypto-bigint, sha2 and aes; the rest by hand
+
+gcr's prompter hands the password over in its `sx-aes-1` secret exchange: Diffie-Hellman over the
+1536-bit IKE MODP group, HKDF-SHA256 to a 16-byte key, AES-128-CBC with PKCS#7 and a random IV,
+base64 fields in a GKeyFile group. `alpheus-keyring-prompt` speaks it byte for byte as gcr and oo7 do
+(`exchange.rs` cites the sources), and three crates do the parts that must not be written by hand:
+
+- `crypto-bigint` 0.7, default features off: the constant-time Montgomery `pow` on a 1536-bit
+  integer, the modexp a hand-written bignum would get wrong or leak through timing.
+- `sha2` 0.10, default features off (already in `Cargo.lock`): the SHA-256 under HMAC and HKDF.
+- `aes` 0.8 with `zeroize`: the block cipher, constant time on CPUs without AES-NI (fixsliced), its
+  round keys zeroed on drop. 0.8 shares `crypto-common` and `generic-array` with `sha2` 0.10.
+
+What is a few lines over them is written in `exchange.rs` and checked against vectors: CBC and
+PKCS#7, HMAC-SHA256 and HKDF (one block of output; RFC 5869 case 3), base64 (RFC 4648), and the
+key-file reading. `hkdf`, `hmac`, `cbc`, `base64` and `getrandom` would each be a crate for less
+than their own tests; the random bytes come from the kernel's `getrandom` through `libc`, which the
+workspace already has. The whole exchange is pinned by a reference exchange computed by an
+independent implementation (Python integers and pyca/cryptography; the script is in
+`exchange/tests.rs`) whose shared secret starts with a zero byte, and by oo7's own recorded vector.
+
+Cost, stripped release with the workspace profile: `crypto-bigint` +32 KiB, `sha2` +16 KiB, `aes`
++12 KiB (each alone in a minimal binary); the whole exchange, with its formatting, +89 KiB over a
+binary holding only a `Secret`; a clean release build of the three, +4 s. Eight crates enter
+`Cargo.lock` (`crypto-bigint`, `ctutils`, `cmov`, `cpubits`, `aes`, `cipher`, `inout`, `zeroize`),
+none of them in `alpheus-card`, `alpheus-polkit-prompt` or `alpheus-pinentry` (Global constraint;
+guardrail in the plan's Task 12). PSS with a card up is measured with the program (Task 12).
+
+Every key lives in a fixed buffer wiped with volatile writes on drop (the DH private key, the
+shared secret and its bytes, HKDF's intermediate keys, the AES key, the padded plain text); the
+public key and the ciphertext are not secrets. The private key, the shared secret's bytes and the
+AES key are also `mlock`ed best effort, each on pages of its own (an `munlock` is per page and not
+counted: a neighbour on the same page would unlock it), as the card's `Secret` is. What stays out
+of reach: the temporaries inside crypto-bigint's `pow` and the SHA-256 state, both on the stack for
+microseconds.
+
+Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("Secret transport `sx-aes-1`"); tests `reference_vector`, `oo7_vector_opens`, `hkdf_matches_rfc_5869_case_3`, `base64_matches_rfc_4648`, `keys_are_wiped_on_drop`, `the_keys_are_locked_in_memory` (`alpheus-keyring-prompt/src/exchange/tests.rs`)
+
+### The keyring prompt and the pinentry: two binaries over one card library, no application name, no checkbox, a 5-minute limit
+
+The owner's aim was no GNOME left in the session: after the polkit agent, gcr's `gcr-prompter`
+(the dialog gnome-keyring opens to unlock a collection) and `pinentry-gnome3` (gpg-agent's PIN
+dialog, which links gcr) are the next pieces on screen. Replacing gnome-keyring itself is a later
+design; this one replaces the two dialogs.
+
+- **Approach A: a shared card library and two small binaries.** `alpheus-card` takes the card, field,
+  `Secret`, drawing and layer-shell loop out of `alpheus-polkit-prompt`; the polkit prompt, the
+  keyring prompt and the pinentry each depend on it and pay only for what they use. One binary with
+  three modes would carry D-Bus and crypto in the polkit prompt for nothing; living inside the
+  polkit resident would turn a few-times-a-day service into a permanent cost (and the prompter
+  belongs on the session bus, the resident on the system bus).
+- **No application name on the card.** gnome-keyring is the caller, not the application, and gcr
+  passes nothing reliable about it; an invented name would be worse than none. gpg's own
+  description is shown as gpg sends it.
+- **No "unlock automatically" checkbox.** `choice-label` is never shown and `choice-chosen` is
+  answered false: with autologin it cannot work, and the cache it stands for is a non-goal. In the
+  same way the pinentry never reads or writes a passphrase cache, so `S PASSWORD_FROM_CACHE` is never
+  sent, and it has no `SETNOTOK` key: the value is stored, a CONFIRM offers `Enter` and `Esc`, and
+  gpg-agent treats a cancel as a refusal (a third button can come if a flow needs "Not confirmed").
+- **A request lives at most 5 minutes from its arrival**, locked screen or not: one rule, not two,
+  so an unattended card is cancelled too (gcr: the reply is "no"; pinentry: the timeout error, or a
+  shorter `SETTIMEOUT`). One deadline per request, no periodic timer. Release builds cannot shorten
+  it; the test override exists only under `debug_assertions`.
+- **No lock detection.** Nothing asks whether the screen is locked: no module, no poll, no IPC with
+  `alpheus-lock` (logind's `LockedHint` is unreliable, see its entry). The card maps at once without
+  keyboard and takes it on its first frame ("The card asks for the keyboard only once the compositor
+  has presented it"); sway 1.12 focuses exclusive overlays even under `ext-session-lock-v1`, which
+  is why the keys are gated this way. The residual case: a card fully covered by another opaque
+  overlay never gets a frame, so it stays keyless until its deadline (the polkit prompt: until the
+  caller cancels). Not a regression, and not worth a lock detector.
+- **One card on screen across alpheus**: see "One card on screen: a shared lock under the runtime
+  directory"; the wait counts inside the 5 minutes.
+- **After an answer the card stays mapped at most 3 seconds, `Esc` hides it at once.** A wrong
+  password makes the caller ask again within that time and the same card is updated, without a
+  remap; a card that stayed would hold the keyboard with nothing to answer (the lot-2 review found
+  exactly that). Cost: a retry slower than 3 seconds (a slow card reader) maps the card again.
+  Cancel and the deadline hide at once; only a positive answer keeps the grace.
+- **Errors follow gcr's prompter, not its documentation.** Read in gcr's source, the prompter never
+  sends `org.gnome.keyring.Prompter.InProgress` (its client raises it on its own timeout); it
+  answers `org.freedesktop.DBus.Error.Failed` for a second `BeginPrompting`, a `PerformPrompt` from a
+  caller that is not active or while its card already asks, and `.InvalidArgs` for an unreadable
+  exchange or an unknown prompt type. Tests pin the names.
+- **`PromptReady` replies are not awaited.** gcr ends a prompt when its `PromptReady` call gets an
+  error and refuses `PerformPrompt` until the reply arrives; the keyring prompt waits on nothing. A
+  prompt ends by `StopPrompting`, the caller leaving the bus or the deadline while a card asks. Cost:
+  a client whose callback object vanished while its connection stays holds the prompter until its own
+  `StopPrompting`.
+- **Also `org.gnome.keyring.PrivatePrompter`.** gcr 3 ships an activation file for it too; removing
+  gcr removes both, so a second service file points at the same binary, which serves both names
+  through one queue (gcr runs the private one in a multiple mode; serialising is consistent with one
+  card on screen).
+- **The pinentry fails fast.** With no Wayland display it cancels at once and keeps serving; there is
+  no curses fallback.
+
+Not kept unless better: the comparison against `gcr-prompter` and `pinentry-gnome3` is the design's
+acceptance (spec, "Cost and acceptance"), measured on the X230t on 2026-12-05: a quarter of
+gcr-prompter's PSS, a fifth of pinentry-gnome3 with its prompter, the first frame three to eight
+times sooner, nothing left after the card, and the real gnome-keyring and gpg answered through the
+cards ([measurements](measurements.md#the-keyring-prompt-and-the-pinentry)). The polkit prompt had
+grown by 472 KB of PSS in the same branch, a second buffer drawn on the configure that follows
+taking the keyboard; once fixed it reads the merge base's figures again.
+
+Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md`; tests `five_minute_limit`, `idle_exit`, `an_answered_card_hides_after_its_grace_then_shows_for_a_retry`, `escape_hides_an_answered_card` (`tests/keyring_prompt_headless.rs`), `errors_are_the_ones_gcr_sends` (`alpheus-keyring-prompt/tests/private_bus.rs`), `no_cache_status` (`tests/guardrails_keyring.rs`), `no_display_cancels_at_once` (`alpheus-pinentry/tests/no_display.rs`)
+
+### The typed text passes through sctk
+
+The cards (polkit, keyring, pinentry) keep the password in a `Secret`: a fixed, `mlock`ed buffer
+wiped with volatile writes. Each character typed into it, though, comes from smithay-client-toolkit's
+keyboard: sctk 0.21 runs xkb itself, builds `KeyEvent.utf8` as a `String`, hands the handler a clone
+and keeps the original in its key-repeat state until the next press or release. The card wipes the
+copy it receives once the key is read (`wipe_text` in `alpheus-card/src/shell.rs`); sctk's copy and
+the allocator's freed blocks are out of its reach.
+
+The full fix is our own xkb state (keymap from `wl_keyboard`, keysym to UTF-8 into a stack buffer),
+which means replacing sctk's keyboard and its repeat. Not done: the exposure is one character at a
+time, in a process that is undumpable (`PR_SET_DUMPABLE` 0, `RLIMIT_CORE` 0, so other processes of
+the user cannot read its memory), short-lived (one request, five minutes at most for the keyring
+prompt and the pinentry), and the whole password only ever sits in the `mlock`ed `Secret`.
+
+Date: 2026-12-05 · Source: test `wipe_text_zeroes_the_typed_text_in_place` (`alpheus-card/src/shell/tests.rs`); sctk 0.21 `seat/keyboard/mod.rs`
