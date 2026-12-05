@@ -45,6 +45,7 @@ use crate::conversation::{Conversation, Event};
 use crate::helper::HelperSession;
 use crate::helper_protocol::HelperLine;
 use crate::identities::{self, System};
+use crate::labels;
 use crate::log::log;
 use alpheus_card::card::{self, COLUMNS, FAILED, UNAVAILABLE};
 use alpheus_card::draw;
@@ -115,11 +116,13 @@ struct App {
 impl App {
     fn view_rows(&self) -> Vec<Vec<card::Span>> {
         let view = card::View {
+            title: labels::TITLE,
             message: &self.request.message,
             users: &self.users,
             chosen: self.chosen,
             notice: self.field.notice_ref(),
-            field: self.field.view(),
+            body: card::Body::Field(self.field.view()),
+            keys: labels::keys(self.users.len()),
         };
         card::rows(&view, COLUMNS)
     }
@@ -265,7 +268,8 @@ impl App {
             return self.draw();
         }
         match self.field.key(key, self.users.len()) {
-            Action::None => {}
+            // A new password is never asked here, so `Mismatch` cannot come.
+            Action::None | Action::Mismatch => {}
             Action::Redraw => self.draw(),
             Action::Cancel => self.exit = Some(EXIT_CANCELLED),
             Action::NextUser => {

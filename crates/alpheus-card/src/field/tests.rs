@@ -126,3 +126,67 @@ fn typing_after_a_reset_is_hidden() {
     type_str(&mut f, "pw");
     assert!(matches!(f.view().shown, Shown::Dots(2)));
 }
+
+#[test]
+fn new_password_mismatch_resets() {
+    let mut f = Field::new();
+    f.ask_new("New: ".into(), "Repeat: ".into());
+    assert!(f.stage() == Stage::NewFirst);
+    type_str(&mut f, "ab");
+    assert_eq!(f.key(Key::Enter, 1), Action::Redraw);
+    assert!(f.stage() == Stage::NewRepeat);
+    type_str(&mut f, "ac");
+    assert_eq!(f.key(Key::Enter, 1), Action::Mismatch);
+    assert!(f.stage() == Stage::NewFirst);
+    assert!(f.secret().is_empty());
+    // Both entries are gone: a second pass must be typed again from nothing.
+    type_str(&mut f, "x");
+    assert_eq!(f.key(Key::Enter, 1), Action::Redraw);
+    type_str(&mut f, "x");
+    assert_eq!(f.key(Key::Enter, 1), Action::Submit);
+    assert_eq!(f.secret(), b"x");
+}
+
+#[test]
+fn new_password_match_submits() {
+    let mut f = Field::new();
+    f.ask_new("New: ".into(), "Repeat: ".into());
+    type_str(&mut f, "ab");
+    f.key(Key::Enter, 1);
+    type_str(&mut f, "ab");
+    assert_eq!(f.key(Key::Enter, 1), Action::Submit);
+    assert_eq!(f.secret(), b"ab");
+}
+
+#[test]
+fn new_password_shows_each_stage_prompt() {
+    let mut f = Field::new();
+    f.ask_new("New: ".into(), "Repeat: ".into());
+    assert_eq!(f.view().prompt, "New: ");
+    type_str(&mut f, "ab");
+    f.key(Key::Enter, 1);
+    assert_eq!(f.view().prompt, "Repeat: ");
+    assert!(matches!(f.view().shown, Shown::Dots(0)));
+}
+
+#[test]
+fn escape_cancels_in_every_stage() {
+    let mut f = Field::new();
+    f.ask_new("New: ".into(), "Repeat: ".into());
+    assert_eq!(f.key(Key::Escape, 1), Action::Cancel);
+    type_str(&mut f, "ab");
+    f.key(Key::Enter, 1);
+    assert!(f.stage() == Stage::NewRepeat);
+    assert_eq!(f.key(Key::Escape, 1), Action::Cancel);
+}
+
+#[test]
+fn reset_forgets_both_entries() {
+    let mut f = Field::new();
+    f.ask_new("New: ".into(), "Repeat: ".into());
+    type_str(&mut f, "ab");
+    f.key(Key::Enter, 1);
+    f.reset();
+    assert!(f.stage() == Stage::Single);
+    assert!(f.secret().is_empty());
+}

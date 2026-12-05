@@ -12,4 +12,5 @@ pub mod conversation;
 pub mod helper;
 pub mod helper_protocol;
 pub mod identities;
+pub mod labels;
 pub mod log;

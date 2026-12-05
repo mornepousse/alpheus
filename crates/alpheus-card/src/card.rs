@@ -5,7 +5,8 @@
 //!   text only when the helper asked for visible echo;
 //! - let a row run past the card: everything is cut by display width, not by `char` count.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md and
+//! docs/superpowers/specs/2026-12-05-keyring-prompt-design.md.
 
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
@@ -13,9 +14,6 @@ use crate::field::{FieldView, Notice, Shown};
 
 pub const COLUMNS: u16 = 48;
 pub const MESSAGE_ROWS: usize = 3;
-pub const TITLE: &str = "\u{f023} Authentication required";
-pub const KEYS: &str = "⏎ Authenticate  Esc Cancel";
-pub const KEYS_TAB: &str = "  Tab User";
 pub const FAILED: &str = "Authentication failed";
 pub const UNAVAILABLE: &str = "Authentication unavailable";
 pub const CURSOR: char = '▏';
@@ -37,12 +35,21 @@ pub struct Span {
     pub tone: Tone,
 }
 
+/// What sits under the notice: a password field, or nothing (a confirmation card).
+pub enum Body<'a> {
+    Field(FieldView<'a>),
+    Confirm,
+}
+
 pub struct View<'a> {
+    pub title: &'a str,
     pub message: &'a str,
+    /// Who may answer; an empty slice drops the row.
     pub users: &'a [String],
     pub chosen: usize,
     pub notice: Option<&'a Notice>,
-    pub field: FieldView<'a>,
+    pub body: Body<'a>,
+    pub keys: &'a str,
 }
 
 fn span(text: impl Into<String>, tone: Tone) -> Span {
@@ -232,22 +239,26 @@ fn field_row(field: &FieldView, inner: usize) -> Vec<Span> {
     row
 }
 
-/// The card's rows, top to bottom: title, message, users, notice (blank when none), field, keys.
+/// The card's rows, top to bottom: title, message, users (none when there are none), notice (blank
+/// when none), field (none on a confirmation), keys.
 pub fn rows(view: &View, columns: u16) -> Vec<Vec<Span>> {
     let inner = usize::from(columns.saturating_sub(2));
-    let mut out = vec![vec![span(fit(TITLE, inner), Tone::Title)]];
+    let mut out = vec![vec![span(fit(view.title, inner), Tone::Title)]];
     for line in wrap(view.message, inner, MESSAGE_ROWS) {
         out.push(vec![span(line, Tone::Text)]);
     }
-    out.push(users_row(view.users, view.chosen, inner));
+    if !view.users.is_empty() {
+        out.push(users_row(view.users, view.chosen, inner));
+    }
     out.push(match view.notice {
         Some(Notice::Info(t)) => vec![span(fit(t, inner), Tone::Dim)],
         Some(Notice::Error(t)) => vec![span(fit(t, inner), Tone::Error)],
         None => vec![span("", Tone::Dim)],
     });
-    out.push(field_row(&view.field, inner));
-    let keys = if view.users.len() > 1 { format!("{KEYS}{KEYS_TAB}") } else { KEYS.to_string() };
-    out.push(vec![span(fit(&keys, inner), Tone::Dim)]);
+    if let Body::Field(field) = &view.body {
+        out.push(field_row(field, inner));
+    }
+    out.push(vec![span(fit(view.keys, inner), Tone::Dim)]);
     out
 }
 
