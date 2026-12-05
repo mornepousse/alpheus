@@ -7,14 +7,14 @@ your own after them, and run a command when something changes in the shell.
 
 ```toml
 # ~/.config/alpheus/bar.toml
-# Two rows after the fixed ones; the second asks first. Every row waits 5 s once confirmed.
+# Two rows after the fixed ones; the second asks first. Reboot, Power off and the second row count 5 s once confirmed.
 [power]
 countdown = 5
 
 [[power.entry]]
-name = "Reload Sway"
-icon = "↻"
-run  = ["swaymsg", "reload"]
+name = "Clear failed units"
+icon = "✓"
+run  = ["systemctl", "--user", "reset-failed"]
 
 [[power.entry]]
 name    = "Firmware setup"
