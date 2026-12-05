@@ -127,3 +127,16 @@ fn a_bye_is_seen_before_it_is_served() {
     lines.fill(&mut input).unwrap();
     assert!(!lines.bye_next());
 }
+
+#[test]
+fn held_lines_stay_bounded_while_nothing_is_served() {
+    // A card is asked: nothing is served, yet a peer that keeps writing cannot grow the buffer.
+    let mut lines = Lines::default();
+    let flood = b"NOP\n".repeat(10 * MAX_LINE);
+    let mut input = flood.as_slice();
+    while lines.fill(&mut input).unwrap() > 0 {
+        assert!(lines.held() <= MAX_LINE + READ, "{} bytes held", lines.held());
+    }
+    // What was kept is served in order once the card is answered.
+    assert_eq!(got_line(lines.next_line()), "NOP");
+}

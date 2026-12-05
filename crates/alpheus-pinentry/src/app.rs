@@ -60,8 +60,9 @@ pub enum Got {
     TooLong,
 }
 
-/// gpg-agent's lines as they come, split at `\n` (a `\r` before it dropped). Holds at most one line
-/// in progress, `MAX_LINE` bytes and one read: a longer line is dropped as it is read.
+/// gpg-agent's lines as they come, split at `\n` (a `\r` before it dropped). Holds at most
+/// `MAX_LINE` bytes and one read: a longer line is dropped as it is read, and bytes past that bound
+/// (lines arriving while a card is asked) are dropped.
 #[derive(Default)]
 pub struct Lines {
     buf: Vec<u8>,
@@ -79,7 +80,10 @@ impl Lines {
                 other => break other?,
             }
         };
-        self.buf.extend_from_slice(&chunk[..n]);
+        // Lines are held, not served, while a card is asked: past one line and one read, what a
+        // peer keeps writing is dropped rather than kept (Assuan sends nothing before the answer).
+        let room = (MAX_LINE + READ).saturating_sub(self.buf.len());
+        self.buf.extend_from_slice(&chunk[..n.min(room)]);
         Ok(n)
     }
 
