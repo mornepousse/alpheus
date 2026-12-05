@@ -1,4 +1,4 @@
-//! Tests of the prompt's pure parts: the bounded read, the font table, the keys.
+//! Tests of the prompt's pure parts: the bounded read and the font table (the keys are `alpheus_card::shell`'s).
 
 use std::io::{self, Read};
 
@@ -72,17 +72,4 @@ fn font_config_defaults_on_garbage() {
     let _ = std::fs::remove_dir_all(dir);
     let missing = std::env::temp_dir().join("alpheus-prompt-no-such-dir");
     assert_eq!(font_config(&missing), alpheus_common::config::font::FontConfig::default());
-}
-
-#[test]
-fn key_of_maps_enter_escape_tab_backspace_and_text() {
-    assert!(matches!(key_of(Keysym::Return, Some("\r")), Some(Key::Enter)));
-    assert!(matches!(key_of(Keysym::KP_Enter, None), Some(Key::Enter)));
-    assert!(matches!(key_of(Keysym::Escape, Some("\u{1b}")), Some(Key::Escape)));
-    assert!(matches!(key_of(Keysym::Tab, Some("\t")), Some(Key::Tab)));
-    assert!(matches!(key_of(Keysym::ISO_Left_Tab, None), Some(Key::Tab)));
-    assert!(matches!(key_of(Keysym::BackSpace, Some("\u{8}")), Some(Key::Backspace)));
-    assert!(matches!(key_of(Keysym::a, Some("é")), Some(Key::Text('é'))), "the first char of what was typed");
-    assert!(key_of(Keysym::Shift_L, None).is_none(), "a modifier types nothing");
-    assert!(key_of(Keysym::a, Some("")).is_none());
 }

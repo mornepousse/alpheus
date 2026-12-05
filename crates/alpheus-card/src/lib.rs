@@ -10,5 +10,7 @@
 pub mod card;
 pub mod draw;
 pub mod field;
+pub mod log;
 pub mod secret;
+pub mod shell;
 pub mod style;

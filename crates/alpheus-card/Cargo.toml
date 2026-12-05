@@ -9,6 +9,7 @@ description = "The authentication card shared by alpheus's prompts: rows, drawin
 [dependencies]
 alpheus-common.workspace = true
 alpheus-paint.workspace = true
+smithay-client-toolkit.workspace = true
 libc.workspace = true
 unicode-width.workspace = true
 toml.workspace = true

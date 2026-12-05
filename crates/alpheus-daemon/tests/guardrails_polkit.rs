@@ -28,7 +28,7 @@ fn crate_code(krate: &str, floor: usize) -> Vec<(String, String)> {
 /// The three crates, each file named with its crate; the floor is each crate's file count today
 /// (tests included), so one crate losing its sight is not covered by another.
 fn polkit_files() -> Vec<(String, String)> {
-    [("alpheus-polkit", 11), ("alpheus-polkit-prompt", 13), ("alpheus-card", 10)]
+    [("alpheus-polkit", 11), ("alpheus-polkit-prompt", 13), ("alpheus-card", 14)]
         .into_iter()
         .flat_map(|(k, floor)| crate_code(k, floor).into_iter().map(move |(f, t)| (format!("{k}/{f}"), t)))
         .collect()
@@ -116,7 +116,7 @@ fn the_polkit_agent_logs_fixed_words_only() {
     assert!(resident >= 15, "{resident} resident log calls found: the scan lost its sight");
     assert!(card >= 12, "{card} card log calls found: the scan lost its sight");
     // `log` itself takes a `&'static str`, so a formatted line could not reach it either.
-    for k in ["alpheus-polkit/log.rs", "alpheus-polkit-prompt/log.rs"] {
+    for k in ["alpheus-polkit/log.rs", "alpheus-polkit-prompt/log.rs", "alpheus-card/log.rs"] {
         assert!(file(&files, k).contains("pub fn log(word: &'static str)"), "{k}");
     }
 }
@@ -245,7 +245,8 @@ fn the_polkit_agent_kills_only_its_prompt() {
 
 /// The panic hook: a polkit binary's panic would print its payload (a request's text, a PAM line, a
 /// user name) to the journal. The first statement of each `main` installs the hook of its crate's
-/// log.rs, whose body prints the thread and the place and never the message.
+/// log.rs, whose body prints the thread and the place and never the message. The prompt's log.rs
+/// hands it to `alpheus_card::log`, the hook every card program shares, which is checked the same.
 #[test]
 fn the_polkit_panic_hook_is_installed_first_and_prints_no_message() {
     let files = polkit_files();
@@ -253,7 +254,12 @@ fn the_polkit_panic_hook_is_installed_first_and_prints_no_message() {
         let main = body(file(&files, &format!("{path}/main.rs")), "fn main(");
         let first = main.lines().map(str::trim).find(|l| !l.is_empty() && l != &"{");
         assert_eq!(first, Some(format!("{krate}::log::install_panic_hook();").as_str()), "{main}");
-        let hook = body(file(&files, &format!("{path}/log.rs")), "pub fn install_panic_hook(");
+        let mut hook = body(file(&files, &format!("{path}/log.rs")), "pub fn install_panic_hook(");
+        if path == "alpheus-polkit-prompt" {
+            assert!(hook.contains("alpheus_card::log::install_panic_hook();"), "{hook}");
+            assert!(!hook.contains("set_hook("), "the prompt's hook is the card's: {hook}");
+            hook = body(file(&files, "alpheus-card/log.rs"), "pub fn install_panic_hook(");
+        }
         assert!(hook.contains("set_hook("), "{hook}");
         for leak in ["payload", "info.to_string", "{info}", "{info:", "message()", "downcast_ref"] {
             assert!(!hook.contains(leak), "{path}: the hook must never print the panic's message ({leak}): {hook}");

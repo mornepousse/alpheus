@@ -1,0 +1,507 @@
+//! The card on screen: the Wayland half every prompt shares. A dimming scrim on each output, the
+//! card centred over them with the keyboard to itself, the keys decoded and handed to a `Driver`,
+//! which says what the card shows and what a key does.
+//!
+//! One calloop loop: the Wayland connection, and the sources a driver adds on `event_loop.handle()`
+//! (a helper's descriptor, a bus, a turn). Nothing else wakes it: no thread, no timer of its own
+//! (SCTK's key repeat runs only while a key is held). A hidden card keeps the connection and costs
+//! no surface.
+//!
+//! Never:
+//! - log anything but fixed words (`log` takes a `&'static str`);
+//! - read a key's text past its first character (`key_of`); the password is the field's.
+//!
+//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "The card library".
+
+use alpheus_common::theme::Roles;
+use alpheus_common::theme::mode_file::{read_mode, runtime_from};
+use alpheus_common::theme::settings::resolve_dir;
+use alpheus_paint::fonts::Fonts;
+use alpheus_paint::overlay::{Scrim, ScrimFill, keyboard_with_repeat};
+use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState};
+use smithay_client_toolkit::output::{OutputHandler, OutputState};
+use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle};
+use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
+use smithay_client_toolkit::reexports::client::delegate_noop;
+use smithay_client_toolkit::reexports::client::globals::registry_queue_init;
+use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_output, wl_seat, wl_shm, wl_surface};
+use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
+use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter};
+use smithay_client_toolkit::registry::{ProvidesRegistryState, RegistryState};
+use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers, RawModifiers};
+use smithay_client_toolkit::seat::{Capability, SeatHandler, SeatState};
+use smithay_client_toolkit::shell::WaylandSurface;
+use smithay_client_toolkit::shell::wlr_layer::{
+    KeyboardInteractivity, Layer, LayerShell, LayerShellHandler, LayerSurface, LayerSurfaceConfigure,
+};
+use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
+use smithay_client_toolkit::shm::{Shm, ShmHandler};
+use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
+
+use crate::card::{self, Body, COLUMNS, View};
+use crate::draw;
+use crate::field::{Action, Field, Key};
+use crate::log::log;
+use crate::style::{ROW_HEIGHT, font_config};
+
+/// What `run` returns when the loop itself fails.
+pub const EXIT_FAILED: i32 = 2;
+
+/// What sits under the notice, as a driver says it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BodyKind {
+    Field,
+    Confirm,
+}
+
+/// A card's text, owned by the driver's answer; `view` lends it with the field's notice and row.
+pub struct OwnedView {
+    pub title: String,
+    pub message: String,
+    pub users: Vec<String>,
+    pub chosen: usize,
+    pub kind: BodyKind,
+    pub keys: String,
+}
+
+impl OwnedView {
+    pub fn view<'a>(&'a self, field: &'a Field) -> View<'a> {
+        View {
+            title: &self.title,
+            message: &self.message,
+            users: &self.users,
+            chosen: self.chosen,
+            notice: field.notice_ref(),
+            body: match self.kind {
+                BodyKind::Field => Body::Field(field.view()),
+                BodyKind::Confirm => Body::Confirm,
+            },
+            keys: &self.keys,
+        }
+    }
+}
+
+/// What the shell does after a driver answered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Next {
+    Stay,
+    Redraw,
+    Hide,
+    Exit(i32),
+}
+
+/// The program behind a card: what it shows and what its keys do.
+pub trait Driver: 'static {
+    /// What the card shows now; called on every redraw.
+    fn view(&self, field: &Field) -> OwnedView;
+    /// A key's meaning, already decoded by the field; returns what the shell does next. A
+    /// compositor closing the card comes as `Action::Cancel`.
+    fn action(&mut self, action: Action, field: &mut Field) -> Next;
+    /// A key before the field reads it; `Some` keeps it from the field (the polkit prompt's Enter
+    /// with no helper session left starts one).
+    fn key(&mut self, key: &Key, field: &mut Field) -> Option<Next> {
+        let _ = (key, field);
+        None
+    }
+}
+
+/// Why no card can be shown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unavailable {
+    /// No compositor to talk to.
+    NoDisplay,
+    /// The compositor lacks what the card needs (layer shell, shared memory), or the card could
+    /// not be set up on it (font, loop, buffer pool).
+    MissingGlobal,
+}
+
+/// What a key means to the card: Return and keypad Enter, Escape, Tab (and Shift-Tab), BackSpace,
+/// else the first character it typed.
+pub fn key_of(sym: Keysym, utf8: Option<&str>) -> Option<Key> {
+    match sym {
+        Keysym::Return | Keysym::KP_Enter => Some(Key::Enter),
+        Keysym::Escape => Some(Key::Escape),
+        Keysym::Tab | Keysym::ISO_Left_Tab => Some(Key::Tab),
+        Keysym::BackSpace => Some(Key::Backspace),
+        _ => utf8.and_then(|t| t.chars().next()).map(Key::Text),
+    }
+}
+
+/// What `key` means on a card of `kind`: a confirmation answers Enter and Escape and takes nothing
+/// else (no text reaches the buffer); a field card hands it to the field.
+pub fn action_of(kind: BodyKind, key: Key, field: &mut Field, users: usize) -> Action {
+    match (kind, key) {
+        (BodyKind::Confirm, Key::Enter) => Action::Submit,
+        (BodyKind::Confirm, Key::Escape) => Action::Cancel,
+        (BodyKind::Confirm, _) => Action::None,
+        (BodyKind::Field, key) => field.key(key, users),
+    }
+}
+
+pub struct Shell<D: Driver> {
+    pub driver: D,
+    pub field: Field,
+    namespace: &'static str,
+    registry: RegistryState,
+    outputs: OutputState,
+    seats: SeatState,
+    shm: Shm,
+    compositor: CompositorState,
+    layers: LayerShell,
+    viewporter: Option<WpViewporter>,
+    qh: QueueHandle<Shell<D>>,
+    handle: LoopHandle<'static, Shell<D>>,
+    fonts: Fonts,
+    roles: Roles,
+    pool: SlotPool,
+    buffers: Vec<Buffer>,
+    scrims: Vec<Scrim>,
+    card: Option<LayerSurface>,
+    keyboard: Option<wl_keyboard::WlKeyboard>,
+    scale: i32,
+    size: (u32, u32),
+    configured: bool,
+    exit: Option<i32>,
+}
+
+impl<D: Driver> Shell<D> {
+    /// Maps a dimming scrim on every output and the card over them, the keyboard exclusive to it.
+    pub fn show(&mut self) {
+        if self.shown() {
+            return;
+        }
+        self.scale = self.output_scale();
+        // The scrims first: within a layer, surfaces stack by creation order, so the card ends on top.
+        let outputs: Vec<_> = self.outputs.outputs().collect();
+        for output in outputs {
+            let scrim =
+                Scrim::with(&self.compositor, &self.layers, self.viewporter.as_ref(), output, &self.qh, self.namespace, ScrimFill::Dim);
+            self.scrims.extend(scrim);
+        }
+        self.size = self.card_size();
+        let surface = self.compositor.create_surface(&self.qh);
+        let card = self.layers.create_layer_surface(&self.qh, surface, Layer::Overlay, Some(self.namespace), None);
+        card.set_size(self.size.0, self.size.1);
+        card.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
+        card.commit();
+        self.card = Some(card);
+    }
+
+    /// Unmaps the card and its scrims; the Wayland connection stays for the next `show`.
+    pub fn hide(&mut self) {
+        self.card = None;
+        self.scrims.clear();
+        self.buffers.clear();
+        self.configured = false;
+    }
+
+    /// Paints the card again from the driver's view; a card that needs another size asks for it and
+    /// paints on the compositor's answer.
+    pub fn redraw(&mut self) {
+        let size = self.card_size();
+        if size != self.size {
+            self.size = size;
+            if let Some(card) = &self.card {
+                card.set_size(size.0, size.1);
+                card.commit();
+            }
+        } else {
+            self.draw();
+        }
+    }
+
+    /// Ends `run` with `code` once the current dispatch returns.
+    pub fn exit(&mut self, code: i32) {
+        self.exit = Some(code);
+    }
+
+    pub fn shown(&self) -> bool {
+        self.card.is_some()
+    }
+
+    /// Does what a driver answered.
+    pub fn apply(&mut self, next: Next) {
+        match next {
+            Next::Stay => {}
+            Next::Redraw => self.redraw(),
+            Next::Hide => self.hide(),
+            Next::Exit(code) => self.exit(code),
+        }
+    }
+
+    fn view_rows(&self) -> Vec<Vec<card::Span>> {
+        let owned = self.driver.view(&self.field);
+        card::rows(&owned.view(&self.field), COLUMNS)
+    }
+
+    fn card_size(&mut self) -> (u32, u32) {
+        let rows = self.view_rows().len();
+        draw::card_size(&mut self.fonts, rows, self.scale)
+    }
+
+    fn draw(&mut self) {
+        if !self.configured {
+            return;
+        }
+        let rows = self.view_rows();
+        let (w, h) = (self.size.0 * self.scale as u32, self.size.1 * self.scale as u32);
+        // Buffers the compositor has let go of are dropped; the one on screen is still held.
+        self.buffers.retain(|b| b.slot().has_active_buffers());
+        let Some(card) = &self.card else { return };
+        let Ok((buffer, px)) = self.pool.create_buffer(w as i32, h as i32, w as i32 * 4, wl_shm::Format::Argb8888) else {
+            log("no shared buffer");
+            return;
+        };
+        draw::paint(&mut self.fonts, &self.roles, &rows, px, w, h, self.scale);
+        let surface = card.wl_surface();
+        surface.set_buffer_scale(self.scale);
+        surface.damage_buffer(0, 0, w as i32, h as i32);
+        if buffer.attach_to(surface).is_ok() {
+            card.commit();
+            self.buffers.push(buffer);
+        }
+    }
+
+    fn set_scale(&mut self, scale: i32) {
+        let scale = scale.max(1);
+        if scale == self.scale {
+            return;
+        }
+        self.scale = scale;
+        self.redraw();
+    }
+
+    fn on_key(&mut self, event: &KeyEvent) {
+        let Some(key) = key_of(event.keysym, event.utf8.as_deref()) else { return };
+        if self.exit.is_some() || !self.shown() {
+            return;
+        }
+        if let Some(next) = self.driver.key(&key, &mut self.field) {
+            return self.apply(next);
+        }
+        let owned = self.driver.view(&self.field);
+        let action = action_of(owned.kind, key, &mut self.field, owned.users.len());
+        let next = self.driver.action(action, &mut self.field);
+        self.apply(next);
+    }
+
+    fn output_scale(&self) -> i32 {
+        self.outputs.outputs().filter_map(|o| self.outputs.info(&o)).map(|i| i.scale_factor).max().unwrap_or(1).max(1)
+    }
+}
+
+impl<D: Driver> CompositorHandler for Shell<D> {
+    fn scale_factor_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, factor: i32) {
+        if self.card.as_ref().is_some_and(|c| c.wl_surface() == surface) {
+            self.set_scale(factor);
+        }
+    }
+    fn transform_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: wl_output::Transform) {}
+    fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: u32) {}
+    fn surface_enter(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
+    fn surface_leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
+}
+
+impl<D: Driver> OutputHandler for Shell<D> {
+    fn output_state(&mut self) -> &mut OutputState {
+        &mut self.outputs
+    }
+    fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+}
+
+impl<D: Driver> LayerShellHandler for Shell<D> {
+    fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface) {
+        if self.card.as_ref() == Some(layer) {
+            let next = self.driver.action(Action::Cancel, &mut self.field);
+            self.apply(next);
+        } else {
+            self.scrims.retain(|s| s.layer != *layer);
+        }
+    }
+
+    fn configure(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface, configure: LayerSurfaceConfigure, _: u32) {
+        if self.card.as_ref() == Some(layer) {
+            self.configured = true;
+            self.draw();
+        } else if let Some(i) = self.scrims.iter().position(|s| s.layer == *layer) {
+            let Shell { scrims, pool, .. } = self;
+            if scrims[i].show(pool, configure.new_size).is_err() {
+                log("no shared buffer");
+            }
+        }
+    }
+}
+
+impl<D: Driver> SeatHandler for Shell<D> {
+    fn seat_state(&mut self) -> &mut SeatState {
+        &mut self.seats
+    }
+    fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
+    fn new_capability(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat, capability: Capability) {
+        if capability != Capability::Keyboard || self.keyboard.is_some() {
+            return;
+        }
+        let repeat = Box::new(|shell: &mut Shell<D>, _: &wl_keyboard::WlKeyboard, event: KeyEvent| shell.on_key(&event));
+        match keyboard_with_repeat(&mut self.seats, qh, &seat, self.handle.clone(), repeat) {
+            Ok(k) => self.keyboard = Some(k),
+            Err(_) => log("no keyboard"),
+        }
+    }
+    fn remove_capability(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat, capability: Capability) {
+        if capability == Capability::Keyboard {
+            self.keyboard = None;
+        }
+    }
+    fn remove_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
+}
+
+impl<D: Driver> KeyboardHandler for Shell<D> {
+    fn enter(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: &wl_surface::WlSurface,
+        _: u32,
+        _: &[u32],
+        _: &[Keysym],
+    ) {
+    }
+    fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: &wl_surface::WlSurface, _: u32) {}
+    fn press_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
+        self.on_key(&event);
+    }
+    fn repeat_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
+        self.on_key(&event);
+    }
+    fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, _: KeyEvent) {}
+    fn update_modifiers(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: u32,
+        _: Modifiers,
+        _: RawModifiers,
+        _: u32,
+    ) {
+    }
+}
+
+impl<D: Driver> ShmHandler for Shell<D> {
+    fn shm_state(&mut self) -> &mut Shm {
+        &mut self.shm
+    }
+}
+
+impl<D: Driver> ProvidesRegistryState for Shell<D> {
+    fn registry(&mut self) -> &mut RegistryState {
+        &mut self.registry
+    }
+    registry_handlers![OutputState, SeatState];
+}
+
+delegate_dispatch2!(@<D: Driver> Shell<D>);
+// wp_viewporter and wp_viewport have no events.
+delegate_noop!(@<D: Driver> Shell<D>: ignore WpViewporter);
+delegate_noop!(@<D: Driver> Shell<D>: ignore WpViewport);
+delegate_registry!(@<D: Driver> Shell<D>);
+
+/// The connection, the theme and the font, and a loop with the Wayland source in it; nothing on
+/// screen until `show`. Outputs and the seat are known when it returns. Call it before the program
+/// starts any thread: it sets cosmic-text's thread count.
+pub fn connect<D: Driver>(driver: D, namespace: &'static str) -> Result<(EventLoop<'static, Shell<D>>, Shell<D>), Unavailable> {
+    // SAFETY: called before the program starts a thread (see above); cosmic-text parses fonts with
+    // rayon, one thread is enough.
+    unsafe { std::env::set_var("RAYON_NUM_THREADS", "1") };
+    let config = alpheus_common::paths::config_dir();
+    let (_, resolved) = resolve_dir(&config, || Some(read_mode(runtime_from(|k| std::env::var_os(k)).as_deref())));
+    let Ok((fonts, _)) = Fonts::load(&font_config(&config), ROW_HEIGHT) else {
+        log("no font");
+        return Err(Unavailable::MissingGlobal);
+    };
+    let Ok(conn) = Connection::connect_to_env() else {
+        log("no Wayland session");
+        return Err(Unavailable::NoDisplay);
+    };
+    let Ok((globals, mut queue)) = registry_queue_init::<Shell<D>>(&conn) else {
+        log("no Wayland registry");
+        return Err(Unavailable::NoDisplay);
+    };
+    let qh = queue.handle();
+    let Ok(event_loop) = EventLoop::<Shell<D>>::try_new() else {
+        log("no event loop");
+        return Err(Unavailable::MissingGlobal);
+    };
+    let handle = event_loop.handle();
+    let (Ok(compositor), Ok(layers), Ok(shm)) =
+        (CompositorState::bind(&globals, &qh), LayerShell::bind(&globals, &qh), Shm::bind(&globals, &qh))
+    else {
+        log("no layer shell");
+        return Err(Unavailable::MissingGlobal);
+    };
+    let viewporter = globals.bind::<WpViewporter, _, _>(&qh, 1..=1, ()).ok();
+    let Ok(pool) = SlotPool::new(64 * 1024, &shm) else {
+        log("no shared buffer");
+        return Err(Unavailable::MissingGlobal);
+    };
+    let mut shell = Shell {
+        driver,
+        field: Field::new(),
+        namespace,
+        registry: RegistryState::new(&globals),
+        outputs: OutputState::new(&globals, &qh),
+        seats: SeatState::new(&globals, &qh),
+        shm,
+        compositor,
+        layers,
+        viewporter,
+        qh,
+        handle: handle.clone(),
+        fonts,
+        roles: resolved.roles,
+        pool,
+        buffers: Vec::new(),
+        scrims: Vec::new(),
+        card: None,
+        keyboard: None,
+        scale: 1,
+        size: (0, 0),
+        configured: false,
+        exit: None,
+    };
+    // Outputs and the seat are announced during these two round trips.
+    for _ in 0..2 {
+        if queue.roundtrip(&mut shell).is_err() {
+            log("Wayland lost");
+            return Err(Unavailable::NoDisplay);
+        }
+    }
+    if WaylandSource::new(conn, queue).insert(handle).is_err() {
+        log("no Wayland source");
+        return Err(Unavailable::MissingGlobal);
+    }
+    Ok((event_loop, shell))
+}
+
+/// Dispatches until something calls `exit`, and returns its code (`EXIT_FAILED` if the loop fails).
+/// The driver is dropped before the loop, so its `Drop` still reaches its sources.
+pub fn run<D: Driver>(mut event_loop: EventLoop<'static, Shell<D>>, mut shell: Shell<D>) -> i32 {
+    let code = loop {
+        if let Some(code) = shell.exit {
+            break code;
+        }
+        if event_loop.dispatch(None, &mut shell).is_err() {
+            log("event loop failed");
+            break EXIT_FAILED;
+        }
+    };
+    drop(shell);
+    drop(event_loop);
+    code
+}
+
+#[cfg(test)]
+mod tests;

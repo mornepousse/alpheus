@@ -1,4 +1,5 @@
-//! The prompt's one log line: a fixed word on stderr.
+//! The prompt's one log line: a fixed word on stderr, written by `alpheus_card::log` under this
+//! program's name.
 //!
 //! Never:
 //! - take anything but a `&'static str`: a request, a user name, PAM text or a helper's path
@@ -6,24 +7,16 @@
 //!
 //! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
 
-use std::io::Write;
+const PROGRAM: &str = "alpheus-polkit-prompt";
 
 /// `alpheus-polkit-prompt: <word>` on stderr; a closed stderr is ignored.
 pub fn log(word: &'static str) {
-    let _ = writeln!(std::io::stderr(), "alpheus-polkit-prompt: {word}");
+    alpheus_card::log::log(word);
 }
 
-/// Replaces the default panic hook, which prints the panic's message to stderr (the journal): a
-/// message can quote a request, a PAM line or a user name. This one prints the thread and the place
-/// only, as the daemon's `install_panic_hook` does. Unwinding and exit statuses are unchanged.
+/// Names the program in every line, then replaces the default panic hook with
+/// `alpheus_card::log`'s, which prints the thread and the place and never the panic's message.
 pub fn install_panic_hook() {
-    std::panic::set_hook(Box::new(|info| {
-        let (file, line, column) = info.location().map_or(("<unknown>", 0, 0), |l| (l.file(), l.line(), l.column()));
-        let thread = std::thread::current();
-        let _ = writeln!(
-            std::io::stderr(),
-            "alpheus-polkit-prompt: thread '{}' panicked at {file}:{line}:{column} (message not logged)",
-            thread.name().unwrap_or("<unnamed>")
-        );
-    }));
+    alpheus_card::log::set_program(PROGRAM);
+    alpheus_card::log::install_panic_hook();
 }

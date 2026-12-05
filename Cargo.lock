@@ -41,6 +41,7 @@ dependencies = [
  "alpheus-paint",
  "libc",
  "serde",
+ "smithay-client-toolkit",
  "toml",
  "unicode-width",
 ]
@@ -132,7 +133,6 @@ version = "0.4.2"
 dependencies = [
  "alpheus-card",
  "alpheus-common",
- "alpheus-paint",
  "libc",
  "smithay-client-toolkit",
 ]
