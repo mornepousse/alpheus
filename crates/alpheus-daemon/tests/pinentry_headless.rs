@@ -92,6 +92,18 @@ fn turn_free(runtime: &std::path::Path) -> bool {
     unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) == 0 }
 }
 
+/// The card is gone within `within`: polled by screenshot.
+fn gone_within(s: &Session, within: Duration) -> bool {
+    let end = Instant::now() + within;
+    while Instant::now() < end {
+        if s.sway.screenshot(OUTPUT).is_some_and(|shot| !s.card_shown(&shot)) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    false
+}
+
 fn has_colour(shot: &Ppm, Rgb(r, g, b): Rgb) -> bool {
     (0..shot.height).any(|y| (0..shot.width).any(|x| shot.at(x, y) == Some([r, g, b])))
 }
@@ -240,6 +252,50 @@ fn long_description_stays_on_the_card() {
     s.agent.expect(CANCELLED, WITHIN);
     s.agent.expect("OK", WITHIN);
     assert_eq!(s.agent.exit(WITHIN), Some(0));
+}
+
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn escape_hides_an_answered_card() {
+    let mut s = Session::start("answered-escape");
+    s.agent.send("GETPIN");
+    s.wait_for_card();
+    assert!(!turn_free(&s.sway.runtime), "the card holds the turn");
+    s.keys(&["-s", "200", "1234", "-k", "Return"]);
+    s.agent.expect("D 1234", WITHIN);
+    s.agent.expect("OK", WITHIN);
+    // No further line from gpg-agent (a stalled reader): Escape gives the keyboard back at once,
+    // well before the grace ends.
+    s.keys(&["-s", "200", "-k", "Escape"]);
+    assert!(gone_within(&s, Duration::from_millis(1500)), "Escape left the answered card up");
+    s.agent.silent(Duration::from_millis(200));
+    assert!(turn_free(&s.sway.runtime), "the hidden card let go of the turn");
+    s.bye();
+}
+
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn an_answered_card_hides_after_its_grace() {
+    let mut s = Session::start("answered-grace");
+    s.agent.send("GETPIN");
+    s.wait_for_card();
+    s.keys(&["-s", "200", "1234", "-k", "Return"]);
+    s.agent.expect("D 1234", WITHIN);
+    s.agent.expect("OK", WITHIN);
+    let answered = Instant::now();
+    std::thread::sleep(Duration::from_millis(1000));
+    assert!(s.card_shown(&s.sway.screenshot(OUTPUT).unwrap()), "the card waits for a retry");
+    assert!(gone_within(&s, Duration::from_secs(4)), "the answered card stayed past its grace");
+    assert!(answered.elapsed() >= Duration::from_millis(2500), "{:?}", answered.elapsed());
+    assert!(turn_free(&s.sway.runtime), "the hidden card let go of the turn");
+    // The next card maps again, takes the turn and the keys.
+    s.agent.send("GETPIN");
+    s.wait_for_card();
+    assert!(!turn_free(&s.sway.runtime), "the new card holds the turn");
+    s.keys(&["-s", "200", "5", "-k", "Return"]);
+    s.agent.expect("D 5", WITHIN);
+    s.agent.expect("OK", WITHIN);
+    s.bye();
 }
 
 #[test]

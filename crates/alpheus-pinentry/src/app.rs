@@ -6,22 +6,25 @@
 //! compositor answers (a stale `WAYLAND_DISPLAY` in the agent) the card is cancelled at once and the
 //! lines go on. Once connected, one calloop loop holds the Wayland connection, stdin, the card's
 //! deadline while a card is asked (a calloop timer armed then and removed with the answer) and the
-//! card's turn while another alpheus card is up (held while the card is mapped). One card per run: a retry (`SETERROR` then
-//! `GETPIN`) updates the card on screen. Cancel and timeout unmap it; an answered card stays until
-//! gpg-agent's next line (most often `BYE`). Stdin closed or `BYE`: exit 0 at once (a card still
-//! asked is cancelled first on `BYE`).
+//! card's turn while another alpheus card is up (held while the card is mapped). One card per run:
+//! a retry (`SETERROR` then `GETPIN`) updates the card on screen. Cancel and timeout unmap it; an
+//! answered card stays up for `GRACE` (3 s, a second one-shot timer) waiting for a retry, then
+//! hides, or at once on Escape. Stdin closed or `BYE`: exit 0 at once (a card still asked is
+//! cancelled first on `BYE`).
 //!
 //! Never:
 //! - write the PIN through a `String`: the `D` line is built in a `Secret` (`data_line`) and written
 //!   from it in one call, unbuffered;
 //! - log anything gpg-agent sends (`log` takes fixed words);
-//! - start a thread or a timer but `ask_turn`'s waiter and the one deadline of the asked card.
+//! - start a thread or a timer but `ask_turn`'s waiter, the asked card's deadline and the answered
+//!   card's grace, both one-shot.
 //!
 //! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-pinentry".
 
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::os::fd::{AsFd, OwnedFd};
+use std::time::Duration;
 
 use alpheus_card::card::{Body, View};
 use alpheus_card::field::{Action, Echo, Field, Key, Notice, Stage};
@@ -50,6 +53,10 @@ pub const DEFAULT_TITLE: &str = "\u{f023} Authentication required";
 const DEFAULT_PROMPT: &str = "PIN:";
 const DEFAULT_REPEAT: &str = "Repeat:";
 const DEFAULT_MISMATCH: &str = "The two entries differ";
+/// How long an answered card stays up for a retry (`SETERROR` then `GETPIN` updates it in place).
+/// The card holds the keyboard: a gpg-agent that stalls after the answer (a hung card reader) must
+/// not keep it, so the card hides after this, or at once on Escape (ruling R7).
+pub const GRACE: Duration = Duration::from_secs(3);
 /// Bytes read from stdin at a time.
 const READ: usize = 1024;
 
@@ -210,6 +217,8 @@ pub struct Pinentry {
     shown: CardAsk,
     /// The asked card's deadline.
     deadline: Option<RegistrationToken>,
+    /// An answered card's grace (`GRACE`), while it waits for a retry.
+    grace: Option<RegistrationToken>,
     /// Held while the card is mapped: no other alpheus card shows meanwhile. Let go when the card
     /// is hidden, asked again for the next card.
     turn: Option<Turn>,
@@ -236,6 +245,7 @@ impl Pinentry {
             asking: None,
             shown: CardAsk::Pin,
             deadline: None,
+            grace: None,
             turn: None,
             may_show: false,
             waiting: None,
@@ -300,8 +310,38 @@ impl Pinentry {
         self.shown = ask;
     }
 
+    /// The card was answered and stays up for `GRACE`, for a retry; false when its timer could not
+    /// be armed (the card is then hidden at once).
+    fn arm_grace(&mut self) -> bool {
+        self.drop_grace();
+        let Some(handle) = &self.handle else { return false };
+        let inserted = handle.insert_source(Timer::from_duration(GRACE), |_, _, shell: &mut Shell<Pinentry>| {
+            on_grace(shell);
+            TimeoutAction::Drop
+        });
+        self.grace = inserted.ok();
+        self.grace.is_some()
+    }
+
+    fn drop_grace(&mut self) {
+        if let (Some(token), Some(handle)) = (self.grace.take(), &self.handle) {
+            handle.remove(token);
+        }
+    }
+
+    /// After an answer the card waits for a retry, or hides when its grace cannot be armed.
+    fn answered(&mut self) -> Next {
+        if self.arm_grace() {
+            Next::Redraw
+        } else {
+            self.unmap();
+            Next::Hide
+        }
+    }
+
     /// The card is about to be hidden: let go of the turn (or stop waiting for it).
     fn unmap(&mut self) {
+        self.drop_grace();
         self.turn = None;
         self.may_show = false;
         self.turn_asks += 1;
@@ -335,9 +375,16 @@ impl Driver for Pinentry {
         }
     }
 
-    /// Between cards the keys do nothing.
-    fn key(&mut self, _: &Key, _: &mut Field) -> Option<Next> {
-        self.asking.is_none().then_some(Next::Stay)
+    /// Between cards (an answered card in its grace) Escape hides the card, other keys do nothing.
+    fn key(&mut self, key: &Key, _: &mut Field) -> Option<Next> {
+        if self.asking.is_some() {
+            return None;
+        }
+        if matches!(key, Key::Escape) {
+            self.unmap();
+            return Some(Next::Hide);
+        }
+        Some(Next::Stay)
     }
 
     fn action(&mut self, action: Action, field: &mut Field) -> Next {
@@ -354,7 +401,7 @@ impl Driver for Pinentry {
             (CardAsk::Confirm { one_button: true }, Action::Submit | Action::Cancel) | (CardAsk::Confirm { .. }, Action::Submit) => {
                 self.send("OK");
                 self.end_ask(field);
-                Next::Redraw
+                self.answered()
             }
             (_, Action::Cancel) => {
                 self.send(ERR_CANCELLED);
@@ -366,7 +413,7 @@ impl Driver for Pinentry {
                 self.send_pin(field);
                 field.submitted();
                 self.end_ask(field);
-                Next::Redraw
+                self.answered()
             }
         };
         self.after(next)
@@ -490,6 +537,7 @@ fn pump(shell: &mut Shell<Pinentry>) {
 /// the turn is ours.
 fn begin(shell: &mut Shell<Pinentry>, ask: CardAsk) {
     let Shell { driver, field, .. } = shell;
+    driver.drop_grace();
     driver.prepare(ask, field);
     let timer = Timer::from_duration(driver.session.deadline());
     let inserted = driver.handle.as_ref().map(|h| {
@@ -527,6 +575,15 @@ fn on_deadline(shell: &mut Shell<Pinentry>) {
     driver.end_ask(field);
     driver.unmap();
     shell.hide();
+}
+
+/// An answered card's grace ended with no retry: it hides.
+fn on_grace(shell: &mut Shell<Pinentry>) {
+    shell.driver.grace = None;
+    if shell.driver.asking.is_none() {
+        shell.driver.unmap();
+        shell.hide();
+    }
 }
 
 /// Asks for the card's turn; a turn that cannot be asked for does not keep the card from showing.
