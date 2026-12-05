@@ -390,12 +390,11 @@ delegate_noop!(@<D: Driver> Shell<D>: ignore WpViewport);
 delegate_registry!(@<D: Driver> Shell<D>);
 
 /// The connection, the theme and the font, and a loop with the Wayland source in it; nothing on
-/// screen until `show`. Outputs and the seat are known when it returns. Call it before the program
-/// starts any thread: it sets cosmic-text's thread count.
+/// screen until `show`. Outputs and the seat are known when it returns. cosmic-text parses fonts
+/// with rayon: each program's `main` sets `RAYON_NUM_THREADS=1` before any thread starts (this
+/// library never calls `set_var`, which is unsound beside another thread, and a driver may connect
+/// late, beside a turn's waiter).
 pub fn connect<D: Driver>(driver: D, namespace: &'static str) -> Result<(EventLoop<'static, Shell<D>>, Shell<D>), Unavailable> {
-    // SAFETY: called before the program starts a thread (see above); cosmic-text parses fonts with
-    // rayon, one thread is enough.
-    unsafe { std::env::set_var("RAYON_NUM_THREADS", "1") };
     let config = alpheus_common::paths::config_dir();
     let (_, resolved) = resolve_dir(&config, || Some(read_mode(runtime_from(|k| std::env::var_os(k)).as_deref())));
     let Ok((fonts, _)) = Fonts::load(&font_config(&config), ROW_HEIGHT) else {

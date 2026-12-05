@@ -11,6 +11,8 @@ use alpheus_polkit_prompt::log::log;
 
 fn main() {
     alpheus_polkit_prompt::log::install_panic_hook();
+    // SAFETY: no other thread runs yet; cosmic-text parses fonts with rayon, one thread is enough.
+    unsafe { std::env::set_var("RAYON_NUM_THREADS", "1") };
     let code = match read_request(&mut std::io::stdin().lock()) {
         Some(request) => run(request),
         None => {

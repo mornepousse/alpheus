@@ -266,3 +266,16 @@ fn the_polkit_panic_hook_is_installed_first_and_prints_no_message() {
         }
     }
 }
+
+/// `set_var` is sound only while no other thread runs: the card library never calls it (a driver
+/// may connect late, beside a turn's waiter), the prompt's `main` does, before anything starts.
+#[test]
+fn the_card_sets_its_environment_in_main_only() {
+    let files = polkit_files();
+    for (name, code) in files.iter().filter(|(f, _)| f.starts_with("alpheus-card/")) {
+        assert!(!code.contains("set_var("), "{name} sets the environment");
+    }
+    let main = body(file(&files, "alpheus-polkit-prompt/main.rs"), "fn main(");
+    let set = main.find("set_var(\"RAYON_NUM_THREADS\", \"1\")").expect("main sets cosmic-text's thread count");
+    assert!(set < main.find("run(").expect("main runs the card"), "{main}");
+}
