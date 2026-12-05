@@ -291,10 +291,17 @@ the workspace; the release `.deb`, `.rpm` and tarball do not carry them yet.
    `org.gnome.keyring.SystemPrompter.service` and `org.gnome.keyring.PrivatePrompter.service`, from
    `crates/alpheus-keyring-prompt/*.service.in` with `@bindir@` replaced by the directory of
    `alpheus-keyring-prompt`. The Nix package installs them.
-2. **Remove gcr's two prompter service files.** gcr 3 installs files for the same two names; with
-   two activation files for one name the bus starts either. They are
-   `org.gnome.keyring.SystemPrompter.service` and `org.gnome.keyring.PrivatePrompter.service` of
-   gcr's package (the rest of gcr and `gcr-prompter` can stay; nothing else uses the files).
+2. **Make sure gcr's two prompter service files lose.** gcr 3 installs files for the same two
+   names, `org.gnome.keyring.SystemPrompter.service` and `org.gnome.keyring.PrivatePrompter.service`.
+   When a name has files in several service directories, the bus takes the first directory it
+   searches (`dbus-daemon(1)`, `<servicedir>`): the session bus searches
+   `~/.local/share/dbus-1/services/` before each `$XDG_DATA_DIRS` entry such as
+   `/usr/share/dbus-1/services/`, so a user-level install of step 1 overrides gcr's files. A system
+   install puts its files next to gcr's under the same file names: there, remove or divert gcr's two
+   files (the rest of gcr and `gcr-prompter` can stay; nothing else uses them). On NixOS each
+   package of `services.dbus.packages` is its own directory, listed in `/etc/dbus-1/session.conf`
+   in the order the modules build the list: rather than count on that order, strip gcr's two files
+   with an overlay (the gnome-keyring module adds gcr to the list).
 3. **Set the pinentry** in `~/.gnupg/gpg-agent.conf` and restart the agent
    (`gpgconf --kill gpg-agent`):
 

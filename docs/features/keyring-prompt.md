@@ -49,8 +49,8 @@ black at 40 %, in the theme's colours and font, the field masked.
   `dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_RUNTIME_DIR` before the first
   prompt. Without them it finds no compositor and every prompt is answered "no".
 - To switch, [install.md](../install.md#the-keyring-prompt-and-the-pinentry) lists the three steps:
-  install the two D-Bus service files where the session bus looks, take gcr's two prompter files
-  away (two activation files for one name make the bus pick either), and set `pinentry-program`
+  install the two D-Bus service files where the session bus looks, make sure gcr's two prompter
+  files lose (the bus takes the first service directory that has the name), and set `pinentry-program`
   in `gpg-agent.conf`.
 - The pinentry reads no setting of its own. It never reads or writes a passphrase cache:
   `allow-external-password-cache` is accepted and ignored, so `S PASSWORD_FROM_CACHE` is never

@@ -22,7 +22,9 @@ programs.gnupg.agent.pinentryPackage = inputs.alpheus.packages.${pkgs.stdenv.hos
 
 ## 2. Remove gcr's activation files
 
-Two activation files for one bus name make dbus-daemon pick either of them, so gcr's must go. Two
+With activation files for one bus name in several directories, dbus-daemon takes the first
+directory in `/etc/dbus-1/session.conf`; NixOS lists one directory per package in the order the
+modules build `services.dbus.packages`, which is not something to count on, so gcr's must go. Two
 options add `pkgs.gcr` (gcr 3, the one that ships `org.gnome.keyring.SystemPrompter.service` and
 `PrivatePrompter.service`):
 
