@@ -50,6 +50,8 @@ extend-ignore-re = [
     # `fo`: the focused flag of the workspace test builders; `fo"o`, a key
     # with a quote in the tray-icon config tests.
     "\\bfo: bool|, fo\\)|[Ff]o\\\\+\"o",
+    # `"fo"`: the RFC 4648 base64 test vectors ("f", "fo", "foo"...).
+    "\\(\"fo\", \"Zm8=\"\\)",
     # `mor`: unknown keys the config tests type on purpose.
     "(?:vpn|wifi)_mor\\b",
     # `caf`: "café" cut by lossy decoding, or typed as a prefix query.

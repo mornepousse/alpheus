@@ -388,13 +388,13 @@ The Wayland half of `alpheus-polkit-prompt/src/app.rs` (registry, outputs, seats
 
 ### Task 13: Measurement on the X230t, against gcr
 
-Owner's authorisation (2026-12-05): a disposable session on the X230t (`mae@192.168.1.20`, binaries built on pc-simu, `[[x230t-machine-patate]]`), never the owner's session, keyring or keys.
+Owner's authorisation (2026-12-05): a disposable session on the X230t (binaries built on pc-simu), never the owner's session, keyring or keys.
 
 **Files:**
 - Create: `scripts/measure/keyring-x230t.sh` (or under `tests/`, as the polkit comparison did; reuse its layout)
 - Modify: `docs/measurements.md` (section "The keyring prompt and pinentry")
 
-- [ ] **Step 1:** Before running anything, check on the X230t that no earlier run of ours remains (`pgrep -u mae -f` on the script's own markers only; never a pattern kill) and that the build lock on pc-simu is free (`flock -o`, as `[[anticiper-mesures-pc-simu]]`).
+- [ ] **Step 1:** Before running anything, check on the X230t that no earlier run of ours remains (`pgrep -u mae -f` on the script's own markers only; never a pattern kill) and that the build lock on pc-simu is free (`flock -o`).
 - [ ] **Step 2:** In a disposable session (headless sway, `XDG_RUNTIME_DIR` in `mktemp -d`, private `dbus-daemon`, `HOME` in a temp dir with a throwaway gnome-keyring collection and a throwaway `GNUPGHOME` with a test key): trigger a gnome-keyring unlock with `gcr-prompter` and a gpg passphrase with `pinentry-gnome3`; record PSS, peak RSS, threads, libraries, time from request to first frame, six warm runs and one cold.
 - [ ] **Step 3:** Same with `alpheus-keyring-prompt` (owning the name on that private bus) and `alpheus-pinentry` (`pinentry-program` in the test `gpg-agent.conf`). The unlock must succeed against the real gnome-keyring (this is the interoperability check of `sx-aes-1`), and the gpg signature must succeed.
 - [ ] **Step 4:** Write the table and the verdict against the spec's acceptance: PSS and peak RSS clearly below, time to card warm not worse, nothing left after close, polkit figures unmoved (rerun `polkit_memory`). If a part is not better, stop and report to the owner (it is not merged).

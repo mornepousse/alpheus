@@ -182,7 +182,7 @@ agent=$("${gpg_env[@]}" gpg-connect-agent 'getinfo pid' /bye | awk '$1 == "D" {p
 # --- sampling ------------------------------------------------------------------------------------
 mkfifo "$D/tick"
 exec 9<> "$D/tick"
-declare -A pss hwm thr
+declare -A pss hwm threads
 # Reads one sample of a process with bash builtins only (no fork every 10 ms).
 sample() {
     local pid=$1 k v _
@@ -191,7 +191,7 @@ sample() {
     done < "/proc/$pid/smaps_rollup" 2>/dev/null
     while read -r k v _; do
         [[ $k == VmHWM: ]] && (( v > ${hwm[$pid]:-0} )) && hwm[$pid]=$v
-        [[ $k == Threads: ]] && (( v > ${thr[$pid]:-0} )) && thr[$pid]=$v
+        [[ $k == Threads: ]] && (( v > ${threads[$pid]:-0} )) && threads[$pid]=$v
     done < "/proc/$pid/status" 2>/dev/null
 }
 libs() { awk '$6 ~ /\.so/ {print $6}' "/proc/$1/maps" 2>/dev/null | sort -u | wc -l; }
@@ -241,7 +241,7 @@ locked() {
 one() {
     local side=$1 kind=$2 i=$3 n="$1-$2-$3" t0 client ok pid drawer p log start pass rc=0
     echo "$side" > "$D/side"; echo "$n" > "$D/n"
-    pss=(); hwm=(); thr=()
+    pss=(); hwm=(); threads=()
     if [[ $kind == keyring ]]; then
         secrets /org/freedesktop/secrets org.freedesktop.Secret.Service.Lock array:objpath:$login > /dev/null
         locked || { echo "RUN side=$side kind=$kind run=$i result=FAILED (not locked)"; return; }
@@ -275,7 +275,7 @@ one() {
     for p in prompter pinentry; do
         [[ -s $D/run/$p.$n ]] || continue
         read -r pid < "$D/run/$p.$n"
-        lib_line+=" $p:pid=$pid,pss=${pss[$pid]:-0},hwm=${hwm[$pid]:-0},threads=${thr[$pid]:-0},libs=$(libs "$pid")"
+        lib_line+=" $p:pid=$pid,pss=${pss[$pid]:-0},hwm=${hwm[$pid]:-0},threads=${threads[$pid]:-0},libs=$(libs "$pid")"
     done
     [[ -n ${KRX_GRIM:-} ]] && "${session_env[@]}" "$KRX_GRIM/bin/grim" "$D/out/$n.before.png"
     local waited=0
