@@ -15,7 +15,7 @@ fn width(row: &[Span]) -> usize {
     text(row).width()
 }
 
-// The polkit prompt's labels, spelled out: its rows must not change.
+// Sample labels (the polkit prompt's; its own tests pin its rows against production).
 const TITLE: &str = "\u{f023} Authentication required";
 const KEYS: &str = "⏎ Authenticate  Esc Cancel";
 const KEYS_TAB: &str = "  Tab User";
@@ -135,27 +135,6 @@ fn wrap_breaks_at_spaces_and_keeps_short_text() {
 }
 
 #[test]
-fn keys_offer_tab_only_with_several_users() {
-    let one_user = one(&alice(), None, field("", Shown::Dots(0)), "m");
-    assert_eq!(text(one_user.last().unwrap()), KEYS);
-    let users = vec!["a".to_string(), "b".to_string()];
-    let keys = keys_for(&users);
-    let r = rows(
-        &View {
-            title: TITLE,
-            message: "m",
-            users: &users,
-            chosen: 0,
-            notice: None,
-            body: Body::Field(field("", Shown::Dots(0))),
-            keys: &keys,
-        },
-        COLUMNS,
-    );
-    assert_eq!(text(r.last().unwrap()), format!("{KEYS}{KEYS_TAB}"));
-}
-
-#[test]
 fn no_row_is_wider_than_the_card() {
     let inner = COLUMNS as usize - 2;
     let n = Notice::Error("x".repeat(200));
@@ -261,34 +240,6 @@ fn long_text(chars: usize) -> String {
     text.insert(10, '\n');
     text.insert(200, '\n');
     text
-}
-
-#[test]
-fn polkit_rows_are_unchanged() {
-    let users = vec!["alice".to_string(), "bob".to_string()];
-    let n = Notice::Error("Authentication failed".into());
-    let keys = keys_for(&users);
-    let view = View {
-        title: TITLE,
-        message: "Install software",
-        users: &users,
-        chosen: 1,
-        notice: Some(&n),
-        body: Body::Field(field("Password: ", Shown::Dots(3))),
-        keys: &keys,
-    };
-    let r = rows(&view, COLUMNS);
-    assert_eq!(
-        r,
-        [
-            vec![span(TITLE, Tone::Title)],
-            vec![span("Install software", Tone::Text)],
-            vec![span("alice", Tone::Dim), span(" ", Tone::Dim), span("[bob]", Tone::Selected)],
-            vec![span("Authentication failed", Tone::Error)],
-            vec![span("Password: ", Tone::Dim), span("•••", Tone::Text), span("▏", Tone::Text)],
-            vec![span("⏎ Authenticate  Esc Cancel  Tab User", Tone::Dim)],
-        ]
-    );
 }
 
 #[test]
