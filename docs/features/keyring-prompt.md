@@ -145,12 +145,25 @@ method of [measurements](../measurements.md#the-keyring-prompt-and-the-pinentry)
   process is gone; between the last answer and the exit it does not tick or switch context
   (`keyring_memory.rs`).
 
-### Against gcr (pending: measured on the X230t)
+### Against gcr, on the X230t
 
-The acceptance of the design compares each program with `gcr-prompter` and `pinentry-gnome3`
-showing a prompt, on the X230t in a disposable session. That machine was unreachable when this page
-was written, so no figure for gcr or for the X230t is given here. The comparison is not claimed
-until [measurements](../measurements.md) holds it.
+The design's acceptance, measured in a disposable session on the X230t (headless sway, private bus,
+throwaway gnome-keyring and `GNUPGHOME`; `scripts/measure/keyring-x230t.sh`), with a prompt up,
+six warm runs ([measurements](../measurements.md#the-keyring-prompt-and-the-pinentry)):
+
+- **Keyring:** `alpheus-keyring-prompt` 6.0 MB PSS and 8.6 to 8.7 MB peak, one thread, 7 shared
+  libraries, first frame 50 to 61 ms after the request; `gcr-prompter` 25.3 to 25.8 MB PSS and
+  36.3 to 36.7 MB peak, 8 threads, 74 libraries, 155 to 162 ms.
+- **gpg:** `alpheus-pinentry` 5.5 MB PSS and 7.6 to 7.7 MB peak, one thread, 5 libraries, 21 to
+  23 ms; `pinentry-gnome3` draws through `gcr-prompter`, so the pair costs 3.4 to 3.6 plus 25.1 to
+  25.6 MB of PSS, 5 plus 8 threads, 21 plus 74 libraries, 172 to 188 ms.
+- **After the prompt:** the keyring prompt is gone 4.5 s after the answer, the pinentry at once;
+  `gcr-prompter` leaves about 10 s after its last dialog.
+- **Interoperability:** the password typed into the card unlocked the real gnome-keyring's
+  collection (`sx-aes-1`) and the passphrase gave a signature gpg verifies, in every run.
+- **The polkit prompt** moved: 6,144 KB PSS against 5,672 KB at the merge base (+472 KB, pc-simu,
+  `polkit_memory`), the card's new fields. Still within its bound; the owner decides whether it
+  holds the merge.
 
 See: [decisions.md](../decisions.md) ("Every part is measured, resident or not"), the owner's
 wiring note `docs/superpowers/notes/2026-12-05-keyring-prompt-wiring.md`, and the polkit agent's

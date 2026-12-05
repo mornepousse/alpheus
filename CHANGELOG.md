@@ -17,8 +17,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   pinentry for gpg-agent (Assuan by hand, no passphrase cache). Both draw the polkit card, take a
   request for at most 5 minutes and leave nothing resident. With a card up: 5.4 MB of PSS for the
   pinentry and 5.8 to 6.1 MB for the keyring prompt on the P16
-  ([measurements](docs/measurements.md#the-keyring-prompt-and-the-pinentry)); the comparison with
-  gcr on the X230t is still to be measured. [Page](docs/features/keyring-prompt.md).
+  ([measurements](docs/measurements.md#the-keyring-prompt-and-the-pinentry)). On the X230t, a
+  quarter of `gcr-prompter`'s PSS (6.0 against 25.5 MB) and a fifth of pinentry-gnome3 with its
+  prompter (5.5 against 28.8 MB), the first frame 50 to 61 ms after the request against 155 to
+  162 ms (keyring) and 21 to 23 against 172 to 188 ms (gpg). [Page](docs/features/keyring-prompt.md).
 
 ### Changed
 

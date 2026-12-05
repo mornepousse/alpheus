@@ -453,8 +453,73 @@ The bounds are the first measurement plus 25 %, rounded up to the half megabyte:
 doubling, not drift. The `sx-aes-1` exchange costs +90,720 B of stripped binary
 ([decisions.md](decisions.md#the-keyring-prompts-crypto-crypto-bigint-sha2-and-aes-the-rest-by-hand)).
 
-**Against gcr-prompter and pinentry-gnome3 on the X230t: pending.** The machine was offline when
-this section was written; no figure is given until that run is made and written here.
+**On the X230t, against gcr-prompter and pinentry-gnome3, 2026-12-05.** The design's acceptance,
+in a disposable session set up by `scripts/measure/keyring-x230t.sh`, never the owner's: a headless
+sway, a private `dbus-daemon` whose only services are the two prompter names, a throwaway
+gnome-keyring 50.0 (its own `HOME`, a `login` collection with one item, then locked) and a
+throwaway `GNUPGHOME` (gpg 2.4.9, an ed25519 test key, no passphrase cache). The tools and the
+branch's packages were built on pc-simu and copied with `nix copy`: gcr 3.41.2's `gcr-prompter`,
+pinentry-gnome3 1.3.2. The keyring request is `secret-tool lookup` on the locked collection
+(gnome-keyring then asks `org.gnome.keyring.SystemPrompter`); the gpg request is `gpg --clearsign`
+(gpg-agent starts its `pinentry-program`). pinentry-gnome3 draws nothing itself: it asks the same
+system prompter over D-Bus, and `gcr-prompter` draws its dialog (its `WAYLAND_DEBUG` log is
+empty), so its row counts both processes.
+
+Method: each prompt process's `Pss:` and `VmHWM:` and its thread count, sampled every 10 ms from
+the request until the card has been up for 2 s, then the shared libraries in its `maps`; the time
+from the request to its first committed frame, from `WAYLAND_DEBUG=1` timestamps against
+`$EPOCHREALTIME` read just before the request; then how long the process takes to go. The alpheus
+programs are started through `unshare --user --map-current-user` (their `harden` makes `/proc`
+unreadable otherwise), which puts an extra exec in their time. Seven runs per series, the first
+after trial runs of the script; the six warm runs are given. The first start of each program after
+the copy is given apart: gcr-prompter's first log was lost to a bug of the script's first version,
+so its second start is given, and pinentry-gnome3's first start drew nothing (the prompter was still
+busy with a dialog the trial left up).
+
+| Per prompt | gcr-prompter | alpheus-keyring-prompt | pinentry-gnome3 + gcr-prompter | alpheus-pinentry |
+|---|---|---|---|---|
+| Highest PSS | 25,287 to 25,793 KB | 6,008 to 6,060 KB | 3,410 to 3,574 + 25,095 to 25,562 KB | 5,495 to 5,527 KB |
+| Peak resident size (`VmHWM`) | 36,328 to 36,720 KB | 8,572 to 8,692 KB | 9,532 to 9,656 + 36,552 to 36,876 KB | 7,580 to 7,660 KB |
+| Threads | 8 | 1 | 5 + 8 (9 once) | 1 |
+| Shared libraries mapped | 74 | 7 | 21 + 74 | 5 |
+| Request to first frame, warm | 155 to 162 ms | 50 to 61 ms | 172 to 188 ms | 21 to 23 ms |
+| Request to connection | 47 to 51 ms | 45 to 55 ms | 46 to 53 ms (the prompter) | 16 to 18 ms |
+| First start after the copy | 168 ms (its second start) | 48 ms | not read | 25 ms |
+| Gone after the prompt | about 10 s (its own idle exit) | 4.5 s (the idle delay) | at once + about 10 s | at once |
+
+Both keyring prompters are D-Bus activated: about 47 ms pass before either connects to Wayland,
+mostly the bus and gnome-keyring. gcr-prompter then takes 110 ms more to its first frame, the card
+5 ms. The first start after the copy is not a cold start (the copy leaves the files in the page cache,
+and gcr's GTK libraries may be shared with the owner's session); a cold prompt after boot is slower
+on both sides.
+
+Interoperability, the check of `sx-aes-1` against the real gnome-keyring: in each of the 14 alpheus
+runs (and in the trial runs before them), the password typed into the card unlocked the collection and
+the lookup returned the stored item, and the passphrase typed into the pinentry's card gave a
+signature that `gpg --verify` accepts.
+
+Limits of the baseline. gcr-prompter could not be answered: GTK 3 takes the text typed through
+`wtype`'s virtual keyboard but ignores its Return, Escape and BackSpace (tried with Return on its
+usual keycode, with a second keyboard and with either IM module). Its prompts were cancelled
+instead, which does not change the figures above, read while the dialog is up: pinentry-gnome3 was
+stopped (gcr-prompter then left by itself about 10 s later), and for the keyring gcr-prompter itself
+was stopped, as nothing else closes that dialog (gnome-keyring keeps it up when its client goes).
+gcr-prompter also ran without the accessibility bus and dconf a desktop session gives it, so a real
+session's figure for it is, if anything, higher.
+
+The polkit prompt, rerun on pc-simu with the branch's `polkit_memory` and each binary passed through
+`ALPHEUS_POLKIT_PROMPT_UNDER_TEST` (both built by Nix, release, stripped), two runs each, the same
+both times: the merge base's prompt reads 5,672 KB PSS and 7,712 KB peak, the branch's 6,144 KB and
+8,184 KB (+472 KB, +8 %); its stripped binary grew from 3,923,944 to 4,025,448 B (+101,504 B, the
+card's confirmation and new-password fields). The resident is unchanged (228 KB anonymous, one
+thread). Within the test's bounds, but it moved.
+
+Verdict against the acceptance: PSS and peak resident size are clearly below (a quarter of
+gcr-prompter's PSS for the keyring prompt; the pinentry is a fifth of the pair it replaces), time to
+the card warm is three times shorter for the keyring and eight times for gpg, and nothing remains
+after the card closes (the keyring prompt exits 4.5 s after the answer, the pinentry at once; the
+script's final `pgrep` on its marker found nothing). The polkit prompt's figures did move, by
+472 KB; whether that blocks the merge is the owner's call.
 
 ### Session menu and keybindings
 
