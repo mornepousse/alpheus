@@ -67,9 +67,25 @@ fn warnings_of(kind: &str, path: &Path) -> Result<Vec<String>, String> {
             let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
             Ok(parse_settings(&text).1)
         }
-        "config" => Ok(Config::load(path).1.into_iter().collect()),
+        "config" => {
+            let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+            if let Some(why) = unchecked_config(&text) {
+                return Err(why);
+            }
+            Ok(Config::load(path).1.into_iter().collect())
+        }
         other => Err(format!("unknown configuration file kind `{other}`")),
     }
+}
+
+/// What `Config::load` does not check in a control-center example: the key bindings are checked
+/// later by the control center's keymap, which this test does not build.
+fn unchecked_config(text: &str) -> Option<String> {
+    let keys = text.lines().any(|l| {
+        let l = l.trim_start();
+        l.starts_with("[keys]") || l.starts_with("[keys.")
+    });
+    keys.then(|| "holds [keys]: the keymap is not checked by this test, keep it out of the examples".to_string())
 }
 
 #[test]
@@ -447,4 +463,11 @@ fn an_inline_span_at_the_start_of_a_line_is_not_a_fence() {
     let (fences, prose) = scan("```x``` [a](Home)\n").unwrap();
     assert!(fences.is_empty());
     assert_eq!(link_targets(&prose), vec!["Home"]);
+}
+
+#[test]
+fn a_config_example_with_key_bindings_is_refused() {
+    let err = unchecked_config("[keys.bindings]\nquit = \"q\"\n").unwrap();
+    assert!(err.contains("keymap"), "{err}");
+    assert!(unchecked_config("[ui]\n").is_none());
 }
