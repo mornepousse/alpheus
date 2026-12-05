@@ -103,7 +103,7 @@
           pname = "alpheus-polkit";
           # Two binaries: the resident agent and the prompt it starts per request.
           crates = [ "alpheus-polkit" "alpheus-polkit-prompt" ];
-          tests = [ "alpheus-polkit" "alpheus-polkit-prompt" "alpheus-paint" ];
+          tests = [ "alpheus-polkit" "alpheus-polkit-prompt" "alpheus-card" "alpheus-paint" ];
           description = "Polkit authentication agent: a resident on the system bus and a layer-shell prompt started per request";
           env.ALPHEUS_POLICES = fontDir pkgs;
           # libdbus for the resident, libxkbcommon for the prompt's keyboard (as the daemon).

@@ -75,3 +75,8 @@ fn a_text_kind_needs_its_trailing_space() {
     assert!(parse_line(b"PAM_TEXT_INFO") == HelperLine::Failure);
     assert!(parse_line(b"PAM_ERROR_MSG ") == HelperLine::Error(String::new()));
 }
+
+#[test]
+fn capacity_matches_the_helper() {
+    assert_eq!(MAX_RESPONSE, alpheus_card::secret::CAPACITY);
+}

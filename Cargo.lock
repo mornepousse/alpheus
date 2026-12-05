@@ -34,6 +34,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-card"
+version = "0.4.2"
+dependencies = [
+ "alpheus-common",
+ "alpheus-paint",
+ "libc",
+ "serde",
+ "toml",
+ "unicode-width",
+]
+
+[[package]]
 name = "alpheus-center"
 version = "0.4.2"
 dependencies = [
@@ -118,13 +130,11 @@ dependencies = [
 name = "alpheus-polkit-prompt"
 version = "0.4.2"
 dependencies = [
+ "alpheus-card",
  "alpheus-common",
  "alpheus-paint",
  "libc",
- "serde",
  "smithay-client-toolkit",
- "toml",
- "unicode-width",
 ]
 
 [[package]]

@@ -1,7 +1,7 @@
-//! The polkit agent's guardrails, read from the sources of both its crates (`alpheus-polkit`, the
-//! resident, and `alpheus-polkit-prompt`, the card): a log line is a fixed word, the password stays
-//! in its one buffer, the request never goes on a command line, and the resident signals nothing but
-//! its own prompt. Separate from `guardrails.rs`, which sits at its ceiling; the scanners are the
+//! The polkit agent's guardrails, read from the sources of its three crates (`alpheus-polkit`, the
+//! resident, `alpheus-polkit-prompt`, the card, and `alpheus-card`, its modules): a log line is a
+//! fixed word, the password stays in its one buffer, the request never goes on a command line, and
+//! the resident signals nothing but its own prompt. Separate from `guardrails.rs`, which sits at its ceiling; the scanners are the
 //! same (`support/code.rs`).
 
 use std::path::Path;
@@ -14,10 +14,10 @@ mod files;
 use files::files_under;
 
 /// A crate's production files (tests gone, comments gone) with their path under `src/`.
-fn crate_code(krate: &str) -> Vec<(String, String)> {
+fn crate_code(krate: &str, floor: usize) -> Vec<(String, String)> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(krate).join("src");
     let files = files_under(&dir);
-    assert!(files.len() >= 8, "{krate}: {} files", files.len());
+    assert!(files.len() >= floor, "{krate}: {} files", files.len());
     files
         .into_iter()
         .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
@@ -25,11 +25,12 @@ fn crate_code(krate: &str) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Both crates, each file named with its crate.
+/// The three crates, each file named with its crate; the floor is each crate's file count today
+/// (tests included), so one crate losing its sight is not covered by another.
 fn polkit_files() -> Vec<(String, String)> {
-    ["alpheus-polkit", "alpheus-polkit-prompt"]
+    [("alpheus-polkit", 11), ("alpheus-polkit-prompt", 13), ("alpheus-card", 10)]
         .into_iter()
-        .flat_map(|k| crate_code(k).into_iter().map(move |(f, t)| (format!("{k}/{f}"), t)))
+        .flat_map(|(k, floor)| crate_code(k, floor).into_iter().map(move |(f, t)| (format!("{k}/{f}"), t)))
         .collect()
 }
 
@@ -141,7 +142,7 @@ fn attributes_above<'a>(code: &'a str, item: &str) -> Vec<&'a str> {
 #[test]
 fn the_polkit_password_stays_in_its_buffer() {
     let files = polkit_files();
-    let secret = file(&files, "alpheus-polkit-prompt/secret.rs");
+    let secret = file(&files, "alpheus-card/secret.rs");
     for attr in attributes_above(secret, "pub struct Secret") {
         assert!(!attr.contains("Debug") && !attr.contains("Clone") && !attr.contains("Copy"), "Secret derives: {attr}");
     }
@@ -168,7 +169,7 @@ fn the_polkit_password_stays_in_its_buffer() {
     assert!(seen.iter().all(|s| *s), "write_volatile, mlock and munlock must all be there: {seen:?}");
     // The secret is never turned into a string or formatted: not a line that names it and does so.
     for (name, code) in &files {
-        let code = if name == "alpheus-polkit-prompt/field.rs" {
+        let code = if name == "alpheus-card/field.rs" {
             // `view` borrows the bytes for the echo-on field, the one place the text is read as UTF-8.
             let view = body(code, "fn view(");
             code.replacen(view, "", 1)
@@ -197,7 +198,7 @@ fn the_polkit_request_never_goes_on_a_command_line() {
     }
     // The card starts one process, the setuid helper, whose argv[1] is the user (polkit's own
     // protocol); the cookie goes on its stdin.
-    let card: Vec<_> = files.iter().filter(|(f, _)| f.starts_with("alpheus-polkit-prompt/")).collect();
+    let card: Vec<_> = files.iter().filter(|(f, _)| f.starts_with("alpheus-polkit-prompt/") || f.starts_with("alpheus-card/")).collect();
     let args: Vec<&str> = card.iter().filter(|(_, c)| c.contains(".arg(") || c.contains(".args(")).map(|(f, _)| f.as_str()).collect();
     assert_eq!(args, ["alpheus-polkit-prompt/helper.rs"]);
     let helper = file(&files, "alpheus-polkit-prompt/helper.rs");
@@ -221,7 +222,7 @@ fn the_polkit_agent_kills_only_its_prompt() {
         }
     }
     // The card signals nothing (a setuid helper runs as root: closing its pipes ends it).
-    for (name, code) in files.iter().filter(|(f, _)| f.starts_with("alpheus-polkit-prompt/")) {
+    for (name, code) in files.iter().filter(|(f, _)| f.starts_with("alpheus-polkit-prompt/") || f.starts_with("alpheus-card/")) {
         assert!(!code.contains("kill"), "{name} signals something");
     }
     // The resident has two signal sites, both in prompt.rs and both on the pid a `Prompt` started:

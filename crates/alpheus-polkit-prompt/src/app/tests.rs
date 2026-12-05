@@ -5,7 +5,7 @@ use std::io::{self, Read};
 use alpheus_common::polkit_request::{HelperPaths, Identity, encode};
 
 use super::*;
-use crate::style::font_config;
+use alpheus_card::style::font_config;
 
 fn request() -> Request {
     Request {

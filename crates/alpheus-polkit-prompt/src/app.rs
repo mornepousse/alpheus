@@ -41,16 +41,16 @@ use smithay_client_toolkit::shm::slot::{Buffer, SlotPool};
 use smithay_client_toolkit::shm::{Shm, ShmHandler};
 use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
 
-use crate::card::{self, COLUMNS, FAILED, UNAVAILABLE};
 use crate::conversation::{Conversation, Event};
-use crate::draw;
-use crate::field::{Action, Echo, Field, Key, Notice};
 use crate::helper::HelperSession;
 use crate::helper_protocol::HelperLine;
 use crate::identities::{self, System};
 use crate::log::log;
-use crate::style::ROW_HEIGHT;
-pub use crate::style::font_config;
+use alpheus_card::card::{self, COLUMNS, FAILED, UNAVAILABLE};
+use alpheus_card::draw;
+use alpheus_card::field::{Action, Echo, Field, Key, Notice};
+use alpheus_card::style::ROW_HEIGHT;
+pub use alpheus_card::style::font_config;
 
 pub const EXIT_AUTHENTICATED: i32 = 0;
 pub const EXIT_CANCELLED: i32 = 1;

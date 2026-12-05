@@ -143,7 +143,7 @@ pub fn write_response(w: &mut impl Write, secret: &[u8]) -> io::Result<()> {
     line.extend_from_slice(secret);
     line.push(b'\n');
     let sent = w.write_all(&line);
-    crate::secret::wipe_bytes(&mut line);
+    alpheus_card::secret::wipe_bytes(&mut line);
     sent
 }
 
