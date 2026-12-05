@@ -91,6 +91,13 @@ fn pair(user: &str, cookie: &str) -> (HelperSession, UnixStream) {
     (HelperSession::over_socket(a, user, cookie).unwrap(), b)
 }
 
+/// Ends the peer's side for good. A plain drop is not enough: a sibling test's fork, between its
+/// `fork` and its `exec`, holds a copy of every descriptor, so the session would see `WouldBlock`
+/// instead of EOF; `shutdown` acts on the socket itself.
+fn hang_up(peer: UnixStream) {
+    peer.shutdown(std::net::Shutdown::Write).unwrap();
+}
+
 #[test]
 fn socket_handshake_is_user_then_cookie() {
     let (_session, mut peer) = pair("alice", "c00kie");
@@ -145,7 +152,7 @@ fn info_and_error_lines_come_through() {
 fn eof_mid_conversation_is_a_failure() {
     let (mut s, mut peer) = pair("alice", "c");
     peer.write_all(b"PAM_PROMPT_ECHO_ON Code: \n").unwrap();
-    drop(peer);
+    hang_up(peer);
     let got = s.read_available();
     assert!(got == [HelperLine::EchoOn("Code: ".into()), HelperLine::Failure]);
     assert!(s.read_available().is_empty());
@@ -155,7 +162,7 @@ fn eof_mid_conversation_is_a_failure() {
 fn success_then_eof_is_not_also_a_failure() {
     let (mut s, mut peer) = pair("alice", "c");
     peer.write_all(b"SUCCESS\n").unwrap();
-    drop(peer);
+    hang_up(peer);
     assert!(s.read_available() == [HelperLine::Success]);
 }
 
