@@ -342,6 +342,8 @@ fn hkdf_sha256<const N: usize>(ikm: &[u8], okm: &mut Wiped<N>) {
 }
 
 /// HMAC-SHA256 (RFC 2104) for a key of at most one block, over the concatenation of `parts`.
+/// The pads and the inner hash are wiped; the `Sha256` states, which hold the keyed block's
+/// compression, are not (sha2 does not wipe them): best effort.
 fn hmac_sha256(key: &[u8; 32], parts: &[&[u8]], out: &mut Wiped<32>) {
     let mut pad = Wiped([0u8; 64]);
     for (p, k) in pad.0.iter_mut().zip(key) {
@@ -349,7 +351,7 @@ fn hmac_sha256(key: &[u8; 32], parts: &[&[u8]], out: &mut Wiped<32>) {
     }
     pad.0[32..].fill(0x36);
     let mut inner = Sha256::new();
-    inner.update(pad.0);
+    inner.update(&pad.0);
     for part in parts {
         inner.update(part);
     }
@@ -360,8 +362,8 @@ fn hmac_sha256(key: &[u8; 32], parts: &[&[u8]], out: &mut Wiped<32>) {
     }
     pad.0[32..].fill(0x5C);
     let mut outer = Sha256::new();
-    outer.update(pad.0);
-    outer.update(inner_hash);
+    outer.update(&pad.0);
+    outer.update(inner_hash.as_slice());
     wipe_bytes(&mut inner_hash);
     outer.finalize_into(GenericArray::from_mut_slice(&mut out.0));
 }
