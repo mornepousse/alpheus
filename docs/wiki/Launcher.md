@@ -1,6 +1,6 @@
 # Launcher
 
-The launcher (Mod+Space, or `alpheus-launch`) lists apps, commands, windows and more. This page covers
+The launcher (`alpheus-launch`, usually bound to Mod+Space) lists apps, commands, windows and more. This page covers
 three things people change first: the terminal it uses, the keys that switch its modes, and a list
 of your own that it searches.
 
@@ -14,7 +14,7 @@ terminal_hold = ["kitty", "--hold", "-e"]
 ```
 
 `terminal` runs apps that ask for a terminal (`Terminal=true` in their desktop entry). `terminal_hold`
-runs a command or text you typed and then Enter on: the terminal stays open so you can read the
+runs a command or typed text when you press Enter: the terminal stays open so you can read the
 output. They are separate keys, so switching terminal means setting both. A command is an argv list,
 never a shell: the program first, then its arguments.
 
@@ -46,8 +46,8 @@ run  = ["xdg-open", "{line}"]
 
 A source is a script whose lines the launcher searches next to the apps. `list` runs once each time
 the launcher opens, after the apps are listed: it has 1 second, and alpheus keeps at most 2,000
-lines (256 KiB). `run` runs when a line is chosen: `{line}` must be one whole element of the
-list, and it becomes the line as one argument, never through a shell. Without a shell, `~` is not
+lines (256 KiB). `run` runs when a line is chosen: `{line}` must appear exactly once, as one whole element of
+`run`, and it becomes the line as one argument, never through a shell. Without a shell, `~` is not
 expanded, which is why the example's `list` goes through `sh -c`. You can have at most 8 sources,
 each with a different `name`.
 
