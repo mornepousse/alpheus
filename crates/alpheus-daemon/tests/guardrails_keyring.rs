@@ -181,3 +181,19 @@ fn the_pinentry_hardens_itself_before_reading() {
     let harden = body(file(&files, "alpheus-card/harden.rs"), "pub fn harden(");
     assert!(harden.contains("libc::PR_SET_DUMPABLE, 0") && harden.contains("libc::RLIMIT_CORE"), "{harden}");
 }
+
+/// The keyring prompt, like the pinentry: the silent panic hook, then the hardening, then
+/// cosmic-text's thread count, all before it connects to the bus or starts anything.
+#[test]
+fn the_keyring_prompt_hardens_itself_before_serving() {
+    let files = crate_code("alpheus-keyring-prompt", 13);
+    let main = body(file(&files, "main.rs"), "fn main(");
+    let statements: Vec<&str> = main.lines().map(str::trim).filter(|l| !l.is_empty() && *l != "{" && *l != "}").collect();
+    assert_eq!(statements.first().copied(), Some("alpheus_keyring_prompt::log::install_panic_hook();"), "{main}");
+    let at = |needle: &str| main.find(needle).unwrap_or_else(|| panic!("{needle} missing: {main}"));
+    let run = at("app::run()");
+    assert!(at("alpheus_card::harden::harden();") < run);
+    assert!(at("set_var(\"RAYON_NUM_THREADS\", \"1\")") < run);
+    let hook = body(file(&files, "log.rs"), "pub fn install_panic_hook(");
+    assert!(hook.contains("alpheus_card::log::install_panic_hook();") && !hook.contains("set_hook("), "{hook}");
+}

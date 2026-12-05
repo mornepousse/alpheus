@@ -125,6 +125,24 @@
           nativeBuildInputs = [ pkgs.pkg-config ];
           buildInputs = [ pkgs.libxkbcommon ];
         };
+        alpheus-keyring-prompt = paquet pkgs {
+          pname = "alpheus-keyring-prompt";
+          tests = [ "alpheus-keyring-prompt" "alpheus-card" ];
+          description = "gcr's system prompter for gnome-keyring drawn as alpheus's authentication card, started by D-Bus";
+          env.ALPHEUS_POLICES = fontDir pkgs;
+          # libdbus for the session bus, libxkbcommon for the card's keyboard, through pkg-config.
+          nativeBuildInputs = [ pkgs.pkg-config ];
+          buildInputs = [ pkgs.dbus pkgs.libxkbcommon ];
+          # The activation files of both gcr prompter names, pointing at this store path: in
+          # services.dbus.packages in place of gcr's (the owner's wiring note says how).
+          postInstall = ''
+            install -d $out/share/dbus-1/services
+            for name in SystemPrompter PrivatePrompter; do
+              substitute crates/alpheus-keyring-prompt/org.gnome.keyring.$name.service.in \
+                $out/share/dbus-1/services/org.gnome.keyring.$name.service --subst-var-by bindir $out/bin
+            done
+          '';
+        };
       });
 
       # `nix flake check`: the code must stay formatted (rustfmt.toml).

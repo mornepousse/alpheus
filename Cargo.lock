@@ -82,7 +82,9 @@ dependencies = [
 name = "alpheus-daemon"
 version = "0.4.2"
 dependencies = [
+ "alpheus-card",
  "alpheus-common",
+ "alpheus-keyring-prompt",
  "alpheus-launch",
  "alpheus-paint",
  "cosmic-text",
@@ -108,10 +110,12 @@ version = "0.4.2"
 dependencies = [
  "aes",
  "alpheus-card",
+ "alpheus-common",
  "crypto-bigint",
  "dbus",
  "libc",
  "sha2",
+ "smithay-client-toolkit",
 ]
 
 [[package]]
