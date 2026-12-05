@@ -6,8 +6,17 @@ rust-version.workspace = true
 license.workspace = true
 description = "A pinentry for gpg-agent drawn with alpheus's authentication card: the Assuan protocol on stdin and stdout"
 
+[[bin]]
+name = "alpheus-pinentry"
+path = "src/main.rs"
+
 [dependencies]
+alpheus-common.workspace = true
 alpheus-card.workspace = true
+smithay-client-toolkit.workspace = true
+
+[dev-dependencies]
+libc.workspace = true
 
 [lints]
 workspace = true

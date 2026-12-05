@@ -123,6 +123,9 @@ name = "alpheus-pinentry"
 version = "0.4.2"
 dependencies = [
  "alpheus-card",
+ "alpheus-common",
+ "libc",
+ "smithay-client-toolkit",
 ]
 
 [[package]]
