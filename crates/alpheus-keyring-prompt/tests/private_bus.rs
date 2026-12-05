@@ -3,12 +3,14 @@
 //! password. The card is the test: it answers with `In::Answered` through the service thread.
 //! `nix develop -c cargo test -p alpheus-keyring-prompt --test private_bus -- --ignored`
 
-use alpheus_card::secret::Secret;
+#[path = "../../alpheus-daemon/tests/common/gcr_client.rs"]
+mod gcr_client;
+
+use gcr_client::{Client, bool_prop, bus_call, connect, field, int_prop, owner, props};
+
 use alpheus_keyring_prompt::bus::{Bus, CALLBACK_IFACE, ConnectError, PRIVATE_PROMPTER, PROMPTER_IFACE, PROMPTER_PATH, SYSTEM_PROMPTER};
-use alpheus_keyring_prompt::exchange::Exchange;
 use alpheus_keyring_prompt::prompter::{Answer, In, Out, Prompter};
 use dbus::Message;
-use dbus::arg::{PropMap, RefArg, Variant};
 use dbus::channel::Channel;
 use dbus::message::MessageType;
 use std::io::{BufRead, BufReader};
@@ -17,7 +19,7 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 use std::{env, fs};
 
 const WITHIN: Duration = Duration::from_secs(5);
@@ -197,167 +199,12 @@ impl Drop for Service {
     }
 }
 
-enum Callback {
-    Ready { reply: String, props: PropMap, exchange: String, auto_start: bool },
-    Done { auto_start: bool },
-}
-
-/// A fake gcr client (`GcrSystemPrompt`): its own connection, a callback object it serves, and the
-/// client side of the secret exchange.
-struct Client {
-    channel: Channel,
-    name: String,
-    path: String,
-    exchange: Exchange,
-}
-
-fn connect(bus: &PrivateBus) -> Channel {
-    let mut channel = Channel::open_private(&bus.address).unwrap();
-    channel.register().unwrap();
-    channel
-}
-
-fn bus_call(member: &str) -> Message {
-    Message::new_method_call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", member).unwrap()
-}
-
-impl Client {
-    fn new(bus: &PrivateBus, n: u32) -> Client {
-        let channel = connect(bus);
-        let name = channel.unique_name().unwrap().to_owned();
-        Client { channel, name, path: format!("/org/gnome/keyring/Prompt/p{n}"), exchange: Exchange::new() }
-    }
-
-    fn prompter(&self, member: &str) -> Message {
-        Message::new_method_call(SYSTEM_PROMPTER, PROMPTER_PATH, PROMPTER_IFACE, member).unwrap()
-    }
-
-    fn call(&self, m: Message) -> Result<Message, String> {
-        self.channel.send_with_reply_and_block(m, WITHIN).map_err(|e| e.name().unwrap_or("none").to_owned())
-    }
-
-    fn callback_path(&self) -> dbus::Path<'static> {
-        dbus::Path::new(self.path.clone()).unwrap()
-    }
-
-    fn begin(&self) -> Result<(), String> {
-        self.call(self.prompter("BeginPrompting").append1(self.callback_path())).map(drop)
-    }
-
-    fn stop(&self) -> Result<(), String> {
-        self.call(self.prompter("StopPrompting").append1(self.callback_path())).map(drop)
-    }
-
-    fn perform_with(&self, kind: &str, props: PropMap, exchange: String) -> Result<(), String> {
-        self.call(self.prompter("PerformPrompt").append3(self.callback_path(), kind, props).append1(exchange)).map(drop)
-    }
-
-    /// The reply to the call sent with `serial`: `Ok` or the error's name.
-    fn reply_to(&self, serial: u32) -> Result<(), String> {
-        let end = Instant::now() + WITHIN;
-        loop {
-            while let Some(mut m) = self.channel.pop_message() {
-                if m.get_reply_serial() == Some(serial) {
-                    return m.as_result().map(drop).map_err(|e| e.name().unwrap_or("none").to_owned());
-                }
-            }
-            assert!(Instant::now() < end, "a reply within {WITHIN:?}");
-            self.channel.read_write(Some(Duration::from_millis(20))).unwrap();
-        }
-    }
-
-    fn perform(&self, kind: &str, props: PropMap) -> Result<(), String> {
-        self.perform_with(kind, props, self.exchange.begin())
-    }
-
-    /// The next call on its callback, answered as gcr's client does; `None` within `within`.
-    fn callback_within(&self, within: Duration) -> Option<Callback> {
-        let end = Instant::now() + within;
-        loop {
-            while let Some(m) = self.channel.pop_message() {
-                let ours = m.msg_type() == MessageType::MethodCall
-                    && m.path().is_some_and(|p| *p == *self.path)
-                    && m.interface().is_some_and(|i| &*i == CALLBACK_IFACE);
-                if !ours {
-                    continue;
-                }
-                self.channel.send(m.method_return()).unwrap();
-                self.channel.flush();
-                let auto_start = m.get_auto_start();
-                return Some(match m.member().as_deref() {
-                    Some("PromptReady") => {
-                        let (reply, props, exchange): (String, PropMap, String) = m.read3().unwrap();
-                        Callback::Ready { reply, props, exchange, auto_start }
-                    }
-                    Some("PromptDone") => Callback::Done { auto_start },
-                    other => panic!("an unknown callback {other:?}"),
-                });
-            }
-            let now = Instant::now();
-            if now >= end {
-                return None;
-            }
-            self.channel.read_write(Some((end - now).min(Duration::from_millis(20)))).unwrap();
-        }
-    }
-
-    fn callback(&self) -> Callback {
-        self.callback_within(WITHIN).expect("a callback call")
-    }
-
-    /// The next `PromptReady`: its reply and properties; the prompter's key goes to the exchange.
-    fn ready(&mut self) -> (String, PropMap, String) {
-        match self.callback() {
-            Callback::Ready { reply, props, exchange, auto_start } => {
-                assert!(!auto_start, "PromptReady is sent with NO_AUTO_START");
-                assert!(self.exchange.receive(&exchange), "a readable exchange");
-                (reply, props, exchange)
-            }
-            Callback::Done { .. } => panic!("PromptDone instead of PromptReady"),
-        }
-    }
-
-    fn done(&self) {
-        match self.callback() {
-            Callback::Done { auto_start } => assert!(!auto_start, "PromptDone is sent with NO_AUTO_START"),
-            Callback::Ready { .. } => panic!("PromptReady instead of PromptDone"),
-        }
-    }
-
-    /// The password the prompter's reply carries.
-    fn open(&self, exchange: &str) -> String {
-        let mut secret = Secret::new();
-        assert!(self.exchange.open(exchange, &mut secret), "the exchange opens");
-        String::from_utf8(secret.bytes().to_vec()).unwrap()
-    }
-}
-
-fn props(pairs: &[(&str, &str)]) -> PropMap {
-    pairs.iter().map(|(k, v)| (k.to_string(), Variant(Box::new(v.to_string()) as Box<dyn RefArg>))).collect()
-}
-
-fn owner(channel: &Channel, name: &str) -> Option<String> {
-    channel.send_with_reply_and_block(bus_call("GetNameOwner").append1(name), WITHIN).ok()?.read1().ok()
-}
-
-fn field<'a>(exchange: &'a str, key: &str) -> Option<&'a str> {
-    exchange.lines().find_map(|l| l.strip_prefix(key)?.strip_prefix('='))
-}
-
-fn bool_prop(props: &PropMap, key: &str) -> Option<bool> {
-    props.get(key)?.0.as_any().downcast_ref::<bool>().copied()
-}
-
-fn int_prop(props: &PropMap, key: &str) -> Option<i32> {
-    props.get(key)?.0.as_any().downcast_ref::<i32>().copied()
-}
-
 #[test]
 #[ignore = "private dbus-daemon (nix develop)"]
 fn owns_both_names() {
     let bus = PrivateBus::start("names");
     let _service = Service::start(&bus.address);
-    let peer = connect(&bus);
+    let peer = connect(&bus.address);
     let system = owner(&peer, SYSTEM_PROMPTER).expect("SystemPrompter has an owner");
     assert_eq!(owner(&peer, PRIVATE_PROMPTER), Some(system), "one prompter behind both names");
 }
@@ -366,7 +213,7 @@ fn owns_both_names() {
 #[ignore = "private dbus-daemon (nix develop)"]
 fn a_name_held_elsewhere_fails_connect() {
     let bus = PrivateBus::start("held");
-    let holder = connect(&bus);
+    let holder = connect(&bus.address);
     // Flags 0: the holder does not allow replacement.
     let taken: u32 =
         holder.send_with_reply_and_block(bus_call("RequestName").append2(SYSTEM_PROMPTER, 0u32), WITHIN).unwrap().read1().unwrap();
@@ -380,7 +227,7 @@ fn a_name_held_elsewhere_fails_connect() {
 fn begin_gets_prompt_ready_with_a_public_key() {
     let bus = PrivateBus::start("begin");
     let _service = Service::start(&bus.address);
-    let mut a = Client::new(&bus, 1);
+    let mut a = Client::new(&bus.address, 1);
     assert_eq!(a.begin(), Ok(()));
     let (reply, props, exchange) = a.ready();
     assert_eq!(reply, "");
@@ -394,7 +241,7 @@ fn begin_gets_prompt_ready_with_a_public_key() {
 fn unlock_with_password_reaches_the_client() {
     let bus = PrivateBus::start("unlock");
     let service = Service::start(&bus.address);
-    let mut a = Client::new(&bus, 1);
+    let mut a = Client::new(&bus.address, 1);
     a.begin().unwrap();
     a.ready();
     assert_eq!(a.perform("password", props(&[("title", "Unlock Login"), ("description", "The login keyring")])), Ok(()));
@@ -412,7 +259,7 @@ fn unlock_with_password_reaches_the_client() {
 fn wrong_then_right() {
     let bus = PrivateBus::start("retry");
     let service = Service::start(&bus.address);
-    let mut a = Client::new(&bus, 1);
+    let mut a = Client::new(&bus.address, 1);
     a.begin().unwrap();
     a.ready();
     a.perform("password", props(&[("title", "Unlock Login")])).unwrap();
@@ -437,7 +284,7 @@ fn wrong_then_right() {
 fn cancel_gives_no() {
     let bus = PrivateBus::start("cancel");
     let service = Service::start(&bus.address);
-    let mut a = Client::new(&bus, 1);
+    let mut a = Client::new(&bus.address, 1);
     a.begin().unwrap();
     a.ready();
     a.perform("password", props(&[])).unwrap();
@@ -455,7 +302,7 @@ fn cancel_gives_no() {
 fn stop_gives_prompt_done() {
     let bus = PrivateBus::start("stop");
     let service = Service::start(&bus.address);
-    let mut a = Client::new(&bus, 1);
+    let mut a = Client::new(&bus.address, 1);
     a.begin().unwrap();
     a.ready();
     a.perform("confirm", props(&[("title", "Confirm")])).unwrap();
@@ -471,8 +318,8 @@ fn stop_gives_prompt_done() {
 fn second_client_waits() {
     let bus = PrivateBus::start("waits");
     let _service = Service::start(&bus.address);
-    let mut a = Client::new(&bus, 1);
-    let mut b = Client::new(&bus, 2);
+    let mut a = Client::new(&bus.address, 1);
+    let mut b = Client::new(&bus.address, 2);
     a.begin().unwrap();
     a.ready();
     assert_eq!(b.begin(), Ok(()), "queued, and told so at once");
@@ -486,7 +333,7 @@ fn second_client_waits() {
 /// A monitor of the bus (BecomeMonitor): the callback calls and the owner changes, in the order
 /// the bus routed them.
 fn monitor(bus: &PrivateBus) -> Channel {
-    let channel = connect(bus);
+    let channel = connect(&bus.address);
     let rules = vec![
         format!("type='method_call',interface='{CALLBACK_IFACE}'"),
         "type='signal',sender='org.freedesktop.DBus',member='NameOwnerChanged'".to_owned(),
@@ -526,8 +373,8 @@ fn caller_vanishing_drops_its_prompt() {
     let bus = PrivateBus::start("vanish");
     let service = Service::start(&bus.address);
     let watch = monitor(&bus);
-    let mut a = Client::new(&bus, 1);
-    let mut b = Client::new(&bus, 2);
+    let mut a = Client::new(&bus.address, 1);
+    let mut b = Client::new(&bus.address, 2);
     a.begin().unwrap();
     a.ready();
     a.perform("password", props(&[("title", "Unlock Login")])).unwrap();
@@ -552,8 +399,8 @@ fn a_vanished_caller_and_a_call_in_one_read_keep_their_answers() {
     // departure answers nothing, and the refusal still goes to its own call.
     let bus = PrivateBus::start("one-read");
     let service = Service::start(&bus.address);
-    let mut a = Client::new(&bus, 1);
-    let b = Client::new(&bus, 2);
+    let mut a = Client::new(&bus.address, 1);
+    let b = Client::new(&bus.address, 2);
     a.begin().unwrap();
     a.ready();
     service.hold();
@@ -573,8 +420,8 @@ fn a_caller_gone_before_its_watch_is_dropped() {
     // the owner check that follows the watch catches it, as g_bus_watch_name does.
     let bus = PrivateBus::start("early");
     let _service = Service::start(&bus.address);
-    let a = Client::new(&bus, 1);
-    let mut b = Client::new(&bus, 2);
+    let a = Client::new(&bus.address, 1);
+    let mut b = Client::new(&bus.address, 2);
     a.channel.send(a.prompter("BeginPrompting").append1(a.callback_path())).unwrap();
     a.channel.flush();
     drop(a);
@@ -589,8 +436,8 @@ fn a_caller_gone_before_its_watch_is_dropped() {
 fn errors_are_the_ones_gcr_sends() {
     let bus = PrivateBus::start("errors");
     let _service = Service::start(&bus.address);
-    let mut a = Client::new(&bus, 1);
-    let b = Client::new(&bus, 2);
+    let mut a = Client::new(&bus.address, 1);
+    let b = Client::new(&bus.address, 2);
     // gcr-system-prompter.c l. 772-778: a second BeginPrompting of a callback.
     a.begin().unwrap();
     assert_eq!(a.begin(), Err(FAILED.to_owned()));
@@ -613,7 +460,7 @@ fn errors_are_the_ones_gcr_sends() {
 fn introspection_and_ping_are_answered() {
     let bus = PrivateBus::start("introspect");
     let _service = Service::start(&bus.address);
-    let a = Client::new(&bus, 1);
+    let a = Client::new(&bus.address, 1);
     let m = Message::new_method_call(SYSTEM_PROMPTER, PROMPTER_PATH, "org.freedesktop.DBus.Introspectable", "Introspect").unwrap();
     let xml: String = a.call(m).unwrap().read1().unwrap();
     assert!(xml.contains(PROMPTER_IFACE));
