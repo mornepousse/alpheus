@@ -185,7 +185,7 @@ Each task: examples + page + a line in `Home.md` and `_Sidebar.md`; run the wiki
 
 ---
 
-- [ ] Lot 3 : launcher, compositor, power (Tasks 8–10)
+- [x] Lot 3 : launcher, compositor, power (Tasks 8–10)
 
 Same per-task routine as Lot 2.
 
