@@ -14,6 +14,9 @@ use crate::field::{FieldView, Notice, Shown};
 
 pub const COLUMNS: u16 = 48;
 pub const MESSAGE_ROWS: usize = 3;
+/// The most of a message the card reads, bytes: three rows of 48 columns need far less, and a
+/// caller's megabyte description must not be cleaned and wrapped again on every key.
+pub const MESSAGE_MAX_BYTES: usize = 4096;
 pub const FAILED: &str = "Authentication failed";
 pub const UNAVAILABLE: &str = "Authentication unavailable";
 pub const CURSOR: char = '▏';
@@ -103,9 +106,11 @@ fn head(text: &str, width: usize) -> &str {
 }
 
 /// Wraps by display width: breaks at spaces, else inside a word; at most `rows` rows (at least
-/// one), the last ending in `…` when text was cut.
+/// one), the last ending in `…` when text was cut. Only the first `MESSAGE_MAX_BYTES` are read.
 pub fn wrap(text: &str, width: usize, rows: usize) -> Vec<String> {
     let rows = rows.max(1);
+    let capped = text.len() > MESSAGE_MAX_BYTES;
+    let text = if capped { &text[..text.floor_char_boundary(MESSAGE_MAX_BYTES)] } else { text };
     let clean: String = text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
     let mut lines: Vec<String> = Vec::new();
     let mut cur = String::new();
@@ -138,13 +143,14 @@ pub fn wrap(text: &str, width: usize, rows: usize) -> Vec<String> {
     if lines.is_empty() {
         lines.push(String::new());
     }
-    if lines.len() > rows {
+    if lines.len() > rows || capped {
         lines.truncate(rows);
-        let last = &mut lines[rows - 1];
-        // Room for the ellipsis: cut the row to `width - 1` and drop a trailing space.
-        let mut cut = head(last, width.saturating_sub(1)).trim_end().to_string();
-        cut.push('…');
-        *last = cut;
+        if let Some(last) = lines.last_mut() {
+            // Room for the ellipsis: cut the row to `width - 1` and drop a trailing space.
+            let mut cut = head(last, width.saturating_sub(1)).trim_end().to_string();
+            cut.push('…');
+            *last = cut;
+        }
     }
     lines
 }

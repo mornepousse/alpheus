@@ -285,3 +285,16 @@ fn long_description_wraps_and_ends_with_ellipsis() {
         assert!(width(row) <= COLUMNS as usize - 2, "{}", text(row));
     }
 }
+
+#[test]
+fn wrap_reads_only_the_first_bytes_of_a_huge_message() {
+    // Three rows show; a megabyte description costs a few KB per key, and what lies past the cap is
+    // never read: here only spaces come before it, so the card shows the cut mark alone.
+    let msg = format!("{}late", " ".repeat(1 << 20));
+    assert_eq!(wrap(&msg, 40, 3), ["…"]);
+    // A cut inside a multi-byte character keeps the text whole.
+    let wide = "é".repeat(MESSAGE_MAX_BYTES);
+    let w = wrap(&wide, 40, 3);
+    assert_eq!(w.len(), 3);
+    assert!(w[2].ends_with('…'));
+}
