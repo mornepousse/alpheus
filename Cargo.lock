@@ -119,6 +119,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpheus-pinentry"
+version = "0.4.2"
+dependencies = [
+ "alpheus-card",
+]
+
+[[package]]
 name = "alpheus-polkit"
 version = "0.4.2"
 dependencies = [

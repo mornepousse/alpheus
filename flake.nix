@@ -116,6 +116,15 @@
               $out/lib/systemd/user/alpheus-polkit.service --subst-var-by bindir $out/bin
           '';
         };
+        alpheus-pinentry = paquet pkgs {
+          pname = "alpheus-pinentry";
+          tests = [ "alpheus-pinentry" "alpheus-card" ];
+          description = "A pinentry for gpg-agent drawn as alpheus's authentication card (layer-shell, Assuan on stdin and stdout)";
+          env.ALPHEUS_POLICES = fontDir pkgs;
+          # libxkbcommon for the card's keyboard (as the polkit prompt), found through pkg-config.
+          nativeBuildInputs = [ pkgs.pkg-config ];
+          buildInputs = [ pkgs.libxkbcommon ];
+        };
       });
 
       # `nix flake check`: the code must stay formatted (rustfmt.toml).
