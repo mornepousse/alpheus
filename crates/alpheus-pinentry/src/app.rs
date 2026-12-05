@@ -632,9 +632,13 @@ fn turn_came(shell: &mut Shell<Pinentry>, ask: u64, turn: Option<Turn>) {
     if driver.turn_asks != ask {
         return;
     }
-    // This ask is answered: its channel's closing, which follows, is stale.
+    // This ask is answered: its channel's closing, which follows, is stale, and the channel leaves
+    // the loop once this dispatch is over (not from inside its own callback).
     driver.turn_asks += 1;
-    driver.waiting = None;
+    if let (Some(token), Some(handle)) = (driver.waiting.take(), &driver.handle) {
+        let remover = handle.clone();
+        handle.insert_idle(move |_| remover.remove(token));
+    }
     if driver.asking.is_none() {
         return;
     }
