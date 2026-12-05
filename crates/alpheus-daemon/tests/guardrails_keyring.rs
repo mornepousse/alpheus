@@ -1,5 +1,5 @@
-//! The guardrails of the keyring prompt and the pinentry, read from the sources of `alpheus-pinentry`
-//! and `alpheus-card` (the keyring prompt joins them later): a log line is a fixed word, the PIN goes
+//! The guardrails of the keyring prompt and the pinentry, read from the sources of
+//! `alpheus-pinentry`, `alpheus-card` and `alpheus-keyring-prompt`: a log line is a fixed word, the PIN goes
 //! to gpg-agent from a locked buffer and never through a string, no cached-password status is ever
 //! sent, and the program hardens itself before it reads a line. The scanners are the ones of
 //! `guardrails_polkit.rs` (`support/code.rs`).
@@ -25,10 +25,10 @@ fn crate_code(krate: &str, floor: usize) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Both crates, each file named with its crate; the floor is each crate's file count today (tests
-/// included), so one crate losing its sight is not covered by the other.
+/// The three crates, each file named with its crate; the floor is each crate's file count today
+/// (tests included), so one crate losing its sight is not covered by the others.
 fn keyring_files() -> Vec<(String, String)> {
-    [("alpheus-pinentry", 9), ("alpheus-card", 18)]
+    [("alpheus-pinentry", 9), ("alpheus-card", 18), ("alpheus-keyring-prompt", 13)]
         .into_iter()
         .flat_map(|(k, floor)| crate_code(k, floor).into_iter().map(move |(f, t)| (format!("{k}/{f}"), t)))
         .collect()
@@ -96,12 +96,14 @@ fn is_fixed_word(arg: &str) -> bool {
 #[test]
 fn logs_are_fixed_words() {
     let files = keyring_files();
-    let (mut pinentry, mut card) = (0, 0);
+    let (mut pinentry, mut card, mut keyring) = (0, 0, 0);
     for (name, code) in files.iter().filter(|(f, _)| !f.ends_with("/log.rs")) {
         for arg in calls(code, "log") {
             assert!(is_fixed_word(arg), "{name}: a log line that is not a fixed word: log({arg})");
             if name.starts_with("alpheus-pinentry/") {
                 pinentry += 1;
+            } else if name.starts_with("alpheus-keyring-prompt/") {
+                keyring += 1;
             } else {
                 card += 1;
             }
@@ -111,10 +113,11 @@ fn logs_are_fixed_words() {
             assert!(!code.contains(print), "{name}: {print}");
         }
     }
-    // Per crate, so one losing its sight is not covered by the other: 7 and 13 today.
+    // Per crate, so one losing its sight is not covered by the others: 7, 13 and 11 today.
     assert!(pinentry >= 7, "{pinentry} pinentry log calls found: the scan lost its sight");
     assert!(card >= 13, "{card} card log calls found: the scan lost its sight");
-    for k in ["alpheus-pinentry/log.rs", "alpheus-card/log.rs"] {
+    assert!(keyring >= 11, "{keyring} keyring prompt log calls found: the scan lost its sight");
+    for k in ["alpheus-pinentry/log.rs", "alpheus-card/log.rs", "alpheus-keyring-prompt/log.rs"] {
         assert!(file(&files, k).contains("pub fn log(word: &'static str)"), "{k}");
     }
 }
@@ -196,4 +199,87 @@ fn the_keyring_prompt_hardens_itself_before_serving() {
     assert!(at("set_var(\"RAYON_NUM_THREADS\", \"1\")") < run);
     let hook = body(file(&files, "log.rs"), "pub fn install_panic_hook(");
     assert!(hook.contains("alpheus_card::log::install_panic_hook();") && !hook.contains("set_hook("), "{hook}");
+}
+
+/// The lines of `code` that name the typed password or a key (`secret`, `padded`, `plain`).
+fn secret_lines(code: &str) -> Vec<&str> {
+    code.lines().filter(|l| ["secret", "padded", "plain"].iter().any(|w| l.contains(w))).collect()
+}
+
+/// The typed bytes and the keys never pass through a `String`: the field lends its bytes once, three
+/// functions hand the slice on, and `Exchange::send` encrypts it in a wiped buffer, so that the one
+/// `format!` there carries the base64 of the ciphertext only.
+#[test]
+fn no_secret_in_a_string() {
+    let files = crate_code("alpheus-keyring-prompt", 13);
+    let app = file(&files, "app.rs");
+    let exchange = file(&files, "exchange.rs");
+    let prompter = file(&files, "prompter.rs");
+    // The field lends its bytes in one place.
+    assert_eq!(app.matches("field.secret()").count(), 1, "{app}");
+    assert!(app.contains("self.answer(In::Answered(answer), Some(field.secret()))"), "{app}");
+    for (name, code, signature) in [
+        ("Keyring::answer", app, "pub fn answer("),
+        ("Prompter::step", prompter, "pub fn step("),
+        ("Prompter::answered", prompter, "fn answered("),
+        ("Exchange::send", exchange, "pub fn send("),
+        ("Exchange::shared_secret", exchange, "fn shared_secret("),
+        ("Exchange::modpow", exchange, "fn modpow("),
+    ] {
+        // `send`'s reply is checked on its own below.
+        for line in secret_lines(body(code, signature)).into_iter().filter(|l| !(name == "Exchange::send" && l.contains("format!("))) {
+            for form in STRING_FORMS.into_iter().chain(["to_vec(", "clone(", "{:?}", "dbg!"]) {
+                assert!(!line.contains(form), "{name} passes a secret through {form}: {line}");
+            }
+        }
+    }
+    // The one format! of `send` is the reply: its arguments are the public key, the ciphertext and
+    // the IV, never the plain bytes.
+    let send = body(exchange, "pub fn send(");
+    assert_eq!(send.matches("format!(").count(), 1, "{send}");
+    let args = calls(send, "format!").pop().expect("format call");
+    let args = &args[args.rfind('"').unwrap() + 1..];
+    assert!(args.contains("b64(&padded.0[..n])") && !args.contains("secret"), "{args}");
+    // Plain text is read as UTF-8 only where the client side decrypts into a `Secret`.
+    for (name, code) in &files {
+        assert_eq!(code.contains("from_utf8"), name == "exchange.rs", "{name}");
+    }
+    assert!(body(exchange, "pub fn open(").contains("out.push(c)"));
+}
+
+#[test]
+fn the_secret_check_bites() {
+    let leaky = "pub fn send(&self, secret: &[u8]) { let s = String::from_utf8(secret.to_vec()); }";
+    assert!(secret_lines(body(leaky, "pub fn send(")).iter().any(|l| STRING_FORMS.iter().any(|f| l.contains(f))));
+}
+
+/// The `[dependencies]` table of a crate's manifest, comments and blank lines gone.
+fn dependencies(krate: &str) -> Vec<String> {
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(krate).join("Cargo.toml");
+    let text = std::fs::read_to_string(manifest).unwrap();
+    let table = text.split("\n[").find_map(|t| t.strip_prefix("dependencies]")).unwrap_or_else(|| panic!("{krate}: no [dependencies]"));
+    let table = table.split("\n[").next().unwrap();
+    table
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#') && !l.starts_with(']'))
+        .filter_map(|l| l.split(['=', '.']).next())
+        .map(|n| n.trim().to_owned())
+        .collect()
+}
+
+/// The crypto lives in the keyring prompt alone: the card, the polkit prompt and the pinentry, which
+/// handle a typed secret too, link none of it.
+#[test]
+fn crypto_stays_in_the_keyring_prompt() {
+    let keyring = dependencies("alpheus-keyring-prompt");
+    let crypto: Vec<&str> = ["crypto-bigint", "sha2", "aes", "zeroize"].into_iter().filter(|c| keyring.iter().any(|d| d == c)).collect();
+    assert!(crypto.len() >= 3, "the keyring prompt's manifest names {crypto:?}: the scan lost its sight");
+    for krate in ["alpheus-card", "alpheus-polkit-prompt", "alpheus-pinentry"] {
+        let deps = dependencies(krate);
+        assert!(deps.len() >= 3, "{krate}: {deps:?}");
+        for c in ["crypto-bigint", "sha2", "aes", "zeroize", "rand", "getrandom", "hkdf"] {
+            assert!(!deps.iter().any(|d| d == c), "{krate} depends on {c}");
+        }
+    }
 }
