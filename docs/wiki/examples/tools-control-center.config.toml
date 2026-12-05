@@ -1,0 +1,6 @@
+# ~/.config/alpheus/config.toml
+# The programs the control center opens in its own window.
+[commands]
+mixer = ["pulsemixer"]
+network = ["nmtui"]
+connections = ["nmtui-edit"]

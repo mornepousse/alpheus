@@ -1,0 +1,9 @@
+# ~/.config/alpheus/bar.toml
+# Silence a chat app's bubbles but keep them in the panel, and ignore a noisy updater.
+[[notifications.rules]]
+app = "discord"
+action = "mute"
+
+[[notifications.rules]]
+app = "Software Updater"
+action = "drop"

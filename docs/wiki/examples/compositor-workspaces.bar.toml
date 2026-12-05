@@ -1,0 +1,4 @@
+# ~/.config/alpheus/bar.toml
+# Switch workspaces on Sway directly, without a wm-set script.
+[workspaces]
+command = ["sh", "-c", 'case "$1" in name:*) swaymsg workspace "${1#name:}";; *) swaymsg workspace number "$1";; esac', "workspace", "{workspace}"]

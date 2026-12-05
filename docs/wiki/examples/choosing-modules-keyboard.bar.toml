@@ -1,0 +1,25 @@
+# ~/.config/alpheus/bar.toml
+# The default modules, plus the keyboard layout next to the window title.
+modules = [
+  "launcher",
+  "workspaces",
+  "window",
+  "keyboard",
+  "media",
+  "privacy",
+  "shield",
+  "failed",
+  "volume",
+  "network",
+  "bluetooth",
+  "battery",
+  "resources",
+  "tray",
+  "notifications",
+  "osd",
+  "quick",
+  "displays",
+  "timer",
+  "clock",
+  "power",
+]

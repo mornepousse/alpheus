@@ -1,0 +1,4 @@
+# ~/.config/alpheus/theme.toml
+# A preset instead of the default, with each module's icon and text in its hue.
+theme = "gruvbox"
+module_colors = "full"

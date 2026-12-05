@@ -1,0 +1,7 @@
+# ~/.config/alpheus/theme.toml
+# Colours from colors.toml (and colors-light.toml), written by your wallpaper tool,
+# with one role pinned to a fixed colour.
+theme = "wallpaper"
+
+[colors]
+error = "#e06c75"

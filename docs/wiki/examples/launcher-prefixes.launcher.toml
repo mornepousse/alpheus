@@ -1,0 +1,5 @@
+# ~/.config/alpheus/launcher.toml
+# Reach the commands mode with "!" and the windows mode with "win ".
+[prefixes]
+commands = "!"
+windows  = "win "

@@ -1,0 +1,6 @@
+# ~/.config/alpheus/bar.toml
+# What the "More..." and "Mixer..." rows of the quick panel run.
+[quick]
+wifi_more = ["foot", "-e", "nmtui"]
+vpn_more = ["foot", "-e", "nmtui-edit"]
+mixer = ["foot", "-e", "wiremix"]

@@ -1,0 +1,15 @@
+# ~/.config/alpheus/bar.toml
+# Two rows after the fixed ones; the second asks first. Reboot, Power off and the second row count 5 s once confirmed.
+[power]
+countdown = 5
+
+[[power.entry]]
+name = "Clear failed units"
+icon = "✓"
+run  = ["systemctl", "--user", "reset-failed"]
+
+[[power.entry]]
+name    = "Firmware setup"
+icon    = "⚙"
+run     = ["systemctl", "reboot", "--firmware-setup"]
+confirm = true
