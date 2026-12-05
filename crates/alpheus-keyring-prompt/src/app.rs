@@ -231,9 +231,10 @@ pub struct App<W: Wire + 'static> {
     turn: Option<Turn>,
     /// The turn came (or could not be asked for): the card may show.
     may_show: bool,
-    /// A waiter for the turn is under way; a turn it brings when no card is wanted is let go. One
-    /// waiter at most: a card wanted again meanwhile takes the turn it brings.
-    waiting: bool,
+    /// The channel of a waiter for the turn under way; a turn it brings when no card is wanted is
+    /// let go. One waiter at most: a card wanted again meanwhile takes the turn it brings. Removed
+    /// from the loop once it answered.
+    waiting: Option<RegistrationToken>,
     /// Counts the waiters: a closing from an older one is stale.
     turn_asks: u64,
 }
@@ -254,7 +255,7 @@ impl<W: Wire + 'static> App<W> {
             wanted: false,
             turn: None,
             may_show: false,
-            waiting: false,
+            waiting: None,
             turn_asks: 0,
         }
     }
@@ -438,7 +439,7 @@ fn card<W: Wire + 'static>(shell: &mut Shell<App<W>>) {
     driver.wanted = true;
     if driver.may_show {
         if shell.shown() { shell.redraw() } else { shell.show() }
-    } else if !driver.waiting {
+    } else if driver.waiting.is_none() {
         ask_for_turn(shell);
     }
 }
@@ -519,7 +520,7 @@ fn ask_for_turn<W: Wire + 'static>(shell: &mut Shell<App<W>>) {
                 }
             });
             match inserted {
-                Ok(_) => shell.driver.waiting = true,
+                Ok(token) => shell.driver.waiting = Some(token),
                 Err(_) => {
                     log("no card turn");
                     turn_came(shell, ask, None);
@@ -541,7 +542,12 @@ fn turn_came<W: Wire + 'static>(shell: &mut Shell<App<W>>, ask: u64, turn: Optio
         return;
     }
     driver.turn_asks += 1;
-    driver.waiting = false;
+    // The waiter has answered: its channel leaves the loop once this dispatch is over (not from
+    // inside its own callback).
+    if let (Some(token), Some(handle)) = (driver.waiting.take(), &driver.handle) {
+        let remover = handle.clone();
+        handle.insert_idle(move |_| remover.remove(token));
+    }
     if !driver.wanted {
         return;
     }
