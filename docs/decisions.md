@@ -2561,3 +2561,22 @@ and given to both decoders. The listed formats shrink to `png jpg jpeg`; WebP, B
 each be a dependency of their own, decided on a measurement.
 
 Date: 2026-12-03 · Source: spec `docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md`; tests `the_wallpaper_spawns_nothing_but_then` and `the_wallpaper_logs_fixed_words_only` (`tests/guardrails.rs`), `a_fifo_is_refused_without_blocking`, `every_png_format_decodes_to_the_same_colour` (`wallpaper/decode/tests.rs`), `peak_while_setting_one_output`, `peak_while_setting_a_progressive_jpeg`, `anonymous_at_rest_after_jpeg_sets` (`tests/memory/wallpaper.rs`)
+
+### One card on screen: a shared lock under the runtime directory
+
+The polkit prompt, the keyring prompt and the pinentry are separate programs, each with a card that
+takes the keyboard to itself; two at once would fight for the keys and stack two dims. Before it
+maps its card, each takes an exclusive `flock` on `$XDG_RUNTIME_DIR/alpheus-card.lock` (created
+0600, never through a symbolic link) and holds it until it ends (`alpheus_card::turn`). A program
+that finds the lock taken waits unmapped: one short thread blocks in `flock`, hands the turn to the
+loop on a calloop channel and ends; when the lock is free no thread starts. A waiter whose program
+went away drops the turn at once, so an abandoned wait never holds the next card back. The kernel
+releases a lock when its holder dies, so a crashed card blocks nothing.
+
+Why a lock and not a broker: the three programs are started by different parents (the polkit
+resident, D-Bus activation, gpg-agent) and share nothing else; a file lock costs no process, no
+socket and no timer, and its waiting is the kernel's, never a poll. A turn that cannot be asked for
+(no runtime directory, no lock file) does not keep a card from showing: the lock is a courtesy
+between alpheus's own cards, not a security boundary.
+
+Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("One card on screen across alpheus", the builder's call); tests `busy_lock_is_later_then_arrives`, `abandoned_wait_releases`, `lock_file_is_private` (`alpheus-card/src/turn/tests.rs`), `two_prompts_never_show_together` (`tests/polkit_prompt_headless.rs`)

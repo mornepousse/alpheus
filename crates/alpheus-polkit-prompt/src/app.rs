@@ -2,14 +2,14 @@
 //! polkit's helper and exits with what happened. The card on screen is `alpheus_card::shell`; this
 //! is its driver: the request, the users, the conversation with the helper.
 //!
-//! One calloop loop: the Wayland connection, and the helper's descriptor while a session lives.
-//! Nothing else wakes it. The password lives in the field's `Secret`; sctk hands each typed key
+//! One calloop loop: the Wayland connection, the helper's descriptor while a session lives, and
+//! the card's turn while another alpheus card is up (`alpheus_card::turn`). Nothing else wakes it. The password lives in the field's `Secret`; sctk hands each typed key
 //! as a `String` for a moment, which is unavoidable.
 //!
 //! Never:
 //! - log or `Debug` anything of the request or of what the helper says (`log` takes fixed words);
 //! - read stdin without a bound (`read_request`);
-//! - start a thread or a timer.
+//! - start a thread or a timer (but `ask_turn`'s waiter, which ends with the wait).
 //!
 //! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
 
@@ -19,7 +19,10 @@ use alpheus_card::card::{FAILED, UNAVAILABLE};
 use alpheus_card::field::{Action, Echo, Field, Key, Notice};
 use alpheus_card::shell::{self, BodyKind, Driver, Next, OwnedView, Shell};
 pub use alpheus_card::style::font_config;
+use alpheus_card::turn::{Ask, Turn, ask_turn};
 use alpheus_common::polkit_request::{self, Request};
+use alpheus_common::theme::mode_file::runtime_from;
+use smithay_client_toolkit::reexports::calloop::channel;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode, PostAction, RegistrationToken};
 
@@ -51,6 +54,8 @@ pub fn read_request(r: &mut impl Read) -> Option<Request> {
 struct Polkit {
     /// The loop the helper's sources go on; set once the shell is connected.
     handle: Option<LoopHandle<'static, Shell<Polkit>>>,
+    /// Held while the card is up: no other alpheus card shows meanwhile.
+    turn: Option<Turn>,
     request: Request,
     users: Vec<String>,
     chosen: usize,
@@ -214,15 +219,46 @@ pub fn run(request: Request) -> i32 {
         log("no usable identity");
         return EXIT_CANCELLED;
     };
-    let polkit = Polkit { handle: None, request, users, chosen: 0, conv: Conversation::default(), token: None, pam_error: false };
+    let polkit =
+        Polkit { handle: None, turn: None, request, users, chosen: 0, conv: Conversation::default(), token: None, pam_error: false };
     let Ok((event_loop, mut shell)) = shell::connect(polkit, NAMESPACE) else {
         return EXIT_FAILED;
     };
-    shell.driver.handle = Some(event_loop.handle());
-    shell.show();
-    let Shell { driver, field, .. } = &mut shell;
-    driver.start_session(field);
+    let handle = event_loop.handle();
+    shell.driver.handle = Some(handle.clone());
+    // Another alpheus card is up: this one waits its turn, unmapped. A turn that cannot be asked
+    // for (no runtime directory, no lock file) does not keep the card from showing.
+    match runtime_from(|k| std::env::var_os(k)).map(|dir| ask_turn(&dir)) {
+        Some(Ok(Ask::Now(turn))) => begin(&mut shell, Some(turn)),
+        Some(Ok(Ask::Later(channel))) => {
+            let inserted = handle.insert_source(channel, |event, _, shell: &mut Shell<Polkit>| match event {
+                channel::Event::Msg(turn) => begin(shell, Some(turn)),
+                // The waiter failed without a turn (after a turn, the closing is only its end).
+                channel::Event::Closed if !shell.shown() => {
+                    log("no card turn");
+                    begin(shell, None);
+                }
+                channel::Event::Closed => {}
+            });
+            if inserted.is_err() {
+                log("no card turn");
+                begin(&mut shell, None);
+            }
+        }
+        _ => {
+            log("no card turn");
+            begin(&mut shell, None);
+        }
+    }
     shell::run(event_loop, shell)
+}
+
+/// The card's turn came: show it and start talking to the helper.
+fn begin(shell: &mut Shell<Polkit>, turn: Option<Turn>) {
+    shell.driver.turn = turn;
+    shell.show();
+    let Shell { driver, field, .. } = shell;
+    driver.start_session(field);
 }
 
 #[cfg(test)]
