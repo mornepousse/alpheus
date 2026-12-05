@@ -2561,3 +2561,25 @@ and given to both decoders. The listed formats shrink to `png jpg jpeg`; WebP, B
 each be a dependency of their own, decided on a measurement.
 
 Date: 2026-12-03 · Source: spec `docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md`; tests `the_wallpaper_spawns_nothing_but_then` and `the_wallpaper_logs_fixed_words_only` (`tests/guardrails.rs`), `a_fifo_is_refused_without_blocking`, `every_png_format_decodes_to_the_same_colour` (`wallpaper/decode/tests.rs`), `peak_while_setting_one_output`, `peak_while_setting_a_progressive_jpeg`, `anonymous_at_rest_after_jpeg_sets` (`tests/memory/wallpaper.rs`)
+
+### The polkit card asks for the keyboard only once the compositor has presented it
+
+A polkit request can come while the screen is locked; the card maps at once and waits under the
+lock, since nothing in the prompt detects the lock. `ext-session-lock-v1` says the compositor gives
+input to lock surfaces only, but sway 1.12 focuses any mapped exclusive-keyboard overlay surface,
+lock or not (`desktop/layer_shell.c`: map and `arrange_layers` call `seat_set_focus_layer` without
+checking the lock). Mapped exclusive, the hidden card took the keys typed for the lock screen: the
+unlock password went to the polkit helper, and the lock got nothing, so the user could not unlock
+until the requester gave up.
+
+So the card maps with no keyboard interactivity and asks for one frame callback with its first
+buffer; when the callback comes back (the compositor has drawn the card) it sets `Exclusive` and
+commits, and sway focuses it. A locked compositor draws only lock surfaces and sends the callback
+after the unlock, so the lock keeps the keys meanwhile. Keys reaching the card before that are
+dropped, a second barrier for a compositor that would focus even a surface asking for no keyboard.
+Taking the keyboard brings a second configure at the same size; it only commits, since drawing on
+it would allocate a second buffer while the compositor still holds the first (472 KB measured when
+the same change was made to the shared card). One callback per mapping, no timer, no poll. A key
+pressed before the card's first frame is lost, and no one types for a card they cannot see yet.
+
+Date: 2026-12-05 · Source: test `the_lock_keeps_its_keys_while_a_card_waits` (`tests/polkit_prompt_headless.rs`), with the test locker `tests/common/locker.rs`, which records what its keyboard receives

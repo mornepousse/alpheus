@@ -20,7 +20,7 @@ use alpheus_common::theme::mode_file::{read_mode, runtime_from};
 use alpheus_common::theme::settings::resolve_dir;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::overlay::{Scrim, ScrimFill, keyboard_with_repeat};
-use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState};
+use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState, FrameCallbackData};
 use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction, RegistrationToken};
@@ -90,6 +90,7 @@ struct App {
     compositor: CompositorState,
     layers: LayerShell,
     handle: LoopHandle<'static, App>,
+    qh: QueueHandle<App>,
     fonts: Fonts,
     roles: Roles,
     pool: SlotPool,
@@ -100,6 +101,12 @@ struct App {
     scale: i32,
     size: (u32, u32),
     configured: bool,
+    /// The compositor has presented the card (a frame callback came back): only then does it ask
+    /// for the keyboard and take keys. Under a lock nothing is presented until the unlock.
+    presented: bool,
+    /// The buffer size on screen, once a draw has committed one; a configure at that size only
+    /// needs a commit.
+    drawn: Option<(u32, u32)>,
     request: Request,
     users: Vec<String>,
     chosen: usize,
@@ -147,8 +154,14 @@ impl App {
         surface.set_buffer_scale(self.scale);
         surface.damage_buffer(0, 0, w as i32, h as i32);
         if buffer.attach_to(surface).is_ok() {
+            // Asked with the commit that carries a buffer: the callback that hands the card the
+            // keys comes only for a frame that was drawn.
+            if !self.presented {
+                surface.frame(&self.qh, FrameCallbackData(surface.clone()));
+            }
             card.commit();
             self.buffers.push(buffer);
+            self.drawn = Some((w, h));
         }
     }
 
@@ -255,7 +268,7 @@ impl App {
     fn on_key(&mut self, event: &KeyEvent) {
         let Some(key) = key_of(event.keysym, event.utf8.as_deref()) else { return };
         self.conv.reap();
-        if self.exit.is_some() {
+        if self.exit.is_some() || !self.presented {
             return;
         }
         // No session (the helper was unreachable or failed without asking): Enter tries again.
@@ -302,7 +315,16 @@ impl CompositorHandler for App {
         }
     }
     fn transform_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: wl_output::Transform) {}
-    fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: u32) {}
+    fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, _: u32) {
+        // Drawn: now the card asks for the keyboard; sway re-arranges its layers on the commit and
+        // focuses it. sway focuses an exclusive overlay even under ext-session-lock, so asking any
+        // earlier would take the keys from the lock screen.
+        if let Some(card) = self.card.as_ref().filter(|c| c.wl_surface() == surface && !self.presented) {
+            card.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
+            card.commit();
+            self.presented = true;
+        }
+    }
     fn surface_enter(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
     fn surface_leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
 }
@@ -326,8 +348,15 @@ impl LayerShellHandler for App {
     }
 
     fn configure(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface, configure: LayerSurfaceConfigure, _: u32) {
-        if self.card.as_ref() == Some(layer) {
+        if let Some(card) = self.card.as_ref().filter(|c| *c == layer) {
             self.configured = true;
+            // Taking the keyboard brings a second configure at the same size: the buffer on screen
+            // is still right, and drawing again would allocate a second one while sway holds it.
+            let size = (self.size.0 * self.scale as u32, self.size.1 * self.scale as u32);
+            if self.drawn == Some(size) {
+                card.commit();
+                return;
+            }
             self.draw();
         } else if let Some(i) = self.scrims.iter().position(|s| s.layer == *layer) {
             let App { scrims, pool, .. } = self;
@@ -462,6 +491,7 @@ pub fn run(request: Request) -> i32 {
         compositor,
         layers,
         handle: handle.clone(),
+        qh: qh.clone(),
         fonts,
         roles: resolved.roles,
         pool,
@@ -472,6 +502,8 @@ pub fn run(request: Request) -> i32 {
         scale: 1,
         size: (0, 0),
         configured: false,
+        presented: false,
+        drawn: None,
         request,
         users,
         chosen: 0,
@@ -499,7 +531,8 @@ pub fn run(request: Request) -> i32 {
     let surface = app.compositor.create_surface(&qh);
     let card = app.layers.create_layer_surface(&qh, surface, Layer::Overlay, Some(NAMESPACE), None);
     card.set_size(app.size.0, app.size.1);
-    card.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
+    // No keyboard until the card is presented (`frame`): see decisions.md.
+    card.set_keyboard_interactivity(KeyboardInteractivity::None);
     card.commit();
     app.card = Some(card);
     app.start_session();
