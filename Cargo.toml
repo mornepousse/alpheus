@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock"]
+members = ["crates/alpheus-common", "crates/alpheus-center", "crates/alpheus-paint", "crates/alpheus-card", "crates/alpheus", "crates/alpheus-daemon", "crates/alpheus-launch", "crates/alpheus-polkit-prompt", "crates/alpheus-pinentry", "crates/alpheus-polkit", "crates/alpheus-lock", "crates/alpheus-keyring-prompt"]
 
 [workspace.package]
 version = "0.4.2"
@@ -42,6 +42,14 @@ png = { version = "0.18", default-features = false }
 # off (no rayon). Daemon only, in wallpaper/decode.rs; the reason and its costs are in
 # docs/decisions.md ("The daemon draws the wallpaper itself").
 jpeg-decoder = { version = "0.3", default-features = false }
+# gcr's sx-aes-1 secret exchange (2026-12-05), alpheus-keyring-prompt only, never in the card, the
+# polkit prompt or the pinentry: the constant-time 1536-bit Diffie-Hellman modexp (crypto-bigint),
+# SHA-256 under the hand-written HMAC/HKDF (sha2), the AES-128 block under the hand-written CBC
+# (aes, round keys zeroed on drop). Reasons and measured costs in docs/decisions.md ("The keyring
+# prompt's crypto").
+crypto-bigint = { version = "0.7", default-features = false }
+sha2 = { version = "0.10", default-features = false }
+aes = { version = "0.8", features = ["zeroize"] }
 # Dev only: writes the JPEG fixtures of the decoder's tests; never in a build of alpheus.
 jpeg-encoder = "0.6"
 

@@ -2581,3 +2581,38 @@ socket and no timer, and its waiting is the kernel's, never a poll. A turn that 
 between alpheus's own cards, not a security boundary.
 
 Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("One card on screen across alpheus", the builder's call); tests `busy_lock_is_later_then_arrives`, `abandoned_wait_releases`, `lock_file_is_private` (`alpheus-card/src/turn/tests.rs`), `two_prompts_never_show_together` (`tests/polkit_prompt_headless.rs`)
+
+### The keyring prompt's crypto: crypto-bigint, sha2 and aes; the rest by hand
+
+gcr's prompter hands the password over in its `sx-aes-1` secret exchange: Diffie-Hellman over the
+1536-bit IKE MODP group, HKDF-SHA256 to a 16-byte key, AES-128-CBC with PKCS#7 and a random IV,
+base64 fields in a GKeyFile group. `alpheus-keyring-prompt` speaks it byte for byte as gcr and oo7 do
+(`exchange.rs` cites the sources), and three crates do the parts that must not be written by hand:
+
+- `crypto-bigint` 0.7, default features off: the constant-time Montgomery `pow` on a 1536-bit
+  integer, the modexp a hand-written bignum would get wrong or leak through timing.
+- `sha2` 0.10, default features off (already in `Cargo.lock`): the SHA-256 under HMAC and HKDF.
+- `aes` 0.8 with `zeroize`: the block cipher, constant time on CPUs without AES-NI (fixsliced), its
+  round keys zeroed on drop. 0.8 shares `crypto-common` and `generic-array` with `sha2` 0.10.
+
+What is a few lines over them is written in `exchange.rs` and checked against vectors: CBC and
+PKCS#7, HMAC-SHA256 and HKDF (one block of output; RFC 5869 case 3), base64 (RFC 4648), and the
+key-file reading. `hkdf`, `hmac`, `cbc`, `base64` and `getrandom` would each be a crate for less
+than their own tests; the random bytes come from the kernel's `getrandom` through `libc`, which the
+workspace already has. The whole exchange is pinned by a reference exchange computed by an
+independent implementation (Python integers and pyca/cryptography; the script is in
+`exchange/tests.rs`) whose shared secret starts with a zero byte, and by oo7's own recorded vector.
+
+Cost, stripped release with the workspace profile: `crypto-bigint` +32 KiB, `sha2` +16 KiB, `aes`
++12 KiB (each alone in a minimal binary); the whole exchange, with its formatting, +89 KiB over a
+binary holding only a `Secret`; a clean release build of the three, +4 s. Eight crates enter
+`Cargo.lock` (`crypto-bigint`, `ctutils`, `cmov`, `cpubits`, `aes`, `cipher`, `inout`, `zeroize`),
+none of them in `alpheus-card`, `alpheus-polkit-prompt` or `alpheus-pinentry` (Global constraint;
+guardrail in the plan's Task 12). PSS with a card up is measured with the program (Task 12).
+
+Every key lives in a fixed buffer wiped with volatile writes on drop (the DH private key, the
+shared secret and its bytes, HKDF's intermediate keys, the AES key, the padded plain text); the
+public key and the ciphertext are not secrets. What stays out of reach: the temporaries inside
+crypto-bigint's `pow` and the SHA-256 state, both on the stack for microseconds.
+
+Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("Secret transport `sx-aes-1`"); tests `reference_vector`, `oo7_vector_opens`, `hkdf_matches_rfc_5869_case_3`, `base64_matches_rfc_4648`, `keys_are_wiped_on_drop` (`alpheus-keyring-prompt/src/exchange/tests.rs`)
