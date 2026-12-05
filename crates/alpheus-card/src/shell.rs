@@ -47,37 +47,18 @@ use crate::style::{ROW_HEIGHT, font_config};
 /// What `run` returns when the loop itself fails.
 pub const EXIT_FAILED: i32 = 2;
 
-/// What sits under the notice, as a driver says it.
+/// What sits under the notice, without the field it borrows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BodyKind {
     Field,
     Confirm,
 }
 
-/// A card's text, owned by the driver's answer; `view` lends it with the field's notice and row.
-pub struct OwnedView {
-    pub title: String,
-    pub message: String,
-    pub users: Vec<String>,
-    pub chosen: usize,
-    pub kind: BodyKind,
-    pub keys: String,
-}
-
-impl OwnedView {
-    pub fn view<'a>(&'a self, field: &'a Field) -> View<'a> {
-        View {
-            title: &self.title,
-            message: &self.message,
-            users: &self.users,
-            chosen: self.chosen,
-            notice: field.notice_ref(),
-            body: match self.kind {
-                BodyKind::Field => Body::Field(field.view()),
-                BodyKind::Confirm => Body::Confirm,
-            },
-            keys: &self.keys,
-        }
+/// The kind of card a view is: the body without what it borrows.
+pub fn kind_of(body: &Body) -> BodyKind {
+    match body {
+        Body::Field(_) => BodyKind::Field,
+        Body::Confirm => BodyKind::Confirm,
     }
 }
 
@@ -92,8 +73,8 @@ pub enum Next {
 
 /// The program behind a card: what it shows and what its keys do.
 pub trait Driver: 'static {
-    /// What the card shows now; called on every redraw.
-    fn view(&self, field: &Field) -> OwnedView;
+    /// What the card shows now, lent from the driver and the field; called on every redraw.
+    fn view<'a>(&'a self, field: &'a Field) -> View<'a>;
     /// A key's meaning, already decoded by the field; returns what the shell does next. A
     /// compositor closing the card comes as `Action::Cancel`.
     fn action(&mut self, action: Action, field: &mut Field) -> Next;
@@ -178,7 +159,8 @@ impl<D: Driver> Shell<D> {
                 Scrim::with(&self.compositor, &self.layers, self.viewporter.as_ref(), output, &self.qh, self.namespace, ScrimFill::Dim);
             self.scrims.extend(scrim);
         }
-        self.size = self.card_size();
+        let rows = self.rows().len();
+        self.size = draw::card_size(&mut self.fonts, rows, self.scale);
         let surface = self.compositor.create_surface(&self.qh);
         let card = self.layers.create_layer_surface(&self.qh, surface, Layer::Overlay, Some(self.namespace), None);
         card.set_size(self.size.0, self.size.1);
@@ -196,9 +178,10 @@ impl<D: Driver> Shell<D> {
     }
 
     /// Paints the card again from the driver's view; a card that needs another size asks for it and
-    /// paints on the compositor's answer.
+    /// paints on the compositor's answer. The rows are built once for both.
     pub fn redraw(&mut self) {
-        let size = self.card_size();
+        let rows = self.rows();
+        let size = draw::card_size(&mut self.fonts, rows.len(), self.scale);
         if size != self.size {
             self.size = size;
             if let Some(card) = &self.card {
@@ -206,7 +189,7 @@ impl<D: Driver> Shell<D> {
                 card.commit();
             }
         } else {
-            self.draw();
+            self.draw(&rows);
         }
     }
 
@@ -229,21 +212,14 @@ impl<D: Driver> Shell<D> {
         }
     }
 
-    fn view_rows(&self) -> Vec<Vec<card::Span>> {
-        let owned = self.driver.view(&self.field);
-        card::rows(&owned.view(&self.field), COLUMNS)
+    fn rows(&self) -> Vec<Vec<card::Span>> {
+        card::rows(&self.driver.view(&self.field), COLUMNS)
     }
 
-    fn card_size(&mut self) -> (u32, u32) {
-        let rows = self.view_rows().len();
-        draw::card_size(&mut self.fonts, rows, self.scale)
-    }
-
-    fn draw(&mut self) {
+    fn draw(&mut self, rows: &[Vec<card::Span>]) {
         if !self.configured {
             return;
         }
-        let rows = self.view_rows();
         let (w, h) = (self.size.0 * self.scale as u32, self.size.1 * self.scale as u32);
         // Buffers the compositor has let go of are dropped; the one on screen is still held.
         self.buffers.retain(|b| b.slot().has_active_buffers());
@@ -252,7 +228,7 @@ impl<D: Driver> Shell<D> {
             log("no shared buffer");
             return;
         };
-        draw::paint(&mut self.fonts, &self.roles, &rows, px, w, h, self.scale);
+        draw::paint(&mut self.fonts, &self.roles, rows, px, w, h, self.scale);
         let surface = card.wl_surface();
         surface.set_buffer_scale(self.scale);
         surface.damage_buffer(0, 0, w as i32, h as i32);
@@ -279,8 +255,11 @@ impl<D: Driver> Shell<D> {
         if let Some(next) = self.driver.key(&key, &mut self.field) {
             return self.apply(next);
         }
-        let owned = self.driver.view(&self.field);
-        let action = action_of(owned.kind, key, &mut self.field, owned.users.len());
+        let (kind, users) = {
+            let view = self.driver.view(&self.field);
+            (kind_of(&view.body), view.users.len())
+        };
+        let action = action_of(kind, key, &mut self.field, users);
         let next = self.driver.action(action, &mut self.field);
         self.apply(next);
     }
@@ -324,7 +303,8 @@ impl<D: Driver> LayerShellHandler for Shell<D> {
     fn configure(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface, configure: LayerSurfaceConfigure, _: u32) {
         if self.card.as_ref() == Some(layer) {
             self.configured = true;
-            self.draw();
+            let rows = self.rows();
+            self.draw(&rows);
         } else if let Some(i) = self.scrims.iter().position(|s| s.layer == *layer) {
             let Shell { scrims, pool, .. } = self;
             if scrims[i].show(pool, configure.new_size).is_err() {

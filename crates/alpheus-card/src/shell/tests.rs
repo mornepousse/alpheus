@@ -51,27 +51,37 @@ fn a_field_card_hands_keys_to_the_field() {
     assert_eq!(action_of(BodyKind::Field, Key::Enter, &mut f, 1), Action::Submit);
 }
 
-fn owned(kind: BodyKind) -> OwnedView {
-    OwnedView {
-        title: "Title".into(),
-        message: "Message".into(),
-        users: vec!["one".into(), "two".into()],
-        chosen: 1,
-        kind,
-        keys: "Keys".into(),
+/// A driver whose view lends its own text: nothing is copied to draw a card.
+struct Lender {
+    message: String,
+    users: Vec<String>,
+    confirm: bool,
+}
+
+impl Driver for Lender {
+    fn view<'a>(&'a self, field: &'a Field) -> View<'a> {
+        View {
+            title: "Title",
+            message: &self.message,
+            users: &self.users,
+            chosen: 1,
+            notice: field.notice_ref(),
+            body: if self.confirm { Body::Confirm } else { Body::Field(field.view()) },
+            keys: "Keys",
+        }
+    }
+    fn action(&mut self, _: Action, _: &mut Field) -> Next {
+        Next::Stay
     }
 }
 
 #[test]
-fn owned_view_lends_its_text_and_the_field() {
-    let mut f = Field::new();
-    f.notice(crate::field::Notice::Info("note".into()));
-    let o = owned(BodyKind::Field);
-    let v = o.view(&f);
-    assert_eq!((v.title, v.message, v.keys, v.chosen), ("Title", "Message", "Keys", 1));
-    assert_eq!(v.users, ["one", "two"]);
-    assert!(v.notice.is_some(), "the field's notice");
-    assert!(matches!(v.body, Body::Field(_)));
-    let c = owned(BodyKind::Confirm);
-    assert!(matches!(c.view(&f).body, Body::Confirm));
+fn kind_of_reads_the_body_a_driver_lends() {
+    let f = Field::new();
+    let mut d = Lender { message: "Message".into(), users: vec!["one".into(), "two".into()], confirm: false };
+    let v = d.view(&f);
+    assert_eq!((v.message, v.users.len()), ("Message", 2));
+    assert_eq!(kind_of(&v.body), BodyKind::Field);
+    d.confirm = true;
+    assert_eq!(kind_of(&d.view(&f).body), BodyKind::Confirm);
 }

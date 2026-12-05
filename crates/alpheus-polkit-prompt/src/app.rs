@@ -15,9 +15,9 @@
 
 use std::io::Read;
 
-use alpheus_card::card::{FAILED, UNAVAILABLE};
+use alpheus_card::card::{Body, FAILED, UNAVAILABLE, View};
 use alpheus_card::field::{Action, Echo, Field, Key, Notice};
-use alpheus_card::shell::{self, BodyKind, Driver, Next, OwnedView, Shell};
+use alpheus_card::shell::{self, Driver, Next, Shell};
 pub use alpheus_card::style::font_config;
 use alpheus_card::turn::{Ask, Turn, ask_turn};
 use alpheus_common::polkit_request::{self, Request};
@@ -154,14 +154,15 @@ impl Polkit {
 }
 
 impl Driver for Polkit {
-    fn view(&self, _: &Field) -> OwnedView {
-        OwnedView {
-            title: labels::TITLE.to_string(),
-            message: self.request.message.clone(),
-            users: self.users.clone(),
+    fn view<'a>(&'a self, field: &'a Field) -> View<'a> {
+        View {
+            title: labels::TITLE,
+            message: &self.request.message,
+            users: &self.users,
             chosen: self.chosen,
-            kind: BodyKind::Field,
-            keys: labels::keys(self.users.len()).to_string(),
+            notice: field.notice_ref(),
+            body: Body::Field(field.view()),
+            keys: labels::keys(self.users.len()),
         }
     }
 
