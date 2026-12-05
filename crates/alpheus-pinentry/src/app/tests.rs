@@ -140,3 +140,16 @@ fn held_lines_stay_bounded_while_nothing_is_served() {
     // What was kept is served in order once the card is answered.
     assert_eq!(got_line(lines.next_line()), "NOP");
 }
+
+#[test]
+fn a_card_closed_after_its_answer_is_hidden() {
+    // The compositor closing the card comes as Cancel; with nothing asked the card must still go,
+    // with its turn, or a retry would draw on a surface the compositor has dropped.
+    let mut pinentry = Pinentry::new();
+    pinentry.may_show = true;
+    let mut field = Field::new();
+    assert_eq!(pinentry.action(Action::Cancel, &mut field), Next::Hide);
+    assert!(!pinentry.may_show, "the turn went with the card");
+    // Other keys between cards still do nothing.
+    assert_eq!(pinentry.action(Action::Redraw, &mut field), Next::Stay);
+}

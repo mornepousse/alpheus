@@ -388,7 +388,14 @@ impl Driver for Pinentry {
     }
 
     fn action(&mut self, action: Action, field: &mut Field) -> Next {
-        let Some(ask) = self.asking else { return Next::Stay };
+        let Some(ask) = self.asking else {
+            // Nothing asked: only the compositor closing the answered card means anything.
+            if action == Action::Cancel {
+                self.unmap();
+                return Next::Hide;
+            }
+            return Next::Stay;
+        };
         let next = match (ask, action) {
             (_, Action::None | Action::NextUser) => Next::Stay,
             (_, Action::Redraw) => Next::Redraw,
