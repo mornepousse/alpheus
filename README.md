@@ -149,6 +149,8 @@ opacity = 0.8           # ghost only
 
 Every key, its default and its bounds: [`docs/configuration.md`](docs/configuration.md).
 
+Recipes by use case are on the [wiki](https://github.com/mornepousse/alpheus/wiki); `docs/configuration.md` stays the reference.
+
 ### Bar styles
 
 The bar has 23 styles, from the plain line of `flat` (the default) to floating bands and bars cut in
