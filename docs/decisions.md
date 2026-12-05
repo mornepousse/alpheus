@@ -2612,7 +2612,10 @@ guardrail in the plan's Task 12). PSS with a card up is measured with the progra
 
 Every key lives in a fixed buffer wiped with volatile writes on drop (the DH private key, the
 shared secret and its bytes, HKDF's intermediate keys, the AES key, the padded plain text); the
-public key and the ciphertext are not secrets. What stays out of reach: the temporaries inside
-crypto-bigint's `pow` and the SHA-256 state, both on the stack for microseconds.
+public key and the ciphertext are not secrets. The private key, the shared secret's bytes and the
+AES key are also `mlock`ed best effort, each on pages of its own (an `munlock` is per page and not
+counted: a neighbour on the same page would unlock it), as the card's `Secret` is. What stays out
+of reach: the temporaries inside crypto-bigint's `pow` and the SHA-256 state, both on the stack for
+microseconds.
 
-Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("Secret transport `sx-aes-1`"); tests `reference_vector`, `oo7_vector_opens`, `hkdf_matches_rfc_5869_case_3`, `base64_matches_rfc_4648`, `keys_are_wiped_on_drop` (`alpheus-keyring-prompt/src/exchange/tests.rs`)
+Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("Secret transport `sx-aes-1`"); tests `reference_vector`, `oo7_vector_opens`, `hkdf_matches_rfc_5869_case_3`, `base64_matches_rfc_4648`, `keys_are_wiped_on_drop`, `the_keys_are_locked_in_memory` (`alpheus-keyring-prompt/src/exchange/tests.rs`)

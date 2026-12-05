@@ -234,6 +234,45 @@ fn the_keys_are_held_in_wiped_buffers() {
     let _key: &Wiped<KEY> = prompter.key.as_deref().unwrap();
 }
 
+/// The `Locked:` figure of the mapping of `/proc/self/smaps` that holds `addr`, in kB: this test
+/// process's own map, nothing else's.
+fn locked_kb(addr: usize) -> u64 {
+    let smaps = std::fs::read_to_string("/proc/self/smaps").unwrap();
+    let mut inside = false;
+    for line in smaps.lines() {
+        let range = line.split_whitespace().next().and_then(|r| r.split_once('-'));
+        if let Some((Ok(start), Ok(end))) = range.map(|(a, b)| (usize::from_str_radix(a, 16), usize::from_str_radix(b, 16))) {
+            inside = (start..end).contains(&addr);
+        } else if inside && let Some(kb) = line.strip_prefix("Locked:") {
+            return kb.trim().trim_end_matches("kB").trim().parse().unwrap();
+        }
+    }
+    panic!("no mapping holds the address");
+}
+
+/// Whether `mlock` can succeed here at all: a zero `RLIMIT_MEMLOCK` (some CI sandboxes) refuses
+/// every lock, and the lock is best effort.
+fn can_lock() -> bool {
+    let mut limit = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+    // SAFETY: `limit` is a valid, writable rlimit.
+    unsafe { libc::getrlimit(libc::RLIMIT_MEMLOCK, &mut limit) == 0 && limit.rlim_cur >= 64 * 1024 }
+}
+
+#[test]
+fn the_keys_are_locked_in_memory() {
+    if !can_lock() {
+        return;
+    }
+    let mut prompter = Exchange::new();
+    assert!(prompter.receive(&Exchange::new().begin()));
+    let private: &Locked<LEN> = &prompter.private;
+    let key: &Locked<KEY> = prompter.key.as_ref().unwrap();
+    let shared: Locked<LEN> = shared_secret(&U1536::from_u8(2), private);
+    for addr in [private.0.as_ptr() as usize, key.0.as_ptr() as usize, shared.0.as_ptr() as usize] {
+        assert!(locked_kb(addr) > 0, "an mlocked page");
+    }
+}
+
 #[test]
 fn the_public_key_is_minimal_big_endian() {
     // Private key 1: the public key is the generator, 2, one byte as gcry_mpi_aprint writes it.

@@ -75,12 +75,54 @@ impl<const N: usize> Drop for Wiped<N> {
     }
 }
 
+/// A `Wiped` buffer on whole pages of its own, `mlock`ed best effort so it stays out of swap, as
+/// `alpheus_card::secret::Secret` is: the private key, the shared secret and the AES key. The page
+/// alignment keeps the lock its own: `munlock` is per page, not counted, so a neighbour sharing the
+/// page would unlock it when dropped.
+struct Locked<const N: usize> {
+    buf: Box<Page<N>>,
+}
+
+#[repr(align(4096))]
+struct Page<const N: usize>(Wiped<N>);
+
+impl<const N: usize> Locked<N> {
+    fn new() -> Locked<N> {
+        let buf = Box::new(Page(Wiped([0u8; N])));
+        // SAFETY: the pointer and length describe the box's own, live buffer.
+        unsafe { libc::mlock(buf.0.0.as_ptr().cast(), N) };
+        Locked { buf }
+    }
+}
+
+impl<const N: usize> std::ops::Deref for Locked<N> {
+    type Target = Wiped<N>;
+    fn deref(&self) -> &Wiped<N> {
+        &self.buf.0
+    }
+}
+
+impl<const N: usize> std::ops::DerefMut for Locked<N> {
+    fn deref_mut(&mut self) -> &mut Wiped<N> {
+        &mut self.buf.0
+    }
+}
+
+impl<const N: usize> Drop for Locked<N> {
+    fn drop(&mut self) {
+        // Wiped before the unlock; the buffer's own drop wipes once more.
+        wipe_bytes(&mut self.buf.0.0);
+        // SAFETY: the same live buffer `new` locked; munlock on an unlocked range is harmless.
+        unsafe { libc::munlock(self.buf.0.0.as_ptr().cast(), N) };
+    }
+}
+
 /// One side of an exchange: a fresh key pair per prompt, the AES key once the peer's key arrived.
 pub struct Exchange {
-    private: Box<Wiped<LEN>>,
+    private: Locked<LEN>,
     /// The public key, minimal big-endian: not a secret.
     public: Vec<u8>,
-    key: Option<Box<Wiped<KEY>>>,
+    key: Option<Locked<KEY>>,
     /// The IV of the reference vector; random otherwise.
     #[cfg(test)]
     iv: Option<[u8; IV]>,
@@ -95,7 +137,7 @@ impl Default for Exchange {
 impl Exchange {
     /// A fresh key pair.
     pub fn new() -> Exchange {
-        let mut private = Box::new(Wiped([0u8; LEN]));
+        let mut private = Locked::new();
         loop {
             random(&mut private.0);
             // 1535 bits, as egg_dh_gen_pair clears the bits above the prime's length minus one.
@@ -107,7 +149,7 @@ impl Exchange {
         Exchange::with_private(private)
     }
 
-    fn with_private(private: Box<Wiped<LEN>>) -> Exchange {
+    fn with_private(private: Locked<LEN>) -> Exchange {
         let public = modpow(&U1536::from_u8(2), &private.0).to_be_bytes();
         let bytes = public.as_ref();
         let first = bytes.iter().position(|&b| b != 0).unwrap_or(bytes.len());
@@ -139,12 +181,9 @@ impl Exchange {
         let Some(mut peer) = fields.public.and_then(unb64).and_then(|b| element(&b)) else {
             return false;
         };
-        let mut shared = modpow(&peer, &self.private.0);
-        let mut bytes = shared.to_be_bytes();
-        let mut key = Box::new(Wiped([0u8; KEY]));
-        hkdf_sha256(bytes.as_ref(), &mut key);
-        wipe_bytes(bytes.as_mut());
-        wipe_uint(&mut shared);
+        let shared = shared_secret(&peer, &self.private);
+        let mut key = Locked::new();
+        hkdf_sha256(&shared.0, &mut key);
         wipe_uint(&mut peer);
         self.key = Some(key);
         true
@@ -225,7 +264,9 @@ impl Exchange {
     /// The exchange of the reference vector: a fixed private key and IV.
     #[cfg(test)]
     fn fixed(private: &[u8; LEN], iv: [u8; IV]) -> Exchange {
-        let mut exchange = Exchange::with_private(Box::new(Wiped(*private)));
+        let mut locked = Locked::new();
+        locked.0.copy_from_slice(private);
+        let mut exchange = Exchange::with_private(locked);
         exchange.iv = Some(iv);
         exchange
     }
@@ -234,9 +275,24 @@ impl Exchange {
     #[cfg(test)]
     fn with_key(key: [u8; KEY]) -> Exchange {
         let mut exchange = Exchange::new();
-        exchange.key = Some(Box::new(Wiped(key)));
+        let mut locked = Locked::new();
+        locked.0 = key;
+        exchange.key = Some(locked);
         exchange
     }
+}
+
+/// `peer ^ private mod p`, left padded to the prime's length, written limb by limb into a locked
+/// buffer: no unlocked byte copy of the shared secret is made; the integer itself is wiped.
+fn shared_secret(peer: &U1536, private: &Wiped<LEN>) -> Locked<LEN> {
+    let mut shared = modpow(peer, &private.0);
+    let mut out = Locked::new();
+    let size = size_of::<crypto_bigint::Word>();
+    for (i, word) in shared.as_words().iter().enumerate() {
+        out.0[LEN - size * (i + 1)..LEN - size * i].copy_from_slice(&word.to_be_bytes());
+    }
+    wipe_uint(&mut shared);
+    out
 }
 
 /// `base ^ exponent mod p`, constant time in the exponent; the temporaries are wiped.
