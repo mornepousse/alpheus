@@ -1,7 +1,8 @@
 # Power menu and hooks
 
-The bar's power button (⏻) opens a menu with Lock, Log out, Reboot and Power off. You can add rows of
-your own after them, and run a command when something changes in the shell.
+The bar's power button (⏻) opens a menu with Lock, Reboot and Power off, and Log out once
+`[quick] logout` is set. You can add rows of your own after them, and run a command when something
+changes in the shell.
 
 ## Rows of your own
 
@@ -34,8 +35,8 @@ You can add at most 8 rows. They follow the fixed ones, in file order; `builtins
 
 alpheus never handles sleep or the screens' power: a `run` holding `suspend`, `hibernate`,
 `hybrid-sleep`, `dpms`, `power-off-monitors` or `wlopm` anywhere in an argument (and any argument
-containing `dpm`, a path included) makes the whole `bar.toml` invalid. Keep Sway's `output … power
-off` out of the menu yourself.
+containing `dpm`, a path included) makes the whole `bar.toml` invalid. Keep Sway's
+`output … power off` out of the menu yourself.
 
 ## Hooks
 
@@ -51,8 +52,9 @@ A hook is a command run once, detached, when an event happens. Its data arrives 
 variables, never as arguments, so a hook that reads them goes through `sh -c` and quotes them. Here
 `dnd` fires when do not disturb turns on or off (`ALPHEUS_DND` is `on` or `off`) and `theme_mode` when
 the mode in effect changes (`ALPHEUS_MODE` is `dark` or `light`). There are thirteen events, a
-hook fires on a change and not for the state at start, and some need a module in `modules`: `dnd`
-needs `notifications`, which is in the default list. The variables of each event are in the
+hook fires on a change and not for the state at start (except `started`, which fires once when the
+daemon is up), and some need a module in `modules`: `dnd` needs `notifications`, which is in the
+default list. The variables of each event are in the
 [event hooks](https://github.com/mornepousse/alpheus/blob/main/docs/features/hooks.md) page.
 
 ## Applying it

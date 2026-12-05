@@ -2,10 +2,8 @@
 
 Several clicks in the bar and the quick panel launch a program. Each one has a setting, so you can
 put your own terminal, mixer or network tool in its place. Programs are given as a list, one item
-per argument:
-
-- A command is an argument list run as written. There is no shell: no `~`, no `$VAR`, no pipes.
-  When you want a shell, say so: `["sh", "-c", "your command | here"]`.
+per argument. A command is an argument list run as written. There is no shell: no `~`, no `$VAR`,
+no pipes. When you want a shell, say so: `["sh", "-c", "your command | here"]`.
 
 ## Open the control center in your terminal
 

@@ -64,7 +64,7 @@ all (`flat` by default); each is described in
 ## Applying it
 
 Nothing to restart: `theme.toml` is watched and the bar and the other surfaces change when you
-save. The Theme tab of the control center edits the same keys. One exception: if the configuration
+save. The Theme tab of the control center edits the same keys, except `opacity`. One exception: if the configuration
 folder is itself a symlink (home-manager), replacing the link is not seen until the bar restarts.
 
 ## If it does not work
