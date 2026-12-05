@@ -99,8 +99,6 @@ pub enum Unavailable {
     MissingGlobal,
 }
 
-/// What a key means to the card: Return and keypad Enter, Escape, Tab (and Shift-Tab), BackSpace,
-/// else the first character it typed.
 /// Zeroes our copy of what a key typed once it is read. sctk built it and keeps its own copy until
 /// the next key (decisions.md, "The typed text passes through sctk"): this wipes ours only.
 fn wipe_text(text: &mut Option<String>) {
@@ -110,6 +108,8 @@ fn wipe_text(text: &mut Option<String>) {
     }
 }
 
+/// What a key means to the card: Return and keypad Enter, Escape, Tab (and Shift-Tab), BackSpace,
+/// else the first character it typed.
 pub fn key_of(sym: Keysym, utf8: Option<&str>) -> Option<Key> {
     match sym {
         Keysym::Return | Keysym::KP_Enter => Some(Key::Enter),
