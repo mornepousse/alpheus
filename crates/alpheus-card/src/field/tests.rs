@@ -190,3 +190,14 @@ fn reset_forgets_both_entries() {
     assert!(f.stage() == Stage::Single);
     assert!(f.secret().is_empty());
 }
+
+#[test]
+fn a_plain_ask_after_a_new_password_wipes_the_first_entry() {
+    let mut f = Field::new();
+    f.ask_new("New password: ".into(), "Repeat: ".into());
+    type_str(&mut f, "abc");
+    assert_eq!(f.key(Key::Enter, 1), Action::Redraw);
+    assert!(f.first.as_ref().is_some_and(|s| s.bytes() == b"abc"), "parked while the repeat is typed");
+    f.ask("Password: ".into(), Echo::Hidden);
+    assert!(f.first.as_ref().is_none_or(|s| s.bytes().is_empty()), "nothing parked once a plain answer is asked");
+}

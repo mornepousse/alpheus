@@ -91,8 +91,10 @@ impl Field {
         }
     }
 
-    /// The helper asked a question: show `prompt` and accept Enter.
+    /// The helper asked a question: show `prompt` and accept Enter. A new password's parked first
+    /// entry, if any, is wiped.
     pub fn ask(&mut self, prompt: String, echo: Echo) {
+        self.wipe_first();
         self.prompt = prompt;
         self.echo = echo;
         self.asked = true;
