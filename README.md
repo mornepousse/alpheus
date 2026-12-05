@@ -86,6 +86,7 @@ terminal program the daemon runs in its own managed terminal window).
 - [**The wallpaper**](docs/features/wallpaper.md): drawn by the daemon on every output (off unless `[wallpaper] dir` is set), picked by name, no setter to run.
 - [**Event hooks**](docs/features/hooks.md): a command of your own when something changes.
 - [**The polkit agent**](docs/features/polkit.md): a resident of under 1.2 MB and a card drawn in the theme, off until you enable its unit.
+- [**The keyring prompt and the pinentry**](docs/features/keyring-prompt.md): the password and PIN cards of gnome-keyring and gpg-agent, drawn in the theme, started per prompt, nothing resident.
 - [Clipboard history](docs/features/clipboard.md) (off unless enabled) and a [quick notepad](docs/features/notes.md).
 
 Every key of every configuration file is in [`docs/configuration.md`](docs/configuration.md); the command
@@ -128,6 +129,22 @@ An old agent that your compositor's autostart launches is removed from that auto
 Without it the resident never starts, or it exits 3 ("not here") and is not restarted.
 
 [The feature page](docs/features/polkit.md) has the rest.
+
+## The keyring prompt and the pinentry
+
+`alpheus-keyring-prompt` answers gcr's prompter interface on the session bus, so gnome-keyring,
+oo7 and any gcr client ask for a password on an alpheus card; `alpheus-pinentry` is a pinentry for
+gpg-agent. Both draw the polkit card, are started per prompt (the bus starts the first, gpg-agent
+the second), and leave nothing resident: the keyring prompt exits 5 seconds after its last prompt.
+They replace `gcr-prompter` and `pinentry-gnome3`, which means taking gcr's two prompter service
+files away so the bus starts alpheus's, and setting `pinentry-program` in `gpg-agent.conf`:
+
+```
+pinentry-program /path/to/alpheus-pinentry
+```
+
+[`docs/install.md`](docs/install.md#the-keyring-prompt-and-the-pinentry) has the steps and
+[the feature page](docs/features/keyring-prompt.md) the rest, with its cost.
 
 ## Configure
 

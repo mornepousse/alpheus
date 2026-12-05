@@ -279,3 +279,31 @@ The first log lines name the detected compositor (`compositor: Sway ($SWAYSOCK)`
 and warn about any invalid configuration file.
 
 The polkit authentication agent (`alpheus-polkit`, off until its unit is enabled) is described in [features/polkit.md](features/polkit.md).
+
+## The keyring prompt and the pinentry
+
+Optional. `alpheus-keyring-prompt` and `alpheus-pinentry` replace gcr's `gcr-prompter` and
+`pinentry-gnome3` ([features/keyring-prompt.md](features/keyring-prompt.md)). They are built with
+the workspace; the release `.deb`, `.rpm` and tarball do not carry them yet.
+
+1. **Install the two D-Bus service files** where your session bus finds them
+   (`/usr/share/dbus-1/services/` or `~/.local/share/dbus-1/services/`):
+   `org.gnome.keyring.SystemPrompter.service` and `org.gnome.keyring.PrivatePrompter.service`, from
+   `crates/alpheus-keyring-prompt/*.service.in` with `@bindir@` replaced by the directory of
+   `alpheus-keyring-prompt`. The Nix package installs them.
+2. **Remove gcr's two prompter service files.** gcr 3 installs files for the same two names; with
+   two activation files for one name the bus starts either. They are
+   `org.gnome.keyring.SystemPrompter.service` and `org.gnome.keyring.PrivatePrompter.service` of
+   gcr's package (the rest of gcr and `gcr-prompter` can stay; nothing else uses the files).
+3. **Set the pinentry** in `~/.gnupg/gpg-agent.conf` and restart the agent
+   (`gpgconf --kill gpg-agent`):
+
+   ```
+   pinentry-program /path/to/alpheus-pinentry
+   ```
+
+The bus starts the keyring prompt with its own activation environment, which needs
+`WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR`: have the compositor's startup run
+`dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_RUNTIME_DIR` before anything
+asks for a password. Without them the prompt finds no compositor and answers "no". gpg-agent hands
+its own environment to the pinentry, so a stale `WAYLAND_DISPLAY` there cancels at once.

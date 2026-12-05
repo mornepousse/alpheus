@@ -2641,3 +2641,65 @@ of reach: the temporaries inside crypto-bigint's `pow` and the SHA-256 state, bo
 microseconds.
 
 Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("Secret transport `sx-aes-1`"); tests `reference_vector`, `oo7_vector_opens`, `hkdf_matches_rfc_5869_case_3`, `base64_matches_rfc_4648`, `keys_are_wiped_on_drop`, `the_keys_are_locked_in_memory` (`alpheus-keyring-prompt/src/exchange/tests.rs`)
+
+### The keyring prompt and the pinentry: two binaries over one card library, no application name, no checkbox, a 5-minute limit
+
+The owner's aim was no GNOME left in the session: after the polkit agent, gcr's `gcr-prompter`
+(the dialog gnome-keyring opens to unlock a collection) and `pinentry-gnome3` (gpg-agent's PIN
+dialog, which links gcr) are the next pieces on screen. Replacing gnome-keyring itself is a later
+design; this one replaces the two dialogs.
+
+- **Approach A: a shared card library and two small binaries.** `alpheus-card` takes the card, field,
+  `Secret`, drawing and layer-shell loop out of `alpheus-polkit-prompt`; the polkit prompt, the
+  keyring prompt and the pinentry each depend on it and pay only for what they use. One binary with
+  three modes would carry D-Bus and crypto in the polkit prompt for nothing; living inside the
+  polkit resident would turn a few-times-a-day service into a permanent cost (and the prompter
+  belongs on the session bus, the resident on the system bus).
+- **No application name on the card.** gnome-keyring is the caller, not the application, and gcr
+  passes nothing reliable about it; an invented name would be worse than none. gpg's own
+  description is shown as gpg sends it.
+- **No "unlock automatically" checkbox.** `choice-label` is never shown and `choice-chosen` is
+  answered false: with autologin it cannot work, and the cache it stands for is a non-goal. In the
+  same way the pinentry never reads or writes a passphrase cache, so `S PASSWORD_FROM_CACHE` is never
+  sent, and it has no `SETNOTOK` key: the value is stored, a CONFIRM offers `Enter` and `Esc`, and
+  gpg-agent treats a cancel as a refusal (a third button can come if a flow needs "Not confirmed").
+- **A request lives at most 5 minutes from its arrival**, locked screen or not: one rule, not two,
+  so an unattended card is cancelled too (gcr: the reply is "no"; pinentry: the timeout error, or a
+  shorter `SETTIMEOUT`). One deadline per request, no periodic timer. Release builds cannot shorten
+  it; the test override exists only under `debug_assertions`.
+- **No lock detection.** Nothing asks whether the screen is locked: no module, no poll, no IPC with
+  `alpheus-lock` (logind's `LockedHint` is unreliable, see its entry). The card maps at once without
+  keyboard and takes it on its first frame ("The card asks for the keyboard only once the compositor
+  has presented it"); sway 1.12 focuses exclusive overlays even under `ext-session-lock-v1`, which
+  is why the keys are gated this way. The residual case: a card fully covered by another opaque
+  overlay never gets a frame, so it stays keyless until its deadline (the polkit prompt: until the
+  caller cancels). Not a regression, and not worth a lock detector.
+- **One card on screen across alpheus**: see "One card on screen: a shared lock under the runtime
+  directory"; the wait counts inside the 5 minutes.
+- **After an answer the card stays mapped at most 3 seconds, `Esc` hides it at once.** A wrong
+  password makes the caller ask again within that time and the same card is updated, without a
+  remap; a card that stayed would hold the keyboard with nothing to answer (the lot-2 review found
+  exactly that). Cost: a retry slower than 3 seconds (a slow card reader) maps the card again.
+  Cancel and the deadline hide at once; only a positive answer keeps the grace.
+- **Errors follow gcr's prompter, not its documentation.** Read in gcr's source, the prompter never
+  sends `org.gnome.keyring.Prompter.InProgress` (its client raises it on its own timeout); it
+  answers `org.freedesktop.DBus.Error.Failed` for a second `BeginPrompting`, a `PerformPrompt` from a
+  caller that is not active or while its card already asks, and `.InvalidArgs` for an unreadable
+  exchange or an unknown prompt type. Tests pin the names.
+- **`PromptReady` replies are not awaited.** gcr ends a prompt when its `PromptReady` call gets an
+  error and refuses `PerformPrompt` until the reply arrives; the keyring prompt waits on nothing. A
+  prompt ends by `StopPrompting`, the caller leaving the bus or the deadline while a card asks. Cost:
+  a client whose callback object vanished while its connection stays holds the prompter until its own
+  `StopPrompting`.
+- **Also `org.gnome.keyring.PrivatePrompter`.** gcr 3 ships an activation file for it too; removing
+  gcr removes both, so a second service file points at the same binary, which serves both names
+  through one queue (gcr runs the private one in a multiple mode; serialising is consistent with one
+  card on screen).
+- **The pinentry fails fast.** With no Wayland display it cancels at once and keeps serving; there is
+  no curses fallback.
+
+Not kept unless better: the comparison against `gcr-prompter` and `pinentry-gnome3` is the design's
+acceptance (spec, "Cost and acceptance"), measured on the X230t. At the time of writing it has not
+run; P16 figures are in [measurements](measurements.md#the-keyring-prompt-and-the-pinentry).
+
+Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md`; tests `five_minute_limit`, `idle_exit`, `an_answered_card_hides_after_its_grace_then_shows_for_a_retry`, `escape_hides_an_answered_card` (`tests/keyring_prompt_headless.rs`), `errors_are_the_ones_gcr_sends` (`alpheus-keyring-prompt/tests/private_bus.rs`), `no_cache_status` (`tests/guardrails_keyring.rs`), `no_display_cancels_at_once` (`alpheus-pinentry/tests/no_display.rs`)

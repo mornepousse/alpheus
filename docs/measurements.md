@@ -421,6 +421,41 @@ never a boot's drift. Mutations: an idle thread in the resident's `main` fails
 it on the context switches (18 against 8); a leaked 512-byte box per `BeginAuthentication` fails the
 200-request test (336 KB after, 108 KB of growth against 64 KB).
 
+### The keyring prompt and the pinentry
+
+`alpheus-keyring-prompt` and `alpheus-pinentry` (neither resident) are measured by
+`crates/alpheus-daemon/tests/keyring_memory.rs` and `pinentry_memory.rs`, release only, on the
+isolated headless sway. The keyring prompt runs against a private `dbus-daemon` with a fake gcr
+client, the pinentry against a fake gpg-agent on pipes; no real keyring, gpg-agent, card or session
+is touched. Each program runs in its own user namespace (`harden` makes its `smaps_rollup`
+unreadable to the test otherwise).
+
+```sh
+nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test pinentry_memory --test keyring_memory -- --include-ignored --test-threads=1
+```
+
+Method: as the polkit prompt's, `Pss:` and `VmHWM:` sampled every 10 ms for 2 s with the card up. The
+keyring prompt is then sent `StopPrompting`: its CPU ticks and context switches must not move over
+the idle window and the process must exit by itself within the idle delay (5 s).
+
+2026-12-05, P16, release (binaries, stripped by the workspace profile: pinentry 3,482,552 B,
+keyring prompt 3,933,672 B, polkit prompt 3,519,416 B):
+
+| Measure | Runs | Bound |
+|---|---|---|
+| Pinentry, highest PSS with the card up | 5,406 KB, three runs the same (5,403 KB after the lot-2 fixes) | 7 MB |
+| Pinentry, peak resident size | 7,660 KB (7,664 KB after the fixes) | 9.5 MB |
+| Keyring prompt, highest PSS | 6,050 / 5,786 / 5,834 KB | 7.5 MB |
+| Keyring prompt, peak resident size | 8,836 / 8,572 / 8,620 KB | 11 MB |
+| Keyring prompt, ticks and switches after `StopPrompting` | unchanged; gone within the idle delay | no change |
+
+The bounds are the first measurement plus 25 %, rounded up to the half megabyte: they catch a
+doubling, not drift. The `sx-aes-1` exchange costs +90,720 B of stripped binary
+([decisions.md](decisions.md#the-keyring-prompts-crypto-crypto-bigint-sha2-and-aes-the-rest-by-hand)).
+
+**Against gcr-prompter and pinentry-gnome3 on the X230t: pending.** The machine was offline when
+this section was written; no figure is given until that run is made and written here.
+
 ### Session menu and keybindings
 
 Measured back to back against the branch's start (687fc186, the commit just before the work;

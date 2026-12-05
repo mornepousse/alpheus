@@ -6,6 +6,33 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## [Unreleased]
+
+### Added
+
+- **`alpheus-keyring-prompt` and `alpheus-pinentry`**, the password and PIN cards of the session.
+  The first serves gcr's prompter interface on the session bus (`org.gnome.keyring.SystemPrompter`
+  and `PrivatePrompter`), so gnome-keyring, oo7 and any gcr client ask through alpheus; it speaks
+  gcr's `sx-aes-1` secret transport and exits 5 seconds after its last prompt. The second is a
+  pinentry for gpg-agent (Assuan by hand, no passphrase cache). Both draw the polkit card, take a
+  request for at most 5 minutes and leave nothing resident. With a card up: 5.4 MB of PSS for the
+  pinentry and 5.8 to 6.1 MB for the keyring prompt on the P16
+  ([measurements](docs/measurements.md#the-keyring-prompt-and-the-pinentry)); the comparison with
+  gcr on the X230t is still to be measured. [Page](docs/features/keyring-prompt.md).
+
+### Changed
+
+- **The card library is its own crate**, `alpheus-card`, shared by the polkit prompt and the two new
+  programs; one card is on screen across alpheus at a time (a lock file under the runtime
+  directory).
+
+### Fixed
+
+- **The polkit prompt no longer takes the keys typed for a lock screen.** On sway 1.12 an exclusive
+  overlay mapped under `ext-session-lock-v1` was given the keyboard, and the lock screen got
+  nothing. The card now maps without keyboard and takes it once the compositor has presented its
+  first frame ([decisions.md](docs/decisions.md#the-card-asks-for-the-keyboard-only-once-the-compositor-has-presented-it)).
+
 ## [0.4.2] - 2026-12-04
 
 ### Added
