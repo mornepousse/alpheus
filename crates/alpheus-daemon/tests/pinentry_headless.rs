@@ -12,8 +12,8 @@ use alpheus_common::theme::Rgb;
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::mode_file::read_mode;
 use alpheus_common::theme::settings::resolve_dir;
-use pinentry::FakeAgent;
 use common::{Ppm, Sway, process_alive, wtype};
+use pinentry::FakeAgent;
 use std::fs;
 use std::time::{Duration, Instant};
 
