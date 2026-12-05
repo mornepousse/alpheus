@@ -85,3 +85,14 @@ fn kind_of_reads_the_body_a_driver_lends() {
     d.confirm = true;
     assert_eq!(kind_of(&d.view(&f).body), BodyKind::Confirm);
 }
+
+#[test]
+fn wipe_text_zeroes_the_typed_text_in_place() {
+    let mut text = Some(String::from("hunter2"));
+    let ptr = text.as_ref().unwrap().as_ptr();
+    wipe_text(&mut text);
+    let s = text.as_ref().expect("the String stays, only its bytes are zeroed");
+    assert_eq!(s.as_ptr(), ptr, "the same heap buffer, not a copy");
+    assert!(s.bytes().all(|b| b == 0), "every byte zeroed");
+    wipe_text(&mut None);
+}

@@ -80,7 +80,10 @@ Two programs, two crates, so that neither links the other's stack.
 - **The request** (message, cookie, identities, helper paths) travels on the prompt's stdin, in the
   format of `alpheus-common/src/polkit_request.rs`: never on a command line, where `/proc` shows it.
 - **The password** lives only in the prompt's `Secret`: a fixed buffer, `mlock`ed, wiped with
-  volatile writes after each use and on drop; never a `String`, never `Clone` or `Debug`. A helper
+  volatile writes after each use and on drop; never a `String` of ours, never `Clone` or `Debug`.
+  Each typed character still arrives as the `utf8` `String` of smithay-client-toolkit's key event:
+  the card wipes its copy, sctk keeps its own until the next key
+  ([decisions.md](../decisions.md#the-typed-text-passes-through-sctk)). A helper
   answer is at most 510 bytes: a key that would pass it is refused whole, never half a character.
 
 ## Rules it keeps

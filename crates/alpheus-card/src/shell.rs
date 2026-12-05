@@ -101,6 +101,15 @@ pub enum Unavailable {
 
 /// What a key means to the card: Return and keypad Enter, Escape, Tab (and Shift-Tab), BackSpace,
 /// else the first character it typed.
+/// Zeroes our copy of what a key typed once it is read. sctk built it and keeps its own copy until
+/// the next key (decisions.md, "The typed text passes through sctk"): this wipes ours only.
+fn wipe_text(text: &mut Option<String>) {
+    if let Some(s) = text {
+        // SAFETY: zero bytes are valid UTF-8, so the String stays well formed.
+        crate::secret::wipe_bytes(unsafe { s.as_bytes_mut() });
+    }
+}
+
 pub fn key_of(sym: Keysym, utf8: Option<&str>) -> Option<Key> {
     match sym {
         Keysym::Return | Keysym::KP_Enter => Some(Key::Enter),
@@ -257,6 +266,12 @@ impl<D: Driver> Shell<D> {
         self.redraw();
     }
 
+    /// Hands a key to `on_key`, then wipes the text it typed.
+    fn take_key(&mut self, mut event: KeyEvent) {
+        self.on_key(&event);
+        wipe_text(&mut event.utf8);
+    }
+
     fn on_key(&mut self, event: &KeyEvent) {
         let Some(key) = key_of(event.keysym, event.utf8.as_deref()) else { return };
         if self.exit.is_some() || !self.shown() || !self.presented {
@@ -341,7 +356,7 @@ impl<D: Driver> SeatHandler for Shell<D> {
         if capability != Capability::Keyboard || self.keyboard.is_some() {
             return;
         }
-        let repeat = Box::new(|shell: &mut Shell<D>, _: &wl_keyboard::WlKeyboard, event: KeyEvent| shell.on_key(&event));
+        let repeat = Box::new(|shell: &mut Shell<D>, _: &wl_keyboard::WlKeyboard, event: KeyEvent| shell.take_key(event));
         match keyboard_with_repeat(&mut self.seats, qh, &seat, self.handle.clone(), repeat) {
             Ok(k) => self.keyboard = Some(k),
             Err(_) => log("no keyboard"),
@@ -369,10 +384,10 @@ impl<D: Driver> KeyboardHandler for Shell<D> {
     }
     fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: &wl_surface::WlSurface, _: u32) {}
     fn press_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
-        self.on_key(&event);
+        self.take_key(event);
     }
     fn repeat_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
-        self.on_key(&event);
+        self.take_key(event);
     }
     fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, _: KeyEvent) {}
     fn update_modifiers(

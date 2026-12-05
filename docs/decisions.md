@@ -2703,3 +2703,20 @@ acceptance (spec, "Cost and acceptance"), measured on the X230t. At the time of 
 run; P16 figures are in [measurements](measurements.md#the-keyring-prompt-and-the-pinentry).
 
 Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md`; tests `five_minute_limit`, `idle_exit`, `an_answered_card_hides_after_its_grace_then_shows_for_a_retry`, `escape_hides_an_answered_card` (`tests/keyring_prompt_headless.rs`), `errors_are_the_ones_gcr_sends` (`alpheus-keyring-prompt/tests/private_bus.rs`), `no_cache_status` (`tests/guardrails_keyring.rs`), `no_display_cancels_at_once` (`alpheus-pinentry/tests/no_display.rs`)
+
+### The typed text passes through sctk
+
+The cards (polkit, keyring, pinentry) keep the password in a `Secret`: a fixed, `mlock`ed buffer
+wiped with volatile writes. Each character typed into it, though, comes from smithay-client-toolkit's
+keyboard: sctk 0.21 runs xkb itself, builds `KeyEvent.utf8` as a `String`, hands the handler a clone
+and keeps the original in its key-repeat state until the next press or release. The card wipes the
+copy it receives once the key is read (`wipe_text` in `alpheus-card/src/shell.rs`); sctk's copy and
+the allocator's freed blocks are out of its reach.
+
+The full fix is our own xkb state (keymap from `wl_keyboard`, keysym to UTF-8 into a stack buffer),
+which means replacing sctk's keyboard and its repeat. Not done: the exposure is one character at a
+time, in a process that is undumpable (`PR_SET_DUMPABLE` 0, `RLIMIT_CORE` 0, so other processes of
+the user cannot read its memory), short-lived (one request, five minutes at most for the keyring
+prompt and the pinentry), and the whole password only ever sits in the `mlock`ed `Secret`.
+
+Date: 2026-12-05 · Source: test `wipe_text_zeroes_the_typed_text_in_place` (`alpheus-card/src/shell/tests.rs`); sctk 0.21 `seat/keyboard/mod.rs`

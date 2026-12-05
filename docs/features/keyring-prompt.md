@@ -98,8 +98,11 @@ Three crates over a fourth; no program links another.
   without keys until its deadline (the polkit prompt, until the caller cancels).
 - **The password** lives in the card's `Secret` (fixed buffer, `mlock`ed, wiped with volatile
   writes) and goes out through one write: the pinentry escapes it into a locked buffer for the
-  `D` line, the keyring prompt encrypts it into the exchange's reply. Never a `String`, a log line
-  or a cache. The DH private key, the shared secret and the AES key are in `mlock`ed buffers of
+  `D` line, the keyring prompt encrypts it into the exchange's reply. Never a `String` of ours, a
+  log line or a cache. One exception we do not own: each typed character arrives as the `utf8`
+  `String` of smithay-client-toolkit's key event; the card wipes its copy after reading it, sctk
+  keeps its own until the next key
+  ([decisions.md](../decisions.md#the-typed-text-passes-through-sctk)). The DH private key, the shared secret and the AES key are in `mlock`ed buffers of
   their own, wiped on drop. Both programs set `PR_SET_DUMPABLE` 0 and `RLIMIT_CORE` 0 first and
   install a panic hook that prints nothing.
 
