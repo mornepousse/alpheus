@@ -5,6 +5,8 @@
 //! `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test pinentry_headless -- --include-ignored`
 
 mod common;
+#[path = "common/locker.rs"]
+mod locker;
 #[path = "common/pinentry.rs"]
 mod pinentry;
 
@@ -13,6 +15,7 @@ use alpheus_common::theme::Roles;
 use alpheus_common::theme::mode_file::read_mode;
 use alpheus_common::theme::settings::resolve_dir;
 use common::{Ppm, Sway, process_alive, wtype};
+use locker::{LOCK_RGB, Locker};
 use pinentry::FakeAgent;
 use std::fs;
 use std::time::{Duration, Instant};
@@ -315,6 +318,27 @@ fn waits_its_turn_behind_another_card() {
     s.wait_for_card();
     s.keys(&["-s", "200", "7", "-k", "Return"]);
     s.agent.expect("D 7", WITHIN);
+    s.agent.expect("OK", WITHIN);
+    s.bye();
+}
+
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn no_key_reaches_the_card_under_a_lock() {
+    let mut s = Session::start("locked");
+    let locker = Locker::lock(&s.sway.runtime.join(&s.sway.wayland));
+    assert!(s.sway.wait_for_screen(OUTPUT, |shot| shot.at(10, 10) == Some(LOCK_RGB)), "the lock never showed");
+    s.agent.send("GETPIN");
+    // Mapped under the lock, where sway 1.12 still gives it the keyboard focus: what is typed for
+    // the lock screen must not reach the card, which takes keys once the compositor presented it.
+    assert!(s.sway.wait_for_log(NEW_LAYER, WITHIN));
+    std::thread::sleep(Duration::from_millis(500));
+    s.keys(&["-s", "200", "typed", "-k", "Return"]);
+    s.agent.silent(Duration::from_millis(500));
+    locker.unlock();
+    s.wait_for_card();
+    s.keys(&["-s", "200", "42", "-k", "Return"]);
+    s.agent.expect("D 42", WITHIN);
     s.agent.expect("OK", WITHIN);
     s.bye();
 }

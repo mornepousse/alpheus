@@ -9,7 +9,9 @@
 //!
 //! Never:
 //! - log anything but fixed words (`log` takes a `&'static str`);
-//! - read a key's text past its first character (`key_of`); the password is the field's.
+//! - read a key's text past its first character (`key_of`); the password is the field's;
+//! - hand a key to the driver before the compositor has presented the card (a frame callback since
+//!   it was mapped): a compositor may focus a card it hides under a lock (`docs/decisions.md`).
 //!
 //! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "The card library".
 
@@ -18,7 +20,7 @@ use alpheus_common::theme::mode_file::{read_mode, runtime_from};
 use alpheus_common::theme::settings::resolve_dir;
 use alpheus_paint::fonts::Fonts;
 use alpheus_paint::overlay::{Scrim, ScrimFill, keyboard_with_repeat};
-use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState};
+use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState, FrameCallbackData};
 use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle};
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
@@ -142,6 +144,8 @@ pub struct Shell<D: Driver> {
     scale: i32,
     size: (u32, u32),
     configured: bool,
+    /// The compositor has presented the card since it was mapped (a frame callback came back).
+    presented: bool,
     exit: Option<i32>,
 }
 
@@ -167,6 +171,7 @@ impl<D: Driver> Shell<D> {
         card.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
         card.commit();
         self.card = Some(card);
+        self.presented = false;
     }
 
     /// Unmaps the card and its scrims; the Wayland connection stays for the next `show`.
@@ -232,6 +237,9 @@ impl<D: Driver> Shell<D> {
         let surface = card.wl_surface();
         surface.set_buffer_scale(self.scale);
         surface.damage_buffer(0, 0, w as i32, h as i32);
+        if !self.presented {
+            surface.frame(&self.qh, FrameCallbackData(surface.clone()));
+        }
         if buffer.attach_to(surface).is_ok() {
             card.commit();
             self.buffers.push(buffer);
@@ -249,7 +257,7 @@ impl<D: Driver> Shell<D> {
 
     fn on_key(&mut self, event: &KeyEvent) {
         let Some(key) = key_of(event.keysym, event.utf8.as_deref()) else { return };
-        if self.exit.is_some() || !self.shown() {
+        if self.exit.is_some() || !self.shown() || !self.presented {
             return;
         }
         if let Some(next) = self.driver.key(&key, &mut self.field) {
@@ -276,7 +284,11 @@ impl<D: Driver> CompositorHandler for Shell<D> {
         }
     }
     fn transform_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: wl_output::Transform) {}
-    fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: u32) {}
+    fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, _: u32) {
+        if self.card.as_ref().is_some_and(|c| c.wl_surface() == surface) {
+            self.presented = true;
+        }
+    }
     fn surface_enter(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
     fn surface_leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: &wl_output::WlOutput) {}
 }
@@ -449,6 +461,7 @@ pub fn connect<D: Driver>(driver: D, namespace: &'static str) -> Result<(EventLo
         scale: 1,
         size: (0, 0),
         configured: false,
+        presented: false,
         exit: None,
     };
     // Outputs and the seat are announced during these two round trips.
