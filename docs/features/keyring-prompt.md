@@ -161,9 +161,10 @@ six warm runs ([measurements](../measurements.md#the-keyring-prompt-and-the-pine
   `gcr-prompter` leaves about 10 s after its last dialog.
 - **Interoperability:** the password typed into the card unlocked the real gnome-keyring's
   collection (`sx-aes-1`) and the passphrase gave a signature gpg verifies, in every run.
-- **The polkit prompt** moved: 6,144 KB PSS against 5,672 KB at the merge base (+472 KB, pc-simu,
-  `polkit_memory`), the card's new fields. Still within its bound; the owner decides whether it
-  holds the merge.
+- **The polkit prompt** first measured 6,144 KB PSS against 5,672 KB at the merge base (+472 KB,
+  pc-simu, `polkit_memory`): the card drew a second buffer on the configure that follows taking the
+  keyboard. Fixed (a configure at the drawn size only commits): 5,646 KB PSS, 7,788 KB peak, back to
+  the base's figures.
 
 See: [decisions.md](../decisions.md) ("Every part is measured, resident or not"), the owner's
 wiring note `docs/superpowers/notes/2026-12-05-keyring-prompt-wiring.md`, and the polkit agent's

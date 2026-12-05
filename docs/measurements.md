@@ -512,14 +512,20 @@ The polkit prompt, rerun on pc-simu with the branch's `polkit_memory` and each b
 both times: the merge base's prompt reads 5,672 KB PSS and 7,712 KB peak, the branch's 6,144 KB and
 8,184 KB (+472 KB, +8 %); its stripped binary grew from 3,923,944 to 4,025,448 B (+101,504 B, the
 card's confirmation and new-password fields). The resident is unchanged (228 KB anonymous, one
-thread). Within the test's bounds, but it moved.
+thread). The 472 KB were one card's worth of pixels: taking the keyboard at the first frame brings a
+second configure at the same size, and the card drew on it into a second shared buffer while sway
+still held the first. A configure at the drawn size now only commits (6d21e892). Rerun on pc-simu
+(cargo release build, two runs, the same both times): the polkit prompt 5,646 KB PSS and 7,788 KB
+peak (it read 6,220 / 8,260 KB from the same kind of build before the fix), the keyring prompt
+5,979 / 8,712 KB, the pinentry 5,233 / 7,388 KB. The X230t figures above were taken before this
+fix: they are upper bounds.
 
 Verdict against the acceptance: PSS and peak resident size are clearly below (a quarter of
 gcr-prompter's PSS for the keyring prompt; the pinentry is a fifth of the pair it replaces), time to
 the card warm is three times shorter for the keyring and eight times for gpg, and nothing remains
 after the card closes (the keyring prompt exits 4.5 s after the answer, the pinentry at once; the
-script's final `pgrep` on its marker found nothing). The polkit prompt's figures did move, by
-472 KB; whether that blocks the merge is the owner's call.
+script's final `pgrep` on its marker found nothing). The polkit prompt's figures moved by
+472 KB at first and are back to the base's after the fix above.
 
 ### Session menu and keybindings
 

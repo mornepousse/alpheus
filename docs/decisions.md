@@ -2702,8 +2702,9 @@ Not kept unless better: the comparison against `gcr-prompter` and `pinentry-gnom
 acceptance (spec, "Cost and acceptance"), measured on the X230t on 2026-12-05: a quarter of
 gcr-prompter's PSS, a fifth of pinentry-gnome3 with its prompter, the first frame three to eight
 times sooner, nothing left after the card, and the real gnome-keyring and gpg answered through the
-cards ([measurements](measurements.md#the-keyring-prompt-and-the-pinentry)). The polkit prompt grew
-by 472 KB of PSS in the same branch (the card's new fields); the owner decides on it.
+cards ([measurements](measurements.md#the-keyring-prompt-and-the-pinentry)). The polkit prompt had
+grown by 472 KB of PSS in the same branch, a second buffer drawn on the configure that follows
+taking the keyboard; once fixed it reads the merge base's figures again.
 
 Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md`; tests `five_minute_limit`, `idle_exit`, `an_answered_card_hides_after_its_grace_then_shows_for_a_retry`, `escape_hides_an_answered_card` (`tests/keyring_prompt_headless.rs`), `errors_are_the_ones_gcr_sends` (`alpheus-keyring-prompt/tests/private_bus.rs`), `no_cache_status` (`tests/guardrails_keyring.rs`), `no_display_cancels_at_once` (`alpheus-pinentry/tests/no_display.rs`)
 
