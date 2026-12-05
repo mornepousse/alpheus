@@ -103,18 +103,18 @@
 <h2>INSTALLATION</h2>
 <div class="body">
 <p>The x86_64 Linux <b>.deb</b> or <b>.rpm</b> of a <a href="https://github.com/mornepousse/alpheus/releases">release</a>, checked against its <b>SHA256SUMS</b>. The package manager pulls the libraries the programs link; the tools of optional modules are only suggested:</p>
-<pre><code>v=0.4.2
+<pre><code>v=0.4.3
 base=https://github.com/mornepousse/alpheus/releases/download/v$v
 curl -fLO "$base/SHA256SUMS"
 curl -fLO "$base/alpheus_${v}_amd64.deb"     # or: curl -fLO "$base/alpheus-$v-1.x86_64.rpm"
 sha256sum -c --ignore-missing SHA256SUMS
 sudo apt install "./alpheus_${v}_amd64.deb"  # or: sudo dnf install "./alpheus-$v-1.x86_64.rpm"</code></pre>
 <p>Elsewhere, the tarball:</p>
-<pre><code>v=0.4.2
+<pre><code>v=0.4.3
 base=https://github.com/mornepousse/alpheus/releases/download/v$v
 curl -fLO "$base/alpheus-$v-x86_64-linux.tar.gz"
 curl -fLO "$base/SHA256SUMS"
-sha256sum -c --ignore-missing SHA256SUMS     # must print: alpheus-0.4.2-x86_64-linux.tar.gz: OK
+sha256sum -c --ignore-missing SHA256SUMS     # must print: alpheus-0.4.3-x86_64-linux.tar.gz: OK
 tar -xzf "alpheus-$v-x86_64-linux.tar.gz"
 install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch</code></pre>
 <p>Or with Nix, or from source:</p>
@@ -212,7 +212,7 @@ alpheus --tab sound          # the control center, on a tab</code></pre>
 </main>
 
 <footer class="page runner">
-<span>alpheus <a href="https://github.com/mornepousse/alpheus/releases/tag/v0.4.2">0.4.2</a></span>
+<span>alpheus <a href="https://github.com/mornepousse/alpheus/releases/tag/v0.4.3">0.4.3</a></span>
 <span class="mid">2026-11-25</span>
 <span>ALPHEUS(1)</span>
 </footer>

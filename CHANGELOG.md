@@ -6,11 +6,11 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
-## [Unreleased]
+## [0.4.3] - 2026-12-05
 
 ### Added
 
-- **`alpheus-keyring-prompt` and `alpheus-pinentry`**, the password and PIN cards of the session.
+- **`alpheus-keyring-prompt` and `alpheus-pinentry`** (5), the password and PIN cards of the session.
   The first serves gcr's prompter interface on the session bus (`org.gnome.keyring.SystemPrompter`
   and `PrivatePrompter`), so gnome-keyring, oo7 and any gcr client ask through alpheus; it speaks
   gcr's `sx-aes-1` secret transport and exits 5 seconds after its last prompt. The second is a
@@ -20,11 +20,13 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   ([measurements](docs/measurements.md#the-keyring-prompt-and-the-pinentry)). On the X230t, a
   quarter of `gcr-prompter`'s PSS (6.0 against 25.5 MB) and a fifth of pinentry-gnome3 with its
   prompter (5.5 against 28.8 MB), the first frame 50 to 61 ms after the request against 155 to
-  162 ms (keyring) and 21 to 23 against 172 to 188 ms (gpg). [Page](docs/features/keyring-prompt.md).
+  162 ms (keyring) and 21 to 23 against 172 to 188 ms (gpg). Shipped as the Nix packages
+  `alpheus-keyring-prompt` and `alpheus-pinentry`; the tarball, `.deb` and `.rpm` do not carry them
+  yet. [Page](docs/features/keyring-prompt.md).
 
 ### Changed
 
-- **The card library is its own crate**, `alpheus-card`, shared by the polkit prompt and the two new
+- **The card library is its own crate** (5), `alpheus-card`, shared by the polkit prompt and the two new
   programs; one card is on screen across alpheus at a time (a lock file under the runtime
   directory).
 
