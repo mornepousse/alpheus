@@ -329,11 +329,13 @@ fn no_key_reaches_the_card_under_a_lock() {
     let locker = Locker::lock(&s.sway.runtime.join(&s.sway.wayland));
     assert!(s.sway.wait_for_screen(OUTPUT, |shot| shot.at(10, 10) == Some(LOCK_RGB)), "the lock never showed");
     s.agent.send("GETPIN");
-    // Mapped under the lock, where sway 1.12 still gives it the keyboard focus: what is typed for
-    // the lock screen must not reach the card, which takes keys once the compositor presented it.
+    // Mapped under the lock, where sway 1.12 would give an exclusive card the keyboard focus: what
+    // is typed for the lock screen goes to the lock, never to the card, which asks for the keyboard
+    // once the compositor has presented it.
     assert!(s.sway.wait_for_log(NEW_LAYER, WITHIN));
     std::thread::sleep(Duration::from_millis(500));
     s.keys(&["-s", "200", "typed", "-k", "Return"]);
+    assert!(locker.received("typed"), "the lock never got its keys: {:?}", locker.typed());
     s.agent.silent(Duration::from_millis(500));
     locker.unlock();
     s.wait_for_card();

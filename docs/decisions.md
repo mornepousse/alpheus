@@ -2582,20 +2582,27 @@ between alpheus's own cards, not a security boundary.
 
 Date: 2026-12-05 · Source: spec `docs/superpowers/specs/2026-12-05-keyring-prompt-design.md` ("One card on screen across alpheus", the builder's call); tests `busy_lock_is_later_then_arrives`, `abandoned_wait_releases`, `lock_file_is_private` (`alpheus-card/src/turn/tests.rs`), `two_prompts_never_show_together` (`tests/polkit_prompt_headless.rs`)
 
-### The card takes keys only once the compositor has presented it
+### The card asks for the keyboard only once the compositor has presented it
 
 A card asked for while the screen is locked maps at once and waits under the lock: nothing detects
 the lock (spec, "Screen locked"). `ext-session-lock-v1` says the compositor gives input to lock
-surfaces only, but sway 1.12 still hands an exclusive-keyboard overlay surface mapped under the lock
-the keyboard focus: the password typed for the lock screen reached the hidden card, and from it
-gpg-agent or gnome-keyring (`no_key_reaches_the_card_under_a_lock` showed `D typed`). So the card
-asks for one frame callback each time it is mapped and drops every key until that callback comes
-back. A compositor sends it once it has drawn the card; a locked one draws only the lock surfaces
-and sends it after the unlock. One callback per mapping, no timer, no poll, still no knowledge of
-the lock. A key pressed in the frame before the first one is drawn is lost, which no one can type
-for a card they cannot see yet.
+surfaces only, but sway 1.12 focuses any mapped exclusive-keyboard overlay surface, lock or not
+(`desktop/layer_shell.c`: map and `arrange_layers` call `seat_set_focus_layer` without checking the
+lock). Mapped exclusive, the hidden card took the password typed for the lock screen and passed it
+on to gpg-agent or gnome-keyring (`no_key_reaches_the_card_under_a_lock` showed `D typed`).
 
-Date: 2026-12-05 · Source: tests `no_key_reaches_the_card_under_a_lock` (`tests/pinentry_headless.rs`), `card_hidden_while_locked` (`tests/keyring_prompt_headless.rs`), with the test locker `tests/common/locker.rs`
+Dropping keys at the card until it was drawn was the first fix, and it is not enough: the focus
+stays on the card, so the lock screen gets nothing and the user cannot unlock until the card goes
+(five minutes for the keyring prompt and the pinentry, never for the polkit prompt). So the card
+maps with no keyboard interactivity and asks for one frame callback; when the callback comes back
+(the compositor has drawn the card) it sets `Exclusive` and commits, and sway re-arranges its layers
+and focuses it. A locked compositor draws only lock surfaces and sends the callback after the
+unlock, so the lock keeps the keys meanwhile. The key gate stays as a second barrier, for a
+compositor that would focus even a surface that asks for no keyboard. One callback per mapping, no
+timer, no poll, still no knowledge of the lock. A key pressed before the card's first frame is lost,
+and no one types for a card they cannot see yet.
+
+Date: 2026-12-05 · Source: tests `no_key_reaches_the_card_under_a_lock` (`tests/pinentry_headless.rs`), `card_hidden_while_locked` (`tests/keyring_prompt_headless.rs`), `the_lock_keeps_its_keys_while_a_card_waits` (`tests/polkit_prompt_headless.rs`), with the test locker `tests/common/locker.rs`, which records what its keyboard receives
 
 ### The keyring prompt's crypto: crypto-bigint, sha2 and aes; the rest by hand
 

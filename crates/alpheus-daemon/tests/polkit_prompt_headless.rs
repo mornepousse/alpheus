@@ -4,6 +4,8 @@
 //! `nix develop -c cargo test -p alpheus-daemon --test polkit_prompt_headless -- --ignored`
 
 mod common;
+#[path = "common/locker.rs"]
+mod locker;
 
 use alpheus_common::polkit_request::{HelperPaths, Identity, Request, encode};
 use alpheus_common::theme::Rgb;
@@ -11,6 +13,7 @@ use alpheus_common::theme::mode_file::read_mode;
 use alpheus_common::theme::settings::resolve_dir;
 use common::polkit::{build_sibling, coreutils, fake_script};
 use common::{GroupChild, Ppm, Sway, TempDir, start_daemon, wtype};
+use locker::{LOCK_RGB, Locker};
 use std::fs;
 use std::io::Write;
 use std::os::unix::process::CommandExt;
@@ -365,4 +368,25 @@ fn two_prompts_never_show_together() {
     assert!(s.sway.wait_for_screen(FIRST, shown), "the second card never showed");
     s.keys(&["-s", "200", "-k", "Escape"]);
     assert_eq!(code(&mut prompts[second]), Some(1));
+}
+
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn the_lock_keeps_its_keys_while_a_card_waits() {
+    let s = Session::start("locked");
+    let locker = Locker::lock(&s.sway.runtime.join(&s.sway.wayland));
+    assert!(s.sway.wait_for_screen(FIRST, |shot| shot.at(10, 10) == Some(LOCK_RGB)), "the lock never showed");
+    let h = helper(&s.dir.0, ASK_HIDDEN);
+    let mut prompt = s.prompt(&request(&h, vec![Identity::User(me())]));
+    // The card maps under the lock (one helper asked) but asks for no keyboard until it is drawn.
+    assert_eq!(wait_lines(&s.log("users.log"), 1).len(), 1, "the prompt never started its helper");
+    std::thread::sleep(Duration::from_millis(500));
+    s.keys(&["-s", "200", "typed", "-k", "Return"]);
+    assert!(locker.received("typed"), "the lock never got its keys: {:?}", locker.typed());
+    assert!(lines(&s.log("answers.log")).is_empty(), "the keys reached the card under the lock");
+    locker.unlock();
+    s.wait_for_card();
+    s.keys(&["-s", "200", "right", "-k", "Return"]);
+    assert_eq!(code(&mut prompt), Some(0));
+    assert_eq!(lines(&s.log("answers.log")), ["right"]);
 }

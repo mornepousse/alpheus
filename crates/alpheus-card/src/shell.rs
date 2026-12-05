@@ -10,8 +10,9 @@
 //! Never:
 //! - log anything but fixed words (`log` takes a `&'static str`);
 //! - read a key's text past its first character (`key_of`); the password is the field's;
-//! - hand a key to the driver before the compositor has presented the card (a frame callback since
-//!   it was mapped): a compositor may focus a card it hides under a lock (`docs/decisions.md`).
+//! - ask for the keyboard, or hand a key to the driver, before the compositor has presented the card
+//!   (a frame callback since it was mapped): a compositor may focus a card it hides under a lock,
+//!   and the lock screen would lose its keys (`docs/decisions.md`).
 //!
 //! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "The card library".
 
@@ -150,7 +151,8 @@ pub struct Shell<D: Driver> {
 }
 
 impl<D: Driver> Shell<D> {
-    /// Maps a dimming scrim on every output and the card over them, the keyboard exclusive to it.
+    /// Maps a dimming scrim on every output and the card over them; the card takes the keyboard to
+    /// itself once the compositor has presented it (`frame`).
     pub fn show(&mut self) {
         if self.shown() {
             return;
@@ -168,7 +170,7 @@ impl<D: Driver> Shell<D> {
         let surface = self.compositor.create_surface(&self.qh);
         let card = self.layers.create_layer_surface(&self.qh, surface, Layer::Overlay, Some(self.namespace), None);
         card.set_size(self.size.0, self.size.1);
-        card.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
+        card.set_keyboard_interactivity(KeyboardInteractivity::None);
         card.commit();
         self.card = Some(card);
         self.presented = false;
@@ -285,7 +287,11 @@ impl<D: Driver> CompositorHandler for Shell<D> {
     }
     fn transform_changed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: wl_output::Transform) {}
     fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, surface: &wl_surface::WlSurface, _: u32) {
-        if self.card.as_ref().is_some_and(|c| c.wl_surface() == surface) {
+        // Drawn: now the card asks for the keyboard; sway re-arranges its layers on the commit and
+        // focuses it. Under a lock nothing is drawn, so the lock keeps the keys until the unlock.
+        if let Some(card) = self.card.as_ref().filter(|c| c.wl_surface() == surface && !self.presented) {
+            card.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
+            card.commit();
             self.presented = true;
         }
     }

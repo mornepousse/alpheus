@@ -387,12 +387,14 @@ fn card_hidden_while_locked() {
     assert!(s.sway.wait_for_screen(OUTPUT, |shot| shot.at(10, 10) == Some(LOCK_RGB)), "the lock never showed");
     let mut c = s.client(1);
     c.perform("password", props(&[("message", "Unlock")])).unwrap();
-    // The card is mapped, but the compositor shows the lock surface only. sway 1.12 still hands the
-    // card the keyboard focus: the card takes no key before the compositor has presented it.
+    // The card is mapped, but the compositor shows the lock surface only. sway 1.12 would hand an
+    // exclusive card the keyboard focus under the lock: the card asks for the keyboard only once
+    // the compositor has presented it, so the lock keeps the keys.
     std::thread::sleep(Duration::from_secs(1));
     assert_eq!(s.layers(), 2, "the card and its scrim are mapped under the lock");
     assert!(!s.card_shown(&s.sway.screenshot(OUTPUT).unwrap()), "a card over the lock");
     s.keys(&["-s", "200", "typed", "-k", "Return"]);
+    assert!(locker.received("typed"), "the lock never got its keys: {:?}", locker.typed());
     assert!(c.callback_within(Duration::from_millis(500)).is_none(), "the keys reached the card under the lock");
     locker.unlock();
     s.wait_for_card();

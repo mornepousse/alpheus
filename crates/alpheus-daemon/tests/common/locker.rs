@@ -1,6 +1,6 @@
 //! A test locker: a minimal `ext-session-lock-v1` client on the disposable headless sway, on a
-//! thread of the test. It locks, paints a plain lock surface on every output, and unlocks on
-//! command. Never the user's compositor: it connects to the socket path it is given, which a test
+//! thread of the test. It locks, paints a plain lock surface on every output, records the text
+//! its keyboard receives (what a user types to unlock), and unlocks on command. Never the user's compositor: it connects to the socket path it is given, which a test
 //! takes from its own `Sway`. Not a module of `common` (whose `mod.rs` sits at its size ceiling): a
 //! test declares it with `#[path]`.
 
@@ -9,9 +9,11 @@
 use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState};
 use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use smithay_client_toolkit::reexports::client::globals::registry_queue_init;
-use smithay_client_toolkit::reexports::client::protocol::{wl_output, wl_shm, wl_surface};
+use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_output, wl_seat, wl_shm, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, EventQueue, QueueHandle};
 use smithay_client_toolkit::registry::{ProvidesRegistryState, RegistryState};
+use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers, RawModifiers};
+use smithay_client_toolkit::seat::{Capability, SeatHandler, SeatState};
 use smithay_client_toolkit::session_lock::{
     SessionLock, SessionLockHandler, SessionLockState, SessionLockSurface, SessionLockSurfaceConfigure,
 };
@@ -21,6 +23,7 @@ use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_han
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
+use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -32,6 +35,9 @@ const WITHIN: Duration = Duration::from_secs(10);
 struct State {
     registry: RegistryState,
     outputs: OutputState,
+    seats: SeatState,
+    keyboard: Option<wl_keyboard::WlKeyboard>,
+    typed: Arc<Mutex<String>>,
     shm: Shm,
     pool: SlotPool,
     locked: bool,
@@ -80,6 +86,57 @@ impl OutputHandler for State {
     fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
 }
 
+impl SeatHandler for State {
+    fn seat_state(&mut self) -> &mut SeatState {
+        &mut self.seats
+    }
+    fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
+    fn new_capability(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat, capability: Capability) {
+        if capability == Capability::Keyboard && self.keyboard.is_none() {
+            self.keyboard = self.seats.get_keyboard(qh, &seat, None).ok();
+        }
+    }
+    fn remove_capability(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat, capability: Capability) {
+        if capability == Capability::Keyboard {
+            self.keyboard = None;
+        }
+    }
+    fn remove_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
+}
+
+impl KeyboardHandler for State {
+    fn enter(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: &wl_surface::WlSurface,
+        _: u32,
+        _: &[u32],
+        _: &[Keysym],
+    ) {
+    }
+    fn leave(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: &wl_surface::WlSurface, _: u32) {}
+    fn press_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, event: KeyEvent) {
+        if let Some(text) = event.utf8.filter(|t| t.chars().all(|c| !c.is_control())) {
+            self.typed.lock().unwrap().push_str(&text);
+        }
+    }
+    fn repeat_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, _: KeyEvent) {}
+    fn release_key(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_keyboard::WlKeyboard, _: u32, _: KeyEvent) {}
+    fn update_modifiers(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_keyboard::WlKeyboard,
+        _: u32,
+        _: Modifiers,
+        _: RawModifiers,
+        _: u32,
+    ) {
+    }
+}
+
 impl ShmHandler for State {
     fn shm_state(&mut self) -> &mut Shm {
         &mut self.shm
@@ -90,7 +147,7 @@ impl ProvidesRegistryState for State {
     fn registry(&mut self) -> &mut RegistryState {
         &mut self.registry
     }
-    registry_handlers![OutputState];
+    registry_handlers![OutputState, SeatState];
 }
 
 delegate_dispatch2!(State);
@@ -112,6 +169,7 @@ fn pump(queue: &mut EventQueue<State>, state: &mut State, wait: Duration) {
 /// The session lock held by a thread of the test until `unlock`.
 pub struct Locker {
     unlock: Option<Sender<()>>,
+    typed: Arc<Mutex<String>>,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -122,9 +180,28 @@ impl Locker {
         let socket: PathBuf = socket.to_path_buf();
         let (ready_tx, ready) = channel();
         let (unlock, commands) = channel::<()>();
-        let thread = std::thread::spawn(move || run(&socket, &ready_tx, &commands));
+        let typed = Arc::new(Mutex::new(String::new()));
+        let shared = typed.clone();
+        let thread = std::thread::spawn(move || run(&socket, &ready_tx, &commands, shared));
         ready.recv_timeout(WITHIN).expect("sway never locked");
-        Locker { unlock: Some(unlock), thread: Some(thread) }
+        Locker { unlock: Some(unlock), typed, thread: Some(thread) }
+    }
+
+    /// The text the lock surface's keyboard has received so far.
+    pub fn typed(&self) -> String {
+        self.typed.lock().unwrap().clone()
+    }
+
+    /// Waits up to 5 s until the lock has received `text`.
+    pub fn received(&self, text: &str) -> bool {
+        let end = Instant::now() + Duration::from_secs(5);
+        while Instant::now() < end {
+            if self.typed().contains(text) {
+                return true;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        false
     }
 
     /// Unlocks and waits until the compositor has seen it.
@@ -146,7 +223,7 @@ impl Drop for Locker {
     }
 }
 
-fn run(socket: &Path, ready: &Sender<()>, commands: &Receiver<()>) {
+fn run(socket: &Path, ready: &Sender<()>, commands: &Receiver<()>, typed: Arc<Mutex<String>>) {
     let connection = Connection::from_socket(UnixStream::connect(socket).unwrap()).unwrap();
     let (globals, mut queue) = registry_queue_init::<State>(&connection).unwrap();
     let qh = queue.handle();
@@ -157,6 +234,9 @@ fn run(socket: &Path, ready: &Sender<()>, commands: &Receiver<()>) {
     let mut state = State {
         registry: RegistryState::new(&globals),
         outputs: OutputState::new(&globals, &qh),
+        seats: SeatState::new(&globals, &qh),
+        keyboard: None,
+        typed,
         shm,
         pool,
         locked: false,
