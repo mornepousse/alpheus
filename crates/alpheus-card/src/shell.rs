@@ -160,6 +160,9 @@ pub struct Shell<D: Driver> {
     /// event while it keeps failing; a card that never drew would never get its frame callback, and
     /// so never the keys.
     stale: bool,
+    /// The buffer size on screen, once a draw has committed one; a configure at that size only
+    /// needs a commit.
+    drawn: Option<(u32, u32)>,
     exit: Option<i32>,
 }
 
@@ -196,6 +199,7 @@ impl<D: Driver> Shell<D> {
         self.buffers.clear();
         self.configured = false;
         self.stale = false;
+        self.drawn = None;
     }
 
     /// Paints the card again from the driver's view; a card that needs another size asks for it and
@@ -265,6 +269,7 @@ impl<D: Driver> Shell<D> {
         }
         card.commit();
         self.buffers.push(buffer);
+        self.drawn = Some((w, h));
     }
 
     fn set_scale(&mut self, scale: i32) {
@@ -344,8 +349,15 @@ impl<D: Driver> LayerShellHandler for Shell<D> {
     }
 
     fn configure(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface, configure: LayerSurfaceConfigure, _: u32) {
-        if self.card.as_ref() == Some(layer) {
+        if let Some(card) = self.card.as_ref().filter(|c| *c == layer) {
             self.configured = true;
+            // Taking the keyboard brings a second configure at the same size: the buffer on screen
+            // is still right, and drawing again would allocate a second one while sway holds it.
+            let size = (self.size.0 * self.scale as u32, self.size.1 * self.scale as u32);
+            if self.drawn == Some(size) && !self.stale {
+                card.commit();
+                return;
+            }
             let rows = self.rows();
             self.draw(&rows);
         } else if let Some(i) = self.scrims.iter().position(|s| s.layer == *layer) {
@@ -494,6 +506,7 @@ pub fn connect<D: Driver>(driver: D, namespace: &'static str) -> Result<(EventLo
         configured: false,
         presented: false,
         stale: false,
+        drawn: None,
         exit: None,
     };
     // Outputs and the seat are announced during these two round trips.
