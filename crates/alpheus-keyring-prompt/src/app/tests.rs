@@ -154,6 +154,9 @@ fn the_limit_is_five_minutes_unless_a_test_build_says_otherwise() {
     assert_eq!(limit_of(Some("garbage")), LIMIT);
     #[cfg(debug_assertions)]
     assert_eq!(limit_of(Some("1500")), Duration::from_millis(1500));
+    // The override only shortens: a huge value cannot overflow `Instant::now() + limit`.
+    assert_eq!(limit_of(Some(&u64::MAX.to_string())), LIMIT);
+    assert!(Instant::now().checked_add(limit_of(Some(&u64::MAX.to_string()))).is_some());
     #[cfg(not(debug_assertions))]
     assert_eq!(limit_of(Some("1500")), LIMIT, "a release build ignores the override");
 }

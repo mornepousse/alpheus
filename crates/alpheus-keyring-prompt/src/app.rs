@@ -61,11 +61,12 @@ pub const GRACE: Duration = Duration::from_secs(3);
 /// The limit in milliseconds, for the headless tests; read by debug builds only (ruling R2).
 const LIMIT_VAR: &str = "ALPHEUS_TEST_KEYRING_LIMIT_MS";
 
-/// `LIMIT`, or the test override in a debug build; a release build ignores the override.
+/// `LIMIT`, or the test override in a debug build (at most `LIMIT`); a release build ignores it.
 pub fn limit_of(var: Option<&str>) -> Duration {
     #[cfg(debug_assertions)]
     if let Some(ms) = var.and_then(|v| v.parse().ok()) {
-        return Duration::from_millis(ms);
+        // Shortens only, so `Instant::now() + limit` cannot overflow.
+        return Duration::from_millis(ms).min(LIMIT);
     }
     let _ = var;
     LIMIT
