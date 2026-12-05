@@ -160,39 +160,39 @@ fn second_caller_waits() {
 }
 
 #[test]
-fn same_caller_begin_twice_is_in_progress() {
+fn same_caller_begin_twice_fails() {
     let mut p = Prompter::new();
     let (a, _) = Client::begin(&mut p, "A");
     let outs = p.step(In::Begin(a.caller.clone()), None);
-    assert_eq!(tags(&outs), [format!("Error({IN_PROGRESS}) :1.A")]);
+    assert_eq!(tags(&outs), ["Error(org.freedesktop.DBus.Error.Failed) :1.A"]);
     // Queued twice is the same: one place in the queue.
     let (b, _) = Client::begin(&mut p, "B");
     let outs = p.step(In::Begin(b.caller.clone()), None);
-    assert_eq!(tags(&outs), [format!("Error({IN_PROGRESS}) :1.B")]);
+    assert_eq!(tags(&outs), ["Error(org.freedesktop.DBus.Error.Failed) :1.B"]);
     p.step(In::Stop(a.caller.clone()), None);
     let outs = p.step(In::Stop(b.caller.clone()), None);
     assert_eq!(tags(&outs), ["Done :1.B", "Idle"]);
 }
 
 #[test]
-fn perform_from_non_active_is_in_progress() {
+fn perform_from_non_active_fails() {
     let mut p = Prompter::new();
     let (mut a, outs) = Client::begin(&mut p, "A");
     a.ready(&outs);
     let (b, _) = Client::begin(&mut p, "B");
     let outs = p.step(b.perform(Kind::Password, &[]), None);
-    assert_eq!(tags(&outs), [format!("Error({IN_PROGRESS}) :1.B")]);
+    assert_eq!(tags(&outs), ["Error(org.freedesktop.DBus.Error.Failed) :1.B"]);
     let stranger = Client { exchange: Exchange::new(), caller: caller("C") };
     let outs = p.step(stranger.perform(Kind::Password, &[]), None);
-    assert_eq!(tags(&outs), [format!("Error({IN_PROGRESS}) :1.C")]);
+    assert_eq!(tags(&outs), ["Error(org.freedesktop.DBus.Error.Failed) :1.C"]);
     // The active caller performing again while its card asks: never a second card.
     p.step(a.perform(Kind::Password, &[]), None);
     let outs = p.step(a.perform(Kind::Password, &[]), None);
-    assert_eq!(tags(&outs), [format!("Error({IN_PROGRESS}) :1.A")]);
+    assert_eq!(tags(&outs), ["Error(org.freedesktop.DBus.Error.Failed) :1.A"]);
 }
 
 #[test]
-fn a_bad_exchange_fails_and_shows_nothing() {
+fn a_bad_exchange_is_invalid_args_and_shows_nothing() {
     let mut p = Prompter::new();
     let (a, _) = Client::begin(&mut p, "A");
     let outs = p.step(
@@ -204,7 +204,7 @@ fn a_bad_exchange_fails_and_shows_nothing() {
         },
         None,
     );
-    assert_eq!(tags(&outs), [format!("Error({FAILED}) :1.A")]);
+    assert_eq!(tags(&outs), ["Error(org.freedesktop.DBus.Error.InvalidArgs) :1.A"]);
     assert!(p.asking().is_none());
 }
 

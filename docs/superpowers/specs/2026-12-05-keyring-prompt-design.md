@@ -136,8 +136,9 @@ pass untouched, its measurement repeats within noise).
 - **Serves gcr's prompter** at `/org/gnome/keyring/Prompter`, interface
   `org.gnome.keyring.internal.Prompter`: `BeginPrompting(o)`, `PerformPrompt(o, s, a{sv}, s)`,
   `StopPrompting(o)`; calls the client's `org.gnome.keyring.internal.Prompter.Callback`
-  `PromptReady(s, a{sv}, s)` and `PromptDone()` with `NO_AUTO_START`; errors
-  `org.gnome.keyring.Prompter.InProgress` / `.Failed`. Properties handled: `title`, `message`,
+  `PromptReady(s, a{sv}, s)` and `PromptDone()` with `NO_AUTO_START`; errors as gcr's prompter
+  sends them, `org.freedesktop.DBus.Error.Failed` / `.InvalidArgs` (gcr's
+  `org.gnome.keyring.Prompter.InProgress` is raised by its client, never sent). Properties handled: `title`, `message`,
   `description`, `warning`, `password-new`, `password-strength` (returned: 0 empty, 1 otherwise),
   `choice-label`/`choice-chosen` (ignored, false), `caller-window` (ignored: a layer-shell card has no
   parent), `continue-label`, `cancel-label`. The flow is in the prior-art note § 1.1; the interface
@@ -201,7 +202,7 @@ pass untouched, its measurement repeats within noise).
 
 - Unit: Assuan parsing and escaping (round trips, a `%0A` in a description, an over-long line); the
   `sx-aes-1` exchange (against reference vectors, both directions, a wrong key fails); property
-  decoding of `PerformPrompt`; the queue (order, a vanished caller dropped, `InProgress`).
+  decoding of `PerformPrompt`; the queue (order, a vanished caller dropped, a second `BeginPrompting` refused).
 - On a private `dbus-daemon` (`#[ignore]`d, isolated as the polkit tests): a fake gcr client runs
   unlock, wrong password then right, new password, confirm, cancel, `StopPrompting`, caller vanishing,
   idle exit. The card side is replaced by a scripted answerer: never a real compositor or keyring.

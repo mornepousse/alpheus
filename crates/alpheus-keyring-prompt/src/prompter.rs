@@ -10,10 +10,14 @@
 //! - `StopPrompting` closes the card, says `PromptDone` and activates the next caller;
 //! - a caller that leaves the bus loses all its callbacks, and gets no message.
 //!
-//! Where alpheus differs from gcr: a second `BeginPrompting` of a callback, and a `PerformPrompt`
-//! from a callback that is not active or whose card already asks, are answered `InProgress` (gcr:
-//! `org.freedesktop.DBus.Error.Failed`); an exchange that cannot be read is `Failed` (gcr:
-//! `InvalidArgs`). A `"no"` carries the public key only, the bytes of gcr's `send (NULL)`.
+//! Errors are the ones gcr's prompter sends (gcr `gcr/gcr-system-prompter.c` at 2709cd4c): a second
+//! `BeginPrompting` of a callback (`prompter_method_begin_prompting`, l. 772-778), and a
+//! `PerformPrompt` from a callback that is not active or whose card already asks
+//! (`prompter_method_perform_prompt`, l. 889-899), are `org.freedesktop.DBus.Error.Failed`; an
+//! exchange that cannot be read is `InvalidArgs` (l. 913-919). gcr's own
+//! `org.gnome.keyring.Prompter.InProgress` never crosses the bus: its client raises it when its
+//! open timeout expires (`gcr-system-prompt.c`, l. 896). A `"no"` carries the public key only, the
+//! bytes of gcr's `send (NULL)`.
 //!
 //! Never:
 //! - derive `Debug` on `Caller`, `In` or `Out`: they carry bus names, paths and the caller's texts;
@@ -26,8 +30,8 @@ use std::collections::VecDeque;
 use crate::exchange::Exchange;
 use crate::props::{Props, Variant, reply_props};
 
-pub const IN_PROGRESS: &str = "org.gnome.keyring.Prompter.InProgress";
-pub const FAILED: &str = "org.gnome.keyring.Prompter.Failed";
+pub const FAILED: &str = "org.freedesktop.DBus.Error.Failed";
+pub const INVALID_ARGS: &str = "org.freedesktop.DBus.Error.InvalidArgs";
 
 /// A prompt's callback: the caller's unique bus name and the object it exports.
 #[derive(Clone, PartialEq)]
@@ -141,7 +145,7 @@ impl Prompter {
     fn begin(&mut self, caller: Caller) -> Vec<Out> {
         let active = self.active.as_ref().is_some_and(|a| a.caller == caller);
         if active || self.waiting.contains(&caller) {
-            return vec![Out::Error { to: caller, name: IN_PROGRESS }];
+            return vec![Out::Error { to: caller, name: FAILED }];
         }
         if self.active.is_some() {
             self.waiting.push_back(caller);
@@ -152,10 +156,10 @@ impl Prompter {
 
     fn perform(&mut self, caller: Caller, kind: Kind, changed: &[(String, Variant)], exchange: &str) -> Vec<Out> {
         let Some(active) = self.active.as_mut().filter(|a| a.caller == caller && a.asking.is_none()) else {
-            return vec![Out::Error { to: caller, name: IN_PROGRESS }];
+            return vec![Out::Error { to: caller, name: FAILED }];
         };
         if !active.exchange.receive(exchange) {
-            return vec![Out::Error { to: caller, name: FAILED }];
+            return vec![Out::Error { to: caller, name: INVALID_ARGS }];
         }
         active.props.merge(changed);
         active.asking = Some(kind);
