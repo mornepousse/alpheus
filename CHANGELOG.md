@@ -6,6 +6,17 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Security
+
+- **The polkit card no longer takes the keys from a lock screen** (5). Under sway, a polkit request
+  that came while the screen was locked mapped a card that sway focused through the lock: the unlock
+  password went to the polkit helper and the lock got nothing. The card now asks for the keyboard
+  only once the compositor has drawn it, which a locked compositor does after the unlock
+  ([decisions](docs/decisions.md#the-polkit-card-asks-for-the-keyboard-only-once-the-compositor-has-presented-it)).
+  No memory cost (prompt PSS 5,710 KB against 5,672 KB).
+
 ## [0.4.2] - 2026-12-04
 
 ### Added
