@@ -8,6 +8,7 @@ description = "gcr's system prompter for gnome-keyring and its clients, drawn wi
 
 [dependencies]
 alpheus-card.workspace = true
+dbus.workspace = true
 libc.workspace = true
 crypto-bigint.workspace = true
 sha2.workspace = true

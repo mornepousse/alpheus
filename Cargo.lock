@@ -109,6 +109,7 @@ dependencies = [
  "aes",
  "alpheus-card",
  "crypto-bigint",
+ "dbus",
  "libc",
  "sha2",
 ]
