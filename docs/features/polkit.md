@@ -101,7 +101,9 @@ Two programs, two crates, so that neither links the other's stack.
   caller is denied, a refused registration exits `3`, `polkit_owner_change_exits_1`.
 - `tests/polkit_prompt_headless.rs` (the isolated sway, a fake helper script): the card is centred
   and every output dimmed, a wrong password retries, `instant_failure_does_not_loop`,
-  `non_ascii_password_reaches_the_helper`.
+  `non_ascii_password_reaches_the_helper`, and `the_lock_keeps_its_keys_while_a_card_waits` (a
+  card asked for under a lock leaves the keys to the lock and takes them after the unlock;
+  [decisions](../decisions.md#the-card-asks-for-the-keyboard-only-once-the-compositor-has-presented-it)).
 - `tests/polkit_memory.rs`: no thread, no wake-up and no growth, below.
 - Never a real polkitd, helper, password or session in a test.
 

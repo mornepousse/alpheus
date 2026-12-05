@@ -28,12 +28,14 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   programs; one card is on screen across alpheus at a time (a lock file under the runtime
   directory).
 
-### Fixed
+### Security
 
-- **The polkit prompt no longer takes the keys typed for a lock screen.** On sway 1.12 an exclusive
-  overlay mapped under `ext-session-lock-v1` was given the keyboard, and the lock screen got
-  nothing. The card now maps without keyboard and takes it once the compositor has presented its
-  first frame ([decisions.md](docs/decisions.md#the-card-asks-for-the-keyboard-only-once-the-compositor-has-presented-it)).
+- **The polkit card no longer takes the keys from a lock screen** (5). Under sway, a polkit request
+  that came while the screen was locked mapped a card that sway focused through the lock: the unlock
+  password went to the polkit helper and the lock got nothing. The card now asks for the keyboard
+  only once the compositor has drawn it, which a locked compositor does after the unlock
+  ([decisions](docs/decisions.md#the-card-asks-for-the-keyboard-only-once-the-compositor-has-presented-it)).
+  The keyring prompt and the pinentry do the same from the start.
 
 ## [0.4.2] - 2026-12-04
 

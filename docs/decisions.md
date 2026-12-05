@@ -2600,7 +2600,9 @@ and focuses it. A locked compositor draws only lock surfaces and sends the callb
 unlock, so the lock keeps the keys meanwhile. The key gate stays as a second barrier, for a
 compositor that would focus even a surface that asks for no keyboard. One callback per mapping, no
 timer, no poll, still no knowledge of the lock. A key pressed before the card's first frame is lost,
-and no one types for a card they cannot see yet.
+and no one types for a card they cannot see yet. Taking the keyboard brings a second configure at
+the same size; it only commits, since drawing on it allocated a second buffer while the compositor
+still held the first (+472 KB of PSS, found by the X230t run).
 
 Date: 2026-12-05 · Source: tests `no_key_reaches_the_card_under_a_lock` (`tests/pinentry_headless.rs`), `card_hidden_while_locked` (`tests/keyring_prompt_headless.rs`), `the_lock_keeps_its_keys_while_a_card_waits` (`tests/polkit_prompt_headless.rs`), with the test locker `tests/common/locker.rs`, which records what its keyboard receives
 
