@@ -156,6 +156,10 @@ pub struct Shell<D: Driver> {
     configured: bool,
     /// The compositor has presented the card since it was mapped (a frame callback came back).
     presented: bool,
+    /// The last draw failed (no shared buffer): `run` draws again before it waits, then after each
+    /// event while it keeps failing; a card that never drew would never get its frame callback, and
+    /// so never the keys.
+    stale: bool,
     exit: Option<i32>,
 }
 
@@ -191,6 +195,7 @@ impl<D: Driver> Shell<D> {
         self.scrims.clear();
         self.buffers.clear();
         self.configured = false;
+        self.stale = false;
     }
 
     /// Paints the card again from the driver's view; a card that needs another size asks for it and
@@ -242,19 +247,24 @@ impl<D: Driver> Shell<D> {
         let Some(card) = &self.card else { return };
         let Ok((buffer, px)) = self.pool.create_buffer(w as i32, h as i32, w as i32 * 4, wl_shm::Format::Argb8888) else {
             log("no shared buffer");
+            self.stale = true;
             return;
         };
         draw::paint(&mut self.fonts, &self.roles, rows, px, w, h, self.scale);
         let surface = card.wl_surface();
         surface.set_buffer_scale(self.scale);
         surface.damage_buffer(0, 0, w as i32, h as i32);
+        if buffer.attach_to(surface).is_err() {
+            self.stale = true;
+            return;
+        }
+        // Asked with the commit that carries a buffer: the callback that hands the card the keys
+        // comes only for a frame that was drawn.
         if !self.presented {
             surface.frame(&self.qh, FrameCallbackData(surface.clone()));
         }
-        if buffer.attach_to(surface).is_ok() {
-            card.commit();
-            self.buffers.push(buffer);
-        }
+        card.commit();
+        self.buffers.push(buffer);
     }
 
     fn set_scale(&mut self, scale: i32) {
@@ -483,6 +493,7 @@ pub fn connect<D: Driver>(driver: D, namespace: &'static str) -> Result<(EventLo
         size: (0, 0),
         configured: false,
         presented: false,
+        stale: false,
         exit: None,
     };
     // Outputs and the seat are announced during these two round trips.
@@ -505,6 +516,9 @@ pub fn run<D: Driver>(mut event_loop: EventLoop<'static, Shell<D>>, mut shell: S
     let code = loop {
         if let Some(code) = shell.exit {
             break code;
+        }
+        if std::mem::take(&mut shell.stale) {
+            shell.redraw();
         }
         if event_loop.dispatch(None, &mut shell).is_err() {
             log("event loop failed");
