@@ -140,6 +140,7 @@ fn scan(text: &str) -> Result<(Vec<Fence>, String), String> {
     let mut list = Vec::new();
     let mut prose = String::new();
     let mut open: Option<(char, usize, usize, Fence)> = None;
+    let mut in_span = false;
     for line in text.lines() {
         let trimmed = line.trim_start();
         let indent = line.len() - trimmed.len();
@@ -155,16 +156,26 @@ fn scan(text: &str) -> Result<(Vec<Fence>, String), String> {
             }
         } else if let Some(c) = trimmed.chars().next().filter(|c| *c == '`' || *c == '~') {
             let run = trimmed.chars().take_while(|x| *x == c).count();
-            if run >= 3 {
+            // CommonMark: a backtick fence's info string holds no backtick, else it is a code span
+            if run >= 3 && !(c == '`' && trimmed[run..].contains('`')) {
+                if in_span {
+                    return Err("a code span is never closed".to_string());
+                }
                 let tag = trimmed[run..].to_string();
                 open = Some((c, run, indent, Fence { tag, body: String::new() }));
                 continue;
             }
         }
         if open.is_none() {
-            // the parts between backticks are code spans
+            // the parts between backticks are code spans; a span may wrap, but not past a blank line
+            if line.trim().is_empty() && in_span {
+                return Err("a code span is never closed".to_string());
+            }
             for (i, part) in line.split('`').enumerate() {
-                if i % 2 == 0 {
+                if i > 0 {
+                    in_span = !in_span;
+                }
+                if !in_span {
                     prose.push_str(part);
                 }
             }
@@ -173,6 +184,7 @@ fn scan(text: &str) -> Result<(Vec<Fence>, String), String> {
     }
     match open {
         Some(_) => Err("a code fence is never closed".to_string()),
+        None if in_span => Err("a code span is never closed".to_string()),
         None => Ok((list, prose)),
     }
 }
@@ -415,4 +427,24 @@ fn wiki_links_resolve() {
             }
         }
     }
+}
+
+#[test]
+fn a_code_span_wrapped_over_two_lines_keeps_the_next_link() {
+    let (_, prose) = scan("a `x\ny` [c](Home)\n\nb\n").unwrap();
+    assert_eq!(link_targets(&prose), vec!["Home"]);
+}
+
+#[test]
+fn an_unclosed_code_span_is_an_error() {
+    for text in ["a `x\n\n[c](Home)\n", "a `x\n```sh\n```\n", "a `x [c](Home)\n"] {
+        assert_eq!(scan(text).err().as_deref(), Some("a code span is never closed"), "{text:?}");
+    }
+}
+
+#[test]
+fn an_inline_span_at_the_start_of_a_line_is_not_a_fence() {
+    let (fences, prose) = scan("```x``` [a](Home)\n").unwrap();
+    assert!(fences.is_empty());
+    assert_eq!(link_targets(&prose), vec!["Home"]);
 }
