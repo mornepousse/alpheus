@@ -81,6 +81,17 @@ impl Session {
     }
 }
 
+/// Whether the card's turn is free: a non-blocking `flock` on the lock file every alpheus card takes.
+fn turn_free(runtime: &std::path::Path) -> bool {
+    use std::os::fd::AsRawFd;
+    let Ok(file) = fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(runtime.join("alpheus-card.lock"))
+    else {
+        return false;
+    };
+    // SAFETY: flock(2) on a descriptor this function owns; closing it drops the lock again.
+    unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) == 0 }
+}
+
 fn has_colour(shot: &Ppm, Rgb(r, g, b): Rgb) -> bool {
     (0..shot.height).any(|y| (0..shot.width).any(|x| shot.at(x, y) == Some([r, g, b])))
 }
@@ -185,10 +196,12 @@ fn timeout_cancels() {
     s.agent.expect("ERR 83886142 Timeout", Duration::from_secs(4));
     assert!(start.elapsed() >= Duration::from_secs(2), "{:?}", start.elapsed());
     s.wait_for_no_card();
+    assert!(turn_free(&s.sway.runtime), "the hidden card let go of the turn");
     // The card comes back for the next GETPIN, keys and all: hidden, then shown again.
     s.agent.ask("SETTIMEOUT 0", "OK");
     s.agent.send("GETPIN");
     s.wait_for_card();
+    assert!(!turn_free(&s.sway.runtime), "the new card took the turn again");
     s.keys(&["-s", "200", "9", "-k", "Return"]);
     s.agent.expect("D 9", WITHIN);
     s.agent.expect("OK", WITHIN);
@@ -227,4 +240,25 @@ fn long_description_stays_on_the_card() {
     s.agent.expect(CANCELLED, WITHIN);
     s.agent.expect("OK", WITHIN);
     assert_eq!(s.agent.exit(WITHIN), Some(0));
+}
+
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn waits_its_turn_behind_another_card() {
+    use std::os::fd::AsRawFd;
+    let mut s = Session::start("turn");
+    // This test stands for another alpheus card: it holds the turn.
+    let lock =
+        fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(s.sway.runtime.join("alpheus-card.lock")).unwrap();
+    // SAFETY: flock(2) on a descriptor this test owns; dropping it lets go.
+    assert_eq!(unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) }, 0);
+    s.agent.send("GETPIN");
+    std::thread::sleep(Duration::from_secs(1));
+    assert!(!s.card_shown(&s.sway.screenshot(OUTPUT).unwrap()), "the card waits for its turn");
+    drop(lock);
+    s.wait_for_card();
+    s.keys(&["-s", "200", "7", "-k", "Return"]);
+    s.agent.expect("D 7", WITHIN);
+    s.agent.expect("OK", WITHIN);
+    s.bye();
 }

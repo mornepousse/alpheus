@@ -2567,11 +2567,12 @@ Date: 2026-12-03 · Source: spec `docs/superpowers/specs/2026-12-03-wallpaper-dr
 The polkit prompt, the keyring prompt and the pinentry are separate programs, each with a card that
 takes the keyboard to itself; two at once would fight for the keys and stack two dims. Before it
 maps its card, each takes an exclusive `flock` on `$XDG_RUNTIME_DIR/alpheus-card.lock` (created
-0600, never through a symbolic link) and holds it until it ends (`alpheus_card::turn`). A program
-that finds the lock taken waits unmapped: one short thread blocks in `flock`, hands the turn to the
-loop on a calloop channel and ends; when the lock is free no thread starts. A waiter whose program
-went away drops the turn at once, so an abandoned wait never holds the next card back. The kernel
-releases a lock when its holder dies, so a crashed card blocks nothing.
+0600, never through a symbolic link) and holds it while its card is mapped (`alpheus_card::turn`):
+the polkit prompt until it ends, the pinentry until it hides its card, asking again for the next
+one. A program that finds the lock taken waits unmapped: one short thread blocks in `flock`, hands
+the turn to the loop on a calloop channel and ends; when the lock is free no thread starts. A waiter
+whose program went away drops the turn at once, so an abandoned wait never holds the next card back.
+The kernel releases a lock when its holder dies, so a crashed card blocks nothing.
 
 Why a lock and not a broker: the three programs are started by different parents (the polkit
 resident, D-Bus activation, gpg-agent) and share nothing else; a file lock costs no process, no

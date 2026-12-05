@@ -6,7 +6,7 @@
 //! compositor answers (a stale `WAYLAND_DISPLAY` in the agent) the card is cancelled at once and the
 //! lines go on. Once connected, one calloop loop holds the Wayland connection, stdin, the card's
 //! deadline while a card is asked (a calloop timer armed then and removed with the answer) and the
-//! card's turn while another alpheus card is up. One card per run: a retry (`SETERROR` then
+//! card's turn while another alpheus card is up (held while the card is mapped). One card per run: a retry (`SETERROR` then
 //! `GETPIN`) updates the card on screen. Cancel and timeout unmap it; an answered card stays until
 //! gpg-agent's next line (most often `BYE`). Stdin closed or `BYE`: exit 0 at once (a card still
 //! asked is cancelled first on `BYE`).
@@ -210,10 +210,15 @@ pub struct Pinentry {
     shown: CardAsk,
     /// The asked card's deadline.
     deadline: Option<RegistrationToken>,
-    /// Held from the first card to the end of the run: no other alpheus card shows meanwhile.
+    /// Held while the card is mapped: no other alpheus card shows meanwhile. Let go when the card
+    /// is hidden, asked again for the next card.
     turn: Option<Turn>,
     /// The turn came (or could not be asked for): the card may show.
     may_show: bool,
+    /// The source of a wait for the turn under way.
+    waiting: Option<RegistrationToken>,
+    /// Counts the asks for the turn: a turn or a closing from an older ask is dropped.
+    turn_asks: u64,
     title: String,
     keys: String,
     /// The run is over with this code (`BYE`, end of input, gpg-agent gone).
@@ -233,6 +238,8 @@ impl Pinentry {
             deadline: None,
             turn: None,
             may_show: false,
+            waiting: None,
+            turn_asks: 0,
             title: String::new(),
             keys: String::new(),
             done: None,
@@ -293,6 +300,17 @@ impl Pinentry {
         self.shown = ask;
     }
 
+    /// The card is about to be hidden: let go of the turn (or stop waiting for it).
+    fn unmap(&mut self) {
+        self.turn = None;
+        self.may_show = false;
+        self.turn_asks += 1;
+        if let (Some(token), Some(handle)) = (self.waiting.take(), &self.handle) {
+            // Dropping the channel's receiver: the waiter lets go of a turn it gets.
+            handle.remove(token);
+        }
+    }
+
     fn after(&self, next: Next) -> Next {
         match self.done {
             Some(code) => Next::Exit(code),
@@ -341,6 +359,7 @@ impl Driver for Pinentry {
             (_, Action::Cancel) => {
                 self.send(ERR_CANCELLED);
                 self.end_ask(field);
+                self.unmap();
                 Next::Hide
             }
             (CardAsk::Pin, Action::Submit) => {
@@ -404,7 +423,6 @@ pub fn serve(input: OwnedFd, output: OwnedFd, mut connect: impl FnMut(Pinentry) 
             log("no input source");
             return EXIT_FAILED;
         }
-        ask_for_turn(&mut shell);
         begin(&mut shell, ask);
         return shell::run(event_loop, shell);
     }
@@ -452,6 +470,7 @@ fn pump(shell: &mut Shell<Pinentry>) {
             let Shell { driver, field, .. } = shell;
             driver.send(ERR_CANCELLED);
             driver.end_ask(field);
+            driver.unmap();
             shell.hide();
             continue;
         }
@@ -492,6 +511,8 @@ fn begin(shell: &mut Shell<Pinentry>, ask: CardAsk) {
     }
     if shell.driver.may_show {
         if shell.shown() { shell.redraw() } else { shell.show() }
+    } else if shell.driver.waiting.is_none() {
+        ask_for_turn(shell);
     }
 }
 
@@ -504,41 +525,58 @@ fn on_deadline(shell: &mut Shell<Pinentry>) {
     }
     driver.send(ERR_TIMEOUT);
     driver.end_ask(field);
+    driver.unmap();
     shell.hide();
 }
 
 /// Asks for the card's turn; a turn that cannot be asked for does not keep the card from showing.
 fn ask_for_turn(shell: &mut Shell<Pinentry>) {
     let Some(handle) = shell.driver.handle.clone() else { return };
+    let ask = shell.driver.turn_asks;
     match runtime_from(|k| std::env::var_os(k)).map(|dir| ask_turn(&dir)) {
-        Some(Ok(Ask::Now(turn))) => turn_came(shell, Some(turn)),
+        Some(Ok(Ask::Now(turn))) => turn_came(shell, ask, Some(turn)),
         Some(Ok(Ask::Later(channel))) => {
-            let inserted = handle.insert_source(channel, |event, _, shell: &mut Shell<Pinentry>| match event {
-                channel::Event::Msg(turn) => turn_came(shell, Some(turn)),
-                // The waiter failed without a turn (after a turn, the closing is only its end).
-                channel::Event::Closed if !shell.driver.may_show => {
-                    log("no card turn");
-                    turn_came(shell, None);
+            let inserted = handle.insert_source(channel, move |event, _, shell: &mut Shell<Pinentry>| match event {
+                channel::Event::Msg(turn) => turn_came(shell, ask, Some(turn)),
+                // The waiter failed without a turn (after a turn, its closing is stale).
+                channel::Event::Closed => {
+                    if shell.driver.turn_asks == ask {
+                        log("no card turn");
+                    }
+                    turn_came(shell, ask, None);
                 }
-                channel::Event::Closed => {}
             });
-            if inserted.is_err() {
-                log("no card turn");
-                turn_came(shell, None);
+            match inserted {
+                Ok(token) => shell.driver.waiting = Some(token),
+                Err(_) => {
+                    log("no card turn");
+                    turn_came(shell, ask, None);
+                }
             }
         }
         _ => {
             log("no card turn");
-            turn_came(shell, None);
+            turn_came(shell, ask, None);
         }
     }
 }
 
-/// The turn came: a card asked meanwhile shows now.
-fn turn_came(shell: &mut Shell<Pinentry>, turn: Option<Turn>) {
-    shell.driver.turn = turn;
-    shell.driver.may_show = true;
-    if shell.driver.asking.is_some() && !shell.shown() {
+/// The turn of ask number `ask` came (None: it could not be had, the card shows anyway). A card
+/// asked meanwhile shows now; with no card asked any more the turn goes at once.
+fn turn_came(shell: &mut Shell<Pinentry>, ask: u64, turn: Option<Turn>) {
+    let driver = &mut shell.driver;
+    if driver.turn_asks != ask {
+        return;
+    }
+    // This ask is answered: its channel's closing, which follows, is stale.
+    driver.turn_asks += 1;
+    driver.waiting = None;
+    if driver.asking.is_none() {
+        return;
+    }
+    driver.turn = turn;
+    driver.may_show = true;
+    if !shell.shown() {
         shell.show();
     }
 }
