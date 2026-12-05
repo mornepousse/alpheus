@@ -28,7 +28,7 @@ fn crate_code(krate: &str, floor: usize) -> Vec<(String, String)> {
 /// The three crates, each file named with its crate; the floor is each crate's file count today
 /// (tests included), so one crate losing its sight is not covered by another.
 fn polkit_files() -> Vec<(String, String)> {
-    [("alpheus-polkit", 11), ("alpheus-polkit-prompt", 13), ("alpheus-card", 14)]
+    [("alpheus-polkit", 11), ("alpheus-polkit-prompt", 13), ("alpheus-card", 16)]
         .into_iter()
         .flat_map(|(k, floor)| crate_code(k, floor).into_iter().map(move |(f, t)| (format!("{k}/{f}"), t)))
         .collect()
