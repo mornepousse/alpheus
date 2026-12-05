@@ -267,6 +267,21 @@ fn the_polkit_panic_hook_is_installed_first_and_prints_no_message() {
     }
 }
 
+/// The prompt, like the pinentry and the keyring prompt: the silent panic hook, then the hardening
+/// (no core dump, no ptrace or `/proc` reading by the user's other processes), before it reads the
+/// request from stdin.
+#[test]
+fn the_polkit_prompt_hardens_itself_before_reading() {
+    let files = polkit_files();
+    let main = body(file(&files, "alpheus-polkit-prompt/main.rs"), "fn main(");
+    let at = |needle: &str| main.find(needle).unwrap_or_else(|| panic!("{needle} missing: {main}"));
+    let harden = at("alpheus_card::harden::harden();");
+    assert!(at("alpheus_polkit_prompt::log::install_panic_hook();") < harden, "{main}");
+    assert!(harden < at("read_request("), "{main}");
+    let limits = body(file(&files, "alpheus-card/harden.rs"), "pub fn harden(");
+    assert!(limits.contains("libc::PR_SET_DUMPABLE, 0") && limits.contains("libc::RLIMIT_CORE"), "{limits}");
+}
+
 /// `set_var` is sound only while no other thread runs: the card library never calls it (a driver
 /// may connect late, beside a turn's waiter), the prompt's `main` does, before anything starts.
 #[test]

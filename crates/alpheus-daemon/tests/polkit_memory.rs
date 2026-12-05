@@ -35,6 +35,8 @@ const LEAK_MAX_KB: u64 = 64;
 const PROMPT_PSS_MAX_KB: u64 = 10 * 1024;
 /// First bound of the prompt's peak resident size (`VmHWM`), KB, on the same rule.
 const PROMPT_PEAK_MAX_KB: u64 = 16 * 1024;
+/// The least peak resident size a sample of the running prompt shows, KB.
+const SAMPLED_PEAK_MIN_KB: u64 = 2 * 1024;
 
 fn require_release(debug_assertions: bool) {
     assert!(
@@ -150,7 +152,10 @@ fn prompt_binary() -> PathBuf {
     }
 }
 
-/// The prompt in its own process group on `sway`, the request on its stdin.
+/// The prompt in its own process group on `sway`, the request on its stdin. It makes itself
+/// undumpable at start, which closes its `smaps_rollup` to the user's other processes: it runs in a
+/// user namespace of its own, so this test (the namespace's owner) may still read it, as
+/// `pinentry_memory.rs` does.
 fn spawn_prompt(sway: &Sway, request: &Request) -> GroupChild {
     let mut command = Command::new(prompt_binary());
     command
@@ -162,10 +167,14 @@ fn spawn_prompt(sway: &Sway, request: &Request) -> GroupChild {
         .env("WAYLAND_DISPLAY", &sway.wayland)
         .stdin(Stdio::piped())
         .stdout(Stdio::null());
-    // SAFETY: one prctl(2) between fork and exec: the prompt dies with the test even on a SIGKILL.
+    // SAFETY: prctl(2) and unshare(2) between fork and exec, both async-signal-safe: the prompt dies
+    // with the test even on a SIGKILL, in a user namespace of its own.
     unsafe {
         command.pre_exec(|| {
             libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+            if libc::unshare(libc::CLONE_NEWUSER) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
             Ok(())
         });
     }
@@ -215,7 +224,9 @@ fn prompt_peak_is_recorded() {
         std::thread::sleep(Duration::from_millis(10));
     }
     println!("alpheus-polkit-prompt: PSS {pss} KB, peak RSS {peak} KB");
-    assert!(pss > 0 && peak > 0, "the prompt was sampled");
+    // A sample taken before the exec or the hardening alone reads a few hundred KB: the program
+    // with its fonts and card is megabytes.
+    assert!(pss > 0 && peak >= SAMPLED_PEAK_MIN_KB, "the prompt itself was sampled (peak {peak} KB)");
     assert!(pss <= PROMPT_PSS_MAX_KB, "PSS {pss} KB > {PROMPT_PSS_MAX_KB} KB");
     assert!(peak <= PROMPT_PEAK_MAX_KB, "peak RSS {peak} KB > {PROMPT_PEAK_MAX_KB} KB");
 }

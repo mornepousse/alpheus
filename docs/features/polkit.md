@@ -90,10 +90,12 @@ Two programs, two crates, so that neither links the other's stack.
 
 - `the_polkit_agent_logs_fixed_words_only`, `the_polkit_password_stays_in_its_buffer`,
   `the_polkit_request_never_goes_on_a_command_line`, `the_polkit_agent_kills_only_its_prompt` and
-  `the_polkit_panic_hook_is_installed_first_and_prints_no_message` (`tests/guardrails_polkit.rs`):
+  `the_polkit_panic_hook_is_installed_first_and_prints_no_message`,
+  `the_polkit_prompt_hardens_itself_before_reading` (`tests/guardrails_polkit.rs`):
   a log line is a fixed word (never the action, message, user, cookie, PAM text or a path), the
   password never leaves its buffer, the request never goes on an argv, only a PID the agent started
-  is signalled, and a panic prints no payload. `boundaries.rs` pins each crate's dependencies.
+  is signalled, a panic prints no payload, and the prompt sets `PR_SET_DUMPABLE` 0 and
+  `RLIMIT_CORE` 0 before it reads its request. `boundaries.rs` pins each crate's dependencies.
 - `tests/polkit_private_bus.rs` (a private `dbus-daemon`, a fake polkitd, fake prompts): every
   `BeginAuthentication` gets exactly one reply, a cancel always gets an empty return, a foreign
   caller is denied, a refused registration exits `3`, `polkit_owner_change_exits_1`.
