@@ -78,21 +78,28 @@ started before the compositor needs this call once the compositor is up.
 
 ## 5. The lock fix lands with this branch
 
-The shipped polkit prompt (on `main`) had the keyboard-under-lock problem: a card shown over the
-screen locker did not receive keys. It is fixed on this branch, in `alpheus-card` (commits
+The shipped polkit prompt (on `main`) had the keyboard-under-lock problem: a card asked for while
+the screen was locked took the keyboard, hidden under the lock, so the password typed for the lock
+screen went to the card and the lock got no keys at all. It is fixed on this branch, in `alpheus-card` (commits
 `eb414c47` and `324e3fb7`: the card takes the keyboard only once the compositor has presented it), so
 the polkit prompt, the pinentry and the keyring prompt all get it when you take the branch.
 
 ## 6. What to check by hand after a switch
 
-- `busctl --user status org.gnome.keyring.SystemPrompter` during a prompt: the `Comm`/`Exe` is
-  `alpheus-keyring-prompt`, not `gcr-prompter`. The name is gone again about five seconds after the
-  prompt (the program exits when idle).
-- `grep -l Prompter /run/current-system/sw/share/dbus-1/services/*` lists alpheus's two files only,
-  none of gcr's.
+- `busctl --user status org.gnome.keyring.SystemPrompter` during a prompt: the `Comm` is
+  `alpheus-keyring` (the name cut to 15 characters), not `gcr-prompter`. `Exe` stays empty: the
+  program sets `PR_SET_DUMPABLE` 0, which hides its `/proc` links. The name is gone again about five
+  seconds after the prompt (the program exits when idle).
+- NixOS turns each package of `services.dbus.packages` into a `<servicedir>` entry of
+  `/etc/dbus-1/session.conf`, so gcr's files are not under `/run/current-system/sw`. List every
+  directory the bus searches and the prompter files in them:
+  `for d in $(grep -o '<servicedir>[^<]*' /etc/dbus-1/session.conf | cut -d'>' -f2); do grep -l Prompter "$d"/*.service 2>/dev/null; done`
+  prints alpheus's two files only, none from a `gcr-*` store path (also check
+  `~/.local/share/dbus-1/services`, which `<standard_session_servicedirs/>` adds).
 - The pinentry path: `grep pinentry-program ~/.gnupg/gpg-agent.conf /etc/gnupg/gpg-agent.conf` names
-  `alpheus-pinentry`; `echo GETPIN | alpheus-pinentry` (on the session, no card needed) draws the
-  card and `Esc` cancels.
+  `alpheus-pinentry`; `(echo GETPIN; sleep 60) | alpheus-pinentry` (on the session, no card
+  needed) draws the card and `Esc` cancels. A bare `echo GETPIN |` would end at the end of stdin,
+  before the card shows.
 - `echo test > /tmp/t && gpg --clearsign /tmp/t` with the card in: the card asks for the PIN, the
   signature is made.
 - Unlock: lock and unlock the keyring (`secret-tool lookup ...`, or a client such as the SMB mount)
