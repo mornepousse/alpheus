@@ -206,14 +206,14 @@ Same per-task routine as Lot 2.
 
 ---
 
-- [ ] Lot 4 : links and publication (Tasks 11–12)
+- [x] Lot 4 : links and publication (Tasks 11–12)
 
 ### Task 11: README and site point at the wiki
 
 **Files:** `README.md` (next to line 150, "Every key, its default and its bounds"), `site/index.html` (next to line 147).
-- [ ] Add one line each: recipes by use case are on the wiki (`https://github.com/mornepousse/alpheus/wiki`); `configuration.md` stays the reference. Site: man-page tone, no marketing.
-- [ ] Run `sh site/check.sh` — passes.
-- [ ] Commit `docs: point the README and the site at the configuration wiki`.
+- [x] Add one line each: recipes by use case are on the wiki (`https://github.com/mornepousse/alpheus/wiki`); `configuration.md` stays the reference. Site: man-page tone, no marketing.
+- [x] Run `sh site/check.sh` — passes.
+- [x] Commit `docs: point the README and the site at the configuration wiki`.
 
 ### Task 12: Publication workflow
 
@@ -239,9 +239,9 @@ git -c http.extraheader="$auth" push -q origin HEAD
 ```
 with `env: GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}`. `examples/` is not published: the pages carry every block.
 
-- [ ] Validate the YAML locally (`python3 -I -c 'import yaml,sys; yaml.safe_load(open(sys.argv[1]))' .github/workflows/wiki.yml`, or `actionlint` if in the dev shell).
-- [ ] Commit `ci(wiki): publish docs/wiki to the GitHub Wiki on main`.
-- [ ] Note for the owner in the final report: (1) create a first page on the Wiki tab so `alpheus.wiki.git` exists; (2) whether `GITHUB_TOKEN` with `contents: write` can push to the wiki is only known on the first run on `main`; if it is refused, the owner creates a fine-grained token (contents: write on this repository) as secret `WIKI_TOKEN` and the `env` line becomes `${{ secrets.WIKI_TOKEN }}`.
+- [x] Validate the YAML locally (`python3 -I -c 'import yaml,sys; yaml.safe_load(open(sys.argv[1]))' .github/workflows/wiki.yml`, or `actionlint` if in the dev shell).
+- [x] Commit `ci(wiki): publish docs/wiki to the GitHub Wiki on main`.
+- [x] Note for the owner in the final report: (1) create a first page on the Wiki tab so `alpheus.wiki.git` exists; (2) whether `GITHUB_TOKEN` with `contents: write` can push to the wiki is only known on the first run on `main`; if it is refused, the owner creates a fine-grained token (contents: write on this repository) as secret `WIKI_TOKEN` and the `env` line becomes `${{ secrets.WIKI_TOKEN }}`.
 
 ---
 
