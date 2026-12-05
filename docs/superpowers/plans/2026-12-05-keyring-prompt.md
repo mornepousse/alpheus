@@ -399,6 +399,7 @@ Owner's authorisation (2026-12-05): a disposable session on the X230t (`mae@192.
 - [ ] **Step 3:** Same with `alpheus-keyring-prompt` (owning the name on that private bus) and `alpheus-pinentry` (`pinentry-program` in the test `gpg-agent.conf`). The unlock must succeed against the real gnome-keyring (this is the interoperability check of `sx-aes-1`), and the gpg signature must succeed.
 - [ ] **Step 4:** Write the table and the verdict against the spec's acceptance: PSS and peak RSS clearly below, time to card warm not worse, nothing left after close, polkit figures unmoved (rerun `polkit_memory`). If a part is not better, stop and report to the owner (it is not merged).
 - [ ] **Step 5:** Commit `docs(keyring): the X230t comparison against gcr-prompter and pinentry-gnome3`. Kill only the PIDs the script started; final `pgrep` check.
+- [ ] **Step 6 (merge gate, by the owner):** A hand check on the owner's Mango session, with the branch's binaries wired in: the polkit, keyring and pinentry cards each take the keys (typing reaches the card, `Esc` cancels); a card asked for while the screen is locked leaves the keys with the lock (the unlock password goes to the lock screen, not the card) and takes them once the screen is unlocked. The headless tests run sway only; Mango's layer-shell focus is checked here. Not merged until this passes.
 
 ### Task 14: Feature page, README, changelog, decisions
 
