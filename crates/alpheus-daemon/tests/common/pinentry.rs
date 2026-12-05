@@ -4,6 +4,8 @@
 //! the test's own runtime directory and compositor (or none). Not a module of `common` (whose
 //! `mod.rs` sits at its size ceiling): a test declares it next to `mod common;` with `#[path]`.
 
+#![allow(dead_code)]
+
 use crate::common::GroupChild;
 use crate::common::polkit::{build_sibling, coreutils};
 use std::io::{BufRead, BufReader, Write};
@@ -33,6 +35,18 @@ impl FakeAgent {
     /// Starts the pinentry on `wayland` (or no compositor) with `runtime` as its runtime and home
     /// directory, and reads its greeting.
     pub fn start(runtime: &Path, wayland: Option<&str>) -> FakeAgent {
+        FakeAgent::spawn(runtime, wayland, false)
+    }
+
+    /// `start`, the pinentry in a user namespace of its own (same user, no mapping needed): this
+    /// test, its namespace's owner, may then read its `/proc/<pid>/smaps_rollup` although the
+    /// pinentry makes itself undumpable (`alpheus_card::harden`), which closes that file to the
+    /// user's other processes.
+    pub fn start_readable(runtime: &Path, wayland: Option<&str>) -> FakeAgent {
+        FakeAgent::spawn(runtime, wayland, true)
+    }
+
+    fn spawn(runtime: &Path, wayland: Option<&str>, own_namespace: bool) -> FakeAgent {
         let mut command = Command::new(pinentry_binary());
         command
             .env_clear()
@@ -45,10 +59,14 @@ impl FakeAgent {
         if let Some(w) = wayland {
             command.env("WAYLAND_DISPLAY", w);
         }
-        // SAFETY: one prctl(2) between fork and exec: the pinentry dies with the test even on a SIGKILL.
+        // SAFETY: prctl(2) and unshare(2) between fork and exec, both async-signal-safe: the
+        // pinentry dies with the test even on a SIGKILL, in a user namespace of its own when asked.
         unsafe {
-            command.pre_exec(|| {
+            command.pre_exec(move || {
                 libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
+                if own_namespace && libc::unshare(libc::CLONE_NEWUSER) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
                 Ok(())
             });
         }

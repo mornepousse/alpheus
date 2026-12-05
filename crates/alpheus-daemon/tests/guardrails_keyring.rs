@@ -1,0 +1,183 @@
+//! The guardrails of the keyring prompt and the pinentry, read from the sources of `alpheus-pinentry`
+//! and `alpheus-card` (the keyring prompt joins them later): a log line is a fixed word, the PIN goes
+//! to gpg-agent from a locked buffer and never through a string, no cached-password status is ever
+//! sent, and the program hardens itself before it reads a line. The scanners are the ones of
+//! `guardrails_polkit.rs` (`support/code.rs`).
+
+use std::path::Path;
+
+#[path = "support/code.rs"]
+mod code;
+use code::production_code_without_comments;
+#[path = "support/files.rs"]
+mod files;
+use files::files_under;
+
+/// A crate's production files (tests gone, comments gone) with their path under `src/`.
+fn crate_code(krate: &str, floor: usize) -> Vec<(String, String)> {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(krate).join("src");
+    let files = files_under(&dir);
+    assert!(files.len() >= floor, "{krate}: {} files", files.len());
+    files
+        .into_iter()
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .map(|(p, t)| (p.strip_prefix(&dir).unwrap().display().to_string(), production_code_without_comments(&t)))
+        .collect()
+}
+
+/// Both crates, each file named with its crate; the floor is each crate's file count today (tests
+/// included), so one crate losing its sight is not covered by the other.
+fn keyring_files() -> Vec<(String, String)> {
+    [("alpheus-pinentry", 9), ("alpheus-card", 18)]
+        .into_iter()
+        .flat_map(|(k, floor)| crate_code(k, floor).into_iter().map(move |(f, t)| (format!("{k}/{f}"), t)))
+        .collect()
+}
+
+fn file<'a>(files: &'a [(String, String)], name: &str) -> &'a str {
+    &files.iter().find(|(f, _)| f == name).unwrap_or_else(|| panic!("{name} missing")).1
+}
+
+/// The text between the parentheses of each call of `name(` in `code`, balanced; a call is not the
+/// tail of a longer identifier (`blog(`) nor a definition (`fn log(`).
+fn calls<'a>(code: &'a str, name: &str) -> Vec<&'a str> {
+    let open = format!("{name}(");
+    let mut out = Vec::new();
+    for (at, _) in code.match_indices(&open) {
+        if code[..at].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_') || code[..at].trim_end().ends_with("fn") {
+            continue;
+        }
+        let start = at + open.len();
+        let mut depth = 1u32;
+        for (i, c) in code[start..].char_indices() {
+            match c {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        out.push(&code[start..start + i]);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+/// The brace-matched body of the first `signature` in `code` (comment-free).
+fn body<'a>(code: &'a str, signature: &str) -> &'a str {
+    let at = code.find(signature).unwrap_or_else(|| panic!("{signature} not found"));
+    let open = at + code[at..].find('{').expect("a function has a body");
+    let mut depth = 0u32;
+    for (i, c) in code[open..].char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return &code[open..open + i + 1];
+                }
+            }
+            _ => {}
+        }
+    }
+    panic!("{signature}: body never closes");
+}
+
+/// A log call's argument is one plain string literal: no `{` (a format hole), no concatenation, no
+/// variable.
+fn is_fixed_word(arg: &str) -> bool {
+    let a = arg.trim();
+    a.len() >= 2 && a.starts_with('"') && a.ends_with('"') && !a[1..a.len() - 1].contains(['"', '{', '}', '\\'])
+}
+
+#[test]
+fn logs_are_fixed_words() {
+    let files = keyring_files();
+    let (mut pinentry, mut card) = (0, 0);
+    for (name, code) in files.iter().filter(|(f, _)| !f.ends_with("/log.rs")) {
+        for arg in calls(code, "log") {
+            assert!(is_fixed_word(arg), "{name}: a log line that is not a fixed word: log({arg})");
+            if name.starts_with("alpheus-pinentry/") {
+                pinentry += 1;
+            } else {
+                card += 1;
+            }
+        }
+        // stdout is gpg-agent's channel and stderr the journal: nothing else reaches either.
+        for print in ["println!", "eprintln!", "print!", "eprint!", "dbg!", "std::io::stderr"] {
+            assert!(!code.contains(print), "{name}: {print}");
+        }
+    }
+    // Per crate, so one losing its sight is not covered by the other: 7 and 13 today.
+    assert!(pinentry >= 7, "{pinentry} pinentry log calls found: the scan lost its sight");
+    assert!(card >= 13, "{card} card log calls found: the scan lost its sight");
+    for k in ["alpheus-pinentry/log.rs", "alpheus-card/log.rs"] {
+        assert!(file(&files, k).contains("pub fn log(word: &'static str)"), "{k}");
+    }
+}
+
+#[test]
+fn the_fixed_word_check_bites_on_a_formatted_line() {
+    assert!(is_fixed_word("\"no deadline\""));
+    for bad in ["&format!(\"{desc}\")", "\"desc {desc}\"", "word", "\"a\", b"] {
+        assert!(!is_fixed_word(bad), "{bad}");
+    }
+}
+
+/// What a function that touches the PIN must never hold: a growable or formatted copy.
+const STRING_FORMS: [&str; 8] = ["String", "format!", "to_string(", "to_owned(", "from_utf8", "Vec", "write!", "writeln!"];
+
+#[test]
+fn pin_never_in_a_string() {
+    let files = keyring_files();
+    let app = file(&files, "alpheus-pinentry/app.rs");
+    let assuan = file(&files, "alpheus-pinentry/assuan.rs");
+    // The D line is built in a Secret by the escape, and written from it as bytes.
+    let data_line = body(app, "pub fn data_line(");
+    assert!(data_line.contains("Secret::new()") && data_line.contains("escape_into(answer, &mut line)"), "{data_line}");
+    let send_pin = body(app, "fn send_pin(");
+    assert!(send_pin.contains("data_line(field.secret())") && send_pin.contains("write_all(line.bytes())"), "{send_pin}");
+    let escape = body(assuan, "pub fn escape_into(");
+    for (name, code) in [("data_line", data_line), ("send_pin", send_pin), ("escape_into", escape)] {
+        for form in STRING_FORMS {
+            assert!(!code.contains(form), "{name} holds the PIN in a {form}: {code}");
+        }
+    }
+    // The answer is read from the field in those two places only.
+    assert_eq!(app.matches("field.secret()").count(), 2, "{app}");
+}
+
+#[test]
+fn the_string_check_bites() {
+    let leaky = "fn send_pin(&mut self, field: &Field) { let pin = String::from_utf8(field.secret().to_vec()); }";
+    assert!(STRING_FORMS.iter().any(|f| body(leaky, "fn send_pin(").contains(f)));
+}
+
+#[test]
+fn no_cache_status() {
+    for (name, code) in keyring_files() {
+        assert!(!code.contains("PASSWORD_FROM_CACHE"), "{name} sends a cached-password status");
+    }
+}
+
+/// The program installs the silent panic hook, then hardens itself, then sets cosmic-text's thread
+/// count, all before it reads a line or starts anything.
+#[test]
+fn the_pinentry_hardens_itself_before_reading() {
+    let files = keyring_files();
+    let main = body(file(&files, "alpheus-pinentry/main.rs"), "fn main(");
+    let statements: Vec<&str> = main.lines().map(str::trim).filter(|l| !l.is_empty() && *l != "{" && *l != "}").collect();
+    assert_eq!(statements.first().copied(), Some("alpheus_pinentry::log::install_panic_hook();"), "{main}");
+    let at = |needle: &str| main.find(needle).unwrap_or_else(|| panic!("{needle} missing: {main}"));
+    let run = at("app::run()");
+    assert!(at("alpheus_card::harden::harden();") < run);
+    assert!(at("set_var(\"RAYON_NUM_THREADS\", \"1\")") < run);
+    let hook = body(file(&files, "alpheus-pinentry/log.rs"), "pub fn install_panic_hook(");
+    assert!(hook.contains("alpheus_card::log::install_panic_hook();") && !hook.contains("set_hook("), "{hook}");
+    // harden sets both limits.
+    let harden = body(file(&files, "alpheus-card/harden.rs"), "pub fn harden(");
+    assert!(harden.contains("libc::PR_SET_DUMPABLE, 0") && harden.contains("libc::RLIMIT_CORE"), "{harden}");
+}
