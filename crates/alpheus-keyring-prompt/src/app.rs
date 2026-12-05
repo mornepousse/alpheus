@@ -450,23 +450,29 @@ fn arm_deadline<W: Wire + 'static>(shell: &mut Shell<App<W>>, at: Instant) {
         h.insert_source(Timer::from_deadline(at), |_, _, shell: &mut Shell<App<W>>| {
             shell.driver.deadline = None;
             if shell.driver.asking().is_some() {
-                shell.driver.answer(In::TimedOut, None);
-                shell.field.reset();
-                shell.field.clear_notice();
-                shell.driver.unmap();
-                shell.hide();
+                give_up(shell, In::TimedOut);
             }
             TimeoutAction::Drop
         })
     });
     match inserted {
         Some(Ok(token)) => driver.deadline = Some(token),
-        // Without its deadline a card could wait forever: it is answered "no" at once.
+        // Without its deadline a card could wait forever: it is answered "no" and hidden at once.
         _ => {
             log("no deadline");
-            driver.answer(In::Answered(Answer::Cancelled), None);
+            give_up(shell, In::Answered(Answer::Cancelled));
         }
     }
+}
+
+/// The asked card ends without an answer (`input`: the deadline or a cancel): "no" goes to the
+/// caller, the field is wiped, and the card hides and lets go of its turn.
+fn give_up<W: Wire + 'static>(shell: &mut Shell<App<W>>, input: In) {
+    shell.driver.answer(input, None);
+    shell.field.reset();
+    shell.field.clear_notice();
+    shell.driver.unmap();
+    shell.hide();
 }
 
 fn arm_idle<W: Wire + 'static>(shell: &mut Shell<App<W>>, at: Instant) {
