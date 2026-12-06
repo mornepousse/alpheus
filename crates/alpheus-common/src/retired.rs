@@ -18,9 +18,12 @@ pub struct RetiredKey {
     pub refused_from: &'static str,
 }
 
-/// Every key accepted through a retired path. Empty entries are not allowed: a key leaves this
-/// table the release that refuses it.
-pub const RETIRED_KEYS: &[RetiredKey] = &[];
+/// The 7-key `colors.toml` (`bg fg accent muted surface error ok`), beside the 16 roles.
+pub const COLORS_SEVEN_KEYS: RetiredKey =
+    RetiredKey { file: "colors.toml", key: "the 7-key form", replacement: "the 16 roles", refused_from: "0.4.5" };
+
+/// Every key accepted through a retired path. A key leaves this table the release that refuses it.
+pub const RETIRED_KEYS: &[RetiredKey] = &[COLORS_SEVEN_KEYS];
 
 /// The one fixed log sentence for a retired key (the key's name, never its value).
 pub fn warning(k: &RetiredKey) -> String {

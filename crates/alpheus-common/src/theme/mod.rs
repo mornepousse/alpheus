@@ -242,6 +242,12 @@ fn derive_legacy(l: &Legacy, mode: Mode, hues: Hues) -> Roles {
 /// (Mocha for dark, the contrast-fixed Latte of the preset for light) mixed 30 % toward `accent`. Unknown keys
 /// are ignored. Err: one human line.
 pub fn parse_colors(text: &str, mode: Mode) -> Result<Roles, String> {
+    parse_colors_form(text, mode).map(|(roles, _)| roles)
+}
+
+/// `parse_colors`, and whether the file was the 7-key form (retired: the resolver warns of it,
+/// `retired::COLORS_SEVEN_KEYS`).
+pub(crate) fn parse_colors_form(text: &str, mode: Mode) -> Result<(Roles, bool), String> {
     let table: toml::Table = toml::from_str(text).map_err(|e| e.message().trim().to_string())?;
     let color = |key: &str| -> Result<Option<Rgb>, String> {
         match table.get(key) {
@@ -279,7 +285,7 @@ pub fn parse_colors(text: &str, mode: Mode) -> Result<Roles, String> {
             }
         }
         roles.hues = hues(roles.accent)?;
-        return Ok(roles);
+        return Ok((roles, false));
     }
     let need = |key: &str| color(key)?.ok_or_else(|| format!("missing key {key:?}"));
     let legacy = Legacy {
@@ -292,7 +298,7 @@ pub fn parse_colors(text: &str, mode: Mode) -> Result<Roles, String> {
         ok: need("ok")?,
     };
     let hues = hues(legacy.accent)?;
-    Ok(derive_legacy(&legacy, mode, hues))
+    Ok((derive_legacy(&legacy, mode, hues), true))
 }
 
 #[cfg(test)]

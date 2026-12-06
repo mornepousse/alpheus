@@ -8,6 +8,13 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ## Unreleased
 
+### Deprecated
+
+- **The 7-key `colors.toml`** (`bg fg accent muted surface error ok`). It still works and now warns
+  once per start (a log line in the daemon, the status line in the control center); from 0.4.5 it is
+  refused like any invalid colour file, and the theme falls back to the default with that warning if
+  the file is left in. Write the 16 roles instead.
+
 ### Removed
 
 - **`[wallpaper] set` and `restart`.** They are no longer accepted: a `launcher.toml` that still

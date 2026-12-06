@@ -913,8 +913,10 @@ The 23 values, by family; the look of each, its sizes and its clicks are in
 
 `theme = "wallpaper"` reads `colors.toml` (dark) and `colors-light.toml` (light). If only the dark
 file exists, light mode uses it too. A file gives the 16 roles above. The 7 keys of earlier
-versions (`bg fg accent muted surface error ok`) still work, and the other roles are derived from
-them.
+versions (`bg fg accent muted surface error ok`) are retired: they still work in 0.4.4, and the other
+roles are derived from them, with one warning per start (a log line in the daemon, the status line
+in the control center); from 0.4.5 a file in that form is refused like any invalid colour file and
+the theme falls back to the default, with that warning.
 
 A colour file may carry the seven hues as optional keys (`red = "#f38ba8"`, and so on); a hue that
 is absent is derived from Catppuccin's (Mocha for dark, Latte for light) mixed 30 % toward the

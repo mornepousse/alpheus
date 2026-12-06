@@ -14,7 +14,7 @@ expression: "draw(&a, 100, 24).0.join(\"\\n\")"
      Kanagawa                    │ ✓ Mute     │                                                     
      Solarized                   │   Low      │                                                     
      Nord          dark only     └────────────┘                                                     
-     Dracula       dark only                                                                        
+     Dracula       dark only     colors.toml: the 7-key form is retired, use the 16 roles; it is r… 
      Ember                                                                                          
      Glacier                                                                                        
      Ink                                                                                            
