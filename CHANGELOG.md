@@ -198,7 +198,7 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   The bar's `open_tab` default is now
   `alpheus --tab {tab}` (no terminal). Moving the compositor binds to `alpheus` is yours to do.
   [Page](docs/features/control-center.md),
-  [decisions](docs/decisions.md#the-control-center-paints-its-ratatui-buffer-on-a-layer-surface-through-the-shared-painter).
+  [decisions](docs/history/decisions-superseded.md#the-control-center-paints-its-ratatui-buffer-on-a-layer-surface-through-the-shared-painter).
 
 ## [0.2.0] - 2026-11-28
 
@@ -219,7 +219,7 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   +0 KB. A folder on a hung network mount blocks the bar while it is read.
   [Page](docs/features/wallpaper.md),
   [configuration](docs/configuration.md#wallpaper),
-  [decisions](docs/decisions.md#the-wallpaper-setter-is-alpheuss-child-replaced-new-first-and-ended-only-by-its-handle-it-dies-with-the-daemon-which-re-applies-the-last-choice-at-start).
+  [decisions](docs/history/decisions-superseded.md#the-wallpaper-setter-is-alpheuss-child-replaced-new-first-and-ended-only-by-its-handle-it-dies-with-the-daemon-which-re-applies-the-last-choice-at-start).
 - **A keybinding cheatsheet** (27): Tools › Keybindings, or `alpheus-launch --binds`, lists the
   compositor's own bindings, read once from its config when the level opens (Mango's `config.conf`
   and its `source=` files, Sway's config and its `include`s; `[tools] binds_files` names other

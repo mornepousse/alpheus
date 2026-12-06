@@ -2413,8 +2413,7 @@ Date: 2026-12-03 · Source: `docs/superpowers/specs/2026-12-02-bar-styles-design
 
 ### The daemon draws the wallpaper itself
 
-Supersedes "The wallpaper setter is alpheus's child, replaced new-first and ended only by its
-handle", and the "no image decoder" of the first wallpaper spec (its decision 5, names only).
+Replaces [the wallpaper setter that was alpheus's child](history/decisions-superseded.md#the-wallpaper-setter-is-alpheuss-child-replaced-new-first-and-ended-only-by-its-handle-it-dies-with-the-daemon-which-re-applies-the-last-choice-at-start), and the "no image decoder" of the first wallpaper spec (its decision 5, names only).
 
 alpheus draws the wallpaper: one `Layer::Background` surface per output (namespace
 `alpheus-wallpaper`, exclusive zone -1, no keyboard, empty input region), the `[wallpaper] color`
@@ -2426,7 +2425,7 @@ into a fresh shm pool, commits and frees it. Nothing is kept after the commit: n
 scaled pixels, no resident thread, timer or source. The external setter, its child handle, its
 pidfd source and its guardrail exception go. The owner chose to replace the setter rather than keep
 it as an option (one path, less code); whoever wants swww's transitions runs it outside alpheus.
-`set` and `restart` were accepted and ignored for one release (0.4.3); they are now refused as unknown keys (superseded by "A removed key warns for one release, then is refused").
+`set` and `restart` were accepted and ignored for one release (0.4.3); they are now refused as unknown keys (the rule of "A removed key warns for one release, then is refused").
 
 The reason is a measurement, not taste (the throwaway prototype of the spec, measured against
 swaybg 1.2.2): resident at rest 1.2 MB against 3.5 to 4 MB, peak while setting 35 MB (PNG) and 17 MB

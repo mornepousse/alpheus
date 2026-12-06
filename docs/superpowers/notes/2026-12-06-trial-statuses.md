@@ -3,7 +3,7 @@
 Each entry below still carries `Status: awaiting confirmation at the trial` in `docs/decisions.md`.
 Mark each "settled" (the status line is then removed) or "reopen". Statuses in `decisions.md` are unchanged until then.
 
-64 entries.
+65 entries.
 
 | Entry | Date | settled / reopen |
 |---|---|---|
@@ -57,6 +57,7 @@ Mark each "settled" (the status line is then removed) or "reopen". Statuses in `
 | A battery alert is given only while the server serves | 2026-11-15 |  |
 | A click on a slider's bar sets the level of the cell | 2026-10-11 |  |
 | The selected slider row is banded across the whole row | 2026-10-11 |  |
+| Only the arrow keys repeat in the quick panel | 2026-10-11 |  |
 | The quick panel's outputs detail stays open after a choice | 2026-10-11 |  |
 | A session button closes the quick panel | 2026-10-11 |  |
 | Do not disturb shows in the quick panel only with the notifications module | 2026-10-11 |  |
