@@ -6,6 +6,17 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Fixed
+
+- **The timer's lock check knows `alpheus-lock`.** The idle timer's check for a running lock screen
+  now recognises alpheus's own lock, not only the other lockers it knew.
+- **The control center's two tiles.** The Do not disturb tile now reads and changes the daemon's
+  own state, so it needs the daemon running (a change says so when it is not). The Keep awake tile
+  follows `bar.toml`'s `[quick] keep_awake`, says it is not configured when there is none, and
+  shows `·` instead of off when its state cannot be told.
+
 ## [0.4.3] - 2026-12-05
 
 ### Added
