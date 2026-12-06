@@ -11,7 +11,7 @@
 //! - keep an ended session: the restart after a failure installs a new one, which must survive;
 //! - kill a setuid helper: its child is reaped when it has ended on its own (`helper::reap`).
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md (Decision 9).
+//! See: docs/features/polkit.md.
 
 use std::process::Child;
 

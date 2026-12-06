@@ -5,7 +5,7 @@
 //! - take anything but a `&'static str`: a request, a user name, PAM text or a helper's path
 //!   must not reach a log.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 const PROGRAM: &str = "alpheus-polkit-prompt";
 

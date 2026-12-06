@@ -5,7 +5,7 @@
 //! - log or `Debug` anything of a request or of what the helper says;
 //! - keep a password anywhere but in `alpheus_card::secret::Secret`.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 pub mod app;
 pub mod conversation;

@@ -11,7 +11,7 @@
 //! - read stdin without a bound (`read_request`);
 //! - start a thread or a timer (but `ask_turn`'s waiter, which ends with the wait).
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use std::io::Read;
 

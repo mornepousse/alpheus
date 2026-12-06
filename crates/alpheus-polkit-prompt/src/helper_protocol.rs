@@ -11,7 +11,7 @@
 //! - derive `Debug` on `HelperLine`: it can carry PAM text, which no log may show;
 //! - trust the helper: an unknown line is a failure, and a line that never ends poisons the buffer.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use std::io::{self, Write};
 

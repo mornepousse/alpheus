@@ -10,7 +10,7 @@
 //! - run in the resident agent: NSS would grow it for good (plan, Decision 2);
 //! - derive `Debug` on anything holding names: they stay out of logs.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use alpheus_common::polkit_request::Identity;
 use std::ffi::{CStr, CString};
