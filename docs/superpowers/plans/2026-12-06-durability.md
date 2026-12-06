@@ -103,7 +103,7 @@
 
 ---
 
-## - [ ] Lot 2 : the house policy and the expired or dateless keys (B1–B5)
+## - [x] Lot 2 : the house policy and the expired or dateless keys (B1–B5)
 
 ### Task 5: the policy and its table
 
