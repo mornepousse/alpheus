@@ -1006,9 +1006,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
 /// Not a behavioural test of the socket itself: this match has no wildcard,
 /// so it is an exhaustive-match tripwire — a new `Request` variant stops
 /// THIS FILE compiling until the match below (and the review that goes with
-/// it) is updated, before it could ever reach the socket unexamined (review).
-/// The test guards this match's exhaustiveness, not the
-/// socket's own behaviour.
+/// it) is updated, before it could ever reach the socket unexamined.
 /// The notifications verbs are answered in `watch_connection` before
 /// the launcher's guard, and never reach `decide` in practice.
 #[test]
@@ -4244,8 +4242,8 @@ fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     }
 }
 
-/// The module tooltips (`tooltips.rs`) tell what the bar already draws, nothing more (decision 7,
-/// extended): no field holding a network's name, a sink or source label, the sink list, the window
+/// The module tooltips (`tooltips.rs`) tell what the bar already draws, nothing more
+/// (docs/decisions.md, "A tooltip spells out only what the bar draws"): no field holding a network's name, a sink or source label, the sink list, the window
 /// list, a notification's sender, app name or summary, a device label or a window's app id is read
 /// there. Like every pure file, it logs nothing and has no panicking path. A peripheral's `name`
 /// cannot be told from the other `name`s by a word search: the unit test
