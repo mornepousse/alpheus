@@ -249,7 +249,7 @@ The search that finds the hits is F1's own pattern (Task 25), run now by hand:
 
 ---
 
-## - [ ] Lot 7 : guards cover what they claim (D1–D6)
+## - [x] Lot 7 : guards cover what they claim (D1–D6)
 
 Every commit of this lot touches a guard file: each alone, each only widening or correcting text.
 
@@ -285,6 +285,8 @@ Every commit of this lot touches a guard file: each alone, each only widening or
 ## - [ ] Lot 8 : the rules that make it hold (F1–F8, D8)
 
 ### Task 25: the `durability` target: comments, paths, crates (F1, F2, F3)
+
+> Lot 7 lessons, for Lot 8: F1's pattern misses history told through a replaced library's name (`src/session_bus/watcher.rs` doc comments ~30, 81, 97, 119, 224 and the test `introspection_is_what_crossroads_wrote` describe the wire contract as "what crossroads sent"): rewrite them in the present tense in this lot (E2), whether or not the rule catches them. The root `Cargo.toml` comment on `dbus` ("Daemon and alpheus-polkit only") misses `alpheus-keyring-prompt`, and a stray tray-watcher comment sits before `png`. `size_ceiling` is red at 19894963 and 03c3cbf4 (green from 082e5a1a): squash or keep them together at merge. The support modules' own tests run once per guard target that includes them (four times); harmless, left as is.
 
 **Files:** Create `crates/alpheus-common/tests/durability.rs` and `crates/alpheus-common/tests/durability/` (one module per rule if it grows); reuse `crates/alpheus-daemon/tests/support/code.rs` through `#[path = "../../alpheus-daemon/tests/support/code.rs"]`.
 
