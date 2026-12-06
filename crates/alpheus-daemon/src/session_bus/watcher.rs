@@ -340,7 +340,7 @@ mod tests {
     }
 
     #[test]
-    fn a_malformed_call_is_answered_with_crossroads_error() {
+    fn a_malformed_call_is_answered_with_its_error_name_and_text() {
         let mut w = Watcher::new();
         w.set_serving(true);
         let named = |w: &mut Watcher, m: Message| {
