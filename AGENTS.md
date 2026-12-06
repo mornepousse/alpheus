@@ -14,12 +14,26 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
 ## The code
 
 - `crates/alpheus-common`: the executor (`exec`), configuration, theme, compositor detection,
-  backends shared by the other two crates. No UI, no Wayland.
+  backends shared by the other crates. No UI, no Wayland.
+- `crates/alpheus-paint`: the painting core shared by the daemon, the lock and the card: fonts and capped
+  glyph caches, pixel primitives, the frame of a boxed surface. No ratatui, no D-Bus.
 - `crates/alpheus-center`: the control center's state and drawing (`app/`, `ui/`), a ratatui library.
 - `crates/alpheus`: the control center program (`alpheus`), a thin binary over `alpheus-center`; without a TTY it asks the daemon for its managed terminal window.
-- `crates/alpheus-daemon`: the resident bar (`alpheus-demon`) and `alpheus-launch`: layer-shell
-  through smithay-client-toolkit, cosmic-text, calloop; sources on their own threads feed one
-  `Mail` channel; state, then grid, then painter.
+- `crates/alpheus-daemon`: the resident bar (`alpheus-demon`): layer-shell through
+  smithay-client-toolkit, cosmic-text, calloop; sources on their own threads feed one `Mail`
+  channel; state, then grid, then painter. It also draws the wallpaper.
+- `crates/alpheus-launch`: its own crate, the small client of the daemon's socket (`alpheus-launch
+  --toggle`, `--dmenu`, `--quick`, ...); it depends on `alpheus-common` only.
+- `crates/alpheus-lock`: the lock screen (`alpheus-lock`): `ext-session-lock-v1`, PAM in forked
+  authentication children, the password only in a locked buffer.
+- `crates/alpheus-polkit`: the polkit agent's resident (`alpheus-polkit`): registers with polkitd,
+  no Wayland, no thread; it starts a prompt per request.
+- `crates/alpheus-card`: the card the three prompts draw (card, field, `Secret`, layer-shell loop,
+  the lock that keeps one card on screen, `harden`); no crypto, no D-Bus.
+- `crates/alpheus-polkit-prompt`: the polkit card, one process per request, over `alpheus-card`.
+- `crates/alpheus-keyring-prompt`: gcr's prompter on the session bus (the keyring unlock card, the
+  `sx-aes-1` crypto).
+- `crates/alpheus-pinentry`: gpg-agent's PIN card (Assuan on stdin and stdout).
 
 The map of modules and the walk through one event are in `docs/ARCHITECTURE.md` and `docs/tour.md`.
 
