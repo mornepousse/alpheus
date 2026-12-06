@@ -91,7 +91,7 @@ fn a_hung_source_is_killed_and_nothing_stays_awake() {
     let slow = sway.runtime.join("bin/fake-list-slow");
     std::fs::create_dir_all(sway.runtime.join("bin")).unwrap();
     let body = format!(
-        "#!/bin/sh\n# A fake source that hangs (never my-menu).\nsleep 30 &\necho $! > '{}'\necho 'Lent · Une'\nwait\n",
+        "#!/bin/sh\n# A fake source that hangs (never a real menu).\nsleep 30 &\necho $! > '{}'\necho 'Lent · Une'\nwait\n",
         pid_file.display()
     );
     std::fs::write(&slow, body).unwrap();

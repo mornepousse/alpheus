@@ -340,9 +340,9 @@ fn successful_slider_has_no_message_or_reread() {
 #[test]
 fn failed_action() {
     let mut a = ready_app();
-    let e = BackendError::Failed { tool: "shell-ctl".into(), code: Some(1), stderr: "boom".into() };
+    let e = BackendError::Failed { tool: "dnd-tool".into(), code: Some(1), stderr: "boom".into() };
     a.on_update(Update::Done(Op::SetDnd(true), Err(e)), Instant::now());
-    assert_eq!(a.status.error.as_deref(), Some("Do not disturb: shell-ctl failed (code 1): boom"));
+    assert_eq!(a.status.error.as_deref(), Some("Do not disturb: dnd-tool failed (code 1): boom"));
     assert!(a.toasts[0].error);
     assert_eq!(a.take_requests().len(), 1, "re-read to cancel the optimistic display");
 }
@@ -359,7 +359,7 @@ fn tick_refreshes_home_every_second() {
 #[test]
 fn tick_does_not_reread_a_failed_domain() {
     let mut a = ready_app();
-    a.data.dnd = Loadable::Failed("shell-ctl failed (code 1)".into());
+    a.data.dnd = Loadable::Failed("dnd-tool failed (code 1)".into());
     a.on_tick(later(1100));
     let r = a.take_requests();
     assert_eq!(r.len(), 1);
@@ -404,7 +404,7 @@ fn failed_domain_reread_every_fifteen_seconds() {
     let t0 = Instant::now();
     a.go_tab(Tab::Home, t0); // full read at t0
     a.take_requests();
-    a.data.dnd = Loadable::Failed("shell-ctl failed (code 1)".into());
+    a.data.dnd = Loadable::Failed("dnd-tool failed (code 1)".into());
     let at = |ms| t0 + Duration::from_millis(ms);
     a.on_tick(at(1100));
     assert!(!refreshed(&a.take_requests()).contains(&Domain::Dnd), "not read at 1 s");
@@ -450,7 +450,7 @@ fn a_failed_domain_never_read_is_read_at_the_next_tick() {
     let t0 = Instant::now();
     a.go_tab(Tab::Home, t0);
     a.take_requests();
-    a.data.dnd = Loadable::Failed("shell-ctl failed (code 1)".into());
+    a.data.dnd = Loadable::Failed("dnd-tool failed (code 1)".into());
     a.last_read.remove(&Domain::Dnd);
     a.on_tick(t0 + Duration::from_millis(100));
     assert_eq!(refreshed(&a.take_requests()), vec![Domain::Dnd]);
@@ -513,7 +513,7 @@ fn startup_warning() {
 fn the_warning_survives_actions() {
     let mut a = ready_app();
     a.warn("invalid config.toml: x".into());
-    let e = BackendError::Failed { tool: "shell-ctl".into(), code: Some(1), stderr: "boom".into() };
+    let e = BackendError::Failed { tool: "dnd-tool".into(), code: Some(1), stderr: "boom".into() };
     a.on_update(Update::Done(Op::SetDnd(true), Err(e)), Instant::now());
     assert!(a.status.error.is_some());
     a.on_update(Update::Done(Op::SetWifi(false), Ok(())), Instant::now());
