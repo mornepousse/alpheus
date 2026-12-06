@@ -338,6 +338,12 @@ fn source_files() -> Vec<(PathBuf, String)> {
     all_source_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
 }
 
+/// Files that left the daemon for `alpheus-common/src`, labelled `alpheus-common/<name>`; an unreadable one fails.
+fn common_sources(names: &[&str]) -> Vec<(String, String)> {
+    let read = |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n));
+    names.iter().map(|n| (format!("alpheus-common/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
+}
+
 /// Path of `p` relative to `src/` (e.g. `sources/hypr.rs`, or
 /// `sources/hypr/mod.rs` if `sources::hypr` ever becomes a directory):
 /// unlike the last two path components, this form stays correct no matter
@@ -1943,7 +1949,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/keys.rs",
     "quick/follow.rs",
     "quick/draw.rs",
-    "quick/state.rs",
+    "alpheus-common/toggle_state.rs",
     "quick/wifi.rs",
     "quick/secret.rs",
     "quick/bt.rs",
@@ -2026,12 +2032,12 @@ fn unmatched_entries_names_a_misspelt_entry() {
 
 #[test]
 fn the_tray_spawns_no_thread() {
-    let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).collect();
+    let common = common_sources(&["toggle_state.rs"]);
+    let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     let mut checked = 0;
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
+    for (name, t) in source_files().into_iter().map(|(p, t)| (relative_path(&p), t)).chain(common) {
         if !NO_THREAD_NOR_COMMAND.iter().any(|f| entry_names(f, &name)) {
             continue;
         }
@@ -2669,6 +2675,7 @@ fn the_notification_server_has_no_panicking_path() {
         let t = text(name);
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
     }
+    assert!(!common_sources(&["dnd_file.rs"]).iter().any(|(_, t)| panics(&production_code(t))), "a panic in dnd_file.rs");
     let bus = text("session_bus/bus.rs");
     let start = bus.find("pub fn notify_reply").expect("the notification builders in bus.rs");
     let end = bus.find("pub fn session_address").expect("the builders end before session_address");
@@ -2878,18 +2885,18 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "quick/keys.rs",
         "quick/follow.rs",
         "quick/draw.rs",
-        "quick/state.rs",
+        "alpheus-common/toggle_state.rs",
         "quick/wifi.rs",
         "quick/bt.rs",
         "quick/vpn.rs",
         "quick/dnd.rs",
         "quick/shield.rs",
     ];
-    let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).collect();
+    let common = common_sources(&["toggle_state.rs"]);
+    let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(QUICK_MODEL_FILES, &names);
     assert!(unmatched.is_empty(), "QUICK_MODEL_FILES names no existing file: {unmatched:?}");
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
+    for (name, t) in source_files().into_iter().map(|(p, t)| (relative_path(&p), t)).chain(common) {
         if !QUICK_MODEL_FILES.contains(&name.as_str()) {
             continue;
         }
@@ -3318,7 +3325,6 @@ fn the_quick_panel_has_no_panicking_path() {
         "quick/keys.rs",
         "quick/follow.rs",
         "quick/draw.rs",
-        "quick/state.rs",
         "quick/app.rs",
         "quick/wifi.rs",
         "quick/secret.rs",
@@ -3335,6 +3341,8 @@ fn the_quick_panel_has_no_panicking_path() {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
+    let t = common_sources(&["toggle_state.rs"]).remove(0).1;
+    assert!([".expect(", ".unwrap()", "panic!("].iter().all(|p| !production_code(&t).contains(p)), "a panic in toggle_state.rs");
 }
 
 /// The acting connection goes with the panel and is
