@@ -175,7 +175,9 @@ on a tree that describes yesterday's; each rule has its own module there and its
 - F5: every key accepted through a retired path is in `RETIRED_KEYS`
   (`crates/alpheus-common/src/retired.rs`), and the test fails when the workspace version reaches
   its `refused_from`: that is the day to refuse it.
-- F6: a guard's list of files covers its whole folder.
+- F6: a guard's list of files covers its whole folder. This one lives in the guards themselves
+  (`folder_fully_listed`, and the reverse check of the center's allowlist), not in the durability
+  target.
 - F7: every test target holding an `#[ignore]` test has a line in `tests/ignored.sh`.
 - F8: no heading of `docs/measurements.md` names a task or a lot, and the comparison against the
   delivery before is only under "Latest delivery"; the rest goes to `docs/history/`.
