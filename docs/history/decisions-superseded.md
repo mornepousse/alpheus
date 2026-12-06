@@ -7,8 +7,6 @@ These entries were decisions once and are no longer: each was replaced by the en
 
 Replaced by: "A tab opens in the managed window unless `[actions] open_tab` is set"
 
-Superseded by "A tab opens in the managed window unless `[actions] open_tab` is set".
-
 A built-in for a control center tab runs `[actions] open_tab` with `{tab}` replaced by the tab's name, when
 its program is on the `$PATH` of the open. When it is not, it runs the launcher's terminal with
 `alpheus --tab <name>`. When neither program is there, the box says `program not found` and stays open
@@ -35,8 +33,6 @@ Date: 2026-10-11 · Source: docs/SCOPE.md; the scope rule of CONTRIBUTING.md
 
 Replaced by: "Deep tools run in one terminal window the daemon manages"
 
-Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
-
 The control center is launched on demand as its own layer-shell program, outside the resident
 daemon, for isolation and for the resident budget. It reuses the daemon's grid and painter through a
 shared crate. A command that needs a terminal still opens one.
@@ -46,8 +42,6 @@ Date: 2026-11-26 · Source: `alpheus-paint` (the shared crate), `crates/alpheus-
 ### The wallpaper setter is alpheus's child, replaced new-first and ended only by its handle; it dies with the daemon, which re-applies the last choice at start
 
 Replaced by: "The daemon draws the wallpaper itself"
-
-Superseded by "The daemon draws the wallpaper itself" (2026-12-03).
 
 alpheus never draws a wallpaper: it starts the user's own setter (swaybg, wbg, `swww img`) with the
 chosen file as one argument, as a watched child of the daemon started on the event loop's thread,
@@ -68,8 +62,6 @@ Date: 2026-11-27 · Source: tests `the_wallpaper_ends_only_the_setter_it_started
 
 Replaced by: "Deep tools run in one terminal window the daemon manages"
 
-Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
-
 Without a terminal (a key binding, a launcher entry) the control center opens as a centred layer-shell
 box on the Overlay layer, so it no longer needs a terminal emulator to exist. It draws once: the
 `App` and `ui/` are the terminal's, unchanged, and a ratatui backend turns each cell into pixels with
@@ -88,8 +80,6 @@ Date: 2026-11-28 · Source: tests `a_wide_symbol_spans_two_cells`, `a_stale_sock
 
 Replaced by: "Deep tools run in one terminal window the daemon manages"
 
-Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
-
 `alpheus` is the terminal version and links no Wayland; with no TTY it execs `alpheus-surface`
 (installed next to it, same PID, so a bar's child or a service sees one process). Linking the surface
 into one binary cost the terminal version +0.94 MB of PSS at start for code it never runs; the split
@@ -104,8 +94,6 @@ Date: 2026-11-28 · Source: tests `the_terminal_binary_does_not_carry_the_surfac
 
 Replaced by: "Deep tools run in one terminal window the daemon manages"
 
-Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
-
 The box has no terminal around it to close, so `Esc` at the root (Home, no overlay, no search) closes
 it, as `q` does. A key repeat is passed to the `App` as a press but never closes: a held `Esc` that goes
 back through the screens must not end on a close.
@@ -115,8 +103,6 @@ Date: 2026-11-28 · Source: tests `escape_closes_the_box_only_at_the_root`, `a_r
 ### A tool's terminal opened from the surface survives the box; a hidden box waits without a timer
 
 Replaced by: "Deep tools run in one terminal window the daemon manages"
-
-Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
 
 A terminal opened for a tool is started free (no death signal, its own process group), released and never
 signalled: closing the box by any way leaves it open, like a terminal opened by hand. While it runs the
@@ -128,8 +114,6 @@ Date: 2026-11-28 · Source: tests `closing_releases_the_running_terminal_without
 ### The surface's focus loss, the "Restarted" toast, a second tool and the frame colour are implementation choices
 
 Replaced by: "Deep tools run in one terminal window the daemon manages"
-
-Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
 
 Focus loss does not close the box; a unit action run through the terminal re-reads the tab without a
 "Restarted" toast (the surface does not see `systemctl`'s status); a second tool request waits silently
