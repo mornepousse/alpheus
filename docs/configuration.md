@@ -809,7 +809,7 @@ link is not seen until the bar restarts (the bar logs it once at start).
 | `theme` | string | `"catppuccin"` (`"wallpaper"` when no `theme` key and `colors.toml` exists) | a preset below, or `"wallpaper"` | The colours. |
 | `mode` | `"auto"`, `"dark"` or `"light"` | `"auto"` | | `auto` follows the desktop (the portal's `org.freedesktop.appearance` `color-scheme`, read by the bar, which passes it on to the control center); the others fix it. |
 | `module_colors` | `"none"`, `"icons"`, `"full"` or `"pills"` | `"icons"` | | How much of each module takes its hue (see [`module_colors`](#module_colors)). |
-| `style` | `"flat"`, `"underline"`, `"powerline"`, `"powerline-round"`, `"floating"`, `"ghost"`, `"gradient"`, `"stripe"`, `"halo"`, `"fade"`, `"raised"`, `"capsules"`, `"rails"`, `"wells"`, `"chips"`, `"dots"`, `"brackets"`, `"dividers"`, `"islands"`, `"float-islands"`, `"wings"`, `"tab"` or `"notch"` | `"flat"` | an unknown value warns once and gives `flat`; the old `"translucent"` reads as `"ghost"` | The bar's look, one of 23 (see [`style`](#style)). |
+| `style` | `"flat"`, `"underline"`, `"powerline"`, `"powerline-round"`, `"floating"`, `"ghost"`, `"gradient"`, `"stripe"`, `"halo"`, `"fade"`, `"raised"`, `"capsules"`, `"rails"`, `"wells"`, `"chips"`, `"dots"`, `"brackets"`, `"dividers"`, `"islands"`, `"float-islands"`, `"wings"`, `"tab"` or `"notch"` | `"flat"` | an unknown value warns once and gives `flat`; the old `"translucent"` reads as `"ghost"` with one warning per start (retired: refused from 0.4.5, when the style falls back to `flat` with a warning) | The bar's look, one of 23 (see [`style`](#style)). |
 | `opacity` | float | `0.8` | 0.3 to 1.0, clamped with one log line | `ghost` only (the veil is half of it: 0.4 by default, 0.5 at most; the outline stays opaque); a value out of range still logs its warning under any other style. Set in the file only. |
 | `[colors]` | table of role or hue = `"#rrggbb"` | empty | a role or hue name; a bad name or colour is ignored with a warning | Overrides one role or hue, whatever the theme and mode. |
 
@@ -907,7 +907,7 @@ The 23 values, by family; the look of each, its sizes and its clicks are in
 | `wings` | two bands attached to the top corners of the screen |
 | `tab` | one band hanging from the top edge, inset 48 px from the sides (0 under 296 px) |
 | `notch` | the clock in a tab hanging from the top edge, centred; two floating bands on each side |
-| `translucent` | the old name of `ghost`; never written by the Theme tab |
+| `translucent` | the old name of `ghost`, retired: it warns once per start and is refused from 0.4.5; never written by the Theme tab |
 
 ### Wallpaper colours (matugen)
 

@@ -230,10 +230,11 @@ fn style_and_opacity_are_carried_through_load_settings_and_resolve_dir() {
     assert_eq!((s.style, s.opacity, w), (BarStyle::Flat, 0.8, NONE));
     dir.write(THEME_FILE, "style = \"translucent\"\nopacity = 0.6\n");
     let (s, w) = load_settings(&dir);
-    assert_eq!((s.style, s.opacity, w), (BarStyle::Ghost, 0.6, NONE));
+    assert_eq!((s.style, s.opacity), (BarStyle::Ghost, 0.6));
+    assert_eq!(w, [crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT)], "the retired alias warns");
     let (s, r) = resolve_dir(&dir, || None);
     assert_eq!((s.style, s.opacity), (BarStyle::Ghost, 0.6));
-    assert_eq!(r.warnings, NONE);
+    assert_eq!(r.warnings, [crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT)]);
     dir.write(THEME_FILE, "style = \"islands\"\nopacity = 0.1\n");
     let (s, r) = resolve_dir(&dir, || None);
     assert_eq!((s.style, s.opacity), (BarStyle::Islands, 0.3));
@@ -467,6 +468,16 @@ fn a_seven_key_colors_toml_is_honoured_and_warns_with_the_tables_line() {
     // Sixteen roles: nothing.
     dir.write(DARK_FILE, &file_of(named("catppuccin").dark));
     assert!(resolve(&wallpaper(), Mode::Dark, &dir).1.is_empty());
+}
+
+/// `style = "translucent"` (the old name of `ghost`) still gives ghost and warns once; `ghost` is silent.
+#[test]
+fn the_translucent_alias_is_honoured_and_warns_with_the_tables_line() {
+    let (s, w) = parse_settings("style = \"translucent\"\n");
+    assert_eq!(s.style, BarStyle::Ghost, "honoured as in 0.4.3");
+    assert_eq!(w, [crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT)]);
+    let (s, w) = parse_settings("style = \"ghost\"\n");
+    assert_eq!((s.style, w), (BarStyle::Ghost, vec![]));
 }
 
 // ---- mode ----

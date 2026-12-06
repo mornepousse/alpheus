@@ -14,6 +14,9 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   once per start (a log line in the daemon, the status line in the control center); from 0.4.5 it is
   refused like any invalid colour file, and the theme falls back to the default with that warning if
   the file is left in. Write the 16 roles instead.
+- **`style = "translucent"`** in `theme.toml`, the old name of `ghost`. It still gives `ghost` and now
+  warns once per start; from 0.4.5 it is an unknown style: the bar falls back to `flat` with a
+  warning if it is left in. Write `ghost`.
 
 ### Removed
 

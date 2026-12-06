@@ -110,7 +110,7 @@ fn a_retired_theme_form_warns_at_start_and_not_on_a_reload() {
     use alpheus_common::retired;
     let dir = temp("retired-reload");
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join(THEME_FILE), "theme = \"wallpaper\"\n").unwrap();
+    std::fs::write(dir.join(THEME_FILE), "theme = \"wallpaper\"\nstyle = \"translucent\"\n").unwrap();
     std::fs::write(
         dir.join(DARK_FILE),
         "bg = \"#102030\"\nfg = \"#e0e0e0\"\naccent = \"#ffaa00\"\nmuted = \"#808080\"\nsurface = \"#203040\"\nerror = \"#ff5555\"\nok = \"#55ff55\"\n",
@@ -118,7 +118,11 @@ fn a_retired_theme_form_warns_at_start_and_not_on_a_reload() {
     .unwrap();
     let (startup, resolved) = resolve_dir(&dir, || None);
     let at_start = resolved.lines();
-    assert_eq!(at_start, [retired::warning(&retired::COLORS_SEVEN_KEYS)], "one line at the start");
+    assert_eq!(
+        at_start,
+        [retired::warning(&retired::STYLE_TRANSLUCENT), retired::warning(&retired::COLORS_SEVEN_KEYS)],
+        "one line each at the start"
+    );
     let r = reload_settings(&dir, &startup, || None);
     let now = r.resolved.lines();
     assert_eq!(fresh(&at_start, &now).count(), 0, "the reload logs nothing new: {now:?}");
