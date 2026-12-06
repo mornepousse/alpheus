@@ -343,7 +343,7 @@ fn has_program_both_forms() {
     assert!(!has_program(&dirs, ""));
 }
 
-/// The apps scan alone, as before the sources: no plan, no second delivery.
+/// The apps scan alone: no plan, no second delivery.
 fn apps_only(env: ScanEnv, run_scan: fn(&ScanEnv) -> Catalog, deliver: impl FnOnce(Catalog) + Send + 'static) -> io::Result<()> {
     spawn_with(env, run_scan, None, read_plan, deliver, |_| {})
 }

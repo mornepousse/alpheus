@@ -163,7 +163,7 @@ pub struct Query<'a> {
     pub now: u64,
 }
 
-/// The panel's search (spec 2026-11-26-superx-panel-design.md, "Search"): the Tools search's
+/// The panel's search (docs/features/tools-menu.md, "The command panel"): the Tools search's
 /// `ranked` hits with each choice folded into its entry, each entry once where its best hit ranks;
 /// then grouped by category, the groups in the order of their best hit, the entries of a group in
 /// rank order. A choice picks its chip, the best-ranked one of its entry, only when `found` (the

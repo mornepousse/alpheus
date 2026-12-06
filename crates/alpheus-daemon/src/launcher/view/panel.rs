@@ -4,7 +4,7 @@
 //! coordinates, as in the rest of the view. What a source puts in the sheet is its own module
 //! (`tools` for the Super+X menu).
 //!
-//! See: docs/superpowers/specs/2026-11-26-superx-panel-design.md ("Layout", "Search").
+//! See: docs/features/tools-menu.md ("The command panel").
 
 use super::sheet::{Card, Field, Item, Sheet, SheetRow, Tile, Trail};
 use super::{BoxLayout, Click, LETTER_CELLS, SEARCH_ICON, TOOLS_INSET, blank, capsule, key_hints, ring_shape};

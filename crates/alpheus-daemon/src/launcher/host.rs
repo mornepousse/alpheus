@@ -437,8 +437,8 @@ impl App {
             (action, reply) => {
                 // Answered first: alpheus-launch returns at once, whatever the
                 // opening then costs. `decide` never pairs anything but
-                // OpenScript (matched above) with None (this
-                // used to match `reply` with an unreachable `None` arm).
+                // OpenScript (matched above) with None, so `reply` has no
+                // reachable `None` case.
                 conn.reply(&reply.expect("decide: only OpenScript answers None, matched above"));
                 match action {
                     Action::OpenApps => self.launcher_open_apps(qh, requested_at),
@@ -549,9 +549,8 @@ impl App {
         // `open.model.path_dirs` — the single copy), so the
         // launcher never says "found" for a list and "missing" for a
         // launch. Set on the model BEFORE `launcher_open`, which then keeps
-        // it as is for the app launcher (this used to read
-        // the environment a second time, inside `launcher_open`, only to
-        // overwrite it with the same value right back here).
+        // it as is for the app launcher: the
+        // environment is read once, here, not again inside `launcher_open`.
         let env = ScanEnv::from_env(|k| std::env::var_os(k));
         let (tools, folder) = self.tools_catalog(&config, false);
         let mut model = Launcher::for_apps(config, self.launcher_toplevels(), history, now);

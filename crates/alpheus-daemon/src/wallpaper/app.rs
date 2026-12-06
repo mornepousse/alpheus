@@ -18,7 +18,7 @@
 //!   `the_wallpaper_logs_fixed_words_only`);
 //! - start a process but `then` (`the_wallpaper_spawns_nothing_but_then`).
 //!
-//! See: docs/features/wallpaper.md, docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md.
+//! See: docs/features/wallpaper.md ("How it is built").
 
 use super::decode::{Refused, Size, decode};
 use super::job::{Intent, Job, Purpose, View, after, refresh_wanted, repair, sizes_to_paint, stranded};

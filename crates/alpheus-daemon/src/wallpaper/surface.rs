@@ -10,7 +10,7 @@
 //! - keep a pool or a buffer after its commit;
 //! - log a size, a name or a path.
 //!
-//! See: docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md.
+//! See: docs/features/wallpaper.md ("How it is built").
 
 use super::decode::Size;
 use crate::wayland::App;

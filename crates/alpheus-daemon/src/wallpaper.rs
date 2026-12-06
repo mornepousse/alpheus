@@ -5,7 +5,7 @@
 //! `dir`, a PNG or a JPEG. Off (`dir` empty) nothing here runs.
 //! No log: a file name, the folder or an argv never reaches one (the callers log fixed words).
 //!
-//! See: docs/configuration.md (`[wallpaper]`), docs/superpowers/specs/2026-11-27-wallpaper-design.md.
+//! See: docs/configuration.md (`[wallpaper]`), docs/features/wallpaper.md ("How it is built").
 
 pub mod app;
 pub mod decode;

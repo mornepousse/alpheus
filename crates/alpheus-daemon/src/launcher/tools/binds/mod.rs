@@ -13,7 +13,7 @@
 //! - read a file twice: an include cycle stops at the file seen;
 //! - write, run or log anything: the glue logs `Binds`' counts, never a path, combo or command.
 //!
-//! See: docs/superpowers/specs/2026-11-27-session-binds-design.md ("Cheatsheet").
+//! See: docs/features/tools-menu.md ("Keybindings").
 
 pub mod describe;
 mod mango;

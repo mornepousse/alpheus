@@ -626,7 +626,7 @@ fn a_mod_space_jump_into_tools_never_runs_a_letter() {
     assert_eq!(l.query, "w");
 }
 
-// The panel's search: fixed choices as chips on their entry's row (spec "Search").
+// The panel's search: fixed choices as chips on their entry's row (docs/features/tools-menu.md, "The command panel").
 
 /// Two entries whose choices share words, one whose choices are read, one without any.
 const CHIPS: &str = r#"

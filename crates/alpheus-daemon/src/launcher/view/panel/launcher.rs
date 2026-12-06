@@ -2,7 +2,7 @@
 //! a tab per mode, a tile in a hue per source, the name over what says more about it, the
 //! selected row's card with its actions, the footer's keys.
 //!
-//! See: docs/superpowers/specs/2026-12-01-menus-unify-design.md ("The launcher").
+//! See: docs/features/launcher.md ("How it is built").
 
 use super::{hit_sheet, pane_lines, render_sheet};
 use crate::grid::{Hue, Style, Tint};
@@ -399,7 +399,7 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
         // A menu's line has neither a description nor an action: no card.
         Source::Line(_) => return None,
     }
-    // Nothing to say beyond the title: no card (spec "Calls left to the builder").
+    // Nothing to say beyond the title: no card.
     Some(c).filter(|c| !c.lines.is_empty() || c.description.is_some() || !c.actions.is_empty())
 }
 

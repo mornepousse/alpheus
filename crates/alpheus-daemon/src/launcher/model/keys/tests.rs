@@ -103,8 +103,8 @@ fn tab_cycles_modes_but_not_in_script_mode() {
     assert!(s.is_script());
 }
 
-/// The preview panel always shows the selected result now (view.rs, 2026-10-05): the
-/// `Left`/`Right` keys that used to toggle it are ignored — recognised by `keys.rs`, but
+/// The preview panel always shows the selected result (view.rs): `Left`/`Right` do not toggle
+/// it, they are ignored — recognised by `keys.rs`, but
 /// a no-op here, not even clearing a message (plain `Outcome::Nothing`, nothing to redraw).
 #[test]
 fn left_and_right_are_ignored() {

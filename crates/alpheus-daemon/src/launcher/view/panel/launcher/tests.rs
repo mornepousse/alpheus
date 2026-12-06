@@ -124,7 +124,7 @@ fn a_click_on_a_row_selects_it() {
     assert_eq!(hit(&l, &b, 10, second + 2), Some(Click::Result(1)), "its second line");
 }
 
-// --- the reduced panel: variants without descriptions or actions (spec "Calls left to the builder") ---
+// --- the reduced panel: variants without descriptions or actions ---
 
 /// `l` in the panel's box, its page fitted as the panel does.
 fn in_panel(mut l: Launcher) -> (Launcher, BoxLayout) {
@@ -220,7 +220,7 @@ fn calc_alone_shows_its_answer() {
     assert!(!has_tab_row(&rows, &b), "one mode, no tab row: {text:#?}");
 }
 
-// --- the card's picked action (spec "The launcher": →/← pick as the Tools menu's options do) ---
+// --- the card's picked action (→/← pick as the Tools menu's options do) ---
 
 /// What Enter hands out for the selected row.
 fn enter(l: &mut Launcher) -> Outcome {

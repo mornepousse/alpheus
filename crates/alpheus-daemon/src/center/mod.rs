@@ -13,7 +13,7 @@
 //! - read the clock, a file or the compositor: the caller passes what it saw;
 //! - name a window that is not ours: the child's end is the only proof a window is ours.
 //!
-//! See: docs/superpowers/specs/2026-12-01-menus-unify-design.md ("Closing").
+//! See: docs/features/control-center.md ("The managed window (the daemon's half)").
 
 mod app;
 mod run;
