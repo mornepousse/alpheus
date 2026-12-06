@@ -18,7 +18,7 @@ use std::path::PathBuf;
 
 pub const NOT_RUNNING: &str = "the alpheus daemon is not running";
 pub const TOO_OLD: &str = "the daemon is too old for displays";
-const UNEXPECTED: &str = "unexpected answer from the alpheus daemon";
+pub(crate) const UNEXPECTED: &str = "unexpected answer from the alpheus daemon";
 
 pub trait Displays: Send + Sync {
     /// The daemon's heads and its trial, from memory.

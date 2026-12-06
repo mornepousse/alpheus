@@ -3,9 +3,9 @@
 //! No locker tells a bar when it ends. The logind session has a `LockedHint` property, but the
 //! lockers read (hyprlock, hypridle 0.1.7) never mention it, and the session's `Lock` signal can
 //! come without an `Unlock` when a locker is left by its password (it does not call `loginctl
-//! unlock-session`). A state kept from those would stay "locked" for ever. A locker is a process for as long as it holds the lock, so this looks for one
-//! by name, and only when the shutdown has a step to take or its warning's minute runs: nothing
-//! watches, nothing wakes at rest.
+//! unlock-session`). A state kept from those would stay "locked" for ever. A locker is a process
+//! for as long as it holds the lock, so this looks for one by name, and only when the shutdown has a
+//! step to take or its warning's minute runs: nothing watches, nothing wakes at rest.
 //!
 //! Never:
 //! - run at rest: the caller asks when a step is due, never on a timer of its own;

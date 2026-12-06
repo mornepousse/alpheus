@@ -49,7 +49,7 @@ impl Notifications for DaemonDnd {
         match exchange_waiting(&self.socket, &request, request.reply_timeout()) {
             Ok(Reply::Done) => Ok(()),
             Ok(Reply::Error(e)) => Err(BackendError::Daemon(e)),
-            Ok(_) => Err(BackendError::Daemon("unexpected answer from the alpheus daemon".into())),
+            Ok(_) => Err(BackendError::Daemon(super::displays::UNEXPECTED.into())),
             Err(e) => Err(BackendError::Daemon(match e.kind() {
                 ErrorKind::NotFound | ErrorKind::ConnectionRefused => NOT_RUNNING.to_string(),
                 _ => e.to_string(),
@@ -64,7 +64,25 @@ mod tests {
     use crate::launcher_ipc::{RequestDecoder, encode_reply, encode_request};
     use crate::temp_path::TempPath;
     use std::io::{Read, Write};
-    use std::os::unix::net::UnixListener;
+    use std::os::unix::net::{UnixListener, UnixStream};
+    use std::time::{Duration, Instant};
+
+    /// The next connection, or a failed test after two seconds: a request that never comes must not hang `join()`.
+    fn accept_within_two_seconds(listener: &UnixListener) -> UnixStream {
+        listener.set_nonblocking(true).unwrap();
+        let end = Instant::now() + Duration::from_secs(2);
+        loop {
+            match listener.accept() {
+                Ok((conn, _)) => {
+                    conn.set_nonblocking(false).unwrap();
+                    conn.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+                    return conn;
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < end => std::thread::sleep(Duration::from_millis(5)),
+                Err(e) => panic!("no connection: {e}"),
+            }
+        }
+    }
 
     fn dnd_in(dir: &TempPath) -> DaemonDnd {
         DaemonDnd::new(dir.to_path_buf(), dir.join("alpheus-launcher.sock"))
@@ -108,7 +126,7 @@ mod tests {
         let h = std::thread::spawn(move || {
             let mut got = Vec::new();
             for _ in 0..2 {
-                let (mut conn, _) = listener.accept().unwrap();
+                let mut conn = accept_within_two_seconds(&listener);
                 let mut decoder = RequestDecoder::new();
                 let mut chunk = [0u8; 256];
                 let r = loop {
@@ -134,7 +152,7 @@ mod tests {
         let n = dnd_in(&dir);
         let listener = UnixListener::bind(dir.join("alpheus-launcher.sock")).unwrap();
         let h = std::thread::spawn(move || {
-            let (mut conn, _) = listener.accept().unwrap();
+            let mut conn = accept_within_two_seconds(&listener);
             let mut chunk = [0u8; 256];
             let _ = conn.read(&mut chunk).unwrap();
             conn.write_all(&encode_reply(&Reply::Error("nope".into()))).unwrap();
