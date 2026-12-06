@@ -127,22 +127,22 @@ there: read the comparison as same-harness, not as a real session.
 - 20 wrong attempts: +4 KB of anonymous memory (bound 256 KB).
 - Unlocked: nothing resident; the program has exited.
 
-## Wiring, for the owner
+## Wiring
 
-alpheus-lock is not wired into anything yet, and this repository does not edit the NixOS
-configuration. What the system needs, in nixos-config, in the owner's hands (2026-10-09 design, § 4):
+alpheus-lock is a program like any other: whatever locks the session runs it. This repository
+edits no system configuration; what a system needs:
 
-- `security.pam.services.alpheus-lock = {};`, the service name the program asks PAM for. Without
-  it, no password is accepted and the session stays locked.
-- The package `alpheus-lock` from this repository's flake (`packages.<system>.alpheus-lock`) in the system or the user's packages, so that `alpheus-lock` is on the `PATH`
-  of whatever starts it.
-- hypridle's `lock_cmd` pointed at `shell-ctl lock`, with `before_sleep_cmd = loginctl lock-session`
-  as today. `shell-ctl lock` runs `alpheus-lock` under the alpheus shell (Mango by default, sway as
-  the fallback) and `pidof hyprlock || hyprlock` elsewhere. The lock process staying alive after the
-  session is locked is its ready signal; check what the installed hypridle needs before relying on
+- A PAM service named `alpheus-lock` (on NixOS, `security.pam.services.alpheus-lock = {};`), the
+  name the program asks PAM for. Without it, no password is accepted and the session stays locked.
+- `alpheus-lock` on the `PATH` of whatever starts it (the package `alpheus-lock` of this
+  repository's flake, `packages.<system>.alpheus-lock`).
+- An idle daemon's lock command (hypridle's `lock_cmd`, swayidle's `-w timeout N 'alpheus-lock'`)
+  set to `alpheus-lock`, with the sleep hook calling `loginctl lock-session` as usual so that the
+  lock is up before the machine suspends. The lock process staying alive after the session is
+  locked is its ready signal; check what the installed idle daemon needs before relying on
   `inhibit_sleep = 3`.
-- Every trigger goes through `shell-ctl lock`: the lock key bind, the Tools menu's lock entry,
-  `XF86ScreenSaver`, and the start-up lock after an autologin. The bar's power menu runs its
-  `lock` command, `loginctl lock-session` by default, which reaches hypridle the same way.
+- Every trigger runs the same command: the lock key bind, the Tools menu's lock entry,
+  `XF86ScreenSaver`, and a start-up lock after an autologin. The bar's power menu runs its
+  `lock` command, `loginctl lock-session` by default, which reaches the idle daemon the same way.
 
 A VM test drives the lock screen in a real host configuration: [tests/vm/README.md](../../tests/vm/README.md).

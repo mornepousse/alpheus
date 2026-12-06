@@ -88,4 +88,4 @@ never over the working session without another way in (a second TTY):
 - [ ] Time from the start to the lock screen being visible, both: lock ________ ms, hyprlock
       ________ ms (a screen recording, or `date +%s%N` before the start and a screenshot after).
 - [ ] The result recorded here, then the wiring of
-      [the feature page](../../features/lock.md#wiring-for-the-owner).
+      [the feature page](../../features/lock.md#wiring).
