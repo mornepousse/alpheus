@@ -101,7 +101,7 @@ fn dbus_stays_in_the_daemon() {
 }
 
 /// The polkit agent's resident sleeps on one bus connection and draws nothing: no Wayland, no font, no
-/// terminal UI in its binary or its libraries (it stays tiny for ever: spec, "Cost").
+/// terminal UI in its binary or its libraries (it stays tiny for ever: docs/features/polkit.md, "What it costs").
 #[test]
 fn the_polkit_agent_carries_no_wayland_nor_fonts() {
     let f = closure(&graph(), "alpheus-polkit");
