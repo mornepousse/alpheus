@@ -2,8 +2,8 @@
 //! turned it on.
 //!
 //! This is the pure half of do-not-disturb. `Dnd` is the state and the changes made to it (a verb,
-//! a capture starting or ending, the end being reached), `Saved` and its two functions are the state
-//! file's text. The other half, `app.rs`, applies a state: it writes the file, tells the server and
+//! a capture starting or ending, the end being reached), `Saved` (in `alpheus_common::dnd_file`, which the control
+//! center reads too) is the state file's text. The other half, `app.rs`, applies a state: it writes the file, tells the server and
 //! the bell, and arms the timer of the end. Times here are Unix seconds (counted from 1 January
 //! 1970) handed in by the caller.
 //!
@@ -16,45 +16,8 @@
 //! docs/decisions.md ("The do-not-disturb file holds one of three forms", "The user's choice wins
 //! over a capture", "A timed do-not-disturb ends on the wall clock").
 
+use alpheus_common::dnd_file::Saved;
 use alpheus_common::launcher_ipc::DndVerb;
-
-/// What the state file holds: empty, `until <unix>` or `sharing`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Saved {
-    On,
-    Until(u64),
-    Sharing,
-}
-
-/// The text written to the state file for `s`; `parse_saved` reads it back.
-pub fn saved_text(s: Saved) -> String {
-    match s {
-        Saved::On => String::new(),
-        Saved::Until(t) => format!("until {t}\n"),
-        Saved::Sharing => "sharing\n".into(),
-    }
-}
-
-/// Reads a file's text back; anything unreadable as the other two forms (empty included) is `On`:
-/// a file that exists was always "on".
-pub fn parse_saved(text: &str) -> Saved {
-    let text = text.trim();
-    if text == "sharing" {
-        return Saved::Sharing;
-    }
-    let Some(rest) = text.strip_prefix("until ") else { return Saved::On };
-    let digits = rest.trim();
-    // Digits only: `parse` alone would also accept a leading `+`. (An empty `digits` cannot reach
-    // here: `text` is trimmed, so something follows "until "; and an empty string fails `parse`.)
-    if !digits.bytes().all(|b| b.is_ascii_digit()) {
-        return Saved::On;
-    }
-    // A number too large for u64 is unreadable too, so on.
-    match digits.parse::<u64>() {
-        Ok(end) => Saved::Until(end),
-        Err(_) => Saved::On,
-    }
-}
 
 /// The do-not-disturb state: on or off, its end (Unix seconds) when it is timed, and whether a
 /// screen capture is what turned it on (so that the capture's end turns it off).
@@ -137,28 +100,6 @@ mod tests {
     const SHARING: Dnd = Dnd { on: true, until: None, by_sharing: true };
     fn timed(t: u64) -> Dnd {
         Dnd { on: true, until: Some(t), by_sharing: false }
-    }
-
-    #[test]
-    fn saved_forms_round_trip() {
-        assert_eq!(saved_text(Saved::On), "");
-        assert_eq!(saved_text(Saved::Until(1800)), "until 1800\n");
-        assert_eq!(saved_text(Saved::Sharing), "sharing\n");
-        for s in [Saved::On, Saved::Until(1800), Saved::Sharing, Saved::Until(u64::MAX)] {
-            assert_eq!(parse_saved(&saved_text(s)), s);
-        }
-        assert_eq!(parse_saved("garbage"), Saved::On);
-        assert_eq!(parse_saved("until x"), Saved::On);
-        assert_eq!(parse_saved("until "), Saved::On);
-        assert_eq!(parse_saved("until 99999999999999999999999"), Saved::On, "past u64: unreadable, so on");
-        assert_eq!(parse_saved("  sharing \n"), Saved::Sharing, "trimmed");
-    }
-
-    #[test]
-    fn an_end_with_a_sign_or_no_space_after_until_is_unreadable() {
-        assert_eq!(parse_saved("until +5"), Saved::On, "a sign is not a digit");
-        assert_eq!(parse_saved("until5"), Saved::On, "the word is followed by a space");
-        assert_eq!(parse_saved("until 5"), Saved::Until(5));
     }
 
     #[test]

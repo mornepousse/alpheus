@@ -18,6 +18,7 @@ pub mod compositor;
 pub mod config;
 pub mod diagnostics;
 pub mod displays;
+pub mod dnd_file;
 pub mod exec;
 pub mod fallback;
 pub mod launcher_ipc;
