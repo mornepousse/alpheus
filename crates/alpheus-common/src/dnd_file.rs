@@ -1,7 +1,7 @@
 //! The do-not-disturb state file's text: empty, `until <unix>` or `sharing`.
 //!
-//! The daemon writes this file (`state_file`) and reads it back at start; the control center's tile
-//! reads it too, so both parse it here, one way. Any file that exists means on.
+//! The daemon writes this file (`state_file`) and reads it back at start. The control center's tile
+//! only checks that it exists: any file that exists means on.
 //!
 //! Never:
 //! - read a file or the clock: the caller passes the text;
