@@ -1528,8 +1528,8 @@ fn the_bluetooth_connection_serves_only_the_agent() {
     assert!(screen.find("ACCESS_DENIED") < screen.find("UNKNOWN_METHOD"), "the sender is checked first");
 }
 
-/// The tray's D-Bus: dbus-crossroads
-/// in the watcher only; one place builds a call, from the typed allowlist;
+/// The tray's D-Bus: dbus-crossroads is gone from the tree (`boundaries.rs` keeps it out), so its
+/// `uses_crate` check below holds vacuously and stays as a frozen record; one place builds a call, from the typed allowlist;
 /// no libdbus session lookup (it could autolaunch `dbus-launch`); no
 /// blocking call nor `RefArg` decoding; the only names ever requested are the
 /// watcher's (DO_NOT_QUEUE) and the notification server's (flags 0: queued), never replacing an
