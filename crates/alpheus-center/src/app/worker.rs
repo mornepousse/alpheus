@@ -165,7 +165,7 @@ pub enum Update {
     Network(BResult<NetStatus>),
     Bluetooth(BResult<BtStatus>),
     Dnd(BResult<bool>),
-    KeepAwake(BResult<bool>),
+    KeepAwake(BResult<Option<bool>>),
     Profiles(BResult<Profiles>),
     Audio(BResult<AudioStatus>),
     Displays(BResult<Snapshot>),
@@ -231,7 +231,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Brightness => Update::Brightness(b.brightness.get()),
         Domain::Dnd => Update::Dnd(b.notifications.dnd()),
         // A state that cannot be told (no `state` configured) shows as off; the toggle still runs.
-        Domain::KeepAwake => Update::KeepAwake(b.energy.keep_awake().map(|on| on.unwrap_or(false))),
+        Domain::KeepAwake => Update::KeepAwake(b.energy.keep_awake()),
         Domain::Profiles => Update::Profiles(b.energy.profiles()),
         Domain::Network => Update::Network(b.network.status()),
         Domain::Bluetooth => Update::Bluetooth(b.bluetooth.status()),
@@ -436,6 +436,27 @@ mod tests {
 
     fn backends(f: &Arc<FakeExecutor>) -> Backends {
         Backends::system_isolated(f.clone(), std::env::temp_dir().join("alpheus-worker-no-flag"))
+    }
+
+    /// Backends whose Keep awake has the given `state` (a toggle that runs nothing here: the fake answers).
+    fn with_keep_awake(f: &Arc<FakeExecutor>, state: &str) -> Backends {
+        let mut b = backends(f);
+        let ka = crate::backends::KeepAwake { toggle: vec!["awaketoggle".into()], state: state.into() };
+        b.energy = Arc::new(crate::backends::PowerProfiles::new(
+            f.clone(),
+            Some(ka),
+            std::env::temp_dir().join("alpheus-worker-no-proc"),
+            empty_env(),
+        ));
+        b
+    }
+
+    /// A state that cannot be told reaches the app as unknown, never as off.
+    #[test]
+    fn a_keep_awake_state_that_cannot_be_read_is_unknown() {
+        let f = Arc::new(FakeExecutor::new());
+        let b = with_keep_awake(&f, "");
+        assert_eq!(fetch_all(&b, Domain::KeepAwake, &|_| None), vec![Update::KeepAwake(Ok(None))]);
     }
 
     #[test]

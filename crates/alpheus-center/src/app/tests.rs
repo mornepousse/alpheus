@@ -175,11 +175,11 @@ fn keep_awake_message_survives_a_stale_value() {
     let mut a = ready_app(); // off
     a.toggle(ToggleId::KeepAwake, Instant::now());
     assert_eq!(a.take_requests(), vec![Request::Do(Op::ToggleKeepAwake { now_on: true })]);
-    a.on_update(Update::KeepAwake(Ok(false)), Instant::now()); // read before the toggle
+    a.on_update(Update::KeepAwake(Ok(Some(false))), Instant::now()); // read before the toggle
     a.on_update(Update::Done(Op::ToggleKeepAwake { now_on: true }, Ok(())), Instant::now());
     assert_eq!(a.toasts[0].text, "Keep awake: on");
     // Even if the displayed state was stale, the message follows the intended state.
-    a.data.keep_awake = Loadable::Ready(false);
+    a.data.keep_awake = Loadable::Ready(Some(false));
     a.on_update(Update::Done(Op::ToggleKeepAwake { now_on: true }, Ok(())), Instant::now());
     assert_eq!(a.toasts[1].text, "Keep awake: on");
 }

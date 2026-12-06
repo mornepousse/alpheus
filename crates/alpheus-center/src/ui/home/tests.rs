@@ -246,14 +246,41 @@ fn cards_show_an_ellipsis_while_loading_and_the_error_when_failed() {
 }
 
 /// Keep awake with no `[quick] keep_awake` says so on its tile, in the words the backend gives (the
-/// tile cuts a long sentence with an ellipsis, as it does any error).
+/// tile cuts a long sentence with an ellipsis, as it does any error). Driven through the worker's
+/// read of the isolated backends, which have none configured.
 #[test]
 fn an_unconfigured_keep_awake_tile_says_so() {
+    use crate::app::worker::{Domain, fetch_all};
     let mut a = ready_app();
-    a.data.keep_awake = Loadable::Failed("Keep awake is not configured in bar.toml's [quick]".into());
+    let dir = alpheus_common::temp_path::TempPath::new("home-no-keep-awake");
+    let b = crate::backends::Backends::system_isolated(std::sync::Arc::new(crate::exec::fake::FakeExecutor::new()), dir.to_path_buf());
+    for u in fetch_all(&b, Domain::KeepAwake, &|_| None) {
+        a.on_update(u, Instant::now());
+    }
     let (rows, hits) = draw_at(&a, 120, 36, Some(T));
     let tile = inside(&rows, item(&hits, KEEP_AWAKE));
     assert!(tile.contains('✗') && tile.contains("Keep awake is not"), "{tile}");
+}
+
+/// A Keep awake state that cannot be told shows `·`, never "off" (docs/decisions.md), and pressing the
+/// tile still runs the toggle. Driven through the worker's read of a configured backend with no `state`.
+#[test]
+fn an_unknown_keep_awake_state_shows_a_dot_never_off() {
+    use crate::app::worker::{Domain, fetch_all};
+    let mut a = ready_app();
+    let f = std::sync::Arc::new(crate::exec::fake::FakeExecutor::new());
+    let mut b = crate::backends::Backends::system_isolated(f.clone(), alpheus_common::temp_path::TempPath::new("home-ka-dot").to_path_buf());
+    let ka = crate::backends::KeepAwake { toggle: vec!["awaketoggle".into()], state: String::new() };
+    b.energy = std::sync::Arc::new(crate::backends::PowerProfiles::new(f, Some(ka), "/nonexistent".into(), std::sync::Arc::new(|_| None)));
+    for u in fetch_all(&b, Domain::KeepAwake, &|_| None) {
+        a.on_update(u, Instant::now());
+    }
+    let (rows, hits) = draw_at(&a, 120, 36, Some(T));
+    let tile = inside(&rows, item(&hits, KEEP_AWAKE));
+    assert!(tile.contains('·') && !tile.contains("off"), "{tile}");
+    a.take_requests();
+    a.toggle(ToggleId::KeepAwake, Instant::now());
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::ToggleKeepAwake { now_on: true })]);
 }
 
 /// Review Focus 3: a 40-character SSID and 8 connections stay inside their card and tile.

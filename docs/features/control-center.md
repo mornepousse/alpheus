@@ -833,7 +833,9 @@ running the tile still shows the file's state, and a change says the daemon is n
 **Keep awake** is the toggle of `bar.toml`'s `[quick] keep_awake = { toggle, state }`, the one the
 bar's quick panel runs: the tile runs `toggle` as given and reads `state` (`file:<path>` or
 `process:<name>`) the way the bar does. With no `toggle` the tile says `Keep awake is not
-configured in bar.toml's [quick]`; with no `state` it shows off and the toggle still runs.
+configured in bar.toml's [quick]`; with no `state`, a `state` the bar would refuse, a path that cannot be expanded or a file whose
+existence cannot be told, the tile shows `·` (unknown, never off), as the bar's row does, and the
+toggle still runs.
 
 ### Using it
 
