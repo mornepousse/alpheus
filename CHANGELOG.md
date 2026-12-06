@@ -21,8 +21,8 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   (`false` in either place turns every tooltip off) and now logs one line per start; from 0.4.5 it
   is an unknown key, and a `bar.toml` that still holds it falls back to the defaults as a whole.
   Move it to the top level.
-- **`[resources] graph`** in `bar.toml`, ignored for a long time (the sparkline is gone). Any value
-  is accepted and ignored, with one log line per start; from 0.4.5 it is an unknown key, and a
+- **`[resources] graph`** in `bar.toml`, ignored for a long time (the sparkline is gone). Any integer
+  from 0 to 65535 is accepted and ignored, with one log line per start; from 0.4.5 it is an unknown key, and a
   `bar.toml` that still holds it falls back to the defaults as a whole. Remove it.
 
 ### Removed
