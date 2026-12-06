@@ -719,7 +719,7 @@ pub fn recorded_stdin(sway: &Sway, name: &str) -> Vec<u8> {
 /// Where the fake source's `run` records its arguments, in the runtime directory.
 pub const FAKE_RUN_MARKER: &str = "launched-fake-run";
 
-/// A fake command source of the launcher tests (never tools-menu): `<runtime>/bin/fake-list-<name>`
+/// A fake command source of the launcher tests (never a real menu): `<runtime>/bin/fake-list-<name>`
 /// prints `lines`; `<runtime>/bin/fake-run` writes its arguments, one per line, to
 /// `<runtime>/launched-fake-run`. Returns the `[[sources]]` table naming them (run =
 /// [fake-run, "--from-alpheus", "{line}"]), to put in launcher.toml. Both are executed directly
