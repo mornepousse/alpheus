@@ -36,6 +36,12 @@ fn the_known_lockers_are_told_by_name() {
 }
 
 #[test]
+fn alpheus_lock_is_a_known_locker() {
+    assert!(is_locker("alpheus-lock"));
+    assert!(!is_locker("alpheus"));
+}
+
+#[test]
 fn a_running_locker_of_the_user_is_found() {
     let root = TempDir::new("lock-found");
     process(&root, "100", "bash", ME);
