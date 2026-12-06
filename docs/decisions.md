@@ -231,7 +231,7 @@ skipped, since systemd pushes the change. With `subscribe = false` the count is 
 session start, resume, `alpheus-launch --failed-refresh`, and a read added to another domain's
 wake-up at most once a minute. No timer is added for it, either way.
 
-Date: 2026-11-24 · Source: the maintainer's choice at the trial of the diagnostics work: an instant icon is worth a signal per unit change on systemd and dbus-daemon. It replaces the 2026-11-22 entry "The failed-units count is read on triggers, and `Subscribe` is off by default"; tests `the_client_subscribes_once_unless_subscribe_is_off`, `an_already_subscribed_manager_counts_as_subscribed` and `the_managers_signal_reads_the_count_again`; headless `failed_refresh_rereads_the_user_count_unsubscribed`
+Date: 2026-11-24 · Source: the maintainer's choice at the trial of the diagnostics work: an instant icon is worth a signal per unit change on systemd and dbus-daemon. It replaces the 2026-11-22 entry that read the count on triggers and made `Subscribe` off by default; tests `the_client_subscribes_once_unless_subscribe_is_off`, `an_already_subscribed_manager_counts_as_subscribed` and `the_managers_signal_reads_the_count_again`; headless `failed_refresh_rereads_the_user_count_unsubscribed`
 
 ### The failed-units count is asked for one property, never the whole interface
 
@@ -1454,7 +1454,7 @@ When rfkill holds the adapter off (`blocked` on the row), Space first runs `rfki
 through the executor, and the adapter is powered on once BlueZ reports it unblocked, as soon as no
 other action runs. The reason is that GNOME does the same.
 
-Date: 2026-10-22 · Source: test `space_powers_the_adapter_or_unblocks_a_blocked_radio_first`; `Bt::toggle`, `power_after_unblock`, `Bt::set_view`
+Date: 2026-10-22 · Source: test `space_powers_the_adapter_or_unblocks_a_blocked_radio_first`; `Bt::toggle` and `Bt::set_view`, and the flag that powers the radio once it is unblocked
 
 ### Nearby Bluetooth devices are inserted once, by signal strength
 
