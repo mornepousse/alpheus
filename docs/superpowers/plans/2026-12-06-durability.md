@@ -169,7 +169,7 @@ Entries (filled by Task 7): `colors.toml` 7-key form → 16 roles; `theme.toml` 
 
 ---
 
-## - [ ] Lot 4 : traces of replaced programs (C1–C7)
+## - [x] Lot 4 : traces of replaced programs (C1–C7)
 
 ### Task 11: comparison scaffolding and three dev-shell packages go (C1)
 
