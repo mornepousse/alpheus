@@ -201,7 +201,7 @@ Entries (filled by Task 7): `colors.toml` 7-key form → 16 roles; `theme.toml` 
 
 ---
 
-## - [ ] Lot 5 : comments in code say today's reason (E1–E4)
+## - [x] Lot 5 : comments in code say today's reason (E1–E4)
 
 The search that finds the hits is F1's own pattern (Task 25), run now by hand:
 `git grep -nE '//.*(\b(Task|Lot) [0-9]|plan(.s)? (Decision|bound|Task)|spec §|spec Acceptance|this delivery|Renamed from|now removed|docs/superpowers/)' crates` plus E2's narration words (`used to`, `no longer`, `as before`).
