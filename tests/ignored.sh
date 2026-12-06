@@ -1,0 +1,78 @@
+#!/bin/sh
+# Every `#[ignore]` suite of the workspace, one cargo line per test target, each in the isolated
+# harness the target already uses (private buses, a disposable sway, a temporary XDG_RUNTIME_DIR),
+# at `nice -n 19`, in release and on one thread where the target's own header requires it. Heavy:
+# run it alone, never while the memory or cpu suites measure (docs/measurements.md).
+#
+#   tests/ignored.sh          run every target, stop at the first failure
+#   tests/ignored.sh --list   print the targets and run nothing
+#
+# A new test target holding `#[ignore]` goes in the table below; the `ignored_suites_are_listed`
+# rule of crates/alpheus-common/tests/durability.rs fails until it does.
+#
+# `lib` is the crate's unit tests. Two of them are tools, not suites, and stay out of the filter:
+# `regenerate_the_emoji_table` needs a downloaded emoji-test.txt, and `render_every_style_for_the_docs`
+# writes images only when ALPHEUS_RENDER_DIR is set (inert here).
+set -eu
+
+cd "$(dirname "$0")/.."
+
+# crate target mode threads features filter
+#   mode      debug | release (the target's `require_release` refuses debug)
+#   threads   1 for --test-threads=1, - for the default
+#   features  a cargo feature the target needs, or -
+#   filter    a test name filter, or -
+table() {
+	cat <<'TABLE'
+alpheus-daemon appearance_private_bus debug - - -
+alpheus-daemon bluetooth_private_bus debug - - -
+alpheus-daemon calendar_locale debug - - -
+alpheus-daemon cpu release 1 - -
+alpheus-daemon dbus_private_bus debug - - -
+alpheus-daemon failed_private_bus debug - - -
+alpheus-daemon headless_session debug 1 - -
+alpheus-daemon keyring_memory release 1 - -
+alpheus-daemon keyring_prompt_headless debug - - -
+alpheus-daemon launch_memory release 1 - -
+alpheus-daemon media_private_bus debug - - -
+alpheus-daemon memory release 1 - -
+alpheus-daemon notifications_private_bus debug - - -
+alpheus-daemon pinentry_headless debug - - -
+alpheus-daemon pinentry_memory release 1 - -
+alpheus-daemon polkit_memory release 1 - -
+alpheus-daemon polkit_private_bus debug - - -
+alpheus-daemon polkit_prompt_headless debug - - -
+alpheus-daemon screencopy_headless debug - - -
+alpheus-daemon session_lock_viewport debug - - -
+alpheus-daemon tray_private_bus debug - - -
+alpheus-daemon lib debug - - render_every_style_for_the_docs
+alpheus-keyring-prompt private_bus debug - - -
+alpheus-lock acceptance release - fake-auth -
+alpheus-lock headless_lock debug 1 fake-auth -
+alpheus-lock memory release 1 fake-auth -
+alpheus-lock lib debug - - refused_mlock_child
+alpheus cpu release 1 - -
+alpheus memory release 1 - -
+TABLE
+}
+
+if [ "${1-}" = "--list" ]; then
+	table | while read -r crate target _; do
+		echo "$crate $target"
+	done
+	exit 0
+fi
+
+table | while read -r crate target mode threads features filter; do
+	set -- -q
+	[ "$mode" = release ] && set -- "$@" --release
+	set -- "$@" -p "$crate"
+	[ "$features" = - ] || set -- "$@" --features "$features"
+	if [ "$target" = lib ]; then set -- "$@" --lib; else set -- "$@" --test "$target"; fi
+	set -- "$@" --
+	set -- "$@" --include-ignored
+	[ "$threads" = 1 ] && set -- "$@" --test-threads=1
+	[ "$filter" = - ] || set -- "$@" "$filter"
+	echo "== $crate $target" >&2
+	nice -n 19 nix develop -c cargo test "$@" </dev/null
+done
