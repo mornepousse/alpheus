@@ -344,7 +344,8 @@ pub fn wipe(s: &mut String) {
 
 /// dmenu stdin → lines: split on '\n', one trailing '\r' stripped per line,
 /// empty lines dropped, invalid UTF-8 replaced (U+FFFD) by the caller before.
-pub fn split_lines(input: &str) -> Vec<String> {
+#[cfg(test)]
+fn split_lines(input: &str) -> Vec<String> {
     numbered_lines(input).map(|(_, l)| l.to_string()).collect()
 }
 
