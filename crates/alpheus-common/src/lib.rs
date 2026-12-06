@@ -25,6 +25,7 @@ pub mod launcher_ipc;
 pub mod local_time;
 pub mod paths;
 pub mod polkit_request;
+pub mod retired;
 pub mod shutdown;
 #[cfg(any(test, feature = "testing"))]
 pub mod temp_path;

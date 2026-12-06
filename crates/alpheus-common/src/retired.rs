@@ -1,0 +1,43 @@
+//! Keys that are on their way out: each is accepted with one log line per start for one release,
+//! then refused through the file's existing unknown-key rule.
+//!
+//! One table, so the policy has a single place to read and a test can ring when a deadline
+//! passes. A key's name may appear in a log line, never its value.
+//!
+//! See: docs/decisions.md ("A removed key warns for one release, then is refused").
+
+/// One retired key: where it lived, what replaces it, and the version that refuses it.
+pub struct RetiredKey {
+    /// The file the key lives in (`bar.toml`, `theme.toml`, `colors.toml`).
+    pub file: &'static str,
+    /// The key or form, as the user wrote it.
+    pub key: &'static str,
+    /// What to write instead.
+    pub replacement: &'static str,
+    /// The first version that refuses the key.
+    pub refused_from: &'static str,
+}
+
+/// Every key accepted through a retired path. Empty entries are not allowed: a key leaves this
+/// table the release that refuses it.
+pub const RETIRED_KEYS: &[RetiredKey] = &[];
+
+/// The one fixed log sentence for a retired key (the key's name, never its value).
+pub fn warning(k: &RetiredKey) -> String {
+    format!("{}: {} is retired, use {}; it is refused from {}", k.file, k.key, k.replacement, k.refused_from)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_warning_names_key_replacement_and_version() {
+        let sample = RetiredKey { file: "bar.toml", key: "[tray] tooltips", replacement: "tooltips", refused_from: "0.4.5" };
+        assert_eq!(warning(&sample), "bar.toml: [tray] tooltips is retired, use tooltips; it is refused from 0.4.5");
+        for k in RETIRED_KEYS {
+            let w = warning(k);
+            assert!(w.contains(k.key) && w.contains(k.replacement) && w.contains(k.refused_from));
+        }
+    }
+}
