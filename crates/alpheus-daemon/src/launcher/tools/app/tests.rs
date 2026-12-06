@@ -63,7 +63,7 @@ fn the_context_reads_the_configs() {
     bar.quick.keep_awake.toggle = strings(&["ka"]);
     bar.quick.night_light.toggle = strings(&["nl"]);
     bar.quick.lock = Vec::new();
-    launcher.tools.reload = strings(&["shell-ctl", "reload-bar"]);
+    launcher.tools.reload = strings(&["my-ctl", "reload-bar"]);
     let c = context(&bar, &launcher, false, join_answers(true, true, true));
     assert!(c.keep_awake && c.night_light && c.reload && c.shield && c.clipboard && c.diagnostics);
     assert!(!c.lock && c.session && !c.timer, "the lock alone is gone, reboot and power off stay");
@@ -131,17 +131,17 @@ const NO_SUBNET: FixedSubnet = FixedSubnet(None);
 
 #[test]
 fn builtin_argv_is_only_the_configured_command() {
-    let bin = Bin::new("argv", &["loginctl", "ka", "shell-ctl", "alpheus-toggle", "foot"]);
+    let bin = Bin::new("argv", &["loginctl", "ka", "my-ctl", "alpheus-toggle", "foot"]);
     let dirs = [bin.0.clone()];
     let mut quick = QuickConfig::default();
     quick.keep_awake.toggle = strings(&["ka", "--flip"]);
     quick.night_light.toggle = strings(&["no-such-toggle"]);
-    let reload = strings(&["shell-ctl", "reload-bar"]);
+    let reload = strings(&["my-ctl", "reload-bar"]);
     let open_tab = strings(&["alpheus-toggle", "{tab}"]);
     let c = commands_with(&quick, &reload, &open_tab, &dirs);
     assert_eq!(builtin_argv(builtin_by_id("lock"), &c), Ok(Some(strings(&["loginctl", "lock-session"]))));
     assert_eq!(builtin_argv(builtin_by_id("keep_awake"), &c), Ok(Some(strings(&["ka", "--flip"]))));
-    assert_eq!(builtin_argv(builtin_by_id("reload"), &c), Ok(Some(strings(&["shell-ctl", "reload-bar"]))));
+    assert_eq!(builtin_argv(builtin_by_id("reload"), &c), Ok(Some(strings(&["my-ctl", "reload-bar"]))));
     assert_eq!(builtin_argv(builtin_by_id("tab.displays"), &c), Ok(Some(strings(&["alpheus-toggle", "displays"]))));
     // A program that is not there: said in the box, never spawned.
     assert_eq!(builtin_argv(builtin_by_id("night_light"), &c), Err("no-such-toggle: program not found".into()));
@@ -247,10 +247,10 @@ fn the_states_the_daemon_knows_are_dnd_and_the_toggles_that_answer() {
 /// "Everything a built-in spawns runs in its own scope"), so a reload outlives the daemon's cgroup; detached only when there is no systemd.
 #[test]
 fn a_built_in_that_spawns_runs_in_its_own_scope() {
-    let bin = Bin::new("wrap", &["shell-ctl", "loginctl", "alpheus-toggle"]);
+    let bin = Bin::new("wrap", &["my-ctl", "loginctl", "alpheus-toggle"]);
     let dirs = [bin.0.clone()];
     let quick = QuickConfig::default();
-    let reload = strings(&["shell-ctl", "reload-bar"]);
+    let reload = strings(&["my-ctl", "reload-bar"]);
     let open_tab = strings(&["alpheus-toggle", "{tab}"]);
     let c = commands_with(&quick, &reload, &open_tab, &dirs);
     for id in ["reload", "lock", "tab.home"] {
@@ -386,9 +386,9 @@ fn a_closed_menu_stops_the_running_states_read_after_its_entry() {
 /// private socket, bare when it has none.
 #[test]
 fn the_glues_spawn_follows_the_runtime_dirs_systemd() {
-    let bin = Bin::new("spawn", &["shell-ctl"]);
+    let bin = Bin::new("spawn", &["my-ctl"]);
     let dirs = [bin.0.clone()];
-    let argv = strings(&["shell-ctl", "reload-bar"]);
+    let argv = strings(&["my-ctl", "reload-bar"]);
     let with_systemd = bin.0.join("rt-systemd");
     std::fs::create_dir_all(with_systemd.join("systemd")).unwrap();
     std::fs::write(with_systemd.join("systemd/private"), "").unwrap();
@@ -399,9 +399,9 @@ fn the_glues_spawn_follows_the_runtime_dirs_systemd() {
     let bare = bin.0.join("rt-bare");
     std::fs::create_dir_all(&bare).unwrap();
     let fake = FakeExecutor::new();
-    fake.ok("shell-ctl reload-bar", "");
+    fake.ok("my-ctl reload-bar", "");
     spawn_builtin(&fake, &bare, &dirs, argv).unwrap();
-    assert_eq!(fake.calls(), ["shell-ctl reload-bar"]);
+    assert_eq!(fake.calls(), ["my-ctl reload-bar"]);
 }
 
 /// A replayed verb that was refused is logged (by id); one that was done is not.
