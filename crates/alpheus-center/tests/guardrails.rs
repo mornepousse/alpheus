@@ -114,8 +114,10 @@ fn every_launched_command_is_on_the_allowlist() {
     // A floor, not a count: 17 calls before the diagnostics (the displays make no `wm-set` call),
     // plus at least 30 from them (the diagnostics' reads, journal reads, two actions and the copy).
     assert!(calls.len() >= 17 + 30, "{calls:?}");
+    let mut reached = std::collections::BTreeSet::new();
     for c in &calls {
         let prog = c.split(' ').next().unwrap();
+        reached.insert(prog);
         assert!(ALLOWED.contains(&prog) || prog == copy_program(), "command off the list: {c}");
         assert!(!c.to_lowercase().contains("dpms"), "turning a display off is forbidden: {c}");
         if prog == "systemctl" {
@@ -142,6 +144,10 @@ fn every_launched_command_is_on_the_allowlist() {
             p if p == copy_program() => assert_eq!(c, p, "the report goes on its standard input, never an argument"),
             _ => {}
         }
+    }
+    // The other direction: a retired tool's permission would stay open unseen.
+    for entry in ALLOWED {
+        assert!(reached.contains(entry), "entry never used: {entry}");
     }
 }
 
