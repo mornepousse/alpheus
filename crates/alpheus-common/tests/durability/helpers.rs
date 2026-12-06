@@ -159,13 +159,20 @@ pub fn slug(heading: &str) -> String {
 /// code blocks left out.
 pub fn anchors(text: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
+    let mut taken: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
     for (_, line) in prose_lines(text) {
         let hashes = line.chars().take_while(|&c| c == '#').count();
         let Some(title) = line.get(hashes..).and_then(|r| r.strip_prefix(' ')).filter(|_| (1..=6).contains(&hashes)) else { continue };
         let base = slug(&link_texts(title.trim().trim_end_matches('#').trim_end()));
-        let seen =
-            out.iter().filter(|a| **a == base || a.strip_prefix(&format!("{base}-")).is_some_and(|n| n.parse::<u32>().is_ok())).count();
-        out.push(if seen == 0 { base } else { format!("{base}-{seen}") });
+        // github-slugger: a taken slug is retried with the next number of its own base.
+        let mut slug = base.clone();
+        while taken.contains_key(&slug) {
+            let n = taken.entry(base.clone()).or_insert(0);
+            *n += 1;
+            slug = format!("{base}-{n}");
+        }
+        taken.insert(slug.clone(), 0);
+        out.push(slug);
     }
     out
 }
@@ -220,6 +227,11 @@ mod tests {
         assert_eq!(slug("The `dnd` file & you"), "the-dnd-file--you");
         assert_eq!(slug("Café: l'été (2)"), "café-lété-2");
         assert_eq!(slug("snake_case and-dash"), "snake_case-and-dash");
+    }
+
+    #[test]
+    fn only_exact_repeats_are_numbered() {
+        assert_eq!(anchors("# Foo 2\n# Foo\n# Foo\n# Foo-1\n"), ["foo-2", "foo", "foo-1", "foo-1-1"]);
     }
 
     #[test]
