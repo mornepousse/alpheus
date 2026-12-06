@@ -5,7 +5,7 @@
 //!   are blocking calls with a 5 s reply timeout, made once;
 //! - put anything of the registration in a log: the session id stays out of it.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md (resident: polkit side).
+//! See: docs/features/polkit.md.
 
 use dbus::Message;
 use dbus::Path;

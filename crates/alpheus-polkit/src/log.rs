@@ -3,7 +3,7 @@
 //! Never:
 //! - take anything but a `&'static str`: a request, a user name or a path must not reach a log.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use std::io::Write;
 

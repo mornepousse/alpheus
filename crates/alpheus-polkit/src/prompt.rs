@@ -6,7 +6,7 @@
 //! - signal any pid but the one this struct started;
 //! - log what the request or the child's status carries.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md (resident to prompt).
+//! See: docs/features/polkit.md.
 
 use crate::agent::PromptOutcome;
 use alpheus_common::polkit_request::{self, Request};
