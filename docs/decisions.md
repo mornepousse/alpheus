@@ -2726,3 +2726,16 @@ the user cannot read its memory), short-lived (one request, five minutes at most
 prompt and the pinentry), and the whole password only ever sits in the `mlock`ed `Secret`.
 
 Date: 2026-12-05 · Source: test `wipe_text_zeroes_the_typed_text_in_place` (`alpheus-card/src/shell/tests.rs`); sctk 0.21 `seat/keyboard/mod.rs`
+
+### A removed key warns for one release, then is refused
+
+A key, value name or file format that leaves is accepted for exactly one release with one log line
+per start naming the key and what replaces it (the key's name may appear in a log, never its value),
+and the CHANGELOG says which version refuses it. The next release refuses it through the file's
+existing unknown-key rule, with no per-key parser path: for `bar.toml` and `launcher.toml` the whole
+file falls back to the defaults with one log line naming the key, for a colour file the theme's
+invalid-file fallback with its warning. A silent alias with no end date is not allowed. A
+compatibility path for a state that only existed before v0.1.0 (the first public tag) is removed
+outright. Every key on a retired path is listed in `RETIRED_KEYS`.
+
+Date: 2026-12-06 · Source: `RETIRED_KEYS` and test `each_warning_names_key_replacement_and_version` (`alpheus-common/src/retired.rs`)

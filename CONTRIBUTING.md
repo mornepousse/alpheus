@@ -107,6 +107,17 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   written: module headers, names, early returns, no `unwrap` outside a
   documented invariant, a reason on every `unsafe`.
 
+## Removing a key, a name or a format
+
+- A key that leaves is accepted for one release with one log line per start naming it and its
+  replacement (never its value), and the CHANGELOG names the version that refuses it.
+- The next release refuses it through the file's existing unknown-key rule; no per-key parser path.
+- No silent alias without an end date: every one is listed in `RETIRED_KEYS`
+  (`crates/alpheus-common/src/retired.rs`).
+- A path for a state that existed only before v0.1.0 is removed outright.
+
+See `docs/decisions.md`, "A removed key warns for one release, then is refused".
+
 ## Commands
 
 Everything runs in the flake's dev shell, which provides the toolchain,
