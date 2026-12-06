@@ -38,7 +38,7 @@
 
 ---
 
-## - [ ] Lot 1 : the two bugs (A1, A2)
+## - [x] Lot 1 : the two bugs (A1, A2)
 
 ### Task 1: the timer knows `alpheus-lock` (A1)
 
