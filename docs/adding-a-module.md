@@ -161,13 +161,13 @@ A module popup is three small additions (then fill in the row's `popup` field):
   (`alpheus-launcher/1 timer start <secs>`); `launcher_ipc/verbs.rs`: `TimerVerb` and its parser.
 - `crates/alpheus-launch/src/lib.rs`: the flag (`"--timer" => ...`, `timer_arg`) and the usage text;
   `parse_timer_duration` reads `90s`, `25m`, `1h30m`.
-- **The old-daemon exit.** A daemon from before the verb answers it with an "unknown request"
-  error, and the client turns that into exit 3 (so a key bound to the verb can fall back) **only
-  for requests that `too_old_for` (in `alpheus-launch/src/lib.rs`) matches**. A new verb adds an
-  arm there and, for a verb with several words, a table of refusals (the timer's is `OLD_TIMER`;
-  `OLD_QUICK` and `OLD_CLIPBOARD` are the others), and adds the verb to the exit-3 sentence of the
-  help text. Its tests: `a_daemon_without_timer_is_too_old` (`src/lib.rs`) and
-  `an_old_daemon_refusing_a_verb_exits_3_after_one_request` (`crates/alpheus-launch/tests/client.rs`).
+- **The old-daemon exit.** A daemon from before the verb (or a word of it) answers an "unknown
+  request" or "unknown word" error, and the client turns that into exit 3 (so a key bound to the
+  verb can fall back) through one generic rule, `too_old` (in `alpheus-launch/src/lib.rs`): a new
+  verb needs no row, only its name in `option_of`. Its tests:
+  `an_unknown_request_exits_3_naming_the_option` and `an_unknown_word_exits_3_naming_the_option`
+  (`src/tests.rs`), and `an_old_daemon_refusing_a_verb_exits_3_after_one_request`
+  (`crates/alpheus-launch/tests/client.rs`).
 - `src/launcher/socket_glue.rs`: `Route::Timer` sends the request to `App::timer_verb`
   (`src/timer/app.rs`), answered before the launcher's own guard. The reply is an error when the
   module is not in `modules` (a headless test, `timer_verbs_need_the_module`).

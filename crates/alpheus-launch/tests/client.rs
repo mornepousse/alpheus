@@ -607,9 +607,9 @@ fn an_old_daemon_refusing_a_verb_exits_3_after_one_request() {
 #[test]
 fn a_daemon_without_a_quick_word_exits_3() {
     let rows = [
-        (&["--quick", "wifi"][..], "malformed request: unknown quick word \"wifi\"", "--quick wifi"),
-        (&["--quick", "bluetooth"], "malformed request: unknown quick word \"bluetooth\"", "--quick bluetooth"),
-        (&["--quick", "vpn"], "malformed request: unknown quick word \"vpn\"", "--quick vpn"),
+        (&["--quick", "wifi"][..], "malformed request: unknown quick word \"wifi\"", "--quick"),
+        (&["--quick", "bluetooth"], "malformed request: unknown quick word \"bluetooth\"", "--quick"),
+        (&["--quick", "vpn"], "malformed request: unknown quick word \"vpn\"", "--quick"),
     ];
     for (i, (args, refusal, word)) in rows.into_iter().enumerate() {
         assert_refused_once(&format!("quick-word-{i}"), args, refusal, word);

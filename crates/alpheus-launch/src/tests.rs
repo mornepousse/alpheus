@@ -162,17 +162,6 @@ fn osd_against_no_daemon_exits_3() {
     assert_eq!(code, EXIT_UNREACHABLE, "{}", String::from_utf8_lossy(&err));
 }
 
-/// A daemon from before `--calc` refuses the word as an unknown request: exit 3, naming it.
-#[test]
-fn a_daemon_without_calc_is_too_old() {
-    let refusal = "malformed request: unknown request \"calc\"";
-    let mut err = Vec::new();
-    assert_eq!(reply_to_exit(&Request::Calc, Reply::Error(refusal.into()), &[], &mut Vec::new(), &mut err), EXIT_UNREACHABLE);
-    assert!(String::from_utf8_lossy(&err).contains("--calc"), "{}", String::from_utf8_lossy(&err));
-    let mut err = Vec::new();
-    assert_eq!(reply_to_exit(&Request::Calc, Reply::Error("nope".into()), &[], &mut Vec::new(), &mut err), EXIT_ERROR);
-}
-
 /// Durations as typed, in seconds.
 #[test]
 fn timer_durations_are_read_as_typed() {
@@ -231,41 +220,6 @@ fn timer_arguments_are_parsed() {
     }
 }
 
-/// A daemon from before `--timer` refuses the word as an unknown request: exit 3, naming it.
-#[test]
-fn a_daemon_without_timer_is_too_old() {
-    let refusal = "malformed request: unknown request \"timer\"";
-    let request = Request::Timer(TimerVerb::Stop);
-    let mut err = Vec::new();
-    assert_eq!(reply_to_exit(&request, Reply::Error(refusal.into()), &[], &mut Vec::new(), &mut err), EXIT_UNREACHABLE);
-    assert!(String::from_utf8_lossy(&err).contains("--timer"), "{}", String::from_utf8_lossy(&err));
-    let mut err = Vec::new();
-    // A daemon with the timer but without the shutdown names the verb it lacks.
-    for (verb, word, refusal) in [
-        (TimerVerb::Shutdown(60), "--timer shutdown", "malformed request: unknown request \"timer\""),
-        (TimerVerb::ShutdownCancel, "--timer shutdown-cancel", "malformed request: unknown timer word \"shutdown-cancel\""),
-    ] {
-        let mut err = Vec::new();
-        let code = reply_to_exit(&Request::Timer(verb), Reply::Error(refusal.into()), &[], &mut Vec::new(), &mut err);
-        assert_eq!(code, EXIT_UNREACHABLE, "{word}");
-        assert!(String::from_utf8_lossy(&err).contains(word), "{}", String::from_utf8_lossy(&err));
-    }
-    let other = "the timer module is not in modules";
-    assert_eq!(reply_to_exit(&request, Reply::Error(other.into()), &[], &mut Vec::new(), &mut err), EXIT_ERROR);
-    assert!(String::from_utf8_lossy(&err).contains(other), "{}", String::from_utf8_lossy(&err));
-}
-
-/// A daemon from before `--windows` refuses the word as an unknown request: exit 3, naming it.
-#[test]
-fn a_daemon_without_windows_is_too_old() {
-    let refusal = "malformed request: unknown request \"windows\"";
-    let mut err = Vec::new();
-    assert_eq!(reply_to_exit(&Request::Windows, Reply::Error(refusal.into()), &[], &mut Vec::new(), &mut err), EXIT_UNREACHABLE);
-    assert!(String::from_utf8_lossy(&err).contains("--windows"), "{}", String::from_utf8_lossy(&err));
-    let mut err = Vec::new();
-    assert_eq!(reply_to_exit(&Request::Windows, Reply::Error("nope".into()), &[], &mut Vec::new(), &mut err), EXIT_ERROR);
-}
-
 /// A daemon from before `--failed-refresh` refuses the word as an unknown request: exit 3.
 #[test]
 fn a_daemon_without_failed_refresh_is_too_old() {
@@ -275,17 +229,6 @@ fn a_daemon_without_failed_refresh_is_too_old() {
     assert!(String::from_utf8_lossy(&err).contains("--failed-refresh"), "{}", String::from_utf8_lossy(&err));
     assert_eq!(reply_to_exit(&Request::FailedRefresh, Reply::Error("nope".into()), &[], &mut Vec::new(), &mut Vec::new()), EXIT_ERROR);
     assert_eq!(reply_to_exit(&Request::FailedRefresh, Reply::Done, &[], &mut Vec::new(), &mut Vec::new()), EXIT_OK);
-}
-
-/// A daemon from before `--notes` refuses the word as an unknown request: exit 3, naming it.
-#[test]
-fn a_daemon_without_notes_is_too_old() {
-    let refusal = "malformed request: unknown request \"notes\"";
-    let mut err = Vec::new();
-    assert_eq!(reply_to_exit(&Request::Notes, Reply::Error(refusal.into()), &[], &mut Vec::new(), &mut err), EXIT_UNREACHABLE);
-    assert!(String::from_utf8_lossy(&err).contains("--notes"), "{}", String::from_utf8_lossy(&err));
-    let mut err = Vec::new();
-    assert_eq!(reply_to_exit(&Request::Notes, Reply::Error("nope".into()), &[], &mut Vec::new(), &mut err), EXIT_ERROR);
 }
 
 /// A daemon from before the clipboard verbs refuses each as an unknown request: exit 3, naming
@@ -327,9 +270,6 @@ fn a_daemon_without_tools_and_power_is_too_old() {
         assert!(String::from_utf8_lossy(&err).contains(other));
         assert_eq!(reply_to_exit(&request, Reply::Done, &[], &mut Vec::new(), &mut Vec::new()), EXIT_OK);
     }
-    // Another verb's refusal is not this one's.
-    let refusal = "malformed request: unknown request \"power\"".to_string();
-    assert_eq!(reply_to_exit(&Request::Tools, Reply::Error(refusal), &[], &mut Vec::new(), &mut Vec::new()), EXIT_ERROR);
 }
 
 #[test]
@@ -374,29 +314,6 @@ fn shield_replies_map_to_exit_codes() {
     assert_eq!(reply_to_exit(&allow, Reply::Error(off.into()), &[], &mut Vec::new(), &mut err), EXIT_ERROR);
     assert!(String::from_utf8_lossy(&err).contains(off));
     assert_eq!(reply_to_exit(&allow, Reply::Busy, &[], &mut Vec::new(), &mut Vec::new()), EXIT_ERROR);
-}
-
-/// An upgrade not followed by a restart: a daemon that never heard of the displays verbs
-/// refuses each as an unknown request, which reads as "too old" (exit 3), never as a plain error.
-#[test]
-fn a_daemon_without_the_displays_verbs_is_too_old() {
-    let socket_refusal = |word: &str| format!("malformed request: unknown request \"{word}\"");
-    for (request, word) in [
-        (Request::Outputs, "outputs"),
-        (Request::OutputsTry(String::new()), "outputs-try"),
-        (Request::OutputsKeep, "outputs-keep"),
-        (Request::OutputsRevert, "outputs-revert"),
-    ] {
-        let (mut out, mut err) = (Vec::new(), Vec::new());
-        let code = reply_to_exit(&request, Reply::Error(socket_refusal(word)), &[], &mut out, &mut err);
-        assert_eq!(code, EXIT_UNREACHABLE, "{request:?}");
-        assert!(String::from_utf8_lossy(&err).contains("displays"), "{}", String::from_utf8_lossy(&err));
-        // Another refusal, or another verb's word, stays a plain error.
-        for other in ["displays are off in bar.toml".to_string(), socket_refusal("quick")] {
-            let mut err = Vec::new();
-            assert_eq!(reply_to_exit(&request, Reply::Error(other.clone()), &[], &mut Vec::new(), &mut err), EXIT_ERROR, "{other}");
-        }
-    }
 }
 
 #[test]
@@ -454,24 +371,6 @@ fn request_of_converts_the_end() {
         other => panic!("{other:?}"),
     }
     assert_eq!(request_of(Invocation::Toggle, 0), Ok(Request::Toggle));
-}
-
-/// A daemon from before timed do-not-disturb reads `dnd on for 60` as an unknown request:
-/// exit 3, naming the flag; the same refusal of the plain verb is an ordinary error.
-#[test]
-fn a_daemon_without_timed_dnd_is_too_old() {
-    let refusal = "malformed request: unknown request \"dnd\"";
-    for (request, flag) in
-        [(Request::DndOn(DndEnd::For(60)), "--dnd on --for"), (Request::DndOn(DndEnd::Until(1_763_229_600)), "--dnd on --until")]
-    {
-        let mut err = Vec::new();
-        assert_eq!(reply_to_exit(&request, Reply::Error(refusal.into()), &[], &mut Vec::new(), &mut err), EXIT_UNREACHABLE);
-        assert!(String::from_utf8_lossy(&err).contains(flag), "{}", String::from_utf8_lossy(&err));
-    }
-    let mut err = Vec::new();
-    assert_eq!(reply_to_exit(&Request::Dnd(DndVerb::On), Reply::Error(refusal.into()), &[], &mut Vec::new(), &mut err), EXIT_ERROR);
-    let mut err = Vec::new();
-    assert_eq!(reply_to_exit(&Request::DndOn(DndEnd::For(60)), Reply::Error("nope".into()), &[], &mut Vec::new(), &mut err), EXIT_ERROR);
 }
 
 /// Every `--capture` word parses to its verb, and any other word is refused naming the choices.
@@ -556,4 +455,72 @@ fn preset_and_tool_do_not_go_together() {
     assert!(err.contains("--preset") && err.contains("--tool"), "{err}");
     assert!(parse_args(&args(&["--center", "x", "--tool", "Bad"])).is_err(), "the word's shape is checked");
     assert!(parse_args(&args(&["--center", "x", "--tool", "a", "--tool", "b"])).is_err());
+}
+
+/// What a request's refusal by a daemon too old looks like on the wire (`socket::describe`).
+fn old_daemon_answer(request: &Request, error: &str) -> (i32, String) {
+    let mut err = Vec::new();
+    let code = reply_to_exit(request, Reply::Error(error.into()), &[], &mut Vec::new(), &mut err);
+    (code, String::from_utf8_lossy(&err).into_owned())
+}
+
+/// A daemon that has never heard of the verb answers an unknown request: exit 3, naming the option.
+#[test]
+fn an_unknown_request_exits_3_naming_the_option() {
+    for (request, option) in [
+        (Request::Calc, "--calc"),
+        (Request::Notes, "--notes"),
+        (Request::Quick(QuickVerb::Top), "--quick"),
+        (Request::Timer(TimerVerb::Stop), "--timer"),
+        (Request::Timer(TimerVerb::Shutdown(60)), "--timer"),
+        (Request::Kill, "--kill"),
+        (Request::Capture(CaptureVerb::Full), "--capture"),
+        (Request::Wallpaper(WallpaperVerb::Next), "--wallpaper"),
+        (Request::Center(CenterAsk::default()), "--center"),
+        (Request::Shield(ShieldVerb::On), "--shield"),
+    ] {
+        let word = option.trim_start_matches("--");
+        let (code, err) = old_daemon_answer(&request, &format!("malformed request: unknown request \"{word}\""));
+        assert_eq!(code, EXIT_UNREACHABLE, "{request:?}");
+        assert!(err.contains(&format!("`{option}`")) && err.contains("older"), "{err}");
+    }
+    // The timed do-not-disturb, an unknown request "dnd" to a daemon that knows only `dnd <word>`,
+    // and a displays verb name the flag they lack.
+    let dnd = "malformed request: unknown request \"dnd\"";
+    assert!(old_daemon_answer(&Request::DndOn(DndEnd::For(60)), dnd).1.contains("`--dnd on --for`"));
+    assert!(old_daemon_answer(&Request::DndOn(DndEnd::Until(1_763_229_600)), dnd).1.contains("`--dnd on --until`"));
+    let (code, err) = old_daemon_answer(&Request::OutputsKeep, "malformed request: unknown request \"outputs-keep\"");
+    assert!(code == EXIT_UNREACHABLE && err.contains("`displays`"), "{err}");
+}
+
+/// A daemon that has the verb but not this word of it answers an unknown word: exit 3 too.
+#[test]
+fn an_unknown_word_exits_3_naming_the_option() {
+    for (request, kind, word, option) in [
+        (Request::Quick(QuickVerb::Sound), "quick", "sound", "--quick"),
+        (Request::Timer(TimerVerb::Pause), "timer", "pause", "--timer"),
+        (Request::Capture(CaptureVerb::AreaSave), "capture", "area-save", "--capture"),
+        (Request::Shield(ShieldVerb::Allow), "shield", "allow", "--shield"),
+    ] {
+        let (code, err) = old_daemon_answer(&request, &format!("malformed request: unknown {kind} word \"{word}\""));
+        assert_eq!(code, EXIT_UNREACHABLE, "{request:?}");
+        assert!(err.contains(&format!("`{option}`")), "{err}");
+    }
+}
+
+/// A daemon's own refusals, even a malformed request that is not an unknown one, keep exit 2 and
+/// their text.
+#[test]
+fn another_daemon_error_keeps_its_own_exit() {
+    for (request, error) in [
+        (Request::Quick(QuickVerb::Sound), "no [quick] session command is set"),
+        (Request::Timer(TimerVerb::Pause), "the timer module is not in modules"),
+        (Request::Calc, "malformed request: header too long"),
+        (Request::Calc, "malformed request: unknown thing \"calc\""),
+    ] {
+        let (code, err) = old_daemon_answer(&request, error);
+        assert_eq!(code, EXIT_ERROR, "{error}");
+        assert!(err.contains(error), "{err}");
+        assert!(!err.contains("older"), "{err}");
+    }
 }
