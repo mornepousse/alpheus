@@ -1763,6 +1763,29 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
 ];
 
 #[test]
+    "launcher/tools/mod.rs",
+    "launcher/tools/diag.rs",
+    "launcher/tools/join.rs",
+    "launcher/tools/panel.rs",
+    "launcher/tools/binds/",
+    "quick/more.rs",
+    "notes/mod.rs",
+    "privacy/app.rs",
+    "notify/panel_app.rs",
+];
+
+/// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or
+/// runs a command, and says which.
+const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
+    ("quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
+    ("timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
+    ("notes/app.rs", "runs the copy program through the executor (copy_call)"),
+    ("shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
+    ("shield/run.rs", "the shield's worker thread and its executor calls"),
+    ("power/app.rs", "runs the session command of a power entry (spawn_session)"),
+    ("resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
+    ("launcher/tools/app.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
+    ("launcher/tools/read.rs", "reads a tool's output on its own thread (spawn_job)"),
 fn the_tray_spawns_no_thread() {
     let common = common_sources(&["toggle_state.rs", "dnd_file.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
@@ -1771,6 +1794,9 @@ fn the_tray_spawns_no_thread() {
     let mut checked = 0;
     for (name, t) in source_files().into_iter().map(|(p, t)| (relative_path(&p), t)).chain(common) {
         if !NO_THREAD_NOR_COMMAND.iter().any(|f| entry_names(f, &name)) {
+    for folder in ["quick", "notify", "osd", "timer", "notes", "shield", "power", "privacy", "resources", "launcher/tools"] {
+        assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
+    }
             continue;
         }
         checked += 1;
