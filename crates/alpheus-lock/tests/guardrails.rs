@@ -1,4 +1,4 @@
-//! The lock's guardrails (spec § 1, § 3, § 6): read from the sources, so a change that breaks a
+//! The lock's guardrails (docs/features/lock.md, "The rules its tests enforce"): read from the sources, so a change that breaks a
 //! security rule fails here even when every behaviour test still passes.
 
 use std::path::{Path, PathBuf};
@@ -207,7 +207,7 @@ fn stdio_is_filled_before_the_lock_file() {
 }
 
 /// The production binary has no fake: it hardens fully, uses the system PAM, reads no environment
-/// variable; the fake exists only in tests and behind `fake-auth` (plan Decision 16).
+/// variable; the fake exists only in tests and behind `fake-auth`.
 #[test]
 fn the_fake_stays_out_of_alpheus_lock() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
