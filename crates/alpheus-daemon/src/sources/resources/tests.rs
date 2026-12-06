@@ -740,7 +740,7 @@ fn gpu_metric_auto_prefers_usage_and_skips_the_sensor() {
     amdgpu_hwmon(&t);
     let s = gpu_reader(&t.0, GpuMetric::Auto).sample();
     assert_eq!((s.gpu_busy, s.gpu), (BUSY_37, None));
-    // No card at start: the sensor instead, as before usage existed.
+    // No card at start: the sensor instead of the usage.
     let t = drm_tree("autonocard", &[]);
     amdgpu_hwmon(&t);
     let s = gpu_reader(&t.0, GpuMetric::Auto).sample();
@@ -896,7 +896,7 @@ fn temp_spaces_the_hwmon_of_a_named_secondary_card() {
     assert_eq!(r.sample_at(t0 + Duration::from_secs(11)).gpu, Some(60));
     put(&t.0, "sys/class/drm/card1/device/power/runtime_status", "suspended\n");
     assert_eq!(r.sample_at(t0 + Duration::from_secs(30)).gpu, None, "asleep: not read");
-    // The boot card's hwmon in temp: every pass, as before.
+    // The boot card's hwmon in temp: every pass.
     put(&t.0, "sys/class/drm/card1/device/boot_vga", "1\n");
     put(&t.0, "sys/class/drm/card1/device/power/runtime_status", "active\n");
     let mut r = Reader::new(roots(&t.0, None, refuse), &config);

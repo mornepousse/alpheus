@@ -400,7 +400,7 @@ fn settings_absent_or_invalid() {
     let (c, w, _) = settings(&d);
     assert_eq!(c, expected, "defaults, More… left to the managed window");
     assert!(w.iter().any(|m| m.contains("bar.toml")), "{w:?}");
-    // The launcher's terminal no longer shapes More…: unset stays None, given is kept.
+    // The launcher's terminal does not shape More…: unset stays None, given is kept.
     std::fs::write(d.join("bar.toml"), "height = 22\n").unwrap();
     std::fs::write(d.join("launcher.toml"), "terminal = [\"alacritty\", \"-e\"]\n").unwrap();
     assert_eq!(settings(&d).0.quick.wifi_more, None);

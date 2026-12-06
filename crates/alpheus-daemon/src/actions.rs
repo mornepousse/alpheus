@@ -130,7 +130,7 @@ fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action> {
         // Opens the launcher inside the daemon (`toggles_launcher`): no command.
         (ModuleId::Launcher, _) => None,
         // With the quick panel: the left click opens it (`ModulePopup::Quick`), the
-        // right click takes over the TUI tab the left click used to open.
+        // right click opens the control center's tab for that module.
         (ModuleId::Volume | ModuleId::Network | ModuleId::Bluetooth, Button::Left) if quick => None,
         (ModuleId::Volume | ModuleId::Network | ModuleId::Bluetooth, Button::Right) if quick => open_tab(bar, m),
         (ModuleId::Volume, Button::Right) => run(wpctl(&["set-mute", SINK, "toggle"])),

@@ -414,8 +414,8 @@ impl Menu {
             }
             out.push(g);
         }
-        // Where the frame's top and bottom strokes used to carry them: in the pad cell at the end of
-        // the first and last entry rows.
+        // The marks go in the pad cell at the end of the first and last entry rows (no frame stroke
+        // carries them).
         for (row, mark) in marks {
             put_mark(&mut out, row, columns, mark);
         }

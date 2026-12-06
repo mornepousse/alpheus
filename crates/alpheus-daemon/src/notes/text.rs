@@ -133,7 +133,7 @@ impl Pad {
         self.text.replace_range(range, with);
         self.anchor = None;
         // After an insert the caret never goes below the end of `with`: a zero-width mark that now
-        // follows it is passed, not snapped over. A delete snaps back as before.
+        // follows it is passed, not snapped over. A delete snaps back.
         self.caret = if with.is_empty() { self.snap(end) } else { self.past_marks(end) };
         true
     }

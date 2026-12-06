@@ -114,7 +114,7 @@ impl Boxed {
 }
 
 /// `rows` as the layouts build them: inside a ring of one blank cell all around (the row above and
-/// below, the column left and right), where a frame of box-drawing glyphs used to be. The ring is
+/// below, the column left and right), which is where a frame of box-drawing glyphs would otherwise sit. The ring is
 /// dropped; `separators` (row indexes) and `divider` (a column) are given in the ring's
 /// coordinates and shift with it. Everything column- and row-based in the callers (hit-testing,
 /// scrolling) keeps its numbers: it is the same offset of one cell, in a single place.

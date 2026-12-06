@@ -2,7 +2,7 @@
 //!
 //! A left press on the resources module toggles the popup (`PopupBody::Resources`, whose model is
 //! in `mod.rs`). Each tick of the bar's resources timer goes through `resources_tick`, which
-//! applies the new reading to the bar as before and then repaints the popup, but only while the
+//! applies the new reading to the bar and then repaints the popup, but only while the
 //! popup is the one that is open. `Monitor…` runs `[actions] resources` as written, handed to the
 //! daemon's executor (the object every program the daemon runs goes through, which tests replace
 //! with a fake) and never waited for. `OPS` is this popup's row in the table of popups
@@ -139,7 +139,7 @@ impl App {
         self.popup_paint(rows);
     }
 
-    /// The timer's reading `s`: applied to the bar as before, then the open popup repainted, so the
+    /// The timer's reading `s`: applied to the bar, then the open popup repainted, so the
     /// popup never shows a figure older than the bar's.
     pub(crate) fn resources_tick(&mut self, s: Sample) {
         // The closure is handed to `on_message` for it to ask the local time when it needs it.

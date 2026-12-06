@@ -152,7 +152,7 @@ pub const POWER_NAME_MAX: usize = 24;
 /// rows.
 pub const POWER_SLEEP_WORDS: [&str; 6] = ["suspend", "hibernate", "hybrid-sleep", "dpm", "power-off-monitors", "wlopm"];
 
-/// `[power]`: the ⏻ menu's own settings. Absent: the four `[quick]` rows, as before.
+/// `[power]`: the ⏻ menu's own settings. Absent: the four `[quick]` rows.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct PowerConfig {
