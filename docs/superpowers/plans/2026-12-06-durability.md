@@ -224,7 +224,7 @@ The search that finds the hits is F1's own pattern (Task 25), run now by hand:
 
 ---
 
-## - [ ] Lot 6 : decisions, measurements, work files (E5–E7)
+## - [x] Lot 6 : decisions, measurements, work files (E5–E7)
 
 ### Task 18: `decisions.md` keeps current decisions (E5)
 
@@ -300,7 +300,7 @@ Every commit of this lot touches a guard file: each alone, each only widening or
 
 ### Task 26: decisions, retired keys, measurements (F4, F5, F8)
 
-- [ ] `decisions_stay_current` (F4): every backticked name in a `Source:` line resolves to a `fn <name>` somewhere under `crates/`; no entry body contains "Superseded"; every quoted title cross-reference resolves to a heading.
+- [ ] `decisions_stay_current` (F4): every backticked name in a `Source:` line resolves to a `fn <name>` somewhere under `crates/`; no entry body contains "Superseded"; every quoted title cross-reference resolves to a heading. Lot 6 lessons: a `Source:` line also names struct fields (`recently_closed`, `power_after_unblock`), a kernel symbol (`get_residency`) and commit hashes (`a42b66b9`, `a66d350a`); the rule checks only names that look like tests (or those entries are reworded), never an allowlist. "Superseded" is matched outside link targets (`history/decisions-superseded.md` is linked from the header and the wallpaper entry); a quoted title may resolve to a heading of `docs/history/decisions-superseded.md` when it is a link there.
 - [ ] `retired_keys_have_an_end` (F5): for each `RETIRED_KEYS` entry, if the workspace version (`env!("CARGO_PKG_VERSION")`, compared numerically) ≥ `refused_from`, fail with "refuse <key> now (policy step 2)". Plus a source check that each retired path in the code names its table entry (the builder picks the marker, e.g. the call to `retired::warning`), so an alias outside the table fails.
 - [ ] `measurements_stay_current` (F8): no heading in `docs/measurements.md` matching `Task \d|Lot \d|plan, Task`; "vs. the delivery before this one" only under `### Latest delivery`.
 - [ ] Mutate each, revert. Commit `test(durability): decisions, retired keys and measurements stay current`.
