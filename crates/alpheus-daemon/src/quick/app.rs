@@ -476,7 +476,7 @@ impl App {
         if c.toggle.is_empty() {
             return None;
         }
-        quick::state::read(&c.state, Path::new("/proc"), &|k| std::env::var_os(k))
+        alpheus_common::toggle_state::read(&c.state, Path::new("/proc"), &|k| std::env::var_os(k))
     }
 
     /// The bar a verb opens under: the focused output's, else the first configured one.

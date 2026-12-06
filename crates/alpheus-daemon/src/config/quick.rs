@@ -1,7 +1,7 @@
 //! `[quick]` and `[power]`, with their checks.
 
 use super::*;
-pub use crate::quick::state::{StateForm, state_form};
+pub use alpheus_common::toggle_state::{StateForm, state_form};
 
 /// The largest `[quick] step`, in percent.
 pub const QUICK_STEP_MAX: u8 = 25;

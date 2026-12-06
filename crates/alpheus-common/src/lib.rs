@@ -30,3 +30,4 @@ pub mod shutdown;
 pub mod temp_path;
 pub mod text;
 pub mod theme;
+pub mod toggle_state;

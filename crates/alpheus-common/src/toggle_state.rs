@@ -18,7 +18,7 @@
 //! See: docs/features/quick-settings.md,
 //! and docs/decisions.md ("A toggle's state that cannot be read shows `·`, never off").
 
-use alpheus_common::theme::settings::read_capped;
+use crate::theme::settings::read_capped;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
