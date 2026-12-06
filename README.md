@@ -17,8 +17,8 @@ does not need and wakes up for nothing at rest. Mouse and keyboard everywhere.
 ## Status
 
 A personal project, used daily by its author, who keeps adding to it; expect rough edges outside
-that setup. It works under
-Mango, Sway, Hyprland and niri ([what each compositor gives the bar](docs/compositors.md)).
+that setup. It is used and tested on Mango and Sway; Hyprland and niri are supported and tested
+against fakes and recordings ([what each compositor gives the bar](docs/compositors.md)).
 Each release carries a `.deb`, an `.rpm` and a tarball for x86_64 Linux; it also builds with Nix
 or Cargo ([install](docs/install.md)). Some defaults still call commands alpheus does not ship,
 such as `wm-set` to switch a workspace or `shell-ctl` in the control center; those of the
@@ -105,7 +105,7 @@ alpheus-launch --toggle                                # bind this to a key
 alpheus --tab sound                                    # the control center, on a tab
 ```
 
-Build and runtime dependencies, a flake input, and key binds for Hyprland, Sway, niri and Mango:
+Build and runtime dependencies, a flake input, and key binds for Mango, Sway, Hyprland and niri:
 [`docs/install.md`](docs/install.md). Everything is optional, under `$XDG_CONFIG_HOME/alpheus/`
 (`~/.config/alpheus/` by default).
 
@@ -187,18 +187,19 @@ fictional wallpaper (sample data, real font).*
 ## Keys
 
 alpheus binds no global key itself: your compositor runs `alpheus-launch`, a small client that sends the
-daemon one verb. For example, in Hyprland (`hyprland.conf`):
+daemon one verb. For example, in Sway (`config`):
 
 ```
-bind = SUPER, space, exec, alpheus-launch --toggle
-bind = SUPER, S, exec, alpheus-launch --quick
-bind = SUPER, A, exec, foot --app-id alpheus-tui -e alpheus
+bindsym $mod+space exec alpheus-launch --toggle
+bindsym $mod+s exec alpheus-launch --quick
+bindsym $mod+a exec alpheus
+for_window [app_id="alpheus"] floating enable, resize set 1000 700
 ```
 
 `alpheus-launch` exits 3 when the daemon is not running, which lets a bind fall back to another
 menu. Other verbs open the Tools menu, the window switcher, the calculator, the notepad or the clipboard
 history, set do-not-disturb or drive the timer; `--dmenu` makes it a menu for your scripts. They are all
-in [`docs/cli.md`](docs/cli.md), and binds for Sway, niri and Mango in [`docs/install.md`](docs/install.md).
+in [`docs/cli.md`](docs/cli.md), and binds for Mango, Hyprland and niri in [`docs/install.md`](docs/install.md).
 
 ## How this is built
 
