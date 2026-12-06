@@ -391,7 +391,8 @@ fn next_steps_without_remember() {
 }
 
 /// `set` and `restart` are gone: launcher.toml with one is refused like any unknown key, the whole
-/// file falls back to the defaults (the wallpaper is off), and no value reaches the log.
+/// file falls back to the defaults (the wallpaper is off), one start line names the key, and no
+/// value reaches the log.
 #[test]
 #[ignore = "headless sway and grim (nix develop)"]
 fn a_retired_wallpaper_key_leaves_the_feature_off_and_the_value_out_of_the_log() {
@@ -400,5 +401,8 @@ fn a_retired_wallpaper_key_leaves_the_feature_off_and_the_value_out_of_the_log()
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(CLOCK_BAR), launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);
     assert!(d.log().iter().all(|l| !l.contains("secret")), "{:?}", d.log());
+    let invalid: Vec<_> = d.log().into_iter().filter(|l| l.contains("launcher.toml invalid")).collect();
+    assert_eq!(invalid.len(), 1, "{invalid:?}");
+    assert!(invalid[0].contains("`restart`"), "the line names the first unknown key: {invalid:?}");
     assert!(!shows_colour(&sway, "HEADLESS-1"), "the file fell back to the defaults: no wallpaper");
 }

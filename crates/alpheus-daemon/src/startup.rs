@@ -135,8 +135,8 @@ pub enum Mail {
 /// bar.toml, read at startup, and its warnings to log, with launcher.toml's `[wallpaper]` kept for the start.
 pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig) {
     let (mut config, warning) = BarConfig::load(&directory.join("bar.toml"));
-    let (launcher, _) = crate::launcher::config::LauncherConfig::load(&crate::launcher::config::config_path(directory));
-    let mut warnings: Vec<String> = warning.into_iter().collect();
+    let (launcher, launcher_warning) = crate::launcher::config::LauncherConfig::load(&crate::launcher::config::config_path(directory));
+    let mut warnings: Vec<String> = warning.into_iter().chain(launcher_warning).collect();
     warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(std::mem::take(&mut config.notes)));
     (config, warnings, launcher.wallpaper)
 }

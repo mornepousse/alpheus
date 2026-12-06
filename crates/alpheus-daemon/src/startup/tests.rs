@@ -373,6 +373,21 @@ fn the_start_warns_of_a_retired_bar_key_once() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// An invalid launcher.toml is logged at the start (one line naming the key, never its value), as
+/// well as when the launcher opens: 0.4.3 logged a retired `[wallpaper] set` here.
+#[test]
+fn the_start_logs_an_invalid_launcher_toml_once() {
+    let d = std::env::temp_dir().join(format!("alpheus-settings-launcher-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("launcher.toml"), "[wallpaper]\ndir = \"/srv/walls\"\nset = [\"paint-secret\"]\n").unwrap();
+    let (_, w, wallpaper) = settings(&d);
+    assert!(!wallpaper.enabled(), "the whole file fell back to the defaults");
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(w[0].starts_with("launcher.toml invalid") && w[0].contains("set") && !w[0].contains("secret"), "{w:?}");
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[test]
 fn settings_absent_or_invalid() {
     let d = std::env::temp_dir().join(format!("alpheus-settings-{}", std::process::id()));
