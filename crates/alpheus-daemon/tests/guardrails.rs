@@ -51,7 +51,7 @@ use std::time::{Duration, Instant};
 
 #[path = "support/files.rs"]
 mod files;
-use files::files_under;
+use files::{assert_listed, files_under, listed};
 
 fn workspace(name: &str, output: &str, windows: u16, visible: bool) -> Workspace {
     Workspace { name: name.into(), reference: name.into(), output: output.into(), windows, urgent: false, visible, focused: visible }
@@ -300,7 +300,7 @@ fn the_mango_and_sway_backends_have_no_panicking_path() {
 /// path in `media/mod.rs`, `media/popup.rs` or `media/app.rs` may panic. Production code only.
 #[test]
 fn the_media_files_have_no_panicking_path() {
-    for file in ["media/mod.rs", "media/popup.rs", "media/app.rs"] {
+    for file in listed("media", &[], ["media/mod.rs", "media/popup.rs", "media/app.rs"]) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
         for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[..n]"] {
@@ -315,7 +315,15 @@ fn the_media_files_have_no_panicking_path() {
 /// notify/mod.rs, the pure model, logs nothing.
 #[test]
 fn the_notification_rules_log_nothing() {
-    for file in ["notify/mod.rs", "notify/text.rs"] {
+    for file in listed(
+        "notify",
+        &[
+            ("notify/app.rs", "the server's wiring: it logs fixed words (the log-word guards read it)"),
+            ("notify/bubbles_surface.rs", "the bubbles' Wayland half: it logs fixed words (the log-word guards read it)"),
+            ("notify/panel_app.rs", "the panel's wiring: it logs fixed words (the log-word guards read it)"),
+        ],
+        ["notify/mod.rs", "notify/text.rs", "notify/battery_alert.rs", "notify/bubbles.rs", "notify/dnd.rs", "notify/panel.rs"],
+    ) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
         for log in ["log(", "log::write", "crate::log"] {
@@ -2471,22 +2479,26 @@ fn the_notification_server_has_no_panicking_path() {
     let files = source_files();
     let text =
         |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{name}"));
-    for name in [
-        "notify/mod.rs",
-        "notify/text.rs",
-        "session_bus/notifications.rs",
-        "notify/app.rs",
-        "notify/dnd.rs",
-        "notify/bubbles.rs",
-        "notify/bubbles_surface.rs",
-        "notify/panel.rs",
-        "notify/panel_app.rs",
-        "notify/battery_alert.rs",
-        "state_file.rs",
-        "session_bus/codec.rs",
-        "session_bus/codec/menu.rs",
-        "session_bus/codec/signal.rs",
-    ] {
+    for name in listed(
+        "notify",
+        &[],
+        [
+            "notify/mod.rs",
+            "notify/text.rs",
+            "session_bus/notifications.rs",
+            "notify/app.rs",
+            "notify/dnd.rs",
+            "notify/bubbles.rs",
+            "notify/bubbles_surface.rs",
+            "notify/panel.rs",
+            "notify/panel_app.rs",
+            "notify/battery_alert.rs",
+            "state_file.rs",
+            "session_bus/codec.rs",
+            "session_bus/codec/menu.rs",
+            "session_bus/codec/signal.rs",
+        ],
+    ) {
         let t = text(name);
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
     }
@@ -2506,6 +2518,7 @@ const OSD_FILES: &[&str] = &["osd/mod.rs", "osd/surface.rs", "backlight.rs"];
 /// `unsafe`), and, through `NO_THREAD_NOR_COMMAND`, run no command. Production code only.
 #[test]
 fn the_osd_only_reads() {
+    assert_listed(OSD_FILES, "osd", &[]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).collect();
     let unmatched = unmatched_entries(OSD_FILES, &names);
     assert!(unmatched.is_empty(), "OSD_FILES names no existing file: {unmatched:?}");
@@ -2680,7 +2693,7 @@ fn the_osd_log_guardrail_bites() {
 #[test]
 fn the_resources_popup_has_no_panicking_path() {
     let files = source_files();
-    for name in ["resources/mod.rs", "resources/app.rs"] {
+    for name in listed("resources", &[], ["resources/mod.rs", "resources/app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -2694,6 +2707,10 @@ fn the_resources_popup_has_no_panicking_path() {
 /// command run. Production code only.
 #[test]
 fn the_quick_model_and_its_state_reader_only_read() {
+    let wiring = "the wiring half: it runs the panel's commands, the model is what only reads";
+    let secret =
+        "its one `unsafe` is the password buffer's volatile wipe, pinned to one by the_wifi_password_goes_to_stdin_only_and_is_wiped_after";
+    assert_listed(QUICK_MODEL_FILES, "quick", &[("quick/app.rs", wiring), ("quick/bt_app.rs", wiring), ("quick/secret.rs", secret)]);
     const QUICK_MODEL_FILES: &[&str] = &[
         "quick/mod.rs",
         "quick/rows.rs",
@@ -3135,23 +3152,27 @@ fn every_quick_command_stays_on_the_allowlist() {
 #[test]
 fn the_quick_panel_has_no_panicking_path() {
     let files = source_files();
-    for name in [
-        "quick/mod.rs",
-        "quick/rows.rs",
-        "quick/keys.rs",
-        "quick/follow.rs",
-        "quick/draw.rs",
-        "quick/app.rs",
-        "quick/wifi.rs",
-        "quick/secret.rs",
-        "quick/bt.rs",
-        "quick/vpn.rs",
-        "quick/dnd.rs",
-        "quick/shield.rs",
-        "quick/more.rs",
-        "session.rs",
-        "quick/bt_app.rs",
-    ] {
+    for name in listed(
+        "quick",
+        &[],
+        [
+            "quick/mod.rs",
+            "quick/rows.rs",
+            "quick/keys.rs",
+            "quick/follow.rs",
+            "quick/draw.rs",
+            "quick/app.rs",
+            "quick/wifi.rs",
+            "quick/secret.rs",
+            "quick/bt.rs",
+            "quick/vpn.rs",
+            "quick/dnd.rs",
+            "quick/shield.rs",
+            "quick/more.rs",
+            "session.rs",
+            "quick/bt_app.rs",
+        ],
+    ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3632,7 +3653,7 @@ fn a_power_entry_naming_sleep_or_dpms_makes_bar_toml_invalid() {
 #[test]
 fn the_power_menu_has_no_panicking_path() {
     let files = source_files();
-    for name in ["power/mod.rs", "power/app.rs"] {
+    for name in listed("power", &[], ["power/mod.rs", "power/app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3875,7 +3896,7 @@ fn the_shutdown_scan_is_not_fooled() {
 #[test]
 fn the_timer_has_no_panicking_path() {
     let files = source_files();
-    for name in ["timer/mod.rs", "timer/app.rs", "timer/popup.rs", "timer/shutdown.rs", "timer/lockscreen.rs"] {
+    for name in listed("timer", &[], ["timer/mod.rs", "timer/app.rs", "timer/popup.rs", "timer/shutdown.rs", "timer/lockscreen.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3963,7 +3984,8 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
 
 /// Quick notes: the pad's pure files run on each key and must never panic, slice a string by range
 /// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
-const NOTES_PURE: [&str; 6] = ["notes/text.rs", "notes/lines.rs", "notes/keys.rs", "notes/model.rs", "notes/view.rs", "notes/store.rs"];
+const NOTES_PURE: [&str; 7] =
+    ["notes/text.rs", "notes/lines.rs", "notes/keys.rs", "notes/model.rs", "notes/view.rs", "notes/store.rs", "notes/mod.rs"];
 
 /// What in `line` indexes by `[...]` in a way that can panic: a `..` between a `[` and its matching
 /// `]` (a range slice, `s[a..b]`, `s[a..=b]`), or a bare index (`x[i]`: a `[` right after an
@@ -4008,6 +4030,8 @@ fn the_index_ban_sees_ranges_and_bare_indexes() {
 
 #[test]
 fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
+    let glue = "the pad's glue: it logs fixed words and spawns the copy command, the_notes_glue_has_no_panicking_path reads it";
+    assert_listed(&NOTES_PURE, "notes", &[("notes/app.rs", glue), ("notes/paste.rs", glue), ("notes/surface.rs", glue)]);
     let files = source_files();
     for name in NOTES_PURE {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -4032,7 +4056,8 @@ fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
-const TOOLS_PURE: &[&str] = &[
+const TOOLS_PURE: [&str; 10] = [
+    "launcher/tools/mod.rs",
     "launcher/tools/config.rs",
     "launcher/tools/catalog.rs",
     "launcher/tools/nav.rs",
@@ -4046,6 +4071,12 @@ const TOOLS_PURE: &[&str] = &[
 
 #[test]
 fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
+    let logs = "it logs fixed words, the_tools_logs_are_fixed_words reads it";
+    assert_listed(
+        &TOOLS_PURE,
+        "launcher/tools",
+        &[("launcher/tools/read.rs", logs), ("launcher/tools/app.rs", logs), ("launcher/tools/join.rs", logs)],
+    );
     let files = source_files();
     for name in TOOLS_PURE.iter().copied() {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -4206,10 +4237,15 @@ fn the_join_hooks_are_filled_in() {
 /// The clipboard history's pure files (and `control.rs`, which never logs either) run on each copy and must never panic (a boundary panic's
 /// message embeds the text), slice a string by range nor log (a copy is private). Production code
 /// only; Tasks 2 and 3 append theirs.
-const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &["clipboard/history.rs", "clipboard/offer.rs", "clipboard/control.rs"];
+const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &["clipboard/history.rs", "clipboard/offer.rs", "clipboard/control.rs", "clipboard/mod.rs"];
 
 #[test]
 fn clipboard_no_panic_no_log_files_have_no_panicking_path_and_log_nothing() {
+    assert_listed(
+        CLIPBOARD_NO_PANIC_NO_LOG,
+        "clipboard",
+        &[("clipboard/app.rs", "it logs fixed words, clipboard_app_never_panics_and_logs_fixed_words reads it")],
+    );
     let files = source_files();
     for name in CLIPBOARD_NO_PANIC_NO_LOG.iter().copied() {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -4956,7 +4992,11 @@ fn log_calls_take_the_whole_statement() {
 #[test]
 fn the_notes_glue_never_logs_the_text() {
     let files = source_files();
-    for name in ["notes/surface.rs", "notes/app.rs", "notes/paste.rs"] {
+    for name in listed(
+        "notes",
+        &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
+        ["notes/surface.rs", "notes/app.rs", "notes/paste.rs"],
+    ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let prod = production_code_without_comments(t);
         for call in log_calls(&prod) {
@@ -5067,9 +5107,24 @@ fn captures_file(name: &str) -> String {
 /// (the notice carries the file's name, the log never does).
 #[test]
 fn the_capture_logs_fixed_words_only() {
-    for name in
-        ["captures/app.rs", "captures/deliver.rs", "captures/mod.rs", "captures/paths.rs", "captures/tools.rs", "captures/record.rs"]
-    {
+    for name in listed(
+        "captures",
+        &[],
+        [
+            "captures/app.rs",
+            "captures/deliver.rs",
+            "captures/mod.rs",
+            "captures/paths.rs",
+            "captures/tools.rs",
+            "captures/record.rs",
+            "captures/encode.rs",
+            "captures/pick.rs",
+            "captures/pick_app.rs",
+            "captures/screencopy.rs",
+            "captures/select.rs",
+            "captures/select_app.rs",
+        ],
+    ) {
         let t = captures_file(name);
         let code = production_code_without_comments(&t);
         assert_eq!(selector_unfixed_log(&code), None, "{name}");
@@ -5081,16 +5136,22 @@ fn the_capture_logs_fixed_words_only() {
     assert!(app.matches("log(").count() >= 10, "the log calls were found");
     // The worker, the protocol, the encoder and the pure files never log at all: the glue says one
     // word per ending, and a frame or a buffer never reaches a log line.
-    for name in [
-        "captures/deliver.rs",
-        "captures/mod.rs",
-        "captures/paths.rs",
-        "captures/screencopy.rs",
-        "captures/encode.rs",
-        "captures/pick.rs",
-        "captures/tools.rs",
-        "captures/record.rs",
-    ] {
+    let logs = "it logs fixed words, the_capture_logs_fixed_words_only reads it";
+    for name in listed(
+        "captures",
+        &[("captures/app.rs", logs), ("captures/pick_app.rs", logs), ("captures/select_app.rs", logs)],
+        [
+            "captures/deliver.rs",
+            "captures/mod.rs",
+            "captures/paths.rs",
+            "captures/screencopy.rs",
+            "captures/encode.rs",
+            "captures/pick.rs",
+            "captures/tools.rs",
+            "captures/record.rs",
+            "captures/select.rs",
+        ],
+    ) {
         let code = production_code_without_comments(&captures_file(name));
         for p in ["log(", "log::", "eprintln!", "println!", "eprint!", "dbg!("] {
             assert!(!code.contains(p), "{p} in {name}");
@@ -5101,7 +5162,25 @@ fn the_capture_logs_fixed_words_only() {
 /// The flow and the paths are pure: no clock, no environment, no file, no thread.
 #[test]
 fn the_capture_flow_and_paths_are_pure() {
-    for name in ["captures/mod.rs", "captures/paths.rs"] {
+    for name in listed(
+        "captures",
+        &[
+            ("captures/app.rs", "the glue: it owns the clock, the environment and the worker thread"),
+            ("captures/deliver.rs", "the worker's delivery: it saves the file"),
+            ("captures/record.rs", "the recorder: it reads the file the recording leaves"),
+            ("captures/tools.rs", "the external tools: they are judged by the files they leave"),
+        ],
+        [
+            "captures/mod.rs",
+            "captures/paths.rs",
+            "captures/encode.rs",
+            "captures/pick.rs",
+            "captures/pick_app.rs",
+            "captures/screencopy.rs",
+            "captures/select.rs",
+            "captures/select_app.rs",
+        ],
+    ) {
         let code = production_code_without_comments(&captures_file(name));
         for p in ["Instant", "SystemTime", "std::env", "std::fs", "File::", "thread::", "Command"] {
             assert!(!code.contains(p), "{p} in {name}'s production code");
@@ -5250,7 +5329,11 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
 #[test]
 fn the_notes_glue_has_no_panicking_path() {
     let files = source_files();
-    for name in ["notes/surface.rs", "notes/app.rs", "notes/paste.rs"] {
+    for name in listed(
+        "notes",
+        &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
+        ["notes/surface.rs", "notes/app.rs", "notes/paste.rs"],
+    ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -6035,7 +6118,11 @@ fn tools_unfixed_log(code: &str) -> Option<String> {
 fn the_tools_logs_are_fixed_words() {
     let files = source_files();
     let mut seen = 0;
-    for name in ["launcher/tools/read.rs", "launcher/tools/app.rs", "launcher/tools/join.rs"] {
+    for name in listed(
+        "launcher/tools",
+        &TOOLS_PURE.map(|f| (f, "a pure file: it logs nothing, TOOLS_PURE reads it")),
+        ["launcher/tools/read.rs", "launcher/tools/app.rs", "launcher/tools/join.rs"],
+    ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         // The code alone: a commented example of a line that would leak is not read as a log call,
         // and a trailing comment is not part of the call the helper reads.
@@ -6320,7 +6407,7 @@ fn the_shield_logs_name_nothing() {
     };
     // Every log call of the Shield's own files, and the Shield's lines of the others.
     let mut calls: Vec<(String, String)> = Vec::new();
-    for name in ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"] {
+    for name in listed("shield", &[], ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"]) {
         calls.extend(log_calls(&src(name)).into_iter().map(|c| (name.to_string(), c.to_string())));
     }
     for name in
@@ -6361,7 +6448,7 @@ fn the_shield_logs_name_nothing() {
 #[test]
 fn the_shield_watch_is_the_theme_watchs_instance() {
     let files = source_files();
-    for name in ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"] {
+    for name in listed("shield", &[], ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"]) {
         let t = production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
         for never in ["Inotify::new", "inotify_", "inotify::"] {
             assert!(!t.contains(never), "{never} in {name}");
@@ -6376,7 +6463,7 @@ fn the_shield_watch_is_the_theme_watchs_instance() {
 #[test]
 fn the_shield_files_have_no_panicking_path() {
     let files = source_files();
-    for name in ["shield/mod.rs", "shield/usb.rs", "shield/run.rs", "quick/shield.rs"] {
+    for name in listed("shield", &[], ["shield/mod.rs", "shield/usb.rs", "shield/run.rs", "quick/shield.rs", "shield/app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {
