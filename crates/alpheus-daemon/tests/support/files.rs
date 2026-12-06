@@ -25,8 +25,8 @@ pub fn files_under(dir: &Path) -> Vec<(PathBuf, String)> {
 }
 
 /// The `.rs` files under `folder` that a guard's file list neither names nor excludes, named
-/// relative to `folder`'s parent (`quick/more.rs` for `src/quick/more.rs`, as the lists write
-/// them). A list entry names one file, or every file under it when it ends in `/`; so does an
+/// relative to the nearest ancestor of `folder` called `src` (`launcher/tools/app.rs` for
+/// `src/launcher/tools/app.rs`, as the lists write them), else relative to `folder`'s parent. A list entry names one file, or every file under it when it ends in `/`; so does an
 /// `excluded` entry, `(name, reason)`, whose reason must say why the file is out of the guard
 /// (an empty one panics). Test code (`tests.rs`, a `tests/` folder) is not production code and is
 /// skipped. It is the other direction of a "this list names a file that does not exist" check: a
@@ -37,11 +37,16 @@ pub fn folder_fully_listed(list: &[&str], folder: &Path, excluded: &[(&str, &str
         assert!(!reason.trim().is_empty(), "the exclusion of {name} has no reason");
     }
     let names = |entry: &str, name: &str| if entry.ends_with('/') { name.starts_with(entry) } else { name == entry };
-    let parent = folder.parent().expect("a folder below a parent");
+    let base = folder
+        .ancestors()
+        .skip(1)
+        .find(|a| a.file_name().is_some_and(|n| n == "src"))
+        .or_else(|| folder.parent())
+        .expect("a folder below a parent");
     let mut missing: Vec<String> = files_under(folder)
         .into_iter()
         .filter_map(|(p, _)| {
-            let rel = p.strip_prefix(parent).ok()?;
+            let rel = p.strip_prefix(base).ok()?;
             if rel.components().any(|c| c.as_os_str() == "tests") || rel.file_name().is_some_and(|n| n == "tests.rs") {
                 return None;
             }
@@ -51,6 +56,21 @@ pub fn folder_fully_listed(list: &[&str], folder: &Path, excluded: &[(&str, &str
         .collect();
     missing.sort();
     missing
+}
+
+/// `folder_fully_listed` as a guard: fails when `list` leaves out a production file of `folder`
+/// (below the daemon's `src/`) that `excluded` does not excuse.
+#[allow(dead_code)]
+pub fn assert_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)]) {
+    let missing = folder_fully_listed(list, &Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(folder), excluded);
+    assert!(missing.is_empty(), "{folder}/ holds files its list does not name: {missing:?}: list it or exclude it with a reason");
+}
+
+/// `assert_listed` that gives the list back, so a loop can read `for name in listed([..], "quick", &[])`.
+#[allow(dead_code)]
+pub fn listed<'a, const N: usize>(list: [&'a str; N], folder: &str, excluded: &[(&str, &str)]) -> [&'a str; N] {
+    assert_listed(&list, folder, excluded);
+    list
 }
 
 #[cfg(test)]
@@ -92,6 +112,19 @@ mod tests {
         let fx = Fixture::new("excluded", &["quick/mod.rs", "quick/more.rs", "quick/sub/deep.rs", "quick/tests.rs", "quick/tests/a.rs"]);
         let excluded = [("quick/more.rs", "runs commands"), ("quick/sub/", "a folder of runners")];
         assert!(folder_fully_listed(&["quick/mod.rs"], &fx.quick(), &excluded).is_empty());
+    }
+
+    #[test]
+    fn a_nested_folder_is_named_from_its_src() {
+        let fx = Fixture::new("nested", &["src/launcher/tools/app.rs", "src/launcher/tools/binds/mod.rs"]);
+        let folder = fx.0.join("src/launcher/tools");
+        assert_eq!(folder_fully_listed(&["launcher/tools/app.rs"], &folder, &[]), ["launcher/tools/binds/mod.rs"]);
+    }
+
+    #[test]
+    #[should_panic(expected = "list it or exclude it with a reason")]
+    fn a_guard_list_that_forgets_a_file_of_its_folder_fails() {
+        listed(["osd/mod.rs"], "osd", &[]);
     }
 
     #[test]
