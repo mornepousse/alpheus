@@ -111,9 +111,8 @@ fn every_launched_command_is_on_the_allowlist() {
     }
     exercise_diagnostics(&b);
     let calls = fake.calls();
-    // 24 calls today; the floor drops by the three `wm-set` calls the displays no longer make
-    // (`outputs`, `monitor`, `monitor-disable`): 20 → 17; the diagnostics add 12 reads, 16
-    // journal reads, two actions and the copy.
+    // A floor, not a count: 17 calls before the diagnostics (the displays make no `wm-set` call),
+    // plus at least 30 from them (12 reads, 16 journal reads, two actions and the copy).
     assert!(calls.len() >= 17 + 30, "{calls:?}");
     for c in &calls {
         let prog = c.split(' ').next().unwrap();
