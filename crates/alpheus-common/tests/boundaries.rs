@@ -89,14 +89,48 @@ fn the_paint_crate_carries_neither_ratatui_nor_dbus() {
     }
 }
 
+/// The workspace's crates, from the root `Cargo.toml`'s `[workspace] members` (the last component of
+/// each path, which is the package's name): a new crate is covered by the boundary tests below
+/// until it is listed as an exception, with its reason.
+fn members() -> Vec<String> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Cargo.toml");
+    let root: toml::Table = toml::from_str(&std::fs::read_to_string(&path).unwrap()).expect("unreadable Cargo.toml");
+    let list = root["workspace"]["members"].as_array().expect("[workspace] members");
+    list.iter().map(|m| m.as_str().expect("a member path").rsplit('/').next().unwrap().to_string()).collect()
+}
+
+const LOCK_VIA_DAEMON: &str =
+    "the locker links alpheus-daemon as a library (painter, keys, timers), so its tree holds the daemon's; LTO drops what it does not call";
+
+/// The crates that may carry `dbus` besides the daemon, each with the reason it does.
+const EXCEPTIONS: &[(&str, &str)] = &[
+    ("alpheus-lock", LOCK_VIA_DAEMON),
+    ("alpheus-polkit", "the polkit agent owns one bus connection (it registers with polkit and answers its calls)"),
+    ("alpheus-keyring-prompt", "gcr's prompter is started by D-Bus and serves its session-bus interface"),
+];
+
+/// The crates that may carry `nucleo-matcher` besides the daemon.
+const NUCLEO_EXCEPTIONS: &[(&str, &str)] = &[("alpheus-lock", LOCK_VIA_DAEMON)];
+
+/// Every workspace crate but the daemon, which holds `dep`, is free of it unless `exceptions` names it
+/// (and then it really carries it: an exception that went stale is a failure too).
+fn stays_in_the_daemon(dep: &str, exceptions: &[(&str, &str)]) {
+    let g = graph();
+    let members = members();
+    assert!(closure(&g, "alpheus-daemon").contains(dep), "the daemon carries {dep}");
+    for (name, reason) in exceptions {
+        assert!(members.iter().any(|m| m == name) && closure(&g, name).contains(dep), "{name} is no exception ({reason})");
+    }
+    for p in members.iter().filter(|m| *m != "alpheus-daemon") {
+        assert!(exceptions.iter().any(|(e, _)| e == p) || !closure(&g, p).contains(dep), "{p} pulls in {dep}");
+    }
+}
+
 #[test]
 fn dbus_stays_in_the_daemon() {
-    let g = graph();
-    assert!(closure(&g, "alpheus-daemon").contains("dbus"), "the daemon reads the system bus");
-    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-launch", "alpheus-polkit-prompt"] {
-        for krate in ["dbus", "dbus-crossroads"] {
-            assert!(!closure(&g, p).contains(krate), "{p} pulls in {krate}");
-        }
+    stays_in_the_daemon("dbus", EXCEPTIONS);
+    for p in members() {
+        assert!(!closure(&graph(), &p).contains("dbus-crossroads"), "{p} pulls in dbus-crossroads");
     }
 }
 
@@ -147,11 +181,7 @@ fn the_absence_check_bites_on_a_tree_with_zbus() {
 
 #[test]
 fn nucleo_stays_in_the_daemon() {
-    let g = graph();
-    assert!(closure(&g, "alpheus-daemon").contains("nucleo-matcher"), "the launcher ranks with nucleo-matcher");
-    for p in ["alpheus-common", "alpheus-center", "alpheus", "alpheus-launch"] {
-        assert!(!closure(&g, p).contains("nucleo-matcher"), "{p} pulls in nucleo-matcher");
-    }
+    stays_in_the_daemon("nucleo-matcher", NUCLEO_EXCEPTIONS);
 }
 
 /// `alpheus-launch` runs on every key press and in every script menu: std
