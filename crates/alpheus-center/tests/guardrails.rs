@@ -9,13 +9,12 @@ use alpheus_center::exec::fake::FakeExecutor;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-const ALLOWED: [&str; 12] = [
+const ALLOWED: [&str; 11] = [
     "wpctl",
     "brightnessctl",
     "nmcli",
     "bluetoothctl",
     "powerprofilesctl",
-    "shell-ctl",
     "tools-menu",
     "loginctl",
     "systemctl",
