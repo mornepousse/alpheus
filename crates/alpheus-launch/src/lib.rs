@@ -759,7 +759,7 @@ const CAPTURE_WORDS: &str = "full, area, area-save, pick, annotate, ocr, record,
 /// Only that refusal of a flagged request reads as "this daemon cannot serve it": exit 3, so the
 /// caller falls back to fuzzel with the flags intact. Never a retry without them: an index would
 /// come back as a line's text, a password typed in clear. Any other error (busy, too large, a
-/// current daemon refusing a word) stays a plain error, 2, as before.
+/// current daemon refusing a word) stays a plain error, 2.
 const OLD_DAEMON_REFUSAL: &str = "malformed request: unknown request \"dmenu\"";
 
 /// What a daemon that knows `--index`/`--password` but not `--visible` answers it.
