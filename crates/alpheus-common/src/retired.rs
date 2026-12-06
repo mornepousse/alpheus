@@ -26,8 +26,12 @@ pub const COLORS_SEVEN_KEYS: RetiredKey =
 pub const STYLE_TRANSLUCENT: RetiredKey =
     RetiredKey { file: "theme.toml", key: "style = \"translucent\"", replacement: "style = \"ghost\"", refused_from: "0.4.5" };
 
+/// `[tray] tooltips`, the old spelling (0.2.0) of the top-level `tooltips`.
+pub const TRAY_TOOLTIPS: RetiredKey =
+    RetiredKey { file: "bar.toml", key: "[tray] tooltips", replacement: "the top-level tooltips", refused_from: "0.4.5" };
+
 /// Every key accepted through a retired path. A key leaves this table the release that refuses it.
-pub const RETIRED_KEYS: &[RetiredKey] = &[COLORS_SEVEN_KEYS, STYLE_TRANSLUCENT];
+pub const RETIRED_KEYS: &[RetiredKey] = &[COLORS_SEVEN_KEYS, STYLE_TRANSLUCENT, TRAY_TOOLTIPS];
 
 /// The one fixed log sentence for a retired key (the key's name, never its value).
 pub fn warning(k: &RetiredKey) -> String {

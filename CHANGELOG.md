@@ -17,6 +17,10 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 - **`style = "translucent"`** in `theme.toml`, the old name of `ghost`. It still gives `ghost` and now
   warns once per start; from 0.4.5 it is an unknown style: the bar falls back to `flat` with a
   warning if it is left in. Write `ghost`.
+- **`[tray] tooltips`** in `bar.toml`, the old spelling of the top-level `tooltips`. It still works
+  (`false` in either place turns every tooltip off) and now logs one line per start; from 0.4.5 it
+  is an unknown key, and a `bar.toml` that still holds it falls back to the defaults as a whole.
+  Move it to the top level.
 
 ### Removed
 

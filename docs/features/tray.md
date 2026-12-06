@@ -60,7 +60,7 @@ In `bar.toml`, read at start (a change needs a restart of the bar). `tray` is in
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `[tray] passive` | `"dim"` | how an item that says it is idle is drawn: `"dim"`, `"show"` (like an active one) or `"hide"` |
-| `tooltips` (top level) | `true` | `false` arms no hover timer at all, over the tray or any module. `[tray] tooltips` is its old spelling, still accepted: `false` in either place turns every tooltip off |
+| `tooltips` (top level) | `true` | `false` arms no hover timer at all, over the tray or any module. `[tray] tooltips` is its old spelling, retired: `false` in either place still turns every tooltip off in 0.4.4, with one log line per start; from 0.4.5 the key is unknown and the whole `bar.toml` falls back to the defaults |
 | `[tray.icons]` | empty | overrides of the glyph table: a key is matched as a lower-cased substring of the item's `Id`, `IconName`, tooltip title or process name, and its value is a glyph of one or two cells. At most 128 entries; a blank key, a control character, or two keys that differ only by case is an error |
 
 An unknown key or a bad value makes `bar.toml` invalid: the daemon logs one line and runs on the

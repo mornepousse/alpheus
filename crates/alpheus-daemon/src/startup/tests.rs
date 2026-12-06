@@ -361,6 +361,18 @@ fn end_of_session_traverses_calloop_nesting() {
     assert!(!end_of_session(&unrelated), "nested but not EPIPE/ECONNRESET: still a failure");
 }
 
+/// A retired bar.toml key's line reaches the start's warnings, once.
+#[test]
+fn the_start_warns_of_a_retired_bar_key_once() {
+    let d = std::env::temp_dir().join(format!("alpheus-settings-retired-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    std::fs::write(d.join("bar.toml"), "[tray]\ntooltips = false\n").unwrap();
+    let (_, w, _) = settings(&d);
+    assert_eq!(w, [alpheus_common::retired::warning(&alpheus_common::retired::TRAY_TOOLTIPS)]);
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[test]
 fn settings_absent_or_invalid() {
     let d = std::env::temp_dir().join(format!("alpheus-settings-{}", std::process::id()));

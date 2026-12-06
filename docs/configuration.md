@@ -76,7 +76,7 @@ Sections: [top level](#top-level), [`[font]`](#font), [`[clock]`](#clock), [`[wo
 |---|---|---|---|---|
 | `modules` | list of module names | every module below but `keyboard`, in this order | no duplicate; an unknown name is an error | The bar's modules, left to right, and which daemon features run at all. |
 | `height` | integer (logical px) | `22` | 12 to 64 | The bar's height. |
-| `tooltips` | bool | `true` | | A one-line tooltip after ½ s of hovering, on the modules and the tray items. `false` (here or as `[tray] tooltips`, its old spelling): no tooltip and no hover timer at all. |
+| `tooltips` | bool | `true` | | A one-line tooltip after ½ s of hovering, on the modules and the tray items. `false` (here, or as `[tray] tooltips`, its retired spelling: one log line per start, refused from 0.4.5): no tooltip and no hover timer at all. |
 
 The module names, in order: `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`,
 `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`,
@@ -201,7 +201,7 @@ See [the resources popup](features/resources.md).
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
 | `passive` | `"dim"`, `"show"` or `"hide"` | `"dim"` | | How an item that says it is idle is drawn. |
-| `tooltips` | bool | `true` | | The old spelling of the top-level `tooltips`: `false` here turns every tooltip off, the modules' too. |
+| `tooltips` | bool | `true` | | The old spelling of the top-level `tooltips`, retired: `false` here still turns every tooltip off in 0.4.4, with one log line per start; from 0.4.5 the key is unknown and the whole file falls back to the defaults. |
 
 `[tray.icons]` (glyph overrides): a table of `name = "glyph"`. A key is matched, lower-cased, as a
 substring of the item's id, icon name, title or process name; at most 128 entries, no blank key,

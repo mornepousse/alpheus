@@ -214,13 +214,13 @@ fn battery_refused_with_reason() {
 #[test]
 fn tray_and_clock_keys_parse_with_defaults() {
     let d = BarConfig::default();
-    assert_eq!(d.tray, TrayConfig { passive: Passive::Dim, tooltips: true, icons: BTreeMap::new() });
+    assert_eq!(d.tray, TrayConfig { passive: Passive::Dim, tooltips: None, icons: BTreeMap::new() });
     assert_eq!((d.clock.calendar, d.clock.week_numbers), (true, false), "the calendar on, week numbers off");
     assert_eq!(BarConfig::from_text("height = 22").unwrap().tray, TrayConfig::default(), "absent: defaults");
     let text = "[tray]\npassive = \"hide\"\ntooltips = false\n[tray.icons]\nkeepassxc = \"\u{f030b}\"\n\
                     [clock]\ncalendar = false\nweek_numbers = true\n";
     let c = BarConfig::from_text(text).unwrap();
-    assert_eq!((c.tray.passive, c.tray.tooltips), (Passive::Hide, false));
+    assert_eq!((c.tray.passive, c.tray.tooltips), (Passive::Hide, Some(false)));
     assert_eq!(c.tray.icons.get("keepassxc").map(String::as_str), Some("\u{f030b}"));
     assert_eq!((c.clock.calendar, c.clock.week_numbers), (false, true));
     assert_eq!((c.clock.format.as_str(), c.clock.date.as_str()), ("%H:%M", "%a %e %b"), "the other clock keys keep their defaults");
@@ -1290,6 +1290,25 @@ fn the_binding_table() {
     // An absent module's binding is accepted and kept, not dropped.
     let absent = BarConfig::from_text("modules = [\"clock\"]\n[bindings.volume]\nright = [\"pavucontrol\"]").unwrap();
     assert!(absent.bindings.contains_key(&ModuleId::Volume));
+}
+
+/// `[tray] tooltips` (the old spelling) keeps its 0.4.3 meaning and warns once per load, with the
+/// table's sentence, whatever the top-level key says; absent, nothing.
+#[test]
+fn the_tray_tooltips_alias_warns_once_and_keeps_its_precedence() {
+    let line = alpheus_common::retired::warning(&alpheus_common::retired::TRAY_TOOLTIPS);
+    for (text, tooltips) in [
+        ("[tray]\ntooltips = false", false),
+        ("[tray]\ntooltips = true", true),
+        ("tooltips = true\n[tray]\ntooltips = false", false),
+        ("tooltips = false\n[tray]\ntooltips = true", false),
+    ] {
+        let c = BarConfig::from_text(text).unwrap();
+        assert_eq!((c.tooltips, c.notes.as_slice()), (tooltips, [line.clone()].as_slice()), "{text:?}");
+    }
+    for text in ["", "tooltips = false", "[tray]\npassive = \"hide\""] {
+        assert!(BarConfig::from_text(text).unwrap().notes.is_empty(), "{text:?}");
+    }
 }
 
 #[test]
