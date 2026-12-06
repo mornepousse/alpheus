@@ -33,7 +33,7 @@ pub use displays::{DaemonDisplays, Displays};
 pub use energy::{Energy, PowerProfiles, Profiles};
 pub use network::{Connection, NetStatus, Network, NmCli};
 pub use notifications::{DaemonDnd, Notifications};
-pub use power::{Power, PowerAction, SessionCommands, SessionPower};
+pub use power::{KeepAwake, Power, PowerAction, SessionCommands, SessionPower};
 pub use sound::{AudioNode, AudioStatus, NodeRef, Sound, Volume, WpctlSound};
 
 /// Failure of a backend, displayed as-is in the relevant tab.
@@ -137,7 +137,7 @@ impl Backends {
             brightness: Arc::new(BrightnessCtl::new(exec.clone())),
             network: Arc::new(NmCli::new(exec.clone())),
             bluetooth: Arc::new(BluetoothCtl::new(exec.clone())),
-            energy: Arc::new(PowerProfiles::new(exec.clone(), runtime_dir.clone())),
+            energy: Arc::new(PowerProfiles::new(exec.clone(), session.keep_awake.clone(), PathBuf::from("/proc"))),
             notifications: Arc::new(DaemonDnd::new(crate::paths::state_dir(), crate::launcher_ipc::socket_path(&runtime_dir))),
             power: Arc::new(SessionPower::new(exec.clone(), session)),
             displays: Arc::new(DaemonDisplays::new(crate::launcher_ipc::socket_path(&runtime_dir))),
@@ -151,6 +151,7 @@ impl Backends {
     #[cfg(any(test, feature = "testing"))]
     pub fn system_isolated(exec: Arc<dyn Executor>, runtime_dir: PathBuf) -> Self {
         let mut b = Backends::system(exec.clone(), runtime_dir.clone(), SessionCommands::default());
+        b.energy = Arc::new(PowerProfiles::new(exec.clone(), None, runtime_dir.join("no-proc")));
         b.notifications = Arc::new(DaemonDnd::new(runtime_dir.join("no-state"), crate::launcher_ipc::socket_path(&runtime_dir)));
         b.diagnostics =
             Arc::new(SystemdTools::for_tests(exec, vec![runtime_dir.join("no-journal")], crate::diagnostics::report::HostFacts::default()));

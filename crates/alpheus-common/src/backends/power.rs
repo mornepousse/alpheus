@@ -26,6 +26,17 @@ pub struct SessionCommands {
     pub logout: Vec<String>,
     pub reboot: Vec<String>,
     pub poweroff: Vec<String>,
+    /// `[quick] keep_awake`, as the daemon reads it; None when it has no `toggle` (the daemon
+    /// hides its row, and the control center says it is not configured).
+    pub keep_awake: Option<KeepAwake>,
+}
+
+/// `[quick] keep_awake = { toggle, state }`: the command that flips Keep awake, run as given and
+/// never through a shell, and where its state is read from (`toggle_state`'s forms; "" is unknown).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeepAwake {
+    pub toggle: Vec<String>,
+    pub state: String,
 }
 
 impl Default for SessionCommands {
@@ -37,6 +48,7 @@ impl Default for SessionCommands {
             logout: Vec::new(),
             reboot: argv(&["systemctl", "reboot"]),
             poweroff: argv(&["systemctl", "poweroff"]),
+            keep_awake: None,
         }
     }
 }
@@ -53,6 +65,13 @@ struct RawQuick {
     logout: Option<Vec<String>>,
     reboot: Option<Vec<String>>,
     poweroff: Option<Vec<String>>,
+    keep_awake: Option<RawToggle>,
+}
+
+#[derive(Deserialize, Default)]
+struct RawToggle {
+    toggle: Option<Vec<String>>,
+    state: Option<String>,
 }
 
 impl SessionCommands {
@@ -67,6 +86,10 @@ impl SessionCommands {
             logout: q.logout.unwrap_or(d.logout),
             reboot: q.reboot.unwrap_or(d.reboot),
             poweroff: q.poweroff.unwrap_or(d.poweroff),
+            keep_awake: q.keep_awake.and_then(|t| {
+                let toggle = t.toggle.unwrap_or_default();
+                (!toggle.is_empty()).then(|| KeepAwake { toggle, state: t.state.unwrap_or_default() })
+            }),
         })
     }
 
@@ -225,6 +248,7 @@ mod tests {
             lock: argv(&["screen-lock", "-f"]),
             logout: argv(&["session-logout", "--now"]),
             reboot: argv(&["my-reboot", "--now"]),
+            keep_awake: None,
             poweroff: argv(&["my-off"]),
         };
         let p = sp(&f, c);
@@ -269,7 +293,7 @@ mod tests {
     #[test]
     fn an_empty_or_blank_command_hides_its_action_and_runs_nothing() {
         let f = Arc::new(FakeExecutor::new());
-        let c = SessionCommands { lock: vec![], logout: argv(&["  "]), reboot: vec![], poweroff: vec![] };
+        let c = SessionCommands { lock: vec![], logout: argv(&["  "]), reboot: vec![], poweroff: vec![], keep_awake: None };
         let p = sp(&f, c);
         for a in [PowerAction::Lock, PowerAction::Logout, PowerAction::Reboot, PowerAction::Poweroff] {
             assert!(!p.commands.shows(a), "{a:?}");
@@ -289,6 +313,23 @@ mod tests {
         assert!(c.reboot.is_empty(), "given and empty: kept, hidden");
         assert_eq!(c.poweroff, d.poweroff, "absent: the default");
         assert_eq!(SessionCommands::from_text("height = 22\n").unwrap(), d);
+    }
+
+    #[test]
+    fn keep_awake_is_read_from_quick() {
+        let ka = |t: &str| SessionCommands::from_text(t).unwrap().keep_awake;
+        let flag = "file:/run/user/1000/flag";
+        assert_eq!(
+            ka(&format!("[quick]\nkeep_awake = {{ toggle = [\"my-awake\"], state = \"{flag}\" }}\n")),
+            Some(KeepAwake { toggle: argv(&["my-awake"]), state: flag.into() })
+        );
+        assert_eq!(
+            ka("[quick.keep_awake]\ntoggle = [\"my-awake\", \"--now\"]\n"),
+            Some(KeepAwake { toggle: argv(&["my-awake", "--now"]), state: String::new() }),
+            "no state: unknown"
+        );
+        assert_eq!(ka("[quick]\nkeep_awake = { toggle = [], state = \"process:x\" }\n"), None, "no toggle: hidden");
+        assert_eq!(ka("[quick]\nstep = 5\n"), None, "absent");
     }
 
     #[test]

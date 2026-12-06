@@ -230,7 +230,8 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Volume => Update::Volume(b.sound.volume()),
         Domain::Brightness => Update::Brightness(b.brightness.get()),
         Domain::Dnd => Update::Dnd(b.notifications.dnd()),
-        Domain::KeepAwake => Update::KeepAwake(b.energy.keep_awake()),
+        // A state that cannot be told (no `state` configured) shows as off; the toggle still runs.
+        Domain::KeepAwake => Update::KeepAwake(b.energy.keep_awake().map(|on| on.unwrap_or(false))),
         Domain::Profiles => Update::Profiles(b.energy.profiles()),
         Domain::Network => Update::Network(b.network.status()),
         Domain::Bluetooth => Update::Bluetooth(b.bluetooth.status()),
@@ -669,7 +670,11 @@ mod tests {
         tx.send(Request::Refresh(vec![Domain::Dnd, Domain::KeepAwake])).unwrap();
         let t = Duration::from_secs(1);
         assert_eq!(rx.recv_timeout(t).unwrap(), Update::Dnd(Ok(false)));
-        assert_eq!(rx.recv_timeout(t).unwrap(), Update::KeepAwake(Ok(false)));
+        assert_eq!(
+            rx.recv_timeout(t).unwrap(),
+            Update::KeepAwake(Err(BackendError::NotConfigured("Keep awake is not configured in bar.toml's [quick]".into()))),
+            "isolated backends have no keep_awake"
+        );
         tx.send(Request::Do(Op::SetDnd(true))).unwrap();
         // No daemon listens in the test's runtime directory: the change says so.
         assert_eq!(

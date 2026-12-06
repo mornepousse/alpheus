@@ -1,6 +1,12 @@
-//! Energy: profile (powerprofilesctl) and "Keep awake" (tools-menu).
+//! Energy: profile (powerprofilesctl) and "Keep awake", the toggle of bar.toml's `[quick]
+//! keep_awake`.
+//!
+//! Keep awake is the user's own command and state, as the bar's row has them: the toggle runs as
+//! given, and the state is read the way the daemon reads it (`toggle_state`: a file that exists, or
+//! a process that runs). With no `toggle` configured the tile says so.
 //!
 //! Never:
+//! - name a program of ours for Keep awake: it is the user's (`[quick]`), never spelled in code;
 //! - call the service behind the tool: the tool is the interface, and a missing one leaves the row
 //!   or the tab empty rather than failing;
 //! - run anything in a test: the fake executor answers (AGENTS.md).
@@ -8,17 +14,12 @@
 //! See: docs/features/control-center.md, docs/install.md (the tools), docs/compositors.md (what
 //! `wm-set` and `shell-ctl` stand for).
 
-use super::{BResult, run_ok, unparsable};
+use super::{BResult, BackendError, KeepAwake, run_ok, unparsable};
 use crate::exec::Executor;
 use std::path::PathBuf;
 use std::sync::Arc;
 
 const TOOL: &str = "powerprofilesctl";
-
-/// Flag dropped by tools-menu in $XDG_RUNTIME_DIR while "Keep awake" is
-/// active. Filename kept as-is: it is the contract with the external
-/// tools-menu script, not translated here.
-pub const KEEP_AWAKE_FLAG: &str = "garder-eveille";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Profiles {
@@ -30,22 +31,31 @@ pub struct Profiles {
 pub trait Energy: Send + Sync {
     fn profiles(&self) -> BResult<Profiles>;
     fn set_profile(&self, name: &str) -> BResult<()>;
-    fn keep_awake(&self) -> BResult<bool>;
-    /// Toggles via tools-menu: the logic (hypridle, gaming mode) is not
-    /// duplicated here.
+    /// Keep awake's state; None when it cannot be told (no `state` configured, or unreadable).
+    /// Not configured is an error whose text the tile shows.
+    fn keep_awake(&self) -> BResult<Option<bool>>;
+    /// Runs the configured toggle as given: its logic is the user's, not duplicated here.
     fn toggle_keep_awake(&self) -> BResult<()>;
 }
 
 pub struct PowerProfiles {
     exec: Arc<dyn Executor>,
-    runtime_dir: PathBuf,
+    keep_awake: Option<KeepAwake>,
+    /// Where a `process:` state looks: `/proc`, unless a test points it elsewhere.
+    proc_root: PathBuf,
 }
 
 impl PowerProfiles {
-    pub fn new(exec: Arc<dyn Executor>, runtime_dir: PathBuf) -> Self {
-        PowerProfiles { exec, runtime_dir }
+    pub fn new(exec: Arc<dyn Executor>, keep_awake: Option<KeepAwake>, proc_root: PathBuf) -> Self {
+        PowerProfiles { exec, keep_awake, proc_root }
+    }
+
+    fn configured(&self) -> BResult<&KeepAwake> {
+        self.keep_awake.as_ref().ok_or_else(|| BackendError::NotConfigured(NOT_CONFIGURED.into()))
     }
 }
+
+const NOT_CONFIGURED: &str = "Keep awake is not configured in bar.toml's [quick]";
 
 impl Energy for PowerProfiles {
     fn profiles(&self) -> BResult<Profiles> {
@@ -56,14 +66,16 @@ impl Energy for PowerProfiles {
         run_ok(&*self.exec, TOOL, &["set", name]).map(|_| ())
     }
 
-    fn keep_awake(&self) -> BResult<bool> {
-        Ok(self.runtime_dir.join(KEEP_AWAKE_FLAG).exists())
+    fn keep_awake(&self) -> BResult<Option<bool>> {
+        let ka = self.configured()?;
+        Ok(crate::toggle_state::read(&ka.state, &self.proc_root, &|k| std::env::var_os(k)))
     }
 
     fn toggle_keep_awake(&self) -> BResult<()> {
-        // Argument kept as-is: the exact subcommand name expected by the
-        // external tools-menu script, not translated here.
-        run_ok(&*self.exec, "tools-menu", &["Garder éveillé"]).map(|_| ())
+        let argv = &self.configured()?.toggle;
+        let (program, args) = argv.split_first().ok_or_else(|| BackendError::NotConfigured(NOT_CONFIGURED.into()))?;
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        run_ok(&*self.exec, program, &args).map(|_| ())
     }
 }
 
@@ -131,28 +143,67 @@ mod tests {
         assert_eq!(p.available, vec!["balanced", "power-saver"]);
     }
 
+    fn awake(state: &str) -> Option<KeepAwake> {
+        Some(KeepAwake { toggle: vec!["my-awake".into(), "--flip".into()], state: state.into() })
+    }
+
     #[test]
     fn exact_commands() {
         let f = Arc::new(FakeExecutor::new());
         f.ok("powerprofilesctl list", LIST);
         f.ok("powerprofilesctl set power-saver", "");
-        f.ok("tools-menu Garder éveillé", "");
-        let dir = temp_dir("cmd");
-        let e = PowerProfiles::new(f.clone(), dir.clone());
+        let e = PowerProfiles::new(f.clone(), None, PathBuf::from("/nonexistent"));
         assert_eq!(e.profiles().unwrap().active, "balanced");
         e.set_profile("power-saver").unwrap();
+        assert_eq!(f.calls(), vec!["powerprofilesctl list", "powerprofilesctl set power-saver"]);
+    }
+
+    #[test]
+    fn the_toggle_runs_the_configured_argv() {
+        let f = Arc::new(FakeExecutor::new());
+        f.ok("my-awake --flip", "");
+        let e = PowerProfiles::new(f.clone(), awake(""), PathBuf::from("/nonexistent"));
         e.toggle_keep_awake().unwrap();
-        assert_eq!(f.calls().last().unwrap(), "tools-menu Garder éveillé");
+        assert_eq!(f.calls(), vec!["my-awake --flip"]);
+    }
+
+    #[test]
+    fn the_tile_reads_the_file_form() {
+        let dir = temp_dir("awake-file");
+        let flag = dir.join("flag");
+        let e = PowerProfiles::new(Arc::new(FakeExecutor::new()), awake(&format!("file:{}", flag.display())), dir.clone());
+        assert_eq!(e.keep_awake(), Ok(Some(false)));
+        std::fs::write(&flag, "").unwrap();
+        assert_eq!(e.keep_awake(), Ok(Some(true)));
         let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
-    fn keep_awake_reads_the_flag() {
-        let dir = temp_dir("awake");
-        let e = PowerProfiles::new(Arc::new(FakeExecutor::new()), dir.clone());
-        assert_eq!(e.keep_awake(), Ok(false));
-        std::fs::write(dir.join(KEEP_AWAKE_FLAG), "").unwrap();
-        assert_eq!(e.keep_awake(), Ok(true));
-        let _ = std::fs::remove_dir_all(dir);
+    fn the_tile_reads_the_process_form() {
+        // A fake /proc: one numeric folder whose comm names the process.
+        let proc = temp_dir("awake-proc");
+        std::fs::create_dir_all(proc.join("4242")).unwrap();
+        std::fs::write(proc.join("4242/comm"), "awakeprog\n").unwrap();
+        let on = PowerProfiles::new(Arc::new(FakeExecutor::new()), awake("process:awakeprog"), proc.clone());
+        assert_eq!(on.keep_awake(), Ok(Some(true)));
+        let off = PowerProfiles::new(Arc::new(FakeExecutor::new()), awake("process:other"), proc.clone());
+        assert_eq!(off.keep_awake(), Ok(Some(false)));
+        let _ = std::fs::remove_dir_all(proc);
+    }
+
+    #[test]
+    fn an_empty_state_is_unknown() {
+        let e = PowerProfiles::new(Arc::new(FakeExecutor::new()), awake(""), PathBuf::from("/nonexistent"));
+        assert_eq!(e.keep_awake(), Ok(None));
+    }
+
+    #[test]
+    fn no_keep_awake_says_not_configured() {
+        let f = Arc::new(FakeExecutor::new());
+        let e = PowerProfiles::new(f.clone(), None, PathBuf::from("/nonexistent"));
+        let want = BackendError::NotConfigured("Keep awake is not configured in bar.toml's [quick]".into());
+        assert_eq!(e.keep_awake(), Err(want.clone()));
+        assert_eq!(e.toggle_keep_awake(), Err(want));
+        assert!(f.calls().is_empty());
     }
 }

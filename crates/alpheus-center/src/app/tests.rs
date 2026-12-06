@@ -540,7 +540,7 @@ fn an_empty_session_command_hides_its_power_action() {
     let labels = |a: &App| a.palette_matches().into_iter().map(|(l, _)| l).collect::<Vec<_>>();
     assert!(!labels(&a).contains(&"Log out".to_string()), "not in the palette either");
     // Everything empty but Suspend, which is fixed.
-    a.session = SessionCommands { lock: vec![], logout: vec![], reboot: vec![], poweroff: vec![] };
+    a.session = SessionCommands { lock: vec![], logout: vec![], reboot: vec![], poweroff: vec![], keep_awake: None };
     assert_eq!(shown(&a), vec![PowerAction::Suspend]);
     assert!(!labels(&a).contains(&"Power off".to_string()));
     // The focus never points past the shorter list.

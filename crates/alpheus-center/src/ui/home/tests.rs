@@ -245,6 +245,17 @@ fn cards_show_an_ellipsis_while_loading_and_the_error_when_failed() {
     }
 }
 
+/// Keep awake with no `[quick] keep_awake` says so on its tile, in the words the backend gives (the
+/// tile cuts a long sentence with an ellipsis, as it does any error).
+#[test]
+fn an_unconfigured_keep_awake_tile_says_so() {
+    let mut a = ready_app();
+    a.data.keep_awake = Loadable::Failed("Keep awake is not configured in bar.toml's [quick]".into());
+    let (rows, hits) = draw_at(&a, 120, 36, Some(T));
+    let tile = inside(&rows, item(&hits, KEEP_AWAKE));
+    assert!(tile.contains('✗') && tile.contains("Keep awake is not"), "{tile}");
+}
+
 /// Review Focus 3: a 40-character SSID and 8 connections stay inside their card and tile.
 #[test]
 fn long_names_are_cut_inside_their_cards_and_tiles() {
