@@ -3897,7 +3897,11 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
 #[test]
 fn the_calculator_has_no_panicking_path() {
     let files = source_files();
-    for name in ["launcher/calc.rs", "launcher/calc/units.rs", "hooks/mod.rs", "hooks/app.rs"] {
+    let list = ["launcher/calc.rs", "launcher/calc/units.rs", "hooks/mod.rs", "hooks/app.rs"];
+    for folder in ["launcher/calc", "hooks"] {
+        assert_listed(&list, folder, &[]);
+    }
+    for name in list {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3911,7 +3915,9 @@ fn the_calculator_has_no_panicking_path() {
 #[test]
 fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
     let files = source_files();
-    for name in ["launcher/prefix.rs", "launcher/emoji.rs"] {
+    let list = ["launcher/prefix.rs", "launcher/emoji.rs", "launcher/emoji/table.rs"];
+    assert_listed(&list, "launcher/emoji", &[]);
+    for name in list {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
