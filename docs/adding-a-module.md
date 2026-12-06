@@ -260,8 +260,9 @@ anything.
 - The test, format and lint commands are in [`CONTRIBUTING.md`](../CONTRIBUTING.md) ("Commands");
   run all of them.
 - The release memory suite for anything resident, run against a base commit back to back.
-- Links: from the repository root, `nix run nixpkgs#lychee -- --offline --include-fragments
-  '**/*.md'`.
+- Links: `cited_paths_exist` (`crates/alpheus-common/tests/durability/`) checks every relative
+  link and anchor of the documents, and every `docs/…` or `crates/…` path a comment cites; it
+  runs with `cargo test --workspace`.
 - English everywhere, anonymised fixtures, one logical change per commit.
 
 ## The checklist
@@ -284,4 +285,4 @@ anything.
 | guardrails | `tests/guardrails.rs` | the ones named in step 9 |
 | headless | `tests/headless_session/timer.rs` | `timer::timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |
 | memory, rest | `tests/memory.rs` (the timer's stay in the root) | `timer_pss_idle_running_and_popup`, `at_rest_no_wakeups_with_the_timer_idle_or_paused` |
-| documents | `docs/features/timer.md`, `decisions.md`, `comparison.md`, `configuration.md` | `lychee` |
+| documents | `docs/features/timer.md`, `decisions.md`, `comparison.md`, `configuration.md` | `cited_paths_exist` |
