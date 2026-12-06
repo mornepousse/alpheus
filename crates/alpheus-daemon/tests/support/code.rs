@@ -361,6 +361,32 @@ pub fn production_code_without_comments(text: &str) -> String {
     production_code(&without_comments(text))
 }
 
+/// The brace-matched body of the first function in `text` whose signature
+/// starts with `signature` (e.g. `"fn new_capability("`): same brace-counting
+/// approach as `production_code`, reused here to pull out one function's own
+/// text instead of stripping every test item. `text` must be comment-free
+/// (`production_code_without_comments`): a `fn ` or a brace in a comment would otherwise move both
+/// boundaries. `both_bodies` is the exception, and says why.
+#[allow(dead_code)]
+pub fn function_body<'a>(text: &'a str, signature: &str) -> &'a str {
+    let at = text.find(signature).unwrap_or_else(|| panic!("{signature} not found"));
+    let open = text[at..].find('{').map(|o| at + o).expect("a function has a body");
+    let mut depth = 0u32;
+    for (j, c) in text[open..].char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return &text[open..open + j + 1];
+                }
+            }
+            _ => {}
+        }
+    }
+    panic!("{signature}: body never closes");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -558,5 +584,12 @@ mod tests {
                     #[cfg(test)]\nmod tests {\n    fn t() {\n        self.from_a_test();\n    }\n}\n";
         // The comment's brace does not end `open` either: the scans read the code's own braces.
         assert_eq!(production_code_without_comments(text), "fn open() {\n    \n    self.show();\n}\n\n");
+    }
+
+    #[test]
+    fn function_body_extracts_the_brace_matched_body() {
+        let text = "fn a() { 1 }\nfn b() {\n    if true { 2 } else { 3 }\n}\n";
+        assert_eq!(function_body(text, "fn a("), "{ 1 }");
+        assert_eq!(function_body(text, "fn b("), "{\n    if true { 2 } else { 3 }\n}");
     }
 }

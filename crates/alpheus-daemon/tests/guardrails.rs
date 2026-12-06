@@ -12,7 +12,7 @@
 
 #[path = "support/code.rs"]
 mod code;
-use code::{production_code, production_code_without_comments, without_comments};
+use code::{function_body, production_code, production_code_without_comments, without_comments};
 
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream};
@@ -1090,31 +1090,6 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
     );
 }
 
-/// The brace-matched body of the first function in `text` whose signature
-/// starts with `signature` (e.g. `"fn new_capability("`): same brace-counting
-/// approach as `production_code`, reused here to pull out one function's own
-/// text instead of stripping every test item. `text` must be comment-free
-/// (`production_code_without_comments`): a `fn ` or a brace in a comment would otherwise move both
-/// boundaries. `both_bodies` is the exception, and says why.
-fn function_body<'a>(text: &'a str, signature: &str) -> &'a str {
-    let at = text.find(signature).unwrap_or_else(|| panic!("{signature} not found"));
-    let open = text[at..].find('{').map(|o| at + o).expect("a function has a body");
-    let mut depth = 0u32;
-    for (j, c) in text[open..].char_indices() {
-        match c {
-            '{' => depth += 1,
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    return &text[open..open + j + 1];
-                }
-            }
-            _ => {}
-        }
-    }
-    panic!("{signature}: body never closes");
-}
-
 /// One function's body in both views: the code's own (comments gone, so the braces that bound it
 /// are the code's) and the one `production_code` leaves, comments and all. A word list asserted on
 /// both is caught either way — by a token written in a comment, and by a comment's brace that would
@@ -1131,13 +1106,6 @@ fn popup_ops_row(text: &str) -> &str {
     let at = text.find("pub(crate) const OPS: PopupOps = PopupOps {").expect("a popup row");
     let end = text[at..].find("\n};").expect("a row ends");
     &text[at..at + end]
-}
-
-#[test]
-fn function_body_extracts_the_brace_matched_body() {
-    let text = "fn a() { 1 }\nfn b() {\n    if true { 2 } else { 3 }\n}\n";
-    assert_eq!(function_body(text, "fn a("), "{ 1 }");
-    assert_eq!(function_body(text, "fn b("), "{\n    if true { 2 } else { 3 }\n}");
 }
 
 /// `Executor::run` blocks (up to 2 s): it must never be reachable from the
