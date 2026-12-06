@@ -19,7 +19,7 @@
 //! - start a thread or a timer but `ask_turn`'s waiter, the asked card's deadline and the answered
 //!   card's grace, both one-shot.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-pinentry".
+//! See: docs/features/keyring-prompt.md.
 
 use std::fs::File;
 use std::io::{self, Read, Write};

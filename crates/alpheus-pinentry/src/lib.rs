@@ -6,7 +6,7 @@
 //! - log or `Debug` anything gpg-agent sends (descriptions, titles, key info);
 //! - keep a PIN anywhere but in `alpheus_card::secret::Secret`.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-pinentry".
+//! See: docs/features/keyring-prompt.md.
 
 pub mod app;
 pub mod assuan;
