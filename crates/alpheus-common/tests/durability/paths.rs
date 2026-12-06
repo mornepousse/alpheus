@@ -78,7 +78,7 @@ pub fn dead_links(root: &Path, file: &Path, text: &str) -> Vec<(usize, String, &
         let (target, fragment) = link.split_once('#').unwrap_or((&link, ""));
         let resolved =
             if target.is_empty() { file.to_path_buf() } else { normalized(&file.parent().unwrap_or(Path::new("")).join(target)) };
-        let relative = resolved.strip_prefix(root).unwrap_or(&resolved);
+        let relative = resolved.strip_prefix(normalized(root)).unwrap_or(&resolved);
         if skipped(relative) {
             continue;
         }
@@ -176,5 +176,15 @@ mod tests {
             ]
         );
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn an_archive_is_skipped_whatever_the_roots_spelling() {
+        let tree = tree("dotdot", &[("docs/a.md", "[arch](superpowers/audits/x.md) [dead](gone.md)\n"), ("sub/keep", "")]);
+        let spelled = tree.join("sub/..");
+        let a = tree.join("docs/a.md");
+        let text = std::fs::read_to_string(&a).unwrap();
+        assert_eq!(dead_links(&spelled, &a, &text), vec![(1, "gone.md".to_string(), "no such file")]);
+        let _ = std::fs::remove_dir_all(tree);
     }
 }

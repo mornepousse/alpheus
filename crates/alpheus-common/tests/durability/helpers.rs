@@ -3,9 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
-/// The repository's root.
+/// The repository's root, with no `..` left in it (a path under it can be stripped of it).
 pub fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().expect("the repository's root")
 }
 
 /// Every file below `dir` with the extension `ext`, sorted.
