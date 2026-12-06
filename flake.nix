@@ -182,12 +182,8 @@
             pkgs.wl-clipboard
             # foot (test-only): the terminal of the managed control-center window's headless test; never a runtime dependency.
             pkgs.foot
-            # swaybg, wbg, awww (swww renamed; test-only): the wallpaper setters the CPU suite compares in the headless sway; never in a package.
+            # swaybg (test-only): the setter the CPU suite compares the drawn wallpaper against in the headless sway; never in a package.
             pkgs.swaybg
-            pkgs.wbg
-            pkgs.awww
-            # hyprlock (test-only): the owner's lock screen, measured lock and unlock in the headless sway by the CPU suite.
-            pkgs.hyprlock
             # perf (test-only): user-space profiling (-e cycles:u) of our own processes for the CPU spike hunt.
             pkgs.perf
           ];
