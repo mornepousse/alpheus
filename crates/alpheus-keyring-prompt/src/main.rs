@@ -2,7 +2,7 @@
 //! `org.gnome.keyring.PrivatePrompter`): serves the session bus, shows the card on the compositor
 //! `WAYLAND_DISPLAY` names, and exits a few seconds after the last prompt.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-keyring-prompt".
+//! See: docs/features/keyring-prompt.md.
 
 fn main() {
     alpheus_keyring_prompt::log::install_panic_hook();

@@ -25,7 +25,7 @@
 //! - start a client (`NO_AUTO_START` on every call), nor queue behind another prompter;
 //! - log or `Debug` a bus name, a path or anything a caller sends.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-keyring-prompt".
+//! See: docs/features/keyring-prompt.md.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::os::fd::RawFd;
