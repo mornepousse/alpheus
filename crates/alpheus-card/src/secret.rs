@@ -11,7 +11,7 @@
 //! - move a `Secret` out of its box: the move would leave an unwiped, unlocked copy behind;
 //! - hold more `unsafe` than the volatile write and `mlock`/`munlock`, each with its `// SAFETY:`.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use std::sync::atomic::{Ordering, compiler_fence};
 

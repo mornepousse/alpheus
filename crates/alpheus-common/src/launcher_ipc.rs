@@ -53,8 +53,8 @@ pub fn socket_path(runtime_dir: &Path) -> PathBuf {
     runtime_dir.join(SOCKET_NAME)
 }
 
-/// `--dmenu`'s options that change what the daemon does (the dmenu inventory, 2026-10-09):
-/// optional trailing words of the dmenu header, so a request without them reads as before.
+/// `--dmenu`'s options that change what the daemon does: optional trailing words of the dmenu
+/// header, so a request with none is a plain dmenu.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct DmenuFlags {
     /// `--index`: answer the chosen line's position on standard input (`Reply::Index`), not its text.
@@ -63,7 +63,7 @@ pub struct DmenuFlags {
     /// nor kept.
     pub password: bool,
     /// `--visible N`: with the query empty, only the first N lines are listed; typing searches
-    /// them all. None: every line, as before.
+    /// them all. None: every line.
     pub visible: Option<usize>,
 }
 
@@ -145,24 +145,6 @@ pub enum Request {
 }
 
 impl Request {
-    /// The word a daemon older than the displays verbs refuses this request by, if it is one of
-    /// them: the header decoder of such a daemon reports the verb as an unknown request.
-    pub fn displays_word(&self) -> Option<&'static str> {
-        match self {
-            Request::Outputs => Some("outputs"),
-            Request::OutputsTry(_) => Some("outputs-try"),
-            Request::OutputsKeep => Some("outputs-keep"),
-            Request::OutputsRevert => Some("outputs-revert"),
-            _ => None,
-        }
-    }
-
-    /// Whether `error` is what a daemon from before the displays verbs answers this request:
-    /// "the daemon is too old for displays".
-    pub fn refused_as_unknown_displays_verb(&self, error: &str) -> bool {
-        self.displays_word().is_some_and(|w| error == format!("malformed request: unknown request \"{w}\""))
-    }
-
     /// How long a client waits for the reply: None for dmenu, which waits for the person.
     pub fn reply_timeout(&self) -> Option<Duration> {
         match self {
@@ -227,10 +209,10 @@ impl fmt::Display for IpcError {
 ///   "alpheus-launcher/1 outputs-try <body_len>\n" <body bytes>
 ///   "alpheus-launcher/1 dmenu <prompt_len|-> <body_len>[ index][ password][ visible <N>]\n" <prompt bytes> <body bytes>
 /// body = lines joined by '\n' (no trailing '\n'). The flag words (`DmenuFlags`) are optional,
-/// each at most once and in this order: a client that sends none is read as before, so the
+/// each at most once and in this order: a client that sends none is a plain dmenu, so the
 /// header stays `alpheus-launcher/1`; a daemon older than the flags refuses them as malformed
 /// (an `error` reply, exit 2), never misreads them. Lines are expected not to
-/// contain '\n' themselves (`split_lines` guarantees it), but this is not
+/// contain '\n' themselves (`numbered_lines` guarantees it), but this is not
 /// enforced here: a line that does is split consistently with decoding, not
 /// refused, because the wire format has no other way to tell "one line
 /// holding a newline" from "two lines" — the same rule the decoder already
@@ -362,12 +344,13 @@ pub fn wipe(s: &mut String) {
 
 /// dmenu stdin → lines: split on '\n', one trailing '\r' stripped per line,
 /// empty lines dropped, invalid UTF-8 replaced (U+FFFD) by the caller before.
-pub fn split_lines(input: &str) -> Vec<String> {
+#[cfg(test)]
+fn split_lines(input: &str) -> Vec<String> {
     numbered_lines(input).map(|(_, l)| l.to_string()).collect()
 }
 
-/// `split_lines`'s lines, each with its position among the input's lines (from 0), the dropped
-/// empty ones counted: fuzzel keeps empty lines as entries, so its `--index` counts them.
+/// The input's non-empty lines (split on `\n`, a trailing `\r` dropped), each with its position
+/// among all the input's lines (from 0), the dropped empty ones counted: fuzzel keeps empty lines as entries, so its `--index` counts them.
 pub fn numbered_lines(input: &str) -> impl Iterator<Item = (usize, &str)> {
     input.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)).enumerate().filter(|(_, l)| !l.is_empty())
 }

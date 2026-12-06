@@ -12,7 +12,7 @@
 //! Never:
 //! - open a real terminal or run a session tool in a test: the order of the sequence is tested with
 //!   the fakes; the real `ProcessLauncher` only runs harmless programs (`sh -c true`, `exit 4`, a
-//!   missing name, a `kill -INT $PPID`), see `real_launcher` and the Ctrl+C test;
+//!   missing name, a `kill -INT $PPID`), see the tests named `the_real_launcher_…` and the Ctrl+C test;
 //! - leave the control center killed by the tool's Ctrl+C: `ProcessLauncher` swaps the SIGINT and
 //!   SIGQUIT handlers for an empty one for the length of the run.
 //!
@@ -87,13 +87,13 @@ extern "C" fn ignore_signal(_: libc::c_int) {}
 /// while the other's child is still sending its SIGINT to the group,
 /// killing the whole binary instead of just the intended tool. The lock is
 /// held for the whole call (install → wait for the child → restore), which
-/// also serializes the two tests that used to run it in parallel.
+/// also serializes the tests that run it.
 static SIGNALS: Mutex<()> = Mutex::new(());
 
 /// The colors newt tools (`nmtui`, `nmtui-edit`) open with: the terminal's own palette, `default`
 /// keeping its background, dark text on blue for everything active or selected. One string with no
 /// whitespace: newt splits the variable on `;:` and blanks and silently drops a malformed entry.
-/// See: docs/superpowers/specs/2026-12-01-nmtui-colors-design.md.
+/// See: docs/features/control-center.md.
 pub const NEWT_PALETTE: &str = "root=white,default;window=white,default;border=blue,default;shadow=default,default;title=brightblue,default;button=white,gray;actbutton=black,blue;compactbutton=white,default;checkbox=white,default;actcheckbox=black,blue;entry=white,black;disentry=gray,default;label=white,default;listbox=white,default;actlistbox=black,blue;sellistbox=black,blue;actsellistbox=black,blue;textbox=white,default;acttextbox=black,blue;helpline=gray,default;roottext=gray,default;emptyscale=,black;fullscale=,blue";
 
 /// The palette to hand to a tool, or `None` when the user chose their own. `newtInit` ignores

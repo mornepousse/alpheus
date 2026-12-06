@@ -3,7 +3,7 @@
 //! Never:
 //! - paint with anything but the theme's roles, which the caller passes in.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use alpheus_common::theme::Roles;
 use alpheus_paint::fonts::Fonts;

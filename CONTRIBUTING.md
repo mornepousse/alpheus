@@ -107,6 +107,17 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   written: module headers, names, early returns, no `unwrap` outside a
   documented invariant, a reason on every `unsafe`.
 
+## Removing a key, a name or a format
+
+- A key that leaves is accepted for one release with one log line per start naming it and its
+  replacement (never its value), and the CHANGELOG names the version that refuses it.
+- The next release refuses it through the file's existing unknown-key rule; no per-key parser path.
+- No silent alias without an end date: every one is listed in `RETIRED_KEYS`
+  (`crates/alpheus-common/src/retired.rs`).
+- A path for a state that existed only before v0.1.0 is removed outright.
+
+See `docs/decisions.md`, "A removed key warns for one release, then is refused".
+
 ## Commands
 
 Everything runs in the flake's dev shell, which provides the toolchain,
@@ -145,6 +156,31 @@ displays.
 - A release follows [`docs/releasing.md`](docs/releasing.md).
 - Each module's `//!` header says what it is and what it never does; keep it
   true.
+
+## What a comment and a doc may say
+
+Comments and documents describe today's tree. `crates/alpheus-common/tests/durability.rs` fails
+on a tree that describes yesterday's; each rule has its own module there and its own message.
+
+- F1: no comment of `crates/**` cites a task, a lot, a plan or a spec, or narrates history ("renamed
+  from", "now removed", "this delivery").
+- F2: every `docs/…` or `crates/…` path a comment cites, and every relative Markdown link of the
+  docs, `README.md`, `AGENTS.md` and this file, exists, anchor included (this replaces a link
+  checker for internal links; `docs/superpowers/`, `docs/history/` and `docs/wiki/` are archives).
+- F3: every crate is named in `AGENTS.md` ("The code") and in the crate table of
+  `docs/ARCHITECTURE.md`.
+- F4: in `docs/decisions.md`, every test a `Source:` line names is a `fn` of the tree, no entry says
+  it is superseded (it moves to `docs/history/decisions-superseded.md`), and every quoted title it
+  refers to is a heading.
+- F5: every key accepted through a retired path is in `RETIRED_KEYS`
+  (`crates/alpheus-common/src/retired.rs`), and the test fails when the workspace version reaches
+  its `refused_from`: that is the day to refuse it.
+- F6: a guard's list of files covers its whole folder. This one lives in the guards themselves
+  (`folder_fully_listed`, and the reverse check of the center's allowlist), not in the durability
+  target.
+- F7: every test target holding an `#[ignore]` test has a line in `tests/ignored.sh`.
+- F8: no heading of `docs/measurements.md` names a task or a lot, and the comparison against the
+  delivery before is only under "Latest delivery"; the rest goes to `docs/history/`.
 
 ## AI-assisted contributions
 

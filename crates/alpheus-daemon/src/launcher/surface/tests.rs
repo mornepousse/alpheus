@@ -118,7 +118,7 @@ fn pool_failure_order_replies_then_drops_the_model_then_releases_memory() {
 
 #[test]
 fn a_scale_change_keeps_a_compositor_imposed_size_untouched() {
-    // Without an imposed size: the whole output, same as before this was tracked.
+    // Without an imposed size: the whole output.
     let (free, free_size) = resized_layout(None, (1920, 1080), &apps(), 8.25, 22, 1, &frame1());
     assert_eq!(free_size, layout_size(&free, 8.25, 22, 1, &frame1()), "no constraint: sized from the output alone");
     // With one: the imposed logical size wins outright, whatever the output is —
@@ -201,7 +201,7 @@ fn owns_surface_requires_an_open_launcher_and_a_matching_identity() {
     assert!(!owns_surface(true, false, false), "open, but neither surface matches: the bar's own");
 }
 
-// --- the panel's box size (spec "Box") ---
+// --- the panel's box size (docs/features/tools-menu.md, "The command panel") ---
 
 use crate::keys::Key;
 use crate::launcher::tools::catalog::{Catalog, Context};

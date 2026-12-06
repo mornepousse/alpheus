@@ -7,6 +7,10 @@ would otherwise look arbitrary to someone reading the code.
 Entries are in the order they were written, the newest last. The wording is neutral: "decision",
 not a person's name.
 
+Only current decisions are here. An entry that a later one replaced moves whole to
+[history/decisions-superseded.md](history/decisions-superseded.md), under a "Replaced by" line that
+names the entry that took its place.
+
 To add one, append an entry with this shape and point to it from the code that depends on it:
 
 ```
@@ -227,7 +231,7 @@ skipped, since systemd pushes the change. With `subscribe = false` the count is 
 session start, resume, `alpheus-launch --failed-refresh`, and a read added to another domain's
 wake-up at most once a minute. No timer is added for it, either way.
 
-Date: 2026-11-24 · Source: the maintainer's choice at the trial of the diagnostics work: an instant icon is worth a signal per unit change on systemd and dbus-daemon. It replaces the 2026-11-22 entry "The failed-units count is read on triggers, and `Subscribe` is off by default"; tests `the_client_subscribes_once_unless_subscribe_is_off`, `an_already_subscribed_manager_counts_as_subscribed` and `the_managers_signal_reads_the_count_again`; headless `failed_refresh_rereads_the_user_count_unsubscribed`
+Date: 2026-11-24 · Source: the maintainer's choice at the trial of the diagnostics work: an instant icon is worth a signal per unit change on systemd and dbus-daemon. It replaces the 2026-11-22 entry that read the count on triggers and made `Subscribe` off by default; tests `the_client_subscribes_once_unless_subscribe_is_off`, `an_already_subscribed_manager_counts_as_subscribed` and `the_managers_signal_reads_the_count_again`; headless `failed_refresh_rereads_the_user_count_unsubscribed`
 
 ### The failed-units count is asked for one property, never the whole interface
 
@@ -1015,20 +1019,6 @@ Date: 2026-11-21 · Source: tests `enter_on_a_plain_tool_runs_it_and_a_builtin_i
 
 Status: awaiting confirmation at the trial
 
-### A tab opens through `[actions] open_tab`, else in the terminal
-
-Superseded by "A tab opens in the managed window unless `[actions] open_tab` is set".
-
-A built-in for a control center tab runs `[actions] open_tab` with `{tab}` replaced by the tab's name, when
-its program is on the `$PATH` of the open. When it is not, it runs the launcher's terminal with
-`alpheus --tab <name>`. When neither program is there, the box says `program not found` and stays open
-(the launcher's own rule for a missing program). An empty `open_tab` never reaches
-this point: `bar.toml` refuses it. Why the terminal is the fallback is not recorded.
-
-Date: 2026-11-21 · Source: tests `a_tab_opens_through_open_tab_or_the_terminal` and `a_tab_with_no_program_to_open_it_names_the_open_tab_program_else_the_terminal`; headless `tools_tab_builtin_runs_open_tab_or_falls_back`
-
-Status: superseded
-
 ### A tab opens in the managed window unless `[actions] open_tab` is set
 
 A built-in for a control center tab, and a bar click on a module's tab, ask the daemon's
@@ -1464,7 +1454,7 @@ When rfkill holds the adapter off (`blocked` on the row), Space first runs `rfki
 through the executor, and the adapter is powered on once BlueZ reports it unblocked, as soon as no
 other action runs. The reason is that GNOME does the same.
 
-Date: 2026-10-22 · Source: test `space_powers_the_adapter_or_unblocks_a_blocked_radio_first`; `Bt::toggle`, `power_after_unblock`, `Bt::set_view`
+Date: 2026-10-22 · Source: test `space_powers_the_adapter_or_unblocks_a_blocked_radio_first`; `Bt::toggle` and `Bt::set_view`, and the flag that powers the radio once it is unblocked
 
 ### Nearby Bluetooth devices are inserted once, by signal strength
 
@@ -1575,16 +1565,6 @@ state.
 
 Date: 2026-10-02 · Source: docs/SCOPE.md, "Non-negotiable guardrails" (amended 2026-10-30 when the displays were added); `outputs/wlr.rs`
 
-### The daily core is polished, and no more system pieces are replaced
-
-alpheus works on what is used every day (the bar, the launcher, notifications, the control center,
-centralised settings, finishing touches) and stops taking over system pieces: the lock screen, the
-portal's file chooser and settings backend, the screensaver. The lock screen was written and
-reviewed but left unmerged; the file chooser was dropped during its design. A new feature must
-serve the core, not extend alpheus into another piece of the system.
-
-Date: 2026-10-11 · Source: docs/SCOPE.md; the scope rule of CONTRIBUTING.md
-
 ### The control center's session actions use bar.toml's [quick] commands
 
 The Power tab's Lock, Log out, Reboot and Power off run `[quick]`'s `lock`, `logout`, `reboot` and
@@ -1626,14 +1606,14 @@ Date: 2026-10-07 · Source: tests `an_unknown_theme_warns_and_keeps_the_default`
 
 *Since 2026-12-03 the bar has 23 styles; see "The bar's 23 named styles are fixed combinations of internal parts" below. The rest of this entry stands.*
 
-`style` in `theme.toml` is one of `flat` (the default), `islands`, `powerline`, `floating`, `underline`
-and `translucent`; `opacity` (0.3 to 1.0) applies to `translucent` only. `flat` writes the same bytes the
+`style` in `theme.toml` began as one of `flat` (the default), `islands`, `powerline`, `floating`, `underline`
+and a sixth, now named `ghost` (it was `translucent`; the old name still reads); `opacity` (0.3 to 1.0)
+applies to `ghost` only. `flat` writes the same bytes the
 bar wrote before styles existed, so a user who sets nothing sees no change, and an unused style costs
 only a branch. The layout makes one block per group of modules (workspaces, title, status, resources,
-tray, clock, launcher); `flat` and `underline` keep their separators and the block styles drop them.
-Under `module_colors = "pills"`, `flat` and `underline` behave like `full`.
+tray, clock, launcher); `flat` keeps its separators and the block styles drop them (`underline` has since moved to the block layout, with no dots). Under `module_colors = "pills"`, `flat` and `underline` behave like `full`.
 
-Date: 2026-10-08 · Source: tests `paint_bar_under_flat_is_paint_to_the_byte` (`painter/tests.rs`), `every_style_is_read_and_flat_is_the_default` (`theme/settings/tests.rs`), `block_styles_drop_the_separators_and_pad_each_block`, `flat_records_no_group` and `flat_and_underline_separate_with_a_dim_dot` (`layout/tests.rs`) and `pills_paint_nothing_extra_under_flat_and_underline` (`painter/shape_tests.rs`)
+Date: 2026-10-08 · Source: tests `paint_bar_under_flat_is_paint_to_the_byte` (`painter/tests.rs`), `every_style_is_read_and_flat_is_the_default` (`theme/settings/tests.rs`), `block_styles_drop_the_separators_and_pad_each_block`, `flat_records_no_group` and `flat_separates_with_a_dim_dot` and `underline_lays_out_like_the_block_styles_without_dots` (`layout/tests.rs`) and `pills_paint_nothing_extra_under_flat_and_underline` (`painter/shape_tests.rs`)
 
 ### A restyle that moves the bar waits for the compositor's configure
 
@@ -1643,7 +1623,7 @@ the new placement). A bar never freezes waiting for an exact echo: only the firs
 placement, and only one that answers the previous placement, keeps the hold; the second ends it
 whatever its height, so a compositor that refuses the resize cannot hold the bar.
 
-Date: 2026-10-08 · Source: tests `a_bar_waiting_for_its_new_placement_is_not_drawn`, `only_the_answer_to_the_previous_placement_keeps_holding` and `the_second_configure_after_a_placement_always_ends_the_hold` (`wayland/tests.rs`); `only_a_switch_to_or_from_floating_reconfigures_the_surfaces` (`watch/tests.rs`); headless `floating_moves_the_bar_down_by_its_margin_and_back`
+Date: 2026-10-08 · Source: tests `a_bar_waiting_for_its_new_placement_is_not_drawn`, `only_the_answer_to_the_previous_placement_keeps_holding` and `the_second_configure_after_a_placement_always_ends_the_hold` (`wayland/tests.rs`); `only_a_switch_to_or_from_a_floating_placement_reconfigures_the_surfaces` (`watch/tests.rs`); headless `floating_moves_the_bar_down_by_its_margin_and_back`
 
 ### The Mango and Sway backends read bounded data
 
@@ -2075,16 +2055,6 @@ resident total was already near 15 MB, so the larger figure no longer constraine
 
 Date: 2026-11-26 · Source: `tests/memory.rs` (startup budget `STARTUP_MAX_KB`; the steady state is tightened by the measurement task of the Super+X overview plan)
 
-### The control center becomes its own layer-shell program
-
-Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
-
-The control center is launched on demand as its own layer-shell program, outside the resident
-daemon, for isolation and for the resident budget. It reuses the daemon's grid and painter through a
-shared crate. A command that needs a terminal still opens one.
-
-Date: 2026-11-26 · Source: `alpheus-paint` (the shared crate), `crates/alpheus-surface/src/surface/` (the program); the next entries say how
-
 ### The Tools menu opens on a command panel; a letter runs only a tool whose capsule shows, never after `/` or Space nor from Mod+Space; a choice runs only once the user picks it
 
 Super+X opens on a command panel: tabs (All, then each category), each tool on two lines with what it
@@ -2331,91 +2301,6 @@ taken when it shows and never refreshed while shown, and it is never logged. One
 
 Date: 2026-11-27 · Source: tests `tooltips_name_no_private_field` (`tests/guardrails.rs`), `the_network_tooltip_says_link_vpns_and_limits` (`tooltips/tests.rs`), `a_hostile_title_is_drawn_clean_and_capped`, `nothing_left_to_read_shows_no_tooltip` (`session_bus/hover.rs`), `tray::no_hover_timer_where_none_may_arm` (`tests/headless_session/tray.rs`); spec `docs/superpowers/specs/2026-11-27-bar-actions-design.md` (decision 7)
 
-### The wallpaper setter is alpheus's child, replaced new-first and ended only by its handle; it dies with the daemon, which re-applies the last choice at start
-
-Superseded by "The daemon draws the wallpaper itself" (2026-12-03).
-
-alpheus never draws a wallpaper: it starts the user's own setter (swaybg, wbg, `swww img`) with the
-chosen file as one argument, as a watched child of the daemon started on the event loop's thread,
-so the setter's parent-death signal is the daemon's own and it goes with the bar. A new setter
-starts first and the old one is dropped only once the new one runs (a one-shot only once it exits
-0), so the screen never flashes empty and a setter that cannot start leaves the wallpaper as it was.
-The only way a setter ends is the drop of the handle alpheus holds, which kills that child's own
-process group and reaps it: alpheus never signals, searches by name or reads a PID of a process it
-did not start, so a swaybg started by the compositor is left alone (the feature page says to remove
-it). Since the setter dies with the daemon, the daemon applies the remembered name again at start,
-without `then` (the colour files it writes are already there). With `remember = false` nothing is
-written to disk; `--wallpaper next` then steps from the name the running daemon last applied.
-Rotation is an external timer calling `--wallpaper next`: the daemon keeps no timer for it.
-
-Date: 2026-11-27 · Source: tests `the_wallpaper_ends_only_the_setter_it_started` (`tests/guardrails.rs`, owner decision 9), `a_restart_drops_only_the_old_handle_after_the_new_one_started`, `a_one_shot_setter_succeeds_only_on_exit_zero` (`wallpaper/setter/tests.rs`), `the_remembered_wallpaper_is_applied_at_start_without_then`, `next_without_remember_steps_from_the_name_last_applied` (`wallpaper/app/tests.rs`), `wallpaper_setter_dies_with_the_daemon`, `tools_wallpaper_replaces_the_setter` (`tests/headless_session.rs`), `at_rest_no_wakeups_with_a_wallpaper_setter`, `wallpaper_setter_replaced_50_times_no_growth` (`tests/memory.rs`); spec `docs/superpowers/specs/2026-11-27-wallpaper-design.md`
-
-### The control center paints its ratatui buffer on a layer surface through the shared painter
-
-Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
-
-Without a terminal (a key binding, a launcher entry) the control center opens as a centred layer-shell
-box on the Overlay layer, so it no longer needs a terminal emulator to exist. It draws once: the
-`App` and `ui/` are the terminal's, unchanged, and a ratatui backend turns each cell into pixels with
-`alpheus-paint`, the fonts and primitives the bar uses, so there is one drawing and one font path. One
-instance at a time: a `flock` in `$XDG_RUNTIME_DIR/alpheus` and a Unix socket beside it, so a second
-start toggles the box or switches its tab; the lock alone tells a live socket from a stale one. The
-box repaints in full, only when a turn changed a cell or the window needs it (a configure, a scale
-change): damage tracking would add state for an 87 by 26 grid that costs one pass. The colour table
-(ratatui colours and modifiers to the theme's RGB) lives with the surface (`colors.rs`), not in the
-painting core, because only the surface knows ratatui. A tool that needs a terminal (the per-app
-mixer, a unit's restart) opens in the launcher's terminal and the box hides meanwhile.
-
-Date: 2026-11-28 · Source: tests `a_wide_symbol_spans_two_cells`, `a_stale_socket_without_the_lock_is_replaced`, `the_surface_turn_is_the_terminal_turn`, `center_surface_at_rest_wakes_at_most_once_per_turn` (`tests/center_memory.rs`); guardrail `the_terminal_binary_does_not_carry_the_surface`
-
-### The control center is two programs: `alpheus` execs `alpheus-surface` when it has no TTY
-
-Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
-
-`alpheus` is the terminal version and links no Wayland; with no TTY it execs `alpheus-surface`
-(installed next to it, same PID, so a bar's child or a service sees one process). Linking the surface
-into one binary cost the terminal version +0.94 MB of PSS at start for code it never runs; the split
-leaves +72 KB (layout). A terminal (a TTY on standard input and output, and a controlling terminal) always wins over
-the environment, so a `WAYLAND_DISPLAY` inherited over SSH does not open a box; the controlling
-terminal keeps a compositor started from a VT, whose bound children inherit the VT as stdio, from
-running the terminal version invisibly there (owner-approved 2026-11-29).
-
-Date: 2026-11-28 · Source: tests `the_terminal_binary_does_not_carry_the_surface`, `a_tty_runs_the_terminal_even_with_a_wayland_display`, `a_terminal_needs_a_tty_on_both_streams_and_a_controlling_terminal`; `docs/measurements.md`
-
-### On the surface, Esc on Home closes the box; a held Esc never does
-
-Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
-
-The box has no terminal around it to close, so `Esc` at the root (Home, no overlay, no search) closes
-it, as `q` does. A key repeat is passed to the `App` as a press but never closes: a held `Esc` that goes
-back through the screens must not end on a close.
-
-Date: 2026-11-28 · Source: tests `escape_closes_the_box_only_at_the_root`, `a_repeat_of_escape_never_closes_the_box`
-
-### A tool's terminal opened from the surface survives the box; a hidden box waits without a timer
-
-Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
-
-A terminal opened for a tool is started free (no death signal, its own process group), released and never
-signalled: closing the box by any way leaves it open, like a terminal opened by hand. While it runs the
-box is hidden (window and buffers dropped), the loop has no timer, and the tab's refresh is held, so
-waiting costs nothing; its end, a second start, a stop signal or a display trial's deadline wakes it.
-
-Date: 2026-11-28 · Source: tests `closing_releases_the_running_terminal_without_a_signal`, `a_hidden_loop_has_no_timer_unless_a_trial_counts_down`, `a_hidden_app_does_not_refresh_its_tab`; headless `center_closing_the_box_leaves_the_tool_running`
-
-### The surface's focus loss, the "Restarted" toast, a second tool and the frame colour are implementation choices
-
-Superseded by "Deep tools run in one terminal window the daemon manages" (2026-12-01).
-
-Focus loss does not close the box; a unit action run through the terminal re-reads the tab without a
-"Restarted" toast (the surface does not see `systemctl`'s status); a second tool request waits silently
-while one runs; the box's frame takes the launcher's border colour. The owner confirmed the focus loss,
-the missing toast and the frame colour at the trial (2026-11-29); the silent wait of a second tool is
-still to be confirmed.
-
-Date: 2026-11-28 (confirmed in part 2026-11-29) · Source: tests `a_unit_s_terminal_that_ends_refreshes_without_a_toast`, `a_second_tool_waits_for_the_first`
-Status: awaiting confirmation at the trial for one part, the silent wait of a second tool; the rest is settled
-
 ### Child tools run on the control center's own TTY; `terminal_hold` stays for the Tools menu's diagnostics
 
 The control center now lives in a terminal window of its own (the managed window), so a child tool
@@ -2528,8 +2413,7 @@ Date: 2026-12-03 · Source: `docs/superpowers/specs/2026-12-02-bar-styles-design
 
 ### The daemon draws the wallpaper itself
 
-Supersedes "The wallpaper setter is alpheus's child, replaced new-first and ended only by its
-handle", and the "no image decoder" of the first wallpaper spec (its decision 5, names only).
+Replaces [the wallpaper setter that was alpheus's child](history/decisions-superseded.md#the-wallpaper-setter-is-alpheuss-child-replaced-new-first-and-ended-only-by-its-handle-it-dies-with-the-daemon-which-re-applies-the-last-choice-at-start), and the "no image decoder" of the first wallpaper spec (its decision 5, names only).
 
 alpheus draws the wallpaper: one `Layer::Background` surface per output (namespace
 `alpheus-wallpaper`, exclusive zone -1, no keyboard, empty input region), the `[wallpaper] color`
@@ -2541,7 +2425,7 @@ into a fresh shm pool, commits and frees it. Nothing is kept after the commit: n
 scaled pixels, no resident thread, timer or source. The external setter, its child handle, its
 pidfd source and its guardrail exception go. The owner chose to replace the setter rather than keep
 it as an option (one path, less code); whoever wants swww's transitions runs it outside alpheus.
-`set` and `restart` are accepted and ignored for one release, one note per key naming the key.
+`set` and `restart` were accepted and ignored for one release (0.4.3); they are now refused as unknown keys (the rule of "A removed key warns for one release, then is refused").
 
 The reason is a measurement, not taste (the throwaway prototype of the spec, measured against
 swaybg 1.2.2): resident at rest 1.2 MB against 3.5 to 4 MB, peak while setting 35 MB (PNG) and 17 MB
@@ -2726,3 +2610,16 @@ the user cannot read its memory), short-lived (one request, five minutes at most
 prompt and the pinentry), and the whole password only ever sits in the `mlock`ed `Secret`.
 
 Date: 2026-12-05 · Source: test `wipe_text_zeroes_the_typed_text_in_place` (`alpheus-card/src/shell/tests.rs`); sctk 0.21 `seat/keyboard/mod.rs`
+
+### A removed key warns for one release, then is refused
+
+A key, value name or file format that leaves is accepted for exactly one release with one log line
+per start naming the key and what replaces it (the key's name may appear in a log, never its value),
+and the CHANGELOG says which version refuses it. The next release refuses it through the file's
+existing unknown-key rule, with no per-key parser path: for `bar.toml` and `launcher.toml` the whole
+file falls back to the defaults with one log line naming the key, for a colour file the theme's
+invalid-file fallback with its warning. A silent alias with no end date is not allowed. A
+compatibility path for a state that only existed before v0.1.0 (the first public tag) is removed
+outright. Every key on a retired path is listed in `RETIRED_KEYS`.
+
+Date: 2026-12-06 · Source: `RETIRED_KEYS` and test `each_warning_names_key_replacement_and_version` (`alpheus-common/src/retired.rs`)

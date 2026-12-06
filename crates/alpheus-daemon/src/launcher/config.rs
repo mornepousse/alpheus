@@ -18,8 +18,8 @@
 //! focus = ["wm-set", "focus-window", "{window}"]   # {window}: address:0x… (Hyprland), id:N (niri)
 //! [[sources]]                                      # menu scripts whose lines are searchable (at most 8)
 //! name = "Outils"                                  # 1 to 32 characters, unique; in logs and the history key
-//! list = ["tools-menu", "--list"]                  # argv, no shell, run once per open on the scan thread
-//! run = ["tools-menu", "{line}"]                   # argv; the one element "{line}" becomes the chosen line
+//! list = ["my-menu", "--list"]                     # argv, no shell, run once per open on the scan thread
+//! run = ["my-menu", "{line}"]                      # argv; the one element "{line}" becomes the chosen line
 //! [prefixes]
 //! commands = ">"
 //! windows = "w "
@@ -262,7 +262,8 @@ impl LauncherConfig {
             return Err(format!("prefixes.{key} starts with a space"));
         }
         // The default `/` the file never set gives way to a prefix of the user's own, with a note:
-        // an old file stays valid. One written in the file is the user's word, refused below.
+        // a file that sets only `commands` or `windows` stays valid whatever they are. One written
+        // in the file is the user's word, refused below.
         let tools_set = toml::from_str::<toml::Table>(s).ok().is_some_and(|t| t.get("prefixes").and_then(|p| p.get("tools")).is_some());
         let tools_clash = |t: &str, p: &str| t.starts_with(p) || p.starts_with(t);
         if !tools_set
@@ -292,7 +293,6 @@ impl LauncherConfig {
         tools_config::validate(&tools)?;
         let tools = tools_config::bounded(tools, &mut |n| notes.push(n.to_string()));
         wallpaper::validate(&r.wallpaper)?;
-        notes.extend(r.wallpaper.retired_notes());
         Ok(LauncherConfig {
             terminal: r.terminal,
             terminal_hold: r.terminal_hold,
@@ -583,16 +583,16 @@ mod tests {
         assert!(w.starts_with("launcher.toml unreadable"), "{w}");
     }
 
-    /// A `[[sources]]` table, `list` as tools-menu's, `run` given as TOML.
+    /// A `[[sources]]` table, `list` of a menu script, `run` given as TOML.
     fn source(name: &str, run: &str) -> String {
-        format!("[[sources]]\nname = {name:?}\nlist = [\"tools-menu\", \"--list\"]\nrun = {run}\n")
+        format!("[[sources]]\nname = {name:?}\nlist = [\"my-menu\", \"--list\"]\nrun = {run}\n")
     }
 
     #[test]
     fn sources_are_read_in_order() {
         let text = format!(
             "{}{}",
-            source("Outils", r#"["tools-menu", "{line}"]"#),
+            source("Outils", r#"["my-menu", "{line}"]"#),
             source("Réseau", r#"["net-menu", "--run", "{line}", "--quiet"]"#)
         );
         let c = LauncherConfig::from_text(&text).unwrap();
@@ -600,10 +600,10 @@ mod tests {
         assert_eq!(
             c.sources,
             [
-                SourceConfig { name: "Outils".into(), list: v(&["tools-menu", "--list"]), run: v(&["tools-menu", "{line}"]) },
+                SourceConfig { name: "Outils".into(), list: v(&["my-menu", "--list"]), run: v(&["my-menu", "{line}"]) },
                 SourceConfig {
                     name: "Réseau".into(),
-                    list: v(&["tools-menu", "--list"]),
+                    list: v(&["my-menu", "--list"]),
                     run: v(&["net-menu", "--run", "{line}", "--quiet"])
                 },
             ]
@@ -615,10 +615,10 @@ mod tests {
     fn each_source_rule_refuses_with_its_reason() {
         let nine: String = (0..9).map(|i| source(&format!("s{i}"), r#"["x", "{line}"]"#)).collect();
         let cases = [
-            (source("Outils", r#"["tools-menu"]"#), "exactly once, as a whole argument"),
-            (source("Outils", r#"["tools-menu", "--line={line}"]"#), "exactly once, as a whole argument"),
-            (source("Outils", r#"["tools-menu", "{line}", "--line={line}"]"#), "exactly once, as a whole argument"),
-            (source("Outils", r#"["tools-menu", "{line}", "{line}"]"#), "exactly once, as a whole argument"),
+            (source("Outils", r#"["my-menu"]"#), "exactly once, as a whole argument"),
+            (source("Outils", r#"["my-menu", "--line={line}"]"#), "exactly once, as a whole argument"),
+            (source("Outils", r#"["my-menu", "{line}", "--line={line}"]"#), "exactly once, as a whole argument"),
+            (source("Outils", r#"["my-menu", "{line}", "{line}"]"#), "exactly once, as a whole argument"),
             (source("Outils", r#"["{line}"]"#), "run[0] (the program)"),
             (source("Outils", r#"[]"#), "sources[0].run empty"),
             (source("Outils", r#"[" ", "{line}"]"#), "sources[0].run empty"),

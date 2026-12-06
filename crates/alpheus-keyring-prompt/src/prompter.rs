@@ -23,7 +23,7 @@
 //! - derive `Debug` on `Caller`, `In` or `Out`: they carry bus names, paths and the caller's texts;
 //! - keep the typed password: it is borrowed for the one `step` that sends it.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-keyring-prompt".
+//! See: docs/features/keyring-prompt.md.
 
 use std::collections::VecDeque;
 

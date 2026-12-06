@@ -36,7 +36,7 @@ fn with_rows(entry: Vec<PowerEntryConfig>) -> BarConfig {
     c
 }
 
-/// No `[power]`: the same rows as before it existed, built from `session::configured`.
+/// No `[power]`: the same rows as without the section, built from `session::configured`.
 #[test]
 fn power_defaults_change_nothing() {
     let c = BarConfig::default();
@@ -607,7 +607,7 @@ fn a_rows_own_countdown_overrides_the_global_one() {
     assert_eq!(digit(&mut p, '4', t + CONFIRM_AFTER), PowerAction::RunAndClose(PowerEntry::User(0)));
 }
 
-/// `countdown = 0` (the default): the confirming activation runs at once, as before.
+/// `countdown = 0` (the default): the confirming activation runs at once.
 #[test]
 fn countdown_zero_runs_at_once() {
     let t = Instant::now();

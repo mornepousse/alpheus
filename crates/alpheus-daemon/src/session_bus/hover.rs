@@ -170,8 +170,8 @@ pub fn owner_gone(owner: Option<&HoverKey>, item_exists: impl Fn(&ItemKey) -> bo
 
 /// The most cells (pad cells included) a tooltip may take under a bar `bar_columns` wide: the bar's
 /// own width less the columns the pixel frame adds around the cells (`extra_width` physical px, at
-/// `advance` px a column, rounded up) — on a tall bar the frame's side room is larger than the two
-/// cells the tooltip used to reserve, and a very long text would then overrun the output.
+/// `advance` px a column, rounded up) — on a tall bar the frame's side room is larger than a
+/// fixed two-cell reserve, and a very long text would then overrun the output.
 pub fn tooltip_columns(bar_columns: u16, extra_width: u32, advance: f32) -> u16 {
     let frame = if advance > 0.0 { (extra_width as f32 / advance).ceil() as u32 } else { 2 };
     bar_columns.saturating_sub(frame.min(u32::from(u16::MAX)) as u16)

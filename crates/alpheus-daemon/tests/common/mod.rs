@@ -719,7 +719,7 @@ pub fn recorded_stdin(sway: &Sway, name: &str) -> Vec<u8> {
 /// Where the fake source's `run` records its arguments, in the runtime directory.
 pub const FAKE_RUN_MARKER: &str = "launched-fake-run";
 
-/// A fake command source of the launcher tests (never tools-menu): `<runtime>/bin/fake-list-<name>`
+/// A fake command source of the launcher tests (never a real menu): `<runtime>/bin/fake-list-<name>`
 /// prints `lines`; `<runtime>/bin/fake-run` writes its arguments, one per line, to
 /// `<runtime>/launched-fake-run`. Returns the `[[sources]]` table naming them (run =
 /// [fake-run, "--from-alpheus", "{line}"]), to put in launcher.toml. Both are executed directly
@@ -1109,12 +1109,12 @@ impl PrivateBus {
     /// readiness line (the printed address). Ok: it is ready. Err: the
     /// child's pid and whatever it printed instead — the child is already
     /// killed and reaped by then: a bare
-    /// `.unwrap()`/`assert!` after spawning used to panic with the child
+    /// `.unwrap()`/`assert!` after spawning would panic with the child
     /// still running, leaked (nothing yet holds a `PrivateBus` whose `Drop`
     /// would otherwise catch it). `program` lets a test exercise this
     /// failure path without a real dbus-daemon (which exits on its own on
     /// every failure we could otherwise produce, leaving nothing to prove
-    /// the fix against).
+    /// the cleanup against).
     fn spawn_program(program: &str, directory: &Path, address: &str) -> Result<Child, (i32, String)> {
         let mut command = Command::new(program);
         command

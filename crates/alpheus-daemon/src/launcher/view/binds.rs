@@ -4,7 +4,7 @@
 //! its group's label) beside the selected binding's card, a line, the footer. Every number is in
 //! the ring's coordinates, as in the rest of the view.
 //!
-//! See: docs/superpowers/specs/2026-11-27-session-binds-design.md ("Cheatsheet").
+//! See: docs/features/tools-menu.md ("Keybindings").
 
 use super::panel::{self, Geometry};
 use super::{BoxLayout, Click, Hint, TOOLS_INSET, blank, key_hints, ring_shape, tools_chip};

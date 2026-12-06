@@ -7,7 +7,7 @@
 //!   one `poll` with no timeout;
 //! - log or `Debug` anything of a request (action, message, cookie, identities, paths).
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 pub mod agent;
 pub mod log;

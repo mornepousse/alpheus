@@ -130,8 +130,7 @@ pub(crate) fn open_panel_for_open(output_columns: u16, output_rows: u16, model: 
 /// equality and never panic — computed by the caller BEFORE any guard runs,
 /// so a panic inside launcher code can never make a bar surface's own
 /// configure/scale/closed event look like "handled here, skip the bar"
-/// (`wayland.rs` used to decide ownership
-/// from the guarded call's own result, `.unwrap_or(true)`).
+/// (deciding from the guarded call's own result, `.unwrap_or(true)`, would do exactly that).
 pub(crate) fn owns_surface(open: bool, is_box: bool, is_scrim: bool) -> bool {
     open && (is_box || is_scrim)
 }
@@ -798,10 +797,9 @@ impl App {
     }
 
     /// A configure for a launcher surface. The caller (`configure`,
-    /// wayland.rs) now checks `launcher_owns_surface` first and only calls
+    /// wayland.rs) checks `launcher_owns_surface` first and only calls
     /// this once it is already known to be ours; the bool return (false:
-    /// not ours) is kept as a cheap internal cross-check, no longer
-    /// load-bearing for routing.
+    /// not ours) is a cheap internal cross-check, not what routing relies on.
     pub(crate) fn launcher_configured(&mut self, surface: &wl_surface::WlSurface, size: (u32, u32)) -> bool {
         let height = self.bar.config.height;
         let App { launcher, fonts, .. } = self;

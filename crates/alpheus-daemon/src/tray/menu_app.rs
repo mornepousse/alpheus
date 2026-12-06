@@ -237,7 +237,7 @@ impl App {
         // The line is logged whenever the app had a request, even if the router already dropped
         // its own session first (its stale-path check closes the session before it ever reports
         // `close_menu`). `close_menu` is harmless when nothing is left to close, but the request
-        // did end, and used to go unlogged in that case.
+        // did end, and it must be logged in that case too.
         let had_one = self.menu.target.take().is_some();
         self.menu.opened_by = None;
         self.menu.submenu_wanted = None;

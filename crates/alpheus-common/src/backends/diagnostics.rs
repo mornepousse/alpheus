@@ -7,8 +7,7 @@
 //!   or the tab empty rather than failing;
 //! - run anything in a test: the fake executor answers (AGENTS.md).
 //!
-//! See: docs/features/control-center.md, docs/install.md (the tools), docs/compositors.md (what
-//! `wm-set` and `shell-ctl` stand for).
+//! See: docs/features/control-center.md, docs/install.md (the tools), docs/compositors.md (the `wm-set` contract).
 
 use super::{BResult, BackendError, exec_error, unparsable};
 use crate::config::Check;
@@ -348,8 +347,6 @@ fn both<T>(a: BResult<Vec<T>>, b: BResult<Vec<T>>) -> Option<Vec<T>> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PokeAnswer {
     Done,
-    /// An older daemon that does not know the request.
-    Older,
     Unreachable(String),
 }
 
@@ -383,8 +380,6 @@ impl DaemonPoke for SocketPoke {
         let request = Request::FailedRefresh;
         match exchange_waiting(&self.socket, &request, request.reply_timeout()) {
             Ok(Reply::Done) => PokeAnswer::Done,
-            // A daemon from before the verb refuses it as an unknown request.
-            Ok(Reply::Error(e)) if e == "malformed request: unknown request \"failed-refresh\"" => PokeAnswer::Older,
             Ok(Reply::Error(e)) => PokeAnswer::Unreachable(clean_line(&e, 120)),
             Ok(_) => PokeAnswer::Unreachable("unexpected answer from the alpheus daemon".into()),
             Err(e) => PokeAnswer::Unreachable(match e.kind() {
@@ -694,15 +689,22 @@ mod tests {
         (SocketPoke::new(socket), h)
     }
 
+    /// A daemon that does not know the verb is an ordinary refusal: its text, no special answer.
+    #[test]
+    fn an_unknown_request_is_an_ordinary_error() {
+        let dir = crate::temp_path::TempPath::dir("poke-unknown");
+        let refusal = "malformed request: unknown request \"failed-refresh\"";
+        let (p, h) = serve(&dir, Reply::Error(refusal.into()));
+        assert_eq!(p.failed_refresh(), PokeAnswer::Unreachable(refusal.into()));
+        h.join().unwrap();
+    }
+
     #[test]
     fn the_poke_sends_failed_refresh_and_reads_the_answer() {
         let dir = crate::temp_path::TempPath::dir("poke-done");
         let (p, h) = serve(&dir, Reply::Done);
         assert_eq!(p.failed_refresh(), PokeAnswer::Done);
         assert_eq!(h.join().unwrap(), Request::FailedRefresh);
-        let (p, h) = serve(&dir, Reply::Error("malformed request: unknown request \"failed-refresh\"".into()));
-        assert_eq!(p.failed_refresh(), PokeAnswer::Older, "a daemon from before the verb");
-        h.join().unwrap();
         let (p, h) = serve(&dir, Reply::Error("request deadline passed".into()));
         assert_eq!(p.failed_refresh(), PokeAnswer::Unreachable("request deadline passed".into()));
         h.join().unwrap();

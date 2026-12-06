@@ -99,7 +99,7 @@ fn a_chip_takes_its_tint_and_the_band_the_selection() {
 }
 
 /// A glyph on a chip stays inside it: the search field's cursor (`▏`, the full line's height)
-/// no longer pokes out above or below the field at scale 1, nor at 2.
+/// does not poke out above or below the field at scale 1, nor at 2.
 #[test]
 fn a_full_height_glyph_on_a_chip_stays_inside_it() {
     let (mut p, r) = (fonts(), distinct());

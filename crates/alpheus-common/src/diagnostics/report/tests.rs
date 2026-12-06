@@ -266,7 +266,7 @@ fn tag_characters_survive_only_after_a_flag() {
 #[test]
 fn a_cut_that_fell_back_still_says_how_many_errors_there_were() {
     // Fixed parts of every length near the bound: the fallback never calls a read errors
-    // "unknown" when they were read (for lengths just over the bound it used to).
+    // "unknown" when they were read, including for lengths just over the bound.
     let mut base = inputs();
     base.errors = Some(vec![]);
     let mut units = Vec::new();

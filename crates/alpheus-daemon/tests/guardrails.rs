@@ -12,7 +12,10 @@
 
 #[path = "support/code.rs"]
 mod code;
-use code::{production_code, production_code_without_comments, raw_string_opens, without_comments};
+use code::{
+    assert_placeholders_reached, both_bodies, call_texts, function_body, popup_ops_row, production_code, production_code_without_comments,
+    without_comments,
+};
 
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream};
@@ -51,7 +54,7 @@ use std::time::{Duration, Instant};
 
 #[path = "support/files.rs"]
 mod files;
-use files::files_under;
+use files::{assert_listed, entry_names, files_under, listed, unmatched_entries};
 
 fn workspace(name: &str, output: &str, windows: u16, visible: bool) -> Workspace {
     Workspace { name: name.into(), reference: name.into(), output: output.into(), windows, urgent: false, visible, focused: visible }
@@ -300,7 +303,7 @@ fn the_mango_and_sway_backends_have_no_panicking_path() {
 /// path in `media/mod.rs`, `media/popup.rs` or `media/app.rs` may panic. Production code only.
 #[test]
 fn the_media_files_have_no_panicking_path() {
-    for file in ["media/mod.rs", "media/popup.rs", "media/app.rs"] {
+    for file in listed("media", &[], ["media/mod.rs", "media/popup.rs", "media/app.rs"]) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
         for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[..n]"] {
@@ -315,7 +318,18 @@ fn the_media_files_have_no_panicking_path() {
 /// notify/mod.rs, the pure model, logs nothing.
 #[test]
 fn the_notification_rules_log_nothing() {
-    for file in ["notify/mod.rs", "notify/text.rs"] {
+    for file in listed(
+        "notify",
+        &[
+            ("notify/app.rs", "the server's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it"),
+            (
+                "notify/bubbles_surface.rs",
+                "the bubbles' Wayland half: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
+            ),
+            ("notify/panel_app.rs", "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it"),
+        ],
+        ["notify/mod.rs", "notify/text.rs", "notify/battery_alert.rs", "notify/bubbles.rs", "notify/dnd.rs", "notify/panel.rs"],
+    ) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
         for log in ["log(", "log::write", "crate::log"] {
@@ -336,6 +350,12 @@ fn all_source_files() -> Vec<(PathBuf, String)> {
 /// (the moved-out `#[cfg(test)] mod tests;` bodies).
 fn source_files() -> Vec<(PathBuf, String)> {
     all_source_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+}
+
+/// Files that left the daemon for `alpheus-common/src`, labelled `alpheus-common/<name>`; an unreadable one fails.
+fn common_sources(names: &[&str]) -> Vec<(String, String)> {
+    let read = |n: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../alpheus-common/src").join(n));
+    names.iter().map(|n| (format!("alpheus-common/{n}"), read(n).unwrap_or_else(|e| panic!("{n}: {e}")))).collect()
 }
 
 /// Path of `p` relative to `src/` (e.g. `sources/hypr.rs`, or
@@ -759,10 +779,10 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
     );
 }
 
-/// `hover_fire` (wayland.rs) used to re-locate its bar
+/// `hover_fire` (wayland.rs) must not re-locate its bar
 /// by `s.name == anchor.output` — the same stale-name problem as above, reached from the tooltip's
 /// own deferred timer (up to ½ s after `hover_moved` armed it) instead of an output going away.
-/// Fixed by carrying the surface's identity from `hover_moved`, which knows the exact surface,
+/// It carries the surface's identity from `hover_moved`, which knows the exact surface,
 /// instead of trusting a name that could have changed meanwhile. No fake Wayland surface exists to
 /// rename a bar in a unit test, so this checks the one thing that would actually regress it: a
 /// `.name ==` lookup reappearing in `hover_fire`.
@@ -906,8 +926,8 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
 }
 
 /// An output removal (`popup_output_gone`) and the
-/// launcher opening (`launcher_open`) both close any open popup, but neither used to cancel
-/// `Hover` too — left alone, `Hover.over` keeps naming the same icon, and `Hover::moved` (keyed
+/// launcher opening (`launcher_open`) both close any open popup and must also cancel
+/// `Hover`: left alone, `Hover.over` keeps naming the same icon, and `Hover::moved` (keyed
 /// only on the item, never a surface) then wrongly sees "still on it" and never re-arms the
 /// tooltip timer again, even long after the bar came back or the launcher closed. No fake Wayland
 /// surface or output exists to exercise this directly in a unit test (the headless tests below
@@ -1000,10 +1020,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
 /// Not a behavioural test of the socket itself: this match has no wildcard,
 /// so it is an exhaustive-match tripwire — a new `Request` variant stops
 /// THIS FILE compiling until the match below (and the review that goes with
-/// it) is updated, before it could ever reach the socket unexamined (review
-/// Renamed from
-/// `the_socket_accepts_exactly_three_requests`, which claimed to test the
-/// socket's own behaviour when it only guards this match's exhaustiveness).
+/// it) is updated, before it could ever reach the socket unexamined.
 /// The notifications verbs are answered in `watch_connection` before
 /// the launcher's guard, and never reach `decide` in practice.
 #[test]
@@ -1077,252 +1094,6 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             .split(' ')
             .collect::<Vec<_>>()
     );
-}
-
-#[test]
-fn without_comments_drops_comments_and_keeps_code_and_lines() {
-    let text = "a(); // self.x(\n/// fn doc(\nb(\"//not\"); /* c { */ d('\"'); e('\\'');\n/* one\ntwo */f<'a>();\n";
-    assert_eq!(without_comments(text), "a(); \n\nb(\"//not\");  d('\"'); e('\\'');\n\nf<'a>();\n");
-}
-
-#[test]
-fn without_comments_keeps_a_raw_string_whole() {
-    // `r"…"`, `r#"…"#` and `br"…"`: a `//` or a `/*` inside one is text, its own quote does not end
-    // it, and a trailing backslash escapes nothing. An identifier ending in `r` is not one.
-    let text = "a(r\"//not a comment\");\nb(r#\"a \" and /* x */\"#);\nc(br\"\\\\\");\nlet bar = \"x\"; // gone\nd();\n";
-    assert_eq!(without_comments(text), "a(r\"//not a comment\");\nb(r#\"a \" and /* x */\"#);\nc(br\"\\\\\");\nlet bar = \"x\"; \nd();\n");
-}
-
-#[test]
-fn without_comments_reads_every_raw_string_shape() {
-    // Two hashes, with a lone `"#` inside the body: only `"##` ends it, so the `//` between them is text.
-    let two = "a(r##\"body \"# // not a comment\"##); // gone\n";
-    assert_eq!(without_comments(two), "a(r##\"body \"# // not a comment\"##); \n");
-    // Three hashes, and a `#` right after a zero-hash close: the trailing `#` is code, not a delimiter.
-    assert_eq!(without_comments("a(r###\"x\"###); // gone\n"), "a(r###\"x\"###); \n");
-    assert_eq!(without_comments("m!(r\"a\"#); // gone\n"), "m!(r\"a\"#); \n");
-    // Empty bodies of both shapes: the quote right after the opening delimiter does not end them early.
-    assert_eq!(without_comments("a(r\"\", r#\"\"#); // gone\n"), "a(r\"\", r#\"\"#); \n");
-    // A `#` inside the body of a zero-hash raw string.
-    assert_eq!(without_comments("a(r\"# /* x */\"); // gone\n"), "a(r\"# /* x */\"); \n");
-    // Multi-line: every line kept, nothing inside stripped, the comment after it still goes.
-    let lines = "a(r#\"one // two\n/* three */\nfour\"#); // gone\nb();\n";
-    assert_eq!(without_comments(lines), "a(r#\"one // two\n/* three */\nfour\"#); \nb();\n");
-    // The byte form with hashes, a brace inside, whole.
-    assert_eq!(without_comments("a(br#\"{\"k\": 1}\"#); // gone\n"), "a(br#\"{\"k\": 1}\"#); \n");
-}
-
-/// A raw string that never closes (a half-written file, a bad paste) must not panic and must not
-/// read past the end of the text: it is copied as it stands.
-#[test]
-fn without_comments_survives_an_unterminated_raw_string() {
-    assert_eq!(without_comments("a(r\""), "a(r\"");
-    assert_eq!(without_comments("a(r#\""), "a(r#\"");
-    assert_eq!(without_comments("a(r##\"x\"#"), "a(r##\"x\"#");
-    assert_eq!(without_comments("a(r\"x // y\n"), "a(r\"x // y\n");
-}
-
-#[test]
-fn raw_string_opens_only_on_a_real_opening_delimiter() {
-    let opens = |text: &str, i: usize| {
-        let chars: Vec<char> = text.chars().collect();
-        assert_eq!(chars[i], 'r', "{text}: index {i} is not the r");
-        raw_string_opens(&chars, i)
-    };
-    assert!(opens("r\"x\"", 0), "the first character of the file");
-    assert!(opens("(r\"x\")", 1));
-    assert!(opens("(r#\"x\"#)", 1));
-    assert!(opens("(r###\"x\"###)", 1));
-    assert!(opens("(br\"x\")", 2), "the byte form");
-    assert!(opens("(cr\"x\")", 2), "the C form (Rust 1.77, and this workspace is newer)");
-    assert!(opens("[cr#\"x\"#]", 2));
-    assert!(!opens("for r in v {}", 4), "a binding named r");
-    assert!(!opens("let r = \"x\";", 4));
-    assert!(!opens("foo(bar\"x\")", 6), "an identifier ending in r, quote right after");
-    assert!(!opens("foo_br\"x\"", 5), "br at the end of a name is not the byte form");
-    assert!(!opens("let r#type = 1;", 4), "a raw identifier");
-    assert!(!opens("fn f<'r>(x: &'r str) {}", 6), "a lifetime");
-    assert!(!opens("char::from('r')", 12), "a char literal");
-    assert!(!opens("r", 0), "an r at the very end of the file");
-    assert!(!opens("r#", 0), "hashes with no quote");
-}
-
-/// The composition's own pins. `production_code` is tested alone above; with the comments stripped
-/// first, a comment between the marker and its item, or one holding the `;` of a brace-less item,
-/// decides nothing. Read the other way round, each of these strips real production code.
-#[test]
-fn a_comment_between_the_cfg_test_marker_and_its_item_keeps_the_production_code() {
-    let doc = "#[cfg(test)]\n/// a { in the doc of the test mod\nmod tests {\n    fn t() {}\n}\nfn real() {}\n";
-    let code = production_code_without_comments(doc);
-    assert!(code.contains("fn real()") && !code.contains("fn t()"), "{code}");
-    let semi = "#[cfg(test)] /* a ; in a comment */ mod tests {\n    fn t() {}\n}\nfn real() {}\n";
-    let code = production_code_without_comments(semi);
-    assert!(code.contains("fn real()") && !code.contains("fn t()"), "the test item does not leak: {code}");
-    let brace_less = "#[cfg(test)]\n// a { in a comment\npub mod fake;\nfn real_code() {}\n";
-    let code = production_code_without_comments(brace_less);
-    assert!(code.contains("fn real_code()") && !code.contains("mod fake"), "a brace-less item ends at its `;`: {code}");
-}
-
-/// A raw string inside a test item is now parsed before the item is stripped (the comments go
-/// first), so its quotes must not reach the production code that follows it in the same file.
-#[test]
-fn a_raw_string_in_a_test_item_leaves_the_production_code_after_it_alone() {
-    let text = "#[cfg(test)]\nmod tests {\n    const T: &str = r#\"a \" quote\"#;\n}\n\
-                fn real() { self.x(); } // self.from_a_comment()\n";
-    let code = production_code_without_comments(text);
-    assert!(code.contains("self.x()"), "{code}");
-    assert!(!code.contains("from_a_comment"), "the comment after the test item's raw string still goes: {code}");
-}
-
-/// A brace inside a string of a test item is the string's, not the code's: the item ends at its own
-/// closing brace, and the production code after it stays. Two real files hold an unbalanced one —
-/// `compositor/sway.rs`'s test region counts 140 `{` against 139 `}`, and `compositor/mod.rs`'s is
-/// the same — so the old counting never closed their test module and read to the end of the file.
-/// Harmless there, because that module is each file's last item; it would have hidden anything
-/// written after it.
-#[test]
-fn a_brace_in_a_string_of_a_test_item_leaves_the_production_code_alone() {
-    for literal in ["r#\"{\"#", "\"{\"", "'{'", "\"}\"", "r##\"a \"# {\"##", "['\\'','{']"] {
-        let text = format!("#[cfg(test)]\nmod tests {{\n    let j = {literal};\n}}\nfn real() {{}}\n");
-        let code = production_code_without_comments(&text);
-        assert!(code.contains("fn real()"), "{literal}: the production code after the test item: {code}");
-        assert!(!code.contains("let j"), "{literal}: the test item goes: {code}");
-    }
-}
-
-/// The marker itself, written inside a string or a comment, is not the code's either: nothing is
-/// stripped for it. A comment that spells the test-configuration attribute out is the real case —
-/// one in `deadline.rs` hid the rest of that file from every word list until this was fixed.
-#[test]
-fn a_cfg_test_marker_inside_a_literal_or_a_comment_strips_nothing() {
-    let in_string = "const M: &str = \"#[cfg(test)]\";\nfn real() {}\n";
-    assert!(production_code(in_string).contains("fn real()"), "a marker inside a string literal");
-    let in_comment = "/// The attribute #[cfg(test)] would gate it.\nfn real() {}\n";
-    assert!(production_code(in_comment).contains("fn real()"), "a marker inside a comment");
-    let both = "#[cfg(test)]\nmod tests {\n    const M: &str = \"#[cfg(test)]\";\n}\nfn real() {}\n";
-    let code = production_code(both);
-    assert!(code.contains("fn real()") && !code.contains("const M"), "the real marker still strips its item: {code}");
-}
-
-/// A `{` inside a string does not open the block of a brace-less test item: the item ends at its own
-/// semicolon, and the real items after it stay.
-#[test]
-fn a_semicolon_inside_a_string_does_not_end_a_brace_less_test_item() {
-    let text = "#[cfg(test)]\nconst S: &str = \"a { b\";\nfn real() {}\n";
-    let code = production_code(text);
-    assert!(code.contains("fn real()"), "{code}");
-    assert!(!code.contains("const S"), "the brace-less test item goes: {code}");
-}
-
-/// An attribute on a field strips the field, not the item that follows the list.
-#[test]
-fn a_cfg_test_field_strips_only_the_field() {
-    let text = "struct S {\n    a: u8,\n    #[cfg(test)]\n    built: HashMap<u8, u8>,\n    b: u8,\n}\nimpl S {\n    fn kept() {}\n}\n\
-                fn lit() -> S {\n    S {\n        a: 1,\n        #[cfg(test)]\n        built: 0\n    }\n}\n\
-                #[cfg(test)]\nfn gone<A, B>(x: (u8, u8)) -> u8 {\n    0\n}\nfn kept_too() {}\n";
-    let code = production_code(text);
-    for kept in ["a: u8,", "b: u8,", "fn kept()", "a: 1,", "fn kept_too()"] {
-        assert!(code.contains(kept), "{kept} is production code: {code}");
-    }
-    for gone in ["built", "fn gone"] {
-        assert!(!code.contains(gone), "{gone} is test code: {code}");
-    }
-}
-
-#[test]
-fn production_code_without_comments_drops_the_tests_and_the_comments_and_keeps_the_calls() {
-    let text = "fn open() {\n    // self.from_a_comment() and a stray } brace\n    self.show();\n}\n\
-                #[cfg(test)]\nmod tests {\n    fn t() {\n        self.from_a_test();\n    }\n}\n";
-    let code = production_code_without_comments(text);
-    assert!(code.contains("self.show()"), "the code stays: {code}");
-    assert!(!code.contains("self.from_a_comment()"), "the comment goes: {code}");
-    assert!(!code.contains("self.from_a_test()"), "the test item goes: {code}");
-    // The comment's brace does not end `open`'s body either: the scans read the code's own braces.
-    assert_eq!(function_body(&code, "fn open("), "{\n    \n    self.show();\n}");
-}
-
-/// The brace-matched body of the first function in `text` whose signature
-/// starts with `signature` (e.g. `"fn new_capability("`): same brace-counting
-/// approach as `production_code`, reused here to pull out one function's own
-/// text instead of stripping every test item. `text` must be comment-free
-/// (`production_code_without_comments`): a `fn ` or a brace in a comment would otherwise move both
-/// boundaries. `both_bodies` is the exception, and says why.
-fn function_body<'a>(text: &'a str, signature: &str) -> &'a str {
-    let at = text.find(signature).unwrap_or_else(|| panic!("{signature} not found"));
-    let open = text[at..].find('{').map(|o| at + o).expect("a function has a body");
-    let mut depth = 0u32;
-    for (j, c) in text[open..].char_indices() {
-        match c {
-            '{' => depth += 1,
-            '}' => {
-                depth -= 1;
-                if depth == 0 {
-                    return &text[open..open + j + 1];
-                }
-            }
-            _ => {}
-        }
-    }
-    panic!("{signature}: body never closes");
-}
-
-/// One function's body in both views: the code's own (comments gone, so the braces that bound it
-/// are the code's) and the one `production_code` leaves, comments and all. A word list asserted on
-/// both is caught either way — by a token written in a comment, and by a comment's brace that would
-/// otherwise end the body early and hide the line that follows from the scan.
-fn both_bodies(text: &str, signature: &str) -> [String; 2] {
-    [
-        function_body(&production_code_without_comments(text), signature).to_string(),
-        function_body(&production_code(text), signature).to_string(),
-    ]
-}
-/// A `*_app.rs`'s row of `popup::POPUPS`: its `OPS` const, up to its closing `};`. Comment-free
-/// text too: a commented-out row would be found first.
-fn popup_ops_row(text: &str) -> &str {
-    let at = text.find("pub(crate) const OPS: PopupOps = PopupOps {").expect("a popup row");
-    let end = text[at..].find("\n};").expect("a row ends");
-    &text[at..at + end]
-}
-
-#[test]
-fn function_body_extracts_the_brace_matched_body() {
-    let text = "fn a() { 1 }\nfn b() {\n    if true { 2 } else { 3 }\n}\n";
-    assert_eq!(function_body(text, "fn a("), "{ 1 }");
-    assert_eq!(function_body(text, "fn b("), "{\n    if true { 2 } else { 3 }\n}");
-}
-
-#[test]
-fn production_code_strips_each_item_following_cfg_test() {
-    let text = "fn x() {}\n#[cfg(test)]\nfn helper() { eprintln!(\"x\"); }\nfn y() {}\n#[cfg(test)]\nmod tests {\n    fn z() { eprintln!(\"ok\"); }\n}\n";
-    assert_eq!(production_code(text), "fn x() {}\n\nfn y() {}\n\n", "two markers, not just the first or the last");
-}
-
-/// A brace-less item (`sources/dbus/mod.rs`'s `#[cfg(test)] pub mod fake;`,
-/// pointing at a separate file) ends at its `;`: `find('{')` must not run
-/// past it into some later, unrelated item's brace, which would wrongly
-/// strip every real item in between along with it.
-#[test]
-fn production_code_ends_a_brace_less_item_at_its_semicolon() {
-    let text = "#[cfg(test)]\npub mod fake;\nfn real_code() {}\nfn also_real() {}\n";
-    assert_eq!(
-        production_code(text),
-        "\nfn real_code() {}\nfn also_real() {}\n",
-        "only the `mod fake;` stripped, not the real items after it"
-    );
-}
-
-#[test]
-fn a_brace_in_a_comment_of_a_test_item_leaves_the_production_code_alone() {
-    let text = "fn a() {}\n#[cfg(test)]\nmod tests {\n    // an unmatched { in a comment\n}\nfn b() {}\n";
-    let code = production_code_without_comments(text);
-    assert!(code.contains("fn a()") && code.contains("fn b()"), "both production items stay: {code}");
-    assert!(!code.contains("mod tests"), "the test item goes: {code}");
-    // And the same of `production_code` alone, the view the word lists are given: it reads the
-    // comments, but it no longer counts their braces, so the test item still ends where its own
-    // brace closes.
-    let with_comments = production_code(text);
-    assert!(with_comments.contains("fn a()") && with_comments.contains("fn b()"), "both production items stay: {with_comments}");
-    assert!(!with_comments.contains("mod tests"), "the test item goes: {with_comments}");
 }
 
 /// `Executor::run` blocks (up to 2 s): it must never be reachable from the
@@ -1745,8 +1516,8 @@ fn the_bluetooth_connection_serves_only_the_agent() {
     assert!(screen.find("ACCESS_DENIED") < screen.find("UNKNOWN_METHOD"), "the sender is checked first");
 }
 
-/// The tray's D-Bus: dbus-crossroads
-/// in the watcher only; one place builds a call, from the typed allowlist;
+/// The tray's D-Bus: dbus-crossroads is gone from the tree (`boundaries.rs` keeps it out), so its
+/// `uses_crate` check below holds vacuously and stays as a frozen record; one place builds a call, from the typed allowlist;
 /// no libdbus session lookup (it could autolaunch `dbus-launch`); no
 /// blocking call nor `RefArg` decoding; the only names ever requested are the
 /// watcher's (DO_NOT_QUEUE) and the notification server's (flags 0: queued), never replacing an
@@ -1943,7 +1714,8 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/keys.rs",
     "quick/follow.rs",
     "quick/draw.rs",
-    "quick/state.rs",
+    "alpheus-common/toggle_state.rs",
+    "alpheus-common/dnd_file.rs",
     "quick/wifi.rs",
     "quick/secret.rs",
     "quick/bt.rs",
@@ -1991,47 +1763,42 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "launcher/tools/config.rs",
     "launcher/tools/catalog.rs",
     "launcher/tools/nav.rs",
+    "launcher/tools/mod.rs",
+    "launcher/tools/diag.rs",
+    "launcher/tools/join.rs",
+    "launcher/tools/panel.rs",
+    "launcher/tools/binds/",
+    "quick/more.rs",
+    "notes/mod.rs",
+    "privacy/app.rs",
+    "notify/panel_app.rs",
 ];
 
-/// Whether the list entry `entry` names the file `name`: a folder entry (ending in `/`) names every
-/// file under it, any other entry names one file exactly.
-fn entry_names(entry: &str, name: &str) -> bool {
-    if entry.ends_with('/') { name.starts_with(entry) } else { name == entry }
-}
-
-/// The entries of `list` that do not name what they should among the source files `names`: a file
-/// entry must match exactly one of them, a folder entry (ending in `/`) at least one. A list that
-/// is checked by matching its entries against the files would otherwise skip a misspelt entry in
-/// silence, and the file it was meant for would stop being checked.
-fn unmatched_entries<'a>(list: &[&'a str], names: &[String]) -> Vec<&'a str> {
-    list.iter()
-        .copied()
-        .filter(|entry| {
-            let hits = names.iter().filter(|name| entry_names(entry, name)).count();
-            if entry.ends_with('/') { hits == 0 } else { hits != 1 }
-        })
-        .collect()
-}
-
-#[test]
-fn unmatched_entries_names_a_misspelt_entry() {
-    let names: Vec<String> = ["timer/mod.rs", "timer/app.rs", "media.rs"].map(String::from).to_vec();
-    assert!(unmatched_entries(&["timer/", "media.rs", "timer/mod.rs"], &names).is_empty());
-    assert_eq!(unmatched_entries(&["media.rs", "midea.rs"], &names), ["midea.rs"], "a misspelt file");
-    assert_eq!(unmatched_entries(&["timer/mod.rs", "timer/ap.rs"], &names), ["timer/ap.rs"], "a misspelt file in a folder");
-    assert_eq!(unmatched_entries(&["timers/"], &names), ["timers/"], "a folder with no file");
-    let twice: Vec<String> = ["media.rs", "media.rs"].map(String::from).to_vec();
-    assert_eq!(unmatched_entries(&["media.rs"], &twice), ["media.rs"], "a file entry matching two files");
-}
+/// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or
+/// runs a command, and says which.
+const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
+    ("quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
+    ("timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
+    ("notes/app.rs", "runs the copy program through the executor (copy_call)"),
+    ("shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
+    ("shield/run.rs", "the shield's worker thread and its executor calls"),
+    ("power/app.rs", "runs the session command of a power entry (spawn_session)"),
+    ("resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
+    ("launcher/tools/app.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
+    ("launcher/tools/read.rs", "reads a tool's output on its own thread (spawn_job)"),
+];
 
 #[test]
 fn the_tray_spawns_no_thread() {
-    let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).collect();
+    let common = common_sources(&["toggle_state.rs", "dnd_file.rs"]);
+    let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
+    for folder in ["quick", "notify", "osd", "timer", "notes", "shield", "power", "privacy", "resources", "launcher/tools"] {
+        assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
+    }
     let mut checked = 0;
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
+    for (name, t) in source_files().into_iter().map(|(p, t)| (relative_path(&p), t)).chain(common) {
         if !NO_THREAD_NOR_COMMAND.iter().any(|f| entry_names(f, &name)) {
             continue;
         }
@@ -2184,11 +1951,11 @@ fn every_launcher_activation_stays_on_the_allowlist() {
     let line = "Captures · Zone; echo $(id) > ~/x";
     let outils = SourceConfig {
         name: "Outils".into(),
-        list: vec!["tools-menu".into(), "--list".into()],
-        run: vec!["tools-menu".into(), "--run".into(), "{line}".into()],
+        list: vec!["my-menu".into(), "--list".into()],
+        run: vec!["my-menu".into(), "--run".into(), "{line}".into()],
     };
     let entries = Entries { sources: vec![outils], items: vec![SourceEntry::new(0, line)] };
-    let entry_call = format!("tools-menu --run {line}");
+    let entry_call = format!("my-menu --run {line}");
     // Every program the fixture may start, as executable stubs on a $PATH of
     // its own (never run: the executor is fake). `_bin_guard` removes the
     // directory when this function returns, even if an assertion below
@@ -2196,7 +1963,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
     let bin = std::env::temp_dir().join(format!("alpheus-guardrails-{}-bin", std::process::id()));
     std::fs::create_dir_all(&bin).unwrap();
     let _bin_guard = RemoveOnDrop(bin.clone());
-    for p in ["firefox", "foot", "nautilus", "htop", "nvim", "sh", "tools-menu", "xdg-open"] {
+    for p in ["firefox", "foot", "nautilus", "htop", "nvim", "sh", "my-menu", "xdg-open"] {
         use std::os::unix::fs::PermissionsExt;
         std::fs::write(bin.join(p), "#!/bin/sh\n").unwrap();
         std::fs::set_permissions(bin.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -2385,7 +2152,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
         let scoped: Vec<String> = SYSTEMD_RUN.iter().map(|s| s.to_string()).collect();
         let argv = calls.first().expect("the entry ran nothing");
         let argv = if spawner == Spawner::SystemdScope { argv.strip_prefix(&scoped[..]).expect("not in its scope") } else { &argv[..] };
-        assert_eq!(argv, ["tools-menu", "--run", line], "{spawner:?}: the line is one argv element, as is");
+        assert_eq!(argv, ["my-menu", "--run", line], "{spawner:?}: the line is one argv element, as is");
         assert!(!argv.iter().any(|a| a == "sh" || a == "-c"), "never through a shell: {argv:?}");
     }
     // The calculator: Enter and Ctrl+Enter on its row, in its own mode and in All,
@@ -2651,24 +2418,30 @@ fn the_notification_server_has_no_panicking_path() {
     let files = source_files();
     let text =
         |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{name}"));
-    for name in [
-        "notify/mod.rs",
-        "notify/text.rs",
-        "session_bus/notifications.rs",
-        "notify/app.rs",
-        "notify/dnd.rs",
-        "notify/bubbles.rs",
-        "notify/bubbles_surface.rs",
-        "notify/panel.rs",
-        "notify/panel_app.rs",
-        "state_file.rs",
-        "session_bus/codec.rs",
-        "session_bus/codec/menu.rs",
-        "session_bus/codec/signal.rs",
-    ] {
+    for name in listed(
+        "notify",
+        &[],
+        [
+            "notify/mod.rs",
+            "notify/text.rs",
+            "session_bus/notifications.rs",
+            "notify/app.rs",
+            "notify/dnd.rs",
+            "notify/bubbles.rs",
+            "notify/bubbles_surface.rs",
+            "notify/panel.rs",
+            "notify/panel_app.rs",
+            "notify/battery_alert.rs",
+            "state_file.rs",
+            "session_bus/codec.rs",
+            "session_bus/codec/menu.rs",
+            "session_bus/codec/signal.rs",
+        ],
+    ) {
         let t = text(name);
         assert!(!panics(&production_code(&t)), "a panicking call in {name}'s production code");
     }
+    assert!(!common_sources(&["dnd_file.rs"]).iter().any(|(_, t)| panics(&production_code(t))), "a panic in dnd_file.rs");
     let bus = text("session_bus/bus.rs");
     let start = bus.find("pub fn notify_reply").expect("the notification builders in bus.rs");
     let end = bus.find("pub fn session_address").expect("the builders end before session_address");
@@ -2684,6 +2457,7 @@ const OSD_FILES: &[&str] = &["osd/mod.rs", "osd/surface.rs", "backlight.rs"];
 /// `unsafe`), and, through `NO_THREAD_NOR_COMMAND`, run no command. Production code only.
 #[test]
 fn the_osd_only_reads() {
+    assert_listed(OSD_FILES, "osd", &[]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).collect();
     let unmatched = unmatched_entries(OSD_FILES, &names);
     assert!(unmatched.is_empty(), "OSD_FILES names no existing file: {unmatched:?}");
@@ -2785,14 +2559,16 @@ fn osd_unfixed_log(code: &str) -> Option<String> {
 #[test]
 fn the_osd_logs_are_fixed_words() {
     let files = source_files();
-    let mut seen = 0;
+    let (mut seen, mut all) = (0, String::new());
     for &name in OSD_FILES {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let code = production_code_without_comments(t);
         assert_eq!(osd_unfixed_log(&code), None, "a log call in {name} names more than fixed words");
         seen += code.matches("log(").count();
+        all += &code;
     }
     assert!(seen >= 8, "the OSD's log calls were found: {seen}");
+    assert_placeholders_reached(&OSD_LOG_PLACEHOLDERS, &all, &["log("]);
     let surface =
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "osd/surface.rs").expect("surface.rs").1);
     // `what` comes from `describe` alone, and travels by `osd_sync(&what)` to the surface's line.
@@ -2858,7 +2634,7 @@ fn the_osd_log_guardrail_bites() {
 #[test]
 fn the_resources_popup_has_no_panicking_path() {
     let files = source_files();
-    for name in ["resources/mod.rs", "resources/app.rs"] {
+    for name in listed("resources", &[], ["resources/mod.rs", "resources/app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -2872,24 +2648,29 @@ fn the_resources_popup_has_no_panicking_path() {
 /// command run. Production code only.
 #[test]
 fn the_quick_model_and_its_state_reader_only_read() {
+    let wiring = "the wiring half: it runs the panel's commands, the model is what only reads";
+    let secret =
+        "its one `unsafe` is the password buffer's volatile wipe, pinned to one by the_wifi_password_goes_to_stdin_only_and_is_wiped_after";
+    assert_listed(QUICK_MODEL_FILES, "quick", &[("quick/app.rs", wiring), ("quick/bt_app.rs", wiring), ("quick/secret.rs", secret)]);
     const QUICK_MODEL_FILES: &[&str] = &[
         "quick/mod.rs",
         "quick/rows.rs",
         "quick/keys.rs",
         "quick/follow.rs",
         "quick/draw.rs",
-        "quick/state.rs",
+        "alpheus-common/toggle_state.rs",
         "quick/wifi.rs",
         "quick/bt.rs",
         "quick/vpn.rs",
         "quick/dnd.rs",
         "quick/shield.rs",
+        "quick/more.rs",
     ];
-    let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).collect();
+    let common = common_sources(&["toggle_state.rs"]);
+    let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(QUICK_MODEL_FILES, &names);
     assert!(unmatched.is_empty(), "QUICK_MODEL_FILES names no existing file: {unmatched:?}");
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
+    for (name, t) in source_files().into_iter().map(|(p, t)| (relative_path(&p), t)).chain(common) {
         if !QUICK_MODEL_FILES.contains(&name.as_str()) {
             continue;
         }
@@ -3312,29 +3093,35 @@ fn every_quick_command_stays_on_the_allowlist() {
 #[test]
 fn the_quick_panel_has_no_panicking_path() {
     let files = source_files();
-    for name in [
-        "quick/mod.rs",
-        "quick/rows.rs",
-        "quick/keys.rs",
-        "quick/follow.rs",
-        "quick/draw.rs",
-        "quick/state.rs",
-        "quick/app.rs",
-        "quick/wifi.rs",
-        "quick/secret.rs",
-        "quick/bt.rs",
-        "quick/vpn.rs",
-        "quick/dnd.rs",
-        "quick/shield.rs",
-        "session.rs",
-        "quick/bt_app.rs",
-    ] {
+    for name in listed(
+        "quick",
+        &[],
+        [
+            "quick/mod.rs",
+            "quick/rows.rs",
+            "quick/keys.rs",
+            "quick/follow.rs",
+            "quick/draw.rs",
+            "quick/app.rs",
+            "quick/wifi.rs",
+            "quick/secret.rs",
+            "quick/bt.rs",
+            "quick/vpn.rs",
+            "quick/dnd.rs",
+            "quick/shield.rs",
+            "quick/more.rs",
+            "session.rs",
+            "quick/bt_app.rs",
+        ],
+    ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
+    let t = common_sources(&["toggle_state.rs"]).remove(0).1;
+    assert!([".expect(", ".unwrap()", "panic!("].iter().all(|p| !production_code(&t).contains(p)), "a panic in toggle_state.rs");
 }
 
 /// The acting connection goes with the panel and is
@@ -3807,7 +3594,7 @@ fn a_power_entry_naming_sleep_or_dpms_makes_bar_toml_invalid() {
 #[test]
 fn the_power_menu_has_no_panicking_path() {
     let files = source_files();
-    for name in ["power/mod.rs", "power/app.rs"] {
+    for name in listed("power", &[], ["power/mod.rs", "power/app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -4050,7 +3837,7 @@ fn the_shutdown_scan_is_not_fooled() {
 #[test]
 fn the_timer_has_no_panicking_path() {
     let files = source_files();
-    for name in ["timer/mod.rs", "timer/app.rs", "timer/popup.rs", "timer/shutdown.rs", "timer/lockscreen.rs"] {
+    for name in listed("timer", &[], ["timer/mod.rs", "timer/app.rs", "timer/popup.rs", "timer/shutdown.rs", "timer/lockscreen.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -4110,7 +3897,11 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
 #[test]
 fn the_calculator_has_no_panicking_path() {
     let files = source_files();
-    for name in ["launcher/calc.rs", "launcher/calc/units.rs", "hooks/mod.rs", "hooks/app.rs"] {
+    let list = ["launcher/calc.rs", "launcher/calc/units.rs", "hooks/mod.rs", "hooks/app.rs"];
+    for folder in ["launcher/calc", "hooks"] {
+        assert_listed(&list, folder, &[]);
+    }
+    for name in list {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -4124,7 +3915,9 @@ fn the_calculator_has_no_panicking_path() {
 #[test]
 fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
     let files = source_files();
-    for name in ["launcher/prefix.rs", "launcher/emoji.rs"] {
+    let list = ["launcher/prefix.rs", "launcher/emoji.rs", "launcher/emoji/table.rs"];
+    assert_listed(&list, "launcher/emoji", &[]);
+    for name in list {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -4138,7 +3931,8 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
 
 /// Quick notes: the pad's pure files run on each key and must never panic, slice a string by range
 /// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
-const NOTES_PURE: [&str; 6] = ["notes/text.rs", "notes/lines.rs", "notes/keys.rs", "notes/model.rs", "notes/view.rs", "notes/store.rs"];
+const NOTES_PURE: [&str; 7] =
+    ["notes/text.rs", "notes/lines.rs", "notes/keys.rs", "notes/model.rs", "notes/view.rs", "notes/store.rs", "notes/mod.rs"];
 
 /// What in `line` indexes by `[...]` in a way that can panic: a `..` between a `[` and its matching
 /// `]` (a range slice, `s[a..b]`, `s[a..=b]`), or a bare index (`x[i]`: a `[` right after an
@@ -4183,6 +3977,8 @@ fn the_index_ban_sees_ranges_and_bare_indexes() {
 
 #[test]
 fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
+    let glue = "the pad's glue: it logs fixed words and spawns the copy command, the_notes_glue_has_no_panicking_path reads it";
+    assert_listed(&NOTES_PURE, "notes", &[("notes/app.rs", glue), ("notes/paste.rs", glue), ("notes/surface.rs", glue)]);
     let files = source_files();
     for name in NOTES_PURE {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -4207,7 +4003,8 @@ fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
-const TOOLS_PURE: &[&str] = &[
+const TOOLS_PURE: [&str; 10] = [
+    "launcher/tools/mod.rs",
     "launcher/tools/config.rs",
     "launcher/tools/catalog.rs",
     "launcher/tools/nav.rs",
@@ -4221,6 +4018,13 @@ const TOOLS_PURE: &[&str] = &[
 
 #[test]
 fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
+    let logs = "it logs fixed words, the_tools_logs_are_fixed_words reads it";
+    let join = "glue on App (clock, launcher calls); the_tools_logs_are_fixed_words reads it";
+    assert_listed(
+        &TOOLS_PURE,
+        "launcher/tools",
+        &[("launcher/tools/read.rs", logs), ("launcher/tools/app.rs", logs), ("launcher/tools/join.rs", join)],
+    );
     let files = source_files();
     for name in TOOLS_PURE.iter().copied() {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -4236,8 +4040,8 @@ fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     }
 }
 
-/// The module tooltips (`tooltips.rs`) tell what the bar already draws, nothing more (decision 7,
-/// extended): no field holding a network's name, a sink or source label, the sink list, the window
+/// The module tooltips (`tooltips.rs`) tell what the bar already draws, nothing more
+/// (docs/decisions.md, "A tooltip spells out only what the bar draws"): no field holding a network's name, a sink or source label, the sink list, the window
 /// list, a notification's sender, app name or summary, a device label or a window's app id is read
 /// there. Like every pure file, it logs nothing and has no panicking path. A peripheral's `name`
 /// cannot be told from the other `name`s by a word search: the unit test
@@ -4281,6 +4085,14 @@ const WALLPAPER_PURE: &[&str] = &["wallpaper.rs", "wallpaper/decode.rs", "wallpa
 #[test]
 fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
     let files = source_files();
+    assert_listed(
+        WALLPAPER_PURE,
+        "wallpaper",
+        &[
+            ("wallpaper/surface.rs", "the Wayland half: the shm pool and the layer surfaces"),
+            ("wallpaper/app.rs", "the glue, read by `the_wallpaper_hooks_are_guarded`"),
+        ],
+    );
     for name in WALLPAPER_PURE.iter().copied() {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
@@ -4381,10 +4193,15 @@ fn the_join_hooks_are_filled_in() {
 /// The clipboard history's pure files (and `control.rs`, which never logs either) run on each copy and must never panic (a boundary panic's
 /// message embeds the text), slice a string by range nor log (a copy is private). Production code
 /// only; Tasks 2 and 3 append theirs.
-const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &["clipboard/history.rs", "clipboard/offer.rs", "clipboard/control.rs"];
+const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &["clipboard/history.rs", "clipboard/offer.rs", "clipboard/control.rs", "clipboard/mod.rs"];
 
 #[test]
 fn clipboard_no_panic_no_log_files_have_no_panicking_path_and_log_nothing() {
+    assert_listed(
+        CLIPBOARD_NO_PANIC_NO_LOG,
+        "clipboard",
+        &[("clipboard/app.rs", "it logs fixed words, clipboard_app_never_panics_and_logs_fixed_words reads it")],
+    );
     let files = source_files();
     for name in CLIPBOARD_NO_PANIC_NO_LOG.iter().copied() {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -4469,6 +4286,7 @@ fn clipboard_app_never_panics_and_logs_fixed_words() {
     // as a log call, and a trailing comment is no longer part of the call.
     let code = production_code_without_comments(t);
     assert_eq!(clipboard_unfixed_log(&code), None, "a log call in {name} names more than fixed words");
+    assert_placeholders_reached(&CLIPBOARD_FIXED_LOG_PLACEHOLDERS, &code, &["log("]);
 }
 
 #[test]
@@ -5131,7 +4949,11 @@ fn log_calls_take_the_whole_statement() {
 #[test]
 fn the_notes_glue_never_logs_the_text() {
     let files = source_files();
-    for name in ["notes/surface.rs", "notes/app.rs", "notes/paste.rs"] {
+    for name in listed(
+        "notes",
+        &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
+        ["notes/surface.rs", "notes/app.rs", "notes/paste.rs"],
+    ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let prod = production_code_without_comments(t);
         for call in log_calls(&prod) {
@@ -5242,9 +5064,24 @@ fn captures_file(name: &str) -> String {
 /// (the notice carries the file's name, the log never does).
 #[test]
 fn the_capture_logs_fixed_words_only() {
-    for name in
-        ["captures/app.rs", "captures/deliver.rs", "captures/mod.rs", "captures/paths.rs", "captures/tools.rs", "captures/record.rs"]
-    {
+    for name in listed(
+        "captures",
+        &[],
+        [
+            "captures/app.rs",
+            "captures/deliver.rs",
+            "captures/mod.rs",
+            "captures/paths.rs",
+            "captures/tools.rs",
+            "captures/record.rs",
+            "captures/encode.rs",
+            "captures/pick.rs",
+            "captures/pick_app.rs",
+            "captures/screencopy.rs",
+            "captures/select.rs",
+            "captures/select_app.rs",
+        ],
+    ) {
         let t = captures_file(name);
         let code = production_code_without_comments(&t);
         assert_eq!(selector_unfixed_log(&code), None, "{name}");
@@ -5256,16 +5093,22 @@ fn the_capture_logs_fixed_words_only() {
     assert!(app.matches("log(").count() >= 10, "the log calls were found");
     // The worker, the protocol, the encoder and the pure files never log at all: the glue says one
     // word per ending, and a frame or a buffer never reaches a log line.
-    for name in [
-        "captures/deliver.rs",
-        "captures/mod.rs",
-        "captures/paths.rs",
-        "captures/screencopy.rs",
-        "captures/encode.rs",
-        "captures/pick.rs",
-        "captures/tools.rs",
-        "captures/record.rs",
-    ] {
+    let logs = "it logs fixed words, the_capture_logs_fixed_words_only reads it";
+    for name in listed(
+        "captures",
+        &[("captures/app.rs", logs), ("captures/pick_app.rs", logs), ("captures/select_app.rs", logs)],
+        [
+            "captures/deliver.rs",
+            "captures/mod.rs",
+            "captures/paths.rs",
+            "captures/screencopy.rs",
+            "captures/encode.rs",
+            "captures/pick.rs",
+            "captures/tools.rs",
+            "captures/record.rs",
+            "captures/select.rs",
+        ],
+    ) {
         let code = production_code_without_comments(&captures_file(name));
         for p in ["log(", "log::", "eprintln!", "println!", "eprint!", "dbg!("] {
             assert!(!code.contains(p), "{p} in {name}");
@@ -5276,7 +5119,25 @@ fn the_capture_logs_fixed_words_only() {
 /// The flow and the paths are pure: no clock, no environment, no file, no thread.
 #[test]
 fn the_capture_flow_and_paths_are_pure() {
-    for name in ["captures/mod.rs", "captures/paths.rs"] {
+    for name in listed(
+        "captures",
+        &[
+            ("captures/app.rs", "the glue: it owns the clock, the environment and the worker thread"),
+            ("captures/deliver.rs", "the worker's delivery: it saves the file"),
+            ("captures/record.rs", "the recorder: it reads the file the recording leaves"),
+            ("captures/tools.rs", "the external tools: they are judged by the files they leave"),
+        ],
+        [
+            "captures/mod.rs",
+            "captures/paths.rs",
+            "captures/encode.rs",
+            "captures/pick.rs",
+            "captures/pick_app.rs",
+            "captures/screencopy.rs",
+            "captures/select.rs",
+            "captures/select_app.rs",
+        ],
+    ) {
         let code = production_code_without_comments(&captures_file(name));
         for p in ["Instant", "SystemTime", "std::env", "std::fs", "File::", "thread::", "Command"] {
             assert!(!code.contains(p), "{p} in {name}'s production code");
@@ -5425,7 +5286,11 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
 #[test]
 fn the_notes_glue_has_no_panicking_path() {
     let files = source_files();
-    for name in ["notes/surface.rs", "notes/app.rs", "notes/paste.rs"] {
+    for name in listed(
+        "notes",
+        &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
+        ["notes/surface.rs", "notes/app.rs", "notes/paste.rs"],
+    ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -5599,8 +5464,8 @@ fn stray_clipboard_spawns_are_found() {
     );
 }
 
-/// What the helper changed: a trailing comment is no longer read as a call (the old per-line filter
-/// kept it), and a line inside a raw string is no longer read as a comment (the old filter deleted
+/// What the helper reads: a trailing comment is not read as a call (a per-line filter would keep
+/// it), and a line inside a raw string is not read as a comment (a per-line filter would delete
 /// it out of a fixture).
 #[test]
 fn stray_clipboard_spawns_reads_the_code_not_the_comments() {
@@ -5982,7 +5847,7 @@ fn clipboard_logs_only_fixed_words() {
         "clipboard error in {what}",
         "clipboard: history cleared (verb)",
     ];
-    let mut calls = 0;
+    let (mut calls, mut used) = (0, Vec::new());
     for (p, t) in source_files() {
         if !relative_path(&p).starts_with("clipboard/") {
             continue;
@@ -6000,6 +5865,7 @@ fn clipboard_logs_only_fixed_words() {
                 let close = inner.find('"').expect("the literal ends");
                 let template = &inner[..close];
                 assert!(ALLOWED.contains(&template), "a log line outside the fixed words: {template}");
+                used.push(template.to_string());
                 for word in ["text", "mime", "buffer", "bytes", "len"] {
                     assert!(!template.contains(word), "{word} in the log line {template}");
                 }
@@ -6011,6 +5877,9 @@ fn clipboard_logs_only_fixed_words() {
         }
     }
     assert!(calls >= 6, "the log calls were found: {calls}");
+    for entry in ALLOWED {
+        assert!(used.iter().any(|u| u == entry), "entry never used: {entry}");
+    }
 }
 
 /// A `selection(None)` leaves a read in flight alone (an app that copies then quits sends it right
@@ -6209,15 +6078,21 @@ fn tools_unfixed_log(code: &str) -> Option<String> {
 #[test]
 fn the_tools_logs_are_fixed_words() {
     let files = source_files();
-    let mut seen = 0;
-    for name in ["launcher/tools/read.rs", "launcher/tools/app.rs", "launcher/tools/join.rs"] {
+    let (mut seen, mut all) = (0, String::new());
+    for name in listed(
+        "launcher/tools",
+        &TOOLS_PURE.map(|f| (f, "a pure file: it logs nothing, TOOLS_PURE reads it")),
+        ["launcher/tools/read.rs", "launcher/tools/app.rs", "launcher/tools/join.rs"],
+    ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         // The code alone: a commented example of a line that would leak is not read as a log call,
-        // and a trailing comment is no longer part of the call the helper reads.
+        // and a trailing comment is not part of the call the helper reads.
         let code = production_code_without_comments(t);
         assert_eq!(tools_unfixed_log(&code), None, "a log call in {name} names more than fixed words");
         seen += code.matches("log(").count() + code.matches("note(").count();
+        all += &code;
     }
+    assert_placeholders_reached(&TOOLS_LOG_PLACEHOLDERS, &all, &["log(", "note("]);
     let run = &files.iter().find(|(p, _)| relative_path(p) == "launcher/run.rs").expect("run.rs").1;
     // `perform_tool`'s body in the code view: a comment can neither end it early nor pass for a log
     // call.
@@ -6495,8 +6370,10 @@ fn the_shield_logs_name_nothing() {
     };
     // Every log call of the Shield's own files, and the Shield's lines of the others.
     let mut calls: Vec<(String, String)> = Vec::new();
-    for name in ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"] {
+    for name in listed("shield", &[], ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"]) {
         calls.extend(log_calls(&src(name)).into_iter().map(|c| (name.to_string(), c.to_string())));
+        // The worker's line goes through `crate::log::write(` rather than the `log` alias.
+        calls.extend(call_texts(&src(name), &["log::write("]).into_iter().map(|c| (name.to_string(), c)));
     }
     for name in
         ["quick/app.rs", "notify/app.rs", "launcher/socket_glue.rs", "launcher/host.rs", "launcher/surface.rs", "hooks/app.rs", "watch.rs"]
@@ -6516,14 +6393,19 @@ fn the_shield_logs_name_nothing() {
     calls.sort();
     calls.dedup();
     assert!(calls.len() >= 10, "the Shield's log calls were found: {}", calls.len());
+    let mut reached = std::collections::BTreeSet::new();
     for (name, call) in &calls {
         let (quoted, rest) = literals_and_rest(call);
         for l in &quoted {
             assert!(CLOSED.contains(&l.as_str()), "a literal outside the closed list in {name}: {l:?} in {call}");
+            reached.insert(l.clone());
         }
         for word in rest.split(|c: char| !(c.is_alphanumeric() || c == '_')) {
             assert!(!FORBIDDEN.contains(&word), "a log call in {name} names `{word}`: {call}");
         }
+    }
+    for entry in CLOSED {
+        assert!(reached.contains(entry), "entry never used: {entry}");
     }
     // The `<reason>` slot of the failure lines is `Reason::text`.
     for call in calls.iter().map(|(_, c)| c).filter(|c| c.contains("failed ({})")) {
@@ -6536,7 +6418,7 @@ fn the_shield_logs_name_nothing() {
 #[test]
 fn the_shield_watch_is_the_theme_watchs_instance() {
     let files = source_files();
-    for name in ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"] {
+    for name in listed("shield", &[], ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"]) {
         let t = production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
         for never in ["Inotify::new", "inotify_", "inotify::"] {
             assert!(!t.contains(never), "{never} in {name}");
@@ -6551,7 +6433,7 @@ fn the_shield_watch_is_the_theme_watchs_instance() {
 #[test]
 fn the_shield_files_have_no_panicking_path() {
     let files = source_files();
-    for name in ["shield/mod.rs", "shield/usb.rs", "shield/run.rs", "quick/shield.rs"] {
+    for name in listed("shield", &[], ["shield/mod.rs", "shield/usb.rs", "shield/run.rs", "quick/shield.rs", "shield/app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {

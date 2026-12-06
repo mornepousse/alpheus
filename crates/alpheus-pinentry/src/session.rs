@@ -10,7 +10,7 @@
 //!   ignored, the PIN is always asked;
 //! - keep a timeout past `LIMIT`: `SETTIMEOUT` can only shorten the 5 minutes.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-pinentry".
+//! See: docs/features/keyring-prompt.md.
 
 use std::time::Duration;
 

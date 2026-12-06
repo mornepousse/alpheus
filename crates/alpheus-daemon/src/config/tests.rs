@@ -89,12 +89,12 @@ fn actions_and_resources_defaults_and_settings() {
     let d = BarConfig::default();
     assert!(d.actions.open_tab.is_empty());
     assert_eq!(d.actions.resources, ["foot", "-e", "btop"]);
-    assert_eq!((d.resources.interval, d.resources.graph, d.resources.sensor.as_str()), (2, 20, ""));
+    assert_eq!((d.resources.interval, d.resources.graph, d.resources.sensor.as_str()), (2, None, ""));
     let text = "[actions]\nopen_tab = [\"my-panel\", \"--tab\", \"{tab}\"]\nresources = [\"foot\", \"htop\"]\n[resources]\ninterval = 5\ngraph = 0\nsensor = \"k10temp\"\n";
     let c = BarConfig::from_text(text).unwrap();
     assert_eq!(c.actions.open_tab, ["my-panel", "--tab", "{tab}"]);
     assert_eq!(c.actions.resources, ["foot", "htop"]);
-    assert_eq!((c.resources.interval, c.resources.graph, c.resources.sensor.as_str()), (5, 0, "k10temp"));
+    assert_eq!((c.resources.interval, c.resources.graph, c.resources.sensor.as_str()), (5, Some(0), "k10temp"));
 }
 
 #[test]
@@ -182,13 +182,12 @@ fn actions_and_resources_refused_with_reason() {
     let err = |t: &str| BarConfig::from_text(t).unwrap_err();
     assert!(err("[resources]\ninterval = 0").contains("resources.interval"));
     assert!(err("[resources]\ninterval = 61").contains("resources.interval"));
-    assert!(err("[resources]\ngraph = 61").contains("resources.graph"));
     assert!(err("[actions]\nopen_tab = [\" \"]").contains("actions.open_tab"));
     assert!(err("[actions]\nresources = []").contains("actions.resources"));
     assert!(err("[actions]\nresources = [\" \"]").contains("actions.resources"));
     assert!(err("[resources]\nperiod = 2").contains("period"), "unknown key refused");
-    let c = BarConfig::from_text("[resources]\ninterval = 60\ngraph = 60").unwrap();
-    assert_eq!((c.resources.interval, c.resources.graph), (60, GRAPH_MAX), "bounds included");
+    let c = BarConfig::from_text("[resources]\ninterval = 60").unwrap();
+    assert_eq!(c.resources.interval, 60, "bound included");
 }
 
 #[test]
@@ -214,13 +213,13 @@ fn battery_refused_with_reason() {
 #[test]
 fn tray_and_clock_keys_parse_with_defaults() {
     let d = BarConfig::default();
-    assert_eq!(d.tray, TrayConfig { passive: Passive::Dim, tooltips: true, icons: BTreeMap::new() });
+    assert_eq!(d.tray, TrayConfig { passive: Passive::Dim, tooltips: None, icons: BTreeMap::new() });
     assert_eq!((d.clock.calendar, d.clock.week_numbers), (true, false), "the calendar on, week numbers off");
     assert_eq!(BarConfig::from_text("height = 22").unwrap().tray, TrayConfig::default(), "absent: defaults");
     let text = "[tray]\npassive = \"hide\"\ntooltips = false\n[tray.icons]\nkeepassxc = \"\u{f030b}\"\n\
                     [clock]\ncalendar = false\nweek_numbers = true\n";
     let c = BarConfig::from_text(text).unwrap();
-    assert_eq!((c.tray.passive, c.tray.tooltips), (Passive::Hide, false));
+    assert_eq!((c.tray.passive, c.tray.tooltips), (Passive::Hide, Some(false)));
     assert_eq!(c.tray.icons.get("keepassxc").map(String::as_str), Some("\u{f030b}"));
     assert_eq!((c.clock.calendar, c.clock.week_numbers), (false, true));
     assert_eq!((c.clock.format.as_str(), c.clock.date.as_str()), ("%H:%M", "%a %e %b"), "the other clock keys keep their defaults");
@@ -602,13 +601,13 @@ fn quick_defaults_and_settings() {
     assert_eq!(BarConfig::from_text("height = 22").unwrap().quick, QuickConfig::default(), "absent: defaults");
     let c = BarConfig::from_text(
         "[quick]\nstep = 10\n\
-             keep_awake = { toggle = [\"tools-menu\", \"Système · Garder éveillé\"], state = \"file:$XDG_RUNTIME_DIR/garder-eveille\" }\n\
+             keep_awake = { toggle = [\"my-menu\", \"Système · Garder éveillé\"], state = \"file:$XDG_RUNTIME_DIR/garder-eveille\" }\n\
              night_light = { toggle = [\"fake-night\"], state = \"process:hyprsunset\" }\n\
              logout = [\"wm-set\", \"exit\"]\nlock = []\n",
     )
     .unwrap();
     assert_eq!(c.quick.step, 10);
-    assert_eq!(c.quick.keep_awake.toggle, ["tools-menu", "Système · Garder éveillé"]);
+    assert_eq!(c.quick.keep_awake.toggle, ["my-menu", "Système · Garder éveillé"]);
     assert_eq!(c.quick.keep_awake.state, "file:$XDG_RUNTIME_DIR/garder-eveille");
     assert_eq!(
         (c.quick.night_light.toggle.as_slice(), c.quick.night_light.state.as_str()),
@@ -671,18 +670,6 @@ fn a_process_state_longer_than_comm_is_refused() {
     assert!(BarConfig::from_text(&state("gammastep-indic")).is_ok(), "15 bytes");
 }
 
-#[test]
-fn state_forms_are_read() {
-    assert_eq!(state_form(""), Ok(StateForm::Unknown));
-    assert_eq!(state_form("file:/run/user/1000/flag"), Ok(StateForm::File("/run/user/1000/flag".into())));
-    assert_eq!(state_form("file:~/.cache/flag"), Ok(StateForm::File("~/.cache/flag".into())));
-    assert_eq!(state_form("file:$XDG_RUNTIME_DIR/garder-eveille"), Ok(StateForm::File("$XDG_RUNTIME_DIR/garder-eveille".into())));
-    assert_eq!(state_form("process:hyprsunset"), Ok(StateForm::Process("hyprsunset".into())));
-    assert!(state_form("file:$HOME/x").is_err(), "only $XDG_RUNTIME_DIR and ~ are expanded");
-    assert!(state_form("File:/x").is_err(), "the prefixes are exact");
-    assert!(state_form("process:a\u{7}").is_err(), "no control character");
-}
-
 /// `displays` is a module with no segment, on by default; `[displays]` turns
 /// the hotplug profiles off and says where the DRM connectors are listed (absolute).
 #[test]
@@ -702,11 +689,18 @@ fn config_displays_defaults_and_absolute_drm_dir() {
     assert_eq!(BarConfig::from_text("modules = [\"displays\"]").unwrap().modules, [ModuleId::Displays]);
 }
 
+/// `[resources] graph` is ignored, whatever its value (no range check), and warns once per load
+/// with the table's sentence; absent, nothing.
 #[test]
-fn resources_graph_is_accepted_and_ignored() {
-    let c = BarConfig::from_text("[resources]\ngraph = 20\n").unwrap();
-    assert_eq!(c.resources.graph, 20, "still parsed");
-    assert!(BarConfig::from_text("[resources]\ngraph = 61").unwrap_err().contains("resources.graph"), "still refused out of range");
+fn resources_graph_warns_once_and_is_ignored() {
+    let line = alpheus_common::retired::warning(&alpheus_common::retired::RESOURCES_GRAPH);
+    for text in ["[resources]\ngraph = 20", "[resources]\ngraph = 0", "[resources]\ngraph = 61"] {
+        let c = BarConfig::from_text(text).unwrap();
+        assert_eq!(c.notes, std::slice::from_ref(&line), "{text:?}");
+    }
+    assert!(BarConfig::from_text("[resources]\ninterval = 5").unwrap().notes.is_empty());
+    let both = BarConfig::from_text("[tray]\ntooltips = true\n[resources]\ngraph = 20").unwrap();
+    assert_eq!(both.notes.len(), 2, "one line per key");
 }
 
 #[test]
@@ -1302,6 +1296,25 @@ fn the_binding_table() {
     // An absent module's binding is accepted and kept, not dropped.
     let absent = BarConfig::from_text("modules = [\"clock\"]\n[bindings.volume]\nright = [\"pavucontrol\"]").unwrap();
     assert!(absent.bindings.contains_key(&ModuleId::Volume));
+}
+
+/// `[tray] tooltips` (the old spelling) keeps its 0.4.3 meaning and warns once per load, with the
+/// table's sentence, whatever the top-level key says; absent, nothing.
+#[test]
+fn the_tray_tooltips_alias_warns_once_and_keeps_its_precedence() {
+    let line = alpheus_common::retired::warning(&alpheus_common::retired::TRAY_TOOLTIPS);
+    for (text, tooltips) in [
+        ("[tray]\ntooltips = false", false),
+        ("[tray]\ntooltips = true", true),
+        ("tooltips = true\n[tray]\ntooltips = false", false),
+        ("tooltips = false\n[tray]\ntooltips = true", false),
+    ] {
+        let c = BarConfig::from_text(text).unwrap();
+        assert_eq!((c.tooltips, c.notes.as_slice()), (tooltips, [line.clone()].as_slice()), "{text:?}");
+    }
+    for text in ["", "tooltips = false", "[tray]\npassive = \"hide\""] {
+        assert!(BarConfig::from_text(text).unwrap().notes.is_empty(), "{text:?}");
+    }
 }
 
 #[test]

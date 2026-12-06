@@ -278,7 +278,7 @@ impl ToolsState {
         self.rev += 1;
     }
 
-    /// The panel, at its root (spec 2026-11-26-superx-panel-design.md, "Tabs and sections").
+    /// The panel, at its root (docs/features/tools-menu.md, "The command panel").
     pub fn panel(&self) -> Option<&Panel> {
         self.home.as_ref().filter(|_| self.level == Level::Root)
     }
@@ -769,8 +769,8 @@ impl ToolsState {
                 let action = self.action(e, Some(choice), None);
                 self.answer(row, confirm, action, now)
             }
-            // A prompt's answer is the typed text (`submit`); a binding is shown, never run (spec
-            // 2026-11-27-session-binds-design.md, "Cheatsheet").
+            // A prompt's answer is the typed text (`submit`); a binding is shown, never run
+            // (docs/features/tools-menu.md, "Keybindings").
             RowId::Prompt(_) | RowId::Bind(_) => Step::Wait,
         }
     }

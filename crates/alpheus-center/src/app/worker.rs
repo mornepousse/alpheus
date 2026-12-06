@@ -165,14 +165,14 @@ pub enum Update {
     Network(BResult<NetStatus>),
     Bluetooth(BResult<BtStatus>),
     Dnd(BResult<bool>),
-    KeepAwake(BResult<bool>),
+    KeepAwake(BResult<Option<bool>>),
     Profiles(BResult<Profiles>),
     Audio(BResult<AudioStatus>),
     Displays(BResult<Snapshot>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
-    /// The daemon's answer to `Op::FailedRefresh` (which has no `Done`: it can answer "older").
+    /// The daemon's answer to `Op::FailedRefresh` (which has no `Done`).
     Poke(PokeAnswer),
     Done(Op, BResult<()>),
     /// A setting dropped by coalescing a burst (a more recent change to the
@@ -230,6 +230,8 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Volume => Update::Volume(b.sound.volume()),
         Domain::Brightness => Update::Brightness(b.brightness.get()),
         Domain::Dnd => Update::Dnd(b.notifications.dnd()),
+        // A state that cannot be told (no `state` configured) is `None`: the tile shows `·`, never off;
+        // the toggle still runs.
         Domain::KeepAwake => Update::KeepAwake(b.energy.keep_awake()),
         Domain::Profiles => Update::Profiles(b.energy.profiles()),
         Domain::Network => Update::Network(b.network.status()),
@@ -307,7 +309,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::UnitUser(a, unit) => b.diagnostics.user_action(*a, unit),
         Op::Copy { argv, text } => b.diagnostics.copy(argv, text),
         Op::FailedRefresh => match b.poke.failed_refresh() {
-            PokeAnswer::Done | PokeAnswer::Older => Ok(()),
+            PokeAnswer::Done => Ok(()),
             PokeAnswer::Unreachable(why) => Err(BackendError::Daemon(why)),
         },
     }
@@ -437,6 +439,27 @@ mod tests {
         Backends::system_isolated(f.clone(), std::env::temp_dir().join("alpheus-worker-no-flag"))
     }
 
+    /// Backends whose Keep awake has the given `state` (a toggle that runs nothing here: the fake answers).
+    fn with_keep_awake(f: &Arc<FakeExecutor>, state: &str) -> Backends {
+        let mut b = backends(f);
+        let ka = crate::backends::KeepAwake { toggle: vec!["awaketoggle".into()], state: state.into() };
+        b.energy = Arc::new(crate::backends::PowerProfiles::new(
+            f.clone(),
+            Some(ka),
+            std::env::temp_dir().join("alpheus-worker-no-proc"),
+            empty_env(),
+        ));
+        b
+    }
+
+    /// A state that cannot be told reaches the app as unknown, never as off.
+    #[test]
+    fn a_keep_awake_state_that_cannot_be_read_is_unknown() {
+        let f = Arc::new(FakeExecutor::new());
+        let b = with_keep_awake(&f, "");
+        assert_eq!(fetch_all(&b, Domain::KeepAwake, &|_| None), vec![Update::KeepAwake(Ok(None))]);
+    }
+
     #[test]
     fn each_tab_asks_for_its_own_domains() {
         assert_eq!(Tab::Home.domains().len(), 7);
@@ -481,12 +504,11 @@ mod tests {
     #[test]
     fn a_fetch_and_an_action_each_answer_once() {
         let f = Arc::new(FakeExecutor::new());
-        f.ok("shell-ctl dnd-status", "on\n");
         f.ok("nmcli radio wifi off", "");
         let b = backends(&f);
-        assert_eq!(fetch(&b, Domain::Dnd), Update::Dnd(Ok(true)));
+        assert_eq!(fetch(&b, Domain::Dnd), Update::Dnd(Ok(false)), "no state file: off, and no command");
         assert_eq!(perform(&b, &Op::SetWifi(false)), Ok(()));
-        assert_eq!(f.calls(), vec!["shell-ctl dnd-status", "nmcli radio wifi off"]);
+        assert_eq!(f.calls(), vec!["nmcli radio wifi off"]);
     }
 
     #[test]
@@ -666,15 +688,21 @@ mod tests {
     #[test]
     fn the_thread_answers_every_request() {
         let f = Arc::new(FakeExecutor::new());
-        f.ok("shell-ctl dnd-status", "off\n");
-        f.ok("shell-ctl dnd-on", "");
         let (tx, rx) = spawn(backends(&f));
         tx.send(Request::Refresh(vec![Domain::Dnd, Domain::KeepAwake])).unwrap();
         let t = Duration::from_secs(1);
         assert_eq!(rx.recv_timeout(t).unwrap(), Update::Dnd(Ok(false)));
-        assert_eq!(rx.recv_timeout(t).unwrap(), Update::KeepAwake(Ok(false)));
+        assert_eq!(
+            rx.recv_timeout(t).unwrap(),
+            Update::KeepAwake(Err(BackendError::NotConfigured("Keep awake is not configured in bar.toml's [quick]".into()))),
+            "isolated backends have no keep_awake"
+        );
         tx.send(Request::Do(Op::SetDnd(true))).unwrap();
-        assert_eq!(rx.recv_timeout(t).unwrap(), Update::Done(Op::SetDnd(true), Ok(())));
+        // No daemon listens in the test's runtime directory: the change says so.
+        assert_eq!(
+            rx.recv_timeout(t).unwrap(),
+            Update::Done(Op::SetDnd(true), Err(BackendError::Daemon(crate::backends::displays::NOT_RUNNING.into())))
+        );
     }
 
     #[test]
@@ -683,7 +711,7 @@ mod tests {
         // pile up behind it and form a single burst.
         let f = Arc::new(FakeExecutor::with_delay(Duration::from_millis(200)));
         let (tx, rx) = spawn(backends(&f));
-        tx.send(Request::Refresh(vec![Domain::Dnd])).unwrap();
+        tx.send(Request::Refresh(vec![Domain::Volume])).unwrap();
         // The call is recorded before the wait: as soon as it shows up, the
         // thread is busy and its current burst already formed.
         let t0 = Instant::now();
@@ -695,7 +723,7 @@ mod tests {
         tx.send(Request::Do(Op::SetBrightness(40))).unwrap();
         tx.send(Request::Do(Op::SetBrightness(50))).unwrap();
         let t = Duration::from_secs(2);
-        assert!(matches!(rx.recv_timeout(t).unwrap(), Update::Dnd(_)));
+        assert!(matches!(rx.recv_timeout(t).unwrap(), Update::Volume(_)));
         let mut received = Vec::new();
         while received.len() < 3 {
             received.push(rx.recv_timeout(t).expect("one response per setting"));

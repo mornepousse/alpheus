@@ -569,9 +569,9 @@ impl Tray {
         let s = codec::signal(m);
         let sender = m.sender().map(|s| s.to_string()).unwrap_or_default();
         // MPRIS names, Player properties and Seeked are the consumer's, never the host's.
-        // Every other NameOwnerChanged (the watcher's name, items' owners) goes on as before.
+        // Every other NameOwnerChanged (the watcher's name, items' owners) goes on to the watcher.
         // NameAcquired / NameLost for org.freedesktop.Notifications; the
-        // watcher's own NameAcquired goes on as before.
+        // watcher's own NameAcquired goes on to the watcher.
         if let Some(n) = self.notifications.as_mut()
             && n.signal(&s)
         {
@@ -708,10 +708,10 @@ impl Tray {
             self.bus.send_message(r);
         }
         // `Host::add` refuses a registration naming our own unique name, checked on the resolved
-        // owner: moved there from an early check once made here, so it also
+        // owner, not earlier, so it also
         // covers an entry of another watcher's list and that watcher's ItemRegistered signal
         // (`follow`/`signal` below call `register` the very same way) — not only a direct
-        // RegisterStatusNotifierItem naming us, the only path this router-level check used to see.
+        // RegisterStatusNotifierItem naming us.
         for (service, sender) in self.watcher.take_registrations() {
             self.host.register(&service, &sender, &mut self.bus);
         }

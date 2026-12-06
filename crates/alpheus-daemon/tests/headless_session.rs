@@ -205,7 +205,7 @@ fn compositor_crash_is_an_end_of_session_exit_code_0() {
     // also produce (end of session, compositor restart).
     // Nothing, on the client side, tells the two apart. The daemon never
     // reconnects on its own in either case (it's the session that
-    // relaunches it, through exec-once then shell-ctl): treating them the
+    // relaunches it, from the compositor's startup): treating them the
     // same way (code 0, end_of_session) keeps an external supervisor from
     // wrongly reading an ordinary end of session as a sign of failure.
     let mut sway = Sway::start("compositor-crash", 1);

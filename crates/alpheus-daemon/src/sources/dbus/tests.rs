@@ -1774,7 +1774,7 @@ fn another_domains_failure_does_not_stand_for_the_counts_read() {
     let (_, told, _) = run_units(&mut bus, &[Domain::Network, Domain::Units], opts(true, 60));
     assert_eq!(told, 0, "the count was not read: {:?}", bus.calls);
     assert_eq!(bus.subscribes(), 0);
-    // The count read fine beside a failed network: told, as before.
+    // The count read fine beside a failed network: told.
     let mut bus = FakeBus::workstation();
     bus.with_systemd(1);
     bus.failing.insert(network::PATH.into());

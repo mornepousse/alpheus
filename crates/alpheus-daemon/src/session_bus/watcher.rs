@@ -27,7 +27,7 @@ const PEER: &str = "org.freedesktop.DBus.Peer";
 
 const INTROSPECTABLE: &str = "org.freedesktop.DBus.Introspectable";
 
-/// The watcher's object as `Introspect` describes it: word for word what dbus-crossroads wrote.
+/// The watcher's object as `Introspect` describes it: the exact text this object serves.
 const INTROSPECTION: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node name="/StatusNotifierWatcher">
@@ -78,7 +78,7 @@ const INTROSPECTION: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS 
   </interface>
 </node>"#;
 
-/// "/" as crossroads wrote it: `Introspectable` and the watcher's object as a child.
+/// "/" as the contract serves it: `Introspectable` and the watcher's object as a child.
 const ROOT_INTROSPECTION: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node name="/">
@@ -94,7 +94,7 @@ const ROOT_INTROSPECTION: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D
 /// idempotent), RegisterStatusNotifierHost(s) (accepted), properties RegisteredStatusNotifierItems (as),
 /// IsStatusNotifierHostRegistered (b, true while serving), ProtocolVersion (i, 0), Set → PropertyReadOnly;
 /// Introspectable on WATCHER_PATH and "/"; Peer.GetMachineId on any path (read here, never by libdbus); every other
-/// call gets `dbus::channel::default_reply` (Peer.Ping on any path, UnknownMethod), as under crossroads.
+/// call gets `dbus::channel::default_reply` (Peer.Ping on any path, UnknownMethod).
 #[derive(Debug, Default)]
 pub struct Watcher {
     serving: bool,
@@ -116,7 +116,7 @@ fn failure(call: &Message, name: &str, text: &str) -> Vec<Message> {
     answer(call, call.error(&ErrorName::from(name), &text))
 }
 
-/// A wrong argument list: crossroads answered `Failed` with the mismatch's own text.
+/// A wrong argument list is answered `Failed` with the mismatch's own text.
 fn mismatch(call: &Message, error: dbus::arg::TypeMismatchError) -> Vec<Message> {
     failure(call, "org.freedesktop.DBus.Error.Failed", &error.to_string())
 }
@@ -221,7 +221,7 @@ impl Watcher {
                 Some(id) => answer(&call, call.method_return().append1(id)),
                 None => failure(&call, "org.freedesktop.DBus.Error.Failed", "Failed to retrieve UUID"),
             },
-            // Ping on any path, UnknownMethod for the rest: what crossroads sent every unmatched call to.
+            // Ping on any path, UnknownMethod for the rest: every unmatched call gets that reply.
             _ => dbus::channel::default_reply(&call).map_or_else(|| answer(&call, refusal(&call)), |reply| answer(&call, reply)),
         }
     }
@@ -340,7 +340,7 @@ mod tests {
     }
 
     #[test]
-    fn a_malformed_call_is_answered_with_crossroads_error() {
+    fn a_malformed_call_is_answered_with_its_error_name_and_text() {
         let mut w = Watcher::new();
         w.set_serving(true);
         let named = |w: &mut Watcher, m: Message| {
@@ -475,7 +475,7 @@ mod tests {
     }
 
     #[test]
-    fn introspection_is_what_crossroads_wrote() {
+    fn introspection_is_the_wire_contract() {
         let mut w = Watcher::new();
         w.set_serving(true);
         let xml = |w: &mut Watcher, path| {
@@ -485,7 +485,7 @@ mod tests {
         assert!(object.contains("<node name=\"/StatusNotifierWatcher\">"));
         assert!(object.contains("<arg name=\"properties\" type=\"a{sv}\" direction=\"out\"/>"));
         assert!(object.contains("<arg name=\"invalidated_properties\" type=\"as\"/>"));
-        assert!(!object.contains("DBus.Peer"), "crossroads never listed Peer");
+        assert!(!object.contains("DBus.Peer"), "the contract never lists Peer");
         let root = xml(&mut w, "/");
         assert!(root.contains("<node name=\"/\">") && root.contains("org.freedesktop.DBus.Introspectable"));
         assert!(root.contains("<node name=\"StatusNotifierWatcher\"/>"));

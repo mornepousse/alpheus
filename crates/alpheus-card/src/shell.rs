@@ -14,7 +14,7 @@
 //!   (a frame callback since it was mapped): a compositor may focus a card it hides under a lock,
 //!   and the lock screen would lose its keys (`docs/decisions.md`).
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "The card library".
+//! See: docs/features/keyring-prompt.md.
 
 use alpheus_common::theme::Roles;
 use alpheus_common::theme::mode_file::{read_mode, runtime_from};

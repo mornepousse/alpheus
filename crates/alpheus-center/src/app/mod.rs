@@ -120,7 +120,8 @@ pub struct Data {
     pub network: Loadable<NetStatus>,
     pub bluetooth: Loadable<BtStatus>,
     pub dnd: Loadable<bool>,
-    pub keep_awake: Loadable<bool>,
+    /// `Ready(None)`: the state cannot be told (the tile shows `·`, never off).
+    pub keep_awake: Loadable<Option<bool>>,
     pub profiles: Loadable<Profiles>,
     pub audio: Loadable<AudioStatus>,
     pub displays: Loadable<Vec<Output>>,
@@ -552,7 +553,7 @@ impl App {
         let Some(period) = self.tab.refresh() else { return };
         let due = now.duration_since(self.last_refresh) >= period;
         // A failed domain is not probed on the normal tick: a broken tool
-        // (shell-ctl reports every one of its failures) must not be
+        // (a wrapper script may report every failure the same way) must not be
         // relaunched at every tab period (1 to 5 s). It's re-read at most every 15 s, and on
         // entering the tab or after an action.
         let mut ds: Vec<Domain> = Vec::new();
@@ -732,7 +733,7 @@ impl App {
                 Op::SetDnd(!on)
             }
             ToggleId::KeepAwake => {
-                self.data.keep_awake = Loadable::Ready(!on);
+                self.data.keep_awake = Loadable::Ready(Some(!on));
                 Op::ToggleKeepAwake { now_on: !on }
             }
         };
@@ -918,13 +919,18 @@ impl App {
         }
     }
 
-    /// A toggle's state as a `Loadable`.
+    /// A toggle whose state was read and cannot be told: drawn as `·`, and pressed it still runs the toggle.
+    pub fn toggle_unknown(&self, id: ToggleId) -> bool {
+        id == ToggleId::KeepAwake && matches!(self.data.keep_awake, Loadable::Ready(None))
+    }
+
+    /// A toggle's state as a `Loadable` (an unknown one reads as off; see `toggle_unknown`).
     pub fn toggle_loadable(&self, id: ToggleId) -> Loadable<bool> {
         match id {
             ToggleId::Wifi => self.data.network.map(|n| n.wifi_enabled),
             ToggleId::Bluetooth => self.data.bluetooth.map(|b| b.powered),
             ToggleId::Dnd => self.data.dnd.clone(),
-            ToggleId::KeepAwake => self.data.keep_awake.clone(),
+            ToggleId::KeepAwake => self.data.keep_awake.map(|on| on.unwrap_or(false)),
         }
     }
 }
@@ -1023,7 +1029,7 @@ pub(crate) mod testing {
                 connected: vec![BtDevice { mac: "AA:BB:CC:DD:EE:01".into(), name: "CasqueBT".into() }],
             }),
             dnd: Loadable::Ready(false),
-            keep_awake: Loadable::Ready(false),
+            keep_awake: Loadable::Ready(Some(false)),
             profiles: Loadable::Ready(Profiles {
                 active: "balanced".into(),
                 available: vec!["performance".into(), "balanced".into(), "power-saver".into()],

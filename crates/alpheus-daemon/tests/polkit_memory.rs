@@ -8,7 +8,7 @@
 //! `ALPHEUS_POLKIT_UNDER_TEST` / `ALPHEUS_POLKIT_PROMPT_UNDER_TEST` name):
 //! `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test polkit_memory -- --ignored --test-threads=1`
 //!
-//! The resident's bounds are the plan's (2048 KB anonymous, 5120 KB PSS, one thread, no wake-up);
+//! The resident's bounds are those of docs/features/polkit.md, "What it costs" (2048 KB anonymous, 5120 KB PSS, one thread, no wake-up);
 //! the prompt's follow the `launch_memory.rs` rule: about twice the highest of three runs, rounded up
 //! to the megabyte (docs/measurements.md "The polkit agent" gives the runs).
 
@@ -24,9 +24,9 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 const WITHIN: Duration = Duration::from_secs(10);
-/// The resident's anonymous memory at rest, KB (the plan's bound).
+/// The resident's anonymous memory at rest, KB (docs/features/polkit.md, "What it costs").
 const RESIDENT_ANON_MAX_KB: u64 = 2048;
-/// The resident's PSS at rest, KB (the plan's bound).
+/// The resident's PSS at rest, KB (docs/features/polkit.md, "What it costs").
 const RESIDENT_PSS_MAX_KB: u64 = 5120;
 /// What 200 answered requests may leave behind in the resident's anonymous memory, KB.
 const LEAK_MAX_KB: u64 = 64;

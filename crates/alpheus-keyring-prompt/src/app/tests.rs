@@ -1,5 +1,5 @@
-//! Tests of the program without a compositor or a bus: the read-and-write loop over a fake wire
-//! (Task 10's contract), the effects a step turns into, the state kept before the first card, the
+//! Tests of the program without a compositor or a bus: the read-and-write loop over a fake wire,
+//! the effects a step turns into, the state kept before the first card, the
 //! test-only limit, and the driver's view, keys and answers.
 
 use std::collections::VecDeque;

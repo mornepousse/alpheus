@@ -1,4 +1,4 @@
-//! The test authenticator (spec § 6): accepts `FAKE_PASSWORD` only, and pauses on a wrong one like
+//! The test authenticator: accepts `FAKE_PASSWORD` only, and pauses on a wrong one like
 //! PAM's own failure delay. In unit tests and behind `fake-auth` (the `alpheus-lock-fake` binary of
 //! the headless tests); never in the production binary.
 

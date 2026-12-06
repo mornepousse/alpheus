@@ -619,7 +619,7 @@ fn a_follower_deletes_nothing_on_success_and_a_saved_network_is_not_followed() {
 /// The state the D-Bus thread resends through another domain's outage (BlueZ, UPower, the power
 /// profile) was read before it, and nothing new comes for the backoff: an attempt that
 /// expires on it never deletes (NetworkManager may have connected meanwhile); a state read
-/// after the outage, still disconnected, deletes as before. The display stays as it was.
+/// after the outage, still disconnected, deletes. The display stays as it was.
 #[test]
 fn an_attempt_expiring_on_a_state_from_before_an_outage_keeps_its_profile() {
     let (c, t) = (config(), Instant::now());

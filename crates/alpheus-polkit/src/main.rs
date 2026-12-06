@@ -4,7 +4,7 @@
 //! Never:
 //! - print anything but `log`'s fixed words.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 fn main() {
     alpheus_polkit::log::install_panic_hook();

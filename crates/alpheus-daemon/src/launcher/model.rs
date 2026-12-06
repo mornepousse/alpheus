@@ -270,7 +270,7 @@ pub struct Launcher {
     /// or window update puts the selection back on top instead of carrying it along by
     /// identity: the catalog arrives after the first window has been auto-selected, and a
     /// hasty Enter must not land on that window once apps outrank it. Once `moved` is set,
-    /// `identity` keeps tracking the user's choice as before, until the next refilter.
+    /// `identity` keeps tracking the user's choice, until the next refilter.
     moved: bool,
     /// The window switcher (launcher 2): `for_windows` only. Tab steps instead of switching mode.
     switcher: bool,

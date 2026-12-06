@@ -6,7 +6,7 @@
 //! - log anything but fixed words: no action, message, cookie, identity or path;
 //! - signal a pid it did not start.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use crate::agent::{Agent, Effect, PromptOutcome};
 use crate::log::log;

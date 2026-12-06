@@ -6,7 +6,7 @@
 //! - kill a setuid helper: it runs as root and cannot be signalled; closing its pipes ends it;
 //! - log what the helper says or the path it was found at.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use std::io::{self, Read, Write};
 use std::os::fd::{AsFd, BorrowedFd};

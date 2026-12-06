@@ -4,7 +4,7 @@
 //! Never:
 //! - print anything but `log`'s fixed words on stderr: stdout is gpg-agent's.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-pinentry".
+//! See: docs/features/keyring-prompt.md.
 
 fn main() {
     alpheus_pinentry::log::install_panic_hook();

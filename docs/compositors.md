@@ -45,12 +45,11 @@ Displays row: the protocol code is shared, but only Sway's was run, headless).
 
 Notes.
 
-- Sway and Mango were added last. They are covered by tests against recorded
-  Mango captures and a headless Sway, and the daemon's memory and wake-up
-  tests run under both. The author's daily trial under them is still pending,
-  so treat them as less proven than Hyprland and niri. That does not apply to
-  the Displays row, the other way round: Sway is the one compositor its tests
-  run against.
+- Mango and Sway are the daily compositors: alpheus is used and tested on them for real (recorded
+  Mango captures, a headless Sway, the daemon's memory and wake-up tests under both). Hyprland and
+  niri are supported and tested against fakes (`FakeHyprland`) and recorded event streams, not on
+  real sessions: expect a first real run to find a rough edge there. The Displays row is the
+  other way round: Sway is the one compositor its tests run against.
 - A configuration the Displays tab or a profile applied lasts until the
   compositor reloads its own: Sway keeps it until `swaymsg reload`, niri and
   Hyprland lose it on a config reload. The daemon re-applies a matching profile
@@ -169,17 +168,9 @@ The daemon focuses the window through the `focus` command of `launcher.toml` (`w
 | `loginctl lock-session`, `systemctl reboot`, `systemctl poweroff` | the quick panel and the ⏻ menu | yes: `[quick] lock`, `reboot`, `poweroff` (empty hides the entry); `logout` is empty by default | any command; reboot and power off ask for confirmation first |
 | `[quick]` `lock`, `logout`, `reboot`, `poweroff` | the TUI's Power tab, the same commands as the bar's | yes: `bar.toml`; empty hides the button | any command; started detached, like the bar's |
 | `systemctl suspend` | the TUI's Power tab | no | systemd |
-| `shell-ctl dnd-status` / `dnd-on` / `dnd-off` | the TUI's Home tab (do not disturb) | no | `dnd-status` prints `on` or `off` on standard output (anything else is an error); the other two set the state, exit 0. The bar's own notifications module does not use it: it has `alpheus-launch --dnd` |
-| `tools-menu "Garder éveillé"` | the TUI's "Keep awake" | no | toggles keep-awake; alpheus reads the state from the flag file `$XDG_RUNTIME_DIR/garder-eveille`, which the script must create or remove (names kept as the author's contract) |
+| `[quick]` `keep_awake` (`toggle`, `state`) | the TUI's "Keep awake" | yes: `[quick] keep_awake` in `bar.toml` | the same toggle command and state as the quick panel's |
 | `wpctl`, `nmcli`, `bluetoothctl`, `brightnessctl`, `powerprofilesctl` | the TUI's tabs | no | the stock tools |
 | `wiremix`, `nmtui`, `bluetui` | the TUI, to open a full tool | yes: `[commands] mixer`, `network`, `bluetooth` in `config.toml` | an interactive terminal program |
 | `wiremix` in the managed window | the quick panel's "Mixer…" | yes: `[quick] mixer` (run as given) | the default opens the managed window on the mixer |
 | `nmtui` in the managed window | the quick panel's Wi-Fi "More…" | yes: `[quick] wifi_more` (run as given) | the default opens the managed window on the network tool |
 | `[[sources]]` `list` / `run` | the launcher's command sources | yes: `launcher.toml` | `list` prints one entry per line within 1 s; `run` receives the chosen line as `{line}` |
-
-The TUI hard-wires `shell-ctl` and `tools-menu` today; making them
-configurable with neutral fallbacks is the portability work that is still open
-(the daemon's bar side is already configurable, as above). Until then, a user
-of another setup either provides small scripts with these names or leaves the
-corresponding TUI actions unused: each one fails with a visible
-"<tool> not found" message and affects nothing else.

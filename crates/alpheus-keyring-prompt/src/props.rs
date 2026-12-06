@@ -11,7 +11,7 @@
 //! - derive `Debug` on `Props` or `Variant`: they carry the caller's texts, which no log may show;
 //! - answer `choice-chosen` other than `false`.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-keyring-prompt".
+//! See: docs/features/keyring-prompt.md.
 
 /// The values a prompt property takes; the bus layer converts D-Bus variants to these and back.
 #[derive(Clone, PartialEq)]

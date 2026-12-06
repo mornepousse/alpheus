@@ -6,7 +6,7 @@
 //! - serve a call from anyone but the unique name that owned polkit at registration;
 //! - log or `Debug` a request: the cookie and the message stay out of every line.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md (resident: polkit side).
+//! See: docs/features/polkit.md.
 
 use crate::register::AGENT_PATH;
 use alpheus_common::polkit_request::{HelperPaths, Identity, MAX_COOKIE, Request};

@@ -194,8 +194,11 @@ exits 0. After editing `bar.toml`, restart the daemon (theme files reload live).
 ## Compositor wiring
 
 Autostart `alpheus-demon`, bind a key to `alpheus-launch --toggle`, optionally
-one to `alpheus-launch --quick` (the quick settings panel), and one to the TUI in
-a floating terminal. These snippets are examples to adapt, and have not been tested against each compositor version; the key names are
+one to `alpheus-launch --quick` (the quick settings panel), and one to the control
+center (`alpheus`, or `alpheus-launch --center`: the daemon opens it in its own terminal window, app id
+`alpheus`, which you float with a rule). Mango and Sway are the compositors alpheus is used and tested
+on for real; Hyprland and niri are supported and tested against fakes and recorded event streams, not
+on a real session. These snippets are examples to adapt; the key names are
 yours. Window-rule syntax changes between compositor versions, so check your
 own version's manual for the floating rule.
 
@@ -204,20 +207,18 @@ back to another launcher: `alpheus-launch --toggle; [ $? -eq 3 ] && fuzzel`
 (inside `sh -c '...'` for compositors that do not run a shell). Do not use `||`:
 exit 2 (busy, no answer, protocol error) would open the other launcher too.
 
-### Hyprland
+### Mango
 
-```ini
-exec-once = alpheus-demon
+Mango's configuration syntax follows mangowc's `config.conf` conventions (alpheus
+only reads its socket):
 
-bind = SUPER, space, exec, alpheus-launch --toggle
-bind = SUPER, S, exec, alpheus-launch --quick
-bind = SUPER, A, exec, foot --app-id alpheus-tui -e alpheus
-windowrule = float on, size 1000 700, center on, match:class alpheus-tui
 ```
-
-(The `windowrule` line uses the 0.5x syntax; older Hyprland versions write
-`windowrulev2 = float, class:alpheus-tui`.) Hyprland re-fires a held press
-bind; the daemon ignores a second `--quick` or `--toggle` arriving within 250 ms.
+exec-once=alpheus-demon
+bind=SUPER,space,spawn,alpheus-launch --toggle
+bind=SUPER,s,spawn,alpheus-launch --quick
+bind=SUPER,a,spawn,alpheus
+windowrule=isfloating:1,appid:alpheus
+```
 
 ### Sway
 
@@ -226,9 +227,24 @@ exec alpheus-demon
 
 bindsym $mod+space exec alpheus-launch --toggle
 bindsym $mod+s exec alpheus-launch --quick
-bindsym $mod+a exec foot --app-id alpheus-tui -e alpheus
-for_window [app_id="alpheus-tui"] floating enable, resize set 1000 700
+bindsym $mod+a exec alpheus
+for_window [app_id="alpheus"] floating enable, resize set 1000 700
 ```
+
+### Hyprland
+
+```ini
+exec-once = alpheus-demon
+
+bind = SUPER, space, exec, alpheus-launch --toggle
+bind = SUPER, S, exec, alpheus-launch --quick
+bind = SUPER, A, exec, alpheus
+windowrule = float on, size 1000 700, center on, match:class alpheus
+```
+
+(The `windowrule` line uses the 0.5x syntax; older Hyprland versions write
+`windowrulev2 = float, class:alpheus`.) Hyprland re-fires a held press
+bind; the daemon ignores a second `--quick` or `--toggle` arriving within 250 ms.
 
 ### niri
 
@@ -238,27 +254,13 @@ spawn-at-startup "alpheus-demon"
 binds {
     Mod+Space { spawn "alpheus-launch" "--toggle"; }
     Mod+S { spawn "alpheus-launch" "--quick"; }
-    Mod+A { spawn "foot" "--app-id" "alpheus-tui" "-e" "alpheus"; }
+    Mod+A { spawn "alpheus"; }
 }
 
 window-rule {
-    match app-id="alpheus-tui"
+    match app-id="alpheus"
     open-floating true
 }
-```
-
-### Mango
-
-Mango's configuration syntax is not documented here from the code (alpheus
-only reads its socket); the following follows mangowc's `config.conf`
-conventions and is **not tested**:
-
-```
-exec-once=alpheus-demon
-bind=SUPER,space,spawn,alpheus-launch --toggle
-bind=SUPER,s,spawn,alpheus-launch --quick
-bind=SUPER,a,spawn,foot --app-id alpheus-tui -e alpheus
-windowrule=isfloating:1,appid:alpheus-tui
 ```
 
 ### Any other layer-shell compositor

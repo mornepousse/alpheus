@@ -12,6 +12,7 @@
 //! (the tabs these serve), docs/install.md (the tools each one needs).
 
 use crate::exec::{ExecError, Executor};
+use std::ffi::OsString;
 use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -30,10 +31,13 @@ pub use bluetooth::{Bluetooth, BluetoothCtl, BtDevice, BtStatus};
 pub use brightness::{Brightness, BrightnessCtl};
 pub use diagnostics::{CheckResult, DaemonPoke, Diagnostics, JournalRead, NoPoke, PokeAnswer, SocketPoke, SystemdTools, UnitAction};
 pub use displays::{DaemonDisplays, Displays};
+/// What `$VAR` in a configured path expands from: injected by the entry point, never read from the process here.
+pub type Env = Arc<dyn Fn(&str) -> Option<OsString> + Send + Sync>;
+
 pub use energy::{Energy, PowerProfiles, Profiles};
 pub use network::{Connection, NetStatus, Network, NmCli};
-pub use notifications::{Notifications, ShellCtl};
-pub use power::{Power, PowerAction, SessionCommands, SessionPower};
+pub use notifications::{DaemonDnd, Notifications};
+pub use power::{KeepAwake, Power, PowerAction, SessionCommands, SessionPower};
 pub use sound::{AudioNode, AudioStatus, NodeRef, Sound, Volume, WpctlSound};
 
 /// Failure of a backend, displayed as-is in the relevant tab.
@@ -130,15 +134,15 @@ pub struct Backends {
 impl Backends {
     /// v1 backends (command-line tools; the displays through the daemon's
     /// socket in `runtime_dir` = $XDG_RUNTIME_DIR; the session actions run `session`, bar.toml's
-    /// `[quick]` commands).
-    pub fn system(exec: Arc<dyn Executor>, runtime_dir: PathBuf, session: SessionCommands) -> Self {
+    /// `[quick]` commands; `env` expands their `$VAR`s).
+    pub fn system(exec: Arc<dyn Executor>, runtime_dir: PathBuf, session: SessionCommands, env: Env) -> Self {
         Backends {
             sound: Arc::new(WpctlSound::new(exec.clone())),
             brightness: Arc::new(BrightnessCtl::new(exec.clone())),
             network: Arc::new(NmCli::new(exec.clone())),
             bluetooth: Arc::new(BluetoothCtl::new(exec.clone())),
-            energy: Arc::new(PowerProfiles::new(exec.clone(), runtime_dir.clone())),
-            notifications: Arc::new(ShellCtl::new(exec.clone())),
+            energy: Arc::new(PowerProfiles::new(exec.clone(), session.keep_awake.clone(), PathBuf::from("/proc"), env)),
+            notifications: Arc::new(DaemonDnd::new(crate::paths::state_dir(), crate::launcher_ipc::socket_path(&runtime_dir))),
             power: Arc::new(SessionPower::new(exec.clone(), session)),
             displays: Arc::new(DaemonDisplays::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             diagnostics: Arc::new(SystemdTools::new(exec)),
@@ -150,7 +154,9 @@ impl Backends {
     /// is none) and know no user, host or machine id, so no test reads the machine it runs on.
     #[cfg(any(test, feature = "testing"))]
     pub fn system_isolated(exec: Arc<dyn Executor>, runtime_dir: PathBuf) -> Self {
-        let mut b = Backends::system(exec.clone(), runtime_dir.clone(), SessionCommands::default());
+        let mut b = Backends::system(exec.clone(), runtime_dir.clone(), SessionCommands::default(), Arc::new(|_| None));
+        b.energy = Arc::new(PowerProfiles::new(exec.clone(), None, runtime_dir.join("no-proc"), Arc::new(|_| None)));
+        b.notifications = Arc::new(DaemonDnd::new(runtime_dir.join("no-state"), crate::launcher_ipc::socket_path(&runtime_dir)));
         b.diagnostics =
             Arc::new(SystemdTools::for_tests(exec, vec![runtime_dir.join("no-journal")], crate::diagnostics::report::HostFacts::default()));
         b
@@ -198,17 +204,16 @@ mod tests {
     fn system_wires_each_domain_to_its_tool() {
         let f = Arc::new(FakeExecutor::new());
         let dir = crate::temp_path::TempPath::new("backends-system");
-        let b = Backends::system(f.clone(), dir.to_path_buf(), SessionCommands::default());
+        let b = Backends::system(f.clone(), dir.to_path_buf(), SessionCommands::default(), Arc::new(|_| None));
         let _ = b.sound.volume();
         let _ = b.brightness.get();
         let _ = b.network.status();
         let _ = b.bluetooth.status();
         let _ = b.energy.profiles();
-        let _ = b.notifications.dnd();
         let _ = b.power.perform(PowerAction::Suspend);
         // The displays ask the daemon's socket in the runtime directory, never a command.
         assert_eq!(b.displays.snapshot(), Err(displays::NOT_RUNNING.to_string()));
         let progs: Vec<String> = f.calls().iter().map(|c| c.split(' ').next().unwrap().to_string()).collect();
-        assert_eq!(progs, vec!["wpctl", "brightnessctl", "nmcli", "bluetoothctl", "powerprofilesctl", "shell-ctl", "systemctl"]);
+        assert_eq!(progs, vec!["wpctl", "brightnessctl", "nmcli", "bluetoothctl", "powerprofilesctl", "systemctl"]);
     }
 }

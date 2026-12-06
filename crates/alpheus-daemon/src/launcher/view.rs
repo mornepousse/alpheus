@@ -35,7 +35,7 @@ const PROCESSES_PLACEHOLDER: &str = "type to filter the processes";
 const TOOLS_PLACEHOLDER: &str = "Search tools";
 /// The cells of a tool's letter capsule at the right of its row: the letter between two blanks.
 const LETTER_CELLS: u16 = 3;
-/// The widest the Super+X panel's box is asked, its ring left out: 104 cells (spec "Box": about
+/// The widest the Super+X panel's box is asked, its ring left out: 104 cells (about
 /// 106 with the ring), room for the list and the detail card side by side.
 pub const PANEL_COLUMNS: u16 = 104;
 /// The blank column the Tools mode keeps inside the frame at each side: a shape drawn from there
@@ -65,8 +65,8 @@ impl BoxLayout {
     }
 }
 
-/// The most of the output the panel's box takes (spec "Box"): 90 % of its columns, 80 % of
-/// its rows. `launcher.toml`'s `rows` does not cap it; it still caps every other mode.
+/// The most of the output the panel's box takes (docs/features/tools-menu.md, "The command
+/// panel"): 90 % of its columns, 80 % of its rows. `launcher.toml`'s `rows` does not cap it; it still caps every other mode.
 fn panel_cap(output_columns: u16, output_rows: u16) -> (u16, u16) {
     let share = |cells: u16, tenths: u32| u16::try_from(u32::from(cells) * tenths / 10).unwrap_or(u16::MAX);
     (share(output_columns, 9), share(output_rows, 8))
@@ -96,7 +96,7 @@ pub fn tools_layout(output_columns: u16, output_rows: u16, wanted: (u16, u16)) -
 }
 
 /// The box of every launcher mode but the Tools panel: the panel's own size on this output, a
-/// line shorter without the tab row (`tabs`). `rows` in `launcher.toml` no longer sizes it
+/// line shorter without the tab row (`tabs`). `rows` in `launcher.toml` does not size it
 /// (docs/decisions.md, "The launcher's box is the panel's").
 pub fn launcher_layout(output_columns: u16, output_rows: u16, tabs: bool) -> BoxLayout {
     let (columns, rows) = panel_cap(output_columns, output_rows);

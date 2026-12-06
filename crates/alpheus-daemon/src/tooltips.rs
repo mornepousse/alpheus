@@ -9,7 +9,7 @@
 //!
 //! Never:
 //! - tell more than the bar draws: no network name, no sink or source name, no peripheral's own
-//!   name (its kind instead), no app id of a window (decision 7, extended; guarded by
+//!   name (its kind instead), no app id of a window (docs/decisions.md, "A tooltip spells out only what the bar draws"; guarded by
 //!   `tooltips_name_no_private_field`). A Bluetooth device's name and a window's title are drawn
 //!   (cut), so they show whole;
 //! - log, or panic: these run on the loop's thread for every tooltip shown.

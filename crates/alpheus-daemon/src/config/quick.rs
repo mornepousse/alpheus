@@ -1,11 +1,10 @@
 //! `[quick]` and `[power]`, with their checks.
 
 use super::*;
+pub use alpheus_common::toggle_state::{StateForm, state_form};
 
 /// The largest `[quick] step`, in percent.
 pub const QUICK_STEP_MAX: u8 = 25;
-/// The longest process name `/proc/<pid>/comm` holds (TASK_COMM_LEN − 1).
-pub const COMM_MAX: usize = 15;
 
 /// One configured toggle of the panel: the command its row runs, and where its
 /// state is read from.
@@ -89,45 +88,6 @@ impl Default for QuickConfig {
     }
 }
 
-/// A toggle's `state`, read.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum StateForm {
-    /// "": the row shows `·`.
-    Unknown,
-    /// "file:<path>": on while the file exists. The path starts with `/`, `~/` or
-    /// `$XDG_RUNTIME_DIR/`, the only two expansions (`quick/state.rs`'s `expand`).
-    File(String),
-    /// "process:<name>": on while a process with that `comm` runs.
-    Process(String),
-}
-
-/// `state` as written in bar.toml; Err: why it is refused (without the key, which the caller adds).
-pub fn state_form(s: &str) -> Result<StateForm, String> {
-    if s.is_empty() {
-        return Ok(StateForm::Unknown);
-    }
-    if let Some(path) = s.strip_prefix("file:") {
-        let anchored = path.starts_with('/') || path.starts_with("~/") || path.starts_with("$XDG_RUNTIME_DIR/");
-        if !anchored {
-            return Err(format!("the file must be an absolute path (\"/…\", \"~/…\" or \"$XDG_RUNTIME_DIR/…\"), not {path:?}"));
-        }
-        if path.chars().any(char::is_control) {
-            return Err(format!("the file path holds a control character: {path:?}"));
-        }
-        return Ok(StateForm::File(path.to_string()));
-    }
-    if let Some(name) = s.strip_prefix("process:") {
-        if name.is_empty() || name.len() > COMM_MAX {
-            return Err(format!("a process name is 1 to {COMM_MAX} bytes (as /proc/<pid>/comm keeps it), not {name:?}"));
-        }
-        if name.contains('/') || name.chars().any(char::is_control) {
-            return Err(format!("a process name has no '/' nor control character: {name:?}"));
-        }
-        return Ok(StateForm::Process(name.to_string()));
-    }
-    Err(format!("expected \"\", \"file:<path>\" or \"process:<name>\", not {s:?}"))
-}
-
 /// `[quick]` checked: `step` in range; every non-empty command with a non-blank program and no NUL; a toggle's
 /// `state` only with its `toggle`, and in one of the three forms.
 pub(super) fn check_quick(q: &QuickConfig) -> Result<(), String> {
@@ -192,7 +152,7 @@ pub const POWER_NAME_MAX: usize = 24;
 /// rows.
 pub const POWER_SLEEP_WORDS: [&str; 6] = ["suspend", "hibernate", "hybrid-sleep", "dpm", "power-off-monitors", "wlopm"];
 
-/// `[power]`: the ⏻ menu's own settings. Absent: the four `[quick]` rows, as before.
+/// `[power]`: the ⏻ menu's own settings. Absent: the four `[quick]` rows.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct PowerConfig {

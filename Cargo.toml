@@ -31,10 +31,10 @@ nucleo-matcher = "0.3"
 # Keysym names for the launcher's keys (same version smithay-client-toolkit already compiles).
 xkeysym = "0.2"
 # System D-Bus (NetworkManager, UPower, BlueZ) through dbus-rs over libdbus, blocking,
-# on the D-Bus thread and no thread of its own (2026-10-05). Daemon and alpheus-polkit only.
+# on the D-Bus thread and no thread of its own (2026-10-05). Daemon, alpheus-polkit and
+# alpheus-keyring-prompt only. The tray's StatusNotifierWatcher object is dbus-rs's own object
+# server, in the daemon's src/session_bus/watcher.rs.
 dbus = "0.9"
-# The tray's own StatusNotifierWatcher object (2026-10-05): dbus-rs's own object
-# server, no further dependency. Daemon only, in src/session_bus/watcher.rs.
 # PNG writer of the captures (2026-11-24), on the short-lived capture thread. Default features
 # off: the crate has none beyond its (miniz_oxide) backend. Daemon only, in captures/encode.rs.
 png = { version = "0.18", default-features = false }

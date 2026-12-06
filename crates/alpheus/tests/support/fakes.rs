@@ -51,7 +51,6 @@ pub fn fake_tools(bin: &Path) {
     );
     fake(bin, "brightnessctl", &[("'-m --class=backlight info'", "intel_backlight,backlight,600,60%,1000\n".into())]);
     fake(bin, "powerprofilesctl", &[("'list'", fixture("powerprofilesctl-list.txt"))]);
-    fake(bin, "shell-ctl", &[("'dnd-status'", "off\n".into())]);
     fake(
         bin,
         "systemctl",

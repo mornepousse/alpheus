@@ -8,7 +8,7 @@
 //! - turn the PIN into a `String`: `escape_into` reads its bytes and writes the locked buffer;
 //! - accept a line past `MAX_LINE`: libassuan refuses it, and so does this.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-pinentry".
+//! See: docs/features/keyring-prompt.md.
 
 use alpheus_card::secret::Secret;
 

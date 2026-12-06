@@ -122,11 +122,7 @@ fn each_mode_lists_only_its_sources() {
 }
 
 fn outils() -> SourceConfig {
-    SourceConfig {
-        name: "Outils".into(),
-        list: vec!["tools-menu".into(), "--list".into()],
-        run: vec!["tools-menu".into(), "{line}".into()],
-    }
+    SourceConfig { name: "Outils".into(), list: vec!["my-menu".into(), "--list".into()], run: vec!["my-menu".into(), "{line}".into()] }
 }
 
 fn with_entries(lines: &[&str]) -> Lists {
@@ -895,7 +891,7 @@ fn matched_positions_are_the_characters_the_query_found() {
 
 /// `fold` takes an ASCII fast path (no case-folding table search): it must give what nucleo's own
 /// `normalize` then `to_lower_case` give for every ASCII character, and mixed case, accents and
-/// non-ASCII upper case still compare as before.
+/// non-ASCII upper case still compare equal as nucleo folds them.
 #[test]
 fn folded_eq_compares_mixed_case_and_accents_as_nucleo_folds() {
     for c in (0u8..128).map(char::from) {

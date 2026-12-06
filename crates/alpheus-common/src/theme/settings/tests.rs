@@ -1,5 +1,6 @@
 use super::*;
 use crate::theme::HUE_NAMES;
+use crate::theme::parse_colors;
 use std::path::PathBuf;
 
 /// `$TMPDIR/alpheus-<pid>-<name>`, emptied and created; removed when
@@ -229,10 +230,11 @@ fn style_and_opacity_are_carried_through_load_settings_and_resolve_dir() {
     assert_eq!((s.style, s.opacity, w), (BarStyle::Flat, 0.8, NONE));
     dir.write(THEME_FILE, "style = \"translucent\"\nopacity = 0.6\n");
     let (s, w) = load_settings(&dir);
-    assert_eq!((s.style, s.opacity, w), (BarStyle::Ghost, 0.6, NONE));
+    assert_eq!((s.style, s.opacity), (BarStyle::Ghost, 0.6));
+    assert_eq!(w, [crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT)], "the retired alias warns");
     let (s, r) = resolve_dir(&dir, || None);
     assert_eq!((s.style, s.opacity), (BarStyle::Ghost, 0.6));
-    assert_eq!(r.warnings, NONE);
+    assert_eq!(r.warnings, [crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT)]);
     dir.write(THEME_FILE, "style = \"islands\"\nopacity = 0.1\n");
     let (s, r) = resolve_dir(&dir, || None);
     assert_eq!((s.style, s.opacity), (BarStyle::Islands, 0.3));
@@ -380,7 +382,7 @@ fn the_wallpaper_reads_the_dark_and_the_light_file() {
     dir.write(LIGHT_FILE, LEGACY_LIGHT);
     assert_eq!(resolve(&wallpaper(), Mode::Dark, &dir), (named("kanagawa").dark, NONE));
     let (r, w) = resolve(&wallpaper(), Mode::Light, &dir);
-    assert_eq!(w, NONE);
+    assert_eq!(w, [crate::retired::warning(&crate::retired::COLORS_SEVEN_KEYS)], "the retired form warns");
     assert_eq!(Ok(r), parse_colors(LEGACY_LIGHT, Mode::Light));
     assert_eq!(r.raised, Rgb(0xcc, 0xcc, 0xcc)); // the light file is derived for light: darkened
 }
@@ -390,8 +392,8 @@ fn the_wallpaper_in_light_without_its_file_uses_the_dark_one_with_one_line() {
     let dir = TempDir::new("theme-wallpaper-dark-only");
     dir.write(DARK_FILE, "bg = \"#101010\"\nfg = \"#eeeeee\"\naccent = \"#ff8800\"\nmuted = \"#777777\"\nsurface = \"#202020\"\nerror = \"#ff0000\"\nok = \"#00ff00\"\n");
     let (r, w) = resolve(&wallpaper(), Mode::Light, &dir);
-    assert_eq!(w.len(), 1, "{w:?}");
-    assert!(w[0].contains(LIGHT_FILE) && w[0].contains(DARK_FILE), "{w:?}");
+    assert_eq!(w.len(), 2, "{w:?}");
+    assert!(w[1].contains(LIGHT_FILE) && w[1].contains(DARK_FILE), "{w:?}");
     assert_eq!(r.raised, Rgb(0x34, 0x34, 0x34)); // read as the dark palette it is: lightened
 }
 
@@ -447,6 +449,35 @@ fn a_legacy_colors_toml_alone_keeps_its_bg() {
     let dir = TempDir::new("theme-legacy-alone");
     dir.write(DARK_FILE, "bg = \"#101820\"\nfg = \"#eeeeee\"\naccent = \"#ff8800\"\nmuted = \"#777777\"\nsurface = \"#202020\"\nerror = \"#ff0000\"\nok = \"#00ff00\"\n");
     assert_eq!(resolve(&load_settings(&dir).0, Mode::Dark, &dir).0.bar_bg, Rgb(0x10, 0x18, 0x20), "the file's bg, not catppuccin");
+}
+
+/// The 7-key `colors.toml` still reads as in 0.4.3 and warns, once per resolve, with the table's
+/// sentence; a 16-role file is silent. See docs/decisions.md, "A removed key warns for one release".
+#[test]
+fn a_seven_key_colors_toml_is_honoured_and_warns_with_the_tables_line() {
+    let seven = "bg = \"#101820\"\nfg = \"#eeeeee\"\naccent = \"#ff8800\"\nmuted = \"#777777\"\nsurface = \"#202020\"\nerror = \"#ff0000\"\nok = \"#00ff00\"\n";
+    let dir = TempDir::new("theme-seven-warns");
+    dir.write(DARK_FILE, seven);
+    let (r, w) = resolve(&wallpaper(), Mode::Dark, &dir);
+    assert_eq!(r.bar_bg, Rgb(0x10, 0x18, 0x20), "honoured as in 0.4.3");
+    assert_eq!(w, [crate::retired::warning(&crate::retired::COLORS_SEVEN_KEYS)]);
+    // The light file read as seven keys warns the same, once.
+    dir.write(LIGHT_FILE, LEGACY_LIGHT);
+    let (_, w) = resolve(&wallpaper(), Mode::Light, &dir);
+    assert_eq!(w, [crate::retired::warning(&crate::retired::COLORS_SEVEN_KEYS)]);
+    // Sixteen roles: nothing.
+    dir.write(DARK_FILE, &file_of(named("catppuccin").dark));
+    assert!(resolve(&wallpaper(), Mode::Dark, &dir).1.is_empty());
+}
+
+/// `style = "translucent"` (the old name of `ghost`) still gives ghost and warns once; `ghost` is silent.
+#[test]
+fn the_translucent_alias_is_honoured_and_warns_with_the_tables_line() {
+    let (s, w) = parse_settings("style = \"translucent\"\n");
+    assert_eq!(s.style, BarStyle::Ghost, "honoured as in 0.4.3");
+    assert_eq!(w, [crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT)]);
+    let (s, w) = parse_settings("style = \"ghost\"\n");
+    assert_eq!((s.style, w), (BarStyle::Ghost, vec![]));
 }
 
 // ---- mode ----
@@ -516,7 +547,7 @@ fn an_oversized_file_is_cut_at_the_cap() {
 #[test]
 fn informational_lines_are_notes_and_faults_are_warnings() {
     let dir = TempDir::new("theme-notes");
-    std::fs::write(dir.join(DARK_FILE), LEGACY_LIGHT).unwrap();
+    std::fs::write(dir.join(DARK_FILE), file_of(named("catppuccin").dark)).unwrap();
     let r = resolve_detailed(&wallpaper(), Mode::Light, &dir);
     assert_eq!((r.warnings.len(), r.notes.len()), (0, 1), "{r:?}");
     assert!(r.notes[0].contains("colors-light.toml not found"), "{r:?}");

@@ -103,6 +103,32 @@ fn an_empty_theme_toml_still_reads_the_colour_files() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A retired theme form warns once at the start; the reload that follows sees the same line and
+/// logs nothing (`theme_changed` logs `fresh` lines only).
+#[test]
+fn a_retired_theme_form_warns_at_start_and_not_on_a_reload() {
+    use alpheus_common::retired;
+    let dir = temp("retired-reload");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(THEME_FILE), "theme = \"wallpaper\"\nstyle = \"translucent\"\n").unwrap();
+    std::fs::write(
+        dir.join(DARK_FILE),
+        "bg = \"#102030\"\nfg = \"#e0e0e0\"\naccent = \"#ffaa00\"\nmuted = \"#808080\"\nsurface = \"#203040\"\nerror = \"#ff5555\"\nok = \"#55ff55\"\n",
+    )
+    .unwrap();
+    let (startup, resolved) = resolve_dir(&dir, || None);
+    let at_start = resolved.lines();
+    assert_eq!(
+        at_start,
+        [retired::warning(&retired::STYLE_TRANSLUCENT), retired::warning(&retired::COLORS_SEVEN_KEYS)],
+        "one line each at the start"
+    );
+    let r = reload_settings(&dir, &startup, || None);
+    let now = r.resolved.lines();
+    assert_eq!(fresh(&at_start, &now).count(), 0, "the reload logs nothing new: {now:?}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The portal's word still applies under an empty theme.toml in mode auto (its default).
 #[test]
 fn an_empty_theme_toml_still_follows_the_portal() {

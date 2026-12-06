@@ -1,11 +1,11 @@
-//! The Wayland side of the lock (spec § 1, § 2):
+//! The Wayland side of the lock:
 //! - one ext-session-lock-v1 lock, asked for at once;
 //! - one lock surface per output, created as each output is announced (the compositor sends
 //!   `locked` once the outputs show one; sway even says it before the client knows its outputs) and
 //!   at once for an output plugged in later;
 //! - a background of one 1x1 shm buffer, shared by every surface and stretched to the output by a
 //!   `wp_viewport` (without `wp_viewporter`: one whole-output buffer per output, at most two, from one
-//!   pool per surface, plan Decision 13);
+//!   pool per surface);
 //! - the clock, date and field on a small subsurface per output, centred, with an empty input region
 //!   (the keyboard stays on the lock surface): its buffers are the content box's size, never the
 //!   output's, at most two from one pool of that size.
@@ -58,7 +58,7 @@ pub const EXIT_REFUSED: i32 = 2;
 /// One buffer shown, one painted while the compositor still holds the first; never a third.
 pub const MAX_BUFFERS: usize = 2;
 
-/// What `finished` means (spec § 1): before `locked` the compositor refused (another lock screen),
+/// What `finished` means: before `locked` the compositor refused (another lock screen),
 /// so exit 2 having drawn nothing; after it, the compositor ended the lock itself, so exit 0.
 pub fn finished_exit(locked: bool) -> (i32, &'static str) {
     if locked {
@@ -128,7 +128,7 @@ fn child_kept(kind: ErrorKind) -> bool {
     kind == ErrorKind::InvalidInput
 }
 
-/// A failed send: the attempt is wiped either way (plan Decision 5), whatever the child's fate.
+/// A failed send: the attempt is wiped either way, whatever the child's fate.
 /// Returns whether the child stays (`child_kept`), in which case the field says "unavailable".
 fn send_failed(field: &mut Field, kind: ErrorKind, now: Instant) -> bool {
     if child_kept(kind) {
@@ -140,7 +140,7 @@ fn send_failed(field: &mut Field, kind: ErrorKind, now: Instant) -> bool {
     }
 }
 
-/// Zeroes the text sctk allocated for a key, then drops the event (plan Decision 18).
+/// Zeroes the text sctk allocated for a key, then drops the event.
 fn forget(event: KeyEvent) {
     if let Some(mut text) = event.utf8 {
         // SAFETY: zero bytes are valid UTF-8; the String is dropped right after.
@@ -254,7 +254,7 @@ pub struct App {
     exit: Option<i32>,
 }
 
-/// Connects, locks, and runs until the lock ends; returns the exit code (plan Decision 8).
+/// Connects, locks, and runs until the lock ends; returns the exit code.
 pub fn run(children: Children, painter: Painter, names: Names) -> i32 {
     let conn = match Connection::connect_to_env() {
         Ok(c) => c,
@@ -547,7 +547,7 @@ impl App {
     }
 
     /// The child's verdict on the attempt in flight. `Verdict::Ok` is the only way the lock ends by
-    /// the locker's hand (spec § 1; guardrail `the_only_unlock_follows_the_ok_verdict`); the match
+    /// the locker's hand (guardrail `the_only_unlock_follows_the_ok_verdict`); the match
     /// names every verdict, so a new one can never fall into it.
     fn auth_answer(&mut self, verdict: Verdict) {
         if !self.field.checking() {
@@ -667,7 +667,7 @@ impl App {
         self.deadline_sync();
     }
 
-    /// Only Backspace repeats (spec § 2), and only on the keyboard in use.
+    /// Only Backspace repeats, and only on the keyboard in use.
     fn repeated(&mut self, keyboard: &wl_keyboard::WlKeyboard, event: KeyEvent) {
         let backspace = self.keyboard.as_ref() == Some(keyboard) && translate(event.keysym, None, self.mods) == Some(Key::Backspace);
         if backspace {

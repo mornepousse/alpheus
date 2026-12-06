@@ -1,7 +1,7 @@
 //! The Super+X menu read as a `Sheet`: its tabs, the open tab's rows or the search's results
 //! under their category's label, the selected tool's card and the footer that goes with them.
 //!
-//! See: docs/superpowers/specs/2026-11-26-superx-panel-design.md ("Layout", "Search").
+//! See: docs/features/tools-menu.md ("The command panel").
 
 use super::{BoxLayout, draw_label, geometry};
 use crate::grid::{Grid, Style, Tint};
@@ -30,7 +30,7 @@ pub(in crate::launcher::view) fn shown(l: &Launcher) -> bool {
 
 /// The entry whose detail card a level below the panel's root keeps (its choices, or the text it
 /// asks for), the list pane's last column (exclusive) and the card's columns: none at the root,
-/// without the panel, or in a box too narrow for the card (spec "Box").
+/// without the panel, or in a box too narrow for the card (docs/features/tools-menu.md, "The command panel").
 pub(in crate::launcher::view) fn level_card(l: &Launcher, b: &BoxLayout) -> Option<(usize, u16, (u16, u16))> {
     let t = l.tools()?;
     t.panel_size()?;

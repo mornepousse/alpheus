@@ -1,7 +1,7 @@
 //! The CPU probe of the control center's CPU test: a copy of the parts it uses of
 //! `crates/alpheus-daemon/tests/common/cpu.rs` (the run time of a process's threads from
 //! `/proc/<pid>/task/*/schedstat`, the sampler, the burst). **The two must change together**: a
-//! shared test crate is out of scope (spec "Calls made"), so a change to the sampling interval,
+//! shared test crate is out of scope (no shared test crate exists), so a change to the sampling interval,
 //! the burst rule, `X230T_FACTOR` or `SPIKE` is made in both files.
 
 use std::collections::HashMap;

@@ -498,7 +498,7 @@ fn a_passive_zone_takes_no_click_of_its_own() {
     }
 }
 
-/// Every `{tab}` the bar can send is a tab the control center accepts: the five of the spec, the
+/// Every `{tab}` the bar can send is a tab the control center accepts: the five the bar opens, the
 /// list `alpheus`'s `the_bars_tab_names_are_all_accepted` pins on its side.
 #[test]
 fn every_bar_tab_name_is_a_center_tab() {

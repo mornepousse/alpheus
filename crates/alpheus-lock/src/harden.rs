@@ -1,5 +1,5 @@
-//! The process's protections, first thing at start, in the parent and in each authentication child
-//! (spec § 1): no core dump (`RLIMIT_CORE` 0) and, unless the test binary asks otherwise, not
+//! The process's protections, first thing at start, in the parent and in each authentication child:
+//! no core dump (`RLIMIT_CORE` 0) and, unless the test binary asks otherwise, not
 //! dumpable (`PR_SET_DUMPABLE` 0: no ptrace by the same user, no /proc/<pid>/mem, no smaps).
 
 use crate::Hardening;

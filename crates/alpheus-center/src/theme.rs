@@ -310,7 +310,11 @@ mod tests {
     fn a_legacy_colors_toml_in_wallpaper_mode_looks_as_before() {
         let d = dir("legacy", &[("theme.toml", "theme = \"wallpaper\"\nmode = \"dark\"\n"), ("colors.toml", LEGACY)]);
         let (t, w) = Theme::load(&d, None);
-        assert_eq!(w, Vec::<String>::new());
+        assert_eq!(
+            w,
+            vec![alpheus_common::retired::warning(&alpheus_common::retired::COLORS_SEVEN_KEYS)],
+            "the retired form warns on the status line"
+        );
         assert_eq!(
             (t.bg, t.fg, t.muted, t.surface, t.accent),
             (
@@ -325,11 +329,11 @@ mod tests {
     }
 
     /// With colors.toml alone and no theme.toml, the TUI resolves the
-    /// wallpaper (load_settings' default-source rule), as before themes existed.
+    /// wallpaper (load_settings' default-source rule).
     #[test]
     fn colors_toml_alone_is_the_wallpaper() {
         let (t, w) = Theme::load(&dir("colors-alone", &[("colors.toml", LEGACY)]), None);
-        assert_eq!(w, Vec::<String>::new());
+        assert_eq!(w, vec![alpheus_common::retired::warning(&alpheus_common::retired::COLORS_SEVEN_KEYS)]);
         assert_eq!(
             (t.bg, t.surface, t.accent),
             (Color::Rgb(0x10, 0x10, 0x10), Color::Rgb(0x20, 0x20, 0x20), Color::Rgb(0xff, 0x88, 0x00)),
@@ -368,7 +372,11 @@ mod tests {
         let light = runtime("info-light", Some("light\n"));
         let d = dir("info-wall", &[("theme.toml", "theme = \"wallpaper\"\n"), ("colors.toml", LEGACY)]);
         let (_, w) = Theme::load(&d, Some(&light));
-        assert_eq!(w, Vec::<String>::new(), "no colors-light.toml: a note, not a fault");
+        assert_eq!(
+            w,
+            vec![alpheus_common::retired::warning(&alpheus_common::retired::COLORS_SEVEN_KEYS)],
+            "no colors-light.toml: a note, not a fault; only the retired form's line"
+        );
         let d = dir("info-nord", &[("theme.toml", "theme = \"nord\"\n")]);
         let (_, w) = Theme::load(&d, Some(&light));
         assert_eq!(w, Vec::<String>::new(), "nord has no light variant: a note");

@@ -1,5 +1,5 @@
-//! The authentication children (spec § 3). Two are forked at start, before any thread or Wayland
-//! connection exists: the one in use and a spare (plan Decision 3: a fork once the parent has
+//! The authentication children (docs/features/lock.md, "How it is built"). Two are forked at start, before any thread or Wayland
+//! connection exists: the one in use and a spare (a fork once the parent has
 //! threads may only run async-signal-safe code before exec, which PAM is not). Each one:
 //! - first of all keeps no descriptor of the parent's but stdio and its own socket (the lock
 //!   file's above all: a child that outlived its parent would keep the flock, and the next

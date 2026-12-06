@@ -223,7 +223,7 @@ fn the_popup_buttons_reach_the_player() {
 }
 
 /// The bar whose popup Escape closed goes with its output while Escape is still down (sway): the
-/// release deferred on its surface goes then, not at a key-up or leave that can no longer come.
+/// release deferred on its surface goes then, not at a key-up or leave that can never come.
 #[test]
 #[ignore = "headless sway, dbus-daemon and wtype (nix develop)"]
 fn a_bar_removed_while_escape_is_down_releases_the_keyboard() {
@@ -304,7 +304,7 @@ fn the_popup_moves_to_the_next_player_then_closes_when_none_is_left() {
 }
 
 /// A player chosen in the popup takes the bar too: the pin changes the active player with no
-/// D-Bus signal, and the bar's media cells repaint (the view is no longer rebuilt at
+/// D-Bus signal, and the bar's media cells repaint (the view is not rebuilt at
 /// every popup refresh, the pin hands it over itself).
 #[test]
 #[ignore = "headless sway, dbus-daemon and wtype (nix develop)"]

@@ -1,6 +1,6 @@
-//! The lock's CPU and time to lock, printed with the field names of the hyprlock test of
-//! `feat/cpu-spikes` (`hyprlock_lock_and_unlock`) so Task 10 compares them on the same harness.
-//! Asserts only hyprlock's documented figures; the comparison itself is the audit's.
+//! The lock's CPU and time to lock, printed with the field names of hyprlock's documented figures
+//! (docs/features/lock.md, "What it costs"); no live hyprlock test exists.
+//! Asserts only hyprlock's documented figures.
 //! `nix develop -c cargo test --release -p alpheus-lock --features fake-auth --test acceptance -- --ignored --nocapture`
 #![cfg(feature = "fake-auth")]
 

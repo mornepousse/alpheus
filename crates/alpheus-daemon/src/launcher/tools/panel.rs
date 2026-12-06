@@ -1,7 +1,7 @@
 //! The Super+X command panel's model: its tabs, the rows of the open tab and the actions a
 //! tool's detail card lists. Pure: no thread, no command, no log.
 //!
-//! See: docs/superpowers/specs/2026-11-26-superx-panel-design.md.
+//! See: docs/features/tools-menu.md ("The command panel").
 
 use super::catalog::{BUILTINS, BuiltinAction, Catalog, Choices, Entry, EntryKind, Item};
 

@@ -7,8 +7,7 @@
 //!   or the tab empty rather than failing;
 //! - run anything in a test: the fake executor answers (AGENTS.md).
 //!
-//! See: docs/features/control-center.md, docs/install.md (the tools), docs/compositors.md (what
-//! `wm-set` and `shell-ctl` stand for).
+//! See: docs/features/control-center.md, docs/install.md (the tools), docs/compositors.md (the `wm-set` contract).
 
 use crate::displays::Step;
 use crate::displays::wire::{Snapshot, decode_snapshot, encode_desired};
@@ -17,8 +16,7 @@ use std::io::ErrorKind;
 use std::path::PathBuf;
 
 pub const NOT_RUNNING: &str = "the alpheus daemon is not running";
-pub const TOO_OLD: &str = "the daemon is too old for displays";
-const UNEXPECTED: &str = "unexpected answer from the alpheus daemon";
+pub(crate) const UNEXPECTED: &str = "unexpected answer from the alpheus daemon";
 
 pub trait Displays: Send + Sync {
     /// The daemon's heads and its trial, from memory.
@@ -48,7 +46,6 @@ impl DaemonDisplays {
             _ => e.to_string(),
         })?;
         match reply {
-            Reply::Error(e) if request.refused_as_unknown_displays_verb(&e) => Err(TOO_OLD.into()),
             Reply::Error(e) => Err(e),
             r => Ok(r),
         }
@@ -158,10 +155,11 @@ mod tests {
     }
 
     #[test]
-    fn a_daemon_older_than_the_verbs_is_too_old() {
-        let dir = TempPath::dir("displays-too-old");
-        let (d, h) = serve(&dir, Reply::Error("malformed request: unknown request \"outputs\"".into()));
-        assert_eq!(d.snapshot(), Err(TOO_OLD.to_string()));
+    fn an_unknown_request_is_an_ordinary_error() {
+        let dir = TempPath::dir("displays-unknown");
+        let refusal = "malformed request: unknown request \"outputs\"";
+        let (d, h) = serve(&dir, Reply::Error(refusal.into()));
+        assert_eq!(d.snapshot(), Err(refusal.to_string()));
         h.join().unwrap();
     }
 

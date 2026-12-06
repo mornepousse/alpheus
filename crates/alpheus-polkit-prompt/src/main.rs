@@ -4,7 +4,7 @@
 //! Never:
 //! - print anything but `log`'s fixed words: a request's text must not reach a log.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use alpheus_polkit_prompt::app::{EXIT_FAILED, read_request, run};
 use alpheus_polkit_prompt::log::log;

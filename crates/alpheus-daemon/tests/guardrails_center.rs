@@ -8,6 +8,9 @@ use std::path::Path;
 #[path = "support/files.rs"]
 mod files;
 use files::files_under;
+#[path = "support/code.rs"]
+mod code;
+use code::production_code;
 
 /// Every line `src/center/` may write.
 const WORDS: [&str; 9] = [
@@ -30,7 +33,7 @@ fn center_code() -> Vec<(String, String)> {
         .into_iter()
         .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
         .map(|(p, t)| {
-            let prod = t.split("#[cfg(test)]").next().unwrap_or("");
+            let prod = production_code(&t);
             let code: Vec<&str> = prod.lines().filter(|l| !l.trim_start().starts_with("//")).collect();
             (p.file_name().unwrap().to_string_lossy().into_owned(), code.join("\n"))
         })

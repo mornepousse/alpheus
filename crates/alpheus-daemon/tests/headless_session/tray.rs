@@ -204,11 +204,10 @@ fn a_module_tooltip_fires_once_then_the_loop_sleeps() {
     assert_eq!(d.count("tooltip shown"), 1, "{:?}", d.log());
 }
 
-/// Opening the launcher used to close an open
-/// tooltip (`popup_close(Launcher)`) without also cancelling `Hover` — `Hover.over` kept naming
-/// the same tray item, and since `Hover::moved` compares only the item (never a surface), resting
-/// on that SAME icon afterwards was wrongly seen as "still on it" and never re-armed the timer.
-/// Fixed: `launcher_open` now cancels the hover too.
+/// Opening the launcher closes an open tooltip (`popup_close(Launcher)`) and also cancels
+/// `Hover`: otherwise `Hover.over` would keep naming the same tray item, and since `Hover::moved`
+/// compares only the item (never a surface), resting on that SAME icon afterwards would be seen
+/// as "still on it" and never re-arm the timer. `launcher_open` cancels the hover too.
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn opening_the_launcher_lets_the_same_tooltip_show_again_after() {
@@ -229,10 +228,9 @@ fn opening_the_launcher_lets_the_same_tooltip_show_again_after() {
     assert!(d.wait_for_count("tooltip shown", 2, DELAY), "{:?}", d.log());
 }
 
-/// An output going away used to close its tooltip
-/// (`popup_output_gone`) without also cancelling `Hover` — the SAME staleness as above, reached
-/// from a bar removal instead of the launcher opening. Fixed: `popup_output_gone` now cancels the
-/// hover too.
+/// An output going away closes its tooltip (`popup_output_gone`) and also cancels `Hover`: the
+/// SAME staleness as above would follow, reached from a bar removal instead of the launcher
+/// opening.
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn an_unplugged_output_lets_the_same_tooltip_show_again_once_restored() {
@@ -251,10 +249,9 @@ fn an_unplugged_output_lets_the_same_tooltip_show_again_once_restored() {
     assert!(d.wait_for_count("tooltip shown", 2, DELAY), "{:?}", d.log());
 }
 
-/// `tray_output` used to cancel the hover unconditionally on
-/// every `out.redraw`, which fires for ANY property changing on ANY item — a messenger's "3
-/// unread" becoming "4 unread" closed (or never armed) the tooltip even though nothing about the
-/// hovered icon's OWN position changed. `ToolTip` here never affects which letter/glyph is drawn
+/// `tray_output` does not cancel the hover on every `out.redraw`, which fires for ANY property
+/// changing on ANY item: a messenger's "3 unread" becoming "4 unread" would close (or never arm)
+/// the tooltip even though nothing about the hovered icon's OWN position changed. `ToolTip` here never affects which letter/glyph is drawn
 /// (`icons::icons` falls back to the item's Title, never its tooltip text), so `bar.apply` reports
 /// no change and the hover is left alone entirely: the tooltip stays shown with its original text
 /// (the hover is left alone rather than rebuilt).
@@ -274,9 +271,9 @@ fn a_hovered_items_tooltip_text_changing_does_not_close_it() {
 }
 
 /// An icon animating faster than the ½ s delay (`NewIcon` signals
-/// a few tens of milliseconds apart) used to cancel the pending hover on every single one of them
-/// — since the pointer never moves again on its own, the timer was gone for good and the tooltip
-/// never showed. `IconName` changing never moves the hovered icon's zone either (one item, one
+/// a few tens of milliseconds apart) must not cancel the pending hover on every single one of
+/// them: the pointer never moves again on its own, so the timer would be gone for good and the
+/// tooltip never shown. `IconName` changing never moves the hovered icon's zone either (one item, one
 /// cell, same position throughout), so `hover_target_moved` stays false and the timer survives.
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]

@@ -16,7 +16,23 @@ use ratatui::backend::TestBackend;
 use ratatui::style::Color;
 use std::time::Instant;
 
-const WALL: &str = "bg = \"#101820\"\nfg = \"#e8eef2\"\naccent = \"#ff8800\"\nmuted = \"#7a8894\"\nsurface = \"#1b2631\"\nerror = \"#ff5555\"\nok = \"#50fa7b\"\n";
+const WALL: &str = "bar_bg = \"#101820\"
+pill_bg = \"#16202a\"
+popup_bg = \"#1b2631\"
+raised = \"#243240\"
+selection = \"#2c3d4e\"
+fg = \"#e8eef2\"
+fg_dim = \"#7a8894\"
+on_accent = \"#101820\"
+accent = \"#ff8800\"
+accent_container = \"#5a3000\"
+accent2 = \"#50c8ff\"
+accent2_container = \"#14405a\"
+ok = \"#50fa7b\"
+warn = \"#ffb000\"
+error = \"#ff5555\"
+urgent = \"#ff3030\"
+";
 
 fn rgb(c: Rgb) -> Color {
     Color::Rgb(c.0, c.1, c.2)

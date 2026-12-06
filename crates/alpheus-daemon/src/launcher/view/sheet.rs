@@ -3,7 +3,7 @@
 //! builds one `Sheet` per frame, borrowing its text; `panel::render_sheet` draws it and
 //! `panel::hit_sheet` answers a click on it. Types only: no drawing, no state.
 //!
-//! See: docs/superpowers/specs/2026-12-01-menus-unify-design.md ("The launcher").
+//! See: docs/features/launcher.md ("How it is built").
 
 use super::Hint;
 use crate::grid::{Style, Tint};

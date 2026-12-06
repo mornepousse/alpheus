@@ -18,10 +18,51 @@
 //! See: docs/features/quick-settings.md,
 //! and docs/decisions.md ("A toggle's state that cannot be read shows `·`, never off").
 
-use crate::config::{StateForm, state_form};
-use alpheus_common::theme::settings::read_capped;
+use crate::theme::settings::read_capped;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
+
+/// The longest process name `/proc/<pid>/comm` holds (TASK_COMM_LEN − 1).
+pub const COMM_MAX: usize = 15;
+
+/// A toggle's `state`, read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum StateForm {
+    /// "": the row shows `·`.
+    Unknown,
+    /// "file:<path>": on while the file exists. The path starts with `/`, `~/` or
+    /// `$XDG_RUNTIME_DIR/`, the only two expansions (`expand`).
+    File(String),
+    /// "process:<name>": on while a process with that `comm` runs.
+    Process(String),
+}
+
+/// `state` as written in bar.toml; Err: why it is refused (without the key, which the caller adds).
+pub fn state_form(s: &str) -> Result<StateForm, String> {
+    if s.is_empty() {
+        return Ok(StateForm::Unknown);
+    }
+    if let Some(path) = s.strip_prefix("file:") {
+        let anchored = path.starts_with('/') || path.starts_with("~/") || path.starts_with("$XDG_RUNTIME_DIR/");
+        if !anchored {
+            return Err(format!("the file must be an absolute path (\"/…\", \"~/…\" or \"$XDG_RUNTIME_DIR/…\"), not {path:?}"));
+        }
+        if path.chars().any(char::is_control) {
+            return Err(format!("the file path holds a control character: {path:?}"));
+        }
+        return Ok(StateForm::File(path.to_string()));
+    }
+    if let Some(name) = s.strip_prefix("process:") {
+        if name.is_empty() || name.len() > COMM_MAX {
+            return Err(format!("a process name is 1 to {COMM_MAX} bytes (as /proc/<pid>/comm keeps it), not {name:?}"));
+        }
+        if name.contains('/') || name.chars().any(char::is_control) {
+            return Err(format!("a process name has no '/' nor control character: {name:?}"));
+        }
+        return Ok(StateForm::Process(name.to_string()));
+    }
+    Err(format!("expected \"\", \"file:<path>\" or \"process:<name>\", not {s:?}"))
+}
 
 /// `/proc` entries looked at, at most.
 pub const MAX_PROC_ENTRIES: usize = 4096;
@@ -201,5 +242,17 @@ mod tests {
         assert_eq!(read(&format!("file:{}", root.join("plain/flag").display()), &root, &none), None, "cannot tell: ·");
         assert_eq!(read(&format!("file:{}", root.join("missing").display()), &root, &none), Some(false), "missing: off");
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn state_forms_are_read() {
+        assert_eq!(state_form(""), Ok(StateForm::Unknown));
+        assert_eq!(state_form("file:/run/user/1000/flag"), Ok(StateForm::File("/run/user/1000/flag".into())));
+        assert_eq!(state_form("file:~/.cache/flag"), Ok(StateForm::File("~/.cache/flag".into())));
+        assert_eq!(state_form("file:$XDG_RUNTIME_DIR/garder-eveille"), Ok(StateForm::File("$XDG_RUNTIME_DIR/garder-eveille".into())));
+        assert_eq!(state_form("process:hyprsunset"), Ok(StateForm::Process("hyprsunset".into())));
+        assert!(state_form("file:$HOME/x").is_err(), "only $XDG_RUNTIME_DIR and ~ are expanded");
+        assert!(state_form("File:/x").is_err(), "the prefixes are exact");
+        assert!(state_form("process:a\u{7}").is_err(), "no control character");
     }
 }

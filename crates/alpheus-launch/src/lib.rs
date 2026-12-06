@@ -37,7 +37,7 @@ pub const EXIT_CANCELLED: i32 = 1;
 /// busy (another menu open), usage error, protocol error or no answer, input too large.
 pub const EXIT_ERROR: i32 = 2;
 /// the daemon is unreachable: no socket, connection refused (not running). The only
-/// code on which callers (`shell-ctl launcher`, `tools-menu`) fall back to fuzzel.
+/// code on which callers (a menu script, for one) fall back to another menu.
 pub const EXIT_UNREACHABLE: i32 = 3;
 /// toggle/close: give up waiting for "done" after this. (Client side; the daemon's
 /// own `socket::REPLY_TIMEOUT` bounds its reply writes, so a stuck client cannot hold the daemon.)
@@ -105,7 +105,7 @@ Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [-
 Exit codes: 0 done or chosen (--osd: also when there is nothing to show; --quick: also without the quick module), 1 menu cancelled,
 2 error (another menu open, bad usage, no answer, the bar restarting mid-request, the notifications
 or timer module not in bar.toml, the clipboard history off in bar.toml or without a data-control protocol, no [quick] session command for --power, --binds on a compositor with no key bindings source, no [shield] in bar.toml, [wallpaper] off or its folder without an image, a shield command already running, --shield status with the state unreadable, or --shield allow with the mode off), 3 alpheus-demon not running (launcher unreachable), or older than
---index/--password/--visible/--for/--until/--quick (or its wifi, bluetooth or vpn word)/--center/--calc/--windows/--timer/--notes/--failed-refresh/--clipboard/--clipboard-clear/--tools/--binds/--kill/--power/--shield/--capture/--wallpaper (restarted since the upgrade? until then, use another menu).
+the option used (it answers the verb or a word of it as unknown, or lacks a dmenu flag: --index/--password/--visible; restarted since the upgrade? until then, use another menu).
 
 --shield allow waits for a choice the same way; Escape exits 1.
 --dmenu waits for a choice with no timeout of its own: as long as the
@@ -554,16 +554,9 @@ fn fail(stderr: &mut dyn Write, m: &str) -> i32 {
     EXIT_ERROR
 }
 
-/// A daemon that does not know `what` (an upgrade not followed by a restart): exit 3, so a caller
-/// may fall back to another menu.
-fn daemon_too_old(stderr: &mut dyn Write, what: &str, refusal: &str) -> i32 {
-    fail(stderr, &format!("alpheus-demon does not know {what} yet (restart it after the upgrade): {refusal}"));
-    EXIT_UNREACHABLE
-}
-
 /// The whole program, injectable: returns the exit code.
 /// dmenu: reads stdin (at most MAX_DMENU_BYTES + 1 bytes; more → EXIT_ERROR before connecting),
-/// lossy UTF-8, split_lines; Chosen(s) → prints s + '\n', EXIT_OK; Cancelled → EXIT_CANCELLED;
+/// lossy UTF-8, numbered_lines; Chosen(s) → prints s + '\n', EXIT_OK; Cancelled → EXIT_CANCELLED;
 /// Busy → stderr "another menu is already open", EXIT_ERROR; Done for toggle/close → EXIT_OK;
 /// NotRunning → stderr "… not running …", EXIT_UNREACHABLE; any other failure → EXIT_ERROR.
 pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut dyn Write, stderr: &mut dyn Write) -> i32 {
@@ -675,7 +668,10 @@ fn reply_to_exit(request: &Request, reply: Reply, positions: &[usize], stdout: &
         }
         (_, Reply::Busy) => fail(stderr, "another menu is already open"),
         (_, Reply::Error(m)) => match too_old_for(request, &m) {
-            Some(what) => daemon_too_old(stderr, what, &m),
+            Some(message) => {
+                fail(stderr, &message);
+                EXIT_UNREACHABLE
+            }
             None => fail(stderr, &format!("alpheus-demon: {m}")),
         },
         // Never the chosen text itself: with --password, it is the secret.
@@ -687,61 +683,75 @@ fn reply_to_exit(request: &Request, reply: Reply, positions: &[usize], stdout: &
     }
 }
 
-/// What `request` asks that a daemon answering `error` is too old to know, if `error` is such a
-/// refusal: the flag or word, for the message.
-fn too_old_for(request: &Request, error: &str) -> Option<&'static str> {
+/// The message for a request that a daemon answering `error` is too old to serve, if `error` is
+/// such a refusal (exit 3, so a caller may fall back). A dmenu is refused only for the flags it
+/// carries; every other request, for itself.
+fn too_old_for(request: &Request, error: &str) -> Option<String> {
     match request {
-        Request::Dmenu { flags, .. } if refuses_flags(error, flags) => Some(if flags.visible.is_some() {
+        Request::Dmenu { flags, .. } if refuses_flags(error, flags) => Some(too_old_message(if flags.visible.is_some() {
             "--visible"
         } else if flags.index {
             "--index"
         } else {
             "--password"
-        }),
-        _ if request.refused_as_unknown_displays_verb(error) => Some("displays"),
-        Request::Calc if error == "malformed request: unknown request \"calc\"" => Some("--calc"),
-        Request::Windows if error == "malformed request: unknown request \"windows\"" => Some("--windows"),
-        // `timer shutdown <secs>` has one field too many for an old daemon's `timer` headers, so
-        // even one that has the timer refuses it as an unknown request "timer".
-        Request::Timer(TimerVerb::Shutdown(_)) if error == "malformed request: unknown request \"timer\"" => Some("--timer shutdown"),
-        Request::Timer(_) => OLD_TIMER.iter().find(|(refusal, _)| *refusal == error).map(|(_, what)| *what),
-        Request::Notes if error == "malformed request: unknown request \"notes\"" => Some("--notes"),
-        Request::Tools if error == "malformed request: unknown request \"tools\"" => Some("--tools"),
-        Request::Binds if error == "malformed request: unknown request \"binds\"" => Some("--binds"),
-        Request::Kill if error == OLD_KILL[0].0 => Some(OLD_KILL[0].1),
-        Request::Power if error == "malformed request: unknown request \"power\"" => Some("--power"),
-        Request::FailedRefresh if error == "malformed request: unknown request \"failed-refresh\"" => Some("--failed-refresh"),
-        Request::Shield(_) if error == "malformed request: unknown request \"shield\"" => Some("--shield"),
-        Request::Wallpaper(_) if error == "malformed request: unknown request \"wallpaper\"" => Some("--wallpaper"),
-        Request::Center(_) if error == "malformed request: unknown request \"center\"" => Some("--center"),
-        Request::Capture(_) if error == OLD_CAPTURE || error.starts_with(OLD_CAPTURE_WORD) => Some("--capture"),
-        Request::Clipboard | Request::ClipboardClear => OLD_CLIPBOARD.iter().find(|(refusal, _)| *refusal == error).map(|(_, what)| *what),
-        // `dnd on for 60` is the unknown request "dnd" to a daemon that knows only `dnd <word>`.
-        Request::DndOn(end) if error == "malformed request: unknown request \"dnd\"" => {
-            Some(if matches!(end, DndEnd::For(_)) { "--dnd on --for" } else { "--dnd on --until" })
-        }
-        Request::Quick(verb) => {
-            OLD_QUICK.iter().find(|(only, refusal, _)| refusal == &error && only.is_none_or(|v| v == *verb)).map(|(_, _, what)| *what)
-        }
-        _ => None,
+        })),
+        Request::Dmenu { .. } => None,
+        _ => too_old(option_of(request), error),
+    }
+}
+
+/// The message when `error` is the daemon's answer to a request or a word it does not know: the
+/// running daemon is older than this program, whatever the option.
+fn too_old(option: &str, error: &str) -> Option<String> {
+    is_unknown_to_daemon(error).then(|| too_old_message(option))
+}
+
+/// The fixed sentence for an option the running daemon does not know.
+fn too_old_message(option: &str) -> String {
+    format!("the running daemon is older than this alpheus-launch and does not know `{option}`; restart it")
+}
+
+/// Whether `error` is what `socket::describe` makes of a request or a word the daemon does not
+/// know: `unknown request "x"`, or `unknown <kind> word "x"`. Any other refusal is the daemon's own.
+fn is_unknown_to_daemon(error: &str) -> bool {
+    let Some(rest) = error.strip_prefix("malformed request: unknown ") else { return false };
+    let mut words = rest.split(' ');
+    matches!((words.next(), words.next()), (Some("request"), Some(_)) | (Some(_), Some("word")))
+}
+
+/// The option that makes `request`, for the message.
+fn option_of(request: &Request) -> &'static str {
+    match request {
+        Request::Toggle => "--toggle",
+        Request::Close => "--close",
+        Request::Dmenu { .. } => "--dmenu",
+        Request::Calc => "--calc",
+        Request::Windows => "--windows",
+        Request::Notes => "--notes",
+        Request::Clipboard => "--clipboard",
+        Request::ClipboardClear => "--clipboard-clear",
+        Request::Tools => "--tools",
+        Request::Binds => "--binds",
+        Request::Kill => "--kill",
+        Request::Power => "--power",
+        Request::Dnd(_) => "--dnd",
+        Request::DndOn(DndEnd::For(_)) => "--dnd on --for",
+        Request::DndOn(DndEnd::Until(_)) => "--dnd on --until",
+        Request::ClearNotifications => "--clear-notifications",
+        Request::FailedRefresh => "--failed-refresh",
+        Request::Osd(_) => "--osd",
+        Request::Quick(_) => "--quick",
+        Request::Timer(_) => "--timer",
+        Request::Outputs | Request::OutputsTry(_) | Request::OutputsKeep | Request::OutputsRevert => "displays",
+        Request::Shield(_) => "--shield",
+        Request::Capture(_) => "--capture",
+        Request::Wallpaper(_) => "--wallpaper",
+        Request::Center(_) => "--center",
     }
 }
 
 /// The words `--capture` takes, for the usage errors.
 const CAPTURE_WORDS: &str = "full, area, area-save, pick, annotate, ocr, record, record-area or stop";
-
-/// What a daemon from before the captures answers `--capture` (an unknown request), and the start
-/// of what one that has only the area selector answers any other word (an unknown capture word,
-/// which the refusal then names): exit 3, as for the other verbs.
-const OLD_CAPTURE: &str = "malformed request: unknown request \"capture\"";
-const OLD_CAPTURE_WORD: &str = "malformed request: unknown capture word ";
-
-/// What a daemon from before the clipboard history answers its two verbs (an unknown request,
-/// `socket::describe`): the refusal and the flag. Exit 3, as for the other verbs.
-const OLD_CLIPBOARD: [(&str, &str); 2] = [
-    ("malformed request: unknown request \"clipboard\"", "--clipboard"),
-    ("malformed request: unknown request \"clipboard-clear\"", "--clipboard-clear"),
-];
 
 /// A daemon older than `--index`/`--password`/`--visible` (an upgrade not followed by a restart) decodes
 /// only `dmenu <prompt> <len>`: the trailing flag words make the whole header an unknown request,
@@ -749,40 +759,11 @@ const OLD_CLIPBOARD: [(&str, &str); 2] = [
 /// Only that refusal of a flagged request reads as "this daemon cannot serve it": exit 3, so the
 /// caller falls back to fuzzel with the flags intact. Never a retry without them: an index would
 /// come back as a line's text, a password typed in clear. Any other error (busy, too large, a
-/// current daemon refusing a word) stays a plain error, 2, as before.
+/// current daemon refusing a word) stays a plain error, 2.
 const OLD_DAEMON_REFUSAL: &str = "malformed request: unknown request \"dmenu\"";
 
 /// What a daemon that knows `--index`/`--password` but not `--visible` answers it.
 const NO_VISIBLE_REFUSAL: &str = "malformed request: unknown dmenu flag \"visible\"";
-/// What a daemon too old for `--quick`, or for one of its words, answers (`socket::describe` of an
-/// unknown request, `parse_header`'s unknown quick word): the verb it concerns (None: any), the
-/// refusal and the name for the message. Exit 3, as for the other verbs, so a key bound to it can
-/// fall back. A new word adds a row, nothing else.
-const OLD_QUICK: [(Option<QuickVerb>, &str, &str); 4] = [
-    (None, "malformed request: unknown request \"quick\"", "--quick"),
-    // A daemon that has `--quick` but no word.
-    (Some(QuickVerb::Wifi), "malformed request: unknown quick word \"wifi\"", "--quick wifi"),
-    // A daemon that knows `wifi` but not `bluetooth`.
-    (Some(QuickVerb::Bluetooth), "malformed request: unknown quick word \"bluetooth\"", "--quick bluetooth"),
-    // A daemon that knows `wifi` and `bluetooth` but not `vpn`.
-    (Some(QuickVerb::Vpn), "malformed request: unknown quick word \"vpn\"", "--quick vpn"),
-];
-
-/// What a daemon too old for `--timer` answers (`socket::describe` of an unknown request) and the
-/// name for the message; exit 3, so a key bound to it can fall back. A word added later adds a row,
-/// as `OLD_QUICK`'s.
-const OLD_TIMER: [(&str, &str); 2] = [
-    ("malformed request: unknown request \"timer\"", "--timer"),
-    // A daemon with the timer but not the shutdown knows `timer <word>` and `timer start <secs>`:
-    // the cancel is an unknown word to it (the 3-field `timer shutdown <secs>` is handled in
-    // `too_old_for`, because the same refusal text means a daemon with no timer at all there).
-    ("malformed request: unknown timer word \"shutdown-cancel\"", "--timer shutdown-cancel"),
-];
-
-/// What a daemon from before the kill list answers `--kill` (an unknown request) and the name for
-/// the message; exit 3, so a key bound to it can fall back, as `OLD_TIMER`'s.
-const OLD_KILL: [(&str, &str); 1] = [("malformed request: unknown request \"kill\"", "--kill")];
-
 /// Whether `error` means "this daemon is older than the flags this request carries": the oldest
 /// refusal for any flagged request, and the `visible` word's own for a request with `--visible`.
 fn refuses_flags(error: &str, flags: &DmenuFlags) -> bool {

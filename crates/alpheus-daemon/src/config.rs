@@ -28,7 +28,6 @@
 //! wheel_up = "none"                                         # none, popup, quick, open_tab, launcher, dnd, mute
 //! [resources]
 //! interval = 2                                              # seconds between readings, 1 to 60
-//! graph = 20                                                # accepted, 0 to 60, and ignored (the sparkline is gone)
 //! sensor = ""                                               # hwmon name or thermal zone type; "": automatic
 //! show = ["cpu", "memory", "temperature"]   # in this order; also "net", "disk" (disk_mounts, else $HOME's filesystem), "gpu"
 //! gpu_sensor = ""   # GPU hwmon name (amdgpu, nouveau, i915, xe, nvidia), also the card's driver for usage; "": automatic
@@ -42,7 +41,6 @@
 //! warn = [20, 10, 5]  # notify when the laptop battery, discharging, reaches each %; the lowest is critical (a single one too); [] turns it off; read at start, no hot reload (needs "notifications")
 //! [tray]
 //! passive = "dim"                                           # "dim" | "show" | "hide": items that say they are idle
-//! tooltips = true                                           # the old spelling of the top-level key: false here turns every tooltip off
 //! [tray.icons]                                              # glyph overrides, keyed like the built-in table
 //! keepassxc = "󰌋"
 //! [media]
@@ -278,8 +276,9 @@ pub enum Passive {
 #[serde(default, deny_unknown_fields)]
 pub struct TrayConfig {
     pub passive: Passive,
-    /// Tooltips after ½ s of hovering; false: no hover timer at all.
-    pub tooltips: bool,
+    /// The old spelling of the top-level `tooltips` (retired: warns, `retired::TRAY_TOOLTIPS`);
+    /// None when the file does not set it. False turns every tooltip off.
+    pub tooltips: Option<bool>,
     /// Overrides of the built-in glyph table, keyed like it (lower-cased at
     /// load): a key matched as a substring of the item's Id, IconName,
     /// tooltip title or process name, a glyph of one or two cells. Two keys
@@ -289,7 +288,7 @@ pub struct TrayConfig {
 
 impl Default for TrayConfig {
     fn default() -> Self {
-        TrayConfig { passive: Passive::Dim, tooltips: true, icons: BTreeMap::new() }
+        TrayConfig { passive: Passive::Dim, tooltips: None, icons: BTreeMap::new() }
     }
 }
 
@@ -395,6 +394,8 @@ pub struct BarConfig {
     /// The hover tooltips of the modules and the tray: `tooltips` and `[tray] tooltips` (its old
     /// spelling) both true; false: no hover timer at all.
     pub tooltips: bool,
+    /// One line per retired key the file still holds (`retired::RETIRED_KEYS`), for the start's log.
+    pub notes: Vec<String>,
 }
 
 impl Default for BarConfig {
@@ -425,6 +426,7 @@ impl Default for BarConfig {
             captures: CapturesConfig::default(),
             bindings: BTreeMap::new(),
             tooltips: true,
+            notes: Vec::new(),
         }
     }
 }
@@ -530,9 +532,6 @@ impl BarConfig {
         }
         if !(1..=60).contains(&b.resources.interval) {
             return Err(format!("resources.interval {} out of range 1 to 60 s", b.resources.interval));
-        }
-        if b.resources.graph > GRAPH_MAX {
-            return Err(format!("resources.graph {} out of range 0 to {GRAPH_MAX} cells", b.resources.graph));
         }
         if b.resources.show.is_empty() {
             return Err("resources.show empty (remove \"resources\" from modules instead; or list at least one of cpu, memory, temperature, net, disk, gpu)".into());
@@ -662,7 +661,14 @@ impl BarConfig {
         }
         battery.warn.sort_unstable_by(|a, b| b.cmp(a));
         battery.warn.dedup();
-        let tooltips = b.tooltips && b.tray.tooltips;
+        let tooltips = b.tooltips && b.tray.tooltips.unwrap_or(true);
+        let mut notes = Vec::new();
+        if b.tray.tooltips.is_some() {
+            notes.push(alpheus_common::retired::warning(&alpheus_common::retired::TRAY_TOOLTIPS));
+        }
+        if b.resources.graph.is_some() {
+            notes.push(alpheus_common::retired::warning(&alpheus_common::retired::RESOURCES_GRAPH));
+        }
         let tray = TrayConfig { icons: tray_icons(b.tray.icons)?, ..b.tray };
         Ok(BarConfig {
             modules,
@@ -696,6 +702,7 @@ impl BarConfig {
             captures: b.captures,
             bindings: b.bindings,
             tooltips,
+            notes,
         })
     }
 }

@@ -452,11 +452,9 @@ fn set_windows_is_skipped_when_nothing_changed() {
     assert!(windows_changed(&[], &a), "windows appearing for the first time: a real change");
 }
 
-/// This used to only check `scan_failure_message`'s
-/// format string, which says nothing about WHEN a scan refusal is shown
-/// at all. Renamed to be honest about that, kept for the format string
-/// itself; the actual behaviour (box stays open, no retry, shown only
-/// when warranted) is `scan_refusal_is_an_error`, tested below.
+/// Checks `scan_failure_message`'s format string only; it says nothing about WHEN a scan refusal
+/// is shown. That behaviour (box stays open, no retry, shown only when warranted) is
+/// `scan_refusal_is_an_error`, tested below.
 #[test]
 fn scan_failure_message_formats_the_io_error() {
     let e = io::Error::new(io::ErrorKind::WouldBlock, "the previous scan is still running");

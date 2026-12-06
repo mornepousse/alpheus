@@ -393,6 +393,7 @@ fn tile(buf: &mut Buffer, r: Rect, app: &App, t: TileSpec, hits: &mut HitMap) {
     let focused = app.focus == t.i;
     let state = app.toggle_loadable(t.id);
     let on = matches!(state, Loadable::Ready(true));
+    let unknown = app.toggle_unknown(t.id);
     // On: the whole tile in its hue. Off: a quiet tile; under the line style, no fill at all.
     let fill = match (on, th.shape == Shape::Line) {
         (true, _) => t.hue,
@@ -421,6 +422,7 @@ fn tile(buf: &mut Buffer, r: Rect, app: &App, t: TileSpec, hits: &mut HitMap) {
         Loadable::Loading => ("…".to_string(), Style::default().fg(dim).bg(bg)),
         Loadable::Failed(e) => (format!("✗ {e}"), Style::default().fg(th.error).bg(bg)),
         Loadable::Ready(true) => ("ON".to_string(), Style::default().fg(fg).bg(bg).add_modifier(Modifier::BOLD)),
+        Loadable::Ready(false) if unknown => ("·".to_string(), Style::default().fg(dim).bg(bg)),
         Loadable::Ready(false) => ("off".to_string(), Style::default().fg(dim).bg(bg)),
     };
     let glyph_style = Style::default().fg(if on { fg } else { th.ink(t.hue, bg, 3.0) }).bg(bg);
@@ -452,7 +454,7 @@ fn tile(buf: &mut Buffer, r: Rect, app: &App, t: TileSpec, hits: &mut HitMap) {
         {
             put(buf, r, x + 2, sy, &truncate(&sub, usize::from(r.width.saturating_sub(6))), dim_style);
         }
-        if r.height >= 6 {
+        if r.height >= 6 && !unknown {
             let (sw, sstyle) = if on { ("━━━━━●", label_style) } else { ("○┄┄┄┄┄", dim_style) };
             put(buf, r, r.right().saturating_sub(9), r.bottom() - 2, sw, sstyle);
         }

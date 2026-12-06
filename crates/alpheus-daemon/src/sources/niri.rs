@@ -68,7 +68,7 @@ mod tests {
     use std::sync::mpsc;
     use std::time::Duration;
 
-    const STREAM: &str = include_str!("../../tests/fixtures/niri-evenements.jsonl");
+    const STREAM: &str = include_str!("../../tests/fixtures/niri-events.jsonl");
 
     #[test]
     fn session_reads_stream_until_closed() {

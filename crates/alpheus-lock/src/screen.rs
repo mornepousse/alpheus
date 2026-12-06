@@ -1,4 +1,4 @@
-//! What the lock shows (spec § 2), painted into an ARGB8888 buffer: the clock and date on bar_bg
+//! What the lock shows, painted into an ARGB8888 buffer: the clock and date on bar_bg
 //! (every output), the field and Caps Lock under them (the active one), all in one small content box
 //! whose size depends on the fonts and the scale only, never on the output's.
 
@@ -36,7 +36,7 @@ pub struct Painter {
 
 impl Painter {
     /// The theme's roles and two font sizes from bar.toml's `[font]`; a font that cannot load is a
-    /// line, and a solid-colour lock (plan Decision 15).
+    /// line, and a solid-colour lock.
     pub fn new(roles: Roles, font: &FontConfig) -> (Painter, Vec<String>) {
         let s = layout::sizes(font);
         let mut warnings = Vec::new();

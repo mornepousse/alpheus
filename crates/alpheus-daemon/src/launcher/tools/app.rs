@@ -28,7 +28,7 @@
 //! - keep a thread, a timer or a catalog while the menu is closed.
 //!
 //! See: docs/features/tools-menu.md, and docs/decisions.md ("A built-in replays the daemon's own verb
-//! after the box has closed", "A tab opens through `[actions] open_tab`, else in the terminal",
+//! after the box has closed", "A tab opens in the managed window unless `[actions] open_tab` is set",
 //! "Everything a built-in spawns runs in its own scope", "The Tools menu reads states and choices one
 //! job at a time on a short-lived thread").
 

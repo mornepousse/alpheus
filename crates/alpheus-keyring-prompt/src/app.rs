@@ -21,7 +21,7 @@
 //! - log anything a caller sends (`log` takes fixed words);
 //! - start a thread or a timer but `ask_turn`'s waiter (at most one) and the three one-shot timers.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-keyring-prompt".
+//! See: docs/features/keyring-prompt.md.
 
 use std::os::fd::BorrowedFd;
 use std::time::{Duration, Instant};

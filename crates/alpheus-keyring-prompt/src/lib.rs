@@ -7,7 +7,7 @@
 //! - log or `Debug` anything a caller sends (titles, descriptions, keyring names, bus names);
 //! - keep a password or a key anywhere but in `alpheus_card::secret::Secret` or a wiped buffer.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-keyring-prompt".
+//! See: docs/features/keyring-prompt.md.
 
 pub mod app;
 pub mod bus;

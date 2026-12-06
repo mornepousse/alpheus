@@ -827,6 +827,16 @@ layout, or any window without the rail):
 (What the rows say is the same on the dashboard: the same seven items in the same order, so the
 keys, the palette and the mouse reach the same things.)
 
+**Do not disturb** reads the file the daemon keeps in the state directory (no file is off) and
+changes the state by asking the daemon (`dnd on`, `dnd off`), as the bar's verbs do; with no daemon
+running the tile still shows the file's state, and a change says the daemon is not running.
+**Keep awake** is the toggle of `bar.toml`'s `[quick] keep_awake = { toggle, state }`, the one the
+bar's quick panel runs: the tile runs `toggle` as given and reads `state` (`file:<path>` or
+`process:<name>`) the way the bar does. With no `toggle` the tile says `Keep awake is not
+configured in bar.toml's [quick]`; with no `state`, a `state` the bar would refuse, a path that cannot be expanded or a file whose
+existence cannot be told, the tile shows `·` (unknown, never off), as the bar's row does, and the
+toggle still runs.
+
 ### Using it
 
 | Key (default) | What it does |

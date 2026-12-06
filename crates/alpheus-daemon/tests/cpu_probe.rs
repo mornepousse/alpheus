@@ -68,7 +68,7 @@ fn runtime_sum_survives_a_thread_that_exits() {
     std::fs::create_dir_all(task.join("1")).unwrap();
     std::fs::create_dir_all(task.join("2")).unwrap();
     std::fs::write(task.join("1/schedstat"), "7000 0 0\n").unwrap();
-    // task 2 has no schedstat: it exited between the directory read and the file read.
+    // thread 2 has no schedstat: it exited between the directory read and the file read.
     assert_eq!(runtime_ns_under(&root, 77), 7000);
 }
 

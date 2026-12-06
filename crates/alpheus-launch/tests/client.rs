@@ -500,7 +500,7 @@ fn help_prints_usage_and_exits_0() {
         "--width N",
         "--lines N",
         "--quick [sound|wifi|bluetooth|vpn]",
-        "(or its wifi, bluetooth or vpn word)",
+        "the verb or a word of it as unknown",
         "--failed-refresh",
     ] {
         assert!(out.contains(option), "{option} undocumented: {out}");
@@ -607,9 +607,9 @@ fn an_old_daemon_refusing_a_verb_exits_3_after_one_request() {
 #[test]
 fn a_daemon_without_a_quick_word_exits_3() {
     let rows = [
-        (&["--quick", "wifi"][..], "malformed request: unknown quick word \"wifi\"", "--quick wifi"),
-        (&["--quick", "bluetooth"], "malformed request: unknown quick word \"bluetooth\"", "--quick bluetooth"),
-        (&["--quick", "vpn"], "malformed request: unknown quick word \"vpn\"", "--quick vpn"),
+        (&["--quick", "wifi"][..], "malformed request: unknown quick word \"wifi\"", "--quick"),
+        (&["--quick", "bluetooth"], "malformed request: unknown quick word \"bluetooth\"", "--quick"),
+        (&["--quick", "vpn"], "malformed request: unknown quick word \"vpn\"", "--quick"),
     ];
     for (i, (args, refusal, word)) in rows.into_iter().enumerate() {
         assert_refused_once(&format!("quick-word-{i}"), args, refusal, word);
@@ -637,7 +637,7 @@ fn a_verb_refused_for_another_reason_exits_2_with_the_text() {
     }
 }
 
-/// `--dnd toggle` with no daemon exits 3, like every verb (tools-menu falls back on 3).
+/// `--dnd toggle` with no daemon exits 3, like every verb (a menu script falls back on 3).
 #[test]
 fn dnd_toggle_with_no_daemon_exits_3() {
     let socket = temp_socket("dnd-absent");
@@ -684,7 +684,7 @@ fn an_old_daemon_refusing_the_flags_exits_3_without_a_retry() {
     }
 }
 
-/// `--visible N` (tools-menu's home menu): the count goes on the request, the choice comes back as usual.
+/// `--visible N` (a menu script's home menu): the count goes on the request, the choice comes back as usual.
 #[test]
 fn visible_sends_its_count() {
     let (socket, daemon) = answering("visible", Reply::Chosen("Captures · Zone".into()));

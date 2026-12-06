@@ -340,7 +340,6 @@ pub fn health_rows(i: &HealthInputs) -> Vec<HealthRow> {
     match i.daemon {
         None => {}
         Some(PokeAnswer::Done) => rows.push(row(true, "the alpheus daemon answers", None)),
-        Some(PokeAnswer::Older) => rows.push(row(true, "the alpheus daemon answers (it is older than this control center)", None)),
         Some(PokeAnswer::Unreachable(_)) => rows.push(row(false, "the alpheus daemon does not answer", None)),
     }
     for (check, result) in i.checks {

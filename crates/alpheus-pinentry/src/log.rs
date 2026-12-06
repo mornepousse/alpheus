@@ -5,7 +5,7 @@
 //! - take anything but a `&'static str`: a description, a title, a prompt or key info must not
 //!   reach a log.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "Common to both".
+//! See: docs/features/keyring-prompt.md.
 
 const PROGRAM: &str = "alpheus-pinentry";
 

@@ -1,4 +1,4 @@
-//! Pixel tests of the looks of lot 2: `powerline`'s joins, `powerline-round`'s caps and
+//! Pixel tests of the looks: `powerline`'s joins, `powerline-round`'s caps and
 //! `underline`'s lines and glow. The helpers are `shape_tests`'.
 
 use super::shape_tests::{COLUMNS, Painted, background, fonts, group, opaque, split_grid, two_blocks};

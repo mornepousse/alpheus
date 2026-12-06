@@ -25,7 +25,7 @@
 //! - start a client (`NO_AUTO_START` on every call), nor queue behind another prompter;
 //! - log or `Debug` a bus name, a path or anything a caller sends.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "alpheus-keyring-prompt".
+//! See: docs/features/keyring-prompt.md.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::os::fd::RawFd;
@@ -41,7 +41,7 @@ use crate::prompter::{Caller, In, Kind, Out};
 use crate::props::Variant;
 
 pub const SYSTEM_PROMPTER: &str = "org.gnome.keyring.SystemPrompter";
-/// gcr's per-client name; served by the same object and the same queue (spec: one card on screen).
+/// gcr's per-client name; served by the same object and the same queue (one card on screen: docs/features/keyring-prompt.md).
 pub const PRIVATE_PROMPTER: &str = "org.gnome.keyring.PrivatePrompter";
 pub const PROMPTER_PATH: &str = "/org/gnome/keyring/Prompter";
 pub const PROMPTER_IFACE: &str = "org.gnome.keyring.internal.Prompter";

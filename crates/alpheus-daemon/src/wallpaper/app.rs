@@ -18,7 +18,7 @@
 //!   `the_wallpaper_logs_fixed_words_only`);
 //! - start a process but `then` (`the_wallpaper_spawns_nothing_but_then`).
 //!
-//! See: docs/features/wallpaper.md, docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md.
+//! See: docs/features/wallpaper.md ("How it is built").
 
 use super::decode::{Refused, Size, decode};
 use super::job::{Intent, Job, Purpose, View, after, refresh_wanted, repair, sizes_to_paint, stranded};
@@ -88,7 +88,7 @@ pub(crate) struct Choice {
 pub(crate) enum Start {
     /// Nothing remembered, or the feature is off, or the file is gone: quiet.
     Nothing,
-    /// A file of the folder that is not a listed image (a name left from the time a setter drew it: `.webp`).
+    /// A file of the folder that is not a listed image (a name left in the folder, such as a `.webp`).
     /// The name stays on disk; one word says why the colour shows.
     Unlisted,
     Apply(Choice),

@@ -76,7 +76,7 @@ Sections: [top level](#top-level), [`[font]`](#font), [`[clock]`](#clock), [`[wo
 |---|---|---|---|---|
 | `modules` | list of module names | every module below but `keyboard`, in this order | no duplicate; an unknown name is an error | The bar's modules, left to right, and which daemon features run at all. |
 | `height` | integer (logical px) | `22` | 12 to 64 | The bar's height. |
-| `tooltips` | bool | `true` | | A one-line tooltip after ½ s of hovering, on the modules and the tray items. `false` (here or as `[tray] tooltips`, its old spelling): no tooltip and no hover timer at all. |
+| `tooltips` | bool | `true` | | A one-line tooltip after ½ s of hovering, on the modules and the tray items. `false` (here, or as `[tray] tooltips`, its retired spelling: one log line per start, refused from 0.4.5): no tooltip and no hover timer at all. |
 
 The module names, in order: `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`,
 `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`,
@@ -177,7 +177,7 @@ middle = ["foot", "-e", "calcurse"]
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
 | `interval` | integer (seconds) | `2` | 1 to 60 | Seconds between two readings of `/proc` (the popup's graph spans 60 × `interval`). |
-| `graph` | integer | `20` | 0 to 60 | Ignored; accepted so older files stay valid. |
+| `graph` | integer | none | 0 to 65535 | Retired and ignored: still accepted in 0.4.4 with one log line per start; from 0.4.5 the key is unknown and the whole `bar.toml` falls back to the defaults. Remove it. |
 | `sensor` | string | `""` | | An hwmon name or a thermal zone type for the temperature; `""`: automatic. |
 | `show` | list | `["cpu", "memory", "temperature"]` | not empty, no repeat; items `cpu`, `memory`, `temperature`, `net`, `disk`, `gpu` | The figures shown, in this order. `net` is the IPv4 default route's interface, or `net_interface` (receive and send rates), `disk` is each `disk_mounts` path's filesystem, else `$HOME`'s (percent used, rounded up like `df`; the bar shows the fullest, the popup one block per path; `statvfs` on the event loop every `disk_interval` seconds; a listed path on a network filesystem is never read and shows `—`), `gpu` is the GPU's usage (amdgpu's busy share, with its VRAM in the popup; Intel's estimate from idle residency, `active` in the popup) or its hwmon temperature, per `gpu_metric`. Nothing is read for an item left out. |
 | `gpu_sensor` | string | `""` | | A GPU hwmon name (`amdgpu`, `nouveau`, `i915`, `xe`, `nvidia`); `""`: automatic. Also selects the card read for usage by its driver (`amdgpu`, `i915`, `xe`); `""`: among the cards driving the panel (`device/boot_vga` is 1), the first `amdgpu`, then `i915`, then `xe` (a DisplayLink `evdi` card or NVIDIA's proprietary driver is never picked); a hybrid laptop's discrete GPU is read only when named here. Reading a GPU's usage or hwmon marks it busy and can keep it from falling asleep: its usage files are never read unless it is awake (`runtime_status` active), and at most once per its autosuspend delay and a second, about every 11 s on Intel and 6 s on amdgpu (the last figures repeat in between; in `both` the temperature is that same card's own hwmon, read likewise, and in `temp` a secondary card named here is read likewise, even one plugged in after start; docs/decisions.md, "A GPU's usage is read without keeping it awake"). NVIDIA's proprietary driver offers neither: `gpu` shows `—` in the popup and nothing on the bar. |
@@ -201,7 +201,7 @@ See [the resources popup](features/resources.md).
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
 | `passive` | `"dim"`, `"show"` or `"hide"` | `"dim"` | | How an item that says it is idle is drawn. |
-| `tooltips` | bool | `true` | | The old spelling of the top-level `tooltips`: `false` here turns every tooltip off, the modules' too. |
+| `tooltips` | bool | `true` | | The old spelling of the top-level `tooltips`, retired: `false` here still turns every tooltip off in 0.4.4, with one log line per start; from 0.4.5 the key is unknown and the whole file falls back to the defaults. |
 
 `[tray.icons]` (glyph overrides): a table of `name = "glyph"`. A key is matched, lower-cased, as a
 substring of the item's id, icon name, title or process name; at most 128 entries, no blank key,
@@ -465,7 +465,6 @@ resources = ["foot", "-e", "btop"]       # a right click on the resources module
 
 [resources]
 interval = 2         # seconds between two readings of /proc (1 to 60)
-graph = 20           # ignored; accepted so older files stay valid
 sensor = ""          # an hwmon name or a thermal zone type; "": automatic
 show = ["cpu", "memory", "temperature"]   # in this order; also "net", "disk" (disk_mounts, else $HOME's filesystem; statvfs on the event loop), "gpu"
 gpu_sensor = ""      # a GPU hwmon name (amdgpu, nouveau, i915, xe, nvidia), also the card's driver for usage; "": automatic. A discrete GPU's hwmon can wake it on a hybrid laptop: name the iGPU's driver
@@ -768,11 +767,11 @@ empty nothing is read, listed or drawn, and no surface exists. alpheus starts no
 | `then` | command | `[]` | non-blank program that is not `{file}`; `{file}` at most once, as a whole element | Run after a successful set (matugen, so the bar's colours follow); `[]`: nothing. |
 | `remember` | bool | `true` | | Keep the last choice's name in `$XDG_STATE_HOME/alpheus/wallpaper` and draw it again when the daemon starts. Off, nothing is written: `--wallpaper next` steps from the name the running daemon last drew. |
 
-`set` and `restart` (the setter's command, until 0.4.x) are no longer read: they are accepted for one
-release, each with one log line naming the key and never its value (at each daemon start and each
-launcher open, when the file is read), and then refused as unknown keys. Remove them, and the line
-of your session that starts a setter (swaybg, wbg, swww; in sway's config an `output * bg ...` line
-too): two background layers would otherwise stack.
+`set` and `restart` (the setter's command, until 0.4.x) are no longer accepted: a `launcher.toml`
+that still holds one is refused like any unknown key, so the whole file falls back to the defaults,
+with one log line naming the key and never its value. Remove them, and the line of your session
+that starts a setter (swaybg, wbg, swww; in sway's config an `output * bg ...` line too): two
+background layers would otherwise stack.
 
 The file is not watched: removing `dir` while the daemon runs leaves the backdrops as they are until
 it restarts.
@@ -809,7 +808,7 @@ link is not seen until the bar restarts (the bar logs it once at start).
 | `theme` | string | `"catppuccin"` (`"wallpaper"` when no `theme` key and `colors.toml` exists) | a preset below, or `"wallpaper"` | The colours. |
 | `mode` | `"auto"`, `"dark"` or `"light"` | `"auto"` | | `auto` follows the desktop (the portal's `org.freedesktop.appearance` `color-scheme`, read by the bar, which passes it on to the control center); the others fix it. |
 | `module_colors` | `"none"`, `"icons"`, `"full"` or `"pills"` | `"icons"` | | How much of each module takes its hue (see [`module_colors`](#module_colors)). |
-| `style` | `"flat"`, `"underline"`, `"powerline"`, `"powerline-round"`, `"floating"`, `"ghost"`, `"gradient"`, `"stripe"`, `"halo"`, `"fade"`, `"raised"`, `"capsules"`, `"rails"`, `"wells"`, `"chips"`, `"dots"`, `"brackets"`, `"dividers"`, `"islands"`, `"float-islands"`, `"wings"`, `"tab"` or `"notch"` | `"flat"` | an unknown value warns once and gives `flat`; the old `"translucent"` reads as `"ghost"` | The bar's look, one of 23 (see [`style`](#style)). |
+| `style` | `"flat"`, `"underline"`, `"powerline"`, `"powerline-round"`, `"floating"`, `"ghost"`, `"gradient"`, `"stripe"`, `"halo"`, `"fade"`, `"raised"`, `"capsules"`, `"rails"`, `"wells"`, `"chips"`, `"dots"`, `"brackets"`, `"dividers"`, `"islands"`, `"float-islands"`, `"wings"`, `"tab"` or `"notch"` | `"flat"` | an unknown value warns once and gives `flat`; the old `"translucent"` reads as `"ghost"` with one warning per start (retired: refused from 0.4.5, when the style falls back to `flat` with a warning) | The bar's look, one of 23 (see [`style`](#style)). |
 | `opacity` | float | `0.8` | 0.3 to 1.0, clamped with one log line | `ghost` only (the veil is half of it: 0.4 by default, 0.5 at most; the outline stays opaque); a value out of range still logs its warning under any other style. Set in the file only. |
 | `[colors]` | table of role or hue = `"#rrggbb"` | empty | a role or hue name; a bad name or colour is ignored with a warning | Overrides one role or hue, whatever the theme and mode. |
 
@@ -907,14 +906,16 @@ The 23 values, by family; the look of each, its sizes and its clicks are in
 | `wings` | two bands attached to the top corners of the screen |
 | `tab` | one band hanging from the top edge, inset 48 px from the sides (0 under 296 px) |
 | `notch` | the clock in a tab hanging from the top edge, centred; two floating bands on each side |
-| `translucent` | the old name of `ghost`; never written by the Theme tab |
+| `translucent` | the old name of `ghost`, retired: it warns once per start and is refused from 0.4.5; never written by the Theme tab |
 
 ### Wallpaper colours (matugen)
 
 `theme = "wallpaper"` reads `colors.toml` (dark) and `colors-light.toml` (light). If only the dark
 file exists, light mode uses it too. A file gives the 16 roles above. The 7 keys of earlier
-versions (`bg fg accent muted surface error ok`) still work, and the other roles are derived from
-them.
+versions (`bg fg accent muted surface error ok`) are retired: they still work in 0.4.4, and the other
+roles are derived from them, with one warning per start (a log line in the daemon, the status line
+in the control center); from 0.4.5 a file in that form is refused like any invalid colour file and
+the theme falls back to the default, with that warning.
 
 A colour file may carry the seven hues as optional keys (`red = "#f38ba8"`, and so on); a hue that
 is absent is derived from Catppuccin's (Mocha for dark, Latte for light) mixed 30 % toward the

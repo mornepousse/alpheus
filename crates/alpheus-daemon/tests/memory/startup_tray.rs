@@ -65,7 +65,7 @@ fn launcher_open_close_cycles_no_growth() {
     assert!(end <= baseline + 1024, "50 open/close cycles grew PSS: {baseline} -> {end} KB");
 }
 
-/// 300 fictional source lines in tools-menu's shape.
+/// 300 fictional source lines in a menu script's shape.
 fn source_lines(n: usize) -> Vec<String> {
     (0..n).map(|i| format!("Catégorie {} · Entrée {i}", i / 20)).collect()
 }
@@ -448,9 +448,9 @@ fn resources_tick_at_the_configured_interval() {
     // per tick with 1 output (2026-10-05, release, one machine: 15, 15,
     // 17, 15 over 4 runs). ≥ 4: it really ticks every second; ≤ 20: never
     // faster — halving the period (the `ToDuration(period / 2)` mutation)
-    // measured 27, comfortably outside this range. The old 4..=12 could
-    // no longer hold the steady ~15-17 and was widened from measurements,
-    // not loosened to paper over a bug.
+    // measured 27, comfortably outside this range. A range of 4..=12
+    // cannot hold the steady ~15-17: the bounds come from measurements,
+    // not from loosening to paper over a bug.
     assert!((4..=20).contains(&delta), "{delta} loop wake-ups in 5 s at interval = 1");
 }
 

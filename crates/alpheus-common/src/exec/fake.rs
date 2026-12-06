@@ -483,13 +483,13 @@ mod tests {
     fn capture_programmed_and_logged() {
         let f = FakeExecutor::new();
         let c = Captured { stdout: b"x\n".to_vec(), end: CaptureEnd::Exited(Some(0)) };
-        f.capture_ok("tools-menu --list", c.clone());
+        f.capture_ok("my-menu --list", c.clone());
         f.capture_err("slow-menu", ExecError::Io("boom".into()));
         let l = CaptureLimits { deadline: Duration::from_secs(1), max_bytes: 10, max_lines: 10 };
-        assert_eq!(f.capture("tools-menu", &["--list"], l), Ok(c));
+        assert_eq!(f.capture("my-menu", &["--list"], l), Ok(c));
         assert_eq!(f.capture("slow-menu", &[], l), Err(ExecError::Io("boom".into())));
         assert_eq!(f.capture("other", &[], l), Err(ExecError::NotFound));
-        assert_eq!(f.calls(), ["tools-menu --list", "slow-menu", "other"]);
+        assert_eq!(f.calls(), ["my-menu --list", "slow-menu", "other"]);
     }
 
     #[test]

@@ -8,7 +8,7 @@ description = "alpheus's lock screen: ext-session-lock-v1, PAM in a forked child
 
 # The production binary authenticates through the system libpam only. The fake authenticator
 # exists in unit tests and behind `fake-auth`, for the `alpheus-lock-fake` binary of the headless
-# tests (Task 4): the flake never enables it.
+# tests: the flake never enables it.
 [features]
 default = []
 fake-auth = []
@@ -16,7 +16,7 @@ fake-auth = []
 [dependencies]
 alpheus-common.workspace = true
 # The bar's painter, fonts, grid, keys, timers and retired keyboards, as a library: LTO keeps only
-# what the locker calls (plan Decision 1; Task 7 checks the binary's NEEDED libraries).
+# what the locker calls.
 alpheus-daemon = { path = "../alpheus-daemon" }
 alpheus-paint.workspace = true
 libc.workspace = true

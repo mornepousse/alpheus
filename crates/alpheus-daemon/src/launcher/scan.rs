@@ -293,7 +293,7 @@ fn read_sources_after(plan: &SourcePlan, run_sources: fn(&SourcePlan) -> Entries
         log("launcher sources failed");
         Entries { sources: plan.sources.clone(), items: Vec::new() }
     });
-    // Cleared before `deliver`, for SCAN_RUNNING's reason: a reopen racing this delivery.
+    // Cleared before `deliver`, for SCAN_RUNNING's reason: a reopen racing the hand-over below.
     drop(running);
     deliver(entries);
 }

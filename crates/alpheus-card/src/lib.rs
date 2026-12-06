@@ -5,7 +5,7 @@
 //! - log or `Debug` anything a user types or a request says;
 //! - keep a password anywhere but in `secret::Secret`.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md.
+//! See: docs/features/keyring-prompt.md.
 
 pub mod card;
 pub mod draw;

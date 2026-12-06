@@ -177,7 +177,7 @@ impl Locker {
             .collect()
     }
 
-    /// PSS in KB of the locker plus its authentication children (spec Acceptance 1).
+    /// PSS in KB of the locker plus its authentication children.
     pub fn pss_total_kb(&self) -> u64 {
         self.pss_kb() + self.own_children().into_iter().map(pss_kb).sum::<u64>()
     }

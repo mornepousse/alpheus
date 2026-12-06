@@ -4,7 +4,7 @@
 //! stale: its frames are dropped) and replaces whatever is queued; a `Refresh` (the same name for
 //! outputs that lack it) never supersedes and never replaces a queued `Set`. No log here.
 //!
-//! See: docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md.
+//! See: docs/features/wallpaper.md ("How it is built").
 
 use super::decode::Size;
 

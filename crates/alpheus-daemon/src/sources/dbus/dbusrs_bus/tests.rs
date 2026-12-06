@@ -137,7 +137,7 @@ fn a_mid_call_disconnect_tagged_no_reply_is_still_unexpected_eof() {
     assert_eq!(call_error(e, false).kind(), io::ErrorKind::UnexpectedEof);
 }
 
-/// A Wi-Fi profile still reads as before: its uuid and the SSID, the
+/// A Wi-Fi profile reads its uuid and the SSID, the
 /// security setting never decoded; a wired one, neither Wi-Fi nor VPN, is dropped.
 #[test]
 fn settings_reply_still_reads_wifi_and_drops_ethernet() {

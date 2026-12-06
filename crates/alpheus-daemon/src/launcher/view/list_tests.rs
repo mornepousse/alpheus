@@ -19,7 +19,7 @@ fn a_choice_under_its_entry_leaves_its_glyph_cell_blank() {
 }
 
 /// Mod+Space's `/` jump is drawn as a list in the frame its box was sized with: painted, sized and
-/// hit (`surface::box_frame`) with the same edge as before the jump.
+/// hit (`surface::box_frame`) with the edge the box had before the jump.
 #[test]
 fn the_slash_jump_is_painted_in_the_frame_the_box_was_sized_with() {
     let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");

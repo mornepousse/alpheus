@@ -135,9 +135,9 @@ pub enum Mail {
 /// bar.toml, read at startup, and its warnings to log, with launcher.toml's `[wallpaper]` kept for the start.
 pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig) {
     let (mut config, warning) = BarConfig::load(&directory.join("bar.toml"));
-    let (launcher, _) = crate::launcher::config::LauncherConfig::load(&crate::launcher::config::config_path(directory));
-    let mut warnings: Vec<String> = warning.into_iter().collect();
-    warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(launcher.wallpaper.retired_notes()));
+    let (launcher, launcher_warning) = crate::launcher::config::LauncherConfig::load(&crate::launcher::config::config_path(directory));
+    let mut warnings: Vec<String> = warning.into_iter().chain(launcher_warning).collect();
+    warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(std::mem::take(&mut config.notes)));
     (config, warnings, launcher.wallpaper)
 }
 
@@ -467,7 +467,7 @@ fn start_tray(state: &mut App, handle: &LoopHandle<'static, App>) {
 /// Hyprland signature changes) AND a crashing compositor
 /// produce: nothing, on the client side, tells the two apart. The daemon
 /// never reconnects on its own in either case (it's the session, through
-/// `exec-once` then `shell-ctl`, that relaunches it): treating them the same
+/// the compositor's startup file, that relaunches it): treating them the same
 /// way, as an ordinary end of session, keeps an external supervisor from
 /// reading an ordinary restart or logout as a sign of failure.
 ///

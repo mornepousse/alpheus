@@ -119,11 +119,10 @@ fn wrap_skips_zero_width_words() {
 /// control characters (`\n`, `\r`, `\t`, other C0/C1) and bidi override marks neutralised
 /// before a row is shaped — never shown literally, never breaking the row's width. The
 /// mechanism lives in `Grid::write` (controls become spaces; zero-width marks, including
-/// bidi overrides, are dropped). `hostile_names_never_misalign_the_box`'s
-/// `check` now asserts this too, for every field its fixture makes hostile at once (window
+/// bidi overrides, are dropped). `hostile_names_never_misalign_the_panel`'s
+/// `check` asserts this for every field its fixture makes hostile at once (window
 /// class/title/workspace, command names, action names, app name/generic name/comment, the
-/// dmenu prompt and its lines) — so the six single-field tests this helper used to serve
-/// are redundant and were folded into that one combinatorial test.
+/// dmenu prompt and its lines): one combinatorial test instead of one per field.
 pub(super) fn assert_no_raw_hostile_characters(rows: &Boxed) {
     const HOSTILE: [char; 6] = ['\n', '\r', '\t', '\u{202e}', '\u{200e}', '\u{2066}'];
     for r in &rows.rows {
@@ -461,7 +460,7 @@ pub(super) fn snapshot_with_shapes(b: &Boxed) -> String {
     format!("{}\nseparators: {:?}\n\nshapes:\n{}", snapshot(b), b.separators, shapes.join("\n"))
 }
 
-// --- the panel drawn (spec "Layout") ---
+// --- the panel drawn (docs/features/tools-menu.md, "The command panel") ---
 
 /// The list pane's tool tiles: 2 × 3 pill chips (a card's tile is right of the list).
 pub(super) fn tiles(b: &Boxed) -> Vec<&Shape> {
@@ -904,7 +903,7 @@ pub(super) fn entry_named(l: &Launcher, name: &str) -> usize {
     l.tools().unwrap().catalog.entries.iter().position(|e| e.name == name).unwrap()
 }
 
-// --- the panel's search (spec "Search") ---
+// --- the panel's search (docs/features/tools-menu.md, "The command panel") ---
 
 /// The rendered row and cell of `text`'s first character, the first time the list (left of the
 /// card) or the tab strip shows it.
@@ -1092,7 +1091,7 @@ fn a_confirm_from_all_asks_in_the_tools_mode_with_an_urgent_frame() {
     assert_eq!(frame_ink(&l), FrameInk::Urgent);
 }
 
-// --- the panel's box size (spec "Box") ---
+// --- the panel's box size (docs/features/tools-menu.md, "The command panel") ---
 
 #[test]
 fn the_tools_layout_takes_the_panel_s_size_capped_at_90_and_80_percent() {
@@ -1182,7 +1181,7 @@ fn the_super_x_capsules_need_room_in_the_search_field() {
     assert_eq!(keys(59), 0);
 }
 
-// --- the panel's cleanup (Task 13b) ---
+// --- the panel's cleanup ---
 
 /// Opens the tab that lists `name`, from All.
 pub(super) fn tab_with(l: &mut Launcher, name: &str) {
@@ -1312,7 +1311,7 @@ fn a_click_on_a_chip_maps_to_it() {
     assert_eq!(hit(&l, &b, ring(usize::from(past)), ring(y + 1)), Some(Click::Result(0)));
 }
 
-// --- the Keybindings level (spec 2026-11-27-session-binds-design.md, "Cheatsheet") ---
+// --- the Keybindings level (docs/features/tools-menu.md, "Keybindings") ---
 
 use crate::launcher::tools::binds::{Bind, Binds};
 

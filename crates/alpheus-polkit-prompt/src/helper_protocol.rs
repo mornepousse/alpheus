@@ -5,13 +5,13 @@
 //! `FAILURE`; the agent answers a prompt with the bytes and a `\n`, which the helper reads with
 //! `fgets(buf, 512)`, hence at most 510 bytes. Read in polkit 127: `src/polkitagent/
 //! polkitagentsession.c` (the agent side) and `polkitagenthelper-pam.c` (the helper side).
-//! This file only parses and frames; the socket or the pipe is the caller's (plan, Decision 3).
+//! This file only parses and frames; the socket or the pipe is the caller's.
 //!
 //! Never:
 //! - derive `Debug` on `HelperLine`: it can carry PAM text, which no log may show;
 //! - trust the helper: an unknown line is a failure, and a line that never ends poisons the buffer.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use std::io::{self, Write};
 

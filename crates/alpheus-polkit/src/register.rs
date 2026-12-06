@@ -5,7 +5,7 @@
 //!   are blocking calls with a 5 s reply timeout, made once;
 //! - put anything of the registration in a log: the session id stays out of it.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md (resident: polkit side).
+//! See: docs/features/polkit.md.
 
 use dbus::Message;
 use dbus::Path;
@@ -23,7 +23,7 @@ const LOGIND_PATH: &str = "/org/freedesktop/login1";
 const LOGIND_MANAGER: &str = "org.freedesktop.login1.Manager";
 const REPLY_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// How a failed start is told apart (Decision 7): polkit refused us, or is not up yet.
+/// How a failed start is told apart: polkit refused us, or is not up yet.
 #[derive(Debug, PartialEq, Eq)]
 pub enum StartFailure {
     Refused,

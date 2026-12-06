@@ -5,7 +5,7 @@
 //! frame in flight lives besides it). Runs on the wallpaper thread, never on the loop's.
 //! No log: the callers log fixed words from the `Refused` verdict.
 //!
-//! See: docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md.
+//! See: docs/features/wallpaper.md ("How it is built").
 
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Seek};

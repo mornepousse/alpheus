@@ -1,4 +1,4 @@
-//! Pixel tests of the decorations of lot 4 (`decorations.rs`), at scales 1 and 2. The helpers are
+//! Pixel tests of the decorations (`decorations.rs`), at scales 1 and 2. The helpers are
 //! `shape_tests`'.
 
 use super::shape_tests::{COLUMNS, Painted, background, fonts, two_blocks};
