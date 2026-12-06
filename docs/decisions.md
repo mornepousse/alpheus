@@ -1611,10 +1611,9 @@ and a sixth, now named `ghost` (it was `translucent`; the old name still reads);
 applies to `ghost` only. `flat` writes the same bytes the
 bar wrote before styles existed, so a user who sets nothing sees no change, and an unused style costs
 only a branch. The layout makes one block per group of modules (workspaces, title, status, resources,
-tray, clock, launcher); `flat` and `underline` keep their separators and the block styles drop them.
-Under `module_colors = "pills"`, `flat` and `underline` behave like `full`.
+tray, clock, launcher); `flat` keeps its separators and the block styles drop them (`underline` has since moved to the block layout, with no dots). Under `module_colors = "pills"`, `flat` and `underline` behave like `full`.
 
-Date: 2026-10-08 · Source: tests `paint_bar_under_flat_is_paint_to_the_byte` (`painter/tests.rs`), `every_style_is_read_and_flat_is_the_default` (`theme/settings/tests.rs`), `block_styles_drop_the_separators_and_pad_each_block`, `flat_records_no_group` and `flat_and_underline_separate_with_a_dim_dot` (`layout/tests.rs`) and `pills_paint_nothing_extra_under_flat_and_underline` (`painter/shape_tests.rs`)
+Date: 2026-10-08 · Source: tests `paint_bar_under_flat_is_paint_to_the_byte` (`painter/tests.rs`), `every_style_is_read_and_flat_is_the_default` (`theme/settings/tests.rs`), `block_styles_drop_the_separators_and_pad_each_block`, `flat_records_no_group` and `flat_separates_with_a_dim_dot` and `underline_lays_out_like_the_block_styles_without_dots` (`layout/tests.rs`) and `pills_paint_nothing_extra_under_flat_and_underline` (`painter/shape_tests.rs`)
 
 ### A restyle that moves the bar waits for the compositor's configure
 
@@ -1624,7 +1623,7 @@ the new placement). A bar never freezes waiting for an exact echo: only the firs
 placement, and only one that answers the previous placement, keeps the hold; the second ends it
 whatever its height, so a compositor that refuses the resize cannot hold the bar.
 
-Date: 2026-10-08 · Source: tests `a_bar_waiting_for_its_new_placement_is_not_drawn`, `only_the_answer_to_the_previous_placement_keeps_holding` and `the_second_configure_after_a_placement_always_ends_the_hold` (`wayland/tests.rs`); `only_a_switch_to_or_from_floating_reconfigures_the_surfaces` (`watch/tests.rs`); headless `floating_moves_the_bar_down_by_its_margin_and_back`
+Date: 2026-10-08 · Source: tests `a_bar_waiting_for_its_new_placement_is_not_drawn`, `only_the_answer_to_the_previous_placement_keeps_holding` and `the_second_configure_after_a_placement_always_ends_the_hold` (`wayland/tests.rs`); `only_a_switch_to_or_from_a_floating_placement_reconfigures_the_surfaces` (`watch/tests.rs`); headless `floating_moves_the_bar_down_by_its_margin_and_back`
 
 ### The Mango and Sway backends read bounded data
 
