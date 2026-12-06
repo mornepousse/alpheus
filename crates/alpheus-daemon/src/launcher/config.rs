@@ -262,7 +262,8 @@ impl LauncherConfig {
             return Err(format!("prefixes.{key} starts with a space"));
         }
         // The default `/` the file never set gives way to a prefix of the user's own, with a note:
-        // an old file stays valid. One written in the file is the user's word, refused below.
+        // a file that sets only `commands` or `windows` stays valid whatever they are. One written
+        // in the file is the user's word, refused below.
         let tools_set = toml::from_str::<toml::Table>(s).ok().is_some_and(|t| t.get("prefixes").and_then(|p| p.get("tools")).is_some());
         let tools_clash = |t: &str, p: &str| t.starts_with(p) || p.starts_with(t);
         if !tools_set

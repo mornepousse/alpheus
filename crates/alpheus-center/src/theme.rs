@@ -329,7 +329,7 @@ mod tests {
     }
 
     /// With colors.toml alone and no theme.toml, the TUI resolves the
-    /// wallpaper (load_settings' default-source rule), as before themes existed.
+    /// wallpaper (load_settings' default-source rule).
     #[test]
     fn colors_toml_alone_is_the_wallpaper() {
         let (t, w) = Theme::load(&dir("colors-alone", &[("colors.toml", LEGACY)]), None);

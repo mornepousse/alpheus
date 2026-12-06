@@ -53,8 +53,8 @@ pub fn socket_path(runtime_dir: &Path) -> PathBuf {
     runtime_dir.join(SOCKET_NAME)
 }
 
-/// `--dmenu`'s options that change what the daemon does (the dmenu inventory, 2026-10-09):
-/// optional trailing words of the dmenu header, so a request without them reads as before.
+/// `--dmenu`'s options that change what the daemon does: optional trailing words of the dmenu
+/// header, so a request with none is a plain dmenu.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct DmenuFlags {
     /// `--index`: answer the chosen line's position on standard input (`Reply::Index`), not its text.
@@ -209,10 +209,10 @@ impl fmt::Display for IpcError {
 ///   "alpheus-launcher/1 outputs-try <body_len>\n" <body bytes>
 ///   "alpheus-launcher/1 dmenu <prompt_len|-> <body_len>[ index][ password][ visible <N>]\n" <prompt bytes> <body bytes>
 /// body = lines joined by '\n' (no trailing '\n'). The flag words (`DmenuFlags`) are optional,
-/// each at most once and in this order: a client that sends none is read as before, so the
+/// each at most once and in this order: a client that sends none is a plain dmenu, so the
 /// header stays `alpheus-launcher/1`; a daemon older than the flags refuses them as malformed
 /// (an `error` reply, exit 2), never misreads them. Lines are expected not to
-/// contain '\n' themselves (`split_lines` guarantees it), but this is not
+/// contain '\n' themselves (`numbered_lines` guarantees it), but this is not
 /// enforced here: a line that does is split consistently with decoding, not
 /// refused, because the wire format has no other way to tell "one line
 /// holding a newline" from "two lines" — the same rule the decoder already

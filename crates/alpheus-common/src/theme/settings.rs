@@ -443,8 +443,8 @@ fn parse_settings_or(text: &str, source: ThemeSource) -> (ThemeSettings, Vec<Str
 }
 
 /// The theme when theme.toml names none: the
-/// wallpaper when matugen's colors.toml exists, as before themes existed, so
-/// an upgrade changes nothing; else catppuccin.
+/// wallpaper when matugen's colors.toml exists (a user who keeps matugen's colors keeps following
+/// the wallpaper without writing a theme file); else catppuccin.
 fn default_source(dir: &Path) -> ThemeSource {
     if dir.join(DARK_FILE).is_file() { ThemeSource::Wallpaper } else { ThemeSource::Preset(DEFAULT_PRESET.name) }
 }
