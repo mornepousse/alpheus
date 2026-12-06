@@ -241,8 +241,8 @@ impl Drop for Cleanup {
 
 /// The tool backends, the session actions running the app's own `[quick]` commands: the Power tab
 /// shows the buttons of `app.session`, so what a button runs must come from the same value.
-pub fn backends_for(app: &App, exec: Arc<dyn crate::exec::Executor>, runtime_dir: std::path::PathBuf) -> Backends {
-    Backends::system(exec, runtime_dir, app.session.clone())
+pub fn backends_for(app: &App, exec: Arc<dyn crate::exec::Executor>, runtime_dir: std::path::PathBuf, env: worker::Env) -> Backends {
+    Backends::system(exec, runtime_dir, app.session.clone(), env)
 }
 
 /// What the worker's health checks read from the environment: the process's own. The one place
@@ -265,7 +265,7 @@ pub fn run(options: Options) -> io::Result<()> {
         open_preset(&mut app, preset);
     }
     let exec = Arc::new(SystemExecutor::new(TOOL_TIMEOUT));
-    let backends = backends_for(&app, exec.clone(), runtime_dir());
+    let backends = backends_for(&app, exec.clone(), runtime_dir(), process_env());
     let displays = backends.displays.clone();
     let (tx, rx) = worker::spawn_with(backends, process_env());
     spawn_guard(exec.clone());
@@ -533,11 +533,11 @@ mod tests {
         f.ok("session-logout", "");
         let mut a = build_app(&dir, Tab::Power, Instant::now());
         a.session = crate::app::testing::full_session();
-        let b = backends_for(&a, f.clone(), dir.to_path_buf());
+        let b = backends_for(&a, f.clone(), dir.to_path_buf(), worker::empty_env());
         assert_eq!(b.power.perform(PowerAction::Logout), Ok(()));
         assert_eq!(f.calls(), vec!["session-logout".to_string()]);
         a.session = SessionCommands::default();
-        assert!(backends_for(&a, f, dir.to_path_buf()).power.perform(PowerAction::Logout).is_err());
+        assert!(backends_for(&a, f, dir.to_path_buf(), worker::empty_env()).power.perform(PowerAction::Logout).is_err());
     }
 
     #[test]
