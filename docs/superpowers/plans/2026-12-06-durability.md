@@ -139,7 +139,7 @@ Entries (filled by Task 7): `colors.toml` 7-key form → 16 roles; `theme.toml` 
 
 ---
 
-## - [ ] Lot 3 : one rule for old daemons, pre-0.1.0 paths, history comments (B6, B7, B9, D7)
+## - [x] Lot 3 : one rule for old daemons, pre-0.1.0 paths, history comments (B6, B7, B9, D7)
 
 ### Task 8: `alpheus-launch` has one generic "daemon too old" rule (B6)
 
