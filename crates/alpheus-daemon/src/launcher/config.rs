@@ -18,8 +18,8 @@
 //! focus = ["wm-set", "focus-window", "{window}"]   # {window}: address:0x… (Hyprland), id:N (niri)
 //! [[sources]]                                      # menu scripts whose lines are searchable (at most 8)
 //! name = "Outils"                                  # 1 to 32 characters, unique; in logs and the history key
-//! list = ["my-menu", "--list"]                  # argv, no shell, run once per open on the scan thread
-//! run = ["my-menu", "{line}"]                   # argv; the one element "{line}" becomes the chosen line
+//! list = ["my-menu", "--list"]                     # argv, no shell, run once per open on the scan thread
+//! run = ["my-menu", "{line}"]                      # argv; the one element "{line}" becomes the chosen line
 //! [prefixes]
 //! commands = ">"
 //! windows = "w "
