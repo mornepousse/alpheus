@@ -83,7 +83,7 @@ fn the_scanners_bite() {
     assert!(debug_specs("let v = { f()? }; format!(\"{x:5}\"); Ok(x?)").is_empty());
 }
 
-/// Spec § 1: no panic paths in the binary.
+/// no panic paths in the binary.
 #[test]
 fn no_panicking_path() {
     for (name, text) in sources() {
@@ -92,7 +92,7 @@ fn no_panicking_path() {
     }
 }
 
-/// Spec § 3: key events are never formatted with Debug (sctk's KeyEvent Debug prints the text);
+/// key events are never formatted with Debug (sctk's KeyEvent Debug prints the text);
 /// nothing in the locker is.
 #[test]
 fn nothing_is_debug_formatted() {
@@ -153,7 +153,7 @@ fn the_secret_scanners_bite() {
     assert!(!debug_impls("impl Debug for Fields {", "Field"));
 }
 
-/// Spec § 3: the password's types print nothing. `Secret` has no Debug at all, nor Clone; `Field`
+/// the password's types print nothing. `Secret` has no Debug at all, nor Clone; `Field`
 /// carries no derive and no attribute naming Debug, and no file implements Debug for either.
 #[test]
 fn the_secret_types_cannot_be_printed() {
@@ -172,7 +172,7 @@ fn the_secret_types_cannot_be_printed() {
     }
 }
 
-/// Spec § 6: the real libpam is never called in tests. Only pam.rs's production code names the
+/// the real libpam is never called in tests. Only pam.rs's production code names the
 /// PAM entry points, and no test anywhere builds a `Pam`.
 #[test]
 fn no_test_calls_pam() {
@@ -236,7 +236,7 @@ fn no_unit_test_touches_wayland() {
     }
 }
 
-/// Spec § 1: `unlock_and_destroy` is sent in exactly one place, after the child's OK. sctk's
+/// `unlock_and_destroy` is sent in exactly one place, after the child's OK. sctk's
 /// `SessionLock::unlock()` is that request; the locker calls it once, in `auth_answer`, in the
 /// `Verdict::Ok` arm and nowhere else.
 #[test]
@@ -274,7 +274,7 @@ fn the_only_unlock_follows_the_ok_verdict() {
     assert!(!prod[body_start..end].contains("_ =>"), "auth_answer matches every verdict by name");
 }
 
-/// Spec § 3: the typed text leaves sctk's KeyEvent only through `translate`, and `key` wipes it
+/// the typed text leaves sctk's KeyEvent only through `translate`, and `key` wipes it
 /// (`forget`) before acting on the key; a KeyEvent is never kept.
 #[test]
 fn the_key_text_is_read_once_then_wiped() {
