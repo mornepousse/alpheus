@@ -117,6 +117,11 @@ After:
 /// never saved".
 ```
 
+A comment never narrates history or cites a work file: not "was", "used to", "now removed", not a
+task, a lot, a plan or a spec. The reason a thing is as it is stays; the story of how it got there
+is in git and in `docs/history/` (`crates/alpheus-common/tests/durability/` fails on the common
+forms).
+
 ## 3. Plain forms over clever ones, when both compile to the same thing
 
 Early returns, `match` and `let ... else` are preferred over long chains of `Option` or `Result`

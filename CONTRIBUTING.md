@@ -157,6 +157,29 @@ displays.
 - Each module's `//!` header says what it is and what it never does; keep it
   true.
 
+## What a comment and a doc may say
+
+Comments and documents describe today's tree. `crates/alpheus-common/tests/durability.rs` fails
+on a tree that describes yesterday's; each rule has its own module there and its own message.
+
+- F1: no comment of `crates/**` cites a task, a lot, a plan or a spec, or narrates history ("renamed
+  from", "now removed", "this delivery").
+- F2: every `docs/…` or `crates/…` path a comment cites, and every relative Markdown link of the
+  docs, `README.md`, `AGENTS.md` and this file, exists, anchor included (this replaces a link
+  checker for internal links; `docs/superpowers/`, `docs/history/` and `docs/wiki/` are archives).
+- F3: every crate is named in `AGENTS.md` ("The code") and in the crate table of
+  `docs/ARCHITECTURE.md`.
+- F4: in `docs/decisions.md`, every test a `Source:` line names is a `fn` of the tree, no entry says
+  it is superseded (it moves to `docs/history/decisions-superseded.md`), and every quoted title it
+  refers to is a heading.
+- F5: every key accepted through a retired path is in `RETIRED_KEYS`
+  (`crates/alpheus-common/src/retired.rs`), and the test fails when the workspace version reaches
+  its `refused_from`: that is the day to refuse it.
+- F6: a guard's list of files covers its whole folder.
+- F7: every test target holding an `#[ignore]` test has a line in `tests/ignored.sh`.
+- F8: no heading of `docs/measurements.md` names a task or a lot, and the comparison against the
+  delivery before is only under "Latest delivery"; the rest goes to `docs/history/`.
+
 ## AI-assisted contributions
 
 Contributions made with an AI tool are welcome on the same terms as any other.

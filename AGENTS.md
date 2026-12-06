@@ -48,6 +48,7 @@ nix develop -c cargo test --workspace
 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored
 nix develop -c cargo test -q --release -p alpheus-daemon --test memory -- --include-ignored --test-threads=1
 nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test cpu -- --include-ignored --test-threads=1
+nice -n 19 tests/ignored.sh                      # every #[ignore] suite, one cargo line each (--list prints them; heavy)
 nix build .#alpheus-demon .#alpheus .#alpheus-launch
 nix flake check
 tests/vm/run.sh <host flake> [--on <builder>]     # the session VM test of a host configuration (tests/vm/README.md)
