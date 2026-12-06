@@ -1950,6 +1950,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/follow.rs",
     "quick/draw.rs",
     "alpheus-common/toggle_state.rs",
+    "alpheus-common/dnd_file.rs",
     "quick/wifi.rs",
     "quick/secret.rs",
     "quick/bt.rs",
@@ -2032,7 +2033,7 @@ fn unmatched_entries_names_a_misspelt_entry() {
 
 #[test]
 fn the_tray_spawns_no_thread() {
-    let common = common_sources(&["toggle_state.rs"]);
+    let common = common_sources(&["toggle_state.rs", "dnd_file.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
