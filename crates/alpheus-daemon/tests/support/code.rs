@@ -360,3 +360,195 @@ pub fn without_comments(text: &str) -> String {
 pub fn production_code_without_comments(text: &str) -> String {
     production_code(&without_comments(text))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn without_comments_drops_comments_and_keeps_code_and_lines() {
+        let text = "a(); // self.x(\n/// fn doc(\nb(\"//not\"); /* c { */ d('\"'); e('\\'');\n/* one\ntwo */f<'a>();\n";
+        assert_eq!(without_comments(text), "a(); \n\nb(\"//not\");  d('\"'); e('\\'');\n\nf<'a>();\n");
+    }
+
+    #[test]
+    fn without_comments_keeps_a_raw_string_whole() {
+        // `r"…"`, `r#"…"#` and `br"…"`: a `//` or a `/*` inside one is text, its own quote does not end
+        // it, and a trailing backslash escapes nothing. An identifier ending in `r` is not one.
+        let text = "a(r\"//not a comment\");\nb(r#\"a \" and /* x */\"#);\nc(br\"\\\\\");\nlet bar = \"x\"; // gone\nd();\n";
+        assert_eq!(
+            without_comments(text),
+            "a(r\"//not a comment\");\nb(r#\"a \" and /* x */\"#);\nc(br\"\\\\\");\nlet bar = \"x\"; \nd();\n"
+        );
+    }
+
+    #[test]
+    fn without_comments_reads_every_raw_string_shape() {
+        // Two hashes, with a lone `"#` inside the body: only `"##` ends it, so the `//` between them is text.
+        let two = "a(r##\"body \"# // not a comment\"##); // gone\n";
+        assert_eq!(without_comments(two), "a(r##\"body \"# // not a comment\"##); \n");
+        // Three hashes, and a `#` right after a zero-hash close: the trailing `#` is code, not a delimiter.
+        assert_eq!(without_comments("a(r###\"x\"###); // gone\n"), "a(r###\"x\"###); \n");
+        assert_eq!(without_comments("m!(r\"a\"#); // gone\n"), "m!(r\"a\"#); \n");
+        // Empty bodies of both shapes: the quote right after the opening delimiter does not end them early.
+        assert_eq!(without_comments("a(r\"\", r#\"\"#); // gone\n"), "a(r\"\", r#\"\"#); \n");
+        // A `#` inside the body of a zero-hash raw string.
+        assert_eq!(without_comments("a(r\"# /* x */\"); // gone\n"), "a(r\"# /* x */\"); \n");
+        // Multi-line: every line kept, nothing inside stripped, the comment after it still goes.
+        let lines = "a(r#\"one // two\n/* three */\nfour\"#); // gone\nb();\n";
+        assert_eq!(without_comments(lines), "a(r#\"one // two\n/* three */\nfour\"#); \nb();\n");
+        // The byte form with hashes, a brace inside, whole.
+        assert_eq!(without_comments("a(br#\"{\"k\": 1}\"#); // gone\n"), "a(br#\"{\"k\": 1}\"#); \n");
+    }
+
+    /// A raw string that never closes (a half-written file, a bad paste) must not panic and must not
+    /// read past the end of the text: it is copied as it stands.
+    #[test]
+    fn without_comments_survives_an_unterminated_raw_string() {
+        assert_eq!(without_comments("a(r\""), "a(r\"");
+        assert_eq!(without_comments("a(r#\""), "a(r#\"");
+        assert_eq!(without_comments("a(r##\"x\"#"), "a(r##\"x\"#");
+        assert_eq!(without_comments("a(r\"x // y\n"), "a(r\"x // y\n");
+    }
+
+    #[test]
+    fn raw_string_opens_only_on_a_real_opening_delimiter() {
+        let opens = |text: &str, i: usize| {
+            let chars: Vec<char> = text.chars().collect();
+            assert_eq!(chars[i], 'r', "{text}: index {i} is not the r");
+            raw_string_opens(&chars, i)
+        };
+        assert!(opens("r\"x\"", 0), "the first character of the file");
+        assert!(opens("(r\"x\")", 1));
+        assert!(opens("(r#\"x\"#)", 1));
+        assert!(opens("(r###\"x\"###)", 1));
+        assert!(opens("(br\"x\")", 2), "the byte form");
+        assert!(opens("(cr\"x\")", 2), "the C form (Rust 1.77, and this workspace is newer)");
+        assert!(opens("[cr#\"x\"#]", 2));
+        assert!(!opens("for r in v {}", 4), "a binding named r");
+        assert!(!opens("let r = \"x\";", 4));
+        assert!(!opens("foo(bar\"x\")", 6), "an identifier ending in r, quote right after");
+        assert!(!opens("foo_br\"x\"", 5), "br at the end of a name is not the byte form");
+        assert!(!opens("let r#type = 1;", 4), "a raw identifier");
+        assert!(!opens("fn f<'r>(x: &'r str) {}", 6), "a lifetime");
+        assert!(!opens("char::from('r')", 12), "a char literal");
+        assert!(!opens("r", 0), "an r at the very end of the file");
+        assert!(!opens("r#", 0), "hashes with no quote");
+    }
+
+    /// The composition's own pins. `production_code` is tested alone above; with the comments stripped
+    /// first, a comment between the marker and its item, or one holding the `;` of a brace-less item,
+    /// decides nothing. Read the other way round, each of these strips real production code.
+    #[test]
+    fn a_comment_between_the_cfg_test_marker_and_its_item_keeps_the_production_code() {
+        let doc = "#[cfg(test)]\n/// a { in the doc of the test mod\nmod tests {\n    fn t() {}\n}\nfn real() {}\n";
+        let code = production_code_without_comments(doc);
+        assert!(code.contains("fn real()") && !code.contains("fn t()"), "{code}");
+        let semi = "#[cfg(test)] /* a ; in a comment */ mod tests {\n    fn t() {}\n}\nfn real() {}\n";
+        let code = production_code_without_comments(semi);
+        assert!(code.contains("fn real()") && !code.contains("fn t()"), "the test item does not leak: {code}");
+        let brace_less = "#[cfg(test)]\n// a { in a comment\npub mod fake;\nfn real_code() {}\n";
+        let code = production_code_without_comments(brace_less);
+        assert!(code.contains("fn real_code()") && !code.contains("mod fake"), "a brace-less item ends at its `;`: {code}");
+    }
+
+    /// A raw string inside a test item is now parsed before the item is stripped (the comments go
+    /// first), so its quotes must not reach the production code that follows it in the same file.
+    #[test]
+    fn a_raw_string_in_a_test_item_leaves_the_production_code_after_it_alone() {
+        let text = "#[cfg(test)]\nmod tests {\n    const T: &str = r#\"a \" quote\"#;\n}\n\
+                    fn real() { self.x(); } // self.from_a_comment()\n";
+        let code = production_code_without_comments(text);
+        assert!(code.contains("self.x()"), "{code}");
+        assert!(!code.contains("from_a_comment"), "the comment after the test item's raw string still goes: {code}");
+    }
+
+    /// A brace inside a string of a test item is the string's, not the code's: the item ends at its own
+    /// closing brace, and the production code after it stays. Two real files hold an unbalanced one —
+    /// `compositor/sway.rs`'s test region counts 140 `{` against 139 `}`, and `compositor/mod.rs`'s is
+    /// the same — so the old counting never closed their test module and read to the end of the file.
+    /// Harmless there, because that module is each file's last item; it would have hidden anything
+    /// written after it.
+    #[test]
+    fn a_brace_in_a_string_of_a_test_item_leaves_the_production_code_alone() {
+        for literal in ["r#\"{\"#", "\"{\"", "'{'", "\"}\"", "r##\"a \"# {\"##", "['\\'','{']"] {
+            let text = format!("#[cfg(test)]\nmod tests {{\n    let j = {literal};\n}}\nfn real() {{}}\n");
+            let code = production_code_without_comments(&text);
+            assert!(code.contains("fn real()"), "{literal}: the production code after the test item: {code}");
+            assert!(!code.contains("let j"), "{literal}: the test item goes: {code}");
+        }
+    }
+
+    /// The marker itself, written inside a string or a comment, is not the code's either: nothing is
+    /// stripped for it. A comment that spells the test-configuration attribute out is the real case —
+    /// one in `deadline.rs` hid the rest of that file from every word list until this was fixed.
+    #[test]
+    fn a_cfg_test_marker_inside_a_literal_or_a_comment_strips_nothing() {
+        let in_string = "const M: &str = \"#[cfg(test)]\";\nfn real() {}\n";
+        assert!(production_code(in_string).contains("fn real()"), "a marker inside a string literal");
+        let in_comment = "/// The attribute #[cfg(test)] would gate it.\nfn real() {}\n";
+        assert!(production_code(in_comment).contains("fn real()"), "a marker inside a comment");
+        let both = "#[cfg(test)]\nmod tests {\n    const M: &str = \"#[cfg(test)]\";\n}\nfn real() {}\n";
+        let code = production_code(both);
+        assert!(code.contains("fn real()") && !code.contains("const M"), "the real marker still strips its item: {code}");
+    }
+
+    /// A `{` inside a string does not open the block of a brace-less test item: the item ends at its own
+    /// semicolon, and the real items after it stay.
+    #[test]
+    fn a_semicolon_inside_a_string_does_not_end_a_brace_less_test_item() {
+        let text = "#[cfg(test)]\nconst S: &str = \"a { b\";\nfn real() {}\n";
+        let code = production_code(text);
+        assert!(code.contains("fn real()"), "{code}");
+        assert!(!code.contains("const S"), "the brace-less test item goes: {code}");
+    }
+
+    /// An attribute on a field strips the field, not the item that follows the list.
+    #[test]
+    fn a_cfg_test_field_strips_only_the_field() {
+        let text = "struct S {\n    a: u8,\n    #[cfg(test)]\n    built: HashMap<u8, u8>,\n    b: u8,\n}\nimpl S {\n    fn kept() {}\n}\n\
+                    fn lit() -> S {\n    S {\n        a: 1,\n        #[cfg(test)]\n        built: 0\n    }\n}\n\
+                    #[cfg(test)]\nfn gone<A, B>(x: (u8, u8)) -> u8 {\n    0\n}\nfn kept_too() {}\n";
+        let code = production_code(text);
+        for kept in ["a: u8,", "b: u8,", "fn kept()", "a: 1,", "fn kept_too()"] {
+            assert!(code.contains(kept), "{kept} is production code: {code}");
+        }
+        for gone in ["built", "fn gone"] {
+            assert!(!code.contains(gone), "{gone} is test code: {code}");
+        }
+    }
+
+    #[test]
+    fn production_code_strips_each_item_following_cfg_test() {
+        let text = "fn x() {}\n#[cfg(test)]\nfn helper() { eprintln!(\"x\"); }\nfn y() {}\n#[cfg(test)]\nmod tests {\n    fn z() { eprintln!(\"ok\"); }\n}\n";
+        assert_eq!(production_code(text), "fn x() {}\n\nfn y() {}\n\n", "two markers, not just the first or the last");
+    }
+
+    /// A brace-less item (`sources/dbus/mod.rs`'s `#[cfg(test)] pub mod fake;`,
+    /// pointing at a separate file) ends at its `;`: `find('{')` must not run
+    /// past it into some later, unrelated item's brace, which would wrongly
+    /// strip every real item in between along with it.
+    #[test]
+    fn production_code_ends_a_brace_less_item_at_its_semicolon() {
+        let text = "#[cfg(test)]\npub mod fake;\nfn real_code() {}\nfn also_real() {}\n";
+        assert_eq!(
+            production_code(text),
+            "\nfn real_code() {}\nfn also_real() {}\n",
+            "only the `mod fake;` stripped, not the real items after it"
+        );
+    }
+
+    #[test]
+    fn a_brace_in_a_comment_of_a_test_item_leaves_the_production_code_alone() {
+        let text = "fn a() {}\n#[cfg(test)]\nmod tests {\n    // an unmatched { in a comment\n}\nfn b() {}\n";
+        let code = production_code_without_comments(text);
+        assert!(code.contains("fn a()") && code.contains("fn b()"), "both production items stay: {code}");
+        assert!(!code.contains("mod tests"), "the test item goes: {code}");
+        // And the same of `production_code` alone, the view the word lists are given: it reads the
+        // comments, but it does not count their braces, so the test item still ends where its own
+        // brace closes.
+        let with_comments = production_code(text);
+        assert!(with_comments.contains("fn a()") && with_comments.contains("fn b()"), "both production items stay: {with_comments}");
+        assert!(!with_comments.contains("mod tests"), "the test item goes: {with_comments}");
+    }
+}
