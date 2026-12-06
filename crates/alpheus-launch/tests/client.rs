@@ -500,7 +500,7 @@ fn help_prints_usage_and_exits_0() {
         "--width N",
         "--lines N",
         "--quick [sound|wifi|bluetooth|vpn]",
-        "(or its wifi, bluetooth or vpn word)",
+        "the verb or a word of it as unknown",
         "--failed-refresh",
     ] {
         assert!(out.contains(option), "{option} undocumented: {out}");
