@@ -1,5 +1,5 @@
-//! The date line under the clock (spec § 2): "{weekday} {day} {month}", in the locale's words when
-//! LC_TIME names a simple UTF-8 locale, else English (plan Decision 12). Read once at start.
+//! The date line under the clock: "{weekday} {day} {month}", in the locale's words when
+//! LC_TIME names a simple UTF-8 locale, else English. Read once at start.
 
 use alpheus_daemon::clock::LocalTime;
 use std::ffi::CStr;

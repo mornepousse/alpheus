@@ -1,9 +1,9 @@
-//! The system libpam (spec § 3), by hand: pam_start, pam_authenticate, pam_acct_mgmt, pam_end and a
+//! The system libpam, by hand: pam_start, pam_authenticate, pam_acct_mgmt, pam_end and a
 //! conversation that answers the hidden prompt with the password. No crate, no bindgen; linked
 //! through Nix (`pkgs.pam`). Service `alpheus-lock`, for the current user. Called only in the
 //! authentication child, never in a test (guardrail). Values from Linux-PAM's _pam_types.h.
 //!
-//! The conversation (plan Decision 7): `PAM_PROMPT_ECHO_OFF` gets the password; `PAM_TEXT_INFO`
+//! The conversation: `PAM_PROMPT_ECHO_OFF` gets the password; `PAM_TEXT_INFO`
 //! and `PAM_ERROR_MSG` get no answer and are never logged, but the last one's text is kept,
 //! cleaned and capped, for an account refusal (Mae, 2026-10-09: an expired password, pam_access,
 //! faillock: "Account refused by the system" and the system's own words); anything else, `PAM_PROMPT_ECHO_ON`
@@ -65,7 +65,7 @@ unsafe extern "C" {
     fn pam_end(handle: *mut PamHandle, status: c_int) -> c_int;
 }
 
-/// What a message gets (plan Decision 7).
+/// What a message gets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Answer {
     Password,

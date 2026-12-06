@@ -1,4 +1,4 @@
-//! The password's only home (spec § 3): a fixed 1 KiB buffer, locked in RAM (`mlock`: never written
+//! The password's only home: a fixed 1 KiB buffer, locked in RAM (`mlock`: never written
 //! to swap), wiped with volatile writes after each attempt and on drop, in the parent and in each
 //! authentication child. It cannot be printed or copied, and `bytes()` is the only way to read it.
 //!

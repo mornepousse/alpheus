@@ -1,4 +1,4 @@
-//! One locker at a time (spec § 1): an exclusive `flock` on `$XDG_RUNTIME_DIR/alpheus/lock.pid`,
+//! One locker at a time: an exclusive `flock` on `$XDG_RUNTIME_DIR/alpheus/lock.pid`,
 //! held while the locker lives and released by the kernel when it ends, even killed. A second
 //! `alpheus-lock` (hypridle's `lock_cmd` run again, a key pressed twice) finds it held and exits 0
 //! at once: the session is already locked.
@@ -145,7 +145,7 @@ mod tests {
     }
 
     /// The held descriptor never reaches an exec'd program (std opens with O_CLOEXEC). The
-    /// authentication children are forked without exec: Task 3's `fork_child` closes it there.
+    /// authentication children are forked without exec: `auth::fork_child` closes it there.
     #[test]
     fn the_lock_descriptor_is_close_on_exec() {
         let runtime = scratch("cloexec");

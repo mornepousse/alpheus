@@ -1,6 +1,6 @@
-//! The lock's memory and wake-ups, in release (spec § 5). The locker is started dumpable
+//! The lock's memory and wake-ups, in release. The locker is started dumpable
 //! (`ALPHEUS_LOCK_FAKE_DUMPABLE`, the fake binary only): a hardened one's smaps are unreadable by
-//! design. The asserts are the spec's Acceptance 1, 2 and 4 (PSS, wake-ups, no growth).
+//! design. The asserts are the PSS, the wake-ups and the absence of growth.
 //! `nix develop -c cargo test --release -p alpheus-lock --features fake-auth --test memory -- --ignored --test-threads=1 --nocapture`
 #![cfg(feature = "fake-auth")]
 
@@ -75,7 +75,7 @@ fn twenty_wrong_attempts_do_not_grow() {
     assert!(after <= before + 256, "grew {} KB over 20 attempts", after.saturating_sub(before));
 }
 
-/// Locked and idle between two minute ticks: no wake-up and no CPU (spec Acceptance 2).
+/// Locked and idle between two minute ticks: no wake-up and no CPU.
 #[test]
 #[ignore = "headless sway, release, 40 s (nix develop, --features fake-auth)"]
 fn idle_between_minutes_it_never_wakes() {

@@ -1,4 +1,4 @@
-//! The password field (spec § 2), with no Wayland: what a key does, what the field shows, when its
+//! The password field, with no Wayland: what a key does, what the field shows, when its
 //! message goes. The session feeds it keys (`keys::Key`, already layout-resolved by xkbcommon) and
 //! the authentication child's answers, and paints what `show` says. It shows dots, never text.
 
@@ -6,9 +6,9 @@ use crate::secret::Secret;
 use alpheus_daemon::keys::Key;
 use std::time::{Duration, Instant};
 
-/// Cells of the field's content: the dots stop growing there (spec § 2).
+/// Cells of the field's content: the dots stop growing there.
 pub const FIELD_CELLS: u16 = 30;
-/// How long "Wrong password" stays (spec § 2).
+/// How long "Wrong password" stays.
 pub const WRONG_FOR: Duration = Duration::from_secs(2);
 pub const CHECKING: &str = "checking…";
 pub const WRONG: &str = "Wrong password";
@@ -185,7 +185,7 @@ impl Field {
         self.detail = message;
     }
 
-    /// The second line under the message, while ACCOUNT_REFUSED shows (Task 5 draws it).
+    /// The second line under the message, while ACCOUNT_REFUSED shows (`screen.rs` draws it).
     pub fn detail(&self) -> Option<&str> {
         (matches!(self.status, Status::Refused) && self.secret.is_empty() && !self.detail.is_empty()).then_some(self.detail.as_str())
     }

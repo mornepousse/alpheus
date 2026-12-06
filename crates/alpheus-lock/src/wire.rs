@@ -1,4 +1,4 @@
-//! The parent–child wire (spec § 3). One attempt, parent to child: a little-endian u16 length,
+//! The parent–child wire. One attempt, parent to child: a little-endian u16 length,
 //! then the password's bytes. One reply, child to parent: a verdict byte, OK or FAIL; or
 //! ACCOUNT_REFUSED followed by the system's message, a little-endian u16 length (at most
 //! MESSAGE_BYTES) and that many UTF-8 bytes (Mae, 2026-10-09: the password was right but PAM's

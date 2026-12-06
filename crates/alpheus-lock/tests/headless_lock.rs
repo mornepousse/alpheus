@@ -1,4 +1,4 @@
-//! The lock on a headless sway (spec § 6), with the fake authenticator. Each test starts its own sway
+//! The lock on a headless sway, with the fake authenticator. Each test starts its own sway
 //! (`start_logged`: the tests read sway's own log) and its own `alpheus-lock-fake`.
 //! `nix develop -c cargo test -p alpheus-lock --features fake-auth --test headless_lock -- --ignored --test-threads=1`
 #![cfg(feature = "fake-auth")]

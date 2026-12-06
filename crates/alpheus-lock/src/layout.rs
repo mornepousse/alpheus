@@ -1,4 +1,4 @@
-//! Where things go on a lock surface (spec § 2), in physical px, and which output is active. Pure.
+//! Where things go on a lock surface, in physical px, and which output is active. Pure.
 
 use alpheus_common::config::font::FontConfig;
 
@@ -80,7 +80,7 @@ pub fn centred(outer: u32, inner: u32) -> u32 {
     outer.saturating_sub(inner) / 2
 }
 
-/// The output with the keyboard (spec § 2), else the first.
+/// The output with the keyboard, else the first.
 pub fn active(focused: Option<usize>, count: usize) -> Option<usize> {
     if count == 0 {
         return None;

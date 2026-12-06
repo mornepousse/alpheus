@@ -1,4 +1,4 @@
-//! alpheus-lock — the lock screen (spec docs/specs/2026-10-09-alpheus-lock-design.md). A short-lived
+//! alpheus-lock — the lock screen (docs/features/lock.md). A short-lived
 //! process started by hypridle's `lock_cmd`: it locks the session through ext-session-lock-v1, asks a
 //! forked authentication child (PAM) to check the password, and unlocks in one place only, after
 //! that child answers OK. Every other way out (a panic, an error, a signal, the compositor going)
@@ -23,14 +23,14 @@ pub mod wire;
 use alpheus_common::paths;
 use instance::Instance;
 
-/// What `harden` applies (spec § 1). The production binary always passes `Full`; only the test
+/// What `harden` applies. The production binary always passes `Full`; only the test
 /// binary `alpheus-lock-fake` may keep the process dumpable, so the memory tests can read its PSS.
 pub enum Hardening {
     Full,
     KeepDumpable,
 }
 
-/// The whole locker; returns the process's exit code (plan Decision 8). `make` builds the
+/// The whole locker; returns the process's exit code. `make` builds the
 /// authenticator inside each authentication child (`pam::Pam` in the locker, `fake::Fake` in the
 /// test binary).
 pub fn run<A: auth::Authenticator, F: Fn() -> Option<A>>(hardening: Hardening, make: F) -> i32 {
@@ -38,7 +38,7 @@ pub fn run<A: auth::Authenticator, F: Fn() -> Option<A>>(hardening: Hardening, m
     if !auth::stdio_open() {
         log::write("stdio: /dev/null could not be opened");
     }
-    // Before anything else (spec § 1).
+    // Before anything else.
     for line in harden::harden(&hardening) {
         log::write(&format!("hardening: {line}"));
     }
@@ -56,7 +56,7 @@ pub fn run<A: auth::Authenticator, F: Fn() -> Option<A>>(hardening: Hardening, m
         }
         Instance::Mine(file) => Some(file),
     };
-    // Before any thread or Wayland connection (spec § 1, § 3): only processes so far.
+    // Before any thread or Wayland connection: only processes so far.
     let (children, warnings) = auth::Children::fork(&make, &hardening, auth::CHILDREN);
     for w in &warnings {
         log::write(w);
@@ -88,7 +88,7 @@ fn font(config_dir: &std::path::Path) -> alpheus_common::config::font::FontConfi
     bar.font
 }
 
-/// The theme, once (spec § 2): theme.toml, presets, wallpaper colours; in mode `auto` the mode the
+/// The theme, once: theme.toml, presets, wallpaper colours; in mode `auto` the mode the
 /// daemon publishes, like the TUI (no D-Bus here). Each warning is one line.
 fn theme(config_dir: &std::path::Path) -> alpheus_common::theme::Roles {
     use alpheus_common::theme::mode_file::{read_mode, runtime_from};
