@@ -2665,6 +2665,7 @@ fn the_notification_server_has_no_panicking_path() {
         "notify/bubbles_surface.rs",
         "notify/panel.rs",
         "notify/panel_app.rs",
+        "notify/battery_alert.rs",
         "state_file.rs",
         "session_bus/codec.rs",
         "session_bus/codec/menu.rs",
@@ -2889,6 +2890,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "quick/vpn.rs",
         "quick/dnd.rs",
         "quick/shield.rs",
+        "quick/more.rs",
     ];
     let common = common_sources(&["toggle_state.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
@@ -3330,6 +3332,7 @@ fn the_quick_panel_has_no_panicking_path() {
         "quick/vpn.rs",
         "quick/dnd.rs",
         "quick/shield.rs",
+        "quick/more.rs",
         "session.rs",
         "quick/bt_app.rs",
     ] {
