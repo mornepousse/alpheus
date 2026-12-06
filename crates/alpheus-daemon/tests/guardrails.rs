@@ -4125,6 +4125,14 @@ const WALLPAPER_PURE: &[&str] = &["wallpaper.rs", "wallpaper/decode.rs", "wallpa
 #[test]
 fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
     let files = source_files();
+    assert_listed(
+        WALLPAPER_PURE,
+        "wallpaper",
+        &[
+            ("wallpaper/surface.rs", "the Wayland half: the shm pool and the layer surfaces"),
+            ("wallpaper/app.rs", "the glue, read by `the_wallpaper_hooks_are_guarded`"),
+        ],
+    );
     for name in WALLPAPER_PURE.iter().copied() {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
