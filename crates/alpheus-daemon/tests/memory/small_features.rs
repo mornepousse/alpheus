@@ -390,8 +390,8 @@ fn launcher_prefixes_pss_open_and_closed() {
 /// Launcher 2: the window switcher with three windows, opened by `--windows` and stepped (a
 /// repeated `--windows` while it is open), then closed by a typed Escape: nothing kept, and the
 /// loop sleeps after. Each step draws at once, and with both buffers still held by
-/// the compositor the launcher used to allocate a third and the box's SlotPool doubled (20
-/// unpaced steps: pools' PSS 56 → 2,654 KB). Now a draw with no free buffer waits for a release:
+/// the compositor a launcher that allocated a third would double the box's SlotPool (20
+/// unpaced steps: pools' PSS 56 → 2,654 KB). A draw with no free buffer waits for a release instead:
 /// the pools stay at the box's two frames (`pool_size`, from the box's size in the "launcher
 /// shown" line), paced (~100 ms apart) and back to back alike. The pools are bounded by their mapped
 /// size (exact; their PSS moves as the compositor maps them, printed only) and the daemon's own

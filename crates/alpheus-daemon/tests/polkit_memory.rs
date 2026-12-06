@@ -24,9 +24,9 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 const WITHIN: Duration = Duration::from_secs(10);
-/// The resident's anonymous memory at rest, KB (the plan's bound).
+/// The resident's anonymous memory at rest, KB (docs/features/polkit.md, "What it costs").
 const RESIDENT_ANON_MAX_KB: u64 = 2048;
-/// The resident's PSS at rest, KB (the plan's bound).
+/// The resident's PSS at rest, KB (docs/features/polkit.md, "What it costs").
 const RESIDENT_PSS_MAX_KB: u64 = 5120;
 /// What 200 answered requests may leave behind in the resident's anonymous memory, KB.
 const LEAK_MAX_KB: u64 = 64;

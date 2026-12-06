@@ -116,7 +116,7 @@ fn quick_a_microphone_muted_while_closed_shows_at_the_next_open() {
     assert!(sway.wait_for_screen("HEADLESS-1", |s| quick_panel(s) != before), "the microphone muted at open: {:?}", d.log());
 }
 
-/// With the panel, the right click opens the TUI tab the left click used to.
+/// With the panel, the right click opens the TUI tab (the left click opens the panel).
 #[test]
 #[ignore = "headless sway, dbus-daemon (nix develop)"]
 fn quick_the_right_click_still_opens_the_tui_tab() {
@@ -393,7 +393,7 @@ fn no_ssid_logged(d: &Daemon) -> bool {
     !d.log().iter().any(|l| ["Maison-Test", "Bureau-Test", "Cafe-Libre"].iter().any(|s| l.contains(s)))
 }
 
-/// After the Wi-Fi is no longer followed: an access point's change reaches neither the D-Bus thread
+/// Once the Wi-Fi is not followed any more: an access point's change reaches neither the D-Bus thread
 /// nor the fake (no call), its rules gone.
 fn the_wifi_rules_are_gone(nm: &FakeNetworkManager, d: &Daemon) {
     thread::sleep(Duration::from_secs(1)); // the close reaches the D-Bus thread: its rules removed

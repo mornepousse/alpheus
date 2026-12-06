@@ -1189,8 +1189,8 @@ fn a_watcher_naming_us_in_its_list_or_signal_is_never_treated_as_an_item() {
     // The self-registration check lives in `Host::add` on the RESOLVED owner, so
     // it also covers a malicious or buggy "other watcher" naming our own unique name in its
     // RegisteredStatusNotifierItems list, or in its ItemRegistered signal — not only a direct
-    // RegisterStatusNotifierItem to our own watcher object (the only path a router-level check,
-    // now removed, used to see).
+    // RegisterStatusNotifierItem to our own watcher object (the only path
+    // a check made before the owner is resolved would see).
     let bus = PrivateBus::start("router-watcher-names-us");
     let first = FakeWatcher::start(&bus);
     let pump = Pump::start(&bus);
