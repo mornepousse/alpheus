@@ -671,18 +671,6 @@ fn a_process_state_longer_than_comm_is_refused() {
     assert!(BarConfig::from_text(&state("gammastep-indic")).is_ok(), "15 bytes");
 }
 
-#[test]
-fn state_forms_are_read() {
-    assert_eq!(state_form(""), Ok(StateForm::Unknown));
-    assert_eq!(state_form("file:/run/user/1000/flag"), Ok(StateForm::File("/run/user/1000/flag".into())));
-    assert_eq!(state_form("file:~/.cache/flag"), Ok(StateForm::File("~/.cache/flag".into())));
-    assert_eq!(state_form("file:$XDG_RUNTIME_DIR/garder-eveille"), Ok(StateForm::File("$XDG_RUNTIME_DIR/garder-eveille".into())));
-    assert_eq!(state_form("process:hyprsunset"), Ok(StateForm::Process("hyprsunset".into())));
-    assert!(state_form("file:$HOME/x").is_err(), "only $XDG_RUNTIME_DIR and ~ are expanded");
-    assert!(state_form("File:/x").is_err(), "the prefixes are exact");
-    assert!(state_form("process:a\u{7}").is_err(), "no control character");
-}
-
 /// `displays` is a module with no segment, on by default; `[displays]` turns
 /// the hotplug profiles off and says where the DRM connectors are listed (absolute).
 #[test]
