@@ -12,7 +12,7 @@
 
 #[path = "support/code.rs"]
 mod code;
-use code::{function_body, production_code, production_code_without_comments, without_comments};
+use code::{assert_placeholders_reached, function_body, production_code, production_code_without_comments, without_comments};
 
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream};
@@ -2576,14 +2576,16 @@ fn osd_unfixed_log(code: &str) -> Option<String> {
 #[test]
 fn the_osd_logs_are_fixed_words() {
     let files = source_files();
-    let mut seen = 0;
+    let (mut seen, mut all) = (0, String::new());
     for &name in OSD_FILES {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let code = production_code_without_comments(t);
         assert_eq!(osd_unfixed_log(&code), None, "a log call in {name} names more than fixed words");
         seen += code.matches("log(").count();
+        all += &code;
     }
     assert!(seen >= 8, "the OSD's log calls were found: {seen}");
+    assert_placeholders_reached(&OSD_LOG_PLACEHOLDERS, &all, &["log("]);
     let surface =
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "osd/surface.rs").expect("surface.rs").1);
     // `what` comes from `describe` alone, and travels by `osd_sync(&what)` to the surface's line.
@@ -4294,6 +4296,7 @@ fn clipboard_app_never_panics_and_logs_fixed_words() {
     // as a log call, and a trailing comment is no longer part of the call.
     let code = production_code_without_comments(t);
     assert_eq!(clipboard_unfixed_log(&code), None, "a log call in {name} names more than fixed words");
+    assert_placeholders_reached(&CLIPBOARD_FIXED_LOG_PLACEHOLDERS, &code, &["log("]);
 }
 
 #[test]
@@ -5854,7 +5857,7 @@ fn clipboard_logs_only_fixed_words() {
         "clipboard error in {what}",
         "clipboard: history cleared (verb)",
     ];
-    let mut calls = 0;
+    let (mut calls, mut used) = (0, Vec::new());
     for (p, t) in source_files() {
         if !relative_path(&p).starts_with("clipboard/") {
             continue;
@@ -5872,6 +5875,7 @@ fn clipboard_logs_only_fixed_words() {
                 let close = inner.find('"').expect("the literal ends");
                 let template = &inner[..close];
                 assert!(ALLOWED.contains(&template), "a log line outside the fixed words: {template}");
+                used.push(template.to_string());
                 for word in ["text", "mime", "buffer", "bytes", "len"] {
                     assert!(!template.contains(word), "{word} in the log line {template}");
                 }
@@ -5883,6 +5887,9 @@ fn clipboard_logs_only_fixed_words() {
         }
     }
     assert!(calls >= 6, "the log calls were found: {calls}");
+    for entry in ALLOWED {
+        assert!(used.iter().any(|u| u == entry), "entry never used: {entry}");
+    }
 }
 
 /// A `selection(None)` leaves a read in flight alone (an app that copies then quits sends it right
@@ -6081,7 +6088,7 @@ fn tools_unfixed_log(code: &str) -> Option<String> {
 #[test]
 fn the_tools_logs_are_fixed_words() {
     let files = source_files();
-    let mut seen = 0;
+    let (mut seen, mut all) = (0, String::new());
     for name in listed(
         "launcher/tools",
         &TOOLS_PURE.map(|f| (f, "a pure file: it logs nothing, TOOLS_PURE reads it")),
@@ -6093,7 +6100,9 @@ fn the_tools_logs_are_fixed_words() {
         let code = production_code_without_comments(t);
         assert_eq!(tools_unfixed_log(&code), None, "a log call in {name} names more than fixed words");
         seen += code.matches("log(").count() + code.matches("note(").count();
+        all += &code;
     }
+    assert_placeholders_reached(&TOOLS_LOG_PLACEHOLDERS, &all, &["log(", "note("]);
     let run = &files.iter().find(|(p, _)| relative_path(p) == "launcher/run.rs").expect("run.rs").1;
     // `perform_tool`'s body in the code view: a comment can neither end it early nor pass for a log
     // call.
