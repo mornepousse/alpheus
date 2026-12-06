@@ -40,7 +40,7 @@ fn the_cast_map_is_bounded() {
     assert!(m.state().casting);
 }
 
-const STREAM: &str = include_str!("../../../tests/fixtures/niri-evenements.jsonl");
+const STREAM: &str = include_str!("../../../tests/fixtures/niri-events.jsonl");
 
 fn after(n: usize) -> CompositorState {
     let mut m = Model::default();

@@ -344,7 +344,7 @@ fn niri_flapper_backs_off() {
     let path = directory.join("niri.sock");
     let l = UnixListener::bind(&path).unwrap();
     // Each connection: the full initial state, then close.
-    let initial: String = include_str!("../../tests/fixtures/niri-evenements.jsonl").lines().take(6).map(|l| format!("{l}\n")).collect();
+    let initial: String = include_str!("../../tests/fixtures/niri-events.jsonl").lines().take(6).map(|l| format!("{l}\n")).collect();
     std::thread::spawn(move || {
         for c in l.incoming() {
             let Ok(c) = c else { return };

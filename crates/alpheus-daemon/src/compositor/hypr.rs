@@ -411,7 +411,7 @@ mod tests {
     const WORKSPACES: &str = include_str!("../../tests/fixtures/hypr-workspaces.json");
     const CLIENTS: &str = include_str!("../../tests/fixtures/hypr-clients.json");
     const ACTIVE: &str = include_str!("../../tests/fixtures/hypr-activewindow.json");
-    const EVENTS: &str = include_str!("../../tests/fixtures/hypr-evenements.txt");
+    const EVENTS: &str = include_str!("../../tests/fixtures/hypr-events.txt");
 
     fn model_from_fixture() -> Model {
         let s = Snapshot::parse(&Responses { monitors: MONITORS, workspaces: WORKSPACES, clients: CLIENTS, active: ACTIVE }).unwrap();
