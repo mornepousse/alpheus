@@ -765,10 +765,10 @@ fn popup_close_and_output_gone_find_their_parent_by_identity_never_by_name() {
     );
 }
 
-/// `hover_fire` (wayland.rs) used to re-locate its bar
+/// `hover_fire` (wayland.rs) must not re-locate its bar
 /// by `s.name == anchor.output` — the same stale-name problem as above, reached from the tooltip's
 /// own deferred timer (up to ½ s after `hover_moved` armed it) instead of an output going away.
-/// Fixed by carrying the surface's identity from `hover_moved`, which knows the exact surface,
+/// It carries the surface's identity from `hover_moved`, which knows the exact surface,
 /// instead of trusting a name that could have changed meanwhile. No fake Wayland surface exists to
 /// rename a bar in a unit test, so this checks the one thing that would actually regress it: a
 /// `.name ==` lookup reappearing in `hover_fire`.
@@ -912,8 +912,8 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
 }
 
 /// An output removal (`popup_output_gone`) and the
-/// launcher opening (`launcher_open`) both close any open popup, but neither used to cancel
-/// `Hover` too — left alone, `Hover.over` keeps naming the same icon, and `Hover::moved` (keyed
+/// launcher opening (`launcher_open`) both close any open popup and must also cancel
+/// `Hover`: left alone, `Hover.over` keeps naming the same icon, and `Hover::moved` (keyed
 /// only on the item, never a surface) then wrongly sees "still on it" and never re-arms the
 /// tooltip timer again, even long after the bar came back or the launcher closed. No fake Wayland
 /// surface or output exists to exercise this directly in a unit test (the headless tests below
@@ -1006,10 +1006,9 @@ fn only_the_runners_capture_and_never_through_a_shell() {
 /// Not a behavioural test of the socket itself: this match has no wildcard,
 /// so it is an exhaustive-match tripwire — a new `Request` variant stops
 /// THIS FILE compiling until the match below (and the review that goes with
-/// it) is updated, before it could ever reach the socket unexamined (review
-/// Renamed from
-/// `the_socket_accepts_exactly_three_requests`, which claimed to test the
-/// socket's own behaviour when it only guards this match's exhaustiveness).
+/// it) is updated, before it could ever reach the socket unexamined (review).
+/// The test guards this match's exhaustiveness, not the
+/// socket's own behaviour.
 /// The notifications verbs are answered in `watch_connection` before
 /// the launcher's guard, and never reach `decide` in practice.
 #[test]
@@ -1324,7 +1323,7 @@ fn a_brace_in_a_comment_of_a_test_item_leaves_the_production_code_alone() {
     assert!(code.contains("fn a()") && code.contains("fn b()"), "both production items stay: {code}");
     assert!(!code.contains("mod tests"), "the test item goes: {code}");
     // And the same of `production_code` alone, the view the word lists are given: it reads the
-    // comments, but it no longer counts their braces, so the test item still ends where its own
+    // comments, but it does not count their braces, so the test item still ends where its own
     // brace closes.
     let with_comments = production_code(text);
     assert!(with_comments.contains("fn a()") && with_comments.contains("fn b()"), "both production items stay: {with_comments}");
@@ -5608,8 +5607,8 @@ fn stray_clipboard_spawns_are_found() {
     );
 }
 
-/// What the helper changed: a trailing comment is no longer read as a call (the old per-line filter
-/// kept it), and a line inside a raw string is no longer read as a comment (the old filter deleted
+/// What the helper reads: a trailing comment is not read as a call (a per-line filter would keep
+/// it), and a line inside a raw string is not read as a comment (a per-line filter would delete
 /// it out of a fixture).
 #[test]
 fn stray_clipboard_spawns_reads_the_code_not_the_comments() {
@@ -6222,7 +6221,7 @@ fn the_tools_logs_are_fixed_words() {
     for name in ["launcher/tools/read.rs", "launcher/tools/app.rs", "launcher/tools/join.rs"] {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         // The code alone: a commented example of a line that would leak is not read as a log call,
-        // and a trailing comment is no longer part of the call the helper reads.
+        // and a trailing comment is not part of the call the helper reads.
         let code = production_code_without_comments(t);
         assert_eq!(tools_unfixed_log(&code), None, "a log call in {name} names more than fixed words");
         seen += code.matches("log(").count() + code.matches("note(").count();
