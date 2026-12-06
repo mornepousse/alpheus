@@ -32,16 +32,19 @@ pub fn files_with(dir: &Path, ext: &str) -> Vec<PathBuf> {
 /// so a `//` inside a string or a raw string is never a comment.
 ///
 /// The comment is found where the stripped text stops following the original: that char is the `/`
-/// that opens it, and its extent is read from its own kind (a line comment ends before the
-/// newline, a block comment at its matching `*/`; the newlines inside one stay in the stripped
-/// text, as in the lexer).
+/// that opens it. A `//` or `/*` that the stripped text does not hold at that point also opens one,
+/// so a comment right before a char equal to its own start (`/* c *//x`) is found. The extent is
+/// read from its own kind (a line comment ends before the newline, a block comment at its matching
+/// `*/`; the newlines inside one stay in the stripped text, as in the lexer). Limit: two block
+/// comments touching, with the second's start equal to what follows the first, read as one.
 pub fn comments(text: &str) -> Vec<(usize, String)> {
     let t: Vec<char> = text.chars().collect();
     let kept: Vec<char> = super::code::without_comments(text).chars().collect();
     let (mut i, mut j, mut line) = (0, 0, 1);
     let mut out = Vec::new();
     while i < t.len() {
-        if kept.get(j) == Some(&t[i]) {
+        let opens = t[i] == '/' && matches!(t.get(i + 1), Some('/' | '*')) && kept.get(j..j + 2) != Some(&t[i..i + 2]);
+        if !opens && kept.get(j) == Some(&t[i]) {
             if t[i] == '\n' {
                 line += 1;
             }
@@ -215,6 +218,11 @@ mod tests {
                 (7, "//! tail".to_string()),
             ]
         );
+    }
+
+    #[test]
+    fn a_block_comment_followed_by_a_slash_is_one_comment() {
+        assert_eq!(comments("let a = 1; /* c *//x\nlet b = 2; // d\n"), vec![(1, "/* c */".to_string()), (2, "// d".to_string())]);
     }
 
     #[test]
