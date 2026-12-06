@@ -10,9 +10,11 @@
 # A new test target holding `#[ignore]` goes in the table below; the `ignored_suites_are_listed`
 # rule of crates/alpheus-common/tests/durability.rs fails until it does.
 #
-# `lib` is the crate's unit tests. Two of them are tools, not suites, and stay out of the filter:
-# `regenerate_the_emoji_table` needs a downloaded emoji-test.txt, and `render_every_style_for_the_docs`
-# writes images only when ALPHEUS_RENDER_DIR is set (inert here).
+# `lib` is the crate's unit tests. Its two lines exist so that every target holding an `#[ignore]`
+# test has a line; their filters pick tests that are inert here: `render_every_style_for_the_docs`
+# writes images only when ALPHEUS_RENDER_DIR is set (the line unsets it, so a caller's shell cannot
+# make it write), and `refused_mlock_child` is the child of its parent test. `regenerate_the_emoji_table`
+# is a generator that needs a downloaded emoji-test.txt: it stays out of the filter.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -74,5 +76,5 @@ table | while read -r crate target mode threads features filter; do
 	[ "$threads" = 1 ] && set -- "$@" --test-threads=1
 	[ "$filter" = - ] || set -- "$@" "$filter"
 	echo "== $crate $target" >&2
-	nice -n 19 nix develop -c cargo test "$@" </dev/null
+	nice -n 19 env -u ALPHEUS_RENDER_DIR nix develop -c cargo test "$@" </dev/null
 done
