@@ -269,7 +269,8 @@ fn an_unknown_keep_awake_state_shows_a_dot_never_off() {
     use crate::app::worker::{Domain, fetch_all};
     let mut a = ready_app();
     let f = std::sync::Arc::new(crate::exec::fake::FakeExecutor::new());
-    let mut b = crate::backends::Backends::system_isolated(f.clone(), alpheus_common::temp_path::TempPath::new("home-ka-dot").to_path_buf());
+    let mut b =
+        crate::backends::Backends::system_isolated(f.clone(), alpheus_common::temp_path::TempPath::new("home-ka-dot").to_path_buf());
     let ka = crate::backends::KeepAwake { toggle: vec!["awaketoggle".into()], state: String::new() };
     b.energy = std::sync::Arc::new(crate::backends::PowerProfiles::new(f, Some(ka), "/nonexistent".into(), std::sync::Arc::new(|_| None)));
     for u in fetch_all(&b, Domain::KeepAwake, &|_| None) {

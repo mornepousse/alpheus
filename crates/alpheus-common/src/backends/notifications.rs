@@ -78,7 +78,7 @@ mod tests {
                     conn.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
                     return conn;
                 }
-                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < end => std::thread::sleep(Duration::from_millis(5)),
+                Err(e) if e.kind() == ErrorKind::WouldBlock && Instant::now() < end => std::thread::sleep(Duration::from_millis(5)),
                 Err(e) => panic!("no connection: {e}"),
             }
         }
