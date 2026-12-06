@@ -768,11 +768,11 @@ empty nothing is read, listed or drawn, and no surface exists. alpheus starts no
 | `then` | command | `[]` | non-blank program that is not `{file}`; `{file}` at most once, as a whole element | Run after a successful set (matugen, so the bar's colours follow); `[]`: nothing. |
 | `remember` | bool | `true` | | Keep the last choice's name in `$XDG_STATE_HOME/alpheus/wallpaper` and draw it again when the daemon starts. Off, nothing is written: `--wallpaper next` steps from the name the running daemon last drew. |
 
-`set` and `restart` (the setter's command, until 0.4.x) are no longer read: they are accepted for one
-release, each with one log line naming the key and never its value (at each daemon start and each
-launcher open, when the file is read), and then refused as unknown keys. Remove them, and the line
-of your session that starts a setter (swaybg, wbg, swww; in sway's config an `output * bg ...` line
-too): two background layers would otherwise stack.
+`set` and `restart` (the setter's command, until 0.4.x) are no longer accepted: a `launcher.toml`
+that still holds one is refused like any unknown key, so the whole file falls back to the defaults,
+with one log line naming the key and never its value. Remove them, and the line of your session
+that starts a setter (swaybg, wbg, swww; in sway's config an `output * bg ...` line too): two
+background layers would otherwise stack.
 
 The file is not watched: removing `dir` while the daemon runs leaves the backdrops as they are until
 it restarts.

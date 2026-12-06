@@ -8,6 +8,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ## Unreleased
 
+### Removed
+
+- **`[wallpaper] set` and `restart`.** They are no longer accepted: a `launcher.toml` that still
+  holds one falls back to the defaults as a whole, with one log line naming the key.
+
 ### Fixed
 
 - **The timer's lock check knows `alpheus-lock`.** The idle timer's check for a running lock screen

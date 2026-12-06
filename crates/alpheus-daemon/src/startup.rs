@@ -137,7 +137,7 @@ pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig) {
     let (mut config, warning) = BarConfig::load(&directory.join("bar.toml"));
     let (launcher, _) = crate::launcher::config::LauncherConfig::load(&crate::launcher::config::config_path(directory));
     let mut warnings: Vec<String> = warning.into_iter().collect();
-    warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(launcher.wallpaper.retired_notes()));
+    warnings.extend(resolve_shield(&mut config.shield, directory));
     (config, warnings, launcher.wallpaper)
 }
 

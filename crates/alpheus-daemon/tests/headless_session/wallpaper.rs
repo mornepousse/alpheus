@@ -390,17 +390,15 @@ fn next_steps_without_remember() {
     assert!(!sway.runtime.join("state/alpheus/wallpaper").exists(), "nothing remembered on disk");
 }
 
-/// `set` and `restart` are retired: launcher.toml still loads, one note per key names the key and
-/// never the value, and no setter is started.
+/// `set` and `restart` are gone: launcher.toml with one is refused like any unknown key, the whole
+/// file falls back to the defaults (the wallpaper is off), and no value reaches the log.
 #[test]
 #[ignore = "headless sway and grim (nix develop)"]
-fn the_retired_keys_load_with_one_line_each_never_the_value() {
+fn a_retired_wallpaper_key_leaves_the_feature_off_and_the_value_out_of_the_log() {
     let (sway, _hypr) = compositor("wall-retired", 1);
     let toml = wallpaper_setup(&sway, "set = [\"fake-setter-secret\", \"{file}\"]\nrestart = \"fake-restart-secret\"\n");
     let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(CLOCK_BAR), launcher_toml: Some(&toml), ..DaemonOptions::default() });
     ready(&d);
-    assert_eq!(d.count("wallpaper.set is no longer read"), 1, "{:?}", d.log());
-    assert_eq!(d.count("wallpaper.restart is no longer read"), 1, "{:?}", d.log());
     assert!(d.log().iter().all(|l| !l.contains("secret")), "{:?}", d.log());
-    expect(shows_colour(&sway, "HEADLESS-1"), "the feature runs on the other keys", &d);
+    assert!(!shows_colour(&sway, "HEADLESS-1"), "the file fell back to the defaults: no wallpaper");
 }

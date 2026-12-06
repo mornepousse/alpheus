@@ -292,7 +292,6 @@ impl LauncherConfig {
         tools_config::validate(&tools)?;
         let tools = tools_config::bounded(tools, &mut |n| notes.push(n.to_string()));
         wallpaper::validate(&r.wallpaper)?;
-        notes.extend(r.wallpaper.retired_notes());
         Ok(LauncherConfig {
             terminal: r.terminal,
             terminal_hold: r.terminal_hold,

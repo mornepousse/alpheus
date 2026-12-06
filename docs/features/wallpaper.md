@@ -31,9 +31,9 @@ from a cron line or a systemd user timer
 timer of its own. The verb answers once the decode has started: an image that cannot be drawn is
 one log line, not an error to the caller.
 
-**Upgrading from the setter.** `set` and `restart` are still accepted for one release and ignored,
-with one note per key (never its value), logged when the daemon starts and again each time the
-launcher opens (the file is read then). A session that still starts a setter itself has two
+**Upgrading from the setter.** `set` and `restart` are no longer accepted: a `launcher.toml` that
+still holds one falls back to the defaults as a whole, with one log line naming the key (never its
+value). A session that still starts a setter itself has two
 background layers: remove that line, wherever it lives. For sway that is an `output * bg ...` line or
 an `exec swaybg`; for Hyprland an `exec-once = swaybg ...` (or wbg, swww); for Mango a line of its
 autostart; for any other session, its own autostart.

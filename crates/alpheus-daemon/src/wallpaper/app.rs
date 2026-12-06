@@ -88,7 +88,7 @@ pub(crate) struct Choice {
 pub(crate) enum Start {
     /// Nothing remembered, or the feature is off, or the file is gone: quiet.
     Nothing,
-    /// A file of the folder that is not a listed image (a name left from the time a setter drew it: `.webp`).
+    /// A file of the folder that is not a listed image (a name left in the folder, such as a `.webp`).
     /// The name stays on disk; one word says why the colour shows.
     Unlisted,
     Apply(Choice),

@@ -50,8 +50,7 @@ fn then_takes_file_at_most_once_whole() {
 fn an_unknown_wallpaper_key_is_refused() {
     let d = TempDir::new("wallpaper-unknown-key");
     let path = d.join("launcher.toml");
-    std::fs::write(&path, "rows = 12\n[wallpaper]\ndir = \"/srv/walls\"\nset = [\"swaybg\", \"-i\", \"{file}\"]\nevery = \"30m\"\n")
-        .unwrap();
+    std::fs::write(&path, "rows = 12\n[wallpaper]\ndir = \"/srv/walls\"\nevery = \"30m\"\n").unwrap();
     let (c, warning) = LauncherConfig::load(&path);
     let warning = warning.expect("a warning");
     assert!(warning.contains("launcher.toml invalid") && warning.contains("every"), "{warning}");
@@ -160,8 +159,8 @@ fn a_name_with_a_slash_or_dotdot_is_refused() {
 fn fill_keeps_a_name_with_spaces_in_one_argument() {
     let file = Path::new("/srv/walls/my wall -x.png");
     assert_eq!(
-        fill(&argv(&["swaybg", "-m", "fill", "-i", "{file}"]), file),
-        argv(&["swaybg", "-m", "fill", "-i", "/srv/walls/my wall -x.png"])
+        fill(&argv(&["paint", "-m", "fill", "-i", "{file}"]), file),
+        argv(&["paint", "-m", "fill", "-i", "/srv/walls/my wall -x.png"])
     );
     // Only the whole element: a part is never substituted.
     assert_eq!(fill(&argv(&["my-reload", "x{file}"]), file), argv(&["my-reload", "x{file}"]));
@@ -221,40 +220,28 @@ fn a_bad_color_is_refused_naming_the_key() {
     assert!(validate(&WallpaperConfig { color: "#1e2a3b".into(), ..WallpaperConfig::default() }).is_ok());
 }
 
+/// `set` and `restart` left in 0.4.3's grace: now the file's unknown-key rule applies, unchanged.
 #[test]
-fn retired_keys_warn_once_and_are_ignored() {
-    // A 0.4.x file: still loads, the feature is on, one note per retired key, no value in any.
-    let c =
-        LauncherConfig::from_text("[wallpaper]\ndir = \"/srv/walls\"\nset = [\"swaybg\", \"-i\", \"{file}\"]\nrestart = true\n").unwrap();
-    assert!(c.wallpaper.enabled());
-    assert_eq!(c.wallpaper.retired_keys(), ["set", "restart"]);
-    let notes: Vec<&String> = c.notes.iter().filter(|n| n.starts_with("wallpaper.")).collect();
-    assert_eq!(notes.len(), 2, "{:?}", c.notes);
-    assert_eq!(notes[0], "wallpaper.set is no longer read: alpheus draws the wallpaper; remove it, and the setter your session starts");
-    assert_eq!(notes[1], "wallpaper.restart is no longer read: remove it");
-    assert!(notes.iter().all(|n| !n.contains("swaybg") && !n.contains("{file}")), "{notes:?}");
-    // Whatever the value's type, the key is ignored, not refused.
-    let c = LauncherConfig::from_text("[wallpaper]\nset = \"anything\"\n").unwrap();
-    assert_eq!(c.wallpaper.retired_keys(), ["set"]);
-    // Absent: no note.
-    let c = LauncherConfig::from_text("[wallpaper]\ndir = \"/srv/walls\"\n").unwrap();
-    assert!(c.wallpaper.retired_keys().is_empty() && c.notes.iter().all(|n| !n.starts_with("wallpaper.")), "{:?}", c.notes);
+fn a_retired_wallpaper_key_is_now_unknown() {
+    for key in ["set", "restart"] {
+        let text = format!("[wallpaper]\ndir = \"/srv/walls\"\n{key} = [\"swaybg-secret\", \"{{file}}\"]\n");
+        let e = LauncherConfig::from_text(&text).unwrap_err();
+        assert!(e.contains(key), "{e}");
+        assert!(!e.contains("swaybg-secret"), "the value never reaches the message: {e}");
+        // Through the loader: the whole file falls back to the defaults, with one line naming the key.
+        let d = TempDir::new("wallpaper-retired-unknown");
+        let path = crate::launcher::config::config_path(&d);
+        std::fs::write(&path, &text).unwrap();
+        let (c, warning) = LauncherConfig::load(&path);
+        assert_eq!(c, LauncherConfig::default());
+        let warning = warning.expect("one log line");
+        assert!(warning.starts_with("launcher.toml invalid") && warning.contains(key), "{warning}");
+        assert!(!c.wallpaper.enabled());
+    }
 }
 
 #[test]
 fn an_unknown_key_is_still_refused() {
     let e = LauncherConfig::from_text("[wallpaper]\nsett = []\n").unwrap_err();
     assert!(e.contains("sett"), "{e}");
-}
-
-/// The start logs them: `settings` hands the notes back among the warnings, once.
-#[test]
-fn the_start_warns_of_retired_keys() {
-    let d = TempDir::new("wallpaper-retired-start");
-    std::fs::write(crate::launcher::config::config_path(&d), "[wallpaper]\ndir = \"/srv/walls\"\nset = [\"swaybg\"]\n").unwrap();
-    let (_, warnings, w) = crate::startup::settings(&d);
-    assert!(w.enabled());
-    let about: Vec<_> = warnings.iter().filter(|n| n.starts_with("wallpaper.set")).collect();
-    assert_eq!(about.len(), 1, "{warnings:?}");
-    assert!(warnings.iter().all(|n| !n.contains("swaybg")), "{warnings:?}");
 }

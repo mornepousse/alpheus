@@ -2541,7 +2541,7 @@ into a fresh shm pool, commits and frees it. Nothing is kept after the commit: n
 scaled pixels, no resident thread, timer or source. The external setter, its child handle, its
 pidfd source and its guardrail exception go. The owner chose to replace the setter rather than keep
 it as an option (one path, less code); whoever wants swww's transitions runs it outside alpheus.
-`set` and `restart` are accepted and ignored for one release, one note per key naming the key.
+`set` and `restart` were accepted and ignored for one release (0.4.3); they are now refused as unknown keys (superseded by "A removed key warns for one release, then is refused").
 
 The reason is a measurement, not taste (the throwaway prototype of the spec, measured against
 swaybg 1.2.2): resident at rest 1.2 MB against 3.5 to 4 MB, peak while setting 35 MB (PNG) and 17 MB
