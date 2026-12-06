@@ -1,6 +1,6 @@
 //! The lock's CPU and time to lock, printed with the field names of hyprlock's documented figures
-//! (the audit of hyprlock 0.9.6, in docs/features/lock.md); no live hyprlock test exists.
-//! Asserts only hyprlock's documented figures; the comparison itself is the audit's.
+//! (docs/features/lock.md, "What it costs"); no live hyprlock test exists.
+//! Asserts only hyprlock's documented figures.
 //! `nix develop -c cargo test --release -p alpheus-lock --features fake-auth --test acceptance -- --ignored --nocapture`
 #![cfg(feature = "fake-auth")]
 

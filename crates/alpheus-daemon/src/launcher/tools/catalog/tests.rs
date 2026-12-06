@@ -58,7 +58,7 @@ fn category_names(cat: &Catalog, items: &[Item]) -> Vec<String> {
         .collect()
 }
 
-/// Spec "Descriptions and actions": one plain line each, at most 40 characters, no trailing period.
+/// Descriptions and actions: one plain line each, at most 40 characters, no trailing period.
 #[test]
 fn every_builtin_has_a_short_description() {
     for b in &BUILTINS {
@@ -883,7 +883,7 @@ fn lost_letters_counts_the_claimants_left_without_theirs() {
     assert_eq!(cat.lost_letters(&tools(text)), 2, "Mine and Also lost theirs; Free kept its own");
 }
 
-/// Spec (wallpaper): the Wallpaper entry shows only with `[wallpaper]` set and its folder there; it
+/// The Wallpaper entry shows only with `[wallpaper]` set and its folder there; it
 /// sits in Utilities with no default letter, and its names are read at drill-in like a `choices_cmd`.
 #[test]
 fn the_wallpaper_entry_is_absent_without_a_dir() {

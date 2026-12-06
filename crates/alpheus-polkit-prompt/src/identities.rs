@@ -7,7 +7,7 @@
 //! never in the resident), tests use a fake.
 //!
 //! Never:
-//! - run in the resident agent: NSS would grow it for good (plan, Decision 2);
+//! - run in the resident agent: NSS would grow it for good (docs/features/polkit.md);
 //! - derive `Debug` on anything holding names: they stay out of logs.
 //!
 //! See: docs/features/polkit.md.

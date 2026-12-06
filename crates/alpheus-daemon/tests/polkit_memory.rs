@@ -8,7 +8,7 @@
 //! `ALPHEUS_POLKIT_UNDER_TEST` / `ALPHEUS_POLKIT_PROMPT_UNDER_TEST` name):
 //! `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test polkit_memory -- --ignored --test-threads=1`
 //!
-//! The resident's bounds are the plan's (2048 KB anonymous, 5120 KB PSS, one thread, no wake-up);
+//! The resident's bounds are those of docs/features/polkit.md, "What it costs" (2048 KB anonymous, 5120 KB PSS, one thread, no wake-up);
 //! the prompt's follow the `launch_memory.rs` rule: about twice the highest of three runs, rounded up
 //! to the megabyte (docs/measurements.md "The polkit agent" gives the runs).
 

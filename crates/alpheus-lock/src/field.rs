@@ -80,8 +80,7 @@ impl Field {
         self.secret.is_locked()
     }
 
-    /// `key`; `can_submit`: the session is locked and an authentication child is there (plan
-    /// Decision 4).
+    /// `key`; `can_submit`: the session is locked and an authentication child is there.
     pub fn key(&mut self, key: Key, can_submit: bool) -> Action {
         // Any key press ends the refusal; a character is then typed as usual.
         let refused = self.status == Status::Refused;

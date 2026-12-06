@@ -23,7 +23,7 @@ const LOGIND_PATH: &str = "/org/freedesktop/login1";
 const LOGIND_MANAGER: &str = "org.freedesktop.login1.Manager";
 const REPLY_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// How a failed start is told apart (Decision 7): polkit refused us, or is not up yet.
+/// How a failed start is told apart: polkit refused us, or is not up yet.
 #[derive(Debug, PartialEq, Eq)]
 pub enum StartFailure {
     Refused,

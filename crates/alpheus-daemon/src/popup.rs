@@ -399,7 +399,8 @@ pub(crate) fn key_to(launcher_open: bool, notes_open: bool, grabbing_popup: bool
 /// named key (an arrow, Enter, Escape) keeps its meaning and a typed ASCII letter or digit is that
 /// character, whatever code it came on: a virtual keyboard (wtype, squeekboard) numbers its keys as
 /// it likes, and a letter read as a row could run Log out at once. Top rows type punctuation or
-/// accented letters (AZERTY, Bépo, Czech, programmer Dvorak), so decision 11 still holds.
+/// accented letters (AZERTY, Bépo, Czech, programmer Dvorak), so the rule of docs/decisions.md ("A digit picks a power row, and the same digit
+/// confirms") still holds.
 pub(crate) fn popup_key_of(event: &KeyEvent, mods: Mods, power: bool) -> Option<Key> {
     let typed = keys::translate(event.keysym, event.utf8.as_deref(), mods);
     let by_position = power

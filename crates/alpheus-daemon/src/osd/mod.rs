@@ -151,7 +151,7 @@ fn side(
                 _ => Change::Nothing,
             }
         }
-        // Same default as the other arms. `waited` is the node name taken out of `pending` if this very
+        // The default device is unchanged. `waited` is the node name taken out of `pending` if this very
         // node was the one whose card waited for its volume.
         (Some(_), Some(b)) => {
             let mut waited = None;
