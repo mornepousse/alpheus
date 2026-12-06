@@ -39,7 +39,7 @@ pub fn parse_cli(args: &[String]) -> Result<Cli, String> {
     Ok(Cli { options: parse_options(&rest)?, terminal })
 }
 
-/// The terminal when asked for or when there is one (`alpheus_common::fallback::has_terminal`); the
+/// The terminal when asked for or when there is one (`alpheus_common::terminal::has_terminal`); the
 /// daemon's window otherwise.
 pub fn choose(tty: bool, cli: &Cli) -> Mode {
     if cli.terminal || tty {
