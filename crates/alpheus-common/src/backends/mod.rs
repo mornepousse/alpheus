@@ -32,7 +32,7 @@ pub use diagnostics::{CheckResult, DaemonPoke, Diagnostics, JournalRead, NoPoke,
 pub use displays::{DaemonDisplays, Displays};
 pub use energy::{Energy, PowerProfiles, Profiles};
 pub use network::{Connection, NetStatus, Network, NmCli};
-pub use notifications::{Notifications, ShellCtl};
+pub use notifications::{DaemonDnd, Notifications};
 pub use power::{Power, PowerAction, SessionCommands, SessionPower};
 pub use sound::{AudioNode, AudioStatus, NodeRef, Sound, Volume, WpctlSound};
 
@@ -138,7 +138,7 @@ impl Backends {
             network: Arc::new(NmCli::new(exec.clone())),
             bluetooth: Arc::new(BluetoothCtl::new(exec.clone())),
             energy: Arc::new(PowerProfiles::new(exec.clone(), runtime_dir.clone())),
-            notifications: Arc::new(ShellCtl::new(exec.clone())),
+            notifications: Arc::new(DaemonDnd::new(crate::paths::state_dir(), crate::launcher_ipc::socket_path(&runtime_dir))),
             power: Arc::new(SessionPower::new(exec.clone(), session)),
             displays: Arc::new(DaemonDisplays::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             diagnostics: Arc::new(SystemdTools::new(exec)),
@@ -151,6 +151,7 @@ impl Backends {
     #[cfg(any(test, feature = "testing"))]
     pub fn system_isolated(exec: Arc<dyn Executor>, runtime_dir: PathBuf) -> Self {
         let mut b = Backends::system(exec.clone(), runtime_dir.clone(), SessionCommands::default());
+        b.notifications = Arc::new(DaemonDnd::new(runtime_dir.join("no-state"), crate::launcher_ipc::socket_path(&runtime_dir)));
         b.diagnostics =
             Arc::new(SystemdTools::for_tests(exec, vec![runtime_dir.join("no-journal")], crate::diagnostics::report::HostFacts::default()));
         b
@@ -204,11 +205,10 @@ mod tests {
         let _ = b.network.status();
         let _ = b.bluetooth.status();
         let _ = b.energy.profiles();
-        let _ = b.notifications.dnd();
         let _ = b.power.perform(PowerAction::Suspend);
         // The displays ask the daemon's socket in the runtime directory, never a command.
         assert_eq!(b.displays.snapshot(), Err(displays::NOT_RUNNING.to_string()));
         let progs: Vec<String> = f.calls().iter().map(|c| c.split(' ').next().unwrap().to_string()).collect();
-        assert_eq!(progs, vec!["wpctl", "brightnessctl", "nmcli", "bluetoothctl", "powerprofilesctl", "shell-ctl", "systemctl"]);
+        assert_eq!(progs, vec!["wpctl", "brightnessctl", "nmcli", "bluetoothctl", "powerprofilesctl", "systemctl"]);
     }
 }

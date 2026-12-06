@@ -481,12 +481,11 @@ mod tests {
     #[test]
     fn a_fetch_and_an_action_each_answer_once() {
         let f = Arc::new(FakeExecutor::new());
-        f.ok("shell-ctl dnd-status", "on\n");
         f.ok("nmcli radio wifi off", "");
         let b = backends(&f);
-        assert_eq!(fetch(&b, Domain::Dnd), Update::Dnd(Ok(true)));
+        assert_eq!(fetch(&b, Domain::Dnd), Update::Dnd(Ok(false)), "no state file: off, and no command");
         assert_eq!(perform(&b, &Op::SetWifi(false)), Ok(()));
-        assert_eq!(f.calls(), vec!["shell-ctl dnd-status", "nmcli radio wifi off"]);
+        assert_eq!(f.calls(), vec!["nmcli radio wifi off"]);
     }
 
     #[test]
@@ -666,15 +665,17 @@ mod tests {
     #[test]
     fn the_thread_answers_every_request() {
         let f = Arc::new(FakeExecutor::new());
-        f.ok("shell-ctl dnd-status", "off\n");
-        f.ok("shell-ctl dnd-on", "");
         let (tx, rx) = spawn(backends(&f));
         tx.send(Request::Refresh(vec![Domain::Dnd, Domain::KeepAwake])).unwrap();
         let t = Duration::from_secs(1);
         assert_eq!(rx.recv_timeout(t).unwrap(), Update::Dnd(Ok(false)));
         assert_eq!(rx.recv_timeout(t).unwrap(), Update::KeepAwake(Ok(false)));
         tx.send(Request::Do(Op::SetDnd(true))).unwrap();
-        assert_eq!(rx.recv_timeout(t).unwrap(), Update::Done(Op::SetDnd(true), Ok(())));
+        // No daemon listens in the test's runtime directory: the change says so.
+        assert_eq!(
+            rx.recv_timeout(t).unwrap(),
+            Update::Done(Op::SetDnd(true), Err(BackendError::Daemon(crate::backends::displays::NOT_RUNNING.into())))
+        );
     }
 
     #[test]
@@ -683,7 +684,7 @@ mod tests {
         // pile up behind it and form a single burst.
         let f = Arc::new(FakeExecutor::with_delay(Duration::from_millis(200)));
         let (tx, rx) = spawn(backends(&f));
-        tx.send(Request::Refresh(vec![Domain::Dnd])).unwrap();
+        tx.send(Request::Refresh(vec![Domain::Volume])).unwrap();
         // The call is recorded before the wait: as soon as it shows up, the
         // thread is busy and its current burst already formed.
         let t0 = Instant::now();
@@ -695,7 +696,7 @@ mod tests {
         tx.send(Request::Do(Op::SetBrightness(40))).unwrap();
         tx.send(Request::Do(Op::SetBrightness(50))).unwrap();
         let t = Duration::from_secs(2);
-        assert!(matches!(rx.recv_timeout(t).unwrap(), Update::Dnd(_)));
+        assert!(matches!(rx.recv_timeout(t).unwrap(), Update::Volume(_)));
         let mut received = Vec::new();
         while received.len() < 3 {
             received.push(rx.recv_timeout(t).expect("one response per setting"));
