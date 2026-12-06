@@ -83,12 +83,15 @@ pub fn findings(source: &str) -> Vec<(usize, String)> {
 fn no_comment_cites_plans_or_narrates_history() {
     let root = root();
     let mut found = Vec::new();
+    let mut read = 0;
     for f in files_with(&root.join("crates"), "rs") {
+        read += 1;
         let source = std::fs::read_to_string(&f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
         for (line, what) in findings(&source) {
             found.push(format!("{}:{line}: {what}", f.strip_prefix(&root).unwrap_or(&f).display()));
         }
     }
+    assert!(read > 300, "the sources were not found ({read})");
     assert!(
         found.is_empty(),
         "a comment states today's reason, in a feature page or docs/decisions.md, never a plan, a task or a past form:\n{}",

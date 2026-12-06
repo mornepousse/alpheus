@@ -98,12 +98,15 @@ pub fn dead_links(root: &Path, file: &Path, text: &str) -> Vec<(usize, String, &
 fn cited_paths_exist() {
     let root = root();
     let mut dead = Vec::new();
+    let mut read = 0;
     for f in files_with(&root.join("crates"), "rs") {
+        read += 1;
         let source = std::fs::read_to_string(&f).unwrap_or_else(|e| panic!("{}: {e}", f.display()));
         for (line, path) in missing_in_comments(&root, &source) {
             dead.push(format!("{}:{line}: {path}", f.strip_prefix(&root).unwrap_or(&f).display()));
         }
     }
+    assert!(read > 300, "the sources were not found ({read})");
     let mut docs: Vec<PathBuf> = files_with(&root.join("docs"), "md");
     docs.extend(["README.md", "AGENTS.md", "CONTRIBUTING.md"].map(|n| root.join(n)));
     let mut checked = 0;
