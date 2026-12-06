@@ -551,4 +551,12 @@ mod tests {
         assert!(with_comments.contains("fn a()") && with_comments.contains("fn b()"), "both production items stay: {with_comments}");
         assert!(!with_comments.contains("mod tests"), "the test item goes: {with_comments}");
     }
+
+    #[test]
+    fn production_code_without_comments_drops_the_tests_and_the_comments_and_keeps_the_calls() {
+        let text = "fn open() {\n    // self.from_a_comment() and a stray } brace\n    self.show();\n}\n\
+                    #[cfg(test)]\nmod tests {\n    fn t() {\n        self.from_a_test();\n    }\n}\n";
+        // The comment's brace does not end `open` either: the scans read the code's own braces.
+        assert_eq!(production_code_without_comments(text), "fn open() {\n    \n    self.show();\n}\n\n");
+    }
 }

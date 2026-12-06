@@ -1090,18 +1090,6 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
     );
 }
 
-#[test]
-fn production_code_without_comments_drops_the_tests_and_the_comments_and_keeps_the_calls() {
-    let text = "fn open() {\n    // self.from_a_comment() and a stray } brace\n    self.show();\n}\n\
-                #[cfg(test)]\nmod tests {\n    fn t() {\n        self.from_a_test();\n    }\n}\n";
-    let code = production_code_without_comments(text);
-    assert!(code.contains("self.show()"), "the code stays: {code}");
-    assert!(!code.contains("self.from_a_comment()"), "the comment goes: {code}");
-    assert!(!code.contains("self.from_a_test()"), "the test item goes: {code}");
-    // The comment's brace does not end `open`'s body either: the scans read the code's own braces.
-    assert_eq!(function_body(&code, "fn open("), "{\n    \n    self.show();\n}");
-}
-
 /// The brace-matched body of the first function in `text` whose signature
 /// starts with `signature` (e.g. `"fn new_capability("`): same brace-counting
 /// approach as `production_code`, reused here to pull out one function's own
