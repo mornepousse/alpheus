@@ -2,11 +2,18 @@
 
 use super::helpers::root;
 
-/// The text between the heading line starting with `heading` and the next heading of its level.
+/// The text between the line equal to `heading` (a `### Crates` is not a `## Crates`) and the next
+/// heading of its level.
 fn section<'a>(doc: &'a str, heading: &str) -> &'a str {
-    let Some(start) = doc.find(heading) else { return "" };
-    let body = &doc[start + heading.len()..];
-    body.find("\n## ").map_or(body, |end| &body[..end])
+    let mut offset = 0;
+    for line in doc.split_inclusive('\n') {
+        offset += line.len();
+        if line.trim_end() == heading {
+            let body = &doc[offset..];
+            return body.find("\n## ").map_or(body, |end| &body[..end]);
+        }
+    }
+    ""
 }
 
 /// The crates of `crates` that AGENTS.md "The code" does not give a `crates/<name>` line, and
@@ -82,5 +89,11 @@ mod tests {
                 ("d".to_string(), "docs/ARCHITECTURE.md, Crates")
             ]
         );
+    }
+
+    #[test]
+    fn a_deeper_heading_of_the_same_name_is_not_the_section() {
+        assert_eq!(section("### Crates\n`a`\n## Crates\n`b`\n## End\n", "## Crates"), "`b`");
+        assert_eq!(section("## The codex\n`a`\n", "## The code"), "");
     }
 }
