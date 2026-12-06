@@ -45,12 +45,11 @@ Displays row: the protocol code is shared, but only Sway's was run, headless).
 
 Notes.
 
-- Sway and Mango were added last. They are covered by tests against recorded
-  Mango captures and a headless Sway, and the daemon's memory and wake-up
-  tests run under both. The author's daily trial under them is still pending,
-  so treat them as less proven than Hyprland and niri. That does not apply to
-  the Displays row, the other way round: Sway is the one compositor its tests
-  run against.
+- Mango and Sway are the daily compositors: alpheus is used and tested on them for real (recorded
+  Mango captures, a headless Sway, the daemon's memory and wake-up tests under both). Hyprland and
+  niri are supported and tested against fakes (`FakeHyprland`) and recorded event streams, not on
+  real sessions: expect a first real run to find a rough edge there. The Displays row is the
+  other way round: Sway is the one compositor its tests run against.
 - A configuration the Displays tab or a profile applied lasts until the
   compositor reloads its own: Sway keeps it until `swaymsg reload`, niri and
   Hyprland lose it on a config reload. The daemon re-applies a matching profile
