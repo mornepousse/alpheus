@@ -13,7 +13,7 @@
 #[path = "support/code.rs"]
 mod code;
 use code::{
-    assert_placeholders_reached, both_bodies, function_body, popup_ops_row, production_code, production_code_without_comments,
+    assert_placeholders_reached, both_bodies, call_texts, function_body, popup_ops_row, production_code, production_code_without_comments,
     without_comments,
 };
 
@@ -1763,9 +1763,6 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "launcher/tools/config.rs",
     "launcher/tools/catalog.rs",
     "launcher/tools/nav.rs",
-];
-
-#[test]
     "launcher/tools/mod.rs",
     "launcher/tools/diag.rs",
     "launcher/tools/join.rs",
@@ -1789,17 +1786,20 @@ const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
     ("launcher/tools/app.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
     ("launcher/tools/read.rs", "reads a tool's output on its own thread (spawn_job)"),
+];
+
+#[test]
 fn the_tray_spawns_no_thread() {
     let common = common_sources(&["toggle_state.rs", "dnd_file.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
-    let mut checked = 0;
-    for (name, t) in source_files().into_iter().map(|(p, t)| (relative_path(&p), t)).chain(common) {
-        if !NO_THREAD_NOR_COMMAND.iter().any(|f| entry_names(f, &name)) {
     for folder in ["quick", "notify", "osd", "timer", "notes", "shield", "power", "privacy", "resources", "launcher/tools"] {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
     }
+    let mut checked = 0;
+    for (name, t) in source_files().into_iter().map(|(p, t)| (relative_path(&p), t)).chain(common) {
+        if !NO_THREAD_NOR_COMMAND.iter().any(|f| entry_names(f, &name)) {
             continue;
         }
         checked += 1;
@@ -4019,13 +4019,13 @@ const TOOLS_PURE: [&str; 10] = [
 #[test]
 fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     let logs = "it logs fixed words, the_tools_logs_are_fixed_words reads it";
+    let join = "glue on App (clock, launcher calls); the_tools_logs_are_fixed_words reads it";
     assert_listed(
         &TOOLS_PURE,
         "launcher/tools",
         &[("launcher/tools/read.rs", logs), ("launcher/tools/app.rs", logs), ("launcher/tools/join.rs", join)],
     );
     let files = source_files();
-    let join = "glue on App (clock, launcher calls); the_tools_logs_are_fixed_words reads it";
     for name in TOOLS_PURE.iter().copied() {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
@@ -6372,6 +6372,8 @@ fn the_shield_logs_name_nothing() {
     let mut calls: Vec<(String, String)> = Vec::new();
     for name in listed("shield", &[], ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"]) {
         calls.extend(log_calls(&src(name)).into_iter().map(|c| (name.to_string(), c.to_string())));
+        // The worker's line goes through `crate::log::write(` rather than the `log` alias.
+        calls.extend(call_texts(&src(name), &["log::write("]).into_iter().map(|c| (name.to_string(), c)));
     }
     for name in
         ["quick/app.rs", "notify/app.rs", "launcher/socket_glue.rs", "launcher/host.rs", "launcher/surface.rs", "hooks/app.rs", "watch.rs"]
@@ -6391,14 +6393,19 @@ fn the_shield_logs_name_nothing() {
     calls.sort();
     calls.dedup();
     assert!(calls.len() >= 10, "the Shield's log calls were found: {}", calls.len());
+    let mut reached = std::collections::BTreeSet::new();
     for (name, call) in &calls {
         let (quoted, rest) = literals_and_rest(call);
         for l in &quoted {
             assert!(CLOSED.contains(&l.as_str()), "a literal outside the closed list in {name}: {l:?} in {call}");
+            reached.insert(l.clone());
         }
         for word in rest.split(|c: char| !(c.is_alphanumeric() || c == '_')) {
             assert!(!FORBIDDEN.contains(&word), "a log call in {name} names `{word}`: {call}");
         }
+    }
+    for entry in CLOSED {
+        assert!(reached.contains(entry), "entry never used: {entry}");
     }
     // The `<reason>` slot of the failure lines is `Reason::text`.
     for call in calls.iter().map(|(_, c)| c).filter(|c| c.contains("failed ({})")) {
