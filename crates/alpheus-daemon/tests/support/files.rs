@@ -66,9 +66,10 @@ pub fn assert_listed(list: &[&str], folder: &str, excluded: &[(&str, &str)]) {
     assert!(missing.is_empty(), "{folder}/ holds files its list does not name: {missing:?}: list it or exclude it with a reason");
 }
 
-/// `assert_listed` that gives the list back, so a loop can read `for name in listed([..], "quick", &[])`.
+/// `assert_listed` that gives the list back, so a loop can read `for name in listed("quick", &[], [..])`
+/// (the list last, so that `rustfmt` keeps a long one as it was written).
 #[allow(dead_code)]
-pub fn listed<'a, const N: usize>(list: [&'a str; N], folder: &str, excluded: &[(&str, &str)]) -> [&'a str; N] {
+pub fn listed<'a, const N: usize>(folder: &str, excluded: &[(&str, &str)], list: [&'a str; N]) -> [&'a str; N] {
     assert_listed(&list, folder, excluded);
     list
 }
@@ -124,7 +125,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "list it or exclude it with a reason")]
     fn a_guard_list_that_forgets_a_file_of_its_folder_fails() {
-        listed(["osd/mod.rs"], "osd", &[]);
+        listed("osd", &[], ["osd/mod.rs"]);
     }
 
     #[test]
