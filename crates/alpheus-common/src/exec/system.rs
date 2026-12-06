@@ -193,7 +193,7 @@ fn detach() -> std::io::Result<()> {
 /// running once `prog` has started — a click never leaves a resident reaper
 /// thread behind for as long as the program runs. The grandchild's
 /// protection is now its own session (`setsid` in `detach`), not merely a
-/// process group as before the double fork; the intermediate below still
+/// process group; the intermediate below still
 /// gets its own process group, though it only lives long enough to fork
 /// again and exit. Signal mask unblocked, stdio nulled, not killed by
 /// `kill_running` (never registered in `Running`: a spawned program

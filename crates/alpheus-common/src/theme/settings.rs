@@ -60,7 +60,7 @@ pub enum ThemeSource {
 /// `module_colors` in theme.toml: how much of each module takes its hue.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ModuleColors {
-    /// No hue: the bar as it was before the modules took colours.
+    /// No hue: the modules keep the bar's own colours.
     None,
     /// The module's icon takes its hue.
     #[default]

@@ -5,7 +5,7 @@
 //! strings (u32 LE), the two helper paths (a tag, then a string) and the identities (a u32 LE
 //! count, then a tag and a u32 LE id each). Every size is capped and checked as it is read.
 //! `encode` does not cap the cookie: cutting it would break the authentication, so the resident
-//! refuses a `BeginAuthentication` whose cookie is over `MAX_COOKIE` (Lot 3), and `decode` refuses
+//! refuses a `BeginAuthentication` whose cookie is over `MAX_COOKIE`, and `decode` refuses
 //! it too.
 //! `probe_helper` finds polkit's authentication helper, by socket or setuid binary.
 //!
@@ -14,7 +14,7 @@
 //! - read an unbounded field: every length is checked against its cap before anything is taken;
 //! - touch the disk itself: `probe_helper` asks the caller's `exists`, so tests use no real path.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use std::path::{Path, PathBuf};
 

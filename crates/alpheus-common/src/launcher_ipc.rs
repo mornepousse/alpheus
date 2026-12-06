@@ -63,7 +63,7 @@ pub struct DmenuFlags {
     /// nor kept.
     pub password: bool,
     /// `--visible N`: with the query empty, only the first N lines are listed; typing searches
-    /// them all. None: every line, as before.
+    /// them all. None: every line.
     pub visible: Option<usize>,
 }
 

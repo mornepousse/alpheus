@@ -9,7 +9,7 @@
 //! - build a path from a token that fails `token_ok`;
 //! - log or send anything but the request's fixed words.
 //!
-//! See: docs/superpowers/specs/2026-12-01-menus-unify-design.md ("Calls left to the builder").
+//! See: docs/features/control-center.md.
 
 use crate::launcher_ipc::{CenterThen, center_word_ok};
 use std::fs::{self, DirBuilder, File, OpenOptions};
