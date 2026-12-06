@@ -6195,7 +6195,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
     let bin = std::env::temp_dir().join(format!("alpheus-guardrails-{}-builtins", std::process::id()));
     std::fs::create_dir_all(&bin).unwrap();
     let _bin_guard = RemoveOnDrop(bin.clone());
-    let programs = ["loginctl", "keepawake", "nightlight", "shell-ctl", "foot", "alpheus"];
+    let programs = ["loginctl", "keepawake", "nightlight", "my-ctl", "foot", "alpheus"];
     for p in programs {
         std::fs::write(bin.join(p), "#!/bin/sh\n").unwrap();
         std::fs::set_permissions(bin.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -6204,7 +6204,7 @@ fn every_builtin_argv_stays_on_the_allowlist() {
     let mut quick = QuickConfig::default();
     quick.keep_awake.toggle = vec!["keepawake".into(), "--flip".into()];
     quick.night_light.toggle = vec!["nightlight".into()];
-    let reload = vec!["shell-ctl".to_string(), "reload-bar".to_string()];
+    let reload = vec!["my-ctl".to_string(), "reload-bar".to_string()];
     // A set `open_tab` is run as given (empty, a tab asks the managed window and spawns nothing).
     let open_tab = vec!["alpheus".to_string(), "--tab".to_string(), "{tab}".to_string()];
     let hold = vec!["foot".to_string(), "--hold".to_string(), "-e".to_string()];

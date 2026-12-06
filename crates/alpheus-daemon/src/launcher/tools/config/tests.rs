@@ -46,7 +46,7 @@ fn a_full_entry_parses() {
 builtins = false
 hide = ["tab.power", "nope"]
 root = ["keep_awake"]
-reload = ["shell-ctl", "reload-bar"]
+reload = ["my-ctl", "reload-bar"]
 
 [[tools.category]]
 name = "Nix"
@@ -82,7 +82,7 @@ state = ["is-game"]
 "#;
     let t = parse(text).unwrap().tools;
     assert!(!t.builtins);
-    assert_eq!((t.hide, t.root, t.reload), (v(&["tab.power", "nope"]), v(&["keep_awake"]), v(&["shell-ctl", "reload-bar"])));
+    assert_eq!((t.hide, t.root, t.reload), (v(&["tab.power", "nope"]), v(&["keep_awake"]), v(&["my-ctl", "reload-bar"])));
     assert_eq!(t.categories, [CategoryConfig { name: "Nix".into(), icon: Some("󰏖".into()), order: Some(40) }]);
     let e = &t.entries;
     assert_eq!(e.len(), 4);
