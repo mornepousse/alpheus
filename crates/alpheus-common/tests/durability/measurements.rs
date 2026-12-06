@@ -5,20 +5,27 @@ use super::helpers::root;
 /// What is wrong with the document: `(line, what)`.
 pub fn faults(doc: &str) -> Vec<(usize, &'static str)> {
     let mut out = Vec::new();
-    let mut latest = false;
+    let (mut latest, mut latest_level) = (false, 0);
     let mut fenced = false;
     for (i, line) in doc.lines().enumerate() {
         if line.starts_with("```") {
             fenced = !fenced;
         }
         if !fenced && line.starts_with('#') {
-            latest = line.trim_start_matches('#').trim() == "Latest delivery";
+            let level = line.chars().take_while(|&c| c == '#').count();
+            if line.trim_start_matches('#').trim() == "Latest delivery" {
+                latest = true;
+                latest_level = level;
+            } else if level <= latest_level {
+                latest = false;
+            }
             if names_a_task(line) {
                 out.push((i + 1, "a heading names a task or a lot"));
             }
         }
-        if !latest && line.to_lowercase().contains("vs. the delivery before this one") {
-            out.push((i + 1, "a figure against the delivery before it, outside \"Latest delivery\""));
+        let lower = line.to_lowercase();
+        if !latest && ["vs. the delivery", "vs. the base"].iter().any(|c| lower.contains(c)) {
+            out.push((i + 1, "a figure against the base or the delivery before it, outside \"Latest delivery\""));
         }
     }
     out
@@ -56,6 +63,13 @@ mod tests {
     #[test]
     fn the_comparison_is_the_latest_deliverys_alone() {
         let doc = "### Latest delivery\n+1 KB vs. the delivery before this one\n### Other\n+2 KB vs. the delivery before this one\n";
-        assert_eq!(faults(doc), [(4, "a figure against the delivery before it, outside \"Latest delivery\"")]);
+        assert_eq!(faults(doc), [(4, "a figure against the base or the delivery before it, outside \"Latest delivery\"")]);
+    }
+
+    #[test]
+    fn a_comparison_against_the_base_is_found_and_a_sub_heading_stays_inside() {
+        let doc = "### Latest delivery\n#### Detail\n+1 vs. the base\n### Other\n+2 vs. the base before it\n+3 vs. the delivery before\n";
+        let lines: Vec<usize> = faults(doc).into_iter().map(|(l, _)| l).collect();
+        assert_eq!(lines, [5, 6]);
     }
 }
