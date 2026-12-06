@@ -27,7 +27,7 @@ const PEER: &str = "org.freedesktop.DBus.Peer";
 
 const INTROSPECTABLE: &str = "org.freedesktop.DBus.Introspectable";
 
-/// The watcher's object as `Introspect` describes it: the exact text the StatusNotifierWatcher wire contract serves.
+/// The watcher's object as `Introspect` describes it: the exact text this object serves.
 const INTROSPECTION: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
 <node name="/StatusNotifierWatcher">
