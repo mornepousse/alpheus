@@ -321,9 +321,12 @@ fn the_notification_rules_log_nothing() {
     for file in listed(
         "notify",
         &[
-            ("notify/app.rs", "the server's wiring: it logs fixed words (the log-word guards read it)"),
-            ("notify/bubbles_surface.rs", "the bubbles' Wayland half: it logs fixed words (the log-word guards read it)"),
-            ("notify/panel_app.rs", "the panel's wiring: it logs fixed words (the log-word guards read it)"),
+            ("notify/app.rs", "the server's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it"),
+            (
+                "notify/bubbles_surface.rs",
+                "the bubbles' Wayland half: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
+            ),
+            ("notify/panel_app.rs", "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it"),
         ],
         ["notify/mod.rs", "notify/text.rs", "notify/battery_alert.rs", "notify/bubbles.rs", "notify/dnd.rs", "notify/panel.rs"],
     ) {
@@ -4013,9 +4016,10 @@ fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     assert_listed(
         &TOOLS_PURE,
         "launcher/tools",
-        &[("launcher/tools/read.rs", logs), ("launcher/tools/app.rs", logs), ("launcher/tools/join.rs", logs)],
+        &[("launcher/tools/read.rs", logs), ("launcher/tools/app.rs", logs), ("launcher/tools/join.rs", join)],
     );
     let files = source_files();
+    let join = "glue on App (clock, launcher calls); the_tools_logs_are_fixed_words reads it";
     for name in TOOLS_PURE.iter().copied() {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
