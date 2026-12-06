@@ -89,12 +89,12 @@ fn actions_and_resources_defaults_and_settings() {
     let d = BarConfig::default();
     assert!(d.actions.open_tab.is_empty());
     assert_eq!(d.actions.resources, ["foot", "-e", "btop"]);
-    assert_eq!((d.resources.interval, d.resources.graph, d.resources.sensor.as_str()), (2, 20, ""));
+    assert_eq!((d.resources.interval, d.resources.graph, d.resources.sensor.as_str()), (2, None, ""));
     let text = "[actions]\nopen_tab = [\"my-panel\", \"--tab\", \"{tab}\"]\nresources = [\"foot\", \"htop\"]\n[resources]\ninterval = 5\ngraph = 0\nsensor = \"k10temp\"\n";
     let c = BarConfig::from_text(text).unwrap();
     assert_eq!(c.actions.open_tab, ["my-panel", "--tab", "{tab}"]);
     assert_eq!(c.actions.resources, ["foot", "htop"]);
-    assert_eq!((c.resources.interval, c.resources.graph, c.resources.sensor.as_str()), (5, 0, "k10temp"));
+    assert_eq!((c.resources.interval, c.resources.graph, c.resources.sensor.as_str()), (5, Some(0), "k10temp"));
 }
 
 #[test]
@@ -182,13 +182,12 @@ fn actions_and_resources_refused_with_reason() {
     let err = |t: &str| BarConfig::from_text(t).unwrap_err();
     assert!(err("[resources]\ninterval = 0").contains("resources.interval"));
     assert!(err("[resources]\ninterval = 61").contains("resources.interval"));
-    assert!(err("[resources]\ngraph = 61").contains("resources.graph"));
     assert!(err("[actions]\nopen_tab = [\" \"]").contains("actions.open_tab"));
     assert!(err("[actions]\nresources = []").contains("actions.resources"));
     assert!(err("[actions]\nresources = [\" \"]").contains("actions.resources"));
     assert!(err("[resources]\nperiod = 2").contains("period"), "unknown key refused");
-    let c = BarConfig::from_text("[resources]\ninterval = 60\ngraph = 60").unwrap();
-    assert_eq!((c.resources.interval, c.resources.graph), (60, GRAPH_MAX), "bounds included");
+    let c = BarConfig::from_text("[resources]\ninterval = 60").unwrap();
+    assert_eq!(c.resources.interval, 60, "bound included");
 }
 
 #[test]
@@ -690,11 +689,18 @@ fn config_displays_defaults_and_absolute_drm_dir() {
     assert_eq!(BarConfig::from_text("modules = [\"displays\"]").unwrap().modules, [ModuleId::Displays]);
 }
 
+/// `[resources] graph` is ignored, whatever its value (no range check), and warns once per load
+/// with the table's sentence; absent, nothing.
 #[test]
-fn resources_graph_is_accepted_and_ignored() {
-    let c = BarConfig::from_text("[resources]\ngraph = 20\n").unwrap();
-    assert_eq!(c.resources.graph, 20, "still parsed");
-    assert!(BarConfig::from_text("[resources]\ngraph = 61").unwrap_err().contains("resources.graph"), "still refused out of range");
+fn resources_graph_warns_once_and_is_ignored() {
+    let line = alpheus_common::retired::warning(&alpheus_common::retired::RESOURCES_GRAPH);
+    for text in ["[resources]\ngraph = 20", "[resources]\ngraph = 0", "[resources]\ngraph = 61"] {
+        let c = BarConfig::from_text(text).unwrap();
+        assert_eq!(c.notes, std::slice::from_ref(&line), "{text:?}");
+    }
+    assert!(BarConfig::from_text("[resources]\ninterval = 5").unwrap().notes.is_empty());
+    let both = BarConfig::from_text("[tray]\ntooltips = true\n[resources]\ngraph = 20").unwrap();
+    assert_eq!(both.notes.len(), 2, "one line per key");
 }
 
 #[test]

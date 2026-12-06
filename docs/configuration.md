@@ -177,7 +177,7 @@ middle = ["foot", "-e", "calcurse"]
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
 | `interval` | integer (seconds) | `2` | 1 to 60 | Seconds between two readings of `/proc` (the popup's graph spans 60 × `interval`). |
-| `graph` | integer | `20` | 0 to 60 | Ignored; accepted so older files stay valid. |
+| `graph` | integer | none | 0 to 65535 | Retired and ignored: still accepted in 0.4.4 with one log line per start; from 0.4.5 the key is unknown and the whole `bar.toml` falls back to the defaults. Remove it. |
 | `sensor` | string | `""` | | An hwmon name or a thermal zone type for the temperature; `""`: automatic. |
 | `show` | list | `["cpu", "memory", "temperature"]` | not empty, no repeat; items `cpu`, `memory`, `temperature`, `net`, `disk`, `gpu` | The figures shown, in this order. `net` is the IPv4 default route's interface, or `net_interface` (receive and send rates), `disk` is each `disk_mounts` path's filesystem, else `$HOME`'s (percent used, rounded up like `df`; the bar shows the fullest, the popup one block per path; `statvfs` on the event loop every `disk_interval` seconds; a listed path on a network filesystem is never read and shows `—`), `gpu` is the GPU's usage (amdgpu's busy share, with its VRAM in the popup; Intel's estimate from idle residency, `active` in the popup) or its hwmon temperature, per `gpu_metric`. Nothing is read for an item left out. |
 | `gpu_sensor` | string | `""` | | A GPU hwmon name (`amdgpu`, `nouveau`, `i915`, `xe`, `nvidia`); `""`: automatic. Also selects the card read for usage by its driver (`amdgpu`, `i915`, `xe`); `""`: among the cards driving the panel (`device/boot_vga` is 1), the first `amdgpu`, then `i915`, then `xe` (a DisplayLink `evdi` card or NVIDIA's proprietary driver is never picked); a hybrid laptop's discrete GPU is read only when named here. Reading a GPU's usage or hwmon marks it busy and can keep it from falling asleep: its usage files are never read unless it is awake (`runtime_status` active), and at most once per its autosuspend delay and a second, about every 11 s on Intel and 6 s on amdgpu (the last figures repeat in between; in `both` the temperature is that same card's own hwmon, read likewise, and in `temp` a secondary card named here is read likewise, even one plugged in after start; docs/decisions.md, "A GPU's usage is read without keeping it awake"). NVIDIA's proprietary driver offers neither: `gpu` shows `—` in the popup and nothing on the bar. |
@@ -465,7 +465,6 @@ resources = ["foot", "-e", "btop"]       # a right click on the resources module
 
 [resources]
 interval = 2         # seconds between two readings of /proc (1 to 60)
-graph = 20           # ignored; accepted so older files stay valid
 sensor = ""          # an hwmon name or a thermal zone type; "": automatic
 show = ["cpu", "memory", "temperature"]   # in this order; also "net", "disk" (disk_mounts, else $HOME's filesystem; statvfs on the event loop), "gpu"
 gpu_sensor = ""      # a GPU hwmon name (amdgpu, nouveau, i915, xe, nvidia), also the card's driver for usage; "": automatic. A discrete GPU's hwmon can wake it on a hybrid laptop: name the iGPU's driver

@@ -30,8 +30,12 @@ pub const STYLE_TRANSLUCENT: RetiredKey =
 pub const TRAY_TOOLTIPS: RetiredKey =
     RetiredKey { file: "bar.toml", key: "[tray] tooltips", replacement: "the top-level tooltips", refused_from: "0.4.5" };
 
+/// `[resources] graph`: parsed and ignored since before 0.1.0 (the sparkline is gone).
+pub const RESOURCES_GRAPH: RetiredKey =
+    RetiredKey { file: "bar.toml", key: "[resources] graph", replacement: "(none, ignored)", refused_from: "0.4.5" };
+
 /// Every key accepted through a retired path. A key leaves this table the release that refuses it.
-pub const RETIRED_KEYS: &[RetiredKey] = &[COLORS_SEVEN_KEYS, STYLE_TRANSLUCENT, TRAY_TOOLTIPS];
+pub const RETIRED_KEYS: &[RetiredKey] = &[COLORS_SEVEN_KEYS, STYLE_TRANSLUCENT, TRAY_TOOLTIPS, RESOURCES_GRAPH];
 
 /// The one fixed log sentence for a retired key (the key's name, never its value).
 pub fn warning(k: &RetiredKey) -> String {

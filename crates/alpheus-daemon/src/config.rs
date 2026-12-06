@@ -28,7 +28,6 @@
 //! wheel_up = "none"                                         # none, popup, quick, open_tab, launcher, dnd, mute
 //! [resources]
 //! interval = 2                                              # seconds between readings, 1 to 60
-//! graph = 20                                                # accepted, 0 to 60, and ignored (the sparkline is gone)
 //! sensor = ""                                               # hwmon name or thermal zone type; "": automatic
 //! show = ["cpu", "memory", "temperature"]   # in this order; also "net", "disk" (disk_mounts, else $HOME's filesystem), "gpu"
 //! gpu_sensor = ""   # GPU hwmon name (amdgpu, nouveau, i915, xe, nvidia), also the card's driver for usage; "": automatic
@@ -534,9 +533,6 @@ impl BarConfig {
         if !(1..=60).contains(&b.resources.interval) {
             return Err(format!("resources.interval {} out of range 1 to 60 s", b.resources.interval));
         }
-        if b.resources.graph > GRAPH_MAX {
-            return Err(format!("resources.graph {} out of range 0 to {GRAPH_MAX} cells", b.resources.graph));
-        }
         if b.resources.show.is_empty() {
             return Err("resources.show empty (remove \"resources\" from modules instead; or list at least one of cpu, memory, temperature, net, disk, gpu)".into());
         }
@@ -669,6 +665,9 @@ impl BarConfig {
         let mut notes = Vec::new();
         if b.tray.tooltips.is_some() {
             notes.push(alpheus_common::retired::warning(&alpheus_common::retired::TRAY_TOOLTIPS));
+        }
+        if b.resources.graph.is_some() {
+            notes.push(alpheus_common::retired::warning(&alpheus_common::retired::RESOURCES_GRAPH));
         }
         let tray = TrayConfig { icons: tray_icons(b.tray.icons)?, ..b.tray };
         Ok(BarConfig {
