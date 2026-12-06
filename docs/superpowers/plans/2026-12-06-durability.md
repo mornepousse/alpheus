@@ -282,7 +282,7 @@ Every commit of this lot touches a guard file: each alone, each only widening or
 
 ---
 
-## - [ ] Lot 8 : the rules that make it hold (F1–F8, D8)
+## - [x] Lot 8 : the rules that make it hold (F1–F8, D8)
 
 ### Task 25: the `durability` target: comments, paths, crates (F1, F2, F3)
 
