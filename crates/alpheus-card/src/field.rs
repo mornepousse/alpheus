@@ -12,7 +12,7 @@
 //! - keep the password anywhere but the `Secret`: `view` borrows it, it never copies it into a
 //!   `String`.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use crate::secret::Secret;
 

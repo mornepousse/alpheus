@@ -4,7 +4,7 @@
 //! Never:
 //! - stop a program from starting: a refusal is logged with one fixed word and ignored.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md, "Common to both".
+//! See: docs/features/keyring-prompt.md.
 
 use crate::log::log;
 

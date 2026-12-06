@@ -4,7 +4,7 @@
 //! Never:
 //! - read anything of bar.toml but `[font]`: the prompt is not the bar's configuration.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md.
+//! See: docs/features/polkit.md.
 
 use std::path::Path;
 

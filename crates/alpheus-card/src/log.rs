@@ -4,7 +4,7 @@
 //! - take anything but a `&'static str`: a request, a user name, PAM text, a caller's description
 //!   or a path must not reach a log.
 //!
-//! See: docs/superpowers/specs/2026-12-05-keyring-prompt-design.md.
+//! See: docs/features/keyring-prompt.md.
 
 use std::io::Write;
 use std::sync::OnceLock;

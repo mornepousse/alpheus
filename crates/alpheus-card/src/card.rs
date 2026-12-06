@@ -5,8 +5,7 @@
 //!   text only when the helper asked for visible echo;
 //! - let a row run past the card: everything is cut by display width, not by `char` count.
 //!
-//! See: docs/superpowers/specs/2026-12-03-polkit-agent-design.md and
-//! docs/superpowers/specs/2026-12-05-keyring-prompt-design.md.
+//! See: docs/features/polkit.md and docs/features/keyring-prompt.md.
 
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
