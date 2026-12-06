@@ -307,12 +307,12 @@ fn health_rows_cases() {
     assert!(rows.iter().all(|r| !r.ok && r.fix.is_none()));
     assert_eq!(health_summary(&rows), "✗ 5 problems");
 
-    // The compositor that does not answer, a socket that is gone, an older daemon.
+    // The compositor that does not answer, a socket that is gone, a daemon that does not answer.
     let down = read(Some(("Hyprland", "HYPRLAND_INSTANCE_SIGNATURE", false)), WaylandHealth::Missing("wayland-9".into()), &[], &[]);
-    let rows = rows_of(Some(&down), &ok_user(), Some(&PokeAnswer::Older), &[]);
+    let rows = rows_of(Some(&down), &ok_user(), Some(&PokeAnswer::Unreachable("no socket".into())), &[]);
     assert_eq!(rows[0].text, "Hyprland does not answer");
     assert_eq!(rows[1].text, "WAYLAND_DISPLAY wayland-9: no such socket");
-    assert!(rows[4].ok && rows[4].text.contains("older"), "{:?}", rows[4]);
+    assert!(!rows[4].ok && rows[4].text.contains("does not answer"), "{:?}", rows[4]);
 
     // The user units unreadable, with no list to fall back on.
     let broken = Section::<FailedUnit> { items: None, error: Some(BackendError::Timeout { tool: "systemctl".into() }) };
@@ -432,9 +432,7 @@ impl DaemonPoke for FakePoke {
 fn the_poke_answer_sets_the_daemon_check() {
     let t0 = Instant::now();
     let exec = Arc::new(FakeExecutor::new());
-    for (answer, ok, older) in
-        [(PokeAnswer::Done, true, false), (PokeAnswer::Older, true, true), (PokeAnswer::Unreachable("no socket".into()), false, false)]
-    {
+    for (answer, ok) in [(PokeAnswer::Done, true), (PokeAnswer::Unreachable("no socket".into()), false)] {
         let mut b = Backends::system_isolated(exec.clone(), std::env::temp_dir().join("alpheus-poke-none"));
         b.poke = Arc::new(FakePoke(answer.clone()));
         let mut a = on_diag(t0);
@@ -443,7 +441,6 @@ fn the_poke_answer_sets_the_daemon_check() {
         let rows = a.health_rows();
         let daemon = rows.last().expect("the daemon row");
         assert_eq!(daemon.ok, ok);
-        assert_eq!(daemon.text.contains("older"), older);
     }
 }
 

@@ -262,7 +262,6 @@ fn daemon_absent_shows_its_message() {
     let off = |status| Ok(Snapshot { status, outputs: Vec::new(), trial: TrialState::None });
     for (answer, shown) in [
         (Err("the alpheus daemon is not running".to_string()), "✗ the alpheus daemon is not running"),
-        (Err("the daemon is too old for displays".to_string()), "✗ the daemon is too old for displays"),
         (off(Status::Off), "✗ displays are off in bar.toml"),
         (off(Status::NoManager), "✗ the compositor has no output management"),
     ] {

@@ -172,7 +172,7 @@ pub enum Update {
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
-    /// The daemon's answer to `Op::FailedRefresh` (which has no `Done`: it can answer "older").
+    /// The daemon's answer to `Op::FailedRefresh` (which has no `Done`).
     Poke(PokeAnswer),
     Done(Op, BResult<()>),
     /// A setting dropped by coalescing a burst (a more recent change to the
@@ -308,7 +308,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::UnitUser(a, unit) => b.diagnostics.user_action(*a, unit),
         Op::Copy { argv, text } => b.diagnostics.copy(argv, text),
         Op::FailedRefresh => match b.poke.failed_refresh() {
-            PokeAnswer::Done | PokeAnswer::Older => Ok(()),
+            PokeAnswer::Done => Ok(()),
             PokeAnswer::Unreachable(why) => Err(BackendError::Daemon(why)),
         },
     }

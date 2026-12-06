@@ -204,7 +204,6 @@ fn a_refused_try_closes_the_box_with_the_daemons_words() {
         "the compositor refused this configuration",
         "no answer from the compositor",
         "displays are off in bar.toml",
-        "the daemon is too old for displays",
         "the alpheus daemon is not running",
     ] {
         let t0 = Instant::now();

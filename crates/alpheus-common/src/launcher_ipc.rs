@@ -145,24 +145,6 @@ pub enum Request {
 }
 
 impl Request {
-    /// The word a daemon older than the displays verbs refuses this request by, if it is one of
-    /// them: the header decoder of such a daemon reports the verb as an unknown request.
-    pub fn displays_word(&self) -> Option<&'static str> {
-        match self {
-            Request::Outputs => Some("outputs"),
-            Request::OutputsTry(_) => Some("outputs-try"),
-            Request::OutputsKeep => Some("outputs-keep"),
-            Request::OutputsRevert => Some("outputs-revert"),
-            _ => None,
-        }
-    }
-
-    /// Whether `error` is what a daemon from before the displays verbs answers this request:
-    /// "the daemon is too old for displays".
-    pub fn refused_as_unknown_displays_verb(&self, error: &str) -> bool {
-        self.displays_word().is_some_and(|w| error == format!("malformed request: unknown request \"{w}\""))
-    }
-
     /// How long a client waits for the reply: None for dmenu, which waits for the person.
     pub fn reply_timeout(&self) -> Option<Duration> {
         match self {

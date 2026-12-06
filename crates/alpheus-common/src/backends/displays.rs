@@ -17,7 +17,6 @@ use std::io::ErrorKind;
 use std::path::PathBuf;
 
 pub const NOT_RUNNING: &str = "the alpheus daemon is not running";
-pub const TOO_OLD: &str = "the daemon is too old for displays";
 pub(crate) const UNEXPECTED: &str = "unexpected answer from the alpheus daemon";
 
 pub trait Displays: Send + Sync {
@@ -48,7 +47,6 @@ impl DaemonDisplays {
             _ => e.to_string(),
         })?;
         match reply {
-            Reply::Error(e) if request.refused_as_unknown_displays_verb(&e) => Err(TOO_OLD.into()),
             Reply::Error(e) => Err(e),
             r => Ok(r),
         }
@@ -158,10 +156,11 @@ mod tests {
     }
 
     #[test]
-    fn a_daemon_older_than_the_verbs_is_too_old() {
-        let dir = TempPath::dir("displays-too-old");
-        let (d, h) = serve(&dir, Reply::Error("malformed request: unknown request \"outputs\"".into()));
-        assert_eq!(d.snapshot(), Err(TOO_OLD.to_string()));
+    fn an_unknown_request_is_an_ordinary_error() {
+        let dir = TempPath::dir("displays-unknown");
+        let refusal = "malformed request: unknown request \"outputs\"";
+        let (d, h) = serve(&dir, Reply::Error(refusal.into()));
+        assert_eq!(d.snapshot(), Err(refusal.to_string()));
         h.join().unwrap();
     }
 
