@@ -76,30 +76,67 @@ fn without_link_targets(text: &str) -> String {
     out
 }
 
-/// The quoted titles an entry refers to: `see "…"`, `rule of "…"`, `entry "…"`, whitespace folded.
-fn title_references(body: &str) -> Vec<String> {
-    let flat = body.split_whitespace().collect::<Vec<_>>().join(" ");
+/// The paragraphs of an entry body (runs of lines between blank ones), each on one line with its
+/// whitespace folded.
+fn paragraphs(body: &str) -> Vec<String> {
+    body.split("\n\n").map(|p| p.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|p| !p.is_empty()).collect()
+}
+
+/// What introduces a quoted title as a cross-reference (matched without regard to case), and the
+/// file whose headings it names: `see "…"`, `rule of "…"`, `entry "…"`, `those of "…"`,
+/// `follow(s) "…"`, a parenthesised `("Title with spaces"`, or `docs/measurements.md`, `"…"`.
+const LEADS: [(&str, bool); 8] = [
+    ("see \"", false),
+    ("rule of \"", false),
+    ("entry \"", false),
+    ("those of \"", false),
+    ("follow \"", false),
+    ("follows \"", false),
+    ("(\"", false),
+    ("measurements.md`, \"", true),
+];
+
+/// The quoted titles a paragraph refers to, each with whether it names a measurements heading.
+fn title_references(paragraph: &str) -> Vec<(String, bool)> {
+    let lower = paragraph.to_ascii_lowercase();
     let mut out = Vec::new();
-    for lead in ["see \"", "rule of \"", "entry \""] {
-        let mut rest = flat.as_str();
-        while let Some(p) = rest.find(lead) {
-            let after = &rest[p + lead.len()..];
-            let Some(end) = after.find('"') else { break };
-            out.push(after[..end].to_string());
-            rest = &after[end..];
+    for (lead, in_measurements) in LEADS {
+        let mut from = 0;
+        while let Some(p) = lower[from..].find(lead) {
+            let start = from + p + lead.len();
+            let Some(end) = paragraph[start..].find('"') else { break };
+            let title = &paragraph[start..start + end];
+            // A parenthesis also opens a call (`f("org.x.Y", 0)`): a title starts a capital and has spaces.
+            if lead != "(\"" || (title.starts_with(|c: char| c.is_uppercase()) && title.contains(' ')) {
+                out.push((title.to_string(), in_measurements));
+            }
+            from = start + end;
+        }
+    }
+    out
+}
+
+/// Every title reference of the file's entries, in the paragraphs that are not a `Source:` one
+/// (a Source line quotes specs and notes, not entries).
+pub fn references(decisions: &str) -> Vec<(String, String, bool)> {
+    let mut out = Vec::new();
+    for (title, body) in entries(decisions) {
+        for p in paragraphs(&body).iter().filter(|p| !p.contains("Source:")) {
+            out.extend(title_references(p).into_iter().map(|(t, m)| (title.to_string(), t, m)));
         }
     }
     out
 }
 
 /// What is wrong with a decisions file: `(entry, what)`.
-pub fn faults(decisions: &str, history: &str, fns: &HashSet<String>) -> Vec<(String, String)> {
+pub fn faults(decisions: &str, history: &str, measurements: &str, fns: &HashSet<String>) -> Vec<(String, String)> {
     let headings: HashSet<&str> = entries(decisions).into_iter().chain(entries(history)).map(|(title, _)| title).collect();
+    let measured: HashSet<&str> = measurements.lines().filter_map(|l| l.trim_start_matches('#').strip_prefix(' ')).collect();
     let mut out = Vec::new();
     for (title, body) in entries(decisions) {
         let say = |what: String| (title.to_string(), what);
-        for line in body.lines().filter(|l| l.contains("Source:")) {
-            for name in test_names(line) {
+        for p in paragraphs(&body).iter().filter(|p| p.contains("Source:")) {
+            for name in test_names(p) {
                 if !fns.contains(&name) {
                     out.push(say(format!("Source names `{name}`, which is no fn of the tree")));
                 }
@@ -108,14 +145,20 @@ pub fn faults(decisions: &str, history: &str, fns: &HashSet<String>) -> Vec<(Str
         if without_link_targets(&body).to_lowercase().contains("superseded") {
             out.push(say("the entry says it is superseded: it moves to history/decisions-superseded.md".into()));
         }
-        for t in title_references(&body) {
-            if !headings.contains(t.as_str()) {
-                out.push(say(format!("refers to \"{t}\", which is no heading")));
-            }
+    }
+    for (entry, t, in_measurements) in references(decisions) {
+        let known = if in_measurements { measured.contains(t.as_str()) } else { headings.contains(t.as_str()) };
+        if !known {
+            out.push((entry, format!("refers to \"{t}\", which is no heading")));
         }
     }
     out
 }
+
+/// How many title references `docs/decisions.md` holds today. A reference the rule stops seeing
+/// (a lead-in lost, a paragraph skipped) lowers it; a new one raises it, and the number is updated
+/// with the entry that adds it.
+const REFERENCES: usize = 13;
 
 #[test]
 fn decisions_stay_current() {
@@ -124,7 +167,8 @@ fn decisions_stay_current() {
     let sources: Vec<String> = files_with(&root.join("crates"), "rs").iter().filter_map(|p| std::fs::read_to_string(p).ok()).collect();
     let fns = fn_names(&sources);
     assert!(fns.len() > 1000, "the tree's fns were not found ({})", fns.len());
-    let found = faults(&read("docs/decisions.md"), &read("docs/history/decisions-superseded.md"), &fns);
+    let found = faults(&read("docs/decisions.md"), &read("docs/history/decisions-superseded.md"), &read("docs/measurements.md"), &fns);
+    assert_eq!(references(&read("docs/decisions.md")).len(), REFERENCES, "the title references the rule reads changed");
     assert!(found.is_empty(), "decisions.md is out of date: {found:#?}");
 }
 
@@ -153,13 +197,13 @@ mod tests {
 
     #[test]
     fn a_clean_file_has_no_fault_and_a_template_is_not_an_entry() {
-        assert_eq!(faults(DOC, "", &fns(&["real_test_name"])), []);
+        assert_eq!(faults(DOC, "", "", &fns(&["real_test_name"])), []);
     }
 
     #[test]
     fn a_missing_test_a_replaced_entry_and_a_dead_title_are_found() {
-        let doc = format!("{DOC}\n### Three\n\nA Superseded note; rule of \"Nowhere at all\".\nSource: `gone_test_name`\n");
-        let found = faults(&doc, "", &fns(&["real_test_name"]));
+        let doc = format!("{DOC}\n### Three\n\nA Superseded note; rule of \"Nowhere at all\".\n\nSource: `gone_test_name`\n");
+        let found = faults(&doc, "", "", &fns(&["real_test_name"]));
         assert_eq!(found.len(), 3, "{found:?}");
         assert!(found.iter().all(|(t, _)| t == "Three"));
     }
@@ -167,7 +211,27 @@ mod tests {
     #[test]
     fn a_title_may_resolve_in_the_history() {
         let doc = "### A\n\nsee \"Old one\"\n";
-        assert_eq!(faults(doc, "### Old one\n", &fns(&[])), []);
-        assert_eq!(faults(doc, "", &fns(&[])).len(), 1);
+        assert_eq!(faults(doc, "### Old one\n", "", &fns(&[])), []);
+        assert_eq!(faults(doc, "", "", &fns(&[])).len(), 1);
+    }
+
+    #[test]
+    fn a_source_paragraph_is_read_to_its_blank_line() {
+        let doc =
+            "### A\n\nDate: 1 · Source: tests `first_one_here`,\n`second_one_gone` and\n`third_one_here`\n\nbody `not_a_source_name`\n";
+        let found = faults(doc, "", "", &fns(&["first_one_here", "third_one_here"]));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].1.contains("second_one_gone"));
+    }
+
+    #[test]
+    fn every_lead_in_makes_a_reference_and_the_case_does_not_matter() {
+        let doc = "### A\n\nSee \"T1\", the rule of \"T2\", an entry \"T3\", those of \"T4\", (\"Title five\") and it\nfollows \"T6\"; follow \"T7\"; `docs/measurements.md`, \"M1\". A \"quoted\" word, ports of \"X\".\n\nSource: spec (\"S1\") and see \"S2\"\n";
+        let got: Vec<String> = references(doc).into_iter().map(|(_, t, _)| t).collect();
+        let mut sorted = got.clone();
+        sorted.sort();
+        assert_eq!(sorted, ["M1", "T1", "T2", "T3", "T4", "T6", "T7", "Title five"]);
+        let found = faults(doc, "", "# M\n### M1\n", &fns(&[]));
+        assert_eq!(found.len(), 7, "{found:?}");
     }
 }
