@@ -387,6 +387,41 @@ pub fn function_body<'a>(text: &'a str, signature: &str) -> &'a str {
     panic!("{signature}: body never closes");
 }
 
+/// The text of each call of an `openers` name in `code` (`log(`, `note(`): from the name to its
+/// closing parenthesis. A longer name (`catalog(`) is not the call. Read comment-free code.
+#[allow(dead_code)]
+pub fn call_texts(code: &str, openers: &[&str]) -> Vec<String> {
+    let mut out = Vec::new();
+    for opener in openers {
+        for (i, _) in code.match_indices(opener) {
+            if code[..i].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_') {
+                continue;
+            }
+            let mut depth = 0usize;
+            let call = &code[i..];
+            let end = call
+                .char_indices()
+                .find(|&(_, c)| {
+                    depth = (depth + usize::from(c == '(')).saturating_sub(usize::from(c == ')'));
+                    c == ')' && depth == 0
+                })
+                .map_or(call.len(), |(j, _)| j + 1);
+            out.push(call[..end].to_string());
+        }
+    }
+    out
+}
+
+/// The other direction of a placeholder allowlist: each entry of `list` is interpolated by at least
+/// one `openers` call in `code`, so a retired placeholder's permission does not stay open.
+#[allow(dead_code)]
+pub fn assert_placeholders_reached(list: &[&str], code: &str, openers: &[&str]) {
+    let calls = call_texts(code, openers);
+    for entry in list {
+        assert!(calls.iter().any(|c| c.contains(entry)), "entry never used: {entry}");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -591,5 +626,14 @@ mod tests {
         let text = "fn a() { 1 }\nfn b() {\n    if true { 2 } else { 3 }\n}\n";
         assert_eq!(function_body(text, "fn a("), "{ 1 }");
         assert_eq!(function_body(text, "fn b("), "{\n    if true { 2 } else { 3 }\n}");
+    }
+
+    #[test]
+    fn a_placeholder_no_call_interpolates_is_never_used() {
+        let code = "fn catalog(x: &str) { log(&format!(\"a {what}\")); catalog(\"{dead}\"); note(\"b\"); }";
+        assert_eq!(call_texts(code, &["log(", "note("]), ["log(&format!(\"a {what}\"))", "note(\"b\")"]);
+        assert_placeholders_reached(&["{what}"], code, &["log(", "note("]);
+        let dead = std::panic::catch_unwind(|| assert_placeholders_reached(&["{what}", "{dead}"], code, &["log(", "note("]));
+        assert!(dead.is_err(), "a placeholder only a longer name carries is not reached");
     }
 }
