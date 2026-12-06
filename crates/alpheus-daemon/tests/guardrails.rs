@@ -12,7 +12,10 @@
 
 #[path = "support/code.rs"]
 mod code;
-use code::{assert_placeholders_reached, function_body, production_code, production_code_without_comments, without_comments};
+use code::{
+    assert_placeholders_reached, both_bodies, function_body, popup_ops_row, production_code, production_code_without_comments,
+    without_comments,
+};
 
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output, Stream};
@@ -51,7 +54,7 @@ use std::time::{Duration, Instant};
 
 #[path = "support/files.rs"]
 mod files;
-use files::{assert_listed, files_under, listed};
+use files::{assert_listed, entry_names, files_under, listed, unmatched_entries};
 
 fn workspace(name: &str, output: &str, windows: u16, visible: bool) -> Workspace {
     Workspace { name: name.into(), reference: name.into(), output: output.into(), windows, urgent: false, visible, focused: visible }
@@ -1090,24 +1093,6 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
     );
 }
 
-/// One function's body in both views: the code's own (comments gone, so the braces that bound it
-/// are the code's) and the one `production_code` leaves, comments and all. A word list asserted on
-/// both is caught either way — by a token written in a comment, and by a comment's brace that would
-/// otherwise end the body early and hide the line that follows from the scan.
-fn both_bodies(text: &str, signature: &str) -> [String; 2] {
-    [
-        function_body(&production_code_without_comments(text), signature).to_string(),
-        function_body(&production_code(text), signature).to_string(),
-    ]
-}
-/// A `*_app.rs`'s row of `popup::POPUPS`: its `OPS` const, up to its closing `};`. Comment-free
-/// text too: a commented-out row would be found first.
-fn popup_ops_row(text: &str) -> &str {
-    let at = text.find("pub(crate) const OPS: PopupOps = PopupOps {").expect("a popup row");
-    let end = text[at..].find("\n};").expect("a row ends");
-    &text[at..at + end]
-}
-
 /// `Executor::run` blocks (up to 2 s): it must never be reachable from the
 /// daemon, whose event loop would freeze every bar. The only system
 /// executor is built inside `NonBlocking(…)`, which refuses `run`.
@@ -1776,37 +1761,6 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "launcher/tools/catalog.rs",
     "launcher/tools/nav.rs",
 ];
-
-/// Whether the list entry `entry` names the file `name`: a folder entry (ending in `/`) names every
-/// file under it, any other entry names one file exactly.
-fn entry_names(entry: &str, name: &str) -> bool {
-    if entry.ends_with('/') { name.starts_with(entry) } else { name == entry }
-}
-
-/// The entries of `list` that do not name what they should among the source files `names`: a file
-/// entry must match exactly one of them, a folder entry (ending in `/`) at least one. A list that
-/// is checked by matching its entries against the files would otherwise skip a misspelt entry in
-/// silence, and the file it was meant for would stop being checked.
-fn unmatched_entries<'a>(list: &[&'a str], names: &[String]) -> Vec<&'a str> {
-    list.iter()
-        .copied()
-        .filter(|entry| {
-            let hits = names.iter().filter(|name| entry_names(entry, name)).count();
-            if entry.ends_with('/') { hits == 0 } else { hits != 1 }
-        })
-        .collect()
-}
-
-#[test]
-fn unmatched_entries_names_a_misspelt_entry() {
-    let names: Vec<String> = ["timer/mod.rs", "timer/app.rs", "media.rs"].map(String::from).to_vec();
-    assert!(unmatched_entries(&["timer/", "media.rs", "timer/mod.rs"], &names).is_empty());
-    assert_eq!(unmatched_entries(&["media.rs", "midea.rs"], &names), ["midea.rs"], "a misspelt file");
-    assert_eq!(unmatched_entries(&["timer/mod.rs", "timer/ap.rs"], &names), ["timer/ap.rs"], "a misspelt file in a folder");
-    assert_eq!(unmatched_entries(&["timers/"], &names), ["timers/"], "a folder with no file");
-    let twice: Vec<String> = ["media.rs", "media.rs"].map(String::from).to_vec();
-    assert_eq!(unmatched_entries(&["media.rs"], &twice), ["media.rs"], "a file entry matching two files");
-}
 
 #[test]
 fn the_tray_spawns_no_thread() {

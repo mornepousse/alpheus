@@ -422,6 +422,26 @@ pub fn assert_placeholders_reached(list: &[&str], code: &str, openers: &[&str]) 
     }
 }
 
+/// One function's body in both views: the code's own (comments gone, so the braces that bound it
+/// are the code's) and the one `production_code` leaves, comments and all. A word list asserted on
+/// both is caught either way — by a token written in a comment, and by a comment's brace that would
+/// otherwise end the body early and hide the line that follows from the scan.
+#[allow(dead_code)]
+pub fn both_bodies(text: &str, signature: &str) -> [String; 2] {
+    [
+        function_body(&production_code_without_comments(text), signature).to_string(),
+        function_body(&production_code(text), signature).to_string(),
+    ]
+}
+/// A `*_app.rs`'s row of `popup::POPUPS`: its `OPS` const, up to its closing `};`. Comment-free
+/// text too: a commented-out row would be found first.
+#[allow(dead_code)]
+pub fn popup_ops_row(text: &str) -> &str {
+    let at = text.find("pub(crate) const OPS: PopupOps = PopupOps {").expect("a popup row");
+    let end = text[at..].find("\n};").expect("a row ends");
+    &text[at..at + end]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

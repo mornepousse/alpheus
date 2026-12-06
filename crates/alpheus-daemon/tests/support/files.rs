@@ -74,6 +74,28 @@ pub fn listed<'a, const N: usize>(folder: &str, excluded: &[(&str, &str)], list:
     list
 }
 
+/// Whether the list entry `entry` names the file `name`: a folder entry (ending in `/`) names every
+/// file under it, any other entry names one file exactly.
+#[allow(dead_code)]
+pub fn entry_names(entry: &str, name: &str) -> bool {
+    if entry.ends_with('/') { name.starts_with(entry) } else { name == entry }
+}
+
+/// The entries of `list` that do not name what they should among the source files `names`: a file
+/// entry must match exactly one of them, a folder entry (ending in `/`) at least one. A list that
+/// is checked by matching its entries against the files would otherwise skip a misspelt entry in
+/// silence, and the file it was meant for would stop being checked.
+#[allow(dead_code)]
+pub fn unmatched_entries<'a>(list: &[&'a str], names: &[String]) -> Vec<&'a str> {
+    list.iter()
+        .copied()
+        .filter(|entry| {
+            let hits = names.iter().filter(|name| entry_names(entry, name)).count();
+            if entry.ends_with('/') { hits == 0 } else { hits != 1 }
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -133,5 +155,16 @@ mod tests {
     fn an_exclusion_without_a_reason_panics() {
         let fx = Fixture::new("noreason", &["quick/mod.rs"]);
         folder_fully_listed(&["quick/mod.rs"], &fx.quick(), &[("quick/more.rs", " ")]);
+    }
+
+    #[test]
+    fn unmatched_entries_names_a_misspelt_entry() {
+        let names: Vec<String> = ["timer/mod.rs", "timer/app.rs", "media.rs"].map(String::from).to_vec();
+        assert!(unmatched_entries(&["timer/", "media.rs", "timer/mod.rs"], &names).is_empty());
+        assert_eq!(unmatched_entries(&["media.rs", "midea.rs"], &names), ["midea.rs"], "a misspelt file");
+        assert_eq!(unmatched_entries(&["timer/mod.rs", "timer/ap.rs"], &names), ["timer/ap.rs"], "a misspelt file in a folder");
+        assert_eq!(unmatched_entries(&["timers/"], &names), ["timers/"], "a folder with no file");
+        let twice: Vec<String> = ["media.rs", "media.rs"].map(String::from).to_vec();
+        assert_eq!(unmatched_entries(&["media.rs"], &twice), ["media.rs"], "a file entry matching two files");
     }
 }
