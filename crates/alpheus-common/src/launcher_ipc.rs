@@ -349,8 +349,8 @@ fn split_lines(input: &str) -> Vec<String> {
     numbered_lines(input).map(|(_, l)| l.to_string()).collect()
 }
 
-/// `split_lines`'s lines, each with its position among the input's lines (from 0), the dropped
-/// empty ones counted: fuzzel keeps empty lines as entries, so its `--index` counts them.
+/// The input's non-empty lines (split on `\n`, a trailing `\r` dropped), each with its position
+/// among all the input's lines (from 0), the dropped empty ones counted: fuzzel keeps empty lines as entries, so its `--index` counts them.
 pub fn numbered_lines(input: &str) -> impl Iterator<Item = (usize, &str)> {
     input.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)).enumerate().filter(|(_, l)| !l.is_empty())
 }
