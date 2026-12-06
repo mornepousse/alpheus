@@ -65,7 +65,7 @@ impl Scale {
     pub const MAX: Scale = Scale(3000);
     pub const STEP: u32 = 250;
 
-    /// From Hyprland's value (1.0, 1.25, 1.333333…).
+    /// From the compositor's value (1.0, 1.25, 1.333333…).
     pub fn from_f64(v: f64) -> Option<Scale> {
         if !v.is_finite() || v <= 0.0 || v > 10.0 {
             return None;
@@ -99,14 +99,14 @@ impl Scale {
     }
 }
 
-/// Hyprland rotation (0-7, `wl_output_transform`): "0°", "90°"…; 4 to 7 are
+/// Output rotation (0-7, `wl_output_transform`): "0°", "90°"…; 4 to 7 are
 /// the flipped variants.
 pub fn rotation_label(t: u8) -> String {
     let deg = u32::from(t % 4) * 90;
     if t >= 4 { format!("flipped {deg}°") } else { format!("{deg}°") }
 }
 
-/// Setting of an enabled output (logical coordinates, as Hyprland reports them).
+/// Setting of an enabled output (logical coordinates, as the compositor reports them).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Active {
     pub mode: Mode,
@@ -127,7 +127,7 @@ pub struct Output {
     /// The head's own `description`, kept so profiles saved with it still
     /// match (empty when unknown).
     pub compositor_description: String,
-    /// Real modes, in Hyprland's order.
+    /// Real modes, in the compositor's order.
     pub modes: Vec<Mode>,
     pub displaylink: bool,
     /// `None`: disabled output.

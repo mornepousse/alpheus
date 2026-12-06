@@ -122,11 +122,7 @@ fn each_mode_lists_only_its_sources() {
 }
 
 fn outils() -> SourceConfig {
-    SourceConfig {
-        name: "Outils".into(),
-        list: vec!["tools-menu".into(), "--list".into()],
-        run: vec!["tools-menu".into(), "{line}".into()],
-    }
+    SourceConfig { name: "Outils".into(), list: vec!["my-menu".into(), "--list".into()], run: vec!["my-menu".into(), "{line}".into()] }
 }
 
 fn with_entries(lines: &[&str]) -> Lists {

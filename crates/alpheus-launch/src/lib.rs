@@ -37,7 +37,7 @@ pub const EXIT_CANCELLED: i32 = 1;
 /// busy (another menu open), usage error, protocol error or no answer, input too large.
 pub const EXIT_ERROR: i32 = 2;
 /// the daemon is unreachable: no socket, connection refused (not running). The only
-/// code on which callers (`shell-ctl launcher`, `tools-menu`) fall back to fuzzel.
+/// code on which callers (a menu script, for one) fall back to another menu.
 pub const EXIT_UNREACHABLE: i32 = 3;
 /// toggle/close: give up waiting for "done" after this. (Client side; the daemon's
 /// own `socket::REPLY_TIMEOUT` bounds its reply writes, so a stuck client cannot hold the daemon.)

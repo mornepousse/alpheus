@@ -553,7 +553,7 @@ impl App {
         let Some(period) = self.tab.refresh() else { return };
         let due = now.duration_since(self.last_refresh) >= period;
         // A failed domain is not probed on the normal tick: a broken tool
-        // (shell-ctl reports every one of its failures) must not be
+        // (a wrapper script may report every failure the same way) must not be
         // relaunched at every tab period (1 to 5 s). It's re-read at most every 15 s, and on
         // entering the tab or after an action.
         let mut ds: Vec<Domain> = Vec::new();

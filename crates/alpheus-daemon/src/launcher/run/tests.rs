@@ -349,7 +349,7 @@ fn a_stale_index_is_refused_without_running_anything() {
 
 fn entries_launcher() -> Launcher {
     let mut l = launcher();
-    let source = SourceConfig { name: "Outils".into(), list: v(&["tools-menu", "--list"]), run: v(&["tools-menu", "--run", "{line}"]) };
+    let source = SourceConfig { name: "Outils".into(), list: v(&["my-menu", "--list"]), run: v(&["my-menu", "--run", "{line}"]) };
     l.set_entries(Entries { sources: vec![source], items: vec![SourceEntry::new(0, "Captures · Screenshot zone")] });
     l
 }
@@ -358,14 +358,14 @@ fn entries_launcher() -> Launcher {
 fn a_source_entry_runs_its_run_in_its_scope_and_is_remembered_by_line() {
     let d = TempDir::new("run-source-state");
     let h = d.join("launcher-history");
-    let bin = stubs("source", &["tools-menu"]);
+    let bin = stubs("source", &["my-menu"]);
     let dirs = [bin.to_path_buf()];
     let f = FakeExecutor::new();
-    f.ok(&format!("{SCOPE} tools-menu --run Captures · Screenshot zone"), "");
+    f.ok(&format!("{SCOPE} my-menu --run Captures · Screenshot zone"), "");
     let mut l = entries_launcher();
     let r = perform(&mut l, Activation::Entry(0), &ctx(&f, Spawner::SystemdScope, Some(&h), &dirs));
     assert_eq!(r, Ok(Done::Close));
-    assert_eq!(f.calls(), [format!("{SCOPE} tools-menu --run Captures · Screenshot zone")]);
+    assert_eq!(f.calls(), [format!("{SCOPE} my-menu --run Captures · Screenshot zone")]);
     let saved = std::fs::read_to_string(&h).unwrap();
     assert!(saved.lines().any(|x| x.ends_with("\tsource:Outils:Captures · Screenshot zone")), "{saved}");
 }
@@ -379,7 +379,7 @@ fn a_source_entry_whose_program_is_missing_says_so_and_records_nothing() {
     let f = FakeExecutor::new();
     let mut l = entries_launcher();
     let r = perform(&mut l, Activation::Entry(0), &ctx(&f, Spawner::Detached, Some(&h), &dirs));
-    assert_eq!(r, Err("tools-menu: program not found".to_string()));
+    assert_eq!(r, Err("my-menu: program not found".to_string()));
     assert!(f.calls().is_empty() && !h.exists(), "nothing ran, nothing recorded");
     let r = perform(&mut l, Activation::Entry(5), &ctx(&f, Spawner::Detached, Some(&h), &dirs));
     assert_eq!(r, Err("the list changed: try again".to_string()));

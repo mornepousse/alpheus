@@ -204,7 +204,7 @@ fn geometry_refusal() {
 
 #[test]
 fn rounded_refresh_rate_nothing_to_do() {
-    // Hyprland reports 59.934 Hz, read as "@60": the 60 Hz profile is already in place.
+    // A compositor reports 59.934 Hz, read as "@60": the 60 Hz profile is already in place.
     let outs = vec![on("DVI-I-1", ALPHA, 1920, 1080, 0, 0), on("HDMI-A-1", BRAVO, 1920, 1080, 1920, 0), off("eDP-1", INTERNAL)];
     assert_eq!(plan_profile(&office(), &outs).unwrap().plan, Plan::default());
 }

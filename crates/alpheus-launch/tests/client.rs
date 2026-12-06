@@ -637,7 +637,7 @@ fn a_verb_refused_for_another_reason_exits_2_with_the_text() {
     }
 }
 
-/// `--dnd toggle` with no daemon exits 3, like every verb (tools-menu falls back on 3).
+/// `--dnd toggle` with no daemon exits 3, like every verb (a menu script falls back on 3).
 #[test]
 fn dnd_toggle_with_no_daemon_exits_3() {
     let socket = temp_socket("dnd-absent");
@@ -684,7 +684,7 @@ fn an_old_daemon_refusing_the_flags_exits_3_without_a_retry() {
     }
 }
 
-/// `--visible N` (tools-menu's home menu): the count goes on the request, the choice comes back as usual.
+/// `--visible N` (a menu script's home menu): the count goes on the request, the choice comes back as usual.
 #[test]
 fn visible_sends_its_count() {
     let (socket, daemon) = answering("visible", Reply::Chosen("Captures · Zone".into()));

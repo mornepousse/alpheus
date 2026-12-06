@@ -215,5 +215,5 @@ Examples:
 printf 'one\ntwo\nthree\n' | alpheus-launch --dmenu -p 'Pick' || echo "cancelled or not running"
 alpheus-launch --dnd toggle
 alpheus-launch --quick wifi
-alpheus-launch --tools; [ $? -eq 3 ] && tools-menu   # fall back to a menu script only when the daemon is too old or not running
+alpheus-launch --tools; [ $? -eq 3 ] && my-menu   # fall back to a menu script only when the daemon is too old or not running
 ```

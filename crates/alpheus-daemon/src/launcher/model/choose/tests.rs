@@ -55,7 +55,7 @@ fn script_mode_enter_returns_typed_text_when_nothing_matches() {
     assert_eq!(s.prompt.as_deref(), Some("Target"));
     assert_eq!(s.key(Key::Enter), Outcome::Nothing, "no line, nothing typed");
     typed(&mut s, "10.0.0.1");
-    assert_eq!(s.key(Key::Enter), choose("10.0.0.1", None), "free text (tools-menu's prompts)");
+    assert_eq!(s.key(Key::Enter), choose("10.0.0.1", None), "free text (my-menu's prompts)");
     let mut s = Launcher::for_script(LauncherConfig::default(), None, vec!["alpha".into(), "beta".into()]);
     assert_eq!(sources(&s), [Source::Line(0), Source::Line(1)]);
     typed(&mut s, "bet");

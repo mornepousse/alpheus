@@ -185,7 +185,7 @@ mod tests {
         assert_eq!(clean(flag), flag);
     }
 
-    /// An `sh` script in `dir`: a fake source's `list` (never tools-menu).
+    /// An `sh` script in `dir`: a fake source's `list` (never a real menu).
     fn script(dir: &Path, name: &str, body: &str) -> PathBuf {
         let p = dir.join(name);
         std::fs::write(&p, format!("#!/bin/sh\n{body}\n")).unwrap();
@@ -334,13 +334,13 @@ printf 'Derni\303\250re'"#;
 
     #[test]
     fn run_argv_puts_the_whole_line_in_one_argument() {
-        let run: Vec<String> = ["tools-menu", "--run", "{line}", "--then"].map(String::from).to_vec();
+        let run: Vec<String> = ["my-menu", "--run", "{line}", "--then"].map(String::from).to_vec();
         for line in ["Captures · Screenshot zone", "it's \"quoted\" $HOME `x`", "{line}", "-rf", "a  b"] {
-            assert_eq!(run_argv(&run, line), ["tools-menu", "--run", line, "--then"], "{line:?}");
+            assert_eq!(run_argv(&run, line), ["my-menu", "--run", line, "--then"], "{line:?}");
         }
         // Only the element that is exactly `{line}` is replaced: one that merely contains it passes
         // through unchanged (launcher.toml refuses it anyway; this keeps run_argv honest on its own).
-        let run: Vec<String> = ["tools-menu", "--line={line}", "{line}"].map(String::from).to_vec();
-        assert_eq!(run_argv(&run, "Verrouiller"), ["tools-menu", "--line={line}", "Verrouiller"]);
+        let run: Vec<String> = ["my-menu", "--line={line}", "{line}"].map(String::from).to_vec();
+        assert_eq!(run_argv(&run, "Verrouiller"), ["my-menu", "--line={line}", "Verrouiller"]);
     }
 }

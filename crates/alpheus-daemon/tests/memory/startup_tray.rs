@@ -65,7 +65,7 @@ fn launcher_open_close_cycles_no_growth() {
     assert!(end <= baseline + 1024, "50 open/close cycles grew PSS: {baseline} -> {end} KB");
 }
 
-/// 300 fictional source lines in tools-menu's shape.
+/// 300 fictional source lines in a menu script's shape.
 fn source_lines(n: usize) -> Vec<String> {
     (0..n).map(|i| format!("Catégorie {} · Entrée {i}", i / 20)).collect()
 }

@@ -601,13 +601,13 @@ fn quick_defaults_and_settings() {
     assert_eq!(BarConfig::from_text("height = 22").unwrap().quick, QuickConfig::default(), "absent: defaults");
     let c = BarConfig::from_text(
         "[quick]\nstep = 10\n\
-             keep_awake = { toggle = [\"tools-menu\", \"Système · Garder éveillé\"], state = \"file:$XDG_RUNTIME_DIR/garder-eveille\" }\n\
+             keep_awake = { toggle = [\"my-menu\", \"Système · Garder éveillé\"], state = \"file:$XDG_RUNTIME_DIR/garder-eveille\" }\n\
              night_light = { toggle = [\"fake-night\"], state = \"process:hyprsunset\" }\n\
              logout = [\"wm-set\", \"exit\"]\nlock = []\n",
     )
     .unwrap();
     assert_eq!(c.quick.step, 10);
-    assert_eq!(c.quick.keep_awake.toggle, ["tools-menu", "Système · Garder éveillé"]);
+    assert_eq!(c.quick.keep_awake.toggle, ["my-menu", "Système · Garder éveillé"]);
     assert_eq!(c.quick.keep_awake.state, "file:$XDG_RUNTIME_DIR/garder-eveille");
     assert_eq!(
         (c.quick.night_light.toggle.as_slice(), c.quick.night_light.state.as_str()),

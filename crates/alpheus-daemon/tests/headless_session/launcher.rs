@@ -76,7 +76,7 @@ fn calc_opens_the_calculator_and_enter_copies() {
 }
 
 /// Tools menu, `--tools`: the menu opens with no scan; a second `--tools` past the debounce closes
-/// it; `/` then `reload` and Enter runs `[tools] reload` through a stub (never `shell-ctl`) after the
+/// it; `/` then `reload` and Enter runs `[tools] reload` through a stub (never the real reload script) after the
 /// box closed, and the log names the built-in by id, never the command.
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
@@ -302,7 +302,7 @@ fn dmenu_round_trip_and_cancel() {
     // Each close by a key (Return, then Escape) kept the keyboard bound, though the key was still
     // down: its focus, the launcher's box, died with it.
     assert!(d.wait_for_count("keyboard kept", 2, DELAY), "the keyboard was not kept at rest: {:?}", d.log());
-    // Free text with no lines (tools-menu's "Cible (IP / hôte)"): Enter returns what was typed.
+    // Free text with no lines (a menu script's "Cible (IP / hôte)"): Enter returns what was typed.
     let menu = script(&sway, &["--dmenu", "--prompt", "Target"], "");
     assert!(d.wait_for_count(SHOWN, 3, DELAY), "{:?}", d.log());
     assert!(wtype(&sway, &["-s", "300", "10.0.0.1", "-k", "Return"]).success());
@@ -382,7 +382,7 @@ fn dmenu_index_prints_the_position() {
     assert_eq!(menu.join().unwrap(), (EXIT_OK, "-1\n".into(), String::new()));
 }
 
-/// `--dmenu --visible 2` (tools-menu's home menu under alpheus): the two categories on an empty
+/// `--dmenu --visible 2` (a menu script's home menu): the two categories on an empty
 /// query, any line by typing; with `--index`, its position among all the lines.
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
@@ -487,7 +487,7 @@ fn output_unplugged_while_the_launcher_is_open() {
 }
 
 /// No sway needed: a runtime dir with no daemon in it. Exit 3, not 2: only
-/// "unreachable" makes shell-ctl and tools-menu fall back to fuzzel.
+/// "unreachable" makes a menu script fall back to another menu.
 #[test]
 fn alpheus_launch_exits_3_when_the_daemon_is_absent() {
     let dir = std::env::temp_dir().join(format!("alpheus-no-daemon-{}", std::process::id()));
