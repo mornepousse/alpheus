@@ -2191,11 +2191,11 @@ fn every_launcher_activation_stays_on_the_allowlist() {
     let line = "Captures · Zone; echo $(id) > ~/x";
     let outils = SourceConfig {
         name: "Outils".into(),
-        list: vec!["tools-menu".into(), "--list".into()],
-        run: vec!["tools-menu".into(), "--run".into(), "{line}".into()],
+        list: vec!["my-menu".into(), "--list".into()],
+        run: vec!["my-menu".into(), "--run".into(), "{line}".into()],
     };
     let entries = Entries { sources: vec![outils], items: vec![SourceEntry::new(0, line)] };
-    let entry_call = format!("tools-menu --run {line}");
+    let entry_call = format!("my-menu --run {line}");
     // Every program the fixture may start, as executable stubs on a $PATH of
     // its own (never run: the executor is fake). `_bin_guard` removes the
     // directory when this function returns, even if an assertion below
@@ -2203,7 +2203,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
     let bin = std::env::temp_dir().join(format!("alpheus-guardrails-{}-bin", std::process::id()));
     std::fs::create_dir_all(&bin).unwrap();
     let _bin_guard = RemoveOnDrop(bin.clone());
-    for p in ["firefox", "foot", "nautilus", "htop", "nvim", "sh", "tools-menu", "xdg-open"] {
+    for p in ["firefox", "foot", "nautilus", "htop", "nvim", "sh", "my-menu", "xdg-open"] {
         use std::os::unix::fs::PermissionsExt;
         std::fs::write(bin.join(p), "#!/bin/sh\n").unwrap();
         std::fs::set_permissions(bin.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
@@ -2392,7 +2392,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
         let scoped: Vec<String> = SYSTEMD_RUN.iter().map(|s| s.to_string()).collect();
         let argv = calls.first().expect("the entry ran nothing");
         let argv = if spawner == Spawner::SystemdScope { argv.strip_prefix(&scoped[..]).expect("not in its scope") } else { &argv[..] };
-        assert_eq!(argv, ["tools-menu", "--run", line], "{spawner:?}: the line is one argv element, as is");
+        assert_eq!(argv, ["my-menu", "--run", line], "{spawner:?}: the line is one argv element, as is");
         assert!(!argv.iter().any(|a| a == "sh" || a == "-c"), "never through a shell: {argv:?}");
     }
     // The calculator: Enter and Ctrl+Enter on its row, in its own mode and in All,
