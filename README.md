@@ -21,12 +21,12 @@ that setup. It is used and tested on Mango and Sway; Hyprland and niri are suppo
 against fakes and recordings ([what each compositor gives the bar](docs/compositors.md)).
 Each release carries a `.deb`, an `.rpm` and a tarball for x86_64 Linux; it also builds with Nix
 or Cargo ([install](docs/install.md)). Some defaults still call commands alpheus does not ship,
-such as `wm-set` to switch a workspace or `shell-ctl` in the control center; those of the
-bar and the launcher are configurable, and a missing command fails visibly and breaks
+such as `wm-set` to switch a workspace; it is configurable (as are those of the
+bar and the launcher), and a missing command fails visibly and breaks
 nothing else ([the contract](docs/compositors.md#wm-set)).
 
-What it leaves to other tools: idle, sleep and screen power-off (hypridle, swayidle…), the lock screen
-(a replacement is paused), file choosers. alpheus never touches sleep
+What it leaves to other tools: idle, sleep and screen power-off (hypridle, swayidle…) and file
+choosers. The lock screen is `alpheus-lock`. alpheus never touches sleep
 or screen power-off. On some outputs (DisplayLink in particular), a misplaced
 power-off can freeze the machine.
 
