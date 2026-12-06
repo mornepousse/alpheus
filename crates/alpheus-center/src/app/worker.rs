@@ -230,7 +230,8 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Volume => Update::Volume(b.sound.volume()),
         Domain::Brightness => Update::Brightness(b.brightness.get()),
         Domain::Dnd => Update::Dnd(b.notifications.dnd()),
-        // A state that cannot be told (no `state` configured) shows as off; the toggle still runs.
+        // A state that cannot be told (no `state` configured) is `None`: the tile shows `·`, never off;
+        // the toggle still runs.
         Domain::KeepAwake => Update::KeepAwake(b.energy.keep_awake()),
         Domain::Profiles => Update::Profiles(b.energy.profiles()),
         Domain::Network => Update::Network(b.network.status()),
