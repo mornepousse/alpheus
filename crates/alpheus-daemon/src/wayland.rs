@@ -1423,9 +1423,8 @@ impl App {
         let found = self.surfaces[i].last.as_ref().and_then(|g| hover::over(tooltips, g, column));
         let c = self.hover.moved(found, &self.surfaces[i].name, Instant::now());
         if matches!(c, HoverChange::Arm(_)) {
-            // This surface's own identity, known here precisely (from the task
-            // 16 review): `hover_fire`, run later by its timer, must find the SAME bar back by
-            // this, never by re-deriving it from a name that could have changed meanwhile.
+            // This surface's own identity, known here precisely: `hover_fire`, run later by its timer, must find the SAME bar back
+            // by this, never by re-deriving it from a name that could have changed meanwhile.
             self.hover_surface = Some(self.surfaces[i].layer.wl_surface().clone());
         }
         self.hover_apply(c);

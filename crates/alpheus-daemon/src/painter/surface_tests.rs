@@ -1,4 +1,4 @@
-//! Pixel tests of the band surfaces of lot 3: `ghost`, `gradient`, `stripe`, `fade` and `raised`
+//! Pixel tests of the band surfaces: `ghost`, `gradient`, `stripe`, `fade` and `raised`
 //! (`surfaces.rs`), at scales 1 and 2. The helpers are `shape_tests`'.
 
 use super::shape_tests::{COLUMNS, Painted, background, fonts, opaque, two_blocks};
