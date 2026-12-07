@@ -390,7 +390,7 @@ impl ToolsState {
     /// `selected` selected: (index into `Panel::tools`, entry), in row order.
     fn drawn(&self, top: usize, selected: Option<usize>) -> Vec<(usize, usize)> {
         let Some(panel) = self.panel() else { return Vec::new() };
-        let (lines, start) = window(&panel.rows, top, selected, self.pane_eighths, 0);
+        let (lines, start) = window(&panel.rows, top, selected, self.pane_eighths, panel::ITEM_GAP);
         lines
             .iter()
             .filter(|x| x.drawn(start, self.pane_eighths))

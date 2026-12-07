@@ -2,10 +2,40 @@
 //! card's own rows, and a click on the row drawn under the pointer. The panel's pieces and
 //! text are `tests.rs`'.
 
-use super::tests::{PINNED, capsules, draw_in, launcher, panel_box, snapshot_with_shapes, typed};
+use super::sheet::{Field, Item, Look, Sheet, SheetRow, Trail};
+use super::tests::{PINNED, capsules, card, launcher, painted, panel_box, snapshot_with_shapes, tiles, typed};
 use super::*;
+use crate::config::{DEFAULT_HEIGHT, FontConfig};
 use crate::keys::Key;
+use crate::launcher::tools::panel::ITEM_GAP;
 use crate::list::EIGHTHS;
+use alpheus_common::theme::Roles;
+use std::borrow::Cow;
+
+/// Renders `l` in `b`, every row as wide as the box less its ring.
+pub(super) fn render_checked(l: &Launcher, b: &BoxLayout) -> Boxed {
+    let rows = render(l, b);
+    for (i, r) in rows.rows.iter().enumerate() {
+        assert_eq!(r.width(), b.columns - 2, "row {i} of {}", snapshot(&rows));
+    }
+    rows
+}
+
+/// `render_checked` with the overlay's rows written over the rows at their slots, as the text of
+/// the panel reads: its snapshots and text helpers see the card where it is drawn.
+pub(super) fn draw_in(l: &Launcher, b: &BoxLayout) -> Boxed {
+    let mut rows = render_checked(l, b);
+    for (slot, line) in std::mem::take(&mut rows.overlay) {
+        for (x, c) in line.cells().iter().enumerate().filter(|(_, c)| c.ch != ' ' || c.style != Style::NORMAL) {
+            let x = u16::try_from(x).unwrap();
+            if c.ch == crate::grid::CONT {
+                continue;
+            }
+            rows.rows[slot].write(x, x + 2, &c.ch.to_string(), c.style);
+        }
+    }
+    rows
+}
 
 /// The row's top, in eighths of a row from the box's first row, as the painter places it.
 fn top8(rows: &Boxed, row: usize) -> i32 {
@@ -70,10 +100,11 @@ fn the_launcher_s_modes_keep_every_nudge_at_zero() {
 /// A letter runs exactly the tools whose capsule is drawn: the model's window and the view's agree.
 #[test]
 fn a_letter_reaches_only_the_tools_drawn() {
-    let (mut l, b) = panel_box(PINNED);
-    fit(&mut l, &b);
     let mut seen = 0;
-    for end in [false, true] {
+    for (columns, output_rows, end) in [(232, 49, false), (232, 49, true), (160, 40, true), (120, 37, true), (232, 30, true)] {
+        let (mut l, _) = panel_box(PINNED);
+        let b = tools_layout(columns, output_rows, panel_room(columns, output_rows));
+        fit(&mut l, &b);
         if end {
             l.key(Key::End);
         }
@@ -85,8 +116,157 @@ fn a_letter_reaches_only_the_tools_drawn() {
             capsules(&rows).iter().filter_map(|c| rows.rows[c.row].text().chars().nth(usize::from(c.col) + 1)).collect();
         drawn.sort_unstable();
         drawn.dedup();
-        assert_eq!(reached, drawn, "end {end}: {}", snapshot_with_shapes(&rows));
+        assert_eq!(reached, drawn, "{columns}x{output_rows} end {end}: {}", snapshot_with_shapes(&rows));
         seen += reached.len();
     }
     assert!(seen > 0, "some letters were drawn");
+}
+
+/// The tiles of the list pane (not the card's), top to bottom.
+fn list_tiles(rows: &Boxed) -> Vec<Shape> {
+    let c = card(rows).col;
+    let mut t: Vec<Shape> = tiles(rows).into_iter().filter(|t| t.col < c).copied().collect();
+    t.sort_by_key(|t| t.row);
+    t
+}
+
+/// The pixels between the end of the first row's two lines and the start of the second, in eighths
+/// of a row.
+fn blank_between(rows: &Boxed, above: &Shape, below: &Shape) -> i32 {
+    top8(rows, below.row) - (top8(rows, above.row + 1) + EIGHTHS)
+}
+
+#[test]
+fn consecutive_tools_are_a_gap_apart() {
+    let (mut l, b) = panel_box("");
+    // A category's own tab: tools only, no label between them.
+    l.key(Key::Tab);
+    let rows = draw_in(&l, &b);
+    let tools = list_tiles(&rows);
+    assert!(tools.len() >= 3, "{}", snapshot_with_shapes(&rows));
+    for pair in tools.windows(2) {
+        let gap = blank_between(&rows, &pair[0], &pair[1]);
+        // Between a quarter and half a row (the spec), whichever the constant is.
+        assert!((2..=4).contains(&gap) && gap == ITEM_GAP as i32, "{gap} eighths: {}", snapshot_with_shapes(&rows));
+    }
+}
+
+#[test]
+fn a_label_follows_its_tool_without_a_gap() {
+    // The pinned tools, then the first category's label under them.
+    let (l, b) = panel_box(PINNED);
+    let rows = draw_in(&l, &b);
+    let tools = list_tiles(&rows);
+    let card_col = card(&rows).col;
+    let labels: Vec<usize> =
+        (0..rows.rows.len()).filter(|&y| rows.rows[y].text().chars().take(usize::from(card_col)).any(|c| c == '●')).collect();
+    let mut between = 0;
+    for y in labels {
+        let (above, below) = (tools.iter().rev().find(|t| t.row < y), tools.iter().find(|t| t.row > y));
+        if let Some(above) = above {
+            assert_eq!(top8(&rows, y), top8(&rows, above.row + 1) + EIGHTHS, "label {y} under its tool: {}", snapshot_with_shapes(&rows));
+            between += 1;
+        }
+        if let Some(below) = below {
+            assert_eq!(top8(&rows, below.row), top8(&rows, y) + EIGHTHS, "label {y} over its tool: {}", snapshot_with_shapes(&rows));
+        }
+    }
+    assert!(between > 0, "a label under a tool: {}", snapshot_with_shapes(&rows));
+}
+
+/// One-line rows (a level's choices) are not two-line tools: no gap between them.
+#[test]
+fn one_line_rows_keep_no_gap() {
+    let b = tools_layout(232, 49, panel_room(232, 49));
+    let item = |name: &'static str| {
+        SheetRow::Item(Item {
+            tile: None,
+            name: Cow::Borrowed(name),
+            name_style: Style::NORMAL,
+            marks: &[],
+            description: None,
+            tall: false,
+            trail: Trail::default(),
+        })
+    };
+    let sheet = Sheet {
+        look: Look::Panel,
+        field: Field { text: "", placeholder: "", keys: &[], crumb: None, masked: false },
+        tabs: vec![Cow::Borrowed("All")],
+        open_tab: Some(0),
+        rows: vec![item("first"), item("second"), item("third")],
+        first: 0,
+        selected: None,
+        follow: None,
+        top: 0,
+        card: None,
+        hints: &[],
+        letter_hints: None,
+        message: None,
+        empty: "",
+    };
+    let rows = panel::render_sheet(&sheet, &b);
+    let at: Vec<usize> =
+        ["first", "second", "third"].iter().map(|n| rows.rows.iter().position(|r| r.text().contains(n)).unwrap()).collect();
+    assert_eq!(top8(&rows, at[1]) - top8(&rows, at[0]), EIGHTHS, "{}", snapshot(&rows));
+    assert_eq!(top8(&rows, at[2]) - top8(&rows, at[1]), EIGHTHS);
+}
+
+#[test]
+fn the_box_keeps_its_height() {
+    for (columns, output_rows) in [(232, 49), (160, 40), (120, 37)] {
+        let b = tools_layout(columns, output_rows, panel_room(columns, output_rows));
+        let (l, _) = panel_box("");
+        let rows = panel::render(&l, &b);
+        assert_eq!(rows.cells().1 + 2, b.rows, "{columns}x{output_rows}");
+    }
+    let b = tools_layout(232, 49, panel_room(232, 49));
+    assert_eq!(b.rows, panel::chrome_rows(true) + panel::PANE_ROWS, "the planned 30-row box");
+}
+
+/// The card's own rows keep the half-row lift and one row apart whatever the list's gaps do.
+#[test]
+fn the_card_s_lines_stay_evenly_spaced() {
+    let (mut l, b) = panel_box("");
+    l.key(Key::End);
+    let rows = panel::render(&l, &b);
+    assert!(rows.overlay.len() >= 4, "the card's lines: {}", snapshot_with_shapes(&rows));
+    assert!(rows.overlay.iter().all(|(_, g)| g.nudge() == -4), "every card line one lift up");
+    assert!(rows.overlay.windows(2).all(|w| w[0].0 < w[1].0), "in order, one row each");
+    let c = *card(&rows);
+    assert!(
+        rows.rows[c.row..c.row + usize::from(c.rows)].iter().all(|r| r
+            .text()
+            .chars()
+            .skip(usize::from(c.col))
+            .take(usize::from(c.width))
+            .all(|ch| ch == ' ')),
+        "the main rows hold none of the card's text: {}",
+        snapshot_with_shapes(&rows)
+    );
+    let name = l.tools().unwrap().catalog.entries[l.tools().unwrap().panel().unwrap().tools().last().unwrap()].name.clone();
+    assert!(rows.overlay.iter().any(|(_, g)| g.text().contains(name.as_str())), "the selected tool's title");
+}
+
+/// Nothing of the list pane is drawn under the footer's line.
+#[test]
+fn no_ink_under_the_footer_s_line() {
+    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    let roles = Roles::default();
+    for scale in [1, 2] {
+        let (mut l, b) = panel_box("");
+        l.key(Key::End);
+        let rows = panel::render(&l, &b);
+        let line = *rows.separators.last().expect("the footer's line");
+        let (px, w, _, frame) = painted(&mut fonts, &l, &b, scale, &roles);
+        let rh = DEFAULT_HEIGHT * scale as u32;
+        let top = frame.top + line as u32 * rh + (rh - frame.stroke) / 2 + frame.stroke;
+        let end = frame.top + (line as u32 + 1) * rh;
+        assert!(end > top);
+        for y in top..end {
+            for x in frame.side..w - frame.side {
+                assert_eq!(px[(y * w + x) as usize], roles.popup_bg, "ink at ({x}, {y}) under the footer's line, scale {scale}");
+            }
+        }
+    }
 }

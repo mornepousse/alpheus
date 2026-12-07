@@ -4,7 +4,7 @@
 //! See: docs/features/tools-menu.md ("The command panel").
 
 use super::Geometry;
-use crate::launcher::tools::panel::{HEAD_LIFT, pane_eighths, window_of};
+use crate::launcher::tools::panel::{HEAD_LIFT, ITEM_GAP, pane_eighths, window_of};
 use crate::launcher::view::sheet::{Look, Sheet, SheetRow};
 use crate::list::EIGHTHS;
 
@@ -21,7 +21,8 @@ impl Look {
     /// The eighths between a two-line row and the two-line row right under it.
     pub(super) fn gap(self) -> usize {
         match self {
-            Look::Classic | Look::Panel => 0,
+            Look::Classic => 0,
+            Look::Panel => ITEM_GAP,
         }
     }
 

@@ -438,14 +438,7 @@ pub(super) fn capsules(b: &Boxed) -> Vec<&Shape> {
         .collect()
 }
 
-/// Renders `l` in `b`, every row as wide as the box less its ring.
-pub(super) fn draw_in(l: &Launcher, b: &BoxLayout) -> Boxed {
-    let rows = render(l, b);
-    for (i, r) in rows.rows.iter().enumerate() {
-        assert_eq!(r.width(), b.columns - 2, "row {i} of {}", snapshot(&rows));
-    }
-    rows
-}
+pub(super) use super::panel_tests::{draw_in, render_checked};
 
 /// The snapshot, the separators, then the shapes one per line.
 pub(super) fn snapshot_with_shapes(b: &Boxed) -> String {
@@ -569,7 +562,7 @@ pub(super) fn painted(
     use crate::config::DEFAULT_HEIGHT;
     use crate::launcher::surface::{box_frame, layout_size};
     use crate::painter::GridPaint;
-    let rows = draw_in(l, b);
+    let rows = render_checked(l, b);
     let e = scale as u32;
     let rh = DEFAULT_HEIGHT * e;
     let advance = fonts.advance(scale);
@@ -951,8 +944,8 @@ fn fixed_choices_show_as_chips_not_rows() {
     assert!(chips.iter().all(|(picked, _)| !picked), "no chip picked: {chips:?}");
     assert!(text[..y].iter().rev().find(|t| t.contains('●')).is_some_and(|t| t.contains("● SYSTEM")), "under its label: {text:#?}");
     // A row without chips keeps its description.
-    let (wy, _) = find(&rows, "Screenshot");
-    let description = l.tools().unwrap().catalog.entries[entry_named(&l, "Screenshot")].description.clone().unwrap();
+    let (wy, _) = find(&rows, "Errors this boot");
+    let description = l.tools().unwrap().catalog.entries[entry_named(&l, "Errors this boot")].description.clone().unwrap();
     assert!(chips_on(&rows, wy + 1).is_empty() && text[wy + 1].contains(description.as_ref()), "{text:#?}");
     // On its row, → moves the pick; the card shows the selected tool.
     let shutdown = entry_named(&l, "Schedule shutdown");
@@ -1146,9 +1139,12 @@ fn a_panel_drawn_in_a_narrower_box_keeps_its_shapes_inside() {
 #[test]
 fn the_panel_pages_by_its_two_line_tools() {
     let (mut l, b) = panel_box("");
-    assert_eq!(model_rows(&l, &b), usize::from(b.rows - 7) / 2);
+    // The pane's eighths (its lines, and the half row its lift gives back), a gap between tools.
+    let gap = crate::launcher::tools::panel::ITEM_GAP;
+    let tools = (usize::from(b.rows - panel::CHROME_ROWS) * 8 + 4 + gap) / (16 + gap);
+    assert_eq!(model_rows(&l, &b), tools);
     l.key(Key::PageDown);
-    assert_eq!(l.selected, usize::from(b.rows - 7) / 2);
+    assert_eq!(l.selected, tools);
     let apps = launcher();
     let b = launcher_layout(232, 49, true);
     assert_eq!(model_rows(&apps, &b), (pane_lines(&b) / 2).min(usize::from(apps.config.rows)), "two lines a row, `rows` the cap");

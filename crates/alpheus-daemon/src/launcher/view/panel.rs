@@ -6,12 +6,12 @@
 //!
 //! See: docs/features/tools-menu.md ("The command panel").
 
-use super::sheet::{Card, Field, Item, Sheet, SheetRow, Tile, Trail};
+use super::sheet::{Card, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use super::{BoxLayout, Click, LETTER_CELLS, SEARCH_ICON, TOOLS_INSET, blank, capsule, key_hints, ring_shape};
 use crate::grid::{Grid, Style, Tint, text_width, truncate};
 use crate::launcher::model::Launcher;
-use crate::launcher::tools::panel::pane_eighths;
-use crate::list::{self, Boxed, Shape, ShapeKind, tail, wrap};
+use crate::launcher::tools::panel::{ITEM_GAP, pane_eighths};
+use crate::list::{self, Boxed, EIGHTHS, Shape, ShapeKind, tail, wrap};
 use alpheus_common::launcher_ipc::wipe;
 use std::borrow::Cow;
 
@@ -86,7 +86,7 @@ pub(super) fn geometry(b: &BoxLayout) -> Geometry {
 /// `launcher.toml`'s `rows`; the Tools mode's list outside its panel, the box's list rows.
 pub fn model_rows(l: &Launcher, b: &BoxLayout) -> usize {
     if l.panel_size().is_some() {
-        (pane_eighths(pane_lines(b), true) / 16).max(1)
+        ((pane_eighths(pane_lines(b), true) + ITEM_GAP) / (2 * EIGHTHS as usize + ITEM_GAP)).max(1)
     } else if l.mode == crate::launcher::matching::Mode::Tools {
         usize::from(b.list_rows)
     } else {
@@ -151,10 +151,24 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
     if g.pane_rows > 0 && !placed.iter().any(|p| p.item) {
         grid[g.pane_top].write(g.list.0 + 1, g.list.1, s.empty, Style::MUTED);
     }
+    // The card's lines are rows of their own (the overlay) under the panel's look: the list's gaps
+    // move its rows by fractions of a row, and the card must not follow them.
     let card_at = shapes.len();
+    let mut overlay = Vec::new();
     if let (Some(card), Some(columns)) = (&s.card, g.card) {
-        draw_card(card, columns, (g.pane_top, g.pane_rows), &mut grid, &mut shapes);
+        let pane = (g.pane_top, g.pane_rows);
+        if s.look == Look::Panel {
+            let mut lines: Vec<Grid> = (0..g.pane_rows).map(|_| blank(b)).collect();
+            draw_card(card, columns, pane, (&mut lines, g.pane_top), &mut shapes);
+            for (i, mut line) in lines.into_iter().enumerate().filter(|(_, l)| l.cells().iter().any(|c| c.ch != ' ')) {
+                line.set_nudge(-lift);
+                overlay.push((g.pane_top + i - 1, line.without_edges()));
+            }
+        } else {
+            draw_card(card, columns, pane, (&mut grid, 0), &mut shapes);
+        }
     }
+    let card_end = shapes.len();
     let footer = rows.saturating_sub(2);
     if let Some(row) = grid.get_mut(footer) {
         let (start, end) = (1 + TOOLS_INSET, b.columns.saturating_sub(1 + TOOLS_INSET));
@@ -172,15 +186,20 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
         }
     }
     let mut boxed = list::boxed(&grid, &[g.line, rows.saturating_sub(3)], None);
-    // A shape moves with the rows it covers; the card's bottom stays on the pane's, so the card
-    // takes the half row the lift gives back.
+    // A shape moves with the rows it covers; the card's own lie on the overlay's rows, and the
+    // card's bottom stays on the pane's, so the card takes the half row the lift gives back.
     let nudge = |row: usize| boxed.rows.get(row).map_or(0, Grid::nudge);
-    for sh in &mut shapes {
-        sh.nudge = (nudge(sh.row), nudge((sh.row + usize::from(sh.rows)).saturating_sub(1)));
+    for (i, sh) in shapes.iter_mut().enumerate() {
+        sh.nudge = if (card_at..card_end).contains(&i) {
+            (-lift, -lift)
+        } else {
+            (nudge(sh.row), nudge((sh.row + usize::from(sh.rows)).saturating_sub(1)))
+        };
     }
     if let Some(card) = shapes.get_mut(card_at).filter(|sh| sh.kind == ShapeKind::Card) {
         card.nudge.1 = 0;
     }
+    boxed.overlay = overlay;
     boxed.shapes = shapes;
     boxed
 }
@@ -436,8 +455,15 @@ fn chip_line(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, (start, stop): (u1
 
 /// The selected item's card over `columns` and the pane's rows: its tile, its title in bold right
 /// under it, its lines dim, its description wrapped, a thin line, its actions with their keys at
-/// the right, and after a blank line its tail. A line that does not fit is left out.
-pub(super) fn draw_card(card: &Card, columns: (u16, u16), (top, rows): (usize, usize), grid: &mut [Grid], shapes: &mut Vec<Shape>) {
+/// the right, and after a blank line its tail. A line that does not fit is left out. `grid` holds
+/// the rows from ring row `base` down.
+pub(super) fn draw_card(
+    card: &Card,
+    columns: (u16, u16),
+    (top, rows): (usize, usize),
+    (grid, base): (&mut [Grid], usize),
+    shapes: &mut Vec<Shape>,
+) {
     shapes.push(ring_shape(top, columns.0, columns.1.saturating_sub(columns.0), u16::try_from(rows).unwrap_or(u16::MAX), ShapeKind::Card));
     let (x, end) = (columns.0 + 2, columns.1.saturating_sub(2));
     let width = end.saturating_sub(x);
@@ -456,7 +482,7 @@ pub(super) fn draw_card(card: &Card, columns: (u16, u16), (top, rows): (usize, u
         if *y < bottom {
             // The card may show a history row's text: the copy is overwritten before it is freed.
             let mut cut = truncate(text, width);
-            grid[*y].write(x, end, &cut, style);
+            grid[*y - base].write(x, end, &cut, style);
             wipe(&mut cut);
             *y += 1;
         }
@@ -486,10 +512,10 @@ pub(super) fn draw_card(card: &Card, columns: (u16, u16), (top, rows): (usize, u
         let mut kx = end;
         for key in action.keys.iter().rev().flatten() {
             kx = kx.saturating_sub(text_width(key) + 2);
-            capsule(&mut grid[y], shapes, y, kx, kx + text_width(key) + 2, key, Tint::Selection);
+            capsule(&mut grid[y - base], shapes, y, kx, kx + text_width(key) + 2, key, Tint::Selection);
             kx = kx.saturating_sub(1);
         }
-        grid[y].write(x, kx, &truncate(&action.label, kx.saturating_sub(x + 1)), Style::NORMAL);
+        grid[y - base].write(x, kx, &truncate(&action.label, kx.saturating_sub(x + 1)), Style::NORMAL);
         y += 1;
     }
     if let Some(last) = card.tail {
