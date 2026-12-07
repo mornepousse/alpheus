@@ -321,7 +321,7 @@ Expected: FAIL (no `read_limitable`, no `ChargeLimit`).
 
 ---
 
-- [ ] Lot 3: the panel, the docs, the cost — Tasks 7 to 9
+- [x] Lot 3: the panel, the docs, the cost — Tasks 7 to 9
 
 ### Task 7: The Battery row
 
