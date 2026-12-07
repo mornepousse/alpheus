@@ -792,8 +792,9 @@ center as a whole is under 100 milliseconds.
 ### What it does
 
 Home is the first tab and the everyday one: two sliders (**Volume** and **Brightness**), four
-switches (**Wi-Fi**, **Bluetooth**, **Do not disturb**, **Keep awake**) and the **Energy profile**
-(the power profiles the system offers, one of them active). It reads these seven things and nothing
+switches (**Wi-Fi**, **Bluetooth**, **Do not disturb**, **Keep awake**, the last only when
+`bar.toml` configures it) and the **Energy profile**
+(the power profiles the system offers, one of them active). It reads these six or seven things and nothing
 else, apart from the list of active connections and the connected Bluetooth devices, which the
 dashboard shows.
 
@@ -801,7 +802,7 @@ With the rail and a body of at least 64 columns by 20 rows (an 87 by 26 window, 
 tested at, leaves a 67 by 20 body beside the rail), Home is a **dashboard**: a clock in large
 block digits with the date, a greeting (`Good morning` from 5 to 11 o'clock, `Good afternoon` from 12
 to 17, `Good evening` otherwise) and a one-line summary (`2 connections · 1 device · Balanced`); a card
-for the volume, one for the brightness and one for the energy profile; four tiles for the switches,
+for the volume, one for the brightness and one for the energy profile; three or four tiles for the switches,
 filled with their colour when on and showing what is connected (the Wi-Fi network, the first
 Bluetooth device); and the two lists, **Connections** and **Devices**. The cards and tiles take the
 shape of the theme's `style` (round caps under `islands`, arrow tips under `powerline`, no fill under
@@ -824,7 +825,7 @@ layout, or any window without the rail):
    Energy profile       Balanced   Performance   Power saver
 ```
 
-(What the rows say is the same on the dashboard: the same seven items in the same order, so the
+(What the rows say is the same on the dashboard: the same six or seven items in the same order, so the
 keys, the palette and the mouse reach the same things.)
 
 **Do not disturb** reads the file the daemon keeps in the state directory (no file is off) and
@@ -832,16 +833,18 @@ changes the state by asking the daemon (`dnd on`, `dnd off`), as the bar's verbs
 running the tile still shows the file's state, and a change says the daemon is not running.
 **Keep awake** is the toggle of `bar.toml`'s `[quick] keep_awake = { toggle, state }`, the one the
 bar's quick panel runs: the tile runs `toggle` as given and reads `state` (`file:<path>` or
-`process:<name>`) the way the bar does. With no `toggle` the tile says `Keep awake is not
-configured in bar.toml's [quick]`; with no `state`, a `state` the bar would refuse, a path that cannot be expanded or a file whose
-existence cannot be told, the tile shows `·` (unknown, never off), as the bar's row does, and the
-toggle still runs.
+`process:<name>`) the way the bar does. With no `toggle`, or when `bar.toml` is absent or invalid
+(the bar refuses a `keep_awake` it cannot use, and so does the control center, which then runs on
+its defaults), the tile, its palette entry and its read are absent, as the bar hides its row; the
+energy profile then comes right after Do not disturb. With no `state`, a path that cannot be
+expanded or a file whose existence cannot be told, the tile shows `·` (unknown, never off), as the
+bar's row does, and the toggle still runs.
 
 ### Using it
 
 | Key (default) | What it does |
 | --- | --- |
-| ↑ ↓ | move to the previous or next of the seven items |
+| ↑ ↓ | move to the previous or next of the six or seven items |
 | ← → or `-` `+` | on a slider: lower or raise it by 5 points; on the energy profile: the previous or next profile |
 | Space | on a switch: turn it on or off |
 
@@ -861,9 +864,9 @@ None of its own. The keys come from `[keys]` and `[keys.bindings]` (the names ar
 
 Two files and the tab's row in `app/tab.rs`.
 
-- `app/home.rs`: `items`, the seven focusable items in the order they are drawn. What they do is
-  shared, in `app/mod.rs`: `App::adjust` (sliders and profile), `App::toggle` (the four switches),
-  `Command::SetProfile`. Their data is in `App::data` (volume, brightness, Wi-Fi, Bluetooth, Dnd,
+- `app/home.rs`: `items`, the six or seven focusable items (seven when Keep awake is configured)
+  in the order they are drawn. What they do is shared, in `app/mod.rs`: `App::adjust` (sliders and
+  profile), `App::toggle` (the three or four switches), `Command::SetProfile`. Their data is in `App::data` (volume, brightness, Wi-Fi, Bluetooth, Dnd,
   Keep awake, profiles, and the two lists).
 - `ui/home.rs`: the dashboard (`render`, and one function per card, tile and list), the clock
   (`LocalTime`, passed in by `ui::render_at` so a test can draw at any time) and the shortcut hints.
@@ -874,7 +877,7 @@ Two files and the tab's row in `app/tab.rs`.
   shown (the Volume, Brightness, Dnd, KeepAwake, Profiles, Network and Bluetooth domains) and that its
   label column is 20 cells wide.
 
-**The dashboard's seven positions.** `ui/home.rs` names the items by position (`VOLUME` is 0, `WIFI`
+**The dashboard's six or seven positions.** `ui/home.rs` names the items by position (`VOLUME` is 0, `WIFI`
 is 2, and so on) and a test (`home_item_indices_match_the_app`) fails if `app/home.rs` reorders them.
 
 **The layout.** `bands` gives the heights: at 20 rows a 4-row clock, 7-row cards, 4-row tiles and what

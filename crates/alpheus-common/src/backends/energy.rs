@@ -3,7 +3,8 @@
 //!
 //! Keep awake is the user's own command and state, as the bar's row has them: the toggle runs as
 //! given, and the state is read the way the daemon reads it (`toggle_state`: a file that exists, or
-//! a process that runs). With no `toggle` configured the tile says so.
+//! a process that runs). With no `toggle` configured the control center hides the tile and never
+//! reads it; the `NotConfigured` error below stays as this backend's safety net.
 //!
 //! Never:
 //! - name a program of ours for Keep awake: it is the user's (`[quick]`), never spelled in code;

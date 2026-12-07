@@ -1,11 +1,12 @@
 //! The Home tab as a dashboard: a block-digit clock with the date, a greeting and a one-line
-//! summary; a card per setting; four tiles; the connections and the devices.
+//! summary; a card per setting; three or four tiles; the connections and the devices.
 //!
 //! The cards are volume and brightness (big digits and a gauge) and the energy profiles; the tiles
-//! are Wi-Fi, Bluetooth, do not disturb and keep awake, filled with their hue when on. Each domain
-//! keeps its hue (sound blue, brightness yellow, energy green, Wi-Fi cyan, Bluetooth purple,
-//! do-not-disturb red, keep-awake orange). The seven items and their order are `App::items()`'s
-//! (`app/home.rs`), so keys, the palette and the mouse work as on the rows.
+//! are Wi-Fi, Bluetooth, do not disturb and, when bar.toml configures it, keep awake, filled with
+//! their hue when on. Each domain keeps its hue (sound blue, brightness yellow, energy green, Wi-Fi
+//! cyan, Bluetooth purple, do-not-disturb red, keep-awake orange). The six or seven items and their
+//! order are `App::items()`'s (`app/home.rs`), so keys, the palette and the mouse work as on the
+//! rows.
 //!
 //! The dashboard is laid out for an 87 by 26 window (the size it is tested at) first (a 67 by 20
 //! body beside the rail: one-cell digits, the date, greeting and summary stacked, compact cards
@@ -52,8 +53,13 @@ const BRIGHTNESS: usize = 1;
 const WIFI: usize = 2;
 const BLUETOOTH: usize = 3;
 const DND: usize = 4;
+/// Only when bar.toml gives Keep awake a toggle; otherwise the profile takes this index.
 const KEEP_AWAKE: usize = 5;
-const PROFILE: usize = 6;
+
+/// The energy profile's item: after Keep awake's tile when it is shown, in its place otherwise.
+fn profile_index(app: &App) -> usize {
+    KEEP_AWAKE + usize::from(app.session.keep_awake.is_some())
+}
 
 /// A tile at least this wide puts its state beside the label and a subtitle under it; a narrower
 /// one stacks the label over the glyph and the state.
@@ -168,7 +174,7 @@ fn bands(height: u16) -> Bands {
     b
 }
 
-/// Draws the dashboard in `body`: the clock, the three cards, the four tiles, then the two lists if
+/// Draws the dashboard in `body`: the clock, the three cards, the three or four tiles, then the two lists if
 /// four rows are left for them. Each card and tile adds its clickable region to `hits`.
 pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, now: Option<LocalTime>) {
     let th = &app.theme;
@@ -181,17 +187,20 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, now: O
     slider_card(buf, cards[1], app, BRIGHTNESS, SliderId::Brightness, " 󰃠 Brightness ", th.yellow, hits);
     profile_card(buf, cards[2], app, hits);
     let y2 = y1 + b.cards + b.gap1;
-    let tiles = split(Rect::new(body.x, y2, body.width, b.tiles), 4);
+    let shown = app.session.keep_awake.is_some();
+    let tiles = split(Rect::new(body.x, y2, body.width, b.tiles), if shown { 4 } else { 3 });
     let ssid = wifi_name(app);
     let device = first_device_name(app);
     let wifi = TileSpec { i: WIFI, id: ToggleId::Wifi, glyph: "󰖩", hue: th.cyan, detail: ssid };
     let bluetooth = TileSpec { i: BLUETOOTH, id: ToggleId::Bluetooth, glyph: "󰂯", hue: th.purple, detail: device };
     let dnd = TileSpec { i: DND, id: ToggleId::Dnd, glyph: "󰂛", hue: th.red, detail: None };
-    let keep_awake = TileSpec { i: KEEP_AWAKE, id: ToggleId::KeepAwake, glyph: "󰅶", hue: th.orange, detail: None };
     tile(buf, tiles[0], app, wifi, hits);
     tile(buf, tiles[1], app, bluetooth, hits);
     tile(buf, tiles[2], app, dnd, hits);
-    tile(buf, tiles[3], app, keep_awake, hits);
+    if shown {
+        let keep_awake = TileSpec { i: KEEP_AWAKE, id: ToggleId::KeepAwake, glyph: "󰅶", hue: th.orange, detail: None };
+        tile(buf, tiles[3], app, keep_awake, hits);
+    }
     let y3 = y2 + b.tiles + b.gap2;
     if y3 + 4 <= body.bottom() {
         let lists = split(Rect::new(body.x, y3, body.width, body.bottom() - y3), 2);
@@ -329,9 +338,9 @@ fn slider_card(buf: &mut Buffer, r: Rect, app: &App, i: usize, id: SliderId, tit
 /// The energy card: one row per available profile, the active one filled in the card's green.
 fn profile_card(buf: &mut Buffer, r: Rect, app: &App, hits: &mut HitMap) {
     let th = &app.theme;
-    let focused = app.focus == PROFILE;
+    let focused = app.focus == profile_index(app);
     let inner = card(buf, r, " 󰓅 Energy ", th.green, focused, th);
-    hits.push(r, Target::Item(PROFILE));
+    hits.push(r, Target::Item(profile_index(app)));
     match &app.data.profiles {
         Loadable::Loading => {
             put(buf, inner, inner.x + 1, inner.y + 1, "…", Style::default().fg(th.muted));
