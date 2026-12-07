@@ -38,6 +38,8 @@ mod halo_tests;
 mod join_tests;
 mod powerline;
 mod roundcaps;
+mod shapes;
+pub(crate) use shapes::row_y;
 #[cfg(test)]
 mod shape_tests;
 pub(crate) mod split;
@@ -313,22 +315,6 @@ trait Pieces {
         underline: bool,
     );
 
-    /// `b`'s shapes, in order, cut to the cells' area (a shape past the last row or column never
-    /// reaches the frame's margin): each filled (`shape_fill`), then its corners rounded with the
-    /// bar's masks onto what was under it.
-    #[allow(clippy::too_many_arguments)]
-    fn paint_shapes(
-        &mut self,
-        b: &Boxed,
-        roles: &Roles,
-        px: &mut [u8],
-        width: u32,
-        height: u32,
-        row_height: u32,
-        frame: &Frame,
-        scale: i32,
-    );
-
     /// `ch` in `ink`, its inked pixels centred in x ∈ [x.0, x.1) × y ∈ [y.0, y.1) (a tile's glyph,
     /// whatever its width: a wide one's whole ink is centred), `TILE_GLYPH_ZOOM` times the text's
     /// size, or the text's when that would not fit inside the tile's ring with a pixel to spare.
@@ -360,16 +346,6 @@ trait Pieces {
     /// cuts its glyph in that background, shape or not.
     #[allow(clippy::too_many_arguments)]
     fn boxed_glyphs(&mut self, b: &Boxed, i: usize, row: &Grid, roles: &Roles, base: Rgb, px: &mut [u8], width: u32, height: u32, x0: u32);
-}
-
-/// The physical row of `slot`'s top in a box whose first slot starts at `top`, drawn `nudge`
-/// eighths of a row (`EIGHTHS`) lower (negative: higher). The painter and the hit test share it:
-/// a click lands on the row drawn under it.
-pub(crate) fn row_y(top: u32, slot: usize, nudge: i16, row_height: u32) -> u32 {
-    let shift = (i64::from(nudge) * i64::from(row_height)).div_euclid(i64::from(EIGHTHS));
-    let y =
-        i64::from(top).saturating_add(i64::try_from(slot).unwrap_or(i64::MAX).saturating_mul(i64::from(row_height))).saturating_add(shift);
-    u32::try_from(y.max(0)).unwrap_or(u32::MAX)
 }
 
 /// The physical rows `(top, bottom)` the bar's band takes inside a surface `surface_height` rows
@@ -511,7 +487,7 @@ impl GridPaint for Fonts {
         let frame = self.boxed_frame(scale, b.edge).fitted(b.cells(), self.advance, row_height, (width, height));
         let base = roles.popup_bg;
         fill(px, width, 0, width, height, base);
-        self.paint_shapes(b, roles, px, width, height, row_height, &frame, scale);
+        shapes::paint_shapes(self, b, roles, px, width, height, row_height, &frame, scale);
         let band = width as usize * row_height as usize * 4;
         let overlay = b.overlay.iter().map(|(slot, row)| (*slot, row));
         for (i, row) in b.rows.iter().enumerate().chain(overlay) {
@@ -647,74 +623,6 @@ impl Pieces for Fonts {
             let ink =
                 if blocks::in_state(style) { own } else { over.map_or(own, |b| if c.style.fg == Tint::FgDim { b.muted } else { b.ink }) };
             self.glyph(c.ch, c.style.bold, edge(col) as f32, ink, px, width, (0, height));
-        }
-    }
-
-    fn paint_shapes(
-        &mut self,
-        b: &Boxed,
-        roles: &Roles,
-        px: &mut [u8],
-        width: u32,
-        height: u32,
-        row_height: u32,
-        frame: &Frame,
-        scale: i32,
-    ) {
-        let e = scale.max(1) as u32;
-        let clip = ((frame.side, width.saturating_sub(frame.side)), (frame.top, height.saturating_sub(frame.bottom)));
-        for sh in &b.shapes {
-            let (col, cols) = (usize::from(sh.col), usize::from(shape_columns(sh)));
-            let x = (frame.side.saturating_add(self.edge(col)), frame.side.saturating_add(self.edge(col + cols)));
-            let y = (
-                row_y(frame.top, sh.row, sh.nudge.0, row_height),
-                row_y(frame.top, sh.row.saturating_add(usize::from(sh.rows)), sh.nudge.1, row_height),
-            );
-            let inset = CHIP_INSET * e;
-            let fill = shape_fill(roles, roles.popup_bg, sh.kind);
-            // A tile's ring and an off track take `fg_dim` over whatever they lie on (the list,
-            // the selected row's band, a card), read from the pixels already painted, so each
-            // stands out of all of them.
-            let under = |px: &[u8], x: u32, y: u32| pixel(px, width, x, y).unwrap_or(roles.popup_bg);
-            match sh.kind {
-                ShapeKind::Card => self.rounded(px, width, height, x, y, clip, fill, CARD_RADIUS, scale),
-                ShapeKind::Band => self.rounded(px, width, height, x, y, clip, fill, BAND_RADIUS, scale),
-                ShapeKind::Chip(_) => {
-                    let y = (y.0.saturating_add(inset), y.1.saturating_sub(inset));
-                    self.rounded(px, width, height, x, y, clip, fill, CHIP_RADIUS, scale);
-                }
-                ShapeKind::Tile => {
-                    // A ring one logical px wide, then the fill inside it, rounded onto the ring.
-                    let y = (y.0.saturating_add(inset), y.1.saturating_sub(inset));
-                    let ring = mix(roles.fg_dim, under(px, x.0, y.0.midpoint(y.1)), TILE_RING_ALPHA);
-                    self.rounded(px, width, height, x, y, clip, ring, CHIP_RADIUS, scale);
-                    let inner = ((x.0.saturating_add(e), x.1.saturating_sub(e)), (y.0.saturating_add(e), y.1.saturating_sub(e)));
-                    self.rounded(px, width, height, inner.0, inner.1, clip, fill, CHIP_RADIUS - 1, scale);
-                }
-                ShapeKind::Switch(on) => {
-                    // A capsule five eighths as tall as it is wide (at most its rows less the
-                    // insets), centred on its rows; the knob a disc one logical px inside it.
-                    let w = x.1.saturating_sub(x.0);
-                    let h = y.1.saturating_sub(y.0).saturating_sub(2 * inset).min(w.saturating_mul(5) / 8);
-                    let top = y.0.saturating_add((y.1.saturating_sub(y.0) - h) / 2);
-                    // Off, `fg_dim` over whatever the track lies on (the list, the selected row's
-                    // band, a card), so it stands out of each.
-                    let fill = if on { fill } else { mix(roles.fg_dim, under(px, x.0, top), OFF_TRACK_ALPHA) };
-                    self.rounded(px, width, height, x, (top, top.saturating_add(h)), clip, fill, h / (2 * e), scale);
-                    let d = h.saturating_sub(2 * e);
-                    let left = if on { x.1.saturating_sub(e + d) } else { x.0.saturating_add(e) };
-                    let knob = (left, left.saturating_add(d));
-                    let y = (top.saturating_add(e), top.saturating_add(e + d));
-                    self.rounded(px, width, height, knob, y, clip, roles.fg, d / (2 * e), scale);
-                }
-            }
-            if let Some((ch, fallback, tint)) = sh.glyph {
-                let ink = color(roles, fill, tint);
-                // A character no loaded face draws inks nothing: its fallback takes its place.
-                if !self.centred_glyph(ch, x, y, ink, px, width, height) {
-                    self.centred_glyph(fallback, x, y, ink, px, width, height);
-                }
-            }
         }
     }
 
