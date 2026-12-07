@@ -556,7 +556,7 @@ fn panel_home_snapshot() {
     insta::assert_snapshot!("panel_home", snapshot_with_shapes(&rows));
 }
 
-/// `l` drawn in `b` and painted at `scale` with the default theme, in a surface sized as the host
+/// `l` drawn in `b` and painted at `scale` with `roles`, in a surface sized as the host
 /// sizes it (`surface::box_frame`, `surface::layout_size`): the pixels (r, g, b), the width, the
 /// height and the frame as painted.
 pub(super) fn painted(
@@ -564,19 +564,20 @@ pub(super) fn painted(
     l: &Launcher,
     b: &BoxLayout,
     scale: i32,
+    roles: &Roles,
 ) -> (Vec<Rgb>, u32, u32, crate::painter::Frame) {
     use crate::config::DEFAULT_HEIGHT;
     use crate::launcher::surface::{box_frame, layout_size};
     use crate::painter::GridPaint;
     let rows = draw_in(l, b);
-    let (e, roles) = (scale as u32, Roles::default());
+    let e = scale as u32;
     let rh = DEFAULT_HEIGHT * e;
     let advance = fonts.advance(scale);
     let frame = box_frame(fonts, scale, l);
     let (w, h) = layout_size(b, advance, rh, scale, &frame);
     let (w, h) = (w * e, h * e);
     let mut px = vec![0u8; (w * h * 4) as usize];
-    fonts.paint_boxed(&rows, &roles, &mut px, w, h, rh, scale, FrameInk::Border);
+    fonts.paint_boxed(&rows, roles, &mut px, w, h, rh, scale, FrameInk::Border);
     let frame = frame.fitted(rows.cells(), advance, rh, (w, h));
     (px.chunks(4).map(|p| Rgb(p[2], p[1], p[0])).collect(), w, h, frame)
 }
@@ -593,7 +594,7 @@ fn the_panel_s_content_is_as_far_from_the_frame_on_every_side() {
     let (bg, line) = (roles.popup_bg, roles.border_over(roles.popup_bg));
     for scale in [1, 2] {
         let (l, b) = panel_box(PINNED);
-        let (px, w, h, frame) = painted(&mut fonts, &l, &b, scale);
+        let (px, w, h, frame) = painted(&mut fonts, &l, &b, scale, &roles);
         // Neither the surface nor a line (the frame's stroke, the separators run up to it).
         let content = |x: u32, y: u32| ![bg, line].contains(&px[(y * w + x) as usize]);
         let (st, r) = (frame.stroke, frame.radius);

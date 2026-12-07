@@ -34,7 +34,7 @@ fn the_slash_jump_is_painted_in_the_frame_the_box_was_sized_with() {
     assert_eq!(render(&l, &b).edge, render(&launcher(), &b).edge, "the same edge as before the jump");
     for scale in [1, 2] {
         let sized = crate::launcher::surface::box_frame(&mut fonts, scale, &l);
-        let drawn = painted(&mut fonts, &l, &b, scale).3;
+        let drawn = painted(&mut fonts, &l, &b, scale, &alpheus_common::theme::Roles::default()).3;
         assert_eq!((drawn.stroke, drawn.radius), (sized.stroke, sized.radius), "scale {scale}");
     }
 }
