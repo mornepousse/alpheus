@@ -1039,7 +1039,7 @@ fn a_letter_runs_only_a_tool_drawn_in_the_pane() {
     assert_eq!(t.letter('y', k, Some(k)), Some((k, RowId::Entry(nixify))), "scrolled to it");
     assert!(t.root_letters(0, Some(0)));
     // A box drawn shorter (a size the compositor imposed): Rooted is cut, its letter inert.
-    t.set_pane_lines(4);
+    t.set_pane_eighths(panel::pane_eighths(4, true));
     assert_eq!(t.letter('r', 0, Some(0)), None);
     assert!(!t.root_letters(0, Some(0)), "no capsule drawn, no letter hint");
 }

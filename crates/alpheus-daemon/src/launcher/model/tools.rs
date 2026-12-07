@@ -105,10 +105,10 @@ impl Launcher {
         (self.top, (!self.results.is_empty()).then_some(self.selected))
     }
 
-    /// The lines of the panel's list pane in the box drawn (`view::fit`).
-    pub fn set_pane_lines(&mut self, lines: usize) {
+    /// The eighths of a row of the panel's list pane in the box drawn (`view::fit`).
+    pub fn set_pane_eighths(&mut self, eighths: usize) {
         if let Some(t) = self.tools.as_mut() {
-            t.set_pane_lines(lines);
+            t.set_pane_eighths(eighths);
         }
     }
 

@@ -86,63 +86,92 @@ impl Panel {
     }
 }
 
+/// One row is this many eighths: the unit the panel's list is measured in.
+const ROW: usize = crate::list::EIGHTHS as usize;
+
+/// Eighths of a row the panel lifts its rows from the blank row under the search field down to the
+/// footer's line: the gap field to tabs is half a row, not a whole one.
+pub const HEAD_LIFT: usize = 4;
+
+/// Eighths of a row between a two-line tool and the two-line tool right under it.
+pub const ITEM_GAP: usize = 3;
+
+/// The list pane's capacity in eighths of a row: its `pane_rows` lines, and for the panel the
+/// half row its lift gives back.
+pub const fn pane_eighths(pane_rows: usize, look_panel: bool) -> usize {
+    pane_rows * ROW + if look_panel { HEAD_LIFT } else { 0 }
+}
+
 /// A line of the list: a section label, or the first of a tool's two (`tool` indexes the
-/// selectable rows, `Panel::tools` at home).
+/// selectable rows, `Panel::tools` at home). `at` and `height` are in eighths of a row.
 #[derive(Debug, Clone, Copy)]
 pub struct Line {
     pub at: usize,
+    pub height: usize,
     pub row: PanelRow,
     pub tool: usize,
 }
 
 impl Line {
-    /// Whether this is a tool drawn whole in a pane of `pane_rows` lines from line `start`: a tool
-    /// cut by the pane's edge is not drawn (nor its capsule, nor does a click or a letter reach it).
-    pub fn drawn(&self, start: usize, pane_rows: usize) -> bool {
-        matches!(self.row, PanelRow::Tool(_)) && self.at >= start && self.at + 2 <= start + pane_rows
+    /// Whether this is a tool drawn whole in a pane of `capacity` eighths from `start`: a tool cut
+    /// by the pane's edge is not drawn (nor its capsule, nor does a click or a letter reach it).
+    pub fn drawn(&self, start: usize, capacity: usize) -> bool {
+        matches!(self.row, PanelRow::Tool(_)) && self.at >= start && self.at + self.height <= start + capacity
     }
 }
 
-/// A line of a list of labels and items, whatever they hold: the panel's `Line` without its
-/// row.
+/// A row of a list of labels and items, whatever they hold: the panel's `Line` without its row.
+/// `at` is where it is drawn (its gap above is before it) and `height` what it takes, both in
+/// eighths of a row.
 #[derive(Debug, Clone, Copy)]
 pub struct Slot {
     pub at: usize,
     pub item: bool,
-    /// The lines the row takes: a label's one, an item's one or two.
-    pub lines: usize,
+    pub height: usize,
     /// The item's index among the items; a label's, the next item's.
     pub tool: usize,
 }
 
 impl Slot {
-    /// Whether this is an item drawn whole in a pane of `pane_rows` lines from line `start`.
-    pub fn drawn(&self, start: usize, pane_rows: usize) -> bool {
-        self.item && self.at >= start && self.at + self.lines <= start + pane_rows
+    /// Whether this is an item drawn whole in a pane of `capacity` eighths from `start`.
+    pub fn drawn(&self, start: usize, capacity: usize) -> bool {
+        self.item && self.at >= start && self.at + self.height <= start + capacity
     }
 }
 
-/// The list's lines, then the first line shown: tool `top` (with its label right above it), moved
+/// The list's rows, then the first eighth shown: tool `top` (with its label right above it), moved
 /// down only as far as tool `selected` needs to show whole. Shared by the view and the letters, so
-/// a letter reaches exactly the tools drawn.
-pub fn window(rows: &[PanelRow], top: usize, selected: Option<usize>, pane_rows: usize) -> (Vec<Line>, usize) {
+/// a letter reaches exactly the tools drawn. `capacity` is in eighths of a row, `gap` the eighths
+/// between consecutive two-line tools.
+pub fn window(rows: &[PanelRow], top: usize, selected: Option<usize>, capacity: usize, gap: usize) -> (Vec<Line>, usize) {
     let kinds = rows.iter().map(|r| match r {
         PanelRow::Tool(_) => (true, 2),
         PanelRow::Section(_) => (false, 1),
     });
-    let (slots, start) = window_of(kinds, top, selected, pane_rows);
-    let lines = rows.iter().zip(slots).map(|(&row, s)| Line { at: s.at, row, tool: s.tool }).collect();
+    let (slots, start) = window_of(kinds, top, selected, capacity, gap);
+    let lines = rows.iter().zip(slots).map(|(&row, s)| Line { at: s.at, height: s.height, row, tool: s.tool }).collect();
     (lines, start)
 }
 
-/// `window` over rows known only as label (`false`) or item (`true`), and the lines each takes.
-pub fn window_of(rows: impl Iterator<Item = (bool, usize)>, top: usize, selected: Option<usize>, pane_rows: usize) -> (Vec<Slot>, usize) {
+/// `window` over rows known only as label (`false`) or item (`true`), and the lines each takes: a
+/// two-line item right after a two-line item sits `gap` eighths lower, one-line rows and labels
+/// never do.
+pub fn window_of(
+    rows: impl Iterator<Item = (bool, usize)>,
+    top: usize,
+    selected: Option<usize>,
+    capacity: usize,
+    gap: usize,
+) -> (Vec<Slot>, usize) {
     let mut lines = Vec::with_capacity(rows.size_hint().0);
-    let (mut at, mut tool) = (0, 0);
+    let (mut at, mut tool, mut after_tall) = (0, 0, false);
     for (item, height) in rows {
-        lines.push(Slot { at, item, lines: height, tool });
-        at += height;
+        let tall = item && height == 2;
+        at += if tall && after_tall { gap } else { 0 };
+        lines.push(Slot { at, item, height: height * ROW, tool });
+        at += height * ROW;
         tool += usize::from(item);
+        after_tall = tall;
     }
     let total = at;
     // The first line of tool `k`, its label's when the label is right above it.
@@ -154,13 +183,13 @@ pub fn window_of(rows: impl Iterator<Item = (bool, usize)>, top: usize, selected
     let mut start = begin(top);
     if let Some(selected) = selected {
         let first = begin(selected);
-        let end = lines.iter().find(|x| x.item && x.tool == selected).map_or(0, |x| x.at + x.lines);
-        if end > start + pane_rows {
-            start = end - pane_rows;
+        let end = lines.iter().find(|x| x.item && x.tool == selected).map_or(0, |x| x.at + x.height);
+        if end > start + capacity {
+            start = end - capacity;
         }
         start = start.min(first);
     }
-    (lines, start.min(total.saturating_sub(pane_rows)))
+    (lines, start.min(total.saturating_sub(capacity)))
 }
 
 /// The entry a history key names: its own key, or one of its fixed choices' (`<key>/<choice>`).

@@ -14,7 +14,7 @@ use crate::launcher::prefix::{self, Prefix, search_url};
 use crate::launcher::processes::Sig;
 use crate::launcher::tools::nav::{RowId, Trail as ToolTrail};
 use crate::launcher::view::rows::{calc_text, memory_text, more_lines, window_title};
-use crate::launcher::view::sheet::{Card, CardAction, Field, Item, Sheet, SheetRow, Tile, Trail};
+use crate::launcher::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use crate::launcher::view::{
     BoxLayout, CALC_ICON, CLIPBOARD_PLACEHOLDER, COMMAND_ICON, Click, Hint, PIN_ICON, PROCESSES_PLACEHOLDER, SEARCH_ICON,
 };
@@ -106,6 +106,7 @@ pub(in crate::launcher::view) fn sheet(l: &Launcher, page: usize) -> Sheet<'_> {
         _ => "",
     };
     Sheet {
+        look: Look::Classic,
         field: Field { text: &l.query, placeholder, keys: &[], crumb: l.prompt.as_deref().filter(|_| l.is_script()), masked: l.password },
         tabs: if tabs { Mode::CYCLE.iter().map(|m| Cow::Borrowed(m.label())).collect() } else { Vec::new() },
         open_tab: Mode::CYCLE.iter().position(|m| *m == l.mode).filter(|_| tabs),

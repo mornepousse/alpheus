@@ -10,12 +10,13 @@ use super::sheet::{Card, Field, Item, Sheet, SheetRow, Tile, Trail};
 use super::{BoxLayout, Click, LETTER_CELLS, SEARCH_ICON, TOOLS_INSET, blank, capsule, key_hints, ring_shape};
 use crate::grid::{Grid, Style, Tint, text_width, truncate};
 use crate::launcher::model::Launcher;
-use crate::launcher::tools::panel::window_of;
+use crate::launcher::tools::panel::pane_eighths;
 use crate::list::{self, Boxed, Shape, ShapeKind, tail, wrap};
 use alpheus_common::launcher_ipc::wipe;
 use std::borrow::Cow;
 
 mod launcher;
+mod layout;
 mod tools;
 pub(super) use launcher::{drawn as launcher_drawn, hit as launcher_hit, render as launcher_render};
 pub(super) use tools::{level_card, level_detail, section, shown};
@@ -85,7 +86,7 @@ pub(super) fn geometry(b: &BoxLayout) -> Geometry {
 /// `launcher.toml`'s `rows`; the Tools mode's list outside its panel, the box's list rows.
 pub fn model_rows(l: &Launcher, b: &BoxLayout) -> usize {
     if l.panel_size().is_some() {
-        (pane_lines(b) / 2).max(1)
+        (pane_eighths(pane_lines(b), true) / 16).max(1)
     } else if l.mode == crate::launcher::matching::Mode::Tools {
         usize::from(b.list_rows)
     } else {
@@ -103,7 +104,7 @@ pub fn pane_lines(b: &BoxLayout) -> usize {
 pub fn fit(l: &mut Launcher, b: &BoxLayout) {
     l.set_list_rows(model_rows(l, b));
     if l.panel_size().is_some() {
-        l.set_pane_lines(pane_lines(b));
+        l.set_pane_eighths(pane_eighths(pane_lines(b), true));
     }
 }
 
@@ -126,30 +127,31 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
     {
         tab_strip(&s.tabs, s.open_tab.unwrap_or(0), b, row, &mut shapes, y);
     }
-    let (lines, start) = window_of(s.rows.iter().map(|r| (matches!(r, SheetRow::Item(_)), r.lines())), s.top, s.follow, g.pane_rows);
+    // From the blank row under the field to the footer's line, rows move up by the look's lift.
+    let lift = s.look.lift();
+    for row in grid.iter_mut().take(rows.saturating_sub(3)).skip(2) {
+        row.set_nudge(-lift);
+    }
+    let placed = layout::list(s, &g);
     // Whether an item drawn carries a letter: the footer offers `a-z` only then (read off this
     // window, never a second one).
     let mut letters = false;
-    for (i, (line, row)) in lines.iter().zip(&s.rows).enumerate() {
-        let Some(offset) = line.at.checked_sub(start) else { continue };
-        // Only what shows whole: an item cut by the pane's edge is left out, and a label with it
-        // (a label always has an item under it: an empty section is not listed).
-        let height = if line.item { line.lines } else { 1 + lines.get(i + 1).map_or(2, |next| next.lines) };
-        if offset + height > g.pane_rows {
-            break;
+    for p in &placed {
+        for cell in &mut grid[p.slot..p.slot + p.cells] {
+            cell.set_nudge(p.nudge);
         }
-        let y = g.pane_top + offset;
-        match row {
-            SheetRow::Label { dot, text } => draw_label(*dot, text, g.list, &mut grid[y]),
+        match &s.rows[p.index] {
+            SheetRow::Label { dot, text } => draw_label(*dot, text, g.list, &mut grid[p.slot]),
             SheetRow::Item(item) => {
                 letters |= item.trail.letter.is_some();
-                item_row(item, s.selected == Some(line.tool), y, g.list, &mut grid, &mut shapes);
+                item_row(item, s.selected == Some(p.tool), p.slot, g.list, &mut grid, &mut shapes);
             }
         }
     }
-    if g.pane_rows > 0 && !lines.iter().any(|x| x.item) {
+    if g.pane_rows > 0 && !placed.iter().any(|p| p.item) {
         grid[g.pane_top].write(g.list.0 + 1, g.list.1, s.empty, Style::MUTED);
     }
+    let card_at = shapes.len();
     if let (Some(card), Some(columns)) = (&s.card, g.card) {
         draw_card(card, columns, (g.pane_top, g.pane_rows), &mut grid, &mut shapes);
     }
@@ -170,6 +172,15 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
         }
     }
     let mut boxed = list::boxed(&grid, &[g.line, rows.saturating_sub(3)], None);
+    // A shape moves with the rows it covers; the card's bottom stays on the pane's, so the card
+    // takes the half row the lift gives back.
+    let nudge = |row: usize| boxed.rows.get(row).map_or(0, Grid::nudge);
+    for sh in &mut shapes {
+        sh.nudge = (nudge(sh.row), nudge((sh.row + usize::from(sh.rows)).saturating_sub(1)));
+    }
+    if let Some(card) = shapes.get_mut(card_at).filter(|sh| sh.kind == ShapeKind::Card) {
+        card.nudge.1 = 0;
+    }
     boxed.shapes = shapes;
     boxed
 }
@@ -507,15 +518,13 @@ pub(super) fn hit_sheet(s: &Sheet, b: &BoxLayout, column: u16, row: u16, _eighth
     if !(g.list.0..g.list.1).contains(&column) || row < g.pane_top || row >= g.pane_top + g.pane_rows {
         return Click::Inside;
     }
-    let (lines, start) = window_of(s.rows.iter().map(|r| (matches!(r, SheetRow::Item(_)), r.lines())), s.top, s.follow, g.pane_rows);
-    let line = start + row - g.pane_top;
     let Some((found, SheetRow::Item(item))) =
-        lines.iter().zip(&s.rows).find(|(x, _)| x.drawn(start, g.pane_rows) && (x.at..x.at + x.lines).contains(&line))
+        layout::list(s, &g).into_iter().find(|p| (p.slot..p.slot + p.cells).contains(&row) && p.item).map(|p| (p, &s.rows[p.index]))
     else {
         return Click::Inside;
     };
     // The second line of a row with chips: the chip under the pointer, if any.
-    if line == found.at + 1
+    if row == found.slot + 1
         && let Some((chips, picked)) = item.trail.chips
         && let Some((k, ..)) =
             chip_layout(chip_columns(&item.trail, g.list), chips, picked).chips.iter().find(|(_, x, w, _)| (*x..x + w).contains(&column))

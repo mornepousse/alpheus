@@ -11,7 +11,7 @@ use crate::launcher::tools::catalog::{Choices, Entry, EntryKind, FOLDER};
 use crate::launcher::tools::nav::{Level, RowId, ToolsState};
 use crate::launcher::tools::panel::{Action, Label, Panel, PanelRow, Tab, actions};
 use crate::launcher::view::rows::category_hue;
-use crate::launcher::view::sheet::{Card, CardAction, Field, Item, Sheet, SheetRow, Tile, Trail};
+use crate::launcher::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use crate::launcher::view::{Hint, Origin, TOOLS_PLACEHOLDER};
 use crate::list::Shape;
 use std::borrow::Cow;
@@ -150,6 +150,7 @@ pub(in crate::launcher::view) fn sheet<'a>(l: &'a Launcher) -> Option<Sheet<'a>>
     };
     let keys: &[&str] = if l.origin == Origin::Tools { &["Super", "X"] } else { &[] };
     Some(Sheet {
+        look: Look::Panel,
         field: Field { text: &l.query, placeholder: TOOLS_PLACEHOLDER, keys, crumb: None, masked: false },
         tabs: tab_names(t, panel),
         open_tab: Some(panel.active),
