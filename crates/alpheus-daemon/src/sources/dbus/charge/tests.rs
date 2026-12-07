@@ -191,3 +191,11 @@ fn a_restart_with_the_limit_off_sends_true() {
     let mut k = Keeper::new(Some(true));
     assert_eq!(k.reading(Some(&one(false)), Some(false)), Some(true));
 }
+
+#[test]
+fn the_tap_is_made_only_with_the_key_true_and_the_panel_on() {
+    assert!(tap_for(None, true).is_none());
+    assert!(tap_for(Some(false), true).is_none());
+    assert!(tap_for(Some(true), false).is_none());
+    assert!(tap_for(Some(true), true).is_some());
+}
