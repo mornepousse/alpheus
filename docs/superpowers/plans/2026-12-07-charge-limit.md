@@ -49,7 +49,7 @@
 
 ---
 
-- [ ] Lot 1: the reading (model, UPower read, key, tap) — Tasks 1 to 3
+- [x] Lot 1: the reading (model, UPower read, key, tap) — Tasks 1 to 3
 
 ### Task 1: The battery model keeps the limit, the health and the mains
 
