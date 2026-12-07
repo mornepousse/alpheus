@@ -6,6 +6,7 @@
 
 use super::draw::{LabelForm, session_form, session_label, slider};
 use super::*;
+use crate::config::ToggleConfig;
 use crate::grid::{Grid, Tint};
 use crate::list::Boxed;
 use crate::osd::{BRIGHTNESS, MIC_OFF, MIC_ON};

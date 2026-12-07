@@ -39,7 +39,7 @@ use crate::launcher::host::toggle_is_debounced;
 use crate::log::write as log;
 use crate::notify::app::unix_now;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};
-use crate::quick::dnd::DndChoice;
+use crate::quick::dnd::{dnd_request, dnd_word};
 use crate::quick::wifi::{Attempt, NM_GONE, Outcome, Wifi, starts_attempt};
 use crate::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle, WifiNews};
 use crate::rfkill::{self, Airplane};
@@ -48,8 +48,7 @@ use crate::state::{Bar, Msg};
 use crate::system::{BtScope, BtView, Headset, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState};
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
-use alpheus_common::launcher_ipc::{DndEnd, DndVerb, QuickVerb, Reply, Request};
-use alpheus_common::local_time::next_local;
+use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::Path;
 use std::sync::Arc;
@@ -998,30 +997,6 @@ impl App {
         self.quick_vpn_sync();
         self.quick_shown()
             && matches!(m, Msg::Sound(_) | Msg::Profile(_) | Msg::Wifi { .. } | Msg::Bluetooth(_) | Msg::Bt { .. } | Msg::Vpn { .. })
-    }
-}
-
-/// The request the CLI sends for `c` (`alpheus-launch --dnd …`, `launcher_ipc::Request`). None: the
-/// `Until` time cannot be placed.
-pub(crate) fn dnd_request(c: DndChoice, until: (u32, u32), now: i64) -> Option<Request> {
-    Some(match c {
-        DndChoice::Off => Request::Dnd(DndVerb::Off),
-        DndChoice::For(s) => Request::DndOn(DndEnd::For(s)),
-        DndChoice::Until => {
-            let at = next_local(until.0, until.1, now)?;
-            Request::DndOn(DndEnd::Until(u64::try_from(at).ok()?))
-        }
-        DndChoice::Untimed => Request::Dnd(DndVerb::On),
-    })
-}
-
-/// The log's word for `c`: `off`, `on`, `for N min`, `until HH:MM`.
-fn dnd_word(c: DndChoice, until: (u32, u32)) -> String {
-    match c {
-        DndChoice::Off => "off".into(),
-        DndChoice::For(s) => format!("for {} min", s / 60),
-        DndChoice::Until => format!("until {:02}:{:02}", until.0, until.1),
-        DndChoice::Untimed => "on".into(),
     }
 }
 

@@ -39,7 +39,7 @@
 use crate::actions::Button;
 use crate::backlight::Reread;
 use crate::clock::LocalTime;
-use crate::config::{ModuleId, QuickConfig, ToggleConfig};
+use crate::config::{ModuleId, QuickConfig};
 use crate::grid::{Target, text_width};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
@@ -59,7 +59,7 @@ use crate::state::{Bar, Feed};
 use crate::system::{BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState};
 use alpheus_common::launcher_ipc::CenterAsk;
 pub use draw::rows;
-pub use rows::{Line, Row, lines, shown};
+pub use rows::{Line, Row, Toggle, lines, shown};
 use rows::{ROWS, present};
 // `pub(crate)`: visible inside the daemon, not outside it.
 pub(crate) use draw::{dnd_switch, note_row, session_cells, switch, text_row};
@@ -143,40 +143,6 @@ impl Focus {
             Target::Module(ModuleId::Bluetooth) => Focus::Bluetooth,
             Target::Module(ModuleId::Shield) => Focus::Shield,
             _ => Focus::Top,
-        }
-    }
-}
-
-/// A configured toggle.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Toggle {
-    KeepAwake,
-    NightLight,
-}
-
-impl Toggle {
-    pub const ALL: [Toggle; 2] = [Toggle::KeepAwake, Toggle::NightLight];
-
-    /// Its place in `Quick::toggles` and `Quick::reread_toggles`.
-    pub fn index(self) -> usize {
-        match self {
-            Toggle::KeepAwake => 0,
-            Toggle::NightLight => 1,
-        }
-    }
-
-    pub fn config(self, c: &QuickConfig) -> &ToggleConfig {
-        match self {
-            Toggle::KeepAwake => &c.keep_awake,
-            Toggle::NightLight => &c.night_light,
-        }
-    }
-
-    /// In the log: "quick: keep awake".
-    fn word(self) -> &'static str {
-        match self {
-            Toggle::KeepAwake => "keep awake",
-            Toggle::NightLight => "night light",
         }
     }
 }
@@ -270,7 +236,7 @@ pub enum QuickAction {
     },
     /// Calls on BlueZ's acting connection, or the agent's answers (`bt.rs`), in order.
     Bluetooth(Vec<BtOrder>),
-    /// A choice of the do-not-disturb detail: the wiring applies it (`app.rs`, `dnd_request`).
+    /// A choice of the do-not-disturb detail: the wiring applies it (`app.rs`; `dnd_request` in `dnd.rs`).
     Dnd(DndChoice),
     /// Shield mode's row or detail asks for a switch or an allow (`App::shield_switch`, `shield_allow`).
     Shield(ShieldAsk),

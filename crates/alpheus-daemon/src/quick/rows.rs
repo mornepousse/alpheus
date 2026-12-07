@@ -8,7 +8,8 @@ use super::draw::{
     dnd_switch, draw_airplane, draw_bluetooth, draw_brightness, draw_headset, draw_kbd, draw_mark, draw_mic, draw_profile, draw_shield,
     draw_volume, draw_vpn, draw_wifi, session_row, text_row, write_cell,
 };
-use super::{KEEP_AWAKE, Live, MIXER, NIGHT_LIGHT, Quick, Toggle};
+use super::{KEEP_AWAKE, Live, MIXER, NIGHT_LIGHT, Quick};
+use crate::config::{QuickConfig, ToggleConfig};
 use crate::grid::{Grid, Style};
 use crate::quick::bt::Bt;
 use crate::segments::BELL;
@@ -58,6 +59,40 @@ impl Row {
     /// Its block: the sliders, the toggles, the session buttons (a 1 px line between two).
     fn group(self) -> u8 {
         self.spec().group
+    }
+}
+
+/// A configured toggle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Toggle {
+    KeepAwake,
+    NightLight,
+}
+
+impl Toggle {
+    pub const ALL: [Toggle; 2] = [Toggle::KeepAwake, Toggle::NightLight];
+
+    /// Its place in `Quick::toggles` and `Quick::reread_toggles`.
+    pub fn index(self) -> usize {
+        match self {
+            Toggle::KeepAwake => 0,
+            Toggle::NightLight => 1,
+        }
+    }
+
+    pub fn config(self, c: &QuickConfig) -> &ToggleConfig {
+        match self {
+            Toggle::KeepAwake => &c.keep_awake,
+            Toggle::NightLight => &c.night_light,
+        }
+    }
+
+    /// In the log: "quick: keep awake".
+    pub(super) fn word(self) -> &'static str {
+        match self {
+            Toggle::KeepAwake => "keep awake",
+            Toggle::NightLight => "night light",
+        }
     }
 }
 
