@@ -6,7 +6,9 @@
 mod common;
 
 use alpheus_daemon::sources::dbus::charge_act::{ChargeAct, DbusChargeAct};
+use alpheus_daemon::sources::dbus::dbusrs_bus::DbusRsBus;
 use alpheus_daemon::sources::dbus::tap::Wake;
+use alpheus_daemon::sources::dbus::{Bus, Domain, UnitsTap};
 use common::{Peer, PrivateBus};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -90,5 +92,45 @@ fn a_refusal_is_an_error_and_a_call_to_nobody_is_one_too() {
     act.send(&owner, &[BAT0.to_string()], false).unwrap();
     act.close();
     assert_eq!(act.wake_fd(), None, "closed on demand, the call in flight dropped");
+    stop.store(true, Ordering::SeqCst);
+}
+
+/// `next_signal` on a thread with a deadline: the bus comes back with what it returned.
+fn wait(bus: DbusRsBus) -> (DbusRsBus, std::io::Result<alpheus_daemon::sources::dbus::Signal>) {
+    waited(bus, Duration::from_secs(5)).expect("next_signal woke within 5 s")
+}
+
+/// None: still asleep at the deadline (the thread is left asleep, the test ends).
+fn waited(mut bus: DbusRsBus, deadline: Duration) -> Option<(DbusRsBus, std::io::Result<alpheus_daemon::sources::dbus::Signal>)> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let r = bus.next_signal();
+        let _ = tx.send((bus, r));
+    });
+    rx.recv_timeout(deadline).ok()
+}
+
+#[test]
+#[ignore = "dbus-daemon (nix develop)"]
+fn the_thread_wakes_on_the_charge_limits_answer() {
+    let b = PrivateBus::start("charge-wake");
+    let upower = Peer::connect(&b);
+    let owner = upower.name.clone();
+    let (_, stop) = serve(upower, false);
+    let mut act = Arc::new(DbusChargeAct::at(&b.address));
+    let units = Arc::new(UnitsTap::new().unwrap());
+    // The acting connection first: its slot comes before the units tap's, which has an fd.
+    let bus = DbusRsBus::at(&b.address, &[Domain::Battery]).unwrap().waking_later(act.clone()).waking(units.clone());
+    act.send(&owner, &[BAT0.to_string()], true).unwrap();
+    let (bus, r) = wait(bus);
+    assert!(r.unwrap().is_poke(), "woken by the answer's socket");
+    answered(&mut act).unwrap();
+    assert_eq!(act.wake_fd(), None, "closed after the answer");
+    let mut seen = units.pokes();
+    units.poke();
+    let (bus, r) = wait(bus);
+    assert!(r.unwrap().is_poke());
+    assert!(units.poked_since(&mut seen), "the units tap is still identified in its slot");
+    assert!(waited(bus, Duration::from_millis(300)).is_none(), "the units tap's byte was drained: asleep again");
     stop.store(true, Ordering::SeqCst);
 }
