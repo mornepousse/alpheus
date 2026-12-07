@@ -794,7 +794,7 @@ center as a whole is under 100 milliseconds.
 Home is the first tab and the everyday one: two sliders (**Volume** and **Brightness**), four
 switches (**Wi-Fi**, **Bluetooth**, **Do not disturb**, **Keep awake**, the last only when
 `bar.toml` configures it) and the **Energy profile**
-(the power profiles the system offers, one of them active). It reads these seven things and nothing
+(the power profiles the system offers, one of them active). It reads these six or seven things and nothing
 else, apart from the list of active connections and the connected Bluetooth devices, which the
 dashboard shows.
 
