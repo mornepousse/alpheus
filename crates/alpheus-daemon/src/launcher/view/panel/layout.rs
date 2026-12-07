@@ -4,7 +4,7 @@
 //! See: docs/features/tools-menu.md ("The command panel").
 
 use super::Geometry;
-use crate::launcher::tools::panel::{HEAD_LIFT, ITEM_GAP, pane_eighths, window_of};
+use crate::launcher::tools::panel::{HEAD_LIFT, pane_eighths, panel_page, window_of};
 use crate::launcher::view::sheet::{Look, Sheet, SheetRow};
 use crate::list::EIGHTHS;
 
@@ -22,13 +22,16 @@ impl Look {
     pub(super) fn gap(self) -> usize {
         match self {
             Look::Classic => 0,
-            Look::Panel => ITEM_GAP,
+            Look::Panel => panel_page(0).1,
         }
     }
 
     /// The list pane's capacity, in eighths of a row.
     pub(super) fn capacity(self, pane_rows: usize) -> usize {
-        pane_eighths(pane_rows, self == Look::Panel)
+        match self {
+            Look::Classic => pane_eighths(pane_rows, false),
+            Look::Panel => panel_page(pane_rows).0,
+        }
     }
 }
 
@@ -36,6 +39,12 @@ impl Look {
 /// (excluded), which stays with the footer.
 pub(super) fn lifted(rows: usize) -> std::ops::Range<usize> {
     2..rows.saturating_sub(3)
+}
+
+/// The nudge of the sheet's ring row `slot` before the list places anything on it: the lift's,
+/// for a row of the lifted range (`render_sheet` sets it, `hit_sheet` reads it back).
+pub(super) fn row_nudge(look: Look, rows: usize, slot: usize) -> i16 {
+    if lifted(rows).contains(&slot) { -look.lift() } else { 0 }
 }
 
 /// Whether a row of `cells` grid rows starting at ring row `slot`, drawn `nudge` eighths lower,

@@ -10,7 +10,7 @@ use super::sheet::{Card, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use super::{BoxLayout, Click, LETTER_CELLS, SEARCH_ICON, TOOLS_INSET, blank, capsule, key_hints, ring_shape};
 use crate::grid::{Grid, Style, Tint, text_width, truncate};
 use crate::launcher::model::Launcher;
-use crate::launcher::tools::panel::{ITEM_GAP, pane_eighths};
+use crate::launcher::tools::panel::panel_page;
 use crate::list::{self, Boxed, EIGHTHS, Shape, ShapeKind, tail, wrap};
 use alpheus_common::launcher_ipc::wipe;
 use std::borrow::Cow;
@@ -86,7 +86,8 @@ pub(super) fn geometry(b: &BoxLayout) -> Geometry {
 /// `launcher.toml`'s `rows`; the Tools mode's list outside its panel, the box's list rows.
 pub fn model_rows(l: &Launcher, b: &BoxLayout) -> usize {
     if l.panel_size().is_some() {
-        ((pane_eighths(pane_lines(b), true) + ITEM_GAP) / (2 * EIGHTHS as usize + ITEM_GAP)).max(1)
+        let (capacity, gap) = panel_page(pane_lines(b));
+        ((capacity + gap) / (2 * EIGHTHS as usize + gap)).max(1)
     } else if l.mode == crate::launcher::matching::Mode::Tools {
         usize::from(b.list_rows)
     } else {
@@ -104,7 +105,7 @@ pub fn pane_lines(b: &BoxLayout) -> usize {
 pub fn fit(l: &mut Launcher, b: &BoxLayout) {
     l.set_list_rows(model_rows(l, b));
     if l.panel_size().is_some() {
-        l.set_pane_eighths(pane_eighths(pane_lines(b), true));
+        l.set_pane_eighths(panel_page(pane_lines(b)).0);
     }
 }
 
@@ -129,8 +130,8 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
     }
     // From the blank row under the field to the footer's line, rows move up by the look's lift.
     let lift = s.look.lift();
-    for row in grid.get_mut(layout::lifted(rows)).unwrap_or_default() {
-        row.set_nudge(-lift);
+    for (y, row) in grid.iter_mut().enumerate() {
+        row.set_nudge(layout::row_nudge(s.look, rows, y));
     }
     let placed = layout::list(s, &g);
     // Whether an item drawn carries a letter: the footer offers `a-z` only then (read off this
@@ -536,15 +537,14 @@ pub(super) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8
 pub(super) fn hit_sheet(s: &Sheet, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Click {
     let g = geometry(b);
     let y8 = usize::from(row) * EIGHTHS as usize + usize::from(eighth);
-    if let Some(tabs) = g.tabs {
-        let nudge = if layout::lifted(usize::from(b.rows)).contains(&tabs) { -s.look.lift() } else { 0 };
-        if layout::covers(tabs, 1, nudge, y8) {
-            return strip(&s.tabs, s.open_tab.unwrap_or(0), b)
-                .tabs
-                .iter()
-                .find(|(_, x, w, _)| (*x..x + w).contains(&column))
-                .map_or(Click::Inside, |(i, ..)| Click::Tab(*i));
-        }
+    if let Some(tabs) = g.tabs
+        && layout::covers(tabs, 1, layout::row_nudge(s.look, usize::from(b.rows), tabs), y8)
+    {
+        return strip(&s.tabs, s.open_tab.unwrap_or(0), b)
+            .tabs
+            .iter()
+            .find(|(_, x, w, _)| (*x..x + w).contains(&column))
+            .map_or(Click::Inside, |(i, ..)| Click::Tab(*i));
     }
     if !(g.list.0..g.list.1).contains(&column) {
         return Click::Inside;

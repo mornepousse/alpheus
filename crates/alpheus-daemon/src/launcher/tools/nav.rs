@@ -272,7 +272,7 @@ impl ToolsState {
     pub fn open_panel(&mut self, columns: u16, rows: u16, recent: Vec<usize>) {
         // No room (a very short or narrow output): not opened, the root and the box stay today's.
         self.panel = (columns > 0 && rows > 0).then_some((columns, rows));
-        self.pane_eighths = panel::pane_eighths(usize::from(rows), true);
+        self.pane_eighths = panel::panel_page(usize::from(rows)).0;
         self.home = self.panel.map(|_| Panel::build(&self.catalog, &recent, 0));
         self.recent = recent;
         self.rev += 1;
@@ -390,7 +390,7 @@ impl ToolsState {
     /// `selected` selected: (index into `Panel::tools`, entry), in row order.
     fn drawn(&self, top: usize, selected: Option<usize>) -> Vec<(usize, usize)> {
         let Some(panel) = self.panel() else { return Vec::new() };
-        let (lines, start) = window(&panel.rows, top, selected, self.pane_eighths, panel::ITEM_GAP);
+        let (lines, start) = window(&panel.rows, top, selected, self.pane_eighths, panel::panel_page(0).1);
         lines
             .iter()
             .filter(|x| x.drawn(start, self.pane_eighths))

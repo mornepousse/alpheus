@@ -103,6 +103,13 @@ pub const fn pane_eighths(pane_rows: usize, look_panel: bool) -> usize {
     pane_rows * ROW + if look_panel { HEAD_LIFT } else { 0 }
 }
 
+/// The panel's page for a pane of `pane_rows` lines: its capacity in eighths of a row and the
+/// eighths between a two-line tool and what follows it. The one place the view, the model's page
+/// and the letters read them from.
+pub const fn panel_page(pane_rows: usize) -> (usize, usize) {
+    (pane_eighths(pane_rows, true), ITEM_GAP)
+}
+
 /// A line of the list: a section label, or the first of a tool's two (`tool` indexes the
 /// selectable rows, `Panel::tools` at home). `at` and `height` are in eighths of a row.
 #[derive(Debug, Clone, Copy)]
