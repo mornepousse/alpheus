@@ -145,7 +145,7 @@ the `hit` functions it dispatches to; Test: `launcher/surface/tests.rs`.
 
 ---
 
-- [ ] Lot 2: the half row and the gaps (Tasks 4–6)
+- [x] Lot 2: the half row and the gaps (Tasks 4–6)
 
 ### Task 4: `Look`, the window in eighths, the half row under the field
 
@@ -167,18 +167,18 @@ test of Lots 2–3 (`view/tests.rs` is already 1,500 lines).
 - `Launcher::set_pane_eighths(usize)` / `nav`'s field renamed `pane_eighths`, the same unit the view
   uses, so a letter still reaches only the tools drawn.
 
-- [ ] Tests first (in `panel_tests.rs`): `the_tabs_sit_half_a_row_under_the_field` (the tab row's
+- [x] Tests first (in `panel_tests.rs`): `the_tabs_sit_half_a_row_under_the_field` (the tab row's
   nudge is −4 and the field's 0: gap in rows = (3·8 − 4 − 2·8)/8 = 0.5, asserted within
   0.4..=0.6); `without_tabs_the_line_sits_half_a_row_under_the_field`;
   `the_launcher_s_modes_keep_every_nudge_at_zero` (All, Apps, a prefix: every `Grid::nudge`, every
   `Shape.nudge` 0 and `overlay` empty); `a_letter_reaches_only_the_tools_drawn` (home scrolled to
   its end: the model's lettered tools = the items `render_sheet` drew).
-- [ ] Implement: rows from the blank row (index 2) to the footer's line (exclusive) nudged −4 under
+- [x] Implement: rows from the blank row (index 2) to the footer's line (exclusive) nudged −4 under
   `Look::Panel`, their shapes `(−4, −4)`, the card's shape `(−4, 0)`; capacity from
   `pane_eighths`. `Look::Classic` passes the old numbers × 8.
-- [ ] Snapshots: text snapshots do not show nudges; any change in `panel_*`/`tools_*` must be
+- [x] Snapshots: text snapshots do not show nudges; any change in `panel_*`/`tools_*` must be
   explained in the commit body, launcher snapshots must not change.
-- [ ] Mutate (`HEAD_LIFT` 0), red; commit `feat(launcher): half a row between the panel's field and tabs`.
+- [x] Mutate (`HEAD_LIFT` 0), red; commit `feat(launcher): half a row between the panel's field and tabs`.
 
 ### Task 5: a gap between tools, the card in the overlay
 
@@ -192,15 +192,15 @@ labels carry none. `model_rows` for the panel: `(capacity + ITEM_GAP) / (16 + IT
 The card's lines are written in `Boxed.overlay` rows (slot = their pane row, nudge −4) instead of
 the main rows; the card's shapes take `(−4, −4)`.
 
-- [ ] Tests first: `consecutive_tools_are_a_gap_apart` (second tool's first row nudge − first
+- [x] Tests first: `consecutive_tools_are_a_gap_apart` (second tool's first row nudge − first
   tool's second row nudge = `ITEM_GAP`); `a_label_follows_its_tool_without_a_gap`;
   `one_line_rows_keep_no_gap` (a level's choices); `the_box_keeps_its_height` (layout rows
   before = after for the same output); `the_card_s_lines_stay_evenly_spaced` (overlay rows' nudges
   all −4, whatever the list's gaps); `no_ink_under_the_footer_s_line` (painted: nothing of the pane
   drawn past the separator's top).
-- [ ] Update `the_box_holds_six_tool_rows_when_the_output_allows` to the count the gap leaves
+- [x] Update `the_box_holds_six_tool_rows_when_the_output_allows` to the count the gap leaves
   (the spec: one fewer row shows, the box keeps its height); say so in the commit body.
-- [ ] Implement; mutate (`ITEM_GAP` 0), red; commit `feat(launcher): a gap between the panel's tools`.
+- [x] Implement; mutate (`ITEM_GAP` 0), red; commit `feat(launcher): a gap between the panel's tools`.
 
 ### Task 6: a click lands on the row drawn under it
 
@@ -211,14 +211,25 @@ grid row covers `[slot * 8 + nudge, slot * 8 + nudge + 8)`; the tab row, the lis
 chips map through the same layout `render_sheet` drew (one shared function, e.g.
 `fn placed(s, &g) -> Placement`, not a second computation); in a gap → `Click::Inside`.
 
-- [ ] Tests first: `a_click_in_a_gap_hits_nothing`; `a_click_on_the_lower_half_of_a_tab_hits_it`;
+- [x] Tests first: `a_click_in_a_gap_hits_nothing`; `a_click_on_the_lower_half_of_a_tab_hits_it`;
   `every_drawn_tool_is_hit_where_it_is_painted` (via `painted` at scale 1 and 2: the band's
   first and last pixel rows of each drawn tool, converted back through `hit_cell`, give its
   `Click::Result`); `a_chip_is_hit_on_its_nudged_row`.
-- [ ] Implement; mutate (ignore `eighth`), red; commit `fix(launcher): the panel's hit test follows its nudged rows`.
+- [x] Implement; mutate (ignore `eighth`), red; commit `fix(launcher): the panel's hit test follows its nudged rows`.
 
-- [ ] Lot 2 reviewed, renders checked by the implementer (gap 2, 3 or 4 eighths picked on the Ink
+- [x] Lot 2 reviewed, renders checked by the implementer (gap 2, 3 or 4 eighths picked on the Ink
   and default renders, the pick in the report), lot ticked and committed.
+
+  Progress note (Lot 2, 2026-12-07): owner's picks on the renders: `ITEM_GAP = 3` (two tools fewer
+  on a 232×49 category, accepted), and **a label right after a tool carries the same gap** (spec
+  and `tools-menu.md` updated; `a_label_after_a_tool_is_a_gap_apart`). Built as: one placement in
+  `launcher/view/panel/layout.rs` (`list`, `covers`, `row_nudge`) shared by `render_sheet` and
+  `hit_sheet`; one page in `tools/panel.rs` (`panel_page(pane_rows) -> (capacity, gap)`) shared by
+  `Look::Panel`, nav, `fit` and `model_rows`; existing clicks press eighth `MID = 3`. Renders after
+  Lot 2: `/tmp/tmp.WlKE7EPipy/` (gap trials in `/tmp/tmp.dKRskOdmMV/gap{2,3,4}/`).
+  For the final report, deferred by the owner: the Keybindings level (`binds.rs`) and the levels
+  below the home (choices, prompt) keep today's whole blank row and no gaps, so entering a level
+  moves the content down half a row; a later pass, with the launcher's modes.
 
 ---
 
