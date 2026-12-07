@@ -121,12 +121,12 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
     let mut shapes = Vec::new();
     let mut grid: Vec<Grid> = (0..rows).map(|_| blank(b)).collect();
     if let Some(row) = grid.get_mut(1) {
-        field(b, row, &mut shapes, 1, &s.field);
+        field(b, row, &mut shapes, 1, &s.field, s.look);
     }
     if let Some(y) = g.tabs
         && let Some(row) = grid.get_mut(y)
     {
-        tab_strip(&s.tabs, s.open_tab.unwrap_or(0), b, row, &mut shapes, y);
+        tab_strip(&s.tabs, s.open_tab.unwrap_or(0), b, row, &mut shapes, (y, s.look));
     }
     // From the blank row under the field to the footer's line, rows move up by the look's lift.
     let lift = s.look.lift();
@@ -210,15 +210,20 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
 /// breadcrumb, cut from the left when too long), the text and its cursor (the placeholder while
 /// the text is empty), and at its right the field's keys in capsules when it is at least
 /// `KEY_HINT_COLUMNS` wide.
-pub(super) fn field(b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, f: &Field) {
+pub(super) fn field(b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, f: &Field, look: Look) {
     let (start, end) = (1 + TOOLS_INSET, b.pane_end().saturating_sub(TOOLS_INSET));
-    shapes.push(ring_shape(y, start, end.saturating_sub(start), 1, ShapeKind::Chip(Tint::Pill)));
+    // Under the panel's look the field has the tiles' ring, and its keys stand inside it.
+    let (chip, key) = match look {
+        Look::Panel => (ShapeKind::Ringed(Tint::Pill), ShapeKind::Key(Tint::Selection)),
+        Look::Classic => (ShapeKind::Chip(Tint::Pill), ShapeKind::Chip(Tint::Selection)),
+    };
+    shapes.push(ring_shape(y, start, end.saturating_sub(start), 1, chip));
     let mut stop = end.saturating_sub(1);
     if !f.keys.is_empty() && end.saturating_sub(start) >= KEY_HINT_COLUMNS {
         let mut x = stop;
-        for key in f.keys.iter().rev() {
-            x = x.saturating_sub(text_width(key) + 2);
-            capsule(g, shapes, y, x, stop, key, Tint::Selection);
+        for name in f.keys.iter().rev() {
+            x = x.saturating_sub(text_width(name) + 2);
+            capsule(g, shapes, y, x, stop, name, key);
             x = x.saturating_sub(1);
         }
         stop = x;
@@ -281,12 +286,19 @@ pub(super) fn strip<'a>(names: &[Cow<'a, str>], active: usize, b: &BoxLayout) ->
 
 /// The tab strip on row `y`: a pill per tab of `names`, the `active` one filled, `‹` and `›` at
 /// the cut ends.
-pub(super) fn tab_strip(names: &[Cow<'_, str>], active: usize, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize) {
+pub(super) fn tab_strip(
+    names: &[Cow<'_, str>],
+    active: usize,
+    b: &BoxLayout,
+    g: &mut Grid,
+    shapes: &mut Vec<Shape>,
+    (y, look): (usize, Look),
+) {
     let s = strip(names, active, b);
     for (i, x, w, name) in &s.tabs {
         let active = *i == active;
         let tint = if active { Tint::AccentContainer } else { Tint::Pill };
-        shapes.push(ring_shape(y, *x, *w, 1, ShapeKind::Chip(tint)));
+        shapes.push(ring_shape(y, *x, *w, 1, if look == Look::Panel { ShapeKind::Ringed(tint) } else { ShapeKind::Chip(tint) }));
         g.write(x + 1, x + w - 1, name, if active { ON_ACCENT } else { Style::NORMAL });
     }
     let (start, end) = (1 + TOOLS_INSET, b.columns.saturating_sub(1 + TOOLS_INSET));
@@ -327,7 +339,7 @@ fn item_row(item: &Item, selected: bool, y: usize, (list, look): ((u16, u16), Lo
     let t = &item.trail;
     let mut right = right_edge(t, list);
     if let Some(c) = t.letter {
-        capsule(&mut grid[y], shapes, y, right, right + LETTER_CELLS, &c.to_string(), Tint::Pill);
+        capsule(&mut grid[y], shapes, y, right, right + LETTER_CELLS, &c.to_string(), ShapeKind::Chip(Tint::Pill));
     }
     if let Some(state) = t.switch {
         right = right.saturating_sub(SWITCH_CELLS);
@@ -544,7 +556,7 @@ pub(super) fn draw_card(
         let mut kx = end;
         for key in action.keys.iter().rev().flatten() {
             kx = kx.saturating_sub(text_width(key) + 2);
-            capsule(&mut grid[y - base], shapes, y, kx, kx + text_width(key) + 2, key, Tint::Selection);
+            capsule(&mut grid[y - base], shapes, y, kx, kx + text_width(key) + 2, key, ShapeKind::Chip(Tint::Selection));
             kx = kx.saturating_sub(1);
         }
         grid[y - base].write(x, kx, &truncate(&action.label, kx.saturating_sub(x + 1)), Style::NORMAL);

@@ -81,6 +81,9 @@ use std::path::{Path, PathBuf};
 const CARD_RADIUS: u32 = 6;
 const CHIP_RADIUS: u32 = 4;
 const BAND_RADIUS: u32 = 5;
+/// Logical px a `ShapeKind::Key` capsule is inset more than a chip, top and bottom: the ring of the
+/// field it sits in passes it with a pixel to spare.
+const KEY_EXTRA_INSET: u32 = 2;
 /// How much of `fg_dim` an off switch's track takes over the surface under it, in percent.
 const OFF_TRACK_ALPHA: u16 = 70;
 /// How much of `fg_dim` a tool's tile's ring takes over the surface under it, in percent (its fill
@@ -123,7 +126,7 @@ pub fn color(r: &Roles, base: Rgb, t: Tint) -> Rgb {
 fn shape_fill(r: &Roles, base: Rgb, kind: ShapeKind) -> Rgb {
     match kind {
         ShapeKind::Card => r.raised,
-        ShapeKind::Chip(t) => color(r, base, t),
+        ShapeKind::Chip(t) | ShapeKind::Ringed(t) | ShapeKind::Key(t) => color(r, base, t),
         ShapeKind::Band => color(r, base, Tint::Selection),
         ShapeKind::Switch(on) => color(r, base, if on { Tint::Hue(Hue::Green) } else { Tint::Pill }),
         ShapeKind::Tile => r.pill_bg,
@@ -134,7 +137,7 @@ fn shape_fill(r: &Roles, base: Rgb, kind: ShapeKind) -> Rgb {
 fn shape_columns(sh: &Shape) -> u16 {
     match sh.kind {
         ShapeKind::Switch(_) => 2,
-        ShapeKind::Card | ShapeKind::Chip(_) | ShapeKind::Band | ShapeKind::Tile => sh.width,
+        ShapeKind::Card | ShapeKind::Chip(_) | ShapeKind::Ringed(_) | ShapeKind::Key(_) | ShapeKind::Band | ShapeKind::Tile => sh.width,
     }
 }
 
@@ -700,7 +703,7 @@ impl Pieces for Fonts {
             // would otherwise reach past its inset.
             let inset = CHIP_INSET * self.scale.max(1) as u32;
             let rows = match on {
-                Some(sh) if matches!(sh.kind, ShapeKind::Chip(_)) => (
+                Some(sh) if matches!(sh.kind, ShapeKind::Chip(_) | ShapeKind::Ringed(_) | ShapeKind::Key(_)) => (
                     if i == sh.row { inset } else { 0 },
                     if i + 1 == sh.row + usize::from(sh.rows) { height.saturating_sub(inset) } else { height },
                 ),

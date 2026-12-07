@@ -657,7 +657,7 @@ fn a_category_tab_snapshot() {
     let (mut l, b) = panel_box("");
     l.key(Key::Tab);
     let rows = draw_in(&l, &b);
-    let active: Vec<&Shape> = rows.shapes.iter().filter(|s| s.kind == ShapeKind::Chip(Tint::AccentContainer)).collect();
+    let active: Vec<&Shape> = rows.shapes.iter().filter(|s| s.kind == ShapeKind::Ringed(Tint::AccentContainer)).collect();
     assert_eq!(active.len(), 1, "one active tab: {}", snapshot_with_shapes(&rows));
     assert!(!tool_text(&rows).iter().any(|t| t.contains("PINNED")), "no label on a category tab");
     insta::assert_snapshot!("panel_category", snapshot_with_shapes(&rows));
@@ -771,7 +771,7 @@ fn the_active_tab_stays_visible() {
     let strip = rows.rows[2].text();
     assert!(strip.contains(" Category 15 "), "the last tab is drawn: {strip:?}");
     assert!(strip.trim_start().starts_with('‹') && !strip.contains('›'), "cut at the left: {strip:?}");
-    let active = rows.shapes.iter().find(|s| s.kind == ShapeKind::Chip(Tint::AccentContainer)).expect("the active pill");
+    let active = rows.shapes.iter().find(|s| s.kind == ShapeKind::Ringed(Tint::AccentContainer)).expect("the active pill");
     let label: String = strip.chars().skip(usize::from(active.col)).take(usize::from(active.width)).collect();
     assert_eq!(label, " Category 15 ", "{strip:?}");
     assert!(active.col + active.width <= b.columns - 2);
@@ -1199,7 +1199,7 @@ fn the_super_x_capsules_need_room_in_the_search_field() {
     let keys = |columns: u16| {
         let boxed = render(&l, &BoxLayout { columns, ..b });
         // The search field's row, in the ring's coordinates.
-        boxed.shapes.iter().filter(|s| s.row == 0 && s.kind == ShapeKind::Chip(Tint::Selection)).count()
+        boxed.shapes.iter().filter(|s| s.row == 0 && s.kind == ShapeKind::Key(Tint::Selection)).count()
     };
     assert_eq!(keys(60), 2);
     assert_eq!(keys(59), 0);
@@ -1285,8 +1285,8 @@ fn a_section_label_never_sits_alone_at_the_bottom() {
 fn a_blank_row_lies_between_the_search_field_and_the_tabs() {
     let (l, b) = panel_box(PINNED);
     let rows = draw_in(&l, &b);
-    let field = rows.shapes.iter().find(|s| s.row == 0 && s.kind == ShapeKind::Chip(Tint::Pill)).expect("the search field");
-    let all = rows.shapes.iter().find(|s| s.kind == ShapeKind::Chip(Tint::AccentContainer)).expect("the open tab");
+    let field = rows.shapes.iter().find(|s| s.row == 0 && s.kind == ShapeKind::Ringed(Tint::Pill)).expect("the search field");
+    let all = rows.shapes.iter().find(|s| s.kind == ShapeKind::Ringed(Tint::AccentContainer)).expect("the open tab");
     assert_eq!(all.row, field.row + 2, "{}", snapshot_with_shapes(&rows));
     assert!(rows.rows[1].text().trim().is_empty(), "{:?}", rows.rows[1].text());
     assert!(rows.shapes.iter().all(|s| s.row != 1), "{}", snapshot_with_shapes(&rows));
@@ -1297,9 +1297,9 @@ fn a_blank_row_lies_between_the_search_field_and_the_tabs() {
 fn a_cut_strip_starts_flush_at_the_first_tab() {
     let (l, b) = panel_box(&many_categories());
     let rows = draw_in(&l, &b);
-    let pills: Vec<&Shape> = rows.shapes.iter().filter(|s| s.row == 2 && matches!(s.kind, ShapeKind::Chip(_))).collect();
+    let pills: Vec<&Shape> = rows.shapes.iter().filter(|s| s.row == 2 && matches!(s.kind, ShapeKind::Ringed(_))).collect();
     let first = pills.iter().map(|s| s.col).min().unwrap();
-    let field = rows.shapes.iter().find(|s| s.row == 0 && s.kind == ShapeKind::Chip(Tint::Pill)).expect("the search field");
+    let field = rows.shapes.iter().find(|s| s.row == 0 && s.kind == ShapeKind::Ringed(Tint::Pill)).expect("the search field");
     assert_eq!(first, field.col, "flush with the search field: {}", snapshot_with_shapes(&rows));
 }
 

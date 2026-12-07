@@ -201,12 +201,12 @@ fn ring_shape(row: usize, col: u16, width: u16, rows: u16, kind: ShapeKind) -> S
 
 /// A key capsule on row `y` from column `x`: `key` dim between two blank cells, on a chip of
 /// `tint`. The column after it; nothing drawn when it does not fit before `end`.
-fn capsule(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, x: u16, end: u16, key: &str, tint: Tint) -> u16 {
+fn capsule(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, x: u16, end: u16, key: &str, kind: ShapeKind) -> u16 {
     let w = text_width(key) + 2;
     if x + w > end {
         return x;
     }
-    shapes.push(ring_shape(y, x, w, 1, ShapeKind::Chip(tint)));
+    shapes.push(ring_shape(y, x, w, 1, kind));
     g.write(x + 1, x + w - 1, key, Style::MUTED);
     x + w
 }
@@ -240,7 +240,7 @@ fn key_hints(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, start: u16, end: u
             break;
         }
         for k in *keys {
-            x = capsule(g, shapes, y, x, end, k, Tint::Pill) + 1;
+            x = capsule(g, shapes, y, x, end, k, ShapeKind::Chip(Tint::Pill)) + 1;
         }
         x = g.write(x, end, label, Style::MUTED) + 3;
     }
@@ -256,7 +256,7 @@ fn tools_chip(l: &Launcher, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>
     let crumb = if panel { None } else { Some(l.tools().map_or_else(String::new, |t| t.breadcrumb())) };
     let placeholder = if panel { TOOLS_PLACEHOLDER } else { "" };
     let field = sheet::Field { text: &l.query, placeholder, keys, crumb: crumb.as_deref(), masked: false };
-    panel::field(b, g, shapes, y, &field);
+    panel::field(b, g, shapes, y, &field, sheet::Look::Classic);
 }
 
 /// What `l`'s box has at its edges (`list::Edge`): shapes, in every mode: the command panel's chips,

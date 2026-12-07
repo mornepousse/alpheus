@@ -50,7 +50,12 @@ pub(super) fn paint_shapes(
                 let y = (y.0.saturating_add(inset), y.1.saturating_sub(inset));
                 fonts.rounded(px, width, height, x, y, clip, fill, CHIP_RADIUS, scale);
             }
-            ShapeKind::Tile => {
+            ShapeKind::Key(_) => {
+                let inset = inset + KEY_EXTRA_INSET * e;
+                let y = (y.0.saturating_add(inset), y.1.saturating_sub(inset));
+                fonts.rounded(px, width, height, x, y, clip, fill, CHIP_RADIUS, scale);
+            }
+            ShapeKind::Tile | ShapeKind::Ringed(_) => {
                 // A ring one logical px wide, then the fill inside it, rounded onto the ring.
                 let y = (y.0.saturating_add(inset), y.1.saturating_sub(inset));
                 let ring = mix(roles.fg_dim, under(px, x.0, y.0.midpoint(y.1)), TILE_RING_ALPHA);

@@ -90,7 +90,7 @@ pub(super) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
     // One group or none: All is the only tab, so no strip.
     let tab_row = g.line - 1;
     if let Some(row) = grid.get_mut(tab_row).filter(|_| binds.groups.len() > 1) {
-        panel::tab_strip(&tab_names(binds), t.bind_tab(), b, row, &mut shapes, tab_row);
+        panel::tab_strip(&tab_names(binds), t.bind_tab(), b, row, &mut shapes, (tab_row, super::sheet::Look::Classic));
     }
     let list = list_rows(l, t, binds);
     let pane = list_lines(&g, binds);

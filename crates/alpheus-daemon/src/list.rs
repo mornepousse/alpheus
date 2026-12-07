@@ -100,6 +100,12 @@ pub enum ShapeKind {
     Card,
     /// A capsule in its tint, a little shorter than its rows (a key, the search field).
     Chip(Tint),
+    /// A chip with the tile's ring (the panel's search field and tabs): `fg_dim` over what lies
+    /// under it, one logical px wide, then the fill in its tint.
+    Ringed(Tint),
+    /// A capsule two logical px shorter than a chip at the top and the bottom (a key inside a
+    /// `Ringed` field), so the field's ring passes it unbroken.
+    Key(Tint),
     /// The selection's band: `Tint::Selection`.
     Band,
     /// A switch, on or off: a track two cells wide from `col` (`width` is not read) and its knob.

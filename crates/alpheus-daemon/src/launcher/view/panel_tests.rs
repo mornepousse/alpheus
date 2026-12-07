@@ -3,7 +3,7 @@
 //! text are `tests.rs`'.
 
 use super::sheet::{Field, Item, Look, Sheet, SheetRow, Tile, Trail};
-use super::tests::{PINNED, capsules, card, launcher, painted, panel_box, snapshot_with_shapes, tiles, typed};
+use super::tests::{PINNED, capsules, card, launcher, painted, painted_with, panel_box, snapshot_with_shapes, tiles, typed};
 use super::*;
 use crate::config::{DEFAULT_HEIGHT, FontConfig};
 use crate::keys::Key;
@@ -48,7 +48,7 @@ fn top8(rows: &Boxed, row: usize) -> i32 {
 
 /// The search field's chip: the first shape of the panel.
 fn field_chip(rows: &Boxed) -> Shape {
-    *rows.shapes.iter().find(|s| matches!(s.kind, ShapeKind::Chip(Tint::Pill)) && s.row == 0).expect("the search field's chip")
+    *rows.shapes.iter().find(|s| matches!(s.kind, ShapeKind::Ringed(Tint::Pill)) && s.row == 0).expect("the search field's chip")
 }
 
 /// The blank between the field's bottom and the row at `row`'s top, in rows.
@@ -61,7 +61,7 @@ fn gap_under_field(rows: &Boxed, row: usize) -> f32 {
 fn the_tabs_sit_half_a_row_under_the_field() {
     let (l, b) = panel_box("");
     let rows = draw_in(&l, &b);
-    let tab = rows.shapes.iter().find(|s| matches!(s.kind, ShapeKind::Chip(Tint::AccentContainer)) && s.row == 2).expect("the open tab");
+    let tab = rows.shapes.iter().find(|s| matches!(s.kind, ShapeKind::Ringed(Tint::AccentContainer)) && s.row == 2).expect("the open tab");
     assert_eq!(rows.rows[0].nudge(), 0, "the field stays");
     assert_eq!(tab.nudge, (-4, -4), "{}", snapshot_with_shapes(&rows));
     let gap = gap_under_field(&rows, tab.row);
@@ -306,7 +306,7 @@ fn a_click_in_a_gap_hits_nothing() {
 fn a_click_on_the_lower_half_of_a_tab_hits_it() {
     let (l, b) = panel_box("");
     let rows = draw_in(&l, &b);
-    let tab = *rows.shapes.iter().find(|s| matches!(s.kind, ShapeKind::Chip(Tint::AccentContainer)) && s.row == 2).expect("the open tab");
+    let tab = *rows.shapes.iter().find(|s| matches!(s.kind, ShapeKind::Ringed(Tint::AccentContainer)) && s.row == 2).expect("the open tab");
     let top = top8(&rows, tab.row);
     let col = tab.col + 2;
     for y8 in top..top + EIGHTHS {
@@ -554,4 +554,93 @@ fn a_launcher_card_keeps_its_stacked_layout() {
     assert_eq!((tile.row, tile.col, tile.width), (1, 11, 3));
     assert_eq!(text_from(&grid, 4, 12), "Night light", "the title right under the tile");
     assert_eq!(text_from(&grid, 5, 12), "Network · built-in");
+}
+
+/// The physical pixel columns and rows of `s`'s chip (before its inset) in a panel painted at
+/// `scale`, as the painter places them.
+fn chip_px(fonts: &crate::painter::Fonts, frame: &crate::painter::Frame, s: &Shape, scale: i32) -> ((u32, u32), (u32, u32)) {
+    let rh = (DEFAULT_HEIGHT as i32 * scale) as u32;
+    let y = |row: usize, nudge: i16| ((row as i32 * EIGHTHS + i32::from(nudge)) * rh as i32 / EIGHTHS) as u32 + frame.top;
+    let (col, cols) = (usize::from(s.col), usize::from(s.width));
+    ((frame.side + fonts.edge(col), frame.side + fonts.edge(col + cols)), (y(s.row, s.nudge.0), y(s.row + usize::from(s.rows), s.nudge.1)))
+}
+
+/// The panel's field and each of its tabs have the tiles' ring: a pixel of it on the chip's
+/// vertical middle stands out of the surface beside it (>= 1.5, WCAG's floor for a graphic), in
+/// Ink and the default theme at both scales.
+#[test]
+fn the_field_and_each_tab_have_a_ring() {
+    use crate::list::ShapeKind;
+    use alpheus_common::theme::contrast::ratio;
+    use alpheus_common::theme::presets::preset;
+    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    for (theme, roles) in [("ink", preset("ink").expect("ink").dark), ("default", Roles::default())] {
+        for scale in [1i32, 2] {
+            let (l, b) = panel_box(PINNED);
+            let (px, w, _, frame) = painted_with(&mut fonts, &l, &b, scale, &roles, false);
+            let rows = render_checked(&l, &b);
+            let ringed: Vec<&Shape> = rows.shapes.iter().filter(|s| matches!(s.kind, ShapeKind::Ringed(_))).collect();
+            assert!(ringed.len() >= 3, "the field and the tabs: {}", snapshot_with_shapes(&rows));
+            for s in ringed {
+                let ((x0, _), (y0, y1)) = chip_px(&fonts, &frame, s, scale);
+                let cy = y0.midpoint(y1);
+                let (ring, around) = (px[(cy * w + x0) as usize], px[(cy * w + x0 - 2) as usize]);
+                assert!(
+                    ratio(ring, around) >= 1.5,
+                    "{theme}, scale {scale}, {:?} at col {}: ring {ring:?} on {around:?}: {:.2}",
+                    s.kind,
+                    s.col,
+                    ratio(ring, around)
+                );
+            }
+        }
+    }
+}
+
+/// The field's ring runs unbroken past the `Super` `X` capsules: at every pixel column under
+/// them, the chip's top and bottom pixel rows are the ring's colour, as beside them.
+#[test]
+fn the_field_s_ring_is_unbroken_past_its_capsules() {
+    use crate::list::ShapeKind;
+    use alpheus_common::theme::presets::preset;
+    use alpheus_paint::frame::CHIP_INSET;
+    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    for (theme, roles) in [("ink", preset("ink").expect("ink").dark), ("default", Roles::default())] {
+        for scale in [1i32, 2] {
+            let (l, b) = panel_box("");
+            let (px, w, _, frame) = painted_with(&mut fonts, &l, &b, scale, &roles, false);
+            let rows = render_checked(&l, &b);
+            let field = field_chip(&rows);
+            let keys: Vec<&Shape> = rows.shapes.iter().filter(|s| matches!(s.kind, ShapeKind::Key(_))).collect();
+            assert_eq!(keys.len(), 2, "Super and X: {}", snapshot_with_shapes(&rows));
+            let ((fx, _), (y0, y1)) = chip_px(&fonts, &frame, &field, scale);
+            let inset = CHIP_INSET * scale as u32;
+            let (top, bottom) = (y0 + inset, y1 - inset - 1);
+            // The ring where no capsule is: a plain stretch of the field.
+            let (ring_top, ring_bottom) = (px[(top * w + fx + 40) as usize], px[(bottom * w + fx + 40) as usize]);
+            assert_ne!(ring_top, roles.popup_bg, "{theme}: the field has a ring");
+            for k in keys {
+                let ((k0, k1), _) = chip_px(&fonts, &frame, k, scale);
+                for x in k0..k1 {
+                    assert_eq!(px[(top * w + x) as usize], ring_top, "{theme}, scale {scale}: the top ring at x {x}");
+                    assert_eq!(px[(bottom * w + x) as usize], ring_bottom, "{theme}, scale {scale}: the bottom ring at x {x}");
+                }
+            }
+        }
+    }
+}
+
+/// Outside the panel's look the field, its keys and the tabs stay plain chips.
+#[test]
+fn under_the_classic_look_the_field_and_tabs_stay_chips() {
+    use crate::list::ShapeKind;
+    let (_, b) = panel_box("");
+    let names = [Cow::Borrowed("All"), Cow::Borrowed("Net")];
+    let mut shapes = Vec::new();
+    let mut g = blank(&b);
+    let keys: &[&str] = &["Super", "X"];
+    let f = Field { text: "", placeholder: "", keys, crumb: None, masked: false };
+    panel::field(&b, &mut g, &mut shapes, 1, &f, Look::Classic);
+    panel::tab_strip(&names, 0, &b, &mut g, &mut shapes, (3, Look::Classic));
+    assert!(shapes.len() >= 5 && shapes.iter().all(|s| matches!(s.kind, ShapeKind::Chip(_))), "{shapes:?}");
 }
