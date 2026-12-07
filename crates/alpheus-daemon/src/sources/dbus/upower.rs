@@ -326,6 +326,7 @@ mod tests {
     fn limited_only_when_every_limitable_battery_is() {
         let mut bus = FakeBus::workstation();
         bus.with_second_battery();
+        bus.devices.reverse(); // BAT1 enumerated before BAT0: the read sorts by path
         bus.props_mut(BAT0, DEVICE).0.insert("ChargeThresholdEnabled".into(), Prop::Bool(true));
         assert!(!limit(&mut bus).unwrap().limited);
         bus.props_mut(BAT1, DEVICE).0.insert("ChargeThresholdEnabled".into(), Prop::Bool(true));
@@ -334,6 +335,17 @@ mod tests {
         let (state, l) = read_limitable(&mut bus).unwrap();
         assert_eq!(state.limit.unwrap().start, Some(75), "thresholds from the first");
         assert_eq!(l.unwrap().batteries, [(BAT0.to_string(), true), (BAT1.to_string(), true)]);
+    }
+
+    #[test]
+    fn an_absent_battery_does_not_count_for_the_limit() {
+        let mut bus = FakeBus::workstation();
+        bus.with_second_battery();
+        bus.props_mut(BAT0, DEVICE).0.insert("ChargeThresholdEnabled".into(), Prop::Bool(true));
+        bus.props_mut(BAT1, DEVICE).0.insert("IsPresent".into(), Prop::Bool(false));
+        let (state, l) = read_limitable(&mut bus).unwrap();
+        assert!(state.limit.unwrap().limited, "the absent battery is not limitable");
+        assert_eq!(l.unwrap().batteries, [(BAT0.to_string(), true)]);
     }
 
     #[test]

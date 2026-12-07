@@ -224,6 +224,7 @@ impl FakeBus {
     /// A second line power (a USB-C port), a copy of the recorded one with its own `Online`.
     pub fn with_second_line_power(&mut self, online: bool) {
         let path = "/org/freedesktop/UPower/devices/line_power_ucsi_source_psy_USBC000o001";
+        assert!(self.devices.contains(&path.to_string()), "the recorded device list holds this port");
         let mut props = self.props_mut("/org/freedesktop/UPower/devices/line_power_AC", "org.freedesktop.UPower.Device").clone();
         props.0.insert("Online".into(), Prop::Bool(online));
         self.props.insert((path.into(), "org.freedesktop.UPower.Device".into()), props);
