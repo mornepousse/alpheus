@@ -313,7 +313,7 @@ ring passes them unbroken. The off track: `mix(roles.fg, under, OFF_TRACK_ALPHA)
 
 ---
 
-- [ ] Lot 4: renders, cost, docs (Task 10)
+- [x] Lot 4: renders, cost, docs (Task 10)
 
 ### Task 10: after renders, measurement, documentation
 
@@ -322,13 +322,24 @@ click-in-gap rule; the rules its tests enforce), `docs/ARCHITECTURE.md` only if 
 `Boxed`'s fields, `CHANGELOG.md` (Unreleased), `docs/decisions.md` (the eighth unit and `Look`,
 one entry).
 
-- [ ] Run Task 1's render into a new `mktemp -d` (the **after** set); report both folders' paths
+- [x] Run Task 1's render into a new `mktemp -d` (the **after** set); report both folders' paths
   for the owner. Nothing goes into `docs/images/` without the owner (no panel picture is there today).
-- [ ] Memory: `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test memory -- --include-ignored --test-threads=1 --exact tools::tools_pss_open_and_closed`
+- [x] Memory: `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test memory -- --include-ignored --test-threads=1 --exact tools::tools_pss_open_and_closed`
   against the branch's base built in its own target dir (`docs/measurements.md`); no growth beyond
   noise; also `alpheus-launch` is untouched (no measurement needed, say so).
-- [ ] Full checks: `cargo fmt --all --check` on touched files, `cargo clippy --workspace --all-targets -- -D warnings`,
+- [x] Full checks: `cargo fmt --all --check` on touched files, `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo test --workspace`, the headless suite at `nice -n 19`.
-- [ ] Commit `docs(launcher): the Super+X panel's visual pass`.
+- [x] Commit `docs(launcher): the Super+X panel's visual pass`.
 
-- [ ] Lot 4 reviewed; then the final review of the branch in a dedicated session.
+- [x] Lot 4 reviewed; then the final review of the branch in a dedicated session.
+
+  Progress note (Lot 4 and final review, 2026-12-07): docs in `d463e5c2` and `4054f97d`. After
+  renders `/tmp/tmp.T9e7tepiKq/` (before: `/tmp/tmp.MkcCwToGdm/`). Memory on the P16 against
+  `1dfba3eb`: PSS +50…+100 KB (code), anonymous within noise (one leak-bound miss of 4 KB, three
+  clean reruns alone). Full checks green except the headless `tray::no_hover_timer_where_none_may_arm`,
+  which fails on `main` too (its config still uses the retired `[tray] tooltips`; a separate fix).
+  Final review (one reviewer for Lot 4 and the branch, owner's overnight go): no critical or code
+  defect; doc fixes in `4054f97d`. Verdict: ready to merge once the owner settles the off switch.
+  Left for the owner: the off switch (Lot 3 note); the 18 commits of the spec, plan and Lots 1–2
+  lack the `Claude-Session:` trailer and `74c299b1` has no body (a rebase would rewrite the hashes
+  the notes cite); the changelog's day "(7)" follows the merge day.
