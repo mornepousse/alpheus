@@ -559,10 +559,32 @@ pub(super) fn painted(
     scale: i32,
     roles: &Roles,
 ) -> (Vec<Rgb>, u32, u32, crate::painter::Frame) {
+    painted_with(fonts, l, b, scale, roles, true)
+}
+
+/// `painted`, the text of its rows left out when `text` is false: the shapes alone (a letter's
+/// anti-aliasing leaves faint pixels a pixel outside its cell).
+pub(super) fn painted_with(
+    fonts: &mut crate::painter::Fonts,
+    l: &Launcher,
+    b: &BoxLayout,
+    scale: i32,
+    roles: &Roles,
+    text: bool,
+) -> (Vec<Rgb>, u32, u32, crate::painter::Frame) {
     use crate::config::DEFAULT_HEIGHT;
     use crate::launcher::surface::{box_frame, layout_size};
     use crate::painter::GridPaint;
-    let rows = render_checked(l, b);
+    let mut rows = render_checked(l, b);
+    if !text {
+        let blank = |r: &Grid| {
+            let mut g = Grid::empty(r.width());
+            g.set_nudge(r.nudge());
+            g
+        };
+        rows.rows = rows.rows.iter().map(blank).collect();
+        rows.overlay.clear();
+    }
     let e = scale as u32;
     let rh = DEFAULT_HEIGHT * e;
     let advance = fonts.advance(scale);
@@ -587,7 +609,7 @@ fn the_panel_s_content_is_as_far_from_the_frame_on_every_side() {
     let (bg, line) = (roles.popup_bg, roles.border_over(roles.popup_bg));
     for scale in [1, 2] {
         let (l, b) = panel_box(PINNED);
-        let (px, w, h, frame) = painted(&mut fonts, &l, &b, scale, &roles);
+        let (px, w, h, frame) = painted_with(&mut fonts, &l, &b, scale, &roles, false);
         // Neither the surface nor a line (the frame's stroke, the separators run up to it).
         let content = |x: u32, y: u32| ![bg, line].contains(&px[(y * w + x) as usize]);
         let (st, r) = (frame.stroke, frame.radius);
