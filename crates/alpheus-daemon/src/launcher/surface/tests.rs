@@ -1,5 +1,6 @@
 use super::*;
 use crate::launcher::config::LauncherConfig;
+use crate::painter::row_y;
 use alpheus_common::launcher_ipc::{Reply, decode_reply};
 use std::ffi::OsString;
 use std::io::Read;
@@ -86,9 +87,9 @@ fn a_press_maps_to_the_layouts_cells_and_the_margin_hits_none() {
     assert_eq!(hit(0.0, 0.0).and_then(|(c, r, e)| view::hit(&l, &b, c, r, e)), None);
 }
 
-/// The press knows where in its row it landed, in eighths of the row (`0..8`) counted from the
-/// row's top in the frame as painted: the first pixel row is 0, the middle 4, the last 7, at
-/// both scales.
+/// The press knows where in its row it landed, in eighths of the row: the eighth `k` starts at the
+/// physical row the painter puts a row nudged `k` at (`row_y`), so the pixel there reports `k` and
+/// the pixel just above `k - 1`, at both scales.
 #[test]
 fn a_press_reports_the_eighth_of_its_row() {
     for scale in [1_i32, 2] {
@@ -100,12 +101,18 @@ fn a_press_reports_the_eighth_of_its_row() {
         let cells = (b.columns - 2, b.rows - 2);
         let fitted = f.fitted(cells, advance, rh, (size.0 * e, size.1 * e));
         let hit = |physical_y: u32| hit_cell((20.0, f64::from(physical_y) / f64::from(e) + 0.01), scale, advance, rh, &f, &b, size);
-        // The third row's physical pixel rows, from the frame as painted.
-        let top = fitted.top + 2 * rh;
-        for (dy, eighth) in [(0, 0), (rh / 2, 4), (rh - 1, 7), (rh.div_ceil(8), 1), (rh.div_ceil(8) - 1, 0)] {
-            let (column, row, got) = hit(top + dy).expect("inside the box");
-            assert_eq!((column > 0, row, got), (true, 3, eighth), "scale {scale}, {dy} px into the row");
+        let (slot, top) = (2_usize, fitted.top);
+        for k in 0..8_i16 {
+            let y = row_y(top, slot, k, rh);
+            let (_, row, got) = hit(y).expect("inside the box");
+            assert_eq!((row, got), (slot as u16 + 1, k as u8), "scale {scale}: the pixel row the painter puts nudge {k} at");
+            if k > 0 {
+                let (_, row, above) = hit(y - 1).expect("inside the box");
+                assert_eq!((row, above), (slot as u16 + 1, k as u8 - 1), "scale {scale}: just above nudge {k}");
+            }
         }
+        let last = hit(top + (slot as u32 + 1) * rh - 1).expect("the row's last pixel row");
+        assert_eq!(last.2, 7, "scale {scale}: the last pixel row");
     }
 }
 

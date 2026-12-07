@@ -77,7 +77,7 @@ pub struct Shape {
 }
 
 /// One row is this many eighths: the unit of a nudge.
-pub const EIGHTHS: i32 = 8;
+pub use alpheus_paint::overlay::EIGHTHS;
 
 /// As derived, except that a zero nudge is left out: the snapshots of every surface that never
 /// nudges keep their text.

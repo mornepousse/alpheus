@@ -17,7 +17,7 @@ use crate::launcher::scan::ScanEnv;
 use crate::launcher::socket::Pending;
 use crate::launcher::tools::nav::ToolAction;
 use crate::launcher::view::{self, BoxLayout, Click};
-use crate::list::{Boxed, EIGHTHS};
+use crate::list::Boxed;
 use crate::log::write as log;
 use crate::painter::{self, Fonts, Frame, GridPaint};
 use crate::popup::{PopupClose, box_size};
@@ -25,7 +25,7 @@ use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;
-use alpheus_paint::overlay::cell_under;
+use alpheus_paint::overlay::cell_and_eighth_under_fitted;
 pub use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, output_cells};
 pub(crate) use alpheus_paint::overlay::{Redraw, Scrim, adds_scrim, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
@@ -98,13 +98,8 @@ pub(crate) fn hit_cell(
     size: (u32, u32),
 ) -> Option<(u16, u16, u8)> {
     let cells = (layout.columns.saturating_sub(2), layout.rows.saturating_sub(2));
-    let e = scale.max(1) as u32;
-    // The frame as painted (the same refit `cell_under_fitted` makes), for the cell and the eighth.
-    let fitted = frame.fitted(cells, advance_phys, row_height, (size.0 * e, size.1 * e));
-    let (column, row) = cell_under(position.0, position.1, scale, advance_phys, row_height, &fitted, cells)?;
-    let inside = position.1 * f64::from(e) - f64::from(fitted.top) - f64::from(row) * f64::from(row_height);
-    let eighth = (inside * f64::from(EIGHTHS) / f64::from(row_height)).floor().clamp(0.0, f64::from(EIGHTHS - 1)) as u8;
-    Some((column + 1, row + 1, eighth))
+    cell_and_eighth_under_fitted(position.0, position.1, scale, advance_phys, row_height, frame, cells, size)
+        .map(|(column, row, eighth)| (column + 1, row + 1, eighth))
 }
 
 /// The box's layout, decided once per open (2026-10-05): the panel's size for every mode
