@@ -32,6 +32,7 @@ pub mod bluez;
 pub mod bt;
 pub mod bt_act;
 pub mod charge;
+pub mod charge_act;
 pub mod dbusrs_bus;
 pub mod network;
 mod outage;

@@ -1416,12 +1416,12 @@ fn d_bus_is_confined_to_sources_and_read_only() {
     assert!(LOGIN1_RULE.starts_with("type='signal',"), "{LOGIN1_RULE}");
 }
 
-/// The files that may name the `dbus` crate: the system bus's, Bluetooth's
-/// acting connection (`bt_act.rs`), and the tray's four (its connection,
-/// codec, watcher and router).
-const DBUS_FILES: [&str; 6] = [
+/// The files that may name the `dbus` crate: the system bus's, the acting connections of Bluetooth
+/// (`bt_act.rs`) and the charge limit (`charge_act.rs`), and the tray's four (connection, codec, watcher, router).
+const DBUS_FILES: [&str; 7] = [
     "sources/dbus/dbusrs_bus.rs",
     "sources/dbus/bt_act.rs",
+    "sources/dbus/charge_act.rs",
     "session_bus/bus.rs",
     "session_bus/codec.rs",
     "session_bus/watcher.rs",
