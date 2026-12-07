@@ -6,6 +6,17 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## [Unreleased]
+
+### Added
+
+- **The battery's charge limit** (7). `[battery] charge_limit` (unset, `true` or `false`) turns UPower's
+  charge limit on or off at start and after every reconnection to UPower; unset never touches it. The
+  quick settings gain a Battery row (the limit, `Limited to 80 %`, and a detail with the battery's health,
+  its cycles and, with the key `true` on mains, a one-shot `Charge to 100 % until unplugged` that puts the
+  limit back at the next unplugged reading). Needs `battery` in `modules`. See
+  [docs/features/quick-settings.md](docs/features/quick-settings.md).
+
 ## [0.4.4] - 2026-12-07
 
 ### Deprecated

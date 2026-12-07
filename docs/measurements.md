@@ -286,6 +286,12 @@ The one place a figure may be given against the delivery before it; older delive
 |---|---:|---|
 | Diagnostics (the Units domain, the user manager's count client, the `failed` module, the Diag tab's backend), linked in, `failed` not in `modules` | −392…+844 KB PSS at start vs. the base just before this delivery (`everything` of `startup_pss_per_source`, 3 pairings: 8,425 → 8,033, 8,770 → 9,614, 9,354 → 9,610 KB); the harness drifts by about 1 MB between boots (the base's own `bar only` case read 7,466, 6,766 and 8,075 KB in the same three runs), so read the anonymous memory | the default bar's `Pss_Anon` (modules unset, `failed` in it on the new side, both managers served by a fake at count 0): 1,588 / 1,648 / 1,644 → 1,660 / 1,660 / 1,656 KB (+72, +12, +12), 6 threads either way, two more sockets (the units tap's pair); no session link and no thread added (the session link was already the portal's, mode `auto`). Binary, stripped, bytes: daemon 7,390,128 → 7,435,184 (+44 KiB), `alpheus-launch` unchanged, the control center 1,627,064 → 1,995,776 (+360 KiB: see the note below the table). Measured the base just before this delivery in a throwaway worktree with its own target directory, 3 runs each, back to back |
 
+### The charge limit
+
+Figures pending: the daemon's PSS at start against `main`, without the key and with
+`charge_limit = true` (the memory suite's harness has no UPower, so the with-key run differs only by
+the registered idle poll entry), measured per "Method" above.
+
 ### Parts that are not resident
 
 Every change measures every part it touches (decisions.md, "Every part is measured, resident or

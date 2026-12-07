@@ -12,7 +12,7 @@
 //!   (`pending_on_mains_is_not_an_unplug`);
 //! - panic (`the_charge_limit_d_bus_files_have_no_panicking_path`).
 //!
-//! See: docs/superpowers/specs/2026-12-07-charge-limit-design.md ("The one-shot full charge").
+//! See: docs/decisions.md ("The charge limit goes through UPower, and alpheus reasserts it at start").
 
 use super::charge_act::ChargeAct;
 use super::session::read;

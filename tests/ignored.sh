@@ -29,6 +29,7 @@ table() {
 alpheus-daemon appearance_private_bus debug - - -
 alpheus-daemon bluetooth_private_bus debug - - -
 alpheus-daemon calendar_locale debug - - -
+alpheus-daemon charge_private_bus debug - - -
 alpheus-daemon cpu release 1 - -
 alpheus-daemon dbus_private_bus debug - - -
 alpheus-daemon failed_private_bus debug - - -

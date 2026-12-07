@@ -2623,3 +2623,37 @@ compatibility path for a state that only existed before v0.1.0 (the first public
 outright. Every key on a retired path is listed in `RETIRED_KEYS`.
 
 Date: 2026-12-06 · Source: `RETIRED_KEYS` and test `each_warning_names_key_replacement_and_version` (`alpheus-common/src/retired.rs`)
+
+### The charge limit goes through UPower, and alpheus reasserts it at start
+
+alpheus keeps a laptop's battery below a full charge only through UPower's
+`org.freedesktop.UPower.Device.EnableChargeThreshold`: no root helper, no udev rule, no write under
+`/sys` (UPower drives the same files and would fight it). `[battery] charge_limit` is unset by default,
+and unset means never touch: a user of GNOME, TLP or a script keeps their own limit. `true` turns the
+limit on at start and after every reconnection to UPower (a new owner), `false` turns it off; the key
+needs the `battery` module (the source of the readings), not `quick`. The Battery row shows the state
+and the health even with the key unset; only the button needs `true`.
+
+The full charge is one-shot: the button turns the limit off and sets a flag in the daemon's memory; the
+first reading with every line power device `Online = false` (not the display device's `State`, which
+reads pending-charge while a capped battery is still plugged in) turns the limit back on and clears the
+flag. A second press (`Keep the limit`) undoes it. The flag survives a suspend (the first reading after
+resume sees the unplug) and not a restart, and the start rule puts the limit back then: a limit left off
+forever is the failure to avoid. No timer: an off-mains reading and the start are the only moments the
+limit comes back. A refused call is never retried: the start rule fires once per UPower owner, a refused
+`false` clears the flag, and the log is the fixed word `battery: charge limit refused`. With several
+limitable batteries every one gets the call, and the row says `Limited` only when all are. The real
+battery's and the line power's signals stay dropped (`upower_device_ignored`, a guard against a signal
+storm): their properties are as fresh as the last re-read, which comes with each percent of the display
+device and after alpheus's own calls.
+
+The call is made on a short-lived acting connection of the D-Bus source (`charge_act.rs`), not the
+panel's: the start and unplug rules run with the panel closed. Its socket is polled beside the bus's
+by the same thread, so the thread never waits on polkit (on a policy that asks for authentication the
+call can take as long as the prompt; the default `allow_active: yes` answers at once). It is made for a
+call and closed once every call is answered, addressed to UPower's unique name with auto-start off; the
+read connection stays read-only. Without the key it is not even registered with the bus's poll. The
+detail follows the panel's other details (a `‹ Battery` header, Esc and ← go back) and closes when its
+row goes.
+
+Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/sources/dbus/charge.rs` (`Keeper`), `charge_act.rs`, `quick/battery.rs`; UPower 1.91.5

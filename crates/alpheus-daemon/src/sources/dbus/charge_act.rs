@@ -19,8 +19,7 @@
 //! - panic or name a path in a log (`the_charge_limit_d_bus_files_have_no_panicking_path`,
 //!   `the_charge_limit_logs_fixed_words`).
 //!
-//! See: docs/superpowers/specs/2026-12-07-charge-limit-design.md ("How it is built"),
-//! docs/decisions.md (the charge limit entry).
+//! See: docs/decisions.md ("The charge limit goes through UPower, and alpheus reasserts it at start").
 
 use super::tap::Wake;
 use dbus::Message;
