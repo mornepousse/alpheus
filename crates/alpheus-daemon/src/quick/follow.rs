@@ -146,6 +146,17 @@ impl Quick {
         QuickAction::Redraw
     }
 
+    /// Enter, →, or a click on the Battery row: its detail in place of the rows.
+    pub(super) fn open_battery(&mut self, live: &Live) -> QuickAction {
+        if !present(Row::Battery, live, self) {
+            return QuickAction::Nothing;
+        }
+        self.detail = false;
+        self.top = 0;
+        self.battery.open();
+        QuickAction::Redraw
+    }
+
     /// Enter, →, or a click on the Shield row: its detail in place of the rows, a
     /// read of the blocked devices asked for while the mode is on. Nothing when `blocked` is `[]`.
     pub fn open_shield(&mut self, live: &Live) -> QuickAction {

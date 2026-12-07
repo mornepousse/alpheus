@@ -42,6 +42,12 @@ impl Quick {
                 self.back_on(Row::Dnd);
             }
             a
+        } else if self.battery.open {
+            let a = self.battery.key(live, k);
+            if !self.battery.open {
+                self.back_on(Row::Battery);
+            }
+            a
         } else if self.shield.open {
             let a = match live.shield {
                 Some(v) => self.shield.key(&v, k, now),
@@ -123,6 +129,7 @@ impl Quick {
             (Row::Shield, Key::Enter | Key::Right) => self.open_shield(live),
             (Row::Dnd, Key::Char(' ')) => QuickAction::ToggleDnd,
             (Row::Dnd, Key::Enter | Key::Right) => self.open_dnd(live),
+            (Row::Battery, Key::Enter | Key::Right) => self.open_battery(live),
             (Row::Profile, Key::Enter) => cycle(live),
             (Row::KeepAwake, Key::Char(' ') | Key::Enter) => self.toggle(live, Toggle::KeepAwake, now),
             (Row::NightLight, Key::Char(' ') | Key::Enter) => self.toggle(live, Toggle::NightLight, now),
@@ -289,6 +296,17 @@ impl Quick {
                     self.back_on(Row::Dnd);
                 }
                 a
+            }
+            (l @ (Line::BatteryHeader | Line::BatteryHealth | Line::BatteryLimit | Line::BatteryButton), _) => {
+                let a = self.battery.press(live, l, b);
+                if !self.battery.open {
+                    self.back_on(Row::Battery);
+                }
+                a
+            }
+            (Line::Row(Row::Battery), Button::Left) => {
+                self.selected = Row::Battery;
+                self.open_battery(live)
             }
             (Line::Row(Row::Dnd), Button::Left) => {
                 self.selected = Row::Dnd;

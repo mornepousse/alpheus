@@ -1,8 +1,10 @@
 //! Tests of the Battery row (`battery.rs`): its text, when it shows and where.
 
 use super::*;
+use crate::actions::Button;
 use crate::config::QuickConfig;
-use crate::quick::{Focus, ROWS, Row, shown};
+use crate::keys::Key;
+use crate::quick::{Focus, Line, QuickAction, Row, lines, shown};
 use crate::system::{Battery, Charge, PowerState, ProfileState};
 
 fn limit(limited: bool, end: Option<u8>, one_shot: bool) -> ChargeLimit {
@@ -80,4 +82,161 @@ fn the_row_reads_its_state_and_an_arrow() {
     let text =
         crate::quick::rows(&l, &q).rows.iter().map(|g| g.text().trim_end().to_string()).find(|t| t.contains("Battery")).expect("row");
     assert!(text.ends_with("Limited to 80 % ›"), "{text}");
+}
+
+/// `power` with the key `key`, on a default config and profile.
+fn detail_live<'a>(power: &'a PowerState, key: Option<bool>, p: &'a ProfileState, c: &'a QuickConfig) -> Live<'a> {
+    Live { charge_limit: key, ..live(Some(power), p, c) }
+}
+
+fn on_battery(mut p: PowerState) -> PowerState {
+    p.on_mains = Some(false);
+    p
+}
+
+#[test]
+fn the_detail_lines_are_the_header_then_what_is_known() {
+    let (p, c) = (profile(), QuickConfig::default());
+    let full = laptop(Some(limit(true, Some(80), false)));
+    let d = BatteryDetail { open: true };
+    assert_eq!(
+        d.lines(&detail_live(&full, Some(true), &p, &c)),
+        [Line::BatteryHeader, Line::Separator, Line::BatteryHealth, Line::BatteryLimit, Line::BatteryButton]
+    );
+    // No health, no limit thresholds, no key: the header alone.
+    let bare = laptop(Some(ChargeLimit { health: None, start: None, end: None, ..limit(true, None, false) }));
+    assert_eq!(d.lines(&detail_live(&bare, None, &p, &c)), [Line::BatteryHeader, Line::Separator]);
+}
+
+/// A line as drawn: its label on the left and its value on the right, the blanks between collapsed
+/// to `|` (the label and the value are what the spec fixes, not the padding).
+fn drawn(d: &BatteryDetail, l: &Live, line: Line) -> String {
+    let mut g = Grid::empty(crate::quick::WIDTH + 2);
+    d.draw(&mut g, l, line);
+    let t = g.text();
+    let t = t.trim();
+    match t.find("   ") {
+        Some(at) => format!("{}|{}", &t[..at], t[at..].trim_start()),
+        None => t.to_string(),
+    }
+}
+
+#[test]
+fn the_detail_values_read_as_the_mockup() {
+    let (p, c) = (profile(), QuickConfig::default());
+    let d = BatteryDetail { open: true };
+    let full = laptop(Some(limit(true, Some(80), false)));
+    let l = detail_live(&full, Some(true), &p, &c);
+    assert_eq!(drawn(&d, &l, Line::BatteryHeader), "‹ Battery|Limited to 80 %");
+    assert_eq!(drawn(&d, &l, Line::BatteryHealth), "Health|87 %  (277 cycles)");
+    assert_eq!(drawn(&d, &l, Line::BatteryLimit), "Limit|75 – 80 %");
+    assert_eq!(drawn(&d, &l, Line::BatteryButton), "Charge to 100 % until unplugged");
+    let odd = laptop(Some(ChargeLimit { cycles: None, start: None, ..limit(true, Some(80), true) }));
+    let l = detail_live(&odd, Some(true), &p, &c);
+    assert_eq!(drawn(&d, &l, Line::BatteryHealth), "Health|87 %");
+    assert_eq!(drawn(&d, &l, Line::BatteryLimit), "Limit|80 %");
+    assert_eq!(drawn(&d, &l, Line::BatteryButton), "Keep the limit");
+}
+
+#[test]
+fn the_button_needs_the_key_the_limit_and_the_mains_or_the_one_shot() {
+    let (p, c) = (profile(), QuickConfig::default());
+    let on = laptop(Some(limit(true, Some(80), false)));
+    assert_eq!(button(&detail_live(&on, Some(true), &p, &c)), Some("Charge to 100 % until unplugged"));
+    assert_eq!(button(&detail_live(&on, None, &p, &c)), None, "key unset");
+    assert_eq!(button(&detail_live(&on, Some(false), &p, &c)), None, "key false");
+    let off_mains = on_battery(on.clone());
+    assert_eq!(button(&detail_live(&off_mains, Some(true), &p, &c)), None, "on battery");
+    let unknown = PowerState { on_mains: None, ..on.clone() };
+    assert_eq!(button(&detail_live(&unknown, Some(true), &p, &c)), None, "no line power device");
+    let no_limit = laptop(Some(limit(false, Some(80), false)));
+    assert_eq!(button(&detail_live(&no_limit, Some(true), &p, &c)), None, "limit off, no one-shot");
+    let shot = laptop(Some(limit(false, Some(80), true)));
+    assert_eq!(button(&detail_live(&shot, Some(true), &p, &c)), Some("Keep the limit"));
+}
+
+#[test]
+fn enter_on_the_button_asks_the_one_shot_then_the_limit_back() {
+    let (p, c) = (profile(), QuickConfig::default());
+    let on = laptop(Some(limit(true, Some(80), false)));
+    let mut d = BatteryDetail::default();
+    d.open();
+    assert_eq!(d.key(&detail_live(&on, Some(true), &p, &c), Key::Enter), QuickAction::ChargeLimit(true));
+    assert!(d.open, "the detail stays open");
+    let shot = laptop(Some(limit(false, Some(80), true)));
+    assert_eq!(d.key(&detail_live(&shot, Some(true), &p, &c), Key::Enter), QuickAction::ChargeLimit(false));
+    assert_eq!(d.press(&detail_live(&on, Some(true), &p, &c), Line::BatteryButton, Button::Left), QuickAction::ChargeLimit(true));
+    assert_eq!(d.press(&detail_live(&on, Some(true), &p, &c), Line::BatteryButton, Button::Right), QuickAction::Nothing);
+}
+
+#[test]
+fn without_the_key_nothing_asks_a_charge_limit() {
+    let (p, c) = (profile(), QuickConfig::default());
+    for key in [None, Some(false)] {
+        let on = laptop(Some(limit(true, Some(80), false)));
+        let shot = laptop(Some(limit(false, Some(80), true)));
+        for power in [&on, &shot] {
+            let l = detail_live(power, key, &p, &c);
+            let mut d = BatteryDetail::default();
+            d.open();
+            for k in [Key::Enter, Key::Right, Key::Char(' '), Key::Down, Key::Up] {
+                assert!(!matches!(d.key(&l, k), QuickAction::ChargeLimit(_)), "{k:?}");
+            }
+            for line in [Line::BatteryButton, Line::BatteryHeader, Line::BatteryHealth] {
+                assert!(!matches!(d.press(&l, line, Button::Left), QuickAction::ChargeLimit(_)), "{line:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn escape_and_left_and_the_header_close_the_detail() {
+    let (p, c) = (profile(), QuickConfig::default());
+    let on = laptop(Some(limit(true, Some(80), false)));
+    let l = detail_live(&on, Some(true), &p, &c);
+    for k in [Key::Escape, Key::Left] {
+        let mut d = BatteryDetail::default();
+        d.open();
+        assert_eq!(d.key(&l, k), QuickAction::Redraw);
+        assert!(!d.open);
+    }
+    let mut d = BatteryDetail::default();
+    d.open();
+    assert_eq!(d.press(&l, Line::BatteryHeader, Button::Left), QuickAction::Redraw);
+    assert!(!d.open);
+}
+
+#[test]
+fn the_row_opens_the_detail_and_it_closes_when_the_row_goes() {
+    let (p, c) = (profile(), QuickConfig::default());
+    let on = laptop(Some(limit(true, Some(80), false)));
+    let l = detail_live(&on, Some(true), &p, &c);
+    let mut q = Quick::new(Focus::Top, &l, vec![], None, [None, None], 40);
+    let now = std::time::Instant::now();
+    q.selected = Row::Battery;
+    assert_eq!(q.key(&l, Key::Enter, false, now), QuickAction::Redraw);
+    assert!(q.battery.open);
+    // UPower goes (the feed is down) or the battery can no longer be limited: Review Focus 5.
+    for gone in [Live { battery: None, ..l }, Live { battery: Some(&laptop(None)), ..l }] {
+        q.battery.open = true;
+        q.fit(&gone);
+        assert!(!q.battery.open);
+        assert_ne!(q.selected, Row::Battery);
+    }
+}
+
+#[test]
+fn a_click_on_the_row_opens_the_detail_and_the_button_line_follows_the_state() {
+    let (p, c) = (profile(), QuickConfig::default());
+    let on = laptop(Some(limit(true, Some(80), false)));
+    let l = detail_live(&on, Some(true), &p, &c);
+    let mut q = Quick::new(Focus::Top, &l, vec![], None, [None, None], 40);
+    let now = std::time::Instant::now();
+    let at = lines(&l, &q).iter().position(|x| *x == Line::Row(Row::Battery)).expect("row") as u16;
+    assert_eq!(q.press(&l, (3, at), Button::Left, now), QuickAction::Redraw);
+    assert!(q.battery.open);
+    let all = lines(&l, &q);
+    assert_eq!(all.last(), Some(&Line::BatteryButton));
+    let at = all.len() as u16 - 1;
+    assert_eq!(q.press(&l, (3, at), Button::Left, now), QuickAction::ChargeLimit(true));
 }

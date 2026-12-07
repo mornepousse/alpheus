@@ -98,6 +98,23 @@ impl Toggle {
     }
 }
 
+impl<'a> Live<'a> {
+    /// Nothing read yet: no row but the ones `config` alone shows. A test names the parts it needs.
+    pub fn bare(config: &'a QuickConfig) -> Live<'a> {
+        Live {
+            sound: None,
+            dnd: None,
+            dnd_end: None,
+            profile: None,
+            config,
+            bluetooth: None,
+            shield: None,
+            battery: None,
+            charge_limit: None,
+        }
+    }
+}
+
 /// One line of the panel as drawn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Line {
@@ -144,6 +161,14 @@ pub enum Line {
     DndHeader,
     /// The n-th of the do-not-disturb detail's choices (`dnd::CHOICES`).
     DndChoice(usize),
+    /// The battery detail's "‹ Battery".
+    BatteryHeader,
+    /// Its health line.
+    BatteryHealth,
+    /// Its limit thresholds line.
+    BatteryLimit,
+    /// Its one button, the only selectable line.
+    BatteryButton,
 }
 
 /// One row of the panel's table.
@@ -255,6 +280,9 @@ pub fn lines(live: &Live, q: &Quick) -> Vec<Line> {
     }
     if q.dnd.open {
         return q.dnd.lines();
+    }
+    if q.battery.open {
+        return q.battery.lines(live);
     }
     if q.shield.open {
         return q.shield.lines();

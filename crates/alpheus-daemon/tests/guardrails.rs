@@ -1721,6 +1721,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/bt.rs",
     "quick/vpn.rs",
     "quick/dnd.rs",
+    "quick/battery.rs",
     "quick/shield.rs",
     "shield/mod.rs",
     "shield/usb.rs",
@@ -2663,6 +2664,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "quick/bt.rs",
         "quick/vpn.rs",
         "quick/dnd.rs",
+        "quick/battery.rs",
         "quick/shield.rs",
         "quick/more.rs",
     ];
@@ -2766,17 +2768,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         ..SoundState::default()
     };
     let profile = ProfileState { active: Some(Profile::Balanced), offered: Profile::ALL.to_vec() };
-    let live = Live {
-        sound: Some(&sound),
-        dnd: Some(false),
-        dnd_end: None,
-        profile: Some(&profile),
-        config: &config,
-        bluetooth: None,
-        shield: None,
-        battery: None,
-        charge_limit: None,
-    };
+    let live = Live { sound: Some(&sound), dnd: Some(false), profile: Some(&profile), ..Live::bare(&config) };
     let sinks = vec![Sink { id: 99, label: "Speaker".into(), default: false }, Sink { id: 122, label: "AG06/AG03".into(), default: true }];
     let backlight = Backlight { device: "intel_backlight".into(), percent: 50 };
     let fresh = || {
@@ -3110,6 +3102,7 @@ fn the_quick_panel_has_no_panicking_path() {
             "quick/bt.rs",
             "quick/vpn.rs",
             "quick/dnd.rs",
+            "quick/battery.rs",
             "quick/shield.rs",
             "quick/more.rs",
             "session.rs",

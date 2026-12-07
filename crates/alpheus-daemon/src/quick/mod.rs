@@ -46,6 +46,7 @@ use crate::keys::Key;
 use crate::list;
 use crate::notify::dnd::Dnd;
 use crate::osd::PERCENT_CELLS;
+use crate::quick::battery::BatteryDetail;
 use crate::quick::bt::{Bt, BtOrder, Code};
 use crate::quick::dnd::{DndChoice, DndDetail};
 use crate::quick::shield::{ShieldAsk, ShieldPanel};
@@ -249,6 +250,9 @@ pub enum QuickAction {
     Bluetooth(Vec<BtOrder>),
     /// A choice of the do-not-disturb detail: the wiring applies it (`app.rs`; `dnd_request` in `dnd.rs`).
     Dnd(DndChoice),
+    /// The battery detail's button: `true` asks the one-shot full charge, `false` the limit back
+    /// (`app.rs`, `ask_charge_limit`).
+    ChargeLimit(bool),
     /// Shield mode's row or detail asks for a switch or an allow (`App::shield_switch`, `shield_allow`).
     Shield(ShieldAsk),
 }
@@ -497,6 +501,8 @@ pub struct Quick {
     pub vpn: Vpn,
     /// The do-not-disturb detail (`dnd.rs`).
     pub dnd: DndDetail,
+    /// The battery detail (`battery.rs`).
+    pub battery: BatteryDetail,
     /// The Shield detail (`shield.rs`).
     pub shield: ShieldPanel,
 }
@@ -553,6 +559,7 @@ impl Quick {
             bt: Bt::default(),
             vpn: Vpn { focus_pending: focus == Focus::Vpn, ..Vpn::default() },
             dnd: DndDetail::default(),
+            battery: BatteryDetail::default(),
             shield: ShieldPanel::default(),
         };
         let rows = shown(live, &q);
@@ -602,6 +609,11 @@ impl Quick {
             // The row went (the notifications module is not read): back on the rows.
             self.dnd.open = false;
             self.back_on(Row::Dnd);
+        }
+        if self.battery.open && !present(Row::Battery, live, self) {
+            // The row went (UPower is gone, or the battery cannot be limited any more): back on the rows.
+            self.battery.open = false;
+            self.back_on(Row::Battery);
         }
         if self.shield.open && !present(Row::Shield, live, self) {
             // The row went (`[shield]` is gone): back on the rows.
@@ -680,6 +692,7 @@ impl Quick {
             l @ (Line::BtHeader | Line::BtDevice(_)) => self.bt.is_selected(l, &devices),
             l @ (Line::VpnProfile(_) | Line::VpnMore) => self.vpn.is_selected(l, &profiles),
             Line::DndChoice(i) => i == self.dnd.selected,
+            Line::BatteryButton => true,
             l @ Line::ShieldDevice(_) => self.shield.is_selected(l, self.shield.can_allow),
             _ => false,
         })

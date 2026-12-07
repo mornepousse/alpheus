@@ -848,6 +848,11 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
                 Ok(t) => state.quick.wifi_tap = Some(Arc::new(t)),
                 Err(e) => log(&format!("quick: no Wi-Fi tap ({word})", word = crate::log::error_word(&e))),
             }
+            // The VPN row and detail: read on the network domain, with the Wi-Fi's.
+            match sources::dbus::vpn::VpnTap::new() {
+                Ok(t) => state.quick.vpn_tap = Some(Arc::new(t)),
+                Err(e) => log(&format!("quick: no VPN tap ({word})", word = crate::log::error_word(&e))),
+            }
         }
         // The Bluetooth row and detail, the same way as the Wi-Fi tap above.
         if state.quick_enabled() && want.dbus.contains(&Domain::Bluetooth) {
@@ -856,13 +861,8 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
                 Err(e) => log(&format!("quick: no Bluetooth tap ({word})", word = crate::log::error_word(&e))),
             }
         }
-        // The VPN row and detail: read on the network domain, with the Wi-Fi's.
-        if state.quick_enabled() && want.dbus.contains(&Domain::Network) {
-            match sources::dbus::vpn::VpnTap::new() {
-                Ok(t) => state.quick.vpn_tap = Some(Arc::new(t)),
-                Err(e) => log(&format!("quick: no VPN tap ({word})", word = crate::log::error_word(&e))),
-            }
-        }
+        // The battery detail's button: the keeper's tap, only with `charge_limit = true` and the panel.
+        state.quick.charge_tap = sources::dbus::charge::tap_for(state.bar.config.battery.charge_limit, state.quick_enabled());
         // The failed-units count's word (`failed-refresh`), only with its domain.
         if want.dbus.contains(&Domain::Units) {
             match sources::dbus::UnitsTap::new() {
@@ -879,7 +879,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
             state.units_tap.clone(),
             sources::dbus::units::UnitsOptions { subscribe: state.bar.config.failed.subscribe, ..Default::default() },
             state.bar.config.battery.charge_limit,
-            sources::dbus::charge::tap_for(state.bar.config.battery.charge_limit, state.quick_enabled()),
+            state.quick.charge_tap.clone(),
             move |s| sources::dbus::messages(s).into_iter().all(|m| tx.send(Mail::Bar(m)).is_ok()),
             move || tx_read.send(Mail::Bar(Msg::UnitsRead)).is_ok(),
         );

@@ -69,6 +69,7 @@ pub fn rows(live: &Live, q: &Quick) -> Boxed {
                 q.vpn.draw(&mut g, l, &profiles, q.vpn.is_selected(l, &profiles));
             }
             l @ (Line::DndHeader | Line::DndChoice(_)) => q.dnd.draw(&mut g, live, l),
+            l @ (Line::BatteryHeader | Line::BatteryHealth | Line::BatteryLimit | Line::BatteryButton) => q.battery.draw(&mut g, live, l),
             l @ (Line::ShieldHeader | Line::ShieldDevice(_) | Line::ShieldNote(_)) => {
                 if let Some(v) = live.shield {
                     q.shield.draw(&mut g, l, &v);
