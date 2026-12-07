@@ -66,7 +66,7 @@ new one.
 
 ---
 
-- [ ] Lot 1: painter foundations (Tasks 1–3), no visible change
+- [x] Lot 1: painter foundations (Tasks 1–3), no visible change
 
 ### Task 1: review renders of the panel
 
@@ -74,15 +74,15 @@ new one.
 Create `crates/alpheus-daemon/src/launcher/view/renders.rs` (`#[cfg(test)] mod renders;` in
 `view.rs`).
 
-- [ ] Give `painted` a `roles: &Roles` parameter (callers pass `Roles::default()`); move it to a
+- [x] Give `painted` a `roles: &Roles` parameter (callers pass `Roles::default()`); move it to a
   `pub(super)` helper the new module can use.
-- [ ] Add `#[ignore] fn render_the_tools_panel_for_review()`: inert unless `ALPHEUS_RENDER_DIR` is
+- [x] Add `#[ignore] fn render_the_tools_panel_for_review()`: inert unless `ALPHEUS_RENDER_DIR` is
   set (as `painter/doc_renders.rs`); writes `superx-<theme>-<view>.png` at scale 2 for Ink dark and
   the default theme, views `home` (`panel_box(PINNED)`), `search` and `category` (the fixtures the
   snapshot tests already build). Reuse `doc_renders`' `write_png` (make it `pub(crate)`).
-- [ ] Run it once into a `mktemp -d` and keep that folder as the **before** set; its path goes in
+- [x] Run it once into a `mktemp -d` and keep that folder as the **before** set; its path goes in
   the lot's report.
-- [ ] Commit `test(launcher): render the Super+X panel for review`.
+- [x] Commit `test(launcher): render the Super+X panel for review`.
 
 ### Task 2: nudged rows, nudged shapes, an overlay
 
@@ -104,16 +104,16 @@ Create `crates/alpheus-daemon/src/launcher/view/renders.rs` (`#[cfg(test)] mod r
   (each edge with its own nudge), separators (the nudge of the separator's row), and the
   first/last-row bleed of `paint_boxed`. Graphs keep row 0 nudges.
 
-- [ ] Tests first: `a_row_nudged_half_a_row_draws_its_ink_half_a_row_lower` (a `Boxed` with one
+- [x] Tests first: `a_row_nudged_half_a_row_draws_its_ink_half_a_row_lower` (a `Boxed` with one
   `x` cell, nudge +4: its ink's top moves by `rh / 2` at scale 1 and 2);
   `a_shape_nudge_moves_each_edge` (`Band` with `(−4, 0)`: its top rises `rh/2`, bottom stays);
   `a_separator_follows_its_row_s_nudge`; `an_overlay_row_paints_over_blank_cells_only` (main row's
   text kept where the overlay row is blank); `zero_nudges_paint_the_same_pixels` (a busy `Boxed`
   painted with nudges set to 0 explicitly equals the same one built without touching them).
-- [ ] Run: `nix develop -c cargo test -q -p alpheus-daemon nudge 2>&1 | tail` → red.
-- [ ] Implement; mutate (`row_y` ignoring the nudge) and see the first two go red.
-- [ ] Full daemon suite green (`cargo test -q -p alpheus-daemon | tail`), clippy clean.
-- [ ] Commit `feat(painter): rows and shapes nudged by eighths of a row, an overlay of rows`.
+- [x] Run: `nix develop -c cargo test -q -p alpheus-daemon nudge 2>&1 | tail` → red.
+- [x] Implement; mutate (`row_y` ignoring the nudge) and see the first two go red.
+- [x] Full daemon suite green (`cargo test -q -p alpheus-daemon | tail`), clippy clean.
+- [x] Commit `feat(painter): rows and shapes nudged by eighths of a row, an overlay of rows`.
 
 ### Task 3: hit tests at an eighth of a row
 
@@ -127,12 +127,21 @@ the `hit` functions it dispatches to; Test: `launcher/surface/tests.rs`.
 - `view::hit(l, b, column, row, eighth: u8) -> Option<Click>`; `panel::hit`/`hit_sheet` and
   `panel::launcher_hit` take `eighth` too; `binds::hit` and the list's path ignore it.
 
-- [ ] Test first: `a_press_reports_the_eighth_of_its_row` (row top → 0, middle → 4, last pixel
+- [x] Test first: `a_press_reports_the_eighth_of_its_row` (row top → 0, middle → 4, last pixel
   row → 7, at scale 1 and 2); existing hit tests updated to the new tuple and still green.
-- [ ] Implement; mutate (eighth always 0), red, restore.
-- [ ] Commit `feat(launcher): a press knows the eighth of the row it lands on`.
+- [x] Implement; mutate (eighth always 0), red, restore.
+- [x] Commit `feat(launcher): a press knows the eighth of the row it lands on`.
 
-- [ ] Lot 1 reviewed, fixes in, lot ticked and committed.
+- [x] Lot 1 reviewed, fixes in, lot ticked and committed.
+
+  Progress note (Lot 1, 2026-12-07): before renders in `/tmp/tmp.MkcCwToGdm/` (scale 2, Ink and
+  default, home/search/category; regenerate from `4a204f69` (render test, nothing else changed) if the folder
+  is gone). Changes from the plan after review: `EIGHTHS` and the eighth under the pointer live in
+  `alpheus-paint/src/overlay.rs` (`cell_and_eighth_under_fitted`, `list::EIGHTHS` re-exports it);
+  the eighth is the largest `k` with `row_y(k) ≤ d`, i.e. `((8*(d+1)).div_ceil(rh) - 1).min(7)`,
+  so a click agrees with the painter's `div_euclid` rounding; `row_y` and shape painting moved to
+  `painter/shapes.rs` (size ceilings); `Grid::without_edges` keeps the nudge; the bottom bleed ends
+  at the unnudged frame edge. `hit_sheet`'s `_eighth` is unused until Task 6.
 
 ---
 
