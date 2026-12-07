@@ -1,9 +1,10 @@
 //! The Home tab's items: two sliders, three or four switches and the energy profile.
 //!
 //! This tab has no state and no code of its own beyond its list of items. What the items do is
-//! shared code in `mod.rs`: `App::adjust` moves the two sliders, `App::toggle` changes the four
-//! switches, and `Command::SetProfile` changes the energy profile. Their data (`App::data`) is
-//! read by the worker, and the tab's row in `tab.rs` says which domains and how often.
+//! shared code in `mod.rs`: `App::adjust` moves the two sliders, `App::toggle` changes the three
+//! or four switches, and `Command::SetProfile` changes the energy profile. Their data
+//! (`App::data`) is read by the worker, and the tab's row in `tab.rs` says which domains and how
+//! often.
 //!
 //! Never:
 //! - run a tool: the worker runs `wpctl`, `brightnessctl`, `nmcli` and the others;
