@@ -195,6 +195,7 @@ See [the resources popup](features/resources.md).
 | `peripherals` | `"always"`, `"low"` or `"never"` | `"always"` | | Peripherals that report a real percentage. |
 | `coarse` | `"always"`, `"low"` or `"never"` | `"low"` | | Peripherals that report only a coarse level (`"low"`: shown only when low, critical or action). |
 | `warn` | list of integers (percent) | `[20, 10, 5]` | each 1 to 99; sorted descending and de-duplicated | A notification when the discharging laptop battery crosses one; the lowest is critical; `[]` turns it off. Needs `battery` and `notifications` in `modules`; read at start. |
+| `charge_limit` | bool | unset | | UPower's charge limit. Unset: alpheus never changes it. `true`: turned on at start and on every reconnection to UPower (the quick panel then offers a one-shot full charge); `false`: turned off. Needs `battery` in `modules`; read at start. |
 
 ### `[tray]`
 

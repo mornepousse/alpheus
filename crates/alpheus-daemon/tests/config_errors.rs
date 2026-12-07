@@ -39,7 +39,7 @@ const WORDS: &[(&str, &str)] = &[
     ),
     ("[resources]\ninterval = \"fast\"", "invalid type: string \"fast\", expected u64"),
     ("[resources]\ngraph = 70000", "invalid value: integer `70000`, expected u16"),
-    ("[battery]\nbogus = 1", "unknown field `bogus`, expected one of `peripherals`, `coarse`, `warn`"),
+    ("[battery]\nbogus = 1", "unknown field `bogus`, expected one of `peripherals`, `coarse`, `warn`, `charge_limit`"),
     ("[battery]\nperipherals = 3", "wanted string or table"),
     ("[tray]\nbogus = 1", "unknown field `bogus`, expected one of `passive`, `tooltips`, `icons`"),
     ("[tray]\ntooltips = \"yes\"", "invalid type: string \"yes\", expected a boolean"),
