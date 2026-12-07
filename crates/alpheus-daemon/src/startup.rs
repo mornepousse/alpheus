@@ -814,8 +814,7 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
     // The mode file for the TUI: $XDG_RUNTIME_DIR/alpheus/mode, nothing when unset.
     state.theme.mode_runtime = alpheus_common::theme::mode_file::runtime_from(|k| std::env::var_os(k));
     // mode = "auto": the portal on the tray's connection, or on the bar's link (shared with the media
-    // module) when the tray is off. Never a second connection, never a
-    // retry.
+    // module) when the tray is off. Never a second connection, never a retry.
     state.follow_portal_if_auto();
     // Written now, once the mode is known: dark until the portal answers (then rewritten).
     state.publish_mode();
@@ -843,8 +842,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
     }
     if !want.dbus.is_empty() {
         let tx = tx.clone();
-        // The quick panel's Wi-Fi: the loop asks the D-Bus thread through this
-        // tap, two fds at rest, no thread, no timer. Only with the panel and the network domain.
+        // The quick panel's Wi-Fi: the loop asks the D-Bus thread through this tap, two fds at rest, no thread, no timer (the panel and the network domain only).
         if state.quick_enabled() && want.dbus.contains(&Domain::Network) {
             match sources::dbus::wifi::WifiTap::new() {
                 Ok(t) => state.quick.wifi_tap = Some(Arc::new(t)),
@@ -880,6 +878,8 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
             state.quick.vpn_tap.clone(),
             state.units_tap.clone(),
             sources::dbus::units::UnitsOptions { subscribe: state.bar.config.failed.subscribe, ..Default::default() },
+            state.bar.config.battery.charge_limit,
+            sources::dbus::charge::tap_for(state.bar.config.battery.charge_limit, state.quick_enabled()),
             move |s| sources::dbus::messages(s).into_iter().all(|m| tx.send(Mail::Bar(m)).is_ok()),
             move || tx_read.send(Mail::Bar(Msg::UnitsRead)).is_ok(),
         );

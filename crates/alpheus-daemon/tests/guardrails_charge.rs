@@ -104,12 +104,32 @@ fn the_charge_limit_starts_no_thread_timer_or_command() {
 /// A charge limit log line is a fixed word: no placeholder, so no path, battery or error text.
 #[test]
 fn the_charge_limit_logs_fixed_words() {
+    let mut lines = 0;
     for name in ["sources/dbus/charge.rs", "sources/dbus/charge_act.rs", "sources/dbus/session.rs", "quick/battery.rs"] {
         let Some((_, t)) = source_files().into_iter().find(|(p, _)| p == name) else { continue };
         let prod = production_code_without_comments(&t);
         // session.rs has other domains' lines: only the charge limit's are pinned.
         for line in prod.lines().filter(|l| l.contains("log(") && (name != "sources/dbus/session.rs" || l.contains("charge limit"))) {
+            lines += 1;
             assert!(!line.contains('{'), "{name}: a charge limit log line is a fixed word: {line}");
         }
     }
+    assert!(lines >= 2, "the log lines were not found: the check is hollow");
+}
+
+/// Without the key nothing is made or polled: the acting connection exists, and is registered with
+/// the bus's poll, only in the branch the key opens (`start`).
+#[test]
+fn the_acting_connection_is_made_and_polled_only_with_the_key() {
+    let prod = production_code_without_comments(&file("sources/dbus/mod.rs"));
+    let start = &prod[prod.find("pub fn start(").expect("start")..];
+    let made = start.find("DbusChargeAct::new()").expect("the acting connection is made in start");
+    let key = start.find("charge_limit.filter(").expect("gated by the key");
+    assert!(key < made && start[key..made].find(';').is_none(), "made only from the key's Option");
+    assert_eq!(start.matches("DbusChargeAct::new()").count(), 1);
+    assert_eq!(start.matches("waking_later(").count(), 1);
+    let (branch, later) =
+        (start.find("let Some((key, act)) = &act else").expect("the key's branch"), start.find("waking_later(").expect("registered"));
+    assert!(branch < later, "registered after the branch that returns without the key");
+    assert_eq!(start.matches("Keeper::new(").count(), 1);
 }

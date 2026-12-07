@@ -607,6 +607,15 @@ impl DbusRsBus {
         self
     }
 
+    /// Also polls `tap`'s fd, which it may not have yet (the charge limit's acting connection has
+    /// one only while a call is in flight): the bus's watch is always on, and `next_signal`
+    /// asks the fd at each wait.
+    pub fn waking_later(mut self, tap: Arc<impl Wake + 'static>) -> DbusRsBus {
+        self.channel.set_watch_enabled(true);
+        self.wakes.push(tap);
+        self
+    }
+
     /// Connecting and `Hello` are blocking (libdbus's own deadlines); then
     /// the match rules, each with `TIMEOUT`.
     fn subscribe(channel: Channel, domains: &[Domain]) -> io::Result<DbusRsBus> {
@@ -738,7 +747,8 @@ impl Bus for DbusRsBus {
             let events = libc::POLLIN | if w.write { libc::POLLOUT } else { 0 };
             self.fds.clear();
             self.fds.push(libc::pollfd { fd: w.fd, events, revents: 0 });
-            self.fds.extend(self.wakes.iter().filter_map(|t| t.wake_fd()).map(|fd| libc::pollfd { fd, events: libc::POLLIN, revents: 0 }));
+            // A tap without an fd (yet) keeps its slot with fd -1, which `poll` ignores.
+            self.fds.extend(self.wakes.iter().map(|t| libc::pollfd { fd: t.wake_fd().unwrap_or(-1), events: libc::POLLIN, revents: 0 }));
             crate::sys::poll(&mut self.fds, -1)?;
             if self.channel.read_write(Some(Duration::ZERO)).is_err() || !self.channel.is_connected() {
                 return Err(closed());

@@ -14,15 +14,17 @@
 //! docs/ARCHITECTURE.md ("Tests").
 
 use super::bt::BtTap;
+use super::charge_act::ChargeAct;
 use super::props::{Objects, Prop, Props, busctl};
-use super::tap::UnitsTap;
+use super::tap::{ChargeTap, UnitsTap};
+use super::upower::Limitable;
 use super::vpn::VpnTap;
 use super::wifi::{self, WifiTap};
 use super::{BLUEZ, Bus, NM, POWER_PROFILES, SYSTEMD1, Signal, UPOWER, power, service_gone, under, units};
 use crate::system::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState, Saved, SavedWifi};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 const NM_ROOT: &str = include_str!("../../../tests/fixtures/dbus-nm-root.json");
@@ -66,6 +68,11 @@ pub fn workstation_battery() -> PowerState {
         limit: Some(ChargeLimit { limited: false, start: Some(75), end: Some(80), health: Some(82), cycles: Some(243), one_shot: false }),
         on_mains: Some(true),
     }
+}
+
+/// What the recorded workstation's UPower leaves for the keeper: its owner, and BAT0 with the limit off.
+pub fn workstation_charge() -> Limitable {
+    Limitable { owner: UPOWER_OWNER.into(), batteries: vec![("/org/freedesktop/UPower/devices/battery_BAT0".into(), false)] }
 }
 
 /// A step of a scripted session: the signal, and what changes on the bus
@@ -124,6 +131,8 @@ pub struct FakeBus {
     pub vpn_tap: Arc<VpnTap>,
     /// The failed-units count's, the same way.
     pub units_tap: Arc<UnitsTap>,
+    /// The charge limit's, the same way (a step asks through it).
+    pub charge_tap: Arc<ChargeTap>,
     /// systemd's `NFailedUnits`, answered while it runs (`with_systemd`).
     pub n_failed: u32,
     /// `Subscribe` is refused (an error reply), as a manager that does not take it would.
@@ -163,6 +172,7 @@ impl FakeBus {
             bt_tap: Arc::default(),
             vpn_tap: Arc::default(),
             units_tap: Arc::default(),
+            charge_tap: Arc::default(),
             n_failed: 0,
             refuse_subscribe: false,
             subscribe_error: None,
@@ -484,5 +494,76 @@ impl Bus for FakeBus {
         };
         change(self);
         Ok(s)
+    }
+}
+
+/// What `FakeChargeAct` records and answers.
+#[derive(Default)]
+struct Acted {
+    /// (owner, paths, enable) of every `send`.
+    sent: Vec<(String, Vec<String>, bool)>,
+    /// The outcomes `answer` gives, in order, to calls in flight (true: every battery answered).
+    answers: VecDeque<bool>,
+    waiting: bool,
+    closes: usize,
+    /// `send` fails (no connection could be made).
+    refuse_send: bool,
+}
+
+/// The acting connection in memory: records the calls, answers from a queue. Never a bus.
+#[derive(Clone, Default)]
+pub struct FakeChargeAct(Arc<Mutex<Acted>>);
+
+impl FakeChargeAct {
+    fn state(&self) -> std::sync::MutexGuard<'_, Acted> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn with_answers(answers: &[bool]) -> FakeChargeAct {
+        let act = FakeChargeAct::default();
+        act.state().answers = answers.iter().copied().collect();
+        act
+    }
+
+    pub fn refusing_to_send() -> FakeChargeAct {
+        let act = FakeChargeAct::default();
+        act.state().refuse_send = true;
+        act
+    }
+
+    pub fn sent(&self) -> Vec<(String, Vec<String>, bool)> {
+        self.state().sent.clone()
+    }
+
+    pub fn closes(&self) -> usize {
+        self.state().closes
+    }
+}
+
+impl ChargeAct for FakeChargeAct {
+    fn send(&mut self, owner: &str, paths: &[String], enable: bool) -> io::Result<()> {
+        let mut s = self.state();
+        s.sent.push((owner.to_string(), paths.to_vec(), enable));
+        if s.refuse_send {
+            return Err(io::Error::other("no connection"));
+        }
+        s.waiting = true;
+        Ok(())
+    }
+
+    fn answer(&mut self) -> Option<io::Result<()>> {
+        let mut s = self.state();
+        if !s.waiting {
+            return None;
+        }
+        let ok = s.answers.pop_front()?;
+        s.waiting = false;
+        Some(if ok { Ok(()) } else { Err(io::Error::other("refused")) })
+    }
+
+    fn close(&mut self) {
+        let mut s = self.state();
+        s.waiting = false;
+        s.closes += 1;
     }
 }

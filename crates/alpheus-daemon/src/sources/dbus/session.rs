@@ -8,6 +8,7 @@
 //!
 //! See: docs/ARCHITECTURE.md ("Sources: what feeds the loop", "Threads"), docs/features/bar.md.
 
+use super::charge::Charging;
 use super::*;
 use crate::system::PanelScope;
 use tap::UnitsTap;
@@ -24,7 +25,10 @@ pub(super) fn read(bus: &mut dyn Bus, d: Domain, s: &mut SystemState, log_state:
     let r = match d {
         Domain::Network => network::read(bus).map(|v| s.network = Some(v)),
         Domain::Bluetooth => bluez::read(bus).map(|v| s.bluetooth = Some(v)),
-        Domain::Battery => upower::read(bus).map(|v| s.battery = Some(v)),
+        Domain::Battery => upower::read_limitable(bus).map(|(v, l)| {
+            s.battery = Some(v);
+            s.charge = l;
+        }),
         Domain::Power => power::read(bus).map(|v| s.power = Some(v)),
         Domain::Units => units::read(bus).map(|v| s.units = v),
     };
@@ -35,7 +39,10 @@ pub(super) fn read(bus: &mut dyn Bus, d: Domain, s: &mut SystemState, log_state:
     match d {
         Domain::Network => s.network = None,
         Domain::Bluetooth => s.bluetooth = None,
-        Domain::Battery => s.battery = None,
+        Domain::Battery => {
+            s.battery = None;
+            s.charge = None;
+        }
         Domain::Power => s.power = None,
         Domain::Units => s.units = None,
     }
@@ -202,7 +209,9 @@ fn spoke(now: (PanelScope, u64), seen: &mut (PanelScope, u64)) -> bool {
 /// again on each of its pokes and with every network re-read; Closed reads nothing. `units`: the
 /// loop's word "read the failed-units count now"; `opts`: whether to `Subscribe` to systemd and
 /// how long another domain's wake-up waits before it reads the count too; `units_read`: told
-/// after each successful read of the count (never part of the published state).
+/// after each successful read of the count (never part of the published state). `charge`: the charge
+/// limit's keeper, only with `[battery] charge_limit` set (None: nothing of it runs); its `turn` runs
+/// after a battery read, on every poke and on a resume, before the publication.
 #[allow(clippy::too_many_arguments)]
 pub fn session(
     bus: &mut dyn Bus,
@@ -215,6 +224,7 @@ pub fn session(
     opts: UnitsOptions,
     publish: &mut dyn FnMut(SystemState) -> bool,
     units_read: &mut dyn FnMut() -> bool,
+    mut charge: Option<&mut Charging<'_>>,
 ) -> io::Result<()> {
     let mut s = SystemState::default();
     let mut link = UnitsLink::new(opts);
@@ -272,6 +282,12 @@ pub fn session(
     // The one activation (module doc): after the publish, so its wait never delays the others.
     if domains.contains(&Domain::Battery) {
         upower::activate_if_absent(bus, &mut |m| log(m));
+        // The start rule: after the first publish, so the call never delays the bar's first state.
+        let c = charged(&mut charge, bus, &mut s, log_state);
+        if !publish_if_changed(&mut last, &s, publish) {
+            return Ok(());
+        }
+        c?;
     }
     // A second, equally cheap call once the first signal's own read off the
     // socket (inside `next_signal`) has had its chance to grow a buffer of
@@ -307,6 +323,8 @@ pub fn session(
             // The loop's `failed-refresh`: the count again, now.
             let poked = domains.contains(&Domain::Units) && units.poked_since(&mut units_seen);
             let mut u = poked.then(|| units_soft(read(bus, Domain::Units, &mut s, log_state), &mut link, bus.now()));
+            // An answer from the acting connection, or the panel's ask, comes as a poke.
+            let c = charged(&mut charge, bus, &mut s, log_state);
             if !publish_if_changed(&mut last, &s, publish) {
                 return Ok(());
             }
@@ -325,6 +343,7 @@ pub fn session(
             if reader.scope() == WifiScope::Closed && bt_reader.scope() == BtScope::Closed && vpn_reader.scope() == VpnScope::Closed {
                 release_memory();
             }
+            c?;
             r?;
             b?;
             v?;
@@ -348,6 +367,10 @@ pub fn session(
                 failed = Some(e);
             }
             if let Err(e) = vpn_into(vpn_reader.reread(bus), &mut s) {
+                failed = Some(e);
+            }
+            // Unplugged while asleep: the limit comes back now.
+            if let Err(e) = charged(&mut charge, bus, &mut s, log_state) {
                 failed = Some(e);
             }
             if !publish_if_changed(&mut last, &s, publish) {
@@ -404,6 +427,8 @@ pub fn session(
         let mut units_read_ok = false;
         let r = read(bus, d, &mut s, log_state);
         let r = if d == Domain::Units { units_soft(r, &mut link, bus.now()).map(|ok| units_read_ok = ok) } else { r };
+        // An unplug is a battery re-read: the keeper sees it before the publication.
+        let c = if d == Domain::Battery { charged(&mut charge, bus, &mut s, log_state) } else { Ok(()) };
         // The count rides another domain's wake-up when it was last read `opts.piggyback` ago or
         // more: no timer, no wake-up of its own. Not when subscribed: systemd then pushes it.
         let piggyback = d != Domain::Units && domains.contains(&Domain::Units) && !link.subscribed() && link.due(bus.now());
@@ -429,11 +454,20 @@ pub fn session(
         w?;
         v?;
         b?;
+        c?;
         r?;
         p.transpose()?;
         if let Some(e) = units_err {
             return Err(e);
         }
+    }
+}
+
+/// The charge limit's `turn`, when there is a keeper.
+fn charged(charge: &mut Option<&mut Charging<'_>>, bus: &mut dyn Bus, s: &mut SystemState, log_state: &mut DomainLog) -> io::Result<()> {
+    match charge {
+        Some(c) => c.turn(bus, s, log_state),
+        None => Ok(()),
     }
 }
 
@@ -444,7 +478,13 @@ pub fn messages(s: Option<SystemState>) -> [Msg; 8] {
         Some(s) => [
             Msg::Network(s.network),
             Msg::Bluetooth(s.bluetooth),
-            Msg::Battery(s.battery),
+            // The keeper's one-shot flag rides with the battery: the read never sets it.
+            Msg::Battery(s.battery.map(|mut b| {
+                if let Some(l) = b.limit.as_mut() {
+                    l.one_shot = s.charge_one_shot;
+                }
+                b
+            })),
             Msg::Profile(s.power),
             Msg::Wifi { open: Some(s.wifi_open), state: s.wifi },
             Msg::Bt { open: Some(s.bt_open), state: s.bt },

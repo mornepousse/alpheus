@@ -1,0 +1,267 @@
+//! The keeper inside a session, over the in-memory bus and acting connection (`fake.rs`).
+
+use super::*;
+use crate::sources::dbus::fake::{FakeBus, FakeChargeAct, Step, UPOWER_OWNER, signal, with_names};
+use crate::sources::dbus::props::Prop;
+use crate::sources::dbus::units::UnitsOptions;
+use crate::sources::dbus::{LOGIN1_MANAGER, PROPERTIES, Signal, UPOWER, UnitsTap, messages, session};
+use crate::state::Msg;
+use std::cell::RefCell;
+
+const DEVICE: &str = "org.freedesktop.UPower.Device";
+const BAT0: &str = "/org/freedesktop/UPower/devices/battery_BAT0";
+const BAT1: &str = "/org/freedesktop/UPower/devices/battery_BAT1";
+const AC: &str = "/org/freedesktop/UPower/devices/line_power_AC";
+const NEW_OWNER: &str = ":1.99";
+
+thread_local! {
+    static LOGGED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+fn capture(m: &str) {
+    LOGGED.with(|l| l.borrow_mut().push(m.to_string()));
+}
+
+fn logged() -> Vec<String> {
+    LOGGED.with(|l| l.borrow().clone())
+}
+
+fn display_changed() -> Signal {
+    with_names(signal("/org/freedesktop/UPower/devices/DisplayDevice", PROPERTIES, "PropertiesChanged", None), &["Percentage"])
+}
+
+fn limit_is_on(b: &mut FakeBus) {
+    b.props_mut(BAT0, DEVICE).0.insert("ChargeThresholdEnabled".into(), Prop::Bool(true));
+}
+
+fn limit_is_off(b: &mut FakeBus) {
+    b.props_mut(BAT0, DEVICE).0.insert("ChargeThresholdEnabled".into(), Prop::Bool(false));
+}
+
+fn both_limits_on(b: &mut FakeBus) {
+    for p in [BAT0, BAT1] {
+        b.props_mut(p, DEVICE).0.insert("ChargeThresholdEnabled".into(), Prop::Bool(true));
+    }
+}
+
+fn unplugged(b: &mut FakeBus) {
+    b.props_mut(AC, DEVICE).0.insert("Online".into(), Prop::Bool(false));
+}
+
+fn new_owner(b: &mut FakeBus) {
+    b.owners.insert(UPOWER, NEW_OWNER);
+}
+
+fn nothing(_: &mut FakeBus) {}
+
+fn ask_full(b: &mut FakeBus) {
+    b.charge_tap.ask(true);
+}
+
+fn ask_keep(b: &mut FakeBus) {
+    b.charge_tap.ask(false);
+}
+
+/// A session over the battery domain with the keeper for `key`; the scripted `steps` after the
+/// start. The publications, and the session's end.
+fn run_charging(bus: &mut FakeBus, key: Option<bool>, act: &FakeChargeAct, steps: &[Step]) -> Vec<SystemState> {
+    LOGGED.with(|l| l.borrow_mut().clear());
+    bus.script.extend(steps.iter().cloned());
+    let mut handle = act.clone();
+    let tap = bus.charge_tap.clone();
+    let mut charging = Charging { keeper: Keeper::new(key), act: &mut handle, tap: &tap, seen: tap.asks(), log: capture };
+    let mut seen = Vec::new();
+    let (wifi, bt, vpn) = (bus.tap.clone(), bus.bt_tap.clone(), bus.vpn_tap.clone());
+    let r = session(
+        bus,
+        &[Domain::Battery],
+        &mut DomainLog::default(),
+        &wifi,
+        &bt,
+        &vpn,
+        &UnitsTap::default(),
+        UnitsOptions::default(),
+        &mut |s| {
+            seen.push(s);
+            true
+        },
+        &mut || true,
+        Some(&mut charging),
+    );
+    assert_eq!(r.expect_err("the script's end").kind(), io::ErrorKind::UnexpectedEof, "the end of the script, not an outage");
+    seen
+}
+
+fn limited(s: &SystemState) -> Option<bool> {
+    s.battery.as_ref().and_then(|b| b.limit).map(|l| l.limited)
+}
+
+fn one_shot(s: &SystemState) -> bool {
+    messages(Some(s.clone()))
+        .into_iter()
+        .find_map(|m| match m {
+            Msg::Battery(b) => b,
+            _ => None,
+        })
+        .and_then(|b| b.limit)
+        .is_some_and(|l| l.one_shot)
+}
+
+fn sent(act: &FakeChargeAct) -> Vec<(String, Vec<String>, bool)> {
+    act.sent()
+}
+
+fn battery_gets(bus: &FakeBus) -> usize {
+    bus.calls.iter().filter(|c| c.contains(BAT0)).count()
+}
+
+fn bat0() -> Vec<String> {
+    vec![BAT0.to_string()]
+}
+
+#[test]
+fn unset_sends_nothing_on_any_path() {
+    let mut bus = FakeBus::workstation();
+    let act = FakeChargeAct::default();
+    let steps: &[Step] = &[
+        (Signal::poke(), ask_full),
+        (Signal::poke(), ask_keep),
+        (display_changed(), unplugged),
+        (signal("/org/freedesktop/DBus", "org.freedesktop.DBus", "NameOwnerChanged", Some(UPOWER)), new_owner),
+        (Signal::poke(), nothing),
+        (signal("/org/freedesktop/login1", LOGIN1_MANAGER, "PrepareForSleep", Some("false")), nothing),
+    ];
+    let seen = run_charging(&mut bus, None, &act, steps);
+    assert!(sent(&act).is_empty());
+    assert!(!seen.iter().any(one_shot));
+    assert!(logged().is_empty());
+}
+
+#[test]
+fn true_at_start_sends_true_once_then_rereads() {
+    let mut bus = FakeBus::workstation();
+    let act = FakeChargeAct::with_answers(&[true]);
+    let steps: &[Step] = &[(Signal::poke(), limit_is_on), (Signal::poke(), nothing)];
+    let seen = run_charging(&mut bus, Some(true), &act, steps);
+    assert_eq!(sent(&act), [(UPOWER_OWNER.to_string(), bat0(), true)], "one send, to the unique name");
+    assert_eq!(limited(&seen[0]), Some(false), "the first state is UPower's as it was");
+    assert_eq!(limited(seen.last().expect("a publication")), Some(true), "the row follows the re-read");
+    assert_eq!(battery_gets(&bus), 2, "the first read, and one more after the answer; the next poke reads nothing");
+}
+
+#[test]
+fn the_start_rule_runs_right_after_the_first_publish() {
+    let mut bus = FakeBus::workstation();
+    let act = FakeChargeAct::default();
+    let seen = run_charging(&mut bus, Some(true), &act, &[]);
+    assert_eq!(sent(&act), [(UPOWER_OWNER.to_string(), bat0(), true)], "no signal needed");
+    assert_eq!(seen.len(), 1, "the bar's first state is not delayed or doubled");
+}
+
+#[test]
+fn true_with_the_limit_already_on_sends_nothing() {
+    let mut bus = FakeBus::workstation();
+    limit_is_on(&mut bus);
+    let act = FakeChargeAct::default();
+    run_charging(&mut bus, Some(true), &act, &[(Signal::poke(), nothing), (display_changed(), nothing)]);
+    assert!(sent(&act).is_empty());
+}
+
+#[test]
+fn the_button_then_unplug_end_to_end() {
+    let mut bus = FakeBus::workstation();
+    limit_is_on(&mut bus);
+    let act = FakeChargeAct::with_answers(&[true, true]);
+    let steps: &[Step] = &[
+        (Signal::poke(), |b| {
+            ask_full(b);
+            limit_is_off(b);
+        }),
+        (Signal::poke(), nothing),
+        (display_changed(), unplugged),
+        (Signal::poke(), limit_is_on),
+        (display_changed(), nothing),
+    ];
+    let seen = run_charging(&mut bus, Some(true), &act, steps);
+    assert_eq!(sent(&act).iter().map(|s| s.2).collect::<Vec<_>>(), [false, true], "the button, then one unplug; the second sends nothing");
+    assert!(seen.iter().any(one_shot), "the flag was published while on");
+    assert!(!one_shot(seen.last().expect("a publication")), "and gone after the unplug");
+    assert!(!one_shot(&seen[0]), "off before the button");
+}
+
+#[test]
+fn an_unplug_is_seen_at_the_reading_itself() {
+    let mut bus = FakeBus::workstation();
+    limit_is_on(&mut bus);
+    let act = FakeChargeAct::with_answers(&[true]);
+    // The script ends on the unplug's own re-read: no later poke to catch it.
+    let steps: &[Step] = &[
+        (Signal::poke(), |b| {
+            ask_full(b);
+            limit_is_off(b);
+        }),
+        (Signal::poke(), nothing),
+        (display_changed(), unplugged),
+    ];
+    run_charging(&mut bus, Some(true), &act, steps);
+    assert_eq!(sent(&act).iter().map(|s| s.2).collect::<Vec<_>>(), [false, true]);
+}
+
+#[test]
+fn two_limitable_batteries_both_get_each_call() {
+    let mut bus = FakeBus::workstation();
+    bus.with_second_battery();
+    let act = FakeChargeAct::with_answers(&[true]);
+    run_charging(&mut bus, Some(true), &act, &[(Signal::poke(), both_limits_on)]);
+    assert_eq!(sent(&act), [(UPOWER_OWNER.to_string(), vec![BAT0.to_string(), BAT1.to_string()], true)]);
+}
+
+#[test]
+fn a_refused_call_logs_a_fixed_word_and_shows_the_real_state() {
+    let mut bus = FakeBus::workstation();
+    let act = FakeChargeAct::with_answers(&[false]);
+    let seen = run_charging(&mut bus, Some(true), &act, &[(Signal::poke(), nothing), (Signal::poke(), nothing)]);
+    assert_eq!(logged(), ["battery: charge limit refused"]);
+    assert_eq!(sent(&act).len(), 1, "never retried");
+    assert_eq!(limited(seen.last().expect("a publication")), Some(false), "UPower's real state");
+}
+
+#[test]
+fn a_call_that_cannot_be_sent_is_a_refusal_too() {
+    let mut bus = FakeBus::workstation();
+    let act = FakeChargeAct::refusing_to_send();
+    run_charging(&mut bus, Some(true), &act, &[(Signal::poke(), nothing), (display_changed(), nothing)]);
+    assert_eq!(logged(), ["battery: charge limit refused"]);
+    assert_eq!(sent(&act).len(), 1, "not retried at the next reading");
+}
+
+#[test]
+fn an_unplug_while_asleep_restores_on_resume() {
+    let mut bus = FakeBus::workstation();
+    limit_is_on(&mut bus);
+    let act = FakeChargeAct::with_answers(&[true, true]);
+    let steps: &[Step] = &[
+        (Signal::poke(), |b| {
+            ask_full(b);
+            limit_is_off(b);
+        }),
+        (Signal::poke(), nothing),
+        (signal("/org/freedesktop/login1", LOGIN1_MANAGER, "PrepareForSleep", Some("false")), unplugged),
+    ];
+    run_charging(&mut bus, Some(true), &act, steps);
+    assert_eq!(sent(&act).iter().map(|s| s.2).collect::<Vec<_>>(), [false, true]);
+}
+
+#[test]
+fn a_new_upower_owner_reasserts() {
+    let mut bus = FakeBus::workstation();
+    limit_is_on(&mut bus);
+    let act = FakeChargeAct::default();
+    let steps: &[Step] = &[(signal("/org/freedesktop/DBus", "org.freedesktop.DBus", "NameOwnerChanged", Some(UPOWER)), |b| {
+        new_owner(b);
+        limit_is_off(b);
+    })];
+    run_charging(&mut bus, Some(true), &act, steps);
+    assert_eq!(sent(&act), [(NEW_OWNER.to_string(), bat0(), true)], "a new owner: the start rule again, to the new name");
+    assert_eq!(act.closes(), 2, "the owner learnt at the start, then the old owner's call dropped for the new one");
+}

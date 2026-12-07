@@ -606,6 +606,7 @@ fn units_session(b: &PrivateBus, domains: Vec<Domain>, opts: UnitsOptions) -> (m
             opts,
             &mut |s| tx.send(s.units).is_ok(),
             &mut || true,
+            None,
         );
     });
     (rx, tap)
@@ -699,6 +700,7 @@ fn a_failing_systemd_leaves_the_other_domains_flowing() {
             UnitsOptions { subscribe: false, piggyback: Duration::from_secs(1) },
             &mut |s| tx.send(s).is_ok(),
             &mut || true,
+            None,
         );
         let _ = end_tx.send(r.is_ok());
     });

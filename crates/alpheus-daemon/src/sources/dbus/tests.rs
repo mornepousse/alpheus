@@ -1,4 +1,6 @@
-use super::fake::{AP, BLUEZ_OWNER, FakeBus, NM_OWNER, SYSTEMD_OWNER, Step, WIFI_DEVICE, signal, with_names, workstation_battery};
+use super::fake::{
+    AP, BLUEZ_OWNER, FakeBus, NM_OWNER, SYSTEMD_OWNER, Step, WIFI_DEVICE, signal, with_names, workstation_battery, workstation_charge,
+};
 use super::props::Prop;
 use super::wifi::WifiChange;
 use super::*;
@@ -43,7 +45,7 @@ fn plain_session(
     vpn: &VpnTap,
     publish: &mut dyn FnMut(SystemState) -> bool,
 ) -> io::Result<()> {
-    session(bus, domains, log_state, wifi, bt, vpn, &UnitsTap::default(), UnitsOptions::default(), publish, &mut || true)
+    session(bus, domains, log_state, wifi, bt, vpn, &UnitsTap::default(), UnitsOptions::default(), publish, &mut || true, None)
 }
 
 /// A session over `domains`, every publication accepted.
@@ -100,12 +102,8 @@ fn initial_state_then_one_publication_per_relevant_signal() {
             battery: Some(workstation_battery()),
             power: Some(ProfileState::default()),
             units: None,
-            wifi: None,
-            wifi_open: 0,
-            bt: None,
-            bt_open: 0,
-            vpn: None,
-            vpn_open: 0,
+            charge: Some(workstation_charge()),
+            ..SystemState::default()
         }
     );
     assert!(matches!(&seen[1].network, Some(NetState::Online { link: Link::Wifi, .. })), "{:?}", seen[1]);
@@ -690,13 +688,7 @@ fn messages_for_the_bar() {
         bluetooth: None,
         battery: Some(PowerState::default()),
         power: Some(ProfileState::default()),
-        units: None,
-        wifi: None,
-        wifi_open: 0,
-        bt: None,
-        bt_open: 0,
-        vpn: None,
-        vpn_open: 0,
+        ..SystemState::default()
     };
     assert_eq!(
         messages(Some(s)),
@@ -1200,6 +1192,8 @@ fn start_with_no_domains_connects_nothing() {
         None,
         None,
         UnitsOptions::default(),
+        None,
+        None,
         move |_| {
             c.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             true
@@ -1482,6 +1476,7 @@ fn run_units(bus: &mut FakeBus, domains: &[Domain], opts: UnitsOptions) -> (Vec<
             told += 1;
             true
         },
+        None,
     );
     (seen, told, r)
 }

@@ -1730,8 +1730,7 @@ impl Drop for MatchMonitor {
     }
 }
 
-/// `session` with the failed-units count's defaults and nobody to tell (the other private-bus
-/// tests do not read it).
+/// `session` with the failed-units count's defaults, no charge keeper and nobody to tell (the other private-bus tests do not read it).
 pub fn session_plain(
     bus: &mut dyn alpheus_daemon::sources::dbus::Bus,
     domains: &[alpheus_daemon::sources::dbus::Domain],
@@ -1752,6 +1751,7 @@ pub fn session_plain(
         alpheus_daemon::sources::dbus::units::UnitsOptions::default(),
         publish,
         &mut || true,
+        None,
     )
 }
 
