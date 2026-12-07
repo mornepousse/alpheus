@@ -30,7 +30,8 @@ vanish on the background.
    pass (about 26 logical px, larger than every other gap).
 6. **A small gap between consecutive two-line rows** (the render used 16 px at scale 2, about 8
    logical px; builder's call between a quarter and half a row). The box keeps its height: one
-   fewer row shows, not a taller box. One-line rows (levels below, choices) are unchanged.
+   fewer row shows, not a taller box. A section label right under a tool carries the same gap above
+   it (owner's decision, after the first renders). One-line rows (levels below, choices) are unchanged.
    (Render: spacing C.)
 7. **The search field and the tab pills stand out in Ink**: they get the tiles' ring (same alpha,
    same mechanism). The field's ring runs unbroken around the `Super` and `X` capsules at its right

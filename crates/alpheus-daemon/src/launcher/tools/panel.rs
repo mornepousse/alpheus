@@ -93,7 +93,8 @@ const ROW: usize = crate::list::EIGHTHS as usize;
 /// footer's line: the gap field to tabs is half a row, not a whole one.
 pub const HEAD_LIFT: usize = 4;
 
-/// Eighths of a row between a two-line tool and the two-line tool right under it.
+/// Eighths of a row between a two-line tool and the two-line tool, or the section label, right
+/// under it.
 pub const ITEM_GAP: usize = 3;
 
 /// The list pane's capacity in eighths of a row: its `pane_rows` lines, and for the panel the
@@ -154,8 +155,9 @@ pub fn window(rows: &[PanelRow], top: usize, selected: Option<usize>, capacity: 
 }
 
 /// `window` over rows known only as label (`false`) or item (`true`), and the lines each takes: a
-/// two-line item right after a two-line item sits `gap` eighths lower, one-line rows and labels
-/// never do.
+/// two-line item right after a two-line item sits `gap` eighths lower, and so does a label right
+/// after one; one-line rows never do. A label at the window's top has its gap above the first
+/// eighth shown: it shows none.
 pub fn window_of(
     rows: impl Iterator<Item = (bool, usize)>,
     top: usize,
@@ -167,7 +169,7 @@ pub fn window_of(
     let (mut at, mut tool, mut after_tall) = (0, 0, false);
     for (item, height) in rows {
         let tall = item && height == 2;
-        at += if tall && after_tall { gap } else { 0 };
+        at += if (tall || !item) && after_tall { gap } else { 0 };
         lines.push(Slot { at, item, height: height * ROW, tool });
         at += height * ROW;
         tool += usize::from(item);

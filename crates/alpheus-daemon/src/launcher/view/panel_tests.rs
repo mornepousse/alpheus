@@ -156,7 +156,9 @@ fn consecutive_tools_are_a_gap_apart() {
 }
 
 #[test]
-fn a_label_follows_its_tool_without_a_gap() {
+/// A section label right under a tool is a gap below it, like a tool under a tool; the tool under
+/// the label follows it closely.
+fn a_label_after_a_tool_is_a_gap_apart() {
     // The pinned tools, then the first category's label under them.
     let (l, b) = panel_box(PINNED);
     let rows = draw_in(&l, &b);
@@ -168,7 +170,12 @@ fn a_label_follows_its_tool_without_a_gap() {
     for y in labels {
         let (above, below) = (tools.iter().rev().find(|t| t.row < y), tools.iter().find(|t| t.row > y));
         if let Some(above) = above {
-            assert_eq!(top8(&rows, y), top8(&rows, above.row + 1) + EIGHTHS, "label {y} under its tool: {}", snapshot_with_shapes(&rows));
+            assert_eq!(
+                top8(&rows, y),
+                top8(&rows, above.row + 1) + EIGHTHS + ITEM_GAP as i32,
+                "label {y} under its tool: {}",
+                snapshot_with_shapes(&rows)
+            );
             between += 1;
         }
         if let Some(below) = below {

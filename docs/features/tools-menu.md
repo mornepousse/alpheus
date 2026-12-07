@@ -40,8 +40,9 @@ search field, the footer's capsules, the panes), not to letters: they sit as far
 all four sides, as text does in every other box. Half a row sets the search field apart from the tab strip
 under it (the rows from there to the footer's line are drawn half a row higher, which the panes get back:
 22 lines and a half in the 30-row box), and a small gap (3 eighths of a row) separates a two-line tool
-from the two-line tool under it: the box keeps its height and shows a tool or two fewer. A label and
-one-line rows have no gap. The rows move by eighths of a row, not by blank grid rows (the painter's
+from the two-line tool under it, and from the section label under it: the box keeps its height and
+shows a tool or two fewer. A label at the top of the list, a tool under a label and one-line rows
+have no gap. The rows move by eighths of a row, not by blank grid rows (the painter's
 `nudge`), and the detail card's lines keep their own rows, so the list's gaps never move them. A click
 lands on the row drawn under the pointer: one in a gap, or in the half row, hits nothing.
 
