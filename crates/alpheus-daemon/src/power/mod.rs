@@ -443,7 +443,15 @@ impl Power {
             if let Some(d) = char::from_digit(i as u32 + 1, 10).filter(|_| i < DIGITS) {
                 g.write(capsule_at + 1, capsule_at + 2, &d.to_string(), Style::MUTED);
                 // `boxed` drops the ring's top row and left column: the shape is in its coordinates.
-                shapes.push(Shape { row: i, col: capsule_at - 1, width: 3, rows: 1, kind: ShapeKind::Chip(Tint::Pill), glyph: None });
+                shapes.push(Shape {
+                    row: i,
+                    col: capsule_at - 1,
+                    width: 3,
+                    rows: 1,
+                    kind: ShapeKind::Chip(Tint::Pill),
+                    glyph: None,
+                    nudge: (0, 0),
+                });
             }
             out.push(g);
         }

@@ -41,7 +41,7 @@ fn blank(columns: u16, rows: usize) -> Boxed {
 }
 
 fn shape(row: usize, col: u16, width: u16, rows: u16, kind: ShapeKind) -> Shape {
-    Shape { row, col, width, rows, kind, glyph: None }
+    Shape { row, col, width, rows, kind, glyph: None, nudge: (0, 0) }
 }
 
 #[test]

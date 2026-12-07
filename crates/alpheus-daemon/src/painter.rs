@@ -54,7 +54,7 @@ pub use crate::background::{Background, BarGeometry, Rect, opaque_rects};
 #[cfg(test)]
 use crate::config::FontConfig;
 use crate::grid::{CONT, Grid, Group, Hue, Style, Tint};
-use crate::list::{Boxed, Edge, Graph, Shape, ShapeKind};
+use crate::list::{Boxed, EIGHTHS, Edge, Graph, Shape, ShapeKind};
 use crate::placement::{band_inset, band_top, shadow_rows, shadowed};
 use alpheus_common::theme::settings::{BarStyle, Decoration, Shape as StyleShape};
 use alpheus_common::theme::{Rgb, Roles};
@@ -362,6 +362,16 @@ trait Pieces {
     fn boxed_glyphs(&mut self, b: &Boxed, i: usize, row: &Grid, roles: &Roles, base: Rgb, px: &mut [u8], width: u32, height: u32, x0: u32);
 }
 
+/// The physical row of `slot`'s top in a box whose first slot starts at `top`, drawn `nudge`
+/// eighths of a row (`EIGHTHS`) lower (negative: higher). The painter and the hit test share it:
+/// a click lands on the row drawn under it.
+pub(crate) fn row_y(top: u32, slot: usize, nudge: i16, row_height: u32) -> u32 {
+    let shift = (i64::from(nudge) * i64::from(row_height)).div_euclid(i64::from(EIGHTHS));
+    let y =
+        i64::from(top).saturating_add(i64::try_from(slot).unwrap_or(i64::MAX).saturating_mul(i64::from(row_height))).saturating_add(shift);
+    u32::try_from(y.max(0)).unwrap_or(u32::MAX)
+}
+
 /// The physical rows `(top, bottom)` the bar's band takes inside a surface `surface_height` rows
 /// tall at `scale`: all of it, except under the styles that float, which keep the shadow rows
 /// (`placement::shadow_rows`) below, and `halo`, which also keeps its glow's rows above. Every pass draws the band through it.
@@ -503,16 +513,18 @@ impl GridPaint for Fonts {
         fill(px, width, 0, width, height, base);
         self.paint_shapes(b, roles, px, width, height, row_height, &frame, scale);
         let band = width as usize * row_height as usize * 4;
-        for (i, row) in b.rows.iter().enumerate() {
-            let start = (frame.top as usize + i * row_height as usize) * width as usize * 4;
-            let Some(slice) = px.get_mut(start..start + band) else { break };
+        let overlay = b.overlay.iter().map(|(slot, row)| (*slot, row));
+        for (i, row) in b.rows.iter().enumerate().chain(overlay) {
+            let start = row_y(frame.top, i, row.nudge(), row_height) as usize * width as usize * 4;
+            let Some(slice) = px.get_mut(start..start + band) else { continue };
             self.cell_backgrounds(row, roles, base, slice, width, row_height, frame.side, (0, row_height), Clip::None);
             self.boxed_glyphs(b, i, row, roles, base, slice, width, row_height, frame.side);
         }
         // A selection band reaching the frame's top or bottom edge is as far from it as from the
         // sides: the first and last rows' coloured cells bleed into the vertical inset.
-        let rows_end = frame.top + b.rows.len() as u32 * row_height;
-        let up = (frame.side.min(frame.top), frame.top);
+        let rows_end = row_y(frame.top, b.rows.len(), b.rows.last().map_or(0, Grid::nudge), row_height);
+        let first = row_y(frame.top, 0, b.rows.first().map_or(0, Grid::nudge), row_height);
+        let up = (frame.side.min(frame.top), first);
         let down = (rows_end, rows_end + frame.bottom.saturating_sub(frame.side));
         for (grid, (y0, y1)) in [(b.rows.first(), up), (b.rows.last(), down)] {
             for (col, c) in grid.map_or(&[][..], |g| g.cells()).iter().enumerate() {
@@ -525,7 +537,8 @@ impl GridPaint for Fonts {
         let ink = roles.border_over(base); // fg_dim at 40 % over the surface
         let (w, h, s) = (width, height, frame.stroke);
         for &r in &b.separators {
-            let y = frame.top + r as u32 * row_height + row_height.saturating_sub(s) / 2;
+            let nudge = b.rows.get(r).map_or(0, Grid::nudge);
+            let y = row_y(frame.top, r, nudge, row_height) + row_height.saturating_sub(s) / 2;
             rect(px, w, h, (s, w.saturating_sub(s)), (y, y + s), ink);
         }
         if let Some(c) = b.divider {
@@ -653,10 +666,9 @@ impl Pieces for Fonts {
         for sh in &b.shapes {
             let (col, cols) = (usize::from(sh.col), usize::from(shape_columns(sh)));
             let x = (frame.side.saturating_add(self.edge(col)), frame.side.saturating_add(self.edge(col + cols)));
-            let row = u32::try_from(sh.row).unwrap_or(u32::MAX);
             let y = (
-                frame.top.saturating_add(row.saturating_mul(row_height)),
-                frame.top.saturating_add(row.saturating_add(u32::from(sh.rows)).saturating_mul(row_height)),
+                row_y(frame.top, sh.row, sh.nudge.0, row_height),
+                row_y(frame.top, sh.row.saturating_add(usize::from(sh.rows)), sh.nudge.1, row_height),
             );
             let inset = CHIP_INSET * e;
             let fill = shape_fill(roles, roles.popup_bg, sh.kind);
