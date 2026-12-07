@@ -1,6 +1,6 @@
 # Charge limit: keep a laptop that lives on mains below a full battery — design
 
-Date: 2026-12-07. Status: draft, for the owner's review. Source: the "Optimised charging" lead of
+Date: 2026-12-07. Status: validated by the owner on 2026-12-07. Source: the "Optimised charging" lead of
 `docs/superpowers/notes/2026-12-06-feature-leads.md` (branch `docs/feature-leads`), ticked **wanted**.
 Choices the owner did not state are marked **(my call)**.
 
