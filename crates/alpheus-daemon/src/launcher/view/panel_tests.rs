@@ -390,3 +390,66 @@ fn every_drawn_tool_is_hit_where_it_is_painted() {
         }
     }
 }
+
+/// The leftmost pixel of content (neither the surface nor a line) in the pixel rows `ys`.
+fn leftmost_ink(
+    px: &[alpheus_common::theme::Rgb],
+    w: u32,
+    from: u32,
+    ys: std::ops::Range<u32>,
+    skip: &[alpheus_common::theme::Rgb],
+) -> u32 {
+    ys.filter_map(|y| (from..w).find(|&x| !skip.contains(&px[(y * w + x) as usize]))).min().expect("some ink")
+}
+
+/// The list starts where the field starts: the leftmost ink of a section label and of a tile
+/// outside the band (the dot, the ring) is at the field chip's left pixel, in both themes at both
+/// scales.
+#[test]
+fn the_list_starts_where_the_field_starts() {
+    use alpheus_common::theme::presets::preset;
+    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    for roles in [preset("ink").expect("ink").dark, Roles::default()] {
+        let (bg, line) = (roles.popup_bg, roles.border_over(roles.popup_bg));
+        for scale in [1i32, 2] {
+            let (l, b) = panel_box(PINNED);
+            let (px, w, _, frame) = painted(&mut fonts, &l, &b, scale, &roles);
+            let rows = render_checked(&l, &b);
+            let rh = (DEFAULT_HEIGHT as i32 * scale) as u32;
+            let span = |row: usize, n: usize, nudge: i16| -> std::ops::Range<u32> {
+                let top = (row as i32 * EIGHTHS + i32::from(nudge)) * rh as i32 / EIGHTHS;
+                let top = top as u32 + frame.top;
+                top..top + n as u32 * rh
+            };
+            let skip = [bg, line];
+            // The frame's own stroke is `line`; the shadow-free surface is `bg`.
+            let f = field_chip(&rows);
+            let field = leftmost_ink(&px, w, frame.stroke, span(f.row, 1, f.nudge.0), &skip);
+            // An unselected tile's ring (the selected row has the band at the margin).
+            let t = list_tiles(&rows)[1];
+            let tile = leftmost_ink(&px, w, frame.stroke, span(t.row, 2, t.nudge.0), &skip);
+            let label_row = (0..rows.rows.len()).find(|&r| rows.rows[r].text().contains("PINNED")).expect("the pinned label");
+            let label = leftmost_ink(&px, w, frame.stroke, span(label_row, 1, rows.rows[label_row].nudge()), &skip);
+            for (what, x) in [("tile", tile), ("label dot", label)] {
+                assert!(x.abs_diff(field) <= 1, "scale {scale}: the {what} starts at {x} px, the field at {field}");
+            }
+        }
+    }
+}
+
+/// Pinned and recent have a dot like a category, dim, and their words start at the same column.
+#[test]
+fn pinned_and_recent_start_at_the_categories_label_column() {
+    let (l, b) = panel_box(PINNED);
+    let rows = draw_in(&l, &b);
+    let column = |word: &str| {
+        let r = rows.rows.iter().find(|r| r.text().contains(word)).unwrap_or_else(|| panic!("{word}: {}", snapshot(&rows)));
+        let at = r.text().find(word).unwrap();
+        let at = r.text()[..at].chars().count();
+        (at, r.cells()[at - 2].clone())
+    };
+    let (pinned, dot) = column("PINNED");
+    assert_eq!((dot.ch, dot.style.fg), ('●', Tint::FgDim), "the pinned dot");
+    let (category, _) = column("QUICK SETTINGS");
+    assert_eq!(pinned, category, "{}", snapshot(&rows));
+}

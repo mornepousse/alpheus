@@ -101,8 +101,8 @@ fn tab_names<'a>(t: &'a ToolsState, panel: &Panel) -> Vec<Cow<'a, str>> {
 /// A section label's dot and words: dim capitals; a category's after its hue's dot.
 fn label_parts(t: &ToolsState, label: Label) -> (Option<Tint>, Cow<'static, str>) {
     match label {
-        Label::Pinned => (None, Cow::Borrowed("PINNED")),
-        Label::Recent => (None, Cow::Borrowed("RECENT")),
+        Label::Pinned => (Some(Tint::FgDim), Cow::Borrowed("PINNED")),
+        Label::Recent => (Some(Tint::FgDim), Cow::Borrowed("RECENT")),
         Label::Category(k) => {
             let name = t.catalog.categories.get(k).map_or_else(String::new, |c| c.name.to_uppercase());
             (Some(category_hue(t, Some(k)).fg), Cow::Owned(name))
@@ -117,7 +117,7 @@ fn label_parts(t: &ToolsState, label: Label) -> (Option<Tint>, Cow<'static, str>
 /// A section label drawn at the list pane `list`.
 pub(in crate::launcher::view) fn section(t: &ToolsState, label: Label, list: (u16, u16), g: &mut Grid) {
     let (dot, text) = label_parts(t, label);
-    draw_label(dot, &text, list, g);
+    draw_label(dot, &text, (list.0 + 1, list.1), g);
 }
 
 /// The Super+X menu's panel as a sheet; none without a panel at `l`'s root.

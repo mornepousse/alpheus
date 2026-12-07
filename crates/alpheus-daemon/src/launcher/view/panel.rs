@@ -134,6 +134,7 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
         row.set_nudge(layout::row_nudge(s.look, rows, y));
     }
     let placed = layout::list(s, &g);
+    let inset = s.look.inset();
     // Whether an item drawn carries a letter: the footer offers `a-z` only then (read off this
     // window, never a second one).
     let mut letters = false;
@@ -142,15 +143,15 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
             cell.set_nudge(p.nudge);
         }
         match &s.rows[p.index] {
-            SheetRow::Label { dot, text } => draw_label(*dot, text, g.list, &mut grid[p.slot]),
+            SheetRow::Label { dot, text } => draw_label(*dot, text, (g.list.0 + inset, g.list.1), &mut grid[p.slot]),
             SheetRow::Item(item) => {
                 letters |= item.trail.letter.is_some();
-                item_row(item, s.selected == Some(p.tool), p.slot, g.list, &mut grid, &mut shapes);
+                item_row(item, s.selected == Some(p.tool), p.slot, (g.list, inset), &mut grid, &mut shapes);
             }
         }
     }
     if g.pane_rows > 0 && !placed.iter().any(|p| p.item) {
-        grid[g.pane_top].write(g.list.0 + 1, g.list.1, s.empty, Style::MUTED);
+        grid[g.pane_top].write(g.list.0 + inset, g.list.1, s.empty, Style::MUTED);
     }
     // The card's lines are rows of their own (the overlay) under the panel's look: the list's gaps
     // move its rows by fractions of a row, and the card must not follow them.
@@ -297,9 +298,10 @@ pub(super) fn tab_strip(names: &[Cow<'_, str>], active: usize, b: &BoxLayout, g:
     }
 }
 
-/// A section label: dim capitals, after `dot`'s hue's dot when there is one.
+/// A section label from the list pane's first column `list.0`: dim capitals, after `dot`'s hue's
+/// dot when there is one.
 pub(super) fn draw_label(dot: Option<Tint>, text: &str, list: (u16, u16), g: &mut Grid) {
-    let mut x = list.0 + 1;
+    let mut x = list.0;
     if let Some(fg) = dot {
         x = g.write(x, list.1, "●", Style { fg, bg: Tint::Bg, bold: false }) + 1;
     }
@@ -311,13 +313,13 @@ pub(super) fn draw_label(dot: Option<Tint>, text: &str, list: (u16, u16), g: &mu
 /// the accent), its description dim below, or its fixed choices as chips, the picked one filled;
 /// at the right of the first line its letter's capsule, its switch (the slot kept from the first
 /// frame for an item with a state), `›` when it opens a level.
-fn item_row(item: &Item, selected: bool, y: usize, list: (u16, u16), grid: &mut [Grid], shapes: &mut Vec<Shape>) {
+fn item_row(item: &Item, selected: bool, y: usize, (list, inset): ((u16, u16), u16), grid: &mut [Grid], shapes: &mut Vec<Shape>) {
     let lines = item.lines();
     if selected {
         // Under the tile and the capsule, listed before them.
         shapes.push(ring_shape(y, list.0, list.1.saturating_sub(list.0), u16::try_from(lines).unwrap_or(1), ShapeKind::Band));
     }
-    let tile = list.0 + 1;
+    let tile = list.0 + inset;
     if let Some(t) = item.tile.as_ref().filter(|_| lines == 2) {
         push_tile(t, y, tile, shapes);
     }
@@ -343,7 +345,7 @@ fn item_row(item: &Item, selected: bool, y: usize, list: (u16, u16), grid: &mut 
         grid[y].write(from, right, &note, Style::MUTED);
         right = from.saturating_sub(1);
     }
-    let (x, stop) = (if lines == 2 { tile + 4 } else { tile + 1 }, right.saturating_sub(1));
+    let (x, stop) = (if lines == 2 { list.0 + 5 } else { tile + 1 }, right.saturating_sub(1));
     let room = stop.saturating_sub(x);
     if item.marks.is_empty() {
         grid[y].write(x, stop, &truncate(&item.name, room), item.name_style);

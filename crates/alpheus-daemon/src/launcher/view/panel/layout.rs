@@ -18,6 +18,15 @@ impl Look {
         }
     }
 
+    /// The columns between the list pane's first column and what the list draws: the panel's
+    /// list starts at the common margin column, the launcher's one cell in.
+    pub(super) fn inset(self) -> u16 {
+        match self {
+            Look::Classic => 1,
+            Look::Panel => 0,
+        }
+    }
+
     /// The eighths between a two-line row and the two-line row right under it.
     pub(super) fn gap(self) -> usize {
         match self {
