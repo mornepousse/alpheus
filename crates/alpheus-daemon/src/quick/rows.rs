@@ -40,6 +40,8 @@ pub enum Row {
     Mixer,
     Dnd,
     Profile,
+    /// The battery's charge limit and health: right under the power profile.
+    Battery,
     KeepAwake,
     NightLight,
     Session,
@@ -166,7 +168,7 @@ pub(super) struct RowSpec {
 /// - a configured toggle (like keep awake): also a `Toggle` variant with its `index`, `config` and
 ///   `word` arms, its `QuickConfig` field in config.rs (default, argv and state checks, the bar.toml
 ///   header) and its state read in `app.rs`. The per-toggle arrays follow `Toggle::ALL`.
-pub(super) const ROWS: [RowSpec; 16] = [
+pub(super) const ROWS: [RowSpec; 17] = [
     RowSpec {
         row: Row::Volume,
         name: "volume",
@@ -207,6 +209,13 @@ pub(super) const ROWS: [RowSpec; 16] = [
         group: 1,
         present: |live, _| live.profile.is_some_and(|p| p.active.is_some() && !p.offered.is_empty()),
         draw: draw_profile,
+    },
+    RowSpec {
+        row: Row::Battery,
+        name: "battery",
+        group: 1,
+        present: |live, _| super::battery::shows(live),
+        draw: super::battery::draw_row,
     },
     RowSpec {
         row: Row::KeepAwake,

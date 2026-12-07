@@ -7,7 +7,6 @@
 use super::*;
 use crate::config::{BarConfig, QuickConfig};
 use crate::keys::Key;
-use crate::quick::dnd::DndChoice;
 use crate::quick::wifi::Pick;
 use crate::quick::{Row, shown};
 use crate::system::Volume;

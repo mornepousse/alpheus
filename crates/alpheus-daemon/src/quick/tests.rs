@@ -15,8 +15,8 @@ use crate::quick::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
 use crate::segments::VOLUME_MEDIUM;
 use crate::segments::{BELL, BLUETOOTH_CONNECTED};
 use crate::system::{
-    AccessPoint, ActiveVpn, BtDevice, Headset, HeadsetMode, Profile, SavedWifi, Security, VpnKind, VpnProfile, VpnScope, VpnState,
-    WifiDevice, WifiState,
+    AccessPoint, ActiveVpn, BtDevice, Headset, HeadsetMode, PowerState, Profile, SavedWifi, Security, VpnKind, VpnProfile, VpnScope,
+    VpnState, WifiDevice, WifiState,
 };
 use crate::system::{BtScope, Volume};
 
@@ -56,6 +56,8 @@ struct World {
     config: QuickConfig,
     bluetooth: Option<BtState>,
     shield: Option<crate::shield::ShieldView>,
+    battery: Option<PowerState>,
+    charge_limit: Option<bool>,
 }
 
 impl World {
@@ -71,6 +73,8 @@ impl World {
             config: QuickConfig { mixer: Some(vec![]), ..QuickConfig::default() },
             bluetooth: None,
             shield: None,
+            battery: None,
+            charge_limit: None,
         }
     }
 
@@ -83,6 +87,8 @@ impl World {
             config: &self.config,
             bluetooth: self.bluetooth.as_ref(),
             shield: self.shield,
+            battery: self.battery.as_ref(),
+            charge_limit: self.charge_limit,
         }
     }
 }
@@ -380,7 +386,17 @@ fn a_row_whose_tool_hardware_or_command_is_missing_is_not_shown() {
 #[test]
 fn with_nothing_to_show_the_panel_is_empty() {
     let c = QuickConfig { lock: vec![], reboot: vec![], poweroff: vec![], mixer: Some(vec![]), ..QuickConfig::default() };
-    let l = Live { sound: None, dnd: None, dnd_end: None, profile: None, config: &c, bluetooth: None, shield: None };
+    let l = Live {
+        sound: None,
+        dnd: None,
+        dnd_end: None,
+        profile: None,
+        config: &c,
+        bluetooth: None,
+        shield: None,
+        battery: None,
+        charge_limit: None,
+    };
     let q = Quick::new(Focus::Sound, &l, Vec::new(), None, [None, None], 40);
     assert!(q.is_empty(&l), "nothing to open: the wiring logs it and opens nothing");
     assert!(lines(&l, &q).is_empty());
@@ -1226,7 +1242,7 @@ macro_rules! rows {
 
 rows! {
     Volume => 0, Headset => 1, Brightness => 2, KbdBacklight => 3, Airplane => 4, Wifi => 5, Bluetooth => 6, Vpn => 7, Shield => 8,
-    Mic => 9, Mixer => 10, Dnd => 11, Profile => 12, KeepAwake => 13, NightLight => 14, Session => 15,
+    Mic => 9, Mixer => 10, Dnd => 11, Profile => 12, Battery => 13, KeepAwake => 14, NightLight => 15, Session => 16,
 }
 
 /// `ROWS` is indexed by `Row as usize`: one entry per variant, in variant order.
@@ -1254,13 +1270,14 @@ fn one_spec_per_row_in_variant_order() {
             "mixer",
             "dnd",
             "profile",
+            "battery",
             "keep-awake",
             "night-light",
             "session"
         ]
     );
     let groups: Vec<u8> = ROWS.iter().map(|s| s.group).collect();
-    assert_eq!(groups, [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]);
+    assert_eq!(groups, [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]);
 }
 
 /// A re-read pending on any one toggle is a deadline (the timer must be armed for it).

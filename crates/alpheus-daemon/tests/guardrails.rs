@@ -2774,6 +2774,8 @@ fn every_quick_command_stays_on_the_allowlist() {
         config: &config,
         bluetooth: None,
         shield: None,
+        battery: None,
+        charge_limit: None,
     };
     let sinks = vec![Sink { id: 99, label: "Speaker".into(), default: false }, Sink { id: 122, label: "AG06/AG03".into(), default: true }];
     let backlight = Backlight { device: "intel_backlight".into(), percent: 50 };

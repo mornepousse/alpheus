@@ -56,7 +56,9 @@ use crate::session::{self, Activation};
 pub use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentId, AgentRequest};
 use crate::state::{Bar, Feed};
-use crate::system::{BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState};
+use crate::system::{
+    BtState, BtView, Headset, HeadsetMode, PowerState, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState,
+};
 use alpheus_common::launcher_ipc::CenterAsk;
 pub use draw::rows;
 pub use rows::{Line, Row, Toggle, lines, shown};
@@ -170,6 +172,10 @@ pub struct Live<'a> {
     pub bluetooth: Option<&'a BtState>,
     /// Shield mode's view; None without `[shield]` (no row).
     pub shield: Option<crate::shield::ShieldView>,
+    /// The bar's battery state; None while it is not read (no Battery row).
+    pub battery: Option<&'a PowerState>,
+    /// `[battery] charge_limit`: the Battery detail's button needs `Some(true)`.
+    pub charge_limit: Option<bool>,
 }
 
 /// The bar's state as the panel reads it.
@@ -202,6 +208,11 @@ pub fn live<'a>(bar: &'a Bar, dnd: &Dnd) -> Live<'a> {
             _ => None,
         },
         shield: bar.shield,
+        battery: match &bar.battery {
+            Feed::Ready(p) => Some(p),
+            _ => None,
+        },
+        charge_limit: bar.config.battery.charge_limit,
     }
 }
 
@@ -914,6 +925,7 @@ pub fn describe(live: &Live, q: &Quick) -> String {
 }
 
 pub mod app;
+pub mod battery;
 pub mod bt;
 pub mod bt_app;
 pub mod dnd;
