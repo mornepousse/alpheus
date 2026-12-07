@@ -1133,15 +1133,19 @@ fn a_panel_drawn_in_a_narrower_box_keeps_its_shapes_inside() {
     for s in &rows.shapes {
         assert!(s.col + s.width <= narrow.columns - 2, "{s:?} past the last column of {narrow:?}");
     }
+    // Below the split width the list takes the box alone: no card, none of its overlay lines.
+    let alone = draw_in(&l, &BoxLayout { columns: 70, ..b });
+    assert!(alone.overlay.is_empty() && !alone.shapes.iter().any(|s| s.kind == ShapeKind::Card), "{}", snapshot_with_shapes(&alone));
 }
 
 /// The model pages by the tools the pane holds at the panel (two lines each), by its rows elsewhere.
 #[test]
 fn the_panel_pages_by_its_two_line_tools() {
     let (mut l, b) = panel_box("");
-    // The pane's eighths (its lines, and the half row its lift gives back), a gap between tools.
-    let gap = crate::launcher::tools::panel::ITEM_GAP;
-    let tools = (usize::from(b.rows - panel::CHROME_ROWS) * 8 + 4 + gap) / (16 + gap);
+    // Pinned literal for the 232x49 box: 22 lines and a half of pane, i.e. 176 + 4 = 180
+    // eighths; a tool takes 16 and a gap of 3 (ITEM_GAP) follows it: (180 + 3) / 19 = 9.
+    // A section label takes no tool's place here: it only shifts what is drawn.
+    let tools = 9;
     assert_eq!(model_rows(&l, &b), tools);
     l.key(Key::PageDown);
     assert_eq!(l.selected, tools);

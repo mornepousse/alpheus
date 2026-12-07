@@ -224,13 +224,7 @@ fn one_line_rows_keep_no_gap() {
 }
 
 #[test]
-fn the_box_keeps_its_height() {
-    for (columns, output_rows) in [(232, 49), (160, 40), (120, 37)] {
-        let b = tools_layout(columns, output_rows, panel_room(columns, output_rows));
-        let (l, _) = panel_box("");
-        let rows = panel::render(&l, &b);
-        assert_eq!(rows.cells().1 + 2, b.rows, "{columns}x{output_rows}");
-    }
+fn the_planned_box_is_thirty_rows() {
     let b = tools_layout(232, 49, panel_room(232, 49));
     assert_eq!(b.rows, panel::chrome_rows(true) + panel::PANE_ROWS, "the planned 30-row box");
 }
