@@ -381,6 +381,41 @@ glyph cache's key; no second font or font system), and at the text's size when t
 inside its ring.
 `launcher/matching.rs`'s `holds_every_word` decides which chip a query picks.
 
+**The visual pass** (the panel's pixels only; its structure, keys and levels are as before):
+
+- *Nudges, in eighths of a row.* A row, a shape (`Shape::nudge`, top and bottom edges) and an
+  overlay row of a `Boxed` carry a vertical offset in eighths of a row (`list::EIGHTHS`, from
+  `alpheus-paint`'s `overlay`). The painter turns `n` eighths into `(n * row_height).div_euclid(8)`
+  physical px (`painter/shapes.rs`), and the hit test reads the eighth under the pointer from the same
+  rounding, so a click lands on the row drawn under it. The view never needs a pixel size. A fraction
+  of a row is a nudge, never a blank grid row. Every other surface has every nudge at 0 and no
+  overlay, which is today's drawing.
+- *One placement.* `launcher/view/panel/layout.rs` places the list (`list`, `covers`, `row_nudge`)
+  for both `render_sheet` and `hit_sheet`; `tools/panel.rs`'s `panel_page(pane_rows)` gives the page
+  (its capacity in eighths and the gap) to the view, the model's navigation and `fit`, so the letters
+  reach exactly the tools drawn.
+- *`Look`.* The `Sheet` carries a `Look`: `Classic` (the launcher's modes, which share
+  `render_sheet`: unchanged chips, 3-cell tiles, the stacked card) or `Panel` (the Tools sheet only).
+  Only `Panel` has the half row under the field, the gaps, the rings, the 4-cell tiles and the card
+  beside its tile.
+- *The half row and the gap.* Under the field the blank row stays in the grid and every row from the
+  tabs down to the footer's line is nudged up 4 eighths; the pane's capacity is `pane_rows * 8 + 4`
+  eighths. Two consecutive two-line tools, and a label right after a tool, are `ITEM_GAP = 3` eighths
+  apart. A click in a gap, or in the half row, is `Click::Inside` and hits nothing.
+- *The overlay.* The detail card's rows would inherit the list's gaps, so they are drawn in the
+  `Boxed`'s overlay, each at its own slot and nudge; their blank cells paint nothing.
+- *The margin column.* The selection band, the tile's left edge, the search field and the tabs share
+  one left edge, and the section labels (`PINNED` and `RECENT` too, which carry a `fg_dim` dot like
+  the categories' hue dots) start at the same column.
+- *Tiles and card.* A panel tile is 4 cells by 2 rows (about square); the name and description start
+  one cell further right. The card opens with its tile on the left and, on the tile's two rows, the
+  name in bold and `<Category> · built-in|yours` dim, cut at the card's width; the description, the
+  line and the actions follow after one blank row. Nothing is drawn under the card's bottom row.
+- *Rings and keys.* The search field and each tab are `ShapeKind::Ringed`: the tile's ring (`fg_dim`
+  over what lies under it) around their fill. The `Super` and `X` capsules at the field's right end
+  are `ShapeKind::Key`, two logical px shorter than a chip, so the field's ring passes them
+  unbroken and their descenders stay inside.
+
 The kill list is a mode of the launcher (`Mode::Processes`), not a file of the Tools folder:
 
 - `launcher/processes.rs`: pure. The snapshot of one user's processes from a `/proc`-shaped folder,
@@ -462,7 +497,13 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `a_click_on_a_chip_picks_it_and_runs_nothing` and `a_click_on_a_picked_chip_selects_its_row` pin
   that a choice runs only once the user picks it; `launcher/view/panel_tests.rs` pins the spacing (the
   half row, the gap, the card's own rows, no ink under the footer's line, a letter reaching only the
-  tools drawn) and `every_drawn_tool_is_hit_where_it_is_painted` that a click lands on the row drawn; `every_description_starts_with_a_verb` the
+  tools drawn), `the_launcher_s_modes_keep_every_nudge_at_zero` that the other modes keep today's drawing,
+  `a_click_in_a_gap_hits_nothing` and `a_click_on_the_lower_half_of_a_tab_hits_it` the hit test,
+  `the_list_starts_where_the_field_starts` and `the_panel_s_content_is_as_far_from_the_frame_on_every_side`
+  (`view/frame_tests.rs`) the equal margins, `the_field_and_each_tab_have_a_ring`,
+  `the_field_s_ring_is_unbroken_past_its_capsules` and `the_field_s_key_capsules_hold_their_descenders`
+  the rings, and `the_card_s_title_sits_on_the_tile_s_rows`, `a_long_name_is_cut_beside_the_tile` and
+  `a_short_card_draws_nothing_under_its_bottom` the card and `every_drawn_tool_is_hit_where_it_is_painted` that a click lands on the row drawn; `every_description_starts_with_a_verb` the
   descriptions' style. The view's snapshots (`panel_home`, `panel_category`, `panel_search`) and
   `a_panel_drawn_in_a_narrower_box_keeps_its_shapes_inside` keep the drawing inside the box.
 - `launcher/tools/panel.rs` is in the pure files of

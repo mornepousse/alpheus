@@ -2623,3 +2623,17 @@ compatibility path for a state that only existed before v0.1.0 (the first public
 outright. Every key on a retired path is listed in `RETIRED_KEYS`.
 
 Date: 2026-12-06 · Source: `RETIRED_KEYS` and test `each_warning_names_key_replacement_and_version` (`alpheus-common/src/retired.rs`)
+
+### A fraction of a row is a nudge in eighths, and a `Look` keeps the other modes as they were
+
+The Super+X panel needs half a row under its field and a small gap between its tools; blank grid
+rows are too big (the aired card showed it). Rows and shapes of a `Boxed` therefore carry a vertical
+nudge in eighths of a row (`EIGHTHS = 8`): the view says `n` eighths and never needs a pixel size,
+the painter makes `(n * row_height).div_euclid(8)` px of it, and the hit test reads the eighth under
+the pointer with the same rounding, so a click lands on the row drawn under it (a click in a gap
+hits nothing). The card, whose rows would inherit the list's gaps, is an overlay of its own rows.
+A `Look` on the `Sheet` (`Classic` or `Panel`) takes the new drawing (rings, 4-cell tiles, the card
+beside its tile) only for the Tools sheet: the launcher's modes share `render_sheet` and keep
+today's pixels, with every nudge 0 and no overlay. Whether they take the pass later is the owner's call.
+
+Date: 2026-12-07 · Source: `the_launcher_s_modes_keep_every_nudge_at_zero`, `every_drawn_tool_is_hit_where_it_is_painted` (`launcher/view/panel_tests.rs`); `painter/tests/nudge.rs`

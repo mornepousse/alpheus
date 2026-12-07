@@ -6,6 +6,19 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## [Unreleased]
+
+### Changed
+
+- **The Super+X panel's pixels** (7). Half a row between the search field and the tabs; a small gap
+  between two-line tools (a tool or two fewer shows, the box keeps its height); the list, its labels
+  and its tiles start at the margin column of the field and the tabs, and `PINNED` and `RECENT` carry
+  a dot like the categories; tiles are 4 cells by 2 rows (about square); the detail card opens with its
+  tile and its title side by side; the search field and the tabs get the tiles' ring, unbroken around the
+  `Super` and `X` capsules. Pixels only: no new key, no extra memory, thread or wake-up. The launcher's
+  modes and every other surface draw as before. The off switch's lighter track is not part of it yet.
+  [Details](docs/features/tools-menu.md#how-it-is-built).
+
 ## [0.4.4] - 2026-12-07
 
 ### Deprecated
