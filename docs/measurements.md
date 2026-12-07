@@ -288,9 +288,28 @@ The one place a figure may be given against the delivery before it; older delive
 
 ### The charge limit
 
-Figures pending: the daemon's PSS at start against `main`, without the key and with
-`charge_limit = true` (the memory suite's harness has no UPower, so the with-key run differs only by
-the registered idle poll entry), measured per "Method" above.
+Measured 2026-12-07 on pc-simu, release builds, `startup_pss_per_source` of the memory suite
+(headless Sway, 3 s settle), 3 runs each, back to back, the base (`1dfba3eb`, the commit this
+branch was cut from) built in its own worktree and target directory. The harness has no UPower, so
+the with-key run registers its idle poll entry and finds no battery to act on: it measures
+the linked-in code and that entry, not a real charge limit. The with-key figures come from a
+throwaway case (`battery` shown, `[battery] charge_limit = true`), never committed.
+
+| Case | Base PSS (KB) | Branch, no key (KB) | Branch, `charge_limit = true` (KB) |
+|---|---:|---:|---:|
+| `+ D-Bus` (`battery` shown), PSS | 9,794 / 9,794 / 10,126 | 10,230 / 10,230 / 10,230 | 9,946 / 10,306 / 9,946 |
+| `+ D-Bus`, `Pss_Anon` | 1,072 / 1,072 / 1,072 | 1,076 / 1,076 / 1,076 | 1,060 / 1,088 / 1,060 |
+| `everything`, PSS | 10,595 / 10,595 / 10,591 | 10,635 / 10,631 / 10,399 | not run |
+
+- Without the key, anonymous memory is +4 KB (1,072 → 1,076) and the daemon binary grows by 40 KiB
+  (8,922,040 → 8,963,000 bytes, release build). `everything` reads +40, +36 and −192 KB of PSS.
+- The `+ D-Bus` PSS reads +436 KB on two of three pairings (the base's third run, 10,126, closes to
+  +104), against +96…+100 KB for `bar only` on the same pairings: a file-backed step of the larger
+  binary and of the shared libraries' proportional counting, not heap, so the anonymous column is
+  the one to read.
+- With the key, anonymous memory is −12…+16 KB around the branch without it (the same noise as
+  the harness's own); no figure is above 15 MB (the budget).
+- The control center and `alpheus-launch` are untouched by this branch: nothing to measure.
 
 ### Parts that are not resident
 
