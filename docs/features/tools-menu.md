@@ -37,8 +37,13 @@ width and 80 % of its height. It keeps that size for the whole open: the search 
 inside it. A Kill a process picked from the panel reopens the box at the kill list's own size.
 `launcher.toml`'s `rows` does not size it. Its frame is measured to the shapes at its edges (the
 search field, the footer's capsules, the panes), not to letters: they sit as far from the frame on
-all four sides, as text does in every other box. A blank row sets the search field apart from the tab strip
-under it; the panes give it up (22 lines in the 30-row box).
+all four sides, as text does in every other box. Half a row sets the search field apart from the tab strip
+under it (the rows from there to the footer's line are drawn half a row higher, which the panes get back:
+22 lines and a half in the 30-row box), and a small gap (3 eighths of a row) separates a two-line tool
+from the two-line tool under it: the box keeps its height and shows a tool or two fewer. A label and
+one-line rows have no gap. The rows move by eighths of a row, not by blank grid rows (the painter's
+`nudge`), and the detail card's lines keep their own rows, so the list's gaps never move them. A click
+lands on the row drawn under the pointer: one in a gap, or in the half row, hits nothing.
 
 **Tabs.** All is the tab at open. It lists `PINNED` (the built-ins of `[tools] root` and your entries
 with no `category`), `RECENT` (the last 4 distinct tools run, read from the launcher's existing
@@ -454,7 +459,9 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `panel_off_keeps_today_s_root` (`model/tools/tests.rs`) pin when a letter acts;
   `enter_without_a_picked_chip_opens_the_choices`, `a_query_picks_the_matching_chip_of_each_entry`,
   `a_click_on_a_chip_picks_it_and_runs_nothing` and `a_click_on_a_picked_chip_selects_its_row` pin
-  that a choice runs only once the user picks it; `every_description_starts_with_a_verb` the
+  that a choice runs only once the user picks it; `launcher/view/panel_tests.rs` pins the spacing (the
+  half row, the gap, the card's own rows, no ink under the footer's line, a letter reaching only the
+  tools drawn) and `every_drawn_tool_is_hit_where_it_is_painted` that a click lands on the row drawn; `every_description_starts_with_a_verb` the
   descriptions' style. The view's snapshots (`panel_home`, `panel_category`, `panel_search`) and
   `a_panel_drawn_in_a_narrower_box_keeps_its_shapes_inside` keep the drawing inside the box.
 - `launcher/tools/panel.rs` is in the pure files of

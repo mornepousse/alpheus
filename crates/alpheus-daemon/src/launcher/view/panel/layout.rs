@@ -32,6 +32,20 @@ impl Look {
     }
 }
 
+/// The ring's rows the lift moves: from the blank row under the field down to the footer's line
+/// (excluded), which stays with the footer.
+pub(super) fn lifted(rows: usize) -> std::ops::Range<usize> {
+    2..rows.saturating_sub(3)
+}
+
+/// Whether a row of `cells` grid rows starting at ring row `slot`, drawn `nudge` eighths lower,
+/// covers eighth `y8` of the box (ring rows from its first row's top): what the painter draws is
+/// what a press on it lands on.
+pub(super) fn covers(slot: usize, cells: usize, nudge: i16, y8: usize) -> bool {
+    let top = (slot * EIGHTHS as usize) as i64 + i64::from(nudge);
+    (top..top + (cells * EIGHTHS as usize) as i64).contains(&(y8 as i64))
+}
+
 /// A row of the list as drawn, whole: which row of the sheet, the grid row it starts on and how
 /// far down that row is nudged (eighths of a row, the lift included).
 #[derive(Debug, Clone, Copy)]

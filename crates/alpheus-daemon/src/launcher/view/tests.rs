@@ -438,7 +438,7 @@ pub(super) fn capsules(b: &Boxed) -> Vec<&Shape> {
         .collect()
 }
 
-pub(super) use super::panel_tests::{draw_in, render_checked};
+pub(super) use super::panel_tests::{MID, draw_in, render_checked};
 
 /// The snapshot, the separators, then the shapes one per line.
 pub(super) fn snapshot_with_shapes(b: &Boxed) -> String {
@@ -864,7 +864,7 @@ fn the_list_scrolls_to_keep_the_selection_whole() {
     let name = l.tools().unwrap().catalog.entries[last].name.clone();
     assert!(rows.rows[band.row].text().contains(name.as_str()), "{}", snapshot_with_shapes(&rows));
     // A click on its row selects it.
-    assert_eq!(hit(&l, &b, 5, u16::try_from(band.row).unwrap() + 2, 0), Some(Click::Result(l.selected)));
+    assert_eq!(hit(&l, &b, 5, u16::try_from(band.row).unwrap() + 2, MID), Some(Click::Result(l.selected)));
 }
 
 /// A tool listed at the panel's root shows its letter in a capsule at its row's right, drawn over
@@ -962,8 +962,8 @@ fn fixed_choices_show_as_chips_not_rows() {
     insta::assert_snapshot!("panel_search", snapshot_with_shapes(&rows));
     // A click on a search row's name is its result (on a chip, that chip: `a_click_on_a_chip_maps_to_it`).
     let ring = |v: usize| u16::try_from(v + 1).unwrap();
-    assert_eq!(hit(&l, &b, ring(8), ring(y), 0), Some(Click::Result(at)));
-    assert_eq!(hit(&l, &b, ring(8), ring(y + 1), 0), Some(Click::Chip(at, 0)));
+    assert_eq!(hit(&l, &b, ring(8), ring(y), MID), Some(Click::Result(at)));
+    assert_eq!(hit(&l, &b, ring(8), ring(y + 1), MID), Some(Click::Chip(at, 0)));
     // A picked chip past the line's end: the line starts further right so it shows.
     let scan = entry_named(&l, "Network scan");
     let (sy, _) = find(&rows, "Network scan");
@@ -1021,16 +1021,16 @@ fn a_click_on_a_tab_maps_to_it() {
     let tab = l.tools().unwrap().panel().unwrap().tabs.iter().position(|t| *t == Tab::Category(captures)).unwrap();
     let ring = |v: usize| u16::try_from(v + 1).unwrap();
     assert_eq!(y, 2, "the strip's row");
-    assert_eq!(hit(&l, &b, ring(x + 1), ring(y), 0), Some(Click::Tab(tab)));
-    assert_eq!(hit(&l, &b, ring(x), ring(y), 0), Some(Click::Tab(tab)), "the pill's own edge");
-    assert_eq!(hit(&l, &b, ring(x - 1), ring(y), 0), Some(Click::Inside), "the gap before it");
+    assert_eq!(hit(&l, &b, ring(x + 1), ring(y), MID), Some(Click::Tab(tab)));
+    assert_eq!(hit(&l, &b, ring(x), ring(y), MID), Some(Click::Tab(tab)), "the pill's own edge");
+    assert_eq!(hit(&l, &b, ring(x - 1), ring(y), MID), Some(Click::Inside), "the gap before it");
     // A scrolled strip: the last tab drawn is the last tab.
     let (mut l, b) = panel_box(&many_categories());
     l.key(Key::BackTab);
     let strip = draw_in(&l, &b).rows[2].text();
     let (y, x) = (2, strip[..strip.find(" Category 15 ").unwrap()].chars().count());
     let last = l.tools().unwrap().panel().unwrap().tabs.len() - 1;
-    assert_eq!(hit(&l, &b, ring(x + 2), ring(y), 0), Some(Click::Tab(last)));
+    assert_eq!(hit(&l, &b, ring(x + 2), ring(y), MID), Some(Click::Tab(last)));
 }
 
 #[test]
@@ -1209,8 +1209,8 @@ fn a_level_below_keeps_the_detail_card() {
     let band = rows.shapes.iter().find(|s| s.kind == ShapeKind::Band).expect("the selected choice");
     assert!(band.col + band.width <= c.col, "the band stays left of the card: {band:?} {c:?}");
     let ring = |v: usize| u16::try_from(v + 1).unwrap();
-    assert_eq!(hit(&l, &b, ring(usize::from(c.col) + 3), ring(first), 0), Some(Click::Inside), "the card is no row");
-    assert_eq!(hit(&l, &b, ring(4), ring(first), 0), Some(Click::Result(0)));
+    assert_eq!(hit(&l, &b, ring(usize::from(c.col) + 3), ring(first), MID), Some(Click::Inside), "the card is no row");
+    assert_eq!(hit(&l, &b, ring(4), ring(first), MID), Some(Click::Result(0)));
 }
 
 /// A pinned tool's card says `Pinned` on a category tab too.
@@ -1302,10 +1302,10 @@ fn a_click_on_a_chip_maps_to_it() {
     chips.sort_by_key(|s| s.col);
     assert_eq!(chips.len(), 5, "{}", snapshot_with_shapes(&rows));
     for (k, c) in chips.iter().enumerate() {
-        assert_eq!(hit(&l, &b, ring(usize::from(c.col) + 1), ring(y + 1), 0), Some(Click::Chip(0, k)), "chip {k}");
+        assert_eq!(hit(&l, &b, ring(usize::from(c.col) + 1), ring(y + 1), MID), Some(Click::Chip(0, k)), "chip {k}");
     }
     let past = chips.last().map(|c| c.col + c.width + 2).unwrap();
-    assert_eq!(hit(&l, &b, ring(usize::from(past)), ring(y + 1), 0), Some(Click::Result(0)));
+    assert_eq!(hit(&l, &b, ring(usize::from(past)), ring(y + 1), MID), Some(Click::Result(0)));
 }
 
 // --- the Keybindings level (docs/features/tools-menu.md, "Keybindings") ---
@@ -1466,7 +1466,7 @@ fn one_group_draws_no_tab_strip() {
     assert!(!rows.rows[2].text().contains(" All "), "{}", snapshot(&rows));
     assert!(!rows.shapes.iter().any(|s| s.row == 2), "no pill on the tabs' row: {}", snapshot_with_shapes(&rows));
     for x in 0..b.columns {
-        assert_ne!(hit(&l, &b, x, 3, 0), Some(Click::Tab(0)), "column {x}");
+        assert_ne!(hit(&l, &b, x, 3, MID), Some(Click::Tab(0)), "column {x}");
     }
     // The control: three groups draw it.
     let (l, b) = binds_panel(three_groups());
@@ -1497,7 +1497,7 @@ fn a_click_on_a_bind_tab_opens_it() {
     let y = 2;
     let x = rows.rows[y].text().find("Windows").map(|i| rows.rows[y].text()[..i].chars().count()).expect("the Windows tab");
     // Ring coordinates: one more than the drawn row and column.
-    let click = hit(&l, &b, u16::try_from(x + 1).unwrap(), u16::try_from(y + 1).unwrap(), 0);
+    let click = hit(&l, &b, u16::try_from(x + 1).unwrap(), u16::try_from(y + 1).unwrap(), MID);
     assert_eq!(click, Some(Click::Tab(2)));
     assert_eq!(l.click_tab(2), crate::launcher::model::Outcome::Redraw);
     assert_eq!(l.tools().unwrap().bind_tab(), 2);
@@ -1505,7 +1505,7 @@ fn a_click_on_a_bind_tab_opens_it() {
     assert!(list.iter().any(|t| t.contains("Close window")) && !list.iter().any(|t| t.contains("Open a terminal")), "{list:#?}");
     // A bind's first line is its result.
     let y = rows_with(&draw_in(&l, &b), "Toggle fullscreen");
-    assert_eq!(hit(&l, &b, 5, u16::try_from(y + 1).unwrap(), 0), Some(Click::Result(1)));
+    assert_eq!(hit(&l, &b, 5, u16::try_from(y + 1).unwrap(), MID), Some(Click::Result(1)));
 }
 
 /// The first rendered row showing `text`.

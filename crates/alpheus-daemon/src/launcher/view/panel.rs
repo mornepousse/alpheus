@@ -129,7 +129,7 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
     }
     // From the blank row under the field to the footer's line, rows move up by the look's lift.
     let lift = s.look.lift();
-    for row in grid.iter_mut().take(rows.saturating_sub(3)).skip(2) {
+    for row in grid.get_mut(layout::lifted(rows)).unwrap_or_default() {
         row.set_nudge(-lift);
     }
     let placed = layout::list(s, &g);
@@ -530,27 +530,32 @@ pub(super) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8
     tools::sheet(l).map_or(Click::Inside, |s| hit_sheet(&s, b, column, row, eighth))
 }
 
-/// `hit` on the sheet `s`.
-pub(super) fn hit_sheet(s: &Sheet, b: &BoxLayout, column: u16, row: u16, _eighth: u8) -> Click {
+/// `hit` on the sheet `s`: the press at `eighth` of ring row `row` lands on the row the painter
+/// drew there (`layout`'s nudges), so a click in a gap between tools, or in the half row a lift
+/// leaves, hits nothing.
+pub(super) fn hit_sheet(s: &Sheet, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Click {
     let g = geometry(b);
-    let row = usize::from(row);
-    if Some(row) == g.tabs {
-        return strip(&s.tabs, s.open_tab.unwrap_or(0), b)
-            .tabs
-            .iter()
-            .find(|(_, x, w, _)| (*x..x + w).contains(&column))
-            .map_or(Click::Inside, |(i, ..)| Click::Tab(*i));
+    let y8 = usize::from(row) * EIGHTHS as usize + usize::from(eighth);
+    if let Some(tabs) = g.tabs {
+        let nudge = if layout::lifted(usize::from(b.rows)).contains(&tabs) { -s.look.lift() } else { 0 };
+        if layout::covers(tabs, 1, nudge, y8) {
+            return strip(&s.tabs, s.open_tab.unwrap_or(0), b)
+                .tabs
+                .iter()
+                .find(|(_, x, w, _)| (*x..x + w).contains(&column))
+                .map_or(Click::Inside, |(i, ..)| Click::Tab(*i));
+        }
     }
-    if !(g.list.0..g.list.1).contains(&column) || row < g.pane_top || row >= g.pane_top + g.pane_rows {
+    if !(g.list.0..g.list.1).contains(&column) {
         return Click::Inside;
     }
     let Some((found, SheetRow::Item(item))) =
-        layout::list(s, &g).into_iter().find(|p| (p.slot..p.slot + p.cells).contains(&row) && p.item).map(|p| (p, &s.rows[p.index]))
+        layout::list(s, &g).into_iter().find(|p| p.item && layout::covers(p.slot, p.cells, p.nudge, y8)).map(|p| (p, &s.rows[p.index]))
     else {
         return Click::Inside;
     };
     // The second line of a row with chips: the chip under the pointer, if any.
-    if row == found.slot + 1
+    if layout::covers(found.slot + 1, 1, found.nudge, y8)
         && let Some((chips, picked)) = item.trail.chips
         && let Some((k, ..)) =
             chip_layout(chip_columns(&item.trail, g.list), chips, picked).chips.iter().find(|(_, x, w, _)| (*x..x + w).contains(&column))

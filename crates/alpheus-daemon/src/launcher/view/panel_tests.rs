@@ -37,6 +37,10 @@ pub(super) fn draw_in(l: &Launcher, b: &BoxLayout) -> Boxed {
     rows
 }
 
+/// An eighth every drawn row of the panel covers, whatever its nudge (-4 to 3): a test that clicks
+/// a cell of the panel presses it there.
+pub(super) const MID: u8 = 3;
+
 /// The row's top, in eighths of a row from the box's first row, as the painter places it.
 fn top8(rows: &Boxed, row: usize) -> i32 {
     row as i32 * EIGHTHS + i32::from(rows.rows[row].nudge())
@@ -266,6 +270,121 @@ fn no_ink_under_the_footer_s_line() {
         for y in top..end {
             for x in frame.side..w - frame.side {
                 assert_eq!(px[(y * w + x) as usize], roles.popup_bg, "ink at ({x}, {y}) under the footer's line, scale {scale}");
+            }
+        }
+    }
+}
+
+// --- a click lands on the row drawn under it ---
+
+/// The press at eighth `y8` of the box (post-ring coordinates, from its first row's top) and
+/// column `col` (post-ring), as `hit_cell` hands it to `view::hit`.
+fn click(l: &Launcher, b: &BoxLayout, col: u16, y8: i32) -> Option<Click> {
+    let (row, eighth) = (y8.div_euclid(EIGHTHS) + 1, y8.rem_euclid(EIGHTHS));
+    hit(l, b, col + 1, u16::try_from(row).unwrap(), u8::try_from(eighth).unwrap())
+}
+
+#[test]
+fn a_click_in_a_gap_hits_nothing() {
+    let (mut l, b) = panel_box("");
+    l.key(Key::Tab);
+    let rows = draw_in(&l, &b);
+    let tools = list_tiles(&rows);
+    for pair in tools.windows(2) {
+        let (from, to) = (top8(&rows, pair[0].row + 1) + EIGHTHS, top8(&rows, pair[1].row));
+        assert!(to > from, "a gap to click in");
+        for y8 in from..to {
+            assert_eq!(click(&l, &b, 5, y8), Some(Click::Inside), "eighth {y8} of the gap above row {}", pair[1].row);
+        }
+        assert!(matches!(click(&l, &b, 5, to), Some(Click::Result(_))), "the tool's first eighth");
+        assert!(matches!(click(&l, &b, 5, from - 1), Some(Click::Result(_))), "the tool above's last eighth");
+    }
+}
+
+#[test]
+fn a_click_on_the_lower_half_of_a_tab_hits_it() {
+    let (l, b) = panel_box("");
+    let rows = draw_in(&l, &b);
+    let tab = *rows.shapes.iter().find(|s| matches!(s.kind, ShapeKind::Chip(Tint::AccentContainer)) && s.row == 2).expect("the open tab");
+    let top = top8(&rows, tab.row);
+    let col = tab.col + 2;
+    for y8 in top..top + EIGHTHS {
+        assert_eq!(click(&l, &b, col, y8), Some(Click::Tab(0)), "eighth {} of the tab row (drawn from {top})", y8 - top);
+    }
+    assert_ne!(click(&l, &b, col, top - 1), Some(Click::Tab(0)), "just above the tab");
+    assert_ne!(click(&l, &b, col, top + EIGHTHS), Some(Click::Tab(0)), "just under the tab");
+}
+
+#[test]
+fn a_chip_is_hit_on_its_nudged_row() {
+    let (mut l, b) = panel_box("");
+    typed(&mut l, "/sh");
+    let rows = draw_in(&l, &b);
+    let c = card(&rows).col;
+    let chips: Vec<&Shape> = rows
+        .shapes
+        .iter()
+        .filter(|s| {
+            s.row > 2
+                && s.row + 2 < rows.rows.len()
+                && s.col < c
+                && s.width > 3
+                && matches!(s.kind, ShapeKind::Chip(Tint::Pill | Tint::AccentContainer))
+        })
+        .collect();
+    assert!(chips.len() >= 5, "the duration chips: {}", snapshot_with_shapes(&rows));
+    assert!(chips.iter().any(|c| rows.rows[c.row].nudge() != 0), "a chips' row drawn off its grid row");
+    for chip in chips {
+        let top = top8(&rows, chip.row);
+        for y8 in top..top + EIGHTHS {
+            let got = click(&l, &b, chip.col + 1, y8);
+            assert!(matches!(got, Some(Click::Chip(..))), "{got:?} on eighth {} of the chip's row", y8 - top);
+        }
+        assert!(!matches!(click(&l, &b, chip.col + 1, top + EIGHTHS), Some(Click::Chip(..))), "just under the chips' row");
+        assert!(!matches!(click(&l, &b, chip.col + 1, top - 1), Some(Click::Chip(..))), "just above the chips' row");
+    }
+}
+
+/// The first and the last physical pixel row of every drawn tool, turned back into a press by
+/// `hit_cell`, name the tool: at scale 1 (odd pixel arithmetic) and 2, home and scrolled to its end.
+#[test]
+fn every_drawn_tool_is_hit_where_it_is_painted() {
+    use crate::launcher::surface::{box_frame, hit_cell, layout_size};
+    use crate::painter::row_y;
+    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    for scale in [1_i32, 2] {
+        for end in [false, true] {
+            let (mut l, b) = panel_box("");
+            if end {
+                l.key(Key::End);
+            }
+            let rows = render_checked(&l, &b);
+            let e = scale as u32;
+            let (advance, rh) = (fonts.advance(scale), DEFAULT_HEIGHT * e);
+            let frame = box_frame(&mut fonts, scale, &l);
+            let size = layout_size(&b, advance, rh, scale, &frame);
+            let cells = (b.columns - 2, b.rows - 2);
+            let fitted = frame.fitted(cells, advance, rh, (size.0 * e, size.1 * e));
+            let press = |y: u32| {
+                let (c, r, eighth) = hit_cell((20.0, f64::from(y) / f64::from(e) + 0.01), scale, advance, rh, &frame, &b, size)?;
+                hit(&l, &b, c, r, eighth)
+            };
+            let tools = list_tiles(&rows);
+            assert!(tools.len() >= 4, "scale {scale}, end {end}: {}", snapshot_with_shapes(&rows));
+            let band = rows.shapes.iter().find(|s| s.kind == ShapeKind::Band).expect("the selected tool");
+            let first = match press(row_y(fitted.top, tools[0].row, tools[0].nudge.0, rh)) {
+                Some(Click::Result(n)) => n,
+                other => panic!("scale {scale}, end {end}: the first tool's first pixel row hit {other:?}"),
+            };
+            for (k, t) in tools.iter().enumerate() {
+                let (y0, y1) = (row_y(fitted.top, t.row, t.nudge.0, rh), row_y(fitted.top, t.row + 2, t.nudge.1, rh));
+                let want = Some(Click::Result(first + k));
+                assert_eq!((press(y0), press(y1 - 1)), (want, want), "scale {scale}, end {end}: tool {k}'s first and last pixel rows");
+                assert_ne!(press(y0 - 1), want, "scale {scale}, end {end}: just above tool {k}");
+                assert_ne!(press(y1), want, "scale {scale}, end {end}: just under tool {k}");
+                if t.row == band.row {
+                    assert_eq!(want, Some(Click::Result(l.selected)), "the selected tool");
+                }
             }
         }
     }
