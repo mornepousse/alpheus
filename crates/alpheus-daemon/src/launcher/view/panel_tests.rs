@@ -4,7 +4,7 @@
 
 use super::frame_tests::{painted, painted_with};
 use super::sheet::{Field, Item, Look, Sheet, SheetRow, Tile, Trail};
-use super::tests::{PINNED, capsules, card, launcher, panel_box, snapshot_with_shapes, tiles, typed};
+use super::tests::{PINNED, capsules, card, launcher, panel_box, panel_box_with, snapshot_with_shapes, tiles, typed};
 use super::*;
 use crate::config::{DEFAULT_HEIGHT, FontConfig};
 use crate::keys::Key;
@@ -441,7 +441,8 @@ fn the_list_starts_where_the_field_starts() {
 /// Pinned and recent have a dot like a category, dim, and their words start at the same column.
 #[test]
 fn pinned_and_recent_start_at_the_categories_label_column() {
-    let (l, b) = panel_box(PINNED);
+    let history = crate::launcher::history::History::parse("100\t1\ttool:builtin:emoji\n300\t1\ttool:builtin:timer\n", 200, 1_000);
+    let (l, b) = panel_box_with(PINNED, history);
     let rows = draw_in(&l, &b);
     let column = |word: &str| {
         let r = rows.rows.iter().find(|r| r.text().contains(word)).unwrap_or_else(|| panic!("{word}: {}", snapshot(&rows)));
@@ -449,10 +450,12 @@ fn pinned_and_recent_start_at_the_categories_label_column() {
         let at = r.text()[..at].chars().count();
         (at, r.cells()[at - 2])
     };
-    let (pinned, dot) = column("PINNED");
-    assert_eq!((dot.ch, dot.style.fg), ('●', Tint::FgDim), "the pinned dot");
     let (category, _) = column("QUICK SETTINGS");
-    assert_eq!(pinned, category, "{}", snapshot(&rows));
+    for (word, what) in [("PINNED", "pinned"), ("RECENT", "recent")] {
+        let (at, dot) = column(word);
+        assert_eq!((dot.ch, dot.style.fg), ('●', Tint::FgDim), "the {what} dot");
+        assert_eq!(at, category, "{what}: {}", snapshot(&rows));
+    }
 }
 
 // --- square tiles, the card's title beside its tile ---

@@ -414,10 +414,15 @@ pub(super) fn every_builtin() -> crate::launcher::tools::catalog::Context {
 /// A `--tools` open of `text`'s launcher.toml with every built-in, its panel opened in the room a
 /// 232×49 output leaves, and the box `tools_layout` sizes for it.
 pub(super) fn panel_box(text: &str) -> (Launcher, BoxLayout) {
+    panel_box_with(text, History::empty(200))
+}
+
+/// `panel_box` with `history` read at open (a Recent section).
+pub(super) fn panel_box_with(text: &str, history: History) -> (Launcher, BoxLayout) {
     use crate::launcher::tools::catalog::Catalog;
     let config = LauncherConfig::from_text(text).unwrap();
     let catalog = Catalog::build(&config.tools, &every_builtin(), &mut |_| {});
-    let mut l = Launcher::for_tools(config, catalog, History::empty(200), NOW);
+    let mut l = Launcher::for_tools(config, catalog, history, NOW);
     let (columns, rows) = panel_room(232, 49);
     l.open_panel(columns, rows);
     let b = tools_layout(232, 49, l.panel_size().expect("the panel is opened"));
