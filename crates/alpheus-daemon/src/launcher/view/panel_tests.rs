@@ -631,6 +631,41 @@ fn the_field_s_ring_is_unbroken_past_its_capsules() {
     }
 }
 
+/// A key's text stays inside its capsule: in the key's columns, every row outside the capsule's
+/// fill is the same painted with and without text (the `p` of `Super` does not hang below it),
+/// in Ink and the default theme at both scales.
+#[test]
+fn the_field_s_key_capsules_hold_their_descenders() {
+    use crate::list::ShapeKind;
+    use alpheus_common::theme::presets::preset;
+    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
+    for (theme, roles) in [("ink", preset("ink").expect("ink").dark), ("default", Roles::default())] {
+        for scale in [1i32, 2] {
+            let (l, b) = panel_box("");
+            let (plain, w, _, frame) = painted_with(&mut fonts, &l, &b, scale, &roles, false);
+            let (texted, ..) = painted(&mut fonts, &l, &b, scale, &roles);
+            let rows = render_checked(&l, &b);
+            let field = field_chip(&rows);
+            let ((_, _), (y0, y1)) = chip_px(&fonts, &frame, &field, scale);
+            for k in rows.shapes.iter().filter(|s| matches!(s.kind, ShapeKind::Key(_))) {
+                let ((k0, k1), _) = chip_px(&fonts, &frame, k, scale);
+                let at = |px: &[alpheus_common::theme::Rgb], x: u32, y: u32| px[(y * w + x) as usize];
+                // The capsule's fill, read from its middle without text.
+                let (mx, my) = (k0.midpoint(k1), y0.midpoint(y1));
+                let fill = at(&plain, mx, my);
+                for y in y0..y1 {
+                    if at(&plain, mx, y) == fill {
+                        continue;
+                    }
+                    for x in k0..k1 {
+                        assert_eq!(at(&texted, x, y), at(&plain, x, y), "{theme}, scale {scale}: ink outside the key's fill at ({x}, {y})");
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Outside the panel's look the field, its keys and the tabs stay plain chips.
 #[test]
 fn under_the_classic_look_the_field_and_tabs_stay_chips() {

@@ -51,8 +51,7 @@ pub(super) fn paint_shapes(
                 fonts.rounded(px, width, height, x, y, clip, fill, CHIP_RADIUS, scale);
             }
             ShapeKind::Key(_) => {
-                let inset = inset + KEY_EXTRA_INSET * e;
-                let y = (y.0.saturating_add(inset), y.1.saturating_sub(inset));
+                let y = (y.0.saturating_add(inset + KEY_EXTRA_INSET.0 * e), y.1.saturating_sub(inset + KEY_EXTRA_INSET.1 * e));
                 fonts.rounded(px, width, height, x, y, clip, fill, CHIP_RADIUS, scale);
             }
             ShapeKind::Tile | ShapeKind::Ringed(_) => {

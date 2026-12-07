@@ -81,9 +81,10 @@ use std::path::{Path, PathBuf};
 const CARD_RADIUS: u32 = 6;
 const CHIP_RADIUS: u32 = 4;
 const BAND_RADIUS: u32 = 5;
-/// Logical px a `ShapeKind::Key` capsule is inset more than a chip, top and bottom: the ring of the
-/// field it sits in passes it with a pixel to spare.
-const KEY_EXTRA_INSET: u32 = 2;
+/// Logical px a `ShapeKind::Key` capsule is inset more than a chip, at the top and at the bottom:
+/// the ring of the field it sits in passes it with a pixel to spare, and the bottom is one less
+/// so the descender of `Super`'s `p` stays inside the fill.
+const KEY_EXTRA_INSET: (u32, u32) = (2, 1);
 /// How much of `fg_dim` an off switch's track takes over the surface under it, in percent.
 const OFF_TRACK_ALPHA: u16 = 70;
 /// How much of `fg_dim` a tool's tile's ring takes over the surface under it, in percent (its fill
