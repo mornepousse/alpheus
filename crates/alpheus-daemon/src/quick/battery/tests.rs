@@ -185,6 +185,16 @@ fn without_the_key_nothing_asks_a_charge_limit() {
             for line in [Line::BatteryButton, Line::BatteryHeader, Line::BatteryHealth] {
                 assert!(!matches!(d.press(&l, line, Button::Left), QuickAction::ChargeLimit(_)), "{line:?}");
             }
+            // The row too: every key and a click on it only open the detail.
+            let now = std::time::Instant::now();
+            for k in [Key::Enter, Key::Right, Key::Char(' ')] {
+                let mut q = Quick::new(Focus::Top, &l, vec![], None, [None, None], 40);
+                q.selected = Row::Battery;
+                assert!(!matches!(q.key(&l, k, false, now), QuickAction::ChargeLimit(_)), "row {k:?}");
+            }
+            let mut q = Quick::new(Focus::Top, &l, vec![], None, [None, None], 40);
+            let at = lines(&l, &q).iter().position(|x| *x == Line::Row(Row::Battery)).expect("row") as u16;
+            assert!(!matches!(q.press(&l, (3, at), Button::Left, now), QuickAction::ChargeLimit(_)), "row click");
         }
     }
 }
