@@ -1147,15 +1147,7 @@ fn the_pinned_hint_shows_on_a_category_tab() {
 
 /// The rows of the list pane that hold a section label.
 pub(super) fn label_rows(rows: &Boxed) -> Vec<usize> {
-    list_text(rows)
-        .iter()
-        .enumerate()
-        .filter(|(_, t)| {
-            let t = t.trim_start();
-            t.starts_with('●') || t.starts_with("PINNED") || t.starts_with("RECENT")
-        })
-        .map(|(y, _)| y)
-        .collect()
+    list_text(rows).iter().enumerate().filter(|(_, t)| t.trim_start().starts_with('●')).map(|(y, _)| y).collect()
 }
 
 /// Whatever the selection, a section label is drawn only with its first tool under it.

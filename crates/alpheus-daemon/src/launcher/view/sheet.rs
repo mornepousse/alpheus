@@ -24,8 +24,8 @@ pub struct Field<'a> {
     pub masked: bool,
 }
 
-/// A glyph on a 3 x 2 tile: the one it asks for, the one drawn when no loaded face has it, and
-/// its colour.
+/// A glyph on a tile (`Look::tile_columns` wide, 2 rows): the one it asks for, the one drawn when
+/// no loaded face has it, and its colour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tile {
     pub glyph: char,
