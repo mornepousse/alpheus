@@ -240,14 +240,14 @@ chips map through the same layout `render_sheet` drew (one shared function, e.g.
 **Files:** `launcher/view/panel.rs` (`draw_label`, `item_row`, the empty text), `launcher/view/panel/tools.rs`
 (lines 104–105), tests in `panel_tests.rs`.
 
-- [ ] Tests first: `the_list_starts_where_the_field_starts` (painted, scale 1 and 2, Ink and
+- [x] Tests first: `the_list_starts_where_the_field_starts` (painted, scale 1 and 2, Ink and
   default: the leftmost ink of the list pane outside the band — label dot, tile ring — is at the
   field chip's left pixel, ±1); `pinned_and_recent_start_at_the_categories_label_column` (their
   dot is `●` in `Tint::FgDim`, their text at the same column as a category's).
-- [ ] Implement under `Look::Panel`: labels, tiles and one-line names from `list.0` (was
+- [x] Implement under `Look::Panel`: labels, tiles and one-line names from `list.0` (was
   `list.0 + 1`); the band unchanged at `list.0` (owner's pick: the tile's edge on the band's);
   `Label::Pinned`/`Label::Recent` → `Some(Tint::FgDim)`.
-- [ ] Mutate, red; commit `fix(launcher): the panel's list starts at the common margin`.
+- [x] Mutate, red; commit `fix(launcher): the panel's list starts at the common margin`.
 
 ### Task 8: square tiles, the card's title beside its tile
 
@@ -258,15 +258,15 @@ chips map through the same layout `render_sheet` drew (one shared function, e.g.
 (`Look::Classic` keeps 3). Name and description at `tile + 5` (today's column, the tile now
 starts one cell left).
 
-- [ ] Tests first: `a_panel_tile_is_four_cells_by_two_rows`; `the_name_column_moves_with_the_tile`
+- [x] Tests first: `a_panel_tile_is_four_cells_by_two_rows`; `the_name_column_moves_with_the_tile`
   (name and description start at `list.0 + 5`); `the_card_s_title_sits_on_the_tile_s_rows`
   (card tile at `(top + 1, x)`, the name bold at `x + 5` on its first row, `<Category> · built-in`
   dim on its second, then one blank row, the description); `a_long_name_is_cut_beside_the_tile`;
   `a_short_card_draws_nothing_under_its_bottom`; launcher cards keep today's stacked layout.
-- [ ] Implement; on the renders decide whether `TILE_GLYPH_ZOOM` grows (it is shared by every tile:
+- [x] Implement; on the renders decide whether `TILE_GLYPH_ZOOM` grows (it is shared by every tile:
   only if the launcher's 3-wide tiles still pass `a_tile_glyph_is_larger_than_the_text_and_stays_inside_its_tile`);
   say which in the report.
-- [ ] Mutate, red; commit `feat(launcher): square tiles and the card's title beside its tile`.
+- [x] Mutate, red; commit `feat(launcher): square tiles and the card's title beside its tile`.
 
 ### Task 9: a visible off switch; rings on the field and the tabs
 
@@ -284,7 +284,7 @@ ring passes them unbroken. The off track: `mix(roles.fg, under, OFF_TRACK_ALPHA)
 - [ ] Tests first: update `a_switch_draws_its_knob_on_the_side_of_its_state` to the `Fg` track;
   `the_off_track_and_a_tile_stand_out_of_the_surface_under_them` keeps ≥ 1.5 on the list, the band
   and the card, Ink and default, **and its knob ≥ 3.0 against the track**;
-  `the_field_and_each_tab_have_a_ring` (painted, Ink and default: ring pixel vs surface ≥ 1.5);
+  (ring part done in `0d88a789` and `3648908a`) `the_field_and_each_tab_have_a_ring` (painted, Ink and default: ring pixel vs surface ≥ 1.5);
   `the_field_s_ring_is_unbroken_past_its_capsules` (the ring's top and bottom pixel rows are ring
   colour at every column under the capsules); the launcher's field and tabs still `Chip`.
 - [ ] If no track tone gives both track ≥ 1.5 and knob ≥ 3.0 in both themes, **stop: BLOCKED**,
@@ -292,7 +292,24 @@ ring passes them unbroken. The off track: `mix(roles.fg, under, OFF_TRACK_ALPHA)
 - [ ] Mutate (ring alpha 0, `Key` inset 0), red; commit
   `fix(painter): the off switch shows, the panel's field and tabs get the tiles' ring`.
 
-- [ ] Lot 3 reviewed, lot ticked and committed.
+- [ ] Lot 3 reviewed, lot ticked and committed. (Reviewed and fixed except the off switch, open below.)
+
+  Progress note (Lot 3, 2026-12-07): Tasks 7, 8 and the ring half of Task 9 done, reviewed,
+  fixes in (frame tests moved to `launcher/view/frame_tests.rs` for the size ceiling; the `Key`
+  capsule is inset `(2, 1)` logical px so `Super`'s descender stays inside; Recent's dot tested).
+  Owner's pick: the margin guardrail paints without the rows' text (`painted_with(.., false)`), so
+  the label dot's anti-aliasing fringe at scale 1 no longer counts; shapes moved 2 px still fail it.
+  `TILE_GLYPH_ZOOM` unchanged (2.0 barely differs and would change the launcher's tiles). Ring
+  contrast: Ink 3.31, default 2.86, both scales. Renders: `/tmp/tmp.0fy6vsiDEe/` (rings),
+  `/tmp/tmp.rs3jh585Xj/` (Tasks 7–8), zoom 2.0 trial `/tmp/tmp.pIMDAimSDp/`.
+  **Off switch BLOCKED, owner's call:** sweeping `mix(fg, under, a)` with the knob in `fg`, only
+  a = 22–23 passes track ≥ 1.5 and knob ≥ 3.0 (scale 2: default band 1.51 / 3.05), and that track
+  is weaker than today's `fg_dim` at 70 % (default list 2.86, band 1.53, card 1.92; Ink 3.31, 2.40,
+  2.86). Options: (A, implementer's pick) the `Fg` track at 62 % with the off knob in the dark
+  surface colour (`popup_bg` or `pill_bg`), ≈ 5:1 on the Ink list, but the spec keeps the knob
+  "as now"; (B) keep today's track. Also for the owner: the Keybindings level's tabs stay plain
+  chips (one line in `binds.rs` to ring them); the margin guardrail no longer sees text placed
+  one column into the margin (only PINNED's column is pinned elsewhere).
 
 ---
 
