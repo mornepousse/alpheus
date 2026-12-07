@@ -315,7 +315,7 @@ impl Grid {
     /// zones are not kept.
     pub fn without_edges(&self) -> Grid {
         let inner = self.cells.get(1..self.cells.len().saturating_sub(1)).unwrap_or(&[]);
-        Grid { cells: inner.to_vec(), zones: Vec::new(), groups: Vec::new(), split: inner.len() as u16, centred: false, nudge: 0 }
+        Grid { cells: inner.to_vec(), zones: Vec::new(), groups: Vec::new(), split: inner.len() as u16, centred: false, nudge: self.nudge }
     }
 
     pub fn zones(&self) -> &[Zone] {
@@ -424,6 +424,14 @@ impl Grid {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The ring's removal keeps the row's nudge.
+    #[test]
+    fn without_edges_keeps_the_nudge() {
+        let mut g = Grid::empty(5);
+        g.set_nudge(-3);
+        assert_eq!(g.without_edges().nudge(), -3);
+    }
 
     #[test]
     fn zone_at_finds_the_icon_cells() {
