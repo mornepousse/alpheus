@@ -397,7 +397,8 @@ inside its ring.
 - *`Look`.* The `Sheet` carries a `Look`: `Classic` (the launcher's modes, which share
   `render_sheet`: unchanged chips, 3-cell tiles, the stacked card) or `Panel` (the Tools sheet only).
   Only `Panel` has the half row under the field, the gaps, the rings, the 4-cell tiles and the card
-  beside its tile.
+  beside its tile. The Keybindings level and the levels below the home (choices, prompt) are
+  drawn `Classic` (the whole blank row, no gaps, plain chip tabs, the stacked card): a later pass.
 - *The half row and the gap.* Under the field the blank row stays in the grid and every row from the
   tabs down to the footer's line is nudged up 4 eighths; the pane's capacity is `pane_rows * 8 + 4`
   eighths. Two consecutive two-line tools, and a label right after a tool, are `ITEM_GAP = 3` eighths
@@ -413,7 +414,7 @@ inside its ring.
   line and the actions follow after one blank row. Nothing is drawn under the card's bottom row.
 - *Rings and keys.* The search field and each tab are `ShapeKind::Ringed`: the tile's ring (`fg_dim`
   over what lies under it) around their fill. The `Super` and `X` capsules at the field's right end
-  are `ShapeKind::Key`, two logical px shorter than a chip, so the field's ring passes them
+  are `ShapeKind::Key`, two logical px more at the top and one at the bottom than a chip's inset, so the field's ring passes them
   unbroken and their descenders stay inside.
 
 The kill list is a mode of the launcher (`Mode::Processes`), not a file of the Tools folder:
@@ -531,6 +532,12 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   picks it".
 
 ## What it costs
+
+The visual pass, 5 to 6 release runs of `tools_pss_open_and_closed` back to back against its base
+(1dfba3eb): cold PSS 9,661 / 9,705 KB (reruns 9,705 / 9,737 / 9,637) against 9,501 / 9,573 / 9,597,
+about +50…+100 KB, the code; the daemon's own anonymous memory after 20 cycles within noise
+(1,712 / 1,736 KB, reruns 1,740 / 1,748 / 1,680, against 1,628 / 1,684 / 1,680); 5 threads and the same
+shm pools on both. No thread, timer or dependency; allocations only on events.
 
 The command panel, 6 release runs back to back against `main` (c2f53bdd, the category list) built in
 its own target directory, the same cycle on both sides (four moves per open; the [memory

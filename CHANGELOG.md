@@ -15,8 +15,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   and its tiles start at the margin column of the field and the tabs, and `PINNED` and `RECENT` carry
   a dot like the categories; tiles are 4 cells by 2 rows (about square); the detail card opens with its
   tile and its title side by side; the search field and the tabs get the tiles' ring, unbroken around the
-  `Super` and `X` capsules. Pixels only: no new key, no extra memory, thread or wake-up. The launcher's
-  modes and every other surface draw as before. The off switch's lighter track is not part of it yet.
+  `Super` and `X` capsules. Pixels only: no new key, thread, timer or wake-up; PSS +50…+100 KB (code), anonymous
+  memory unchanged. The launcher's modes and every other surface draw as before. The home of the
+  Tools menu only: the Keybindings level and the levels below the home (choices, prompt) keep the
+  whole blank row, no gaps, plain chip tabs and the stacked card, for a later pass. The off switch's
+  lighter track is not part of it yet.
   [Details](docs/features/tools-menu.md#how-it-is-built).
 
 ## [0.4.4] - 2026-12-07
