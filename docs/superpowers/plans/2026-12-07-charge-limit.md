@@ -180,7 +180,7 @@ Expected: FAIL (no `read_limitable`, no `ChargeLimit`).
 
 ---
 
-- [ ] Lot 2: the D-Bus thread (keeper, acting connection, session) — Tasks 4 to 6
+- [x] Lot 2: the D-Bus thread (keeper, acting connection, session) — Tasks 4 to 6
 
 ### Task 4: `Keeper`, the rules in one pure type
 
@@ -348,7 +348,7 @@ Expected: FAIL (no `read_limitable`, no `ChargeLimit`).
 ### Task 8: The detail and its button
 
 **Files:**
-- Modify: `crates/alpheus-daemon/src/quick/battery.rs` (`BatteryDetail`), `quick/rows.rs` (`Line` variants), `quick/mod.rs` (`Quick.battery`, `QuickAction::ChargeLimit(bool)`, the close-when-absent check next to the dnd one at line ~624), `quick/keys.rs`, `quick/draw.rs`, `quick/app.rs`, `src/wayland.rs` (the app reaches `charge_tap`)
+- Modify: `crates/alpheus-daemon/src/quick/battery.rs` (`BatteryDetail`), `quick/rows.rs` (`Line` variants), `quick/mod.rs` (`Quick.battery`, `QuickAction::ChargeLimit(bool)`, the close-when-absent check next to the dnd one at line ~624), `quick/keys.rs`, `quick/draw.rs`, `quick/app.rs`, `src/wayland.rs` (the app reaches `charge_tap`: moved here from Task 6, which passes the tap made by `charge::tap_for` straight to `dbus::start` without storing it; `startup.rs` and `wayland.rs` sit at their size ceilings, so offset the lines this adds)
 - Modify: `crates/alpheus-daemon/tests/guardrails.rs` (`quick/battery.rs` in the log and panic lists that cover the quick panel's files, if they list files by name)
 
 **Interfaces:**
