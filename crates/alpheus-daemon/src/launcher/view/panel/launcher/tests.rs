@@ -112,7 +112,7 @@ fn a_click_on_a_tab_switches_mode() {
     let text = tool_text(&draw_in(&l, &b));
     // The ring's column and row come back in: the box's cell is the text's plus one.
     let (row, column) = (3, text[2].find(" Windows ").unwrap() as u16 + 2);
-    assert_eq!(hit(&l, &b, column + 1, row), Some(Click::Mode(Mode::Windows)));
+    assert_eq!(hit(&l, &b, column + 1, row, 0), Some(Click::Mode(Mode::Windows)));
 }
 
 #[test]
@@ -120,8 +120,8 @@ fn a_click_on_a_row_selects_it() {
     let (l, b) = panel_launcher();
     let text = tool_text(&draw_in(&l, &b));
     let second = row_of(&text, "Editor") as u16;
-    assert_eq!(hit(&l, &b, 10, second + 1), Some(Click::Result(1)), "the row's first line");
-    assert_eq!(hit(&l, &b, 10, second + 2), Some(Click::Result(1)), "its second line");
+    assert_eq!(hit(&l, &b, 10, second + 1, 0), Some(Click::Result(1)), "the row's first line");
+    assert_eq!(hit(&l, &b, 10, second + 2, 0), Some(Click::Result(1)), "its second line");
 }
 
 // --- the reduced panel: variants without descriptions or actions ---

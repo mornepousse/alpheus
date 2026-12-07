@@ -49,8 +49,8 @@ pub(in crate::launcher::view) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
 }
 
 /// Cell (column, row) of the box → what it hits: a tab is the mode it names.
-pub(in crate::launcher::view) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Click {
-    match hit_sheet(&sheet(l, page(l, b)), b, column, row) {
+pub(in crate::launcher::view) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Click {
+    match hit_sheet(&sheet(l, page(l, b)), b, column, row, eighth) {
         Click::Tab(i) => Mode::CYCLE.get(i).map_or(Click::Inside, |m| Click::Mode(*m)),
         click => click,
     }

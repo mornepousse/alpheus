@@ -71,10 +71,10 @@ fn a_press_maps_to_the_layouts_cells_and_the_margin_hits_none() {
     assert_eq!((b.columns, b.rows), (61, 16));
     let hit = |x: f64, y: f64| hit_cell((x, y), 1, 8.25, 22, &f, &b, size);
     // The first pixel of the first cell is the layout's cell (1, 1): the ring is the frame.
-    assert_eq!(hit(6.0, 7.0), Some((1, 1)));
+    assert_eq!(hit(6.0, 7.0), Some((1, 1, 0)));
     assert_eq!(hit(5.0, 7.0), None, "the margin is as wide as the share says");
     // The third result row, a few columns in.
-    assert_eq!(hit(6.0 + 8.25 * 5.5, 7.0 + 22.0 * 3.5), Some((6, 4)));
+    assert_eq!(hit(6.0 + 8.25 * 5.5, 7.0 + 22.0 * 3.5), Some((6, 4, 4)));
     // The margin: left, top, and the frame's other two sides.
     assert_eq!(hit(1.0, 40.0), None);
     assert_eq!(hit(40.0, 6.0), None);
@@ -83,7 +83,30 @@ fn a_press_maps_to_the_layouts_cells_and_the_margin_hits_none() {
     // And a press there is no click: `view::hit` never sees it.
     let mut l = apps();
     l.set_list_rows(usize::from(b.list_rows));
-    assert_eq!(hit(0.0, 0.0).and_then(|(c, r)| view::hit(&l, &b, c, r)), None);
+    assert_eq!(hit(0.0, 0.0).and_then(|(c, r, e)| view::hit(&l, &b, c, r, e)), None);
+}
+
+/// The press knows where in its row it landed, in eighths of the row (`0..8`) counted from the
+/// row's top in the frame as painted: the first pixel row is 0, the middle 4, the last 7, at
+/// both scales.
+#[test]
+fn a_press_reports_the_eighth_of_its_row() {
+    for scale in [1_i32, 2] {
+        let e = scale as u32;
+        let (advance, rh) = (8.25 * scale as f32, 22 * e);
+        let f = Frame { side: 4 * e, top: 7 * e, bottom: 6 * e, stroke: e, radius: 6 * e };
+        let size = (499, 321);
+        let b = layout_within(size, &apps(), 8.25, 22, scale, &f);
+        let cells = (b.columns - 2, b.rows - 2);
+        let fitted = f.fitted(cells, advance, rh, (size.0 * e, size.1 * e));
+        let hit = |physical_y: u32| hit_cell((20.0, f64::from(physical_y) / f64::from(e) + 0.01), scale, advance, rh, &f, &b, size);
+        // The third row's physical pixel rows, from the frame as painted.
+        let top = fitted.top + 2 * rh;
+        for (dy, eighth) in [(0, 0), (rh / 2, 4), (rh - 1, 7), (rh.div_ceil(8), 1), (rh.div_ceil(8) - 1, 0)] {
+            let (column, row, got) = hit(top + dy).expect("inside the box");
+            assert_eq!((column > 0, row, got), (true, 3, eighth), "scale {scale}, {dy} px into the row");
+        }
+    }
 }
 
 /// Inside a size the compositor imposed (495 × 330), the box's cells fit in what the

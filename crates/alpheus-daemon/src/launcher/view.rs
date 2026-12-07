@@ -282,19 +282,20 @@ pub enum Click {
     Inside,
 }
 
-/// Cell (column, row) inside the box → what it hits; None: outside the box.
-pub fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Option<Click> {
+/// Cell (column, row) inside the box, and the eighth of the row (`0..8`) the pointer is on → what
+/// it hits; None: outside the box.
+pub fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Option<Click> {
     if column >= b.columns || row >= b.rows {
         return None;
     }
     if l.mode == Mode::Tools && panel::shown(l) {
-        return Some(panel::hit(l, b, column, row));
+        return Some(panel::hit(l, b, column, row, eighth));
     }
     if l.mode == Mode::Tools && binds::shown(l) {
         return Some(binds::hit(l, b, column, row));
     }
     if panel::launcher_drawn(l) {
-        return Some(panel::launcher_hit(l, b, column, row));
+        return Some(panel::launcher_hit(l, b, column, row, eighth));
     }
     // A level below the panel's root: the card right of its rows is no row.
     let listed = panel::level_card(l, b).map(|(_, end, _)| list_pane(b, end));

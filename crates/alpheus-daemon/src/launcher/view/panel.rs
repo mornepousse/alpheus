@@ -489,12 +489,12 @@ pub(super) fn draw_card(card: &Card, columns: (u16, u16), (top, rows): (usize, u
 
 /// Cell (column, row) of the panel → what it hits: a tab of the strip, a chip of a row, or an
 /// item (its two lines are its result).
-pub(super) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Click {
-    tools::sheet(l).map_or(Click::Inside, |s| hit_sheet(&s, b, column, row))
+pub(super) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Click {
+    tools::sheet(l).map_or(Click::Inside, |s| hit_sheet(&s, b, column, row, eighth))
 }
 
 /// `hit` on the sheet `s`.
-pub(super) fn hit_sheet(s: &Sheet, b: &BoxLayout, column: u16, row: u16) -> Click {
+pub(super) fn hit_sheet(s: &Sheet, b: &BoxLayout, column: u16, row: u16, _eighth: u8) -> Click {
     let g = geometry(b);
     let row = usize::from(row);
     if Some(row) == g.tabs {

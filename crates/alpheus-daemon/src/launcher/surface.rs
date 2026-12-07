@@ -17,14 +17,15 @@ use crate::launcher::scan::ScanEnv;
 use crate::launcher::socket::Pending;
 use crate::launcher::tools::nav::ToolAction;
 use crate::launcher::view::{self, BoxLayout, Click};
-use crate::list::Boxed;
+use crate::list::{Boxed, EIGHTHS};
 use crate::log::write as log;
 use crate::painter::{self, Fonts, Frame, GridPaint};
-use crate::popup::{PopupClose, box_size, cell_under_fitted};
+use crate::popup::{PopupClose, box_size};
 use crate::state::Feed;
 use crate::wayland::{App, Pick, any_buffer_free, pick_buffer_or_wait};
 use alpheus_common::launcher_ipc::{Reply, wipe};
 use alpheus_common::paths;
+use alpheus_paint::overlay::cell_under;
 pub use alpheus_paint::overlay::{FALLBACK_OUTPUT_SIZE, output_cells};
 pub(crate) use alpheus_paint::overlay::{Redraw, Scrim, adds_scrim, plan_configure, plan_redraw, pool_size};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, RegistrationToken};
@@ -85,7 +86,8 @@ pub(crate) fn layout_size(layout: &BoxLayout, advance_phys: f32, row_height: u32
 
 /// The layout's cell (column, row), in `view::hit`'s coordinates (the layout's ring of one blank
 /// cell included), under a pointer at `position` (logical px) on the box; None in the frame's
-/// margin, where no cell is.
+/// margin, where no cell is. The third value is the eighth of the cell's row (`0..8`) the pointer
+/// is on, from the row's top in the frame as painted (`view::hit`'s `eighth`).
 pub(crate) fn hit_cell(
     position: (f64, f64),
     scale: i32,
@@ -94,10 +96,15 @@ pub(crate) fn hit_cell(
     frame: &Frame,
     layout: &BoxLayout,
     size: (u32, u32),
-) -> Option<(u16, u16)> {
+) -> Option<(u16, u16, u8)> {
     let cells = (layout.columns.saturating_sub(2), layout.rows.saturating_sub(2));
-    cell_under_fitted(position.0, position.1, scale, advance_phys, row_height, frame, cells, size)
-        .map(|(column, row)| (column + 1, row + 1))
+    let e = scale.max(1) as u32;
+    // The frame as painted (the same refit `cell_under_fitted` makes), for the cell and the eighth.
+    let fitted = frame.fitted(cells, advance_phys, row_height, (size.0 * e, size.1 * e));
+    let (column, row) = cell_under(position.0, position.1, scale, advance_phys, row_height, &fitted, cells)?;
+    let inside = position.1 * f64::from(e) - f64::from(fitted.top) - f64::from(row) * f64::from(row_height);
+    let eighth = (inside * f64::from(EIGHTHS) / f64::from(row_height)).floor().clamp(0.0, f64::from(EIGHTHS - 1)) as u8;
+    Some((column + 1, row + 1, eighth))
 }
 
 /// The box's layout, decided once per open (2026-10-05): the panel's size for every mode
@@ -749,7 +756,7 @@ impl App {
                         open.model.set_now(Instant::now());
                         let frame = box_frame(&mut self.fonts, scale, &open.model);
                         let cell = hit_cell(ev.position, scale, advance, height * scale as u32, &frame, &open.layout, open.size);
-                        match (cell.and_then(|(column, row)| view::hit(&open.model, &open.layout, column, row)), b) {
+                        match (cell.and_then(|(column, row, eighth)| view::hit(&open.model, &open.layout, column, row, eighth)), b) {
                             (Some(Click::Result(i)), Button::Left) => open.model.click(i, false),
                             (Some(Click::Result(i) | Click::Chip(i, _)), Button::Right) => open.model.click(i, true),
                             (Some(Click::Mode(m)), Button::Left) => open.model.click_mode(m),
