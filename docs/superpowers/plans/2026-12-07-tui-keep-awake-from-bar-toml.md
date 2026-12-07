@@ -43,7 +43,7 @@ The spec describes the code as it stood before the durability plan's Lot 1 (`doc
 
 ---
 
-## - [ ] Lot 1 : hide the unconfigured tile, refuse an invalid keep_awake (Tasks 1–3)
+## - [x] Lot 1 : hide the unconfigured tile, refuse an invalid keep_awake (Tasks 1–3)
 
 ### Task 1: `SessionCommands::from_text` refuses an invalid `[quick] keep_awake`
 
@@ -55,7 +55,7 @@ The spec describes the code as it stood before the durability plan's Lot 1 (`doc
 - Consumes: `alpheus_common::toggle_state::state_form(&str) -> Result<StateForm, String>`.
 - Produces: `SessionCommands::from_text(&str) -> Result<SessionCommands, String>`, same signature, now `Err` for an invalid `keep_awake`. `load` is unchanged: it already turns `Err(m)` into the defaults (with `keep_awake: None`) and `"bar.toml invalid: {m}"`.
 
-- [ ] **Step 1: Write the failing tests** in `power.rs`'s tests:
+- [x] **Step 1: Write the failing tests** in `power.rs`'s tests:
 
 ```rust
 #[test]
@@ -84,10 +84,10 @@ fn a_valid_keep_awake_is_kept() {
 }
 ```
 
-- [ ] **Step 2: Run them and check they fail**: `nix develop -c cargo test -q -p alpheus-common power:: 2>&1 | tail`. Expected: the first two fail (today every case is `Ok`).
-- [ ] **Step 3: Implement.** In `from_text`, check the raw `keep_awake` before building it, using the daemon's messages word for word: `"{key}: the program is blank"`, `"{key}: an argument holds a NUL"`, `"quick.keep_awake.state without a toggle (the row shows only with one)"`, `"quick.keep_awake.state: {m}"` from `state_form`. A `state` given with an empty `toggle` is an error, no longer silently dropped. The four session commands keep their current leniency: the Power tab already hides a blank one, and changing that is outside the spec.
-- [ ] **Step 4: Run the tests and check they pass**, then mutate: remove the `state_form` call and check that test case 4 fails; restore it.
-- [ ] **Step 5: Commit** `fix(common): the control center refuses an invalid [quick] keep_awake as the bar does`. The body says why: a bar.toml the bar falls back on must not leave the TUI with a tile reading `·` forever. Update the doc comment of `from_text` ("Unreadable text" → "unreadable or invalid text").
+- [x] **Step 2: Run them and check they fail**: `nix develop -c cargo test -q -p alpheus-common power:: 2>&1 | tail`. Expected: the first two fail (today every case is `Ok`).
+- [x] **Step 3: Implement.** In `from_text`, check the raw `keep_awake` before building it, using the daemon's messages word for word: `"{key}: the program is blank"`, `"{key}: an argument holds a NUL"`, `"quick.keep_awake.state without a toggle (the row shows only with one)"`, `"quick.keep_awake.state: {m}"` from `state_form`. A `state` given with an empty `toggle` is an error, no longer silently dropped. The four session commands keep their current leniency: the Power tab already hides a blank one, and changing that is outside the spec.
+- [x] **Step 4: Run the tests and check they pass**, then mutate: remove the `state_form` call and check that test case 4 fails; restore it.
+- [x] **Step 5: Commit** `fix(common): the control center refuses an invalid [quick] keep_awake as the bar does`. The body says why: a bar.toml the bar falls back on must not leave the TUI with a tile reading `·` forever. Update the doc comment of `from_text` ("Unreadable text" → "unreadable or invalid text").
 
 ### Task 2: the Home tab hides Keep awake when it has no toggle
 
@@ -100,21 +100,21 @@ fn a_valid_keep_awake_is_kept() {
 - Consumes: `App::session: SessionCommands`, whose field `keep_awake: Option<KeepAwake>` is `None` when not configured (or after Task 1's fallback).
 - Produces: `home::items(session: &SessionCommands) -> Vec<Item>`, the same parameter as `power::items`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `app/tests.rs` `home_items_follow_keep_awake`: with `a.session.keep_awake = None`, `a.items()` is `[Slider(Volume), Slider(Brightness), Toggle(Wifi), Toggle(Bluetooth), Toggle(Dnd), Profile]`; with `Some(..)` it is today's seven items.
   - `ui/home/tests.rs` `hidden_keep_awake_shifts_the_profile_item`: render without Keep awake; the hit region of the profile card maps to item index 5, and no hit region carries `ToggleId::KeepAwake`.
   - `ui/home/tests.rs` `home_dashboard_without_keep_awake`: an insta snapshot of the three-tile row (Wi-Fi, Bluetooth, Do not disturb, sharing the width through `split(.., 3)`).
   - `action.rs` `the_palette_drops_keep_awake_when_unconfigured`: `palette_entries(.., &SessionCommands::default())` holds no "Keep awake"; with a configured `keep_awake` it does. Move the "Keep awake" expectation out of `the_palette_lists_every_action` (which passes the default session) into the configured case.
   - `app/tests.rs` `an_unconfigured_keep_awake_is_never_read`: on the Home tab with `keep_awake: None`, the domains the refresh step requests never contain `Domain::KeepAwake`, on the first load or at a later tick.
-- [ ] **Step 2: Run them and check they fail**: `nix develop -c cargo test -q -p alpheus-center 2>&1 | tail`.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run them and check they fail**: `nix develop -c cargo test -q -p alpheus-center 2>&1 | tail`.
+- [x] **Step 3: Implement.**
   - `home::items(session)` leaves out `Toggle(KeepAwake)` when `session.keep_awake.is_none()`.
   - In `ui/home.rs`, `PROFILE` and `KEEP_AWAKE` stop being fixed constants. Take the profile's index from `app.items()` (its position of `Item::Profile`); the tile row is `split(.., n)` with `n = 3 | 4`.
   - `palette_entries` filters `Command::ToggleKeepAwake` on `session.keep_awake.is_some()`.
   - The refresh loop skips `Domain::KeepAwake` when not configured.
   - `testing::app()` gets a configured `keep_awake` (toggle `["keep-awake-test"]`, state `""`), so every existing snapshot keeps its four tiles unchanged.
-- [ ] **Step 4: Run the tests and check they pass**; `cargo insta` shows only the new snapshot and no change to the existing ones. Mutate: make `home::items` always include the tile and check that `home_items_follow_keep_awake` and the profile-index test fail; restore it.
-- [ ] **Step 5: Commit** `fix(center): the Home tab hides Keep awake when bar.toml gives it no toggle`. The body says why: the owner's choice A in the spec, in line with the bar's hidden row and the Power tab's hidden buttons. In the same commit, update the docs below.
+- [x] **Step 4: Run the tests and check they pass**; `cargo insta` shows only the new snapshot and no change to the existing ones. Mutate: make `home::items` always include the tile and check that `home_items_follow_keep_awake` and the profile-index test fail; restore it.
+- [x] **Step 5: Commit** `fix(center): the Home tab hides Keep awake when bar.toml gives it no toggle`. The body says why: the owner's choice A in the spec, in line with the bar's hidden row and the Power tab's hidden buttons. In the same commit, update the docs below.
   - `docs/features/control-center.md:833-836`: replace "With no `toggle` the tile says `Keep awake is not configured…`" with: the tile, its palette entry and its read are absent with no `toggle`, or when bar.toml is absent or invalid. Update the sketch at `:795` and `:822` if it implies four tiles unconditionally.
   - `docs/configuration.md:280`: "The keep-awake row." → "The keep-awake row, and the control center's Keep awake tile (hidden with no `toggle`)."
   - `CHANGELOG.md` *Unreleased › Fixed*, the entry "The control center's two tiles": "says it is not configured when there is none" → "is hidden when bar.toml gives it no toggle, and a bar.toml whose `keep_awake` the bar refuses now hides it too".
@@ -123,8 +123,22 @@ fn a_valid_keep_awake_is_kept() {
 
 **Files:** none changed unless a check fails.
 
-- [ ] **Step 1:** `nix develop -c cargo fmt --all --check`, `nix develop -c cargo clippy --workspace --all-targets -- -D warnings`, `nix develop -c cargo test -q --workspace 2>&1 | tail`. All three exit 0.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon --test guardrails 2>&1 | tail`: green and unmodified (`git diff main -- crates/alpheus-daemon/tests/guardrails.rs` is empty).
-- [ ] **Step 3:** `grep -rn "tools-menu\|garder-eveille" crates/alpheus-common/src crates/alpheus-center/src crates/alpheus/src` prints nothing.
-- [ ] **Step 4:** Cost. The `alpheus` TUI's PSS, back to back against this branch's base commit, per `docs/measurements.md`. Expected: no measurable change; the figure goes in the lot's tick commit body. The daemon is not touched by this plan (`git diff main --stat -- crates/alpheus-daemon/src` is empty), so it is not measured.
-- [ ] **Step 5:** tick Lot 1 in this plan and commit `docs(plan): Lot 1 of the Keep awake delta done`.
+- [x] **Step 1:** `nix develop -c cargo fmt --all --check`, `nix develop -c cargo clippy --workspace --all-targets -- -D warnings`, `nix develop -c cargo test -q --workspace 2>&1 | tail`. All three exit 0.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon --test guardrails 2>&1 | tail`: green and unmodified (`git diff main -- crates/alpheus-daemon/tests/guardrails.rs` is empty).
+- [x] **Step 3:** `grep -rn "tools-menu\|garder-eveille" crates/alpheus-common/src crates/alpheus-center/src crates/alpheus/src` prints nothing.
+- [x] **Step 4:** Cost. The `alpheus` TUI's PSS, back to back against this branch's base commit, per `docs/measurements.md`. Expected: no measurable change; the figure goes in the lot's tick commit body. The daemon is not touched by this plan (`git diff main --stat -- crates/alpheus-daemon/src` is empty), so it is not measured.
+- [x] **Step 5:** tick Lot 1 in this plan and commit `docs(plan): Lot 1 of the Keep awake delta done`.
+
+### Lot 1 notes (2026-12-07)
+
+- Commits: `43642f9c` (Task 1), `c3fa66a4` (Task 2), `676ee610` (doc counts after review).
+- Departures, approved in review: `App::with_session` so the first refresh follows bar.toml;
+  `profile_index` computed from `keep_awake.is_some()` and checked against `items()`;
+  `Tab::read_domains` in `app/action.rs` (`app/mod.rs` stays under its size ceiling).
+- Task 3 Step 3: the grep prints 4 lines, all in `toggle_state.rs`'s `#[cfg(test)]` module, on
+  main before this plan; left as they are.
+- Cost: `alpheus` TUI PSS, 3 back-to-back pairs against 254c4160: start 3157 → 3033 KB (the
+  unconfigured read is skipped), after the tab tour and 20 cycles unchanged within 4 KB.
+- Known limit, within the spec: only `keep_awake` mirrors the daemon's `check_quick`. A bar.toml
+  the bar refuses for another reason (`step`, `dnd_until`, `night_light.state`, an unknown key)
+  still leaves the control center on the configured values.
