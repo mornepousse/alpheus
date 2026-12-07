@@ -76,7 +76,7 @@ pub use session::{messages, session};
 #[cfg(test)]
 use session::{read, read_all};
 use signal::under;
-pub use tap::UnitsTap;
+pub use tap::{ChargeTap, UnitsTap};
 
 pub const NM: &str = "org.freedesktop.NetworkManager";
 pub const UPOWER: &str = "org.freedesktop.UPower";
