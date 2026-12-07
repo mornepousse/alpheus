@@ -6,35 +6,35 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
-## Unreleased
+## [0.4.4] - 2026-12-07
 
 ### Deprecated
 
-- **The 7-key `colors.toml`** (`bg fg accent muted surface error ok`). It still works and now warns
+- **The 7-key `colors.toml`** (6) (`bg fg accent muted surface error ok`). It still works and now warns
   once per start (a log line in the daemon, the status line in the control center); from 0.4.5 it is
   refused like any invalid colour file, and the theme falls back to the default with that warning if
   the file is left in. Write the 16 roles instead.
-- **`style = "translucent"`** in `theme.toml`, the old name of `ghost`. It still gives `ghost` and now
+- **`style = "translucent"`** (6) in `theme.toml`, the old name of `ghost`. It still gives `ghost` and now
   warns once per start; from 0.4.5 it is an unknown style: the bar falls back to `flat` with a
   warning if it is left in. Write `ghost`.
-- **`[tray] tooltips`** in `bar.toml`, the old spelling of the top-level `tooltips`. It still works
+- **`[tray] tooltips`** (6) in `bar.toml`, the old spelling of the top-level `tooltips`. It still works
   (`false` in either place turns every tooltip off) and now logs one line per start; from 0.4.5 it
   is an unknown key, and a `bar.toml` that still holds it falls back to the defaults as a whole.
   Move it to the top level.
-- **`[resources] graph`** in `bar.toml`, ignored for a long time (the sparkline is gone). Any integer
+- **`[resources] graph`** (6) in `bar.toml`, ignored for a long time (the sparkline is gone). Any integer
   from 0 to 65535 is accepted and ignored, with one log line per start; from 0.4.5 it is an unknown key, and a
   `bar.toml` that still holds it falls back to the defaults as a whole. Remove it.
 
 ### Removed
 
-- **`[wallpaper] set` and `restart`.** They are no longer accepted: a `launcher.toml` that still
+- **`[wallpaper] set` and `restart`.** (6) They are no longer accepted: a `launcher.toml` that still
   holds one falls back to the defaults as a whole, with one log line naming the key.
 
 ### Fixed
 
-- **The timer's lock check knows `alpheus-lock`.** The idle timer's check for a running lock screen
+- **The timer's lock check knows `alpheus-lock`.** (6) The idle timer's check for a running lock screen
   now recognises alpheus's own lock, not only the other lockers it knew.
-- **The control center's two tiles.** The Do not disturb tile now reads and changes the daemon's
+- **The control center's two tiles.** (7) The Do not disturb tile now reads and changes the daemon's
   own state, so it needs the daemon running (a change says so when it is not). The Keep awake tile
   follows `bar.toml`'s `[quick] keep_awake`, is hidden when bar.toml gives it no toggle (and a
   bar.toml whose `keep_awake` the bar refuses now hides it too), and shows `·` instead of off when

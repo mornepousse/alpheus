@@ -25,7 +25,7 @@ brightnessctl) are only suggested, so install the ones your modules use (see
 [Runtime requirements](#runtime-requirements)):
 
 ```sh
-v=0.4.3
+v=0.4.4
 base=https://github.com/mornepousse/alpheus/releases/download/v$v
 curl -fLO "$base/SHA256SUMS"
 curl -fLO "$base/alpheus_${v}_amd64.deb"     # or: curl -fLO "$base/alpheus-$v-1.x86_64.rpm"
@@ -36,11 +36,11 @@ sudo apt install "./alpheus_${v}_amd64.deb"  # or: sudo dnf install "./alpheus-$
 Elsewhere, the tarball:
 
 ```sh
-v=0.4.3
+v=0.4.4
 base=https://github.com/mornepousse/alpheus/releases/download/v$v
 curl -fLO "$base/alpheus-$v-x86_64-linux.tar.gz"
 curl -fLO "$base/SHA256SUMS"
-sha256sum -c --ignore-missing SHA256SUMS     # must print: alpheus-0.4.3-x86_64-linux.tar.gz: OK
+sha256sum -c --ignore-missing SHA256SUMS     # must print: alpheus-0.4.4-x86_64-linux.tar.gz: OK
 tar -xzf "alpheus-$v-x86_64-linux.tar.gz"
 install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch
 ```
