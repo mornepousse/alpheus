@@ -1,0 +1,193 @@
+use super::*;
+
+const BAT0: &str = "/org/freedesktop/UPower/devices/battery_BAT0";
+const BAT1: &str = "/org/freedesktop/UPower/devices/battery_BAT1";
+
+fn lim(batteries: &[(&str, bool)]) -> Limitable {
+    Limitable { owner: ":1.7".into(), batteries: batteries.iter().map(|(p, e)| (p.to_string(), *e)).collect() }
+}
+
+fn one(on: bool) -> Limitable {
+    lim(&[(BAT0, on)])
+}
+
+#[test]
+fn unset_never_sends_whatever_happens() {
+    let mut k = Keeper::new(None);
+    assert!(k.owner(Some(":1.7")));
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), None);
+    assert_eq!(k.reading(Some(&one(true)), Some(false)), None);
+    assert_eq!(k.reading(Some(&one(false)), Some(false)), None);
+    assert_eq!(k.asked(true, Some(&one(true)), Some(true)), None);
+    assert_eq!(k.asked(false, Some(&one(true)), Some(true)), None);
+    assert!(k.owner(Some(":1.8")));
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), None);
+    assert!(!k.one_shot() && !k.in_flight());
+}
+
+#[test]
+fn true_at_start_with_the_limit_off_sends_true_once() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), Some(true));
+    assert!(k.in_flight());
+    k.answered(true);
+    assert!(!k.in_flight());
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), None);
+}
+
+#[test]
+fn true_at_start_with_the_limit_on_sends_nothing() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.reading(Some(&one(true)), Some(true)), None);
+    assert!(!k.in_flight());
+}
+
+#[test]
+fn false_at_start_with_the_limit_on_sends_false() {
+    let mut k = Keeper::new(Some(false));
+    assert_eq!(k.reading(Some(&one(true)), Some(true)), Some(false));
+    k.answered(true);
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), None);
+}
+
+#[test]
+fn two_batteries_one_off_is_not_limited() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.reading(Some(&lim(&[(BAT0, true), (BAT1, false)])), Some(true)), Some(true));
+}
+
+#[test]
+fn no_battery_yet_leaves_the_start_rule_armed() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.reading(None, Some(true)), None);
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), Some(true));
+}
+
+#[test]
+fn the_button_then_an_unplug_then_a_second_unplug() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.reading(Some(&one(true)), Some(true)), None);
+    assert_eq!(k.asked(true, Some(&one(true)), Some(true)), Some(false));
+    assert!(k.one_shot());
+    k.answered(true);
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), None);
+    assert!(k.one_shot());
+    assert_eq!(k.reading(Some(&one(false)), Some(false)), Some(true));
+    assert!(!k.one_shot());
+    k.answered(true);
+    assert_eq!(k.reading(Some(&one(true)), Some(false)), None);
+    assert_eq!(k.reading(Some(&one(true)), Some(false)), None);
+}
+
+#[test]
+fn pending_on_mains_is_not_an_unplug() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.reading(Some(&one(true)), Some(true)), None);
+    assert_eq!(k.asked(true, Some(&one(true)), Some(true)), Some(false));
+    k.answered(true);
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), None);
+    assert_eq!(k.reading(Some(&one(false)), None), None);
+    assert!(k.one_shot());
+}
+
+#[test]
+fn no_button_on_battery() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.asked(true, Some(&one(true)), Some(false)), None);
+    assert_eq!(k.asked(true, Some(&one(true)), None), None);
+    assert!(!k.one_shot());
+}
+
+#[test]
+fn no_button_without_the_limit_on_or_the_key() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.asked(true, Some(&one(false)), Some(true)), None);
+    assert_eq!(k.asked(true, Some(&lim(&[(BAT0, true), (BAT1, false)])), Some(true)), None);
+    assert_eq!(k.asked(true, None, Some(true)), None);
+    let mut k = Keeper::new(Some(false));
+    assert_eq!(k.asked(true, Some(&one(true)), Some(true)), None);
+}
+
+#[test]
+fn keep_the_limit_undoes_at_once() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.asked(true, Some(&one(true)), Some(true)), Some(false));
+    k.answered(true);
+    assert_eq!(k.asked(false, Some(&one(false)), Some(true)), Some(true));
+    assert!(!k.one_shot());
+    k.answered(true);
+    assert_eq!(k.asked(false, Some(&one(true)), Some(true)), None);
+}
+
+#[test]
+fn another_tool_turning_the_limit_back_on_ends_the_one_shot() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.asked(true, Some(&one(true)), Some(true)), Some(false));
+    k.answered(true);
+    // Someone else turned the limit on again: nothing to restore, the flag is stale.
+    assert_eq!(k.reading(Some(&one(true)), Some(false)), None);
+    assert!(!k.one_shot());
+    assert_eq!(k.reading(Some(&one(true)), Some(false)), None);
+}
+
+#[test]
+fn a_refused_full_charge_clears_the_flag_and_is_not_retried() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.asked(true, Some(&one(true)), Some(true)), Some(false));
+    k.answered(false);
+    assert!(!k.one_shot() && !k.in_flight());
+    assert_eq!(k.reading(Some(&one(true)), Some(true)), None);
+    assert_eq!(k.reading(Some(&one(true)), Some(false)), None);
+}
+
+#[test]
+fn a_refused_start_rule_is_not_retried() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), Some(true));
+    k.answered(false);
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), None);
+    assert_eq!(k.reading(Some(&one(false)), Some(false)), None);
+}
+
+#[test]
+fn an_ask_in_flight_is_dropped() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.asked(true, Some(&one(true)), Some(true)), Some(false));
+    assert_eq!(k.asked(true, Some(&one(true)), Some(true)), None);
+    assert_eq!(k.asked(false, Some(&one(true)), Some(true)), None);
+    assert!(k.one_shot());
+    // Readings wait for the answer too.
+    assert_eq!(k.reading(Some(&one(false)), Some(false)), None);
+    k.answered(true);
+    assert_eq!(k.reading(Some(&one(false)), Some(false)), Some(true));
+}
+
+#[test]
+fn a_new_owner_drops_the_flag_and_starts_again() {
+    let mut k = Keeper::new(Some(true));
+    assert!(k.owner(Some(":1.7")));
+    assert!(!k.owner(Some(":1.7")));
+    assert_eq!(k.reading(Some(&one(true)), Some(true)), None);
+    assert_eq!(k.asked(true, Some(&one(true)), Some(true)), Some(false));
+    assert!(k.owner(Some(":1.99")));
+    assert!(!k.one_shot());
+    assert!(!k.in_flight());
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), Some(true));
+}
+
+#[test]
+fn upower_gone_is_a_new_owner_too() {
+    let mut k = Keeper::new(Some(true));
+    k.owner(Some(":1.7"));
+    assert_eq!(k.reading(Some(&one(true)), Some(true)), None);
+    assert!(k.owner(None));
+    assert!(!k.owner(None));
+    assert!(k.owner(Some(":1.8")));
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), Some(true));
+}
+
+#[test]
+fn a_restart_with_the_limit_off_sends_true() {
+    let mut k = Keeper::new(Some(true));
+    assert_eq!(k.reading(Some(&one(false)), Some(false)), Some(true));
+}
