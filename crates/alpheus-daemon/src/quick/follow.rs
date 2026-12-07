@@ -165,13 +165,14 @@ impl Quick {
         self.wifi.close_detail();
         self.vpn.close_detail();
         self.dnd.open = false;
+        self.battery.open = false;
         self.top = 0;
         self.shield.open_detail(&view)
     }
 
     /// A detail the Shield's cannot replace in place is open: the Bluetooth one carries orders for the
     /// acting connection and the Wi-Fi one a password field, so the wiring closes the whole panel through
-    /// its proper path before opening the Shield's (the VPN and do-not-disturb details close in place).
+    /// its proper path before opening the Shield's (the VPN, do-not-disturb and battery details close in place).
     pub fn other_detail_open(&self) -> bool {
         self.bt.open || self.wifi.open
     }
