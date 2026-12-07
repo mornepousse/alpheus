@@ -146,7 +146,7 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
             SheetRow::Label { dot, text } => draw_label(*dot, text, (g.list.0 + inset, g.list.1), &mut grid[p.slot]),
             SheetRow::Item(item) => {
                 letters |= item.trail.letter.is_some();
-                item_row(item, s.selected == Some(p.tool), p.slot, (g.list, inset), &mut grid, &mut shapes);
+                item_row(item, s.selected == Some(p.tool), p.slot, (g.list, s.look), &mut grid, &mut shapes);
             }
         }
     }
@@ -161,13 +161,13 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
         let pane = (g.pane_top, g.pane_rows);
         if s.look == Look::Panel {
             let mut lines: Vec<Grid> = (0..g.pane_rows).map(|_| blank(b)).collect();
-            draw_card(card, columns, pane, (&mut lines, g.pane_top), &mut shapes);
+            draw_card(card, s.look, columns, pane, (&mut lines, g.pane_top), &mut shapes);
             for (i, mut line) in lines.into_iter().enumerate().filter(|(_, l)| l.cells().iter().any(|c| c.ch != ' ')) {
                 line.set_nudge(-lift);
                 overlay.push((g.pane_top + i - 1, line.without_edges()));
             }
         } else {
-            draw_card(card, columns, pane, (&mut grid, 0), &mut shapes);
+            draw_card(card, s.look, columns, pane, (&mut grid, 0), &mut shapes);
         }
     }
     let card_end = shapes.len();
@@ -313,15 +313,15 @@ pub(super) fn draw_label(dot: Option<Tint>, text: &str, list: (u16, u16), g: &mu
 /// the accent), its description dim below, or its fixed choices as chips, the picked one filled;
 /// at the right of the first line its letter's capsule, its switch (the slot kept from the first
 /// frame for an item with a state), `›` when it opens a level.
-fn item_row(item: &Item, selected: bool, y: usize, (list, inset): ((u16, u16), u16), grid: &mut [Grid], shapes: &mut Vec<Shape>) {
+fn item_row(item: &Item, selected: bool, y: usize, (list, look): ((u16, u16), Look), grid: &mut [Grid], shapes: &mut Vec<Shape>) {
     let lines = item.lines();
     if selected {
         // Under the tile and the capsule, listed before them.
         shapes.push(ring_shape(y, list.0, list.1.saturating_sub(list.0), u16::try_from(lines).unwrap_or(1), ShapeKind::Band));
     }
-    let tile = list.0 + inset;
+    let tile = list.0 + look.inset();
     if let Some(t) = item.tile.as_ref().filter(|_| lines == 2) {
-        push_tile(t, y, tile, shapes);
+        push_tile(t, y, tile, look.tile_columns(), shapes);
     }
     // From the right: the letter's capsule (its cells kept whether it shows), the switch, `›`.
     let t = &item.trail;
@@ -367,11 +367,11 @@ fn right_edge(t: &Trail, list: (u16, u16)) -> u16 {
     list.1.saturating_sub(1 + if t.keyed { LETTER_CELLS } else { 0 })
 }
 
-/// A 3 x 2 tile on rows `y` and `y + 1` from column `x`, its cells left blank: its glyph in its
+/// A `width` x 2 tile on rows `y` and `y + 1` from column `x`, its cells left blank: its glyph in its
 /// hue, which the painter centres in the shape (a cell cannot hold a glyph between two rows, nor
 /// a wide one in one cell); the fallback drawn instead when no loaded face has the glyph.
-fn push_tile(t: &Tile, y: usize, x: u16, shapes: &mut Vec<Shape>) {
-    shapes.push(Shape { glyph: Some((t.glyph, t.fallback, t.tint)), ..ring_shape(y, x, 3, 2, ShapeKind::Tile) });
+fn push_tile(t: &Tile, y: usize, x: u16, width: u16, shapes: &mut Vec<Shape>) {
+    shapes.push(Shape { glyph: Some((t.glyph, t.fallback, t.tint)), ..ring_shape(y, x, width, 2, ShapeKind::Tile) });
 }
 
 /// The columns a row's chips take in the list pane `list`: from past its tile to before its switch
@@ -462,6 +462,7 @@ fn chip_line(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, (start, stop): (u1
 /// the rows from ring row `base` down.
 pub(super) fn draw_card(
     card: &Card,
+    look: Look,
     columns: (u16, u16),
     (top, rows): (usize, usize),
     (grid, base): (&mut [Grid], usize),
@@ -473,26 +474,54 @@ pub(super) fn draw_card(
     // The last line inside the card, one blank line kept under it.
     let bottom = (top + rows).saturating_sub(1);
     let mut y = top + 1;
-    // The title right under the tile, then each line under the one before (the P1 render's rhythm).
-    if y + 2 <= bottom {
-        if let Some(t) = &card.tile {
-            push_tile(t, y, x, shapes);
-        }
-        y += 2;
-    }
-    // A line of the card at `y`, when it fits: `y` then moves past it.
-    let put = |grid: &mut [Grid], y: &mut usize, text: &str, style: Style| {
+    // A line of the card at `y`, from column `from`, when it fits: `y` then moves past it.
+    let put_at = |grid: &mut [Grid], y: &mut usize, from: u16, text: &str, style: Style| {
         if *y < bottom {
             // The card may show a history row's text: the copy is overwritten before it is freed.
-            let mut cut = truncate(text, width);
-            grid[*y - base].write(x, end, &cut, style);
+            let mut cut = truncate(text, end.saturating_sub(from));
+            grid[*y - base].write(from, end, &cut, style);
             wipe(&mut cut);
             *y += 1;
         }
     };
-    put(grid, &mut y, &card.title, Style::BOLD);
-    for (text, style) in &card.lines {
-        put(grid, &mut y, text, *style);
+    let put = |grid: &mut [Grid], y: &mut usize, text: &str, style: Style| put_at(grid, y, x, text, style);
+    let fits = y + 2 <= bottom;
+    match look {
+        // The panel's: the name and the first dim line on the tile's two rows, beside it, then
+        // one blank row.
+        Look::Panel => {
+            let beside = x + look.tile_columns() + 1;
+            if fits {
+                if let Some(t) = &card.tile {
+                    push_tile(t, y, x, look.tile_columns(), shapes);
+                }
+                let mut at = y;
+                put_at(grid, &mut at, beside, &card.title, Style::BOLD);
+                if let Some((text, style)) = card.lines.first() {
+                    put_at(grid, &mut at, beside, text, *style);
+                }
+                y += 3;
+            } else {
+                put(grid, &mut y, &card.title, Style::BOLD);
+            }
+            for (text, style) in card.lines.iter().skip(1) {
+                put(grid, &mut y, text, *style);
+            }
+        }
+        // The launcher's: the title right under the tile, then each line under the one before
+        // (the P1 render's rhythm).
+        Look::Classic => {
+            if fits {
+                if let Some(t) = &card.tile {
+                    push_tile(t, y, x, look.tile_columns(), shapes);
+                }
+                y += 2;
+            }
+            put(grid, &mut y, &card.title, Style::BOLD);
+            for (text, style) in &card.lines {
+                put(grid, &mut y, text, *style);
+            }
+        }
     }
     if let Some(d) = card.description {
         let mut lines = wrap(d, width);

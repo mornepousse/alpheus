@@ -50,7 +50,7 @@ pub(in crate::launcher::view) fn level_detail(
     shapes: &mut Vec<Shape>,
 ) {
     if let Some(card) = l.tools().and_then(|t| card(t, entry, false)) {
-        super::draw_card(&card, columns, rows, (grid, 0), shapes);
+        super::draw_card(&card, Look::Classic, columns, rows, (grid, 0), shapes);
     }
 }
 

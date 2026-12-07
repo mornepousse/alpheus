@@ -27,6 +27,14 @@ impl Look {
         }
     }
 
+    /// The cells a tile is wide: the panel's is square, the launcher's narrower.
+    pub(super) fn tile_columns(self) -> u16 {
+        match self {
+            Look::Classic => 3,
+            Look::Panel => 4,
+        }
+    }
+
     /// The eighths between a two-line row and the two-line row right under it.
     pub(super) fn gap(self) -> usize {
         match self {

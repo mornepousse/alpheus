@@ -2,7 +2,7 @@
 //! card's own rows, and a click on the row drawn under the pointer. The panel's pieces and
 //! text are `tests.rs`'.
 
-use super::sheet::{Field, Item, Look, Sheet, SheetRow, Trail};
+use super::sheet::{Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use super::tests::{PINNED, capsules, card, launcher, painted, panel_box, snapshot_with_shapes, tiles, typed};
 use super::*;
 use crate::config::{DEFAULT_HEIGHT, FontConfig};
@@ -446,10 +446,112 @@ fn pinned_and_recent_start_at_the_categories_label_column() {
         let r = rows.rows.iter().find(|r| r.text().contains(word)).unwrap_or_else(|| panic!("{word}: {}", snapshot(&rows)));
         let at = r.text().find(word).unwrap();
         let at = r.text()[..at].chars().count();
-        (at, r.cells()[at - 2].clone())
+        (at, r.cells()[at - 2])
     };
     let (pinned, dot) = column("PINNED");
     assert_eq!((dot.ch, dot.style.fg), ('●', Tint::FgDim), "the pinned dot");
     let (category, _) = column("QUICK SETTINGS");
     assert_eq!(pinned, category, "{}", snapshot(&rows));
+}
+
+// --- square tiles, the card's title beside its tile ---
+
+/// A card of `title` and one dim line, with a tile, drawn by `draw_card` in `rows` rows of a
+/// 60-column grid from row 1, its card across columns 10..50.
+fn drawn_card(look: Look, title: &str, rows: usize) -> (Vec<Grid>, Vec<Shape>) {
+    use super::sheet::Card;
+    let card = Card {
+        tile: Some(Tile { glyph: 'x', fallback: 'x', tint: Tint::Fg }),
+        title: Cow::Owned(title.to_string()),
+        lines: vec![(Cow::Borrowed("Network · built-in"), Style::MUTED)],
+        description: Some("What it does."),
+        actions: Vec::new(),
+        picked: None,
+        tail: None,
+    };
+    let mut grid: Vec<Grid> = (0..rows + 2).map(|_| Grid::empty(60)).collect();
+    let mut shapes = Vec::new();
+    panel::draw_card(&card, look, (10, 50), (1, rows), (&mut grid, 0), &mut shapes);
+    (grid, shapes)
+}
+
+/// The text of row `y` of `grid` from column `from`, trimmed.
+fn text_from(grid: &[Grid], y: usize, from: usize) -> String {
+    grid[y].text().chars().skip(from).collect::<String>().trim().to_string()
+}
+
+#[test]
+fn a_panel_tile_is_four_cells_by_two_rows() {
+    let (l, b) = panel_box(PINNED);
+    let rows = draw_in(&l, &b);
+    let list = list_tiles(&rows);
+    assert!(list.len() >= 3, "{}", snapshot_with_shapes(&rows));
+    assert!(list.iter().all(|t| (t.width, t.rows) == (4, 2)), "{}", snapshot_with_shapes(&rows));
+    let c = card(&rows).col;
+    let card_tile = tiles(&rows).into_iter().find(|t| t.col > c).expect("the card's tile");
+    assert_eq!((card_tile.width, card_tile.rows), (4, 2), "the card's tile follows");
+    // The launcher's modes keep the three-cell tile.
+    let mut apps = launcher();
+    typed(&mut apps, "a");
+    let rows = render(&apps, &launcher_layout(100, 40, true));
+    assert!(!tiles(&rows).is_empty() && tiles(&rows).iter().all(|t| t.width == 3), "{}", snapshot_with_shapes(&rows));
+}
+
+#[test]
+fn the_name_column_moves_with_the_tile() {
+    let (l, b) = panel_box(PINNED);
+    let rows = draw_in(&l, &b);
+    let t = list_tiles(&rows)[1];
+    let at = usize::from(t.col) + 5;
+    let name = rows.rows[t.row].text();
+    assert!(name.chars().nth(at).is_some_and(|c| c != ' ') && name.chars().nth(at - 1) == Some(' '), "{}", snapshot(&rows));
+    let desc = rows.rows[t.row + 1].text();
+    assert!(desc.chars().nth(at).is_some_and(|c| c != ' ') && desc.chars().nth(at - 1) == Some(' '), "{}", snapshot(&rows));
+}
+
+#[test]
+fn the_card_s_title_sits_on_the_tile_s_rows() {
+    let (grid, shapes) = drawn_card(Look::Panel, "Night light", 12);
+    let tile = shapes.iter().find(|s| s.kind == ShapeKind::Tile).expect("the card's tile");
+    assert_eq!((tile.row, tile.col, tile.width), (1, 11, 4), "under the card's top, inset two");
+    assert_eq!(text_from(&grid, 2, 17), "Night light");
+    assert_eq!(grid[2].cells()[17].style, Style::BOLD);
+    assert_eq!(text_from(&grid, 3, 17), "Network · built-in");
+    assert_eq!(grid[3].cells()[17].style, Style::MUTED);
+    assert_eq!(text_from(&grid, 4, 12), "", "one blank row");
+    assert_eq!(text_from(&grid, 5, 12), "What it does.", "then the description");
+}
+
+#[test]
+fn a_long_name_is_cut_beside_the_tile() {
+    let (grid, _) = drawn_card(Look::Panel, &"W".repeat(60), 12);
+    let name = text_from(&grid, 2, 17);
+    assert!(name.ends_with('…') && text_width(&name) <= 31, "cut at the card's padding: {name:?}");
+    assert_eq!(text_from(&grid, 2, 48), "", "nothing under the card's right padding");
+}
+
+#[test]
+fn a_short_card_draws_nothing_under_its_bottom() {
+    // Rows 1..=4: the bottom row (4) stays blank, the tile (rows 2 and 3) fits.
+    let (grid, shapes) = drawn_card(Look::Panel, "Night light", 4);
+    assert!(shapes.iter().all(|s| s.row + usize::from(s.rows) <= 5), "{shapes:?}");
+    for y in 4..grid.len() {
+        assert_eq!(text_from(&grid, y, 0), "", "row {y}");
+    }
+    assert_eq!(text_from(&grid, 3, 17), "Network · built-in");
+    // No room for the tile: no tile, nothing past the bottom.
+    let (grid, shapes) = drawn_card(Look::Panel, "Night light", 3);
+    assert!(shapes.iter().all(|s| s.kind != ShapeKind::Tile));
+    for y in 3..grid.len() {
+        assert_eq!(text_from(&grid, y, 0), "", "row {y}");
+    }
+}
+
+#[test]
+fn a_launcher_card_keeps_its_stacked_layout() {
+    let (grid, shapes) = drawn_card(Look::Classic, "Night light", 12);
+    let tile = shapes.iter().find(|s| s.kind == ShapeKind::Tile).expect("the tile");
+    assert_eq!((tile.row, tile.col, tile.width), (1, 11, 3));
+    assert_eq!(text_from(&grid, 4, 12), "Night light", "the title right under the tile");
+    assert_eq!(text_from(&grid, 5, 12), "Network · built-in");
 }
