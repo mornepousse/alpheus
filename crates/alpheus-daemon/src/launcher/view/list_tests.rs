@@ -1,6 +1,7 @@
 //! The Tools mode's own list (`[tools] panel = false`, a level below the panel, Mod+Space's `/`
 //! jump), the one list the launcher's box still draws outside the command panel.
 
+use super::frame_tests::painted;
 use super::tests::tools_box;
 use super::tests::*;
 use super::*;

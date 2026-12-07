@@ -2,8 +2,9 @@
 //! card's own rows, and a click on the row drawn under the pointer. The panel's pieces and
 //! text are `tests.rs`'.
 
+use super::frame_tests::{painted, painted_with};
 use super::sheet::{Field, Item, Look, Sheet, SheetRow, Tile, Trail};
-use super::tests::{PINNED, capsules, card, launcher, painted, painted_with, panel_box, snapshot_with_shapes, tiles, typed};
+use super::tests::{PINNED, capsules, card, launcher, panel_box, snapshot_with_shapes, tiles, typed};
 use super::*;
 use crate::config::{DEFAULT_HEIGHT, FontConfig};
 use crate::keys::Key;

@@ -325,6 +325,8 @@ pub(crate) use rows::window_title;
 use rows::*;
 
 #[cfg(test)]
+mod frame_tests;
+#[cfg(test)]
 mod list_tests;
 #[cfg(test)]
 mod panel_tests;
