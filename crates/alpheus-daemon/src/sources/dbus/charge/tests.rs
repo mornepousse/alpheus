@@ -199,3 +199,14 @@ fn the_tap_is_made_only_with_the_key_true_and_the_panel_on() {
     assert!(tap_for(Some(true), false).is_none());
     assert!(tap_for(Some(true), true).is_some());
 }
+
+#[test]
+fn an_ask_in_the_turn_of_a_new_owner_settles_the_start_rule() {
+    let mut k = Keeper::new(Some(true));
+    assert!(k.owner(Some(":1.7")));
+    assert_eq!(k.asked(true, Some(&one(true)), Some(true)), Some(false));
+    k.answered(true);
+    // The limit is off because of the ask: the start rule must not turn it back on.
+    assert_eq!(k.reading(Some(&one(false)), Some(true)), None);
+    assert!(k.one_shot());
+}

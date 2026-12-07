@@ -85,11 +85,11 @@ impl Keeper {
             let l = l?;
             if self.key == Some(true) && !self.one_shot && on_mains == Some(true) && l.batteries.iter().all(|b| b.1) {
                 self.one_shot = true;
-                return self.send(false);
+                return self.send_asked(false);
             }
         } else if self.one_shot {
             self.one_shot = false;
-            return self.send(true);
+            return self.send_asked(true);
         }
         None
     }
@@ -107,6 +107,13 @@ impl Keeper {
 
     pub fn in_flight(&self) -> bool {
         self.in_flight.is_some()
+    }
+
+    /// A panel ask that sends settles the start rule: it already acted on the limit this turn, and
+    /// the next reading must not undo it.
+    fn send_asked(&mut self, v: bool) -> Option<bool> {
+        self.settled = true;
+        self.send(v)
     }
 
     fn send(&mut self, v: bool) -> Option<bool> {
