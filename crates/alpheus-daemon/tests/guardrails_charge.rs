@@ -109,8 +109,12 @@ fn the_charge_limit_logs_fixed_words() {
         let Some((_, t)) = source_files().into_iter().find(|(p, _)| p == name) else { continue };
         let prod = production_code_without_comments(&t);
         // session.rs has other domains' lines: only the charge limit's are pinned.
-        for line in prod.lines().filter(|l| l.contains("log(") && (name != "sources/dbus/session.rs" || l.contains("charge limit"))) {
+        for line in prod.lines().filter(|l| {
+            (l.contains("log(") || l.contains("log::write(")) && (name != "sources/dbus/session.rs" || l.contains("charge limit"))
+        }) {
             lines += 1;
+            // The one placeholder allowed: `{word}`, bound to the error's fixed word.
+            let line = line.replace(", word = crate::log::error_word(&e)", "").replace("{word}", "");
             assert!(!line.contains('{'), "{name}: a charge limit log line is a fixed word: {line}");
         }
     }
