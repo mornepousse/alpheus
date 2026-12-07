@@ -103,23 +103,63 @@ fn an_overlay_row_paints_over_blank_cells_only() {
     assert_ne!(plain, with_y, "the overlay's y is drawn");
 }
 
+/// Eighths that do not divide the row: a nudge of -3 raises the ink by ceil(3 * rh / 8) px (9 at
+/// scale 1, 17 at scale 2), the floor of a negative shift, not its truncation.
 #[test]
-fn zero_nudges_paint_the_same_pixels() {
-    let busy = |explicit: bool| {
-        let mut b = blank(12, 5);
-        b.rows[1] = text_row(12, " busy");
-        b.rows[3] = text_row(12, "  row");
-        b.separators = vec![2];
-        b.shapes.push(shape(1, 1, 6, 2, ShapeKind::Card));
-        b.shapes.push(shape(3, 2, 4, 1, ShapeKind::Band));
-        if explicit {
-            b.rows.iter_mut().for_each(|r| r.set_nudge(0));
-            b.shapes.iter_mut().for_each(|s| s.nudge = (0, 0));
-        }
-        b
-    };
+fn a_negative_nudge_that_does_not_divide_rounds_away_from_zero() {
     for scale in [1, 2] {
         let mut p = fonts();
-        assert_eq!(paint(&mut p, &busy(false), scale).0, paint(&mut p, &busy(true), scale).0, "scale {scale}");
+        let mut b = blank(8, 4);
+        b.rows[2] = text_row(8, " x");
+        let (px, w, h, rh, frame) = paint(&mut p, &b, scale);
+        let before = ink_span(&px, w, h, &frame);
+        b.rows[2].set_nudge(-3);
+        let (px, w, h, _, frame) = paint(&mut p, &b, scale);
+        let after = ink_span(&px, w, h, &frame);
+        assert_eq!(before.0 - after.0, (3 * rh).div_ceil(8), "scale {scale}: the top rises");
+    }
+}
+
+/// With every nudge 0, the band of row i starts exactly at `frame.top + i * rh`.
+#[test]
+fn without_nudges_a_row_starts_at_its_slot() {
+    for scale in [1, 2] {
+        let mut p = fonts();
+        let mut b = blank(8, 6);
+        for i in [1, 3, 5] {
+            b.rows[i] = text_row(8, "");
+            b.rows[i].write(0, 8, "", Style::SELECTED);
+            (0..8).for_each(|c| {
+                b.rows[i].write(c, c + 1, " ", Style::SELECTED);
+            });
+        }
+        let (px, w, _, rh, frame) = paint(&mut p, &b, scale);
+        let band = distinct().selection;
+        let x = w / 2;
+        let starts: Vec<u32> =
+            (frame.top..frame.top + 6 * rh).filter(|&y| pixel_at(&px, w, x, y) == band && pixel_at(&px, w, x, y - 1) != band).collect();
+        assert_eq!(starts, [frame.top + rh, frame.top + 3 * rh, frame.top + 5 * rh], "scale {scale}");
+    }
+}
+
+/// A coloured last row nudged up still bleeds down to the same bottom edge as unnudged: the bleed
+/// ends at the frame's inset, not at the nudged row's end.
+#[test]
+fn the_bottom_bleed_reaches_the_same_edge_when_the_last_row_is_nudged() {
+    for scale in [1, 2] {
+        let mut p = fonts();
+        let mut b = blank(8, 3);
+        b.rows[2].write(0, 8, "", Style::SELECTED);
+        (0..8).for_each(|c| {
+            b.rows[2].write(c, c + 1, " ", Style::SELECTED);
+        });
+        let mut last_band = |b: &Boxed| {
+            let (px, w, h, _, frame) = paint(&mut p, b, scale);
+            let band = distinct().selection;
+            (frame.top..h).rev().find(|&y| pixel_at(&px, w, w / 2, y) == band).expect("the band")
+        };
+        let flush = last_band(&b);
+        b.rows[2].set_nudge(-4);
+        assert_eq!(last_band(&b), flush, "scale {scale}");
     }
 }

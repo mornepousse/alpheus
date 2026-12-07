@@ -500,8 +500,9 @@ impl GridPaint for Fonts {
         // sides: the first and last rows' coloured cells bleed into the vertical inset.
         let rows_end = row_y(frame.top, b.rows.len(), b.rows.last().map_or(0, Grid::nudge), row_height);
         let first = row_y(frame.top, 0, b.rows.first().map_or(0, Grid::nudge), row_height);
+        let frame_end = frame.top + b.rows.len() as u32 * row_height + frame.bottom.saturating_sub(frame.side);
         let up = (frame.side.min(frame.top), first);
-        let down = (rows_end, rows_end + frame.bottom.saturating_sub(frame.side));
+        let down = (rows_end, frame_end);
         for (grid, (y0, y1)) in [(b.rows.first(), up), (b.rows.last(), down)] {
             for (col, c) in grid.map_or(&[][..], |g| g.cells()).iter().enumerate() {
                 if c.style.bg != Tint::Bg {
