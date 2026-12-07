@@ -79,7 +79,7 @@ pub struct Shape {
 /// One row is this many eighths: the unit of a nudge.
 pub use alpheus_paint::overlay::EIGHTHS;
 
-/// As derived, except that a zero nudge is left out: the snapshots of every surface that never
+/// As derived (every field must be listed below), except that a zero nudge is left out: the snapshots of every surface that never
 /// nudges keep their text.
 impl std::fmt::Debug for Shape {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
