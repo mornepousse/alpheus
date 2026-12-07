@@ -13,6 +13,7 @@
 
 use super::{BResult, BackendError, run_ok, spawn_ok};
 use crate::exec::Executor;
+use crate::toggle_state::state_form;
 use serde::Deserialize;
 use std::path::Path;
 use std::sync::Arc;
@@ -27,7 +28,7 @@ pub struct SessionCommands {
     pub reboot: Vec<String>,
     pub poweroff: Vec<String>,
     /// `[quick] keep_awake`, as the daemon reads it; None when it has no `toggle` (the daemon
-    /// hides its row, and the control center says it is not configured).
+    /// hides its row, and the control center hides its tile).
     pub keep_awake: Option<KeepAwake>,
 }
 
@@ -74,9 +75,31 @@ struct RawToggle {
     state: Option<String>,
 }
 
+impl RawToggle {
+    /// The daemon's checks of `[quick] keep_awake` (`check_quick`), word for word: a blank program,
+    /// an argument with a NUL, a `state` without a `toggle`, a `state` in no known form. None when
+    /// there is no `toggle` (the tile is hidden).
+    fn checked(self) -> Result<Option<KeepAwake>, String> {
+        let toggle = self.toggle.unwrap_or_default();
+        let state = self.state.unwrap_or_default();
+        if toggle.first().is_some_and(|p| p.trim().is_empty()) {
+            return Err("quick.keep_awake.toggle: the program is blank".into());
+        }
+        if toggle.iter().any(|a| a.contains('\0')) {
+            return Err("quick.keep_awake.toggle: an argument holds a NUL".into());
+        }
+        if toggle.is_empty() && !state.is_empty() {
+            return Err("quick.keep_awake.state without a toggle (the row shows only with one)".into());
+        }
+        state_form(&state).map_err(|m| format!("quick.keep_awake.state: {m}"))?;
+        Ok((!toggle.is_empty()).then_some(KeepAwake { toggle, state }))
+    }
+}
+
 impl SessionCommands {
     /// From bar.toml's text: a key that is absent keeps its default, one that is given (even
-    /// empty) is kept as is. Unreadable text: the defaults, like the daemon's own fallback.
+    /// empty) is kept as is. Unreadable or invalid text (a `keep_awake` the daemon's `check_quick`
+    /// refuses): an error, and `load` falls back on the defaults, like the daemon's own fallback.
     pub fn from_text(s: &str) -> Result<SessionCommands, String> {
         let raw: RawFile = toml::from_str(s).map_err(|e| e.message().to_string())?;
         let q = raw.quick.unwrap_or_default();
@@ -86,10 +109,7 @@ impl SessionCommands {
             logout: q.logout.unwrap_or(d.logout),
             reboot: q.reboot.unwrap_or(d.reboot),
             poweroff: q.poweroff.unwrap_or(d.poweroff),
-            keep_awake: q.keep_awake.and_then(|t| {
-                let toggle = t.toggle.unwrap_or_default();
-                (!toggle.is_empty()).then(|| KeepAwake { toggle, state: t.state.unwrap_or_default() })
-            }),
+            keep_awake: q.keep_awake.map(RawToggle::checked).transpose()?.flatten(),
         })
     }
 
@@ -328,7 +348,7 @@ mod tests {
             Some(KeepAwake { toggle: argv(&["my-awake", "--now"]), state: String::new() }),
             "no state: unknown"
         );
-        assert_eq!(ka("[quick]\nkeep_awake = { toggle = [], state = \"process:x\" }\n"), None, "no toggle: hidden");
+        assert_eq!(ka("[quick]\nkeep_awake = { toggle = [] }\n"), None, "no toggle: hidden");
         assert_eq!(ka("[quick]\nstep = 5\n"), None, "absent");
     }
 
@@ -347,5 +367,36 @@ mod tests {
         assert_eq!(SessionCommands::load(&wrong).0, d, "a key of the wrong type: the bar refuses the file too");
         std::fs::write(&wrong, "[quick]\nlock = [\"screen-lock\"]\n").unwrap();
         assert_eq!(SessionCommands::load(&wrong).0.lock, argv(&["screen-lock"]));
+    }
+
+    #[test]
+    fn an_invalid_keep_awake_is_refused_like_the_daemon_refuses_it() {
+        for (text, want) in [
+            ("[quick]\nkeep_awake = { toggle = [\" \"] }", "quick.keep_awake.toggle: the program is blank"),
+            ("[quick]\nkeep_awake = { toggle = [\"a\", \"b\\u0000\"] }", "quick.keep_awake.toggle: an argument holds a NUL"),
+            ("[quick]\nkeep_awake = { state = \"file:/x\" }", "quick.keep_awake.state without a toggle"),
+            ("[quick]\nkeep_awake = { toggle = [], state = \"process:x\" }", "quick.keep_awake.state without a toggle"),
+            ("[quick]\nkeep_awake = { toggle = [\"a\"], state = \"proc:x\" }", "quick.keep_awake.state: "),
+            ("[quick]\nkeep_awake = { toggle = [\"a\"], state = \"file:\" }", "quick.keep_awake.state: "),
+        ] {
+            let err = SessionCommands::from_text(text).unwrap_err();
+            assert!(err.starts_with(want), "{text}: {err}");
+        }
+    }
+
+    #[test]
+    fn an_invalid_keep_awake_falls_back_with_the_invalid_message() {
+        let dir = crate::temp_path::TempPath::dir("session-commands-ka");
+        let f = dir.to_path_buf().join("bar.toml");
+        std::fs::write(&f, "[quick]\nlock = [\"screen-lock\"]\nkeep_awake = { toggle = [\"a\"], state = \"proc:x\" }\n").unwrap();
+        let (c, w) = SessionCommands::load(&f);
+        assert_eq!(c, SessionCommands::default(), "the bar falls back on its defaults, so does the control center");
+        assert!(w.unwrap().starts_with("bar.toml invalid: quick.keep_awake.state: "));
+    }
+
+    #[test]
+    fn a_valid_keep_awake_is_kept() {
+        let c = SessionCommands::from_text("[quick]\nkeep_awake = { toggle = [\"a\"], state = \"process:x\" }").unwrap();
+        assert_eq!(c.keep_awake, Some(KeepAwake { toggle: argv(&["a"]), state: "process:x".into() }));
     }
 }
