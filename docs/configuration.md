@@ -277,7 +277,7 @@ See [the on-screen display](features/osd.md).
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
 | `step` | integer (percent) | `5` | 1 to 25 | Percent per ←/→ or wheel notch on a slider. |
-| `keep_awake` | inline table `{ toggle, state }` | `{ toggle = [], state = "" }` | see below | The keep-awake row. |
+| `keep_awake` | inline table `{ toggle, state }` | `{ toggle = [], state = "" }` | see below | The keep-awake row, and the control center's Keep awake tile (hidden with no `toggle`). |
 | `night_light` | inline table `{ toggle, state }` | `{ toggle = [], state = "" }` | see below | The night light row. |
 | `lock` | command | `["loginctl", "lock-session"]` | non-blank program, no NUL | The Lock button and the ⏻ menu's entry; `[]` hides it. |
 | `logout` | command | `[]` | same | Log out; empty by default, so it shows only once you set it. |

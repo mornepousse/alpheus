@@ -792,7 +792,8 @@ center as a whole is under 100 milliseconds.
 ### What it does
 
 Home is the first tab and the everyday one: two sliders (**Volume** and **Brightness**), four
-switches (**Wi-Fi**, **Bluetooth**, **Do not disturb**, **Keep awake**) and the **Energy profile**
+switches (**Wi-Fi**, **Bluetooth**, **Do not disturb**, **Keep awake**, the last only when
+`bar.toml` configures it) and the **Energy profile**
 (the power profiles the system offers, one of them active). It reads these seven things and nothing
 else, apart from the list of active connections and the connected Bluetooth devices, which the
 dashboard shows.
@@ -801,7 +802,7 @@ With the rail and a body of at least 64 columns by 20 rows (an 87 by 26 window, 
 tested at, leaves a 67 by 20 body beside the rail), Home is a **dashboard**: a clock in large
 block digits with the date, a greeting (`Good morning` from 5 to 11 o'clock, `Good afternoon` from 12
 to 17, `Good evening` otherwise) and a one-line summary (`2 connections · 1 device · Balanced`); a card
-for the volume, one for the brightness and one for the energy profile; four tiles for the switches,
+for the volume, one for the brightness and one for the energy profile; three or four tiles for the switches,
 filled with their colour when on and showing what is connected (the Wi-Fi network, the first
 Bluetooth device); and the two lists, **Connections** and **Devices**. The cards and tiles take the
 shape of the theme's `style` (round caps under `islands`, arrow tips under `powerline`, no fill under
@@ -832,8 +833,10 @@ changes the state by asking the daemon (`dnd on`, `dnd off`), as the bar's verbs
 running the tile still shows the file's state, and a change says the daemon is not running.
 **Keep awake** is the toggle of `bar.toml`'s `[quick] keep_awake = { toggle, state }`, the one the
 bar's quick panel runs: the tile runs `toggle` as given and reads `state` (`file:<path>` or
-`process:<name>`) the way the bar does. With no `toggle` the tile says `Keep awake is not
-configured in bar.toml's [quick]`; with no `state`, a `state` the bar would refuse, a path that cannot be expanded or a file whose
+`process:<name>`) the way the bar does. With no `toggle`, or when `bar.toml` is absent or invalid
+(the bar refuses a `keep_awake` it cannot use, and so does the control center, which then runs on
+its defaults), the tile, its palette entry and its read are absent, as the bar hides its row; the
+energy profile then comes right after Do not disturb. With no `state`, a `state` the bar would refuse, a path that cannot be expanded or a file whose
 existence cannot be told, the tile shows `·` (unknown, never off), as the bar's row does, and the
 toggle still runs.
 

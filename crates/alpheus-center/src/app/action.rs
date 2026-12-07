@@ -88,6 +88,13 @@ impl Tab {
         self.spec().domains
     }
 
+    /// The domains to read now: Keep awake's is left out while bar.toml gives it no toggle (its tile
+    /// is hidden, and its `NotConfigured` error would mark the domain failed and be retried).
+    pub fn read_domains(self, session: &SessionCommands) -> Vec<Domain> {
+        let keep_awake = session.keep_awake.is_some();
+        self.domains().iter().copied().filter(|d| keep_awake || *d != Domain::KeepAwake).collect()
+    }
+
     /// Tab named `name`, case- and accent-insensitive.
     pub fn from_slug(name: &str) -> Option<Tab> {
         let n = crate::fuzzy::fold_str(name.trim());
@@ -331,7 +338,10 @@ pub fn profile_label(p: &str) -> String {
 
 /// All palette commands; the profiles (energy, displays) depend on the machine.
 pub fn palette_entries(profiles: &[String], display_profiles: &[String], session: &SessionCommands) -> Vec<(String, Command)> {
-    let mut v: Vec<Command> = vec![Command::ToggleDnd, Command::ToggleWifi, Command::ToggleBluetooth, Command::ToggleKeepAwake];
+    let mut v: Vec<Command> = vec![Command::ToggleDnd, Command::ToggleWifi, Command::ToggleBluetooth];
+    if session.keep_awake.is_some() {
+        v.push(Command::ToggleKeepAwake);
+    }
     v.extend(Tab::ALL.map(Command::GoTab));
     v.extend(External::ALL.map(Command::Open));
     v.extend(profiles.iter().cloned().map(Command::SetProfile));
@@ -418,7 +428,6 @@ mod tests {
             "Do not disturb",
             "Wi-Fi",
             "Bluetooth",
-            "Keep awake",
             "Lock",
             "Power off",
             "Per-app mixer",
@@ -435,5 +444,14 @@ mod tests {
         }
         assert!(p.contains(&("Power off".to_string(), Command::Power(PowerAction::Poweroff))));
         assert!(p.contains(&("Display profile: Bureau".to_string(), Command::ApplyDisplayProfile("Bureau".into()))));
+    }
+
+    #[test]
+    fn the_palette_drops_keep_awake_when_unconfigured() {
+        let labels = |s: &SessionCommands| -> Vec<String> { palette_entries(&[], &[], s).into_iter().map(|(l, _)| l).collect() };
+        assert!(!labels(&SessionCommands::default()).contains(&"Keep awake".to_string()));
+        let configured = SessionCommands { keep_awake: Some(crate::app::home::test_keep_awake()), ..SessionCommands::default() };
+        let p = palette_entries(&[], &[], &configured);
+        assert!(p.contains(&("Keep awake".to_string(), Command::ToggleKeepAwake)));
     }
 }

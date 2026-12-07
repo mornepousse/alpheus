@@ -36,8 +36,9 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   now recognises alpheus's own lock, not only the other lockers it knew.
 - **The control center's two tiles.** The Do not disturb tile now reads and changes the daemon's
   own state, so it needs the daemon running (a change says so when it is not). The Keep awake tile
-  follows `bar.toml`'s `[quick] keep_awake`, says it is not configured when there is none, and
-  shows `·` instead of off when its state cannot be told.
+  follows `bar.toml`'s `[quick] keep_awake`, is hidden when bar.toml gives it no toggle (and a
+  bar.toml whose `keep_awake` the bar refuses now hides it too), and shows `·` instead of off when
+  its state cannot be told.
 
 ## [0.4.3] - 2026-12-05
 

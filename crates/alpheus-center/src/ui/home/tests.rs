@@ -43,7 +43,7 @@ fn home_item_indices_match_the_app() {
     assert_eq!(items[BLUETOOTH], Item::Toggle(ToggleId::Bluetooth));
     assert_eq!(items[DND], Item::Toggle(ToggleId::Dnd));
     assert_eq!(items[KEEP_AWAKE], Item::Toggle(ToggleId::KeepAwake));
-    assert_eq!(items[PROFILE], Item::Profile);
+    assert_eq!(items[profile_index(&ready_app())], Item::Profile);
 }
 
 #[test]
@@ -101,7 +101,7 @@ fn an_87_by_26_window_shows_the_whole_dashboard() {
         assert!(all.contains(s), "{s:?} missing:\n{all}");
     }
     // The three cards and the four tiles, each with its hit region.
-    for (i, title) in [(VOLUME, "Volume"), (BRIGHTNESS, "Brightness"), (PROFILE, "Energy")] {
+    for (i, title) in [(VOLUME, "Volume"), (BRIGHTNESS, "Brightness"), (profile_index(&a), "Energy")] {
         assert!(inside(&rows, item(&hits, i)).lines().next().unwrap().contains(title), "{title}:\n{all}");
     }
     for (i, label) in [(WIFI, "Wi-Fi"), (BLUETOOTH, "Bluetooth"), (DND, "Do not disturb"), (KEEP_AWAKE, "Keep awake")] {
@@ -144,7 +144,7 @@ fn dashboard_hits_reach_today_s_actions() {
     let p = hits.find(Target::ProfileOption(0)).unwrap();
     press(&mut a, &hits, p.x + p.width / 2, p.y);
     assert_eq!(a.data.profiles.ready().unwrap().active, "performance");
-    assert_eq!(a.focus, PROFILE);
+    assert_eq!(a.focus, profile_index(&a));
     assert_eq!(a.take_requests(), vec![Request::Do(Op::SetProfile("performance".into()))]);
 }
 
@@ -241,7 +241,7 @@ fn cards_show_an_ellipsis_while_loading_and_the_error_when_failed() {
     for (w, h) in [(120, 36), (87, 26)] {
         let (rows, hits) = draw_at(&a, w, h, Some(T));
         assert!(inside(&rows, item(&hits, BRIGHTNESS)).contains("✗ no backlight"), "{w}x{h}");
-        assert!(inside(&rows, item(&hits, PROFILE)).contains('✗'), "{w}x{h}");
+        assert!(inside(&rows, item(&hits, profile_index(&a))).contains('✗'), "{w}x{h}");
     }
 }
 
@@ -334,7 +334,7 @@ fn long_names_are_cut_inside_their_cards_and_tiles() {
 #[test]
 fn tiles_and_cards_take_the_shape() {
     let mut a = ready_app();
-    a.focus = PROFILE;
+    a.focus = profile_index(&a);
     let cell = |a: &App, x: u16, y: u16| buffer_at(a, 120, 36, Some(T))[(x, y)].clone();
     let rects = |a: &App| {
         let hits = draw_at(a, 120, 36, Some(T)).1;
@@ -446,4 +446,29 @@ fn a_clock_strip_that_just_fits_gets_the_two_cell_digits() {
     // to end exactly at the strip's right edge, 83 columns.
     let (just_enough, one_short) = (day_column(&a, 83), day_column(&a, 82));
     assert!(just_enough > one_short, "two-cell digits push the date right: {just_enough} against {one_short}");
+}
+
+#[test]
+fn hidden_keep_awake_shifts_the_profile_item() {
+    let mut a = ready_app();
+    a.session.keep_awake = None;
+    assert_eq!(profile_index(&a), 5);
+    assert_eq!(a.items()[5], Item::Profile);
+    let (_, hits) = draw_at(&a, 120, 36, Some(T));
+    let rows = draw_at(&a, 120, 36, Some(T)).0;
+    let p = item(&hits, 5);
+    assert!(hits.find(Target::Item(6)).is_none(), "no item past the profile");
+    // A click on the card focuses the profile, not nothing.
+    press(&mut a, &hits, p.x + p.width / 2, p.y + 1);
+    assert_eq!(a.focus, 5);
+    let all = rows.join("\n");
+    assert!(!all.contains("Keep awake"), "no tile:\n{all}");
+}
+
+#[test]
+fn home_dashboard_without_keep_awake() {
+    let mut a = ready_app();
+    a.session.keep_awake = None;
+    let rows = draw_at(&a, 120, 36, Some(T)).0;
+    insta::assert_snapshot!("home_dashboard_without_keep_awake", rows.join("\n"));
 }

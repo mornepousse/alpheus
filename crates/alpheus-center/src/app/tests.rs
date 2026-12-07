@@ -548,3 +548,53 @@ fn an_empty_session_command_hides_its_power_action() {
     a.clamp_focus();
     assert_eq!(a.focus, 0);
 }
+
+#[test]
+fn home_items_follow_keep_awake() {
+    let mut a = ready_app();
+    assert_eq!(a.items().len(), 7);
+    assert!(a.items().contains(&Item::Toggle(ToggleId::KeepAwake)));
+    a.session.keep_awake = None;
+    assert_eq!(
+        a.items(),
+        vec![
+            Item::Slider(SliderId::Volume),
+            Item::Slider(SliderId::Brightness),
+            Item::Toggle(ToggleId::Wifi),
+            Item::Toggle(ToggleId::Bluetooth),
+            Item::Toggle(ToggleId::Dnd),
+            Item::Profile,
+        ]
+    );
+}
+
+#[test]
+fn an_unconfigured_keep_awake_is_never_read() {
+    let mut a =
+        App::with_session(Config::default(), Theme::default(), Keymap::default(), SessionCommands::default(), Tab::Home, Instant::now());
+    let reads = |a: &mut App| {
+        a.take_requests()
+            .into_iter()
+            .flat_map(|r| match r {
+                Request::Refresh(ds) => ds,
+                other => panic!("{other:?}"),
+            })
+            .collect::<Vec<_>>()
+    };
+    let first = reads(&mut a);
+    assert_eq!(first.len(), 6, "the first load: {first:?}");
+    assert!(!first.contains(&Domain::KeepAwake));
+    a.on_tick(later(1100));
+    let tick = reads(&mut a);
+    assert_eq!(tick.len(), 6, "a later tick: {tick:?}");
+    assert!(!tick.contains(&Domain::KeepAwake));
+    // Leaving the tab and coming back reads the tab's domains again, still without it.
+    a.go_tab(Tab::Sound, later(1200));
+    a.take_requests();
+    a.go_tab(Tab::Home, later(1300));
+    assert!(!reads(&mut a).contains(&Domain::KeepAwake));
+    // Configured, it is read.
+    a.session.keep_awake = Some(home::test_keep_awake());
+    a.on_tick(later(2500));
+    assert!(reads(&mut a).contains(&Domain::KeepAwake));
+}

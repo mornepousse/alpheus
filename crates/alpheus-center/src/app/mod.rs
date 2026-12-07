@@ -323,6 +323,11 @@ impl App {
     /// Opens directly on `tab`: only its domains are read (the refresh rule: only the shown tab is
     /// read).
     pub fn with_tab(config: Config, theme: Theme, keymap: Keymap, tab: Tab, now: Instant) -> App {
+        App::with_session(config, theme, keymap, SessionCommands::default(), tab, now)
+    }
+
+    /// `with_tab` with bar.toml's `[quick]` already read: the first read follows it.
+    pub fn with_session(config: Config, theme: Theme, keymap: Keymap, session: SessionCommands, tab: Tab, now: Instant) -> App {
         let mut app = App {
             tab,
             data: Data::default(),
@@ -333,7 +338,7 @@ impl App {
             toasts: Vec::new(),
             keymap,
             config,
-            session: SessionCommands::default(),
+            session,
             theme,
             should_quit: false,
             displays: DisplaysTab::default(),
@@ -557,9 +562,9 @@ impl App {
         // relaunched at every tab period (1 to 5 s). It's re-read at most every 15 s, and on
         // entering the tab or after an action.
         let mut ds: Vec<Domain> = Vec::new();
-        for d in self.tab.domains() {
-            let read_now = if self.domain_failed(*d) {
-                match self.last_read.get(d) {
+        for d in self.tab.read_domains(&self.session) {
+            let read_now = if self.domain_failed(d) {
+                match self.last_read.get(&d) {
                     Some(t) => now.duration_since(*t) >= FAILED_RETRY,
                     None => true,
                 }
@@ -567,7 +572,7 @@ impl App {
                 due
             };
             if read_now {
-                ds.push(*d);
+                ds.push(d);
             }
         }
         if due {
@@ -607,7 +612,7 @@ impl App {
 
     /// Asks for all of the shown tab's domains now (entering the tab, after an action).
     fn refresh_tab(&mut self, now: Instant) {
-        self.push_refresh(self.tab.domains().to_vec(), now);
+        self.push_refresh(self.tab.read_domains(&self.session), now);
         self.last_refresh = now;
     }
 
@@ -643,7 +648,7 @@ impl App {
     /// The focusable items of the shown tab, in drawing order: each tab's own file builds its list.
     pub fn items(&self) -> Vec<Item> {
         match self.tab {
-            Tab::Home => home::items(),
+            Tab::Home => home::items(&self.session),
             Tab::Sound => sound::items(self),
             Tab::Network => network::items(),
             Tab::Bluetooth => bluetooth::items(),
@@ -997,7 +1002,8 @@ pub(crate) mod testing {
     use crate::backends::{BtDevice, Connection};
 
     pub fn app() -> App {
-        App::new(Config::default(), Theme::default(), Keymap::default(), Instant::now())
+        let session = SessionCommands { keep_awake: Some(home::test_keep_awake()), ..SessionCommands::default() };
+        App::with_session(Config::default(), Theme::default(), Keymap::default(), session, Tab::Home, Instant::now())
     }
 
     pub fn node(id: u32, name: &str, percent: u8, default: bool) -> AudioNode {
@@ -1006,7 +1012,7 @@ pub(crate) mod testing {
 
     /// The four `[quick]` commands all set: the Power tab offers its five buttons.
     pub fn full_session() -> SessionCommands {
-        SessionCommands { logout: vec!["session-logout".into()], ..SessionCommands::default() }
+        SessionCommands { logout: vec!["session-logout".into()], keep_awake: Some(home::test_keep_awake()), ..SessionCommands::default() }
     }
 
     /// Ready data, taken from the machine's recordings, with the five Power buttons.

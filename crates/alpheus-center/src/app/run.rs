@@ -204,8 +204,7 @@ pub fn build_app(dir: &Path, tab: Tab, now: Instant) -> App {
     let (session, w_session) = SessionCommands::load(&dir.join("bar.toml"));
     let displays_toml = dir.join("displays.toml");
     let (display_profiles, w_displays) = profiles::load(&displays_toml);
-    let mut app = App::with_tab(config, theme, keymap, tab, now);
-    app.session = session;
+    let mut app = App::with_session(config, theme, keymap, session, tab, now);
     app.displays.profiles = display_profiles;
     app.displays.profiles_path = Some(displays_toml);
     // Unreadable or invalid file: saving would overwrite it without having
@@ -522,6 +521,35 @@ mod tests {
         assert_eq!(b.items().len(), 4);
         assert!(!format!("{:?}", b.items()).contains("Logout"));
         assert!(b.status.warning.as_deref().is_some_and(|w| w.starts_with("bar.toml invalid")));
+    }
+
+    /// Keep awake follows bar.toml from the very first read: a toggle gives the tile and its read,
+    /// no toggle (or a bar.toml the bar refuses) gives neither.
+    #[test]
+    fn bar_toml_keep_awake_shapes_the_first_read_of_home() {
+        let dir = alpheus_common::temp_path::TempPath::dir("run-keep-awake");
+        let reads = |a: &mut App| -> Vec<Domain> {
+            a.take_requests()
+                .into_iter()
+                .flat_map(|r| match r {
+                    Request::Refresh(ds) => ds,
+                    other => panic!("{other:?}"),
+                })
+                .collect()
+        };
+        std::fs::write(dir.join("bar.toml"), "[quick]\nkeep_awake = { toggle = [\"my-awake\"] }\n").unwrap();
+        let mut a = build_app(&dir, Tab::Home, Instant::now());
+        assert!(reads(&mut a).contains(&Domain::KeepAwake));
+        assert_eq!(a.items().len(), 7);
+        for text in ["[quick]\nstep = 5\n", "[quick]\nkeep_awake = { toggle = [\"x\"], state = \"proc:x\" }\n"] {
+            std::fs::write(dir.join("bar.toml"), text).unwrap();
+            let mut b = build_app(&dir, Tab::Home, Instant::now());
+            assert!(!reads(&mut b).contains(&Domain::KeepAwake), "{text}");
+            assert_eq!(b.items().len(), 6, "{text}");
+        }
+        assert!(std::fs::remove_file(dir.join("bar.toml")).is_ok());
+        let mut c = build_app(&dir, Tab::Home, Instant::now());
+        assert!(!reads(&mut c).contains(&Domain::KeepAwake), "no bar.toml");
     }
 
     /// What the Power buttons run is what `run` wires from the app's `session`.
