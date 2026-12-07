@@ -1,4 +1,4 @@
-use super::fake::{AP, BLUEZ_OWNER, FakeBus, NM_OWNER, SYSTEMD_OWNER, Step, WIFI_DEVICE, signal, with_names};
+use super::fake::{AP, BLUEZ_OWNER, FakeBus, NM_OWNER, SYSTEMD_OWNER, Step, WIFI_DEVICE, signal, with_names, workstation_battery};
 use super::props::Prop;
 use super::wifi::WifiChange;
 use super::*;
@@ -10,15 +10,6 @@ use std::time::Duration;
 
 fn workstation_network() -> NetState {
     NetState::Online { link: Link::Ethernet, vpns: 2, limited: false }
-}
-
-fn workstation_battery() -> PowerState {
-    // The recorded mouse is the real G602 case: BatteryLevel 8 (Full),
-    // its Percentage not trusted — hidden (2026-10-05).
-    PowerState {
-        laptop: Some(Battery { percent: 92, charge: Charge::Charging }),
-        peripherals: vec![Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: None, low: false }],
-    }
 }
 
 fn wifi_primary(b: &mut FakeBus) {

@@ -19,7 +19,7 @@ use super::tap::UnitsTap;
 use super::vpn::VpnTap;
 use super::wifi::{self, WifiTap};
 use super::{BLUEZ, Bus, NM, POWER_PROFILES, SYSTEMD1, Signal, UPOWER, power, service_gone, under, units};
-use crate::system::{Saved, SavedWifi};
+use crate::system::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState, Saved, SavedWifi};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io;
 use std::sync::Arc;
@@ -55,6 +55,18 @@ pub const SYSTEMD_OWNER: &str = ":1.14";
 pub const WIRED_DEVICE: &str = "/org/freedesktop/NetworkManager/Devices/1";
 pub const WIFI_DEVICE: &str = "/org/freedesktop/NetworkManager/Devices/5";
 pub const AP: &str = "/org/freedesktop/NetworkManager/AccessPoint";
+
+/// What reading the recorded workstation's UPower gives.
+pub fn workstation_battery() -> PowerState {
+    // The recorded mouse is the real G602 case: BatteryLevel 8 (Full),
+    // its Percentage not trusted — hidden (2026-10-05).
+    PowerState {
+        laptop: Some(Battery { percent: 92, charge: Charge::Charging }),
+        peripherals: vec![Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: None, low: false }],
+        limit: Some(ChargeLimit { limited: false, start: Some(75), end: Some(80), health: Some(82), cycles: Some(243), one_shot: false }),
+        on_mains: Some(true),
+    }
+}
 
 /// A step of a scripted session: the signal, and what changes on the bus
 /// just before it is received.
@@ -198,6 +210,23 @@ impl FakeBus {
         self.owners.insert(POWER_PROFILES, POWER_OWNER);
         self.set(power::PATH, power::INTERFACE, POWER_PROFILES_JSON);
         self.props_mut(power::PATH, power::INTERFACE).0.insert("ActiveProfile".into(), Prop::Str(active.into()));
+    }
+
+    /// A second battery, a copy of the recorded one, listed by `EnumerateDevices`.
+    pub fn with_second_battery(&mut self) {
+        let path = "/org/freedesktop/UPower/devices/battery_BAT1";
+        let props = self.props_mut("/org/freedesktop/UPower/devices/battery_BAT0", "org.freedesktop.UPower.Device").clone();
+        self.props.insert((path.into(), "org.freedesktop.UPower.Device".into()), props);
+        self.devices.push(path.into());
+        self.devices.sort();
+    }
+
+    /// A second line power (a USB-C port), a copy of the recorded one with its own `Online`.
+    pub fn with_second_line_power(&mut self, online: bool) {
+        let path = "/org/freedesktop/UPower/devices/line_power_ucsi_source_psy_USBC000o001";
+        let mut props = self.props_mut("/org/freedesktop/UPower/devices/line_power_AC", "org.freedesktop.UPower.Device").clone();
+        props.0.insert("Online".into(), Prop::Bool(online));
+        self.props.insert((path.into(), "org.freedesktop.UPower.Device".into()), props);
     }
 
     /// systemd running, with `n` failed units.
