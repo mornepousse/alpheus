@@ -149,7 +149,7 @@ pub fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
     let mut rows = vec![blank(b)];
     let end = b.pane_end();
     let mut g = blank(b);
-    tools_chip(l, b, &mut g, &mut shapes, rows.len());
+    tools_chip(l, b, &mut g, &mut shapes, (rows.len(), sheet::Look::Classic));
     rows.push(g);
     for r in 0..usize::from(b.list_rows) {
         let mut g = blank(b);
@@ -249,14 +249,15 @@ fn key_hints(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, start: u16, end: u
 
 /// The Tools mode's search field on row `y`: a chip across the box, the magnifier, the breadcrumb
 /// below the root, the query and its cursor (the placeholder at the panel's root), and at its right
-/// the `Super` `X` capsules in a `--tools` open whose field is wide enough (`panel::field`).
-fn tools_chip(l: &Launcher, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize) {
+/// the `Super` `X` capsules in a `--tools` open whose field is wide enough (`panel::field`), drawn
+/// in `look`.
+fn tools_chip(l: &Launcher, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, (y, look): (usize, sheet::Look)) {
     let panel = l.tools().is_some_and(ToolsState::at_panel);
     let keys: &[&str] = if l.origin == Origin::Tools { &["Super", "X"] } else { &[] };
     let crumb = if panel { None } else { Some(l.tools().map_or_else(String::new, |t| t.breadcrumb())) };
     let placeholder = if panel { TOOLS_PLACEHOLDER } else { "" };
     let field = sheet::Field { text: &l.query, placeholder, keys, crumb: crumb.as_deref(), masked: false };
-    panel::field(b, g, shapes, y, &field, sheet::Look::Classic);
+    panel::field(b, g, shapes, y, &field, look);
 }
 
 /// What `l`'s box has at its edges (`list::Edge`): shapes, in every mode: the command panel's chips,

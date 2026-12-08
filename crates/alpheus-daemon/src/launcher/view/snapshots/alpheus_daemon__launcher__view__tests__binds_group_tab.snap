@@ -64,9 +64,9 @@ divider: none
 separators: [3, 26]
 
 shapes:
-Chip(Pill) at row 0 col 1 width 102 rows 1
-Chip(Selection) at row 0 col 99 width 3 rows 1
-Chip(Selection) at row 0 col 91 width 7 rows 1
+Ringed(Pill) at row 0 col 1 width 102 rows 1
+Key(Selection) at row 0 col 99 width 3 rows 1
+Key(Selection) at row 0 col 91 width 7 rows 1
 Ringed(Pill) at row 2 col 1 width 5 rows 1
 Ringed(Pill) at row 2 col 7 width 9 rows 1
 Ringed(AccentContainer) at row 2 col 17 width 9 rows 1

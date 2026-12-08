@@ -601,8 +601,8 @@ fn the_field_and_each_tab_have_a_ring() {
     }
 }
 
-/// The Keybindings level's tabs have the tiles' ring too: each is a `Ringed` pill whose ring
-/// pixel stands out of the surface beside it (>= 1.5), in Ink and the default theme at both scales.
+/// The Keybindings level's field and tabs have the tiles' ring too: each is a `Ringed` pill whose
+/// ring pixel stands out of the surface beside it (>= 1.5), in Ink and the default theme at both scales.
 #[test]
 fn the_keybindings_tabs_have_a_ring() {
     use super::tests::{binds_panel, three_groups};
@@ -617,7 +617,14 @@ fn the_keybindings_tabs_have_a_ring() {
             let rows = render_checked(&l, &b);
             let tabs: Vec<&Shape> = rows.shapes.iter().filter(|s| s.row > 1 && matches!(s.kind, ShapeKind::Ringed(_))).collect();
             assert_eq!(tabs.len(), 4, "All and the three groups: {}", snapshot_with_shapes(&rows));
-            for s in tabs {
+            let field: Vec<&Shape> = rows.shapes.iter().filter(|s| s.row == 0 && matches!(s.kind, ShapeKind::Ringed(_))).collect();
+            assert_eq!(field.len(), 1, "the search field: {}", snapshot_with_shapes(&rows));
+            assert!(
+                rows.shapes.iter().any(|s| s.row == 0 && matches!(s.kind, ShapeKind::Key(_))),
+                "its capsules are keys: {}",
+                snapshot_with_shapes(&rows)
+            );
+            for s in tabs.into_iter().chain(field) {
                 let ((x0, _), (y0, y1)) = chip_px(&fonts, &frame, s, scale);
                 let cy = y0.midpoint(y1);
                 let (ring, around) = (px[(cy * w + x0) as usize], px[(cy * w + x0 - 2) as usize]);

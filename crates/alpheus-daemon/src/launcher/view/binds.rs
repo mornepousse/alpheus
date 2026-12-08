@@ -85,7 +85,7 @@ pub(super) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
     let mut shapes = Vec::new();
     let mut grid: Vec<Grid> = (0..rows).map(|_| blank(b)).collect();
     if let Some(row) = grid.get_mut(1) {
-        tools_chip(l, b, row, &mut shapes, 1);
+        tools_chip(l, b, row, &mut shapes, (1, super::sheet::Look::Panel));
     }
     // One group or none: All is the only tab, so no strip.
     let tab_row = g.line - 1;
