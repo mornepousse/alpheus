@@ -541,3 +541,17 @@ fn a_new_panel_starts_with_no_vpn_attempt() {
     let q = Quick::new(Focus::Top, &live, vec![], None, [None, None], 20);
     assert!(q.vpn.attempt.is_none() && q.vpn.failed.is_none() && !q.vpn.focus_pending && !q.vpn.open);
 }
+
+#[test]
+fn the_charge_limit_helper_passes_the_ask_to_the_tap_once_and_does_nothing_without_one() {
+    let tap = crate::sources::dbus::ChargeTap::new().expect("tap");
+    assert_eq!(tap.asks(), 0);
+    let mut seen = 0;
+    assert!(ask_charge_limit(Some(&tap), true));
+    assert_eq!(tap.asks(), 1);
+    assert_eq!(tap.asked_since(&mut seen), Some(true), "the one-shot, as asked");
+    assert!(ask_charge_limit(Some(&tap), false));
+    assert_eq!(tap.asked_since(&mut seen), Some(false), "the limit back, as asked");
+    assert!(!ask_charge_limit(None, true), "the key is not true: no tap, no ask");
+    assert_eq!(tap.asks(), 2);
+}

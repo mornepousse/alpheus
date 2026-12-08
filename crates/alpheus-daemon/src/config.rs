@@ -39,6 +39,7 @@
 //! peripherals = "always"                                    # "always" | "low" | "never": peripherals with a real percentage
 //! coarse = "low"                                            # "always" | "low" | "never": peripherals with only a coarse level
 //! warn = [20, 10, 5]  # notify when the laptop battery, discharging, reaches each %; the lowest is critical (a single one too); [] turns it off; read at start, no hot reload (needs "notifications")
+//! charge_limit = ...   # unset: never touch UPower's charge limit; true: turn it on at start (and the one-shot full charge in the quick panel); false: turn it off; read at start (needs "battery")
 //! [tray]
 //! passive = "dim"                                           # "dim" | "show" | "hide": items that say they are idle
 //! [tray.icons]                                              # glyph overrides, keyed like the built-in table
@@ -656,6 +657,9 @@ impl BarConfig {
         check_timer(&b.timer)?;
         check_bindings(&b.bindings, &modules)?;
         let mut battery = b.battery;
+        if battery.charge_limit.is_some() && !modules.contains(&ModuleId::Battery) {
+            return Err("battery.charge_limit needs \"battery\" in modules".into());
+        }
         if let Some(w) = battery.warn.iter().find(|w| !(1..=99).contains(*w)) {
             return Err(format!("battery.warn: {w} out of range 1 to 99"));
         }

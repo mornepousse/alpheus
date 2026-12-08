@@ -106,7 +106,7 @@ fn full_bar() -> Bar {
     b.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 50, muted: false }), ..SoundState::default() })));
     b.apply(Msg::Network(Some(NetState::Online { link: Link::Wifi, vpns: 0, limited: false })));
     b.apply(Msg::Bluetooth(Some(BtState::On { devices: vec![BtDevice { name: "CasqueBT".into(), battery: Some(72) }] })));
-    b.apply(Msg::Battery(Some(PowerState { laptop: Some(Battery { percent: 60, charge: Charge::Discharging }), peripherals: vec![] })));
+    b.apply(Msg::Battery(Some(PowerState { laptop: Some(Battery { percent: 60, charge: Charge::Discharging }), ..Default::default() })));
     b.apply(Msg::Resources(Sample { cpu: Some(12), memory: Some(61), temperature: Some(60), ..Sample::default() }));
     b.apply(Msg::Notifications(NotifyView { unread: 2, dnd: false, serving: true }));
     // A shown microphone, so the privacy module has a zone.
@@ -1416,12 +1416,12 @@ fn d_bus_is_confined_to_sources_and_read_only() {
     assert!(LOGIN1_RULE.starts_with("type='signal',"), "{LOGIN1_RULE}");
 }
 
-/// The files that may name the `dbus` crate: the system bus's, Bluetooth's
-/// acting connection (`bt_act.rs`), and the tray's four (its connection,
-/// codec, watcher and router).
-const DBUS_FILES: [&str; 6] = [
+/// The files that may name the `dbus` crate: the system bus's, the acting connections of Bluetooth
+/// (`bt_act.rs`) and the charge limit (`charge_act.rs`), and the tray's four (connection, codec, watcher, router).
+const DBUS_FILES: [&str; 7] = [
     "sources/dbus/dbusrs_bus.rs",
     "sources/dbus/bt_act.rs",
+    "sources/dbus/charge_act.rs",
     "session_bus/bus.rs",
     "session_bus/codec.rs",
     "session_bus/watcher.rs",
@@ -1721,6 +1721,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/bt.rs",
     "quick/vpn.rs",
     "quick/dnd.rs",
+    "quick/battery.rs",
     "quick/shield.rs",
     "shield/mod.rs",
     "shield/usb.rs",
@@ -2663,6 +2664,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "quick/bt.rs",
         "quick/vpn.rs",
         "quick/dnd.rs",
+        "quick/battery.rs",
         "quick/shield.rs",
         "quick/more.rs",
     ];
@@ -2766,15 +2768,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         ..SoundState::default()
     };
     let profile = ProfileState { active: Some(Profile::Balanced), offered: Profile::ALL.to_vec() };
-    let live = Live {
-        sound: Some(&sound),
-        dnd: Some(false),
-        dnd_end: None,
-        profile: Some(&profile),
-        config: &config,
-        bluetooth: None,
-        shield: None,
-    };
+    let live = Live { sound: Some(&sound), dnd: Some(false), profile: Some(&profile), ..Live::bare(&config) };
     let sinks = vec![Sink { id: 99, label: "Speaker".into(), default: false }, Sink { id: 122, label: "AG06/AG03".into(), default: true }];
     let backlight = Backlight { device: "intel_backlight".into(), percent: 50 };
     let fresh = || {
@@ -3108,6 +3102,7 @@ fn the_quick_panel_has_no_panicking_path() {
             "quick/bt.rs",
             "quick/vpn.rs",
             "quick/dnd.rs",
+            "quick/battery.rs",
             "quick/shield.rs",
             "quick/more.rs",
             "session.rs",

@@ -203,6 +203,23 @@ fn battery_defaults_and_settings() {
 }
 
 #[test]
+fn battery_charge_limit_is_optional_and_needs_the_battery_module() {
+    let text = |t: &str| BarConfig::from_text(t);
+    assert_eq!(BarConfig::default().battery.charge_limit, None);
+    assert_eq!(text("[battery]\ncoarse = \"low\"\n").unwrap().battery.charge_limit, None);
+    assert_eq!(text("[battery]\ncharge_limit = true\n").unwrap().battery.charge_limit, Some(true));
+    assert_eq!(text("[battery]\ncharge_limit = false\n").unwrap().battery.charge_limit, Some(false));
+    for v in ["true", "false"] {
+        let e = text(&format!("modules = [\"clock\"]\n[battery]\ncharge_limit = {v}\n")).unwrap_err();
+        assert!(e.contains("battery.charge_limit needs \"battery\" in modules"), "{e}");
+    }
+    // The panel is not needed: the start and unplug rules are the daemon's.
+    assert!(text("modules = [\"battery\", \"clock\"]\n[battery]\ncharge_limit = true\n").is_ok());
+    // Without the key, any modules do.
+    assert!(text("modules = [\"clock\"]\n").is_ok());
+}
+
+#[test]
 fn battery_refused_with_reason() {
     let err = |t: &str| BarConfig::from_text(t).unwrap_err();
     assert!(err("[battery]\nperipherals = \"sometimes\"").contains("sometimes"));

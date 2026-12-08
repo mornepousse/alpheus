@@ -12,7 +12,7 @@ use alpheus_daemon::sources::dbus::vpn::VpnTap;
 use alpheus_daemon::sources::dbus::wifi::WifiTap;
 use alpheus_daemon::sources::dbus::{Bus, DOMAINS, Domain, DomainLog, NM};
 use alpheus_daemon::system::{
-    ActiveVpn, BtState, NetState, PowerState, Profile, ProfileState, SavedWifi, Security, VpnKind, VpnScope, WifiScope,
+    ActiveVpn, BtState, ChargeLimit, NetState, PowerState, Profile, ProfileState, SavedWifi, Security, VpnKind, VpnScope, WifiScope,
 };
 use common::{
     FakeAp, FakeNetworkManager, FakePowerProfiles, FakeSystemd, FakeVpn, NmChange, Peer, PrivateBus, UUID_HOME, UUID_NEW, Workstation,
@@ -299,6 +299,15 @@ fn the_recorded_workstation_reads_the_same_over_the_wire() {
         Some(PowerState {
             laptop: Some(Battery { percent: 92, charge: Charge::Charging }),
             peripherals: vec![Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: None, low: false }],
+            limit: Some(ChargeLimit {
+                limited: false,
+                start: Some(75),
+                end: Some(80),
+                health: Some(82),
+                cycles: Some(243),
+                one_shot: false
+            }),
+            on_mains: Some(true),
         })
     );
 }
@@ -597,6 +606,7 @@ fn units_session(b: &PrivateBus, domains: Vec<Domain>, opts: UnitsOptions) -> (m
             opts,
             &mut |s| tx.send(s.units).is_ok(),
             &mut || true,
+            None,
         );
     });
     (rx, tap)
@@ -690,6 +700,7 @@ fn a_failing_systemd_leaves_the_other_domains_flowing() {
             UnitsOptions { subscribe: false, piggyback: Duration::from_secs(1) },
             &mut |s| tx.send(s).is_ok(),
             &mut || true,
+            None,
         );
         let _ = end_tx.send(r.is_ok());
     });

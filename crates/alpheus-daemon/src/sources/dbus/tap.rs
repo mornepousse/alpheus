@@ -152,7 +152,107 @@ impl Wake for UnitsTap {
     }
 }
 
+/// What the quick panel's battery row tells the D-Bus thread: the last ask for the one-shot full
+/// charge (`true`) or for the limit back (`false`). Each ask is a press, counted and waking the
+/// thread even when it repeats the last one, so one that arrives while a call is in flight is
+/// still seen (and dropped by the keeper), never lost to a change test. The same socket pair,
+/// polled beside the bus: no thread, no timer, nothing at rest.
+#[derive(Debug, Default)]
+pub struct ChargeTap {
+    /// The last ask and the asks so far.
+    asked: Mutex<(bool, u64)>,
+    wake: Option<(UnixStream, UnixStream)>,
+}
+
+impl ChargeTap {
+    /// A tap with its socket pair, both ends non-blocking and close-on-exec.
+    pub fn new() -> io::Result<ChargeTap> {
+        let (read, write) = UnixStream::pair()?;
+        read.set_nonblocking(true)?;
+        write.set_nonblocking(true)?;
+        Ok(ChargeTap { asked: Mutex::new((false, 0)), wake: Some((read, write)) })
+    }
+
+    /// The panel asks: kept, counted, the thread woken (a byte already waiting is enough).
+    pub fn ask(&self, full: bool) {
+        let mut asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
+        *asked = (full, asked.1 + 1);
+        drop(asked);
+        if let Some((_, w)) = &self.wake {
+            let _ = (&*w).write(&[1]);
+        }
+    }
+
+    /// The asks so far.
+    pub fn asks(&self) -> u64 {
+        self.asked.lock().unwrap_or_else(PoisonError::into_inner).1
+    }
+
+    /// The last ask when one came since `seen` (which catches up), else None.
+    pub fn asked_since(&self, seen: &mut u64) -> Option<bool> {
+        let (full, now) = *self.asked.lock().unwrap_or_else(PoisonError::into_inner);
+        (std::mem::replace(seen, now) != now).then_some(full)
+    }
+}
+
+impl Wake for ChargeTap {
+    fn wake_fd(&self) -> Option<RawFd> {
+        self.wake.as_ref().map(|(r, _)| r.as_raw_fd())
+    }
+
+    fn drain(&self) {
+        drain(&self.wake);
+    }
+}
+
 /// Names only: `WifiTap`, `BtTap` and `VpnTap` are one type, the compiler does not tell them apart.
 pub type WifiTap = Tap;
 pub type BtTap = Tap;
 pub type VpnTap = Tap;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn readable(fd: RawFd) -> bool {
+        let mut p = libc::pollfd { fd, events: libc::POLLIN, revents: 0 };
+        // SAFETY: one valid pollfd, a zero timeout.
+        unsafe { libc::poll(&mut p, 1, 0) > 0 }
+    }
+
+    #[test]
+    fn the_charge_tap_keeps_the_last_ask_once_per_press() {
+        let tap = ChargeTap::new().unwrap();
+        let mut seen = 0;
+        assert_eq!(tap.asked_since(&mut seen), None);
+        tap.ask(true);
+        assert_eq!((tap.asked_since(&mut seen), seen), (Some(true), 1));
+        assert_eq!(tap.asked_since(&mut seen), None);
+        tap.ask(true);
+        tap.ask(false);
+        assert_eq!(tap.asked_since(&mut seen), Some(false), "the last of two asks, once");
+        assert_eq!((tap.asked_since(&mut seen), tap.asks()), (None, 3));
+    }
+
+    #[test]
+    fn the_charge_tap_wakes_on_every_ask_and_not_at_rest() {
+        let tap = ChargeTap::new().unwrap();
+        let fd = tap.wake_fd().unwrap();
+        assert!(!readable(fd), "nothing at rest");
+        tap.ask(true);
+        assert!(readable(fd));
+        tap.drain();
+        assert!(!readable(fd));
+        tap.ask(true); // the same ask again is a press too
+        assert!(readable(fd), "each ask wakes");
+    }
+
+    #[test]
+    fn the_default_charge_tap_has_no_fd_and_still_counts() {
+        let tap = ChargeTap::default();
+        assert_eq!(tap.wake_fd(), None);
+        tap.ask(true);
+        tap.ask(true);
+        assert_eq!(tap.asks(), 2);
+    }
+}

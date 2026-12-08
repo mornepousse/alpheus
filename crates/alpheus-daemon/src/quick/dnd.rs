@@ -3,7 +3,7 @@
 //!
 //! The choices are off, a duration (30 minutes, 1 hour, 2 hours), until a clock time
 //! (`[quick] dnd_until`) and until turned off. The `●` sits on the choice the current state matches.
-//! This file is the pure half: what a choice does is the wiring's (`dnd_request` in `app.rs`).
+//! This file is the pure half: what a choice does is the wiring's (`app.rs` runs `dnd_request`, below).
 //!
 //! Never:
 //! - write or create a file, or make a raw system call (guardrail
@@ -21,6 +21,8 @@ use crate::actions::Button;
 use crate::grid::{Grid, Style};
 use crate::keys::Key;
 use crate::quick::{Line, Live, QuickAction, moved, nav, text_row};
+use alpheus_common::launcher_ipc::{DndEnd, DndVerb, Request};
+use alpheus_common::local_time::next_local;
 
 /// One entry of the detail.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -157,6 +159,30 @@ impl DndDetail {
             }
             _ => {}
         }
+    }
+}
+
+/// The request the CLI sends for `c` (`alpheus-launch --dnd …`, `launcher_ipc::Request`). None: the
+/// `Until` time cannot be placed.
+pub(crate) fn dnd_request(c: DndChoice, until: (u32, u32), now: i64) -> Option<Request> {
+    Some(match c {
+        DndChoice::Off => Request::Dnd(DndVerb::Off),
+        DndChoice::For(s) => Request::DndOn(DndEnd::For(s)),
+        DndChoice::Until => {
+            let at = next_local(until.0, until.1, now)?;
+            Request::DndOn(DndEnd::Until(u64::try_from(at).ok()?))
+        }
+        DndChoice::Untimed => Request::Dnd(DndVerb::On),
+    })
+}
+
+/// The log's word for `c`: `off`, `on`, `for N min`, `until HH:MM`.
+pub(crate) fn dnd_word(c: DndChoice, until: (u32, u32)) -> String {
+    match c {
+        DndChoice::Off => "off".into(),
+        DndChoice::For(s) => format!("for {} min", s / 60),
+        DndChoice::Until => format!("until {:02}:{:02}", until.0, until.1),
+        DndChoice::Untimed => "on".into(),
     }
 }
 

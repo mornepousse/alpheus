@@ -30,7 +30,7 @@ fn bluetooth_message(names: &[&str]) -> Msg {
 
 /// What the power source says for a laptop battery at this charge.
 fn battery_message(percent: u8, charge: Charge) -> Msg {
-    Msg::Battery(Some(PowerState { laptop: Some(Battery { percent, charge }), peripherals: vec![] }))
+    Msg::Battery(Some(PowerState { laptop: Some(Battery { percent, charge }), peripherals: vec![], ..Default::default() }))
 }
 
 /// What the power-profile source says when `p` is active.
@@ -145,7 +145,7 @@ fn a_source_down_is_not_a_state() {
 
     h.on_msg(&battery_message(50, Charge::Discharging));
     assert!(h.on_msg(&Msg::Battery(None)).is_empty());
-    assert!(h.on_msg(&Msg::Battery(Some(PowerState { laptop: None, peripherals: vec![] }))).is_empty());
+    assert!(h.on_msg(&Msg::Battery(Some(PowerState { laptop: None, peripherals: vec![], ..Default::default() }))).is_empty());
     assert!(h.on_msg(&battery_message(50, Charge::Discharging)).is_empty());
 
     h.on_msg(&profile_message(Profile::Balanced));

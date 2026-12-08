@@ -159,7 +159,7 @@ fn open_shield_selects_the_row_and_opens_its_detail() {
 }
 
 #[test]
-fn opening_the_shield_detail_closes_the_vpn_and_do_not_disturb_ones_in_place() {
+fn opening_the_shield_detail_closes_the_vpn_do_not_disturb_and_battery_ones_in_place() {
     let w = shield_world(shield_view(Some(true), true, true));
     let l = w.live();
     let mut q = panel_opened_on(&w, Focus::Shield);
@@ -171,6 +171,9 @@ fn opening_the_shield_detail_closes_the_vpn_and_do_not_disturb_ones_in_place() {
     q.dnd.open = true;
     q.open_shield(&l);
     assert!(!q.dnd.open, "and the do-not-disturb one");
+    q.battery.open = true;
+    q.open_shield(&l);
+    assert!(!q.battery.open, "and the battery one");
     assert!(!q.other_detail_open());
     // Orders-carrying details (Bluetooth) and Wi-Fi are the wiring's: it sees them and re-opens the panel.
     q.bt.open = true;

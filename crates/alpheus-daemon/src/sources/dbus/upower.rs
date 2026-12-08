@@ -12,7 +12,7 @@
 
 use super::{Bus, UPOWER, optional};
 use crate::sources::dbus::props::Props;
-use crate::system::{Battery, Charge, Peripheral, PeripheralKind, PowerState};
+use crate::system::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
 use std::io;
 
 pub const PATH: &str = "/org/freedesktop/UPower";
@@ -102,16 +102,37 @@ fn error_name(e: &io::Error) -> String {
     if plain { name.to_string() } else { "error".into() }
 }
 
+/// What the keeper needs beside the published state (never published, never logged).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Limitable {
+    pub owner: String,
+    /// (object path, `ChargeThresholdEnabled`), path order.
+    pub batteries: Vec<(String, bool)>,
+}
+
 pub fn read(bus: &mut dyn Bus) -> io::Result<PowerState> {
+    read_limitable(bus).map(|r| r.0)
+}
+
+pub fn read_limitable(bus: &mut dyn Bus) -> io::Result<(PowerState, Option<Limitable>)> {
     // Every call below goes to UPower's unique name: never an activation.
-    let Some(up) = bus.owner(UPOWER)? else { return Ok(PowerState::default()) };
+    let Some(up) = bus.owner(UPOWER)? else { return Ok((PowerState::default(), None)) };
     let d = bus.get_all(&up, DISPLAY_DEVICE, DEVICE)?;
     let laptop = (d.bool("IsPresent") == Some(true) && d.int("Type") == Some(BATTERY))
         .then(|| Battery { percent: percent(&d), charge: charge(d.int("State")) });
     let mut peripherals = Vec::new();
+    let mut on_mains = None;
+    // (path, enabled, props) of the present batteries UPower can limit.
+    let mut limitable: Vec<(String, bool, Props)> = Vec::new();
     for path in bus.enumerate_devices(&up)? {
         let Some(p) = optional(bus.get_all(&up, &path, DEVICE))? else { continue };
         let t = p.int("Type").unwrap_or(0);
+        if t == LINE_POWER {
+            on_mains = Some(on_mains == Some(true) || p.bool("Online") == Some(true));
+        } else if t == BATTERY && p.bool("IsPresent") != Some(false) && p.bool("ChargeThresholdSupported") == Some(true) {
+            limitable.push((path, p.bool("ChargeThresholdEnabled") == Some(true), p));
+            continue;
+        }
         if t == LINE_POWER || t == BATTERY || p.bool("PowerSupply") == Some(true) || p.bool("IsPresent") == Some(false) {
             continue;
         }
@@ -123,7 +144,23 @@ pub fn read(bus: &mut dyn Bus) -> io::Result<PowerState> {
         peripherals.push(Peripheral { kind: kind(t), name: p.str("Model").unwrap_or("").to_string(), percent, low });
     }
     peripherals.sort_by(|a, b| a.name.cmp(&b.name));
-    Ok(PowerState { laptop, peripherals })
+    limitable.sort_by(|a, b| a.0.cmp(&b.0));
+    let limit = limitable.first().map(|(_, _, p)| ChargeLimit {
+        limited: limitable.iter().all(|l| l.1),
+        start: threshold(p, "ChargeStartThreshold"),
+        end: threshold(p, "ChargeEndThreshold"),
+        health: p.float("Capacity").map(|c| c.round().clamp(0.0, 100.0) as u8).filter(|&h| h > 0),
+        cycles: p.int("ChargeCycles").and_then(|c| u32::try_from(c).ok()),
+        one_shot: false,
+    });
+    let limitable =
+        limit.is_some().then(|| Limitable { owner: up, batteries: limitable.into_iter().map(|(path, on, _)| (path, on)).collect() });
+    Ok((PowerState { laptop, peripherals, limit, on_mains }, limitable))
+}
+
+/// A threshold in `1..=100`; 0 (UPower's default) and anything above are "unknown".
+fn threshold(p: &Props, key: &str) -> Option<u8> {
+    p.int(key).filter(|v| (1..=100).contains(v)).map(|v| v as u8)
 }
 
 #[cfg(test)]
@@ -145,6 +182,15 @@ mod tests {
             PowerState {
                 laptop: Some(Battery { percent: 92, charge: Charge::Charging }),
                 peripherals: vec![Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: None, low: false }],
+                limit: Some(ChargeLimit {
+                    limited: false,
+                    start: Some(75),
+                    end: Some(80),
+                    health: Some(82),
+                    cycles: Some(243),
+                    one_shot: false
+                }),
+                on_mains: Some(true),
             }
         );
     }
@@ -205,6 +251,123 @@ mod tests {
         assert_eq!(read(&mut bus).unwrap().laptop, None);
         bus.props_mut(MOUSE, DEVICE).0.insert("NativePath".into(), Prop::Str("/org/bluez/hci0/dev_AA_BB_CC_DD_EE_02".into()));
         assert!(read(&mut bus).unwrap().peripherals.is_empty(), "shown by the Bluetooth module");
+    }
+
+    const AC: &str = "/org/freedesktop/UPower/devices/line_power_AC";
+    const BAT0: &str = "/org/freedesktop/UPower/devices/battery_BAT0";
+    const BAT1: &str = "/org/freedesktop/UPower/devices/battery_BAT1";
+
+    fn limit(bus: &mut FakeBus) -> Option<ChargeLimit> {
+        read(bus).unwrap().limit
+    }
+
+    #[test]
+    fn the_workstation_battery_reads_its_limit_health_and_mains() {
+        let mut bus = FakeBus::workstation(); // BAT0: supported, not enabled, 75/80, Capacity 81.9, 243 cycles; AC online
+        let (state, l) = read_limitable(&mut bus).unwrap();
+        assert_eq!(
+            state.limit,
+            Some(ChargeLimit { limited: false, start: Some(75), end: Some(80), health: Some(82), cycles: Some(243), one_shot: false })
+        );
+        assert_eq!(state.on_mains, Some(true));
+        let l = l.unwrap();
+        assert_eq!(l.batteries, [(BAT0.to_string(), false)]);
+        assert!(l.owner.starts_with(':'));
+    }
+
+    #[test]
+    fn no_limit_when_unsupported_or_absent_and_no_extra_call() {
+        let mut bus = FakeBus::workstation();
+        let before = {
+            read(&mut bus).unwrap();
+            std::mem::take(&mut bus.calls)
+        };
+        assert_eq!(
+            before[..3],
+            [
+                "GetNameOwner org.freedesktop.UPower",
+                "GetAll :1.11 /org/freedesktop/UPower/devices/DisplayDevice org.freedesktop.UPower.Device",
+                "EnumerateDevices :1.11"
+            ]
+        );
+        assert_eq!(before.len(), 3 + bus.devices.len(), "one GetAll per device, nothing more");
+        bus.props_mut(BAT0, DEVICE).0.insert("ChargeThresholdSupported".into(), Prop::Bool(false));
+        let (state, l) = read_limitable(&mut bus).unwrap();
+        assert_eq!((state.limit, l), (None, None));
+        bus.props.remove(&(BAT0.to_string(), DEVICE.to_string()));
+        let (state, l) = read_limitable(&mut bus).unwrap();
+        assert_eq!((state.limit, l), (None, None));
+    }
+
+    #[test]
+    fn thresholds_health_and_cycles_edges() {
+        let mut bus = FakeBus::workstation();
+        let set = |bus: &mut FakeBus, k: &str, v: Prop| {
+            bus.props_mut(BAT0, DEVICE).0.insert(k.into(), v);
+        };
+        set(&mut bus, "ChargeStartThreshold", Prop::Int(0));
+        assert_eq!(limit(&mut bus).unwrap().start, None);
+        set(&mut bus, "ChargeStartThreshold", Prop::Int(75));
+        for end in [0, 101] {
+            set(&mut bus, "ChargeEndThreshold", Prop::Int(end));
+            assert_eq!(limit(&mut bus).unwrap().end, None, "end {end}");
+        }
+        set(&mut bus, "ChargeEndThreshold", Prop::Int(100));
+        assert_eq!(limit(&mut bus).unwrap().end, Some(100));
+        set(&mut bus, "Capacity", Prop::Float(0.0));
+        assert_eq!(limit(&mut bus).unwrap().health, None);
+        set(&mut bus, "ChargeCycles", Prop::Int(-1));
+        assert_eq!(limit(&mut bus).unwrap().cycles, None);
+        bus.props_mut(BAT0, DEVICE).0.remove("ChargeCycles");
+        assert_eq!(limit(&mut bus).unwrap().cycles, None);
+    }
+
+    #[test]
+    fn limited_only_when_every_limitable_battery_is() {
+        let mut bus = FakeBus::workstation();
+        bus.with_second_battery();
+        bus.devices.reverse(); // BAT1 enumerated before BAT0: the read sorts by path
+        bus.props_mut(BAT0, DEVICE).0.insert("ChargeThresholdEnabled".into(), Prop::Bool(true));
+        assert!(!limit(&mut bus).unwrap().limited);
+        bus.props_mut(BAT1, DEVICE).0.insert("ChargeThresholdEnabled".into(), Prop::Bool(true));
+        assert!(limit(&mut bus).unwrap().limited);
+        bus.props_mut(BAT1, DEVICE).0.insert("ChargeStartThreshold".into(), Prop::Int(40));
+        let (state, l) = read_limitable(&mut bus).unwrap();
+        assert_eq!(state.limit.unwrap().start, Some(75), "thresholds from the first");
+        assert_eq!(l.unwrap().batteries, [(BAT0.to_string(), true), (BAT1.to_string(), true)]);
+    }
+
+    #[test]
+    fn an_absent_battery_does_not_count_for_the_limit() {
+        let mut bus = FakeBus::workstation();
+        bus.with_second_battery();
+        bus.props_mut(BAT0, DEVICE).0.insert("ChargeThresholdEnabled".into(), Prop::Bool(true));
+        bus.props_mut(BAT1, DEVICE).0.insert("IsPresent".into(), Prop::Bool(false));
+        let (state, l) = read_limitable(&mut bus).unwrap();
+        assert!(state.limit.unwrap().limited, "the absent battery is not limitable");
+        assert_eq!(l.unwrap().batteries, [(BAT0.to_string(), true)]);
+    }
+
+    #[test]
+    fn on_mains_is_any_line_power_online() {
+        let mut bus = FakeBus::workstation();
+        bus.props_mut(AC, DEVICE).0.insert("Online".into(), Prop::Bool(false));
+        bus.with_second_line_power(true);
+        assert_eq!(read(&mut bus).unwrap().on_mains, Some(true));
+        bus.with_second_line_power(false);
+        assert_eq!(read(&mut bus).unwrap().on_mains, Some(false));
+        bus.props.remove(&(AC.to_string(), DEVICE.to_string()));
+        bus.props.remove(&("/org/freedesktop/UPower/devices/line_power_ucsi_source_psy_USBC000o001".to_string(), DEVICE.to_string()));
+        assert_eq!(read(&mut bus).unwrap().on_mains, None);
+    }
+
+    #[test]
+    fn a_pending_state_on_mains_is_still_on_mains() {
+        let mut bus = FakeBus::workstation();
+        for state in [5, 6] {
+            bus.props_mut(DISPLAY_DEVICE, DEVICE).0.insert("State".into(), Prop::Int(state));
+            assert_eq!(read(&mut bus).unwrap().on_mains, Some(true), "State {state}");
+        }
     }
 
     #[test]

@@ -31,6 +31,8 @@
 pub mod bluez;
 pub mod bt;
 pub mod bt_act;
+pub mod charge;
+pub mod charge_act;
 pub mod dbusrs_bus;
 pub mod network;
 mod outage;
@@ -57,6 +59,8 @@ use crate::memory::release_memory;
 use crate::state::Msg;
 use crate::system::{BtScope, BtState, BtView, NetState, PowerState, ProfileState, Saved, VpnScope, VpnState, WifiScope, WifiState};
 use bt::{BtReader, BtTap};
+use charge::{Charging, Keeper};
+use charge_act::{ChargeAct, DbusChargeAct};
 use props::{Objects, Props};
 use std::io;
 use std::marker::PhantomData;
@@ -76,7 +80,7 @@ pub use session::{messages, session};
 #[cfg(test)]
 use session::{read, read_all};
 use signal::under;
-pub use tap::UnitsTap;
+pub use tap::{ChargeTap, UnitsTap};
 
 pub const NM: &str = "org.freedesktop.NetworkManager";
 pub const UPOWER: &str = "org.freedesktop.UPower";
@@ -199,6 +203,11 @@ pub struct SystemState {
     /// systemd1, or its read failed. When it was last read is not here: it would make every read
     /// differ and the bar redraw (`Msg::UnitsRead` says it).
     pub units: Option<u32>,
+    /// UPower's owner and the batteries it can limit, as the last battery read left them (the
+    /// keeper's input; never shown).
+    pub charge: Option<upower::Limitable>,
+    /// The one-shot full charge is on (the keeper's, merged into the battery by `messages`).
+    pub charge_one_shot: bool,
     /// The quick panel's Wi-Fi, only while it is open; None otherwise.
     pub wifi: Option<WifiState>,
     /// The open `wifi` was read for (`WifiTap::snapshot`): the panel drops a state read for an
@@ -229,6 +238,9 @@ fn wanted(domains: &[Domain]) -> bool {
 /// all three. `wifi`, `bt`, `vpn`: the quick panel's taps, polled beside the
 /// bus; None: a tap nothing ever sets. `units`: the loop's word to read the failed-units count
 /// now, `opts` how that count is followed, `units_read` called after each successful read of it.
+/// `charge_limit`: `[battery] charge_limit`; with it (and the battery domain) the thread keeps
+/// UPower's limit through one acting connection, polled beside the bus while a call is in flight,
+/// and `charge_tap` is the panel's word to it. Unset: no connection, no source of wake-up, nothing.
 #[allow(clippy::too_many_arguments)]
 pub fn start(
     domains: Vec<Domain>,
@@ -237,6 +249,8 @@ pub fn start(
     vpn: Option<Arc<VpnTap>>,
     units: Option<Arc<UnitsTap>>,
     opts: UnitsOptions,
+    charge_limit: Option<bool>,
+    charge_tap: Option<Arc<ChargeTap>>,
     send: impl Fn(Option<SystemState>) -> bool + Send + 'static,
     units_read: impl Fn() -> bool + Send + 'static,
 ) {
@@ -252,13 +266,51 @@ pub fn start(
         let bt_tap = bt.unwrap_or_default();
         let vpn_tap = vpn.unwrap_or_default();
         let units_tap = units.unwrap_or_default();
+        let charge_tap = charge_tap.unwrap_or_default();
+        // One acting connection per start, closed between calls: only made with the key set.
+        let act = charge_limit.filter(|_| domains.contains(&Domain::Battery)).map(|key| (key, Arc::new(DbusChargeAct::new())));
         let run = move |p: &mut dyn FnMut(SystemState) -> bool| {
             let mut bus = dbusrs_bus::DbusRsBus::system(&domains)?
                 .waking(tap.clone())
                 .waking(bt_tap.clone())
                 .waking(vpn_tap.clone())
                 .waking(units_tap.clone());
-            session(&mut bus, &domains, &mut log_state, &tap, &bt_tap, &vpn_tap, &units_tap, opts, p, &mut || units_read())
+            let Some((key, act)) = &act else {
+                return session(
+                    &mut bus,
+                    &domains,
+                    &mut log_state,
+                    &tap,
+                    &bt_tap,
+                    &vpn_tap,
+                    &units_tap,
+                    opts,
+                    p,
+                    &mut || units_read(),
+                    None,
+                );
+            };
+            bus = bus.waking(charge_tap.clone()).waking_later(act.clone());
+            // A new session asks the start rule again, and forgets asks made while there was none.
+            let mut handle = act.clone();
+            let mut charging =
+                Charging { keeper: Keeper::new(Some(*key)), act: &mut handle, tap: &charge_tap, seen: charge_tap.asks(), log };
+            let r = session(
+                &mut bus,
+                &domains,
+                &mut log_state,
+                &tap,
+                &bt_tap,
+                &vpn_tap,
+                &units_tap,
+                opts,
+                p,
+                &mut || units_read(),
+                Some(&mut charging),
+            );
+            drop(charging);
+            handle.close();
+            r
         };
         run_supervised(run, &send, std::thread::sleep, Instant::now, |m| log(&prefixed("D-Bus", m)));
     });

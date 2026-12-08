@@ -116,11 +116,14 @@ pub struct BatteryConfig {
     /// Percentages at which the discharging laptop battery notifies (sorted descending and
     /// de-duplicated at load, 1 to 99); the lowest is critical; empty turns it off.
     pub warn: Vec<u8>,
+    /// UPower's charge limit: unset, never touched; `true`, turned on at start (and the quick
+    /// panel's one-shot full charge); `false`, turned off. Needs the `battery` module.
+    pub charge_limit: Option<bool>,
 }
 
 impl Default for BatteryConfig {
     fn default() -> Self {
-        BatteryConfig { peripherals: BatteryVisibility::Always, coarse: BatteryVisibility::Low, warn: vec![20, 10, 5] }
+        BatteryConfig { peripherals: BatteryVisibility::Always, coarse: BatteryVisibility::Low, warn: vec![20, 10, 5], charge_limit: None }
     }
 }
 

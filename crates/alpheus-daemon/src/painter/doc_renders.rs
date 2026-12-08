@@ -63,6 +63,7 @@ fn sample(style: BarStyle, module_colors: ModuleColors) -> Bar {
     bar.apply(Msg::Battery(Some(PowerState {
         laptop: Some(Battery { percent: 92, charge: Charge::Discharging }),
         peripherals: Vec::new(),
+        ..Default::default()
     })));
     bar.apply(Msg::Resources(Sample { cpu: Some(8), memory: Some(80), temperature: Some(67), ..Sample::default() }));
     bar.apply(Msg::Notifications(NotifyView { unread: 3, dnd: false, serving: true }));

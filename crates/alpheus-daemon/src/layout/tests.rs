@@ -188,7 +188,7 @@ fn battery_config_reaches_the_segment() {
     // built on the fly.
     let mut b = bar();
     let mouse = Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(80), low: false };
-    b.apply(Msg::Battery(Some(PowerState { laptop: None, peripherals: vec![mouse] })));
+    b.apply(Msg::Battery(Some(PowerState { laptop: None, peripherals: vec![mouse], ..Default::default() })));
     assert!(b.grid("HDMI-A-1", 100).text().contains('%'), "default [battery] peripherals = \"always\": shown");
     b.config.battery = BatteryConfig { peripherals: BatteryVisibility::Never, ..BatteryConfig::default() };
     assert!(!b.grid("HDMI-A-1", 100).text().contains('%'), "[battery] peripherals = \"never\": hidden");
@@ -337,7 +337,11 @@ fn bar_with_right_modules() -> Bar {
     ];
     b.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 55, muted: false }), ..SoundState::default() })));
     b.apply(Msg::Network(Some(NetState::Online { link: Link::Wifi, vpns: 0, limited: false })));
-    b.apply(Msg::Battery(Some(PowerState { laptop: Some(Battery { percent: 80, charge: Charge::Discharging }), peripherals: Vec::new() })));
+    b.apply(Msg::Battery(Some(PowerState {
+        laptop: Some(Battery { percent: 80, charge: Charge::Discharging }),
+        peripherals: Vec::new(),
+        ..Default::default()
+    })));
     b
 }
 

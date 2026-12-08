@@ -52,6 +52,20 @@ A row whose tool, hardware or command is missing is not shown.
   `until HH:MM` on the row. Shown only with the `notifications` module.
 - **Power profile.** The active profile of `net.hadess.PowerProfiles`, read only; Enter or a click
   cycles to the next one offered with `powerprofilesctl set`. Hidden when the service has no owner.
+- **Battery.** Right under the power profile: UPower's charge limit as `Limited to 80 %` (the end
+  threshold; `Limited` when UPower gives none, and only when every limitable battery is limited),
+  `Charging to 100 %` during the one-shot full charge, or `No limit`. Shown for a present laptop
+  battery that UPower can limit (`ChargeThresholdSupported`), whatever `[battery] charge_limit` says;
+  hidden on a desktop, with an old UPower or without the `battery` module. Enter, → or a click opens
+  a detail (as every `›` row does): `Health` (`87 %  (277 cycles)`, the cycles only when UPower knows
+  them, the line hidden without a capacity), `Limit` (`75 – 80 %`, or `80 %`) and, only with
+  `charge_limit = true`, the limit on and the laptop on mains, the button `Charge to 100 % until
+  unplugged`. It turns the limit off at once; the limit comes back by itself at the first reading
+  with every line power device offline, never by a timer, and a restart of the daemon loses the
+  flag and puts the limit back with the start rule. During the one-shot the button reads `Keep the
+  limit` and undoes it. The log is a fixed word: `quick: charge limit asked`. See
+  [decisions.md](../decisions.md), "The charge limit goes through UPower, and alpheus reasserts it
+  at start".
 - **Keep awake and night light.** Rows for the toggles you configure (`[quick] keep_awake`,
   `night_light`), with their state read from the `state` you give. Hidden unless configured.
 - **Wi-Fi, Bluetooth, VPN.** One row each, with a detail list behind it (below).
@@ -305,6 +319,11 @@ ignored (`quick: toggle debounced`), because Hyprland fires a press bind again.
 | `airplane` | `true` | the airplane mode row (still hidden without a Wi-Fi, Bluetooth or WWAN radio); `false` reads nothing |
 | `rfkill_dir` | `"/sys/class/rfkill"` | where rfkill switches are listed, an absolute path; read only |
 
+The Battery row's key is not under `[quick]`: it is `[battery] charge_limit` (unset, `true` or `false`;
+see [configuration.md](../configuration.md)). The panel needs `quick` only for the row and the button; the
+start and unplug rules run without it. A call polkit refuses is logged (`battery: charge limit refused`);
+when it was putting the limit back, it is tried once more at the next reading on battery, never more.
+
 A toggle's `state` is `""` (unknown: the row shows `·`), `"file:<path>"` (on while the file exists;
 the path starts with `/`, `~/` or `$XDG_RUNTIME_DIR/`) or `"process:<name>"` (on while a process
 with that `comm` runs, at most 15 bytes). It is read when the panel opens and 300 ms after the toggle
@@ -339,6 +358,7 @@ pure model, pure details, and the wiring that touches the outside world.
   spawning commands, the timer, and the Wi-Fi attempt that outlives the panel.
 - `state.rs`: a configured toggle's state (`file:` or `process:`), one bounded read.
 - `secret.rs`: the Wi-Fi password's buffer.
+- `battery.rs`: the Battery row's text and its detail, the button's rule (`button`).
 - `dnd.rs` and `shield.rs`: the do-not-disturb detail and the Shield detail, each its own struct
   with its own state, rows and keys (the Shield detail also its tags).
 - `wifi.rs`, `bt.rs`, `vpn.rs` and `bt_app.rs`: the Wi-Fi, Bluetooth and VPN lists. Their reads are
@@ -401,7 +421,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   given.
 - `the_quick_panel_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production code
   of the panel's files (`mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `draw.rs`, `state.rs`, `app.rs`, `wifi.rs`, `secret.rs`, `bt.rs`,
-  `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `bt_app.rs`).
+  `vpn.rs`, `dnd.rs`, `battery.rs`, `shield.rs`, `session.rs`, `bt_app.rs`).
 - `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`: the password is written to `nmcli`'s
   standard input, followed by a newline, and then the field closes; `quick/mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `wifi.rs`,
   `secret.rs`, `app.rs`, `draw.rs` and `popup.rs` format no key, secret, password or field with
@@ -428,12 +448,21 @@ These are enforced by tests, so a change that breaks one fails the build.
   and off; the harness points `kbd_backlight_dir` and `rfkill_dir` at empty folders and keeps
   `brightnessctl` and `rfkill` off its `PATH` (`rfkill` acts by type on the machine whatever
   directory a test names).
+- The Battery row's tests (`quick/battery/tests.rs`): its text follows the limit and the one-shot wins;
+  it shows only for a limitable laptop battery the feed has read; the button needs the key `true`, the
+  limit on and the mains (or the one-shot); with the key unset or `false` no key and no click of the row
+  or the detail asks a change; the detail closes when its row goes.
 - `the_quick_panels_timer_follows_the_view_from_the_open`: the timer is synced as the panel opens, so
   a `failed` shown at open clears at its 4 s.
 - `the_bluetooth_connection_goes_with_the_panel` and `the_vpn_tap_follows_the_panel`: the acting
   connection and the VPN tap follow the panel's open and close.
 
 ## What it costs
+
+- **The Battery row:** a few more properties kept from the UPower `GetAll` answers the daemon already
+  reads, one pair of fields in `Live`, and no new signal, call, thread, timer or connection without
+  the key; with `charge_limit` set, one acting connection for the length of a call (see
+  [decisions.md](../decisions.md)). Figures: [measurements.md](../measurements.md), "The charge limit".
 
 Figures are those recorded when each part merged, in release, back to back with the version before it,
 3 runs each, on the headless harness (absolute PSS drifts between boots there: trust the deltas).

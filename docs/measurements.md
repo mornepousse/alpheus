@@ -286,6 +286,31 @@ The one place a figure may be given against the delivery before it; older delive
 |---|---:|---|
 | Diagnostics (the Units domain, the user manager's count client, the `failed` module, the Diag tab's backend), linked in, `failed` not in `modules` | −392…+844 KB PSS at start vs. the base just before this delivery (`everything` of `startup_pss_per_source`, 3 pairings: 8,425 → 8,033, 8,770 → 9,614, 9,354 → 9,610 KB); the harness drifts by about 1 MB between boots (the base's own `bar only` case read 7,466, 6,766 and 8,075 KB in the same three runs), so read the anonymous memory | the default bar's `Pss_Anon` (modules unset, `failed` in it on the new side, both managers served by a fake at count 0): 1,588 / 1,648 / 1,644 → 1,660 / 1,660 / 1,656 KB (+72, +12, +12), 6 threads either way, two more sockets (the units tap's pair); no session link and no thread added (the session link was already the portal's, mode `auto`). Binary, stripped, bytes: daemon 7,390,128 → 7,435,184 (+44 KiB), `alpheus-launch` unchanged, the control center 1,627,064 → 1,995,776 (+360 KiB: see the note below the table). Measured the base just before this delivery in a throwaway worktree with its own target directory, 3 runs each, back to back |
 
+### The charge limit
+
+Measured 2026-12-07 on pc-simu, release builds, `startup_pss_per_source` of the memory suite
+(headless Sway, 3 s settle), 3 runs each, back to back, the base (`1dfba3eb`, the commit this
+branch was cut from) built in its own worktree and target directory. The harness has no UPower, so
+the with-key run registers its idle poll entry and finds no battery to act on: it measures
+the linked-in code and that entry, not a real charge limit. The with-key figures come from a
+throwaway case (`battery` shown, `[battery] charge_limit = true`), never committed.
+
+| Case | Base PSS (KB) | Branch, no key (KB) | Branch, `charge_limit = true` (KB) |
+|---|---:|---:|---:|
+| `+ D-Bus` (`battery` shown), PSS | 9,794 / 9,794 / 10,126 | 10,230 / 10,230 / 10,230 | 9,946 / 10,306 / 9,946 |
+| `+ D-Bus`, `Pss_Anon` | 1,072 / 1,072 / 1,072 | 1,076 / 1,076 / 1,076 | 1,060 / 1,088 / 1,060 |
+| `everything`, PSS | 10,595 / 10,595 / 10,591 | 10,635 / 10,631 / 10,399 | not run |
+
+- Without the key, anonymous memory is +4 KB (1,072 → 1,076) and the daemon binary grows by 40 KiB
+  (8,922,040 → 8,963,000 bytes, release build). `everything` reads +40, +36 and −192 KB of PSS.
+- The `+ D-Bus` PSS reads +436 KB on two of three pairings (the base's third run, 10,126, closes to
+  +104), against +96…+100 KB for `bar only` on the same pairings: a file-backed step of the larger
+  binary and of the shared libraries' proportional counting, not heap, so the anonymous column is
+  the one to read.
+- With the key, anonymous memory is −12…+16 KB around the branch without it (the same noise as
+  the harness's own); no figure is above 15 MB (the budget).
+- The control center and `alpheus-launch` are untouched by this branch: nothing to measure.
+
 ### Parts that are not resident
 
 Every change measures every part it touches (decisions.md, "Every part is measured, resident or

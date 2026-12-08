@@ -39,13 +39,14 @@
 use crate::actions::Button;
 use crate::backlight::Reread;
 use crate::clock::LocalTime;
-use crate::config::{ModuleId, QuickConfig, ToggleConfig};
+use crate::config::{ModuleId, QuickConfig};
 use crate::grid::{Target, text_width};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::list;
 use crate::notify::dnd::Dnd;
 use crate::osd::PERCENT_CELLS;
+use crate::quick::battery::BatteryDetail;
 use crate::quick::bt::{Bt, BtOrder, Code};
 use crate::quick::dnd::{DndChoice, DndDetail};
 use crate::quick::shield::{ShieldAsk, ShieldPanel};
@@ -56,10 +57,12 @@ use crate::session::{self, Activation};
 pub use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentId, AgentRequest};
 use crate::state::{Bar, Feed};
-use crate::system::{BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState};
+use crate::system::{
+    BtState, BtView, Headset, HeadsetMode, PowerState, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState,
+};
 use alpheus_common::launcher_ipc::CenterAsk;
 pub use draw::rows;
-pub use rows::{Line, Row, lines, shown};
+pub use rows::{Line, Row, Toggle, lines, shown};
 use rows::{ROWS, present};
 // `pub(crate)`: visible inside the daemon, not outside it.
 pub(crate) use draw::{dnd_switch, note_row, session_cells, switch, text_row};
@@ -147,40 +150,6 @@ impl Focus {
     }
 }
 
-/// A configured toggle.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Toggle {
-    KeepAwake,
-    NightLight,
-}
-
-impl Toggle {
-    pub const ALL: [Toggle; 2] = [Toggle::KeepAwake, Toggle::NightLight];
-
-    /// Its place in `Quick::toggles` and `Quick::reread_toggles`.
-    pub fn index(self) -> usize {
-        match self {
-            Toggle::KeepAwake => 0,
-            Toggle::NightLight => 1,
-        }
-    }
-
-    pub fn config(self, c: &QuickConfig) -> &ToggleConfig {
-        match self {
-            Toggle::KeepAwake => &c.keep_awake,
-            Toggle::NightLight => &c.night_light,
-        }
-    }
-
-    /// In the log: "quick: keep awake".
-    fn word(self) -> &'static str {
-        match self {
-            Toggle::KeepAwake => "keep awake",
-            Toggle::NightLight => "night light",
-        }
-    }
-}
-
 /// The backlight as the panel shows it: its device (`brightnessctl --device=`) and level.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Backlight {
@@ -204,6 +173,10 @@ pub struct Live<'a> {
     pub bluetooth: Option<&'a BtState>,
     /// Shield mode's view; None without `[shield]` (no row).
     pub shield: Option<crate::shield::ShieldView>,
+    /// The bar's battery state; None while it is not read (no Battery row).
+    pub battery: Option<&'a PowerState>,
+    /// `[battery] charge_limit`: the Battery detail's button needs `Some(true)`.
+    pub charge_limit: Option<bool>,
 }
 
 /// The bar's state as the panel reads it.
@@ -236,6 +209,11 @@ pub fn live<'a>(bar: &'a Bar, dnd: &Dnd) -> Live<'a> {
             _ => None,
         },
         shield: bar.shield,
+        battery: match &bar.battery {
+            Feed::Ready(p) => Some(p),
+            _ => None,
+        },
+        charge_limit: bar.config.battery.charge_limit,
     }
 }
 
@@ -270,8 +248,11 @@ pub enum QuickAction {
     },
     /// Calls on BlueZ's acting connection, or the agent's answers (`bt.rs`), in order.
     Bluetooth(Vec<BtOrder>),
-    /// A choice of the do-not-disturb detail: the wiring applies it (`app.rs`, `dnd_request`).
+    /// A choice of the do-not-disturb detail: the wiring applies it (`app.rs`; `dnd_request` in `dnd.rs`).
     Dnd(DndChoice),
+    /// The battery detail's button: `true` asks the one-shot full charge, `false` the limit back
+    /// (`app.rs`, `ask_charge_limit`).
+    ChargeLimit(bool),
     /// Shield mode's row or detail asks for a switch or an allow (`App::shield_switch`, `shield_allow`).
     Shield(ShieldAsk),
 }
@@ -520,6 +501,8 @@ pub struct Quick {
     pub vpn: Vpn,
     /// The do-not-disturb detail (`dnd.rs`).
     pub dnd: DndDetail,
+    /// The battery detail (`battery.rs`).
+    pub battery: BatteryDetail,
     /// The Shield detail (`shield.rs`).
     pub shield: ShieldPanel,
 }
@@ -576,6 +559,7 @@ impl Quick {
             bt: Bt::default(),
             vpn: Vpn { focus_pending: focus == Focus::Vpn, ..Vpn::default() },
             dnd: DndDetail::default(),
+            battery: BatteryDetail::default(),
             shield: ShieldPanel::default(),
         };
         let rows = shown(live, &q);
@@ -625,6 +609,11 @@ impl Quick {
             // The row went (the notifications module is not read): back on the rows.
             self.dnd.open = false;
             self.back_on(Row::Dnd);
+        }
+        if self.battery.open && !present(Row::Battery, live, self) {
+            // The row went (UPower is gone, or the battery cannot be limited any more): back on the rows.
+            self.battery.open = false;
+            self.back_on(Row::Battery);
         }
         if self.shield.open && !present(Row::Shield, live, self) {
             // The row went (`[shield]` is gone): back on the rows.
@@ -703,6 +692,7 @@ impl Quick {
             l @ (Line::BtHeader | Line::BtDevice(_)) => self.bt.is_selected(l, &devices),
             l @ (Line::VpnProfile(_) | Line::VpnMore) => self.vpn.is_selected(l, &profiles),
             Line::DndChoice(i) => i == self.dnd.selected,
+            Line::BatteryButton => true,
             l @ Line::ShieldDevice(_) => self.shield.is_selected(l, self.shield.can_allow),
             _ => false,
         })
@@ -948,6 +938,7 @@ pub fn describe(live: &Live, q: &Quick) -> String {
 }
 
 pub mod app;
+pub mod battery;
 pub mod bt;
 pub mod bt_app;
 pub mod dnd;

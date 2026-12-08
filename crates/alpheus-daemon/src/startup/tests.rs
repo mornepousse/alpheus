@@ -230,13 +230,7 @@ fn system_messages_redraw_once_and_only_resources_resets_the_clock() {
         bluetooth: Some(BtState::Off),
         battery: Some(PowerState::default()),
         power: None,
-        units: None,
-        wifi: None,
-        wifi_open: 0,
-        bt: None,
-        bt_open: 0,
-        vpn: None,
-        vpn_open: 0,
+        ..SystemState::default()
     };
     for m in messages(Some(s)) {
         on_message(&mut c, m, || AFTER);

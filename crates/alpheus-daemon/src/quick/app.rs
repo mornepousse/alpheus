@@ -39,7 +39,7 @@ use crate::launcher::host::toggle_is_debounced;
 use crate::log::write as log;
 use crate::notify::app::unix_now;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};
-use crate::quick::dnd::DndChoice;
+use crate::quick::dnd::{dnd_request, dnd_word};
 use crate::quick::wifi::{Attempt, NM_GONE, Outcome, Wifi, starts_attempt};
 use crate::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle, WifiNews};
 use crate::rfkill::{self, Airplane};
@@ -48,8 +48,7 @@ use crate::state::{Bar, Msg};
 use crate::system::{BtScope, BtView, Headset, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState};
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
-use alpheus_common::launcher_ipc::{DndEnd, DndVerb, QuickVerb, Reply, Request};
-use alpheus_common::local_time::next_local;
+use alpheus_common::launcher_ipc::{QuickVerb, Reply, Request};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::path::Path;
 use std::sync::Arc;
@@ -79,6 +78,9 @@ pub(crate) struct QuickApp {
     /// Shared with the D-Bus thread (`sources::dbus::vpn::VpnTap`): what the open quick panel shows
     /// of the VPNs. None without the quick module or the network domain.
     pub(crate) vpn_tap: Option<Arc<crate::sources::dbus::vpn::VpnTap>>,
+    /// Shared with the D-Bus thread (`sources::dbus::ChargeTap`): the battery detail's button asks the
+    /// keeper through it. None unless `[battery] charge_limit = true` and the quick module run.
+    pub(crate) charge_tap: Option<Arc<crate::sources::dbus::ChargeTap>>,
     /// The quick panel's acting Bluetooth connection (bt_app.rs): only while the Bluetooth detail
     /// is open or a call is in flight. None at rest.
     pub(crate) bt_act: Option<crate::sources::dbus::bt_act::BtAct>,
@@ -102,6 +104,7 @@ impl QuickApp {
             wifi_tap: None,
             bt_tap: None,
             vpn_tap: None,
+            charge_tap: None,
             bt_act: None,
             bt_source: None,
             wifi_follow: None,
@@ -693,6 +696,11 @@ impl App {
                     self.quick_refresh();
                 }
             }
+            QuickAction::ChargeLimit(full) => {
+                if ask_charge_limit(self.quick.charge_tap.as_deref(), full) {
+                    log("quick: charge limit asked");
+                }
+            }
             // The detail's choice, as the CLI would send it (`notify/app.rs`).
             QuickAction::Dnd(c) => {
                 let until = self.bar.config.quick.dnd_until_hm();
@@ -1001,28 +1009,10 @@ impl App {
     }
 }
 
-/// The request the CLI sends for `c` (`alpheus-launch --dnd …`, `launcher_ipc::Request`). None: the
-/// `Until` time cannot be placed.
-pub(crate) fn dnd_request(c: DndChoice, until: (u32, u32), now: i64) -> Option<Request> {
-    Some(match c {
-        DndChoice::Off => Request::Dnd(DndVerb::Off),
-        DndChoice::For(s) => Request::DndOn(DndEnd::For(s)),
-        DndChoice::Until => {
-            let at = next_local(until.0, until.1, now)?;
-            Request::DndOn(DndEnd::Until(u64::try_from(at).ok()?))
-        }
-        DndChoice::Untimed => Request::Dnd(DndVerb::On),
-    })
-}
-
-/// The log's word for `c`: `off`, `on`, `for N min`, `until HH:MM`.
-fn dnd_word(c: DndChoice, until: (u32, u32)) -> String {
-    match c {
-        DndChoice::Off => "off".into(),
-        DndChoice::For(s) => format!("for {} min", s / 60),
-        DndChoice::Until => format!("until {:02}:{:02}", until.0, until.1),
-        DndChoice::Untimed => "on".into(),
-    }
+/// The battery detail's button: the keeper's tap hears `full`. Without a tap (the key is not `true`)
+/// nothing is asked; whether it asked.
+pub(crate) fn ask_charge_limit(tap: Option<&crate::sources::dbus::ChargeTap>, full: bool) -> bool {
+    tap.inspect(|t| t.ask(full)).is_some()
 }
 
 #[cfg(test)]

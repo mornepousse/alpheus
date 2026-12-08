@@ -8,7 +8,8 @@ use super::draw::{
     dnd_switch, draw_airplane, draw_bluetooth, draw_brightness, draw_headset, draw_kbd, draw_mark, draw_mic, draw_profile, draw_shield,
     draw_volume, draw_vpn, draw_wifi, session_row, text_row, write_cell,
 };
-use super::{KEEP_AWAKE, Live, MIXER, NIGHT_LIGHT, Quick, Toggle};
+use super::{KEEP_AWAKE, Live, MIXER, NIGHT_LIGHT, Quick};
+use crate::config::{QuickConfig, ToggleConfig};
 use crate::grid::{Grid, Style};
 use crate::quick::bt::Bt;
 use crate::segments::BELL;
@@ -39,6 +40,8 @@ pub enum Row {
     Mixer,
     Dnd,
     Profile,
+    /// The battery's charge limit and health: right under the power profile.
+    Battery,
     KeepAwake,
     NightLight,
     Session,
@@ -58,6 +61,57 @@ impl Row {
     /// Its block: the sliders, the toggles, the session buttons (a 1 px line between two).
     fn group(self) -> u8 {
         self.spec().group
+    }
+}
+
+/// A configured toggle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Toggle {
+    KeepAwake,
+    NightLight,
+}
+
+impl Toggle {
+    pub const ALL: [Toggle; 2] = [Toggle::KeepAwake, Toggle::NightLight];
+
+    /// Its place in `Quick::toggles` and `Quick::reread_toggles`.
+    pub fn index(self) -> usize {
+        match self {
+            Toggle::KeepAwake => 0,
+            Toggle::NightLight => 1,
+        }
+    }
+
+    pub fn config(self, c: &QuickConfig) -> &ToggleConfig {
+        match self {
+            Toggle::KeepAwake => &c.keep_awake,
+            Toggle::NightLight => &c.night_light,
+        }
+    }
+
+    /// In the log: "quick: keep awake".
+    pub(super) fn word(self) -> &'static str {
+        match self {
+            Toggle::KeepAwake => "keep awake",
+            Toggle::NightLight => "night light",
+        }
+    }
+}
+
+impl<'a> Live<'a> {
+    /// Nothing read yet: no row but the ones `config` alone shows. A test names the parts it needs.
+    pub fn bare(config: &'a QuickConfig) -> Live<'a> {
+        Live {
+            sound: None,
+            dnd: None,
+            dnd_end: None,
+            profile: None,
+            config,
+            bluetooth: None,
+            shield: None,
+            battery: None,
+            charge_limit: None,
+        }
     }
 }
 
@@ -107,6 +161,14 @@ pub enum Line {
     DndHeader,
     /// The n-th of the do-not-disturb detail's choices (`dnd::CHOICES`).
     DndChoice(usize),
+    /// The battery detail's "‹ Battery".
+    BatteryHeader,
+    /// Its health line.
+    BatteryHealth,
+    /// Its limit thresholds line.
+    BatteryLimit,
+    /// Its one button, the only selectable line.
+    BatteryButton,
 }
 
 /// One row of the panel's table.
@@ -131,7 +193,7 @@ pub(super) struct RowSpec {
 /// - a configured toggle (like keep awake): also a `Toggle` variant with its `index`, `config` and
 ///   `word` arms, its `QuickConfig` field in config.rs (default, argv and state checks, the bar.toml
 ///   header) and its state read in `app.rs`. The per-toggle arrays follow `Toggle::ALL`.
-pub(super) const ROWS: [RowSpec; 16] = [
+pub(super) const ROWS: [RowSpec; 17] = [
     RowSpec {
         row: Row::Volume,
         name: "volume",
@@ -174,6 +236,13 @@ pub(super) const ROWS: [RowSpec; 16] = [
         draw: draw_profile,
     },
     RowSpec {
+        row: Row::Battery,
+        name: "battery",
+        group: 1,
+        present: |live, _| super::battery::shows(live),
+        draw: super::battery::draw_row,
+    },
+    RowSpec {
         row: Row::KeepAwake,
         name: "keep-awake",
         group: 1,
@@ -211,6 +280,9 @@ pub fn lines(live: &Live, q: &Quick) -> Vec<Line> {
     }
     if q.dnd.open {
         return q.dnd.lines();
+    }
+    if q.battery.open {
+        return q.battery.lines(live);
     }
     if q.shield.open {
         return q.shield.lines();

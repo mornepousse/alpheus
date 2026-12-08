@@ -146,6 +146,17 @@ impl Quick {
         QuickAction::Redraw
     }
 
+    /// Enter, →, or a click on the Battery row: its detail in place of the rows.
+    pub(super) fn open_battery(&mut self, live: &Live) -> QuickAction {
+        if !present(Row::Battery, live, self) {
+            return QuickAction::Nothing;
+        }
+        self.detail = false;
+        self.top = 0;
+        self.battery.open();
+        QuickAction::Redraw
+    }
+
     /// Enter, →, or a click on the Shield row: its detail in place of the rows, a
     /// read of the blocked devices asked for while the mode is on. Nothing when `blocked` is `[]`.
     pub fn open_shield(&mut self, live: &Live) -> QuickAction {
@@ -154,13 +165,14 @@ impl Quick {
         self.wifi.close_detail();
         self.vpn.close_detail();
         self.dnd.open = false;
+        self.battery.open = false;
         self.top = 0;
         self.shield.open_detail(&view)
     }
 
     /// A detail the Shield's cannot replace in place is open: the Bluetooth one carries orders for the
     /// acting connection and the Wi-Fi one a password field, so the wiring closes the whole panel through
-    /// its proper path before opening the Shield's (the VPN and do-not-disturb details close in place).
+    /// its proper path before opening the Shield's (the VPN, do-not-disturb and battery details close in place).
     pub fn other_detail_open(&self) -> bool {
         self.bt.open || self.wifi.open
     }

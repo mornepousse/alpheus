@@ -68,6 +68,7 @@ fn the_battery_tooltip_names_kinds_never_devices() {
     b.battery = Feed::Ready(PowerState {
         laptop: Some(Battery { percent: 60, charge: Charge::Discharging }),
         peripherals: vec![peripheral(PeripheralKind::Mouse, "Kettle MX", Some(40), false)],
+        ..Default::default()
     });
     let text = battery(&b).expect("a tooltip");
     assert_eq!(text, "Battery 60 %, discharging · Mouse 40 %");
@@ -77,6 +78,7 @@ fn the_battery_tooltip_names_kinds_never_devices() {
     b.battery = Feed::Ready(PowerState {
         laptop: Some(Battery { percent: 80, charge: Charge::Charging }),
         peripherals: vec![peripheral(PeripheralKind::Keyboard, "Kettle K2", None, false)],
+        ..Default::default()
     });
     assert_eq!(battery(&b).as_deref(), Some("Battery 80 %, charging"));
     b.config.battery.coarse = BatteryVisibility::Always;
@@ -87,16 +89,26 @@ fn the_battery_tooltip_names_kinds_never_devices() {
             peripheral(PeripheralKind::Headset, "Kettle H", None, true),
             peripheral(PeripheralKind::Other, "Kettle", Some(9), false),
         ],
+        ..Default::default()
     });
     assert_eq!(battery(&b).as_deref(), Some("Headset low · Device 9 %"));
     b.config.battery.peripherals = BatteryVisibility::Never;
     b.config.battery.coarse = BatteryVisibility::Never;
     assert_eq!(battery(&b), None, "nothing drawn, nothing said");
-    b.battery = Feed::Ready(PowerState { laptop: Some(Battery { percent: 100, charge: Charge::Full }), peripherals: vec![] });
+    b.battery =
+        Feed::Ready(PowerState { laptop: Some(Battery { percent: 100, charge: Charge::Full }), peripherals: vec![], ..Default::default() });
     assert_eq!(battery(&b).as_deref(), Some("Battery 100 %, full"));
-    b.battery = Feed::Ready(PowerState { laptop: Some(Battery { percent: 79, charge: Charge::PendingCharge }), peripherals: vec![] });
+    b.battery = Feed::Ready(PowerState {
+        laptop: Some(Battery { percent: 79, charge: Charge::PendingCharge }),
+        peripherals: vec![],
+        ..Default::default()
+    });
     assert_eq!(battery(&b).as_deref(), Some("Battery 79 %, plugged in"));
-    b.battery = Feed::Ready(PowerState { laptop: Some(Battery { percent: 50, charge: Charge::Unknown }), peripherals: vec![] });
+    b.battery = Feed::Ready(PowerState {
+        laptop: Some(Battery { percent: 50, charge: Charge::Unknown }),
+        peripherals: vec![],
+        ..Default::default()
+    });
     assert_eq!(battery(&b).as_deref(), Some("Battery 50 %"));
     b.battery = Feed::Down;
     assert_eq!(battery(&b).as_deref(), Some("Battery unavailable"));
