@@ -502,7 +502,7 @@ fn same_deadline(a: Instant, b: Instant) -> bool {
 
 impl App {
     /// Applies one change. This is the one path for every click, key and verb. Returns false when
-    /// the change did nothing (or the module is off); the verbs then log "nothing to <word>".
+    /// the change did nothing (or the module is off); the verbs then log `"nothing to <word>"`.
     pub(crate) fn timer_do(&mut self, c: Change) -> bool {
         if !self.timer.enabled {
             return false;
@@ -541,7 +541,7 @@ impl App {
     /// Handles an `alpheus-launch --timer …` request; it is answered before the launcher's own
     /// guard (see `launcher/socket_glue.rs`). The answer is an error when the module is not in
     /// `modules`, and Done otherwise. Every verb first applies `Seen`, so a `done` chip is
-    /// dismissed; "nothing to <word>" goes to the log only when neither that nor the verb changed
+    /// dismissed; `"nothing to <word>"` goes to the log only when neither that nor the verb changed
     /// anything.
     pub(crate) fn timer_verb(&mut self, request: &Request) -> Reply {
         let Request::Timer(verb) = request else { return Reply::Done };

@@ -115,7 +115,7 @@ impl Prepared {
     }
 }
 
-/// Each entry's frecency, from the history's "source:<name>:<line>" ids: the map is built only when
+/// Each entry's frecency, from the history's `"source:<name>:<line>"` ids: the map is built only when
 /// there are entries, and a key formatted only when the history holds any source id at all.
 fn entry_frecency(q: &Query) -> Vec<u32> {
     if q.entries.is_empty() {

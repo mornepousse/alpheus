@@ -44,7 +44,7 @@ pub(crate) const OPS: PopupOps = PopupOps {
 };
 
 /// Runs `argv` (`[actions] resources`, as written), never waiting for it, and returns the log line
-/// to write: "resources: monitor", or "resources: monitor could not start (<kind word>)". The line
+/// to write: "resources: monitor", or `"resources: monitor could not start (<kind word>)"`. The line
 /// never holds the command itself, whose program or arguments may name the user. None for an empty
 /// command, since there is nothing to run.
 pub(crate) fn spawn_monitor(exec: &dyn Executor, argv: &[String]) -> Option<String> {

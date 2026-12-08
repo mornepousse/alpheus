@@ -152,7 +152,7 @@ pub fn map_canvas(outs: &[Output], focused: Option<&str>, width: u16) -> Vec<Vec
     grid
 }
 
-/// Profile bar row: "Profiles  [ Bureau ]  [ + Save current ]".
+/// Profile bar row: `"Profiles  [ Bureau ]  [ + Save current ]"`.
 pub fn draw_profiles(buf: &mut Buffer, body: Rect, y: u16, focused: bool, app: &App, hits: &mut HitMap, rail: bool) {
     let th = &app.theme;
     let lx = body.x + 2;

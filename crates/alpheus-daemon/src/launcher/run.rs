@@ -129,7 +129,7 @@ pub(crate) fn failure(program: &str, e: ExecError) -> String {
 }
 
 /// A program for the user: in its systemd scope, or bare when systemd-run
-/// itself is missing. Looked up first (argv[0], the terminal for
+/// itself is missing. Looked up first (`argv[0]`, the terminal for
 /// Terminal=true): `systemd-run` starts detached, so a program it cannot
 /// find would fail after the launcher closed, silently (the box
 /// says so instead, and stays open).
@@ -216,7 +216,7 @@ fn perform_tool(l: &mut Launcher, action: ToolAction, ctx: &RunContext) -> Resul
     }
 }
 
-/// Looks the program up in `path_dirs` (argv[0] after the terminal is prepended; windows
+/// Looks the program up in `path_dirs` (`argv[0]` after the terminal is prepended; windows
 /// excepted), spawns through the executor (systemd-run NotFound → retried Detached), records
 /// history (apps under app_key, actions under their app, commands under command_key; Shell and
 /// windows never recorded; a source entry runs its source's `run` with the whole line as one

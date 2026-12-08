@@ -159,7 +159,7 @@ pub(crate) fn repeat_ignored(key: NoteKey) -> bool {
     matches!(key, NoteKey::Copy | NoteKey::Cut | NoteKey::Paste | NoteKey::Escape)
 }
 
-/// Runs `f`, catching a panic: logs "notes error in <what>" — never the panic's message, which can
+/// Runs `f`, catching a panic: logs `"notes error in <what>"` — never the panic's message, which can
 /// embed the note's text (P9) — and returns None.
 fn guarded_with<R>(what: &str, f: impl FnOnce() -> R, log: &mut dyn FnMut(&str)) -> Option<R> {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {

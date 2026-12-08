@@ -30,10 +30,10 @@ pub const COMM_MAX: usize = 15;
 pub enum StateForm {
     /// "": the row shows `·`.
     Unknown,
-    /// "file:<path>": on while the file exists. The path starts with `/`, `~/` or
+    /// `"file:<path>"`: on while the file exists. The path starts with `/`, `~/` or
     /// `$XDG_RUNTIME_DIR/`, the only two expansions (`expand`).
     File(String),
-    /// "process:<name>": on while a process with that `comm` runs.
+    /// `"process:<name>"`: on while a process with that `comm` runs.
     Process(String),
 }
 

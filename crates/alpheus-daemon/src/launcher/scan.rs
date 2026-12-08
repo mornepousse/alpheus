@@ -36,7 +36,7 @@ const MAX_ENTRIES_PER_PATH_DIR: usize = 4 * MAX_COMMANDS;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScanEnv {
-    /// "<dir>/applications" for $XDG_DATA_HOME (default ~/.local/share) then each $XDG_DATA_DIRS
+    /// `"<dir>/applications"` for $XDG_DATA_HOME (default ~/.local/share) then each $XDG_DATA_DIRS
     /// entry (default /usr/local/share:/usr/share), in that priority order, duplicates removed.
     pub app_dirs: Vec<PathBuf>,
     /// $PATH entries in order, empty and duplicate entries removed.

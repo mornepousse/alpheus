@@ -1,8 +1,8 @@
 //! The launcher's history, for frecency ranking: which entries were
-//! launched, how often, how recently. It holds entry ids ("app:<desktop
-//! id>", "cmd:<name>", "source:<name>:<line>") and numbers only, never typed text — the API takes
-//! ids. File `$XDG_STATE_HOME/alpheus/launcher-history`, one line per entry
-//! "<last>\t<count>\t<id>", bounded, written atomically.
+//! launched, how often, how recently. It holds entry ids
+//! (`"app:<desktop id>"`, `"cmd:<name>"`, `"source:<name>:<line>"`) and numbers only, never typed
+//! text — the API takes ids. File `$XDG_STATE_HOME/alpheus/launcher-history`, one line per entry
+//! `"<last>\t<count>\t<id>"`, bounded, written atomically.
 
 use super::config::{HISTORY_MAX, LINE_MAX, NAME_MAX};
 use super::tools::config::{CHOICE_MAX, TOOL_NAME_MAX};
@@ -16,9 +16,9 @@ pub const FILE_NAME: &str = "launcher-history";
 const COUNT_MAX: u32 = 10_000;
 /// A source entry's id starts so.
 const SOURCE_PREFIX: &str = "source:";
-/// A tool's id starts so: "tool:builtin:<id>" or "tool:user:<category>/<name>[/<choice>]".
+/// A tool's id starts so: `"tool:builtin:<id>"` or `"tool:user:<category>/<name>[/<choice>]"`.
 const TOOL_PREFIX: &str = "tool:";
-/// A user entry's id starts so: "tool:user:<category>/<name>[/<choice>]".
+/// A user entry's id starts so: `"tool:user:<category>/<name>[/<choice>]"`.
 const TOOL_USER_PREFIX: &str = "tool:user:";
 /// The longest source key: "source:" + a name of NAME_MAX four-byte characters + ':' + a line of
 /// LINE_MAX bytes (648).
@@ -29,7 +29,7 @@ const TOOL_ID_MAX: usize = TOOL_USER_PREFIX.len() + 4 * TOOL_NAME_MAX + 1 + 4 * 
 /// Longer ids are refused (and skipped when read): the longer of the two forms above.
 pub(crate) const ID_MAX: usize = if SOURCE_ID_MAX > TOOL_ID_MAX { SOURCE_ID_MAX } else { TOOL_ID_MAX };
 /// What `load` reads at most: the largest valid file, HISTORY_MAX lines of
-/// "<last: 20 digits>\t<count: 5 digits>\t<id>\n" (≈ 660 KiB; 200 typical entries ≈ 12 KiB).
+/// `"<last: 20 digits>\t<count: 5 digits>\t<id>\n"` (≈ 660 KiB; 200 typical entries ≈ 12 KiB).
 const READ_MAX: u64 = (HISTORY_MAX * (20 + 1 + 5 + 1 + ID_MAX + 1)) as u64;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -162,7 +162,7 @@ impl History {
     }
 
     /// Frecency of every "source:" entry, keyed by the id with that prefix stripped
-    /// (`source_id`: "<name>:<line>"), borrowed from the entry. Built once per catalog of
+    /// (`source_id`: `"<name>:<line>"`), borrowed from the entry. Built once per catalog of
     /// entries, only when there are entries to rank (`matching/ranker.rs`).
     pub fn source_frecency(&self, now: u64) -> HashMap<&str, u32> {
         self.entries.iter().filter_map(|u| u.id.strip_prefix(SOURCE_PREFIX).map(|id| (id, frecency_of(u, now)))).collect()
@@ -195,9 +195,9 @@ impl History {
         s
     }
 
-    /// Atomic: write "<path>.tmp-<pid>" in the same directory, rename; directory created 0700;
+    /// Atomic: write `"<path>.tmp-<pid>"` in the same directory, rename; directory created 0700;
     /// no fsync (it runs on the event loop; a crash may lose the last launches, never the file);
-    /// stale "<name>.tmp-<pid>" files of dead processes removed. limit 0 → Ok(()) without touching the disk.
+    /// stale `"<name>.tmp-<pid>"` files of dead processes removed. limit 0 → Ok(()) without touching the disk.
     pub fn save(&self, path: &Path) -> io::Result<()> {
         if self.limit == 0 {
             return Ok(());
@@ -219,7 +219,7 @@ impl History {
     }
 }
 
-/// "<name>.tmp-<pid>" files left by a process that died between its write
+/// `"<name>.tmp-<pid>"` files left by a process that died between its write
 /// and its rename (only ours and those of running processes are kept).
 fn remove_stale_temporaries(dir: &Path, name: &str) {
     let Ok(entries) = fs::read_dir(dir) else { return };

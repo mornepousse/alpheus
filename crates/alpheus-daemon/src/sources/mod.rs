@@ -190,7 +190,7 @@ fn prefixed(name: &str, m: &str) -> String {
 }
 
 /// Starts a supervised source in its own thread, named `name`: its log lines
-/// read "<name> source down: …", a panic anywhere in it publishes "–".
+/// read `"<name> source down: …"`, a panic anywhere in it publishes "–".
 pub fn spawn_source<T: Send + 'static>(
     name: &'static str,
     session: impl FnMut(&mut dyn FnMut(T) -> bool) -> io::Result<()> + Send + 'static,
