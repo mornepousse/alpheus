@@ -85,8 +85,9 @@ const BAND_RADIUS: u32 = 5;
 /// the ring of the field it sits in passes it with a pixel to spare, and the bottom is one less
 /// so the descender of `Super`'s `p` stays inside the fill.
 const KEY_EXTRA_INSET: (u32, u32) = (2, 1);
-/// How much of `fg_dim` an off switch's track takes over the surface under it, in percent.
-const OFF_TRACK_ALPHA: u16 = 70;
+/// How much of `fg` an off switch's track takes over the surface under it, in percent: enough to
+/// stand out of every surface (a ratio of 1.5), while its dark knob keeps 3:1 on it.
+const OFF_TRACK_ALPHA: u16 = 62;
 /// How much of `fg_dim` a tool's tile's ring takes over the surface under it, in percent (its fill
 /// stays `pill_bg`, dark enough under its glyph on every surface).
 const TILE_RING_ALPHA: u16 = 70;
