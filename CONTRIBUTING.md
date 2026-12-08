@@ -128,6 +128,7 @@ nix develop -c cargo fmt --all --check
 nix develop -c cargo clippy --workspace --all-targets -- -D warnings
 nix develop -c cargo test --workspace
 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored
+nix develop -c cargo test -q -p alpheus-daemon --test '*_private_bus' --test screencopy_headless -- --include-ignored
 nix flake check
 ```
 
