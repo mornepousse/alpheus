@@ -101,6 +101,13 @@ jobs:
       - name: Tests
         run: cargo test --workspace
 
+      # Doc comments render as written: no link to nothing, no `<word>` taken
+      # for an HTML tag.
+      - name: Docs
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --no-deps --document-private-items
+
       # The suite must run: a skipped one (no sway, wrong environment) reads
       # "0 passed" and fails here instead of going green; an ignored test left
       # unrun (`--include-ignored` not honoured) reads "N ignored" and fails.
