@@ -110,9 +110,6 @@ pub enum ShapeKind {
     Band,
     /// A switch, on or off: a track two cells wide from `col` (`width` is not read) and its knob.
     Switch(bool),
-    /// The Super+X panel's switch: `Switch`'s shape, but off its track is `fg` over what lies
-    /// under it and its knob the dark surface colour, so the state shows on every surface.
-    PanelSwitch(bool),
     /// A tool's tile: a chip in `fg_dim` over what it lies on (the list, the selected row's band,
     /// the detail card), so it shows on each; its glyph drawn larger than the text's.
     Tile,

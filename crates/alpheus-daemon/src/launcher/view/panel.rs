@@ -325,14 +325,7 @@ pub(super) fn draw_label(dot: Option<Tint>, text: &str, list: (u16, u16), g: &mu
 /// the accent), its description dim below, or its fixed choices as chips, the picked one filled;
 /// at the right of the first line its letter's capsule, its switch (the slot kept from the first
 /// frame for an item with a state), `›` when it opens a level.
-pub(super) fn item_row(
-    item: &Item,
-    selected: bool,
-    y: usize,
-    (list, look): ((u16, u16), Look),
-    grid: &mut [Grid],
-    shapes: &mut Vec<Shape>,
-) {
+fn item_row(item: &Item, selected: bool, y: usize, (list, look): ((u16, u16), Look), grid: &mut [Grid], shapes: &mut Vec<Shape>) {
     let lines = item.lines();
     if selected {
         // Under the tile and the capsule, listed before them.
@@ -351,7 +344,7 @@ pub(super) fn item_row(
     if let Some(state) = t.switch {
         right = right.saturating_sub(SWITCH_CELLS);
         if let Some(on) = state {
-            shapes.push(ring_shape(y, right, 2, 1, if look == Look::Panel { ShapeKind::PanelSwitch(on) } else { ShapeKind::Switch(on) }));
+            shapes.push(ring_shape(y, right, 2, 1, ShapeKind::Switch(on)));
         }
     }
     if t.chevron {

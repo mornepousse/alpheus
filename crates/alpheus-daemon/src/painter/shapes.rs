@@ -62,27 +62,21 @@ pub(super) fn paint_shapes(
                 let inner = ((x.0.saturating_add(e), x.1.saturating_sub(e)), (y.0.saturating_add(e), y.1.saturating_sub(e)));
                 fonts.rounded(px, width, height, inner.0, inner.1, clip, fill, CHIP_RADIUS - 1, scale);
             }
-            ShapeKind::Switch(on) | ShapeKind::PanelSwitch(on) => {
-                let panel = matches!(sh.kind, ShapeKind::PanelSwitch(_));
+            ShapeKind::Switch(on) => {
                 // A capsule five eighths as tall as it is wide (at most its rows less the
                 // insets), centred on its rows; the knob a disc one logical px inside it.
                 let w = x.1.saturating_sub(x.0);
                 let h = y.1.saturating_sub(y.0).saturating_sub(2 * inset).min(w.saturating_mul(5) / 8);
                 let top = y.0.saturating_add((y.1.saturating_sub(y.0) - h) / 2);
-                // Off, `fg_dim` over whatever the track lies on (the list, the selected row's
-                // band, a card), so it stands out of each. The panel's is `fg` and its off knob
-                // the dark surface colour.
-                let fill = match (on, panel) {
-                    (true, _) => fill,
-                    (false, false) => mix(roles.fg_dim, under(px, x.0, top), OFF_TRACK_ALPHA),
-                    (false, true) => mix(roles.fg, under(px, x.0, top), PANEL_OFF_TRACK_ALPHA),
-                };
+                // Off, `fg` over whatever the track lies on (the list, the selected row's
+                // band, a card), so it stands out of each; its knob is the dark surface colour.
+                let fill = if on { fill } else { mix(roles.fg, under(px, x.0, top), OFF_TRACK_ALPHA) };
                 fonts.rounded(px, width, height, x, (top, top.saturating_add(h)), clip, fill, h / (2 * e), scale);
                 let d = h.saturating_sub(2 * e);
                 let left = if on { x.1.saturating_sub(e + d) } else { x.0.saturating_add(e) };
                 let knob = (left, left.saturating_add(d));
                 let y = (top.saturating_add(e), top.saturating_add(e + d));
-                fonts.rounded(px, width, height, knob, y, clip, if on || !panel { roles.fg } else { roles.popup_bg }, d / (2 * e), scale);
+                fonts.rounded(px, width, height, knob, y, clip, if on { roles.fg } else { roles.popup_bg }, d / (2 * e), scale);
             }
         }
         if let Some((ch, fallback, tint)) = sh.glyph {

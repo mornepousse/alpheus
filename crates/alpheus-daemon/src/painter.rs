@@ -85,11 +85,9 @@ const BAND_RADIUS: u32 = 5;
 /// the ring of the field it sits in passes it with a pixel to spare, and the bottom is one less
 /// so the descender of `Super`'s `p` stays inside the fill.
 const KEY_EXTRA_INSET: (u32, u32) = (2, 1);
-/// How much of `fg_dim` an off switch's track takes over the surface under it, in percent.
-const OFF_TRACK_ALPHA: u16 = 70;
-/// How much of `fg` the Super+X panel's off track takes over the surface under it, in percent:
-/// enough to stand out of every surface (a ratio of 1.5), while its dark knob keeps 3:1 on it.
-const PANEL_OFF_TRACK_ALPHA: u16 = 62;
+/// How much of `fg` an off switch's track takes over the surface under it, in percent: enough to
+/// stand out of every surface (a ratio of 1.5), while its dark knob keeps 3:1 on it.
+const OFF_TRACK_ALPHA: u16 = 62;
 /// How much of `fg_dim` a tool's tile's ring takes over the surface under it, in percent (its fill
 /// stays `pill_bg`, dark enough under its glyph on every surface).
 const TILE_RING_ALPHA: u16 = 70;
@@ -125,14 +123,14 @@ pub fn color(r: &Roles, base: Rgb, t: Tint) -> Rgb {
 
 /// A shape's fill on a surface of `base`: a card `raised`, a chip its tint, the band the
 /// selection's, a tile `pill_bg` (inside a ring `paint_shapes` draws), a switch's track green when
-/// on and `pill_bg` when off (`paint_shapes` paints an off track `fg_dim` over what lies under it
-/// instead).
+/// on and `pill_bg` when off (`paint_shapes` paints an off track `fg` over what lies under it
+/// instead, and its off knob in `popup_bg`).
 fn shape_fill(r: &Roles, base: Rgb, kind: ShapeKind) -> Rgb {
     match kind {
         ShapeKind::Card => r.raised,
         ShapeKind::Chip(t) | ShapeKind::Ringed(t) | ShapeKind::Key(t) => color(r, base, t),
         ShapeKind::Band => color(r, base, Tint::Selection),
-        ShapeKind::Switch(on) | ShapeKind::PanelSwitch(on) => color(r, base, if on { Tint::Hue(Hue::Green) } else { Tint::Pill }),
+        ShapeKind::Switch(on) => color(r, base, if on { Tint::Hue(Hue::Green) } else { Tint::Pill }),
         ShapeKind::Tile => r.pill_bg,
     }
 }
@@ -140,7 +138,7 @@ fn shape_fill(r: &Roles, base: Rgb, kind: ShapeKind) -> Rgb {
 /// The columns a shape spans: a switch is always two cells.
 fn shape_columns(sh: &Shape) -> u16 {
     match sh.kind {
-        ShapeKind::Switch(_) | ShapeKind::PanelSwitch(_) => 2,
+        ShapeKind::Switch(_) => 2,
         ShapeKind::Card | ShapeKind::Chip(_) | ShapeKind::Ringed(_) | ShapeKind::Key(_) | ShapeKind::Band | ShapeKind::Tile => sh.width,
     }
 }
