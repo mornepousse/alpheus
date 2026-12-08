@@ -604,7 +604,7 @@ fn the_field_and_each_tab_have_a_ring() {
 /// The Keybindings level's field and tabs have the tiles' ring too: each is a `Ringed` pill whose
 /// ring pixel stands out of the surface beside it (>= 1.5), in Ink and the default theme at both scales.
 #[test]
-fn the_keybindings_tabs_have_a_ring() {
+fn the_keybindings_field_and_tabs_have_a_ring() {
     use super::tests::{binds_panel, three_groups};
     use crate::list::ShapeKind;
     use alpheus_common::theme::contrast::ratio;
