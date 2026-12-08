@@ -160,7 +160,9 @@ fn no_hover_timer_where_none_may_arm() {
         let delta = d.main_thread_wakeups().saturating_sub(before);
         assert_eq!(delta, 0, "{name}: the loop woke {delta} times with the pointer at ({x}, {y}): {:?}", d.log());
         assert_no_spin(d.main_thread_cpu_ticks() - ticks, Duration::from_secs(window), name);
-        assert!(d.log().iter().all(|l| !l.contains("tooltip")), "{name}: {:?}", d.log());
+        // `[tray] tooltips` is a retired key: its warning names it, and is no tooltip line.
+        let tooltip_line = |l: &String| l.contains("tooltip") && !l.contains("is retired");
+        assert!(!d.log().iter().any(tooltip_line), "{name}: {:?}", d.log());
     }
 }
 
