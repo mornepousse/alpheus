@@ -2662,3 +2662,9 @@ detail follows the panel's other details (a `‹ Battery` header, Esc and ← go
 row goes.
 
 Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/sources/dbus/charge.rs` (`Keeper`), `charge_act.rs`, `quick/battery.rs`; UPower 1.91.5
+
+### A fraction of a row is a nudge in eighths, and a `Look` keeps the other modes as they were
+
+The Super+X panel needs half a row and small gaps, which blank grid rows are too big for. Rows and shapes carry a vertical nudge in eighths of a row, rounded once for both the painter and the hit test so a click lands on what is drawn under it; a `Look` on the `Sheet` keeps the launcher's modes on today's drawing, and the card, whose rows would inherit the gaps, is an overlay. The details are on the feature page.
+
+Date: 2026-12-07 · Source: `the_launcher_s_modes_keep_every_nudge_at_zero`, `every_drawn_tool_is_hit_where_it_is_painted` (`launcher/view/panel_tests.rs`); `painter/tests/nudge.rs`

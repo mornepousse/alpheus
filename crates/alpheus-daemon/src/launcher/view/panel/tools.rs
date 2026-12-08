@@ -11,7 +11,7 @@ use crate::launcher::tools::catalog::{Choices, Entry, EntryKind, FOLDER};
 use crate::launcher::tools::nav::{Level, RowId, ToolsState};
 use crate::launcher::tools::panel::{Action, Label, Panel, PanelRow, Tab, actions};
 use crate::launcher::view::rows::category_hue;
-use crate::launcher::view::sheet::{Card, CardAction, Field, Item, Sheet, SheetRow, Tile, Trail};
+use crate::launcher::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use crate::launcher::view::{Hint, Origin, TOOLS_PLACEHOLDER};
 use crate::list::Shape;
 use std::borrow::Cow;
@@ -50,7 +50,7 @@ pub(in crate::launcher::view) fn level_detail(
     shapes: &mut Vec<Shape>,
 ) {
     if let Some(card) = l.tools().and_then(|t| card(t, entry, false)) {
-        super::draw_card(&card, columns, rows, grid, shapes);
+        super::draw_card(&card, Look::Classic, columns, rows, (grid, 0), shapes);
     }
 }
 
@@ -101,8 +101,8 @@ fn tab_names<'a>(t: &'a ToolsState, panel: &Panel) -> Vec<Cow<'a, str>> {
 /// A section label's dot and words: dim capitals; a category's after its hue's dot.
 fn label_parts(t: &ToolsState, label: Label) -> (Option<Tint>, Cow<'static, str>) {
     match label {
-        Label::Pinned => (None, Cow::Borrowed("PINNED")),
-        Label::Recent => (None, Cow::Borrowed("RECENT")),
+        Label::Pinned => (Some(Tint::FgDim), Cow::Borrowed("PINNED")),
+        Label::Recent => (Some(Tint::FgDim), Cow::Borrowed("RECENT")),
         Label::Category(k) => {
             let name = t.catalog.categories.get(k).map_or_else(String::new, |c| c.name.to_uppercase());
             (Some(category_hue(t, Some(k)).fg), Cow::Owned(name))
@@ -117,7 +117,7 @@ fn label_parts(t: &ToolsState, label: Label) -> (Option<Tint>, Cow<'static, str>
 /// A section label drawn at the list pane `list`.
 pub(in crate::launcher::view) fn section(t: &ToolsState, label: Label, list: (u16, u16), g: &mut Grid) {
     let (dot, text) = label_parts(t, label);
-    draw_label(dot, &text, list, g);
+    draw_label(dot, &text, (list.0 + 1, list.1), g);
 }
 
 /// The Super+X menu's panel as a sheet; none without a panel at `l`'s root.
@@ -150,6 +150,7 @@ pub(in crate::launcher::view) fn sheet<'a>(l: &'a Launcher) -> Option<Sheet<'a>>
     };
     let keys: &[&str] = if l.origin == Origin::Tools { &["Super", "X"] } else { &[] };
     Some(Sheet {
+        look: Look::Panel,
         field: Field { text: &l.query, placeholder: TOOLS_PLACEHOLDER, keys, crumb: None, masked: false },
         tabs: tab_names(t, panel),
         open_tab: Some(panel.active),

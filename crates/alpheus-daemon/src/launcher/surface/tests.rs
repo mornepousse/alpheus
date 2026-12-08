@@ -1,5 +1,6 @@
 use super::*;
 use crate::launcher::config::LauncherConfig;
+use crate::painter::row_y;
 use alpheus_common::launcher_ipc::{Reply, decode_reply};
 use std::ffi::OsString;
 use std::io::Read;
@@ -71,10 +72,10 @@ fn a_press_maps_to_the_layouts_cells_and_the_margin_hits_none() {
     assert_eq!((b.columns, b.rows), (61, 16));
     let hit = |x: f64, y: f64| hit_cell((x, y), 1, 8.25, 22, &f, &b, size);
     // The first pixel of the first cell is the layout's cell (1, 1): the ring is the frame.
-    assert_eq!(hit(6.0, 7.0), Some((1, 1)));
+    assert_eq!(hit(6.0, 7.0), Some((1, 1, 0)));
     assert_eq!(hit(5.0, 7.0), None, "the margin is as wide as the share says");
     // The third result row, a few columns in.
-    assert_eq!(hit(6.0 + 8.25 * 5.5, 7.0 + 22.0 * 3.5), Some((6, 4)));
+    assert_eq!(hit(6.0 + 8.25 * 5.5, 7.0 + 22.0 * 3.5), Some((6, 4, 4)));
     // The margin: left, top, and the frame's other two sides.
     assert_eq!(hit(1.0, 40.0), None);
     assert_eq!(hit(40.0, 6.0), None);
@@ -83,7 +84,36 @@ fn a_press_maps_to_the_layouts_cells_and_the_margin_hits_none() {
     // And a press there is no click: `view::hit` never sees it.
     let mut l = apps();
     l.set_list_rows(usize::from(b.list_rows));
-    assert_eq!(hit(0.0, 0.0).and_then(|(c, r)| view::hit(&l, &b, c, r)), None);
+    assert_eq!(hit(0.0, 0.0).and_then(|(c, r, e)| view::hit(&l, &b, c, r, e)), None);
+}
+
+/// The press knows where in its row it landed, in eighths of the row: the eighth `k` starts at the
+/// physical row the painter puts a row nudged `k` at (`row_y`), so the pixel there reports `k` and
+/// the pixel just above `k - 1`, at both scales.
+#[test]
+fn a_press_reports_the_eighth_of_its_row() {
+    for scale in [1_i32, 2] {
+        let e = scale as u32;
+        let (advance, rh) = (8.25 * scale as f32, 22 * e);
+        let f = Frame { side: 4 * e, top: 7 * e, bottom: 6 * e, stroke: e, radius: 6 * e };
+        let size = (499, 321);
+        let b = layout_within(size, &apps(), 8.25, 22, scale, &f);
+        let cells = (b.columns - 2, b.rows - 2);
+        let fitted = f.fitted(cells, advance, rh, (size.0 * e, size.1 * e));
+        let hit = |physical_y: u32| hit_cell((20.0, f64::from(physical_y) / f64::from(e) + 0.01), scale, advance, rh, &f, &b, size);
+        let (slot, top) = (2_usize, fitted.top);
+        for k in 0..8_i16 {
+            let y = row_y(top, slot, k, rh);
+            let (_, row, got) = hit(y).expect("inside the box");
+            assert_eq!((row, got), (slot as u16 + 1, k as u8), "scale {scale}: the pixel row the painter puts nudge {k} at");
+            if k > 0 {
+                let (_, row, above) = hit(y - 1).expect("inside the box");
+                assert_eq!((row, above), (slot as u16 + 1, k as u8 - 1), "scale {scale}: just above nudge {k}");
+            }
+        }
+        let last = hit(top + (slot as u32 + 1) * rh - 1).expect("the row's last pixel row");
+        assert_eq!(last.2, 7, "scale {scale}: the last pixel row");
+    }
 }
 
 /// Inside a size the compositor imposed (495 × 330), the box's cells fit in what the

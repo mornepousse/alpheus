@@ -6,16 +6,17 @@
 //!
 //! See: docs/features/tools-menu.md ("The command panel").
 
-use super::sheet::{Card, Field, Item, Sheet, SheetRow, Tile, Trail};
+use super::sheet::{Card, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use super::{BoxLayout, Click, LETTER_CELLS, SEARCH_ICON, TOOLS_INSET, blank, capsule, key_hints, ring_shape};
 use crate::grid::{Grid, Style, Tint, text_width, truncate};
 use crate::launcher::model::Launcher;
-use crate::launcher::tools::panel::window_of;
-use crate::list::{self, Boxed, Shape, ShapeKind, tail, wrap};
+use crate::launcher::tools::panel::panel_page;
+use crate::list::{self, Boxed, EIGHTHS, Shape, ShapeKind, tail, wrap};
 use alpheus_common::launcher_ipc::wipe;
 use std::borrow::Cow;
 
 mod launcher;
+mod layout;
 mod tools;
 pub(super) use launcher::{drawn as launcher_drawn, hit as launcher_hit, render as launcher_render};
 pub(super) use tools::{level_card, level_detail, section, shown};
@@ -85,7 +86,8 @@ pub(super) fn geometry(b: &BoxLayout) -> Geometry {
 /// `launcher.toml`'s `rows`; the Tools mode's list outside its panel, the box's list rows.
 pub fn model_rows(l: &Launcher, b: &BoxLayout) -> usize {
     if l.panel_size().is_some() {
-        (pane_lines(b) / 2).max(1)
+        let (capacity, gap) = panel_page(pane_lines(b));
+        ((capacity + gap) / (2 * EIGHTHS as usize + gap)).max(1)
     } else if l.mode == crate::launcher::matching::Mode::Tools {
         usize::from(b.list_rows)
     } else {
@@ -103,7 +105,7 @@ pub fn pane_lines(b: &BoxLayout) -> usize {
 pub fn fit(l: &mut Launcher, b: &BoxLayout) {
     l.set_list_rows(model_rows(l, b));
     if l.panel_size().is_some() {
-        l.set_pane_lines(pane_lines(b));
+        l.set_pane_eighths(panel_page(pane_lines(b)).0);
     }
 }
 
@@ -119,40 +121,56 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
     let mut shapes = Vec::new();
     let mut grid: Vec<Grid> = (0..rows).map(|_| blank(b)).collect();
     if let Some(row) = grid.get_mut(1) {
-        field(b, row, &mut shapes, 1, &s.field);
+        field(b, row, &mut shapes, 1, &s.field, s.look);
     }
     if let Some(y) = g.tabs
         && let Some(row) = grid.get_mut(y)
     {
-        tab_strip(&s.tabs, s.open_tab.unwrap_or(0), b, row, &mut shapes, y);
+        tab_strip(&s.tabs, s.open_tab.unwrap_or(0), b, row, &mut shapes, (y, s.look));
     }
-    let (lines, start) = window_of(s.rows.iter().map(|r| (matches!(r, SheetRow::Item(_)), r.lines())), s.top, s.follow, g.pane_rows);
+    // From the blank row under the field to the footer's line, rows move up by the look's lift.
+    let lift = s.look.lift();
+    for (y, row) in grid.iter_mut().enumerate() {
+        row.set_nudge(layout::row_nudge(s.look, rows, y));
+    }
+    let placed = layout::list(s, &g);
+    let inset = s.look.inset();
     // Whether an item drawn carries a letter: the footer offers `a-z` only then (read off this
     // window, never a second one).
     let mut letters = false;
-    for (i, (line, row)) in lines.iter().zip(&s.rows).enumerate() {
-        let Some(offset) = line.at.checked_sub(start) else { continue };
-        // Only what shows whole: an item cut by the pane's edge is left out, and a label with it
-        // (a label always has an item under it: an empty section is not listed).
-        let height = if line.item { line.lines } else { 1 + lines.get(i + 1).map_or(2, |next| next.lines) };
-        if offset + height > g.pane_rows {
-            break;
+    for p in &placed {
+        for cell in &mut grid[p.slot..p.slot + p.cells] {
+            cell.set_nudge(p.nudge);
         }
-        let y = g.pane_top + offset;
-        match row {
-            SheetRow::Label { dot, text } => draw_label(*dot, text, g.list, &mut grid[y]),
+        match &s.rows[p.index] {
+            SheetRow::Label { dot, text } => draw_label(*dot, text, (g.list.0 + inset, g.list.1), &mut grid[p.slot]),
             SheetRow::Item(item) => {
                 letters |= item.trail.letter.is_some();
-                item_row(item, s.selected == Some(line.tool), y, g.list, &mut grid, &mut shapes);
+                item_row(item, s.selected == Some(p.tool), p.slot, (g.list, s.look), &mut grid, &mut shapes);
             }
         }
     }
-    if g.pane_rows > 0 && !lines.iter().any(|x| x.item) {
-        grid[g.pane_top].write(g.list.0 + 1, g.list.1, s.empty, Style::MUTED);
+    if g.pane_rows > 0 && !placed.iter().any(|p| p.item) {
+        grid[g.pane_top].write(g.list.0 + inset, g.list.1, s.empty, Style::MUTED);
     }
+    // The card's lines are rows of their own (the overlay) under the panel's look: the list's gaps
+    // move its rows by fractions of a row, and the card must not follow them.
+    let card_at = shapes.len();
+    let mut overlay = Vec::new();
     if let (Some(card), Some(columns)) = (&s.card, g.card) {
-        draw_card(card, columns, (g.pane_top, g.pane_rows), &mut grid, &mut shapes);
+        let pane = (g.pane_top, g.pane_rows);
+        if s.look == Look::Panel {
+            let mut lines: Vec<Grid> = (0..g.pane_rows).map(|_| blank(b)).collect();
+            draw_card(card, s.look, columns, pane, (&mut lines, g.pane_top), &mut shapes);
+            for (i, mut line) in lines.into_iter().enumerate().filter(|(_, l)| l.cells().iter().any(|c| c.ch != ' ')) {
+                line.set_nudge(-lift);
+                overlay.push((g.pane_top + i - 1, line.without_edges()));
+            }
+        } else {
+            draw_card(card, s.look, columns, pane, (&mut grid, 0), &mut shapes);
+        }
     }
+    let card_end = shapes.len();
     let footer = rows.saturating_sub(2);
     if let Some(row) = grid.get_mut(footer) {
         let (start, end) = (1 + TOOLS_INSET, b.columns.saturating_sub(1 + TOOLS_INSET));
@@ -170,6 +188,20 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
         }
     }
     let mut boxed = list::boxed(&grid, &[g.line, rows.saturating_sub(3)], None);
+    // A shape moves with the rows it covers; the card's own lie on the overlay's rows, and the
+    // card's bottom stays on the pane's, so the card takes the half row the lift gives back.
+    let nudge = |row: usize| boxed.rows.get(row).map_or(0, Grid::nudge);
+    for (i, sh) in shapes.iter_mut().enumerate() {
+        sh.nudge = if (card_at..card_end).contains(&i) {
+            (-lift, -lift)
+        } else {
+            (nudge(sh.row), nudge((sh.row + usize::from(sh.rows)).saturating_sub(1)))
+        };
+    }
+    if let Some(card) = shapes.get_mut(card_at).filter(|sh| sh.kind == ShapeKind::Card) {
+        card.nudge.1 = 0;
+    }
+    boxed.overlay = overlay;
     boxed.shapes = shapes;
     boxed
 }
@@ -178,15 +210,20 @@ pub(super) fn render_sheet(s: &Sheet, b: &BoxLayout) -> Boxed {
 /// breadcrumb, cut from the left when too long), the text and its cursor (the placeholder while
 /// the text is empty), and at its right the field's keys in capsules when it is at least
 /// `KEY_HINT_COLUMNS` wide.
-pub(super) fn field(b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, f: &Field) {
+pub(super) fn field(b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, f: &Field, look: Look) {
     let (start, end) = (1 + TOOLS_INSET, b.pane_end().saturating_sub(TOOLS_INSET));
-    shapes.push(ring_shape(y, start, end.saturating_sub(start), 1, ShapeKind::Chip(Tint::Pill)));
+    // Under the panel's look the field has the tiles' ring, and its keys stand inside it.
+    let (chip, key) = match look {
+        Look::Panel => (ShapeKind::Ringed(Tint::Pill), ShapeKind::Key(Tint::Selection)),
+        Look::Classic => (ShapeKind::Chip(Tint::Pill), ShapeKind::Chip(Tint::Selection)),
+    };
+    shapes.push(ring_shape(y, start, end.saturating_sub(start), 1, chip));
     let mut stop = end.saturating_sub(1);
     if !f.keys.is_empty() && end.saturating_sub(start) >= KEY_HINT_COLUMNS {
         let mut x = stop;
-        for key in f.keys.iter().rev() {
-            x = x.saturating_sub(text_width(key) + 2);
-            capsule(g, shapes, y, x, stop, key, Tint::Selection);
+        for name in f.keys.iter().rev() {
+            x = x.saturating_sub(text_width(name) + 2);
+            capsule(g, shapes, y, x, stop, name, key);
             x = x.saturating_sub(1);
         }
         stop = x;
@@ -249,12 +286,19 @@ pub(super) fn strip<'a>(names: &[Cow<'a, str>], active: usize, b: &BoxLayout) ->
 
 /// The tab strip on row `y`: a pill per tab of `names`, the `active` one filled, `‹` and `›` at
 /// the cut ends.
-pub(super) fn tab_strip(names: &[Cow<'_, str>], active: usize, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize) {
+pub(super) fn tab_strip(
+    names: &[Cow<'_, str>],
+    active: usize,
+    b: &BoxLayout,
+    g: &mut Grid,
+    shapes: &mut Vec<Shape>,
+    (y, look): (usize, Look),
+) {
     let s = strip(names, active, b);
     for (i, x, w, name) in &s.tabs {
         let active = *i == active;
         let tint = if active { Tint::AccentContainer } else { Tint::Pill };
-        shapes.push(ring_shape(y, *x, *w, 1, ShapeKind::Chip(tint)));
+        shapes.push(ring_shape(y, *x, *w, 1, if look == Look::Panel { ShapeKind::Ringed(tint) } else { ShapeKind::Chip(tint) }));
         g.write(x + 1, x + w - 1, name, if active { ON_ACCENT } else { Style::NORMAL });
     }
     let (start, end) = (1 + TOOLS_INSET, b.columns.saturating_sub(1 + TOOLS_INSET));
@@ -266,9 +310,10 @@ pub(super) fn tab_strip(names: &[Cow<'_, str>], active: usize, b: &BoxLayout, g:
     }
 }
 
-/// A section label: dim capitals, after `dot`'s hue's dot when there is one.
+/// A section label from the list pane's first column `list.0`: dim capitals, after `dot`'s hue's
+/// dot when there is one.
 pub(super) fn draw_label(dot: Option<Tint>, text: &str, list: (u16, u16), g: &mut Grid) {
-    let mut x = list.0 + 1;
+    let mut x = list.0;
     if let Some(fg) = dot {
         x = g.write(x, list.1, "●", Style { fg, bg: Tint::Bg, bold: false }) + 1;
     }
@@ -280,21 +325,21 @@ pub(super) fn draw_label(dot: Option<Tint>, text: &str, list: (u16, u16), g: &mu
 /// the accent), its description dim below, or its fixed choices as chips, the picked one filled;
 /// at the right of the first line its letter's capsule, its switch (the slot kept from the first
 /// frame for an item with a state), `›` when it opens a level.
-fn item_row(item: &Item, selected: bool, y: usize, list: (u16, u16), grid: &mut [Grid], shapes: &mut Vec<Shape>) {
+fn item_row(item: &Item, selected: bool, y: usize, (list, look): ((u16, u16), Look), grid: &mut [Grid], shapes: &mut Vec<Shape>) {
     let lines = item.lines();
     if selected {
         // Under the tile and the capsule, listed before them.
         shapes.push(ring_shape(y, list.0, list.1.saturating_sub(list.0), u16::try_from(lines).unwrap_or(1), ShapeKind::Band));
     }
-    let tile = list.0 + 1;
+    let tile = list.0 + look.inset();
     if let Some(t) = item.tile.as_ref().filter(|_| lines == 2) {
-        push_tile(t, y, tile, shapes);
+        push_tile(t, y, tile, look.tile_columns(), shapes);
     }
     // From the right: the letter's capsule (its cells kept whether it shows), the switch, `›`.
     let t = &item.trail;
     let mut right = right_edge(t, list);
     if let Some(c) = t.letter {
-        capsule(&mut grid[y], shapes, y, right, right + LETTER_CELLS, &c.to_string(), Tint::Pill);
+        capsule(&mut grid[y], shapes, y, right, right + LETTER_CELLS, &c.to_string(), ShapeKind::Chip(Tint::Pill));
     }
     if let Some(state) = t.switch {
         right = right.saturating_sub(SWITCH_CELLS);
@@ -312,7 +357,7 @@ fn item_row(item: &Item, selected: bool, y: usize, list: (u16, u16), grid: &mut 
         grid[y].write(from, right, &note, Style::MUTED);
         right = from.saturating_sub(1);
     }
-    let (x, stop) = (if lines == 2 { tile + 4 } else { tile + 1 }, right.saturating_sub(1));
+    let (x, stop) = (if lines == 2 { list.0 + 5 } else { tile + 1 }, right.saturating_sub(1));
     let room = stop.saturating_sub(x);
     if item.marks.is_empty() {
         grid[y].write(x, stop, &truncate(&item.name, room), item.name_style);
@@ -334,11 +379,11 @@ fn right_edge(t: &Trail, list: (u16, u16)) -> u16 {
     list.1.saturating_sub(1 + if t.keyed { LETTER_CELLS } else { 0 })
 }
 
-/// A 3 x 2 tile on rows `y` and `y + 1` from column `x`, its cells left blank: its glyph in its
+/// A `width` x 2 tile on rows `y` and `y + 1` from column `x`, its cells left blank: its glyph in its
 /// hue, which the painter centres in the shape (a cell cannot hold a glyph between two rows, nor
 /// a wide one in one cell); the fallback drawn instead when no loaded face has the glyph.
-fn push_tile(t: &Tile, y: usize, x: u16, shapes: &mut Vec<Shape>) {
-    shapes.push(Shape { glyph: Some((t.glyph, t.fallback, t.tint)), ..ring_shape(y, x, 3, 2, ShapeKind::Tile) });
+fn push_tile(t: &Tile, y: usize, x: u16, width: u16, shapes: &mut Vec<Shape>) {
+    shapes.push(Shape { glyph: Some((t.glyph, t.fallback, t.tint)), ..ring_shape(y, x, width, 2, ShapeKind::Tile) });
 }
 
 /// The columns a row's chips take in the list pane `list`: from past its tile to before its switch
@@ -425,34 +470,70 @@ fn chip_line(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, (start, stop): (u1
 
 /// The selected item's card over `columns` and the pane's rows: its tile, its title in bold right
 /// under it, its lines dim, its description wrapped, a thin line, its actions with their keys at
-/// the right, and after a blank line its tail. A line that does not fit is left out.
-pub(super) fn draw_card(card: &Card, columns: (u16, u16), (top, rows): (usize, usize), grid: &mut [Grid], shapes: &mut Vec<Shape>) {
+/// the right, and after a blank line its tail. A line that does not fit is left out. `grid` holds
+/// the rows from ring row `base` down.
+pub(super) fn draw_card(
+    card: &Card,
+    look: Look,
+    columns: (u16, u16),
+    (top, rows): (usize, usize),
+    (grid, base): (&mut [Grid], usize),
+    shapes: &mut Vec<Shape>,
+) {
     shapes.push(ring_shape(top, columns.0, columns.1.saturating_sub(columns.0), u16::try_from(rows).unwrap_or(u16::MAX), ShapeKind::Card));
     let (x, end) = (columns.0 + 2, columns.1.saturating_sub(2));
     let width = end.saturating_sub(x);
     // The last line inside the card, one blank line kept under it.
     let bottom = (top + rows).saturating_sub(1);
     let mut y = top + 1;
-    // The title right under the tile, then each line under the one before (the P1 render's rhythm).
-    if y + 2 <= bottom {
-        if let Some(t) = &card.tile {
-            push_tile(t, y, x, shapes);
-        }
-        y += 2;
-    }
-    // A line of the card at `y`, when it fits: `y` then moves past it.
-    let put = |grid: &mut [Grid], y: &mut usize, text: &str, style: Style| {
+    // A line of the card at `y`, from column `from`, when it fits: `y` then moves past it.
+    let put_at = |grid: &mut [Grid], y: &mut usize, from: u16, text: &str, style: Style| {
         if *y < bottom {
             // The card may show a history row's text: the copy is overwritten before it is freed.
-            let mut cut = truncate(text, width);
-            grid[*y].write(x, end, &cut, style);
+            let mut cut = truncate(text, end.saturating_sub(from));
+            grid[*y - base].write(from, end, &cut, style);
             wipe(&mut cut);
             *y += 1;
         }
     };
-    put(grid, &mut y, &card.title, Style::BOLD);
-    for (text, style) in &card.lines {
-        put(grid, &mut y, text, *style);
+    let put = |grid: &mut [Grid], y: &mut usize, text: &str, style: Style| put_at(grid, y, x, text, style);
+    let fits = y + 2 <= bottom;
+    match look {
+        // The panel's: the name and the first dim line on the tile's two rows, beside it, then
+        // one blank row.
+        Look::Panel => {
+            let beside = x + look.tile_columns() + 1;
+            if fits {
+                if let Some(t) = &card.tile {
+                    push_tile(t, y, x, look.tile_columns(), shapes);
+                }
+                let mut at = y;
+                put_at(grid, &mut at, beside, &card.title, Style::BOLD);
+                if let Some((text, style)) = card.lines.first() {
+                    put_at(grid, &mut at, beside, text, *style);
+                }
+                y += 3;
+            } else {
+                put(grid, &mut y, &card.title, Style::BOLD);
+            }
+            for (text, style) in card.lines.iter().skip(1) {
+                put(grid, &mut y, text, *style);
+            }
+        }
+        // The launcher's: the title right under the tile, then each line under the one before
+        // (the P1 render's rhythm).
+        Look::Classic => {
+            if fits {
+                if let Some(t) = &card.tile {
+                    push_tile(t, y, x, look.tile_columns(), shapes);
+                }
+                y += 2;
+            }
+            put(grid, &mut y, &card.title, Style::BOLD);
+            for (text, style) in &card.lines {
+                put(grid, &mut y, text, *style);
+            }
+        }
     }
     if let Some(d) = card.description {
         let mut lines = wrap(d, width);
@@ -475,10 +556,10 @@ pub(super) fn draw_card(card: &Card, columns: (u16, u16), (top, rows): (usize, u
         let mut kx = end;
         for key in action.keys.iter().rev().flatten() {
             kx = kx.saturating_sub(text_width(key) + 2);
-            capsule(&mut grid[y], shapes, y, kx, kx + text_width(key) + 2, key, Tint::Selection);
+            capsule(&mut grid[y - base], shapes, y, kx, kx + text_width(key) + 2, key, ShapeKind::Chip(Tint::Selection));
             kx = kx.saturating_sub(1);
         }
-        grid[y].write(x, kx, &truncate(&action.label, kx.saturating_sub(x + 1)), Style::NORMAL);
+        grid[y - base].write(x, kx, &truncate(&action.label, kx.saturating_sub(x + 1)), Style::NORMAL);
         y += 1;
     }
     if let Some(last) = card.tail {
@@ -489,33 +570,35 @@ pub(super) fn draw_card(card: &Card, columns: (u16, u16), (top, rows): (usize, u
 
 /// Cell (column, row) of the panel → what it hits: a tab of the strip, a chip of a row, or an
 /// item (its two lines are its result).
-pub(super) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Click {
-    tools::sheet(l).map_or(Click::Inside, |s| hit_sheet(&s, b, column, row))
+pub(super) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Click {
+    tools::sheet(l).map_or(Click::Inside, |s| hit_sheet(&s, b, column, row, eighth))
 }
 
-/// `hit` on the sheet `s`.
-pub(super) fn hit_sheet(s: &Sheet, b: &BoxLayout, column: u16, row: u16) -> Click {
+/// `hit` on the sheet `s`: the press at `eighth` of ring row `row` lands on the row the painter
+/// drew there (`layout`'s nudges), so a click in a gap between tools, or in the half row a lift
+/// leaves, hits nothing.
+pub(super) fn hit_sheet(s: &Sheet, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Click {
     let g = geometry(b);
-    let row = usize::from(row);
-    if Some(row) == g.tabs {
+    let y8 = usize::from(row) * EIGHTHS as usize + usize::from(eighth);
+    if let Some(tabs) = g.tabs
+        && layout::covers(tabs, 1, layout::row_nudge(s.look, usize::from(b.rows), tabs), y8)
+    {
         return strip(&s.tabs, s.open_tab.unwrap_or(0), b)
             .tabs
             .iter()
             .find(|(_, x, w, _)| (*x..x + w).contains(&column))
             .map_or(Click::Inside, |(i, ..)| Click::Tab(*i));
     }
-    if !(g.list.0..g.list.1).contains(&column) || row < g.pane_top || row >= g.pane_top + g.pane_rows {
+    if !(g.list.0..g.list.1).contains(&column) {
         return Click::Inside;
     }
-    let (lines, start) = window_of(s.rows.iter().map(|r| (matches!(r, SheetRow::Item(_)), r.lines())), s.top, s.follow, g.pane_rows);
-    let line = start + row - g.pane_top;
     let Some((found, SheetRow::Item(item))) =
-        lines.iter().zip(&s.rows).find(|(x, _)| x.drawn(start, g.pane_rows) && (x.at..x.at + x.lines).contains(&line))
+        layout::list(s, &g).into_iter().find(|p| p.item && layout::covers(p.slot, p.cells, p.nudge, y8)).map(|p| (p, &s.rows[p.index]))
     else {
         return Click::Inside;
     };
     // The second line of a row with chips: the chip under the pointer, if any.
-    if line == found.at + 1
+    if layout::covers(found.slot + 1, 1, found.nudge, y8)
         && let Some((chips, picked)) = item.trail.chips
         && let Some((k, ..)) =
             chip_layout(chip_columns(&item.trail, g.list), chips, picked).chips.iter().find(|(_, x, w, _)| (*x..x + w).contains(&column))

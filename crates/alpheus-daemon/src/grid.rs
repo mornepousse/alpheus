@@ -204,6 +204,8 @@ pub struct Grid {
     /// `notch`: the clock's block was laid out centred on the bar, out of the order (`Grid::group`
     /// of kind `Clock` is then the notch's tab, between the two sides).
     centred: bool,
+    /// Eighths of a row (`list::EIGHTHS`) this row, in a `Boxed`, is drawn below its slot.
+    nudge: i16,
 }
 
 /// C0/C1 controls, and Unicode line/paragraph separators (U+2028, U+2029):
@@ -288,7 +290,17 @@ impl Grid {
             groups: Vec::new(),
             split: columns,
             centred: false,
+            nudge: 0,
         }
+    }
+
+    /// Draws the row `eighths` eighths of a row below its slot (negative: above).
+    pub fn set_nudge(&mut self, eighths: i16) {
+        self.nudge = eighths;
+    }
+
+    pub fn nudge(&self) -> i16 {
+        self.nudge
     }
 
     pub fn width(&self) -> u16 {
@@ -303,7 +315,7 @@ impl Grid {
     /// zones are not kept.
     pub fn without_edges(&self) -> Grid {
         let inner = self.cells.get(1..self.cells.len().saturating_sub(1)).unwrap_or(&[]);
-        Grid { cells: inner.to_vec(), zones: Vec::new(), groups: Vec::new(), split: inner.len() as u16, centred: false }
+        Grid { cells: inner.to_vec(), zones: Vec::new(), groups: Vec::new(), split: inner.len() as u16, centred: false, nudge: self.nudge }
     }
 
     pub fn zones(&self) -> &[Zone] {
@@ -412,6 +424,14 @@ impl Grid {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The ring's removal keeps the row's nudge.
+    #[test]
+    fn without_edges_keeps_the_nudge() {
+        let mut g = Grid::empty(5);
+        g.set_nudge(-3);
+        assert_eq!(g.without_edges().nudge(), -3);
+    }
 
     #[test]
     fn zone_at_finds_the_icon_cells() {

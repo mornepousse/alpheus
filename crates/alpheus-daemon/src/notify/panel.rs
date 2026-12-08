@@ -254,6 +254,7 @@ pub fn rows(center: &Center, players: Option<&Players>, p: &Panel, now: Instant,
         graphs: Vec::new(),
         shapes: Vec::new(),
         edge: list::Edge::Text,
+        overlay: Vec::new(),
     };
     for (r, line) in layout(center, players, p).into_iter().enumerate() {
         let mut g = Grid::empty(columns);

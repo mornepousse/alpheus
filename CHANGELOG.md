@@ -17,6 +17,21 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   limit back at the next unplugged reading). Needs `battery` in `modules`. See
   [docs/features/quick-settings.md](docs/features/quick-settings.md).
 
+### Changed
+
+- **The Super+X panel's pixels** (7). Half a row between the search field and the tabs; a small gap
+  between two-line tools (a tool or two fewer shows, the box keeps its height); the list, its labels
+  and its tiles start at the margin column of the field and the tabs, and `PINNED` and `RECENT` carry
+  a dot like the categories; tiles are 4 cells by 2 rows (about square); the detail card opens with its
+  tile and its title side by side; the search field and the tabs get the tiles' ring, unbroken around the
+  `Super` and `X` capsules. Pixels only: no new key, thread, timer or wake-up; PSS +50…+100 KB (code), anonymous
+  memory unchanged. The launcher's modes and every other surface draw as before. The home of the
+  Tools menu only: the levels below the home (choices, prompt) keep the whole blank row, no gaps,
+  plain chip tabs and the stacked card, for a later pass. The Keybindings level's field and tabs
+  get the same ring. An off switch's track is lighter (`fg` at 62 % over the surface) with a
+  dark knob, so the state shows on every surface.
+  [Details](docs/features/tools-menu.md#how-it-is-built).
+
 ## [0.4.4] - 2026-12-07
 
 ### Deprecated

@@ -277,7 +277,7 @@ pub fn cell_under(x: f64, y: f64, scale: i32, advance_phys: f32, row_height: u32
 /// (`size`, logical px) so the room the cells leave over is shared evenly between the sides, and the
 /// pointer must be resolved against that same refitted frame, never the raw one (the two drift at
 /// scale 3, where the logical rounding leaves px over). The popups and the launcher box both hit-test
-/// through here.
+/// through here. (`cell_and_eighth_under_fitted` also tells where in its row the pointer is.)
 #[allow(clippy::too_many_arguments)]
 pub fn cell_under_fitted(
     x: f64,
@@ -292,6 +292,32 @@ pub fn cell_under_fitted(
     let e = scale.max(1) as u32;
     let frame = frame.fitted(cells, advance_phys, row_height, (size.0 * e, size.1 * e));
     cell_under(x, y, scale, advance_phys, row_height, &frame, cells)
+}
+
+/// One row is this many eighths: the unit of the vertical nudge of a row (`list::Boxed`).
+pub const EIGHTHS: i32 = 8;
+
+/// `cell_under_fitted`, and the eighth (`0..EIGHTHS`) of the cell's row the pointer is on: the
+/// largest `k` such that a row nudged `k` eighths starts at or above the pointer's physical pixel
+/// row, the painter's own rounding (`floor(k * row_height / 8)`), so a click lands on the row drawn
+/// under it.
+#[allow(clippy::too_many_arguments)]
+pub fn cell_and_eighth_under_fitted(
+    x: f64,
+    y: f64,
+    scale: i32,
+    advance_phys: f32,
+    row_height: u32,
+    frame: &Frame,
+    cells: (u16, u16),
+    size: (u32, u32),
+) -> Option<(u16, u16, u8)> {
+    let e = scale.max(1) as u32;
+    let frame = frame.fitted(cells, advance_phys, row_height, (size.0 * e, size.1 * e));
+    let (column, row) = cell_under(x, y, scale, advance_phys, row_height, &frame, cells)?;
+    let depth = (y * f64::from(e) - f64::from(frame.top)).floor() as u32 - u32::from(row) * row_height;
+    let eighth = ((EIGHTHS as u32 * (depth + 1)).div_ceil(row_height) - 1).min(EIGHTHS as u32 - 1);
+    Some((column, row, eighth as u8))
 }
 
 #[cfg(test)]

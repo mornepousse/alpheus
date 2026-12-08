@@ -41,6 +41,9 @@ pub struct Boxed {
     pub shapes: Vec<Shape>,
     /// What the box's outermost content is, which the frame's margins are measured to.
     pub edge: Edge,
+    /// Rows painted after the main ones, each at its slot (`rows` coordinates) and with its own
+    /// nudge; their blank cells paint nothing. Empty on every surface but the Super+X panel.
+    pub overlay: Vec<(usize, Grid)>,
 }
 
 /// What a box's outermost content is (`Fonts::boxed_frame`): letters, whose ink the frame's
@@ -56,7 +59,7 @@ pub enum Edge {
 /// A rounded shape under a rectangle of cells of a `Boxed` (in its own coordinates, after `boxed`
 /// drops the ring: set it after calling `boxed`, as a `Graph`), drawn in pixels by the painter
 /// before the cells. A cell on it whose background is `Tint::Bg` keeps the shape's fill.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Shape {
     pub row: usize,
     pub col: u16,
@@ -68,6 +71,26 @@ pub struct Shape {
     /// nor cut a wide one into a narrower span): the first character, or the second when no loaded
     /// face draws the first.
     pub glyph: Option<(char, char, Tint)>,
+    /// Eighths of a row (`EIGHTHS`) its top and bottom edges move down (negative: up); `(0, 0)`
+    /// on every surface but the Super+X panel.
+    pub nudge: (i16, i16),
+}
+
+/// One row is this many eighths: the unit of a nudge.
+pub use alpheus_paint::overlay::EIGHTHS;
+
+/// As derived (every field must be listed below), except that a zero nudge is left out: the snapshots of every surface that never
+/// nudges keep their text.
+impl std::fmt::Debug for Shape {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut d = f.debug_struct("Shape");
+        d.field("row", &self.row).field("col", &self.col).field("width", &self.width).field("rows", &self.rows);
+        d.field("kind", &self.kind).field("glyph", &self.glyph);
+        if self.nudge != (0, 0) {
+            d.field("nudge", &self.nudge);
+        }
+        d.finish()
+    }
 }
 
 /// What a `Shape` is, which sets its fill and its corners (`Fonts::paint_boxed`).
@@ -77,6 +100,12 @@ pub enum ShapeKind {
     Card,
     /// A capsule in its tint, a little shorter than its rows (a key, the search field).
     Chip(Tint),
+    /// A chip with the tile's ring (the panel's search field and tabs): `fg_dim` over what lies
+    /// under it, one logical px wide, then the fill in its tint.
+    Ringed(Tint),
+    /// A capsule 2 logical px more inset at the top and 1 at the bottom than a chip (a key inside a
+    /// `Ringed` field), so the field's ring passes it unbroken.
+    Key(Tint),
     /// The selection's band: `Tint::Selection`.
     Band,
     /// A switch, on or off: a track two cells wide from `col` (`width` is not read) and its knob.
@@ -128,6 +157,7 @@ pub fn boxed(rows: &[Grid], separators: &[usize], divider: Option<u16>) -> Boxed
         graphs: Vec::new(),
         shapes: Vec::new(),
         edge: Edge::Text,
+        overlay: Vec::new(),
     }
 }
 
@@ -150,7 +180,7 @@ pub fn padded(content: &[Grid]) -> Boxed {
             g
         })
         .collect();
-    Boxed { rows, separators: Vec::new(), divider: None, graphs: Vec::new(), shapes: Vec::new(), edge: Edge::Text }
+    Boxed { rows, separators: Vec::new(), divider: None, graphs: Vec::new(), shapes: Vec::new(), edge: Edge::Text, overlay: Vec::new() }
 }
 
 /// One list row's content.

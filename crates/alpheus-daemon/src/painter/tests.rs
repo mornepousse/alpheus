@@ -271,7 +271,7 @@ fn a_box_of_shapes_is_painted_with_its_frame_around_shapes() {
     let pal = Roles::default();
     for scale in [1, 2] {
         let mut b = Boxed { rows: (0..3).map(|_| text_row(8, "")).collect(), edge: Edge::Shapes, ..Boxed::default() };
-        b.shapes.push(Shape { row: 0, col: 1, width: 6, rows: 1, kind: ShapeKind::Chip(Tint::Accent), glyph: None });
+        b.shapes.push(Shape { row: 0, col: 1, width: 6, rows: 1, kind: ShapeKind::Chip(Tint::Accent), glyph: None, nudge: (0, 0) });
         let (advance, text, shapes) = (p.advance(scale), p.frame(scale), p.boxed_frame(scale, Edge::Shapes));
         let rh = DEFAULT_HEIGHT * scale as u32;
         let (w, h) = ((8.0 * advance).ceil() as u32 + text.extra().0, 3 * rh + text.extra().1);
@@ -1159,6 +1159,9 @@ fn paint_bar_with_a_short_buffer_paints_nothing_and_never_panics() {
 }
 
 mod graphs;
+
+/// Rows, shapes and separators nudged by eighths of a row, and the overlay of rows.
+mod nudge;
 
 /// The rounded shapes of a `Boxed` (cards, chips, the selection band, switches), painted under
 /// its cells.

@@ -12,9 +12,7 @@ use crate::launcher::history::History;
 
 use crate::launcher::scan::Catalog;
 
-use crate::list::{Edge, tail, wrap};
-
-use alpheus_common::theme::{Rgb, Roles};
+use crate::list::{tail, wrap};
 
 use std::path::PathBuf;
 
@@ -346,8 +344,8 @@ fn a_switch_row_cuts_a_long_name_before_the_switch() {
 fn a_click_on_a_tools_row_maps_to_it() {
     let mut l = tools_box(TOOLS_CFG);
     let (b, _) = draw(&mut l, 100);
-    assert_eq!(hit(&l, &b, 5, b.list_top + 1), Some(Click::Result(1)));
-    assert_eq!(hit(&l, &b, 5, b.list_top + 9), Some(Click::Inside), "below the last row");
+    assert_eq!(hit(&l, &b, 5, b.list_top + 1, 0), Some(Click::Result(1)));
+    assert_eq!(hit(&l, &b, 5, b.list_top + 9, 0), Some(Click::Inside), "below the last row");
 }
 
 /// Selects the row named `name` (the model's keys only).
@@ -416,10 +414,15 @@ pub(super) fn every_builtin() -> crate::launcher::tools::catalog::Context {
 /// A `--tools` open of `text`'s launcher.toml with every built-in, its panel opened in the room a
 /// 232×49 output leaves, and the box `tools_layout` sizes for it.
 pub(super) fn panel_box(text: &str) -> (Launcher, BoxLayout) {
+    panel_box_with(text, History::empty(200))
+}
+
+/// `panel_box` with `history` read at open (a Recent section).
+pub(super) fn panel_box_with(text: &str, history: History) -> (Launcher, BoxLayout) {
     use crate::launcher::tools::catalog::Catalog;
     let config = LauncherConfig::from_text(text).unwrap();
     let catalog = Catalog::build(&config.tools, &every_builtin(), &mut |_| {});
-    let mut l = Launcher::for_tools(config, catalog, History::empty(200), NOW);
+    let mut l = Launcher::for_tools(config, catalog, history, NOW);
     let (columns, rows) = panel_room(232, 49);
     l.open_panel(columns, rows);
     let b = tools_layout(232, 49, l.panel_size().expect("the panel is opened"));
@@ -438,14 +441,7 @@ pub(super) fn capsules(b: &Boxed) -> Vec<&Shape> {
         .collect()
 }
 
-/// Renders `l` in `b`, every row as wide as the box less its ring.
-pub(super) fn draw_in(l: &Launcher, b: &BoxLayout) -> Boxed {
-    let rows = render(l, b);
-    for (i, r) in rows.rows.iter().enumerate() {
-        assert_eq!(r.width(), b.columns - 2, "row {i} of {}", snapshot(&rows));
-    }
-    rows
-}
+pub(super) use super::panel_tests::{MID, draw_in, render_checked};
 
 /// The snapshot, the separators, then the shapes one per line.
 pub(super) fn snapshot_with_shapes(b: &Boxed) -> String {
@@ -556,92 +552,12 @@ fn panel_home_snapshot() {
     insta::assert_snapshot!("panel_home", snapshot_with_shapes(&rows));
 }
 
-/// `l` drawn in `b` and painted at `scale` with the default theme, in a surface sized as the host
-/// sizes it (`surface::box_frame`, `surface::layout_size`): the pixels (r, g, b), the width, the
-/// height and the frame as painted.
-pub(super) fn painted(
-    fonts: &mut crate::painter::Fonts,
-    l: &Launcher,
-    b: &BoxLayout,
-    scale: i32,
-) -> (Vec<Rgb>, u32, u32, crate::painter::Frame) {
-    use crate::config::DEFAULT_HEIGHT;
-    use crate::launcher::surface::{box_frame, layout_size};
-    use crate::painter::GridPaint;
-    let rows = draw_in(l, b);
-    let (e, roles) = (scale as u32, Roles::default());
-    let rh = DEFAULT_HEIGHT * e;
-    let advance = fonts.advance(scale);
-    let frame = box_frame(fonts, scale, l);
-    let (w, h) = layout_size(b, advance, rh, scale, &frame);
-    let (w, h) = (w * e, h * e);
-    let mut px = vec![0u8; (w * h * 4) as usize];
-    fonts.paint_boxed(&rows, &roles, &mut px, w, h, rh, scale, FrameInk::Border);
-    let frame = frame.fitted(rows.cells(), advance, rh, (w, h));
-    (px.chunks(4).map(|p| Rgb(p[2], p[1], p[0])).collect(), w, h, frame)
-}
-
-/// The panel's outermost content (the search field's chip at the top, the footer's capsules at
-/// the bottom, the chips and the band one cell in at the sides) is as far from the frame on all
-/// four sides, within a pixel, at both scales: the frame's margins are measured to shapes there,
-/// not to letters (the project's rule: the same visual margin on every side).
-#[test]
-fn the_panel_s_content_is_as_far_from_the_frame_on_every_side() {
-    use crate::config::{DEFAULT_HEIGHT, FontConfig};
-    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
-    let roles = Roles::default();
-    let (bg, line) = (roles.popup_bg, roles.border_over(roles.popup_bg));
-    for scale in [1, 2] {
-        let (l, b) = panel_box(PINNED);
-        let (px, w, h, frame) = painted(&mut fonts, &l, &b, scale);
-        // Neither the surface nor a line (the frame's stroke, the separators run up to it).
-        let content = |x: u32, y: u32| ![bg, line].contains(&px[(y * w + x) as usize]);
-        let (st, r) = (frame.stroke, frame.radius);
-        // The search field's cursor included: it stays inside the field's chip.
-        let xs: Vec<u32> = (st + r..w - st - r).collect();
-        let ys = st + r..h - st - r;
-        let left = ys.clone().filter_map(|y| (st..w).find(|&x| content(x, y))).min().unwrap() - st;
-        let right = (w - st - 1) - ys.filter_map(|y| (0..w - st).rev().find(|&x| content(x, y))).max().unwrap();
-        let top = xs.iter().filter_map(|&x| (st..h).find(|&y| content(x, y))).min().unwrap() - st;
-        let bottom = (h - st - 1) - xs.iter().filter_map(|&x| (0..h - st).rev().find(|&y| content(x, y))).max().unwrap();
-        let margins = [left, right, top, bottom];
-        let (lo, hi) = (margins.iter().min().unwrap(), margins.iter().max().unwrap());
-        assert!(hi - lo <= 1, "scale {scale}: left {left}, right {right}, top {top}, bottom {bottom} px");
-        assert!(*lo > 4 * scale as u32, "scale {scale}: a real margin, not the stroke ({lo} px)");
-    }
-}
-
-/// Every launcher box measures its frame to shapes, Mod+Space's Tools jump (drawn as a list) too:
-/// the frame the box was sized with is the one it is painted and hit with after `/`.
-#[test]
-fn every_launcher_box_measures_its_frame_to_shapes() {
-    use crate::config::{DEFAULT_HEIGHT, FontConfig};
-    use crate::launcher::surface::box_frame;
-    let (mut fonts, _) = crate::painter::Fonts::load(&FontConfig::default(), DEFAULT_HEIGHT).expect("a monospace font (nix develop)");
-    let mut apps = launcher();
-    let config = LauncherConfig::from_text(TOOLS_CFG).unwrap();
-    apps.set_tools(crate::launcher::tools::catalog::Catalog::build(&config.tools, &every_builtin(), &mut |_| {}));
-    typed(&mut apps, "/");
-    assert_eq!(apps.mode, Mode::Tools, "the `/` jump");
-    for scale in [1, 2] {
-        assert_eq!(box_frame(&mut fonts, scale, &launcher()), box_frame(&mut fonts, scale, &panel_box("").0), "scale {scale}");
-        assert_eq!(box_frame(&mut fonts, scale, &apps), box_frame(&mut fonts, scale, &launcher()), "scale {scale}: the `/` jump");
-    }
-    assert_eq!(
-        render(&launcher(), &launcher_layout(100, 40, true)).edge,
-        Edge::Shapes,
-        "the launcher's box is the panel's, drawn in shapes"
-    );
-    let (l, b) = panel_box("");
-    assert_eq!(render(&l, &b).edge, Edge::Shapes);
-}
-
 #[test]
 fn a_category_tab_snapshot() {
     let (mut l, b) = panel_box("");
     l.key(Key::Tab);
     let rows = draw_in(&l, &b);
-    let active: Vec<&Shape> = rows.shapes.iter().filter(|s| s.kind == ShapeKind::Chip(Tint::AccentContainer)).collect();
+    let active: Vec<&Shape> = rows.shapes.iter().filter(|s| s.kind == ShapeKind::Ringed(Tint::AccentContainer)).collect();
     assert_eq!(active.len(), 1, "one active tab: {}", snapshot_with_shapes(&rows));
     assert!(!tool_text(&rows).iter().any(|t| t.contains("PINNED")), "no label on a category tab");
     insta::assert_snapshot!("panel_category", snapshot_with_shapes(&rows));
@@ -689,8 +605,8 @@ fn the_detail_card_of_a_toggle_a_confirm_and_a_choices_tool() {
     assert!(!text.iter().any(|t| t == "Pinned"), "not pinned: {text:#?}");
 }
 
-/// The card's rhythm (the P1 render): its tile, the name right under it, the category, the
-/// description, the line, the actions; no blank line between them.
+/// The card's rhythm: its tile with the name and the category on its two rows, one blank row, the
+/// description, the line, the actions.
 #[test]
 fn the_detail_card_stacks_its_lines_without_gaps() {
     let (mut l, b) = panel_box(PINNED);
@@ -702,13 +618,14 @@ fn the_detail_card_stacks_its_lines_without_gaps() {
         .iter()
         .find(|s| s.rows == 2 && s.col > c.col)
         .unwrap_or_else(|| panic!("the card's tile: {}", snapshot_with_shapes(&rows)));
-    let first = tile.row + 2 - c.row;
-    let lines: Vec<&str> = text[first..first + 5].iter().map(String::as_str).collect();
-    assert_eq!(lines[0], "Night light", "the name right under the tile: {text:#?}");
+    let first = tile.row - c.row;
+    let lines: Vec<&str> = text[first..first + 6].iter().map(String::as_str).collect();
+    assert_eq!(lines[0], "Night light", "the name on the tile's first row: {text:#?}");
     assert_eq!(lines[1], "Quick settings · built-in", "{text:#?}");
-    assert_eq!(lines[2], "Turn warmer screen colours on or off", "{text:#?}");
-    assert!(lines[3].chars().all(|c| c == '─') && !lines[3].is_empty(), "the line under the description: {text:#?}");
-    assert!(lines[4].starts_with("Turn on/off"), "then the actions: {text:#?}");
+    assert_eq!(lines[2], "", "one blank row: {text:#?}");
+    assert_eq!(lines[3], "Turn warmer screen colours on or off", "{text:#?}");
+    assert!(lines[4].chars().all(|c| c == '─') && !lines[4].is_empty(), "the line under the description: {text:#?}");
+    assert!(lines[5].starts_with("Turn on/off"), "then the actions: {text:#?}");
 }
 
 #[test]
@@ -754,7 +671,7 @@ fn the_active_tab_stays_visible() {
     let strip = rows.rows[2].text();
     assert!(strip.contains(" Category 15 "), "the last tab is drawn: {strip:?}");
     assert!(strip.trim_start().starts_with('‹') && !strip.contains('›'), "cut at the left: {strip:?}");
-    let active = rows.shapes.iter().find(|s| s.kind == ShapeKind::Chip(Tint::AccentContainer)).expect("the active pill");
+    let active = rows.shapes.iter().find(|s| s.kind == ShapeKind::Ringed(Tint::AccentContainer)).expect("the active pill");
     let label: String = strip.chars().skip(usize::from(active.col)).take(usize::from(active.width)).collect();
     assert_eq!(label, " Category 15 ", "{strip:?}");
     assert!(active.col + active.width <= b.columns - 2);
@@ -870,7 +787,7 @@ fn the_list_scrolls_to_keep_the_selection_whole() {
     let name = l.tools().unwrap().catalog.entries[last].name.clone();
     assert!(rows.rows[band.row].text().contains(name.as_str()), "{}", snapshot_with_shapes(&rows));
     // A click on its row selects it.
-    assert_eq!(hit(&l, &b, 5, u16::try_from(band.row).unwrap() + 2), Some(Click::Result(l.selected)));
+    assert_eq!(hit(&l, &b, 5, u16::try_from(band.row).unwrap() + 2, MID), Some(Click::Result(l.selected)));
 }
 
 /// A tool listed at the panel's root shows its letter in a capsule at its row's right, drawn over
@@ -950,8 +867,8 @@ fn fixed_choices_show_as_chips_not_rows() {
     assert!(chips.iter().all(|(picked, _)| !picked), "no chip picked: {chips:?}");
     assert!(text[..y].iter().rev().find(|t| t.contains('●')).is_some_and(|t| t.contains("● SYSTEM")), "under its label: {text:#?}");
     // A row without chips keeps its description.
-    let (wy, _) = find(&rows, "Screenshot");
-    let description = l.tools().unwrap().catalog.entries[entry_named(&l, "Screenshot")].description.clone().unwrap();
+    let (wy, _) = find(&rows, "Errors this boot");
+    let description = l.tools().unwrap().catalog.entries[entry_named(&l, "Errors this boot")].description.clone().unwrap();
     assert!(chips_on(&rows, wy + 1).is_empty() && text[wy + 1].contains(description.as_ref()), "{text:#?}");
     // On its row, → moves the pick; the card shows the selected tool.
     let shutdown = entry_named(&l, "Schedule shutdown");
@@ -968,8 +885,8 @@ fn fixed_choices_show_as_chips_not_rows() {
     insta::assert_snapshot!("panel_search", snapshot_with_shapes(&rows));
     // A click on a search row's name is its result (on a chip, that chip: `a_click_on_a_chip_maps_to_it`).
     let ring = |v: usize| u16::try_from(v + 1).unwrap();
-    assert_eq!(hit(&l, &b, ring(8), ring(y)), Some(Click::Result(at)));
-    assert_eq!(hit(&l, &b, ring(8), ring(y + 1)), Some(Click::Chip(at, 0)));
+    assert_eq!(hit(&l, &b, ring(8), ring(y), MID), Some(Click::Result(at)));
+    assert_eq!(hit(&l, &b, ring(8), ring(y + 1), MID), Some(Click::Chip(at, 0)));
     // A picked chip past the line's end: the line starts further right so it shows.
     let scan = entry_named(&l, "Network scan");
     let (sy, _) = find(&rows, "Network scan");
@@ -1027,16 +944,16 @@ fn a_click_on_a_tab_maps_to_it() {
     let tab = l.tools().unwrap().panel().unwrap().tabs.iter().position(|t| *t == Tab::Category(captures)).unwrap();
     let ring = |v: usize| u16::try_from(v + 1).unwrap();
     assert_eq!(y, 2, "the strip's row");
-    assert_eq!(hit(&l, &b, ring(x + 1), ring(y)), Some(Click::Tab(tab)));
-    assert_eq!(hit(&l, &b, ring(x), ring(y)), Some(Click::Tab(tab)), "the pill's own edge");
-    assert_eq!(hit(&l, &b, ring(x - 1), ring(y)), Some(Click::Inside), "the gap before it");
+    assert_eq!(hit(&l, &b, ring(x + 1), ring(y), MID), Some(Click::Tab(tab)));
+    assert_eq!(hit(&l, &b, ring(x), ring(y), MID), Some(Click::Tab(tab)), "the pill's own edge");
+    assert_eq!(hit(&l, &b, ring(x - 1), ring(y), MID), Some(Click::Inside), "the gap before it");
     // A scrolled strip: the last tab drawn is the last tab.
     let (mut l, b) = panel_box(&many_categories());
     l.key(Key::BackTab);
     let strip = draw_in(&l, &b).rows[2].text();
     let (y, x) = (2, strip[..strip.find(" Category 15 ").unwrap()].chars().count());
     let last = l.tools().unwrap().panel().unwrap().tabs.len() - 1;
-    assert_eq!(hit(&l, &b, ring(x + 2), ring(y)), Some(Click::Tab(last)));
+    assert_eq!(hit(&l, &b, ring(x + 2), ring(y), MID), Some(Click::Tab(last)));
 }
 
 #[test]
@@ -1139,15 +1056,22 @@ fn a_panel_drawn_in_a_narrower_box_keeps_its_shapes_inside() {
     for s in &rows.shapes {
         assert!(s.col + s.width <= narrow.columns - 2, "{s:?} past the last column of {narrow:?}");
     }
+    // Below the split width the list takes the box alone: no card, none of its overlay lines.
+    let alone = draw_in(&l, &BoxLayout { columns: 70, ..b });
+    assert!(alone.overlay.is_empty() && !alone.shapes.iter().any(|s| s.kind == ShapeKind::Card), "{}", snapshot_with_shapes(&alone));
 }
 
 /// The model pages by the tools the pane holds at the panel (two lines each), by its rows elsewhere.
 #[test]
 fn the_panel_pages_by_its_two_line_tools() {
     let (mut l, b) = panel_box("");
-    assert_eq!(model_rows(&l, &b), usize::from(b.rows - 7) / 2);
+    // Pinned literal for the 232x49 box: 22 lines and a half of pane, i.e. 176 + 4 = 180
+    // eighths; a tool takes 16 and a gap of 3 (ITEM_GAP) follows it: (180 + 3) / 19 = 9.
+    // A section label takes no tool's place here: it only shifts what is drawn.
+    let tools = 9;
+    assert_eq!(model_rows(&l, &b), tools);
     l.key(Key::PageDown);
-    assert_eq!(l.selected, usize::from(b.rows - 7) / 2);
+    assert_eq!(l.selected, tools);
     let apps = launcher();
     let b = launcher_layout(232, 49, true);
     assert_eq!(model_rows(&apps, &b), (pane_lines(&b) / 2).min(usize::from(apps.config.rows)), "two lines a row, `rows` the cap");
@@ -1175,7 +1099,7 @@ fn the_super_x_capsules_need_room_in_the_search_field() {
     let keys = |columns: u16| {
         let boxed = render(&l, &BoxLayout { columns, ..b });
         // The search field's row, in the ring's coordinates.
-        boxed.shapes.iter().filter(|s| s.row == 0 && s.kind == ShapeKind::Chip(Tint::Selection)).count()
+        boxed.shapes.iter().filter(|s| s.row == 0 && s.kind == ShapeKind::Key(Tint::Selection)).count()
     };
     assert_eq!(keys(60), 2);
     assert_eq!(keys(59), 0);
@@ -1212,8 +1136,8 @@ fn a_level_below_keeps_the_detail_card() {
     let band = rows.shapes.iter().find(|s| s.kind == ShapeKind::Band).expect("the selected choice");
     assert!(band.col + band.width <= c.col, "the band stays left of the card: {band:?} {c:?}");
     let ring = |v: usize| u16::try_from(v + 1).unwrap();
-    assert_eq!(hit(&l, &b, ring(usize::from(c.col) + 3), ring(first)), Some(Click::Inside), "the card is no row");
-    assert_eq!(hit(&l, &b, ring(4), ring(first)), Some(Click::Result(0)));
+    assert_eq!(hit(&l, &b, ring(usize::from(c.col) + 3), ring(first), MID), Some(Click::Inside), "the card is no row");
+    assert_eq!(hit(&l, &b, ring(4), ring(first), MID), Some(Click::Result(0)));
 }
 
 /// A pinned tool's card says `Pinned` on a category tab too.
@@ -1228,15 +1152,7 @@ fn the_pinned_hint_shows_on_a_category_tab() {
 
 /// The rows of the list pane that hold a section label.
 pub(super) fn label_rows(rows: &Boxed) -> Vec<usize> {
-    list_text(rows)
-        .iter()
-        .enumerate()
-        .filter(|(_, t)| {
-            let t = t.trim_start();
-            t.starts_with('●') || t.starts_with("PINNED") || t.starts_with("RECENT")
-        })
-        .map(|(y, _)| y)
-        .collect()
+    list_text(rows).iter().enumerate().filter(|(_, t)| t.trim_start().starts_with('●')).map(|(y, _)| y).collect()
 }
 
 /// Whatever the selection, a section label is drawn only with its first tool under it.
@@ -1261,8 +1177,8 @@ fn a_section_label_never_sits_alone_at_the_bottom() {
 fn a_blank_row_lies_between_the_search_field_and_the_tabs() {
     let (l, b) = panel_box(PINNED);
     let rows = draw_in(&l, &b);
-    let field = rows.shapes.iter().find(|s| s.row == 0 && s.kind == ShapeKind::Chip(Tint::Pill)).expect("the search field");
-    let all = rows.shapes.iter().find(|s| s.kind == ShapeKind::Chip(Tint::AccentContainer)).expect("the open tab");
+    let field = rows.shapes.iter().find(|s| s.row == 0 && s.kind == ShapeKind::Ringed(Tint::Pill)).expect("the search field");
+    let all = rows.shapes.iter().find(|s| s.kind == ShapeKind::Ringed(Tint::AccentContainer)).expect("the open tab");
     assert_eq!(all.row, field.row + 2, "{}", snapshot_with_shapes(&rows));
     assert!(rows.rows[1].text().trim().is_empty(), "{:?}", rows.rows[1].text());
     assert!(rows.shapes.iter().all(|s| s.row != 1), "{}", snapshot_with_shapes(&rows));
@@ -1273,9 +1189,9 @@ fn a_blank_row_lies_between_the_search_field_and_the_tabs() {
 fn a_cut_strip_starts_flush_at_the_first_tab() {
     let (l, b) = panel_box(&many_categories());
     let rows = draw_in(&l, &b);
-    let pills: Vec<&Shape> = rows.shapes.iter().filter(|s| s.row == 2 && matches!(s.kind, ShapeKind::Chip(_))).collect();
+    let pills: Vec<&Shape> = rows.shapes.iter().filter(|s| s.row == 2 && matches!(s.kind, ShapeKind::Ringed(_))).collect();
     let first = pills.iter().map(|s| s.col).min().unwrap();
-    let field = rows.shapes.iter().find(|s| s.row == 0 && s.kind == ShapeKind::Chip(Tint::Pill)).expect("the search field");
+    let field = rows.shapes.iter().find(|s| s.row == 0 && s.kind == ShapeKind::Ringed(Tint::Pill)).expect("the search field");
     assert_eq!(first, field.col, "flush with the search field: {}", snapshot_with_shapes(&rows));
 }
 
@@ -1305,10 +1221,10 @@ fn a_click_on_a_chip_maps_to_it() {
     chips.sort_by_key(|s| s.col);
     assert_eq!(chips.len(), 5, "{}", snapshot_with_shapes(&rows));
     for (k, c) in chips.iter().enumerate() {
-        assert_eq!(hit(&l, &b, ring(usize::from(c.col) + 1), ring(y + 1)), Some(Click::Chip(0, k)), "chip {k}");
+        assert_eq!(hit(&l, &b, ring(usize::from(c.col) + 1), ring(y + 1), MID), Some(Click::Chip(0, k)), "chip {k}");
     }
     let past = chips.last().map(|c| c.col + c.width + 2).unwrap();
-    assert_eq!(hit(&l, &b, ring(usize::from(past)), ring(y + 1)), Some(Click::Result(0)));
+    assert_eq!(hit(&l, &b, ring(usize::from(past)), ring(y + 1), MID), Some(Click::Result(0)));
 }
 
 // --- the Keybindings level (docs/features/tools-menu.md, "Keybindings") ---
@@ -1393,7 +1309,7 @@ fn binds_group_tab_snapshot() {
     l.key(Key::Tab);
     l.key(Key::Tab);
     let rows = draw_in(&l, &b);
-    let active: Vec<&Shape> = rows.shapes.iter().filter(|s| s.kind == ShapeKind::Chip(Tint::AccentContainer)).collect();
+    let active: Vec<&Shape> = rows.shapes.iter().filter(|s| s.kind == ShapeKind::Ringed(Tint::AccentContainer)).collect();
     assert_eq!(active.len(), 1, "one active tab: {}", snapshot_with_shapes(&rows));
     let list = list_text(&rows);
     assert!(!list.iter().any(|t| t.contains("WINDOWS")), "no label on a group's tab: {list:#?}");
@@ -1469,7 +1385,7 @@ fn one_group_draws_no_tab_strip() {
     assert!(!rows.rows[2].text().contains(" All "), "{}", snapshot(&rows));
     assert!(!rows.shapes.iter().any(|s| s.row == 2), "no pill on the tabs' row: {}", snapshot_with_shapes(&rows));
     for x in 0..b.columns {
-        assert_ne!(hit(&l, &b, x, 3), Some(Click::Tab(0)), "column {x}");
+        assert_ne!(hit(&l, &b, x, 3, MID), Some(Click::Tab(0)), "column {x}");
     }
     // The control: three groups draw it.
     let (l, b) = binds_panel(three_groups());
@@ -1500,7 +1416,7 @@ fn a_click_on_a_bind_tab_opens_it() {
     let y = 2;
     let x = rows.rows[y].text().find("Windows").map(|i| rows.rows[y].text()[..i].chars().count()).expect("the Windows tab");
     // Ring coordinates: one more than the drawn row and column.
-    let click = hit(&l, &b, u16::try_from(x + 1).unwrap(), u16::try_from(y + 1).unwrap());
+    let click = hit(&l, &b, u16::try_from(x + 1).unwrap(), u16::try_from(y + 1).unwrap(), MID);
     assert_eq!(click, Some(Click::Tab(2)));
     assert_eq!(l.click_tab(2), crate::launcher::model::Outcome::Redraw);
     assert_eq!(l.tools().unwrap().bind_tab(), 2);
@@ -1508,7 +1424,7 @@ fn a_click_on_a_bind_tab_opens_it() {
     assert!(list.iter().any(|t| t.contains("Close window")) && !list.iter().any(|t| t.contains("Open a terminal")), "{list:#?}");
     // A bind's first line is its result.
     let y = rows_with(&draw_in(&l, &b), "Toggle fullscreen");
-    assert_eq!(hit(&l, &b, 5, u16::try_from(y + 1).unwrap()), Some(Click::Result(1)));
+    assert_eq!(hit(&l, &b, 5, u16::try_from(y + 1).unwrap(), MID), Some(Click::Result(1)));
 }
 
 /// The first rendered row showing `text`.

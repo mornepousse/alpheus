@@ -37,8 +37,14 @@ width and 80 % of its height. It keeps that size for the whole open: the search 
 inside it. A Kill a process picked from the panel reopens the box at the kill list's own size.
 `launcher.toml`'s `rows` does not size it. Its frame is measured to the shapes at its edges (the
 search field, the footer's capsules, the panes), not to letters: they sit as far from the frame on
-all four sides, as text does in every other box. A blank row sets the search field apart from the tab strip
-under it; the panes give it up (22 lines in the 30-row box).
+all four sides, as text does in every other box. Half a row sets the search field apart from the tab strip
+under it (the rows from there to the footer's line are drawn half a row higher, which the panes get back:
+22 lines and a half in the 30-row box), and a small gap (3 eighths of a row) separates a two-line tool
+from the two-line tool under it, and from the section label under it: the box keeps its height and
+shows a tool or two fewer. A label at the top of the list, a tool under a label and one-line rows
+have no gap. The rows move by eighths of a row, not by blank grid rows (the painter's
+`nudge`), and the detail card's lines keep their own rows, so the list's gaps never move them. A click
+lands on the row drawn under the pointer: one in a gap, or in the half row, hits nothing.
 
 **Tabs.** All is the tab at open. It lists `PINNED` (the built-ins of `[tools] root` and your entries
 with no `category`), `RECENT` (the last 4 distinct tools run, read from the launcher's existing
@@ -365,15 +371,54 @@ or a chip; `launcher/view/binds.rs` draws the Keybindings level in the same box 
 (the tab strip takes names, so the groups are its tabs) and maps a click to a tab or a binding;
 `view::tools_layout` sizes the box once per open. Its rounded parts are the painter's
 shapes (`list::ShapeKind`: `Card` for the detail card, `Tile` for a tool's tile, `Chip` for a
-capsule, a tab or the search field, `Band` for the selection over a tool's two lines, `Switch` for a
-known state), drawn in pixels under the cells. A tile is `pill_bg` inside a ring of `fg_dim` over
-whatever it lies on, as an off switch's track is: it stands out of the list, the band and the card
-alike (a luminance ratio of 1.5 at least), and its glyph keeps 3:1 on its fill in every hue. One
+capsule, `Ringed` for the search field and the tabs (a chip inside the tile's ring), `Key` for the
+`Super` and `X` capsules inside a ringed field (inset so the ring passes them unbroken), `Band` for
+the selection over a tool's two lines, `Switch` for a known state), drawn in pixels under the
+cells. A tile is `pill_bg` inside a ring of `fg_dim` over whatever it lies on: it stands out of the
+list, the band and the card alike (a luminance ratio of 1.5 at least), and its glyph keeps 3:1 on
+its fill in every hue. An off switch's track is `fg` at 62 % over what it lies on, with its knob
+in `popup_bg`: the track keeps 1.5 against the surface and the knob 3:1 against the track. One
 font, one size for the text: the card's title is bold, not larger. A tile's glyph alone is drawn
 larger, 1.75 times, from the same face and the same shaping (cosmic-text scales the size in its
 glyph cache's key; no second font or font system), and at the text's size when that would not fit
 inside its ring.
 `launcher/matching.rs`'s `holds_every_word` decides which chip a query picks.
+
+**The visual pass** (the panel's pixels only; its structure, keys and levels are as before):
+
+- *Nudges, in eighths of a row.* A row, a shape (`Shape::nudge`, top and bottom edges) and an
+  overlay row of a `Boxed` carry a vertical offset in eighths of a row (`list::EIGHTHS`, from
+  `alpheus-paint`'s `overlay`). The painter turns `n` eighths into `(n * row_height).div_euclid(8)`
+  physical px (`painter/shapes.rs`), and the hit test reads the eighth under the pointer from the same
+  rounding, so a click lands on the row drawn under it. The view never needs a pixel size. A fraction
+  of a row is a nudge, never a blank grid row. Every other surface has every nudge at 0 and no
+  overlay, which is today's drawing.
+- *One placement.* `launcher/view/panel/layout.rs` places the list (`list`, `covers`, `row_nudge`)
+  for both `render_sheet` and `hit_sheet`; `tools/panel.rs`'s `panel_page(pane_rows)` gives the page
+  (its capacity in eighths and the gap) to the view, the model's navigation and `fit`, so the letters
+  reach exactly the tools drawn.
+- *`Look`.* The `Sheet` carries a `Look`: `Classic` (the launcher's modes, which share
+  `render_sheet`: unchanged chips, 3-cell tiles, the stacked card) or `Panel` (the Tools sheet only).
+  Only `Panel` has the half row under the field, the gaps, the rings, the 4-cell tiles and the card
+  beside its tile. The Keybindings level and the levels below the home (choices, prompt) are
+  drawn `Classic` (the whole blank row, no gaps, plain chip tabs, the stacked card): a later pass.
+- *The half row and the gap.* Under the field the blank row stays in the grid and every row from the
+  tabs down to the footer's line is nudged up 4 eighths; the pane's capacity is `pane_rows * 8 + 4`
+  eighths. Two consecutive two-line tools, and a label right after a tool, are `ITEM_GAP = 3` eighths
+  apart. A click in a gap, or in the half row, is `Click::Inside` and hits nothing.
+- *The overlay.* The detail card's rows would inherit the list's gaps, so they are drawn in the
+  `Boxed`'s overlay, each at its own slot and nudge; their blank cells paint nothing.
+- *The margin column.* The selection band, the tile's left edge, the search field and the tabs share
+  one left edge, and the section labels (`PINNED` and `RECENT` too, which carry a `fg_dim` dot like
+  the categories' hue dots) start at the same column.
+- *Tiles and card.* A panel tile is 4 cells by 2 rows (about square); the name and description start
+  one cell further right. The card opens with its tile on the left and, on the tile's two rows, the
+  name in bold and `<Category> · built-in|yours` dim, cut at the card's width; the description, the
+  line and the actions follow after one blank row. Nothing is drawn under the card's bottom row.
+- *Rings and keys.* The search field and each tab are `ShapeKind::Ringed`: the tile's ring (`fg_dim`
+  over what lies under it) around their fill. The `Super` and `X` capsules at the field's right end
+  are `ShapeKind::Key`, two logical px more at the top and one at the bottom than a chip's inset, so the field's ring passes them
+  unbroken and their descenders stay inside.
 
 The kill list is a mode of the launcher (`Mode::Processes`), not a file of the Tools folder:
 
@@ -454,7 +499,15 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `panel_off_keeps_today_s_root` (`model/tools/tests.rs`) pin when a letter acts;
   `enter_without_a_picked_chip_opens_the_choices`, `a_query_picks_the_matching_chip_of_each_entry`,
   `a_click_on_a_chip_picks_it_and_runs_nothing` and `a_click_on_a_picked_chip_selects_its_row` pin
-  that a choice runs only once the user picks it; `every_description_starts_with_a_verb` the
+  that a choice runs only once the user picks it; `launcher/view/panel_tests.rs` pins the spacing (the
+  half row, the gap, the card's own rows, no ink under the footer's line, a letter reaching only the
+  tools drawn), `the_launcher_s_modes_keep_every_nudge_at_zero` that the other modes keep today's drawing,
+  `a_click_in_a_gap_hits_nothing` and `a_click_on_the_lower_half_of_a_tab_hits_it` the hit test,
+  `the_list_starts_where_the_field_starts` and `the_panel_s_content_is_as_far_from_the_frame_on_every_side`
+  (`view/frame_tests.rs`) the equal margins, `the_field_and_each_tab_have_a_ring`,
+  `the_field_s_ring_is_unbroken_past_its_capsules` and `the_field_s_key_capsules_hold_their_descenders`
+  the rings, and `the_card_s_title_sits_on_the_tile_s_rows`, `a_long_name_is_cut_beside_the_tile` and
+  `a_short_card_draws_nothing_under_its_bottom` the card and `every_drawn_tool_is_hit_where_it_is_painted` that a click lands on the row drawn; `every_description_starts_with_a_verb` the
   descriptions' style. The view's snapshots (`panel_home`, `panel_category`, `panel_search`) and
   `a_panel_drawn_in_a_narrower_box_keeps_its_shapes_inside` keep the drawing inside the box.
 - `launcher/tools/panel.rs` is in the pure files of
@@ -482,6 +535,12 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   picks it".
 
 ## What it costs
+
+The visual pass, 5 to 6 release runs of `tools_pss_open_and_closed` back to back against its base
+(1dfba3eb): cold PSS 9,661 / 9,705 KB (reruns 9,705 / 9,737 / 9,637) against 9,501 / 9,573 / 9,597,
+about +50…+100 KB, the code; the daemon's own anonymous memory after 20 cycles within noise
+(1,712 / 1,736 KB, reruns 1,740 / 1,748 / 1,680, against 1,628 / 1,684 / 1,680); 5 threads and the same
+shm pools on both. No thread, timer or dependency; allocations only on events.
 
 The command panel, 6 release runs back to back against `main` (c2f53bdd, the category list) built in
 its own target directory, the same cycle on both sides (four moves per open; the [memory

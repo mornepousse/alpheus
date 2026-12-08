@@ -24,8 +24,8 @@ pub struct Field<'a> {
     pub masked: bool,
 }
 
-/// A glyph on a 3 x 2 tile: the one it asks for, the one drawn when no loaded face has it, and
-/// its colour.
+/// A glyph on a tile (`Look::tile_columns` wide, 2 rows): the one it asks for, the one drawn when
+/// no loaded face has it, and its colour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tile {
     pub glyph: char,
@@ -119,8 +119,18 @@ pub struct Card<'a> {
     pub tail: Option<&'static str>,
 }
 
+/// How a sheet is laid out. `Classic` is the launcher's modes: whole rows from the field down to
+/// the footer. `Panel` is the Super+X panel's: half a row, not a whole one, between the search
+/// field and the tabs, and a small gap between its tools.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Look {
+    Classic,
+    Panel,
+}
+
 #[derive(Debug, Clone)]
 pub struct Sheet<'a> {
+    pub look: Look,
     pub field: Field<'a>,
     pub tabs: Vec<Cow<'a, str>>,
     pub open_tab: Option<usize>,

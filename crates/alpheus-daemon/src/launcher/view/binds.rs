@@ -14,7 +14,7 @@ use crate::launcher::model::Launcher;
 use crate::launcher::tools::binds::Binds;
 use crate::launcher::tools::nav::{RowId, ToolsState};
 use crate::launcher::tools::panel::{Label, PanelRow, window};
-use crate::list::{self, Boxed, Shape, ShapeKind, wrap};
+use crate::list::{self, Boxed, EIGHTHS, Shape, ShapeKind, wrap};
 use std::borrow::Cow;
 
 const HINTS: [Hint; 3] = [(&["Tab"], "Group"), (&[], "type to search"), (&["Esc"], "Back")];
@@ -85,21 +85,23 @@ pub(super) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
     let mut shapes = Vec::new();
     let mut grid: Vec<Grid> = (0..rows).map(|_| blank(b)).collect();
     if let Some(row) = grid.get_mut(1) {
-        tools_chip(l, b, row, &mut shapes, 1);
+        tools_chip(l, b, row, &mut shapes, (1, super::sheet::Look::Panel));
     }
     // One group or none: All is the only tab, so no strip.
     let tab_row = g.line - 1;
     if let Some(row) = grid.get_mut(tab_row).filter(|_| binds.groups.len() > 1) {
-        panel::tab_strip(&tab_names(binds), t.bind_tab(), b, row, &mut shapes, tab_row);
+        panel::tab_strip(&tab_names(binds), t.bind_tab(), b, row, &mut shapes, (tab_row, super::sheet::Look::Panel));
     }
     let list = list_rows(l, t, binds);
     let pane = list_lines(&g, binds);
-    let (lines, start) = window(&list, l.top, (!l.results.is_empty()).then_some(l.selected), pane);
+    // The window counts eighths of a row (the panel's); this level's rows are whole.
+    let row = EIGHTHS as usize;
+    let (lines, start) = window(&list, l.top, (!l.results.is_empty()).then_some(l.selected), pane * row, 0);
     let selected = (!l.results.is_empty() && !l.selection_lost()).then_some(l.selected);
     let cells = combo_cells(&list, binds, g.list);
     let mut chosen = None;
     for line in &lines {
-        let Some(offset) = line.at.checked_sub(start) else { continue };
+        let Some(offset) = line.at.checked_sub(start).map(|o| o / row) else { continue };
         // Only what shows whole, as at the panel's home: a label always has a binding under it.
         let height = if matches!(line.row, PanelRow::Tool(_)) { 2 } else { 3 };
         if offset + height > pane {
@@ -289,7 +291,11 @@ pub(super) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Click {
         return Click::Inside;
     }
     let list = list_rows(l, t, binds);
-    let (lines, start) = window(&list, l.top, (!l.results.is_empty()).then_some(l.selected), pane);
-    let line = start + row - g.pane_top;
-    lines.iter().find(|x| x.drawn(start, pane) && (x.at..x.at + 2).contains(&line)).map_or(Click::Inside, |x| Click::Result(x.tool))
+    let eighths = EIGHTHS as usize;
+    let (lines, start) = window(&list, l.top, (!l.results.is_empty()).then_some(l.selected), pane * eighths, 0);
+    let line = start / eighths + row - g.pane_top;
+    lines
+        .iter()
+        .find(|x| x.drawn(start, pane * eighths) && (x.at / eighths..x.at / eighths + 2).contains(&line))
+        .map_or(Click::Inside, |x| Click::Result(x.tool))
 }

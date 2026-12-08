@@ -41,7 +41,7 @@ fn blank(columns: u16, rows: usize) -> Boxed {
 }
 
 fn shape(row: usize, col: u16, width: u16, rows: u16, kind: ShapeKind) -> Shape {
-    Shape { row, col, width, rows, kind, glyph: None }
+    Shape { row, col, width, rows, kind, glyph: None, nudge: (0, 0) }
 }
 
 #[test]
@@ -284,16 +284,18 @@ fn a_shape_on_a_card_rounds_onto_the_card() {
 #[test]
 fn a_switch_draws_its_knob_on_the_side_of_its_state() {
     let (mut p, r) = (fonts(), distinct());
-    for (on, track) in [(true, r.hues.green), (false, mix(r.fg_dim, r.popup_bg, OFF_TRACK_ALPHA))] {
+    for (on, track) in [(true, r.hues.green), (false, mix(r.fg, r.popup_bg, OFF_TRACK_ALPHA))] {
         let mut b = blank(20, 3);
         b.shapes.push(shape(1, 8, 2, 1, ShapeKind::Switch(on)));
         let s = Painted::new(&mut p, &b, 1);
         let ((x0, x1), (y0, y1)) = s.cells(&p, 1, 8, 2, 1);
         let mid = (x0 + x1) / 2;
-        let knob = |xs: std::ops::Range<u32>| xs.clone().any(|x| (y0..y1).any(|y| s.at(x, y) == r.fg));
-        let (left, right) = (knob(x0..mid), knob(mid..x1));
+        // On, the knob is `fg`; off, the dark surface colour, so it reads on the light track.
+        let ink = if on { r.fg } else { r.popup_bg };
+        let cy = (y0 + y1) / 2;
+        let (left, right) = (s.at(x0 + 4, cy) == ink, s.at(x1 - 5, cy) == ink);
         assert_eq!((left, right), (!on, on), "on {on}: the knob on its side");
-        let (cy, far) = ((y0 + y1) / 2, if on { x0 + 3 } else { x1 - 4 });
+        let far = if on { x0 + 3 } else { x1 - 4 };
         assert_eq!(s.at(far, cy), track, "on {on}: the track on the other side");
         assert_eq!(s.at(mid, y0), r.popup_bg, "on {on}: the track is shorter than its row");
         assert!((y0..y1).all(|y| s.at(x0 - 1, y) == r.popup_bg && s.at(x1, y) == r.popup_bg), "on {on}: two cells wide");
@@ -346,7 +348,7 @@ fn the_off_track_and_a_tile_stand_out_of_the_surface_under_them() {
                         }
                     } else {
                         let cy = frame.top + rh + rh / 2;
-                        let (track, around, knob) = (at(x1 - 3 * scale as u32, cy), at(x0 - 2, cy), r.fg);
+                        let (track, around, knob) = (at(x1 - 3 * scale as u32, cy), at(x0 - 2, cy), at(x0 + 4 * scale as u32, cy));
                         let what = format!("{theme}, on {under:?}, scale {scale}: track {track:?} on {around:?}");
                         assert!(ratio(track, around) >= 1.5, "{what}: {:.2}", ratio(track, around));
                         assert!(ratio(knob, track) >= 3.0, "{what}: the knob {:.2}", ratio(knob, track));

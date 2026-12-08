@@ -149,7 +149,7 @@ pub fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
     let mut rows = vec![blank(b)];
     let end = b.pane_end();
     let mut g = blank(b);
-    tools_chip(l, b, &mut g, &mut shapes, rows.len());
+    tools_chip(l, b, &mut g, &mut shapes, (rows.len(), sheet::Look::Classic));
     rows.push(g);
     for r in 0..usize::from(b.list_rows) {
         let mut g = blank(b);
@@ -196,17 +196,17 @@ fn list_pane(b: &BoxLayout, end: u16) -> BoxLayout {
 /// A shape over cells given in the ring's coordinates, as every row is built: `list::boxed` drops
 /// the ring, the shape follows it.
 fn ring_shape(row: usize, col: u16, width: u16, rows: u16, kind: ShapeKind) -> Shape {
-    Shape { row: row.saturating_sub(1), col: col.saturating_sub(1), width, rows, kind, glyph: None }
+    Shape { row: row.saturating_sub(1), col: col.saturating_sub(1), width, rows, kind, glyph: None, nudge: (0, 0) }
 }
 
 /// A key capsule on row `y` from column `x`: `key` dim between two blank cells, on a chip of
 /// `tint`. The column after it; nothing drawn when it does not fit before `end`.
-fn capsule(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, x: u16, end: u16, key: &str, tint: Tint) -> u16 {
+fn capsule(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, x: u16, end: u16, key: &str, kind: ShapeKind) -> u16 {
     let w = text_width(key) + 2;
     if x + w > end {
         return x;
     }
-    shapes.push(ring_shape(y, x, w, 1, ShapeKind::Chip(tint)));
+    shapes.push(ring_shape(y, x, w, 1, kind));
     g.write(x + 1, x + w - 1, key, Style::MUTED);
     x + w
 }
@@ -240,7 +240,7 @@ fn key_hints(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, start: u16, end: u
             break;
         }
         for k in *keys {
-            x = capsule(g, shapes, y, x, end, k, Tint::Pill) + 1;
+            x = capsule(g, shapes, y, x, end, k, ShapeKind::Chip(Tint::Pill)) + 1;
         }
         x = g.write(x, end, label, Style::MUTED) + 3;
     }
@@ -249,14 +249,15 @@ fn key_hints(g: &mut Grid, shapes: &mut Vec<Shape>, y: usize, start: u16, end: u
 
 /// The Tools mode's search field on row `y`: a chip across the box, the magnifier, the breadcrumb
 /// below the root, the query and its cursor (the placeholder at the panel's root), and at its right
-/// the `Super` `X` capsules in a `--tools` open whose field is wide enough (`panel::field`).
-fn tools_chip(l: &Launcher, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, y: usize) {
+/// the `Super` `X` capsules in a `--tools` open whose field is wide enough (`panel::field`), drawn
+/// in `look`.
+fn tools_chip(l: &Launcher, b: &BoxLayout, g: &mut Grid, shapes: &mut Vec<Shape>, (y, look): (usize, sheet::Look)) {
     let panel = l.tools().is_some_and(ToolsState::at_panel);
     let keys: &[&str] = if l.origin == Origin::Tools { &["Super", "X"] } else { &[] };
     let crumb = if panel { None } else { Some(l.tools().map_or_else(String::new, |t| t.breadcrumb())) };
     let placeholder = if panel { TOOLS_PLACEHOLDER } else { "" };
     let field = sheet::Field { text: &l.query, placeholder, keys, crumb: crumb.as_deref(), masked: false };
-    panel::field(b, g, shapes, y, &field);
+    panel::field(b, g, shapes, y, &field, look);
 }
 
 /// What `l`'s box has at its edges (`list::Edge`): shapes, in every mode: the command panel's chips,
@@ -282,19 +283,20 @@ pub enum Click {
     Inside,
 }
 
-/// Cell (column, row) inside the box → what it hits; None: outside the box.
-pub fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16) -> Option<Click> {
+/// Cell (column, row) inside the box, and the eighth of the row (`0..8`) the pointer is on → what
+/// it hits; None: outside the box.
+pub fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Option<Click> {
     if column >= b.columns || row >= b.rows {
         return None;
     }
     if l.mode == Mode::Tools && panel::shown(l) {
-        return Some(panel::hit(l, b, column, row));
+        return Some(panel::hit(l, b, column, row, eighth));
     }
     if l.mode == Mode::Tools && binds::shown(l) {
         return Some(binds::hit(l, b, column, row));
     }
     if panel::launcher_drawn(l) {
-        return Some(panel::launcher_hit(l, b, column, row));
+        return Some(panel::launcher_hit(l, b, column, row, eighth));
     }
     // A level below the panel's root: the card right of its rows is no row.
     let listed = panel::level_card(l, b).map(|(_, end, _)| list_pane(b, end));
@@ -324,6 +326,12 @@ pub(crate) use rows::window_title;
 use rows::*;
 
 #[cfg(test)]
+mod frame_tests;
+#[cfg(test)]
 mod list_tests;
+#[cfg(test)]
+mod panel_tests;
+#[cfg(test)]
+mod renders;
 #[cfg(test)]
 mod tests;

@@ -6,7 +6,7 @@
 use super::binds::{self, Binds};
 use super::catalog::{BUILTINS, BuiltinAction, Catalog, Choices, EntryKind, Item};
 use super::config::ToolsConfig;
-use super::panel::{Panel, PanelRow, window};
+use super::panel::{self, Panel, PanelRow, window};
 use crate::launcher::matching::ToolHitRow;
 use crate::launcher::sources::PATH_JOIN;
 use crate::session::{self, Activation as Ask};
@@ -177,10 +177,10 @@ pub struct ToolsState {
     /// The cells (columns, rows) the Super+X box is sized to, once `open_panel` opened it: set
     /// once per open, kept at every level. While set, the root's letters run their tools.
     panel: Option<(u16, u16)>,
-    /// The lines of the panel's list pane as drawn: the rows it was sized to at open, then the
-    /// box's own (`set_pane_lines`, a size the compositor imposed). A letter reaches only the
-    /// tools drawn in them.
-    pane_lines: usize,
+    /// The eighths of a row of the panel's list pane as drawn: the rows it was sized to at open,
+    /// then the box's own (`set_pane_eighths`, a size the compositor imposed). A letter reaches
+    /// only the tools drawn in them.
+    pane_eighths: usize,
     /// The panel's tabs and rows, while it is opened: the root lists its open tab's tools.
     home: Option<Panel>,
     /// Its Recent section, read once at open.
@@ -212,7 +212,7 @@ impl ToolsState {
             flat: Vec::new(),
             flat_hits: Vec::new(),
             panel: None,
-            pane_lines: 0,
+            pane_eighths: 0,
             home: None,
             recent: Vec::new(),
             picked: Vec::new(),
@@ -272,7 +272,7 @@ impl ToolsState {
     pub fn open_panel(&mut self, columns: u16, rows: u16, recent: Vec<usize>) {
         // No room (a very short or narrow output): not opened, the root and the box stay today's.
         self.panel = (columns > 0 && rows > 0).then_some((columns, rows));
-        self.pane_lines = usize::from(rows);
+        self.pane_eighths = panel::panel_page(usize::from(rows)).0;
         self.home = self.panel.map(|_| Panel::build(&self.catalog, &recent, 0));
         self.recent = recent;
         self.rev += 1;
@@ -381,19 +381,19 @@ impl ToolsState {
         self.panel.is_some() && self.level == Level::Root
     }
 
-    /// The lines of the panel's list pane in the box drawn (the view, at each layout).
-    pub fn set_pane_lines(&mut self, lines: usize) {
-        self.pane_lines = lines;
+    /// The eighths of a row of the panel's list pane in the box drawn (the view, at each layout).
+    pub fn set_pane_eighths(&mut self, eighths: usize) {
+        self.pane_eighths = eighths;
     }
 
     /// The open tab's tools the pane draws whole, the list scrolled to tool `top` and tool
     /// `selected` selected: (index into `Panel::tools`, entry), in row order.
     fn drawn(&self, top: usize, selected: Option<usize>) -> Vec<(usize, usize)> {
         let Some(panel) = self.panel() else { return Vec::new() };
-        let (lines, start) = window(&panel.rows, top, selected, self.pane_lines);
+        let (lines, start) = window(&panel.rows, top, selected, self.pane_eighths, panel::panel_page(0).1);
         lines
             .iter()
-            .filter(|x| x.drawn(start, self.pane_lines))
+            .filter(|x| x.drawn(start, self.pane_eighths))
             .filter_map(|x| if let PanelRow::Tool(e) = x.row { Some((x.tool, e)) } else { None })
             .collect()
     }
