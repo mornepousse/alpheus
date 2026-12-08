@@ -5,8 +5,12 @@
 //!
 //! Never:
 //! - answer anything with the key unset (`unset_never_sends_whatever_happens`);
-//! - retry: the start rule fires once per UPower owner, a refused call clears the one-shot and is
-//!   not sent again (`a_refused_start_rule_is_not_retried`, `a_refused_full_charge_clears_the_flag_and_is_not_retried`);
+//! - retry more than once: the start rule fires once per UPower owner, a refused call clears the
+//!   one-shot; only a refused `true` (the limit left off) earns ONE more `true`, at a later reading
+//!   on battery, never the answer's own re-read; that try refused, nothing more until a call goes
+//!   through or a new owner (`a_refused_start_rule_is_retried_once_off_mains`,
+//!   `the_retry_is_spent_until_a_call_goes_through_or_a_new_owner`, `a_refused_false_is_never_retried`,
+//!   `a_refused_full_charge_clears_the_flag_and_is_not_retried`);
 //! - queue an ask: while a call is in flight a second ask is dropped (`an_ask_in_flight_is_dropped`);
 //! - count the display device's state as an unplug: only the line power's `Online`
 //!   (`pending_on_mains_is_not_an_unplug`);
@@ -31,11 +35,28 @@ pub struct Keeper {
     settled: bool,
     /// The value of the call in flight.
     in_flight: Option<bool>,
+    /// The one retry of a refused `true`.
+    retry: Retry,
+}
+
+/// A refused `true` leaves the limit off, the one harm the rules must not leave for good (polkit
+/// may refuse at resume, before the session is active again): one more `true` at a later reading
+/// on battery. See docs/decisions.md ("The charge limit goes through UPower, ...").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Retry {
+    /// Nothing refused, or the last call went through.
+    Idle,
+    /// Just refused: the next reading is the answer's own re-read (`Charging::turn`), skipped.
+    Refused,
+    /// The next reading on battery with the limit still off sends `true` once.
+    Armed,
+    /// Tried and refused again: nothing until a call goes through or a new owner.
+    Spent,
 }
 
 impl Keeper {
     pub fn new(key: Option<bool>) -> Keeper {
-        Keeper { key, one_shot: false, owner: None, settled: false, in_flight: None }
+        Keeper { key, one_shot: false, owner: None, settled: false, in_flight: None, retry: Retry::Idle }
     }
 
     /// UPower's owner as last read (None: gone). True when it changed: the call in flight is dropped,
@@ -48,6 +69,7 @@ impl Keeper {
         self.settled = false;
         self.one_shot = false;
         self.in_flight = None;
+        self.retry = Retry::Idle;
         true
     }
 
@@ -59,6 +81,15 @@ impl Keeper {
             return None;
         }
         let all_on = l.batteries.iter().all(|b| b.1);
+        match self.retry {
+            Retry::Refused => self.retry = Retry::Armed,
+            Retry::Armed if all_on => self.retry = Retry::Idle,
+            Retry::Armed if on_mains == Some(false) => {
+                self.retry = Retry::Spent;
+                return self.send(true);
+            }
+            _ => {}
+        }
         if self.one_shot && all_on {
             // Someone else turned the limit back on: nothing to restore.
             self.one_shot = false;
@@ -96,9 +127,16 @@ impl Keeper {
 
     /// The answer to the call in flight (`ok`: every battery answered without error).
     pub fn answered(&mut self, ok: bool) {
-        if self.in_flight.take() == Some(false) && !ok {
+        let sent = self.in_flight.take();
+        if sent == Some(false) && !ok {
             self.one_shot = false;
         }
+        self.retry = match (ok, sent, self.retry) {
+            (true, ..) => Retry::Idle,
+            // The retry itself refused stays spent; a refused `false` leaves no limit off.
+            (false, Some(true), r) if r != Retry::Spent => Retry::Refused,
+            (false, _, r) => r,
+        };
     }
 
     pub fn one_shot(&self) -> bool {

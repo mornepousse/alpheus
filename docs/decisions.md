@@ -2640,8 +2640,12 @@ reads pending-charge while a capped battery is still plugged in) turns the limit
 flag. A second press (`Keep the limit`) undoes it. The flag survives a suspend (the first reading after
 resume sees the unplug) and not a restart, and the start rule puts the limit back then: a limit left off
 forever is the failure to avoid. No timer: an off-mains reading and the start are the only moments the
-limit comes back. A refused call is never retried: the start rule fires once per UPower owner, a refused
-`false` clears the flag, and the log is the fixed word `battery: charge limit refused`. With several
+limit comes back. A refused call never loops: the start rule fires once per UPower owner, a refused
+`false` clears the flag, and the log is the fixed word `battery: charge limit refused`. A refused `true`
+(start rule, unplug rule or `Keep the limit`) would leave the limit off, so it earns one more `true`, at
+the next reading on battery after the answer's own re-read: polkit refuses at resume while the session
+is not yet active, and a percent later it answers. That try refused too, nothing more until a call goes
+through or UPower has a new owner (owner's choice, 2026-12-08, at the branch's final review). With several
 limitable batteries every one gets the call, and the row says `Limited` only when all are. The real
 battery's and the line power's signals stay dropped (`upower_device_ignored`, a guard against a signal
 storm): their properties are as fresh as the last re-read, which comes with each percent of the display

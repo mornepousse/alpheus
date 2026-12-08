@@ -252,6 +252,43 @@ fn an_unplug_while_asleep_restores_on_resume() {
     assert_eq!(sent(&act).iter().map(|s| s.2).collect::<Vec<_>>(), [false, true]);
 }
 
+/// The button, then an unplug while asleep whose restore at resume is refused (its answer comes as
+/// a poke), then `after`.
+fn refused_at_resume(after: &[Step]) -> (FakeChargeAct, Vec<String>) {
+    let mut bus = FakeBus::workstation();
+    limit_is_on(&mut bus);
+    let act = FakeChargeAct::with_answers(&[true, false, false]);
+    let mut steps: Vec<Step> = vec![
+        (Signal::poke(), |b| {
+            ask_full(b);
+            limit_is_off(b);
+        }),
+        (Signal::poke(), nothing),
+        (signal("/org/freedesktop/login1", LOGIN1_MANAGER, "PrepareForSleep", Some("false")), unplugged),
+        (Signal::poke(), nothing),
+    ];
+    steps.extend(after.iter().cloned());
+    run_charging(&mut bus, Some(true), &act, &steps);
+    (act, logged())
+}
+
+#[test]
+fn a_restore_refused_at_resume_is_not_retried_in_the_turn_of_its_answer() {
+    let (act, logged) = refused_at_resume(&[]);
+    assert_eq!(sent(&act).iter().map(|s| s.2).collect::<Vec<_>>(), [false, true], "unplugged, yet polkit just said no");
+    assert_eq!(logged, ["battery: charge limit refused"]);
+}
+
+#[test]
+fn a_restore_refused_at_resume_is_tried_once_more_at_the_next_reading() {
+    // A percent later: the one more try, refused too; then nothing, however many readings.
+    let after: &[Step] =
+        &[(display_changed(), nothing), (Signal::poke(), nothing), (display_changed(), nothing), (display_changed(), nothing)];
+    let (act, logged) = refused_at_resume(after);
+    assert_eq!(sent(&act).iter().map(|s| s.2).collect::<Vec<_>>(), [false, true, true]);
+    assert_eq!(logged, ["battery: charge limit refused", "battery: charge limit refused"]);
+}
+
 #[test]
 fn a_new_upower_owner_reasserts() {
     let mut bus = FakeBus::workstation();

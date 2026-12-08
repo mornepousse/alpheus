@@ -321,7 +321,8 @@ ignored (`quick: toggle debounced`), because Hyprland fires a press bind again.
 
 The Battery row's key is not under `[quick]`: it is `[battery] charge_limit` (unset, `true` or `false`;
 see [configuration.md](../configuration.md)). The panel needs `quick` only for the row and the button; the
-start and unplug rules run without it.
+start and unplug rules run without it. A call polkit refuses is logged (`battery: charge limit refused`);
+when it was putting the limit back, it is tried once more at the next reading on battery, never more.
 
 A toggle's `state` is `""` (unknown: the row shows `·`), `"file:<path>"` (on while the file exists;
 the path starts with `/`, `~/` or `$XDG_RUNTIME_DIR/`) or `"process:<name>"` (on while a process
