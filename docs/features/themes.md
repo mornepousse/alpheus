@@ -297,7 +297,7 @@ The colours are shared by the daemon and the control center, so they live in
 `crates/alpheus-common/src/theme/`:
 
 - `mod.rs`: the 16 roles and the 7 hues, read from a colour file holding either the 16 roles or the
-  7 keys of earlier versions, which warn and are refused from 0.4.5 (the rest derived per mode). It is independent of any display: the
+  7 keys of earlier versions, which warn and are refused from 0.4.6 (the rest derived per mode). It is independent of any display: the
   control center converts them to ratatui colours, the daemon to pixels.
 - `presets.rs`: the compiled-in themes, each a dark half and (but for Nord, Dracula and Phosphor) a
   light half, taken from the official palettes, with the last six designed for alpheus rather than

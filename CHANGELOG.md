@@ -6,7 +6,7 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
-## [Unreleased]
+## [0.4.5] - 2026-12-08
 
 ### Added
 
@@ -31,6 +31,15 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   get the same ring. An off switch's track is lighter (`fg` at 62 % over the surface) with a
   dark knob, so the state shows on every surface.
   [Details](docs/features/tools-menu.md#how-it-is-built).
+- **The four retired keys are refused from 0.4.6, not 0.4.5** (8): the 7-key `colors.toml`,
+  `style = "translucent"`, `[tray] tooltips` and `[resources] graph` still work in 0.4.5 with their
+  warning, one release longer than announced in 0.4.4. Move them now: see the 0.4.4 notes below.
+
+### Security
+
+- **serde_json 1.0.157** (8). The lock file moves from 1.0.154 past three advisories (RUSTSEC-2026-0649,
+  -0650 and -0659: unchecked `RawValue`, a stack overflow on deep input, a non-UTF-8 error message).
+  alpheus parses JSON from its own config and from local tools only; no code changes.
 
 ## [0.4.4] - 2026-12-07
 

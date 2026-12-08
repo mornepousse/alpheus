@@ -43,7 +43,7 @@
           postInstall = pkgs.lib.optionalString thirdParty ''
             install -Dm644 NOTICE $out/share/doc/alpheus/NOTICE
           '' + postInstall;
-          version = "0.4.4";
+          version = "0.4.5";
           src = ./.;
           cargoLock.lockFile = ./Cargo.lock;
           # Workspace: one package per binary. Session tools are called by NAME

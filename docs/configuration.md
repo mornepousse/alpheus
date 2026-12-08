@@ -76,7 +76,7 @@ Sections: [top level](#top-level), [`[font]`](#font), [`[clock]`](#clock), [`[wo
 |---|---|---|---|---|
 | `modules` | list of module names | every module below but `keyboard`, in this order | no duplicate; an unknown name is an error | The bar's modules, left to right, and which daemon features run at all. |
 | `height` | integer (logical px) | `22` | 12 to 64 | The bar's height. |
-| `tooltips` | bool | `true` | | A one-line tooltip after ½ s of hovering, on the modules and the tray items. `false` (here, or as `[tray] tooltips`, its retired spelling: one log line per start, refused from 0.4.5): no tooltip and no hover timer at all. |
+| `tooltips` | bool | `true` | | A one-line tooltip after ½ s of hovering, on the modules and the tray items. `false` (here, or as `[tray] tooltips`, its retired spelling: one log line per start, refused from 0.4.6): no tooltip and no hover timer at all. |
 
 The module names, in order: `launcher`, `workspaces`, `window`, `keyboard`, `media`, `privacy`,
 `shield`, `failed`, `volume`, `network`, `bluetooth`, `battery`, `resources`, `tray`,
@@ -177,7 +177,7 @@ middle = ["foot", "-e", "calcurse"]
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
 | `interval` | integer (seconds) | `2` | 1 to 60 | Seconds between two readings of `/proc` (the popup's graph spans 60 × `interval`). |
-| `graph` | integer | none | 0 to 65535 | Retired and ignored: still accepted in 0.4.4 with one log line per start; from 0.4.5 the key is unknown and the whole `bar.toml` falls back to the defaults. Remove it. |
+| `graph` | integer | none | 0 to 65535 | Retired and ignored: still accepted in 0.4.5 with one log line per start; from 0.4.6 the key is unknown and the whole `bar.toml` falls back to the defaults. Remove it. |
 | `sensor` | string | `""` | | An hwmon name or a thermal zone type for the temperature; `""`: automatic. |
 | `show` | list | `["cpu", "memory", "temperature"]` | not empty, no repeat; items `cpu`, `memory`, `temperature`, `net`, `disk`, `gpu` | The figures shown, in this order. `net` is the IPv4 default route's interface, or `net_interface` (receive and send rates), `disk` is each `disk_mounts` path's filesystem, else `$HOME`'s (percent used, rounded up like `df`; the bar shows the fullest, the popup one block per path; `statvfs` on the event loop every `disk_interval` seconds; a listed path on a network filesystem is never read and shows `—`), `gpu` is the GPU's usage (amdgpu's busy share, with its VRAM in the popup; Intel's estimate from idle residency, `active` in the popup) or its hwmon temperature, per `gpu_metric`. Nothing is read for an item left out. |
 | `gpu_sensor` | string | `""` | | A GPU hwmon name (`amdgpu`, `nouveau`, `i915`, `xe`, `nvidia`); `""`: automatic. Also selects the card read for usage by its driver (`amdgpu`, `i915`, `xe`); `""`: among the cards driving the panel (`device/boot_vga` is 1), the first `amdgpu`, then `i915`, then `xe` (a DisplayLink `evdi` card or NVIDIA's proprietary driver is never picked); a hybrid laptop's discrete GPU is read only when named here. Reading a GPU's usage or hwmon marks it busy and can keep it from falling asleep: its usage files are never read unless it is awake (`runtime_status` active), and at most once per its autosuspend delay and a second, about every 11 s on Intel and 6 s on amdgpu (the last figures repeat in between; in `both` the temperature is that same card's own hwmon, read likewise, and in `temp` a secondary card named here is read likewise, even one plugged in after start; docs/decisions.md, "A GPU's usage is read without keeping it awake"). NVIDIA's proprietary driver offers neither: `gpu` shows `—` in the popup and nothing on the bar. |
@@ -202,7 +202,7 @@ See [the resources popup](features/resources.md).
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
 | `passive` | `"dim"`, `"show"` or `"hide"` | `"dim"` | | How an item that says it is idle is drawn. |
-| `tooltips` | bool | `true` | | The old spelling of the top-level `tooltips`, retired: `false` here still turns every tooltip off in 0.4.4, with one log line per start; from 0.4.5 the key is unknown and the whole file falls back to the defaults. |
+| `tooltips` | bool | `true` | | The old spelling of the top-level `tooltips`, retired: `false` here still turns every tooltip off in 0.4.5, with one log line per start; from 0.4.6 the key is unknown and the whole file falls back to the defaults. |
 
 `[tray.icons]` (glyph overrides): a table of `name = "glyph"`. A key is matched, lower-cased, as a
 substring of the item's id, icon name, title or process name; at most 128 entries, no blank key,
@@ -809,7 +809,7 @@ link is not seen until the bar restarts (the bar logs it once at start).
 | `theme` | string | `"catppuccin"` (`"wallpaper"` when no `theme` key and `colors.toml` exists) | a preset below, or `"wallpaper"` | The colours. |
 | `mode` | `"auto"`, `"dark"` or `"light"` | `"auto"` | | `auto` follows the desktop (the portal's `org.freedesktop.appearance` `color-scheme`, read by the bar, which passes it on to the control center); the others fix it. |
 | `module_colors` | `"none"`, `"icons"`, `"full"` or `"pills"` | `"icons"` | | How much of each module takes its hue (see [`module_colors`](#module_colors)). |
-| `style` | `"flat"`, `"underline"`, `"powerline"`, `"powerline-round"`, `"floating"`, `"ghost"`, `"gradient"`, `"stripe"`, `"halo"`, `"fade"`, `"raised"`, `"capsules"`, `"rails"`, `"wells"`, `"chips"`, `"dots"`, `"brackets"`, `"dividers"`, `"islands"`, `"float-islands"`, `"wings"`, `"tab"` or `"notch"` | `"flat"` | an unknown value warns once and gives `flat`; the old `"translucent"` reads as `"ghost"` with one warning per start (retired: refused from 0.4.5, when the style falls back to `flat` with a warning) | The bar's look, one of 23 (see [`style`](#style)). |
+| `style` | `"flat"`, `"underline"`, `"powerline"`, `"powerline-round"`, `"floating"`, `"ghost"`, `"gradient"`, `"stripe"`, `"halo"`, `"fade"`, `"raised"`, `"capsules"`, `"rails"`, `"wells"`, `"chips"`, `"dots"`, `"brackets"`, `"dividers"`, `"islands"`, `"float-islands"`, `"wings"`, `"tab"` or `"notch"` | `"flat"` | an unknown value warns once and gives `flat`; the old `"translucent"` reads as `"ghost"` with one warning per start (retired: refused from 0.4.6, when the style falls back to `flat` with a warning) | The bar's look, one of 23 (see [`style`](#style)). |
 | `opacity` | float | `0.8` | 0.3 to 1.0, clamped with one log line | `ghost` only (the veil is half of it: 0.4 by default, 0.5 at most; the outline stays opaque); a value out of range still logs its warning under any other style. Set in the file only. |
 | `[colors]` | table of role or hue = `"#rrggbb"` | empty | a role or hue name; a bad name or colour is ignored with a warning | Overrides one role or hue, whatever the theme and mode. |
 
@@ -907,15 +907,15 @@ The 23 values, by family; the look of each, its sizes and its clicks are in
 | `wings` | two bands attached to the top corners of the screen |
 | `tab` | one band hanging from the top edge, inset 48 px from the sides (0 under 296 px) |
 | `notch` | the clock in a tab hanging from the top edge, centred; two floating bands on each side |
-| `translucent` | the old name of `ghost`, retired: it warns once per start and is refused from 0.4.5; never written by the Theme tab |
+| `translucent` | the old name of `ghost`, retired: it warns once per start and is refused from 0.4.6; never written by the Theme tab |
 
 ### Wallpaper colours (matugen)
 
 `theme = "wallpaper"` reads `colors.toml` (dark) and `colors-light.toml` (light). If only the dark
 file exists, light mode uses it too. A file gives the 16 roles above. The 7 keys of earlier
-versions (`bg fg accent muted surface error ok`) are retired: they still work in 0.4.4, and the other
+versions (`bg fg accent muted surface error ok`) are retired: they still work in 0.4.5, and the other
 roles are derived from them, with one warning per start (a log line in the daemon, the status line
-in the control center); from 0.4.5 a file in that form is refused like any invalid colour file and
+in the control center); from 0.4.6 a file in that form is refused like any invalid colour file and
 the theme falls back to the default, with that warning.
 
 A colour file may carry the seven hues as optional keys (`red = "#f38ba8"`, and so on); a hue that
