@@ -371,10 +371,13 @@ or a chip; `launcher/view/binds.rs` draws the Keybindings level in the same box 
 (the tab strip takes names, so the groups are its tabs) and maps a click to a tab or a binding;
 `view::tools_layout` sizes the box once per open. Its rounded parts are the painter's
 shapes (`list::ShapeKind`: `Card` for the detail card, `Tile` for a tool's tile, `Chip` for a
-capsule, a tab or the search field, `Band` for the selection over a tool's two lines, `Switch` for a
-known state), drawn in pixels under the cells. A tile is `pill_bg` inside a ring of `fg_dim` over
-whatever it lies on, as an off switch's track is: it stands out of the list, the band and the card
-alike (a luminance ratio of 1.5 at least), and its glyph keeps 3:1 on its fill in every hue. One
+capsule, `Ringed` for the search field and the tabs (a chip inside the tile's ring), `Key` for the
+`Super` and `X` capsules inside a ringed field (inset so the ring passes them unbroken), `Band` for
+the selection over a tool's two lines, `Switch` for a known state), drawn in pixels under the
+cells. A tile is `pill_bg` inside a ring of `fg_dim` over whatever it lies on: it stands out of the
+list, the band and the card alike (a luminance ratio of 1.5 at least), and its glyph keeps 3:1 on
+its fill in every hue. An off switch's track is `fg` at 62 % over what it lies on, with its knob
+in `popup_bg`: the track keeps 1.5 against the surface and the knob 3:1 against the track. One
 font, one size for the text: the card's title is bold, not larger. A tile's glyph alone is drawn
 larger, 1.75 times, from the same face and the same shaping (cosmic-text scales the size in its
 glyph cache's key; no second font or font system), and at the text's size when that would not fit
