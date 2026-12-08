@@ -106,6 +106,11 @@ fn the_detail_lines_are_the_header_then_what_is_known() {
     // No health, no limit thresholds, no key: the header alone.
     let bare = laptop(Some(ChargeLimit { health: None, start: None, end: None, ..limit(true, None, false) }));
     assert_eq!(d.lines(&detail_live(&bare, None, &p, &c)), [Line::BatteryHeader, Line::Separator]);
+    // A start threshold without an end is no limit to show: "75 %" would read as a cap at 75.
+    let start_only = laptop(Some(ChargeLimit { health: None, start: Some(75), end: None, ..limit(true, None, false) }));
+    let l = detail_live(&start_only, None, &p, &c);
+    assert_eq!(d.lines(&l), [Line::BatteryHeader, Line::Separator]);
+    assert_eq!(drawn(&d, &l, Line::BatteryLimit), "");
 }
 
 /// A line as drawn: its label on the left and its value on the right, the blanks between collapsed

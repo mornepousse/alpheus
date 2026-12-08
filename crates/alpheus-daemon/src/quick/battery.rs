@@ -88,7 +88,8 @@ impl BatteryDetail {
         if l.is_some_and(|l| l.health.is_some()) {
             v.push(Line::BatteryHealth);
         }
-        if l.is_some_and(|l| l.start.is_some() || l.end.is_some()) {
+        // The end threshold is the limit; a start alone would read as a cap.
+        if l.is_some_and(|l| l.end.is_some()) {
             v.push(Line::BatteryLimit);
         }
         if button(live).is_some() {
@@ -137,8 +138,8 @@ impl BatteryDetail {
             Line::BatteryLimit => {
                 let right = match (l.start, l.end) {
                     (Some(start), Some(end)) => format!("{start} – {end} %"),
-                    (None, Some(end)) | (Some(end), None) => format!("{end} %"),
-                    (None, None) => return,
+                    (None, Some(end)) => format!("{end} %"),
+                    (_, None) => return,
                 };
                 text_row(g, None, "Limit", &right, Style::NORMAL, false);
             }
