@@ -61,7 +61,7 @@ mod tests {
     }
 
     #[test]
-    fn the_comparison_is_the_latest_deliverys_alone() {
+    fn the_comparison_is_the_latest_delivery_s_alone() {
         let doc = "### Latest delivery\n+1 KB vs. the delivery before this one\n### Other\n+2 KB vs. the delivery before this one\n";
         assert_eq!(faults(doc), [(4, "a figure against the base or the delivery before it, outside \"Latest delivery\"")]);
     }
