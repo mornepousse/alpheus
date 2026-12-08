@@ -1309,7 +1309,7 @@ fn binds_group_tab_snapshot() {
     l.key(Key::Tab);
     l.key(Key::Tab);
     let rows = draw_in(&l, &b);
-    let active: Vec<&Shape> = rows.shapes.iter().filter(|s| s.kind == ShapeKind::Chip(Tint::AccentContainer)).collect();
+    let active: Vec<&Shape> = rows.shapes.iter().filter(|s| s.kind == ShapeKind::Ringed(Tint::AccentContainer)).collect();
     assert_eq!(active.len(), 1, "one active tab: {}", snapshot_with_shapes(&rows));
     let list = list_text(&rows);
     assert!(!list.iter().any(|t| t.contains("WINDOWS")), "no label on a group's tab: {list:#?}");
