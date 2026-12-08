@@ -233,7 +233,7 @@ chips map through the same layout `render_sheet` drew (one shared function, e.g.
 
 ---
 
-- [ ] Lot 3: the look (Tasks 7–9)
+- [x] Lot 3: the look (Tasks 7–9)
 
 ### Task 7: the list starts at the common margin; every label has a dot
 
@@ -281,18 +281,18 @@ at top and bottom, used for the field's `Super` `X` capsules under `Look::Panel`
 ring passes them unbroken. The off track: `mix(roles.fg, under, OFF_TRACK_ALPHA)` with
 `OFF_TRACK_ALPHA = 62` (tuned on renders, not below what passes the tests).
 
-- [ ] Tests first: update `a_switch_draws_its_knob_on_the_side_of_its_state` to the `Fg` track;
+- [x] Tests first: update `a_switch_draws_its_knob_on_the_side_of_its_state` to the `Fg` track;
   `the_off_track_and_a_tile_stand_out_of_the_surface_under_them` keeps ≥ 1.5 on the list, the band
   and the card, Ink and default, **and its knob ≥ 3.0 against the track**;
   (ring part done in `0d88a789` and `3648908a`) `the_field_and_each_tab_have_a_ring` (painted, Ink and default: ring pixel vs surface ≥ 1.5);
   `the_field_s_ring_is_unbroken_past_its_capsules` (the ring's top and bottom pixel rows are ring
   colour at every column under the capsules); the launcher's field and tabs still `Chip`.
-- [ ] If no track tone gives both track ≥ 1.5 and knob ≥ 3.0 in both themes, **stop: BLOCKED**,
+- [x] If no track tone gives both track ≥ 1.5 and knob ≥ 3.0 in both themes, **stop: BLOCKED**,
   report the measured ratios; the knob bound is not loosened without the owner.
-- [ ] Mutate (ring alpha 0, `Key` inset 0), red; commit
+- [x] Mutate (ring alpha 0, `Key` inset 0), red; commit
   `fix(painter): the off switch shows, the panel's field and tabs get the tiles' ring`.
 
-- [ ] Lot 3 reviewed, lot ticked and committed. (Reviewed and fixed except the off switch, open below.)
+- [x] Lot 3 reviewed, lot ticked and committed.
 
   Progress note (Lot 3, 2026-12-07): Tasks 7, 8 and the ring half of Task 9 done, reviewed,
   fixes in (frame tests moved to `launcher/view/frame_tests.rs` for the size ceiling; the `Key`
@@ -310,6 +310,18 @@ ring passes them unbroken. The off track: `mix(roles.fg, under, OFF_TRACK_ALPHA)
   "as now"; (B) keep today's track. Also for the owner: the Keybindings level's tabs stay plain
   chips (one line in `binds.rs` to ring them); the margin guardrail no longer sees text placed
   one column into the margin (only PINNED's column is pinned elsewhere).
+
+  Resolution (2026-12-08, owner's picks): **option A** for the off switch (`4e643c8f`): the off
+  track is `mix(fg, under, 62)`, the off knob `popup_bg` (better than `pill_bg`: default list 5.20
+  vs 3.99). Same at scale 1 and 2, track vs surface / knob vs track: Ink list 6.20 / 6.20, band
+  4.55 / 7.35, card 5.35 / 6.84; default list 5.20 / 5.20, band 2.80 / 6.89, card 3.51 / 6.31.
+  Only the panel's tools sheet produces `ShapeKind::Switch`, so no other surface changes (a
+  `PanelSwitch` split, `0e6ce598`, guarded nothing and was reverted in `989dea6f`). The
+  Keybindings level's tabs (`3de789f9`) and field (`234ad10f`) are ringed too; test renamed in
+  `22c5855b`, docs in `7f1e51e8`. Reviewed: no critical issue; both review points fixed. Left for
+  a later pass: the other levels below the root keep a plain chip field and the classic card,
+  so Keybindings now differs from its siblings. No render shows the switch or Keybindings level
+  (renders of this round: `/tmp/tmp.scEa6RmsbA/`).
 
 ---
 
