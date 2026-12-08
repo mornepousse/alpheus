@@ -35,6 +35,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   `style = "translucent"`, `[tray] tooltips` and `[resources] graph` still work in 0.4.5 with their
   warning, one release longer than announced in 0.4.4. Move them now: see the 0.4.4 notes below.
 
+### Security
+
+- **serde_json 1.0.157** (8). The lock file moves from 1.0.154 past three advisories (RUSTSEC-2026-0649,
+  -0650 and -0659: unchecked `RawValue`, a stack overflow on deep input, a non-UTF-8 error message).
+  alpheus parses JSON from its own config and from local tools only; no code changes.
+
 ## [0.4.4] - 2026-12-07
 
 ### Deprecated
