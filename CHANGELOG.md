@@ -31,6 +31,9 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   get the same ring. An off switch's track is lighter (`fg` at 62 % over the surface) with a
   dark knob, so the state shows on every surface.
   [Details](docs/features/tools-menu.md#how-it-is-built).
+- **The four retired keys are refused from 0.4.6, not 0.4.5** (8): the 7-key `colors.toml`,
+  `style = "translucent"`, `[tray] tooltips` and `[resources] graph` still work in 0.4.5 with their
+  warning, one release longer than announced in 0.4.4. Move them now: see the 0.4.4 notes below.
 
 ## [0.4.4] - 2026-12-07
 
