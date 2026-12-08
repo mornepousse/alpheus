@@ -1,0 +1,77 @@
+# Feature leads (brainstorm of 2026-12-06)
+
+Ideas gathered while looking for a "modern and useful" feature, inspired by macOS's everyday comfort
+and by recent Wayland shells (DankMaterialShell, Noctalia, Caelestia). None is decided. The owner's
+interest is marked after each lead: **wanted** (ticked by the owner), **kept** (worth keeping, not
+ticked), **dropped** (with the reason).
+
+## Voice
+
+- **Read aloud, native** (macOS Spoken Content). The owner uses his own tool, `lismoi`, every day:
+  a key reads the selected text aloud (Google Translate voice, speed ×2). Not perfect yet; what is
+  wrong with it is still to be asked. A local voice (Piper) would remove the network and the
+  third-party service. **wanted**, first lead to dig.
+  - Fails in some apps (Craft Anything, webview or Slint apps, Herdr which copies by itself):
+    lismoi reads PRIMARY first, then the clipboard (`lismoi/selection.py`); a stale PRIMARY may win
+    over a fresh clipboard (hypothesis). alpheus could read an area by OCR instead (`--capture ocr`),
+    which works in any app, and show a reading pill (pause, speed, next sentence, stop), the voice
+    staying an external configurable tool like tesseract.
+  - Local voices: lismoi's bench found none of the 7 French Piper voices intelligible on technical
+    text. Candidates to rerun the bench with (late 2026): Kyutai's Pocket TTS (100M, CPU, French)
+    and Phonon 40M French (non-commercial licence). The hard part is French text full of English
+    and technical terms, which a pronunciation lexicon helps whatever the engine.
+- **Dictation** (macOS Dictation). A key, speak, the text is typed at the cursor; local model, run
+  on demand only. **wanted**.
+- **Live captions.** Continuous speech-to-text over what plays: a model of 40–500 MB and a busy CPU
+  while on; barely real-time on the X230t. **dropped**: heavy in use.
+
+## Launcher
+
+- **Files in the launcher** (Spotlight). Recent files and folders, not only apps. **wanted**.
+- **Quick Look** (space on a result previews the image, PDF, video or text without opening an
+  app). Only makes sense together with files in the launcher, or on a capture or a clipboard
+  image. **kept**, tied to the lead above.
+- **Actions on a result** (Spotlight in Tahoe): copy the path, open the folder, send it. **kept**.
+- **Query history** (up arrow brings back past searches and commands). **kept**.
+
+## The desktop adapts by itself
+
+- **Optimised charging**: charge cap at 80 % on mains, battery health shown, smarter alerts.
+  **wanted**.
+- **Smart audio**: a headset connects, the sound moves to it and the music resumes; it leaves, the
+  player pauses. **wanted**.
+- **Hot corners**: push the pointer into a corner to lock, open notifications, turn the screen off.
+  **kept**.
+- **Auto-hiding bar**: the most frequent request on waybar's forums; depends on the compositor.
+  **kept**.
+- **Focus modes** (Work / Game / Night profiles, switched by hand or automatically). The owner
+  already had `mode-gaming.sh` and no longer uses it since Mango: no gain. **dropped**.
+
+## Seeing without opening
+
+- **Workspace thumbnails**: hovering a workspace number shows its windows. **kept**.
+- **Text of an image, clickable** (Live Text): the area OCR exists (`--capture ocr`); macOS adds no
+  area to draw, selection on the image, clickable links, numbers and dates. **kept**, small.
+
+## Phone continuity (over KDE Connect)
+
+- Phone notifications in alpheus's bubbles, with a quick reply. **kept**.
+- Shared clipboard between phone and PC. **kept**.
+- Send to the phone (AirDrop-like): a file, a capture or a link in one gesture. **kept**.
+- Phone and headset battery in the bar or the quick settings. **kept**.
+
+## Acting faster
+
+- **Text replacement**: snippets typed anywhere expand. **kept**.
+
+## Dropped
+
+- **Live activities in the bar** (a temporary chip for a running task: build, download, recording,
+  with a notification at the end). Explained twice; the owner does not see a use for it.
+
+## Traces in the owner's configuration
+
+Scripts that patch around a gap, read in `nixos-config/home/scripts/`: `audio-switcher.sh`,
+`dns-switch.sh`, `screen-off.sh`, `session-health.sh`, `layout-toggle.sh`, `monitor-toggle`,
+`reset-internal-monitor`. Most are taken over or planned by the native Super+X menu; none hides an
+everyday annoyance.
