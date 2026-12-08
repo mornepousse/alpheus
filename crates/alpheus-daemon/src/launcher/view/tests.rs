@@ -464,7 +464,7 @@ pub(super) fn tiles(b: &Boxed) -> Vec<&Shape> {
 }
 
 pub(super) fn switches(b: &Boxed) -> Vec<&Shape> {
-    b.shapes.iter().filter(|s| matches!(s.kind, ShapeKind::Switch(_))).collect()
+    b.shapes.iter().filter(|s| matches!(s.kind, ShapeKind::Switch(_) | ShapeKind::PanelSwitch(_))).collect()
 }
 
 /// The detail card's shape.
@@ -703,7 +703,7 @@ fn a_late_state_fills_its_slot_without_moving_the_row() {
     assert_eq!(list_text(&before), list_text(&after), "the name and the letter stay where they were");
     let new = switches(&after);
     assert_eq!(new.len(), 1, "{}", snapshot_with_shapes(&after));
-    assert_eq!(new[0].kind, ShapeKind::Switch(true));
+    assert_eq!(new[0].kind, ShapeKind::PanelSwitch(true));
     let line = &after.rows[new[0].row];
     let cut = line.text();
     assert!(cut.contains('…'), "the long name is cut before the slot: {cut:?}");

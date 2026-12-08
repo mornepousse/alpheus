@@ -709,3 +709,26 @@ fn under_the_classic_look_the_field_and_tabs_stay_chips() {
     panel::tab_strip(&names, 0, &b, &mut g, &mut shapes, (3, Look::Classic));
     assert!(shapes.len() >= 5 && shapes.iter().all(|s| matches!(s.kind, ShapeKind::Chip(_))), "{shapes:?}");
 }
+
+/// A row's switch is the panel's own shape under `Look::Panel` only; the classic look keeps the
+/// plain `Switch` (and so its old pixels).
+#[test]
+fn only_the_panel_look_draws_the_panel_switch() {
+    use crate::list::ShapeKind;
+    let (_, b) = panel_box("");
+    let item = Item {
+        tile: None,
+        name: Cow::Borrowed("Night light"),
+        name_style: Style::NORMAL,
+        marks: &[],
+        description: None,
+        tall: false,
+        trail: Trail { switch: Some(Some(false)), ..Default::default() },
+    };
+    for (look, want) in [(Look::Classic, ShapeKind::Switch(false)), (Look::Panel, ShapeKind::PanelSwitch(false))] {
+        let (mut shapes, mut g) = (Vec::new(), vec![blank(&b); 2]);
+        panel::item_row(&item, false, 0, ((1, b.columns - 1), look), &mut g, &mut shapes);
+        assert!(shapes.iter().any(|s| s.kind == want), "{look:?}: {shapes:?}");
+        assert!(shapes.iter().filter(|s| matches!(s.kind, ShapeKind::Switch(_) | ShapeKind::PanelSwitch(_))).count() == 1, "{look:?}");
+    }
+}

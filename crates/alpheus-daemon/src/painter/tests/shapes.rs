@@ -284,9 +284,9 @@ fn a_shape_on_a_card_rounds_onto_the_card() {
 #[test]
 fn a_switch_draws_its_knob_on_the_side_of_its_state() {
     let (mut p, r) = (fonts(), distinct());
-    for (on, track) in [(true, r.hues.green), (false, mix(r.fg, r.popup_bg, OFF_TRACK_ALPHA))] {
+    for (on, track) in [(true, r.hues.green), (false, mix(r.fg, r.popup_bg, PANEL_OFF_TRACK_ALPHA))] {
         let mut b = blank(20, 3);
-        b.shapes.push(shape(1, 8, 2, 1, ShapeKind::Switch(on)));
+        b.shapes.push(shape(1, 8, 2, 1, ShapeKind::PanelSwitch(on)));
         let s = Painted::new(&mut p, &b, 1);
         let ((x0, x1), (y0, y1)) = s.cells(&p, 1, 8, 2, 1);
         let mid = (x0 + x1) / 2;
@@ -300,6 +300,25 @@ fn a_switch_draws_its_knob_on_the_side_of_its_state() {
         assert_eq!(s.at(mid, y0), r.popup_bg, "on {on}: the track is shorter than its row");
         assert!((y0..y1).all(|y| s.at(x0 - 1, y) == r.popup_bg && s.at(x1, y) == r.popup_bg), "on {on}: two cells wide");
     }
+}
+
+/// Every surface but the Super+X panel keeps the off switch it had: a track `fg_dim` at
+/// `OFF_TRACK_ALPHA` over the surface, the knob in `fg`, on or off.
+#[test]
+fn the_classic_switch_keeps_its_old_pixels() {
+    let (mut p, r) = (fonts(), distinct());
+    for on in [true, false] {
+        let mut b = blank(20, 3);
+        b.shapes.push(shape(1, 8, 2, 1, ShapeKind::Switch(on)));
+        let s = Painted::new(&mut p, &b, 1);
+        let ((x0, x1), (y0, y1)) = s.cells(&p, 1, 8, 2, 1);
+        let cy = (y0 + y1) / 2;
+        let (knob, far) = if on { (x1 - 5, x0 + 3) } else { (x0 + 4, x1 - 4) };
+        let track = if on { r.hues.green } else { mix(r.fg_dim, r.popup_bg, OFF_TRACK_ALPHA) };
+        assert_eq!(s.at(knob, cy), r.fg, "on {on}: the knob in fg");
+        assert_eq!(s.at(far, cy), track, "on {on}: the old track");
+    }
+    assert_eq!(OFF_TRACK_ALPHA, 70);
 }
 
 /// A switch's off track and a tool's tile stand out of whatever they lie on (the list, the
@@ -316,7 +335,7 @@ fn the_off_track_and_a_tile_stand_out_of_the_surface_under_them() {
     let mut p = fonts();
     let ink = alpheus_common::theme::presets::preset("ink").expect("the Ink theme").dark;
     for is_tile in [false, true] {
-        let (rows, kind) = if is_tile { (4, ShapeKind::Tile) } else { (3, ShapeKind::Switch(false)) };
+        let (rows, kind) = if is_tile { (4, ShapeKind::Tile) } else { (3, ShapeKind::PanelSwitch(false)) };
         let (width, height) = if is_tile { (3, 2) } else { (2, 1) };
         for (theme, r) in [("ink", ink), ("default", Roles::default())] {
             for under in [None, Some(ShapeKind::Band), Some(ShapeKind::Card)] {
@@ -365,7 +384,7 @@ fn no_shape_paints_outside_the_frame() {
     let plain = blank(20, 6);
     let mut b = plain.clone();
     b.shapes.push(shape(4, 15, 30, 9, ShapeKind::Card));
-    b.shapes.push(shape(5, 18, 2, 1, ShapeKind::Switch(true)));
+    b.shapes.push(shape(5, 18, 2, 1, ShapeKind::PanelSwitch(true)));
     b.shapes.push(shape(5, 19, 4, 1, ShapeKind::Chip(Tint::Accent)));
     b.shapes.push(shape(40, 300, 9, 9, ShapeKind::Band));
     b.shapes.push(shape(usize::MAX, u16::MAX, u16::MAX, u16::MAX, ShapeKind::Card));
