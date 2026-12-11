@@ -4,7 +4,7 @@
 //! polls its socket beside the bus's, so the thread never waits on polkit. Every call is built in
 //! ONE place (`message`), addressed to UPower's unique name (the one the read connection got from
 //! `GetNameOwner`) with auto-start off, and its answer matched by reply serial; the read
-//! connection (`upower.rs`) stays read only.
+//! connection (`features/battery/bus.rs`) stays read only.
 //!
 //! libdbus 0.9's `Message` has no "allow interactive authorization" flag: on a policy that asks for
 //! authentication UPower refuses, and the call is logged as refused; the default policy of

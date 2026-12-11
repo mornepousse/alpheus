@@ -21,8 +21,8 @@
 use super::charge_act::ChargeAct;
 use super::session::read;
 use super::tap::ChargeTap;
-use super::upower::Limitable;
 use super::{Bus, Domain, DomainLog, SystemState};
+use crate::features::battery::Limitable;
 use std::io;
 use std::sync::Arc;
 

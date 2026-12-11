@@ -75,7 +75,7 @@ outright read the comments too — and fails on a forbidden pattern.
    heard: one with a destination is dropped (decisions: "A system-bus signal is heard only when it
    is a broadcast"). Two exceptions are named
    and pinned. One: at a session's start, if the battery is wanted and UPower has no owner, one
-   `StartServiceByName` goes to the bus driver (`upower::activate_if_absent`; decisions: "UPower is
+   `StartServiceByName` goes to the bus driver (`battery::activate_if_absent`; decisions: "UPower is
    the one service the daemon may start"), and `start_service_by_name_names_upower_alone`
    (`sources/dbus/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
    acting connection, `sources/dbus/bt_act.rs`.
@@ -235,7 +235,7 @@ Each move updates its row.
 
 | Feature | Where it is | Moved |
 |---|---|---|
-| Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`), `sources/dbus/` (`upower.rs`, `charge.rs`, `charge_act.rs`), `quick/battery.rs`, `notify/battery_alert.rs`, `segments.rs`, `tooltips.rs` | no |
+| Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader), `sources/dbus/` (`charge.rs`, `charge_act.rs`), `quick/battery.rs`, `notify/battery_alert.rs`, `segments.rs`, `tooltips.rs` | no |
 | [Bar](features/bar.md) | `segments.rs`, `modules.rs`, `layout.rs`, `grid.rs`, `painter.rs`, `background.rs`, `state.rs` | no |
 | [Calendar](features/calendar.md) | `calendar/` | no |
 | [Captures](features/captures.md) | `captures/` | no |

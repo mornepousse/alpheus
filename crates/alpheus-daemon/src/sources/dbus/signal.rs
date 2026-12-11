@@ -24,7 +24,7 @@ const NM_ACTIVE_PROPS: [&str; 1] = ["State"];
 /// A UPower device's properties the bar reads (the laptop's DisplayDevice,
 /// or a peripheral — never a raw battery_BAT0 or line_power_*, dropped
 /// below by `upower_device_ignored` regardless of which property changed).
-/// `Model`: a peripheral's name (`upower::read`'s `Peripheral::name`), without which a rename
+/// `Model`: a peripheral's name (`battery::read`'s `Peripheral::name`), without which a rename
 /// would not be read again until something else about the device changed too. `BatteryLevel`
 /// (2026-10-05): a coarse-reporting peripheral (a Logitech HID++
 /// receiver…) going Low or Critical, or recovering from it, must re-read.

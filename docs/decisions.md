@@ -1546,7 +1546,7 @@ the battery is wanted and UPower has no owner at a session's start, the session 
 retried (a reconnection asks once more); the name appearing brings the battery in through
 `NameOwnerChanged`. `dbusrs_bus::message` refuses any other name, and a guardrail lists the method.
 
-Date: 2026-11-21 · Source: tests `start_service_by_name_names_upower_alone`, `upower_absent_and_the_battery_wanted_is_asked_for_once_and_its_appearance_is_followed` and `upower_already_running_is_not_activated`; `upower::activate_if_absent`
+Date: 2026-11-21 · Source: tests `start_service_by_name_names_upower_alone`, `upower_absent_and_the_battery_wanted_is_asked_for_once_and_its_appearance_is_followed` and `upower_already_running_is_not_activated`; `battery::activate_if_absent` (`features/battery/bus.rs`)
 
 ### Dvorak navigation keys are off by default
 

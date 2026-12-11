@@ -10,6 +10,7 @@
 
 use super::charge::Charging;
 use super::*;
+use crate::features::battery;
 use crate::system::PanelScope;
 use tap::UnitsTap;
 use units::{UnitsLink, UnitsOptions};
@@ -25,7 +26,7 @@ pub(super) fn read(bus: &mut dyn Bus, d: Domain, s: &mut SystemState, log_state:
     let r = match d {
         Domain::Network => network::read(bus).map(|v| s.network = Some(v)),
         Domain::Bluetooth => bluez::read(bus).map(|v| s.bluetooth = Some(v)),
-        Domain::Battery => upower::read_limitable(bus).map(|(v, l)| {
+        Domain::Battery => battery::read_limitable(bus).map(|(v, l)| {
             s.battery = Some(v);
             s.charge = l;
         }),
@@ -281,7 +282,7 @@ pub fn session(
     }
     // The one activation (module doc): after the publish, so its wait never delays the others.
     if domains.contains(&Domain::Battery) {
-        upower::activate_if_absent(bus, &mut |m| log(m));
+        battery::activate_if_absent(bus, &mut |m| log(m));
         // The start rule: after the first publish, so the call never delays the bar's first state.
         let c = charged(&mut charge, bus, &mut s, log_state);
         if !publish_if_changed(&mut last, &s, publish) {

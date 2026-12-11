@@ -43,7 +43,6 @@ mod session;
 mod signal;
 pub mod tap;
 pub mod units;
-pub mod upower;
 pub mod vpn;
 pub mod wifi;
 
@@ -54,7 +53,7 @@ mod busctl_wire;
 pub mod fake;
 
 use super::{Backoff, STABLE_DURATION, SourceGuard, prefixed};
-use crate::features::battery::PowerState;
+use crate::features::battery::{Limitable, PowerState};
 use crate::log::write as log;
 use crate::memory::release_memory;
 use crate::state::Msg;
@@ -206,7 +205,7 @@ pub struct SystemState {
     pub units: Option<u32>,
     /// UPower's owner and the batteries it can limit, as the last battery read left them (the
     /// keeper's input; never shown).
-    pub charge: Option<upower::Limitable>,
+    pub charge: Option<Limitable>,
     /// The one-shot full charge is on (the keeper's, merged into the battery by `messages`).
     pub charge_one_shot: bool,
     /// The quick panel's Wi-Fi, only while it is open; None otherwise.

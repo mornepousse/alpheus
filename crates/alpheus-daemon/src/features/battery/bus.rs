@@ -10,9 +10,9 @@
 //! See: docs/features/bar.md (the battery module), docs/features/notifications.md (the low-battery
 //! alerts), docs/configuration.md (`[battery]`).
 
-use super::{Bus, UPOWER, optional};
 use crate::features::battery::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
 use crate::sources::dbus::props::Props;
+use crate::sources::dbus::{Bus, UPOWER, optional};
 use std::io;
 
 pub const PATH: &str = "/org/freedesktop/UPower";

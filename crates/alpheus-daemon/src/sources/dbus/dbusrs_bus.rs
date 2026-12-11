@@ -23,8 +23,9 @@
 
 use super::props::{Objects, Prop, Props};
 use super::tap::Wake;
-use super::{BUS_DRIVER, BUS_DRIVER_PATH, Bus, Domain, OBJECT_MANAGER, PROPERTIES, Signal, UPOWER, bluez, network, upower};
+use super::{BUS_DRIVER, BUS_DRIVER_PATH, Bus, Domain, OBJECT_MANAGER, PROPERTIES, Signal, UPOWER, bluez, network};
 use super::{units, vpn, wifi};
+use crate::features::battery::UPOWER_PATH;
 use crate::system::Saved;
 use dbus::Message;
 use dbus::arg::{ArgType, Iter};
@@ -684,7 +685,7 @@ impl Bus for DbusRsBus {
     }
 
     fn enumerate_devices(&mut self, destination: &str) -> io::Result<Vec<String>> {
-        paths_reply(&self.call(destination, upower::PATH, Method::EnumerateDevices, None)?)
+        paths_reply(&self.call(destination, UPOWER_PATH, Method::EnumerateDevices, None)?)
     }
 
     fn get_u32(&mut self, destination: &str, path: &str, interface: &str, property: &str) -> io::Result<u32> {
