@@ -4038,39 +4038,35 @@ fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     }
 }
 
-/// The module tooltips (`tooltips.rs`) tell what the bar already draws, nothing more
+/// The module tooltips (`tooltips.rs`, and the battery's in `features/battery/chip.rs`) tell what the bar
+/// already draws, nothing more
 /// (docs/decisions.md, "A tooltip spells out only what the bar draws"): no field holding a network's name, a sink or source label, the sink list, the window
 /// list, a notification's sender, app name or summary, a device label or a window's app id is read
-/// there. Like every pure file, it logs nothing and has no panicking path. A peripheral's `name`
+/// there. Like every pure file, they log nothing and have no panicking path. A peripheral's `name`
 /// cannot be told from the other `name`s by a word search: the unit test
-/// `the_battery_tooltip_names_kinds_never_devices` (`tooltips/tests.rs`) guards `Peripheral.name`.
+/// `the_battery_tooltip_names_kinds_never_devices` (`features/battery/chip/tests.rs`) guards `Peripheral.name`.
+/// `chip.rs` indexes its eleven glyphs by a clamped percentage, so the index check reads only its
+/// `tooltip` and `kind`.
 #[test]
 fn tooltips_name_no_private_field() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "tooltips.rs").expect("tooltips.rs").1;
-    let production = production_code(t);
-    for word in [
-        "ssid",
-        "sink_name",
-        "source_name",
-        "sinks",
-        "toplevels",
-        "identity",
-        "bus_name",
-        "class",
-        "app_name",
-        "summary",
-        "sender",
-        "label",
-    ] {
-        assert!(!production.to_lowercase().contains(word), "{word} in tooltips.rs: a tooltip tells only what the bar draws");
-    }
-    for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log"] {
-        assert!(!production.contains(p), "{p} in tooltips.rs's production code");
-    }
-    for code in production_code_without_comments(t).lines() {
-        if let Some(why) = panicking_index(code) {
-            panic!("{why} in tooltips.rs's production code");
+    let read = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
+    for name in ["tooltips.rs", "features/battery/chip.rs"] {
+        let production = production_code(read(name));
+        let words = "ssid sink_name source_name sinks toplevels identity bus_name class app_name summary sender label";
+        for word in words.split(' ') {
+            assert!(!production.to_lowercase().contains(word), "{word} in {name}: a tooltip tells only what the bar draws");
+        }
+        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log"] {
+            assert!(!production.contains(p), "{p} in {name}'s production code");
+        }
+        let code = production_code_without_comments(read(name));
+        let code =
+            if name == "tooltips.rs" { code } else { function_body(&code, "fn tooltip(").to_string() + function_body(&code, "fn kind(") };
+        for line in code.lines() {
+            if let Some(why) = panicking_index(line) {
+                panic!("{why} in {name}'s production code");
+            }
         }
     }
 }

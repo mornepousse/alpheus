@@ -155,9 +155,9 @@ each bar surface (one per output).
 `App::draw` (`wayland.rs`) asks the pure side for what to show: `Bar::grid` (`layout.rs`).
 
 1. For each module in `config.modules`, `segment` calls the module's row of `MODULES`
-   (`modules.rs`). The battery's row has `segment: Some(|bar, _| segments::battery(&bar.battery,
+   (`modules.rs`). The battery's row has `segment: Some(|bar, _| battery::chip(&bar.battery,
    &bar.config.battery, bar.module_colors))`.
-2. `segments::battery` (`segments.rs`) builds a [segment](GLOSSARY.md#segment): the icon chosen by
+2. `battery::chip` (`features/battery/chip.rs`) builds a [segment](GLOSSARY.md#segment): the icon chosen by
    `battery_icon` (a glyph per ten percent, a charging variant), the `53%` text, each piece with a
    `Style` (warn or error colour below the thresholds, green with `module_colors`), plus the
    peripherals according to `[battery] peripherals`. A battery shows `Feed::Down` as a dimmed
@@ -202,7 +202,7 @@ woke, and `0` is the number of wake-ups until the next event.
 | alerts | `notify/app.rs`: `battery_feed`; `features/battery/alert.rs`: `BatteryAlerts::feed` | one per threshold |
 | state | `startup.rs`: `on_message`, `dispatch_msg`; `state.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
 | redraw | `startup.rs`: `after_dispatch`; `wayland.rs`: `redraw_all`, `draw` | once per loop pass |
-| segment, grid | `modules.rs` row; `segments.rs`: `battery`; `layout.rs`: `Bar::grid` | cells and zones |
+| segment, grid | `modules.rs` row; `features/battery/chip.rs`: `chip`; `layout.rs`: `Bar::grid` | cells and zones |
 | paint, commit | `painter.rs`: `Fonts::paint_bar`; `wayland.rs`: `draw` | pixels, `attach_to`, `commit` |
 
 ## Where this is tested

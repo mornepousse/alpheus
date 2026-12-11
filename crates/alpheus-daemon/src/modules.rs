@@ -19,6 +19,7 @@
 //! modules a reader sees), docs/ARCHITECTURE.md ("The core").
 
 use crate::config::{ModuleId, OsdConfig};
+use crate::features::battery;
 use crate::grid::{GroupKind, Hue};
 use crate::layout::{Segment, bar_clock, window, workspaces};
 use crate::popup::ModulePopup;
@@ -212,9 +213,9 @@ pub(crate) static MODULES: [ModuleSpec; COUNT] = [
     ModuleSpec {
         hue: Some(Hue::Green),
         tab: Some("home"),
-        segment: Some(|bar, _| segments::battery(&bar.battery, &bar.config.battery, bar.module_colors)),
+        segment: Some(|bar, _| battery::chip(&bar.battery, &bar.config.battery, bar.module_colors)),
         needs: Needs::BATTERY,
-        tooltip: Some(tooltips::battery),
+        tooltip: Some(battery::tooltip),
         ..row(ModuleId::Battery, "battery", GroupKind::Status)
     },
     ModuleSpec {

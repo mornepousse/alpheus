@@ -2,7 +2,6 @@ use super::*;
 use crate::clock::LocalTime;
 use crate::compositor::{CompositorState, Window};
 use crate::config::{BarConfig, ModuleId, ResourceItem};
-use crate::features::battery::{Battery, BatteryVisibility, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::modules::MODULES;
 use crate::notify::NotifyView;
 use crate::state::{Failed, Feed};
@@ -10,10 +9,6 @@ use crate::system::{BtDevice, BtState, GpuBusy, Link, NetRate, NetState, Sample,
 
 fn bar() -> Bar {
     Bar::new(BarConfig::default())
-}
-
-fn peripheral(kind: PeripheralKind, name: &str, percent: Option<u8>, low: bool) -> Peripheral {
-    Peripheral { kind, name: name.into(), percent, low }
 }
 
 #[test]
@@ -58,58 +53,6 @@ fn the_network_tooltip_says_link_vpns_and_limits() {
     assert_eq!(network(&b).as_deref(), Some("Network unavailable"));
     b.network = Feed::Ready(NetState::Absent);
     assert_eq!(network(&b), None, "no NetworkManager: the bar draws nothing");
-}
-
-#[test]
-fn the_battery_tooltip_names_kinds_never_devices() {
-    let mut b = bar();
-    b.battery = Feed::Ready(PowerState {
-        laptop: Some(Battery { percent: 60, charge: Charge::Discharging }),
-        peripherals: vec![peripheral(PeripheralKind::Mouse, "Kettle MX", Some(40), false)],
-        ..Default::default()
-    });
-    let text = battery(&b).expect("a tooltip");
-    assert_eq!(text, "Battery 60 %, discharging · Mouse 40 %");
-    assert!(!text.contains("Kettle"), "{text}");
-    // A coarse-only peripheral follows `[battery] coarse` as the bar does: hidden at its default
-    // unless low, shown (without a figure) when the setting shows it.
-    b.battery = Feed::Ready(PowerState {
-        laptop: Some(Battery { percent: 80, charge: Charge::Charging }),
-        peripherals: vec![peripheral(PeripheralKind::Keyboard, "Kettle K2", None, false)],
-        ..Default::default()
-    });
-    assert_eq!(battery(&b).as_deref(), Some("Battery 80 %, charging"));
-    b.config.battery.coarse = BatteryVisibility::Always;
-    assert_eq!(battery(&b).as_deref(), Some("Battery 80 %, charging · Keyboard"));
-    b.battery = Feed::Ready(PowerState {
-        laptop: None,
-        peripherals: vec![
-            peripheral(PeripheralKind::Headset, "Kettle H", None, true),
-            peripheral(PeripheralKind::Other, "Kettle", Some(9), false),
-        ],
-        ..Default::default()
-    });
-    assert_eq!(battery(&b).as_deref(), Some("Headset low · Device 9 %"));
-    b.config.battery.peripherals = BatteryVisibility::Never;
-    b.config.battery.coarse = BatteryVisibility::Never;
-    assert_eq!(battery(&b), None, "nothing drawn, nothing said");
-    b.battery =
-        Feed::Ready(PowerState { laptop: Some(Battery { percent: 100, charge: Charge::Full }), peripherals: vec![], ..Default::default() });
-    assert_eq!(battery(&b).as_deref(), Some("Battery 100 %, full"));
-    b.battery = Feed::Ready(PowerState {
-        laptop: Some(Battery { percent: 79, charge: Charge::PendingCharge }),
-        peripherals: vec![],
-        ..Default::default()
-    });
-    assert_eq!(battery(&b).as_deref(), Some("Battery 79 %, plugged in"));
-    b.battery = Feed::Ready(PowerState {
-        laptop: Some(Battery { percent: 50, charge: Charge::Unknown }),
-        peripherals: vec![],
-        ..Default::default()
-    });
-    assert_eq!(battery(&b).as_deref(), Some("Battery 50 %"));
-    b.battery = Feed::Down;
-    assert_eq!(battery(&b).as_deref(), Some("Battery unavailable"));
 }
 
 #[test]
@@ -224,7 +167,7 @@ fn waiting_feeds_have_no_tooltip() {
     let b = bar();
     for (name, f) in [
         ("clock", clock as fn(&Bar) -> Option<String>),
-        ("battery", battery),
+        ("battery", crate::features::battery::tooltip),
         ("volume", volume),
         ("network", network),
         ("bluetooth", bluetooth),

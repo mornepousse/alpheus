@@ -2,7 +2,7 @@ use super::*;
 use crate::clock::LocalTime;
 use crate::compositor::example;
 use crate::config::{BarConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
-use crate::features::battery::{Battery, BatteryConfig, BatteryVisibility, Charge, Peripheral, PeripheralKind, PowerState};
+use crate::features::battery::{Battery, BatteryConfig, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::grid::Grid;
 use crate::layout::lay_out;
 use crate::notify::NotifyView;
@@ -24,7 +24,7 @@ fn bluetooth(f: &Feed<BtState>) -> Option<Segment> {
     super::bluetooth(f, ModuleColors::None)
 }
 fn battery(f: &Feed<PowerState>, c: &BatteryConfig) -> Option<Segment> {
-    super::battery(f, c, ModuleColors::None)
+    crate::features::battery::chip(f, c, ModuleColors::None)
 }
 fn resources(r: &Resources) -> Option<Segment> {
     super::resources(r, &ResourcesConfig::default().show, ModuleColors::None)
@@ -421,140 +421,6 @@ fn each_module_segment_is_one_click_zone() {
     insta::assert_snapshot!("sound_network_bluetooth_100", snapshot(&g));
 }
 
-#[test]
-fn battery_icon_follows_level_and_charge() {
-    let b = |percent, charge| Battery { percent, charge };
-    assert_eq!(battery_icon(b(93, Charge::Charging)), '\u{f008b}'); // md-battery_charging_90
-    assert_eq!(battery_icon(b(93, Charge::Discharging)), '\u{f0082}'); // md-battery_90
-    assert_eq!(battery_icon(b(100, Charge::Full)), '\u{f0079}'); // md-battery
-    assert_eq!(battery_icon(b(55, Charge::Discharging)), '\u{f007f}'); // md-battery_60
-    assert_eq!(battery_icon(b(15, Charge::Discharging)), '\u{f007b}'); // md-battery_20
-    assert_eq!(battery_icon(b(3, Charge::Discharging)), '\u{f008e}'); // md-battery_outline
-    assert_eq!(battery_icon(b(4, Charge::Charging)), '\u{f089c}'); // md-battery_charging_10
-    assert_eq!(battery_icon(b(250, Charge::Unknown)), '\u{f0079}', "out of range: no panic");
-}
-
-#[test]
-fn battery_colours_charging_normal_low() {
-    let laptop =
-        |percent, charge| Feed::Ready(PowerState { laptop: Some(Battery { percent, charge }), peripherals: vec![], ..Default::default() });
-    let d = &BatteryConfig::default();
-    assert_eq!(draw(&battery(&laptop(93, Charge::Charging), d).unwrap()), ("\u{f008b} 93%".into(), "aaaaa".into()));
-    assert_eq!(draw(&battery(&laptop(55, Charge::Discharging), d).unwrap()), ("\u{f007f} 55%".into(), ".....".into()));
-    assert_eq!(draw(&battery(&laptop(15, Charge::Discharging), d).unwrap()), ("\u{f007b} 15%".into(), "wwwww".into()));
-    assert_eq!(draw(&battery(&laptop(15, Charge::Charging), d).unwrap()).1, "aaaaa", "charging wins over low");
-    assert_eq!(draw(&battery(&laptop(100, Charge::Full), d).unwrap()), ("\u{f0079} 100%".into(), "......".into()));
-}
-
-#[test]
-fn a_charging_battery_is_green_under_icons_and_full() {
-    let laptop =
-        |percent, charge| Feed::Ready(PowerState { laptop: Some(Battery { percent, charge }), peripherals: vec![], ..Default::default() });
-    let d = &BatteryConfig::default();
-    let at = |mc, percent, charge| draw(&super::battery(&laptop(percent, charge), d, mc).unwrap()).1;
-    assert_eq!(at(ModuleColors::None, 93, Charge::Charging), "aaaaa", "None: the accent, as before");
-    assert_eq!(at(ModuleColors::Icons, 93, Charge::Charging), "gg...", "Icons: the green icon, the text normal");
-    assert_eq!(at(ModuleColors::Full, 93, Charge::Charging), "ggggg", "Full: green icon and text");
-    assert_eq!(at(ModuleColors::Icons, 93, Charge::Charging), at(ModuleColors::Icons, 93, Charge::Discharging));
-    assert_eq!(at(ModuleColors::Full, 15, Charge::Charging), "ggggg", "charging is green at any level");
-    assert_eq!(at(ModuleColors::Icons, 5, Charge::Charging), "gg..");
-    assert_eq!(at(ModuleColors::Full, 15, Charge::Discharging), "wwwww", "discharging low still warns");
-}
-
-#[test]
-fn a_coarse_peripheral_is_hidden_unless_low_or_critical() {
-    // 2026-10-05: BatteryLevel not None means Percentage is not to
-    // be trusted (UPower's own words). Default `[battery] coarse = "low"`:
-    // hidden, except Low/Critical (`low`), shown as the bare icon in the
-    // warn tint.
-    let coarse = |low| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: None, low };
-    let s = |peripherals| Feed::Ready(PowerState { laptop: None, peripherals, ..Default::default() });
-    let d = &BatteryConfig::default();
-    assert!(battery(&s(vec![coarse(false)]), d).is_none(), "hidden: no percentage and not low");
-    assert_eq!(draw(&battery(&s(vec![coarse(true)]), d).unwrap()), ("\u{f037d}".into(), "w".into()), "low: bare icon, warn tint");
-    // Alongside a laptop battery and a real-percentage peripheral.
-    let laptop = Some(Battery { percent: 93, charge: Charge::Charging });
-    let real = Peripheral { kind: PeripheralKind::Keyboard, name: "Clavier".into(), percent: Some(80), low: false };
-    assert_eq!(
-        draw(&battery(&s2(laptop, vec![real, coarse(true)]), d).unwrap()),
-        ("\u{f008b} 93% \u{f030c} 80% \u{f037d}".into(), "aaaaa......ww".into()),
-        "a coarse Low peripheral keeps its place after a real one"
-    );
-
-    fn s2(laptop: Option<Battery>, peripherals: Vec<Peripheral>) -> Feed<PowerState> {
-        Feed::Ready(PowerState { laptop, peripherals, ..Default::default() })
-    }
-}
-
-#[test]
-fn peripheral_icon_other_is_a_generic_device_not_the_laptop_battery() {
-    // Distinct from BATTERY_FULL (md-battery): a bare "Other" peripheral
-    // should not look like a laptop at 100 %.
-    assert_eq!(peripheral_icon(PeripheralKind::Other), DEVICE);
-    assert_ne!(DEVICE, BATTERY_FULL);
-}
-
-#[test]
-fn peripherals_after_the_battery_hidden_without_anything_to_show() {
-    let mouse = |percent| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(percent), low: false };
-    let s = |laptop, peripherals| Feed::Ready(PowerState { laptop, peripherals, ..Default::default() });
-    let charging = Some(Battery { percent: 93, charge: Charge::Charging });
-    let d = &BatteryConfig::default();
-    assert_eq!(
-        draw(&battery(&s(charging, vec![mouse(15)]), d).unwrap()),
-        ("\u{f008b} 93% \u{f037d} 15%".into(), "aaaaawwwwww".into()),
-        "low: warn tint"
-    );
-    assert_eq!(
-        draw(&battery(&s(charging, vec![mouse(100)]), d).unwrap()),
-        ("\u{f008b} 93% \u{f037d} 100%".into(), "aaaaa.......".into()),
-        "always shown (default [battery] peripherals = \"always\"), normal above 20 %"
-    );
-    assert_eq!(draw(&battery(&s(None, vec![mouse(80)]), d).unwrap()).0, "\u{f037d} 80%", "desktop: the peripheral alone");
-    assert!(battery(&s(None, vec![]), d).is_none(), "desktop, no peripheral: hidden");
-    assert!(battery(&Feed::Waiting, d).is_none());
-    assert_eq!(draw(&battery(&Feed::Down, d).unwrap()), ("\u{f0079} –".into(), "mmm".into()));
-}
-
-/// `[battery] peripherals` on a real-percentage peripheral: "always" (default) shows it whatever the
-/// level, "low" only below 20 %, "never" hides it outright. `[battery] coarse` on a peripheral with
-/// only a coarse `BatteryLevel`: "always" shows the bare icon whatever the level (warn tint only
-/// when low), "low" (default) only when Low or Critical, "never" hides it outright.
-#[test]
-fn the_visibility_settings_always_low_never() {
-    use BatteryVisibility::{Always, Low, Never};
-    let mouse = |percent, low| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent, low };
-    let feed = |p| Feed::Ready(PowerState { laptop: None, peripherals: vec![p], ..Default::default() });
-    let icon = "\u{f037d}";
-    // (visibility, percentage, expected text: None when hidden)
-    let percent = [
-        (Always, 80, Some("\u{f037d} 80%")),
-        (Always, 15, Some("\u{f037d} 15%")),
-        (Low, 80, None),
-        (Low, 15, Some("\u{f037d} 15%")),
-        (Never, 80, None),
-        (Never, 15, None),
-    ];
-    for (peripherals, p, text) in percent {
-        let shown = battery(&feed(mouse(Some(p), false)), &BatteryConfig { peripherals, ..BatteryConfig::default() });
-        assert_eq!(shown.map(|s| draw(&s).0), text.map(String::from), "peripherals {peripherals:?} at {p} %");
-    }
-    // (visibility, Low or Critical, expected text and tint: None when hidden)
-    let coarse = [
-        (Always, false, Some((icon, "."))),
-        (Always, true, Some((icon, "w"))),
-        (Low, false, None),
-        (Low, true, Some((icon, "w"))),
-        (Never, false, None),
-        (Never, true, None),
-    ];
-    for (coarse, low, expected) in coarse {
-        let shown = battery(&feed(mouse(None, low)), &BatteryConfig { coarse, ..BatteryConfig::default() });
-        let expected = expected.map(|(t, m)| (t.to_string(), m.to_string()));
-        assert_eq!(shown.map(|s| draw(&s)), expected, "coarse {coarse:?}, low {low}");
-    }
-}
-
 fn resources_with(last: Sample) -> Resources {
     Resources { last: Some(last), ..Resources::default() }
 }
@@ -622,9 +488,9 @@ fn none_tints_nothing_and_icons_tints_only_the_icons() {
 fn battery_and_resources_take_their_hues() {
     let d = &BatteryConfig::default();
     let f = discharging(55);
-    assert_eq!(draw(&super::battery(&f, d, ModuleColors::None).unwrap()).1, ".....");
-    assert_eq!(draw(&super::battery(&f, d, ICONS).unwrap()).1, "gg...", "green icon");
-    assert_eq!(draw(&super::battery(&f, d, FULL).unwrap()).1, "ggggg", "green icon and number");
+    assert_eq!(draw(&crate::features::battery::chip(&f, d, ModuleColors::None).unwrap()).1, ".....");
+    assert_eq!(draw(&crate::features::battery::chip(&f, d, ICONS).unwrap()).1, "gg...", "green icon");
+    assert_eq!(draw(&crate::features::battery::chip(&f, d, FULL).unwrap()).1, "ggggg", "green icon and number");
     let s = Sample { cpu: Some(50), memory: Some(61), temperature: Some(67), ..Sample::default() };
     let r = resources_with(s);
     let none = draw(&super::resources(&r, &ResourcesConfig::default().show, ModuleColors::None).unwrap());
@@ -640,8 +506,12 @@ fn battery_and_resources_take_their_hues() {
 fn states_win_over_the_hues() {
     let d = &BatteryConfig::default();
     for mc in [ICONS, FULL, ModuleColors::Pills] {
-        assert_eq!(draw(&super::battery(&discharging(15), d, mc).unwrap()).1, "wwwww", "low battery stays warn under {mc:?}");
-        assert_eq!(draw(&super::battery(&discharging(9), d, mc).unwrap()).1, "eeee", "critical stays error under {mc:?}");
+        assert_eq!(
+            draw(&crate::features::battery::chip(&discharging(15), d, mc).unwrap()).1,
+            "wwwww",
+            "low battery stays warn under {mc:?}"
+        );
+        assert_eq!(draw(&crate::features::battery::chip(&discharging(9), d, mc).unwrap()).1, "eeee", "critical stays error under {mc:?}");
         let charging = Feed::Ready(PowerState {
             laptop: Some(Battery { percent: 93, charge: Charge::Charging }),
             peripherals: vec![],
@@ -652,7 +522,11 @@ fn states_win_over_the_hues() {
             ModuleColors::Icons => "gg...",
             ModuleColors::Full | ModuleColors::Pills => "ggggg",
         };
-        assert_eq!(draw(&super::battery(&charging, d, mc).unwrap()).1, want, "charging: accent under None, green otherwise ({mc:?})");
+        assert_eq!(
+            draw(&crate::features::battery::chip(&charging, d, mc).unwrap()).1,
+            want,
+            "charging: accent under None, green otherwise ({mc:?})"
+        );
         let hot = Sample { cpu: Some(50), memory: None, temperature: Some(85), ..Sample::default() };
         assert_eq!(
             draw(&super::resources(&resources_with(hot), &ResourcesConfig::default().show, mc).unwrap()).1[5..],
@@ -908,23 +782,6 @@ fn a_full_bar_with_a_tray_on_the_hdmi_screen() {
     let g = full_bar_with_a_tray().grid("HDMI-A-1", 160);
     assert!(g.text().contains("  ·  \u{f04d3} \u{f066f} K  ·  "), "between resources and the clock: {}", g.text());
     insta::assert_snapshot!("full_tray_160", snapshot(&g));
-}
-
-/// Low battery is warn, critical (below CRITICAL, 10 %) is error — the laptop, a
-/// peripheral with a percentage, a Bluetooth device alike. Charging still wins.
-#[test]
-fn battery_low_is_warn_and_critical_is_error() {
-    let laptop =
-        |percent, charge| Feed::Ready(PowerState { laptop: Some(Battery { percent, charge }), peripherals: vec![], ..Default::default() });
-    let d = &BatteryConfig::default();
-    assert_eq!(draw(&battery(&laptop(10, Charge::Discharging), d).unwrap()).1, "wwwww", "10 %: still only low");
-    assert_eq!(draw(&battery(&laptop(9, Charge::Discharging), d).unwrap()).1, "eeee", "9 %: critical");
-    assert_eq!(draw(&battery(&laptop(9, Charge::Charging), d).unwrap()).1, "aaaa", "charging wins over critical");
-    let mouse = |percent| Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(percent), low: false };
-    let s = Feed::Ready(PowerState { laptop: None, peripherals: vec![mouse(9), mouse(10)], ..Default::default() });
-    assert_eq!(draw(&battery(&s, d).unwrap()).1, "eeeewwwwww", "each peripheral on its own");
-    assert_eq!(draw(&bluetooth(&on(&[("CasqueBT", Some(9))])).unwrap()).1, "aa........eee", "Bluetooth: critical");
-    assert_eq!(CRITICAL, 10);
 }
 
 fn items(r: &Resources, show: &[ResourceItem], mc: ModuleColors) -> Option<(String, String)> {

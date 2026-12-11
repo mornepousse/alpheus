@@ -3,6 +3,7 @@
 mod alert;
 mod bus;
 mod charge;
+mod chip;
 mod config;
 
 pub(crate) use alert::{BatteryAlerts, alerts_wanted, incoming as alert_notification};
@@ -12,6 +13,7 @@ pub use bus::Limitable;
 pub(crate) use bus::{PATH as UPOWER_PATH, activate_if_absent, read_limitable};
 pub use charge::{ChargeAct, DbusChargeAct};
 pub(crate) use charge::{Charging, Keeper, tap_for};
+pub(crate) use chip::{BATTERY_FULL, charge_style, chip, tooltip};
 pub use config::{BatteryConfig, BatteryVisibility};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

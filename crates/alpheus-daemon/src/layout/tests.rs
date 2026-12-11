@@ -185,7 +185,7 @@ fn order_from_bar_toml() {
 #[test]
 fn battery_config_reaches_the_segment() {
     // `bar.config.battery` (bar.toml's `[battery]`) must be the one
-    // `grid()` actually hands to `segments::battery`, not a default
+    // `grid()` actually hands to `battery::chip`, not a default
     // built on the fly.
     let mut b = bar();
     let mouse = Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(80), low: false };

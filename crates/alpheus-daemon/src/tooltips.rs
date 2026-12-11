@@ -18,16 +18,15 @@
 
 use crate::clock;
 use crate::config::ResourceItem;
-use crate::features::battery::{Charge, PeripheralKind};
 use crate::segments;
 use crate::state::{Bar, Feed};
 use crate::system::{BtState, Link, NetState, SoundState};
 
 /// The parts of a tooltip joined as one line.
-const JOIN: &str = " · ";
+pub(crate) const JOIN: &str = " · ";
 
 /// `Some("<module> unavailable")` for a feed that is down.
-fn unavailable(module: &str) -> Option<String> {
+pub(crate) fn unavailable(module: &str) -> Option<String> {
     Some(format!("{module} unavailable"))
 }
 
@@ -74,52 +73,6 @@ pub(crate) fn network(bar: &Bar) -> Option<String> {
             Some(parts.join(JOIN))
         }
     }
-}
-
-/// What a peripheral is, never what it is called.
-fn kind(k: PeripheralKind) -> &'static str {
-    match k {
-        PeripheralKind::Mouse => "Mouse",
-        PeripheralKind::Keyboard => "Keyboard",
-        PeripheralKind::Headset => "Headset",
-        PeripheralKind::Gamepad => "Gamepad",
-        PeripheralKind::Other => "Device",
-    }
-}
-
-/// The laptop's charge and state, then each peripheral the bar draws, by kind, under the same
-/// `[battery]` settings.
-pub(crate) fn battery(bar: &Bar) -> Option<String> {
-    let state = match &bar.battery {
-        Feed::Waiting => return None,
-        Feed::Down => return unavailable("Battery"),
-        Feed::Ready(s) => s,
-    };
-    let config = &bar.config.battery;
-    let mut parts = Vec::new();
-    if let Some(b) = state.laptop {
-        let charge = match b.charge {
-            Charge::Charging => ", charging",
-            Charge::Discharging => ", discharging",
-            Charge::Full => ", full",
-            Charge::PendingCharge => ", plugged in",
-            Charge::Unknown => "",
-        };
-        parts.push(format!("Battery {} %{charge}", b.percent));
-    }
-    for p in &state.peripherals {
-        match p.percent {
-            Some(percent) if segments::shown(config.peripherals, percent < segments::LOW) => {
-                parts.push(format!("{} {percent} %", kind(p.kind)));
-            }
-            None if segments::shown(config.coarse, p.low) => {
-                parts.push(if p.low { format!("{} low", kind(p.kind)) } else { kind(p.kind).to_string() });
-            }
-            Some(_) | None => {}
-        }
-    }
-    // Every setting hides what there is: the bar draws nothing either.
-    (!parts.is_empty()).then(|| parts.join(JOIN))
 }
 
 /// The first device's whole name (the bar cuts it), its battery, and how many more are connected.

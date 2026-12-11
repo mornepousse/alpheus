@@ -275,7 +275,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   `[bindings.<module>]` tables change no zone, command or popup. The headless
   `a_bound_left_click_never_shows_the_calendar`: a bound button that has a default runs the binding
   alone.
-- `tooltips_name_no_private_field` (`tests/guardrails.rs`): `tooltips.rs` reads no SSID, sink or
+- `tooltips_name_no_private_field` (`tests/guardrails.rs`): `tooltips.rs` and `features/battery/chip.rs` read no SSID, sink or
   source label, notification field or app id, logs nothing and cannot panic.
   `a_module_with_no_tooltip_arms_nothing` and `tooltips_false_arms_no_timer_anywhere`
   (`session_bus/hover.rs`): the hover timer arms only over a tray icon or a module with a tooltip,
