@@ -78,6 +78,16 @@ else.
 Private first, then `pub(super)`, `pub(crate)`, `pub`. In a feature, `mod.rs` re-exports what
 others need and the submodules stay private.
 
+Before, `timer/mod.rs` today: `pub fn minutes_text`, `pub fn clock_text` and `pub fn length_text`
+are `pub`, though no file outside `timer/` calls them. After: plain `fn`; the timer's own
+submodules (`app.rs`, `popup.rs`) still reach them, as a child module sees what its parent keeps
+private.
+
+```rust
+pub fn minutes_text(minutes: u64) -> String { /* ... */ }
+fn minutes_text(minutes: u64) -> String { /* ... */ }
+```
+
 In `timer/app.rs`, `timer_check_clock` is `pub(crate)` because `startup.rs` calls it, and
 `timer_sync`, which only the timer's own code calls, is private.
 
@@ -86,8 +96,9 @@ In `timer/app.rs`, `timer_check_clock` is `pub(crate)` because `startup.rs` call
 Past 500 lines, or 250 with types of its own, a file becomes a folder of the same name. The tested
 ceilings stay: 800 lines, and 1 500 for a test file.
 
-Before: `quick/app.rs` has 1 029 lines and is listed in `size_ceiling.rs`. After: `timer/popup.rs`
-(320 lines) is a file with its tests in the folder `timer/popup/`.
+Before: `quick/app.rs` has 1 019 lines and is listed in `size_ceiling.rs`. After: the launcher's
+panel drawing is `launcher/view/panel.rs` for what the cards share, and one file per card in the
+folder `launcher/view/panel/` (`launcher.rs`, `layout.rs`, `tools.rs`).
 
 ### 6. A short header
 
@@ -192,9 +203,21 @@ fn believable_end(end: u64, now: u64) -> Option<u64> {
 **Names are long, plain and descriptive.** No abbreviation beyond the project's glossary. A helper
 is named for what it means.
 
-Before (`session_bus/codec/tests.rs`): `fn t(id: i32, props: &[(&'static str, V)], children: Vec<T>) -> T`
-and `fn st(s: &str) -> W`. After: `fn running_pomodoro(end: u64, phase: Phase, round: u8) -> Timer`
-(`timer/tests.rs`), which says what it builds in its name.
+Before (the timer's test helpers when they were first written):
+
+```rust
+fn pomo(end: u64, phase: Phase, round: u8) -> Timer { ... }
+fn chip(t: Timer, now: u64) -> Option<(char, Option<&'static str>, ChipLook)> { ... }
+```
+
+After (`timer/tests.rs`):
+
+```rust
+/// A Pomodoro phase that is running and ends at `end`.
+fn running_pomodoro(end: u64, phase: Phase, round: u8) -> Timer { ... }
+/// What the chip shows at `now`: its glyph, text and look.
+fn chip_parts(t: Timer, now: u64) -> Option<(char, Option<&'static str>, ChipLook)> { ... }
+```
 
 **Tests have names that are sentences of behaviour, one behaviour each.** A failure reads as a
 sentence, not as `texts`. Tests use fakes (`FakeExecutor`), never a real session tool.
