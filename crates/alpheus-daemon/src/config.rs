@@ -141,6 +141,7 @@
 //! docs/features/*.md ("Configuration" of each feature), docs/cli.md (when each file is read).
 
 use crate::clock;
+use crate::features::battery::BatteryConfig;
 use crate::grid::text_width;
 use crate::modules::Needs;
 use crate::system::DISKS;

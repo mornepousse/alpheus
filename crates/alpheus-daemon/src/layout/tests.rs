@@ -1,8 +1,9 @@
 use super::*;
 use crate::clock::LocalTime;
 use crate::compositor::{Window, example};
-use crate::config::{BarConfig, BatteryConfig, BatteryVisibility, ModuleId};
+use crate::config::{BarConfig, ModuleId};
 use crate::features::battery::{Battery, Charge, Peripheral, PeripheralKind, PowerState};
+use crate::features::battery::{BatteryConfig, BatteryVisibility};
 use crate::media::MediaView;
 use crate::notify::NotifyView;
 use crate::privacy::{Capture, Indicator};

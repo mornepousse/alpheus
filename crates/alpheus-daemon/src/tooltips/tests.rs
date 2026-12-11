@@ -1,7 +1,8 @@
 use super::*;
 use crate::clock::LocalTime;
 use crate::compositor::{CompositorState, Window};
-use crate::config::{BarConfig, BatteryVisibility, ModuleId, ResourceItem};
+use crate::config::{BarConfig, ModuleId, ResourceItem};
+use crate::features::battery::BatteryVisibility;
 use crate::features::battery::{Battery, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::modules::MODULES;
 use crate::notify::NotifyView;

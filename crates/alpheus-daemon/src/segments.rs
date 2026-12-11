@@ -21,8 +21,9 @@
 //! `module_colors` does), docs/decisions.md ("A source that is down is not a state").
 
 use crate::compositor::CompositorState;
-use crate::config::{BarConfig, BatteryConfig, BatteryVisibility, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
+use crate::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
 use crate::features::battery::{Battery, Charge, PeripheralKind, PowerState};
+use crate::features::battery::{BatteryConfig, BatteryVisibility};
 use crate::grid::{Hue, Style, Target, truncate};
 use crate::layout::{Piece, Segment, piece};
 use crate::media::MediaView;

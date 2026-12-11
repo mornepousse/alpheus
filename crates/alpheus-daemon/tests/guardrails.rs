@@ -1775,6 +1775,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "privacy/app.rs",
     "notify/panel_app.rs",
     "features/battery/mod.rs",
+    "features/battery/config.rs",
 ];
 
 /// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or

@@ -1,5 +1,8 @@
 //! The battery: what UPower says of the laptop and its peripherals.
 
+mod config;
+pub use config::{BatteryConfig, BatteryVisibility};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Charge {
     Charging,
