@@ -2668,3 +2668,19 @@ Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/sources/dbus/charge.rs` (
 The Super+X panel needs half a row and small gaps, which blank grid rows are too big for. Rows and shapes carry a vertical nudge in eighths of a row, rounded once for both the painter and the hit test so a click lands on what is drawn under it; a `Look` on the `Sheet` keeps the launcher's modes on today's drawing, and the card, whose rows would inherit the gaps, is an overlay. The details are on the feature page.
 
 Date: 2026-12-07 · Source: `the_launcher_s_modes_keep_every_nudge_at_zero`, `every_drawn_tool_is_hit_where_it_is_painted` (`launcher/view/panel_tests.rs`); `painter/tests/nudge.rs`
+
+### The daemon's code is a folder per feature
+
+Bluetooth, for one, was in seven files under three names, and 39 files lay loose at the root of the daemon: the owner got lost between files. The code is now grouped by feature, not by technical trade: `src/features/<name>/` holds a feature's model, its D-Bus side, its panel, its chip, its configuration and its wiring under the same file names in every feature, and its submodules are private so that `mod.rs` is the only way in. A feature is one object in one field of `App`, and a feature returns a value for its host to act on instead of reaching into it. The layout and the rules are in `ARCHITECTURE.md`.
+
+Why not crates in layers, as the owner's other program does: the features call each other and all go through `App`, so nearly everything would have to move at once, and a feature would stay spread over the layers. A folder per feature moves one feature at a time, and leaves a crate open for a feature that turns out to be isolated. Why ratchets: a count that only goes down keeps the files not yet moved from getting worse, with no sweep.
+
+Date: 2026-12-11 · Source: `app_gets_no_new_field`, `app_gets_no_new_method`, `the_daemon_s_root_gets_no_new_file` (`crates/alpheus-daemon/tests/ratchets.rs`)
+
+### Code is tidied when real work touches it
+
+A feature moves to its folder in the first batch of the next real piece of work on it (one with a spec and a plan), and the work starts after. A new feature is born in the new layout. A small fix tidies only the functions it changes, and moves nothing. A move never shares a commit with a change, and changes no behaviour.
+
+Why not one big move: it would touch most of the daemon at once, with every guardrail that names a file, for no behaviour at all, and nobody could review it. The ratchets hold the rest: a function over 60 lines must be listed with its length and only shrinks, `App` gets no new field or method, the daemon's root gets no new file.
+
+Date: 2026-12-11 · Source: `no_function_is_longer_than_its_ceiling`, `the_long_function_lists_hold_no_stale_entry` (`crates/alpheus-daemon/tests/ratchets.rs`)

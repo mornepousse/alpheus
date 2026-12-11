@@ -103,6 +103,14 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   (`docs: the bar page in the house layout`, `fix(tui): Dvorak navigation keys
   off by default`), and a body that says why. A
   move or rename is its own commit and changes nothing else.
+- **When code is tidied.** A new feature is born in `crates/alpheus-daemon/src/features/`. Real work
+  on a feature (it has a spec and a plan) starts by moving the feature there, then the work
+  begins. A small fix tidies only the functions it changes and moves nothing. A move and a change
+  are never in one commit. The layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- **Ratchets.** `crates/alpheus-daemon/tests/ratchets.rs` counts `App`'s fields and methods, the
+  files at the daemon's root and the functions over 60 lines. Each figure only goes down: a count
+  that rises fails, and one that falls asks for its constant to be lowered. See
+  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - **Style.** [`docs/STYLE.md`](docs/STYLE.md) says how code and comments are
   written: module headers, names, early returns, no `unwrap` outside a
   documented invariant, a reason on every `unsafe`.

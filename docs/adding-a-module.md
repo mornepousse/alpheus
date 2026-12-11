@@ -8,6 +8,23 @@ popup, a verb, a state file and a configuration section, and it follows the
 [`ARCHITECTURE.md`](ARCHITECTURE.md) first for the vocabulary (the [glossary](GLOSSARY.md) explains
 each term at its first use here) and [`tour.md`](tour.md) for how a message reaches the screen.
 
+**Where a new module lives.** A new module is born in `src/features/<name>/`, not in the loose
+files below ([`ARCHITECTURE.md`](ARCHITECTURE.md), "The target layout"). The recipe walks through
+the timer, which still sits in the old layout; its files are named in the new one like this:
+
+| The timer's file | In a new feature |
+|---|---|
+| `timer/mod.rs` | `mod.rs` |
+| `timer/popup.rs` | `panel.rs` |
+| `segments.rs` (`timer`) | `chip.rs` |
+| `config/timer.rs` | `config.rs` |
+| `timer/app.rs` | `app.rs` |
+| `timer/tests.rs` | `tests.rs` |
+
+The feature's submodules are private; `mod.rs` re-exports what others need. Its object is one
+field of `App`, and `App` gets nothing else: `tests/ratchets.rs` counts the fields and the methods,
+the files at the root and the functions over 60 lines, and fails on a rise.
+
 All source paths are under `crates/alpheus-daemon/` unless said otherwise. Lines are not given
 because they move; search for the name.
 
@@ -283,6 +300,7 @@ anything.
 | popup | `src/timer/popup.rs`, `src/popup.rs` | `one_popup_row_per_variant_in_variant_order` |
 | verb | `launcher_ipc.rs`, `launcher_ipc/verbs.rs`, `alpheus-launch/src/lib.rs`, `socket_glue.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
 | guardrails | `tests/guardrails.rs` | the ones named in step 9 |
+| ratchets | `tests/ratchets.rs` (a new feature adds its one `App` field, typed `crate::features::…`, and no method on `App`) | `app_gets_no_new_field`, `app_gets_no_new_method`, `no_function_is_longer_than_its_ceiling` |
 | headless | `tests/headless_session/timer.rs` | `timer::timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |
 | memory, rest | `tests/memory.rs` (the timer's stay in the root) | `timer_pss_idle_running_and_popup`, `at_rest_no_wakeups_with_the_timer_idle_or_paused` |
 | documents | `docs/features/timer.md`, `decisions.md`, `comparison.md`, `configuration.md` | `cited_paths_exist` |

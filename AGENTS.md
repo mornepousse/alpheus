@@ -35,6 +35,9 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
   `sx-aes-1` crypto).
 - `crates/alpheus-pinentry`: gpg-agent's PIN card (Assuan on stdin and stdout).
 
+A new feature of the daemon goes in `crates/alpheus-daemon/src/features/<name>/`; the layout, the table
+of what has moved and the ratchets are in `docs/ARCHITECTURE.md`.
+
 The map of modules and the walk through one event are in `docs/ARCHITECTURE.md` and `docs/tour.md`.
 
 ## Commands
@@ -103,6 +106,10 @@ anonymised fixtures, budgets, one change per commit, English) are in `CONTRIBUTI
   dependencies.
 - **Consult the owner on product-visible choices** a feature page or `docs/decisions.md` does not settle: stop and ask,
   with a recommendation. Purely technical choices are yours; say which you made.
+- **Tidy as you work, never in a sweep.** `App` gets no new field or method, the daemon's root no new
+  file, and a function over 60 lines is listed (`crates/alpheus-daemon/tests/ratchets.rs`); the
+  layout and when code moves are in `docs/ARCHITECTURE.md` and `CONTRIBUTING.md`. A move is its
+  own commit.
 - **Lightness first.** No new dependency, thread, timer or polling without a written reason and a
   measurement.
 

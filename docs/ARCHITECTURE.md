@@ -162,6 +162,104 @@ its return code (see [`cli.md`](cli.md)).
 model, `app.rs` the glue, and the feature's page in [`features/`](features/README.md) says what it
 does for the user.
 
+### The target layout
+
+The daemon is moving to one folder per feature. Files move as real work touches them, never in a
+sweep, so the old and the new layouts live side by side for a while. A new feature is born in the
+new one.
+
+```
+src/
+  features/   one folder per feature: battery, bluetooth, wifi, timer, launcher...
+  shell/      App, the Wayland windows, the start, the loop
+  draw/       drawing the bar and the boxes
+  sources/    the machinery the threads and D-Bus share
+```
+
+`lib.rs` and `main.rs` stay at the root. A file stays where it is until real work moves it.
+
+#### Inside a feature
+
+The same names in every feature. A file exists only when it has something to hold.
+
+| File | Holds |
+|---|---|
+| `mod.rs` | the state and the rules, pure; the only way into the feature |
+| `bus.rs` | what it reads from, and asks of, D-Bus |
+| `audio.rs` | its PipeWire side |
+| `panel.rs` | its part of the quick panel, or its own panel |
+| `chip.rs` | what the bar shows of it, tooltip included |
+| `config.rs` | its section of `bar.toml` |
+| `app.rs` | the wiring: its object in `App` |
+| `tests.rs` or `tests/` | its tests |
+
+A file too big becomes a folder of the same name. A subject none of these names covers gets a file
+named for it (`alert.rs`).
+
+#### Who may call whom
+
+- A feature's submodules are private; `mod.rs` re-exports what others need. The compiler then
+  keeps one feature out of another's insides. Where an integration test needs an item, it is
+  re-exported `pub`; the submodule stays private.
+- A host (the bar, the quick panel, the tooltips, the hooks) calls a feature. A feature does not
+  reach into its host: it returns a value the host acts on. It may use the host's public types (a
+  panel reads `Live` and returns a `QuickAction`), but it changes nothing of the host's.
+- `sources/` keeps the threads, the bus connections and their supervision. What is read and what
+  it means belong to the feature.
+
+#### `App` only hands out
+
+- Each feature is one object, in one field of `App`. `App` gets no other new field. What the bar
+  shows stays in `state::Bar`; the feature's object holds the rest.
+- A method is on the object it is about, and is handed at most two other objects. Its signature
+  shows what it reads (`&`) and what it changes (`&mut`). A method that needs more stays on `App`.
+- When only the end of a piece of work concerns another object, the method returns what happened
+  and `App` acts on it.
+
+#### When code is tidied
+
+| The work | What is tidied |
+|---|---|
+| A new feature | Born in `features/` |
+| Real work on a feature (it has a spec and a plan) | Its first batch moves the feature to `features/`, then the work starts |
+| A small fix | Only the functions it changes; nothing moves |
+
+Moving and changing are never in the same commit. A move changes no behaviour. The ratchets in
+`crates/alpheus-daemon/tests/ratchets.rs` keep the rest from getting worse; their figures only go
+down.
+
+#### Where each feature stands
+
+Each move updates its row.
+
+| Feature | Where it is | Moved |
+|---|---|---|
+| Battery (the model, a feature of the bar and the panel) | `system.rs`, `sources/dbus/` (`upower.rs`, `charge.rs`, `charge_act.rs`), `quick/battery.rs`, `notify/battery_alert.rs`, `segments.rs`, `tooltips.rs` | no |
+| [Bar](features/bar.md) | `segments.rs`, `modules.rs`, `layout.rs`, `grid.rs`, `painter.rs`, `state.rs` | no |
+| [Calendar](features/calendar.md) | `calendar/` | no |
+| [Captures](features/captures.md) | `captures/` | no |
+| [Clipboard](features/clipboard.md) | `clipboard/` | no |
+| [Control center](features/control-center.md) (its terminal window) | `center/` | no |
+| [Displays](features/displays.md) | `outputs/` | no |
+| [Failed units](features/failed.md) | `failed/` | no |
+| [Hooks](features/hooks.md) | `hooks/` | no |
+| [Keyboard](features/keyboard.md) | `system.rs`, `sources/`, `tooltips.rs` | no |
+| [Launcher](features/launcher.md) | `launcher/` | no |
+| [Media](features/media.md) | `media/`, `pipewire/` | no |
+| [Notes](features/notes.md) | `notes/` | no |
+| [Notifications](features/notifications.md) | `notify/` | no |
+| [On-screen display](features/osd.md) | `osd/` | no |
+| [Power menu and profiles](features/power.md) | `power/` | no |
+| [Privacy](features/privacy.md) | `privacy/` | no |
+| [Quick settings](features/quick-settings.md) | `quick/` | no |
+| [Resources](features/resources.md) | `resources/` | no |
+| [Shield](features/shield.md) | `shield/` | no |
+| [Themes](features/themes.md) | `appearance.rs`, `appearance/` | no |
+| [Timer](features/timer.md) | `timer/` | no |
+| [Tools menu](features/tools-menu.md) | `launcher/tools/` | no |
+| [Tray](features/tray.md) | `tray/` | no |
+| [Wallpaper](features/wallpaper.md) | `wallpaper/`, `background.rs`, `wallpaper.rs` | no |
+
 ### The core
 
 - **`startup.rs`, `startup/`.** Assembles the daemon and owns the loop. `Mail` is what the other
