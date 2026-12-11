@@ -112,8 +112,8 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   that rises fails, and one that falls asks for its constant to be lowered. See
   [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - **Style.** [`docs/STYLE.md`](docs/STYLE.md) says how code and comments are
-  written: module headers, names, early returns, no `unwrap` outside a
-  documented invariant, a reason on every `unsafe`.
+  written: the order of a file, short functions, short headers, comments that say why, names,
+  early returns, no `unwrap` outside a documented invariant, a reason on every `unsafe`.
 
 ## Removing a key, a name or a format
 

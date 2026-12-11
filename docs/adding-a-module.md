@@ -218,7 +218,7 @@ A module popup is three small additions (then fill in the row's `popup` field):
 
 Some guardrails read your file's text for words that must not appear (`dpms`, `hyprctl`...), and
 they read the comments too: do not write a forbidden token in a comment of a file they cover, say it
-in words (STYLE, rule 1). The guardrails that read code instead — "this state changes in one
+in words (STYLE, rule 6). The guardrails that read code instead — "this state changes in one
 place", "this call comes first" — are given the file with its comments stripped, so a comment naming
 a call proves nothing to them either way.
 

@@ -343,7 +343,7 @@ pub fn without_comments(text: &str) -> String {
 ///
 /// Not for the scans that forbid a token outright (`.unwrap()`, `thread::`, `spawn(`, a leak form
 /// such as `{key:?}`): those are given `production_code`, comments and all, so the token appears in
-/// neither the code nor a comment (docs/STYLE.md, rule 1, which tells a comment to say it in words
+/// neither the code nor a comment (docs/STYLE.md, rule 6, which tells a comment to say it in words
 /// instead). A test that does both keeps both views, and `both_bodies` is the shorthand when the
 /// second view is one function's body.
 ///
