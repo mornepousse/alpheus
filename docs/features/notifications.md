@@ -130,10 +130,11 @@ Files in `crates/alpheus-daemon/src/notify/`, and the parts of other files that 
   `bubbles`, `history`, the token buckets, the rules and the unread count. The tests are in `tests.rs`.
 - `app.rs`: the wiring on the daemon's state. `start_notifications` picks where the server lives,
   `notify_view` gives the bell its view, `dnd_apply` is the one path for every do-not-disturb change,
-  `notifications_verb` answers the two verbs, and `battery_deliver`, `failed_deliver` and
+  `notifications_verb` answers the two verbs, and `failed_deliver` and
   `shield_notice` hand a notice to the server only while it serves.
 - `dnd.rs`: do-not-disturb as a pure model (`Dnd`, the three forms of the state file).
-- `features/battery/alert.rs`: the alerts as a pure model (`BatteryAlerts`, `alert_notification`).
+- `features/battery/alert.rs`: the alerts as a pure model (`BatteryAlerts`, `alert_notification`); `features/battery/app.rs`
+  feeds it (`battery_feed`, `battery_deliver`) and hands an alert to the server only while it serves.
 - `bubbles.rs`: the pure layout of the bubbles (rows, spans, the hit map, the click rule).
 - `text.rs`: the text rules, the caps, the markup, the cleaners, the glyph of a category.
 - `bubbles_surface.rs`: the layer surface, its buffers, the pointer and the expiry timer.

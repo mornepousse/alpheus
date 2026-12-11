@@ -2435,6 +2435,7 @@ fn the_notification_server_has_no_panicking_path() {
             "notify/panel.rs",
             "notify/panel_app.rs",
             "features/battery/alert.rs",
+            "features/battery/app.rs",
             "state_file.rs",
             "session_bus/codec.rs",
             "session_bus/codec/menu.rs",
@@ -4733,9 +4734,7 @@ fn on_bar_message_feeds_the_battery_alerts() {
     let body = function_body(&startup, "pub(crate) fn on_bar_message(");
     let (fed, kept) = (body.find("self.battery_feed(&m)"), body.find("on_message("));
     assert!(matches!((fed, kept), (Some(f), Some(k)) if f < k), "battery_feed, then on_message: {body}");
-    let mut texts = vec![production_code(raw("features/battery/alert.rs"))];
-    texts.extend(both_bodies(raw("notify/app.rs"), "pub(crate) fn battery_feed("));
-    for text in texts {
+    for text in ["alert.rs", "app.rs"].map(|f| production_code(raw(&format!("features/battery/{f}")))) {
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!text.contains(p), "{p} in the battery alerts");
         }

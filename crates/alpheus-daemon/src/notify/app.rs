@@ -13,9 +13,9 @@
 //! - set the do-not-disturb flag anywhere but `dnd_apply` and `dnd_load` (a guardrail,
 //!   `every_dnd_change_goes_through_dnd_apply`);
 //! - arm its timer except while a timed do-not-disturb is on (`dnd_timer_sync`);
-//! - treat an alert or a notice as given while the server does not hold the name: `battery_deliver`
-//!   and `failed_deliver` pass `serving`, and what is held back is offered again when the server
-//!   starts serving;
+//! - treat an alert or a notice as given while the server does not hold the name: `failed_deliver` and the battery's
+//!   `battery_deliver` (`features/battery/app.rs`) pass `serving`, and what is held back is offered
+//!   again when the server starts serving;
 //! - panic (a guardrail, `the_notification_server_has_no_panicking_path`, covers this file).
 //!
 //! See: docs/features/notifications.md, and
@@ -24,7 +24,6 @@
 
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
-use crate::features::battery::{Battery, alert_notification};
 use crate::link::{Host, LinkOutput, LinkUser, host};
 use crate::log::write as log;
 use crate::notify::dnd::Dnd;
@@ -294,33 +293,6 @@ impl App {
         } else if !self.dnd_timed.timer.is_armed() {
             self.dnd_timer_sync();
         }
-    }
-
-    /// A power reading (before the bar keeps it): the laptop's battery against `[battery] warn`.
-    pub(crate) fn battery_feed(&mut self, m: &Msg) {
-        if let Msg::Battery(Some(state)) = m {
-            self.battery_deliver(Some(state.laptop));
-        }
-    }
-
-    /// Feeds a reading (None: the last one again, when the server just started serving). An alert
-    /// counts as given only while this daemon holds the name; before that it stays armed.
-    fn battery_deliver(&mut self, reading: Option<Option<Battery>>) {
-        let serving = self.notifications().is_some_and(|n| n.held());
-        let Some(alerts) = self.battery_alerts.as_mut() else { return };
-        // No new reading (the outer None): the last one again.
-        let laptop = reading.unwrap_or_else(|| alerts.last());
-        let Some(alert) = alerts.feed(laptop, serving) else { return };
-        let n = alert_notification(alert);
-        // The closure runs on the notification server (`Notifications`); `act` gives it the model
-        // and turns what it answers into signals while the name is held.
-        self.notify_act(move |s| {
-            s.act(|c| {
-                c.notify(n, Instant::now(), minute_now());
-                c.take_effects()
-            });
-        });
-        log(&format!("battery: alert at {} %", alert.threshold));
     }
 
     /// The failed units' total changed (`Msg::Units` or the user manager's): the notice, when

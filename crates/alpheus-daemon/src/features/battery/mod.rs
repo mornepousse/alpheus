@@ -1,6 +1,7 @@
 //! The battery: what UPower says of the laptop and its peripherals.
 
 mod alert;
+mod app;
 mod bus;
 mod charge;
 mod chip;
