@@ -116,7 +116,9 @@ fn is_ident(b: u8) -> bool {
 /// The production functions of a file, in order of appearance, with their length: the lines from
 /// the one holding `fn name` to the closing brace, both included. Braces are matched in the blanked
 /// text, so a comment or a literal never moves them. A function without a body and an `fn(...)`
-/// pointer type are not functions; a nested function counts for itself and in its parent.
+/// pointer type are not functions; a nested function counts for itself and in its parent. A
+/// `#[cfg(test)]` item inside a function is not part of its length (`rank_tools` in
+/// `launcher/model/rank.rs` is 61 source lines and needs no entry).
 fn function_lengths(text: &str) -> Vec<(String, usize)> {
     let view = blanked(&production_code(text));
     let b = view.as_bytes();
