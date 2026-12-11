@@ -1,21 +1,9 @@
-//! The quick panel's Battery row: UPower's charge limit as one line of text, and (below) the detail
-//! behind it.
+//! The quick panel's Battery row and its detail: UPower's charge limit as one line, and the button behind it.
 //!
-//! The row shows when UPower reports a present laptop battery that can be limited (`PowerState::limit`
-//! is `Some`); the key `[battery] charge_limit` only decides whether the detail offers its button.
-//! Pure: what a key or a click asks for goes back as a `QuickAction`, and the wiring (`app.rs`) acts.
-//!
-//! Never:
-//! - write or create a file, or make a raw system call (guardrail
-//!   `the_quick_model_and_its_state_reader_only_read`);
-//! - run a command or start a thread (guardrail `the_tray_spawns_no_thread`, through its
-//!   `NO_THREAD_NOR_COMMAND` list), or arm a timer (the table of timer and thread tokens in
-//!   `nothing_resident_while_the_launcher_is_closed`);
-//! - read a clock or a file;
-//! - panic (guardrail `the_quick_panel_has_no_panicking_path`).
-//!
-//! See: docs/features/quick-settings.md and docs/decisions.md ("The charge limit goes through UPower,
-//! and alpheus reasserts it at start").
+//! Never: write or create a file, run a command, start a thread, arm a timer, read a clock or a file, or
+//! panic; what a key or a click asks for goes back as a `QuickAction`, and `quick/app.rs` acts.
+//! See: docs/features/quick-settings.md, docs/decisions.md ("The charge limit goes through UPower, and
+//! alpheus reasserts it at start")
 
 use crate::actions::Button;
 use crate::features::battery::{BATTERY_FULL, ChargeLimit};
