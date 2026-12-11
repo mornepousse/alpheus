@@ -550,7 +550,7 @@ fn no_acting_systemd1_method_in_the_daemon() {
     let mut seen = 0;
     for (path, text) in source_files() {
         let name = relative_path(&path);
-        if !name.starts_with("sources/dbus/") {
+        if !(name.starts_with("sources/dbus/") || name.starts_with("features/")) {
             continue;
         }
         seen += 1;
@@ -1323,7 +1323,7 @@ fn d_bus_is_confined_to_sources_and_read_only() {
             assert!(DBUS_FILES.contains(&name.as_str()), "the dbus crate used in {name}");
         }
         // bt_act.rs, Bluetooth's acting connection, has its own guardrail, below.
-        if name.starts_with("sources/dbus/") && name != "sources/dbus/bt_act.rs" {
+        if (name.starts_with("sources/dbus/") || name.starts_with("features/")) && name != "sources/dbus/bt_act.rs" {
             let prod = production_code(&t);
             for word in [
                 "\"Set\"",
