@@ -22,6 +22,7 @@
 
 use crate::compositor::CompositorState;
 use crate::config::{BarConfig, BatteryConfig, BatteryVisibility, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
+use crate::features::battery::{Battery, Charge, PeripheralKind, PowerState};
 use crate::grid::{Hue, Style, Target, truncate};
 use crate::layout::{Piece, Segment, piece};
 use crate::media::MediaView;
@@ -31,7 +32,7 @@ use crate::session::POWER;
 use crate::session_bus::Status;
 use crate::session_bus::icons::{Icon, TrayIcon};
 use crate::state::{Failed, Feed};
-use crate::system::{Battery, BtState, Charge, Link, NetState, PeripheralKind, PowerState, Resources, SoundState};
+use crate::system::{BtState, Link, NetState, Resources, SoundState};
 use crate::timer::{ChipLook, TimerChip};
 use alpheus_common::theme::settings::ModuleColors;
 

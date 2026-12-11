@@ -2,11 +2,12 @@ use super::*;
 use crate::clock::LocalTime;
 use crate::compositor::{Window, example};
 use crate::config::{BarConfig, BatteryConfig, BatteryVisibility, ModuleId};
+use crate::features::battery::{Battery, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::media::MediaView;
 use crate::notify::NotifyView;
 use crate::privacy::{Capture, Indicator};
 use crate::state::Msg;
-use crate::system::{Battery, Charge, Link, NetState, Peripheral, PeripheralKind, PowerState, SoundState, Volume};
+use crate::system::{Link, NetState, SoundState, Volume};
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };

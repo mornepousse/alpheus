@@ -11,8 +11,8 @@
 //! alerts), docs/configuration.md (`[battery]`).
 
 use super::{Bus, UPOWER, optional};
+use crate::features::battery::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
 use crate::sources::dbus::props::Props;
-use crate::system::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
 use std::io;
 
 pub const PATH: &str = "/org/freedesktop/UPower";

@@ -2,6 +2,7 @@ use super::*;
 use crate::clock::LocalTime;
 use crate::compositor::example;
 use crate::config::{BarConfig, BatteryConfig, BatteryVisibility, KeyboardConfig, ResourceItem, ResourcesConfig};
+use crate::features::battery::{Battery, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::grid::Grid;
 use crate::layout::lay_out;
 use crate::notify::NotifyView;
@@ -9,7 +10,7 @@ use crate::privacy::{Capture, Indicator};
 use crate::session_bus::ItemKey;
 use crate::session_bus::icons::{DISCORD, STEAM, TELEGRAM};
 use crate::state::{Bar, Msg};
-use crate::system::{Battery, BtDevice, Charge, NetRate, Peripheral, PeripheralKind, PowerState, Resources, Sample, Volume};
+use crate::system::{BtDevice, NetRate, Resources, Sample, Volume};
 
 // The segments under `module_colors = "none"` (no module takes its hue), shadowing the real ones: the
 // tests of the modules' own shapes stay as they were; the hue tests call `super::…` with a setting.

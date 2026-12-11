@@ -18,9 +18,10 @@
 
 use crate::clock;
 use crate::config::ResourceItem;
+use crate::features::battery::{Charge, PeripheralKind};
 use crate::segments;
 use crate::state::{Bar, Feed};
-use crate::system::{BtState, Charge, Link, NetState, PeripheralKind, SoundState};
+use crate::system::{BtState, Link, NetState, SoundState};
 
 /// The parts of a tooltip joined as one line.
 const JOIN: &str = " · ";

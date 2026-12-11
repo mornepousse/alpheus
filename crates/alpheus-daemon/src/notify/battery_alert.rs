@@ -16,8 +16,8 @@
 //! docs/decisions.md ("A battery alert is given only while the server serves").
 
 use crate::config::ModuleId;
+use crate::features::battery::{Battery, Charge};
 use crate::notify::{Incoming, Urgency};
-use crate::system::{Battery, Charge};
 
 /// One alert: the threshold crossed, the percentage seen, and whether it is the lowest threshold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

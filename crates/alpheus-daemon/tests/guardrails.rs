@@ -23,6 +23,7 @@ use alpheus_daemon::actions::{Button, command, run};
 use alpheus_daemon::appearance::SETTING_RULE;
 use alpheus_daemon::compositor::{CompositorState, Toplevel, Window, Workspace};
 use alpheus_daemon::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig, ToggleConfig};
+use alpheus_daemon::features::battery::{Battery, Charge, PowerState};
 use alpheus_daemon::kbd_backlight::Kbd;
 use alpheus_daemon::keys::Key;
 use alpheus_daemon::launcher::config::{LauncherConfig, SourceConfig};
@@ -1773,6 +1774,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "notes/mod.rs",
     "privacy/app.rs",
     "notify/panel_app.rs",
+    "features/battery/mod.rs",
 ];
 
 /// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or
@@ -1795,7 +1797,9 @@ fn the_tray_spawns_no_thread() {
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
-    for folder in ["quick", "notify", "osd", "timer", "notes", "shield", "power", "privacy", "resources", "launcher/tools"] {
+    for folder in
+        ["quick", "notify", "osd", "timer", "notes", "shield", "power", "privacy", "resources", "launcher/tools", "features/battery"]
+    {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
     }
     let mut checked = 0;

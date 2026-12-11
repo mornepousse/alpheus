@@ -24,6 +24,7 @@
 
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
+use crate::features::battery::Battery;
 use crate::link::{Host, LinkOutput, LinkUser, host};
 use crate::log::write as log;
 use crate::notify::battery_alert::incoming;
@@ -33,7 +34,6 @@ use crate::session_bus::notifications::{Notifications, minute_now};
 use crate::session_bus::router::TrayOutput;
 use crate::state::Msg;
 use crate::state_file;
-use crate::system::Battery;
 use crate::tray::bridge::notifications_of;
 use crate::wayland::App;
 use alpheus_common::dnd_file::{parse_saved, saved_text};

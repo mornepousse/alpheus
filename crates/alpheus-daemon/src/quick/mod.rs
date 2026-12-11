@@ -40,6 +40,7 @@ use crate::actions::Button;
 use crate::backlight::Reread;
 use crate::clock::LocalTime;
 use crate::config::{ModuleId, QuickConfig};
+use crate::features::battery::PowerState;
 use crate::grid::{Target, text_width};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
@@ -57,9 +58,7 @@ use crate::session::{self, Activation};
 pub use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentId, AgentRequest};
 use crate::state::{Bar, Feed};
-use crate::system::{
-    BtState, BtView, Headset, HeadsetMode, PowerState, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState,
-};
+use crate::system::{BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState};
 use alpheus_common::launcher_ipc::CenterAsk;
 pub use draw::rows;
 pub use rows::{Line, Row, Toggle, lines, shown};

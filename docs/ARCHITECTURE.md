@@ -235,7 +235,7 @@ Each move updates its row.
 
 | Feature | Where it is | Moved |
 |---|---|---|
-| Battery (the model, a feature of the bar and the panel) | `system.rs`, `sources/dbus/` (`upower.rs`, `charge.rs`, `charge_act.rs`), `quick/battery.rs`, `notify/battery_alert.rs`, `segments.rs`, `tooltips.rs`, `config/resources.rs` | no |
+| Battery (the model, a feature of the bar and the panel) | `features/battery/mod.rs` (the model), `sources/dbus/` (`upower.rs`, `charge.rs`, `charge_act.rs`), `quick/battery.rs`, `notify/battery_alert.rs`, `segments.rs`, `tooltips.rs`, `config/resources.rs` | no |
 | [Bar](features/bar.md) | `segments.rs`, `modules.rs`, `layout.rs`, `grid.rs`, `painter.rs`, `background.rs`, `state.rs` | no |
 | [Calendar](features/calendar.md) | `calendar/` | no |
 | [Captures](features/captures.md) | `captures/` | no |
@@ -271,7 +271,7 @@ Each move updates its row.
   launcher socket is watched (`hooks_start_after_the_launcher_socket_watch`).
 - **`state.rs`, `system.rs`, `config.rs`, `modules.rs`.** `state::Bar` is the pure state: what the
   sources said, nothing else. `system.rs` holds the normalised readings (sound, network, Bluetooth,
-  power, resources). `config.rs` reads `bar.toml` once at start and defines `ModuleId` (the bar's
+  profiles, resources; the battery's types are in `features/battery/`). `config.rs` reads `bar.toml` once at start and defines `ModuleId` (the bar's
   modules in their default order); the sections' structs and checks live in `config/` (one file each). `modules.rs` has one row per module (`MODULES`) and the `Needs`
   flags: the sources a module asks for, so that an absent module costs nothing.
 - **`layout.rs`, `segments.rs`, `grid.rs`.** From state to a screen: each module produces a

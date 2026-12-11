@@ -1,6 +1,7 @@
 use super::*;
 use crate::compositor::example;
 use crate::config::{BarConfig, ModuleId};
+use crate::features::battery::{Battery, Charge, PowerState};
 use crate::state::Msg;
 use crate::system::*;
 use alpheus_common::exec::ExecError;

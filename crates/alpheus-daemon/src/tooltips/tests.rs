@@ -2,13 +2,11 @@ use super::*;
 use crate::clock::LocalTime;
 use crate::compositor::{CompositorState, Window};
 use crate::config::{BarConfig, BatteryVisibility, ModuleId, ResourceItem};
+use crate::features::battery::{Battery, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::modules::MODULES;
 use crate::notify::NotifyView;
 use crate::state::{Failed, Feed};
-use crate::system::{
-    Battery, BtDevice, BtState, Charge, GpuBusy, Link, NetRate, NetState, Peripheral, PeripheralKind, PowerState, Sample, SoundState,
-    Volume,
-};
+use crate::system::{BtDevice, BtState, GpuBusy, Link, NetRate, NetState, Sample, SoundState, Volume};
 
 fn bar() -> Bar {
     Bar::new(BarConfig::default())

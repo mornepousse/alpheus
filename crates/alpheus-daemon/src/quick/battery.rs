@@ -18,11 +18,11 @@
 //! and alpheus reasserts it at start").
 
 use crate::actions::Button;
+use crate::features::battery::ChargeLimit;
 use crate::grid::{Grid, Style};
 use crate::keys::Key;
 use crate::quick::{Line, Live, Quick, QuickAction, text_row};
 use crate::segments::BATTERY_FULL;
-use crate::system::ChargeLimit;
 
 /// The row's state column: the limit's end threshold, the one-shot's `100 %`, or no limit. The
 /// one-shot is checked first: it holds the limit off (`limited` is false) or, in the instant before

@@ -3,9 +3,10 @@
 use super::*;
 use crate::actions::Button;
 use crate::config::QuickConfig;
+use crate::features::battery::{Battery, Charge, PowerState};
 use crate::keys::Key;
 use crate::quick::{Focus, Line, QuickAction, Row, lines, shown};
-use crate::system::{Battery, Charge, PowerState, ProfileState};
+use crate::system::ProfileState;
 
 fn limit(limited: bool, end: Option<u8>, one_shot: bool) -> ChargeLimit {
     ChargeLimit { limited, start: Some(75), end, health: Some(87), cycles: Some(277), one_shot }

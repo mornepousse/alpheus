@@ -7,6 +7,7 @@
 use super::draw::{LabelForm, session_form, session_label, slider};
 use super::*;
 use crate::config::ToggleConfig;
+use crate::features::battery::PowerState;
 use crate::grid::{Grid, Tint};
 use crate::list::Boxed;
 use crate::osd::{BRIGHTNESS, MIC_OFF, MIC_ON};
@@ -15,8 +16,8 @@ use crate::quick::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
 use crate::segments::VOLUME_MEDIUM;
 use crate::segments::{BELL, BLUETOOTH_CONNECTED};
 use crate::system::{
-    AccessPoint, ActiveVpn, BtDevice, Headset, HeadsetMode, PowerState, Profile, SavedWifi, Security, VpnKind, VpnProfile, VpnScope,
-    VpnState, WifiDevice, WifiState,
+    AccessPoint, ActiveVpn, BtDevice, Headset, HeadsetMode, Profile, SavedWifi, Security, VpnKind, VpnProfile, VpnScope, VpnState,
+    WifiDevice, WifiState,
 };
 use crate::system::{BtScope, Volume};
 

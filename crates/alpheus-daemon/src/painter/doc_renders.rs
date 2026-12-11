@@ -8,10 +8,11 @@ use super::*;
 use crate::clock::LocalTime;
 use crate::compositor::{CompositorState, Window, Workspace};
 use crate::config::{BarConfig, DEFAULT_HEIGHT, ModuleId};
+use crate::features::battery::{Battery, Charge, PowerState};
 use crate::notify::NotifyView;
 use crate::placement::Placement;
 use crate::state::{Bar, Msg};
-use crate::system::{Battery, Charge, PowerState, Sample};
+use crate::system::Sample;
 use alpheus_common::theme::presets::preset;
 use alpheus_common::theme::settings::ModuleColors;
 
