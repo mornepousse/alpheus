@@ -110,13 +110,14 @@ fn the_charge_limit_logs_fixed_words() {
         "features/battery/charge/act.rs",
         "sources/dbus/session.rs",
         "features/battery/panel.rs",
+        "features/battery/app.rs",
         "quick/app.rs",
     ] {
         let prod = production_code_without_comments(&file(name));
-        // session.rs and quick/app.rs have other domains' lines: only the charge limit's are pinned.
+        // session.rs and the two app.rs have other domains' lines: only the charge limit's are pinned.
         for line in prod.lines().filter(|l| {
             (l.contains("log(") || l.contains("log::write("))
-                && (!matches!(name, "sources/dbus/session.rs" | "quick/app.rs") || l.contains("charge limit"))
+                && (!matches!(name, "sources/dbus/session.rs" | "quick/app.rs" | "features/battery/app.rs") || l.contains("charge limit"))
         }) {
             lines += 1;
             // The one placeholder allowed: `{word}`, bound to the error's fixed word.
