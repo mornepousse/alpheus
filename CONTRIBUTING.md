@@ -109,8 +109,10 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   are never in one commit. The layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - **Ratchets.** `crates/alpheus-daemon/tests/ratchets.rs` counts `App`'s fields and methods, the
   files at the daemon's root and the functions over 60 lines. Each figure only goes down: a count
-  that rises fails, and one that falls asks for its constant to be lowered. See
-  [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+  that rises fails, and one that falls asks for its constant to be lowered. `App` gains one field
+  per feature, its object, typed with its full `crate::features::` path, and no other; a new
+  method goes on that object, and one that must be on `App` (it needs more than two other objects)
+  first frees another. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - **Style.** [`docs/STYLE.md`](docs/STYLE.md) says how code and comments are
   written: the order of a file, short functions, short headers, comments that say why, names,
   early returns, no `unwrap` outside a documented invariant, a reason on every `unsafe`.

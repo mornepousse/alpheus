@@ -106,9 +106,11 @@ anonymised fixtures, budgets, one change per commit, English) are in `CONTRIBUTI
   dependencies.
 - **Consult the owner on product-visible choices** a feature page or `docs/decisions.md` does not settle: stop and ask,
   with a recommendation. Purely technical choices are yours; say which you made.
-- **Tidy as you work, never in a sweep.** `App` gets no new field or method, the daemon's root no new
-  file, and a function over 60 lines is listed (`crates/alpheus-daemon/tests/ratchets.rs`); the
-  layout and when code moves are in `docs/ARCHITECTURE.md` and `CONTRIBUTING.md`. A move is its
+- **Tidy as you work, never in a sweep.** `App` gains one field per feature, its object, typed with
+  its full `crate::features::` path, and no other; a new method goes on that object, and one that
+  must be on `App` (it needs more than two other objects) first frees another. The daemon's root
+  gets no new file, and a function over 60 lines is listed (`crates/alpheus-daemon/tests/ratchets.rs`).
+  The layout and when code moves are in `docs/ARCHITECTURE.md` and `CONTRIBUTING.md`. A move is its
   own commit.
 - **Lightness first.** No new dependency, thread, timer or polling without a written reason and a
   measurement.

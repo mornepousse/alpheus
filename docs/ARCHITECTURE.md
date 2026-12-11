@@ -209,10 +209,11 @@ named for it (`alert.rs`).
 
 #### `App` only hands out
 
-- Each feature is one object, in one field of `App`. `App` gets no other new field. What the bar
-  shows stays in `state::Bar`; the feature's object holds the rest.
+- Each feature is one object, in one field of `App`, typed with its full `crate::features::`
+  path. `App` gets no other new field. What the bar shows stays in `state::Bar`; the feature's
+  object holds the rest.
 - A method is on the object it is about, and is handed at most two other objects. Its signature
-  shows what it reads (`&`) and what it changes (`&mut`). A method that needs more stays on `App`.
+  shows what it reads (`&`) and what it changes (`&mut`). A method that needs more stays on `App`, and first frees another, as the ratchet's figure only goes down.
 - When only the end of a piece of work concerns another object, the method returns what happened
   and `App` acts on it.
 
@@ -234,31 +235,31 @@ Each move updates its row.
 
 | Feature | Where it is | Moved |
 |---|---|---|
-| Battery (the model, a feature of the bar and the panel) | `system.rs`, `sources/dbus/` (`upower.rs`, `charge.rs`, `charge_act.rs`), `quick/battery.rs`, `notify/battery_alert.rs`, `segments.rs`, `tooltips.rs` | no |
-| [Bar](features/bar.md) | `segments.rs`, `modules.rs`, `layout.rs`, `grid.rs`, `painter.rs`, `state.rs` | no |
+| Battery (the model, a feature of the bar and the panel) | `system.rs`, `sources/dbus/` (`upower.rs`, `charge.rs`, `charge_act.rs`), `quick/battery.rs`, `notify/battery_alert.rs`, `segments.rs`, `tooltips.rs`, `config/resources.rs` | no |
+| [Bar](features/bar.md) | `segments.rs`, `modules.rs`, `layout.rs`, `grid.rs`, `painter.rs`, `background.rs`, `state.rs` | no |
 | [Calendar](features/calendar.md) | `calendar/` | no |
 | [Captures](features/captures.md) | `captures/` | no |
 | [Clipboard](features/clipboard.md) | `clipboard/` | no |
 | [Control center](features/control-center.md) (its terminal window) | `center/` | no |
 | [Displays](features/displays.md) | `outputs/` | no |
-| [Failed units](features/failed.md) | `failed/` | no |
+| [Failed units](features/failed.md) | `failed/`, `sources/dbus/units.rs` | no |
 | [Hooks](features/hooks.md) | `hooks/` | no |
-| [Keyboard](features/keyboard.md) | `system.rs`, `sources/`, `tooltips.rs` | no |
+| [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
 | [Launcher](features/launcher.md) | `launcher/` | no |
-| [Media](features/media.md) | `media/`, `pipewire/` | no |
+| [Media](features/media.md) | `media/`, `session_bus/mpris.rs` | no |
 | [Notes](features/notes.md) | `notes/` | no |
-| [Notifications](features/notifications.md) | `notify/` | no |
+| [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
 | [On-screen display](features/osd.md) | `osd/` | no |
-| [Power menu and profiles](features/power.md) | `power/` | no |
-| [Privacy](features/privacy.md) | `privacy/` | no |
+| [Power menu and profiles](features/power.md) | `power/`, `sources/dbus/power.rs` | no |
+| [Privacy](features/privacy.md) | `privacy/`, `pipewire/graph.rs` | no |
 | [Quick settings](features/quick-settings.md) | `quick/` | no |
-| [Resources](features/resources.md) | `resources/` | no |
-| [Shield](features/shield.md) | `shield/` | no |
-| [Themes](features/themes.md) | `appearance.rs`, `appearance/` | no |
+| [Resources](features/resources.md) | `resources/`, `sources/resources.rs`, `config/resources.rs` | no |
+| [Shield](features/shield.md) | `shield/`, `quick/shield.rs` | no |
+| [Themes](features/themes.md) | `appearance.rs`, `painter/`, `background.rs`, `placement.rs` | no |
 | [Timer](features/timer.md) | `timer/` | no |
 | [Tools menu](features/tools-menu.md) | `launcher/tools/` | no |
-| [Tray](features/tray.md) | `tray/` | no |
-| [Wallpaper](features/wallpaper.md) | `wallpaper/`, `background.rs`, `wallpaper.rs` | no |
+| [Tray](features/tray.md) | `tray/`, `session_bus/` | no |
+| [Wallpaper](features/wallpaper.md) | `wallpaper/`, `wallpaper.rs`, `state_file.rs` | no |
 
 ### The core
 
@@ -534,7 +535,9 @@ plus transient command reapers).
 
 Unit tests sit beside the code. Guardrail tests read the *source files*
 (`crates/alpheus-daemon/tests/guardrails.rs`, `crates/alpheus-center/tests/guardrails.rs`,
-`crates/alpheus-common/tests/boundaries.rs`). Integration tests use a private `dbus-daemon` (never
+`crates/alpheus-common/tests/boundaries.rs`). The ratchets of `crates/alpheus-daemon/tests/ratchets.rs`
+count what is not tidied yet (`App`'s fields and methods, the files at the daemon's root, the
+functions over 60 lines) and fail when a figure moves; each only goes down. Integration tests use a private `dbus-daemon` (never
 the session or system bus), fake Hyprland and Mango sockets, a headless sway and fake `pw-dump` and
 MPRIS peers; those that need sway are `#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test)
 (`crates/alpheus-daemon/tests/memory.rs` and `memory/`) measure [PSS](GLOSSARY.md#pss) and wake-ups of the real
