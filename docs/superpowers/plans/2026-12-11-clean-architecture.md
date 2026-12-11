@@ -149,7 +149,7 @@ fn a_test_item_is_not_measured_and_a_nested_function_counts_twice() {
 
 ---
 
-- [ ] **Lot 2: the battery's model, bus and charge limit** (Tasks 5 to 8)
+- [x] **Lot 2: the battery's model, bus and charge limit** (Tasks 5 to 8)
 
 ### Task 5: The folder and its model
 
