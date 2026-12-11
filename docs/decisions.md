@@ -2653,9 +2653,10 @@ device and after alpheus's own calls.
 
 The call is made on a short-lived acting connection of the D-Bus source (`features/battery/charge/act.rs`), not the
 panel's: the start and unplug rules run with the panel closed. Its socket is polled beside the bus's
-by the same thread, so the thread never waits on polkit (the call does not ask for interactive
-authorization, so a policy that wants a password refuses it at once and it is logged as refused; the
-default `allow_active: yes` answers at once). It is made for a
+by the same thread, so the thread never waits on polkit for the answer (libdbus 0.9's `Message` has no
+"allow interactive authorization" flag, so the call cannot ask: a policy that wants a password refuses it
+at once and it is logged as refused; the default `allow_active: yes` answers at once). Opening the
+connection is the one blocking step, a single connect. It is made for a
 call and closed once every call is answered, addressed to UPower's unique name with auto-start off; the
 read connection stays read-only. Without the key it is not even registered with the bus's poll. The
 detail follows the panel's other details (a `‹ Battery` header, Esc and ← go back) and closes when its

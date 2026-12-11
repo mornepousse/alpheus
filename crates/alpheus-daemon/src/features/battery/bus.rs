@@ -1,6 +1,6 @@
 //! UPower's reader: the laptop's display device and the peripherals with their own battery.
 //!
-//! Never: start a service but UPower, once at start and only when the battery is wanted (docs/decisions.md,
+//! Never: start a service but UPower, once per bus session and only when the battery is wanted (docs/decisions.md,
 //! "UPower is the one service the daemon may start"); read a peripheral's serial or address.
 //! See: docs/features/bar.md (the battery module), docs/features/notifications.md (the alerts)
 
