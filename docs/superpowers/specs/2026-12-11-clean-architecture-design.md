@@ -1,6 +1,6 @@
 # A cleaner architecture, reached as the code is touched
 
-Status: draft, awaiting the owner's approval.
+Status: draft, checked by an independent reader, awaiting the owner's approval.
 
 ## Intent
 
@@ -85,13 +85,15 @@ named for it (`alert.rs`).
   one feature out of another's insides. Where an integration test needs an item, it is re-exported
   `pub`; the submodule stays private.
 - A host (the bar, the quick panel, the tooltips, the hooks) calls a feature. A feature does not
-  reach into its host: it returns a value the host acts on.
+  reach into its host: it returns a value the host acts on. It may use the host's public types (a
+  panel reads `Live` and returns a `QuickAction`), but it changes nothing of the host's.
 - `sources/` keeps the threads, the bus connections and their supervision. What is read and what it
   means belong to the feature.
 
 ### `App` only hands out
 
-- Each feature is one object, in one field of `App`. `App` gets no other new field.
+- Each feature is one object, in one field of `App`. `App` gets no other new field. What the bar
+  shows stays in `state::Bar`: a feature's object holds the rest.
 - A method is on the object it is about, and is handed at most two other objects. Its signature
   shows what it reads (`&`) and what it changes (`&mut`). One that needs more stays on `App`.
 - When only the end of a piece of work concerns another object, the method returns what happened
@@ -148,10 +150,12 @@ down. Each is seen failing under a mutation.
 
 | Measured | Today (the test's own count decides) |
 |---|---|
-| Fields of the daemon's `App` | 75 |
+| Fields of the daemon's `App`, those holding a feature's object (a `crate::features` type) not counted | 75 |
 | Methods in the daemon's `impl App` blocks | about 530 |
 | `.rs` files at the root of the daemon's `src/` | 39 |
 | Production functions over 60 lines, whole workspace, each listed with its length | about 105 |
+
+A new feature can therefore add its object, but a new method on `App` must first free one.
 
 A function over 60 lines that is not listed fails. A plain table is listed with its reason.
 The other writing rules are checked in review.
@@ -170,7 +174,11 @@ finish. It moves to `features/battery/`:
 | the battery parts of `segments.rs` and `tooltips.rs` | `chip.rs` |
 | `notify/battery_alert.rs` | `alert.rs` |
 | the `[battery]` section of the configuration | `config.rs` |
-| the battery methods of `notify/app.rs` and `quick/app.rs`, the field `battery_alerts` | `app.rs` |
+| the battery methods of `notify/app.rs` and `quick/app.rs` | `app.rs` |
+| the field `App::battery_alerts` and `QuickApp::charge_tap` | the battery's object in `app.rs` |
+
+`Bar.battery`, the last reading, stays in `state::Bar`, and the alerts are still fed before the bar
+keeps it (a guardrail pins that order). `Quick::open_battery` is the panel's and stays in `quick/`.
 
 The power profiles (`power/`, `sources/dbus/power.rs`) are another feature and stay. The shared
 D-Bus thread and the quick panel stay where they are and call the feature.
@@ -195,8 +203,8 @@ they are called settled.
 - `CONTRIBUTING.md` and `AGENTS.md`: "when code is tidied", and pointers.
 - `docs/adding-a-module.md`: a new module is born in `features/`.
 - `docs/decisions.md`: one entry for the layout, one for tidying at real work.
-- `.claude/agents/alpheus-implementer.md` and `alpheus-reviewer.md`: follow the new rules, if they
-  restate the old ones.
+- `.claude/agents/` is not in the repository: the two agents there are brought up to date in the
+  owner's checkout after the merge. Until then each brief to them points at the new rules.
 
 ## Left to the builder
 
