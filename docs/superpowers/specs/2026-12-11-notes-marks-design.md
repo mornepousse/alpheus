@@ -1,6 +1,6 @@
 # Notes: checkboxes and line marks — design
 
-Date: 2026-12-11. Status: awaiting the owner's approval. Size: a small change.
+Date: 2026-12-11. Status: validated by the owner on 2026-12-11. Size: a small change.
 Choices the owner did not state are marked **(my call)**.
 
 ## Intent
@@ -26,9 +26,9 @@ a command that erases the ticked lines: both were proposed, then left out to kee
 | The line starts with | It is drawn |
 | --- | --- |
 | `# ` | bold |
-| `/ ` or `// ` | dimmed, as a code comment |
+| `/ ` or `// ` | green, as a code comment |
 | `! ` | red (the theme's error colour) |
-| `[x] ` | dimmed |
+| `[x] ` | green |
 
 - The space is required, so `/etc/fstab` and `#tag` stay plain **(my call)**.
 - Leading spaces are allowed, and a mark may follow a box: `[ ] ! call the garage` **(my call)**. A
@@ -37,8 +37,9 @@ a command that erases the ticked lines: both were proposed, then left out to kee
 - The mark stays visible.
 
 The owner suggested italics for `/`. The painter has no italic: it loads two faces, regular and bold,
-and a font such as FiraCode ships none. Dimming needs no third face and no cache growth
-**(my call)**.
+and a font such as FiraCode ships none. The owner then refused grey: it reads badly on a black
+background and on a light theme alike. He chose green, the theme's own (`Hue::Green`), which each
+preset already adjusts for its background. A ticked line follows the same choice **(my call)**.
 
 ## Checkboxes
 
