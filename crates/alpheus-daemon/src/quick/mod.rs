@@ -249,7 +249,7 @@ pub enum QuickAction {
     /// A choice of the do-not-disturb detail: the wiring applies it (`app.rs`; `dnd_request` in `dnd.rs`).
     Dnd(DndChoice),
     /// The battery detail's button: `true` asks the one-shot full charge, `false` the limit back
-    /// (`app.rs`, `ask_charge_limit`).
+    /// (`app.rs`; `BatteryApp::ask_charge_limit`).
     ChargeLimit(bool),
     /// Shield mode's row or detail asks for a switch or an allow (`App::shield_switch`, `shield_allow`).
     Shield(ShieldAsk),

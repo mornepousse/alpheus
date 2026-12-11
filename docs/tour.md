@@ -131,7 +131,7 @@ bucket) and, if so, starts the configured command through `hook_spawn`. With no 
 `Alert`, `alert_notification` makes the notification and `notify_act` hands it to the notification server;
 the log line is `battery: alert at N %`. It counts an alert as given only while the daemon holds
 the notification name (`serving`), per [`decisions.md`](decisions.md) ("A battery alert is given
-only while the server serves"). `self.battery_alerts` exists only when `alerts_wanted` is true:
+only while the server serves"). `BatteryApp` holds the alerts only when `alerts_wanted` is true:
 `battery` and `notifications` both in `modules` and a non-empty `warn`.
 
 Both feeds are read-only with respect to the message: neither changes `m`.

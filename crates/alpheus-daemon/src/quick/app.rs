@@ -78,9 +78,6 @@ pub(crate) struct QuickApp {
     /// Shared with the D-Bus thread (`sources::dbus::vpn::VpnTap`): what the open quick panel shows
     /// of the VPNs. None without the quick module or the network domain.
     pub(crate) vpn_tap: Option<Arc<crate::sources::dbus::vpn::VpnTap>>,
-    /// Shared with the D-Bus thread (`sources::dbus::ChargeTap`): the battery detail's button asks the
-    /// keeper through it. None unless `[battery] charge_limit = true` and the quick module run.
-    pub(crate) charge_tap: Option<Arc<crate::sources::dbus::ChargeTap>>,
     /// The quick panel's acting Bluetooth connection (bt_app.rs): only while the Bluetooth detail
     /// is open or a call is in flight. None at rest.
     pub(crate) bt_act: Option<crate::sources::dbus::bt_act::BtAct>,
@@ -104,7 +101,6 @@ impl QuickApp {
             wifi_tap: None,
             bt_tap: None,
             vpn_tap: None,
-            charge_tap: None,
             bt_act: None,
             bt_source: None,
             wifi_follow: None,
@@ -697,7 +693,7 @@ impl App {
                 }
             }
             QuickAction::ChargeLimit(full) => {
-                if ask_charge_limit(self.quick.charge_tap.as_deref(), full) {
+                if self.battery.ask_charge_limit(full) {
                     log("quick: charge limit asked");
                 }
             }
@@ -1007,12 +1003,6 @@ impl App {
         self.quick_shown()
             && matches!(m, Msg::Sound(_) | Msg::Profile(_) | Msg::Wifi { .. } | Msg::Bluetooth(_) | Msg::Bt { .. } | Msg::Vpn { .. })
     }
-}
-
-/// The battery detail's button: the keeper's tap hears `full`. Without a tap (the key is not `true`)
-/// nothing is asked; whether it asked.
-pub(crate) fn ask_charge_limit(tap: Option<&crate::sources::dbus::ChargeTap>, full: bool) -> bool {
-    tap.inspect(|t| t.ask(full)).is_some()
 }
 
 #[cfg(test)]

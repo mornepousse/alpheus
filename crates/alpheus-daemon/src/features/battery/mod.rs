@@ -8,13 +8,13 @@ mod chip;
 mod config;
 mod panel;
 
-pub(crate) use alert::{BatteryAlerts, alerts_wanted, incoming as alert_notification};
+pub(crate) use app::BatteryApp;
 #[cfg(test)]
 pub(crate) use bus::DISPLAY_DEVICE;
 pub use bus::Limitable;
 pub(crate) use bus::{PATH as UPOWER_PATH, activate_if_absent, read_limitable};
 pub use charge::{ChargeAct, DbusChargeAct};
-pub(crate) use charge::{Charging, Keeper, tap_for};
+pub(crate) use charge::{Charging, Keeper};
 pub(crate) use chip::{BATTERY_FULL, charge_style, chip, tooltip};
 pub use config::{BatteryConfig, BatteryVisibility};
 pub(crate) use panel::{BatteryDetail, draw_row, shows as row_shows};
