@@ -148,7 +148,7 @@ impl Keeper {
 
 /// The panel's word to the keeper: only with the key on `true` (the one-shot button needs it) and
 /// the panel enabled; nothing is made otherwise. A failure is logged as an error word.
-pub fn tap_for(key: Option<bool>, quick: bool) -> Option<Arc<ChargeTap>> {
+pub(super) fn tap_for(key: Option<bool>, quick: bool) -> Option<Arc<ChargeTap>> {
     if key != Some(true) || !quick {
         return None;
     }

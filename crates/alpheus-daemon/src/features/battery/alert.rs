@@ -18,7 +18,7 @@ pub(crate) struct Alert {
 }
 
 /// The thresholds and what has been alerted since the last charge.
-pub struct BatteryAlerts {
+pub(super) struct BatteryAlerts {
     /// Descending, so the last one is the lowest.
     thresholds: Vec<u8>,
     /// The lowest threshold alerted since the last charge.
@@ -30,7 +30,7 @@ pub struct BatteryAlerts {
 
 impl BatteryAlerts {
     /// `warn` is `[battery] warn`, in any order and with repeats.
-    pub fn new(warn: &[u8]) -> BatteryAlerts {
+    pub(super) fn new(warn: &[u8]) -> BatteryAlerts {
         let mut thresholds = warn.to_vec();
         thresholds.sort_unstable_by(|a, b| b.cmp(a));
         thresholds.dedup();
@@ -38,7 +38,7 @@ impl BatteryAlerts {
     }
 
     /// The latest reading seen.
-    pub fn last(&self) -> Option<Battery> {
+    pub(super) fn last(&self) -> Option<Battery> {
         self.last
     }
 
@@ -47,7 +47,7 @@ impl BatteryAlerts {
     /// The alert counts as given only when `serving` (someone can show it): otherwise the state
     /// stays armed and `last` re-offers it later. Any charge re-arms; an unknown state or no
     /// battery changes nothing.
-    pub fn feed(&mut self, laptop: Option<Battery>, serving: bool) -> Option<Alert> {
+    pub(super) fn feed(&mut self, laptop: Option<Battery>, serving: bool) -> Option<Alert> {
         let b = laptop?;
         self.last = Some(b);
         match b.charge {
@@ -74,7 +74,7 @@ impl BatteryAlerts {
 
 /// The notification an alert becomes: category `device.warning`; only the critical alert is
 /// sticky (urgency critical, so no expiry), the others take the server's default timeout.
-pub fn incoming(a: Alert) -> Incoming {
+pub(super) fn alert_notification(a: Alert) -> Incoming {
     Incoming {
         app_name: "alpheus".into(),
         replaces_id: 0,
@@ -92,7 +92,7 @@ pub fn incoming(a: Alert) -> Incoming {
 }
 
 /// Alerts run with both the battery and the notifications modules, and a threshold to watch.
-pub fn alerts_wanted(modules: &[ModuleId], warn: &[u8]) -> bool {
+pub(super) fn alerts_wanted(modules: &[ModuleId], warn: &[u8]) -> bool {
     modules.contains(&ModuleId::Battery) && modules.contains(&ModuleId::Notifications) && !warn.is_empty()
 }
 
@@ -187,13 +187,13 @@ mod tests {
 
     #[test]
     fn an_alert_becomes_a_device_warning_notification_with_its_texts() {
-        let n = incoming(Alert { threshold: 20, percent: 19, critical: false });
+        let n = alert_notification(Alert { threshold: 20, percent: 19, critical: false });
         assert_eq!(
             (n.app_name.as_str(), n.summary.as_str(), n.body.as_str(), n.urgency),
             ("alpheus", "Battery low", "19 % left", Urgency::Normal)
         );
         assert_eq!((n.expire_ms, n.category.as_deref(), n.replaces_id), (-1, Some("device.warning"), 0));
-        let n = incoming(Alert { threshold: 5, percent: 5, critical: true });
+        let n = alert_notification(Alert { threshold: 5, percent: 5, critical: true });
         assert_eq!((n.summary.as_str(), n.urgency), ("Battery critical", Urgency::Critical));
     }
 

@@ -6,7 +6,7 @@
 
 use crate::config::BarConfig;
 use crate::features::battery::Battery;
-use crate::features::battery::alert::{Alert, BatteryAlerts, alerts_wanted, incoming as alert_notification};
+use crate::features::battery::alert::{Alert, BatteryAlerts, alert_notification, alerts_wanted};
 use crate::features::battery::charge::tap_for;
 use crate::log::write as log;
 use crate::session_bus::notifications::minute_now;

@@ -1,3 +1,5 @@
+//! Tests of the battery's chip and tooltip (`chip.rs`): icons, tints, what each setting shows.
+
 use super::*;
 use crate::config::BarConfig;
 use crate::features::battery::{BatteryConfig, BatteryVisibility, Peripheral};

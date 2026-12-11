@@ -83,7 +83,7 @@ fn peripheral_icon(k: PeripheralKind) -> char {
 
 /// Whether a peripheral is shown under `visibility`, given whether it
 /// counts as low.
-pub(crate) fn shown(visibility: BatteryVisibility, low: bool) -> bool {
+fn shown(visibility: BatteryVisibility, low: bool) -> bool {
     match visibility {
         BatteryVisibility::Always => true,
         BatteryVisibility::Low => low,
