@@ -80,7 +80,7 @@ outright read the comments too — and fails on a forbidden pattern.
    (`sources/dbus/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
    acting connection, `sources/dbus/bt_act.rs`.
    **Architecture invariant:** the `dbus` crate is named only in the files of `DBUS_FILES` (the
-   system bus's `dbusrs_bus.rs`, `bt_act.rs` and four files of `session_bus/`) and the system
+   system bus's `dbusrs_bus.rs`, `bt_act.rs`, `features/battery/charge/act.rs` and four files of `session_bus/`) and the system
    connection's files name no acting method (`d_bus_is_confined_to_sources_and_read_only`).
 5. **No command by hand.** `alpheus-common::exec::Executor` is the **only** way alpheus launches a
    system tool (`run`, `spawn`, `stream`, `capture`, `run_silent`, `spawn_with_input`,
@@ -322,7 +322,7 @@ Each move updates its row.
   (`compositor_requests_are_read_only`, `mango_writes_only_its_request_lines`,
   `sway_writes_only_its_messages`) and its sockets are opened only under `sources/`
   (`compositor_sockets_opened_only_in_sources`); the D-Bus rules are in [Rules](#rules), 4, and
-  systemd is held to them too: `sources/dbus/` names no acting systemd method and calls
+  systemd is held to them too: `sources/dbus/` and `features/` name no acting systemd method and calls
   `subscribe_units(` only from `units.rs` and the files that define or fake it
   (`no_acting_systemd1_method_in_the_daemon`); the only command the daemon keeps running is the
   sound source's `pw-dump` (`the_only_stream_is_pw_dump_monitor`).

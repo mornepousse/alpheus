@@ -543,7 +543,7 @@ fn output_power_management_never_appears() {
 
 /// The daemon reads systemd's failed-units count and subscribes to its signals,
 /// and asks it for nothing else. No method that starts, stops, restarts, resets, kills, enables,
-/// masks, reloads or changes anything of systemd's may be named in `sources/dbus/` (the acting
+/// masks, reloads or changes anything of systemd's may be named in `sources/dbus/` or `features/` (the acting
 /// Bluetooth connection excepted: it names none of them either), the count's one `Get` never
 /// becomes a `GetAll` (the Manager's carries its `Environment`), and no unit name is logged.
 #[test]
@@ -592,7 +592,7 @@ fn no_acting_systemd1_method_in_the_daemon() {
             assert!(!prod.contains("subscribe_units("), "{name} subscribes to systemd");
         }
     }
-    assert!(seen >= 10, "sources/dbus/ was not found: {seen} files");
+    assert!(seen >= 10, "sources/dbus/ and features/ were not found: {seen} files");
     let units = source_files().into_iter().find(|(p, _)| relative_path(p) == "sources/dbus/units.rs").expect("units.rs").1;
     let prod = production_code(&units);
     assert!(!prod.contains("get_all(") && !prod.contains("\"Environment\""), "units.rs reads one property, never GetAll");
@@ -1313,7 +1313,7 @@ fn the_painting_crate_starts_no_thread_timer_watch_or_command() {
     assert_eq!(binds, 1, "the keyboard is bound in one place in alpheus-paint (overlay::keyboard_with_repeat)");
 }
 
-/// D-Bus only in src/sources/ (like the compositor's sockets), through one
+/// D-Bus only in src/sources/ and src/features/ (like the compositor's sockets), through one
 /// file, which can only call read methods; no word of a method that changes
 /// anything in the D-Bus sources.
 #[test]

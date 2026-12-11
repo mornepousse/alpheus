@@ -96,7 +96,7 @@ manager's count against a fake outbox), `tests/failed_private_bus.rs` (a private
 - `the_user_manager_is_asked_for_one_property_and_subscribed_to` (`tests/guardrails.rs`): the
   only systemd call on the session bus is `Subscribe`; the count is one `Get` of one property,
   never a `GetAll`; `failed/app.rs` names no dbus type and logs fixed words only.
-- `no_acting_systemd1_method_in_the_daemon`: nothing under `sources/dbus/` names a method that
+- `no_acting_systemd1_method_in_the_daemon`: nothing under `sources/dbus/` or `features/` names a method that
   starts, stops, resets or changes anything of systemd's.
 - `the_tray_spawns_no_thread`: `failed/app.rs` starts no thread, process or command.
 - No timer and no polling: the system count rides the D-Bus thread's own wait, the user count the

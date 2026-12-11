@@ -284,8 +284,8 @@ These are enforced by tests, so a change that breaks one fails the build.
   one tooltip, then no wake-up while the pointer rests.
 - `a_passive_zone_takes_no_click_of_its_own`: a zone added for a binding gives its module no
   command, popup, launcher, do-not-disturb, timer or media action of its own.
-- `d_bus_is_confined_to_sources_and_read_only`: the `dbus` crate appears in six files only — one
-  under `src/sources/dbus/` and the session-bus plumbing — and the reading sources can call no
+- `d_bus_is_confined_to_sources_and_read_only`: the `dbus` crate appears in seven files only (`DBUS_FILES`) — the system
+  bus's, Bluetooth's acting connection, the charge limit's in `features/battery/charge/act.rs`, and the session-bus plumbing — and the reading sources can call no
   method that changes anything; `the_bluetooth_connection_acts_only_through_act_method` pins the one
   connection that does act, and `the_portal_is_read_through_exactly_two_members` and
   `tray_d_bus_is_confined_and_allowlisted` the portal's and the tray's calls.
