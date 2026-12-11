@@ -5,6 +5,7 @@ mod bus;
 mod charge;
 mod chip;
 mod config;
+mod panel;
 
 pub(crate) use alert::{BatteryAlerts, alerts_wanted, incoming as alert_notification};
 #[cfg(test)]
@@ -15,6 +16,7 @@ pub use charge::{ChargeAct, DbusChargeAct};
 pub(crate) use charge::{Charging, Keeper, tap_for};
 pub(crate) use chip::{BATTERY_FULL, charge_style, chip, tooltip};
 pub use config::{BatteryConfig, BatteryVisibility};
+pub(crate) use panel::{BatteryDetail, draw_row, shows as row_shows};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Charge {

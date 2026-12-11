@@ -105,9 +105,13 @@ fn the_charge_limit_starts_no_thread_timer_or_command() {
 #[test]
 fn the_charge_limit_logs_fixed_words() {
     let mut lines = 0;
-    for name in
-        ["features/battery/charge.rs", "features/battery/charge/act.rs", "sources/dbus/session.rs", "quick/battery.rs", "quick/app.rs"]
-    {
+    for name in [
+        "features/battery/charge.rs",
+        "features/battery/charge/act.rs",
+        "sources/dbus/session.rs",
+        "features/battery/panel.rs",
+        "quick/app.rs",
+    ] {
         let prod = production_code_without_comments(&file(name));
         // session.rs and quick/app.rs have other domains' lines: only the charge limit's are pinned.
         for line in prod.lines().filter(|l| {

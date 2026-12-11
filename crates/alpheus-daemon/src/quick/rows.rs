@@ -10,6 +10,7 @@ use super::draw::{
 };
 use super::{KEEP_AWAKE, Live, MIXER, NIGHT_LIGHT, Quick};
 use crate::config::{QuickConfig, ToggleConfig};
+use crate::features::battery::{draw_row, row_shows};
 use crate::grid::{Grid, Style};
 use crate::quick::bt::Bt;
 use crate::segments::BELL;
@@ -235,13 +236,7 @@ pub(super) const ROWS: [RowSpec; 17] = [
         present: |live, _| live.profile.is_some_and(|p| p.active.is_some() && !p.offered.is_empty()),
         draw: draw_profile,
     },
-    RowSpec {
-        row: Row::Battery,
-        name: "battery",
-        group: 1,
-        present: |live, _| super::battery::shows(live),
-        draw: super::battery::draw_row,
-    },
+    RowSpec { row: Row::Battery, name: "battery", group: 1, present: |live, _| row_shows(live), draw: draw_row },
     RowSpec {
         row: Row::KeepAwake,
         name: "keep-awake",

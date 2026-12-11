@@ -40,14 +40,13 @@ use crate::actions::Button;
 use crate::backlight::Reread;
 use crate::clock::LocalTime;
 use crate::config::{ModuleId, QuickConfig};
-use crate::features::battery::PowerState;
+use crate::features::battery::{BatteryDetail, PowerState};
 use crate::grid::{Target, text_width};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::list;
 use crate::notify::dnd::Dnd;
 use crate::osd::PERCENT_CELLS;
-use crate::quick::battery::BatteryDetail;
 use crate::quick::bt::{Bt, BtOrder, Code};
 use crate::quick::dnd::{DndChoice, DndDetail};
 use crate::quick::shield::{ShieldAsk, ShieldPanel};
@@ -500,7 +499,7 @@ pub struct Quick {
     pub vpn: Vpn,
     /// The do-not-disturb detail (`dnd.rs`).
     pub dnd: DndDetail,
-    /// The battery detail (`battery.rs`).
+    /// The battery detail (`features/battery/panel.rs`).
     pub battery: BatteryDetail,
     /// The Shield detail (`shield.rs`).
     pub shield: ShieldPanel,
@@ -937,7 +936,6 @@ pub fn describe(live: &Live, q: &Quick) -> String {
 }
 
 pub mod app;
-pub mod battery;
 pub mod bt;
 pub mod bt_app;
 pub mod dnd;

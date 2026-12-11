@@ -2662,7 +2662,7 @@ read connection stays read-only. Without the key it is not even registered with 
 detail follows the panel's other details (a `‹ Battery` header, Esc and ← go back) and closes when its
 row goes.
 
-Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/features/battery/charge.rs` (`Keeper`), `charge/act.rs`, `quick/battery.rs`; UPower 1.91.5
+Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/features/battery/charge.rs` (`Keeper`), `charge/act.rs`, `panel.rs`; UPower 1.91.5
 
 ### A fraction of a row is a nudge in eighths, and a `Look` keeps the other modes as they were
 

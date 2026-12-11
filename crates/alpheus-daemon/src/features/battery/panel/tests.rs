@@ -1,4 +1,4 @@
-//! Tests of the Battery row (`battery.rs`): its text, when it shows and where.
+//! Tests of the Battery row (`panel.rs`): its text, when it shows and where.
 
 use super::*;
 use crate::actions::Button;
