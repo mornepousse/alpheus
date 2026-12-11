@@ -1,19 +1,9 @@
-//! Low-battery alerts: the laptop's percentage against `[battery] warn`, one notification per
-//! threshold crossed while discharging, re-armed by any charge.
+//! Low-battery alerts, pure: the laptop's percentage against `[battery] warn`, one alert per threshold
+//! crossed while discharging, re-armed by any charge.
 //!
-//! This is the pure half of the alerts. `BatteryAlerts` is fed each reading of the laptop's battery
-//! and answers with the alert to give, if any; `incoming` turns an alert into the notification the
-//! server takes in. The other half, `app.rs` (`battery_feed` and `battery_deliver`), gives the
-//! readings and hands the notification to the notification server.
-//!
-//! Never:
-//! - read a clock or a setting, or start anything: the readings and the thresholds are passed in;
-//! - count an alert as given while nobody can show it: `feed` takes `serving`, and an alert held
-//!   back stays armed;
-//! - panic (a guardrail, `on_bar_message_feeds_the_battery_alerts`, covers this file and `battery_feed`).
-//!
-//! See: docs/features/notifications.md, and
-//! docs/decisions.md ("A battery alert is given only while the server serves").
+//! Never: read a clock or a setting or start anything; count an alert as given while nobody can show
+//! it (`feed` takes `serving`, an alert held back stays armed); panic.
+//! See: docs/features/notifications.md, docs/decisions.md ("A battery alert is given only while the server serves")
 
 use crate::config::ModuleId;
 use crate::features::battery::{Battery, Charge};
