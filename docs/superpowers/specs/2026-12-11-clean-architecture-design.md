@@ -1,6 +1,6 @@
 # A cleaner architecture, reached as the code is touched
 
-Status: draft, checked by an independent reader, awaiting the owner's approval.
+Status: approved by the owner on 2026-12-11.
 
 ## Intent
 
