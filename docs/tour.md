@@ -126,9 +126,9 @@ bucket) and, if so, starts the configured command through `hook_spawn`. With no 
 `bar.toml`, `self.hooks` is `None` and the function returns at its first line.
 
 **The battery-alert feed.** `App::battery_feed` (`notify/app.rs`) passes the reading to
-`battery_deliver`, which feeds `BatteryAlerts::feed` (`notify/battery_alert.rs`): one alert per
+`battery_deliver`, which feeds `BatteryAlerts::feed` (`features/battery/alert.rs`): one alert per
 `[battery] warn` threshold crossed while discharging, re-armed by any charge. When it returns an
-`Alert`, `incoming` makes the notification and `notify_act` hands it to the notification server;
+`Alert`, `alert_notification` makes the notification and `notify_act` hands it to the notification server;
 the log line is `battery: alert at N %`. It counts an alert as given only while the daemon holds
 the notification name (`serving`), per [`decisions.md`](decisions.md) ("A battery alert is given
 only while the server serves"). `self.battery_alerts` exists only when `alerts_wanted` is true:
@@ -199,7 +199,7 @@ woke, and `0` is the number of wake-ups until the next event.
 | to the loop | `session.rs`: `messages`; `startup.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
 | dispatch | `startup.rs`: `insert_core_sources`, `App::on_bar_message` | hooks, alerts, then the bar |
 | hooks | `hooks/app.rs`: `hooks_msg`; `hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
-| alerts | `notify/app.rs`: `battery_feed`; `notify/battery_alert.rs`: `BatteryAlerts::feed` | one per threshold |
+| alerts | `notify/app.rs`: `battery_feed`; `features/battery/alert.rs`: `BatteryAlerts::feed` | one per threshold |
 | state | `startup.rs`: `on_message`, `dispatch_msg`; `state.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
 | redraw | `startup.rs`: `after_dispatch`; `wayland.rs`: `redraw_all`, `draw` | once per loop pass |
 | segment, grid | `modules.rs` row; `segments.rs`: `battery`; `layout.rs`: `Bar::grid` | cells and zones |

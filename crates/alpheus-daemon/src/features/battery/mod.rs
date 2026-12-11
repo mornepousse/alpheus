@@ -1,9 +1,11 @@
 //! The battery: what UPower says of the laptop and its peripherals.
 
+mod alert;
 mod bus;
 mod charge;
 mod config;
 
+pub(crate) use alert::{BatteryAlerts, alerts_wanted, incoming as alert_notification};
 #[cfg(test)]
 pub(crate) use bus::DISPLAY_DEVICE;
 pub use bus::Limitable;

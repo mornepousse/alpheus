@@ -329,7 +329,7 @@ fn the_notification_rules_log_nothing() {
             ),
             ("notify/panel_app.rs", "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it"),
         ],
-        ["notify/mod.rs", "notify/text.rs", "notify/battery_alert.rs", "notify/bubbles.rs", "notify/dnd.rs", "notify/panel.rs"],
+        ["notify/mod.rs", "notify/text.rs", "features/battery/alert.rs", "notify/bubbles.rs", "notify/dnd.rs", "notify/panel.rs"],
     ) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
@@ -1742,7 +1742,6 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "launcher/calc.rs",
     "launcher/calc/units.rs",
     "notify/dnd.rs",
-    "notify/battery_alert.rs",
     "hooks/mod.rs",
     "launcher/prefix.rs",
     "launcher/emoji.rs",
@@ -2436,7 +2435,7 @@ fn the_notification_server_has_no_panicking_path() {
             "notify/bubbles_surface.rs",
             "notify/panel.rs",
             "notify/panel_app.rs",
-            "notify/battery_alert.rs",
+            "features/battery/alert.rs",
             "state_file.rs",
             "session_bus/codec.rs",
             "session_bus/codec/menu.rs",
@@ -4739,7 +4738,7 @@ fn on_bar_message_feeds_the_battery_alerts() {
     let body = function_body(&startup, "pub(crate) fn on_bar_message(");
     let (fed, kept) = (body.find("self.battery_feed(&m)"), body.find("on_message("));
     assert!(matches!((fed, kept), (Some(f), Some(k)) if f < k), "battery_feed, then on_message: {body}");
-    let mut texts = vec![production_code(raw("notify/battery_alert.rs"))];
+    let mut texts = vec![production_code(raw("features/battery/alert.rs"))];
     texts.extend(both_bodies(raw("notify/app.rs"), "pub(crate) fn battery_feed("));
     for text in texts {
         for p in [".expect(", ".unwrap()", "panic!("] {

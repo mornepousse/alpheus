@@ -510,9 +510,9 @@ pub struct App {
     pub(crate) media_timer: DeadlineTimer,
     /// The notification bubbles' surface, expiry timer and close memory (notify/bubbles_surface.rs).
     pub(crate) bubbles: crate::notify::bubbles_surface::BubbleSurface,
-    /// Low-battery alerts (notify/battery_alert.rs): only with the battery and notifications modules and
+    /// Low-battery alerts (features/battery/alert.rs): only with the battery and notifications modules and
     /// a threshold in `[battery] warn`.
-    pub(crate) battery_alerts: Option<crate::notify::battery_alert::BatteryAlerts>,
+    pub(crate) battery_alerts: Option<crate::features::battery::BatteryAlerts>,
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
     /// notifications modules.
     pub(crate) failed_notice: Option<crate::failed::Notice>,
@@ -644,8 +644,8 @@ impl App {
         // Only when switched on: otherwise no manager is bound and nothing is allocated.
         let clipboard = bar.config.clipboard.enabled.then(|| crate::clipboard::app::ClipboardApp::bind(globals, qh)).flatten();
         let timer = crate::timer::app::TimerApp::new(&bar.config);
-        let battery_alerts = crate::notify::battery_alert::alerts_wanted(&bar.config.modules, &bar.config.battery.warn)
-            .then(|| crate::notify::battery_alert::BatteryAlerts::new(&bar.config.battery.warn));
+        let battery_alerts = crate::features::battery::alerts_wanted(&bar.config.modules, &bar.config.battery.warn)
+            .then(|| crate::features::battery::BatteryAlerts::new(&bar.config.battery.warn));
         let failed_notice = crate::failed::notice_wanted(&bar.config).then(crate::failed::Notice::default);
         let hooks = crate::hooks::app::HooksApp::new(&bar.config.hooks);
         let shield = crate::shield::app::ShieldApp::new(&bar.config.shield);

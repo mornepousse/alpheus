@@ -24,10 +24,9 @@
 
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
-use crate::features::battery::Battery;
+use crate::features::battery::{Battery, alert_notification};
 use crate::link::{Host, LinkOutput, LinkUser, host};
 use crate::log::write as log;
-use crate::notify::battery_alert::incoming;
 use crate::notify::dnd::Dnd;
 use crate::notify::{Center, NotifyView};
 use crate::session_bus::notifications::{Notifications, minute_now};
@@ -312,7 +311,7 @@ impl App {
         // No new reading (the outer None): the last one again.
         let laptop = reading.unwrap_or_else(|| alerts.last());
         let Some(alert) = alerts.feed(laptop, serving) else { return };
-        let n = incoming(alert);
+        let n = alert_notification(alert);
         // The closure runs on the notification server (`Notifications`); `act` gives it the model
         // and turns what it answers into signals while the name is held.
         self.notify_act(move |s| {

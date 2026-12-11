@@ -133,7 +133,7 @@ Files in `crates/alpheus-daemon/src/notify/`, and the parts of other files that 
   `notifications_verb` answers the two verbs, and `battery_deliver`, `failed_deliver` and
   `shield_notice` hand a notice to the server only while it serves.
 - `dnd.rs`: do-not-disturb as a pure model (`Dnd`, the three forms of the state file).
-- `battery_alert.rs`: the alerts as a pure model (`BatteryAlerts`, `incoming`).
+- `features/battery/alert.rs`: the alerts as a pure model (`BatteryAlerts`, `alert_notification`).
 - `bubbles.rs`: the pure layout of the bubbles (rows, spans, the hit map, the click rule).
 - `text.rs`: the text rules, the caps, the markup, the cleaners, the glyph of a category.
 - `bubbles_surface.rs`: the layer surface, its buffers, the pointer and the expiry timer.
@@ -176,8 +176,8 @@ on or off changed, repaints the quick panel's row and moves the timer. A state r
   or `panic!(` in their production code (everything but the items after `#[cfg(test)]`).
 - `the_notification_rules_log_nothing`: `notify/mod.rs` and `notify/text.rs` write no log line, so a rule never names an app
   or a text.
-- `the_tray_spawns_no_thread`: `notify/mod.rs`, `notify/text.rs`, `app.rs`, `dnd.rs`, `battery_alert.rs`, `bubbles.rs`,
-  `bubbles_surface.rs` and `panel.rs` start no thread and run no command (`panel_app.rs` is not on its
+- `the_tray_spawns_no_thread`: `notify/mod.rs`, `notify/text.rs`, `app.rs`, `dnd.rs`, `bubbles.rs`,
+  `bubbles_surface.rs` and `panel.rs` (and `features/battery/alert.rs`) start no thread and run no command (`panel_app.rs` is not on its
   list).
 - `every_dnd_change_goes_through_dnd_apply`, `the_dnd_tick_fires_before_checking` and
   `the_clock_rechecks_a_timed_dnd`: one path for the flag, a timer's callback clears its own record before

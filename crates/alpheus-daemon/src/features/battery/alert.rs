@@ -21,7 +21,7 @@ use crate::notify::{Incoming, Urgency};
 
 /// One alert: the threshold crossed, the percentage seen, and whether it is the lowest threshold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Alert {
+pub(crate) struct Alert {
     pub threshold: u8,
     pub percent: u8,
     pub critical: bool,
