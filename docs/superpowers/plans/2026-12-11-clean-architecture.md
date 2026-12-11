@@ -214,7 +214,7 @@ fn a_test_item_is_not_measured_and_a_nested_function_counts_twice() {
 
 ---
 
-- [ ] **Lot 3: the battery on screen, and its object** (Tasks 9 to 12)
+- [x] **Lot 3: the battery on screen, and its object** (Tasks 9 to 12)
 
 ### Task 9: `alert.rs`
 
