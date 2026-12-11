@@ -55,7 +55,7 @@ Left in place, on purpose: `ChargeTap` (`sources/dbus/tap.rs`, the taps' shared 
 
 ---
 
-- [ ] **Lot 1: the ratchets and the guides** (Tasks 1 to 4)
+- [x] **Lot 1: the ratchets and the guides** (Tasks 1 to 4)
 
 ### Task 1: The ratchets on `App` and on the daemon's root
 
