@@ -104,6 +104,7 @@ pub struct Limitable {
     pub batteries: Vec<(String, bool)>,
 }
 
+#[cfg(test)]
 pub fn read(bus: &mut dyn Bus) -> io::Result<PowerState> {
     read_limitable(bus).map(|r| r.0)
 }

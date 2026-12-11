@@ -62,7 +62,7 @@ domain to look at, and the value is read again afterwards.
 ## 3. The thread re-reads the domain
 
 `session` (`sources/dbus/session.rs`) is the loop of one connection. After `next_signal` it calls
-`read(bus, Domain::Battery, ...)`, which calls `read` (`features/battery/bus.rs`):
+`read(bus, Domain::Battery, ...)`, which calls `read_limitable` (`features/battery/bus.rs`):
 
 1. `bus.owner(UPOWER)`: `GetNameOwner`, because every call goes to UPower's *unique name*, never
    its well-known name (a call to the well-known name could start the service);
@@ -194,7 +194,7 @@ woke, and `0` is the number of wake-ups until the next event.
 |---|---|---|
 | signal in | `sources/dbus/dbusrs_bus.rs`: `MATCH_RULES`, `next_signal` | one match rule, a blocked `poll` |
 | decode | `dbusrs_bus::signal`, `signal.rs`: `Signal::domain`, `relevant` | names only, an allowlist |
-| read | `session.rs`: `read`, `features/battery/bus.rs`: `read` | `GetNameOwner`, `GetAll` on unique names |
+| read | `session.rs`: `read`, `features/battery/bus.rs`: `read_limitable` | `GetNameOwner`, `GetAll` on unique names |
 | dedupe | `session.rs`: `publish_if_changed` | nothing published if equal |
 | to the loop | `session.rs`: `messages`; `startup.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
 | dispatch | `startup.rs`: `insert_core_sources`, `App::on_bar_message` | hooks, alerts, then the bar |

@@ -51,8 +51,7 @@ mod busctl_wire;
 pub mod fake;
 
 use super::{Backoff, STABLE_DURATION, SourceGuard, prefixed};
-use crate::features::battery::Charging;
-use crate::features::battery::{ChargeAct, DbusChargeAct, Keeper, Limitable, PowerState};
+use crate::features::battery::{ChargeAct, Charging, DbusChargeAct, Keeper, Limitable, PowerState};
 use crate::log::write as log;
 use crate::memory::release_memory;
 use crate::state::Msg;

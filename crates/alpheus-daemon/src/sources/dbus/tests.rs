@@ -814,7 +814,7 @@ fn only_the_allowlisted_properties_are_relevant() {
     let changed_ac = |names: &[&str]| with_names(signal(AC9, PROPERTIES, "PropertiesChanged", Some(network::ACTIVE)), names).domain();
     assert_eq!(changed_ac(&["Id"]), None, "no name is ever read: the module draws icons only");
     assert_eq!(changed_ac(&["State"]), Some(Domain::Network));
-    // A UPower device (the DisplayDevice, or a peripheral): the properties `battery::read` looks at.
+    // A UPower device (the DisplayDevice, or a peripheral): the properties `battery::read_limitable` looks at.
     const DISPLAY: &str = "/org/freedesktop/UPower/devices/DisplayDevice";
     let changed_up = |names: &[&str]| {
         with_names(signal(DISPLAY, PROPERTIES, "PropertiesChanged", Some("org.freedesktop.UPower.Device")), names).domain()

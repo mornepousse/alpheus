@@ -4,7 +4,9 @@ mod bus;
 mod charge;
 mod config;
 
-pub use bus::{DISPLAY_DEVICE, Limitable, read};
+#[cfg(test)]
+pub(crate) use bus::DISPLAY_DEVICE;
+pub use bus::Limitable;
 pub(crate) use bus::{PATH as UPOWER_PATH, activate_if_absent, read_limitable};
 pub use charge::{ChargeAct, DbusChargeAct};
 pub(crate) use charge::{Charging, Keeper, tap_for};

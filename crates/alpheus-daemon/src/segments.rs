@@ -22,8 +22,7 @@
 
 use crate::compositor::CompositorState;
 use crate::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
-use crate::features::battery::{Battery, Charge, PeripheralKind, PowerState};
-use crate::features::battery::{BatteryConfig, BatteryVisibility};
+use crate::features::battery::{Battery, BatteryConfig, BatteryVisibility, Charge, PeripheralKind, PowerState};
 use crate::grid::{Hue, Style, Target, truncate};
 use crate::layout::{Piece, Segment, piece};
 use crate::media::MediaView;

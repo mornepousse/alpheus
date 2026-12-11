@@ -9,8 +9,7 @@
 //! See: docs/ARCHITECTURE.md ("Sources: what feeds the loop", "Threads"), docs/features/bar.md.
 
 use super::*;
-use crate::features::battery;
-use crate::features::battery::Charging;
+use crate::features::battery::{self, Charging};
 use crate::system::PanelScope;
 use tap::UnitsTap;
 use units::{UnitsLink, UnitsOptions};
