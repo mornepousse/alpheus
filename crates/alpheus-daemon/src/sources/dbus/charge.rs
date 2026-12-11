@@ -19,11 +19,8 @@
 //! See: docs/decisions.md ("The charge limit goes through UPower, and alpheus reasserts it at start").
 
 use super::charge_act::ChargeAct;
-use super::session::read;
 use super::tap::ChargeTap;
-use super::{Bus, Domain, DomainLog, SystemState};
 use crate::features::battery::Limitable;
-use std::io;
 use std::sync::Arc;
 
 #[derive(Debug)]
@@ -46,7 +43,7 @@ pub struct Keeper {
 enum Retry {
     /// Nothing refused, or the last call went through.
     Idle,
-    /// Just refused: the next reading is the answer's own re-read (`Charging::turn`), skipped.
+    /// Just refused: the next reading is the answer's own re-read (`Charging::take_answer`), skipped.
     Refused,
     /// The next reading on battery with the limit still off sends `true` once.
     Armed,
@@ -187,37 +184,36 @@ pub struct Charging<'a> {
 }
 
 impl Charging<'_> {
-    /// The session's one hook, after a battery read and on every poke. Takes an answer (logs
-    /// `battery: charge limit refused` when it is an error, then reads the battery domain once more),
-    /// then the tap's ask, then the keeper's reading; sends at most one call; stamps
-    /// `s.charge_one_shot`. Err: the battery re-read failed (the caller publishes first).
-    pub fn turn(&mut self, bus: &mut dyn Bus, s: &mut SystemState, log_state: &mut DomainLog) -> io::Result<()> {
-        let log = self.log;
-        let mut reread = Ok(());
+    /// Takes the answer of a call in flight and logs `battery: charge limit refused` when it is an
+    /// error. True when there was one: the caller reads the battery again before `turn`.
+    pub fn take_answer(&mut self) -> bool {
         if self.keeper.in_flight()
             && let Some(answer) = self.act.answer()
         {
             if answer.is_err() {
-                log("battery: charge limit refused");
+                (self.log)("battery: charge limit refused");
             }
             self.keeper.answered(answer.is_ok());
-            reread = read(bus, Domain::Battery, s, log_state);
+            return true;
         }
-        let l = s.charge.as_ref();
+        false
+    }
+
+    /// The session's one hook, after a battery read and on every poke: the tap's ask, then the
+    /// keeper's reading; sends at most one call. Returns the one-shot flag for the caller to stamp.
+    pub fn turn(&mut self, l: Option<&Limitable>, on_mains: Option<bool>) -> bool {
         if self.keeper.owner(l.map(|l| l.owner.as_str())) {
             self.act.close();
         }
-        let on_mains = s.battery.as_ref().and_then(|b| b.on_mains);
         let asked = self.tap.asked_since(&mut self.seen).and_then(|full| self.keeper.asked(full, l, on_mains));
         if let (Some(enable), Some(l)) = (asked.or_else(|| self.keeper.reading(l, on_mains)), l) {
             let paths: Vec<String> = l.batteries.iter().map(|b| b.0.clone()).collect();
             if self.act.send(&l.owner, &paths, enable).is_err() {
-                log("battery: charge limit refused");
+                (self.log)("battery: charge limit refused");
                 self.keeper.answered(false);
             }
         }
-        s.charge_one_shot = self.keeper.one_shot();
-        reread
+        self.keeper.one_shot()
     }
 }
 

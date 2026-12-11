@@ -464,12 +464,15 @@ pub fn session(
     }
 }
 
-/// The charge limit's `turn`, when there is a keeper.
+/// The charge limit's turn, when there is a keeper: the answer taken, the battery read again when
+/// there was one (its failure is the caller's, to publish first), then the keeper's turn, whose
+/// flag is stamped whatever the re-read said.
 fn charged(charge: &mut Option<&mut Charging<'_>>, bus: &mut dyn Bus, s: &mut SystemState, log_state: &mut DomainLog) -> io::Result<()> {
-    match charge {
-        Some(c) => c.turn(bus, s, log_state),
-        None => Ok(()),
-    }
+    let Some(c) = charge else { return Ok(()) };
+    let reread = if c.take_answer() { read(bus, Domain::Battery, s, log_state) } else { Ok(()) };
+    let on_mains = s.battery.as_ref().and_then(|b| b.on_mains);
+    s.charge_one_shot = c.turn(s.charge.as_ref(), on_mains);
+    reread
 }
 
 /// The bar's messages for a published state; None (the whole bus down): "–" for every module, no
