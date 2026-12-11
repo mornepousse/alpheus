@@ -1,22 +1,8 @@
 //! The charge limit's rules, pure: when alpheus asks UPower to turn a battery's limit on or off.
-//! `Keeper` holds the key, the one-shot flag and the call in flight; the D-Bus session feeds it
-//! the readings and the panel's asks and sends what it answers (`charge/act.rs`). No clock, no
-//! thread, no bus: nothing here can wake anything.
 //!
-//! Never:
-//! - answer anything with the key unset (`unset_never_sends_whatever_happens`);
-//! - retry more than once: the start rule fires once per UPower owner, a refused call clears the
-//!   one-shot; only a refused `true` (the limit left off) earns ONE more `true`, at a later reading
-//!   on battery, never the answer's own re-read; that try refused, nothing more until a call goes
-//!   through or a new owner (`a_refused_start_rule_is_retried_once_off_mains`,
-//!   `the_retry_is_spent_until_a_call_goes_through_or_a_new_owner`, `a_refused_false_is_never_retried`,
-//!   `a_refused_full_charge_clears_the_flag_and_is_not_retried`);
-//! - queue an ask: while a call is in flight a second ask is dropped (`an_ask_in_flight_is_dropped`);
-//! - count the display device's state as an unplug: only the line power's `Online`
-//!   (`pending_on_mains_is_not_an_unplug`);
-//! - panic (`the_charge_limit_d_bus_files_have_no_panicking_path`).
-//!
-//! See: docs/decisions.md ("The charge limit goes through UPower, and alpheus reasserts it at start").
+//! Never: answer with the key unset; retry a refused call more than once; queue an ask while a call
+//! is in flight; count the display device's state as an unplug; panic.
+//! See: docs/decisions.md ("The charge limit goes through UPower, and alpheus reasserts it at start")
 
 use crate::features::battery::Limitable;
 use crate::sources::dbus::tap::ChargeTap;

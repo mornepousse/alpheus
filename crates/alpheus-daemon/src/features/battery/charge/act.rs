@@ -1,25 +1,8 @@
-//! The charge limit's acting connection: the only place alpheus sends `EnableChargeThreshold` to
-//! UPower. Its own private connection to the system bus, opened (one blocking connect, as
-//! Bluetooth's) when a call is made and closed once every call is answered; the thread that owns it
-//! polls its socket beside the bus's, so the thread never waits on polkit. Every call is built in
-//! ONE place (`message`), addressed to UPower's unique name (the one the read connection got from
-//! `GetNameOwner`) with auto-start off, and its answer matched by reply serial; the read
-//! connection (`features/battery/bus.rs`) stays read only.
+//! The charge limit's acting connection: the one place that sends `EnableChargeThreshold` to UPower.
 //!
-//! libdbus 0.9's `Message` has no "allow interactive authorization" flag: on a policy that asks for
-//! authentication UPower refuses, and the call is logged as refused; the default policy of
-//! `org.freedesktop.UPower.enable-charging-limit` is `allow_active: yes`.
-//!
-//! Never:
-//! - send anything but `EnableChargeThreshold`, or build it anywhere but in `message`
-//!   (`the_charge_limit_connection_sends_only_enable_charge_threshold`, whose counts pin the one
-//!   `new_method_call`, the one `.send(` and the one `set_auto_start(false)`);
-//! - send it from another file (`enable_charge_threshold_is_sent_from_charge_act_alone`);
-//! - exist without a call in flight: no connection, no fd to poll, at rest;
-//! - panic or name a path in a log (`the_charge_limit_d_bus_files_have_no_panicking_path`,
-//!   `the_charge_limit_logs_fixed_words`).
-//!
-//! See: docs/decisions.md ("The charge limit goes through UPower, and alpheus reasserts it at start").
+//! Never: send another method or build a call outside `message`; exist without a call in flight;
+//! panic or name a path in a log.
+//! See: docs/decisions.md ("The charge limit goes through UPower, and alpheus reasserts it at start")
 
 use crate::sources::dbus::tap::Wake;
 use dbus::Message;
