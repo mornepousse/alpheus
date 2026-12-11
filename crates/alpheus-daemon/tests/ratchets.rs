@@ -6,10 +6,13 @@ use std::path::{Path, PathBuf};
 
 #[path = "support/code.rs"]
 mod code;
-use code::production_code_without_comments;
+use code::{blanked, production_code, production_code_without_comments};
 #[path = "support/files.rs"]
 mod files;
 use files::files_under;
+#[path = "ratchets/long_functions.rs"]
+mod long_functions;
+use long_functions::{CEILING, LONG, SLACK, TABLES};
 
 /// Fields of `App` that are not a feature's object.
 const APP_FIELDS: usize = 75;
@@ -104,4 +107,197 @@ fn a_feature_s_object_is_not_counted() {
 fn only_app_s_own_methods_are_counted() {
     let code = "impl App {\n    pub(crate) fn a(&self) {\n        fn inner() {}\n    }\n    async fn b() {}\n}\nimpl crate::wayland::App {\n    fn c() {}\n}\nimpl Drop for App {\n    fn drop(&mut self) {}\n}\nimpl Apple {\n    fn d() {}\n}\n";
     assert_eq!(app_methods(code), 3);
+}
+
+fn is_ident(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+/// The production functions of a file, in order of appearance, with their length: the lines from
+/// the one holding `fn name` to the closing brace, both included. Braces are matched in the blanked
+/// text, so a comment or a literal never moves them. A function without a body and an `fn(...)`
+/// pointer type are not functions; a nested function counts for itself and in its parent.
+fn function_lengths(text: &str) -> Vec<(String, usize)> {
+    let view = blanked(&production_code(text));
+    let b = view.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i + 2 < b.len() {
+        let word = &b[i..i + 2] == b"fn" && (i == 0 || !is_ident(b[i - 1])) && b[i + 2].is_ascii_whitespace();
+        if !word {
+            i += 1;
+            continue;
+        }
+        let name_start = i + 2 + b[i + 2..].iter().take_while(|c| c.is_ascii_whitespace()).count();
+        let name_end = name_start + b[name_start..].iter().take_while(|c| is_ident(**c)).count();
+        i = name_end.max(i + 2);
+        if name_end == name_start {
+            continue;
+        }
+        let mut depth = 0usize;
+        let mut open = None;
+        for (k, c) in b.iter().enumerate().skip(name_end) {
+            match c {
+                b'(' | b'[' => depth += 1,
+                b')' | b']' => depth = depth.saturating_sub(1),
+                b';' if depth == 0 => break,
+                b'{' if depth == 0 => {
+                    open = Some(k);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        let Some(open) = open else { continue };
+        let mut braces = 0usize;
+        let mut close = open;
+        for (k, c) in b.iter().enumerate().skip(open) {
+            match c {
+                b'{' => braces += 1,
+                b'}' => {
+                    braces -= 1;
+                    if braces == 0 {
+                        close = k;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let lines = 1 + b[name_start - 1..close].iter().filter(|c| **c == b'\n').count();
+        out.push((view[name_start..name_end].to_string(), lines));
+    }
+    out
+}
+
+fn workspace() -> PathBuf {
+    daemon().join("../..")
+}
+
+/// The files and folders (workspace-relative, `/`-joined) that a `#[cfg(test)] mod name;` of this
+/// file declares: `name.rs`, `name/mod.rs` and everything under `name/`.
+fn declared_test_modules(rel: &str, text: &str) -> Vec<String> {
+    let view = blanked(text);
+    let stem = Path::new(rel).file_stem().unwrap().to_string_lossy().into_owned();
+    let dir = Path::new(rel).parent().unwrap().to_string_lossy().into_owned();
+    let base = if matches!(stem.as_str(), "mod" | "lib" | "main") { dir } else { format!("{dir}/{stem}") };
+    let mut found = Vec::new();
+    for (at, _) in view.match_indices("#[cfg(test)]") {
+        let mut rest = view[at + "#[cfg(test)]".len()..].trim_start();
+        while rest.starts_with("#[") {
+            let Some(end) = rest.find(']') else { break };
+            rest = rest[end + 1..].trim_start();
+        }
+        let rest = rest
+            .strip_prefix("pub")
+            .map_or(rest, |r| r.strip_prefix(|c| c == '(').map_or(r, |p| p.split_once(')').map_or(p, |(_, t)| t)))
+            .trim_start();
+        if let Some(name) = rest.strip_prefix("mod ").and_then(|r| r.split_once(';')).map(|(n, _)| n.trim()) {
+            found.push(format!("{base}/{name}"));
+        }
+    }
+    found
+}
+
+/// Every production function of the workspace: (workspace path, name, lines), in file order. A test
+/// file is one named `tests.rs`, one under a `tests/` folder, or one a `#[cfg(test)] mod name;`
+/// declares.
+fn production_functions() -> Vec<(String, String, usize)> {
+    let root = workspace();
+    let mut files = Vec::new();
+    for krate in std::fs::read_dir(root.join("crates")).unwrap().flatten() {
+        let src = krate.path().join("src");
+        if src.is_dir() {
+            for (path, text) in files_under(&src) {
+                let rel = path.strip_prefix(&root).unwrap().to_string_lossy().replace('\\', "/");
+                files.push((rel, text));
+            }
+        }
+    }
+    files.sort_by(|a, b| a.0.cmp(&b.0));
+    let declared: Vec<String> = files.iter().flat_map(|(rel, text)| declared_test_modules(rel, text)).collect();
+    let is_test = |rel: &str| {
+        let no_ext = rel.strip_suffix(".rs").unwrap_or(rel);
+        rel.ends_with("/tests.rs")
+            || rel.contains("/tests/")
+            || declared.iter().any(|d| no_ext == d || no_ext == format!("{d}/mod") || rel.starts_with(&format!("{d}/")))
+    };
+    let mut out = Vec::new();
+    for (rel, text) in &files {
+        if !is_test(rel) {
+            out.extend(function_lengths(text).into_iter().map(|(name, n)| (rel.clone(), name, n)));
+        }
+    }
+    out
+}
+
+/// The listed figures of one function name in one file, longest first.
+fn listed(path: &str, name: &str) -> Vec<usize> {
+    let mut v: Vec<usize> = LONG.iter().filter(|e| e.0 == path && e.1 == name).map(|e| e.2).collect();
+    v.extend(TABLES.iter().filter(|e| e.0 == path && e.1 == name).map(|e| e.2));
+    v.sort_unstable_by(|a, b| b.cmp(a));
+    v
+}
+
+/// The real lengths of one function name in one file, longest first.
+fn lengths(all: &[(String, String, usize)], path: &str, name: &str) -> Vec<usize> {
+    let mut v: Vec<usize> = all.iter().filter(|f| f.0 == path && f.1 == name).map(|f| f.2).collect();
+    v.sort_unstable_by(|a, b| b.cmp(a));
+    v
+}
+
+#[test]
+fn no_function_is_longer_than_its_ceiling() {
+    let all = production_functions();
+    let mut over = Vec::new();
+    let mut seen: Vec<(&str, &str)> = Vec::new();
+    for (path, name, _) in &all {
+        if seen.contains(&(path.as_str(), name.as_str())) {
+            continue;
+        }
+        seen.push((path, name));
+        let (real, own) = (lengths(&all, path, name), listed(path, name));
+        for (k, n) in real.iter().enumerate() {
+            let figure = own.get(k).copied().unwrap_or(CEILING);
+            if *n > figure {
+                over.push(format!("{path}: fn {name} has {n} lines, over {figure}: cut it into named steps, never raise the figure"));
+            }
+        }
+    }
+    assert!(over.is_empty(), "\n{}", over.join("\n"));
+}
+
+#[test]
+fn the_long_function_lists_hold_no_stale_entry() {
+    let all = production_functions();
+    let mut stale = Vec::new();
+    let mut entries: Vec<(&str, &str)> = LONG.iter().map(|e| (e.0, e.1)).chain(TABLES.iter().map(|e| (e.0, e.1))).collect();
+    entries.sort_unstable();
+    entries.dedup();
+    for (path, name) in entries {
+        let (real, own) = (lengths(&all, path, name), listed(path, name));
+        for (k, figure) in own.iter().enumerate() {
+            match real.get(k) {
+                None => stale.push(format!("{path}: fn {name} is listed at {figure} but is gone: remove the entry")),
+                Some(n) if *n <= CEILING => stale.push(format!("{path}: fn {name} has {n} lines, at most {CEILING}: remove the entry")),
+                Some(n) if *figure > n + SLACK => {
+                    stale.push(format!("{path}: fn {name} has {n} lines, listed at {figure}: lower it to {n}"));
+                }
+                Some(_) => {}
+            }
+        }
+    }
+    assert!(stale.is_empty(), "\n{}", stale.join("\n"));
+}
+
+#[test]
+fn a_function_is_measured_from_its_name_to_its_closing_brace() {
+    let text = "/// doc\npub fn a(x: [u8; 4]) -> u8 {\n    // a } in a comment\n    let s = \"}\";\n    0\n}\ntrait T {\n    fn none(&self);\n}\nfn b(f: fn(u8) -> u8) {}\n";
+    assert_eq!(function_lengths(text), [("a".to_string(), 5), ("b".to_string(), 1)]);
+}
+
+#[test]
+fn a_test_item_is_not_measured_and_a_nested_function_counts_twice() {
+    let text = "#[cfg(test)]\nmod tests {\n    fn t() {}\n}\nfn outer() {\n    fn inner() {\n    }\n}\n";
+    assert_eq!(function_lengths(text), [("outer".to_string(), 4), ("inner".to_string(), 2)]);
 }

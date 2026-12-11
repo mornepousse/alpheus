@@ -123,7 +123,7 @@ fn blank(out: &mut String, c: char) {
 /// and the byte and C forms) has no escape rule and ends at the quote followed by as many `#` as
 /// opened it; a plain string ends at its first unescaped quote; a char literal is one character, an
 /// escape, or neither (a lifetime, which has no closing quote).
-fn blanked(text: &str) -> String {
+pub fn blanked(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
     let mut i = 0;
