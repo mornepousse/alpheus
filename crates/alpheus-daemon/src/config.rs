@@ -657,15 +657,7 @@ impl BarConfig {
         check_captures(&b.captures)?;
         check_timer(&b.timer)?;
         check_bindings(&b.bindings, &modules)?;
-        let mut battery = b.battery;
-        if battery.charge_limit.is_some() && !modules.contains(&ModuleId::Battery) {
-            return Err("battery.charge_limit needs \"battery\" in modules".into());
-        }
-        if let Some(w) = battery.warn.iter().find(|w| !(1..=99).contains(*w)) {
-            return Err(format!("battery.warn: {w} out of range 1 to 99"));
-        }
-        battery.warn.sort_unstable_by(|a, b| b.cmp(a));
-        battery.warn.dedup();
+        let battery = b.battery.checked(&modules)?;
         let tooltips = b.tooltips && b.tray.tooltips.unwrap_or(true);
         let mut notes = Vec::new();
         if b.tray.tooltips.is_some() {

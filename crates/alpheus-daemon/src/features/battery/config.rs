@@ -1,5 +1,6 @@
 //! `[battery]`: how the peripherals show, when the laptop warns, the charge limit.
 
+use crate::config::ModuleId;
 use serde::Deserialize;
 
 /// How a battery segment shows up (reason not recorded): every peripheral
@@ -35,5 +36,21 @@ pub struct BatteryConfig {
 impl Default for BatteryConfig {
     fn default() -> Self {
         BatteryConfig { peripherals: BatteryVisibility::Always, coarse: BatteryVisibility::Low, warn: vec![20, 10, 5], charge_limit: None }
+    }
+}
+
+impl BatteryConfig {
+    /// The section as the bar keeps it: `warn` sorted descending and de-duplicated. The refusals come
+    /// first, `charge_limit` before `warn`.
+    pub fn checked(mut self, modules: &[ModuleId]) -> Result<BatteryConfig, String> {
+        if self.charge_limit.is_some() && !modules.contains(&ModuleId::Battery) {
+            return Err("battery.charge_limit needs \"battery\" in modules".into());
+        }
+        if let Some(w) = self.warn.iter().find(|w| !(1..=99).contains(*w)) {
+            return Err(format!("battery.warn: {w} out of range 1 to 99"));
+        }
+        self.warn.sort_unstable_by(|a, b| b.cmp(a));
+        self.warn.dedup();
+        Ok(self)
     }
 }
