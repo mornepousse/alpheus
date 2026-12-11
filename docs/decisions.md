@@ -2651,7 +2651,7 @@ battery's and the line power's signals stay dropped (`upower_device_ignored`, a 
 storm): their properties are as fresh as the last re-read, which comes with each percent of the display
 device and after alpheus's own calls.
 
-The call is made on a short-lived acting connection of the D-Bus source (`charge_act.rs`), not the
+The call is made on a short-lived acting connection of the D-Bus source (`features/battery/charge/act.rs`), not the
 panel's: the start and unplug rules run with the panel closed. Its socket is polled beside the bus's
 by the same thread, so the thread never waits on polkit (the call does not ask for interactive
 authorization, so a policy that wants a password refuses it at once and it is logged as refused; the
@@ -2661,7 +2661,7 @@ read connection stays read-only. Without the key it is not even registered with 
 detail follows the panel's other details (a `‹ Battery` header, Esc and ← go back) and closes when its
 row goes.
 
-Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/sources/dbus/charge.rs` (`Keeper`), `charge_act.rs`, `quick/battery.rs`; UPower 1.91.5
+Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/features/battery/charge.rs` (`Keeper`), `charge/act.rs`, `quick/battery.rs`; UPower 1.91.5
 
 ### A fraction of a row is a nudge in eighths, and a `Look` keeps the other modes as they were
 

@@ -235,7 +235,7 @@ Each move updates its row.
 
 | Feature | Where it is | Moved |
 |---|---|---|
-| Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader), `sources/dbus/` (`charge.rs`, `charge_act.rs`), `quick/battery.rs`, `notify/battery_alert.rs`, `segments.rs`, `tooltips.rs` | no |
+| Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader, `charge.rs` and `charge/act.rs` the charge limit), `quick/battery.rs`, `notify/battery_alert.rs`, `segments.rs`, `tooltips.rs` | no |
 | [Bar](features/bar.md) | `segments.rs`, `modules.rs`, `layout.rs`, `grid.rs`, `painter.rs`, `background.rs`, `state.rs` | no |
 | [Calendar](features/calendar.md) | `calendar/` | no |
 | [Captures](features/captures.md) | `captures/` | no |

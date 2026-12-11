@@ -1,6 +1,6 @@
 //! The charge limit's rules, pure: when alpheus asks UPower to turn a battery's limit on or off.
 //! `Keeper` holds the key, the one-shot flag and the call in flight; the D-Bus session feeds it
-//! the readings and the panel's asks and sends what it answers (`charge_act.rs`). No clock, no
+//! the readings and the panel's asks and sends what it answers (`charge/act.rs`). No clock, no
 //! thread, no bus: nothing here can wake anything.
 //!
 //! Never:
@@ -18,10 +18,13 @@
 //!
 //! See: docs/decisions.md ("The charge limit goes through UPower, and alpheus reasserts it at start").
 
-use super::charge_act::ChargeAct;
-use super::tap::ChargeTap;
 use crate::features::battery::Limitable;
+use crate::sources::dbus::tap::ChargeTap;
 use std::sync::Arc;
+
+mod act;
+
+pub use act::{ChargeAct, DbusChargeAct};
 
 #[derive(Debug)]
 pub struct Keeper {

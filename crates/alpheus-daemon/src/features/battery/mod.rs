@@ -1,10 +1,13 @@
 //! The battery: what UPower says of the laptop and its peripherals.
 
 mod bus;
+mod charge;
 mod config;
 
 pub use bus::{DISPLAY_DEVICE, Limitable, read};
 pub(crate) use bus::{PATH as UPOWER_PATH, activate_if_absent, read_limitable};
+pub use charge::{ChargeAct, DbusChargeAct};
+pub(crate) use charge::{Charging, Keeper, tap_for};
 pub use config::{BatteryConfig, BatteryVisibility};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -21,7 +21,7 @@
 //!
 //! See: docs/decisions.md ("The charge limit goes through UPower, and alpheus reasserts it at start").
 
-use super::tap::Wake;
+use crate::sources::dbus::tap::Wake;
 use dbus::Message;
 use dbus::channel::{BusType, Channel};
 use dbus::message::MessageType;

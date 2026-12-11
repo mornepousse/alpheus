@@ -14,12 +14,12 @@
 //! docs/ARCHITECTURE.md ("Tests").
 
 use super::bt::BtTap;
-use super::charge_act::ChargeAct;
 use super::props::{Objects, Prop, Props, busctl};
 use super::tap::{ChargeTap, UnitsTap};
 use super::vpn::VpnTap;
 use super::wifi::{self, WifiTap};
 use super::{BLUEZ, Bus, NM, POWER_PROFILES, SYSTEMD1, Signal, UPOWER, power, service_gone, under, units};
+use crate::features::battery::ChargeAct;
 use crate::features::battery::Limitable;
 use crate::features::battery::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState};
 use crate::system::{Saved, SavedWifi};

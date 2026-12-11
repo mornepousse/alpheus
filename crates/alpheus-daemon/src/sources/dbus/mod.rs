@@ -31,8 +31,6 @@
 pub mod bluez;
 pub mod bt;
 pub mod bt_act;
-pub mod charge;
-pub mod charge_act;
 pub mod dbusrs_bus;
 pub mod network;
 mod outage;
@@ -53,14 +51,13 @@ mod busctl_wire;
 pub mod fake;
 
 use super::{Backoff, STABLE_DURATION, SourceGuard, prefixed};
-use crate::features::battery::{Limitable, PowerState};
+use crate::features::battery::Charging;
+use crate::features::battery::{ChargeAct, DbusChargeAct, Keeper, Limitable, PowerState};
 use crate::log::write as log;
 use crate::memory::release_memory;
 use crate::state::Msg;
 use crate::system::{BtScope, BtState, BtView, NetState, ProfileState, Saved, VpnScope, VpnState, WifiScope, WifiState};
 use bt::{BtReader, BtTap};
-use charge::{Charging, Keeper};
-use charge_act::{ChargeAct, DbusChargeAct};
 use props::{Objects, Props};
 use std::io;
 use std::marker::PhantomData;

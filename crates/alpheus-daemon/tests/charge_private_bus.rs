@@ -5,7 +5,7 @@
 
 mod common;
 
-use alpheus_daemon::sources::dbus::charge_act::{ChargeAct, DbusChargeAct};
+use alpheus_daemon::features::battery::{ChargeAct, DbusChargeAct};
 use alpheus_daemon::sources::dbus::dbusrs_bus::DbusRsBus;
 use alpheus_daemon::sources::dbus::tap::Wake;
 use alpheus_daemon::sources::dbus::{Bus, Domain, UnitsTap};

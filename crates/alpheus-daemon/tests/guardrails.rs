@@ -1418,11 +1418,11 @@ fn d_bus_is_confined_to_sources_and_read_only() {
 }
 
 /// The files that may name the `dbus` crate: the system bus's, the acting connections of Bluetooth
-/// (`bt_act.rs`) and the charge limit (`charge_act.rs`), and the tray's four (connection, codec, watcher, router).
+/// (`bt_act.rs`) and the charge limit (`features/battery/charge/act.rs`), and the tray's four (connection, codec, watcher, router).
 const DBUS_FILES: [&str; 7] = [
     "sources/dbus/dbusrs_bus.rs",
     "sources/dbus/bt_act.rs",
-    "sources/dbus/charge_act.rs",
+    "features/battery/charge/act.rs",
     "session_bus/bus.rs",
     "session_bus/codec.rs",
     "session_bus/watcher.rs",
