@@ -190,11 +190,12 @@ impl Charging<'_> {
     /// Takes the answer of a call in flight and logs `battery: charge limit refused` when it is an
     /// error. True when there was one: the caller reads the battery again before `turn`.
     pub fn take_answer(&mut self) -> bool {
+        let log = self.log;
         if self.keeper.in_flight()
             && let Some(answer) = self.act.answer()
         {
             if answer.is_err() {
-                (self.log)("battery: charge limit refused");
+                log("battery: charge limit refused");
             }
             self.keeper.answered(answer.is_ok());
             return true;
@@ -205,6 +206,7 @@ impl Charging<'_> {
     /// The session's one hook, after a battery read and on every poke: the tap's ask, then the
     /// keeper's reading; sends at most one call. Returns the one-shot flag for the caller to stamp.
     pub fn turn(&mut self, l: Option<&Limitable>, on_mains: Option<bool>) -> bool {
+        let log = self.log;
         if self.keeper.owner(l.map(|l| l.owner.as_str())) {
             self.act.close();
         }
@@ -212,7 +214,7 @@ impl Charging<'_> {
         if let (Some(enable), Some(l)) = (asked.or_else(|| self.keeper.reading(l, on_mains)), l) {
             let paths: Vec<String> = l.batteries.iter().map(|b| b.0.clone()).collect();
             if self.act.send(&l.owner, &paths, enable).is_err() {
-                (self.log)("battery: charge limit refused");
+                log("battery: charge limit refused");
                 self.keeper.answered(false);
             }
         }
