@@ -313,7 +313,7 @@ fn temperature_figure(pieces: &mut Vec<Piece>, gap: &str, icon: char, t: i16, hu
 
 /// The resources: an icon and a figure each, in the order `show` lists them, nothing padded. An item
 /// whose source has no figure is skipped (the CPU alone shows `…%` before its first reading); None
-/// when no item is left. The `[resources] graph` setting is still read but ignored.
+/// when no item is left.
 pub(crate) fn resources(r: &Resources, show: &[ResourceItem], mc: ModuleColors) -> Option<Segment> {
     let s = r.last?;
     let mut pieces: Vec<Piece> = Vec::new();
