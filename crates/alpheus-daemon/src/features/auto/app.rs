@@ -8,6 +8,7 @@
 use crate::backlight::named_level;
 use crate::config::BarConfig;
 use crate::features::auto::{Order, PowerActs, PowerSaver};
+use crate::features::battery::Battery;
 use crate::log::{exec_word, write as log};
 use crate::notify::{Incoming, Urgency};
 use crate::session_bus::notifications::minute_now;
@@ -20,7 +21,7 @@ use std::time::Instant;
 /// What the machines read besides the message, read by the glue so that a machine never touches a file.
 #[derive(Debug, Default)]
 pub(crate) struct Ctx {
-    /// The backlight device and its level, read once for a battery message while the power saver exists.
+    /// The backlight device and its level, read when the battery reading can matter.
     pub(crate) backlight: Option<(String, u8)>,
 }
 
@@ -29,12 +30,16 @@ pub(crate) struct AutoApp {
     power: Option<PowerSaver>,
     /// The last profile state read, for the power saver's reading of the battery.
     profile: ProfileState,
+    /// The battery reading (and the mains) waiting for the profile that follows it in the same
+    /// publish (`sources::dbus::messages`): the machine judges the two together, never the battery
+    /// against a profile state of the publish before.
+    reading: Option<(Option<Battery>, Option<bool>)>,
 }
 
 impl AutoApp {
     pub(crate) fn new(config: &BarConfig) -> AutoApp {
         let power = config.auto.power_saver.map(|threshold| PowerSaver::new(threshold, config.quick.step));
-        AutoApp { power, profile: ProfileState::default() }
+        AutoApp { power, profile: ProfileState::default(), reading: None }
     }
 
     /// No key is set: no message needs reading.
@@ -42,32 +47,33 @@ impl AutoApp {
         self.power.is_none()
     }
 
-    /// What `m` makes the machines order.
+    /// What `m` makes the machines order. A battery message is kept; the profile message that always
+    /// follows it (`Profile(None)` without power-profiles-daemon) carries the judgement.
     pub(crate) fn feed(&mut self, m: &Msg, ctx: &Ctx) -> Vec<Order> {
+        let Some(power) = self.power.as_mut() else { return Vec::new() };
         match m {
-            Msg::Profile(state) => {
-                if let Some(power) = self.power.as_mut() {
-                    power.profile(state.as_ref().and_then(|p| p.active));
-                }
-                self.profile = state.clone().unwrap_or_default();
+            Msg::Battery(state) => {
+                self.reading = Some((state.as_ref().and_then(|s| s.laptop), state.as_ref().and_then(|s| s.on_mains)));
                 Vec::new()
             }
-            Msg::Battery(state) => match self.power.as_mut() {
-                Some(power) => {
-                    let laptop = state.as_ref().and_then(|s| s.laptop);
-                    let mains = state.as_ref().and_then(|s| s.on_mains);
-                    power_orders(power.battery(laptop, mains, &self.profile, ctx.backlight.clone()))
-                }
-                None => Vec::new(),
-            },
+            Msg::Profile(state) => {
+                power.profile(state.as_ref().and_then(|p| p.active));
+                self.profile = state.clone().unwrap_or_default();
+                let Some((laptop, mains)) = self.reading.take() else { return Vec::new() };
+                power_orders(power.battery(laptop, mains, &self.profile, ctx.backlight.clone()))
+            }
             _ => Vec::new(),
         }
     }
 }
 
-/// The context for `m`: the backlight is read only for a battery message, and only with a power saver.
+/// The context for `m`: the backlight is read for the profile message that judges a battery reading,
+/// and only when the reading can matter (`PowerSaver::wants_brightness`).
 pub(crate) fn ctx_for(auto: &AutoApp, config: &BarConfig, m: &Msg) -> Ctx {
-    let wanted = auto.power.is_some() && matches!(m, Msg::Battery(_));
+    let wanted = match (&auto.power, &auto.reading) {
+        (Some(power), Some((laptop, _))) => matches!(m, Msg::Profile(_)) && power.wants_brightness(*laptop),
+        _ => false,
+    };
     Ctx { backlight: wanted.then(|| named_level(&config.osd.backlight_dir, &config.osd.backlight)).flatten() }
 }
 

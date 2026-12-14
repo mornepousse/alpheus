@@ -63,6 +63,13 @@ impl PowerSaver {
         }
     }
 
+    /// Whether the backlight matters for this reading: an edge would dim it, or a dimmed one waits
+    /// for the mains. Nothing else needs the file read.
+    pub fn wants_brightness(&self, b: Option<Battery>) -> bool {
+        let edge = self.armed && b.is_some_and(|b| b.charge == Charge::Discharging && b.percent <= self.threshold);
+        edge || self.saved.as_ref().is_some_and(|s| s.brightness.is_some())
+    }
+
     /// The active profile as the daemon reports it, each time it changes.
     pub fn profile(&mut self, active: Option<Profile>) {
         let Some(saved) = self.saved.as_mut().filter(|s| s.profile.is_some()) else { return };

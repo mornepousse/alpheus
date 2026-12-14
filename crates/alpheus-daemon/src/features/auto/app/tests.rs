@@ -2,6 +2,7 @@ use super::*;
 use crate::clock::LocalTime;
 use crate::features::battery::{Battery, Charge, PowerState};
 use crate::notify::NotifyView;
+use crate::sources::dbus::{SystemState, messages};
 use crate::system::{Profile, ProfileState, Sample};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
@@ -93,6 +94,13 @@ fn step(auto: &mut AutoApp, config: &BarConfig, exec: &FakeExecutor, serving: bo
     carry_out(exec, auto.feed(m, &ctx), serving)
 }
 
+/// One publish of the D-Bus thread: the battery, then the profile, as `sources::dbus::messages` sends.
+fn publish(auto: &mut AutoApp, config: &BarConfig, exec: &FakeExecutor, serving: bool, b: Msg, p: Msg) -> Vec<Incoming> {
+    let mut bubbles = step(auto, config, exec, serving, &b);
+    bubbles.extend(step(auto, config, exec, serving, &p));
+    bubbles
+}
+
 #[test]
 fn the_edge_runs_the_two_commands_and_one_bubble() {
     let dir = backlight("auto-edge", 60);
@@ -100,16 +108,50 @@ fn the_edge_runs_the_two_commands_and_one_bubble() {
     let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
     exec.ok("powerprofilesctl set power-saver", "");
     exec.ok("brightnessctl --class=backlight --device=intel_backlight set 55%", "");
-    assert!(step(&mut auto, &c, &exec, true, &profile(Profile::Balanced)).is_empty());
-    assert!(step(&mut auto, &c, &exec, true, &battery(21, Charge::Discharging)).is_empty());
+    let balanced = || profile(Profile::Balanced);
+    assert!(publish(&mut auto, &c, &exec, true, battery(21, Charge::Discharging), balanced()).is_empty());
     assert_eq!(exec.calls(), Vec::<String>::new(), "above the threshold");
-    let bubbles = step(&mut auto, &c, &exec, true, &battery(20, Charge::Discharging));
+    let bubbles = publish(&mut auto, &c, &exec, true, battery(20, Charge::Discharging), balanced());
     assert_eq!(exec.calls(), ["powerprofilesctl set power-saver", "brightnessctl --class=backlight --device=intel_backlight set 55%"]);
     assert_eq!(bubbles.len(), 1);
     assert_eq!(bubbles[0].summary, "Power saving");
     assert_eq!(bubbles[0].body, "Battery at 20 %: power saver on, screen dimmed");
-    assert!(step(&mut auto, &c, &exec, true, &battery(19, Charge::Discharging)).is_empty());
+    assert!(publish(&mut auto, &c, &exec, true, battery(19, Charge::Discharging), balanced()).is_empty());
     assert_eq!(exec.calls().len(), 2, "once");
+}
+
+/// The first publish below the threshold carries the profile too: the machine must see both, or it
+/// would dim the screen, disarm, and never set power-saver.
+#[test]
+fn the_first_publish_below_the_threshold_sets_the_profile_too() {
+    let dir = backlight("auto-first", 60);
+    let c = config(&dir);
+    let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
+    let state = SystemState {
+        battery: Some(PowerState { laptop: Some(Battery { percent: 15, charge: Charge::Discharging }), ..PowerState::default() }),
+        power: Some(ProfileState { active: Some(Profile::Balanced), offered: Profile::ALL.to_vec() }),
+        ..SystemState::default()
+    };
+    for m in messages(Some(state)) {
+        step(&mut auto, &c, &exec, true, &m);
+    }
+    assert_eq!(exec.calls()[0], "powerprofilesctl set power-saver");
+    assert_eq!(exec.calls().len(), 2);
+}
+
+#[test]
+fn without_power_profiles_daemon_the_brightness_still_goes() {
+    let dir = backlight("auto-noppd", 60);
+    let c = config(&dir);
+    let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
+    let state = SystemState {
+        battery: Some(PowerState { laptop: Some(Battery { percent: 15, charge: Charge::Discharging }), ..PowerState::default() }),
+        ..SystemState::default()
+    };
+    for m in messages(Some(state)) {
+        step(&mut auto, &c, &exec, true, &m);
+    }
+    assert_eq!(exec.calls(), ["brightnessctl --class=backlight --device=intel_backlight set 55%"]);
 }
 
 #[test]
@@ -117,11 +159,12 @@ fn the_mains_restore_runs_the_saved_values() {
     let dir = backlight("auto-mains", 60);
     let c = config(&dir);
     let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
-    step(&mut auto, &c, &exec, true, &profile(Profile::Balanced));
-    step(&mut auto, &c, &exec, true, &battery(20, Charge::Discharging));
-    step(&mut auto, &c, &exec, true, &profile(Profile::PowerSaver));
+    exec.ok("powerprofilesctl set balanced", "");
+    exec.ok("brightnessctl --class=backlight --device=intel_backlight set 60%", "");
+    publish(&mut auto, &c, &exec, true, battery(20, Charge::Discharging), profile(Profile::Balanced));
+    publish(&mut auto, &c, &exec, true, battery(20, Charge::Discharging), profile(Profile::PowerSaver));
     std::fs::write(dir.join("brightness"), "55\n").unwrap();
-    let bubbles = step(&mut auto, &c, &exec, true, &battery(25, Charge::Charging));
+    let bubbles = publish(&mut auto, &c, &exec, true, battery(25, Charge::Charging), profile(Profile::PowerSaver));
     assert_eq!(exec.calls()[2..], ["powerprofilesctl set balanced", "brightnessctl --class=backlight --device=intel_backlight set 60%"]);
     assert!(bubbles.is_empty(), "no bubble for a restore");
 }
@@ -131,23 +174,29 @@ fn no_bubble_without_the_server() {
     let dir = backlight("auto-quiet", 60);
     let c = config(&dir);
     let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
-    step(&mut auto, &c, &exec, false, &profile(Profile::Balanced));
-    let bubbles = step(&mut auto, &c, &exec, false, &battery(20, Charge::Discharging));
+    let bubbles = publish(&mut auto, &c, &exec, false, battery(20, Charge::Discharging), profile(Profile::Balanced));
     assert!(bubbles.is_empty(), "the name is not held: dropped");
     assert_eq!(exec.calls().len(), 2, "the commands ran all the same");
-    assert!(step(&mut auto, &c, &exec, true, &battery(19, Charge::Discharging)).is_empty(), "never retried");
+    let again = publish(&mut auto, &c, &exec, true, battery(19, Charge::Discharging), profile(Profile::PowerSaver));
+    assert!(again.is_empty(), "never retried");
 }
 
 #[test]
-fn the_backlight_is_read_for_a_battery_message_of_a_power_saver_only() {
+fn the_backlight_is_read_only_when_the_reading_can_matter() {
     let dir = backlight("auto-read", 60);
     let c = config(&dir);
-    let auto = AutoApp::new(&c);
-    assert_eq!(ctx_for(&auto, &c, &battery(50, Charge::Discharging)).backlight, Some(("intel_backlight".to_string(), 60)));
-    assert_eq!(ctx_for(&auto, &c, &profile(Profile::Balanced)).backlight, None, "not for another message");
+    let read = |auto: &mut AutoApp, b: Msg| {
+        step(auto, &c, &FakeExecutor::new(), true, &b);
+        ctx_for(auto, &c, &profile(Profile::Balanced)).backlight
+    };
+    let mut auto = AutoApp::new(&c);
+    assert_eq!(read(&mut auto, battery(50, Charge::Discharging)), None, "above the threshold, nothing saved");
+    assert_eq!(read(&mut auto, battery(20, Charge::Charging)), None, "on mains, nothing saved");
+    assert_eq!(read(&mut auto, battery(20, Charge::Discharging)), Some(("intel_backlight".to_string(), 60)), "the edge");
+    assert_eq!(ctx_for(&auto, &c, &battery(20, Charge::Discharging)).backlight, None, "never for the battery message itself");
     let off = BarConfig { osd: c.osd.clone(), ..BarConfig::default() };
-    let idle = AutoApp::new(&off);
-    assert_eq!(ctx_for(&idle, &off, &battery(50, Charge::Discharging)).backlight, None, "no machine, no read");
+    let mut idle = AutoApp::new(&off);
+    assert_eq!(read(&mut idle, battery(10, Charge::Discharging)), None, "no machine, no read");
 }
 
 #[test]
@@ -155,12 +204,12 @@ fn a_profile_changed_by_hand_is_not_restored() {
     let dir = backlight("auto-hand", 60);
     let c = config(&dir);
     let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
-    step(&mut auto, &c, &exec, true, &profile(Profile::Balanced));
-    step(&mut auto, &c, &exec, true, &battery(20, Charge::Discharging));
-    step(&mut auto, &c, &exec, true, &profile(Profile::PowerSaver));
-    step(&mut auto, &c, &exec, true, &profile(Profile::Performance));
-    step(&mut auto, &c, &exec, true, &profile(Profile::PowerSaver));
+    let low = || battery(20, Charge::Discharging);
+    publish(&mut auto, &c, &exec, true, low(), profile(Profile::Balanced));
+    publish(&mut auto, &c, &exec, true, low(), profile(Profile::PowerSaver));
+    publish(&mut auto, &c, &exec, true, low(), profile(Profile::Performance));
+    publish(&mut auto, &c, &exec, true, low(), profile(Profile::PowerSaver));
     std::fs::write(dir.join("brightness"), "55\n").unwrap();
-    step(&mut auto, &c, &exec, true, &battery(25, Charge::Charging));
+    publish(&mut auto, &c, &exec, true, battery(25, Charge::Charging), profile(Profile::PowerSaver));
     assert_eq!(exec.calls()[2..], ["brightnessctl --class=backlight --device=intel_backlight set 60%"], "the brightness only");
 }
