@@ -138,7 +138,7 @@ fn no_hover_timer_where_none_may_arm() {
     let cases = [
         ("tooltip-rest", true, "", (640, 10), 5, 50),
         ("tooltip-module-off", false, "tooltips = false\n", (40, 10), 2, 55),
-        ("tooltip-off", true, "[tray]\ntooltips = false\n", (12, 10), 2, 55),
+        ("tooltip-off", true, "tooltips = false\n", (12, 10), 2, 55),
     ];
     for (name, tray, extra, (x, y), window, latest) in cases {
         let (sway, _keep, d): (_, Box<dyn std::any::Any>, _) = if tray {
