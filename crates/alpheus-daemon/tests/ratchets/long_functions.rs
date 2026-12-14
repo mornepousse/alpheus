@@ -36,7 +36,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/compositor/hypr.rs", "apply", 66),
     ("crates/alpheus-daemon/src/compositor/mango.rs", "state", 81),
     ("crates/alpheus-daemon/src/compositor/niri.rs", "apply_line", 110),
-    ("crates/alpheus-daemon/src/config.rs", "from_text", 203),
+    ("crates/alpheus-daemon/src/config.rs", "from_text", 187),
     ("crates/alpheus-daemon/src/hooks/mod.rs", "env", 66),
     ("crates/alpheus-daemon/src/hooks/mod.rs", "on_msg", 84),
     ("crates/alpheus-daemon/src/launcher/calc.rs", "lex_number", 64),

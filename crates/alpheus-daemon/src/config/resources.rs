@@ -52,9 +52,6 @@ pub enum GpuMetric {
 pub struct ResourcesConfig {
     /// Seconds between two readings of /proc (1 to 60).
     pub interval: u64,
-    /// Retired and ignored (the CPU sparkline is gone): read so an existing `bar.toml` still loads,
-    /// with one warning (`retired::RESOURCES_GRAPH`). None when the file does not set it.
-    pub graph: Option<u16>,
     /// Temperature sensor: an hwmon `name` (coretemp, k10temp…) or a thermal
     /// zone `type` (x86_pkg_temp…); empty = automatic.
     pub sensor: String,
@@ -79,7 +76,6 @@ impl Default for ResourcesConfig {
     fn default() -> Self {
         ResourcesConfig {
             interval: 2,
-            graph: None,
             sensor: String::new(),
             show: vec![ResourceItem::Cpu, ResourceItem::Memory, ResourceItem::Temperature],
             gpu_sensor: String::new(),
