@@ -9,19 +9,20 @@ pub fn version(v: &str) -> Option<Vec<u64>> {
     v.split('.').map(|p| p.parse().ok()).collect()
 }
 
-/// The constants the table lists, as written between the brackets of `RETIRED_KEYS`.
-pub fn table(retired_rs: &str) -> Vec<String> {
+/// The constants the table lists, as written between the brackets of `RETIRED_KEYS`; `None` when the
+/// declaration is not found (an empty table is `Some([])`: a table with no key left is a valid one).
+pub fn table(retired_rs: &str) -> Option<Vec<String>> {
     let code = super::code::without_comments(retired_rs);
-    let Some(p) = code.find("RETIRED_KEYS: &[RetiredKey] = &[") else { return Vec::new() };
+    let p = code.find("RETIRED_KEYS: &[RetiredKey] = &[")?;
     let after = &code[p..];
     let open = after.find("= &[").map_or(0, |o| o + 4);
     let list = &after[open..];
-    list[..list.find(']').unwrap_or(0)].split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()
+    Some(list[..list.find(']').unwrap_or(0)].split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect())
 }
 
 /// Each `pub const NAME: RetiredKey` of the file that the table does not list.
 pub fn unlisted(retired_rs: &str) -> Vec<String> {
-    let listed = table(retired_rs);
+    let listed = table(retired_rs).unwrap_or_default();
     let code = super::code::without_comments(retired_rs);
     code.lines()
         .filter_map(|l| l.strip_prefix("pub const ")?.split(": RetiredKey").next().filter(|_| l.contains(": RetiredKey =")))
@@ -69,8 +70,7 @@ pub fn due(retired_rs: &str, current: &str) -> Vec<(String, String)> {
 fn retired_keys_have_an_end() {
     let root = root();
     let table_file = std::fs::read_to_string(root.join("crates/alpheus-common/src/retired.rs")).expect("retired.rs");
-    let listed = table(&table_file);
-    assert!(listed.len() >= 4, "RETIRED_KEYS was not found ({listed:?})");
+    let listed = table(&table_file).expect("the RETIRED_KEYS declaration was not found in retired.rs");
     let due = due(&table_file, env!("CARGO_PKG_VERSION"));
     assert!(due.is_empty(), "refuse {due:?} now (policy step 2): the version reached refused_from");
     assert_eq!(unlisted(&table_file), Vec::<String>::new(), "a RetiredKey is not in RETIRED_KEYS");
@@ -109,7 +109,9 @@ mod tests {
 
     #[test]
     fn the_table_and_its_constants_agree() {
-        assert_eq!(table(TABLE), ["A", "B"]);
+        assert_eq!(table(TABLE), Some(vec!["A".to_string(), "B".to_string()]));
+        assert_eq!(table("pub const RETIRED_KEYS: &[RetiredKey] = &[];\n"), Some(Vec::new()), "an empty table is a table");
+        assert_eq!(table("pub const OTHER: &[RetiredKey] = &[A];\n"), None, "no declaration, no table");
         assert_eq!(unlisted(TABLE), Vec::<String>::new());
         let more = TABLE.replace("&[A, B]", "&[A]");
         assert_eq!(unlisted(&more), ["B"]);
@@ -117,7 +119,7 @@ mod tests {
 
     #[test]
     fn a_warning_outside_the_table_is_found() {
-        let listed = table(TABLE);
+        let listed = table(TABLE).unwrap();
         let src = "w.push(crate::retired::warning(&crate::retired::A));\n// retired::warning(&Z)\nlet x = retired::warning(&retired::Z);\n";
         assert_eq!(calls_outside_the_table(src, &listed), [(3, "&retired::Z".to_string())]);
     }
