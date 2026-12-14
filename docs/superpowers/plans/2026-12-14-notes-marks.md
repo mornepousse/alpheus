@@ -260,7 +260,7 @@ After `open.model.click(row, column)`, call `open.stamp_dirty()` and then `self.
 
 **Lot 3 notes (for Lot 4).** Done in `2b845488`, `8a0850d6`, `b3c80bfc`, plus the review fix `51d22dd2` (a click tick no longer calls `follow_caret`; only Ctrl+Enter follows the caret; `[]`+space at the cap refused whole). Two `#[allow(dead_code)]` remain on `Mark` and `mark_of` in `marks.rs` (lines 9 and 52): Task 7 removes them once the view calls `mark_of`. The pure-parts guardrail reads a quoted string holding brackets (`"[ ] "`) as a bare index: in `marks.rs` and the other `NOTES_PURE` files, build such text from chars (see `marks::new_box()`), never as a literal.
 
-- [ ] Lot 4 : drawing the marks, the help row, docs and cost (Tasks 7–8)
+- [x] Lot 4 : drawing the marks, the help row, docs and cost (Tasks 7–8)
 
 ### Task 7: rows styled by their line's mark; the help row
 
@@ -268,22 +268,24 @@ After `open.model.click(row, column)`, call `open.stamp_dirty()` and then `self.
 
 **Interfaces:** Consumes `marks::{mark_of, line_around, Mark}`. Private `fn mark_style(m: Mark) -> Style` (values in Global Constraints). In `render`, each visible row's base style is `mark_style(mark_of(line_around(text, line.start)))` (computed once per row, in a helper `row_style`: `render` is listed at 90 lines and must not grow); selected cells stay `Style::SELECTED`, the caret `Style::ACTIVE`. `HELP` becomes `"esc close · ctrl+c copy · ctrl+v paste · ctrl+enter tick"`.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `each_mark_styles_its_line`: for `("# t", BOLD)`, `("/ t", hue(Green))`, `("// t", hue(Green))`, `("! t", ERROR)`, `("[x] t", hue(Green))`, `("[ ] t", NORMAL)`, `("/etc", NORMAL)` — the first and last text cells of row 2 have that style (caret moved off the line: put the text then `"\n"` and caret at the end).
   - `a_wrapped_marked_line_styles_every_row` (Review Focus 1): `"! "` + 120 × `"a"`, scrolled so the line's first row is above `top` → the visible rows are `Style::ERROR`.
   - `selection_and_caret_are_drawn_over_a_mark`: `"! abc"` select 2..4 → those cells `SELECTED`, caret cell `ACTIVE`.
   - `a_read_only_pad_still_draws_its_marks`: `Refusal::NotClean`, `"# t\n"` → `BOLD`.
   - `the_help_row_names_the_tick_and_fills_its_width`: `text_width(HELP) == layout(232, 49).text_columns` (56), and the help row's text contains `ctrl+enter tick`; `HELP_READ_ONLY` unchanged.
-- [ ] **Step 2–4:** Fail, implement, pass. Mutate `mark_style` (Alert → WARN) and see it fail. Then the whole notes suite: `nix develop -c cargo test -q -p alpheus-daemon notes 2>&1 | tail` and `--test guardrails`.
-- [ ] **Step 5:** Commit `feat(notes): draw each line in its mark's style`.
+- [x] **Step 2–4:** Fail, implement, pass. Mutate `mark_style` (Alert → WARN) and see it fail. Then the whole notes suite: `nix develop -c cargo test -q -p alpheus-daemon notes 2>&1 | tail` and `--test guardrails`.
+- [x] **Step 5:** Commit `feat(notes): draw each line in its mark's style`.
 
 ### Task 8: docs, changelog, the open pad's cost
 
 **Files:** `docs/features/notes.md` (*Using it*: the marks table and the box keys; *Rules it keeps*: the tests of Tasks 1–7 by name; *What it costs*: the figures below), `CHANGELOG.md` (an *Unreleased* heading above 0.4.5, `### Added`, **Checkboxes and line marks in the notepad** linking the feature page).
 
-- [ ] **Step 1:** Measure `notes_pss_open_and_closed` back to back against the move commit of Task M2 (behaviour unchanged since `main`) built in its own target directory (`docs/measurements.md`): `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test memory -- --include-ignored --test-threads=1 --exact small_features::notes_pss_open_and_closed` (check the exact path with `--list`). Heavy machine work goes to pc-simu if the owner prefers. Expected: delta within noise (no resident field added).
-- [ ] **Step 2:** Write the docs and the changelog with the measured delta.
-- [ ] **Step 3:** `nix develop -c cargo fmt --all --check`, `nix develop -c cargo clippy --workspace --all-targets -- -D warnings`, `nix develop -c cargo test -q --workspace 2>&1 | tail`, typos on the touched docs.
-- [ ] **Step 4:** Commit `docs(notes): checkboxes and line marks, with their cost`.
+- [x] **Step 1:** Measure `notes_pss_open_and_closed` back to back against the move commit of Task M2 (behaviour unchanged since `main`) built in its own target directory (`docs/measurements.md`): `nice -n 19 nix develop -c cargo test -q --release -p alpheus-daemon --test memory -- --include-ignored --test-threads=1 --exact small_features::notes_pss_open_and_closed` (check the exact path with `--list`). Heavy machine work goes to pc-simu if the owner prefers. Expected: delta within noise (no resident field added).
+- [x] **Step 2:** Write the docs and the changelog with the measured delta.
+- [x] **Step 3:** `nix develop -c cargo fmt --all --check`, `nix develop -c cargo clippy --workspace --all-targets -- -D warnings`, `nix develop -c cargo test -q --workspace 2>&1 | tail`, typos on the touched docs.
+- [x] **Step 4:** Commit `docs(notes): checkboxes and line marks, with their cost`.
+
+**Lot 4 notes.** Done in `291e2d92` (view), `914335cc` (docs, cost: `notes_pss_open_and_closed` within noise against `c834d754`, 3 alternating runs each), and `e7d824e4`: `tests/guardrails.rs` had passed its size ceiling (6838 > 6824) with Lot 3's click guardrail, so that test moved to `tests/guardrails_notes.rs` (split, never raise). `typos` is not in the dev shell: the docs were not spell-checked by tool.
 
 After Lot 4: one final review of the whole branch, in a session of its own; merge only on the owner's go.
