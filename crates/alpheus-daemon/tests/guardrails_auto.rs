@@ -1,0 +1,97 @@
+//! The automatic behaviours' guardrails, read from the daemon's sources: every log line is a fixed
+//! word. Separate from `guardrails.rs`, which sits at its ceiling; the scanners are the same
+//! (`support/code.rs`).
+
+use std::path::Path;
+
+#[path = "support/code.rs"]
+mod code;
+use code::production_code_without_comments;
+#[path = "support/files.rs"]
+mod files;
+use files::files_under;
+
+/// Every production file of `src/` with its path under it (the `tests.rs` files gone).
+fn source_files() -> Vec<(String, String)> {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    files_under(&src)
+        .into_iter()
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), t))
+        .collect()
+}
+
+/// Every `log(` call of `code`, from `log(` to its closing parenthesis (strings aware, so a `)` inside
+/// a format string ends nothing), however many lines it spans.
+fn log_statements(code: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for (at, _) in code.match_indices("log(") {
+        // Not `catalog(`, `dialog(`…: the call is a whole word.
+        if code[..at].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_') {
+            continue;
+        }
+        let (mut in_str, mut escaped, mut depth, mut end) = (false, false, 0usize, code.len());
+        for (i, c) in code[at..].char_indices() {
+            match (in_str, escaped, c) {
+                (true, true, _) => escaped = false,
+                (true, false, '\\') => escaped = true,
+                (true, false, '"') => in_str = false,
+                (false, _, '"') => in_str = true,
+                (false, _, '(') => depth += 1,
+                (false, _, ')') => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = at + i + 1;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        out.push(code[at..end].to_string());
+    }
+    out
+}
+
+/// A log line is a command's own word (`what`, a literal of the order that made it) and the executor's
+/// error word, never an argument, a device, an SSID or a player. Every file of the feature is read,
+/// so a new one is pinned the day it exists.
+#[test]
+fn auto_logs_carry_no_private_value() {
+    let (mut files, mut seen) = (0, 0);
+    for (name, text) in source_files() {
+        if !name.starts_with("features/auto/") && name != "sources/dbus/uplink.rs" {
+            continue;
+        }
+        files += 1;
+        for s in log_statements(&production_code_without_comments(&text)) {
+            seen += 1;
+            let holes = s.matches('{').count();
+            assert!(
+                holes == s.matches("{what}").count() + s.matches("{}").count(),
+                "a placeholder other than the order's word or the executor's: {s}"
+            );
+            assert!(s.matches("{}").count() == s.matches("exec_word(").count(), "a `{{}}` that is not the executor's word: {s}");
+            for never in ["argv", "device", "name", "ssid", "player", "unique", "{e}"] {
+                assert!(!s.contains(never), "{never} in an auto log statement: {s}");
+            }
+        }
+    }
+    assert!(files >= 4, "the feature's files were found: {files}");
+    assert!(seen >= 2, "the auto log statements were found: {seen}");
+}
+
+#[test]
+fn log_statements_span_lines_and_ignore_a_paren_in_a_string() {
+    let found = log_statements("log(&format!(\n    \"a) {what}\",\n    what\n));\ncatalog(\"x\");\nlog(\"y\");");
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found[0].ends_with("))") && found[0].contains("a) {what}"), "{found:?}");
+}
+
+/// The guard bites: a line that names an argument or a device is refused.
+#[test]
+fn a_leaking_line_would_be_seen() {
+    let leak = log_statements("log(&format!(\"auto: {device}\"))");
+    assert_eq!(leak.len(), 1);
+    assert_ne!(leak[0].matches('{').count(), leak[0].matches("{what}").count() + leak[0].matches("{}").count());
+}

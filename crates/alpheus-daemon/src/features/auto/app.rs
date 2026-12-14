@@ -5,33 +5,91 @@
 //! command through a shell; log a name, an address or a percentage other than the battery's.
 //! See: docs/features/auto.md
 
+use crate::backlight::named_level;
 use crate::config::BarConfig;
-use crate::features::auto::Order;
+use crate::features::auto::{Order, PowerActs, PowerSaver};
 use crate::log::{exec_word, write as log};
 use crate::notify::{Incoming, Urgency};
 use crate::session_bus::notifications::minute_now;
 use crate::state::Msg;
+use crate::system::ProfileState;
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use std::time::Instant;
 
+/// What the machines read besides the message, read by the glue so that a machine never touches a file.
+#[derive(Debug, Default)]
+pub(crate) struct Ctx {
+    /// The backlight device and its level, read once for a battery message while the power saver exists.
+    pub(crate) backlight: Option<(String, u8)>,
+}
+
 /// What the automatic behaviours keep on the daemon: one machine per key that is set, none otherwise.
-pub(crate) struct AutoApp {}
+pub(crate) struct AutoApp {
+    power: Option<PowerSaver>,
+    /// The last profile state read, for the power saver's reading of the battery.
+    profile: ProfileState,
+}
 
 impl AutoApp {
-    pub(crate) fn new(_config: &BarConfig) -> AutoApp {
-        AutoApp {}
+    pub(crate) fn new(config: &BarConfig) -> AutoApp {
+        let power = config.auto.power_saver.map(|threshold| PowerSaver::new(threshold, config.quick.step));
+        AutoApp { power, profile: ProfileState::default() }
     }
 
     /// No key is set: no message needs reading.
     pub(crate) fn idle(&self) -> bool {
-        true
+        self.power.is_none()
     }
 
     /// What `m` makes the machines order.
-    pub(crate) fn feed(&mut self, _m: &Msg) -> Vec<Order> {
-        Vec::new()
+    pub(crate) fn feed(&mut self, m: &Msg, ctx: &Ctx) -> Vec<Order> {
+        match m {
+            Msg::Profile(state) => {
+                if let Some(power) = self.power.as_mut() {
+                    power.profile(state.as_ref().and_then(|p| p.active));
+                }
+                self.profile = state.clone().unwrap_or_default();
+                Vec::new()
+            }
+            Msg::Battery(state) => match self.power.as_mut() {
+                Some(power) => {
+                    let laptop = state.as_ref().and_then(|s| s.laptop);
+                    power_orders(power.battery(laptop, &self.profile, ctx.backlight.clone()))
+                }
+                None => Vec::new(),
+            },
+            _ => Vec::new(),
+        }
     }
+}
+
+/// The context for `m`: the backlight is read only for a battery message, and only with a power saver.
+pub(crate) fn ctx_for(auto: &AutoApp, config: &BarConfig, m: &Msg) -> Ctx {
+    let wanted = auto.power.is_some() && matches!(m, Msg::Battery(_));
+    Ctx { backlight: wanted.then(|| named_level(&config.osd.backlight_dir, &config.osd.backlight)).flatten() }
+}
+
+/// The commands and the bubble of what the power saver did.
+fn power_orders(acts: PowerActs) -> Vec<Order> {
+    let mut orders = Vec::new();
+    if let Some(profile) = acts.profile {
+        orders.push(Order::Run { argv: vec!["powerprofilesctl".into(), "set".into(), profile.name().into()], what: "auto: profile" });
+    }
+    let dimmed = acts.brightness.is_some();
+    if let Some((device, percent)) = acts.brightness {
+        let argv = ["brightnessctl", "--class=backlight", &format!("--device={device}"), "set", &format!("{percent}%")];
+        orders.push(Order::Run { argv: argv.map(String::from).to_vec(), what: "auto: brightness" });
+    }
+    if let Some(percent) = acts.saving {
+        let how = match (acts.profile.is_some(), dimmed) {
+            (true, true) => "power saver on, screen dimmed",
+            (true, false) => "power saver on",
+            _ => "screen dimmed",
+        };
+        orders.push(Order::Notify { summary: "Power saving".into(), body: format!("Battery at {percent} %: {how}") });
+    }
+    orders
 }
 
 impl App {
@@ -40,7 +98,8 @@ impl App {
         if self.auto.idle() {
             return;
         }
-        let orders = self.auto.feed(m);
+        let ctx = ctx_for(&self.auto, &self.bar.config, m);
+        let orders = self.auto.feed(m, &ctx);
         self.auto_run(orders);
     }
 
@@ -73,14 +132,14 @@ fn carry_out(exec: &dyn Executor, orders: Vec<Order>, serving: bool) -> Vec<Inco
     bubbles
 }
 
-/// Spawns `argv`, never waiting. The log line is `auto: <what>`, or `auto: <what> could not start
-/// (<word>)`: the program and its arguments are never named.
-fn run_logged(exec: &dyn Executor, argv: &[String], what: &str) {
+/// Spawns `argv`, never waiting. The log line is `<what>` (`auto: profile`), or `<what> could not
+/// start (<word>)`: the program and its arguments are never named, and `what` is an order's literal.
+fn run_logged(exec: &dyn Executor, argv: &[String], what: &'static str) {
     let Some((program, args)) = argv.split_first() else { return };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match exec.spawn(program, &args) {
-        Ok(()) => log(&format!("auto: {what}")),
-        Err(e) => log(&format!("auto: {what} could not start ({})", exec_word(&e))),
+        Ok(()) => log(what),
+        Err(e) => log(&format!("{what} could not start ({})", exec_word(&e))),
     }
 }
 

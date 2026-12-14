@@ -12,8 +12,6 @@ pub use config::{AutoConfig, NightLightConfig, Place, ShieldAuto};
 pub use power::{PowerActs, PowerSaver};
 
 /// What a machine asks the daemon to do. The machines only order: the glue runs.
-// Constructed by the power saver, which comes in the next commits.
-#[expect(dead_code)]
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Order {
     /// Spawn `argv` through the executor; `what` is a fixed word, so it can be logged.
