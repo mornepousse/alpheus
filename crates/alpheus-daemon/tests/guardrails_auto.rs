@@ -53,6 +53,18 @@ fn log_statements(code: &str) -> Vec<String> {
     out
 }
 
+/// A way to log that `log_statements` would not read: a direct `log::write(` call, or `log::write`
+/// imported under a name other than `log`.
+fn unscanned_log(code: &str) -> Option<String> {
+    if code.contains("log::write(") {
+        return Some("log::write(".into());
+    }
+    code.match_indices("use crate::log")
+        .map(|(at, _)| &code[at..code[at..].find(';').map_or(code.len(), |e| at + e)])
+        .find(|import| import.contains("write") && !import.contains("write as log"))
+        .map(str::to_string)
+}
+
 /// A log line is a command's own word (`what`, a literal of the order that made it) and the executor's
 /// error word, never an argument, a device, an SSID or a player. Every file of the feature is read,
 /// so a new one is pinned the day it exists.
@@ -64,7 +76,9 @@ fn auto_logs_carry_no_private_value() {
             continue;
         }
         files += 1;
-        for s in log_statements(&production_code_without_comments(&text)) {
+        let code = production_code_without_comments(&text);
+        assert_eq!(unscanned_log(&code), None, "{name} logs in a way the scan does not read");
+        for s in log_statements(&code) {
             seen += 1;
             let holes = s.matches('{').count();
             assert!(
@@ -94,4 +108,13 @@ fn a_leaking_line_would_be_seen() {
     let leak = log_statements("log(&format!(\"auto: {device}\"))");
     assert_eq!(leak.len(), 1);
     assert_ne!(leak[0].matches('{').count(), leak[0].matches("{what}").count() + leak[0].matches("{}").count());
+}
+
+/// The guard bites: another way to log is refused, the aliased import is not.
+#[test]
+fn another_way_to_log_would_be_seen() {
+    assert!(unscanned_log("fn f() { crate::log::write(\"x\"); }").is_some());
+    assert!(unscanned_log("use crate::log::write;\nfn f() { write(&format!(\"{ssid}\")); }").is_some());
+    assert!(unscanned_log("use crate::log::{exec_word, write};").is_some());
+    assert_eq!(unscanned_log("use crate::log::{exec_word, write as log};\nfn f() { log(\"x\"); }"), None);
 }
