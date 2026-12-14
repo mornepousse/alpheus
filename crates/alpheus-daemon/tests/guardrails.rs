@@ -3929,11 +3929,8 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
 
 /// Quick notes: the pad's pure files run on each key and must never panic, slice a string by range
 /// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
-#[rustfmt::skip]
-const NOTES_PURE: [&str; 8] = [
-    "features/notes/text.rs", "features/notes/lines.rs", "features/notes/keys.rs", "features/notes/model.rs",
-    "features/notes/view.rs", "features/notes/store.rs", "features/notes/mod.rs", "features/notes/marks.rs",
-];
+macro_rules! notes_files { ($($f:literal)*) => { [$(concat!("features/notes/", $f, ".rs")),*] } }
+const NOTES_PURE: [&str; 8] = notes_files!("text" "lines" "keys" "model" "view" "store" "mod" "marks");
 
 /// What in `line` indexes by `[...]` in a way that can panic: a `..` between a `[` and its matching
 /// `]` (a range slice, `s[a..b]`, `s[a..=b]`), or a bare index (`x[i]`: a `[` right after an
