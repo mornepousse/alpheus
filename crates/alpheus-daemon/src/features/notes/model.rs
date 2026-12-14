@@ -5,6 +5,7 @@
 
 use crate::features::notes::keys::{Motion, NoteKey};
 use crate::features::notes::lines::{lines, locate, offset_at};
+use crate::features::notes::marks::{box_of, line_around, new_box};
 use crate::features::notes::text::{Fit, Pad, TAB};
 use alpheus_common::exec::MAX_INPUT;
 
@@ -154,6 +155,31 @@ impl Notes {
         if changed || self.message.is_some() { NotesOutcome::Redraw } else { NotesOutcome::Nothing }
     }
 
+    fn show_full(&mut self) {
+        self.message = Some("the pad is full (64 KiB)".to_string());
+    }
+
+    /// Flips the box of the line holding `at` (`X` unticks), or opens one after the indent; the
+    /// caret and the selection keep their place in the text.
+    fn toggle_line(&mut self, at: usize) -> NotesOutcome {
+        let range = line_around(self.pad.text(), at);
+        let line = self.pad.text().get(range.clone()).unwrap_or("");
+        let done = match box_of(line) {
+            Some(b) => self.pad.retype(range.start + b.start + 1, if b.ticked { ' ' } else { 'x' }),
+            None => {
+                let indent = line.len() - line.trim_start_matches(' ').len();
+                self.pad.insert_keeping(range.start + indent, &new_box())
+            }
+        };
+        if done {
+            self.dirty = true;
+        } else {
+            self.show_full();
+        }
+        self.follow_caret();
+        NotesOutcome::Redraw
+    }
+
     fn insert(&mut self, s: &str) -> NotesOutcome {
         let before = self.pad.text().len();
         let had = self.pad.selection().is_some();
@@ -191,8 +217,7 @@ impl Notes {
             NoteKey::Paste if self.read_only.is_some() => self.refuse(),
             NoteKey::Paste => NotesOutcome::Paste,
             _ if self.read_only.is_some() => self.refuse(),
-            // Wired in the next task.
-            NoteKey::Tick => NotesOutcome::Nothing,
+            NoteKey::Tick => self.toggle_line(self.pad.caret()),
             NoteKey::Char(c) => self.insert(c.encode_utf8(&mut [0; 4])),
             NoteKey::Enter => self.insert("\n"),
             NoteKey::Tab => self.insert(TAB),
@@ -282,10 +307,25 @@ impl Notes {
         }
     }
 
+    /// The start of the line whose box cells hold `column` on wrapped row `row` (only a line's first row has them).
+    fn box_hit(&self, ls: &[crate::features::notes::lines::Line], row: usize, column: u16) -> Option<usize> {
+        let start = ls.get(row)?.start;
+        let range = line_around(self.pad.text(), start);
+        if range.start != start {
+            return None;
+        }
+        let b = box_of(self.pad.text().get(range)?)?;
+        let first = u16::try_from(b.start).ok()?;
+        (first..first.saturating_add(3)).contains(&column).then_some(start)
+    }
+
     /// A left press on visible text row `row`, cell `column`.
     pub(super) fn click(&mut self, row: usize, column: u16) -> NotesOutcome {
         let ls = lines(self.pad.text(), self.width);
         let at = offset_at(self.pad.text(), &ls, self.top + row, column);
+        if let Some(start) = self.box_hit(&ls, self.top + row, column) {
+            return if self.read_only.is_some() { self.refuse() } else { self.toggle_line(start) };
+        }
         self.pad.set_caret(at, false);
         self.goal = None;
         NotesOutcome::Redraw

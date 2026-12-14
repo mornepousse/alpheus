@@ -6,7 +6,7 @@
 use std::ops::Range;
 
 /// What a logical line is styled as.
-#[allow(dead_code)] // Used from Lot 3 (Task 4) of the notes-marks plan; removed there.
+#[allow(dead_code)] // Used from the view (Lot 4); removed there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Mark {
     Plain,
@@ -17,7 +17,6 @@ pub(super) enum Mark {
 }
 
 /// A checkbox in a line.
-#[allow(dead_code)] // Used from Lot 3 (Task 4) of the notes-marks plan; removed there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct BoxAt {
     /// The byte offset of the `[` in the line.
@@ -27,7 +26,6 @@ pub(super) struct BoxAt {
 
 /// The box of one logical line (no `\n` in `line`): after leading spaces, `[ ] `, `[x] ` or `[X] `,
 /// the trailing space required.
-#[allow(dead_code)] // Used from Lot 3 (Task 4) of the notes-marks plan; removed there.
 pub(super) fn box_of(line: &str) -> Option<BoxAt> {
     let rest = line.trim_start_matches(' ');
     let start = line.len() - rest.len();
@@ -43,9 +41,15 @@ pub(super) fn box_of(line: &str) -> Option<BoxAt> {
     (chars.next() == Some(']') && chars.next() == Some(' ')).then_some(BoxAt { start, ticked })
 }
 
+/// An unticked box with its space, as typed text (spelled in chars: the pure parts' index ban reads
+/// a quoted bracket as an index).
+pub(super) fn new_box() -> String {
+    ['[', ' ', ']', ' '].iter().collect()
+}
+
 /// The mark of one logical line: a ticked box is Done; else, after the spaces and an unticked box,
 /// `# ` is Heading, `// ` or `/ ` Comment, `! ` Alert; else Plain.
-#[allow(dead_code)] // Used from Lot 3 (Task 4) of the notes-marks plan; removed there.
+#[allow(dead_code)] // Used from the view (Lot 4); removed there.
 pub(super) fn mark_of(line: &str) -> Mark {
     let mut rest = line.trim_start_matches(' ');
     if let Some(b) = box_of(line) {
@@ -67,7 +71,6 @@ pub(super) fn mark_of(line: &str) -> Mark {
 
 /// The logical line holding byte `at` of `text`, as a byte range (no `\n`); `at` past the end is
 /// the last line.
-#[allow(dead_code)] // Used from Lot 3 (Task 4) of the notes-marks plan; removed there.
 pub(super) fn line_around(text: &str, at: usize) -> Range<usize> {
     let bytes = text.as_bytes();
     let at = at.min(bytes.len());

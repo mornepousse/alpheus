@@ -230,3 +230,90 @@ fn a_big_delete_never_leaves_blank_rows() {
     assert_eq!(rows, 30);
     assert_eq!(n.top(), rows - 14, "the last screen is full");
 }
+
+fn at_caret(text: &str, caret: usize) -> Notes {
+    let mut n = Notes::new(text.to_string(), None);
+    n.pad.set_caret(caret, false);
+    n
+}
+
+#[test]
+fn ctrl_enter_ticks_and_unticks() {
+    let mut n = at_caret("[ ] milk", 8);
+    n.key(NoteKey::Tick);
+    assert_eq!((n.pad.text(), n.pad.caret(), n.dirty), ("[x] milk", 8, true));
+    n.key(NoteKey::Tick);
+    assert_eq!(n.pad.text(), "[ ] milk");
+    let mut n = at_caret("[X] a", 5);
+    n.key(NoteKey::Tick);
+    assert_eq!(n.pad.text(), "[ ] a");
+}
+
+#[test]
+fn ctrl_enter_adds_a_box_after_the_indent() {
+    let mut n = at_caret("  ! call", 8);
+    n.key(NoteKey::Tick);
+    assert_eq!((n.pad.text(), n.pad.caret()), ("  [ ] ! call", 12));
+    let mut n = at_caret("", 0);
+    n.key(NoteKey::Tick);
+    assert_eq!((n.pad.text(), n.pad.caret()), ("[ ] ", 4));
+    let mut n = at_caret("a\nb", 3);
+    n.key(NoteKey::Tick);
+    assert_eq!(n.pad.text(), "a\n[ ] b");
+}
+
+#[test]
+fn ctrl_enter_keeps_the_selection() {
+    let mut n = at_caret("ab", 0);
+    n.pad.set_caret(2, true);
+    n.key(NoteKey::Tick);
+    assert_eq!(n.pad.text(), "[ ] ab");
+    assert_eq!(n.pad.selection(), Some(4..6));
+}
+
+#[test]
+fn a_read_only_pad_refuses_the_tick() {
+    let mut n = Notes::new("[ ] a".to_string(), Some(Refusal::NotClean));
+    n.key(NoteKey::Tick);
+    assert_eq!(n.pad.text(), "[ ] a");
+    assert_eq!(n.message(), Some("read only: notes.txt has tabs or control characters"));
+}
+
+#[test]
+fn a_full_pad_refuses_a_new_box_whole() {
+    let mut n = Notes::new("a".repeat(crate::features::notes::text::CAP - 2), None);
+    n.key(NoteKey::Tick);
+    assert_eq!(n.pad.text().len(), crate::features::notes::text::CAP - 2);
+    assert_eq!(n.message(), Some("the pad is full (64 KiB)"));
+}
+
+#[test]
+fn a_click_on_the_box_ticks_without_moving_the_caret() {
+    let mut n = at_caret("buy\n  [ ] milk", 0);
+    n.click(1, 3);
+    assert_eq!((n.pad.text(), n.pad.caret()), ("buy\n  [x] milk", 0));
+    assert!(n.dirty);
+    let mut n = at_caret("buy\n  [ ] milk", 0);
+    n.click(1, 5);
+    assert_eq!(n.pad.text(), "buy\n  [ ] milk");
+    assert_ne!(n.pad.caret(), 0);
+    n.click(1, 1);
+    assert_eq!(n.pad.text(), "buy\n  [ ] milk");
+}
+
+#[test]
+fn a_click_on_a_wrapped_row_never_ticks() {
+    let mut n = Notes::new(format!("[ ] {}", "a".repeat(20)), None);
+    n.set_area(10, 14);
+    n.click(1, 1);
+    assert_eq!(n.pad.text(), format!("[ ] {}", "a".repeat(20)));
+}
+
+#[test]
+fn a_read_only_click_on_a_box_refuses() {
+    let mut n = Notes::new("[ ] a".to_string(), Some(Refusal::NotClean));
+    n.pad.set_caret(5, false);
+    n.click(0, 1);
+    assert_eq!((n.pad.text(), n.pad.caret()), ("[ ] a", 5));
+    assert_eq!(n.message(), Some("read only: notes.txt has tabs or control characters"));
+}
