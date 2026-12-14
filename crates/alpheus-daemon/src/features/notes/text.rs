@@ -163,8 +163,8 @@ impl Pad {
             return false;
         }
         let shift = |p: usize| if p >= at { p + s.len() } else { p };
-        self.caret = shift(caret);
         self.anchor = anchor.map(shift);
+        self.caret = shift(caret);
         true
     }
 

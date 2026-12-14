@@ -156,7 +156,7 @@ pub(super) fn kept_after_close(model: &Notes, seen: Fingerprint) -> Option<Kept>
 /// A held key repeats moves and edits, never a copy, a cut, a paste or the close (P8): each repeat
 /// would start another copy program or reopen the clipboard.
 pub(super) fn repeat_ignored(key: NoteKey) -> bool {
-    matches!(key, NoteKey::Copy | NoteKey::Cut | NoteKey::Paste | NoteKey::Escape)
+    matches!(key, NoteKey::Copy | NoteKey::Cut | NoteKey::Paste | NoteKey::Escape | NoteKey::Tick)
 }
 
 /// Runs `f`, catching a panic: logs `"notes error in <what>"` — never the panic's message, which can
@@ -364,7 +364,7 @@ mod tests {
 
     #[test]
     fn repeats_never_copy_paste_or_close() {
-        for k in [NoteKey::Copy, NoteKey::Cut, NoteKey::Paste, NoteKey::Escape] {
+        for k in [NoteKey::Copy, NoteKey::Cut, NoteKey::Paste, NoteKey::Escape, NoteKey::Tick] {
             assert!(repeat_ignored(k), "{k:?}");
         }
         for k in [NoteKey::Char('a'), NoteKey::Backspace, NoteKey::Enter, NoteKey::SelectAll] {

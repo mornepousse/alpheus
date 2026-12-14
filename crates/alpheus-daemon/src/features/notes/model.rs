@@ -191,6 +191,8 @@ impl Notes {
             NoteKey::Paste if self.read_only.is_some() => self.refuse(),
             NoteKey::Paste => NotesOutcome::Paste,
             _ if self.read_only.is_some() => self.refuse(),
+            // Wired in the next task.
+            NoteKey::Tick => NotesOutcome::Nothing,
             NoteKey::Char(c) => self.insert(c.encode_utf8(&mut [0; 4])),
             NoteKey::Enter => self.insert("\n"),
             NoteKey::Tab => self.insert(TAB),
