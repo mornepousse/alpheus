@@ -380,7 +380,7 @@ pub(crate) fn resumed(q: &mut Quick, f: WifiFollow) -> QuickAction {
 }
 
 /// Spawns `argv` for the open panel `q` (None: none open), never waiting: the log line,
-/// "quick: <what>", or "quick: <what> could not start (<kind word>)" once per program per open
+/// `"quick: <what>"`, or `"quick: <what> could not start (<kind word>)"` once per program per open
 /// (its row stays), the program itself never named. A
 /// connection whose nmcli never started (NotFound) ends its attempt at once: nothing to follow.
 pub(crate) fn spawn_logged(exec: &dyn Executor, q: Option<&mut Quick>, argv: &[String], what: &str) -> Option<String> {
@@ -407,7 +407,7 @@ pub(crate) fn spawn_logged(exec: &dyn Executor, q: Option<&mut Quick>, argv: &[S
 }
 
 /// Spawns `argv` with the open password field's bytes and a newline on its standard input, never as an argument; the field closes right after, its buffer wiped,
-/// whatever happened. The log line: "quick: <what>", never the password, never the SSID. nmcli
+/// whatever happened. The log line: `"quick: <what>"`, never the password, never the SSID. nmcli
 /// not found ends the attempt at once; any other error may come after it started (it closed its
 /// input early): the attempt stays, never retried, and ends by NetworkManager's word or its timeout.
 pub(crate) fn quick_spawn_secret(exec: &dyn Executor, q: &mut Quick, argv: &[String], what: &str) -> Option<String> {

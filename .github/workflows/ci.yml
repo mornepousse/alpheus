@@ -101,6 +101,13 @@ jobs:
       - name: Tests
         run: cargo test --workspace
 
+      # Doc comments render as written: no link to nothing, no `<word>` taken
+      # for an HTML tag.
+      - name: Docs
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --no-deps --document-private-items
+
       # The suite must run: a skipped one (no sway, wrong environment) reads
       # "0 passed" and fails here instead of going green; an ignored test left
       # unrun (`--include-ignored` not honoured) reads "N ignored" and fails.
@@ -118,6 +125,23 @@ jobs:
           echo "headless tests passed: ${passed:-none}"
           test "${passed:-0}" -gt 0
           grep -Eq '^test result: ok\. .* 0 ignored;' "$RUNNER_TEMP/headless.log"
+
+      # The other ignored suites: every private dbus-daemon suite (by its
+      # file name, so a new one is picked up) and the screencopy one. Same
+      # rule: each binary must report passes and nothing left ignored.
+      - name: Private bus and screencopy suites
+        env:
+          WLR_BACKENDS: headless
+          WLR_RENDERER: pixman
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/private-bus.log"
+          cargo test -q -p alpheus-daemon --test '*_private_bus' --test screencopy_headless -- --include-ignored 2>&1 | tee "$log"
+          expected=$(( $(ls crates/alpheus-daemon/tests/*_private_bus.rs | wc -l) + 1 ))
+          passed=$(grep -c '^test result: ok\.' "$log")
+          echo "suites passed: $passed of $expected"
+          test "$passed" -eq "$expected"
+          ! grep -Eq '^test result: ok\. 0 passed|^test result: .* [1-9][0-9]* ignored;' "$log"
 
   # The declared minimum Rust version (workspace rust-version).
   msrv:

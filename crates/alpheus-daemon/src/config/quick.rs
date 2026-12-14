@@ -13,7 +13,7 @@ pub const QUICK_STEP_MAX: u8 = 25;
 pub struct ToggleConfig {
     /// Run as given, never through a shell; empty: the row is hidden.
     pub toggle: Vec<String>,
-    /// "", "file:<path>" or "process:<name>" (`state_form`).
+    /// "", `"file:<path>"` or `"process:<name>"` (`state_form`).
     pub state: String,
 }
 

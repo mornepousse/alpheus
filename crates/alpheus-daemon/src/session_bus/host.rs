@@ -43,7 +43,7 @@ pub struct Item {
     /// dbusmenu object path.
     pub menu: Option<String>,
     pub item_is_menu: bool,
-    /// /proc/<pid>/comm of its owner (GetConnectionUnixProcessID), cleaned.
+    /// `/proc/<pid>/comm` of its owner (GetConnectionUnixProcessID), cleaned.
     pub process: Option<String>,
     /// First Gets not answered yet.
     first: PropSet,
@@ -98,7 +98,7 @@ impl Item {
         self.tooltip.as_deref().or(self.title.as_deref()).or(self.id.as_deref())
     }
 
-    /// "<service><path>" (Plasma's format) for RegisteredStatusNotifierItems and the watcher's signals.
+    /// `"<service><path>"` (Plasma's format) for RegisteredStatusNotifierItems and the watcher's signals.
     pub fn watcher_entry(&self) -> String {
         format!("{}{}", self.service, self.key.path)
     }
@@ -229,7 +229,7 @@ pub struct Host {
 }
 
 impl Host {
-    /// `proc_root`: "/proc" (tests: a temporary directory with <pid>/comm files). `own`: our
+    /// `proc_root`: "/proc" (tests: a temporary directory with `<pid>/comm` files). `own`: our
     /// connection's unique name, known once at startup (`SessionBus::unique_name`).
     pub fn new(proc_root: PathBuf, own: String) -> Host {
         Host {

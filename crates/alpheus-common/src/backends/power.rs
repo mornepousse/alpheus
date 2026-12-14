@@ -9,7 +9,7 @@
 //! - run anything in a test: the fake executor answers (AGENTS.md).
 //!
 //! See: docs/features/control-center.md, docs/install.md (the tools), docs/decisions.md ("The
-//! control center's session actions use bar.toml's [quick] commands").
+//! control center's session actions use bar.toml's `[quick]` commands").
 
 use super::{BResult, BackendError, run_ok, spawn_ok};
 use crate::exec::Executor;

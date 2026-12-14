@@ -60,7 +60,7 @@ fn guarded_with<R>(what: &str, f: impl FnOnce() -> R, log: &mut dyn FnMut(&str))
     }
 }
 
-/// Runs `f`, catching a panic: logs "launcher error in <what>" — never the panic's message, which
+/// Runs `f`, catching a panic: logs `"launcher error in <what>"` — never the panic's message, which
 /// can quote the query, a menu line or a password (the daemon's panic hook logs the place) — and
 /// returns None.
 pub fn guarded<R>(what: &str, f: impl FnOnce() -> R) -> Option<R> {

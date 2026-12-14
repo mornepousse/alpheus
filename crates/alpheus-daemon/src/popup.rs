@@ -145,7 +145,7 @@ pub enum PopupClose {
 }
 
 impl PopupClose {
-    /// For the log: "popup closed (<text>)".
+    /// For the log: `"popup closed (<text>)"`.
     pub fn text(self) -> &'static str {
         match self {
             PopupClose::Escape => "escape",

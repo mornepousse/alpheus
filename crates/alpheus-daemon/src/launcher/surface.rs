@@ -57,7 +57,7 @@ pub enum CloseReason {
 }
 
 impl CloseReason {
-    /// For the log: "launcher closed (<text>)".
+    /// For the log: `"launcher closed (<text>)"`.
     pub fn text(self) -> &'static str {
         match self {
             CloseReason::Escape => "escape",
@@ -301,7 +301,7 @@ impl Drop for OpenLauncher {
 
 impl App {
     /// Creates the box on the focused output (by name among the bar's outputs; unknown → compositor's
-    /// choice) and the scrims; logs "launcher shown on <output> (<w>×<h> px) in <µs> µs" at the first
+    /// choice) and the scrims; logs `"launcher shown on <output> (<w>×<h> px) in <µs> µs"` at the first
     /// commit (the box's physical size: the memory tests derive its frames from it).
     pub fn launcher_open(&mut self, qh: &QueueHandle<App>, mut model: Launcher, reply: Option<Pending>, requested_at: Instant) {
         if self.launcher.is_some() {

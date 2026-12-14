@@ -45,8 +45,8 @@ impl Locale {
         ["LC_ALL", "LC_MESSAGES", "LANG"].into_iter().filter_map(&var).find(|v| !v.is_empty()).and_then(|v| Locale::parse(&v))
     }
 
-    /// Keys to try for `key`, in the Desktop Entry spec's order: key[lang_COUNTRY@MOD], key[lang_COUNTRY],
-    /// key[lang@MOD], key[lang], then key.
+    /// Keys to try for `key`, in the Desktop Entry spec's order: `key[lang_COUNTRY@MOD]`, `key[lang_COUNTRY]`,
+    /// `key[lang@MOD]`, `key[lang]`, then `key`.
     pub fn keys(&self, key: &str) -> Vec<String> {
         let l = &self.lang;
         let mut keys = Vec::with_capacity(5);
@@ -433,7 +433,7 @@ pub fn exec_argv(exec: &str, ctx: &ExecContext) -> Result<Vec<String>, BadExec> 
     Ok(argv)
 }
 
-/// "<applications dir>/kde/foo.desktop" → "kde-foo.desktop"; None if not a .desktop under it.
+/// `"<applications dir>/kde/foo.desktop"` → `"kde-foo.desktop"`; None if not a .desktop under it.
 pub fn desktop_id(applications_dir: &Path, file: &Path) -> Option<String> {
     let relative = file.strip_prefix(applications_dir).ok()?;
     let mut parts = Vec::new();

@@ -195,19 +195,26 @@ impl fmt::Display for IpcError {
     }
 }
 
-/// Wire format (all text UTF-8):
-///   "alpheus-launcher/1 toggle\n" | "alpheus-launcher/1 close\n"
-///   "alpheus-launcher/1 dnd on|off|toggle\n" | "alpheus-launcher/1 clear-notifications\n"
-///   "alpheus-launcher/1 failed-refresh\n"
-///   "alpheus-launcher/1 osd brightness\n"
-///   "alpheus-launcher/1 quick\n" | "alpheus-launcher/1 quick sound\n"
-///   "alpheus-launcher/1 timer start <secs>\n" | "alpheus-launcher/1 timer pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup|shutdown-cancel\n" | "alpheus-launcher/1 timer shutdown <secs>\n"
-///   "alpheus-launcher/1 clipboard\n" | "alpheus-launcher/1 clipboard-clear\n"
-///   "alpheus-launcher/1 shield on|off|toggle|status|allow\n"
-///   "alpheus-launcher/1 wallpaper next\n"
-///   "alpheus-launcher/1 outputs\n" | "alpheus-launcher/1 outputs-keep\n" | "alpheus-launcher/1 outputs-revert\n"
-///   "alpheus-launcher/1 outputs-try <body_len>\n" <body bytes>
-///   "alpheus-launcher/1 dmenu <prompt_len|-> <body_len>[ index][ password][ visible <N>]\n" <prompt bytes> <body bytes>
+/// Wire format (all text UTF-8). A `<…Verb>` stands for that enum's `word()`:
+///
+/// ```text
+/// alpheus-launcher/1 toggle|close|calc|windows|notes|tools|binds|kill|power\n
+/// alpheus-launcher/1 clipboard|clipboard-clear\n
+/// alpheus-launcher/1 dnd <DndVerb>\n
+/// alpheus-launcher/1 dnd on for <secs>\n | alpheus-launcher/1 dnd on until <unix time>\n
+/// alpheus-launcher/1 clear-notifications|failed-refresh\n
+/// alpheus-launcher/1 osd <OsdVerb>\n
+/// alpheus-launcher/1 quick\n | alpheus-launcher/1 quick <QuickVerb>\n
+/// alpheus-launcher/1 timer <TimerVerb>\n          (start and shutdown: timer start|shutdown <secs>\n)
+/// alpheus-launcher/1 shield <ShieldVerb>\n
+/// alpheus-launcher/1 capture <CaptureVerb>\n
+/// alpheus-launcher/1 wallpaper <WallpaperVerb>\n
+/// alpheus-launcher/1 center[ <tab>][ preset=<word>| tool=<word>]\n
+/// alpheus-launcher/1 outputs|outputs-keep|outputs-revert\n
+/// alpheus-launcher/1 outputs-try <body_len>\n<body bytes>
+/// alpheus-launcher/1 dmenu <prompt_len|-> <body_len>[ index][ password][ visible <N>]\n<prompt bytes><body bytes>
+/// ```
+///
 /// body = lines joined by '\n' (no trailing '\n'). The flag words (`DmenuFlags`) are optional,
 /// each at most once and in this order: a client that sends none is a plain dmenu, so the
 /// header stays `alpheus-launcher/1`; a daemon older than the flags refuses them as malformed
@@ -286,7 +293,11 @@ pub fn encode_request(r: &Request) -> Vec<u8> {
     }
 }
 
-/// "done\n" | "chosen <len>\n<bytes>" | "outputs <len>\n<bytes>" | "shield <len>\n<bytes>" | "index <n>\n" | "index -\n" | "cancelled\n" | "busy\n" | "error <text>\n"
+/// ```text
+/// done\n | cancelled\n | busy\n | error <text>\n
+/// chosen <len>\n<bytes> | outputs <len>\n<bytes> | shield <len>\n<bytes>
+/// index <n>\n | index -\n
+/// ```
 pub fn encode_reply(r: &Reply) -> Vec<u8> {
     match r {
         Reply::Done => b"done\n".to_vec(),

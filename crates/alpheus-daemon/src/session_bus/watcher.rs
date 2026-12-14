@@ -98,7 +98,7 @@ const ROOT_INTROSPECTION: &str = r#"<!DOCTYPE node PUBLIC "-//freedesktop//DTD D
 #[derive(Debug, Default)]
 pub struct Watcher {
     serving: bool,
-    /// RegisteredStatusNotifierItems, Plasma's "<service><path>".
+    /// RegisteredStatusNotifierItems, Plasma's `"<service><path>"`.
     entries: Vec<String>,
     /// Registrations not taken yet: (service string, sender's unique name).
     registrations: Vec<(String, String)>,

@@ -180,8 +180,8 @@ impl OpenNotes {
 
 impl App {
     /// Creates the box on the focused output (by name among the bar's outputs; unknown → the
-    /// compositor's choice) and the scrims; reads the notes file; logs "notes shown on <output>
-    /// (<w>×<h> px) in <µs> µs" at the first commit.
+    /// compositor's choice) and the scrims; reads the notes file; logs
+    /// `"notes shown on <output> (<w>×<h> px) in <µs> µs"` at the first commit.
     pub(crate) fn notes_open(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         // One of the two at a time: an open launcher goes (a waiting dmenu client: cancelled).
         if self.launcher_is_open() {

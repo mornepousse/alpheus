@@ -202,7 +202,7 @@ pub(crate) fn pointer_input(kind: &PointerEventKind, position: (f64, f64)) -> Op
     }
 }
 
-/// Runs `f`, catching a panic: logs "capture error in <what>" — never the panic's message — and
+/// Runs `f`, catching a panic: logs `"capture error in <what>"` — never the panic's message — and
 /// returns None.
 pub(super) fn guarded<R>(what: &str, f: impl FnOnce() -> R) -> Option<R> {
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {

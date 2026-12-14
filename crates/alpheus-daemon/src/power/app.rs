@@ -69,8 +69,8 @@ pub(crate) fn power_open_refusal(config: &BarConfig, has_anchor: bool) -> Option
 }
 
 /// Runs `entry`'s command `argv` (`[quick]`'s or its `[[power.entry]]` `run`, as given), never
-/// waiting for it, and returns the log line to write: "power: <word>", or "power: <word> could not
-/// start (<kind word>)", the word "power off" for a fixed row and "entry 2" for a user row. The line
+/// waiting for it, and returns the log line to write: `"power: <word>"`, or
+/// `"power: <word> could not start (<kind word>)"`, the word "power off" for a fixed row and "entry 2" for a user row. The line
 /// never holds the command itself, whose program or arguments may name the user (a path in a home
 /// directory), nor a user row's name. None when `argv` is empty, since there is nothing to run.
 pub(crate) fn spawn_session(exec: &dyn Executor, argv: &[String], entry: PowerEntry) -> Option<String> {
