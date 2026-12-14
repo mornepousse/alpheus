@@ -213,3 +213,16 @@ fn a_profile_changed_by_hand_is_not_restored() {
     publish(&mut auto, &c, &exec, true, battery(25, Charge::Charging), profile(Profile::PowerSaver));
     assert_eq!(exec.calls()[2..], ["brightnessctl --class=backlight --device=intel_backlight set 60%"], "the brightness only");
 }
+
+#[test]
+fn a_coarse_backlight_is_restored_though_it_reads_back_off_the_level_set() {
+    let dir = backlight("auto-coarse", 60);
+    std::fs::write(dir.join("brightness"), "6\n").unwrap();
+    std::fs::write(dir.join("max_brightness"), "10\n").unwrap();
+    let c = config(&dir);
+    let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
+    publish(&mut auto, &c, &exec, true, battery(20, Charge::Discharging), profile(Profile::PowerSaver));
+    // 55 % asked, the device's scale has only tens: it stands at 60 % (6 of 10) and was moved by nobody.
+    publish(&mut auto, &c, &exec, true, battery(30, Charge::Charging), profile(Profile::PowerSaver));
+    assert_eq!(exec.calls().last().unwrap(), "brightnessctl --class=backlight --device=intel_backlight set 60%");
+}

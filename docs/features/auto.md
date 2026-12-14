@@ -33,7 +33,8 @@ them in between:
 - The profile goes back only if the active one is still `power-saver` and no other profile was seen
   since alpheus's own change was echoed by the daemon. A `power-saver` that was already on at the edge
   is yours: it is neither saved nor restored.
-- The brightness goes back only if the level read now is the one alpheus set.
+- The brightness goes back only if the level read now is the one alpheus set, give or take one step
+  of the device's own scale (a screen with a maximum of 10 reads back in tens).
 - Each is judged on its own: moving the screen by hand does not stop the profile coming back.
 
 Without power-profiles-daemon only the brightness part runs; without a backlight only the profile

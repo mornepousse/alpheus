@@ -35,13 +35,16 @@ struct Saved {
 pub struct PowerSaver {
     threshold: u8,
     step: u8,
+    /// The percent one step of the backlight's own scale is worth: a level read back within it of
+    /// the one set is still ours. 0: exact.
+    quantum: u8,
     armed: bool,
     saved: Option<Saved>,
 }
 
 impl PowerSaver {
     pub fn new(threshold: u8, step: u8) -> PowerSaver {
-        PowerSaver { threshold, step, armed: true, saved: None }
+        PowerSaver { threshold, step, quantum: 0, armed: true, saved: None }
     }
 
     /// A battery reading (None: no battery) and whether any line power is online, with the profile
@@ -61,6 +64,11 @@ impl PowerSaver {
             Charge::Unknown if on_mains == Some(true) => self.mains(profile, brightness),
             _ => PowerActs::default(),
         }
+    }
+
+    /// The quantum of the backlight read with the next reading (`backlight::named_reading`).
+    pub fn quantum(&mut self, quantum: u8) {
+        self.quantum = quantum;
     }
 
     /// Whether the backlight matters for this reading: an edge would dim it, or a dimmed one waits
@@ -115,7 +123,7 @@ impl PowerSaver {
             acts.profile = Some(before);
         }
         if let (Some((device, before, set)), Some((_, now))) = (saved.brightness, brightness)
-            && now == set
+            && now.abs_diff(set) <= self.quantum
         {
             acts.brightness = Some((device, before));
         }

@@ -5,7 +5,7 @@
 //! command through a shell; log a name, an address or a percentage other than the battery's.
 //! See: docs/features/auto.md
 
-use crate::backlight::named_level;
+use crate::backlight::named_reading;
 use crate::config::BarConfig;
 use crate::features::auto::{Order, PowerActs, PowerSaver};
 use crate::features::battery::Battery;
@@ -23,6 +23,8 @@ use std::time::Instant;
 pub(crate) struct Ctx {
     /// The backlight device and its level, read when the battery reading can matter.
     pub(crate) backlight: Option<(String, u8)>,
+    /// The percent one step of that backlight is worth (`backlight::named_reading`).
+    pub(crate) quantum: u8,
 }
 
 /// What the automatic behaviours keep on the daemon: one machine per key that is set, none otherwise.
@@ -57,6 +59,7 @@ impl AutoApp {
                 Vec::new()
             }
             Msg::Profile(state) => {
+                power.quantum(ctx.quantum);
                 power.profile(state.as_ref().and_then(|p| p.active));
                 self.profile = state.clone().unwrap_or_default();
                 let Some((laptop, mains)) = self.reading.take() else { return Vec::new() };
@@ -74,7 +77,11 @@ pub(crate) fn ctx_for(auto: &AutoApp, config: &BarConfig, m: &Msg) -> Ctx {
         (Some(power), Some((laptop, _))) => matches!(m, Msg::Profile(_)) && power.wants_brightness(*laptop),
         _ => false,
     };
-    Ctx { backlight: wanted.then(|| named_level(&config.osd.backlight_dir, &config.osd.backlight)).flatten() }
+    let (backlight, quantum) = match wanted.then(|| named_reading(&config.osd.backlight_dir, &config.osd.backlight)).flatten() {
+        Some((name, level, quantum)) => (Some((name, level)), quantum),
+        None => (None, 0),
+    };
+    Ctx { backlight, quantum }
 }
 
 /// The commands and the bubble of what the power saver did.

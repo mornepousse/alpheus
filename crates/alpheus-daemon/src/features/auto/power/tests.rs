@@ -149,3 +149,21 @@ fn an_unknown_charge_on_mains_is_mains() {
     }
     assert_eq!(p.battery(at(15, Charge::Discharging), None, &saver_on, level(55)), PowerActs::default(), "still disarmed");
 }
+
+#[test]
+fn a_low_resolution_backlight_is_restored_within_its_quantum() {
+    // A maximum of 10: one step is 10 %, so the 55 % that was set reads back as 60.
+    let mut p = after_the_edge();
+    p.quantum(10);
+    let acts = p.battery(at(30, Charge::Charging), None, &profiles(Some(Profile::PowerSaver)), level(60));
+    assert_eq!(acts.brightness, Some(("intel_backlight".into(), 60)));
+    // Two quanta away is the user's.
+    let mut p = after_the_edge();
+    p.quantum(10);
+    let acts = p.battery(at(30, Charge::Charging), None, &profiles(Some(Profile::PowerSaver)), level(70));
+    assert_eq!(acts.brightness, None);
+    // With an exact scale, one percent off is the user's.
+    let mut p = after_the_edge();
+    p.quantum(1);
+    assert_eq!(p.battery(at(30, Charge::Charging), None, &profiles(Some(Profile::PowerSaver)), level(57)).brightness, None);
+}
