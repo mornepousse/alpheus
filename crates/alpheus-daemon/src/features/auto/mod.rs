@@ -5,9 +5,11 @@
 
 mod app;
 mod config;
+mod power;
 
 pub(crate) use app::AutoApp;
 pub use config::{AutoConfig, NightLightConfig, Place, ShieldAuto};
+pub use power::{PowerActs, PowerSaver};
 
 /// What a machine asks the daemon to do. The machines only order: the glue runs.
 // Constructed by the power saver, which comes in the next commits.
