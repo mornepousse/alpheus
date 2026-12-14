@@ -177,7 +177,6 @@ impl Notes {
         } else {
             self.show_full();
         }
-        self.follow_caret();
         NotesOutcome::Redraw
     }
 
@@ -254,8 +253,14 @@ impl Notes {
             NoteKey::Paste if self.read_only.is_some() => self.refuse(),
             NoteKey::Paste => NotesOutcome::Paste,
             _ if self.read_only.is_some() => self.refuse(),
-            NoteKey::Tick => self.toggle_line(self.pad.caret()),
-            NoteKey::Char(' ') if self.brackets_before_caret() => self.splice_whole(self.pad.caret() - 2..self.pad.caret(), &new_box()),
+            NoteKey::Tick => {
+                let out = self.toggle_line(self.pad.caret());
+                self.follow_caret();
+                out
+            }
+            NoteKey::Char(' ') if self.brackets_before_caret() => {
+                self.splice_whole(self.pad.caret().saturating_sub(2)..self.pad.caret(), &new_box())
+            }
             NoteKey::Char(c) => self.insert(c.encode_utf8(&mut [0; 4])),
             NoteKey::Enter => self.enter(),
             NoteKey::Tab => self.insert(TAB),

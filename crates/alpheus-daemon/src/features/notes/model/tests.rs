@@ -390,3 +390,26 @@ fn a_read_only_pad_refuses_enter_and_space() {
     n.key(NoteKey::Char(' '));
     assert_eq!(n.pad.text(), "[ ] a");
 }
+
+#[test]
+fn a_click_tick_keeps_the_scroll() {
+    let text = (0..10).map(|i| if i == 6 { "[ ] six".to_string() } else { format!("l{i}") }).collect::<Vec<_>>().join("\n");
+    let mut n = at_caret(&text, 0);
+    n.set_area(10, 3);
+    n.scroll(5);
+    assert_eq!(n.top(), 5);
+    n.click(1, 1);
+    assert!(n.pad.text().contains("[x] six"));
+    assert_eq!((n.pad.caret(), n.top()), (0, 5));
+}
+
+#[test]
+fn a_full_pad_refuses_a_box_made_at_the_cap_whole() {
+    let cap = crate::features::notes::text::CAP;
+    let mut n = Notes::new("a".repeat(cap - 3) + "\n", None);
+    type_str(&mut n, "[]");
+    assert_eq!(n.pad.text().len(), cap);
+    n.key(NoteKey::Char(' '));
+    assert!(n.pad.text().ends_with("\n[]"));
+    assert_eq!(n.message(), Some("the pad is full (64 KiB)"));
+}
