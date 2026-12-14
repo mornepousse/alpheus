@@ -139,6 +139,43 @@ impl Pad {
         true
     }
 
+    /// Replaces the ASCII byte at `at` by the ASCII `c`; the caret and the anchor stay.
+    pub(super) fn retype(&mut self, at: usize, c: char) -> bool {
+        if !c.is_ascii() || !self.text.as_bytes().get(at).is_some_and(u8::is_ascii) {
+            return false;
+        }
+        let (caret, anchor) = (self.caret, self.anchor);
+        if !self.splice(at..at + 1, c.encode_utf8(&mut [0; 4])) {
+            return false;
+        }
+        (self.caret, self.anchor) = (caret, anchor);
+        true
+    }
+
+    /// Inserts `s` (already clean) at `at`, whole or not at all (the cap, a boundary); a caret or an
+    /// anchor at or after `at` shifts by `s.len()`.
+    pub(super) fn insert_keeping(&mut self, at: usize, s: &str) -> bool {
+        if self.text.len() + s.len() > CAP {
+            return false;
+        }
+        let (caret, anchor) = (self.caret, self.anchor);
+        if !self.splice(at..at, s) {
+            return false;
+        }
+        let shift = |p: usize| if p >= at { p + s.len() } else { p };
+        self.caret = shift(caret);
+        self.anchor = anchor.map(shift);
+        true
+    }
+
+    /// Replaces `range` by `with` (already clean), whole or not at all; the caret goes after `with`.
+    pub(super) fn replace_whole(&mut self, range: Range<usize>, with: &str) -> bool {
+        if (self.text.len() + with.len()).saturating_sub(range.len()) > CAP {
+            return false;
+        }
+        self.splice(range, with)
+    }
+
     /// Inserts `s` cleaned at the caret, replacing the selection; what passes the cap is dropped
     /// (the longest prefix that fits, on a scalar boundary).
     pub(super) fn insert(&mut self, s: &str) -> Fit {
