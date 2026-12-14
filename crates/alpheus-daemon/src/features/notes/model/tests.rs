@@ -317,3 +317,76 @@ fn a_read_only_click_on_a_box_refuses() {
     assert_eq!((n.pad.text(), n.pad.caret()), ("[ ] a", 5));
     assert_eq!(n.message(), Some("read only: notes.txt has tabs or control characters"));
 }
+
+#[test]
+fn brackets_then_space_make_a_box() {
+    let mut n = Notes::new(String::new(), None);
+    type_str(&mut n, "[] ");
+    assert_eq!((n.pad.text(), n.pad.caret(), n.dirty), ("[ ] ", 4, true));
+    let mut n = Notes::new("  ".to_string(), None);
+    type_str(&mut n, "[] ");
+    assert_eq!(n.pad.text(), "  [ ] ");
+}
+
+#[test]
+fn brackets_inside_a_line_stay_brackets() {
+    let mut n = Notes::new("buy ".to_string(), None);
+    type_str(&mut n, "[] ");
+    assert_eq!(n.pad.text(), "buy [] ");
+}
+
+#[test]
+fn a_pasted_box_is_not_converted() {
+    let mut n = Notes::new(String::new(), None);
+    n.paste("[] ");
+    assert_eq!(n.pad.text(), "[] ");
+}
+
+#[test]
+fn enter_continues_the_list_with_its_indent() {
+    let mut n = Notes::new("  [x] milk".to_string(), None);
+    n.key(NoteKey::Enter);
+    assert_eq!((n.pad.text(), n.pad.caret()), ("  [x] milk\n  [ ] ", 17));
+}
+
+#[test]
+fn enter_in_the_middle_of_a_boxed_line_splits_it() {
+    let mut n = at_caret("[ ] ab", 5);
+    n.key(NoteKey::Enter);
+    assert_eq!((n.pad.text(), n.pad.caret()), ("[ ] a\n[ ] b", 10));
+}
+
+#[test]
+fn enter_on_an_empty_box_ends_the_list() {
+    let mut n = Notes::new("[ ] a\n  [ ] ".to_string(), None);
+    n.key(NoteKey::Enter);
+    assert_eq!((n.pad.text(), n.pad.caret()), ("[ ] a\n  ", 8));
+}
+
+#[test]
+fn enter_before_the_box_or_with_a_selection_is_a_newline() {
+    let mut n = at_caret("[ ] a", 2);
+    n.key(NoteKey::Enter);
+    assert_eq!(n.pad.text(), "[ \n] a");
+    let mut n = at_caret("[ ] a", 4);
+    n.pad.set_caret(5, true);
+    n.key(NoteKey::Enter);
+    assert_eq!(n.pad.text(), "[ ] \n");
+}
+
+#[test]
+fn a_full_pad_refuses_a_continued_box_whole() {
+    let text = format!("[ ] {}", "a".repeat(crate::features::notes::text::CAP - 6));
+    let mut n = Notes::new(text.clone(), None);
+    n.key(NoteKey::Enter);
+    assert_eq!(n.pad.text(), text);
+    assert_eq!(n.message(), Some("the pad is full (64 KiB)"));
+}
+
+#[test]
+fn a_read_only_pad_refuses_enter_and_space() {
+    let mut n = Notes::new("[ ] a".to_string(), Some(Refusal::NotClean));
+    n.key(NoteKey::Enter);
+    n.key(NoteKey::Char(' '));
+    assert_eq!(n.pad.text(), "[ ] a");
+}

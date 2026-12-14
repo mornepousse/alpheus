@@ -169,7 +169,6 @@ impl Pad {
     }
 
     /// Replaces `range` by `with` (already clean), whole or not at all; the caret goes after `with`.
-    #[allow(dead_code)] // Used from Task 5 (Enter and the [] shortcut); removed there.
     pub(super) fn replace_whole(&mut self, range: Range<usize>, with: &str) -> bool {
         if (self.text.len() + with.len()).saturating_sub(range.len()) > CAP {
             return false;

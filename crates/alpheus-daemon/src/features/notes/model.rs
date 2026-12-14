@@ -8,6 +8,7 @@ use crate::features::notes::lines::{lines, locate, offset_at};
 use crate::features::notes::marks::{box_of, line_around, new_box};
 use crate::features::notes::text::{Fit, Pad, TAB};
 use alpheus_common::exec::MAX_INPUT;
+use std::ops::Range;
 
 /// Why a notes file is shown read only and never written: a file alpheus cannot take over safely is
 /// never truncated by the pad's first save.
@@ -180,6 +181,42 @@ impl Notes {
         NotesOutcome::Redraw
     }
 
+    /// A whole-or-nothing replacement as an edit: refused, the full-pad message says so.
+    fn splice_whole(&mut self, range: Range<usize>, with: &str) -> NotesOutcome {
+        if self.pad.replace_whole(range, with) {
+            self.dirty = true;
+        } else {
+            self.show_full();
+        }
+        self.follow_caret();
+        NotesOutcome::Redraw
+    }
+
+    /// No selection, and only spaces then `[]` stand between the line's start and the caret.
+    fn brackets_before_caret(&self) -> bool {
+        let at = self.pad.caret();
+        let start = line_around(self.pad.text(), at).start;
+        self.pad.selection().is_none()
+            && self.pad.text().get(start..at).is_some_and(|head| head.trim_start_matches(' ').chars().eq(['[', ']']))
+    }
+
+    /// Enter: on a boxed line (caret after the box) an empty box ends the list, else the next line
+    /// opens a box with the same indent; anywhere else a plain newline.
+    fn enter(&mut self) -> NotesOutcome {
+        let caret = self.pad.caret();
+        let line = line_around(self.pad.text(), caret);
+        let boxed = self.pad.text().get(line.clone()).and_then(box_of);
+        let Some(b) = boxed.filter(|b| self.pad.selection().is_none() && caret >= line.start + b.start + 4) else {
+            return self.insert("\n");
+        };
+        let at = line.start + b.start;
+        if line.end == at + 4 && caret == line.end {
+            return self.splice_whole(at..line.end, "");
+        }
+        let next = format!("\n{}{}", " ".repeat(b.start), new_box());
+        self.splice_whole(caret..caret, &next)
+    }
+
     fn insert(&mut self, s: &str) -> NotesOutcome {
         let before = self.pad.text().len();
         let had = self.pad.selection().is_some();
@@ -218,8 +255,9 @@ impl Notes {
             NoteKey::Paste => NotesOutcome::Paste,
             _ if self.read_only.is_some() => self.refuse(),
             NoteKey::Tick => self.toggle_line(self.pad.caret()),
+            NoteKey::Char(' ') if self.brackets_before_caret() => self.splice_whole(self.pad.caret() - 2..self.pad.caret(), &new_box()),
             NoteKey::Char(c) => self.insert(c.encode_utf8(&mut [0; 4])),
-            NoteKey::Enter => self.insert("\n"),
+            NoteKey::Enter => self.enter(),
             NoteKey::Tab => self.insert(TAB),
             NoteKey::Backspace => self.delete_with(Pad::backspace),
             NoteKey::Delete => self.delete_with(Pad::delete),
