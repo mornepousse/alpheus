@@ -395,8 +395,8 @@ impl App {
         self.launcher_generation += 1;
         let history_path = history_path_for(&model.config, &paths::state_dir());
         // A password prompt: nothing is stored from the clipboard while it is open.
-        if model.password {
-            self.clipboard_password_opened();
+        if let (true, Some(c)) = (model.password, self.clipboard.as_mut()) {
+            c.password_opened();
         }
         self.launcher = Some(OpenLauncher {
             model,
@@ -462,8 +462,8 @@ impl App {
         let Some(mut open) = self.launcher.take() else { return };
         // Nothing is stored from the clipboard for 5 s after a password prompt: stamped before
         // anything that could panic.
-        if open.model.password {
-            self.clipboard_password_closed();
+        if let (true, Some(c)) = (open.model.password, self.clipboard.as_mut()) {
+            c.password_closed();
         }
         reply_on_close(open.reply.take(), reason);
         drop(open);

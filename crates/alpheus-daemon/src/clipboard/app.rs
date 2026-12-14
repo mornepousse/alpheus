@@ -158,6 +158,15 @@ impl ClipboardApp {
             quiet: PasswordQuiet::default(),
         })
     }
+
+    /// An alpheus `--password` prompt opened: nothing is stored until 5 s after it closes.
+    pub(crate) fn password_opened(&mut self) {
+        self.quiet.opened();
+    }
+
+    pub(crate) fn password_closed(&mut self) {
+        self.quiet.closed(Instant::now());
+    }
 }
 
 impl App {
@@ -314,19 +323,6 @@ impl App {
             log("clipboard: history cleared (row)");
             // The cleared entries' pages go back to the system (glibc keeps freed ones otherwise).
             crate::memory::release_memory();
-        }
-    }
-
-    /// An alpheus `--password` prompt opened: nothing is stored until 5 s after it closes.
-    pub(crate) fn clipboard_password_opened(&mut self) {
-        if let Some(c) = self.clipboard.as_mut() {
-            c.quiet.opened();
-        }
-    }
-
-    pub(crate) fn clipboard_password_closed(&mut self) {
-        if let Some(c) = self.clipboard.as_mut() {
-            c.quiet.closed(Instant::now());
         }
     }
 
