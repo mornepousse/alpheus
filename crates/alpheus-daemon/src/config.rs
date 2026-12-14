@@ -124,6 +124,11 @@
 //! # blocked = ["usbguard", "list-devices", "--blocked"]     # the default; [] turns the device list off
 //! # on_text = "Protections for public networks are on."     # the notices' bodies, no control or format character, at most 256 bytes
 //! # off_text = "Back to the usual settings."
+//! [auto]                                                   # automatic behaviours; each key absent by default and free while absent
+//! # power_saver = 20                                        # percent, 5 to 50: on battery at or under it, power-saver and a dimmer screen, once
+//! # shield = { trusted_wifi = ["Home"] }                    # Shield on any other Wi-Fi; needs [shield]; exact, case-sensitive names, [] allowed
+//! # headset_pause = true                                    # pause when a Bluetooth headset leaves, resume within 10 minutes of its return
+//! # night_light = { latitude = 48.85, longitude = 2.35, temperature = 4000 }   # or { from = "21:00", to = "07:00" }, or {}; not with [quick] night_light
 //! [hooks]                                                   # a command run on an event, its data in ALPHEUS_* variables (none set: nothing runs)
 //! started = ["notify-send", "alpheus up"]                   # argv, run as given (no ~ or $VAR expansion), detached; [] or absent: no hook
 //! theme_mode = []                                           # also dnd, battery_charge, battery_level, power_profile, network, vpn, bluetooth, privacy, shield, failed_units, displays
@@ -141,6 +146,7 @@
 //! docs/features/*.md ("Configuration" of each feature), docs/cli.md (when each file is read).
 
 use crate::clock;
+use crate::features::auto::AutoConfig;
 use crate::features::battery::BatteryConfig;
 use crate::grid::text_width;
 use crate::modules::Needs;
@@ -388,6 +394,7 @@ pub struct BarConfig {
     pub hooks: HooksConfig,
     pub shield: ShieldConfig,
     pub captures: CapturesConfig,
+    pub auto: AutoConfig,
     /// `[bindings.<module>]`: the buttons bound to a command or a verb; empty: today's clicks.
     pub bindings: BTreeMap<ModuleId, ButtonBindings>,
     /// The hover tooltips of the modules and the tray; false: no hover timer at all.
@@ -422,6 +429,7 @@ impl Default for BarConfig {
             hooks: HooksConfig::default(),
             shield: ShieldConfig::default(),
             captures: CapturesConfig::default(),
+            auto: AutoConfig::default(),
             bindings: BTreeMap::new(),
             tooltips: true,
             notes: Vec::new(),
@@ -486,6 +494,7 @@ raw! {
     hooks: HooksConfig = Default::default(),
     shield: ShieldConfig = Default::default(),
     captures: CapturesConfig = Default::default(),
+    auto: AutoConfig = Default::default(),
     bindings: BTreeMap<ModuleId, ButtonBindings> = Default::default(),
     tooltips: bool = true,
 }
@@ -654,7 +663,6 @@ impl BarConfig {
         check_timer(&b.timer)?;
         check_bindings(&b.bindings, &modules)?;
         let battery = b.battery.checked(&modules)?;
-        let tray = TrayConfig { icons: tray_icons(b.tray.icons)?, ..b.tray };
         Ok(BarConfig {
             modules,
             height: b.height,
@@ -664,7 +672,8 @@ impl BarConfig {
             actions: b.actions,
             resources: b.resources,
             battery,
-            tray,
+            auto: b.auto.checked(&b.shield, &b.quick)?,
+            tray: TrayConfig { icons: tray_icons(b.tray.icons)?, ..b.tray },
             media: b.media,
             privacy: b.privacy,
             failed: b.failed,

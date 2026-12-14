@@ -623,7 +623,7 @@ impl Plan {
     fn of(config: &BarConfig) -> Plan {
         Plan {
             seconds: clock::has_seconds(&config.clock.format) || clock::has_seconds(&config.clock.date),
-            want: wanted(&config.modules, &config.osd),
+            want: wanted_for(needs_of(&config.modules, &config.osd).or(config.auto.needs())),
             scope: sound_scope(&config.modules, &config.osd),
             privacy: camera_wanted(&config.modules),
             keyboard: keyboard_wanted(&config.modules, &config.osd),
