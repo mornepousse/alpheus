@@ -6,7 +6,6 @@
 use std::ops::Range;
 
 /// What a logical line is styled as.
-#[allow(dead_code)] // Used from the view (Lot 4); removed there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Mark {
     Plain,
@@ -49,7 +48,6 @@ pub(super) fn new_box() -> String {
 
 /// The mark of one logical line: a ticked box is Done; else, after the spaces and an unticked box,
 /// `# ` is Heading, `// ` or `/ ` Comment, `! ` Alert; else Plain.
-#[allow(dead_code)] // Used from the view (Lot 4); removed there.
 pub(super) fn mark_of(line: &str) -> Mark {
     let mut rest = line.trim_start_matches(' ');
     if let Some(b) = box_of(line) {

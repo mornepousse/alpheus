@@ -4,8 +4,9 @@
 //! See: docs/features/notes.md
 
 use crate::features::notes::lines::{lines, locate};
+use crate::features::notes::marks::{Mark, line_around, mark_of};
 use crate::features::notes::model::Notes;
-use crate::grid::{Grid, Style, truncate};
+use crate::grid::{Grid, Hue, Style, truncate};
 use crate::list::{self, Boxed};
 
 pub(super) const COLUMNS: u16 = 60;
@@ -14,7 +15,7 @@ pub(super) const MIN_COLUMNS: u16 = 24;
 pub(super) const MIN_TEXT_ROWS: u16 = 3;
 
 const HINT: &str = "Type here. Esc closes; the text is kept.";
-const HELP: &str = "esc close · ctrl+c copy · ctrl+v paste";
+const HELP: &str = "esc close · ctrl+c copy · ctrl+v paste · ctrl+enter tick";
 const HELP_READ_ONLY: &str = "esc close · ctrl+c copy";
 
 /// Rows: ring, title, separator, `text_rows` text rows, separator, help, ring.
@@ -75,7 +76,7 @@ pub(super) fn render(n: &Notes, b: &NotesLayout) -> Boxed {
         let Some(line) = ls.get(n.top() + usize::from(r)) else { break };
         let Some(shown) = text.get(line.start..line.end) else { continue };
         set(b.text_top + r, &|g| {
-            let mut x = TEXT_LEFT;
+            let (mut x, base) = (TEXT_LEFT, row_style(text, line.start));
             let mut at = line.start;
             let mut rest = shown;
             while let Some(c) = rest.chars().next() {
@@ -88,7 +89,7 @@ pub(super) fn render(n: &Notes, b: &NotesLayout) -> Boxed {
                     len += m.len_utf8();
                 }
                 let cluster = rest.get(..len).unwrap_or("");
-                let style = if selection.as_ref().is_some_and(|s| s.contains(&at)) { Style::SELECTED } else { Style::NORMAL };
+                let style = if selection.as_ref().is_some_and(|s| s.contains(&at)) { Style::SELECTED } else { base };
                 x = g.write(x, text_end, cluster, style);
                 at += len;
                 rest = rest.get(len..).unwrap_or("");
@@ -132,6 +133,21 @@ pub(super) fn render(n: &Notes, b: &NotesLayout) -> Boxed {
         }
     });
     list::boxed(&rows, &[2, usize::from(b.text_top + b.text_rows)], None)
+}
+
+/// The style of the rows of the logical line holding byte `at`: its mark's, so every wrapped row of
+/// a line takes it, whether or not the line's first row is on screen.
+fn row_style(text: &str, at: usize) -> Style {
+    mark_style(mark_of(text.get(line_around(text, at)).unwrap_or("")))
+}
+
+fn mark_style(m: Mark) -> Style {
+    match m {
+        Mark::Plain => Style::NORMAL,
+        Mark::Heading => Style::BOLD,
+        Mark::Comment | Mark::Done => Style::hue(Hue::Green),
+        Mark::Alert => Style::ERROR,
+    }
 }
 
 /// The text cell under (`column`, `row`) in ring coordinates, as (visible text row, column in the
