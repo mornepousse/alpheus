@@ -114,7 +114,7 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   method goes on that object, and one that must be on `App` (it needs more than two other objects)
   first frees another. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - **A move keeps the guardrails.** A file that leaves a folder a guardrail scans by prefix joins
-  the scan by name, and a moved file is named in every list that named it; a guard never skips a
+  the scan by name or by its new folder, and a moved file is named in every list that named it; a guard never skips a
   file it cannot find. A moved file takes the short header of [`docs/STYLE.md`](docs/STYLE.md) in
   the commit after its move.
 - **Style.** [`docs/STYLE.md`](docs/STYLE.md) says how code and comments are

@@ -21,8 +21,8 @@ the timer, which still sits in the old layout; its files are named in the new on
 | `timer/app.rs` | `app.rs` |
 | `timer/tests.rs` | `tests.rs` |
 
-The battery (`features/battery/`) is the first feature in the new layout, and the one to copy: its
-tests sit beside each file in that file's folder (`chip/tests.rs`), and its `app.rs` holds its
+The battery (`features/battery/`) is the first feature in the new layout, and the one to copy: each
+file's tests are a child module of that file (inline, or `chip/tests.rs` once long), and its `app.rs` holds its
 object and the methods that must stay on `App`. The rules are in `ARCHITECTURE.md`, "Inside a
 feature" and "`App` only hands out".
 

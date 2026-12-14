@@ -211,7 +211,9 @@ woke, and `0` is the number of wake-ups until the next event.
 - The signal rules: `upower_raw_battery_and_line_power_signals_are_dropped_display_device_carries_them`
   and the fake-bus session tests in `sources/dbus/tests.rs` (the fake bus is
   `sources/dbus/fake.rs`; no test touches the system bus).
-- The read: the tests at the end of `features/battery/bus.rs`; the chip: `features/battery/chip/tests.rs`.
+- The read: the tests at the end of `features/battery/bus.rs`; the chip:
+  `features/battery/chip/tests.rs`; the alerts: the tests at the end of
+  `features/battery/alert.rs` and `features/battery/app/tests.rs`.
 - The bar's state and its single redraw: the tests of `state.rs` and `startup.rs`
   (`on_message` with a counting `DeferredRedraw`, no Wayland).
 - The alerts' place in `on_bar_message`: the guardrail `on_bar_message_feeds_the_battery_alerts`

@@ -196,9 +196,11 @@ The same names in every feature. A file exists only when it has something to hol
 A file too big becomes a folder of the same name. A subject none of these names covers gets a file
 named for it (`alert.rs`).
 
-The tests of a file sit in the folder of that file: `chip.rs` has `chip/tests.rs`, declared in
-`chip.rs` as `#[cfg(test)] mod tests;`. A child module sees its parent's private items, so a test
-reaches what the file keeps private and nothing is made `pub` for it. A second group of tests of the
+The tests of a file are a child module of it: inline, `#[cfg(test)] mod tests { … }` at the end of
+the file while they are short (`alert.rs`, `bus.rs`), or in the folder of that file once they are
+not: `chip.rs` has `chip/tests.rs`, declared in `chip.rs` as `#[cfg(test)] mod tests;`. A child
+module sees its parent's private items, so a test reaches what the file keeps private and nothing
+is made `pub` for it. A second group of tests of the
 same file is a second file in that folder (`charge/session_tests.rs`). The feature's own `tests.rs`
 holds only what crosses its files.
 
@@ -212,8 +214,9 @@ holds only what crosses its files.
   files use is `pub(super)`.
 - A host (the bar, the quick panel, the tooltips, the hooks) calls a feature. A feature does not
   reach into its host: it returns a value the host acts on. It may use the host's public types (a
-  panel reads `Live` and returns a `QuickAction`), but it changes nothing of the host's. The one
-  file that names `App` is the feature's `app.rs`.
+  panel reads `Live` and returns a `QuickAction`), but it changes nothing of the host's.
+  The one exception is the feature's `app.rs`, and only it: it names `App`, holds the feature's
+  object and the `impl App` methods that must stay on `App` (see "`App` only hands out").
 - `sources/` keeps the threads, the bus connections and their supervision. What is read and what
   it means belong to the feature.
 
