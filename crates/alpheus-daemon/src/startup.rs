@@ -392,6 +392,7 @@ impl App {
         self.hooks_msg(&m);
         self.privacy_feed(&m);
         self.battery_feed(&m);
+        self.auto_feed(&m);
         note_compositor_message(self, &m);
         // The system count was read: the user manager's again (its own link, `failed/app.rs`).
         if matches!(m, Msg::UnitsRead) {
@@ -400,9 +401,7 @@ impl App {
         let units = matches!(m, Msg::Units(_));
         on_message(self, m, || LocalTime::now().0);
         if units {
-            if let Some(notice) = self.failed_notice.as_mut() {
-                notice.settle_system();
-            }
+            self.failed_notice.iter_mut().for_each(crate::failed::Notice::settle_system);
             self.failed_notify();
         }
         if quick {

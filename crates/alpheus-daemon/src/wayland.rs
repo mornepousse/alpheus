@@ -512,6 +512,8 @@ pub struct App {
     pub(crate) bubbles: crate::notify::bubbles_surface::BubbleSurface,
     /// The battery's alerts and the charge limit's tap (features/battery/app.rs).
     pub(crate) battery: crate::features::battery::BatteryApp,
+    /// The automatic behaviours of `[auto]` (features/auto/app.rs).
+    pub(crate) auto: crate::features::auto::AutoApp,
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
     /// notifications modules.
     pub(crate) failed_notice: Option<crate::failed::Notice>,
@@ -643,7 +645,6 @@ impl App {
         // Only when switched on: otherwise no manager is bound and nothing is allocated.
         let clipboard = bar.config.clipboard.enabled.then(|| crate::clipboard::app::ClipboardApp::bind(globals, qh)).flatten();
         let timer = crate::timer::app::TimerApp::new(&bar.config);
-        let battery = crate::features::battery::BatteryApp::new(&bar.config);
         let failed_notice = crate::failed::notice_wanted(&bar.config).then(crate::failed::Notice::default);
         let hooks = crate::hooks::app::HooksApp::new(&bar.config.hooks);
         let shield = crate::shield::app::ShieldApp::new(&bar.config.shield);
@@ -661,6 +662,8 @@ impl App {
             surfaces: Vec::new(),
             pointer: None,
             wheel: Wheel::default(),
+            battery: crate::features::battery::BatteryApp::new(&bar.config),
+            auto: crate::features::auto::AutoApp::new(&bar.config),
             bar,
             theme: crate::appearance::ThemeState::new(theme_settings),
             roles,
@@ -705,7 +708,6 @@ impl App {
             hover_timer: DeadlineTimer::new(),
             media_timer: DeadlineTimer::new(),
             bubbles: crate::notify::bubbles_surface::BubbleSurface::new(),
-            battery,
             failed_notice,
             hooks,
             shield,
