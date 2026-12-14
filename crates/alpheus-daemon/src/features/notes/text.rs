@@ -140,6 +140,7 @@ impl Pad {
     }
 
     /// Replaces the ASCII byte at `at` by the ASCII `c`; the caret and the anchor stay.
+    #[allow(dead_code)] // Used from Lot 3 (Task 4) of the notes-marks plan; removed there.
     pub(super) fn retype(&mut self, at: usize, c: char) -> bool {
         if !c.is_ascii() || !self.text.as_bytes().get(at).is_some_and(u8::is_ascii) {
             return false;
@@ -154,6 +155,7 @@ impl Pad {
 
     /// Inserts `s` (already clean) at `at`, whole or not at all (the cap, a boundary); a caret or an
     /// anchor at or after `at` shifts by `s.len()`.
+    #[allow(dead_code)] // Used from Lot 3 (Task 4) of the notes-marks plan; removed there.
     pub(super) fn insert_keeping(&mut self, at: usize, s: &str) -> bool {
         if self.text.len() + s.len() > CAP {
             return false;
@@ -169,6 +171,7 @@ impl Pad {
     }
 
     /// Replaces `range` by `with` (already clean), whole or not at all; the caret goes after `with`.
+    #[allow(dead_code)] // Used from Lot 3 (Task 4) of the notes-marks plan; removed there.
     pub(super) fn replace_whole(&mut self, range: Range<usize>, with: &str) -> bool {
         if (self.text.len() + with.len()).saturating_sub(range.len()) > CAP {
             return false;
