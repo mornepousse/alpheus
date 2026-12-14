@@ -85,7 +85,7 @@ fn headset_pause_false_is_off() {
 fn needs_follow_the_keys() {
     let none = AutoConfig::default();
     let power = AutoConfig { power_saver: Some(20), ..none.clone() };
-    assert_eq!(power.needs(), Needs::BATTERY.or(Needs::POWER_PROFILE).or(Needs::NOTIFICATIONS));
+    assert_eq!(power.needs(), Needs::BATTERY.or(Needs::POWER_PROFILE));
     let shield = AutoConfig { shield: Some(ShieldAuto { trusted_wifi: vec![] }), ..none.clone() };
     assert_eq!(shield.needs(), Needs::NETWORK);
     let headset = AutoConfig { headset_pause: true, ..none.clone() };

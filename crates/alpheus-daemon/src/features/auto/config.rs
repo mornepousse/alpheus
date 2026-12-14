@@ -125,7 +125,7 @@ impl AutoConfig {
     pub(crate) fn needs(&self) -> Needs {
         let mut needs = Needs::NONE;
         if self.power_saver.is_some() {
-            needs = needs.or(Needs::BATTERY).or(Needs::POWER_PROFILE).or(Needs::NOTIFICATIONS);
+            needs = needs.or(Needs::BATTERY).or(Needs::POWER_PROFILE);
         }
         if self.shield.is_some() {
             needs = needs.or(Needs::NETWORK);

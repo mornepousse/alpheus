@@ -643,7 +643,7 @@ fn auto_keys_add_their_sources() {
     let with = BarConfig::from_text("modules = [\"clock\"]\n[auto]\npower_saver = 20").unwrap();
     let want = Plan::of(&with).want;
     assert!(want.dbus.contains(&Domain::Battery) && want.dbus.contains(&Domain::Power), "{:?}", want.dbus);
-    assert!(want.notifications, "the bubble needs the server");
+    assert!(!want.notifications, "the bubble is given only while the server already serves");
     let without = BarConfig::from_text("modules = [\"clock\"]").unwrap();
     assert_eq!(Plan::of(&without).want, wanted(&[ModuleId::Clock], &OsdConfig::default()));
     assert!(Plan::of(&without).want.dbus.is_empty());

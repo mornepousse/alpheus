@@ -20,8 +20,9 @@ With `power_saver = 20`, once the battery is discharging and at or under 20 %, a
 - sets the `power-saver` profile (`powerprofilesctl set power-saver`), and
 - lowers the backlight by one step of the quick panel's brightness row (`[quick] step`), never below
   the row's minimum (`brightnessctl`, on the device `[osd] backlight` names, else the first one),
-- tells you in a bubble ("Power saving", "Battery at 20 %: power saver on, screen dimmed"), while
-  alpheus's own notification server serves; otherwise the bubble is dropped and never retried.
+- tells you in a bubble ("Power saving", "Battery at 20 %: power saver on, screen dimmed"), only
+  while alpheus's own notification server already serves (the `notifications` module): the key
+  does not start it, and without it the bubble is dropped and never retried.
 
 It acts once, on the edge: a level that wavers around the threshold never fires twice in one
 discharge. It arms again only after the battery was charging, full or pending charge.
@@ -61,4 +62,4 @@ set.
 ## What it costs
 
 Without `power_saver`: nothing. With it: the battery and power-profile reads the quick panel and the
-bar already use, one small read of the backlight's two files per battery message, and no timer.
+bar already use, one small read of the backlight's two files per battery message, and no timer. It does not start the notification server.
