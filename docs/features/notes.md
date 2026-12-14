@@ -81,7 +81,7 @@ bar's.
 
 ## How it is built
 
-The files in `crates/alpheus-daemon/src/notes/`, the pure parts first, then the glue, then the
+The files in `crates/alpheus-daemon/src/features/notes/`, the pure parts first, then the glue, then the
 Wayland side (`mod.rs` only declares them):
 
 - `text.rs`: the buffer. A `String` of at most `CAP` (65,536) bytes, a caret and an optional anchor,
@@ -138,7 +138,7 @@ These are enforced by tests, so a change that breaks one fails the build.
 - `notes_files_are_written_only_through_state_file`: the note reaches the disk only through
   `state_file`, and only `store.rs` calls its writers.
 - `the_notes_spawn_only_the_copy_command`: the pad runs one command, the copy program, with the text
-  on its standard input; nothing else under `notes/` is started.
+  on its standard input; nothing else under `features/notes/` is started.
 - `the_notes_timer_and_pipe_live_only_while_open` and `the_paste_pipe_lives_only_while_the_pad_is_open`:
   `notes_close` takes the pad out before it syncs the timer and releases the keyboard, and the paste
   pipe is a source of the loop only inside `paste.rs`.

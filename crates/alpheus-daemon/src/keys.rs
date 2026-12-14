@@ -10,7 +10,7 @@
 //! - read a scancode or a raw keycode: the layout the user chose must decide what a key means (the
 //!   power menu's row digits alone are read by position, in `power::position_digit`);
 //! - decide what a key does: that belongs to each box's own model (`launcher::model`,
-//!   `notes::keys`, the popups), which is what lets the same key mean different things;
+//!   `features::notes::keys`, the popups), which is what lets the same key mean different things;
 //! - repeat a key that must act once: the caller tells a repeat from a press
 //!   (`the_keyboards_own_repeat_is_told_from_a_press`).
 //!

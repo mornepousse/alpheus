@@ -1751,7 +1751,7 @@ open. A file that cannot be read safely (too large, not UTF-8, not a regular fil
 directory that is not theirs) opens the pad read only and is never written, so a hand-edited file is
 never truncated. The write is private and atomic, and an empty pad removes the file.
 
-Date: 2026-11-15 · Source: tests `the_save_deadline_exists_only_while_open_and_dirty` and `save_is_private_and_atomic` (`notes/store/tests.rs`), `a_refused_file_is_never_written` and `load_refuses_too_large_and_not_utf8_showing_their_start`, `a_failed_save_stays_edited_so_the_close_saves_again` (`notes/app.rs`); headless `notes_a_failed_close_save_is_kept_for_the_next_open` and `notes_autosaves_while_open`
+Date: 2026-11-15 · Source: tests `the_save_deadline_exists_only_while_open_and_dirty` and `save_is_private_and_atomic` (`features/notes/store/tests.rs`), `a_refused_file_is_never_written` and `load_refuses_too_large_and_not_utf8_showing_their_start`, `a_failed_save_stays_edited_so_the_close_saves_again` (`features/notes/app.rs`); headless `notes_a_failed_close_save_is_kept_for_the_next_open` and `notes_autosaves_while_open`
 
 ### The control center reads only the visible tab, and a failed domain waits
 
