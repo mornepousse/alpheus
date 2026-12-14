@@ -381,8 +381,8 @@ mod tests {
         );
         let t = "# mine\nstyle = \"flat\"  # old\nopacity = 0.6\n\n[colors]\nstyle = \"keep\"\n";
         assert_eq!(
-            set_keys(t, &[("style", "translucent")]),
-            "# mine\nstyle = \"translucent\"\nopacity = 0.6\n\n[colors]\nstyle = \"keep\"\n",
+            set_keys(t, &[("style", "ghost")]),
+            "# mine\nstyle = \"ghost\"\nopacity = 0.6\n\n[colors]\nstyle = \"keep\"\n",
             "replaced in place, opacity kept byte for byte, the one in [colors] untouched"
         );
         assert_eq!(set_keys("style_x = 1\n", &[("style", "flat")]), "style_x = 1\nstyle = \"flat\"\n");

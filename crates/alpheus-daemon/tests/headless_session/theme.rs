@@ -166,9 +166,9 @@ fn islands_gaps_show_what_is_behind_the_bar_and_translucent_blends_it() {
     // drew nothing at all would show the background at the end too.
     let islands = |s: &Ppm| end(s) == Some(behind) && (0..s.width / 2).any(|x| s.at(x, MIDDLE) == Some(pill));
     assert!(sway.wait_for_screen("HEADLESS-1", islands), "{:?}", d.log());
-    // Translucent (now ghost, the old name still parses) at 0.5: bar_bg premultiplied by the veil,
+    // Ghost at 0.5: bar_bg premultiplied by the veil,
     // 0.5 × opacity = 64/255, over what is behind.
-    write_atomically(&config, "theme.toml", "theme = \"catppuccin\"\nmode = \"dark\"\nstyle = \"translucent\"\nopacity = 0.5\n");
+    write_atomically(&config, "theme.toml", "theme = \"catppuccin\"\nmode = \"dark\"\nstyle = \"ghost\"\nopacity = 0.5\n");
     assert!(d.wait_for("theme reloaded: catppuccin, dark, style ghost, opacity 0.5", DELAY), "{:?}", d.log());
     let blend = |c: usize| {
         let a = 64.0 / 255.0;

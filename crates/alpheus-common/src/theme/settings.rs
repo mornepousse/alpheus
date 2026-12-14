@@ -241,12 +241,8 @@ impl BarStyle {
         }
     }
 
-    /// The style theme.toml names `name` (exact, lower case), None otherwise. `translucent`,
-    /// the old name of `ghost`, still reads (retired: `parse_settings` warns of it).
+    /// The style theme.toml names `name` (exact, lower case), None otherwise.
     pub fn from_name(name: &str) -> Option<BarStyle> {
-        if name == "translucent" {
-            return Some(BarStyle::Ghost);
-        }
         BarStyle::ALL.into_iter().find(|s| s.name() == name)
     }
 
@@ -402,12 +398,7 @@ fn parse_settings_or(text: &str, source: ThemeSource) -> (ThemeSettings, Vec<Str
                 )),
             },
             "style" => match value.as_str().and_then(BarStyle::from_name) {
-                Some(style) => {
-                    s.style = style;
-                    if value.as_str() == Some("translucent") {
-                        w.push(crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT));
-                    }
-                }
+                Some(style) => s.style = style,
                 None => w.push(format!("{THEME_FILE}: style must be one of {}, got {value}; using \"flat\"", style_names())),
             },
             "opacity" => match value.as_float().or_else(|| value.as_integer().map(|i| i as f64)) {

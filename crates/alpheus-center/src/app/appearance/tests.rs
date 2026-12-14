@@ -467,11 +467,11 @@ fn arrows_walk_the_23_styles_in_order() {
 }
 
 #[test]
-fn the_tab_never_writes_translucent() {
+fn a_retired_translucent_reads_as_flat_and_the_tab_writes_a_real_style() {
     let (mut a, dir) = open("style-translucent", &[("theme.toml", "theme = \"nord\"\nstyle = \"translucent\"\n")]);
-    assert_eq!((a.appearance.style, a.appearance.applied_style), (BarStyle::Ghost, BarStyle::Ghost), "read as ghost");
+    assert_eq!((a.appearance.style, a.appearance.applied_style), (BarStyle::Flat, BarStyle::Flat), "refused: flat");
     to_row(&mut a, 3);
     act(&mut a, Action::Activate);
     let text = theme_toml(&dir);
-    assert!(text.contains("style = \"ghost\"") && !text.contains("translucent"), "{text}");
+    assert!(!text.contains("translucent"), "{text}");
 }

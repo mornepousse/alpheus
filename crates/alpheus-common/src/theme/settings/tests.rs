@@ -181,13 +181,7 @@ fn an_unknown_style_warns_once_and_falls_back_to_flat() {
         let (s, w) = parse_settings(text);
         assert_eq!(s.style, BarStyle::Flat, "{text}");
         assert_eq!(w.len(), 1, "{text}: {w:?}");
-        assert!(
-            w[0].contains("style")
-                && w[0].contains("\"powerline-round\"")
-                && !w[0].contains("translucent")
-                && w[0].contains("using \"flat\""),
-            "{w:?}"
-        );
+        assert!(w[0].contains("style") && w[0].contains("\"powerline-round\"") && w[0].contains("using \"flat\""), "{w:?}");
     }
     // The valid keys around it are kept.
     let (s, w) = parse_settings("theme = \"nord\"\nstyle = \"round\"\nmodule_colors = \"full\"\n");
@@ -228,13 +222,12 @@ fn style_and_opacity_are_carried_through_load_settings_and_resolve_dir() {
     let dir = TempDir::new("theme-style");
     let (s, w) = load_settings(&dir);
     assert_eq!((s.style, s.opacity, w), (BarStyle::Flat, 0.8, NONE));
-    dir.write(THEME_FILE, "style = \"translucent\"\nopacity = 0.6\n");
+    dir.write(THEME_FILE, "style = \"ghost\"\nopacity = 0.6\n");
     let (s, w) = load_settings(&dir);
-    assert_eq!((s.style, s.opacity), (BarStyle::Ghost, 0.6));
-    assert_eq!(w, [crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT)], "the retired alias warns");
+    assert_eq!((s.style, s.opacity, w), (BarStyle::Ghost, 0.6, NONE));
     let (s, r) = resolve_dir(&dir, || None);
     assert_eq!((s.style, s.opacity), (BarStyle::Ghost, 0.6));
-    assert_eq!(r.warnings, [crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT)]);
+    assert!(r.warnings.is_empty(), "{r:?}");
     dir.write(THEME_FILE, "style = \"islands\"\nopacity = 0.1\n");
     let (s, r) = resolve_dir(&dir, || None);
     assert_eq!((s.style, s.opacity), (BarStyle::Islands, 0.3));
@@ -470,12 +463,13 @@ fn a_seven_key_colors_toml_is_honoured_and_warns_with_the_tables_line() {
     assert!(resolve(&wallpaper(), Mode::Dark, &dir).1.is_empty());
 }
 
-/// `style = "translucent"` (the old name of `ghost`) still gives ghost and warns once; `ghost` is silent.
+/// `style = "translucent"` (the old name of `ghost`) is refused as any unknown style: one line, `flat`.
 #[test]
-fn the_translucent_alias_is_honoured_and_warns_with_the_tables_line() {
-    let (s, w) = parse_settings("style = \"translucent\"\n");
-    assert_eq!(s.style, BarStyle::Ghost, "honoured as in 0.4.3");
-    assert_eq!(w, [crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT)]);
+fn the_translucent_alias_is_refused_like_any_unknown_style() {
+    let (s, w) = parse_settings("style = \"translucent\"\nopacity = 0.6\n");
+    assert_eq!((s.style, s.opacity), (BarStyle::Flat, 0.6), "the rest of the file is kept");
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(w[0].contains("style must be one of") && w[0].contains("got \"translucent\"") && w[0].contains("using \"flat\""), "{w:?}");
     let (s, w) = parse_settings("style = \"ghost\"\n");
     assert_eq!((s.style, w), (BarStyle::Ghost, vec![]));
 }
@@ -607,8 +601,8 @@ fn every_name_round_trips() {
 }
 
 #[test]
-fn translucent_reads_as_ghost() {
-    assert_eq!(BarStyle::from_name("translucent"), Some(BarStyle::Ghost));
+fn translucent_is_no_longer_a_name() {
+    assert_eq!(BarStyle::from_name("translucent"), None);
     assert_eq!(BarStyle::Ghost.name(), "ghost");
     assert!(BarStyle::ALL.iter().all(|s| s.name() != "translucent"));
 }
@@ -646,5 +640,5 @@ fn an_unknown_style_lists_the_23_names() {
     let (_, w) = parse_settings("style = \"pills\"\n");
     // 23 quoted names, the offending value and "flat".
     assert_eq!(w[0].matches('"').count(), 2 * 23 + 4, "{w:?}");
-    assert!(w[0].contains("\"float-islands\"") && !w[0].contains("translucent"));
+    assert!(w[0].contains("\"float-islands\""));
 }

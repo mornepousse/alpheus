@@ -2402,8 +2402,8 @@ neighbours merged.
   looks like the mockup.
 
 Date: 2026-12-03 · Source: `docs/superpowers/specs/2026-12-02-bar-styles-design.md`; tests
-`every_style_is_read_and_flat_is_the_default`, `translucent_reads_as_ghost`, `parts_of_the_old_styles`
-(`theme/settings/tests.rs`); `the_tab_never_writes_translucent` (`app/appearance/tests.rs`);
+`every_style_is_read_and_flat_is_the_default`, `translucent_is_no_longer_a_name`, `parts_of_the_old_styles`
+(`theme/settings/tests.rs`); `a_retired_translucent_reads_as_flat_and_the_tab_writes_a_real_style` (`app/appearance/tests.rs`);
 `raised_shadow_is_deeper_and_unreserved` (`placement.rs`);
 `every_claimed_opaque_px_of_the_notch_is_painted_opaque`, `two_bands_leave_the_middle_transparent`
 (`painter/split_tests.rs`); `a_click_in_the_halo_glow_does_nothing` (`bar_pointer.rs`);
