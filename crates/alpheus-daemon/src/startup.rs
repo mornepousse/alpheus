@@ -876,7 +876,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
             state.quick.bt_tap.clone(),
             state.quick.vpn_tap.clone(),
             state.units_tap.clone(),
-            sources::dbus::units::UnitsOptions { subscribe: state.bar.config.failed.subscribe, ..Default::default() },
+            sources::dbus::SessionOptions::of(&state.bar.config),
             state.bar.config.battery.charge_limit,
             state.battery.tap(),
             move |s| sources::dbus::messages(s).into_iter().all(|m| tx.send(Mail::Bar(m)).is_ok()),

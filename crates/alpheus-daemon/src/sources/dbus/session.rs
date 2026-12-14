@@ -12,7 +12,15 @@ use super::*;
 use crate::features::battery::{self, Charging};
 use crate::system::PanelScope;
 use tap::UnitsTap;
-use units::{UnitsLink, UnitsOptions};
+use units::UnitsLink;
+
+/// The uplink into `s` with the network read, only with a trusted list: the same service, so its
+/// failure is the network domain's.
+fn uplinked(bus: &mut dyn Bus, s: &mut SystemState) -> io::Result<()> {
+    let Some(trusted) = s.trusted.clone() else { return Ok(()) };
+    s.uplink = Some(uplink::read(bus, &trusted)?);
+    Ok(())
+}
 
 /// Re-reads `d` into `s`. Err: the read failed for real (a timeout…), the
 /// domain is now None, tagged `Outage::Domain(d)` so a caller
@@ -23,7 +31,10 @@ use units::{UnitsLink, UnitsOptions};
 /// not an error.
 pub(super) fn read(bus: &mut dyn Bus, d: Domain, s: &mut SystemState, log_state: &mut DomainLog) -> io::Result<()> {
     let r = match d {
-        Domain::Network => network::read(bus).map(|v| s.network = Some(v)),
+        Domain::Network => network::read(bus).and_then(|v| {
+            s.network = Some(v);
+            uplinked(bus, s)
+        }),
         Domain::Bluetooth => bluez::read(bus).map(|v| s.bluetooth = Some(v)),
         Domain::Battery => battery::read_limitable(bus).map(|(v, l)| {
             s.battery = Some(v);
@@ -37,7 +48,10 @@ pub(super) fn read(bus: &mut dyn Bus, d: Domain, s: &mut SystemState, log_state:
         return Ok(());
     };
     match d {
-        Domain::Network => s.network = None,
+        Domain::Network => {
+            s.network = None;
+            s.uplink = None;
+        }
         Domain::Bluetooth => s.bluetooth = None,
         Domain::Battery => {
             s.battery = None;
@@ -221,13 +235,13 @@ pub fn session(
     bt: &BtTap,
     vpn: &VpnTap,
     units: &UnitsTap,
-    opts: UnitsOptions,
+    opts: SessionOptions,
     publish: &mut dyn FnMut(SystemState) -> bool,
     units_read: &mut dyn FnMut() -> bool,
     mut charge: Option<&mut Charging<'_>>,
 ) -> io::Result<()> {
-    let mut s = SystemState::default();
-    let mut link = UnitsLink::new(opts);
+    let mut s = SystemState { trusted: opts.trusted, ..SystemState::default() };
+    let mut link = UnitsLink::new(opts.units);
     let mut units_seen = units.pokes();
     let mut reader = WifiReader::default();
     let mut bt_reader = BtReader::default();
@@ -474,27 +488,33 @@ fn charged(charge: &mut Option<&mut Charging<'_>>, bus: &mut dyn Bus, s: &mut Sy
     reread
 }
 
-/// The bar's messages for a published state; None (the whole bus down): "–" for every module, no
-/// power profile, no Wi-Fi, no VPN, no failed-units count.
-pub fn messages(s: Option<SystemState>) -> [Msg; 8] {
+/// The bar's messages for a published state, then the uplink's when it was read; None (the whole bus
+/// down): "–" for every module, no power profile, no Wi-Fi, no VPN, no failed-units count, no uplink.
+pub fn messages(s: Option<SystemState>) -> Vec<Msg> {
     match s {
-        Some(s) => [
-            Msg::Network(s.network),
-            Msg::Bluetooth(s.bluetooth),
-            // The keeper's one-shot flag rides with the battery: the read never sets it.
-            Msg::Battery(s.battery.map(|mut b| {
-                if let Some(l) = b.limit.as_mut() {
-                    l.one_shot = s.charge_one_shot;
-                }
-                b
-            })),
-            Msg::Profile(s.power),
-            Msg::Wifi { open: Some(s.wifi_open), state: s.wifi },
-            Msg::Bt { open: Some(s.bt_open), state: s.bt },
-            Msg::Vpn { open: Some(s.vpn_open), state: s.vpn },
-            Msg::Units(s.units),
-        ],
-        None => [
+        Some(s) => {
+            // Last, and only when read (`[auto] shield`): no key, no message.
+            let uplink = s.uplink.map(Msg::Uplink);
+            let mut all = vec![
+                Msg::Network(s.network),
+                Msg::Bluetooth(s.bluetooth),
+                // The keeper's one-shot flag rides with the battery: the read never sets it.
+                Msg::Battery(s.battery.map(|mut b| {
+                    if let Some(l) = b.limit.as_mut() {
+                        l.one_shot = s.charge_one_shot;
+                    }
+                    b
+                })),
+                Msg::Profile(s.power),
+                Msg::Wifi { open: Some(s.wifi_open), state: s.wifi },
+                Msg::Bt { open: Some(s.bt_open), state: s.bt },
+                Msg::Vpn { open: Some(s.vpn_open), state: s.vpn },
+                Msg::Units(s.units),
+            ];
+            all.extend(uplink);
+            all
+        }
+        None => vec![
             Msg::Network(None),
             Msg::Bluetooth(None),
             Msg::Battery(None),

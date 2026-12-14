@@ -1,9 +1,9 @@
 //! The keeper inside a session, over the in-memory bus and acting connection (`fake.rs`).
 
 use super::*;
+use crate::sources::dbus::SessionOptions;
 use crate::sources::dbus::fake::{FakeBus, FakeChargeAct, Step, UPOWER_OWNER, signal, with_names};
 use crate::sources::dbus::props::Prop;
-use crate::sources::dbus::units::UnitsOptions;
 use crate::sources::dbus::{Domain, DomainLog, LOGIN1_MANAGER, PROPERTIES, Signal, SystemState, UPOWER, UnitsTap, messages, session};
 use crate::state::Msg;
 use std::cell::RefCell;
@@ -88,7 +88,7 @@ fn run_charging_to_its_end(bus: &mut FakeBus, key: Option<bool>, act: &FakeCharg
         &bt,
         &vpn,
         &UnitsTap::default(),
-        UnitsOptions::default(),
+        SessionOptions::default(),
         &mut |s| {
             seen.push(s);
             true

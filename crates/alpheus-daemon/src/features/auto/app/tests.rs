@@ -2,7 +2,7 @@ use super::*;
 use crate::clock::LocalTime;
 use crate::features::battery::{Battery, Charge, PowerState};
 use crate::notify::NotifyView;
-use crate::sources::dbus::{SystemState, messages};
+use crate::sources::dbus::{SystemState, Uplink, messages};
 use crate::system::{Profile, ProfileState, Sample};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
@@ -22,6 +22,7 @@ fn every_msg() -> Vec<Msg> {
         Msg::Bt { open: None, state: None },
         Msg::Vpn { open: None, state: None },
         Msg::Units(None),
+        Msg::Uplink(Uplink::Offline),
         Msg::UnitsRead,
         Msg::UserUnits(None),
         Msg::Resources(Sample::default()),
@@ -43,6 +44,7 @@ fn every_msg() -> Vec<Msg> {
             | Msg::Bt { .. }
             | Msg::Vpn { .. }
             | Msg::Units(_)
+            | Msg::Uplink(_)
             | Msg::UnitsRead
             | Msg::UserUnits(_)
             | Msg::Resources(_)
