@@ -358,7 +358,7 @@ pure model, pure details, and the wiring that touches the outside world.
   spawning commands, the timer, and the Wi-Fi attempt that outlives the panel.
 - `state.rs`: a configured toggle's state (`file:` or `process:`), one bounded read.
 - `secret.rs`: the Wi-Fi password's buffer.
-- `battery.rs`: the Battery row's text and its detail, the button's rule (`button`).
+- `features/battery/panel.rs`: the Battery row's text and its detail, the button's rule (`button`).
 - `dnd.rs` and `shield.rs`: the do-not-disturb detail and the Shield detail, each its own struct
   with its own state, rows and keys (the Shield detail also its tags).
 - `wifi.rs`, `bt.rs`, `vpn.rs` and `bt_app.rs`: the Wi-Fi, Bluetooth and VPN lists. Their reads are
@@ -421,7 +421,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   given.
 - `the_quick_panel_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production code
   of the panel's files (`mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `draw.rs`, `state.rs`, `app.rs`, `wifi.rs`, `secret.rs`, `bt.rs`,
-  `vpn.rs`, `dnd.rs`, `battery.rs`, `shield.rs`, `session.rs`, `bt_app.rs`).
+  `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `bt_app.rs`, and `features/battery/panel.rs`).
 - `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`: the password is written to `nmcli`'s
   standard input, followed by a newline, and then the field closes; `quick/mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `wifi.rs`,
   `secret.rs`, `app.rs`, `draw.rs` and `popup.rs` format no key, secret, password or field with
@@ -448,7 +448,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   and off; the harness points `kbd_backlight_dir` and `rfkill_dir` at empty folders and keeps
   `brightnessctl` and `rfkill` off its `PATH` (`rfkill` acts by type on the machine whatever
   directory a test names).
-- The Battery row's tests (`quick/battery/tests.rs`): its text follows the limit and the one-shot wins;
+- The Battery row's tests (`features/battery/panel/tests.rs`): its text follows the limit and the one-shot wins;
   it shows only for a limitable laptop battery the feed has read; the button needs the key `true`, the
   limit on and the mains (or the one-shot); with the key unset or `false` no key and no click of the row
   or the detail asks a change; the detail closes when its row goes.

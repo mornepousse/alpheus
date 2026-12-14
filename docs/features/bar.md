@@ -275,7 +275,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   `[bindings.<module>]` tables change no zone, command or popup. The headless
   `a_bound_left_click_never_shows_the_calendar`: a bound button that has a default runs the binding
   alone.
-- `tooltips_name_no_private_field` (`tests/guardrails.rs`): `tooltips.rs` reads no SSID, sink or
+- `tooltips_name_no_private_field` (`tests/guardrails.rs`): `tooltips.rs` and `features/battery/chip.rs` read no SSID, sink or
   source label, notification field or app id, logs nothing and cannot panic.
   `a_module_with_no_tooltip_arms_nothing` and `tooltips_false_arms_no_timer_anywhere`
   (`session_bus/hover.rs`): the hover timer arms only over a tray icon or a module with a tooltip,
@@ -284,8 +284,8 @@ These are enforced by tests, so a change that breaks one fails the build.
   one tooltip, then no wake-up while the pointer rests.
 - `a_passive_zone_takes_no_click_of_its_own`: a zone added for a binding gives its module no
   command, popup, launcher, do-not-disturb, timer or media action of its own.
-- `d_bus_is_confined_to_sources_and_read_only`: the `dbus` crate appears in six files only — one
-  under `src/sources/dbus/` and the session-bus plumbing — and the reading sources can call no
+- `d_bus_is_confined_to_sources_and_read_only`: the `dbus` crate appears in seven files only (`DBUS_FILES`) — the system
+  bus's, Bluetooth's acting connection, the charge limit's in `features/battery/charge/act.rs`, and the session-bus plumbing — and the reading sources can call no
   method that changes anything; `the_bluetooth_connection_acts_only_through_act_method` pins the one
   connection that does act, and `the_portal_is_read_through_exactly_two_members` and
   `tray_d_bus_is_confined_and_allowlisted` the portal's and the tray's calls.

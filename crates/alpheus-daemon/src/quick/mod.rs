@@ -40,13 +40,13 @@ use crate::actions::Button;
 use crate::backlight::Reread;
 use crate::clock::LocalTime;
 use crate::config::{ModuleId, QuickConfig};
+use crate::features::battery::{BatteryDetail, PowerState};
 use crate::grid::{Target, text_width};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::list;
 use crate::notify::dnd::Dnd;
 use crate::osd::PERCENT_CELLS;
-use crate::quick::battery::BatteryDetail;
 use crate::quick::bt::{Bt, BtOrder, Code};
 use crate::quick::dnd::{DndChoice, DndDetail};
 use crate::quick::shield::{ShieldAsk, ShieldPanel};
@@ -57,9 +57,7 @@ use crate::session::{self, Activation};
 pub use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentId, AgentRequest};
 use crate::state::{Bar, Feed};
-use crate::system::{
-    BtState, BtView, Headset, HeadsetMode, PowerState, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState,
-};
+use crate::system::{BtState, BtView, Headset, HeadsetMode, ProfileState, Sink, SoundState, VpnScope, VpnState, WifiScope, WifiState};
 use alpheus_common::launcher_ipc::CenterAsk;
 pub use draw::rows;
 pub use rows::{Line, Row, Toggle, lines, shown};
@@ -251,7 +249,7 @@ pub enum QuickAction {
     /// A choice of the do-not-disturb detail: the wiring applies it (`app.rs`; `dnd_request` in `dnd.rs`).
     Dnd(DndChoice),
     /// The battery detail's button: `true` asks the one-shot full charge, `false` the limit back
-    /// (`app.rs`, `ask_charge_limit`).
+    /// (`app.rs`; `BatteryApp::ask_charge_limit`).
     ChargeLimit(bool),
     /// Shield mode's row or detail asks for a switch or an allow (`App::shield_switch`, `shield_allow`).
     Shield(ShieldAsk),
@@ -501,7 +499,7 @@ pub struct Quick {
     pub vpn: Vpn,
     /// The do-not-disturb detail (`dnd.rs`).
     pub dnd: DndDetail,
-    /// The battery detail (`battery.rs`).
+    /// The battery detail (`features/battery/panel.rs`).
     pub battery: BatteryDetail,
     /// The Shield detail (`shield.rs`).
     pub shield: ShieldPanel,
@@ -938,7 +936,6 @@ pub fn describe(live: &Live, q: &Quick) -> String {
 }
 
 pub mod app;
-pub mod battery;
 pub mod bt;
 pub mod bt_app;
 pub mod dnd;

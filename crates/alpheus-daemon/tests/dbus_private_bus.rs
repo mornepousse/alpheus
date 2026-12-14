@@ -4,6 +4,7 @@
 
 mod common;
 
+use alpheus_daemon::features::battery::{ChargeLimit, PowerState};
 use alpheus_daemon::sources::dbus::UnitsTap;
 use alpheus_daemon::sources::dbus::bt::BtTap;
 use alpheus_daemon::sources::dbus::dbusrs_bus::{DbusRsBus, WIFI_RULES};
@@ -11,9 +12,7 @@ use alpheus_daemon::sources::dbus::units::UnitsOptions;
 use alpheus_daemon::sources::dbus::vpn::VpnTap;
 use alpheus_daemon::sources::dbus::wifi::WifiTap;
 use alpheus_daemon::sources::dbus::{Bus, DOMAINS, Domain, DomainLog, NM};
-use alpheus_daemon::system::{
-    ActiveVpn, BtState, ChargeLimit, NetState, PowerState, Profile, ProfileState, SavedWifi, Security, VpnKind, VpnScope, WifiScope,
-};
+use alpheus_daemon::system::{ActiveVpn, BtState, NetState, Profile, ProfileState, SavedWifi, Security, VpnKind, VpnScope, WifiScope};
 use common::{
     FakeAp, FakeNetworkManager, FakePowerProfiles, FakeSystemd, FakeVpn, NmChange, Peer, PrivateBus, UUID_HOME, UUID_NEW, Workstation,
     process_alive, vpn_uuid,
@@ -273,7 +272,8 @@ fn upower_absent_is_asked_for_once_and_the_battery_comes_in_when_it_appears() {
 #[test]
 #[ignore = "dbus-daemon (nix develop)"]
 fn the_recorded_workstation_reads_the_same_over_the_wire() {
-    use alpheus_daemon::system::{Battery, Charge, Link, Peripheral, PeripheralKind};
+    use alpheus_daemon::features::battery::{Battery, Charge, Peripheral, PeripheralKind};
+    use alpheus_daemon::system::Link;
     let b = PrivateBus::start("workstation");
     let _workstation = Workstation::serve(&b);
     let mut bus = DbusRsBus::at(&b.address, &DOMAINS).unwrap();

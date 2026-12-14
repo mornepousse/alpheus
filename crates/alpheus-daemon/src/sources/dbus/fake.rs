@@ -14,14 +14,13 @@
 //! docs/ARCHITECTURE.md ("Tests").
 
 use super::bt::BtTap;
-use super::charge_act::ChargeAct;
 use super::props::{Objects, Prop, Props, busctl};
 use super::tap::{ChargeTap, UnitsTap};
-use super::upower::Limitable;
 use super::vpn::VpnTap;
 use super::wifi::{self, WifiTap};
 use super::{BLUEZ, Bus, NM, POWER_PROFILES, SYSTEMD1, Signal, UPOWER, power, service_gone, under, units};
-use crate::system::{Battery, Charge, ChargeLimit, Peripheral, PeripheralKind, PowerState, Saved, SavedWifi};
+use crate::features::battery::{Battery, Charge, ChargeAct, ChargeLimit, Limitable, Peripheral, PeripheralKind, PowerState};
+use crate::system::{Saved, SavedWifi};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io;
 use std::sync::{Arc, Mutex, PoisonError};

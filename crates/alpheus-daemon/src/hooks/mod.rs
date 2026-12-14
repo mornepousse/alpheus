@@ -22,10 +22,11 @@
 //! "A source that is down is not a state").
 
 use crate::config::{HooksConfig, ModuleId, OsdConfig};
+use crate::features::battery::{Battery, Charge, PowerState};
 use crate::modules::{Needs, needs_of};
 use crate::privacy::Capture;
 use crate::state::{Failed, Msg};
-use crate::system::{Battery, BtState, Charge, Link, NetState, PowerState, Profile, ProfileState};
+use crate::system::{BtState, Link, NetState, Profile, ProfileState};
 use crate::text;
 use alpheus_common::theme::Mode;
 use std::time::{Duration, Instant};

@@ -4,9 +4,10 @@ use super::*;
 use crate::sources::dbus::fake::{FakeBus, FakeChargeAct, Step, UPOWER_OWNER, signal, with_names};
 use crate::sources::dbus::props::Prop;
 use crate::sources::dbus::units::UnitsOptions;
-use crate::sources::dbus::{LOGIN1_MANAGER, PROPERTIES, Signal, UPOWER, UnitsTap, messages, session};
+use crate::sources::dbus::{Domain, DomainLog, LOGIN1_MANAGER, PROPERTIES, Signal, SystemState, UPOWER, UnitsTap, messages, session};
 use crate::state::Msg;
 use std::cell::RefCell;
+use std::io;
 
 const DEVICE: &str = "org.freedesktop.UPower.Device";
 const BAT0: &str = "/org/freedesktop/UPower/devices/battery_BAT0";
@@ -65,6 +66,13 @@ fn ask_keep(b: &mut FakeBus) {
 /// A session over the battery domain with the keeper for `key`; the scripted `steps` after the
 /// start. The publications, and the session's end.
 fn run_charging(bus: &mut FakeBus, key: Option<bool>, act: &FakeChargeAct, steps: &[Step]) -> Vec<SystemState> {
+    let (seen, end) = run_charging_to_its_end(bus, key, act, steps);
+    assert_eq!(end.kind(), io::ErrorKind::UnexpectedEof, "the end of the script, not an outage");
+    seen
+}
+
+/// `run_charging`, with the error the session ended on.
+fn run_charging_to_its_end(bus: &mut FakeBus, key: Option<bool>, act: &FakeChargeAct, steps: &[Step]) -> (Vec<SystemState>, io::Error) {
     LOGGED.with(|l| l.borrow_mut().clear());
     bus.script.extend(steps.iter().cloned());
     let mut handle = act.clone();
@@ -88,8 +96,7 @@ fn run_charging(bus: &mut FakeBus, key: Option<bool>, act: &FakeChargeAct, steps
         &mut || true,
         Some(&mut charging),
     );
-    assert_eq!(r.expect_err("the script's end").kind(), io::ErrorKind::UnexpectedEof, "the end of the script, not an outage");
-    seen
+    (seen, r.expect_err("the session's end"))
 }
 
 fn limited(s: &SystemState) -> Option<bool> {
@@ -224,6 +231,24 @@ fn a_refused_call_logs_a_fixed_word_and_shows_the_real_state() {
     assert_eq!(logged(), ["battery: charge limit refused"]);
     assert_eq!(sent(&act).len(), 1, "never retried");
     assert_eq!(limited(seen.last().expect("a publication")), Some(false), "UPower's real state");
+}
+
+#[test]
+fn a_failed_reread_after_a_refused_full_charge_still_clears_the_one_shot() {
+    let mut bus = FakeBus::workstation();
+    limit_is_on(&mut bus);
+    let act = FakeChargeAct::with_answers(&[false]);
+    let steps: &[Step] = &[
+        (Signal::poke(), ask_full),
+        (Signal::poke(), |b| {
+            b.failing.insert(crate::features::battery::DISPLAY_DEVICE.into());
+        }),
+    ];
+    let (seen, end) = run_charging_to_its_end(&mut bus, Some(true), &act, steps);
+    assert_eq!(end.kind(), io::ErrorKind::Other, "the failed re-read ends the session");
+    assert_eq!(logged(), ["battery: charge limit refused"]);
+    let last = seen.last().expect("a publication");
+    assert!(last.battery.is_none() && !last.charge_one_shot, "the flag is cleared in what is published, though the re-read failed");
 }
 
 #[test]

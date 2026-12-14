@@ -24,6 +24,7 @@ pub mod compositor;
 pub mod config;
 pub mod deadline;
 pub mod failed;
+pub mod features;
 pub mod grid;
 pub mod hooks;
 pub mod icons;

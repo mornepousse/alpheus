@@ -4,6 +4,7 @@ use super::fake::{
 use super::props::Prop;
 use super::wifi::WifiChange;
 use super::*;
+use crate::features::battery::DISPLAY_DEVICE;
 use crate::state::Msg;
 use crate::system::*;
 use std::cell::RefCell;
@@ -813,7 +814,7 @@ fn only_the_allowlisted_properties_are_relevant() {
     let changed_ac = |names: &[&str]| with_names(signal(AC9, PROPERTIES, "PropertiesChanged", Some(network::ACTIVE)), names).domain();
     assert_eq!(changed_ac(&["Id"]), None, "no name is ever read: the module draws icons only");
     assert_eq!(changed_ac(&["State"]), Some(Domain::Network));
-    // A UPower device (the DisplayDevice, or a peripheral): the properties `upower::read` looks at.
+    // A UPower device (the DisplayDevice, or a peripheral): the properties `battery::read_limitable` looks at.
     const DISPLAY: &str = "/org/freedesktop/UPower/devices/DisplayDevice";
     let changed_up = |names: &[&str]| {
         with_names(signal(DISPLAY, PROPERTIES, "PropertiesChanged", Some("org.freedesktop.UPower.Device")), names).domain()
@@ -1157,7 +1158,7 @@ fn a_bus_disconnect_during_a_domains_read_is_tagged_as_a_bus_outage() {
 fn a_bus_outage_later_in_read_all_overrides_an_earlier_domain_outage() {
     let mut bus = FakeBus::workstation();
     bus.failing.insert(network::PATH.into()); // Network: an ordinary timeout
-    bus.disconnecting.insert(upower::DISPLAY_DEVICE.into()); // Battery: the bus itself gone
+    bus.disconnecting.insert(DISPLAY_DEVICE.into()); // Battery: the bus itself gone
     let mut s = SystemState::default();
     let e = read_all(&mut bus, &DOMAINS, &mut s, &mut DomainLog::default(), &mut false).expect("both reads failed");
     assert_eq!(e.kind(), io::ErrorKind::UnexpectedEof);
@@ -1437,7 +1438,7 @@ fn a_refused_activation_is_not_retried_and_leaves_the_session_alone() {
 
 #[test]
 fn the_activation_is_logged_with_fixed_words() {
-    use super::upower::activate_if_absent;
+    use crate::features::battery::activate_if_absent;
     let mut bus = FakeBus::workstation();
     bus.owners.remove(UPOWER);
     let mut lines = Vec::new();

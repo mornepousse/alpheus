@@ -75,12 +75,12 @@ outright read the comments too — and fails on a forbidden pattern.
    heard: one with a destination is dropped (decisions: "A system-bus signal is heard only when it
    is a broadcast"). Two exceptions are named
    and pinned. One: at a session's start, if the battery is wanted and UPower has no owner, one
-   `StartServiceByName` goes to the bus driver (`upower::activate_if_absent`; decisions: "UPower is
+   `StartServiceByName` goes to the bus driver (`battery::activate_if_absent`; decisions: "UPower is
    the one service the daemon may start"), and `start_service_by_name_names_upower_alone`
    (`sources/dbus/dbusrs_bus/tests.rs`) pins that it can name UPower and nothing else. Two: Bluetooth's
    acting connection, `sources/dbus/bt_act.rs`.
    **Architecture invariant:** the `dbus` crate is named only in the files of `DBUS_FILES` (the
-   system bus's `dbusrs_bus.rs`, `bt_act.rs` and four files of `session_bus/`) and the system
+   system bus's `dbusrs_bus.rs`, `bt_act.rs`, `features/battery/charge/act.rs` and four files of `session_bus/`) and the system
    connection's files name no acting method (`d_bus_is_confined_to_sources_and_read_only`).
 5. **No command by hand.** `alpheus-common::exec::Executor` is the **only** way alpheus launches a
    system tool (`run`, `spawn`, `stream`, `capture`, `run_silent`, `spawn_with_input`,
@@ -162,6 +162,130 @@ its return code (see [`cli.md`](cli.md)).
 model, `app.rs` the glue, and the feature's page in [`features/`](features/README.md) says what it
 does for the user.
 
+### The target layout
+
+The daemon is moving to one folder per feature. Files move as real work touches them, never in a
+sweep, so the old and the new layouts live side by side for a while. A new feature is born in the
+new one.
+
+```
+src/
+  features/   one folder per feature: battery, bluetooth, wifi, timer, launcher...
+  shell/      App, the Wayland windows, the start, the loop
+  draw/       drawing the bar and the boxes
+  sources/    the machinery the threads and D-Bus share
+```
+
+`lib.rs` and `main.rs` stay at the root. A file stays where it is until real work moves it.
+
+#### Inside a feature
+
+The same names in every feature. A file exists only when it has something to hold.
+
+| File | Holds |
+|---|---|
+| `mod.rs` | the state and the rules, pure; the only way into the feature |
+| `bus.rs` | what it reads from, and asks of, D-Bus |
+| `audio.rs` | its PipeWire side |
+| `panel.rs` | its part of the quick panel, or its own panel |
+| `chip.rs` | what the bar shows of it, tooltip included |
+| `config.rs` | its section of `bar.toml`, and the check of that section (`BatteryConfig::checked`) |
+| `app.rs` | the wiring: its object in `App`, and the methods that must stay on `App` (below) |
+| `tests.rs` or `tests/` | its tests; a file's own tests sit in the folder of that file (below) |
+
+A file too big becomes a folder of the same name. A subject none of these names covers gets a file
+named for it (`alert.rs`).
+
+The tests of a file are a child module of it: inline, `#[cfg(test)] mod tests { … }` at the end of
+the file while they are short (`alert.rs`, `bus.rs`), or in the folder of that file once they are
+not: `chip.rs` has `chip/tests.rs`, declared in `chip.rs` as `#[cfg(test)] mod tests;`. A child
+module sees its parent's private items, so a test reaches what the file keeps private and nothing
+is made `pub` for it. A second group of tests of the
+same file is a second file in that folder (`charge/session_tests.rs`). The feature's own `tests.rs`
+holds only what crosses its files.
+
+#### Who may call whom
+
+- A feature's submodules are private; `mod.rs` re-exports what others need. The compiler then
+  keeps one feature out of another's insides. Where an integration test needs an item, it is
+  re-exported `pub`; the submodule stays private. A re-export used only by tests is
+  `#[cfg(test)]`, and one used inside the crate is `pub(crate)`. Inside a private submodule an item
+  may say `pub`: the re-export in `mod.rs` sets how far it reaches. An item only the feature's own
+  files use is `pub(super)`.
+- A host (the bar, the quick panel, the tooltips, the hooks) calls a feature. A feature does not
+  reach into its host: it returns a value the host acts on. It may use the host's public types (a
+  panel reads `Live` and returns a `QuickAction`), but it changes nothing of the host's.
+  The one exception is the feature's `app.rs`, and only it: it names `App`, holds the feature's
+  object and the `impl App` methods that must stay on `App` (see "`App` only hands out").
+- `sources/` keeps the threads, the bus connections and their supervision. What is read and what
+  it means belong to the feature.
+
+#### `App` only hands out
+
+- Each feature is one object, in one field of `App`, typed with its full `crate::features::`
+  path. `App` gets no other new field. What the bar shows stays in `state::Bar`; the feature's
+  object holds the rest.
+- A method is on the object it is about, and is handed at most two other objects. Its signature
+  shows what it reads (`&`) and what it changes (`&mut`). A method that needs more stays on `App`, and first frees another, as the ratchet's figure only goes down.
+  What needs the link, the tray or the bubbles is of that kind: `battery_deliver` hands an alert to
+  the notification server, so it stays on `App`, in the feature's `app.rs`, as an `impl App` beside
+  the object (`BatteryApp`). The object holds the state and the pure part (`BatteryApp::alert`);
+  the method on `App` joins it to the rest.
+- The ratchet knows a feature's field by its type: `crate::features::` written in full, not
+  imported and shortened. A field typed by a `use` is counted as a new one.
+- What the threads and taps of several features share stays in `sources/`: the charge tap
+  (`ChargeTap`, `sources/dbus/tap.rs`) is made by the battery and held in `BatteryApp`, but its
+  machinery is the taps' common one. The same holds of `signal.rs` and `fake.rs`.
+- A bar message stays in `state.rs` (`Msg::Battery`, `Bar.battery`): the bar's state is what the
+  sources said, and a feature's object does not hold it.
+- When only the end of a piece of work concerns another object, the method returns what happened
+  and `App` acts on it.
+
+#### When code is tidied
+
+| The work | What is tidied |
+|---|---|
+| A new feature | Born in `features/` |
+| Real work on a feature (it has a spec and a plan) | Its first batch moves the feature to `features/`, then the work starts |
+| A small fix | Only the functions it changes; nothing moves |
+
+Moving and changing are never in the same commit. A move changes no behaviour. The guardrails a moved file keeps are in
+[`CONTRIBUTING.md`](../CONTRIBUTING.md) ("A move keeps the guardrails"), its header in [`STYLE.md`](STYLE.md). The ratchets in
+`crates/alpheus-daemon/tests/ratchets.rs` keep the rest from getting worse; their figures only go
+down.
+
+#### Where each feature stands
+
+Each move updates its row.
+
+| Feature | Where it is | Moved |
+|---|---|---|
+| Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader, `charge.rs` and `charge/act.rs` the charge limit, `alert.rs` the low-battery alerts, `app.rs` the object that holds the alerts and the charge tap and feeds them, `chip.rs` the bar's chip and tooltip, `panel.rs` the quick settings row) | yes |
+| [Bar](features/bar.md) | `segments.rs`, `modules.rs`, `layout.rs`, `grid.rs`, `painter.rs`, `background.rs`, `state.rs` | no |
+| [Calendar](features/calendar.md) | `calendar/` | no |
+| [Captures](features/captures.md) | `captures/` | no |
+| [Clipboard](features/clipboard.md) | `clipboard/` | no |
+| [Control center](features/control-center.md) (its terminal window) | `center/` | no |
+| [Displays](features/displays.md) | `outputs/` | no |
+| [Failed units](features/failed.md) | `failed/`, `sources/dbus/units.rs` | no |
+| [Hooks](features/hooks.md) | `hooks/` | no |
+| [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
+| [Launcher](features/launcher.md) | `launcher/` | no |
+| [Media](features/media.md) | `media/`, `session_bus/mpris.rs` | no |
+| [Notes](features/notes.md) | `notes/` | no |
+| [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
+| [On-screen display](features/osd.md) | `osd/` | no |
+| [Power menu and profiles](features/power.md) | `power/`, `sources/dbus/power.rs` | no |
+| [Privacy](features/privacy.md) | `privacy/`, `pipewire/graph.rs` | no |
+| [Quick settings](features/quick-settings.md) | `quick/` | no |
+| [Resources](features/resources.md) | `resources/`, `sources/resources.rs`, `config/resources.rs` | no |
+| [Shield](features/shield.md) | `shield/`, `quick/shield.rs` | no |
+| [Themes](features/themes.md) | `appearance.rs`, `painter/`, `background.rs`, `placement.rs` | no |
+| [Timer](features/timer.md) | `timer/` | no |
+| [Tools menu](features/tools-menu.md) | `launcher/tools/` | no |
+| [Tray](features/tray.md) | `tray/`, `session_bus/` | no |
+| [Wallpaper](features/wallpaper.md) | `wallpaper/`, `wallpaper.rs`, `state_file.rs` | no |
+
 ### The core
 
 - **`startup.rs`, `startup/`.** Assembles the daemon and owns the loop. `Mail` is what the other
@@ -172,8 +296,9 @@ does for the user.
   launcher socket is watched (`hooks_start_after_the_launcher_socket_watch`).
 - **`state.rs`, `system.rs`, `config.rs`, `modules.rs`.** `state::Bar` is the pure state: what the
   sources said, nothing else. `system.rs` holds the normalised readings (sound, network, Bluetooth,
-  power, resources). `config.rs` reads `bar.toml` once at start and defines `ModuleId` (the bar's
-  modules in their default order); the sections' structs and checks live in `config/` (one file each). `modules.rs` has one row per module (`MODULES`) and the `Needs`
+  profiles, resources; the battery's types are in `features/battery/`). `config.rs` reads `bar.toml` once at start and defines
+  `ModuleId` (the bar's modules in their default order); the sections' structs and checks live in
+  `config/` (one file each). `modules.rs` has one row per module (`MODULES`) and the `Needs`
   flags: the sources a module asks for, so that an absent module costs nothing.
 - **`layout.rs`, `segments.rs`, `grid.rs`.** From state to a screen: each module produces a
   [segment](GLOSSARY.md#segment), `layout` places them left to right in `bar.toml` order and writes
@@ -222,7 +347,7 @@ does for the user.
   (`compositor_requests_are_read_only`, `mango_writes_only_its_request_lines`,
   `sway_writes_only_its_messages`) and its sockets are opened only under `sources/`
   (`compositor_sockets_opened_only_in_sources`); the D-Bus rules are in [Rules](#rules), 4, and
-  systemd is held to them too: `sources/dbus/` names no acting systemd method and calls
+  systemd is held to them too: `sources/dbus/` and `features/` name no acting systemd method and calls
   `subscribe_units(` only from `units.rs` and the files that define or fake it
   (`no_acting_systemd1_method_in_the_daemon`); the only command the daemon keeps running is the
   sound source's `pw-dump` (`the_only_stream_is_pw_dump_monitor`).
@@ -436,7 +561,9 @@ plus transient command reapers).
 
 Unit tests sit beside the code. Guardrail tests read the *source files*
 (`crates/alpheus-daemon/tests/guardrails.rs`, `crates/alpheus-center/tests/guardrails.rs`,
-`crates/alpheus-common/tests/boundaries.rs`). Integration tests use a private `dbus-daemon` (never
+`crates/alpheus-common/tests/boundaries.rs`). The ratchets of `crates/alpheus-daemon/tests/ratchets.rs`
+count what is not tidied yet (`App`'s fields and methods, the files at the daemon's root, the
+functions over 60 lines) and fail when a figure moves; each only goes down. Integration tests use a private `dbus-daemon` (never
 the session or system bus), fake Hyprland and Mango sockets, a headless sway and fake `pw-dump` and
 MPRIS peers; those that need sway are `#[ignore]`d. The [budget tests](GLOSSARY.md#budget-test)
 (`crates/alpheus-daemon/tests/memory.rs` and `memory/`) measure [PSS](GLOSSARY.md#pss) and wake-ups of the real

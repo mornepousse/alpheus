@@ -1,4 +1,4 @@
-//! The cells of each system module: volume, network, Bluetooth, battery, the resources, the tray,
+//! The cells of each system module: volume, network, Bluetooth, the resources, the tray,
 //! and the small blocks beside them (the bell, the privacy indicators, the Shield glyph, the
 //! failed-units count, the timer chip, the keyboard layout, the power button).
 //!
@@ -21,7 +21,8 @@
 //! `module_colors` does), docs/decisions.md ("A source that is down is not a state").
 
 use crate::compositor::CompositorState;
-use crate::config::{BarConfig, BatteryConfig, BatteryVisibility, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
+use crate::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
+use crate::features::battery::charge_style;
 use crate::grid::{Hue, Style, Target, truncate};
 use crate::layout::{Piece, Segment, piece};
 use crate::media::MediaView;
@@ -31,7 +32,7 @@ use crate::session::POWER;
 use crate::session_bus::Status;
 use crate::session_bus::icons::{Icon, TrayIcon};
 use crate::state::{Failed, Feed};
-use crate::system::{Battery, BtState, Charge, Link, NetState, PeripheralKind, PowerState, Resources, SoundState};
+use crate::system::{BtState, Link, NetState, Resources, SoundState};
 use crate::timer::{ChipLook, TimerChip};
 use alpheus_common::theme::settings::ModuleColors;
 
@@ -70,26 +71,6 @@ pub const FAILED: char = '\u{f0026}'; // md-alert
 /// The most unread notifications the bell counts; beyond, "99+".
 pub const UNREAD_MAX: u16 = 99;
 
-/// Below this, a battery is low (warn tint).
-pub const LOW: u8 = 20;
-/// Below this a battery is critical (error), below LOW only low (warn).
-pub const CRITICAL: u8 = 10;
-
-/// A battery's state tint by its charge: error when critical, warn when low, None otherwise.
-fn charge_state(percent: u8) -> Option<Style> {
-    if percent < CRITICAL {
-        Some(Style::ERROR)
-    } else if percent < LOW {
-        Some(Style::WARN)
-    } else {
-        None
-    }
-}
-
-/// A battery's tint by its charge: its state when there is one, `normal` otherwise.
-fn charge_style(percent: u8, normal: Style) -> Style {
-    charge_state(percent).unwrap_or(normal)
-}
 /// Longest Bluetooth device name, in cells (then "…").
 pub const DEVICE_MAX: u16 = 16;
 
@@ -107,12 +88,12 @@ pub(crate) fn text_style(mc: ModuleColors, hue: Hue, base: Style) -> Style {
     if matches!(mc, ModuleColors::Full | ModuleColors::Pills) { Style::hue(hue) } else { base }
 }
 
-fn module_segment(module: ModuleId, pieces: Vec<Piece>) -> Segment {
+pub(crate) fn module_segment(module: ModuleId, pieces: Vec<Piece>) -> Segment {
     Segment { module, pieces, elastic: false, target: Some(Target::Module(module)), withhold_hue: false }
 }
 
 /// A source that is down: its icon then "–", dimmed.
-fn down(module: ModuleId, icon: char) -> Segment {
+pub(crate) fn down(module: ModuleId, icon: char) -> Segment {
     module_segment(module, vec![piece(format!("{icon} –"), Style::MUTED)])
 }
 
@@ -287,39 +268,6 @@ pub(crate) fn bluetooth(feed: &Feed<BtState>, mc: ModuleColors) -> Option<Segmen
     Some(module_segment(ModuleId::Bluetooth, pieces))
 }
 
-pub const BATTERY_FULL: char = '\u{f0079}'; // md-battery
-/// By tens (index = (percent + 5) / 10): outline, 10 … 90, full.
-const BATTERY: [char; 11] = [
-    '\u{f008e}', // md-battery_outline
-    '\u{f007a}', // md-battery_10
-    '\u{f007b}', // md-battery_20
-    '\u{f007c}', // md-battery_30
-    '\u{f007d}', // md-battery_40
-    '\u{f007e}', // md-battery_50
-    '\u{f007f}', // md-battery_60
-    '\u{f0080}', // md-battery_70
-    '\u{f0081}', // md-battery_80
-    '\u{f0082}', // md-battery_90
-    BATTERY_FULL,
-];
-const BATTERY_CHARGING: [char; 11] = [
-    '\u{f089c}', // md-battery_charging_10 (no "charging_0")
-    '\u{f089c}', // md-battery_charging_10
-    '\u{f0086}', // md-battery_charging_20
-    '\u{f0087}', // md-battery_charging_30
-    '\u{f0088}', // md-battery_charging_40
-    '\u{f089d}', // md-battery_charging_50
-    '\u{f0089}', // md-battery_charging_60
-    '\u{f089e}', // md-battery_charging_70
-    '\u{f008a}', // md-battery_charging_80
-    '\u{f008b}', // md-battery_charging_90
-    '\u{f0085}', // md-battery_charging_100
-];
-/// A peripheral of a kind we have no specific icon for: a generic device,
-/// distinct from the laptop battery's full icon (checked in the font's post
-/// table like the others: advance 600, same as the other Material glyphs
-/// here — one cell wide).
-const DEVICE: char = '\u{f0fb0}'; // md-devices
 pub const MEMORY: char = '\u{f035b}'; // md-memory
 pub const CPU: char = '\u{f061a}'; // md-chip
 pub const THERMOMETER: char = '\u{f050f}'; // md-thermometer
@@ -329,78 +277,6 @@ pub const HARDDISK: char = '\u{f02ca}'; // md-harddisk
 pub const GPU: char = '\u{f08ae}'; // md-expansion-card
 /// From this temperature (°C), the error tint (waybar's critical threshold).
 pub const HOT: i16 = 85;
-
-pub fn battery_icon(b: Battery) -> char {
-    let i = (usize::from(b.percent.min(100)) + 5) / 10;
-    if b.charge == Charge::Charging { BATTERY_CHARGING[i] } else { BATTERY[i] }
-}
-
-fn peripheral_icon(k: PeripheralKind) -> char {
-    match k {
-        PeripheralKind::Mouse => '\u{f037d}', // md-mouse
-        PeripheralKind::Keyboard => KEYBOARD,
-        PeripheralKind::Headset => '\u{f02ce}', // md-headset
-        PeripheralKind::Gamepad => '\u{f0296}', // md-gamepad
-        PeripheralKind::Other => DEVICE,
-    }
-}
-
-/// Whether a peripheral is shown under `visibility`, given whether it
-/// counts as low.
-pub(crate) fn shown(visibility: BatteryVisibility, low: bool) -> bool {
-    match visibility {
-        BatteryVisibility::Always => true,
-        BatteryVisibility::Low => low,
-        BatteryVisibility::Never => false,
-    }
-}
-
-pub(crate) fn battery(feed: &Feed<PowerState>, config: &BatteryConfig, mc: ModuleColors) -> Option<Segment> {
-    let state = match feed {
-        Feed::Waiting => return None,
-        Feed::Down => return Some(down(ModuleId::Battery, BATTERY_FULL)),
-        Feed::Ready(s) => s,
-    };
-    let mut pieces = Vec::new();
-    if let Some(b) = state.laptop {
-        // A charging battery never alarms: the accent when no module takes a hue, green when they do,
-        // at any level (2026-10-07). Warn and error apply only while discharging.
-        let state = match b.charge {
-            Charge::Charging if mc == ModuleColors::None => Some(Style::ACCENT),
-            Charge::Charging => None,
-            _ => charge_state(b.percent),
-        };
-        pieces.push(piece(format!("{} ", battery_icon(b)), state.unwrap_or_else(|| icon_style(mc, Hue::Green, Style::NORMAL))));
-        pieces.push(piece(format!("{}%", b.percent), state.unwrap_or_else(|| text_style(mc, Hue::Green, Style::NORMAL))));
-    }
-    // Every peripheral with a real percentage follows `[battery] peripherals`
-    // (default "always", warn when low, error when critical); one with only a coarse `BatteryLevel`
-    // (2026-10-05) follows `[battery] coarse` (default "low": hidden
-    // except Low or Critical), shown as the bare icon, warn when low: UPower's Low and Critical are one bool here.
-    for p in &state.peripherals {
-        let space = if pieces.is_empty() { "" } else { " " };
-        match p.percent {
-            Some(percent) if shown(config.peripherals, percent < LOW) => {
-                let state = charge_state(percent);
-                pieces.push(piece(
-                    format!("{space}{} ", peripheral_icon(p.kind)),
-                    state.unwrap_or_else(|| icon_style(mc, Hue::Green, Style::NORMAL)),
-                ));
-                pieces.push(piece(format!("{percent}%"), state.unwrap_or_else(|| text_style(mc, Hue::Green, Style::NORMAL))));
-            }
-            None if shown(config.coarse, p.low) => {
-                let style = if p.low { Style::WARN } else { icon_style(mc, Hue::Green, Style::NORMAL) };
-                pieces.push(piece(format!("{space}{}", peripheral_icon(p.kind)), style));
-            }
-            // Hidden by its setting (a percentage not shown, a coarse level not shown).
-            Some(_) | None => {}
-        }
-    }
-    if pieces.is_empty() {
-        return None;
-    }
-    Some(module_segment(ModuleId::Battery, pieces))
-}
 
 /// A byte rate, at most five cells: `0B`..`999B`, then `K`, `M`, `G` (1024 steps, one decimal under
 /// 10, none above), the number capped at 9999 (`9999G`).

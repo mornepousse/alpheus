@@ -8,7 +8,7 @@
 //! show. The D-Bus side decodes a call in `session_bus/codec.rs` and calls the cleaners here;
 //! `app.rs` is the daemon's side (the bell, do-not-disturb, Clear all, the `alpheus-launch`
 //! verbs), `bubbles.rs` and `bubbles_surface.rs` the bubbles, `panel.rs` and `panel_app.rs` the
-//! panel, `dnd.rs` and `battery_alert.rs` two small models.
+//! panel, `dnd.rs` a small model (the battery alerts are in `features/battery/alert.rs`).
 //!
 //! Never:
 //! - name D-Bus, or start anything (a thread, a process, a timer);
@@ -720,7 +720,6 @@ impl Center {
 }
 
 pub mod app;
-pub mod battery_alert;
 pub mod bubbles;
 pub mod bubbles_surface;
 pub mod dnd;

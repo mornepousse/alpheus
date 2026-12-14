@@ -123,7 +123,7 @@ fn blank(out: &mut String, c: char) {
 /// and the byte and C forms) has no escape rule and ends at the quote followed by as many `#` as
 /// opened it; a plain string ends at its first unescaped quote; a char literal is one character, an
 /// escape, or neither (a lifetime, which has no closing quote).
-fn blanked(text: &str) -> String {
+pub fn blanked(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
     let mut i = 0;
@@ -343,7 +343,7 @@ pub fn without_comments(text: &str) -> String {
 ///
 /// Not for the scans that forbid a token outright (`.unwrap()`, `thread::`, `spawn(`, a leak form
 /// such as `{key:?}`): those are given `production_code`, comments and all, so the token appears in
-/// neither the code nor a comment (docs/STYLE.md, rule 1, which tells a comment to say it in words
+/// neither the code nor a comment (docs/STYLE.md, rule 6, which tells a comment to say it in words
 /// instead). A test that does both keeps both views, and `both_bodies` is the shorthand when the
 /// second view is one function's body.
 ///

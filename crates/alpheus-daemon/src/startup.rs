@@ -862,7 +862,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
             }
         }
         // The battery detail's button: the keeper's tap, only with `charge_limit = true` and the panel.
-        state.quick.charge_tap = sources::dbus::charge::tap_for(state.bar.config.battery.charge_limit, state.quick_enabled());
+        state.battery.make_tap(state.bar.config.battery.charge_limit, state.quick_enabled());
         // The failed-units count's word (`failed-refresh`), only with its domain.
         if want.dbus.contains(&Domain::Units) {
             match sources::dbus::UnitsTap::new() {
@@ -879,7 +879,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
             state.units_tap.clone(),
             sources::dbus::units::UnitsOptions { subscribe: state.bar.config.failed.subscribe, ..Default::default() },
             state.bar.config.battery.charge_limit,
-            state.quick.charge_tap.clone(),
+            state.battery.tap(),
             move |s| sources::dbus::messages(s).into_iter().all(|m| tx.send(Mail::Bar(m)).is_ok()),
             move || tx_read.send(Mail::Bar(Msg::UnitsRead)).is_ok(),
         );

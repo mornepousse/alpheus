@@ -23,6 +23,7 @@ use alpheus_daemon::actions::{Button, command, run};
 use alpheus_daemon::appearance::SETTING_RULE;
 use alpheus_daemon::compositor::{CompositorState, Toplevel, Window, Workspace};
 use alpheus_daemon::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig, ToggleConfig};
+use alpheus_daemon::features::battery::{Battery, Charge, PowerState};
 use alpheus_daemon::kbd_backlight::Kbd;
 use alpheus_daemon::keys::Key;
 use alpheus_daemon::launcher::config::{LauncherConfig, SourceConfig};
@@ -328,7 +329,7 @@ fn the_notification_rules_log_nothing() {
             ),
             ("notify/panel_app.rs", "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it"),
         ],
-        ["notify/mod.rs", "notify/text.rs", "notify/battery_alert.rs", "notify/bubbles.rs", "notify/dnd.rs", "notify/panel.rs"],
+        ["notify/mod.rs", "notify/text.rs", "features/battery/alert.rs", "notify/bubbles.rs", "notify/dnd.rs", "notify/panel.rs"],
     ) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
@@ -542,7 +543,7 @@ fn output_power_management_never_appears() {
 
 /// The daemon reads systemd's failed-units count and subscribes to its signals,
 /// and asks it for nothing else. No method that starts, stops, restarts, resets, kills, enables,
-/// masks, reloads or changes anything of systemd's may be named in `sources/dbus/` (the acting
+/// masks, reloads or changes anything of systemd's may be named in `sources/dbus/` or `features/` (the acting
 /// Bluetooth connection excepted: it names none of them either), the count's one `Get` never
 /// becomes a `GetAll` (the Manager's carries its `Environment`), and no unit name is logged.
 #[test]
@@ -550,7 +551,7 @@ fn no_acting_systemd1_method_in_the_daemon() {
     let mut seen = 0;
     for (path, text) in source_files() {
         let name = relative_path(&path);
-        if !name.starts_with("sources/dbus/") {
+        if !(name.starts_with("sources/dbus/") || name.starts_with("features/")) {
             continue;
         }
         seen += 1;
@@ -591,7 +592,7 @@ fn no_acting_systemd1_method_in_the_daemon() {
             assert!(!prod.contains("subscribe_units("), "{name} subscribes to systemd");
         }
     }
-    assert!(seen >= 10, "sources/dbus/ was not found: {seen} files");
+    assert!(seen >= 10, "sources/dbus/ and features/ were not found: {seen} files");
     let units = source_files().into_iter().find(|(p, _)| relative_path(p) == "sources/dbus/units.rs").expect("units.rs").1;
     let prod = production_code(&units);
     assert!(!prod.contains("get_all(") && !prod.contains("\"Environment\""), "units.rs reads one property, never GetAll");
@@ -1312,7 +1313,7 @@ fn the_painting_crate_starts_no_thread_timer_watch_or_command() {
     assert_eq!(binds, 1, "the keyboard is bound in one place in alpheus-paint (overlay::keyboard_with_repeat)");
 }
 
-/// D-Bus only in src/sources/ (like the compositor's sockets), through one
+/// D-Bus only in src/sources/ and src/features/ (like the compositor's sockets), through one
 /// file, which can only call read methods; no word of a method that changes
 /// anything in the D-Bus sources.
 #[test]
@@ -1323,7 +1324,7 @@ fn d_bus_is_confined_to_sources_and_read_only() {
             assert!(DBUS_FILES.contains(&name.as_str()), "the dbus crate used in {name}");
         }
         // bt_act.rs, Bluetooth's acting connection, has its own guardrail, below.
-        if name.starts_with("sources/dbus/") && name != "sources/dbus/bt_act.rs" {
+        if (name.starts_with("sources/dbus/") || name.starts_with("features/")) && name != "sources/dbus/bt_act.rs" {
             let prod = production_code(&t);
             for word in [
                 "\"Set\"",
@@ -1417,11 +1418,11 @@ fn d_bus_is_confined_to_sources_and_read_only() {
 }
 
 /// The files that may name the `dbus` crate: the system bus's, the acting connections of Bluetooth
-/// (`bt_act.rs`) and the charge limit (`charge_act.rs`), and the tray's four (connection, codec, watcher, router).
+/// (`bt_act.rs`) and the charge limit (`features/battery/charge/act.rs`), and the tray's four (connection, codec, watcher, router).
 const DBUS_FILES: [&str; 7] = [
     "sources/dbus/dbusrs_bus.rs",
     "sources/dbus/bt_act.rs",
-    "sources/dbus/charge_act.rs",
+    "features/battery/charge/act.rs",
     "session_bus/bus.rs",
     "session_bus/codec.rs",
     "session_bus/watcher.rs",
@@ -1721,7 +1722,6 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/bt.rs",
     "quick/vpn.rs",
     "quick/dnd.rs",
-    "quick/battery.rs",
     "quick/shield.rs",
     "shield/mod.rs",
     "shield/usb.rs",
@@ -1741,7 +1741,6 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "launcher/calc.rs",
     "launcher/calc/units.rs",
     "notify/dnd.rs",
-    "notify/battery_alert.rs",
     "hooks/mod.rs",
     "launcher/prefix.rs",
     "launcher/emoji.rs",
@@ -1773,6 +1772,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "notes/mod.rs",
     "privacy/app.rs",
     "notify/panel_app.rs",
+    "features/battery/",
 ];
 
 /// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or
@@ -1795,7 +1795,9 @@ fn the_tray_spawns_no_thread() {
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
-    for folder in ["quick", "notify", "osd", "timer", "notes", "shield", "power", "privacy", "resources", "launcher/tools"] {
+    for folder in
+        ["quick", "notify", "osd", "timer", "notes", "shield", "power", "privacy", "resources", "launcher/tools", "features/battery"]
+    {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
     }
     let mut checked = 0;
@@ -2432,7 +2434,8 @@ fn the_notification_server_has_no_panicking_path() {
             "notify/bubbles_surface.rs",
             "notify/panel.rs",
             "notify/panel_app.rs",
-            "notify/battery_alert.rs",
+            "features/battery/alert.rs",
+            "features/battery/app.rs",
             "state_file.rs",
             "session_bus/codec.rs",
             "session_bus/codec/menu.rs",
@@ -2664,7 +2667,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "quick/bt.rs",
         "quick/vpn.rs",
         "quick/dnd.rs",
-        "quick/battery.rs",
+        "features/battery/panel.rs",
         "quick/shield.rs",
         "quick/more.rs",
     ];
@@ -3102,7 +3105,7 @@ fn the_quick_panel_has_no_panicking_path() {
             "quick/bt.rs",
             "quick/vpn.rs",
             "quick/dnd.rs",
-            "quick/battery.rs",
+            "features/battery/panel.rs",
             "quick/shield.rs",
             "quick/more.rs",
             "session.rs",
@@ -4035,39 +4038,35 @@ fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     }
 }
 
-/// The module tooltips (`tooltips.rs`) tell what the bar already draws, nothing more
+/// The module tooltips (`tooltips.rs`, and the battery's in `features/battery/chip.rs`) tell what the bar
+/// already draws, nothing more
 /// (docs/decisions.md, "A tooltip spells out only what the bar draws"): no field holding a network's name, a sink or source label, the sink list, the window
 /// list, a notification's sender, app name or summary, a device label or a window's app id is read
-/// there. Like every pure file, it logs nothing and has no panicking path. A peripheral's `name`
+/// there. Like every pure file, they log nothing and have no panicking path. A peripheral's `name`
 /// cannot be told from the other `name`s by a word search: the unit test
-/// `the_battery_tooltip_names_kinds_never_devices` (`tooltips/tests.rs`) guards `Peripheral.name`.
+/// `the_battery_tooltip_names_kinds_never_devices` (`features/battery/chip/tests.rs`) guards `Peripheral.name`.
+/// `chip.rs` indexes its eleven glyphs by a clamped percentage, so the index check reads only its
+/// `tooltip` and `kind`.
 #[test]
 fn tooltips_name_no_private_field() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "tooltips.rs").expect("tooltips.rs").1;
-    let production = production_code(t);
-    for word in [
-        "ssid",
-        "sink_name",
-        "source_name",
-        "sinks",
-        "toplevels",
-        "identity",
-        "bus_name",
-        "class",
-        "app_name",
-        "summary",
-        "sender",
-        "label",
-    ] {
-        assert!(!production.to_lowercase().contains(word), "{word} in tooltips.rs: a tooltip tells only what the bar draws");
-    }
-    for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log"] {
-        assert!(!production.contains(p), "{p} in tooltips.rs's production code");
-    }
-    for code in production_code_without_comments(t).lines() {
-        if let Some(why) = panicking_index(code) {
-            panic!("{why} in tooltips.rs's production code");
+    let read = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
+    for name in ["tooltips.rs", "features/battery/chip.rs"] {
+        let production = production_code(read(name));
+        let words = "ssid sink_name source_name sinks toplevels identity bus_name class app_name summary sender label";
+        for word in words.split(' ') {
+            assert!(!production.to_lowercase().contains(word), "{word} in {name}: a tooltip tells only what the bar draws");
+        }
+        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log"] {
+            assert!(!production.contains(p), "{p} in {name}'s production code");
+        }
+        let code = production_code_without_comments(read(name));
+        let code =
+            if name == "tooltips.rs" { code } else { function_body(&code, "fn tooltip(").to_string() + function_body(&code, "fn kind(") };
+        for line in code.lines() {
+            if let Some(why) = panicking_index(line) {
+                panic!("{why} in {name}'s production code");
+            }
         }
     }
 }
@@ -4735,9 +4734,7 @@ fn on_bar_message_feeds_the_battery_alerts() {
     let body = function_body(&startup, "pub(crate) fn on_bar_message(");
     let (fed, kept) = (body.find("self.battery_feed(&m)"), body.find("on_message("));
     assert!(matches!((fed, kept), (Some(f), Some(k)) if f < k), "battery_feed, then on_message: {body}");
-    let mut texts = vec![production_code(raw("notify/battery_alert.rs"))];
-    texts.extend(both_bodies(raw("notify/app.rs"), "pub(crate) fn battery_feed("));
-    for text in texts {
+    for text in ["alert.rs", "app.rs"].map(|f| production_code(raw(&format!("features/battery/{f}")))) {
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!text.contains(p), "{p} in the battery alerts");
         }

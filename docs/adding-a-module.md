@@ -8,6 +8,31 @@ popup, a verb, a state file and a configuration section, and it follows the
 [`ARCHITECTURE.md`](ARCHITECTURE.md) first for the vocabulary (the [glossary](GLOSSARY.md) explains
 each term at its first use here) and [`tour.md`](tour.md) for how a message reaches the screen.
 
+**Where a new module lives.** A new module is born in `src/features/<name>/`, not in the loose
+files below ([`ARCHITECTURE.md`](ARCHITECTURE.md), "The target layout"). The recipe walks through
+the timer, which still sits in the old layout; its files are named in the new one like this:
+
+| The timer's file | In a new feature |
+|---|---|
+| `timer/mod.rs` | `mod.rs` |
+| `timer/popup.rs` | `panel.rs` |
+| `segments.rs` (`timer`) | `chip.rs` |
+| `config/timer.rs` | `config.rs` |
+| `timer/app.rs` | `app.rs` |
+| `timer/tests.rs` | `tests.rs` |
+
+The battery (`features/battery/`) is the first feature in the new layout, and the one to copy: each
+file's tests are a child module of that file (inline, or `chip/tests.rs` once long), and its `app.rs` holds its
+object and the methods that must stay on `App`. The rules are in `ARCHITECTURE.md`, "Inside a
+feature" and "`App` only hands out".
+
+The feature's submodules are private; `mod.rs` re-exports what others need. A new module is
+declared in `src/features/mod.rs`. `App` gains one field per feature, its object, typed with its
+full `crate::features::` path, and no other field; where the recipe says `App::timer_x`, the method
+goes on the feature's object, and one that must be on `App` (it needs more than two other
+objects) first frees another, as `tests/ratchets.rs` counts the fields, the methods, the files at
+the root and the functions over 60 lines, and its figures only go down.
+
 All source paths are under `crates/alpheus-daemon/` unless said otherwise. Lines are not given
 because they move; search for the name.
 
@@ -201,7 +226,7 @@ A module popup is three small additions (then fill in the row's `popup` field):
 
 Some guardrails read your file's text for words that must not appear (`dpms`, `hyprctl`...), and
 they read the comments too: do not write a forbidden token in a comment of a file they cover, say it
-in words (STYLE, rule 1). The guardrails that read code instead — "this state changes in one
+in words (STYLE, rule 6). The guardrails that read code instead — "this state changes in one
 place", "this call comes first" — are given the file with its comments stripped, so a comment naming
 a call proves nothing to them either way.
 
@@ -283,6 +308,7 @@ anything.
 | popup | `src/timer/popup.rs`, `src/popup.rs` | `one_popup_row_per_variant_in_variant_order` |
 | verb | `launcher_ipc.rs`, `launcher_ipc/verbs.rs`, `alpheus-launch/src/lib.rs`, `socket_glue.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
 | guardrails | `tests/guardrails.rs` | the ones named in step 9 |
+| ratchets | `tests/ratchets.rs` (a new feature adds its one `App` field, typed with its full `crate::features::` path; its methods go on its object) | `app_gets_no_new_field`, `app_gets_no_new_method`, `no_function_is_longer_than_its_ceiling` |
 | headless | `tests/headless_session/timer.rs` | `timer::timer_a_click_opens_the_popup_and_enter_starts_a_countdown` |
 | memory, rest | `tests/memory.rs` (the timer's stay in the root) | `timer_pss_idle_running_and_popup`, `at_rest_no_wakeups_with_the_timer_idle_or_paused` |
 | documents | `docs/features/timer.md`, `decisions.md`, `comparison.md`, `configuration.md` | `cited_paths_exist` |

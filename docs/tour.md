@@ -25,7 +25,7 @@ row of `MODULES` in `modules.rs`); with no such module, `sources::dbus::start` r
 creating a thread or a connection. UPower is read on this thread, not on the loop, because a D-Bus
 call can block. The connection reads and calls by unique name, so a read never starts a service.
 The one exception: at a session's start, if UPower has no owner, one `StartServiceByName` is sent
-(`upower::activate_if_absent`; [`decisions.md`](decisions.md), "UPower is the one service the
+(`battery::activate_if_absent`; [`decisions.md`](decisions.md), "UPower is the one service the
 daemon may start").
 
 ## 1. The signal arrives on the D-Bus thread
@@ -62,7 +62,7 @@ domain to look at, and the value is read again afterwards.
 ## 3. The thread re-reads the domain
 
 `session` (`sources/dbus/session.rs`) is the loop of one connection. After `next_signal` it calls
-`read(bus, Domain::Battery, ...)`, which calls `upower::read` (`sources/dbus/upower.rs`):
+`read(bus, Domain::Battery, ...)`, which calls `read_limitable` (`features/battery/bus.rs`):
 
 1. `bus.owner(UPOWER)`: `GetNameOwner`, because every call goes to UPower's *unique name*, never
    its well-known name (a call to the well-known name could start the service);
@@ -125,13 +125,14 @@ start. Only events whose hook is set are produced (`wants`). Each event goes thr
 bucket) and, if so, starts the configured command through `hook_spawn`. With no `[hooks]` in
 `bar.toml`, `self.hooks` is `None` and the function returns at its first line.
 
-**The battery-alert feed.** `App::battery_feed` (`notify/app.rs`) passes the reading to
-`battery_deliver`, which feeds `BatteryAlerts::feed` (`notify/battery_alert.rs`): one alert per
-`[battery] warn` threshold crossed while discharging, re-armed by any charge. When it returns an
-`Alert`, `incoming` makes the notification and `notify_act` hands it to the notification server;
+**The battery-alert feed.** `App::battery_feed` (`features/battery/app.rs`) passes the reading to
+`battery_deliver`, which asks `BatteryApp::alert` (same file) and so `BatteryAlerts::feed`
+(`features/battery/alert.rs`): one alert per `[battery] warn` threshold crossed while discharging,
+re-armed by any charge. When it returns an `Alert`, `alert_notification` (`alert.rs`) makes the
+notification and `notify_act` hands it to the notification server;
 the log line is `battery: alert at N %`. It counts an alert as given only while the daemon holds
 the notification name (`serving`), per [`decisions.md`](decisions.md) ("A battery alert is given
-only while the server serves"). `self.battery_alerts` exists only when `alerts_wanted` is true:
+only while the server serves"). `BatteryApp` (`App`'s `battery` field) holds the alerts only when `alerts_wanted` (`alert.rs`) is true:
 `battery` and `notifications` both in `modules` and a non-empty `warn`.
 
 Both feeds are read-only with respect to the message: neither changes `m`.
@@ -155,9 +156,9 @@ each bar surface (one per output).
 `App::draw` (`wayland.rs`) asks the pure side for what to show: `Bar::grid` (`layout.rs`).
 
 1. For each module in `config.modules`, `segment` calls the module's row of `MODULES`
-   (`modules.rs`). The battery's row has `segment: Some(|bar, _| segments::battery(&bar.battery,
+   (`modules.rs`). The battery's row has `segment: Some(|bar, _| battery::chip(&bar.battery,
    &bar.config.battery, bar.module_colors))`.
-2. `segments::battery` (`segments.rs`) builds a [segment](GLOSSARY.md#segment): the icon chosen by
+2. `battery::chip` (`features/battery/chip.rs`) builds a [segment](GLOSSARY.md#segment): the icon chosen by
    `battery_icon` (a glyph per ten percent, a charging variant), the `53%` text, each piece with a
    `Style` (warn or error colour below the thresholds, green with `module_colors`), plus the
    peripherals according to `[battery] peripherals`. A battery shows `Feed::Down` as a dimmed
@@ -194,15 +195,15 @@ woke, and `0` is the number of wake-ups until the next event.
 |---|---|---|
 | signal in | `sources/dbus/dbusrs_bus.rs`: `MATCH_RULES`, `next_signal` | one match rule, a blocked `poll` |
 | decode | `dbusrs_bus::signal`, `signal.rs`: `Signal::domain`, `relevant` | names only, an allowlist |
-| read | `session.rs`: `read`, `upower.rs`: `read` | `GetNameOwner`, `GetAll` on unique names |
+| read | `session.rs`: `read`, `features/battery/bus.rs`: `read_limitable` | `GetNameOwner`, `GetAll` on unique names |
 | dedupe | `session.rs`: `publish_if_changed` | nothing published if equal |
 | to the loop | `session.rs`: `messages`; `startup.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
 | dispatch | `startup.rs`: `insert_core_sources`, `App::on_bar_message` | hooks, alerts, then the bar |
 | hooks | `hooks/app.rs`: `hooks_msg`; `hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
-| alerts | `notify/app.rs`: `battery_feed`; `notify/battery_alert.rs`: `BatteryAlerts::feed` | one per threshold |
+| alerts | `features/battery/app.rs`: `battery_feed`; `features/battery/alert.rs`: `BatteryAlerts::feed` | one per threshold |
 | state | `startup.rs`: `on_message`, `dispatch_msg`; `state.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
 | redraw | `startup.rs`: `after_dispatch`; `wayland.rs`: `redraw_all`, `draw` | once per loop pass |
-| segment, grid | `modules.rs` row; `segments.rs`: `battery`; `layout.rs`: `Bar::grid` | cells and zones |
+| segment, grid | `modules.rs` row; `features/battery/chip.rs`: `chip`; `layout.rs`: `Bar::grid` | cells and zones |
 | paint, commit | `painter.rs`: `Fonts::paint_bar`; `wayland.rs`: `draw` | pixels, `attach_to`, `commit` |
 
 ## Where this is tested
@@ -210,7 +211,9 @@ woke, and `0` is the number of wake-ups until the next event.
 - The signal rules: `upower_raw_battery_and_line_power_signals_are_dropped_display_device_carries_them`
   and the fake-bus session tests in `sources/dbus/tests.rs` (the fake bus is
   `sources/dbus/fake.rs`; no test touches the system bus).
-- The read: the tests at the end of `sources/dbus/upower.rs`.
+- The read: the tests at the end of `features/battery/bus.rs`; the chip:
+  `features/battery/chip/tests.rs`; the alerts: the tests at the end of
+  `features/battery/alert.rs` and `features/battery/app/tests.rs`.
 - The bar's state and its single redraw: the tests of `state.rs` and `startup.rs`
   (`on_message` with a counting `DeferredRedraw`, no Wayland).
 - The alerts' place in `on_bar_message`: the guardrail `on_bar_message_feeds_the_battery_alerts`

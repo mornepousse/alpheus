@@ -103,9 +103,23 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   (`docs: the bar page in the house layout`, `fix(tui): Dvorak navigation keys
   off by default`), and a body that says why. A
   move or rename is its own commit and changes nothing else.
+- **When code is tidied.** A new feature is born in `crates/alpheus-daemon/src/features/`. Real work
+  on a feature (it has a spec and a plan) starts by moving the feature there, then the work
+  begins. A small fix tidies only the functions it changes and moves nothing. A move and a change
+  are never in one commit. The layout is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- **Ratchets.** `crates/alpheus-daemon/tests/ratchets.rs` counts `App`'s fields and methods, the
+  files at the daemon's root and the functions over 60 lines. Each figure only goes down: a count
+  that rises fails, and one that falls asks for its constant to be lowered. `App` gains one field
+  per feature, its object, typed with its full `crate::features::` path, and no other; a new
+  method goes on that object, and one that must be on `App` (it needs more than two other objects)
+  first frees another. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- **A move keeps the guardrails.** A file that leaves a folder a guardrail scans by prefix joins
+  the scan by name or by its new folder, and a moved file is named in every list that named it; a guard never skips a
+  file it cannot find. A moved file takes the short header of [`docs/STYLE.md`](docs/STYLE.md) in
+  the commit after its move.
 - **Style.** [`docs/STYLE.md`](docs/STYLE.md) says how code and comments are
-  written: module headers, names, early returns, no `unwrap` outside a
-  documented invariant, a reason on every `unsafe`.
+  written: the order of a file, short functions, short headers, comments that say why, names,
+  early returns, no `unwrap` outside a documented invariant, a reason on every `unsafe`.
 
 ## Removing a key, a name or a format
 

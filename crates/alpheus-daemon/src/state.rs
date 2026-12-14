@@ -21,11 +21,12 @@
 use crate::clock::LocalTime;
 use crate::compositor::CompositorState;
 use crate::config::{BarConfig, ModuleId};
+use crate::features::battery::PowerState;
 use crate::media::MediaView;
 use crate::notify::NotifyView;
 use crate::privacy::Privacy;
 use crate::session_bus::icons::TrayIcon;
-use crate::system::{BtState, BtView, NetState, PowerState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
+use crate::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
 use crate::timer::TimerChip;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use std::time::{Duration, Instant};

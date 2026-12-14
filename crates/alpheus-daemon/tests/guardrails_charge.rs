@@ -32,7 +32,7 @@ fn file(name: &str) -> String {
 /// a blocking call, never another method.
 #[test]
 fn the_charge_limit_connection_sends_only_enable_charge_threshold() {
-    let text = file("sources/dbus/charge_act.rs");
+    let text = file("features/battery/charge/act.rs");
     // The counts are of calls, so they are read from the code alone; the forbidden names below keep
     // the comments, as every word list does.
     let code = production_code_without_comments(&text);
@@ -60,28 +60,28 @@ fn the_charge_limit_connection_sends_only_enable_charge_threshold() {
         "thread::",
         "Timer::",
     ] {
-        assert!(!prod.contains(never), "{never} in charge_act.rs");
+        assert!(!prod.contains(never), "{never} in charge/act.rs");
     }
 }
 
-/// `EnableChargeThreshold` is a word of `charge_act.rs` alone, among the daemon's production files.
+/// `EnableChargeThreshold` is a word of `charge/act.rs` alone, among the daemon's production files.
 #[test]
 fn enable_charge_threshold_is_sent_from_charge_act_alone() {
     let mut found = 0;
     for (name, t) in source_files() {
         let prod = production_code(&t);
-        if name == "sources/dbus/charge_act.rs" {
+        if name == "features/battery/charge/act.rs" {
             found += prod.matches("EnableChargeThreshold").count();
         } else {
             assert!(!prod.contains("EnableChargeThreshold"), "EnableChargeThreshold in {name}");
         }
     }
-    assert!(found >= 1, "charge_act.rs was not found: the check is hollow");
+    assert!(found >= 1, "charge/act.rs was not found: the check is hollow");
 }
 
 #[test]
 fn the_charge_limit_d_bus_files_have_no_panicking_path() {
-    for name in ["sources/dbus/charge.rs", "sources/dbus/charge_act.rs"] {
+    for name in ["features/battery/charge.rs", "features/battery/charge/act.rs"] {
         let production = production_code(&file(name));
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
@@ -93,7 +93,7 @@ fn the_charge_limit_d_bus_files_have_no_panicking_path() {
 /// none either.
 #[test]
 fn the_charge_limit_starts_no_thread_timer_or_command() {
-    for name in ["sources/dbus/charge.rs", "sources/dbus/charge_act.rs"] {
+    for name in ["features/battery/charge.rs", "features/battery/charge/act.rs"] {
         let prod = production_code(&file(name));
         for never in ["thread::", "Timer::", "Command::new", "spawn(", "Instant::now", "sleep("] {
             assert!(!prod.contains(never), "{never} in {name}");
@@ -105,13 +105,19 @@ fn the_charge_limit_starts_no_thread_timer_or_command() {
 #[test]
 fn the_charge_limit_logs_fixed_words() {
     let mut lines = 0;
-    for name in ["sources/dbus/charge.rs", "sources/dbus/charge_act.rs", "sources/dbus/session.rs", "quick/battery.rs", "quick/app.rs"] {
-        let Some((_, t)) = source_files().into_iter().find(|(p, _)| p == name) else { continue };
-        let prod = production_code_without_comments(&t);
-        // session.rs and quick/app.rs have other domains' lines: only the charge limit's are pinned.
+    for name in [
+        "features/battery/charge.rs",
+        "features/battery/charge/act.rs",
+        "sources/dbus/session.rs",
+        "features/battery/panel.rs",
+        "features/battery/app.rs",
+        "quick/app.rs",
+    ] {
+        let prod = production_code_without_comments(&file(name));
+        // session.rs and the two app.rs have other domains' lines: only the charge limit's are pinned.
         for line in prod.lines().filter(|l| {
             (l.contains("log(") || l.contains("log::write("))
-                && (!matches!(name, "sources/dbus/session.rs" | "quick/app.rs") || l.contains("charge limit"))
+                && (!matches!(name, "sources/dbus/session.rs" | "quick/app.rs" | "features/battery/app.rs") || l.contains("charge limit"))
         }) {
             lines += 1;
             // The one placeholder allowed: `{word}`, bound to the error's fixed word.

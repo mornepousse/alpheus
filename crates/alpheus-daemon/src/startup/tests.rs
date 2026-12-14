@@ -1,6 +1,7 @@
 use super::*;
 use crate::compositor::example;
 use crate::config::{ModuleId, OsdKind, ResourcesConfig};
+use crate::features::battery::PowerState;
 use crate::sources::dbus::{Domain, SystemState, messages};
 use crate::system::*;
 

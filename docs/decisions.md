@@ -1546,7 +1546,7 @@ the battery is wanted and UPower has no owner at a session's start, the session 
 retried (a reconnection asks once more); the name appearing brings the battery in through
 `NameOwnerChanged`. `dbusrs_bus::message` refuses any other name, and a guardrail lists the method.
 
-Date: 2026-11-21 · Source: tests `start_service_by_name_names_upower_alone`, `upower_absent_and_the_battery_wanted_is_asked_for_once_and_its_appearance_is_followed` and `upower_already_running_is_not_activated`; `upower::activate_if_absent`
+Date: 2026-11-21 · Source: tests `start_service_by_name_names_upower_alone`, `upower_absent_and_the_battery_wanted_is_asked_for_once_and_its_appearance_is_followed` and `upower_already_running_is_not_activated`; `battery::activate_if_absent` (`features/battery/bus.rs`)
 
 ### Dvorak navigation keys are off by default
 
@@ -2651,20 +2651,45 @@ battery's and the line power's signals stay dropped (`upower_device_ignored`, a 
 storm): their properties are as fresh as the last re-read, which comes with each percent of the display
 device and after alpheus's own calls.
 
-The call is made on a short-lived acting connection of the D-Bus source (`charge_act.rs`), not the
+The call is made on a short-lived acting connection of the D-Bus source (`features/battery/charge/act.rs`), not the
 panel's: the start and unplug rules run with the panel closed. Its socket is polled beside the bus's
-by the same thread, so the thread never waits on polkit (the call does not ask for interactive
-authorization, so a policy that wants a password refuses it at once and it is logged as refused; the
-default `allow_active: yes` answers at once). It is made for a
+by the same thread, so the thread never waits on polkit for the answer (libdbus 0.9's `Message` has no
+"allow interactive authorization" flag, so the call cannot ask: a policy that wants a password refuses it
+at once and it is logged as refused; the default `allow_active: yes` answers at once). Opening the
+connection is the one blocking step, a single connect. It is made for a
 call and closed once every call is answered, addressed to UPower's unique name with auto-start off; the
 read connection stays read-only. Without the key it is not even registered with the bus's poll. The
 detail follows the panel's other details (a `‹ Battery` header, Esc and ← go back) and closes when its
 row goes.
 
-Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/sources/dbus/charge.rs` (`Keeper`), `charge_act.rs`, `quick/battery.rs`; UPower 1.91.5
+Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/features/battery/charge.rs` (`Keeper`), `charge/act.rs`, `panel.rs`; UPower 1.91.5
 
 ### A fraction of a row is a nudge in eighths, and a `Look` keeps the other modes as they were
 
 The Super+X panel needs half a row and small gaps, which blank grid rows are too big for. Rows and shapes carry a vertical nudge in eighths of a row, rounded once for both the painter and the hit test so a click lands on what is drawn under it; a `Look` on the `Sheet` keeps the launcher's modes on today's drawing, and the card, whose rows would inherit the gaps, is an overlay. The details are on the feature page.
 
 Date: 2026-12-07 · Source: `the_launcher_s_modes_keep_every_nudge_at_zero`, `every_drawn_tool_is_hit_where_it_is_painted` (`launcher/view/panel_tests.rs`); `painter/tests/nudge.rs`
+
+### The daemon's code is a folder per feature
+
+Bluetooth, for one, was in seven files under three names, and 39 files lay loose at the root of the daemon: the owner got lost between files. New code is grouped by feature, not by technical trade, and the rest follows as it is touched: `src/features/<name>/` holds a feature's model, its D-Bus side, its panel, its chip, its configuration and its wiring under the same file names in every feature, and its submodules are private so that `mod.rs` is the only way in. A feature is one object in one field of `App`, and a feature returns a value for its host to act on instead of reaching into it. The layout and the rules are in `ARCHITECTURE.md`.
+
+Why not crates in layers, as the owner's other program does: the features call each other and all go through `App`, so nearly everything would have to move at once, and a feature would stay spread over the layers. A folder per feature moves one feature at a time, and leaves a crate open for a feature that turns out to be isolated. Why ratchets: a count that only goes down keeps the files not yet moved from getting worse, with no sweep.
+
+Date: 2026-12-11 · Source: `app_gets_no_new_field`, `app_gets_no_new_method`, `the_daemon_s_root_gets_no_new_file` (`crates/alpheus-daemon/tests/ratchets.rs`)
+
+### Code is tidied when real work touches it
+
+A feature moves to its folder in the first batch of the next real piece of work on it (one with a spec and a plan), and the work starts after. A new feature is born in the new layout. A small fix tidies only the functions it changes, and moves nothing. A move never shares a commit with a change, and changes no behaviour.
+
+Why not one big move: it would touch most of the daemon at once, with every guardrail that names a file, for no behaviour at all, and nobody could review it. The ratchets hold the rest: a function over 60 lines must be listed with its length and only shrinks, `App` gets no new field or method, the daemon's root gets no new file.
+
+Date: 2026-12-11 · Source: `no_function_is_longer_than_its_ceiling`, `the_long_function_lists_hold_no_stale_entry` (`crates/alpheus-daemon/tests/ratchets.rs`)
+
+### What the battery's move settled about the layout
+
+The battery was the first feature moved, and it corrected the rules written before it. Its tests are a child module of the file they test, inline or in that file's folder (`chip/tests.rs`), because a child module reaches its parent's private items, where a test beside the feature would force them `pub`. `App`'s field for a feature is typed with its full `crate::features::` path, because that is how `a_feature_s_object_is_not_counted` tells it from a field the ratchet must count. A method that needs the link, the tray or the bubbles (`battery_deliver` gives an alert to the notification server) stays on `App`, in the feature's `app.rs` beside the object, because moving it would make the object hold the server. A file that leaves a folder a guardrail scans by prefix joins the scan by name or by its new folder, because a moved file that no list names escapes the rule it was under; a guard that cannot find its file fails instead of skipping it. A tap shared by several features (`ChargeTap`) stays in `sources/`, with `Msg::Battery` and `Bar.battery` in `state.rs`, because they are the machinery and the state the others use, not the feature's.
+
+Why write it down: the next feature to move follows the battery, and a rule that the pilot bent without a word would be bent again, or checked against the wrong thing.
+
+Date: 2026-12-14 · Source: `a_feature_s_object_is_not_counted`, `app_gets_no_new_field` (`crates/alpheus-daemon/tests/ratchets.rs`), `the_charge_limit_logs_fixed_words` (`crates/alpheus-daemon/tests/guardrails_charge.rs`)

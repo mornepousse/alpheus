@@ -31,8 +31,6 @@
 pub mod bluez;
 pub mod bt;
 pub mod bt_act;
-pub mod charge;
-pub mod charge_act;
 pub mod dbusrs_bus;
 pub mod network;
 mod outage;
@@ -43,7 +41,6 @@ mod session;
 mod signal;
 pub mod tap;
 pub mod units;
-pub mod upower;
 pub mod vpn;
 pub mod wifi;
 
@@ -54,13 +51,12 @@ mod busctl_wire;
 pub mod fake;
 
 use super::{Backoff, STABLE_DURATION, SourceGuard, prefixed};
+use crate::features::battery::{ChargeAct, Charging, DbusChargeAct, Keeper, Limitable, PowerState};
 use crate::log::write as log;
 use crate::memory::release_memory;
 use crate::state::Msg;
-use crate::system::{BtScope, BtState, BtView, NetState, PowerState, ProfileState, Saved, VpnScope, VpnState, WifiScope, WifiState};
+use crate::system::{BtScope, BtState, BtView, NetState, ProfileState, Saved, VpnScope, VpnState, WifiScope, WifiState};
 use bt::{BtReader, BtTap};
-use charge::{Charging, Keeper};
-use charge_act::{ChargeAct, DbusChargeAct};
 use props::{Objects, Props};
 use std::io;
 use std::marker::PhantomData;
@@ -205,7 +201,7 @@ pub struct SystemState {
     pub units: Option<u32>,
     /// UPower's owner and the batteries it can limit, as the last battery read left them (the
     /// keeper's input; never shown).
-    pub charge: Option<upower::Limitable>,
+    pub charge: Option<Limitable>,
     /// The one-shot full charge is on (the keeper's, merged into the battery by `messages`).
     pub charge_one_shot: bool,
     /// The quick panel's Wi-Fi, only while it is open; None otherwise.

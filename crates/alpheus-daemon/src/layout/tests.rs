@@ -1,12 +1,13 @@
 use super::*;
 use crate::clock::LocalTime;
 use crate::compositor::{Window, example};
-use crate::config::{BarConfig, BatteryConfig, BatteryVisibility, ModuleId};
+use crate::config::{BarConfig, ModuleId};
+use crate::features::battery::{Battery, BatteryConfig, BatteryVisibility, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::media::MediaView;
 use crate::notify::NotifyView;
 use crate::privacy::{Capture, Indicator};
 use crate::state::Msg;
-use crate::system::{Battery, Charge, Link, NetState, Peripheral, PeripheralKind, PowerState, SoundState, Volume};
+use crate::system::{Link, NetState, SoundState, Volume};
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
@@ -184,7 +185,7 @@ fn order_from_bar_toml() {
 #[test]
 fn battery_config_reaches_the_segment() {
     // `bar.config.battery` (bar.toml's `[battery]`) must be the one
-    // `grid()` actually hands to `segments::battery`, not a default
+    // `grid()` actually hands to `battery::chip`, not a default
     // built on the fly.
     let mut b = bar();
     let mouse = Peripheral { kind: PeripheralKind::Mouse, name: "Souris".into(), percent: Some(80), low: false };

@@ -592,7 +592,7 @@ pub fn length_text(ms: u64) -> String {
     }
 }
 
-/// The notification an end becomes, shaped like `battery_alert::incoming`.
+/// The notification an end becomes, shaped like `alert_notification`.
 ///
 /// Normal urgency, the notification server's own timeout, and one tag (`timer`) so that a
 /// Pomodoro's next notice replaces the last while it is still on screen. None for the stopwatch's
