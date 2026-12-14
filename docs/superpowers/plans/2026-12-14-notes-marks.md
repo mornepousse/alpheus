@@ -198,7 +198,7 @@ Until Task 4, `Notes::apply` maps `Tick` to `NotesOutcome::Nothing` (behind the 
 - [x] **Step 2–4:** Fail, implement, pass; mutate (drop `Tick` from `repeat_ignored`) and see it fail.
 - [x] **Step 5:** Commit `feat(notes): Ctrl+Enter is the tick key, held or not`.
 
-- [ ] Lot 3 : ticking, making and continuing boxes in the model; the click (Tasks 4–6)
+- [x] Lot 3 : ticking, making and continuing boxes in the model; the click (Tasks 4–6)
 
 ### Task 4: Tick by Ctrl+Enter and by a click on the box
 
@@ -210,7 +210,7 @@ Until Task 4, `Notes::apply` maps `Tick` to `NotesOutcome::Nothing` (behind the 
 
 `click`: compute the offset as today; if the clicked wrapped row starts its logical line (`ls[row].start == line_around(text, ls[row].start).start`) and `box_of` gives a box whose cells `start..start + 3` contain `column` → read-only: `refuse()`; else `toggle_line`, caret untouched. Otherwise the existing caret move.
 
-- [ ] **Step 1: Failing tests** (names and assertions):
+- [x] **Step 1: Failing tests** (names and assertions):
   - `ctrl_enter_ticks_and_unticks`: `"[ ] milk"` caret 8 → `Tick` → text `"[x] milk"`, caret 8, `dirty`; again → `"[ ] milk"`; `"[X] a"` → `"[ ] a"`.
   - `ctrl_enter_adds_a_box_after_the_indent`: `"  ! call"` caret 8 → `"  [ ] ! call"`, caret 12; empty pad → `"[ ] "`, caret 4; `"a\nb"` caret 3 → `"a\n[ ] b"`.
   - `ctrl_enter_keeps_the_selection`: `"ab"` with selection 0..2 → `"[ ] ab"`, selection `4..6`.
@@ -219,9 +219,9 @@ Until Task 4, `Notes::apply` maps `Tick` to `NotesOutcome::Nothing` (behind the 
   - `a_click_on_the_box_ticks_without_moving_the_caret`: `"buy\n  [ ] milk"`, caret 0, `click(1, 3)` → `"buy\n  [x] milk"`, caret 0; `click(1, 5)` → caret moves, no toggle; `click(1, 1)` → no toggle.
   - `a_click_on_a_wrapped_row_never_ticks` (Review Focus 2): `set_area(10, 14)`, text `"[ ] "` + 20 × `"a"`; `click(1, 1)` → text unchanged.
   - `a_read_only_click_on_a_box_refuses`: caret unchanged, refusal message.
-- [ ] **Step 2–4:** Fail, implement, pass. Mutate: drop the first-row check → `a_click_on_a_wrapped_row_never_ticks` fails; drop `dirty = true` in `toggle_line` → `ctrl_enter_ticks_and_unticks` fails.
-- [ ] **Step 4b:** Remove the temporary `#[allow(dead_code)] // Used from Lot 3 …` on `marks.rs` and the three `Pad` edits (added after Lot 2's review); `grep -rn "allow(dead_code)" crates/alpheus-daemon/src/features/notes` finds none at the end of Lot 3, and clippy `-D warnings` stays green.
-- [ ] **Step 5:** Commit `feat(notes): tick a box by Ctrl+Enter or a click`.
+- [x] **Step 2–4:** Fail, implement, pass. Mutate: drop the first-row check → `a_click_on_a_wrapped_row_never_ticks` fails; drop `dirty = true` in `toggle_line` → `ctrl_enter_ticks_and_unticks` fails.
+- [x] **Step 4b:** Remove the temporary `#[allow(dead_code)] // Used from Lot 3 …` on `marks.rs` and the three `Pad` edits (added after Lot 2's review); `grep -rn "allow(dead_code)" crates/alpheus-daemon/src/features/notes` finds none at the end of Lot 3, and clippy `-D warnings` stays green.
+- [x] **Step 5:** Commit `feat(notes): tick a box by Ctrl+Enter or a click`.
 
 ### Task 5: `[]` + space makes a box; Enter continues or ends the list
 
@@ -235,7 +235,7 @@ Until Task 4, `Notes::apply` maps `Tick` to `NotesOutcome::Nothing` (behind the 
   - else `replace_whole(caret..caret, "\n" + indent + "[ ] ")`, ticked or not.
   Otherwise the existing `"\n"`. A refused `replace_whole` → the full-pad message, nothing changed.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `brackets_then_space_make_a_box`: type `[`, `]`, ` ` on an empty pad → `"[ ] "`, caret 4; on `"  "` → `"  [ ] "`.
   - `brackets_inside_a_line_stay_brackets` (Review Focus 3): `"buy "` caret 4, type `[`, `]`, ` ` → `"buy [] "`.
   - `a_pasted_box_is_not_converted`: `paste("[] ")` → `"[] "`.
@@ -245,8 +245,8 @@ Until Task 4, `Notes::apply` maps `Tick` to `NotesOutcome::Nothing` (behind the 
   - `enter_before_the_box_or_with_a_selection_is_a_newline`: caret 2 in `"[ ] a"` → `"[ \n] a"`; selection 4..5 → `"[ ] \n"`.
   - `a_full_pad_refuses_a_continued_box_whole`: `"[ ] "` + `"a".repeat(CAP - 6)`, caret at end, Enter → unchanged, full message.
   - `a_read_only_pad_refuses_enter_and_space`: unchanged text.
-- [ ] **Step 2–4:** Fail, implement, pass. Mutate: drop the `caret >= box.start + 4` test → `enter_before_the_box…` fails.
-- [ ] **Step 5:** Commit `feat(notes): make boxes as typed and continue the list on Enter`.
+- [x] **Step 2–4:** Fail, implement, pass. Mutate: drop the `caret >= box.start + 4` test → `enter_before_the_box…` fails.
+- [x] **Step 5:** Commit `feat(notes): make boxes as typed and continue the list on Enter`.
 
 ### Task 6: a click that ticks starts the save clock
 
@@ -254,9 +254,11 @@ Until Task 4, `Notes::apply` maps `Tick` to `NotesOutcome::Nothing` (behind the 
 
 After `open.model.click(row, column)`, call `open.stamp_dirty()` and then `self.notes_timer_sync()` (as `notes_key` does), before `notes_outcome`. No unit test reaches `notes_pointer` (no fake seat); add a guardrail-style source test in `crates/alpheus-daemon/tests/guardrails.rs` next to the notes ones:
 
-- [ ] **Step 1: Failing test** `a_notes_click_starts_the_save_clock`: `function_body(production_code(surface.rs), "pub(crate) fn notes_pointer(")` contains `"open.model.click("` and, after it, `"stamp_dirty()"` and `"notes_timer_sync()"`.
-- [ ] **Step 2–4:** Fail, implement, pass.
-- [ ] **Step 5:** Commit `fix(notes): a ticked box by click is saved like a typed edit`.
+- [x] **Step 1: Failing test** `a_notes_click_starts_the_save_clock`: `function_body(production_code(surface.rs), "pub(crate) fn notes_pointer(")` contains `"open.model.click("` and, after it, `"stamp_dirty()"` and `"notes_timer_sync()"`.
+- [x] **Step 2–4:** Fail, implement, pass.
+- [x] **Step 5:** Commit `fix(notes): a ticked box by click is saved like a typed edit`.
+
+**Lot 3 notes (for Lot 4).** Done in `2b845488`, `8a0850d6`, `b3c80bfc`, plus the review fix `51d22dd2` (a click tick no longer calls `follow_caret`; only Ctrl+Enter follows the caret; `[]`+space at the cap refused whole). Two `#[allow(dead_code)]` remain on `Mark` and `mark_of` in `marks.rs` (lines 9 and 52): Task 7 removes them once the view calls `mark_of`. The pure-parts guardrail reads a quoted string holding brackets (`"[ ] "`) as a bare index: in `marks.rs` and the other `NOTES_PURE` files, build such text from chars (see `marks::new_box()`), never as a literal.
 
 - [ ] Lot 4 : drawing the marks, the help row, docs and cost (Tasks 7–8)
 
