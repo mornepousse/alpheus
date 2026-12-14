@@ -181,8 +181,8 @@ mod tests {
     #[test]
     fn the_panic_line_names_the_thread_and_the_place() {
         assert_eq!(
-            panic_line(Some("calloop"), "src/notes/text.rs", 12, 5),
-            "thread 'calloop' panicked at src/notes/text.rs:12:5 (message not logged)"
+            panic_line(Some("calloop"), "src/features/notes/text.rs", 12, 5),
+            "thread 'calloop' panicked at src/features/notes/text.rs:12:5 (message not logged)"
         );
         assert_eq!(panic_line(None, "src/a.rs", 1, 2), "thread '<unnamed>' panicked at src/a.rs:1:2 (message not logged)");
     }

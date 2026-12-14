@@ -1,13 +1,15 @@
-//! The pad's soft wrap: visual rows over the text, and the maps between a byte offset
-//! and a (row, column) cell. Pure, and never panics: slices only through `str::get`.
+//! The pad's soft wrap: visual rows over the text, and the maps between a byte offset and a cell.
+//!
+//! Never: panic, or slice a string by range (only `str::get`).
+//! See: docs/features/notes.md
 
 use crate::grid::char_width;
 
 /// One visual row: the byte range shown on it (a `\n` is never inside).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Line {
-    pub start: usize,
-    pub end: usize,
+pub(super) struct Line {
+    pub(super) start: usize,
+    pub(super) end: usize,
 }
 
 /// Cells taken by `s`.
@@ -18,7 +20,7 @@ fn cells(s: &str) -> u16 {
 /// The rows of `text` at `width` cells: a row breaks after its last space that fits (the space stays
 /// on it), else at the last scalar that fits; a `\n` ends a row, so a text ending in one ends with an
 /// empty row. Always at least one row.
-pub fn lines(text: &str, width: u16) -> Vec<Line> {
+pub(super) fn lines(text: &str, width: u16) -> Vec<Line> {
     let width = width.max(1);
     let mut out = Vec::new();
     let mut base = 0;
@@ -57,7 +59,7 @@ fn wrap_one(line: &str, base: usize, width: u16, out: &mut Vec<Line>) {
 }
 
 /// The (row, column in cells) of byte offset `at`; an offset at a soft break belongs to the next row.
-pub fn locate(text: &str, lines: &[Line], at: usize) -> (usize, u16) {
+pub(super) fn locate(text: &str, lines: &[Line], at: usize) -> (usize, u16) {
     let row = lines.partition_point(|l| l.start <= at).saturating_sub(1);
     let Some(l) = lines.get(row) else { return (0, 0) };
     let col = text.get(l.start..at.min(l.end)).map_or(0, cells);
@@ -67,7 +69,7 @@ pub fn locate(text: &str, lines: &[Line], at: usize) -> (usize, u16) {
 /// The byte offset under (`row`, `column`), clamped to the row; the cell of a wide character gives its
 /// start. Past the end of a row that wraps softly, the row's last scalar (its end belongs to the next
 /// row).
-pub fn offset_at(text: &str, lines: &[Line], row: usize, column: u16) -> usize {
+pub(super) fn offset_at(text: &str, lines: &[Line], row: usize, column: u16) -> usize {
     let row = row.min(lines.len().saturating_sub(1));
     let Some(l) = lines.get(row) else { return 0 };
     let mut col = 0u16;

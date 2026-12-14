@@ -16,7 +16,7 @@ down to 24 by 3 on a small output) on the focused output. It holds one note, in
   one exception is the text of a save that failed, kept for the next open (see the paragraph on a
   save that fails, below).
 - The title row says `saved` or `not saved`, and the help row reads
-  `esc close · ctrl+c copy · ctrl+v paste`, or the last message.
+  `esc close · ctrl+c copy · ctrl+v paste · ctrl+enter tick`, or the last message.
 
 **A file the pad cannot safely take over opens read only** and is never overwritten: moves, the
 selection and copy work, edits and paste are refused, and the reason is on the help row.
@@ -54,7 +54,28 @@ share the box: opening one closes the other, and a waiting `--dmenu` is cancelle
 | Shift with a move, Ctrl+A | select |
 | Ctrl+C, Ctrl+X | copy or cut the selection, through `copy` of `launcher.toml` |
 | Ctrl+V | paste the Wayland clipboard |
+| Ctrl+Enter | tick or untick the line's box; on a line without one, add a box after its indentation |
 | Esc | close |
+
+**Marks and boxes.** `notes.txt` stays plain text: a mark or a box is characters in the file, and
+the pad shows them as they are. A mark needs its space (`/etc/fstab` and `#tag` stay plain), may follow
+leading spaces and an unticked box, and styles every wrapped row of its line. A selection and the caret
+are drawn over it.
+
+| Line starts with | Style |
+| --- | --- |
+| `# ` | bold |
+| `/ ` or `// ` | green |
+| `! ` | error colour |
+| a ticked box, `[x] ` or `[X] ` | green (it wins over a mark after it) |
+| an unticked box, `[ ] ` | plain |
+
+Box keys: typing `[]` and a space at the start of a line (spaces may precede it) makes an unticked
+box; Ctrl+Enter ticks, unticks or adds one; Enter on a boxed line starts the next line with the same
+indentation and a new box (Enter in the middle splits the line, Enter on an empty box removes the box
+and ends the list); a click on a box ticks it without moving the caret. Pasted text is never converted.
+A read-only pad draws the marks but refuses every one of these edits, and a box that does not fit
+whole under the 64 KiB cap is refused with `the pad is full (64 KiB)`, never half a box.
 
 A held key repeats moves and edits, never a copy, a cut, a paste or the close: each repeat would
 start another copy program or reopen the clipboard. A click places the caret and the wheel scrolls;
@@ -62,7 +83,7 @@ there is no selection with the mouse.
 
 **Known limits.**
 
-- One pad: no several notes, no colours, no pinning.
+- One pad: no several notes, no pinning, no colours beyond the line marks.
 - No undo.
 - Copy and cut are capped at 4 KiB (one page, which a pipe holds whatever its size), and a cut whose
   copy program fails after it started loses the text, since the program is only known to have
@@ -81,8 +102,8 @@ bar's.
 
 ## How it is built
 
-The files in `crates/alpheus-daemon/src/notes/`, the pure parts first, then the glue, then the
-Wayland side (`mod.rs` only declares them):
+The files in `crates/alpheus-daemon/src/features/notes/`, the pure parts first, then the glue,
+then the Wayland side (`mod.rs` declares them and re-exports `NotesApp`):
 
 - `text.rs`: the buffer. A `String` of at most `CAP` (65,536) bytes, a caret and an optional anchor,
   both byte offsets on scalar boundaries and never inside a glued mark. It slices only through
@@ -95,6 +116,8 @@ Wayland side (`mod.rs` only declares them):
   flags and the one-line message. The glue does the I/O and tells the model what happened.
 - `view.rs`: the pad drawn as rows of cells — title and status, the wrapped text with its caret and
   selection, the help row — in the painter's frame, as the launcher's box.
+- `marks.rs`: one logical line read for its mark (a box, ticked or not, or the line's style) and
+  where its box sits. Pure: computed while drawing and editing, nothing kept.
 - `store.rs`: the file. Read once when the pad opens, written after the pause in typing, and only
   through `state_file` (atomic, private, never a followed link). Pure and silent: it never logs,
   because the note is private.
@@ -129,16 +152,36 @@ nor the launcher's logs it (`notes error in <what>`, `launcher error in <what>`)
 
 These are enforced by tests, so a change that breaks one fails the build.
 
-- `the_notes_pure_parts_have_no_panicking_path_and_log_nothing` (`tests/guardrails.rs`): the six pure
+- `the_notes_pure_parts_have_no_panicking_path_and_log_nothing` (`tests/guardrails.rs`): the eight pure
   files never panic, never slice a string by range (a boundary panic's message would embed the text)
   and never log, the note being private.
+- Marks and boxes. `marks_need_their_space`, `a_box_then_a_mark_and_the_tick_wins` and
+  `the_box_sits_after_the_indent` (`marks.rs`) pin the reader, `line_around_finds_the_logical_line` the
+  line it reads. `an_insert_before_a_mark_keeps_the_caret_after_the_insert`,
+  `insert_keeping_shifts_what_follows`, `retype_keeps_the_caret_and_selection` and
+  `whole_edits_refuse_past_the_cap` (`text/tests.rs`) pin the pad's whole-or-nothing edits;
+  `ctrl_enter_is_tick` (`keys.rs`) the key. In `model/tests.rs`: `ctrl_enter_ticks_and_unticks`,
+  `ctrl_enter_adds_a_box_after_the_indent`, `ctrl_enter_keeps_the_selection`,
+  `a_click_on_the_box_ticks_without_moving_the_caret`, `a_click_on_a_wrapped_row_never_ticks`,
+  `a_click_tick_keeps_the_scroll`, `brackets_then_space_make_a_box`,
+  `brackets_inside_a_line_stay_brackets`, `a_pasted_box_is_not_converted`,
+  `enter_continues_the_list_with_its_indent`, `enter_in_the_middle_of_a_boxed_line_splits_it`,
+  `enter_on_an_empty_box_ends_the_list`, `enter_before_the_box_or_with_a_selection_is_a_newline`,
+  and the refusals `a_read_only_pad_refuses_the_tick`, `a_read_only_click_on_a_box_refuses`,
+  `a_read_only_pad_refuses_enter_and_space`, `a_full_pad_refuses_a_new_box_whole`,
+  `a_full_pad_refuses_a_continued_box_whole`, `a_full_pad_refuses_a_box_made_at_the_cap_whole`. In
+  `view/tests.rs`: `each_mark_styles_its_line`, `a_wrapped_marked_line_styles_every_row`,
+  `selection_and_caret_are_drawn_over_a_mark`, `a_read_only_pad_still_draws_its_marks` and
+  `the_help_row_names_the_tick_and_fills_its_width`. `a_notes_click_starts_the_save_clock`
+  (`tests/guardrails_notes.rs`) reads the source: a click that ticks a box stamps the save clock before
+  it syncs the timer.
 - `the_notes_glue_has_no_panicking_path` and `the_notes_glue_never_logs_the_text`: the glue does not
   panic on its own either, and no log line of `app.rs`, `surface.rs` or `paste.rs` names the pad's
   text, its selection or its buffer.
 - `notes_files_are_written_only_through_state_file`: the note reaches the disk only through
   `state_file`, and only `store.rs` calls its writers.
 - `the_notes_spawn_only_the_copy_command`: the pad runs one command, the copy program, with the text
-  on its standard input; nothing else under `notes/` is started.
+  on its standard input; nothing else under `features/notes/` is started.
 - `the_notes_timer_and_pipe_live_only_while_open` and `the_paste_pipe_lives_only_while_the_pad_is_open`:
   `notes_close` takes the pad out before it syncs the timer and releases the keyboard, and the paste
   pipe is a source of the loop only inside `paste.rs`.
@@ -178,3 +221,11 @@ Measured in release, back to back with the version before it, 3 runs each (the
 - **At rest:** 0 loop wake-ups in 5 s after a close, and 0 in 5 s with the pad open and saved
   (`at_rest_no_wakeups_after_notes`); a save timer left re-arming every second makes the second
   window read 5.
+- **Checkboxes and marks:** nothing resident was added: a mark is read from the text while a row is
+  drawn, with no field, timer or thread. Back to back against the last commit of the move into
+  `features/notes/` (behaviour unchanged since `main`), 3 runs each, release, `notes_pss_open_and_closed`:
+  first open 10,085–10,211 KB against 10,273–10,305 KB, open with 2,000 characters 10,307–10,355 KB
+  against 10,389–10,421 KB, closed again 9,220–9,276 KB against 9,314–9,338 KB, anonymous memory
+  closed again 1,064–1,120 KB against 1,092–1,116 KB. The delta is within the harness's spread (the
+  branch reads lower, mostly in file-backed PSS, which follows the binary's layout); a mark costs
+  one line scan per drawn row while the pad is open.

@@ -6,6 +6,16 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## Unreleased
+
+### Added
+
+- **Checkboxes and line marks in the notepad.** Typing `[]` and a space makes a box, Ctrl+Enter ticks
+  or unticks it (or adds one), a click on a box ticks it and Enter continues the list. `# ` is
+  bold, `/ ` and `// ` green, `! ` the error colour, a ticked box green; the file stays plain text.
+  No resident cost (the notepad's PSS is within the harness's spread, back to back). See
+  [docs/features/notes.md](docs/features/notes.md).
+
 ## [0.4.5] - 2026-12-08
 
 ### Added

@@ -1,3 +1,4 @@
+//! The text buffer's tests.
 use super::*;
 
 fn pad(s: &str) -> Pad {
@@ -131,4 +132,43 @@ fn an_insert_before_a_mark_keeps_the_caret_after_the_insert() {
     assert_eq!(p.text(), "a\u{301}x");
     assert!(p.caret() >= 1, "the caret is not before the inserted text: {}", p.caret());
     assert_eq!(p.caret(), "a\u{301}".len(), "and moves on past the mark that now follows it");
+}
+
+#[test]
+fn retype_keeps_the_caret_and_selection() {
+    let mut p = pad("[ ] a");
+    p.set_caret(5, false);
+    p.set_caret(4, true);
+    assert!(p.retype(1, 'x'));
+    assert_eq!((p.text(), p.caret(), p.selection()), ("[x] a", 4, Some(4..5)));
+    assert!(!p.retype(9, 'x'));
+    assert!(!pad("é").retype(0, 'x'));
+}
+
+#[test]
+fn insert_keeping_shifts_what_follows() {
+    let mut p = pad("ab");
+    assert!(p.insert_keeping(0, "[ ] "));
+    assert_eq!((p.text(), p.caret()), ("[ ] ab", 6));
+    // A caret exactly at the insertion point moves with what follows it.
+    p.set_caret(0, false);
+    assert!(p.insert_keeping(0, "[ ] "));
+    assert_eq!(p.caret(), 4);
+    // An anchor before the insertion point stays; the caret after it shifts.
+    let mut p = pad("abcd");
+    p.set_caret(1, false);
+    p.set_caret(3, true);
+    assert!(p.insert_keeping(2, "[ ] "));
+    assert_eq!((p.text(), p.selection()), ("ab[ ] cd", Some(1..7)));
+}
+
+#[test]
+fn whole_edits_refuse_past_the_cap() {
+    let mut p = Pad::new("a".repeat(CAP - 2));
+    assert!(!p.insert_keeping(0, "[ ] "));
+    assert!(!p.replace_whole(0..0, "[ ] "));
+    assert!(Pad::new("a".repeat(CAP - 4)).insert_keeping(0, "[ ] "));
+    assert_eq!(p.text().len(), CAP - 2);
+    assert!(p.replace_whole(0..1, "[ ]"));
+    assert_eq!(p.text().len(), CAP);
 }

@@ -1,17 +1,17 @@
-//! The pad as one feature of the App: the toggle decided purely (`decide`), its guard (a pad error
-//! saves what was typed and closes the pad, never the bar), the outcomes of its keys, the autosave
-//! timer (armed only while the pad is open and edited) and the copy command. Logs carry fixed words
-//! only, never the note.
+//! The pad as one feature of the `App`: the toggle, its guard, the key outcomes, the autosave timer, the copy command.
+//!
+//! Never: log the note, or let a pad error close the bar.
+//! See: docs/features/notes.md
 
 use crate::deadline::DeadlineTimer;
+use crate::features::notes::keys::NoteKey;
+use crate::features::notes::model::{Notes, NotesOutcome};
+use crate::features::notes::store::{self, Loaded};
 use crate::launcher::host::TOGGLE_DEBOUNCE;
 use crate::launcher::run;
 use crate::launcher::scan::has_program;
 use crate::launcher::surface::CloseReason;
 use crate::log::write as log;
-use crate::notes::keys::NoteKey;
-use crate::notes::model::{Notes, NotesOutcome};
-use crate::notes::store::{self, Loaded};
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -25,26 +25,26 @@ use super::surface::OpenNotes;
 /// The pad's state on the App: the pad while open (None at rest: nothing of it resident), its save
 /// timer, and the text a close could not write, kept for the next open; lost if the daemon
 /// stops before then.
-pub struct NotesApp {
-    pub(crate) open: Option<OpenNotes>,
-    pub(crate) timer: DeadlineTimer,
-    pub(crate) unsaved: Option<Kept>,
+pub(crate) struct NotesApp {
+    pub(super) open: Option<OpenNotes>,
+    pub(super) timer: DeadlineTimer,
+    pub(super) unsaved: Option<Kept>,
 }
 
 /// What a failed close keeps (I2, I-1): the text, and the file as it was when the pad last loaded
 /// or saved it, so a later open can tell the file moved on.
-pub(crate) struct Kept {
-    pub(crate) text: String,
-    pub(crate) seen: Fingerprint,
+pub(super) struct Kept {
+    pub(super) text: String,
+    pub(super) seen: Fingerprint,
 }
 
 /// The notes file as the pad last saw it: device, inode, mtime (s, ns) and size, or absent. A
 /// symlink is not followed (the file is refused then, and never written).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Fingerprint(Option<(u64, u64, i64, i64, u64)>);
+pub(super) struct Fingerprint(Option<(u64, u64, i64, i64, u64)>);
 
 impl Fingerprint {
-    pub(crate) fn of(state_dir: &std::path::Path) -> Fingerprint {
+    pub(super) fn of(state_dir: &std::path::Path) -> Fingerprint {
         use std::os::unix::fs::MetadataExt;
         match std::fs::symlink_metadata(state_dir.join(store::FILE)) {
             Ok(m) => Fingerprint(Some((m.dev(), m.ino(), m.mtime(), m.mtime_nsec(), m.size()))),
@@ -55,10 +55,10 @@ impl Fingerprint {
 }
 
 /// The help row's words when the kept text is not opened: fixed, never the text.
-pub(crate) const KEPT_DROPPED: &str = "earlier unsaved text not written: the file changed";
+pub(super) const KEPT_DROPPED: &str = "earlier unsaved text not written: the file changed";
 
 impl NotesApp {
-    pub fn new() -> NotesApp {
+    pub(crate) fn new() -> NotesApp {
         NotesApp { open: None, timer: DeadlineTimer::default(), unsaved: None }
     }
 }
@@ -70,7 +70,7 @@ impl Default for NotesApp {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NotesAction {
+pub(super) enum NotesAction {
     Open,
     Close,
     Nothing,
@@ -78,7 +78,7 @@ pub enum NotesAction {
 
 /// What the verb does: closed → open; open within `TOGGLE_DEBOUNCE` of its own open → nothing
 /// (Hyprland re-fires a press bind); open past it → close.
-pub fn decide(open: bool, since_open: Duration) -> NotesAction {
+pub(super) fn decide(open: bool, since_open: Duration) -> NotesAction {
     if !open {
         NotesAction::Open
     } else if since_open < TOGGLE_DEBOUNCE {
@@ -89,13 +89,13 @@ pub fn decide(open: bool, since_open: Duration) -> NotesAction {
 }
 
 /// The copy program's failure, in the launcher's words: the program, never the text.
-pub fn copy_failure(prog: &str, e: &ExecError) -> String {
+pub(super) fn copy_failure(prog: &str, e: &ExecError) -> String {
     run::failure(prog, e.clone())
 }
 
 /// Hands `text` to the `copy` command (launcher.toml) on its standard input, never its argv; a
 /// program missing from `path_dirs` is said without running anything.
-pub(crate) fn copy_call(copy: &[String], path_dirs: &[PathBuf], exec: &dyn Executor, text: &str) -> Result<(), String> {
+pub(super) fn copy_call(copy: &[String], path_dirs: &[PathBuf], exec: &dyn Executor, text: &str) -> Result<(), String> {
     let (prog, args) = copy.split_first().ok_or_else(|| "copy: no program configured".to_string())?;
     if !has_program(path_dirs, prog) {
         return Err(copy_failure(prog, &ExecError::NotFound));
@@ -106,13 +106,13 @@ pub(crate) fn copy_call(copy: &[String], path_dirs: &[PathBuf], exec: &dyn Execu
 
 /// Whether the pad has something to write: edited, and not read only (a refused file is never
 /// overwritten).
-pub(crate) fn wants_save(model: &Notes) -> bool {
+pub(super) fn wants_save(model: &Notes) -> bool {
     model.dirty && model.read_only.is_none()
 }
 
 /// The flags after a save: written → `saved`; failed → `not saved`, still edited, so the next
 /// autosave or the close (shutdown included) tries again.
-pub(crate) fn after_save(model: &mut Notes, result: &std::io::Result<()>) {
+pub(super) fn after_save(model: &mut Notes, result: &std::io::Result<()>) {
     match result {
         Ok(()) => {
             model.dirty = false;
@@ -126,7 +126,7 @@ pub(crate) fn after_save(model: &mut Notes, result: &std::io::Result<()>) {
 /// close or edit writes it) when the file is still as the pad last saw it (`now`); if the file
 /// changed meanwhile, the file as `load` reads it (a refused one read only) and the kept text is
 /// dropped unwritten, with a help-row message: the file on disk wins (I-1). Else the file.
-pub(crate) fn opening_model(kept: Option<&Kept>, now: Fingerprint, load: impl FnOnce() -> Loaded) -> Notes {
+pub(super) fn opening_model(kept: Option<&Kept>, now: Fingerprint, load: impl FnOnce() -> Loaded) -> Notes {
     let stale = kept.is_some_and(|k| k.seen != now);
     if let Some(k) = kept.filter(|k| k.seen == now) {
         let mut model = Notes::new(k.text.clone(), None);
@@ -149,14 +149,14 @@ pub(crate) fn opening_model(kept: Option<&Kept>, now: Fingerprint, load: impl Fn
 }
 
 /// What a close keeps after its save: the text when it is still to be written (the save failed).
-pub(crate) fn kept_after_close(model: &Notes, seen: Fingerprint) -> Option<Kept> {
+pub(super) fn kept_after_close(model: &Notes, seen: Fingerprint) -> Option<Kept> {
     wants_save(model).then(|| Kept { text: model.pad.text().to_string(), seen })
 }
 
 /// A held key repeats moves and edits, never a copy, a cut, a paste or the close (P8): each repeat
 /// would start another copy program or reopen the clipboard.
-pub(crate) fn repeat_ignored(key: NoteKey) -> bool {
-    matches!(key, NoteKey::Copy | NoteKey::Cut | NoteKey::Paste | NoteKey::Escape)
+pub(super) fn repeat_ignored(key: NoteKey) -> bool {
+    matches!(key, NoteKey::Copy | NoteKey::Cut | NoteKey::Paste | NoteKey::Escape | NoteKey::Tick)
 }
 
 /// Runs `f`, catching a panic: logs `"notes error in <what>"` — never the panic's message, which can
@@ -183,7 +183,7 @@ impl App {
     }
 
     /// The verb: open, close, or nothing within the debounce.
-    pub(crate) fn notes_toggle(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
+    pub(super) fn notes_toggle(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         let since = self.notes.open.as_ref().map(|o| o.requested_at.elapsed());
         match decide(since.is_some(), since.unwrap_or_default()) {
             NotesAction::Open => self.notes_open(qh, requested_at),
@@ -252,12 +252,12 @@ impl App {
         crate::memory::release_memory();
     }
 
-    pub fn notes_is_open(&self) -> bool {
+    pub(crate) fn notes_is_open(&self) -> bool {
         self.notes.open.is_some()
     }
 
     /// Applies what a key (or the copy's result) asked.
-    pub(crate) fn notes_outcome(&mut self, o: NotesOutcome) {
+    pub(super) fn notes_outcome(&mut self, o: NotesOutcome) {
         match o {
             NotesOutcome::Nothing => {}
             NotesOutcome::Redraw => self.notes_redraw(),
@@ -277,7 +277,7 @@ impl App {
 
     /// Writes the pad if it is edited and may be written; a failure is one log line and `not
     /// saved`, tried again after the next edit or at the close.
-    pub(crate) fn notes_save(&mut self) {
+    pub(super) fn notes_save(&mut self) {
         let Some(open) = self.notes.open.as_mut() else { return };
         if !wants_save(&open.model) {
             return;
@@ -295,7 +295,7 @@ impl App {
     }
 
     /// The save timer: armed `SAVE_AFTER` after the first unsaved edit, only while the pad is open.
-    pub(crate) fn notes_timer_sync(&mut self) {
+    pub(super) fn notes_timer_sync(&mut self) {
         let deadline = store::save_deadline(self.notes.open.is_some(), self.notes.open.as_ref().and_then(|o| o.dirty_since));
         self.notes.timer.sync_opt(self.loop_handle.as_ref(), deadline, App::notes_save_fire);
     }
@@ -364,7 +364,7 @@ mod tests {
 
     #[test]
     fn repeats_never_copy_paste_or_close() {
-        for k in [NoteKey::Copy, NoteKey::Cut, NoteKey::Paste, NoteKey::Escape] {
+        for k in [NoteKey::Copy, NoteKey::Cut, NoteKey::Paste, NoteKey::Escape, NoteKey::Tick] {
             assert!(repeat_ignored(k), "{k:?}");
         }
         for k in [NoteKey::Char('a'), NoteKey::Backspace, NoteKey::Enter, NoteKey::SelectAll] {
@@ -385,7 +385,7 @@ mod tests {
         after_save(&mut n, &Ok(()));
         assert!(!n.dirty && !n.save_failed && !wants_save(&n));
         assert_eq!(n.status(), "saved");
-        let ro = Notes::new(String::new(), Some(crate::notes::model::Refusal::NotOurs));
+        let ro = Notes::new(String::new(), Some(crate::features::notes::model::Refusal::NotOurs));
         assert!(!wants_save(&ro), "a refused file is never written");
         // The model refuses edits itself; this is the second layer, so force `dirty`.
         let mut ro = ro;
@@ -407,7 +407,7 @@ mod tests {
     /// reading the file; a close that saved keeps nothing.
     #[test]
     fn a_failed_close_save_keeps_the_text_for_the_next_open() {
-        use crate::notes::model::Refusal;
+        use crate::features::notes::model::Refusal;
         let seen = Fingerprint(Some((1, 2, 3, 4, 5)));
         let mut n = failed("a");
         let kept = kept_after_close(&n, seen).expect("kept");
@@ -433,7 +433,7 @@ mod tests {
     /// row says so in fixed words.
     #[test]
     fn a_file_that_changed_wins_over_the_kept_text() {
-        use crate::notes::model::Refusal;
+        use crate::features::notes::model::Refusal;
         let seen = Fingerprint(Some((1, 2, 3, 4, 5)));
         let kept = kept_after_close(&failed("kept qz"), seen).unwrap();
         for now in

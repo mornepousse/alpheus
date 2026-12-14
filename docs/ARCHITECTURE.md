@@ -272,7 +272,7 @@ Each move updates its row.
 | [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
 | [Launcher](features/launcher.md) | `launcher/` | no |
 | [Media](features/media.md) | `media/`, `session_bus/mpris.rs` | no |
-| [Notes](features/notes.md) | `notes/` | no |
+| [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs` the glue) | yes |
 | [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
 | [On-screen display](features/osd.md) | `osd/` | no |
 | [Power menu and profiles](features/power.md) | `power/`, `sources/dbus/power.rs` | no |
@@ -467,7 +467,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   `output_power_management_never_appears`, `the_displays_are_restored_before_the_app_is_dropped`.
 - **`calendar/`** ([calendar](features/calendar.md)). A month grid under the clock, dates worked out
   in the file (no date crate). It is on the `NO_THREAD_NOR_COMMAND` list.
-- **`notes/`** (the pad of `alpheus-launch --notes`, [notes](features/notes.md)). A
+- **`features/notes/`** (the pad of `alpheus-launch --notes`, [notes](features/notes.md)). A
   plain-text pad in the launcher's box; its file is written only through `state_file`, and its save
   timer and paste pipe live only while it is open.
   **Architecture invariant:** `notes_files_are_written_only_through_state_file`,

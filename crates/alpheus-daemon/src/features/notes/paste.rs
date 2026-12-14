@@ -1,10 +1,10 @@
-//! Paste: Ctrl+V reads the compositor's selection through the data device
-//! the pad creates when it opens. No process, no thread, no timer: the pipe is a source of the
-//! event loop only while a paste is pending, bounded by `CAP` (a clipboard owner that streams
-//! forever is cut at the first byte past it). The pad never owns a selection and accepts no drop.
+//! Ctrl+V: reads the compositor's selection through the pad's data device, bounded by `CAP`.
+//!
+//! Never: start a process or a timer, keep the pipe once the paste ends, or log the text.
+//! See: docs/features/notes.md
 
+use crate::features::notes::text::CAP;
 use crate::log::write as log;
-use crate::notes::text::CAP;
 use crate::wayland::App;
 use smithay_client_toolkit::data_device_manager::WritePipe;
 use smithay_client_toolkit::data_device_manager::data_device::DataDeviceHandler;
@@ -20,23 +20,23 @@ use std::io::{ErrorKind, Read};
 
 /// The text types asked for, best first: UTF-8 ones only (X11's `STRING` is Latin-1 and `TEXT` any
 /// encoding; read as UTF-8 they would turn accents into U+FFFD).
-pub const MIMES: [&str; 3] = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
+pub(super) const MIMES: [&str; 3] = ["text/plain;charset=utf-8", "text/plain", "UTF8_STRING"];
 
 /// The first of `MIMES` the offer carries.
-pub fn pick_mime<'a>(offered: impl IntoIterator<Item = &'a str>) -> Option<&'static str> {
+pub(super) fn pick_mime<'a>(offered: impl IntoIterator<Item = &'a str>) -> Option<&'static str> {
     let offered: Vec<&str> = offered.into_iter().collect();
     MIMES.into_iter().find(|m| offered.contains(m))
 }
 
 /// What a paste has read so far: at most `CAP + 1` bytes (one past the cap tells "too much").
 #[derive(Debug, Default)]
-pub struct PasteBuffer {
+pub(super) struct PasteBuffer {
     bytes: Vec<u8>,
     over: bool,
 }
 
 impl PasteBuffer {
-    pub fn push(&mut self, chunk: &[u8]) {
+    pub(super) fn push(&mut self, chunk: &[u8]) {
         let room = (CAP + 1).saturating_sub(self.bytes.len());
         let take = chunk.len().min(room);
         self.bytes.extend_from_slice(chunk.get(..take).unwrap_or_default());
@@ -46,7 +46,7 @@ impl PasteBuffer {
     /// The text and whether more came than fits: the first `CAP` bytes read (a scalar cut by the
     /// cap dropped whole) as lossy UTF-8. Each invalid byte becomes U+FFFD (three bytes), so the
     /// text can pass `CAP`; the pad's insert cuts it to the room left.
-    pub fn finish(mut self) -> (String, bool) {
+    pub(super) fn finish(mut self) -> (String, bool) {
         self.bytes.truncate(CAP);
         if let Err(e) = std::str::from_utf8(&self.bytes) {
             // A character cut by the cap is dropped whole; an invalid byte stays for the lossy pass.
@@ -60,13 +60,13 @@ impl PasteBuffer {
 
 /// Whether the reader has all it will use: past the cap, the pipe is dropped whatever the owner
 /// still sends.
-pub fn done(buffer: &PasteBuffer) -> bool {
+pub(super) fn done(buffer: &PasteBuffer) -> bool {
     buffer.over
 }
 
 /// What one read tells the loop to do next.
 #[derive(Debug, PartialEq, Eq)]
-pub enum Step {
+pub(super) enum Step {
     Continue,
     /// The end of the data, or the cap: the text goes in.
     Stop,
@@ -74,7 +74,7 @@ pub enum Step {
 }
 
 /// The pure part of one read wake-up: `chunk` is the buffer the read filled.
-pub fn step(read: std::io::Result<usize>, chunk: &[u8], buffer: &mut PasteBuffer) -> Step {
+pub(super) fn step(read: std::io::Result<usize>, chunk: &[u8], buffer: &mut PasteBuffer) -> Step {
     match read {
         Ok(n) if n > 0 => {
             buffer.push(chunk.get(..n).unwrap_or_default());
@@ -89,7 +89,7 @@ pub fn step(read: std::io::Result<usize>, chunk: &[u8], buffer: &mut PasteBuffer
 impl App {
     /// Ctrl+V: asks the selection offer for text and reads it on the loop; nothing to paste (no
     /// manager, device, offer or text type) is a message. A second Ctrl+V drops the first read.
-    pub(crate) fn notes_paste(&mut self) {
+    pub(super) fn notes_paste(&mut self) {
         let Some(open) = self.notes.open.as_mut() else { return };
         open.stop_paste();
         if open.model.read_only.is_some() {

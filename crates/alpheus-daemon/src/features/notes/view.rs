@@ -1,48 +1,50 @@
-//! The pad drawn as rows of cells: title and status, the wrapped text with its caret and selection,
-//! a help row (or the last message). The frame is the painter's (`list::Boxed`). Every number below is
-//! in the ring's coordinates, as the launcher's (`render` drops the ring through `list::boxed`).
+//! The pad drawn as rows of cells: title, wrapped text with caret and selection, help row.
+//!
+//! Never: panic or log.
+//! See: docs/features/notes.md
 
-use crate::grid::{Grid, Style, truncate};
+use crate::features::notes::lines::{lines, locate};
+use crate::features::notes::marks::{Mark, line_around, mark_of};
+use crate::features::notes::model::Notes;
+use crate::grid::{Grid, Hue, Style, truncate};
 use crate::list::{self, Boxed};
-use crate::notes::lines::{lines, locate};
-use crate::notes::model::Notes;
 
-pub const COLUMNS: u16 = 60;
-pub const TEXT_ROWS: u16 = 14;
-pub const MIN_COLUMNS: u16 = 24;
-pub const MIN_TEXT_ROWS: u16 = 3;
+pub(super) const COLUMNS: u16 = 60;
+pub(super) const TEXT_ROWS: u16 = 14;
+pub(super) const MIN_COLUMNS: u16 = 24;
+pub(super) const MIN_TEXT_ROWS: u16 = 3;
 
 const HINT: &str = "Type here. Esc closes; the text is kept.";
-const HELP: &str = "esc close · ctrl+c copy · ctrl+v paste";
+const HELP: &str = "esc close · ctrl+c copy · ctrl+v paste · ctrl+enter tick";
 const HELP_READ_ONLY: &str = "esc close · ctrl+c copy";
 
 /// Rows: ring, title, separator, `text_rows` text rows, separator, help, ring.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct NotesLayout {
-    pub columns: u16,
-    pub rows: u16,
-    pub text_top: u16,
-    pub text_rows: u16,
-    pub text_columns: u16,
+pub(super) struct NotesLayout {
+    pub(super) columns: u16,
+    pub(super) rows: u16,
+    pub(super) text_top: u16,
+    pub(super) text_rows: u16,
+    pub(super) text_columns: u16,
 }
 
 /// 60 columns, 14 text rows, fitted to the output: never more than `output_columns − 2` columns nor
 /// less than `MIN_COLUMNS` (or the output's width if smaller), never fewer than `MIN_TEXT_ROWS` rows.
-pub fn layout(output_columns: u16, output_rows: u16) -> NotesLayout {
+pub(super) fn layout(output_columns: u16, output_rows: u16) -> NotesLayout {
     let columns = COLUMNS.min(output_columns.saturating_sub(2)).max(MIN_COLUMNS.min(output_columns));
     let text_rows = TEXT_ROWS.min(output_rows.saturating_sub(6)).max(MIN_TEXT_ROWS);
     NotesLayout { columns, rows: text_rows + 6, text_top: 3, text_rows, text_columns: columns.saturating_sub(4) }
 }
 
 /// The wrap width: one cell is kept for the caret at a row's end.
-pub fn wrap_width(b: &NotesLayout) -> u16 {
+pub(super) fn wrap_width(b: &NotesLayout) -> u16 {
     b.text_columns.saturating_sub(1).max(1)
 }
 
 /// The text rows' first column.
 const TEXT_LEFT: u16 = 2;
 
-pub fn render(n: &Notes, b: &NotesLayout) -> Boxed {
+pub(super) fn render(n: &Notes, b: &NotesLayout) -> Boxed {
     let end = b.columns.saturating_sub(2);
     let mut rows: Vec<Grid> = (0..b.rows).map(|_| Grid::empty(b.columns)).collect();
     let mut set = |r: u16, f: &dyn Fn(&mut Grid)| {
@@ -74,7 +76,7 @@ pub fn render(n: &Notes, b: &NotesLayout) -> Boxed {
         let Some(line) = ls.get(n.top() + usize::from(r)) else { break };
         let Some(shown) = text.get(line.start..line.end) else { continue };
         set(b.text_top + r, &|g| {
-            let mut x = TEXT_LEFT;
+            let (mut x, base) = (TEXT_LEFT, row_style(text, line.start));
             let mut at = line.start;
             let mut rest = shown;
             while let Some(c) = rest.chars().next() {
@@ -87,7 +89,7 @@ pub fn render(n: &Notes, b: &NotesLayout) -> Boxed {
                     len += m.len_utf8();
                 }
                 let cluster = rest.get(..len).unwrap_or("");
-                let style = if selection.as_ref().is_some_and(|s| s.contains(&at)) { Style::SELECTED } else { Style::NORMAL };
+                let style = if selection.as_ref().is_some_and(|s| s.contains(&at)) { Style::SELECTED } else { base };
                 x = g.write(x, text_end, cluster, style);
                 at += len;
                 rest = rest.get(len..).unwrap_or("");
@@ -133,9 +135,24 @@ pub fn render(n: &Notes, b: &NotesLayout) -> Boxed {
     list::boxed(&rows, &[2, usize::from(b.text_top + b.text_rows)], None)
 }
 
+/// The style of the rows of the logical line holding byte `at`: its mark's, so every wrapped row of
+/// a line takes it, whether or not the line's first row is on screen.
+fn row_style(text: &str, at: usize) -> Style {
+    mark_style(mark_of(text.get(line_around(text, at)).unwrap_or("")))
+}
+
+fn mark_style(m: Mark) -> Style {
+    match m {
+        Mark::Plain => Style::NORMAL,
+        Mark::Heading => Style::BOLD,
+        Mark::Comment | Mark::Done => Style::hue(Hue::Green),
+        Mark::Alert => Style::ERROR,
+    }
+}
+
 /// The text cell under (`column`, `row`) in ring coordinates, as (visible text row, column in the
 /// text area); `None` on the title, the separators, the help row and the frame.
-pub fn hit(b: &NotesLayout, column: u16, row: u16) -> Option<(usize, u16)> {
+pub(super) fn hit(b: &NotesLayout, column: u16, row: u16) -> Option<(usize, u16)> {
     let r = row.checked_sub(b.text_top).filter(|r| *r < b.text_rows)?;
     let c = column.checked_sub(TEXT_LEFT).filter(|c| *c < b.text_columns)?;
     Some((usize::from(r), c))

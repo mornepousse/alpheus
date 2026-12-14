@@ -1,11 +1,13 @@
-//! Keys the pad understands, from what xkbcommon already resolved (a keysym, layout applied, and its
-//! text). Pure: tests feed keysyms directly. The held-key repeat is the caller's business.
+//! The keys the pad understands, from what xkbcommon already resolved; the held-key repeat is the caller's.
+//!
+//! Never: panic, or log.
+//! See: docs/features/notes.md
 
 use crate::keys::Mods;
 use xkeysym::{Keysym, key};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Motion {
+pub(super) enum Motion {
     Left,
     Right,
     WordLeft,
@@ -21,10 +23,11 @@ pub enum Motion {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NoteKey {
+pub(super) enum NoteKey {
     Char(char),
     Enter,
     Tab,
+    Tick,
     Backspace,
     Delete,
     WordBackspace,
@@ -40,9 +43,9 @@ pub enum NoteKey {
 /// keysym + text → pad key. Ctrl+a/c/x/v by the Latin keysym (as `keys::translate` does for the
 /// launcher: Ctrl+letter follows the Latin letter whatever the layout); Ctrl+←/→ word moves,
 /// Ctrl+Home/End the whole text, Ctrl+Backspace/Delete word deletes; Shift on a move extends the
-/// selection; keypad keys like their main keys; Return and KP_Enter are Enter, Shift or not;
+/// selection; keypad keys like their main keys; Return and KP_Enter are Enter, Shift or not, and Tick with Ctrl;
 /// printable text without Ctrl, Alt or Logo is a character; anything else `None`.
-pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods) -> Option<NoteKey> {
+pub(super) fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods) -> Option<NoteKey> {
     if mods.alt || mods.logo {
         return None;
     }
@@ -59,6 +62,7 @@ pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods) -> Option<NoteKey>
             key::Right | key::KP_Right => mv(Motion::WordRight),
             key::Home | key::KP_Home => mv(Motion::DocStart),
             key::End | key::KP_End => mv(Motion::DocEnd),
+            key::Return | key::KP_Enter => Some(NoteKey::Tick),
             key::BackSpace => Some(NoteKey::WordBackspace),
             key::Delete | key::KP_Delete => Some(NoteKey::WordDelete),
             _ => None,
@@ -100,6 +104,13 @@ mod tests {
 
     fn sym(raw: u32) -> Keysym {
         Keysym::new(raw)
+    }
+
+    #[test]
+    fn ctrl_enter_is_tick() {
+        assert_eq!(translate(sym(key::Return), None, CTRL), Some(NoteKey::Tick));
+        assert_eq!(translate(sym(key::KP_Enter), None, CTRL), Some(NoteKey::Tick));
+        assert_eq!(translate(sym(key::Return), None, CTRL_SHIFT), Some(NoteKey::Tick));
     }
 
     #[test]

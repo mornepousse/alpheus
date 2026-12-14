@@ -1,10 +1,14 @@
-//! The pad's Wayland side, kept thin and shaped like the launcher's (launcher/surface.rs): one
-//! centred `Overlay` layer surface with exclusive keyboard focus (the box), one transparent scrim
-//! per output on the same layer to catch a click outside, the App's keyboard, buffers from a pool
-//! of its own coalesced while the compositor holds both. Everything lives in `OpenNotes`, dropped
-//! whole on close: nothing of the pad stays resident.
+//! The pad's Wayland side, shaped like the launcher's: one centred layer surface and a scrim per output.
+//!
+//! Never: keep anything after close (`OpenNotes` is dropped whole), panic, or log the text.
+//! See: docs/features/notes.md
 
 use crate::actions::{self, Button};
+use crate::features::notes::app::{Fingerprint, opening_model, repeat_ignored};
+use crate::features::notes::keys;
+use crate::features::notes::model::{Notes, NotesOutcome};
+use crate::features::notes::store;
+use crate::features::notes::view::{self, NotesLayout};
 use crate::launcher::host::read_config;
 use crate::launcher::scan::ScanEnv;
 use crate::launcher::surface::{
@@ -12,11 +16,6 @@ use crate::launcher::surface::{
 };
 use crate::list::Boxed;
 use crate::log::write as log;
-use crate::notes::app::{Fingerprint, opening_model, repeat_ignored};
-use crate::notes::keys;
-use crate::notes::model::{Notes, NotesOutcome};
-use crate::notes::store;
-use crate::notes::view::{self, NotesLayout};
 use crate::painter::{self, Frame, FrameInk, GridPaint};
 use crate::popup::{PopupClose, box_size, cell_under_fitted};
 use crate::state::Feed;
@@ -41,13 +40,13 @@ const WHEEL_ROWS: i32 = 3;
 
 /// The box's logical size: the layout's cells without its ring of one blank cell, plus the pixel
 /// frame's room around them (as the launcher's `layout_size`).
-pub(crate) fn notes_layout_size(layout: &NotesLayout, advance_phys: f32, row_height: u32, scale: i32, frame: &Frame) -> (u32, u32) {
+pub(super) fn notes_layout_size(layout: &NotesLayout, advance_phys: f32, row_height: u32, scale: i32, frame: &Frame) -> (u32, u32) {
     box_size(layout.columns.saturating_sub(2), layout.rows.saturating_sub(2), advance_phys, row_height, scale, frame)
 }
 
 /// The layout refitted inside a size the compositor imposed (logical px), as the launcher's
 /// `layout_within`: the cells the pixel frame leaves, `view::layout`'s ring added back.
-pub(crate) fn notes_layout_within(size: (u32, u32), advance: f32, row_height: u32, scale: i32, frame: &Frame) -> NotesLayout {
+pub(super) fn notes_layout_within(size: (u32, u32), advance: f32, row_height: u32, scale: i32, frame: &Frame) -> NotesLayout {
     let e = scale.max(1) as u32;
     let (extra_w, extra_h) = frame.extra();
     let columns = painter::columns((size.0 * e).saturating_sub(extra_w), advance);
@@ -77,14 +76,14 @@ fn notes_resized_layout(
 
 /// Bytes the pad's pool carries: two frames of its own box (`pool_size`) and a scrim share per
 /// output.
-pub(crate) fn notes_pool_bytes(size: (u32, u32), scale: i32, outputs: usize) -> usize {
+pub(super) fn notes_pool_bytes(size: (u32, u32), scale: i32, outputs: usize) -> usize {
     let e = scale.max(1) as usize;
     pool_size(size.0 as usize * e * size.1 as usize * e * 4, outputs)
 }
 
 /// The layout's cell (column, row), ring included (`view::hit`'s coordinates), under a pointer at
 /// `position` (logical px) on the box; None in the frame's margin.
-pub(crate) fn notes_hit_cell(
+pub(super) fn notes_hit_cell(
     position: (f64, f64),
     scale: i32,
     advance: f32,
@@ -98,22 +97,22 @@ pub(crate) fn notes_hit_cell(
 }
 
 /// Everything one open pad holds; dropped whole on close.
-pub struct OpenNotes {
-    pub model: Notes,
-    pub requested_at: Instant,
+pub(super) struct OpenNotes {
+    pub(super) model: Notes,
+    pub(super) requested_at: Instant,
     /// The first unsaved edit: the save is due `SAVE_AFTER` later (`store::save_deadline`).
-    pub dirty_since: Option<Instant>,
+    pub(super) dirty_since: Option<Instant>,
     /// The file as last loaded or saved (`Fingerprint`), kept if a close cannot save.
-    pub(crate) seen: Fingerprint,
+    pub(super) seen: Fingerprint,
     /// launcher.toml's `copy`, read at open.
-    pub copy: Vec<String>,
+    pub(super) copy: Vec<String>,
     /// `$PATH`, read at open: the copy program is looked up there.
-    pub path_dirs: Vec<PathBuf>,
+    pub(super) path_dirs: Vec<PathBuf>,
     /// The seat's data device, for the selection offer Ctrl+V reads (created before the first
     /// commit, so the compositor's selection reaches the box with its keyboard focus).
-    pub(crate) data_device: Option<DataDevice>,
+    pub(super) data_device: Option<DataDevice>,
     /// A paste being read: its pipe is a source of the loop until it ends (`notes/paste.rs`).
-    pub(crate) paste: Option<(LoopHandle<'static, App>, RegistrationToken)>,
+    pub(super) paste: Option<(LoopHandle<'static, App>, RegistrationToken)>,
     box_layer: LayerSurface,
     scrims: Vec<Scrim>,
     /// The pad's own pool: dropped with it (a SlotPool never shrinks).
@@ -159,14 +158,14 @@ impl Drop for OpenNotes {
 
 impl OpenNotes {
     /// Drops a paste still being read: its pipe leaves the loop and closes.
-    pub(crate) fn stop_paste(&mut self) {
+    pub(super) fn stop_paste(&mut self) {
         if let Some((handle, token)) = self.paste.take() {
             handle.remove(token);
         }
     }
 
     /// The first edit since the last save starts the save's clock; later ones never push it back.
-    pub(crate) fn stamp_dirty(&mut self) {
+    pub(super) fn stamp_dirty(&mut self) {
         if self.model.dirty && self.dirty_since.is_none() {
             self.dirty_since = Some(Instant::now());
         }
@@ -182,7 +181,7 @@ impl App {
     /// Creates the box on the focused output (by name among the bar's outputs; unknown → the
     /// compositor's choice) and the scrims; reads the notes file; logs
     /// `"notes shown on <output> (<w>×<h> px) in <µs> µs"` at the first commit.
-    pub(crate) fn notes_open(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
+    pub(super) fn notes_open(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         // One of the two at a time: an open launcher goes (a waiting dmenu client: cancelled).
         if self.launcher_is_open() {
             self.launcher_guarded("replaced", |app| app.launcher_close(CloseReason::Replaced));
@@ -309,7 +308,7 @@ impl App {
     }
 
     /// Re-renders after a model change. Never resizes.
-    pub(crate) fn notes_redraw(&mut self) {
+    pub(super) fn notes_redraw(&mut self) {
         self.notes_draw();
     }
 
@@ -442,6 +441,11 @@ impl App {
                     }
                     _ => NotesOutcome::Nothing,
                 };
+                // A click can tick a box: that edit starts the save clock like a typed one.
+                if let Some(open) = self.notes.open.as_mut() {
+                    open.stamp_dirty();
+                }
+                self.notes_timer_sync();
                 self.notes_outcome(outcome);
             }
             PointerEventKind::Axis { vertical, .. } if on_box => {

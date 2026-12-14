@@ -1,7 +1,8 @@
+//! The pad view's tests: rows, caret, selection and help row.
 use super::*;
-use crate::grid::Style;
-use crate::notes::keys::{Motion, NoteKey};
-use crate::notes::model::{Notes, Refusal};
+use crate::features::notes::keys::{Motion, NoteKey};
+use crate::features::notes::model::{Notes, Refusal};
+use crate::grid::{Hue, Style};
 
 fn text_of(g: &Grid) -> String {
     g.cells().iter().filter(|c| c.ch != crate::grid::CONT).map(|c| c.ch).collect()
@@ -41,7 +42,7 @@ fn render_shows_title_status_text_caret_and_help() {
     let caret = &r.rows[2].cells()[usize::from(TEXT_LEFT - 1 + 4)];
     assert_eq!((caret.ch, caret.style), ('m', Style::ACTIVE));
     assert_eq!(r.rows[2].cells()[usize::from(TEXT_LEFT - 1 + 3)].style, Style::NORMAL);
-    assert_eq!(text_of(&r.rows[17]).trim(), "esc close · ctrl+c copy · ctrl+v paste");
+    assert_eq!(text_of(&r.rows[17]).trim(), HELP);
 
     n.dirty = true;
     assert!(text_of(&render(&n, &b).rows[0]).contains("edited"));
@@ -151,4 +152,77 @@ fn hit_maps_text_cells_only() {
     assert_eq!(hit(&b, 0, 5), None, "frame");
     assert_eq!(hit(&b, 1, 5), None, "margin");
     assert_eq!(hit(&b, 58, 5), None, "right margin");
+}
+
+fn cell_style(r: &Boxed, row: usize, col: u16) -> Style {
+    r.rows[row].cells()[usize::from(TEXT_LEFT - 1 + col)].style
+}
+
+#[test]
+fn each_mark_styles_its_line() {
+    let green = Style::hue(Hue::Green);
+    let cases = [
+        ("# t", Style::BOLD),
+        ("/ t", green),
+        ("// t", green),
+        ("! t", Style::ERROR),
+        ("[x] t", green),
+        ("[ ] t", Style::NORMAL),
+        ("/etc", Style::NORMAL),
+    ];
+    for (line, want) in cases {
+        let text = format!("first\n{line}\n");
+        let (mut n, b) = notes(&text);
+        n.pad.set_caret(text.len(), false);
+        let r = render(&n, &b);
+        let last = line.chars().count() as u16 - 1;
+        assert_eq!(cell_style(&r, 3, 0), want, "{line:?} first cell");
+        assert_eq!(cell_style(&r, 3, last), want, "{line:?} last cell");
+        assert_eq!(cell_style(&r, 2, 0), Style::NORMAL, "the line before stays plain");
+    }
+}
+
+#[test]
+fn a_wrapped_marked_line_styles_every_row() {
+    let long = format!("! {}", "a".repeat(120));
+    let rest = (0..20).map(|i| format!("l{i}")).collect::<Vec<_>>().join("\n");
+    let (mut n, b) = notes(&format!("{long}\n{rest}"));
+    n.pad.set_caret(0, false);
+    n.scroll(-100);
+    n.scroll(1);
+    assert_eq!(n.top(), 1);
+    let r = render(&n, &b);
+    assert_eq!(cell_style(&r, 2, 0), Style::ERROR, "the second wrapped row");
+    assert_eq!(cell_style(&r, 3, 0), Style::ERROR, "the next wrapped row");
+    assert_eq!(cell_style(&r, 4, 0), Style::ERROR, "the last wrapped row");
+    assert_eq!(cell_style(&r, 5, 0), Style::NORMAL, "the next line");
+}
+
+#[test]
+fn selection_and_caret_are_drawn_over_a_mark() {
+    let (mut n, b) = notes("! abc");
+    n.pad.set_caret(2, false);
+    n.pad.set_caret(4, true);
+    let r = render(&n, &b);
+    assert_eq!(cell_style(&r, 2, 1), Style::ERROR);
+    assert_eq!(cell_style(&r, 2, 2), Style::SELECTED);
+    assert_eq!(cell_style(&r, 2, 3), Style::SELECTED);
+    assert_eq!(cell_style(&r, 2, 4), Style::ACTIVE, "the caret cell");
+}
+
+#[test]
+fn a_read_only_pad_still_draws_its_marks() {
+    let ro = Notes::new("# t\n".into(), Some(Refusal::NotClean));
+    let b = layout(232, 49);
+    let r = render(&ro, &b);
+    assert_eq!(cell_style(&r, 2, 0), Style::BOLD);
+}
+
+#[test]
+fn the_help_row_names_the_tick_and_fills_its_width() {
+    let b = layout(232, 49);
+    assert_eq!(crate::grid::text_width(HELP), b.text_columns);
+    let (n, b) = notes("x");
+    assert!(text_of(&render(&n, &b).rows[17]).contains("ctrl+enter tick"));
+    assert_eq!(HELP_READ_ONLY, "esc close · ctrl+c copy");
 }

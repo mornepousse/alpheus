@@ -638,9 +638,10 @@ fn scrims_are_created_before_the_box_so_it_stacks_above_them() {
     let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in launcher_open");
     assert!(scrims_at < box_at, "the scrims must be created before the box, so it stacks above them");
     // Quick notes: the pad's box follows the same rule, its scrims under their own namespace.
-    let (_, text) = source_files().into_iter().find(|(p, _)| relative_path(p) == "notes/surface.rs").expect("notes/surface.rs");
+    let (_, text) =
+        source_files().into_iter().find(|(p, _)| relative_path(p) == "features/notes/surface.rs").expect("features/notes/surface.rs");
     let prod = production_code_without_comments(&text);
-    let body = function_body(&prod, "pub(crate) fn notes_open(");
+    let body = function_body(&prod, "pub(super) fn notes_open(");
     let scrims_at = body.find("self.notes_scrims(qh)").expect("the scrims are created in notes_open");
     let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in notes_open");
     assert!(scrims_at < box_at, "the pad's scrims must be created before its box, so it stacks above them");
@@ -1198,7 +1199,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // read is pending, disarmed by every way a read ends.
         ("clipboard/app.rs", "Timer::", 1),
         // The pad's save, armed only while it is open and edited (quick notes), built in `NotesApp::new`.
-        ("notes/app.rs", "Timer::", 1),
+        ("features/notes/app.rs", "Timer::", 1),
         // The Displays tab's try client's hang-up watch: only while its `outputs-try` waits for
         // the compositor's answer (the watchdog: 5 s at most), removed with the answer.
         ("outputs/app.rs", "Generic::new", 1),
@@ -1751,14 +1752,15 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "timer/popup.rs",
     "timer/shutdown.rs",
     "timer/lockscreen.rs",
-    "notes/text.rs",
-    "notes/lines.rs",
-    "notes/keys.rs",
-    "notes/model.rs",
-    "notes/view.rs",
-    "notes/store.rs",
-    "notes/surface.rs",
-    "notes/paste.rs",
+    "features/notes/text.rs",
+    "features/notes/lines.rs",
+    "features/notes/keys.rs",
+    "features/notes/model.rs",
+    "features/notes/marks.rs",
+    "features/notes/view.rs",
+    "features/notes/store.rs",
+    "features/notes/surface.rs",
+    "features/notes/paste.rs",
     "clipboard/",
     "launcher/tools/config.rs",
     "launcher/tools/catalog.rs",
@@ -1769,7 +1771,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "launcher/tools/panel.rs",
     "launcher/tools/binds/",
     "quick/more.rs",
-    "notes/mod.rs",
+    "features/notes/mod.rs",
     "privacy/app.rs",
     "notify/panel_app.rs",
     "features/battery/",
@@ -1780,7 +1782,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
 const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
     ("timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
-    ("notes/app.rs", "runs the copy program through the executor (copy_call)"),
+    ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
     ("shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
     ("shield/run.rs", "the shield's worker thread and its executor calls"),
     ("power/app.rs", "runs the session command of a power entry (spawn_session)"),
@@ -1795,9 +1797,7 @@ fn the_tray_spawns_no_thread() {
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
-    for folder in
-        ["quick", "notify", "osd", "timer", "notes", "shield", "power", "privacy", "resources", "launcher/tools", "features/battery"]
-    {
+    for folder in "quick notify osd timer features/notes shield power privacy resources launcher/tools features/battery".split(' ') {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
     }
     let mut checked = 0;
@@ -3929,8 +3929,8 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
 
 /// Quick notes: the pad's pure files run on each key and must never panic, slice a string by range
 /// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
-const NOTES_PURE: [&str; 7] =
-    ["notes/text.rs", "notes/lines.rs", "notes/keys.rs", "notes/model.rs", "notes/view.rs", "notes/store.rs", "notes/mod.rs"];
+macro_rules! notes_files { ($($f:literal)*) => { [$(concat!("features/notes/", $f, ".rs")),*] } }
+const NOTES_PURE: [&str; 8] = notes_files!("text" "lines" "keys" "model" "view" "store" "mod" "marks");
 
 /// What in `line` indexes by `[...]` in a way that can panic: a `..` between a `[` and its matching
 /// `]` (a range slice, `s[a..b]`, `s[a..=b]`), or a bare index (`x[i]`: a `[` right after an
@@ -3976,7 +3976,11 @@ fn the_index_ban_sees_ranges_and_bare_indexes() {
 #[test]
 fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
     let glue = "the pad's glue: it logs fixed words and spawns the copy command, the_notes_glue_has_no_panicking_path reads it";
-    assert_listed(&NOTES_PURE, "notes", &[("notes/app.rs", glue), ("notes/paste.rs", glue), ("notes/surface.rs", glue)]);
+    assert_listed(
+        &NOTES_PURE,
+        "features/notes",
+        &[("features/notes/app.rs", glue), ("features/notes/paste.rs", glue), ("features/notes/surface.rs", glue)],
+    );
     let files = source_files();
     for name in NOTES_PURE {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -3992,7 +3996,7 @@ fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
         // The `String` methods that panic off a scalar boundary (M2). One exemption: `Pad::splice`'s
         // `replace_range`, after it checked both ends with `is_char_boundary`.
         for p in [".replace_range(", ".split_at(", ".truncate(", ".split_off("] {
-            let allowed = if name == "notes/text.rs" && p == ".replace_range(" { checked_replace_range(t) } else { 0 };
+            let allowed = if name == "features/notes/text.rs" && p == ".replace_range(" { checked_replace_range(t) } else { 0 };
             assert_eq!(production.matches(p).count(), allowed, "{p} in {name}'s production code");
         }
     }
@@ -4365,7 +4369,7 @@ fn notes_files_are_written_only_through_state_file() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("notes/") {
+        if !name.starts_with("features/notes/") {
             continue;
         }
         seen += 1;
@@ -4373,7 +4377,7 @@ fn notes_files_are_written_only_through_state_file() {
         for never in ["File::create", "OpenOptions", "fs::write", "fs::rename"] {
             assert!(!production.contains(never), "{never} in {name}");
         }
-        if name != "notes/store.rs" {
+        if name != "features/notes/store.rs" {
             for only_store in ["write_private", "remove_private"] {
                 assert!(!production.contains(only_store), "{only_store} in {name}");
             }
@@ -4891,7 +4895,7 @@ fn the_hooks_are_fed_where_state_changes() {
 #[test]
 fn the_notes_timer_and_pipe_live_only_while_open() {
     let files = source_files();
-    let app = &files.iter().find(|(p, _)| relative_path(p) == "notes/app.rs").expect("notes/app.rs").1;
+    let app = &files.iter().find(|(p, _)| relative_path(p) == "features/notes/app.rs").expect("features/notes/app.rs").1;
     let prod = production_code_without_comments(app);
     let close = function_body(&prod, "pub(crate) fn notes_close(");
     let take = close.find("self.notes.open.take()").expect("notes_close takes the pad out");
@@ -4942,9 +4946,9 @@ fn log_calls_take_the_whole_statement() {
 fn the_notes_glue_never_logs_the_text() {
     let files = source_files();
     for name in listed(
-        "notes",
+        "features/notes",
         &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
-        ["notes/surface.rs", "notes/app.rs", "notes/paste.rs"],
+        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs"],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let prod = production_code_without_comments(t);
@@ -4959,13 +4963,13 @@ fn the_notes_glue_never_logs_the_text() {
 }
 
 /// Quick notes: the pad runs one command, the copy program, with the selection on its standard
-/// input; nothing else is started from `src/notes/`.
+/// input; nothing else is started from `src/features/notes/`.
 #[test]
 fn the_notes_spawn_only_the_copy_command() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("notes/") {
+        if !name.starts_with("features/notes/") {
             continue;
         }
         seen += 1;
@@ -4977,8 +4981,8 @@ fn the_notes_spawn_only_the_copy_command() {
         // The count and the body are read from the code alone.
         let prod = production_code_without_comments(&t);
         let n = prod.matches("spawn_with_input(").count();
-        if name == "notes/app.rs" {
-            assert_eq!(n, 1, "one spawn_with_input in notes/app.rs");
+        if name == "features/notes/app.rs" {
+            assert_eq!(n, 1, "one spawn_with_input in features/notes/app.rs");
             let body = function_body(&prod, "fn copy_call(");
             assert!(body.contains("spawn_with_input("), "the one spawn is copy_call's: {body}");
         } else {
@@ -5279,9 +5283,9 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
 fn the_notes_glue_has_no_panicking_path() {
     let files = source_files();
     for name in listed(
-        "notes",
+        "features/notes",
         &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
-        ["notes/surface.rs", "notes/app.rs", "notes/paste.rs"],
+        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs"],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
@@ -5308,7 +5312,7 @@ fn a_bar_press_swallows_only_a_launcher_it_closed() {
     assert!(!body.contains("launcher_was_open || notes_was_open"), "the pad's close never swallows the launcher button");
 }
 
-/// The paste pipe is a source of the loop only inside `notes/paste.rs`, and
+/// The paste pipe is a source of the loop only inside `features/notes/paste.rs`, and
 /// goes with the pad; the pad never owns a selection nor starts a drag.
 #[test]
 fn the_paste_pipe_lives_only_while_the_pad_is_open() {
@@ -5317,14 +5321,14 @@ fn the_paste_pipe_lives_only_while_the_pad_is_open() {
         let name = relative_path(&p);
         // Word lists over every file: the comments stay, so none of these names appears in one either.
         let prod = production_code(&t);
-        if name.starts_with("notes/") {
+        if name.starts_with("features/notes/") {
             seen += 1;
         }
         // The clipboard history reads its offers through the same SCTK pipe, in its one protocol file.
-        if name != "notes/paste.rs" && name != "clipboard/control.rs" {
+        if name != "features/notes/paste.rs" && name != "clipboard/control.rs" {
             assert!(
                 !((prod.contains("insert_source(") || prod.contains(".receive(")) && prod.contains("ReadPipe")),
-                "a ReadPipe source outside notes/paste.rs: {name}"
+                "a ReadPipe source outside features/notes/paste.rs: {name}"
             );
         }
         for never in ["create_copy_paste_source", "set_selection", "create_drag_and_drop_source"] {
@@ -5334,7 +5338,7 @@ fn the_paste_pipe_lives_only_while_the_pad_is_open() {
     }
     assert!(seen >= 9, "the notes files were found: {seen}");
     let files = source_files();
-    let surface = &files.iter().find(|(p, _)| relative_path(p) == "notes/surface.rs").expect("notes/surface.rs").1;
+    let surface = &files.iter().find(|(p, _)| relative_path(p) == "features/notes/surface.rs").expect("features/notes/surface.rs").1;
     let prod = production_code_without_comments(surface);
     let drop = function_body(&prod, "fn drop(&mut self)");
     assert!(drop.contains("stop_paste()"), "OpenNotes's Drop removes the paste source: {drop}");
@@ -5344,7 +5348,7 @@ fn the_paste_pipe_lives_only_while_the_pad_is_open() {
     );
     let stop = function_body(&prod, "fn stop_paste(");
     assert!(stop.contains("paste.take()") && stop.contains(".remove("), "stop_paste takes the token and removes the source: {stop}");
-    let paste = &files.iter().find(|(p, _)| relative_path(p) == "notes/paste.rs").expect("notes/paste.rs").1;
+    let paste = &files.iter().find(|(p, _)| relative_path(p) == "features/notes/paste.rs").expect("features/notes/paste.rs").1;
     let paste = production_code_without_comments(paste);
     assert_eq!(paste.matches("insert_source(").count(), 1, "one source, the pipe");
     let notes_paste = function_body(&paste, "fn notes_paste(");
