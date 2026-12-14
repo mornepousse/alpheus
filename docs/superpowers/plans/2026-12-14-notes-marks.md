@@ -44,7 +44,7 @@
 
 ---
 
-- [ ] Lot 1 : the notes move to `features/notes/` (Tasks M1–M3), no behaviour changed
+- [x] Lot 1 : the notes move to `features/notes/` (Tasks M1–M3), no behaviour changed
 
 The battery's move (`git log --oneline 569c189c^2 --not 569c189c^1`) is the model. Moving and changing are never in the same commit (`docs/ARCHITECTURE.md`, `CONTRIBUTING.md` "A move keeps the guardrails").
 
@@ -52,10 +52,10 @@ The battery's move (`git log --oneline 569c189c^2 --not 569c189c^1`) is the mode
 
 **Files:** `git mv crates/alpheus-daemon/src/notes crates/alpheus-daemon/src/features/notes`; `lib.rs` (drop `pub mod notes;`), `features/mod.rs` (`pub mod notes;`); `wayland.rs` (the field and its constructor: `crate::features::notes::app::NotesApp`, written in full); every `crate::notes::` inside the folder; `crates/alpheus-daemon/tests/guardrails.rs` (every `"notes/…"` name and `starts_with("notes/")` prefix becomes `features/notes/…`, `NOTES_PURE` included; no list loses a file); `crates/alpheus-daemon/tests/ratchets.rs` (`APP_FIELDS` 74 → 73: the notes field is now a feature's object) and `ratchets/long_functions.rs` (the two `src/notes/` entries take the new path).
 
-- [ ] **Step 1:** Before moving, list what the guardrails find of the notes: `nix develop -c cargo test -q -p alpheus-daemon --test guardrails 2>&1 | tail` passes on `main`.
-- [ ] **Step 2:** Move and rename the paths. `nix develop -c cargo test -q -p alpheus-daemon 2>&1 | tail` and `--test guardrails --test ratchets` pass; the guards still find every notes file (a guard that searches a file by name and finds none must fail, never skip — check the `.expect(` sites at the old lines 641, 4894, 5337, 5347).
-- [ ] **Step 3:** Prove the guards still bite on the new paths: add a `std::thread::spawn` to `features/notes/model.rs` and see the no-thread guard fail; restore.
-- [ ] **Step 4:** Commit `refactor(notes): the notepad moves to features/notes`.
+- [x] **Step 1:** Before moving, list what the guardrails find of the notes: `nix develop -c cargo test -q -p alpheus-daemon --test guardrails 2>&1 | tail` passes on `main`.
+- [x] **Step 2:** Move and rename the paths. `nix develop -c cargo test -q -p alpheus-daemon 2>&1 | tail` and `--test guardrails --test ratchets` pass; the guards still find every notes file (a guard that searches a file by name and finds none must fail, never skip — check the `.expect(` sites at the old lines 641, 4894, 5337, 5347).
+- [x] **Step 3:** Prove the guards still bite on the new paths: add a `std::thread::spawn` to `features/notes/model.rs` and see the no-thread guard fail; restore.
+- [x] **Step 4:** Commit `refactor(notes): the notepad moves to features/notes`.
 
 ### Task M2: the folder re-exports only what others use
 
@@ -63,15 +63,15 @@ The battery's move (`git log --oneline 569c189c^2 --not 569c189c^1`) is the mode
 
 The submodules become private (`mod app;` …); `mod.rs` re-exports `pub(crate)` only what the crate uses from outside the folder (at least `NotesApp`; find the rest with the compiler), and `wayland.rs` names `crate::features::notes::NotesApp`. Items used only inside the folder become `pub(super)`.
 
-- [ ] **Step 1:** Narrow; `cargo build -q`, `cargo test -q -p alpheus-daemon`, `--test guardrails --test ratchets`, `cargo clippy --workspace --all-targets -- -D warnings` and `RUSTDOCFLAGS="-D warnings" nix develop -c cargo doc --workspace --no-deps --document-private-items` pass.
-- [ ] **Step 2:** Commit `refactor(notes): the folder re-exports only what others use`.
+- [x] **Step 1:** Narrow; `cargo build -q`, `cargo test -q -p alpheus-daemon`, `--test guardrails --test ratchets`, `cargo clippy --workspace --all-targets -- -D warnings` and `RUSTDOCFLAGS="-D warnings" nix develop -c cargo doc --workspace --no-deps --document-private-items` pass.
+- [x] **Step 2:** Commit `refactor(notes): the folder re-exports only what others use`.
 
 ### Task M3: short headers and the architecture's row
 
 **Files:** the `//!` header of each moved `.rs` file (`docs/STYLE.md` rule 6: one to three lines, then `Never:` / `See:`); `docs/ARCHITECTURE.md` (the "Where each feature stands" row: `features/notes/`, moved yes; the `notes/` entry of the module map takes the new path); `crates/alpheus-daemon/src/keys.rs` header (`notes::keys` → `features::notes::keys`); `docs/features/notes.md` paths.
 
-- [ ] **Step 1:** Headers in one commit `docs(notes): the moved files take the short header` (what a long header held that still matters moves to `docs/features/notes.md` or `docs/decisions.md`, as the battery's `4393029a` did).
-- [ ] **Step 2:** Docs in a second commit `docs: the notes' folder in the architecture`. `typos` on the touched docs.
+- [x] **Step 1:** Headers in one commit `docs(notes): the moved files take the short header` (what a long header held that still matters moves to `docs/features/notes.md` or `docs/decisions.md`, as the battery's `4393029a` did).
+- [x] **Step 2:** Docs in a second commit `docs: the notes' folder in the architecture`. `typos` on the touched docs.
 
 - [ ] Lot 2 : the line reader, the pad's edit primitives, the Tick key (Tasks 1–3)
 
@@ -145,7 +145,7 @@ Use `strip_prefix` / `trim_start_matches(' ')` / `str::get`; never index.
 
 ### Task 2: three whole-or-nothing edits on `Pad`
 
-**Files:** Modify `crates/alpheus-daemon/src/notes/text.rs`; tests in `notes/text/tests.rs`.
+**Files:** Modify `notes/text.rs`; tests in `notes/text/tests.rs`.
 
 **Interfaces — Produces (all `false` and no change when refused):**
 ```rust
