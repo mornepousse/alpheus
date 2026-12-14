@@ -5,6 +5,7 @@
 mod app;
 mod keys;
 mod lines;
+mod marks;
 mod model;
 mod paste;
 mod store;
