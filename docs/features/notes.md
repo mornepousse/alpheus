@@ -116,6 +116,8 @@ then the Wayland side (`mod.rs` declares them and re-exports `NotesApp`):
   flags and the one-line message. The glue does the I/O and tells the model what happened.
 - `view.rs`: the pad drawn as rows of cells — title and status, the wrapped text with its caret and
   selection, the help row — in the painter's frame, as the launcher's box.
+- `marks.rs`: one logical line read for its mark (a box, ticked or not, or the line's style) and
+  where its box sits. Pure: computed while drawing and editing, nothing kept.
 - `store.rs`: the file. Read once when the pad opens, written after the pause in typing, and only
   through `state_file` (atomic, private, never a followed link). Pure and silent: it never logs,
   because the note is private.

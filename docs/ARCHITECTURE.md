@@ -272,7 +272,7 @@ Each move updates its row.
 | [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
 | [Launcher](features/launcher.md) | `launcher/` | no |
 | [Media](features/media.md) | `media/`, `session_bus/mpris.rs` | no |
-| [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs` the glue) | yes |
+| [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs` the glue) | yes |
 | [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
 | [On-screen display](features/osd.md) | `osd/` | no |
 | [Power menu and profiles](features/power.md) | `power/`, `sources/dbus/power.rs` | no |
