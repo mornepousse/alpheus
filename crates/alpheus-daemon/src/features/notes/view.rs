@@ -2,10 +2,10 @@
 //! a help row (or the last message). The frame is the painter's (`list::Boxed`). Every number below is
 //! in the ring's coordinates, as the launcher's (`render` drops the ring through `list::boxed`).
 
+use crate::features::notes::lines::{lines, locate};
+use crate::features::notes::model::Notes;
 use crate::grid::{Grid, Style, truncate};
 use crate::list::{self, Boxed};
-use crate::notes::lines::{lines, locate};
-use crate::notes::model::Notes;
 
 pub const COLUMNS: u16 = 60;
 pub const TEXT_ROWS: u16 = 14;

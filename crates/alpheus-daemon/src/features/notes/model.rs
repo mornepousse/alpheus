@@ -2,9 +2,9 @@
 //! save-failure flags and the one-line message. Pure: the glue does the I/O and tells the model what
 //! happened (`after_copy`). Never panics.
 
-use crate::notes::keys::{Motion, NoteKey};
-use crate::notes::lines::{lines, locate, offset_at};
-use crate::notes::text::{Fit, Pad, TAB};
+use crate::features::notes::keys::{Motion, NoteKey};
+use crate::features::notes::lines::{lines, locate, offset_at};
+use crate::features::notes::text::{Fit, Pad, TAB};
 use alpheus_common::exec::MAX_INPUT;
 
 /// Why a notes file is shown read only and never written: a file alpheus cannot take over safely is

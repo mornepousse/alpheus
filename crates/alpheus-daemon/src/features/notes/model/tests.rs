@@ -1,6 +1,6 @@
 use super::*;
-use crate::notes::keys::{Motion, NoteKey};
-use crate::notes::lines::{lines, locate};
+use crate::features::notes::keys::{Motion, NoteKey};
+use crate::features::notes::lines::{lines, locate};
 
 fn mv(to: Motion) -> NoteKey {
     NoteKey::Move { to, extend: false }
@@ -135,9 +135,9 @@ fn paste_inserts_cleaned_text_and_says_when_full() {
     assert_eq!(n.paste("a\r\nb"), NotesOutcome::Redraw);
     assert_eq!(n.pad.text(), "a\nb");
     assert!(n.dirty);
-    let mut full = Notes::new("a".repeat(crate::notes::text::CAP - 1), None);
+    let mut full = Notes::new("a".repeat(crate::features::notes::text::CAP - 1), None);
     assert_eq!(full.paste("bcd"), NotesOutcome::Redraw);
-    assert_eq!(full.pad.text().len(), crate::notes::text::CAP);
+    assert_eq!(full.pad.text().len(), crate::features::notes::text::CAP);
     assert_eq!(full.message(), Some("the pad is full (64 KiB)"));
     assert_eq!(full.key(NoteKey::Char('x')), NotesOutcome::Redraw, "a full pad still says so");
     assert_eq!(full.message(), Some("the pad is full (64 KiB)"));

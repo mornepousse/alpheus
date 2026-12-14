@@ -40,7 +40,6 @@ pub mod log;
 pub mod media;
 pub mod modules;
 pub mod nonblocking;
-pub mod notes;
 pub mod notify;
 pub mod osd;
 pub mod outputs;

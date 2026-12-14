@@ -1,7 +1,7 @@
 use super::*;
-use crate::notes::keys::NoteKey;
-use crate::notes::model::Notes;
-use crate::notes::text::CAP;
+use crate::features::notes::keys::NoteKey;
+use crate::features::notes::model::Notes;
+use crate::features::notes::text::CAP;
 use alpheus_common::temp_path::TempPath;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;

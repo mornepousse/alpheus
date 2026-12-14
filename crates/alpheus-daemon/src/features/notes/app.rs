@@ -4,14 +4,14 @@
 //! only, never the note.
 
 use crate::deadline::DeadlineTimer;
+use crate::features::notes::keys::NoteKey;
+use crate::features::notes::model::{Notes, NotesOutcome};
+use crate::features::notes::store::{self, Loaded};
 use crate::launcher::host::TOGGLE_DEBOUNCE;
 use crate::launcher::run;
 use crate::launcher::scan::has_program;
 use crate::launcher::surface::CloseReason;
 use crate::log::write as log;
-use crate::notes::keys::NoteKey;
-use crate::notes::model::{Notes, NotesOutcome};
-use crate::notes::store::{self, Loaded};
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -385,7 +385,7 @@ mod tests {
         after_save(&mut n, &Ok(()));
         assert!(!n.dirty && !n.save_failed && !wants_save(&n));
         assert_eq!(n.status(), "saved");
-        let ro = Notes::new(String::new(), Some(crate::notes::model::Refusal::NotOurs));
+        let ro = Notes::new(String::new(), Some(crate::features::notes::model::Refusal::NotOurs));
         assert!(!wants_save(&ro), "a refused file is never written");
         // The model refuses edits itself; this is the second layer, so force `dirty`.
         let mut ro = ro;
@@ -407,7 +407,7 @@ mod tests {
     /// reading the file; a close that saved keeps nothing.
     #[test]
     fn a_failed_close_save_keeps_the_text_for_the_next_open() {
-        use crate::notes::model::Refusal;
+        use crate::features::notes::model::Refusal;
         let seen = Fingerprint(Some((1, 2, 3, 4, 5)));
         let mut n = failed("a");
         let kept = kept_after_close(&n, seen).expect("kept");
@@ -433,7 +433,7 @@ mod tests {
     /// row says so in fixed words.
     #[test]
     fn a_file_that_changed_wins_over_the_kept_text() {
-        use crate::notes::model::Refusal;
+        use crate::features::notes::model::Refusal;
         let seen = Fingerprint(Some((1, 2, 3, 4, 5)));
         let kept = kept_after_close(&failed("kept qz"), seen).unwrap();
         for now in

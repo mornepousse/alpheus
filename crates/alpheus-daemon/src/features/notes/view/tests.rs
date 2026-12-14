@@ -1,7 +1,7 @@
 use super::*;
+use crate::features::notes::keys::{Motion, NoteKey};
+use crate::features::notes::model::{Notes, Refusal};
 use crate::grid::Style;
-use crate::notes::keys::{Motion, NoteKey};
-use crate::notes::model::{Notes, Refusal};
 
 fn text_of(g: &Grid) -> String {
     g.cells().iter().filter(|c| c.ch != crate::grid::CONT).map(|c| c.ch).collect()

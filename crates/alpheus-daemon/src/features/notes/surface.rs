@@ -5,6 +5,11 @@
 //! whole on close: nothing of the pad stays resident.
 
 use crate::actions::{self, Button};
+use crate::features::notes::app::{Fingerprint, opening_model, repeat_ignored};
+use crate::features::notes::keys;
+use crate::features::notes::model::{Notes, NotesOutcome};
+use crate::features::notes::store;
+use crate::features::notes::view::{self, NotesLayout};
 use crate::launcher::host::read_config;
 use crate::launcher::scan::ScanEnv;
 use crate::launcher::surface::{
@@ -12,11 +17,6 @@ use crate::launcher::surface::{
 };
 use crate::list::Boxed;
 use crate::log::write as log;
-use crate::notes::app::{Fingerprint, opening_model, repeat_ignored};
-use crate::notes::keys;
-use crate::notes::model::{Notes, NotesOutcome};
-use crate::notes::store;
-use crate::notes::view::{self, NotesLayout};
 use crate::painter::{self, Frame, FrameInk, GridPaint};
 use crate::popup::{PopupClose, box_size, cell_under_fitted};
 use crate::state::Feed;
