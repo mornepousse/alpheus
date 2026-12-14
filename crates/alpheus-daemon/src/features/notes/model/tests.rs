@@ -1,3 +1,4 @@
+//! The pad model's tests: keys, scroll, messages.
 use super::*;
 use crate::features::notes::keys::{Motion, NoteKey};
 use crate::features::notes::lines::{lines, locate};

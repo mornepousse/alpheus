@@ -1,3 +1,4 @@
+//! The notes file's tests: reads, refusals and atomic writes.
 use super::*;
 use crate::features::notes::keys::NoteKey;
 use crate::features::notes::model::Notes;

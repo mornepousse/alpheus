@@ -1,7 +1,7 @@
-//! The pad as one feature of the App: the toggle decided purely (`decide`), its guard (a pad error
-//! saves what was typed and closes the pad, never the bar), the outcomes of its keys, the autosave
-//! timer (armed only while the pad is open and edited) and the copy command. Logs carry fixed words
-//! only, never the note.
+//! The pad as one feature of the `App`: the toggle, its guard, the key outcomes, the autosave timer, the copy command.
+//!
+//! Never: log the note, or let a pad error close the bar.
+//! See: docs/features/notes.md
 
 use crate::deadline::DeadlineTimer;
 use crate::features::notes::keys::NoteKey;

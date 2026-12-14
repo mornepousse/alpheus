@@ -1,3 +1,4 @@
+//! The text buffer's tests.
 use super::*;
 
 fn pad(s: &str) -> Pad {

@@ -1,6 +1,7 @@
-//! The pad's text buffer: a `String` of at most `CAP` bytes, a caret and an optional anchor, both
-//! byte offsets on scalar boundaries and never inside a glued mark (a zero-width scalar
-//! belongs to the scalar before it). Pure, and never panics: slices only through `str::get`.
+//! The pad's text buffer: at most `CAP` bytes, a caret and an anchor on scalar boundaries.
+//!
+//! Never: panic, or slice a string by range (only `str::get`).
+//! See: docs/features/notes.md
 
 use crate::grid::char_width;
 use std::ops::Range;

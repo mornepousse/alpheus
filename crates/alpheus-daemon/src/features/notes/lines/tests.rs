@@ -1,3 +1,4 @@
+//! The soft wrap's tests.
 use super::*;
 
 fn rows(text: &str, width: u16) -> Vec<&str> {

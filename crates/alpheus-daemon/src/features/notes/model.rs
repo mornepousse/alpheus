@@ -1,6 +1,7 @@
-//! The pad's model: the buffer, the scroll, the goal column of vertical moves, the dirty and
-//! save-failure flags and the one-line message. Pure: the glue does the I/O and tells the model what
-//! happened (`after_copy`). Never panics.
+//! The pad's model: buffer, scroll, goal column, dirty and save-failure flags, the one-line message.
+//!
+//! Never: do I/O, panic or log; the glue tells it what happened.
+//! See: docs/features/notes.md
 
 use crate::features::notes::keys::{Motion, NoteKey};
 use crate::features::notes::lines::{lines, locate, offset_at};

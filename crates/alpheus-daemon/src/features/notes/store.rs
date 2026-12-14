@@ -1,9 +1,7 @@
-//! The notes file: `$XDG_STATE_HOME/alpheus/notes.txt`, read once when the pad opens and written
-//! after a pause in typing. Pure and silent: it never panics, never logs (the note is private), and
-//! reaches the disk only through `state_file`. A file over the cap, not UTF-8, not ours or that
-//! `clean` would change opens read only and is never overwritten (the app builds that pad with a
-//! `Refusal`, which never turns dirty): the first `CAP` bytes of one too large or not UTF-8 are shown
-//! (lossy, cleaned), nothing of one not ours or unreadable (nothing behind a symlink is ever read).
+//! The notes file, read once when the pad opens and written after a pause in typing.
+//!
+//! Never: log (the note is private), panic, or overwrite a file that is not ours or too big.
+//! See: docs/features/notes.md
 
 use super::model::Refusal;
 use super::text::{CAP, clean};

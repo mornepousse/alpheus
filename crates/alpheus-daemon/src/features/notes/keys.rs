@@ -1,5 +1,7 @@
-//! Keys the pad understands, from what xkbcommon already resolved (a keysym, layout applied, and its
-//! text). Pure: tests feed keysyms directly. The held-key repeat is the caller's business.
+//! The keys the pad understands, from what xkbcommon already resolved; the held-key repeat is the caller's.
+//!
+//! Never: panic, or log.
+//! See: docs/features/notes.md
 
 use crate::keys::Mods;
 use xkeysym::{Keysym, key};

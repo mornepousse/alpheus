@@ -1,6 +1,7 @@
-//! The pad drawn as rows of cells: title and status, the wrapped text with its caret and selection,
-//! a help row (or the last message). The frame is the painter's (`list::Boxed`). Every number below is
-//! in the ring's coordinates, as the launcher's (`render` drops the ring through `list::boxed`).
+//! The pad drawn as rows of cells: title, wrapped text with caret and selection, help row.
+//!
+//! Never: panic or log.
+//! See: docs/features/notes.md
 
 use crate::features::notes::lines::{lines, locate};
 use crate::features::notes::model::Notes;

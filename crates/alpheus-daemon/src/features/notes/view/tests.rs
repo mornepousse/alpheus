@@ -1,3 +1,4 @@
+//! The pad view's tests: rows, caret, selection and help row.
 use super::*;
 use crate::features::notes::keys::{Motion, NoteKey};
 use crate::features::notes::model::{Notes, Refusal};

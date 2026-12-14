@@ -1,8 +1,7 @@
-//! The pad's Wayland side, kept thin and shaped like the launcher's (launcher/surface.rs): one
-//! centred `Overlay` layer surface with exclusive keyboard focus (the box), one transparent scrim
-//! per output on the same layer to catch a click outside, the App's keyboard, buffers from a pool
-//! of its own coalesced while the compositor holds both. Everything lives in `OpenNotes`, dropped
-//! whole on close: nothing of the pad stays resident.
+//! The pad's Wayland side, shaped like the launcher's: one centred layer surface and a scrim per output.
+//!
+//! Never: keep anything after close (`OpenNotes` is dropped whole), panic, or log the text.
+//! See: docs/features/notes.md
 
 use crate::actions::{self, Button};
 use crate::features::notes::app::{Fingerprint, opening_model, repeat_ignored};

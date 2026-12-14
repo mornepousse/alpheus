@@ -1,5 +1,7 @@
-//! The pad's soft wrap: visual rows over the text, and the maps between a byte offset
-//! and a (row, column) cell. Pure, and never panics: slices only through `str::get`.
+//! The pad's soft wrap: visual rows over the text, and the maps between a byte offset and a cell.
+//!
+//! Never: panic, or slice a string by range (only `str::get`).
+//! See: docs/features/notes.md
 
 use crate::grid::char_width;
 
