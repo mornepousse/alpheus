@@ -118,3 +118,23 @@ fn another_way_to_log_would_be_seen() {
     assert!(unscanned_log("use crate::log::{exec_word, write};").is_some());
     assert_eq!(unscanned_log("use crate::log::{exec_word, write as log};\nfn f() { log(\"x\"); }"), None);
 }
+
+/// Shield's wiring tells the automatic machine what happened, and never touches an SSID: `App` has no
+/// test harness, so the calls are pinned in the source. The flag's reading, the command's report and the
+/// first look each end in `tell_auto`; a failed switch ends in `shield_refused`; the machine is given
+/// Shield's state with the uplink.
+#[test]
+fn shield_tells_the_automatic_machine_and_names_no_ssid() {
+    let files = source_files();
+    let code = |name: &str| production_code_without_comments(&files.iter().find(|(p, _)| p == name).unwrap_or_else(|| panic!("{name}")).1);
+    let shield = code("shield/app.rs");
+    assert_eq!(shield.matches("tell_auto(self").count(), 3, "start, the flag's reading, a command's report");
+    assert!(shield.contains("self.auto.shield_refused()"), "a failed switch is not retried on that connection");
+    assert!(!shield.to_lowercase().contains("ssid"), "Shield's wiring never touches an SSID");
+    for s in log_statements(&shield) {
+        for never in ["auto", "uplink", "trusted", "ssid"] {
+            assert!(!s.contains(never), "{never} in a Shield log statement: {s}");
+        }
+    }
+    assert!(code("features/auto/app.rs").contains("ctx.shield = self.shield"), "the uplink is judged with Shield's state");
+}

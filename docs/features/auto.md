@@ -2,7 +2,7 @@
 
 Opt-in behaviours of the desktop, each switched on by its own key of the `[auto]` table of
 `bar.toml`. This page says what each one does, how to configure it, the rules it keeps and what it
-costs. It describes the code as it is today; power saving is the first behaviour written.
+costs. It describes the code as it is today; power saving and Shield are written.
 
 ## What it does
 
@@ -42,17 +42,51 @@ part; without a battery the key does nothing. A charge that cannot be read (`Unk
 nor re-arms, except when a line power device is online: then it counts as mains, so the battery
 re-arms and the restore runs. With the mains absent or offline it does nothing.
 
+### Shield
+
+With `shield = { trusted_wifi = ["Home", "Office"] }` and a configured `[shield]`
+([Shield mode](shield.md)):
+
+- On a Wi-Fi whose name is not in `trusted_wifi`, alpheus switches Shield on, with Shield's own
+  command (`[shield] on`) and its own notice and hook: there is no bubble of its own. When that
+  command asks for a password (a `pkexec`), the prompt opens at once, once per connection.
+- On a trusted Wi-Fi or on Ethernet alone, it switches Shield off, only if alpheus switched it on.
+  "Alpheus switched it on" becomes true when the flag appears after alpheus's own command, never at
+  its start. A Shield you turned on yourself is never turned off.
+- A Shield you turned off while on an untrusted Wi-Fi stays off on that connection; a new connection
+  (NetworkManager makes one at each activation) is judged afresh. So is a Shield you found already
+  on: if you turn it off there, alpheus does not turn it on again.
+- A command that failed, or whose password prompt you cancelled, is not tried again on that
+  connection.
+- Offline, or a VPN alone, changes nothing: a VPN does not make a café Wi-Fi trusted.
+- With a cable and a Wi-Fi up at once, the Wi-Fi decides.
+- Names are compared exactly, upper and lower case included. `trusted_wifi = []` makes every Wi-Fi
+  untrusted. A Wi-Fi whose name cannot be read counts as untrusted.
+- While Shield's state is unknown nothing is ordered; it is judged as soon as the flag is read.
+- A switch that meets another Shield command still running is judged again when that command ends.
+
+The name never leaves the D-Bus thread: it is compared there and dropped, so no log line, hook
+variable, message or command line can carry it.
+
 ## Configuration
 
-See [`[auto]`](../configuration.md#auto). `power_saver` is an integer from 5 to 50.
+See [`[auto]`](../configuration.md#auto). `power_saver` is an integer from 5 to 50; `shield` needs
+`[shield]` and its `trusted_wifi` may be empty.
 
 ## How it is built
 
-`crates/alpheus-daemon/src/features/auto/`: `config.rs` (the table), `power.rs` (the pure machine),
-`app.rs` (the glue: `AutoApp`, and `App::auto_feed` and `App::auto_run`). The machine never reads a
+`crates/alpheus-daemon/src/features/auto/`: `config.rs` (the table), `power.rs` and `shield.rs` (the
+pure machines), `app.rs` (the glue: `AutoApp`, and `App::auto_feed` and `App::auto_run`). The machine never reads a
 clock or a file: the glue judges a battery reading together with the profile of the same publish (the battery message is
 kept until the profile message that follows it), and reads the backlight only when that can matter:
 at the edge, or while a dimmed screen waits for the mains.
+
+Shield's uplink is read on the D-Bus thread (`sources/dbus/uplink.rs`), with the network domain and
+only when `[auto] shield` is set: the first activated Wi-Fi connection (else Ethernet), the number
+that ends its active connection's path, and whether its SSID is in the list. `Msg::Uplink` carries
+that and nothing else, last in a publish, and the bar ignores it. The glue gives the machine Shield's
+state with each uplink; a Shield order runs `shield_switch`, and `shield/app.rs` tells the machine
+each flag edge, each failed switch and each command that ended (`tell_auto`).
 
 ## Rules it keeps
 
@@ -60,9 +94,14 @@ at the edge, or while a dimmed screen waits for the mains.
   when the command did not start): never a percentage, a device or a command line
   (`auto_logs_carry_no_private_value`).
 - The executor is the only way a command runs.
-- Never fight the user (above); `power::tests` pin each case.
+- Never fight the user (above); `power::tests` and `shield::tests` pin each case.
+- No SSID reaches a log line, a hook or a message (`shield_tells_the_automatic_machine_and_names_no_ssid`,
+  `no_ssid_is_ever_held_or_shown`).
 
 ## What it costs
 
 Without `power_saver`: nothing. With it: the battery and power-profile reads the quick panel and the
 bar already use, a read of the backlight's two files only at the edge and at the restore, and no timer. It does not start the notification server.
+
+With `shield`: on each network change of the D-Bus thread, one more read of the active connections
+and of the one access point (a few `GetAll`), no timer, no thread, no new connection.

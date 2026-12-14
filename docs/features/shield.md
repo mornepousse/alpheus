@@ -28,6 +28,10 @@ answers `shield is not configured in bar.toml`.
 - **Notices.** Through alpheus's own notification server, while it serves.
 - **A hook.** `[hooks] shield` runs on each change with `ALPHEUS_SHIELD=on` or `off`.
 
+Shield can also follow the network by itself: [`[auto] shield`](auto.md#shield) switches it on on a
+Wi-Fi that is not in your trusted list and back off, only if it switched it on, on a trusted one.
+It runs the same `on` and `off` commands, so the notice and the hook are the ones below.
+
 ## Using it
 
 **Switching.** Space on the Shield row, or `alpheus-launch --shield on`, `off` or `toggle`. The verbs

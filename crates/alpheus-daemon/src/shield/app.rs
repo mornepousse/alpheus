@@ -98,6 +98,18 @@ impl ShieldApp {
     pub(crate) fn flag(&self) -> &Path {
         Path::new(&self.config.flag)
     }
+
+    /// Begins the switch to `target` (the other state than the one known): the target, its
+    /// generation and the command to run; Err says why not.
+    pub(crate) fn begin_switch(&mut self, target: bool) -> Result<(bool, u64, Vec<String>), &'static str> {
+        match self.model.state() {
+            None => return Err(ERR_UNKNOWN),
+            Some(on) if on == target => return Err(ERR_SAME),
+            Some(_) => {}
+        }
+        let (target, generation) = self.model.begin_switch(Instant::now()).ok_or(ERR_BUSY)?;
+        Ok((target, generation, if target { self.config.on.clone() } else { self.config.off.clone() }))
+    }
 }
 
 /// A notice as the server takes it: app `alpheus`, normal urgency, the server's default timeout.
@@ -154,6 +166,16 @@ fn start_worker(
     }
 }
 
+/// Tells automatic Shield what the flag did (`edge`) and what Shield's state is now, then runs what it
+/// orders (`auto_run`). Not a method: `App`'s are capped.
+fn tell_auto(app: &mut App, edge: Option<Edge>) {
+    let state = app.shield.as_ref().and_then(|s| s.model.state());
+    let orders = app.auto.shield_moved(edge.map(|e| e == Edge::On), state);
+    if !orders.is_empty() {
+        app.auto_run(orders);
+    }
+}
+
 impl App {
     /// The flag's directory is watched, now: derived from the live watch, so a rearm that failed or a
     /// descriptor shared with the theme's (the target dropped) makes the degraded re-reads happen.
@@ -172,6 +194,7 @@ impl App {
             log("shield: the flag cannot be read");
         }
         self.shield_publish();
+        tell_auto(self, None);
     }
 
     /// The flag's directory reported a change (or the queue overflowed), or a re-read is due: one
@@ -201,19 +224,14 @@ impl App {
         }
         self.shield_publish();
         self.shield_timer_sync();
+        tell_auto(self, edge);
         edge
     }
 
     /// Starts the switch to `target` (the other state than the one known): Err says why not.
     pub(crate) fn shield_switch(&mut self, target: bool) -> Result<(), &'static str> {
         let sh = self.shield.as_mut().ok_or(ERR_NOT_CONFIGURED)?;
-        match sh.model.state() {
-            None => return Err(ERR_UNKNOWN),
-            Some(on) if on == target => return Err(ERR_SAME),
-            Some(_) => {}
-        }
-        let (target, generation) = sh.model.begin_switch(Instant::now()).ok_or(ERR_BUSY)?;
-        let argv = if target { sh.config.on.clone() } else { sh.config.off.clone() };
+        let (target, generation, argv) = sh.begin_switch(target)?;
         log(if target { "shield: on" } else { "shield: off" });
         self.shield_spawn(Job::Switch(target), generation, argv);
         self.shield_publish();
@@ -282,6 +300,8 @@ impl App {
         }
         self.shield_publish();
         self.shield_timer_sync();
+        // The command ended: its slot is free, so a switch that met it can be judged again.
+        tell_auto(self, None);
     }
 
     /// The timer fired: calloop dropped it (`fired` records that), then the model decides. This is
@@ -315,6 +335,7 @@ impl App {
             Finish::Switched(_) => {}
             Finish::SwitchFailed(target, why) => {
                 log(&format!("shield: switching {} failed ({})", if target { "on" } else { "off" }, why.text()));
+                self.auto.shield_refused();
                 self.shield_notice(NoticeKind::SwitchFailed);
             }
             Finish::Allowed(id, name) => {

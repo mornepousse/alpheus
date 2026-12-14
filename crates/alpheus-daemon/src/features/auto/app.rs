@@ -7,7 +7,7 @@
 
 use crate::backlight::named_reading;
 use crate::config::BarConfig;
-use crate::features::auto::{Order, PowerActs, PowerSaver};
+use crate::features::auto::{AutoShield, Order, PowerActs, PowerSaver};
 use crate::features::battery::Battery;
 use crate::log::{exec_word, write as log};
 use crate::notify::{Incoming, Urgency};
@@ -25,11 +25,14 @@ pub(crate) struct Ctx {
     pub(crate) backlight: Option<(String, u8)>,
     /// The percent one step of that backlight is worth (`backlight::named_reading`).
     pub(crate) quantum: u8,
+    /// Shield's state: Some(on) once the flag was read, None while unknown or without `[shield]`.
+    pub(crate) shield: Option<bool>,
 }
 
 /// What the automatic behaviours keep on the daemon: one machine per key that is set, none otherwise.
 pub(crate) struct AutoApp {
     power: Option<PowerSaver>,
+    shield: Option<AutoShield>,
     /// The last profile state read, for the power saver's reading of the battery.
     profile: ProfileState,
     /// The battery reading (and the mains) waiting for the profile that follows it in the same
@@ -41,17 +44,44 @@ pub(crate) struct AutoApp {
 impl AutoApp {
     pub(crate) fn new(config: &BarConfig) -> AutoApp {
         let power = config.auto.power_saver.map(|threshold| PowerSaver::new(threshold, config.quick.step));
-        AutoApp { power, profile: ProfileState::default(), reading: None }
+        let shield = config.auto.shield.as_ref().map(|_| AutoShield::new());
+        AutoApp { power, shield, profile: ProfileState::default(), reading: None }
     }
 
     /// No key is set: no message needs reading.
     pub(crate) fn idle(&self) -> bool {
-        self.power.is_none()
+        self.power.is_none() && self.shield.is_none()
     }
 
-    /// What `m` makes the machines order. A battery message is kept; the profile message that always
-    /// follows it (`Profile(None)` without power-profiles-daemon) carries the judgement.
+    /// What `m` makes the machines order: the uplink goes to Shield, the rest to the power saver.
     pub(crate) fn feed(&mut self, m: &Msg, ctx: &Ctx) -> Vec<Order> {
+        match (m, self.shield.as_mut()) {
+            (Msg::Uplink(u), Some(shield)) => shield.uplink(*u, ctx.shield).map(Order::Shield).into_iter().collect(),
+            _ => self.feed_power(m, ctx),
+        }
+    }
+
+    /// Shield's flag moved (`edge`: Some(on) on a change, None for a plain look) or a Shield command
+    /// ended: the machine is told, and judges the uplink again with Shield's state now.
+    pub(crate) fn shield_moved(&mut self, edge: Option<bool>, state: Option<bool>) -> Vec<Order> {
+        let Some(shield) = self.shield.as_mut() else { return Vec::new() };
+        edge.into_iter().for_each(|on| shield.edge(on));
+        shield.shield_state(state).map(Order::Shield).into_iter().collect()
+    }
+
+    /// A Shield switch failed or was cancelled: not tried again on that connection.
+    pub(crate) fn shield_refused(&mut self) {
+        self.shield.iter_mut().for_each(AutoShield::refused);
+    }
+
+    /// A Shield switch could not be tried (the slot was held): judged again later.
+    fn shield_busy(&mut self) {
+        self.shield.iter_mut().for_each(AutoShield::busy);
+    }
+
+    /// What `m` makes the power saver order. A battery message is kept; the profile message that always
+    /// follows it (`Profile(None)` without power-profiles-daemon) carries the judgement.
+    fn feed_power(&mut self, m: &Msg, ctx: &Ctx) -> Vec<Order> {
         let Some(power) = self.power.as_mut() else { return Vec::new() };
         match m {
             Msg::Battery(state) => {
@@ -81,7 +111,7 @@ pub(crate) fn ctx_for(auto: &AutoApp, config: &BarConfig, m: &Msg) -> Ctx {
         Some((name, level, quantum)) => (Some((name, level)), quantum),
         None => (None, 0),
     };
-    Ctx { backlight, quantum }
+    Ctx { backlight, quantum, shield: None }
 }
 
 /// The commands and the bubble of what the power saver did.
@@ -112,7 +142,8 @@ impl App {
         if self.auto.idle() {
             return;
         }
-        let ctx = ctx_for(&self.auto, &self.bar.config, m);
+        let mut ctx = ctx_for(&self.auto, &self.bar.config, m);
+        ctx.shield = self.shield.as_ref().and_then(|s| s.model.state());
         let orders = self.auto.feed(m, &ctx);
         self.auto_run(orders);
     }
@@ -120,7 +151,12 @@ impl App {
     /// Carries out what the machines ordered: the commands now, the bubbles through the server.
     pub(crate) fn auto_run(&mut self, orders: Vec<Order>) {
         let serving = self.notifications().is_some_and(|n| n.held());
-        for n in carry_out(&*self.exec, orders, serving) {
+        let exec = self.exec.clone();
+        let bubbles = carry_out(&*exec, orders, serving, &mut |on| {
+            let started = self.shield_switch(on);
+            shield_started(&mut self.auto, started);
+        });
+        for n in bubbles {
             // The closure runs on the notification server (`Notifications`), as the battery's alerts do.
             self.notify_act(move |s| {
                 s.act(|c| {
@@ -132,15 +168,28 @@ impl App {
     }
 }
 
-/// Spawns the commands of `orders` and returns the bubbles to give. With the server not holding the
-/// name (`serving` false) a bubble is dropped for good: nothing is retried.
-fn carry_out(exec: &dyn Executor, orders: Vec<Order>, serving: bool) -> Vec<Incoming> {
+/// What `shield_switch` answered to a Shield order: an `Err` is told to the machine, as a command
+/// that could not start (`ERR_BUSY`: another command holds the slot, so it is judged again later) or
+/// as a refusal that is not tried again on that connection.
+fn shield_started(auto: &mut AutoApp, started: Result<(), &'static str>) {
+    match started {
+        Ok(()) => {}
+        Err(e) if e == crate::shield::ERR_BUSY => auto.shield_busy(),
+        Err(_) => auto.shield_refused(),
+    }
+}
+
+/// Spawns the commands of `orders` and returns the bubbles to give; a Shield order goes to `shield`.
+/// With the server not holding the name (`serving` false) a bubble is dropped for good: nothing is
+/// retried.
+fn carry_out(exec: &dyn Executor, orders: Vec<Order>, serving: bool, shield: &mut dyn FnMut(bool)) -> Vec<Incoming> {
     let mut bubbles = Vec::new();
     for order in orders {
         match order {
             Order::Run { argv, what } => run_logged(exec, &argv, what),
             Order::Notify { summary, body } if serving => bubbles.push(bubble(summary, body)),
             Order::Notify { .. } => {}
+            Order::Shield(on) => shield(on),
         }
     }
     bubbles
@@ -175,5 +224,7 @@ fn bubble(summary: String, body: String) -> Incoming {
     }
 }
 
+#[cfg(test)]
+mod shield_tests;
 #[cfg(test)]
 mod tests;

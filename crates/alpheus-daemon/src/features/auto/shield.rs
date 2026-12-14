@@ -20,6 +20,8 @@ pub struct AutoShield {
     ordered: bool,
     /// The flag appeared after alpheus's own order: alpheus may turn it off.
     ours: bool,
+    /// The last order given, to take back if it could not be tried (`busy`).
+    last_order: Option<bool>,
 }
 
 impl AutoShield {
@@ -54,6 +56,19 @@ impl AutoShield {
         self.ordered = false;
     }
 
+    /// The last order could not even be tried (another Shield command held the slot): it is taken
+    /// back, so the next judgement gives it again.
+    pub fn busy(&mut self) {
+        match self.last_order.take() {
+            Some(true) => {
+                self.ordered = false;
+                self.attempted = None;
+            }
+            Some(false) => self.ours = true,
+            None => {}
+        }
+    }
+
     fn judge(&mut self, shield: Option<bool>) -> Option<bool> {
         let (on, last) = (shield?, self.last?);
         match last {
@@ -62,11 +77,13 @@ impl AutoShield {
                 // Already on: not ours, and not to be turned on again if the user turns it off here.
                 (!on).then(|| {
                     self.ordered = true;
+                    self.last_order = Some(true);
                     true
                 })
             }
             Uplink::Wifi { trusted: true, .. } | Uplink::Ethernet { .. } if self.ours && on => {
                 self.ours = false;
+                self.last_order = Some(false);
                 Some(false)
             }
             _ => None,

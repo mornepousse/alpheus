@@ -109,3 +109,20 @@ fn unknown_state_waits_then_judges() {
     let mut a = AutoShield::new();
     assert_eq!(a.shield_state(Some(false)), None, "no uplink yet");
 }
+
+#[test]
+fn a_busy_switch_is_judged_again() {
+    // The off order met another command holding the slot: ours again, and the next judgement gives it.
+    let mut a = ours();
+    assert_eq!(a.uplink(CABLE, Some(true)), Some(false));
+    a.busy();
+    assert_eq!(a.shield_state(Some(true)), Some(false));
+    // The on order, the same: the connection is not marked tried.
+    let mut a = AutoShield::new();
+    assert_eq!(a.uplink(UNTRUSTED, Some(false)), Some(true));
+    a.busy();
+    assert_eq!(a.shield_state(Some(false)), Some(true));
+    a.busy();
+    a.busy();
+    assert_eq!(a.shield_state(Some(false)), Some(true), "a second `busy` takes nothing more back");
+}

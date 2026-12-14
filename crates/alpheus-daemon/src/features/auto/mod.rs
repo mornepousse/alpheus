@@ -20,4 +20,7 @@ pub(crate) enum Order {
     Run { argv: Vec<String>, what: &'static str },
     /// A bubble, given only while the notification server holds the name.
     Notify { summary: String, body: String },
+    /// Switch Shield on (`true`) or off through its own command (`shield_switch`); its notice and
+    /// its hook are Shield's, there is no bubble of ours.
+    Shield(bool),
 }

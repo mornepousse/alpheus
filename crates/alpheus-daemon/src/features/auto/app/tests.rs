@@ -93,7 +93,7 @@ fn profile(active: Profile) -> Msg {
 /// One message through what the glue does: the context, the machines, then the commands.
 fn step(auto: &mut AutoApp, config: &BarConfig, exec: &FakeExecutor, serving: bool, m: &Msg) -> Vec<Incoming> {
     let ctx = ctx_for(auto, config, m);
-    carry_out(exec, auto.feed(m, &ctx), serving)
+    carry_out(exec, auto.feed(m, &ctx), serving, &mut |_| {})
 }
 
 /// One publish of the D-Bus thread: the battery, then the profile, as `sources::dbus::messages` sends.
