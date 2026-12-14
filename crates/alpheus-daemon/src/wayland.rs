@@ -429,7 +429,7 @@ pub struct App {
     /// First seat announced: the launcher binds its keyboard on it while open.
     pub(crate) seat: Option<wl_seat::WlSeat>,
     /// The data-device manager, bound once at start: the quick notepad's paste reads the selection
-    /// through it (`notes/paste.rs`). None when the compositor has none.
+    /// through it (`features/notes/paste.rs`). None when the compositor has none.
     pub(crate) data_devices: Option<DataDeviceManagerState>,
     /// wp_viewporter, if the compositor has it: scales the launcher's 1×1
     /// scrims to their output (no full-output buffer).

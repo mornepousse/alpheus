@@ -1796,9 +1796,7 @@ fn the_tray_spawns_no_thread() {
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
-    #[rustfmt::skip]
-    let folders = ["quick", "notify", "osd", "timer", "features/notes", "shield", "power", "privacy", "resources", "launcher/tools", "features/battery"];
-    for folder in folders {
+    for folder in "quick notify osd timer features/notes shield power privacy resources launcher/tools features/battery".split(' ') {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
     }
     let mut checked = 0;
