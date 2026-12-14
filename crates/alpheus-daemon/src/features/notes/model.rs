@@ -10,7 +10,7 @@ use alpheus_common::exec::MAX_INPUT;
 /// Why a notes file is shown read only and never written: a file alpheus cannot take over safely is
 /// never truncated by the pad's first save.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Refusal {
+pub(super) enum Refusal {
     TooLarge,
     NotUtf8,
     NotOurs,
@@ -21,7 +21,7 @@ pub enum Refusal {
 }
 
 impl Refusal {
-    pub fn word(self) -> &'static str {
+    pub(super) fn word(self) -> &'static str {
         match self {
             Refusal::TooLarge => "is too large",
             Refusal::NotUtf8 => "is not UTF-8",
@@ -39,7 +39,7 @@ impl Refusal {
 
 /// What the glue does after a key.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum NotesOutcome {
+pub(super) enum NotesOutcome {
     Nothing,
     Redraw,
     Close,
@@ -56,14 +56,14 @@ pub enum NotesOutcome {
 const DEFAULT_WIDTH: u16 = 55;
 const DEFAULT_ROWS: usize = 14;
 
-pub struct Notes {
-    pub pad: Pad,
+pub(super) struct Notes {
+    pub(super) pad: Pad,
     top: usize,
     /// The column vertical moves aim for; kept across them, reset by any other key.
     goal: Option<u16>,
-    pub dirty: bool,
-    pub read_only: Option<Refusal>,
-    pub save_failed: bool,
+    pub(super) dirty: bool,
+    pub(super) read_only: Option<Refusal>,
+    pub(super) save_failed: bool,
     message: Option<String>,
     width: u16,
     rows: usize,
@@ -72,7 +72,7 @@ pub struct Notes {
 impl Notes {
     /// A pad on `text`, the caret at its end and scrolled to it; a refused file says why on the help
     /// row from the start.
-    pub fn new(text: String, read_only: Option<Refusal>) -> Notes {
+    pub(super) fn new(text: String, read_only: Option<Refusal>) -> Notes {
         let mut n = Notes {
             pad: Pad::new(text),
             top: 0,
@@ -90,26 +90,26 @@ impl Notes {
 
     /// The wrap width and the number of text rows; keeps the caret visible. Contract: `width` must
     /// equal `view::wrap_width(layout)`, or the model wraps differently from what is drawn.
-    pub fn set_area(&mut self, width: u16, rows: usize) {
+    pub(super) fn set_area(&mut self, width: u16, rows: usize) {
         self.width = width.max(1);
         self.rows = rows.max(1);
         self.follow_caret();
     }
 
-    pub fn top(&self) -> usize {
+    pub(super) fn top(&self) -> usize {
         self.top
     }
 
-    pub fn message(&self) -> Option<&str> {
+    pub(super) fn message(&self) -> Option<&str> {
         self.message.as_deref()
     }
 
-    pub fn show_message(&mut self, m: String) {
+    pub(super) fn show_message(&mut self, m: String) {
         self.message = Some(m);
     }
 
     /// The title row's word: read only beats not saved beats edited beats saved.
-    pub fn status(&self) -> &'static str {
+    pub(super) fn status(&self) -> &'static str {
         if self.read_only.is_some() {
             "read only"
         } else if self.save_failed {
@@ -160,7 +160,7 @@ impl Notes {
         self.edited(before, had, Some(fit))
     }
 
-    pub fn key(&mut self, k: NoteKey) -> NotesOutcome {
+    pub(super) fn key(&mut self, k: NoteKey) -> NotesOutcome {
         let had_message = self.message.take().is_some();
         let out = self.apply(k);
         match (out, had_message) {
@@ -252,7 +252,7 @@ impl Notes {
     }
 
     /// The clipboard's text, as typed: cleaned, cut to the cap.
-    pub fn paste(&mut self, text: &str) -> NotesOutcome {
+    pub(super) fn paste(&mut self, text: &str) -> NotesOutcome {
         self.message = None;
         if self.read_only.is_some() {
             return self.refuse();
@@ -262,7 +262,7 @@ impl Notes {
     }
 
     /// The copy command's result: a cut removes the selection once it started.
-    pub fn after_copy(&mut self, cut: bool, result: Result<(), String>) -> NotesOutcome {
+    pub(super) fn after_copy(&mut self, cut: bool, result: Result<(), String>) -> NotesOutcome {
         match result {
             Ok(()) => {
                 if cut && self.read_only.is_none() && self.pad.take_selection().is_some() {
@@ -280,7 +280,7 @@ impl Notes {
     }
 
     /// A left press on visible text row `row`, cell `column`.
-    pub fn click(&mut self, row: usize, column: u16) -> NotesOutcome {
+    pub(super) fn click(&mut self, row: usize, column: u16) -> NotesOutcome {
         let ls = lines(self.pad.text(), self.width);
         let at = offset_at(self.pad.text(), &ls, self.top + row, column);
         self.pad.set_caret(at, false);
@@ -289,7 +289,7 @@ impl Notes {
     }
 
     /// The wheel: scrolls `rows` (positive: down) without moving the caret.
-    pub fn scroll(&mut self, rows: i32) -> NotesOutcome {
+    pub(super) fn scroll(&mut self, rows: i32) -> NotesOutcome {
         let total = lines(self.pad.text(), self.width).len();
         let max = total.saturating_sub(self.rows);
         let top = if rows >= 0 { self.top.saturating_add(rows as usize) } else { self.top.saturating_sub(rows.unsigned_abs() as usize) };

@@ -2,12 +2,14 @@
 //! parts live here: the text buffer, its soft wrap, the keys, the model and the view; then the
 //! glue (`app`) and the Wayland side (`surface`).
 
-pub mod app;
-pub mod keys;
-pub mod lines;
-pub mod model;
-pub mod paste;
-pub mod store;
-pub mod surface;
-pub mod text;
-pub mod view;
+mod app;
+mod keys;
+mod lines;
+mod model;
+mod paste;
+mod store;
+mod surface;
+mod text;
+mod view;
+
+pub(crate) use app::NotesApp;

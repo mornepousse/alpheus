@@ -6,13 +6,13 @@ use crate::grid::char_width;
 use std::ops::Range;
 
 /// Most bytes a pad holds.
-pub const CAP: usize = 65_536;
+pub(super) const CAP: usize = 65_536;
 /// What Tab inserts.
-pub const TAB: &str = "    ";
+pub(super) const TAB: &str = "    ";
 
 /// `s` as the pad keeps it: `\r\n` and `\r` become `\n`, a tab four spaces, every other
 /// control is dropped.
-pub fn clean(s: &str) -> String {
+pub(super) fn clean(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut chars = s.chars().peekable();
     while let Some(c) = chars.next() {
@@ -34,13 +34,13 @@ pub fn clean(s: &str) -> String {
 
 /// Whether an insertion went in whole or was cut to the cap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Fit {
+pub(super) enum Fit {
     Whole,
     Cut,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Pad {
+pub(super) struct Pad {
     text: String,
     caret: usize,
     anchor: Option<usize>,
@@ -53,26 +53,26 @@ fn is_word(c: char) -> bool {
 
 impl Pad {
     /// A pad holding `text`, the caret at its end.
-    pub fn new(text: String) -> Pad {
+    pub(super) fn new(text: String) -> Pad {
         let caret = text.len();
         Pad { text, caret, anchor: None }
     }
 
-    pub fn text(&self) -> &str {
+    pub(super) fn text(&self) -> &str {
         &self.text
     }
 
-    pub fn caret(&self) -> usize {
+    pub(super) fn caret(&self) -> usize {
         self.caret
     }
 
     /// The selected byte range, `None` when empty.
-    pub fn selection(&self) -> Option<Range<usize>> {
+    pub(super) fn selection(&self) -> Option<Range<usize>> {
         let a = self.anchor?;
         if a == self.caret { None } else { Some(a.min(self.caret)..a.max(self.caret)) }
     }
 
-    pub fn selected(&self) -> Option<&str> {
+    pub(super) fn selected(&self) -> Option<&str> {
         self.text.get(self.selection()?)
     }
 
@@ -108,7 +108,7 @@ impl Pad {
 
     /// Moves the caret to `at` (snapped); `extend` keeps or starts the selection, otherwise it is
     /// cleared.
-    pub fn set_caret(&mut self, at: usize, extend: bool) {
+    pub(super) fn set_caret(&mut self, at: usize, extend: bool) {
         if extend {
             if self.anchor.is_none() {
                 self.anchor = Some(self.caret);
@@ -119,7 +119,7 @@ impl Pad {
         self.caret = self.snap(at);
     }
 
-    pub fn select_all(&mut self) {
+    pub(super) fn select_all(&mut self) {
         self.anchor = Some(0);
         self.caret = self.text.len();
     }
@@ -140,7 +140,7 @@ impl Pad {
 
     /// Inserts `s` cleaned at the caret, replacing the selection; what passes the cap is dropped
     /// (the longest prefix that fits, on a scalar boundary).
-    pub fn insert(&mut self, s: &str) -> Fit {
+    pub(super) fn insert(&mut self, s: &str) -> Fit {
         let cleaned = clean(s);
         let range = self.selection().unwrap_or(self.caret..self.caret);
         let room = CAP.saturating_sub(self.text.len().saturating_sub(range.len()));
@@ -162,7 +162,7 @@ impl Pad {
     }
 
     /// Deletes the selection, else the scalar (and its marks) before the caret.
-    pub fn backspace(&mut self) -> bool {
+    pub(super) fn backspace(&mut self) -> bool {
         match self.selection() {
             Some(r) => self.delete_range(r),
             None => self.delete_range(self.left_of(self.caret)..self.caret),
@@ -170,21 +170,21 @@ impl Pad {
     }
 
     /// Deletes the selection, else the scalar (and its marks) after the caret.
-    pub fn delete(&mut self) -> bool {
+    pub(super) fn delete(&mut self) -> bool {
         match self.selection() {
             Some(r) => self.delete_range(r),
             None => self.delete_range(self.caret..self.right_of(self.caret)),
         }
     }
 
-    pub fn delete_word_back(&mut self) -> bool {
+    pub(super) fn delete_word_back(&mut self) -> bool {
         match self.selection() {
             Some(r) => self.delete_range(r),
             None => self.delete_range(self.word_left_of(self.caret)..self.caret),
         }
     }
 
-    pub fn delete_word_forward(&mut self) -> bool {
+    pub(super) fn delete_word_forward(&mut self) -> bool {
         match self.selection() {
             Some(r) => self.delete_range(r),
             None => self.delete_range(self.caret..self.word_right_of(self.caret)),
@@ -192,7 +192,7 @@ impl Pad {
     }
 
     /// Removes the selection and returns it.
-    pub fn take_selection(&mut self) -> Option<String> {
+    pub(super) fn take_selection(&mut self) -> Option<String> {
         let r = self.selection()?;
         let taken = self.text.get(r.clone())?.to_string();
         self.delete_range(r);
@@ -200,7 +200,7 @@ impl Pad {
     }
 
     /// The offset one scalar (and its marks) left of `at`.
-    pub fn left_of(&self, at: usize) -> usize {
+    pub(super) fn left_of(&self, at: usize) -> usize {
         let mut at = self.snap(at);
         if at == 0 {
             return 0;
@@ -213,7 +213,7 @@ impl Pad {
     }
 
     /// The offset one scalar (and its marks) right of `at`.
-    pub fn right_of(&self, at: usize) -> usize {
+    pub(super) fn right_of(&self, at: usize) -> usize {
         let mut at = self.snap(at);
         let Some(c) = self.char_at(at) else { return self.text.len() };
         at += c.len_utf8();
@@ -227,7 +227,7 @@ impl Pad {
     }
 
     /// Start of the word at or before `at`: skips the non-word scalars, then the word.
-    pub fn word_left_of(&self, at: usize) -> usize {
+    pub(super) fn word_left_of(&self, at: usize) -> usize {
         let mut at = self.snap(at);
         for want_word in [false, true] {
             while at > 0 {
@@ -242,7 +242,7 @@ impl Pad {
     }
 
     /// End of the word at or after `at`: skips the non-word scalars, then the word.
-    pub fn word_right_of(&self, at: usize) -> usize {
+    pub(super) fn word_right_of(&self, at: usize) -> usize {
         let mut at = self.snap(at);
         for want_word in [false, true] {
             while at < self.text.len() {
@@ -256,13 +256,13 @@ impl Pad {
     }
 
     /// Start of the logical line holding `at`.
-    pub fn line_start_of(&self, at: usize) -> usize {
+    pub(super) fn line_start_of(&self, at: usize) -> usize {
         let at = self.snap(at);
         self.text.get(..at).and_then(|s| s.rfind('\n')).map_or(0, |i| i + 1)
     }
 
     /// End of the logical line holding `at` (before its `\n`).
-    pub fn line_end_of(&self, at: usize) -> usize {
+    pub(super) fn line_end_of(&self, at: usize) -> usize {
         let at = self.snap(at);
         self.text.get(at..).and_then(|s| s.find('\n')).map_or(self.text.len(), |i| at + i)
     }

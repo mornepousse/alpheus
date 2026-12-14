@@ -641,7 +641,7 @@ fn scrims_are_created_before_the_box_so_it_stacks_above_them() {
     let (_, text) =
         source_files().into_iter().find(|(p, _)| relative_path(p) == "features/notes/surface.rs").expect("features/notes/surface.rs");
     let prod = production_code_without_comments(&text);
-    let body = function_body(&prod, "pub(crate) fn notes_open(");
+    let body = function_body(&prod, "pub(super) fn notes_open(");
     let scrims_at = body.find("self.notes_scrims(qh)").expect("the scrims are created in notes_open");
     let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in notes_open");
     assert!(scrims_at < box_at, "the pad's scrims must be created before its box, so it stacks above them");

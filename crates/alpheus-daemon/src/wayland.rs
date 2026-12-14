@@ -483,7 +483,7 @@ pub struct App {
     /// Bumped at each open: a scan result from an older open is ignored.
     pub(crate) launcher_generation: u64,
     /// The quick notepad: its pad while open (None at rest) and its save timer.
-    pub(crate) notes: crate::features::notes::app::NotesApp,
+    pub(crate) notes: crate::features::notes::NotesApp,
     /// The capture area selector while open; None at rest (nothing of it resident).
     pub(crate) select: Option<crate::captures::select_app::OpenSelect>,
     /// The colour picker while open, with its frozen frame; None at rest (nothing of it resident).
@@ -691,7 +691,7 @@ impl App {
             popup_press_time: 0,
             launcher: None,
             launcher_generation: 0,
-            notes: crate::features::notes::app::NotesApp::new(),
+            notes: crate::features::notes::NotesApp::new(),
             select: None,
             pick: None,
             capture: crate::captures::app::CaptureApp::new(),

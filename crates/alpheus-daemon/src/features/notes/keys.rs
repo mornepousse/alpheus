@@ -5,7 +5,7 @@ use crate::keys::Mods;
 use xkeysym::{Keysym, key};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Motion {
+pub(super) enum Motion {
     Left,
     Right,
     WordLeft,
@@ -21,7 +21,7 @@ pub enum Motion {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NoteKey {
+pub(super) enum NoteKey {
     Char(char),
     Enter,
     Tab,
@@ -42,7 +42,7 @@ pub enum NoteKey {
 /// Ctrl+Home/End the whole text, Ctrl+Backspace/Delete word deletes; Shift on a move extends the
 /// selection; keypad keys like their main keys; Return and KP_Enter are Enter, Shift or not;
 /// printable text without Ctrl, Alt or Logo is a character; anything else `None`.
-pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods) -> Option<NoteKey> {
+pub(super) fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods) -> Option<NoteKey> {
     if mods.alt || mods.logo {
         return None;
     }
