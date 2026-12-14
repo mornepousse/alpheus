@@ -1588,7 +1588,7 @@ The frame and border colour is not a 17th role: it is `fg_dim` at about 40 % alp
 sits on. A colour file with only the old seven keys stays valid, each missing role derived from them,
 and a missing hue is a fixed reference hue mixed 30 % toward the accent, so the theme stays in tune.
 
-Date: 2026-10-07 · Source: tests `role_names_cover_every_field_once_in_order`, `hue_names_cover_every_field_once_in_order`, `a_legacy_file_is_derived_for_dark`, `a_legacy_file_is_derived_for_light` and `missing_hues_are_the_catppuccin_reference_mixed_30_percent_toward_the_accent` (`alpheus-common/src/theme/mod.rs`); `hues_come_from_the_official_palettes` (`theme/presets/tests.rs`)
+Date: 2026-10-07 · Source: tests `role_names_cover_every_field_once_in_order`, `hue_names_cover_every_field_once_in_order`, `the_seven_key_file_is_refused_with_a_missing_role` and `missing_hues_are_the_catppuccin_reference_mixed_30_percent_toward_the_accent` (`alpheus-common/src/theme/mod.rs`); `hues_come_from_the_official_palettes` (`theme/presets/tests.rs`)
 
 ### A bad theme input falls back one line at a time, and a reload keeps the colours
 

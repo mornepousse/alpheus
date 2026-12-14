@@ -77,6 +77,32 @@ fn an_empty_theme_toml_during_a_reload_keeps_the_settings() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A wallpaper colour file of the 16 roles whose `bar_bg` is `bg`.
+fn colours(bg: &str) -> String {
+    let rest = [
+        ("pill_bg", "#203040"),
+        ("popup_bg", "#203040"),
+        ("raised", "#344454"),
+        ("selection", "#485868"),
+        ("fg", "#e0e0e0"),
+        ("fg_dim", "#808080"),
+        ("on_accent", "#102030"),
+        ("accent", "#ffaa00"),
+        ("accent_container", "#ffaa00"),
+        ("accent2", "#55ff55"),
+        ("accent2_container", "#55ff55"),
+        ("ok", "#55ff55"),
+        ("warn", "#ffb000"),
+        ("error", "#ff5555"),
+        ("urgent", "#ff5555"),
+    ];
+    let mut text = format!("bar_bg = \"{bg}\"\n");
+    for (name, colour) in rest {
+        text.push_str(&format!("{name} = \"{colour}\"\n"));
+    }
+    text
+}
+
 /// An empty theme.toml left on purpose (the defaults) keeps only the settings: the colour files
 /// are read again (matugen's next wallpaper repaints), and nothing worth a line is kept when the
 /// settings in effect are what an empty file means (startup's catch-up resolve logs nothing).
@@ -85,30 +111,24 @@ fn an_empty_theme_toml_still_reads_the_colour_files() {
     let dir = temp("blank-colours");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join(THEME_FILE), "").unwrap();
-    let legacy = |bg: &str| {
-        format!(
-            "bg = \"{bg}\"\nfg = \"#e0e0e0\"\naccent = \"#ffaa00\"\nmuted = \"#808080\"\nsurface = \"#203040\"\nerror = \"#ff5555\"\nok = \"#55ff55\"\n"
-        )
-    };
-    std::fs::write(dir.join(DARK_FILE), legacy("#102030")).unwrap();
+    std::fs::write(dir.join(DARK_FILE), colours("#102030")).unwrap();
     // What startup resolved: an empty file with a colors.toml is the wallpaper.
     let (startup, _) = resolve_dir(&dir, || None);
     let r = reload_settings(&dir, &startup, || None);
     assert_eq!(r.resolved.roles.bar_bg, alpheus_common::theme::Rgb(0x10, 0x20, 0x30));
     assert!(!r.kept, "the settings in effect are the empty file's: nothing to say");
-    std::fs::write(dir.join(DARK_FILE), legacy("#405060")).unwrap();
+    std::fs::write(dir.join(DARK_FILE), colours("#405060")).unwrap();
     let r = reload_settings(&dir, &startup, || None);
     assert_eq!(r.resolved.roles.bar_bg, alpheus_common::theme::Rgb(0x40, 0x50, 0x60), "the new wallpaper");
     assert_eq!(r.settings, startup);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// A retired theme form warns once at the start; the reload that follows sees the same line and
-/// logs nothing (`theme_changed` logs `fresh` lines only).
+/// A refused colour file (the 7-key form of 0.4.5 and before) is warned of once at the start; the
+/// reload that follows sees the same line and logs nothing (`theme_changed` logs `fresh` lines only).
 #[test]
-fn a_retired_theme_form_warns_at_start_and_not_on_a_reload() {
-    use alpheus_common::retired;
-    let dir = temp("retired-reload");
+fn a_refused_colour_file_warns_at_start_and_not_on_a_reload() {
+    let dir = temp("refused-reload");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join(THEME_FILE), "theme = \"wallpaper\"\n").unwrap();
     std::fs::write(
@@ -118,11 +138,7 @@ fn a_retired_theme_form_warns_at_start_and_not_on_a_reload() {
     .unwrap();
     let (startup, resolved) = resolve_dir(&dir, || None);
     let at_start = resolved.lines();
-    assert_eq!(
-        at_start,
-        [retired::warning(&retired::COLORS_SEVEN_KEYS)],
-        "one line at the start"
-    );
+    assert!(at_start.len() == 1 && at_start[0].contains("missing role"), "one line at the start: {at_start:?}");
     let r = reload_settings(&dir, &startup, || None);
     let now = r.resolved.lines();
     assert_eq!(fresh(&at_start, &now).count(), 0, "the reload logs nothing new: {now:?}");

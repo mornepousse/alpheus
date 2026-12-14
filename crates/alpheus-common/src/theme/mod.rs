@@ -1,6 +1,5 @@
 //! Colours: 16 named roles and 7 named hues shared by the daemon and the TUI,
-//! read from a colour file holding either the 16 roles or the legacy 7 keys
-//! (derived per mode). Independent of any display: the TUI converts to
+//! read from a colour file holding the 16 roles. Independent of any display: the TUI converts to
 //! ratatui colours (alpheus::theme), the daemon to pixels.
 //!
 //! Never:
@@ -104,15 +103,6 @@ pub const ROLE_NAMES: [&str; 16] = [
     "urgent",
 ];
 
-/// The keys of a colour file from before the 16 roles.
-const LEGACY_KEYS: [&str; 7] = ["bg", "fg", "accent", "muted", "surface", "error", "ok"];
-
-/// Per-channel distance between two surface levels derived from a legacy
-/// file (Catppuccin's own Surface0 → Surface1 spacing).
-const STEP: u8 = 20;
-/// The fixed amber of `warn` derived from a legacy file.
-const AMBER_DARK: Rgb = Rgb(0xff, 0xb0, 0x00);
-const AMBER_LIGHT: Rgb = Rgb(0x8a, 0x53, 0x00);
 /// `fg_dim`'s weight in the border colour: 40 % of 255.
 const BORDER_ALPHA: u16 = 102;
 
@@ -188,66 +178,12 @@ pub fn parse_hex(s: &str) -> Option<Rgb> {
     Some(Rgb(c(0)?, c(2)?, c(4)?))
 }
 
-/// A colour file from before the 16 roles.
-struct Legacy {
-    bg: Rgb,
-    fg: Rgb,
-    accent: Rgb,
-    muted: Rgb,
-    surface: Rgb,
-    error: Rgb,
-    ok: Rgb,
-}
-
-/// `times` surface levels away from the background: lighter in dark mode,
-/// darker in light mode, `STEP` per level and channel, saturating.
-fn step(c: Rgb, mode: Mode, times: u8) -> Rgb {
-    let d = STEP.saturating_mul(times);
-    let f = |x: u8| match mode {
-        Mode::Dark => x.saturating_add(d),
-        Mode::Light => x.saturating_sub(d),
-    };
-    Rgb(f(c.0), f(c.1), f(c.2))
-}
-
-/// The 16 roles from a legacy file (backward compatibility).
-fn derive_legacy(l: &Legacy, mode: Mode, hues: Hues) -> Roles {
-    Roles {
-        bar_bg: l.bg,
-        pill_bg: l.surface,
-        popup_bg: l.surface,
-        raised: step(l.surface, mode, 1),
-        selection: step(l.surface, mode, 2),
-        fg: l.fg,
-        fg_dim: l.muted,
-        on_accent: l.bg,
-        accent: l.accent,
-        accent_container: l.accent,
-        accent2: l.ok,
-        accent2_container: l.ok,
-        ok: l.ok,
-        warn: match mode {
-            Mode::Dark => AMBER_DARK,
-            Mode::Light => AMBER_LIGHT,
-        },
-        error: l.error,
-        urgent: l.error,
-        hues,
-    }
-}
-
-/// A colour file's text: the 16 role keys, or the legacy 7 (`bg fg accent
-/// muted surface error ok`), derived for `mode`. Either may add the
-/// seven hue keys (`red` … `purple`); a missing one is Catppuccin's
+/// A colour file's text: the 16 role keys, all required, and optionally the
+/// seven hue keys (`red` … `purple`); a missing hue is Catppuccin's
 /// (Mocha for dark, the contrast-fixed Latte of the preset for light) mixed 30 % toward `accent`. Unknown keys
-/// are ignored. Err: one human line.
+/// are ignored. The 7-key form of 0.4.5 and before (`bg fg accent muted surface error ok`) is refused as
+/// any file with a role missing. Err: one human line.
 pub fn parse_colors(text: &str, mode: Mode) -> Result<Roles, String> {
-    parse_colors_form(text, mode).map(|(roles, _)| roles)
-}
-
-/// `parse_colors`, and whether the file was the 7-key form (retired: the resolver warns of it,
-/// `retired::COLORS_SEVEN_KEYS`).
-pub(crate) fn parse_colors_form(text: &str, mode: Mode) -> Result<(Roles, bool), String> {
     let table: toml::Table = toml::from_str(text).map_err(|e| e.message().trim().to_string())?;
     let color = |key: &str| -> Result<Option<Rgb>, String> {
         match table.get(key) {
@@ -258,47 +194,29 @@ pub(crate) fn parse_colors_form(text: &str, mode: Mode) -> Result<(Roles, bool),
             Some(_) => Err(format!("{key}: expected a \"#rrggbb\" string")),
         }
     };
-    // Each missing hue is derived from the accent once it is known.
-    let hues = |accent: Rgb| -> Result<Hues, String> {
-        let reference = match mode {
-            Mode::Dark => HUES_DARK,
-            Mode::Light => HUES_LIGHT,
-        };
-        let mut hues = reference;
-        for name in HUE_NAMES {
-            if let Some(slot) = hues.slot(name) {
-                *slot = match color(name)? {
-                    Some(c) => c,
-                    None => mix_toward(*slot, accent),
-                };
-            }
+    let mut roles = Roles::default();
+    for name in ROLE_NAMES {
+        let c = color(name)?.ok_or_else(|| format!("missing role {name:?}"))?;
+        if let Some(slot) = roles.slot(name) {
+            *slot = c;
         }
-        Ok(hues)
-    };
-    let sixteen = ROLE_NAMES.iter().any(|k| !LEGACY_KEYS.contains(k) && table.contains_key(*k));
-    if sixteen {
-        let mut roles = Roles::default();
-        for name in ROLE_NAMES {
-            let c = color(name)?.ok_or_else(|| format!("missing role {name:?}"))?;
-            if let Some(slot) = roles.slot(name) {
-                *slot = c;
-            }
-        }
-        roles.hues = hues(roles.accent)?;
-        return Ok((roles, false));
     }
-    let need = |key: &str| color(key)?.ok_or_else(|| format!("missing key {key:?}"));
-    let legacy = Legacy {
-        bg: need("bg")?,
-        fg: need("fg")?,
-        accent: need("accent")?,
-        muted: need("muted")?,
-        surface: need("surface")?,
-        error: need("error")?,
-        ok: need("ok")?,
+    // Each missing hue is derived from the accent.
+    let reference = match mode {
+        Mode::Dark => HUES_DARK,
+        Mode::Light => HUES_LIGHT,
     };
-    let hues = hues(legacy.accent)?;
-    Ok((derive_legacy(&legacy, mode, hues), true))
+    let mut hues = reference;
+    for name in HUE_NAMES {
+        if let Some(slot) = hues.slot(name) {
+            *slot = match color(name)? {
+                Some(c) => c,
+                None => mix_toward(*slot, roles.accent),
+            };
+        }
+    }
+    roles.hues = hues;
+    Ok(roles)
 }
 
 #[cfg(test)]
@@ -306,6 +224,7 @@ mod tests {
     use super::*;
 
     const VALID: &str = "bg = \"#101010\"\nfg = \"#eeeeee\"\naccent = \"#ff8800\"\nmuted = \"#777777\"\nsurface = \"#202020\"\nerror = \"#ff0000\"\nok = \"#00ff00\"\n";
+    const LEGACY_NAMES: [&str; 7] = ["bg", "fg", "accent", "muted", "surface", "error", "ok"];
     const VALID_LIGHT: &str = "bg = \"#f0f0f0\"\nfg = \"#202020\"\naccent = \"#8800ff\"\nmuted = \"#666666\"\nsurface = \"#e0e0e0\"\nerror = \"#cc0000\"\nok = \"#008800\"\n";
 
     /// The i-th role's colour in `sixteen`: all distinct.
@@ -404,70 +323,33 @@ mod tests {
         assert!(e.contains("urgent") && e.contains("red"), "{e}");
     }
 
+    /// The retired 7-key file is refused as any file with roles missing, in either mode.
     #[test]
-    fn a_legacy_file_is_derived_for_dark() {
-        let h = |x: u32| Rgb((x >> 16) as u8, (x >> 8) as u8, x as u8);
-        let mut want = Roles {
-            bar_bg: h(0x101010),
-            pill_bg: h(0x202020),
-            popup_bg: h(0x202020),
-            raised: h(0x343434),    // surface + 20
-            selection: h(0x484848), // surface + 40
-            fg: h(0xeeeeee),
-            fg_dim: h(0x777777),
-            on_accent: h(0x101010),
-            accent: h(0xff8800),
-            accent_container: h(0xff8800),
-            accent2: h(0x00ff00),
-            accent2_container: h(0x00ff00),
-            ok: h(0x00ff00),
-            warn: h(0xffb000),
-            error: h(0xff0000),
-            urgent: h(0xff0000),
-            hues: HUES_DARK, // replaced below: the derived hues have their own test
-        };
-        let got = parse_colors(VALID, Mode::Dark).unwrap();
-        want.hues = got.hues;
-        assert_eq!(got, want);
-    }
-
-    #[test]
-    fn a_legacy_file_is_derived_for_light() {
-        let r = parse_colors(VALID_LIGHT, Mode::Light).unwrap();
-        assert_eq!((r.bar_bg, r.pill_bg, r.popup_bg), (Rgb(0xf0, 0xf0, 0xf0), Rgb(0xe0, 0xe0, 0xe0), Rgb(0xe0, 0xe0, 0xe0)));
-        assert_eq!(r.raised, Rgb(0xcc, 0xcc, 0xcc)); // surface − 20
-        assert_eq!(r.selection, Rgb(0xb8, 0xb8, 0xb8)); // surface − 40
-        assert_eq!((r.fg_dim, r.on_accent), (Rgb(0x66, 0x66, 0x66), Rgb(0xf0, 0xf0, 0xf0)));
-        assert_eq!(
-            (r.accent_container, r.accent2, r.accent2_container),
-            (Rgb(0x88, 0x00, 0xff), Rgb(0x00, 0x88, 0x00), Rgb(0x00, 0x88, 0x00))
-        );
-        assert_eq!(r.warn, Rgb(0x8a, 0x53, 0x00));
-        assert_eq!(r.urgent, Rgb(0xcc, 0x00, 0x00));
-    }
-
-    #[test]
-    fn a_step_moves_away_from_the_background_and_saturates() {
-        assert_eq!(step(Rgb(250, 5, 128), Mode::Dark, 1), Rgb(255, 25, 148));
-        assert_eq!(step(Rgb(250, 5, 128), Mode::Dark, 2), Rgb(255, 45, 168));
-        assert_eq!(step(Rgb(250, 5, 128), Mode::Light, 1), Rgb(230, 0, 108));
-        assert_eq!(step(Rgb(250, 5, 128), Mode::Light, 2), Rgb(210, 0, 88));
+    fn the_seven_key_file_is_refused_with_a_missing_role() {
+        for (text, mode) in [(VALID, Mode::Dark), (VALID_LIGHT, Mode::Light)] {
+            let e = parse_colors(text, mode).unwrap_err();
+            assert!(e.contains("missing role") && e.contains("bar_bg"), "{e}");
+            let e = parse_colors(&format!("{text}{}", hue_lines(None)), mode).unwrap_err();
+            assert!(e.contains("missing role"), "{e}");
+        }
+        // Four of the seven names (`fg accent error ok`) are also roles: a 16-role file is unaffected.
+        assert_eq!(LEGACY_NAMES.iter().filter(|n| ROLE_NAMES.contains(n)).count(), 4);
+        assert!(parse_colors(&sixteen(None), Mode::Dark).is_ok());
     }
 
     #[test]
     fn invalid_values_are_errors() {
-        let e = parse_colors(&VALID.replace("\"#ff8800\"", "3"), Mode::Dark).unwrap_err();
+        let e = parse_colors(&sixteen(None).replace("\"#8008c8\"", "3"), Mode::Dark).unwrap_err();
         assert!(e.contains("accent"), "{e}");
-        let e = parse_colors(&VALID.replace("#ff8800", "#ff88"), Mode::Dark).unwrap_err();
-        assert!(e.contains("accent") && e.contains("#ff88"), "{e}");
-        let e = parse_colors("bg = \"#101010\"\n", Mode::Dark).unwrap_err();
-        assert!(e.contains("fg"), "{e}");
+        let e = parse_colors(&sixteen(None).replace("#8008c8", "#8008"), Mode::Dark).unwrap_err();
+        assert!(e.contains("accent") && e.contains("#8008"), "{e}");
+        let e = parse_colors("bar_bg = \"#101010\"\n", Mode::Dark).unwrap_err();
+        assert!(e.contains("pill_bg"), "{e}");
         assert!(parse_colors("bg = ", Mode::Dark).is_err());
     }
 
     #[test]
     fn unknown_keys_are_ignored() {
-        assert_eq!(parse_colors(&format!("{VALID}shadow = \"#000000\"\n"), Mode::Dark), parse_colors(VALID, Mode::Dark));
         assert_eq!(parse_colors(&format!("{}comment = 1\n", sixteen(None)), Mode::Dark), parse_colors(&sixteen(None), Mode::Dark));
     }
 
@@ -505,49 +387,41 @@ mod tests {
     }
 
     #[test]
-    fn hues_in_a_sixteen_role_or_a_legacy_file_are_read_as_is() {
+    fn hues_in_a_sixteen_role_file_are_read_as_is() {
         let want = |r: &Roles| {
             std::array::from_fn::<Rgb, 7, _>(|i| nth(20 + i))
                 == [r.hues.red, r.hues.orange, r.hues.yellow, r.hues.green, r.hues.cyan, r.hues.blue, r.hues.purple]
         };
         for mode in [Mode::Dark, Mode::Light] {
             assert!(want(&parse_colors(&format!("{}{}", sixteen(None), hue_lines(None)), mode).unwrap()));
-            assert!(want(&parse_colors(&format!("{VALID}{}", hue_lines(None)), mode).unwrap()));
         }
     }
 
     #[test]
     fn missing_hues_are_the_catppuccin_reference_mixed_30_percent_toward_the_accent() {
-        // Mocha red #f38ba8 with accent #ff8800: (243*70 + 255*30 + 50) / 100 = 247, (139*70 + 136*30 + 50) / 100 = 138,
-        // (168*70 + 0*30 + 50) / 100 = 118.
-        let r = parse_colors(VALID, Mode::Dark).unwrap();
-        assert_eq!(r.hues.red, Rgb(247, 138, 118));
-        // Latte red #d20f39 with accent #8800ff: (210*70 + 136*30 + 50) / 100 = 188, (15*70 + 50) / 100 = 11,
-        // (57*70 + 255*30 + 50) / 100 = 116.
-        let r = parse_colors(VALID_LIGHT, Mode::Light).unwrap();
-        assert_eq!(r.hues.red, Rgb(188, 11, 116));
         // The same for a 16-role file without hues (accent = nth(8) = #8008c8), in dark: Mocha blue #89b4fa.
         let r = parse_colors(&sixteen(None), Mode::Dark).unwrap();
         assert_eq!(
             r.hues.blue,
             Rgb(((137 * 70 + 128 * 30 + 50) / 100) as u8, ((180 * 70 + 8 * 30 + 50) / 100) as u8, ((250 * 70 + 200 * 30 + 50) / 100) as u8)
         );
-        // One present hue is kept while the others are derived.
-        let r = parse_colors(&format!("{VALID}green = \"#010203\"\n"), Mode::Dark).unwrap();
-        assert_eq!((r.hues.green, r.hues.red), (Rgb(1, 2, 3), Rgb(247, 138, 118)));
+        // One present hue is kept while the others are derived: Mocha red #f38ba8 toward #8008c8:
+        // (243*70 + 128*30 + 50) / 100 = 209, (139*70 + 8*30 + 50) / 100 = 100, (168*70 + 200*30 + 50) / 100 = 178.
+        let r = parse_colors(&format!("{}green = \"#010203\"\n", sixteen(None)), Mode::Dark).unwrap();
+        assert_eq!((r.hues.green, r.hues.red), (Rgb(1, 2, 3), Rgb(209, 100, 178)));
     }
 
     #[test]
     fn a_missing_light_hue_starts_from_the_darkened_reference() {
         // Latte's raw orange #fe640b is 2.45:1 on a light bar; the reference is the darkened #e0580a. Toward the
-        // accent #8800ff: (224*70 + 136*30 + 50) / 100 = 198, (88*70 + 50) / 100 = 62, (10*70 + 255*30 + 50) / 100 = 84.
-        let r = parse_colors(VALID_LIGHT, Mode::Light).unwrap();
-        assert_eq!(r.hues.orange, Rgb(198, 62, 84));
+        // accent #8008c8: (224*70 + 128*30 + 50) / 100 = 195, (88*70 + 8*30 + 50) / 100 = 64, (10*70 + 200*30 + 50) / 100 = 67.
+        let r = parse_colors(&sixteen(None), Mode::Light).unwrap();
+        assert_eq!(r.hues.orange, Rgb(195, 64, 67));
     }
 
     #[test]
     fn an_invalid_hue_is_an_error_naming_the_key() {
-        let e = parse_colors(&format!("{VALID}blue = \"nope\"\n"), Mode::Dark).unwrap_err();
+        let e = parse_colors(&format!("{}blue = \"nope\"\n", sixteen(None)), Mode::Dark).unwrap_err();
         assert!(e.contains("blue") && e.contains("nope"), "{e}");
         let e = parse_colors(&format!("{}{}", sixteen(None), "cyan = 3\n"), Mode::Dark).unwrap_err();
         assert!(e.contains("cyan"), "{e}");

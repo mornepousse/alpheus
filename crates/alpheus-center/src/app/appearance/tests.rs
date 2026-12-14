@@ -61,13 +61,7 @@ fn it_opens_on_the_theme_in_effect() {
     assert_eq!(ap.preview, Some(preset("tokyo-night").unwrap().light.unwrap()), "light variant for a fixed light mode");
     let (a, _dir) = open("default", &[]);
     assert_eq!((a.appearance.cursor, a.appearance.applied), (1, Some(1)), "no file: catppuccin");
-    let (a, _dir) = open(
-        "wall",
-        &[(
-            "colors.toml",
-            "bg = \"#101010\"\nfg = \"#eeeeee\"\naccent = \"#ff8800\"\nmuted = \"#777777\"\nsurface = \"#202020\"\nerror = \"#ff0000\"\nok = \"#00ff00\"\n",
-        )],
-    );
+    let (a, _dir) = open("wall", &[("colors.toml", &colours("#101010"))]);
     assert_eq!((a.appearance.cursor, a.appearance.applied), (0, Some(0)), "colors.toml alone: the wallpaper, as the bar sees it");
     assert_eq!(a.appearance.preview.unwrap().bar_bg, Rgb(0x10, 0x10, 0x10));
 }
@@ -335,18 +329,21 @@ fn a_failed_write_is_one_status_line_and_changes_nothing_else() {
     assert_eq!(a.status.last, None);
 }
 
-fn legacy(bg: &str) -> String {
-    format!(
-        "bg = \"{bg}\"\nfg = \"#eeeeee\"\naccent = \"#ff8800\"\nmuted = \"#777777\"\nsurface = \"#202020\"\nerror = \"#ff0000\"\nok = \"#00ff00\"\n"
-    )
+/// A wallpaper colour file of the 16 roles whose `bar_bg` is `bg`.
+fn colours(bg: &str) -> String {
+    let mut text = format!("bar_bg = \"{bg}\"\n");
+    for name in alpheus_common::theme::ROLE_NAMES.iter().skip(1) {
+        text.push_str(&format!("{name} = \"#202020\"\n"));
+    }
+    text
 }
 
 #[test]
 fn the_wallpaper_is_read_once_per_mode_not_per_move() {
-    let (mut a, dir) = open("once", &[("colors.toml", &legacy("#101010")), ("colors-light.toml", &legacy("#f0f0f0"))]);
+    let (mut a, dir) = open("once", &[("colors.toml", &colours("#101010")), ("colors-light.toml", &colours("#f0f0f0"))]);
     let bg = |a: &App| a.appearance.preview.unwrap().bar_bg;
     assert_eq!(bg(&a), Rgb(0x10, 0x10, 0x10));
-    std::fs::write(dir.join("colors.toml"), legacy("#000001")).unwrap();
+    std::fs::write(dir.join("colors.toml"), colours("#000001")).unwrap();
     act(&mut a, Action::Down);
     act(&mut a, Action::Up);
     assert_eq!(bg(&a), Rgb(0x10, 0x10, 0x10), "cached: the file is not read again on a move");

@@ -13,8 +13,8 @@ fn writing_theme_toml_repaints_the_bar_in_the_new_bar_bg() {
     let night = bar_bg("tokyo-night");
     assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(x, y) == Some(night)), "{:?}", d.log());
     // A colour file the current theme does not read: same roles, no line, no repaint.
-    let legacy = "bg = \"#102030\"\nfg = \"#e0e0e0\"\naccent = \"#ffaa00\"\nmuted = \"#808080\"\nsurface = \"#203040\"\nerror = \"#ff5555\"\nok = \"#55ff55\"\n";
-    write_atomically(&config, "colors.toml", legacy);
+    let legacy = wallpaper("#102030");
+    write_atomically(&config, "colors.toml", &legacy);
     // A plain write (IN_CLOSE_WRITE).
     std::fs::write(config.join("theme.toml"), "theme = \"gruvbox\"\nmode = \"dark\"\n").unwrap();
     assert!(d.wait_for("theme reloaded: gruvbox, dark", DELAY), "{:?}", d.log());
@@ -127,16 +127,16 @@ fn an_open_calendar_is_repainted_too() {
 fn a_truncated_colour_file_keeps_the_colours_until_the_full_one() {
     let (sway, _hypr, d, config) = theme_bar("theme-truncated");
     let (x, y) = BAR_BACKGROUND;
-    // Legacy 7-key files: in dark mode, bar_bg is the file's bg.
-    let first = "bg = \"#102030\"\nfg = \"#e0e0e0\"\naccent = \"#ffaa00\"\nmuted = \"#808080\"\nsurface = \"#203040\"\nerror = \"#ff5555\"\nok = \"#55ff55\"\n";
+    // In dark mode, bar_bg is the file's bar_bg.
+    let first = wallpaper("#102030");
     let second = first.replace("#102030", "#304050");
-    write_atomically(&config, "colors.toml", first);
+    write_atomically(&config, "colors.toml", &first);
     write_atomically(&config, "theme.toml", "theme = \"wallpaper\"\nmode = \"dark\"\n");
     assert!(d.wait_for("theme reloaded: wallpaper, dark", DELAY), "{:?}", d.log());
     assert!(sway.wait_for_screen("HEADLESS-1", |s| s.at(x, y) == Some([0x10, 0x20, 0x30])), "{:?}", d.log());
     let reloads = d.count("theme reloaded:");
-    // A plain write cut mid-way (`fg = ` and nothing after): what a reader can catch of matugen's in-place write.
-    std::fs::write(config.join("colors.toml"), &second[..20]).unwrap();
+    // A plain write cut mid-way (`pill_bg = ` and nothing after): what a reader can catch of matugen's in-place write.
+    std::fs::write(config.join("colors.toml"), &second[..second.find("pill_bg = ").unwrap() + "pill_bg = ".len()]).unwrap();
     assert!(d.wait_for("theme: keeping the current colours until the colour file is usable", DELAY), "{:?}", d.log());
     let mocha = bar_bg("catppuccin");
     assert_ne!(mocha, [0x10, 0x20, 0x30], "the flash check bites only if the two differ");
