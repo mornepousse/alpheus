@@ -55,7 +55,8 @@ impl AutoApp {
             Msg::Battery(state) => match self.power.as_mut() {
                 Some(power) => {
                     let laptop = state.as_ref().and_then(|s| s.laptop);
-                    power_orders(power.battery(laptop, &self.profile, ctx.backlight.clone()))
+                    let mains = state.as_ref().and_then(|s| s.on_mains);
+                    power_orders(power.battery(laptop, mains, &self.profile, ctx.backlight.clone()))
                 }
                 None => Vec::new(),
             },

@@ -38,7 +38,8 @@ them in between:
 
 Without power-profiles-daemon only the brightness part runs; without a backlight only the profile
 part; without a battery the key does nothing. A charge that cannot be read (`Unknown`) neither fires
-nor re-arms.
+nor re-arms, except when a line power device is online: then it counts as mains, so the battery
+re-arms and the restore runs. With the mains absent or offline it does nothing.
 
 ## Configuration
 

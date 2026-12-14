@@ -44,13 +44,21 @@ impl PowerSaver {
         PowerSaver { threshold, step, armed: true, saved: None }
     }
 
-    /// A battery reading (None: no battery), with the profile state and the backlight level as read
-    /// just now.
-    pub fn battery(&mut self, b: Option<Battery>, profile: &ProfileState, brightness: Option<(String, u8)>) -> PowerActs {
+    /// A battery reading (None: no battery) and whether any line power is online, with the profile
+    /// state and the backlight level as read just now. A charge that is `Unknown` while the mains is
+    /// online counts as mains; with the mains absent or unknown it does nothing.
+    pub fn battery(
+        &mut self,
+        b: Option<Battery>,
+        on_mains: Option<bool>,
+        profile: &ProfileState,
+        brightness: Option<(String, u8)>,
+    ) -> PowerActs {
         let Some(Battery { percent, charge }) = b else { return PowerActs::default() };
         match charge {
             Charge::Discharging if self.armed && percent <= self.threshold => self.edge(percent, profile, brightness),
             Charge::Charging | Charge::Full | Charge::PendingCharge => self.mains(profile, brightness),
+            Charge::Unknown if on_mains == Some(true) => self.mains(profile, brightness),
             _ => PowerActs::default(),
         }
     }

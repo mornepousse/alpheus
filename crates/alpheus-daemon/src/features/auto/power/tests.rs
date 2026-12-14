@@ -20,7 +20,7 @@ fn saver() -> PowerSaver {
 /// The edge at 20 % from `Balanced` and 60 % of brightness, and alpheus's own profile echoed back.
 fn after_the_edge() -> PowerSaver {
     let mut p = saver();
-    let acts = p.battery(at(20, Charge::Discharging), &profiles(Some(Profile::Balanced)), level(60));
+    let acts = p.battery(at(20, Charge::Discharging), None, &profiles(Some(Profile::Balanced)), level(60));
     assert_eq!(acts.profile, Some(Profile::PowerSaver));
     p.profile(Some(Profile::PowerSaver));
     p
@@ -30,11 +30,11 @@ fn after_the_edge() -> PowerSaver {
 fn fires_once_on_the_edge() {
     let mut p = saver();
     let balanced = profiles(Some(Profile::Balanced));
-    assert_eq!(p.battery(at(21, Charge::Discharging), &balanced, level(60)), PowerActs::default());
-    let acts = p.battery(at(20, Charge::Discharging), &balanced, level(60));
+    assert_eq!(p.battery(at(21, Charge::Discharging), None, &balanced, level(60)), PowerActs::default());
+    let acts = p.battery(at(20, Charge::Discharging), None, &balanced, level(60));
     assert_eq!(acts, PowerActs { profile: Some(Profile::PowerSaver), brightness: Some(("intel_backlight".into(), 55)), saving: Some(20) });
     for percent in [19, 18, 21, 19] {
-        let acts = p.battery(at(percent, Charge::Discharging), &balanced, level(55));
+        let acts = p.battery(at(percent, Charge::Discharging), None, &balanced, level(55));
         assert_eq!(acts, PowerActs::default(), "{percent} %");
     }
 }
@@ -42,11 +42,11 @@ fn fires_once_on_the_edge() {
 #[test]
 fn restores_on_mains() {
     let mut p = after_the_edge();
-    let acts = p.battery(at(30, Charge::Charging), &profiles(Some(Profile::PowerSaver)), level(55));
+    let acts = p.battery(at(30, Charge::Charging), None, &profiles(Some(Profile::PowerSaver)), level(55));
     assert_eq!(acts.profile, Some(Profile::Balanced));
     assert_eq!(acts.brightness, Some(("intel_backlight".into(), 60)));
     assert_eq!(acts.saving, None, "the bubble is for the edge only");
-    let again = p.battery(at(31, Charge::Charging), &profiles(Some(Profile::Balanced)), level(60));
+    let again = p.battery(at(31, Charge::Charging), None, &profiles(Some(Profile::Balanced)), level(60));
     assert_eq!(again, PowerActs::default(), "restored once");
 }
 
@@ -54,13 +54,13 @@ fn restores_on_mains() {
 fn a_hand_change_blocks_its_restore_only() {
     let mut p = after_the_edge();
     p.profile(Some(Profile::Performance));
-    let acts = p.battery(at(40, Charge::Full), &profiles(Some(Profile::Performance)), level(55));
+    let acts = p.battery(at(40, Charge::Full), None, &profiles(Some(Profile::Performance)), level(55));
     assert_eq!(acts.profile, None, "the user chose that profile");
     assert_eq!(acts.brightness, Some(("intel_backlight".into(), 60)));
 
     // Mirror: the profile is still ours, the brightness was moved by hand.
     let mut p = after_the_edge();
-    let acts = p.battery(at(40, Charge::Charging), &profiles(Some(Profile::PowerSaver)), level(70));
+    let acts = p.battery(at(40, Charge::Charging), None, &profiles(Some(Profile::PowerSaver)), level(70));
     assert_eq!(acts.profile, Some(Profile::Balanced));
     assert_eq!(acts.brightness, None, "the user moved it");
 }
@@ -68,11 +68,11 @@ fn a_hand_change_blocks_its_restore_only() {
 #[test]
 fn a_power_saver_already_on_is_the_users() {
     let mut p = saver();
-    let acts = p.battery(at(20, Charge::Discharging), &profiles(Some(Profile::PowerSaver)), level(60));
+    let acts = p.battery(at(20, Charge::Discharging), None, &profiles(Some(Profile::PowerSaver)), level(60));
     assert_eq!(acts.profile, None);
     assert_eq!(acts.brightness, Some(("intel_backlight".into(), 55)));
     p.profile(Some(Profile::PowerSaver));
-    let acts = p.battery(at(50, Charge::Charging), &profiles(Some(Profile::PowerSaver)), level(55));
+    let acts = p.battery(at(50, Charge::Charging), None, &profiles(Some(Profile::PowerSaver)), level(55));
     assert_eq!(acts.profile, None, "nothing was saved");
     assert_eq!(acts.brightness, Some(("intel_backlight".into(), 60)));
 }
@@ -81,9 +81,9 @@ fn a_power_saver_already_on_is_the_users() {
 fn rearms_only_after_mains() {
     let mut p = after_the_edge();
     let saver_on = profiles(Some(Profile::PowerSaver));
-    assert_eq!(p.battery(at(15, Charge::Discharging), &saver_on, level(55)), PowerActs::default());
-    p.battery(at(30, Charge::Charging), &saver_on, level(55));
-    let acts = p.battery(at(20, Charge::Discharging), &profiles(Some(Profile::Balanced)), level(60));
+    assert_eq!(p.battery(at(15, Charge::Discharging), None, &saver_on, level(55)), PowerActs::default());
+    p.battery(at(30, Charge::Charging), None, &saver_on, level(55));
+    let acts = p.battery(at(20, Charge::Discharging), None, &profiles(Some(Profile::Balanced)), level(60));
     assert_eq!(acts.saving, Some(20), "fires again");
 }
 
@@ -91,36 +91,36 @@ fn rearms_only_after_mains() {
 fn an_unknown_charge_neither_fires_nor_rearms() {
     let mut p = saver();
     let balanced = profiles(Some(Profile::Balanced));
-    assert_eq!(p.battery(at(10, Charge::Unknown), &balanced, level(60)), PowerActs::default(), "does not fire");
+    assert_eq!(p.battery(at(10, Charge::Unknown), None, &balanced, level(60)), PowerActs::default(), "does not fire");
     let mut p = after_the_edge();
     let saver_on = profiles(Some(Profile::PowerSaver));
-    assert_eq!(p.battery(at(15, Charge::Unknown), &saver_on, level(55)), PowerActs::default());
-    assert_eq!(p.battery(None, &saver_on, level(55)), PowerActs::default(), "no reading at all");
-    assert_eq!(p.battery(at(15, Charge::Discharging), &saver_on, level(55)), PowerActs::default(), "still disarmed");
+    assert_eq!(p.battery(at(15, Charge::Unknown), None, &saver_on, level(55)), PowerActs::default());
+    assert_eq!(p.battery(None, None, &saver_on, level(55)), PowerActs::default(), "no reading at all");
+    assert_eq!(p.battery(at(15, Charge::Discharging), None, &saver_on, level(55)), PowerActs::default(), "still disarmed");
 }
 
 #[test]
 fn missing_services() {
     let mut p = saver();
-    let acts = p.battery(at(20, Charge::Discharging), &ProfileState::default(), level(60));
+    let acts = p.battery(at(20, Charge::Discharging), None, &ProfileState::default(), level(60));
     assert_eq!((acts.profile, acts.brightness.is_some(), acts.saving), (None, true, Some(20)), "brightness only");
     let mut p = saver();
-    let acts = p.battery(at(20, Charge::Discharging), &profiles(Some(Profile::Balanced)), None);
+    let acts = p.battery(at(20, Charge::Discharging), None, &profiles(Some(Profile::Balanced)), None);
     assert_eq!((acts.profile, acts.brightness, acts.saving), (Some(Profile::PowerSaver), None, Some(20)), "profile only");
     let mut p = saver();
     let no_saver = ProfileState { active: Some(Profile::Balanced), offered: vec![Profile::Balanced, Profile::Performance] };
-    assert_eq!(p.battery(at(20, Charge::Discharging), &no_saver, None), PowerActs::default(), "power-saver not offered");
+    assert_eq!(p.battery(at(20, Charge::Discharging), None, &no_saver, None), PowerActs::default(), "power-saver not offered");
     let mut p = saver();
-    assert_eq!(p.battery(None, &profiles(Some(Profile::Balanced)), level(60)), PowerActs::default(), "no battery");
+    assert_eq!(p.battery(None, None, &profiles(Some(Profile::Balanced)), level(60)), PowerActs::default(), "no battery");
 }
 
 #[test]
 fn never_below_the_minimum() {
     let mut p = saver();
-    let acts = p.battery(at(20, Charge::Discharging), &ProfileState::default(), level(3));
+    let acts = p.battery(at(20, Charge::Discharging), None, &ProfileState::default(), level(3));
     assert_eq!(acts.brightness, Some(("intel_backlight".into(), 1)));
     let mut p = saver();
-    let acts = p.battery(at(20, Charge::Discharging), &ProfileState::default(), level(1));
+    let acts = p.battery(at(20, Charge::Discharging), None, &ProfileState::default(), level(1));
     assert_eq!(acts, PowerActs::default());
 }
 
@@ -129,6 +129,23 @@ fn a_profile_the_user_left_and_came_back_to_stays_the_users() {
     let mut p = after_the_edge();
     p.profile(Some(Profile::Performance));
     p.profile(Some(Profile::PowerSaver));
-    let acts = p.battery(at(40, Charge::Charging), &profiles(Some(Profile::PowerSaver)), level(55));
+    let acts = p.battery(at(40, Charge::Charging), None, &profiles(Some(Profile::PowerSaver)), level(55));
     assert_eq!(acts.profile, None, "power-saver again, but chosen by the user");
+}
+
+#[test]
+fn an_unknown_charge_on_mains_is_mains() {
+    let mut p = after_the_edge();
+    let saver_on = profiles(Some(Profile::PowerSaver));
+    let acts = p.battery(at(30, Charge::Unknown), Some(true), &saver_on, level(55));
+    assert_eq!(acts.profile, Some(Profile::Balanced));
+    assert_eq!(acts.brightness, Some(("intel_backlight".into(), 60)));
+    let acts = p.battery(at(15, Charge::Discharging), Some(false), &profiles(Some(Profile::Balanced)), level(60));
+    assert_eq!(acts.saving, Some(15), "re-armed");
+    // Unknown with the mains absent or unknown still does nothing.
+    let mut p = after_the_edge();
+    for mains in [None, Some(false)] {
+        assert_eq!(p.battery(at(30, Charge::Unknown), mains, &saver_on, level(55)), PowerActs::default());
+    }
+    assert_eq!(p.battery(at(15, Charge::Discharging), None, &saver_on, level(55)), PowerActs::default(), "still disarmed");
 }
