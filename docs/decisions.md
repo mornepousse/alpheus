@@ -1585,10 +1585,10 @@ Date: 2026-11-24 · Source: maintainer's approval before the public release; `Se
 Every surface paints with 16 named roles (backgrounds, text, accents, states) and 7 named hues
 (`red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`) that give each module its icon colour.
 The frame and border colour is not a 17th role: it is `fg_dim` at about 40 % alpha over the surface it
-sits on. A colour file with only the old seven keys stays valid, each missing role derived from them,
+sits on. A colour file with only the old seven keys stayed valid until 0.4.6 (each missing role derived from them; now refused as a file with roles missing),
 and a missing hue is a fixed reference hue mixed 30 % toward the accent, so the theme stays in tune.
 
-Date: 2026-10-07 · Source: tests `role_names_cover_every_field_once_in_order`, `hue_names_cover_every_field_once_in_order`, `a_legacy_file_is_derived_for_dark`, `a_legacy_file_is_derived_for_light` and `missing_hues_are_the_catppuccin_reference_mixed_30_percent_toward_the_accent` (`alpheus-common/src/theme/mod.rs`); `hues_come_from_the_official_palettes` (`theme/presets/tests.rs`)
+Date: 2026-10-07 · Source: tests `role_names_cover_every_field_once_in_order`, `hue_names_cover_every_field_once_in_order`, `the_seven_key_file_is_refused_with_a_missing_role` and `missing_hues_are_the_catppuccin_reference_mixed_30_percent_toward_the_accent` (`alpheus-common/src/theme/mod.rs`); `hues_come_from_the_official_palettes` (`theme/presets/tests.rs`)
 
 ### A bad theme input falls back one line at a time, and a reload keeps the colours
 
@@ -1607,7 +1607,7 @@ Date: 2026-10-07 · Source: tests `an_unknown_theme_warns_and_keeps_the_default`
 *Since 2026-12-03 the bar has 23 styles; see "The bar's 23 named styles are fixed combinations of internal parts" below. The rest of this entry stands.*
 
 `style` in `theme.toml` began as one of `flat` (the default), `islands`, `powerline`, `floating`, `underline`
-and a sixth, now named `ghost` (it was `translucent`; the old name still reads); `opacity` (0.3 to 1.0)
+and a sixth, now named `ghost` (it was `translucent`; the old name was refused from 0.4.6); `opacity` (0.3 to 1.0)
 applies to `ghost` only. `flat` writes the same bytes the
 bar wrote before styles existed, so a user who sets nothing sees no change, and an unused style costs
 only a branch. The layout makes one block per group of modules (workspaces, title, status, resources,
@@ -2385,8 +2385,8 @@ Date: 2026-12-01 · Source: tests `a_window_with_a_foreign_pid_is_never_ours`, `
 filled) and decoration (what is drawn on or between the groups), mapped by `BarStyle::parts` and
 read by consumers through the part, never the name. The parts are not `theme.toml` keys: every
 combination would then be supported, the absurd ones included. `translucent`, near-identical to
-`islands` in a render, becomes `ghost` (an outline and a veil, no blocks); the old name still reads
-and the Theme tab never writes it. `powerline` and `underline` keep their names with repaired looks.
+`islands` in a render, becomes `ghost` (an outline and a veil, no blocks); the old name was refused from 0.4.6
+and the Theme tab never wrote it. `powerline` and `underline` keep their names with repaired looks.
 Under `powerline-round` the blocks with no hue (workspaces, launcher) alternate `pill_bg` and `raised`
 as `powerline` does, not the accent: with the accent the active workspace vanished and two hueless
 neighbours merged.
@@ -2402,8 +2402,8 @@ neighbours merged.
   looks like the mockup.
 
 Date: 2026-12-03 · Source: `docs/superpowers/specs/2026-12-02-bar-styles-design.md`; tests
-`every_style_is_read_and_flat_is_the_default`, `translucent_reads_as_ghost`, `parts_of_the_old_styles`
-(`theme/settings/tests.rs`); `the_tab_never_writes_translucent` (`app/appearance/tests.rs`);
+`every_style_is_read_and_flat_is_the_default`, `translucent_is_no_longer_a_name`, `parts_of_the_old_styles`
+(`theme/settings/tests.rs`); `a_retired_translucent_reads_as_flat_and_the_tab_writes_a_real_style` (`app/appearance/tests.rs`);
 `raised_shadow_is_deeper_and_unreserved` (`placement.rs`);
 `every_claimed_opaque_px_of_the_notch_is_painted_opaque`, `two_bands_leave_the_middle_transparent`
 (`painter/split_tests.rs`); `a_click_in_the_halo_glow_does_nothing` (`bar_pointer.rs`);

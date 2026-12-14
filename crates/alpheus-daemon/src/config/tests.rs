@@ -90,12 +90,12 @@ fn actions_and_resources_defaults_and_settings() {
     let d = BarConfig::default();
     assert!(d.actions.open_tab.is_empty());
     assert_eq!(d.actions.resources, ["foot", "-e", "btop"]);
-    assert_eq!((d.resources.interval, d.resources.graph, d.resources.sensor.as_str()), (2, None, ""));
-    let text = "[actions]\nopen_tab = [\"my-panel\", \"--tab\", \"{tab}\"]\nresources = [\"foot\", \"htop\"]\n[resources]\ninterval = 5\ngraph = 0\nsensor = \"k10temp\"\n";
+    assert_eq!((d.resources.interval, d.resources.sensor.as_str()), (2, ""));
+    let text = "[actions]\nopen_tab = [\"my-panel\", \"--tab\", \"{tab}\"]\nresources = [\"foot\", \"htop\"]\n[resources]\ninterval = 5\nsensor = \"k10temp\"\n";
     let c = BarConfig::from_text(text).unwrap();
     assert_eq!(c.actions.open_tab, ["my-panel", "--tab", "{tab}"]);
     assert_eq!(c.actions.resources, ["foot", "htop"]);
-    assert_eq!((c.resources.interval, c.resources.graph, c.resources.sensor.as_str()), (5, Some(0), "k10temp"));
+    assert_eq!((c.resources.interval, c.resources.sensor.as_str()), (5, "k10temp"));
 }
 
 #[test]
@@ -231,13 +231,13 @@ fn battery_refused_with_reason() {
 #[test]
 fn tray_and_clock_keys_parse_with_defaults() {
     let d = BarConfig::default();
-    assert_eq!(d.tray, TrayConfig { passive: Passive::Dim, tooltips: None, icons: BTreeMap::new() });
+    assert_eq!(d.tray, TrayConfig { passive: Passive::Dim, icons: BTreeMap::new() });
     assert_eq!((d.clock.calendar, d.clock.week_numbers), (true, false), "the calendar on, week numbers off");
     assert_eq!(BarConfig::from_text("height = 22").unwrap().tray, TrayConfig::default(), "absent: defaults");
-    let text = "[tray]\npassive = \"hide\"\ntooltips = false\n[tray.icons]\nkeepassxc = \"\u{f030b}\"\n\
+    let text = "[tray]\npassive = \"hide\"\n[tray.icons]\nkeepassxc = \"\u{f030b}\"\n\
                     [clock]\ncalendar = false\nweek_numbers = true\n";
     let c = BarConfig::from_text(text).unwrap();
-    assert_eq!((c.tray.passive, c.tray.tooltips), (Passive::Hide, Some(false)));
+    assert_eq!(c.tray.passive, Passive::Hide);
     assert_eq!(c.tray.icons.get("keepassxc").map(String::as_str), Some("\u{f030b}"));
     assert_eq!((c.clock.calendar, c.clock.week_numbers), (false, true));
     assert_eq!((c.clock.format.as_str(), c.clock.date.as_str()), ("%H:%M", "%a %e %b"), "the other clock keys keep their defaults");
@@ -707,18 +707,14 @@ fn config_displays_defaults_and_absolute_drm_dir() {
     assert_eq!(BarConfig::from_text("modules = [\"displays\"]").unwrap().modules, [ModuleId::Displays]);
 }
 
-/// `[resources] graph` is ignored, whatever its value (no range check), and warns once per load
-/// with the table's sentence; absent, nothing.
+/// `[resources] graph` (retired in 0.4.5) is refused as any unknown key, whatever its value.
 #[test]
-fn resources_graph_warns_once_and_is_ignored() {
-    let line = alpheus_common::retired::warning(&alpheus_common::retired::RESOURCES_GRAPH);
+fn resources_graph_is_refused_as_an_unknown_key() {
     for text in ["[resources]\ngraph = 20", "[resources]\ngraph = 0", "[resources]\ngraph = 61"] {
-        let c = BarConfig::from_text(text).unwrap();
-        assert_eq!(c.notes, std::slice::from_ref(&line), "{text:?}");
+        let e = BarConfig::from_text(text).unwrap_err();
+        assert!(e.contains("unknown field `graph`"), "{text:?}: {e}");
     }
     assert!(BarConfig::from_text("[resources]\ninterval = 5").unwrap().notes.is_empty());
-    let both = BarConfig::from_text("[tray]\ntooltips = true\n[resources]\ngraph = 20").unwrap();
-    assert_eq!(both.notes.len(), 2, "one line per key");
 }
 
 #[test]
@@ -1316,30 +1312,20 @@ fn the_binding_table() {
     assert!(absent.bindings.contains_key(&ModuleId::Volume));
 }
 
-/// `[tray] tooltips` (the old spelling) keeps its 0.4.3 meaning and warns once per load, with the
-/// table's sentence, whatever the top-level key says; absent, nothing.
+/// `[tray] tooltips` (the old spelling, retired in 0.4.5) is refused as any unknown key, whatever its
+/// value and whatever the top-level key says.
 #[test]
-fn the_tray_tooltips_alias_warns_once_and_keeps_its_precedence() {
-    let line = alpheus_common::retired::warning(&alpheus_common::retired::TRAY_TOOLTIPS);
-    for (text, tooltips) in [
-        ("[tray]\ntooltips = false", false),
-        ("[tray]\ntooltips = true", true),
-        ("tooltips = true\n[tray]\ntooltips = false", false),
-        ("tooltips = false\n[tray]\ntooltips = true", false),
-    ] {
-        let c = BarConfig::from_text(text).unwrap();
-        assert_eq!((c.tooltips, c.notes.as_slice()), (tooltips, [line.clone()].as_slice()), "{text:?}");
-    }
-    for text in ["", "tooltips = false", "[tray]\npassive = \"hide\""] {
-        assert!(BarConfig::from_text(text).unwrap().notes.is_empty(), "{text:?}");
+fn the_tray_tooltips_alias_is_refused_as_an_unknown_key() {
+    for text in ["[tray]\ntooltips = false", "[tray]\ntooltips = true", "tooltips = false\n[tray]\ntooltips = true"] {
+        let e = BarConfig::from_text(text).unwrap_err();
+        assert!(e.contains("unknown field `tooltips`"), "{text:?}: {e}");
     }
 }
 
 #[test]
-fn tray_tooltips_false_turns_every_tooltip_off() {
+fn tooltips_false_turns_every_tooltip_off() {
     assert!(!BarConfig::from_text("tooltips = false").unwrap().tooltips);
-    assert!(!BarConfig::from_text("[tray]\ntooltips = false").unwrap().tooltips, "the old spelling still turns them off");
-    assert!(!BarConfig::from_text("tooltips = true\n[tray]\ntooltips = false").unwrap().tooltips, "false anywhere wins");
+    assert!(BarConfig::from_text("tooltips = true").unwrap().tooltips);
     assert!(BarConfig::from_text("").unwrap().tooltips);
 }
 

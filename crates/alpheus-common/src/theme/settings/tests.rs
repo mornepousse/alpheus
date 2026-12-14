@@ -1,6 +1,5 @@
 use super::*;
 use crate::theme::HUE_NAMES;
-use crate::theme::parse_colors;
 use std::path::PathBuf;
 
 /// `$TMPDIR/alpheus-<pid>-<name>`, emptied and created; removed when
@@ -49,7 +48,8 @@ fn file_of(mut roles: Roles) -> String {
     text
 }
 
-const LEGACY_LIGHT: &str = "bg = \"#f0f0f0\"\nfg = \"#202020\"\naccent = \"#8800ff\"\nmuted = \"#666666\"\nsurface = \"#e0e0e0\"\nerror = \"#cc0000\"\nok = \"#008800\"\n";
+/// The retired 7-key colour file (refused: a role is missing).
+const SEVEN_KEYS: &str = "bg = \"#101820\"\nfg = \"#eeeeee\"\naccent = \"#ff8800\"\nmuted = \"#777777\"\nsurface = \"#202020\"\nerror = \"#ff0000\"\nok = \"#00ff00\"\n";
 
 fn named(name: &str) -> &'static Preset {
     presets::preset(name).unwrap()
@@ -181,13 +181,7 @@ fn an_unknown_style_warns_once_and_falls_back_to_flat() {
         let (s, w) = parse_settings(text);
         assert_eq!(s.style, BarStyle::Flat, "{text}");
         assert_eq!(w.len(), 1, "{text}: {w:?}");
-        assert!(
-            w[0].contains("style")
-                && w[0].contains("\"powerline-round\"")
-                && !w[0].contains("translucent")
-                && w[0].contains("using \"flat\""),
-            "{w:?}"
-        );
+        assert!(w[0].contains("style") && w[0].contains("\"powerline-round\"") && w[0].contains("using \"flat\""), "{w:?}");
     }
     // The valid keys around it are kept.
     let (s, w) = parse_settings("theme = \"nord\"\nstyle = \"round\"\nmodule_colors = \"full\"\n");
@@ -228,13 +222,12 @@ fn style_and_opacity_are_carried_through_load_settings_and_resolve_dir() {
     let dir = TempDir::new("theme-style");
     let (s, w) = load_settings(&dir);
     assert_eq!((s.style, s.opacity, w), (BarStyle::Flat, 0.8, NONE));
-    dir.write(THEME_FILE, "style = \"translucent\"\nopacity = 0.6\n");
+    dir.write(THEME_FILE, "style = \"ghost\"\nopacity = 0.6\n");
     let (s, w) = load_settings(&dir);
-    assert_eq!((s.style, s.opacity), (BarStyle::Ghost, 0.6));
-    assert_eq!(w, [crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT)], "the retired alias warns");
+    assert_eq!((s.style, s.opacity, w), (BarStyle::Ghost, 0.6, NONE));
     let (s, r) = resolve_dir(&dir, || None);
     assert_eq!((s.style, s.opacity), (BarStyle::Ghost, 0.6));
-    assert_eq!(r.warnings, [crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT)]);
+    assert!(r.warnings.is_empty(), "{r:?}");
     dir.write(THEME_FILE, "style = \"islands\"\nopacity = 0.1\n");
     let (s, r) = resolve_dir(&dir, || None);
     assert_eq!((s.style, s.opacity), (BarStyle::Islands, 0.3));
@@ -293,7 +286,7 @@ fn load_settings_reads_theme_toml_and_is_silent_when_absent() {
 #[test]
 fn no_theme_toml_with_colors_toml_present_is_the_wallpaper() {
     let dir = TempDir::new("theme-default-wallpaper");
-    dir.write(DARK_FILE, LEGACY_LIGHT);
+    dir.write(DARK_FILE, &file_of(named("kanagawa").dark));
     assert_eq!(load_settings(&dir), (wallpaper(), NONE));
 }
 
@@ -301,7 +294,7 @@ fn no_theme_toml_with_colors_toml_present_is_the_wallpaper() {
 fn no_theme_toml_and_no_colors_toml_is_catppuccin() {
     let dir = TempDir::new("theme-default-catppuccin");
     assert_eq!(load_settings(&dir), (ThemeSettings::default(), NONE));
-    dir.write(LIGHT_FILE, LEGACY_LIGHT); // only the light file: not enough
+    dir.write(LIGHT_FILE, &file_of(named("kanagawa").dark)); // only the light file: not enough
     assert_eq!(load_settings(&dir).0.source, ThemeSource::Preset("catppuccin"));
 }
 
@@ -310,7 +303,7 @@ fn a_theme_toml_without_a_theme_key_follows_the_same_rule() {
     let dir = TempDir::new("theme-default-no-key");
     dir.write(THEME_FILE, "mode = \"light\"\n");
     assert_eq!(load_settings(&dir), (ThemeSettings { mode: ModeSetting::Light, ..ThemeSettings::default() }, NONE));
-    dir.write(DARK_FILE, LEGACY_LIGHT);
+    dir.write(DARK_FILE, &file_of(named("kanagawa").dark));
     assert_eq!(load_settings(&dir), (ThemeSettings { mode: ModeSetting::Light, ..wallpaper() }, NONE));
     // A theme named in the file wins; an unknown one is still catppuccin.
     dir.write(THEME_FILE, "theme = \"nord\"\n");
@@ -379,103 +372,44 @@ fn overrides_apply_last_on_presets_and_on_the_wallpaper() {
 fn the_wallpaper_reads_the_dark_and_the_light_file() {
     let dir = TempDir::new("theme-wallpaper");
     dir.write(DARK_FILE, &file_of(named("kanagawa").dark));
-    dir.write(LIGHT_FILE, LEGACY_LIGHT);
+    let light = named("catppuccin").light.unwrap();
+    dir.write(LIGHT_FILE, &file_of(light));
     assert_eq!(resolve(&wallpaper(), Mode::Dark, &dir), (named("kanagawa").dark, NONE));
-    let (r, w) = resolve(&wallpaper(), Mode::Light, &dir);
-    assert_eq!(w, [crate::retired::warning(&crate::retired::COLORS_SEVEN_KEYS)], "the retired form warns");
-    assert_eq!(Ok(r), parse_colors(LEGACY_LIGHT, Mode::Light));
-    assert_eq!(r.raised, Rgb(0xcc, 0xcc, 0xcc)); // the light file is derived for light: darkened
+    assert_eq!(resolve(&wallpaper(), Mode::Light, &dir), (light, NONE));
 }
 
+/// The 7-key `colors.toml` of 0.4.5 and before is refused as a colour file with roles missing: the
+/// resolver names the file and the first missing role, falls back to the default theme and flags the
+/// file, in either mode and for the light file alone. A 16-role file is silent. See docs/decisions.md,
+/// "A removed key warns for one release, then is refused".
 #[test]
-fn the_wallpaper_in_light_without_its_file_uses_the_dark_one_with_one_line() {
-    let dir = TempDir::new("theme-wallpaper-dark-only");
-    dir.write(DARK_FILE, "bg = \"#101010\"\nfg = \"#eeeeee\"\naccent = \"#ff8800\"\nmuted = \"#777777\"\nsurface = \"#202020\"\nerror = \"#ff0000\"\nok = \"#00ff00\"\n");
-    let (r, w) = resolve(&wallpaper(), Mode::Light, &dir);
-    assert_eq!(w.len(), 2, "{w:?}");
-    assert!(w[1].contains(LIGHT_FILE) && w[1].contains(DARK_FILE), "{w:?}");
-    assert_eq!(r.raised, Rgb(0x34, 0x34, 0x34)); // read as the dark palette it is: lightened
-}
-
-#[test]
-fn the_wallpaper_without_a_usable_file_falls_back_to_the_default_theme() {
-    let dir = TempDir::new("theme-wallpaper-none");
-    let (r, w) = resolve(&wallpaper(), Mode::Dark, &dir);
-    assert_eq!(r, named("catppuccin").dark);
-    assert_eq!(w.len(), 1, "{w:?}");
-    assert!(w[0].contains(DARK_FILE) && w[0].contains("catppuccin"), "{w:?}");
-    // Light, neither file: the light file's line, then the dark file's.
-    let (r, w) = resolve(&wallpaper(), Mode::Light, &dir);
-    assert_eq!(r, named("catppuccin").light.unwrap());
-    assert_eq!(w.len(), 2, "{w:?}");
-
-    dir.write(DARK_FILE, "bg = \"#101010\"\n");
-    let (r, w) = resolve(&wallpaper(), Mode::Dark, &dir);
-    assert_eq!(r, named("catppuccin").dark);
-    assert_eq!(w.len(), 1, "{w:?}");
-    assert!(w[0].contains("invalid colors.toml"), "{w:?}");
-
-    dir.write(LIGHT_FILE, "fg = \"nope\"\n");
-    let (r, w) = resolve(&wallpaper(), Mode::Light, &dir);
-    assert_eq!(r, named("catppuccin").light.unwrap());
-    assert_eq!(w.len(), 1, "{w:?}");
-    assert!(w[0].contains("invalid colors-light.toml"), "{w:?}");
-}
-
-/// A file that exists but cannot be used is flagged, so a hot
-/// reload can keep the previous roles; an absent file is a normal fallback, never flagged.
-#[test]
-fn a_bad_wallpaper_file_is_flagged_an_absent_one_is_not() {
-    let dir = TempDir::new("theme-bad-flag");
-    let r = resolve_detailed(&wallpaper(), Mode::Dark, &dir);
-    assert_eq!((r.roles, r.bad_file), (named("catppuccin").dark, false), "absent: the default theme, not bad");
-    dir.write(DARK_FILE, "bg = \"#1010"); // truncated mid-write
-    let r = resolve_detailed(&wallpaper(), Mode::Dark, &dir);
-    assert!(r.bad_file, "{:?}", r.warnings);
-    assert_eq!(r.warnings.len(), 1, "{:?}", r.warnings);
-    assert_eq!(resolve(&wallpaper(), Mode::Dark, &dir), (r.roles, r.warnings), "resolve is resolve_detailed without the flag");
-    dir.write(DARK_FILE, &file_of(named("gruvbox").dark));
-    dir.write(LIGHT_FILE, "fg = \"nope\"\n");
-    assert!(resolve_detailed(&wallpaper(), Mode::Light, &dir).bad_file, "a bad light file too");
-    assert!(!resolve_detailed(&wallpaper(), Mode::Dark, &dir).bad_file, "the dark file is fine");
-    let preset = ThemeSettings::default();
-    assert!(!resolve_detailed(&preset, Mode::Light, &dir).bad_file, "a preset never reads the files");
-}
-
-/// A machine on upgrade day — a legacy 7-key colors.toml and no
-/// theme.toml. Through load_settings (the wallpaper rule) and resolve, the bar keeps its `bg`.
-#[test]
-fn a_legacy_colors_toml_alone_keeps_its_bg() {
-    let dir = TempDir::new("theme-legacy-alone");
-    dir.write(DARK_FILE, "bg = \"#101820\"\nfg = \"#eeeeee\"\naccent = \"#ff8800\"\nmuted = \"#777777\"\nsurface = \"#202020\"\nerror = \"#ff0000\"\nok = \"#00ff00\"\n");
-    assert_eq!(resolve(&load_settings(&dir).0, Mode::Dark, &dir).0.bar_bg, Rgb(0x10, 0x18, 0x20), "the file's bg, not catppuccin");
-}
-
-/// The 7-key `colors.toml` still reads as in 0.4.3 and warns, once per resolve, with the table's
-/// sentence; a 16-role file is silent. See docs/decisions.md, "A removed key warns for one release".
-#[test]
-fn a_seven_key_colors_toml_is_honoured_and_warns_with_the_tables_line() {
-    let seven = "bg = \"#101820\"\nfg = \"#eeeeee\"\naccent = \"#ff8800\"\nmuted = \"#777777\"\nsurface = \"#202020\"\nerror = \"#ff0000\"\nok = \"#00ff00\"\n";
-    let dir = TempDir::new("theme-seven-warns");
-    dir.write(DARK_FILE, seven);
-    let (r, w) = resolve(&wallpaper(), Mode::Dark, &dir);
-    assert_eq!(r.bar_bg, Rgb(0x10, 0x18, 0x20), "honoured as in 0.4.3");
-    assert_eq!(w, [crate::retired::warning(&crate::retired::COLORS_SEVEN_KEYS)]);
-    // The light file read as seven keys warns the same, once.
-    dir.write(LIGHT_FILE, LEGACY_LIGHT);
-    let (_, w) = resolve(&wallpaper(), Mode::Light, &dir);
-    assert_eq!(w, [crate::retired::warning(&crate::retired::COLORS_SEVEN_KEYS)]);
+fn a_seven_key_colors_toml_is_refused_like_a_file_with_roles_missing() {
+    let dir = TempDir::new("theme-seven-refused");
+    dir.write(DARK_FILE, SEVEN_KEYS);
+    let (s, w) = load_settings(&dir);
+    assert_eq!((s.source, w.len()), (ThemeSource::Wallpaper, 0), "the file still makes the wallpaper theme");
+    let r = resolve_dir(&dir, || None).1;
+    assert!(r.bad_file, "{r:?}");
+    assert_eq!(r.roles, DEFAULT_PRESET.dark, "the default theme, not the file's bg");
+    assert_eq!(r.warnings.len(), 1, "{r:?}");
+    assert!(r.warnings[0].starts_with("invalid colors.toml: missing role \"bar_bg\""), "{r:?}");
+    // The light file read as seven keys is refused the same.
+    dir.write(LIGHT_FILE, SEVEN_KEYS);
+    let (roles, w) = resolve(&wallpaper(), Mode::Light, &dir);
+    assert_eq!(roles, DEFAULT_PRESET.light.unwrap());
+    assert!(w.len() == 1 && w[0].contains("missing role"), "{w:?}");
     // Sixteen roles: nothing.
     dir.write(DARK_FILE, &file_of(named("catppuccin").dark));
     assert!(resolve(&wallpaper(), Mode::Dark, &dir).1.is_empty());
 }
 
-/// `style = "translucent"` (the old name of `ghost`) still gives ghost and warns once; `ghost` is silent.
+/// `style = "translucent"` (the old name of `ghost`) is refused as any unknown style: one line, `flat`.
 #[test]
-fn the_translucent_alias_is_honoured_and_warns_with_the_tables_line() {
-    let (s, w) = parse_settings("style = \"translucent\"\n");
-    assert_eq!(s.style, BarStyle::Ghost, "honoured as in 0.4.3");
-    assert_eq!(w, [crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT)]);
+fn the_translucent_alias_is_refused_like_any_unknown_style() {
+    let (s, w) = parse_settings("style = \"translucent\"\nopacity = 0.6\n");
+    assert_eq!((s.style, s.opacity), (BarStyle::Flat, 0.6), "the rest of the file is kept");
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(w[0].contains("style must be one of") && w[0].contains("got \"translucent\"") && w[0].contains("using \"flat\""), "{w:?}");
     let (s, w) = parse_settings("style = \"ghost\"\n");
     assert_eq!((s.style, w), (BarStyle::Ghost, vec![]));
 }
@@ -607,8 +541,8 @@ fn every_name_round_trips() {
 }
 
 #[test]
-fn translucent_reads_as_ghost() {
-    assert_eq!(BarStyle::from_name("translucent"), Some(BarStyle::Ghost));
+fn translucent_is_no_longer_a_name() {
+    assert_eq!(BarStyle::from_name("translucent"), None);
     assert_eq!(BarStyle::Ghost.name(), "ghost");
     assert!(BarStyle::ALL.iter().all(|s| s.name() != "translucent"));
 }
@@ -646,5 +580,5 @@ fn an_unknown_style_lists_the_23_names() {
     let (_, w) = parse_settings("style = \"pills\"\n");
     // 23 quoted names, the offending value and "flat".
     assert_eq!(w[0].matches('"').count(), 2 * 23 + 4, "{w:?}");
-    assert!(w[0].contains("\"float-islands\"") && !w[0].contains("translucent"));
+    assert!(w[0].contains("\"float-islands\""));
 }

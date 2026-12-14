@@ -57,7 +57,7 @@ so it never warns); under `none` it keeps the accent.
 The bar has twenty-three styles, in three families (the Theme tab lists them the same way).
 `flat`, the default, is the bar as it always was. `style` in `theme.toml` takes any of the names
 below (they are also in [`docs/configuration.md`](../configuration.md#style)); the old name
-`translucent` still reads, as `ghost`. A style is always the same bar underneath (the same groups
+`translucent` has been an unknown style since 0.4.6 (the bar falls back to `flat`). A style is always the same bar underneath (the same groups
 and text); what changes is where its pixels sit, how the band is filled and what is drawn between
 or around the groups. Nothing in a style is a literal colour: everything comes from the theme's
 roles and hues.
@@ -102,8 +102,8 @@ wide so that the text stays readable).*
 ![ghost](../images/style-ghost.png)
 
 - `ghost`: no solid fill; a 1 px accent outline and a veil of `bar_bg` at half of `opacity` (0.4 by
-  default, 0.5 at `opacity = 1.0`), no shadow, no blocks. It replaces `translucent`:
-  a `translucent` bar therefore moves 6 px down and in, and loses its per-group blocks.
+  default, 0.5 at `opacity = 1.0`), no shadow, no blocks. It replaced `translucent`:
+  a `translucent` bar therefore moved 6 px down and in, and lost its per-group blocks.
 
 ![gradient](../images/style-gradient.png)
 
@@ -210,7 +210,7 @@ wide so that the text stays readable).*
   input at all, neither a click nor a hover.
 - **`tab`'s inset** is 48 px a side; on an output narrower than 296 px (two insets plus 200 px) it
   is 0. A change of the output's size re-places the bar.
-- **`opacity`** is read by `ghost` alone (and by `translucent`, which reads as `ghost`); under any
+- **`opacity`** is read by `ghost` alone; under any
   other style it is ignored, but an out-of-range value still logs its warning.
 
 The groups are the workspaces, the window title, the status modules (sound, network, Bluetooth,
@@ -233,8 +233,7 @@ the hue. Under the others (`powerline-round`, already filled with hues, included
 
 **Changing the colours or the shape.** Edit `theme.toml`, or use the Theme tab of the control center,
 which edits the same keys and has a `Module colours` row (None, Icons, Full, Pills) and a `Style`
-row of three lines, Plain, Band and Split, each with a preview (the 23 names; `translucent` is never
-written, it is saved as `ghost`). The preview is drawn in terminal cells, so it is an approximation, not the
+row of three lines, Plain, Band and Split, each with a preview (the 23 names; `translucent` is no longer a name). The preview is drawn in terminal cells, so it is an approximation, not the
 real pixels.
 
 **A change applies at once.** The bar picks up a new `theme.toml`, `colors.toml` or
@@ -296,8 +295,8 @@ module_colors = "pills"
 The colours are shared by the daemon and the control center, so they live in
 `crates/alpheus-common/src/theme/`:
 
-- `mod.rs`: the 16 roles and the 7 hues, read from a colour file holding either the 16 roles or the
-  7 keys of earlier versions, which warn and are refused from 0.4.6 (the rest derived per mode). It is independent of any display: the
+- `mod.rs`: the 16 roles and the 7 hues, read from a colour file holding the 16 roles (the 7 keys of earlier
+  versions are refused since 0.4.6, as a file with roles missing). It is independent of any display: the
   control center converts them to ratatui colours, the daemon to pixels.
 - `presets.rs`: the compiled-in themes, each a dark half and (but for Nord, Dracula and Phosphor) a
   light half, taken from the official palettes, with the last six designed for alpheus rather than
@@ -370,8 +369,9 @@ These are enforced by tests, so a change that breaks one fails the build.
 - **The styles** (`painter/*_tests.rs`, `theme/settings/tests.rs`, `placement.rs`, `layout/tests.rs`,
   `background.rs`): the tests walk `BarStyle::ALL`, so a new style is covered by them without a line
   of its own.
-  - `every_style_is_read_and_flat_is_the_default`, `translucent_reads_as_ghost` and
-    `an_unknown_style_lists_the_23_names`: the 23 names, the old one, the warning.
+  - `every_style_is_read_and_flat_is_the_default`, `translucent_is_no_longer_a_name`,
+    `the_translucent_alias_is_refused_like_any_unknown_style` and `an_unknown_style_lists_the_23_names`: the 23
+    names, the old one refused, the warning.
   - `pills_applies_where_the_spec_says`: the eight styles that take pills, and no other.
   - `every_style_paints_a_tiny_bar_without_panic`, `every_style_paints_at_scale_two_inside_its_band`
     and `the_band_is_the_bar_under_every_placement`: every style, at every scale, stays inside its
@@ -392,7 +392,7 @@ These are enforced by tests, so a change that breaks one fails the build.
   - `no_hover_repaint_under_other_styles` (`bar_pointer.rs`): only `dividers` repaints on a
     pointer enter or leave.
   - `notch_without_a_centred_clock_is_two_bands` and `notch_reaches_the_top_edge`.
-  - `the_tab_never_writes_translucent` (the control center): the Theme tab saves `ghost`.
+  - `a_retired_translucent_reads_as_flat_and_the_tab_writes_a_real_style` (the control center).
 - The headless tests run the real daemon on an isolated compositor:
   `writing_theme_toml_repaints_the_bar_in_the_new_bar_bg`,
   `a_module_colours_change_alone_repaints_the_bar`,

@@ -697,7 +697,7 @@ fn popups_free_everything_on_close() {
     let session = PrivateBus::start("tray-popups-session");
     // Tooltips off: the pointer rests on the icon after each right click, and
     // a tooltip would add its own "popup closed" lines to the count.
-    let toml = "modules = [\"tray\", \"clock\"]\n[tray]\ntooltips = false\n[clock]\ncalendar = true\n";
+    let toml = "modules = [\"tray\", \"clock\"]\ntooltips = false\n[clock]\ncalendar = true\n";
     let (sway, _hypr, d) = start("tray-popups", 1, &bus, Some(&session), Some(toml), PwDump::Silent);
     tray_up(&d, &session);
     let _item = FakeItem::start(&session, Spec::kde(1));

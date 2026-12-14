@@ -13,7 +13,7 @@
 //! See: docs/features/themes.md, docs/configuration.md (`theme.toml`).
 
 use super::presets::{self, DEFAULT_PRESET, PRESETS, Preset};
-use super::{HUE_NAMES, Mode, ROLE_NAMES, Rgb, Roles, parse_colors_form, parse_hex};
+use super::{HUE_NAMES, Mode, ROLE_NAMES, Rgb, Roles, parse_colors, parse_hex};
 use std::path::Path;
 
 pub const THEME_FILE: &str = "theme.toml";
@@ -241,12 +241,8 @@ impl BarStyle {
         }
     }
 
-    /// The style theme.toml names `name` (exact, lower case), None otherwise. `translucent`,
-    /// the old name of `ghost`, still reads (retired: `parse_settings` warns of it).
+    /// The style theme.toml names `name` (exact, lower case), None otherwise.
     pub fn from_name(name: &str) -> Option<BarStyle> {
-        if name == "translucent" {
-            return Some(BarStyle::Ghost);
-        }
         BarStyle::ALL.into_iter().find(|s| s.name() == name)
     }
 
@@ -402,12 +398,7 @@ fn parse_settings_or(text: &str, source: ThemeSource) -> (ThemeSettings, Vec<Str
                 )),
             },
             "style" => match value.as_str().and_then(BarStyle::from_name) {
-                Some(style) => {
-                    s.style = style;
-                    if value.as_str() == Some("translucent") {
-                        w.push(crate::retired::warning(&crate::retired::STYLE_TRANSLUCENT));
-                    }
-                }
+                Some(style) => s.style = style,
                 None => w.push(format!("{THEME_FILE}: style must be one of {}, got {value}; using \"flat\"", style_names())),
             },
             "opacity" => match value.as_float().or_else(|| value.as_integer().map(|i| i as f64)) {
@@ -484,15 +475,6 @@ struct Lines {
     notes: Vec<String>,
 }
 
-impl Lines {
-    /// The 7-key colour file's warning (retired, accepted for one release).
-    fn retired_colors(&mut self, seven: bool) {
-        if seven {
-            self.warnings.push(crate::retired::warning(&crate::retired::COLORS_SEVEN_KEYS));
-        }
-    }
-}
-
 /// `p`'s half for `mode`; a missing light half → its dark one, one note.
 fn half(p: &Preset, mode: Mode, w: &mut Lines) -> Roles {
     match (mode, p.light) {
@@ -507,8 +489,7 @@ fn half(p: &Preset, mode: Mode, w: &mut Lines) -> Roles {
 
 /// A colour file: read, absent, or unusable (with its line).
 enum ColorFile {
-    /// The roles, and whether the file was the retired 7-key form.
-    Found(Roles, bool),
+    Found(Roles),
     Absent,
     Bad(String),
 }
@@ -517,8 +498,8 @@ fn read_colors(dir: &Path, file: &str, mode: Mode) -> ColorFile {
     match read_capped(&dir.join(file)) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => ColorFile::Absent,
         Err(e) => ColorFile::Bad(format!("{file} unreadable: {e}")),
-        Ok(text) => match parse_colors_form(&text, mode) {
-            Ok((roles, seven)) => ColorFile::Found(roles, seven),
+        Ok(text) => match parse_colors(&text, mode) {
+            Ok(roles) => ColorFile::Found(roles),
             Err(e) => ColorFile::Bad(format!("invalid {file}: {e}")),
         },
     }
@@ -531,10 +512,7 @@ fn wallpaper(mode: Mode, dir: &Path, w: &mut Lines, bad: &mut bool) -> Roles {
     let fallback = DEFAULT_PRESET.name;
     if mode == Mode::Light {
         match read_colors(dir, LIGHT_FILE, Mode::Light) {
-            ColorFile::Found(roles, seven) => {
-                w.retired_colors(seven);
-                return roles;
-            }
+            ColorFile::Found(roles) => return roles,
             ColorFile::Absent => w.notes.push(format!("{LIGHT_FILE} not found: light mode uses {DARK_FILE}")),
             ColorFile::Bad(line) => {
                 *bad = true;
@@ -544,10 +522,7 @@ fn wallpaper(mode: Mode, dir: &Path, w: &mut Lines, bad: &mut bool) -> Roles {
         }
     }
     match read_colors(dir, DARK_FILE, Mode::Dark) {
-        ColorFile::Found(roles, seven) => {
-            w.retired_colors(seven);
-            roles
-        }
+        ColorFile::Found(roles) => roles,
         ColorFile::Absent => {
             w.warnings.push(format!("theme \"wallpaper\": {DARK_FILE} not found, using {fallback:?}"));
             half(DEFAULT_PRESET, mode, w)

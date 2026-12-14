@@ -811,13 +811,11 @@ fn floating_text_never_reaches_the_shadow_even_when_it_overflows_the_bar() {
 }
 
 /// A visible workspace is told apart from its block (and powerline's blocks from their neighbours)
-/// only if `raised` is not `pill_bg`: true of a wallpaper theme from a legacy file (derived one step
-/// up) and of every preset half (a derived step was chosen for the three whose palettes gave both
-/// roles the same tone, 2026-10-08).
+/// only if `raised` is not `pill_bg`: true of every preset half (a derived step was chosen for the
+/// three whose palettes gave both roles the same tone, 2026-10-08).
 #[test]
 fn raised_differs_from_pill_bg_in_every_theme() {
     use alpheus_common::theme::presets::PRESETS;
-    use alpheus_common::theme::{Mode, parse_colors};
     let mut same = Vec::new();
     for preset in PRESETS {
         for (half, roles) in [("dark", Some(preset.dark)), ("light", preset.light)] {
@@ -827,11 +825,6 @@ fn raised_differs_from_pill_bg_in_every_theme() {
         }
     }
     assert!(same.is_empty(), "preset halves whose raised is their pill_bg: {same:?}");
-    let legacy = "bg = \"#1e1e2e\"\nfg = \"#cdd6f4\"\naccent = \"#cba6f7\"\nmuted = \"#6c7086\"\nsurface = \"#313244\"\nerror = \"#f38ba8\"\nok = \"#a6e3a1\"\n";
-    for mode in [Mode::Dark, Mode::Light] {
-        let r = parse_colors(legacy, mode).expect("a legacy wallpaper file");
-        assert_ne!(r.raised, r.pill_bg, "a wallpaper theme, {mode:?}");
-    }
 }
 
 /// The opaque region a style claims (`opaque_rects`) is painted opaque. Every

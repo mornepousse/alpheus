@@ -8,7 +8,7 @@
 //! ```toml
 //! modules = ["launcher", "workspaces", "window", "timer", "clock"]   # order and presence, left to right; absent: every module in `ModuleId::ALL`'s order but "keyboard" ("timer" just before "clock")
 //! height = 22                                               # logical px
-//! tooltips = true                                           # a tooltip after ½ s of hovering, modules and tray; false (here or in [tray]): no hover timer
+//! tooltips = true                                           # a tooltip after ½ s of hovering, modules and tray; false: no hover timer
 //! [font]
 //! family = "JetBrainsMono Nerd Font Mono"                   # absent: a monospace font from the system
 //! size = 14.0
@@ -278,9 +278,6 @@ pub enum Passive {
 #[serde(default, deny_unknown_fields)]
 pub struct TrayConfig {
     pub passive: Passive,
-    /// The old spelling of the top-level `tooltips` (retired: warns, `retired::TRAY_TOOLTIPS`);
-    /// None when the file does not set it. False turns every tooltip off.
-    pub tooltips: Option<bool>,
     /// Overrides of the built-in glyph table, keyed like it (lower-cased at
     /// load): a key matched as a substring of the item's Id, IconName,
     /// tooltip title or process name, a glyph of one or two cells. Two keys
@@ -290,7 +287,7 @@ pub struct TrayConfig {
 
 impl Default for TrayConfig {
     fn default() -> Self {
-        TrayConfig { passive: Passive::Dim, tooltips: None, icons: BTreeMap::new() }
+        TrayConfig { passive: Passive::Dim, icons: BTreeMap::new() }
     }
 }
 
@@ -393,8 +390,7 @@ pub struct BarConfig {
     pub captures: CapturesConfig,
     /// `[bindings.<module>]`: the buttons bound to a command or a verb; empty: today's clicks.
     pub bindings: BTreeMap<ModuleId, ButtonBindings>,
-    /// The hover tooltips of the modules and the tray: `tooltips` and `[tray] tooltips` (its old
-    /// spelling) both true; false: no hover timer at all.
+    /// The hover tooltips of the modules and the tray; false: no hover timer at all.
     pub tooltips: bool,
     /// One line per retired key the file still holds (`retired::RETIRED_KEYS`), for the start's log.
     pub notes: Vec<String>,
@@ -658,14 +654,6 @@ impl BarConfig {
         check_timer(&b.timer)?;
         check_bindings(&b.bindings, &modules)?;
         let battery = b.battery.checked(&modules)?;
-        let tooltips = b.tooltips && b.tray.tooltips.unwrap_or(true);
-        let mut notes = Vec::new();
-        if b.tray.tooltips.is_some() {
-            notes.push(alpheus_common::retired::warning(&alpheus_common::retired::TRAY_TOOLTIPS));
-        }
-        if b.resources.graph.is_some() {
-            notes.push(alpheus_common::retired::warning(&alpheus_common::retired::RESOURCES_GRAPH));
-        }
         let tray = TrayConfig { icons: tray_icons(b.tray.icons)?, ..b.tray };
         Ok(BarConfig {
             modules,
@@ -698,8 +686,8 @@ impl BarConfig {
             shield: b.shield,
             captures: b.captures,
             bindings: b.bindings,
-            tooltips,
-            notes,
+            tooltips: b.tooltips,
+            notes: Vec::new(),
         })
     }
 }

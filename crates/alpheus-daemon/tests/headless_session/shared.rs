@@ -149,11 +149,30 @@ pub(crate) fn shape_bar(name: &str) -> (Sway, FakeHyprland, Daemon, PathBuf, [u8
     assert_ne!(behind, mocha, "the checks bite only if the compositor's background differs from bar_bg");
     (sway, hypr, d, config, behind)
 }
-/// A legacy wallpaper colour file whose `bg` (the bar's background) is `bg`.
+/// A wallpaper colour file of the 16 roles whose `bar_bg` is `bg`.
 pub(crate) fn wallpaper(bg: &str) -> String {
-    format!(
-        "bg = \"{bg}\"\nfg = \"#e0e0e0\"\naccent = \"#ffaa00\"\nmuted = \"#808080\"\nsurface = \"#203040\"\nerror = \"#ff5555\"\nok = \"#55ff55\"\n"
-    )
+    let roles = [
+        ("pill_bg", "#203040"),
+        ("popup_bg", "#203040"),
+        ("raised", "#344454"),
+        ("selection", "#485868"),
+        ("fg", "#e0e0e0"),
+        ("fg_dim", "#808080"),
+        ("on_accent", "#102030"),
+        ("accent", "#ffaa00"),
+        ("accent_container", "#ffaa00"),
+        ("accent2", "#55ff55"),
+        ("accent2_container", "#55ff55"),
+        ("ok", "#55ff55"),
+        ("warn", "#ffb000"),
+        ("error", "#ff5555"),
+        ("urgent", "#ff5555"),
+    ];
+    let mut text = format!("bar_bg = \"{bg}\"\n");
+    for (name, colour) in roles {
+        text.push_str(&format!("{name} = \"{colour}\"\n"));
+    }
+    text
 }
 /// How many connections `pid` holds on `bus`, as the bus driver sees them (each unique name's process).
 pub(crate) fn connections_of(bus: &PrivateBus, pid: u32) -> usize {

@@ -200,6 +200,10 @@ mod tests {
         Color::Rgb(c.0, c.1, c.2)
     }
 
+    /// A 16-role colour file.
+    const SIXTEEN: &str = "bar_bg = \"#102030\"\npill_bg = \"#182432\"\npopup_bg = \"#202834\"\nraised = \"#282c36\"\nselection = \"#303038\"\nfg = \"#38343a\"\nfg_dim = \"#40383c\"\non_accent = \"#483c3e\"\naccent = \"#504040\"\naccent_container = \"#584442\"\naccent2 = \"#604844\"\naccent2_container = \"#684c46\"\nok = \"#705048\"\nwarn = \"#78544a\"\nerror = \"#80584c\"\nurgent = \"#885c4e\"\n";
+
+    /// The retired 7-key file.
     const LEGACY: &str = "bg = \"#101010\"\nfg = \"#eeeeee\"\naccent = \"#ff8800\"\nmuted = \"#777777\"\nsurface = \"#202020\"\nerror = \"#ff0000\"\nok = \"#00ff00\"\n";
 
     #[test]
@@ -306,39 +310,18 @@ mod tests {
         assert_eq!((t, w), (Theme::from(preset("tokyo-night").unwrap().dark), vec![]));
     }
 
+    /// The 7-key colors.toml of 0.4.5 and before is refused as a colour file with roles missing: the
+    /// status line says so and the TUI wears the default theme, in wallpaper mode or with the file alone.
     #[test]
-    fn a_legacy_colors_toml_in_wallpaper_mode_looks_as_before() {
+    fn a_seven_key_colors_toml_is_refused_and_the_default_theme_is_worn() {
+        let default = Theme::from(preset("catppuccin").unwrap().dark);
         let d = dir("legacy", &[("theme.toml", "theme = \"wallpaper\"\nmode = \"dark\"\n"), ("colors.toml", LEGACY)]);
         let (t, w) = Theme::load(&d, None);
-        assert_eq!(
-            w,
-            vec![alpheus_common::retired::warning(&alpheus_common::retired::COLORS_SEVEN_KEYS)],
-            "the retired form warns on the status line"
-        );
-        assert_eq!(
-            (t.bg, t.fg, t.muted, t.surface, t.accent),
-            (
-                Color::Rgb(0x10, 0x10, 0x10),
-                Color::Rgb(0xee, 0xee, 0xee),
-                Color::Rgb(0x77, 0x77, 0x77),
-                Color::Rgb(0x20, 0x20, 0x20),
-                Color::Rgb(0xff, 0x88, 0x00)
-            ),
-            "bg, surface and muted as the old 7 keys gave them"
-        );
-    }
-
-    /// With colors.toml alone and no theme.toml, the TUI resolves the
-    /// wallpaper (load_settings' default-source rule).
-    #[test]
-    fn colors_toml_alone_is_the_wallpaper() {
+        assert!(w.len() == 1 && w[0].starts_with("invalid colors.toml: missing role"), "{w:?}");
+        assert_eq!(t, default, "the file's colours are not worn");
         let (t, w) = Theme::load(&dir("colors-alone", &[("colors.toml", LEGACY)]), None);
-        assert_eq!(w, vec![alpheus_common::retired::warning(&alpheus_common::retired::COLORS_SEVEN_KEYS)]);
-        assert_eq!(
-            (t.bg, t.surface, t.accent),
-            (Color::Rgb(0x10, 0x10, 0x10), Color::Rgb(0x20, 0x20, 0x20), Color::Rgb(0xff, 0x88, 0x00)),
-            "the file's colours, not catppuccin"
-        );
+        assert!(w.len() == 1 && w[0].contains("missing role"), "{w:?}");
+        assert_eq!(t, default);
     }
 
     #[test]
@@ -370,13 +353,9 @@ mod tests {
     #[test]
     fn informational_lines_stay_out_of_the_status_bar() {
         let light = runtime("info-light", Some("light\n"));
-        let d = dir("info-wall", &[("theme.toml", "theme = \"wallpaper\"\n"), ("colors.toml", LEGACY)]);
+        let d = dir("info-wall", &[("theme.toml", "theme = \"wallpaper\"\n"), ("colors.toml", SIXTEEN)]);
         let (_, w) = Theme::load(&d, Some(&light));
-        assert_eq!(
-            w,
-            vec![alpheus_common::retired::warning(&alpheus_common::retired::COLORS_SEVEN_KEYS)],
-            "no colors-light.toml: a note, not a fault; only the retired form's line"
-        );
+        assert_eq!(w, Vec::<String>::new(), "no colors-light.toml: a note, not a fault");
         let d = dir("info-nord", &[("theme.toml", "theme = \"nord\"\n")]);
         let (_, w) = Theme::load(&d, Some(&light));
         assert_eq!(w, Vec::<String>::new(), "nord has no light variant: a note");

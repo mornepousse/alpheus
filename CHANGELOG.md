@@ -8,6 +8,21 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ## Unreleased
 
+### Removed
+
+- **The four retired keys are refused** (14), as announced since 0.4.4. They now fail through the file's
+  ordinary rule, with the usual log line naming the key (for `colors.toml`, the first missing role)
+  and the fallback; write instead:
+  - `style = "translucent"` in `theme.toml`: an unknown style, the bar falls back to `flat`. Write `ghost`.
+  - the 7-key `colors.toml` (`bg fg accent muted surface error ok`): a colour file with roles missing, the
+    theme falls back to the default. Write the 16 roles (four of the seven names, `fg`, `accent`, `error`
+    and `ok`, are roles, so a 16-role file reads as before).
+  - `[tray] tooltips` in `bar.toml`: an unknown key, the whole file falls back to the defaults. Write the
+    top-level `tooltips`.
+  - `[resources] graph` in `bar.toml`: an unknown key, same fallback. Remove it.
+
+  See [docs/configuration.md](docs/configuration.md).
+
 ### Added
 
 - **Checkboxes and line marks in the notepad.** Typing `[]` and a space makes a box, Ctrl+Enter ticks
