@@ -73,7 +73,7 @@ The submodules become private (`mod app;` …); `mod.rs` re-exports `pub(crate)`
 - [x] **Step 1:** Headers in one commit `docs(notes): the moved files take the short header` (what a long header held that still matters moves to `docs/features/notes.md` or `docs/decisions.md`, as the battery's `4393029a` did).
 - [x] **Step 2:** Docs in a second commit `docs: the notes' folder in the architecture`. `typos` on the touched docs.
 
-- [ ] Lot 2 : the line reader, the pad's edit primitives, the Tick key (Tasks 1–3)
+- [x] Lot 2 : the line reader, the pad's edit primitives, the Tick key (Tasks 1–3)
 
 ### Task 1: `notes/marks.rs`, the pure line reader
 
@@ -101,7 +101,7 @@ pub fn line_around(text: &str, at: usize) -> std::ops::Range<usize>;
 ```
 Use `strip_prefix` / `trim_start_matches(' ')` / `str::get`; never index.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 ```rust
 #[test] fn marks_need_their_space() {
     assert_eq!(mark_of("# title"), Mark::Heading);
@@ -138,10 +138,10 @@ Use `strip_prefix` / `trim_start_matches(' ')` / `str::get`; never index.
     assert_eq!(line_around("", 0), 0..0);
 }
 ```
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon notes::marks 2>&1 | tail` — FAIL (module missing).
-- [ ] **Step 3:** Implement the three functions; register the module; update the two guardrail lists.
-- [ ] **Step 4:** Tests pass; `nix develop -c cargo test -q -p alpheus-daemon --test guardrails 2>&1 | tail` passes. Mutate (e.g. drop the space check in `# `) and see `marks_need_their_space` fail; restore.
-- [ ] **Step 5:** Commit `feat(notes): read a line's mark and checkbox`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon notes::marks 2>&1 | tail` — FAIL (module missing).
+- [x] **Step 3:** Implement the three functions; register the module; update the two guardrail lists.
+- [x] **Step 4:** Tests pass; `nix develop -c cargo test -q -p alpheus-daemon --test guardrails 2>&1 | tail` passes. Mutate (e.g. drop the space check in `# `) and see `marks_need_their_space` fail; restore.
+- [x] **Step 5:** Commit `feat(notes): read a line's mark and checkbox`.
 
 ### Task 2: three whole-or-nothing edits on `Pad`
 
@@ -159,7 +159,7 @@ pub fn replace_whole(&mut self, range: std::ops::Range<usize>, with: &str) -> bo
 ```
 `replace_whole` goes through the existing `splice` after a cap check (`len - range.len() + with.len() <= CAP`). `retype` must stay on the guardrail's allowed `String` methods: rebuild through `splice`-like checks, or `replace_range(at..at + 1, …)` only after checking `is_char_boundary` on both ends and that the byte is ASCII — if the M2 guardrail refuses a second `replace_range`, route `retype` through `splice` and restore caret/anchor afterwards.
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 ```rust
 #[test] fn retype_keeps_the_caret_and_selection() {
     let mut p = Pad::new("[ ] a".into()); p.set_caret(5, false); p.set_caret(4, true);
@@ -181,10 +181,10 @@ pub fn replace_whole(&mut self, range: std::ops::Range<usize>, with: &str) -> bo
     assert_eq!(p.text().len(), CAP);
 }
 ```
-- [ ] **Step 2:** Run `cargo test -q -p alpheus-daemon notes::text` — FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Tests and `--test guardrails` pass. Mutate the cap check (`<` for `<=`) and see `whole_edits_refuse_past_the_cap` fail.
-- [ ] **Step 5:** Commit `feat(notes): whole-or-nothing edits on the pad`.
+- [x] **Step 2:** Run `cargo test -q -p alpheus-daemon notes::text` — FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Tests and `--test guardrails` pass. Mutate the cap check (`<` for `<=`) and see `whole_edits_refuse_past_the_cap` fail.
+- [x] **Step 5:** Commit `feat(notes): whole-or-nothing edits on the pad`.
 
 ### Task 3: `NoteKey::Tick` for Ctrl+Enter, never repeated
 
@@ -194,9 +194,9 @@ pub fn replace_whole(&mut self, range: std::ops::Range<usize>, with: &str) -> bo
 
 Until Task 4, `Notes::apply` maps `Tick` to `NotesOutcome::Nothing` (behind the read-only arm) so the build stays green.
 
-- [ ] **Step 1: Failing tests** — in `keys.rs` tests: `assert_eq!(translate(sym(key::Return), None, CTRL), Some(NoteKey::Tick)); assert_eq!(translate(sym(key::KP_Enter), None, CTRL), Some(NoteKey::Tick));` In `app.rs`'s `repeats_never_copy_paste_or_close`, add `NoteKey::Tick` to the ignored list.
-- [ ] **Step 2–4:** Fail, implement, pass; mutate (drop `Tick` from `repeat_ignored`) and see it fail.
-- [ ] **Step 5:** Commit `feat(notes): Ctrl+Enter is the tick key, held or not`.
+- [x] **Step 1: Failing tests** — in `keys.rs` tests: `assert_eq!(translate(sym(key::Return), None, CTRL), Some(NoteKey::Tick)); assert_eq!(translate(sym(key::KP_Enter), None, CTRL), Some(NoteKey::Tick));` In `app.rs`'s `repeats_never_copy_paste_or_close`, add `NoteKey::Tick` to the ignored list.
+- [x] **Step 2–4:** Fail, implement, pass; mutate (drop `Tick` from `repeat_ignored`) and see it fail.
+- [x] **Step 5:** Commit `feat(notes): Ctrl+Enter is the tick key, held or not`.
 
 - [ ] Lot 3 : ticking, making and continuing boxes in the model; the click (Tasks 4–6)
 
@@ -220,6 +220,7 @@ Until Task 4, `Notes::apply` maps `Tick` to `NotesOutcome::Nothing` (behind the 
   - `a_click_on_a_wrapped_row_never_ticks` (Review Focus 2): `set_area(10, 14)`, text `"[ ] "` + 20 × `"a"`; `click(1, 1)` → text unchanged.
   - `a_read_only_click_on_a_box_refuses`: caret unchanged, refusal message.
 - [ ] **Step 2–4:** Fail, implement, pass. Mutate: drop the first-row check → `a_click_on_a_wrapped_row_never_ticks` fails; drop `dirty = true` in `toggle_line` → `ctrl_enter_ticks_and_unticks` fails.
+- [ ] **Step 4b:** Remove the temporary `#[allow(dead_code)] // Used from Lot 3 …` on `marks.rs` and the three `Pad` edits (added after Lot 2's review); `grep -rn "allow(dead_code)" crates/alpheus-daemon/src/features/notes` finds none at the end of Lot 3, and clippy `-D warnings` stays green.
 - [ ] **Step 5:** Commit `feat(notes): tick a box by Ctrl+Enter or a click`.
 
 ### Task 5: `[]` + space makes a box; Enter continues or ends the list
