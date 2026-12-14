@@ -126,12 +126,13 @@ bucket) and, if so, starts the configured command through `hook_spawn`. With no 
 `bar.toml`, `self.hooks` is `None` and the function returns at its first line.
 
 **The battery-alert feed.** `App::battery_feed` (`features/battery/app.rs`) passes the reading to
-`battery_deliver`, which feeds `BatteryAlerts::feed` (`features/battery/alert.rs`): one alert per
-`[battery] warn` threshold crossed while discharging, re-armed by any charge. When it returns an
-`Alert`, `alert_notification` makes the notification and `notify_act` hands it to the notification server;
+`battery_deliver`, which asks `BatteryApp::alert` (same file) and so `BatteryAlerts::feed`
+(`features/battery/alert.rs`): one alert per `[battery] warn` threshold crossed while discharging,
+re-armed by any charge. When it returns an `Alert`, `alert_notification` (`alert.rs`) makes the
+notification and `notify_act` hands it to the notification server;
 the log line is `battery: alert at N %`. It counts an alert as given only while the daemon holds
 the notification name (`serving`), per [`decisions.md`](decisions.md) ("A battery alert is given
-only while the server serves"). `BatteryApp` holds the alerts only when `alerts_wanted` is true:
+only while the server serves"). `BatteryApp` (`App`'s `battery` field) holds the alerts only when `alerts_wanted` (`alert.rs`) is true:
 `battery` and `notifications` both in `modules` and a non-empty `warn`.
 
 Both feeds are read-only with respect to the message: neither changes `m`.
@@ -210,7 +211,7 @@ woke, and `0` is the number of wake-ups until the next event.
 - The signal rules: `upower_raw_battery_and_line_power_signals_are_dropped_display_device_carries_them`
   and the fake-bus session tests in `sources/dbus/tests.rs` (the fake bus is
   `sources/dbus/fake.rs`; no test touches the system bus).
-- The read: the tests at the end of `features/battery/bus.rs`.
+- The read: the tests at the end of `features/battery/bus.rs`; the chip: `features/battery/chip/tests.rs`.
 - The bar's state and its single redraw: the tests of `state.rs` and `startup.rs`
   (`on_message` with a counting `DeferredRedraw`, no Wayland).
 - The alerts' place in `on_bar_message`: the guardrail `on_bar_message_feeds_the_battery_alerts`

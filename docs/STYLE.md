@@ -231,6 +231,8 @@ fn minutes_clock_and_length_texts_read_as_written()
 A test cited by another document (memory and headless tests are cited with `--exact`) is never
 renamed in a tidy-up commit.
 
+Where a file's tests sit is in [`ARCHITECTURE.md`](ARCHITECTURE.md), "Inside a feature".
+
 **Closed sets are enums, not traits.** `Change`, `End` and `Phase` are enums, so every place that
 handles them is a `match` the compiler checks is complete.
 

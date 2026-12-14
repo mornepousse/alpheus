@@ -189,21 +189,31 @@ The same names in every feature. A file exists only when it has something to hol
 | `audio.rs` | its PipeWire side |
 | `panel.rs` | its part of the quick panel, or its own panel |
 | `chip.rs` | what the bar shows of it, tooltip included |
-| `config.rs` | its section of `bar.toml` |
-| `app.rs` | the wiring: its object in `App` |
-| `tests.rs` or `tests/` | its tests |
+| `config.rs` | its section of `bar.toml`, and the check of that section (`BatteryConfig::checked`) |
+| `app.rs` | the wiring: its object in `App`, and the methods that must stay on `App` (below) |
+| `tests.rs` or `tests/` | its tests; a file's own tests sit in the folder of that file (below) |
 
 A file too big becomes a folder of the same name. A subject none of these names covers gets a file
 named for it (`alert.rs`).
+
+The tests of a file sit in the folder of that file: `chip.rs` has `chip/tests.rs`, declared in
+`chip.rs` as `#[cfg(test)] mod tests;`. A child module sees its parent's private items, so a test
+reaches what the file keeps private and nothing is made `pub` for it. A second group of tests of the
+same file is a second file in that folder (`charge/session_tests.rs`). The feature's own `tests.rs`
+holds only what crosses its files.
 
 #### Who may call whom
 
 - A feature's submodules are private; `mod.rs` re-exports what others need. The compiler then
   keeps one feature out of another's insides. Where an integration test needs an item, it is
-  re-exported `pub`; the submodule stays private.
+  re-exported `pub`; the submodule stays private. A re-export used only by tests is
+  `#[cfg(test)]`, and one used inside the crate is `pub(crate)`. Inside a private submodule an item
+  may say `pub`: the re-export in `mod.rs` sets how far it reaches. An item only the feature's own
+  files use is `pub(super)`.
 - A host (the bar, the quick panel, the tooltips, the hooks) calls a feature. A feature does not
   reach into its host: it returns a value the host acts on. It may use the host's public types (a
-  panel reads `Live` and returns a `QuickAction`), but it changes nothing of the host's.
+  panel reads `Live` and returns a `QuickAction`), but it changes nothing of the host's. The one
+  file that names `App` is the feature's `app.rs`.
 - `sources/` keeps the threads, the bus connections and their supervision. What is read and what
   it means belong to the feature.
 
@@ -214,6 +224,17 @@ named for it (`alert.rs`).
   object holds the rest.
 - A method is on the object it is about, and is handed at most two other objects. Its signature
   shows what it reads (`&`) and what it changes (`&mut`). A method that needs more stays on `App`, and first frees another, as the ratchet's figure only goes down.
+  What needs the link, the tray or the bubbles is of that kind: `battery_deliver` hands an alert to
+  the notification server, so it stays on `App`, in the feature's `app.rs`, as an `impl App` beside
+  the object (`BatteryApp`). The object holds the state and the pure part (`BatteryApp::alert`);
+  the method on `App` joins it to the rest.
+- The ratchet knows a feature's field by its type: `crate::features::` written in full, not
+  imported and shortened. A field typed by a `use` is counted as a new one.
+- What the threads and taps of several features share stays in `sources/`: the charge tap
+  (`ChargeTap`, `sources/dbus/tap.rs`) is made by the battery and held in `BatteryApp`, but its
+  machinery is the taps' common one. The same holds of `signal.rs` and `fake.rs`.
+- A bar message stays in `state.rs` (`Msg::Battery`, `Bar.battery`): the bar's state is what the
+  sources said, and a feature's object does not hold it.
 - When only the end of a piece of work concerns another object, the method returns what happened
   and `App` acts on it.
 
@@ -225,7 +246,8 @@ named for it (`alert.rs`).
 | Real work on a feature (it has a spec and a plan) | Its first batch moves the feature to `features/`, then the work starts |
 | A small fix | Only the functions it changes; nothing moves |
 
-Moving and changing are never in the same commit. A move changes no behaviour. The ratchets in
+Moving and changing are never in the same commit. A move changes no behaviour. The guardrails a moved file keeps are in
+[`CONTRIBUTING.md`](../CONTRIBUTING.md) ("A move keeps the guardrails"), its header in [`STYLE.md`](STYLE.md). The ratchets in
 `crates/alpheus-daemon/tests/ratchets.rs` keep the rest from getting worse; their figures only go
 down.
 
@@ -235,7 +257,7 @@ Each move updates its row.
 
 | Feature | Where it is | Moved |
 |---|---|---|
-| Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader, `charge.rs` and `charge/act.rs` the charge limit, `alert.rs` the low-battery alerts, `app.rs` the object that holds the alerts and the charge tap and feeds them, `chip.rs` the bar's chip and tooltip, `panel.rs` the quick settings row) | no |
+| Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader, `charge.rs` and `charge/act.rs` the charge limit, `alert.rs` the low-battery alerts, `app.rs` the object that holds the alerts and the charge tap and feeds them, `chip.rs` the bar's chip and tooltip, `panel.rs` the quick settings row) | yes |
 | [Bar](features/bar.md) | `segments.rs`, `modules.rs`, `layout.rs`, `grid.rs`, `painter.rs`, `background.rs`, `state.rs` | no |
 | [Calendar](features/calendar.md) | `calendar/` | no |
 | [Captures](features/captures.md) | `captures/` | no |

@@ -21,6 +21,11 @@ the timer, which still sits in the old layout; its files are named in the new on
 | `timer/app.rs` | `app.rs` |
 | `timer/tests.rs` | `tests.rs` |
 
+The battery (`features/battery/`) is the first feature in the new layout, and the one to copy: its
+tests sit beside each file in that file's folder (`chip/tests.rs`), and its `app.rs` holds its
+object and the methods that must stay on `App`. The rules are in `ARCHITECTURE.md`, "Inside a
+feature" and "`App` only hands out".
+
 The feature's submodules are private; `mod.rs` re-exports what others need. A new module is
 declared in `src/features/mod.rs`. `App` gains one field per feature, its object, typed with its
 full `crate::features::` path, and no other field; where the recipe says `App::timer_x`, the method
