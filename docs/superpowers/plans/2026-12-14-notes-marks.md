@@ -289,3 +289,5 @@ After `open.model.click(row, column)`, call `open.stamp_dirty()` and then `self.
 **Lot 4 notes.** Done in `291e2d92` (view), `914335cc` (docs, cost: `notes_pss_open_and_closed` within noise against `c834d754`, 3 alternating runs each), and `e7d824e4`: `tests/guardrails.rs` had passed its size ceiling (6838 > 6824) with Lot 3's click guardrail, so that test moved to `tests/guardrails_notes.rs` (split, never raise). `typos` is not in the dev shell: the docs were not spell-checked by tool.
 
 After Lot 4: one final review of the whole branch, in a session of its own; merge only on the owner's go.
+
+**Final review (2026-12-14).** Verdict: ready to merge. Fixed in `4ce89fa1` (the `#[rustfmt::skip]` on `NOTES_PURE`, back since Task 1, replaced by a macro over the stems; `guardrails.rs` at 6820 under 6824) and `8c334e09` (`marks.rs` in `ARCHITECTURE.md`'s row and `notes.md`'s file list). Left as is: the short headers of `text.rs` and `view.rs` (Task M3) dropped two facts (a zero-width scalar belongs to the one before; `view.rs`'s numbers are in the ring's coordinates). Waiting for the owner's go to merge.
