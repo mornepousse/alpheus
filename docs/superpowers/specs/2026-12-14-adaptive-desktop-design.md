@@ -1,6 +1,6 @@
 # The desktop adapts: five built-in automatic behaviours — design
 
-Date: 2026-12-14. Status: validated by the owner on 2026-12-14. Source: the second round of
+Date: 2026-12-14. Status: validated by the owner on 2026-12-14; amended the same day (see "Amendments" at the end). Source: the second round of
 `docs/superpowers/notes/2026-12-06-feature-leads.md`, five leads ticked **wanted** under "the desktop
 adapts by itself". Choices the owner did not state are marked **(my call)**.
 
@@ -58,7 +58,6 @@ Five behaviours, each switched on by its own key in a new `[auto]` table of `bar
 night_light   = { latitude = 48.85, longitude = 2.35, temperature = 4000 }
 # or, without coordinates: night_light = { from = "21:00", to = "07:00" }; night_light = {} = these defaults
 power_saver   = 20                     # percent, 5 to 50; on battery at or under it
-awake_in_fullscreen = true
 shield        = { trusted_wifi = ["Home", "Office"] }
 headset_pause = true
 ```
@@ -66,8 +65,8 @@ headset_pause = true
 Each key is absent by default. Shapes **(my calls)**: `night_light` is an inline table whose keys
 are all optional (`latitude` and `longitude` together or neither, `from` and `to` as `HH:MM`,
 `temperature` in kelvin from 1000 to 6500); `power_saver` is an integer from 5 to 50, nothing else;
-`shield.trusted_wifi` may be empty (every Wi-Fi is then untrusted); `awake_in_fullscreen` and
-`headset_pause` are booleans, `false` meaning the same as absent. A key with a wrong value is an error naming the key only, like the
+`shield.trusted_wifi` may be empty (every Wi-Fi is then untrusted); `headset_pause` is a boolean, `false`
+meaning the same as absent. A key with a wrong value is an error naming the key only, like the
 other tables (`docs/configuration.md`). Every key and default goes in `docs/configuration.md`.
 
 ## 1. Automatic night light
@@ -221,3 +220,15 @@ during the night light ramps.
 - The sun formula (NOAA's simplified one is enough at minute precision).
 - The ordering of the plan's batches: power saving and Shield first (no new source), smart audio,
   then night light and full screen (new Wayland pieces).
+
+## Amendments (2026-12-14, owner's choices while planning)
+
+- **No sleep in full screen is documentation only.** Mango already has `idle_inhibit_when_fullscreen=1`
+  (off by default) and Sway has `for_window [all] inhibit_idle fullscreen`. Mango also ignores a hidden
+  surface's inhibitor by default (`idle_inhibit_ignore_visible=0`), and swayidle does not serve
+  `org.freedesktop.ScreenSaver`, so neither inhibition path would hold. There is no
+  `awake_in_fullscreen` key: the feature page and `docs/compositors.md` give each compositor's option.
+- **Shield with an Ethernet and a Wi-Fi up at once: the Wi-Fi decides.** An untrusted Wi-Fi that is
+  activated turns Shield on even with a cable plugged in; Ethernet alone counts as trusted.
+- Checked while planning: Mango (wlroots 0.20) creates `wlr_gamma_control_manager_v1`, so the native
+  gamma path holds there and on Sway.
