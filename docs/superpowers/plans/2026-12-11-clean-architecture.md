@@ -320,24 +320,26 @@ fn a_battery_that_is_off_makes_and_asks_nothing() {
 
 ---
 
-- [ ] **Lot 4: the cost, and what the pilot taught** (Tasks 13 and 14)
+- [x] **Lot 4: the cost, and what the pilot taught** (Tasks 13 and 14)
 
 ### Task 13: The memory, before and after
 
 Given to an agent of its own with nothing else to do, 45 minutes at most. Build and measure on the build machine; first look, read-only, for who holds `/tmp/alpheus-memory.lock` and for leftover processes, and report rather than kill.
 
-- [ ] **Step 1: Two release builds,** each in its own worktree and target directory: the base (the commit before Task 5) and the tip.
-- [ ] **Step 2: Three pairings, alternated,** under `flock -o /tmp/alpheus-memory.lock`, `nice -n 19`, `--test-threads=1`: `startup_pss_per_source`, `startup_tray::pss_under_budget_and_stable`, `quick::quick_pss_idle_open_and_closed` (full paths from `-- --list`).
-- [ ] **Step 3: Judge.** Anonymous memory decides; a step of file pages alone is the binary's layout and is reported as such. A rise past the spread of the base's own runs stops the plan: report it to the owner. Otherwise write one row under "Latest delivery" of `docs/measurements.md` (the figures, the stripped sizes of `alpheus-demon`, the method) and remove the remote worktrees. **Commit** `docs(measurements): the battery's move costs nothing` (or what was found)
+- [x] **Step 1: Two release builds,** each in its own worktree and target directory: the base (the commit before Task 5) and the tip.
+- [x] **Step 2: Three pairings, alternated,** under `flock -o /tmp/alpheus-memory.lock`, `nice -n 19`, `--test-threads=1`: `startup_pss_per_source`, `startup_tray::pss_under_budget_and_stable`, `quick::quick_pss_idle_open_and_closed` (full paths from `-- --list`).
+- [x] **Step 3: Judge.** Anonymous memory decides; a step of file pages alone is the binary's layout and is reported as such. A rise past the spread of the base's own runs stops the plan: report it to the owner. Otherwise write one row under "Latest delivery" of `docs/measurements.md` (the figures, the stripped sizes of `alpheus-demon`, the method) and remove the remote worktrees. **Commit** `docs(measurements): the battery's move costs nothing` (or what was found)
 
 ### Task 14: The guides, corrected by the pilot
 
 **Files:**
 - Modify: `docs/ARCHITECTURE.md`, `docs/STYLE.md`, `docs/decisions.md`, `docs/adding-a-module.md`, `docs/tour.md`
 
-- [ ] **Step 1: The table:** the battery's row reads `src/features/battery/`, moved. `docs/tour.md`, which follows a battery change, is read against the code end to end.
-- [ ] **Step 2: Write the lessons into the rules.** At least these, already known: tests sit in the folder of the file they test (`chip/tests.rs`), so that they reach its private items; a feature's field in `App` is written with its full `crate::features::` path, which is how the ratchet knows it; a method that needs the link, the tray or the bubbles stays on `App`, in the feature's `app.rs`; a file that leaves a folder scanned by prefix joins the scan by name; a shared tap stays in `sources/`. Plus any rule the pilot broke or bent: correct it, with its reason.
-- [ ] **Step 3: Check the success test of the spec:** list the files of `features/battery/` beside the questions "where is the alert's threshold, the chip's colour, the panel's button, the UPower read, the key's check?"; each is answered by a file name alone. What still answers elsewhere is reported to the owner.
-- [ ] **Step 4: Run** the three checks, and `nice -n 19 nix flake check`. **Commit** `docs: the layout, as the battery's move settled it`
+- [x] **Step 1: The table:** the battery's row reads `src/features/battery/`, moved. `docs/tour.md`, which follows a battery change, is read against the code end to end.
+- [x] **Step 2: Write the lessons into the rules.** At least these, already known: tests sit in the folder of the file they test (`chip/tests.rs`), so that they reach its private items; a feature's field in `App` is written with its full `crate::features::` path, which is how the ratchet knows it; a method that needs the link, the tray or the bubbles stays on `App`, in the feature's `app.rs`; a file that leaves a folder scanned by prefix joins the scan by name; a shared tap stays in `sources/`. Plus any rule the pilot broke or bent: correct it, with its reason.
+- [x] **Step 3: Check the success test of the spec:** list the files of `features/battery/` beside the questions "where is the alert's threshold, the chip's colour, the panel's button, the UPower read, the key's check?"; each is answered by a file name alone. What still answers elsewhere is reported to the owner.
+- [x] **Step 4: Run** the three checks, and `nice -n 19 nix flake check`. **Commit** `docs: the layout, as the battery's move settled it`
 
 Then the whole-branch review, in its own session; the owner merges. After the merge, the owner's `.claude/agents/` are brought up to date with the new rules.
+
+Lot 4 notes (2026-12-14): memory flat (anon −4…+4 KB, base spread 4 KB; stripped daemon 8,967,096 both sides). Left for the whole-branch review: `Alert` and `BatteryApp::alert` are `pub(crate)` though only the folder uses them (ARCHITECTURE says `pub(super)`); `features/battery/charge/tests.rs` has no `//!` line; a few long lines in `docs/ARCHITECTURE.md` ("Moving and changing") and `docs/tour.md`; empty untracked folders `src/sources/dbus/charge/` and `charge_act/` in the worktree.
