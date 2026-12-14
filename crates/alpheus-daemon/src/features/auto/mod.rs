@@ -6,10 +6,12 @@
 mod app;
 mod config;
 mod power;
+mod shield;
 
 pub(crate) use app::AutoApp;
 pub use config::{AutoConfig, NightLightConfig, Place, ShieldAuto};
 pub use power::{PowerActs, PowerSaver};
+pub use shield::AutoShield;
 
 /// What a machine asks the daemon to do. The machines only order: the glue runs.
 #[derive(Debug, Clone, PartialEq)]
