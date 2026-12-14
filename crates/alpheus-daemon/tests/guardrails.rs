@@ -648,6 +648,21 @@ fn scrims_are_created_before_the_box_so_it_stacks_above_them() {
     assert!(prod.contains("const SCRIM_NAMESPACE: &str = \"alpheus-notes-scrim\";"), "the pad's scrims are alpheus-notes-scrim");
 }
 
+/// Quick notes: a click that ticks a box is an edit like a typed one: it starts the save's clock and
+/// syncs the timer. No fake seat exists to press the pointer, so this reads the source.
+#[test]
+fn a_notes_click_starts_the_save_clock() {
+    let (_, text) =
+        source_files().into_iter().find(|(p, _)| relative_path(p) == "features/notes/surface.rs").expect("features/notes/surface.rs");
+    let prod = production_code_without_comments(&text);
+    let body = function_body(&prod, "pub(crate) fn notes_pointer(");
+    let click = body.find("open.model.click(").expect("a left press clicks the model");
+    let after = &body[click..];
+    let stamp = after.find("stamp_dirty()").expect("a click stamps the save clock");
+    let sync = after.find("notes_timer_sync()").expect("a click syncs the save timer");
+    assert!(stamp < sync, "the clock is stamped before the timer is synced");
+}
+
 /// Quick notes: a daemon stopping saves the pad (an edit not yet autosaved, or after a failed
 /// autosave) through its close, guarded, before the surfaces go.
 #[test]

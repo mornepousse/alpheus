@@ -441,6 +441,11 @@ impl App {
                     }
                     _ => NotesOutcome::Nothing,
                 };
+                // A click can tick a box: that edit starts the save clock like a typed one.
+                if let Some(open) = self.notes.open.as_mut() {
+                    open.stamp_dirty();
+                }
+                self.notes_timer_sync();
                 self.notes_outcome(outcome);
             }
             PointerEventKind::Axis { vertical, .. } if on_box => {
