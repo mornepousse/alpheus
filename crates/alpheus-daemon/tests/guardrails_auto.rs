@@ -163,3 +163,19 @@ fn smart_audio_gives_its_machine_back_and_controls_one_named_player() {
     );
     assert!(code.contains("f(mpris.players())"), "`read_players` lends the consumer's players");
 }
+
+/// Every gamma-control token is named in `features/auto/gamma.rs` only (see "Night light writes gamma,
+/// from one file" in `docs/decisions.md`).
+#[test]
+fn gamma_only_in_gamma_rs() {
+    let mut seen = false;
+    for (name, text) in source_files() {
+        for token in ["zwlr_gamma_control", "ZwlrGammaControl"] {
+            if text.contains(token) {
+                assert_eq!(name, "features/auto/gamma.rs", "\"{token}\" outside the protocol file");
+                seen = true;
+            }
+        }
+    }
+    assert!(seen, "the protocol file names the protocol");
+}

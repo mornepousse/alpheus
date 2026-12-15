@@ -57,9 +57,10 @@ outright read the comments too — and fails on a forbidden pattern.
    (`the_daemon_only_reads_from_the_compositor`) and in every crate's (the control center's
    `the_source_never_talks_to_the_compositor_or_the_displays_directly`), and no output power
    management appears (`output_power_management_never_appears`).
-2. **The compositor is only read,** with two exceptions, each confined to one file: the screens'
-   layout (`zwlr_output_configuration_v1`, `outputs/wlr.rs`) and the clipboard's own selection
-   (`set_selection`, `clipboard/control.rs`). Anything else that changes the compositor (a
+2. **The compositor is only read,** with three exceptions, each confined to one file: the screens'
+   layout (`zwlr_output_configuration_v1`, `outputs/wlr.rs`), the clipboard's own selection
+   (`set_selection`, `clipboard/control.rs`) and the night light's gamma ramps
+   (`zwlr_gamma_control_v1`, `features/auto/gamma.rs`). Anything else that changes the compositor (a
    workspace switch on a click) runs a configured external command through the executor, see
    [`compositors.md`](compositors.md).
 3. **Nothing resident without a reason.** A closed feature owns no thread, timer, watched
