@@ -13,7 +13,7 @@ use crate::features::notes::app::{Fingerprint, repeat_ignored};
 use crate::features::notes::keys;
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::switch::{self, Opened};
-use crate::features::notes::tabs;
+use crate::features::notes::tabs::{self, TabMove};
 use crate::features::notes::view::{self, NotesLayout};
 use crate::list::Boxed;
 use crate::log::write as log;
@@ -439,9 +439,15 @@ impl App {
                 let outcome = match (self.notes.open.as_mut(), actions::button(*button)) {
                     (Some(open), Some(Button::Left)) => {
                         let cell = notes_hit_cell(ev.position, scale, advance, height * scale as u32, &frame, &open.layout, open.size);
-                        match cell.and_then(|(column, row)| view::hit(&open.layout, column, row)) {
-                            Some((row, column)) => open.model.click(row, column),
-                            None => NotesOutcome::Nothing,
+                        match cell {
+                            // The title row holds the tabs: a click on one jumps to it.
+                            Some((column, view::TITLE_ROW)) => view::tab_hit(&open.model, &open.layout, &open.tabs, column)
+                                .and_then(|index| u8::try_from(index + 1).ok())
+                                .map_or(NotesOutcome::Nothing, |n| NotesOutcome::Tabs(TabMove::Jump(n))),
+                            _ => match cell.and_then(|(column, row)| view::hit(&open.layout, column, row)) {
+                                Some((row, column)) => open.model.click(row, column),
+                                None => NotesOutcome::Nothing,
+                            },
                         }
                     }
                     _ => NotesOutcome::Nothing,

@@ -28,6 +28,9 @@ fn a_notes_click_starts_the_save_clock() {
     let stamp = after.find("stamp_dirty()").expect("a click stamps the save clock");
     let sync = after.find("notes_timer_sync()").expect("a click syncs the save timer");
     assert!(stamp < sync, "the clock is stamped before the timer is synced");
+    // A press on the title row is a tab's click, asked before the text's.
+    let tab = body.find("view::tab_hit(").expect("a left press on the title row asks the tab row");
+    assert!(tab < body.find("view::hit(").expect("a left press asks the text cells"), "the tab row is asked before the text");
 }
 
 /// Every `.rs` file under `src/`, `tests.rs` included: for the scans of raw

@@ -14,6 +14,8 @@ pub(super) const COLUMNS: u16 = 60;
 pub(super) const TEXT_ROWS: u16 = 14;
 pub(super) const MIN_COLUMNS: u16 = 24;
 pub(super) const MIN_TEXT_ROWS: u16 = 3;
+/// The ring row of the title: `Notes` or the tabs.
+pub(super) const TITLE_ROW: u16 = 1;
 
 const HINT: &str = "Type here. Esc closes; the text is kept.";
 const HELP: &str = "esc close · ctrl+t tab · ctrl+v paste · ctrl+enter tick";
@@ -102,7 +104,7 @@ pub(super) fn render(n: &Notes, b: &NotesLayout, tabs: &Tabs) -> Boxed {
             f(g);
         }
     };
-    set(1, &|g| title_row(g, n, b, tabs));
+    set(TITLE_ROW, &|g| title_row(g, n, b, tabs));
     // Text rows.
     let text = n.pad.text();
     let ls = lines(text, wrap_width(b));
@@ -194,8 +196,6 @@ pub(super) fn hit(b: &NotesLayout, column: u16, row: u16) -> Option<(usize, u16)
     Some((usize::from(r), c))
 }
 
-// Task 10's click calls it; until then only the tests do.
-#[allow(dead_code)]
 /// The tab under `column` of the title row (ring coordinates, as `hit`; the caller checks the row).
 pub(super) fn tab_hit(n: &Notes, b: &NotesLayout, tabs: &Tabs, column: u16) -> Option<usize> {
     let column = column.checked_sub(TEXT_LEFT)?;
