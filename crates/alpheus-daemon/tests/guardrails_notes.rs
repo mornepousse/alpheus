@@ -115,13 +115,36 @@ fn notes_files_are_written_only_through_state_file() {
         }
         seen += 1;
         let production = production_code(&t);
-        for never in ["File::create", "OpenOptions", "fs::write", "fs::rename"] {
+        for never in ["File::create", "OpenOptions", "fs::write", "fs::rename", "remove_file", "hard_link", "renameat"] {
             assert!(!production.contains(never), "{never} in {name}");
         }
         if name != "features/notes/store.rs" {
-            for only_store in ["write_private", "remove_private"] {
+            for only_store in ["write_private", "remove_private", "rename_private", "rename_over_private"] {
                 assert!(!production.contains(only_store), "{only_store} in {name}");
             }
+        }
+    }
+    assert!(seen >= 7, "the notes files were found: {seen}");
+}
+
+/// Quick notes: every tab's file name comes from `tabs.rs`; no other file spells one, and no
+/// `format!` builds one.
+#[test]
+fn the_notes_file_names_come_from_tabs_only() {
+    let mut seen = 0;
+    for (p, t) in source_files() {
+        let name = relative_path(&p);
+        if !name.starts_with("features/notes/") || name == "features/notes/tabs.rs" {
+            continue;
+        }
+        seen += 1;
+        let code = production_code_without_comments(&t);
+        for spelled in [".txt\"", "\"notes-"] {
+            assert!(!code.contains(spelled), "{spelled} in {name}: a notes file name comes from tabs.rs");
+        }
+        for call in code.split("format!(").skip(1) {
+            let call = call.split(';').next().unwrap_or_default();
+            assert!(!call.contains("notes-") && !call.contains(".txt"), "a notes path is built by format! in {name}");
         }
     }
     assert!(seen >= 7, "the notes files were found: {seen}");

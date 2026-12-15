@@ -4,7 +4,7 @@
 //! Never: panic, log, or touch the disk.
 //! See: docs/features/notes.md
 
-// The glue that uses most of this lands with the switching; until then only the tests do.
+// The switching glue (Lot 4) is what calls most of this; until then only the tests do.
 #![allow(dead_code)]
 
 use crate::grid;

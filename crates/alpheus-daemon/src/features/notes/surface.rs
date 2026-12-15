@@ -13,6 +13,7 @@ use crate::features::notes::app::{Fingerprint, opening_model, repeat_ignored};
 use crate::features::notes::keys;
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::store;
+use crate::features::notes::tabs;
 use crate::features::notes::view::{self, NotesLayout};
 use crate::list::Boxed;
 use crate::log::write as log;
@@ -224,8 +225,8 @@ impl App {
         // before the file is read: a change after it differs at the next compare); else the file.
         // The kept text is released only at the end (`unsaved = None` below), so a failed open
         // keeps it (M-2).
-        let seen = Fingerprint::of(&paths::state_dir());
-        let model = opening_model(self.notes.unsaved.as_ref(), seen, || store::load(&paths::state_dir()));
+        let seen = Fingerprint::of(&paths::state_dir(), tabs::FIRST);
+        let model = opening_model(self.notes.unsaved.as_ref(), seen, tabs::FIRST, || store::load(&paths::state_dir(), tabs::FIRST));
         // Scrims BEFORE the box, on the box's own Overlay layer: created last, the box stacks above
         // them (the launcher's rule, features/launcher/surface.rs).
         let scrims = self.notes_scrims(qh);

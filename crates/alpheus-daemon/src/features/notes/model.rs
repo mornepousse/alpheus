@@ -35,8 +35,8 @@ impl Refusal {
     }
 
     /// The help row's message for a refused file.
-    fn message(self) -> String {
-        format!("read only: notes.txt {}", self.word())
+    fn message(self, file: &str) -> String {
+        format!("read only: {file} {}", self.word())
     }
 }
 
@@ -66,6 +66,8 @@ pub(super) struct Notes {
     goal: Option<u16>,
     pub(super) dirty: bool,
     pub(super) read_only: Option<Refusal>,
+    /// What a key on a refused pad says: why, naming its file.
+    refusal: Option<String>,
     pub(super) save_failed: bool,
     message: Option<String>,
     width: u16,
@@ -73,17 +75,25 @@ pub(super) struct Notes {
 }
 
 impl Notes {
-    /// A pad on `text`, the caret at its end and scrolled to it; a refused file says why on the help
-    /// row from the start.
+    /// A pad on tab 1's `text`: `new_for` its file. Production opens through `new_for`.
+    #[cfg(test)]
     pub(super) fn new(text: String, read_only: Option<Refusal>) -> Notes {
+        Notes::new_for(text, read_only, crate::features::notes::tabs::FIRST)
+    }
+
+    /// A pad on `text`, the caret at its end and scrolled to it; a refused `file` says why on the help
+    /// row from the start.
+    pub(super) fn new_for(text: String, read_only: Option<Refusal>, file: &str) -> Notes {
+        let refusal = read_only.map(|r| r.message(file));
         let mut n = Notes {
             pad: Pad::new(text),
             top: 0,
             goal: None,
             dirty: false,
             read_only,
+            message: refusal.clone(),
+            refusal,
             save_failed: false,
-            message: read_only.map(Refusal::message),
             width: DEFAULT_WIDTH,
             rows: DEFAULT_ROWS,
         };
@@ -138,7 +148,7 @@ impl Notes {
     }
 
     fn refuse(&mut self) -> NotesOutcome {
-        self.message = self.read_only.map(Refusal::message);
+        self.message = self.refusal.clone();
         NotesOutcome::Redraw
     }
 

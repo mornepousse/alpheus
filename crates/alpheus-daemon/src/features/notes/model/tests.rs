@@ -413,3 +413,14 @@ fn a_full_pad_refuses_a_box_made_at_the_cap_whole() {
     assert!(n.pad.text().ends_with("\n[]"));
     assert_eq!(n.message(), Some("the pad is full (64 KiB)"));
 }
+
+/// A refused tab names its own file, not `notes.txt`.
+#[test]
+fn a_refused_tab_names_its_file() {
+    let n = Notes::new_for(String::new(), Some(Refusal::NotOurs), "notes-3.txt");
+    assert_eq!(n.message(), Some("read only: notes-3.txt is not ours"));
+    let mut n = Notes::new_for("x".into(), Some(Refusal::NotOurs), "notes-3.txt");
+    n.key(mv(Motion::Left));
+    assert_eq!(n.key(NoteKey::Char('y')), NotesOutcome::Redraw);
+    assert_eq!(n.message(), Some("read only: notes-3.txt is not ours"), "a refused edit says it again");
+}

@@ -11,6 +11,7 @@ use crate::features::launcher::surface::CloseReason;
 use crate::features::notes::keys::NoteKey;
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::store::{self, Loaded};
+use crate::features::notes::tabs;
 use crate::log::write as log;
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
@@ -36,17 +37,20 @@ pub(crate) struct NotesApp {
 pub(super) struct Kept {
     pub(super) text: String,
     pub(super) seen: Fingerprint,
+    /// The file number of the tab it belongs to (read by the switching glue, Lot 4).
+    #[allow(dead_code)]
+    pub(super) number: u8,
 }
 
-/// The notes file as the pad last saw it: device, inode, mtime (s, ns) and size, or absent. A
+/// A tab's file as the pad last saw it: device, inode, mtime (s, ns) and size, or absent. A
 /// symlink is not followed (the file is refused then, and never written).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Fingerprint(Option<(u64, u64, i64, i64, u64)>);
 
 impl Fingerprint {
-    pub(super) fn of(state_dir: &std::path::Path) -> Fingerprint {
+    pub(super) fn of(state_dir: &std::path::Path, file: &str) -> Fingerprint {
         use std::os::unix::fs::MetadataExt;
-        match std::fs::symlink_metadata(state_dir.join(store::FILE)) {
+        match std::fs::symlink_metadata(state_dir.join(file)) {
             Ok(m) => Fingerprint(Some((m.dev(), m.ino(), m.mtime(), m.mtime_nsec(), m.size()))),
             // Absent, or unreadable: a file that later appears, or is readable, differs.
             Err(_) => Fingerprint(None),
@@ -126,19 +130,19 @@ pub(super) fn after_save(model: &mut Notes, result: &std::io::Result<()>) {
 /// close or edit writes it) when the file is still as the pad last saw it (`now`); if the file
 /// changed meanwhile, the file as `load` reads it (a refused one read only) and the kept text is
 /// dropped unwritten, with a help-row message: the file on disk wins (I-1). Else the file.
-pub(super) fn opening_model(kept: Option<&Kept>, now: Fingerprint, load: impl FnOnce() -> Loaded) -> Notes {
+pub(super) fn opening_model(kept: Option<&Kept>, now: Fingerprint, file: &str, load: impl FnOnce() -> Loaded) -> Notes {
     let stale = kept.is_some_and(|k| k.seen != now);
     if let Some(k) = kept.filter(|k| k.seen == now) {
-        let mut model = Notes::new(k.text.clone(), None);
+        let mut model = Notes::new_for(k.text.clone(), None, file);
         model.dirty = true;
         model.save_failed = true;
         return model;
     }
     let mut model = match load() {
-        Loaded::Text(t) => Notes::new(t, None),
+        Loaded::Text(t) => Notes::new_for(t, None, file),
         Loaded::Refused(r, shown) => {
             log(&format!("notes: read only ({})", r.word()));
-            Notes::new(shown, Some(r))
+            Notes::new_for(shown, Some(r), file)
         }
     };
     if stale {
@@ -149,8 +153,8 @@ pub(super) fn opening_model(kept: Option<&Kept>, now: Fingerprint, load: impl Fn
 }
 
 /// What a close keeps after its save: the text when it is still to be written (the save failed).
-pub(super) fn kept_after_close(model: &Notes, seen: Fingerprint) -> Option<Kept> {
-    wants_save(model).then(|| Kept { text: model.pad.text().to_string(), seen })
+pub(super) fn kept_after_close(model: &Notes, seen: Fingerprint, number: u8) -> Option<Kept> {
+    wants_save(model).then(|| Kept { text: model.pad.text().to_string(), seen, number })
 }
 
 /// A held key repeats moves and edits, never a copy, a cut, a paste or the close (P8): each repeat
@@ -213,10 +217,10 @@ impl App {
                 move || {
                     let mut kept = None;
                     if wants_save(&open.model)
-                        && let Err(e) = store::save(&paths::state_dir(), open.model.pad.text())
+                        && let Err(e) = store::save(&paths::state_dir(), tabs::FIRST, open.model.pad.text())
                     {
                         log(&format!("notes: not saved ({:?})", e.kind()));
-                        kept = kept_after_close(&open.model, open.seen);
+                        kept = kept_after_close(&open.model, open.seen, 1);
                     }
                     drop(open);
                     kept
@@ -243,7 +247,7 @@ impl App {
         // open.
         self.notes_save();
         let open = self.notes.open.take();
-        self.notes.unsaved = open.as_ref().and_then(|o| kept_after_close(&o.model, o.seen));
+        self.notes.unsaved = open.as_ref().and_then(|o| kept_after_close(&o.model, o.seen, 1));
         drop(open);
         self.notes_timer_sync();
         self.keyboard_release();
@@ -284,13 +288,13 @@ impl App {
         }
         // Stamped again by the next edit, either way: a failure must not re-arm at once.
         open.dirty_since = None;
-        let result = store::save(&paths::state_dir(), open.model.pad.text());
+        let result = store::save(&paths::state_dir(), tabs::FIRST, open.model.pad.text());
         if let Err(e) = &result {
             log(&format!("notes: not saved ({:?})", e.kind()));
         }
         after_save(&mut open.model, &result);
         if result.is_ok() {
-            open.seen = Fingerprint::of(&paths::state_dir());
+            open.seen = Fingerprint::of(&paths::state_dir(), tabs::FIRST);
         }
     }
 
@@ -315,6 +319,7 @@ impl App {
 mod tests {
     use super::*;
     use crate::features::launcher::testing::TempDir;
+    use crate::features::notes::tabs::FIRST as FILE;
     use alpheus_common::exec::fake::FakeExecutor;
 
     #[test]
@@ -410,21 +415,22 @@ mod tests {
         use crate::features::notes::model::Refusal;
         let seen = Fingerprint(Some((1, 2, 3, 4, 5)));
         let mut n = failed("a");
-        let kept = kept_after_close(&n, seen).expect("kept");
-        assert_eq!(kept.text, "a");
-        let reopened = opening_model(Some(&kept), seen, || panic!("the file is not read while text is kept"));
+        let kept = kept_after_close(&n, seen, 1).expect("kept");
+        assert_eq!((kept.text.as_str(), kept.number), ("a", 1));
+        assert_eq!(kept_after_close(&n, seen, 4).map(|k| k.number), Some(4), "the kept text knows its tab");
+        let reopened = opening_model(Some(&kept), seen, FILE, || panic!("the file is not read while text is kept"));
         assert_eq!(reopened.pad.text(), "a");
         assert_eq!(reopened.status(), "not saved");
         assert!(wants_save(&reopened), "the next close writes it again");
         assert_eq!(reopened.message(), None, "an unchanged file: nothing to say");
 
         after_save(&mut n, &Ok(()));
-        assert!(kept_after_close(&n, seen).is_none(), "saved: nothing kept");
-        assert!(kept_after_close(&Notes::new("x".into(), None), seen).is_none(), "never edited: nothing kept");
+        assert!(kept_after_close(&n, seen, 1).is_none(), "saved: nothing kept");
+        assert!(kept_after_close(&Notes::new("x".into(), None), seen, 1).is_none(), "never edited: nothing kept");
 
-        let from_file = opening_model(None, seen, || Loaded::Text("file".into()));
+        let from_file = opening_model(None, seen, FILE, || Loaded::Text("file".into()));
         assert_eq!((from_file.pad.text(), from_file.status()), ("file", "saved"));
-        let refused = opening_model(None, seen, || Loaded::Refused(Refusal::TooLarge, "start".into()));
+        let refused = opening_model(None, seen, FILE, || Loaded::Refused(Refusal::TooLarge, "start".into()));
         assert_eq!((refused.pad.text(), refused.read_only), ("start", Some(Refusal::TooLarge)));
     }
 
@@ -435,37 +441,41 @@ mod tests {
     fn a_file_that_changed_wins_over_the_kept_text() {
         use crate::features::notes::model::Refusal;
         let seen = Fingerprint(Some((1, 2, 3, 4, 5)));
-        let kept = kept_after_close(&failed("kept qz"), seen).unwrap();
+        let kept = kept_after_close(&failed("kept qz"), seen, 1).unwrap();
         for now in
             [Fingerprint(Some((1, 2, 3, 4, 6))), Fingerprint(Some((1, 9, 3, 4, 5))), Fingerprint(Some((1, 2, 3, 5, 5))), Fingerprint(None)]
         {
-            let m = opening_model(Some(&kept), now, || Loaded::Text("newer".into()));
+            let m = opening_model(Some(&kept), now, FILE, || Loaded::Text("newer".into()));
             assert_eq!((m.pad.text(), m.status()), ("newer", "saved"), "{now:?}");
             assert!(!wants_save(&m), "the kept text is never written");
             assert_eq!(m.message(), Some(KEPT_DROPPED));
             assert!(!KEPT_DROPPED.contains("qz"));
         }
-        let refused = opening_model(Some(&kept), Fingerprint(Some((9, 9, 9, 9, 9))), || Loaded::Refused(Refusal::NotClean, "shown".into()));
+        let refused =
+            opening_model(Some(&kept), Fingerprint(Some((9, 9, 9, 9, 9))), FILE, || Loaded::Refused(Refusal::NotClean, "shown".into()));
         assert_eq!((refused.pad.text(), refused.read_only), ("shown", Some(Refusal::NotClean)));
         assert!(!wants_save(&refused), "a refused newer file is never rewritten");
         assert_eq!(refused.message(), Some(KEPT_DROPPED));
-        let large = opening_model(Some(&kept), Fingerprint(None), || Loaded::Refused(Refusal::TooLarge, "start".into()));
+        let large = opening_model(Some(&kept), Fingerprint(None), FILE, || Loaded::Refused(Refusal::TooLarge, "start".into()));
         assert!(!wants_save(&large) && large.read_only == Some(Refusal::TooLarge));
     }
 
     #[test]
     fn the_fingerprint_follows_the_file() {
         let d = TempDir::new("notes-fingerprint");
-        let absent = Fingerprint::of(&d);
+        let absent = Fingerprint::of(&d, FILE);
         assert_eq!(absent, Fingerprint(None));
-        std::fs::write(d.join(store::FILE), "one").unwrap();
-        let one = Fingerprint::of(&d);
+        std::fs::write(d.join(FILE), "one").unwrap();
+        let one = Fingerprint::of(&d, FILE);
         assert_ne!(one, absent);
-        assert_eq!(Fingerprint::of(&d), one, "stable while untouched");
-        std::fs::write(d.join(store::FILE), "three").unwrap();
-        assert_ne!(Fingerprint::of(&d), one, "size moved");
-        std::fs::remove_file(d.join(store::FILE)).unwrap();
-        assert_eq!(Fingerprint::of(&d), absent);
+        assert_eq!(Fingerprint::of(&d, FILE), one, "stable while untouched");
+        std::fs::write(d.join(FILE), "three").unwrap();
+        assert_ne!(Fingerprint::of(&d, FILE), one, "size moved");
+        std::fs::remove_file(d.join(FILE)).unwrap();
+        assert_eq!(Fingerprint::of(&d, FILE), absent);
+        std::fs::write(d.join("notes-3.txt"), "other").unwrap();
+        assert_eq!(Fingerprint::of(&d, FILE), absent, "another tab's file is not this one's");
+        assert_ne!(Fingerprint::of(&d, "notes-3.txt"), absent);
     }
 
     /// M-2: the kept text is released only once the pad is built, just before it is stored, so an
