@@ -48,7 +48,7 @@ pub(super) fn check_prefixes(p: &mut Prefixes, text: &str, notes: &mut Vec<Strin
         p.tools.clear();
     }
     // The same for the `files` default `~`, which also gives way to `tools`.
-    let files_clash = |f: &str| [&p.commands, &p.windows, &p.tools].into_iter().any(|o| tools_clash(f, o));
+    let files_clash = |f: &str| [&p.commands, &p.windows, &p.tools].into_iter().any(|o| !o.is_empty() && tools_clash(f, o));
     if !set("files") && !p.files.is_empty() && files_clash(&p.files) {
         notes.push(format!(
             "prefixes.files {:?} clashes with another prefix: the Files jump is off (prefixes.files = \"\" silences this note; set prefixes.files to a prefix of its own to turn the jump on)",

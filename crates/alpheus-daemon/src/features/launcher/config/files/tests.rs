@@ -70,6 +70,12 @@ fn a_default_files_prefix_that_clashes_gives_way_with_a_note() {
     assert_eq!(c.prefixes.commands, "~");
     let about: Vec<_> = c.notes.iter().filter(|n| n.contains("prefixes.files = \"\"")).collect();
     assert_eq!(about.len(), 1, "{:?}", c.notes);
+    // An empty prefix is off and clashes with nothing: `~` stays.
+    for text in ["[prefixes]\ntools = \"\"\n", "[prefixes]\ncommands = \"/\"\n"] {
+        let c = LauncherConfig::from_text(text).unwrap();
+        assert_eq!(c.prefixes.files, "~", "{text:?}");
+        assert!(!c.notes.iter().any(|n| n.contains("prefixes.files")), "{text:?}: {:?}", c.notes);
+    }
 }
 
 #[test]
