@@ -3,6 +3,8 @@
 
 mod app;
 mod config;
+#[allow(dead_code)] // wired by the next commit
+mod dictation;
 mod lexicon;
 mod split;
 
