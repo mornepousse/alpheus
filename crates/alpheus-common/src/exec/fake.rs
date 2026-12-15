@@ -165,6 +165,8 @@ struct FakeChildState {
     on_interrupt: Option<Option<i32>>,
     interrupts: usize,
     terminates: usize,
+    pauses: usize,
+    resumes: usize,
     waits: Vec<Duration>,
     dropped: bool,
     released: bool,
@@ -201,6 +203,16 @@ impl FakeChild {
     /// How many terminations reached it while it ran.
     pub fn terminates(&self) -> usize {
         self.0.lock().unwrap().terminates
+    }
+
+    /// How many pauses reached it while it ran.
+    pub fn pauses(&self) -> usize {
+        self.0.lock().unwrap().pauses
+    }
+
+    /// How many resumes reached it while it ran.
+    pub fn resumes(&self) -> usize {
+        self.0.lock().unwrap().resumes
     }
 
     /// The limit of each `wait_exit`, in order.
@@ -262,6 +274,24 @@ impl Watched for FakeWatched {
             return false;
         }
         s.terminates += 1;
+        true
+    }
+
+    fn pause(&mut self) -> bool {
+        let mut s = self.0.0.lock().unwrap();
+        if s.ended.is_some() {
+            return false;
+        }
+        s.pauses += 1;
+        true
+    }
+
+    fn resume(&mut self) -> bool {
+        let mut s = self.0.0.lock().unwrap();
+        if s.ended.is_some() {
+            return false;
+        }
+        s.resumes += 1;
         true
     }
 
@@ -562,6 +592,19 @@ mod tests {
             [("nmcli --ask device wifi connect Bureau-Test".to_string(), b"fake-pass\n".to_vec()), ("nmcli x".to_string(), b"y".to_vec())]
         );
         assert!(f.calls().iter().all(|c| !c.contains("fake-pass")), "the input is not on the line");
+    }
+
+    #[test]
+    fn pauses_and_resumes_are_counted_while_running() {
+        let f = FakeExecutor::new();
+        f.watch_ok("player", None);
+        let mut p = f.spawn_watched("player", &[], None).unwrap();
+        assert!(p.pause() && p.pause() && p.resume());
+        let child = &f.children()[0];
+        assert_eq!((child.pauses(), child.resumes()), (2, 1));
+        child.end(Some(0));
+        assert!(!p.pause() && !p.resume(), "ended: nothing sent");
+        assert_eq!((child.pauses(), child.resumes()), (2, 1));
     }
 
     #[test]

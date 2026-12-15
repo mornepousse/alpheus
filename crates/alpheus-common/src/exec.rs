@@ -11,8 +11,9 @@
 //! - hand a watched program more than a page of input through a pipe (`spawn_watched_with_input`): a
 //!   longer text goes through a private file (`WatchedInput::File`);
 //! - signal a program it did not start, or one already reaped: a watched program (`spawn_watched`) is
-//!   interrupted through its own process group (by its pid if it left that group) only while it is
-//!   still our unreaped child (`an_interrupt_is_never_sent_to_a_reaped_pid`).
+//!   interrupted, terminated, paused or resumed through its own process group (by its pid if it left
+//!   that group) only while it is still our unreaped child (`an_interrupt_is_never_sent_to_a_reaped_pid`,
+//!   `pause_and_resume_are_never_sent_to_a_reaped_pid`).
 //!
 //! See: docs/ARCHITECTURE.md ("The foundation and the client"), docs/features/shield.md and
 //! docs/features/quick-settings.md (what runs through it), docs/decisions.md ("An external capture tool
@@ -247,6 +248,13 @@ pub trait Watched: Send {
     /// Sends SIGTERM to the program's own process group, as `interrupt` does with SIGINT: asks it to
     /// end. False when it has already ended: nothing is sent.
     fn terminate(&mut self) -> bool;
+    /// Sends SIGSTOP to the program's own process group (it keeps its place, say a sentence being
+    /// played): it does not act on a SIGTERM until `resume`. False when it has already ended:
+    /// nothing is sent.
+    fn pause(&mut self) -> bool;
+    /// Sends SIGCONT to the program's own process group: it runs on from where `pause` stopped it.
+    /// False when it has already ended: nothing is sent.
+    fn resume(&mut self) -> bool;
     /// Waits at most `limit` for the program's end (on its descriptor: no busy loop), then answers
     /// as `try_exit`. Blocks: only where blocking is the point (the daemon's shutdown).
     fn wait_exit(&mut self, limit: Duration) -> Option<Option<i32>>;

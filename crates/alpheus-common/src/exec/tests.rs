@@ -1225,3 +1225,50 @@ fn fake_watched_records_terminate() {
     assert!(!watched.terminate(), "an ended program gets nothing");
     assert_eq!(child.terminates(), 1);
 }
+
+/// The kernel's state letter of a process of ours (`T` once stopped), polled until it is `want` or
+/// two seconds passed (a signal lands a moment after `kill` returns).
+fn state_becomes(pid: u32, want: impl Fn(char) -> bool) -> char {
+    let t = Instant::now();
+    loop {
+        let st = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap();
+        let state = st.rsplit_once(')').and_then(|(_, r)| r.trim_start().chars().next()).unwrap();
+        if want(state) || t.elapsed() > Duration::from_secs(2) {
+            return state;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// A paused program stops where it is and runs again on resume; an ended one gets nothing.
+#[test]
+fn a_paused_program_stops_and_resumes() {
+    let mut child = exec().spawn_watched("sleep", &["30"], None).unwrap();
+    let pid = child.pid().expect("our child");
+    assert!(child.pause());
+    assert_eq!(state_becomes(pid, |c| c == 'T'), 'T', "stopped");
+    assert!(child.resume());
+    assert_ne!(state_becomes(pid, |c| c != 'T'), 'T', "running again");
+    drop(child);
+    let mut ended = exec().spawn_watched("sh", &["-c", "true"], None).unwrap();
+    assert_eq!(ended.wait_exit(Duration::from_secs(3)), Some(Some(0)));
+    assert!(!ended.pause() && !ended.resume(), "an ended program gets no signal");
+}
+
+/// Pause and resume, like the interrupt, are sent only to a program not reaped yet: once reaped its
+/// pid may be another process's, so the order is read in the source.
+#[test]
+fn pause_and_resume_are_never_sent_to_a_reaped_pid() {
+    let source = include_str!("system.rs");
+    for (signature, signal) in [
+        ("    fn pause(&mut self) -> bool {", "signal_group_and_pid(self.child.id(), libc::SIGSTOP)"),
+        ("    fn resume(&mut self) -> bool {", "signal_group_and_pid(self.child.id(), libc::SIGCONT)"),
+    ] {
+        let start = source.find(signature).expect(signature);
+        let body = &source[start..start + source[start..].find("\n    }\n").expect("its end")];
+        let checked = body.find("if self.try_exit().is_some() {").expect("the end is checked first");
+        let signalled = body.find(signal).expect("then the group is signalled");
+        assert!(checked < signalled, "{body}");
+        assert!(body[checked..signalled].contains("return false;"), "an ended program gets nothing");
+    }
+}
