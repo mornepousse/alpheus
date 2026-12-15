@@ -10,6 +10,16 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Symbol picker.** `:` in the launcher now searches emoji, everyday Unicode symbols (arrows, maths,
+  currency, box drawing, Greek...) and, when `[font]` has a Nerd Font, the 10,615 Nerd Font glyphs,
+  in English and French, with folding (`:fleche` finds `→`). `Enter` and `Ctrl+C` copy, `Ctrl+Enter`
+  copies the name, `Shift+Enter` types the symbol through the new `type` key of `launcher.toml`
+  (`["wtype", "-"]`), `skin_tone` tints hands and people, the bare `:` lists the symbols you picked
+  last, and a glyph the fonts lack is dimmed with its code point instead of hidden. No popularity rank
+  ships: no source of one may be redistributed. Cost: the binary grows by 660 KiB, nothing at start or
+  while the launcher is closed; the first `:` of a session pages in about +0.5…+0.8 MB of file-backed
+  tables, and a keystroke ranks in about 2.9 ms on a build machine (over the X230t's 4 ms budget by
+  the factor, left to decide). See [docs/features/launcher.md](docs/features/launcher.md).
 - **Automatic power saving.** `[auto] power_saver = 20` (5 to 50): once, when the battery is discharging
   and at or under that percent, alpheus sets the `power-saver` profile and lowers the backlight one step,
   and tells you in a bubble if the notification server already runs. When the charger comes back it

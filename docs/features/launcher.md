@@ -1,6 +1,6 @@
 # The launcher
 
-A centred box for apps, open windows, `$PATH` commands, a calculator, emoji, a web search and the
+A centred box for apps, open windows, `$PATH` commands, a calculator, symbols, a web search and the
 lines of your own menu scripts, opened and closed by the daemon itself. This page says what it does,
 how to use it, how to configure it, how it is built, which rules the tests enforce on it, and what it
 costs. It describes the code as it is today.
@@ -45,13 +45,36 @@ menus, where they are plain text. A prefix alone shows a hint line, not a row.
   (default `["xdg-open"]`, the URL as the last argument), in a systemd scope like an app, so the
   browser never dies with the bar. `search = ""` or `open = []` turns the prefix off, and a `?` query
   is then searched as text. It is never recorded in the history.
-- `:heart` lists the emoji whose name matches (Unicode 16.0, the 1,906 fully-qualified ones without
-  skin tones, a table in the binary's read-only data, paged in only when used; the launcher's fuzzy
-  matcher over the name, at most `rows`). Enter copies the emoji through `copy`, `Ctrl+Enter` copies
-  its name. Sequences (a family, a flag, a keycap) show as their pieces but are copied whole. Colour
-  needs an emoji font in `[font] fallback` of `bar.toml` (for example
-  `["DejaVu Sans Mono", "Noto Color Emoji"]`, the key replacing the default): the default monospace
-  font has few. `:!x` is the matcher's negation, and an accented needle matches literally.
+- `:heart` searches the symbols: emoji, everyday Unicode symbols and, when a Nerd Font is configured,
+  Nerd Font glyphs, in one list. `:coeur` finds the same ❤️: every emoji and every symbol has its name
+  and keywords in English and in French, and the needle is folded (case, accents, `œ`, `æ`, `ß` and
+  curly apostrophes), so `:fleche`, `:flèche` and `:arrow` all find `→`. The sets are the 1,906
+  fully-qualified emoji of Unicode 16.0 (the skin-tone variants are not rows), 1,468 symbols (arrows,
+  maths, currency, box drawing, Greek, punctuation, dingbats, Latin-1's `¡ ¿ × ÷`...) and, only when
+  `[font] family` or one of `fallback` contains `Nerd Font`, or `NF`, `NFM` or `NFP` as a whole word (any case, decided at each open), the
+  10,615 glyph names of Nerd Fonts (an id the table drops for a shorter one of the same code point stays searchable as an alias), which always rank after every emoji and symbol. A name that starts
+  with the needle ranks first, then a keyword that does, then the fuzzy matcher, but only when nothing
+  matched by prefix (so `:nf heart` lists Nerd glyphs, not every emoji with an `n` and an `f` in it);
+  inside a tier the order is the score, then what you picked before, then emoji, symbols, Nerd, then
+  the table's order; at most `rows`. Each row shows the symbol, its name in the language that matched,
+  its set, and for a symbol or a glyph its code point. A bare `:` lists the symbols you picked last (a Nerd glyph too, ordered by frecency like the others; a search puts them last),
+  and so does a needle that folds to nothing (`:-`).
+  Enter copies the symbol through `copy`, `Ctrl+C` does the same, `Ctrl+Enter` copies its name (the id
+  of a Nerd glyph), and `Shift+Enter` types it through `type` (`["wtype", "-"]`; unset, it copies
+  like Enter). The pick is remembered by its symbol alone, never by what you typed
+  ([decisions](../decisions.md#a-picked-symbol-is-recorded-in-the-history)). `skin_tone` (`light`
+  to `dark`) is applied when a hand or a person is copied or typed; the history keeps the neutral
+  one. A symbol your fonts cannot draw stays in the list, dimmed, with its code point in place of
+  the usual note (the first one, then ` …` when it has more than one that draws), and only the rows
+  on screen are checked. The check is per code point: a flag or a ZWJ sequence whose pieces exist but
+  whose ligature does not is not marked. Colour needs an emoji font in `[font] fallback` of `bar.toml` (for example
+  `["DejaVu Sans Mono", "Noto Color Emoji"]`, the key replacing the default). A symbol's name sits
+  in one column by the width its code points sum to: a sequence that draws two cells wide but sums
+  to one (❤️, a keycap, a family) starts its name one cell early. `:!x` is the matcher's negation.
+  There is no popularity rank: no source of one may be redistributed under MIT (Unicode's frequency
+  table needs written permission, and the sentiment ranking is ShareAlike), so the order is the
+  one above and frecency does the rest
+  ([decisions](../decisions.md#no-popularity-rank-for-emoji-until-unicode-allows-one)).
 - `"` lists the clipboard history (see [Clipboard history](clipboard.md)); only while
   `[clipboard] enabled = true`, otherwise plain text.
 - `$ sleep 5 && notify-send hi` shows `Run in a shell: …`; Enter runs `sh -c -- <text>` detached in a
@@ -59,7 +82,7 @@ menus, where they are plain text. A prefix alone shows a hint line, not a row.
 
 Of the four, `:` and `$` are always claimed: a query that starts with one never ranks apps (set
 `[prefixes]` to something else if you search names that start with them; a configured mode prefix is
-taken first). The attribution of the emoji names is in `NOTICE`.
+taken first). The attribution of the symbol names and the Nerd Fonts licence are in `NOTICE`.
 
 ### The window switcher
 
@@ -97,7 +120,8 @@ unit with `KillMode=control-group` (the default) cleans them up.
 | `Tab`, `Shift+Tab` | the next or the previous mode (in the window switcher, the next or the previous window) |
 | `↑` `↓`, `Ctrl+P` `Ctrl+N`, `Page Up` `Page Down`, `Home` `End` | move the selection |
 | `Enter` | runs the selection: a command or typed shell text goes to the held terminal, which stays open so you can read the output |
-| `Ctrl+Enter` | runs it detached instead, or acts on the row (a clipboard entry's pin, an emoji's name) |
+| `Ctrl+Enter` | runs it detached instead, or acts on the row (a clipboard entry's pin, a symbol's name or a Nerd glyph's id) |
+| `Shift+Enter` | on a `:` symbol row, types it through `type` after the box closes; without `type`, or on any other row, it does what Enter does |
 | `Ctrl+C` | on a `:` symbol row, does what Enter does; on any other row it does nothing, but like any key it clears a shown message and cancels a pending question |
 | `Backspace`, `Ctrl+W`, `Ctrl+U` | erase a character, a word, the whole query |
 | `Delete` | forgets the selected entry, where the mode has one to forget |
@@ -137,7 +161,7 @@ needs no restart and nothing of it is kept while the box is closed. Absent: the 
 message. Invalid: the defaults and one line in the daemon's log, never an abort.
 
 Every key is in [`docs/configuration.md`](../configuration.md#launchertoml): the terminals
-(`terminal`, `terminal_hold`), `rows`, `history`, `focus`, `copy`, `search` and `open` at the top
+(`terminal`, `terminal_hold`), `rows`, `history`, `focus`, `copy`, `type`, `skin_tone`, `search` and `open` at the top
 level, the mode prefixes in [`[prefixes]`](../configuration.md#prefixes), and the command sources in
 [`[[sources]]`](../configuration.md#sources) (at most 8). The bar's own `[font]` and the theme decide
 how the box looks.
@@ -169,9 +193,17 @@ freed at close.
   matcher's scratch memory, built when the launcher opens.
 - `calc.rs`: the calculator — a hand-written lexer, a recursive-descent parser with a depth counter,
   and evaluation over exact `i128` values that fall back to `f64`. No state, no I/O.
-- `prefix.rs` and `symbols.rs`: the prefixes of the All mode, and the emoji table (one `&'static str`
-  of `<emoji>\t<name>\n` lines generated once from Unicode's `emoji-test.txt`, so it costs one
-  read-only section and no allocation).
+- `prefix.rs`: the prefixes of the All mode.
+- `symbols.rs` and `symbols/`: the `:` search. `symbols/tables/` holds five generated `.txt` tables,
+  each one `&'static str` of `symbol\tname\tkeywords\tfolded\tflags` lines pulled in by
+  `include_str!` from an `.rs` wrapper that carries the header: `emoji` and `emoji_fr` (1,906 lines
+  each, aligned line for line), `unicode` and `unicode_fr` (1,468) and `nerd` (10,615, one name, no
+  French). A table costs one read-only section and no allocation; the French one is read in step
+  with the English one, so a row has both names without a lookup. `line.rs` reads a line, `fold.rs`
+  folds a needle and a keyword the same way, `rank.rs` is the tier logic (`rank/tests.rs`) that
+  `Ranker::rank_symbols` calls, and `tone.rs` applies a skin tone to a symbol with one base.
+  The Nerd table is the last slice, left out of the search when no Nerd Font is configured, so its
+  pages are never read. `type` and `skin_tone` are read in `config/symbols.rs`.
 - `model.rs`: the state and every key rule — the query, the mode and the prefixes that jump to one,
   the selection, the visible window of results, and what Enter and Ctrl+Enter activate. The Wayland
   side feeds it keys and clicks and applies the `Outcome`. Its methods sit in `model/`: `keys.rs`
@@ -208,7 +240,7 @@ the catalog, and keeps the keyboard bound (see "The keyboard after a close" belo
 
 - **`.desktop` parser** (`desktop.rs`): hand-written (about 400 lines) rather than the `freedesktop-desktop-entry` crate, one dependency fewer for the part of the format the launcher reads. It keeps value escapes (`\s \n \t \r \\`, `\;` in lists), localized keys (`lang_COUNTRY@MODIFIER` lookup order), `Hidden`, `NoDisplay`, `OnlyShowIn`/`NotShowIn`, `TryExec`. Lenient where real files are sloppy (unknown escapes kept, booleans `true`/`1`, desktop names compared case-insensitively), strict where a mistake would launch the wrong thing (`Exec` quoting, unknown field codes).
 - **Running things** (`run.rs`): apps start in their own systemd scope when a user manager exists, fully detached otherwise; `Exec` is expanded per the spec and passed as argv, never through a shell; the shell is only for what the user types in the Commands mode; windows are focused through the `focus` template (`wm-set focus-window` by default), the only write path to the compositor.
-- **The emoji table** (`symbols.rs`, its tables in `symbols/tables/`): one `&'static str` of `<emoji>\t<name>` lines generated once from Unicode's `emoji-test.txt` (1,906 entries, Unicode emoji 16.0's fully-qualified lines without skin tones), so it costs one read-only section and no allocation. The data is Unicode's, under the Unicode License v3; its notice is in `NOTICE`.
+- **The tables** (`symbols.rs`, `symbols/tables/`): generated once by `#[ignore]`d tests, each of which reads the files named by `ALPHEUS_<NAME>` and refuses any whose sha256 differs from `ALPHEUS_<NAME>_SHA256`; the URLs, versions and hashes are in each wrapper's header. In this order: `regenerate_the_emoji_tables` (`EMOJI_TEST`, `EMOJI_DATA`, `CLDR_EN`, `CLDR_FR`, `CLDR_DERIVED_EN`, `CLDR_DERIVED_FR`), `regenerate_the_unicode_tables` (`UNICODE_DATA` and the four CLDR files; it needs the emoji table to drop the overlap) and `regenerate_the_nerd_table` (`NERD_GLYPHNAMES`, after the other two). Unicode 16.0 and CLDR 47.0 are Unicode License v3, Nerd Fonts v3.5.1's glyph names MIT (only each id and its code point are stored); the notices are in `NOTICE`. Run one with `cargo test -p alpheus-daemon regenerate_the_nerd_table -- --ignored`.
 - **The socket** (`socket.rs`): replies are written blocking but bounded (`REPLY_TIMEOUT` for the whole reply). A client gone before its reply makes `write` fail with EPIPE, which the Rust runtime does not turn into a signal: a logged error, never a dead daemon. Every reply path shuts the connection down right after sending, because `alpheus-launch` reads until EOF and a `--dmenu` client waits with no timeout of its own; a unit test proves it with a duplicated descriptor.
 - **The history file** (`history.rs`): `$XDG_STATE_HOME/alpheus/launcher-history`, one line per entry `<last>\t<count>\t<id>` with ids like `app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`; bounded, written atomically, ids and numbers only.
 - **The scan** (`scan.rs`): `.desktop` files from the XDG data dirs with no cache (a NixOS rebuild changes every path) and the executables on `$PATH`, bounded in files, depth and counts.
@@ -275,8 +307,22 @@ here).
   typed Escape and the rest by the verb (`launcher_open_close_cycles_no_growth`, whose bound is
   1 MB; the delivery that added it read 148–220 KB across runs), and 0 wake-ups in 5 s at rest after
   use (2 in one of three runs).
-- **The prefixes and the emoji table, linked in:** −91…+106 KB at start, which is the harness's
-  spread; the binary grew by 64 KiB stripped, of which the emoji table's text is 43 KiB of read-only
+- **The symbol tables, linked in:** the binary grew by 660 KiB stripped (9,073,592 to 9,749,432
+  bytes), of which 636 KiB are the five tables (346 KB without Nerd, 305 KB for Nerd) in read-only data.
+  Nothing changes at start: `Pss_Anon` equal to the base's in 3 pairings, total PSS inside the harness's
+  spread, and the launcher closed reads nothing of the tables. The first `:` of a session pages in the
+  rows it walks, clean and file-backed, and they stay mapped after the close: the first open reads
+  +0.5…+0.8 MB more than the old emoji table's (and a Nerd Font adds +0.4…+0.5 MB of that), then the
+  open with `:fleche` typed reads +1.9…+2.2 MB over closed with or without a Nerd Font, as the old `:face`
+  did (`launcher_symbols_pss_without_nerd`, `launcher_symbols_pss_with_nerd`,
+  `launcher_prefixes_pss_open_and_closed`). The open bound of those tests (1,536 KB) fails in every
+  run, the base's included; it is reported, not raised.
+- **Typing in `:`:** a keystroke ranks the tables at about 2.9 ms on pc-simu at the worst (the
+  one-letter needle), and `:smile` costs 21…23 ms of CPU against 6 ms before, with a longest burst of
+  3.9…4.7 ms. The 4 ms budget of the X230t is over by the factor 3 (about 8.6 ms), which the owner
+  has to decide on; see [measurements](../measurements.md#the-symbol-picker-2026-12-15).
+- **The prefixes and the old emoji table, linked in:** −91…+106 KB at start, which is the harness's
+  spread; the binary grew by 64 KiB stripped, of which the emoji table's text was 43 KiB of read-only
   data, paged in only when `:` is used. Open with `:face` typed, +1.2–1.3 MB over closed, and
   +32…+49 KB once closed again (`launcher_prefixes_pss_open_and_closed`).
 - **The calculator:** open with `6*7` typed, +778–790 KB over closed, and 0…+16 KB once closed again
