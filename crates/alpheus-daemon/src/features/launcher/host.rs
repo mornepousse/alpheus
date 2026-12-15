@@ -327,6 +327,12 @@ pub(crate) fn scan_failure_message(e: &io::Error) -> String {
     format!("could not scan applications: {e}")
 }
 
+/// A scan that failed for good: an empty catalog and the message in its place.
+pub(crate) fn scan_failed(model: &mut Launcher, e: &io::Error) {
+    model.set_catalog(Catalog::default());
+    model.show_message(scan_failure_message(e));
+}
+
 pub(crate) fn unix_now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
@@ -610,8 +616,7 @@ impl App {
                 // line — never closed, never retried in a loop.
                 log(&format!("launcher scan: {word}", word = crate::log::error_word(&e)));
                 if let Some(open) = self.launcher.as_mut() {
-                    open.model.set_catalog(Catalog::default());
-                    open.model.show_message(scan_failure_message(&e));
+                    scan_failed(&mut open.model, &e);
                 }
                 self.launcher_redraw();
             }
