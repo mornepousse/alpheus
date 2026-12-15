@@ -50,7 +50,7 @@ fn a_toggle_is_applied_at_once_and_held_until_dawn() {
 #[test]
 fn a_second_tick_in_the_same_minute_is_not_looked_at_at_all() {
     let mut p = plan();
-    let epoch = 1_800_000_000 - 1_800_000_000 % 60;
+    let epoch = 1_800_000_000; // a whole minute
     assert!(p.check_at(epoch).is_some(), "the first tick of a minute is looked at");
     assert_eq!(p.check_at(epoch + 1), None, "a seconds clock: the same minute is not looked at again");
     assert_eq!(p.check_at(epoch + 59), None);
