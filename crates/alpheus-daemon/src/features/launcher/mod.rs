@@ -8,6 +8,7 @@
 pub mod calc;
 pub mod config;
 pub mod desktop;
+pub mod files;
 pub mod history;
 pub mod host;
 pub mod matching;

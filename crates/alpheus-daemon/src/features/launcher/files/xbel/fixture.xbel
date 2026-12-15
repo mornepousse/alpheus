@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xbel version="1.0"
+      xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks"
+      xmlns:mime="http://www.freedesktop.org/standards/shared-mime-info">
+  <bookmark href="file:///home/user/Documents/report.pdf" added="2026-12-14T09:00:00Z" modified="2026-12-14T09:00:00Z" visited="2026-12-14T09:00:00Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="application/pdf"/>
+        <bookmark:applications>
+          <bookmark:application name="Viewer" exec="&apos;viewer %u&apos;" modified="2026-12-14T09:00:00Z" count="1"/>
+        </bookmark:applications>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="file:///home/user/Projects" added="2026-12-13T10:00:00Z" modified="2026-12-13T10:00:00Z" visited="2026-12-13T10:00:00Z">
+    <info>
+      <metadata owner="http://freedesktop.org">
+        <mime:mime-type type="inode/directory"/>
+      </metadata>
+    </info>
+  </bookmark>
+  <bookmark href="sftp://host.example/home/user/remote.txt" added="2026-12-14T12:00:00Z" modified="2026-12-14T12:00:00Z" visited="2026-12-14T12:00:00Z">
+    <info><metadata owner="http://freedesktop.org"><mime:mime-type type="text/plain"/></metadata></info>
+  </bookmark>
+  <bookmark href="recent:///" added="2026-12-14T12:00:00Z" modified="2026-12-14T12:00:00Z" visited="2026-12-14T12:00:00Z">
+  </bookmark>
+  <bookmark href="file://otherhost/x" added="2026-12-14T12:00:00Z" modified="2026-12-14T12:00:00Z" visited="2026-12-14T12:00:00Z">
+  </bookmark>
+  <bookmark href="file://localhost/home/user/a%20b.txt" added="2026-12-12T07:30:00Z" modified="2026-12-12T07:30:00Z" visited="2026-12-12T07:30:00Z">
+    <info><metadata owner="http://freedesktop.org"><mime:mime-type type="text/plain"/></metadata></info>
+  </bookmark>
+  <bookmark href="file:///home/user/Tom%20&amp;%20Jerry%20&#x263A;.txt" added="2026-12-01T00:00:00Z" modified="2026-12-02T00:00:00Z" visited="2026-12-11T12:00:00Z">
+    <info><metadata owner="http://freedesktop.org"><mime:mime-type type="text/plain"/></metadata></info>
+  </bookmark>
+  <bookmark href="file:///home/user/Documents/report.pdf" added="2026-12-01T00:00:00Z" modified="2026-12-01T00:00:00Z" visited="2026-12-01T00:00:00Z">
+    <info><metadata owner="http://freedesktop.org"><mime:mime-type type="application/pdf"/></metadata></info>
+  </bookmark>
+  <bookmark visited="2026-12-11T08:00:00Z" modified="2026-12-10T08:00:00Z" href='file:///home/user/notes.txt'>
+    <info><metadata owner="http://freedesktop.org"><mime:mime-type type="text/plain"/></metadata></info>
+  </bookmark>
+  <bookmark href="file:///home/user/draft.txt" modified="2026-12-09T00:00:00Z">
+    <info><metadata owner="http://freedesktop.org"><mime:mime-type type="text/pla
