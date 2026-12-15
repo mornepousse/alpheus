@@ -508,8 +508,9 @@ fn at_rest_no_wakeups_after_a_screen_capture() {
 }
 
 /// The fake recorder of the recording tests: records until SIGINT, then writes the file given after
-/// `-f` and exits 0, as wf-recorder finishes its file. Its own wake-ups (a sleep loop) are not the
-/// daemon's.
+/// `-f` and exits 0, as wf-recorder finishes its file. A shell cannot trap a signal ignored at its
+/// start: it only gets SIGINT because the daemon resets dispositions before exec (`unblock_signals`).
+/// Its own wake-ups (a sleep loop) are not the daemon's.
 fn fake_recorder_script(runtime: &Path) {
     use std::os::unix::fs::PermissionsExt;
     let path = runtime.join("bin/fake-record");
