@@ -101,8 +101,10 @@ QR card in [measurements.md](../measurements.md#network-extras-2026-12-15).
 - Says why when there is no code, in the card: `Not connected to a Wi-Fi network`, `Enterprise
   networks cannot be shared by QR code`, `Enhanced Open networks cannot be shared by QR code`, `The
   password is not stored here: no QR code is possible` (a password NetworkManager does not keep),
-  `This network's name cannot be put in a QR code`, `Could not read the password`,
-  `Could not run nmcli` (nmcli cannot be started). An open network
+  `This network's name cannot be put in a QR code`, `WEP passphrases cannot be shared by QR code`
+  (NetworkManager derives the key from a passphrase, so the stored text is not the key),
+  `Could not read the Wi-Fi state` (the active connection or the profile could not be read),
+  `Could not read the password`, `Could not run nmcli` (nmcli cannot be started). An open network
   shows its code with `Open network, no password`.
 
 ### Use
@@ -145,9 +147,9 @@ None: it runs only on request, costs nothing otherwise, and its program absent h
 ### How it is built
 
 - **`nm`** runs `nmcli` through the executor, three steps in order: the active connections
-  (`-g UUID,TYPE`), the profile (`-g` of the name, hidden flag, key management and the two flag
-  fields), then the password (`-s -g` of the one field), never as an argument and never before
-  the profile was accepted. nmcli's terse output escapes `:` and `\` with a backslash and nothing
+  (`-g UUID,TYPE`), the profile (`-g` of seven fields: the name, hidden flag, key management, the two
+  flag fields, the WEP key index and the WEP key type), then the password (`-s -g` of the one
+  field), never as an argument and never before the profile was accepted. nmcli's terse output escapes `:` and `\` with a backslash and nothing
   else; a field is printed only when its setting exists, so an open network gives two lines.
 - **`payload`** is the pure half: which networks may be shared, and the `WIFI:` string a phone
   reads (`\ " : ; ,` escaped in the name and the password).
@@ -155,7 +157,7 @@ None: it runs only on request, costs nothing otherwise, and its program absent h
   is the encoder's own choice (the standard leaves it free), everything else is pinned against
   `qrencode`'s matrix by a test.
 - **`app`** is the card's driver over `alpheus-card`: the picture body, the close timer (the
-  program's only timer, armed when the card shows) and the one-card lock shared with the other
+  program's only timer, armed at program start) and the one-card lock shared with the other
   prompts.
 - **The password** lives in a `Secret` (locked buffer, wiped on drop); the buffer `nmcli`'s answer
   came in is wiped as soon as its bytes are in it. The process sets `PR_SET_DUMPABLE` 0 and

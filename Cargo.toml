@@ -51,8 +51,8 @@ crypto-bigint = { version = "0.7", default-features = false }
 sha2 = { version = "0.10", default-features = false }
 aes = { version = "0.8", features = ["zeroize"] }
 # The Wi-Fi QR code's encoder (2026-12-15), alpheus-wifi-qr only: a short-lived program that draws one
-# card, so nothing is resident. Pure Rust, no dependency, about 700 lines; reasons in docs/decisions.md
-# ("The Wi-Fi QR code").
+# card, so nothing is resident. Pure Rust, no dependency, one 1,300-line file; reasons in docs/decisions.md
+# ("The QR encoder is a crate, not a copy").
 qrcodegen = "1.8"
 # Dev only: writes the JPEG fixtures of the decoder's tests; never in a build of alpheus.
 jpeg-encoder = "0.6"
