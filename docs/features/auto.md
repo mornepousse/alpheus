@@ -64,6 +64,9 @@ With `shield = { trusted_wifi = ["Home", "Office"] }` and a configured `[shield]
   untrusted. A Wi-Fi whose name cannot be read (its access point went away between two reads) gives no verdict: nothing is decided, and the next network change judges again.
 - While Shield's state is unknown nothing is ordered; it is judged as soon as the flag is read.
 - A switch that meets another Shield command still running is judged again when that command ends.
+- A failed `off` order is not retried: a cancelled password prompt is never asked twice for it.
+- A restart forgets what alpheus did: a Shield that alpheus switched on is, after the daemon restarts,
+  no longer known as alpheus's, so it stays on until you switch it off.
 
 The name never leaves the D-Bus thread: it is compared there and dropped, so no log line, hook
 variable, message or command line can carry it.
