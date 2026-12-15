@@ -53,14 +53,42 @@ fn absent_is_empty() {
     assert!(read(&p, &|_| Stat::Missing).is_empty());
 }
 
+/// Without a mount table nothing is known to be local: nothing is stat'ed and no entry is marked missing.
 #[test]
-fn an_unreadable_mount_table_marks_nothing_remote() {
+fn an_unreadable_mount_table_stats_nothing() {
     let d = TempDir::new("recent-nomounts");
     let mut p = plan(&d, &bookmark("/mnt/nas/b.txt", "2026-12-14T09:00:00Z"), "");
     p.mountinfo = d.join("missing");
-    let files = read(&p, &|_| Stat::Missing);
+    let asked = RefCell::new(0);
+    let files = read(&p, &|_| {
+        *asked.borrow_mut() += 1;
+        Stat::Missing
+    });
     assert_eq!(files.len(), 1);
-    assert!(!files[0].remote);
+    assert_eq!(*asked.borrow(), 0);
+    assert_eq!((files[0].remote, files[0].missing, files[0].facts), (true, false, None));
+}
+
+/// A table cut at the cap may have lost its late lines: the same fail closed.
+#[test]
+fn a_truncated_mount_table_stats_nothing() {
+    let d = TempDir::new("recent-cutmounts");
+    let p = plan(&d, &bookmark("/home/user/a.txt", "2026-12-14T09:00:00Z"), "");
+    fs::write(&p.mountinfo, vec![b'x'; MAX_MOUNTINFO as usize + 1]).unwrap();
+    let files = read(&p, &|_| panic!("stat'ed"));
+    assert_eq!((files[0].remote, files[0].missing), (true, false));
+}
+
+/// A mount table that is not UTF-8 is still read: the lines that are fine count.
+#[test]
+fn a_mount_table_with_invalid_bytes_is_read_lossily() {
+    let d = TempDir::new("recent-lossy");
+    let p = plan(&d, &bookmark("/mnt/nas/b.txt", "2026-12-14T09:00:00Z"), "");
+    let mut table = b"1 0 0:1 / /mnt/\xff rw - ext4 a rw\n".to_vec();
+    table.extend_from_slice(b"2 1 0:2 / /mnt/nas rw - nfs4 b rw\n");
+    fs::write(&p.mountinfo, table).unwrap();
+    let files = read(&p, &|_| panic!("stat'ed"));
+    assert!(files[0].remote);
 }
 
 #[test]

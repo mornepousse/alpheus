@@ -12,8 +12,9 @@ use std::io::Read;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 
-/// `/proc/self/mountinfo` is read through this cap.
-const MAX_MOUNTINFO: u64 = 1024 * 1024;
+/// `/proc/self/mountinfo` is read through this cap; a table that reaches it may have lost its late
+/// lines and counts as unknown.
+const MAX_MOUNTINFO: u64 = 8 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecentPlan {
@@ -59,11 +60,13 @@ pub fn read(plan: &RecentPlan, stat: &dyn Fn(&Path) -> Stat) -> Vec<RecentFile> 
     let Some(bytes) = read_xbel(&plan.xbel) else { return Vec::new() };
     let marks = xbel::parse(&bytes, plan.limit);
     drop(bytes);
+    // Without a mount table nothing is known to be local: every entry is held as remote, so
+    // nothing is stat'ed or read and no entry is marked missing.
     let mounts = read_mounts(&plan.mountinfo);
     marks
         .into_iter()
         .map(|b| {
-            let remote = mounts.is_remote(&b.path);
+            let remote = mounts.as_ref().is_none_or(|m| m.is_remote(&b.path));
             let found = if remote { None } else { Some(stat(Path::new(&b.path))) };
             RecentFile {
                 path: b.path,
@@ -112,11 +115,12 @@ fn read_xbel(path: &Path) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-/// The mount table; unreadable gives an empty one (every path then counts as local).
-fn read_mounts(path: &Path) -> mounts::Mounts {
-    let mut text = String::new();
-    let read = std::fs::File::open(path).and_then(|f| f.take(MAX_MOUNTINFO).read_to_string(&mut text));
-    if read.is_ok() { mounts::parse(&text) } else { mounts::Mounts::default() }
+/// The mount table, read as bytes and parsed lossily; `None` when it cannot be read at all or was
+/// cut at the cap.
+fn read_mounts(path: &Path) -> Option<mounts::Mounts> {
+    let mut bytes = Vec::new();
+    std::fs::File::open(path).ok()?.take(MAX_MOUNTINFO + 1).read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 <= MAX_MOUNTINFO).then(|| mounts::parse(&String::from_utf8_lossy(&bytes)))
 }
 
 #[cfg(test)]
