@@ -809,8 +809,8 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
     state.timer_load(crate::timer::app::unix_ms());
     state.start_notifications(want.notifications);
     // A capture's or a voice private file left by a daemon that was killed mid-copy or mid-dictation.
-    let _ = [crate::captures::deliver::remove_stale, crate::features::voice::remove_stale]
-        .map(|sweep| sweep(&paths::runtime_dir().join("alpheus")));
+    let private = paths::runtime_dir().join("alpheus");
+    let _ = [crate::captures::deliver::remove_stale, crate::features::voice::remove_stale].map(|sweep| sweep(&private));
     // The mode file for the TUI: $XDG_RUNTIME_DIR/alpheus/mode, nothing when unset.
     state.theme.mode_runtime = alpheus_common::theme::mode_file::runtime_from(|k| std::env::var_os(k));
     // mode = "auto": the portal on the tray's connection, or on the bar's link (shared with the media
