@@ -5,10 +5,10 @@
 //! lookups: the same bans as `mod.rs` apply.
 
 use super::draw::{
-    dnd_switch, draw_airplane, draw_bluetooth, draw_brightness, draw_headset, draw_kbd, draw_mark, draw_mic, draw_profile, draw_shield,
-    draw_volume, draw_vpn, draw_wifi, session_row, text_row, write_cell,
+    dnd_switch, draw_airplane, draw_bluetooth, draw_brightness, draw_headset, draw_kbd, draw_mark, draw_mic, draw_night, draw_profile,
+    draw_shield, draw_volume, draw_vpn, draw_wifi, session_row, text_row, write_cell,
 };
-use super::{KEEP_AWAKE, Live, MIXER, NIGHT_LIGHT, Quick};
+use super::{KEEP_AWAKE, Live, MIXER, Quick};
 use crate::config::{QuickConfig, ToggleConfig};
 use crate::features::battery;
 use crate::grid::{Grid, Style};
@@ -112,6 +112,7 @@ impl<'a> Live<'a> {
             shield: None,
             battery: None,
             charge_limit: None,
+            night: None,
         }
     }
 }
@@ -248,8 +249,8 @@ pub(super) const ROWS: [RowSpec; 17] = [
         row: Row::NightLight,
         name: "night-light",
         group: 1,
-        present: |live, _| !live.config.night_light.toggle.is_empty(),
-        draw: |g, _, q, selected| draw_mark(g, NIGHT_LIGHT, "Night light", q.toggles[Toggle::NightLight.index()], selected),
+        present: |live, _| live.night.is_some() || !live.config.night_light.toggle.is_empty(),
+        draw: draw_night,
     },
     RowSpec { row: Row::Session, name: "session", group: 2, present: |live, _| session::any_configured(live.config), draw: session_row },
 ];

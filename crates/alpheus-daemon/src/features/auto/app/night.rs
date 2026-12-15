@@ -18,7 +18,7 @@ use crate::config::BarConfig;
 use crate::deadline::DeadlineTimer;
 use crate::features::auto::NightLightConfig;
 use crate::features::auto::gamma::Gamma;
-use crate::features::auto::night::{DAY_KELVIN, LocalMinute, NightLight};
+use crate::features::auto::night::{DAY_KELVIN, LocalMinute, NightLight, NightRow};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::QueueHandle;
@@ -113,6 +113,20 @@ impl AutoApp {
         }
     }
 
+    /// The row or the Tools entry was used: the opposite of what is in force, then a look. With another
+    /// gamma client holding an output nothing is done: alpheus never fights it.
+    pub(crate) fn night_toggle(&mut self, epoch: i64, handle: Option<&LoopHandle<'static, App>>, qh: &QueueHandle<App>) {
+        let Some(night) = self.night.as_mut().filter(|n| !n.gamma.in_use()) else { return };
+        night.plan.light.toggle(local_minute(epoch));
+        self.night_check(epoch, handle, qh);
+    }
+
+    /// What the row says; None without the gamma global (no row at all).
+    pub(crate) fn night_row(&self, epoch: i64) -> Option<NightRow> {
+        let night = self.night.as_ref()?;
+        Some(night.plan.light.row(local_minute(epoch), night.gamma.in_use()))
+    }
+
     /// An output appeared: it gets the colour in force at once.
     pub(crate) fn output_added(&mut self, output: &WlOutput, qh: &QueueHandle<App>) {
         if let Some(night) = self.night.as_mut() {
@@ -142,6 +156,19 @@ pub(crate) fn night_tick(app: &mut App) {
     }
     let qh = app.qh.clone();
     app.auto.night_check(epoch_now(), app.loop_handle.as_ref(), &qh);
+}
+
+/// The row or the Tools entry was used: the native light is toggled, with the clock as it is, and an
+/// open quick panel repainted (it says the new state).
+pub(crate) fn night_toggle_now(app: &mut App) {
+    let qh = app.qh.clone();
+    app.auto.night_toggle(epoch_now(), app.loop_handle.as_ref(), &qh);
+    app.quick_refresh();
+}
+
+/// The native night light's row now; None without the gamma global.
+pub(crate) fn night_row_now(auto: &AutoApp) -> Option<NightRow> {
+    auto.night_row(epoch_now())
 }
 
 /// The deadline fired (its source is dropped, `fired` says so); the check arms the next.

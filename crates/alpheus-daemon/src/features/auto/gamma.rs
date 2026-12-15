@@ -181,7 +181,6 @@ impl Gamma {
 
     /// Some control failed and is still there: another program holds an output, or the output is
     /// going. It ends with the control (an unplug, the day), never by itself.
-    #[expect(dead_code, reason = "read by the quick row, the next commit")]
     pub(crate) fn in_use(&self) -> bool {
         any_dead(self.live.iter().map(|l| &*l.data))
     }
@@ -232,7 +231,6 @@ fn ramp_file(size: u32, kelvin: u16) -> std::io::Result<File> {
 }
 
 /// Does any of these controls carry a `failed`?
-#[cfg_attr(not(test), expect(dead_code, reason = "read by the quick row, the next commit"))]
 fn any_dead<'a>(mut controls: impl Iterator<Item = &'a ControlData>) -> bool {
     controls.any(|c| c.dead.load(Ordering::Relaxed))
 }

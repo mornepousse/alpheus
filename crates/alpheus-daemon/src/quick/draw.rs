@@ -24,12 +24,13 @@
 //! See: docs/features/quick-settings.md and docs/decisions.md ("The selected slider row is banded across the whole row").
 
 use super::{
-    AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, PERCENT_AT, PROFILE, Question, Quick, RUNNING_TAG, Row, WIDTH,
-    lines,
+    AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, PERCENT_AT, PROFILE, Question, Quick, RUNNING_TAG,
+    Row, WIDTH, lines,
 };
 use crate::grid::{Grid, Style, text_width};
 use crate::list::{self, Boxed};
 use crate::osd::{self, BRIGHTNESS, MIC_OFF, MIC_ON, PERCENT_CELLS, volume_glyph};
+use crate::quick::rows::Toggle;
 use crate::rfkill::Airplane;
 use crate::segments::SHIELD;
 use crate::session::Session;
@@ -176,6 +177,14 @@ pub(super) fn draw_mic(g: &mut Grid, live: &Live, _: &Quick, selected: bool) {
 pub(super) fn draw_profile(g: &mut Grid, live: &Live, _: &Quick, selected: bool) {
     if let Some(p) = live.profile.and_then(|p| p.active) {
         text_row(g, Some(PROFILE), "Power profile", &format!("{} ›", p.label()), Style::NORMAL, selected);
+    }
+}
+
+/// The night light row: the native light's state in words (`off until 07:12`), else the command's switch.
+pub(super) fn draw_night(g: &mut Grid, live: &Live, q: &Quick, selected: bool) {
+    match live.night {
+        Some(night) => text_row(g, Some(NIGHT_LIGHT), "Night light", &night.to_string(), Style::NORMAL, selected),
+        None => draw_mark(g, NIGHT_LIGHT, "Night light", q.toggles[Toggle::NightLight.index()], selected),
     }
 }
 

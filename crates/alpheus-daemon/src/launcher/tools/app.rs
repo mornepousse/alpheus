@@ -41,7 +41,7 @@ use crate::launcher::run::{self, RunContext};
 use crate::launcher::scan::{ScanEnv, has_program};
 use crate::launcher::tools;
 use crate::launcher::tools::binds::{self, Dialect, Files};
-use crate::launcher::tools::catalog::{BUILTINS, Builtin, BuiltinAction, Catalog, Context, known_builtin_states};
+use crate::launcher::tools::catalog::{BUILTINS, Builtin, BuiltinAction, Catalog, Context, drives_native_night, known_builtin_states};
 use crate::launcher::tools::diag::{self, Scan, Subnet};
 use crate::launcher::tools::nav::{Counts, Job, StateJob};
 use crate::launcher::tools::read::{self, JobEvent};
@@ -69,6 +69,8 @@ pub struct Join {
     pub clipboard: bool,
     pub diagnostics: bool,
     pub nmap: bool,
+    /// The native night light is there (`[auto] night_light`, and the compositor's gamma global bound).
+    pub night: bool,
 }
 
 /// What decides which built-ins show, from the configs and what the app knows.
@@ -78,7 +80,7 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         notifications: bar.modules.contains(&ModuleId::Notifications),
         timer,
         keep_awake: !Toggle::KeepAwake.config(&bar.quick).toggle.is_empty(),
-        night_light: !Toggle::NightLight.config(&bar.quick).toggle.is_empty(),
+        night_light: join.night || !Toggle::NightLight.config(&bar.quick).toggle.is_empty(),
         lock: !bar.quick.lock.is_empty(),
         session: crate::power::any_rows(bar),
         reload: !launcher.tools.reload.is_empty(),
@@ -443,6 +445,7 @@ impl App {
             clipboard: tools::join::clipboard_available(self),
             diagnostics: tools::join::DIAGNOSTICS_TAB.is_some(),
             nmap: has_program(&path_dirs, "nmap"),
+            night: crate::features::auto::night_row_now(&self.auto).is_some(),
         };
         let tools = &self.bar.config.captures;
         let compositor = alpheus_common::compositor::detect(|k| std::env::var_os(k));
@@ -661,7 +664,11 @@ impl App {
             text,
             path_dirs: &open.model.path_dirs,
         };
-        builtin_argv(b, &commands)
+        if drives_native_night(b, crate::features::auto::night_row_now(&self.auto).is_some()) {
+            Ok(None)
+        } else {
+            builtin_argv(b, &commands)
+        }
     }
 
     /// Replays the built-in `i` after the box closed, as the socket verb would; `argv` is what
@@ -673,6 +680,10 @@ impl App {
         let reply = match b.action {
             BuiltinAction::Quick(verb) => Some(self.quick_verb(&Request::Quick(verb))),
             BuiltinAction::Dnd => Some(self.notifications_verb(&Request::Dnd(DndVerb::Toggle))),
+            BuiltinAction::Toggle(Toggle::NightLight) if crate::features::auto::night_row_now(&self.auto).is_some() => {
+                crate::features::auto::night_toggle_now(self);
+                None
+            }
             BuiltinAction::Toggle(_)
             | BuiltinAction::Lock
             | BuiltinAction::Reload

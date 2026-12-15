@@ -581,6 +581,11 @@ impl Catalog {
     }
 }
 
+/// Whether `b` is the night light entry and the native light is there: no command to prepare, the daemon toggles it.
+pub fn drives_native_night(b: &Builtin, native: bool) -> bool {
+    native && matches!(b.action, BuiltinAction::Toggle(Toggle::NightLight))
+}
+
 /// The state of the built-in entries among `entries` whose state the daemon knows itself, as
 /// (position in `entries`, on): Do not disturb is `dnd`, and a `[quick]` toggle is what `toggle_state`
 /// says (None: unknown, so no entry for it). The positions come from the catalog, which builds each

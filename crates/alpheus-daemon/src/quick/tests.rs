@@ -59,6 +59,7 @@ struct World {
     shield: Option<crate::shield::ShieldView>,
     battery: Option<PowerState>,
     charge_limit: Option<bool>,
+    night: Option<NightRow>,
 }
 
 impl World {
@@ -76,6 +77,7 @@ impl World {
             shield: None,
             battery: None,
             charge_limit: None,
+            night: None,
         }
     }
 
@@ -90,6 +92,7 @@ impl World {
             shield: self.shield,
             battery: self.battery.as_ref(),
             charge_limit: self.charge_limit,
+            night: self.night,
         }
     }
 }
@@ -397,6 +400,7 @@ fn with_nothing_to_show_the_panel_is_empty() {
         shield: None,
         battery: None,
         charge_limit: None,
+        night: None,
     };
     let q = Quick::new(Focus::Sound, &l, Vec::new(), None, [None, None], 40);
     assert!(q.is_empty(&l), "nothing to open: the wiring logs it and opens nothing");
@@ -1333,4 +1337,52 @@ fn the_mixer_row_runs_its_command_then_closes() {
 fn mixer_ask() -> CenterAsk {
     use alpheus_common::launcher_ipc::CenterThen;
     CenterAsk { tab: Some("sound".into()), then: Some(CenterThen::Tool("mixer".into())) }
+}
+
+/// The world with the native night light: no command configured, the gamma global bound.
+fn native_night(night: NightRow) -> World {
+    World { night: Some(night), ..World::full() }
+}
+
+#[test]
+fn the_native_row_shows_its_state_text() {
+    let w = native_night(NightRow::OffUntil(7 * 60 + 12));
+    let q = panel_opened_on(&w, Focus::Top);
+    let b = rows(&w.live(), &q);
+    let night = b.rows.iter().find(|g| g.text().contains("Night light")).expect("the row shows without a command");
+    assert!(night.text().trim_end().ends_with("off until 07:12"), "{:?}", night.text());
+    for (row, text) in [(NightRow::Auto, "auto"), (NightRow::OnUntil(21 * 60), "on until 21:00"), (NightRow::InUse, "in use")] {
+        let w = native_night(row);
+        let b = rows(&w.live(), &q);
+        let night = b.rows.iter().find(|g| g.text().contains("Night light")).unwrap();
+        assert!(night.text().trim_end().ends_with(text), "{text}: {:?}", night.text());
+    }
+}
+
+#[test]
+fn space_on_the_native_row_toggles_it() {
+    let mut w = native_night(NightRow::Auto);
+    w.config.night_light.toggle = vec![];
+    let l = w.live();
+    let mut q = panel_opened_on(&w, Focus::Top);
+    q.selected = Row::NightLight;
+    let t = Instant::now();
+    assert_eq!(q.key(&l, Key::Char(' '), false, t), QuickAction::NightLight, "no command runs");
+    assert_eq!(q.key(&l, Key::Enter, false, t), QuickAction::NightLight);
+    assert_eq!(q.deadline(), None, "and no state is re-read");
+}
+
+#[test]
+fn in_use_row_does_nothing_on_space() {
+    let w = native_night(NightRow::InUse);
+    let l = w.live();
+    let mut q = panel_opened_on(&w, Focus::Top);
+    q.selected = Row::NightLight;
+    assert_eq!(q.key(&l, Key::Char(' '), false, Instant::now()), QuickAction::Nothing);
+}
+
+#[test]
+fn without_the_gamma_global_and_without_a_command_the_row_is_absent() {
+    let w = World::full();
+    assert!(!shown(&w.live(), &panel_opened_on(&w, Focus::Top)).contains(&Row::NightLight));
 }

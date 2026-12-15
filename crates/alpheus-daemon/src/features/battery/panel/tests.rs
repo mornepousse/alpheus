@@ -28,6 +28,7 @@ fn live<'a>(power: Option<&'a PowerState>, profile: &'a ProfileState, config: &'
         shield: None,
         battery: power,
         charge_limit: Some(true),
+        night: None,
     }
 }
 

@@ -58,3 +58,14 @@ fn night_light_off_binds_no_gamma_and_arms_no_timer() {
     let auto = AutoApp::new(&BarConfig::default());
     assert!(auto.night.is_none(), "no key: no gamma, no timer");
 }
+
+#[test]
+fn a_toggle_is_applied_at_once_and_held_until_dawn() {
+    let mut p = plan();
+    let t0 = Instant::now();
+    assert_eq!(p.check(lm(23 * 60), 0, t0).apply, Some(4000), "night");
+    p.light.toggle(lm(23 * 60));
+    let held = p.check(lm(23 * 60), 0, t0);
+    assert_eq!(held.apply, Some(DAY_KELVIN), "the user turned it off: day at once");
+    assert_eq!(minutes(t0, held.deadline), 8 * 60 + 30, "the hold ends 30 minutes after dawn, 07:30");
+}

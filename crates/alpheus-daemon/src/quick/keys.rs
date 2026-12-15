@@ -132,7 +132,11 @@ impl Quick {
             (Row::Battery, Key::Enter | Key::Right) => self.open_battery(live),
             (Row::Profile, Key::Enter) => cycle(live),
             (Row::KeepAwake, Key::Char(' ') | Key::Enter) => self.toggle(live, Toggle::KeepAwake, now),
-            (Row::NightLight, Key::Char(' ') | Key::Enter) => self.toggle(live, Toggle::NightLight, now),
+            (Row::NightLight, Key::Char(' ') | Key::Enter) => match live.night {
+                Some(NightRow::InUse) => QuickAction::Nothing,
+                Some(_) => QuickAction::NightLight,
+                None => self.toggle(live, Toggle::NightLight, now),
+            },
             (Row::Session, Key::Left) => self.move_button(live, -1),
             (Row::Session, Key::Right) => self.move_button(live, 1),
             (Row::Session, Key::Enter) => self.activate(live, self.button, now),

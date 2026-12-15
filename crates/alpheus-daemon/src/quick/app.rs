@@ -567,7 +567,7 @@ impl App {
         let airplane = airplane_at_open(&self.bar.config.quick);
         let toggles = [self.quick_toggle_state(Toggle::KeepAwake), self.quick_toggle_state(Toggle::NightLight)];
         let built = {
-            let live = quick::live(&self.bar, &self.dnd_timed.model);
+            let live = quick::live_with(&self.bar, &self.dnd_timed.model, crate::features::auto::night_row_now(&self.auto));
             let mut q = Quick::new(focus, &live, sinks, backlight, toggles, room);
             q.set_headset(headset);
             q.set_kbd(kbd);
@@ -644,8 +644,8 @@ impl App {
     pub(crate) fn quick_with(&mut self, f: impl FnOnce(&mut Quick, &Live) -> QuickAction) -> QuickAction {
         // Taking these fields out of `self` at once lets the borrow checker see that the popup (changed
         // by `f`) and the bar and do-not-disturb state (only read to build `live`) are different things.
-        let App { popup, bar, dnd_timed, .. } = self;
-        let live = quick::live(bar, &dnd_timed.model);
+        let App { popup, bar, dnd_timed, auto, .. } = self;
+        let live = quick::live_with(bar, &dnd_timed.model, crate::features::auto::night_row_now(auto));
         match popup.as_mut().map(|p| &mut p.body) {
             Some(PopupBody::Quick(q)) => f(q, &live),
             _ => QuickAction::Nothing,
@@ -663,6 +663,7 @@ impl App {
                 self.quick_spawn(&argv, &what);
                 self.quick_refresh();
             }
+            QuickAction::NightLight => crate::features::auto::night_toggle_now(self),
             QuickAction::Center(ask) => self.quick_center(ask),
             QuickAction::RunAndClose { argv, what } => {
                 self.quick_spawn(&argv, &what);
@@ -742,8 +743,8 @@ impl App {
             return;
         }
         let rows = {
-            let App { popup, bar, dnd_timed, .. } = &mut *self;
-            let live = quick::live(bar, &dnd_timed.model);
+            let App { popup, bar, dnd_timed, auto, .. } = &mut *self;
+            let live = quick::live_with(bar, &dnd_timed.model, crate::features::auto::night_row_now(auto));
             match popup.as_mut().map(|p| &mut p.body) {
                 Some(PopupBody::Quick(q)) => {
                     q.fit(&live);
