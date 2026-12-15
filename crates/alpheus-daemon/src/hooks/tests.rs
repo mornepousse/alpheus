@@ -5,7 +5,7 @@
 use super::*;
 use crate::config::{HooksConfig, OsdConfig};
 use crate::privacy::Indicator;
-use crate::system::BtDevice;
+use crate::system::{BtDevice, Reach};
 
 /// The `[hooks]` table with the given keys set, each to a command named after it.
 fn config_with(keys: &[&str]) -> HooksConfig {
@@ -20,7 +20,12 @@ fn hooks_with(keys: &[&str], t0: Instant) -> Hooks {
 
 /// What the network source says when online over `link`.
 fn online_message(link: Link, vpns: usize, limited: bool) -> Msg {
-    Msg::Network(Some(NetState::Online { link, vpns, limited }))
+    Msg::Network(Some(NetState::Online {
+        link,
+        vpns,
+        reach: if limited { Reach::Limited } else { Reach::Full },
+        connectivity: if limited { 3 } else { 0 },
+    }))
 }
 
 /// What the Bluetooth source says when the adapter is on and these devices are connected.

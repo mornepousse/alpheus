@@ -12,7 +12,9 @@ use alpheus_daemon::sources::dbus::units::UnitsOptions;
 use alpheus_daemon::sources::dbus::vpn::VpnTap;
 use alpheus_daemon::sources::dbus::wifi::WifiTap;
 use alpheus_daemon::sources::dbus::{Bus, DOMAINS, Domain, DomainLog, NM};
-use alpheus_daemon::system::{ActiveVpn, BtState, NetState, Profile, ProfileState, SavedWifi, Security, VpnKind, VpnScope, WifiScope};
+use alpheus_daemon::system::{
+    ActiveVpn, BtState, NetState, Profile, ProfileState, Reach, SavedWifi, Security, VpnKind, VpnScope, WifiScope,
+};
 use common::{
     FakeAp, FakeNetworkManager, FakePowerProfiles, FakeSystemd, FakeVpn, NmChange, Peer, PrivateBus, UUID_HOME, UUID_NEW, Workstation,
     process_alive, vpn_uuid,
@@ -292,7 +294,7 @@ fn the_recorded_workstation_reads_the_same_over_the_wire() {
     );
     assert!(r.is_ok(), "{r:?}");
     let s = first.expect("an initial state");
-    assert_eq!(s.network, Some(NetState::Online { link: Link::Ethernet, vpns: 2, limited: false }));
+    assert_eq!(s.network, Some(NetState::Online { link: Link::Ethernet, vpns: 2, reach: Reach::Full, connectivity: 4 }));
     assert_eq!(s.bluetooth, Some(BtState::On { devices: vec![] }));
     assert_eq!(
         s.battery,
