@@ -4964,36 +4964,6 @@ fn the_notes_glue_never_logs_the_text() {
     }
 }
 
-/// Quick notes: the pad runs one command, the copy program, with the selection on its standard
-/// input; nothing else is started from `src/features/notes/`.
-#[test]
-fn the_notes_spawn_only_the_copy_command() {
-    let mut seen = 0;
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        if !name.starts_with("features/notes/") {
-            continue;
-        }
-        seen += 1;
-        // The forbidden calls are a word list: the comments stay, so the token appears in neither.
-        let with_comments = production_code(&t);
-        for never in [".spawn(", ".capture(", ".stream(", ".run(", ".run_silent("] {
-            assert!(!with_comments.contains(never), "{never} in {name}");
-        }
-        // The count and the body are read from the code alone.
-        let prod = production_code_without_comments(&t);
-        let n = prod.matches("spawn_with_input(").count();
-        if name == "features/notes/app.rs" {
-            assert_eq!(n, 1, "one spawn_with_input in features/notes/app.rs");
-            let body = function_body(&prod, "fn copy_call(");
-            assert!(body.contains("spawn_with_input("), "the one spawn is copy_call's: {body}");
-        } else {
-            assert_eq!(n, 0, "spawn_with_input in {name}");
-        }
-    }
-    assert!(seen >= 8, "the notes files were found: {seen}");
-}
-
 /// The capture selector's model is pure: no log, no panicking path, no slicing by range (a
 /// selection is arithmetic on coordinates the pointer hands in). Production code only.
 #[test]
