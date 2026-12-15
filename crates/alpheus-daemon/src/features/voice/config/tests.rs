@@ -101,3 +101,9 @@ fn the_bounds_are_inclusive_and_an_unused_engine_may_be_empty() {
     let on = "tts = [\"x\", \"{out}\"]\nstt = [\"s\", \"{file}\"]\ntype = []\n";
     assert!(crate::config::BarConfig::from_text(&format!("[voice]\n{on}")).is_ok(), "type = [] always copies");
 }
+
+#[test]
+fn a_bad_voice_table_is_reported_before_the_timer_and_the_bindings() {
+    let e = crate::config::BarConfig::from_text("[voice]\nspeed = 0.1\n[timer]\ncountdown = 0\n").unwrap_err();
+    assert_eq!(e, "voice.speed: 0.5 to 3.0");
+}

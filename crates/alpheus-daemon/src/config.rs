@@ -682,6 +682,7 @@ impl BarConfig {
         check_hooks(&b.hooks)?;
         check_shield(&b.shield)?;
         check_captures(&b.captures)?;
+        let voice = b.voice.checked()?;
         check_timer(&b.timer)?;
         check_bindings(&b.bindings, &modules)?;
         let battery = b.battery.checked(&modules)?;
@@ -710,7 +711,7 @@ impl BarConfig {
             hooks: b.hooks,
             shield: b.shield,
             captures: b.captures,
-            voice: b.voice.checked()?,
+            voice,
             bindings: b.bindings,
             tooltips: b.tooltips,
             notes: Vec::new(),
