@@ -51,7 +51,7 @@ fn short_pieces_join_the_next() {
 #[test]
 fn long_pieces_are_cut_at_a_comma_else_a_space() {
     let words = "mot ".repeat(100);
-    let with_comma = format!("{}, {}", &words[..246].trim_end(), &words[..150]);
+    let with_comma = format!("{}, {}", words[..246].trim_end(), &words[..150]);
     let p = sentences(&with_comma);
     assert!(p.len() >= 2 && p.iter().all(|s| s.len() <= MAX_PIECE), "{p:?}");
     assert!(p[0].ends_with(','), "{:?}", p[0]);

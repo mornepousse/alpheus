@@ -11,7 +11,7 @@ use alpheus_daemon::config::BarConfig;
 const WORDS: &[(&str, &str)] = &[
     (
         "bogus = 1",
-        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `auto`, `bindings`, `tooltips`",
+        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `auto`, `voice`, `bindings`, `tooltips`",
     ),
     ("modules = [", "unclosed array, expected `]`"),
     ("font = 3", "invalid type: integer `3`, expected struct FontConfig"),
@@ -98,7 +98,7 @@ const WORDS: &[(&str, &str)] = &[
     ("[font]\nsize = \"big\"\nbogus = 1", "unknown field `bogus`, expected one of `family`, `size`, `fallback`"),
     (
         "bogus = 1\n[font]\nsize = \"big\"",
-        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `auto`, `bindings`, `tooltips`",
+        "unknown field `bogus`, expected one of `modules`, `height`, `font`, `clock`, `workspaces`, `actions`, `resources`, `battery`, `tray`, `media`, `privacy`, `failed`, `notifications`, `osd`, `quick`, `power`, `timer`, `keyboard`, `clipboard`, `displays`, `hooks`, `shield`, `captures`, `auto`, `voice`, `bindings`, `tooltips`",
     ),
     ("[font]\nsize = \"big\"\n[clock]\nformat = 3", "invalid type: integer `3`, expected a string"),
     ("zzz = 1\n[font]\nsize = \"big\"", "invalid type: string \"big\", expected f32"),

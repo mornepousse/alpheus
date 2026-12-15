@@ -512,6 +512,15 @@ raw! {
     tooltips: bool = true,
 }
 
+/// `n` with the app name of each rule trimmed.
+fn with_trimmed_apps(n: &NotificationsConfig) -> NotificationsConfig {
+    let mut n = n.clone();
+    for r in &mut n.rules {
+        r.app = r.app.trim().to_string();
+    }
+    n
+}
+
 impl BarConfig {
     /// Absent → defaults with no message; unreadable or invalid → defaults + message.
     pub fn load(path: &Path) -> (BarConfig, Option<String>) {
@@ -673,7 +682,6 @@ impl BarConfig {
         check_hooks(&b.hooks)?;
         check_shield(&b.shield)?;
         check_captures(&b.captures)?;
-        let voice = b.voice.checked()?;
         check_timer(&b.timer)?;
         check_bindings(&b.bindings, &modules)?;
         let battery = b.battery.checked(&modules)?;
@@ -691,13 +699,7 @@ impl BarConfig {
             media: b.media,
             privacy: b.privacy,
             failed: b.failed,
-            notifications: {
-                let mut n = b.notifications.clone();
-                for r in &mut n.rules {
-                    r.app = r.app.trim().to_string();
-                }
-                n
-            },
+            notifications: with_trimmed_apps(&b.notifications),
             osd: b.osd,
             quick: b.quick,
             power: b.power,
@@ -708,7 +710,7 @@ impl BarConfig {
             hooks: b.hooks,
             shield: b.shield,
             captures: b.captures,
-            voice,
+            voice: b.voice.checked()?,
             bindings: b.bindings,
             tooltips: b.tooltips,
             notes: Vec::new(),

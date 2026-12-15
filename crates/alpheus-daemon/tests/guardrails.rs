@@ -1028,7 +1028,8 @@ fn only_the_runners_capture_and_never_through_a_shell() {
 #[test]
 fn adding_a_request_variant_must_update_this_exhaustive_match() {
     use alpheus_common::launcher_ipc::{
-        CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, Request, ShieldVerb, TimerVerb, WallpaperVerb,
+        CaptureVerb, CenterAsk, DictateVerb, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, ReadVerb, Request, ShieldVerb, TimerVerb,
+        WallpaperVerb,
     };
     fn verb(r: &Request) -> &'static str {
         match r {
@@ -1058,6 +1059,8 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::Shield(_) => "shield",
             Request::Capture(_) => "capture",
             Request::Wallpaper(_) => "wallpaper",
+            Request::Read(_) => "read",
+            Request::Dictate(_) => "dictate",
             Request::Center(_) => "center",
         }
     }
@@ -1088,11 +1091,13 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
         Request::Shield(ShieldVerb::Status),
         Request::Capture(CaptureVerb::Select),
         Request::Wallpaper(WallpaperVerb::Next),
+        Request::Read(ReadVerb::Stop),
+        Request::Dictate(DictateVerb::Toggle),
         Request::Center(CenterAsk::default()),
     ];
     assert_eq!(
         all.iter().map(verb).collect::<Vec<_>>(),
-        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper center"
+        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper read dictate center"
             .split(' ')
             .collect::<Vec<_>>()
     );

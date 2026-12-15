@@ -211,11 +211,11 @@ fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight
                 Route::Shield => state.shield_verb(&request, conn),
                 // The failed-units count's verb: answered here, nothing of the launcher's.
                 Route::Failed => reply_guarded(conn, &state.failed_verb(&request)),
-                // The captures' verb: answered here, its own guard inside.
+                // The captures', wallpaper's, voice's and managed window's verbs: answered here, each its
+                // own guard inside, never the launcher's.
                 Route::Capture => reply_guarded(conn, &state.capture_verb(&request)),
-                // The wallpaper's verb: answered here, never the launcher's.
                 Route::Wallpaper => reply_guarded(conn, &state.wallpaper_verb(&request)),
-                // The managed window's verb: answered here, never the launcher's.
+                Route::Voice => reply_guarded(conn, &state.voice_request(&request)),
                 Route::Center => reply_guarded(conn, &state.center_verb(&request)),
                 Route::Launcher => {
                     // A dmenu request may have buffered up to 4 MiB: once it
@@ -286,6 +286,7 @@ enum Route {
     Failed,
     Capture,
     Wallpaper,
+    Voice,
     Center,
     Launcher,
 }
@@ -305,6 +306,7 @@ fn route(request: &Request) -> Route {
         Request::Shield(_) => Route::Shield,
         Request::Capture(_) => Route::Capture,
         Request::Wallpaper(_) => Route::Wallpaper,
+        Request::Read(_) | Request::Dictate(_) => Route::Voice,
         Request::Toggle
         | Request::Close
         | Request::Calc

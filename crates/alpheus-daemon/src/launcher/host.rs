@@ -155,10 +155,8 @@ pub fn decide(request: Request, open: Option<Opened>, since_open: Duration) -> (
         (Request::Calc, None) => (Action::OpenCalc, Some(Reply::Done)),
         (Request::Calc, Some(_)) if toggle_is_debounced(since_open) => (Action::Nothing, Some(Reply::Done)),
         (Request::Calc, Some(_)) => (Action::Close(CloseReason::Toggle), Some(Reply::Done)),
-        // A repeated `--windows` (Alt+Tab held, or pressed again) steps to the next window, except
-        // within the debounce of the switcher's own open — Hyprland's press-bind refire, which
-        // would move the selection off the previous window. Past it, no debounce: a repeat is the
-        // point.
+        // A repeated `--windows` (Alt+Tab held) steps to the next window, except within the debounce of the
+        // switcher's own open (a press-bind refire would move the selection off the previous window).
         (Request::Windows, Some(Opened::Switcher)) if toggle_is_debounced(since_open) => (Action::Nothing, Some(Reply::Done)),
         (Request::Windows, Some(Opened::Switcher)) => (Action::StepWindows, Some(Reply::Done)),
         // From nothing, an app launcher or a script menu: the switcher replaces it, as a script does.
@@ -214,6 +212,8 @@ pub fn decide(request: Request, open: Option<Opened>, since_open: Duration) -> (
             | Request::Shield(_)
             | Request::Capture(_)
             | Request::Wallpaper(_)
+            | Request::Read(_)
+            | Request::Dictate(_)
             | Request::Center(_),
             _,
         ) => (Action::Nothing, Some(Reply::Error("not a launcher request".into()))),

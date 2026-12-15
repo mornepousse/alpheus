@@ -1,14 +1,18 @@
 //! Voice: read aloud and dictation (`docs/configuration.md`). Both halves are switched on by the
 //! presence of their engine's argv in `[voice]` and cost nothing while it is absent.
 
+mod app;
 mod config;
 mod lexicon;
 mod split;
 
+use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
+pub(crate) use app::VoiceApp;
 pub use config::VoiceConfig;
-pub use lexicon::{Lexicon, LexiconError};
+pub use lexicon::{Lexicon, LexiconError, load as load_lexicon};
 use serde::{Deserialize, Deserializer};
 pub use split::{MAX_PIECE, cut, sentences};
+use std::time::Duration;
 
 /// A speed in hundredths (`150` is ×1.5), 50 to 300 once checked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,6 +50,69 @@ pub enum SpeedAt {
     Engine,
     Player,
     Nowhere,
+}
+
+/// What the pill says for a moment, in fixed words (never a text).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Note {
+    NothingToRead,
+    NothingHeard,
+    CopiedPasteIt,
+    NothingToCopyWith,
+}
+
+impl Note {
+    pub fn text(self) -> &'static str {
+        match self {
+            Note::NothingToRead => "nothing to read",
+            Note::NothingHeard => "nothing heard",
+            Note::CopiedPasteIt => "copied, paste it",
+            Note::NothingToCopyWith => "nothing to copy with",
+        }
+    }
+
+    /// How long the note stays.
+    pub fn lasts(self) -> Duration {
+        match self {
+            Note::NothingToRead | Note::NothingHeard => Duration::from_secs(2),
+            Note::CopiedPasteIt | Note::NothingToCopyWith => Duration::from_secs(3),
+        }
+    }
+}
+
+/// What a request asks, either half.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verb {
+    Read(ReadVerb),
+    Dictate(DictateVerb),
+}
+
+/// What decides whether a verb is accepted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct State {
+    pub reads: bool,
+    pub dictates: bool,
+    /// A reading is in progress (a sentence awaited, playing or paused).
+    pub reading: bool,
+    /// Recording or transcribing (not the typing or the copy that follows).
+    pub dictating: bool,
+    pub speed_at: SpeedAt,
+}
+
+/// Whether `verb` is accepted in `s`, else the refusal's exact words (exit 2 for the client).
+pub fn verdict(verb: Verb, s: &State) -> Result<(), &'static str> {
+    match verb {
+        Verb::Read(_) if !s.reads => Err("read aloud is off: [voice] tts is not set"),
+        // The microphone would record the voice.
+        Verb::Read(ReadVerb::Selection | ReadVerb::Area) if s.dictating => Err("dictation is running"),
+        Verb::Read(ReadVerb::Selection | ReadVerb::Area) => Ok(()),
+        Verb::Read(_) if !s.reading => Err("nothing is being read"),
+        Verb::Read(ReadVerb::Faster | ReadVerb::Slower) if s.speed_at == SpeedAt::Nowhere => {
+            Err("the reading speed is fixed: no {speed} in [voice] tts or player")
+        }
+        Verb::Dictate(_) if !s.dictates => Err("dictation is off: [voice] stt is not set"),
+        Verb::Read(_) | Verb::Dictate(_) => Ok(()),
+    }
 }
 
 /// The sentences of `text` ready for the engine: split, the lexicon applied, and any sentence that

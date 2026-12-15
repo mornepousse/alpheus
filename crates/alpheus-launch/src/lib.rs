@@ -20,9 +20,9 @@
 //! See: docs/cli.md (every verb, option and exit code), docs/features/launcher.md.
 
 use alpheus_common::launcher_ipc::{
-    CaptureVerb, CenterAsk, CenterThen, DND_MAX_SECS, DND_MIN_SECS, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES, MAX_PROMPT,
-    OsdVerb, QuickVerb, REPLY_TIMEOUT, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb, WallpaperVerb,
-    center_word_ok, exchange_waiting, numbered_lines, wipe,
+    CaptureVerb, CenterAsk, CenterThen, DND_MAX_SECS, DND_MIN_SECS, DictateVerb, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES,
+    MAX_PROMPT, OsdVerb, QuickVerb, REPLY_TIMEOUT, ReadVerb, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb,
+    WallpaperVerb, center_word_ok, exchange_waiting, numbered_lines, wipe,
 };
 use alpheus_common::local_time;
 pub use alpheus_common::local_time::parse_clock;
@@ -77,6 +77,8 @@ pub enum Invocation {
     Shield(ShieldVerb),
     Capture(CaptureVerb),
     Wallpaper(WallpaperVerb),
+    Read(ReadVerb),
+    Dictate(DictateVerb),
     Help,
 }
 
@@ -161,12 +163,7 @@ pub fn parse_args(args: &[OsString]) -> Result<Invocation, String> {
             "--binds" => choose(&mut mode, Invocation::Binds)?,
             "--kill" => choose(&mut mode, Invocation::Kill)?,
             "--power" => choose(&mut mode, Invocation::Power)?,
-            "--shield" => choose(
-                &mut mode,
-                Invocation::Shield(verb_arg(&mut it, "--shield", "on, off, toggle, status or allow", ShieldVerb::parse)?),
-            )?,
-            "--capture" => choose(&mut mode, Invocation::Capture(verb_arg(&mut it, "--capture", CAPTURE_WORDS, CaptureVerb::parse)?))?,
-            "--wallpaper" => choose(&mut mode, Invocation::Wallpaper(verb_arg(&mut it, "--wallpaper", "next", WallpaperVerb::parse)?))?,
+            "--shield" | "--capture" | "--wallpaper" | "--read" | "--dictate" => choose(&mut mode, verb_option(arg, &mut it)?)?,
             "-h" | "--help" => choose(&mut mode, Invocation::Help)?,
             "-p" | "--prompt" => {
                 let value = it.next().ok_or_else(|| format!("{arg} needs a value"))?;
@@ -310,6 +307,8 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
         Invocation::Shield(v) => Request::Shield(v),
         Invocation::Capture(v) => Request::Capture(v),
         Invocation::Wallpaper(v) => Request::Wallpaper(v),
+        Invocation::Read(v) => Request::Read(v),
+        Invocation::Dictate(v) => Request::Dictate(v),
         Invocation::Help | Invocation::Dmenu { .. } => return Err("not a plain request".into()),
     })
 }
@@ -397,6 +396,18 @@ fn timer_arg<'a>(it: &mut impl Iterator<Item = &'a OsString>) -> Result<TimerVer
     TimerVerb::parse_word(word).ok_or_else(|| format!("--timer takes {WORDS}, not {word:?}"))
 }
 
+/// The options that take one word of a closed list: `--shield`, `--capture`, `--wallpaper`, `--read`
+/// and `--dictate` (whose word is optional).
+fn verb_option<'a>(flag: &str, it: &mut std::iter::Peekable<impl Iterator<Item = &'a OsString>>) -> Result<Invocation, String> {
+    Ok(match flag {
+        "--shield" => Invocation::Shield(verb_arg(it, "--shield", "on, off, toggle, status or allow", ShieldVerb::parse)?),
+        "--capture" => Invocation::Capture(verb_arg(it, "--capture", CAPTURE_WORDS, CaptureVerb::parse)?),
+        "--wallpaper" => Invocation::Wallpaper(verb_arg(it, "--wallpaper", "next", WallpaperVerb::parse)?),
+        "--read" => Invocation::Read(verb_arg(it, "--read", READ_WORDS, ReadVerb::parse)?),
+        _ => Invocation::Dictate(dictate_arg(it)?),
+    })
+}
+
 /// The word after `--dnd` or `--osd`: one of `words` (as `parse` knows them), else a usage message.
 fn verb_arg<'a, T>(
     it: &mut impl Iterator<Item = &'a OsString>,
@@ -408,6 +419,16 @@ fn verb_arg<'a, T>(
     parse(value).ok_or_else(|| format!("{flag} takes {words}, not {value:?}"))
 }
 
+/// The words `--read` takes, for the usage errors.
+const READ_WORDS: &str = "selection, area, pause, faster, slower, next or stop";
+
+/// `--dictate`'s optional word: absent (or followed by another option) is a toggle.
+fn dictate_arg<'a>(it: &mut std::iter::Peekable<impl Iterator<Item = &'a OsString>>) -> Result<DictateVerb, String> {
+    let Some(arg) = it.next_if(|a| !a.as_encoded_bytes().starts_with(b"-")) else { return Ok(DictateVerb::Toggle) };
+    let word = utf8(arg)?;
+    DictateVerb::parse(word).filter(|v| *v == DictateVerb::Cancel).ok_or_else(|| format!("--dictate takes cancel or nothing, not {word:?}"))
+}
+
 fn utf8(arg: &OsString) -> Result<&str, String> {
     arg.to_str().ok_or_else(|| format!("argument is not valid UTF-8: {}", arg.to_string_lossy()))
 }
@@ -415,7 +436,7 @@ fn utf8(arg: &OsString) -> Result<&str, String> {
 fn choose(slot: &mut Option<Invocation>, i: Invocation) -> Result<(), String> {
     if slot.is_some() {
         return Err(
-            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --quick, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help"
+            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --quick, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --read, --dictate, --help"
                 .into(),
         );
     }
@@ -522,7 +543,9 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
             | Invocation::Power
             | Invocation::Shield(_)
             | Invocation::Capture(_)
-            | Invocation::Wallpaper(_)),
+            | Invocation::Wallpaper(_)
+            | Invocation::Read(_)
+            | Invocation::Dictate(_)),
         ) => match request_of(i, unix_now()) {
             Ok(request) => request,
             Err(m) => return fail(stderr, &m),
@@ -547,28 +570,12 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
     }
 }
 
-/// What the daemon's `reply` to `request` means for the person: the output and the exit code.
-/// `positions` are the stdin positions of the lines sent, for `--index`.
-fn reply_to_exit(request: &Request, reply: Reply, positions: &[usize], stdout: &mut dyn Write, stderr: &mut dyn Write) -> i32 {
-    let mut print = |text: &str| if writeln!(stdout, "{text}").and_then(|()| stdout.flush()).is_ok() { EXIT_OK } else { EXIT_ERROR };
-    match (request, reply) {
-        (Request::Dmenu { flags, .. }, Reply::Chosen(mut line)) if !flags.index => {
-            let code = print(&line);
-            if flags.password {
-                wipe(&mut line);
-            }
-            code
-        }
-        // fuzzel prints -1 for typed text that matched no line, and exits 0.
-        (Request::Dmenu { flags, .. }, Reply::Index(None)) if flags.index => print("-1"),
-        (Request::Dmenu { flags, .. }, Reply::Index(Some(i))) if flags.index => match positions.get(i) {
-            Some(position) => print(&position.to_string()),
-            None => fail(stderr, &format!("unexpected answer from alpheus-demon: line {i} of {}", positions.len())),
-        },
-        // The picker's Escape (Shield's) is dmenu's.
-        (Request::Dmenu { .. } | Request::Shield(ShieldVerb::Allow), Reply::Cancelled) => EXIT_CANCELLED,
-        (
-            Request::Toggle
+/// The requests a plain `Done` answers (all but `--dmenu`, which waits for a choice, and the
+/// displays snapshot, which answers its own reply).
+fn answers_done(request: &Request) -> bool {
+    matches!(
+        request,
+        Request::Toggle
             | Request::Close
             | Request::Dnd(_)
             | Request::DndOn(_)
@@ -592,9 +599,33 @@ fn reply_to_exit(request: &Request, reply: Reply, positions: &[usize], stdout: &
             | Request::OutputsRevert
             | Request::Shield(_)
             | Request::Capture(_)
-            | Request::Wallpaper(_),
-            Reply::Done,
-        ) => EXIT_OK,
+            | Request::Wallpaper(_)
+            | Request::Read(_)
+            | Request::Dictate(_)
+    )
+}
+
+/// What the daemon's `reply` to `request` means for the person: the output and the exit code.
+/// `positions` are the stdin positions of the lines sent, for `--index`.
+fn reply_to_exit(request: &Request, reply: Reply, positions: &[usize], stdout: &mut dyn Write, stderr: &mut dyn Write) -> i32 {
+    let mut print = |text: &str| if writeln!(stdout, "{text}").and_then(|()| stdout.flush()).is_ok() { EXIT_OK } else { EXIT_ERROR };
+    match (request, reply) {
+        (Request::Dmenu { flags, .. }, Reply::Chosen(mut line)) if !flags.index => {
+            let code = print(&line);
+            if flags.password {
+                wipe(&mut line);
+            }
+            code
+        }
+        // fuzzel prints -1 for typed text that matched no line, and exits 0.
+        (Request::Dmenu { flags, .. }, Reply::Index(None)) if flags.index => print("-1"),
+        (Request::Dmenu { flags, .. }, Reply::Index(Some(i))) if flags.index => match positions.get(i) {
+            Some(position) => print(&position.to_string()),
+            None => fail(stderr, &format!("unexpected answer from alpheus-demon: line {i} of {}", positions.len())),
+        },
+        // The picker's Escape (Shield's) is dmenu's.
+        (Request::Dmenu { .. } | Request::Shield(ShieldVerb::Allow), Reply::Cancelled) => EXIT_CANCELLED,
+        (request, Reply::Done) if answers_done(request) => EXIT_OK,
         // `status` prints the daemon's text; an unreadable state is told first-line-first and exits 2.
         (Request::Shield(ShieldVerb::Status), Reply::Shield(text)) => {
             let code = print(&text);
@@ -680,6 +711,8 @@ fn option_of(request: &Request) -> &'static str {
         Request::Shield(_) => "--shield",
         Request::Capture(_) => "--capture",
         Request::Wallpaper(_) => "--wallpaper",
+        Request::Read(_) => "--read",
+        Request::Dictate(_) => "--dictate",
         Request::Center(_) => "--center",
     }
 }

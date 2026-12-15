@@ -472,6 +472,8 @@ pub struct App {
     pub(crate) battery: crate::features::battery::BatteryApp,
     /// The automatic behaviours of `[auto]` (features/auto/app.rs).
     pub(crate) auto: crate::features::auto::AutoApp,
+    /// Read aloud and dictation of `[voice]` (features/voice/app.rs).
+    pub(crate) voice: crate::features::voice::VoiceApp,
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
     /// notifications modules.
     pub(crate) failed_notice: Option<crate::failed::Notice>,
@@ -622,6 +624,7 @@ impl App {
             wheel: Wheel::default(),
             battery: crate::features::battery::BatteryApp::new(&bar.config),
             auto: crate::features::auto::AutoApp::bound(&bar.config, globals, qh),
+            voice: crate::features::voice::VoiceApp::new(&bar.config.voice),
             bar,
             theme: crate::appearance::ThemeState::new(theme_settings),
             roles,

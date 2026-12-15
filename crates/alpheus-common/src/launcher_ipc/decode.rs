@@ -31,6 +31,8 @@ enum Header {
     Shield(ShieldVerb),
     Capture(CaptureVerb),
     Wallpaper(WallpaperVerb),
+    Read(ReadVerb),
+    Dictate(DictateVerb),
     Center(CenterAsk),
 }
 
@@ -191,6 +193,8 @@ fn bare_request(h: Header) -> Option<Request> {
         Header::Shield(v) => Some(Request::Shield(v)),
         Header::Capture(v) => Some(Request::Capture(v)),
         Header::Wallpaper(v) => Some(Request::Wallpaper(v)),
+        Header::Read(v) => Some(Request::Read(v)),
+        Header::Dictate(v) => Some(Request::Dictate(v)),
         Header::Center(ask) => Some(Request::Center(ask)),
         Header::Dmenu { .. } | Header::OutputsTry { .. } => None,
     }
@@ -220,6 +224,19 @@ fn parse_center(words: &[&str]) -> Result<CenterAsk, IpcError> {
         return Err(IpcError::Malformed("center option without a tab".into()));
     }
     Ok(CenterAsk { tab: tab.map(String::from), then })
+}
+
+/// `<kind> <word>`, the verbs whose one word is a closed list: the word's own parser, else the
+/// unknown word named (cut short).
+fn parse_word_header(kind: &str, word: &str) -> Result<Header, IpcError> {
+    let header = match kind {
+        "shield" => ShieldVerb::parse(word).map(Header::Shield),
+        "capture" => CaptureVerb::parse(word).map(Header::Capture),
+        "wallpaper" => WallpaperVerb::parse(word).map(Header::Wallpaper),
+        "read" => ReadVerb::parse(word).map(Header::Read),
+        _ => DictateVerb::parse(word).map(Header::Dictate),
+    };
+    header.ok_or_else(|| IpcError::Malformed(format!("unknown {kind} word {:?}", cut(word))))
 }
 
 fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
@@ -278,15 +295,7 @@ fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
         ["timer", word] => {
             TimerVerb::parse_word(word).map(Header::Timer).ok_or_else(|| IpcError::Malformed(format!("unknown timer word {:?}", cut(word))))
         }
-        ["shield", word] => {
-            ShieldVerb::parse(word).map(Header::Shield).ok_or_else(|| IpcError::Malformed(format!("unknown shield word {:?}", cut(word))))
-        }
-        ["capture", word] => CaptureVerb::parse(word)
-            .map(Header::Capture)
-            .ok_or_else(|| IpcError::Malformed(format!("unknown capture word {:?}", cut(word)))),
-        ["wallpaper", word] => WallpaperVerb::parse(word)
-            .map(Header::Wallpaper)
-            .ok_or_else(|| IpcError::Malformed(format!("unknown wallpaper word {:?}", cut(word)))),
+        [kind @ ("shield" | "capture" | "wallpaper" | "read" | "dictate"), word] => parse_word_header(kind, word),
         ["outputs"] => Ok(Header::Outputs),
         ["outputs-keep"] => Ok(Header::OutputsKeep),
         ["outputs-revert"] => Ok(Header::OutputsRevert),

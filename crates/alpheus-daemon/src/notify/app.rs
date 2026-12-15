@@ -378,6 +378,8 @@ impl App {
             | Request::Shield(_)
             | Request::Capture(_)
             | Request::Wallpaper(_)
+            | Request::Read(_)
+            | Request::Dictate(_)
             | Request::Center(_) => {}
         }
         Reply::Done
