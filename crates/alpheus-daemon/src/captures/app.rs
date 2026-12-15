@@ -304,7 +304,10 @@ impl App {
             Step::Copy(colour) => self.capture_copy_value(colour),
             Step::RunTool => self.capture_run_tool(),
             Step::CopyText(text) => self.capture_deliver(Work::Recognised(text)),
-            Step::Read(text) => self.voice_read_text(Source::Area(Instant::now()), text),
+            Step::Read(text) => {
+                let stamp = self.voice.area_stamp();
+                self.voice_read_text(Source::Area(stamp), text);
+            }
             Step::Record(area) => self.capture_record(area),
             // The frame is in hand where the first two come (`capture_frame`), the tool's file where
             // the third does (`capture_tool_ended`): handled there.

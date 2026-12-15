@@ -90,3 +90,12 @@ fn a_skipped_lexicon_is_logged_once() {
     assert!(v.lexicon().is_none());
     assert!(!v.lexicon_skip_to_log());
 }
+
+#[test]
+fn an_area_is_stamped_with_the_key_press() {
+    let mut v = app("[voice]\ntts = [\"t\", \"{out}\"]\n");
+    let pressed = Instant::now() - std::time::Duration::from_secs(5);
+    v.area_pressed = Some(pressed);
+    assert_eq!(v.area_stamp(), pressed);
+    assert!(v.area_stamp() > pressed, "taken once; then now");
+}

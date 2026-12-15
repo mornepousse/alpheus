@@ -34,6 +34,8 @@ pub(crate) struct VoiceApp {
     note_until: Option<Instant>,
     no_protocol_logged: bool,
     lexicon_skip_logged: bool,
+    /// When `--read area` was pressed: the stamp of the text its capture ends with.
+    area_pressed: Option<Instant>,
     /// `$XDG_RUNTIME_DIR/alpheus`, where the private files are.
     dir: PathBuf,
     dictator: Dictator,
@@ -71,6 +73,7 @@ impl VoiceApp {
             note_until: None,
             no_protocol_logged: false,
             lexicon_skip_logged: false,
+            area_pressed: None,
             dir,
             dictator: Dictator::new(config),
             timer: DeadlineTimer::new(),
@@ -94,6 +97,11 @@ impl VoiceApp {
     fn lexicon(&mut self) -> Option<Lexicon> {
         let path = alpheus_common::toggle_state::expand(&self.config.lexicon, &|k| std::env::var_os(k))?;
         load_lexicon(&path).map_err(|_| self.lexicon_skip_to_log().then(|| log("voice: lexicon skipped"))).ok()
+    }
+
+    /// The stamp of an area's text: the key press that asked for it, not the end of the capture.
+    pub(crate) fn area_stamp(&mut self) -> Instant {
+        self.area_pressed.take().unwrap_or_else(Instant::now)
     }
 
     /// Whether the skipped lexicon is to be logged: once, not at every key.
@@ -176,6 +184,7 @@ fn answer_request(app: &mut App, request: &Request) -> Reply {
 fn read_area(app: &mut App) -> Reply {
     match plan_read(app.screencopy.is_some(), app.capture_tools()) {
         Plan::Capture(job) => {
+            app.voice.area_pressed = Some(Instant::now());
             app.capture_guarded("verb", |app| app.capture_begin(job));
             Reply::Done
         }
