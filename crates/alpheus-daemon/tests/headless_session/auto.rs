@@ -2,6 +2,16 @@
 
 use super::*;
 
+/// The local time of day `minutes` from now, as `HH:MM`. The window of the test is nearly the whole
+/// day with its short day half a day away, so the clock is in full night, never on a ramp's edge,
+/// whatever the hour the test runs at.
+fn hhmm(minutes: i64) -> String {
+    let t = alpheus_daemon::clock::LocalTime::from_epoch(
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64 + minutes * 60,
+    );
+    format!("{:02}:{:02}", t.hour, t.minute)
+}
+
 /// With `[auto] night_light` the daemon binds the gamma manager and gives the output a control. The
 /// harness's sway is wlroots' headless backend, whose outputs have no gamma table to write: it
 /// answers `failed`, which is the proof the control exists and the refusal is taken (a fixed line,
@@ -11,8 +21,8 @@ use super::*;
 fn night_light_gives_the_output_a_gamma_control_on_sway() {
     let sway = Sway::start("night-light", 1);
     let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
-    let toml = "[auto]\nnight_light = { from = \"00:00\", to = \"23:59\" }\n";
-    let mut d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(toml), ..DaemonOptions::default() });
+    let toml = format!("[auto]\nnight_light = {{ from = \"{}\", to = \"{}\" }}\n", hhmm(12 * 60 + 10), hhmm(12 * 60 - 10));
+    let mut d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(&toml), ..DaemonOptions::default() });
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     assert!(d.wait_for("night light: a gamma control failed", DELAY), "the output got a control: {:?}", d.log());
     assert!(!d.log().iter().any(|l| l.contains("offers no gamma control")), "the global is there: {:?}", d.log());
