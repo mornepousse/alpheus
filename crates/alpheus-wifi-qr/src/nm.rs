@@ -22,7 +22,7 @@ use crate::payload::{self, Profile, Refusal, active_wifi, payload as build_paylo
 /// The password's read: one line, 128 bytes, a minute (a polkit prompt of nmcli's own may ask first).
 pub const SECRET_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(60), max_bytes: 128, max_lines: 1 };
 /// The profile reads: short and small.
-const PROFILE_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(10), max_bytes: 4096, max_lines: 5 };
+const PROFILE_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(10), max_bytes: 4096, max_lines: 6 };
 const ACTIVE_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(10), max_bytes: 16 * 1024, max_lines: 64 };
 
 const PROFILE_FIELDS: &str = "802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt,\

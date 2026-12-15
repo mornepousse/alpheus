@@ -195,3 +195,21 @@ fn a_wep_network_reads_the_key_it_transmits_with() {
     let Read::Code { payload, .. } = read(&exec, None) else { panic!("refused") };
     assert_eq!(payload.bytes(), b"WIFI:S:Maison-Test;T:WEP;P:abcde;;");
 }
+
+#[test]
+fn the_profile_limits_hold_a_line_per_field_asked() {
+    // nmcli prints one line per present field: a WPA profile prints all of them, and the cut at
+    // `max_lines` (a line past it) would end the read as a failure.
+    let fields = PROFILE_FIELDS.split(',').count();
+    assert!(PROFILE_LIMITS.max_lines >= fields, "{} lines for {fields} fields", PROFILE_LIMITS.max_lines);
+}
+
+/// The fake executor ignores limits: a real capture of a WPA profile's six lines shows the cut.
+#[test]
+fn a_six_line_profile_is_read_whole_under_the_profile_limits() {
+    let exec = alpheus_common::exec::SystemExecutor::new(Duration::from_secs(5));
+    let script = "printf 'Maison-Test\\nno\\nwpa-psk\\n0 (none)\\n0 (none)\\n0\\n'";
+    let c = exec.capture("sh", &["-c", script], PROFILE_LIMITS).unwrap();
+    assert_eq!(c.end, CaptureEnd::Exited(Some(0)));
+    assert_eq!(c.stdout.iter().filter(|b| **b == b'\n').count(), 6);
+}
