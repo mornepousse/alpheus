@@ -153,8 +153,9 @@ fn real_tables_find_everyday_symbols() {
         hits.iter().filter_map(|h| line(row(h))).map(|l| l.symbol).collect()
     };
     assert!(first("euro", 3).contains(&"\u{20ac}"), "{:?}", first("euro", 3));
-    // Two dozen hearts tie on name and score: the table order puts the red one 11th.
-    assert!(first("coeur", 30).contains(&"\u{2764}\u{fe0f}"));
+    // Two dozen hearts tie on name and score: the table order puts the red one 8th.
+    let hearts = first("coeur", 30);
+    assert_eq!(hearts.iter().position(|s| *s == "\u{2764}\u{fe0f}"), Some(7), "{hearts:?}");
     assert_eq!(Ranker::new().rank_symbols("COEUR", 10, &HashMap::new()), Ranker::new().rank_symbols("coeur", 10, &HashMap::new()));
     assert_eq!(names("red heart", 5)[0], "red heart", "best first, not the first of the table");
     assert!(names("zzqx", 10).is_empty());
