@@ -22,11 +22,11 @@ use crate::payload::{self, Profile, Refusal, active_wifi, payload as build_paylo
 /// The password's read: one line, 128 bytes, a minute (a polkit prompt of nmcli's own may ask first).
 pub const SECRET_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(60), max_bytes: 128, max_lines: 1 };
 /// The profile reads: short and small.
-const PROFILE_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(10), max_bytes: 4096, max_lines: 6 };
+const PROFILE_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(10), max_bytes: 4096, max_lines: 7 };
 const ACTIVE_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(10), max_bytes: 16 * 1024, max_lines: 64 };
 
 const PROFILE_FIELDS: &str = "802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt,\
-802-11-wireless-security.psk-flags,802-11-wireless-security.wep-key-flags,802-11-wireless-security.wep-tx-keyidx";
+802-11-wireless-security.psk-flags,802-11-wireless-security.wep-key-flags,802-11-wireless-security.wep-tx-keyidx,802-11-wireless-security.wep-key-type";
 
 /// What the steps came to.
 pub enum Read {
@@ -34,13 +34,14 @@ pub enum Read {
     Refused(Refusal),
 }
 
-/// `nmcli args` read through the executor: a start failure is `NoNmcli`, a bad exit or a cap `NoSecret`.
+/// `nmcli args` read through the executor: a start failure is `NoNmcli`, a bad exit or a cap `NoState`
+/// (the password's own read, `read_secret`, says `NoSecret`).
 fn stdout(exec: &dyn Executor, args: &[&str], limits: CaptureLimits) -> Result<Vec<u8>, Refusal> {
     match exec.capture("nmcli", args, limits) {
         Ok(Captured { stdout, end: CaptureEnd::Exited(Some(0)) }) => Ok(stdout),
         Ok(_) => {
             log("nmcli failed");
-            Err(Refusal::NoSecret)
+            Err(Refusal::NoState)
         }
         Err(_) => {
             log("nmcli failed");

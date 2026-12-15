@@ -8,7 +8,7 @@ use super::*;
 const UUID: &str = "bbbb1111-2222-4333-8444-555555555555";
 const PASSWORD: &str = "fake-pass-1234";
 const ACTIVE: &str = "nmcli -g UUID,TYPE connection show --active";
-const PROFILE: &str = "nmcli -g 802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt,802-11-wireless-security.psk-flags,802-11-wireless-security.wep-key-flags,802-11-wireless-security.wep-tx-keyidx connection show uuid bbbb1111-2222-4333-8444-555555555555";
+const PROFILE: &str = "nmcli -g 802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt,802-11-wireless-security.psk-flags,802-11-wireless-security.wep-key-flags,802-11-wireless-security.wep-tx-keyidx,802-11-wireless-security.wep-key-type connection show uuid bbbb1111-2222-4333-8444-555555555555";
 const SECRET: &str = "nmcli -s -g 802-11-wireless-security.psk connection show uuid bbbb1111-2222-4333-8444-555555555555";
 
 fn out(text: &str) -> Captured {
@@ -148,8 +148,18 @@ fn a_failed_profile_read_is_could_not_read() {
     let exec = FakeExecutor::new();
     exec.capture_ok(ACTIVE, out(&format!("{UUID}:802-11-wireless\n")));
     exec.capture_ok(PROFILE, Captured { stdout: Vec::new(), end: CaptureEnd::Exited(Some(1)) });
-    assert_eq!(refusal(read(&exec, None)), Refusal::NoSecret);
+    assert_eq!(refusal(read(&exec, None)), Refusal::NoState);
     assert_eq!(exec.calls(), [ACTIVE, PROFILE]);
+}
+
+#[test]
+fn a_failed_active_read_is_not_a_password_failure() {
+    for end in [CaptureEnd::Capped, CaptureEnd::TimedOut, CaptureEnd::Exited(Some(1)), CaptureEnd::Exited(None)] {
+        let exec = FakeExecutor::new();
+        exec.capture_ok(ACTIVE, Captured { stdout: format!("{UUID}:802-11-wireless\n").into_bytes(), end });
+        assert_eq!(refusal(read(&exec, None)), Refusal::NoState);
+        assert_eq!(exec.calls(), [ACTIVE], "nothing is read after a failed list");
+    }
 }
 
 #[test]
@@ -204,12 +214,12 @@ fn the_profile_limits_hold_a_line_per_field_asked() {
     assert!(PROFILE_LIMITS.max_lines >= fields, "{} lines for {fields} fields", PROFILE_LIMITS.max_lines);
 }
 
-/// The fake executor ignores limits: a real capture of a WPA profile's six lines shows the cut.
+/// The fake executor ignores limits: a real capture of a WEP profile's seven lines shows the cut.
 #[test]
-fn a_six_line_profile_is_read_whole_under_the_profile_limits() {
+fn a_seven_line_profile_is_read_whole_under_the_profile_limits() {
     let exec = alpheus_common::exec::SystemExecutor::new(Duration::from_secs(5));
-    let script = "printf 'Maison-Test\\nno\\nwpa-psk\\n0 (none)\\n0 (none)\\n0\\n'";
+    let script = "printf 'Maison-Test\\nno\\nnone\\n0 (none)\\n0 (none)\\n0\\n1 (key)\\n'";
     let c = exec.capture("sh", &["-c", script], PROFILE_LIMITS).unwrap();
     assert_eq!(c.end, CaptureEnd::Exited(Some(0)));
-    assert_eq!(c.stdout.iter().filter(|b| **b == b'\n').count(), 6);
+    assert_eq!(c.stdout.iter().filter(|b| **b == b'\n').count(), 7);
 }

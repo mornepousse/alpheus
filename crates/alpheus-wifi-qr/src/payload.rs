@@ -34,6 +34,10 @@ pub enum Refusal {
     BadName,
     NoSecret,
     NoNmcli,
+    /// The active connection or the profile could not be read (nmcli failed, or answered nonsense).
+    NoState,
+    /// A WEP passphrase: NetworkManager derives the key from it, the stored text is not the key.
+    Unsupported,
 }
 
 impl Refusal {
@@ -46,6 +50,8 @@ impl Refusal {
             Refusal::BadName => "This network's name cannot be put in a QR code",
             Refusal::NoSecret => "Could not read the password",
             Refusal::NoNmcli => "Could not run nmcli",
+            Refusal::NoState => "Could not read the Wi-Fi state",
+            Refusal::Unsupported => "WEP passphrases cannot be shared by QR code",
         }
     }
 }
@@ -98,16 +104,16 @@ fn not_stored(line: &str) -> bool {
 }
 
 /// The profile from the lines asked for: ssid, hidden, key-mgmt, psk-flags, wep-key-flags,
-/// wep-tx-keyidx. nmcli
+/// wep-tx-keyidx, wep-key-type. nmcli
 /// prints a field only when its setting exists, so an open network gives the first two alone.
 /// A network that cannot be shared is refused here, before anything secret is read.
 pub fn profile(stdout: &[u8]) -> Result<Profile, Refusal> {
     let Ok(text) = std::str::from_utf8(stdout) else { return Err(Refusal::BadName) };
     let mut lines: Vec<&str> = text.split('\n').collect();
     if lines.len() < 2 || (lines.len() == 2 && lines[1].is_empty()) {
-        return Err(Refusal::NoSecret);
+        return Err(Refusal::NoState);
     }
-    lines.resize(6, "");
+    lines.resize(7, "");
     let kind = match lines[2].trim() {
         "" => KeyMgmt::None,
         "none" => KeyMgmt::Wep,
@@ -131,8 +137,12 @@ pub fn profile(stdout: &[u8]) -> Result<Profile, Refusal> {
     let wep_key = match idx.parse::<u8>() {
         _ if kind != KeyMgmt::Wep || idx.is_empty() => 0,
         Ok(k) if k <= 3 => k,
-        _ => return Err(Refusal::NoSecret),
+        _ => return Err(Refusal::NoState),
     };
+    // wep-key-type 2 is a passphrase: the key is derived from it, so the stored text is no key.
+    if kind == KeyMgmt::Wep && flags(lines[6]) == Some(2) {
+        return Err(Refusal::Unsupported);
+    }
     Ok(Profile { ssid, hidden: lines[1].trim() == "yes", kind, wep_key })
 }
 

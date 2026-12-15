@@ -74,7 +74,7 @@ fn refusals() {
     assert_eq!(refused(profile(&lines("Maison\u{7}-Test", "no", "wpa-psk", "0 (none)", ""))), Refusal::BadName);
     assert_eq!(refused(profile(b"Maison-\xff\n")), Refusal::BadName);
     assert_eq!(refused(profile(&lines("", "no", "wpa-psk", "0 (none)", ""))), Refusal::BadName);
-    assert_eq!(refused(profile(b"Maison-Test\n")), Refusal::NoSecret, "too few lines");
+    assert_eq!(refused(profile(b"Maison-Test\n")), Refusal::NoState, "too few lines");
 }
 
 #[test]
@@ -109,6 +109,8 @@ fn each_refusal_says_its_text() {
     assert_eq!(Refusal::BadName.message(), "This network's name cannot be put in a QR code");
     assert_eq!(Refusal::NoSecret.message(), "Could not read the password");
     assert_eq!(Refusal::NoNmcli.message(), "Could not run nmcli");
+    assert_eq!(Refusal::NoState.message(), "Could not read the Wi-Fi state");
+    assert_eq!(Refusal::Unsupported.message(), "WEP passphrases cannot be shared by QR code");
     assert_eq!(Refusal::NotConnected.message(), "Not connected to a Wi-Fi network");
 }
 
@@ -122,14 +124,14 @@ fn the_secret_field_follows_the_kind() {
 #[test]
 fn a_wep_profile_reads_the_key_it_transmits_with() {
     // wep-tx-keyidx names which of the four keys is in use: the code must carry that one.
-    let at = |idx: &str| profile(format!("Maison-Test\nno\nnone\n\n0 (none)\n{idx}\n").as_bytes());
+    let at = |idx: &str| profile(format!("Maison-Test\nno\nnone\n\n0 (none)\n{idx}\n1 (key)\n").as_bytes());
     assert_eq!(at("").unwrap().wep_key, 0, "unset is the first key");
     for (idx, field) in [("0", "wep-key0"), ("1", "wep-key1"), ("2", "wep-key2"), ("3", "wep-key3")] {
         let p = at(idx).unwrap();
         assert_eq!(secret_field(KeyMgmt::Wep, p.wep_key), Some(format!("802-11-wireless-security.{field}").as_str()));
     }
-    assert_eq!(refused(at("4")), Refusal::NoSecret);
-    assert_eq!(refused(at("x")), Refusal::NoSecret);
+    assert_eq!(refused(at("4")), Refusal::NoState);
+    assert_eq!(refused(at("x")), Refusal::NoState);
     // The index of a WPA profile is none of its business.
     assert!(profile(&lines("Maison-Test", "no", "wpa-psk", "0 (none)", "")).is_ok());
 }
@@ -139,5 +141,18 @@ fn an_open_network_prints_only_the_wireless_lines() {
     // nmcli prints a field only when its setting exists: no security setting, two lines.
     let p = profile(b"Maison-Test\nno\n").expect("an open network");
     assert!(p.kind == KeyMgmt::None);
-    assert_eq!(refused(profile(b"Maison-Test\n")), Refusal::NoSecret, "a short read");
+    assert_eq!(refused(profile(b"Maison-Test\n")), Refusal::NoState, "a short read");
+}
+
+#[test]
+fn a_wep_passphrase_is_not_encoded() {
+    // A passphrase key type derives the key by MD5: the stored text is not the key a phone needs, and
+    // a code carrying it would join nothing (never a wrong password).
+    let wep = |kind: &str| profile(format!("Maison-Test\nno\nnone\n\n0 (none)\n0\n{kind}\n").as_bytes());
+    assert_eq!(refused(wep("2 (passphrase)")), Refusal::Unsupported);
+    assert!(wep("1 (key)").is_ok());
+    assert!(wep("0 (unknown)").is_ok());
+    assert!(wep("").is_ok(), "an unset type");
+    // The type of a WEP-less profile is none of its business.
+    assert!(profile(b"Maison-Test\nno\nwpa-psk\n0 (none)\n\n\n2 (passphrase)\n").is_ok());
 }
