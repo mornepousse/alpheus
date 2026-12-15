@@ -2,7 +2,8 @@
 //! profile is still deleted, and the scope the D-Bus thread reads while it is.
 //!
 //! Never: hold a password (the field closed when it was sent), format a name or an SSID into a
-//! log, run a command itself (the cleanup goes through `spawn_logged`), panic.
+//! log, run a command itself (the cleanup goes through `spawn_logged`, the detail's two through
+//! `quick_spawn`), panic.
 //!
 //! See: docs/decisions.md ("A Wi-Fi attempt on a new network outlives the quick panel").
 
@@ -11,6 +12,7 @@ use crate::quick::app::spawn_logged;
 use crate::quick::{Quick, QuickAction};
 use crate::sources::dbus::wifi::WifiTap;
 use crate::system::{WifiScope, WifiState};
+use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use std::time::Instant;
 
@@ -84,6 +86,14 @@ pub(crate) fn wifi_scope(panel: WifiScope, follow: Option<&WifiFollow>) -> WifiS
         None => WifiScope::Closed,
     };
     panel.max(followed)
+}
+
+/// The detail's rescan and connectivity check: each spawned as `Run` is (`quick_spawn`), then one repaint.
+pub(crate) fn run_each(app: &mut App, each: &[(Vec<String>, String)]) {
+    for (argv, what) in each {
+        app.quick_spawn(argv, what);
+    }
+    app.quick_refresh();
 }
 
 /// The panel is gone: nothing of the Wi-Fi read or followed any more and the D-Bus thread's copy

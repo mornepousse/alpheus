@@ -53,6 +53,17 @@ fn an_opener_that_cannot_start_logs_one_word() {
 }
 
 #[test]
+fn the_row_opens_the_page_in_portal_state_only() {
+    let (mut p, exec) = (app(), FakeExecutor::new());
+    exec.respond(&format!("xdg-open {URL}"), Ok(Output::ok("")));
+    p.open(&exec);
+    assert!(exec.calls().is_empty(), "no portal: nothing to open");
+    p.feed(&portal_state(), true);
+    p.open(&exec);
+    assert_eq!(exec.calls(), [format!("xdg-open {URL}")]);
+}
+
+#[test]
 fn the_server_taking_its_name_gives_an_owed_bubble() {
     let mut p = app();
     assert!(p.feed(&portal_state(), false).is_empty());

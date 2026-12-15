@@ -32,7 +32,7 @@
 use crate::backlight::{self, Reread};
 use crate::config::{ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
-use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, starts_attempt, wifi_closed, wifi_scope};
+use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, starts_attempt, wifi_closed, wifi_scope};
 use crate::grid::Target;
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
@@ -564,10 +564,9 @@ impl App {
             QuickAction::Nothing => {}
             QuickAction::Redraw => self.quick_refresh(),
             QuickAction::Close => self.popup_close(PopupClose::Escape),
-            QuickAction::Run { argv, what } => {
-                self.quick_spawn(&argv, &what);
-                self.quick_refresh();
-            }
+            QuickAction::Run { argv, what } => run_each(self, &[(argv, what)]),
+            QuickAction::RunEach(each) => run_each(self, &each),
+            QuickAction::PortalLogin => crate::features::portal::login(self),
             QuickAction::NightLight => crate::features::auto::night_toggle_now(self),
             QuickAction::Center(ask) => self.quick_center(ask),
             QuickAction::RunAndClose { argv, what } => {
@@ -619,7 +618,7 @@ impl App {
     }
 
     /// Spawns `argv` through the daemon's executor, never waiting: `spawn_logged`.
-    fn quick_spawn(&mut self, argv: &[String], what: &str) {
+    pub(crate) fn quick_spawn(&mut self, argv: &[String], what: &str) {
         let App { popup, exec, .. } = self;
         let q = match popup.as_mut().map(|p| &mut p.body) {
             Some(PopupBody::Quick(q)) => Some(q.as_mut()),

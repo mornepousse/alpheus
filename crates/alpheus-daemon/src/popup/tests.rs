@@ -62,6 +62,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
         battery: None,
         night: None,
         charge_limit: None,
+        portal: Default::default(),
     };
     let center = Center::new(&NotificationsConfig::default(), false);
     let bodies = [

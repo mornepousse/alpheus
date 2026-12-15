@@ -17,6 +17,7 @@
 
 use crate::actions::Button;
 use crate::config::QuickConfig;
+use crate::features::portal::PortalAsk;
 use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 use crate::list;
@@ -37,7 +38,7 @@ mod rows;
 pub use attempt::{Attempt, Field, Kind, Outcome, Pick};
 use rows::{SAVED_TAG, network_row, password_row};
 
-pub(crate) use follow::{WifiFollow, followed, resumed, wifi_closed, wifi_scope};
+pub(crate) use follow::{WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
 pub use rows::{bars, hidden, label, refused, steps};
 
 /// The most networks the detail lists.
@@ -131,6 +132,10 @@ pub struct Wifi {
     /// The detail was waiting for its list (`fit` sets it): a `More…` chosen meanwhile gives way to
     /// the first network once the list arrives.
     pub searching: bool,
+    /// `Log in…` shows: the network is in a portal (`fit` sets it).
+    pub login: bool,
+    /// Opening the detail asks for a connectivity check: portal or limited (`fit` sets it).
+    pub recheck: bool,
 }
 
 impl Wifi {
@@ -261,7 +266,15 @@ impl Wifi {
     pub fn open_detail(&mut self) -> QuickAction {
         self.open = true;
         self.pick = Pick::None;
-        if self.enabled() { run(&["nmcli", "device", "wifi", "rescan"], "wifi rescan") } else { QuickAction::Redraw }
+        let rescan = self.enabled().then(|| (argv(&["nmcli", "device", "wifi", "rescan"]), "wifi rescan".to_string()));
+        // In a portal or limited the user may be back from the login page: ask for one check, here and
+        // never on a key (docs/features/bar.md, the network module).
+        let check = self.recheck.then(|| (argv(&["nmcli", "networking", "connectivity", "check"]), "connectivity check".to_string()));
+        match (rescan, check) {
+            (None, None) => QuickAction::Redraw,
+            (Some((argv, what)), None) => QuickAction::Run { argv, what },
+            (rescan, check) => QuickAction::RunEach(rescan.into_iter().chain(check).collect()),
+        }
     }
 
     /// Back to the rows: the field closes, its buffer wiped.
@@ -411,6 +424,9 @@ impl Wifi {
                 v.push(Pick::Password);
             }
         }
+        if self.login {
+            v.push(Pick::Login);
+        }
         if crate::quick::more::wifi(config).shown() {
             v.push(Pick::More);
         }
@@ -419,7 +435,8 @@ impl Wifi {
 
     /// Before each use: with no device the detail closes; the selection goes back on a pick that
     /// exists (the first one when its own went; none while the list is being waited for).
-    pub fn fit(&mut self, config: &QuickConfig) {
+    pub fn fit(&mut self, config: &QuickConfig, ask: PortalAsk) {
+        (self.login, self.recheck) = (ask.login, ask.recheck);
         if !self.shows() {
             self.close_detail();
             return;
@@ -467,8 +484,14 @@ impl Wifi {
                 }
             }
         }
-        if crate::quick::more::wifi(config).shown() {
+        let more = crate::quick::more::wifi(config).shown();
+        if self.login || more {
             v.push(Line::Separator);
+        }
+        if self.login {
+            v.push(Line::PortalLogin);
+        }
+        if more {
             v.push(Line::WifiMore);
         }
         v
@@ -478,7 +501,7 @@ impl Wifi {
     pub fn is_selected(&self, line: Line, nets: &[Network]) -> bool {
         match (line, &self.pick) {
             (Line::Network(i), Pick::Network(s)) => nets.get(i).is_some_and(|n| n.ssid == *s),
-            (Line::WifiMore, Pick::More) | (Line::Password, Pick::Password) => true,
+            (Line::PortalLogin, Pick::Login) | (Line::WifiMore, Pick::More) | (Line::Password, Pick::Password) => true,
             _ => false,
         }
     }
@@ -561,6 +584,7 @@ impl Wifi {
     /// (Enter in the field is `field_key`'s).
     fn activate(&mut self, config: &QuickConfig, nets: &[Network], now: Instant) -> QuickAction {
         match self.pick.clone() {
+            Pick::Login => QuickAction::PortalLogin,
             Pick::More => run_more(config),
             Pick::Network(ssid) => match nets.iter().find(|n| n.ssid == ssid) {
                 Some(n) => self.enter(config, n, now),
@@ -631,6 +655,10 @@ impl Wifi {
                 let a = self.enter(config, n, now);
                 if a == QuickAction::Nothing && self.pick != before { QuickAction::Redraw } else { a }
             }
+            Line::PortalLogin => {
+                self.pick = Pick::Login;
+                QuickAction::PortalLogin
+            }
             Line::WifiMore => {
                 self.pick = Pick::More;
                 run_more(config)
@@ -659,6 +687,7 @@ impl Wifi {
         match line {
             Line::WifiHeader => text_row(g, None, "‹ Wi-Fi", "", Style::NORMAL, false),
             Line::WifiNote(note) => note_row(g, note),
+            Line::PortalLogin => text_row(g, Some(' '), "Log in…", "", Style::NORMAL, selected),
             Line::WifiMore => text_row(g, Some(' '), "More…", "", Style::NORMAL, selected),
             Line::Network(i) => {
                 if let Some(n) = nets.get(i) {

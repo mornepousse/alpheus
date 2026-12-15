@@ -9,6 +9,7 @@
 
 use crate::notify::action;
 use crate::notify::{Incoming, Urgency};
+use crate::state::Feed;
 use crate::system::{Link, NetState, Reach};
 
 mod app;
@@ -16,7 +17,7 @@ mod config;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use app::PortalApp;
+pub(crate) use app::{PortalApp, login};
 pub use config::NetworkConfig;
 pub(crate) use config::check_network;
 
@@ -44,6 +45,26 @@ pub fn bubble(wifi: bool) -> Incoming {
         transient: false,
         resident: false,
         tag: Some("portal".into()),
+    }
+}
+
+/// What the network's state asks of the Wi-Fi detail, read by `live_with`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PortalAsk {
+    /// A portal and an opener in `[network] portal`: the `Log in…` row.
+    pub login: bool,
+    /// A portal or limited connectivity: opening the detail asks NetworkManager to check again.
+    pub recheck: bool,
+}
+
+impl PortalAsk {
+    pub fn of(net: &Feed<NetState>, config: &NetworkConfig) -> PortalAsk {
+        let reach = match net {
+            Feed::Ready(NetState::Online { reach, .. }) => Some(reach),
+            _ => None,
+        };
+        let portal = matches!(reach, Some(Reach::Portal { .. }));
+        PortalAsk { login: portal && !config.portal.is_empty(), recheck: portal || matches!(reach, Some(Reach::Limited)) }
     }
 }
 

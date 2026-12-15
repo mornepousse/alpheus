@@ -93,6 +93,7 @@ impl World {
             battery: self.battery.as_ref(),
             charge_limit: self.charge_limit,
             night: self.night,
+            portal: Default::default(),
         }
     }
 }
@@ -401,6 +402,7 @@ fn with_nothing_to_show_the_panel_is_empty() {
         battery: None,
         charge_limit: None,
         night: None,
+        portal: Default::default(),
     };
     let q = Quick::new(Focus::Sound, &l, Vec::new(), None, [None, None], 40);
     assert!(q.is_empty(&l), "nothing to open: the wiring logs it and opens nothing");
@@ -1420,4 +1422,26 @@ fn in_use_row_does_nothing_on_space() {
 fn without_the_gamma_global_and_without_a_command_the_row_is_absent() {
     let w = World::full();
     assert!(!shown(&w.live(), &panel_opened_on(&w, Focus::Top)).contains(&Row::NightLight));
+}
+
+#[test]
+fn live_asks_for_the_login_row_and_the_check_by_the_network_state() {
+    use crate::config::BarConfig;
+    use crate::system::{Link, NetState, Reach};
+    let online = |reach: Reach, connectivity| Feed::Ready(NetState::Online { link: Link::Ethernet, vpns: 0, reach, connectivity });
+    let read = |net: Feed<NetState>, portal: &[&str]| {
+        let mut config = BarConfig::default();
+        config.network.portal = portal.iter().map(ToString::to_string).collect();
+        let mut bar = Bar::new(config);
+        bar.network = net;
+        let l = live(&bar, &Dnd::user(false));
+        (l.portal.login, l.portal.recheck)
+    };
+    let portal = || online(Reach::Portal { uri: None }, 2);
+    assert_eq!(read(portal(), &["xdg-open"]), (true, true));
+    assert_eq!(read(portal(), &[]), (false, true), "portal = []: no row, the check stays");
+    assert_eq!(read(online(Reach::Limited, 3), &["xdg-open"]), (false, true), "limited: the check, no row");
+    assert_eq!(read(online(Reach::Full, 4), &["xdg-open"]), (false, false));
+    assert_eq!(read(Feed::Ready(NetState::Offline), &["xdg-open"]), (false, false));
+    assert_eq!(read(Feed::Waiting, &["xdg-open"]), (false, false));
 }

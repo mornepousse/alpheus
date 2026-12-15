@@ -5,6 +5,7 @@
 
 use super::rows::BARS;
 use super::*;
+use crate::features::portal::PortalAsk;
 use crate::quick::secret::CAPACITY;
 use crate::system::{SavedWifi, WifiDevice};
 use std::time::Duration;
@@ -50,7 +51,7 @@ fn config() -> QuickConfig {
 fn open(s: WifiState) -> Wifi {
     let mut w = Wifi { state: Some(s), ..Wifi::default() };
     w.open_detail();
-    w.fit(&config());
+    w.fit(&config(), PortalAsk::default());
     w
 }
 
@@ -222,11 +223,11 @@ fn the_detail_closes_when_networkmanager_or_its_device_goes_away() {
     let t = Instant::now();
     let mut w = open(state());
     w.set_state(None, t);
-    w.fit(&config());
+    w.fit(&config(), PortalAsk::default());
     assert!(!w.open && !w.shows() && w.pick == Pick::None);
     let mut w = open(state());
     w.set_state(Some(WifiState { enabled: true, device: None, stale: false }), t);
-    w.fit(&config());
+    w.fit(&config(), PortalAsk::default());
     assert!(!w.open, "the device gone");
 }
 
@@ -672,7 +673,7 @@ fn a_field_outlives_its_network_leaving_the_list_for_a_while() {
     let mut s = state();
     device(&mut s).access_points.as_mut().expect("listed").retain(|a| a.ssid != b"Bureau-Test");
     w.set_state(Some(s.clone()), t);
-    w.fit(&c);
+    w.fit(&c, PortalAsk::default());
     assert!(w.field.is_some() && labels(&w).contains(&"Bureau-Test".to_string()), "kept, its row too");
     assert_eq!(w.deadline(), Some(t + FIELD_KEPT));
     assert_eq!(w.due(t + FIELD_KEPT - Duration::from_millis(1)), (vec![], None, false));
@@ -681,7 +682,7 @@ fn a_field_outlives_its_network_leaving_the_list_for_a_while() {
     w.set_state(Some(s.clone()), t + Duration::from_secs(6));
     assert_eq!(w.deadline(), Some(t + Duration::from_secs(6) + FIELD_KEPT), "a new absence, counted again");
     assert_eq!(w.due(t + Duration::from_secs(6) + FIELD_KEPT), (vec![], None, true));
-    w.fit(&c);
+    w.fit(&c, PortalAsk::default());
     assert!(w.field.is_none() && !labels(&w).contains(&"Bureau-Test".to_string()), "gone after FIELD_KEPT");
     assert_eq!(w.pick, Pick::Network(b"Maison-Test".to_vec()), "the first pick");
 }
@@ -726,7 +727,7 @@ fn the_selection_waits_for_the_list_then_takes_the_first_network() {
     let mut w = open(unread);
     assert_eq!(w.pick, Pick::None, "searching: nothing picked yet");
     w.state = Some(state());
-    w.fit(&config());
+    w.fit(&config(), PortalAsk::default());
     assert_eq!(w.pick, Pick::Network(b"Maison-Test".to_vec()), "the list read: its first network");
     let mut empty = state();
     device(&mut empty).access_points = Some(vec![]);
@@ -749,10 +750,10 @@ fn more_chosen_while_searching_gives_way_to_the_first_network() {
     w.key(&config(), Key::Down, t);
     assert_eq!(w.pick, Pick::More, "searching: More… the only pick");
     w.state = Some(state());
-    w.fit(&config());
+    w.fit(&config(), PortalAsk::default());
     assert_eq!(w.pick, Pick::Network(b"Maison-Test".to_vec()), "the list read: its first network");
     w.key(&config(), Key::End, t);
-    w.fit(&config());
+    w.fit(&config(), PortalAsk::default());
     assert_eq!(w.pick, Pick::More, "chosen once the list is read: kept");
 }
 
@@ -768,7 +769,7 @@ fn the_pick_follows_its_ssid_across_a_reorder() {
         }
     }
     w.set_state(Some(s), t);
-    w.fit(&c);
+    w.fit(&c, PortalAsk::default());
     assert_eq!(labels(&w)[1], "Cafe-Libre", "moved up");
     assert_eq!(w.pick, Pick::Network(b"Cafe-Libre".to_vec()));
     let nets = w.networks();
@@ -956,4 +957,94 @@ fn a_field_whose_network_stays_listed_is_not_closed_by_the_clock() {
     typed(&mut w, "fake-pass", t);
     assert_eq!(w.due(t + Duration::from_secs(3600)), (vec![], None, false));
     assert!(w.field.is_some(), "listed all along: kept");
+}
+
+fn portal_lines(c: &QuickConfig, login: bool) -> Vec<Line> {
+    let mut w = Wifi { state: Some(state()), ..Wifi::default() };
+    w.fit(c, PortalAsk { login, recheck: false });
+    w.open_detail();
+    w.fit(c, PortalAsk { login, recheck: false });
+    w.lines(c)
+}
+
+#[test]
+fn log_in_row_only_in_portal_state() {
+    let c = config();
+    let with = portal_lines(&c, true);
+    assert_eq!(with[with.len() - 3..], [Line::Separator, Line::PortalLogin, Line::WifiMore], "one separator, the row above More…");
+    assert_eq!(with.iter().filter(|l| **l == Line::Separator).count(), 2, "the header's and the foot's");
+    assert!(!portal_lines(&c, false).contains(&Line::PortalLogin));
+    let none = QuickConfig { wifi_more: Some(vec![]), ..QuickConfig::default() };
+    let only = portal_lines(&none, true);
+    assert_eq!(only[only.len() - 2..], [Line::Separator, Line::PortalLogin], "without More… the row still has its separator");
+}
+
+#[test]
+fn enter_and_click_on_log_in_give_portal_login() {
+    let (c, t) = (config(), Instant::now());
+    let mut w = Wifi { state: Some(state()), ..Wifi::default() };
+    w.fit(&c, PortalAsk { login: true, recheck: false });
+    w.open_detail();
+    w.fit(&c, PortalAsk { login: true, recheck: false });
+    assert_eq!(w.key(&c, Key::End, t), QuickAction::Redraw);
+    assert_eq!(w.pick, Pick::More, "End goes to the last pick");
+    assert_eq!(w.key(&c, Key::Up, t), QuickAction::Redraw);
+    assert_eq!(w.pick, Pick::Login, "Log in… sits above More…");
+    assert!(w.is_selected(Line::PortalLogin, &w.networks()));
+    assert_eq!(w.key(&c, Key::Enter, t), QuickAction::PortalLogin);
+    let mut w = Wifi { state: Some(state()), ..Wifi::default() };
+    w.fit(&c, PortalAsk { login: true, recheck: false });
+    w.open_detail();
+    assert_eq!(w.press(&c, Line::PortalLogin, Button::Left, t), QuickAction::PortalLogin);
+    assert_eq!(w.press(&c, Line::PortalLogin, Button::Right, t), QuickAction::Nothing, "the left button only");
+}
+
+/// Review Focus 1: a portal on Ethernet with the radio off.
+#[test]
+fn log_in_row_shows_with_the_radio_off() {
+    let (c, t) = (config(), Instant::now());
+    let mut off = state();
+    off.enabled = false;
+    let mut w = Wifi { state: Some(off), ..Wifi::default() };
+    w.fit(&c, PortalAsk { login: true, recheck: false });
+    w.open_detail();
+    w.fit(&c, PortalAsk { login: true, recheck: false });
+    assert_eq!(w.lines(&c)[2..], [Line::WifiNote(OFF_NOTE), Line::Separator, Line::PortalLogin, Line::WifiMore]);
+    w.pick = Pick::Login;
+    assert_eq!(w.key(&c, Key::Enter, t), QuickAction::PortalLogin);
+}
+
+#[test]
+fn the_detail_rechecks_once_in_portal_or_limited() {
+    let c = config();
+    let rescan = (argv(&["nmcli", "device", "wifi", "rescan"]), "wifi rescan".to_string());
+    let check = (argv(&["nmcli", "networking", "connectivity", "check"]), "connectivity check".to_string());
+    let opened = |enabled: bool, recheck: bool| {
+        let mut s = state();
+        s.enabled = enabled;
+        let mut w = Wifi { state: Some(s), ..Wifi::default() };
+        w.fit(&c, PortalAsk { login: false, recheck });
+        let a = w.open_detail();
+        (w, a)
+    };
+    assert_eq!(opened(true, true).1, QuickAction::RunEach(vec![rescan.clone(), check.clone()]));
+    assert_eq!(opened(false, true).1, QuickAction::RunEach(vec![check]), "the radio off: the check alone");
+    assert_eq!(opened(true, false).1, run(&["nmcli", "device", "wifi", "rescan"], "wifi rescan"), "today's rescan");
+    assert_eq!(opened(false, false).1, QuickAction::Redraw, "today's repaint");
+    // Inside the open detail nothing asks for the check again.
+    let t = Instant::now();
+    let (mut w, _) = opened(true, true);
+    w.fit(&c, PortalAsk { login: false, recheck: true });
+    let mut seen = Vec::new();
+    for k in [Key::Down, Key::Down, Key::Up, Key::End, Key::Home, Key::Enter] {
+        seen.push(w.key(&c, k, t));
+    }
+    for line in [Line::Network(0), Line::WifiMore, Line::Network(2)] {
+        seen.push(w.press(&c, line, Button::Left, t));
+    }
+    assert!(!seen.iter().any(|a| matches!(a, QuickAction::RunEach(_))), "{seen:?}");
+    assert!(
+        !seen.iter().any(|a| matches!(a, QuickAction::Run { argv, .. } if argv.contains(&"connectivity".to_string()))),
+        "a key or a press never gives the check: {seen:?}"
+    );
 }

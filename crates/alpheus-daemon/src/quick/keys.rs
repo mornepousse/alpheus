@@ -263,7 +263,7 @@ impl Quick {
                 self.sink = self.sinks.get(i).map(|s| s.id);
                 self.choose_sink(i)
             }
-            (l @ (Line::WifiHeader | Line::Network(_) | Line::WifiNote(_) | Line::WifiMore | Line::Password), _) => {
+            (l @ (Line::WifiHeader | Line::Network(_) | Line::WifiNote(_) | Line::PortalLogin | Line::WifiMore | Line::Password), _) => {
                 let a = self.wifi.press(live.config, l, b, now);
                 if !self.wifi.open {
                     self.back_on(Row::Wifi);

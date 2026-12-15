@@ -11,6 +11,7 @@ use super::{Order, Portal, bubble};
 use crate::config::BarConfig;
 use crate::log::{exec_word, write as log};
 use crate::notify::CloseReason;
+use crate::popup::PopupClose;
 use crate::session_bus::notifications::minute_now;
 use crate::state::Msg;
 use crate::wayland::App;
@@ -47,6 +48,13 @@ impl PortalApp {
             log(&run(&cmd, exec));
         }
     }
+
+    /// The Wi-Fi detail's `Log in…`: opens the login page while the state is a portal.
+    pub(crate) fn open(&self, exec: &dyn Executor) {
+        if let Some(cmd) = self.machine.login() {
+            log(&run(&cmd, exec));
+        }
+    }
 }
 
 /// Spawns the opener; the log line is a fixed word and, when it could not start, the executor's.
@@ -57,6 +65,12 @@ fn run(argv: &[String], exec: &dyn Executor) -> String {
         Ok(()) => "portal: open".into(),
         Err(e) => format!("portal: open could not start ({})", exec_word(&e)),
     }
+}
+
+/// The Wi-Fi detail's `Log in…`: the opener runs as the bubble's click runs it, then the panel goes.
+pub(crate) fn login(app: &mut App) {
+    app.portal.open(&*app.exec);
+    app.popup_close(PopupClose::Activated);
 }
 
 impl App {

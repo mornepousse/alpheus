@@ -3,6 +3,7 @@
 
 use alpheus_daemon::actions::Button;
 use alpheus_daemon::config::{QuickConfig, ToggleConfig};
+use alpheus_daemon::features::portal::PortalAsk;
 use alpheus_daemon::kbd_backlight::Kbd;
 use alpheus_daemon::keys::Key;
 use alpheus_daemon::quick::{self, Backlight, Focus, Live, Quick, QuickAction};
@@ -45,10 +46,12 @@ fn every_quick_command_stays_on_the_allowlist() {
     // A second activation counts only from CONFIRM_AFTER on; past COALESCE too.
     let later = t + quick::CONFIRM_AFTER.max(quick::COALESCE);
     let mut calls: Vec<String> = Vec::new();
-    let mut record = |a: QuickAction| {
-        if let QuickAction::Run { argv, .. } | QuickAction::RunAndClose { argv, .. } | QuickAction::RunSecret { argv, .. } = a {
+    let mut record = |a: QuickAction| match a {
+        QuickAction::Run { argv, .. } | QuickAction::RunAndClose { argv, .. } | QuickAction::RunSecret { argv, .. } => {
             calls.push(argv.join(" "));
         }
+        QuickAction::RunEach(each) => calls.extend(each.iter().map(|(argv, _)| argv.join(" "))),
+        _ => {}
     };
     let keys = [Key::Up, Key::Down, Key::Left, Key::Right, Key::Char(' '), Key::Enter, Key::Home, Key::End, Key::Escape];
     for row in quick::shown(&live, &fresh()) {
@@ -157,6 +160,25 @@ fn every_quick_command_stays_on_the_allowlist() {
                     record(q.press(&live, (x, y), b, t));
                     record(q.press(&live, (x, y), b, later));
                 }
+            }
+        }
+        // A portal: `Log in…` is a row of the detail (it runs no command itself) and opening the detail asks
+        // for the connectivity check, once.
+        let portal = Live { portal: PortalAsk { login: true, recheck: true }, ..live };
+        let mut with_portal = fresh_wifi();
+        record(with_portal.key(&portal, Key::Enter, false, t));
+        for down in 0..=picks + 1 {
+            for k in keys {
+                let mut q = with_portal.clone();
+                for _ in 0..down {
+                    q.key(&portal, Key::Down, false, t);
+                }
+                record(q.key(&portal, k, false, t));
+            }
+        }
+        for y in 0..quick::lines(&portal, &with_portal).len() as u16 {
+            for x in 0..quick::WIDTH + 2 {
+                record(with_portal.clone().press(&portal, (x, y), Button::Left, t));
             }
         }
         // The password field, then a failure with the profile nmcli made: `--ask`, then the cleanup.
@@ -292,6 +314,7 @@ fn every_quick_command_stays_on_the_allowlist() {
             ["powerprofilesctl", "set", p] => ["power-saver", "balanced", "performance"].contains(p),
             ["nmcli", "radio", "wifi", "on" | "off"] => true,
             ["nmcli", "device", "wifi", "rescan"] => true,
+            ["nmcli", "networking", "connectivity", "check"] => true,
             ["nmcli", "connection", "up" | "down", "uuid", u] => [UUID_HOME, UUID_SAVED, UUID_VPN_1, UUID_VPN_2].contains(u),
             ["nmcli", "device", "wifi", "connect", ssid] => *ssid == "Cafe-Libre",
             ["nmcli", "--ask", "device", "wifi", "connect", ssid] => *ssid == "Bureau-Test",
@@ -328,6 +351,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         "nmcli radio wifi off",
         "nmcli radio wifi on",
         "nmcli device wifi rescan",
+        "nmcli networking connectivity check",
         "nmcli connection down uuid 11111111-2222-4333-8444-555555555555",
         "nmcli connection up uuid 33333333-4444-4555-8666-777777777777",
         "nmcli device wifi connect Cafe-Libre",

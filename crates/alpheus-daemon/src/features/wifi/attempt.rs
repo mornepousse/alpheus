@@ -30,6 +30,8 @@ pub enum Pick {
     Network(Vec<u8>),
     /// The password field, under its network.
     Password,
+    /// `Log in…`, above `More…`.
+    Login,
     More,
 }
 
