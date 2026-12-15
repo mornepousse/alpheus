@@ -61,8 +61,7 @@ fn the_automatic_mask_only_differs_by_the_mask() {
     let forced = encode_with(&payload, Some(Mask::new(QRENCODE_MASK))).expect("a code");
     assert_eq!(auto.size(), forced.size(), "the same version and error correction");
     let size = usize::from(auto.size());
-    let segments = [QrSegment::make_bytes(payload.bytes())];
-    let code = QrCode::encode_segments_advanced(&segments, QrCodeEcc::Medium, Version::MIN, Version::MAX, None, false).unwrap();
+    let code = qr_code(&payload, None).expect("a code");
     assert_eq!(code.error_correction_level(), QrCodeEcc::Medium);
     let mask = code.mask().value();
     assert!(mask <= 7);
