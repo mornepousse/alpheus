@@ -42,6 +42,7 @@ volume, the network, Bluetooth, the battery and the clock — are described on t
 - [Themes and bar styles](themes.md): presets or wallpaper colours, light and dark, module colours and the six bar shapes.
 - [Event hooks](hooks.md): a command of your own, run when something happens in the shell.
 - [Shield mode](shield.md): a public-network security mode, switched and shown by alpheus while your system does the root work.
+- [Automatic behaviours](auto.md): power saving, Shield, smart audio and night light, each on its own `[auto]` key.
 - [Displays](displays.md): the daemon's side of screen layouts, profiles and the "keep these settings?" trial.
 
 ## The control center

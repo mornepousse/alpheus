@@ -1,0 +1,173 @@
+//! The night light's wiring: the schedule's glue to the clock and the gamma controls.
+//!
+//! `NightPlan` is the pure half (what to apply, from a `LocalMinute` given to it); `NightApp` holds it
+//! with the gamma, and exists only with `[auto] night_light` and a compositor that offers the gamma
+//! global.
+//!
+//! No timer of its own: the clock's tick runs whenever the daemon does (one wake-up a minute, a second
+//! with a seconds clock, with or without a clock module or a shown bar), and a ramp step is a minute
+//! long. A check applies what the schedule gives now, so a laptop asleep across a dusk is caught up
+//! by the first tick after it (`a_late_tick_is_caught_up_by_the_next_one`).
+//!
+//! Never: arm a timer for the light (the tick is the one wake-up); read a minute twice
+//! (`a_second_tick_in_the_same_minute_does_not_look_again`).
+//! See: docs/features/auto.md
+
+use super::AutoApp;
+use crate::clock::{LocalTime, utc_offset_minutes};
+use crate::config::BarConfig;
+use crate::features::auto::NightLightConfig;
+use crate::features::auto::gamma::Gamma;
+use crate::features::auto::night::{DAY_KELVIN, LocalMinute, NightLight, NightRow};
+use crate::wayland::App;
+use smithay_client_toolkit::reexports::client::QueueHandle;
+use smithay_client_toolkit::reexports::client::globals::GlobalList;
+use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// The schedule, what was last applied and the last minute looked at.
+#[derive(Debug)]
+pub(super) struct NightPlan {
+    light: NightLight,
+    applied: u16,
+    /// The UTC minute last checked: a clock that shows seconds ticks every second, and a minute is
+    /// read once. A toggle forgets it.
+    checked: Option<i64>,
+}
+
+impl NightPlan {
+    pub(super) fn new(cfg: NightLightConfig) -> NightPlan {
+        NightPlan { light: NightLight::new(cfg), applied: DAY_KELVIN, checked: None }
+    }
+
+    /// The colour to put on the outputs when the one in force at `now` is not the one last applied.
+    /// Cheap and idempotent: the clock's tick calls it, once a minute or once a second.
+    pub(super) fn check(&mut self, now: LocalMinute) -> Option<u16> {
+        let minute = now.instant();
+        if self.checked == Some(minute) {
+            return None;
+        }
+        self.checked = Some(minute);
+        let kelvin = self.light.at(now);
+        let apply = (kelvin != self.applied).then_some(kelvin);
+        self.applied = kelvin;
+        apply
+    }
+
+    /// `check` for the instant `epoch`: None while it is the minute already looked at, decided before
+    /// the local time is built (a seconds clock would otherwise ask the zone twice a second); else
+    /// Some of what `check` says.
+    fn check_at(&mut self, epoch: i64) -> Option<Option<u16>> {
+        if self.checked == Some(epoch.div_euclid(60)) {
+            return None;
+        }
+        Some(self.check(local_minute(epoch)))
+    }
+
+    /// The row or the Tools entry was used: the opposite of what is in force, looked at again at once.
+    fn toggle(&mut self, now: LocalMinute) {
+        self.light.toggle(now);
+        self.checked = None;
+    }
+}
+
+/// The night light on the daemon: the plan and the gamma controls.
+pub(super) struct NightApp {
+    plan: NightPlan,
+    gamma: Gamma,
+}
+
+/// Seconds since the epoch now.
+fn epoch_now() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
+}
+
+/// The local minute of an instant, with the offset of its own date.
+pub(super) fn local_minute(epoch: i64) -> LocalMinute {
+    let t = LocalTime::from_epoch(epoch);
+    LocalMinute { date: (t.year, t.month, t.day), minute: u16::from(t.hour) * 60 + u16::from(t.minute), offset: utc_offset_minutes(epoch) }
+}
+
+impl AutoApp {
+    /// The machines of `config`, with the gamma global bound only when `[auto] night_light` is set: without
+    /// the key no manager is bound.
+    pub(crate) fn bound(config: &BarConfig, globals: &GlobalList, qh: &QueueHandle<App>) -> AutoApp {
+        let mut auto = AutoApp::new(config);
+        let Some(cfg) = &config.auto.night_light else { return auto };
+        auto.night = Gamma::bind(globals, qh).map(|gamma| NightApp { plan: NightPlan::new(cfg.clone()), gamma });
+        auto
+    }
+
+    /// Looks at the clock: the colour in force goes on the outputs when it changed. The clock's tick
+    /// comes here. Says whether a new minute was looked at: only then can the row have changed.
+    pub(crate) fn night_check(&mut self, epoch: i64, qh: &QueueHandle<App>) -> bool {
+        let Some(night) = self.night.as_mut() else { return false };
+        let Some(apply) = night.plan.check_at(epoch) else { return false };
+        if let Some(kelvin) = apply {
+            night.gamma.apply(kelvin, qh);
+        }
+        true
+    }
+
+    /// The row or the Tools entry was used: the opposite of what is in force, then a look. With every
+    /// output refusing gamma (another client holds them) nothing is done: alpheus never fights it.
+    pub(crate) fn night_toggle(&mut self, epoch: i64, qh: &QueueHandle<App>) {
+        let Some(night) = self.night.as_mut().filter(|n| !n.gamma.in_use()) else { return };
+        night.plan.toggle(local_minute(epoch));
+        self.night_check(epoch, qh);
+    }
+
+    /// Is the native light there (the key is set and the compositor serves the global)? No clock read:
+    /// the Tools menu asks it for presence only.
+    pub(crate) fn night_present(&self) -> bool {
+        self.night.is_some()
+    }
+
+    /// What the row says; None without the gamma global (no row at all).
+    pub(crate) fn night_row(&self, epoch: i64) -> Option<NightRow> {
+        let night = self.night.as_ref()?;
+        Some(night.plan.light.row(local_minute(epoch), night.gamma.in_use()))
+    }
+
+    /// An output appeared: it gets the colour in force at once.
+    pub(crate) fn output_added(&mut self, output: &WlOutput, qh: &QueueHandle<App>) {
+        if let Some(night) = self.night.as_mut() {
+            night.gamma.output_added(output, qh);
+        }
+    }
+
+    pub(crate) fn output_removed(&mut self, output: &WlOutput) {
+        if let Some(night) = self.night.as_mut() {
+            night.gamma.output_removed(output);
+        }
+    }
+}
+
+/// The clock's tick: a look with the clock as it is, then, when a new minute was looked at, an open
+/// quick panel repainted (a hold that ended or a ramp step changes the row; nothing is drawn when the
+/// rows did not change). A second tick in the same minute does neither.
+pub(crate) fn night_tick(app: &mut App) {
+    if !app.auto.night_present() {
+        return;
+    }
+    let qh = app.qh.clone();
+    if app.auto.night_check(epoch_now(), &qh) {
+        app.quick_refresh();
+    }
+}
+
+/// The row or the Tools entry was used: the native light is toggled, with the clock as it is, and an
+/// open quick panel repainted (it says the new state).
+pub(crate) fn night_toggle_now(app: &mut App) {
+    let qh = app.qh.clone();
+    app.auto.night_toggle(epoch_now(), &qh);
+    app.quick_refresh();
+}
+
+/// The native night light's row now; None without the gamma global.
+pub(crate) fn night_row_now(auto: &AutoApp) -> Option<NightRow> {
+    auto.night_row(epoch_now())
+}
+
+#[cfg(test)]
+mod tests;

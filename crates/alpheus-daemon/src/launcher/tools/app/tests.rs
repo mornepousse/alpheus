@@ -5,7 +5,7 @@ use super::*;
 use crate::config::{BarConfig, ModuleId};
 use crate::launcher::config::LauncherConfig;
 use crate::launcher::run::{self, RunContext, Spawner, launch};
-use crate::launcher::tools::catalog::{BUILTINS, Builtin, Catalog, Context};
+use crate::launcher::tools::catalog::{BUILTINS, Builtin, Catalog, Context, EntryKind};
 use crate::launcher::tools::diag::Subnet;
 use crate::launcher::tools::nav::{Counts, StateJob};
 use crate::launcher::tools::read::{JobEvent, run_job};
@@ -49,7 +49,7 @@ impl Drop for Bin {
 }
 
 fn join_answers(shield: bool, clipboard: bool, diagnostics: bool) -> Join {
-    Join { shield, clipboard, diagnostics, nmap: false }
+    Join { shield, clipboard, diagnostics, nmap: false, night: false }
 }
 
 #[test]
@@ -708,4 +708,32 @@ fn the_binds_verb_is_refused_without_a_dialect() {
     assert_eq!(binds_refusal(None), refused);
     assert_eq!(binds_refusal(Some(&mango())), None);
     assert_eq!(binds_refusal(Some(&Compositor::Sway { socket: PathBuf::from("/run/sway.sock") })), None);
+}
+
+#[test]
+fn the_tools_entry_follows_the_native_light() {
+    let bar = BarConfig::default();
+    let launcher = LauncherConfig::default();
+    let none = join_answers(false, false, false);
+    assert!(!context(&bar, &launcher, true, none).night_light, "no command, no native light: no entry");
+    let native = Join { night: true, ..none };
+    let c = context(&bar, &launcher, true, native);
+    assert!(c.night_light, "the native light shows the entry with no command");
+    let b = builtin_by_id("night_light");
+    assert!(tools::catalog::shown(b, &c));
+    assert!(drives_native_night(b, true), "and the daemon toggles it, no command");
+    assert!(!drives_native_night(b, false), "with a command the command runs");
+    assert!(!drives_native_night(builtin_by_id("keep_awake"), true), "only the night light");
+}
+
+/// The native light with every gamma control dead: nothing is done to the gamma, and the reply says
+/// "in use", as the quick row does; otherwise the toggle answers nothing.
+#[test]
+fn the_night_entry_says_in_use_while_every_gamma_control_is_dead() {
+    use crate::features::auto::NightRow;
+    assert_eq!(night_reply(Some(NightRow::InUse)), Some(Reply::Error("in use".into())));
+    assert!(is_refusal(&night_reply(Some(NightRow::InUse)).unwrap()), "logged as refused");
+    for row in [None, Some(NightRow::Auto), Some(NightRow::OnUntil(0)), Some(NightRow::OffUntil(0))] {
+        assert_eq!(night_reply(row), None, "{row:?}");
+    }
 }

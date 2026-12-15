@@ -46,11 +46,20 @@ pub fn device(dir: &Path, wanted: &str) -> Option<PathBuf> {
 /// The device's name (what `brightnessctl --device=` takes) and its level, read once (the quick
 /// panel's row); None as `level`.
 pub fn named_level(dir: &Path, wanted: &str) -> Option<(String, u8)> {
+    named_reading(dir, wanted).map(|(name, level, _)| (name, level))
+}
+
+/// `named_level` with the percent one step of the device's own scale is worth (its quantum): 1 for a
+/// maximum of 100 or more, 10 for a maximum of 10. A device that cannot show every percent reads back
+/// a level a little off the one that was set.
+pub fn named_reading(dir: &Path, wanted: &str) -> Option<(String, u8, u8)> {
     let d = device(dir, wanted)?;
     let name = d.file_name()?.to_str()?.to_string();
     let brightness = read_capped(&d.join("brightness")).ok()?;
     let max = read_capped(&d.join("max_brightness")).ok()?;
-    Some((name, osd::brightness_percent(&brightness, &max)?))
+    let level = osd::brightness_percent(&brightness, &max)?;
+    let steps = max.trim().parse::<u32>().ok().filter(|m| *m > 0)?;
+    Some((name, level, u8::try_from(100u32.div_ceil(steps)).unwrap_or(1).max(1)))
 }
 
 /// A re-read of the device the quick panel shows (150 ms after its brightness command).
@@ -175,6 +184,9 @@ mod tests {
         fake(&root, "intel_backlight", "9696\n", "19393\n");
         assert_eq!(named_level(&root, ""), Some(("intel_backlight".to_string(), 50)), "brightnessctl's --device");
         assert_eq!(named_level(&root, "nope"), None);
+        assert_eq!(named_reading(&root, ""), Some(("intel_backlight".to_string(), 50, 1)), "a fine scale");
+        fake(&root, "coarse", "5\n", "10\n");
+        assert_eq!(named_reading(&root, "coarse"), Some(("coarse".to_string(), 50, 10)), "ten percent a step");
         let _ = fs::remove_dir_all(&root);
     }
 

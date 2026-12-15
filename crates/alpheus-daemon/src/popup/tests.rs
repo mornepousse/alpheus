@@ -60,6 +60,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
         bluetooth: None,
         shield: None,
         battery: None,
+        night: None,
         charge_limit: None,
     };
     let center = Center::new(&NotificationsConfig::default(), false);

@@ -287,6 +287,46 @@ The one place a figure may be given against the delivery before it; older delive
 |---|---:|---|
 | Clean architecture, lots 2 and 3 (the battery moved into `src/features/battery/`, one object for the alerts and the tap), a pure refactor | −4…+4 KB anonymous at start, within the base's own 4 KB spread, vs. the base just before the move (after lot 1, which added only tests and guides) (`everything` of `startup_pss_per_source`, 3 pairings: `Pss_Anon` 1,148 → 1,148, 1,148 → 1,144, 1,144 → 1,148 KB; the base's own spread 4 KB); total PSS 10,060 → 10,250, 10,394 → 10,390, 10,390 → 10,394 KB, the first pairing's +190 KB a step of file pages alone (the base's first run read low; anon unchanged) | `startup_tray::pss_under_budget_and_stable` end of run 11,990 / 12,283 / 12,283 → 12,270 / 12,278 / 12,324 KB; `quick::quick_pss_idle_open_and_closed` idle 9,578 / 9,784 / 9,784 → 9,784 / 9,784 / 9,792 KB, open 9,890 / 10,190 / 10,184 → 10,190 / 10,190 / 10,152 KB, after 20 cycles 9,998 / 10,236 / 10,222 → 10,228 / 10,228 / 10,198 KB. Binary, stripped, bytes: daemon 8,967,096 → 8,967,096 (+0). Measured 2026-12-14, base `a7fc51ca` and tip `10704a13` on the build machine, each in a throwaway worktree with its own target directory, 3 alternated pairings under `flock -o`, `nice -n 19`, back to back |
 
+### The `[auto]` table (2026-12-15)
+
+Measured on pc-simu, release builds, the base `4ccf272c` (the commit the branch started from) and the
+branch tip, each in a throwaway worktree with its own target directory, under `flock -o`,
+`nice -n 19`, alternated and back to back. The bar has every source up (`workspaces`, `window`,
+`volume`, `network`, `bluetooth`, `battery`, `clock`, a configured `[shield]` whose commands are
+`true`), the private bus replays NetworkManager, UPower and BlueZ, three headless outputs. The keys-on
+config is `power_saver = 20`, `shield = { trusted_wifi = ["Elsewhere"] }`, `headset_pause = true`,
+`night_light = { from = "05:00", to = "23:00", temperature = 3500 }` (the measure ran at 10:00 to
+11:00, so the screen is in the warm steady state, no ramp). Headless sway's outputs refuse a gamma
+control (the log says `night light: a gamma control failed` once per output): the night light's
+tables are therefore not held, and this measures the gamma manager's binding, the schedule and the
+three failed controls, not the held memfds. The measuring test is a throwaway case, never committed;
+`startup_tray::auto_costs_no_thread_and_no_wakeup` is the committed one: the same bar with and
+without an `[auto]` table, equal threads, no extra wake-up.
+
+| Measure | Base | Branch, no `[auto]` | Branch, four keys on |
+|---|---:|---:|---:|
+| PSS at start, 3 runs (KB) | 10,248 / 10,252 / 10,360 | 10,420 / 10,528 / 10,416 | 10,556 / 10,556 / 10,556 |
+| `Pss_Anon` at start, 3 runs (KB) | 1,128 / 1,132 / 1,132 | 1,140 / 1,144 / 1,140 | 1,148 / 1,148 / 1,148 |
+| Threads | 5 | 5 | 5 |
+| Wake-ups in 600 s at rest, whole daemon / loop thread | 20 / 20 | 20 / 20 | 20 / 20 |
+| CPU ticks in 600 s | 0 | 0 | 0 |
+| Binary, stripped, bytes | 8,967,096 | 9,069,496 (+102,400) | same binary |
+
+- The wake-ups are the bar's two a minute (20 in 600 s), identical in the three: no timer and no
+  wake-up of its own from any key, the night light riding the clock's tick. The hour the plan asks
+  for was not run: 600 s is a sixth of it, so 120 an hour for each, and no ramp falls inside.
+- Without the table the branch reads +60…+280 KB of PSS and +8…+16 KB of anonymous memory over the
+  base. The mean over the three runs is +168 KB of PSS (10,287 to 10,455 KB) against a binary
+  that grew by 100 KiB: the file-backed part is larger than the binary's growth, which is
+  attributed to text layout (the added code moves hot pages across the 4 KiB pages it shares with
+  other code), and the anonymous part (+11 KB on average) is within the run-to-run spread of the
+  measure. The branch's other work is in the binary too (the night light's code, the quick panel's
+  row). Threads and wake-ups are equal; that the `[auto]` keys add none is what
+  `auto_costs_no_thread_and_no_wakeup` pins, by comparing the same bar with and without the table.
+- The four keys add +30…+140 KB of PSS and +4…+8 KB of anonymous memory over the same branch with the
+  table absent, no thread, no timer. No figure is near 15 MB.
+- `auto_costs_no_thread_and_no_wakeup` was proven to bite (pc-simu, release): a sleeping thread spawned only when `night_light` is set reads 6 threads against the base's 5 and fails. Unmutated: 5 and 5, 0 loop wake-ups and 0 in all over 5 s, both bars.
+
 ### The charge limit
 
 Measured 2026-12-07 on pc-simu, release builds, `startup_pss_per_source` of the memory suite

@@ -6,6 +6,29 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## [Unreleased]
+
+### Added
+
+- **Automatic power saving.** `[auto] power_saver = 20` (5 to 50): once, when the battery is discharging
+  and at or under that percent, alpheus sets the `power-saver` profile and lowers the backlight one step,
+  and tells you in a bubble if the notification server already runs. When the charger comes back it
+  restores what it changed, unless you changed it in between. A key that is left out costs nothing. See
+  [docs/features/auto.md](docs/features/auto.md).
+- **Automatic Shield.** `[auto] shield = { trusted_wifi = [...] }`: Shield goes on when the Wi-Fi is not in
+  the list, and off on a trusted Wi-Fi or Ethernet, only if alpheus turned it on. Names are compared
+  exactly and never reach a log line. A Shield you set by hand is left alone. Needs a configured
+  `[shield]`. See [docs/features/auto.md](docs/features/auto.md).
+- **Smart audio.** `[auto] headset_pause = true`: the players that play are paused when the Bluetooth
+  headset that was the default output disconnects, and resumed if it is the default again within 10
+  minutes and nobody touched the player. See [docs/features/auto.md](docs/features/auto.md).
+- **Automatic night light.** `[auto] night_light = { ... }` warms the screen through the compositor's
+  `wlr-gamma-control-unstable-v1`, by the sun (`latitude`, `longitude`) or by the clock (`from`, `to`),
+  at `temperature` kelvin (1000 to 6499, default 4000), in 30-minute ramps. Not together with
+  `[quick] night_light`. Needs a compositor that serves the protocol; see
+  [docs/compositors.md](docs/compositors.md). Keeping the screen awake in full screen stays the
+  compositor's job: the options are in [docs/features/auto.md](docs/features/auto.md).
+
 ## [0.4.6] - 2026-12-14
 
 ### Removed

@@ -15,6 +15,10 @@ fn workstation_network() -> NetState {
     NetState::Online { link: Link::Ethernet, vpns: 2, limited: false }
 }
 
+fn messages(s: Option<SystemState>) -> Vec<Msg> {
+    super::messages(s).collect()
+}
+
 fn wifi_primary(b: &mut FakeBus) {
     b.props_mut(network::PATH, network::INTERFACE)
         .0
@@ -46,7 +50,7 @@ fn plain_session(
     vpn: &VpnTap,
     publish: &mut dyn FnMut(SystemState) -> bool,
 ) -> io::Result<()> {
-    session(bus, domains, log_state, wifi, bt, vpn, &UnitsTap::default(), UnitsOptions::default(), publish, &mut || true, None)
+    session(bus, domains, log_state, wifi, bt, vpn, &UnitsTap::default(), SessionOptions::default(), publish, &mut || true, None)
 }
 
 /// A session over `domains`, every publication accepted.
@@ -1192,7 +1196,7 @@ fn start_with_no_domains_connects_nothing() {
         None,
         None,
         None,
-        UnitsOptions::default(),
+        SessionOptions::default(),
         None,
         None,
         move |_| {
@@ -1468,7 +1472,7 @@ fn run_units(bus: &mut FakeBus, domains: &[Domain], opts: UnitsOptions) -> (Vec<
         &bt_tap,
         &vpn_tap,
         &units_tap,
-        opts,
+        SessionOptions { units: opts, trusted: None },
         &mut |s| {
             seen.push(s);
             true

@@ -23,6 +23,8 @@ fn app(method: Method) -> Call {
         Method::ReadOne => Call::ReadOne,
         Method::GetAll => Call::PlayerGetAll { dest: destination },
         Method::PlayPause => Call::PlayerControl { dest: destination, member: Control::PlayPause },
+        Method::Pause => Call::PlayerControl { dest: destination, member: Control::Pause },
+        Method::Play => Call::PlayerControl { dest: destination, member: Control::Play },
         Method::Next => Call::PlayerControl { dest: destination, member: Control::Next },
         Method::Previous => Call::PlayerControl { dest: destination, member: Control::Previous },
         Method::Subscribe => Call::SubscribeUnits { dest: destination },
@@ -126,7 +128,13 @@ fn player_calls_name_the_mpris_object_and_never_start_a_player() {
         assert_eq!(m.read2::<&str, &str>().unwrap(), (interface, property), "{call:?}");
         assert!(!m.get_auto_start() && !m.get_no_reply(), "{call:?}: its answer is read");
     }
-    for (member, name) in [(Control::PlayPause, "PlayPause"), (Control::Next, "Next"), (Control::Previous, "Previous")] {
+    for (member, name) in [
+        (Control::PlayPause, "PlayPause"),
+        (Control::Pause, "Pause"),
+        (Control::Play, "Play"),
+        (Control::Next, "Next"),
+        (Control::Previous, "Previous"),
+    ] {
         let m = message(&Call::PlayerControl { dest: dest(), member });
         assert_eq!(head(&m), (some(":1.42"), some(MPRIS_PATH), some(MPRIS_PLAYER_INTERFACE), some(name)));
         assert!(signatures(&m).is_empty(), "{name}: no argument");

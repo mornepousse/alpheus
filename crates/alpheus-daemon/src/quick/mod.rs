@@ -40,6 +40,7 @@ use crate::actions::Button;
 use crate::backlight::Reread;
 use crate::clock::LocalTime;
 use crate::config::{ModuleId, QuickConfig};
+use crate::features::auto::NightRow;
 use crate::features::battery::{BatteryDetail, PowerState};
 use crate::grid::{Target, text_width};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
@@ -175,10 +176,17 @@ pub struct Live<'a> {
     pub battery: Option<&'a PowerState>,
     /// `[battery] charge_limit`: the Battery detail's button needs `Some(true)`.
     pub charge_limit: Option<bool>,
+    /// `[auto] night_light`'s row text; None without the gamma global (the row is then the command's, or absent).
+    pub night: Option<NightRow>,
 }
 
 /// The bar's state as the panel reads it.
 pub fn live<'a>(bar: &'a Bar, dnd: &Dnd) -> Live<'a> {
+    live_with(bar, dnd, None)
+}
+
+/// `live`, with the native night light's row (`AutoApp::night_row`), which only the app can give.
+pub fn live_with<'a>(bar: &'a Bar, dnd: &Dnd, night: Option<NightRow>) -> Live<'a> {
     // Do-not-disturb has a row only when the notifications module runs: without it there is no
     // server to mute. See docs/decisions.md, "Do not disturb shows in the quick panel only with the
     // notifications module".
@@ -212,6 +220,7 @@ pub fn live<'a>(bar: &'a Bar, dnd: &Dnd) -> Live<'a> {
             _ => None,
         },
         charge_limit: bar.config.battery.charge_limit,
+        night,
     }
 }
 
@@ -221,6 +230,8 @@ pub enum QuickAction {
     Nothing,
     Redraw,
     Close,
+    /// The native night light's row was used: toggled by the app (`AutoApp::night_toggle`), then repainted.
+    NightLight,
     /// Spawn `argv` (never waited for), then repaint. `what` names it in the log: a configured
     /// command's argv never reaches the log.
     Run {

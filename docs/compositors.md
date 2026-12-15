@@ -41,6 +41,8 @@ Displays row: the protocol code is shared, but only Sway's was run, headless).
 | Screen-capture privacy indicator | yes: PipeWire, plus the compositor's `screencast` events | yes: PipeWire, plus niri's cast events | partial: PipeWire only; a recorder that does not go through PipeWire (wf-recorder) is not seen | partial: PipeWire only, same limit | partial, unverified: PipeWire only |
 | Displays tab (TUI) and profiles on hotplug | implemented, unverified: through `zwlr_output_manager_v1`, in the daemon | implemented, unverified: same | yes: same, tested against a headless Sway | implemented, unverified: same | unverified: works if the compositor implements `zwlr_output_manager_v1`; otherwise the tab says "the compositor has no output management" |
 | Keybindings cheatsheet (Tools › System) | no: the entry hides | no: the entry hides | yes: reads `~/.config/sway/config` (else `/etc/sway/config`) and its `include`s | yes: reads `~/.config/mango/config.conf` and its `source=` files | no: the entry hides |
+| Night light (gamma) | implemented, unverified: the protocol is `wlr-gamma-control-unstable-v1`; not run here | implemented, unverified: same | partial: run only against the harness's headless Sway, whose outputs refuse gamma (the control fails and the row reads `in use`); not yet tried on a real output | implemented, unverified: not tried yet | unverified: works if the compositor serves the protocol; otherwise the night light row is hidden and nothing is bound |
+| No sleep in full screen | `hl.window_rule({ match = { class = ".*" }, idle_inhibit = "fullscreen" })` | none: only the client's own idle inhibitor (video players and browsers ask for it) | `for_window [all] inhibit_idle fullscreen` | `idle_inhibit_when_fullscreen=1` | the compositor's own option, if any |
 | Keyboard-grab caveat | On every Hyprland version the bar stays non-exclusive while a menu grabs (Hyprland hands the grab the keyboard itself). The `alpheus-launch --quick` panel has no grab and makes the bar exclusive; on Hyprland before 0.56.2 (hyprwm/Hyprland#15729) a click inside it may then close it | none known | a grabbing popup gets no keyboard unless the bar surface is exclusive: alpheus makes it exclusive during a grab | unverified | unverified |
 
 Notes.
@@ -54,6 +56,9 @@ Notes.
   compositor reloads its own: Sway keeps it until `swaymsg reload`, niri and
   Hyprland lose it on a config reload. The daemon re-applies a matching profile
   only when the screens change, not on a compositor reload.
+- The night light is alpheus's own (`[auto] night_light`, [Automatic behaviours](features/auto.md)); "no sleep in full
+  screen" is the compositor's job, not alpheus's: the row gives the compositor's own option, and the
+  page above says why. Checked against each compositor's own documentation or source on 2026-12-15.
 - On any compositor the bar also needs layer-shell, and its menus need
   xdg-shell popups. The notification bubbles, the OSD and the launcher are
   layer-shell surfaces on the Overlay layer (above a fullscreen window).

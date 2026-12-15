@@ -41,7 +41,9 @@ use crate::launcher::run::{self, RunContext};
 use crate::launcher::scan::{ScanEnv, has_program};
 use crate::launcher::tools;
 use crate::launcher::tools::binds::{self, Dialect, Files};
-use crate::launcher::tools::catalog::{BUILTINS, Builtin, BuiltinAction, Catalog, Context, Entry, EntryKind};
+use crate::launcher::tools::catalog::{
+    BUILTINS, Builtin, BuiltinAction, Catalog, Context, drives_native_night, known_builtin_states, night_reply,
+};
 use crate::launcher::tools::diag::{self, Scan, Subnet};
 use crate::launcher::tools::nav::{Counts, Job, StateJob};
 use crate::launcher::tools::read::{self, JobEvent};
@@ -69,6 +71,8 @@ pub struct Join {
     pub clipboard: bool,
     pub diagnostics: bool,
     pub nmap: bool,
+    /// The native night light is there (`[auto] night_light`, and the compositor's gamma global bound).
+    pub night: bool,
 }
 
 /// What decides which built-ins show, from the configs and what the app knows.
@@ -78,7 +82,7 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         notifications: bar.modules.contains(&ModuleId::Notifications),
         timer,
         keep_awake: !Toggle::KeepAwake.config(&bar.quick).toggle.is_empty(),
-        night_light: !Toggle::NightLight.config(&bar.quick).toggle.is_empty(),
+        night_light: join.night || !Toggle::NightLight.config(&bar.quick).toggle.is_empty(),
         lock: !bar.quick.lock.is_empty(),
         session: crate::power::any_rows(bar),
         reload: !launcher.tools.reload.is_empty(),
@@ -214,28 +218,6 @@ pub fn tab_argv(open_tab: &[String], slug: &str, path_dirs: &[PathBuf]) -> Optio
 /// A replayed verb's answer that says it did nothing.
 pub fn is_refusal(reply: &Reply) -> bool {
     matches!(reply, Reply::Error(_) | Reply::Busy)
-}
-
-/// The state of the built-in entries among `entries` whose state the daemon knows itself, as
-/// (position in `entries`, on): Do not disturb is `dnd`, and a `[quick]` toggle is what `toggle_state`
-/// says (None: unknown, so no entry for it). The positions come from the catalog, which builds each
-/// `Builtin` index from `BUILTINS`, so the lookup finds its entry.
-pub fn known_builtin_states(entries: &[Entry], dnd: bool, toggle_state: &dyn Fn(Toggle) -> Option<bool>) -> Vec<(usize, bool)> {
-    let mut known = Vec::new();
-    for (index, entry) in entries.iter().enumerate() {
-        let EntryKind::Builtin(builtin_index) = entry.kind else { continue };
-        let Some(builtin) = BUILTINS.get(builtin_index) else { continue };
-        match builtin.action {
-            BuiltinAction::Dnd => known.push((index, dnd)),
-            BuiltinAction::Toggle(toggle) => {
-                if let Some(on) = toggle_state(toggle) {
-                    known.push((index, on));
-                }
-            }
-            _ => {}
-        }
-    }
-    known
 }
 
 /// What a built-in that spawns runs.
@@ -465,6 +447,7 @@ impl App {
             clipboard: tools::join::clipboard_available(self),
             diagnostics: tools::join::DIAGNOSTICS_TAB.is_some(),
             nmap: has_program(&path_dirs, "nmap"),
+            night: self.auto.night_present(),
         };
         let tools = &self.bar.config.captures;
         let compositor = alpheus_common::compositor::detect(|k| std::env::var_os(k));
@@ -683,7 +666,7 @@ impl App {
             text,
             path_dirs: &open.model.path_dirs,
         };
-        builtin_argv(b, &commands)
+        if drives_native_night(b, self.auto.night_present()) { Ok(None) } else { builtin_argv(b, &commands) }
     }
 
     /// Replays the built-in `i` after the box closed, as the socket verb would; `argv` is what
@@ -695,6 +678,11 @@ impl App {
         let reply = match b.action {
             BuiltinAction::Quick(verb) => Some(self.quick_verb(&Request::Quick(verb))),
             BuiltinAction::Dnd => Some(self.notifications_verb(&Request::Dnd(DndVerb::Toggle))),
+            BuiltinAction::Toggle(_) if drives_native_night(b, self.auto.night_present()) => {
+                let reply = night_reply(crate::features::auto::night_row_now(&self.auto));
+                crate::features::auto::night_toggle_now(self);
+                reply
+            }
             BuiltinAction::Toggle(_)
             | BuiltinAction::Lock
             | BuiltinAction::Reload

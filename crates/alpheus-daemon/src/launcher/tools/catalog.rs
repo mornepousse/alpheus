@@ -5,10 +5,11 @@
 
 use super::config::{BUILTIN_CATEGORIES, DEFAULT_ORDER, ToolsConfig};
 use super::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT};
+use crate::features::auto::NightRow;
 use crate::grid::Hue;
 use crate::quick::Toggle;
 use alpheus_common::diagnostics::query::Preset;
-use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, QuickVerb};
+use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, QuickVerb, Reply};
 use std::borrow::Cow;
 
 /// A category with no glyph of its own.
@@ -579,6 +580,39 @@ impl Catalog {
     pub fn choice_key(&self, entry: usize, choice: &str) -> String {
         self.entries.get(entry).map(|e| format!("{}/{choice}", e.key)).unwrap_or_default()
     }
+}
+
+/// Whether `b` is the night light entry and the native light is there: no command to prepare, the daemon toggles it.
+pub fn drives_native_night(b: &Builtin, native: bool) -> bool {
+    native && matches!(b.action, BuiltinAction::Toggle(Toggle::NightLight))
+}
+
+/// What the Tools entry answers for the native night light, from the row as it stood before the
+/// toggle: "in use" while every gamma control is dead (nothing was done), nothing otherwise.
+pub fn night_reply(row: Option<NightRow>) -> Option<Reply> {
+    (row == Some(NightRow::InUse)).then(|| Reply::Error(NightRow::InUse.to_string()))
+}
+
+/// The state of the built-in entries among `entries` whose state the daemon knows itself, as
+/// (position in `entries`, on): Do not disturb is `dnd`, and a `[quick]` toggle is what `toggle_state`
+/// says (None: unknown, so no entry for it). The positions come from the catalog, which builds each
+/// `Builtin` index from `BUILTINS`, so the lookup finds its entry.
+pub fn known_builtin_states(entries: &[Entry], dnd: bool, toggle_state: &dyn Fn(Toggle) -> Option<bool>) -> Vec<(usize, bool)> {
+    let mut known = Vec::new();
+    for (index, entry) in entries.iter().enumerate() {
+        let EntryKind::Builtin(builtin_index) = entry.kind else { continue };
+        let Some(builtin) = BUILTINS.get(builtin_index) else { continue };
+        match builtin.action {
+            BuiltinAction::Dnd => known.push((index, dnd)),
+            BuiltinAction::Toggle(toggle) => {
+                if let Some(on) = toggle_state(toggle) {
+                    known.push((index, on));
+                }
+            }
+            _ => {}
+        }
+    }
+    known
 }
 
 #[cfg(test)]

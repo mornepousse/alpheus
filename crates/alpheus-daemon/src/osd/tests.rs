@@ -27,6 +27,7 @@ fn sound_state(sink: u8, sink_muted: bool, mic: u8, mic_muted: bool) -> SoundSta
         sinks: None,
         capture: None,
         headset: None,
+        departed: None,
     }
 }
 

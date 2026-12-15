@@ -1748,7 +1748,7 @@ pub fn session_plain(
         bt,
         vpn,
         &alpheus_daemon::sources::dbus::UnitsTap::default(),
-        alpheus_daemon::sources::dbus::units::UnitsOptions::default(),
+        alpheus_daemon::sources::dbus::SessionOptions::default(),
         publish,
         &mut || true,
         None,

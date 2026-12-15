@@ -392,6 +392,7 @@ impl App {
         self.hooks_msg(&m);
         self.privacy_feed(&m);
         self.battery_feed(&m);
+        self.auto_feed(&m);
         note_compositor_message(self, &m);
         // The system count was read: the user manager's again (its own link, `failed/app.rs`).
         if matches!(m, Msg::UnitsRead) {
@@ -400,9 +401,7 @@ impl App {
         let units = matches!(m, Msg::Units(_));
         on_message(self, m, || LocalTime::now().0);
         if units {
-            if let Some(notice) = self.failed_notice.as_mut() {
-                notice.settle_system();
-            }
+            self.failed_notice.iter_mut().for_each(crate::failed::Notice::settle_system);
             self.failed_notify();
         }
         if quick {
@@ -623,7 +622,7 @@ impl Plan {
     fn of(config: &BarConfig) -> Plan {
         Plan {
             seconds: clock::has_seconds(&config.clock.format) || clock::has_seconds(&config.clock.date),
-            want: wanted(&config.modules, &config.osd),
+            want: wanted_for(needs_of(&config.modules, &config.osd).or(config.auto.needs())),
             scope: sound_scope(&config.modules, &config.osd),
             privacy: camera_wanted(&config.modules),
             keyboard: keyboard_wanted(&config.modules, &config.osd),
@@ -740,14 +739,14 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
         channel::Event::Msg(Mail::Wallpaper(m)) => state.wallpaper_mail(m),
         channel::Event::Msg(Mail::Stop) | channel::Event::Closed => state.stop = true,
     });
-    // Clock: one wakeup per display change (minute, or second if the format
-    // shows one), never more.
+    // Clock: one wakeup per display change (minute, or second if the format shows one), never more.
     let seconds = plan.seconds;
     let timer = handle.insert_source(Timer::immediate(), move |_, _, state: &mut App| {
         let (h, nanos) = LocalTime::now();
         on_message(state, Msg::Clock(h), || h); // never consulted: Msg::Clock is not "from the compositor"
         state.dnd_check_clock(); // a timed do-not-disturb's end, by the wall clock (suspend)
         state.timer_check_clock(); // the focus timer's end, likewise
+        crate::features::auto::night_tick(state); // the night light's colour, caught up after a sleep
         TimeoutAction::ToDuration(clock::next_tick(h.second, nanos, seconds))
     });
     if mail.is_err() || timer.is_err() {
@@ -877,7 +876,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
             state.quick.bt_tap.clone(),
             state.quick.vpn_tap.clone(),
             state.units_tap.clone(),
-            sources::dbus::units::UnitsOptions { subscribe: state.bar.config.failed.subscribe, ..Default::default() },
+            sources::dbus::SessionOptions::of(&state.bar.config),
             state.bar.config.battery.charge_limit,
             state.battery.tap(),
             move |s| sources::dbus::messages(s).into_iter().all(|m| tx.send(Mail::Bar(m)).is_ok()),

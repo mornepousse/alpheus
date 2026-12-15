@@ -12,6 +12,7 @@ impl OutputHandler for App {
     }
 
     fn new_output(&mut self, _: &Connection, qh: &QueueHandle<Self>, output: wl_output::WlOutput) {
+        self.auto.output_added(&output, qh);
         // Hot-plugged while the launcher is open: it gets a scrim too, so a
         // click on it closes the launcher like any output already shown had.
         self.launcher_guarded("output added", |app| app.launcher_output_added(qh, output.clone()));
@@ -39,6 +40,7 @@ impl OutputHandler for App {
     }
 
     fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, output: wl_output::WlOutput) {
+        self.auto.output_removed(&output);
         self.launcher_guarded("output", |app| app.launcher_output_gone(&output));
         self.notes_guarded("output", |app| app.notes_output_gone(&output));
         self.select_guarded("output", |app| app.select_output_gone(&output));

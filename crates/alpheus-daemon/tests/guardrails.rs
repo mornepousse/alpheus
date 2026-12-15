@@ -422,7 +422,7 @@ fn the_keywords_key_passes_but_the_keyword_command_does_not() {
 /// never output power management, never dpms (see "alpheus never handles sleep or the screens' power" in `docs/decisions.md`). A third write is the
 /// clipboard's own selection, set in `clipboard/control.rs` only (see "One file names the clipboard protocol, and only it sets the
 /// selection" in `docs/decisions.md`): the
-/// daemon's re-copy of a history entry, never a primary selection.
+/// daemon's re-copy of a history entry, never a primary selection. A fourth is the night light's gamma ramp, in `features/auto/gamma.rs` only (`gamma_only_in_gamma_rs`).
 #[test]
 fn the_daemon_only_reads_from_the_compositor() {
     for (p, t) in all_source_files() {
@@ -1590,6 +1590,8 @@ fn tray_d_bus_is_confined_and_allowlisted() {
             "ReadOne",
             "GetAll",
             "PlayPause",
+            "Pause",
+            "Play",
             "Next",
             "Previous",
             "Subscribe",

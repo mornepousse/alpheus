@@ -1741,6 +1741,21 @@ it is what every application's copy does.
 
 Date: 2026-11-16 · Source: guardrails `the_clipboard_selection_is_set_only_by_the_own_source` and `the_clipboard_offer_is_wrapped_in_destroy_on_drop`; tests `own_marker_is_skipped` (`clipboard/offer/tests.rs`) and `own_offer_is_never_read` (`clipboard/app.rs`)
 
+### Night light writes gamma, from one file
+
+`[auto] night_light` colours the screen natively, through `wlr-gamma-control-unstable-v1`, and
+`features/auto/gamma.rs` is the only file that names it. It is the owner's choice of 2026-12-14: gamma
+is the one colour path that needs no external tool (no wlsunset, no hyprsunset left running), and the
+compositors alpheus runs on (Mango, Sway) offer it. It is confined like the output configuration and
+the clipboard's selection. At day (6500 K) no control is held, so the compositor's own ramp is back and
+a closed feature costs nothing; the manager is bound only with the key. A second gamma client is
+refused by the compositor: the control fails and is left alone until the day. An output that refuses
+its control (DisplayLink, a virtual output) is skipped: the others keep following the light and the
+toggle works. Only when every control alpheus asked for has failed does the row read `in use` (drawn
+dim) and alpheus does nothing more until the day. This is a write to the screen's colour, not to the compositor's configuration.
+
+Date: 2026-12-14 · Source: guardrail `gamma_only_in_gamma_rs`; tests `a_new_output_gets_the_ramp_in_force`, `a_control_is_created_once_and_destroyed_with_the_day` and `one_failed_output_among_live_ones_is_skipped_not_in_use` (`features/auto/gamma/tests.rs`)
+
 ### The notepad saves on every close and 2 s after the first unsaved edit, and never writes a file it could not read
 
 The pad is written on every close when it was edited, and while it is open 2 s after the first unsaved

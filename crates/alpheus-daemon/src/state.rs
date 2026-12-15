@@ -76,6 +76,9 @@ pub enum Msg {
     /// systemd's count of failed units on the system bus; None: not read,
     /// nobody owns systemd1, its read failed, or the system bus is down.
     Units(Option<u32>),
+    /// The Wi-Fi uplink, only with `[auto] shield` (`sources::dbus::uplink`): read by the automatic
+    /// behaviours before the bar keeps anything, never drawn.
+    Uplink(crate::sources::dbus::Uplink),
     /// The failed-units count was just read, whatever it said (sent outside the published state: a
     /// second read of the same count changes nothing the bar draws). No redraw: it asks the user
     /// manager's count again (the user's own link, `failed/app.rs`).
@@ -279,7 +282,7 @@ impl Bar {
             // A count going unknown keeps the last known one: a transient outage neither
             // hides the module nor re-arms the notice.
             Msg::Units(n) => n.is_some() && set_if_changed(&mut self.failed.system, n),
-            Msg::UnitsRead => false,
+            Msg::UnitsRead | Msg::Uplink(_) => false,
             Msg::UserUnits(n) => n.is_some() && set_if_changed(&mut self.failed.user, n),
             Msg::Resources(s) => self.resources.push(s),
             Msg::Tray(icons) => set_if_changed(&mut self.tray, icons),

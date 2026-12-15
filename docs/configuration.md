@@ -390,6 +390,21 @@ at start.
 
 See [Shield mode](features/shield.md).
 
+### `[auto]`
+
+Automatic behaviours of the desktop. Every key is absent by default, and an absent key costs nothing:
+no source, watch, timer or wake-up. Read at start. A wrong value is an error naming the key. What
+alpheus did is kept in memory only, and what you did by hand is never undone.
+
+| Key | Type | Default | Bounds | Meaning |
+|---|---|---|---|---|
+| `power_saver` | integer | absent | 5 to 50 | On battery and at or under this percent, once: the `power-saver` profile and a dimmer screen; restored when the charger comes back. The bubble that says so needs the notifications server to be running already (the `notifications` module); the key does not start it. |
+| `shield` | inline table | absent | needs a configured `[shield]` | `{ trusted_wifi = ["Home", …] }`: Shield turns on when the Wi-Fi is not in the list, and off again on a trusted Wi-Fi or Ethernet, only if alpheus turned it on (names compared exactly, case included; the list may be empty). |
+| `headset_pause` | boolean | absent (`false`) | | Pause the players when a Bluetooth headset disconnects, resume within 10 minutes of its return. |
+| `night_light` | inline table | absent | not together with `[quick] night_light` | Warm the screen at night through the compositor's gamma. Keys, all optional: `latitude`, `longitude` (both or neither; -90 to 90, -180 to 180; sunset and sunrise), or `from`, `to` (`HH:MM`, default `"21:00"` and `"07:00"`; they must differ, a night under an hour is allowed), not both; `temperature` in kelvin, 1000 to 6499, default 4000. `night_light = {}` is the defaults. A ramp lasts 30 minutes. |
+
+See [Automatic behaviours](features/auto.md).
+
 ### `[captures]`
 
 Screenshots and recordings, driven by `alpheus-launch --capture` and the Tools menu's Captures category. Read at start. The copy command is `launcher.toml`'s `copy`.

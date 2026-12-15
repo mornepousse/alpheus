@@ -41,6 +41,7 @@ mod session;
 mod signal;
 pub mod tap;
 pub mod units;
+pub mod uplink;
 pub mod vpn;
 pub mod wifi;
 
@@ -64,6 +65,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use units::UnitsOptions;
+pub use uplink::{Trusted, Uplink};
 use vpn::{VpnReader, VpnTap};
 use wifi::{WifiReader, WifiTap};
 
@@ -218,6 +220,28 @@ pub struct SystemState {
     pub vpn: Option<VpnState>,
     /// The open `vpn` was read for (`VpnTap::snapshot`), as `wifi_open`.
     pub vpn_open: u64,
+    /// `[auto] shield`'s trusted SSIDs, what the session reads the uplink for; None: it is never
+    /// read. An input of the reads, the same in every state of a session.
+    pub trusted: Option<Trusted>,
+    /// The Wi-Fi uplink and its trusted verdict, read with the network domain when `trusted` is set;
+    /// None otherwise, or while the read fails. Never shown: it rides its own message (`Msg::Uplink`).
+    pub uplink: Option<Uplink>,
+}
+
+/// What a session is told besides its domains: how the failed-units count is followed, and the
+/// trusted SSIDs of `[auto] shield` (`SystemState::trusted`).
+#[derive(Debug, Clone, Default)]
+pub struct SessionOptions {
+    pub units: UnitsOptions,
+    pub trusted: Option<Trusted>,
+}
+
+impl SessionOptions {
+    /// `[failed] subscribe`, and `[auto] shield`'s trusted list when the key is set.
+    pub fn of(config: &crate::config::BarConfig) -> SessionOptions {
+        let trusted = config.auto.shield.as_ref().map(|s| Trusted::new(&s.trusted_wifi));
+        SessionOptions { units: UnitsOptions { subscribe: config.failed.subscribe, ..Default::default() }, trusted }
+    }
 }
 
 /// An unused module costs nothing: with no domain shown,
@@ -233,7 +257,7 @@ fn wanted(domains: &[Domain]) -> bool {
 /// value during the delay; the bus itself going away blanks
 /// all three. `wifi`, `bt`, `vpn`: the quick panel's taps, polled beside the
 /// bus; None: a tap nothing ever sets. `units`: the loop's word to read the failed-units count
-/// now, `opts` how that count is followed, `units_read` called after each successful read of it.
+/// now, `opts` how that count is followed and (`[auto] shield`) the uplink read with the network domain, `units_read` called after each successful read of it.
 /// `charge_limit`: `[battery] charge_limit`; with it (and the battery domain) the thread keeps
 /// UPower's limit through one acting connection, polled beside the bus while a call is in flight,
 /// and `charge_tap` is the panel's word to it. Unset: no connection, no source of wake-up, nothing.
@@ -244,7 +268,7 @@ pub fn start(
     bt: Option<Arc<BtTap>>,
     vpn: Option<Arc<VpnTap>>,
     units: Option<Arc<UnitsTap>>,
-    opts: UnitsOptions,
+    opts: SessionOptions,
     charge_limit: Option<bool>,
     charge_tap: Option<Arc<ChargeTap>>,
     send: impl Fn(Option<SystemState>) -> bool + Send + 'static,
@@ -280,7 +304,7 @@ pub fn start(
                     &bt_tap,
                     &vpn_tap,
                     &units_tap,
-                    opts,
+                    opts.clone(),
                     p,
                     &mut || units_read(),
                     None,
@@ -299,7 +323,7 @@ pub fn start(
                 &bt_tap,
                 &vpn_tap,
                 &units_tap,
-                opts,
+                opts.clone(),
                 p,
                 &mut || units_read(),
                 Some(&mut charging),

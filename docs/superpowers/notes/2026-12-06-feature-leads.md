@@ -75,3 +75,22 @@ Scripts that patch around a gap, read in `nixos-config/home/scripts/`: `audio-sw
 `dns-switch.sh`, `screen-off.sh`, `session-health.sh`, `layout-toggle.sh`, `monitor-toggle`,
 `reset-internal-monitor`. Most are taken over or planned by the native Super+X menu; none hides an
 everyday annoyance.
+
+## Second round (2026-12-14)
+
+The owner ticked again from the leads above: read aloud, dictation, actions on a launcher result,
+smart audio. Phone continuity: nothing ticked, **dropped** for now. New leads, all **wanted**:
+
+- **Symbol picker**: emoji, Unicode characters and Nerd Font glyphs searched in the launcher.
+- **Automatic night light**: the screen warms at sunset and back in the morning, no script.
+- **Automatic power saving**: on battery or under a threshold, the power-saver profile, a lower
+  brightness, fewer animations; back on mains.
+- **No sleep during a video**: full screen or media playing keeps the screen on and unlocked.
+- **Automatic Shield**: an unknown or public Wi-Fi turns Shield on; a trusted one turns it off.
+- **Wi-Fi QR code**: the current network's QR, to join a phone or a guest.
+- **Captive portal**: a hotel or station Wi-Fi that wants a login page is detected and opened.
+
+Offered and not ticked: translate the selection, a local LLM on the selection, images in the
+clipboard history, an offline dictionary, hot corners, auto-hiding bar, workspace thumbnails,
+quick look, query history, text replacement, automatic do-not-disturb, pause on lock, microphone
+muted by default, per-device volume, a profile on display hotplug, lock when the phone leaves.

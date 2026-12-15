@@ -59,6 +59,8 @@ pub struct Model {
     graph: HashMap<u32, GraphNode>,
     links: HashMap<u32, GraphLink>,
     bound_told: [bool; 2],
+    /// The Bluetooth output removed by the batch being applied (`apply` forgets the last one's).
+    departed: Option<String>,
 }
 
 impl Model {

@@ -41,6 +41,10 @@ pub struct SoundState {
     /// only while the quick panel is open (`Scope::Panel`); None otherwise, and never kept by the
     /// bar.
     pub headset: Option<Headset>,
+    /// The node of a Bluetooth output (`bluez_output.…`) that the batch behind this state removed:
+    /// what tells a headset that disconnected from a default switched by hand while it is still there
+    /// (`features/auto/headset.rs`). None almost always.
+    pub departed: Option<String>,
 }
 
 // The headset.

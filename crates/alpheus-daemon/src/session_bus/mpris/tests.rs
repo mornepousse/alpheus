@@ -251,6 +251,29 @@ fn a_change_arriving_before_the_get_all_answer_is_kept_then_completed() {
 }
 
 #[test]
+fn pause_goes_to_the_named_player_only() {
+    let (mut out, mut m) = started();
+    loaded(&mut m, &mut out, TIDEWAVE, ":1.7", state("Playing", "Harbor Lights"));
+    loaded(&mut m, &mut out, LANTERN, ":1.8", state("Playing", "Night Ferry"));
+    out.sent.clear();
+    m.control_player(&mut out, ":1.8", Control::Pause);
+    m.control_player(&mut out, ":1.99", Control::Pause);
+    assert_eq!(out.sent, [Call::PlayerControl { dest: ":1.8".into(), member: Control::Pause }], "the named one; none for an unknown name");
+    assert!(out.calls.iter().all(|(_, c)| !matches!(c, Call::PlayerControl { .. })), "sent, never a pending call");
+}
+
+#[test]
+fn a_player_that_cannot_pause_gets_nothing() {
+    let (mut out, mut m) = started();
+    loaded(&mut m, &mut out, TIDEWAVE, ":1.7", with(state("Playing", "Harbor Lights"), "CanPause", Value::Bool(false)));
+    loaded(&mut m, &mut out, LANTERN, ":1.8", with(state("Paused", "Night Ferry"), "CanPlay", Value::Bool(false)));
+    out.sent.clear();
+    m.control_player(&mut out, ":1.7", Control::Pause);
+    m.control_player(&mut out, ":1.8", Control::Play);
+    assert!(out.sent.is_empty(), "{:?}", out.sent);
+}
+
+#[test]
 fn control_goes_to_the_active_player_only_when_capable() {
     let (mut out, mut m) = started();
     loaded(&mut m, &mut out, TIDEWAVE, ":1.7", with(state("Playing", "Harbor Lights"), "CanGoNext", Value::Bool(false)));

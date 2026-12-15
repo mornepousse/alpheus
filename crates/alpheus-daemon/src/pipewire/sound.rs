@@ -103,6 +103,7 @@ pub(super) struct Node {
 
 impl Model {
     pub fn apply(&mut self, batch: Vec<Object>) {
+        self.departed = None;
         for o in batch {
             self.apply_one(o);
         }
@@ -155,6 +156,9 @@ impl Model {
     /// A node removed (or no longer a sink or a source): a default it was is gone.
     pub(super) fn remove(&mut self, id: u32) {
         let Some(node) = self.nodes.remove(&id) else { return };
+        if node.kind == Kind::Sink && node.name.starts_with("bluez_output.") {
+            self.departed = Some(node.name.clone());
+        }
         let named = match node.kind {
             Kind::Sink => self.default_sink.as_mut(),
             Kind::Source => self.default_source.as_mut(),
@@ -225,6 +229,7 @@ impl Model {
             sinks: None,
             capture: self.privacy.then(|| self.held()),
             headset: None,
+            departed: self.departed.clone(),
         }
     }
 

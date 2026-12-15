@@ -429,6 +429,46 @@ fn at_rest_no_wakeups() {
     assert!(threads <= 12, "{threads} threads");
 }
 
+/// The local time of day `minutes` from now, as `HH:MM`.
+fn hhmm_from_now(minutes: i64) -> String {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64;
+    let t = alpheus_daemon::clock::LocalTime::from_epoch(now + minutes * 60);
+    format!("{:02}:{:02}", t.hour, t.minute)
+}
+
+/// What a bar costs at rest: its threads once stable, and the loop thread's and the whole daemon's
+/// wake-ups over 5 s away from the minute's turn (the clock is the only timer then).
+fn rest_cost(name: &str, toml: &str) -> (usize, u64, u64) {
+    let bus = PrivateBus::start(name);
+    let _workstation = Workstation::serve(&bus);
+    let (_sway, _hypr, d) = start(name, 3, &bus, None, Some(toml), PwDump::Silent);
+    let threads = wait_for_stable_threads(&d, Duration::from_secs(5));
+    let rest = Duration::from_secs(5);
+    away_from_the_minute(rest);
+    let (all, main) = (d.wakeups(), d.main_thread_wakeups());
+    std::thread::sleep(rest);
+    let (all, main) = (d.wakeups().saturating_sub(all), d.main_thread_wakeups().saturating_sub(main));
+    assert_eq!(d.threads(), threads, "a thread appeared at rest ({name})");
+    eprintln!("{name}: {threads} threads, {main} loop wake-ups, {all} in all (5 s)");
+    (threads, main, all)
+}
+
+/// A bar with an `[auto]` table (a night light whose window covers now, the headset pause) costs the
+/// same threads and wakes the loop no more than the same bar without it: the comparison is against
+/// the bar of this very run, so a thread added anywhere else never blames `[auto]`.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn auto_costs_no_thread_and_no_wakeup() {
+    require_release(cfg!(debug_assertions));
+    let table =
+        format!("[auto]\nnight_light = {{ from = \"{}\", to = \"{}\" }}\nheadset_pause = true\n", hhmm_from_now(-120), hhmm_from_now(120));
+    let (base, off_main, off_all) = rest_cost("auto-base", AT_REST);
+    let (with, on_main, on_all) = rest_cost("auto-on", &format!("{AT_REST}{table}"));
+    assert_eq!(with, base, "a thread the [auto] feature started");
+    assert!(on_main <= off_main, "[auto] woke the loop: {on_main} against {off_main} loop wake-ups in 5 s");
+    assert!(on_all <= off_all + 1, "[auto] woke the daemon: {on_all} against {off_all} wake-ups in 5 s");
+}
+
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn resources_tick_at_the_configured_interval() {

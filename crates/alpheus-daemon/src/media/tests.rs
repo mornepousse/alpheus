@@ -337,6 +337,45 @@ fn controls_follow_the_capabilities() {
     assert_eq!(caps(&p), [true, true, true]);
 }
 
+#[test]
+fn pause_and_play_follow_their_own_capability() {
+    let mut p = players_from(&[("spotify", ":1.4", "Playing")]);
+    let can = |p: &Players| [Control::Pause, Control::Play].map(|c| p.get(":1.4").unwrap().can(c));
+    assert_eq!(can(&p), [false, false], "nothing said: nothing allowed");
+    p.apply(":1.4", &properties(&[("CanPause", Value::Bool(true))]), &[]);
+    assert_eq!(can(&p), [true, false], "Pause needs CanPause, whatever the status");
+    p.apply(":1.4", &properties(&[("PlaybackStatus", string_value("Paused")), ("CanPlay", Value::Bool(true))]), &[]);
+    assert_eq!(can(&p), [true, true], "Play needs CanPlay, whatever the status");
+}
+
+#[test]
+fn touched_counts_status_and_title_changes() {
+    let mut p = players_from(&[("spotify", ":1.4", "Playing")]);
+    let touched = |p: &Players| p.get(":1.4").unwrap().touched;
+    let title = |t: &str| properties(&[("Metadata", Value::Map(vec![("xesam:title".into(), string_value(t))]))]);
+    let base = touched(&p);
+    p.apply(":1.4", &properties(&[("PlaybackStatus", string_value("Paused"))]), &[]);
+    assert_eq!(touched(&p), base + 1, "Playing to Paused");
+    p.apply(":1.4", &properties(&[("PlaybackStatus", string_value("Paused"))]), &[]);
+    assert_eq!(touched(&p), base + 1, "the same status again");
+    p.apply(":1.4", &title("Harbor Lights"), &[]);
+    assert_eq!(touched(&p), base + 2, "a new title");
+    p.apply(":1.4", &title("Harbor Lights"), &[]);
+    assert_eq!(touched(&p), base + 2, "the same title again");
+    p.apply(
+        ":1.4",
+        &properties(&[(
+            "Metadata",
+            Value::Map(vec![("xesam:title".into(), string_value("Harbor Lights")), ("mpris:length".into(), Value::Int(9))]),
+        )]),
+        &[],
+    );
+    assert_eq!(touched(&p), base + 2, "another field of the same title");
+    p.set_position(":1.4", PositionSync { at: Instant::now(), us: 5 });
+    p.apply(":1.4", &properties(&[("Rate", Value::Float(1.5))]), &[]);
+    assert_eq!(touched(&p), base + 2, "a position or a rate change");
+}
+
 // ---- what the bar shows ----
 
 #[test]
