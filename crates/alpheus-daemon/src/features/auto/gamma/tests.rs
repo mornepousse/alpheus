@@ -98,9 +98,19 @@ fn a_failed_control_whose_output_goes_is_not_in_use() {
     // `failed` comes before the output's removal: the state follows the control, not a latch.
     let failed = [data(4000)];
     failed[0].dead.store(true, Ordering::Relaxed);
-    assert!(any_dead(failed.iter()), "while it lives, in use");
-    assert!(!any_dead(std::iter::empty()), "gone with its output: not in use");
-    assert!(!any_dead([data(4000)].iter()), "a healthy control is not");
+    assert!(all_dead(failed.iter()), "while it lives, in use");
+    assert!(!all_dead(std::iter::empty()), "gone with its output: not in use");
+    assert!(!all_dead([data(4000)].iter()), "a healthy control is not");
+}
+
+#[test]
+fn one_failed_output_among_live_ones_is_skipped_not_in_use() {
+    // A virtual or DisplayLink output refuses the control: the others keep the light.
+    let mixed = [data(4000), data(4000)];
+    mixed[1].dead.store(true, Ordering::Relaxed);
+    assert!(!all_dead(mixed.iter()), "one live control: the night light still works");
+    mixed[0].dead.store(true, Ordering::Relaxed);
+    assert!(all_dead(mixed.iter()), "every control asked for failed: in use");
 }
 
 #[test]

@@ -1,7 +1,8 @@
 //! The only file that speaks `zwlr_gamma_control_manager_v1`: one gamma control per output, held
 //! only while the screen is warm. At day (6500 K) every control is destroyed, which gives the
 //! compositor's own ramp back; the manager is bound only with `[auto] night_light`. A control that
-//! fails (another gamma client holds the output) is left alone until the day, and `in_use` says so.
+//! fails (another gamma client holds the output, or the output refuses gamma) is left alone until the
+//! day; `in_use` says so only when every control asked for has failed.
 //!
 //! Never: hold a control by day; write a table to a control whose size is not known yet; bind the
 //! manager without the key; keep an unbounded list of outputs; name an output's make or model.
@@ -179,10 +180,11 @@ impl Gamma {
         }
     }
 
-    /// Some control failed and is still there: another program holds an output, or the output is
-    /// going. It ends with the control (an unplug, the day), never by itself.
+    /// Every control asked for failed and is still there: another program holds the outputs. One
+    /// output that fails (DisplayLink, a virtual output) is skipped and does not count. It ends with
+    /// the controls (an unplug, the day), never by itself.
     pub(crate) fn in_use(&self) -> bool {
-        any_dead(self.live.iter().map(|l| &*l.data))
+        all_dead(self.live.iter().map(|l| &*l.data))
     }
 
     fn step(&mut self, step: Step, qh: &QueueHandle<App>) {
@@ -230,9 +232,14 @@ fn ramp_file(size: u32, kelvin: u16) -> std::io::Result<File> {
     Ok(file)
 }
 
-/// Does any of these controls carry a `failed`?
-fn any_dead<'a>(mut controls: impl Iterator<Item = &'a ControlData>) -> bool {
-    controls.any(|c| c.dead.load(Ordering::Relaxed))
+/// Is there at least one control, and has every one carried a `failed`? An output that refuses its
+/// control (a virtual or DisplayLink one) is skipped; only when none works is the gamma in use.
+fn all_dead<'a>(mut controls: impl Iterator<Item = &'a ControlData>) -> bool {
+    let mut any = false;
+    controls.all(|c| {
+        any = true;
+        c.dead.load(Ordering::Relaxed)
+    }) && any
 }
 
 /// A new temperature has to be written again to the controls that already hold a table; the same
