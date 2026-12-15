@@ -153,18 +153,12 @@ fn power_orders(acts: PowerActs) -> Vec<Order> {
     if let Some(profile) = acts.profile {
         orders.push(Order::Run { argv: vec!["powerprofilesctl".into(), "set".into(), profile.name().into()], what: "auto: profile" });
     }
-    let dimmed = acts.brightness.is_some();
     if let Some((device, percent)) = acts.brightness {
         let argv = ["brightnessctl", "--class=backlight", &format!("--device={device}"), "set", &format!("{percent}%")];
         orders.push(Order::Run { argv: argv.map(String::from).to_vec(), what: "auto: brightness" });
     }
     if let Some(percent) = acts.saving {
-        let how = match (acts.profile.is_some(), dimmed) {
-            (true, true) => "power saver on, screen dimmed",
-            (true, false) => "power saver on",
-            _ => "screen dimmed",
-        };
-        orders.push(Order::Notify { summary: "Power saving".into(), body: format!("Battery at {percent} %: {how}") });
+        orders.push(Order::Saving { percent });
     }
     orders
 }
@@ -241,11 +235,25 @@ fn carry_out(
     player: &mut dyn FnMut(&str, Control),
 ) -> Vec<Incoming> {
     let mut bubbles = Vec::new();
+    // What the power saver's commands did: the bubble that follows them tells only what started.
+    let (mut profiled, mut dimmed) = (false, false);
     for order in orders {
         match order {
-            Order::Run { argv, what } => run_logged(exec, &argv, what),
-            Order::Notify { summary, body } if serving => bubbles.push(bubble(summary, body)),
-            Order::Notify { .. } => {}
+            Order::Run { argv, what } => {
+                let started = run_logged(exec, &argv, what);
+                profiled |= started && what == "auto: profile";
+                dimmed |= started && what == "auto: brightness";
+            }
+            Order::Saving { percent } if serving => {
+                let how = match (profiled, dimmed) {
+                    (true, true) => "power saver on, screen dimmed",
+                    (true, false) => "power saver on",
+                    (false, true) => "screen dimmed",
+                    (false, false) => continue,
+                };
+                bubbles.push(bubble("Power saving".into(), format!("Battery at {percent} %: {how}")));
+            }
+            Order::Saving { .. } => {}
             Order::Shield(on) => shield(on),
             Order::Player { unique, control } => player(&unique, control),
         }
@@ -255,12 +263,19 @@ fn carry_out(
 
 /// Spawns `argv`, never waiting. The log line is `<what>` (`auto: profile`), or `<what> could not
 /// start (<word>)`: the program and its arguments are never named, and `what` is an order's literal.
-fn run_logged(exec: &dyn Executor, argv: &[String], what: &'static str) {
-    let Some((program, args)) = argv.split_first() else { return };
+/// Says whether the command started.
+fn run_logged(exec: &dyn Executor, argv: &[String], what: &'static str) -> bool {
+    let Some((program, args)) = argv.split_first() else { return false };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     match exec.spawn(program, &args) {
-        Ok(()) => log(what),
-        Err(e) => log(&format!("{what} could not start ({})", exec_word(&e))),
+        Ok(()) => {
+            log(what);
+            true
+        }
+        Err(e) => {
+            log(&format!("{what} could not start ({})", exec_word(&e)));
+            false
+        }
     }
 }
 

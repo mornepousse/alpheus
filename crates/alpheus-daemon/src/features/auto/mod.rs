@@ -25,8 +25,9 @@ pub use shield::AutoShield;
 pub(crate) enum Order {
     /// Spawn `argv` through the executor; `what` is a fixed word, so it can be logged.
     Run { argv: Vec<String>, what: &'static str },
-    /// A bubble, given only while the notification server holds the name.
-    Notify { summary: String, body: String },
+    /// The power-saving bubble at this battery percent, given only while the notification server
+    /// holds the name, and telling only what the `Run` orders before it got to start.
+    Saving { percent: u8 },
     /// Switch Shield on (`true`) or off through its own command (`shield_switch`); its notice and
     /// its hook are Shield's, there is no bubble of ours.
     Shield(bool),

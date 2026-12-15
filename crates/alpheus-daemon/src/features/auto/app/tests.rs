@@ -129,6 +129,8 @@ fn the_first_publish_below_the_threshold_sets_the_profile_too() {
     let dir = backlight("auto-first", 60);
     let c = config(&dir);
     let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
+    exec.ok("powerprofilesctl set power-saver", "");
+    exec.ok("brightnessctl --class=backlight --device=intel_backlight set 55%", "");
     let state = SystemState {
         battery: Some(PowerState { laptop: Some(Battery { percent: 15, charge: Charge::Discharging }), ..PowerState::default() }),
         power: Some(ProfileState { active: Some(Profile::Balanced), offered: Profile::ALL.to_vec() }),
@@ -146,6 +148,7 @@ fn without_power_profiles_daemon_the_brightness_still_goes() {
     let dir = backlight("auto-noppd", 60);
     let c = config(&dir);
     let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
+    exec.ok("brightnessctl --class=backlight --device=intel_backlight set 55%", "");
     let state = SystemState {
         battery: Some(PowerState { laptop: Some(Battery { percent: 15, charge: Charge::Discharging }), ..PowerState::default() }),
         ..SystemState::default()
@@ -176,6 +179,8 @@ fn no_bubble_without_the_server() {
     let dir = backlight("auto-quiet", 60);
     let c = config(&dir);
     let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
+    exec.ok("powerprofilesctl set power-saver", "");
+    exec.ok("brightnessctl --class=backlight --device=intel_backlight set 55%", "");
     let bubbles = publish(&mut auto, &c, &exec, false, battery(20, Charge::Discharging), profile(Profile::Balanced));
     assert!(bubbles.is_empty(), "the name is not held: dropped");
     assert_eq!(exec.calls().len(), 2, "the commands ran all the same");
@@ -188,7 +193,10 @@ fn the_backlight_is_read_only_when_the_reading_can_matter() {
     let dir = backlight("auto-read", 60);
     let c = config(&dir);
     let read = |auto: &mut AutoApp, b: Msg| {
-        step(auto, &c, &FakeExecutor::new(), true, &b);
+        let exec = FakeExecutor::new();
+        exec.ok("powerprofilesctl set power-saver", "");
+        exec.ok("brightnessctl --class=backlight --device=intel_backlight set 55%", "");
+        step(auto, &c, &exec, true, &b);
         ctx_for(auto, &c, &profile(Profile::Balanced)).backlight
     };
     let mut auto = AutoApp::new(&c);
@@ -206,6 +214,9 @@ fn a_profile_changed_by_hand_is_not_restored() {
     let dir = backlight("auto-hand", 60);
     let c = config(&dir);
     let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
+    exec.ok("powerprofilesctl set power-saver", "");
+    exec.ok("brightnessctl --class=backlight --device=intel_backlight set 55%", "");
+    exec.ok("brightnessctl --class=backlight --device=intel_backlight set 60%", "");
     let low = || battery(20, Charge::Discharging);
     publish(&mut auto, &c, &exec, true, low(), profile(Profile::Balanced));
     publish(&mut auto, &c, &exec, true, low(), profile(Profile::PowerSaver));
@@ -223,8 +234,34 @@ fn a_coarse_backlight_is_restored_though_it_reads_back_off_the_level_set() {
     std::fs::write(dir.join("max_brightness"), "10\n").unwrap();
     let c = config(&dir);
     let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
+    exec.ok("powerprofilesctl set power-saver", "");
+    exec.ok("brightnessctl --class=backlight --device=intel_backlight set 55%", "");
+    exec.ok("brightnessctl --class=backlight --device=intel_backlight set 60%", "");
     publish(&mut auto, &c, &exec, true, battery(20, Charge::Discharging), profile(Profile::PowerSaver));
     // 55 % asked, the device's scale has only tens: it stands at 60 % (6 of 10) and was moved by nobody.
     publish(&mut auto, &c, &exec, true, battery(30, Charge::Charging), profile(Profile::PowerSaver));
     assert_eq!(exec.calls().last().unwrap(), "brightnessctl --class=backlight --device=intel_backlight set 60%");
+}
+
+/// A bubble tells only what started: the profile, the dimming, both, or nothing.
+#[test]
+fn the_bubble_describes_only_what_started() {
+    let profile_cmd = "powerprofilesctl set power-saver";
+    let dim_cmd = "brightnessctl --class=backlight --device=intel_backlight set 55%";
+    for (ok, expected) in [
+        (vec![profile_cmd, dim_cmd], Some("Battery at 20 %: power saver on, screen dimmed")),
+        (vec![profile_cmd], Some("Battery at 20 %: power saver on")),
+        (vec![dim_cmd], Some("Battery at 20 %: screen dimmed")),
+        (vec![], None),
+    ] {
+        let dir = backlight("auto-started", 60);
+        let c = config(&dir);
+        let (mut auto, exec) = (AutoApp::new(&c), FakeExecutor::new());
+        for cmd in &ok {
+            exec.ok(cmd, "");
+        }
+        let bubbles = publish(&mut auto, &c, &exec, true, battery(20, Charge::Discharging), profile(Profile::Balanced));
+        assert_eq!(exec.calls().len(), 2, "both were tried: {ok:?}");
+        assert_eq!(bubbles.iter().map(|b| b.body.as_str()).collect::<Vec<_>>(), expected.into_iter().collect::<Vec<_>>(), "{ok:?}");
+    }
 }
