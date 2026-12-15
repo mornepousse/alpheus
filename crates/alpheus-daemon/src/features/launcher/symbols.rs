@@ -6,9 +6,11 @@ mod fold;
 mod line;
 mod rank;
 mod tables;
+mod tone;
 
 pub use fold::fold;
 pub use rank::{Table, rank};
+pub use tone::with_tone;
 
 /// The three sets of the picker, in ranking order (the derive order). `Nerd` joins with its table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]

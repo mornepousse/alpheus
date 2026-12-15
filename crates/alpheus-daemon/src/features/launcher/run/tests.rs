@@ -583,6 +583,33 @@ fn type_with_a_missing_program_says_so_and_stays_open() {
     assert!(!h.exists(), "nothing recorded");
 }
 
+#[test]
+fn the_history_keeps_the_neutral_form() {
+    use crate::features::launcher::config::SkinTone;
+    let bin = stubs("tone-history", &["wl-copy"]);
+    let dirs = [bin.to_path_buf()];
+    let fake = FakeExecutor::new();
+    fake.ok("wl-copy", "");
+    let h = TempDir::new("run-tone-state").join("history");
+    let mut l = symbols_launcher(LauncherConfig { skin_tone: SkinTone::Medium, ..LauncherConfig::default() }, "thumbs up");
+    let a = activation(&mut l, crate::keys::Key::Enter);
+    assert_eq!(a, Activation::Copy { text: "\u{1f44d}\u{1f3fd}".into(), record: Some("sym:\u{1f44d}".into()) });
+    assert_eq!(perform(&mut l, a, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
+    assert_eq!(fake.inputs(), [("wl-copy".to_string(), "\u{1f44d}\u{1f3fd}".as_bytes().to_vec())]);
+    assert_eq!(std::fs::read_to_string(&h).unwrap(), format!("{NOW}\t1\tsym:\u{1f44d}\n"), "the neutral symbol");
+    // The shown name never takes a tone.
+    let name = activation(&mut l, crate::keys::Key::CtrlEnter);
+    assert_eq!(name, Activation::Copy { text: "thumbs up".into(), record: Some("sym:\u{1f44d}".into()) });
+}
+
+#[test]
+fn a_french_match_takes_the_tone_too() {
+    use crate::features::launcher::config::SkinTone;
+    let mut l = symbols_launcher(LauncherConfig { skin_tone: SkinTone::Dark, ..LauncherConfig::default() }, "pouce leve");
+    let a = activation(&mut l, crate::keys::Key::Enter);
+    assert_eq!(a, Activation::Copy { text: "\u{1f44d}\u{1f3ff}".into(), record: Some("sym:\u{1f44d}".into()) });
+}
+
 fn typed_emoji(l: &mut Launcher) {
     for c in ":grinning face".chars() {
         l.key(crate::keys::Key::Char(c));

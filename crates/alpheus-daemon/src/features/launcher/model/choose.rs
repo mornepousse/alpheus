@@ -71,18 +71,25 @@ impl Launcher {
     pub(super) fn symbol(&self, row: Row, name: bool) -> Outcome {
         match symbols::shown(row) {
             Some(l) if !self.config.copy.is_empty() => Outcome::Activate(Activation::Copy {
-                text: (if name { l.name } else { l.symbol }).to_string(),
+                text: if name { l.name.to_string() } else { self.toned(row, l.symbol) },
                 record: Some(symbol_key(l.symbol)),
             }),
             _ => Outcome::Nothing,
         }
     }
 
+    /// The symbol with the configured skin tone, for a row that takes one (the English line says so:
+    /// a French line carries no flags). The history keeps the neutral symbol.
+    fn toned(&self, row: Row, symbol: &str) -> String {
+        let capable = symbols::line(row).is_some_and(|l| l.tone);
+        symbols::with_tone(symbol, capable, self.config.skin_tone).into_owned()
+    }
+
     /// Shift+Enter on a symbol row: typed when `type` is set (even with `copy` empty), else as Enter.
     pub(super) fn symbol_typed(&self, row: Row) -> Outcome {
         match symbols::shown(row) {
             Some(l) if !self.config.type_argv.is_empty() => {
-                Outcome::Activate(Activation::Type { text: l.symbol.to_string(), record: symbol_key(l.symbol) })
+                Outcome::Activate(Activation::Type { text: self.toned(row, l.symbol), record: symbol_key(l.symbol) })
             }
             _ => self.symbol(row, false),
         }
