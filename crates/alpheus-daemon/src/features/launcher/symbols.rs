@@ -81,9 +81,13 @@ pub fn tables() -> [Table; 3] {
 }
 
 /// Whether the Nerd glyphs are offered: the font family or one of its fallbacks is a Nerd Font
-/// (its name says `Nerd Font`, whatever the case). Read at each open; no font is loaded for it.
+/// (its name says `Nerd Font`, or has the patcher's short `NF`, `NFM` or `NFP` as a whole word,
+/// whatever the case). Read at each open; no font is loaded for it.
 pub fn nerd_on(font: &FontConfig) -> bool {
-    let named = |name: &str| name.to_lowercase().contains("nerd font");
+    let named = |name: &str| {
+        let lower = name.to_lowercase();
+        lower.contains("nerd font") || lower.split(|c: char| !c.is_alphanumeric()).any(|w| matches!(w, "nf" | "nfm" | "nfp"))
+    };
     named(&font.family) || font.fallback.iter().any(|f| named(f))
 }
 
@@ -111,5 +115,17 @@ mod tests {
         assert!(!nerd_on(&font("Noto Sans", &["Noto Emoji", "Symbols Nerd Mono"])));
         assert!(!nerd_on(&FontConfig { fallback: Vec::new(), family: "Noto Sans".into(), ..FontConfig::default() }));
         assert!(nerd_on(&FontConfig::default()), "the default family is a Nerd Font");
+    }
+
+    /// The short names the patcher gives (`NF`, `NFM`, `NFP`) count as whole words, in either case.
+    #[test]
+    fn short_nerd_names_are_whole_words() {
+        assert!(nerd_on(&font("JetBrainsMono NF", &[])));
+        assert!(nerd_on(&font("JetBrainsMono NFM", &[])));
+        assert!(nerd_on(&font("Noto Sans Mono", &["JetBrainsMono nfp"])));
+        assert!(nerd_on(&font("FiraCode-NF", &[])));
+        assert!(!nerd_on(&font("NFL Sans", &[])));
+        assert!(!nerd_on(&font("Infinity Mono", &[])));
+        assert!(!nerd_on(&font("Mono NFX", &[])));
     }
 }
