@@ -437,3 +437,20 @@ Heavy runs go to pc-simu in a remote worktree, never its main checkout: push `fe
 
   Each check tells the host the machine's public address every 5 minutes and on each new connection; Fedora's `http://fedoraproject.org/static/hotspot.txt` (with `response = "OK"`) works the same. Which host, if any, is his choice. Without it NetworkManager never reports a portal, and the feature stays silent.
 - **The real trial is his:** the QR card on a real profile (whether NetworkManager asks polkit for the secret on his machines, Task 17 Step 1 gives the reading), a phone scanning it, and a real portal.
+
+## Progress notes
+
+- **QR mask (Task 11, decided by the orchestrator, 2026-12-15).** qrcodegen picks mask 2 by its
+  penalty, qrencode mask 7; with the mask forced to 7 the matrices have 0 differing modules. The
+  standard leaves the mask to the encoder, so production keeps qrcodegen's automatic mask.
+  `encodes_like_qrencode` forces mask 7 (`encode_with`, a private path `encode` calls with `None`)
+  and compares the whole matrix; `the_automatic_mask_only_differs_by_the_mask` checks the automatic
+  code has the same size and differs only where the two mask patterns differ or in the format bits.
+  Version, error correction, data placement and format stay pinned: nothing was loosened.
+- **nmcli's terse output (Task 11), read from NetworkManager's `src/nmcli` (utils.c, nmcli.c,
+  connections.c, settings.c).** A `:` or `\` in a value is escaped with `\`, nothing else. `-g`
+  keeps `connection show` tabular, each requested `setting.property` is its own line, and a
+  setting the profile lacks prints nothing: an open network gives two lines, not five.
+- **Task 12:** `PictureView.pairs` became `&[(&'static str, String)]` (a driver cannot lend slices
+  of strings it builds); `alpheus-wifi-qr` got its crate entries and a short `docs/features/network.md`
+  so the durability tests are green before Task 17, which extends the page.
