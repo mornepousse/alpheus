@@ -14,8 +14,7 @@ mod sun;
 
 use super::{NightLightConfig, Place};
 use crate::clock::{civil_from_days, days_from_civil};
-use ramp::DAY_KELVIN;
-pub use ramp::fill_ramp;
+pub use ramp::{DAY_KELVIN, fill_ramp, ramp_entry, whitepoint};
 use std::fmt;
 use sun::Sun;
 

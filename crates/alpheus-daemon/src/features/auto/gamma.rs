@@ -7,7 +7,7 @@
 //! manager without the key; keep an unbounded list of outputs; name an output's make or model.
 //! See: docs/decisions.md ("Night light writes gamma, from one file"), docs/features/auto.md
 
-use super::fill_ramp;
+use super::night::{DAY_KELVIN, ramp_entry, whitepoint};
 use crate::log::write as log;
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
@@ -23,15 +23,13 @@ use std::os::fd::{AsFd, FromRawFd};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU32, Ordering};
 
-/// The day's temperature: no control is held at it.
-const DAY_KELVIN: u16 = 6500;
 /// Outputs followed; a screen farm past it is left as it is.
 const MAX_OUTPUTS: usize = 16;
 /// The largest gamma size written (compositors give 256 to 4096).
-const MAX_SIZE: u32 = 65_536;
+const MAX_SIZE: u32 = 16_384;
 
 const LOG_ABSENT: &str = "night light: the compositor offers no gamma control";
-const LOG_IN_USE: &str = "night light: another program holds the gamma of an output";
+const LOG_FAILED: &str = "night light: a gamma control failed";
 const LOG_WRITE: &str = "night light: a gamma table could not be written";
 
 /// What the bookkeeping asks of the protocol, by output id.
@@ -98,7 +96,27 @@ struct ControlData {
     /// A `failed` event came: the proxy is destroyed already.
     dead: AtomicBool,
     kelvin: Arc<AtomicU16>,
-    failed: Arc<AtomicBool>,
+}
+
+impl ControlData {
+    fn new(kelvin: Arc<AtomicU16>) -> ControlData {
+        ControlData { size: AtomicU32::new(0), dead: AtomicBool::new(false), kelvin }
+    }
+
+    /// The table to write now, as (size, kelvin): none while the size is unknown or out of bounds,
+    /// at day, or once the control failed.
+    fn table(&self) -> Option<(u32, u16)> {
+        let size = self.size.load(Ordering::Relaxed);
+        let kelvin = self.kelvin.load(Ordering::Relaxed);
+        let usable = !self.dead.load(Ordering::Relaxed) && (2..=MAX_SIZE).contains(&size) && kelvin < DAY_KELVIN;
+        usable.then_some((size, kelvin))
+    }
+
+    /// The compositor announced the size: remember it and give the table to write.
+    fn size_arrived(&self, size: u32) -> Option<(u32, u16)> {
+        self.size.store(size, Ordering::Relaxed);
+        self.table()
+    }
 }
 
 struct Live {
@@ -114,7 +132,6 @@ pub struct Gamma {
     outputs: Vec<(u32, WlOutput)>,
     live: Vec<Live>,
     kelvin: Arc<AtomicU16>,
-    failed: Arc<AtomicBool>,
 }
 
 impl Gamma {
@@ -124,14 +141,7 @@ impl Gamma {
             log(LOG_ABSENT);
             return None;
         };
-        Some(Gamma {
-            manager,
-            model: Controls::new(),
-            outputs: Vec::new(),
-            live: Vec::new(),
-            kelvin: Arc::new(AtomicU16::new(DAY_KELVIN)),
-            failed: Arc::new(AtomicBool::new(false)),
-        })
+        Some(Gamma { manager, model: Controls::new(), outputs: Vec::new(), live: Vec::new(), kelvin: Arc::new(AtomicU16::new(DAY_KELVIN)) })
     }
 
     /// An output appeared: it gets the ramp in force at once.
@@ -153,37 +163,33 @@ impl Gamma {
         }
     }
 
-    /// Puts `kelvin` on every output. At 6500 every control is destroyed.
+    /// Puts `kelvin` on every output. At 6500 every control is destroyed; the same temperature
+    /// again writes nothing to the controls that hold it.
     pub fn apply(&mut self, kelvin: u16, qh: &QueueHandle<App>) {
-        self.kelvin.store(kelvin, Ordering::Relaxed);
-        if kelvin >= DAY_KELVIN {
-            self.failed.store(false, Ordering::Relaxed);
-        }
+        let before = self.kelvin.swap(kelvin, Ordering::Relaxed);
         for step in self.model.apply(kelvin) {
             self.step(step, qh);
         }
-        if kelvin < DAY_KELVIN {
+        if rewrites(before, kelvin) {
             for l in &self.live {
-                send(&l.control, &l.data);
+                if let Some(table) = l.data.table() {
+                    put(&l.control, table);
+                }
             }
         }
     }
 
-    /// Another gamma client holds an output: true after a `failed` event, until the day.
+    /// Some control failed and is still there: another program holds an output, or the output is
+    /// going. It ends with the control (an unplug, the day), never by itself.
     pub fn in_use(&self) -> bool {
-        self.failed.load(Ordering::Relaxed)
+        any_dead(self.live.iter().map(|l| &*l.data))
     }
 
     fn step(&mut self, step: Step, qh: &QueueHandle<App>) {
         match step {
             Step::Create(id) => {
                 let Some((_, output)) = self.outputs.iter().find(|(i, _)| *i == id) else { return };
-                let data = Arc::new(ControlData {
-                    size: AtomicU32::new(0),
-                    dead: AtomicBool::new(false),
-                    kelvin: self.kelvin.clone(),
-                    failed: self.failed.clone(),
-                });
+                let data = Arc::new(ControlData::new(self.kelvin.clone()));
                 let control = self.manager.get_gamma_control(output, qh, data.clone());
                 self.live.push(Live { id, control, data });
             }
@@ -209,20 +215,34 @@ fn ramp_file(size: u32, kelvin: u16) -> std::io::Result<File> {
     }
     // SAFETY: `fd` is a fresh descriptor nothing else owns.
     let mut file = unsafe { File::from_raw_fd(fd) };
-    let bytes: Vec<u8> = fill_ramp(size, kelvin).into_iter().flat_map(u16::to_ne_bytes).collect();
-    file.write_all(&bytes)?;
-
+    // One channel at a time through a stack buffer: no table of the whole ramp in memory.
+    let mut buf = [0_u8; 512];
+    for channel in whitepoint(kelvin) {
+        for first in (0..size).step_by(buf.len() / 2) {
+            let n = (size - first).min(buf.len() as u32 / 2);
+            for (k, out) in buf.as_chunks_mut::<2>().0.iter_mut().take(n as usize).enumerate() {
+                out.copy_from_slice(&ramp_entry(first + k as u32, size, channel).to_ne_bytes());
+            }
+            file.write_all(&buf[..n as usize * 2])?;
+        }
+    }
     file.rewind()?;
     Ok(file)
 }
 
-/// Writes the ramp in force to one control, once its size is known.
-fn send(control: &ZwlrGammaControlV1, data: &ControlData) {
-    let size = data.size.load(Ordering::Relaxed);
-    let kelvin = data.kelvin.load(Ordering::Relaxed);
-    if data.dead.load(Ordering::Relaxed) || !(2..=MAX_SIZE).contains(&size) || kelvin >= DAY_KELVIN {
-        return;
-    }
+/// Does any of these controls carry a `failed`?
+fn any_dead<'a>(mut controls: impl Iterator<Item = &'a ControlData>) -> bool {
+    controls.any(|c| c.dead.load(Ordering::Relaxed))
+}
+
+/// A new temperature has to be written again to the controls that already hold a table; the same
+/// one, and the day (nothing held), do not.
+fn rewrites(before: u16, now: u16) -> bool {
+    now < DAY_KELVIN && before != now
+}
+
+/// Gives one control the table `(size, kelvin)`.
+fn put(control: &ZwlrGammaControlV1, (size, kelvin): (u32, u16)) {
     match ramp_file(size, kelvin) {
         Ok(file) => control.set_gamma(file.as_fd()),
         Err(_) => log(LOG_WRITE),
@@ -252,14 +272,14 @@ impl Dispatch<ZwlrGammaControlV1, Arc<ControlData>> for App {
     ) {
         match event {
             zwlr_gamma_control_v1::Event::GammaSize { size } => {
-                data.size.store(size, Ordering::Relaxed);
-                send(proxy, data);
+                if let Some(table) = data.size_arrived(size) {
+                    put(proxy, table);
+                }
             }
             zwlr_gamma_control_v1::Event::Failed => {
-                if !data.failed.swap(true, Ordering::Relaxed) {
-                    log(LOG_IN_USE);
+                if !data.dead.swap(true, Ordering::Relaxed) {
+                    log(LOG_FAILED);
                 }
-                data.dead.store(true, Ordering::Relaxed);
                 proxy.destroy();
             }
             _ => {}
