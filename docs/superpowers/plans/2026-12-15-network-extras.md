@@ -284,8 +284,8 @@ The program of Lot 3 checks `--uuid` exactly as the daemon does, and must not de
   - `pub struct Profile { pub ssid: String, pub hidden: bool, pub kind: KeyMgmt }` (no `Debug`).
   - `pub fn unescape_terse(line: &str) -> String`: undoes nmcli's `\:` and `\\`.
   - `pub fn active_wifi(stdout: &[u8]) -> Option<String>`: the uuid of the first `802-11-wireless` line of `UUID,TYPE`, checked with `valid_uuid`.
-  - `pub fn profile(stdout: &[u8]) -> Result<Profile, Refusal>`: the five lines of step 3 (ssid, hidden, key-mgmt, psk-flags, wep-key-flags); flags parsed from their leading integer; bit 1 or 2 of the flag that applies → `NotStored`; the `key-mgmt` table → `Enterprise`, `EnhancedOpen`; an SSID not UTF-8 (nmcli prints it as given) or holding a control character → `BadName`.
-  - `pub fn secret_field(kind: KeyMgmt) -> Option<&'static str>`: `None` → `None`, `Wep` → `802-11-wireless-security.wep-key0`, `Wpa` → `802-11-wireless-security.psk`.
+  - `pub fn profile(stdout: &[u8]) -> Result<Profile, Refusal>`: the six lines of step 3 (ssid, hidden, key-mgmt, psk-flags, wep-key-flags, wep-tx-keyidx); flags parsed from their leading integer; bit 1 or 2 of the flag that applies → `NotStored`; the `key-mgmt` table → `Enterprise`, `EnhancedOpen`; an SSID not UTF-8 (nmcli prints it as given) or holding a control character → `BadName`.
+  - `pub fn secret_field(kind: KeyMgmt, wep_key: u8) -> Option<&'static str>`: `None` → `None`, `Wep` → `802-11-wireless-security.wep-key<wep_key>` (0 to 3), `Wpa` → `802-11-wireless-security.psk`.
   - `pub fn payload(p: &Profile, secret: Option<&Secret>) -> Result<Box<Secret>, Refusal>`: the escaped `WIFI:` string pushed into a new `Secret`; a secured kind with no or an empty secret → `NoSecret`.
 - Left to this task (spec "Left to the builder"): nmcli's `-g` output format for several fields of one connection (one line each, `:` and `\` escaped) is read from nmcli's source, and the fixtures follow it; record what was found in the file's header.
 

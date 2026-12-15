@@ -16,7 +16,8 @@ enforce on it and what it costs. It describes the code as it is today.
 - Says why when there is no code, in the card: `Not connected to a Wi-Fi network`, `Enterprise
   networks cannot be shared by QR code`, `Enhanced Open networks cannot be shared by QR code`, `The
   password is not stored here: no QR code is possible` (a password NetworkManager does not keep),
-  `This network's name cannot be put in a QR code`, `Could not read the password`. An open network
+  `This network's name cannot be put in a QR code`, `Could not read the password`,
+  `Could not run nmcli` (nmcli cannot be started). An open network
   shows its code with `Open network, no password`.
 
 ## Use

@@ -77,6 +77,7 @@ it is not used.
     a QR code` **(my call)**.
   - nmcli refused, timed out or answered an empty secret for a secured network: `Could not read
     the password`.
+  - nmcli could not be started: `Could not run nmcli`.
 
 ### The payload (prior art: NetworkManager's `nmc_wifi_qr_uri_new`, copied)
 
@@ -87,7 +88,7 @@ a backslash. Types, as NetworkManager maps `key-mgmt`:
 | `key-mgmt` | `T:` | secret |
 | --- | --- | --- |
 | no security setting | `nopass` | none |
-| `none` | `WEP` | `wep-key0` |
+| `none` | `WEP` | `wep-key0` to `wep-key3`, the one `wep-tx-keyidx` names |
 | `wpa-psk`, `sae`, `wpa-none` | `WPA` | `psk` |
 | `owe`, `wpa-eap*`, `ieee8021x`, anything else | refused (above) | never read |
 
@@ -114,10 +115,10 @@ In order:
 1. `harden()`, before reading anything.
 2. Without `--uuid`: `nmcli -g UUID,TYPE connection show --active`, the first `802-11-wireless` line.
    A uuid is checked as the daemon checks it (`valid_uuid`).
-3. `nmcli -g 802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt,802-11-wireless-security.psk-flags,802-11-wireless-security.wep-key-flags connection show uuid <uuid>`:
-   no secret; decides the type or the refusal.
+3. `nmcli -g 802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt,802-11-wireless-security.psk-flags,802-11-wireless-security.wep-key-flags,802-11-wireless-security.wep-tx-keyidx connection show uuid <uuid>`
+   (six lines for a secured profile, so the read's cap is six lines): no secret; decides the type or the refusal.
 4. Only for a type that has one: `nmcli -s -g 802-11-wireless-security.psk connection show uuid <uuid>`
-   (`wep-key0` for WEP), with a bound of one line and 128 bytes. The bytes go straight into
+   (`wep-key0` to `wep-key3` for WEP, by `wep-tx-keyidx`, 0 to 3), with a bound of one line and 128 bytes. The bytes go straight into
    `alpheus_card::secret::Secret`; the capture buffer is wiped in place (volatile writes) at once.
    Through nmcli, not D-Bus **(my call:** nmcli is how alpheus acts on NetworkManager, a test fakes
    it with `FakeExecutor`, and no second system-bus client appears**)**. If NetworkManager asks
