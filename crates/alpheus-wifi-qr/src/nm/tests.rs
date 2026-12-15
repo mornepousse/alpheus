@@ -8,7 +8,7 @@ use super::*;
 const UUID: &str = "bbbb1111-2222-4333-8444-555555555555";
 const PASSWORD: &str = "fake-pass-1234";
 const ACTIVE: &str = "nmcli -g UUID,TYPE connection show --active";
-const PROFILE: &str = "nmcli -g 802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt,802-11-wireless-security.psk-flags,802-11-wireless-security.wep-key-flags connection show uuid bbbb1111-2222-4333-8444-555555555555";
+const PROFILE: &str = "nmcli -g 802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt,802-11-wireless-security.psk-flags,802-11-wireless-security.wep-key-flags,802-11-wireless-security.wep-tx-keyidx connection show uuid bbbb1111-2222-4333-8444-555555555555";
 const SECRET: &str = "nmcli -s -g 802-11-wireless-security.psk connection show uuid bbbb1111-2222-4333-8444-555555555555";
 
 fn out(text: &str) -> Captured {
@@ -184,4 +184,14 @@ fn an_invalid_uuid_reads_nothing() {
     let exec = FakeExecutor::new();
     assert_eq!(refusal(read(&exec, Some("-x"))), Refusal::NotConnected);
     assert!(exec.calls().is_empty());
+}
+
+#[test]
+fn a_wep_network_reads_the_key_it_transmits_with() {
+    let exec = FakeExecutor::new();
+    exec.capture_ok(ACTIVE, out(&format!("{UUID}:802-11-wireless\n")));
+    exec.capture_ok(PROFILE, out("Maison-Test\nno\nnone\n\n0 (none)\n2\n"));
+    exec.capture_ok(&SECRET.replace(".psk", ".wep-key2"), out("abcde\n"));
+    let Read::Code { payload, .. } = read(&exec, None) else { panic!("refused") };
+    assert_eq!(payload.bytes(), b"WIFI:S:Maison-Test;T:WEP;P:abcde;;");
 }

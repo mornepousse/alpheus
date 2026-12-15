@@ -13,7 +13,7 @@ fn lines(ssid: &str, hidden: &str, key_mgmt: &str, psk_flags: &str, wep_flags: &
 }
 
 fn wpa(ssid: &str) -> Profile {
-    Profile { ssid: ssid.into(), hidden: false, kind: KeyMgmt::Wpa }
+    Profile { ssid: ssid.into(), hidden: false, kind: KeyMgmt::Wpa, wep_key: 0 }
 }
 
 fn text(p: Result<Box<Secret>, Refusal>) -> String {
@@ -114,9 +114,24 @@ fn each_refusal_says_its_text() {
 
 #[test]
 fn the_secret_field_follows_the_kind() {
-    assert_eq!(secret_field(KeyMgmt::None), None);
-    assert_eq!(secret_field(KeyMgmt::Wep), Some("802-11-wireless-security.wep-key0"));
-    assert_eq!(secret_field(KeyMgmt::Wpa), Some("802-11-wireless-security.psk"));
+    assert_eq!(secret_field(KeyMgmt::None, 0), None);
+    assert_eq!(secret_field(KeyMgmt::Wep, 0), Some("802-11-wireless-security.wep-key0"));
+    assert_eq!(secret_field(KeyMgmt::Wpa, 0), Some("802-11-wireless-security.psk"));
+}
+
+#[test]
+fn a_wep_profile_reads_the_key_it_transmits_with() {
+    // wep-tx-keyidx names which of the four keys is in use: the code must carry that one.
+    let at = |idx: &str| profile(format!("Maison-Test\nno\nnone\n\n0 (none)\n{idx}\n").as_bytes());
+    assert_eq!(at("").unwrap().wep_key, 0, "unset is the first key");
+    for (idx, field) in [("0", "wep-key0"), ("1", "wep-key1"), ("2", "wep-key2"), ("3", "wep-key3")] {
+        let p = at(idx).unwrap();
+        assert_eq!(secret_field(KeyMgmt::Wep, p.wep_key), Some(format!("802-11-wireless-security.{field}").as_str()));
+    }
+    assert_eq!(refused(at("4")), Refusal::NoSecret);
+    assert_eq!(refused(at("x")), Refusal::NoSecret);
+    // The index of a WPA profile is none of its business.
+    assert!(profile(&lines("Maison-Test", "no", "wpa-psk", "0 (none)", "")).is_ok());
 }
 
 #[test]

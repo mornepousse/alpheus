@@ -19,7 +19,7 @@ fn secret(text: &str) -> Box<Secret> {
 }
 
 fn code(kind: KeyMgmt, password: Option<&str>) -> Qr {
-    let profile = Profile { ssid: "Maison-Test".into(), hidden: false, kind };
+    let profile = Profile { ssid: "Maison-Test".into(), hidden: false, kind, wep_key: 0 };
     let secret = password.map(secret);
     let payload = crate::payload::payload(&profile, secret.as_deref()).expect("a payload");
     Qr::new(Read::Code { profile, payload, secret })

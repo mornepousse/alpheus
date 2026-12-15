@@ -55,6 +55,8 @@ pub struct Profile {
     pub ssid: String,
     pub hidden: bool,
     pub kind: KeyMgmt,
+    /// Which of a WEP network's four keys it transmits with (`wep-tx-keyidx`); 0 for the others.
+    pub wep_key: u8,
 }
 
 /// The characters of a terse nmcli value: `\:` is `:`, `\\` is `\`, nothing else is an escape (nmcli
@@ -95,7 +97,8 @@ fn not_stored(line: &str) -> bool {
     flags(line).is_some_and(|f| f & 0b11 != 0)
 }
 
-/// The profile from the lines asked for: ssid, hidden, key-mgmt, psk-flags, wep-key-flags. nmcli
+/// The profile from the lines asked for: ssid, hidden, key-mgmt, psk-flags, wep-key-flags,
+/// wep-tx-keyidx. nmcli
 /// prints a field only when its setting exists, so an open network gives the first two alone.
 /// A network that cannot be shared is refused here, before anything secret is read.
 pub fn profile(stdout: &[u8]) -> Result<Profile, Refusal> {
@@ -104,7 +107,7 @@ pub fn profile(stdout: &[u8]) -> Result<Profile, Refusal> {
     if lines.len() < 2 || (lines.len() == 2 && lines[1].is_empty()) {
         return Err(Refusal::NoSecret);
     }
-    lines.resize(5, "");
+    lines.resize(6, "");
     let kind = match lines[2].trim() {
         "" => KeyMgmt::None,
         "none" => KeyMgmt::Wep,
@@ -124,14 +127,25 @@ pub fn profile(stdout: &[u8]) -> Result<Profile, Refusal> {
     if applies.is_some_and(not_stored) {
         return Err(Refusal::NotStored);
     }
-    Ok(Profile { ssid, hidden: lines[1].trim() == "yes", kind })
+    let idx = lines[5].trim();
+    let wep_key = match idx.parse::<u8>() {
+        _ if kind != KeyMgmt::Wep || idx.is_empty() => 0,
+        Ok(k) if k <= 3 => k,
+        _ => return Err(Refusal::NoSecret),
+    };
+    Ok(Profile { ssid, hidden: lines[1].trim() == "yes", kind, wep_key })
 }
 
-/// The field that holds the secret of `kind`.
-pub fn secret_field(kind: KeyMgmt) -> Option<&'static str> {
+/// The field that holds the secret of `kind` (`wep_key`, the key a WEP network transmits with).
+pub fn secret_field(kind: KeyMgmt, wep_key: u8) -> Option<&'static str> {
     match kind {
         KeyMgmt::None => None,
-        KeyMgmt::Wep => Some("802-11-wireless-security.wep-key0"),
+        KeyMgmt::Wep => Some(match wep_key {
+            1 => "802-11-wireless-security.wep-key1",
+            2 => "802-11-wireless-security.wep-key2",
+            3 => "802-11-wireless-security.wep-key3",
+            _ => "802-11-wireless-security.wep-key0",
+        }),
         KeyMgmt::Wpa => Some("802-11-wireless-security.psk"),
     }
 }

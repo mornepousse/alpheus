@@ -26,7 +26,7 @@ const PROFILE_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_s
 const ACTIVE_LIMITS: CaptureLimits = CaptureLimits { deadline: Duration::from_secs(10), max_bytes: 16 * 1024, max_lines: 64 };
 
 const PROFILE_FIELDS: &str = "802-11-wireless.ssid,802-11-wireless.hidden,802-11-wireless-security.key-mgmt,\
-802-11-wireless-security.psk-flags,802-11-wireless-security.wep-key-flags";
+802-11-wireless-security.psk-flags,802-11-wireless-security.wep-key-flags,802-11-wireless-security.wep-tx-keyidx";
 
 /// What the steps came to.
 pub enum Read {
@@ -109,7 +109,7 @@ pub fn read(exec: &dyn Executor, uuid: Option<&str>) -> Read {
         Ok(p) => p,
         Err(r) => return Read::Refused(r),
     };
-    let secret = match secret_field(profile.kind) {
+    let secret = match secret_field(profile.kind, profile.wep_key) {
         Some(field) => match read_secret(exec, &uuid, field) {
             Ok(s) => Some(s),
             Err(r) => return Read::Refused(r),
