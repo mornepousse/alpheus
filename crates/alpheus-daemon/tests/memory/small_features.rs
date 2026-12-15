@@ -305,7 +305,7 @@ fn notes_pss_open_and_closed() {
 
 /// Quick notes with nine tabs of 2,000 characters each on disk and the state file on the last: the
 /// same cycles and bounds as the one-tab test (the tab list is read at the open and dropped with
-/// the pad), and the open time of each cycle printed from the log.
+/// the pad), and the open time of each cycle printed from the log (as the one-tab test does).
 #[test]
 #[ignore = "headless sway and wtype (nix develop)"]
 fn notes_tabs_pss_open_and_closed() {
@@ -325,9 +325,6 @@ fn notes_tabs_pss_open_and_closed() {
         put("notes-tab", "9\n");
     });
     notes_open_and_closed(&sway, &d, "notes tabs");
-    for line in d.log().iter().filter(|l| l.contains("notes shown on")) {
-        eprintln!("notes tabs: {line}");
-    }
 }
 
 /// The body of the two notes memory tests; `label` heads the printed figures.
@@ -364,6 +361,9 @@ fn notes_open_and_closed(sway: &Sway, d: &Daemon, label: &str) {
     assert!(open_pss <= closed.0 + 1536, "open costs {} KB PSS: more than 1.5 MB — report, never raise", open_pss.saturating_sub(closed.0));
     assert!(again.1 <= closed.1 + 256, "closed again {} KB anon vs {} KB before: more than 256 KB kept", again.1, closed.1);
     // The shm pools alone (as for Wi-Fi and Bluetooth): the pad's own pool goes with it.
+    for line in d.log().iter().filter(|l| l.contains("notes shown on")) {
+        eprintln!("{label}: {line}");
+    }
     eprintln!("{label} shm pools (KB): warmed closed {closed_pools}, closed again {again_pools}");
     assert!(again_pools <= closed_pools + 64, "the pools closed again {again_pools} KB vs {closed_pools} KB: the pad's pool kept");
 }
