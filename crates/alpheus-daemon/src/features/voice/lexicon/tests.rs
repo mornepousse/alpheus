@@ -66,7 +66,9 @@ fn a_fifo_is_refused_without_blocking() {
     let dir = crate::launcher::testing::TempDir::new("voice-lexicon-fifo");
     let fifo = dir.join("pipe");
     let c = std::ffi::CString::new(fifo.to_str().unwrap()).unwrap();
-    assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
+    // SAFETY: `c` is a NUL-terminated path that lives through the call.
+    let made = unsafe { libc::mkfifo(c.as_ptr(), 0o600) };
+    assert_eq!(made, 0);
     let (tx, rx) = std::sync::mpsc::channel();
     let path = fifo.clone();
     std::thread::spawn(move || {
