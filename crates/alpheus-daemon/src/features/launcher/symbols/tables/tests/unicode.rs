@@ -180,6 +180,9 @@ fn everyday_symbols_are_there() {
     assert_eq!(row_of("\u{D7}").0.name, "multiplication sign");
     // CLDR annotates ASCII punctuation: it is searchable too.
     assert_eq!(row_of("#").0.name, "number sign");
+    // The hair components are not emoji rows (emoji-test.txt lists them as components) but CLDR
+    // annotates them and the French name exists: they are accepted here, found by `red hair`.
+    assert_eq!(row_of("\u{1F9B0}").0.name, "emoji component red hair");
     // Control, format and separator characters (a bidi override, the soft hyphen), combining marks
     // and the emoji's skin tones are not rows; the plain space is.
     let hidden = ['\u{85}', '\u{ad}', '\u{300}', '\u{200b}', '\u{2028}', '\u{2029}', '\u{202e}', '\u{2066}', '\u{1F3FB}'];
