@@ -1031,10 +1031,7 @@ impl CompositorHandler for App {
             self.wallpaper_scale(surface, f);
             return;
         }
-        if self.bubbles_scale(surface, f) {
-            return;
-        }
-        if self.osd_scale(surface, f) {
+        if small::scale(self, surface, f) {
             return;
         }
         if self.popup_scale(surface, f) {
@@ -1089,13 +1086,8 @@ impl LayerShellHandler for App {
             self.wallpaper_closed(layer.wl_surface());
             return; // a backdrop: the bar's restore logic is not involved
         }
-        if self.bubbles_owns(layer.wl_surface()) {
-            self.bubbles_layer_closed();
-            return; // the bubbles' surface: the bar's restore logic is not involved
-        }
-        if self.osd_owns(layer.wl_surface()) {
-            self.osd_layer_closed();
-            return; // the pill's surface: the bar's restore logic is not involved
+        if small::closed(self, layer) {
+            return; // the bubbles' or the pill's surface: the bar's restore logic is not involved
         }
         // The compositor closed the surface. Usually (screen unplugged),
         // `output_destroyed` follows: we forget this bar, the others carry
@@ -1154,12 +1146,7 @@ impl LayerShellHandler for App {
             self.wallpaper_configured(layer.wl_surface(), c.new_size);
             return;
         }
-        if self.bubbles_owns(layer.wl_surface()) {
-            self.bubbles_configured(c.new_size);
-            return;
-        }
-        if self.osd_owns(layer.wl_surface()) {
-            self.osd_configured(c.new_size);
+        if small::configured(self, layer, c.new_size) {
             return;
         }
         let Some(i) = self.index(layer.wl_surface()) else { return };
@@ -1268,12 +1255,7 @@ impl PointerHandler for App {
             if self.pick_guarded("pointer", |app| app.pick_pointer(conn, ev)).unwrap_or(true) {
                 continue;
             }
-            if self.bubbles_pointer(conn, ev) {
-                continue;
-            }
-            if self.osd_owns(&ev.surface) {
-                // Its input region is empty: an event here is a bug, never the bar's.
-                log("osd: a pointer event reached the pill");
+            if small::pointer(self, conn, ev) {
                 continue;
             }
             if self.popup.as_ref().is_some_and(|p| p.wl_surface() == &ev.surface) {
@@ -1595,6 +1577,7 @@ mod clicks;
 mod globals;
 mod outputs;
 mod placing;
+mod small;
 use clicks::*;
 #[cfg(test)]
 mod tests;

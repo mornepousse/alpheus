@@ -1,0 +1,53 @@
+//! The routing of the small layer surfaces (the bubbles, then the OSD pill) out of the bar's
+//! handlers: one call each, true when one of them took the event.
+//!
+//! A move out of `wayland.rs`, the order of the ownership checks kept exactly: the ceiling of
+//! that file only goes down.
+//!
+//! See: docs/decisions.md.
+
+use super::*;
+
+/// A scale change of a small surface's own.
+pub(super) fn scale(app: &mut App, surface: &wl_surface::WlSurface, f: i32) -> bool {
+    app.bubbles_scale(surface, f) || app.osd_scale(surface, f)
+}
+
+/// The compositor closed a small surface.
+pub(super) fn closed(app: &mut App, layer: &LayerSurface) -> bool {
+    if app.bubbles_owns(layer.wl_surface()) {
+        app.bubbles_layer_closed();
+        return true;
+    }
+    if app.osd_owns(layer.wl_surface()) {
+        app.osd_layer_closed();
+        return true;
+    }
+    false
+}
+
+/// A configure of a small surface.
+pub(super) fn configured(app: &mut App, layer: &LayerSurface, size: (u32, u32)) -> bool {
+    if app.bubbles_owns(layer.wl_surface()) {
+        app.bubbles_configured(size);
+        return true;
+    }
+    if app.osd_owns(layer.wl_surface()) {
+        app.osd_configured(size);
+        return true;
+    }
+    false
+}
+
+/// A pointer event on a small surface.
+pub(super) fn pointer(app: &mut App, conn: &Connection, ev: &PointerEvent) -> bool {
+    if app.bubbles_pointer(conn, ev) {
+        return true;
+    }
+    if app.osd_owns(&ev.surface) {
+        // Its input region is empty: an event here is a bug, never the bar's.
+        log("osd: a pointer event reached the pill");
+        return true;
+    }
+    false
+}
