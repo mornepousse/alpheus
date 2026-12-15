@@ -215,6 +215,16 @@ pub(crate) fn reply_on_close(reply: Option<Pending>, reason: CloseReason) {
     p.reply(&r);
 }
 
+/// The dmenu client's answer: sent, then a typed password wiped from the daemon's copy.
+fn reply_to_client(pending: Option<Pending>, reply: &mut Reply, password: bool) {
+    if let Some(p) = pending {
+        p.reply(reply);
+    }
+    if let (Reply::Chosen(text), true) = (reply, password) {
+        wipe(text);
+    }
+}
+
 /// The scan's $PATH, read at open: `ScanEnv::from_env` only reads the
 /// environment (no filesystem walk — the directory scan proper runs on its
 /// own thread, asynchronously), so the app launcher's preview can show a
@@ -675,14 +685,7 @@ impl App {
                     Ok(Done::Reply(mut reply)) => {
                         let (pending, owner, password) = (open.reply.take(), std::mem::take(&mut open.owner), open.model.password);
                         match owner {
-                            ScriptOwner::Client => {
-                                if let Some(p) = pending {
-                                    p.reply(&reply);
-                                }
-                                if let (Reply::Chosen(text), true) = (&mut reply, password) {
-                                    wipe(text);
-                                }
-                            }
+                            ScriptOwner::Client => reply_to_client(pending, &mut reply, password),
                             // The Shield picker: a chosen position runs `allow`, the client hears Done
                             // (or why not); typed text and every other answer run nothing.
                             ScriptOwner::Shield(ids) => {

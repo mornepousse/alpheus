@@ -50,7 +50,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/launcher/model/tools.rs", "apply_tools", 71),
     ("crates/alpheus-daemon/src/features/launcher/socket_glue.rs", "watch_connection", 111),
     ("crates/alpheus-daemon/src/features/launcher/surface.rs", "launcher_open", 122),
-    ("crates/alpheus-daemon/src/features/launcher/surface.rs", "launcher_outcome_inner", 123),
+    ("crates/alpheus-daemon/src/features/launcher/surface.rs", "launcher_outcome_inner", 116),
     ("crates/alpheus-daemon/src/features/launcher/tools/binds/sway.rs", "parse", 91),
     ("crates/alpheus-daemon/src/features/launcher/tools/catalog.rs", "build", 99),
     ("crates/alpheus-daemon/src/features/launcher/tools/config.rs", "validate", 91),
