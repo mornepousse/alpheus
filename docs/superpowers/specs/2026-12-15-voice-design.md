@@ -394,7 +394,8 @@ the Python of his Pocket TTS venv. What it does: loads the model and the voice o
 `pocket_tts` CLI's `generate` makes), sets `HF_HUB_OFFLINE=1` before importing (no network at
 reading time; the model is fetched once by the user's own `pocket-tts generate`), then for each
 line of standard input synthesises, writes `<dir>/<k>.wav.part`, renames it to `<dir>/<k>.wav`,
-prints the absolute path and flushes; at the end of file it exits 0; on any error it exits 1. It never
+prints the absolute path, newline-terminated, and flushes (alpheus drops an unterminated last
+line); at the end of file it exits 0; on any error it exits 1. It never
 prints, logs or stores the text.
 
 ### alpheus's side

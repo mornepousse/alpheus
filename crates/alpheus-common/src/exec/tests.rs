@@ -1373,6 +1373,16 @@ fn a_reply_line_is_kept_whole_across_reads() {
     assert_eq!(lines, ["partie", "bad\u{fffd}"]);
 }
 
+/// The documented rule: an answer without its newline at the end of the output is dropped.
+#[test]
+fn an_unterminated_last_line_is_dropped_at_the_end() {
+    let mut fed = exec().spawn_fed("sh", &["-c", "printf 'whole\\npartial'"]).unwrap();
+    let mut lines = Vec::new();
+    fed.wait_exit(Duration::from_secs(3));
+    assert_eq!(fed.replies(&mut lines), Replies::Closed);
+    assert_eq!(lines, ["whole"]);
+}
+
 #[test]
 fn spawn_fed_refused_after_stop_running() {
     let e = exec();

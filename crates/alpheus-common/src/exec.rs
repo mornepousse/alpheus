@@ -270,7 +270,8 @@ pub trait Fed: Watched {
     /// None for the fakes.
     fn reply_fd(&self) -> Option<std::os::fd::OwnedFd>;
     /// Reads what is there without waiting and appends each complete line (break removed, lossy
-    /// UTF-8); a partial line is kept for the next call.
+    /// UTF-8); a partial line is kept for the next call. A final line left unterminated at the end of
+    /// the output is dropped, never delivered: an engine must end each answer with a newline.
     fn replies(&mut self, lines: &mut Vec<String>) -> Replies;
 }
 
