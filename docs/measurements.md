@@ -327,6 +327,49 @@ without an `[auto]` table, equal threads, no extra wake-up.
   table absent, no thread, no timer. No figure is near 15 MB.
 - `auto_costs_no_thread_and_no_wakeup` was proven to bite (pc-simu, release): a sleeping thread spawned only when `night_light` is set reads 6 threads against the base's 5 and fails. Unmutated: 5 and 5, 0 loop wake-ups and 0 in all over 5 s, both bars.
 
+### The voice (2026-12-15)
+
+Measured on pc-simu, release builds, the base `284f6fd5` (where the branch started) and the branch tip
+with Task 24's tests, each in its own worktree and target directory, under `flock -o`, `nice -n 19`,
+alternated and back to back, three runs each. The bar of `startup_pss_per_source` is the one the other
+figures use. The stubs of `memory::voice` (a fed engine, a one-second player, a recorder, a recogniser, a
+typer) are shell scripts in the test's own folder: **these are the daemon's figures only**. The engine's
+own memory and first-audio time are in [features/voice.md](features/voice.md#cost), measured on their
+own machine (X230t and pc-simu), and never added here.
+
+| Measure | Base | Branch (3 runs each) |
+|---|---:|---:|
+| `everything` PSS at start (KB) | 10,489 / 10,622 / 10,537 | 10,802 / 10,802 / 10,609 |
+| `everything` `Pss_Anon` at start (KB) | 1,160 / 1,160 / 1,160 | 1,172 / 1,172 / 1,176 |
+| `pss_under_budget_and_stable`, end of run (KB) | 12,384 / 12,378 / 12,176 | 12,566 / 12,592 / 12,420 |
+| `alpheus-launch --toggle` / `--dmenu` PSS (KB) | 803 / 841, 803 / 841, 657 / 700 | 807 / 845, 731 / 792, 704 / 745 |
+| `alpheus-launch` peak RSS (KB) | 2,316 | 2,320 |
+| `alpheus-launch --read stop` / `--dictate cancel` PSS (KB) | n/a | 807 / 807, 580 / 579, 654 / 677 (peak RSS 2,320) |
+| Binary, stripped, bytes | daemon 9,073,592; launch 414,480 | daemon 9,245,624 (+172,032); launch 418,576 (+4,096) |
+
+The branch's rows hold all its work since the base (the shared data-control owner, the voice, the
+clipboard changes), not the voice alone: `[voice]` is absent in them.
+
+The voice tests compare the same bar of the same run:
+
+| Test | Result (3 runs) |
+|---|---|
+| `voice_off_costs_nothing` (no `[voice]` against a `[voice]` naming no engine) | 5 threads and 5, 0 loop wake-ups and 0 in all over 5 s, both bars; `Pss_Anon` within the runs' own spread (1,180 to 1,208 KB on either side) |
+| `voice_idle_with_tts_set` (`tts` set, nothing reading) | 5 threads and 5, 0 and 0 wake-ups, no engine process; +20 / +0 / +0 KB anonymous and +170 / +52 / +16 KB PSS over the same bar |
+| `voice_reading_and_dictation_delta` (6 readings and 6 dictations on the stubs) | during a reading +12 to +32 KB anonymous and +17 to +26 KB PSS over idle; during a dictation +8 to +16 KB anonymous and +8 to +16 KB PSS; after the cycles +36 / +16 / +8 KB anonymous over the idle figure; no stub process left and the reading's folder removed after each |
+
+- Sampling is every 20 ms from this test, so a peak shorter than that is not seen; the figures are the highest read.
+- Bounds: idle `tts` +128 KB anonymous, a leak 96 KB over 5 cycles, the table without an engine 48 KB (the
+  spread between two daemons of the same build).
+- The tests bite (release, one machine): a sleeping thread spawned only when `tts` is set reads 6 threads
+  against 5 and fails `voice_idle_with_tts_set`; 64 KiB leaked per reading reads +336 KB after the cycles
+  and fails `voice_reading_and_dictation_delta`. A first try of the leak with a bare `Box::leak` was
+  optimised away by the compiler and stayed green: the mutation needs `black_box`.
+- **Harness note:** the voice stubs' recorder stops on SIGINT. A suite started from a shell with SIGINT ignored
+  (`nohup`, a background `&` of a non-interactive shell) inherits that and the recorder never traps it:
+  the dictation then fails with `nothing typed`. The runs above reset SIGINT first
+  (`perl -e '$SIG{INT}="DEFAULT"; exec @ARGV' -- ...`). It touches the harness, not the daemon.
+
 ### The charge limit
 
 Measured 2026-12-07 on pc-simu, release builds, `startup_pss_per_source` of the memory suite

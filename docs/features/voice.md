@@ -97,12 +97,38 @@ player reaped, a dying and four hostile engines failing once each, the daemon's 
 ## Cost
 
 Nothing with `[voice]` absent. With `tts` set and idle: the data-control device only. During a reading,
-the pill's surface and pool, the queue and up to three loop sources. The figures below are measured
-on pc-simu so far; the X230t line comes with the last batch of measurements.
+the pill's surface and pool, the queue and up to three loop sources. Measured on pc-simu against the
+base (docs/measurements.md, "The voice"): with `tts` set and idle, +0 to +20 KB of anonymous memory and no
+thread, no wake-up and no process over the same bar; during a reading or a dictation, +8 to +32 KB of
+anonymous memory over idle, and back to it after (at most +36 KB over six cycles).
 
-The engine is not the daemon: Pocket TTS, in its own process and only while a reading runs, peaks at
-about 1 GB (the model and torch; `--quantize` does not lower it) and takes 3.7 to 4.2 s to the first
-audio on pc-simu under load (the model's load plus sentence 0), then synthesises at about 0.23x real
-time (0.15x quantized), which holds the speed at x2 with room. Whisper.cpp base (q5_1) costs about
-190 MB and 3 to 6 s for a clip of 5 to 20 s on pc-simu, tiny (q5_1) about 126 MB and under 1.2 s, with
-a visibly worse error rate on technical words. The pill shows `…` during the model's load.
+The engine is not the daemon, and its figures are never mixed with the daemon's. They are measured on
+their own machines by `contrib/pocket-tts-lines` and whisper.cpp, and the user's `[voice] tts` is
+what runs.
+
+| Engine figure | pc-simu (24 threads, loaded) | X230t (i5-3320M, 2 torch threads) |
+|---|---|---|
+| Pocket TTS, first audio (model load plus sentence 0) | 3.7 to 4.2 s | 9.3 to 9.6 s |
+| Pocket TTS, steady state | about 0.23x real time (0.15x with `--quantize`) | 0.6 to 0.8x real time |
+| Pocket TTS, peak RSS, held while it reads | 1,023 MB | 1,024 MB |
+| Pocket TTS, exit after the input ends | 0.4 to 0.6 s | 0.8 s |
+| Speed x2 holds (every sentence ready before the one before ends, at x2) | yes, 0 late of 11 | no: 3 to 17 sentences late, worst 1.3 to 2.3 s |
+| Speed x1 holds | yes | in 7 of 9 runs, one sentence late by 0.3 s at most in the others |
+| `--quantize` | works, peak RSS unchanged | **dies with SIGILL**: the int8 kernels need AVX2 |
+| whisper.cpp `tiny-q5_1`, 4.8 / 8 / 19.2 s of speech | under 1.2 s, 126 MB | 2.7 / 3.6 / 5.4 s, 127 MB |
+| whisper.cpp `base-q5_1`, same clips | 2.6 to 5.6 s, 192 MB | 5.7 / 7.8 / 11 s, 193 MB |
+
+What to write in `tts`, by machine:
+
+- **A fast machine:** Pocket TTS through `contrib/pocket-tts-lines`. The x2 speed holds and the first
+  audio comes in about 4 s.
+- **A potato machine (an X230t):** either Pocket TTS and a speed of x1 at most (the first audio takes
+  about 9.5 s, and every `--quantize` run crashes without AVX2), or Piper, which starts at once and is
+  light, at the price of a less intelligible voice.
+- **Dictation:** `whisper.cpp` with `tiny-q5_1` (the text in 3 to 5 s on the X230t, about 127 MB);
+  `base-q5_1` is the more accurate and slower option (twice the wait, about 193 MB). Both are
+  measured on synthetic clips, so their error rates (7 to 45 % for tiny, 7 to 32 % for base) are a
+  lower bound; technical words ("pull request", "PipeWire") suffer with both.
+
+A long pause keeps the fed engine and its 1 GB until the reading resumes or stops. The pill shows `…`
+during the model's load.
