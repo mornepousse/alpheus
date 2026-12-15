@@ -381,6 +381,8 @@ The model is the notes move (`docs/superpowers/plans/2026-12-14-notes-marks.md`,
 - [ ] **Step 2:** FAIL → implement → PASS (`cargo test -q -p alpheus-paint`). Mutation: drop the ignore list (red).
 - [ ] **Step 3:** Commit `feat(paint): ask whether the fonts draw every character of a text`.
 
+> **Note from Lot 4's review (for this task and the view).** The name gap of Task 9 is computed from the summed `text_width` of the symbol's code points. A symbol that renders two cells wide but sums to one (❤️ is U+2764 plus U+FE0F, a keycap, a ZWJ sequence such as 👨‍👩‍👧) therefore gets the width-1 gap and its name starts one cell early next to a true width-2 emoji. The fix, if wanted, is a width rule for emoji rows (a row of the emoji set is width 2 unless it is a single narrow code point). It is cosmetic and not done in Lot 5.
+
 ### Task 15: The view marks a missing glyph
 
 **Files:**
