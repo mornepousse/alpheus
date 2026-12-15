@@ -14,6 +14,10 @@ pub enum RowAction {
     CopyName,
     /// The `n`th `[[file_actions]]` entry.
     User(u8),
+    /// A symbol's own: copied (Enter), its name copied (Ctrl+Enter), typed (Shift+Enter).
+    SymbolCopy,
+    SymbolCopyName,
+    SymbolType,
 }
 
 /// One line of the list: the action, its words, its keys as the card shows them.
@@ -26,10 +30,31 @@ pub struct ActionRow<'a> {
 const ALT: [&[&str]; 9] =
     [&["Alt", "1"], &["Alt", "2"], &["Alt", "3"], &["Alt", "4"], &["Alt", "5"], &["Alt", "6"], &["Alt", "7"], &["Alt", "8"], &["Alt", "9"]];
 
-/// The actions of `source` in the order the card lists them: empty but on a file row. Both ways of
-/// opening need `open`, the copies need `copy`; each `[[file_actions]]` entry follows with its Alt+digit.
+/// The actions of `source` in the order the card lists them: empty but on a file or symbol row. Both
+/// ways of opening need `open`, the copies need `copy`; each `[[file_actions]]` entry follows with its Alt+digit.
 pub fn row_actions(l: &Launcher, source: Source) -> Vec<ActionRow<'_>> {
-    let Source::File(_) = source else { return Vec::new() };
+    match source {
+        Source::File(_) => file_actions(l),
+        Source::Symbol(_) => symbol_actions(l),
+        _ => Vec::new(),
+    }
+}
+
+/// A symbol's actions: the copies need `copy`, typing needs `type`.
+fn symbol_actions(l: &Launcher) -> Vec<ActionRow<'_>> {
+    let row = |action, label: &'static str, keys| ActionRow { action, label: Cow::Borrowed(label), keys };
+    let mut out = Vec::new();
+    if !l.config.copy.is_empty() {
+        out.push(row(RowAction::SymbolCopy, "Copy", &["⏎"]));
+        out.push(row(RowAction::SymbolCopyName, "Copy name", &["Ctrl", "⏎"]));
+    }
+    if !l.config.type_argv.is_empty() {
+        out.push(row(RowAction::SymbolType, "Type", &["Shift", "⏎"]));
+    }
+    out
+}
+
+fn file_actions(l: &Launcher) -> Vec<ActionRow<'_>> {
     let row = |action, label: &'static str, keys| ActionRow { action, label: Cow::Borrowed(label), keys };
     let mut out = Vec::new();
     if !l.config.open.is_empty() {
@@ -49,12 +74,16 @@ pub fn row_actions(l: &Launcher, source: Source) -> Vec<ActionRow<'_>> {
 
 /// The action `k` runs directly on `source`, when the list holds it.
 pub fn key_action(k: Key, source: Source, l: &Launcher) -> Option<RowAction> {
+    let symbol = matches!(source, Source::Symbol(_));
     let want = match k {
+        Key::Enter | Key::CtrlC if symbol => RowAction::SymbolCopy,
+        Key::CtrlEnter if symbol => RowAction::SymbolCopyName,
+        Key::ShiftEnter if symbol => RowAction::SymbolType,
         Key::Enter => RowAction::Open,
         Key::CtrlEnter => RowAction::OpenFolder,
         Key::CtrlC => RowAction::CopyPath,
         Key::CtrlShiftC => RowAction::CopyName,
-        Key::Alt(n) => RowAction::User(n.checked_sub(1)?),
+        Key::Alt(n) if !symbol => RowAction::User(n.checked_sub(1)?),
         _ => return None,
     };
     row_actions(l, source).iter().any(|r| r.action == want).then_some(want)

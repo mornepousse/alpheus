@@ -7,8 +7,9 @@ use crate::clock::LocalTime;
 use crate::features::launcher::actions::{ActionRow, row_actions};
 use crate::features::launcher::files::{FileKind, RecentFile};
 use crate::features::launcher::matching::Source;
-use crate::features::launcher::model::Launcher;
-use crate::features::launcher::view::sheet::{Card, CardAction, Item, Trail};
+use crate::features::launcher::model::{ActionList, Launcher};
+use crate::features::launcher::view::Hint;
+use crate::features::launcher::view::sheet::{Card, CardAction, Item, Sheet, SheetRow, Trail};
 use crate::grid::Style;
 use crate::icons::{FILE_ICON, FOLDER_ICON};
 use std::borrow::Cow;
@@ -107,8 +108,44 @@ pub(in crate::features::launcher::view) fn file_card(l: &Launcher, file: usize) 
     Some(c)
 }
 
+/// The footer while Ctrl+K's list is open.
+const LIST_HINTS: [Hint; 2] = [(&["⏎"], "Run"), (&["Esc"], "Back")];
+
+/// Ctrl+K's open list in the place of the results: one line per action with its keys at the right
+/// (`Ctrl ⏎`), the action picked, and the row's card kept without its actions (the list is them).
+/// `base` is the sheet of the results, its field, tabs and layout kept.
+pub(in crate::features::launcher::view) fn action_sheet<'a>(l: &'a Launcher, list: &ActionList, mut base: Sheet<'a>) -> Sheet<'a> {
+    base.rows = row_actions(l, list.source)
+        .into_iter()
+        .map(|row| {
+            let note = Some(Cow::Owned(row.keys.join(" ")));
+            SheetRow::Item(Item {
+                tile: None,
+                name: row.label,
+                name_style: Style::NORMAL,
+                marks: &[],
+                description: None,
+                path: false,
+                tall: false,
+                trail: Trail { note, ..Trail::default() },
+            })
+        })
+        .collect();
+    base.first = 0;
+    base.top = 0;
+    base.selected = Some(list.picked).filter(|p| *p < base.rows.len());
+    base.follow = base.selected;
+    if let Some(c) = base.card.as_mut() {
+        c.actions.clear();
+        c.picked = None;
+    }
+    base.hints = &LIST_HINTS;
+    base.letter_hints = None;
+    base
+}
+
 /// An action of the list as a line of the card: its label and up to three keys.
-fn card_action(row: ActionRow<'_>) -> CardAction<'_> {
+pub(in crate::features::launcher::view) fn card_action(row: ActionRow<'_>) -> CardAction<'_> {
     let key = |i: usize| row.keys.get(i).map(|k| Cow::Borrowed(*k));
     CardAction { keys: [key(0), key(1), key(2)], label: row.label }
 }

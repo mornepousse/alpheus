@@ -5,6 +5,7 @@ use crate::features::launcher::files::rank::mix_into_all;
 
 impl Launcher {
     pub(super) fn rank(&mut self) {
+        self.action_list = None;
         self.rank_results();
     }
 

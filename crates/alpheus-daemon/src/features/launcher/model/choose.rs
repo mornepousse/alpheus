@@ -230,6 +230,9 @@ impl Launcher {
         if index >= self.results.len() {
             return Outcome::Nothing;
         }
+        if let Some(list) = self.action_list.take() {
+            return self.run_listed(list, index);
+        }
         let had_message = self.message.take().is_some();
         let on_clear = matches!(self.results[index].source, Source::ClipClear);
         // Another row's click cancels the Clear question; the same row's is its answer (`ask`).

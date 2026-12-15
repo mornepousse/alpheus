@@ -184,6 +184,14 @@ enum Identity {
     File(String),
 }
 
+/// Ctrl+K's open list: the row it was opened on and the action picked (an index into
+/// `actions::row_actions`). A new ranking or a click closes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ActionList {
+    pub source: Source,
+    pub picked: usize,
+}
+
 pub struct Launcher {
     pub config: LauncherConfig,
     pub mode: Mode,
@@ -205,6 +213,8 @@ pub struct Launcher {
     /// The recent files: None until the scan delivers them (never with `recent_files` at 0 or
     /// outside the app launcher). Changed only through `set_recent`, for the reason `entries` is.
     pub recent: Option<Vec<RecentFile>>,
+    /// Ctrl+K's list of the selected file or symbol row, while it is open.
+    pub action_list: Option<ActionList>,
     /// `$HOME`, shown as `~` in a file's folder line; set by the host at open.
     pub home: Option<String>,
     /// Changed only through `set_windows`: a direct assignment skips `ranker.forget_windows()`
@@ -325,6 +335,7 @@ impl Launcher {
             catalog: None,
             entries: None,
             recent: None,
+            action_list: None,
             home: None,
             windows: Vec::new(),
             lines: Vec::new(),

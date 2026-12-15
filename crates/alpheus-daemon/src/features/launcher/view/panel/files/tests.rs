@@ -161,3 +161,74 @@ fn the_card_equals_the_action_list() {
     l.config.copy.clear();
     assert!(file_card(&l, 0).unwrap().actions.iter().all(|a| !a.label.contains("Copy")), "no copy command: no copy action");
 }
+
+fn footer(l: &mut Launcher) -> String {
+    let b = launcher_layout(232, 49, l.has_modes());
+    fit(l, &b);
+    draw_in(l, &b).rows.last().unwrap().text()
+}
+
+#[test]
+fn the_footer_names_ctrl_k_on_file_and_symbol_rows_only() {
+    let (mut l, _) = files_box(vec![file("/home/user/a.txt", false)]);
+    l.config.open = vec!["opener".into()];
+    let on_file = footer(&mut l);
+    assert!(on_file.contains("Ctrl") && on_file.contains("Actions"), "{on_file:?}");
+    // The same row with its list empty has nothing to show.
+    l.config.open.clear();
+    l.config.copy.clear();
+    assert!(!footer(&mut l).contains("Actions"));
+
+    let config = LauncherConfig::from_text("copy = [\"clip-it\"]").unwrap();
+    let mut l = Launcher::for_apps(config, vec![], History::empty(200), NOW);
+    for c in ":euro sign".chars() {
+        l.key(Key::Char(c));
+    }
+    let on_symbol = footer(&mut l);
+    assert!(on_symbol.contains("Ctrl") && on_symbol.contains("Actions"), "{on_symbol:?}");
+
+    let mut l = Launcher::for_apps(LauncherConfig::default(), vec![], History::empty(200), NOW);
+    l.key(Key::Char('2'));
+    l.key(Key::Char('+'));
+    l.key(Key::Char('2'));
+    assert!(!footer(&mut l).contains("Actions"), "a calculator row has no list");
+}
+
+/// Ctrl+K's list as drawn: one line per action with its keys at the right, the file's card kept.
+#[test]
+fn the_open_list_snapshot() {
+    let (mut l, b) = files_box(vec![file("/home/user/Documents/report.pdf", false)]);
+    l.config.open = vec!["opener".into()];
+    l.config.copy = vec!["clip-it".into()];
+    l.key(Key::CtrlK);
+    l.key(Key::Down);
+    fit(&mut l, &b);
+    let rows = draw_in(&l, &b);
+    let text = tool_text(&rows);
+    assert!(text.iter().any(|r| r.contains("Open folder") && r.contains("Ctrl ⏎")), "{text:#?}");
+    insta::assert_snapshot!("action_list", snapshot_with_shapes(&rows));
+}
+
+#[test]
+fn the_symbol_card_equals_the_action_list() {
+    use crate::features::launcher::actions::row_actions;
+    for (extra, n) in [("copy = [\"clip-it\"]\ntype = [\"typer\", \"-\"]", 3), ("copy = [\"clip-it\"]", 2), ("copy = []", 0)] {
+        let config = LauncherConfig::from_text(extra).unwrap();
+        let mut l = Launcher::for_apps(config, vec![], History::empty(200), NOW);
+        for c in ":euro sign".chars() {
+            l.key(Key::Char(c));
+        }
+        let source = l.selected_hit().unwrap().source;
+        let list: Vec<(String, String)> = row_actions(&l, source).iter().map(|r| (r.label.to_string(), r.keys.join(" "))).collect();
+        assert_eq!(list.len(), n, "{extra}");
+        let b = launcher_layout(232, 49, l.has_modes());
+        fit(&mut l, &b);
+        let card = super::super::launcher::card(&l, source).unwrap();
+        let shown: Vec<(String, String)> = card
+            .actions
+            .iter()
+            .map(|a| (a.label.to_string(), a.keys.iter().flatten().map(|k| k.to_string()).collect::<Vec<_>>().join(" ")))
+            .collect();
+        assert_eq!(shown, list, "{extra}");
+    }
+}

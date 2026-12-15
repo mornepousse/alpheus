@@ -5,6 +5,7 @@
 //! See: docs/features/launcher.md ("How it is built").
 
 use super::{files, hit_sheet, pane_lines, render_sheet};
+use crate::features::launcher::actions::row_actions;
 use crate::features::launcher::matching::{Mode, Source, app_for_window, command_path, exec_program};
 use crate::features::launcher::model::Launcher;
 use crate::features::launcher::prefix::{self, Prefix, search_url};
@@ -33,6 +34,9 @@ const MODE_CLOSE_HINTS: [Hint; 2] = [(&["Tab"], "Mode"), (&["Esc"], "Close")];
 // The menus with no modes row.
 const CHOOSE_HINTS: [Hint; 2] = [(&["⏎"], "Choose"), (&["Esc"], "Cancel")];
 const SWITCH_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Next"), (&["Esc"], "Close")];
+const OPEN_LIST_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const COPY_LIST_HINTS: [Hint; 4] = [(&["⏎"], "Copy"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
+const COPY_BARE_LIST_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Ctrl", "K"], "Actions"), (&["Esc"], "Close")];
 const COPY_BARE_HINTS: [Hint; 2] = [(&["⏎"], "Copy"), (&["Esc"], "Close")];
 const CLIP_HINTS: [Hint; 4] = [(&["⏎"], "Copy"), (&["Ctrl", "⏎"], "Pin"), (&["Del"], "Forget"), (&["Esc"], "Close")];
 const PROC_HINTS: [Hint; 3] = [(&["⏎"], "Quit"), (&["Ctrl", "⏎"], "Force kill"), (&["Esc"], "Close")];
@@ -109,7 +113,7 @@ pub(in crate::features::launcher::view) fn sheet<'a>(l: &'a Launcher, page: usiz
         Mode::Processes => PROCESSES_PLACEHOLDER,
         _ => "",
     };
-    Sheet {
+    let s = Sheet {
         look: Look::Classic,
         field: Field { text: &l.query, placeholder, keys: &[], crumb: l.prompt.as_deref().filter(|_| l.is_script()), masked: l.password },
         tabs: if tabs { l.cycle().iter().map(|m| Cow::Borrowed(m.label())).collect() } else { Vec::new() },
@@ -124,6 +128,10 @@ pub(in crate::features::launcher::view) fn sheet<'a>(l: &'a Launcher, page: usiz
         letter_hints: None,
         message: l.message.as_deref(),
         empty: empty(l),
+    };
+    match &l.action_list {
+        Some(list) => files::action_sheet(l, list, s),
+        None => s,
     }
 }
 
@@ -132,7 +140,17 @@ fn hints(l: &Launcher) -> &'static [Hint] {
     let tabs = l.has_modes();
     let copies = !l.config.copy.is_empty();
     let source = l.selected_hit().map(|h| h.source);
+    // Ctrl+K lists what a file or a symbol can do, when it can do anything.
+    let listed = source.is_some_and(|s| !row_actions(l, s).is_empty());
     match (l.mode, source) {
+        (_, Some(Source::File(_))) if listed && tabs => &OPEN_LIST_HINTS,
+        (_, Some(Source::Symbol(_))) if listed && copies => {
+            if tabs {
+                &COPY_LIST_HINTS
+            } else {
+                &COPY_BARE_LIST_HINTS
+            }
+        }
         (Mode::Processes, _) if l.proc_question() => &PROC_ASK_HINTS,
         (Mode::Processes, Some(_)) => &PROC_HINTS,
         (_, Some(Source::Clip(_))) => &CLIP_HINTS,
@@ -367,7 +385,7 @@ fn clip_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()
 }
 
 /// The card of the selected `source`: what it is, then what Enter and the other keys do with it.
-fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
+pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
     let copies = !l.config.copy.is_empty();
     let mut c = Card::bare();
     match source {
@@ -430,13 +448,10 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.actions.push(act("Search", &["⏎"]));
         }
         Source::Symbol(row) => {
-            let l = symbols::shown(row)?;
-            c.title = Cow::Borrowed(l.name);
-            c.lines.push((Cow::Borrowed(l.symbol), Style::NORMAL));
-            if copies {
-                c.actions.push(act("Copy", &["⏎"]));
-                c.actions.push(act("Copy name", &["Ctrl", "⏎"]));
-            }
+            let shown = symbols::shown(row)?;
+            c.title = Cow::Borrowed(shown.name);
+            c.lines.push((Cow::Borrowed(shown.symbol), Style::NORMAL));
+            c.actions = row_actions(l, source).into_iter().map(files::card_action).collect();
         }
         Source::Shell => {
             c.tile = tile(COMMAND_ICON, source);

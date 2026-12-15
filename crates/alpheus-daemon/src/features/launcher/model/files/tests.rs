@@ -208,3 +208,84 @@ fn the_other_rows_keep_their_keys() {
     assert_eq!(l.key(Key::Alt(1)), Outcome::Nothing);
     assert!(matches!(l.key(Key::Enter), Outcome::Activate(Activation::App { .. })));
 }
+
+#[test]
+fn ctrl_k_opens_picks_runs_and_closes() {
+    let mut l = on_a_file("");
+    assert!(l.action_list.is_none());
+    assert_eq!(l.key(Key::CtrlK), Outcome::Redraw);
+    assert_eq!(l.action_list.as_ref().map(|a| a.picked), Some(0));
+    assert_eq!(l.key(Key::Up), Outcome::Nothing, "no wrap above the first action");
+    assert_eq!(l.key(Key::Down), Outcome::Redraw);
+    assert_eq!(action(l.key(Key::Enter)), Some(FileAction::OpenFolder), "Down picked the second action");
+    assert!(l.action_list.is_none(), "running closes the list");
+
+    // Esc and Ctrl+K close it and keep the query.
+    let before = l.query.clone();
+    for close in [Key::Escape, Key::CtrlK] {
+        l.key(Key::CtrlK);
+        assert_eq!(l.key(close), Outcome::Redraw, "{close:?}");
+        assert!(l.action_list.is_none());
+        assert_eq!(l.query, before);
+    }
+
+    // Typing is swallowed while it is open; Ctrl+N and Ctrl+P pick like the arrows.
+    l.key(Key::CtrlK);
+    assert_eq!(l.key(Key::Char('x')), Outcome::Nothing);
+    assert_eq!(l.query, before, "a typed character does not reach the query");
+    l.key(Key::CtrlN);
+    l.key(Key::CtrlN);
+    assert_eq!(l.action_list.as_ref().map(|a| a.picked), Some(2));
+    l.key(Key::CtrlP);
+    assert_eq!(l.action_list.as_ref().map(|a| a.picked), Some(1));
+    for _ in 0..9 {
+        l.key(Key::Down);
+    }
+    assert_eq!(l.action_list.as_ref().map(|a| a.picked), Some(3), "no wrap below the last action");
+    // A row's own shortcut runs its action from inside the list.
+    assert_eq!(action(l.key(Key::CtrlC)), Some(FileAction::CopyPath));
+    assert!(l.action_list.is_none());
+    // A new ranking closes it.
+    l.key(Key::CtrlK);
+    l.key(Key::Escape);
+    l.key(Key::CtrlK);
+    l.set_recent(vec![]);
+    assert!(l.action_list.is_none(), "a refilter closes the list");
+}
+
+#[test]
+fn ctrl_k_on_other_rows_does_nothing() {
+    let mut l = launcher();
+    assert_eq!(l.key(Key::CtrlK), Outcome::Nothing);
+    assert!(l.action_list.is_none());
+}
+
+fn on_a_symbol(extra: &str) -> Launcher {
+    let config = LauncherConfig::from_text(&format!("copy = [\"clip-it\"]\n{extra}")).unwrap();
+    let mut l = Launcher::for_apps(config, vec![], History::empty(200), 1_800_000_000);
+    for c in ":euro sign".chars() {
+        l.key(Key::Char(c));
+    }
+    l
+}
+
+#[test]
+fn the_symbol_list_copies_names_and_types() {
+    let mut l = on_a_symbol("type = [\"typer\", \"-\"]");
+    assert_eq!(l.key(Key::CtrlK), Outcome::Redraw);
+    assert!(matches!(l.key(Key::Enter), Outcome::Activate(Activation::Copy { ref text, .. }) if text == "\u{20ac}"));
+    l.key(Key::CtrlK);
+    l.key(Key::Down);
+    assert!(matches!(l.key(Key::Enter), Outcome::Activate(Activation::Copy { ref text, .. }) if text.to_lowercase().contains("euro")));
+    l.key(Key::CtrlK);
+    l.key(Key::Down);
+    l.key(Key::Down);
+    assert!(matches!(l.key(Key::Enter), Outcome::Activate(Activation::Type { .. })));
+    // Without `type` there is no third action to pick.
+    let mut l = on_a_symbol("");
+    l.key(Key::CtrlK);
+    for _ in 0..5 {
+        l.key(Key::Down);
+    }
+    assert_eq!(l.action_list.as_ref().map(|a| a.picked), Some(1));
+}
