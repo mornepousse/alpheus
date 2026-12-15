@@ -271,7 +271,7 @@ Each move updates its row.
 | [Failed units](features/failed.md) | `failed/`, `sources/dbus/units.rs` | no |
 | [Hooks](features/hooks.md) | `hooks/` | no |
 | [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
-| [Launcher](features/launcher.md) | `launcher/` | no |
+| [Launcher](features/launcher.md) | `features/launcher/` | yes |
 | [Media](features/media.md) | `media/`, `session_bus/mpris.rs` | no |
 | [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs` the glue) | yes |
 | [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
@@ -283,7 +283,7 @@ Each move updates its row.
 | [Shield](features/shield.md) | `shield/`, `quick/shield.rs` | no |
 | [Themes](features/themes.md) | `appearance.rs`, `painter/`, `background.rs`, `placement.rs` | no |
 | [Timer](features/timer.md) | `timer/` | no |
-| [Tools menu](features/tools-menu.md) | `launcher/tools/` | no |
+| [Tools menu](features/tools-menu.md) | `features/launcher/tools/` | yes |
 | [Tray](features/tray.md) | `tray/`, `session_bus/` | no |
 | [Wallpaper](features/wallpaper.md) | `wallpaper/`, `wallpaper.rs`, `state_file.rs` | no |
 
@@ -381,7 +381,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   **Architecture invariant:** `every_quick_command_stays_on_the_allowlist`,
   `the_quick_model_and_its_state_reader_only_read`,
   `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`.
-- **`launcher/`** ([launcher](features/launcher.md), keys in [`configuration.md`](configuration.md), verbs in [`cli.md`](cli.md)).
+- **`features/launcher/`** ([launcher](features/launcher.md), keys in [`configuration.md`](configuration.md), verbs in [`cli.md`](cli.md)).
   The application launcher: a centred Overlay box created at open and freed at close. `host.rs`
   decides the socket's requests; `surface.rs` is the Wayland side; `socket.rs` and `socket_glue.rs`
   the socket; `scan.rs` the catalog built on a short-lived thread at each open; `tools/` (the
@@ -529,7 +529,7 @@ domain), `displays/`, `diagnostics/` (parsers, redaction, the bug report), `comp
 compositor, from its environment variables; it opens no socket) and `launcher_ipc.rs` (the wire
 protocol: std only, every size bounded as soon as it is known). `alpheus-launch` is one `run`
 function: parse a verb, send one request on `$XDG_RUNTIME_DIR/alpheus-launcher.sock` (owner-only,
-mode 0600; the daemon's side is `launcher/socket.rs`), print the answer. The control center is its
+mode 0600; the daemon's side is `features/launcher/socket.rs`), print the answer. The control center is its
 second client (the Displays tab's verbs, the Diag tab's `failed-refresh`).
 
 ## Threads
@@ -544,8 +544,8 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | `sound` | reads the `pw-dump -m -N -R` child's output | `sources/sound.rs` (`spawn_source`) | when the sound source is needed |
 | `D-Bus` | the system bus, one connection, blocked on it | `sources/dbus/mod.rs` | when a domain is needed |
 | a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `startup::build_app` | always |
-| the launcher's scan | applications, `$PATH`, then the command sources | `launcher/scan.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
-| `alpheus-tools` | one Tools entry's state or choices | `launcher/tools/read.rs` | only while the Tools box is open |
+| the launcher's scan | applications, `$PATH`, then the command sources | `features/launcher/scan.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
+| `alpheus-tools` | one Tools entry's state or choices | `features/launcher/tools/read.rs` | only while the Tools box is open |
 | `alpheus-shield` | one Shield command or device read | `shield/run.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `captures/app.rs` | until it has reported (one capture at a time) |
 | `alpheus-wallpaper` | decodes the image once and mails one frame per distinct buffer size, waiting for the loop's go after each | `wallpaper/app.rs` | until the set ends or goes stale (one at a time) |

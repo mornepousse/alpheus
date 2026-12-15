@@ -2,7 +2,7 @@
 
 One box for "do something to my session", drawn as the launcher's own box. This page says what it
 does, how to use it, how to configure it, how it is built, which rules the tests enforce on it, and what
-it costs. It describes the code as it is today. This page covers the menu's glue (`launcher/tools/app.rs`
+it costs. It describes the code as it is today. This page covers the menu's glue (`features/launcher/tools/app.rs`
 and `join.rs`); the other files of the folder are summarised in "How it is built".
 
 ## What it does
@@ -229,7 +229,7 @@ from a key (see "From a key"); then Esc, or ← on an empty query, closes the bo
   panel's key hints, `Tab Group · type to search · Esc Back`, without `Tab Group` for one group;
   the empty pane says `No keybindings found` (nothing read) or `no match` (a search), dim, and
   `N lines not understood` takes the pane's last line. The phrases for a bind without a comment
-  are two closed tables in `launcher/tools/binds/describe.rs`, one per dialect (Mango's functions,
+  are two closed tables in `features/launcher/tools/binds/describe.rs`, one per dialect (Mango's functions,
   Sway's commands); anything else shows as written.
 
 ### The diagnostics tools
@@ -281,7 +281,7 @@ niri or a compositor not detected, and then replaces nothing; 3 as `--tools` doe
 
 ## Configuration
 
-`[tools]` and its tables in `launcher.toml` (the struct is `ToolsConfig` in `launcher/tools/config.rs`),
+`[tools]` and its tables in `launcher.toml` (the struct is `ToolsConfig` in `features/launcher/tools/config.rs`),
 and `[prefixes] tools` (default `/`; `""` turns the prefix off).
 
 | Key | Default | What it does |
@@ -333,7 +333,7 @@ twice in Mod+Space's search: drop the source once the menu is yours).
 
 ## How it is built
 
-In `crates/alpheus-daemon/src/launcher/tools/`:
+In `crates/alpheus-daemon/src/features/launcher/tools/`:
 
 - `config.rs`, `catalog.rs`, `nav.rs`: pure. The configuration and its bounds; the table of the 47
   built-ins (`BUILTINS`), the `Context` of booleans that decides which show, and the merged categories and
@@ -365,9 +365,9 @@ In `crates/alpheus-daemon/src/launcher/tools/`:
   list, the USB events script, and the `Subnet` seam whose real form (`ProcSubnet`) reads
   `/proc/net/route` once, when the sweep is chosen.
 
-The drawing is the launcher's view: `launcher/view/panel.rs` draws the panel in the box's cells
+The drawing is the launcher's view: `features/launcher/view/panel.rs` draws the panel in the box's cells
 (search field, tab strip, the list beside the detail card, footer) and maps a click to a tab, a row
-or a chip; `launcher/view/binds.rs` draws the Keybindings level in the same box with the same pieces
+or a chip; `features/launcher/view/binds.rs` draws the Keybindings level in the same box with the same pieces
 (the tab strip takes names, so the groups are its tabs) and maps a click to a tab or a binding;
 `view::tools_layout` sizes the box once per open. Its rounded parts are the painter's
 shapes (`list::ShapeKind`: `Card` for the detail card, `Tile` for a tool's tile, `Chip` for a
@@ -382,7 +382,7 @@ font, one size for the text: the card's title is bold, not larger. A tile's glyp
 larger, 1.75 times, from the same face and the same shaping (cosmic-text scales the size in its
 glyph cache's key; no second font or font system), and at the text's size when that would not fit
 inside its ring.
-`launcher/matching.rs`'s `holds_every_word` decides which chip a query picks.
+`features/launcher/matching.rs`'s `holds_every_word` decides which chip a query picks.
 
 **The visual pass** (the panel's pixels only; its structure, keys and levels are as before):
 
@@ -393,7 +393,7 @@ inside its ring.
   rounding, so a click lands on the row drawn under it. The view never needs a pixel size. A fraction
   of a row is a nudge, never a blank grid row. Every other surface has every nudge at 0 and no
   overlay, which is today's drawing.
-- *One placement.* `launcher/view/panel/layout.rs` places the list (`list`, `covers`, `row_nudge`)
+- *One placement.* `features/launcher/view/panel/layout.rs` places the list (`list`, `covers`, `row_nudge`)
   for both `render_sheet` and `hit_sheet`; `tools/panel.rs`'s `panel_page(pane_rows)` gives the page
   (its capacity in eighths and the gap) to the view, the model's navigation and `fit`, so the letters
   reach exactly the tools drawn.
@@ -422,10 +422,10 @@ inside its ring.
 
 The kill list is a mode of the launcher (`Mode::Processes`), not a file of the Tools folder:
 
-- `launcher/processes.rs`: pure. The snapshot of one user's processes from a `/proc`-shaped folder,
+- `features/launcher/processes.rs`: pure. The snapshot of one user's processes from a `/proc`-shaped folder,
   the rows built from one or two snapshots, the exclusions, and `send`, the one way a signal leaves,
   through the `Signaller` seam (a test records the signal instead of sending it).
-- `launcher/processes_app.rs`: the wiring. The first read at open, the second 300 ms later, the
+- `features/launcher/processes_app.rs`: the wiring. The first read at open, the second 300 ms later, the
   exclusions worked out once per open, the real `Signaller` (pidfd, start time, signal), and one
   `DeadlineTimer` that follows the earlier of the second sample and the end of a force-kill question,
   removed whenever no kill list is open. `launcher.toml`'s `proc_dir` only narrows which pids are
@@ -508,7 +508,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `panel_off_keeps_today_s_root` (`model/tools/tests.rs`) pin when a letter acts;
   `enter_without_a_picked_chip_opens_the_choices`, `a_query_picks_the_matching_chip_of_each_entry`,
   `a_click_on_a_chip_picks_it_and_runs_nothing` and `a_click_on_a_picked_chip_selects_its_row` pin
-  that a choice runs only once the user picks it; `launcher/view/panel_tests.rs` pins the spacing (the
+  that a choice runs only once the user picks it; `features/launcher/view/panel_tests.rs` pins the spacing (the
   half row, the gap, the card's own rows, no ink under the footer's line, a letter reaching only the
   tools drawn), `the_launcher_s_modes_keep_every_nudge_at_zero` that the other modes keep today's drawing,
   `a_click_in_a_gap_hits_nothing` and `a_click_on_the_lower_half_of_a_tab_hits_it` the hit test,
@@ -519,7 +519,7 @@ it when there is none; `tools_tick` expires the question. `launcher_close` and `
   `a_short_card_draws_nothing_under_its_bottom` the card and `every_drawn_tool_is_hit_where_it_is_painted` that a click lands on the row drawn; `every_description_starts_with_a_verb` the
   descriptions' style. The view's snapshots (`panel_home`, `panel_category`, `panel_search`) and
   `a_panel_drawn_in_a_narrower_box_keeps_its_shapes_inside` keep the drawing inside the box.
-- `launcher/tools/panel.rs` is in the pure files of
+- `features/launcher/tools/panel.rs` is in the pure files of
   `the_tools_pure_parts_have_no_panicking_path_and_log_nothing`.
 - The headless tests `tools_a_letter_runs_its_builtin_after_the_box_closed`,
   `tools_panel_slash_then_letters_search` (after `/` or Space a letter is text; the letters taken
