@@ -24,7 +24,9 @@ buttons you can click. It never shows a word of the text. While dictating it sho
 `transcribing…` and one stop button; a note (`nothing to read`, `nothing heard`, `copied, paste it`,
 `nothing to copy with`) stays two or three seconds. Reading and dictating never overlap: the
 dictation key ends a reading first, and `--read` is refused with `dictation is running` while
-recording.
+dictating (recording or transcribing). The pill's stop button, while recording, stops and recognises
+(the key again); during `transcribing…` it throws the recording away and nothing is typed; while the
+text is being typed or copied it does nothing.
 
 ## Configuration
 
