@@ -43,14 +43,21 @@ impl RecentPlan {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stat {
     Present(FileFacts),
+    /// Not there: the file, or a folder above it, does not exist.
     Missing,
+    /// Something else went wrong (a folder one cannot enter, an I/O error): nothing is known, so
+    /// the entry is neither dimmed as missing nor given facts.
+    Unknown,
 }
 
-/// `std::fs::metadata` (follows links: a link to a folder is a folder); any error counts as missing.
+/// `std::fs::metadata` (follows links: a link to a folder is a folder); only `NotFound` and
+/// `NotADirectory` say the file is missing.
 pub fn stat_real(path: &Path) -> Stat {
+    use std::io::ErrorKind::{NotADirectory, NotFound};
     match std::fs::metadata(path) {
         Ok(m) => Stat::Present(FileFacts { size: m.len(), mtime: m.mtime() }),
-        Err(_) => Stat::Missing,
+        Err(e) if matches!(e.kind(), NotFound | NotADirectory) => Stat::Missing,
+        Err(_) => Stat::Unknown,
     }
 }
 
@@ -134,6 +141,15 @@ fn through_remote(path: &str, mounts: &mounts::Mounts) -> bool {
 /// The xbel's bytes: absent gives none with no log, an oversized or unreadable one gives none and a
 /// fixed word.
 fn read_xbel(path: &Path) -> Option<Vec<u8>> {
+    // Looked at before it is opened: opening a FIFO would block the scan thread.
+    match std::fs::metadata(path) {
+        Ok(m) if m.is_file() => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        _ => {
+            log("launcher files: unreadable");
+            return None;
+        }
+    }
     let file = match std::fs::File::open(path) {
         Ok(f) => f,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,

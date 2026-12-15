@@ -136,6 +136,47 @@ fn a_link_into_a_remote_mount_is_remote() {
 }
 
 #[test]
+fn stat_real_says_missing_only_for_a_file_that_is_not_there() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = TempDir::new("recent-stat");
+    fs::write(d.join("a.txt"), "abc").unwrap();
+    assert_eq!(stat_real(&d.join("a.txt")), Stat::Present(FileFacts { size: 3, mtime: fs::metadata(d.join("a.txt")).unwrap().mtime() }));
+    assert_eq!(stat_real(&d.join("none.txt")), Stat::Missing);
+    assert_eq!(stat_real(&d.join("a.txt/inside")), Stat::Missing, "a file used as a folder: not a directory");
+    // A folder one cannot enter says nothing about the file: it is present, with no facts.
+    fs::create_dir(d.join("locked")).unwrap();
+    fs::write(d.join("locked/b.txt"), "").unwrap();
+    fs::set_permissions(d.join("locked"), fs::Permissions::from_mode(0o000)).unwrap();
+    let denied = fs::metadata(d.join("locked/b.txt")).is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied);
+    let got = stat_real(&d.join("locked/b.txt"));
+    fs::set_permissions(d.join("locked"), fs::Permissions::from_mode(0o755)).unwrap();
+    if denied {
+        assert_eq!(got, Stat::Unknown);
+    }
+}
+
+#[test]
+fn an_unknown_stat_is_neither_missing_nor_given_facts() {
+    let d = TempDir::new("recent-unknown");
+    let p = plan(&d, &bookmark("/home/user/a.txt", "2026-12-14T09:00:00Z"), "");
+    let files = read(&p, &|_| Stat::Unknown);
+    assert_eq!((files[0].remote, files[0].missing, files[0].facts), (false, false, None));
+}
+
+/// A FIFO where the xbel should be is not opened: opening it would block the scan thread.
+#[test]
+fn a_fifo_is_not_opened() {
+    use std::os::unix::ffi::OsStrExt;
+    let d = TempDir::new("recent-fifo");
+    let p = plan(&d, "", "");
+    fs::remove_file(&p.xbel).unwrap();
+    let name = std::ffi::CString::new(p.xbel.as_os_str().as_bytes()).unwrap();
+    // SAFETY: `name` is a NUL-terminated path that outlives the call.
+    assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    assert!(read(&p, &|_| Stat::Missing).is_empty());
+}
+
+#[test]
 fn the_limit_is_kept() {
     let d = TempDir::new("recent-limit");
     let xbel = format!("{}{}", bookmark("/a", "2026-12-14T09:00:00Z"), bookmark("/b", "2026-12-15T09:00:00Z"));

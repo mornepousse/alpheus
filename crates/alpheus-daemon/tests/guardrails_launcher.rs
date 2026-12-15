@@ -211,7 +211,7 @@ fn log_statements(code: &str) -> Vec<String> {
     out
 }
 
-/// The files read logs four fixed words and nothing else: never a path, a file name or a query.
+/// The files read logs two fixed words and nothing else: never a path, a file name or a query.
 #[test]
 fn the_launcher_files_log_fixed_words() {
     let fixed = ["launcher files: unreadable", "launcher files: too large"];
