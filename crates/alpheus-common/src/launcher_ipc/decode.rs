@@ -234,7 +234,8 @@ fn parse_word_header(kind: &str, word: &str) -> Result<Header, IpcError> {
         "capture" => CaptureVerb::parse(word).map(Header::Capture),
         "wallpaper" => WallpaperVerb::parse(word).map(Header::Wallpaper),
         "read" => ReadVerb::parse(word).map(Header::Read),
-        _ => DictateVerb::parse(word).map(Header::Dictate),
+        "dictate" => DictateVerb::parse(word).map(Header::Dictate),
+        _ => None,
     };
     header.ok_or_else(|| IpcError::Malformed(format!("unknown {kind} word {:?}", cut(word))))
 }
@@ -422,5 +423,16 @@ pub fn decode_reply(bytes: &[u8]) -> Result<Reply, IpcError> {
             }
         }
         Some((verb, _)) => Err(IpcError::Malformed(format!("unknown reply {:?}", cut(verb)))),
+    }
+}
+
+#[cfg(test)]
+mod word_tests {
+    use super::*;
+
+    #[test]
+    fn a_kind_without_a_word_list_is_an_error_not_a_dictate_word() {
+        assert!(matches!(parse_word_header("dictate", "cancel"), Ok(Header::Dictate(_))));
+        assert!(matches!(parse_word_header("bogus", "cancel"), Err(IpcError::Malformed(_))));
     }
 }
