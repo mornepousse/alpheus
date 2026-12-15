@@ -12,9 +12,10 @@ use crate::features::battery::Battery;
 use crate::log::{exec_word, write as log};
 use crate::media::{Control, Players};
 use crate::notify::{Incoming, Urgency};
+use crate::session_bus::mpris::Mpris;
 use crate::session_bus::notifications::minute_now;
 use crate::state::Msg;
-use crate::system::ProfileState;
+use crate::system::{ProfileState, SoundState};
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use std::time::Instant;
@@ -117,6 +118,25 @@ pub(crate) fn ctx_for(auto: &AutoApp, config: &BarConfig, m: &Msg) -> Ctx {
     Ctx { backlight, quantum, shield: None }
 }
 
+/// Smart audio's turn for one sound message: nothing unless the default's Bluetooth address moved (a
+/// volume drag never reads the players), else the players are read through `read`, which runs its
+/// argument on them wherever the media consumer lives. With no consumer the argument never runs: the
+/// machine still sees the sink, with no player to pause.
+fn hear(headset: &mut HeadsetPause, s: Option<&SoundState>, now: Instant, read: impl FnOnce(&mut dyn FnMut(&Players))) -> Vec<Order> {
+    if !headset.moves(s) {
+        return Vec::new();
+    }
+    let mut sent = None;
+    read(&mut |players| sent = Some(headset.sound(s, players, now)));
+    let sent = sent.unwrap_or_else(|| headset.sound(s, &Players::default(), now));
+    player_orders(sent).collect()
+}
+
+/// Lends the consumer's players to `f`.
+fn read_players(mpris: &mut Mpris, f: &mut dyn FnMut(&Players)) {
+    f(mpris.players());
+}
+
 /// What smart audio asks of each player: a pause or a play to its unique name.
 fn player_orders(sent: Vec<(String, Control)>) -> impl Iterator<Item = Order> {
     sent.into_iter().map(|(unique, control)| Order::Player { unique, control })
@@ -156,14 +176,9 @@ impl App {
         if let Msg::Sound(s) = m
             && let Some(mut headset) = self.auto.headset.take()
         {
-            // The players are read where the media consumer lives; with none, the machine still sees
-            // the sink, and there is nothing to pause.
-            let now = Instant::now();
-            let mut read = None;
-            self.mpris_do(|mpris, _| read = Some(headset.sound(s.as_ref(), mpris.players(), now)));
-            let sent = read.unwrap_or_else(|| headset.sound(s.as_ref(), &Players::default(), now));
+            let sent = hear(&mut headset, s.as_ref(), Instant::now(), |f| self.mpris_do(|mpris, _| read_players(mpris, f)));
             self.auto.headset = Some(headset);
-            orders.extend(player_orders(sent));
+            orders.extend(sent);
         }
         self.auto_run(orders);
     }

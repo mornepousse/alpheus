@@ -156,4 +156,10 @@ fn smart_audio_gives_its_machine_back_and_controls_one_named_player() {
     let (taken, back) = (code.find("self.auto.headset.take()"), code.find("self.auto.headset = Some(headset)"));
     assert!(taken.is_some() && back.is_some() && taken < back, "the machine is taken, read with the players, then put back");
     assert!(code.contains("mpris.control_player(out, &unique, control)"), "one named player, never the active one");
+    // The players are read through the media consumer by the function the glue tests drive too.
+    assert!(
+        code.contains("hear(&mut headset, s.as_ref(), Instant::now(), |f| self.mpris_do(|mpris, _| read_players(mpris, f)))"),
+        "`auto_feed` reads the consumer's players through `read_players`, inside `mpris_do`"
+    );
+    assert!(code.contains("f(mpris.players())"), "`read_players` lends the consumer's players");
 }

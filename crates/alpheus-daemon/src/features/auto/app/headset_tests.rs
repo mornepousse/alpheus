@@ -46,12 +46,12 @@ fn headset_config() -> BarConfig {
     c
 }
 
-/// What `auto_feed` and `auto_run` do with one sound message: the machine reads the players, then the
-/// orders go through `carry_out`, a player's to its connection.
-fn hear(auto: &mut AutoApp, mpris: &mut Mpris, out: &mut FakeOutbox, exec: &FakeExecutor, m: &Msg, now: Instant) {
+/// What `auto_feed` and `auto_run` do with one sound message: `hear` over the real players, then the
+/// orders through `carry_out`, a player's to its connection.
+fn hear_msg(auto: &mut AutoApp, mpris: &mut Mpris, out: &mut FakeOutbox, exec: &FakeExecutor, m: &Msg, now: Instant) {
     let Msg::Sound(s) = m else { panic!("a sound message") };
     let headset = auto.headset.as_mut().expect("smart audio is on");
-    let orders: Vec<Order> = player_orders(headset.sound(s.as_ref(), mpris.players(), now)).collect();
+    let orders = hear(headset, s.as_ref(), now, |f| read_players(mpris, f));
     let mut sent = Vec::new();
     carry_out(exec, orders, true, &mut |_| {}, &mut |unique, control| sent.push((unique.to_string(), control)));
     for (unique, control) in sent {
@@ -85,13 +85,13 @@ fn a_headset_leaving_sends_pause_to_each_playing_player() {
     arrive(&mut mpris, &mut out, "org.mpris.MediaPlayer2.mpv", ":1.9", "Paused");
     out.sent.clear();
     let now = Instant::now();
-    hear(&mut auto, &mut mpris, &mut out, &exec, &sound(Some(HEADSET)), now);
+    hear_msg(&mut auto, &mut mpris, &mut out, &exec, &sound(Some(HEADSET)), now);
     assert!(controls(&out).is_empty(), "the headset arriving pauses nothing");
-    hear(&mut auto, &mut mpris, &mut out, &exec, &sound(None), now);
+    hear_msg(&mut auto, &mut mpris, &mut out, &exec, &sound(None), now);
     assert_eq!(controls(&out), [(":1.7".to_string(), Control::Pause), (":1.8".to_string(), Control::Pause)]);
     assert!(exec.calls().is_empty(), "MPRIS, not a command");
     // The second PipeWire signal of the same departure: another node is the default.
-    hear(&mut auto, &mut mpris, &mut out, &exec, &sound(Some("alsa_output.pci-0000_00_1f.3.analog-stereo")), now);
+    hear_msg(&mut auto, &mut mpris, &mut out, &exec, &sound(Some("alsa_output.pci-0000_00_1f.3.analog-stereo")), now);
     assert_eq!(controls(&out).len(), 2, "nothing more");
 }
 
@@ -101,8 +101,8 @@ fn the_headset_back_sends_play_to_the_players_alpheus_paused() {
     let mut mpris = Mpris::start_logged(&mut out, &MediaConfig::default(), |_| {});
     arrive(&mut mpris, &mut out, "org.mpris.MediaPlayer2.tidewave", ":1.7", "Playing");
     let now = Instant::now();
-    hear(&mut auto, &mut mpris, &mut out, &exec, &sound(Some(HEADSET)), now);
-    hear(&mut auto, &mut mpris, &mut out, &exec, &sound(None), now);
+    hear_msg(&mut auto, &mut mpris, &mut out, &exec, &sound(Some(HEADSET)), now);
+    hear_msg(&mut auto, &mut mpris, &mut out, &exec, &sound(None), now);
     // The player's echo of the pause.
     let echo = Signal::PlayerProps {
         sender: ":1.7".into(),
@@ -111,8 +111,32 @@ fn the_headset_back_sends_play_to_the_players_alpheus_paused() {
     };
     assert!(mpris.signal(&mut out, &echo));
     out.sent.clear();
-    hear(&mut auto, &mut mpris, &mut out, &exec, &sound(Some(HEADSET)), now + Duration::from_secs(120));
+    hear_msg(&mut auto, &mut mpris, &mut out, &exec, &sound(Some(HEADSET)), now + Duration::from_secs(120));
     assert_eq!(controls(&out), [(":1.7".to_string(), Control::Play)]);
+}
+
+#[test]
+fn a_volume_drag_never_reads_the_players() {
+    let mut headset = HeadsetPause::new();
+    let now = Instant::now();
+    let reads = std::cell::Cell::new(0);
+    let read = |_: &mut dyn FnMut(&Players)| reads.set(reads.get() + 1);
+    let Msg::Sound(headset_default) = sound(Some(HEADSET)) else { panic!("a sound message") };
+    assert!(hear(&mut headset, headset_default.as_ref(), now, read).is_empty(), "the headset arriving");
+    assert_eq!(reads.get(), 1, "the address moved");
+    for _ in 0..3 {
+        hear(&mut headset, headset_default.as_ref(), now, |_| reads.set(reads.get() + 1));
+    }
+    assert_eq!(reads.get(), 1, "the same default again, whatever its volume: no read");
+}
+
+#[test]
+fn with_no_media_consumer_the_machine_still_sees_the_sink() {
+    let mut headset = HeadsetPause::new();
+    let now = Instant::now();
+    let Msg::Sound(arrives) = sound(Some(HEADSET)) else { panic!("a sound message") };
+    assert!(hear(&mut headset, arrives.as_ref(), now, |_| {}).is_empty());
+    assert!(!headset.moves(arrives.as_ref()), "the sink was taken in");
 }
 
 #[test]
