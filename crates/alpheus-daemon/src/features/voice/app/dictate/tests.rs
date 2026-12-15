@@ -237,3 +237,13 @@ fn a_stale_end_is_ignored() {
     let ready = r.with(|d, cx| d.child_ready(cx, Who::Recorder, generation));
     assert!(matches!(ready, Ready::Pending), "still running");
 }
+
+#[test]
+fn giving_up_wipes_the_transcript() {
+    let mut r = rig("giveup", STT);
+    r.toggle();
+    r.dictator.text = Some("a transcript".into());
+    let out = r.with(|d, cx| d.give_up(cx));
+    assert!(out.failed);
+    assert!(r.dictator.text.is_none(), "the text is not kept");
+}

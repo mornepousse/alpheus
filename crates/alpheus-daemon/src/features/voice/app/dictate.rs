@@ -163,6 +163,7 @@ impl Dictator {
     pub fn give_up(&mut self, cx: &Cx) -> Out {
         let acts = self.model.fail();
         self.running = None;
+        wipe_opt(&mut self.text);
         self.carry(cx, acts)
     }
 
