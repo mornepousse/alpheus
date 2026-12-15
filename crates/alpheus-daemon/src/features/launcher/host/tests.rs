@@ -527,3 +527,12 @@ fn a_stale_files_delivery_is_dropped_once_the_open_has_its_own() {
     assert!(!adopt_files(&mut script, 3, 3, vec![recent_file("a")]), "a script menu takes none");
     assert!(script.recent.is_none());
 }
+
+/// A scan that failed for good leaves no `None` behind: the files are as empty as the catalog.
+#[test]
+fn a_failed_scan_settles_the_recent_files_too() {
+    let mut m = apps_model();
+    assert!(m.recent.is_none(), "scanning");
+    scan_failed(&mut m, &io::Error::other("refused"));
+    assert_eq!(m.recent.as_ref().map(Vec::len), Some(0), "an empty list, not still scanning");
+}

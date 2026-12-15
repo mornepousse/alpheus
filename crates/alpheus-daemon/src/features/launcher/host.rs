@@ -330,6 +330,7 @@ pub(crate) fn scan_failure_message(e: &io::Error) -> String {
 /// A scan that failed for good: an empty catalog and the message in its place.
 pub(crate) fn scan_failed(model: &mut Launcher, e: &io::Error) {
     model.set_catalog(Catalog::default());
+    model.set_recent(Vec::new());
     model.show_message(scan_failure_message(e));
 }
 
