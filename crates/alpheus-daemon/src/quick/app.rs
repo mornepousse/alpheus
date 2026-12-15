@@ -189,6 +189,12 @@ pub(crate) fn open_current(open: Option<u64>, current: Option<u64>) -> bool {
     }
 }
 
+/// The lines of the panel as it is drawn: the bar's state with the native night row, so what a
+/// message follows (`follow_selection`) is what the user sees.
+fn panel_live<'a>(bar: &'a crate::state::Bar, dnd: &crate::notify::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
+    quick::live_with(bar, dnd, crate::features::auto::night_row_now(auto))
+}
+
 /// The open panel's part of a Wi-Fi message: `Quick::follow_wifi` on a state of this open, nothing
 /// for an earlier open's (`open_current`).
 pub(crate) fn panel_wifi(
@@ -645,7 +651,7 @@ impl App {
         // Taking these fields out of `self` at once lets the borrow checker see that the popup (changed
         // by `f`) and the bar and do-not-disturb state (only read to build `live`) are different things.
         let App { popup, bar, dnd_timed, auto, .. } = self;
-        let live = quick::live_with(bar, &dnd_timed.model, crate::features::auto::night_row_now(auto));
+        let live = panel_live(bar, &dnd_timed.model, auto);
         match popup.as_mut().map(|p| &mut p.body) {
             Some(PopupBody::Quick(q)) => f(q, &live),
             _ => QuickAction::Nothing,
@@ -744,7 +750,7 @@ impl App {
         }
         let rows = {
             let App { popup, bar, dnd_timed, auto, .. } = &mut *self;
-            let live = quick::live_with(bar, &dnd_timed.model, crate::features::auto::night_row_now(auto));
+            let live = panel_live(bar, &dnd_timed.model, auto);
             match popup.as_mut().map(|p| &mut p.body) {
                 Some(PopupBody::Quick(q)) => {
                     q.fit(&live);
@@ -946,9 +952,9 @@ impl App {
         if let Some((open, state)) = taken_wifi(m) {
             let now = Instant::now();
             let current = self.quick.wifi_tap.as_ref().map(|t| t.snapshot().1);
-            let App { popup, bar, dnd_timed, quick, .. } = &mut *self;
+            let App { popup, bar, dnd_timed, quick, auto, .. } = &mut *self;
             let news = match popup.as_mut().map(|p| &mut p.body) {
-                Some(PopupBody::Quick(q)) => panel_wifi(q, &quick::live(bar, &dnd_timed.model), open, state, current, now),
+                Some(PopupBody::Quick(q)) => panel_wifi(q, &panel_live(bar, &dnd_timed.model, auto), open, state, current, now),
                 _ => {
                     // The follower's open is the one the tap still has (it never went Closed).
                     if open_current(open, current)
@@ -974,9 +980,9 @@ impl App {
             if bluez_left(open, view.as_ref(), current) {
                 self.bt_drop();
             }
-            let App { popup, bar, dnd_timed, .. } = &mut *self;
+            let App { popup, bar, dnd_timed, auto, .. } = &mut *self;
             let action = match popup.as_mut().map(|p| &mut p.body) {
-                Some(PopupBody::Quick(q)) => panel_bt(q, &quick::live(bar, &dnd_timed.model), open, view, current, now),
+                Some(PopupBody::Quick(q)) => panel_bt(q, &panel_live(bar, &dnd_timed.model, auto), open, view, current, now),
                 _ => None,
             };
             if let Some(action) = action {
@@ -987,9 +993,9 @@ impl App {
         if let Some((open, state)) = taken_vpn(m) {
             let now = Instant::now();
             let current = self.quick.vpn_tap.as_ref().map(|t| t.snapshot().1);
-            let App { popup, bar, dnd_timed, .. } = &mut *self;
+            let App { popup, bar, dnd_timed, auto, .. } = &mut *self;
             let news = match popup.as_mut().map(|p| &mut p.body) {
-                Some(PopupBody::Quick(q)) => panel_vpn(q, &quick::live(bar, &dnd_timed.model), open, state, current, now),
+                Some(PopupBody::Quick(q)) => panel_vpn(q, &panel_live(bar, &dnd_timed.model, auto), open, state, current, now),
                 _ => None,
             };
             if let Some(news) = news {

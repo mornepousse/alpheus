@@ -1144,6 +1144,26 @@ fn a_wifi_state_moves_the_window_with_the_selection_and_a_closed_detail_goes_bac
     assert_eq!(q.top, 0, "back to the top");
 }
 
+/// A Wi-Fi update judges the selection against the lines of the panel as drawn: with the native night
+/// row among them, the selection below it keeps its place; judged against lines without the night row
+/// it would be one line off and the window would move for nothing (the call sites give `live_with`
+/// the night row, as the drawn panel has).
+#[test]
+fn a_wifi_update_keeps_a_selection_below_the_native_night_row() {
+    let (w, t) = (native_night(NightRow::Auto), Instant::now());
+    let l = w.live();
+    let without = World::full();
+    let mut q = Quick::new(Focus::Top, &l, two_sinks(), a_backlight(75), [None, None], 6);
+    q.selected = Row::Session;
+    q.follow_wifi(&l, None, t);
+    let (top, kept) = (q.top, q.kept_at);
+    assert!(top > 0, "the session row is below the first screen");
+    q.follow_wifi(&l, None, t);
+    assert_eq!((q.top, q.kept_at, q.selected), (top, kept, Row::Session), "the drawn panel's lines: nothing moves");
+    q.follow_wifi(&without.live(), None, t);
+    assert_ne!(q.kept_at, kept, "the lines without the night row would put the selection one line off");
+}
+
 /// The panel's one timer covers the connect timeout and the `failed` display.
 #[test]
 fn the_wifi_attempt_rides_the_panel_s_one_timer() {
