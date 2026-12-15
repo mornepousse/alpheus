@@ -89,7 +89,7 @@ pub(super) fn read_until(out: &mut ChildStdout, pid: u32, start: Instant, limits
 }
 
 /// Zeroes `b` with volatile writes the optimiser may not drop.
-fn wipe(b: &mut [u8]) {
+pub(super) fn wipe(b: &mut [u8]) {
     for byte in b.iter_mut() {
         // SAFETY: `byte` is a valid, aligned, exclusive reference to one initialised u8.
         unsafe { std::ptr::write_volatile(byte, 0) };
@@ -151,6 +151,8 @@ fn read_loop(out: &mut ChildStdout, pid: u32, start: Instant, limits: &CaptureLi
                 Ok(n) => {
                     bytes.extend_from_slice(&chunk[..n]);
                     if let Some(at) = cutter.cut(&bytes, limits) {
+                        // The byte read past the cap stays in the buffer's spare room: wipe it first.
+                        wipe(&mut bytes[at..]);
                         bytes.truncate(at);
                         return (bytes, Stop::Capped);
                     }

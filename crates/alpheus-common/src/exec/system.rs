@@ -76,18 +76,10 @@ pub(super) fn signal_group_and_pid(pid: u32, signal: libc::c_int) -> bool {
     group || direct
 }
 
-/// Zeroes `bytes` with volatile writes the optimiser may not drop.
-fn wipe(bytes: &mut [u8]) {
-    for byte in bytes {
-        // SAFETY: `byte` is a valid, aligned, exclusive reference to one initialised u8.
-        unsafe { std::ptr::write_volatile(byte, 0) };
-    }
-}
-
 /// Waits for `child`; on a failure the bytes read from it (a secret, maybe) are wiped first.
 fn reap(child: &mut Child, bytes: &mut [u8]) -> Result<ExitStatus, ExecError> {
     child.wait().map_err(|e| {
-        wipe(bytes);
+        super::capture::wipe(bytes);
         ExecError::Io(e.to_string())
     })
 }

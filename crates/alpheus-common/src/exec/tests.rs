@@ -1192,3 +1192,23 @@ fn read_until_wipes_its_chunk() {
     assert!(chunk.iter().all(|&b| b == 0), "the scratch array keeps what was read");
     let _ = child.wait();
 }
+
+/// The read takes one byte past the cap to see that the cap was passed; the cut drops it from the
+/// length, and its place in the buffer must not keep it (a password's last byte, for the Wi-Fi card).
+#[test]
+fn the_byte_past_the_cap_is_wiped_by_the_cut() {
+    use std::os::unix::process::CommandExt;
+    let mut child =
+        Command::new("sh").args(["-c", "printf hunter2hunter2"]).stdout(std::process::Stdio::piped()).process_group(0).spawn().unwrap();
+    let mut out = child.stdout.take().unwrap();
+    let mut chunk = [0u8; 16 * 1024];
+    let limits = CaptureLimits { deadline: Duration::from_millis(2000), max_bytes: 4, max_lines: 10 };
+    let (bytes, stop) = capture::read_until(&mut out, child.id(), Instant::now(), &limits, &mut chunk);
+    assert_eq!(bytes, b"hunt");
+    assert!(matches!(stop, capture::Stop::Capped));
+    assert!(bytes.capacity() > bytes.len(), "the buffer has room for the byte past the cap");
+    // SAFETY: the byte at `len` is inside the capacity and was written by the read (extend_from_slice).
+    let past = unsafe { *bytes.as_ptr().add(bytes.len()) };
+    assert_eq!(past, 0, "the byte past the cap is still in the buffer");
+    let _ = child.wait();
+}
