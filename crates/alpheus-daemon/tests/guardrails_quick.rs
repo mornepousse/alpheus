@@ -53,7 +53,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         QuickAction::RunEach(each) => calls.extend(each.iter().map(|(argv, _)| argv.join(" "))),
         _ => {}
     };
-    let keys = [Key::Up, Key::Down, Key::Left, Key::Right, Key::Char(' '), Key::Enter, Key::Home, Key::End, Key::Escape];
+    let keys = [Key::Up, Key::Down, Key::Left, Key::Right, Key::Char(' '), Key::Char('s'), Key::Enter, Key::Home, Key::End, Key::Escape];
     for row in quick::shown(&live, &fresh()) {
         for k in keys {
             let mut q = fresh();
@@ -133,6 +133,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         let fresh_wifi = || {
             let mut q = fresh();
             q.set_wifi(Some(wifi_state(enabled)), t);
+            q.wifi.share = Some("/fake/bin/alpheus-wifi-qr".into());
             q.selected = quick::Row::Wifi;
             q
         };
@@ -319,6 +320,7 @@ fn every_quick_command_stays_on_the_allowlist() {
             ["nmcli", "device", "wifi", "connect", ssid] => *ssid == "Cafe-Libre",
             ["nmcli", "--ask", "device", "wifi", "connect", ssid] => *ssid == "Bureau-Test",
             ["nmcli", "connection", "delete", "uuid", u] => *u == "22222222-3333-4444-8555-666666666666",
+            ["/fake/bin/alpheus-wifi-qr", "--uuid", u] => *u == UUID_HOME,
             ["rfkill", "unblock", "bluetooth"] => true,
             ["rfkill", "block" | "unblock", "wlan", "bluetooth", "wwan"] => true, // airplane mode: by type, never an index
             _ => configured.contains(&c.as_str()),
@@ -357,6 +359,7 @@ fn every_quick_command_stays_on_the_allowlist() {
         "nmcli device wifi connect Cafe-Libre",
         "nmcli --ask device wifi connect Bureau-Test",
         "nmcli connection delete uuid 22222222-3333-4444-8555-666666666666",
+        "/fake/bin/alpheus-wifi-qr --uuid 11111111-2222-4333-8444-555555555555",
         "nmcli connection up uuid 00000000-0000-4000-8000-000000000001",
         "nmcli connection down uuid 00000000-0000-4000-8000-000000000001",
         "fake-more",

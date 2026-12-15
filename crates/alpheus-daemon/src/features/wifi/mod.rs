@@ -29,6 +29,7 @@ use crate::system::{AccessPoint, SavedWifi, Security, WifiDevice, WifiScope, Wif
 use crate::text;
 use std::cmp::Reverse;
 use std::ops::RangeInclusive;
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 mod attempt;
@@ -36,6 +37,7 @@ mod follow;
 mod rows;
 
 pub use attempt::{Attempt, Field, Kind, Outcome, Pick};
+pub use rows::{PROGRAM, SHARE_TAG, qr_path, qr_program, share_argv, tag_columns};
 use rows::{SAVED_TAG, network_row, password_row};
 
 pub(crate) use follow::{WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};
@@ -136,6 +138,9 @@ pub struct Wifi {
     pub login: bool,
     /// Opening the detail asks for a connectivity check: portal or limited (`fit` sets it).
     pub recheck: bool,
+    /// The QR program, when it is beside the daemon (set at the panel's open): the connected row
+    /// then offers `share`.
+    pub share: Option<PathBuf>,
 }
 
 impl Wifi {
@@ -521,6 +526,7 @@ impl Wifi {
                 return QuickAction::Redraw;
             }
             Key::Enter => return self.activate(config, &nets, now),
+            Key::Char('s') => return self.share_picked(&nets),
             _ => {}
         }
         let Some(to) = nav(k, at, picks.len()) else { return QuickAction::Nothing };
@@ -635,7 +641,7 @@ impl Wifi {
 
     /// A press on a detail line (the left button only): a network is chosen and entered; `More…`
     /// runs; the header goes back. A press anywhere but the field closes it.
-    pub fn press(&mut self, config: &QuickConfig, line: Line, b: Button, now: Instant) -> QuickAction {
+    pub fn press(&mut self, config: &QuickConfig, line: Line, x: u16, b: Button, now: Instant) -> QuickAction {
         if b != Button::Left {
             return QuickAction::Nothing;
         }
@@ -650,6 +656,12 @@ impl Wifi {
             Line::Network(i) => {
                 let nets = self.networks();
                 let Some(n) = nets.get(i) else { return QuickAction::Nothing };
+                if tag_columns(crate::quick::WIDTH + 2).contains(&x)
+                    && let Some(share) = self.share_of(n)
+                {
+                    self.pick = Pick::Network(n.ssid.clone());
+                    return share;
+                }
                 let before = self.pick.clone();
                 self.pick = Pick::Network(n.ssid.clone());
                 let a = self.enter(config, n, now);
@@ -667,14 +679,29 @@ impl Wifi {
         }
     }
 
+    /// Sharing `n` as a QR code: the program is there and `n` is the connection that is up.
+    fn share_of(&self, n: &Network) -> Option<QuickAction> {
+        let program = self.share.as_deref()?;
+        let uuid = self.device()?.active_uuid.as_deref().filter(|_| n.connected)?;
+        Some(QuickAction::RunAndClose { argv: share_argv(program, uuid), what: "wifi share".into() })
+    }
+
+    /// `s` on the picked network: its QR code when it can be shared, else nothing.
+    fn share_picked(&self, nets: &[Network]) -> QuickAction {
+        let Pick::Network(ssid) = &self.pick else { return QuickAction::Nothing };
+        nets.iter().find(|n| n.ssid == *ssid).and_then(|n| self.share_of(n)).unwrap_or(QuickAction::Nothing)
+    }
+
     /// The tag after a network's marks: `…` during its attempt, `failed` (warn) for `FAILED_SHOWN`
-    /// after, else `saved` (dimmed) or nothing. See docs/decisions.md, "A row under connection reads
+    /// after, `share` on the connected network when the QR program is there, else `saved` (dimmed) or nothing. See docs/decisions.md, "A row under connection reads
     /// `…`".
     fn tag(&self, n: &Network) -> (&'static str, Style) {
         if self.attempt.as_ref().is_some_and(|a| a.ssid == n.ssid) {
             (RUNNING_TAG, Style::MUTED)
         } else if self.failed.as_ref().is_some_and(|(s, _)| *s == n.ssid) {
             (FAILED_TAG, Style::WARN)
+        } else if self.share_of(n).is_some() {
+            (SHARE_TAG, Style::MUTED)
         } else if n.saved.is_some() {
             (SAVED_TAG, Style::MUTED)
         } else {

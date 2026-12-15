@@ -264,7 +264,7 @@ impl Quick {
                 self.choose_sink(i)
             }
             (l @ (Line::WifiHeader | Line::Network(_) | Line::WifiNote(_) | Line::PortalLogin | Line::WifiMore | Line::Password), _) => {
-                let a = self.wifi.press(live.config, l, b, now);
+                let a = self.wifi.press(live.config, l, cell.0, b, now);
                 if !self.wifi.open {
                     self.back_on(Row::Wifi);
                 }

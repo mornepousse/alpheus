@@ -468,15 +468,15 @@ impl App {
         };
         self.shield_before_panel();
         let backlight = self.quick_backlight();
-        let kbd = self.quick_kbd();
-        let airplane = airplane_at_open(&self.bar.config.quick);
         let toggles = [self.quick_toggle_state(Toggle::KeepAwake), self.quick_toggle_state(Toggle::NightLight)];
         let built = {
             let live = quick::live_with(&self.bar, &self.dnd_timed.model, crate::features::auto::night_row_now(&self.auto));
             let mut q = Quick::new(focus, &live, sinks, backlight, toggles, room);
             q.set_headset(headset);
-            q.set_kbd(kbd);
-            q.set_airplane(airplane);
+            q.set_kbd(self.quick_kbd());
+            q.set_airplane(airplane_at_open(&self.bar.config.quick));
+            // The one stat of the open: the Wi-Fi QR program beside the daemon.
+            q.wifi.share = crate::features::wifi::qr_program(std::env::current_exe(), Path::is_file);
             if q.is_empty(&live) {
                 None
             } else {

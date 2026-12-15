@@ -3,11 +3,45 @@
 //! Never: write a byte of the password, run a command, panic. Same guardrails as `mod.rs`.
 
 use super::*;
+use std::io;
+use std::ops::Range;
+use std::path::{Path, PathBuf};
 
 /// The four bars of a network row, from the weakest step to the strongest.
 pub(super) const BARS: [char; 4] = ['▂', '▄', '▆', '█'];
 /// A saved network's tag.
 pub(super) const SAVED_TAG: &str = "saved";
+
+/// The Wi-Fi QR program, shipped beside the daemon.
+pub const PROGRAM: &str = "alpheus-wifi-qr";
+/// The connected network's tag when the program is there: a key (`s`) or a click shares it.
+pub const SHARE_TAG: &str = "share";
+
+/// The QR program beside the running executable `exe`, without asking whether it exists.
+pub fn qr_path(exe: io::Result<PathBuf>) -> Option<PathBuf> {
+    exe.ok()?.parent().map(|dir| dir.join(PROGRAM)).filter(|p| p.to_str().is_some())
+}
+
+/// The QR program, when it exists (`exists` is the one stat, at the panel's open).
+pub fn qr_program(exe: io::Result<PathBuf>, exists: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    qr_path(exe).filter(|p| exists(p))
+}
+
+/// The program's command line for the connection `uuid`.
+pub fn share_argv(program: &Path, uuid: &str) -> Vec<String> {
+    vec![program.to_string_lossy().into_owned(), "--uuid".into(), uuid.into()]
+}
+
+/// The widest tag sets the room every row keeps for its tag.
+fn tag_room() -> u16 {
+    [RUNNING_TAG, FAILED_TAG, SAVED_TAG, SHARE_TAG].into_iter().map(text_width).max().unwrap_or(0)
+}
+
+/// The columns of the `share` tag in a grid `end` cells wide (`network_row` writes a tag there).
+pub fn tag_columns(end: u16) -> Range<u16> {
+    let start = end.saturating_sub(tag_room() + 1);
+    start..start + text_width(SHARE_TAG)
+}
 
 /// 1 to 4 steps of signal: 0–24 %, 25–49 %, 50–74 %, 75–100 %.
 pub fn steps(strength: u8) -> usize {
@@ -62,10 +96,8 @@ pub(super) fn network_row(g: &mut Grid, n: &Network, tag: &str, tag_style: Style
     let end = g.width();
     let lock = if n.security.secured() { LOCK } else { ' ' };
     let signal = bars(n.strength);
-    // The widest tag sets the room every row keeps for its tag.
-    let tag_room = [RUNNING_TAG, FAILED_TAG, SAVED_TAG].into_iter().map(text_width).max().unwrap_or(0);
     // "▂▄▆█ 🔒 " then the tag's room.
-    let width = BARS.len() as u16 + 3 + tag_room;
+    let width = BARS.len() as u16 + 3 + tag_room();
     let label = truncate(&n.label, end.saturating_sub(width + 2).saturating_sub(3));
     let mark = if n.connected { '●' } else { ' ' };
     text_row(g, Some(mark), &label, "", Style::NORMAL, selected);

@@ -8,6 +8,7 @@ use super::*;
 use crate::features::portal::PortalAsk;
 use crate::quick::secret::CAPACITY;
 use crate::system::{SavedWifi, WifiDevice};
+use std::path::Path;
 use std::time::Duration;
 
 const HOME: &str = "11111111-2222-4333-8444-555555555555";
@@ -236,18 +237,18 @@ fn a_left_press_acts_on_the_line_it_lands_on() {
     let (c, t) = (config(), Instant::now());
     let mut w = open(state());
     assert_eq!(
-        w.press(&c, Line::Network(3), Button::Left, t),
+        w.press(&c, Line::Network(3), 0, Button::Left, t),
         run(&["nmcli", "device", "wifi", "connect", "Cafe-Libre"], "wifi connect (open)")
     );
     assert_eq!(w.pick, Pick::Network(b"Cafe-Libre".to_vec()));
-    assert_eq!(w.press(&c, Line::Network(1), Button::Left, t), QuickAction::Redraw, "802.1X: More… chosen");
+    assert_eq!(w.press(&c, Line::Network(1), 0, Button::Left, t), QuickAction::Redraw, "802.1X: More… chosen");
     assert_eq!(w.pick, Pick::More);
-    assert_eq!(w.press(&c, Line::Network(0), Button::Right, t), QuickAction::Nothing, "the left button only");
+    assert_eq!(w.press(&c, Line::Network(0), 0, Button::Right, t), QuickAction::Nothing, "the left button only");
     assert_eq!(
-        w.press(&c, Line::WifiMore, Button::Left, t),
+        w.press(&c, Line::WifiMore, 0, Button::Left, t),
         QuickAction::RunAndClose { argv: vec!["fake-more".into()], what: "wifi more".into() }
     );
-    assert_eq!(w.press(&c, Line::WifiHeader, Button::Left, t), QuickAction::Redraw);
+    assert_eq!(w.press(&c, Line::WifiHeader, 0, Button::Left, t), QuickAction::Redraw);
     assert!(!w.open, "the header goes back");
 }
 
@@ -357,10 +358,10 @@ fn a_press_elsewhere_closes_the_field() {
     pick(&mut w, "Bureau-Test");
     w.key(&c, Key::Enter, t);
     typed(&mut w, "fake-pass", t);
-    assert_eq!(w.press(&c, Line::Password, Button::Left, t), QuickAction::Nothing);
+    assert_eq!(w.press(&c, Line::Password, 0, Button::Left, t), QuickAction::Nothing);
     assert!(w.field.is_some(), "a press on the field keeps it");
     assert_eq!(
-        w.press(&c, Line::Network(3), Button::Left, t),
+        w.press(&c, Line::Network(3), 0, Button::Left, t),
         run(&["nmcli", "device", "wifi", "connect", "Cafe-Libre"], "wifi connect (open)")
     );
     assert!(w.field.is_none() && w.password().is_none(), "another network pressed: the field gone");
@@ -995,8 +996,8 @@ fn enter_and_click_on_log_in_give_portal_login() {
     let mut w = Wifi { state: Some(state()), ..Wifi::default() };
     w.fit(&c, PortalAsk { login: true, recheck: false });
     w.open_detail();
-    assert_eq!(w.press(&c, Line::PortalLogin, Button::Left, t), QuickAction::PortalLogin);
-    assert_eq!(w.press(&c, Line::PortalLogin, Button::Right, t), QuickAction::Nothing, "the left button only");
+    assert_eq!(w.press(&c, Line::PortalLogin, 0, Button::Left, t), QuickAction::PortalLogin);
+    assert_eq!(w.press(&c, Line::PortalLogin, 0, Button::Right, t), QuickAction::Nothing, "the left button only");
 }
 
 /// Review Focus 1: a portal on Ethernet with the radio off.
@@ -1040,11 +1041,95 @@ fn the_detail_rechecks_once_in_portal_or_limited() {
         seen.push(w.key(&c, k, t));
     }
     for line in [Line::Network(0), Line::WifiMore, Line::Network(2)] {
-        seen.push(w.press(&c, line, Button::Left, t));
+        seen.push(w.press(&c, line, 0, Button::Left, t));
     }
     assert!(!seen.iter().any(|a| matches!(a, QuickAction::RunEach(_))), "{seen:?}");
     assert!(
         !seen.iter().any(|a| matches!(a, QuickAction::Run { argv, .. } if argv.contains(&"connectivity".to_string()))),
         "a key or a press never gives the check: {seen:?}"
     );
+}
+
+const QR: &str = "/fake/bin/alpheus-wifi-qr";
+
+fn sharing(s: WifiState) -> Wifi {
+    let mut w = open(s);
+    w.share = Some(QR.into());
+    w
+}
+
+fn share_run() -> QuickAction {
+    QuickAction::RunAndClose { argv: vec![QR.into(), "--uuid".into(), HOME.into()], what: "wifi share".into() }
+}
+
+#[test]
+fn the_share_tag_only_on_the_connected_row_with_the_program() {
+    let tag = |w: &Wifi, i: usize| {
+        let mut g = Grid::empty(crate::quick::WIDTH + 2);
+        w.draw(&mut g, Line::Network(i), &w.networks(), false);
+        (g.text().trim_end().to_string(), g.styles()[27..32].to_string())
+    };
+    let w = sharing(state());
+    let (text, style) = tag(&w, 0);
+    assert_eq!((text, style.as_str()), (format!(" ● Maison-Test      ▂▄▆█ {LOCK} share"), "mmmmm"));
+    assert_eq!(tag(&w, 1).0, format!("   Labo-Test        ▂▄▆_ {LOCK}"), "no tag on another row");
+    assert!(tag(&open(state()), 0).0.ends_with("saved"), "without the program: saved, as before");
+    let mut s = state();
+    device(&mut s).active_uuid = None;
+    assert!(tag(&sharing(s), 0).0.ends_with("saved"), "no uuid to share");
+    let mut w = sharing(state());
+    w.begin(b"Maison-Test", false, Instant::now());
+    assert!(tag(&w, 0).0.ends_with('…'), "an attempt's … wins");
+}
+
+#[test]
+fn s_on_the_connected_row_shares() {
+    let (c, t) = (config(), Instant::now());
+    let mut w = sharing(state());
+    pick(&mut w, "Maison-Test");
+    assert_eq!(w.key(&c, Key::Char('s'), t), share_run());
+}
+
+#[test]
+fn s_elsewhere_does_nothing() {
+    let (c, t) = (config(), Instant::now());
+    let mut w = sharing(state());
+    pick(&mut w, "Bureau-Test");
+    assert_eq!(w.key(&c, Key::Char('s'), t), QuickAction::Nothing, "a saved or new network");
+    w.pick = Pick::More;
+    assert_eq!(w.key(&c, Key::Char('s'), t), QuickAction::Nothing, "More…");
+    let mut w = open(state());
+    pick(&mut w, "Maison-Test");
+    assert_eq!(w.key(&c, Key::Char('s'), t), QuickAction::Nothing, "without the program");
+}
+
+#[test]
+fn a_click_on_the_tag_shares_and_elsewhere_disconnects() {
+    let (c, t) = (config(), Instant::now());
+    for x in 27..32 {
+        let mut w = sharing(state());
+        assert_eq!(w.press(&c, Line::Network(0), x, Button::Left, t), share_run(), "column {x}");
+    }
+    for x in [0, 3, 26, 32, 33] {
+        let mut w = sharing(state());
+        let down = run(&["nmcli", "connection", "down", "uuid", HOME], "wifi disconnect");
+        assert_eq!(w.press(&c, Line::Network(0), x, Button::Left, t), down, "column {x}");
+    }
+    let mut w = open(state());
+    let down = run(&["nmcli", "connection", "down", "uuid", HOME], "wifi disconnect");
+    assert_eq!(w.press(&c, Line::Network(0), 28, Button::Left, t), down, "no program: the tag is not there");
+}
+
+#[test]
+fn the_qr_program_is_beside_the_executable() {
+    let dir = std::env::temp_dir().join(format!("alpheus-share-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("a directory");
+    let exe = || Ok(dir.join("alpheus-demon"));
+    assert_eq!(qr_path(exe()), Some(dir.join(PROGRAM)), "no stat");
+    assert_eq!(qr_program(exe(), Path::is_file), None, "absent");
+    std::fs::write(dir.join(PROGRAM), b"").expect("a file");
+    assert_eq!(qr_program(exe(), Path::is_file), Some(dir.join(PROGRAM)));
+    assert_eq!(qr_program(Err(std::io::Error::other("no exe")), |_| true), None, "no executable path");
+    assert_eq!(qr_path(Err(std::io::Error::other("no exe"))), None);
+    let _ = std::fs::remove_dir_all(&dir);
 }
