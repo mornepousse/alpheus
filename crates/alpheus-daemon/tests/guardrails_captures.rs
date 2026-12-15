@@ -1,0 +1,102 @@
+//! The captures' guardrails that read the daemon's sources, apart from `guardrails.rs`, which sits at
+//! its ceiling; the scanners are the same (`support/code.rs`).
+
+use std::path::{Path, PathBuf};
+
+#[path = "support/code.rs"]
+mod code;
+use code::{function_body, production_code_without_comments};
+#[path = "support/files.rs"]
+mod files;
+use files::files_under;
+
+/// The production files of `src/` (the moved-out `tests.rs` bodies left out), as `guardrails.rs` reads them.
+fn source_files() -> Vec<(PathBuf, String)> {
+    let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
+    assert!(f.len() > 10);
+    f.into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+}
+
+/// Path of `p` relative to `src/`.
+fn relative_path(p: &Path) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()
+}
+
+/// One capture file's text, by its path under `src/`.
+fn captures_file(name: &str) -> String {
+    let files = source_files();
+    files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1.clone()
+}
+
+/// A picker that cannot open (no shared buffer) fails its capture, critical: it is never answered as
+/// the user's silent cancel.
+#[test]
+fn a_picker_that_cannot_open_fails_its_capture() {
+    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
+    let open = function_body(&pick, "pub(crate) fn pick_open(");
+    let refused = open.find("SlotPool::new(").expect("the pool is made at open");
+    let answer = open[refused..].find("capture_picked(").map(|i| &open[refused + i..]).expect("a refused pool is answered");
+    assert!(answer.starts_with("capture_picked(generation, PickAnswer::Failed)"), "{}", &answer[..60.min(answer.len())]);
+}
+
+/// The frozen frame lives in the open picker only: it is made into a `Shot` in one place, the
+/// picker's open, and goes with the picker at its close, which gives the pages back. The picker's
+/// answer never asks for a frame.
+#[test]
+fn the_picker_frame_is_kept_only_while_the_picker_is_open() {
+    for (p, t) in source_files() {
+        let name = relative_path(&p);
+        let code = production_code_without_comments(&t);
+        let n = code.matches("Shot::new(").count();
+        if name == "captures/pick_app.rs" {
+            assert_eq!(n, 1, "one Shot, made at the picker's open");
+            assert!(function_body(&code, "pub(crate) fn pick_open(").contains("Shot::new("));
+        } else if name != "captures/pick.rs" {
+            assert_eq!(n, 0, "a Shot made in {name}");
+        }
+    }
+    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
+    let close = function_body(&pick, "pub(crate) fn pick_close(");
+    let dropped = close.find("drop(open)").expect("the picker, its frame with it, is dropped");
+    let released = close.find("release_memory()").expect("the pages are given back");
+    let answered = close.find("capture_picked(").expect("the capture is told");
+    assert!(dropped < released && released < answered, "dropped, given back, then answered");
+    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let picked = function_body(&app, "pub(crate) fn capture_picked(");
+    for p in ["capture_grab", "capture_output", "Step::Grab"] {
+        assert!(!picked.contains(p), "the picker's answer reaches {p}");
+    }
+    assert!(function_body(&app, "fn capture_frame(").contains("Step::Pick => self.pick_open(frame, generation)"));
+}
+
+/// The notice of an ending is told the capture that ended (its scope and its goal), so a pick's failure
+/// says "Colour picker" and a recognition's "Text from area", not "Screenshot"; a recording's notice
+/// is always the recording's, whatever capture ran while it recorded.
+#[test]
+fn a_capture_notice_is_told_its_scope() {
+    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    assert!(function_body(&app, "fn capture_finish(").contains("notice(&finish, self.capture.flow.last_job())"));
+    assert!(function_body(&app, "fn capture_recording_notify(").contains("notice(&finish, RECORD_JOB)"));
+    assert_eq!(app.matches("notice(&").count(), 2, "one place makes a capture's notice, one a recording's");
+}
+
+/// A picker never outlives its capture, nor is replaced while open: a capture reset (a panic in the
+/// capture's glue) drops an open picker and its frame without answering the flow it is resetting,
+/// and a picker opened over another closes the old one first (its answer is the old capture's,
+/// which the flow ignores).
+#[test]
+fn a_picker_never_outlives_its_capture() {
+    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    assert!(function_body(&app, "fn capture_reset(").contains("self.pick_discard()"), "the reset drops the picker");
+    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
+    let discard = function_body(&pick, "pub(crate) fn pick_discard(");
+    assert!(discard.contains("self.pick.take()") && discard.contains("release_memory()"), "{discard}");
+    for p in ["capture_picked", "capture_guarded", "flow"] {
+        assert!(!discard.contains(p), "the discard reaches {p}: the reset would re-enter the flow");
+    }
+    let open = function_body(&pick, "pub(crate) fn pick_open(");
+    let closed = open.find("self.pick_close(PickClose::Replaced)").expect("an open picker is closed first");
+    let set = open.find("self.pick = Some(").expect("the new picker is set");
+    assert!(closed < set);
+}
