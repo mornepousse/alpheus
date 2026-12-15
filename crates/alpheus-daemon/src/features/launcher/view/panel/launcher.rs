@@ -20,6 +20,7 @@ use crate::features::launcher::view::{
 use crate::grid::{Hue, Style, Tint, text_width};
 use crate::icons;
 use crate::list::Boxed;
+use alpheus_paint::fonts::is_ignorable;
 use std::borrow::Cow;
 
 const OPEN_HINTS: [Hint; 3] = [(&["⏎"], "Open"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
@@ -204,8 +205,8 @@ fn symbol_item<'a>(
     let gap = if text_width(l.symbol) >= 2 { "  " } else { "   " };
     let missing = !glyphs.has_glyphs(l.symbol);
     if row.set != Set::Emoji || missing {
-        let mut chars = l.symbol.chars();
-        let more = if chars.nth(1).is_some() { " …" } else { "" };
+        // Variation selectors, joiners and skin tones are not code points of their own to show.
+        let more = if l.symbol.chars().filter(|&c| !is_ignorable(c)).nth(1).is_some() { " …" } else { "" };
         let code = l.symbol.chars().next().map_or(0, u32::from);
         // A Nerd row names the icon set after its code point: the id's second segment (`nf-md-heart`).
         let icon_set = if row.set == Set::Nerd { l.name.split('-').nth(1).map(|s| format!(" {s}")) } else { None };

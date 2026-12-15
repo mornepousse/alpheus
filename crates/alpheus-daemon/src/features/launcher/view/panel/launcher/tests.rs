@@ -747,6 +747,10 @@ fn a_missing_glyph_is_marked_and_shows_its_code_point() {
     let y = row_of(&text, "\u{1f600}");
     assert!(!text[y].contains("U+"), "{text:#?}");
     assert_ne!(rows.rows[y].styles().chars().nth(x), Some(Style::MUTED.code()));
+    // A variation selector or a skin tone is no second code point: a missing red heart is U+2764.
+    let (_, rows) = symbol_view(":red heart", 10, &mut Fake { missing: vec!["\u{2764}\u{fe0f}"], asked: 0 });
+    let text = tool_text(&rows);
+    assert!(text.iter().any(|r| r.contains("red heart") && r.contains("U+2764") && !r.contains('…')), "{text:#?}");
     // A sequence shows its first code point, then an ellipsis.
     let (_, rows) = symbol_view(":woman technologist", 10, &mut Fake { missing: vec!["\u{1f469}\u{200d}\u{1f4bb}"], asked: 0 });
     let text = tool_text(&rows);
