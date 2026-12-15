@@ -457,7 +457,7 @@ impl App {
             annotate: program_is_present(&tools.annotate, &path_dirs),
             ocr: program_is_present(&tools.ocr, &path_dirs),
             record: program_is_present(&tools.record, &path_dirs),
-            wifi_qr: crate::features::wifi::qr_program(std::env::current_exe(), std::path::Path::is_file).is_some(),
+            wifi_qr: crate::features::wifi::qr_program(std::env::current_exe(), Path::is_file).is_some(),
             ..context(&self.bar.config, launcher, self.timer.enabled, join)
         };
         // A shutdown pending: the entry's first choice cancels it, with the time left.
