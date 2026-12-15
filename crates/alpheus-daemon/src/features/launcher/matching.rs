@@ -282,4 +282,6 @@ pub fn exec_program(exec: &str) -> Option<String> {
 }
 
 #[cfg(test)]
+mod symbol_timing;
+#[cfg(test)]
 mod tests;
