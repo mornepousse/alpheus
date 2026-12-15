@@ -362,6 +362,14 @@ impl Mpris {
         }
     }
 
+    /// `Pause` or `Play` to the one player of the unique name `unique`, if it exists and can: sent
+    /// with no reply, like `control`. For the automatic behaviours, which name their player.
+    pub fn control_player(&mut self, out: &mut impl Outbox, unique: &str, c: Control) {
+        if let Some(p) = self.players.get(unique).filter(|p| p.can(c)) {
+            out.send(Call::PlayerControl { dest: p.unique.clone(), member: c });
+        }
+    }
+
     /// Pins the player of `bus_name` (the popup's choice); an unknown name changes nothing.
     pub fn pin(&mut self, bus_name: &str) {
         if self.players.has_name(bus_name) {

@@ -1590,6 +1590,8 @@ fn tray_d_bus_is_confined_and_allowlisted() {
             "ReadOne",
             "GetAll",
             "PlayPause",
+            "Pause",
+            "Play",
             "Next",
             "Previous",
             "Subscribe",

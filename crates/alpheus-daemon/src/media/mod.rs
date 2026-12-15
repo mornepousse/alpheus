@@ -75,6 +75,9 @@ impl Status {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Control {
     PlayPause,
+    /// An explicit `Pause` or `Play`, which only the automatic behaviours send (never a click).
+    Pause,
+    Play,
     Next,
     Previous,
 }
@@ -153,6 +156,9 @@ pub struct Player {
     pub rate: f64,
     /// `Players::seq` at its last status change.
     pub changed: u64,
+    /// How many times the status or the title changed: a later reading tells whether anyone touched
+    /// the player since (`features/auto/headset.rs`).
+    pub touched: u32,
     /// The last position read (`Get Position`, `Seeked`); None after a status or track change until
     /// the popup resyncs it.
     pub position: Option<PositionSync>,
@@ -169,6 +175,7 @@ impl Player {
             caps: Caps::default(),
             rate: 1.0,
             changed: 0,
+            touched: 0,
             position: None,
         }
     }
@@ -178,7 +185,8 @@ impl Player {
     pub fn can(&self, c: Control) -> bool {
         match c {
             Control::PlayPause if self.status == Status::Playing => self.caps.pause,
-            Control::PlayPause => self.caps.play,
+            Control::PlayPause | Control::Play => self.caps.play,
+            Control::Pause => self.caps.pause,
             Control::Next => self.caps.next,
             Control::Previous => self.caps.previous,
         }
@@ -302,12 +310,16 @@ impl Players {
                         *seq += 1;
                         p.changed = *seq;
                         p.status = status;
+                        p.touched = p.touched.wrapping_add(1);
                         p.position = None;
                     }
                 }
                 ("Metadata", Value::Map(entries)) => {
                     let track = Track::from_metadata(entries);
                     if track != p.track {
+                        if track.title != p.track.title {
+                            p.touched = p.touched.wrapping_add(1);
+                        }
                         p.track = track;
                         p.position = None;
                         visible = true;

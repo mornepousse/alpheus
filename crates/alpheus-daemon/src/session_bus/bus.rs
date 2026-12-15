@@ -73,6 +73,8 @@ pub enum Method {
     GetAll,
     /// The media controls, sent without a reply.
     PlayPause,
+    Pause,
+    Play,
     Next,
     Previous,
     /// The user manager's `Subscribe` (the one systemd call: it makes the Manager send its changes).
@@ -80,7 +82,7 @@ pub enum Method {
 }
 
 impl Method {
-    pub const ALL: [Method; 21] = [
+    pub const ALL: [Method; 23] = [
         Method::Get,
         Method::Activate,
         Method::SecondaryActivate,
@@ -99,6 +101,8 @@ impl Method {
         Method::ReadOne,
         Method::GetAll,
         Method::PlayPause,
+        Method::Pause,
+        Method::Play,
         Method::Next,
         Method::Previous,
         Method::Subscribe,
@@ -124,6 +128,8 @@ impl Method {
             Method::ReadOne => "ReadOne",
             Method::GetAll => "GetAll",
             Method::PlayPause => "PlayPause",
+            Method::Pause => "Pause",
+            Method::Play => "Play",
             Method::Next => "Next",
             Method::Previous => "Previous",
             Method::Subscribe => "Subscribe",
@@ -143,7 +149,7 @@ impl Method {
             | Method::RemoveMatch => DBUS,
             Method::RegisterStatusNotifierHost => WATCHER_INTERFACE,
             Method::ReadOne => SETTINGS_INTERFACE,
-            Method::PlayPause | Method::Next | Method::Previous => MPRIS_PLAYER_INTERFACE,
+            Method::PlayPause | Method::Pause | Method::Play | Method::Next | Method::Previous => MPRIS_PLAYER_INTERFACE,
             Method::Subscribe => SYSTEMD_MANAGER,
         }
     }
@@ -283,6 +289,8 @@ impl Call {
             Call::PlayerGetAll { .. } => Method::GetAll,
             Call::PlayerIdentity { .. } | Call::PlayerMetadata { .. } | Call::PlayerPosition { .. } => Method::Get,
             Call::PlayerControl { member: Control::PlayPause, .. } => Method::PlayPause,
+            Call::PlayerControl { member: Control::Pause, .. } => Method::Pause,
+            Call::PlayerControl { member: Control::Play, .. } => Method::Play,
             Call::PlayerControl { member: Control::Next, .. } => Method::Next,
             Call::PlayerControl { member: Control::Previous, .. } => Method::Previous,
             Call::SubscribeUnits { .. } => Method::Subscribe,
