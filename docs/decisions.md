@@ -2711,7 +2711,7 @@ Date: 2026-12-14 · Source: `a_feature_s_object_is_not_counted`, `app_gets_no_ne
 
 ### A picked symbol is recorded in the history
 
-Enter, Ctrl+Enter and Shift+Enter on a symbol row of the `:` prefix (and Ctrl+C) record the pick in `launcher-history` as `sym:<symbol>`, through the same `remember` as an app, with the same bound and eviction. The bare `:` lists the recorded symbols, most used first, and a tie between two matching rows goes to the one used more. Nothing else is stored: never the query that found the symbol, never its name, and a calculator answer or any other copied text is still never recorded.
+Every pick key on a symbol row of the `:` prefix (Enter, Ctrl+Enter, Shift+Enter and Ctrl+C) records the pick in `launcher-history` as `sym:<symbol>`, through the same `remember` as an app, with the same bound and eviction. The bare `:` lists the recorded symbols, most used first, and a tie between two matching rows goes to the one used more. Nothing else is stored: never the query that found the symbol, never its name, and a calculator answer or any other copied text is still never recorded.
 
 Why: a symbol is looked up again and again (the same arrow, the same heart), and a short list of the last ones saves the typing; the file already holds ids and numbers only, and a symbol is an id. It replaces the earlier rule that an emoji is never recorded, which the owner chose to drop: what the user picks is not what they typed.
 
