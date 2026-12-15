@@ -25,10 +25,7 @@ fn aliases_are_deduplicated() {
         "md-star":{"char":"","code":"f01"}}"#;
     // One line per code point, the shortest id winning and the others kept as its aliases, in
     // code point order.
-    assert_eq!(
-        nerd_rows(json).unwrap(),
-        "\u{f01}\tnf-md-star\t\t\t\n\u{f2d1}\tnf-fa-heart\tnf-fa-hearts|nf-md-heart_outline\t\t\n"
-    );
+    assert_eq!(nerd_rows(json).unwrap(), "\u{f01}\tnf-md-star\t\t\t\n\u{f2d1}\tnf-fa-heart\tnf-fa-hearts|nf-md-heart_outline\t\t\n");
 }
 
 #[test]
@@ -138,7 +135,9 @@ fn a_dropped_id_is_found_as_an_alias() {
         let line = parsed(EN).into_iter().find(|l| l.name == kept).unwrap_or_else(|| panic!("{kept} is no row"));
         assert!(line.keywords.split('|').any(|k| k == alias), "{kept} lacks {alias}: {line:?}");
         let hits = Ranker::new().rank_symbols(needle, 20, true, &HashMap::new());
-        let found = hits.iter().any(|h| matches!(h.source, Source::Symbol(r) if crate::features::launcher::symbols::shown(r).is_some_and(|l| l.name == kept)));
+        let found = hits
+            .iter()
+            .any(|h| matches!(h.source, Source::Symbol(r) if crate::features::launcher::symbols::shown(r).is_some_and(|l| l.name == kept)));
         assert!(found, "{needle:?} does not list {kept}");
     }
 }
