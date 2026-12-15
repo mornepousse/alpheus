@@ -468,3 +468,12 @@ the way alpheus feeds it (line N written when the answer of N-1 arrives: playbac
 - First-audio delay: no ceiling. The measured figure goes on the feature page; the owner judges it on the X230t.
 - A long pause keeps the fed engine (~1 GB) until resume or stop; no timer ends it while paused.
 - Dictation stop: if the recorder has not exited 2 s after the stop key, alpheus terminates it (as captures do with their stop limit) and transcribes what was recorded.
+
+### Answered by the owner (2026-12-15, after the X230t gates)
+
+- Ship the voice as it is. The engine is the user's `[voice] tts` command; alpheus does not choose it.
+- The docs say: Pocket TTS on a fast machine (x2 holds on a 24-thread machine). On a potato machine
+  (X230t: first audio about 9.5 s, gap-free only at x1, `--quantize` crashes without AVX2), either Pocket
+  TTS at x1, or Piper (light and instant, less intelligible). lismoi stays until the owner has tried it.
+- Dictation: recommend whisper.cpp `tiny-q5_1` (text in 3 to 5 s on the X230t, about 127 MB), with
+  `base-q5_1` as the more accurate, slower option.
