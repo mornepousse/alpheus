@@ -35,6 +35,7 @@
 use crate::actions::substitute;
 use crate::config::{BarConfig, ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
+use crate::features::auto::NightRow;
 use crate::launcher::config::LauncherConfig;
 use crate::launcher::model::Launcher;
 use crate::launcher::run::{self, RunContext};
@@ -211,6 +212,12 @@ pub fn tab_argv(open_tab: &[String], slug: &str, path_dirs: &[PathBuf]) -> Optio
         return Some(open_tab.iter().map(|a| substitute(a, &[("{tab}", slug)])).collect());
     }
     None
+}
+
+/// What the Tools entry answers for the native night light, from the row as it stood before the
+/// toggle: "in use" while every gamma control is dead (nothing was done), nothing otherwise.
+fn night_reply(row: Option<NightRow>) -> Option<Reply> {
+    (row == Some(NightRow::InUse)).then(|| Reply::Error(NightRow::InUse.to_string()))
 }
 
 /// A replayed verb's answer that says it did nothing.
@@ -677,8 +684,9 @@ impl App {
             BuiltinAction::Quick(verb) => Some(self.quick_verb(&Request::Quick(verb))),
             BuiltinAction::Dnd => Some(self.notifications_verb(&Request::Dnd(DndVerb::Toggle))),
             BuiltinAction::Toggle(_) if drives_native_night(b, self.auto.night_present()) => {
+                let reply = night_reply(crate::features::auto::night_row_now(&self.auto));
                 crate::features::auto::night_toggle_now(self);
-                None
+                reply
             }
             BuiltinAction::Toggle(_)
             | BuiltinAction::Lock
