@@ -812,3 +812,21 @@ extras have landed). Names and paths that differ from the plan, adapted without 
 - Owner's answers (spec, last sections) override: recent files only, on by default
   (`recent_files = 500`, `0` turns them off), read only when the launcher opens.
 
+
+Lot 2, after the review of Lots 0-1 (changes the later tasks must follow):
+
+- The recent files are not in `Catalog`. The scan thread delivers them as their own mail,
+  `Mail::Files(generation, files)`, after the catalog and before the sources, so the app list never
+  waits on the xbel or a `stat`. The model holds them in `Launcher.recent: Option<Vec<RecentFile>>`
+  (`None` while scanning), set by `set_recent`; `Source::File(i)` indexes into it, and every later
+  task that reads `catalog.files` reads `recent` instead. `ScanEnv.recent` stays; `spawn_scan` and
+  `spawn_with` take a third closure for the files. The glue (`start_scan`, `launcher_scan_mail`,
+  `launcher_files`) is in `features/launcher/host/scan_mail.rs`, free functions, no new `App` method.
+- `Stat` has a third case, `Unknown` (neither missing nor given facts). A mount table that cannot be
+  read, or was cut at 8 MiB, holds every entry as remote. A path is resolved link by link before any
+  `stat`, each component checked against the mount table first.
+- The file row and card are `view/panel/files.rs` (`file_item`, `file_card`, `parent_line`,
+  `size_text`); `Launcher.home` is `$HOME`, set in `apps_open_model`. The grid already cleans control
+  and bidi characters of every text it writes, so a file name needs no sanitiser of its own.
+- Files in All is `files/rank.rs` (`word_prefix_match`, `mix_into_all`), called from
+  `rows_around_the_ranking` in `model/rank.rs`.
