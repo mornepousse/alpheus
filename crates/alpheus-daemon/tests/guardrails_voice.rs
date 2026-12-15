@@ -157,7 +157,10 @@ fn the_real_paths_use_the_guard_and_the_stamp() {
     let captures = production_code_without_comments(&std::fs::read_to_string(src.join("captures/app.rs")).unwrap());
     let read = &captures[captures.find("Step::Read(text) =>").expect("the read step")..];
     let read = &read[..read.find("Step::Record").expect("the next step")];
-    assert!(read.contains("let stamp = self.voice.area_stamp();") && read.contains("Source::Area(stamp)"), "the stamp is not the press: {read}");
+    assert!(
+        read.contains("let stamp = self.voice.area_stamp();") && read.contains("Source::Area(stamp)"),
+        "the stamp is not the press: {read}"
+    );
     let glue = production_code_without_comments(&std::fs::read_to_string(src.join("launcher/socket_glue.rs")).unwrap());
     assert!(glue.contains("Route::Voice => reply_guarded(conn, &crate::features::voice::request(state, &request))"));
 }

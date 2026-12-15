@@ -140,9 +140,7 @@ impl Dictator {
         // The loop removes this watch on our answer: it must not be removed again.
         self.running = None;
         let acts = match who {
-            Who::Recorder => {
-                self.model.recorder_ended(recorded(cx.dir))
-            }
+            Who::Recorder => self.model.recorder_ended(recorded(cx.dir)),
             Who::Recogniser => {
                 let text = match read_private(cx.dir, DICTATION_TXT, MAX_TEXT) {
                     PrivateRead::Bytes(mut b) => {
