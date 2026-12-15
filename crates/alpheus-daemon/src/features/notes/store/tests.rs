@@ -209,12 +209,13 @@ fn list_finds_tab_one_and_the_files_present() {
 fn first_bytes_reads_at_most_256() {
     let t = TempPath::dir("notes-first");
     let big = "a".repeat(CAP);
-    let accents = "é".repeat(200);
+    // 1 + 2 * 127 bytes, then half of the 128th scalar at the 256-byte cap.
+    let accents = format!("a{}", "é".repeat(200));
     let dir = dir_with(&t, &[("big", &big), ("acc", &accents), ("short", "todo")]);
     assert_eq!(first_bytes(&dir, "big"), Some("a".repeat(256)));
     let acc = first_bytes(&dir, "acc").unwrap();
     assert!(!acc.contains('\u{fffd}'), "a scalar cut by the cap is dropped");
-    assert_eq!(acc.chars().count(), 128);
+    assert_eq!(acc, format!("a{}", "é".repeat(127)));
     assert_eq!(first_bytes(&dir, "short"), Some("todo".to_string()));
     assert_eq!(first_bytes(&dir, "absent"), Some(String::new()));
     std::fs::write(dir.join("bad"), [b'a', 0xff, b'b']).unwrap();
