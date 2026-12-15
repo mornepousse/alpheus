@@ -83,6 +83,13 @@ fn line_breaks_are_flattened() {
 }
 
 #[test]
+fn control_characters_never_reach_the_typer() {
+    assert_eq!(flatten("a\x1b[31mb\x7f c\u{9b}d\0\r\ne"), "a[31mb cd e");
+    assert_eq!(flatten("\x1b \x07"), "", "only controls: nothing heard");
+    assert_eq!(flatten("caf\u{e9} \u{4e2d}\u{6587}"), "caf\u{e9} \u{4e2d}\u{6587}", "text is kept");
+}
+
+#[test]
 fn nothing_heard() {
     let mut d = transcribing();
     assert_eq!(d.recogniser_ended(Some(0), Some(" \n\t".into()), &ENDS), [DAct::RemoveFiles, DAct::Note(Note::NothingHeard)]);

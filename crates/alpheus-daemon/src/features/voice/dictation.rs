@@ -14,9 +14,21 @@ use alpheus_common::exec::MAX_INPUT;
 use std::time::Duration;
 
 /// `text` trimmed, every line break and run of whitespace one space: a dictated line break would
-/// press Enter in a chat box.
+/// press Enter in a chat box. Every other control character (ESC, DEL, C0, C1) is dropped: the
+/// typer must never be handed a terminal or key sequence.
 pub fn flatten(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    let mut out = String::with_capacity(text.len());
+    for word in text.split_whitespace() {
+        let start = out.len();
+        if start > 0 {
+            out.push(' ');
+        }
+        out.extend(word.chars().filter(|c| !c.is_control()));
+        if out.len() == start + usize::from(start > 0) {
+            out.truncate(start);
+        }
+    }
+    out
 }
 
 /// How long a recorder is given to finish its file after the stop key; past it, it is ended and
