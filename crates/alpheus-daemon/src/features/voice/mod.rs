@@ -2,15 +2,17 @@
 //! presence of their engine's argv in `[voice]` and cost nothing while it is absent.
 
 mod app;
+mod argv;
 mod config;
-#[allow(dead_code)] // wired by the next commit
 mod dictation;
+mod files;
 mod lexicon;
 mod split;
 
 use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
 pub(crate) use app::{Source, VoiceApp, request};
 pub use config::VoiceConfig;
+pub use files::remove_stale;
 pub use lexicon::{Lexicon, LexiconError, load as load_lexicon};
 use serde::{Deserialize, Deserializer};
 pub use split::{MAX_PIECE, cut, sentences};

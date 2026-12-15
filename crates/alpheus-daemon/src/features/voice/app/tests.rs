@@ -39,3 +39,39 @@ fn voice_read_text_wipes_and_notes_nothing() {
 fn a_request_that_is_not_voice_s_is_an_error() {
     assert_eq!(app("").answer(&Request::Toggle), Reply::Error("not a voice request".into()));
 }
+
+#[test]
+fn dropping_the_feature_ends_every_child() {
+    use alpheus_common::exec::fake::FakeExecutor;
+    use std::os::unix::fs::DirBuilderExt;
+    let dir = std::env::temp_dir().join(format!("alpheus-voice-drop-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
+    let config = crate::config::BarConfig::from_text("[voice]\nstt = [\"s\", \"{file}\"]\n").unwrap().voice;
+    let exec = FakeExecutor::new();
+    exec.watch_ok("pw-record", None);
+    let mut v = VoiceApp::in_dir(&config, dir.clone());
+    v.dictate(&exec, &Vec::new, DictateVerb::Toggle);
+    assert!(dir.join("dictation.wav").exists());
+    let child = exec.children().remove(0);
+    assert!(!child.killed());
+    drop(v);
+    assert!(child.killed(), "the recorder is killed and reaped");
+    assert!(!dir.join("dictation.wav").exists(), "the file is removed");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_dictation_reads_as_running_to_the_verbs() {
+    use alpheus_common::exec::fake::FakeExecutor;
+    let config = crate::config::BarConfig::from_text("[voice]\ntts = [\"t\", \"{out}\"]\nstt = [\"s\", \"{file}\"]\n").unwrap().voice;
+    let dir = std::env::temp_dir().join(format!("alpheus-voice-run-{}", std::process::id()));
+    let exec = FakeExecutor::new();
+    exec.watch_ok("pw-record", None);
+    let mut v = VoiceApp::in_dir(&config, dir.clone());
+    assert_eq!(v.answer(&Request::Read(ReadVerb::Selection)), Reply::Done);
+    v.dictate(&exec, &Vec::new, DictateVerb::Toggle);
+    assert_eq!(v.answer(&Request::Read(ReadVerb::Selection)), Reply::Error("dictation is running".into()));
+    drop(v);
+    let _ = std::fs::remove_dir_all(&dir);
+}

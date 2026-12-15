@@ -1,13 +1,20 @@
 //! The voice feature's object on `App`: its configuration and, for now, what it answers to the
 //! verbs (each later task fills one in).
 
+mod dictate;
 mod read;
 
 use super::{Lexicon, Note, State, Verb, VoiceConfig, load_lexicon, prepare, verdict};
 use crate::captures::{Plan, plan_read};
+use crate::deadline::DeadlineTimer;
 use crate::log::write as log;
 use crate::wayland::App;
-use alpheus_common::launcher_ipc::{ReadVerb, Reply, Request, wipe};
+use alpheus_common::exec::Watched;
+use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb, Reply, Request, wipe};
+use dictate::{Cx, Dictator, Out, Ready};
+use smithay_client_toolkit::reexports::calloop::generic::Generic;
+use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction, RegistrationToken};
+use std::path::PathBuf;
 use std::time::Instant;
 
 /// Where a text to read came from, stamped with the key press that asked for it.
@@ -23,12 +30,62 @@ pub(crate) struct VoiceApp {
     config: VoiceConfig,
     /// What the pill says for a moment (the pill reads it).
     note: Option<Note>,
+    /// When the note goes (the one timer below).
+    note_until: Option<Instant>,
     no_protocol_logged: bool,
+    /// `$XDG_RUNTIME_DIR/alpheus`, where the private files are.
+    dir: PathBuf,
+    dictator: Dictator,
+    /// The one deadline: the dictation's cap while it records, a note's end.
+    timer: DeadlineTimer,
+}
+
+/// Which child a pidfd is for; the generation (in the watch) drops a stale end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Who {
+    Recorder,
+    Recogniser,
+    Typer,
+    Copier,
+}
+
+/// A watched child of the feature: the handle (dropped: killed and reaped) and its pidfd's watch.
+pub(super) struct Running {
+    pub child: Box<dyn Watched>,
+    pub who: Who,
+    pub generation: u64,
+    pub token: Option<RegistrationToken>,
 }
 
 impl VoiceApp {
     pub(crate) fn new(config: &VoiceConfig) -> VoiceApp {
-        VoiceApp { config: config.clone(), note: None, no_protocol_logged: false }
+        VoiceApp::in_dir(config, alpheus_common::paths::runtime_dir().join("alpheus"))
+    }
+
+    /// As `new`, with the private folder given (the tests').
+    fn in_dir(config: &VoiceConfig, dir: PathBuf) -> VoiceApp {
+        VoiceApp {
+            config: config.clone(),
+            note: None,
+            note_until: None,
+            no_protocol_logged: false,
+            dir,
+            dictator: Dictator::new(config),
+            timer: DeadlineTimer::new(),
+        }
+    }
+
+    /// The moment the one timer is for: the dictation's cap, or a note's end.
+    fn deadline(&self) -> Option<Instant> {
+        [self.dictator.cap(), self.note_until.filter(|_| self.note.is_some())].into_iter().flatten().min()
+    }
+
+    /// What a step asked, for the state it can reach alone: the note, with its end.
+    fn settle_note(&mut self, out: &Out) {
+        if let Some(note) = out.note {
+            self.note = Some(note);
+            self.note_until = Some(Instant::now() + note.lasts());
+        }
     }
 
     /// The lexicon of `[voice] lexicon`, if set and readable; else the reading goes on without it.
@@ -57,7 +114,7 @@ impl VoiceApp {
             reads: self.config.reads(),
             dictates: self.config.dictates(),
             reading: false,
-            dictating: false,
+            dictating: self.dictator.running(),
             speed_at: self.config.speed_at(),
         }
     }
@@ -84,6 +141,9 @@ pub(crate) fn request(app: &mut App, request: &Request) -> Reply {
     if reply == Reply::Done && matches!(request, Request::Read(ReadVerb::Area)) {
         return read_area(app);
     }
+    if let (Reply::Done, Request::Dictate(verb)) = (&reply, request) {
+        dictate_verb(app, *verb);
+    }
     if reply == Reply::Done && matches!(request, Request::Read(ReadVerb::Selection)) && !crate::clipboard::control::read_for_voice(app) {
         if app.clipboard.is_none() && !std::mem::replace(&mut app.voice.no_protocol_logged, true) {
             log("voice: no data-control protocol; the selection is not read");
@@ -102,6 +162,123 @@ fn read_area(app: &mut App) -> Reply {
         }
         Plan::Refuse(why) => Reply::Error(why.text().into()),
         Plan::Select | Plan::Stop => Reply::Done,
+    }
+}
+
+impl Drop for VoiceApp {
+    /// Every child killed and reaped, every private file removed, every text wiped.
+    fn drop(&mut self) {
+        self.dictator.shutdown(&self.dir);
+    }
+}
+
+/// `--dictate`, on the App: the executor, the copy command of `launcher.toml` (read when a text
+/// needs it), then the glue of the step.
+fn dictate_verb(app: &mut App, verb: DictateVerb) {
+    app.voice.note = None;
+    step(app, |voice, exec, copy| voice.dictate(exec, copy, verb));
+}
+
+/// The cap's deadline or a note's end (the one timer).
+fn due(app: &mut App, now: Instant) {
+    app.voice.timer.fired();
+    if app.voice.note_until.is_some_and(|t| t <= now) {
+        app.voice.note = None;
+        app.voice.note_until = None;
+    }
+    if app.voice.dictator.cap().is_some_and(|t| t <= now) {
+        step(app, |voice, exec, copy| voice.dictate_cap(exec, copy));
+    } else {
+        sync_timer(app);
+    }
+}
+
+/// A watched child's pidfd turned readable.
+fn child_ended(app: &mut App, who: Who, generation: u64) -> PostAction {
+    let mut ready = None;
+    step(app, |voice, exec, copy| match voice.dictate_ready(exec, copy, who, generation) {
+        Ready::Ended(out) => {
+            ready = Some(true);
+            out
+        }
+        Ready::Pending => {
+            ready = Some(false);
+            Out::default()
+        }
+        Ready::Stale => Out::default(),
+    });
+    if ready == Some(false) { PostAction::Continue } else { PostAction::Remove }
+}
+
+/// Runs one step of the dictation, then its glue: a watch removed, the new child's pidfd put on
+/// the loop (one that cannot be watched is given up), the note, the notice, the timer.
+fn step(app: &mut App, run: impl FnOnce(&mut VoiceApp, &dyn alpheus_common::exec::Executor, &dyn Fn() -> Vec<String>) -> Out) {
+    let exec = app.exec.clone();
+    let copy = || crate::launcher::host::read_config(&alpheus_common::paths::config_dir(), &mut |_| {}).copy;
+    let mut out = run(&mut app.voice, exec.as_ref(), &copy);
+    if let (Some(handle), Some(token)) = (app.loop_handle.as_ref(), out.unwatch.take()) {
+        handle.remove(token);
+    }
+    if out.started && !watch(app) {
+        log("voice: child could not be watched");
+        let more = app.voice.dictate_give_up(exec.as_ref(), &copy);
+        out.failed |= more.failed;
+        out.note = more.note.or(out.note);
+    }
+    app.voice.settle_note(&out);
+    if out.failed {
+        dictate::failed(app);
+    }
+    sync_timer(app);
+}
+
+fn sync_timer(app: &mut App) {
+    let deadline = app.voice.deadline();
+    app.voice.timer.sync_opt(app.loop_handle.as_ref(), deadline, due);
+}
+
+/// Puts the running child's pidfd on the loop: readable once it ended, quiet until then.
+fn watch(app: &mut App) -> bool {
+    let (Some(handle), Some(run)) = (app.loop_handle.clone(), app.voice.dictator.running_child()) else { return false };
+    let Some(fd) = run.child.exit_fd() else { return false };
+    let (who, generation) = (run.who, run.generation);
+    let source = Generic::new(fd, Interest::READ, Mode::Level);
+    run.token = handle.insert_source(source, move |_, _, app: &mut App| Ok(child_ended(app, who, generation))).ok();
+    run.token.is_some()
+}
+
+impl VoiceApp {
+    fn with_cx<R>(
+        &mut self,
+        exec: &dyn alpheus_common::exec::Executor,
+        copy_source: &dyn Fn() -> Vec<String>,
+        f: impl FnOnce(&mut Dictator, &Cx) -> R,
+    ) -> R {
+        let cx = Cx { exec, dir: &self.dir, config: &self.config, copy_source, copy: std::cell::OnceCell::new() };
+        f(&mut self.dictator, &cx)
+    }
+
+    /// A dictation verb; the key while idle stops a reading first.
+    fn dictate(&mut self, exec: &dyn alpheus_common::exec::Executor, copy: &dyn Fn() -> Vec<String>, verb: DictateVerb) -> Out {
+        self.with_cx(exec, copy, |d, cx| d.verb(cx, verb, &mut || read::stop()))
+    }
+
+    fn dictate_cap(&mut self, exec: &dyn alpheus_common::exec::Executor, copy: &dyn Fn() -> Vec<String>) -> Out {
+        self.with_cx(exec, copy, |d, cx| d.cap_reached(cx))
+    }
+
+    fn dictate_ready(
+        &mut self,
+        exec: &dyn alpheus_common::exec::Executor,
+        copy: &dyn Fn() -> Vec<String>,
+        who: Who,
+        generation: u64,
+    ) -> Ready {
+        self.with_cx(exec, copy, |d, cx| d.child_ready(cx, who, generation))
+    }
+
+    fn dictate_give_up(&mut self, exec: &dyn alpheus_common::exec::Executor, copy: &dyn Fn() -> Vec<String>) -> Out {
+        self.with_cx(exec, copy, |d, cx| d.give_up(cx))
     }
 }
 

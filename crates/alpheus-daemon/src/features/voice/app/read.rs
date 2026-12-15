@@ -9,3 +9,7 @@ use alpheus_common::launcher_ipc::wipe;
 pub(super) fn begin(_app: &mut App, _source: Source, mut sentences: Vec<String>) {
     sentences.iter_mut().for_each(wipe);
 }
+
+/// Stops a reading, if there is one (the dictation's key does it first: the microphone would
+/// record the voice). Nothing reads yet.
+pub(super) fn stop() {}

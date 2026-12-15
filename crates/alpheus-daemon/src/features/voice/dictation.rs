@@ -8,8 +8,6 @@
 //! - lose a transcript silently: a text that cannot be typed is copied, or the pill says there was
 //!   nothing to copy with;
 //! - leave a private file behind: every end of the run asks `RemoveFiles`.
-//!
-//! See: docs/superpowers/specs/2026-12-15-voice-design.md ("Dictation").
 
 use super::Note;
 use alpheus_common::exec::MAX_INPUT;
