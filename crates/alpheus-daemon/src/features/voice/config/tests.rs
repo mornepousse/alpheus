@@ -73,6 +73,8 @@ fn errors_name_the_key() {
         ("max_seconds = 301", "voice.max_seconds: 5 to 300"),
         ("lexicon = \"rel/path\"", "voice.lexicon: must be an absolute path (\"/…\" or \"~/…\")"),
         ("tts = [\" \", \"{out}\"]", "voice.tts: the program is blank"),
+        ("tts = [\"x\", \"{out}\"]\nplayer = []", "voice.player: must not be empty while read aloud is on"),
+        ("stt = [\"s\", \"{file}\"]\nrecord = []", "voice.record: must not be empty while dictation is on"),
     ];
     for (body, want) in cases {
         assert_eq!(err(&format!("[voice]\n{body}\n")), *want, "{body}");
@@ -86,4 +88,16 @@ fn speed_steps_and_text() {
     assert_eq!(Speed(100).step(true).text(), "1.25");
     assert_eq!(Speed(150).text(), "1.5");
     assert_eq!(Speed(100).text(), "1.0");
+}
+
+#[test]
+fn the_bounds_are_inclusive_and_an_unused_engine_may_be_empty() {
+    for body in ["speed = 0.5", "speed = 3.0", "max_seconds = 5", "max_seconds = 300"] {
+        assert!(crate::config::BarConfig::from_text(&format!("[voice]\n{body}\n")).is_ok(), "{body}");
+    }
+    for body in ["player = []", "record = []", "type = []"] {
+        assert!(crate::config::BarConfig::from_text(&format!("[voice]\n{body}\n")).is_ok(), "{body}: off halves need none");
+    }
+    let on = "tts = [\"x\", \"{out}\"]\nstt = [\"s\", \"{file}\"]\ntype = []\n";
+    assert!(crate::config::BarConfig::from_text(&format!("[voice]\n{on}")).is_ok(), "type = [] always copies");
 }

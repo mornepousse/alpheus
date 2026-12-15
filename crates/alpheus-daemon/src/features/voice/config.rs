@@ -83,6 +83,13 @@ impl VoiceConfig {
                 return Err(format!("{key}: an argument holds a NUL"));
             }
         }
+        for (key, command, on, why) in
+            [("voice.player", &self.player, self.reads(), "read aloud"), ("voice.record", &self.record, self.dictates(), "dictation")]
+        {
+            if on && command.is_empty() {
+                return Err(format!("{key}: must not be empty while {why} is on"));
+            }
+        }
         let rules = [
             ("voice.tts", &self.tts, [("{out}", 1, 1), ("{file}", 0, 0), ("{speed}", 0, 1)]),
             ("voice.player", &self.player, [("{file}", 1, 1), ("{out}", 0, 0), ("{speed}", 0, 1)]),
