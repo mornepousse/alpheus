@@ -37,7 +37,7 @@ fn catalog() -> Catalog {
     ];
     let mut btop = entry("btop.desktop", "btop++", "btop");
     btop.terminal = true;
-    Catalog { apps: vec![firefox, btop], commands: vec!["htop".into(), "nvim".into()] }
+    Catalog { apps: vec![firefox, btop], commands: vec!["htop".into(), "nvim".into()], files: vec![] }
 }
 
 fn launcher() -> Launcher {
@@ -211,7 +211,7 @@ fn a_missing_program_is_reported_before_systemd_run() {
     assert_eq!(perform(&mut l, to_terminal, &c), Err("foot: program not found".to_string()));
     let shell = Activation::Shell { text: "ls".into(), terminal: false };
     assert_eq!(perform(&mut l, shell, &c), Err("sh: program not found".to_string()));
-    l.set_catalog(Catalog { apps: vec![entry("abs.desktop", "Abs", "/opt/none/abs")], commands: vec![] });
+    l.set_catalog(Catalog { apps: vec![entry("abs.desktop", "Abs", "/opt/none/abs")], commands: vec![], files: vec![] });
     assert_eq!(perform(&mut l, app(0, None), &c), Err("/opt/none/abs: program not found".to_string()), "an absolute path");
     assert!(f.calls().is_empty(), "nothing started: {:?}", f.calls());
     assert!(!h.exists() && l.history.entries().is_empty(), "nothing recorded");

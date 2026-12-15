@@ -1,0 +1,93 @@
+use super::*;
+use crate::features::launcher::testing::TempDir;
+use std::cell::RefCell;
+use std::fs;
+
+fn bookmark(path: &str, date: &str) -> String {
+    format!("<bookmark href=\"file://{path}\" modified=\"{date}\" visited=\"{date}\"></bookmark>\n")
+}
+
+fn plan(dir: &Path, xbel: &str, mountinfo: &str) -> RecentPlan {
+    fs::write(dir.join("recently-used.xbel"), xbel).unwrap();
+    fs::write(dir.join("mountinfo"), mountinfo).unwrap();
+    RecentPlan { xbel: dir.join("recently-used.xbel"), mountinfo: dir.join("mountinfo"), limit: 100 }
+}
+
+#[test]
+fn reads_marks_and_stats() {
+    let d = TempDir::new("recent-reads");
+    let xbel = format!(
+        "{}{}{}",
+        bookmark("/home/user/a.txt", "2026-12-14T09:00:00Z"),
+        bookmark("/mnt/nas/b.txt", "2026-12-13T09:00:00Z"),
+        bookmark("/home/user/gone.txt", "2026-12-12T09:00:00Z"),
+    );
+    let p = plan(&d, &xbel, "1 0 0:1 / / rw - ext4 a rw\n2 1 0:2 / /mnt/nas rw - nfs4 b rw\n");
+    let asked = RefCell::new(Vec::new());
+    let stat = |path: &Path| {
+        asked.borrow_mut().push(path.to_string_lossy().into_owned());
+        if path.ends_with("gone.txt") { Stat::Missing } else { Stat::Present(FileFacts { size: 12, mtime: 34 }) }
+    };
+    let files = read(&p, &stat);
+    assert_eq!(files.len(), 3);
+    assert_eq!(*asked.borrow(), ["/home/user/a.txt", "/home/user/gone.txt"], "the remote entry is never stat'ed");
+    let [a, nas, gone] = [&files[0], &files[1], &files[2]];
+    assert_eq!((a.remote, a.missing, a.facts), (false, false, Some(FileFacts { size: 12, mtime: 34 })));
+    assert_eq!((nas.path.as_str(), nas.remote, nas.missing, nas.facts), ("/mnt/nas/b.txt", true, false, None));
+    assert_eq!((gone.remote, gone.missing, gone.facts), (false, true, None));
+}
+
+#[test]
+fn a_file_over_4_mib_is_not_read() {
+    let d = TempDir::new("recent-big");
+    let p = plan(&d, "", "");
+    let f = fs::OpenOptions::new().write(true).open(&p.xbel).unwrap();
+    f.set_len(MAX_XBEL + 1).unwrap();
+    assert!(read(&p, &|_| Stat::Missing).is_empty());
+}
+
+#[test]
+fn absent_is_empty() {
+    let d = TempDir::new("recent-absent");
+    let p = RecentPlan { xbel: d.join("none.xbel"), mountinfo: d.join("none"), limit: 10 };
+    assert!(read(&p, &|_| Stat::Missing).is_empty());
+}
+
+#[test]
+fn an_unreadable_mount_table_marks_nothing_remote() {
+    let d = TempDir::new("recent-nomounts");
+    let mut p = plan(&d, &bookmark("/mnt/nas/b.txt", "2026-12-14T09:00:00Z"), "");
+    p.mountinfo = d.join("missing");
+    let files = read(&p, &|_| Stat::Missing);
+    assert_eq!(files.len(), 1);
+    assert!(!files[0].remote);
+}
+
+#[test]
+fn the_limit_is_kept() {
+    let d = TempDir::new("recent-limit");
+    let xbel = format!("{}{}", bookmark("/a", "2026-12-14T09:00:00Z"), bookmark("/b", "2026-12-15T09:00:00Z"));
+    let mut p = plan(&d, &xbel, "");
+    p.limit = 1;
+    let files = read(&p, &|_| Stat::Missing);
+    assert_eq!(files.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["/b"]);
+}
+
+#[test]
+fn the_plan_follows_the_environment() {
+    let var =
+        |pairs: &'static [(&'static str, &'static str)]| move |k: &str| pairs.iter().find(|(n, _)| *n == k).map(|(_, v)| OsString::from(v));
+    let p = RecentPlan::from_env(var(&[("XDG_DATA_HOME", "/data"), ("HOME", "/home/u")]), 7).unwrap();
+    assert_eq!(p.xbel, PathBuf::from("/data/recently-used.xbel"));
+    assert_eq!((p.mountinfo.as_path(), p.limit), (Path::new("/proc/self/mountinfo"), 7));
+    assert_eq!(
+        RecentPlan::from_env(var(&[("HOME", "/home/u")]), 7).unwrap().xbel,
+        PathBuf::from("/home/u/.local/share/recently-used.xbel")
+    );
+    assert_eq!(
+        RecentPlan::from_env(var(&[("XDG_DATA_HOME", "rel"), ("HOME", "/home/u")]), 7).unwrap().xbel,
+        PathBuf::from("/home/u/.local/share/recently-used.xbel")
+    );
+    assert_eq!(RecentPlan::from_env(var(&[("HOME", "/home/u")]), 0), None, "0 turns the read off");
+    assert_eq!(RecentPlan::from_env(var(&[]), 7), None);
+}

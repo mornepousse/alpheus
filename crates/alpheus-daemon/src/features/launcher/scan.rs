@@ -4,6 +4,8 @@
 
 use super::config::SourceConfig;
 use super::desktop::{DesktopEntry, Locale, ParseEnv, Verdict, desktop_id, parse};
+use super::files::RecentFile;
+use super::files::recent::{self, RecentPlan};
 use super::sources::{self, Entries};
 use crate::log::write as log;
 use alpheus_common::exec::Executor;
@@ -41,6 +43,9 @@ pub struct ScanEnv {
     pub path_dirs: Vec<PathBuf>,
     pub locale: Option<Locale>,
     pub desktops: Vec<String>,
+    /// The recent files' read, only for the app launcher with `recent_files` above 0; never set by
+    /// `from_env`.
+    pub recent: Option<RecentPlan>,
 }
 
 impl ScanEnv {
@@ -67,7 +72,14 @@ impl ScanEnv {
             path_dirs: unique(split("PATH")),
             locale: Locale::from_env(|k| var(k).and_then(|v| v.into_string().ok())),
             desktops,
+            recent: None,
         }
+    }
+
+    /// This environment with the recent files' read set (`RecentPlan::from_env` gives none when off).
+    pub fn with_recent(mut self, plan: Option<RecentPlan>) -> ScanEnv {
+        self.recent = plan;
+        self
     }
 }
 
@@ -87,6 +99,8 @@ pub struct Catalog {
     pub apps: Vec<DesktopEntry>,
     /// Executable file names on $PATH, sorted, unique (first dir wins), at most MAX_COMMANDS.
     pub commands: Vec<String>,
+    /// Recent files and folders, newest first; empty when the read is off.
+    pub files: Vec<RecentFile>,
 }
 
 /// `.desktop` files under `dir`, sorted, and the number of directory entries
@@ -246,7 +260,9 @@ fn read_plan(plan: &SourcePlan) -> Entries {
 }
 
 pub fn scan(env: &ScanEnv) -> Catalog {
-    Catalog { apps: scan_apps(env), commands: scan_commands(&env.path_dirs) }
+    let (apps, commands) = (scan_apps(env), scan_commands(&env.path_dirs));
+    let files = env.recent.as_ref().map(|plan| recent::read(plan, &recent::stat_real)).unwrap_or_default();
+    Catalog { apps, commands, files }
 }
 
 /// Set while a scan thread runs: one scan at a time, so a scan stuck on a

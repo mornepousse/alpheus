@@ -5,6 +5,7 @@
 use crate::compositor::Toplevel;
 use crate::config::FontConfig;
 use crate::features::launcher::config::{LauncherConfig, config_path};
+use crate::features::launcher::files::recent::RecentPlan;
 use crate::features::launcher::history::History;
 use crate::features::launcher::model::{Launcher, Origin, Outcome};
 use crate::features::launcher::scan::{self, Catalog, ScanEnv, SourcePlan};
@@ -559,7 +560,8 @@ impl App {
         let sources = config.sources.clone();
         let now = unix_now();
         let history = load_history(&config, now);
-        let env = ScanEnv::from_env(|k| std::env::var_os(k));
+        let env = ScanEnv::from_env(|k| std::env::var_os(k))
+            .with_recent(RecentPlan::from_env(|k| std::env::var_os(k), config.files.recent_files));
         let (tools, folder) = self.tools_catalog(&config, false);
         let mut model = apps_open_model(config, self.launcher_toplevels(), (history, now), &self.bar.config.font);
         model.path_dirs = env.path_dirs.clone();

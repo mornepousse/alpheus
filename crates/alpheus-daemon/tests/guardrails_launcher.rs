@@ -11,7 +11,7 @@ use std::path::Path;
 
 #[path = "support/code.rs"]
 mod code;
-use code::{function_body, production_code, production_code_without_comments};
+use code::{function_body, panicking_index, production_code, production_code_without_comments};
 #[path = "support/files.rs"]
 mod files;
 use files::{assert_listed, files_under};
@@ -160,4 +160,68 @@ fn the_launcher_socket_is_bound_only_in_socket_rs() {
         assert!(!t.contains("alpheus-launcher.sock"), "socket name spelled out in {name}: use launcher_ipc::socket_path");
     }
     assert_eq!(binds, 1, "the launcher socket is bound once");
+}
+
+/// The recent files' pure parts (the xbel scanner, the mount table) read a file the user does not
+/// control: no panicking path, no range slice, no log. Production code only.
+#[test]
+fn the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing() {
+    let list = ["features/launcher/files/xbel.rs", "features/launcher/files/mounts.rs"];
+    for name in list {
+        let production = production_code(&file(name));
+        for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {
+            assert!(!production.contains(p), "{p} in {name}'s production code");
+        }
+        for p in ["log(", "log::write", "crate::log"] {
+            assert!(!production.contains(p), "{p} in {name}'s production code");
+        }
+        for line in production_code_without_comments(&file(name)).lines() {
+            assert_eq!(panicking_index(line), None, "{name}");
+        }
+    }
+}
+
+/// Every `log(` call of `code`, from `log(` to its closing parenthesis (strings aware).
+fn log_statements(code: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for (at, _) in code.match_indices("log(") {
+        if code.get(..at).and_then(|b| b.chars().next_back()).is_some_and(|c| c.is_alphanumeric() || c == '_') {
+            continue;
+        }
+        let (mut in_str, mut escaped, mut depth, mut end) = (false, false, 0usize, code.len());
+        for (i, c) in code.get(at..).unwrap_or("").char_indices() {
+            match (in_str, escaped, c) {
+                (true, true, _) => escaped = false,
+                (true, false, '\\') => escaped = true,
+                (true, false, '"') => in_str = false,
+                (false, _, '"') => in_str = true,
+                (false, _, '(') => depth += 1,
+                (false, _, ')') => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = at + i + 1;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        out.push(code.get(at..end).unwrap_or("").to_string());
+    }
+    out
+}
+
+/// The files read logs four fixed words and nothing else: never a path, a file name or a query.
+#[test]
+fn the_launcher_files_log_fixed_words() {
+    let fixed = ["launcher files: unreadable", "launcher files: too large"];
+    let production = production_code_without_comments(&file("features/launcher/files/recent.rs"));
+    let logs = log_statements(&production);
+    assert!(!logs.is_empty());
+    for l in &logs {
+        assert!(fixed.iter().any(|w| *l == format!("log(\"{w}\")")), "not a fixed word: {l}");
+    }
+    assert!(!production.contains("format!("), "a formatted string in the files read");
+    let leak = log_statements("log(&format!(\"launcher files: {}\", path))");
+    assert!(!fixed.iter().any(|w| leak[0] == format!("log(\"{w}\")")), "the check bites on a leak");
 }

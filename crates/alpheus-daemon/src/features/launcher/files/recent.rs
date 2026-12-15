@@ -1,0 +1,123 @@
+//! The scan thread's read of the recent files: the xbel (bounded), the mount table, and one `stat` per
+//! local entry. Runs only at an open of the app launcher; nothing is kept between opens.
+//!
+//! Log words are fixed: no path, no file name.
+
+use super::mounts;
+use super::xbel::{self, MAX_XBEL};
+use super::{FileFacts, FileKind, RecentFile};
+use crate::log::write as log;
+use std::ffi::OsString;
+use std::io::Read;
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
+
+/// `/proc/self/mountinfo` is read through this cap.
+const MAX_MOUNTINFO: u64 = 1024 * 1024;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecentPlan {
+    pub xbel: PathBuf,
+    pub mountinfo: PathBuf,
+    pub limit: usize,
+}
+
+impl RecentPlan {
+    /// `$XDG_DATA_HOME` (absolute) or `$HOME/.local/share`, then `recently-used.xbel`. `None` when
+    /// `limit` is 0 or no base directory is known.
+    pub fn from_env(var: impl Fn(&str) -> Option<OsString>, limit: usize) -> Option<RecentPlan> {
+        if limit == 0 {
+            return None;
+        }
+        let absolute = |p: PathBuf| p.is_absolute().then_some(p);
+        let base = var("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .and_then(absolute)
+            .or_else(|| var("HOME").map(|h| PathBuf::from(h).join(".local/share")).and_then(absolute))?;
+        Some(RecentPlan { xbel: base.join("recently-used.xbel"), mountinfo: PathBuf::from("/proc/self/mountinfo"), limit })
+    }
+}
+
+/// What `stat` found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stat {
+    Present(FileFacts),
+    Missing,
+}
+
+/// `std::fs::metadata` (follows links: a link to a folder is a folder); any error counts as missing.
+pub fn stat_real(path: &Path) -> Stat {
+    match std::fs::metadata(path) {
+        Ok(m) => Stat::Present(FileFacts { size: m.len(), mtime: m.mtime() }),
+        Err(_) => Stat::Missing,
+    }
+}
+
+/// The plan's entries, newest first. A remote entry is never passed to `stat`. The xbel's bytes are
+/// dropped before this returns.
+pub fn read(plan: &RecentPlan, stat: &dyn Fn(&Path) -> Stat) -> Vec<RecentFile> {
+    let Some(bytes) = read_xbel(&plan.xbel) else { return Vec::new() };
+    let marks = xbel::parse(&bytes, plan.limit);
+    drop(bytes);
+    let mounts = read_mounts(&plan.mountinfo);
+    marks
+        .into_iter()
+        .map(|b| {
+            let remote = mounts.is_remote(&b.path);
+            let found = if remote { None } else { Some(stat(Path::new(&b.path))) };
+            RecentFile {
+                path: b.path,
+                href: b.href,
+                recency: b.recency,
+                kind: if b.folder { FileKind::Folder } else { FileKind::File },
+                mime: b.mime,
+                remote,
+                missing: found == Some(Stat::Missing),
+                facts: match found {
+                    Some(Stat::Present(f)) => Some(f),
+                    _ => None,
+                },
+            }
+        })
+        .collect()
+}
+
+/// The xbel's bytes: absent gives none with no log, an oversized or unreadable one gives none and a
+/// fixed word.
+fn read_xbel(path: &Path) -> Option<Vec<u8>> {
+    let file = match std::fs::File::open(path) {
+        Ok(f) => f,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(_) => {
+            log("launcher files: unreadable");
+            return None;
+        }
+    };
+    match file.metadata() {
+        Ok(m) if m.len() > MAX_XBEL => {
+            log("launcher files: too large");
+            return None;
+        }
+        Ok(_) => {}
+        Err(_) => {
+            log("launcher files: unreadable");
+            return None;
+        }
+    }
+    let mut bytes = Vec::new();
+    if file.take(MAX_XBEL).read_to_end(&mut bytes).is_err() {
+        log("launcher files: unreadable");
+        return None;
+    }
+    Some(bytes)
+}
+
+/// The mount table; unreadable gives an empty one (every path then counts as local).
+fn read_mounts(path: &Path) -> mounts::Mounts {
+    let mut text = String::new();
+    let read = std::fs::File::open(path).and_then(|f| f.take(MAX_MOUNTINFO).read_to_string(&mut text));
+    if read.is_ok() { mounts::parse(&text) } else { mounts::Mounts::default() }
+}
+
+#[cfg(test)]
+mod tests;

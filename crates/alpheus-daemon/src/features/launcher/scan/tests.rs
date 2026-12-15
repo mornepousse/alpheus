@@ -67,6 +67,7 @@ fn tree(name: &str) -> (TempDir, ScanEnv) {
         path_dirs: vec![programs(&r, &names)],
         locale: None,
         desktops: vec![],
+        recent: None,
     };
     (r, env)
 }
@@ -205,7 +206,8 @@ fn two_aliases_to_the_same_subdirectory_give_a_stable_id() {
     // dependency on readdir order would likely show up as the wrong id picked.
     symlink(&real, apps_dir.join("zzz-alias")).unwrap();
     symlink(&real, apps_dir.join("aaa-alias")).unwrap();
-    let env = ScanEnv { app_dirs: vec![apps_dir], path_dirs: vec![programs(&r, &["aliased-app"])], locale: None, desktops: vec![] };
+    let env =
+        ScanEnv { app_dirs: vec![apps_dir], path_dirs: vec![programs(&r, &["aliased-app"])], locale: None, desktops: vec![], recent: None };
     assert_eq!(ids(&scan_apps(&env)), ["aaa-alias-app.desktop"], "the alphabetically-first alias claims the id");
 }
 
@@ -239,7 +241,13 @@ fn the_catalog_is_capped() {
     }
     let names: Vec<String> = (0..8).map(|i| format!("app-{i}")).collect();
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
-    let env = ScanEnv { app_dirs: vec![apps_dir], path_dirs: vec![programs(&r.join("progs"), &names)], locale: None, desktops: vec![] };
+    let env = ScanEnv {
+        app_dirs: vec![apps_dir],
+        path_dirs: vec![programs(&r.join("progs"), &names)],
+        locale: None,
+        desktops: vec![],
+        recent: None,
+    };
     assert_eq!(scan_apps_capped(&env, 5, MAX_FILES_PER_DIR).len(), 5);
     assert_eq!(scan_apps(&env).len(), 8);
     let bin = r.join("bin");
@@ -349,7 +357,7 @@ fn apps_only(env: ScanEnv, run_scan: fn(&ScanEnv) -> Catalog, deliver: impl FnOn
 }
 
 fn empty() -> ScanEnv {
-    ScanEnv { app_dirs: vec![], path_dirs: vec![], locale: None, desktops: vec![] }
+    ScanEnv { app_dirs: vec![], path_dirs: vec![], locale: None, desktops: vec![], recent: None }
 }
 
 fn outils() -> SourceConfig {
@@ -557,4 +565,19 @@ fn one_source_run_at_a_time_and_a_reopen_still_gets_its_apps() {
     drop(tx);
     assert!(rx.recv_timeout(Duration::from_secs(1)).is_err(), "no second source run was started");
     assert!(no_scan_thread_within(Duration::from_secs(1)));
+}
+
+#[test]
+fn the_catalog_carries_the_files_only_with_a_plan() {
+    use crate::features::launcher::files::recent::RecentPlan;
+    let d = temp("recent-files");
+    fs::write(d.join("recently-used.xbel"), "<bookmark href=\"file:///home/user/a.txt\" modified=\"2026-12-14T09:00:00Z\"></bookmark>")
+        .unwrap();
+    fs::write(d.join("mountinfo"), "").unwrap();
+    let mut env = empty();
+    assert!(scan(&env).files.is_empty(), "no plan, no read");
+    env.recent = Some(RecentPlan { xbel: d.join("recently-used.xbel"), mountinfo: d.join("mountinfo"), limit: 10 });
+    let files = scan(&env).files;
+    assert_eq!(files.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["/home/user/a.txt"]);
+    assert!(scan(&empty()).files.is_empty());
 }

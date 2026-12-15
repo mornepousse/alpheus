@@ -2,6 +2,7 @@
 //! scan thread, and what is known of each entry. Nothing here is resident while the box is closed.
 
 pub mod mounts;
+pub mod recent;
 pub mod xbel;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

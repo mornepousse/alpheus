@@ -130,10 +130,10 @@ pub fn iso8601(s: &str) -> Option<i64> {
     for (at, c) in [(4, b'-'), (7, b'-'), (10, b'T'), (13, b':'), (16, b':')] {
         sep(at, c)?;
     }
-    match b.get(19..)? {
-        [b'Z'] => {}
-        [b'.', frac @ .., b'Z'] if !frac.is_empty() && frac.iter().all(u8::is_ascii_digit) => {}
-        _ => return None,
+    let tail = b.get(19..)?;
+    let fraction = tail.strip_prefix(b".").and_then(|t| t.strip_suffix(b"Z"));
+    if tail != b"Z" && !fraction.is_some_and(|f| !f.is_empty() && f.iter().all(u8::is_ascii_digit)) {
+        return None;
     }
     let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
     let month_days = match m {

@@ -29,6 +29,7 @@ fn catalog() -> Catalog {
             app("editor.desktop", "Editor", Some("Text Editor"), "editor"),
         ],
         commands: vec!["btop".into()],
+        files: vec![],
     }
 }
 
@@ -310,7 +311,7 @@ fn a_one_mode_box_loses_the_tab_row() {
 fn rows_caps_the_results_listed() {
     let apps: Vec<_> = (0..10).map(|i| app(&format!("a{i}.desktop"), &format!("Item {i}"), None, "x")).collect();
     let mut l = Launcher::for_apps(LauncherConfig { rows: 3, ..LauncherConfig::default() }, Vec::new(), History::empty(200), NOW);
-    l.set_catalog(Catalog { apps, commands: vec![] });
+    l.set_catalog(Catalog { apps, commands: vec![], files: vec![] });
     let b = launcher_layout(232, 49, true);
     fit(&mut l, &b);
     let text = tool_text(&draw_in(&l, &b));
@@ -336,7 +337,7 @@ fn launcher_rows_mark_the_match() {
 fn marks_follow_the_visible_page_only() {
     let apps: Vec<_> = (0..40).map(|i| app(&format!("a{i}.desktop"), &format!("Item {i}"), None, "x")).collect();
     let mut l = Launcher::for_apps(LauncherConfig { rows: 5, ..LauncherConfig::default() }, Vec::new(), History::empty(200), NOW);
-    l.set_catalog(Catalog { apps, commands: vec![] });
+    l.set_catalog(Catalog { apps, commands: vec![], files: vec![] });
     fit(&mut l, &launcher_layout(232, 49, true));
     type_text(&mut l, "item");
     assert!(!l.row_marks(0).is_empty(), "the first page is marked");
