@@ -11,7 +11,7 @@ use std::path::Path;
 
 #[path = "support/code.rs"]
 mod code;
-use code::{function_body, panicking_index, production_code, production_code_without_comments};
+use code::{both_bodies, function_body, panicking_index, production_code, production_code_without_comments};
 #[path = "support/files.rs"]
 mod files;
 use files::{assert_listed, files_under};
@@ -291,5 +291,29 @@ fn a_file_row_stays_on_its_allowlist() {
     let _ = std::fs::remove_dir_all(&bin);
     for expected in [("open", true), ("open", false), ("user action", true), ("user action", false), ("copy", false)] {
         assert!(shapes.contains(&expected), "{expected:?} never reached: {shapes:?}");
+    }
+}
+
+/// The launcher's guard logs the place only (as the pad's): a panic message can quote the query, a
+/// menu line or a password, which are never logged. The guard's body is read in both views, and the
+/// whole-file lists keep their comments, so a leak form appears in neither.
+#[test]
+fn the_launcher_guard_never_logs_a_panic_payload() {
+    const LEAKS: [&str; 4] = ["panic_text", "downcast", "Err(p)", "Err(payload)"];
+    let host = &file("features/launcher/host.rs");
+    assert!(
+        function_body(&production_code_without_comments(host), "fn guarded_with<R>(").contains("Err(_) =>"),
+        "the payload is not even bound"
+    );
+    for guard in both_bodies(host, "fn guarded_with<R>(") {
+        for leak in LEAKS {
+            assert!(!guard.contains(leak), "the launcher's guard must never read the panic's message ({leak}): {guard}");
+        }
+    }
+    assert!(!production_code(host).contains("panic_text"), "features/launcher/host.rs formats no panic payload");
+    // The scan threads read .desktop files and source lines: a payload there can quote them.
+    let scan = production_code(&file("features/launcher/scan.rs"));
+    for leak in LEAKS.iter().chain(["|p|"].iter()) {
+        assert!(!scan.contains(leak), "features/launcher/scan.rs must never read a panic's message ({leak})");
     }
 }

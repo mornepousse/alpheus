@@ -5067,32 +5067,6 @@ fn the_log_word_guardrail_helper_bites() {
     }
 }
 
-/// The launcher's guard logs the place only (as the pad's): a panic message can quote the query, a
-/// menu line or a password, which are never logged. The guard's body is read in both views, and the
-/// whole-file lists keep their comments, so a leak form appears in neither.
-#[test]
-fn the_launcher_guard_never_logs_a_panic_payload() {
-    const LEAKS: [&str; 4] = ["panic_text", "downcast", "Err(p)", "Err(payload)"];
-    let files = source_files();
-    let host = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/host.rs").expect("features/launcher/host.rs").1;
-    assert!(
-        function_body(&production_code_without_comments(host), "fn guarded_with<R>(").contains("Err(_) =>"),
-        "the payload is not even bound"
-    );
-    for guard in both_bodies(host, "fn guarded_with<R>(") {
-        for leak in LEAKS {
-            assert!(!guard.contains(leak), "the launcher's guard must never read the panic's message ({leak}): {guard}");
-        }
-    }
-    assert!(!production_code(host).contains("panic_text"), "features/launcher/host.rs formats no panic payload");
-    // The scan threads read .desktop files and source lines: a payload there can quote them.
-    let scan =
-        production_code(&files.iter().find(|(p, _)| relative_path(p) == "features/launcher/scan.rs").expect("features/launcher/scan.rs").1);
-    for leak in LEAKS.iter().chain(["|p|"].iter()) {
-        assert!(!scan.contains(leak), "features/launcher/scan.rs must never read a panic's message ({leak})");
-    }
-}
-
 /// A log line never names a profile (its name, label, uuid or object path): the
 /// VPN's own files, and the VPN lines of the glue. The code alone, so a commented example of a line
 /// that would leak is not read as one.
