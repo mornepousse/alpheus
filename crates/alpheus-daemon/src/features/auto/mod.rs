@@ -16,6 +16,7 @@ pub(crate) use app::AutoApp;
 pub use config::{AutoConfig, NightLightConfig, Place, ShieldAuto};
 pub use headset::{HeadsetPause, bt_address};
 pub use night::{Window, fill_ramp, kelvin_at, next_change, window};
+pub use night::{LocalMinute, NightLight, NightRow, Window, fill_ramp, kelvin_at, next_change, window};
 pub use power::{PowerActs, PowerSaver};
 pub use shield::AutoShield;
 

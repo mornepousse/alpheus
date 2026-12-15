@@ -116,3 +116,97 @@ fn a_polar_place_is_a_constant_window() {
     assert_eq!(window(&place, (2026, 6, 21), 120), Window::day());
     assert_eq!(window(&place, (2026, 12, 21), 60), Window::night());
 }
+
+fn light() -> NightLight {
+    NightLight::new(NightLightConfig { place: Place::Hours { from: 1260, to: 420 }, temperature: 4000 })
+}
+
+fn lm(day: u8, minute: u16) -> LocalMinute {
+    LocalMinute { date: (2026, 10, day), minute, offset: 120 }
+}
+
+#[test]
+fn toggle_at_night_holds_off_until_dawn() {
+    let mut n = light();
+    assert_eq!(n.at(lm(4, 1380)), 4000);
+    n.toggle(lm(4, 1380));
+    assert_eq!(n.at(lm(4, 1381)), 6500);
+    assert_eq!(n.row(lm(4, 1381), false), NightRow::OffUntil(450));
+    assert_eq!(n.at(lm(5, 100)), 6500, "held through the night");
+    assert_eq!(n.at(lm(5, 449)), 6500);
+    assert_eq!(n.at(lm(5, 450)), 6500);
+    assert_eq!(n.row(lm(5, 450), false), NightRow::Auto, "back to the schedule at the end of the dawn");
+    assert_eq!(n.at(lm(5, 1245)), 5250, "the evening ramp is the schedule's again");
+}
+
+#[test]
+fn toggle_by_day_holds_on_until_dusk() {
+    let mut n = light();
+    assert_eq!(n.at(lm(4, 720)), 6500);
+    n.toggle(lm(4, 720));
+    assert_eq!(n.at(lm(4, 721)), 4000);
+    assert_eq!(n.row(lm(4, 721), false), NightRow::OnUntil(1260));
+    assert_eq!(n.at(lm(4, 1259)), 4000, "not the ramp the schedule would give");
+    assert_eq!(n.at(lm(4, 1260)), 4000);
+    assert_eq!(n.row(lm(4, 1260), false), NightRow::Auto);
+    assert_eq!(n.at(lm(5, 430)), 4833, "the morning ramp runs: the override is gone");
+}
+
+#[test]
+fn toggle_during_a_ramp_stops_it_at_the_chosen_end() {
+    let mut n = light();
+    assert!(n.at(lm(4, 1245)) < 6500);
+    n.toggle(lm(4, 1245));
+    assert_eq!(n.at(lm(4, 1246)), 6500);
+    assert_eq!(n.at(lm(4, 1300)), 6500, "the night stays off");
+    assert_eq!(n.row(lm(4, 1300), false), NightRow::OffUntil(450));
+    // The morning ramp, on the other side: a toggle holds the day at once.
+    let mut m = light();
+    assert!(m.at(lm(5, 435)) < 6500);
+    m.toggle(lm(5, 435));
+    assert_eq!(m.at(lm(5, 436)), 6500);
+    assert_eq!(m.row(lm(5, 436), false), NightRow::OffUntil(450));
+    assert_eq!(m.at(lm(5, 450)), 6500);
+}
+
+#[test]
+fn toggle_twice_is_auto() {
+    for (day, minute) in [(4, 720), (4, 1380), (4, 1245)] {
+        let mut n = light();
+        let before = n.at(lm(day, minute));
+        n.toggle(lm(day, minute));
+        n.toggle(lm(day, minute));
+        assert_eq!(n.row(lm(day, minute), false), NightRow::Auto, "{minute}");
+        assert_eq!(n.at(lm(day, minute)), before, "{minute}");
+    }
+}
+
+#[test]
+fn row_text() {
+    assert_eq!(NightRow::Auto.to_string(), "auto");
+    assert_eq!(NightRow::OnUntil(7 * 60 + 12).to_string(), "on until 07:12");
+    assert_eq!(NightRow::OffUntil(21 * 60 + 4).to_string(), "off until 21:04");
+    assert_eq!(NightRow::InUse.to_string(), "in use");
+    assert_eq!(light().row(lm(4, 720), true), NightRow::InUse, "another gamma client wins the row");
+}
+
+#[test]
+fn the_next_change_is_the_override_s_end_while_one_holds() {
+    let mut n = light();
+    assert_eq!(n.next_change(lm(4, 720)), Some(lm(4, 1231)));
+    n.toggle(lm(4, 720));
+    assert_eq!(n.next_change(lm(4, 721)), Some(lm(4, 1260)));
+    // From the end of the night's last step, tomorrow's first one.
+    assert_eq!(light().next_change(lm(4, 1261)), Some(lm(5, 421)));
+}
+
+#[test]
+fn a_constant_window_changes_at_the_next_midnight_at_most() {
+    let dec = |day: u8, minute: u16| LocalMinute { date: (2026, 12, day), minute, offset: 60 };
+    let mut n = NightLight::new(NightLightConfig { place: Place::Sun { latitude: 69.65, longitude: 18.96 }, temperature: 4000 });
+    assert_eq!(n.at(dec(21, 600)), 4000, "the polar night");
+    assert_eq!(n.next_change(dec(21, 600)), None);
+    n.toggle(dec(21, 600));
+    assert_eq!(n.at(dec(21, 601)), 6500);
+    assert_eq!(n.next_change(dec(21, 601)), Some(dec(22, 0)), "no dawn to wait for: held to the midnight");
+}
