@@ -148,6 +148,10 @@ fn mutations_never_panic() {
 fn hostile_input_is_parsed_in_linear_time() {
     for unit in [
         "<bookmark>",
+        "<bookmark x>",
+        "<bookmark a=\">",
+        "<bookmark/>",
+        "<bookmark x=\"1\" y='2' z=",
         "<bookmark ",
         "<bookmark a=\"",
         "<bookmark href=\"file:///a\"",
