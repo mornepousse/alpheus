@@ -49,7 +49,6 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/features/launcher/matching/ranker.rs", "matching", 73),
     ("crates/alpheus-daemon/src/features/launcher/model/rank.rs", "rank_results", 84),
     ("crates/alpheus-daemon/src/features/launcher/model/tools.rs", "apply_tools", 71),
-    ("crates/alpheus-daemon/src/features/launcher/run.rs", "perform", 62),
     ("crates/alpheus-daemon/src/features/launcher/socket_glue.rs", "watch_connection", 111),
     ("crates/alpheus-daemon/src/features/launcher/surface.rs", "launcher_open", 122),
     ("crates/alpheus-daemon/src/features/launcher/surface.rs", "launcher_outcome_inner", 123),

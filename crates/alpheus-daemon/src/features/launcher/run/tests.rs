@@ -392,7 +392,10 @@ fn copy_hands_the_text_on_stdin_never_on_argv() {
     let fake = FakeExecutor::new();
     fake.ok("wl-copy", "");
     let mut l = launcher();
-    assert_eq!(perform(&mut l, Activation::Copy { text: "4".into() }, &ctx(&fake, Spawner::SystemdScope, None, &dirs)), Ok(Done::Close));
+    assert_eq!(
+        perform(&mut l, Activation::Copy { text: "4".into(), record: None }, &ctx(&fake, Spawner::SystemdScope, None, &dirs)),
+        Ok(Done::Close)
+    );
     assert_eq!(fake.calls(), ["wl-copy"], "no scope, no argument");
     assert_eq!(fake.inputs(), [("wl-copy".to_string(), b"4".to_vec())]);
 }
@@ -405,7 +408,10 @@ fn copy_runs_the_configured_command_with_its_arguments() {
     fake.ok("xclip -sel c", "");
     let config = LauncherConfig { copy: v(&["xclip", "-sel", "c"]), ..LauncherConfig::default() };
     let mut l = Launcher::for_calc(config);
-    assert_eq!(perform(&mut l, Activation::Copy { text: "2+2 = 4".into() }, &ctx(&fake, Spawner::Detached, None, &dirs)), Ok(Done::Close));
+    assert_eq!(
+        perform(&mut l, Activation::Copy { text: "2+2 = 4".into(), record: None }, &ctx(&fake, Spawner::Detached, None, &dirs)),
+        Ok(Done::Close)
+    );
     assert_eq!(fake.calls(), ["xclip -sel c"]);
     assert_eq!(fake.inputs(), [("xclip -sel c".to_string(), b"2+2 = 4".to_vec())]);
 }
@@ -417,7 +423,7 @@ fn copy_with_a_missing_program_stays_open() {
     let fake = FakeExecutor::new();
     let mut l = launcher();
     assert_eq!(
-        perform(&mut l, Activation::Copy { text: "4".into() }, &ctx(&fake, Spawner::Detached, None, &dirs)),
+        perform(&mut l, Activation::Copy { text: "4".into(), record: None }, &ctx(&fake, Spawner::Detached, None, &dirs)),
         Err("wl-copy: program not found".to_string())
     );
     assert!(fake.calls().is_empty());
@@ -430,7 +436,7 @@ fn copy_with_a_failing_program_says_so() {
     let fake = FakeExecutor::new(); // no response: the fake answers NotFound
     let mut l = launcher();
     assert_eq!(
-        perform(&mut l, Activation::Copy { text: "4".into() }, &ctx(&fake, Spawner::Detached, None, &dirs)),
+        perform(&mut l, Activation::Copy { text: "4".into(), record: None }, &ctx(&fake, Spawner::Detached, None, &dirs)),
         Err("wl-copy: program not found".to_string())
     );
 }
@@ -463,21 +469,42 @@ fn open_missing_says_the_program_only() {
 }
 
 #[test]
-fn emoji_are_never_recorded() {
-    let bin = stubs("copy-emoji", &["wl-copy"]);
+fn a_picked_symbol_is_recorded_by_its_symbol_only() {
+    let bin = stubs("copy-symbol", &["wl-copy"]);
     let dirs = [bin.to_path_buf()];
     let fake = FakeExecutor::new();
     fake.ok("wl-copy", "");
-    let h = TempDir::new("run-emoji-history").join("history");
+    let h = TempDir::new("run-symbol-history").join("history");
     let mut l = launcher();
     typed_emoji(&mut l);
-    let activation = match l.key(crate::keys::Key::Enter) {
+    let pick = |l: &mut Launcher, key| match l.key(key) {
         crate::features::launcher::model::Outcome::Activate(a) => a,
         other => panic!("{other:?}"),
     };
-    assert!(matches!(activation, Activation::Copy { .. }), "{activation:?}");
-    assert_eq!(perform(&mut l, activation, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
+    let enter = pick(&mut l, crate::keys::Key::Enter);
+    assert_eq!(enter, Activation::Copy { text: "\u{1f600}".into(), record: Some("sym:\u{1f600}".into()) });
+    assert_eq!(perform(&mut l, enter, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
     assert_eq!(fake.inputs(), [("wl-copy".to_string(), "\u{1f600}".as_bytes().to_vec())]);
+    let text = std::fs::read_to_string(&h).unwrap();
+    assert_eq!(text, format!("{NOW}\t1\tsym:\u{1f600}\n"), "the symbol alone");
+    assert!(!text.contains("grinning") && !text.contains("face"), "never the query or the name");
+    // Ctrl+Enter copies the name and records the same id.
+    let name = pick(&mut l, crate::keys::Key::CtrlEnter);
+    assert_eq!(perform(&mut l, name, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
+    assert_eq!(fake.inputs()[1].1, b"grinning face");
+    assert_eq!(std::fs::read_to_string(&h).unwrap(), format!("{NOW}\t2\tsym:\u{1f600}\n"));
+}
+
+#[test]
+fn the_calculator_answer_is_never_recorded() {
+    let bin = stubs("copy-calc-history", &["wl-copy"]);
+    let dirs = [bin.to_path_buf()];
+    let fake = FakeExecutor::new();
+    fake.ok("wl-copy", "");
+    let h = TempDir::new("run-calc-history").join("history");
+    let mut l = launcher();
+    let copy = Activation::Copy { text: "4".into(), record: None };
+    assert_eq!(perform(&mut l, copy, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
     assert!(!h.exists(), "no history file written");
 }
 

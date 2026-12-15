@@ -157,6 +157,22 @@ fn remember(l: &mut Launcher, ctx: &RunContext, key: &str) {
     }
 }
 
+/// The calculator's answer or a picked symbol on the copy program's stdin (never its argv, never
+/// a scope): a missing program is said, and the box stays open. A symbol is recorded by its id
+/// alone once copied; the answer never is.
+fn copy(l: &mut Launcher, ctx: &RunContext, text: &str, record: Option<String>) -> Result<(), String> {
+    let (prog, args) = l.config.copy.split_first().ok_or_else(|| "copy: no program configured".to_string())?;
+    if !has_program(ctx.path_dirs, prog) {
+        return Err(failure(prog, ExecError::NotFound));
+    }
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    ctx.exec.spawn_with_input(prog, &args, &[text.as_bytes()]).map_err(|e| failure(prog, e))?;
+    if let Some(key) = record {
+        remember(l, ctx, &key);
+    }
+    Ok(())
+}
+
 /// A Tools menu row. A built-in is recorded under `tool:builtin:<id>` and handed
 /// back for the glue to replay; a user entry is launched through the scope, recorded under its
 /// key (a fixed choice under its own; a `choices_cmd` line never), and logged by position only.
@@ -254,16 +270,7 @@ pub fn perform(l: &mut Launcher, a: Activation, ctx: &RunContext) -> Result<Done
             let terminal = terminal.then_some(&l.config.terminal_hold[..]);
             launch(ctx, shell_argv(&text, terminal))?;
         }
-        // The calculator's text on the copy program's stdin (never its argv, never a scope, never
-        // recorded): a missing program is said, and the box stays open.
-        Activation::Copy { text } => {
-            let (prog, args) = l.config.copy.split_first().ok_or_else(|| "copy: no program configured".to_string())?;
-            if !has_program(ctx.path_dirs, prog) {
-                return Err(failure(prog, ExecError::NotFound));
-            }
-            let args: Vec<&str> = args.iter().map(String::as_str).collect();
-            ctx.exec.spawn_with_input(prog, &args, &[text.as_bytes()]).map_err(|e| failure(prog, e))?;
-        }
+        Activation::Copy { text, record } => copy(l, ctx, &text, record)?,
         // The `?` row: `open` with the URL as its last argument, in a scope like an app; never
         // recorded, and a failure names the program only (the URL holds what the user typed).
         Activation::Open { url } => {

@@ -6,7 +6,7 @@ use crate::clipboard::history::{ClipRow, MAX_PINS};
 use crate::compositor::Toplevel;
 use crate::features::launcher::calc::{Calc, evaluate, looks_like_math};
 use crate::features::launcher::config::LauncherConfig;
-use crate::features::launcher::history::{History, source_key};
+use crate::features::launcher::history::{History, source_key, symbol_key};
 use crate::features::launcher::matching::{
     Hit, Mode, Query, Ranker, Source, ToolHitRow, group_by_category, group_choices, holds_every_word,
 };
@@ -63,10 +63,11 @@ pub enum Activation {
     },
     /// A command-source entry: its source's `run` with the whole line.
     Entry(usize),
-    /// The calculator's text for the clipboard: handed to `Config::copy` on its
-    /// stdin, never on an argv.
+    /// The text for the clipboard: handed to `Config::copy` on its stdin, never on an argv. A
+    /// picked symbol also carries its history id (`symbol_key`); the calculator's answer none.
     Copy {
         text: String,
+        record: Option<String>,
     },
     /// The `?` row: `Config::open` with this URL appended, in a scope like an app; never recorded.
     Open {

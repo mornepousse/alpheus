@@ -69,9 +69,10 @@ impl Launcher {
     /// A symbol row's copy: the symbol, or with `name` its name. No `copy` command copies nothing.
     fn symbol(&self, row: Row, name: bool) -> Outcome {
         match symbols::line(row) {
-            Some(l) if !self.config.copy.is_empty() => {
-                Outcome::Activate(Activation::Copy { text: (if name { l.name } else { l.symbol }).to_string() })
-            }
+            Some(l) if !self.config.copy.is_empty() => Outcome::Activate(Activation::Copy {
+                text: (if name { l.name } else { l.symbol }).to_string(),
+                record: Some(symbol_key(l.symbol)),
+            }),
             _ => Outcome::Nothing,
         }
     }
@@ -82,7 +83,7 @@ impl Launcher {
         match &self.calc {
             Some(Ok(answer)) if !self.config.copy.is_empty() => {
                 let text = if expression { format!("{} = {}", self.query.trim(), answer.text) } else { answer.text.clone() };
-                Outcome::Activate(Activation::Copy { text })
+                Outcome::Activate(Activation::Copy { text, record: None })
             }
             _ => Outcome::Nothing,
         }

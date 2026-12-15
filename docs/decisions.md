@@ -2708,3 +2708,11 @@ The battery was the first feature moved, and it corrected the rules written befo
 Why write it down: the next feature to move follows the battery, and a rule that the pilot bent without a word would be bent again, or checked against the wrong thing.
 
 Date: 2026-12-14 · Source: `a_feature_s_object_is_not_counted`, `app_gets_no_new_field` (`crates/alpheus-daemon/tests/ratchets.rs`), `the_charge_limit_logs_fixed_words` (`crates/alpheus-daemon/tests/guardrails_charge.rs`)
+
+### A picked symbol is recorded in the history
+
+Enter, Ctrl+Enter and Shift+Enter on a symbol row of the `:` prefix (and Ctrl+C) record the pick in `launcher-history` as `sym:<symbol>`, through the same `remember` as an app, with the same bound and eviction. The bare `:` lists the recorded symbols, most used first, and a tie between two matching rows goes to the one used more. Nothing else is stored: never the query that found the symbol, never its name, and a calculator answer or any other copied text is still never recorded.
+
+Why: a symbol is looked up again and again (the same arrow, the same heart), and a short list of the last ones saves the typing; the file already holds ids and numbers only, and a symbol is an id. It replaces the earlier rule that an emoji is never recorded, which the owner chose to drop: what the user picks is not what they typed.
+
+Date: 2026-12-15 · Source: `a_picked_symbol_is_recorded_by_its_symbol_only`, `the_calculator_answer_is_never_recorded` (`crates/alpheus-daemon/src/features/launcher/run/tests.rs`)

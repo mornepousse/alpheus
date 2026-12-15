@@ -309,3 +309,29 @@ fn keys_and_path() {
     assert_eq!(command_key("htop"), "cmd:htop");
     assert_eq!(history_path(Path::new("/s/alpheus")), Path::new("/s/alpheus/launcher-history"));
 }
+
+#[test]
+fn symbol_frecency_reads_only_sym_entries() {
+    let text = format!(
+        "{now}\t3\tsym:\u{20ac}\n{now}\t1\tapp:org.example.Mail.desktop\n{now}\t2\tcmd:htop\n{now}\t4\tsource:Outils:x\n{now}\t5\ttool:builtin:y\n",
+        now = NOW - 60
+    );
+    let h = History::parse(&text, 10, NOW);
+    let symbols = h.symbol_frecency(NOW);
+    assert_eq!(symbols.get("\u{20ac}"), Some(&300), "keyed by the symbol, without the prefix");
+    assert_eq!(symbols.len(), 1, "{symbols:?}");
+    let (apps, commands) = h.frecency_maps(NOW);
+    assert_eq!((apps.len(), commands.len()), (1, 1), "a symbol is neither an app nor a command");
+    assert_eq!((h.source_frecency(NOW).len(), h.tool_frecency(NOW).len()), (1, 1));
+    assert_eq!(symbol_key("\u{20ac}"), "sym:\u{20ac}");
+}
+
+#[test]
+fn a_symbol_id_fits_under_id_max() {
+    use crate::features::launcher::symbols::{Set, rows};
+    let longest = rows(Set::Emoji).map(|(_, e, _)| e.symbol).max_by_key(|s| s.len()).unwrap_or_default();
+    assert!(symbol_key(longest).len() <= ID_MAX, "{}", symbol_key(longest).len());
+    let mut h = History::empty(10);
+    h.record(&symbol_key(longest), NOW);
+    assert_eq!(h.entries().len(), 1, "the longest emoji is recorded");
+}
