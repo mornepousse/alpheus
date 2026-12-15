@@ -53,7 +53,7 @@
 - [x] Lot 1 : the move: the notes guardrails leave `guardrails.rs` (Task 1)
 - [x] Lot 2 : the disk: `state_file` renames, `tabs.rs`, `store.rs` per tab (Tasks 2-4)
 - [x] Lot 3 : keys, model and the tab row (Tasks 5-7)
-- [ ] Lot 4 : the glue: open, switch, close, click, headless (Tasks 8-11)
+- [x] Lot 4 : the glue: open, switch, close, click, headless (Tasks 8-11)
 - [ ] Lot 5 : measurements (own agent) and docs (Tasks 12-13)
 
 Lot 1 is one task; its implementer may run Lot 2 in the same session, Lot 1 committed and reviewed first.
