@@ -22,9 +22,9 @@
 use super::select::{SelInput, SelKey, SelState, Selection, label_origin};
 use super::{Rect, SelectorAnswer};
 use crate::actions::{self, Button};
+use crate::features::launcher::surface::{CloseReason, FALLBACK_OUTPUT_SIZE, pool_size};
 use crate::grid::{Grid, Style, text_width};
 use crate::keys::Mods;
-use crate::launcher::surface::{CloseReason, FALLBACK_OUTPUT_SIZE, pool_size};
 use crate::list;
 use crate::log::write as log;
 use crate::painter::{FrameInk, GridPaint};

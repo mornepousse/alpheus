@@ -2,6 +2,7 @@
 use super::*;
 use crate::features::notes::keys::{Motion, NoteKey};
 use crate::features::notes::lines::{lines, locate};
+use crate::features::notes::tabs::{CONFIRM_CLOSE, READ_ONLY_CLOSE};
 
 fn mv(to: Motion) -> NoteKey {
     NoteKey::Move { to, extend: false }
@@ -412,4 +413,90 @@ fn a_full_pad_refuses_a_box_made_at_the_cap_whole() {
     n.key(NoteKey::Char(' '));
     assert!(n.pad.text().ends_with("\n[]"));
     assert_eq!(n.message(), Some("the pad is full (64 KiB)"));
+}
+
+/// A refused tab names its own file, not `notes.txt`.
+#[test]
+fn a_refused_tab_names_its_file() {
+    let n = Notes::new_for(String::new(), Some(Refusal::NotOurs), "notes-3.txt");
+    assert_eq!(n.message(), Some("read only: notes-3.txt is not ours"));
+    let mut n = Notes::new_for("x".into(), Some(Refusal::NotOurs), "notes-3.txt");
+    n.key(mv(Motion::Left));
+    assert_eq!(n.key(NoteKey::Char('y')), NotesOutcome::Redraw);
+    assert_eq!(n.message(), Some("read only: notes-3.txt is not ours"), "a refused edit says it again");
+}
+
+fn closable(text: &str) -> Notes {
+    Notes::new(text.to_string(), None)
+}
+
+#[test]
+fn ctrl_w_asks_then_closes() {
+    let mut n = closable("lait");
+    assert_eq!(n.key(NoteKey::CloseTab), NotesOutcome::Redraw);
+    assert_eq!(n.message(), Some(CONFIRM_CLOSE));
+    assert_eq!(n.key(NoteKey::CloseTab), NotesOutcome::Tabs(TabMove::Close));
+}
+
+#[test]
+fn an_empty_tab_closes_without_asking() {
+    let mut n = closable("");
+    assert_eq!(n.key(NoteKey::CloseTab), NotesOutcome::Tabs(TabMove::Close));
+}
+
+#[test]
+fn esc_cancels_the_question_and_keeps_the_pad() {
+    let mut n = closable("lait");
+    n.key(NoteKey::CloseTab);
+    assert_eq!(n.key(NoteKey::Escape), NotesOutcome::Redraw);
+    assert_eq!(n.message(), None);
+    assert_eq!(n.key(NoteKey::Escape), NotesOutcome::Close);
+}
+
+#[test]
+fn another_key_cancels_and_acts() {
+    let mut n = closable("lait");
+    n.key(NoteKey::CloseTab);
+    n.key(NoteKey::Char('x'));
+    assert_eq!(n.pad.text(), "laitx");
+    assert_eq!(n.key(NoteKey::CloseTab), NotesOutcome::Redraw, "asks again");
+    assert_eq!(n.message(), Some(CONFIRM_CLOSE));
+}
+
+#[test]
+fn a_click_cancels_the_question() {
+    let mut n = closable("lait");
+    n.key(NoteKey::CloseTab);
+    n.click(0, 0);
+    assert_eq!(n.key(NoteKey::CloseTab), NotesOutcome::Redraw);
+    assert_eq!(n.message(), Some(CONFIRM_CLOSE));
+}
+
+#[test]
+fn a_read_only_tab_cannot_be_closed() {
+    let mut n = Notes::new_for("lait".to_string(), Some(Refusal::NotOurs), "notes.txt");
+    for _ in 0..2 {
+        assert_eq!(n.key(NoteKey::CloseTab), NotesOutcome::Redraw);
+        assert_eq!(n.message(), Some(READ_ONLY_CLOSE));
+    }
+}
+
+#[test]
+fn tab_moves_pass_even_read_only() {
+    let mut n = Notes::new_for("lait".to_string(), Some(Refusal::NotOurs), "notes.txt");
+    assert_eq!(n.key(NoteKey::NewTab), NotesOutcome::Tabs(TabMove::New));
+    assert_eq!(n.key(NoteKey::NextTab), NotesOutcome::Tabs(TabMove::Next));
+    assert_eq!(n.key(NoteKey::PrevTab), NotesOutcome::Tabs(TabMove::Prev));
+    assert_eq!(n.key(NoteKey::Jump(3)), NotesOutcome::Tabs(TabMove::Jump(3)));
+    assert_eq!(n.key(NoteKey::ReopenTab), NotesOutcome::Tabs(TabMove::Reopen));
+}
+
+#[test]
+fn cancel_confirm_says_whether_a_question_was_dropped() {
+    let mut n = Notes::new("todo".to_string(), None);
+    assert!(!n.cancel_confirm());
+    n.key(NoteKey::CloseTab);
+    assert_eq!(n.message(), Some(CONFIRM_CLOSE));
+    assert!(n.cancel_confirm());
+    assert_eq!(n.message(), None);
 }

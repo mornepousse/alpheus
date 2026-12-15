@@ -32,11 +32,11 @@
 use crate::backlight::{self, Reread};
 use crate::config::{ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
+use crate::features::launcher::host::toggle_is_debounced;
 use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, starts_attempt, wifi_closed, wifi_scope};
 use crate::grid::Target;
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
-use crate::launcher::host::toggle_is_debounced;
 use crate::log::write as log;
 use crate::notify::app::unix_now;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};
@@ -520,7 +520,7 @@ impl App {
     }
 
     /// `alpheus-launch --quick [sound]`, answered before the launcher's guard
-    /// (`launcher/socket_glue.rs`, `watch_connection`): toggles the panel on the focused output, the keyboard without a grab;
+    /// (`features/launcher/socket_glue.rs`, `watch_connection`): toggles the panel on the focused output, the keyboard without a grab;
     /// a verb within TOGGLE_DEBOUNCE of the verb's own open is ignored. Done, also
     /// without the module (nothing opens).
     pub(crate) fn quick_verb(&mut self, request: &Request) -> Reply {

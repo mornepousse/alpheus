@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::config::OsdConfig;
-use crate::launcher::testing::TempDir;
+use crate::features::launcher::testing::TempDir;
 use alpheus_common::exec::fake::FakeExecutor;
 
 /// The command line `systemd-run` is given before the hook's own, as the fake executor sees it.

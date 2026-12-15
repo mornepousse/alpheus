@@ -5,7 +5,7 @@
 //! table has a `draw_*` function, and the small pieces they share (the switch, the slider, a text
 //! row, the session buttons) live here too. The lists with a detail (`wifi.rs`, `bt.rs`, `vpn.rs`,
 //! `dnd.rs`, `shield.rs`) draw their own lines and use `text_row` and `note_row` from here, and
-//! `switch` is also the tools menu's (`launcher/view.rs`).
+//! `switch` is also the tools menu's (`features/launcher/view.rs`).
 //!
 //! Never:
 //! - change the panel's state, decide what a key does or run anything: every function here only

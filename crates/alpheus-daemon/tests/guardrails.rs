@@ -13,8 +13,8 @@
 #[path = "support/code.rs"]
 mod code;
 use code::{
-    assert_placeholders_reached, both_bodies, call_texts, function_body, popup_ops_row, production_code, production_code_without_comments,
-    without_comments,
+    assert_placeholders_reached, both_bodies, call_texts, function_body, log_calls, panicking_index, popup_ops_row, production_code,
+    production_code_without_comments, without_comments,
 };
 
 use alpheus_common::exec::fake::FakeExecutor;
@@ -24,15 +24,15 @@ use alpheus_daemon::appearance::SETTING_RULE;
 use alpheus_daemon::compositor::{CompositorState, Toplevel, Window, Workspace};
 use alpheus_daemon::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig};
 use alpheus_daemon::features::battery::{Battery, Charge, PowerState};
+use alpheus_daemon::features::launcher::config::{LauncherConfig, SourceConfig};
+use alpheus_daemon::features::launcher::desktop::{DesktopAction, DesktopEntry};
+use alpheus_daemon::features::launcher::history::History;
+use alpheus_daemon::features::launcher::matching::Mode;
+use alpheus_daemon::features::launcher::model::{Activation, Launcher, Outcome};
+use alpheus_daemon::features::launcher::run::{RunContext, SYSTEMD_RUN, Spawner, perform};
+use alpheus_daemon::features::launcher::scan::Catalog;
+use alpheus_daemon::features::launcher::sources::{Entries, SourceEntry};
 use alpheus_daemon::keys::Key;
-use alpheus_daemon::launcher::config::{LauncherConfig, SourceConfig};
-use alpheus_daemon::launcher::desktop::{DesktopAction, DesktopEntry};
-use alpheus_daemon::launcher::history::History;
-use alpheus_daemon::launcher::matching::Mode;
-use alpheus_daemon::launcher::model::{Activation, Launcher, Outcome};
-use alpheus_daemon::launcher::run::{RunContext, SYSTEMD_RUN, Spawner, perform};
-use alpheus_daemon::launcher::scan::Catalog;
-use alpheus_daemon::launcher::sources::{Entries, SourceEntry};
 use alpheus_daemon::notify::NotifyView;
 use alpheus_daemon::power::{Power, PowerAction, PowerEntry};
 use alpheus_daemon::privacy::{Capture, Indicator};
@@ -628,21 +628,12 @@ fn compositor_sockets_opened_only_in_sources() {
 /// calls swapped back.
 #[test]
 fn scrims_are_created_before_the_box_so_it_stacks_above_them() {
-    let (_, text) = source_files().into_iter().find(|(p, _)| relative_path(p) == "launcher/surface.rs").expect("surface.rs");
+    let (_, text) = source_files().into_iter().find(|(p, _)| relative_path(p) == "features/launcher/surface.rs").expect("surface.rs");
     let prod = production_code_without_comments(&text);
     let body = function_body(&prod, "pub fn launcher_open(");
     let scrims_at = body.find("self.launcher_scrims(qh)").expect("the scrims are created in launcher_open");
     let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in launcher_open");
     assert!(scrims_at < box_at, "the scrims must be created before the box, so it stacks above them");
-    // Quick notes: the pad's box follows the same rule, its scrims under their own namespace.
-    let (_, text) =
-        source_files().into_iter().find(|(p, _)| relative_path(p) == "features/notes/surface.rs").expect("features/notes/surface.rs");
-    let prod = production_code_without_comments(&text);
-    let body = function_body(&prod, "pub(super) fn notes_open(");
-    let scrims_at = body.find("self.notes_scrims(qh)").expect("the scrims are created in notes_open");
-    let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in notes_open");
-    assert!(scrims_at < box_at, "the pad's scrims must be created before its box, so it stacks above them");
-    assert!(prod.contains("const SCRIM_NAMESPACE: &str = \"alpheus-notes-scrim\";"), "the pad's scrims are alpheus-notes-scrim");
 }
 
 /// Quick notes: a daemon stopping saves the pad (an edit not yet autosaved, or after a failed
@@ -816,7 +807,7 @@ fn hover_fire_finds_its_bar_by_surface_identity_never_by_name() {
 #[test]
 fn launcher_fail_takes_the_launcher_then_releases_the_keyboard_then_returns_early() {
     let files = source_files();
-    let host = &files.iter().find(|(p, _)| relative_path(p) == "launcher/host.rs").expect("launcher/host.rs").1;
+    let host = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/host.rs").expect("features/launcher/host.rs").1;
     let prod = production_code_without_comments(host);
     let body = function_body(&prod, "fn launcher_fail(");
     let take_at = body.find("self.launcher.take()").expect("launcher_fail must take the launcher");
@@ -907,7 +898,7 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (menu_app, popup, surface) = (src("tray/menu_app.rs"), src("popup.rs"), src("launcher/surface.rs"));
+    let (menu_app, popup, surface) = (src("tray/menu_app.rs"), src("popup.rs"), src("features/launcher/surface.rs"));
     let repaint = function_body(&menu_app, "fn menu_repaint(");
     assert!(!repaint.contains(".name =="), "menu_repaint must not find its bar by name: {repaint}");
     assert!(repaint.contains("position_by"), "menu_repaint must find its bar by the popup's parent surface: {repaint}");
@@ -939,7 +930,7 @@ fn an_output_removal_and_a_launcher_open_also_cancel_a_stale_hover() {
     let popup_prod = production_code_without_comments(popup);
     let popup_output_gone = function_body(&popup_prod, "pub(crate) fn popup_output_gone(");
     assert!(popup_output_gone.contains("hover.cancel()"), "popup_output_gone must also cancel a stale hover: {popup_output_gone}");
-    let surface = &files.iter().find(|(p, _)| relative_path(p) == "launcher/surface.rs").expect("launcher/surface.rs").1;
+    let surface = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/surface.rs").expect("features/launcher/surface.rs").1;
     let surface_prod = production_code_without_comments(surface);
     let launcher_open = function_body(&surface_prod, "pub fn launcher_open(");
     assert!(launcher_open.contains("hover.cancel()"), "launcher_open must also cancel a stale hover: {launcher_open}");
@@ -970,7 +961,7 @@ fn the_launcher_socket_is_bound_only_in_socket_rs() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         if prod.contains("UnixListener::bind") {
-            assert_eq!(name, "launcher/socket.rs", "a listening socket bound in {name}");
+            assert_eq!(name, "features/launcher/socket.rs", "a listening socket bound in {name}");
             binds += prod.matches("UnixListener::bind").count();
         }
         assert!(!t.contains("alpheus-launcher.sock"), "socket name spelled out in {name}: use launcher_ipc::socket_path");
@@ -990,22 +981,25 @@ fn only_the_runners_capture_and_never_through_a_shell() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         if prod.contains(".capture(") {
-            assert!(matches!(name.as_str(), "launcher/sources.rs" | "shield/run.rs" | "nonblocking.rs"), ".capture( in {name}: it blocks");
+            assert!(
+                matches!(name.as_str(), "features/launcher/sources.rs" | "shield/run.rs" | "nonblocking.rs"),
+                ".capture( in {name}: it blocks"
+            );
         }
         // `run_silent` waits with no bound of its own: the Shield worker's thread alone (and the delegate).
         if prod.contains(".run_silent(") {
             assert!(matches!(name.as_str(), "shield/run.rs" | "nonblocking.rs"), ".run_silent( in {name}: it blocks");
         }
-        if name == "launcher/sources.rs" {
+        if name == "features/launcher/sources.rs" {
             runner = Some(prod);
         } else if name == "shield/run.rs" {
             shield = Some(prod);
         }
     }
-    let runner = runner.expect("launcher/sources.rs");
+    let runner = runner.expect("features/launcher/sources.rs");
     assert!(runner.contains(".capture("), "the runner reads through the executor");
     for never in ["shell_argv", "\"sh\"", "\"-c\"", "spawn("] {
-        assert!(!runner.contains(never), "{never} in launcher/sources.rs");
+        assert!(!runner.contains(never), "{never} in features/launcher/sources.rs");
     }
     // The Shield runner: a configured argv through `capture`, on its own worker
     // thread (`thread::Builder` is its one way to start it), never a shell and never a detached spawn.
@@ -1139,13 +1133,13 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("startup.rs", "Timer::", 2),
         // The launcher's request deadline, armed per connection and removed once it is read; the
         // listener's resume, armed only after an accept() error.
-        ("launcher/socket_glue.rs", "Timer::", 2),
+        ("features/launcher/socket_glue.rs", "Timer::", 2),
         // DeadlineTimer::default() and Timer::from_deadline: the tray's call timeout, armed only while a call is pending.
         ("deadline.rs", "Timer::", 2),
         // The bar's signal guard.
         ("startup.rs", "thread::Builder", 1),
         // The launcher's listening socket (its fd: the one thing at rest) and one watch per connection being read.
-        ("launcher/socket_glue.rs", "Generic::new", 2),
+        ("features/launcher/socket_glue.rs", "Generic::new", 2),
         // The tray's session-bus fd (only inserted when "tray" is in modules and a
         // session bus answers — an unused module costs nothing at runtime, but the call itself is
         // still in the source).
@@ -1178,11 +1172,11 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("osd/surface.rs", "Timer::", 1),
         // The Tools menu's confirmation timer, built in `ToolsApp::new`: armed only while a
         // confirm question is pending, disarmed by `launcher_close` and `launcher_fail`.
-        ("launcher/tools/app.rs", "Timer::", 1),
+        ("features/launcher/tools/app.rs", "Timer::", 1),
         // The kill list's timer, built in `ProcessesApp::new`: armed only while the list is open and its
         // second sample (300 ms after the open) or a force-kill question (3 s) is pending, disarmed
         // by `launcher_close` and `launcher_fail`.
-        ("launcher/processes_app.rs", "Timer::", 1),
+        ("features/launcher/processes_app.rs", "Timer::", 1),
         // The bar's session link's timer, built in `LinkState::new`: armed only while one of its
         // calls is pending — the portal's ReadOne, an MPRIS listing or read (2 s at most each).
         ("link.rs", "Timer::", 1),
@@ -1201,7 +1195,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // the compositor's answer (the watchdog: 5 s at most), removed with the answer.
         ("outputs/app.rs", "Generic::new", 1),
         // A dmenu client's hang-up watch: only while its menu is open.
-        ("launcher/host.rs", "Generic::new", 1),
+        ("features/launcher/host.rs", "Generic::new", 1),
         // The theme's inotify fd: readable only when theme.toml or a colour file
         // changes; `drain` reads it to EAGAIN, so it never wakes the loop at rest.
         ("watch.rs", "Generic::new", 1),
@@ -1218,10 +1212,10 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // armed only while one of its calls is pending.
         ("link.rs", "Generic::new", 1),
         // The scan: started at open, ends once its catalog is delivered.
-        ("launcher/scan.rs", "thread::Builder", 1),
+        ("features/launcher/scan.rs", "thread::Builder", 1),
         // The Tools menu's reader: one short-lived thread per read of states or of a
         // `choices_cmd`, started while the menu is open, ending with its last delivery.
-        ("launcher/tools/read.rs", "thread::Builder", 1),
+        ("features/launcher/tools/read.rs", "thread::Builder", 1),
         // The keyboard, shared by the launcher and the grabbing popups: bound
         // while one of them is open, released once neither is, except after a launcher close, which
         // keeps it (no wake-up; see "The launcher keeps its keyboard after a close" in
@@ -1740,13 +1734,13 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "sources/dbus/bt_act.rs",
     "quick/bt_app.rs",
     "outputs/",
-    "launcher/calc.rs",
-    "launcher/calc/units.rs",
+    "features/launcher/calc.rs",
+    "features/launcher/calc/units.rs",
     "notify/dnd.rs",
     "hooks/mod.rs",
-    "launcher/prefix.rs",
-    "launcher/emoji.rs",
-    "launcher/emoji/",
+    "features/launcher/prefix.rs",
+    "features/launcher/emoji.rs",
+    "features/launcher/emoji/",
     "resources/mod.rs",
     "sources/resources.rs",
     "timer/mod.rs",
@@ -1758,19 +1752,21 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notes/keys.rs",
     "features/notes/model.rs",
     "features/notes/marks.rs",
+    "features/notes/tabs.rs",
     "features/notes/view.rs",
     "features/notes/store.rs",
     "features/notes/surface.rs",
     "features/notes/paste.rs",
+    "features/notes/switch.rs",
     "clipboard/",
-    "launcher/tools/config.rs",
-    "launcher/tools/catalog.rs",
-    "launcher/tools/nav.rs",
-    "launcher/tools/mod.rs",
-    "launcher/tools/diag.rs",
-    "launcher/tools/join.rs",
-    "launcher/tools/panel.rs",
-    "launcher/tools/binds/",
+    "features/launcher/tools/config.rs",
+    "features/launcher/tools/catalog.rs",
+    "features/launcher/tools/nav.rs",
+    "features/launcher/tools/mod.rs",
+    "features/launcher/tools/diag.rs",
+    "features/launcher/tools/join.rs",
+    "features/launcher/tools/panel.rs",
+    "features/launcher/tools/binds/",
     "quick/more.rs",
     "features/notes/mod.rs",
     "privacy/app.rs",
@@ -1788,8 +1784,8 @@ const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("shield/run.rs", "the shield's worker thread and its executor calls"),
     ("power/app.rs", "runs the session command of a power entry (spawn_session)"),
     ("resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
-    ("launcher/tools/app.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
-    ("launcher/tools/read.rs", "reads a tool's output on its own thread (spawn_job)"),
+    ("features/launcher/tools/app.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
+    ("features/launcher/tools/read.rs", "reads a tool's output on its own thread (spawn_job)"),
     ("features/wifi/follow.rs", "runs the failed profile's cleanup through the executor (spawn_logged)"),
 ];
 
@@ -1800,7 +1796,8 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "quick notify osd timer features/notes shield power privacy resources launcher/tools features/battery features/wifi".split(' ')
+        "quick notify osd timer features/notes shield power privacy resources features/launcher/tools features/battery features/wifi"
+            .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
     }
@@ -2191,12 +2188,12 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 for c in "6*7".chars() {
                     l.key(Key::Char(c));
                 }
-                assert_eq!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::launcher::matching::Source::Calc));
+                assert_eq!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::features::launcher::matching::Source::Calc));
                 let Outcome::Activate(a) = l.key(key) else { panic!("{key:?} on the calculator row activates nothing") };
                 let fake = FakeExecutor::new();
                 fake.ok("wl-copy", "");
                 let ctx = RunContext { exec: &fake, spawner, history_path: None, path_dirs: &copy_dirs };
-                assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_daemon::launcher::run::Done::Close));
+                assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_daemon::features::launcher::run::Done::Close));
                 assert_eq!(fake.calls(), ["wl-copy"], "{spawner:?}: one call, the copy program alone: no scope, no shell, no text in argv");
                 assert_eq!(fake.inputs(), [("wl-copy".to_string(), input.as_bytes().to_vec())], "{spawner:?} {key:?}");
                 let spy = ArgvSpy::default();
@@ -2224,12 +2221,12 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 l
             };
             let mut l = fresh();
-            assert!(matches!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::launcher::matching::Source::Emoji(_))));
+            assert!(matches!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::features::launcher::matching::Source::Emoji(_))));
             let Outcome::Activate(a) = l.key(key) else { panic!("{key:?} on an emoji row activates nothing") };
             let fake = FakeExecutor::new();
             fake.ok("wl-copy", "");
             let ctx = RunContext { exec: &fake, spawner, history_path: None, path_dirs: &copy_dirs };
-            assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_daemon::launcher::run::Done::Close));
+            assert_eq!(perform(&mut l, a, &ctx), Ok(alpheus_daemon::features::launcher::run::Done::Close));
             assert_eq!(fake.calls(), ["wl-copy"], "{spawner:?}: one call, the copy program alone: no scope, no shell, no text in argv");
             assert_eq!(fake.inputs(), [("wl-copy".to_string(), input.as_bytes().to_vec())], "{spawner:?} {key:?}");
             let spy = ArgvSpy::default();
@@ -2256,11 +2253,11 @@ fn every_launcher_activation_stays_on_the_allowlist() {
             for i in 0..l.results.len() {
                 for secondary in [false, true] {
                     let source = l.results[i].source;
-                    let is_calc = source == alpheus_daemon::launcher::matching::Source::Calc;
+                    let is_calc = source == alpheus_daemon::features::launcher::matching::Source::Calc;
                     let o = l.click(i, secondary);
                     let copies = matches!(&o, Outcome::Activate(a) if format!("{a:?}").starts_with("Copy"));
                     assert!(
-                        !copies || is_calc || matches!(source, alpheus_daemon::launcher::matching::Source::Emoji(_)),
+                        !copies || is_calc || matches!(source, alpheus_daemon::features::launcher::matching::Source::Emoji(_)),
                         "{mode:?} {query:?}: Copy from a result that is neither the calculator nor an emoji"
                     );
                     if is_calc {
@@ -3534,20 +3531,21 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     let files = source_files();
     let production_of =
         |name: &str| production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
-    for name in ["launcher/processes.rs", "launcher/processes_app.rs", "sources/peer.rs"] {
+    for name in ["features/launcher/processes.rs", "features/launcher/processes_app.rs", "sources/peer.rs"] {
         let production = production_of(name);
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
-    for name in ["launcher/processes.rs", "sources/peer.rs"] {
+    for name in ["features/launcher/processes.rs", "sources/peer.rs"] {
         let production = production_of(name);
         for p in ["log(", "log::write", "crate::log", "println!", "dbg!"] {
             assert!(!production.contains(p), "{p} in {name}'s production code: it logs nothing");
         }
     }
-    let glue =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "launcher/processes_app.rs").expect("glue").1);
+    let glue = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/processes_app.rs").expect("glue").1,
+    );
     // The one count line: how many rows the list opened with, a number and never a name.
     let count_line = "log(&format!(\"kill list: {count} listed\", count = rows.len()));";
     assert_eq!(glue.matches(count_line).count(), 1, "the kill list's one count line");
@@ -3572,132 +3570,20 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     assert!(!glue.contains("Command::new") && !glue.contains("thread::"), "no process, no thread");
 }
 
-/// The calculator's evaluator runs on each keystroke of the launcher's
-/// query and must never panic, whatever is typed. Production code only.
-#[test]
-fn the_calculator_has_no_panicking_path() {
-    let files = source_files();
-    let list = ["launcher/calc.rs", "launcher/calc/units.rs", "hooks/mod.rs", "hooks/app.rs"];
-    for folder in ["launcher/calc", "hooks"] {
-        assert_listed(&list, folder, &[]);
-    }
-    for name in list {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-    }
-}
-
-/// Launcher 2: the prefix parser runs on each keystroke and must never panic, and the query text
-/// it sees is never logged. Production code only.
-#[test]
-fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
-    let files = source_files();
-    let list = ["launcher/prefix.rs", "launcher/emoji.rs", "launcher/emoji/table.rs"];
-    assert_listed(&list, "launcher/emoji", &[]);
-    for name in list {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-        for p in ["log(", "log::write", "crate::log"] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-    }
-}
-
-/// Quick notes: the pad's pure files run on each key and must never panic, slice a string by range
-/// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
-macro_rules! notes_files { ($($f:literal)*) => { [$(concat!("features/notes/", $f, ".rs")),*] } }
-const NOTES_PURE: [&str; 8] = notes_files!("text" "lines" "keys" "model" "view" "store" "mod" "marks");
-
-/// What in `line` indexes by `[...]` in a way that can panic: a `..` between a `[` and its matching
-/// `]` (a range slice, `s[a..b]`, `s[a..=b]`), or a bare index (`x[i]`: a `[` right after an
-/// identifier character, `)`, `]`, `?`, `}` or a closing quote; attributes follow `#`, macros `!`,
-/// array types a space).
-fn panicking_index(line: &str) -> Option<String> {
-    let bytes = line.as_bytes();
-    let mut open: Vec<usize> = Vec::new();
-    for (i, &b) in bytes.iter().enumerate() {
-        match b {
-            b'[' => {
-                let prev = i.checked_sub(1).and_then(|p| bytes.get(p)).copied().unwrap_or(b' ');
-                if prev.is_ascii_alphanumeric() || matches!(prev, b'_' | b')' | b']' | b'?' | b'}' | b'"') {
-                    return Some(format!("bare index in `{}`", line.trim()));
-                }
-                open.push(i);
-            }
-            b']' => {
-                if let Some(start) = open.pop()
-                    && line.get(start..i).is_some_and(|inner| inner.contains(".."))
-                {
-                    return Some(format!("range inside brackets in `{}`", line.trim()));
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-#[test]
-fn the_index_ban_sees_ranges_and_bare_indexes() {
-    for bad in ["let x = &s[a..b];", "s[a..=b]", "let t = v[i];", "f(x)[0]", "f()?[0]", "m[i][j]", "&s[..n]", "&s[n..]", "w[..]"] {
-        assert!(panicking_index(bad).is_some(), "{bad}");
-    }
-    for good in
-        ["let a: [u8; 4] = [0; 4];", "#[derive(Debug)]", "let v = vec![1, 2];", "s.get(a..b)", "for i in 0..n {}", "fn f(x: &[u8]) {}"]
-    {
-        assert!(panicking_index(good).is_none(), "{good}");
-    }
-}
-
-#[test]
-fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
-    let glue = "the pad's glue: it logs fixed words and spawns the copy command, the_notes_glue_has_no_panicking_path reads it";
-    assert_listed(
-        &NOTES_PURE,
-        "features/notes",
-        &[("features/notes/app.rs", glue), ("features/notes/paste.rs", glue), ("features/notes/surface.rs", glue)],
-    );
-    let files = source_files();
-    for name in NOTES_PURE {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log"] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-        for code in production_code_without_comments(t).lines() {
-            if let Some(why) = panicking_index(code) {
-                panic!("{why} in {name}'s production code");
-            }
-        }
-        // The `String` methods that panic off a scalar boundary (M2). One exemption: `Pad::splice`'s
-        // `replace_range`, after it checked both ends with `is_char_boundary`.
-        for p in [".replace_range(", ".split_at(", ".truncate(", ".split_off("] {
-            let allowed = if name == "features/notes/text.rs" && p == ".replace_range(" { checked_replace_range(t) } else { 0 };
-            assert_eq!(production.matches(p).count(), allowed, "{p} in {name}'s production code");
-        }
-    }
-}
-
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
 const TOOLS_PURE: [&str; 10] = [
-    "launcher/tools/mod.rs",
-    "launcher/tools/config.rs",
-    "launcher/tools/catalog.rs",
-    "launcher/tools/nav.rs",
-    "launcher/tools/diag.rs",
-    "launcher/tools/panel.rs",
-    "launcher/tools/binds/mod.rs",
-    "launcher/tools/binds/mango.rs",
-    "launcher/tools/binds/sway.rs",
-    "launcher/tools/binds/describe.rs",
+    "features/launcher/tools/mod.rs",
+    "features/launcher/tools/config.rs",
+    "features/launcher/tools/catalog.rs",
+    "features/launcher/tools/nav.rs",
+    "features/launcher/tools/diag.rs",
+    "features/launcher/tools/panel.rs",
+    "features/launcher/tools/binds/mod.rs",
+    "features/launcher/tools/binds/mango.rs",
+    "features/launcher/tools/binds/sway.rs",
+    "features/launcher/tools/binds/describe.rs",
 ];
 
 #[test]
@@ -3706,8 +3592,8 @@ fn the_tools_pure_parts_have_no_panicking_path_and_log_nothing() {
     let join = "glue on App (clock, launcher calls); the_tools_logs_are_fixed_words reads it";
     assert_listed(
         &TOOLS_PURE,
-        "launcher/tools",
-        &[("launcher/tools/read.rs", logs), ("launcher/tools/app.rs", logs), ("launcher/tools/join.rs", join)],
+        "features/launcher/tools",
+        &[("features/launcher/tools/read.rs", logs), ("features/launcher/tools/app.rs", logs), ("features/launcher/tools/join.rs", join)],
     );
     let files = source_files();
     for name in TOOLS_PURE.iter().copied() {
@@ -3787,7 +3673,7 @@ fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
     }
 }
 
-/// The keybinding cheatsheet's parser (`launcher/tools/binds/`) is pure: it reads only through
+/// The keybinding cheatsheet's parser (`features/launcher/tools/binds/`) is pure: it reads only through
 /// its `Files` seam (the glue fills it), never writes, runs, spawns or logs, and has no panicking
 /// path (a config line, a path or a command may sit in a message). Production code only; every
 /// file of the folder, present and future.
@@ -3796,7 +3682,7 @@ fn the_binds_folder_is_pure() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("launcher/tools/binds/") {
+        if !name.starts_with("features/launcher/tools/binds/") {
             continue;
         }
         seen += 1;
@@ -3832,7 +3718,7 @@ fn the_binds_folder_is_pure() {
 }
 
 /// The Tools menu reaches the parallel deliveries (clipboard, shield, diagnostics) through
-/// `launcher/tools/join.rs` alone: no other production file of the menu names their items.
+/// `features/launcher/tools/join.rs` alone: no other production file of the menu names their items.
 /// A plain word search for the shield would hit the emoji table and the VPN model, so the
 /// searched words are the hook points' own names; `"diagnostics"` quoted is the tab's slug (the
 /// table's `tab.diagnostics` id is another literal).
@@ -3841,13 +3727,13 @@ fn the_parallel_branches_are_named_only_in_tools_join() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("launcher/tools/") || name == "launcher/tools/join.rs" {
+        if !name.starts_with("features/launcher/tools/") || name == "features/launcher/tools/join.rs" {
             continue;
         }
         seen += 1;
         let production = production_code(&t);
         for word in ["clipboard_availability", "launcher_open_clipboard", "shield_open_detail", "ShieldConfig", "\"diagnostics\""] {
-            assert!(!production.contains(word), "{word} in {name}: name the parallel branches in launcher/tools/join.rs only");
+            assert!(!production.contains(word), "{word} in {name}: name the parallel branches in features/launcher/tools/join.rs only");
         }
     }
     assert!(seen >= 3, "the tools files were not found");
@@ -3860,7 +3746,7 @@ fn the_parallel_branches_are_named_only_in_tools_join() {
 fn the_join_hooks_are_filled_in() {
     let files = source_files();
     let join = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "launcher/tools/join.rs").expect("launcher/tools/join.rs").1,
+        &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/tools/join.rs").expect("features/launcher/tools/join.rs").1,
     );
     let available = function_body(&join, "pub fn shield_available");
     assert!(available.contains("shield.is_some()") && available.contains("quick_enabled()"), "shield_available: {available}");
@@ -4028,44 +3914,6 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
         }
     }
     assert_eq!(seen, 1);
-}
-
-/// 1 when `text.rs`'s only `replace_range` is the one in `fn splice`, after both ends are checked
-/// with `is_char_boundary`; else 0 (so the count check fails). The body is read from the code alone,
-/// so a comment naming either check cannot grant the exemption.
-fn checked_replace_range(text: &str) -> usize {
-    let code = production_code_without_comments(text);
-    let splice = function_body(&code, "fn splice(");
-    let call = splice.find(".replace_range(");
-    let checks = splice.find("is_char_boundary(range.start)").zip(splice.find("is_char_boundary(range.end)"));
-    match (call, checks) {
-        (Some(call), Some((a, b))) if a < call && b < call => 1,
-        _ => 0,
-    }
-}
-
-/// Quick notes: the notes file is written only through `state_file` (atomic, private, never a
-/// followed link), and only `store.rs` calls its writers.
-#[test]
-fn notes_files_are_written_only_through_state_file() {
-    let mut seen = 0;
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        if !name.starts_with("features/notes/") {
-            continue;
-        }
-        seen += 1;
-        let production = production_code(&t);
-        for never in ["File::create", "OpenOptions", "fs::write", "fs::rename"] {
-            assert!(!production.contains(never), "{never} in {name}");
-        }
-        if name != "features/notes/store.rs" {
-            for only_store in ["write_private", "remove_private"] {
-                assert!(!production.contains(only_store), "{only_store} in {name}");
-            }
-        }
-    }
-    assert!(seen >= 7, "the notes files were found: {seen}");
 }
 
 /// Bluetooth's D-Bus files run on the D-Bus thread and the bar's loop; neither may panic.
@@ -4571,109 +4419,6 @@ fn the_hooks_are_fed_where_state_changes() {
     assert_eq!(checked, 7);
 }
 
-/// Quick notes: nothing of the pad outlives it. `notes_close` takes the pad out before it syncs the
-/// timer (so it disarms) and releases the keyboard (wanted while the pad is `Some`); the save timer's
-/// callback marks it fired before anything else.
-#[test]
-fn the_notes_timer_and_pipe_live_only_while_open() {
-    let files = source_files();
-    let app = &files.iter().find(|(p, _)| relative_path(p) == "features/notes/app.rs").expect("features/notes/app.rs").1;
-    let prod = production_code_without_comments(app);
-    let close = function_body(&prod, "pub(crate) fn notes_close(");
-    let take = close.find("self.notes.open.take()").expect("notes_close takes the pad out");
-    for later in ["notes_timer_sync()", "keyboard_release()"] {
-        let at = close.find(later).unwrap_or_else(|| panic!("notes_close calls {later}: {close}"));
-        assert!(take < at, "notes_close must take the pad before {later}: {close}");
-    }
-    let fire = function_body(&prod, "fn notes_save_fire(");
-    let first = fire.trim_start_matches('{').trim_start();
-    assert!(first.starts_with("app.notes.timer.fired()"), "notes_save_fire marks the timer fired first: {fire}");
-}
-
-/// Each `log(` call in `text`, whole: from `log(` to the end of its statement (its matching
-/// parenthesis, however many lines its arguments take).
-fn log_calls(text: &str) -> Vec<&str> {
-    let mut calls = Vec::new();
-    for (at, _) in text.match_indices("log(") {
-        let mut depth = 0u32;
-        let mut end = text.len();
-        for (j, c) in text[at + 3..].char_indices() {
-            match c {
-                '(' => depth += 1,
-                ')' => {
-                    depth -= 1;
-                    if depth == 0 {
-                        end = at + 3 + j + 1;
-                        break;
-                    }
-                }
-                _ => {}
-            }
-        }
-        calls.push(&text[at..end]);
-    }
-    calls
-}
-
-#[test]
-fn log_calls_take_the_whole_statement() {
-    let text = "log(\"a\");\nlog(&format!(\n    \"b {}\",\n    pad.text().len()\n));\nother(x);";
-    assert_eq!(log_calls(text), ["log(\"a\")", "log(&format!(\n    \"b {}\",\n    pad.text().len()\n))"]);
-}
-
-/// Quick notes: the pad's glue never logs the note: no `log(` line names its text, its selection
-/// or its buffer. The code alone, so a commented example of a line that would leak is not read as
-/// one.
-#[test]
-fn the_notes_glue_never_logs_the_text() {
-    let files = source_files();
-    for name in listed(
-        "features/notes",
-        &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
-        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs"],
-    ) {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let prod = production_code_without_comments(t);
-        for call in log_calls(&prod) {
-            // A close reason's log word (`CloseReason::text`) is the one `text` allowed.
-            let call = call.replace("reason.text()", "reason");
-            for word in ["text", "selected", "pad.text", "model.pad"] {
-                assert!(!call.contains(word), "a log call in {name} names `{word}`: {call}");
-            }
-        }
-    }
-}
-
-/// Quick notes: the pad runs one command, the copy program, with the selection on its standard
-/// input; nothing else is started from `src/features/notes/`.
-#[test]
-fn the_notes_spawn_only_the_copy_command() {
-    let mut seen = 0;
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        if !name.starts_with("features/notes/") {
-            continue;
-        }
-        seen += 1;
-        // The forbidden calls are a word list: the comments stay, so the token appears in neither.
-        let with_comments = production_code(&t);
-        for never in [".spawn(", ".capture(", ".stream(", ".run(", ".run_silent("] {
-            assert!(!with_comments.contains(never), "{never} in {name}");
-        }
-        // The count and the body are read from the code alone.
-        let prod = production_code_without_comments(&t);
-        let n = prod.matches("spawn_with_input(").count();
-        if name == "features/notes/app.rs" {
-            assert_eq!(n, 1, "one spawn_with_input in features/notes/app.rs");
-            let body = function_body(&prod, "fn copy_call(");
-            assert!(body.contains("spawn_with_input("), "the one spawn is copy_call's: {body}");
-        } else {
-            assert_eq!(n, 0, "spawn_with_input in {name}");
-        }
-    }
-    assert!(seen >= 8, "the notes files were found: {seen}");
-}
-
 /// The capture selector's model is pure: no log, no panicking path, no slicing by range (a
 /// selection is arithmetic on coordinates the pointer hands in). Production code only.
 #[test]
@@ -4861,7 +4606,7 @@ fn a_frame_is_asked_only_after_the_selectors_removal_is_settled() {
 /// The Tools menu shows the Captures entries only when the compositor has screencopy.
 #[test]
 fn the_tools_menu_hides_the_captures_without_screencopy() {
-    let app = production_code_without_comments(&captures_file("launcher/tools/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/launcher/tools/app.rs"));
     assert!(function_body(&app, "fn tools_context(").contains("captures: self.screencopy.is_some()"));
 }
 
@@ -4956,29 +4701,6 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
     assert!(deliver.contains("catch_unwind("), "a panic in the worker ends the capture as a failure");
     for p in ["spawn_with_input(", ".spawn(", "Command::new", ".run(", ".capture("] {
         assert!(!deliver.contains(p), "{p} in deliver.rs");
-    }
-}
-
-/// The pad's glue never panics on its own either: no unwrap, expect, panic or
-/// panicking index (a boundary panic's message embeds the text, and the panic hook logs it).
-#[test]
-fn the_notes_glue_has_no_panicking_path() {
-    let files = source_files();
-    for name in listed(
-        "features/notes",
-        &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
-        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs"],
-    ) {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-        for code in production_code_without_comments(t).lines() {
-            if let Some(why) = panicking_index(code) {
-                panic!("{why} in {name}'s production code");
-            }
-        }
     }
 }
 
@@ -5278,13 +5000,21 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ),
         ("compositor/niri.rs", "unreadable {name}: {e}", "the same"),
         ("compositor/niri.rs", "unreadable niri line: {e}", "the same"),
-        ("launcher/host.rs", "could not scan applications: {e}", "the launcher's message box (the user's own screen), not the log"),
-        ("launcher/run.rs", "{program}: program not found", "the launcher's message box (a launch failure shows in the box), not the log"),
-        ("launcher/run.rs", "{program}: timed out", "the same"),
-        ("launcher/run.rs", "{program}: {m}", "the same"),
-        ("launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
-        ("launcher/surface.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
-        ("launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
+        (
+            "features/launcher/host.rs",
+            "could not scan applications: {e}",
+            "the launcher's message box (the user's own screen), not the log",
+        ),
+        (
+            "features/launcher/run.rs",
+            "{program}: program not found",
+            "the launcher's message box (a launch failure shows in the box), not the log",
+        ),
+        ("features/launcher/run.rs", "{program}: timed out", "the same"),
+        ("features/launcher/run.rs", "{program}: {m}", "the same"),
+        ("features/launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
+        ("features/launcher/surface.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
+        ("features/launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
         ("outputs/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         ("session_bus/codec.rs", "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"),
@@ -5378,7 +5108,7 @@ fn the_log_word_guardrail_helper_bites() {
 fn the_launcher_guard_never_logs_a_panic_payload() {
     const LEAKS: [&str; 4] = ["panic_text", "downcast", "Err(p)", "Err(payload)"];
     let files = source_files();
-    let host = &files.iter().find(|(p, _)| relative_path(p) == "launcher/host.rs").expect("launcher/host.rs").1;
+    let host = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/host.rs").expect("features/launcher/host.rs").1;
     assert!(
         function_body(&production_code_without_comments(host), "fn guarded_with<R>(").contains("Err(_) =>"),
         "the payload is not even bound"
@@ -5388,11 +5118,12 @@ fn the_launcher_guard_never_logs_a_panic_payload() {
             assert!(!guard.contains(leak), "the launcher's guard must never read the panic's message ({leak}): {guard}");
         }
     }
-    assert!(!production_code(host).contains("panic_text"), "launcher/host.rs formats no panic payload");
+    assert!(!production_code(host).contains("panic_text"), "features/launcher/host.rs formats no panic payload");
     // The scan threads read .desktop files and source lines: a payload there can quote them.
-    let scan = production_code(&files.iter().find(|(p, _)| relative_path(p) == "launcher/scan.rs").expect("launcher/scan.rs").1);
+    let scan =
+        production_code(&files.iter().find(|(p, _)| relative_path(p) == "features/launcher/scan.rs").expect("features/launcher/scan.rs").1);
     for leak in LEAKS.iter().chain(["|p|"].iter()) {
-        assert!(!scan.contains(leak), "launcher/scan.rs must never read a panic's message ({leak})");
+        assert!(!scan.contains(leak), "features/launcher/scan.rs must never read a panic's message ({leak})");
     }
 }
 
@@ -5588,7 +5319,7 @@ fn the_clipboard_shutdown_wipes_pins_too() {
 /// never through a shell alpheus builds; and each shape is reached.
 #[test]
 fn every_tool_run_is_a_configured_argv_with_the_choice_whole() {
-    use alpheus_daemon::launcher::tools::catalog::{Catalog as ToolsCatalog, Context};
+    use alpheus_daemon::features::launcher::tools::catalog::{Catalog as ToolsCatalog, Context};
     let text = r#"
 [[tools.category]]
 name = "Nix"
@@ -5758,9 +5489,9 @@ fn the_tools_logs_are_fixed_words() {
     let files = source_files();
     let (mut seen, mut all) = (0, String::new());
     for name in listed(
-        "launcher/tools",
+        "features/launcher/tools",
         &TOOLS_PURE.map(|f| (f, "a pure file: it logs nothing, TOOLS_PURE reads it")),
-        ["launcher/tools/read.rs", "launcher/tools/app.rs", "launcher/tools/join.rs"],
+        ["features/launcher/tools/read.rs", "features/launcher/tools/app.rs", "features/launcher/tools/join.rs"],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         // The code alone: a commented example of a line that would leak is not read as a log call,
@@ -5771,7 +5502,7 @@ fn the_tools_logs_are_fixed_words() {
         all += &code;
     }
     assert_placeholders_reached(&TOOLS_LOG_PLACEHOLDERS, &all, &["log(", "note("]);
-    let run = &files.iter().find(|(p, _)| relative_path(p) == "launcher/run.rs").expect("run.rs").1;
+    let run = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/run.rs").expect("run.rs").1;
     // `perform_tool`'s body in the code view: a comment can neither end it early nor pass for a log
     // call.
     let mut found = false;
@@ -5792,7 +5523,7 @@ fn binds_logs_are_fixed_words_and_counts() {
     let text = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let pure = text("launcher/tools/binds/mod.rs");
+    let pure = text("features/launcher/tools/binds/mod.rs");
     let mut notes = function_body(&pure, "pub fn notes(").to_string();
     for line in ["tools: binds no source", "tools: binds shown (", "lines not understood", "tools: binds cut ("] {
         assert!(notes.contains(line), "binds::notes says {line:?}");
@@ -5803,7 +5534,7 @@ fn binds_logs_are_fixed_words_and_counts() {
         notes = notes.replace(count, "");
     }
     assert_eq!(tools_unfixed_log(&notes), None, "a binds note names more than fixed words and counts");
-    let glue = text("launcher/tools/app.rs");
+    let glue = text("features/launcher/tools/app.rs");
     let open = function_body(&glue, "fn tools_open_binds(");
     assert!(open.contains("binds::notes(&b, &mut |m| log(m))"), "the glue logs a load through binds::notes");
     assert_eq!(open.matches("log(").count(), 1, "and nothing else");
@@ -5830,10 +5561,10 @@ fn the_tools_timer_is_disarmed_by_close_and_by_a_panic() {
     let text = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let surface = text("launcher/surface.rs");
+    let surface = text("features/launcher/surface.rs");
     assert!(function_body(&surface, "pub fn launcher_close(").contains("tools_timer_sync()"), "launcher_close");
     assert!(function_body(&surface, "fn launcher_outcome(").contains("tools_timer_sync()"), "launcher_outcome");
-    let host = text("launcher/host.rs");
+    let host = text("features/launcher/host.rs");
     assert!(function_body(&host, "fn launcher_fail(").contains("tools_timer_sync()"), "launcher_fail");
 }
 
@@ -5842,10 +5573,10 @@ fn the_tools_timer_is_disarmed_by_close_and_by_a_panic() {
 #[test]
 fn the_tools_glue_spawns_only_through_launch() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "launcher/tools/app.rs").expect("launcher/tools/app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/launcher/tools/app.rs").expect("features/launcher/tools/app.rs").1;
     let code = production_code(t);
     for forbidden in [".spawn(", ".run(", ".capture(", "Command::new", "\"sh\"", "-c\""] {
-        assert!(!code.contains(forbidden), "{forbidden} in launcher/tools/app.rs");
+        assert!(!code.contains(forbidden), "{forbidden} in features/launcher/tools/app.rs");
     }
     assert!(code.contains("run::launch("), "the one spawn");
     assert_eq!(code.matches("run::launch(").count(), 1);
@@ -5858,16 +5589,16 @@ fn the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box() {
     let text = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let host = text("launcher/host.rs");
+    let host = text("features/launcher/host.rs");
     let apps = function_body(&host, "pub(crate) fn launcher_open_apps(");
     for word in ["tools_builtin_states", "tools_adopt_builtin_states", "tools_known_states"] {
         assert!(!apps.contains(word), "{word}: a plain Mod+Space open reads no built-in state (a /proc scan)");
     }
     assert!(apps.contains("tools_catalog(&config, false)"), "a Mod+Space open logs no catalog note");
-    assert!(text("launcher/tools/join.rs").contains("clipboard_availability()"), "the clipboard row follows the protocol too");
-    let tools = text("launcher/tools/app.rs");
+    assert!(text("features/launcher/tools/join.rs").contains("clipboard_availability()"), "the clipboard row follows the protocol too");
+    let tools = text("features/launcher/tools/app.rs");
     assert!(function_body(&tools, "pub(crate) fn launcher_open_tools(").contains("tools_catalog(&config, true)"));
-    let surface = text("launcher/surface.rs");
+    let surface = text("features/launcher/surface.rs");
     let outcome = function_body(&surface, "fn launcher_outcome_inner(");
     assert!(
         outcome.contains("Outcome::EnterTools(") && outcome.contains("tools_adopt_builtin_states()"),
@@ -5953,9 +5684,15 @@ fn the_shield_logs_name_nothing() {
         // The worker's line goes through `crate::log::write(` rather than the `log` alias.
         calls.extend(call_texts(&src(name), &["log::write("]).into_iter().map(|c| (name.to_string(), c)));
     }
-    for name in
-        ["quick/app.rs", "notify/app.rs", "launcher/socket_glue.rs", "launcher/host.rs", "launcher/surface.rs", "hooks/app.rs", "watch.rs"]
-    {
+    for name in [
+        "quick/app.rs",
+        "notify/app.rs",
+        "features/launcher/socket_glue.rs",
+        "features/launcher/host.rs",
+        "features/launcher/surface.rs",
+        "hooks/app.rs",
+        "watch.rs",
+    ] {
         calls.extend(
             log_calls(&src(name)).into_iter().filter(|c| c.to_lowercase().contains("shield")).map(|c| (name.to_string(), c.to_string())),
         );
@@ -6378,7 +6115,7 @@ fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it
     for f in ["fn capture_reset(", "fn capture_end_all("] {
         assert!(function_body(&app, f).contains("self.capture_unwatch(run.watch)"), "{f}");
     }
-    let tools = production_code_without_comments(&captures_file("launcher/tools/app.rs"));
+    let tools = production_code_without_comments(&captures_file("features/launcher/tools/app.rs"));
     assert!(
         function_body(&tools, "fn tools_context(").contains("recording: self.capture.is_recording()"),
         "Stop shows from the real state"

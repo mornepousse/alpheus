@@ -146,8 +146,8 @@ configured in `bar.toml`; the box itself works without it, through the verbs.
 
 ## How it is built
 
-The files are in `crates/alpheus-daemon/src/launcher/`, the pure parts first, the Wayland side last
-(the Tools menu's own files are in `launcher/tools/`; see [the Tools menu](tools-menu.md)). The box is
+The files are in `crates/alpheus-daemon/src/features/launcher/`, the pure parts first, the Wayland side last
+(the Tools menu's own files are in `features/launcher/tools/`; see [the Tools menu](tools-menu.md)). The box is
 one more layer-shell surface of the daemon, with a transparent scrim per output, built at open and
 freed at close.
 
@@ -202,6 +202,17 @@ builds the catalog (the apps, then the sources) and delivers it by generation, s
 an earlier open is dropped. Keys reach `model.rs`, whose `Outcome` the Wayland side applies; an
 activation goes to `run.rs` and then to the executor. The close drops the surfaces, the ranker and
 the catalog, and keeps the keyboard bound (see "The keyboard after a close" below).
+
+### Notes the source files' headers used to carry
+
+- **`.desktop` parser** (`desktop.rs`): hand-written (about 400 lines) rather than the `freedesktop-desktop-entry` crate, one dependency fewer for the part of the format the launcher reads. It keeps value escapes (`\s \n \t \r \\`, `\;` in lists), localized keys (`lang_COUNTRY@MODIFIER` lookup order), `Hidden`, `NoDisplay`, `OnlyShowIn`/`NotShowIn`, `TryExec`. Lenient where real files are sloppy (unknown escapes kept, booleans `true`/`1`, desktop names compared case-insensitively), strict where a mistake would launch the wrong thing (`Exec` quoting, unknown field codes).
+- **Running things** (`run.rs`): apps start in their own systemd scope when a user manager exists, fully detached otherwise; `Exec` is expanded per the spec and passed as argv, never through a shell; the shell is only for what the user types in the Commands mode; windows are focused through the `focus` template (`wm-set focus-window` by default), the only write path to the compositor.
+- **The emoji table** (`emoji.rs`): one `&'static str` of `<emoji>\t<name>` lines generated once from Unicode's `emoji-test.txt` (1,906 entries, Unicode emoji 16.0's fully-qualified lines without skin tones), so it costs one read-only section and no allocation. The data is Unicode's, under the Unicode License v3; its notice is in `NOTICE`.
+- **The socket** (`socket.rs`): replies are written blocking but bounded (`REPLY_TIMEOUT` for the whole reply). A client gone before its reply makes `write` fail with EPIPE, which the Rust runtime does not turn into a signal: a logged error, never a dead daemon. Every reply path shuts the connection down right after sending, because `alpheus-launch` reads until EOF and a `--dmenu` client waits with no timeout of its own; a unit test proves it with a duplicated descriptor.
+- **The history file** (`history.rs`): `$XDG_STATE_HOME/alpheus/launcher-history`, one line per entry `<last>\t<count>\t<id>` with ids like `app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`; bounded, written atomically, ids and numbers only.
+- **The scan** (`scan.rs`): `.desktop` files from the XDG data dirs with no cache (a NixOS rebuild changes every path) and the executables on `$PATH`, bounded in files, depth and counts.
+- **The surface** (`surface.rs`): one centred `Overlay` layer surface with exclusive keyboard focus, one transparent 1x1 scrim per output scaled by `wp_viewporter` to catch a click outside, a keyboard shared with the popups, buffers from a pool of its own.
+- **The calculator** (`calc.rs`): `%` is the truncated remainder, as in Rust and C: it takes the sign of the left operand (`-7 % 3` is `-1`).
 
 ## Rules it keeps
 

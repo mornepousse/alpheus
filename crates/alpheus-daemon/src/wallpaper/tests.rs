@@ -1,6 +1,6 @@
 use super::*;
-use crate::launcher::config::LauncherConfig;
-use crate::launcher::testing::TempDir;
+use crate::features::launcher::config::LauncherConfig;
+use crate::features::launcher::testing::TempDir;
 
 fn argv(a: &[&str]) -> Vec<String> {
     a.iter().map(|s| s.to_string()).collect()
@@ -230,7 +230,7 @@ fn a_retired_wallpaper_key_is_now_unknown() {
         assert!(!e.contains("swaybg-secret"), "the value never reaches the message: {e}");
         // Through the loader: the whole file falls back to the defaults, with one line naming the key.
         let d = TempDir::new("wallpaper-retired-unknown");
-        let path = crate::launcher::config::config_path(&d);
+        let path = crate::features::launcher::config::config_path(&d);
         std::fs::write(&path, &text).unwrap();
         let (c, warning) = LauncherConfig::load(&path);
         assert_eq!(c, LauncherConfig::default());

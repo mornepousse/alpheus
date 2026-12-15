@@ -15,7 +15,7 @@
 
 use super::{GRACE, Seen, Step, managed_argv, press};
 use crate::compositor::CompositorState;
-use crate::launcher::run::{Spawner, focus_argv, wrap};
+use crate::features::launcher::run::{Spawner, focus_argv, wrap};
 use crate::log::write as log;
 use alpheus_common::center_control::{self, Show};
 use alpheus_common::config::terminals::{TermColors, window_argv};

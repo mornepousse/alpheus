@@ -189,6 +189,8 @@ logs are in [history/measurements-log.md](history/measurements-log.md).
 | Quick notepad, open with 2,000 characters typed | +794…+985 KB PSS over closed (3 runs) | `notes_pss_open_and_closed` (7.4–7.6 MB cold, 1 output; the pool, the text and the data device exist only while it shows); the first open also warms code and font pages once (+0.3–1.5 MB of file-backed PSS, the same as any box), so closed is read after one warm-up cycle |
 | Quick notepad, closed again | +0…+92 KB of anonymous memory over the warmed closed figure (3 runs); anonymous memory 1.40–1.41 MB cold, 1.48–1.50 MB warmed | the same test; its bounds are on `Anonymous:` (smaps_rollup), because total PSS moves ±1 MB with what other processes share and with the page cache; total PSS and the file-backed share are printed |
 | Quick notepad, at rest | 0 loop wake-ups in 5 s after a close, and 0 in 5 s with the pad open and saved | `at_rest_no_wakeups_after_notes`: the first window opens 1.1 s after the close (past SCTK's one key-repeat firing), the open-and-saved one is closed by the verb after it (never a scheduled key, which could land inside it); a save timer left re-arming every second makes the open-and-saved window read 5 |
+| Quick notepad, nine tabs | open +949…+1,101 KB PSS over warmed closed, closed again within +256 KB anonymous in 3 runs; first open 1,971-2,153 µs against 1,427-1,508 µs with one tab (+0.5…+0.65 ms) | `notes_tabs_pss_open_and_closed` (nine 2,000-character tabs on disk, `notes-tab` on 9), pc-simu, 3 runs back to back with `main`; the tab list lives only in `OpenNotes`, dropped with the pad; [Notes tabs](#notes-tabs-2026-12-15) |
+| Quick notepad, linked in by the tabs | `alpheus-demon` release binary 9,073,592 → 9,106,360 B (+32 KiB); one-tab open and closed figures within the base's spread | the same section; at rest 0 loop wake-ups after a close, as before |
 | Tools menu, one release run on the branch (no back-to-back base comparison) | PSS cold 9,549 KB; first open 11,711; closed 10,087; open 11,731 (+1,644 over closed); closed again 10,099; after 20 more cycles 10,217 | `tools_pss_open_and_closed`, a single run: the daemon's own anonymous memory cold 1,568 KB, closed 1,704, open 2,040 (+336), closed again 1,716 (+12), after 20 more cycles 1,780 (+64); the shm pools closed 56 KB, open 1,372 (+1,316), closed again 56; 6 threads before and after (the reader thread `alpheus-tools` lives only while the box is open). Not measured against a base |
 | Tools menu, a `choices_cmd` of 2,000 lines | anonymous memory +1,880 KB open over closed (1,704 → 3,584), +144 KB closed again (1,848), +64 KB after 5 more cycles (1,912); PSS open +2,656 KB over closed | `tools_choices_2000_lines`, a single run: the list is read on the short-lived thread under the 2,000-line, 256 KiB bound and dropped at close |
 | Tools menu, at rest | 0 loop wake-ups in 5 s after a cycle, with a confirmation question pending and closed, and after one left to expire | `at_rest_no_wakeups_after_tools` (the assertion is `delta == 0`); the full memory suite passed 86 of 87 in that run: `pss_under_30mb_and_stable` read a growth of 10,883 → 11,929 KB (a low warm-up reading) and passed 3 of 3 alone (+483…+545 KB, bound 1,024) |
@@ -286,6 +288,34 @@ The one place a figure may be given against the delivery before it; older delive
 | Component | Memory | Notes |
 |---|---:|---|
 | Clean architecture, lots 2 and 3 (the battery moved into `src/features/battery/`, one object for the alerts and the tap), a pure refactor | −4…+4 KB anonymous at start, within the base's own 4 KB spread, vs. the base just before the move (after lot 1, which added only tests and guides) (`everything` of `startup_pss_per_source`, 3 pairings: `Pss_Anon` 1,148 → 1,148, 1,148 → 1,144, 1,144 → 1,148 KB; the base's own spread 4 KB); total PSS 10,060 → 10,250, 10,394 → 10,390, 10,390 → 10,394 KB, the first pairing's +190 KB a step of file pages alone (the base's first run read low; anon unchanged) | `startup_tray::pss_under_budget_and_stable` end of run 11,990 / 12,283 / 12,283 → 12,270 / 12,278 / 12,324 KB; `quick::quick_pss_idle_open_and_closed` idle 9,578 / 9,784 / 9,784 → 9,784 / 9,784 / 9,792 KB, open 9,890 / 10,190 / 10,184 → 10,190 / 10,190 / 10,152 KB, after 20 cycles 9,998 / 10,236 / 10,222 → 10,228 / 10,228 / 10,198 KB. Binary, stripped, bytes: daemon 8,967,096 → 8,967,096 (+0). Measured 2026-12-14, base `a7fc51ca` and tip `10704a13` on the build machine, each in a throwaway worktree with its own target directory, 3 alternated pairings under `flock -o`, `nice -n 19`, back to back |
+
+### Notes tabs (2026-12-15)
+
+Measured on pc-simu, release builds, `main` at `284f6fd5` (the base) and the branch, each in a throwaway
+worktree with its own target directory, under `flock -o` and `nice -n 19`, three runs each, alternated and
+back to back (base, branch, 9 tabs). The 9-tab test (`notes_tabs_pss_open_and_closed`) seeds `notes.txt`
+and `notes-2.txt` to `notes-9.txt` of 2,000 characters (0600, directory 0700) and `notes-tab = "9\n"`
+before the daemon starts, then runs the one-tab test's cycles and bounds. Open time is the
+`notes shown on … in N µs` line, first and second open; pc-simu, not the X230t (not measured there).
+
+| What | Base (`main`) | Branch, 1 tab | Branch, 9 tabs |
+|---|---:|---:|---:|
+| Open with 2,000 characters over warmed closed (PSS, 3 runs) | +989…+1,059 KB | +925…+1,162 KB | +949…+1,101 KB |
+| Anonymous memory, cold / warmed closed | 1,032 / 1,248-1,252 KB | 1,032-1,036 / 1,252-1,256 KB | 1,032-1,036 / 1,124-1,248 KB |
+| Closed again, anonymous over warmed closed | −112 KB (3 runs) | −116…−120 KB | −112, −112, +104 KB (bound +256) |
+| Loop wake-ups in 5 s after a close (`at_rest_no_wakeups_after_notes`) | 0, 0, 0 | 0, 0, 0 | not run (the test opens one tab) |
+| First open, `notes shown on` | not printed by the base test | 1,427-1,508 µs | 1,971-2,153 µs |
+| Second open | not printed | 987-1,279 µs | 1,226-1,319 µs |
+| `alpheus-demon` release binary | 9,073,592 B | 9,106,360 B (+32,768 B, +32 KiB) | the same binary |
+
+Reading it: total PSS moves ±0.3 MB between runs of the same binary (the cold figure alone read 9,291
+to 9,778 KB), so the open and closed figures of the three columns overlap; the branch's one-tab column is
+within the base's spread. Nine tabs cost about 0.5 to 0.65 ms on the first open (nine files listed and
+read for their names, 2,000 characters each) and under 0.25 ms on the second, which is under the 2 ms
+budget and not visible. The list is dropped with the pad: closed again stays within the +256 KB bound in
+every run, the shm pools return to 56 KB (110 KB once in each column, the harness's own variance), and
+nothing is added at rest. The one 9-tab run that read +104 KB anonymous had a low warmed-closed figure
+(1,124 KB) rather than a high closed-again one (1,228 KB, below every other column's warmed closed).
 
 ### The `[auto]` table (2026-12-15)
 

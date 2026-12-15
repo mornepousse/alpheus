@@ -6,6 +6,7 @@
 use crate::features::notes::keys::{Motion, NoteKey};
 use crate::features::notes::lines::{lines, locate, offset_at};
 use crate::features::notes::marks::{box_of, line_around, new_box};
+use crate::features::notes::tabs::{CONFIRM_CLOSE, READ_ONLY_CLOSE, TabMove};
 use crate::features::notes::text::{Fit, Pad, TAB};
 use alpheus_common::exec::MAX_INPUT;
 use std::ops::Range;
@@ -35,8 +36,8 @@ impl Refusal {
     }
 
     /// The help row's message for a refused file.
-    fn message(self) -> String {
-        format!("read only: notes.txt {}", self.word())
+    fn message(self, file: &str) -> String {
+        format!("read only: {file} {}", self.word())
     }
 }
 
@@ -53,6 +54,8 @@ pub(super) enum NotesOutcome {
     },
     /// Read the clipboard and hand the text back through `paste`.
     Paste,
+    /// A tab key: the glue moves, opens or closes a tab.
+    Tabs(TabMove),
 }
 
 /// Wrap width and rows before the first `set_area` (the default box: 60 columns, 14 text rows).
@@ -66,24 +69,37 @@ pub(super) struct Notes {
     goal: Option<u16>,
     pub(super) dirty: bool,
     pub(super) read_only: Option<Refusal>,
+    /// What a key on a refused pad says: why, naming its file.
+    refusal: Option<String>,
     pub(super) save_failed: bool,
     message: Option<String>,
+    /// Ctrl+W asked `close this tab?`: the next Ctrl+W answers yes, any other key no.
+    confirm_close: bool,
     width: u16,
     rows: usize,
 }
 
 impl Notes {
-    /// A pad on `text`, the caret at its end and scrolled to it; a refused file says why on the help
-    /// row from the start.
+    /// A pad on tab 1's `text`: `new_for` its file. Production opens through `new_for`.
+    #[cfg(test)]
     pub(super) fn new(text: String, read_only: Option<Refusal>) -> Notes {
+        Notes::new_for(text, read_only, crate::features::notes::tabs::FIRST)
+    }
+
+    /// A pad on `text`, the caret at its end and scrolled to it; a refused `file` says why on the help
+    /// row from the start.
+    pub(super) fn new_for(text: String, read_only: Option<Refusal>, file: &str) -> Notes {
+        let refusal = read_only.map(|r| r.message(file));
         let mut n = Notes {
             pad: Pad::new(text),
             top: 0,
             goal: None,
             dirty: false,
             read_only,
+            message: refusal.clone(),
+            confirm_close: false,
+            refusal,
             save_failed: false,
-            message: read_only.map(Refusal::message),
             width: DEFAULT_WIDTH,
             rows: DEFAULT_ROWS,
         };
@@ -105,6 +121,15 @@ impl Notes {
 
     pub(super) fn message(&self) -> Option<&str> {
         self.message.as_deref()
+    }
+
+    /// Drops the close question (a switch, a click, the pad closing).
+    pub(super) fn cancel_confirm(&mut self) -> bool {
+        let asked = std::mem::take(&mut self.confirm_close);
+        if asked {
+            self.message = None;
+        }
+        asked
     }
 
     pub(super) fn show_message(&mut self, m: String) {
@@ -138,7 +163,7 @@ impl Notes {
     }
 
     fn refuse(&mut self) -> NotesOutcome {
-        self.message = self.read_only.map(Refusal::message);
+        self.message = self.refusal.clone();
         NotesOutcome::Redraw
     }
 
@@ -225,20 +250,28 @@ impl Notes {
 
     pub(super) fn key(&mut self, k: NoteKey) -> NotesOutcome {
         let had_message = self.message.take().is_some();
-        let out = self.apply(k);
+        let confirming = std::mem::take(&mut self.confirm_close);
+        let out = self.apply(k, confirming);
         match (out, had_message) {
             (NotesOutcome::Nothing, true) => NotesOutcome::Redraw,
             (out, _) => out,
         }
     }
 
-    fn apply(&mut self, k: NoteKey) -> NotesOutcome {
+    fn apply(&mut self, k: NoteKey, confirming: bool) -> NotesOutcome {
         let vertical = matches!(k, NoteKey::Move { to: Motion::Up | Motion::Down | Motion::PageUp | Motion::PageDown, .. });
         if !vertical {
             self.goal = None;
         }
         match k {
+            NoteKey::Escape if confirming => NotesOutcome::Redraw,
             NoteKey::Escape => NotesOutcome::Close,
+            NoteKey::NewTab => NotesOutcome::Tabs(TabMove::New),
+            NoteKey::ReopenTab => NotesOutcome::Tabs(TabMove::Reopen),
+            NoteKey::NextTab => NotesOutcome::Tabs(TabMove::Next),
+            NoteKey::PrevTab => NotesOutcome::Tabs(TabMove::Prev),
+            NoteKey::Jump(n) => NotesOutcome::Tabs(TabMove::Jump(n)),
+            NoteKey::CloseTab => self.close_tab(confirming),
             NoteKey::Move { to, extend } => {
                 self.motion(to, extend);
                 self.follow_caret();
@@ -268,6 +301,20 @@ impl Notes {
             NoteKey::Delete => self.delete_with(Pad::delete),
             NoteKey::WordBackspace => self.delete_with(Pad::delete_word_back),
             NoteKey::WordDelete => self.delete_with(Pad::delete_word_forward),
+        }
+    }
+
+    /// Ctrl+W: an empty tab or the second press closes; a read-only tab never; else it asks.
+    fn close_tab(&mut self, confirming: bool) -> NotesOutcome {
+        if self.read_only.is_some() {
+            self.message = Some(READ_ONLY_CLOSE.to_string());
+            NotesOutcome::Redraw
+        } else if confirming || self.pad.text().is_empty() {
+            NotesOutcome::Tabs(TabMove::Close)
+        } else {
+            self.confirm_close = true;
+            self.message = Some(CONFIRM_CLOSE.to_string());
+            NotesOutcome::Redraw
         }
     }
 
@@ -364,6 +411,7 @@ impl Notes {
 
     /// A left press on visible text row `row`, cell `column`.
     pub(super) fn click(&mut self, row: usize, column: u16) -> NotesOutcome {
+        self.cancel_confirm();
         let ls = lines(self.pad.text(), self.width);
         let at = offset_at(self.pad.text(), &ls, self.top + row, column);
         if let Some(start) = self.box_hit(&ls, self.top + row, column) {

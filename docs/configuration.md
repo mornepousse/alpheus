@@ -3,7 +3,7 @@
 Every key of every file alpheus reads, with its type, its default, the bounds the code enforces and
 one sentence. The tables are checked against the configuration structs, not against other
 documents: `crates/alpheus-daemon/src/config.rs` and `config/` (`bar.toml`),
-`crates/alpheus-daemon/src/launcher/config.rs` and `launcher/tools/config.rs` (`launcher.toml`),
+`crates/alpheus-daemon/src/features/launcher/config.rs` and `features/launcher/tools/config.rs` (`launcher.toml`),
 `crates/alpheus-common/src/theme/settings.rs` (`theme.toml`),
 `crates/alpheus-common/src/config.rs` (`config.toml`) and
 `crates/alpheus-common/src/displays/profiles.rs` (`displays.toml`).
