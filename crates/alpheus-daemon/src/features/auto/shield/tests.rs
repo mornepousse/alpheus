@@ -126,3 +126,13 @@ fn a_busy_switch_is_judged_again() {
     a.busy();
     assert_eq!(a.shield_state(Some(false)), Some(true), "a second `busy` takes nothing more back");
 }
+
+#[test]
+fn a_new_connection_while_the_prompt_is_open_keeps_the_first_order() {
+    let mut a = AutoShield::new();
+    assert_eq!(a.uplink(Uplink::Wifi { id: 7, trusted: false }, Some(false)), Some(true));
+    // The pkexec prompt for id 7 is open: a second `on` would meet a held slot.
+    assert_eq!(a.uplink(Uplink::Wifi { id: 8, trusted: false }, Some(false)), None, "no second order while one waits");
+    a.edge(true);
+    assert_eq!(a.uplink(CABLE, Some(true)), Some(false), "the flag followed the first order: ours");
+}

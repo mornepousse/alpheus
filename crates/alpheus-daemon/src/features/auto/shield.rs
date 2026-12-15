@@ -72,7 +72,9 @@ impl AutoShield {
     fn judge(&mut self, shield: Option<bool>) -> Option<bool> {
         let (on, last) = (shield?, self.last?);
         match last {
-            Uplink::Wifi { id, trusted: false } if self.attempted != Some(id) => {
+            // No second `on` while one waits for its flag (a password prompt can stay open): it would
+            // meet the held slot, and taking it back would lose the first order's.
+            Uplink::Wifi { id, trusted: false } if self.attempted != Some(id) && !self.ordered => {
                 self.attempted = Some(id);
                 // Already on: not ours, and not to be turned on again if the user turns it off here.
                 (!on).then(|| {
