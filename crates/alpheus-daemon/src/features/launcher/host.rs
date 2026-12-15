@@ -3,6 +3,7 @@
 //! `guarded`: a launcher error closes the launcher, never the bar.
 
 use crate::compositor::Toplevel;
+use crate::config::FontConfig;
 use crate::features::launcher::config::{LauncherConfig, config_path};
 use crate::features::launcher::history::History;
 use crate::features::launcher::model::{Launcher, Origin, Outcome};
@@ -10,6 +11,7 @@ use crate::features::launcher::scan::{self, Catalog, ScanEnv, SourcePlan};
 use crate::features::launcher::socket::Conn;
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::surface::{CloseReason, history_path_for, reply_on_close};
+use crate::features::launcher::symbols;
 use crate::log::write as log;
 use crate::startup::Mail;
 use crate::state::Feed;
@@ -288,6 +290,14 @@ pub(crate) fn read_config(config_dir: &Path, log: &mut dyn FnMut(&str)) -> Launc
     config
 }
 
+/// The model of an apps open: the app launcher, with the Nerd glyphs on when the bar's font is a
+/// Nerd Font (read at each open).
+fn apps_open_model(config: LauncherConfig, windows: Vec<Toplevel>, (history, now): (History, u64), font: &FontConfig) -> Launcher {
+    let mut model = Launcher::for_apps(config, windows, history, now);
+    model.nerd = symbols::nerd_on(font);
+    model
+}
+
 /// Whether a scan's deliveries (catalog, entries) are for this model: by how the open began, not
 /// by its current mode (`Origin`), so a `/` jump into the Tools menu and back keeps them; a
 /// `--tools` open, a script menu, the calculator or the switcher take none.
@@ -539,21 +549,19 @@ impl App {
         self.launcher_open(qh, model, None, requested_at);
     }
 
+    /// The app launcher. The scan's environment is read once, here: its $PATH is also the one
+    /// activation checks programs against (`RunContext::path_dirs`, via `open.model.path_dirs`, the
+    /// single copy), so the launcher never says "found" for a list and "missing" for a launch. It is
+    /// set on the model BEFORE `launcher_open`, which keeps it as is for the app launcher, and not
+    /// read again inside it.
     pub(crate) fn launcher_open_apps(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         let config = read_config(&paths::config_dir(), &mut |m| log(m));
         let sources = config.sources.clone();
         let now = unix_now();
         let history = load_history(&config, now);
-        // The scan's environment, read once: its $PATH is also the one
-        // activation checks programs against (RunContext::path_dirs, via
-        // `open.model.path_dirs` — the single copy), so the
-        // launcher never says "found" for a list and "missing" for a
-        // launch. Set on the model BEFORE `launcher_open`, which then keeps
-        // it as is for the app launcher: the
-        // environment is read once, here, not again inside `launcher_open`.
         let env = ScanEnv::from_env(|k| std::env::var_os(k));
         let (tools, folder) = self.tools_catalog(&config, false);
-        let mut model = Launcher::for_apps(config, self.launcher_toplevels(), history, now);
+        let mut model = apps_open_model(config, self.launcher_toplevels(), (history, now), &self.bar.config.font);
         model.path_dirs = env.path_dirs.clone();
         // The Tools entries rank in the typed search and the `/` prefix jumps in (rebuilt at each open).
         model.set_tools(tools);

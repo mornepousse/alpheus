@@ -5,20 +5,22 @@
 //! See: docs/features/launcher.md ("How it is built").
 
 use super::{hit_sheet, pane_lines, render_sheet};
-use crate::features::launcher::emoji;
 use crate::features::launcher::matching::{Mode, Source, app_for_window, command_path, exec_program};
 use crate::features::launcher::model::Launcher;
 use crate::features::launcher::prefix::{self, Prefix, search_url};
 use crate::features::launcher::processes::Sig;
+use crate::features::launcher::symbols::{self, Row, Set};
 use crate::features::launcher::tools::nav::{RowId, Trail as ToolTrail};
 use crate::features::launcher::view::rows::{calc_text, memory_text, more_lines, window_title};
 use crate::features::launcher::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use crate::features::launcher::view::{
-    BoxLayout, CALC_ICON, CLIPBOARD_PLACEHOLDER, COMMAND_ICON, Click, Hint, PIN_ICON, PROCESSES_PLACEHOLDER, SEARCH_ICON,
+    AllDrawn, BoxLayout, CALC_ICON, CLIPBOARD_PLACEHOLDER, COMMAND_ICON, Click, GlyphCheck, Hint, PIN_ICON, PROCESSES_PLACEHOLDER,
+    SEARCH_ICON,
 };
-use crate::grid::{Hue, Style, Tint};
+use crate::grid::{Hue, Style, Tint, text_width};
 use crate::icons;
 use crate::list::Boxed;
+use alpheus_paint::fonts::is_ignorable;
 use std::borrow::Cow;
 
 const OPEN_HINTS: [Hint; 3] = [(&["⏎"], "Open"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
@@ -44,13 +46,13 @@ pub(in crate::features::launcher::view) fn drawn(l: &Launcher) -> bool {
 }
 
 /// `l` drawn in `b`.
-pub(in crate::features::launcher::view) fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
-    render_sheet(&sheet(l, page(l, b)), b)
+pub(in crate::features::launcher::view) fn render(l: &Launcher, b: &BoxLayout, glyphs: &mut dyn GlyphCheck) -> Boxed {
+    render_sheet(&sheet(l, page(l, b), glyphs), b)
 }
 
 /// Cell (column, row) of the box → what it hits: a tab is the mode it names.
 pub(in crate::features::launcher::view) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Click {
-    match hit_sheet(&sheet(l, page(l, b)), b, column, row, eighth) {
+    match hit_sheet(&sheet(l, page(l, b), &mut AllDrawn), b, column, row, eighth) {
         Click::Tab(i) => Mode::CYCLE.get(i).map_or(Click::Inside, |m| Click::Mode(*m)),
         click => click,
     }
@@ -79,7 +81,7 @@ fn tint(source: Source) -> Tint {
     match source {
         Source::Window(_) => Tint::Accent2,
         Source::Command(_) | Source::Shell => Tint::Warn,
-        Source::Calc | Source::Search | Source::Emoji(_) => Tint::Hue(Hue::Green),
+        Source::Calc | Source::Search | Source::Symbol(_) => Tint::Hue(Hue::Green),
         _ => Tint::Accent,
     }
 }
@@ -90,14 +92,15 @@ fn tile(glyph: char, source: Source) -> Option<Tile> {
 
 /// The launcher's sheet: the `page` results from where the model's page starts, kept so the
 /// selected one shows.
-pub(in crate::features::launcher::view) fn sheet(l: &Launcher, page: usize) -> Sheet<'_> {
+pub(in crate::features::launcher::view) fn sheet<'a>(l: &'a Launcher, page: usize, glyphs: &mut dyn GlyphCheck) -> Sheet<'a> {
     let page = page.max(1);
     let mut first = l.top.min(l.results.len());
     if !l.selection_lost() && l.selected >= first + page {
         first = l.selected + 1 - page;
     }
     let shown = l.results.get(first..).unwrap_or(&[]);
-    let rows: Vec<SheetRow> = shown.iter().take(page).enumerate().map(|(i, h)| SheetRow::Item(item(l, first + i, h.source))).collect();
+    let rows: Vec<SheetRow> =
+        shown.iter().take(page).enumerate().map(|(i, h)| SheetRow::Item(item(l, first + i, h.source, glyphs))).collect();
     let selected = (!l.selection_lost()).then(|| l.selected.checked_sub(first)).flatten().filter(|i| *i < rows.len());
     let tabs = l.has_modes();
     let placeholder = match l.mode {
@@ -138,7 +141,7 @@ fn hints(l: &Launcher) -> &'static [Hint] {
         (_, Some(Source::Window(_))) if l.is_switcher() => &SWITCH_HINTS,
         (_, Some(Source::Window(_))) => &FOCUS_HINTS,
         (_, Some(Source::Command(_) | Source::Shell)) => &RUN_HINTS,
-        (_, Some(Source::Calc | Source::Emoji(_))) if copies => {
+        (_, Some(Source::Calc | Source::Symbol(_))) if copies => {
             if tabs {
                 &COPY_HINTS
             } else {
@@ -180,9 +183,44 @@ fn empty(l: &Launcher) -> &'static str {
     }
 }
 
+/// What a symbol row says it is.
+fn set_label(set: Set) -> &'static str {
+    match set {
+        Set::Emoji => "emoji",
+        Set::Unicode => "symbol",
+        Set::Nerd => "nerd font",
+    }
+}
+
+/// A symbol row: no tile, the symbol then the name in the language that matched (laid out so that
+/// the names of narrow and wide symbols start in one column), what it is, and for a Unicode symbol
+/// its code point in `note`. A symbol the fonts lack dims its name and shows its first code point
+/// whatever its set, then ` …` when it has more.
+fn symbol_item<'a>(
+    row: Row,
+    (note, name_style): (&mut Option<Cow<'a, str>>, &mut Style),
+    glyphs: &mut dyn GlyphCheck,
+) -> (Option<Tile>, Cow<'a, str>, Option<Cow<'a, str>>) {
+    let Some(l) = symbols::shown(row) else { return (None, Cow::Borrowed(""), None) };
+    let gap = if text_width(l.symbol) >= 2 { "  " } else { "   " };
+    let missing = !glyphs.has_glyphs(l.symbol);
+    if row.set != Set::Emoji || missing {
+        // Variation selectors, joiners and skin tones are not code points of their own to show.
+        let more = if l.symbol.chars().filter(|&c| !is_ignorable(c)).nth(1).is_some() { " …" } else { "" };
+        let code = l.symbol.chars().next().map_or(0, u32::from);
+        // A Nerd row names the icon set after its code point: the id's second segment (`nf-md-heart`).
+        let icon_set = if row.set == Set::Nerd { l.name.split('-').nth(1).map(|s| format!(" {s}")) } else { None };
+        *note = Some(Cow::Owned(format!("U+{code:04X}{more}{}", icon_set.unwrap_or_default())));
+    }
+    if missing {
+        *name_style = Style::MUTED;
+    }
+    (None, Cow::Owned(format!("{}{gap}{}", l.symbol, l.name)), Some(set_label(row.set).into()))
+}
+
 /// `source` as a row: its tile, its name, and under it what says more (the old right-aligned
 /// kind when nothing does).
-fn item(l: &Launcher, index: usize, source: Source) -> Item<'_> {
+fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn GlyphCheck) -> Item<'a> {
     let apps = l.catalog.as_ref().map(|c| &c.apps[..]).unwrap_or(&[]);
     let commands = l.catalog.as_ref().map(|c| &c.commands[..]).unwrap_or(&[]);
     let mut note = None;
@@ -213,10 +251,7 @@ fn item(l: &Launcher, index: usize, source: Source) -> Item<'_> {
         },
         Source::Calc => (tile(CALC_ICON, source), Cow::Owned(calc_text(l)), Some("calculator".into())),
         Source::Search => (tile(SEARCH_ICON, source), Cow::Owned(format!("Search the web: {}", typed(l))), Some("web".into())),
-        Source::Emoji(offset) => {
-            let (emoji, name) = emoji::at(offset).unwrap_or_default();
-            (None, Cow::Owned(format!("{emoji}  {name}")), Some("emoji".into()))
-        }
+        Source::Symbol(row) => symbol_item(row, (&mut note, &mut name_style), glyphs),
         Source::Shell => (tile(COMMAND_ICON, source), Cow::Owned(format!("Run in a shell: {}", typed(l))), Some("shell".into())),
         // A history row is one line: a pin before a pinned copy, what its first line leaves out at
         // the right.
@@ -349,10 +384,10 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.lines.push(muted(search_url(&l.config.search, text).into()));
             c.actions.push(act("Search", &["⏎"]));
         }
-        Source::Emoji(offset) => {
-            let (emoji, name) = emoji::at(offset)?;
-            c.title = Cow::Borrowed(name);
-            c.lines.push((Cow::Borrowed(emoji), Style::NORMAL));
+        Source::Symbol(row) => {
+            let l = symbols::shown(row)?;
+            c.title = Cow::Borrowed(l.name);
+            c.lines.push((Cow::Borrowed(l.symbol), Style::NORMAL));
             if copies {
                 c.actions.push(act("Copy", &["⏎"]));
                 c.actions.push(act("Copy name", &["Ctrl", "⏎"]));

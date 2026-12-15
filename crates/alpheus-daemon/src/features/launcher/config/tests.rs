@@ -103,6 +103,8 @@ fn settings_are_read() {
         history: 0,
         prefixes: Prefixes { commands: "!".into(), windows: "win:".into(), tools: "/".into() },
         focus: vec!["my-wm".into(), "focus".into(), "--window={window}".into()],
+        type_argv: vec![],
+        skin_tone: SkinTone::None,
         sources: vec![],
         tools: ToolsConfig::default(),
         wallpaper: WallpaperConfig::default(),
@@ -295,4 +297,33 @@ fn search_and_open_defaults_and_validation() {
         let e = LauncherConfig::from_text(text).unwrap_err();
         assert!(e.contains("open"), "{text}: {e}");
     }
+}
+
+#[test]
+fn type_defaults_to_nothing_and_takes_an_argv() {
+    assert!(LauncherConfig::default().type_argv.is_empty());
+    assert!(LauncherConfig::from_text("").unwrap().type_argv.is_empty());
+    assert_eq!(LauncherConfig::from_text("type = [\"wtype\", \"-\"]").unwrap().type_argv, ["wtype", "-"]);
+    let e = LauncherConfig::from_text("type = [\"\"]").unwrap_err();
+    assert_eq!(e, "type: empty program (expected: [\"program\", \"argument\", …], or [] to type nothing)");
+}
+
+#[test]
+fn skin_tone_reads_each_value() {
+    assert_eq!(LauncherConfig::default().skin_tone, SkinTone::None);
+    let all = [
+        ("none", SkinTone::None, None),
+        ("light", SkinTone::Light, Some('\u{1F3FB}')),
+        ("medium-light", SkinTone::MediumLight, Some('\u{1F3FC}')),
+        ("medium", SkinTone::Medium, Some('\u{1F3FD}')),
+        ("medium-dark", SkinTone::MediumDark, Some('\u{1F3FE}')),
+        ("dark", SkinTone::Dark, Some('\u{1F3FF}')),
+    ];
+    for (word, tone, modifier) in all {
+        let c = LauncherConfig::from_text(&format!("skin_tone = \"{word}\"")).unwrap();
+        assert_eq!((c.skin_tone, c.skin_tone.modifier()), (tone, modifier), "{word}");
+    }
+    let e = LauncherConfig::from_text("skin_tone = \"tan\"").unwrap_err();
+    assert!(e.contains("skin_tone"), "{e}");
+    assert!(!e.contains("tan"), "the bad value is not echoed: {e}");
 }

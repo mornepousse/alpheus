@@ -4,7 +4,7 @@
 
 use crate::actions::substitute;
 use crate::features::launcher::desktop::{BadExec, DesktopEntry, ExecContext, exec_argv};
-use crate::features::launcher::history::{app_key, command_key, source_key};
+use crate::features::launcher::history::{History, app_key, command_key, source_key};
 use crate::features::launcher::model::{Activation, Launcher};
 use crate::features::launcher::scan::has_program;
 use crate::features::launcher::sources::run_argv;
@@ -107,6 +107,13 @@ pub enum Done {
     Builtin(usize),
     /// A built-in with fixed choices, and the label chosen: replayed the same way.
     BuiltinChoice(usize, String),
+    /// A symbol to type with `argv` (the open's `type`), once the box has closed (`type_text`).
+    Type {
+        argv: Vec<String>,
+        text: String,
+        /// The history id, kept once the typing command started (`type_recorded`).
+        record: String,
+    },
 }
 
 fn spawn(exec: &dyn Executor, argv: &[String]) -> Result<(), ExecError> {
@@ -153,6 +160,64 @@ fn remember(l: &mut Launcher, ctx: &RunContext, key: &str) {
     let Some(path) = ctx.history_path else { return };
     l.history.record(key, l.now);
     if let Err(e) = l.history.save(path) {
+        log(&format!("launcher history not saved ({})", crate::log::error_word(&e)));
+    }
+}
+
+/// The calculator's answer or a picked symbol on the copy program's stdin (never its argv, never
+/// a scope): a missing program is said, and the box stays open. A symbol is recorded by its id
+/// alone once copied; the answer never is.
+fn copy(l: &mut Launcher, ctx: &RunContext, text: &str, record: Option<String>) -> Result<(), String> {
+    let (prog, args) = l.config.copy.split_first().ok_or_else(|| "copy: no program configured".to_string())?;
+    if !has_program(ctx.path_dirs, prog) {
+        return Err(failure(prog, ExecError::NotFound));
+    }
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    ctx.exec.spawn_with_input(prog, &args, &[text.as_bytes()]).map_err(|e| failure(prog, e))?;
+    if let Some(key) = record {
+        remember(l, ctx, &key);
+    }
+    Ok(())
+}
+
+/// A picked symbol to type: the program is looked up while the box is open (a missing one is said
+/// and the box stays), the pick is recorded, and nothing is spawned here; the glue closes the
+/// box first, then calls `type_text`.
+fn type_pick(l: &mut Launcher, ctx: &RunContext, text: String, record: &str) -> Result<Done, String> {
+    let prog = l.config.type_argv.first().ok_or_else(|| "type: no program configured".to_string())?;
+    if !has_program(ctx.path_dirs, prog) {
+        return Err(failure(prog, ExecError::NotFound));
+    }
+    Ok(Done::Type { argv: l.config.type_argv.clone(), text, record: record.to_string() })
+}
+
+/// Types `text` with `argv`, the symbol on its stdin and never its argv, once the box is gone
+/// (the focus is back on the window that gets the keys). No scope, no wait; a failure is a fixed
+/// line, and tells the caller so.
+pub fn type_text(exec: &dyn Executor, argv: &[String], text: &str) -> bool {
+    let Some((prog, args)) = argv.split_first() else { return false };
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let started = exec.spawn_with_input(prog, &args, &[text.as_bytes()]).is_ok();
+    if !started {
+        log("launcher: symbol not typed");
+    }
+    started
+}
+
+/// Where the open's history lives, kept past the box's close: the file, its bound, the clock.
+pub type HistoryAt<'a> = Option<(&'a Path, usize, u64)>;
+
+/// `type_text`, then the pick is recorded as a copy's is, but only once the command started: a
+/// failed typing leaves no entry. The box (and its in-memory history) is gone by now, so the file
+/// is read, one id added and written back.
+pub fn type_recorded(exec: &dyn Executor, (argv, text, record): (&[String], &str, &str), history: HistoryAt) {
+    if !type_text(exec, argv, text) {
+        return;
+    }
+    let Some((path, limit, now)) = history else { return };
+    let (mut h, _) = History::load(path, limit, now);
+    h.record(record, now);
+    if let Err(e) = h.save(path) {
         log(&format!("launcher history not saved ({})", crate::log::error_word(&e)));
     }
 }
@@ -254,16 +319,8 @@ pub fn perform(l: &mut Launcher, a: Activation, ctx: &RunContext) -> Result<Done
             let terminal = terminal.then_some(&l.config.terminal_hold[..]);
             launch(ctx, shell_argv(&text, terminal))?;
         }
-        // The calculator's text on the copy program's stdin (never its argv, never a scope, never
-        // recorded): a missing program is said, and the box stays open.
-        Activation::Copy { text } => {
-            let (prog, args) = l.config.copy.split_first().ok_or_else(|| "copy: no program configured".to_string())?;
-            if !has_program(ctx.path_dirs, prog) {
-                return Err(failure(prog, ExecError::NotFound));
-            }
-            let args: Vec<&str> = args.iter().map(String::as_str).collect();
-            ctx.exec.spawn_with_input(prog, &args, &[text.as_bytes()]).map_err(|e| failure(prog, e))?;
-        }
+        Activation::Copy { text, record } => copy(l, ctx, &text, record)?,
+        Activation::Type { text, record } => return type_pick(l, ctx, text, &record),
         // The `?` row: `open` with the URL as its last argument, in a scope like an app; never
         // recorded, and a failure names the program only (the URL holds what the user typed).
         Activation::Open { url } => {

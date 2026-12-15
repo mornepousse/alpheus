@@ -78,6 +78,18 @@ fn shape(fs: &mut FontSystem, buffer: &mut Buffer, family: &str, ch: char, bold:
     shaped
 }
 
+/// A code point that joins or selects and draws nothing of its own: the glyph check skips it
+/// (`Fonts::has_glyphs`), and a symbol's code point note does not count it.
+pub fn is_ignorable(c: char) -> bool {
+    matches!(c, '\u{FE0F}' | '\u{FE0E}' | '\u{200D}' | '\u{1F3FB}'..='\u{1F3FF}' | '\u{E0020}'..='\u{E007F}')
+}
+
+/// A code point `Fonts::has_glyphs` does not look up: the ignorable ones, and the spaces, which
+/// draw nothing by design (a font without a space glyph does not make a space row "missing").
+fn is_unchecked(c: char) -> bool {
+    is_ignorable(c) || c.is_whitespace()
+}
+
 pub struct Fonts {
     pub fs: FontSystem,
     pub cache: SwashCache,
@@ -439,6 +451,13 @@ impl Fonts {
         s
     }
 
+    /// Whether the fonts draw every character of `text`. U+FE0F, U+FE0E, U+200D, the skin-tone
+    /// modifiers and the tag characters are not checked: they join or select, and draw nothing
+    /// of their own; nor are the spaces. Shapes through the `shapes` memo, so it adds no cache.
+    pub fn has_glyphs(&mut self, text: &str) -> bool {
+        text.chars().filter(|&c| !is_unchecked(c)).all(|c| !self.shaped(c, false).is_empty())
+    }
+
     /// The inked pixels' bounds (left, top, right, bottom, inclusive) of `shaped` drawn at the
     /// origin, None when it inks nothing.
     pub fn ink_bounds(&mut self, shaped: &[ShapedGlyph], base: Color) -> Option<(i32, i32, i32, i32)> {
@@ -485,6 +504,42 @@ impl Fonts {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn loaded() -> Fonts {
+        Fonts::load(&FontConfig::default(), 20).expect("a monospace font (nix develop)").0
+    }
+
+    #[test]
+    fn has_glyphs_sees_a_missing_character() {
+        let mut fonts = loaded();
+        assert!(fonts.has_glyphs("a"));
+        assert!(!fonts.has_glyphs("\u{10FFFD}"));
+        assert!(!fonts.has_glyphs("a\u{10FFFD}"));
+    }
+
+    #[test]
+    fn ignorable_code_points_are_not_checked() {
+        let mut fonts = loaded();
+        assert!(fonts.has_glyphs("a\u{FE0F}\u{FE0E}\u{200D}\u{1F3FD}\u{E0067}"));
+    }
+
+    #[test]
+    fn a_space_is_never_looked_up() {
+        // The helper is tested apart from `has_glyphs`: it decides without any font, so this holds
+        // whatever fonts are installed, while a space draws nothing and is not a missing glyph.
+        for c in [' ', '\u{00A0}', '\u{2003}', '\u{3000}'] {
+            assert!(is_unchecked(c), "{c:?}");
+        }
+        assert!(is_unchecked('\u{FE0F}') && !is_unchecked('a') && !is_unchecked('\u{10FFFD}'));
+    }
+
+    #[test]
+    fn a_space_is_a_blank_glyph_not_a_missing_one() {
+        let mut fonts = loaded();
+        assert!(fonts.has_glyphs(" "));
+        assert!(fonts.has_glyphs("\u{00A0}"));
+        assert!(fonts.has_glyphs("\u{2003}"));
+    }
 
     fn dir_with(name: &str, files: &[&str]) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("alpheus-fonts-{name}-{}", std::process::id()));

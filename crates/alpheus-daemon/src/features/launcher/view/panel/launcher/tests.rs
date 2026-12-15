@@ -13,7 +13,7 @@ use crate::features::launcher::scan::Catalog;
 use crate::features::launcher::view::tests::{
     NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,
 };
-use crate::features::launcher::view::{BoxLayout, Click, SEARCH_ICON, fit, hit, launcher_layout};
+use crate::features::launcher::view::{BoxLayout, Click, GlyphCheck, SEARCH_ICON, fit, hit, launcher_layout, render_with};
 use crate::keys::Key;
 use crate::list::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
@@ -448,7 +448,7 @@ fn a_signalled_row_is_dim_and_says_what_it_was_sent() {
 
 #[test]
 fn an_empty_list_says_why() {
-    for (query, hint) in [("?", "type to search the web"), (":", "type an emoji name"), ("$", "type a command to run in a shell")] {
+    for (query, hint) in [("?", "type to search the web"), (":", "type a symbol name"), ("$", "type a command to run in a shell")] {
         let mut l = Launcher::for_apps(LauncherConfig::default(), windows(), History::empty(200), NOW);
         assert!(l.catalog.is_none());
         let b = launcher_layout(232, 49, true);
@@ -668,4 +668,140 @@ fn a_window_row_marks_the_name_it_draws() {
     let marked: String =
         text[y].chars().skip(x).take(6).zip(styles.iter().skip(x)).filter(|(_, s)| **s == Style::ACCENT.code()).map(|(c, _)| c).collect();
     assert_eq!(marked, "edt", "the class the row falls back to carries the marks: {}", rows.rows[y].styles());
+}
+
+/// The `:` prefix open on `query`, with `history` behind it, drawn in the panel.
+fn symbol_rows(history: &str, query: &str) -> Vec<String> {
+    let mut l = Launcher::for_apps(LauncherConfig::default(), windows(), History::parse(history, 200, NOW), NOW);
+    l.set_catalog(catalog());
+    let b = launcher_layout(232, 49, true);
+    fit(&mut l, &b);
+    type_text(&mut l, query);
+    tool_text(&draw_in(&l, &b))
+}
+
+#[test]
+fn a_symbol_row_shows_the_language_that_matched() {
+    // Only the French name starts with `non egal`.
+    let text = symbol_rows("", ":non egal");
+    let first = row_of(&text, "non égal");
+    assert!(text[first].contains("U+2260"), "the code point of a Unicode row: {text:#?}");
+    assert!(!text.iter().any(|r| r.contains("not equal to")), "{text:#?}");
+    let text = symbol_rows("", ":not equal");
+    assert!(text[row_of(&text, "not equal to")].contains("U+2260"), "{text:#?}");
+    assert!(!text.iter().any(|r| r.contains("non égal")), "{text:#?}");
+    // An emoji row has no code point; its description says what it is.
+    let text = symbol_rows("", ":grinning face");
+    let first = row_of(&text, "\u{1f600}");
+    assert!(text[first].contains("grinning face") && !text[first].contains("U+"), "{text:#?}");
+    assert!(text[first + 1].contains("emoji"), "{text:#?}");
+}
+
+#[test]
+fn narrow_and_wide_symbols_keep_one_name_column() {
+    let text = symbol_rows(&format!("{NOW}\t2\tsym:\u{2192}\n{NOW}\t1\tsym:\u{1f600}\n"), ":");
+    let column = |name: &str| {
+        let row = &text[row_of(&text, name)];
+        text_width(&row[..row.find(name).unwrap_or(0)])
+    };
+    assert_eq!(column("rightwards arrow"), column("grinning face"), "{text:#?}");
+}
+
+/// A font check that counts its questions and finds missing the texts it was given.
+struct Fake {
+    missing: Vec<&'static str>,
+    asked: usize,
+}
+
+impl GlyphCheck for Fake {
+    fn has_glyphs(&mut self, text: &str) -> bool {
+        self.asked += 1;
+        !self.missing.contains(&text)
+    }
+}
+
+/// `query` typed after `:`, drawn with `glyphs`.
+fn symbol_view(query: &str, rows: u16, glyphs: &mut Fake) -> (Launcher, Boxed) {
+    let mut l = Launcher::for_apps(LauncherConfig { rows, ..LauncherConfig::default() }, windows(), History::empty(200), NOW);
+    l.set_catalog(catalog());
+    let b = launcher_layout(232, 49, true);
+    fit(&mut l, &b);
+    type_text(&mut l, query);
+    let boxed = render_with(&l, &b, glyphs);
+    (l, boxed)
+}
+
+#[test]
+fn a_missing_glyph_is_marked_and_shows_its_code_point() {
+    let mut glyphs = Fake { missing: vec!["\u{1f600}"], asked: 0 };
+    let (_, rows) = symbol_view(":grinning face", 10, &mut glyphs);
+    let text = tool_text(&rows);
+    let y = row_of(&text, "\u{1f600}");
+    assert!(text[y].contains("U+1F600") && !text[y].contains('…'), "{text:#?}");
+    let x = text[y].find("grinning face").unwrap();
+    let styles: Vec<char> = rows.rows[y].styles().chars().collect();
+    assert_eq!(styles[x], Style::MUTED.code(), "the name is dim: {}", rows.rows[y].styles());
+    // A symbol the fonts have keeps its look and no code point.
+    let (_, rows) = symbol_view(":grinning face", 10, &mut Fake { missing: vec![], asked: 0 });
+    let text = tool_text(&rows);
+    let y = row_of(&text, "\u{1f600}");
+    assert!(!text[y].contains("U+"), "{text:#?}");
+    assert_ne!(rows.rows[y].styles().chars().nth(x), Some(Style::MUTED.code()));
+    // A variation selector or a skin tone is no second code point: a missing red heart is U+2764.
+    let (_, rows) = symbol_view(":red heart", 10, &mut Fake { missing: vec!["\u{2764}\u{fe0f}"], asked: 0 });
+    let text = tool_text(&rows);
+    assert!(text.iter().any(|r| r.contains("red heart") && r.contains("U+2764") && !r.contains('…')), "{text:#?}");
+    // A sequence shows its first code point, then an ellipsis.
+    let (_, rows) = symbol_view(":woman technologist", 10, &mut Fake { missing: vec!["\u{1f469}\u{200d}\u{1f4bb}"], asked: 0 });
+    let text = tool_text(&rows);
+    assert!(text.iter().any(|r| r.contains("U+1F469 …")), "{text:#?}");
+}
+
+#[test]
+fn only_visible_rows_are_checked() {
+    let mut glyphs = Fake { missing: vec![], asked: 0 };
+    // `rows` is far above what the pane holds: the page is what bounds the questions.
+    let (l, _) = symbol_view(":a", 200, &mut glyphs);
+    let page = page(&l, &launcher_layout(232, 49, true));
+    assert!(l.results.len() > 3 * page, "many hits: {} for a page of {page}", l.results.len());
+    assert!(glyphs.asked > 0 && glyphs.asked <= page, "asked {} times for a page of {page}", glyphs.asked);
+}
+
+#[test]
+fn the_row_stays_selectable() {
+    let mut glyphs = Fake { missing: vec!["\u{1f600}"], asked: 0 };
+    let (mut l, _) = symbol_view(":grinning face", 10, &mut glyphs);
+    assert_eq!(enter(&mut l), Outcome::Activate(Activation::Copy { text: "\u{1f600}".into(), record: Some("sym:\u{1f600}".into()) }));
+}
+
+/// `symbol_view` with a Nerd Font configured.
+fn nerd_view(query: &str, glyphs: &mut Fake) -> Boxed {
+    let mut l = Launcher::for_apps(LauncherConfig::default(), windows(), History::empty(200), NOW);
+    l.nerd = true;
+    l.set_catalog(catalog());
+    let b = launcher_layout(232, 49, true);
+    fit(&mut l, &b);
+    type_text(&mut l, query);
+    render_with(&l, &b, glyphs)
+}
+
+#[test]
+fn a_nerd_row_shows_its_code_point_and_set() {
+    let rows = nerd_view(":nf md heart", &mut Fake { missing: vec![], asked: 0 });
+    let text = tool_text(&rows);
+    let y = row_of(&text, "nf-md-heart");
+    assert!(text[y].contains("U+F02D1 md"), "{text:#?}");
+    assert!(text[y + 1].contains("nerd font"), "{text:#?}");
+    let x = text[y].find("nf-md-heart").unwrap();
+    assert_ne!(rows.rows[y].styles().chars().nth(x), Some(Style::MUTED.code()), "a drawn glyph is not dim");
+}
+
+#[test]
+fn a_missing_nerd_glyph_is_dim_like_any_other() {
+    let rows = nerd_view(":nf md heart", &mut Fake { missing: vec!["\u{f02d1}"], asked: 0 });
+    let text = tool_text(&rows);
+    let y = row_of(&text, "nf-md-heart");
+    assert!(text[y].contains("U+F02D1 md") && !text[y].contains('…'), "{text:#?}");
+    let x = text[y].find("nf-md-heart").unwrap();
+    assert_eq!(rows.rows[y].styles().chars().nth(x), Some(Style::MUTED.code()), "{}", rows.rows[y].styles());
 }

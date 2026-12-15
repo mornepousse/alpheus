@@ -10,6 +10,16 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Symbol picker.** `:` in the launcher now searches emoji, everyday Unicode symbols (arrows, maths,
+  currency, box drawing, Greek...) and, when `[font]` has a Nerd Font, the 10,615 Nerd Font glyphs,
+  in English and French, with folding (`:fleche` finds `→`). `Enter` and `Ctrl+C` copy, `Ctrl+Enter`
+  copies the name, `Shift+Enter` types the symbol through the new `type` key of `launcher.toml`
+  (`["wtype", "-"]`), `skin_tone` tints hands and people, the bare `:` lists the symbols you picked
+  last, and a glyph the fonts lack is dimmed with its code point instead of hidden. No popularity rank
+  ships: no source of one may be redistributed. Cost: the binary grows by 660 KiB, nothing at start or
+  while the launcher is closed; the first `:` of a session pages in about +0.5…+0.8 MB of file-backed
+  tables, and a keystroke ranks in 0.6…1.2 ms on a build machine (about 3…3.6 ms estimated on the
+  X230t, under its 4 ms budget). See [docs/features/launcher.md](docs/features/launcher.md).
 - **The Wi-Fi QR code.** `alpheus-wifi-qr`, a program of its own that shows the connected network's QR code,
   name and password on a card, so a phone joins it with its camera; closes on Esc, Enter, `q`, a click and
   after 2 minutes. Started by `s` or a click on the `share` tag of the connected row in the Wi-Fi detail, or by

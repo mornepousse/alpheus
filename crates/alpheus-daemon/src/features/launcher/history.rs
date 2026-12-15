@@ -1,5 +1,6 @@
 //! The launcher's history, for frecency ranking: entry ids and numbers only, never typed text, in
-//! `$XDG_STATE_HOME/alpheus/launcher-history` (one line per entry, bounded, written atomically).
+//! `$XDG_STATE_HOME/alpheus/launcher-history` (one line per entry, bounded, written atomically). An
+//! id is `app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`, `tool:...` or `sym:<symbol>`.
 
 use super::config::{HISTORY_MAX, LINE_MAX, NAME_MAX};
 use super::tools::config::{CHOICE_MAX, TOOL_NAME_MAX};
@@ -13,6 +14,8 @@ pub const FILE_NAME: &str = "launcher-history";
 const COUNT_MAX: u32 = 10_000;
 /// A source entry's id starts so.
 const SOURCE_PREFIX: &str = "source:";
+/// A picked symbol's id starts so: `"sym:<symbol>"`, the neutral symbol alone.
+const SYMBOL_PREFIX: &str = "sym:";
 /// A tool's id starts so: `"tool:builtin:<id>"` or `"tool:user:<category>/<name>[/<choice>]"`.
 const TOOL_PREFIX: &str = "tool:";
 /// A user entry's id starts so: `"tool:user:<category>/<name>[/<choice>]"`.
@@ -165,6 +168,12 @@ impl History {
         self.entries.iter().filter_map(|u| u.id.strip_prefix(SOURCE_PREFIX).map(|id| (id, frecency_of(u, now)))).collect()
     }
 
+    /// Frecency of every "sym:" entry, keyed by the symbol, borrowed from the entry. Built once
+    /// per keystroke of the `:` prefix, from at most `limit` entries.
+    pub fn symbol_frecency(&self, now: u64) -> HashMap<&str, u32> {
+        self.entries.iter().filter_map(|u| u.id.strip_prefix(SYMBOL_PREFIX).map(|symbol| (symbol, frecency_of(u, now)))).collect()
+    }
+
     /// Frecency of every "tool:" entry, keyed by its whole id (`tool:builtin:<id>`,
     /// `tool:user:<category>/<name>[/<choice>]`), borrowed from the entry. Built once per
     /// catalog of tool rows, only when there are rows to rank (`matching/ranker.rs`).
@@ -247,6 +256,11 @@ pub fn source_id(name: &str, line: &str) -> String {
 /// A source entry's history id: its source's name and its whole line.
 pub fn source_key(name: &str, line: &str) -> String {
     format!("{SOURCE_PREFIX}{}", source_id(name, line))
+}
+
+/// A picked symbol's history id: the symbol alone, never the query that found it.
+pub fn symbol_key(symbol: &str) -> String {
+    format!("{SYMBOL_PREFIX}{symbol}")
 }
 
 pub fn history_path(state_dir: &Path) -> PathBuf {

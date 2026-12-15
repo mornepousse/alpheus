@@ -35,7 +35,11 @@ pub enum Key {
     CtrlN,
     CtrlP,
     Enter,
+    /// Shift+Enter: the launcher's symbol rows type; everywhere else it is read as Enter.
+    ShiftEnter,
     CtrlEnter,
+    /// Ctrl+C: a symbol row of the launcher copies; nothing else reads it.
+    CtrlC,
     Escape,
     Tab,
     BackTab,
@@ -44,6 +48,18 @@ pub enum Key {
     Right,
     /// Removes the selected entry in the notifications panel; the launcher ignores it.
     Delete,
+}
+
+impl Key {
+    /// What a grabbing popup gets: Shift+Enter is Enter and Ctrl+C nothing, since only
+    /// the launcher's symbol rows read them.
+    pub fn for_popup(self) -> Option<Key> {
+        match self {
+            Key::ShiftEnter => Some(Key::Enter),
+            Key::CtrlC => None,
+            k => Some(k),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -55,7 +71,7 @@ pub struct Mods {
 }
 
 /// xkb keysym (already layout-resolved by xkbcommon) + its text → Key.
-/// Ctrl+n/p/u/w/Enter by keysym; Shift+Tab or ISO_Left_Tab → BackTab;
+/// Ctrl+n/p/u/w/c/Enter and Shift+Enter by keysym; Shift+Tab or ISO_Left_Tab → BackTab;
 /// KP_Enter = Enter; printable text without Ctrl/Alt/Logo → Char (control
 /// characters never); anything else → None.
 ///
@@ -72,6 +88,7 @@ pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods) -> Option<Key> {
             key::p | key::P => Some(Key::CtrlP),
             key::u | key::U => Some(Key::CtrlU),
             key::w | key::W => Some(Key::CtrlW),
+            key::c | key::C => Some(Key::CtrlC),
             key::Return | key::KP_Enter => Some(Key::CtrlEnter),
             _ => None,
         };
@@ -80,6 +97,7 @@ pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods) -> Option<Key> {
         }
     }
     let k = match raw {
+        key::Return | key::KP_Enter if mods.shift => Some(Key::ShiftEnter),
         key::Return | key::KP_Enter => Some(Key::Enter),
         key::BackSpace => Some(Key::Backspace),
         key::Escape => Some(Key::Escape),
@@ -191,6 +209,21 @@ mod tests {
         assert_eq!(translate(Keysym::from_char('x'), Some("\u{18}"), CTRL), None, "an unbound Ctrl+key does nothing");
         assert_eq!(translate(sym(key::space), Some(" "), CTRL), None, "Ctrl+Space: unbound (the preview toggle it drove is gone)");
         assert_eq!(translate(sym(key::Down), None, CTRL), Some(Key::Down), "Ctrl does not block navigation");
+    }
+
+    #[test]
+    fn shift_enter_and_ctrl_c_translate() {
+        assert_eq!(translate(sym(key::Return), Some("\r"), SHIFT), Some(Key::ShiftEnter));
+        assert_eq!(translate(sym(key::KP_Enter), None, SHIFT), Some(Key::ShiftEnter));
+        assert_eq!(
+            translate(sym(key::Return), None, Mods { ctrl: true, shift: true, ..NONE }),
+            Some(Key::CtrlEnter),
+            "Ctrl+Shift+Enter stays Ctrl+Enter"
+        );
+        for (c, shifted) in [('c', NONE), ('C', SHIFT)] {
+            assert_eq!(translate(Keysym::from_char(c), Some("\u{3}"), Mods { ctrl: true, ..shifted }), Some(Key::CtrlC), "Ctrl+{c}");
+        }
+        assert_eq!(translate(Keysym::from_char('c'), Some("c"), NONE), Some(Key::Char('c')), "plain c is text");
     }
 
     #[test]

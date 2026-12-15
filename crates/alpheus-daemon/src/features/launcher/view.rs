@@ -126,6 +126,32 @@ fn blank(b: &BoxLayout) -> Grid {
 /// mode below the panel's root, or with `[tools] panel = false`: its search field, its rows (a
 /// level's at the left of the entry's card), its footer.
 pub fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
+    render_with(l, b, &mut AllDrawn)
+}
+
+/// Whether the fonts draw a text: the view asks it of the symbol rows it shows (`Fonts::has_glyphs`),
+/// so a row whose glyph is missing is marked, never hidden.
+pub trait GlyphCheck {
+    fn has_glyphs(&mut self, text: &str) -> bool;
+}
+
+/// The check of a caller with no fonts (a click, a test): nothing is missing.
+pub(in crate::features::launcher::view) struct AllDrawn;
+
+impl GlyphCheck for AllDrawn {
+    fn has_glyphs(&mut self, _: &str) -> bool {
+        true
+    }
+}
+
+impl GlyphCheck for crate::painter::Fonts {
+    fn has_glyphs(&mut self, text: &str) -> bool {
+        alpheus_paint::fonts::Fonts::has_glyphs(self, text)
+    }
+}
+
+/// `render`, asking `glyphs` about the symbols the page shows.
+pub fn render_with(l: &Launcher, b: &BoxLayout, glyphs: &mut dyn GlyphCheck) -> Boxed {
     if l.mode == Mode::Tools && panel::shown(l) {
         return Boxed { edge: edge(l), ..panel::render(l, b) };
     }
@@ -133,7 +159,7 @@ pub fn render(l: &Launcher, b: &BoxLayout) -> Boxed {
         return Boxed { edge: edge(l), ..binds::render(l, b) };
     }
     if panel::launcher_drawn(l) {
-        return Boxed { edge: edge(l), ..panel::launcher_render(l, b) };
+        return Boxed { edge: edge(l), ..panel::launcher_render(l, b, glyphs) };
     }
     // A level below the panel's root: its rows in the list pane, the entry's card at the right.
     let level = panel::level_card(l, b);

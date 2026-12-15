@@ -5,6 +5,7 @@
 
 mod prefixes;
 mod sources;
+mod symbols;
 #[cfg(test)]
 mod tests;
 
@@ -15,8 +16,11 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 pub use prefixes::Prefixes;
+use prefixes::check_prefixes;
 use sources::check_sources;
 pub use sources::{LINE_MAX, LINE_PLACEHOLDER, MAX_SOURCES, NAME_MAX, SourceConfig};
+pub use symbols::SkinTone;
+use symbols::check_type;
 
 pub const ROWS_MIN: u16 = 3;
 pub const ROWS_MAX: u16 = 30;
@@ -38,6 +42,11 @@ pub struct LauncherConfig {
     pub search: String,
     /// Opens the search URL: the URL is appended as the last argument; empty disables the prefix.
     pub open: Vec<String>,
+    /// Shift+Enter on a symbol: the symbol goes on its stdin after the box closes (`["wtype", "-"]`);
+    /// empty types nothing and Shift+Enter copies.
+    pub type_argv: Vec<String>,
+    /// The tone `:` applies to tone-capable symbols at copy or type time.
+    pub skin_tone: SkinTone,
     pub rows: u16,
     /// Which pids the kill list lists: `/proc`, or an absolute folder shaped like it (a test's own,
     /// holding links to only its children). Only the list is narrowed: start times, ancestors and
@@ -66,6 +75,8 @@ impl Default for LauncherConfig {
             copy: vec!["wl-copy".into()],
             search: "https://duckduckgo.com/?q={query}".into(),
             open: vec!["xdg-open".into()],
+            type_argv: Vec::new(),
+            skin_tone: SkinTone::None,
             rows: 10,
             proc_dir: PathBuf::from("/proc"),
             history: 200,
@@ -87,6 +98,9 @@ struct Raw {
     copy: Vec<String>,
     search: String,
     open: Vec<String>,
+    #[serde(rename = "type")]
+    type_argv: Vec<String>,
+    skin_tone: SkinTone,
     rows: u16,
     proc_dir: PathBuf,
     history: usize,
@@ -106,6 +120,8 @@ impl Default for Raw {
             copy: d.copy,
             search: d.search,
             open: d.open,
+            type_argv: d.type_argv,
+            skin_tone: d.skin_tone,
             rows: d.rows,
             proc_dir: d.proc_dir,
             history: d.history,
@@ -139,6 +155,7 @@ impl LauncherConfig {
     /// Validation:
     /// - terminal, terminal_hold and focus: non-empty, with a non-blank program (copy may be
     ///   empty, otherwise the same rule);
+    /// - type may be empty, otherwise the same rule as copy; skin_tone is one of its six words;
     /// - search empty, or a `<scheme>://` URL holding "{query}"; open may be empty, otherwise the same rule as copy;
     /// - focus contains "{window}";
     /// - rows in ROWS_MIN..=ROWS_MAX, history ≤ HISTORY_MAX;
@@ -156,12 +173,7 @@ impl LauncherConfig {
                 return Err(format!("{key} empty (expected: [\"program\", \"argument\", …])"));
             }
         }
-        if r.copy.first().is_some_and(|p| p.trim().is_empty()) {
-            return Err("copy: empty program (expected: [\"program\", \"argument\", …], or [] for no copy)".into());
-        }
-        if r.open.first().is_some_and(|p| p.trim().is_empty()) {
-            return Err("open: empty program (expected: [\"program\", \"argument\", …], or [] to disable `?`)".into());
-        }
+        check_optional_argvs(&r.copy, &r.open, &r.type_argv)?;
         if !r.search.is_empty() && !r.search.contains("{query}") {
             return Err(
                 "search: no \"{query}\" placeholder (expected a URL such as \"https://duckduckgo.com/?q={query}\", or \"\" to disable `?`)"
@@ -186,46 +198,7 @@ impl LauncherConfig {
         if r.history > HISTORY_MAX {
             return Err(format!("history {} out of range 0 to {HISTORY_MAX}", r.history));
         }
-        for (key, prefix) in [("prefixes.commands", &r.prefixes.commands), ("prefixes.windows", &r.prefixes.windows)] {
-            if prefix.is_empty() {
-                return Err(format!("{key} empty"));
-            }
-        }
-        if r.prefixes.tools.starts_with(char::is_whitespace)
-            || r.prefixes.commands.starts_with(char::is_whitespace)
-            || r.prefixes.windows.starts_with(char::is_whitespace)
-        {
-            let key = [("commands", &r.prefixes.commands), ("windows", &r.prefixes.windows), ("tools", &r.prefixes.tools)]
-                .into_iter()
-                .find(|(_, p)| p.starts_with(char::is_whitespace))
-                .map_or("commands", |(k, _)| k);
-            return Err(format!("prefixes.{key} starts with a space"));
-        }
-        // The default `/` the file never set gives way to a prefix of the user's own, with a note:
-        // a file that sets only `commands` or `windows` stays valid whatever they are. One written
-        // in the file is the user's word, refused below.
-        let tools_set = toml::from_str::<toml::Table>(s).ok().is_some_and(|t| t.get("prefixes").and_then(|p| p.get("tools")).is_some());
-        let tools_clash = |t: &str, p: &str| t.starts_with(p) || p.starts_with(t);
-        if !tools_set
-            && !r.prefixes.tools.is_empty()
-            && (tools_clash(&r.prefixes.tools, &r.prefixes.commands) || tools_clash(&r.prefixes.tools, &r.prefixes.windows))
-        {
-            notes.push(format!(
-                "prefixes.tools {:?} clashes with prefixes.commands or prefixes.windows: the Tools jump is off (prefixes.tools = \"\" silences this note; set prefixes.tools to a prefix of its own to turn the jump on)",
-                r.prefixes.tools
-            ));
-            r.prefixes.tools.clear();
-        }
-        // One a prefix of another ("w" and "w "): a query starting with the longer one
-        // would match both modes. An empty `tools` is off and takes part in no pair.
-        let named = [("commands", &r.prefixes.commands), ("windows", &r.prefixes.windows), ("tools", &r.prefixes.tools)];
-        for (i, (a, x)) in named.iter().enumerate() {
-            for (b, y) in &named[i + 1..] {
-                if !x.is_empty() && !y.is_empty() && (x.starts_with(y.as_str()) || y.starts_with(x.as_str())) {
-                    return Err(format!("prefixes.{a} {x:?} and prefixes.{b} {y:?}: a query starting with both is ambiguous"));
-                }
-            }
-        }
+        check_prefixes(&mut r.prefixes, s, &mut notes)?;
         check_sources(&r.sources)?;
         let mut tools = r.tools;
         tools_config::number(&mut tools);
@@ -239,6 +212,8 @@ impl LauncherConfig {
             copy: r.copy,
             search: r.search,
             open: r.open,
+            type_argv: r.type_argv,
+            skin_tone: r.skin_tone,
             rows: r.rows,
             proc_dir: r.proc_dir,
             history: r.history,
@@ -250,6 +225,17 @@ impl LauncherConfig {
             notes,
         })
     }
+}
+
+/// `copy`, `open` and `type` may be empty (the feature is off), otherwise their program is not blank.
+fn check_optional_argvs(copy: &[String], open: &[String], type_argv: &[String]) -> Result<(), String> {
+    if copy.first().is_some_and(|p| p.trim().is_empty()) {
+        return Err("copy: empty program (expected: [\"program\", \"argument\", …], or [] for no copy)".into());
+    }
+    if open.first().is_some_and(|p| p.trim().is_empty()) {
+        return Err("open: empty program (expected: [\"program\", \"argument\", …], or [] to disable `?`)".into());
+    }
+    check_type(type_argv)
 }
 
 /// A TOML error as logged: its message unquoted and the line it is on (from its span; no text of

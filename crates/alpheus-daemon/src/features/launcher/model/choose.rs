@@ -38,7 +38,7 @@ impl Launcher {
                 Some(Source::Tool(i)) => self.tool_from_all(i),
                 Some(Source::Calc) => self.copy(false),
                 Some(Source::Search) => self.search(),
-                Some(Source::Emoji(offset)) => self.emoji(offset, false),
+                Some(Source::Symbol(row)) => self.symbol(row, false),
                 Some(Source::Shell) => self.dollar(false),
                 Some(Source::Clip(i)) => self.clips.get(i).map_or(Outcome::Nothing, |c| Outcome::Activate(Activation::Clip { id: c.id })),
                 Some(Source::ClipClear) => self.clear(),
@@ -66,13 +66,32 @@ impl Launcher {
         }
     }
 
-    /// An emoji row's copy: the emoji, or with `name` its name. No `copy` command copies nothing.
-    fn emoji(&self, offset: usize, name: bool) -> Outcome {
-        match emoji::at(offset) {
-            Some((emoji, label)) if !self.config.copy.is_empty() => {
-                Outcome::Activate(Activation::Copy { text: (if name { label } else { emoji }).to_string() })
-            }
+    /// A symbol row's copy: the symbol, or with `name` the name the row shows (the language that
+    /// matched). No `copy` command copies nothing.
+    pub(super) fn symbol(&self, row: Row, name: bool) -> Outcome {
+        match symbols::shown(row) {
+            Some(l) if !self.config.copy.is_empty() => Outcome::Activate(Activation::Copy {
+                text: if name { l.name.to_string() } else { self.toned(row, l.symbol) },
+                record: Some(symbol_key(l.symbol)),
+            }),
             _ => Outcome::Nothing,
+        }
+    }
+
+    /// The symbol with the configured skin tone, for a row that takes one (the English line says so:
+    /// a French line carries no flags). The history keeps the neutral symbol.
+    fn toned(&self, row: Row, symbol: &str) -> String {
+        let capable = symbols::line(row).is_some_and(|l| l.tone);
+        symbols::with_tone(symbol, capable, self.config.skin_tone).into_owned()
+    }
+
+    /// Shift+Enter on a symbol row: typed when `type` is set (even with `copy` empty), else as Enter.
+    pub(super) fn symbol_typed(&self, row: Row) -> Outcome {
+        match symbols::shown(row) {
+            Some(l) if !self.config.type_argv.is_empty() => {
+                Outcome::Activate(Activation::Type { text: self.toned(row, l.symbol), record: symbol_key(l.symbol) })
+            }
+            _ => self.symbol(row, false),
         }
     }
 
@@ -82,7 +101,7 @@ impl Launcher {
         match &self.calc {
             Some(Ok(answer)) if !self.config.copy.is_empty() => {
                 let text = if expression { format!("{} = {}", self.query.trim(), answer.text) } else { answer.text.clone() };
-                Outcome::Activate(Activation::Copy { text })
+                Outcome::Activate(Activation::Copy { text, record: None })
             }
             _ => Outcome::Nothing,
         }
@@ -189,7 +208,7 @@ impl Launcher {
             (Mode::Commands, _) => self.shell(false),
             (_, Some(Source::Shell)) => self.dollar(true),
             (_, Some(Source::Calc)) => self.copy(true),
-            (_, Some(Source::Emoji(offset))) => self.emoji(offset, true),
+            (_, Some(Source::Symbol(row))) => self.symbol(row, true),
             (_, Some(Source::Clip(i))) => self.pin(i),
             // Ctrl+Enter or a right click never confirms the question.
             (_, Some(Source::ClipClear)) => Outcome::Nothing,

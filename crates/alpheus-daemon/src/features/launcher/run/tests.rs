@@ -392,7 +392,10 @@ fn copy_hands_the_text_on_stdin_never_on_argv() {
     let fake = FakeExecutor::new();
     fake.ok("wl-copy", "");
     let mut l = launcher();
-    assert_eq!(perform(&mut l, Activation::Copy { text: "4".into() }, &ctx(&fake, Spawner::SystemdScope, None, &dirs)), Ok(Done::Close));
+    assert_eq!(
+        perform(&mut l, Activation::Copy { text: "4".into(), record: None }, &ctx(&fake, Spawner::SystemdScope, None, &dirs)),
+        Ok(Done::Close)
+    );
     assert_eq!(fake.calls(), ["wl-copy"], "no scope, no argument");
     assert_eq!(fake.inputs(), [("wl-copy".to_string(), b"4".to_vec())]);
 }
@@ -405,7 +408,10 @@ fn copy_runs_the_configured_command_with_its_arguments() {
     fake.ok("xclip -sel c", "");
     let config = LauncherConfig { copy: v(&["xclip", "-sel", "c"]), ..LauncherConfig::default() };
     let mut l = Launcher::for_calc(config);
-    assert_eq!(perform(&mut l, Activation::Copy { text: "2+2 = 4".into() }, &ctx(&fake, Spawner::Detached, None, &dirs)), Ok(Done::Close));
+    assert_eq!(
+        perform(&mut l, Activation::Copy { text: "2+2 = 4".into(), record: None }, &ctx(&fake, Spawner::Detached, None, &dirs)),
+        Ok(Done::Close)
+    );
     assert_eq!(fake.calls(), ["xclip -sel c"]);
     assert_eq!(fake.inputs(), [("xclip -sel c".to_string(), b"2+2 = 4".to_vec())]);
 }
@@ -417,7 +423,7 @@ fn copy_with_a_missing_program_stays_open() {
     let fake = FakeExecutor::new();
     let mut l = launcher();
     assert_eq!(
-        perform(&mut l, Activation::Copy { text: "4".into() }, &ctx(&fake, Spawner::Detached, None, &dirs)),
+        perform(&mut l, Activation::Copy { text: "4".into(), record: None }, &ctx(&fake, Spawner::Detached, None, &dirs)),
         Err("wl-copy: program not found".to_string())
     );
     assert!(fake.calls().is_empty());
@@ -430,7 +436,7 @@ fn copy_with_a_failing_program_says_so() {
     let fake = FakeExecutor::new(); // no response: the fake answers NotFound
     let mut l = launcher();
     assert_eq!(
-        perform(&mut l, Activation::Copy { text: "4".into() }, &ctx(&fake, Spawner::Detached, None, &dirs)),
+        perform(&mut l, Activation::Copy { text: "4".into(), record: None }, &ctx(&fake, Spawner::Detached, None, &dirs)),
         Err("wl-copy: program not found".to_string())
     );
 }
@@ -463,22 +469,158 @@ fn open_missing_says_the_program_only() {
 }
 
 #[test]
-fn emoji_are_never_recorded() {
-    let bin = stubs("copy-emoji", &["wl-copy"]);
+fn a_picked_symbol_is_recorded_by_its_symbol_only() {
+    let bin = stubs("copy-symbol", &["wl-copy"]);
     let dirs = [bin.to_path_buf()];
     let fake = FakeExecutor::new();
     fake.ok("wl-copy", "");
-    let h = TempDir::new("run-emoji-history").join("history");
+    let h = TempDir::new("run-symbol-history").join("history");
     let mut l = launcher();
     typed_emoji(&mut l);
-    let activation = match l.key(crate::keys::Key::Enter) {
+    let pick = |l: &mut Launcher, key| match l.key(key) {
         crate::features::launcher::model::Outcome::Activate(a) => a,
         other => panic!("{other:?}"),
     };
-    assert!(matches!(activation, Activation::Copy { .. }), "{activation:?}");
-    assert_eq!(perform(&mut l, activation, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
+    let enter = pick(&mut l, crate::keys::Key::Enter);
+    assert_eq!(enter, Activation::Copy { text: "\u{1f600}".into(), record: Some("sym:\u{1f600}".into()) });
+    assert_eq!(perform(&mut l, enter, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
     assert_eq!(fake.inputs(), [("wl-copy".to_string(), "\u{1f600}".as_bytes().to_vec())]);
+    let text = std::fs::read_to_string(&h).unwrap();
+    assert_eq!(text, format!("{NOW}\t1\tsym:\u{1f600}\n"), "the symbol alone");
+    assert!(!text.contains("grinning") && !text.contains("face"), "never the query or the name");
+    // Ctrl+Enter copies the name and records the same id.
+    let name = pick(&mut l, crate::keys::Key::CtrlEnter);
+    assert_eq!(perform(&mut l, name, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
+    assert_eq!(fake.inputs()[1].1, b"grinning face");
+    assert_eq!(std::fs::read_to_string(&h).unwrap(), format!("{NOW}\t2\tsym:\u{1f600}\n"));
+}
+
+#[test]
+fn the_calculator_answer_is_never_recorded() {
+    let bin = stubs("copy-calc-history", &["wl-copy"]);
+    let dirs = [bin.to_path_buf()];
+    let fake = FakeExecutor::new();
+    fake.ok("wl-copy", "");
+    let h = TempDir::new("run-calc-history").join("history");
+    let mut l = launcher();
+    let copy = Activation::Copy { text: "4".into(), record: None };
+    assert_eq!(perform(&mut l, copy, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
     assert!(!h.exists(), "no history file written");
+}
+
+/// A launcher in `:` mode over `config`, the query typed.
+fn symbols_launcher(config: LauncherConfig, query: &str) -> Launcher {
+    let mut l = Launcher::for_apps(config, Vec::new(), History::empty(200), NOW);
+    for c in format!(":{query}").chars() {
+        l.key(crate::keys::Key::Char(c));
+    }
+    l
+}
+
+fn activation(l: &mut Launcher, key: crate::keys::Key) -> Activation {
+    match l.key(key) {
+        crate::features::launcher::model::Outcome::Activate(a) => a,
+        other => panic!("{other:?}"),
+    }
+}
+
+fn typing() -> LauncherConfig {
+    LauncherConfig { type_argv: v(&["wtype", "-"]), ..LauncherConfig::default() }
+}
+
+#[test]
+fn shift_enter_types_with_type_set() {
+    let bin = stubs("type-set", &["wtype", "wl-copy"]);
+    let dirs = [bin.to_path_buf()];
+    let fake = FakeExecutor::new();
+    fake.ok("wtype -", "");
+    let h = TempDir::new("run-type-history").join("history");
+    let mut l = symbols_launcher(typing(), "euro sign");
+    let a = activation(&mut l, crate::keys::Key::ShiftEnter);
+    assert_eq!(a, Activation::Type { text: "\u{20ac}".into(), record: "sym:\u{20ac}".into() });
+    let done = perform(&mut l, a, &ctx(&fake, Spawner::Detached, Some(&h), &dirs));
+    let record = "sym:\u{20ac}".to_string();
+    assert_eq!(done, Ok(Done::Type { argv: v(&["wtype", "-"]), text: "\u{20ac}".into(), record: record.clone() }));
+    assert!(fake.calls().is_empty(), "perform spawns nothing: the box closes first");
+    assert!(!h.exists(), "nothing is recorded before the command started");
+    let at = Some((h.as_path(), 200, NOW));
+    type_recorded(&fake, (&v(&["wtype", "-"]), "\u{20ac}", &record), at);
+    assert_eq!(fake.calls(), ["wtype -"]);
+    assert_eq!(fake.inputs(), [("wtype -".to_string(), "\u{20ac}".as_bytes().to_vec())]);
+    assert_eq!(std::fs::read_to_string(&h).unwrap(), format!("{NOW}\t1\tsym:\u{20ac}\n"));
+}
+
+#[test]
+fn a_failed_type_leaves_no_history_entry() {
+    let fake = FakeExecutor::new();
+    let h = TempDir::new("run-type-failed").join("history");
+    let at = Some((h.as_path(), 200, NOW));
+    type_recorded(&fake, (&v(&["wtype", "-"]), "\u{20ac}", "sym:\u{20ac}"), at);
+    assert_eq!(fake.calls(), ["wtype -"], "it was tried");
+    assert!(!h.exists(), "a failed typing is not remembered");
+}
+
+#[test]
+fn shift_enter_without_type_copies() {
+    let mut l = symbols_launcher(LauncherConfig::default(), "euro sign");
+    let enter = activation(&mut l, crate::keys::Key::Enter);
+    assert_eq!(activation(&mut l, crate::keys::Key::ShiftEnter), enter);
+    assert!(matches!(enter, Activation::Copy { .. }));
+}
+
+#[test]
+fn ctrl_c_on_a_symbol_row_copies_as_enter_does() {
+    let mut l = symbols_launcher(typing(), "euro sign");
+    let enter = activation(&mut l, crate::keys::Key::Enter);
+    assert_eq!(activation(&mut l, crate::keys::Key::CtrlC), enter);
+}
+
+#[test]
+fn copy_empty_copies_nothing_from_a_symbol_row() {
+    let mut l = symbols_launcher(LauncherConfig { copy: vec![], ..LauncherConfig::default() }, "euro sign");
+    for k in [crate::keys::Key::Enter, crate::keys::Key::CtrlC, crate::keys::Key::CtrlEnter, crate::keys::Key::ShiftEnter] {
+        assert_eq!(l.key(k), crate::features::launcher::model::Outcome::Nothing, "{k:?}");
+    }
+}
+
+#[test]
+fn type_with_a_missing_program_says_so_and_stays_open() {
+    let bin = stubs("type-missing", &["wl-copy"]);
+    let dirs = [bin.to_path_buf()];
+    let fake = FakeExecutor::new();
+    let h = TempDir::new("run-type-missing-history").join("history");
+    let mut l = symbols_launcher(typing(), "euro sign");
+    let a = activation(&mut l, crate::keys::Key::ShiftEnter);
+    assert_eq!(perform(&mut l, a, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Err("wtype: program not found".to_string()));
+    assert!(fake.calls().is_empty());
+    assert!(!h.exists(), "nothing recorded");
+}
+
+#[test]
+fn the_history_keeps_the_neutral_form() {
+    use crate::features::launcher::config::SkinTone;
+    let bin = stubs("tone-history", &["wl-copy"]);
+    let dirs = [bin.to_path_buf()];
+    let fake = FakeExecutor::new();
+    fake.ok("wl-copy", "");
+    let h = TempDir::new("run-tone-state").join("history");
+    let mut l = symbols_launcher(LauncherConfig { skin_tone: SkinTone::Medium, ..LauncherConfig::default() }, "thumbs up");
+    let a = activation(&mut l, crate::keys::Key::Enter);
+    assert_eq!(a, Activation::Copy { text: "\u{1f44d}\u{1f3fd}".into(), record: Some("sym:\u{1f44d}".into()) });
+    assert_eq!(perform(&mut l, a, &ctx(&fake, Spawner::Detached, Some(&h), &dirs)), Ok(Done::Close));
+    assert_eq!(fake.inputs(), [("wl-copy".to_string(), "\u{1f44d}\u{1f3fd}".as_bytes().to_vec())]);
+    assert_eq!(std::fs::read_to_string(&h).unwrap(), format!("{NOW}\t1\tsym:\u{1f44d}\n"), "the neutral symbol");
+    // The shown name never takes a tone.
+    let name = activation(&mut l, crate::keys::Key::CtrlEnter);
+    assert_eq!(name, Activation::Copy { text: "thumbs up".into(), record: Some("sym:\u{1f44d}".into()) });
+}
+
+#[test]
+fn a_french_match_takes_the_tone_too() {
+    use crate::features::launcher::config::SkinTone;
+    let mut l = symbols_launcher(LauncherConfig { skin_tone: SkinTone::Dark, ..LauncherConfig::default() }, "pouce leve");
+    let a = activation(&mut l, crate::keys::Key::Enter);
+    assert_eq!(a, Activation::Copy { text: "\u{1f44d}\u{1f3ff}".into(), record: Some("sym:\u{1f44d}".into()) });
 }
 
 fn typed_emoji(l: &mut Launcher) {

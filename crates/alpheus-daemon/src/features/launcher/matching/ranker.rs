@@ -244,7 +244,7 @@ pub(super) fn kind(s: Source) -> u8 {
         Source::Command(_) => 4,
         Source::Line(_) => 5,
         Source::Calc => 6,
-        Source::Search | Source::Emoji(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => 7,
+        Source::Search | Source::Symbol(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => 7,
     }
 }
 
@@ -256,9 +256,9 @@ pub(super) fn index(s: Source) -> usize {
         | Source::Line(i)
         | Source::Entry(i)
         | Source::Tool(i)
-        | Source::Emoji(i)
         | Source::Clip(i)
         | Source::Proc(i) => i,
+        Source::Symbol(row) => row.en as usize,
         Source::Calc | Source::Search | Source::Shell | Source::ClipClear => 0,
     }
 }
@@ -277,7 +277,7 @@ pub(super) fn name<'a>(q: &Query<'a>, s: Source) -> &'a str {
         Source::Line(i) => &q.lines[i],
         Source::Entry(i) => &q.entries[i].entry,
         Source::Tool(i) => &q.tools[i].name,
-        Source::Calc | Source::Search | Source::Emoji(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => "",
+        Source::Calc | Source::Search | Source::Symbol(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => "",
     }
 }
 
@@ -329,24 +329,14 @@ impl Ranker {
         self.preparations
     }
 
-    /// The `:` prefix: the emoji whose name matches `text` (fuzzy, smart case), best score first,
-    /// the table's order between equal scores, at most `limit`. No frecency: an emoji is never
-    /// recorded. The table is walked without being copied; only the matches are kept.
-    pub fn rank_emoji(&mut self, text: &str, limit: usize) -> Vec<Hit> {
-        let pattern = Pattern::parse(text, CaseMatching::Smart, Normalization::Smart);
-        if pattern.atoms.is_empty() || limit == 0 {
-            return Vec::new();
-        }
-        let mut hits: Vec<Hit> = emoji::entries()
-            .filter_map(|(offset, _, name)| {
-                let score = self.score(&pattern, name)?;
-                Some(Hit { source: Source::Emoji(offset), score, frecency: 0 })
-            })
-            .collect();
-        hits.sort_unstable_by(|a, b| b.score.cmp(&a.score).then(index(a.source).cmp(&index(b.source))));
-        hits.truncate(limit);
-        hits.shrink_to_fit();
-        hits
+    /// The `:` prefix: the symbols whose name or keywords match `text` (see `symbols::rank`), or
+    /// the recent ones for a needle with no words, at most `limit`; the Nerd glyphs only when `nerd`.
+    /// `frecency` is keyed by symbol.
+    pub fn rank_symbols(&mut self, text: &str, limit: usize, nerd: bool, frecency: &HashMap<&str, u32>) -> Vec<Hit> {
+        let tables = symbols::tables();
+        // The Nerd table is the last: left out, its pages are never read.
+        let searched = if nerd { &tables[..] } else { &tables[..tables.len() - 1] };
+        symbols::rank(&mut self.matcher, text, searched, limit, frecency)
     }
 
     /// The `"` prefix and the clipboard mode: `rows` in their order (pinned first) for a blank
@@ -594,7 +584,7 @@ pub(super) fn finish(hits: Vec<Hit>, q: &Query, pr: &Prepared) -> Vec<Hit> {
             // The Tools mode keeps the level's order between equal hits (the index decides).
             Source::Tool(_) if q.mode == Mode::Tools => 0,
             Source::Tool(i) => pr.tool_name_rank[i],
-            Source::Calc | Source::Search | Source::Emoji(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => 0,
+            Source::Calc | Source::Search | Source::Symbol(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => 0,
         }
     };
     let cmp = |&ia: &usize, &ib: &usize| -> Ordering {

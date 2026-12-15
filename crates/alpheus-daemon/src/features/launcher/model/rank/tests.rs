@@ -34,14 +34,14 @@ fn a_plain_word_or_number_shows_no_calculator_row() {
 fn enter_on_the_calculator_row_copies_the_result() {
     let mut l = launcher();
     typed(&mut l, "2+2");
-    assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: "4".into() }));
+    assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: "4".into(), record: None }));
 }
 
 #[test]
 fn ctrl_enter_copies_the_expression_and_the_result() {
     let mut l = launcher();
     typed(&mut l, " 2+2 ");
-    assert_eq!(l.key(Key::CtrlEnter), activate(Activation::Copy { text: "2+2 = 4".into() }));
+    assert_eq!(l.key(Key::CtrlEnter), activate(Activation::Copy { text: "2+2 = 4".into(), record: None }));
 }
 
 #[test]
@@ -61,7 +61,7 @@ fn an_empty_copy_hides_the_action() {
         let mut l = Launcher::for_apps(config, windows(), History::empty(200), NOW);
         l.set_catalog(catalog());
         typed(&mut l, query);
-        let listed = if calc { l.results[0].source == Source::Calc } else { matches!(l.results[0].source, Source::Emoji(_)) };
+        let listed = if calc { l.results[0].source == Source::Calc } else { matches!(l.results[0].source, Source::Symbol(_)) };
         assert!(listed, "{query}: the row is listed");
         assert_eq!(l.key(Key::Enter), Outcome::Nothing, "{query}");
         assert_eq!(l.key(Key::CtrlEnter), Outcome::Nothing, "{query}");
@@ -104,7 +104,11 @@ fn the_calculator_mode_shows_only_the_result() {
 fn the_calculator_mode_copies_on_enter() {
     let mut l = Launcher::for_calc(LauncherConfig::default());
     typed(&mut l, "2048");
-    assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: "2048".into() }), "no looks_like_math filter in the mode");
+    assert_eq!(
+        l.key(Key::Enter),
+        activate(Activation::Copy { text: "2048".into(), record: None }),
+        "no looks_like_math filter in the mode"
+    );
 }
 
 #[test]
@@ -185,18 +189,27 @@ fn a_colon_lists_emoji_and_copies() {
     let mut l = emoji_launcher(5);
     typed(&mut l, ":red heart");
     assert!(!l.results.is_empty() && l.results.len() <= 5, "{:?}", sources(&l));
-    assert!(l.results.iter().all(|h| matches!(h.source, Source::Emoji(_))), "{:?}", sources(&l));
-    let Source::Emoji(offset) = l.results[0].source else { unreachable!() };
-    assert_eq!(emoji::at(offset).map(|(e, _)| e), Some("\u{2764}\u{fe0f}"));
-    assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: "\u{2764}\u{fe0f}".into() }));
-    assert_eq!(l.key(Key::CtrlEnter), activate(Activation::Copy { text: "red heart".into() }));
+    assert!(l.results.iter().all(|h| matches!(h.source, Source::Symbol(_))), "{:?}", sources(&l));
+    let Source::Symbol(row) = l.results[0].source else { unreachable!() };
+    assert_eq!(symbols::line(row).map(|l| l.symbol), Some("\u{2764}\u{fe0f}"));
+    assert_eq!(
+        l.key(Key::Enter),
+        activate(Activation::Copy { text: "\u{2764}\u{fe0f}".into(), record: Some("sym:\u{2764}\u{fe0f}".into()) })
+    );
+    assert_eq!(l.key(Key::CtrlEnter), activate(Activation::Copy { text: "red heart".into(), record: Some("sym:\u{2764}\u{fe0f}".into()) }));
 }
 
 #[test]
 fn a_zwj_emoji_copies_the_whole_sequence() {
     let mut l = emoji_launcher(5);
     typed(&mut l, ":family: man, woman, girl");
-    assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: "\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467}".into() }));
+    assert_eq!(
+        l.key(Key::Enter),
+        activate(Activation::Copy {
+            text: "\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467}".into(),
+            record: Some("sym:\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467}".into())
+        })
+    );
 }
 
 #[test]
@@ -261,4 +274,98 @@ fn a_configured_dollar_prefix_still_enters_commands() {
     typed(&mut l, "$");
     assert_eq!(l.mode, Mode::Commands);
     assert!(!l.results.iter().any(|h| h.source == Source::Shell));
+}
+
+fn symbol_launcher(history: &str, rows: u16) -> Launcher {
+    let config = LauncherConfig { rows, ..LauncherConfig::default() };
+    let mut l = Launcher::for_apps(config, windows(), History::parse(history, 200, NOW), NOW);
+    l.set_catalog(catalog());
+    l
+}
+
+fn symbols_of(l: &Launcher) -> Vec<&'static str> {
+    l.results
+        .iter()
+        .map(|h| match h.source {
+            Source::Symbol(row) => symbols::line(row).map_or("", |l| l.symbol),
+            other => panic!("{other:?}"),
+        })
+        .collect()
+}
+
+#[test]
+fn the_bare_colon_lists_recent_symbols_by_frecency() {
+    let mut l = symbol_launcher(&format!("{NOW}\t1\tsym:\u{1f600}\n{NOW}\t5\tsym:\u{20ac}\n{NOW}\t9\tapp:a.desktop\n"), 5);
+    typed(&mut l, ":");
+    assert_eq!(symbols_of(&l), ["\u{20ac}", "\u{1f600}"], "the euro sign (count 5) before the grin (count 1); no app");
+    assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: "\u{20ac}".into(), record: Some("sym:\u{20ac}".into()) }));
+}
+
+#[test]
+fn a_vanished_symbol_is_skipped() {
+    let mut l = symbol_launcher(&format!("{NOW}\t3\tsym:\u{e000}\n{NOW}\t1\tsym:\u{20ac}\n"), 5);
+    typed(&mut l, ":");
+    assert_eq!(symbols_of(&l), ["\u{20ac}"]);
+}
+
+#[test]
+fn the_bare_colon_without_recents_lists_nothing() {
+    let mut l = symbol_launcher("", 5);
+    typed(&mut l, ":");
+    assert!(l.results.is_empty(), "{:?}", sources(&l));
+    assert_eq!(l.prefixed(), Some((Prefix::Symbol, "")), "so the view shows the prefix's hint");
+}
+
+#[test]
+fn a_needle_that_folds_to_nothing_lists_the_recents() {
+    for query in [":", ":\u{b4}", ":-", ": "] {
+        let mut l = symbol_launcher(&format!("{NOW}\t5\tsym:\u{20ac}\n"), 5);
+        typed(&mut l, query);
+        assert_eq!(symbols_of(&l), ["\u{20ac}"], "{query:?}");
+    }
+}
+
+#[test]
+fn a_recent_symbol_breaks_a_tie() {
+    let place = |history: &str| {
+        let mut l = symbol_launcher(history, 40);
+        typed(&mut l, ":euro");
+        let symbols = symbols_of(&l);
+        let at = |s: &str| symbols.iter().position(|x| *x == s).unwrap_or(usize::MAX);
+        (at("\u{1f30d}"), at("\u{1f1ea}\u{1f1fa}"))
+    };
+    let (globe, flag) = place("");
+    assert!(flag < globe, "the shorter name first: {globe} {flag}");
+    let (globe, flag) = place(&format!("{NOW}\t5\tsym:\u{1f30d}\n"));
+    assert!(globe < flag, "the picked globe now first: {globe} {flag}");
+}
+
+#[test]
+fn ctrl_enter_copies_the_shown_name() {
+    // Only the French name matches: Ctrl+Enter copies that one, and records the symbol.
+    let mut l = emoji_launcher(5);
+    typed(&mut l, ":non egal");
+    assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: "\u{2260}".into(), record: Some("sym:\u{2260}".into()) }));
+    assert_eq!(l.key(Key::CtrlEnter), activate(Activation::Copy { text: "non \u{e9}gal".into(), record: Some("sym:\u{2260}".into()) }));
+    let mut l = emoji_launcher(5);
+    typed(&mut l, ":not equal to");
+    assert_eq!(l.key(Key::CtrlEnter), activate(Activation::Copy { text: "not equal to".into(), record: Some("sym:\u{2260}".into()) }));
+}
+
+#[test]
+fn ctrl_enter_on_a_nerd_row_copies_its_id() {
+    let mut l = emoji_launcher(5);
+    l.nerd = true;
+    typed(&mut l, ":nf md heart");
+    let Some(Source::Symbol(row)) = l.selected_hit().map(|h| h.source) else { panic!("{:?}", sources(&l)) };
+    assert_eq!(row.set, Set::Nerd);
+    assert_eq!(l.key(Key::CtrlEnter), activate(Activation::Copy { text: "nf-md-heart".into(), record: Some("sym:\u{f02d1}".into()) }));
+    assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: "\u{f02d1}".into(), record: Some("sym:\u{f02d1}".into()) }));
+}
+
+#[test]
+fn nerd_rows_need_the_launcher_to_say_so() {
+    let mut l = emoji_launcher(5);
+    typed(&mut l, ":nf md heart");
+    assert!(l.results.iter().all(|h| !matches!(h.source, Source::Symbol(r) if r.set == Set::Nerd)));
 }

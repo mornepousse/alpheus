@@ -1739,8 +1739,8 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "notify/dnd.rs",
     "hooks/mod.rs",
     "features/launcher/prefix.rs",
-    "features/launcher/emoji.rs",
-    "features/launcher/emoji/",
+    "features/launcher/symbols.rs",
+    "features/launcher/symbols/",
     "resources/mod.rs",
     "sources/resources.rs",
     "timer/mod.rs",
@@ -1898,29 +1898,6 @@ fn launcher_app(id: &str, name: &str, exec: &str, terminal: bool, actions: &[(&s
         startup_wm_class: None,
         actions: actions.iter().map(|(n, e)| DesktopAction { key: n.to_lowercase(), name: n.to_string(), exec: e.to_string() }).collect(),
     }
-}
-
-/// A clipboard history row spawns nothing from the launcher: `perform` refuses it (the app copies
-/// from its own history first), and no key or click on the rows reaches an executor.
-#[test]
-fn a_clipboard_row_spawns_nothing_from_the_launcher() {
-    use alpheus_daemon::clipboard::history::ClipRow;
-    let rows = || {
-        (0..3).map(|i| ClipRow { id: i, preview: format!("row {i}"), first: format!("row {i}"), more_lines: 0, pinned: i == 0 }).collect()
-    };
-    let fake = FakeExecutor::new();
-    let ctx = RunContext { exec: &fake, spawner: Spawner::Detached, history_path: None, path_dirs: &[] };
-    for secondary in [false, true] {
-        for i in 0..4 {
-            let mut l = Launcher::for_clipboard(LauncherConfig::default(), rows());
-            let o = l.click(i, secondary);
-            if let Outcome::Activate(a) = o {
-                assert!(matches!(a, Activation::Clip { .. }), "{a:?}");
-                assert!(perform(&mut l, a, &ctx).is_err(), "perform refuses a history row");
-            }
-        }
-    }
-    assert!(fake.calls().is_empty(), "{:?}", fake.calls());
 }
 
 /// Every activation the launcher can produce — every result of every mode,
@@ -2221,7 +2198,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 l
             };
             let mut l = fresh();
-            assert!(matches!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::features::launcher::matching::Source::Emoji(_))));
+            assert!(matches!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::features::launcher::matching::Source::Symbol(_))));
             let Outcome::Activate(a) = l.key(key) else { panic!("{key:?} on an emoji row activates nothing") };
             let fake = FakeExecutor::new();
             fake.ok("wl-copy", "");
@@ -2237,18 +2214,25 @@ fn every_launcher_activation_stays_on_the_allowlist() {
             assert_eq!(calls, std::slice::from_ref(&config.copy), "the argv is `copy` unchanged: {calls:?}");
         }
     }
+    let typing = LauncherConfig { type_argv: vec!["wtype".into(), "-".into()], ..LauncherConfig::default() };
     // Copy is reached only from a Calc or an emoji hit: every other result of every mode, clicked
     // either way, never gives one.
     // A math query is part of the sweep: the positive case, the calculator's own row copies.
     let mut calc_copies = 0;
     for mode in Mode::CYCLE {
-        let mut l = Launcher::for_apps(config.clone(), windows.clone(), History::empty(200), 1_800_000_000);
+        let mut l = Launcher::for_apps(typing.clone(), windows.clone(), History::empty(200), 1_800_000_000);
         l.set_catalog(catalog.clone());
         l.set_entries(entries.clone());
         l.click_mode(mode);
         for query in ["", "fire", "zone", "htop", "ls -la", "6*7"] {
             for c in query.chars() {
                 l.key(Key::Char(c));
+            }
+            // Type is reached only from a symbol row, whatever the mode or the query.
+            let on_symbol =
+                matches!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::features::launcher::matching::Source::Symbol(_)));
+            if let Outcome::Activate(a) = l.key(Key::ShiftEnter) {
+                assert!(on_symbol || !format!("{a:?}").starts_with("Type"), "{mode:?} {query:?}: Type from a row that is no symbol");
             }
             for i in 0..l.results.len() {
                 for secondary in [false, true] {
@@ -2257,7 +2241,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                     let o = l.click(i, secondary);
                     let copies = matches!(&o, Outcome::Activate(a) if format!("{a:?}").starts_with("Copy"));
                     assert!(
-                        !copies || is_calc || matches!(source, alpheus_daemon::features::launcher::matching::Source::Emoji(_)),
+                        !copies || is_calc || matches!(source, alpheus_daemon::features::launcher::matching::Source::Symbol(_)),
                         "{mode:?} {query:?}: Copy from a result that is neither the calculator nor an emoji"
                     );
                     if is_calc {

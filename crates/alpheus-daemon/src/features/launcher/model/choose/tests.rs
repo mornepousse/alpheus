@@ -21,6 +21,24 @@ fn ctrl_enter_runs_the_first_desktop_action_else_the_main_exec() {
 }
 
 #[test]
+fn shift_enter_on_an_app_row_opens_it_as_enter_does() {
+    let mut l = launcher();
+    l.key(Key::Tab);
+    l.key(Key::Down); // Firefox
+    let enter = l.key(Key::Enter);
+    assert_eq!(enter, activate(Activation::App { index: 0, action: None }));
+    assert_eq!(l.key(Key::ShiftEnter), enter);
+}
+
+#[test]
+fn ctrl_c_on_an_app_row_does_nothing() {
+    let mut l = launcher();
+    l.key(Key::Tab);
+    l.key(Key::Down);
+    assert_eq!(l.key(Key::CtrlC), Outcome::Nothing);
+}
+
+#[test]
 fn commands_mode_runs_the_selection_or_the_typed_text() {
     let mut l = launcher();
     typed(&mut l, ">");

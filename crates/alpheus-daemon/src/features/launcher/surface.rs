@@ -540,7 +540,7 @@ impl App {
         }
         let e = open.scale.max(1);
         let row_height = height * e as u32;
-        let rows = view::render(&open.model, &open.layout);
+        let rows = view::render_with(&open.model, &open.layout, fonts);
         if open.last.as_ref() == Some(&rows) {
             // Back to the frame on screen while a draw waited: nothing left to draw.
             open.waiting = false;
@@ -620,21 +620,7 @@ impl App {
             }
             // A history row's Enter: the entry becomes the clipboard again (the daemon's own
             // source), never run as a launch. A failure shows in the box, which stays open.
-            Outcome::Activate(Activation::Clip { id }) => {
-                let qh = self.qh.clone();
-                let result = self
-                    .clipboard_guarded("copy", |app| app.clipboard_copy(&qh, id))
-                    .unwrap_or_else(|| Err(crate::clipboard::app::NOT_AVAILABLE.into()));
-                match result {
-                    Ok(()) => self.launcher_close(CloseReason::Activated),
-                    Err(m) => {
-                        if let Some(open) = self.launcher.as_mut() {
-                            open.model.show_message(m);
-                        }
-                        self.launcher_redraw();
-                    }
-                }
-            }
+            Outcome::Activate(Activation::Clip { id }) => outcome::clip_to_selection(self, id),
             Outcome::Activate(a) => {
                 // A built-in that spawns has its program checked while the box is still open: a
                 // missing one is said in the box, which stays.
@@ -675,14 +661,7 @@ impl App {
                     Ok(Done::Reply(mut reply)) => {
                         let (pending, owner, password) = (open.reply.take(), std::mem::take(&mut open.owner), open.model.password);
                         match owner {
-                            ScriptOwner::Client => {
-                                if let Some(p) = pending {
-                                    p.reply(&reply);
-                                }
-                                if let (Reply::Chosen(text), true) = (&mut reply, password) {
-                                    wipe(text);
-                                }
-                            }
+                            ScriptOwner::Client => outcome::reply_to_client(pending, &mut reply, password),
                             // The Shield picker: a chosen position runs `allow`, the client hears Done
                             // (or why not); typed text and every other answer run nothing.
                             ScriptOwner::Shield(ids) => {
@@ -695,6 +674,7 @@ impl App {
                         self.launcher_close(CloseReason::Activated);
                     }
                     Ok(Done::Close) => self.launcher_close(CloseReason::Activated),
+                    Ok(Done::Type { argv, text, record }) => outcome::type_after_close(self, (&argv, &text, &record)),
                     // The built-in's verb is replayed once the box is gone, as the socket verb would
                     // (this runs inside `launcher_guarded`: a panic there is caught like the box's).
                     Ok(Done::Builtin(i)) => {
@@ -870,5 +850,6 @@ impl App {
     }
 }
 
+mod outcome;
 #[cfg(test)]
 mod tests;

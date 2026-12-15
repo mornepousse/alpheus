@@ -6,8 +6,7 @@ use crate::clipboard::history::{ClipRow, MAX_PINS};
 use crate::compositor::Toplevel;
 use crate::features::launcher::calc::{Calc, evaluate, looks_like_math};
 use crate::features::launcher::config::LauncherConfig;
-use crate::features::launcher::emoji;
-use crate::features::launcher::history::{History, source_key};
+use crate::features::launcher::history::{History, source_key, symbol_key};
 use crate::features::launcher::matching::{
     Hit, Mode, Query, Ranker, Source, ToolHitRow, group_by_category, group_choices, holds_every_word,
 };
@@ -15,6 +14,7 @@ use crate::features::launcher::prefix::{self, Prefix, search_url};
 use crate::features::launcher::processes::{ProcRow, Sig, SignalError};
 use crate::features::launcher::scan::Catalog;
 use crate::features::launcher::sources::Entries;
+use crate::features::launcher::symbols::{self, Row, Set};
 use crate::features::launcher::tools::binds::{self, Binds};
 use crate::features::launcher::tools::catalog::Catalog as ToolsCatalog;
 use crate::features::launcher::tools::nav::{Job, Level, RowId, Step, ToolAction, ToolRow, ToolsState};
@@ -63,10 +63,17 @@ pub enum Activation {
     },
     /// A command-source entry: its source's `run` with the whole line.
     Entry(usize),
-    /// The calculator's text for the clipboard: handed to `Config::copy` on its
-    /// stdin, never on an argv.
+    /// The text for the clipboard: handed to `Config::copy` on its stdin, never on an argv. A
+    /// picked symbol also carries its history id (`symbol_key`); the calculator's answer none.
     Copy {
         text: String,
+        record: Option<String>,
+    },
+    /// Shift+Enter on a symbol row with `Config::type_argv` set: the symbol goes on that program's
+    /// stdin once the box has closed, and `record` is its history id (as for `Copy`).
+    Type {
+        text: String,
+        record: String,
     },
     /// The `?` row: `Config::open` with this URL appended, in a scope like an app; never recorded.
     Open {
@@ -146,7 +153,7 @@ enum Identity {
     Calc,
     /// The prefix rows have one position each: nothing to carry across a refilter.
     Search,
-    Emoji(usize),
+    Symbol(Set, u32),
     Shell,
     /// A history row by its entry's id: the row's place changes when rows go.
     Clip(u64),
@@ -191,6 +198,8 @@ pub struct Launcher {
     /// them from the same `ScanEnv` the scan used); empty until then, or if never set — the
     /// preview falls back to naming $PATH alone.
     pub path_dirs: Vec<PathBuf>,
+    /// A Nerd Font is configured: the `:` prefix lists the Nerd glyphs too (set at each open).
+    pub nerd: bool,
     pub history: History,
     pub now: u64,
     pub results: Vec<Hit>,
@@ -296,6 +305,7 @@ impl Launcher {
             password: false,
             visible: None,
             path_dirs: Vec::new(),
+            nerd: false,
             history: History::empty(0),
             now: 0,
             results: Vec::new(),
@@ -477,7 +487,7 @@ impl Launcher {
             Source::Line(i) => Identity::Line(i),
             Source::Calc => Identity::Calc,
             Source::Search => Identity::Search,
-            Source::Emoji(i) => Identity::Emoji(i),
+            Source::Symbol(row) => Identity::Symbol(row.set, row.en),
             Source::Shell => Identity::Shell,
             Source::Clip(i) => Identity::Clip(self.clips.get(i)?.id),
             Source::ClipClear => return None,

@@ -483,3 +483,14 @@ fn any_other_scan_refusal_is_always_an_error() {
     assert!(scan_refusal_is_an_error(io::ErrorKind::Other, None), "not WouldBlock: shown right away, whatever `running_for`");
     assert!(scan_refusal_is_an_error(io::ErrorKind::PermissionDenied, Some(Duration::ZERO)));
 }
+
+/// An apps open offers the Nerd glyphs by the bar's font, as the host builds the model: the default
+/// family is a Nerd Font, a plain one is not.
+#[test]
+fn an_apps_open_offers_nerd_glyphs_by_the_bars_font() {
+    use crate::config::FontConfig;
+    let open = |font: &FontConfig| apps_open_model(LauncherConfig::default(), Vec::new(), (History::empty(200), 0), font);
+    assert!(open(&FontConfig::default()).nerd, "the default family is a Nerd Font");
+    let plain = FontConfig { family: "DejaVu Sans Mono".into(), fallback: Vec::new(), ..FontConfig::default() };
+    assert!(!open(&plain).nerd);
+}

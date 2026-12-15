@@ -16,3 +16,44 @@ impl Default for Prefixes {
         Prefixes { commands: ">".into(), windows: "w ".into(), tools: "/".into() }
     }
 }
+
+/// The `[prefixes]` checks of `from_text`: none empty (`tools` may be), none starting with a space,
+/// none a prefix of another. A `tools` the file never sets that clashes is turned off with a note.
+pub(super) fn check_prefixes(p: &mut Prefixes, text: &str, notes: &mut Vec<String>) -> Result<(), String> {
+    for (key, prefix) in [("prefixes.commands", &p.commands), ("prefixes.windows", &p.windows)] {
+        if prefix.is_empty() {
+            return Err(format!("{key} empty"));
+        }
+    }
+    if p.tools.starts_with(char::is_whitespace) || p.commands.starts_with(char::is_whitespace) || p.windows.starts_with(char::is_whitespace)
+    {
+        let key = [("commands", &p.commands), ("windows", &p.windows), ("tools", &p.tools)]
+            .into_iter()
+            .find(|(_, p)| p.starts_with(char::is_whitespace))
+            .map_or("commands", |(k, _)| k);
+        return Err(format!("prefixes.{key} starts with a space"));
+    }
+    // The default `/` the file never set gives way to a prefix of the user's own, with a note:
+    // a file that sets only `commands` or `windows` stays valid whatever they are. One written
+    // in the file is the user's word, refused below.
+    let tools_set = toml::from_str::<toml::Table>(text).ok().is_some_and(|t| t.get("prefixes").and_then(|p| p.get("tools")).is_some());
+    let tools_clash = |t: &str, p: &str| t.starts_with(p) || p.starts_with(t);
+    if !tools_set && !p.tools.is_empty() && (tools_clash(&p.tools, &p.commands) || tools_clash(&p.tools, &p.windows)) {
+        notes.push(format!(
+            "prefixes.tools {:?} clashes with prefixes.commands or prefixes.windows: the Tools jump is off (prefixes.tools = \"\" silences this note; set prefixes.tools to a prefix of its own to turn the jump on)",
+            p.tools
+        ));
+        p.tools.clear();
+    }
+    // One a prefix of another ("w" and "w "): a query starting with the longer one
+    // would match both modes. An empty `tools` is off and takes part in no pair.
+    let named = [("commands", &p.commands), ("windows", &p.windows), ("tools", &p.tools)];
+    for (i, (a, x)) in named.iter().enumerate() {
+        for (b, y) in &named[i + 1..] {
+            if !x.is_empty() && !y.is_empty() && (x.starts_with(y.as_str()) || y.starts_with(x.as_str())) {
+                return Err(format!("prefixes.{a} {x:?} and prefixes.{b} {y:?}: a query starting with both is ambiguous"));
+            }
+        }
+    }
+    Ok(())
+}

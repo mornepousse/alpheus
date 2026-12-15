@@ -7,7 +7,7 @@ use crate::actions::substitute;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Prefix {
     Search,
-    Emoji,
+    Symbol,
     Shell,
     /// `"`: the clipboard history, only while it is available.
     Clipboard,
@@ -20,7 +20,7 @@ pub fn split(query: &str, search: bool, clipboard: bool) -> Option<(Prefix, &str
     let mut chars = query.chars();
     let prefix = match chars.next()? {
         '?' if search => Prefix::Search,
-        ':' => Prefix::Emoji,
+        ':' => Prefix::Symbol,
         '$' => Prefix::Shell,
         '"' if clipboard => Prefix::Clipboard,
         _ => return None,
@@ -53,7 +53,7 @@ pub fn search_url(template: &str, text: &str) -> String {
 pub fn hint(p: Prefix) -> &'static str {
     match p {
         Prefix::Search => "type to search the web",
-        Prefix::Emoji => "type an emoji name",
+        Prefix::Symbol => "type a symbol name",
         Prefix::Shell => "type a command to run in a shell",
         Prefix::Clipboard => "the clipboard history is empty",
     }
@@ -67,14 +67,14 @@ mod tests {
     fn split_reads_the_first_character() {
         assert_eq!(split("? rust ratatui", true, false), Some((Prefix::Search, "rust ratatui")));
         assert_eq!(split("?rust", true, false), Some((Prefix::Search, "rust")));
-        assert_eq!(split(":heart ", true, false), Some((Prefix::Emoji, "heart")));
+        assert_eq!(split(":heart ", true, false), Some((Prefix::Symbol, "heart")));
         assert_eq!(split("$ ls -la", true, false), Some((Prefix::Shell, "ls -la")));
         assert_eq!(split("?", true, false), Some((Prefix::Search, "")));
         assert_eq!(split("? rust", false, false), None);
         assert_eq!(split("firefox", true, false), None);
         assert_eq!(split(" ?x", true, false), None);
         assert_eq!(split("", true, false), None);
-        assert_eq!(split(":x", false, false), Some((Prefix::Emoji, "x")));
+        assert_eq!(split(":x", false, false), Some((Prefix::Symbol, "x")));
     }
 
     #[test]
@@ -103,7 +103,7 @@ mod tests {
     #[test]
     fn hints_are_the_spec_strings() {
         assert_eq!(hint(Prefix::Search), "type to search the web");
-        assert_eq!(hint(Prefix::Emoji), "type an emoji name");
+        assert_eq!(hint(Prefix::Symbol), "type a symbol name");
         assert_eq!(hint(Prefix::Shell), "type a command to run in a shell");
         assert_eq!(hint(Prefix::Clipboard), "the clipboard history is empty");
     }
