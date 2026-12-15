@@ -86,7 +86,7 @@ other tables (`docs/configuration.md`). Every key and default goes in `docs/conf
   the native light: its switch forces it on or off **until the next transition** (sunset or sunrise),
   then automatic again **(my call:** the "until tomorrow" of GNOME and macOS**)**. A switch during a
   ramp stops the ramp at once and holds the chosen end. The row's state is alpheus's own gamma
-  state (no command, no `state` read); it reads `auto`, `on until 07:12`, `off until 21:04` or
+  state (no command, no `state` read); it reads `auto`, `on until 21:04`, `off until 07:12` or
   `in use` (another gamma client holds an output) **(my call)**. The `[quick]
   night_light` command row stays for users without `[auto] night_light`; setting both is an error
   naming the two keys **(my call)**.

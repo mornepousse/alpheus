@@ -184,8 +184,8 @@ fn toggle_twice_is_auto() {
 #[test]
 fn row_text() {
     assert_eq!(NightRow::Auto.to_string(), "auto");
-    assert_eq!(NightRow::OnUntil(7 * 60 + 12).to_string(), "on until 07:12");
-    assert_eq!(NightRow::OffUntil(21 * 60 + 4).to_string(), "off until 21:04");
+    assert_eq!(NightRow::OnUntil(21 * 60 + 4).to_string(), "on until 21:04");
+    assert_eq!(NightRow::OffUntil(7 * 60 + 12).to_string(), "off until 07:12");
     assert_eq!(NightRow::InUse.to_string(), "in use");
     assert_eq!(light().row(lm(4, 720), true), NightRow::InUse, "another gamma client wins the row");
 }
@@ -205,8 +205,44 @@ fn a_constant_window_changes_at_the_next_midnight_at_most() {
     let dec = |day: u8, minute: u16| LocalMinute { date: (2026, 12, day), minute, offset: 60 };
     let mut n = NightLight::new(NightLightConfig { place: Place::Sun { latitude: 69.65, longitude: 18.96 }, temperature: 4000 });
     assert_eq!(n.at(dec(21, 600)), 4000, "the polar night");
-    assert_eq!(n.next_change(dec(21, 600)), None);
+    assert_eq!(n.next_change(dec(21, 600)), Some(dec(22, 0)), "a constant day is looked at again at the midnight");
     n.toggle(dec(21, 600));
     assert_eq!(n.at(dec(21, 601)), 6500);
     assert_eq!(n.next_change(dec(21, 601)), Some(dec(22, 0)), "no dawn to wait for: held to the midnight");
+}
+
+#[test]
+fn a_hold_across_the_clocks_changing_is_judged_in_utc() {
+    // Paris, 2026-03-28 23:00 at +60: forced off until the dawn's end, over the night the clocks go
+    // forward. The end is kept as an instant, so it is read on the new clock: one hour off at most.
+    let mut n = light();
+    let before = LocalMinute { date: (2026, 3, 28), minute: 1380, offset: 60 };
+    n.toggle(before);
+    let after = |minute| LocalMinute { date: (2026, 3, 29), minute, offset: 120 };
+    assert_eq!(n.row(after(300), false), NightRow::OffUntil(510), "07:30 on the old clock is 08:30 on the new");
+    assert_eq!(n.next_change(after(300)), Some(after(510)));
+    assert_eq!(n.row(after(480), false), NightRow::OffUntil(510), "08:00: the wall clock alone would say it ended");
+    assert_eq!(n.at(after(500)), 6500, "still held at 08:20");
+    assert_eq!(n.row(after(511), false), NightRow::Auto, "gone one minute past it");
+}
+
+#[test]
+fn the_evening_before_the_polar_night_looks_again_at_the_midnight() {
+    // Tromso: the last evening with a sunset. Tomorrow is night all day, as the end of today is.
+    let place = Place::Sun { latitude: 69.65, longitude: 18.96 };
+    let first = (11..=12u8)
+        .flat_map(|m| (1..=30u8).map(move |d| (2026, m, d)))
+        .find(|&(y, m, d)| sun_times(69.65, 18.96, y, m, d) == Sun::PolarNight)
+        .expect("the polar night starts in autumn");
+    let eve = LocalMinute { date: (first.0, first.1, first.2 - 1), minute: 1400, offset: 60 };
+    let n = NightLight::new(NightLightConfig { place, temperature: 4000 });
+    assert_eq!(n.next_change(eve), Some(LocalMinute { date: first, minute: 0, offset: 60 }));
+}
+
+#[test]
+fn the_steps_follow_the_configured_temperature() {
+    // A night of 6499 K moves by one kelvin in 30 minutes: only the steps that change count.
+    let mut n = NightLight::new(NightLightConfig { place: Place::Hours { from: 1260, to: 420 }, temperature: 6499 });
+    assert_eq!(n.at(lm(4, 1235)), 6500, "rounded: the ramp has not moved yet");
+    assert_eq!(n.next_change(lm(4, 1235)), Some(lm(4, 1246)), "the step that finally moves");
 }
