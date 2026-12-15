@@ -397,7 +397,7 @@ polls beside the bus). A state read for an earlier open is dropped.
    so `quick_toggle_at` and then `quick_toggle` open the popup.
 2. Inside the popup, a key reaches `quick_key` and a pointer event `quick_pointer`, which hand it to
    the model through `quick_with` and get a `QuickAction` back.
-3. A verb arrives on the launcher's socket, and `launcher/socket_glue.rs` routes it to `quick_verb`,
+3. A verb arrives on the launcher's socket, and `features/launcher/socket_glue.rs` routes it to `quick_verb`,
    which calls `quick_toggle` too.
 4. `quick_action` is the one place an action is carried out: `Run` spawns the command through
    `spawn_logged`, `RunSecret` hands the password to `quick_spawn_secret`, and `Redraw` repaints.

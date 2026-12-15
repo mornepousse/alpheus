@@ -22,8 +22,8 @@
 
 use crate::actions::Button;
 use crate::config::BarConfig;
+use crate::features::launcher::surface::CloseReason;
 use crate::keys::Key;
-use crate::launcher::surface::CloseReason;
 use crate::log::write as log;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
 use crate::power::{Power, PowerAction, PowerEntry};
@@ -128,7 +128,7 @@ impl App {
         self.power_action(action);
     }
 
-    /// `alpheus-launch --power`, answered before the launcher's guard (`launcher/socket_glue.rs`):
+    /// `alpheus-launch --power`, answered before the launcher's guard (`features/launcher/socket_glue.rs`):
     /// toggles the menu under the bar's right end on the focused output, the keyboard taken without
     /// a grab. An open launcher is closed first; a verb within the debounce of the verb's own open
     /// is ignored; an error when no `[quick]` session command is set or no bar can anchor the menu.

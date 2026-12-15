@@ -5,7 +5,7 @@ use crate::clipboard::control::{self, Control, Offer, Reading, is_current, read_
 use crate::clipboard::history::History;
 use crate::clipboard::offer::{PasswordQuiet, READ_DEADLINE, Step, Verdict, verdict};
 use crate::deadline::DeadlineTimer;
-use crate::launcher::model::ClipEdit;
+use crate::features::launcher::model::ClipEdit;
 use crate::log::write as log;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, Request};

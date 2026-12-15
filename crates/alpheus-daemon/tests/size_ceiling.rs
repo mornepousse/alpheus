@@ -15,7 +15,7 @@ const SLACK: usize = 50;
 
 /// Production files over the ceiling, with their own ceiling (workspace-relative path, lines).
 const PRODUCTION_LISTED: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/src/launcher/emoji/table.rs", 1919),
+    ("crates/alpheus-daemon/src/features/launcher/emoji/table.rs", 1919),
     ("crates/alpheus-daemon/src/wayland.rs", 1601),
     ("crates/alpheus-center/src/app/mod.rs", 1154),
     ("crates/alpheus-daemon/src/popup.rs", 1080),
@@ -26,10 +26,10 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/startup.rs", 983),
     ("crates/alpheus-daemon/src/painter/shape_tests.rs", 902),
     ("crates/alpheus-daemon/src/quick/mod.rs", 966),
-    ("crates/alpheus-daemon/src/launcher/tools/nav.rs", 911),
+    ("crates/alpheus-daemon/src/features/launcher/tools/nav.rs", 911),
     ("crates/alpheus-daemon/src/quick/bt.rs", 888),
     ("crates/alpheus-daemon/src/sources/resources.rs", 883),
-    ("crates/alpheus-daemon/src/launcher/surface.rs", 877),
+    ("crates/alpheus-daemon/src/features/launcher/surface.rs", 877),
     ("crates/alpheus-common/src/theme/presets.rs", 862),
 ];
 

@@ -169,7 +169,7 @@ under the bar's right end when the chip is hidden, taking the keyboard without a
 verb within 250 ms of the one that opened it is ignored, because some compositors fire a key bind
 twice (Hyprland re-fires a press bind).
 
-Date: 2026-11-15 · Source: headless `timer_popup_verb_opens_and_closes_it`; `TOGGLE_DEBOUNCE` in `launcher/host.rs`
+Date: 2026-11-15 · Source: headless `timer_popup_verb_opens_and_closes_it`; `TOGGLE_DEBOUNCE` in `features/launcher/host.rs`
 
 Status: awaiting confirmation at the trial
 
@@ -459,7 +459,7 @@ session command is set or no bar can anchor the menu; both are decided before an
 closed. A second verb closes the menu, except within 250 ms of its own open (some compositors fire a key bind twice:
 Hyprland re-fires a press bind).
 
-Date: 2026-11-21 · Source: tests `the_verb_is_refused_only_without_any_session_command` and `the_verb_is_refused_without_a_bar_to_open_under`; headless `power_verb_opens_and_closes_the_menu`; `TOGGLE_DEBOUNCE` in `launcher/host.rs`
+Date: 2026-11-21 · Source: tests `the_verb_is_refused_only_without_any_session_command` and `the_verb_is_refused_without_a_bar_to_open_under`; headless `power_verb_opens_and_closes_the_menu`; `TOGGLE_DEBOUNCE` in `features/launcher/host.rs`
 
 ### The resources history is kept always, as whole samples
 
@@ -986,7 +986,7 @@ Date: 2026-10-30 · Source: tests `an_invalid_displays_toml_is_logged_once_per_c
 
 ### The Tools menu reaches the clipboard, the shield and the diagnostics tab through one file
 
-The three features were built in parallel with the menu. `launcher/tools/join.rs` is the only file of the
+The three features were built in parallel with the menu. `features/launcher/tools/join.rs` is the only file of the
 menu that calls their own functions and types, with one function each for "does its row show" and "open
 it" (the diagnostics tab is a constant). `app.rs` has a `Join` struct carrying the three answers and
 reads that constant. The guardrail `the_parallel_branches_are_named_only_in_tools_join` looks in the
@@ -1053,7 +1053,7 @@ scan, so the reader is its own thread. States are delivered one entry at a time;
 a drill-in asks for goes first, the states read stops after its current entry and its unread entries wait
 behind it; a delivery for a closed open still frees the slot.
 
-Date: 2026-11-21 · Source: tests `one_job_at_a_time`, `states_arrive_one_by_one` and `preempt_stops_after_the_current_entry_and_returns_the_rest` (`launcher/tools/read/tests.rs`); guardrail `the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box`
+Date: 2026-11-21 · Source: tests `one_job_at_a_time`, `states_arrive_one_by_one` and `preempt_stops_after_the_current_entry_and_returns_the_rest` (`features/launcher/tools/read/tests.rs`); guardrail `the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box`
 
 Status: awaiting confirmation at the trial
 
@@ -1673,7 +1673,7 @@ from `$PATH` is reported in the box before anything is spawned. The command mode
 a shell is used, and only for the text the user typed. A window is focused through the configured
 template, never in a scope.
 
-Date: 2026-10-05 · Source: tests `an_app_starts_in_its_scope_or_detached`, `without_systemd_run_the_app_is_retried_detached`, `a_missing_program_is_reported_before_systemd_run` and `windows_are_focused_through_the_template_never_in_a_scope` (`launcher/run/tests.rs`); guardrail `every_launcher_activation_stays_on_the_allowlist`
+Date: 2026-10-05 · Source: tests `an_app_starts_in_its_scope_or_detached`, `without_systemd_run_the_app_is_retried_detached`, `a_missing_program_is_reported_before_systemd_run` and `windows_are_focused_through_the_template_never_in_a_scope` (`features/launcher/run/tests.rs`); guardrail `every_launcher_activation_stays_on_the_allowlist`
 
 ### The launcher reads its command sources after the apps, on the same thread
 
@@ -1684,7 +1684,7 @@ source costs nothing, and a source that panics loses its own entries, never the 
 show in the All mode on a typed query only; at equal score they come after windows, apps and tools and
 before commands, and their frecency is kept per source and line.
 
-Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`launcher/scan/tests.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`launcher/host/tests.rs`), `entries_arriving_after_typing_join_the_results` (`launcher/model/tests.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`launcher/matching/tests.rs`); headless `the_empty_query_shows_no_source_entry`
+Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`features/launcher/scan/tests.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`features/launcher/host/tests.rs`), `entries_arriving_after_typing_join_the_results` (`features/launcher/model/tests.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`features/launcher/matching/tests.rs`); headless `the_empty_query_shows_no_source_entry`
 
 ### A command source is bounded and cannot stall the launcher
 
@@ -1695,7 +1695,7 @@ dropped, lines over 512 bytes and empty lines skipped, duplicates kept once) and
 logged once per open with its name and never its lines. There are at most 8 sources, and a `run`
 command holds `{line}` as exactly one whole argument, so a line can never be split or reinterpreted.
 
-Date: 2026-10-10 · Source: tests `a_hang_is_killed_at_one_second_and_its_lines_so_far_are_kept`, `a_flood_stops_at_the_line_cap`, `a_flood_of_long_lines_stops_at_the_byte_cap`, `a_source_s_lines_are_cleaned_and_deduplicated_in_order` and `run_argv_puts_the_whole_line_in_one_argument` (`launcher/sources.rs`); `each_source_rule_refuses_with_its_reason` and `the_source_limits_themselves_are_accepted` (`launcher/config.rs`); headless `a_hung_source_is_killed_and_nothing_stays_awake`
+Date: 2026-10-10 · Source: tests `a_hang_is_killed_at_one_second_and_its_lines_so_far_are_kept`, `a_flood_stops_at_the_line_cap`, `a_flood_of_long_lines_stops_at_the_byte_cap`, `a_source_s_lines_are_cleaned_and_deduplicated_in_order` and `run_argv_puts_the_whole_line_in_one_argument` (`features/launcher/sources.rs`); `each_source_rule_refuses_with_its_reason` and `the_source_limits_themselves_are_accepted` (`features/launcher/config.rs`); headless `a_hung_source_is_killed_and_nothing_stays_awake`
 
 ### The tray owns the watcher when it can, and is a host of another's otherwise
 
@@ -1928,7 +1928,7 @@ running then is let go, never killed (a kill would leave its file unplayable), a
 logged as not confirmed. An ending at shutdown is a log word only, never a notice: the notification
 server is alpheus's own and stops with the daemon, so nobody would see it. Nothing is persisted: a recording is never adopted after a restart.
 
-Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`captures/record/tests.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`privacy/tests.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`launcher/tools/catalog/tests.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
+Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`captures/record/tests.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`privacy/tests.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`features/launcher/tools/catalog/tests.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
 
 ### Large blocks are always mapped on their own
 
@@ -1963,7 +1963,7 @@ time that differs sends nothing; `kill(2)` by pid is the fallback only for a ker
 as the power menu asks. The outcome is said in the box only: no log line or notification carries a
 name, a pid or a command line.
 
-Date: 2026-11-24 · Source: tests `only_the_users_processes_are_listed`, `pid_1_alpheus_and_the_session_leader_are_never_offered`, `the_compositor_and_the_user_manager_are_never_offered_by_name`, `a_reused_pid_is_never_signalled`, `a_pid_that_could_reach_a_group_or_init_is_refused`, `an_excluded_pid_is_refused_even_when_asked_for` (`launcher/processes/tests.rs`), `ctrl_enter_asks_then_a_second_enter_kills`, `a_reused_pid_says_so_and_sends_nothing`, `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`, `only_a_kernel_without_pidfd_falls_back_to_kill`, `a_signal_without_a_pinned_process_sends_nothing` (`launcher/processes_app/tests.rs`), `the_pid_is_the_peer_of_the_socket`, `a_wedged_compositor_never_blocks_the_caller` (`sources/peer/tests.rs`), `the_kill_list_has_no_panicking_path_and_logs_fixed_words` (`tests/guardrails.rs`), `kill_list_opens_and_signals_by_enter` (`tests/headless_session.rs`)
+Date: 2026-11-24 · Source: tests `only_the_users_processes_are_listed`, `pid_1_alpheus_and_the_session_leader_are_never_offered`, `the_compositor_and_the_user_manager_are_never_offered_by_name`, `a_reused_pid_is_never_signalled`, `a_pid_that_could_reach_a_group_or_init_is_refused`, `an_excluded_pid_is_refused_even_when_asked_for` (`features/launcher/processes/tests.rs`), `ctrl_enter_asks_then_a_second_enter_kills`, `a_reused_pid_says_so_and_sends_nothing`, `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`, `only_a_kernel_without_pidfd_falls_back_to_kill`, `a_signal_without_a_pinned_process_sends_nothing` (`features/launcher/processes_app/tests.rs`), `the_pid_is_the_peer_of_the_socket`, `a_wedged_compositor_never_blocks_the_caller` (`sources/peer/tests.rs`), `the_kill_list_has_no_panicking_path_and_logs_fixed_words` (`tests/guardrails.rs`), `kill_list_opens_and_signals_by_enter` (`tests/headless_session.rs`)
 
 ### A scheduled shutdown always warns a minute before, even when its time has passed
 
@@ -2019,7 +2019,7 @@ readable by every user in `/proc/<pid>/cmdline`. It is never in a log line, the 
 (which keeps the entry and its fixed choice), a `{:?}` of the action, or another mode's query when
 the prompt is left by a click.
 
-Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`launcher/run/tests.rs`), `invalid_rules_make_the_file_invalid` (`launcher/tools/config/tests.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`launcher/tools/nav/tests.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`launcher/model/tools/tests.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails.rs`)
+Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`features/launcher/run/tests.rs`), `invalid_rules_make_the_file_invalid` (`features/launcher/tools/config/tests.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`features/launcher/tools/nav/tests.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`features/launcher/model/tools/tests.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails.rs`)
 
 ### The diagnostics tools run in the held terminal, and the scan's target is typed
 
@@ -2037,7 +2037,7 @@ it opens the control center on that preset (`alpheus --tab diagnostics --preset 
 `launcher.toml`'s plain `terminal`, never through `[actions] open_tab`, whose command takes a tab and
 nothing else.
 
-Date: 2026-11-24 · Source: tests `each_scan_builds_its_nmap_command`, `a_target_starting_with_a_dash_is_a_host_never_an_option`, `only_digits_commas_and_dashes_are_ports`, `host_discovery_without_a_subnet_runs_nothing`, `no_default_route_no_connected_route_or_a_tiny_or_huge_net_is_no_subnet`, `the_usb_events_script_is_the_fixed_one` (`launcher/tools/diag/tests.rs`), `each_scan_runs_in_the_held_terminal_with_its_target_whole`, `usb_reset_runs_the_configured_command_in_the_terminal_after_confirm`, `the_usb_events_run_the_fixed_script_in_the_held_terminal` (`launcher/tools/app/tests.rs`), `nmap_missing_hides_the_scan_entry`, `an_empty_usb_reset_hides_it` (`launcher/tools/catalog/tests.rs`), `every_builtin_argv_stays_on_the_allowlist` (`tests/guardrails.rs`), `a_diag_preset_entry_opens_the_tab_on_it` (`tests/headless_session.rs`)
+Date: 2026-11-24 · Source: tests `each_scan_builds_its_nmap_command`, `a_target_starting_with_a_dash_is_a_host_never_an_option`, `only_digits_commas_and_dashes_are_ports`, `host_discovery_without_a_subnet_runs_nothing`, `no_default_route_no_connected_route_or_a_tiny_or_huge_net_is_no_subnet`, `the_usb_events_script_is_the_fixed_one` (`features/launcher/tools/diag/tests.rs`), `each_scan_runs_in_the_held_terminal_with_its_target_whole`, `usb_reset_runs_the_configured_command_in_the_terminal_after_confirm`, `the_usb_events_run_the_fixed_script_in_the_held_terminal` (`features/launcher/tools/app/tests.rs`), `nmap_missing_hides_the_scan_entry`, `an_empty_usb_reset_hides_it` (`features/launcher/tools/catalog/tests.rs`), `every_builtin_argv_stays_on_the_allowlist` (`tests/guardrails.rs`), `a_diag_preset_entry_opens_the_tab_on_it` (`tests/headless_session.rs`)
 
 ### A system-bus signal is heard only when it is a broadcast
 
@@ -2090,7 +2090,7 @@ launcher's existing history (no new file), so a tool run from Mod+Space counts t
 sized once per open and keeps that size, so nothing jumps on the first key; one font size only, so
 no second font is loaded. `[tools] panel = false` keeps the category list.
 
-Date: 2026-11-26 · Source: tests `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`, `a_held_letter_space_or_slash_runs_and_types_nothing`, `a_mod_space_jump_into_tools_never_runs_a_letter`, `enter_without_a_picked_chip_opens_the_choices`, `a_click_on_a_chip_picks_it_and_runs_nothing`, `panel_off_keeps_today_s_root` (`launcher/model/tools/tests.rs`), `a_chip_is_picked_only_by_words_found_in_its_text` (`launcher/matching/tests.rs`), `tools_panel_slash_then_letters_search`, `tools_panel_tab_changes_the_tab` (`tests/headless_session/launcher.rs`); spec `docs/superpowers/specs/2026-11-26-superx-panel-design.md`
+Date: 2026-11-26 · Source: tests `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`, `a_held_letter_space_or_slash_runs_and_types_nothing`, `a_mod_space_jump_into_tools_never_runs_a_letter`, `enter_without_a_picked_chip_opens_the_choices`, `a_click_on_a_chip_picks_it_and_runs_nothing`, `panel_off_keeps_today_s_root` (`features/launcher/model/tools/tests.rs`), `a_chip_is_picked_only_by_words_found_in_its_text` (`features/launcher/matching/tests.rs`), `tools_panel_slash_then_letters_search`, `tools_panel_tab_changes_the_tab` (`tests/headless_session/launcher.rs`); spec `docs/superpowers/specs/2026-11-26-superx-panel-design.md`
 
 ### Every part is measured, resident or not
 
@@ -2683,7 +2683,7 @@ Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/features/battery/charge.r
 
 The Super+X panel needs half a row and small gaps, which blank grid rows are too big for. Rows and shapes carry a vertical nudge in eighths of a row, rounded once for both the painter and the hit test so a click lands on what is drawn under it; a `Look` on the `Sheet` keeps the launcher's modes on today's drawing, and the card, whose rows would inherit the gaps, is an overlay. The details are on the feature page.
 
-Date: 2026-12-07 · Source: `the_launcher_s_modes_keep_every_nudge_at_zero`, `every_drawn_tool_is_hit_where_it_is_painted` (`launcher/view/panel_tests.rs`); `painter/tests/nudge.rs`
+Date: 2026-12-07 · Source: `the_launcher_s_modes_keep_every_nudge_at_zero`, `every_drawn_tool_is_hit_where_it_is_painted` (`features/launcher/view/panel_tests.rs`); `painter/tests/nudge.rs`
 
 ### The daemon's code is a folder per feature
 

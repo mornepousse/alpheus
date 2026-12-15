@@ -38,12 +38,12 @@
 use crate::clock;
 use crate::clock::LocalTime;
 use crate::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
-use crate::launcher::scan::Catalog;
-use crate::launcher::socket::Server;
-use crate::launcher::socket_glue::{launcher_socket_outcome, watch_launcher_socket};
-use crate::launcher::sources::Entries;
-use crate::launcher::surface::CloseReason;
-use crate::launcher::tools::nav::{Counts, StateJob};
+use crate::features::launcher::scan::Catalog;
+use crate::features::launcher::socket::Server;
+use crate::features::launcher::socket_glue::{launcher_socket_outcome, watch_launcher_socket};
+use crate::features::launcher::sources::Entries;
+use crate::features::launcher::surface::CloseReason;
+use crate::features::launcher::tools::nav::{Counts, StateJob};
 use crate::lock;
 use crate::modules::{Needs, needs_of};
 use crate::nonblocking::NonBlocking;
@@ -135,7 +135,8 @@ pub enum Mail {
 /// bar.toml, read at startup, and its warnings to log, with launcher.toml's `[wallpaper]` kept for the start.
 pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig) {
     let (mut config, warning) = BarConfig::load(&directory.join("bar.toml"));
-    let (launcher, launcher_warning) = crate::launcher::config::LauncherConfig::load(&crate::launcher::config::config_path(directory));
+    let (launcher, launcher_warning) =
+        crate::features::launcher::config::LauncherConfig::load(&crate::features::launcher::config::config_path(directory));
     let mut warnings: Vec<String> = warning.into_iter().chain(launcher_warning).collect();
     warnings.extend(resolve_shield(&mut config.shield, directory).into_iter().chain(std::mem::take(&mut config.notes)));
     (config, warnings, launcher.wallpaper)
@@ -728,7 +729,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
         channel::Event::Msg(Mail::Bar(m)) => state.on_bar_message(m),
         channel::Event::Msg(Mail::Catalog { generation, catalog }) => state.launcher_catalog(generation, catalog),
         channel::Event::Msg(Mail::Entries { generation, entries }) => state.launcher_entries(generation, entries),
-        // The Tools menu's reader (launcher/tools/app.rs): one entry's state, the end of a states read, a choices read.
+        // The Tools menu's reader (features/launcher/tools/app.rs): one entry's state, the end of a states read, a choices read.
         channel::Event::Msg(Mail::ToolState { generation, entry, state: read }) => state.tools_state(generation, entry, read),
         channel::Event::Msg(Mail::ToolStatesDone { generation, unread, counts }) => state.tools_states_done(generation, unread, counts),
         channel::Event::Msg(Mail::ToolChoices { generation, token, entry, lines, failed }) => {
@@ -960,7 +961,7 @@ fn shut_down(mut core: Core, launcher_server: Option<Rc<Server>>) {
     core.state.capture_shutdown();
     // A trial left open would outlive the daemon: its state from before goes out with the flush.
     let state = &mut core.state;
-    crate::launcher::host::guarded("displays shutdown", || state.displays_shutdown());
+    crate::features::launcher::host::guarded("displays shutdown", || state.displays_shutdown());
     // Every child the executor registered is killed with its group and no new one starts: the
     // pw-dump stream, a launcher source's capture, a Shield action still waiting (a pkexec on its
     // password is cancelled; a privileged helper already running cannot be signalled and is left to

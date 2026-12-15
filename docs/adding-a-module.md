@@ -193,14 +193,14 @@ A module popup is three small additions (then fill in the row's `popup` field):
   `an_unknown_request_exits_3_naming_the_option` and `an_unknown_word_exits_3_naming_the_option`
   (`src/tests.rs`), and `an_old_daemon_refusing_a_verb_exits_3_after_one_request`
   (`crates/alpheus-launch/tests/client.rs`).
-- `src/launcher/socket_glue.rs`: `Route::Timer` sends the request to `App::timer_verb`
+- `src/features/launcher/socket_glue.rs`: `Route::Timer` sends the request to `App::timer_verb`
   (`src/timer/app.rs`), answered before the launcher's own guard. The reply is an error when the
   module is not in `modules` (a headless test, `timer_verbs_need_the_module`).
 - The exhaustive match in the guardrail `adding_a_request_variant_must_update_this_exhaustive_match`
   (`tests/guardrails.rs`) fails until the new variant is listed (the timer is `"timer"`), so a verb
   cannot be added without a decision about how it is answered.
 - A built-in entry in the Tools menu replays the verb (`BuiltinAction::Timer` in
-  `src/launcher/tools/app.rs`); add one if the verb is worth a menu entry.
+  `src/features/launcher/tools/app.rs`); add one if the verb is worth a menu entry.
 
 ## 9. The guardrails to join
 

@@ -15,7 +15,7 @@ mod long_functions;
 use long_functions::{CEILING, LONG, SLACK, TABLES};
 
 /// Fields of `App` that are not a feature's object.
-const APP_FIELDS: usize = 73;
+const APP_FIELDS: usize = 71;
 /// Methods in the `impl App` blocks.
 const APP_METHODS: usize = 532;
 /// `.rs` files at the root of the daemon's `src/`.
@@ -118,7 +118,7 @@ fn is_ident(b: u8) -> bool {
 /// text, so a comment or a literal never moves them. A function without a body and an `fn(...)`
 /// pointer type are not functions; a nested function counts for itself and in its parent. A
 /// `#[cfg(test)]` item inside a function is not part of its length (`rank_tools` in
-/// `launcher/model/rank.rs` is 61 source lines and needs no entry).
+/// `features/launcher/model/rank.rs` is 61 source lines and needs no entry).
 fn function_lengths(text: &str) -> Vec<(String, usize)> {
     let view = blanked(&production_code(text));
     let b = view.as_bytes();

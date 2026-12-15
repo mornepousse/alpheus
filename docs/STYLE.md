@@ -97,8 +97,8 @@ Past 500 lines, or 250 with types of its own, a file becomes a folder of the sam
 ceilings stay: 800 lines, and 1 500 for a test file.
 
 Before: `quick/app.rs` has 1 019 lines and is listed in `size_ceiling.rs`. After: the launcher's
-panel drawing is `launcher/view/panel.rs` for what the cards share, and one file per card in the
-folder `launcher/view/panel/` (`launcher.rs`, `layout.rs`, `tools.rs`).
+panel drawing is `features/launcher/view/panel.rs` for what the cards share, and one file per card in the
+folder `features/launcher/view/panel/` (`launcher.rs`, `layout.rs`, `tools.rs`).
 
 ### 6. A short header
 

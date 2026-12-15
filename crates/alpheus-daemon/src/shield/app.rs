@@ -29,8 +29,8 @@
 
 use crate::config::ShieldConfig;
 use crate::deadline::DeadlineTimer;
-use crate::launcher::socket::{Conn, Pending};
-use crate::launcher::socket_glue::reply_guarded;
+use crate::features::launcher::socket::{Conn, Pending};
+use crate::features::launcher::socket_glue::reply_guarded;
 use crate::log::write as log;
 use crate::popup::PopupBody;
 use crate::quick::shield::ShieldAsk;
@@ -375,7 +375,7 @@ impl App {
         }
     }
 
-    /// A verb from the launcher socket (`launcher/socket_glue.rs`). Answered at once, or the
+    /// A verb from the launcher socket (`features/launcher/socket_glue.rs`). Answered at once, or the
     /// connection kept while the blocked devices are read (`status`, `allow`).
     pub(crate) fn shield_verb(&mut self, request: &Request, conn: Conn) {
         let Request::Shield(verb) = request else {

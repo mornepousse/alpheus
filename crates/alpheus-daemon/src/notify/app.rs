@@ -342,7 +342,7 @@ impl App {
     }
 
     /// `alpheus-launch --dnd …` / `--clear-notifications`, answered before the launcher's guard
-    /// (`launcher/socket_glue.rs`, `watch_connection`). Done, even with no session bus (the file is still written); an error when the
+    /// (`features/launcher/socket_glue.rs`, `watch_connection`). Done, even with no session bus (the file is still written); an error when the
     /// module is not in `modules`.
     pub(crate) fn notifications_verb(&mut self, request: &Request) -> Reply {
         if !self.bar.config.modules.contains(&ModuleId::Notifications) {

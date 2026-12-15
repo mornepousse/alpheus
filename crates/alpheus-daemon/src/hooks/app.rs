@@ -19,9 +19,9 @@
 //! environment, never the arguments").
 
 use crate::config::{ModuleId, OsdConfig};
+use crate::features::launcher::run::{SYSTEMD_RUN, Spawner, spawner};
+use crate::features::launcher::scan::has_program;
 use crate::hooks::{Event, Fire, HookId, Hooks, Verdict};
-use crate::launcher::run::{SYSTEMD_RUN, Spawner, spawner};
-use crate::launcher::scan::has_program;
 use crate::log::write as log;
 use crate::state::Msg;
 use crate::wayland::App;

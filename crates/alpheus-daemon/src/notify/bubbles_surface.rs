@@ -23,7 +23,7 @@
 
 use crate::actions::{self, Button};
 use crate::deadline::DeadlineTimer;
-use crate::launcher::surface::{Redraw, plan_configure, plan_redraw};
+use crate::features::launcher::surface::{Redraw, plan_configure, plan_redraw};
 use crate::log::write as log;
 use crate::notify::CloseReason;
 use crate::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
