@@ -5746,8 +5746,8 @@ fn data_control_only_in_control_rs() {
     assert!(seen, "the protocol file names the protocol");
 }
 
-/// Off (the default): no manager is bound. The `clipboard` field's value is computed under
-/// `clipboard.enabled`.
+/// Off (the default): no manager is bound. It is bound only when something asks (`Wants`: the history
+/// under `clipboard.enabled`, voice's selections under `voice.reads()`).
 #[test]
 fn the_manager_is_bound_only_when_enabled() {
     let src = |name: &str| production_code_without_comments(&captures_file(name));
@@ -5755,7 +5755,8 @@ fn the_manager_is_bound_only_when_enabled() {
     let at = wayland.find("let clipboard =").expect("the clipboard binding in App::new");
     let stmt = &wayland[at..at + wayland[at..].find(';').expect("end of the statement")];
     let (gate, bind) = (stmt.find("Wants::of(&bar.config).any()"), stmt.find("ClipboardApp::bind("));
-    assert!(gate.is_some() && gate < bind && device.contains("history: config.clipboard.enabled"), "bound only under what asks: {stmt}");
+    let wants = ["history: config.clipboard.enabled", "voice: config.voice.reads()"].iter().all(|w| device.contains(w));
+    assert!(gate.is_some() && gate < bind && wants, "bound only under what asks: {stmt}");
 }
 
 /// The read deadline is armed by every function that starts or ends a read, and disarmed with it.

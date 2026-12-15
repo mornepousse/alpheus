@@ -162,6 +162,17 @@ fn the_real_paths_use_the_guard_and_the_stamp() {
     assert!(glue.contains("Route::Voice => reply_guarded(conn, &crate::features::voice::request(state, &request))"));
 }
 
+/// The feature signals nothing itself and looks into no process: every child is a watched handle of
+/// the executor (as `captures/` and `wallpaper/`, `guardrails_captures.rs`).
+#[test]
+fn voice_signals_and_scans_no_process() {
+    for (name, code) in voice_files() {
+        for word in ["kill(", "SIGINT", "SIGTERM", "SIGKILL", "pkill", "killall", "pgrep", "pidof", "/proc/"] {
+            assert!(!code.contains(word), "{word} in {name}");
+        }
+    }
+}
+
 #[test]
 fn the_scans_bite() {
     assert!(fixed_log("log(\"voice: dictation failed\")"));
