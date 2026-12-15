@@ -1077,6 +1077,9 @@ fn the_share_tag_only_on_the_connected_row_with_the_program() {
     let mut s = state();
     device(&mut s).active_uuid = None;
     assert!(tag(&sharing(s), 0).0.ends_with("saved"), "no uuid to share");
+    let mut s = state();
+    device(&mut s).active_uuid = Some("--not-a-uuid".into());
+    assert!(tag(&sharing(s), 0).0.ends_with("saved"), "a uuid nmcli would take for an option is no uuid");
     let mut w = sharing(state());
     w.begin(b"Maison-Test", false, Instant::now());
     assert!(tag(&w, 0).0.ends_with('…'), "an attempt's … wins");

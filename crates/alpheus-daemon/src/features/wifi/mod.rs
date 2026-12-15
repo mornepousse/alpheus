@@ -679,10 +679,11 @@ impl Wifi {
         }
     }
 
-    /// Sharing `n` as a QR code: the program is there and `n` is the connection that is up.
+    /// Sharing `n` as a QR code: the program is there and `n` is the connection that is up, under a uuid
+    /// the program would accept (`valid_uuid`: nothing else reaches its argument list).
     fn share_of(&self, n: &Network) -> Option<QuickAction> {
         let program = self.share.as_deref()?;
-        let uuid = self.device()?.active_uuid.as_deref().filter(|_| n.connected)?;
+        let uuid = self.device()?.active_uuid.as_deref().filter(|u| n.connected && alpheus_common::backends::network::valid_uuid(u))?;
         Some(QuickAction::RunAndClose { argv: share_argv(program, uuid), what: "wifi share".into() })
     }
 
