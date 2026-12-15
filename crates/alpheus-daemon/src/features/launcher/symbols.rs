@@ -4,9 +4,11 @@
 
 mod fold;
 mod line;
+mod rank;
 mod tables;
 
 pub use fold::fold;
+pub use rank::{Table, rank};
 
 /// The three sets of the picker, in ranking order (the derive order). `Nerd` joins with its table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -64,14 +66,16 @@ pub fn line_fr(row: Row) -> Option<Line<'static>> {
     line::at(tables::table(row.set).1, row.fr)
 }
 
-/// Every emoji as (byte offset of its English line, symbol, name): the ranker still keys on the
-/// offset of an English line.
-pub fn entries() -> impl Iterator<Item = (usize, &'static str, &'static str)> {
-    rows(Set::Emoji).map(|(row, en, _)| (row.en as usize, en.symbol, en.name))
+/// The static tables of every set, in the order of `Set`.
+pub fn tables() -> [Table; 2] {
+    [Set::Emoji, Set::Unicode].map(|set| {
+        let (en, fr) = tables::table(set);
+        Table { set, en, fr }
+    })
 }
 
-/// The `(symbol, name)` of the emoji line starting at `offset`; `None` unless `offset` starts one.
-pub fn at(offset: usize) -> Option<(&'static str, &'static str)> {
-    let row = Row { set: Set::Emoji, en: u32::try_from(offset).ok()?, fr: 0, french: false };
-    line(row).map(|l| (l.symbol, l.name))
+/// The line a row shows: the French one when that is the language that matched and it has a name
+/// (a row CLDR does not cover has none), else the English one.
+pub fn shown(row: Row) -> Option<Line<'static>> {
+    line_fr(row).filter(|l| row.french && !l.name.is_empty()).or_else(|| line(row))
 }

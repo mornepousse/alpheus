@@ -256,9 +256,9 @@ pub(super) fn index(s: Source) -> usize {
         | Source::Line(i)
         | Source::Entry(i)
         | Source::Tool(i)
-        | Source::Symbol(i)
         | Source::Clip(i)
         | Source::Proc(i) => i,
+        Source::Symbol(row) => row.en as usize,
         Source::Calc | Source::Search | Source::Shell | Source::ClipClear => 0,
     }
 }
@@ -329,24 +329,10 @@ impl Ranker {
         self.preparations
     }
 
-    /// The `:` prefix: the emoji whose name matches `text` (fuzzy, smart case), best score first,
-    /// the table's order between equal scores, at most `limit`. No frecency: an emoji is never
-    /// recorded. The table is walked without being copied; only the matches are kept.
-    pub fn rank_emoji(&mut self, text: &str, limit: usize) -> Vec<Hit> {
-        let pattern = Pattern::parse(text, CaseMatching::Smart, Normalization::Smart);
-        if pattern.atoms.is_empty() || limit == 0 {
-            return Vec::new();
-        }
-        let mut hits: Vec<Hit> = symbols::entries()
-            .filter_map(|(offset, _, name)| {
-                let score = self.score(&pattern, name)?;
-                Some(Hit { source: Source::Symbol(offset), score, frecency: 0 })
-            })
-            .collect();
-        hits.sort_unstable_by(|a, b| b.score.cmp(&a.score).then(index(a.source).cmp(&index(b.source))));
-        hits.truncate(limit);
-        hits.shrink_to_fit();
-        hits
+    /// The `:` prefix: the symbols whose name or keywords match `text` (see `symbols::rank`), or
+    /// the recent ones for a needle with no words, at most `limit`. `frecency` is keyed by symbol.
+    pub fn rank_symbols(&mut self, text: &str, limit: usize, frecency: &HashMap<&str, u32>) -> Vec<Hit> {
+        symbols::rank(&mut self.matcher, text, &symbols::tables(), limit, frecency)
     }
 
     /// The `"` prefix and the clipboard mode: `rows` in their order (pinned first) for a blank

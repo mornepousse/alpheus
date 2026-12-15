@@ -38,7 +38,7 @@ impl Launcher {
                 Some(Source::Tool(i)) => self.tool_from_all(i),
                 Some(Source::Calc) => self.copy(false),
                 Some(Source::Search) => self.search(),
-                Some(Source::Symbol(offset)) => self.emoji(offset, false),
+                Some(Source::Symbol(row)) => self.symbol(row, false),
                 Some(Source::Shell) => self.dollar(false),
                 Some(Source::Clip(i)) => self.clips.get(i).map_or(Outcome::Nothing, |c| Outcome::Activate(Activation::Clip { id: c.id })),
                 Some(Source::ClipClear) => self.clear(),
@@ -66,11 +66,11 @@ impl Launcher {
         }
     }
 
-    /// An emoji row's copy: the emoji, or with `name` its name. No `copy` command copies nothing.
-    fn emoji(&self, offset: usize, name: bool) -> Outcome {
-        match symbols::at(offset) {
-            Some((emoji, label)) if !self.config.copy.is_empty() => {
-                Outcome::Activate(Activation::Copy { text: (if name { label } else { emoji }).to_string() })
+    /// A symbol row's copy: the symbol, or with `name` its name. No `copy` command copies nothing.
+    fn symbol(&self, row: Row, name: bool) -> Outcome {
+        match symbols::line(row) {
+            Some(l) if !self.config.copy.is_empty() => {
+                Outcome::Activate(Activation::Copy { text: (if name { l.name } else { l.symbol }).to_string() })
             }
             _ => Outcome::Nothing,
         }
@@ -189,7 +189,7 @@ impl Launcher {
             (Mode::Commands, _) => self.shell(false),
             (_, Some(Source::Shell)) => self.dollar(true),
             (_, Some(Source::Calc)) => self.copy(true),
-            (_, Some(Source::Symbol(offset))) => self.emoji(offset, true),
+            (_, Some(Source::Symbol(row))) => self.symbol(row, true),
             (_, Some(Source::Clip(i))) => self.pin(i),
             // Ctrl+Enter or a right click never confirms the question.
             (_, Some(Source::ClipClear)) => Outcome::Nothing,

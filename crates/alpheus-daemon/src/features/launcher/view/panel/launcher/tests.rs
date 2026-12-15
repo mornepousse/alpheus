@@ -448,7 +448,7 @@ fn a_signalled_row_is_dim_and_says_what_it_was_sent() {
 
 #[test]
 fn an_empty_list_says_why() {
-    for (query, hint) in [("?", "type to search the web"), (":", "type an emoji name"), ("$", "type a command to run in a shell")] {
+    for (query, hint) in [("?", "type to search the web"), (":", "type a symbol name"), ("$", "type a command to run in a shell")] {
         let mut l = Launcher::for_apps(LauncherConfig::default(), windows(), History::empty(200), NOW);
         assert!(l.catalog.is_none());
         let b = launcher_layout(232, 49, true);

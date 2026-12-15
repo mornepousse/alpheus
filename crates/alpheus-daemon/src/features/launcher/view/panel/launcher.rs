@@ -213,9 +213,9 @@ fn item(l: &Launcher, index: usize, source: Source) -> Item<'_> {
         },
         Source::Calc => (tile(CALC_ICON, source), Cow::Owned(calc_text(l)), Some("calculator".into())),
         Source::Search => (tile(SEARCH_ICON, source), Cow::Owned(format!("Search the web: {}", typed(l))), Some("web".into())),
-        Source::Symbol(offset) => {
-            let (emoji, name) = symbols::at(offset).unwrap_or_default();
-            (None, Cow::Owned(format!("{emoji}  {name}")), Some("emoji".into()))
+        Source::Symbol(row) => {
+            let l = symbols::line(row).unwrap_or_default();
+            (None, Cow::Owned(format!("{}  {}", l.symbol, l.name)), Some("emoji".into()))
         }
         Source::Shell => (tile(COMMAND_ICON, source), Cow::Owned(format!("Run in a shell: {}", typed(l))), Some("shell".into())),
         // A history row is one line: a pin before a pinned copy, what its first line leaves out at
@@ -349,10 +349,10 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.lines.push(muted(search_url(&l.config.search, text).into()));
             c.actions.push(act("Search", &["⏎"]));
         }
-        Source::Symbol(offset) => {
-            let (emoji, name) = symbols::at(offset)?;
-            c.title = Cow::Borrowed(name);
-            c.lines.push((Cow::Borrowed(emoji), Style::NORMAL));
+        Source::Symbol(row) => {
+            let l = symbols::line(row)?;
+            c.title = Cow::Borrowed(l.name);
+            c.lines.push((Cow::Borrowed(l.symbol), Style::NORMAL));
             if copies {
                 c.actions.push(act("Copy", &["⏎"]));
                 c.actions.push(act("Copy name", &["Ctrl", "⏎"]));

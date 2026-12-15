@@ -14,7 +14,7 @@ use crate::features::launcher::prefix::{self, Prefix, search_url};
 use crate::features::launcher::processes::{ProcRow, Sig, SignalError};
 use crate::features::launcher::scan::Catalog;
 use crate::features::launcher::sources::Entries;
-use crate::features::launcher::symbols;
+use crate::features::launcher::symbols::{self, Row, Set};
 use crate::features::launcher::tools::binds::{self, Binds};
 use crate::features::launcher::tools::catalog::Catalog as ToolsCatalog;
 use crate::features::launcher::tools::nav::{Job, Level, RowId, Step, ToolAction, ToolRow, ToolsState};
@@ -146,7 +146,7 @@ enum Identity {
     Calc,
     /// The prefix rows have one position each: nothing to carry across a refilter.
     Search,
-    Symbol(usize),
+    Symbol(Set, u32),
     Shell,
     /// A history row by its entry's id: the row's place changes when rows go.
     Clip(u64),
@@ -477,7 +477,7 @@ impl Launcher {
             Source::Line(i) => Identity::Line(i),
             Source::Calc => Identity::Calc,
             Source::Search => Identity::Search,
-            Source::Symbol(i) => Identity::Symbol(i),
+            Source::Symbol(row) => Identity::Symbol(row.set, row.en),
             Source::Shell => Identity::Shell,
             Source::Clip(i) => Identity::Clip(self.clips.get(i)?.id),
             Source::ClipClear => return None,

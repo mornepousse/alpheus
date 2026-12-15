@@ -186,8 +186,8 @@ fn a_colon_lists_emoji_and_copies() {
     typed(&mut l, ":red heart");
     assert!(!l.results.is_empty() && l.results.len() <= 5, "{:?}", sources(&l));
     assert!(l.results.iter().all(|h| matches!(h.source, Source::Symbol(_))), "{:?}", sources(&l));
-    let Source::Symbol(offset) = l.results[0].source else { unreachable!() };
-    assert_eq!(symbols::at(offset).map(|(e, _)| e), Some("\u{2764}\u{fe0f}"));
+    let Source::Symbol(row) = l.results[0].source else { unreachable!() };
+    assert_eq!(symbols::line(row).map(|l| l.symbol), Some("\u{2764}\u{fe0f}"));
     assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: "\u{2764}\u{fe0f}".into() }));
     assert_eq!(l.key(Key::CtrlEnter), activate(Activation::Copy { text: "red heart".into() }));
 }

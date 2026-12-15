@@ -53,7 +53,7 @@ pub fn search_url(template: &str, text: &str) -> String {
 pub fn hint(p: Prefix) -> &'static str {
     match p {
         Prefix::Search => "type to search the web",
-        Prefix::Symbol => "type an emoji name",
+        Prefix::Symbol => "type a symbol name",
         Prefix::Shell => "type a command to run in a shell",
         Prefix::Clipboard => "the clipboard history is empty",
     }
@@ -103,7 +103,7 @@ mod tests {
     #[test]
     fn hints_are_the_spec_strings() {
         assert_eq!(hint(Prefix::Search), "type to search the web");
-        assert_eq!(hint(Prefix::Symbol), "type an emoji name");
+        assert_eq!(hint(Prefix::Symbol), "type a symbol name");
         assert_eq!(hint(Prefix::Shell), "type a command to run in a shell");
         assert_eq!(hint(Prefix::Clipboard), "the clipboard history is empty");
     }
