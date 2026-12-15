@@ -2708,3 +2708,19 @@ The battery was the first feature moved, and it corrected the rules written befo
 Why write it down: the next feature to move follows the battery, and a rule that the pilot bent without a word would be bent again, or checked against the wrong thing.
 
 Date: 2026-12-14 · Source: `a_feature_s_object_is_not_counted`, `app_gets_no_new_field` (`crates/alpheus-daemon/tests/ratchets.rs`), `the_charge_limit_logs_fixed_words` (`crates/alpheus-daemon/tests/guardrails_charge.rs`)
+
+### A closed tab is set aside, not deleted
+
+Ctrl+W on a tab with text asks once, then renames the tab's file to `notes-closed.txt`, one slot, and Ctrl+Shift+T brings it back as a new tab. A tab is closed with a key that sits next to Ctrl+Tab and Ctrl+T, and a note is the one thing the pad must never lose, so closing is undoable once instead of final. One slot, not a trash: a second closed tab replaces the first, which keeps the cost at one file and no listing, no limit to manage. The slot is replaced only when it is absent or a regular file of ours; if it is a link, a directory or someone else's, the close stops with `the closed tab could not be kept`, nothing moves, and the tab stays with its text. The tab is saved before it is set aside, and the later tabs are renumbered down one by `rename_private`, which never replaces, so a failed or interrupted renumbering can leave a hole or show one note under two names (the same text twice), and never loses one. A read-only tab cannot be closed (the pad would have to rename a file it does not own), and closing tab 1 next to a read-only tab 2 leaves an empty tab 1, whose file is free.
+
+Why not delete, or a trash of several: a delete after a confirmation is still a delete, and a trash is a feature (listing, naming, emptying) the pad does not need; the slot answers the one accident, closing the wrong tab.
+
+Date: 2026-12-15 · Source: `a_refused_slot_stops_the_close`, `close_sets_aside_and_renumbers`, `an_edited_tab_is_saved_before_it_is_set_aside`, `a_refused_file_keeps_its_number`, `a_failed_rename_leaves_holes_and_loses_nothing` (`crates/alpheus-daemon/src/features/notes/switch/tests.rs`), `notes_tabs_close_asks_and_sets_aside` (`crates/alpheus-daemon/tests/headless_session/notes_tabs.rs`)
+
+### Alt+digit reads the key's position
+
+Alt+1 to Alt+9 go to a tab by the evdev code of the key (`KEY_1` to `KEY_9`, raw codes 2 to 10), with Alt held, Ctrl and Logo not held, Shift ignored. The keysym is not used: on an AZERTY layout the unshifted row above the letters gives `&é"'(-è_ç`, and the digits need Shift, so a shortcut by symbol would not exist for the owner's layout. AltGr is a level-three chooser, not Alt (`alt: false`), so it types as before (`@`, `#`). Ctrl+T, Ctrl+W and Ctrl+Shift+T stay by Latin keysym, which works with Caps Lock and on any layout that has Latin letters; Ctrl+Tab is `Tab` or `ISO_Left_Tab` with Ctrl+Shift.
+
+Why: a shortcut that depends on which symbol a layout puts on a key moves with the layout, and the position of the digit row does not. The cost is that a layout that moves the row moves the shortcut; a compositor bind on Ctrl+Tab or Alt+digit takes the key before the pad, and Ctrl+Page Up and Down then work.
+
+Date: 2026-12-15 · Source: `alt_digit_by_position`, `altgr_still_types`, `ctrl_t_w_by_latin_keysym` (`crates/alpheus-daemon/src/features/notes/keys.rs`)

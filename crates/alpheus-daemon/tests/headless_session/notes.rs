@@ -2,19 +2,19 @@
 
 use super::*;
 
-fn notes_daemon(name: &str) -> (Sway, Daemon) {
+pub(super) fn notes_daemon(name: &str) -> (Sway, Daemon) {
     let sway = Sway::start(name, 1);
     let d = start_daemon_with(&sway, &DaemonOptions { backend: Backend::Sway, ..DaemonOptions::default() });
     ready(&d);
     (sway, d)
 }
 
-fn notes_file(sway: &Sway) -> PathBuf {
+pub(super) fn notes_file(sway: &Sway) -> PathBuf {
     sway.runtime.join("state/alpheus/notes.txt")
 }
 
 /// Waits until `path` reads `want` (the save lands a moment after the close line).
-fn wait_for_text(path: &Path, want: &str) {
+pub(super) fn wait_for_text(path: &Path, want: &str) {
     let t = Instant::now();
     loop {
         let got = std::fs::read_to_string(path).unwrap_or_default();
