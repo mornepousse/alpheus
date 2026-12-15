@@ -374,7 +374,7 @@ fn close_reasons_have_texts() {
 }
 
 /// A grabbing popup reads Shift+Enter as Enter (only the launcher's symbol rows tell them apart),
-/// and Ctrl+C, which no popup binds, as nothing, as before.
+/// and Ctrl+C, which no popup binds, as nothing.
 #[test]
 fn a_popup_reads_shift_enter_as_enter() {
     use xkeysym::key;

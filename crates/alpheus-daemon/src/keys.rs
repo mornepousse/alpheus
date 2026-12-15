@@ -51,7 +51,7 @@ pub enum Key {
 }
 
 impl Key {
-    /// What a grabbing popup gets: Shift+Enter is Enter and Ctrl+C nothing (as before), since only
+    /// What a grabbing popup gets: Shift+Enter is Enter and Ctrl+C nothing, since only
     /// the launcher's symbol rows read them.
     pub fn for_popup(self) -> Option<Key> {
         match self {
