@@ -7,6 +7,8 @@ mod config;
 mod dictation;
 mod files;
 mod lexicon;
+#[allow(dead_code)] // the reading's glue (the reading queue wired)
+mod reader;
 mod split;
 
 use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
@@ -16,7 +18,7 @@ pub use files::remove_stale;
 pub use lexicon::{Lexicon, LexiconError, load as load_lexicon};
 use serde::{Deserialize, Deserializer};
 pub use split::{MAX_PIECE, cut, sentences};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// A speed in hundredths (`150` is ×1.5), 50 to 300 once checked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,6 +64,26 @@ pub enum SpeedAt {
 pub enum Feed {
     PerSentence,
     Lines,
+}
+
+/// What the read key does: start a reading, replace the one going with a newer selection, or stop it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyAct {
+    Start,
+    Replace,
+    Stop,
+}
+
+/// The read key: `reading_since` is the moment of the text the reading in progress came from (None:
+/// no reading), `newest_selection` the newest selection held. A selection newer than the source
+/// replaces the reading; else the key stops it.
+#[allow(dead_code)] // the reading's glue
+pub fn on_read_key(reading_since: Option<Instant>, newest_selection: Option<Instant>) -> KeyAct {
+    match (reading_since, newest_selection) {
+        (None, _) => KeyAct::Start,
+        (Some(since), Some(newest)) if newest > since => KeyAct::Replace,
+        _ => KeyAct::Stop,
+    }
 }
 
 /// What the pill says for a moment, in fixed words (never a text).

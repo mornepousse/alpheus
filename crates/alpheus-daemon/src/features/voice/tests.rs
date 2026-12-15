@@ -87,3 +87,15 @@ fn the_pill_notes_have_their_words_and_durations() {
         assert_eq!((n.text(), n.lasts()), (text, Duration::from_secs(secs)));
     }
 }
+
+#[test]
+fn the_read_key_replaces_or_stops() {
+    let t = Instant::now();
+    let later = t + Duration::from_secs(1);
+    assert_eq!(on_read_key(None, None), KeyAct::Start);
+    assert_eq!(on_read_key(None, Some(later)), KeyAct::Start);
+    assert_eq!(on_read_key(Some(t), Some(later)), KeyAct::Replace, "a newer selection");
+    assert_eq!(on_read_key(Some(t), Some(t)), KeyAct::Stop, "the same one");
+    assert_eq!(on_read_key(Some(later), Some(t)), KeyAct::Stop, "an older one");
+    assert_eq!(on_read_key(Some(t), None), KeyAct::Stop);
+}
