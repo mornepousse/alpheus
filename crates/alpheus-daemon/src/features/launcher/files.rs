@@ -1,8 +1,7 @@
 //! Recent files and folders (GTK's `recently-used.xbel`), read at each open of the launcher on the
 //! scan thread, and what is known of each entry. Nothing here is resident while the box is closed.
-//!
-//! See: docs/superpowers/specs/2026-12-15-launcher-files-design.md.
 
+pub mod mounts;
 pub mod xbel;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
