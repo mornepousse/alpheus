@@ -1,15 +1,31 @@
 //! `/proc/self/mountinfo`, as far as the files need it: which paths sit on a network or FUSE mount,
 //! where a `stat` or a read can hang. Pure: text in, answers out; no log, no slice by range.
-//!
-//! The remote types are the network and FUSE filesystems (the kernel's names, as `mountinfo`
-//! writes them); `fuseblk` is a local block device behind FUSE.
 
-/// Whether a filesystem type is a network or FUSE one.
+/// Whether a filesystem type is a network or FUSE one, or an automounter's (a `stat` there can
+/// trigger the mount): `nfs*`, `9p*`, `fuse` and `fuse.*`, and `cifs`, `smb3`, `smbfs`, `ncpfs`, `afs`,
+/// `coda`, `ceph`, `glusterfs`, `lustre`, `ocfs2`, `gfs2`, `davfs`, `autofs`. This follows util-linux's
+/// `mnt_fstype_is_netfs` (libmount) as remembered, not checked against its source; `fuseblk` is a
+/// local block device behind FUSE and is not remote.
 pub fn remote_type(fstype: &str) -> bool {
     matches!(
         fstype,
-        "nfs" | "nfs4" | "cifs" | "smb3" | "smbfs" | "ncpfs" | "9p" | "ceph" | "glusterfs" | "lustre" | "afs" | "davfs" | "fuse"
-    ) || fstype.starts_with("fuse.")
+        "cifs"
+            | "smb3"
+            | "smbfs"
+            | "ncpfs"
+            | "afs"
+            | "coda"
+            | "ceph"
+            | "glusterfs"
+            | "lustre"
+            | "ocfs2"
+            | "gfs2"
+            | "davfs"
+            | "autofs"
+            | "fuse"
+    ) || fstype.starts_with("nfs")
+        || fstype.starts_with("9p")
+        || fstype.starts_with("fuse.")
 }
 
 /// The mount points and whether each is remote, in the file's order.

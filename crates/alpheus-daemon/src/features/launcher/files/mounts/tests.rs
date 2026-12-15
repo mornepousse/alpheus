@@ -36,11 +36,13 @@ fn remote_types() {
     for t in [
         "nfs",
         "nfs4",
+        "nfsd",
         "cifs",
         "smb3",
         "smbfs",
         "ncpfs",
         "9p",
+        "9p2000",
         "ceph",
         "glusterfs",
         "lustre",
@@ -49,6 +51,10 @@ fn remote_types() {
         "fuse",
         "fuse.sshfs",
         "fuse.gvfsd-fuse",
+        "autofs",
+        "coda",
+        "ocfs2",
+        "gfs2",
     ] {
         assert!(remote_type(t), "{t}");
     }
