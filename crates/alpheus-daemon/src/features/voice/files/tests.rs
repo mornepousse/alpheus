@@ -45,10 +45,14 @@ fn answer_path_accepts_only_a_file_of_the_folder() {
     assert_eq!(answer_path(&folder, "0.wav"), good);
     assert_eq!(answer_path(&folder, "0.wav\r"), good, "a trailing carriage return is dropped");
     assert_eq!(answer_path(&folder, &folder.join("0.wav").to_string_lossy()), good);
-    for bad in ["../0.wav", "sub/0.wav", ".0.wav.part", "empty.wav", "absent.wav", "link.wav", "", "/elsewhere/0.wav", "0\0.wav"] {
+    for bad in ["../0.wav", "sub/0.wav", ".0.wav.part", "empty.wav", "absent.wav", "link.wav", "", "/elsewhere/0.wav", "0\0.wav", "./0.wav", "0.wav/", "0.wav/.", "//0.wav"] {
         assert_eq!(answer_path(&folder, bad), None, "{bad:?}");
     }
     assert_eq!(answer_path(&folder, &dir.join("0.wav").to_string_lossy()), None, "the folder above");
+    let whole = folder.to_string_lossy().into_owned();
+    for bad in [format!("{whole}/./0.wav"), format!("{whole}//0.wav"), format!("{whole}/0.wav/")] {
+        assert_eq!(answer_path(&folder, &bad), None, "{bad:?}");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
 

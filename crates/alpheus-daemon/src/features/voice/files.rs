@@ -53,8 +53,8 @@ pub fn remove_reading_dir(dir: &Path) {
 }
 
 /// The WAV an engine answered with, if it is a file of `folder` and nothing else: a trailing `\r`
-/// dropped, a relative name joined to the folder, the parent exactly the folder, the name not
-/// hidden, a regular non-empty file (never a link).
+/// dropped, one plain name joined to the folder (or that same path written whole), the parent
+/// exactly the folder, the name not hidden, a regular non-empty file (never a link).
 #[allow(dead_code)] // the reading queue's glue
 pub fn answer_path(folder: &Path, line: &str) -> Option<PathBuf> {
     let line = line.strip_suffix('\r').unwrap_or(line);
@@ -64,6 +64,10 @@ pub fn answer_path(folder: &Path, line: &str) -> Option<PathBuf> {
     let path = folder.join(line);
     let name = path.file_name()?.to_str()?;
     if path.parent() != Some(folder) || name.starts_with('.') || name == ".." {
+        return None;
+    }
+    // Exactly the one name, or that name under the folder: `./x.wav` and `x.wav/` are not either.
+    if line != name && Some(line) != folder.join(name).to_str() {
         return None;
     }
     let meta = std::fs::symlink_metadata(&path).ok()?;
