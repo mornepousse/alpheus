@@ -393,3 +393,68 @@ fn the_pill_view_follows_the_reading_then_the_note() {
     r.voice.dictate(&r.exec, &Vec::new, DictateVerb::Toggle);
     assert_eq!(r.voice.view(), Some(PillView::Recording));
 }
+
+#[test]
+fn a_reading_does_not_begin_while_a_dictation_records() {
+    let mut r = lines("begin-while-recording");
+    r.voice.dictate(&r.exec, &Vec::new, DictateVerb::Toggle);
+    let spawned = r.children().len();
+    let out = r.begin();
+    assert!(!out.failed && out.watch.is_empty());
+    assert!(r.voice.reading.is_none(), "the microphone would record the voice");
+    assert_eq!(r.children().len(), spawned, "no engine spawned");
+    assert!(!r.folder().exists());
+}
+
+#[test]
+fn giving_up_ends_the_reading_even_when_the_reader_is_over() {
+    let mut r = lines("give-up-over");
+    r.begin();
+    let (engine, folder) = (r.engine(), r.folder());
+    // The reader has failed already (a panic after it): nothing is left to say, still the reading goes.
+    r.voice.reading.as_mut().unwrap().reader.fail();
+    let out = r.voice.read_fail(&r.exec);
+    assert!(out.finished, "the glue is told it is over");
+    assert!(r.voice.reading.is_none(), "dropped whatever the reader says");
+    assert_eq!(engine.terminates(), 1);
+    assert!(!folder.exists());
+}
+
+#[test]
+fn a_fed_engine_without_an_answers_pipe_cannot_be_watched() {
+    let mut r = lines("no-answers");
+    r.exec.exit_fds(true);
+    r.begin();
+    assert!(r.voice.reading.as_ref().unwrap().watch_of(Who::Engine).is_some());
+    r.engine().without_reply_fd();
+    assert!(r.voice.reading.as_ref().unwrap().watch_of(Who::Engine).is_none(), "the reading fails rather than wait for answers");
+}
+
+#[test]
+fn finishing_ends_the_engine_too() {
+    let mut r = lines("finish-ends-engine");
+    r.begin();
+    let engine = r.engine();
+    let mut out = ReadOut::default();
+    let reading = r.voice.reading.as_mut().unwrap();
+    reading.act(
+        &ReadCx { exec: &r.exec, dir: &r.dir, config: &r.voice.config, generations: &r.voice.generations },
+        Act::Finished,
+        &mut out,
+    );
+    assert!(out.finished);
+    assert_eq!(engine.terminates(), 1);
+}
+
+#[test]
+fn a_child_already_gone_is_not_a_watch_failure() {
+    let mut r = lines("gone-child");
+    r.begin();
+    let reading = r.voice.reading.as_ref().unwrap();
+    assert!(reading.has(Who::Engine) && !reading.has(Who::Player));
+    assert!(!reading.has(Who::Recorder));
+    let mut out = ReadOut::default();
+    let reading = r.voice.reading.as_mut().unwrap();
+    reading.end_engine(&mut out);
+    assert!(!reading.has(Who::Engine), "an engine ended in the same step has nothing to watch");
+}

@@ -210,13 +210,12 @@ fn only_the_reader_feeds() {
         }
         for call in call_texts(&code, &["start_fed("]).iter().filter(|c| !c.starts_with("start_fed(exec:")) {
             starts += 1;
-            assert!(
-                call.starts_with("start_fed(cx.exec, &fill(") || call.starts_with("start_fed(exec, argv"),
-                "a fed argv not made by fill: {call}"
-            );
+            assert!(call.starts_with("start_fed(cx.exec, &fill("), "a fed argv not made by fill: {call}");
         }
     }
     assert!(starts >= 1, "the fed start was found");
+    let read = &voice_files().into_iter().find(|(n, _)| n == "features/voice/app/read.rs").expect("read.rs").1;
+    assert_eq!(read.matches("spawn_fed(").count(), 1, "one place spawns a fed engine");
 }
 
 /// The reading's loop callbacks are guarded as the dictation's are, and `--read area` stops a
@@ -230,6 +229,10 @@ fn the_reading_s_callbacks_are_guarded_and_area_stops_it() {
         assert!(body_of(read, callback).contains("guarded(app"), "{callback} is not guarded");
     }
     assert!(body_of(read, "guarded").contains("child_guard("));
+    // The pidfd and answers callbacks the loop holds are those guarded ones, never a bare step.
+    let app = code("features/voice/app.rs");
+    assert!(body_of(app, "watch_pidfd").contains("read::child_ended(app, who, generation)"));
+    assert!(body_of(app, "watch_read").contains("read::engine_said(app, generation)"));
     let area = body_of(code("features/voice/app.rs"), "read_area");
     let (stop, begin) = (area.find("read::stop(app)"), area.find("capture_begin"));
     assert!(stop.is_some() && stop < begin, "the reading is stopped before the capture begins");

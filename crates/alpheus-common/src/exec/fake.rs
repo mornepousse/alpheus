@@ -177,6 +177,7 @@ struct FakeChildState {
     input_closed: bool,
     replies: std::collections::VecDeque<String>,
     output_closed: bool,
+    no_reply_fd: bool,
 }
 
 impl FakeChild {
@@ -208,6 +209,11 @@ impl FakeChild {
     /// A line it answers: given by the next `Fed::replies`.
     pub fn reply(&self, line: &str) {
         self.0.lock().unwrap().replies.push_back(line.to_string());
+    }
+
+    /// Its answers' pipe cannot be duplicated (a full descriptor table): `Fed::reply_fd` gives none.
+    pub fn without_reply_fd(&self) {
+        self.0.lock().unwrap().no_reply_fd = true;
     }
 
     /// It closes its output: the next `Fed::replies` ends `Closed` (after the queued lines).
@@ -263,6 +269,14 @@ impl FakeChild {
     }
 }
 
+/// A descriptor that is never readable: an eventfd nobody writes.
+fn silent_fd() -> Option<std::os::fd::OwnedFd> {
+    // SAFETY: eventfd(2) returns a fresh descriptor, owned here; it is never written, so never readable.
+    let fd = unsafe { libc::eventfd(0, libc::EFD_CLOEXEC) };
+    // SAFETY: `fd` is valid and owned by nobody else.
+    (fd >= 0).then(|| unsafe { std::os::fd::FromRawFd::from_raw_fd(fd) })
+}
+
 /// The handle `spawn_watched` returns: a `FakeChild` seen from its owner.
 struct FakeWatched(FakeChild);
 
@@ -271,10 +285,7 @@ impl Watched for FakeWatched {
         if !self.0.0.lock().unwrap().exit_fd {
             return None;
         }
-        // SAFETY: eventfd(2) returns a fresh descriptor, owned here; it is never written, so never readable.
-        let fd = unsafe { libc::eventfd(0, libc::EFD_CLOEXEC) };
-        // SAFETY: `fd` is valid and owned by nobody else.
-        (fd >= 0).then(|| unsafe { std::os::fd::FromRawFd::from_raw_fd(fd) })
+        silent_fd()
     }
 
     fn try_exit(&mut self) -> Option<Option<i32>> {
@@ -350,7 +361,9 @@ impl Fed for FakeWatched {
     }
 
     fn reply_fd(&self) -> Option<std::os::fd::OwnedFd> {
-        None
+        // As `exit_fd`: present when the test asked for descriptors, never readable.
+        let s = self.0.0.lock().unwrap();
+        if s.exit_fd && !s.no_reply_fd { silent_fd() } else { None }
     }
 
     fn replies(&mut self, lines: &mut Vec<String>) -> Replies {

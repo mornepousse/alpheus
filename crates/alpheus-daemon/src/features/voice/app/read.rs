@@ -22,6 +22,7 @@ use crate::state_file::{remove_private, write_private};
 use crate::wayland::App;
 use alpheus_common::exec::{Executor, Fed, Replies, Watched, WatchedInput};
 use alpheus_common::launcher_ipc::ReadVerb;
+use alpheus_common::launcher_ipc::wipe;
 use smithay_client_toolkit::reexports::calloop::{PostAction, RegistrationToken};
 use std::cell::Cell;
 use std::collections::VecDeque;
@@ -126,14 +127,24 @@ impl Reading {
         }
     }
 
+    /// Whether the child of `who` is still there to watch.
+    pub fn has(&self, who: Who) -> bool {
+        match who {
+            Who::Engine => self.engine.is_some(),
+            Who::Player => self.player.is_some(),
+            _ => false,
+        }
+    }
+
     /// What the glue needs to watch the child of `who`: its pidfd, its generation, and a fed
     /// engine's answers.
     pub fn watch_of(&self, who: Who) -> Option<(OwnedFd, u64, Option<OwnedFd>)> {
         match who {
             Who::Engine => {
                 let e = self.engine.as_ref()?;
+                // A fed engine whose answers cannot be watched would be waited for for ever.
                 let answers = match &e.child {
-                    Child::Fed(f) => f.reply_fd(),
+                    Child::Fed(f) => Some(f.reply_fd()?),
                     Child::Run(_) => None,
                 };
                 let fd = match &e.child {
@@ -212,6 +223,7 @@ impl Reading {
                 vec![Act::Finished]
             }
             Act::Finished => {
+                self.end_engine(out);
                 self.end_player(out);
                 self.remove_folder(cx.dir);
                 out.finished = true;
@@ -424,7 +436,12 @@ impl VoiceApp {
     }
 
     /// A reading begun with `sentences`, the one going (a replacement) ended first.
-    pub(in crate::features::voice) fn read_begin(&mut self, exec: &dyn Executor, source: Source, sentences: Vec<String>) -> ReadOut {
+    pub(in crate::features::voice) fn read_begin(&mut self, exec: &dyn Executor, source: Source, mut sentences: Vec<String>) -> ReadOut {
+        if self.dictator.running() {
+            // The microphone would record the voice: a text that arrives late is dropped, wiped.
+            sentences.iter_mut().for_each(wipe);
+            return ReadOut::default();
+        }
         self.with_read(exec, |slot, cx| {
             let mut out = ReadOut::default();
             if let Some(mut old) = slot.take() {
@@ -471,11 +488,16 @@ impl VoiceApp {
     pub(in crate::features::voice) fn read_fail(&mut self, exec: &dyn Executor) -> ReadOut {
         self.with_read(exec, |slot, cx| {
             let mut out = ReadOut::default();
-            if let Some(r) = slot.as_mut() {
+            if let Some(mut r) = slot.take() {
                 let acts = r.reader.fail();
                 r.carry(cx, acts, &mut out);
+                // Whatever the reader says (it may be over already), the reading goes: watches off,
+                // children reaped, files removed.
+                r.end_engine(&mut out);
+                r.end_player(&mut out);
+                r.shutdown(cx.dir);
+                out.finished = true;
             }
-            drop_if_finished(slot, &out);
             out
         })
     }
@@ -546,7 +568,10 @@ pub(super) fn settle(app: &mut App, out: ReadOut) {
     }
     let mut broke = false;
     for who in out.watch {
-        broke |= !super::watch_read(app, who);
+        // A child that already ended (a later act of the same step) has nothing to watch.
+        if app.voice.reading.as_ref().is_some_and(|r| r.has(who)) {
+            broke |= !super::watch_read(app, who);
+        }
     }
     if out.failed {
         failed(app);

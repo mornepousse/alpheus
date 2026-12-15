@@ -369,11 +369,13 @@ fn watch_read(app: &mut App, who: Who) -> bool {
     let Some(handle) = app.loop_handle.clone() else { return false };
     let Some((fd, generation, answers)) = app.voice.reading.as_ref().and_then(|r| r.watch_of(who)) else { return false };
     let token = watch_pidfd(&handle, fd, who, generation);
+    let wanted = answers.is_some();
     let answers = answers.and_then(|fd| {
         let source = Generic::new(fd, Interest::READ, Mode::Level);
         handle.insert_source(source, move |_, _, app: &mut App| Ok(read::engine_said(app, generation))).ok()
     });
-    let watched = token.is_some();
+    // A fed engine's answers not watched would be waited for for ever: the reading fails.
+    let watched = token.is_some() && (!wanted || answers.is_some());
     if let Some(r) = app.voice.reading.as_mut() {
         r.set_tokens(who, token, answers);
     }
