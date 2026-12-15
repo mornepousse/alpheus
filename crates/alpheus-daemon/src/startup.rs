@@ -739,14 +739,14 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
         channel::Event::Msg(Mail::Wallpaper(m)) => state.wallpaper_mail(m),
         channel::Event::Msg(Mail::Stop) | channel::Event::Closed => state.stop = true,
     });
-    // Clock: one wakeup per display change (minute, or second if the format
-    // shows one), never more.
+    // Clock: one wakeup per display change (minute, or second if the format shows one), never more.
     let seconds = plan.seconds;
     let timer = handle.insert_source(Timer::immediate(), move |_, _, state: &mut App| {
         let (h, nanos) = LocalTime::now();
         on_message(state, Msg::Clock(h), || h); // never consulted: Msg::Clock is not "from the compositor"
         state.dnd_check_clock(); // a timed do-not-disturb's end, by the wall clock (suspend)
         state.timer_check_clock(); // the focus timer's end, likewise
+        crate::features::auto::night_tick(state); // the night light's colour, caught up after a sleep
         TimeoutAction::ToDuration(clock::next_tick(h.second, nanos, seconds))
     });
     if mail.is_err() || timer.is_err() {

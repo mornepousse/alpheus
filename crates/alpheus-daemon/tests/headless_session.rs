@@ -8,6 +8,8 @@
 //! keeps the lifecycle tests, the power menu and the shutdown tests; the guardrail
 //! `a_test_that_schedules_a_shutdown_configures_a_harmless_poweroff` scans this file and the modules.
 
+#[path = "headless_session/auto.rs"]
+mod auto;
 #[path = "headless_session/bar_shapes.rs"]
 mod bar_shapes;
 #[path = "headless_session/bluetooth.rs"]
@@ -864,6 +866,7 @@ fn every_test_compositor_has_its_own_name() {
     // The root above this test (its own list of starters is not a test's name) and every module.
     let sources = [
         include_str!("headless_session.rs").split("fn every_test_compositor_has_its_own_name").next().unwrap_or(""),
+        include_str!("headless_session/auto.rs"),
         include_str!("headless_session/bar_shapes.rs"),
         include_str!("headless_session/bluetooth.rs"),
         include_str!("headless_session/captures.rs"),

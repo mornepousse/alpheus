@@ -126,7 +126,7 @@ struct Live {
 }
 
 /// The night light's gamma: the manager and the controls it holds.
-pub struct Gamma {
+pub(crate) struct Gamma {
     manager: ZwlrGammaControlManagerV1,
     model: Controls,
     outputs: Vec<(u32, WlOutput)>,
@@ -136,7 +136,7 @@ pub struct Gamma {
 
 impl Gamma {
     /// Binds the manager; None, and a fixed line, when the compositor has none.
-    pub fn bind(globals: &GlobalList, qh: &QueueHandle<App>) -> Option<Gamma> {
+    pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>) -> Option<Gamma> {
         let Ok(manager) = globals.bind::<ZwlrGammaControlManagerV1, _, _>(qh, 1..=1, ()) else {
             log(LOG_ABSENT);
             return None;
@@ -145,7 +145,7 @@ impl Gamma {
     }
 
     /// An output appeared: it gets the ramp in force at once.
-    pub fn output_added(&mut self, output: &WlOutput, qh: &QueueHandle<App>) {
+    pub(crate) fn output_added(&mut self, output: &WlOutput, qh: &QueueHandle<App>) {
         let id = output.id().protocol_id();
         if self.outputs.len() < MAX_OUTPUTS && !self.outputs.iter().any(|(i, _)| *i == id) {
             self.outputs.push((id, output.clone()));
@@ -155,7 +155,7 @@ impl Gamma {
         }
     }
 
-    pub fn output_removed(&mut self, output: &WlOutput) {
+    pub(crate) fn output_removed(&mut self, output: &WlOutput) {
         let id = output.id().protocol_id();
         self.outputs.retain(|(i, _)| *i != id);
         if self.model.removed(id).is_some() {
@@ -165,7 +165,7 @@ impl Gamma {
 
     /// Puts `kelvin` on every output. At 6500 every control is destroyed; the same temperature
     /// again writes nothing to the controls that hold it.
-    pub fn apply(&mut self, kelvin: u16, qh: &QueueHandle<App>) {
+    pub(crate) fn apply(&mut self, kelvin: u16, qh: &QueueHandle<App>) {
         let before = self.kelvin.swap(kelvin, Ordering::Relaxed);
         for step in self.model.apply(kelvin) {
             self.step(step, qh);
@@ -181,7 +181,8 @@ impl Gamma {
 
     /// Some control failed and is still there: another program holds an output, or the output is
     /// going. It ends with the control (an unplug, the day), never by itself.
-    pub fn in_use(&self) -> bool {
+    #[expect(dead_code, reason = "read by the quick row, the next commit")]
+    pub(crate) fn in_use(&self) -> bool {
         any_dead(self.live.iter().map(|l| &*l.data))
     }
 
@@ -231,6 +232,7 @@ fn ramp_file(size: u32, kelvin: u16) -> std::io::Result<File> {
 }
 
 /// Does any of these controls carry a `failed`?
+#[cfg_attr(not(test), expect(dead_code, reason = "read by the quick row, the next commit"))]
 fn any_dead<'a>(mut controls: impl Iterator<Item = &'a ControlData>) -> bool {
     controls.any(|c| c.dead.load(Ordering::Relaxed))
 }

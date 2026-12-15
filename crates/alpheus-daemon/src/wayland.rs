@@ -663,7 +663,7 @@ impl App {
             pointer: None,
             wheel: Wheel::default(),
             battery: crate::features::battery::BatteryApp::new(&bar.config),
-            auto: crate::features::auto::AutoApp::new(&bar.config),
+            auto: crate::features::auto::AutoApp::bound(&bar.config, globals, qh),
             bar,
             theme: crate::appearance::ThemeState::new(theme_settings),
             roles,

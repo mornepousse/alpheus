@@ -20,6 +20,9 @@ use crate::wayland::App;
 use alpheus_common::exec::Executor;
 use std::time::Instant;
 
+mod night;
+pub(crate) use night::night_tick;
+
 /// What the machines read besides the message, read by the glue so that a machine never touches a file.
 #[derive(Debug, Default)]
 pub(crate) struct Ctx {
@@ -42,6 +45,8 @@ pub(crate) struct AutoApp {
     /// publish (`sources::dbus::messages`): the machine judges the two together, never the battery
     /// against a profile state of the publish before.
     reading: Option<(Option<Battery>, Option<bool>)>,
+    /// The night light, with its gamma controls and its deadline: only with `[auto] night_light` and the compositor's global.
+    night: Option<night::NightApp>,
 }
 
 impl AutoApp {
@@ -49,7 +54,7 @@ impl AutoApp {
         let power = config.auto.power_saver.map(|threshold| PowerSaver::new(threshold, config.quick.step));
         let shield = config.auto.shield.as_ref().map(|_| AutoShield::new());
         let headset = config.auto.headset_pause.then(HeadsetPause::new);
-        AutoApp { power, shield, headset, profile: ProfileState::default(), reading: None }
+        AutoApp { power, shield, headset, profile: ProfileState::default(), reading: None, night: None }
     }
 
     /// No key is set: no message needs reading.
