@@ -167,6 +167,16 @@ impl ClipboardApp {
     pub(crate) fn password_closed(&mut self) {
         self.quiet.closed(Instant::now());
     }
+
+    /// After a panic the model is never read again: close the quiet state if any prompt was open.
+    pub(crate) fn password_closed_if_open(&mut self) {
+        self.quiet.closed_if_open(Instant::now());
+    }
+
+    /// The history's rows for a launcher open: a snapshot (previews only).
+    pub(crate) fn rows(&self) -> Vec<crate::clipboard::history::ClipRow> {
+        self.history.rows()
+    }
 }
 
 impl App {
@@ -324,18 +334,6 @@ impl App {
             // The cleared entries' pages go back to the system (glibc keeps freed ones otherwise).
             crate::memory::release_memory();
         }
-    }
-
-    /// After a panic the model is never read again: close the quiet state if any prompt was open.
-    pub(crate) fn clipboard_password_closed_if_open(&mut self) {
-        if let Some(c) = self.clipboard.as_mut() {
-            c.quiet.closed_if_open(Instant::now());
-        }
-    }
-
-    /// The history's rows for a launcher open: a snapshot (previews only).
-    pub(crate) fn clipboard_rows(&self) -> Vec<crate::clipboard::history::ClipRow> {
-        self.clipboard.as_ref().map(|c| c.history.rows()).unwrap_or_default()
     }
 
     /// Why the verbs and the launcher's `"` rows cannot be served (the history off, or no protocol).

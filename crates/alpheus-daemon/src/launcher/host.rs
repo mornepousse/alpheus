@@ -366,7 +366,9 @@ impl App {
         let open = self.launcher.take();
         let was_open = open.is_some();
         // Only one launcher exists: any open prompt is this one, and its model is not read after a panic.
-        self.clipboard_password_closed_if_open();
+        if let Some(c) = self.clipboard.as_mut() {
+            c.password_closed_if_open();
+        }
         if let Some(open) = open {
             let _ = guarded("close", move || {
                 let mut open = open;
@@ -528,7 +530,7 @@ impl App {
     /// `--clipboard`: the history alone. No scan, no `$PATH`; the rows are a snapshot of the history.
     pub(crate) fn launcher_open_clipboard(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         let config = read_config(&paths::config_dir(), &mut |m| log(m));
-        let model = Launcher::for_clipboard(config, self.clipboard_rows());
+        let model = Launcher::for_clipboard(config, self.clipboard.as_ref().map(|c| c.rows()).unwrap_or_default());
         self.launcher_open(qh, model, None, requested_at);
     }
 
@@ -561,7 +563,7 @@ impl App {
         // The `"` prefix only with the history on and bound.
         if self.clipboard_availability().is_ok() {
             model.clipboard = true;
-            model.set_clips(self.clipboard_rows());
+            model.set_clips(self.clipboard.as_ref().map(|c| c.rows()).unwrap_or_default());
         }
         self.launcher_open(qh, model, None, requested_at);
         let Some(open) = self.launcher.as_mut() else { return };
