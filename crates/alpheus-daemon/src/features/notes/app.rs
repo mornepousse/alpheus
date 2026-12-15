@@ -274,7 +274,6 @@ impl App {
     /// Applies what a key (or the copy's result) asked.
     pub(super) fn notes_outcome(&mut self, o: NotesOutcome) {
         match o {
-            NotesOutcome::Nothing => {}
             NotesOutcome::Redraw => self.notes_redraw(),
             NotesOutcome::Close => self.notes_close(CloseReason::Escape),
             NotesOutcome::Copy { text, cut } => {
@@ -288,7 +287,7 @@ impl App {
             }
             NotesOutcome::Paste => self.notes_paste(),
             // The tab glue arrives with the switch; until then a tab key does nothing here.
-            NotesOutcome::Tabs(_) => {}
+            NotesOutcome::Nothing | NotesOutcome::Tabs(_) => {}
         }
     }
 

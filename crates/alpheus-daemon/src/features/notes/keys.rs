@@ -74,10 +74,10 @@ pub(super) fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods, raw_code: u
             key::t if !mods.shift => Some(NoteKey::NewTab),
             key::t | key::T => Some(NoteKey::ReopenTab),
             key::w | key::W => Some(NoteKey::CloseTab),
-            key::Tab if !mods.shift => Some(NoteKey::NextTab),
-            key::Tab | key::ISO_Left_Tab => Some(NoteKey::PrevTab),
-            key::Page_Down | key::KP_Page_Down => Some(NoteKey::NextTab),
-            key::Page_Up | key::KP_Page_Up => Some(NoteKey::PrevTab),
+            key::Tab | key::ISO_Left_Tab | key::Page_Down | key::KP_Page_Down | key::Page_Up | key::KP_Page_Up => {
+                let back = matches!(raw, key::ISO_Left_Tab | key::Page_Up | key::KP_Page_Up) || (raw == key::Tab && mods.shift);
+                Some(if back { NoteKey::PrevTab } else { NoteKey::NextTab })
+            }
             key::a | key::A => Some(NoteKey::SelectAll),
             key::c | key::C => Some(NoteKey::Copy),
             key::x | key::X => Some(NoteKey::Cut),

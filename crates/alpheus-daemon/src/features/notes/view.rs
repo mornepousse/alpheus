@@ -194,6 +194,8 @@ pub(super) fn hit(b: &NotesLayout, column: u16, row: u16) -> Option<(usize, u16)
     Some((usize::from(r), c))
 }
 
+// Task 10's click calls it; until then only the tests do.
+#[allow(dead_code)]
 /// The tab under `column` of the title row (ring coordinates, as `hit`; the caller checks the row).
 pub(super) fn tab_hit(n: &Notes, b: &NotesLayout, tabs: &Tabs, column: u16) -> Option<usize> {
     let column = column.checked_sub(TEXT_LEFT)?;
