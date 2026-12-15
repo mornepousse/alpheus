@@ -113,7 +113,8 @@ fn ours(dir: &Path, name: &str) -> io::Result<()> {
 /// `dir/from` moved to `dir/to`, never replacing: both are plain names in a directory that passes
 /// `dir_is_ours`, and `from` is a regular file of ours (absent is `NotFound`, anything else
 /// `PermissionDenied`). A hard link then an unlink: an existing `to` is `AlreadyExists` and nothing
-/// moves, and a crash between the two leaves two names for one text, never none.
+/// moves, and a crash between the two leaves two names for one text (one inode, so a note can show
+/// twice), never none: safe, nothing is lost.
 pub fn rename_private(dir: &Path, from: &str, to: &str) -> io::Result<()> {
     plain(from)?;
     plain(to)?;
