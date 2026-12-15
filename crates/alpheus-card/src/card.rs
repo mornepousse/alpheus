@@ -256,15 +256,17 @@ fn field_row(field: &FieldView, inner: usize) -> Vec<Span> {
 }
 
 /// `text` cut into rows of at most `width` columns, nothing dropped and no `…`: a character that
-/// does not fit starts the next row, and a lone one wider than `width` takes a row alone.
+/// does not fit starts the next row, and a lone one wider than `width` takes a row alone. Every row
+/// is allocated at the text's length, so none regrows: a regrowth would leave an unwiped fragment
+/// of a password behind.
 fn hard_wrap(text: &str, width: usize) -> Vec<String> {
-    let mut lines = vec![String::new()];
+    let mut lines = vec![String::with_capacity(text.len())];
     let mut used = 0;
     for c in text.chars().filter(|c| !c.is_control()) {
         let w = char_width(c);
         let row = lines.last_mut().expect("one row at least");
         if used + w > width && !row.is_empty() {
-            lines.push(String::new());
+            lines.push(String::with_capacity(text.len()));
             used = 0;
         }
         lines.last_mut().expect("one row at least").push(c);

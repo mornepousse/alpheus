@@ -350,3 +350,13 @@ fn a_wide_password_wraps_by_width_never_cut() {
     assert_eq!(joined, value, "every character, in order");
     assert!(lines.len() - at > 2, "it took several rows");
 }
+
+/// A wrapped password is built in rows that never regrow: a regrowth would leave an unwiped copy of
+/// the fragment behind.
+#[test]
+fn hard_wrap_rows_are_allocated_once() {
+    let secret = "correct horse battery staple";
+    for row in hard_wrap(secret, 7) {
+        assert!(row.capacity() >= secret.len(), "a row that can regrow");
+    }
+}
