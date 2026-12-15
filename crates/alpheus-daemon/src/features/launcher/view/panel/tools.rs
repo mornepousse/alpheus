@@ -278,5 +278,6 @@ fn action_line<'a>(t: &ToolsState, e: usize, action: &Action<'a>, chips: bool) -
         }
         Action::QuickKey(c) => (Cow::Borrowed("Quick key"), [Some(Cow::Owned(c.to_string())), None]),
     };
-    CardAction { label, keys }
+    let [first, second] = keys;
+    CardAction { label, keys: [first, second, None] }
 }

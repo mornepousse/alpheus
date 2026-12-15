@@ -343,7 +343,7 @@ fn muted(t: Cow<'_, str>) -> (Cow<'_, str>, Style) {
 
 fn act(label: &'static str, keys: &[&'static str]) -> CardAction<'static> {
     let key = |i: usize| keys.get(i).map(|k| Cow::Borrowed(*k));
-    CardAction { label: Cow::Borrowed(label), keys: [key(0), key(1)] }
+    CardAction { label: Cow::Borrowed(label), keys: [key(0), key(1), key(2)] }
 }
 
 /// The card of a clipboard history row, or of its Clear row.
@@ -383,7 +383,7 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             // Ctrl+Enter runs the first one (`Launcher::secondary`).
             c.actions.extend(e.actions.iter().enumerate().map(|(k, a)| CardAction {
                 label: Cow::Borrowed(&a.name),
-                keys: [(k == 0).then_some(Cow::Borrowed("Ctrl")), (k == 0).then_some(Cow::Borrowed("⏎"))],
+                keys: [(k == 0).then_some(Cow::Borrowed("Ctrl")), (k == 0).then_some(Cow::Borrowed("⏎")), None],
             }));
         }
         Source::Window(i) => {

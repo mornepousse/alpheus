@@ -160,3 +160,51 @@ fn files_stay_out_of_the_other_modes() {
     assert_eq!(l.mode, Mode::Apps);
     assert!(!has_file(&l));
 }
+
+fn on_a_file(extra: &str) -> Launcher {
+    let mut l = crate::features::launcher::actions::tests::launcher(extra);
+    l.key(Key::Char('~'));
+    assert_eq!(l.mode, Mode::Files);
+    l
+}
+
+fn action(o: Outcome) -> Option<FileAction> {
+    match o {
+        Outcome::Activate(Activation::File { index: 0, action }) => Some(action),
+        _ => None,
+    }
+}
+
+#[test]
+fn the_keys_of_a_file_row_run_its_actions() {
+    let extra = "[[file_actions]]\nname = \"Print\"\nrun = [\"print-it\", \"{path}\"]\n";
+    let mut l = on_a_file(extra);
+    assert_eq!(action(l.key(Key::Enter)), Some(FileAction::Open));
+    assert_eq!(action(l.key(Key::CtrlEnter)), Some(FileAction::OpenFolder));
+    assert_eq!(action(l.key(Key::CtrlC)), Some(FileAction::CopyPath));
+    assert_eq!(action(l.key(Key::CtrlShiftC)), Some(FileAction::CopyName));
+    assert_eq!(action(l.key(Key::Alt(1))), Some(FileAction::User(0)));
+    assert_eq!(l.key(Key::Alt(2)), Outcome::Nothing, "only one action is configured");
+    l.config.open.clear();
+    assert_eq!(l.key(Key::Enter), Outcome::Nothing, "no opener: nothing to open with");
+}
+
+#[test]
+fn a_missing_file_says_it_is_gone() {
+    let mut l = on_a_file("");
+    if let Some(f) = l.recent.as_mut().and_then(|r| r.get_mut(0)) {
+        f.missing = true;
+    }
+    for k in [Key::Enter, Key::CtrlEnter] {
+        assert_eq!(l.key(k), Outcome::Redraw, "{k:?}");
+        assert_eq!(l.message.as_deref(), Some("the file is gone"));
+    }
+    assert_eq!(action(l.key(Key::CtrlC)), Some(FileAction::CopyPath), "its path can still be copied");
+}
+
+#[test]
+fn the_other_rows_keep_their_keys() {
+    let mut l = launcher();
+    assert_eq!(l.key(Key::Alt(1)), Outcome::Nothing);
+    assert!(matches!(l.key(Key::Enter), Outcome::Activate(Activation::App { .. })));
+}

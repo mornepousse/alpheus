@@ -4,10 +4,11 @@
 //! or bidi character in one never reaches a cell (`a_name_with_control_characters_is_drawn_safely`).
 
 use crate::clock::LocalTime;
+use crate::features::launcher::actions::{ActionRow, row_actions};
 use crate::features::launcher::files::{FileKind, RecentFile};
 use crate::features::launcher::matching::Source;
 use crate::features::launcher::model::Launcher;
-use crate::features::launcher::view::sheet::{Card, Item, Trail};
+use crate::features::launcher::view::sheet::{Card, CardAction, Item, Trail};
 use crate::grid::Style;
 use crate::icons::{FILE_ICON, FOLDER_ICON};
 use std::borrow::Cow;
@@ -74,7 +75,7 @@ pub(in crate::features::launcher::view) fn file_item(l: &Launcher, index: usize,
     }
 }
 
-/// The card of a file: its kind, its folder, and what `stat` found. Its actions come with the keys.
+/// The card of a file: its kind, its folder, and what `stat` found. Its actions are the list's (`actions::row_actions`).
 pub(in crate::features::launcher::view) fn file_card(l: &Launcher, file: usize) -> Option<Card<'_>> {
     let f = l.recent.as_ref()?.get(file)?;
     let mut c = Card {
@@ -102,7 +103,14 @@ pub(in crate::features::launcher::view) fn file_card(l: &Launcher, file: usize) 
         let t = LocalTime::from_epoch(facts.mtime);
         c.lines.push((Cow::Owned(format!("{:04}-{:02}-{:02} {:02}:{:02}", t.year, t.month, t.day, t.hour, t.minute)), Style::MUTED));
     }
+    c.actions = row_actions(l, Source::File(file)).into_iter().map(card_action).collect();
     Some(c)
+}
+
+/// An action of the list as a line of the card: its label and up to three keys.
+fn card_action(row: ActionRow<'_>) -> CardAction<'_> {
+    let key = |i: usize| row.keys.get(i).map(|k| Cow::Borrowed(*k));
+    CardAction { keys: [key(0), key(1), key(2)], label: row.label }
 }
 
 #[cfg(test)]

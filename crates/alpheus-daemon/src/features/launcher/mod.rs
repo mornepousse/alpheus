@@ -5,6 +5,7 @@
 //! See: docs/features/launcher.md and docs/decisions.md ("Nothing of the launcher stays resident while it
 //! is closed", "A launched program is never a child of the bar").
 
+pub mod actions;
 pub mod calc;
 pub mod config;
 pub mod desktop;

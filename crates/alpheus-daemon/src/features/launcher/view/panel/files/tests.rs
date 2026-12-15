@@ -134,3 +134,30 @@ fn the_folder_line_takes_the_room_there_is() {
     let card: Vec<&str> = text.iter().map(|r| r.get(62..).unwrap_or("")).collect();
     assert!(card.iter().any(|r| r.contains("~/ddd") && r.contains('…') && r.contains("eee/end-folder")), "the card too: {card:#?}");
 }
+
+/// The card lists what Ctrl+K and the keys run: the same labels and keys, three keys for the
+/// last copy, one list for a file, a folder and a missing one.
+#[test]
+fn the_card_equals_the_action_list() {
+    use crate::features::launcher::actions::row_actions;
+    use crate::features::launcher::matching::Source;
+    let mut gone = file("/home/user/gone.txt", false);
+    gone.missing = true;
+    let (mut l, _) = files_box(vec![file("/home/user/a.txt", false), file("/home/user/Projects", true), gone]);
+    l.config.open = vec!["opener".into()];
+    l.config.copy = vec!["clip-it".into()];
+    for i in 0..3 {
+        let list: Vec<(String, String)> =
+            row_actions(&l, Source::File(i)).iter().map(|r| (r.label.to_string(), r.keys.join(" "))).collect();
+        let card = file_card(&l, i).unwrap();
+        let shown: Vec<(String, String)> = card
+            .actions
+            .iter()
+            .map(|a| (a.label.to_string(), a.keys.iter().flatten().map(|k| k.to_string()).collect::<Vec<_>>().join(" ")))
+            .collect();
+        assert_eq!(shown, list, "file {i}");
+        assert!(shown.iter().any(|a| a.1 == "Ctrl Shift C"), "{shown:?}");
+    }
+    l.config.copy.clear();
+    assert!(file_card(&l, 0).unwrap().actions.iter().all(|a| !a.label.contains("Copy")), "no copy command: no copy action");
+}

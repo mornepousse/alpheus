@@ -60,9 +60,8 @@ impl Launcher {
     }
 
     fn apply(&mut self, k: Key) -> Outcome {
-        if self.mode == Mode::Tools
-            && let Some(o) = self.apply_tools(k)
-        {
+        // A file row's keys, or the Tools menu's, when the mode takes the key.
+        if let Some(o) = self.apply_files(k).or_else(|| if self.mode == Mode::Tools { self.apply_tools(k) } else { None }) {
             return o;
         }
         let page = i32::try_from(self.list_rows).unwrap_or(i32::MAX);

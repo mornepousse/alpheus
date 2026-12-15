@@ -96,11 +96,11 @@ impl SheetRow<'_> {
     }
 }
 
-/// A line of the card's actions: its words, and the keys at its right (one or two).
+/// A line of the card's actions: its words, and the keys at its right (up to three).
 #[derive(Debug, Clone)]
 pub struct CardAction<'a> {
     pub label: Cow<'a, str>,
-    pub keys: [Option<Cow<'a, str>>; 2],
+    pub keys: [Option<Cow<'a, str>>; 3],
 }
 
 /// The selected item's detail card.
