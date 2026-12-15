@@ -4,7 +4,7 @@
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_daemon::features::launcher::config::LauncherConfig;
 use alpheus_daemon::features::launcher::history::History;
-use alpheus_daemon::features::launcher::model::{Launcher, Outcome};
+use alpheus_daemon::features::launcher::model::{Activation, Launcher, Outcome};
 use alpheus_daemon::features::launcher::run::{Done, RunContext, Spawner, perform, type_text};
 use alpheus_daemon::keys::Key;
 use std::path::Path;
@@ -118,4 +118,27 @@ fn typing_a_symbol_keeps_the_copy_rule() {
         assert_eq!(fake.inputs(), [("wtype -".to_string(), text.into_bytes())]);
     }
     std::fs::remove_dir_all(&bin).unwrap();
+}
+
+/// A clipboard history row spawns nothing from the launcher: `perform` refuses it (the app copies
+/// from its own history first), and no key or click on the rows reaches an executor.
+#[test]
+fn a_clipboard_row_spawns_nothing_from_the_launcher() {
+    use alpheus_daemon::clipboard::history::ClipRow;
+    let rows = || {
+        (0..3).map(|i| ClipRow { id: i, preview: format!("row {i}"), first: format!("row {i}"), more_lines: 0, pinned: i == 0 }).collect()
+    };
+    let fake = FakeExecutor::new();
+    let ctx = RunContext { exec: &fake, spawner: Spawner::Detached, history_path: None, path_dirs: &[] };
+    for secondary in [false, true] {
+        for i in 0..4 {
+            let mut l = Launcher::for_clipboard(LauncherConfig::default(), rows());
+            let o = l.click(i, secondary);
+            if let Outcome::Activate(a) = o {
+                assert!(matches!(a, Activation::Clip { .. }), "{a:?}");
+                assert!(perform(&mut l, a, &ctx).is_err(), "perform refuses a history row");
+            }
+        }
+    }
+    assert!(fake.calls().is_empty(), "{:?}", fake.calls());
 }
