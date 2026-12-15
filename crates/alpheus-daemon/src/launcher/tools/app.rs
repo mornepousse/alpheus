@@ -41,7 +41,7 @@ use crate::launcher::run::{self, RunContext};
 use crate::launcher::scan::{ScanEnv, has_program};
 use crate::launcher::tools;
 use crate::launcher::tools::binds::{self, Dialect, Files};
-use crate::launcher::tools::catalog::{BUILTINS, Builtin, BuiltinAction, Catalog, Context, Entry, EntryKind};
+use crate::launcher::tools::catalog::{BUILTINS, Builtin, BuiltinAction, Catalog, Context, known_builtin_states};
 use crate::launcher::tools::diag::{self, Scan, Subnet};
 use crate::launcher::tools::nav::{Counts, Job, StateJob};
 use crate::launcher::tools::read::{self, JobEvent};
@@ -214,28 +214,6 @@ pub fn tab_argv(open_tab: &[String], slug: &str, path_dirs: &[PathBuf]) -> Optio
 /// A replayed verb's answer that says it did nothing.
 pub fn is_refusal(reply: &Reply) -> bool {
     matches!(reply, Reply::Error(_) | Reply::Busy)
-}
-
-/// The state of the built-in entries among `entries` whose state the daemon knows itself, as
-/// (position in `entries`, on): Do not disturb is `dnd`, and a `[quick]` toggle is what `toggle_state`
-/// says (None: unknown, so no entry for it). The positions come from the catalog, which builds each
-/// `Builtin` index from `BUILTINS`, so the lookup finds its entry.
-pub fn known_builtin_states(entries: &[Entry], dnd: bool, toggle_state: &dyn Fn(Toggle) -> Option<bool>) -> Vec<(usize, bool)> {
-    let mut known = Vec::new();
-    for (index, entry) in entries.iter().enumerate() {
-        let EntryKind::Builtin(builtin_index) = entry.kind else { continue };
-        let Some(builtin) = BUILTINS.get(builtin_index) else { continue };
-        match builtin.action {
-            BuiltinAction::Dnd => known.push((index, dnd)),
-            BuiltinAction::Toggle(toggle) => {
-                if let Some(on) = toggle_state(toggle) {
-                    known.push((index, on));
-                }
-            }
-            _ => {}
-        }
-    }
-    known
 }
 
 /// What a built-in that spawns runs.

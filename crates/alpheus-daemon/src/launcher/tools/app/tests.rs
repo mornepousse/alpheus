@@ -5,7 +5,7 @@ use super::*;
 use crate::config::{BarConfig, ModuleId};
 use crate::launcher::config::LauncherConfig;
 use crate::launcher::run::{self, RunContext, Spawner, launch};
-use crate::launcher::tools::catalog::{BUILTINS, Builtin, Catalog, Context};
+use crate::launcher::tools::catalog::{BUILTINS, Builtin, Catalog, Context, EntryKind};
 use crate::launcher::tools::diag::Subnet;
 use crate::launcher::tools::nav::{Counts, StateJob};
 use crate::launcher::tools::read::{JobEvent, run_job};

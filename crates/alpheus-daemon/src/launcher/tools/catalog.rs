@@ -581,5 +581,27 @@ impl Catalog {
     }
 }
 
+/// The state of the built-in entries among `entries` whose state the daemon knows itself, as
+/// (position in `entries`, on): Do not disturb is `dnd`, and a `[quick]` toggle is what `toggle_state`
+/// says (None: unknown, so no entry for it). The positions come from the catalog, which builds each
+/// `Builtin` index from `BUILTINS`, so the lookup finds its entry.
+pub fn known_builtin_states(entries: &[Entry], dnd: bool, toggle_state: &dyn Fn(Toggle) -> Option<bool>) -> Vec<(usize, bool)> {
+    let mut known = Vec::new();
+    for (index, entry) in entries.iter().enumerate() {
+        let EntryKind::Builtin(builtin_index) = entry.kind else { continue };
+        let Some(builtin) = BUILTINS.get(builtin_index) else { continue };
+        match builtin.action {
+            BuiltinAction::Dnd => known.push((index, dnd)),
+            BuiltinAction::Toggle(toggle) => {
+                if let Some(on) = toggle_state(toggle) {
+                    known.push((index, on));
+                }
+            }
+            _ => {}
+        }
+    }
+    known
+}
+
 #[cfg(test)]
 mod tests;
