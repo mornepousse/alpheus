@@ -7,30 +7,30 @@
 🤣	se rouler par terre de rire	content|drôle|émoticône|hilare|joyeux|larmes|lol|mdr|pleurer de rire|rire|rire aux larmes|se rouler par terre|se rouler par terre de rire|se tordre de rire|visage|visage qui rit aux larmes	se rouler par terre de rire|content|drole|emoticone|hilare|joyeux|larmes|lol|mdr|pleurer de rire|rire|rire aux larmes|se rouler par terre|se rouler par terre de rire|se tordre de rire|visage|visage qui rit aux larmes
 😂	visage riant aux larmes	content|émoticône|heureux|joie|larmes|lol|mdr|pleurer de joie|pleurer de rire|rire aux larmes|sourire|visage riant aux larmes	visage riant aux larmes|content|emoticone|heureux|joie|larmes|lol|mdr|pleurer de joie|pleurer de rire|rire aux larmes|sourire|visage riant aux larmes
 🙂	visage avec un léger sourire	content|émoticône|heureux|léger sourire|sourire|visage avec un léger sourire|visage souriant	visage avec un leger sourire|content|emoticone|heureux|leger sourire|sourire|visage avec un leger sourire|visage souriant
-🙃	tête à l’envers	émoticône|incroyable|renversée|tête|tête à l’envers|visage	tete a l’envers|emoticone|incroyable|renversee|tete|tete a l’envers|visage
+🙃	tête à l’envers	émoticône|incroyable|renversée|tête|tête à l’envers|visage	tete a l'envers|emoticone|incroyable|renversee|tete|tete a l'envers|visage
 🫠	visage qui fond	disparaître|fondre|gêne|liquéfié|liquide|sarcasme|se dissoudre|visage qui fond	visage qui fond|disparaitre|fondre|gene|liquefie|liquide|sarcasme|se dissoudre|visage qui fond
-😉	visage faisant un clin d’œil	blague|clin d’œil|émoticône|flirter|plaisanter|sexy|visage|visage faisant un clin d’œil	visage faisant un clin d’oeil|blague|clin d’oeil|emoticone|flirter|plaisanter|sexy|visage|visage faisant un clin d’oeil
+😉	visage faisant un clin d’œil	blague|clin d’œil|émoticône|flirter|plaisanter|sexy|visage|visage faisant un clin d’œil	visage faisant un clin d'oeil|blague|clin d'oeil|emoticone|flirter|plaisanter|sexy|visage|visage faisant un clin d'oeil
 😊	visage souriant avec yeux rieurs	content|émoticône|heureux|œil|rougir|satisfait|sourire|visage|visage qui rougit|visage souriant avec yeux rieurs|visage souriant avec yeux souriants|yeux	visage souriant avec yeux rieurs|content|emoticone|heureux|oeil|rougir|satisfait|sourire|visage|visage qui rougit|visage souriant avec yeux rieurs|visage souriant avec yeux souriants|yeux
 😇	visage souriant avec auréole	ange|angélique|auréole|béni|Bible|émoticône|heureux|innocent|paix|sourire|spirituel|visage|visage souriant avec auréole|visage souriant avec une auréole	visage souriant avec aureole|ange|angelique|aureole|beni|bible|emoticone|heureux|innocent|paix|sourire|spirituel|visage|visage souriant avec aureole|visage souriant avec une aureole
-🥰	visage souriant avec cœurs	adorer|aimer|amour|amoureuse|amoureux|béguin|coeur|coeurs|cœurs|j’adore|Je t’aime|romance|smiley avec 3 coeurs|sourire|visage souriant avec cœurs	visage souriant avec coeurs|adorer|aimer|amour|amoureuse|amoureux|beguin|coeur|coeurs|coeurs|j’adore|je t’aime|romance|smiley avec 3 coeurs|sourire|visage souriant avec coeurs
+🥰	visage souriant avec cœurs	adorer|aimer|amour|amoureuse|amoureux|béguin|coeur|coeurs|cœurs|j’adore|Je t’aime|romance|smiley avec 3 coeurs|sourire|visage souriant avec cœurs	visage souriant avec coeurs|adorer|aimer|amour|amoureuse|amoureux|beguin|coeur|coeurs|coeurs|j'adore|je t'aime|romance|smiley avec 3 coeurs|sourire|visage souriant avec coeurs
 😍	visage souriant avec yeux en forme de cœur	amour|amoureux|cœur|émoticône|œil|romantique|sourire|visage|visage souriant avec yeux en forme de cœur|yeux	visage souriant avec yeux en forme de coeur|amour|amoureux|coeur|emoticone|oeil|romantique|sourire|visage|visage souriant avec yeux en forme de coeur|yeux
 🤩	visage avec des étoiles à la place des yeux	étoile|étoiles dans les yeux|grand sourire|heureux|pressé|surexcité|tête avec étoiles|visage|visage avec des étoiles à la place des yeux|wow|yeux	visage avec des etoiles a la place des yeux|etoile|etoiles dans les yeux|grand sourire|heureux|presse|surexcite|tete avec etoiles|visage|visage avec des etoiles a la place des yeux|wow|yeux
-😘	visage envoyant un bisou	amour|baiser|bise|bisou|bisou et cœur|bonjour|bonne nuit|cœur|embrasser|émoticône|je t’aime|visage envoyant un bisou|visage qui fait une bise avec un cœur	visage envoyant un bisou|amour|baiser|bise|bisou|bisou et coeur|bonjour|bonne nuit|coeur|embrasser|emoticone|je t’aime|visage envoyant un bisou|visage qui fait une bise avec un coeur
-😗	visage faisant un bisou	amour|baiser|bise|bisou|embrasser|émoticône|je t’aime|petit bisou|visage faisant un bisou|visage qui fait une bise	visage faisant un bisou|amour|baiser|bise|bisou|embrasser|emoticone|je t’aime|petit bisou|visage faisant un bisou|visage qui fait une bise
+😘	visage envoyant un bisou	amour|baiser|bise|bisou|bisou et cœur|bonjour|bonne nuit|cœur|embrasser|émoticône|je t’aime|visage envoyant un bisou|visage qui fait une bise avec un cœur	visage envoyant un bisou|amour|baiser|bise|bisou|bisou et coeur|bonjour|bonne nuit|coeur|embrasser|emoticone|je t'aime|visage envoyant un bisou|visage qui fait une bise avec un coeur
+😗	visage faisant un bisou	amour|baiser|bise|bisou|embrasser|émoticône|je t’aime|petit bisou|visage faisant un bisou|visage qui fait une bise	visage faisant un bisou|amour|baiser|bise|bisou|embrasser|emoticone|je t'aime|petit bisou|visage faisant un bisou|visage qui fait une bise
 ☺️	visage souriant	content|décontracté|détendu|émoticône|heureux|sourire|visage souriant|visage souriant avec les yeux fermés	visage souriant|content|decontracte|detendu|emoticone|heureux|sourire|visage souriant|visage souriant avec les yeux fermes
 😚	visage faisant un bisou avec les yeux fermés	baiser|bise|bisou|bisou les yeux fermés|embrasser|émoticône|rougir|visage faisant un bisou avec les yeux fermés|visage qui fait une bise avec les yeux fermés|visage rougissant|yeux fermés	visage faisant un bisou avec les yeux fermes|baiser|bise|bisou|bisou les yeux fermes|embrasser|emoticone|rougir|visage faisant un bisou avec les yeux fermes|visage qui fait une bise avec les yeux fermes|visage rougissant|yeux fermes
-😙	visage aux yeux rieurs faisant un bisou	amour|baiser|bise|bisou|embrasser|émoticône|gros bisou|je t’aime|sourire|visage aux yeux rieurs faisant un bisou|visage aux yeux souriants qui fait une bise|yeux fermés	visage aux yeux rieurs faisant un bisou|amour|baiser|bise|bisou|embrasser|emoticone|gros bisou|je t’aime|sourire|visage aux yeux rieurs faisant un bisou|visage aux yeux souriants qui fait une bise|yeux fermes
+😙	visage aux yeux rieurs faisant un bisou	amour|baiser|bise|bisou|embrasser|émoticône|gros bisou|je t’aime|sourire|visage aux yeux rieurs faisant un bisou|visage aux yeux souriants qui fait une bise|yeux fermés	visage aux yeux rieurs faisant un bisou|amour|baiser|bise|bisou|embrasser|emoticone|gros bisou|je t'aime|sourire|visage aux yeux rieurs faisant un bisou|visage aux yeux souriants qui fait une bise|yeux fermes
 🥲	visage souriant avec une larme	ému|fier|heureux|larme|reconnaissant|smiley|soulagé|souriant|touché|visage souriant avec une larme	visage souriant avec une larme|emu|fier|heureux|larme|reconnaissant|smiley|soulage|souriant|touche|visage souriant avec une larme
 😋	miam	bon|content|délicieux|émoticône|faim|heureux|langue|manger|miam|savourer|sourire|visage souriant qui tire la langue	miam|bon|content|delicieux|emoticone|faim|heureux|langue|manger|miam|savourer|sourire|visage souriant qui tire la langue
 😛	visage qui tire la langue	cool|émoticône|génial|langue|super|visage|visage qui tire la langue	visage qui tire la langue|cool|emoticone|genial|langue|super|visage|visage qui tire la langue
-😜	visage qui tire la langue et fait un clin d’œil	amusant|blague|clin d’œil|émoticône|fou|langue|loufoque|marrant|œil|rigolo|visage|visage qui tire la langue et fait un clin d’œil	visage qui tire la langue et fait un clin d’oeil|amusant|blague|clin d’oeil|emoticone|fou|langue|loufoque|marrant|oeil|rigolo|visage|visage qui tire la langue et fait un clin d’oeil
+😜	visage qui tire la langue et fait un clin d’œil	amusant|blague|clin d’œil|émoticône|fou|langue|loufoque|marrant|œil|rigolo|visage|visage qui tire la langue et fait un clin d’œil	visage qui tire la langue et fait un clin d'oeil|amusant|blague|clin d'oeil|emoticone|fou|langue|loufoque|marrant|oeil|rigolo|visage|visage qui tire la langue et fait un clin d'oeil
 🤪	tête de fou	grand|large|oeil|œil|petit|tête de fou|tête folle|yeux|yeux fous	tete de fou|grand|large|oeil|oeil|petit|tete de fou|tete folle|yeux|yeux fous
-😝	visage qui tire la langue les yeux plissés	dégoûtant|émoticône|goût|horrible|langue|œil|omd|on ne vit qu’une fois|peu importe|visage|visage qui tire la langue et ferme les yeux|visage qui tire la langue les yeux plissés|yeux fermés	visage qui tire la langue les yeux plisses|degoutant|emoticone|gout|horrible|langue|oeil|omd|on ne vit qu’une fois|peu importe|visage|visage qui tire la langue et ferme les yeux|visage qui tire la langue les yeux plisses|yeux fermes
+😝	visage qui tire la langue les yeux plissés	dégoûtant|émoticône|goût|horrible|langue|œil|omd|on ne vit qu’une fois|peu importe|visage|visage qui tire la langue et ferme les yeux|visage qui tire la langue les yeux plissés|yeux fermés	visage qui tire la langue les yeux plisses|degoutant|emoticone|gout|horrible|langue|oeil|omd|on ne vit qu'une fois|peu importe|visage|visage qui tire la langue et ferme les yeux|visage qui tire la langue les yeux plisses|yeux fermes
 🤑	argent dans les yeux et la bouche	argent|argent dans les yeux et la bouche|bouche|dollars|émoticône|yeux	argent dans les yeux et la bouche|argent|argent dans les yeux et la bouche|bouche|dollars|emoticone|yeux
 🤗	visage qui fait un câlin	câlin|émoticône|gentil|mains|visage|visage qui fait un câlin	visage qui fait un calin|calin|emoticone|gentil|mains|visage|visage qui fait un calin
 🤭	visage avec une main sur la bouche	malin|oops|oups|rigole|secret|surprise|visage avec main devant la bouche|visage avec une main sur la bouche	
 🫢	visage avec yeux ouverts et main sur la bouche	choqué|embarrassé|étonné|gêné|impressionné|stupéfait|surpris|visage avec yeux ouverts et main sur la bouche	visage avec yeux ouverts et main sur la bouche|choque|embarrasse|etonne|gene|impressionne|stupefait|surpris|visage avec yeux ouverts et main sur la bouche
-🫣	visage qui regarde entre ses doigts	captivé|effrayé|fasciné|jeter un coup d’œil|regarder fixement|se cacher|timide|visage qui regarde entre ses doigts	visage qui regarde entre ses doigts|captive|effraye|fascine|jeter un coup d’oeil|regarder fixement|se cacher|timide|visage qui regarde entre ses doigts
+🫣	visage qui regarde entre ses doigts	captivé|effrayé|fasciné|jeter un coup d’œil|regarder fixement|se cacher|timide|visage qui regarde entre ses doigts	visage qui regarde entre ses doigts|captive|effraye|fascine|jeter un coup d'oeil|regarder fixement|se cacher|timide|visage qui regarde entre ses doigts
 🤫	visage avec un doigt sur la bouche	chut|pas un bruit|silence|tête qui dit chut|visage avec un doigt sur la bouche	visage avec un doigt sur la bouche|chut|pas un bruit|silence|tete qui dit chut|visage avec un doigt sur la bouche
 🤔	visage en pleine réflexion	émoticône|hum|méditer|penser|réfléchir|réflexion|visage|visage en pleine réflexion	visage en pleine reflexion|emoticone|hum|mediter|penser|reflechir|reflexion|visage|visage en pleine reflexion
 🫡	visage qui fait un salut militaire	armée|bonne chance|compris|OK|oui|respect|salut|visage qui fait un salut militaire	visage qui fait un salut militaire|armee|bonne chance|compris|ok|oui|respect|salut|visage qui fait un salut militaire
@@ -42,11 +42,11 @@
 🫥	visage en pointillés	déprimé|disparaître|introverti|invisible|se cacher|visage en pointillés	visage en pointilles|deprime|disparaitre|introverti|invisible|se cacher|visage en pointilles
 😶‍🌫️	visage dans les nuages	brouillard|dans les nuages|distrait|visage dans le brouillard|visage dans les nuages	
 😏	visage avec un sourire malin	arrogant|charmeur|émoticône|malin|ricaner|rusé|séducteur|sourire|sourire suffisant|suspicieux|visage avec un sourire malin|visage avec un sourire suffisant	visage avec un sourire malin|arrogant|charmeur|emoticone|malin|ricaner|ruse|seducteur|sourire|sourire suffisant|suspicieux|visage avec un sourire malin|visage avec un sourire suffisant
-😒	visage blasé	bizarre|blasé|émoticône|énervé|fâché|jaloux|pas content|peu importe|visage|visage qui s’ennuie	visage blase|bizarre|blase|emoticone|enerve|fache|jaloux|pas content|peu importe|visage|visage qui s’ennuie
+😒	visage blasé	bizarre|blasé|émoticône|énervé|fâché|jaloux|pas content|peu importe|visage|visage qui s’ennuie	visage blase|bizarre|blase|emoticone|enerve|fache|jaloux|pas content|peu importe|visage|visage qui s'ennuie
 🙄	visage roulant des yeux	agacé|émoticône|excédé|incrédulité|roulement|visage qui lève les yeux au ciel|visage qui roule des yeux|visage roulant des yeux|yeux	visage roulant des yeux|agace|emoticone|excede|incredulite|roulement|visage qui leve les yeux au ciel|visage qui roule des yeux|visage roulant des yeux|yeux
 😬	visage grimaçant	dents|émoticône|gêné|grimace|rien|sourire|visage|visage grimaçant	visage grimacant|dents|emoticone|gene|grimace|rien|sourire|visage|visage grimacant
 😮‍💨	visage expirant	chuchoter|découragé|déçu|ennuyé|expiration|exténué|fatigué|siffler|souffler|soulagement|soupir|sursaut|visage expirant	visage expirant|chuchoter|decourage|decu|ennuye|expiration|extenue|fatigue|siffler|souffler|soulagement|soupir|sursaut|visage expirant
-🤥	visage de menteur	émoticône|mensonge|menteur|pinocchio|visage|visage de menteur|visage dont le nez s’allonge	visage de menteur|emoticone|mensonge|menteur|pinocchio|visage|visage de menteur|visage dont le nez s’allonge
+🤥	visage de menteur	émoticône|mensonge|menteur|pinocchio|visage|visage de menteur|visage dont le nez s’allonge	visage de menteur|emoticone|mensonge|menteur|pinocchio|visage|visage de menteur|visage dont le nez s'allonge
 🫨	visage secoué	choc|étourdi|fou|omg|ouah|panique|secoué|surprenant|tremblement|tremblement de terre|vibration|visage secoué	visage secoue|choc|etourdi|fou|omg|ouah|panique|secoue|surprenant|tremblement|tremblement de terre|vibration|visage secoue
 🙂‍↔️	tête secouée horizontalement	non|secouer|tête secouée horizontalement	tete secouee horizontalement|non|secouer|tete secouee horizontalement
 🙂‍↕️	tête secouée verticalement	hochement de tête|oui|tête secouée verticalement	tete secouee verticalement|hochement de tete|oui|tete secouee verticalement
@@ -83,7 +83,7 @@
 😯	visage ébahi	émoticône|incroyable|omd|sans voix|stupéfait|stupeur|surpris|visage|visage à la bouche ouverte|visage ébahi|visage sans voix	visage ebahi|emoticone|incroyable|omd|sans voix|stupefait|stupeur|surpris|visage|visage a la bouche ouverte|visage ebahi|visage sans voix
 😲	visage stupéfait	choc|choqué|émoticône|étonné|impossible|incroyable|omd|stupéfait|visage	visage stupefait|choc|choque|emoticone|etonne|impossible|incroyable|omd|stupefait|visage
 😳	visage qui rougit	chaud|comment|ébahi|émoticône|étonné|gêné|hébété|impressionné|incrédule|incroyable|quoi|rouge|rougissant|stupéfait|visage|visage qui rougit	visage qui rougit|chaud|comment|ebahi|emoticone|etonne|gene|hebete|impressionne|incredule|incroyable|quoi|rouge|rougissant|stupefait|visage|visage qui rougit
-🥺	visage implorant	embarrassé|excuse|gros yeux|pardon|pitié|s’il te plaît|supplication|supplie|visage implorant|yeux de chiens battus	visage implorant|embarrasse|excuse|gros yeux|pardon|pitie|s’il te plait|supplication|supplie|visage implorant|yeux de chiens battus
+🥺	visage implorant	embarrassé|excuse|gros yeux|pardon|pitié|s’il te plaît|supplication|supplie|visage implorant|yeux de chiens battus	visage implorant|embarrasse|excuse|gros yeux|pardon|pitie|s'il te plait|supplication|supplie|visage implorant|yeux de chiens battus
 🥹	visage retenant ses larmes	admiration|ému|fierté|gratitude|larmes de joie|pleurs|retenir ses larmes|triste|visage retenant ses larmes	visage retenant ses larmes|admiration|emu|fierte|gratitude|larmes de joie|pleurs|retenir ses larmes|triste|visage retenant ses larmes
 😦	visage mécontent avec bouche ouverte	bouche|déçu|effrayé|émoticône|ouverte|peur|pris au dépourvu|surpris|visage|visage déçu avec bouche ouverte|visage mécontent avec bouche ouverte	visage mecontent avec bouche ouverte|bouche|decu|effraye|emoticone|ouverte|peur|pris au depourvu|surpris|visage|visage decu avec bouche ouverte|visage mecontent avec bouche ouverte
 😧	visage angoissé	angoisse|comment|émoticône|hein|mécontent|oubli|peur|quoi|stressé|surpris|terrifié|visage|visage angoissé	visage angoisse|angoisse|comment|emoticone|hein|mecontent|oubli|peur|quoi|stresse|surpris|terrifie|visage|visage angoisse
@@ -114,7 +114,7 @@
 👺	monstre japonais	colère|créature|fantastique|farfadet|japonais|masque|méchant|monstre	monstre japonais|colere|creature|fantastique|farfadet|japonais|masque|mechant|monstre
 👻	fantôme	blague|bouh|créature|effrayant|fantastique|fantôme|Halloween|hanter|monstre|peur|visage|visage de fantôme	fantome|blague|bouh|creature|effrayant|fantastique|fantome|halloween|hanter|monstre|peur|visage|visage de fantome
 👽	alien	alien|créature|émoticône|espace|extraterrestre|monstre|ovni|science-fiction|visage	alien|alien|creature|emoticone|espace|extraterrestre|monstre|ovni|science-fiction|visage
-👾	monstre de l’espace	alien|créature|envahisseur|espace|extraterrestre|fantastique|jeu vidéo|monstre|monstre de l’espace|ovni|pixels	monstre de l’espace|alien|creature|envahisseur|espace|extraterrestre|fantastique|jeu video|monstre|monstre de l’espace|ovni|pixels
+👾	monstre de l’espace	alien|créature|envahisseur|espace|extraterrestre|fantastique|jeu vidéo|monstre|monstre de l’espace|ovni|pixels	monstre de l'espace|alien|creature|envahisseur|espace|extraterrestre|fantastique|jeu video|monstre|monstre de l'espace|ovni|pixels
 🤖	robot	androïde|automate|machine|monstre|robot|visage|visage de robot	robot|androide|automate|machine|monstre|robot|visage|visage de robot
 😺	chat qui sourit	animal|bouche ouverte|chat|chat qui sourit|sourire|visage	
 😸	chat qui sourit avec des yeux rieurs	animal|chat|chat avec un grand sourire|chat qui sourit avec des yeux rieurs|sourire|visage|yeux rieurs|yeux souriants	
@@ -128,7 +128,7 @@
 🙈	singe ne rien voir	animal|caché|effrayé|embarras|gêne|geste|interdit|ne pas voir|non|omd|oubli|peur|rien vu rien entendu|secret|singe|visage|voir|yeux	singe ne rien voir|animal|cache|effraye|embarras|gene|geste|interdit|ne pas voir|non|omd|oubli|peur|rien vu rien entendu|secret|singe|visage|voir|yeux
 🙉	singe ne rien entendre	animal|écouter|geste|interdit|ne pas entendre|non|oreilles|rien vu rien entendu|secret|singe|singe ne rien entendre|sourd|visage	singe ne rien entendre|animal|ecouter|geste|interdit|ne pas entendre|non|oreilles|rien vu rien entendu|secret|singe|singe ne rien entendre|sourd|visage
 🙊	singe ne rien dire	animal|bouche cousue|chut|geste|interdit|motus|muet|non|parler|se taire|secret|silence|singe|singe ne rien dire|visage	
-💌	lettre d’amour	amour|cœur|lettre|lettre d’amour|Saint-Valentin	lettre d’amour|amour|coeur|lettre|lettre d’amour|saint-valentin
+💌	lettre d’amour	amour|cœur|lettre|lettre d’amour|Saint-Valentin	lettre d'amour|amour|coeur|lettre|lettre d'amour|saint-valentin
 💘	cœur et flèche	amour|cœur|cœur et flèche|coeur transpercé|Cupidon|flèche|sentiment	coeur et fleche|amour|coeur|coeur et fleche|coeur transperce|cupidon|fleche|sentiment
 💝	cœur avec ruban	amour|anniversaire|cœur|cœur avec ruban|ruban|Saint-Valentin|sentiment	coeur avec ruban|amour|anniversaire|coeur|coeur avec ruban|ruban|saint-valentin|sentiment
 💖	cœur étincelant	amour|cœur|cœur étincelant|étincelles|sentiment	coeur etincelant|amour|coeur|coeur etincelant|etincelles|sentiment
@@ -137,7 +137,7 @@
 💞	cœurs qui tournent	amour|anniversaire|cœurs|cœurs qui tournent|deux cœurs|sentiment|tourbillon	coeurs qui tournent|amour|anniversaire|coeurs|coeurs qui tournent|deux coeurs|sentiment|tourbillon
 💕	deux cœurs	amour|anniversaire|cœurs|deux cœurs|deux cœurs roses|petits cœurs|rendez-vous|sentiment	deux coeurs|amour|anniversaire|coeurs|deux coeurs|deux coeurs roses|petits coeurs|rendez-vous|sentiment
 💟	décoration avec cœur	amour|cœur|cœur blanc|cœur décoré|cœur violet|décoration avec cœur|sentiment	decoration avec coeur|amour|coeur|coeur blanc|coeur decore|coeur violet|decoration avec coeur|sentiment
-❣️	cœur point d’exclamation	amour|cœur|cœur point d’exclamation|exclamation|ponctuation	coeur point d’exclamation|amour|coeur|coeur point d’exclamation|exclamation|ponctuation
+❣️	cœur point d’exclamation	amour|cœur|cœur point d’exclamation|exclamation|ponctuation	coeur point d'exclamation|amour|coeur|coeur point d'exclamation|exclamation|ponctuation
 💔	cœur brisé	amour|cœur|cœur brisé|malheureux|sentiment|séparé|triste	coeur brise|amour|coeur|coeur brise|malheureux|sentiment|separe|triste
 ❤️‍🔥	cœur enflammé	amour|cœur enflammé|désir|feu|passion	coeur enflamme|amour|coeur enflamme|desir|feu|passion
 ❤️‍🩹	cœur avec bandages	cœur avec bandages|réconforter|réparer|soigner	coeur avec bandages|coeur avec bandages|reconforter|reparer|soigner
@@ -167,7 +167,7 @@
 🗯️	bulle colère droite	bande dessinée|BD|bulle|colère|crier|droite|hurler	bulle colere droite|bande dessinee|bd|bulle|colere|crier|droite|hurler
 💭	bulle de pensée	bande dessinée|BD|bulle|bulle de pensée|idée|imaginer|inventer|invention|pensée|penser|rêve|rêver	bulle de pensee|bande dessinee|bd|bulle|bulle de pensee|idee|imaginer|inventer|invention|pensee|penser|reve|rever
 💤	endormi	bande dessinée|BD|bonne nuit|dormir|endormi|fatigué|ronfler|zzz	endormi|bande dessinee|bd|bonne nuit|dormir|endormi|fatigue|ronfler|zzz
-👋	signe de la main	à bientôt|à plus tard|au revoir|bonjour|bye|coucou|hello|il y a quelqu’un ?|main|main qui salue|salut|signe|signe de la main	signe de la main|a bientot|a plus tard|au revoir|bonjour|bye|coucou|hello|il y a quelqu’un ?|main|main qui salue|salut|signe|signe de la main
+👋	signe de la main	à bientôt|à plus tard|au revoir|bonjour|bye|coucou|hello|il y a quelqu’un ?|main|main qui salue|salut|signe|signe de la main	signe de la main|a bientot|a plus tard|au revoir|bonjour|bye|coucou|hello|il y a quelqu'un ?|main|main qui salue|salut|signe|signe de la main
 🤚	dos de main levée	dos de main levée|levée|main	dos de main levee|dos de main levee|levee|main
 🖐️	main levée doigts écartés	doigts|main|main levée doigts écartés|paume|stop	main levee doigts ecartes|doigts|main|main levee doigts ecartes|paume|stop
 ✋	main levée	feuille|main|main levée|paume de la main|stop|tope là	main levee|feuille|main|main levee|paume de la main|stop|tope la
@@ -176,39 +176,39 @@
 🫲	main vers la gauche	gauche|main vers la gauche|serrer la main|tenir la main|vers la gauche	
 🫳	main paume vers le bas	chasser|choisir|faire partir|laisser tomber|main paume vers le bas|ouste|rejeter	
 🫴	main paume vers le haut	appeler de la main|attirer|faire venir|main paume vers le haut|offre	
-🫷	main qui pousse vers la gauche	arrêter|attendre|bloquer|gauche|halte|high five|main|main qui pousse vers la gauche|pousser|refuser|stop|tape m’en cinq|top là	main qui pousse vers la gauche|arreter|attendre|bloquer|gauche|halte|high five|main|main qui pousse vers la gauche|pousser|refuser|stop|tape m’en cinq|top la
-🫸	main qui pousse vers la droite	arrêter|attendre|bloquer|droite|halte|high five|main|main qui pousse vers la droite|pousser|refuser|stop|tape m’en cinq|top là	main qui pousse vers la droite|arreter|attendre|bloquer|droite|halte|high five|main|main qui pousse vers la droite|pousser|refuser|stop|tape m’en cinq|top la
-👌	ok	compris|d’accord|geste|main|nickel|ok|OK|parfait|super|tout va bien	ok|compris|d’accord|geste|main|nickel|ok|ok|parfait|super|tout va bien
+🫷	main qui pousse vers la gauche	arrêter|attendre|bloquer|gauche|halte|high five|main|main qui pousse vers la gauche|pousser|refuser|stop|tape m’en cinq|top là	main qui pousse vers la gauche|arreter|attendre|bloquer|gauche|halte|high five|main|main qui pousse vers la gauche|pousser|refuser|stop|tape m'en cinq|top la
+🫸	main qui pousse vers la droite	arrêter|attendre|bloquer|droite|halte|high five|main|main qui pousse vers la droite|pousser|refuser|stop|tape m’en cinq|top là	main qui pousse vers la droite|arreter|attendre|bloquer|droite|halte|high five|main|main qui pousse vers la droite|pousser|refuser|stop|tape m'en cinq|top la
+👌	ok	compris|d’accord|geste|main|nickel|ok|OK|parfait|super|tout va bien	ok|compris|d'accord|geste|main|nickel|ok|ok|parfait|super|tout va bien
 🤌	bout des doigts joints	agacement|argumentation|bout des doigts joints|doigts|geste|interrogation|main|parler avec les mains|patience|silence !	
 🤏	pouce et index rapprochés	à deux doigts|petit|petite|petite quantité|petite somme|peu|pouce et index rapprochés|un peu	pouce et index rapproches|a deux doigts|petit|petite|petite quantite|petite somme|peu|pouce et index rapproches|un peu
 ✌️	V de la victoire	ciseaux|doigts|main|paix et amour|peace and love|V de la victoire|victoire	v de la victoire|ciseaux|doigts|main|paix et amour|peace and love|v de la victoire|victoire
 🤞	doigts croisés	bonne chance|chance|croisés|doigts|main	doigts croises|bonne chance|chance|croises|doigts|main
 🫰	main avec index et pouce croisés	amour|argent|cher|claquer des doigts|cœur|main avec index et pouce croisés	main avec index et pouce croises|amour|argent|cher|claquer des doigts|coeur|main avec index et pouce croises
-🤟	signe je t’aime	amour|geste pour je t’aime|ILY|je t’aime|main|signe je t’aime|trois doigts	signe je t’aime|amour|geste pour je t’aime|ily|je t’aime|main|signe je t’aime|trois doigts
-🤘	cornes avec les doigts	cornes|cornes avec les doigts|cornes du diable|doigts|main|rock|rock’n roll|yeah	
+🤟	signe je t’aime	amour|geste pour je t’aime|ILY|je t’aime|main|signe je t’aime|trois doigts	signe je t'aime|amour|geste pour je t'aime|ily|je t'aime|main|signe je t'aime|trois doigts
+🤘	cornes avec les doigts	cornes|cornes avec les doigts|cornes du diable|doigts|main|rock|rock’n roll|yeah	cornes avec les doigts|cornes|cornes avec les doigts|cornes du diable|doigts|main|rock|rock'n roll|yeah
 🤙	signe appel téléphonique avec les doigts	appel|main|signe|signe appel téléphonique avec les doigts|téléphone	signe appel telephonique avec les doigts|appel|main|signe|signe appel telephonique avec les doigts|telephone
 👈	main avec index pointant à gauche	doigt|gauche|index|index pointé vers la gauche|main|main avec index pointant à gauche	main avec index pointant a gauche|doigt|gauche|index|index pointe vers la gauche|main|main avec index pointant a gauche
 👉	main avec index pointant à droite	doigt|droite|index|index pointé vers la droite|main|main avec index pointant à droite	main avec index pointant a droite|doigt|droite|index|index pointe vers la droite|main|main avec index pointant a droite
 👆	main avec index pointant vers le haut	doigt|haut|index|index vers le haut|main|main avec index pointant vers le haut|montrer	
-🖕	doigt d’honneur	doigt|doigt d’honneur|main|majeur	
+🖕	doigt d’honneur	doigt|doigt d’honneur|main|majeur	doigt d'honneur|doigt|doigt d'honneur|main|majeur
 👇	main avec index pointant vers le bas	bas|doigt|index|index vers le bas|main|main avec index pointant vers le bas|montrer	
 ☝️	index pointant vers le haut	doigt|haut|index|index pointant vers le haut|index pointé vers le haut|main|moi	index pointant vers le haut|doigt|haut|index|index pointant vers le haut|index pointe vers le haut|main|moi
-🫵	index pointant vers l’utilisateur	index pointant vers l’utilisateur|pointer|toi	
-👍	pouce vers le haut	bien|compris|d’accord|génial|haut|main|moi aussi|OK|oui|pouce levé|pouce vers le haut|super|top	pouce vers le haut|bien|compris|d’accord|genial|haut|main|moi aussi|ok|oui|pouce leve|pouce vers le haut|super|top
+🫵	index pointant vers l’utilisateur	index pointant vers l’utilisateur|pointer|toi	index pointant vers l'utilisateur|index pointant vers l'utilisateur|pointer|toi
+👍	pouce vers le haut	bien|compris|d’accord|génial|haut|main|moi aussi|OK|oui|pouce levé|pouce vers le haut|super|top	pouce vers le haut|bien|compris|d'accord|genial|haut|main|moi aussi|ok|oui|pouce leve|pouce vers le haut|super|top
 👎	pouce vers le bas	bas|main|mauvais|non|nul|pouce|pouce baissé|pouce vers le bas	pouce vers le bas|bas|main|mauvais|non|nul|pouce|pouce baisse|pouce vers le bas
 ✊	poing levé	main|pierre|poing|poing levé|poing serré|solidarité	poing leve|main|pierre|poing|poing leve|poing serre|solidarite
-👊	poing de face	absolument|battre|boum|correct|coup de poing|d’accord|main|mon pote|poing|poing de face|serrer	
+👊	poing de face	absolument|battre|boum|correct|coup de poing|d’accord|main|mon pote|poing|poing de face|serrer	poing de face|absolument|battre|boum|correct|coup de poing|d'accord|main|mon pote|poing|poing de face|serrer
 🤛	poing à gauche	fistbump|gauche|main|poing|poing à gauche	poing a gauche|fistbump|gauche|main|poing|poing a gauche
 🤜	poing à droite	droite|main|poing|poing à droite	poing a droite|droite|main|poing|poing a droite
 👏	applaudissements	applaudissements|bien joué|bon travail|bravo|félicitations|formidable|geste|mains|mains qui applaudissent|super	applaudissements|applaudissements|bien joue|bon travail|bravo|felicitations|formidable|geste|mains|mains qui applaudissent|super
-🙌	mains levées	air|geste|hourra|mains|mains en l’air|mains levées|youpi	mains levees|air|geste|hourra|mains|mains en l’air|mains levees|youpi
+🙌	mains levées	air|geste|hourra|mains|mains en l’air|mains levées|youpi	mains levees|air|geste|hourra|mains|mains en l'air|mains levees|youpi
 🫶	mains qui forment un cœur	amour|cœur|mains qui forment un cœur	mains qui forment un coeur|amour|coeur|mains qui forment un coeur
 👐	mains ouvertes	main|mains écartées|mains ouvertes|ouvert	mains ouvertes|main|mains ecartees|mains ouvertes|ouvert
 🤲	paume contre paume doigts vers le haut	espérer|mains|paume contre paume doigts vers le haut|paumes des mains ensemble|prier|prière	paume contre paume doigts vers le haut|esperer|mains|paume contre paume doigts vers le haut|paumes des mains ensemble|prier|priere
-🤝	poignée de main	d’accord|main|mains|marché conclu|poignée|poignée de main|présentation|rencontre|serrer la main	poignee de main|d’accord|main|mains|marche conclu|poignee|poignee de main|presentation|rencontre|serrer la main
-🙏	mains en prière	demander|félicitations|mains|mains en prière|mains l’une contre l’autre|merci|prier|prière|s’il te plaît|s’il vous plaît|salut|se taper dans la main|tope là	mains en priere|demander|felicitations|mains|mains en priere|mains l’une contre l’autre|merci|prier|priere|s’il te plait|s’il vous plait|salut|se taper dans la main|tope la
+🤝	poignée de main	d’accord|main|mains|marché conclu|poignée|poignée de main|présentation|rencontre|serrer la main	poignee de main|d'accord|main|mains|marche conclu|poignee|poignee de main|presentation|rencontre|serrer la main
+🙏	mains en prière	demander|félicitations|mains|mains en prière|mains l’une contre l’autre|merci|prier|prière|s’il te plaît|s’il vous plaît|salut|se taper dans la main|tope là	mains en priere|demander|felicitations|mains|mains en priere|mains l'une contre l'autre|merci|prier|priere|s'il te plait|s'il vous plait|salut|se taper dans la main|tope la
 ✍️	main qui écrit	écrire|main|main qui écrit	main qui ecrit|ecrire|main|main qui ecrit
-💅	vernis à ongles	cosmétiques|manucure|maquillage|peu importe|s’ennuyer|vernis à ongles	vernis a ongles|cosmetiques|manucure|maquillage|peu importe|s’ennuyer|vernis a ongles
+💅	vernis à ongles	cosmétiques|manucure|maquillage|peu importe|s’ennuyer|vernis à ongles	vernis a ongles|cosmetiques|manucure|maquillage|peu importe|s'ennuyer|vernis a ongles
 🤳	selfie	appareil photo|photo|selfie|téléphone	selfie|appareil photo|photo|selfie|telephone
 💪	biceps contracté	bande dessinée|BD|biceps|bodybuilding|contracté|corps|culturisme|entraînement|exercice|force|haltérophilie|muscle|muscles|soulever	biceps contracte|bande dessinee|bd|biceps|bodybuilding|contracte|corps|culturisme|entrainement|exercice|force|halterophilie|muscle|muscles|soulever
 🦾	bras mécanique	accessibilité|bras|bras mécanique|bras robot|handicap|prothèse|prothèse de bras	bras mecanique|accessibilite|bras|bras mecanique|bras robot|handicap|prothese|prothese de bras
@@ -223,11 +223,11 @@
 🫁	poumons	anatomie|expiration|inspiration|organe|poumons|respiration|respirer|souffle	
 🦷	dent	carie|dent|dentiste|émail diamant	dent|carie|dent|dentiste|email diamant
 🦴	os	chien|halloween|os|squelette	
-👀	yeux	chercher|corps|coup d’œil|œil|regarder|visage|voir|yeux	yeux|chercher|corps|coup d’oeil|oeil|regarder|visage|voir|yeux
+👀	yeux	chercher|corps|coup d’œil|œil|regarder|visage|voir|yeux	yeux|chercher|corps|coup d'oeil|oeil|regarder|visage|voir|yeux
 👁️	œil	corps|œil	oeil|corps|oeil
 👅	langue	corps|langue|lécher	langue|corps|langue|lecher
 👄	bouche	baiser|beauté|bise|bisou|bouche|corps|embrasser|lèvres|rouge à lèvres	bouche|baiser|beaute|bise|bisou|bouche|corps|embrasser|levres|rouge a levres
-🫦	lèvres qui se mordent	anxieux|flirt|inquiet|lèvre mordue|lèvres qui se mordent|mal à l’aise|nerveux	levres qui se mordent|anxieux|flirt|inquiet|levre mordue|levres qui se mordent|mal a l’aise|nerveux
+🫦	lèvres qui se mordent	anxieux|flirt|inquiet|lèvre mordue|lèvres qui se mordent|mal à l’aise|nerveux	levres qui se mordent|anxieux|flirt|inquiet|levre mordue|levres qui se mordent|mal a l'aise|nerveux
 👶	bébé	bébé|émoticône|enceinte|enfant|nouveau-né|petit	bebe|bebe|emoticone|enceinte|enfant|nouveau-ne|petit
 🧒	enfant	enfant|genre neutre|jeune|non-genré	enfant|enfant|genre neutre|jeune|non-genre
 👦	garçon	émoticône|enfant|garçon|jeune|personne	garcon|emoticone|enfant|garcon|jeune|personne
@@ -262,12 +262,12 @@
 🙎	personne qui boude	bouder|déçue|énervée|expression|fâchée|faire la tête|femme|froncer les sourcils|geste|inquiète|moue|personne|personne qui boude	personne qui boude|bouder|decue|enervee|expression|fachee|faire la tete|femme|froncer les sourcils|geste|inquiete|moue|personne|personne qui boude
 🙎‍♂️	homme qui boude	boude|bouder|faire la moue|geste|homme|homme qui boude|moue	
 🙎‍♀️	femme qui boude	boude|femme|femme qui boude|geste	
-🙅	personne faisant un geste d’interdiction	aucune chance|bloquer|femme|geste|impossible|interdit|main|niet|non|pas possible|personne faisant un geste d’interdiction|stop	
-🙅‍♂️	homme faisant un geste d’interdiction	geste|homme|homme faisant un geste d’interdiction|interdit|main|non	
-🙅‍♀️	femme faisant un geste d’interdiction	femme|femme faisant un geste d’interdiction|geste|interdit|main	
-🙆	personne faisant un geste d’acceptation	d’accord|danser|exercice|femme|geste|grandir|lever les bras|main|OK|personne|personne faisant un geste d’acceptation	personne faisant un geste d’acceptation|d’accord|danser|exercice|femme|geste|grandir|lever les bras|main|ok|personne|personne faisant un geste d’acceptation
-🙆‍♂️	homme faisant un geste d’acceptation	d’accord|geste|homme|homme faisant un geste d’acceptation|homme faisant un geste d’accord|main|ok	
-🙆‍♀️	femme faisant un geste d’acceptation	femme|femme faisant un geste d’acceptation|geste d’accord|main|ok	
+🙅	personne faisant un geste d’interdiction	aucune chance|bloquer|femme|geste|impossible|interdit|main|niet|non|pas possible|personne faisant un geste d’interdiction|stop	personne faisant un geste d'interdiction|aucune chance|bloquer|femme|geste|impossible|interdit|main|niet|non|pas possible|personne faisant un geste d'interdiction|stop
+🙅‍♂️	homme faisant un geste d’interdiction	geste|homme|homme faisant un geste d’interdiction|interdit|main|non	homme faisant un geste d'interdiction|geste|homme|homme faisant un geste d'interdiction|interdit|main|non
+🙅‍♀️	femme faisant un geste d’interdiction	femme|femme faisant un geste d’interdiction|geste|interdit|main	femme faisant un geste d'interdiction|femme|femme faisant un geste d'interdiction|geste|interdit|main
+🙆	personne faisant un geste d’acceptation	d’accord|danser|exercice|femme|geste|grandir|lever les bras|main|OK|personne|personne faisant un geste d’acceptation	personne faisant un geste d'acceptation|d'accord|danser|exercice|femme|geste|grandir|lever les bras|main|ok|personne|personne faisant un geste d'acceptation
+🙆‍♂️	homme faisant un geste d’acceptation	d’accord|geste|homme|homme faisant un geste d’acceptation|homme faisant un geste d’accord|main|ok	homme faisant un geste d'acceptation|d'accord|geste|homme|homme faisant un geste d'acceptation|homme faisant un geste d'accord|main|ok
+🙆‍♀️	femme faisant un geste d’acceptation	femme|femme faisant un geste d’acceptation|geste d’accord|main|ok	femme faisant un geste d'acceptation|femme|femme faisant un geste d'acceptation|geste d'accord|main|ok
 💁	personne paume vers le haut	aide|diva|femme|information|insouciante|main|personne|personne paume vers le haut|peu importe|potins|prétentieuse|sarcastique|sophistiqué	personne paume vers le haut|aide|diva|femme|information|insouciante|main|personne|personne paume vers le haut|peu importe|potins|pretentieuse|sarcastique|sophistique
 💁‍♂️	homme paume vers le haut	aide|apporter|diva|homme|homme avec paume vers le haut|homme paume vers le haut|informations|insolent|main|paume vers le haut|peu importe|potins|sarcastique	
 💁‍♀️	femme paume vers le haut	femme|femme paume vers le haut|paume vers le haut	
@@ -277,15 +277,15 @@
 🧏	personne sourde	accessibilité|entendre|malentendant|oreille|personne sourde|sourd|surdité	personne sourde|accessibilite|entendre|malentendant|oreille|personne sourde|sourd|surdite
 🧏‍♂️	homme sourd	accessibilité|entendre|homme sourd|malentendant|oreille|sourd	homme sourd|accessibilite|entendre|homme sourd|malentendant|oreille|sourd
 🧏‍♀️	femme sourde	accessibilité|entendre|femme sourde|malentendant|oreille|sourd	femme sourde|accessibilite|entendre|femme sourde|malentendant|oreille|sourd
-🙇	personne qui s’incline	confus|désolé|excuses|geste|gronder|incliné|j’ai compris|OK|pardon|personne inclinée|personne qui s’incline	personne qui s’incline|confus|desole|excuses|geste|gronder|incline|j’ai compris|ok|pardon|personne inclinee|personne qui s’incline
-🙇‍♂️	homme qui s’incline	désolé|geste|homme|homme qui s’incline|incliné	homme qui s’incline|desole|geste|homme|homme qui s’incline|incline
-🙇‍♀️	femme qui s’incline	désolée|excuses|femme|femme qui s’incline|femme qui se prosterne|geste|inclinée|méditation|méditer	femme qui s’incline|desolee|excuses|femme|femme qui s’incline|femme qui se prosterne|geste|inclinee|meditation|mediter
-🤦	personne avec la paume sur le visage	drame|exaspération|femme avec paume sur visage|geste|incrédulité|incroyable|j’en peux plus|main|pas possible|paume de main|personne|personne avec la paume sur le visage|visage	personne avec la paume sur le visage|drame|exasperation|femme avec paume sur visage|geste|incredulite|incroyable|j’en peux plus|main|pas possible|paume de main|personne|personne avec la paume sur le visage|visage
+🙇	personne qui s’incline	confus|désolé|excuses|geste|gronder|incliné|j’ai compris|OK|pardon|personne inclinée|personne qui s’incline	personne qui s'incline|confus|desole|excuses|geste|gronder|incline|j'ai compris|ok|pardon|personne inclinee|personne qui s'incline
+🙇‍♂️	homme qui s’incline	désolé|geste|homme|homme qui s’incline|incliné	homme qui s'incline|desole|geste|homme|homme qui s'incline|incline
+🙇‍♀️	femme qui s’incline	désolée|excuses|femme|femme qui s’incline|femme qui se prosterne|geste|inclinée|méditation|méditer	femme qui s'incline|desolee|excuses|femme|femme qui s'incline|femme qui se prosterne|geste|inclinee|meditation|mediter
+🤦	personne avec la paume sur le visage	drame|exaspération|femme avec paume sur visage|geste|incrédulité|incroyable|j’en peux plus|main|pas possible|paume de main|personne|personne avec la paume sur le visage|visage	personne avec la paume sur le visage|drame|exasperation|femme avec paume sur visage|geste|incredulite|incroyable|j'en peux plus|main|pas possible|paume de main|personne|personne avec la paume sur le visage|visage
 🤦‍♂️	homme avec la paume sur le visage	encore|exaspération|homme|homme avec la paume sur le visage|incrédulité|incroyable|main sur le visage|oh non|oubli|paume|personne	homme avec la paume sur le visage|encore|exasperation|homme|homme avec la paume sur le visage|incredulite|incroyable|main sur le visage|oh non|oubli|paume|personne
-🤦‍♀️	femme avec la paume sur le visage	encore|exaspération|femme|femme avec la paume sur le visage|incrédulité|incroyable|j’y crois pas|main sur le visage|oh non|oubli|paume|personne	femme avec la paume sur le visage|encore|exasperation|femme|femme avec la paume sur le visage|incredulite|incroyable|j’y crois pas|main sur le visage|oh non|oubli|paume|personne
-🤷	personne qui hausse les épaules	aucune idée|c’est comme ça|doute|femme qui hausse les épaules|haussement d’épaules|ignorance|indifférence|je ne sais pas|personne|personne qui hausse les épaules|peut-être|que faire|qui sait	personne qui hausse les epaules|aucune idee|c’est comme ca|doute|femme qui hausse les epaules|haussement d’epaules|ignorance|indifference|je ne sais pas|personne|personne qui hausse les epaules|peut-etre|que faire|qui sait
-🤷‍♂️	homme qui hausse les épaules	aucune idée|doute|haussement|haussement d’épaules|homme|homme qui hausse les épaules|ignorance|indifférence|pas moi|personne|rien vu|sais pas	homme qui hausse les epaules|aucune idee|doute|haussement|haussement d’epaules|homme|homme qui hausse les epaules|ignorance|indifference|pas moi|personne|rien vu|sais pas
-🤷‍♀️	femme qui hausse les épaules	aucune idée|doute|femme|femme qui hausse les épaules|haussement|haussement d’épaules|ignorance|indifférence|je sais pas|pas moi|personne|rien vu	femme qui hausse les epaules|aucune idee|doute|femme|femme qui hausse les epaules|haussement|haussement d’epaules|ignorance|indifference|je sais pas|pas moi|personne|rien vu
+🤦‍♀️	femme avec la paume sur le visage	encore|exaspération|femme|femme avec la paume sur le visage|incrédulité|incroyable|j’y crois pas|main sur le visage|oh non|oubli|paume|personne	femme avec la paume sur le visage|encore|exasperation|femme|femme avec la paume sur le visage|incredulite|incroyable|j'y crois pas|main sur le visage|oh non|oubli|paume|personne
+🤷	personne qui hausse les épaules	aucune idée|c’est comme ça|doute|femme qui hausse les épaules|haussement d’épaules|ignorance|indifférence|je ne sais pas|personne|personne qui hausse les épaules|peut-être|que faire|qui sait	personne qui hausse les epaules|aucune idee|c'est comme ca|doute|femme qui hausse les epaules|haussement d'epaules|ignorance|indifference|je ne sais pas|personne|personne qui hausse les epaules|peut-etre|que faire|qui sait
+🤷‍♂️	homme qui hausse les épaules	aucune idée|doute|haussement|haussement d’épaules|homme|homme qui hausse les épaules|ignorance|indifférence|pas moi|personne|rien vu|sais pas	homme qui hausse les epaules|aucune idee|doute|haussement|haussement d'epaules|homme|homme qui hausse les epaules|ignorance|indifference|pas moi|personne|rien vu|sais pas
+🤷‍♀️	femme qui hausse les épaules	aucune idée|doute|femme|femme qui hausse les épaules|haussement|haussement d’épaules|ignorance|indifférence|je sais pas|pas moi|personne|rien vu	femme qui hausse les epaules|aucune idee|doute|femme|femme qui hausse les epaules|haussement|haussement d'epaules|ignorance|indifference|je sais pas|pas moi|personne|rien vu
 🧑‍⚕️	professionnel de la santé (tous genres)	docteur|infirmier|médecin|professionnel de la santé (tous genres)|santé|thérapeute	professionnel de la sante (tous genres)|docteur|infirmier|medecin|professionnel de la sante (tous genres)|sante|therapeute
 👨‍⚕️	professionnel de la santé	docteur|homme|homme profession médicale|infirmier|médecin|métier|profession médicale|professionnel de la santé|santé	professionnel de la sante|docteur|homme|homme profession medicale|infirmier|medecin|metier|profession medicale|professionnel de la sante|sante
 👩‍⚕️	professionnelle de la santé	docteur|docteure|femme|femme profession médicale|infirmière|médecin|métier|profession médicale|professionnelle de la santé|santé	professionnelle de la sante|docteur|docteure|femme|femme profession medicale|infirmiere|medecin|metier|profession medicale|professionnelle de la sante|sante
@@ -447,7 +447,7 @@
 🏃‍♂️‍➡️	homme qui court : vers la droite	course à pied|droite|homme|homme qui court|jogging|la|marathon|vers	homme qui court : vers la droite|course a pied|droite|homme|homme qui court|jogging|la|marathon|vers
 💃	danseuse	danse|danseuse|femme|femme qui danse|fête|flamenco|rythme|salsa|sortir danser|tango	danseuse|danse|danseuse|femme|femme qui danse|fete|flamenco|rythme|salsa|sortir danser|tango
 🕺	danseur	danse|danseur|femme|fête|flamenco|homme|homme qui danse|rythme|salsa	danseur|danse|danseur|femme|fete|flamenco|homme|homme qui danse|rythme|salsa
-🕴️	homme d’affaires en lévitation	affaires|costume|homme|homme d’affaires en lévitation	homme d’affaires en levitation|affaires|costume|homme|homme d’affaires en levitation
+🕴️	homme d’affaires en lévitation	affaires|costume|homme|homme d’affaires en lévitation	homme d'affaires en levitation|affaires|costume|homme|homme d'affaires en levitation
 👯	personnes avec des oreilles de lapin	amies|bunny|danseuse|déguisement|double|femme|femmes|fête|fille|filles|jumelles|oreilles de lapin|personnes avec des oreilles de lapin|synchro	personnes avec des oreilles de lapin|amies|bunny|danseuse|deguisement|double|femme|femmes|fete|fille|filles|jumelles|oreilles de lapin|personnes avec des oreilles de lapin|synchro
 👯‍♂️	hommes avec des oreilles de lapin	amis|danseur|faire la fête|fête|homme|hommes avec des oreilles de lapin|oreilles de lapin	hommes avec des oreilles de lapin|amis|danseur|faire la fete|fete|homme|hommes avec des oreilles de lapin|oreilles de lapin
 👯‍♀️	femmes avec des oreilles de lapin	danseuse|femme|femmes avec des oreilles de lapin|fête|oreilles de lapin	femmes avec des oreilles de lapin|danseuse|femme|femmes avec des oreilles de lapin|fete|oreilles de lapin
@@ -560,7 +560,7 @@
 🐶	tête de chien	animal|animal domestique|chien|chiot|tête de chien|visage	tete de chien|animal|animal domestique|chien|chiot|tete de chien|visage
 🐕	chien	aboyer|animal|animal domestique|chien	
 🦮	chien guide	accessibilité|animal|aveugle|chien guide|guide|malvoyant|non-voyant	chien guide|accessibilite|animal|aveugle|chien guide|guide|malvoyant|non-voyant
-🐕‍🦺	chien d’assistance	accessibilité|aide|animal|assistance|chien d’assistance|chien-guide|handicap	chien d’assistance|accessibilite|aide|animal|assistance|chien d’assistance|chien-guide|handicap
+🐕‍🦺	chien d’assistance	accessibilité|aide|animal|assistance|chien d’assistance|chien-guide|handicap	chien d'assistance|accessibilite|aide|animal|assistance|chien d'assistance|chien-guide|handicap
 🐩	caniche	animal|caniche|chien	
 🐺	loup	animal|loup|louve|tête|tête de loup	loup|animal|loup|louve|tete|tete de loup
 🦊	renard	animal|nature|renard|tête|visage	renard|animal|nature|renard|tete|visage
@@ -618,7 +618,7 @@
 🦨	mouffette	animal|mouffette|odeur|puer|putois	
 🦘	kangourou	austalie|joey|kangoo|kangourou|marsupial|marsupiaux|saut	
 🦡	blaireau	animal|blaireau|ratel	
-🐾	empreintes d’animaux	empreintes|empreintes d’animaux|empreintes de pattes|pattes	
+🐾	empreintes d’animaux	empreintes|empreintes d’animaux|empreintes de pattes|pattes	empreintes d'animaux|empreintes|empreintes d'animaux|empreintes de pattes|pattes
 🦃	dindon	action de grâces|animal|dinde|dindon|oiseau|thanksgiving|volaille	dindon|action de graces|animal|dinde|dindon|oiseau|thanksgiving|volaille
 🐔	poule	animal|coq|ferme|oiseau|poule|poulet|volaille	
 🐓	coq	animal|coq|oiseau|volaille	
@@ -637,7 +637,7 @@
 🦩	flamant	animal|flamant|oiseau|rose|tropical	
 🦚	paon	animal|bel oiseau|coloré|fier|fière|oiseau|paon|paonne|prétentieux	paon|animal|bel oiseau|colore|fier|fiere|oiseau|paon|paonne|pretentieux
 🦜	perroquet	animal|oiseau|parle|perroquet|pirate|répète	perroquet|animal|oiseau|parle|perroquet|pirate|repete
-🪽	aile	aile|angélique|aviation|céleste|mythologie|oiseau|s’élever|s’envoler|voler	aile|aile|angelique|aviation|celeste|mythologie|oiseau|s’elever|s’envoler|voler
+🪽	aile	aile|angélique|aviation|céleste|mythologie|oiseau|s’élever|s’envoler|voler	aile|aile|angelique|aviation|celeste|mythologie|oiseau|s'elever|s'envoler|voler
 🐦‍⬛	oiseau noir	animal|bec|corbeau|corneille|corvidé|croasser|merle|noir|oiseau	oiseau noir|animal|bec|corbeau|corneille|corvide|croasser|merle|noir|oiseau
 🪿	oie	animal|bête|cacarder|canard|jars|oie|oiseau|troupeau|volaille|volée	oie|animal|bete|cacarder|canard|jars|oie|oiseau|troupeau|volaille|volee
 🐦‍🔥	phénix	ailes|cendres|feu|gloire|immortel|mythologie|oiseau|phénix|renaissance|renaître|revivre|transformation	phenix|ailes|cendres|feu|gloire|immortel|mythologie|oiseau|phenix|renaissance|renaitre|revivre|transformation
@@ -677,7 +677,7 @@
 🦗	criquet	animal|criquet|insecte|sauterelle	
 🪳	cafard	animal|blatte|cafard|coquerelle|insecte|nuisible	
 🕷️	araignée	animal|araignée|insecte	araignee|animal|araignee|insecte
-🕸️	toile d’araignée	araignée|toile|toile d’araignée	toile d’araignee|araignee|toile|toile d’araignee
+🕸️	toile d’araignée	araignée|toile|toile d’araignée	toile d'araignee|araignee|toile|toile d'araignee
 🦂	scorpion	animal|astrologie|désert|horoscope|scorpion|zodiaque	scorpion|animal|astrologie|desert|horoscope|scorpion|zodiaque
 🦟	moustique	fièvre|infection|insecte|maladie|malaria|moustique|piqûre|virus	moustique|fievre|infection|insecte|maladie|malaria|moustique|piqure|virus
 🪰	mouche	animal|asticot|insecte|maladie|mouche|nuisible|pourrissement|puanteur|putréfaction|tsé-tsé	mouche|animal|asticot|insecte|maladie|mouche|nuisible|pourrissement|puanteur|putrefaction|tse-tse
@@ -692,7 +692,7 @@
 🥀	fleur fanée	fanée|fleur|mort|rose	fleur fanee|fanee|fleur|mort|rose
 🌺	hibiscus	fleur|hibiscus|plante	
 🌻	tournesol	champs|fleur|plante|soleil|tournesol	
-🌼	bourgeon	bourgeon|bouton d’or|dent-de-lion|fleur|pissenlit|plante|printemps	
+🌼	bourgeon	bourgeon|bouton d’or|dent-de-lion|fleur|pissenlit|plante|printemps	bourgeon|bourgeon|bouton d'or|dent-de-lion|fleur|pissenlit|plante|printemps
 🌷	tulipe	bourgeon|fleur|plante|printemps|tulipe	
 🪻	jacinthe	fleur|fleurir|indigo|jacinthe|lavande|lilas|lupin|mauve|muflier|plante|printemps|violet	
 🌱	jeune pousse	germe|jeune plant|jeune pousse|plante|plantule|pousser|printemps|semis	
@@ -705,7 +705,7 @@
 🌿	feuille	arbre|feuille|feuilles|plante	
 ☘️	trèfle	Irlande|plante|trèfle	trefle|irlande|plante|trefle
 🍀	trèfle à quatre feuilles	4|chance|feuilles|Irlande|plante|porte-bonheur|quatre|trèfle|trèfle à quatre feuilles	trefle a quatre feuilles|4|chance|feuilles|irlande|plante|porte-bonheur|quatre|trefle|trefle a quatre feuilles
-🍁	feuille d’érable	automne|érable|feuille|feuille d’érable|feuille morte|tomber	feuille d’erable|automne|erable|feuille|feuille d’erable|feuille morte|tomber
+🍁	feuille d’érable	automne|érable|feuille|feuille d’érable|feuille morte|tomber	feuille d'erable|automne|erable|feuille|feuille d'erable|feuille morte|tomber
 🍂	feuille morte	automne|feuille|feuille morte|feuilles mortes|tomber	
 🍃	feuille virevoltante	bourrasque|feuille|feuille virevoltante|souffle|tourbillon de feuilles|vent|virevolter	
 🪹	nid vide	branches|faire son nid|maison|nid|nid vide	
@@ -762,7 +762,7 @@
 🧀	part de fromage	fromage|nourriture|part de fromage	
 🍖	viande sur un os	nourriture|os|viande|viande sur un os	
 🍗	cuisse de poulet	cuisse|cuisse de poulet|dinde|nourriture|os|poulet|volaille	
-🥩	morceau de viande	côtelette|côtelette d’agneau|côtelette de porc|morceau de viande|nourriture|steak|viande|viande rouge	morceau de viande|cotelette|cotelette d’agneau|cotelette de porc|morceau de viande|nourriture|steak|viande|viande rouge
+🥩	morceau de viande	côtelette|côtelette d’agneau|côtelette de porc|morceau de viande|nourriture|steak|viande|viande rouge	morceau de viande|cotelette|cotelette d'agneau|cotelette de porc|morceau de viande|nourriture|steak|viande|viande rouge
 🥓	lard	bacon|lard|nourriture|porc|viande	
 🍔	hamburger	burger|cheeseburger|fast food|hamburger|nourriture	
 🍟	frites	fast food|frites|potatoes|potatœs	frites|fast food|frites|potatoes|potatoes
@@ -807,7 +807,7 @@
 🍨	glace	coupe de glace|crème|crème glacée|dessert|glace|nourriture|restaurant|sucré	glace|coupe de glace|creme|creme glacee|dessert|glace|nourriture|restaurant|sucre
 🍩	doughnut	dessert|donut|doughnut|goûter|nourriture|sucré|sucrerie	doughnut|dessert|donut|doughnut|gouter|nourriture|sucre|sucrerie
 🍪	cookie	biscuit|cookie|dessert|gâteau|goûter|nourriture|pépites de chocolat|sucré	cookie|biscuit|cookie|dessert|gateau|gouter|nourriture|pepites de chocolat|sucre
-🎂	gâteau d’anniversaire	anniversaire|bougies|dessert|fête|gâteau|gâteau d’anniversaire|goûter|joyeux anniversaire|nourriture|pâtisserie	gateau d’anniversaire|anniversaire|bougies|dessert|fete|gateau|gateau d’anniversaire|gouter|joyeux anniversaire|nourriture|patisserie
+🎂	gâteau d’anniversaire	anniversaire|bougies|dessert|fête|gâteau|gâteau d’anniversaire|goûter|joyeux anniversaire|nourriture|pâtisserie	gateau d'anniversaire|anniversaire|bougies|dessert|fete|gateau|gateau d'anniversaire|gouter|joyeux anniversaire|nourriture|patisserie
 🍰	gâteau sablé	dessert|gâteau|gâteau sablé|goûter|nourriture|pâtisserie|sucré	gateau sable|dessert|gateau|gateau sable|gouter|nourriture|patisserie|sucre
 🧁	cupcake	cupcake|dessert|muffin|pâtisserie|sucre|sucrerie	cupcake|cupcake|dessert|muffin|patisserie|sucre|sucrerie
 🥧	tarte	décoration|garniture|gâteau|nourriture|pâte à tarte|pâtisserie|tarte|tarte aux fruits|tourte	tarte|decoration|garniture|gateau|nourriture|pate a tarte|patisserie|tarte|tarte aux fruits|tourte
@@ -843,9 +843,9 @@
 🔪	couteau de cuisine	arme|chef|couteau|couteau de cuisine|cuisine|outil	
 🫙	bocal	bocal|condiments|conserver|pot|récipient|rien|sauce|vide	bocal|bocal|condiments|conserver|pot|recipient|rien|sauce|vide
 🏺	amphore	amphore|astrologie|cuisine|grec|Grèce|horoscope|vase|Verseau|zodiaque	amphore|amphore|astrologie|cuisine|grec|grece|horoscope|vase|verseau|zodiaque
-🌍	globe tourné sur l’Afrique et l’Europe	afrique|Afrique|espace|europe|Europe|globe|globe présentant l’Europe et l’Afrique|globe tourné sur l’Afrique et l’Europe|monde|planète|Terre	globe tourne sur l’afrique et l’europe|afrique|afrique|espace|europe|europe|globe|globe presentant l’europe et l’afrique|globe tourne sur l’afrique et l’europe|monde|planete|terre
-🌎	globe tourné sur les Amériques	amérique|Amérique|espace|globe|globe présentant l’Amérique|globe tourné sur les Amériques|monde|planète|Terre	globe tourne sur les ameriques|amerique|amerique|espace|globe|globe presentant l’amerique|globe tourne sur les ameriques|monde|planete|terre
-🌏	globe tourné sur l’Asie et l’Australie	asie|Asie|australie|Australie|espace|globe|globe présentant l’Asie et l’Australie|globe tourné sur l’Asie et l’Australie|monde|planète|Terre	globe tourne sur l’asie et l’australie|asie|asie|australie|australie|espace|globe|globe presentant l’asie et l’australie|globe tourne sur l’asie et l’australie|monde|planete|terre
+🌍	globe tourné sur l’Afrique et l’Europe	afrique|Afrique|espace|europe|Europe|globe|globe présentant l’Europe et l’Afrique|globe tourné sur l’Afrique et l’Europe|monde|planète|Terre	globe tourne sur l'afrique et l'europe|afrique|afrique|espace|europe|europe|globe|globe presentant l'europe et l'afrique|globe tourne sur l'afrique et l'europe|monde|planete|terre
+🌎	globe tourné sur les Amériques	amérique|Amérique|espace|globe|globe présentant l’Amérique|globe tourné sur les Amériques|monde|planète|Terre	globe tourne sur les ameriques|amerique|amerique|espace|globe|globe presentant l'amerique|globe tourne sur les ameriques|monde|planete|terre
+🌏	globe tourné sur l’Asie et l’Australie	asie|Asie|australie|Australie|espace|globe|globe présentant l’Asie et l’Australie|globe tourné sur l’Asie et l’Australie|monde|planète|Terre	globe tourne sur l'asie et l'australie|asie|asie|australie|australie|espace|globe|globe presentant l'asie et l'australie|globe tourne sur l'asie et l'australie|monde|planete|terre
 🌐	globe avec méridiens	globe avec méridiens|globe terrestre|Internet|méridiens|monde|net|toile	globe avec meridiens|globe avec meridiens|globe terrestre|internet|meridiens|monde|net|toile
 🗺️	carte du monde	carte|carte du monde|monde|planisphère|voyage	carte du monde|carte|carte du monde|monde|planisphere|voyage
 🗾	carte du Japon	carte|carte du Japon|japon|voyage	carte du japon|carte|carte du japon|japon|voyage
@@ -861,7 +861,7 @@
 🏞️	parc national	nature|parc national|voyage	
 🏟️	stade	stade	
 🏛️	monument classique	colonnes|monument|monument classique|voyage	
-🏗️	construction d’un bâtiment	chantier|construction|construction d’un bâtiment|grue	construction d’un batiment|chantier|construction|construction d’un batiment|grue
+🏗️	construction d’un bâtiment	chantier|construction|construction d’un bâtiment|grue	construction d'un batiment|chantier|construction|construction d'un batiment|grue
 🧱	brique	argile|brique|briques|mortier|mur|mur de briques|the wall|voie 9 3/4	
 🪨	rocher	caillou|dur|lourd|pierre|roc|roche|rocher|solide	
 🪵	bois	arbre|bois|bûche|bûcheron|rondins|tronc	bois|arbre|bois|buche|bucheron|rondins|tronc
@@ -905,8 +905,8 @@
 ♨️	sources chaudes	chaud|source|sources chaudes|vapeur	
 🎠	cheval de manège	cheval|cheval de manège|manège	cheval de manege|cheval|cheval de manege|manege
 🛝	toboggan	aire de jeu|glissade|jouer|toboggan	
-🎡	grande roue	attractions|grande roue|parc d’attractions|roue	
-🎢	montagnes russes	attractions|montagnes|parc d’attractions|russes	
+🎡	grande roue	attractions|grande roue|parc d’attractions|roue	grande roue|attractions|grande roue|parc d'attractions|roue
+🎢	montagnes russes	attractions|montagnes|parc d’attractions|russes	montagnes russes|attractions|montagnes|parc d'attractions|russes
 💈	enseigne de barbier	barbier|coiffeur|coiffure|enseigne|enseigne de barbier|salon	
 🎪	chapiteau	chapiteau|cirque	
 🚂	locomotive	chemin de fer|locomotive|machine à vapeur|moyen de transport|rail|tchou tchou|train|vapeur|voyage	locomotive|chemin de fer|locomotive|machine a vapeur|moyen de transport|rail|tchou tchou|train|vapeur|voyage
@@ -971,7 +971,7 @@
 ✈️	avion	avion|avion en vol|jet|moyen de transport|véhicule|vol|voyage	avion|avion|avion en vol|jet|moyen de transport|vehicule|vol|voyage
 🛩️	petit avion	avion|moyen de transport|petit avion|voyage	
 🛫	avion au décollage	avion|avion au décollage|décollage|départ|moyen de transport|voyage	avion au decollage|avion|avion au decollage|decollage|depart|moyen de transport|voyage
-🛬	avion à l’atterrissage	arrivée|atterrissage|avion|avion à l’atterrissage|moyen de transport|voyage	avion a l’atterrissage|arrivee|atterrissage|avion|avion a l’atterrissage|moyen de transport|voyage
+🛬	avion à l’atterrissage	arrivée|atterrissage|avion|avion à l’atterrissage|moyen de transport|voyage	avion a l'atterrissage|arrivee|atterrissage|avion|avion a l'atterrissage|moyen de transport|voyage
 🪂	parachute	chute libre|parachute|parachute ascensionnel|parapente|sensations fortes	
 💺	siège	chaise|fauteuil|place|siège	siege|chaise|fauteuil|place|siege
 🚁	hélicoptère	hélico|hélicoptère|moyen de transport|véhicule	helicoptere|helico|helicoptere|moyen de transport|vehicule
@@ -1059,13 +1059,13 @@
 ⛄	bonhomme de neige sans neige	bonhomme de neige|bonhomme de neige sans flocons|bonhomme de neige sans neige|froid|neige	
 ☄️	comète	comète|espace|météore	comete|comete|espace|meteore
 🔥	feu	allumer|brûler|chaud|feu|flamme|fournaise|incendie	feu|allumer|bruler|chaud|feu|flamme|fournaise|incendie
-💧	goutte d’eau	bande dessinée|BD|eau|froid|goutte|goutte d’eau|larme|météo|nature|pluie|sueur|sueurs froides|tristesse	goutte d’eau|bande dessinee|bd|eau|froid|goutte|goutte d’eau|larme|meteo|nature|pluie|sueur|sueurs froides|tristesse
+💧	goutte d’eau	bande dessinée|BD|eau|froid|goutte|goutte d’eau|larme|météo|nature|pluie|sueur|sueurs froides|tristesse	goutte d'eau|bande dessinee|bd|eau|froid|goutte|goutte d'eau|larme|meteo|nature|pluie|sueur|sueurs froides|tristesse
 🌊	vague	eau|Kanagawa|lame|large|marée|mer|nature|océan|remous|rouleau|surf|vague	vague|eau|kanagawa|lame|large|maree|mer|nature|ocean|remous|rouleau|surf|vague
 🎃	citrouille	citrouille|halloween|Halloween|lanterne	citrouille|citrouille|halloween|halloween|lanterne
 🎄	sapin de Noël	arbre|fête|fêtes|guirlandes|Noël|sapin de Noël|Sapin de Noël	sapin de noel|arbre|fete|fetes|guirlandes|noel|sapin de noel|sapin de noel
-🎆	feu d’artifice	14 juillet|artifice|fête|feu d’artifice	feu d’artifice|14 juillet|artifice|fete|feu d’artifice
-🎇	cierge magique	14 juillet|artifice|cierge magique|étincelle|étincelles|fête|feu d’artifice	cierge magique|14 juillet|artifice|cierge magique|etincelle|etincelles|fete|feu d’artifice
-🧨	pétard	dynamite|étincelle|explosif|explosive|feu d’artifice|pétard|tnt	petard|dynamite|etincelle|explosif|explosive|feu d’artifice|petard|tnt
+🎆	feu d’artifice	14 juillet|artifice|fête|feu d’artifice	feu d'artifice|14 juillet|artifice|fete|feu d'artifice
+🎇	cierge magique	14 juillet|artifice|cierge magique|étincelle|étincelles|fête|feu d’artifice	cierge magique|14 juillet|artifice|cierge magique|etincelle|etincelles|fete|feu d'artifice
+🧨	pétard	dynamite|étincelle|explosif|explosive|feu d’artifice|pétard|tnt	petard|dynamite|etincelle|explosif|explosive|feu d'artifice|petard|tnt
 ✨	étincelles	*|étincelles|étoile|étoiles|magie|nuit|nuit étoilée|scintiller	etincelles|*|etincelles|etoile|etoiles|magie|nuit|nuit etoilee|scintiller
 🎈	ballon gonflable	anniversaire|ballon|ballon de baudruche|ballon gonflable|fête	ballon gonflable|anniversaire|ballon|ballon de baudruche|ballon gonflable|fete
 🎉	cotillons	anniversaire|cotillons|fête|super	cotillons|anniversaire|cotillons|fete|super
@@ -1080,13 +1080,13 @@
 🎀	ruban	fête|nœud|ruban|ruban rose	ruban|fete|noeud|ruban|ruban rose
 🎁	cadeau	anniversaire|cadeau|cadeau emballé|fête|Noël|nœud|surprise	cadeau|anniversaire|cadeau|cadeau emballe|fete|noel|noeud|surprise
 🎗️	ruban de mémoire	mémoire|ruban|ruban de mémoire|souvenir	ruban de memoire|memoire|ruban|ruban de memoire|souvenir
-🎟️	billet d’entrée	billet d’entrée|place|spectacle	billet d’entree|billet d’entree|place|spectacle
+🎟️	billet d’entrée	billet d’entrée|place|spectacle	billet d'entree|billet d'entree|place|spectacle
 🎫	billet	billet|place|spectacle	
 🎖️	médaille militaire	médaille|médaille militaire	medaille militaire|medaille|medaille militaire
 🏆	trophée	champion|championne|coupe|gagner|prix|trophée|victoire	trophee|champion|championne|coupe|gagner|prix|trophee|victoire
-🏅	médaille sportive	champion|championne|médaille|médaille d’or|médaille sportive|sport|vainqueur|victoire	medaille sportive|champion|championne|medaille|medaille d’or|medaille sportive|sport|vainqueur|victoire
-🥇	médaille d’or	1er|médaille|médaille d’or|or|premier	medaille d’or|1er|medaille|medaille d’or|or|premier
-🥈	médaille d’argent	2e|argent|deuxième|médaille|médaille d’argent	medaille d’argent|2e|argent|deuxieme|medaille|medaille d’argent
+🏅	médaille sportive	champion|championne|médaille|médaille d’or|médaille sportive|sport|vainqueur|victoire	medaille sportive|champion|championne|medaille|medaille d'or|medaille sportive|sport|vainqueur|victoire
+🥇	médaille d’or	1er|médaille|médaille d’or|or|premier	medaille d'or|1er|medaille|medaille d'or|or|premier
+🥈	médaille d’argent	2e|argent|deuxième|médaille|médaille d’argent	medaille d'argent|2e|argent|deuxieme|medaille|medaille d'argent
 🥉	médaille de bronze	3e|bronze|médaille|médaille de bronze|troisième	medaille de bronze|3e|bronze|medaille|medaille de bronze|troisieme
 ⚽	ballon de football	balle|ballon|ballon de football|football|sport	
 ⚾	baseball	balle|balle de baseball|baseball|sport	
@@ -1105,7 +1105,7 @@
 🏓	ping-pong	balle|jeu|partie|ping-pong|raquette|sport|tennis de table	
 🏸	badminton	badminton|jeu|match|raquette|sport|volant	
 🥊	gant de boxe	boxe|gant|gant de boxe|sport	
-🥋	tenue d’arts martiaux	arts martiaux|judo|karaté|kimono|sport|taekwondo|tenue|tenue d’arts martiaux	tenue d’arts martiaux|arts martiaux|judo|karate|kimono|sport|taekwondo|tenue|tenue d’arts martiaux
+🥋	tenue d’arts martiaux	arts martiaux|judo|karaté|kimono|sport|taekwondo|tenue|tenue d’arts martiaux	tenue d'arts martiaux|arts martiaux|judo|karate|kimono|sport|taekwondo|tenue|tenue d'arts martiaux
 🥅	cage	but|cage|filet|sport	
 ⛳	drapeau de golf	drapeau de golf|golf|sport|trou	
 ⛸️	patin à glace	glace|patin|patin à glace|patiner|patinoire|sport	patin a glace|glace|patin|patin a glace|patiner|patinoire|sport
@@ -1135,7 +1135,7 @@
 ♥️	cœur cartes	cartes à jouer|cœur|cœur cartes|couleur|jeu|rouge	coeur cartes|cartes a jouer|coeur|coeur cartes|couleur|jeu|rouge
 ♦️	carreau	carreau|carreaux|carte|couleur|jeu	
 ♣️	trèfle cartes	cartes à jouer|couleur|jeu|noir|trèfle|trèfle cartes	trefle cartes|cartes a jouer|couleur|jeu|noir|trefle|trefle cartes
-♟️	pion d’échec	duper|échec|pion d’échec|sacrifiable	pion d’echec|duper|echec|pion d’echec|sacrifiable
+♟️	pion d’échec	duper|échec|pion d’échec|sacrifiable	pion d'echec|duper|echec|pion d'echec|sacrifiable
 🃏	carte Joker	carte Joker|cartes à jouer|jeu|Joker	carte joker|carte joker|cartes a jouer|jeu|joker
 🀄	dragon rouge mahjong	dragon rouge mahjong|jeu|mah-jong|mahjong|rouge	
 🎴	jeu des fleurs	carte|carte à jouer|fleur|fleurs|japonais|jeu|jeu des fleurs	jeu des fleurs|carte|carte a jouer|fleur|fleurs|japonais|jeu|jeu des fleurs
@@ -1173,7 +1173,7 @@
 🛍️	sacs de shopping	achats|courses|sac|sacs|sacs de shopping|shopping	
 🎒	cartable	cartable|école|sac|sac à dos	cartable|cartable|ecole|sac|sac a dos
 🩴	tong	claquettes|été|mer|plage|sandales|sandales de plage|tatanes|tong|tongs	tong|claquettes|ete|mer|plage|sandales|sandales de plage|tatanes|tong|tongs
-👞	chaussure d’homme	accessoire|chaussure|chaussure d’homme|coup de pied|courses|homme|marron|pied|shopping|vêtements	chaussure d’homme|accessoire|chaussure|chaussure d’homme|coup de pied|courses|homme|marron|pied|shopping|vetements
+👞	chaussure d’homme	accessoire|chaussure|chaussure d’homme|coup de pied|courses|homme|marron|pied|shopping|vêtements	chaussure d'homme|accessoire|chaussure|chaussure d'homme|coup de pied|courses|homme|marron|pied|shopping|vetements
 👟	chaussure de sport	accessoire|athlétisme|basket|chaussure|chaussure de sport|coup de pied|courir|courses|shopping|tennis|vêtements|vite	chaussure de sport|accessoire|athletisme|basket|chaussure|chaussure de sport|coup de pied|courir|courses|shopping|tennis|vetements|vite
 🥾	chaussure de randonnée	camping|chaussure|chaussure de marche|chaussure de randonnée|chaussures de chantier|chaussures de montagne|chaussures de sécurité|chaussures marron|marche|rando|randonnée|timberland|vêtements	chaussure de randonnee|camping|chaussure|chaussure de marche|chaussure de randonnee|chaussures de chantier|chaussures de montagne|chaussures de securite|chaussures marron|marche|rando|randonnee|timberland|vetements
 🥿	chaussure plate	ballerine|chaussure plate|chaussure sans lacets|chaussures plates|mule|vêtements	chaussure plate|ballerine|chaussure plate|chaussure sans lacets|chaussures plates|mule|vetements
@@ -1193,10 +1193,10 @@
 💄	rouge à lèvres	cosmétiques|maquillage|rendez-vous|rouge à lèvres	rouge a levres|cosmetiques|maquillage|rendez-vous|rouge a levres
 💍	bague	alliance|amour|bague|brillant|diamant|étincelant|fiançailles|mariage|solitaire	bague|alliance|amour|bague|brillant|diamant|etincelant|fiancailles|mariage|solitaire
 💎	pierre précieuse	argent|bijou|diamant|fiançailles|joyau|mariage|pierre précieuse|romantique	pierre precieuse|argent|bijou|diamant|fiancailles|joyau|mariage|pierre precieuse|romantique
-🔇	muet	chut|enceinte|haut-parleur barré|haut-parleur d’enceinte|muet|silence|son|sourdine	muet|chut|enceinte|haut-parleur barre|haut-parleur d’enceinte|muet|silence|son|sourdine
-🔈	volume des enceintes faible	enceinte|haut-parleur|haut-parleur d’enceinte|son|volume bas|volume des enceintes faible	
-🔉	volume des enceintes moyen	enceinte|haut-parleur|haut-parleur d’enceinte|son|volume des enceintes moyen|volume moyen	
-🔊	volume des enceintes élevé	enceinte|fort|haut-parleur|haut-parleur d’enceinte|musique|son|volume des enceintes élevé|volume élevé	volume des enceintes eleve|enceinte|fort|haut-parleur|haut-parleur d’enceinte|musique|son|volume des enceintes eleve|volume eleve
+🔇	muet	chut|enceinte|haut-parleur barré|haut-parleur d’enceinte|muet|silence|son|sourdine	muet|chut|enceinte|haut-parleur barre|haut-parleur d'enceinte|muet|silence|son|sourdine
+🔈	volume des enceintes faible	enceinte|haut-parleur|haut-parleur d’enceinte|son|volume bas|volume des enceintes faible	volume des enceintes faible|enceinte|haut-parleur|haut-parleur d'enceinte|son|volume bas|volume des enceintes faible
+🔉	volume des enceintes moyen	enceinte|haut-parleur|haut-parleur d’enceinte|son|volume des enceintes moyen|volume moyen	volume des enceintes moyen|enceinte|haut-parleur|haut-parleur d'enceinte|son|volume des enceintes moyen|volume moyen
+🔊	volume des enceintes élevé	enceinte|fort|haut-parleur|haut-parleur d’enceinte|musique|son|volume des enceintes élevé|volume élevé	volume des enceintes eleve|enceinte|fort|haut-parleur|haut-parleur d'enceinte|musique|son|volume des enceintes eleve|volume eleve
 📢	haut-parleur	communication|fort|haut-parleur|mégaphone|message|son	haut-parleur|communication|fort|haut-parleur|megaphone|message|son
 📣	porte-voix	encourager|hourra|manifestation|mégaphone|porte-voix	porte-voix|encourager|hourra|manifestation|megaphone|porte-voix
 📯	cor postal	cor de facteur|cor postal|facteur|poste	
@@ -1236,9 +1236,9 @@
 🖥️	ordinateur de bureau	moniteur|ordinateur|ordinateur de bureau	
 🖨️	imprimante	imprimante|imprimer|ordinateur	
 ⌨️	clavier	clavier|informatique|ordinateur	
-🖱️	souris d’ordinateur	informatique|souris|souris d’ordinateur	
+🖱️	souris d’ordinateur	informatique|souris|souris d’ordinateur	souris d'ordinateur|informatique|souris|souris d'ordinateur
 🖲️	boule de commande	boule de commande|informatique|ordinateur|souris à boule|trackball	boule de commande|boule de commande|informatique|ordinateur|souris a boule|trackball
-💽	disque d’ordinateur	disque|disque d’ordinateur|minidisc	
+💽	disque d’ordinateur	disque|disque d’ordinateur|minidisc	disque d'ordinateur|disque|disque d'ordinateur|minidisc
 💾	disquette	disque|disquette|informatique|ordinateur	
 💿	CD	blu-ray|CD|disque|DVD	cd|blu-ray|cd|disque|dvd
 📀	DVD	blu-ray|CD|disque|DVD	dvd|blu-ray|cd|disque|dvd
@@ -1276,7 +1276,7 @@
 📑	signets	marque|marqueur|onglets|signet|signets	
 🔖	marque-page	marque-page|marqueur|signet	
 🏷️	étiquette	étiquette	etiquette|etiquette
-💰	sac plein d’argent	argent|avare|banque|dollar|parier|payer|sac|sac d’argent|sac plein d’argent	
+💰	sac plein d’argent	argent|avare|banque|dollar|parier|payer|sac|sac d’argent|sac plein d’argent	sac plein d'argent|argent|avare|banque|dollar|parier|payer|sac|sac d'argent|sac plein d'argent
 🪙	pièce	argent|euro|fortune|métal|or|pièce|pièce de monnaie|riche|sou|trésor	piece|argent|euro|fortune|metal|or|piece|piece de monnaie|riche|sou|tresor
 💴	billet en yens	argent|billet|billet de banque|billet en yens|payer|yens	
 💵	billet en dollars	argent|billet|billet de banque|billet en dollars|dollar|payer	
@@ -1290,7 +1290,7 @@
 📧	e-mail	courriel|courrier électronique|e-mail|lettre|message	e-mail|courriel|courrier electronique|e-mail|lettre|message
 📨	message reçu	courriel|courrier|courrier électronique|e-mail|enveloppe|envoyer|lettre|message|message électronique|message reçu|recevoir	message recu|courriel|courrier|courrier electronique|e-mail|enveloppe|envoyer|lettre|message|message electronique|message recu|recevoir
 📩	enveloppe avec flèche	communication|courriel|courrier électronique|e-mail|enveloppe|enveloppe avec flèche|envoi|envoyer|flèche|message|message électronique|message envoyé	enveloppe avec fleche|communication|courriel|courrier electronique|e-mail|enveloppe|enveloppe avec fleche|envoi|envoyer|fleche|message|message electronique|message envoye
-📤	boîte d’envoi	boîte d’envoi|courriel|courrier électronique|e-mail|envoyer|flèche|lettre|message|message électronique	boite d’envoi|boite d’envoi|courriel|courrier electronique|e-mail|envoyer|fleche|lettre|message|message electronique
+📤	boîte d’envoi	boîte d’envoi|courriel|courrier électronique|e-mail|envoyer|flèche|lettre|message|message électronique	boite d'envoi|boite d'envoi|courriel|courrier electronique|e-mail|envoyer|fleche|lettre|message|message electronique
 📥	boîte de réception	boîte de réception|courriel|courrier électronique|e-mail|flèche|lettre|message|message électronique|recevoir	boite de reception|boite de reception|courriel|courrier electronique|e-mail|fleche|lettre|message|message electronique|recevoir
 📦	colis	boîte|colis|livraison|paquet	colis|boite|colis|livraison|paquet
 📫	boîte aux lettres fermée drapeau levé	boîte aux lettres|boîte aux lettres fermée drapeau levé|courrier	boite aux lettres fermee drapeau leve|boite aux lettres|boite aux lettres fermee drapeau leve|courrier
@@ -1314,7 +1314,7 @@
 📆	éphéméride	agenda|calendrier|date|éphéméride|planning	ephemeride|agenda|calendrier|date|ephemeride|planning
 🗒️	bloc-notes à spirale	bloc-notes à spirale|bloc-notes à spirales|cahier|notes	bloc-notes a spirale|bloc-notes a spirale|bloc-notes a spirales|cahier|notes
 🗓️	calendrier à spirale	bloc-notes|calendrier|calendrier à spirale|calendrier à spirales	calendrier a spirale|bloc-notes|calendrier|calendrier a spirale|calendrier a spirales
-📇	carnet d’adresses	carnet d’adresses|carte|fiche|index|rolodex|vintage	
+📇	carnet d’adresses	carnet d’adresses|carte|fiche|index|rolodex|vintage	carnet d'adresses|carnet d'adresses|carte|fiche|index|rolodex|vintage
 📈	graphique en hausse	croissance|données|graphique|graphique en hausse|hausse|haut|tendance	graphique en hausse|croissance|donnees|graphique|graphique en hausse|hausse|haut|tendance
 📉	graphique en baisse	baisse|bas|chute|données|graphique|graphique en baisse|négatif|tendance	graphique en baisse|baisse|bas|chute|donnees|graphique|graphique en baisse|negatif|tendance
 📊	graphiques à barres	données|graphique|graphiques à barres	graphiques a barres|donnees|graphique|graphiques a barres
@@ -1344,7 +1344,7 @@
 ⚔️	épées croisées	arme|armes|croisées|épées	epees croisees|arme|armes|croisees|epees
 💣	bombe	bande dessinée|BD|bombe|boum|danger|dessin|explosion	bombe|bande dessinee|bd|bombe|boum|danger|dessin|explosion
 🪃	boomerang	aborigène|australie|boomerang|jeu|outil|répercussion|retour	boomerang|aborigene|australie|boomerang|jeu|outil|repercussion|retour
-🏹	arc et flèche	arc|arc et flèche|archer|astrologie|flèche|horoscope|Sagittaire|sport|tir à l’arc|zodiaque	arc et fleche|arc|arc et fleche|archer|astrologie|fleche|horoscope|sagittaire|sport|tir a l’arc|zodiaque
+🏹	arc et flèche	arc|arc et flèche|archer|astrologie|flèche|horoscope|Sagittaire|sport|tir à l’arc|zodiaque	arc et fleche|arc|arc et fleche|archer|astrologie|fleche|horoscope|sagittaire|sport|tir a l'arc|zodiaque
 🛡️	bouclier	arme|bouclier	
 🪚	scie	bois|outil|scie|scie à bois|scie égoïne|scier	scie|bois|outil|scie|scie a bois|scie egoine|scier
 🔧	clé à molette	clé|clé à molette|outil|travaux	cle a molette|cle|cle a molette|outil|travaux
@@ -1376,7 +1376,7 @@
 🩼	béquille	accident|aide|béquille|blessé|boiter|canne|handicap	bequille|accident|aide|bequille|blesse|boiter|canne|handicap
 🩺	stéthoscope	cœur|diagnostic|docteur|médecin|médecine|poumons|stéthoscope	stethoscope|coeur|diagnostic|docteur|medecin|medecine|poumons|stethoscope
 🩻	radiographie	cage thoracique|docteur|médical|os|radiographie|rayons X|squelette	radiographie|cage thoracique|docteur|medical|os|radiographie|rayons x|squelette
-🚪	porte	placard|porte|porte d’entrée	porte|placard|porte|porte d’entree
+🚪	porte	placard|porte|porte d’entrée	porte|placard|porte|porte d'entree
 🛗	ascenseur	accessibilité|ascenseur|descente|monte-charge|monte-personnes|montée	ascenseur|accessibilite|ascenseur|descente|monte-charge|monte-personnes|montee
 🪞	miroir	beauté|glace|image|maquillage|miroir|psyché|reflet	miroir|beaute|glace|image|maquillage|miroir|psyche|reflet
 🪟	fenêtre	air frais|cadre|carreaux|fenêtre|ouverture|transparent|vitre|vue	fenetre|air frais|cadre|carreaux|fenetre|ouverture|transparent|vitre|vue
@@ -1396,7 +1396,7 @@
 🧻	rouleau de papier	essuie-tout|papier hygiénique|papier toilette|rouleau de papier|rouleau de pq	rouleau de papier|essuie-tout|papier hygienique|papier toilette|rouleau de papier|rouleau de pq
 🪣	seau	conteneur|plage|seau	
 🧼	savon	bain|bulles|lavage|laver|me lave|me laver|mousse|pain de savon|porte-savon|savon|se lave|se laver	
-🫧	bulles	bulle|bulles|propre|savon|sous l’eau	
+🫧	bulles	bulle|bulles|propre|savon|sous l’eau	bulles|bulle|bulles|propre|savon|sous l'eau
 🪥	brosse à dents	brosse|brosse à dents|brosser les dents|dentaire|dents|hygiène|laver|laver les dents|salle de bain	brosse a dents|brosse|brosse a dents|brosser les dents|dentaire|dents|hygiene|laver|laver les dents|salle de bain
 🧽	éponge	absorbante|absorbe|éponge|laver|nettoyage|nettoyer|poreuse|savonner	eponge|absorbante|absorbe|eponge|laver|nettoyage|nettoyer|poreuse|savonner
 🧯	extincteur	chaud|éteindre|extincteur|feu|fire|incendie	extincteur|chaud|eteindre|extincteur|feu|fire|incendie
@@ -1405,11 +1405,11 @@
 ⚰️	cercueil	cercueil|enterrement|mort|obsèques|vampire	cercueil|cercueil|enterrement|mort|obseques|vampire
 🪦	pierre tombale	cimetière|enterrement|funérailles|mémorial|mort|pierre tombale|RIP|sépulture|stèle|tombe	pierre tombale|cimetiere|enterrement|funerailles|memorial|mort|pierre tombale|rip|sepulture|stele|tombe
 ⚱️	urne funéraire	cendres|mort|obsèques|urne|urne funéraire	urne funeraire|cendres|mort|obseques|urne|urne funeraire
-🧿	mauvais œil	amulette|l’oeil bleu|mauvais oeil|mauvais œil|nazar|nazar boncuk|nazarboncuk|œil bleu|perle|superstition|talisman|talisman turc	mauvais oeil|amulette|l’oeil bleu|mauvais oeil|mauvais oeil|nazar|nazar boncuk|nazarboncuk|oeil bleu|perle|superstition|talisman|talisman turc
+🧿	mauvais œil	amulette|l’oeil bleu|mauvais oeil|mauvais œil|nazar|nazar boncuk|nazarboncuk|œil bleu|perle|superstition|talisman|talisman turc	mauvais oeil|amulette|l'oeil bleu|mauvais oeil|mauvais oeil|nazar|nazar boncuk|nazarboncuk|oeil bleu|perle|superstition|talisman|talisman turc
 🪬	main de Fatma	amulette|chance|Fatma|hamsa|khamsa|main de Fatma|Myriam|protection	main de fatma|amulette|chance|fatma|hamsa|khamsa|main de fatma|myriam|protection
 🗿	moai	île de Pâques|moai|moaï|monolithe|statue|voyage	moai|ile de paques|moai|moai|monolithe|statue|voyage
 🪧	pancarte	affiche|écriteau|grève|manifestation|pancarte|panneau|protestation|signe	pancarte|affiche|ecriteau|greve|manifestation|pancarte|panneau|protestation|signe
-🪪	carte d’identité	carte d’identité|justificatif|papiers|permis de conduire|pièce d’identité|sécurité	carte d’identite|carte d’identite|justificatif|papiers|permis de conduire|piece d’identite|securite
+🪪	carte d’identité	carte d’identité|justificatif|papiers|permis de conduire|pièce d’identité|sécurité	carte d'identite|carte d'identite|justificatif|papiers|permis de conduire|piece d'identite|securite
 🏧	distributeur de billets	argent|banque|dab|distributeur|distributeur automatiques de billets|distributeur de billets|guichet automatique|retrait	
 🚮	icône Poubelle	corbeille|déchets|icône Poubelle|jeter|poubelle	icone poubelle|corbeille|dechets|icone poubelle|jeter|poubelle
 🚰	eau potable	eau|eau du robinet|eau potable|robinet	
@@ -1423,17 +1423,17 @@
 🛃	douane	douane|douanes	
 🛄	retrait des bagages	aéroport|arrivée|avion|bagages|retrait des bagages|valise|voyage	retrait des bagages|aeroport|arrivee|avion|bagages|retrait des bagages|valise|voyage
 🛅	consigne	bagages|casier|clé|consigne|valise	consigne|bagages|casier|cle|consigne|valise
-⚠️	symbole d’avertissement	attention|avertissement|symbole d’avertissement	
-🚸	traversée d’enfants	circulation|école|enfants|piétons|traversée d’enfants	traversee d’enfants|circulation|ecole|enfants|pietons|traversee d’enfants
+⚠️	symbole d’avertissement	attention|avertissement|symbole d’avertissement	symbole d'avertissement|attention|avertissement|symbole d'avertissement
+🚸	traversée d’enfants	circulation|école|enfants|piétons|traversée d’enfants	traversee d'enfants|circulation|ecole|enfants|pietons|traversee d'enfants
 ⛔	sens interdit	circulation|entrée interdite|interdiction|interdit|non|panneau|sens interdit	sens interdit|circulation|entree interdite|interdiction|interdit|non|panneau|sens interdit
-🚫	symbole d’interdiction	entrée interdite|interdiction|interdit|symbole d’interdiction	symbole d’interdiction|entree interdite|interdiction|interdit|symbole d’interdiction
+🚫	symbole d’interdiction	entrée interdite|interdiction|interdit|symbole d’interdiction	symbole d'interdiction|entree interdite|interdiction|interdit|symbole d'interdiction
 🚳	vélos interdits	bicyclette|interdiction|interdit|vélo|vélos interdits	velos interdits|bicyclette|interdiction|interdit|velo|velos interdits
 🚭	interdiction de fumer	cigarette barrée|fumer|interdiction|interdiction de fumer|interdit|interdit de fumer	interdiction de fumer|cigarette barree|fumer|interdiction|interdiction de fumer|interdit|interdit de fumer
-🚯	dépôt d’ordures interdit	déchets|dépôt d’ordures interdit|interdiction|interdit|ne pas jeter	depot d’ordures interdit|dechets|depot d’ordures interdit|interdiction|interdit|ne pas jeter
+🚯	dépôt d’ordures interdit	déchets|dépôt d’ordures interdit|interdiction|interdit|ne pas jeter	depot d'ordures interdit|dechets|depot d'ordures interdit|interdiction|interdit|ne pas jeter
 🚱	eau non potable	eau|eau non potable|imbuvable|interdiction|interdit|ne pas boire	
 🚷	interdit aux piétons	interdiction|interdit|interdit aux piétons	interdit aux pietons|interdiction|interdit|interdit aux pietons
 📵	téléphones portables interdits	interdiction|interdit|portable|téléphone|téléphones portables interdits	telephones portables interdits|interdiction|interdit|portable|telephone|telephones portables interdits
-🔞	18 ans et plus	18 ans et plus|dix-huit|interdiction|interdit|interdit aux mineurs|interdit aux moins de dix-huit ans|limite d’âge|majorité|mineur	18 ans et plus|18 ans et plus|dix-huit|interdiction|interdit|interdit aux mineurs|interdit aux moins de dix-huit ans|limite d’age|majorite|mineur
+🔞	18 ans et plus	18 ans et plus|dix-huit|interdiction|interdit|interdit aux mineurs|interdit aux moins de dix-huit ans|limite d’âge|majorité|mineur	18 ans et plus|18 ans et plus|dix-huit|interdiction|interdit|interdit aux mineurs|interdit aux moins de dix-huit ans|limite d'age|majorite|mineur
 ☢️	radioactif	radioactif|radioactivité|symbole	radioactif|radioactif|radioactivite|symbole
 ☣️	danger biologique	danger|danger biologique|symbole	
 ⬆️	flèche haut	direction|flèche|flèche haut|nord|sens	fleche haut|direction|fleche|fleche haut|nord|sens
@@ -1450,15 +1450,15 @@
 ↪️	flèche courbe droite	flèche|flèche courbe droite	fleche courbe droite|fleche|fleche courbe droite
 ⤴️	flèche courbe haut	flèche|flèche courbe haut|flèche courbe vers la droite et le haut	fleche courbe haut|fleche|fleche courbe haut|fleche courbe vers la droite et le haut
 ⤵️	flèche courbe bas	bas|flèche|flèche courbe bas	fleche courbe bas|bas|fleche|fleche courbe bas
-🔃	flèches dans le sens horaire	actualiser|flèche|flèches dans le sens horaire|sens des aiguilles d’une montre|sens horaire|symbole Recharger	fleches dans le sens horaire|actualiser|fleche|fleches dans le sens horaire|sens des aiguilles d’une montre|sens horaire|symbole recharger
-🔄	flèches dans le sens antihoraire	actualiser|flèche|flèches|flèches dans le sens antihoraire|retour|sens antihoraire|sens contraire des aiguilles d’une montre|sens horaire inverse|sens inverse des aiguilles d’une montre	fleches dans le sens antihoraire|actualiser|fleche|fleches|fleches dans le sens antihoraire|retour|sens antihoraire|sens contraire des aiguilles d’une montre|sens horaire inverse|sens inverse des aiguilles d’une montre
+🔃	flèches dans le sens horaire	actualiser|flèche|flèches dans le sens horaire|sens des aiguilles d’une montre|sens horaire|symbole Recharger	fleches dans le sens horaire|actualiser|fleche|fleches dans le sens horaire|sens des aiguilles d'une montre|sens horaire|symbole recharger
+🔄	flèches dans le sens antihoraire	actualiser|flèche|flèches|flèches dans le sens antihoraire|retour|sens antihoraire|sens contraire des aiguilles d’une montre|sens horaire inverse|sens inverse des aiguilles d’une montre	fleches dans le sens antihoraire|actualiser|fleche|fleches|fleches dans le sens antihoraire|retour|sens antihoraire|sens contraire des aiguilles d'une montre|sens horaire inverse|sens inverse des aiguilles d'une montre
 🔙	flèche Retour	flèche|flèche vers la gauche|retour	fleche retour|fleche|fleche vers la gauche|retour
 🔚	flèche Fin	fin|flèche|flèche vers la gauche	fleche fin|fin|fleche|fleche vers la gauche
 🔛	flèche Activé	activé|droite et gauche|flèche|flèche dans les deux sens	fleche active|active|droite et gauche|fleche|fleche dans les deux sens
 🔜	flèche Bientôt	bientôt|flèche	fleche bientot|bientot|fleche
 🔝	flèche En haut	flèche|flèche En haut|flèche vers le haut|haut	fleche en haut|fleche|fleche en haut|fleche vers le haut|haut
 🛐	lieu de culte	culte|lieu de culte|prier|religion	
-⚛️	symbole de l’atome	athée|atome|symbole de l’atome	symbole de l’atome|athee|atome|symbole de l’atome
+⚛️	symbole de l’atome	athée|atome|symbole de l’atome	symbole de l'atome|athee|atome|symbole de l'atome
 🕉️	om	hindou|om|religion	
 ✡️	étoile de David	David|étoile|étoile de David|judaïsme|juif|Juif|juive|religion	etoile de david|david|etoile|etoile de david|judaisme|juif|juif|juive|religion
 ☸️	roue du Dharma	bouddhisme|bouddhiste|dharma|religion|roue|roue de dharma|roue du Dharma	roue du dharma|bouddhisme|bouddhiste|dharma|religion|roue|roue de dharma|roue du dharma
@@ -1484,8 +1484,8 @@
 ♓	poissons	astrologie|horoscope|poissons|Poissons|zodiaque	poissons|astrologie|horoscope|poissons|poissons|zodiaque
 ⛎	serpentaire	ophiuchus|Ophiuchus|serpent|serpentaire|zodiaque	serpentaire|ophiuchus|ophiuchus|serpent|serpentaire|zodiaque
 🔀	bouton lecture aléatoire	bouton lecture aléatoire|flèche|flèches croisées|lecture aléatoire	bouton lecture aleatoire|bouton lecture aleatoire|fleche|fleches croisees|lecture aleatoire
-🔁	bouton répétition	bouton répéter|bouton répétition|flèche|flèches en cercle|répéter|sens des aiguilles d’une montre|sens horaire	bouton repetition|bouton repeter|bouton repetition|fleche|fleches en cercle|repeter|sens des aiguilles d’une montre|sens horaire
-🔂	bouton répétition de la piste	bouton répétition de la piste|flèche|flèches en cercle avec n°1|répéter|répéter une fois|sens des aiguilles d’une montre|sens horaire	bouton repetition de la piste|bouton repetition de la piste|fleche|fleches en cercle avec n°1|repeter|repeter une fois|sens des aiguilles d’une montre|sens horaire
+🔁	bouton répétition	bouton répéter|bouton répétition|flèche|flèches en cercle|répéter|sens des aiguilles d’une montre|sens horaire	bouton repetition|bouton repeter|bouton repetition|fleche|fleches en cercle|repeter|sens des aiguilles d'une montre|sens horaire
+🔂	bouton répétition de la piste	bouton répétition de la piste|flèche|flèches en cercle avec n°1|répéter|répéter une fois|sens des aiguilles d’une montre|sens horaire	bouton repetition de la piste|bouton repetition de la piste|fleche|fleches en cercle avec n°1|repeter|repeter une fois|sens des aiguilles d'une montre|sens horaire
 ▶️	bouton lecture	bouton lecture|droite|flèche|lecture|lire|triangle	bouton lecture|bouton lecture|droite|fleche|lecture|lire|triangle
 ⏩	bouton avance rapide	avance|avance rapide|bouton|bouton avance rapide|double flèche|flèche Avance rapide	bouton avance rapide|avance|avance rapide|bouton|bouton avance rapide|double fleche|fleche avance rapide
 ⏭️	bouton piste suivante	bouton piste suivante|bouton suivant|double flèche|piste suivante|scène suivante|suivant|triangle	bouton piste suivante|bouton piste suivante|bouton suivant|double fleche|piste suivante|scene suivante|suivant|triangle
@@ -1509,7 +1509,7 @@
 📳	mode vibreur	communication|mode vibreur|portable|téléphone|vibreur	mode vibreur|communication|mode vibreur|portable|telephone|vibreur
 📴	téléphone éteint	éteindre|portable|téléphone|téléphone éteint	telephone eteint|eteindre|portable|telephone|telephone eteint
 ♀️	symbole de la femme	femme|symbole de la femme	
-♂️	symbole de l’homme	homme|symbole de l’homme	
+♂️	symbole de l’homme	homme|symbole de l’homme	symbole de l'homme|homme|symbole de l'homme
 ⚧️	symbole de la communauté transgenre	symbole de la communauté transgenre|transgenre	symbole de la communaute transgenre|symbole de la communaute transgenre|transgenre
 ✖️	signe multiplier	*|×|annuler|croix noire|multiplication|multiplier|non|signe multiplier|x	
 ➕	plus	+|addition|ajouter|arithmétique|mathématiques|plus|signe plus|signe Plus|somme	plus|+|addition|ajouter|arithmetique|mathematiques|plus|signe plus|signe plus|somme
@@ -1517,13 +1517,13 @@
 ➗	signe diviser	÷|algèbre|diviser|division|math|mathématique|mathématiques|signe	signe diviser|÷|algebre|diviser|division|math|mathematique|mathematiques|signe
 🟰	signe égal gras	égal|égalité|mathématiques|réponse|signe égal gras	signe egal gras|egal|egalite|mathematiques|reponse|signe egal gras
 ♾️	infini	éternité|illimité|infini|universel	infini|eternite|illimite|infini|universel
-‼️	double point d’exclamation	!|!!|double point d’exclamation|exclamation|point|ponctuation|surprise	
-⁉️	points d’exclamation et d’interrogation	!|!?|?|exclamation|interrogation|point d’exclamation et d’interrogation|points d’exclamation et d’interrogation|ponctuation|question|surprise	
-❓	point d’interrogation rouge	?|interrogation|point d’interrogation|point d’interrogation rouge|ponctuation|question	
-❔	point d’interrogation blanc	?|interrogation|point d’interrogation blanc|ponctuation|question	
-❕	point d’exclamation blanc	!|exclamation|point d’exclamation blanc|ponctuation|surprise	
-❗	point d’exclamation rouge	!|exclamation|point d’exclamation|point d’exclamation rouge|ponctuation	
-〰️	ligne ondulée	ligne ondulée|ponctuation|tiret|trait d’union ondulé|vague	ligne ondulee|ligne ondulee|ponctuation|tiret|trait d’union ondule|vague
+‼️	double point d’exclamation	!|!!|double point d’exclamation|exclamation|point|ponctuation|surprise	double point d'exclamation|!|!!|double point d'exclamation|exclamation|point|ponctuation|surprise
+⁉️	points d’exclamation et d’interrogation	!|!?|?|exclamation|interrogation|point d’exclamation et d’interrogation|points d’exclamation et d’interrogation|ponctuation|question|surprise	points d'exclamation et d'interrogation|!|!?|?|exclamation|interrogation|point d'exclamation et d'interrogation|points d'exclamation et d'interrogation|ponctuation|question|surprise
+❓	point d’interrogation rouge	?|interrogation|point d’interrogation|point d’interrogation rouge|ponctuation|question	point d'interrogation rouge|?|interrogation|point d'interrogation|point d'interrogation rouge|ponctuation|question
+❔	point d’interrogation blanc	?|interrogation|point d’interrogation blanc|ponctuation|question	point d'interrogation blanc|?|interrogation|point d'interrogation blanc|ponctuation|question
+❕	point d’exclamation blanc	!|exclamation|point d’exclamation blanc|ponctuation|surprise	point d'exclamation blanc|!|exclamation|point d'exclamation blanc|ponctuation|surprise
+❗	point d’exclamation rouge	!|exclamation|point d’exclamation|point d’exclamation rouge|ponctuation	point d'exclamation rouge|!|exclamation|point d'exclamation|point d'exclamation rouge|ponctuation
+〰️	ligne ondulée	ligne ondulée|ponctuation|tiret|trait d’union ondulé|vague	ligne ondulee|ligne ondulee|ponctuation|tiret|trait d'union ondule|vague
 💱	conversion de devise	argent|banque|change|conversion|conversion de devise|devise	
 💲	symbole dollar	argent|devise|dollar|espèces|payer|symbole dollar	symbole dollar|argent|devise|dollar|especes|payer|symbole dollar
 ⚕️	caducée	caducée|docteur|Esculape|médecine|personnel	caducee|caducee|docteur|esculape|medecine|personnel
@@ -1544,7 +1544,7 @@
 ✳️	astérisque huit branches	*|astérique|astérique huit branches|astérisque|astérisque huit branches|étoile|huit	asterisque huit branches|*|asterique|asterique huit branches|asterisque|asterisque huit branches|etoile|huit
 ✴️	étoile huit branches	*|astérisque|étoile|étoile huit branches|huit	etoile huit branches|*|asterisque|etoile|etoile huit branches|huit
 ❇️	éclat	*|briller|éclat|étinceler|étincelle|scintiller	eclat|*|briller|eclat|etinceler|etincelle|scintiller
-©️	symbole copyright	©|c|copyright|droits d’auteur|propriété intellectuelle|symbole copyright|symbole Copyright	symbole copyright|©|c|copyright|droits d’auteur|propriete intellectuelle|symbole copyright|symbole copyright
+©️	symbole copyright	©|c|copyright|droits d’auteur|propriété intellectuelle|symbole copyright|symbole Copyright	symbole copyright|©|c|copyright|droits d'auteur|propriete intellectuelle|symbole copyright|symbole copyright
 ®️	marque déposée	®|marque commerciale|marque déposée|r	marque deposee|®|marque commerciale|marque deposee|r
 ™️	marque commerciale déposée	marque commerciale déposée|marque déposée|TM	marque commerciale deposee|marque commerciale deposee|marque deposee|tm
 🫟	éclaboussure	éclaboussure|holi|peinture|tache	eclaboussure|eclaboussure|holi|peinture|tache
@@ -1572,7 +1572,7 @@
 🆑	bouton Effacer	bouton Effacer|CL|effacer|icône Effacer	bouton effacer|bouton effacer|cl|effacer|icone effacer
 🆒	bouton Cool	bouton Cool|cool|icône Cool	bouton cool|bouton cool|cool|icone cool
 🆓	bouton Gratuit	bouton Gratuit|gratuit|icône Gratuit	bouton gratuit|bouton gratuit|gratuit|icone gratuit
-ℹ️	source d’informations	guichet d’informations|i|informations|source d’informations	
+ℹ️	source d’informations	guichet d’informations|i|informations|source d’informations	source d'informations|guichet d'informations|i|informations|source d'informations
 🆔	bouton Identifiant	bouton|icône Identifiant|ID|identifiant	bouton identifiant|bouton|icone identifiant|id|identifiant
 Ⓜ️	m encerclé	cercle|m|m encerclé	m encercle|cercle|m|m encercle
 🆕	bouton Nouveau	bouton Nouveau|icône Nouveau|nouveau|nouveauté	bouton nouveau|bouton nouveau|icone nouveau|nouveau|nouveaute
@@ -1580,7 +1580,7 @@
 🅾️	groupe sanguin O	groupe sanguin|groupe sanguin O|O	groupe sanguin o|groupe sanguin|groupe sanguin o|o
 🆗	bouton OK	bouton OK|icône OK|OK	bouton ok|bouton ok|icone ok|ok
 🅿️	bouton P	bouton|P|panneau parking|parking	bouton p|bouton|p|panneau parking|parking
-🆘	bouton SOS	à l’aide|au secours|bouton SOS|icône SOS|SOS	bouton sos|a l’aide|au secours|bouton sos|icone sos|sos
+🆘	bouton SOS	à l’aide|au secours|bouton SOS|icône SOS|SOS	bouton sos|a l'aide|au secours|bouton sos|icone sos|sos
 🆙	bouton Vers le haut	bouton Vers le haut|icône Nouveauté|nouveau|nouveauté|up	bouton vers le haut|bouton vers le haut|icone nouveaute|nouveau|nouveaute|up
 🆚	bouton VS	bouton VS|contre|icône Contre|versus|vs	bouton vs|bouton vs|contre|icone contre|versus|vs
 🈁	bouton ici en japonais	bouton ici en japonais|ici|idéogramme|idéogramme katakana ici|japonais	bouton ici en japonais|bouton ici en japonais|ici|ideogramme|ideogramme katakana ici|japonais
@@ -1634,7 +1634,7 @@
 🔘	bouton radio	bouton|forme|géométrie|géométrique|radio|rond	bouton radio|bouton|forme|geometrie|geometrique|radio|rond
 🔳	carré blanc	bouton|carré|carré blanc|forme|géométrie	carre blanc|bouton|carre|carre blanc|forme|geometrie
 🔲	carré noir	bouton|carré|carré noir|forme|géométrie	carre noir|bouton|carre|carre noir|forme|geometrie
-🏁	drapeau à damier	course automobile|damier|drapeau|drapeau à damier|formule 1|ligne d’arrivée|sport automobile|vainqueur	drapeau a damier|course automobile|damier|drapeau|drapeau a damier|formule 1|ligne d’arrivee|sport automobile|vainqueur
+🏁	drapeau à damier	course automobile|damier|drapeau|drapeau à damier|formule 1|ligne d’arrivée|sport automobile|vainqueur	drapeau a damier|course automobile|damier|drapeau|drapeau a damier|formule 1|ligne d'arrivee|sport automobile|vainqueur
 🚩	drapeau triangulaire	drapeau|drapeau rouge|drapeau triangulaire|fanion|golf	
 🎌	drapeaux croisés	drapeaux|drapeaux croisés|japonais	drapeaux croises|drapeaux|drapeaux croises|japonais
 🏴	drapeau noir	drapeau|drapeau noir|drapeau qui flotte au vent	
@@ -1642,7 +1642,7 @@
 🏳️‍🌈	drapeau arc-en-ciel	arc-en-ciel|drapeau|lgbt	
 🏳️‍⚧️	drapeau transgenre	blanc|bleu clair|drapeau transgenre|rose|transgenre	
 🏴‍☠️	drapeau de pirate	drapeau de pirate|pillage|piller|pirate|trésor	drapeau de pirate|drapeau de pirate|pillage|piller|pirate|tresor
-🇦🇨	drapeau : Île de l’Ascension	drapeau	drapeau : ile de l’ascension|drapeau
+🇦🇨	drapeau : Île de l’Ascension	drapeau	drapeau : ile de l'ascension|drapeau
 🇦🇩	drapeau : Andorre	drapeau	drapeau : andorre|drapeau
 🇦🇪	drapeau : Émirats arabes unis	drapeau	drapeau : emirats arabes unis|drapeau
 🇦🇫	drapeau : Afghanistan	drapeau	drapeau : afghanistan|drapeau
@@ -1686,7 +1686,7 @@
 🇨🇫	drapeau : République centrafricaine	drapeau	drapeau : republique centrafricaine|drapeau
 🇨🇬	drapeau : Congo-Brazzaville	drapeau	drapeau : congo-brazzaville|drapeau
 🇨🇭	drapeau : Suisse	drapeau	drapeau : suisse|drapeau
-🇨🇮	drapeau : Côte d’Ivoire	drapeau	drapeau : cote d’ivoire|drapeau
+🇨🇮	drapeau : Côte d’Ivoire	drapeau	drapeau : cote d'ivoire|drapeau
 🇨🇰	drapeau : Îles Cook	drapeau	drapeau : iles cook|drapeau
 🇨🇱	drapeau : Chili	drapeau	drapeau : chili|drapeau
 🇨🇲	drapeau : Cameroun	drapeau	drapeau : cameroun|drapeau
@@ -1754,7 +1754,7 @@
 🇮🇱	drapeau : Israël	drapeau	drapeau : israel|drapeau
 🇮🇲	drapeau : Île de Man	drapeau	drapeau : ile de man|drapeau
 🇮🇳	drapeau : Inde	drapeau	drapeau : inde|drapeau
-🇮🇴	drapeau : Territoire britannique de l’océan Indien	drapeau	drapeau : territoire britannique de l’ocean indien|drapeau
+🇮🇴	drapeau : Territoire britannique de l’océan Indien	drapeau	drapeau : territoire britannique de l'ocean indien|drapeau
 🇮🇶	drapeau : Irak	drapeau	drapeau : irak|drapeau
 🇮🇷	drapeau : Iran	drapeau	drapeau : iran|drapeau
 🇮🇸	drapeau : Islande	drapeau	drapeau : islande|drapeau

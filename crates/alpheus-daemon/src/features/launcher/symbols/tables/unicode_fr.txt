@@ -1,4 +1,4 @@
-!	point d’exclamation	exclamation|point d’exclamation	
+!	point d’exclamation	exclamation|point d’exclamation	point d'exclamation|exclamation|point d'exclamation
 #	symbole dièse	croisillon|dièse|hash|numéro|symbole dièse	symbole diese|croisillon|diese|hash|numero|symbole diese
 $	dollar	argent|dollar|peso|USD	dollar|argent|dollar|peso|usd
 %	pourcent	pour cent|pourcent	
@@ -8,7 +8,7 @@ $	dollar	argent|dollar|peso|USD	dollar|argent|dollar|peso|usd
 *	astérisque	astérisque|caractère générique|étoile	asterisque|asterisque|caractere generique|etoile
 +	signe plus	ajouter|plus|signe plus	
 ,	virgule	virgule	
--	trait d’union-moins	moins|tiret|trait d’union|trait d’union-moins	
+-	trait d’union-moins	moins|tiret|trait d’union|trait d’union-moins	trait d'union-moins|moins|tiret|trait d'union|trait d'union-moins
 .	point	point|point final	
 /	slash	barre de division|barre de fraction|barre oblique|oblique|slash	
 :	deux-points	deux-points	
@@ -16,7 +16,7 @@ $	dollar	argent|dollar|peso|USD	dollar|argent|dollar|peso|usd
 <	inférieur à	chevron|chevron ouvrant|inférieur à	inferieur a|chevron|chevron ouvrant|inferieur a
 =	égal	égal|est égal	egal|egal|est egal
 >	supérieur à	chevron|chevron fermant|supérieur à	superieur a|chevron|chevron fermant|superieur a
-?	point d’interrogation	point d’interrogation|question	
+?	point d’interrogation	point d’interrogation|question	point d'interrogation|point d'interrogation|question
 @	arobase	a commercial|arobase|arroba|arrobe|signe at|symbole at	
 [	crochet ouvrant	crochet|crochet ouvrant|crochets	
 \	antislash	antislash|barre oblique inversée|oblique	antislash|antislash|barre oblique inversee|oblique
@@ -28,7 +28,7 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 |	ligne verticale	barre|barre de Sheffer|barre verticale|ligne verticale|trait|tube	ligne verticale|barre|barre de sheffer|barre verticale|ligne verticale|trait|tube
 }	accolade fermante	accolade|accolade fermante|accolades	
 ~	tilde	tilde	
-¡	point d’exclamation inversé	exclamation|inversé|point d’exclamation|point d’exclamation inversé	point d’exclamation inverse|exclamation|inverse|point d’exclamation|point d’exclamation inverse
+¡	point d’exclamation inversé	exclamation|inversé|point d’exclamation|point d’exclamation inversé	point d'exclamation inverse|exclamation|inverse|point d'exclamation|point d'exclamation inverse
 ¢	cent	cent	
 £	livre	devise|EGP|GBP|livre	livre|devise|egp|gbp|livre
 ¤	devise inconnue ou non valide		
@@ -56,7 +56,7 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ¼			
 ½			
 ¾			
-¿	point d’interrogation inversé	inversé|point d’interrogation|point d’interrogation inversé|question	point d’interrogation inverse|inverse|point d’interrogation|point d’interrogation inverse|question
+¿	point d’interrogation inversé	inversé|point d’interrogation|point d’interrogation inversé|question	point d'interrogation inverse|inverse|point d'interrogation|point d'interrogation inverse|question
 ×	signe de multiplication	fois|multiplication|multiplier|signe de multiplication	
 ÷	signe de division	diviser|division|obélus|signe de division	signe de division|diviser|division|obelus|signe de division
 Ͱ			
@@ -198,7 +198,7 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ؋	afghani afghan		
 ،	virgule arabe	arabe|virgule	
 ؛	point-virgule arabe	arabe|point-virgule	
-؟	point d’interrogation arabe	arabe|point d’interrogation|point d’interrogation arabe|question	
+؟	point d’interrogation arabe	arabe|point d’interrogation|point d’interrogation arabe|question	point d'interrogation arabe|arabe|point d'interrogation|point d'interrogation arabe|question
 ৳	taka bangladeshi		
 ฿	baht thaïlandais		baht thailandais|
 ៛	riel cambodgien		
@@ -218,7 +218,7 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ‍			
 ‎			
 ‏			
-‐	trait d’union	tiret|trait d’union	
+‐	trait d’union	tiret|trait d’union	trait d'union|tiret|trait d'union
 ‑			
 ‒			
 –	tiret demi-cadratin	demi-cadratin|tiret	
@@ -538,10 +538,10 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ↡	flèche à deux pointes vers le bas	flèche à deux pointes vers le bas	fleche a deux pointes vers le bas|fleche a deux pointes vers le bas
 ↢	flèche vers la gauche avec empenne	flèche vers la gauche avec empenne	fleche vers la gauche avec empenne|fleche vers la gauche avec empenne
 ↣	flèche vers la droite avec empenne	flèche vers la droite avec empenne	fleche vers la droite avec empenne|fleche vers la droite avec empenne
-↤	flèche d’un taquet vers la gauche	flèche d’un taquet vers la gauche	fleche d’un taquet vers la gauche|fleche d’un taquet vers la gauche
-↥	flèche d’un taquet vers le haut	flèche d’un taquet vers le haut	fleche d’un taquet vers le haut|fleche d’un taquet vers le haut
-↦	flèche d’un taquet vers la droite	flèche d’un taquet vers la droite	fleche d’un taquet vers la droite|fleche d’un taquet vers la droite
-↧	flèche d’un taquet vers le bas	flèche d’un taquet vers le bas	fleche d’un taquet vers le bas|fleche d’un taquet vers le bas
+↤	flèche d’un taquet vers la gauche	flèche d’un taquet vers la gauche	fleche d'un taquet vers la gauche|fleche d'un taquet vers la gauche
+↥	flèche d’un taquet vers le haut	flèche d’un taquet vers le haut	fleche d'un taquet vers le haut|fleche d'un taquet vers le haut
+↦	flèche d’un taquet vers la droite	flèche d’un taquet vers la droite	fleche d'un taquet vers la droite|fleche d'un taquet vers la droite
+↧	flèche d’un taquet vers le bas	flèche d’un taquet vers le bas	fleche d'un taquet vers le bas|fleche d'un taquet vers le bas
 ↨	flèche haut-bas sur base	flèche haut-bas sur base	fleche haut-bas sur base|fleche haut-bas sur base
 ↫	flèche vers la gauche avec boucle	flèche vers la gauche avec boucle	fleche vers la gauche avec boucle|fleche vers la gauche avec boucle
 ↬	flèche vers la droite avec boucle	flèche vers la droite avec boucle	fleche vers la droite avec boucle|fleche vers la droite avec boucle
@@ -556,7 +556,7 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ↵	flèche vers le bas avec coin vers la gauche	flèche vers le bas avec coin vers la gauche	fleche vers le bas avec coin vers la gauche|fleche vers le bas avec coin vers la gauche
 ↶	flèche semi-circulaire sens antihoraire en chef	flèche semi-circulaire sens antihoraire en chef	fleche semi-circulaire sens antihoraire en chef|fleche semi-circulaire sens antihoraire en chef
 ↷	flèche semi-circulaire sens horaire en chef	flèche semi-circulaire sens horaire en chef	fleche semi-circulaire sens horaire en chef|fleche semi-circulaire sens horaire en chef
-↸	flèche nord-ouest jusqu’à un long taquet	flèche nord-ouest jusqu’à un long taquet	fleche nord-ouest jusqu’a un long taquet|fleche nord-ouest jusqu’a un long taquet
+↸	flèche nord-ouest jusqu’à un long taquet	flèche nord-ouest jusqu’à un long taquet	fleche nord-ouest jusqu'a un long taquet|fleche nord-ouest jusqu'a un long taquet
 ↹	flèches gauche et droite superposées avec taquets	flèche|flèches gauche et droite superposées avec taquets|taquet|vers la droite|vers la gauche	fleches gauche et droite superposees avec taquets|fleche|fleches gauche et droite superposees avec taquets|taquet|vers la droite|vers la gauche
 ↺	flèche circulaire ouverte sens antihoraire	flèche circulaire ouverte sens antihoraire	fleche circulaire ouverte sens antihoraire|fleche circulaire ouverte sens antihoraire
 ↻	flèche circulaire ouverte sens horaire	flèche circulaire ouverte sens horaire	fleche circulaire ouverte sens horaire|fleche circulaire ouverte sens horaire
@@ -600,13 +600,13 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ⇡	flèche pointillée vers le haut	flèche pointillée vers le haut	fleche pointillee vers le haut|fleche pointillee vers le haut
 ⇢	flèche pointillée vers la droite	flèche pointillée vers la droite	fleche pointillee vers la droite|fleche pointillee vers la droite
 ⇣	flèche pointillée vers le bas	flèche pointillée vers le bas	fleche pointillee vers le bas|fleche pointillee vers le bas
-⇤	flèche vers la gauche jusqu’à un taquet	flèche vers la gauche jusqu’à un taquet	fleche vers la gauche jusqu’a un taquet|fleche vers la gauche jusqu’a un taquet
-⇥	flèche vers la droite jusqu’à un taquet	flèche vers la droite jusqu’à un taquet	fleche vers la droite jusqu’a un taquet|fleche vers la droite jusqu’a un taquet
+⇤	flèche vers la gauche jusqu’à un taquet	flèche vers la gauche jusqu’à un taquet	fleche vers la gauche jusqu'a un taquet|fleche vers la gauche jusqu'a un taquet
+⇥	flèche vers la droite jusqu’à un taquet	flèche vers la droite jusqu’à un taquet	fleche vers la droite jusqu'a un taquet|fleche vers la droite jusqu'a un taquet
 ⇦	flèche creuse vers la gauche	flèche creuse vers la gauche	fleche creuse vers la gauche|fleche creuse vers la gauche
 ⇧	flèche creuse vers le haut	flèche creuse vers le haut	fleche creuse vers le haut|fleche creuse vers le haut
 ⇨	flèche creuse vers la droite	flèche creuse vers la droite	fleche creuse vers la droite|fleche creuse vers la droite
 ⇩	flèche creuse vers le bas	flèche creuse vers le bas	fleche creuse vers le bas|fleche creuse vers le bas
-⇪	flèche creuse d’un taquet vers le haut	flèche creuse d’un taquet vers le haut	fleche creuse d’un taquet vers le haut|fleche creuse d’un taquet vers le haut
+⇪	flèche creuse d’un taquet vers le haut	flèche creuse d’un taquet vers le haut	fleche creuse d'un taquet vers le haut|fleche creuse d'un taquet vers le haut
 ⇫			
 ⇬			
 ⇭			
@@ -617,7 +617,7 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ⇲			
 ⇳			
 ⇴			
-⇵	flèche vers le bas à gauche d’une flèche vers le haut	flèche vers le bas à gauche d’une flèche vers le haut	fleche vers le bas a gauche d’une fleche vers le haut|fleche vers le bas a gauche d’une fleche vers le haut
+⇵	flèche vers le bas à gauche d’une flèche vers le haut	flèche vers le bas à gauche d’une flèche vers le haut	fleche vers le bas a gauche d'une fleche vers le haut|fleche vers le bas a gauche d'une fleche vers le haut
 ⇶			
 ⇷			
 ⇸			
@@ -637,12 +637,12 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ∆	incrément	incrément|triangle	increment|increment|triangle
 ∇	nabla	nabla|triangle	
 ∈	appartient à	appartenance|appartient à|contient|élément|élément de|ensemble	appartient a|appartenance|appartient a|contient|element|element de|ensemble
-∉	n’appartient pas	n’appartient pas	
+∉	n’appartient pas	n’appartient pas	n'appartient pas|n'appartient pas
 ∊			
 ∋	contient comme élément	contient comme élément|élément	contient comme element|contient comme element|element
 ∌			
 ∍			
-∎	fin d’article	fin d’article	
+∎	fin d’article	fin d’article	fin d'article|fin d'article
 ∏	produit de la famille	logique|produit|produit de la famille|produit n-aire	
 ∐			
 ∑	sommation de la famille	mathématiques|sommation|sommation de la famille	sommation de la famille|mathematiques|sommation|sommation de la famille
@@ -658,7 +658,7 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ∛			
 ∜			
 ∝	proportionnel	proportionnalité|proportionnel	proportionnel|proportionnalite|proportionnel
-∞	symbole de l’infini	infini|symbole de l’infini	
+∞	symbole de l’infini	infini|symbole de l’infini	symbole de l'infini|infini|symbole de l'infini
 ∟	angle droit	angle droit|mathématiques	angle droit|angle droit|mathematiques
 ∠	angle	aigu|angle	
 ∡			
@@ -802,7 +802,7 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ⊫			
 ⊬			
 ⊭			
-⊮	n’oblige pas	n’oblige pas	
+⊮	n’oblige pas	n’oblige pas	n'oblige pas|n'oblige pas
 ⊯			
 ⊰	précède sous relation	mathématiques|précède sous relation	precede sous relation|mathematiques|precede sous relation
 ⊱	suit sous relation	mathématiques|suit sous relation	suit sous relation|mathematiques|suit sous relation

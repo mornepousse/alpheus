@@ -33,7 +33,7 @@
 🫣	face with peeking eye	captivated|embarrass|eye|face|hide|hiding|peek|peeking|peep|scared|shy|stare		
 🤫	shushing face	face|quiet|shh|shush|shushing		
 🤔	thinking face	chin|consider|face|hmm|ponder|pondering|thinking|wondering		
-🫡	saluting face	face|good|luck|ma’am|OK|respect|salute|saluting|sir|troops|yes	saluting face|face|good|luck|ma’am|ok|respect|salute|saluting|sir|troops|yes	
+🫡	saluting face	face|good|luck|ma’am|OK|respect|salute|saluting|sir|troops|yes	saluting face|face|good|luck|ma'am|ok|respect|salute|saluting|sir|troops|yes	
 🤐	zipper-mouth face	face|keep|mouth|quiet|secret|shut|zip|zipper|zipper-mouth		
 🤨	face with raised eyebrow	disapproval|disbelief|distrust|emoji|eyebrow|face|hmm|mild|raised|skeptic|skeptical|skepticism|surprise|what		
 😐	neutral face	awkward|blank|deadpan|expressionless|face|fine|jealous|meh|neutral|oh|shade|straight|unamused|unhappy|unimpressed|whatever		
@@ -106,7 +106,7 @@
 🤬	face with symbols on mouth	censor|cursing|cussing|face|mad|mouth|pissed|swearing|symbols		
 😈	smiling face with horns	demon|devil|evil|face|fairy|fairytale|fantasy|horns|purple|shade|smile|smiling|tale		
 👿	angry face with horns	angry|demon|devil|evil|face|fairy|fairytale|fantasy|horns|imp|mischievous|purple|shade|tale		
-💀	skull	body|dead|death|face|fairy|fairytale|i’m|lmao|monster|skull|tale|yolo		
+💀	skull	body|dead|death|face|fairy|fairytale|i’m|lmao|monster|skull|tale|yolo	skull|body|dead|death|face|fairy|fairytale|i'm|lmao|monster|skull|tale|yolo	
 ☠️	skull and crossbones	bone|crossbones|dead|death|face|monster|skull		
 💩	pile of poo	bs|comic|doo|dung|face|fml|monster|pile|poo|poop|smelly|smh|stink|stinks|stinky|turd		
 🤡	clown face	clown|face		
@@ -445,8 +445,8 @@
 🏃‍➡️	person running facing right	facing|fast|hurry|marathon|move|person|quick|race|racing|right|run|rush|speed		t
 🏃‍♀️‍➡️	woman running facing right	facing|fast|hurry|marathon|move|quick|race|racing|right|run|rush|speed|woman		t
 🏃‍♂️‍➡️	man running facing right	facing|fast|hurry|man|marathon|move|quick|race|racing|right|run|rush|speed		t
-💃	woman dancing	dance|dancer|dancing|elegant|festive|flair|flamenco|groove|let’s|salsa|tango|woman		t
-🕺	man dancing	dance|dancer|dancing|elegant|festive|flair|flamenco|groove|let’s|man|salsa|tango		t
+💃	woman dancing	dance|dancer|dancing|elegant|festive|flair|flamenco|groove|let’s|salsa|tango|woman	woman dancing|dance|dancer|dancing|elegant|festive|flair|flamenco|groove|let's|salsa|tango|woman	t
+🕺	man dancing	dance|dancer|dancing|elegant|festive|flair|flamenco|groove|let’s|man|salsa|tango	man dancing|dance|dancer|dancing|elegant|festive|flair|flamenco|groove|let's|man|salsa|tango	t
 🕴️	person in suit levitating	business|levitating|person|suit		t
 👯	people with bunny ears	bestie|bff|bunny|counterpart|dancer|double|ear|identical|pair|party|partying|people|soulmate|twin|twinsies		t
 👯‍♂️	men with bunny ears	bestie|bff|bunny|counterpart|dancer|double|ear|identical|men|pair|party|partying|people|soulmate|twin|twinsies		t
@@ -990,29 +990,29 @@
 ⏱️	stopwatch	clock|stopwatch|time		
 ⏲️	timer clock	clock|timer		
 🕰️	mantelpiece clock	clock|mantelpiece|time		
-🕛	twelve o’clock	12|12:00|clock|o’clock|time|twelve		
+🕛	twelve o’clock	12|12:00|clock|o’clock|time|twelve	twelve o'clock|12|12:00|clock|o'clock|time|twelve	
 🕧	twelve-thirty	12|12:30|30|clock|thirty|time|twelve|twelve-thirty		
-🕐	one o’clock	1|1:00|clock|o’clock|one|time		
+🕐	one o’clock	1|1:00|clock|o’clock|one|time	one o'clock|1|1:00|clock|o'clock|one|time	
 🕜	one-thirty	1|1:30|30|clock|one|one-thirty|thirty|time		
-🕑	two o’clock	2|2:00|clock|o’clock|time|two		
+🕑	two o’clock	2|2:00|clock|o’clock|time|two	two o'clock|2|2:00|clock|o'clock|time|two	
 🕝	two-thirty	2|2:30|30|clock|thirty|time|two|two-thirty		
-🕒	three o’clock	3|3:00|clock|o’clock|three|time		
+🕒	three o’clock	3|3:00|clock|o’clock|three|time	three o'clock|3|3:00|clock|o'clock|three|time	
 🕞	three-thirty	3|3:30|30|clock|thirty|three|three-thirty|time		
-🕓	four o’clock	4|4:00|clock|four|o’clock|time		
+🕓	four o’clock	4|4:00|clock|four|o’clock|time	four o'clock|4|4:00|clock|four|o'clock|time	
 🕟	four-thirty	30|4|4:30|clock|four|four-thirty|thirty|time		
-🕔	five o’clock	5|5:00|clock|five|o’clock|time		
+🕔	five o’clock	5|5:00|clock|five|o’clock|time	five o'clock|5|5:00|clock|five|o'clock|time	
 🕠	five-thirty	30|5|5:30|clock|five|five-thirty|thirty|time		
-🕕	six o’clock	6|6:00|clock|o’clock|six|time		
+🕕	six o’clock	6|6:00|clock|o’clock|six|time	six o'clock|6|6:00|clock|o'clock|six|time	
 🕡	six-thirty	30|6|6:30|clock|six|six-thirty|thirty		
-🕖	seven o’clock	0|7|7:00|clock|o’clock|seven		
+🕖	seven o’clock	0|7|7:00|clock|o’clock|seven	seven o'clock|0|7|7:00|clock|o'clock|seven	
 🕢	seven-thirty	30|7|7:30|clock|seven|seven-thirty|thirty		
-🕗	eight o’clock	8|8:00|clock|eight|o’clock|time		
+🕗	eight o’clock	8|8:00|clock|eight|o’clock|time	eight o'clock|8|8:00|clock|eight|o'clock|time	
 🕣	eight-thirty	30|8|8:30|clock|eight|eight-thirty|thirty|time		
-🕘	nine o’clock	9|9:00|clock|nine|o’clock|time		
+🕘	nine o’clock	9|9:00|clock|nine|o’clock|time	nine o'clock|9|9:00|clock|nine|o'clock|time	
 🕤	nine-thirty	30|9|9:30|clock|nine|nine-thirty|thirty|time		
-🕙	ten o’clock	0|10|10:00|clock|o’clock|ten		
+🕙	ten o’clock	0|10|10:00|clock|o’clock|ten	ten o'clock|0|10|10:00|clock|o'clock|ten	
 🕥	ten-thirty	10|10:30|30|clock|ten|ten-thirty|thirty|time		
-🕚	eleven o’clock	11|11:00|clock|eleven|o’clock|time		
+🕚	eleven o’clock	11|11:00|clock|eleven|o’clock|time	eleven o'clock|11|11:00|clock|eleven|o'clock|time	
 🕦	eleven-thirty	11|11:30|30|clock|eleven|eleven-thirty|thirty|time		
 🌑	new moon	dark|moon|new|space		
 🌒	waxing crescent moon	crescent|dreams|moon|space|waxing		
@@ -1165,7 +1165,7 @@
 🩲	briefs	bathing|briefs|one-piece|suit|swimsuit|underwear		
 🩳	shorts	bathing|pants|shorts|suit|swimsuit|underwear		
 👙	bikini	bathing|beach|bikini|clothing|pool|suit|swim		
-👚	woman’s clothes	blouse|clothes|clothing|collar|dress|dressed|lady|shirt|shopping|woman|woman’s		
+👚	woman’s clothes	blouse|clothes|clothing|collar|dress|dressed|lady|shirt|shopping|woman|woman’s	woman's clothes|blouse|clothes|clothing|collar|dress|dressed|lady|shirt|shopping|woman|woman's	
 🪭	folding hand fan	clack|clap|cool|cooling|dance|fan|flirt|flutter|folding|hand|hot|shy		
 👛	purse	clothes|clothing|coin|dress|fancy|handbag|purse|shopping		
 👜	handbag	bag|clothes|clothing|dress|handbag|lady|purse|shopping		
@@ -1173,22 +1173,22 @@
 🛍️	shopping bags	bag|bags|hotel|shopping		
 🎒	backpack	backpack|backpacking|bag|bookbag|education|rucksack|satchel|school		
 🩴	thong sandal	beach|flip|flop|sandal|sandals|shoe|thong|thongs|zōri	thong sandal|beach|flip|flop|sandal|sandals|shoe|thong|thongs|zori	
-👞	man’s shoe	brown|clothes|clothing|feet|foot|kick|man|man’s|shoe|shoes|shopping		
+👞	man’s shoe	brown|clothes|clothing|feet|foot|kick|man|man’s|shoe|shoes|shopping	man's shoe|brown|clothes|clothing|feet|foot|kick|man|man's|shoe|shoes|shopping	
 👟	running shoe	athletic|clothes|clothing|fast|kick|running|shoe|shoes|shopping|sneaker|tennis		
 🥾	hiking boot	backpacking|boot|brown|camping|hiking|outdoors|shoe		
 🥿	flat shoe	ballet|comfy|flat|flats|shoe|slip-on|slipper		
 👠	high-heeled shoe	clothes|clothing|dress|fashion|heel|heels|high-heeled|shoe|shoes|shopping|stiletto|woman		
-👡	woman’s sandal	clothing|sandal|shoe|woman|woman’s		
+👡	woman’s sandal	clothing|sandal|shoe|woman|woman’s	woman's sandal|clothing|sandal|shoe|woman|woman's	
 🩰	ballet shoes	ballet|dance|shoes		
-👢	woman’s boot	boot|clothes|clothing|dress|shoe|shoes|shopping|woman|woman’s		
+👢	woman’s boot	boot|clothes|clothing|dress|shoe|shoes|shopping|woman|woman’s	woman's boot|boot|clothes|clothing|dress|shoe|shoes|shopping|woman|woman's	
 🪮	hair pick	Afro|comb|groom|hair|pick	hair pick|afro|comb|groom|hair|pick	
 👑	crown	clothing|crown|family|king|medieval|queen|royal|royalty|win		
-👒	woman’s hat	clothes|clothing|garden|hat|hats|party|woman|woman’s		
+👒	woman’s hat	clothes|clothing|garden|hat|hats|party|woman|woman’s	woman's hat|clothes|clothing|garden|hat|hats|party|woman|woman's	
 🎩	top hat	clothes|clothing|fancy|formal|hat|magic|top|tophat		
 🎓	graduation cap	cap|celebration|clothing|education|graduation|hat|scholar		
 🧢	billed cap	baseball|bent|billed|cap|dad|hat		
 🪖	military helmet	army|helmet|military|soldier|war|warrior		
-⛑️	rescue worker’s helmet	aid|cross|face|hat|helmet|rescue|worker’s		
+⛑️	rescue worker’s helmet	aid|cross|face|hat|helmet|rescue|worker’s	rescue worker's helmet|aid|cross|face|hat|helmet|rescue|worker's	
 📿	prayer beads	beads|clothing|necklace|prayer|religion		
 💄	lipstick	cosmetics|date|lipstick|makeup		
 💍	ring	diamond|engaged|engagement|married|ring|romance|shiny|sparkling|wedding		
@@ -1414,8 +1414,8 @@
 🚮	litter in bin sign	bin|litter|litterbin|sign		
 🚰	potable water	drinking|potable|water		
 ♿	wheelchair symbol	access|handicap|symbol|wheelchair		
-🚹	men’s room	bathroom|lavatory|man|men’s|restroom|room|toilet|WC	men’s room|bathroom|lavatory|man|men’s|restroom|room|toilet|wc	
-🚺	women’s room	bathroom|lavatory|restroom|room|toilet|WC|woman|women’s	women’s room|bathroom|lavatory|restroom|room|toilet|wc|woman|women’s	
+🚹	men’s room	bathroom|lavatory|man|men’s|restroom|room|toilet|WC	men's room|bathroom|lavatory|man|men's|restroom|room|toilet|wc	
+🚺	women’s room	bathroom|lavatory|restroom|room|toilet|WC|woman|women’s	women's room|bathroom|lavatory|restroom|room|toilet|wc|woman|women's	
 🚻	restroom	bathroom|lavatory|restroom|toilet|WC	restroom|bathroom|lavatory|restroom|toilet|wc	
 🚼	baby symbol	baby|changing|symbol		
 🚾	water closet	bathroom|closet|lavatory|restroom|toilet|water|WC	water closet|bathroom|closet|lavatory|restroom|toilet|water|wc	
@@ -1686,7 +1686,7 @@
 🇨🇫	flag: Central African Republic	flag	flag: central african republic|flag	
 🇨🇬	flag: Congo - Brazzaville	flag	flag: congo - brazzaville|flag	
 🇨🇭	flag: Switzerland	flag	flag: switzerland|flag	
-🇨🇮	flag: Côte d’Ivoire	flag	flag: cote d’ivoire|flag	
+🇨🇮	flag: Côte d’Ivoire	flag	flag: cote d'ivoire|flag	
 🇨🇰	flag: Cook Islands	flag	flag: cook islands|flag	
 🇨🇱	flag: Chile	flag	flag: chile|flag	
 🇨🇲	flag: Cameroon	flag	flag: cameroon|flag	
