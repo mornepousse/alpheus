@@ -2708,3 +2708,11 @@ The battery was the first feature moved, and it corrected the rules written befo
 Why write it down: the next feature to move follows the battery, and a rule that the pilot bent without a word would be bent again, or checked against the wrong thing.
 
 Date: 2026-12-14 · Source: `a_feature_s_object_is_not_counted`, `app_gets_no_new_field` (`crates/alpheus-daemon/tests/ratchets.rs`), `the_charge_limit_logs_fixed_words` (`crates/alpheus-daemon/tests/guardrails_charge.rs`)
+
+### The data-control device has one owner, which the history and voice request
+
+The clipboard history and read aloud both need the compositor's data-control device, and a seat takes one. It lives in `clipboard/device.rs` (`DataDevice`: the manager's device, the read deadline's timer, the protocol bound), and `clipboard/control.rs` is still the only file that names the protocol. The device exists while either asks for it: the history (`[clipboard] enabled`) or voice (`[voice] tts` set, which keeps the selections to read on the key). With the history off and `tts` set it exists for voice alone, and the history is absent: nothing is stored, nothing is read on a selection change. With both off nothing is bound.
+
+Why one owner: one device per seat, one place naming the protocol, and the history's privacy rules (the sensitive hint, the own marker, the password quiet window, the 256 KiB cap) stay where they were, untouched by a second asker. Voice reads a selection on its key only, keeps no text, and its text never reaches the history.
+
+Date: 2026-12-15 · Source: tests `the_primary_offer_goes_at_once_unless_voice_asks` and `history_off_reads_nothing` (`clipboard/device/tests.rs`)
