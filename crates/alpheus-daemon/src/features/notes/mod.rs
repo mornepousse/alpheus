@@ -10,6 +10,7 @@ mod model;
 mod paste;
 mod store;
 mod surface;
+mod tabs;
 mod text;
 mod view;
 

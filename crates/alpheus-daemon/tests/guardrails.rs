@@ -1762,6 +1762,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notes/keys.rs",
     "features/notes/model.rs",
     "features/notes/marks.rs",
+    "features/notes/tabs.rs",
     "features/notes/view.rs",
     "features/notes/store.rs",
     "features/notes/surface.rs",
@@ -3897,18 +3898,6 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     assert!(!glue.contains("Command::new") && !glue.contains("thread::"), "no process, no thread");
 }
 
-#[test]
-fn the_index_ban_sees_ranges_and_bare_indexes() {
-    for bad in ["let x = &s[a..b];", "s[a..=b]", "let t = v[i];", "f(x)[0]", "f()?[0]", "m[i][j]", "&s[..n]", "&s[n..]", "w[..]"] {
-        assert!(panicking_index(bad).is_some(), "{bad}");
-    }
-    for good in
-        ["let a: [u8; 4] = [0; 4];", "#[derive(Debug)]", "let v = vec![1, 2];", "s.get(a..b)", "for i in 0..n {}", "fn f(x: &[u8]) {}"]
-    {
-        assert!(panicking_index(good).is_none(), "{good}");
-    }
-}
-
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
@@ -4756,12 +4745,6 @@ fn the_hooks_are_fed_where_state_changes() {
         checked += 1;
     }
     assert_eq!(checked, 7);
-}
-
-#[test]
-fn log_calls_take_the_whole_statement() {
-    let text = "log(\"a\");\nlog(&format!(\n    \"b {}\",\n    pad.text().len()\n));\nother(x);";
-    assert_eq!(log_calls(text), ["log(\"a\")", "log(&format!(\n    \"b {}\",\n    pad.text().len()\n))"]);
 }
 
 /// The capture selector's model is pure: no log, no panicking path, no slicing by range (a

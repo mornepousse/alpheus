@@ -58,7 +58,7 @@ fn relative_path(p: &Path) -> String {
 /// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
 macro_rules! notes_files { ($($f:literal)*) => { [$(concat!("features/notes/", $f, ".rs")),*] } }
 
-const NOTES_PURE: [&str; 8] = notes_files!("text" "lines" "keys" "model" "view" "store" "mod" "marks");
+const NOTES_PURE: [&str; 9] = notes_files!("text" "lines" "keys" "model" "view" "store" "mod" "marks" "tabs");
 
 /// 1 when `text.rs`'s only `replace_range` is the one in `fn splice`, after both ends are checked
 /// with `is_char_boundary`; else 0 (so the count check fails). The body is read from the code alone,
@@ -220,4 +220,16 @@ fn the_notes_glue_has_no_panicking_path() {
             }
         }
     }
+}
+
+/// Quick notes: nine tabs at most, nine files named in one place.
+#[test]
+fn the_notes_hold_at_most_nine_tabs() {
+    let prod = production_code_without_comments(&file("features/notes/tabs.rs"));
+    assert!(prod.contains("MAX_TABS: usize = 9;"), "nine tabs");
+    let at = prod.find("const FILES: [&str; MAX_TABS] =").expect("the FILES array");
+    let after = &prod[at..];
+    let files = after.get(after.find("] =").unwrap_or_default() + 3..).and_then(|rest| rest.split("];").next()).unwrap_or_default();
+    let entries = files.trim().trim_start_matches('[').split(',').filter(|e| !e.trim().is_empty()).count();
+    assert_eq!(entries, 9, "the FILES array holds nine entries: {files}");
 }

@@ -712,4 +712,22 @@ mod tests {
         let dead = std::panic::catch_unwind(|| assert_placeholders_reached(&["{what}", "{dead}"], code, &["log(", "note("]));
         assert!(dead.is_err(), "a placeholder only a longer name carries is not reached");
     }
+
+    #[test]
+    fn the_index_ban_sees_ranges_and_bare_indexes() {
+        for bad in ["let x = &s[a..b];", "s[a..=b]", "let t = v[i];", "f(x)[0]", "f()?[0]", "m[i][j]", "&s[..n]", "&s[n..]", "w[..]"] {
+            assert!(panicking_index(bad).is_some(), "{bad}");
+        }
+        for good in
+            ["let a: [u8; 4] = [0; 4];", "#[derive(Debug)]", "let v = vec![1, 2];", "s.get(a..b)", "for i in 0..n {}", "fn f(x: &[u8]) {}"]
+        {
+            assert!(panicking_index(good).is_none(), "{good}");
+        }
+    }
+
+    #[test]
+    fn log_calls_take_the_whole_statement() {
+        let text = "log(\"a\");\nlog(&format!(\n    \"b {}\",\n    pad.text().len()\n));\nother(x);";
+        assert_eq!(log_calls(text), ["log(\"a\")", "log(&format!(\n    \"b {}\",\n    pad.text().len()\n))"]);
+    }
 }
