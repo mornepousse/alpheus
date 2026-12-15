@@ -45,9 +45,9 @@
 ## Lot overview
 
 - [x] Lot 1 : the moves: the quick allowlist test, the Wi-Fi list to `features/wifi/`, its follow, `valid_uuid` (Tasks 1-4)
-- [ ] Lot 2 : the captive portal: reading, machine, wiring, panel (Tasks 5-8)
-- [ ] Lot 3 : the card's picture and the `alpheus-wifi-qr` program (Tasks 9-12)
-- [ ] Lot 4 : the daemon's two entry points and the packaging (Tasks 13-15)
+- [x] Lot 2 : the captive portal: reading, machine, wiring, panel (Tasks 5-8)
+- [x] Lot 3 : the card's picture and the `alpheus-wifi-qr` program (Tasks 9-12)
+- [x] Lot 4 : the daemon's two entry points and the packaging (Tasks 13-15)
 - [ ] Lot 5 : measurements (own agent) and docs (Tasks 16-17)
 
 The order is the spec's: the move alone, then the portal (no new crate, no source), then the card crate, then the daemon's entry points.
