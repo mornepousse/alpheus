@@ -5,6 +5,7 @@
 
 use super::Note;
 use super::reader::ReadView;
+use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb, Request};
 
 /// What the pill shows now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,6 +57,21 @@ pub fn rows(view: &PillView) -> (String, Vec<Button>) {
         PillView::Recording => ("● recording".into(), vec![Button::Stop]),
         PillView::Transcribing => ("transcribing…".into(), vec![Button::Stop]),
         PillView::Note(note) => (note.text().into(), Vec::new()),
+    }
+}
+
+/// The request a click on `button` makes: the same as `alpheus-launch --read …` or `--dictate`.
+/// None for a button the view does not draw.
+pub fn verb_of(view: &PillView, button: Button) -> Option<Request> {
+    match (view, button) {
+        (PillView::Reading(_), Button::PauseResume) => Some(Request::Read(ReadVerb::Pause)),
+        (PillView::Reading(_), Button::Slower) => Some(Request::Read(ReadVerb::Slower)),
+        (PillView::Reading(_), Button::Faster) => Some(Request::Read(ReadVerb::Faster)),
+        (PillView::Reading(_), Button::Next) => Some(Request::Read(ReadVerb::Next)),
+        (PillView::Reading(_), Button::Stop) => Some(Request::Read(ReadVerb::Stop)),
+        (PillView::Recording, Button::Stop) => Some(Request::Dictate(DictateVerb::Toggle)),
+        (PillView::Transcribing, Button::Stop) => Some(Request::Dictate(DictateVerb::Cancel)),
+        _ => None,
     }
 }
 

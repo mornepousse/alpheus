@@ -94,12 +94,26 @@ fn only_the_reader_pauses() {
 #[test]
 fn the_pill_draws_no_text_of_the_reading() {
     for (name, code) in voice_files() {
-        if name.contains("pill") {
+        if name.contains("pill") || name.ends_with("surface.rs") {
             for word in ["sentence", "Sentence", "reading_text", "current_text"] {
                 assert!(!code.contains(word), "{word} in {name}");
             }
         }
     }
+}
+
+/// The pill is one Overlay layer surface (the only layer Hyprland draws above a fullscreen window)
+/// that takes no keyboard: a click is all it takes.
+#[test]
+fn the_pill_is_one_overlay_surface_without_the_keyboard() {
+    let files = voice_files();
+    let code = &files.iter().find(|(n, _)| n == "features/voice/surface.rs").expect("surface.rs").1;
+    assert_eq!(code.matches("create_layer_surface(").count(), 1, "one layer surface");
+    let at = code.find("create_layer_surface(").unwrap();
+    let call = &code[at..at + code[at..].find(';').unwrap()];
+    assert!(call.contains("Layer::Overlay"), "{call}");
+    assert!(code.contains("set_keyboard_interactivity(KeyboardInteractivity::None)"), "the pill takes no keyboard");
+    assert!(!code.contains("OnDemand") && !code.contains("Exclusive"), "no key focus, no exclusive zone but 0");
 }
 
 /// The body of `fn <name>(` of `code`: up to the first line that is a lone `}`.

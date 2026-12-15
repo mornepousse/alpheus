@@ -7,10 +7,10 @@ mod config;
 mod dictation;
 mod files;
 mod lexicon;
-#[allow(dead_code)] // the pill's surface draws these
 mod pill;
 mod reader;
 mod split;
+pub(crate) mod surface;
 
 use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
 pub(crate) use app::{Source, VoiceApp, request};

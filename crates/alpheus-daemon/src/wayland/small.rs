@@ -8,8 +8,16 @@
 
 use super::*;
 
+fn surface_owned(app: &App, surface: &wl_surface::WlSurface) -> bool {
+    crate::features::voice::surface::owns(app, surface)
+}
+
 /// A scale change of a small surface's own.
 pub(super) fn scale(app: &mut App, surface: &wl_surface::WlSurface, f: i32) -> bool {
+    if surface_owned(app, surface) {
+        crate::features::voice::surface::scale(app, f);
+        return true;
+    }
     app.bubbles_scale(surface, f) || app.osd_scale(surface, f)
 }
 
@@ -21,6 +29,10 @@ pub(super) fn closed(app: &mut App, layer: &LayerSurface) -> bool {
     }
     if app.osd_owns(layer.wl_surface()) {
         app.osd_layer_closed();
+        return true;
+    }
+    if surface_owned(app, layer.wl_surface()) {
+        crate::features::voice::surface::closed(app);
         return true;
     }
     false
@@ -36,6 +48,10 @@ pub(super) fn configured(app: &mut App, layer: &LayerSurface, size: (u32, u32)) 
         app.osd_configured(size);
         return true;
     }
+    if surface_owned(app, layer.wl_surface()) {
+        crate::features::voice::surface::configured(app, size);
+        return true;
+    }
     false
 }
 
@@ -49,5 +65,5 @@ pub(super) fn pointer(app: &mut App, conn: &Connection, ev: &PointerEvent) -> bo
         log("osd: a pointer event reached the pill");
         return true;
     }
-    false
+    crate::features::voice::surface::pointer(app, conn, ev)
 }

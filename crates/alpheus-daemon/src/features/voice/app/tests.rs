@@ -128,3 +128,40 @@ fn an_area_is_stamped_with_the_key_press() {
     assert_eq!(v.area_stamp(), pressed);
     assert!(v.area_stamp() > pressed, "taken once; then now");
 }
+
+#[test]
+fn the_pill_exists_only_with_a_view() {
+    let mut v = app("[voice]\ntts = [\"t\", \"{out}\"]\n");
+    assert_eq!(v.view(), None, "nothing to show at rest");
+    assert_eq!(v.deadline(), None, "and nothing armed");
+    let before = Instant::now();
+    v.settle_note(&Out { note: Some(Note::CopiedPasteIt), ..Out::default() });
+    assert_eq!(v.view(), Some(PillView::Note(Note::CopiedPasteIt)));
+    let until = v.deadline().expect("the timer is armed to the note's end");
+    assert!(until >= before + Note::CopiedPasteIt.lasts() && until <= Instant::now() + Note::CopiedPasteIt.lasts());
+    v.expire_note(until - std::time::Duration::from_millis(1));
+    assert!(v.view().is_some(), "not before its time");
+    v.expire_note(until);
+    assert_eq!(v.view(), None, "its expiry takes the pill away");
+    assert_eq!(v.deadline(), None);
+}
+
+#[test]
+fn a_pill_click_is_its_verb() {
+    use super::super::pill::{Button, verb_of};
+    use crate::features::voice::reader::ReadView;
+    let reading = PillView::Reading(ReadView { at: 2, of: 5, waiting: false, paused: false, speed: None });
+    for (button, verb) in [
+        (Button::PauseResume, ReadVerb::Pause),
+        (Button::Slower, ReadVerb::Slower),
+        (Button::Faster, ReadVerb::Faster),
+        (Button::Next, ReadVerb::Next),
+        (Button::Stop, ReadVerb::Stop),
+    ] {
+        assert_eq!(verb_of(&reading, button), Some(Request::Read(verb)), "{button:?}");
+    }
+    assert_eq!(verb_of(&PillView::Recording, Button::Stop), Some(Request::Dictate(DictateVerb::Toggle)));
+    assert_eq!(verb_of(&PillView::Transcribing, Button::Stop), Some(Request::Dictate(DictateVerb::Cancel)));
+    assert_eq!(verb_of(&PillView::Recording, Button::Next), None, "a button the pill does not draw");
+    assert_eq!(verb_of(&PillView::Note(Note::NothingHeard), Button::Stop), None, "a note has no button");
+}

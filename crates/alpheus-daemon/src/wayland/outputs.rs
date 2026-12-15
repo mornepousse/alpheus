@@ -49,6 +49,7 @@ impl OutputHandler for App {
         self.wallpaper_output_gone(&output);
         self.bubbles_output_gone(&output);
         self.osd_output_gone(&output);
+        crate::features::voice::surface::output_gone(self, &output);
         if let Some(i) = self.surfaces.iter().position(|s| s.output == output) {
             self.remove(i);
         }

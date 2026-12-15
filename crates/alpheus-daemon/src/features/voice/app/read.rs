@@ -555,6 +555,7 @@ pub(super) fn settle(app: &mut App, out: ReadOut) {
         log("voice: child could not be watched");
         step(app, |voice, exec| voice.read_fail(exec));
     }
+    super::surface::sync(app);
 }
 
 /// The notice, in fixed words (as the dictation's).

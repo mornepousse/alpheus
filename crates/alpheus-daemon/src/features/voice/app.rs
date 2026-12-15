@@ -6,6 +6,7 @@ mod read;
 
 use super::dictation::DictView;
 use super::pill::PillView;
+use super::surface;
 use super::{KeyAct, Lexicon, Note, State, Verb, VoiceConfig, load_lexicon, prepare, verdict};
 use crate::captures::{Plan, plan_read};
 use crate::deadline::DeadlineTimer;
@@ -48,6 +49,8 @@ pub(crate) struct VoiceApp {
     generations: std::cell::Cell<u64>,
     /// The one deadline: the dictation's cap while it records, a note's end.
     timer: DeadlineTimer,
+    /// The pill's surface while a view shows (`surface.rs`); dropped with its pool when none is left.
+    pub(super) pill: Option<surface::OpenPill>,
 }
 
 /// Which child a pidfd is for; the generation (in the watch) drops a stale end.
@@ -90,12 +93,21 @@ impl VoiceApp {
             reading: None,
             generations: std::cell::Cell::new(0),
             timer: DeadlineTimer::new(),
+            pill: None,
         }
     }
 
     /// The moment the one timer is for: the dictation's cap or stop limit, or a note's end.
     fn deadline(&self) -> Option<Instant> {
         [self.dictator.cap(), self.dictator.stop_by(), self.note_until.filter(|_| self.note.is_some())].into_iter().flatten().min()
+    }
+
+    /// The note goes once its end is reached (the one timer's callback).
+    fn expire_note(&mut self, now: Instant) {
+        if self.note_until.is_some_and(|t| t <= now) {
+            self.note = None;
+            self.note_until = None;
+        }
     }
 
     /// What a step asked, for the state it can reach alone: the note, with its end.
@@ -132,13 +144,12 @@ impl VoiceApp {
         sentences
     }
 
-    #[allow(dead_code)] // read by the pill's surface
+    #[allow(dead_code)] // the tests read it
     pub(crate) fn note(&self) -> Option<Note> {
         self.note
     }
 
     /// What the pill shows: a dictation, else a reading, else a note.
-    #[allow(dead_code)] // read by the pill's surface
     pub(crate) fn view(&self) -> Option<PillView> {
         self.dictator
             .view()
@@ -181,7 +192,9 @@ impl VoiceApp {
 /// Guarded as the other verbs are: a panic reads the user's text right here, so it is caught and
 /// answered with a fixed word, never its message.
 pub(crate) fn request(app: &mut App, request: &Request) -> Reply {
-    guard(|| answer_request(app, request))
+    let reply = guard(|| answer_request(app, request));
+    surface::sync(app);
+    reply
 }
 
 /// `f`'s reply, or a fixed error when it panicked.
@@ -259,6 +272,7 @@ fn due(app: &mut App, now: Instant) {
         app.voice.note = None;
         app.voice.note_until = None;
     }
+    surface::sync(app);
 }
 
 /// Whether `f` ran to its end; a panic is caught (the daemon goes on).
@@ -267,10 +281,7 @@ fn timer_guard(f: impl FnOnce()) -> bool {
 }
 
 fn due_step(app: &mut App, now: Instant) {
-    if app.voice.note_until.is_some_and(|t| t <= now) {
-        app.voice.note = None;
-        app.voice.note_until = None;
-    }
+    app.voice.expire_note(now);
     if app.voice.dictator.cap().is_some_and(|t| t <= now) {
         step(app, |voice, exec, copy| voice.dictate_cap(exec, copy));
     } else if app.voice.dictator.stop_by().is_some_and(|t| t <= now) {
@@ -337,6 +348,7 @@ fn step(app: &mut App, run: impl FnOnce(&mut VoiceApp, &dyn alpheus_common::exec
         dictate::failed(app);
     }
     sync_timer(app);
+    surface::sync(app);
 }
 
 fn sync_timer(app: &mut App) {
@@ -437,6 +449,7 @@ impl App {
         if !sentences.is_empty() {
             read::begin(self, source, sentences);
         }
+        surface::sync(self);
     }
 }
 
