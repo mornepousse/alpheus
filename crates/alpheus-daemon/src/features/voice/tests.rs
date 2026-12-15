@@ -6,8 +6,8 @@ fn a_grown_sentence_is_cut_again() {
     let lexicon = Lexicon::parse(&format!("git = {}\n", "grandmot ".repeat(500)));
     let pieces = prepare(&sentence, Some(&lexicon));
     assert!(pieces.len() > 1);
-    let page = alpheus_common::exec::MAX_INPUT - 1;
-    assert!(pieces.iter().all(|p| p.len() <= page), "{:?}", pieces.iter().map(String::len).collect::<Vec<_>>());
+    let page = alpheus_common::exec::MAX_INPUT;
+    assert!(pieces.iter().all(|p| p.len() < page), "{:?}", pieces.iter().map(String::len).collect::<Vec<_>>());
 }
 
 /// A sentence the lexicon grows to exactly one page (the engine's newline would be the byte past it).

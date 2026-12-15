@@ -56,6 +56,14 @@ pub enum SpeedAt {
     Nowhere,
 }
 
+/// How the engine is run: one run per sentence (`{out}`), or one engine per reading fed a sentence
+/// a line at a time (`{dir}`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Feed {
+    PerSentence,
+    Lines,
+}
+
 /// What the pill says for a moment, in fixed words (never a text).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Note {

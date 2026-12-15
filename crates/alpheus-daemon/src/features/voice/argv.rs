@@ -6,15 +6,16 @@
 use super::Speed;
 use std::path::Path;
 
-/// `template` with each element that is exactly `{out}`, `{file}` or `{speed}` replaced by the
+/// `template` with each element that is exactly `{out}`, `{file}`, `{dir}` or `{speed}` replaced by the
 /// value given for it; an element holding one inside a longer text stays as written (`[voice]` is
 /// checked to hold none), and a placeholder with no value stays as it is.
-pub fn fill(template: &[String], out: Option<&Path>, file: Option<&Path>, speed: Option<Speed>) -> Vec<String> {
+pub fn fill(template: &[String], out: Option<&Path>, file: Option<&Path>, dir: Option<&Path>, speed: Option<Speed>) -> Vec<String> {
     template
         .iter()
         .map(|element| match element.as_str() {
             "{out}" if out.is_some() => out.map_or_else(String::new, |p| p.to_string_lossy().into_owned()),
             "{file}" if file.is_some() => file.map_or_else(String::new, |p| p.to_string_lossy().into_owned()),
+            "{dir}" if dir.is_some() => dir.map_or_else(String::new, |p| p.to_string_lossy().into_owned()),
             "{speed}" if speed.is_some() => speed.map_or_else(String::new, Speed::text),
             _ => element.clone(),
         })

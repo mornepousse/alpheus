@@ -57,7 +57,14 @@ fn speed_goes_where_its_placeholder_is() {
 #[test]
 fn errors_name_the_key() {
     let cases: &[(&str, &str)] = &[
-        ("tts = [\"x\"]", "voice.tts: \"{out}\" must be there exactly once"),
+        ("tts = [\"x\"]", "voice.tts: \"{out}\" or \"{dir}\" must be there, exactly once"),
+        ("tts = [\"x\", \"{out}\", \"{dir}\"]", "voice.tts: \"{out}\" or \"{dir}\" must be there, exactly once"),
+        ("tts = [\"x\", \"{dir}\", \"{dir}\"]", "voice.tts: \"{dir}\" must be there at most 1 time"),
+        ("tts = [\"x\", \"{dir}\", \"{speed}\"]", "voice.tts: \"{speed}\" goes in voice.player when tts takes \"{dir}\""),
+        ("player = [\"p\", \"{file}\", \"{dir}\"]", "voice.player: \"{dir}\" is not accepted here"),
+        ("stt = [\"s\", \"{file}\", \"{dir}\"]", "voice.stt: \"{dir}\" is not accepted here"),
+        ("record = [\"r\", \"{out}\", \"{dir}\"]", "voice.record: \"{dir}\" is not accepted here"),
+        ("type = [\"w\", \"{dir}\"]", "voice.type: \"{dir}\" is not accepted here"),
         ("tts = [\"x\", \"{out}\", \"{file}\"]", "voice.tts: \"{file}\" is not accepted here"),
         (
             "tts = [\"x\", \"{out}\", \"{speed}\"]\nplayer = [\"p\", \"{file}\", \"{speed}\"]",
@@ -106,4 +113,15 @@ fn the_bounds_are_inclusive_and_an_unused_engine_may_be_empty() {
 fn a_bad_voice_table_is_reported_before_the_timer_and_the_bindings() {
     let e = BarConfig::from_text("[voice]\nspeed = 0.1\n[timer]\ncountdown = 0\n").unwrap_err();
     assert_eq!(e, "voice.speed: 0.5 to 3.0");
+}
+
+#[test]
+fn a_fed_engine_parses() {
+    let c = voice("[voice]\ntts = [\"pocket-tts\", \"--dir\", \"{dir}\"]\nplayer = [\"pw-play\", \"{file}\", \"--rate\", \"{speed}\"]\n")
+        .unwrap();
+    assert_eq!(c.feed(), Feed::Lines);
+    assert_eq!(c.speed_at(), SpeedAt::Player);
+    let c = voice(SPEC).unwrap();
+    assert_eq!(c.feed(), Feed::PerSentence);
+    assert_eq!(voice("").unwrap().feed(), Feed::PerSentence, "off: the default form");
 }

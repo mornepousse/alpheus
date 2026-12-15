@@ -1,6 +1,6 @@
 //! `[voice]`, with its checks: the engines' argv templates, the starting speed, the lexicon, the cap.
 
-use super::{Speed, SpeedAt};
+use super::{Feed, Speed, SpeedAt};
 use crate::config::check_placeholders;
 use serde::Deserialize;
 
@@ -8,7 +8,9 @@ use serde::Deserialize;
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct VoiceConfig {
-    /// `{out}` once, `{speed}` at most once; the sentence on standard input; empty: no read aloud.
+    /// Exactly one of `{out}` (a run per sentence, the sentence on standard input) and `{dir}` (one
+    /// engine per reading: a sentence per line on its input, a WAV path per line on its output),
+    /// once; `{speed}` at most once, never with `{dir}`; empty: no read aloud.
     pub tts: Vec<String>,
     /// `{file}` once, `{speed}` at most once; `{speed}` in `tts` or here, never both.
     pub player: Vec<String>,
@@ -54,6 +56,11 @@ impl VoiceConfig {
         !self.stt.is_empty()
     }
 
+    /// How the engine is run: `Lines` when `tts` holds `{dir}`.
+    pub fn feed(&self) -> Feed {
+        if self.tts.iter().any(|a| a == "{dir}") { Feed::Lines } else { Feed::PerSentence }
+    }
+
     /// Where `{speed}` is written, if anywhere.
     pub fn speed_at(&self) -> SpeedAt {
         let has = |c: &[String]| c.iter().any(|a| a == "{speed}");
@@ -91,16 +98,23 @@ impl VoiceConfig {
             }
         }
         let rules = [
-            ("voice.tts", &self.tts, [("{out}", 1, 1), ("{file}", 0, 0), ("{speed}", 0, 1)]),
-            ("voice.player", &self.player, [("{file}", 1, 1), ("{out}", 0, 0), ("{speed}", 0, 1)]),
-            ("voice.stt", &self.stt, [("{file}", 1, 1), ("{out}", 0, 0), ("{speed}", 0, 0)]),
-            ("voice.record", &self.record, [("{out}", 1, 1), ("{file}", 0, 0), ("{speed}", 0, 0)]),
-            ("voice.type", &self.typer, [("{file}", 0, 0), ("{out}", 0, 0), ("{speed}", 0, 0)]),
+            ("voice.tts", &self.tts, [("{out}", 0, 1), ("{dir}", 0, 1), ("{file}", 0, 0), ("{speed}", 0, 1)]),
+            ("voice.player", &self.player, [("{file}", 1, 1), ("{out}", 0, 0), ("{dir}", 0, 0), ("{speed}", 0, 1)]),
+            ("voice.stt", &self.stt, [("{file}", 1, 1), ("{out}", 0, 0), ("{dir}", 0, 0), ("{speed}", 0, 0)]),
+            ("voice.record", &self.record, [("{out}", 1, 1), ("{file}", 0, 0), ("{dir}", 0, 0), ("{speed}", 0, 0)]),
+            ("voice.type", &self.typer, [("{file}", 0, 0), ("{out}", 0, 0), ("{dir}", 0, 0), ("{speed}", 0, 0)]),
         ];
         for (key, command, placeholders) in rules {
             check_placeholders(key, command, &placeholders)?;
         }
+        let count = |c: &[String], p: &str| c.iter().filter(|a| *a == p).count();
+        if self.reads() && count(&self.tts, "{out}") + count(&self.tts, "{dir}") != 1 {
+            return Err("voice.tts: \"{out}\" or \"{dir}\" must be there, exactly once".into());
+        }
         let has = |c: &[String]| c.iter().any(|a| a == "{speed}");
+        if self.feed() == Feed::Lines && has(&self.tts) {
+            return Err("voice.tts: \"{speed}\" goes in voice.player when tts takes \"{dir}\"".into());
+        }
         if has(&self.tts) && has(&self.player) {
             return Err("voice.tts and voice.player: \"{speed}\" in one of them only".into());
         }

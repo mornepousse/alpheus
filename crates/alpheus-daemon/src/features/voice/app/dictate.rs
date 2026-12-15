@@ -252,15 +252,17 @@ impl Dictator {
         self.touched = true;
         let wav = cx.dir.join(DICTATION_WAV);
         let started = write_private(cx.dir, DICTATION_WAV, b"").is_ok()
-            && self.start(&cx.config.record, Who::Recorder, out, |argv| start(cx.exec, &fill(argv, Some(&wav), None, None), None, None));
+            && self
+                .start(&cx.config.record, Who::Recorder, out, |argv| start(cx.exec, &fill(argv, Some(&wav), None, None, None), None, None));
         if started { Vec::new() } else { self.model.recorder_ended(false) }
     }
 
     fn transcribe(&mut self, cx: &Cx, out: &mut Out) -> Vec<DAct> {
         let (wav, txt) = (cx.dir.join(DICTATION_WAV), cx.dir.join(DICTATION_TXT));
         let started = write_private(cx.dir, DICTATION_TXT, b"").is_ok()
-            && self
-                .start(&cx.config.stt, Who::Recogniser, out, |argv| start(cx.exec, &fill(argv, None, Some(&wav), None), None, Some(&txt)));
+            && self.start(&cx.config.stt, Who::Recogniser, out, |argv| {
+                start(cx.exec, &fill(argv, None, Some(&wav), None, None), None, Some(&txt))
+            });
         if started { Vec::new() } else { self.model.recogniser_ended(None, None, &cx.ends()) }
     }
 

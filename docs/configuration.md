@@ -423,8 +423,8 @@ Read aloud (`alpheus-launch --read`) and dictation (`--dictate`). Read at start.
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `tts` | command | `[]` | non-blank program, no NUL; `{out}` once, `{speed}` at most once, whole arguments, not the program, no `{file}`; `[]` or absent: read aloud off | The speech engine: the sentence arrives on standard input (UTF-8, one line), the engine writes a WAV to `{out}`. |
-| `player` | command | `["pw-play", "{file}"]` | same rules; `{file}` once, `{speed}` at most once | Plays the WAV. `{speed}` goes in `tts` or here, never both; in neither, the speed verbs are refused. A tempo-changing player: `["play", "-q", "{file}", "tempo", "{speed}"]`. |
+| `tts` | command | `[]` | non-blank program, no NUL; exactly one of `{out}` and `{dir}`, once; `{speed}` at most once and never with `{dir}`; whole arguments, not the program, no `{file}`; `[]` or absent: read aloud off | The speech engine, in one of two forms. With `{out}`: a run per sentence, the sentence on standard input (UTF-8, one line), the engine writes a WAV to `{out}`. With `{dir}`: one engine per reading, one sentence per line on its standard input, one WAV path per line on its standard output (a name in, or a path inside, the folder `{dir}`); it ends when its input ends. |
+| `player` | command | `["pw-play", "{file}"]` | same rules; `{file}` once, `{speed}` at most once | Plays the WAV. `{speed}` goes in `tts` (with `{out}` only) or here, never both; in neither, the speed verbs are refused. A tempo-changing player: `["play", "-q", "{file}", "tempo", "{speed}"]`. |
 | `speed` | float | `1.0` | 0.5 to 3.0 | The starting speed, written as a decimal (`1.25`) in `{speed}`; each step is ±0.25. Lasts until the daemon stops. |
 | `lexicon` | path | absent | absolute or `~/…`, no NUL | A UTF-8 file of `word = replacement` lines (`#` comments), whole words, any case, the longest entry first, applied to each sentence; at most 64 KiB and 2,000 entries, read at each reading. |
 | `stt` | command | `[]` | same rules; `{file}` once; `[]` or absent: dictation off | The recogniser: its standard output is the text (at most 256 KiB). |
