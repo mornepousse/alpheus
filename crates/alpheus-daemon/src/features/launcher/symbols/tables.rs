@@ -1,3 +1,18 @@
-//! The tables' checks and generators; the tables themselves join in the next commits.
+//! The symbol tables: one `&'static str` per set and language in `.rodata`, each pulled in by a
+//! generated wrapper (the licence notice and the sources are in its header). The line format is
+//! `line.rs`'s.
 
+mod emoji;
+mod emoji_fr;
+#[cfg(test)]
 mod tests;
+
+use super::Set;
+
+/// The English and the French table of a set, line for line.
+pub(super) fn table(set: Set) -> (&'static str, &'static str) {
+    match set {
+        Set::Emoji => (emoji::EMOJI, emoji_fr::EMOJI_FR),
+        Set::Unicode => ("", ""),
+    }
+}

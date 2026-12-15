@@ -1,16 +1,12 @@
-//! The emoji table behind the `:` prefix: one read-only `&'static str` of `<emoji>\t<name>` lines
-//! generated from Unicode's `emoji-test.txt` (see `table.rs`; the data's notice is in NOTICE). A row
-//! of the list is the byte offset of its line. Pure: no thread, no command, nothing can panic.
+//! The symbol tables behind the `:` prefix: read-only `&'static str`s of generated lines (see
+//! `tables.rs` and `line.rs`; the data's notice is in NOTICE). A row of the list is the byte offset
+//! of its line. Pure: no thread, no command, nothing can panic.
 
 mod fold;
 mod line;
-mod table;
-#[cfg(test)]
 mod tables;
 
 pub use fold::fold;
-
-use table::TABLE;
 
 /// The three sets of the picker, in ranking order (the derive order). `Nerd` joins with its table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -46,29 +42,35 @@ impl Line<'_> {
     }
 }
 
-/// `(emoji, name)` of one line (without its newline), `None` for anything but `<emoji>\t<name>`.
-fn parse(line: &'static str) -> Option<(&'static str, &'static str)> {
-    let (emoji, name) = line.split_once('\t')?;
-    (!emoji.is_empty() && !name.is_empty()).then_some((emoji, name))
-}
-
-/// Every line as (byte offset of the line, emoji, name), in the table's order.
-pub fn entries() -> impl Iterator<Item = (usize, &'static str, &'static str)> {
-    let mut offset = 0;
-    TABLE.split_inclusive('\n').filter_map(move |line| {
-        let start = offset;
-        offset += line.len();
-        parse(line.trim_end_matches('\n')).map(|(emoji, name)| (start, emoji, name))
+/// Every row of a set with its English and French line, in lockstep (the two tables have the same
+/// lines, in the same order); a set without a French table yields `Line::default()`.
+pub fn rows(set: Set) -> impl Iterator<Item = (Row, Line<'static>, Line<'static>)> {
+    let (en, fr) = tables::table(set);
+    let mut french = line::lines(fr);
+    line::lines(en).map(move |(en_offset, en_line)| {
+        let (fr_offset, fr_line) = french.next().unwrap_or_default();
+        (Row { set, en: en_offset, fr: fr_offset, french: false }, en_line, fr_line)
     })
 }
 
-/// The line starting at `offset`; `None` unless `offset` starts one.
-pub fn at(offset: usize) -> Option<(&'static str, &'static str)> {
-    if offset > 0 && TABLE.as_bytes().get(offset - 1) != Some(&b'\n') {
-        return None;
-    }
-    parse(TABLE.get(offset..)?.split('\n').next()?)
+/// The English line of a row.
+pub fn line(row: Row) -> Option<Line<'static>> {
+    line::at(tables::table(row.set).0, row.en)
 }
 
-#[cfg(test)]
-mod tests;
+/// The French line of a row.
+pub fn line_fr(row: Row) -> Option<Line<'static>> {
+    line::at(tables::table(row.set).1, row.fr)
+}
+
+/// Every emoji as (byte offset of its English line, symbol, name): the ranker still keys on the
+/// offset of an English line.
+pub fn entries() -> impl Iterator<Item = (usize, &'static str, &'static str)> {
+    rows(Set::Emoji).map(|(row, en, _)| (row.en as usize, en.symbol, en.name))
+}
+
+/// The `(symbol, name)` of the emoji line starting at `offset`; `None` unless `offset` starts one.
+pub fn at(offset: usize) -> Option<(&'static str, &'static str)> {
+    let row = Row { set: Set::Emoji, en: u32::try_from(offset).ok()?, fr: 0, french: false };
+    line(row).map(|l| (l.symbol, l.name))
+}

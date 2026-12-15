@@ -40,7 +40,8 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
     let list = [
         "features/launcher/prefix.rs",
         "features/launcher/symbols.rs",
-        "features/launcher/symbols/table.rs",
+        "features/launcher/symbols/tables/emoji.rs",
+        "features/launcher/symbols/tables/emoji_fr.rs",
         "features/launcher/symbols/fold.rs",
         "features/launcher/symbols/line.rs",
         "features/launcher/symbols/tables.rs",

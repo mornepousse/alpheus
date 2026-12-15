@@ -1,13 +1,17 @@
 Third-party data in alpheus
 ===========================
 
-The emoji table behind the launcher's `:` prefix
-(crates/alpheus-daemon/src/features/launcher/symbols/table.rs) is generated from the Unicode
-Consortium's emoji-test.txt, version 16.0
+The emoji tables behind the launcher's `:` prefix
+(crates/alpheus-daemon/src/features/launcher/symbols/tables/emoji.txt and emoji_fr.txt) are
+generated from the Unicode Consortium's emoji-test.txt, version 16.0
 (https://www.unicode.org/Public/emoji/16.0/emoji-test.txt), whose names come from the
-Unicode CLDR. That data is distributed under the Unicode License v3, reproduced below
-as it stands at https://www.unicode.org/license.txt. The data file's own copyright
-line reads: "© 2024 Unicode®, Inc."
+Unicode CLDR, and from emoji-data.txt, version 16.0
+(https://www.unicode.org/Public/16.0.0/ucd/emoji/emoji-data.txt), which says which emoji take a
+skin tone. The keywords and the French names come from the annotations of CLDR 47
+(https://github.com/unicode-org/cldr-json, release 47.0.0: cldr-annotations-full and
+cldr-annotations-derived-full, English and French). That data is distributed under the Unicode
+License v3, reproduced below as it stands at https://www.unicode.org/license.txt. The data
+files' own copyright lines read: "© 2024 Unicode®, Inc." and "Copyright © 2015-2024 Unicode, Inc."
 
 The rest of alpheus is under the MIT license (LICENSE).
 

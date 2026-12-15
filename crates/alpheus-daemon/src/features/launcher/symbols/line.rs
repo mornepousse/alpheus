@@ -2,9 +2,6 @@
 //! `symbol\tname\tkeywords\tfolded\tflags\n`; French: `symbol\tname\tkeywords\tfolded\n`.
 //! Pure: text in, slices out, nothing can panic.
 
-// The tables read these from the next commit.
-#![allow(dead_code)]
-
 use super::Line;
 
 /// One line (without its newline), in either width; `None` for any other number of fields or an
