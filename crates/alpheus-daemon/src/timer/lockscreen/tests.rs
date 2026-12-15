@@ -2,7 +2,7 @@
 //! Nothing here reads the real `/proc`.
 
 use super::*;
-use crate::launcher::testing::TempDir;
+use crate::features::launcher::testing::TempDir;
 use std::fs;
 
 const ME: u32 = 1000;

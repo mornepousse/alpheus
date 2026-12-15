@@ -24,9 +24,9 @@ use super::decode::{Refused, Size, decode};
 use super::job::{Intent, Job, Purpose, View, after, refresh_wanted, repair, sizes_to_paint, stranded};
 use super::surface::{Backdrop, Frame};
 use super::{MAX_FILES, WallpaperConfig, fill, is_image_name, is_plain_name, list, next_after, parse_color, resolve_dir};
-use crate::launcher::config::{LauncherConfig, config_path};
-use crate::launcher::run::{self, RunContext};
-use crate::launcher::scan::ScanEnv;
+use crate::features::launcher::config::{LauncherConfig, config_path};
+use crate::features::launcher::run::{self, RunContext};
+use crate::features::launcher::scan::ScanEnv;
 use crate::log::write as log;
 use crate::startup::Mail;
 use crate::state_file::{read_wallpaper, save_wallpaper};
@@ -190,7 +190,7 @@ impl App {
     /// Runs a hook the compositor's events or the mail reach; a panic is logged by the launcher's
     /// guard (never its message) and the bar goes on.
     fn wallpaper_guarded<R>(&mut self, what: &str, f: impl FnOnce(&mut App) -> R) -> Option<R> {
-        crate::launcher::host::guarded(what, || f(self))
+        crate::features::launcher::host::guarded(what, || f(self))
     }
 
     /// Applies `name` of `w`'s folder: asked of the decode thread, which paints it on every

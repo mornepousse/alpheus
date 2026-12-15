@@ -215,7 +215,7 @@ fn a_pw_dump_outage_closes_the_outputs_detail() {
 /// with the panel opened by a click, it closes the panel.
 #[test]
 fn a_verb_right_after_the_verb_opened_the_panel_is_debounced() {
-    use crate::launcher::host::TOGGLE_DEBOUNCE;
+    use crate::features::launcher::host::TOGGLE_DEBOUNCE;
     use std::time::Duration;
     let t = Instant::now();
     assert!(verb_debounced(Some(t), t + Duration::from_millis(100)), "the same press, re-fired");

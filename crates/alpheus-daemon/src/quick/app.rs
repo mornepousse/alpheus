@@ -32,10 +32,10 @@
 use crate::backlight::{self, Reread};
 use crate::config::{ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
+use crate::features::launcher::host::toggle_is_debounced;
 use crate::grid::Target;
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
-use crate::launcher::host::toggle_is_debounced;
 use crate::log::write as log;
 use crate::notify::app::unix_now;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};

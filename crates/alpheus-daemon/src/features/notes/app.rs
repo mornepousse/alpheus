@@ -4,13 +4,13 @@
 //! See: docs/features/notes.md
 
 use crate::deadline::DeadlineTimer;
+use crate::features::launcher::host::TOGGLE_DEBOUNCE;
+use crate::features::launcher::run;
+use crate::features::launcher::scan::has_program;
+use crate::features::launcher::surface::CloseReason;
 use crate::features::notes::keys::NoteKey;
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::store::{self, Loaded};
-use crate::launcher::host::TOGGLE_DEBOUNCE;
-use crate::launcher::run;
-use crate::launcher::scan::has_program;
-use crate::launcher::surface::CloseReason;
 use crate::log::write as log;
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
@@ -314,7 +314,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::launcher::testing::TempDir;
+    use crate::features::launcher::testing::TempDir;
     use alpheus_common::exec::fake::FakeExecutor;
 
     #[test]

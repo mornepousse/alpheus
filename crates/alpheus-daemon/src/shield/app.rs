@@ -29,8 +29,8 @@
 
 use crate::config::ShieldConfig;
 use crate::deadline::DeadlineTimer;
-use crate::launcher::socket::{Conn, Pending};
-use crate::launcher::socket_glue::reply_guarded;
+use crate::features::launcher::socket::{Conn, Pending};
+use crate::features::launcher::socket_glue::reply_guarded;
 use crate::log::write as log;
 use crate::popup::PopupBody;
 use crate::quick::shield::ShieldAsk;

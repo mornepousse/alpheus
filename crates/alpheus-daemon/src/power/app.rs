@@ -22,8 +22,8 @@
 
 use crate::actions::Button;
 use crate::config::BarConfig;
+use crate::features::launcher::surface::CloseReason;
 use crate::keys::Key;
-use crate::launcher::surface::CloseReason;
 use crate::log::write as log;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
 use crate::power::{Power, PowerAction, PowerEntry};

@@ -48,7 +48,7 @@ use super::{
 };
 use crate::clock::LocalTime;
 use crate::deadline::DeadlineTimer;
-use crate::launcher::host::read_config;
+use crate::features::launcher::host::read_config;
 use crate::log::write as log;
 use crate::notify::{Incoming, Urgency};
 use crate::session_bus::notifications::minute_now;

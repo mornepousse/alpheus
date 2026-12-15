@@ -29,9 +29,9 @@
 
 use crate::config::{DisplaysConfig, ModuleId};
 use crate::deadline::DeadlineTimer;
-use crate::launcher::host::guarded;
-use crate::launcher::socket::{Conn, Pending};
-use crate::launcher::socket_glue::reply_guarded;
+use crate::features::launcher::host::guarded;
+use crate::features::launcher::socket::{Conn, Pending};
+use crate::features::launcher::socket_glue::reply_guarded;
 use crate::log::write as log;
 use crate::outputs::control::{Action, Controller, Event, ReplyTo};
 use crate::outputs::model::{Head, Target, to_output};

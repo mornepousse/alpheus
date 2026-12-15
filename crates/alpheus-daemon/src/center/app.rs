@@ -8,8 +8,8 @@
 
 use super::Setup;
 use crate::actions::{self, Action};
-use crate::launcher::config::{LauncherConfig, config_path};
-use crate::launcher::run::spawner;
+use crate::features::launcher::config::{LauncherConfig, config_path};
+use crate::features::launcher::run::spawner;
 use crate::state::Feed;
 use crate::wayland::App;
 use alpheus_common::center_control;

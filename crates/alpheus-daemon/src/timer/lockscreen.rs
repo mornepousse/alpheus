@@ -17,7 +17,7 @@
 //! docs/decisions.md ("A scheduled shutdown always warns a minute before, even when its time has
 //! passed").
 
-use crate::launcher::processes::owner;
+use crate::features::launcher::processes::owner;
 use std::fs;
 use std::path::Path;
 

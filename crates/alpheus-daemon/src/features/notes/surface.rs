@@ -4,16 +4,16 @@
 //! See: docs/features/notes.md
 
 use crate::actions::{self, Button};
+use crate::features::launcher::host::read_config;
+use crate::features::launcher::scan::ScanEnv;
+use crate::features::launcher::surface::{
+    CloseReason, FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, owns_surface, plan_configure, plan_redraw, pool_size,
+};
 use crate::features::notes::app::{Fingerprint, opening_model, repeat_ignored};
 use crate::features::notes::keys;
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::store;
 use crate::features::notes::view::{self, NotesLayout};
-use crate::launcher::host::read_config;
-use crate::launcher::scan::ScanEnv;
-use crate::launcher::surface::{
-    CloseReason, FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, owns_surface, plan_configure, plan_redraw, pool_size,
-};
 use crate::list::Boxed;
 use crate::log::write as log;
 use crate::painter::{self, Frame, FrameInk, GridPaint};
