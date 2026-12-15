@@ -1,5 +1,6 @@
 use super::*;
 use crate::features::voice::KeyAct;
+use crate::features::voice::pill::PillView;
 use alpheus_common::exec::fake::{FakeChild, FakeExecutor};
 use alpheus_common::launcher_ipc::DictateVerb;
 use std::os::unix::fs::DirBuilderExt;
@@ -378,4 +379,17 @@ fn a_line_the_engine_refuses_fails_the_reading() {
     let long = "a".repeat(alpheus_common::exec::MAX_INPUT);
     let out = r.voice.read_begin(&r.exec, Source::Area(Instant::now()), vec![long]);
     assert!(out.failed && out.finished, "the model never hands the engine a refused line, but the glue judges the send");
+}
+
+#[test]
+fn the_pill_view_follows_the_reading_then_the_note() {
+    let mut r = lines("view");
+    assert_eq!(r.voice.view(), None);
+    r.voice.note = Some(crate::features::voice::Note::NothingToRead);
+    assert_eq!(r.voice.view(), Some(PillView::Note(crate::features::voice::Note::NothingToRead)));
+    r.begin();
+    let Some(PillView::Reading(v)) = r.voice.view() else { panic!("a reading") };
+    assert_eq!((v.at, v.of, v.waiting), (1, 3, true));
+    r.voice.dictate(&r.exec, &Vec::new, DictateVerb::Toggle);
+    assert_eq!(r.voice.view(), Some(PillView::Recording));
 }

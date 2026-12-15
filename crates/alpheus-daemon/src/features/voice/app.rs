@@ -4,6 +4,8 @@
 mod dictate;
 mod read;
 
+use super::dictation::DictView;
+use super::pill::PillView;
 use super::{KeyAct, Lexicon, Note, State, Verb, VoiceConfig, load_lexicon, prepare, verdict};
 use crate::captures::{Plan, plan_read};
 use crate::deadline::DeadlineTimer;
@@ -130,9 +132,22 @@ impl VoiceApp {
         sentences
     }
 
-    #[allow(dead_code)] // read by the pill (the pill)
+    #[allow(dead_code)] // read by the pill's surface
     pub(crate) fn note(&self) -> Option<Note> {
         self.note
+    }
+
+    /// What the pill shows: a dictation, else a reading, else a note.
+    #[allow(dead_code)] // read by the pill's surface
+    pub(crate) fn view(&self) -> Option<PillView> {
+        self.dictator
+            .view()
+            .map(|d| match d {
+                DictView::Recording => PillView::Recording,
+                DictView::Transcribing => PillView::Transcribing,
+            })
+            .or_else(|| self.reading.as_ref().map(|r| PillView::Reading(r.view())))
+            .or(self.note.map(PillView::Note))
     }
 
     fn state(&self) -> State {

@@ -90,6 +90,11 @@ impl Dictator {
         Dictator { model: Dictation::new(max), running: None, generation: 0, text: None, cap: None, stop_by: None, touched: false }
     }
 
+    /// What the pill says of it, if anything.
+    pub fn view(&self) -> Option<super::super::dictation::DictView> {
+        self.model.view()
+    }
+
     pub fn running(&self) -> bool {
         self.model.running()
     }

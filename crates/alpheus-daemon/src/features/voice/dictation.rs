@@ -112,7 +112,6 @@ impl Dictation {
         self.phase == Phase::Recording
     }
 
-    #[allow(dead_code)] // read by the pill (the pill)
     pub fn view(&self) -> Option<DictView> {
         match self.phase {
             Phase::Idle => None,

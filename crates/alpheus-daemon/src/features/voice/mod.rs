@@ -7,6 +7,8 @@ mod config;
 mod dictation;
 mod files;
 mod lexicon;
+#[allow(dead_code)] // the pill's surface draws these
+mod pill;
 mod reader;
 mod split;
 

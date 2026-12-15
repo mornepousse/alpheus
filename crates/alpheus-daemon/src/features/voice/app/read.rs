@@ -112,6 +112,10 @@ fn start_fed(exec: &dyn Executor, argv: &[String]) -> Option<Box<dyn Fed>> {
 }
 
 impl Reading {
+    pub fn view(&self) -> super::super::reader::ReadView {
+        self.reader.view()
+    }
+
     /// The generation of the child of `who` now running.
     #[cfg(test)]
     pub fn generation_of(&self, who: Who) -> Option<u64> {
