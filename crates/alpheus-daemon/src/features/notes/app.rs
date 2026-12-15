@@ -11,7 +11,7 @@ use crate::features::launcher::surface::CloseReason;
 use crate::features::notes::keys::NoteKey;
 use crate::features::notes::model::{Notes, NotesOutcome};
 use crate::features::notes::store::{self, Loaded};
-use crate::features::notes::tabs;
+use crate::features::notes::switch;
 use crate::log::write as log;
 use crate::wayland::App;
 use alpheus_common::exec::{ExecError, Executor};
@@ -37,8 +37,7 @@ pub(crate) struct NotesApp {
 pub(super) struct Kept {
     pub(super) text: String,
     pub(super) seen: Fingerprint,
-    /// The file number of the tab it belongs to (read by the switching glue, Lot 4).
-    #[allow(dead_code)]
+    /// The file number of the tab it belongs to.
     pub(super) number: u8,
 }
 
@@ -228,10 +227,10 @@ impl App {
                 move || {
                     let mut kept = None;
                     if wants_save(&open.model)
-                        && let Err(e) = store::save(&paths::state_dir(), tabs::FIRST, open.model.pad.text())
+                        && let Err(e) = store::save(&paths::state_dir(), open.tabs.current_file(), open.model.pad.text())
                     {
                         log(&format!("notes: not saved ({:?})", e.kind()));
-                        kept = kept_after_close(&open.model, open.seen, 1);
+                        kept = kept_after_close(&open.model, open.seen, open.tabs.current_number());
                     }
                     drop(open);
                     kept
@@ -258,7 +257,10 @@ impl App {
         // open.
         self.notes_save();
         let open = self.notes.open.take();
-        self.notes.unsaved = open.as_ref().and_then(|o| kept_after_close(&o.model, o.seen, 1));
+        if let Some(o) = open.as_ref() {
+            switch::remember(&o.tabs, o.tab_read, &paths::state_dir());
+        }
+        self.notes.unsaved = open.as_ref().and_then(|o| kept_after_close(&o.model, o.seen, o.tabs.current_number()));
         drop(open);
         self.notes_timer_sync();
         self.keyboard_release();
@@ -286,8 +288,14 @@ impl App {
                 self.notes_outcome(out);
             }
             NotesOutcome::Paste => self.notes_paste(),
-            // The tab glue arrives with the switch; until then a tab key does nothing here.
-            NotesOutcome::Nothing | NotesOutcome::Tabs(_) => {}
+            NotesOutcome::Tabs(m) => {
+                if let Some(open) = self.notes.open.as_mut() {
+                    open.tab_move(m, &paths::state_dir());
+                }
+                self.notes_timer_sync();
+                self.notes_redraw();
+            }
+            NotesOutcome::Nothing => {}
         }
     }
 
@@ -300,13 +308,14 @@ impl App {
         }
         // Stamped again by the next edit, either way: a failure must not re-arm at once.
         open.dirty_since = None;
-        let result = store::save(&paths::state_dir(), tabs::FIRST, open.model.pad.text());
+        let file = open.tabs.current_file();
+        let result = store::save(&paths::state_dir(), file, open.model.pad.text());
         if let Err(e) = &result {
             log(&format!("notes: not saved ({:?})", e.kind()));
         }
         after_save(&mut open.model, &result);
         if result.is_ok() {
-            open.seen = Fingerprint::of(&paths::state_dir(), tabs::FIRST);
+            open.seen = Fingerprint::of(&paths::state_dir(), file);
         }
     }
 

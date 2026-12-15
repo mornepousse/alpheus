@@ -3,9 +3,6 @@
 //! Never: log (the note is private), panic, or overwrite a file that is not ours or too big.
 //! See: docs/features/notes.md
 
-// The switching glue (Lot 4) is what calls most of this; until then only the tests do.
-#![allow(dead_code)]
-
 use super::model::Refusal;
 use super::tabs::{CLOSED, CURRENT, MAX_TABS, START_BYTES, file_of};
 use super::text::{CAP, clean};

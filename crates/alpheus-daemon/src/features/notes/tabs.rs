@@ -4,9 +4,6 @@
 //! Never: panic, log, or touch the disk.
 //! See: docs/features/notes.md
 
-// The switching glue (Lot 4) is what calls most of this; until then only the tests do.
-#![allow(dead_code)]
-
 use crate::grid;
 
 /// Tabs the pad holds at most, and so the notes files that exist.
@@ -195,7 +192,8 @@ pub(super) struct Tabs {
 }
 
 impl Tabs {
-    /// Tab 1 alone, empty.
+    /// Tab 1 alone, empty (tests: production lists tab 1 through `listed`).
+    #[cfg(test)]
     pub(super) fn single() -> Tabs {
         Tabs { list: vec![Tab::fresh(1)], current: 0 }
     }
@@ -223,6 +221,11 @@ impl Tabs {
     /// The file number of the tab showing.
     pub(super) fn current_number(&self) -> u8 {
         self.list.get(self.current).map_or(1, |t| t.number)
+    }
+
+    /// The file name of the tab showing.
+    pub(super) fn current_file(&self) -> &'static str {
+        file_of(self.current_number()).unwrap_or(FIRST)
     }
 
     /// The name and read-only state of the tab at `index`, as its text says now.

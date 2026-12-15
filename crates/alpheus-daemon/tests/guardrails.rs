@@ -1758,6 +1758,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notes/store.rs",
     "features/notes/surface.rs",
     "features/notes/paste.rs",
+    "features/notes/switch.rs",
     "clipboard/",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",

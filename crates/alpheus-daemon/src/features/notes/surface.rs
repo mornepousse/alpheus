@@ -9,10 +9,10 @@ use crate::features::launcher::scan::ScanEnv;
 use crate::features::launcher::surface::{
     CloseReason, FALLBACK_OUTPUT_SIZE, Redraw, Scrim, adds_scrim, output_cells, owns_surface, plan_configure, plan_redraw, pool_size,
 };
-use crate::features::notes::app::{Fingerprint, opening_model, repeat_ignored};
+use crate::features::notes::app::{Fingerprint, repeat_ignored};
 use crate::features::notes::keys;
 use crate::features::notes::model::{Notes, NotesOutcome};
-use crate::features::notes::store;
+use crate::features::notes::switch::{self, Opened};
 use crate::features::notes::tabs;
 use crate::features::notes::view::{self, NotesLayout};
 use crate::list::Boxed;
@@ -105,6 +105,10 @@ pub(super) struct OpenNotes {
     pub(super) dirty_since: Option<Instant>,
     /// The file as last loaded or saved (`Fingerprint`), kept if a close cannot save.
     pub(super) seen: Fingerprint,
+    /// The tabs, read at open: the list lives only while the pad does.
+    pub(super) tabs: tabs::Tabs,
+    /// The tab number the state file held at open: the close writes only a change.
+    pub(super) tab_read: Option<u8>,
     /// launcher.toml's `copy`, read at open.
     pub(super) copy: Vec<String>,
     /// `$PATH`, read at open: the copy program is looked up there.
@@ -173,7 +177,7 @@ impl OpenNotes {
     }
 
     /// The model's wrap and rows follow the layout drawn (the `set_area` contract).
-    fn fit_model(&mut self) {
+    pub(super) fn fit_model(&mut self) {
         self.model.set_area(view::wrap_width(&self.layout), usize::from(self.layout.text_rows));
     }
 }
@@ -221,12 +225,10 @@ impl App {
         };
         let copy = read_config(&paths::config_dir(), &mut |m| log(m)).copy;
         let path_dirs = ScanEnv::from_env(|k| std::env::var_os(k)).path_dirs;
-        // The text a failed close kept comes first while the file is as that pad last saw it (taken
-        // before the file is read: a change after it differs at the next compare); else the file.
-        // The kept text is released only at the end (`unsaved = None` below), so a failed open
-        // keeps it (M-2).
-        let seen = Fingerprint::of(&paths::state_dir(), tabs::FIRST);
-        let model = opening_model(self.notes.unsaved.as_ref(), seen, tabs::FIRST, || store::load(&paths::state_dir(), tabs::FIRST));
+        // The text a failed close kept opens its own tab while that file is as the pad last saw it
+        // (taken before the file is read); the kept text is released only at the end (`unsaved =
+        // None` below), so a failed open keeps it (M-2).
+        let Opened { model, seen, tabs, tab_read } = switch::open_tabs(&paths::state_dir(), self.notes.unsaved.as_ref());
         // Scrims BEFORE the box, on the box's own Overlay layer: created last, the box stacks above
         // them (the launcher's rule, features/launcher/surface.rs).
         let scrims = self.notes_scrims(qh);
@@ -241,6 +243,8 @@ impl App {
             requested_at,
             dirty_since: None,
             seen,
+            tabs,
+            tab_read,
             copy,
             path_dirs,
             data_device,
@@ -360,7 +364,7 @@ impl App {
         }
         let e = open.scale.max(1);
         let row_height = height * e as u32;
-        let rows = view::render(&open.model, &open.layout, &tabs::Tabs::single());
+        let rows = view::render(&open.model, &open.layout, &open.tabs);
         if open.last.as_ref() == Some(&rows) {
             open.waiting = false;
             return;

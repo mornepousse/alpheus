@@ -80,7 +80,12 @@ fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
     assert_listed(
         &NOTES_PURE,
         "features/notes",
-        &[("features/notes/app.rs", glue), ("features/notes/paste.rs", glue), ("features/notes/surface.rs", glue)],
+        &[
+            ("features/notes/app.rs", glue),
+            ("features/notes/paste.rs", glue),
+            ("features/notes/surface.rs", glue),
+            ("features/notes/switch.rs", glue),
+        ],
     );
     let files = source_files();
     for name in NOTES_PURE {
@@ -178,14 +183,14 @@ fn the_notes_glue_never_logs_the_text() {
     for name in listed(
         "features/notes",
         &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
-        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs"],
+        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs", "features/notes/switch.rs"],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let prod = production_code_without_comments(t);
         for call in log_calls(&prod) {
             // A close reason's log word (`CloseReason::text`) is the one `text` allowed.
             let call = call.replace("reason.text()", "reason");
-            for word in ["text", "selected", "pad.text", "model.pad"] {
+            for word in ["text", "selected", "pad.text", "model.pad", ".name", "name_of(", "first_bytes(", "tabs.list", "Tab {"] {
                 assert!(!call.contains(word), "a log call in {name} names `{word}`: {call}");
             }
         }
@@ -230,7 +235,7 @@ fn the_notes_glue_has_no_panicking_path() {
     for name in listed(
         "features/notes",
         &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
-        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs"],
+        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs", "features/notes/switch.rs"],
     ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
@@ -267,4 +272,46 @@ fn the_notes_scrims_are_created_before_the_box() {
     let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in notes_open");
     assert!(scrims_at < box_at, "the pad's scrims must be created before its box, so it stacks above them");
     assert!(prod.contains("const SCRIM_NAMESPACE: &str = \"alpheus-notes-scrim\";"), "the pad's scrims are alpheus-notes-scrim");
+}
+
+/// Quick notes: the tab list is not resident: `NotesApp` holds only the pad, its timer and the kept text,
+/// the kept text its tab's number, and `Tabs` is named only by the files that build or draw the list.
+#[test]
+fn nothing_of_the_tabs_is_resident_while_closed() {
+    let app = production_code_without_comments(&file("features/notes/app.rs"));
+    let fields = |name: &str| -> Vec<String> {
+        let at = app.find(name).unwrap_or_else(|| panic!("{name}"));
+        let body = &app[at..];
+        let body = &body[body.find('{').unwrap_or_default() + 1..];
+        let body = body.split('}').next().unwrap_or_default();
+        body.split(',')
+            .filter_map(|f| f.split(':').next().map(|n| n.replace("pub(super)", "").trim().to_string()))
+            .filter(|n| !n.is_empty())
+            .collect()
+    };
+    assert_eq!(fields("struct NotesApp"), ["open", "timer", "unsaved"]);
+    assert_eq!(fields("struct Kept"), ["text", "seen", "number"]);
+    for (p, t) in source_files() {
+        let name = relative_path(&p);
+        let allowed = ["tabs.rs", "switch.rs", "surface.rs", "view.rs"].map(|f| format!("features/notes/{f}"));
+        if name.starts_with("features/notes/") && !allowed.contains(&name) {
+            let code = production_code_without_comments(&t);
+            // The type, not `NotesOutcome::Tabs` (the tab key's outcome).
+            for held in ["tabs::Tabs", "Tabs::", ": Tabs", "&Tabs", "&mut Tabs", "<Tabs"] {
+                assert!(!code.contains(held), "`{held}` in {name}");
+            }
+        }
+    }
+}
+
+/// Quick notes: a tab switch saves the tab it leaves before it loads the next.
+#[test]
+fn a_tab_switch_saves_before_it_loads() {
+    let prod = production_code_without_comments(&file("features/notes/switch.rs"));
+    let switch = function_body(&prod, "fn switch_to(");
+    let leave = switch.find("leave(").expect("switch_to leaves the tab");
+    let enter = switch.find("enter(").expect("switch_to enters the next");
+    assert!(leave < enter, "a switch saves (leave) before it loads (enter): {switch}");
+    assert!(function_body(&prod, "fn leave(").contains("store::save("), "leave saves");
+    assert!(function_body(&prod, "fn enter(").contains("store::load("), "enter loads");
 }
