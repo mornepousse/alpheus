@@ -33,6 +33,7 @@ pub(crate) struct VoiceApp {
     /// When the note goes (the one timer below).
     note_until: Option<Instant>,
     no_protocol_logged: bool,
+    lexicon_skip_logged: bool,
     /// `$XDG_RUNTIME_DIR/alpheus`, where the private files are.
     dir: PathBuf,
     dictator: Dictator,
@@ -69,6 +70,7 @@ impl VoiceApp {
             note: None,
             note_until: None,
             no_protocol_logged: false,
+            lexicon_skip_logged: false,
             dir,
             dictator: Dictator::new(config),
             timer: DeadlineTimer::new(),
@@ -89,9 +91,14 @@ impl VoiceApp {
     }
 
     /// The lexicon of `[voice] lexicon`, if set and readable; else the reading goes on without it.
-    fn lexicon(&self) -> Option<Lexicon> {
+    fn lexicon(&mut self) -> Option<Lexicon> {
         let path = alpheus_common::toggle_state::expand(&self.config.lexicon, &|k| std::env::var_os(k))?;
-        load_lexicon(&path).map_err(|_| log("voice: lexicon skipped")).ok()
+        load_lexicon(&path).map_err(|_| self.lexicon_skip_to_log().then(|| log("voice: lexicon skipped"))).ok()
+    }
+
+    /// Whether the skipped lexicon is to be logged: once, not at every key.
+    fn lexicon_skip_to_log(&mut self) -> bool {
+        !std::mem::replace(&mut self.lexicon_skip_logged, true)
     }
 
     /// The sentences of a text to read, the text wiped; nothing to read leaves the note.
@@ -136,7 +143,19 @@ impl VoiceApp {
 
 /// `alpheus-launch --read` and `--dictate` (`launcher/socket_glue.rs`): the answer, and for the
 /// read key the selection's read. Without a data-control protocol it says so once, in fixed words.
+///
+/// Guarded as the other verbs are: a panic reads the user's text right here, so it is caught and
+/// answered with a fixed word, never its message.
 pub(crate) fn request(app: &mut App, request: &Request) -> Reply {
+    guard(|| answer_request(app, request))
+}
+
+/// `f`'s reply, or a fixed error when it panicked.
+fn guard(f: impl FnOnce() -> Reply) -> Reply {
+    crate::launcher::host::guarded("voice verb", f).unwrap_or_else(|| Reply::Error("voice failed".into()))
+}
+
+fn answer_request(app: &mut App, request: &Request) -> Reply {
     let reply = app.voice.answer(request);
     if reply == Reply::Done && matches!(request, Request::Read(ReadVerb::Area)) {
         return read_area(app);

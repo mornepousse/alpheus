@@ -75,3 +75,18 @@ fn a_dictation_reads_as_running_to_the_verbs() {
     drop(v);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_panicking_verb_is_answered_not_propagated() {
+    assert_eq!(guard(|| Reply::Done), Reply::Done);
+    assert_eq!(guard(|| panic!("a text")), Reply::Error("voice failed".into()));
+}
+
+#[test]
+fn a_skipped_lexicon_is_logged_once() {
+    let mut v = app("[voice]\ntts = [\"t\", \"{out}\"]\nlexicon = \"/nonexistent/lexicon\"\n");
+    assert!(v.lexicon().is_none());
+    assert!(!v.lexicon_skip_to_log(), "the first skip already logged");
+    assert!(v.lexicon().is_none());
+    assert!(!v.lexicon_skip_to_log());
+}
