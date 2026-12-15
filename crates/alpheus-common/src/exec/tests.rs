@@ -1337,20 +1337,13 @@ fn send_refuses_without_writing() {
 #[test]
 fn a_full_pipe_is_refused_not_waited() {
     let mut fed = exec().spawn_fed("sleep", &["30"]).unwrap();
-    // A bound for the test itself: were a send to block, the sleep is killed and the write fails.
-    let pid = fed.pid().unwrap();
-    let watchdog = std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(5));
-        // SAFETY: the pid is our child's, still unreaped while the test runs.
-        unsafe { libc::kill(pid as libc::pid_t, libc::SIGKILL) };
-    });
+    // Were a send to block, the test hangs: a visible failure, and no test signals a pid it may not hold.
     let start = Instant::now();
     let page = [b'a'; MAX_INPUT - 1];
     let refused_after = (1..=40).find(|_| fed.send(&page).is_err()).expect("the pipe fills");
     assert!(refused_after <= 17, "a pipe holds 64 KB: refused after {refused_after}");
     assert!(start.elapsed() < Duration::from_secs(1), "never waited: {:?}", start.elapsed());
     drop(fed);
-    drop(watchdog);
 }
 
 #[test]
