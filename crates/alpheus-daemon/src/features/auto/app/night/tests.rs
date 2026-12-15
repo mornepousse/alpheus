@@ -46,3 +46,16 @@ fn a_toggle_is_applied_at_once_and_held_until_dawn() {
     assert_eq!(p.check(lm(23 * 60)), Some(DAY_KELVIN), "the user turned it off: day at once, in the same minute");
     assert_eq!(p.check(lm(5 * 60)), None, "held to the dawn");
 }
+
+#[test]
+fn a_second_tick_in_the_same_minute_is_not_looked_at_at_all() {
+    let mut p = plan();
+    let epoch = 1_800_000_000 - 1_800_000_000 % 60;
+    assert!(p.check_at(epoch).is_some(), "the first tick of a minute is looked at");
+    assert_eq!(p.check_at(epoch + 1), None, "a seconds clock: the same minute is not looked at again");
+    assert_eq!(p.check_at(epoch + 59), None);
+    assert!(p.check_at(epoch + 60).is_some(), "the next minute is");
+    assert_eq!(p.check_at(epoch + 61), None);
+    p.toggle(local_minute(epoch + 61));
+    assert!(p.check_at(epoch + 62).is_some(), "a toggle forgets the minute");
+}

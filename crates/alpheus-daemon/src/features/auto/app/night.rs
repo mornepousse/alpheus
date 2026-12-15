@@ -54,6 +54,16 @@ impl NightPlan {
         apply
     }
 
+    /// `check` for the instant `epoch`: None while it is the minute already looked at, decided before
+    /// the local time is built (a seconds clock would otherwise ask the zone twice a second); else
+    /// Some of what `check` says.
+    fn check_at(&mut self, epoch: i64) -> Option<Option<u16>> {
+        if self.checked == Some(epoch.div_euclid(60)) {
+            return None;
+        }
+        Some(self.check(local_minute(epoch)))
+    }
+
     /// The row or the Tools entry was used: the opposite of what is in force, looked at again at once.
     fn toggle(&mut self, now: LocalMinute) {
         self.light.toggle(now);
@@ -89,12 +99,14 @@ impl AutoApp {
     }
 
     /// Looks at the clock: the colour in force goes on the outputs when it changed. The clock's tick
-    /// comes here.
-    pub(crate) fn night_check(&mut self, epoch: i64, qh: &QueueHandle<App>) {
-        let Some(night) = self.night.as_mut() else { return };
-        if let Some(kelvin) = night.plan.check(local_minute(epoch)) {
+    /// comes here. Says whether a new minute was looked at: only then can the row have changed.
+    pub(crate) fn night_check(&mut self, epoch: i64, qh: &QueueHandle<App>) -> bool {
+        let Some(night) = self.night.as_mut() else { return false };
+        let Some(apply) = night.plan.check_at(epoch) else { return false };
+        if let Some(kelvin) = apply {
             night.gamma.apply(kelvin, qh);
         }
+        true
     }
 
     /// The row or the Tools entry was used: the opposite of what is in force, then a look. With every
@@ -131,15 +143,17 @@ impl AutoApp {
     }
 }
 
-/// The clock's tick: a look with the clock as it is, then an open quick panel repainted (a hold that
-/// ended or a ramp step changes the row; nothing is drawn when the rows did not change).
+/// The clock's tick: a look with the clock as it is, then, when a new minute was looked at, an open
+/// quick panel repainted (a hold that ended or a ramp step changes the row; nothing is drawn when the
+/// rows did not change). A second tick in the same minute does neither.
 pub(crate) fn night_tick(app: &mut App) {
     if !app.auto.night_present() {
         return;
     }
     let qh = app.qh.clone();
-    app.auto.night_check(epoch_now(), &qh);
-    app.quick_refresh();
+    if app.auto.night_check(epoch_now(), &qh) {
+        app.quick_refresh();
+    }
 }
 
 /// The row or the Tools entry was used: the native light is toggled, with the clock as it is, and an
