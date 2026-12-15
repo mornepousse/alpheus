@@ -41,7 +41,7 @@
 
 - [x] Lot 1 : `[auto]` config, the feature's skeleton, automatic power saving (Tasks 1-4)
 - [x] Lot 2 : automatic Shield (Tasks 5-7)
-- [ ] Lot 3 : smart audio (Tasks 8-10)
+- [x] Lot 3 : smart audio (Tasks 8-10)
 - [ ] Lot 4 : night light, the model and the gamma protocol (Tasks 11-12)
 - [ ] Lot 5 : night light, the wiring and the row; docs, measurements (Tasks 13-15)
 
