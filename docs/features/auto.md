@@ -2,7 +2,7 @@
 
 Opt-in behaviours of the desktop, each switched on by its own key of the `[auto]` table of
 `bar.toml`. This page says what each one does, how to configure it, the rules it keeps and what it
-costs. It describes the code as it is today; power saving and Shield are written.
+costs. It describes the code as it is today; power saving, Shield and smart audio are written.
 
 ## What it does
 
@@ -71,14 +71,35 @@ With `shield = { trusted_wifi = ["Home", "Office"] }` and a configured `[shield]
 The name never leaves the D-Bus thread: it is compared there and dropped, so no log line, hook
 variable, message or command line can carry it.
 
+### Smart audio
+
+`headset_pause = true`. A Bluetooth headset that was the default output leaves while players play: every
+player in the `Playing` state gets an MPRIS `Pause`. If the same headset is the default again within 10
+minutes, each player that is still paused where alpheus left it gets a `Play`.
+
+- The headset is known by its Bluetooth address, read from the default sink's PipeWire node
+  (`bluez_output.AA_BB_CC_DD_EE_FF.…`). It is kept in memory only and never logged.
+- The pause follows the first of PipeWire's two signals, the node going away or the default switching to
+  another output; the second finds nothing playing. BlueZ is not read: the sink's change is the faster
+  signal, and the Bluetooth state carries no address. This is a technical choice.
+- MPRIS does not say which output a player uses, so every player that plays is paused, as a phone does.
+- A player is resumed only if nobody touched it: its status and its title changed once each at most,
+  the echo of alpheus's own pause. A player the user played, stopped or skipped in between is left alone,
+  and so is one that went away.
+- Past 10 minutes, with another headset, or with the sound source down, nothing is resumed and the
+  memory is cleared. There is no timer: the window is checked when a headset comes back.
+- A wired output going away, or a headset that leaves with nothing playing, orders nothing.
+- Making the arriving headset the default is WirePlumber's job; alpheus does not set it.
+- It does not start the notification server and gives no bubble.
+
 ## Configuration
 
 See [`[auto]`](../configuration.md#auto). `power_saver` is an integer from 5 to 50; `shield` needs
-`[shield]` and its `trusted_wifi` may be empty.
+`[shield]` and its `trusted_wifi` may be empty; `headset_pause` is a boolean.
 
 ## How it is built
 
-`crates/alpheus-daemon/src/features/auto/`: `config.rs` (the table), `power.rs` and `shield.rs` (the
+`crates/alpheus-daemon/src/features/auto/`: `config.rs` (the table), `power.rs`, `shield.rs` and `headset.rs` (the
 pure machines), `app.rs` (the glue: `AutoApp`, and `App::auto_feed` and `App::auto_run`). The machine never reads a
 clock or a file: the glue judges a battery reading together with the profile of the same publish (the battery message is
 kept until the profile message that follows it), and reads the backlight only when that can matter:
@@ -108,3 +129,8 @@ bar already use, a read of the backlight's two files only at the edge and at the
 
 With `shield`: on each network change of the D-Bus thread, one more read of the active connections
 and of the one access point (a few `GetAll`), no timer, no thread, no new connection.
+
+With `headset_pause`: the sound source (already the volume module's) and the media consumer
+(`Needs::MEDIA`, MPRIS on the tray's connection or the bar's link, as without the media module); each
+sound message reads the players once and compares one node name, no timer, no thread. A pause or a play
+is one D-Bus message sent without a reply.

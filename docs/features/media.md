@@ -55,6 +55,8 @@ keyboard on Hyprland.
 
 The module never writes a player's volume, never seeks and never raises or launches a player.
 
+With `[auto] headset_pause`, a Bluetooth headset that leaves pauses the players and its return resumes them: see [Automatic behaviours](auto.md#smart-audio).
+
 ## Configuration
 
 In `bar.toml`, read at start (a change needs a restart of the bar). `media` is in the default

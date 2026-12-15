@@ -61,12 +61,18 @@ impl Rig {
     /// and the runner (its report waits for `reported`).
     fn run(&mut self, orders: Vec<Order>) {
         let Rig { auto, shield, exec, mail, .. } = self;
-        carry_out(exec, orders, true, &mut |on| {
-            let started = shield.begin_switch(on).map(|(target, generation, argv)| {
-                mail.push(run_job(exec, Job::Switch(target), generation, &argv));
-            });
-            shield_started(auto, started);
-        });
+        carry_out(
+            exec,
+            orders,
+            true,
+            &mut |on| {
+                let started = shield.begin_switch(on).map(|(target, generation, argv)| {
+                    mail.push(run_job(exec, Job::Switch(target), generation, &argv));
+                });
+                shield_started(auto, started);
+            },
+            &mut |_, _| {},
+        );
     }
 
     /// The command did its work (or undid it): the flag is there or not, and the daemon reads it.

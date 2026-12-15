@@ -7,9 +7,10 @@
 
 use crate::backlight::named_reading;
 use crate::config::BarConfig;
-use crate::features::auto::{AutoShield, Order, PowerActs, PowerSaver};
+use crate::features::auto::{AutoShield, HeadsetPause, Order, PowerActs, PowerSaver};
 use crate::features::battery::Battery;
 use crate::log::{exec_word, write as log};
+use crate::media::{Control, Players};
 use crate::notify::{Incoming, Urgency};
 use crate::session_bus::notifications::minute_now;
 use crate::state::Msg;
@@ -33,6 +34,7 @@ pub(crate) struct Ctx {
 pub(crate) struct AutoApp {
     power: Option<PowerSaver>,
     shield: Option<AutoShield>,
+    headset: Option<HeadsetPause>,
     /// The last profile state read, for the power saver's reading of the battery.
     profile: ProfileState,
     /// The battery reading (and the mains) waiting for the profile that follows it in the same
@@ -45,12 +47,13 @@ impl AutoApp {
     pub(crate) fn new(config: &BarConfig) -> AutoApp {
         let power = config.auto.power_saver.map(|threshold| PowerSaver::new(threshold, config.quick.step));
         let shield = config.auto.shield.as_ref().map(|_| AutoShield::new());
-        AutoApp { power, shield, profile: ProfileState::default(), reading: None }
+        let headset = config.auto.headset_pause.then(HeadsetPause::new);
+        AutoApp { power, shield, headset, profile: ProfileState::default(), reading: None }
     }
 
     /// No key is set: no message needs reading.
     pub(crate) fn idle(&self) -> bool {
-        self.power.is_none() && self.shield.is_none()
+        self.power.is_none() && self.shield.is_none() && self.headset.is_none()
     }
 
     /// What `m` makes the machines order: the uplink goes to Shield, the rest to the power saver.
@@ -114,6 +117,11 @@ pub(crate) fn ctx_for(auto: &AutoApp, config: &BarConfig, m: &Msg) -> Ctx {
     Ctx { backlight, quantum, shield: None }
 }
 
+/// What smart audio asks of each player: a pause or a play to its unique name.
+fn player_orders(sent: Vec<(String, Control)>) -> impl Iterator<Item = Order> {
+    sent.into_iter().map(|(unique, control)| Order::Player { unique, control })
+}
+
 /// The commands and the bubble of what the power saver did.
 fn power_orders(acts: PowerActs) -> Vec<Order> {
     let mut orders = Vec::new();
@@ -144,7 +152,19 @@ impl App {
         }
         let mut ctx = ctx_for(&self.auto, &self.bar.config, m);
         ctx.shield = self.shield.as_ref().and_then(|s| s.model.state());
-        let orders = self.auto.feed(m, &ctx);
+        let mut orders = self.auto.feed(m, &ctx);
+        if let Msg::Sound(s) = m
+            && let Some(mut headset) = self.auto.headset.take()
+        {
+            // The players are read where the media consumer lives; with none, the machine still sees
+            // the sink, and there is nothing to pause.
+            let now = Instant::now();
+            let mut read = None;
+            self.mpris_do(|mpris, _| read = Some(headset.sound(s.as_ref(), mpris.players(), now)));
+            let sent = read.unwrap_or_else(|| headset.sound(s.as_ref(), &Players::default(), now));
+            self.auto.headset = Some(headset);
+            orders.extend(player_orders(sent));
+        }
         self.auto_run(orders);
     }
 
@@ -152,10 +172,20 @@ impl App {
     pub(crate) fn auto_run(&mut self, orders: Vec<Order>) {
         let serving = self.notifications().is_some_and(|n| n.held());
         let exec = self.exec.clone();
-        let bubbles = carry_out(&*exec, orders, serving, &mut |on| {
-            let started = self.shield_switch(on);
-            shield_started(&mut self.auto, started);
-        });
+        let mut players = Vec::new();
+        let bubbles = carry_out(
+            &*exec,
+            orders,
+            serving,
+            &mut |on| {
+                let started = self.shield_switch(on);
+                shield_started(&mut self.auto, started);
+            },
+            &mut |unique, control| players.push((unique.to_string(), control)),
+        );
+        for (unique, control) in players {
+            self.mpris_do(|mpris, out| mpris.control_player(out, &unique, control));
+        }
         for n in bubbles {
             // The closure runs on the notification server (`Notifications`), as the battery's alerts do.
             self.notify_act(move |s| {
@@ -179,10 +209,17 @@ fn shield_started(auto: &mut AutoApp, started: Result<(), &'static str>) {
     }
 }
 
-/// Spawns the commands of `orders` and returns the bubbles to give; a Shield order goes to `shield`.
+/// Spawns the commands of `orders` and returns the bubbles to give; a Shield order goes to `shield`,
+/// a player's to `player`.
 /// With the server not holding the name (`serving` false) a bubble is dropped for good: nothing is
 /// retried.
-fn carry_out(exec: &dyn Executor, orders: Vec<Order>, serving: bool, shield: &mut dyn FnMut(bool)) -> Vec<Incoming> {
+fn carry_out(
+    exec: &dyn Executor,
+    orders: Vec<Order>,
+    serving: bool,
+    shield: &mut dyn FnMut(bool),
+    player: &mut dyn FnMut(&str, Control),
+) -> Vec<Incoming> {
     let mut bubbles = Vec::new();
     for order in orders {
         match order {
@@ -190,6 +227,7 @@ fn carry_out(exec: &dyn Executor, orders: Vec<Order>, serving: bool, shield: &mu
             Order::Notify { summary, body } if serving => bubbles.push(bubble(summary, body)),
             Order::Notify { .. } => {}
             Order::Shield(on) => shield(on),
+            Order::Player { unique, control } => player(&unique, control),
         }
     }
     bubbles
@@ -224,6 +262,8 @@ fn bubble(summary: String, body: String) -> Incoming {
     }
 }
 
+#[cfg(test)]
+mod headset_tests;
 #[cfg(test)]
 mod shield_tests;
 #[cfg(test)]

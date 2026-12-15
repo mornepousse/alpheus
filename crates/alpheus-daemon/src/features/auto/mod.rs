@@ -3,6 +3,8 @@
 //! smart audio and the night light. One pure machine per behaviour, fed by the messages the daemon
 //! already receives; the glue (`app.rs`) carries out what a machine orders.
 
+use crate::media::Control;
+
 mod app;
 mod config;
 mod headset;
@@ -25,4 +27,6 @@ pub(crate) enum Order {
     /// Switch Shield on (`true`) or off through its own command (`shield_switch`); its notice and
     /// its hook are Shield's, there is no bubble of ours.
     Shield(bool),
+    /// `Pause` or `Play` to the one player of this unique name (smart audio). The name is never logged.
+    Player { unique: String, control: Control },
 }

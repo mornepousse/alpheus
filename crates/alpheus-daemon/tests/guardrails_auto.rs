@@ -144,3 +144,16 @@ fn shield_tells_the_automatic_machine_and_names_no_ssid() {
     }
     assert!(code("features/auto/app.rs").contains("ctx.shield = self.shield"), "the uplink is judged with Shield's state");
 }
+
+/// Smart audio reads the players through the media consumer and gives the machine back: `App` has no
+/// test harness, so the calls are pinned in the source. The machine is taken out of `self.auto` for the
+/// read, put back after it (or it would be off for good), and a player's order goes to `control_player`.
+#[test]
+fn smart_audio_gives_its_machine_back_and_controls_one_named_player() {
+    let files = source_files();
+    let app = files.iter().find(|(p, _)| p == "features/auto/app.rs").expect("features/auto/app.rs");
+    let code = production_code_without_comments(&app.1);
+    let (taken, back) = (code.find("self.auto.headset.take()"), code.find("self.auto.headset = Some(headset)"));
+    assert!(taken.is_some() && back.is_some() && taken < back, "the machine is taken, read with the players, then put back");
+    assert!(code.contains("mpris.control_player(out, &unique, control)"), "one named player, never the active one");
+}
