@@ -22,10 +22,26 @@ pub(super) enum Tier {
     Fuzzy,
 }
 
+/// Whether a word of `text` starts with `n`: `n` occurs in `text` right after a character that is
+/// not a letter or a digit (or at its start). The same answer as walking the words, but a
+/// substring search skips most of a line without splitting it. An empty `n` is a prefix of any word.
+fn starts_a_word(text: &str, n: &str) -> bool {
+    let Some(first) = n.chars().next() else { return words(text).next().is_some() };
+    let mut from = 0;
+    while let Some(i) = text[from..].find(n) {
+        let at = from + i;
+        if !text[..at].chars().next_back().is_some_and(char::is_alphanumeric) {
+            return true;
+        }
+        from = at + first.len_utf8();
+    }
+    false
+}
+
 /// `Name` when every needle word is the prefix of a word of `name`, otherwise `Alias` (the keywords) when it is
 /// so of `keywords`; both folded. An empty needle is a prefix of anything: the caller has none.
 pub(super) fn prefix_tier(needle: &[&str], name: &str, keywords: &str) -> Option<Tier> {
-    let all = |text: &str| needle.iter().all(|n| words(text).any(|w| w.starts_with(n)));
+    let all = |text: &str| needle.iter().all(|n| starts_a_word(text, n));
     if all(name) {
         Some(Tier::Name)
     } else if all(keywords) {
@@ -63,17 +79,22 @@ impl Scan<'_> {
         self.pattern.score(Utf32Str::new(text, &mut self.buf), self.matcher)
     }
 
-    /// The tier of a line and its score: the fuzzy score of the text that gave the tier, so that
+    /// The tier of a line, without its score.
+    fn tier(&self, l: &Line<'_>) -> Option<Tier> {
+        let (name, keywords) = l.search();
+        prefix_tier(&self.words, name, keywords)
+    }
+
+    /// The score of a line of `tier`: the fuzzy score of the text that gave the tier, so that
     /// the rows of a tier order by how tight the match is, and a bucket more for a name that
     /// starts with the needle (`euro sign` before `globe showing europe`).
-    fn prefix(&mut self, l: &Line<'_>) -> Option<(Tier, u32)> {
+    fn prefix(&mut self, l: &Line<'_>, tier: Tier) -> (Tier, u32) {
         let (name, keywords) = l.search();
-        let tier = prefix_tier(&self.words, name, keywords)?;
         let mut score = self.score(if tier == Tier::Name { name } else { keywords }).unwrap_or(0);
         if tier == Tier::Name && words(name).next().zip(self.words.first()).is_some_and(|(w, n)| w.starts_with(n)) {
             score += SCORE_BUCKET;
         }
-        Some((tier, score))
+        (tier, score)
     }
 
     /// The fuzzy score of a line: its name, else its keywords.
@@ -94,13 +115,26 @@ fn better(en: Option<(Tier, u32)>, fr: Option<(Tier, u32)>) -> Option<(Tier, u32
     }
 }
 
-/// Every row of `tables` in lockstep, as (row, English line, French line).
-fn walk(tables: &[Table]) -> impl Iterator<Item = (Row, Line<'static>, Line<'static>)> + '_ {
-    tables.iter().flat_map(|t| {
-        let mut french = line::lines(t.fr);
-        line::lines(t.en).map(move |(en, e)| {
-            let (fr, f) = french.next().unwrap_or_default();
-            (Row { set: t.set, en, fr, french: false }, e, f)
+/// Every row of `tables` in lockstep, as (row, English line, French line). With `must`, only the
+/// rows where the English or the French line contains it: the lines that cannot match are not even
+/// parsed (a row needs every needle word to start a word of its text, so each word occurs in it).
+fn walk<'a>(tables: &'a [Table], must: Option<&'a str>) -> impl Iterator<Item = (Row, Line<'static>, Line<'static>)> + 'a {
+    tables.iter().flat_map(move |t| {
+        let mut french = t.fr.split_inclusive('\n');
+        let (mut offset, mut fr_offset) = (0, 0);
+        t.en.split_inclusive('\n').filter_map(move |en_raw| {
+            let start = offset;
+            offset += en_raw.len();
+            let fr_raw = french.next().unwrap_or("");
+            let fr_start = if fr_raw.is_empty() { 0 } else { fr_offset };
+            fr_offset += fr_raw.len();
+            if must.is_some_and(|m| !en_raw.contains(m) && !fr_raw.contains(m)) {
+                return None;
+            }
+            let e = line::parse(en_raw.trim_end_matches('\n'))?;
+            let f = line::parse(fr_raw.trim_end_matches('\n')).unwrap_or_default();
+            let at = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+            Some((Row { set: t.set, en: at(start), fr: at(fr_start), french: false }, e, f))
         })
     })
 }
@@ -122,17 +156,31 @@ pub fn rank(matcher: &mut Matcher, needle: &str, tables: &[Table], limit: usize,
     if words.is_empty() {
         return recents(tables, limit, frecency);
     }
+    let must = words.iter().copied().max_by_key(|w| w.len());
     let pattern = Pattern::parse(&folded, CaseMatching::Ignore, Normalization::Never);
     let mut scan = Scan { matcher, pattern, words, buf: Vec::new() };
     let mut found: Vec<Found> = Vec::new();
-    for (row, en, fr) in walk(tables) {
-        let (e, f) = (scan.prefix(&en), scan.prefix(&fr));
+    // How many rows each (Nerd, tier) group holds so far. The sort puts the Nerd rows last, then
+    // orders by tier, so a row with `limit` rows in groups ahead of its own can never be shown:
+    // it is not scored (the nucleo score is what a keystroke costs).
+    let mut counts = [[0usize; 2]; 2];
+    for (row, en, fr) in walk(tables, must) {
+        let (te, tf) = (scan.tier(&en), scan.tier(&fr));
+        let Some(best) = te.into_iter().chain(tf).min() else { continue };
+        let (nerd, rank) = (usize::from(row.set == Set::Nerd), best as usize);
+        let ahead: usize = counts[..nerd].iter().flatten().sum::<usize>() + counts[nerd][..rank].iter().sum::<usize>();
+        if ahead >= limit {
+            continue;
+        }
+        counts[nerd][rank] += 1;
+        let e = te.filter(|t| *t == best).map(|t| scan.prefix(&en, t));
+        let f = tf.filter(|t| *t == best).map(|t| scan.prefix(&fr, t));
         if let Some((tier, score, french)) = better(e, f) {
             found.push(found_row(Row { french, ..row }, [&en, &fr], tier, score, frecency));
         }
     }
     if found.is_empty() {
-        for (row, en, fr) in walk(tables) {
+        for (row, en, fr) in walk(tables, None) {
             let (e, f) = (scan.fuzzy(&en).map(|s| (Tier::Fuzzy, s)), scan.fuzzy(&fr).map(|s| (Tier::Fuzzy, s)));
             if let Some((tier, score, french)) = better(e, f) {
                 found.push(found_row(Row { french, ..row }, [&en, &fr], tier, score, frecency));
@@ -163,7 +211,7 @@ fn recents(tables: &[Table], limit: usize, frecency: &HashMap<&str, u32>) -> Vec
     if frecency.is_empty() {
         return Vec::new();
     }
-    let mut hits: Vec<Hit> = walk(tables)
+    let mut hits: Vec<Hit> = walk(tables, None)
         .filter_map(|(row, en, _)| {
             let frecency = *frecency.get(en.symbol)?;
             Some(Hit { source: Source::Symbol(row), score: 0, frecency })

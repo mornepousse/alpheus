@@ -220,3 +220,32 @@ fn a_nerd_recent_without_a_nerd_font_is_skipped() {
     assert_eq!(symbols(false), ["\u{20ac}"]);
     assert_eq!(symbols(true), ["\u{f02d1}", "\u{20ac}"]);
 }
+
+#[test]
+fn a_word_prefix_is_found_after_a_non_word_character_only() {
+    assert!(starts_a_word("red heart", "he"));
+    assert!(starts_a_word("nf-cod-heart", "heart"));
+    assert!(starts_a_word("heart", "heart"));
+    // An infix that precedes the real word start, and one inside a word.
+    assert!(starts_a_word("heart ear", "ear"));
+    assert!(!starts_a_word("heart", "ear"));
+    // A letter before it, even a non-ASCII one, makes it an infix.
+    assert!(!starts_a_word("éa", "a"));
+    assert!(starts_a_word("é a", "a"));
+    assert!(starts_a_word("α1 1b", "1b"));
+    assert!(!starts_a_word("", "a"));
+    assert!(starts_a_word("a", "") && !starts_a_word("--", ""));
+}
+
+/// The rows the `limit` keeps are the first of the whole ranking: a row with `limit` rows of a
+/// better group ahead is not scored, and that must not change what is shown.
+#[test]
+fn a_small_limit_shows_the_head_of_the_whole_ranking() {
+    for needle in ["c", "a", "ar", "he", "nf c", "flech", "e"] {
+        let all = Ranker::new().rank_symbols(needle, usize::MAX >> 1, true, &HashMap::new());
+        for limit in [1, 5, 10, 50] {
+            let few = Ranker::new().rank_symbols(needle, limit, true, &HashMap::new());
+            assert_eq!(few, all[..limit.min(all.len())], "{needle:?} limit {limit}");
+        }
+    }
+}
