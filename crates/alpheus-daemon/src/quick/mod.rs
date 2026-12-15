@@ -93,20 +93,10 @@ pub const NIGHT_LIGHT: char = '\u{f0594}';
 pub const MIXER: char = '\u{f066a}'; // md-tune_vertical
 pub const KBD_BACKLIGHT: char = '\u{f030c}'; // md-keyboard
 pub const AIRPLANE: char = '\u{f001d}'; // md-airplane
-/// Re-reads after a command: the backlight (and the keyboard's), a configured toggle's state (and
-/// the radios' after a radio command).
-pub const BRIGHTNESS_REREAD: Duration = Duration::from_millis(150);
-pub const TOGGLE_REREAD: Duration = Duration::from_millis(300);
-/// A slider sends at most one command per window this long: a held key, the wheel or clicks in a row coalesce into the latest level, sent
-/// when the window ends. See docs/decisions.md, "A slider sends one level per 150 ms window and keeps showing it". The window is the
-/// length of the backlight's re-read delay.
-pub const COALESCE: Duration = BRIGHTNESS_REREAD;
+pub use follow::{BRIGHTNESS_REREAD, COALESCE, SETTLE, TOGGLE_REREAD};
 /// The backlight's floor from the panel: never a black screen. See docs/decisions.md, "The quick
 /// panel never sets the backlight below 1 %".
 pub const BRIGHTNESS_MIN: u8 = 1;
-/// How long a slider keeps showing (and stepping from) the level it sent while the live source (pw-dump, sysfs) still reports another
-/// one: wpctl or brightnessctl may take longer than a window to apply it.
-pub const SETTLE: Duration = Duration::from_secs(1);
 /// How long a list's entry shows `failed` after what ran on it failed.
 pub const FAILED_SHOWN: Duration = Duration::from_secs(4);
 /// The tag a list's entry shows while what was asked of it runs.
