@@ -100,3 +100,33 @@ fn a_picker_never_outlives_its_capture() {
     let set = open.find("self.pick = Some(").expect("the new picker is set");
     assert!(closed < set);
 }
+
+/// A capture that ends gives its frame up and disarms the deadline, and an answer carries the
+/// capture it is for.
+#[test]
+fn a_capture_that_ends_gives_up_its_frame_and_its_deadline() {
+    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let reset = function_body(&app, "fn capture_reset(");
+    assert!(reset.contains("pending.cancel()") && reset.contains("due = None") && reset.contains("capture_timer_sync"));
+    assert!(function_body(&app, "fn capture_finish(").contains("capture_reset()"), "every ending resets");
+    let frame = function_body(&app, "fn capture_frame(");
+    assert!(frame.contains("generation != self.capture.flow.generation()"), "a late frame is told by its generation");
+    let screencopy = production_code_without_comments(&captures_file("captures/screencopy.rs"));
+    assert!(function_body(&screencopy, "pub fn cancel(self)").contains(".destroy()"), "the frame object is destroyed");
+}
+
+/// The frame's deadline is armed only while a frame is awaited: it is set in one place, right
+/// after the frame was asked, and its expiry goes through the flow (`grab_expired`, which ignores
+/// a capture that no longer waits) and gives the asked frame up.
+#[test]
+fn the_frame_deadline_is_armed_only_while_a_frame_is_awaited() {
+    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    assert_eq!(app.matches("due = Some(").count(), 1, "one place arms the deadline");
+    let grab = function_body(&app, "fn capture_grab(");
+    let asked = grab.find("Some(pending) =>").expect("the frame was asked");
+    assert!(grab[asked..].contains("due = Some(Instant::now() + GRAB_LIMIT)"), "armed only once a frame request exists");
+    let frame = function_body(&app, "fn capture_frame(");
+    assert!(frame.contains("due = None"), "an answer disarms it");
+    let tick = function_body(&app, "fn capture_tick(");
+    assert!(tick.contains("flow.grab_expired(") && tick.contains("pending.cancel()") && tick.contains("due = None"));
+}
