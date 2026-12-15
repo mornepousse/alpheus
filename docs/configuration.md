@@ -92,7 +92,7 @@ your own must name every module you want, including those added since you wrote 
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `family` | string | `"JetBrainsMono Nerd Font Mono"` | not blank | The monospace family; absent from the system: another monospace one. A name containing `Nerd Font` (here or in `fallback`, any case) turns the Nerd glyphs of the launcher's `:` search on, read at each open. |
+| `family` | string | `"JetBrainsMono Nerd Font Mono"` | not blank | The monospace family; absent from the system: another monospace one. A name containing `Nerd Font`, or having `NF`, `NFM` or `NFP` as a whole word (`JetBrainsMono NF`), here or in `fallback`, any case, turns the Nerd glyphs of the launcher's `:` search on, read at each open. |
 | `size` | float (logical px) | `14.0` | 6 to 48 | The font size. |
 | `fallback` | list of strings | `["DejaVu Sans Mono"]` | none | Families tried, in order, for characters `family` lacks (symbols, emoji, CJK); setting the key replaces the default (list DejaVu to keep it), `[]` disables fallback. A character with no glyph anywhere is masked, never drawn as a box. |
 
