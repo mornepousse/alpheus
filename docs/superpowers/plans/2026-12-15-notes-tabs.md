@@ -399,6 +399,14 @@ Heavy runs go to pc-simu in a remote worktree, never its main checkout: push `fe
 
 ---
 
+## Progress notes
+
+Carried over from the review of Lots 1-2, for Lot 4:
+
+- Task 9: closing tab 1 next to a read-only tab 2 (`[1, 2ro, 3]` close 0) leaves no tab 1 in memory. Decide: re-add an empty tab 1, or accept it and test it.
+- Task 8: `opening_model` must drop a `Kept` whose number differs from the tab it opens, or the "ignore the kept number" mutation must really run.
+- Task 8 or 9: the file-wide `#![allow(dead_code)]` in `store.rs` and `tabs.rs` is removed in Lot 4, not narrowed.
+
 ## Notes for the owner (not tasks)
 
 - The real trial is his: Ctrl+Tab and Alt+digit under Mango on his AZERTY layout (a user bind on either would take it before the pad; Ctrl+Page Up/Down then works), and AltGr still typing `@` and `#`.
