@@ -34,8 +34,8 @@ use std::time::{Duration, Instant};
 pub const DIGITS: usize = 9;
 
 /// evdev's `KEY_1` and `KEY_9` (linux/input-event-codes.h): the top row's digit keys, by position.
-const KEY_1: u32 = 2;
-const KEY_9: u32 = 10;
+pub(crate) const KEY_1: u32 = 2;
+pub(crate) const KEY_9: u32 = 10;
 
 /// The digit a top-row key stands for by its position (evdev `KEY_1` to `KEY_9`, the event's
 /// `raw_code`), whatever character the layout types there, so AZERTY's `&` key is 1 without Shift.

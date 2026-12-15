@@ -249,6 +249,10 @@ impl Notes {
         }
         match k {
             NoteKey::Escape => NotesOutcome::Close,
+            // Until the model answers tab keys (next commit) they do nothing.
+            NoteKey::NewTab | NoteKey::CloseTab | NoteKey::ReopenTab | NoteKey::NextTab | NoteKey::PrevTab | NoteKey::Jump(_) => {
+                NotesOutcome::Nothing
+            }
             NoteKey::Move { to, extend } => {
                 self.motion(to, extend);
                 self.follow_caret();

@@ -402,7 +402,7 @@ impl App {
     pub(crate) fn notes_key(&mut self, event: KeyEvent) {
         let repeat = self.keyboard.repeat;
         let Some(open) = self.notes.open.as_mut() else { return };
-        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.keyboard.mods) else { return };
+        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.keyboard.mods, event.raw_code) else { return };
         if repeat && repeat_ignored(key) {
             return;
         }
