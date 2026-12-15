@@ -10,6 +10,14 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Tabs in the notepad.** The pad `alpheus-launch --notes` holds up to nine notes, one file each
+  (`notes.txt`, `notes-2.txt` to `notes-9.txt`), with a tab row in its title row from two tabs on:
+  Ctrl+T a new tab, Ctrl+W close (asks once when the tab has text), Ctrl+Shift+T bring back the tab
+  closed last (a closed tab is set aside in `notes-closed.txt`, not deleted, one slot), Ctrl+Tab,
+  Ctrl+Shift+Tab and Ctrl+Page Up and Down to switch, Alt+1 to Alt+9 by key position, and a click on a
+  tab. The pad opens on the tab it was closed on. Costs nothing while closed; nine tabs open in about
+  2 ms on pc-simu (+0.5 ms against one tab), the binary grew by 32 KiB, no new timer, thread or
+  dependency. See [docs/features/notes.md](docs/features/notes.md).
 - **Automatic power saving.** `[auto] power_saver = 20` (5 to 50): once, when the battery is discharging
   and at or under that percent, alpheus sets the `power-saver` profile and lowers the backlight one step,
   and tells you in a bubble if the notification server already runs. When the charger comes back it
