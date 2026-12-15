@@ -15,6 +15,7 @@ use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
 pub use prefixes::Prefixes;
+use prefixes::check_prefixes;
 use sources::check_sources;
 pub use sources::{LINE_MAX, LINE_PLACEHOLDER, MAX_SOURCES, NAME_MAX, SourceConfig};
 
@@ -186,46 +187,7 @@ impl LauncherConfig {
         if r.history > HISTORY_MAX {
             return Err(format!("history {} out of range 0 to {HISTORY_MAX}", r.history));
         }
-        for (key, prefix) in [("prefixes.commands", &r.prefixes.commands), ("prefixes.windows", &r.prefixes.windows)] {
-            if prefix.is_empty() {
-                return Err(format!("{key} empty"));
-            }
-        }
-        if r.prefixes.tools.starts_with(char::is_whitespace)
-            || r.prefixes.commands.starts_with(char::is_whitespace)
-            || r.prefixes.windows.starts_with(char::is_whitespace)
-        {
-            let key = [("commands", &r.prefixes.commands), ("windows", &r.prefixes.windows), ("tools", &r.prefixes.tools)]
-                .into_iter()
-                .find(|(_, p)| p.starts_with(char::is_whitespace))
-                .map_or("commands", |(k, _)| k);
-            return Err(format!("prefixes.{key} starts with a space"));
-        }
-        // The default `/` the file never set gives way to a prefix of the user's own, with a note:
-        // a file that sets only `commands` or `windows` stays valid whatever they are. One written
-        // in the file is the user's word, refused below.
-        let tools_set = toml::from_str::<toml::Table>(s).ok().is_some_and(|t| t.get("prefixes").and_then(|p| p.get("tools")).is_some());
-        let tools_clash = |t: &str, p: &str| t.starts_with(p) || p.starts_with(t);
-        if !tools_set
-            && !r.prefixes.tools.is_empty()
-            && (tools_clash(&r.prefixes.tools, &r.prefixes.commands) || tools_clash(&r.prefixes.tools, &r.prefixes.windows))
-        {
-            notes.push(format!(
-                "prefixes.tools {:?} clashes with prefixes.commands or prefixes.windows: the Tools jump is off (prefixes.tools = \"\" silences this note; set prefixes.tools to a prefix of its own to turn the jump on)",
-                r.prefixes.tools
-            ));
-            r.prefixes.tools.clear();
-        }
-        // One a prefix of another ("w" and "w "): a query starting with the longer one
-        // would match both modes. An empty `tools` is off and takes part in no pair.
-        let named = [("commands", &r.prefixes.commands), ("windows", &r.prefixes.windows), ("tools", &r.prefixes.tools)];
-        for (i, (a, x)) in named.iter().enumerate() {
-            for (b, y) in &named[i + 1..] {
-                if !x.is_empty() && !y.is_empty() && (x.starts_with(y.as_str()) || y.starts_with(x.as_str())) {
-                    return Err(format!("prefixes.{a} {x:?} and prefixes.{b} {y:?}: a query starting with both is ambiguous"));
-                }
-            }
-        }
+        check_prefixes(&mut r.prefixes, s, &mut notes)?;
         check_sources(&r.sources)?;
         let mut tools = r.tools;
         tools_config::number(&mut tools);
