@@ -73,22 +73,28 @@ variable, message or command line can carry it.
 
 ### Smart audio
 
-`headset_pause = true`. A Bluetooth headset that was the default output leaves while players play: every
-player in the `Playing` state gets an MPRIS `Pause`. If the same headset is the default again within 10
-minutes, each player that is still paused where alpheus left it gets a `Play`.
+`headset_pause = true`. A Bluetooth headset that was the default output disconnects while players play:
+every player in the `Playing` state that can pause gets an MPRIS `Pause`. If the same headset is the
+default again within 10 minutes, each player that is still paused where alpheus left it gets a `Play`.
 
 - The headset is known by its Bluetooth address, read from the default sink's PipeWire node
   (`bluez_output.AA_BB_CC_DD_EE_FF.…`). It is kept in memory only and never logged.
-- The pause follows the first of PipeWire's two signals, the node going away or the default switching to
-  another output; the second finds nothing playing. BlueZ is not read: the sink's change is the faster
-  signal, and the Bluetooth state carries no address. This is a technical choice.
+- It pauses only when the headset is really gone. Switching the default to another output by hand
+  while the headset is still connected pauses nothing. PipeWire can report a disconnect as the default
+  naming no node, or as one batch that removes the headset's node and moves the default together; the
+  sound state carries the Bluetooth output that batch removed (`SoundState::departed`) so that both are
+  told from a switch by hand. BlueZ is not read: the sink's change is the faster signal, and the
+  Bluetooth state carries no address. This is a technical choice.
 - MPRIS does not say which output a player uses, so every player that plays is paused, as a phone does.
-- A player is resumed only if nobody touched it: its status and its title changed once each at most,
-  the echo of alpheus's own pause. A player the user played, stopped or skipped in between is left alone,
-  and so is one that went away.
+- A player is resumed only if nobody touched it: its status and its title changed once in total, the
+  echo of alpheus's own pause. A player the user played, stopped or skipped in between is left alone,
+  and so is one that went away or that cannot pause.
 - Past 10 minutes, with another headset, or with the sound source down, nothing is resumed and the
-  memory is cleared. There is no timer: the window is checked when a headset comes back.
+  memory is cleared. There is no timer: the window is checked when a headset comes back. A headset that
+  goes and returns through another Bluetooth headset resumes too, if it is the default again in time.
 - A wired output going away, or a headset that leaves with nothing playing, orders nothing.
+- A headset that switches profile (A2DP to HFP and back, a call) can give a short pause and then a
+  resume: the output leaves for a moment and returns inside the window.
 - Making the arriving headset the default is WirePlumber's job; alpheus does not set it.
 - It does not start the notification server and gives no bubble.
 
@@ -131,6 +137,6 @@ With `shield`: on each network change of the D-Bus thread, one more read of the 
 and of the one access point (a few `GetAll`), no timer, no thread, no new connection.
 
 With `headset_pause`: the sound source (already the volume module's) and the media consumer
-(`Needs::MEDIA`, MPRIS on the tray's connection or the bar's link, as without the media module); each
-sound message reads the players once and compares one node name, no timer, no thread. A pause or a play
+(`Needs::MEDIA`, MPRIS on the tray's connection or the bar's link, as without the media module); a
+sound message reads the players only when the default's Bluetooth address moved, and compares one node name otherwise, no timer, no thread. A pause or a play
 is one D-Bus message sent without a reply.
