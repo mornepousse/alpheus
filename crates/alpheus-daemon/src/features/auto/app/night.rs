@@ -1,81 +1,70 @@
-//! The night light's wiring: the schedule's glue to the clock, the gamma controls and one deadline.
+//! The night light's wiring: the schedule's glue to the clock and the gamma controls.
 //!
-//! `NightPlan` is the pure half (what to apply and when to look again, from a `LocalMinute` and an
-//! instant given to it); `NightApp` holds it with the gamma and the timer, and exists only with
-//! `[auto] night_light` and a compositor that offers the gamma global.
+//! `NightPlan` is the pure half (what to apply, from a `LocalMinute` given to it); `NightApp` holds it
+//! with the gamma, and exists only with `[auto] night_light` and a compositor that offers the gamma
+//! global.
 //!
-//! The deadline is monotonic, so a laptop asleep across a dusk fires it late: the clock's minute tick
-//! calls `night_check` as well, and a check applies what the schedule gives now, never what the
-//! deadline meant (`a_late_deadline_is_caught_up_by_the_minute_tick`).
+//! No timer of its own: the clock's tick runs whenever the daemon does (one wake-up a minute, a second
+//! with a seconds clock, with or without a clock module or a shown bar), and a ramp step is a minute
+//! long. A check applies what the schedule gives now, so a laptop asleep across a dusk is caught up
+//! by the first tick after it (`a_late_tick_is_caught_up_by_the_next_one`).
 //!
-//! Never: arm a timer by day with nothing to change; hold a deadline for a moment already past;
-//! turn a local minute into a deadline by subtracting local minutes (`LocalMinute::instant`).
+//! Never: arm a timer for the light (the tick is the one wake-up); read a minute twice
+//! (`a_second_tick_in_the_same_minute_does_not_look_again`).
 //! See: docs/features/auto.md
 
 use super::AutoApp;
 use crate::clock::{LocalTime, utc_offset_minutes};
 use crate::config::BarConfig;
-use crate::deadline::DeadlineTimer;
 use crate::features::auto::NightLightConfig;
 use crate::features::auto::gamma::Gamma;
 use crate::features::auto::night::{DAY_KELVIN, LocalMinute, NightLight, NightRow};
 use crate::wayland::App;
-use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
-/// What one look at the clock asks: a temperature to put on the outputs, and a deadline to arm.
-#[derive(Debug, Default, PartialEq, Eq)]
-pub(super) struct Check {
-    /// Some when the colour in force is not the one last applied.
-    pub(super) apply: Option<u16>,
-    /// Some when the next change moved: the monotonic moment to look again at.
-    pub(super) deadline: Option<Instant>,
-}
-
-/// The schedule, what was last applied and which change the deadline stands for.
+/// The schedule, what was last applied and the last minute looked at.
 #[derive(Debug)]
 pub(super) struct NightPlan {
     light: NightLight,
     applied: u16,
-    /// The change (UTC minute) the armed deadline waits for; a check that finds the same one leaves
-    /// the timer alone, so a minute tick never moves it.
-    armed: Option<i64>,
+    /// The UTC minute last checked: a clock that shows seconds ticks every second, and a minute is
+    /// read once. A toggle forgets it.
+    checked: Option<i64>,
 }
 
 impl NightPlan {
     pub(super) fn new(cfg: NightLightConfig) -> NightPlan {
-        NightPlan { light: NightLight::new(cfg), applied: DAY_KELVIN, armed: None }
+        NightPlan { light: NightLight::new(cfg), applied: DAY_KELVIN, checked: None }
     }
 
-    /// The colour in force at `now` (`second` into its minute, `at` on the monotonic clock), and the
-    /// deadline of the next change. Cheap and idempotent: the timer and the minute tick both call it.
-    pub(super) fn check(&mut self, now: LocalMinute, second: u8, at: Instant) -> Check {
+    /// The colour to put on the outputs when the one in force at `now` is not the one last applied.
+    /// Cheap and idempotent: the clock's tick calls it, once a minute or once a second.
+    pub(super) fn check(&mut self, now: LocalMinute) -> Option<u16> {
+        let minute = now.instant();
+        if self.checked == Some(minute) {
+            return None;
+        }
+        self.checked = Some(minute);
         let kelvin = self.light.at(now);
         let apply = (kelvin != self.applied).then_some(kelvin);
         self.applied = kelvin;
-        let target = self.light.next_change(now).map_or(now.instant() + 1, |n| n.instant());
-        let deadline = (self.armed != Some(target)).then(|| {
-            self.armed = Some(target);
-            let secs = ((target - now.instant()) * 60 - i64::from(second)).max(0);
-            at + Duration::from_secs(secs as u64)
-        });
-        Check { apply, deadline }
+        apply
     }
 
-    /// The deadline fired: the next check arms again, even for the same change.
-    fn fired(&mut self) {
-        self.armed = None;
+    /// The row or the Tools entry was used: the opposite of what is in force, looked at again at once.
+    fn toggle(&mut self, now: LocalMinute) {
+        self.light.toggle(now);
+        self.checked = None;
     }
 }
 
-/// The night light on the daemon: the plan, the gamma controls, the one deadline.
+/// The night light on the daemon: the plan and the gamma controls.
 pub(super) struct NightApp {
     plan: NightPlan,
     gamma: Gamma,
-    timer: DeadlineTimer,
 }
 
 /// Seconds since the epoch now.
@@ -91,34 +80,35 @@ pub(super) fn local_minute(epoch: i64) -> LocalMinute {
 
 impl AutoApp {
     /// The machines of `config`, with the gamma global bound only when `[auto] night_light` is set: without
-    /// the key no manager is bound, no timer is built.
+    /// the key no manager is bound.
     pub(crate) fn bound(config: &BarConfig, globals: &GlobalList, qh: &QueueHandle<App>) -> AutoApp {
         let mut auto = AutoApp::new(config);
         let Some(cfg) = &config.auto.night_light else { return auto };
-        auto.night =
-            Gamma::bind(globals, qh).map(|gamma| NightApp { plan: NightPlan::new(cfg.clone()), gamma, timer: DeadlineTimer::new() });
+        auto.night = Gamma::bind(globals, qh).map(|gamma| NightApp { plan: NightPlan::new(cfg.clone()), gamma });
         auto
     }
 
-    /// Looks at the clock: the colour in force goes on the outputs when it changed, and the deadline
-    /// follows the next change. The clock's minute tick and the deadline both come here.
-    pub(crate) fn night_check(&mut self, epoch: i64, handle: Option<&LoopHandle<'static, App>>, qh: &QueueHandle<App>) {
+    /// Looks at the clock: the colour in force goes on the outputs when it changed. The clock's tick
+    /// comes here.
+    pub(crate) fn night_check(&mut self, epoch: i64, qh: &QueueHandle<App>) {
         let Some(night) = self.night.as_mut() else { return };
-        let check = night.plan.check(local_minute(epoch), epoch.rem_euclid(60) as u8, Instant::now());
-        if let Some(kelvin) = check.apply {
+        if let Some(kelvin) = night.plan.check(local_minute(epoch)) {
             night.gamma.apply(kelvin, qh);
-        }
-        if check.deadline.is_some() {
-            night.timer.sync_opt(handle, check.deadline, night_due);
         }
     }
 
-    /// The row or the Tools entry was used: the opposite of what is in force, then a look. With another
-    /// gamma client holding an output nothing is done: alpheus never fights it.
-    pub(crate) fn night_toggle(&mut self, epoch: i64, handle: Option<&LoopHandle<'static, App>>, qh: &QueueHandle<App>) {
+    /// The row or the Tools entry was used: the opposite of what is in force, then a look. With every
+    /// output refusing gamma (another client holds them) nothing is done: alpheus never fights it.
+    pub(crate) fn night_toggle(&mut self, epoch: i64, qh: &QueueHandle<App>) {
         let Some(night) = self.night.as_mut().filter(|n| !n.gamma.in_use()) else { return };
-        night.plan.light.toggle(local_minute(epoch));
-        self.night_check(epoch, handle, qh);
+        night.plan.toggle(local_minute(epoch));
+        self.night_check(epoch, qh);
+    }
+
+    /// Is the native light there (the key is set and the compositor serves the global)? No clock read:
+    /// the Tools menu asks it for presence only.
+    pub(crate) fn night_present(&self) -> bool {
+        self.night.is_some()
     }
 
     /// What the row says; None without the gamma global (no row at all).
@@ -139,42 +129,30 @@ impl AutoApp {
             night.gamma.output_removed(output);
         }
     }
-
-    /// The deadline's source is gone (calloop dropped it): the next check arms again.
-    fn night_fired(&mut self) {
-        if let Some(night) = self.night.as_mut() {
-            night.timer.fired();
-            night.plan.fired();
-        }
-    }
 }
 
-/// The clock's minute tick, and the deadline's callback: a look with the clock as it is.
+/// The clock's tick: a look with the clock as it is, then an open quick panel repainted (a hold that
+/// ended or a ramp step changes the row; nothing is drawn when the rows did not change).
 pub(crate) fn night_tick(app: &mut App) {
-    if app.auto.night.is_none() {
+    if !app.auto.night_present() {
         return;
     }
     let qh = app.qh.clone();
-    app.auto.night_check(epoch_now(), app.loop_handle.as_ref(), &qh);
+    app.auto.night_check(epoch_now(), &qh);
+    app.quick_refresh();
 }
 
 /// The row or the Tools entry was used: the native light is toggled, with the clock as it is, and an
 /// open quick panel repainted (it says the new state).
 pub(crate) fn night_toggle_now(app: &mut App) {
     let qh = app.qh.clone();
-    app.auto.night_toggle(epoch_now(), app.loop_handle.as_ref(), &qh);
+    app.auto.night_toggle(epoch_now(), &qh);
     app.quick_refresh();
 }
 
 /// The native night light's row now; None without the gamma global.
 pub(crate) fn night_row_now(auto: &AutoApp) -> Option<NightRow> {
     auto.night_row(epoch_now())
-}
-
-/// The deadline fired (its source is dropped, `fired` says so); the check arms the next.
-fn night_due(app: &mut App, _: Instant) {
-    app.auto.night_fired();
-    night_tick(app);
 }
 
 #[cfg(test)]

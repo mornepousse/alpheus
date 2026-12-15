@@ -1239,8 +1239,6 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // switch waits for its flag (the 5 s grace or the 60 s bound).
         ("shield/run.rs", "thread::Builder", 1),
         ("shield/app.rs", "Timer::", 1),
-        // The night light's DeadlineTimer, built in `NightApp`: only with `[auto] night_light`; armed to the next ramp step or transition.
-        ("features/auto/app/night.rs", "Timer::", 1),
         // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and
         // copies or saves one frame, started when the frame arrives and ending with its report
         // (one capture at a time, so one thread at most).

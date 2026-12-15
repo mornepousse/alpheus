@@ -201,3 +201,19 @@ fn the_gamma_global_is_bound_only_with_the_key() {
     let bind = bound.find("Gamma::bind(").expect("the bind of `bound`");
     assert!(guard < bind, "the key's guard comes before the bind");
 }
+
+/// The night light owns no timer (the clock's tick is its wake-up), and a failed control repaints an
+/// open quick panel, which may now read `in use`.
+#[test]
+fn the_night_light_has_no_timer_and_a_failed_control_refreshes_the_panel() {
+    let files = source_files();
+    let code = |name: &str| production_code_without_comments(&files.iter().find(|(p, _)| p == name).unwrap_or_else(|| panic!("{name}")).1);
+    let night = code("features/auto/app/night.rs");
+    for token in ["Timer", "calloop", "loop_handle"] {
+        assert!(!night.contains(token), "`{token}`: the light rides the clock's tick");
+    }
+    let gamma = code("features/auto/gamma.rs");
+    let failed = &gamma[gamma.find("Event::Failed =>").expect("the failed arm")..];
+    let failed = &failed[..failed.find("_ => {}").expect("its end")];
+    assert!(failed.contains("app.quick_refresh()"), "a failed control repaints the open panel");
+}

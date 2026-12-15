@@ -270,7 +270,7 @@ impl Dispatch<ZwlrGammaControlManagerV1, ()> for App {
 
 impl Dispatch<ZwlrGammaControlV1, Arc<ControlData>> for App {
     fn event(
-        _: &mut App,
+        app: &mut App,
         proxy: &ZwlrGammaControlV1,
         event: zwlr_gamma_control_v1::Event,
         data: &Arc<ControlData>,
@@ -288,6 +288,8 @@ impl Dispatch<ZwlrGammaControlV1, Arc<ControlData>> for App {
                     log(LOG_FAILED);
                 }
                 proxy.destroy();
+                // The row may read `in use` now: an open quick panel says so at once.
+                app.quick_refresh();
             }
             _ => {}
         }

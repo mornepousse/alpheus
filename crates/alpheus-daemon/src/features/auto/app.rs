@@ -45,7 +45,7 @@ pub(crate) struct AutoApp {
     /// publish (`sources::dbus::messages`): the machine judges the two together, never the battery
     /// against a profile state of the publish before.
     reading: Option<(Option<Battery>, Option<bool>)>,
-    /// The night light, with its gamma controls and its deadline: only with `[auto] night_light` and the compositor's global.
+    /// The night light, with its gamma controls: only with `[auto] night_light` and the compositor's global.
     night: Option<night::NightApp>,
 }
 
