@@ -554,7 +554,8 @@ fn dictate_alone_is_toggle_and_cancel_is_a_word() {
     assert_eq!(request_of(Invocation::Dictate(DictateVerb::Toggle), 0), Ok(Request::Dictate(DictateVerb::Toggle)));
 }
 
-/// The refusal of the older daemon names the voice options, and a current daemon's own stay exit 2.
+/// An older daemon's refusal names the voice options (a current daemon's own refusals are the
+/// generic exit 2, covered with the other verbs).
 #[test]
 fn an_older_daemon_names_the_voice_options() {
     for (request, word, option) in
@@ -563,9 +564,5 @@ fn an_older_daemon_names_the_voice_options() {
         let (code, err) = old_daemon_answer(&request, &format!("malformed request: unknown request \"{word}\""));
         assert_eq!(code, EXIT_UNREACHABLE);
         assert!(err.contains(&format!("`{option}`")), "{err}");
-        let (code, err) = old_daemon_answer(&request, "read aloud is off: [voice] tts is not set");
-        assert_eq!(code, EXIT_ERROR);
-        assert!(err.contains("read aloud is off"), "{err}");
-        assert_eq!(reply_to_exit(&request, Reply::Done, &[], &mut Vec::new(), &mut Vec::new()), EXIT_OK);
     }
 }
