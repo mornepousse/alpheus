@@ -594,10 +594,10 @@ impl App {
             Outcome::Nothing => {}
             Outcome::Redraw | Outcome::BackToAll | Outcome::Asked => self.launcher_redraw(),
             // The kill list's key: the signal goes if the pid is still the listed process, and the
-            // box stays open to say what happened (launcher/processes_app.rs).
+            // box stays open to say what happened (features/launcher/processes_app.rs).
             Outcome::Signal { pid, start, sig } => self.processes_signal(pid, start, sig),
             // The `/` jump into the Tools mode: the daemon's own states are read now (never at a
-            // plain Mod+Space open), the reader starts the entries' (launcher/tools/app.rs).
+            // plain Mod+Space open), the reader starts the entries' (features/launcher/tools/app.rs).
             Outcome::EnterTools(job) => {
                 self.tools_adopt_builtin_states();
                 if let Some(job) = job {
@@ -605,7 +605,7 @@ impl App {
                 }
                 self.launcher_redraw();
             }
-            // The Keybindings level: its files are read now (launcher/tools/app.rs).
+            // The Keybindings level: its files are read now (features/launcher/tools/app.rs).
             Outcome::OpenBinds => self.tools_open_binds(false),
             // A choices level: the reader starts or queues the job.
             Outcome::ReadChoices(job) => {

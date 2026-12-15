@@ -172,7 +172,7 @@ fn guarded_with<R>(what: &str, f: impl FnOnce() -> R, log: &mut dyn FnMut(&str))
 }
 
 impl App {
-    /// `alpheus-launch --notes` (`launcher/socket_glue.rs`, `watch_connection`): toggles the pad.
+    /// `alpheus-launch --notes` (`features/launcher/socket_glue.rs`, `watch_connection`): toggles the pad.
     /// Done; a request that is not the pad's is answered Done too (`route` never sends one).
     pub(crate) fn notes_verb(&mut self, qh: &QueueHandle<App>, request: &Request) -> Reply {
         if matches!(request, Request::Notes) {

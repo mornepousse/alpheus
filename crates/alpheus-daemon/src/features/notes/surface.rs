@@ -227,7 +227,7 @@ impl App {
         let seen = Fingerprint::of(&paths::state_dir());
         let model = opening_model(self.notes.unsaved.as_ref(), seen, || store::load(&paths::state_dir()));
         // Scrims BEFORE the box, on the box's own Overlay layer: created last, the box stacks above
-        // them (the launcher's rule, launcher/surface.rs).
+        // them (the launcher's rule, features/launcher/surface.rs).
         let scrims = self.notes_scrims(qh);
         let data_device = self.new_data_device(qh);
         let surface = self.compositor.create_surface(qh);

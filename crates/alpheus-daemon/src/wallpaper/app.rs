@@ -250,7 +250,7 @@ impl App {
         }
     }
 
-    /// `alpheus-launch --wallpaper next` (`launcher/socket_glue.rs`): `launcher.toml` read again (as
+    /// `alpheus-launch --wallpaper next` (`features/launcher/socket_glue.rs`): `launcher.toml` read again (as
     /// an open does), the folder listed once, the image after the last one applied (remembered, or
     /// in memory with `remember = false`) applied. Done once the intent was asked (a decode that
     /// fails is logged, as a pick's is); an error in fixed words when the feature is off or the

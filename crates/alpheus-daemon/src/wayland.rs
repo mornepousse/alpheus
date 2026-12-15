@@ -531,10 +531,10 @@ pub struct App {
     /// The power menu's timer: armed only while it is open and the reboot or
     /// power-off question (3 s) is pending.
     pub(crate) power_timer: DeadlineTimer,
-    /// The Tools menu's question timer and reader schedule (launcher/tools/app.rs); nothing armed or
+    /// The Tools menu's question timer and reader schedule (features/launcher/tools/app.rs); nothing armed or
     /// running while the menu is closed.
     pub(crate) tools: crate::features::launcher::tools::app::ToolsApp,
-    /// The kill list's timer, first sample and signal seam (launcher/processes_app.rs); nothing armed or
+    /// The kill list's timer, first sample and signal seam (features/launcher/processes_app.rs); nothing armed or
     /// held while the list is closed.
     pub(crate) processes: crate::features::launcher::processes_app::ProcessesApp,
     /// When `alpheus-launch --power` opened the menu (its re-fired press is ignored); None for a click.

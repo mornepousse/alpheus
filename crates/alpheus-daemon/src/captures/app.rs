@@ -178,7 +178,7 @@ impl Dispatch2<WlCallback, App> for Settled {
 }
 
 impl App {
-    /// `alpheus-launch --capture <word>` (`launcher/socket_glue.rs`). A capture that cannot run says
+    /// `alpheus-launch --capture <word>` (`features/launcher/socket_glue.rs`). A capture that cannot run says
     /// why (the reply is an error, exit 2); one asked while another runs is ignored, with a log word.
     pub(crate) fn capture_verb(&mut self, request: &Request) -> Reply {
         let Request::Capture(verb) = request else { return Reply::Done };

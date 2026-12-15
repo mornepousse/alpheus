@@ -348,7 +348,7 @@ impl App {
         }
     }
 
-    /// A displays verb from the launcher socket (`launcher/socket_glue.rs`).
+    /// A displays verb from the launcher socket (`features/launcher/socket_glue.rs`).
     pub(crate) fn displays_verb(&mut self, request: &Request, conn: Conn) {
         let module_on = self.bar.config.modules.contains(&ModuleId::Displays);
         let (qh, handle) = (self.qh.clone(), self.loop_handle.clone());
