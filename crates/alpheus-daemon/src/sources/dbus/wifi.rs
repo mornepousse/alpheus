@@ -22,6 +22,7 @@ pub use super::tap::WifiTap;
 use super::{Bus, NM, is_service_gone, network, optional};
 use crate::log::write as log;
 use crate::system::{AccessPoint, Saved, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
+use alpheus_common::backends::network::valid_uuid;
 use std::collections::BTreeMap;
 use std::io;
 
@@ -34,7 +35,6 @@ pub const DEVICE_TYPE_WIFI: i64 = 2;
 pub const MAX_DEVICES: usize = 16;
 /// An SSID's longest, in bytes (802.11).
 pub const SSID_MAX: usize = 32;
-const UUID_MAX: usize = 64;
 /// The detail reads at most this many access points and saved connections.
 pub const MAX_APS: usize = 64;
 pub const MAX_SAVED: usize = 64;
@@ -52,12 +52,6 @@ pub enum WifiChange {
     AccessPoints,
     /// The saved connections (NewConnection, ConnectionRemoved).
     Saved,
-}
-
-/// NetworkManager's uuid as the panel will pass it to nmcli, one argument: hexadecimal digits and
-/// dashes only, never a leading dash, at most 64 bytes.
-pub fn valid_uuid(s: &str) -> bool {
-    (1..=UUID_MAX).contains(&s.len()) && !s.starts_with('-') && s.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
 }
 
 /// An access point's properties as the panel uses them; None: hidden (no SSID), or an SSID longer
