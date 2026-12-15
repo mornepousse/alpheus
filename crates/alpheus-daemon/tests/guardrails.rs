@@ -951,24 +951,6 @@ fn popup_close_resets_tooltip_owner_for_a_closed_tooltip() {
     assert!(popup_close.contains("tooltip_owner = None"), "popup_close must reset tooltip_owner on a closed tooltip: {popup_close}");
 }
 
-/// The launcher socket: bound in exactly one place, its file
-/// name only ever built by `launcher_ipc::socket_path` (never spelled out,
-/// so it cannot drift between the daemon and alpheus-launch).
-#[test]
-fn the_launcher_socket_is_bound_only_in_socket_rs() {
-    let mut binds = 0;
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        let prod = production_code(&t);
-        if prod.contains("UnixListener::bind") {
-            assert_eq!(name, "features/launcher/socket.rs", "a listening socket bound in {name}");
-            binds += prod.matches("UnixListener::bind").count();
-        }
-        assert!(!t.contains("alpheus-launcher.sock"), "socket name spelled out in {name}: use launcher_ipc::socket_path");
-    }
-    assert_eq!(binds, 1, "the launcher socket is bound once");
-}
-
 /// Launcher sources and Shield: `Executor::capture` blocks for
 /// up to its deadline, so only the source runner (on the scan thread) and the Shield runner (on its
 /// own worker thread) call it (`NonBlocking` delegates it); and neither builds a shell command from

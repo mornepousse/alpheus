@@ -142,3 +142,22 @@ fn a_clipboard_row_spawns_nothing_from_the_launcher() {
     }
     assert!(fake.calls().is_empty(), "{:?}", fake.calls());
 }
+
+/// The launcher socket: bound in exactly one place, its file
+/// name only ever built by `launcher_ipc::socket_path` (never spelled out,
+/// so it cannot drift between the daemon and alpheus-launch).
+#[test]
+fn the_launcher_socket_is_bound_only_in_socket_rs() {
+    let mut binds = 0;
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    for (p, t) in files_under(&src).into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")) {
+        let name = p.strip_prefix(&src).expect("path outside src/").to_string_lossy().into_owned();
+        let prod = production_code(&t);
+        if prod.contains("UnixListener::bind") {
+            assert_eq!(name, "features/launcher/socket.rs", "a listening socket bound in {name}");
+            binds += prod.matches("UnixListener::bind").count();
+        }
+        assert!(!t.contains("alpheus-launcher.sock"), "socket name spelled out in {name}: use launcher_ipc::socket_path");
+    }
+    assert_eq!(binds, 1, "the launcher socket is bound once");
+}
