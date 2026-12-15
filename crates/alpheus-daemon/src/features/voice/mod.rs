@@ -7,7 +7,7 @@ mod lexicon;
 mod split;
 
 use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
-pub(crate) use app::VoiceApp;
+pub(crate) use app::{Source, VoiceApp, request};
 pub use config::VoiceConfig;
 pub use lexicon::{Lexicon, LexiconError, load as load_lexicon};
 use serde::{Deserialize, Deserializer};

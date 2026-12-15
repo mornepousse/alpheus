@@ -215,7 +215,7 @@ fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight
                 // own guard inside, never the launcher's.
                 Route::Capture => reply_guarded(conn, &state.capture_verb(&request)),
                 Route::Wallpaper => reply_guarded(conn, &state.wallpaper_verb(&request)),
-                Route::Voice => reply_guarded(conn, &state.voice_request(&request)),
+                Route::Voice => reply_guarded(conn, &crate::features::voice::request(state, &request)),
                 Route::Center => reply_guarded(conn, &state.center_verb(&request)),
                 Route::Launcher => {
                     // A dmenu request may have buffered up to 4 MiB: once it

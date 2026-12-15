@@ -2,8 +2,9 @@
 //! owner, which the history and voice request"): the manager's bound device, the read deadline's
 //! timer, the protocol bound and the `finished` flag. Nothing here knows the history. Never logs.
 
-use crate::clipboard::control::{self, Control};
-use crate::clipboard::offer::READ_DEADLINE;
+use crate::clipboard::app::Destroy;
+use crate::clipboard::control::{self, Control, Offer};
+use crate::clipboard::offer::{Pick, READ_DEADLINE, Seen, Verdict, order};
 use crate::deadline::DeadlineTimer;
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
@@ -12,8 +13,26 @@ use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_seat::WlSeat;
 use std::time::Instant;
 
+/// Who asks for the device: the history, voice's selections, or both. Neither: no device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Wants {
+    pub history: bool,
+    pub voice: bool,
+}
+
+impl Wants {
+    /// What `[clipboard]` and `[voice]` ask for.
+    pub(crate) fn of(config: &crate::config::BarConfig) -> Wants {
+        Wants { history: config.clipboard.enabled, voice: config.voice.reads() }
+    }
+}
+
 pub(crate) struct DataDevice {
     pub(crate) control: Control,
+    /// Voice asked: the latest selection and primary offers are held, unread, for its key.
+    voice: bool,
+    held_selection: Option<(Offer, Instant)>,
+    held_primary: Option<(Offer, Instant)>,
     /// The read deadline, armed only while a read is pending.
     timer: DeadlineTimer,
     /// Which protocol was bound: the start line's.
@@ -33,11 +52,94 @@ pub(crate) fn read_deadline(started: Option<Instant>) -> Option<Instant> {
     started.map(|t| t + READ_DEADLINE)
 }
 
+/// What a new selection offer asks of the device: held for voice, read into the history.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Plan {
+    pub hold: bool,
+    pub read: Option<&'static str>,
+}
+
+/// The history reads only an offer its verdict allows, and only when it exists; voice holds it.
+pub(crate) fn plan(wants: Wants, verdict: Verdict) -> Plan {
+    let read = match verdict {
+        Verdict::Read(mime) if wants.history => Some(mime),
+        _ => None,
+    };
+    Plan { hold: wants.voice, read }
+}
+
+/// Puts `new` in `slot`, stamped `now`, the offer it replaces destroyed; when voice does not ask
+/// (`wanted` false) nothing is kept and `new` is destroyed at once. `None` clears the slot.
+pub(crate) fn hold<T: Destroy>(slot: &mut Option<(T, Instant)>, new: Option<T>, wanted: bool, now: Instant) {
+    if let Some((old, _)) = slot.take() {
+        old.destroy();
+    }
+    match new {
+        Some(new) if wanted => *slot = Some((new, now)),
+        Some(new) => new.destroy(),
+        None => {}
+    }
+}
+
+/// Whether a read started at `started` has run out of time at `now`.
+pub(crate) fn expired(started: Option<Instant>, now: Instant) -> bool {
+    read_deadline(started).is_some_and(|d| now >= d)
+}
+
+/// The earlier of the two reads' deadlines (the history's and voice's), if either is pending.
+pub(crate) fn deadline_for(history: Option<Instant>, voice: Option<Instant>) -> Option<Instant> {
+    match (read_deadline(history), read_deadline(voice)) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
+    }
+}
+
 impl DataDevice {
     /// The manager bound, or None (no data-control protocol).
-    pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>) -> Option<DataDevice> {
+    pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>, wants: Wants) -> Option<DataDevice> {
         let (control, protocol) = control::bind(globals, qh)?;
-        Some(DataDevice { control, timer: DeadlineTimer::new(), protocol, refinished: false })
+        Some(DataDevice {
+            control,
+            voice: wants.voice,
+            held_selection: None,
+            held_primary: None,
+            timer: DeadlineTimer::new(),
+            protocol,
+            refinished: false,
+        })
+    }
+
+    /// Voice holds the selections.
+    pub(crate) fn wants_voice(&self) -> bool {
+        self.voice
+    }
+
+    /// The latest selection offer (or none), stamped `now`.
+    pub(crate) fn hold_selection(&mut self, new: Option<Offer>, now: Instant) {
+        hold(&mut self.held_selection, new, self.voice, now);
+    }
+
+    /// The latest primary offer (or none), stamped `now`.
+    pub(crate) fn hold_primary(&mut self, new: Option<Offer>, now: Instant) {
+        hold(&mut self.held_primary, new, self.voice, now);
+    }
+
+    /// The held offer a pick reads (a handle on the same proxy; the slot still owns its end).
+    pub(crate) fn held(&self, pick: Pick) -> Option<Offer> {
+        let slot = if pick == Pick::Primary { &self.held_primary } else { &self.held_selection };
+        slot.as_ref().map(|(offer, _)| offer.clone())
+    }
+
+    /// What the read key reads, best first.
+    pub(crate) fn picks(&self, quiet: bool) -> Vec<Pick> {
+        let seen = |slot: &Option<(Offer, Instant)>| slot.as_ref().map(|(offer, at)| Seen::of(&offer.mime_types(), *at));
+        order(seen(&self.held_primary), seen(&self.held_selection), quiet)
+    }
+
+    /// Both held offers destroyed.
+    fn release(&mut self) {
+        hold(&mut self.held_selection, None, false, Instant::now());
+        hold(&mut self.held_primary, None, false, Instant::now());
     }
 
     /// Whether the protocol bound is `ext-data-control-v1` (else the wlr one).
@@ -54,6 +156,7 @@ impl DataDevice {
                 false
             }
             None => {
+                self.release();
                 self.control.detach();
                 true
             }
@@ -67,12 +170,14 @@ impl DataDevice {
 
     /// The compositor finished the device: it is destroyed. True when a new one may be made.
     pub(crate) fn finished(&mut self) -> bool {
+        self.release();
         self.control.detach();
         refinish(&mut self.refinished)
     }
 
     /// The device goes (the daemon stops).
     pub(crate) fn shutdown(&mut self) {
+        self.release();
         self.control.detach();
     }
 

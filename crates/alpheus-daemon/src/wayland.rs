@@ -29,6 +29,7 @@
 //! docs/features/bar.md, docs/compositors.md (what each compositor gives).
 
 use crate::actions::{self, Action, Bound, Button, Wheel};
+use crate::clipboard::app::ClipboardApp;
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
 use crate::grid::{Grid, Target};
@@ -399,7 +400,7 @@ pub struct App {
     pub(crate) displays: Option<crate::outputs::app::OutputsApp>,
     /// The clipboard history; None with `[clipboard] enabled` off (nothing bound) or
     /// without a data-control protocol.
-    pub(crate) clipboard: Option<crate::clipboard::app::ClipboardApp>,
+    pub(crate) clipboard: Option<ClipboardApp>,
     /// The event loop's handle (startup.rs sets it): keyboard repeat, socket
     /// connections, the dmenu client watch, the tray's deadline timer.
     pub loop_handle: Option<LoopHandle<'static, App>>,
@@ -602,8 +603,8 @@ impl App {
             .contains(&ModuleId::Displays)
             .then(|| crate::outputs::app::OutputsApp::bind(globals, qh, &bar.config.displays))
             .flatten();
-        // Only when switched on: otherwise no manager is bound and nothing is allocated.
-        let clipboard = bar.config.clipboard.enabled.then(|| crate::clipboard::app::ClipboardApp::bind(globals, qh)).flatten();
+        let clipboard =
+            (bar.config.clipboard.enabled || bar.config.voice.reads()).then(|| ClipboardApp::bind(globals, qh, &bar.config)).flatten();
         let timer = crate::timer::app::TimerApp::new(&bar.config);
         let failed_notice = crate::failed::notice_wanted(&bar.config).then(crate::failed::Notice::default);
         let hooks = crate::hooks::app::HooksApp::new(&bar.config.hooks);

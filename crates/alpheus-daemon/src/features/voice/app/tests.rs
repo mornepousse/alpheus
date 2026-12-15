@@ -1,4 +1,5 @@
 use super::*;
+use crate::features::voice::Note;
 use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
 
 fn app(text: &str) -> VoiceApp {
@@ -20,4 +21,16 @@ fn a_configured_half_answers_done_for_now() {
     assert_eq!(on.answer(&Request::Read(ReadVerb::Selection)), Reply::Done);
     assert_eq!(on.answer(&Request::Read(ReadVerb::Stop)), Reply::Error("nothing is being read".into()));
     assert_eq!(on.answer(&Request::Dictate(DictateVerb::Cancel)), Reply::Done);
+}
+
+#[test]
+fn voice_read_text_wipes_and_notes_nothing() {
+    let mut v = app("[voice]\ntts = [\"t\", \"{out}\"]\n");
+    for blank in ["", "  \n\t "] {
+        assert!(v.sentences_of(blank.into(), None).is_empty(), "{blank:?}");
+        assert_eq!(v.note(), Some(Note::NothingToRead));
+        v.note = None;
+    }
+    assert_eq!(v.sentences_of("Hello there.".into(), None), ["Hello there."]);
+    assert_eq!(v.note(), None, "a text to read leaves no note");
 }
