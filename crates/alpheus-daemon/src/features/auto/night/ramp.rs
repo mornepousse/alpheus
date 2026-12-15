@@ -31,12 +31,3 @@ pub fn ramp_entry(i: u32, size: u32, channel: f64) -> u16 {
     let last = f64::from(size.saturating_sub(1).max(1));
     (f64::from(i) / last * 65535.0 * channel).round() as u16
 }
-
-/// The three tables (red, green, blue) of `size` entries each for a gamma control of that size.
-pub fn fill_ramp(size: u32, kelvin: u16) -> Vec<u16> {
-    let mut out = Vec::with_capacity(3 * size as usize);
-    for channel in whitepoint(kelvin) {
-        out.extend((0..size).map(|i| ramp_entry(i, size, channel)));
-    }
-    out
-}

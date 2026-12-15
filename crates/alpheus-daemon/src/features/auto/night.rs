@@ -14,7 +14,7 @@ mod sun;
 
 use super::{NightLightConfig, Place};
 use crate::clock::{civil_from_days, days_from_civil};
-pub use ramp::{DAY_KELVIN, fill_ramp, ramp_entry, whitepoint};
+pub use ramp::{DAY_KELVIN, ramp_entry, whitepoint};
 use std::fmt;
 use sun::Sun;
 
@@ -83,28 +83,12 @@ pub fn kelvin_at(minute: u16, w: &Window, night: u16) -> u16 {
     if since(dusk, minute) < since(dusk, dawn) { night } else { DAY_KELVIN }
 }
 
-/// The next minute, after `minute`, at which `kelvin_at` gives another value: the next minute
-/// while a ramp runs, else the start of the next one. It wraps over midnight; None: nothing ever
-/// changes (a constant window).
-pub fn next_change(minute: u16, w: &Window) -> Option<u16> {
-    change_after(minute, w, PROBE_KELVIN)
-}
-
-/// A night temperature to tell steps apart with when the real one is not at hand.
-const PROBE_KELVIN: u16 = 4000;
-
-fn change_after(minute: u16, w: &Window, night: u16) -> Option<u16> {
-    let now = kelvin_at(minute, w, night);
-    (1..=DAY).map(|step| (minute + step) % DAY).find(|&m| kelvin_at(m, w, night) != now)
-}
-
 /// A minute of a local day, with the offset of that day's clock (minutes east of UTC).
 ///
 /// Two of them are compared as instants (`instant`), never as wall-clock minutes: a hold set before
 /// the clocks change is read on the new clock. A `LocalMinute` the model gives back (a hold's end,
-/// the next change) carries the offset of the `now` it was asked with, so it can be one hour off
-/// across a change of the clocks. The glue turns it into a monotonic deadline with its own offset:
-/// `instant()` minus the UTC minute of now, never by subtracting local minutes.
+/// the row's end time) carries the offset of the `now` it was asked with, so it can be one hour off
+/// across a change of the clocks. Compare through `instant()`, never by subtracting local minutes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LocalMinute {
     pub date: (i32, u8, u8),
@@ -244,26 +228,6 @@ impl NightLight {
             Some(h) => NightRow::OffUntil(LocalMinute::from_instant(h.until.instant(), now.offset).minute),
             None => NightRow::Auto,
         }
-    }
-
-    /// When the colour next changes: the hold's end while one stands, else the schedule's next
-    /// step (tomorrow's window when it is past midnight). A day that never changes is looked at
-    /// again at the next local midnight, so this is never None.
-    pub fn next_change(&self, now: LocalMinute) -> Option<LocalMinute> {
-        if let Some(h) = self.live(&now) {
-            return Some(LocalMinute::from_instant(h.until.instant(), now.offset));
-        }
-        let midnight = now.at_minute(1, 0);
-        let night = self.cfg.temperature;
-        let today = self.window(&now, 0);
-        let Some(step) = change_after(now.minute, &today, night) else { return Some(midnight) };
-        if step > now.minute {
-            return Some(now.at_minute(0, step));
-        }
-        let tomorrow = self.window(&now, 1);
-        let first =
-            if kelvin_at(0, &tomorrow, night) != kelvin_at(DAY - 1, &today, night) { Some(0) } else { change_after(0, &tomorrow, night) };
-        Some(first.map_or(midnight, |m| now.at_minute(1, m)))
     }
 }
 

@@ -1,6 +1,15 @@
-use super::super::fill_ramp;
+use super::super::night::{ramp_entry, whitepoint};
 use super::*;
 use std::io::Read;
+
+/// The three tables (red, green, blue) of `size` entries, built whole: what the chunked writer must equal.
+fn fill_ramp(size: u32, kelvin: u16) -> Vec<u16> {
+    let mut out = Vec::with_capacity(3 * size as usize);
+    for channel in whitepoint(kelvin) {
+        out.extend((0..size).map(|i| ramp_entry(i, size, channel)));
+    }
+    out
+}
 
 #[test]
 fn a_new_output_gets_the_ramp_in_force() {
