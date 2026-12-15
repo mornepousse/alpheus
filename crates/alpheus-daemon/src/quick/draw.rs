@@ -24,8 +24,8 @@
 //! See: docs/features/quick-settings.md and docs/decisions.md ("The selected slider row is banded across the whole row").
 
 use super::{
-    AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, PERCENT_AT, PROFILE, Question, Quick, RUNNING_TAG,
-    Row, WIDTH, lines,
+    AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, NightRow, PERCENT_AT, PROFILE, Question, Quick,
+    RUNNING_TAG, Row, WIDTH, lines,
 };
 use crate::grid::{Grid, Style, text_width};
 use crate::list::{self, Boxed};
@@ -183,7 +183,10 @@ pub(super) fn draw_profile(g: &mut Grid, live: &Live, _: &Quick, selected: bool)
 /// The night light row: the native light's state in words (`off until 07:12`), else the command's switch.
 pub(super) fn draw_night(g: &mut Grid, live: &Live, q: &Quick, selected: bool) {
     match live.night {
-        Some(night) => text_row(g, Some(NIGHT_LIGHT), "Night light", &night.to_string(), Style::NORMAL, selected),
+        Some(night) => {
+            let style = if night == NightRow::InUse { Style::MUTED } else { Style::NORMAL };
+            text_row(g, Some(NIGHT_LIGHT), "Night light", &night.to_string(), style, selected);
+        }
         None => draw_mark(g, NIGHT_LIGHT, "Night light", q.toggles[Toggle::NightLight.index()], selected),
     }
 }

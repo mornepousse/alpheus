@@ -1360,6 +1360,21 @@ fn the_native_row_shows_its_state_text() {
 }
 
 #[test]
+fn the_in_use_word_is_drawn_dim_like_hard_blocked() {
+    let w = native_night(NightRow::InUse);
+    let mut q = panel_opened_on(&w, Focus::Top);
+    q.selected = Row::Dnd;
+    let b = rows(&w.live(), &q);
+    let night = b.rows.iter().find(|g| g.text().contains("Night light")).unwrap();
+    let dim = crate::grid::Style::MUTED.code();
+    assert_eq!(night.styles().chars().rev().nth(1), Some(dim), "{:?}", night.styles());
+    let w = native_night(NightRow::Auto);
+    let b = rows(&w.live(), &q);
+    let night = b.rows.iter().find(|g| g.text().contains("Night light")).unwrap();
+    assert_ne!(night.styles().chars().rev().nth(1), Some(dim), "the other words keep the normal style");
+}
+
+#[test]
 fn space_on_the_native_row_toggles_it() {
     let mut w = native_night(NightRow::Auto);
     w.config.night_light.toggle = vec![];
