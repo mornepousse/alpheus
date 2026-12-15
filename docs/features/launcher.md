@@ -168,7 +168,7 @@ freed at close.
   matcher's scratch memory, built when the launcher opens.
 - `calc.rs`: the calculator — a hand-written lexer, a recursive-descent parser with a depth counter,
   and evaluation over exact `i128` values that fall back to `f64`. No state, no I/O.
-- `prefix.rs` and `emoji.rs`: the prefixes of the All mode, and the emoji table (one `&'static str`
+- `prefix.rs` and `symbols.rs`: the prefixes of the All mode, and the emoji table (one `&'static str`
   of `<emoji>\t<name>\n` lines generated once from Unicode's `emoji-test.txt`, so it costs one
   read-only section and no allocation).
 - `model.rs`: the state and every key rule — the query, the mode and the prefixes that jump to one,
@@ -207,7 +207,7 @@ the catalog, and keeps the keyboard bound (see "The keyboard after a close" belo
 
 - **`.desktop` parser** (`desktop.rs`): hand-written (about 400 lines) rather than the `freedesktop-desktop-entry` crate, one dependency fewer for the part of the format the launcher reads. It keeps value escapes (`\s \n \t \r \\`, `\;` in lists), localized keys (`lang_COUNTRY@MODIFIER` lookup order), `Hidden`, `NoDisplay`, `OnlyShowIn`/`NotShowIn`, `TryExec`. Lenient where real files are sloppy (unknown escapes kept, booleans `true`/`1`, desktop names compared case-insensitively), strict where a mistake would launch the wrong thing (`Exec` quoting, unknown field codes).
 - **Running things** (`run.rs`): apps start in their own systemd scope when a user manager exists, fully detached otherwise; `Exec` is expanded per the spec and passed as argv, never through a shell; the shell is only for what the user types in the Commands mode; windows are focused through the `focus` template (`wm-set focus-window` by default), the only write path to the compositor.
-- **The emoji table** (`emoji.rs`): one `&'static str` of `<emoji>\t<name>` lines generated once from Unicode's `emoji-test.txt` (1,906 entries, Unicode emoji 16.0's fully-qualified lines without skin tones), so it costs one read-only section and no allocation. The data is Unicode's, under the Unicode License v3; its notice is in `NOTICE`.
+- **The emoji table** (`symbols.rs`, its table in `symbols/table.rs`): one `&'static str` of `<emoji>\t<name>` lines generated once from Unicode's `emoji-test.txt` (1,906 entries, Unicode emoji 16.0's fully-qualified lines without skin tones), so it costs one read-only section and no allocation. The data is Unicode's, under the Unicode License v3; its notice is in `NOTICE`.
 - **The socket** (`socket.rs`): replies are written blocking but bounded (`REPLY_TIMEOUT` for the whole reply). A client gone before its reply makes `write` fail with EPIPE, which the Rust runtime does not turn into a signal: a logged error, never a dead daemon. Every reply path shuts the connection down right after sending, because `alpheus-launch` reads until EOF and a `--dmenu` client waits with no timeout of its own; a unit test proves it with a duplicated descriptor.
 - **The history file** (`history.rs`): `$XDG_STATE_HOME/alpheus/launcher-history`, one line per entry `<last>\t<count>\t<id>` with ids like `app:<desktop id>`, `cmd:<name>`, `source:<name>:<line>`; bounded, written atomically, ids and numbers only.
 - **The scan** (`scan.rs`): `.desktop` files from the XDG data dirs with no cache (a NixOS rebuild changes every path) and the executables on `$PATH`, bounded in files, depth and counts.
