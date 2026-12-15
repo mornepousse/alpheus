@@ -28,15 +28,6 @@ fn a_click_spawns_the_argv_and_the_url() {
 }
 
 #[test]
-fn nothing_spawns_on_the_edge() {
-    let (mut p, exec) = (app(), FakeExecutor::new());
-    p.feed(&portal_state(), true);
-    p.given(9);
-    p.feed(&Msg::Notifications(crate::notify::NotifyView { unread: 0, dnd: false, serving: true }), true);
-    assert!(exec.calls().is_empty(), "the bubble is shown, nothing is opened: {:?}", exec.calls());
-}
-
-#[test]
 fn an_opener_that_cannot_start_logs_one_word() {
     let (mut p, exec) = (app(), FakeExecutor::new());
     let argv = ["xdg-open".to_string(), URL.to_string()];

@@ -58,6 +58,25 @@ fn statements(code: &str, head: &str) -> Vec<String> {
     out
 }
 
+/// The length of the block `code` opens with (`code` starts at its `{`), to its closing brace; the
+/// whole of `code` when it never closes.
+fn block_len(code: &str) -> usize {
+    let mut depth = 0usize;
+    for (i, c) in code.char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return i + 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    code.len()
+}
+
 /// Whether a log statement is a fixed word, or formats only the executor's word.
 fn leak_in(statement: &str) -> Option<String> {
     let holes = statement.matches('{').count();
@@ -124,7 +143,9 @@ fn the_portal_is_fed_from_three_places_and_spawns_only_on_a_click() {
     let body = &view[view.find("fn notify_view(").expect("notify_view")..];
     let edge = body.find("view.serving && !before.is_some_and(|b| b.serving)").expect("the serving edge");
     let fed = body.find("self.portal_feed(&Msg::Notifications(view))").expect("the edge feeds the portal");
-    assert!(fed > edge && fed < edge + 600, "the feed sits inside the serving edge");
+    let open = edge + body[edge..].find('{').expect("the edge's block");
+    let close = open + block_len(&body[open..]);
+    assert!(fed > open && fed < close, "the feed sits inside the serving edge's block");
     assert!(code("notify/bubbles_surface.rs").contains("self.portal.clicked(id, &*self.exec)"), "a click reaches the portal");
     let app = code("features/portal/app.rs");
     let feed = &app[app.find("fn feed(").unwrap()..app.find("fn given(").unwrap()];
