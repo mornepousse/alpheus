@@ -208,3 +208,24 @@ fn alpheus_launch_stays_tiny() {
         assert!(!f.contains(forbidden), "alpheus-launch pulls in {forbidden}");
     }
 }
+
+/// The QR encoder is the Wi-Fi QR card's alone: no other program pays for it (docs/features/network.md).
+#[test]
+fn qrcodegen_stays_in_the_wifi_qr_program() {
+    let g = graph();
+    assert!(closure(&g, "alpheus-wifi-qr").contains("qrcodegen"), "the Wi-Fi QR program carries its encoder");
+    for p in members().iter().filter(|m| *m != "alpheus-wifi-qr") {
+        assert!(!closure(&g, p).contains("qrcodegen"), "{p} pulls in qrcodegen");
+    }
+}
+
+/// The card reads nmcli through the executor and draws on a layer-shell card: no bus, no daemon, no
+/// terminal UI.
+#[test]
+fn the_wifi_qr_program_carries_no_bus_nor_daemon() {
+    let f = closure(&graph(), "alpheus-wifi-qr");
+    assert!(f.contains("alpheus-card") && f.contains("alpheus-common"), "{f:?}");
+    for forbidden in ["dbus", "zbus", "alpheus-daemon", "ratatui"] {
+        assert!(!f.contains(forbidden), "the Wi-Fi QR program pulls in {forbidden}");
+    }
+}

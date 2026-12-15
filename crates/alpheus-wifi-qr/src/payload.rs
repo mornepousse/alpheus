@@ -55,25 +55,22 @@ pub struct Profile {
     pub kind: KeyMgmt,
 }
 
-/// `\:` to `:` and `\\` to `\`; a lone backslash stays.
-pub fn unescape_terse(line: &str) -> String {
-    let mut out = String::with_capacity(line.len());
-    let mut chars = line.chars();
-    while let Some(c) = chars.next() {
-        if c == '\\' {
-            match chars.next() {
-                Some(n @ (':' | '\\')) => out.push(n),
-                Some(n) => {
-                    out.push('\\');
-                    out.push(n);
-                }
-                None => out.push('\\'),
-            }
-        } else {
-            out.push(c);
+/// The characters of a terse nmcli value: `\:` is `:`, `\\` is `\`, nothing else is an escape (nmcli
+/// escapes those two only, `src/nmcli/utils.c` `print_data`), so a lone backslash stays.
+pub fn unescaped(text: &str) -> impl Iterator<Item = char> + '_ {
+    let mut chars = text.chars().peekable();
+    std::iter::from_fn(move || {
+        let c = chars.next()?;
+        if c == '\\' && matches!(chars.peek(), Some(':' | '\\')) {
+            return chars.next();
         }
-    }
-    out
+        Some(c)
+    })
+}
+
+/// `unescaped`, collected.
+pub fn unescape_terse(line: &str) -> String {
+    unescaped(line).collect()
 }
 
 /// The uuid of the first Wi-Fi line of `UUID,TYPE`, when it is one nmcli may be given.
@@ -96,14 +93,16 @@ fn not_stored(line: &str) -> bool {
     flags(line).is_some_and(|f| f & 0b11 != 0)
 }
 
-/// The profile from the five lines asked for: ssid, hidden, key-mgmt, psk-flags, wep-key-flags.
+/// The profile from the lines asked for: ssid, hidden, key-mgmt, psk-flags, wep-key-flags. nmcli
+/// prints a field only when its setting exists, so an open network gives the first two alone.
 /// A network that cannot be shared is refused here, before anything secret is read.
 pub fn profile(stdout: &[u8]) -> Result<Profile, Refusal> {
     let Ok(text) = std::str::from_utf8(stdout) else { return Err(Refusal::BadName) };
-    let lines: Vec<&str> = text.split('\n').collect();
-    if lines.len() < 5 {
+    let mut lines: Vec<&str> = text.split('\n').collect();
+    if lines.len() < 2 || (lines.len() == 2 && lines[1].is_empty()) {
         return Err(Refusal::NoSecret);
     }
+    lines.resize(5, "");
     let kind = match lines[2].trim() {
         "" => KeyMgmt::None,
         "none" => KeyMgmt::Wep,

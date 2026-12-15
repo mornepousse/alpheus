@@ -117,3 +117,11 @@ fn the_secret_field_follows_the_kind() {
     assert_eq!(secret_field(KeyMgmt::Wep), Some("802-11-wireless-security.wep-key0"));
     assert_eq!(secret_field(KeyMgmt::Wpa), Some("802-11-wireless-security.psk"));
 }
+
+#[test]
+fn an_open_network_prints_only_the_wireless_lines() {
+    // nmcli prints a field only when its setting exists: no security setting, two lines.
+    let p = profile(b"Maison-Test\nno\n").expect("an open network");
+    assert!(p.kind == KeyMgmt::None);
+    assert_eq!(refused(profile(b"Maison-Test\n")), Refusal::NoSecret, "a short read");
+}

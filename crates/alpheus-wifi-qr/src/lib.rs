@@ -7,4 +7,6 @@
 //!
 //! See: docs/features/network.md.
 
+pub mod code;
+pub mod nm;
 pub mod payload;
