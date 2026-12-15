@@ -300,7 +300,7 @@ fn wrap_reads_only_the_first_bytes_of_a_huge_message() {
     assert!(w[2].ends_with('…'));
 }
 
-fn picture_view<'a>(picture: Option<&'a Picture>, pairs: &'a [(&'a str, &'a str)], message: &'a str) -> View<'a> {
+fn picture_view<'a>(picture: Option<&'a Picture>, pairs: &'a [(&'static str, String)], message: &'a str) -> View<'a> {
     View {
         title: "Wi-Fi QR code",
         message,
@@ -319,7 +319,7 @@ fn texts(rows: &[Vec<Span>]) -> Vec<String> {
 #[test]
 fn picture_rows_order() {
     let pic = Picture::new(1, [true].into_iter()).unwrap();
-    let pairs = [("Network", "Maison-Test"), ("Password", "fake-pass-1234")];
+    let pairs = [("Network", "Maison-Test".to_string()), ("Password", "fake-pass-1234".to_string())];
     let view = picture_view(Some(&pic), &pairs, "");
     assert_eq!(texts(&rows(&view, COLUMNS)), ["Wi-Fi QR code", "Network   Maison-Test", "Password  fake-pass-1234", "Esc close"]);
     assert_eq!(picture_after(&view), Some(0));
@@ -334,7 +334,7 @@ fn picture_rows_order() {
 fn a_wide_password_wraps_by_width_never_cut() {
     let pic = Picture::new(1, [true].into_iter()).unwrap();
     let value: String = "漢字パスワード😀".chars().cycle().take(40).collect();
-    let pairs = [("Network", "Maison-Test"), ("Password", value.as_str())];
+    let pairs = [("Network", "Maison-Test".to_string()), ("Password", value.clone())];
     let out = rows(&picture_view(Some(&pic), &pairs, ""), COLUMNS);
     let inner = usize::from(COLUMNS) - 2;
     let lines = texts(&out);

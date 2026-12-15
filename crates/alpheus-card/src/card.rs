@@ -47,9 +47,11 @@ pub enum Body<'a> {
 }
 
 /// A picture card's body: the picture, none for a refusal, and the (label, value) lines under it.
+/// The values are owned by the driver (a `&str` slice cannot be lent out of a driver that builds
+/// them), which wipes what it holds.
 pub struct PictureView<'a> {
     pub picture: Option<&'a Picture>,
-    pub pairs: &'a [(&'a str, &'a str)],
+    pub pairs: &'a [(&'static str, String)],
 }
 
 pub struct View<'a> {
