@@ -71,8 +71,8 @@ pub(super) fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods, raw_code: u
     let mv = |to| Some(NoteKey::Move { to, extend });
     if mods.ctrl {
         return match raw {
-            key::t if !mods.shift => Some(NoteKey::NewTab),
-            key::t | key::T => Some(NoteKey::ReopenTab),
+            // Shift alone tells new from reopen: Caps Lock gives the capital keysym without it.
+            key::t | key::T => Some(if mods.shift { NoteKey::ReopenTab } else { NoteKey::NewTab }),
             key::w | key::W => Some(NoteKey::CloseTab),
             key::Tab | key::ISO_Left_Tab | key::Page_Down | key::KP_Page_Down | key::Page_Up | key::KP_Page_Up => {
                 let back = matches!(raw, key::ISO_Left_Tab | key::Page_Up | key::KP_Page_Up) || (raw == key::Tab && mods.shift);
@@ -189,6 +189,8 @@ mod tests {
         assert_eq!(translate(Keysym::from_char('T'), None, CTRL_SHIFT, 0), Some(NoteKey::ReopenTab));
         assert_eq!(translate(Keysym::from_char('t'), None, CTRL_SHIFT, 0), Some(NoteKey::ReopenTab));
         assert_eq!(translate(Keysym::from_char('w'), None, CTRL, 0), Some(NoteKey::CloseTab));
+        // Caps Lock: the keysym is the capital, Shift is not held.
+        assert_eq!(translate(Keysym::from_char('T'), None, CTRL, 0), Some(NoteKey::NewTab));
         assert_eq!(translate(Keysym::from_char('W'), None, CTRL_SHIFT, 0), Some(NoteKey::CloseTab));
     }
 
