@@ -1,6 +1,6 @@
 use super::*;
 use crate::features::launcher::files::FileKind;
-use crate::features::launcher::matching::MAX_RESULTS;
+use MAX_RESULTS;
 
 pub(crate) fn file(path: &str, folder: bool) -> RecentFile {
     RecentFile {
@@ -110,4 +110,15 @@ fn a_query_under_two_characters_mixes_nothing() {
         mix_into_all(&mut hits, &files, q);
         assert_eq!(hits.len(), 2, "{q:?}");
     }
+}
+
+/// A full list stays at `MAX_RESULTS`: the files go in, the last app results go out.
+#[test]
+fn the_mix_never_pushes_the_results_past_the_maximum() {
+    let files = [file("/d/report1", false), file("/d/report2", false), file("/d/report3", false)];
+    let mut hits = app_hits(MAX_RESULTS);
+    mix_into_all(&mut hits, &files, "re");
+    assert_eq!(hits.len(), MAX_RESULTS);
+    assert_eq!(hits.iter().filter(|h| matches!(h.source, Source::File(_))).count(), 3, "the files are in");
+    assert_eq!(hits.last().map(|h| h.source), Some(Source::App(496)), "the three last apps went out");
 }

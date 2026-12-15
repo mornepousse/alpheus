@@ -39,7 +39,8 @@ pub fn word_prefix_match(name: &str, needle: &str) -> bool {
 
 /// All's files: with a query of at least 2 characters, the first `IN_ALL` files (list order, newest
 /// first) whose name passes `word_prefix_match` go in after the third result (at the end when there
-/// are fewer). The calculator row is not among the regular results: it goes in front afterwards.
+/// are fewer), the list still capped at `MAX_RESULTS`. The calculator row is not among the regular
+/// results: it goes in front afterwards.
 pub fn mix_into_all(results: &mut Vec<Hit>, files: &[RecentFile], query: &str) {
     if query.trim().chars().count() < 2 {
         return;
@@ -53,6 +54,7 @@ pub fn mix_into_all(results: &mut Vec<Hit>, files: &[RecentFile], query: &str) {
         .collect();
     let at = results.len().min(3);
     results.splice(at..at, hits);
+    results.truncate(MAX_RESULTS);
 }
 
 #[cfg(test)]
