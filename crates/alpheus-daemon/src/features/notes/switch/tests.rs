@@ -259,6 +259,31 @@ fn an_edited_tab_is_saved_before_it_is_set_aside() {
 }
 
 #[test]
+fn closing_an_empty_tab_whose_file_exists_leaves_no_file_behind() {
+    let t = TempPath::dir("sw-close-zero");
+    let dir = state(&t, &[(FIRST, "a"), ("notes-2.txt", ""), ("notes-3.txt", "c")]);
+    let mut o = open(&dir);
+    mv(&mut o, TabMove::Jump(2), &dir);
+    assert_eq!(mv(&mut o, TabMove::Close, &dir), Moved::Entered);
+    assert_eq!(read(&dir, "notes-2.txt").as_deref(), Some("c"), "the next tab took the number");
+    assert!(!dir.join("notes-3.txt").exists());
+    assert_eq!(numbers(&o), vec![1, 2]);
+    assert_eq!(o.model.pad.text(), "c");
+}
+
+#[test]
+fn closing_a_new_tab_with_no_file_keeps_nothing_and_closes() {
+    let t = TempPath::dir("sw-close-new");
+    let dir = state(&t, &[(FIRST, "a"), ("notes-2.txt", "b")]);
+    let mut o = open(&dir);
+    assert_eq!(mv(&mut o, TabMove::New, &dir), Moved::Entered);
+    assert_eq!(numbers(&o), vec![1, 2, 3]);
+    assert_eq!(mv(&mut o, TabMove::Close, &dir), Moved::Entered);
+    assert_eq!(numbers(&o), vec![1, 2]);
+    assert!(!dir.join(CLOSED).exists(), "an empty new tab sets nothing aside");
+}
+
+#[test]
 fn the_only_tab_is_emptied_not_removed() {
     let t = TempPath::dir("sw-close-only");
     let dir = state(&t, &[(FIRST, "a")]);

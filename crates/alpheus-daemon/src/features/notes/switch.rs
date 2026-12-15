@@ -151,8 +151,10 @@ fn close_tab(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, dir: &P
         return Moved::Stayed;
     }
     let index = tabs.current();
-    if !model.pad.text().is_empty()
-        && let Err(e) = store::set_aside(dir, tabs.current_file())
+    // Set aside whenever the file exists, empty or not (a left-over file would block the renumbering);
+    // a tab with no file has nothing to keep.
+    if let Err(e) = store::set_aside(dir, tabs.current_file())
+        && e.kind() != std::io::ErrorKind::NotFound
     {
         log(&format!("notes: closed tab not kept ({:?})", e.kind()));
         model.show_message(NOT_KEPT.to_string());
