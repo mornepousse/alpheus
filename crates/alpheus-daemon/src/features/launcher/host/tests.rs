@@ -494,3 +494,36 @@ fn an_apps_open_offers_nerd_glyphs_by_the_bars_font() {
     let plain = FontConfig { family: "DejaVu Sans Mono".into(), fallback: Vec::new(), ..FontConfig::default() };
     assert!(!open(&plain).nerd);
 }
+
+use super::scan_mail::adopt_files;
+
+fn recent_file(name: &str) -> crate::features::launcher::files::RecentFile {
+    use crate::features::launcher::files::{FileKind, RecentFile};
+    RecentFile {
+        path: format!("/home/user/{name}"),
+        href: format!("file:///home/user/{name}"),
+        recency: 1,
+        kind: FileKind::File,
+        mime: None,
+        remote: false,
+        missing: false,
+        facts: None,
+    }
+}
+
+/// The recent files follow the entries' rule: the open's own generation, or any while it has none
+/// yet; a later delivery of a previous open is dropped.
+#[test]
+fn a_stale_files_delivery_is_dropped_once_the_open_has_its_own() {
+    let mut m = apps_model();
+    assert!(m.recent.is_none());
+    assert!(adopt_files(&mut m, 3, 2, vec![recent_file("a")]), "none yet: adopts the run in flight");
+    assert_eq!(m.recent.as_ref().map(Vec::len), Some(1));
+    assert!(!adopt_files(&mut m, 3, 2, vec![recent_file("b"), recent_file("c")]), "already fed: a previous open's is stale");
+    assert_eq!(m.recent.as_ref().map(Vec::len), Some(1), "unchanged");
+    assert!(adopt_files(&mut m, 3, 3, vec![recent_file("d"), recent_file("e")]), "its own generation");
+    assert_eq!(m.recent.as_ref().map(Vec::len), Some(2));
+    let mut script = script_model();
+    assert!(!adopt_files(&mut script, 3, 3, vec![recent_file("a")]), "a script menu takes none");
+    assert!(script.recent.is_none());
+}

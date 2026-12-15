@@ -2,6 +2,7 @@
 
 use super::{entries_are_current, takes_scan_deliveries};
 use crate::features::launcher::files::RecentFile;
+use crate::features::launcher::model::Launcher;
 use crate::features::launcher::scan::{self, ScanEnv, SourcePlan};
 use crate::startup::Mail;
 use crate::wayland::App;
@@ -40,16 +41,22 @@ pub fn launcher_scan_mail(app: &mut App, mail: Mail) {
 /// rule (its own generation, or none yet), else dropped.
 pub fn launcher_files(app: &mut App, generation: u64, files: Vec<RecentFile>) {
     app.launcher_guarded("files", move |app| {
-        let open = app.launcher.as_ref().map(|o| (o.generation, o.model.recent.is_some()));
-        let takes = app.launcher.as_ref().is_some_and(|o| takes_scan_deliveries(&o.model));
-        if !entries_are_current(open, takes, generation) {
-            drop(files);
+        let adopted = app.launcher.as_mut().is_some_and(|open| adopt_files(&mut open.model, open.generation, generation, files));
+        if adopted {
+            app.launcher_redraw();
+        } else {
             crate::memory::release_memory();
-            return;
         }
-        if let Some(open) = app.launcher.as_mut() {
-            open.model.set_recent(files);
-        }
-        app.launcher_redraw();
     });
+}
+
+/// Gives `files` (a delivery of `generation`) to `model`, the open of `open_generation`, when
+/// `entries_are_current` says it is for it; says whether it did (else they are dropped).
+pub(super) fn adopt_files(model: &mut Launcher, open_generation: u64, generation: u64, files: Vec<RecentFile>) -> bool {
+    let open = Some((open_generation, model.recent.is_some()));
+    if !entries_are_current(open, takes_scan_deliveries(model), generation) {
+        return false;
+    }
+    model.set_recent(files);
+    true
 }
