@@ -1,3 +1,3 @@
-//! The program (Task 12 gives it its card).
+//! The Wi-Fi QR program's entry point.
 
 fn main() {}
