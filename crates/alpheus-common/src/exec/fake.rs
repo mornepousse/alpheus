@@ -316,6 +316,15 @@ impl Drop for FakeWatched {
     }
 }
 
+/// The bytes of `path`, opened as the real executor opens a standard input file: never through a link.
+fn read_nofollow(path: &Path) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut bytes = Vec::new();
+    std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW).open(path)?.read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
 fn line(prog: &str, args: &[&str]) -> String {
     std::iter::once(prog).chain(args.iter().copied()).collect::<Vec<_>>().join(" ")
 }
@@ -435,7 +444,7 @@ impl Executor for FakeExecutor {
                 return Err(ExecError::Io(format!("standard input of {} bytes refused (at most {MAX_INPUT})", b.len())));
             }
             WatchedInput::Bytes(b) => b.to_vec(),
-            WatchedInput::File(path) => std::fs::read(path).map_err(|e| ExecError::Io(e.to_string()))?,
+            WatchedInput::File(path) => read_nofollow(path).map_err(|e| ExecError::Io(e.to_string()))?,
         };
         self.start_watched(prog, args, stdout, Some(bytes))
     }
@@ -626,6 +635,9 @@ mod tests {
         let over = vec![0u8; MAX_INPUT + 1];
         assert!(f.spawn_watched_with_input("tts", &[], WatchedInput::Bytes(&over), None).is_err(), "as the real one");
         assert!(f.spawn_watched_with_input("tts", &[], WatchedInput::File(&dir.join("absent")), None).is_err());
+        let link = dir.join("link");
+        std::os::unix::fs::symlink(&file, &link).unwrap();
+        assert!(f.spawn_watched_with_input("tts", &[], WatchedInput::File(&link), None).is_err(), "never through a link, as the real one");
         assert_eq!(f.children().len(), 3, "a refusal starts nothing");
         let _ = std::fs::remove_dir_all(&dir);
     }
