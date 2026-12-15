@@ -72,17 +72,23 @@ impl Cldr {
     }
 }
 
-/// One table line: `symbol\tname\tkeywords\tfolded` and, for English, `\tflags`.
+/// One table line: `symbol\tname\tkeywords\tfolded` and, for English, `\tflags`. The keywords are
+/// stored folded, without the empty ones, the ones that repeat and the ones equal to the folded
+/// name (which is searched anyway); `folded` is the folded name, empty when it is the name.
 pub(super) fn table_line(symbol: &str, name: &str, keywords: &[String], tone: Option<bool>) -> String {
-    let keywords = keywords.join("|");
-    for field in [symbol, name, &keywords] {
+    for field in std::iter::once(symbol).chain(std::iter::once(name)).chain(keywords.iter().map(String::as_str)) {
         assert!(!field.contains(['\t', '\n', '\r']), "{field:?}");
     }
-    assert!(!name.contains('|'), "{name:?}");
-    let plain = format!("{name}|{keywords}");
-    let folded = fold(&plain);
-    let folded = if folded == plain { "" } else { folded.as_str() };
-    let mut line = format!("{symbol}\t{name}\t{keywords}\t{folded}");
+    assert!(keywords.iter().all(|k| !k.contains('|')), "a keyword holds a `|`: {keywords:?}");
+    let folded_name = fold(name);
+    let mut folded_keywords: Vec<String> = Vec::new();
+    for keyword in keywords.iter().map(|k| fold(k)) {
+        if !keyword.is_empty() && keyword != folded_name && !folded_keywords.contains(&keyword) {
+            folded_keywords.push(keyword);
+        }
+    }
+    let folded = if folded_name == name { "" } else { folded_name.as_str() };
+    let mut line = format!("{symbol}\t{name}\t{}\t{folded}", folded_keywords.join("|"));
     if let Some(tone) = tone {
         line.push('\t');
         line.push_str(if tone { "t" } else { "" });
@@ -128,4 +134,45 @@ pub(super) fn write(name: &str, content: &str) {
 /// The English and French lines of a table, as `(symbol, name, keywords)` for a table check.
 pub(super) fn parsed(table: &'static str) -> Vec<Line<'static>> {
     table.lines().map(|l| line::parse(l).unwrap_or_else(|| panic!("a line that does not parse: {l:?}"))).collect()
+}
+
+/// What every table line keeps (see `line.rs`): keywords folded and without a repeat or the name,
+/// a folded name only where it differs.
+pub(super) fn check_folded_lines(lines: &[Line<'static>]) {
+    for l in lines {
+        let folded_name = fold(l.name);
+        assert!(l.folded.is_empty() || (l.folded == folded_name && folded_name != l.name), "{l:?}");
+        assert_eq!(fold(l.keywords), l.keywords, "keywords not folded: {l:?}");
+        let words: Vec<&str> = if l.keywords.is_empty() { Vec::new() } else { l.keywords.split('|').collect() };
+        for (i, word) in words.iter().enumerate() {
+            assert!(!word.is_empty() && *word != folded_name && !words[..i].contains(word), "{word:?} in {l:?}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn words(words: &[&str]) -> Vec<String> {
+        words.iter().map(|w| (*w).to_owned()).collect()
+    }
+
+    #[test]
+    fn keywords_are_stored_folded_and_once() {
+        let line = table_line("\u{2764}", "cœur rouge", &words(&["Émoticône", "emoticone", "", "cœur", "coeur rouge", "coeur"]), None);
+        assert_eq!(line, "\u{2764}\tcœur rouge\temoticone|coeur\tcoeur rouge\n");
+    }
+
+    #[test]
+    fn a_name_that_is_folded_has_no_folded_field() {
+        assert_eq!(table_line("a", "arrow", &words(&["pointer"]), Some(true)), "a\tarrow\tpointer\t\tt\n");
+        assert_eq!(table_line("a", "arrow", &[], Some(false)), "a\tarrow\t\t\t\n");
+    }
+
+    #[test]
+    #[should_panic(expected = "holds a `|`")]
+    fn a_keyword_with_a_bar_is_refused() {
+        table_line("a", "arrow", &words(&["a|b"]), None);
+    }
 }

@@ -1,7 +1,7 @@
 //! The emoji tables: their generator and their checks.
 
 use super::pinned::pinned;
-use super::shared::{CLDR_COPYRIGHT, Cldr, Source, UNICODE_COPYRIGHT, parsed, table_line, wrapper, write};
+use super::shared::{CLDR_COPYRIGHT, Cldr, Source, UNICODE_COPYRIGHT, check_folded_lines, parsed, table_line, wrapper, write};
 use crate::features::launcher::symbols::{Row, Set, line, line_fr, rows};
 
 const EMOJI_URL: &str = "https://www.unicode.org/Public/emoji/16.0/emoji-test.txt";
@@ -111,6 +111,8 @@ fn the_emoji_tables_are_well_formed() {
         assert_eq!(line.matches('\t').count(), 3, "{line:?}");
     }
     let (en, fr) = (parsed(EN), parsed(FR));
+    check_folded_lines(&en);
+    check_folded_lines(&fr);
     assert_eq!(en.len(), 1906);
     assert_eq!(fr.len(), en.len());
     let mut seen = std::collections::HashSet::new();
@@ -161,8 +163,9 @@ fn keywords_and_french_names_are_there() {
     assert!(!fr.name.is_empty());
     assert!(en.keywords.split('|').any(|k| k == "face"), "{:?}", en.keywords);
     assert_eq!(row_of("\u{2764}\u{fe0f}").1.name, "cœur rouge");
-    // A name with an accent is searched folded.
+    // A name with an accent is searched folded, and its keywords are stored folded.
     assert_eq!(row_of("\u{2764}\u{fe0f}").1.search().0, "coeur rouge");
+    assert!(row_of("\u{1F600}").1.keywords.split('|').any(|k| k == "emoticone"));
 }
 
 #[test]

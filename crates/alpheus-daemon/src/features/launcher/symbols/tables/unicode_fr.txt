@@ -1,63 +1,63 @@
-!	point d’exclamation	exclamation|point d’exclamation	point d'exclamation|exclamation|point d'exclamation
-#	symbole dièse	croisillon|dièse|hash|numéro|symbole dièse	symbole diese|croisillon|diese|hash|numero|symbole diese
-$	dollar	argent|dollar|peso|USD	dollar|argent|dollar|peso|usd
-%	pourcent	pour cent|pourcent	
-&	esperluette	and|esperluette|et	
-'	apostrophe dactylographique	apostrophe|apostrophe dactylographique|guillemet|guillemet simple	
-)	parenthèse fermante	parenthèse|parenthèse fermante|parenthèses	parenthese fermante|parenthese|parenthese fermante|parentheses
-*	astérisque	astérisque|caractère générique|étoile	asterisque|asterisque|caractere generique|etoile
-+	signe plus	ajouter|plus|signe plus	
-,	virgule	virgule	
--	trait d’union-moins	moins|tiret|trait d’union|trait d’union-moins	trait d'union-moins|moins|tiret|trait d'union|trait d'union-moins
-.	point	point|point final	
-/	slash	barre de division|barre de fraction|barre oblique|oblique|slash	
-:	deux-points	deux-points	
-;	point-virgule	point-virgule	
-<	inférieur à	chevron|chevron ouvrant|inférieur à	inferieur a|chevron|chevron ouvrant|inferieur a
-=	égal	égal|est égal	egal|egal|est egal
->	supérieur à	chevron|chevron fermant|supérieur à	superieur a|chevron|chevron fermant|superieur a
-?	point d’interrogation	point d’interrogation|question	point d'interrogation|point d'interrogation|question
-@	arobase	a commercial|arobase|arroba|arrobe|signe at|symbole at	
-[	crochet ouvrant	crochet|crochet ouvrant|crochets	
-\	antislash	antislash|barre oblique inversée|oblique	antislash|antislash|barre oblique inversee|oblique
-]	crochet fermant	crochet|crochet fermant|crochets	
-^	accent circonflexe	accent circonflexe|caret|chapeau|chevron|circonflexe|puissance|symbole xor	
-_	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement	
-`	accent grave	accent grave|grave	
-{	accolade ouvrante	accolade|accolade ouvrante|accolades	
-|	ligne verticale	barre|barre de Sheffer|barre verticale|ligne verticale|trait|tube	ligne verticale|barre|barre de sheffer|barre verticale|ligne verticale|trait|tube
-}	accolade fermante	accolade|accolade fermante|accolades	
-~	tilde	tilde	
-¡	point d’exclamation inversé	exclamation|inversé|point d’exclamation|point d’exclamation inversé	point d'exclamation inverse|exclamation|inverse|point d'exclamation|point d'exclamation inverse
-¢	cent	cent	
-£	livre	devise|EGP|GBP|livre	livre|devise|egp|gbp|livre
+!	point d’exclamation	exclamation	point d'exclamation
+#	symbole dièse	croisillon|diese|hash|numero	symbole diese
+$	dollar	argent|peso|usd	
+%	pourcent	pour cent	
+&	esperluette	and|et	
+'	apostrophe dactylographique	apostrophe|guillemet|guillemet simple	
+)	parenthèse fermante	parenthese|parentheses	parenthese fermante
+*	astérisque	caractere generique|etoile	asterisque
++	signe plus	ajouter|plus	
+,	virgule		
+-	trait d’union-moins	moins|tiret|trait d'union	trait d'union-moins
+.	point	point final	
+/	slash	barre de division|barre de fraction|barre oblique|oblique	
+:	deux-points		
+;	point-virgule		
+<	inférieur à	chevron|chevron ouvrant	inferieur a
+=	égal	est egal	egal
+>	supérieur à	chevron|chevron fermant	superieur a
+?	point d’interrogation	question	point d'interrogation
+@	arobase	a commercial|arroba|arrobe|signe at|symbole at	
+[	crochet ouvrant	crochet|crochets	
+\	antislash	barre oblique inversee|oblique	
+]	crochet fermant	crochet|crochets	
+^	accent circonflexe	caret|chapeau|chevron|circonflexe|puissance|symbole xor	
+_	trait de soulignement	ligne|tiret|tiret bas	
+`	accent grave	grave	
+{	accolade ouvrante	accolade|accolades	
+|	ligne verticale	barre|barre de sheffer|barre verticale|trait|tube	
+}	accolade fermante	accolade|accolades	
+~	tilde		
+¡	point d’exclamation inversé	exclamation|inverse|point d'exclamation	point d'exclamation inverse
+¢	cent		
+£	livre	devise|egp|gbp	
 ¤	devise inconnue ou non valide		
-¥	yen	CNY|devise|JPY|yen|yuan	yen|cny|devise|jpy|yen|yuan
+¥	yen	cny|devise|jpy|yuan	
 ¦			
-§	section	paragraphe|partie|section|symbole	
-¨	diérèse	diérèse|tréma|umlaut	dierese|dierese|trema|umlaut
+§	section	paragraphe|partie|symbole	
+¨	diérèse	trema|umlaut	dierese
 ª			
-«	guillemet gauche	anti-lambda|chevron|citation|crochet oblique|crochets|gauche|guillemet gauche	
-¬	négation	négation|non	negation|negation|non
+«	guillemet gauche	anti-lambda|chevron|citation|crochet oblique|crochets|gauche	
+¬	négation	non	negation
 ¯			
-°	degré	degré|heure|preuve	degre|degre|heure|preuve
-±	plus-moins	plus-moins	
-²	exposant deux	au carré|deux|exposant	exposant deux|au carre|deux|exposant
+°	degré	heure|preuve	degre
+±	plus-moins		
+²	exposant deux	au carre|deux|exposant	
 ³	exposant trois	au cube|exposant|trois	
 ´	accent aigu	accent|aigu|ton	
-µ	symbole micro	mesure|symbole micro	
-¶	marque de paragraphe	alinéa|marque de paragraphe|paragraphe|paraphe|pied-de-mouche	marque de paragraphe|alinea|marque de paragraphe|paragraphe|paraphe|pied-de-mouche
-·	point médian	médian|milieu|point	point median|median|milieu|point
+µ	symbole micro	mesure	
+¶	marque de paragraphe	alinea|paragraphe|paraphe|pied-de-mouche	
+·	point médian	median|milieu|point	point median
 ¸			
 ¹	exposant un	exposant|un	
 º			
-»	guillemet droit	anti-lambda|chevron|citation|crochet oblique|crochets|droit|guillemet droit	
+»	guillemet droit	anti-lambda|chevron|citation|crochet oblique|crochets|droit	
 ¼			
 ½			
 ¾			
-¿	point d’interrogation inversé	inversé|point d’interrogation|point d’interrogation inversé|question	point d'interrogation inverse|inverse|point d'interrogation|point d'interrogation inverse|question
-×	signe de multiplication	fois|multiplication|multiplier|signe de multiplication	
-÷	signe de division	diviser|division|obélus|signe de division	signe de division|diviser|division|obelus|signe de division
+¿	point d’interrogation inversé	inverse|point d'interrogation|question	point d'interrogation inverse
+×	signe de multiplication	fois|multiplication|multiplier	
+÷	signe de division	diviser|division|obelus	
 Ͱ			
 ͱ			
 Ͳ			
@@ -193,13 +193,13 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 Ͻ			
 Ͼ			
 Ͽ			
-֏	dram arménien		dram armenien|
+֏	dram arménien		dram armenien
 ؋	afghani afghan		
 ،	virgule arabe	arabe|virgule	
 ؛	point-virgule arabe	arabe|point-virgule	
-؟	point d’interrogation arabe	arabe|point d’interrogation|point d’interrogation arabe|question	point d'interrogation arabe|arabe|point d'interrogation|point d'interrogation arabe|question
+؟	point d’interrogation arabe	arabe|point d'interrogation|question	point d'interrogation arabe
 ৳	taka bangladeshi		
-฿	baht thaïlandais		baht thailandais|
+฿	baht thaïlandais		baht thailandais
 ៛	riel cambodgien		
  			
  			
@@ -212,51 +212,51 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
  			
  			
  			
-‐	trait d’union	tiret|trait d’union	trait d'union|tiret|trait d'union
+‐	trait d’union	tiret	trait d'union
 ‑			
 ‒			
 –	tiret demi-cadratin	demi-cadratin|tiret	
 —	tiret cadratin	cadratin|tiret	
-―	barre horizontale	barre|barre horizontale|ligne|tiret	
+―	barre horizontale	barre|ligne|tiret	
 ‖			
 ‗			
-‘	apostrophe gauche	apostrophe|apostrophe gauche|guillemet|guillemet simple|guillemet typographique	
-’	apostrophe droite	apostrophe|apostrophe droite|guillemet|guillemet simple|guillemet typographique	
-‚	apostrophe droite basse	apostrophe|apostrophe droite basse|guillemet|guillemet inférieur	apostrophe droite basse|apostrophe|apostrophe droite basse|guillemet|guillemet inferieur
+‘	apostrophe gauche	apostrophe|guillemet|guillemet simple|guillemet typographique	
+’	apostrophe droite	apostrophe|guillemet|guillemet simple|guillemet typographique	
+‚	apostrophe droite basse	apostrophe|guillemet|guillemet inferieur	
 ‛			
-“	guillemet droit gauche	guillemet|guillemet double|guillemet droit gauche|guillemets|guillemets doubles	
-”	guillemet droit droit	guillemet|guillemet double|guillemet droit droit|guillemets|guillemets typographiques	
-„	guillemet droit bas	guillemet|guillemet double|guillemet droit bas|guillemets|guillemets bas|guillemets typographiques	
+“	guillemet droit gauche	guillemet|guillemet double|guillemets|guillemets doubles	
+”	guillemet droit droit	guillemet|guillemet double|guillemets|guillemets typographiques	
+„	guillemet droit bas	guillemet|guillemet double|guillemets|guillemets bas|guillemets typographiques	
 ‟			
-†	obèle	dague|obèle|obélus	obele|dague|obele|obelus
-‡	double obèle	dague|double|obèle|obélus	double obele|dague|double|obele|obelus
-•	puce	point|puce	
+†	obèle	dague|obelus	obele
+‡	double obèle	dague|double|obele|obelus	double obele
+•	puce	point	
 ‣			
 ․			
 ‥			
-…	points de suspension	ellipse|points de suspension|suspension	
-‧	point de coupure de mot	point|point de coupure de mot|tiret|union	
+…	points de suspension	ellipse|suspension	
+‧	point de coupure de mot	point|tiret|union	
  			
-‰	pour mille	par mille|pour mille	
+‰	pour mille	par mille	
 ‱			
-′	prime	prime	
-″	double prime	double prime|prime	
-‴	triple prime	prime|triple prime	
+′	prime		
+″	double prime	prime	
+‴	triple prime	prime	
 ‵			
 ‶			
 ‷			
-‸	caret	caret	
+‸	caret		
 ‹			
 ›			
-※	marque de référence	marque de référence	marque de reference|marque de reference
-‽	point exclarrogatif	point exclarrogatif	
-‾	trait suscrit	trait suscrit	
+※	marque de référence		marque de reference
+‽	point exclarrogatif		
+‾	trait suscrit		
 ‿			
 ⁀			
 ⁁			
-⁂	astérisme	astérisme	asterisme|asterisme
+⁂	astérisme		asterisme
 ⁃			
-⁄	barre oblique de fraction	barre oblique de fraction	
+⁄	barre oblique de fraction		
 ⁅			
 ⁆			
 ⁇			
@@ -326,37 +326,37 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ₛ			
 ₜ			
 ₠			
-₡	colón costaricain		colon costaricain|
-₢	cruzeiro	cruzeiro|devise	
-₣	franc français	devise|franc|franc français	franc francais|devise|franc|franc francais
-₤	lire	devise|lire	
-₥	mill	mil|mill	
-₦	naira nigérian		naira nigerian|
+₡	colón costaricain		colon costaricain
+₢	cruzeiro	devise	
+₣	franc français	devise|franc	franc francais
+₤	lire	devise	
+₥	mill	mil	
+₦	naira nigérian		naira nigerian
 ₧	peseta espagnole		
-₨	roupie	devise|roupie	
-₩	won	KPW|KRW|won	won|kpw|krw|won
-₪	nouveau shekel israélien		nouveau shekel israelien|
-₫	dông vietnamien		dong vietnamien|
-€	euro	devise|EUR|euro	euro|devise|eur|euro
+₨	roupie	devise	
+₩	won	kpw|krw	
+₪	nouveau shekel israélien		nouveau shekel israelien
+₫	dông vietnamien		dong vietnamien
+€	euro	devise|eur	
 ₭	kip laotien		
 ₮	tugrik mongol		
 ₯			
-₰	penny allemand	devise|penny allemand	
-₱	peso	peso	
-₲	guaraní paraguayen		guarani paraguayen|
-₳	austral	austral|devise	
+₰	penny allemand	devise	
+₱	peso		
+₲	guaraní paraguayen		guarani paraguayen
+₳	austral	devise	
 ₴	hryvnia ukrainienne		
-₵	cédi ghanéen		cedi ghaneen|
-₶	livre tournois	devise|livre tournois	
-₷	spesmilo	devise|spesmilo	
+₵	cédi ghanéen		cedi ghaneen
+₶	livre tournois	devise	
+₷	spesmilo	devise	
 ₸	tenge kazakh		
-₹	roupie indienne	devise|roupie|roupie indienne	
+₹	roupie indienne	devise|roupie	
 ₺	livre turque		
 ₻			
-₼	manat azéri		manat azeri|
-₽	rouble	devise|rouble	
-₾	lari géorgien		lari georgien|
-₿	bitcoin	bitcoin|BTC	bitcoin|bitcoin|btc
+₼	manat azéri		manat azeri
+₽	rouble	devise	
+₾	lari géorgien		lari georgien
+₿	bitcoin	btc	
 ⃀			
 ℀			
 ℁			
@@ -496,89 +496,89 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ↉			
 ↊			
 ↋			
-←	flèche vers la gauche	flèche|flèche vers la gauche|gauche	fleche vers la gauche|fleche|fleche vers la gauche|gauche
-↑	flèche vers le haut	flèche|flèche vers le haut|haut	fleche vers le haut|fleche|fleche vers le haut|haut
-→	flèche vers la droite	droite|flèche|flèche vers la droite	fleche vers la droite|droite|fleche|fleche vers la droite
-↓	flèche vers le bas	bas|flèche|flèche vers le bas	fleche vers le bas|bas|fleche|fleche vers le bas
-↚	flèche vers la gauche barrée	flèche vers la gauche barrée	fleche vers la gauche barree|fleche vers la gauche barree
-↛	flèche vers la droite barrée	flèche vers la droite barrée	fleche vers la droite barree|fleche vers la droite barree
-↜	flèche vers la gauche ondulée	flèche vers la gauche ondulée	fleche vers la gauche ondulee|fleche vers la gauche ondulee
-↝	flèche vers la droite ondulée	flèche vers la droite ondulée	fleche vers la droite ondulee|fleche vers la droite ondulee
-↞	flèche à deux pointes vers la gauche	flèche à deux pointes vers la gauche	fleche a deux pointes vers la gauche|fleche a deux pointes vers la gauche
-↟	flèche à deux pointes vers le haut	flèche à deux pointes vers le haut	fleche a deux pointes vers le haut|fleche a deux pointes vers le haut
-↠	flèche à deux pointes vers la droite	flèche à deux pointes vers la droite	fleche a deux pointes vers la droite|fleche a deux pointes vers la droite
-↡	flèche à deux pointes vers le bas	flèche à deux pointes vers le bas	fleche a deux pointes vers le bas|fleche a deux pointes vers le bas
-↢	flèche vers la gauche avec empenne	flèche vers la gauche avec empenne	fleche vers la gauche avec empenne|fleche vers la gauche avec empenne
-↣	flèche vers la droite avec empenne	flèche vers la droite avec empenne	fleche vers la droite avec empenne|fleche vers la droite avec empenne
-↤	flèche d’un taquet vers la gauche	flèche d’un taquet vers la gauche	fleche d'un taquet vers la gauche|fleche d'un taquet vers la gauche
-↥	flèche d’un taquet vers le haut	flèche d’un taquet vers le haut	fleche d'un taquet vers le haut|fleche d'un taquet vers le haut
-↦	flèche d’un taquet vers la droite	flèche d’un taquet vers la droite	fleche d'un taquet vers la droite|fleche d'un taquet vers la droite
-↧	flèche d’un taquet vers le bas	flèche d’un taquet vers le bas	fleche d'un taquet vers le bas|fleche d'un taquet vers le bas
-↨	flèche haut-bas sur base	flèche haut-bas sur base	fleche haut-bas sur base|fleche haut-bas sur base
-↫	flèche vers la gauche avec boucle	flèche vers la gauche avec boucle	fleche vers la gauche avec boucle|fleche vers la gauche avec boucle
-↬	flèche vers la droite avec boucle	flèche vers la droite avec boucle	fleche vers la droite avec boucle|fleche vers la droite avec boucle
-↭	flèche gauche-droite ondulée	flèche gauche-droite ondulée	fleche gauche-droite ondulee|fleche gauche-droite ondulee
-↮	flèche gauche-droite barrée	flèche gauche-droite barrée	fleche gauche-droite barree|fleche gauche-droite barree
-↯	flèche vers le bas en zigzag	flèche vers le bas en zigzag	fleche vers le bas en zigzag|fleche vers le bas en zigzag
-↰	flèche vers le haut avec pointe vers la gauche	flèche vers le haut avec pointe vers la gauche	fleche vers le haut avec pointe vers la gauche|fleche vers le haut avec pointe vers la gauche
-↱	flèche vers le haut avec pointe vers la droite	flèche vers le haut avec pointe vers la droite	fleche vers le haut avec pointe vers la droite|fleche vers le haut avec pointe vers la droite
-↲	flèche vers le bas avec pointe vers la gauche	flèche vers le bas avec pointe vers la gauche	fleche vers le bas avec pointe vers la gauche|fleche vers le bas avec pointe vers la gauche
-↳	flèche vers le bas avec pointe vers la droite	flèche vers le bas avec pointe vers la droite	fleche vers le bas avec pointe vers la droite|fleche vers le bas avec pointe vers la droite
-↴	flèche vers la droite avec coin vers le bas	flèche vers la droite avec coin vers le bas	fleche vers la droite avec coin vers le bas|fleche vers la droite avec coin vers le bas
-↵	flèche vers le bas avec coin vers la gauche	flèche vers le bas avec coin vers la gauche	fleche vers le bas avec coin vers la gauche|fleche vers le bas avec coin vers la gauche
-↶	flèche semi-circulaire sens antihoraire en chef	flèche semi-circulaire sens antihoraire en chef	fleche semi-circulaire sens antihoraire en chef|fleche semi-circulaire sens antihoraire en chef
-↷	flèche semi-circulaire sens horaire en chef	flèche semi-circulaire sens horaire en chef	fleche semi-circulaire sens horaire en chef|fleche semi-circulaire sens horaire en chef
-↸	flèche nord-ouest jusqu’à un long taquet	flèche nord-ouest jusqu’à un long taquet	fleche nord-ouest jusqu'a un long taquet|fleche nord-ouest jusqu'a un long taquet
-↹	flèches gauche et droite superposées avec taquets	flèche|flèches gauche et droite superposées avec taquets|taquet|vers la droite|vers la gauche	fleches gauche et droite superposees avec taquets|fleche|fleches gauche et droite superposees avec taquets|taquet|vers la droite|vers la gauche
-↺	flèche circulaire ouverte sens antihoraire	flèche circulaire ouverte sens antihoraire	fleche circulaire ouverte sens antihoraire|fleche circulaire ouverte sens antihoraire
-↻	flèche circulaire ouverte sens horaire	flèche circulaire ouverte sens horaire	fleche circulaire ouverte sens horaire|fleche circulaire ouverte sens horaire
-↼	harpon vers la gauche avec barbillon vers le haut	harpon vers la gauche avec barbillon vers le haut	
-↽	harpon vers la gauche avec barbillon vers le bas	harpon vers la gauche avec barbillon vers le bas	
-↾	harpon vers le haut avec barbillon vers la droite	harpon vers le haut avec barbillon vers la droite	
-↿	harpon vers le haut avec barbillon vers la gauche	harpon vers le haut avec barbillon vers la gauche	
-⇀	harpon vers la droite avec barbillon vers le haut	harpon vers la droite avec barbillon vers le haut	
-⇁	harpon vers la droite avec barbillon vers le bas	harpon vers la droite avec barbillon vers le bas	
-⇂	harpon vers le bas avec barbillon vers la droite	harpon vers le bas avec barbillon vers la droite	
-⇃	harpon vers le bas avec barbillon vers la gauche	harpon vers le bas avec barbillon vers la gauche	
-⇄	flèche vers la droite sur flèche vers la gauche	flèche vers la droite sur flèche vers la gauche	fleche vers la droite sur fleche vers la gauche|fleche vers la droite sur fleche vers la gauche
-⇅	flèches vers le haut et vers le bas	bas|flèche|flèches vers le haut et vers le bas|haut	fleches vers le haut et vers le bas|bas|fleche|fleches vers le haut et vers le bas|haut
-⇆	flèche gauche au-dessus de flèche droite	droite|flèche|flèche gauche au-dessus de flèche droite|gauche	fleche gauche au-dessus de fleche droite|droite|fleche|fleche gauche au-dessus de fleche droite|gauche
-⇇	paire de flèches vers la gauche	paire de flèches vers la gauche	paire de fleches vers la gauche|paire de fleches vers la gauche
-⇈	paire de flèches vers le haut	paire de flèches vers le haut	paire de fleches vers le haut|paire de fleches vers le haut
-⇉	paire de flèches vers la droite	paire de flèches vers la droite	paire de fleches vers la droite|paire de fleches vers la droite
-⇊	paire de flèches vers le bas	paire de flèches vers le bas	paire de fleches vers le bas|paire de fleches vers le bas
-⇋	harpon vers la gauche sur harpon vers la droite	harpon vers la gauche sur harpon vers la droite	
-⇌	harpon vers la droite sur harpon vers la gauche	harpon vers la droite sur harpon vers la gauche	
-⇍	double flèche vers la gauche barrée	double flèche vers la gauche barrée	double fleche vers la gauche barree|double fleche vers la gauche barree
-⇎	double flèche gauche-droite barrée	double flèche gauche-droite barrée	double fleche gauche-droite barree|double fleche gauche-droite barree
-⇏	double flèche vers la droite barrée	double flèche vers la droite barrée	double fleche vers la droite barree|double fleche vers la droite barree
-⇐	flèche double vers la gauche	flèche double vers la gauche	fleche double vers la gauche|fleche double vers la gauche
-⇑	flèche double vers le haut	flèche double vers le haut	fleche double vers le haut|fleche double vers le haut
-⇒	flèche double vers la droite	flèche double vers la droite	fleche double vers la droite|fleche double vers la droite
-⇓	flèche double vers le bas	flèche double vers le bas	fleche double vers le bas|fleche double vers le bas
-⇔	flèche double vers la gauche et la droite	flèche double vers la gauche et la droite	fleche double vers la gauche et la droite|fleche double vers la gauche et la droite
+←	flèche vers la gauche	fleche|gauche	fleche vers la gauche
+↑	flèche vers le haut	fleche|haut	fleche vers le haut
+→	flèche vers la droite	droite|fleche	fleche vers la droite
+↓	flèche vers le bas	bas|fleche	fleche vers le bas
+↚	flèche vers la gauche barrée		fleche vers la gauche barree
+↛	flèche vers la droite barrée		fleche vers la droite barree
+↜	flèche vers la gauche ondulée		fleche vers la gauche ondulee
+↝	flèche vers la droite ondulée		fleche vers la droite ondulee
+↞	flèche à deux pointes vers la gauche		fleche a deux pointes vers la gauche
+↟	flèche à deux pointes vers le haut		fleche a deux pointes vers le haut
+↠	flèche à deux pointes vers la droite		fleche a deux pointes vers la droite
+↡	flèche à deux pointes vers le bas		fleche a deux pointes vers le bas
+↢	flèche vers la gauche avec empenne		fleche vers la gauche avec empenne
+↣	flèche vers la droite avec empenne		fleche vers la droite avec empenne
+↤	flèche d’un taquet vers la gauche		fleche d'un taquet vers la gauche
+↥	flèche d’un taquet vers le haut		fleche d'un taquet vers le haut
+↦	flèche d’un taquet vers la droite		fleche d'un taquet vers la droite
+↧	flèche d’un taquet vers le bas		fleche d'un taquet vers le bas
+↨	flèche haut-bas sur base		fleche haut-bas sur base
+↫	flèche vers la gauche avec boucle		fleche vers la gauche avec boucle
+↬	flèche vers la droite avec boucle		fleche vers la droite avec boucle
+↭	flèche gauche-droite ondulée		fleche gauche-droite ondulee
+↮	flèche gauche-droite barrée		fleche gauche-droite barree
+↯	flèche vers le bas en zigzag		fleche vers le bas en zigzag
+↰	flèche vers le haut avec pointe vers la gauche		fleche vers le haut avec pointe vers la gauche
+↱	flèche vers le haut avec pointe vers la droite		fleche vers le haut avec pointe vers la droite
+↲	flèche vers le bas avec pointe vers la gauche		fleche vers le bas avec pointe vers la gauche
+↳	flèche vers le bas avec pointe vers la droite		fleche vers le bas avec pointe vers la droite
+↴	flèche vers la droite avec coin vers le bas		fleche vers la droite avec coin vers le bas
+↵	flèche vers le bas avec coin vers la gauche		fleche vers le bas avec coin vers la gauche
+↶	flèche semi-circulaire sens antihoraire en chef		fleche semi-circulaire sens antihoraire en chef
+↷	flèche semi-circulaire sens horaire en chef		fleche semi-circulaire sens horaire en chef
+↸	flèche nord-ouest jusqu’à un long taquet		fleche nord-ouest jusqu'a un long taquet
+↹	flèches gauche et droite superposées avec taquets	fleche|taquet|vers la droite|vers la gauche	fleches gauche et droite superposees avec taquets
+↺	flèche circulaire ouverte sens antihoraire		fleche circulaire ouverte sens antihoraire
+↻	flèche circulaire ouverte sens horaire		fleche circulaire ouverte sens horaire
+↼	harpon vers la gauche avec barbillon vers le haut		
+↽	harpon vers la gauche avec barbillon vers le bas		
+↾	harpon vers le haut avec barbillon vers la droite		
+↿	harpon vers le haut avec barbillon vers la gauche		
+⇀	harpon vers la droite avec barbillon vers le haut		
+⇁	harpon vers la droite avec barbillon vers le bas		
+⇂	harpon vers le bas avec barbillon vers la droite		
+⇃	harpon vers le bas avec barbillon vers la gauche		
+⇄	flèche vers la droite sur flèche vers la gauche		fleche vers la droite sur fleche vers la gauche
+⇅	flèches vers le haut et vers le bas	bas|fleche|haut	fleches vers le haut et vers le bas
+⇆	flèche gauche au-dessus de flèche droite	droite|fleche|gauche	fleche gauche au-dessus de fleche droite
+⇇	paire de flèches vers la gauche		paire de fleches vers la gauche
+⇈	paire de flèches vers le haut		paire de fleches vers le haut
+⇉	paire de flèches vers la droite		paire de fleches vers la droite
+⇊	paire de flèches vers le bas		paire de fleches vers le bas
+⇋	harpon vers la gauche sur harpon vers la droite		
+⇌	harpon vers la droite sur harpon vers la gauche		
+⇍	double flèche vers la gauche barrée		double fleche vers la gauche barree
+⇎	double flèche gauche-droite barrée		double fleche gauche-droite barree
+⇏	double flèche vers la droite barrée		double fleche vers la droite barree
+⇐	flèche double vers la gauche		fleche double vers la gauche
+⇑	flèche double vers le haut		fleche double vers le haut
+⇒	flèche double vers la droite		fleche double vers la droite
+⇓	flèche double vers le bas		fleche double vers le bas
+⇔	flèche double vers la gauche et la droite		fleche double vers la gauche et la droite
 ⇕			
-⇖	flèche double vers le nord-ouest	flèche double vers le nord-ouest	fleche double vers le nord-ouest|fleche double vers le nord-ouest
-⇗	flèche double vers le nord-est	flèche double vers le nord-est	fleche double vers le nord-est|fleche double vers le nord-est
-⇘	flèche double vers le sud-est	flèche double vers le sud-est	fleche double vers le sud-est|fleche double vers le sud-est
-⇙	flèche double vers le sud-ouest	flèche double vers le sud-ouest	fleche double vers le sud-ouest|fleche double vers le sud-ouest
-⇚	flèche triple vers la gauche	flèche triple vers la gauche	fleche triple vers la gauche|fleche triple vers la gauche
-⇛	flèche triple vers la droite	flèche triple vers la droite	fleche triple vers la droite|fleche triple vers la droite
-⇜	flèche vers la gauche en tire-bouchon	flèche vers la gauche en tire-bouchon	fleche vers la gauche en tire-bouchon|fleche vers la gauche en tire-bouchon
-⇝	flèche vers la droite en tire-bouchon	flèche vers la droite en tire-bouchon	fleche vers la droite en tire-bouchon|fleche vers la droite en tire-bouchon
-⇞	flèche vers le haut avec double barre	flèche vers le haut avec double barre	fleche vers le haut avec double barre|fleche vers le haut avec double barre
-⇟	flèche vers le bas avec double barre	flèche vers le bas avec double barre	fleche vers le bas avec double barre|fleche vers le bas avec double barre
-⇠	flèche pointillée vers la gauche	flèche pointillée vers la gauche	fleche pointillee vers la gauche|fleche pointillee vers la gauche
-⇡	flèche pointillée vers le haut	flèche pointillée vers le haut	fleche pointillee vers le haut|fleche pointillee vers le haut
-⇢	flèche pointillée vers la droite	flèche pointillée vers la droite	fleche pointillee vers la droite|fleche pointillee vers la droite
-⇣	flèche pointillée vers le bas	flèche pointillée vers le bas	fleche pointillee vers le bas|fleche pointillee vers le bas
-⇤	flèche vers la gauche jusqu’à un taquet	flèche vers la gauche jusqu’à un taquet	fleche vers la gauche jusqu'a un taquet|fleche vers la gauche jusqu'a un taquet
-⇥	flèche vers la droite jusqu’à un taquet	flèche vers la droite jusqu’à un taquet	fleche vers la droite jusqu'a un taquet|fleche vers la droite jusqu'a un taquet
-⇦	flèche creuse vers la gauche	flèche creuse vers la gauche	fleche creuse vers la gauche|fleche creuse vers la gauche
-⇧	flèche creuse vers le haut	flèche creuse vers le haut	fleche creuse vers le haut|fleche creuse vers le haut
-⇨	flèche creuse vers la droite	flèche creuse vers la droite	fleche creuse vers la droite|fleche creuse vers la droite
-⇩	flèche creuse vers le bas	flèche creuse vers le bas	fleche creuse vers le bas|fleche creuse vers le bas
-⇪	flèche creuse d’un taquet vers le haut	flèche creuse d’un taquet vers le haut	fleche creuse d'un taquet vers le haut|fleche creuse d'un taquet vers le haut
+⇖	flèche double vers le nord-ouest		fleche double vers le nord-ouest
+⇗	flèche double vers le nord-est		fleche double vers le nord-est
+⇘	flèche double vers le sud-est		fleche double vers le sud-est
+⇙	flèche double vers le sud-ouest		fleche double vers le sud-ouest
+⇚	flèche triple vers la gauche		fleche triple vers la gauche
+⇛	flèche triple vers la droite		fleche triple vers la droite
+⇜	flèche vers la gauche en tire-bouchon		fleche vers la gauche en tire-bouchon
+⇝	flèche vers la droite en tire-bouchon		fleche vers la droite en tire-bouchon
+⇞	flèche vers le haut avec double barre		fleche vers le haut avec double barre
+⇟	flèche vers le bas avec double barre		fleche vers le bas avec double barre
+⇠	flèche pointillée vers la gauche		fleche pointillee vers la gauche
+⇡	flèche pointillée vers le haut		fleche pointillee vers le haut
+⇢	flèche pointillée vers la droite		fleche pointillee vers la droite
+⇣	flèche pointillée vers le bas		fleche pointillee vers le bas
+⇤	flèche vers la gauche jusqu’à un taquet		fleche vers la gauche jusqu'a un taquet
+⇥	flèche vers la droite jusqu’à un taquet		fleche vers la droite jusqu'a un taquet
+⇦	flèche creuse vers la gauche		fleche creuse vers la gauche
+⇧	flèche creuse vers le haut		fleche creuse vers le haut
+⇨	flèche creuse vers la droite		fleche creuse vers la droite
+⇩	flèche creuse vers le bas		fleche creuse vers le bas
+⇪	flèche creuse d’un taquet vers le haut		fleche creuse d'un taquet vers le haut
 ⇫			
 ⇬			
 ⇭			
@@ -589,7 +589,7 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ⇲			
 ⇳			
 ⇴			
-⇵	flèche vers le bas à gauche d’une flèche vers le haut	flèche vers le bas à gauche d’une flèche vers le haut	fleche vers le bas a gauche d'une fleche vers le haut|fleche vers le bas a gauche d'une fleche vers le haut
+⇵	flèche vers le bas à gauche d’une flèche vers le haut		fleche vers le bas a gauche d'une fleche vers le haut
 ⇶			
 ⇷			
 ⇸			
@@ -600,93 +600,93 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ⇽			
 ⇾			
 ⇿			
-∀	pour tout	pour tout|tout|universel	
+∀	pour tout	tout|universel	
 ∁			
-∂	dérivée partielle	dérivée partielle	derivee partielle|derivee partielle
-∃	il existe	il existe	
+∂	dérivée partielle		derivee partielle
+∃	il existe		
 ∄			
-∅	ensemble vide	ensemble vide|mathématiques	ensemble vide|ensemble vide|mathematiques
-∆	incrément	incrément|triangle	increment|increment|triangle
-∇	nabla	nabla|triangle	
-∈	appartient à	appartenance|appartient à|contient|élément|élément de|ensemble	appartient a|appartenance|appartient a|contient|element|element de|ensemble
-∉	n’appartient pas	n’appartient pas	n'appartient pas|n'appartient pas
+∅	ensemble vide	mathematiques	
+∆	incrément	triangle	increment
+∇	nabla	triangle	
+∈	appartient à	appartenance|contient|element|element de|ensemble	appartient a
+∉	n’appartient pas		n'appartient pas
 ∊			
-∋	contient comme élément	contient comme élément|élément	contient comme element|contient comme element|element
+∋	contient comme élément	element	contient comme element
 ∌			
 ∍			
-∎	fin d’article	fin d’article	fin d'article|fin d'article
-∏	produit de la famille	logique|produit|produit de la famille|produit n-aire	
+∎	fin d’article		fin d'article
+∏	produit de la famille	logique|produit|produit n-aire	
 ∐			
-∑	sommation de la famille	mathématiques|sommation|sommation de la famille	sommation de la famille|mathematiques|sommation|sommation de la famille
-−	signe moins	moins|signe moins|soustraire	
-∓	plus ou moins	plus ou moins	
+∑	sommation de la famille	mathematiques|sommation	
+−	signe moins	moins|soustraire	
+∓	plus ou moins		
 ∔			
-∕	barre oblique de division	barre oblique de division	
+∕	barre oblique de division		
 ∖			
-∗	opérateur astérisque	opérateur astérisque	operateur asterisque|operateur asterisque
-∘	opérateur rond	composition|opérateur|opérateur rond	operateur rond|composition|operateur|operateur rond
-∙	opérateur puce	opérateur|opérateur puce	operateur puce|operateur|operateur puce
-√	racine carrée	base|carrée|nombre sourd|racine|radical	racine carree|base|carree|nombre sourd|racine|radical
+∗	opérateur astérisque		operateur asterisque
+∘	opérateur rond	composition|operateur	operateur rond
+∙	opérateur puce	operateur	operateur puce
+√	racine carrée	base|carree|nombre sourd|racine|radical	racine carree
 ∛			
 ∜			
-∝	proportionnel	proportionnalité|proportionnel	proportionnel|proportionnalite|proportionnel
-∞	symbole de l’infini	infini|symbole de l’infini	symbole de l'infini|infini|symbole de l'infini
-∟	angle droit	angle droit|mathématiques	angle droit|angle droit|mathematiques
-∠	angle	aigu|angle	
+∝	proportionnel	proportionnalite	
+∞	symbole de l’infini	infini	symbole de l'infini
+∟	angle droit	mathematiques	
+∠	angle	aigu	
 ∡			
 ∢			
-∣	est un diviseur de	est un diviseur de	
+∣	est un diviseur de		
 ∤			
-∥	parallèle	parallèle	parallele|parallele
+∥	parallèle		parallele
 ∦			
-∧	et logique	et logique	
+∧	et logique		
 ∨			
-∩	intersection	ensemble|intersection	
-∪	union	collection|ensemble|union	
-∫	intégrale	intégrale	integrale|integrale
-∬	double intégrale	double intégrale	double integrale|double integrale
+∩	intersection	ensemble	
+∪	union	collection|ensemble	
+∫	intégrale		integrale
+∬	double intégrale		double integrale
 ∭			
-∮	intégrale de contour	intégrale de contour	integrale de contour|integrale de contour
+∮	intégrale de contour		integrale de contour
 ∯			
 ∰			
 ∱			
 ∲			
 ∳			
-∴	par conséquent	logique|par conséquent	par consequent|logique|par consequent
-∵	parce que	logique|parce que	
-∶	rapport	rapport	
-∷	proportion	proportion|proportionnalité	proportion|proportion|proportionnalite
+∴	par conséquent	logique	par consequent
+∵	parce que	logique	
+∶	rapport		
+∷	proportion	proportionnalite	
 ∸			
 ∹			
 ∺			
 ∻			
-∼	opérateur tilde	opérateur|opérateur tilde	operateur tilde|operateur|operateur tilde
-∽	tilde renversé	tilde|tilde renversé	tilde renverse|tilde|tilde renverse
-∾	s couché renversé	s couché renversé	s couche renverse|s couche renverse
+∼	opérateur tilde	operateur	operateur tilde
+∽	tilde renversé	tilde	tilde renverse
+∾	s couché renversé		s couche renverse
 ∿			
 ≀			
 ≁			
 ≂			
-≃	asymptotiquement égal à	asymptote|asymptotiquement égal à|mathématiques	asymptotiquement egal a|asymptote|asymptotiquement egal a|mathematiques
+≃	asymptotiquement égal à	asymptote|mathematiques	asymptotiquement egal a
 ≄			
-≅	approximativement égal à	approximativement égal à|égalité|isomorphisme|mathématiques	approximativement egal a|approximativement egal a|egalite|isomorphisme|mathematiques
+≅	approximativement égal à	egalite|isomorphisme|mathematiques	approximativement egal a
 ≆			
 ≇			
-≈	presque égal	approximation|environ|presque égal	presque egal|approximation|environ|presque egal
+≈	presque égal	approximation|environ	presque egal
 ≉			
 ≊			
 ≋			
-≌	entièrement égal à	égalité|entièrement égal à|mathématiques	entierement egal a|egalite|entierement egal a|mathematiques
+≌	entièrement égal à	egalite|mathematiques	entierement egal a
 ≍			
 ≎			
 ≏			
 ≐			
 ≑			
-≒	approximativement égal à ou image de	approximativement égal à ou image de	approximativement egal a ou image de|approximativement egal a ou image de
+≒	approximativement égal à ou image de		approximativement egal a ou image de
 ≓			
 ≔			
 ≕			
-≖	rond dans égal	égalité|mathématiques|rond dans égal	rond dans egal|egalite|mathematiques|rond dans egal
+≖	rond dans égal	egalite|mathematiques	rond dans egal
 ≗			
 ≘			
 ≙			
@@ -696,46 +696,46 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ≝			
 ≞			
 ≟			
-≠	non égal	inégalité|inéquation|non égal	non egal|inegalite|inequation|non egal
-≡	identique à	exact|identique|identique à|triple	identique a|exact|identique|identique a|triple
+≠	non égal	inegalite|inequation	non egal
+≡	identique à	exact|identique|triple	identique a
 ≢			
-≣	strictement équivalent à	égalité|mathématiques|strictement équivalent à	strictement equivalent a|egalite|mathematiques|strictement equivalent a
-≤	inférieur ou égal	égal|est égal|inégalité|inférieur à|inférieur ou égal	inferieur ou egal|egal|est egal|inegalite|inferieur a|inferieur ou egal
-≥	supérieur ou égal	égal|est égal|inégalité|supérieur|supérieur ou égal	superieur ou egal|egal|est egal|inegalite|superieur|superieur ou egal
-≦	inférieur à sur égal à	inégalité|inférieur à sur égal à|mathématiques	inferieur a sur egal a|inegalite|inferieur a sur egal a|mathematiques
-≧	supérieur à sur égal à	inégalité|mathématiques|supérieur à sur égal à	superieur a sur egal a|inegalite|mathematiques|superieur a sur egal a
+≣	strictement équivalent à	egalite|mathematiques	strictement equivalent a
+≤	inférieur ou égal	egal|est egal|inegalite|inferieur a	inferieur ou egal
+≥	supérieur ou égal	egal|est egal|inegalite|superieur	superieur ou egal
+≦	inférieur à sur égal à	inegalite|mathematiques	inferieur a sur egal a
+≧	supérieur à sur égal à	inegalite|mathematiques	superieur a sur egal a
 ≨			
 ≩			
-≪	très inférieur à	inégalité|mathématiques|très inférieur à	tres inferieur a|inegalite|mathematiques|tres inferieur a
-≫	très supérieur à	inégalité|mathématiques|très supérieur à	tres superieur a|inegalite|mathematiques|tres superieur a
-≬	entre	entre	
+≪	très inférieur à	inegalite|mathematiques	tres inferieur a
+≫	très supérieur à	inegalite|mathematiques	tres superieur a
+≬	entre		
 ≭			
-≮	pas inférieur à	inégalité|mathématiques|pas inférieur à	pas inferieur a|inegalite|mathematiques|pas inferieur a
-≯	pas supérieur à	inégalité|mathématiques|pas supérieur à	pas superieur a|inegalite|mathematiques|pas superieur a
+≮	pas inférieur à	inegalite|mathematiques	pas inferieur a
+≯	pas supérieur à	inegalite|mathematiques	pas superieur a
 ≰			
 ≱			
 ≲			
-≳	supérieur ou équivalent à	inégalité|mathématiques|supérieur ou équivalent à	superieur ou equivalent a|inegalite|mathematiques|superieur ou equivalent a
+≳	supérieur ou équivalent à	inegalite|mathematiques	superieur ou equivalent a
 ≴			
 ≵			
 ≶			
 ≷			
 ≸			
 ≹			
-≺	précède	mathématiques|précède	precede|mathematiques|precede
-≻	suit	mathématiques|suit	suit|mathematiques|suit
+≺	précède	mathematiques	precede
+≻	suit	mathematiques	
 ≼			
 ≽			
 ≾			
 ≿			
 ⊀			
-⊁	ne suit pas	mathématiques|ne suit pas	ne suit pas|mathematiques|ne suit pas
-⊂	sous-ensemble de	ensemble|sous-ensemble|sous-ensemble de	
-⊃	sur-ensemble de	mathématiques|sur-ensemble de	sur-ensemble de|mathematiques|sur-ensemble de
+⊁	ne suit pas	mathematiques	
+⊂	sous-ensemble de	ensemble|sous-ensemble	
+⊃	sur-ensemble de	mathematiques	
 ⊄			
 ⊅			
-⊆	sous-ensemble égal à	sous-ensemble égal à	sous-ensemble egal a|sous-ensemble egal a
-⊇	sur-ensemble égal à	égalité|mathématiques|sur-ensemble égal à	sur-ensemble egal a|egalite|mathematiques|sur-ensemble egal a
+⊆	sous-ensemble égal à		sous-ensemble egal a
+⊇	sur-ensemble égal à	egalite|mathematiques	sur-ensemble egal a
 ⊈			
 ⊉			
 ⊊			
@@ -749,23 +749,23 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ⊒			
 ⊓			
 ⊔			
-⊕	plus cerclé	plus|plus cerclé	plus cercle|plus|plus cercle
-⊖	moins cerclé	différence symétrique|érosion|moins cerclé	moins cercle|difference symetrique|erosion|moins cercle
-⊗	fois cerclé	fois cerclé|produit|tenseur	fois cercle|fois cercle|produit|tenseur
-⊘	barre oblique de division cerclée	barre oblique de division cerclée|mathématiques	barre oblique de division cerclee|barre oblique de division cerclee|mathematiques
-⊙	opérateur point cerclé	opérateur|opérateur point cerclé|XNOR	operateur point cercle|operateur|operateur point cercle|xnor
-⊚	opérateur rond cerclé	opérateur rond cerclé	operateur rond cercle|operateur rond cercle
-⊛	opérateur astérisque cerclé	astérisque|opérateur|opérateur astérisque cerclé	operateur asterisque cercle|asterisque|operateur|operateur asterisque cercle
+⊕	plus cerclé	plus	plus cercle
+⊖	moins cerclé	difference symetrique|erosion	moins cercle
+⊗	fois cerclé	produit|tenseur	fois cercle
+⊘	barre oblique de division cerclée	mathematiques	barre oblique de division cerclee
+⊙	opérateur point cerclé	operateur|xnor	operateur point cercle
+⊚	opérateur rond cerclé		operateur rond cercle
+⊛	opérateur astérisque cerclé	asterisque|operateur	operateur asterisque cercle
 ⊜			
 ⊝			
-⊞	plus encadré	mathématiques|plus encadré	plus encadre|mathematiques|plus encadre
-⊟	moins encadré	mathématiques|moins encadré	moins encadre|mathematiques|moins encadre
+⊞	plus encadré	mathematiques	plus encadre
+⊟	moins encadré	mathematiques	moins encadre
 ⊠			
 ⊡			
 ⊢			
 ⊣			
 ⊤			
-⊥	taquet vers le haut	taquet|taquet vers le haut	
+⊥	taquet vers le haut	taquet	
 ⊦			
 ⊧			
 ⊨			
@@ -774,33 +774,33 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ⊫			
 ⊬			
 ⊭			
-⊮	n’oblige pas	n’oblige pas	n'oblige pas|n'oblige pas
+⊮	n’oblige pas		n'oblige pas
 ⊯			
-⊰	précède sous relation	mathématiques|précède sous relation	precede sous relation|mathematiques|precede sous relation
-⊱	suit sous relation	mathématiques|suit sous relation	suit sous relation|mathematiques|suit sous relation
+⊰	précède sous relation	mathematiques	precede sous relation
+⊱	suit sous relation	mathematiques	
 ⊲			
 ⊳			
 ⊴			
 ⊵			
-⊶	original de	original de	
+⊶	original de		
 ⊷			
 ⊸			
-⊹	matrice hermitienne conjuguée	mathématiques|matrice autoadjointe|matrice carrée|matrice hermitienne conjuguée	matrice hermitienne conjuguee|mathematiques|matrice autoadjointe|matrice carree|matrice hermitienne conjuguee
+⊹	matrice hermitienne conjuguée	mathematiques|matrice autoadjointe|matrice carree	matrice hermitienne conjuguee
 ⊺			
 ⊻			
 ⊼			
 ⊽			
 ⊾			
-⊿	triangle rectangle	mathématiques|triangle rectangle	triangle rectangle|mathematiques|triangle rectangle
+⊿	triangle rectangle	mathematiques	
 ⋀			
-⋁	ou logique de la famille	disjonction|logique|ou logique de la famille	
-⋂	intersection de la famille	intersection|intersection de la famille|mathématiques	intersection de la famille|intersection|intersection de la famille|mathematiques
-⋃	union de la famille	mathématiques|union|union de la famille	union de la famille|mathematiques|union|union de la famille
+⋁	ou logique de la famille	disjonction|logique	
+⋂	intersection de la famille	intersection|mathematiques	
+⋃	union de la famille	mathematiques|union	
 ⋄			
-⋅	opérateur point	opérateur|opérateur point	operateur point|operateur|operateur point
-⋆	opérateur étoile	opérateur|opérateur étoile	operateur etoile|operateur|operateur etoile
+⋅	opérateur point	operateur	operateur point
+⋆	opérateur étoile	operateur	operateur etoile
 ⋇			
-⋈	jointure naturelle	jointure naturelle|opérateur binaire	jointure naturelle|jointure naturelle|operateur binaire
+⋈	jointure naturelle	operateur binaire	
 ⋉			
 ⋊			
 ⋋			
@@ -810,14 +810,14 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ⋏			
 ⋐			
 ⋑			
-⋒	double intersection	double intersection|intersection|mathématiques	double intersection|double intersection|intersection|mathematiques
+⋒	double intersection	intersection|mathematiques	
 ⋓			
 ⋔			
 ⋕			
 ⋖			
 ⋗			
-⋘	considérablement inférieur à	considérablement inférieur à|inégalité|mathématiques	considerablement inferieur a|considerablement inferieur a|inegalite|mathematiques
-⋙	considérablement supérieur à	considérablement supérieur à|inégalité|mathématiques	considerablement superieur a|considerablement superieur a|inegalite|mathematiques
+⋘	considérablement inférieur à	inegalite|mathematiques	considerablement inferieur a
+⋙	considérablement supérieur à	inegalite|mathematiques	considerablement superieur a
 ⋚			
 ⋛			
 ⋜			
@@ -837,11 +837,11 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ⋪			
 ⋫			
 ⋬			
-⋭	ni égal ni contenant comme sous-groupe normal	mathématiques|ni égal ni contenant comme sous-groupe normal|théorie des groupes	ni egal ni contenant comme sous-groupe normal|mathematiques|ni egal ni contenant comme sous-groupe normal|theorie des groupes
-⋮	trois points suspendus	ellipse|mathématiques|points de suspension verticaux|trois points suspendus|trois points verticaux	trois points suspendus|ellipse|mathematiques|points de suspension verticaux|trois points suspendus|trois points verticaux
-⋯	trois points médians	ellipse|trois points médians	trois points medians|ellipse|trois points medians
-⋰	trois points diagonaux vers le coin haut à droite	ellipse|mathématiques|trois points diagonaux vers le coin haut à droite	trois points diagonaux vers le coin haut a droite|ellipse|mathematiques|trois points diagonaux vers le coin haut a droite
-⋱	trois points diagonaux vers le coin bas à droite	ellipse|mathématiques|trois points diagonaux vers le coin bas à droite	trois points diagonaux vers le coin bas a droite|ellipse|mathematiques|trois points diagonaux vers le coin bas a droite
+⋭	ni égal ni contenant comme sous-groupe normal	mathematiques|theorie des groupes	ni egal ni contenant comme sous-groupe normal
+⋮	trois points suspendus	ellipse|mathematiques|points de suspension verticaux|trois points verticaux	
+⋯	trois points médians	ellipse	trois points medians
+⋰	trois points diagonaux vers le coin haut à droite	ellipse|mathematiques	trois points diagonaux vers le coin haut a droite
+⋱	trois points diagonaux vers le coin bas à droite	ellipse|mathematiques	trois points diagonaux vers le coin bas a droite
 ⋲			
 ⋳			
 ⋴			
@@ -1016,73 +1016,73 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ▝			
 ▞			
 ▟			
-■	carré plein	carré plein	carre plein|carre plein
-□	carré creux	carré creux	carre creux|carre creux
-▢	carré creux aux angles arrondis	carré creux aux angles arrondis	carre creux aux angles arrondis|carre creux aux angles arrondis
-▣	carré creux contenant un carré plein	carré creux contenant un carré plein	carre creux contenant un carre plein|carre creux contenant un carre plein
-▤	carré hachuré horizontalement	carré hachuré horizontalement	carre hachure horizontalement|carre hachure horizontalement
-▥	carré hachuré verticalement	carré hachuré verticalement	carre hachure verticalement|carre hachure verticalement
-▦	carré quadrillé	carré quadrillé	carre quadrille|carre quadrille
-▧	carré hachuré du haut à droite vers le bas à gauche en diagonale	carré hachuré du haut à droite vers le bas à gauche en diagonale	carre hachure du haut a droite vers le bas a gauche en diagonale|carre hachure du haut a droite vers le bas a gauche en diagonale
-▨	carré hachuré du haut à gauche vers le bas à droite	carré hachuré du haut à gauche vers le bas à droite	carre hachure du haut a gauche vers le bas a droite|carre hachure du haut a gauche vers le bas a droite
-▩	carré quadrillé en diagonale	carré quadrillé en diagonale	carre quadrille en diagonale|carre quadrille en diagonale
-▬	rectangle plein	rectangle plein	
-▭	rectangle creux	rectangle creux	
-▮	rectangle vertical plein	rectangle vertical plein	
+■	carré plein		carre plein
+□	carré creux		carre creux
+▢	carré creux aux angles arrondis		carre creux aux angles arrondis
+▣	carré creux contenant un carré plein		carre creux contenant un carre plein
+▤	carré hachuré horizontalement		carre hachure horizontalement
+▥	carré hachuré verticalement		carre hachure verticalement
+▦	carré quadrillé		carre quadrille
+▧	carré hachuré du haut à droite vers le bas à gauche en diagonale		carre hachure du haut a droite vers le bas a gauche en diagonale
+▨	carré hachuré du haut à gauche vers le bas à droite		carre hachure du haut a gauche vers le bas a droite
+▩	carré quadrillé en diagonale		carre quadrille en diagonale
+▬	rectangle plein		
+▭	rectangle creux		
+▮	rectangle vertical plein		
 ▯			
-▰	parallélogramme plein	parallélogramme plein	parallelogramme plein|parallelogramme plein
+▰	parallélogramme plein		parallelogramme plein
 ▱			
-▲	triangle plein vers le haut	flèche|haut|plein|triangle|triangle plein vers le haut	triangle plein vers le haut|fleche|haut|plein|triangle|triangle plein vers le haut
-△	triangle creux pointant vers le haut	triangle creux pointant vers le haut	
-▴	petit triangle plein pointant vers le haut	petit triangle plein pointant vers le haut	
-▵	petit triangle creux pointant vers le haut	petit triangle creux pointant vers le haut	
-▷	triangle creux pointant vers la droite	triangle creux pointant vers la droite	
-▸	petit triangle plein pointant vers la droite	petit triangle plein pointant vers la droite	
-▹	petit triangle creux pointant vers la droite	petit triangle creux pointant vers la droite	
-►	pointe pleine vers la droite	pointe pleine vers la droite	
-▻	pointe creuse vers la droite	pointe creuse vers la droite	
-▼	triangle plein vers le bas	bas|flèche|plein|triangle|triangle plein vers le bas	triangle plein vers le bas|bas|fleche|plein|triangle|triangle plein vers le bas
-▽	triangle creux pointant vers le bas	triangle creux pointant vers le bas	
-▾	petit triangle plein pointant vers le bas	petit triangle plein pointant vers le bas	
-▿	petit triangle creux pointant vers le bas	petit triangle creux pointant vers le bas	
-◁	triangle creux pointant vers la gauche	triangle creux pointant vers la gauche	
-◂	petit triangle plein pointant vers la gauche	petit triangle plein pointant vers la gauche	
-◃	petit triangle creux pointant vers la gauche	petit triangle creux pointant vers la gauche	
-◄	pointe pleine vers la gauche	pointe pleine vers la gauche	
-◅	pointe creuse vers la gauche	pointe creuse vers la gauche	
-◆	losange plein	losange plein	
-◇	losange creux	losange creux	
-◈	losange creux contenant un losange plein	losange creux contenant un losange plein	
-◉	cercle creux contenant un cercle plein	cercle creux contenant un cercle plein|cercles concentriques|point cerclé	cercle creux contenant un cercle plein|cercle creux contenant un cercle plein|cercles concentriques|point cercle
-◊	losange	losange|rhombe	
-○	cercle vide	anneau|cercle|cercle vide	
-◌	cercle en pointillés	cercle en pointillés	cercle en pointilles|cercle en pointilles
-◍	cercle hachuré verticalement	cercle hachuré verticalement	cercle hachure verticalement|cercle hachure verticalement
-◎	cercles concentriques	cercles concentriques	
-●	cercle plein	cercle|cercle plein	
-◐	cercle avec moitié gauche pleine	cercle avec moitié gauche pleine	cercle avec moitie gauche pleine|cercle avec moitie gauche pleine
-◑	cercle avec moitié droite pleine	cercle avec moitié droite pleine	cercle avec moitie droite pleine|cercle avec moitie droite pleine
-◒	cercle avec moitié inférieure pleine	cercle avec moitié inférieure pleine	cercle avec moitie inferieure pleine|cercle avec moitie inferieure pleine
-◓	cercle avec moitié supérieure pleine	cercle avec moitié supérieure pleine	cercle avec moitie superieure pleine|cercle avec moitie superieure pleine
-◔	cercle avec quadrant supérieur droit plein	cercle avec quadrant supérieur droit plein	cercle avec quadrant superieur droit plein|cercle avec quadrant superieur droit plein
-◕	cercle avec quadrant supérieur gauche vide	cercle avec quadrant supérieur gauche vide	cercle avec quadrant superieur gauche vide|cercle avec quadrant superieur gauche vide
-◖	demi-cercle gauche plein	demi-cercle gauche plein	
-◗	demi-cercle droit plein	demi-cercle droit plein	
-◘	puce noir au blanc	puce noir au blanc	
-◙	carré plein contenant un cercle creux	carré plein contenant un cercle creux	carre plein contenant un cercle creux|carre plein contenant un cercle creux
+▲	triangle plein vers le haut	fleche|haut|plein|triangle	
+△	triangle creux pointant vers le haut		
+▴	petit triangle plein pointant vers le haut		
+▵	petit triangle creux pointant vers le haut		
+▷	triangle creux pointant vers la droite		
+▸	petit triangle plein pointant vers la droite		
+▹	petit triangle creux pointant vers la droite		
+►	pointe pleine vers la droite		
+▻	pointe creuse vers la droite		
+▼	triangle plein vers le bas	bas|fleche|plein|triangle	
+▽	triangle creux pointant vers le bas		
+▾	petit triangle plein pointant vers le bas		
+▿	petit triangle creux pointant vers le bas		
+◁	triangle creux pointant vers la gauche		
+◂	petit triangle plein pointant vers la gauche		
+◃	petit triangle creux pointant vers la gauche		
+◄	pointe pleine vers la gauche		
+◅	pointe creuse vers la gauche		
+◆	losange plein		
+◇	losange creux		
+◈	losange creux contenant un losange plein		
+◉	cercle creux contenant un cercle plein	cercles concentriques|point cercle	
+◊	losange	rhombe	
+○	cercle vide	anneau|cercle	
+◌	cercle en pointillés		cercle en pointilles
+◍	cercle hachuré verticalement		cercle hachure verticalement
+◎	cercles concentriques		
+●	cercle plein	cercle	
+◐	cercle avec moitié gauche pleine		cercle avec moitie gauche pleine
+◑	cercle avec moitié droite pleine		cercle avec moitie droite pleine
+◒	cercle avec moitié inférieure pleine		cercle avec moitie inferieure pleine
+◓	cercle avec moitié supérieure pleine		cercle avec moitie superieure pleine
+◔	cercle avec quadrant supérieur droit plein		cercle avec quadrant superieur droit plein
+◕	cercle avec quadrant supérieur gauche vide		cercle avec quadrant superieur gauche vide
+◖	demi-cercle gauche plein		
+◗	demi-cercle droit plein		
+◘	puce noir au blanc		
+◙	carré plein contenant un cercle creux		carre plein contenant un cercle creux
 ◚			
 ◛			
-◜	arc de cercle dans le quadrant supérieur gauche	arc de cercle dans le quadrant supérieur gauche	arc de cercle dans le quadrant superieur gauche|arc de cercle dans le quadrant superieur gauche
-◝	arc de cercle dans le quadrant supérieur droit	arc de cercle dans le quadrant supérieur droit	arc de cercle dans le quadrant superieur droit|arc de cercle dans le quadrant superieur droit
-◞	arc de cercle dans le quadrant inférieur droit	arc de cercle dans le quadrant inférieur droit	arc de cercle dans le quadrant inferieur droit|arc de cercle dans le quadrant inferieur droit
-◟	arc de cercle dans le quadrant inférieur gauche	arc de cercle dans le quadrant inférieur gauche	arc de cercle dans le quadrant inferieur gauche|arc de cercle dans le quadrant inferieur gauche
-◠	demi-cercle supérieur	demi-cercle supérieur	demi-cercle superieur|demi-cercle superieur
-◡	demi-cercle inférieur	demi-cercle inférieur	demi-cercle inferieur|demi-cercle inferieur
-◢	triangle rectangle inférieur droit plein	triangle rectangle inférieur droit plein	triangle rectangle inferieur droit plein|triangle rectangle inferieur droit plein
-◣	triangle rectangle inférieur gauche plein	triangle rectangle inférieur gauche plein	triangle rectangle inferieur gauche plein|triangle rectangle inferieur gauche plein
-◤	triangle rectangle supérieur gauche plein	triangle rectangle supérieur gauche plein	triangle rectangle superieur gauche plein|triangle rectangle superieur gauche plein
-◥	triangle rectangle supérieur droit plein	triangle rectangle supérieur droit plein	triangle rectangle superieur droit plein|triangle rectangle superieur droit plein
-◦	puce creuse	puce creuse	
+◜	arc de cercle dans le quadrant supérieur gauche		arc de cercle dans le quadrant superieur gauche
+◝	arc de cercle dans le quadrant supérieur droit		arc de cercle dans le quadrant superieur droit
+◞	arc de cercle dans le quadrant inférieur droit		arc de cercle dans le quadrant inferieur droit
+◟	arc de cercle dans le quadrant inférieur gauche		arc de cercle dans le quadrant inferieur gauche
+◠	demi-cercle supérieur		demi-cercle superieur
+◡	demi-cercle inférieur		demi-cercle inferieur
+◢	triangle rectangle inférieur droit plein		triangle rectangle inferieur droit plein
+◣	triangle rectangle inférieur gauche plein		triangle rectangle inferieur gauche plein
+◤	triangle rectangle supérieur gauche plein		triangle rectangle superieur gauche plein
+◥	triangle rectangle supérieur droit plein		triangle rectangle superieur droit plein
+◦	puce creuse		
 ◧			
 ◨			
 ◩			
@@ -1091,19 +1091,19 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ◬			
 ◭			
 ◮			
-◯	grand cercle vide	anneau|cercle|grand cercle vide	
+◯	grand cercle vide	anneau|cercle	
 ◰			
 ◱			
 ◲			
-◳	carré creux avec quartier supérieur droit	carré creux avec quartier supérieur droit	carre creux avec quartier superieur droit|carre creux avec quartier superieur droit
+◳	carré creux avec quartier supérieur droit		carre creux avec quartier superieur droit
 ◴			
 ◵			
 ◶			
-◷	cercle creux avec quadrant supérieur droit	cercle creux avec quadrant supérieur droit	cercle creux avec quadrant superieur droit|cercle creux avec quadrant superieur droit
+◷	cercle creux avec quadrant supérieur droit		cercle creux avec quadrant superieur droit
 ◸			
 ◹			
 ◺			
-◿	triangle rectangle inférieur droit	triangle rectangle inférieur droit	triangle rectangle inferieur droit|triangle rectangle inferieur droit
+◿	triangle rectangle inférieur droit		triangle rectangle inferieur droit
 ★			
 ☆			
 ☇			
@@ -1169,12 +1169,12 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ♤			
 ♧			
 ♩			
-♪	croche	croche|musique|note	
+♪	croche	musique|note	
 ♫			
 ♬			
-♭	bémol	bémol|musique|note	bemol|bemol|musique|note
+♭	bémol	musique|note	bemol
 ♮			
-♯	dièse	dièse|musique|note	diese|diese|musique|note
+♯	dièse	musique|note	diese
 ♰			
 ♱			
 ♲			
@@ -1436,33 +1436,33 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ➼			
 ➽			
 ➾			
-⨧	signe plus avec indice deux	signe plus avec indice deux	
-⨯	produit vectoriel	produit vectoriel	
-⨼	produit intérieur	produit intérieur	produit interieur|produit interieur
-⩣	ou logique à deux barres souscrites	ou logique à deux barres souscrites	ou logique a deux barres souscrites|ou logique a deux barres souscrites
-⩽	inférieur à ou égal à incliné	inférieur à ou égal à incliné	inferieur a ou egal a incline|inferieur a ou egal a incline
-⪍	inférieur à sur similaire ou égal à	inférieur à sur similaire ou égal à	inferieur a sur similaire ou egal a|inferieur a sur similaire ou egal a
-⪚	égal en deux lignes ou supérieur à	égal en deux lignes ou supérieur à|inégalité|mathématiques	egal en deux lignes ou superieur a|egal en deux lignes ou superieur a|inegalite|mathematiques
-⪺	suit sur non presque égal à	suit sur non presque égal à	suit sur non presque egal a|suit sur non presque egal a
-、	virgule idéographique	idéographique|virgule	virgule ideographique|ideographique|virgule
-。	point idéographique	idéographique|point|point final	point ideographique|ideographique|point|point final
-〈	chevron angulaire ouvrant	chevron|chevron angulaire|chevron angulaire ouvrant|chevron pointu|crochet|crochets obliques|tuple	
-〉	chevron angulaire fermant	chevron|chevron angulaire|chevron angulaire fermant|chevron pointu|crochet|crochets obliques|tuple	
-《	chevron angulaire ouvrant double	chevron|chevron angulaire double|chevron angulaire ouvrant double	
-》	chevron angulaire fermant double	chevron|chevron angulaire double|chevron angulaire fermant double	
-「	crochet de partie entière ouvrant	crochet|crochet de partie entière|crochet de partie entière ouvrant	crochet de partie entiere ouvrant|crochet|crochet de partie entiere|crochet de partie entiere ouvrant
-」	crochet de partie entière fermant	crochet|crochet de partie entière|crochet de partie entière fermant	crochet de partie entiere fermant|crochet|crochet de partie entiere|crochet de partie entiere fermant
-『	crochet de partie entière ouvrant creux	crochet|crochet de partie entière creux|crochet de partie entière ouvrant creux	crochet de partie entiere ouvrant creux|crochet|crochet de partie entiere creux|crochet de partie entiere ouvrant creux
-』	crochet de partie entière fermant creux	crochet|crochet de partie entière creux|crochet de partie entière fermant creux	crochet de partie entiere fermant creux|crochet|crochet de partie entiere creux|crochet de partie entiere fermant creux
-【	crochet lenticulaire ouvrant noir	crochet|crochet lenticulaire|crochet lenticulaire ouvrant noir	
-】	crochet lenticulaire fermant noir	crochet|crochet lenticulaire|crochet lenticulaire fermant noir	
-〔	crochet en écaille ouvrant	crochet|crochet en écaille|crochet en écaille ouvrant	crochet en ecaille ouvrant|crochet|crochet en ecaille|crochet en ecaille ouvrant
-〕	crochet en écaille fermant	crochet|crochet en écaille|crochet en écaille fermant	crochet en ecaille fermant|crochet|crochet en ecaille|crochet en ecaille fermant
-〖	crochet lenticulaire ouvrant creux	crochet|crochet lenticulaire creux|crochet lenticulaire ouvrant creux	
-〗	crochet lenticulaire fermant creux	crochet|crochet lenticulaire creux|crochet lenticulaire fermant creux	
-・	point médian katakana	katakana|point médian|point médian katakana|point milieu|points	point median katakana|katakana|point median|point median katakana|point milieu|points
-﷼	rial	devise|rial	
-🦰	cheveux roux	cheveux roux|rouquin|rouquine	
-🦱	cheveux bouclés	afro|boucles|bouclés|cheveux bouclés	cheveux boucles|afro|boucles|boucles|cheveux boucles
-🦲	chauve	chauve|chimiothérapie|imberbe|rasé|sans cheveux	chauve|chauve|chimiotherapie|imberbe|rase|sans cheveux
+⨧	signe plus avec indice deux		
+⨯	produit vectoriel		
+⨼	produit intérieur		produit interieur
+⩣	ou logique à deux barres souscrites		ou logique a deux barres souscrites
+⩽	inférieur à ou égal à incliné		inferieur a ou egal a incline
+⪍	inférieur à sur similaire ou égal à		inferieur a sur similaire ou egal a
+⪚	égal en deux lignes ou supérieur à	inegalite|mathematiques	egal en deux lignes ou superieur a
+⪺	suit sur non presque égal à		suit sur non presque egal a
+、	virgule idéographique	ideographique|virgule	virgule ideographique
+。	point idéographique	ideographique|point|point final	point ideographique
+〈	chevron angulaire ouvrant	chevron|chevron angulaire|chevron pointu|crochet|crochets obliques|tuple	
+〉	chevron angulaire fermant	chevron|chevron angulaire|chevron pointu|crochet|crochets obliques|tuple	
+《	chevron angulaire ouvrant double	chevron|chevron angulaire double	
+》	chevron angulaire fermant double	chevron|chevron angulaire double	
+「	crochet de partie entière ouvrant	crochet|crochet de partie entiere	crochet de partie entiere ouvrant
+」	crochet de partie entière fermant	crochet|crochet de partie entiere	crochet de partie entiere fermant
+『	crochet de partie entière ouvrant creux	crochet|crochet de partie entiere creux	crochet de partie entiere ouvrant creux
+』	crochet de partie entière fermant creux	crochet|crochet de partie entiere creux	crochet de partie entiere fermant creux
+【	crochet lenticulaire ouvrant noir	crochet|crochet lenticulaire	
+】	crochet lenticulaire fermant noir	crochet|crochet lenticulaire	
+〔	crochet en écaille ouvrant	crochet|crochet en ecaille	crochet en ecaille ouvrant
+〕	crochet en écaille fermant	crochet|crochet en ecaille	crochet en ecaille fermant
+〖	crochet lenticulaire ouvrant creux	crochet|crochet lenticulaire creux	
+〗	crochet lenticulaire fermant creux	crochet|crochet lenticulaire creux	
+・	point médian katakana	katakana|point median|point milieu|points	point median katakana
+﷼	rial	devise	
+🦰	cheveux roux	rouquin|rouquine	
+🦱	cheveux bouclés	afro|boucles	cheveux boucles
+🦲	chauve	chimiotherapie|imberbe|rase|sans cheveux	
 🦳	cheveux blancs	blancs|cheveux|gris|vieux	

@@ -1,18 +1,18 @@
 !	exclamation mark	bang|exclamation|mark|point		
 #	number sign	hash|hashtag|lb|number|pound|sign		
-$	dollar sign	dollar|money|peso|USD	dollar sign|dollar|money|peso|usd	
+$	dollar sign	dollar|money|peso|usd		
 %	percent sign	cent|per|per-cent|percent		
-&	ampersand	ampersand|and|et		
-'	apostrophe	apostrophe|quote|single|typewriter		
+&	ampersand	and|et		
+'	apostrophe	quote|single|typewriter		
 )	right parenthesis	bracket|close|paren|parens|parenthesis|round		
-*	asterisk	asterisk|star|wildcard		
+*	asterisk	star|wildcard		
 +	plus sign	add|plus|sign		
-,	comma	comma		
--	hyphen-minus	dash|hyphen|hyphen-minus|minus		
+,	comma			
+-	hyphen-minus	dash|hyphen|minus		
 .	full stop	dot|full|period|stop		
-/	solidus	oblique|slash|solidus|stroke|virgule|whack		
-:	colon	colon		
-;	semicolon	semi-colon|semicolon		
+/	solidus	oblique|slash|stroke|virgule|whack		
+:	colon			
+;	semicolon	semi-colon		
 <	less-than sign	less|less-than|open|tag|than		
 =	equals sign	equal|equals		
 >	greater-than sign	close|greater|greater-than|tag|than		
@@ -27,15 +27,15 @@ _	low line	dash|line|low|underdash|underline
 {	left curly bracket	brace|bracket|curly|gullwing|open		
 |	vertical line	bar|line|pike|pipe|sheffer|stick|stroke|vbar|vertical		
 }	right curly bracket	brace|bracket|close|curly|gullwing		
-~	tilde	tilde		
+~	tilde			
 ¡	inverted exclamation mark	bang|exclamation|inverted|mark|point		
 ¢	cent sign	cent		
-£	pound sign	currency|EGP|GBP|pound	pound sign|currency|egp|gbp|pound	
+£	pound sign	currency|egp|gbp|pound		
 ¤	currency sign			
-¥	yen sign	CNY|currency|JPY|yen|yuan	yen sign|cny|currency|jpy|yen|yuan	
+¥	yen sign	cny|currency|jpy|yen|yuan		
 ¦	broken bar			
 §	section sign	paragraph|part|section|silcrow		
-¨	diaeresis	diaeresis|tréma|umlaut	diaeresis|diaeresis|trema|umlaut	
+¨	diaeresis	trema|umlaut		
 ª	feminine ordinal indicator			
 «	left-pointing double angle quotation mark	angle|brackets|carets|chevron|guillemet|left|quote		
 ¬	not sign	negation|not		
@@ -212,7 +212,7 @@ _	low line	dash|line|low|underdash|underline
  	punctuation space			
  	thin space			
  	hair space			
-‐	hyphen	dash|hyphen		
+‐	hyphen	dash		
 ‑	non-breaking hyphen			
 ‒	figure dash			
 –	en dash	dash|en		
@@ -228,9 +228,9 @@ _	low line	dash|line|low|underdash|underline
 ”	right double quotation mark	double|mark|quotation|quote|right|smart		
 „	double low-9 quotation mark	double|low|mark|quotation|quote|right|smart		
 ‟	double high-reversed-9 quotation mark			
-†	dagger	dagger|obelisk|obelus|sign		
+†	dagger	obelisk|obelus|sign		
 ‡	double dagger	dagger|double|obelisk|obelus|sign		
-•	bullet	bullet|dot		
+•	bullet	dot		
 ‣	triangular bullet			
 ․	one dot leader			
 ‥	two dot leader			
@@ -239,22 +239,22 @@ _	low line	dash|line|low|underdash|underline
  	narrow no-break space			
 ‰	per mille sign	mil|mille|per|permil|permille		
 ‱	per ten thousand sign			
-′	prime	prime		
+′	prime			
 ″	double prime	double|prime		
 ‴	triple prime	prime|triple		
 ‵	reversed prime			
 ‶	reversed double prime			
 ‷	reversed triple prime			
-‸	caret	caret		
+‸	caret			
 ‹	single left-pointing angle quotation mark			
 ›	single right-pointing angle quotation mark			
 ※	reference mark	mark|reference		
-‽	interrobang	interabang|interrobang		
-‾	overline	overline|overstrike|vinculum		
+‽	interrobang	interabang		
+‾	overline	overstrike|vinculum		
 ‿	undertie			
 ⁀	character tie			
 ⁁	caret insertion point			
-⁂	asterism	asterism|dinkus|stars		
+⁂	asterism	dinkus|stars		
 ⁃	hyphen bullet			
 ⁄	fraction slash	fraction|slash|stroke|virgule		
 ⁅	left square bracket with quill			
@@ -327,24 +327,24 @@ _	low line	dash|line|low|underdash|underline
 ₜ	latin subscript small letter t			
 ₠	euro-currency sign			
 ₡	colon sign			
-₢	cruzeiro sign	BRB|cruzeiro|currency	cruzeiro sign|brb|cruzeiro|currency	
+₢	cruzeiro sign	brb|cruzeiro|currency		
 ₣	french franc sign	currency|franc|french		
 ₤	lira sign	currency|lira		
 ₥	mill sign	mil|mill		
 ₦	naira sign			
 ₧	peseta sign			
 ₨	rupee sign	currency|rupee		
-₩	won sign	KPW|KRW|won	won sign|kpw|krw|won	
+₩	won sign	kpw|krw|won		
 ₪	new sheqel sign			
 ₫	dong sign			
-€	euro sign	currency|EUR|euro	euro sign|currency|eur|euro	
+€	euro sign	currency|eur|euro		
 ₭	kip sign			
 ₮	tugrik sign			
 ₯	drachma sign			
 ₰	german penny sign	currency|german|penny|pfennig		
 ₱	peso sign	peso		
 ₲	guarani sign			
-₳	austral sign	ARA|austral|currency	austral sign|ara|austral|currency	
+₳	austral sign	ara|austral|currency		
 ₴	hryvnia sign			
 ₵	cedi sign			
 ₶	livre tournois sign	currency|livre|tournois		
@@ -356,7 +356,7 @@ _	low line	dash|line|low|underdash|underline
 ₼	manat sign			
 ₽	ruble sign	currency|ruble		
 ₾	lari sign			
-₿	bitcoin sign	bitcoin|BTC	bitcoin sign|bitcoin|btc	
+₿	bitcoin sign	bitcoin|btc		
 ⃀	som sign			
 ℀	account of			
 ℁	addressed to the subject			
@@ -606,8 +606,8 @@ _	low line	dash|line|low|underdash|underline
 ∃	there exists	exists|there		
 ∄	there does not exist			
 ∅	empty set	empty|mathematics|operator|set		
-∆	increment	increment|triangle		
-∇	nabla	nabla|triangle		
+∆	increment	triangle		
+∇	nabla	triangle		
 ∈	element of	contains|element|membership|of|set		
 ∉	not an element of	an|element|not		
 ∊	small element of			
@@ -630,20 +630,20 @@ _	low line	dash|line|low|underdash|underline
 ∛	cube root			
 ∜	fourth root			
 ∝	proportional to	proportional|proportionality		
-∞	infinity	infinity|sign		
+∞	infinity	sign		
 ∟	right angle	angle|mathematics|right		
-∠	angle	acute|angle		
+∠	angle	acute		
 ∡	measured angle			
 ∢	spherical angle			
-∣	divides	divides|divisor		
+∣	divides	divisor		
 ∤	does not divide			
 ∥	parallel to	parallel		
 ∦	not parallel to			
 ∧	logical and	ac|and|atque|logical|wedge		
 ∨	logical or			
-∩	intersection	intersection|set		
-∪	union	collection|set|union		
-∫	integral	calculus|integral		
+∩	intersection	set		
+∪	union	collection|set		
+∫	integral	calculus		
 ∬	double integral	calculus|double|integral		
 ∭	triple integral			
 ∮	contour integral	contour|integral		
@@ -652,10 +652,10 @@ _	low line	dash|line|low|underdash|underline
 ∱	clockwise integral			
 ∲	clockwise contour integral			
 ∳	anticlockwise contour integral			
-∴	therefore	logic|therefore		
-∵	because	because|logic		
-∶	ratio	ratio		
-∷	proportion	proportion|proportionality		
+∴	therefore	logic		
+∵	because	logic		
+∶	ratio			
+∷	proportion	proportionality		
 ∸	dot minus			
 ∹	excess			
 ∺	geometric proportion			
@@ -708,7 +708,7 @@ _	low line	dash|line|low|underdash|underline
 ≩	greater-than but not equal to			
 ≪	much less-than	inequality|less-than|mathematics|much		
 ≫	much greater-than	greater-than|inequality|mathematics|much		
-≬	between	between		
+≬	between			
 ≭	not equivalent to			
 ≮	not less-than	inequality|less-than|mathematics|not		
 ≯	not greater-than	greater-than|inequality|mathematics|not		
@@ -722,8 +722,8 @@ _	low line	dash|line|low|underdash|underline
 ≷	greater-than or less-than			
 ≸	neither less-than nor greater-than			
 ≹	neither greater-than nor less-than			
-≺	precedes	mathematics|operator|precedes|set		
-≻	succeeds	mathematics|operator|set|succeeds		
+≺	precedes	mathematics|operator|set		
+≻	succeeds	mathematics|operator|set		
 ≼	precedes or equal to			
 ≽	succeeds or equal to			
 ≾	precedes or equivalent to			
@@ -753,7 +753,7 @@ _	low line	dash|line|low|underdash|underline
 ⊖	circled minus	circled|difference|erosion|minus|symmetric		
 ⊗	circled times	circled|product|tensor|times		
 ⊘	circled division slash	circled|division|division-like|mathematics|slash		
-⊙	circled dot operator	circled|dot|operator|XNOR	circled dot operator|circled|dot|operator|xnor	
+⊙	circled dot operator	circled|dot|operator|xnor		
 ⊚	circled ring operator	circled|operator|ring		
 ⊛	circled asterisk operator	asterisk|circled|operator		
 ⊜	circled equals			
@@ -800,7 +800,7 @@ _	low line	dash|line|low|underdash|underline
 ⋅	dot operator	dot|operator		
 ⋆	star operator	operator|star		
 ⋇	division times			
-⋈	bowtie	binary|bowtie|join|natural|operator		
+⋈	bowtie	binary|join|natural|operator		
 ⋉	left normal factor semidirect product			
 ⋊	right normal factor semidirect product			
 ⋋	left semidirect product			
@@ -1053,8 +1053,8 @@ _	low line	dash|line|low|underdash|underline
 ◆	black diamond	diamond|filled		
 ◇	white diamond	diamond|hollow		
 ◈	white diamond containing black small diamond	containing|diamond|filled|hollow		
-◉	fisheye	cicles|circle|circled|concentric|containing|dot|filled|fisheye|hollow|ward		
-◊	lozenge	diamond|lozenge|rhombus		
+◉	fisheye	cicles|circle|circled|concentric|containing|dot|filled|hollow|ward		
+◊	lozenge	diamond|rhombus		
 ○	white circle	circle|hollow|ring		
 ◌	dotted circle	circle|dotted		
 ◍	circle with vertical fill	circle|fill|vertical|with		
@@ -1174,7 +1174,7 @@ _	low line	dash|line|low|underdash|underline
 ♬	beamed sixteenth notes			
 ♭	music flat sign	bemolle|flat|music|note		
 ♮	music natural sign			
-♯	music sharp sign	dièse|diesis|music|note|sharp	music sharp sign|diese|diesis|music|note|sharp	
+♯	music sharp sign	diese|diesis|music|note|sharp		
 ♰	west syriac cross			
 ♱	east syriac cross			
 ♲	universal recycling symbol			

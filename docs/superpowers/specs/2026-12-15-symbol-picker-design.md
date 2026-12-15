@@ -94,8 +94,10 @@ not guarantee.
 
 **Accent folding (my call).** One `fold` function: NFD through `unicode-normalization` (already a
 dependency), combining marks dropped, then `œ`→`oe`, `æ`→`ae`, `ß`→`ss` (no decomposition gives
-those), lowercase. The generator stores the folded search text in the table, only where it differs
-from the shown name, so a keystroke folds the needle once and allocates nothing per row. Nucleo then
+those), lowercase, and the curly apostrophes made straight. Keywords are never shown, so the
+generator stores them already folded (no raw copy), without a repeat or a keyword equal to the name;
+the name carries a folded copy only where it differs from the shown name. A keystroke folds the
+needle once and allocates nothing per row. Nucleo then
 runs with `Normalization::Never`. `:cœur`, `:coeur` and `:COEUR` match alike; the launcher page's
 "an accented needle matches literally" no longer holds for `:` and is corrected.
 
@@ -145,7 +147,7 @@ the reviewer checks the swap is the only loosening.
 - `launcher/emoji/` moves to `launcher/symbols/` and `Source::Emoji` becomes `Source::Symbol` in one
   commit with no other change (a move is its own commit).
 - Tables (my call: five statics, one file each, all `&'static str` in `.rodata`): `emoji` (shown
-  name, folded text, en keywords, tone bit), `emoji_fr`, `unicode`, `unicode_fr` (CLDR-covered only),
+  name, folded keywords, folded name where it differs, tone bit), `emoji_fr`, `unicode`, `unicode_fr` (CLDR-covered only),
   `nerd`. A row is a byte offset into its table plus a set tag. The French tables are separate so
   that an English-only scan path could skip them later; today every query walks all four.
 - Generators: like today's, one `#[ignore]`d regenerate test per table, reading a downloaded file

@@ -36,14 +36,15 @@ pub struct Line<'a> {
 }
 
 impl Line<'_> {
-    /// The folded name and keywords (`|`-joined), or the plain ones when the line has no folded text.
+    /// The folded name and the folded keywords (`|`-joined; the line stores them folded).
     pub fn search(&self) -> (&str, &str) {
-        if self.folded.is_empty() { (self.name, self.keywords) } else { self.folded.split_once('|').unwrap_or((self.folded, "")) }
+        (if self.folded.is_empty() { self.name } else { self.folded }, self.keywords)
     }
 }
 
 /// Every row of a set with its English and French line, in lockstep (the two tables have the same
-/// lines, in the same order); a set without a French table yields `Line::default()`.
+/// lines, in the same order); a set without a French table yields `Line::default()`. The offsets
+/// count every line, so this relies on every line parsing (the tables' tests check that).
 pub fn rows(set: Set) -> impl Iterator<Item = (Row, Line<'static>, Line<'static>)> {
     let (en, fr) = tables::table(set);
     let mut french = line::lines(fr);

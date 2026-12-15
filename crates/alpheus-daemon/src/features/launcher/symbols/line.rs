@@ -1,6 +1,8 @@
 //! The line format of the symbol tables and the readers over a table. English:
 //! `symbol\tname\tkeywords\tfolded\tflags\n`; French: `symbol\tname\tkeywords\tfolded\n`.
-//! Pure: text in, slices out, nothing can panic.
+//! `keywords` are stored already folded (they are never shown), joined by `|`, without any that
+//! equals the folded name; `folded` is the folded name, empty when it is the name itself. Pure:
+//! text in, slices out, nothing can panic.
 
 use super::Line;
 
@@ -45,8 +47,8 @@ mod tests {
     fn parse_reads_both_widths() {
         let en = parse("👍\tthumbs up\tup|yes\t\tt").unwrap();
         assert_eq!((en.symbol, en.name, en.keywords, en.folded, en.tone), ("👍", "thumbs up", "up|yes", "", true));
-        let fr = parse("👍\tpouce levé\tpouce\tpouce leve|pouce").unwrap();
-        assert_eq!((fr.name, fr.folded, fr.tone), ("pouce levé", "pouce leve|pouce", false));
+        let fr = parse("👍\tpouce levé\tpouce\tpouce leve").unwrap();
+        assert_eq!((fr.name, fr.keywords, fr.folded, fr.tone), ("pouce levé", "pouce", "pouce leve", false));
         assert!(!parse("😀\tgrinning face\tface\t\t").unwrap().tone);
         assert_eq!(parse("😀\tgrinning face\tface"), None);
         assert_eq!(parse("\tname\tkw\t\t"), None);
@@ -57,8 +59,8 @@ mod tests {
 
     #[test]
     fn search_prefers_the_folded_text() {
-        let l = parse("→\tflèche droite\tflèche\tfleche droite|fleche\t").unwrap();
-        assert_eq!(l.search(), ("fleche droite", "fleche"));
+        let l = parse("→\tflèche droite\tfleche|direction\tfleche droite\t").unwrap();
+        assert_eq!(l.search(), ("fleche droite", "fleche|direction"));
         let plain = parse("→\trightwards arrow\tarrow\t\t").unwrap();
         assert_eq!(plain.search(), ("rightwards arrow", "arrow"));
     }

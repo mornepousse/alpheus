@@ -1,7 +1,7 @@
 //! The Unicode symbol tables: their generator and their checks.
 
 use super::pinned::pinned;
-use super::shared::{CLDR_COPYRIGHT, Cldr, Source, UNICODE_COPYRIGHT, parsed, table_line, wrapper, write};
+use super::shared::{CLDR_COPYRIGHT, Cldr, Source, UNICODE_COPYRIGHT, check_folded_lines, parsed, table_line, wrapper, write};
 use crate::features::launcher::symbols::{Line, Set, rows};
 use std::collections::{BTreeMap, HashSet};
 
@@ -121,6 +121,8 @@ fn the_unicode_tables_are_well_formed() {
         assert_eq!(line.matches('\t').count(), 3, "{line:?}");
     }
     let (en, fr) = (parsed(EN), parsed(FR));
+    check_folded_lines(&en);
+    check_folded_lines(&fr);
     println!("{} Unicode rows", en.len());
     assert!((1000..=2000).contains(&en.len()), "{} rows", en.len());
     assert_eq!(en.len(), fr.len());
