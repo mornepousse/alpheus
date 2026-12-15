@@ -28,11 +28,16 @@ fn median_of_runs(ranker: &mut Ranker, needle: &str) -> Duration {
     times[RUNS / 2]
 }
 
+/// Refuses a debug build, several times slower than the one that ships.
+fn require_release(debug_assertions: bool) {
+    assert!(!debug_assertions, "run with --release: the budget is tuned for the release build");
+}
+
 /// Every prefix of `fleche`, then `arrow`, `nf heart` and `c`, with `nerd` on and ten rows.
 #[test]
 #[ignore = "release timing"]
 fn ranking_one_symbol_keystroke() {
-    assert!(!cfg!(debug_assertions), "run with --release: the budget is tuned for the release build");
+    require_release(cfg!(debug_assertions));
     let mut ranker = Ranker::new();
     let mut needles: Vec<String> = (1..=6).map(|n| "fleche"[..n].to_string()).collect();
     needles.extend(["arrow", "nf heart", "c"].map(String::from));
