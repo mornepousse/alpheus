@@ -192,7 +192,7 @@ fn type_pick(l: &mut Launcher, ctx: &RunContext, text: String, record: &str) -> 
 
 /// Types `text` with `argv`, the symbol on its stdin and never its argv, once the box is gone
 /// (the focus is back on the window that gets the keys). No scope, no wait; a failure is a fixed line.
-pub(crate) fn type_text(exec: &dyn Executor, argv: &[String], text: &str) {
+pub fn type_text(exec: &dyn Executor, argv: &[String], text: &str) {
     let Some((prog, args)) = argv.split_first() else { return };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     if exec.spawn_with_input(prog, &args, &[text.as_bytes()]).is_err() {

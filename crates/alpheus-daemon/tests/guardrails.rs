@@ -2242,18 +2242,25 @@ fn every_launcher_activation_stays_on_the_allowlist() {
             assert_eq!(calls, std::slice::from_ref(&config.copy), "the argv is `copy` unchanged: {calls:?}");
         }
     }
+    let typing = LauncherConfig { type_argv: vec!["wtype".into(), "-".into()], ..LauncherConfig::default() };
     // Copy is reached only from a Calc or an emoji hit: every other result of every mode, clicked
     // either way, never gives one.
     // A math query is part of the sweep: the positive case, the calculator's own row copies.
     let mut calc_copies = 0;
     for mode in Mode::CYCLE {
-        let mut l = Launcher::for_apps(config.clone(), windows.clone(), History::empty(200), 1_800_000_000);
+        let mut l = Launcher::for_apps(typing.clone(), windows.clone(), History::empty(200), 1_800_000_000);
         l.set_catalog(catalog.clone());
         l.set_entries(entries.clone());
         l.click_mode(mode);
         for query in ["", "fire", "zone", "htop", "ls -la", "6*7"] {
             for c in query.chars() {
                 l.key(Key::Char(c));
+            }
+            // Type is reached only from a symbol row, whatever the mode or the query.
+            let on_symbol =
+                matches!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::features::launcher::matching::Source::Symbol(_)));
+            if let Outcome::Activate(a) = l.key(Key::ShiftEnter) {
+                assert!(on_symbol || !format!("{a:?}").starts_with("Type"), "{mode:?} {query:?}: Type from a row that is no symbol");
             }
             for i in 0..l.results.len() {
                 for secondary in [false, true] {

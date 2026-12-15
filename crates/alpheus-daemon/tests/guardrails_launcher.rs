@@ -1,11 +1,17 @@
 //! The launcher's guardrails that read the daemon's sources, apart from `guardrails.rs`, which sits at
 //! its ceiling; the scanners are the same (`support/code.rs`).
 
+use alpheus_common::exec::fake::FakeExecutor;
+use alpheus_daemon::features::launcher::config::LauncherConfig;
+use alpheus_daemon::features::launcher::history::History;
+use alpheus_daemon::features::launcher::model::{Launcher, Outcome};
+use alpheus_daemon::features::launcher::run::{Done, RunContext, Spawner, perform, type_text};
+use alpheus_daemon::keys::Key;
 use std::path::Path;
 
 #[path = "support/code.rs"]
 mod code;
-use code::production_code;
+use code::{function_body, production_code, production_code_without_comments};
 #[path = "support/files.rs"]
 mod files;
 use files::{assert_listed, files_under};
@@ -59,4 +65,49 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
+}
+
+/// A typed symbol goes to a program that types into the focused window: the box must be gone by
+/// then, or the keys would land in its own field. The `Done::Type` arm closes the launcher first.
+#[test]
+fn the_box_closes_before_the_symbol_is_typed() {
+    let prod = production_code_without_comments(&file("features/launcher/surface.rs"));
+    let arm = prod.split("Ok(Done::Type {").nth(1).expect("the Done::Type arm of launcher_outcome_inner");
+    let arm = arm.split("Ok(Done::").next().unwrap_or(arm);
+    let close = arm.find("launcher_close(").expect("the arm closes the launcher");
+    let typed = arm.find("type_text(").expect("the arm types the symbol");
+    assert!(close < typed, "launcher_close must come before type_text");
+    assert!(function_body(&prod, "fn launcher_outcome_inner(").contains("Done::Type"), "the arm is in launcher_outcome_inner");
+}
+
+/// Launcher 2: Shift+Enter on an emoji row with `type` set hands the glue the `type` argv unchanged
+/// and the symbol; `type_text` then makes one call, the program alone, the symbol on its input only
+/// (never in argv, never in a scope). `perform` itself spawns nothing.
+#[test]
+fn typing_a_symbol_keeps_the_copy_rule() {
+    use std::os::unix::fs::PermissionsExt;
+    let bin = std::env::temp_dir().join(format!("alpheus-guardrail-type-{}", std::process::id()));
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::write(bin.join("wtype"), "#!/bin/sh\n").unwrap();
+    std::fs::set_permissions(bin.join("wtype"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    let dirs = [bin.clone()];
+    let config = LauncherConfig { type_argv: vec!["wtype".into(), "-".into()], ..LauncherConfig::default() };
+    for spawner in [Spawner::SystemdScope, Spawner::Detached] {
+        let mut l = Launcher::for_apps(config.clone(), vec![], History::empty(200), 1_800_000_000);
+        for c in ":grinning face".chars() {
+            l.key(Key::Char(c));
+        }
+        let Outcome::Activate(a) = l.key(Key::ShiftEnter) else { panic!("Shift+Enter on an emoji row activates nothing") };
+        let fake = FakeExecutor::new();
+        fake.ok("wtype -", "");
+        let ctx = RunContext { exec: &fake, spawner, history_path: None, path_dirs: &dirs };
+        let Ok(Done::Type { argv, text }) = perform(&mut l, a, &ctx) else { panic!("{spawner:?}: not a Type") };
+        assert!(fake.calls().is_empty(), "{spawner:?}: perform spawns nothing, the box closes first");
+        assert_eq!(argv, config.type_argv, "the argv is `type` unchanged");
+        assert_eq!(text, "\u{1f600}");
+        type_text(&fake, &argv, &text);
+        assert_eq!(fake.calls(), ["wtype -"], "{spawner:?}: one call, the program alone: no scope, no shell, no symbol in argv");
+        assert_eq!(fake.inputs(), [("wtype -".to_string(), text.into_bytes())]);
+    }
+    std::fs::remove_dir_all(&bin).unwrap();
 }
