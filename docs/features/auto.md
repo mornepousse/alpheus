@@ -140,3 +140,20 @@ With `headset_pause`: the sound source (already the volume module's) and the med
 (`Needs::MEDIA`, MPRIS on the tray's connection or the bar's link, as without the media module); a
 sound message reads the players only when the default's Bluetooth address moved, and compares one node name otherwise, no timer, no thread. A pause or a play
 is one D-Bus message sent without a reply.
+
+## No sleep in full screen
+
+Keeping the screen awake while a window is full screen is the compositor's job, not alpheus's: it
+knows which window is full screen and whether it is visible, and it already tells the idle daemon
+(`hypridle`, `swayidle`) through the idle-inhibit protocol. alpheus has no key for it and adds no
+watch for it (`awake_in_fullscreen` is refused as an unknown key). Set it in the compositor's own
+configuration:
+
+- Mango: `idle_inhibit_when_fullscreen=1` in `config.conf`.
+- Sway: `for_window [all] inhibit_idle fullscreen` (`sway(5)`: the window rule `inhibit_idle`, which
+  holds while the view is full screen and visible).
+- Hyprland: the window rule property `idle_inhibit` with the mode `"fullscreen"`, for example
+  `hl.window_rule({ match = { class = ".*" }, idle_inhibit = "fullscreen" })` (Hyprland's window
+  rules page; the older rule syntax of your version may spell it differently).
+- niri: no option. niri keeps the screen awake only for what a client asks through the idle-inhibit
+  protocol (video players and browsers do while they play).
