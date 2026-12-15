@@ -61,19 +61,26 @@ pub fn stat_real(path: &Path) -> Stat {
     }
 }
 
-/// The plan's entries, newest first. A remote entry is never passed to `stat`. The xbel's bytes are
+/// The plan's entries, newest first. Nothing at all when the mount table cannot be trusted or the
+/// xbel is on a network mount; a remote entry is never passed to `stat`. The xbel's bytes are
 /// dropped before this returns.
 pub fn read(plan: &RecentPlan, stat: &dyn Fn(&Path) -> Stat) -> Vec<RecentFile> {
+    // The mount table first: without a usable one nothing is known to be local, and the xbel itself
+    // (a link from `~/.local/share` into a network mount, say) could be on a hung mount. Not read.
+    let Some(mounts) = read_mounts(&plan.mountinfo).filter(mounts::Mounts::has_root) else {
+        log("launcher files: unreadable");
+        return Vec::new();
+    };
+    if plan.xbel.to_str().is_none_or(|x| through_remote(x, &mounts)) {
+        return Vec::new();
+    }
     let Some(bytes) = read_xbel(&plan.xbel) else { return Vec::new() };
     let marks = xbel::parse(&bytes, plan.limit);
     drop(bytes);
-    // Without a mount table nothing is known to be local: every entry is held as remote, so
-    // nothing is stat'ed or read and no entry is marked missing.
-    let mounts = read_mounts(&plan.mountinfo);
     marks
         .into_iter()
         .map(|b| {
-            let remote = mounts.as_ref().is_none_or(|m| through_remote(&b.path, m));
+            let remote = through_remote(&b.path, &mounts);
             let found = if remote { None } else { Some(stat(Path::new(&b.path))) };
             RecentFile {
                 path: b.path,
@@ -100,8 +107,9 @@ const MAX_LINKS: usize = 40;
 /// the mount table before the component is looked at (`symlink_metadata`, which never follows), so
 /// nothing under a remote mount is touched, whatever the links lead to. A mount point met on the way
 /// makes the entry remote even when a local mount lies deeper (the way in would have crossed the
-/// remote one). Unresolvable or non-UTF-8 steps are left to the `stat` (the path is then missing),
-/// except too many links, which fail closed.
+/// remote one). A step that is not UTF-8 counts as remote (the mount table is text, and nothing
+/// can be said of it), and so do too many links; a step that cannot be resolved (it is not there) is
+/// left to the `stat`, which then says missing.
 fn through_remote(path: &str, mounts: &mounts::Mounts) -> bool {
     let mut cur = PathBuf::from("/");
     let mut pending: Vec<OsString> = Path::new(path).components().rev().map(|c| c.as_os_str().to_owned()).collect();

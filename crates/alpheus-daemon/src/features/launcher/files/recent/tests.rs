@@ -7,6 +7,9 @@ fn bookmark(path: &str, date: &str) -> String {
     format!("<bookmark href=\"file://{path}\" modified=\"{date}\" visited=\"{date}\"></bookmark>\n")
 }
 
+/// A local root: a readable mount table always has one.
+const ROOT: &str = "1 0 0:1 / / rw - ext4 a rw\n";
+
 fn plan(dir: &Path, xbel: &str, mountinfo: &str) -> RecentPlan {
     fs::write(dir.join("recently-used.xbel"), xbel).unwrap();
     fs::write(dir.join("mountinfo"), mountinfo).unwrap();
@@ -40,7 +43,7 @@ fn reads_marks_and_stats() {
 #[test]
 fn a_file_over_4_mib_is_not_read() {
     let d = TempDir::new("recent-big");
-    let p = plan(&d, "", "");
+    let p = plan(&d, "", ROOT);
     let f = fs::OpenOptions::new().write(true).open(&p.xbel).unwrap();
     f.set_len(MAX_XBEL + 1).unwrap();
     assert!(read(&p, &|_| Stat::Missing).is_empty());
@@ -53,30 +56,54 @@ fn absent_is_empty() {
     assert!(read(&p, &|_| Stat::Missing).is_empty());
 }
 
-/// Without a mount table nothing is known to be local: nothing is stat'ed and no entry is marked missing.
+/// Without a mount table nothing is known to be local, and the xbel itself may be on a network
+/// mount: nothing is opened, stat'ed or listed.
 #[test]
-fn an_unreadable_mount_table_stats_nothing() {
+fn an_unreadable_mount_table_reads_nothing() {
     let d = TempDir::new("recent-nomounts");
-    let mut p = plan(&d, &bookmark("/mnt/nas/b.txt", "2026-12-14T09:00:00Z"), "");
+    let mut p = plan(&d, &bookmark("/mnt/nas/b.txt", "2026-12-14T09:00:00Z"), ROOT);
     p.mountinfo = d.join("missing");
-    let asked = RefCell::new(0);
-    let files = read(&p, &|_| {
-        *asked.borrow_mut() += 1;
-        Stat::Missing
-    });
-    assert_eq!(files.len(), 1);
-    assert_eq!(*asked.borrow(), 0);
-    assert_eq!((files[0].remote, files[0].missing, files[0].facts), (true, false, None));
+    assert!(read(&p, &|_| panic!("stat'ed")).is_empty());
 }
 
 /// A table cut at the cap may have lost its late lines: the same fail closed.
 #[test]
-fn a_truncated_mount_table_stats_nothing() {
+fn a_truncated_mount_table_reads_nothing() {
     let d = TempDir::new("recent-cutmounts");
-    let p = plan(&d, &bookmark("/home/user/a.txt", "2026-12-14T09:00:00Z"), "");
+    let p = plan(&d, &bookmark("/home/user/a.txt", "2026-12-14T09:00:00Z"), ROOT);
     fs::write(&p.mountinfo, vec![b'x'; MAX_MOUNTINFO as usize + 1]).unwrap();
-    let files = read(&p, &|_| panic!("stat'ed"));
-    assert_eq!((files[0].remote, files[0].missing), (true, false));
+    assert!(read(&p, &|_| panic!("stat'ed")).is_empty());
+}
+
+/// A table that is readable but holds no `/` (empty, garbage) is as good as none.
+#[test]
+fn a_mount_table_without_a_root_reads_nothing() {
+    let d = TempDir::new("recent-noroot");
+    for table in ["", "garbage\n", "2 1 0:2 / /mnt/nas rw - nfs4 b rw\n"] {
+        let p = plan(&d, &bookmark("/home/user/a.txt", "2026-12-14T09:00:00Z"), table);
+        assert!(read(&p, &|_| panic!("stat'ed")).is_empty(), "{table:?}");
+    }
+}
+
+/// The xbel itself is checked against the table before it is looked at: on a network mount, or
+/// reached by a link into one (`~/.local/share` is often a link), it is not read.
+#[test]
+fn an_xbel_on_a_remote_mount_is_not_read() {
+    use std::os::unix::fs::symlink;
+    let d = TempDir::new("recent-xbel-remote");
+    let root: &Path = &d;
+    fs::create_dir_all(root.join("nas")).unwrap();
+    let table = format!("{ROOT}2 1 0:2 / {}/nas rw - nfs4 b rw\n", root.display());
+    let p = plan(&d, "", &table);
+    let marks = bookmark("/home/user/a.txt", "2026-12-14T09:00:00Z");
+    fs::write(root.join("nas/recently-used.xbel"), &marks).unwrap();
+    symlink(root.join("nas"), root.join("share")).unwrap();
+    for xbel in ["nas/recently-used.xbel", "share/recently-used.xbel"] {
+        let remote = RecentPlan { xbel: root.join(xbel), ..p.clone() };
+        assert!(read(&remote, &|_| panic!("stat'ed")).is_empty(), "{xbel}");
+    }
+    fs::write(&p.xbel, &marks).unwrap();
+    assert_eq!(read(&p, &|_| Stat::Missing).len(), 1, "a local xbel is read");
 }
 
 /// A mount table that is not UTF-8 is still read: the lines that are fine count.
@@ -84,7 +111,8 @@ fn a_truncated_mount_table_stats_nothing() {
 fn a_mount_table_with_invalid_bytes_is_read_lossily() {
     let d = TempDir::new("recent-lossy");
     let p = plan(&d, &bookmark("/mnt/nas/b.txt", "2026-12-14T09:00:00Z"), "");
-    let mut table = b"1 0 0:1 / /mnt/\xff rw - ext4 a rw\n".to_vec();
+    let mut table = ROOT.as_bytes().to_vec();
+    table.extend_from_slice(b"1 0 0:1 / /mnt/\xff rw - ext4 a rw\n");
     table.extend_from_slice(b"2 1 0:2 / /mnt/nas rw - nfs4 b rw\n");
     fs::write(&p.mountinfo, table).unwrap();
     let files = read(&p, &|_| panic!("stat'ed"));
@@ -111,7 +139,7 @@ fn a_link_into_a_remote_mount_is_remote() {
     symlink(root.join("local"), root.join("here")).unwrap();
     let names = ["nas", "rel", "chain", "dots", "loop1", "mnt/nfs", "local", "here"];
     let xbel: String = names.iter().map(|n| bookmark(&format!("{}/{n}/f.txt", root.display()), "2026-12-14T09:00:00Z")).collect();
-    let table = format!("1 0 0:1 / {}/mnt/nfs rw - nfs4 s rw\n", root.display());
+    let table = format!("{ROOT}1 0 0:1 / {}/mnt/nfs rw - nfs4 s rw\n", root.display());
     let p = plan(&d, &xbel, &table);
     let asked = RefCell::new(Vec::new());
     let files = read(&p, &|path: &Path| {
@@ -158,7 +186,7 @@ fn stat_real_says_missing_only_for_a_file_that_is_not_there() {
 #[test]
 fn an_unknown_stat_is_neither_missing_nor_given_facts() {
     let d = TempDir::new("recent-unknown");
-    let p = plan(&d, &bookmark("/home/user/a.txt", "2026-12-14T09:00:00Z"), "");
+    let p = plan(&d, &bookmark("/home/user/a.txt", "2026-12-14T09:00:00Z"), ROOT);
     let files = read(&p, &|_| Stat::Unknown);
     assert_eq!((files[0].remote, files[0].missing, files[0].facts), (false, false, None));
 }
@@ -168,7 +196,7 @@ fn an_unknown_stat_is_neither_missing_nor_given_facts() {
 fn a_fifo_is_not_opened() {
     use std::os::unix::ffi::OsStrExt;
     let d = TempDir::new("recent-fifo");
-    let p = plan(&d, "", "");
+    let p = plan(&d, "", ROOT);
     fs::remove_file(&p.xbel).unwrap();
     let name = std::ffi::CString::new(p.xbel.as_os_str().as_bytes()).unwrap();
     // SAFETY: `name` is a NUL-terminated path that outlives the call.
@@ -180,7 +208,7 @@ fn a_fifo_is_not_opened() {
 fn the_limit_is_kept() {
     let d = TempDir::new("recent-limit");
     let xbel = format!("{}{}", bookmark("/a", "2026-12-14T09:00:00Z"), bookmark("/b", "2026-12-15T09:00:00Z"));
-    let mut p = plan(&d, &xbel, "");
+    let mut p = plan(&d, &xbel, ROOT);
     p.limit = 1;
     let files = read(&p, &|_| Stat::Missing);
     assert_eq!(files.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["/b"]);

@@ -581,7 +581,7 @@ fn the_files_come_second_and_only_with_a_plan() {
     let d = temp("recent-files");
     fs::write(d.join("recently-used.xbel"), "<bookmark href=\"file:///home/user/a.txt\" modified=\"2026-12-14T09:00:00Z\"></bookmark>")
         .unwrap();
-    fs::write(d.join("mountinfo"), "").unwrap();
+    fs::write(d.join("mountinfo"), "1 0 0:1 / / rw - ext4 a rw\n").unwrap();
     let fake = FakeExecutor::new();
     fake.capture_ok("fake-list", Captured { stdout: b"x\n".to_vec(), end: CaptureEnd::Exited(Some(0)) });
     let mut env = empty();

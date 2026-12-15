@@ -64,6 +64,12 @@ fn unescape(s: &str) -> Option<String> {
 }
 
 impl Mounts {
+    /// Whether the table holds the root mount: a readable table without one (empty, garbage) says
+    /// nothing about where anything is, and is held as unreadable.
+    pub fn has_root(&self) -> bool {
+        self.0.iter().any(|(point, _)| point == "/")
+    }
+
     /// The longest mount point that is a prefix of `path` on a component boundary decides; with two
     /// at the same point (stacked), the later one.
     pub fn is_remote(&self, path: &str) -> bool {
