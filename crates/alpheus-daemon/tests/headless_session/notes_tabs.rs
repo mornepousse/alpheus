@@ -25,6 +25,7 @@ fn seed(sway: &Sway, files: &[(&str, &str)]) {
 
 const CTRL_T: &[&str] = &["-M", "ctrl", "t", "-m", "ctrl"];
 const CTRL_W: &[&str] = &["-M", "ctrl", "w", "-m", "ctrl"];
+const ESC: &[&str] = &["-k", "Escape"];
 const CTRL_TAB: &[&str] = &["-M", "ctrl", "-k", "Tab", "-m", "ctrl"];
 const CTRL_SHIFT_T: &[&str] = &["-M", "ctrl", "-M", "shift", "t", "-m", "shift", "-m", "ctrl"];
 
@@ -90,8 +91,17 @@ fn notes_tabs_close_asks_and_sets_aside() {
     let (sway, d) = notes_daemon("notes-tabs-close");
     seed(&sway, &[("notes.txt", "one qc"), ("notes-2.txt", "two qd"), ("notes-tab", "2\n")]);
     let mut pad = Pad::new(&sway, &d);
-    // The question, then any other key keeps the tab and types; then asked again and answered.
-    pad.session(&[CTRL_W, &["z"], CTRL_W, CTRL_W]);
+    // The question, then any other key keeps the tab and types; asked again, Esc answers no (and
+    // leaves the pad open, so a second Esc closes it).
+    pad.session(&[CTRL_W, &["z"], CTRL_W, ESC]);
+    wait_for_text(&tab_file(&sway, "notes-2.txt"), "two qdz");
+    assert!(!tab_file(&sway, "notes-closed.txt").exists(), "another key answered no");
+    // A key the pad does not map (F5) answers no too.
+    pad.session(&[CTRL_W, &["-k", "F5"], CTRL_W, ESC]);
+    assert!(tab_file(&sway, "notes-2.txt").exists(), "an unmapped key answered no");
+    assert!(!tab_file(&sway, "notes-closed.txt").exists());
+    // Asked and answered.
+    pad.session(&[CTRL_W, CTRL_W]);
     wait_for_text(&tab_file(&sway, "notes-closed.txt"), "two qdz");
     wait_for_text(&notes_file(&sway), "one qc");
     wait_for_text(&tab_file(&sway, "notes-tab"), "1\n");
