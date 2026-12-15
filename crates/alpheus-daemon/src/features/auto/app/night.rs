@@ -94,9 +94,9 @@ impl AutoApp {
     /// the key no manager is bound, no timer is built.
     pub(crate) fn bound(config: &BarConfig, globals: &GlobalList, qh: &QueueHandle<App>) -> AutoApp {
         let mut auto = AutoApp::new(config);
-        auto.night = config.auto.night_light.as_ref().and_then(|cfg| {
-            Gamma::bind(globals, qh).map(|gamma| NightApp { plan: NightPlan::new(cfg.clone()), gamma, timer: DeadlineTimer::new() })
-        });
+        let Some(cfg) = &config.auto.night_light else { return auto };
+        auto.night =
+            Gamma::bind(globals, qh).map(|gamma| NightApp { plan: NightPlan::new(cfg.clone()), gamma, timer: DeadlineTimer::new() });
         auto
     }
 
