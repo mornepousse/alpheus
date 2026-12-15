@@ -74,9 +74,11 @@ and then does its own job; so does a key the pad does not map (F5, Ctrl+Z, Alt+a
 modifier alone does not. The tab is saved if it was edited, then set aside, not deleted: its file is
 renamed to `notes-closed.txt`, one slot holding the last closed tab (see `docs/decisions.md`).
 Ctrl+Shift+T brings that tab back as a new tab when fewer than nine are open. If the slot is a link or
-a directory, or not ours, nothing moves and the help row says `the closed tab could not be kept`. A
-An empty tab never replaces the slot: its 0-byte file, if any, is removed (as an empty pad's
-save removes it), and a file that gained text behind the pad is set aside like any other. read-only tab cannot be closed (`a read-only tab cannot be closed`). The only tab, with text, is asked
+a directory, or not ours, nothing moves and the help row says `the closed tab could not be kept`.
+A read-only tab cannot be closed (`a read-only tab cannot be closed`). An empty tab never replaces the
+slot: its 0-byte file, if any, is removed (as an empty pad's save removes it), and a file that gained
+text behind the pad is set aside like any other; a tab with text whose file vanished behind the pad is
+written to the slot from the pad's text, so the text is never lost. The only tab, with text, is asked
 and set aside, and stays as an empty tab; empty and alone, closing does nothing.
 
 After a close the tabs after it move one number down (`notes-4.txt` becomes `notes-3.txt`), in
