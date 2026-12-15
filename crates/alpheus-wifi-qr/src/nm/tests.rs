@@ -147,8 +147,26 @@ fn an_escaped_password_is_unescaped() {
 fn a_failed_profile_read_is_could_not_read() {
     let exec = FakeExecutor::new();
     exec.capture_ok(ACTIVE, out(&format!("{UUID}:802-11-wireless\n")));
+    exec.capture_ok(PROFILE, Captured { stdout: Vec::new(), end: CaptureEnd::Exited(Some(1)) });
     assert_eq!(refusal(read(&exec, None)), Refusal::NoSecret);
     assert_eq!(exec.calls(), [ACTIVE, PROFILE]);
+}
+
+#[test]
+fn nmcli_that_cannot_start_is_its_own_refusal() {
+    let exec = FakeExecutor::new();
+    exec.capture_ok(ACTIVE, out(&format!("{UUID}:802-11-wireless\n")));
+    assert_eq!(refusal(read(&exec, None)), Refusal::NoNmcli, "the profile read");
+    assert_eq!(exec.calls(), [ACTIVE, PROFILE]);
+}
+
+#[test]
+fn a_uuid_with_no_wireless_setting_is_not_connected() {
+    // `-g` prints nothing for a profile without the wireless setting (an Ethernet one).
+    let exec = FakeExecutor::new();
+    exec.capture_ok(PROFILE, out(""));
+    assert_eq!(refusal(read(&exec, Some(UUID))), Refusal::NotConnected);
+    assert_eq!(exec.calls(), [PROFILE]);
 }
 
 #[test]
@@ -157,7 +175,7 @@ fn no_wireless_line_is_not_connected() {
     exec.capture_ok(ACTIVE, out("aaaa1111-2222-4333-8444-555555555555:802-3-ethernet\n"));
     assert_eq!(refusal(read(&exec, None)), Refusal::NotConnected);
     let exec = FakeExecutor::new();
-    assert_eq!(refusal(read(&exec, None)), Refusal::NoSecret, "nmcli could not start");
+    assert_eq!(refusal(read(&exec, None)), Refusal::NoNmcli, "nmcli could not start");
     assert_eq!(exec.calls(), [ACTIVE]);
 }
 

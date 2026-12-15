@@ -33,6 +33,7 @@ pub enum Refusal {
     NotStored,
     BadName,
     NoSecret,
+    NoNmcli,
 }
 
 impl Refusal {
@@ -44,6 +45,7 @@ impl Refusal {
             Refusal::NotStored => "The password is not stored here: no QR code is possible",
             Refusal::BadName => "This network's name cannot be put in a QR code",
             Refusal::NoSecret => "Could not read the password",
+            Refusal::NoNmcli => "Could not run nmcli",
         }
     }
 }

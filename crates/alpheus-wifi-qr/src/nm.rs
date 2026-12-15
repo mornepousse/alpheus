@@ -34,13 +34,17 @@ pub enum Read {
     Refused(Refusal),
 }
 
-/// `prog args` read through the executor; a start failure, a bad exit or a cap is `None`.
-fn stdout(exec: &dyn Executor, args: &[&str], limits: CaptureLimits) -> Option<Vec<u8>> {
+/// `nmcli args` read through the executor: a start failure is `NoNmcli`, a bad exit or a cap `NoSecret`.
+fn stdout(exec: &dyn Executor, args: &[&str], limits: CaptureLimits) -> Result<Vec<u8>, Refusal> {
     match exec.capture("nmcli", args, limits) {
-        Ok(Captured { stdout, end: CaptureEnd::Exited(Some(0)) }) => Some(stdout),
-        _ => {
+        Ok(Captured { stdout, end: CaptureEnd::Exited(Some(0)) }) => Ok(stdout),
+        Ok(_) => {
             log("nmcli failed");
-            None
+            Err(Refusal::NoSecret)
+        }
+        Err(_) => {
+            log("nmcli failed");
+            Err(Refusal::NoNmcli)
         }
     }
 }
@@ -85,16 +89,22 @@ pub fn read(exec: &dyn Executor, uuid: Option<&str>) -> Read {
         Some(u) if valid_uuid(u) => u.to_string(),
         Some(_) => return Read::Refused(Refusal::NotConnected),
         None => {
-            let Some(active) = stdout(exec, &["-g", "UUID,TYPE", "connection", "show", "--active"], ACTIVE_LIMITS) else {
-                return Read::Refused(Refusal::NoSecret);
+            let active = match stdout(exec, &["-g", "UUID,TYPE", "connection", "show", "--active"], ACTIVE_LIMITS) {
+                Ok(active) => active,
+                Err(r) => return Read::Refused(r),
             };
             let Some(uuid) = active_wifi(&active) else { return Read::Refused(Refusal::NotConnected) };
             uuid
         }
     };
-    let Some(lines) = stdout(exec, &["-g", PROFILE_FIELDS, "connection", "show", "uuid", &uuid], PROFILE_LIMITS) else {
-        return Read::Refused(Refusal::NoSecret);
+    let lines = match stdout(exec, &["-g", PROFILE_FIELDS, "connection", "show", "uuid", &uuid], PROFILE_LIMITS) {
+        Ok(lines) => lines,
+        Err(r) => return Read::Refused(r),
     };
+    // A profile without the wireless setting (an Ethernet one) prints nothing at all.
+    if lines.iter().all(u8::is_ascii_whitespace) {
+        return Read::Refused(Refusal::NotConnected);
+    }
     let profile = match payload::profile(&lines) {
         Ok(p) => p,
         Err(r) => return Read::Refused(r),

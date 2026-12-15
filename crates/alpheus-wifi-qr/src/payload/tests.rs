@@ -108,6 +108,7 @@ fn each_refusal_says_its_text() {
     assert_eq!(Refusal::NotStored.message(), "The password is not stored here: no QR code is possible");
     assert_eq!(Refusal::BadName.message(), "This network's name cannot be put in a QR code");
     assert_eq!(Refusal::NoSecret.message(), "Could not read the password");
+    assert_eq!(Refusal::NoNmcli.message(), "Could not run nmcli");
     assert_eq!(Refusal::NotConnected.message(), "Not connected to a Wi-Fi network");
 }
 
