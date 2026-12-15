@@ -286,6 +286,7 @@ Each move updates its row.
 | [Tools menu](features/tools-menu.md) | `launcher/tools/` | no |
 | [Tray](features/tray.md) | `tray/`, `session_bus/` | no |
 | [Wallpaper](features/wallpaper.md) | `wallpaper/`, `wallpaper.rs`, `state_file.rs` | no |
+| [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `rows.rs` the rows), `sources/dbus/wifi.rs` | yes |
 
 ### The core
 
@@ -373,7 +374,7 @@ Each move updates its row.
 Each has a page in [`features/`](features/README.md) unless noted.
 
 - **`quick/`** ([quick settings](features/quick-settings.md)). The panel under the bar's right end:
-  rows and a [detail](GLOSSARY.md#detail) for each list (`wifi.rs`, `bt.rs`, `vpn.rs`, `dnd.rs`,
+  rows and a [detail](GLOSSARY.md#detail) for each list (Wi-Fi is in `features/wifi/`; `bt.rs`, `vpn.rs`, `dnd.rs`,
   `shield.rs`). `mod.rs` holds `Quick`, with `rows.rs`, `keys.rs` and `follow.rs` beside it; `app.rs` the wiring; `state.rs` the state reader;
   `bt_app.rs` Bluetooth's glue. The D-Bus thread reads only while the panel is open, through a
   `PanelScope` and a `Tap`. It never runs a command that is not configured or on the allowlist,

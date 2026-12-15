@@ -6,10 +6,10 @@
 use super::*;
 use crate::actions::Button;
 use crate::config::QuickConfig;
+use crate::features::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::grid::{Grid, Style, text_width};
 use crate::keys::Key;
 use crate::quick::Line;
-use crate::quick::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::system::{ActiveVpn, VpnProfile};
 use std::time::Duration;
 

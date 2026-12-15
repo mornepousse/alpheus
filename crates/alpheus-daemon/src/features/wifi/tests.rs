@@ -3,6 +3,7 @@
 //! what NetworkManager reports (fictional networks and made-up uuids); no D-Bus and no command:
 //! each test passes the times it wants.
 
+use super::rows::BARS;
 use super::*;
 use crate::quick::app::WifiFollow;
 use crate::quick::secret::CAPACITY;

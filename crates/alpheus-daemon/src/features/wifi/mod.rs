@@ -1,33 +1,19 @@
-//! The quick panel's Wi-Fi: the row, the list of networks behind it, the password field and the
-//! connection attempt.
-//!
-//! This is the pure half of the Wi-Fi list; the wiring is in `app.rs`. It holds the row's glyph and
-//! value, the detail's networks (one per SSID, at its strongest access point, ordered, at most
-//! `NETWORKS_MAX`), the keys and clicks of the detail, the exact `nmcli` commands they ask for (as
-//! `QuickAction`s), the password field (its bytes live in `secret.rs`) and the connection attempt
-//! (`Attempt`), which NetworkManager's states and the clock follow to its end. The states come from
-//! the D-Bus thread (`sources/dbus/wifi.rs`) only while the panel is open, or while an attempt on a
-//! new network is still followed after the panel closed (`WifiFollow` in `app.rs`). `mod.rs` hands
-//! this file its turn and the helpers the lists share.
+//! The quick panel's Wi-Fi: the row, the list of networks behind it, the keys and clicks of the
+//! detail. Pure: the wiring is `quick/app.rs`, the connection attempt is `attempt.rs`.
 //!
 //! Never:
 //! - write or create a file, or make a raw system call (guardrail
 //!   `the_quick_model_and_its_state_reader_only_read`);
-//! - run a command or start a thread (guardrail `the_tray_spawns_no_thread`, through its
-//!   `NO_THREAD_NOR_COMMAND` list), or arm a timer (the table of timer and thread tokens in
-//!   `nothing_resident_while_the_launcher_is_closed`): a command is handed back as a
-//!   `QuickAction`, and the wiring arms the panel's one timer from `Quick::deadline`, which
-//!   includes `Wifi::deadline` (after a close, `WifiFollow::deadline`);
+//! - run a command, start a thread or arm a timer (guardrail `the_tray_spawns_no_thread`, through
+//!   its `NO_THREAD_NOR_COMMAND` list): a command is handed back as a `QuickAction`, and the
+//!   wiring arms the panel's one timer from `Quick::deadline`;
 //! - format the password, a key or the field with `Debug` (guardrail
 //!   `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`);
 //! - panic (guardrail `the_quick_panel_has_no_panicking_path`);
 //! - read a clock: the caller passes `now` (no guardrail checks it).
 //!
-//! See: docs/features/quick-settings.md,
-//! and docs/decisions.md ("A Wi-Fi attempt on a new network outlives the quick panel", "The Wi-Fi
-//! password lives in one boxed buffer that is wiped", "An SSID that nmcli would misread is never
-//! passed to it", "A failed Wi-Fi attempt deletes its new profile only when sure", "A row under
-//! connection reads `…`").
+//! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network
+//! outlives the quick panel", "The Wi-Fi password lives in one boxed buffer that is wiped").
 
 use crate::actions::Button;
 use crate::config::QuickConfig;
@@ -43,6 +29,13 @@ use crate::text;
 use std::cmp::Reverse;
 use std::ops::RangeInclusive;
 use std::time::{Duration, Instant};
+
+mod attempt;
+mod rows;
+
+pub use attempt::{Attempt, Field, Kind, Outcome, Pick};
+use rows::{SAVED_TAG, network_row, password_row};
+pub use rows::{bars, hidden, label, refused, steps};
 
 /// The most networks the detail lists.
 pub const NETWORKS_MAX: usize = 32;
@@ -91,56 +84,6 @@ pub(crate) const NM_GONE: &str = "NetworkManager went away";
 /// Why an attempt failed on a state kept through another domain's outage: its profile is kept. See
 /// docs/decisions.md, "A failed Wi-Fi attempt deletes its new profile only when sure".
 const STALE: &str = "no fresh state since an outage";
-/// The four bars of a network row, from the weakest step to the strongest.
-const BARS: [char; 4] = ['▂', '▄', '▆', '█'];
-/// A saved network's tag.
-const SAVED_TAG: &str = "saved";
-
-/// 1 to 4 steps of signal: 0–24 %, 25–49 %, 50–74 %, 75–100 %.
-pub fn steps(strength: u8) -> usize {
-    1 + usize::from(strength >= 25) + usize::from(strength >= 50) + usize::from(strength >= 75)
-}
-
-/// "▂▄▆█", "▂▄▆_", "▂▄__", "▂___".
-pub fn bars(strength: u8) -> String {
-    (0..BARS.len()).map(|i| if i < steps(strength) { BARS[i] } else { '_' }).collect()
-}
-
-/// An SSID as shown: lossy UTF-8, cleaned like any text from outside.
-pub fn label(ssid: &[u8]) -> String {
-    text::clean(&String::from_utf8_lossy(ssid))
-}
-
-/// An SSID the detail cannot show: zeros only (a hidden network's), or nothing left once cleaned.
-pub fn hidden(ssid: &[u8]) -> bool {
-    ssid.iter().all(|b| *b == 0) || label(ssid).is_empty()
-}
-
-/// An SSID that cannot be one nmcli argument as it is: empty, holding a NUL, starting with `-`
-/// (read as an option), not UTF-8, or one nmcli reads as something else: `h`, `he`, `hel`, `help`
-/// (the word help), or six hexadecimal groups (a BSSID). See docs/decisions.md, "An SSID that nmcli
-/// would misread is never passed to it".
-pub fn refused(ssid: &[u8]) -> bool {
-    ssid.is_empty()
-        || ssid.contains(&0)
-        || ssid.first() == Some(&b'-')
-        || std::str::from_utf8(ssid).is_err()
-        || b"help".starts_with(ssid)
-        || looks_like_bssid(ssid)
-}
-
-/// Six groups of one or two hexadecimal digits, joined by ':' or '-' (as libnm parses a BSSID).
-fn looks_like_bssid(ssid: &[u8]) -> bool {
-    // Tried once for each separator; `groups` counts the groups seen while `all` checks each one.
-    b":-".iter().any(|sep| {
-        let mut groups = 0;
-        ssid.split(|b| b == sep).all(|g| {
-            groups += 1;
-            (1..=2).contains(&g.len()) && g.iter().all(u8::is_ascii_hexdigit)
-        }) && groups == 6
-    })
-}
-
 /// Whether `what` (the short word an action carries for the log) is one of the actions that start
 /// an attempt (`Wifi::enter` and `send_password` build them).
 pub fn starts_attempt(what: &str) -> bool {
@@ -153,21 +96,6 @@ fn run_more(config: &QuickConfig) -> QuickAction {
     crate::quick::more::wifi(config).action("wifi more")
 }
 
-/// What Enter does on a network.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Kind {
-    /// The one the device is on: disconnect, by its active connection's uuid (None: not known).
-    Connected(Option<String>),
-    /// A saved profile (by uuid): whatever its SSID.
-    Saved(String),
-    /// No key, an SSID nmcli can take.
-    Open,
-    /// WPA personal, not saved: the password field.
-    Secured,
-    /// 802.1X, WEP, other, or an SSID that cannot be an argument: `More…` instead.
-    Unsupported,
-}
-
 /// One row of the detail: an SSID at its strongest access point.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Network {
@@ -178,211 +106,6 @@ pub struct Network {
     /// The first saved profile's uuid for this SSID.
     pub saved: Option<String>,
     pub connected: bool,
-}
-
-/// The detail's selection, kept by identity (the SSID), not by position: the list reorders as
-/// signals change.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum Pick {
-    #[default]
-    None,
-    Network(Vec<u8>),
-    /// The password field, under its network.
-    Password,
-    More,
-}
-
-/// The password field, under the network `ap`.
-///
-/// Its `Debug` is derived, which is safe: `Secret` has its own `Debug` that shows no byte.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Field {
-    /// Its network as listed when the field opened: listed still while the field waits for it.
-    pub ap: AccessPoint,
-    pub secret: Secret,
-    /// A character did not fit: Enter is refused until Ctrl+U.
-    pub overflow: bool,
-    /// Since when its network is missing from the access points read: FIELD_KEPT later, the field
-    /// goes.
-    pub missing: Option<Instant>,
-}
-
-/// A connection under way, followed by the panel (`Wifi`) or, once the panel
-/// closed, by `WifiFollow` in `app.rs`: it needs nothing of the panel, only the states read and the
-/// clock. See docs/decisions.md, "A Wi-Fi attempt on a new network outlives the quick panel".
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Attempt {
-    pub ssid: Vec<u8>,
-    /// Enter, when it began.
-    pub started: Instant,
-    /// No word by then: failed (or, still activating on its network, ACTIVATION_BOUND from `started`).
-    pub until: Instant,
-    /// An activating state was seen: leaving it for anything but activated on this SSID is a failure.
-    pub activating: bool,
-    /// The saved profiles' uuids when it began (None: not read): a profile that existed then is
-    /// never deleted.
-    pub known: Option<Vec<String>>,
-    /// The profile that appeared for this SSID during the attempt.
-    pub created: Option<String>,
-    /// `nmcli device wifi connect` (an open network, a password), which may leave a new profile
-    /// behind: followed after the panel closes. A saved network's `connection up` is not.
-    pub creates: bool,
-}
-
-/// Where an attempt stands after a state or the clock.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Outcome {
-    Waiting,
-    /// Activated on its SSID: done.
-    Connected,
-    /// NetworkManager (or its Wi-Fi device) went: nothing left to clean.
-    Gone,
-    /// Why, for the log, and the cleanup to run: its new profile, while still saved.
-    Failed {
-        why: &'static str,
-        cleanup: Option<QuickAction>,
-    },
-}
-
-/// The Wi-Fi device in `state`, if there is a state and a device.
-fn device_in(state: Option<&WifiState>) -> Option<&WifiDevice> {
-    // `?` after an `Option` ends the function with `None` when there is nothing.
-    state?.device.as_ref()
-}
-
-/// The saved profiles in `state`: `None` when there is no device or the list was not read (it is
-/// read only while the detail is open).
-fn saved_in(state: Option<&WifiState>) -> Option<&Vec<SavedWifi>> {
-    device_in(state)?.saved.as_ref()
-}
-
-impl Attempt {
-    /// Enter on `ssid` at `now`, with `state` the last read: the saved profiles' uuids are noted
-    /// (`known`), so that a profile that existed before the attempt is never taken for its own.
-    pub fn new(ssid: &[u8], creates: bool, state: Option<&WifiState>, now: Instant) -> Attempt {
-        let known = saved_in(state).map(|s| s.iter().map(|p| p.uuid.clone()).collect());
-        Attempt { ssid: ssid.to_vec(), started: now, until: now + CONNECT_TIMEOUT, activating: false, known, created: None, creates }
-    }
-
-    /// NetworkManager's word: activated on its SSID ends it; an activating state on its SSID is
-    /// noted (one on another network, an autoconnect, is not ours); failed (120), or, once ours was
-    /// activating, any other state but one whose access point could not be read, is a failure;
-    /// NetworkManager gone ends it. The new profile is the first saved for its SSID that was not
-    /// there when it began, both lists read whole (`known` None: never one).
-    pub fn observe(&mut self, state: Option<&WifiState>) -> Outcome {
-        let Some(d) = device_in(state) else { return Outcome::Gone };
-        if self.created.is_none()
-            && let (Some(known), Some(saved)) = (&self.known, &d.saved)
-        {
-            self.created = saved.iter().find(|p| p.ssid == self.ssid && !known.contains(&p.uuid)).map(|p| p.uuid.clone());
-        }
-        // Activated on the profile it made, its access point unread: connected all the same.
-        if d.state == ACTIVATED && d.active_uuid.is_some() && d.active_uuid == self.created {
-            return Outcome::Connected;
-        }
-        let on = d.active.as_ref().map(|ap| ap.ssid == self.ssid);
-        if d.state == FAILED {
-            return self.failure(state, ACTIVATION_FAILED);
-        }
-        if d.state == ACTIVATED || ACTIVATING.contains(&d.state) {
-            match on {
-                Some(true) if d.state == ACTIVATED => return Outcome::Connected,
-                Some(true) => self.activating = true,
-                // Another network took the device after ours was under way.
-                Some(false) if self.activating => return self.failure(state, ACTIVATION_FAILED),
-                // Its access point unread, or not ours before ours began: no word yet.
-                _ => {}
-            }
-            return Outcome::Waiting;
-        }
-        if self.activating {
-            return self.failure(state, ACTIVATION_FAILED);
-        }
-        Outcome::Waiting
-    }
-
-    /// The clock. Before `until`, nothing. At `until`, with the device still activating on this
-    /// network (or on an access point not read), the activation is slow, not failed: the deadline
-    /// moves to `ACTIVATION_BOUND` from the start, and there the attempt ends with nothing deleted.
-    /// Otherwise no word came in time: failed, and nothing deleted either when the device was last
-    /// seen activated on what may be the new profile.
-    pub fn expired(&mut self, state: Option<&WifiState>, now: Instant) -> Outcome {
-        if self.until > now {
-            return Outcome::Waiting;
-        }
-        if self.still_activating(state) {
-            let bound = self.started + ACTIVATION_BOUND;
-            if now < bound {
-                self.until = bound;
-                return Outcome::Waiting;
-            }
-            return Outcome::Failed { why: STILL_ACTIVATING, cleanup: None };
-        }
-        let outcome = self.failure(state, NO_ANSWER);
-        if let Outcome::Failed { why, .. } = outcome
-            && self.may_be_on_its_profile(state)
-        {
-            return Outcome::Failed { why, cleanup: None };
-        }
-        outcome
-    }
-
-    /// The device is mid-activation on this attempt's network, or on an access point not read.
-    fn still_activating(&self, state: Option<&WifiState>) -> bool {
-        let Some(d) = device_in(state) else { return false };
-        if !ACTIVATING.contains(&d.state) {
-            return false;
-        }
-        match &d.active {
-            Some(ap) => ap.ssid == self.ssid,
-            None => true,
-        }
-    }
-
-    /// The device is activated on what may be the profile this attempt made: its active connection
-    /// is that profile, or (its uuid not read) its access point is this network's or unread. Never
-    /// true when the device is shown to be on another network.
-    fn may_be_on_its_profile(&self, state: Option<&WifiState>) -> bool {
-        let Some(d) = device_in(state) else { return false };
-        if d.state != ACTIVATED {
-            return false;
-        }
-        match &d.active_uuid {
-            Some(uuid) => self.created.as_ref() == Some(uuid),
-            None => match &d.active {
-                Some(ap) => ap.ssid == self.ssid,
-                None => true,
-            },
-        }
-    }
-
-    /// Failed with `why`. The cleanup deletes the profile that appeared for this network during the
-    /// attempt, only when the attempt could make one (`nmcli device wifi connect`, never a
-    /// `connection up`) and while `state` still lists it (nmcli may have deleted it itself). On a
-    /// state kept through another domain's outage nothing is deleted, because NetworkManager may
-    /// have connected since; the log says so (`STALE`, when a profile would otherwise have been
-    /// deleted).
-    fn failure(&self, state: Option<&WifiState>, why: &'static str) -> Outcome {
-        let mut cleanup = None;
-        if self.creates
-            && let Some(uuid) = &self.created
-            && is_saved(state, uuid)
-        {
-            cleanup = Some(run(&["nmcli", "connection", "delete", "uuid", uuid], "wifi delete the failed profile"));
-        }
-        if cleanup.is_some() && state.is_some_and(|s| s.stale) {
-            return Outcome::Failed { why: STALE, cleanup: None };
-        }
-        Outcome::Failed { why, cleanup }
-    }
-}
-
-/// `uuid` is among the saved profiles in `state`.
-fn is_saved(state: Option<&WifiState>, uuid: &str) -> bool {
-    match saved_in(state) {
-        Some(saved) => saved.iter().any(|p| p.uuid == uuid),
-        None => false,
-    }
 }
 
 /// The panel's Wi-Fi, one field of `Quick`: dropped whole with the panel (an attempt that must
@@ -949,45 +672,5 @@ impl Wifi {
         }
     }
 }
-
-/// "● HomeNet-5G  ▂▄▆█ 🔒 saved": ● on the connected one in the accent,
-/// the SSID cut to fit, then the signal, the lock for a secured one, and the tag. The signal and
-/// the lock sit in one column on every row: the tag's room is the widest tag's, one cell from the
-/// end. Selected: the band across the whole row.
-fn network_row(g: &mut Grid, n: &Network, tag: &str, tag_style: Style, selected: bool) {
-    let end = g.width();
-    let lock = if n.security.secured() { LOCK } else { ' ' };
-    let signal = bars(n.strength);
-    // The widest tag sets the room every row keeps for its tag.
-    let tag_room = [RUNNING_TAG, FAILED_TAG, SAVED_TAG].into_iter().map(text_width).max().unwrap_or(0);
-    // "▂▄▆█ 🔒 " then the tag's room.
-    let width = BARS.len() as u16 + 3 + tag_room;
-    let label = truncate(&n.label, end.saturating_sub(width + 2).saturating_sub(3));
-    let mark = if n.connected { '●' } else { ' ' };
-    text_row(g, Some(mark), &label, "", Style::NORMAL, selected);
-    let pick = |s: Style| if selected { Style::SELECTED } else { s };
-    let x = g.write(end.saturating_sub(width + 1), end, &signal, pick(Style::NORMAL));
-    let x = g.write(x, end, " ", pick(Style::NORMAL));
-    let x = g.write(x, end, &lock.to_string(), pick(Style::NORMAL));
-    if !tag.is_empty() {
-        let x = g.write(x, end, " ", pick(Style::NORMAL));
-        g.write(x, end, tag, pick(tag_style));
-    }
-}
-
-/// "   Password  ••••••••": one dot per character, the end kept when longer
-/// than the row; `too long` in warn after a character that did not fit. Never a byte of the secret.
-fn password_row(g: &mut Grid, f: &Field, selected: bool) {
-    let end = g.width();
-    text_row(g, Some(' '), "Password", "", Style::NORMAL, selected);
-    let pick = |s: Style| if selected { Style::SELECTED } else { s };
-    if f.overflow {
-        g.write(PASSWORD_AT, end.saturating_sub(1), TOO_LONG, pick(Style::WARN));
-    } else {
-        let dots = list::tail(&"•".repeat(f.secret.chars()), end.saturating_sub(PASSWORD_AT + 1));
-        g.write(PASSWORD_AT, end.saturating_sub(1), &dots, pick(Style::NORMAL));
-    }
-}
-
 #[cfg(test)]
 mod tests;

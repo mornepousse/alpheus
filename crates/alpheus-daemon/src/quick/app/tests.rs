@@ -6,8 +6,8 @@
 
 use super::*;
 use crate::config::{BarConfig, QuickConfig};
+use crate::features::wifi::Pick;
 use crate::keys::Key;
-use crate::quick::wifi::Pick;
 use crate::quick::{Row, shown};
 use crate::system::Volume;
 use alpheus_common::exec::fake::FakeExecutor;

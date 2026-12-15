@@ -8,11 +8,11 @@ use super::draw::{LabelForm, session_form, session_label, slider};
 use super::*;
 use crate::config::ToggleConfig;
 use crate::features::battery::PowerState;
+use crate::features::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
 use crate::grid::{Grid, Tint};
 use crate::list::Boxed;
 use crate::osd::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use crate::quick::dnd::DndChoice;
-use crate::quick::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
 use crate::segments::VOLUME_MEDIUM;
 use crate::segments::{BELL, BLUETOOTH_CONNECTED};
 use crate::system::{
@@ -1179,10 +1179,10 @@ fn the_wifi_attempt_rides_the_panel_s_one_timer() {
         q.key(&l, Key::Char(c), false, t);
     }
     assert!(matches!(q.key(&l, Key::Enter, false, t), QuickAction::RunSecret { .. }));
-    assert_eq!(q.deadline(), Some(t + wifi::CONNECT_TIMEOUT));
-    let d = q.due(t + wifi::CONNECT_TIMEOUT);
+    assert_eq!(q.deadline(), Some(t + crate::features::wifi::CONNECT_TIMEOUT));
+    let d = q.due(t + crate::features::wifi::CONNECT_TIMEOUT);
     assert_eq!((d.wifi_failed, d.redraw), (Some("no answer in 20 s"), true));
-    assert_eq!(q.deadline(), Some(t + wifi::CONNECT_TIMEOUT + FAILED_SHOWN));
+    assert_eq!(q.deadline(), Some(t + crate::features::wifi::CONNECT_TIMEOUT + FAILED_SHOWN));
 }
 
 /// A held Backspace keeps erasing in the password field; elsewhere it

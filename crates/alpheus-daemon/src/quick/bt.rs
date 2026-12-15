@@ -36,10 +36,10 @@
 //! that device only", "A pairing code has no timeout, and leaving the detail cancels the pairing").
 
 use crate::actions::Button;
+use crate::features::wifi::VALUE_CELLS;
 use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 pub use crate::quick::FAILED_SHOWN;
-use crate::quick::wifi::VALUE_CELLS;
 use crate::quick::{FAILED_TAG, Line, Question, QuickAction, RUNNING_TAG, moved, nav, note_row, run, text_row};
 use crate::segments::{BLUETOOTH, BLUETOOTH_CONNECTED};
 use crate::session::{self, Activation};

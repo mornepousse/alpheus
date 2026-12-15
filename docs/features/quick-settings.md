@@ -361,7 +361,7 @@ pure model, pure details, and the wiring that touches the outside world.
 - `features/battery/panel.rs`: the Battery row's text and its detail, the button's rule (`button`).
 - `dnd.rs` and `shield.rs`: the do-not-disturb detail and the Shield detail, each its own struct
   with its own state, rows and keys (the Shield detail also its tags).
-- `wifi.rs`, `bt.rs`, `vpn.rs` and `bt_app.rs`: the Wi-Fi, Bluetooth and VPN lists. Their reads are
+- `features/wifi/`, `bt.rs`, `vpn.rs` and `bt_app.rs`: the Wi-Fi, Bluetooth and VPN lists. Their reads are
   on the D-Bus thread (`sources/dbus/wifi.rs`, `bt.rs`, `vpn.rs`); Bluetooth's calls go through its
   own connection (`sources/dbus/bt_act.rs`).
 - `kbd_backlight.rs` (outside this folder, next to `backlight.rs`): the keyboard backlight's LED,
@@ -420,11 +420,11 @@ These are enforced by tests, so a change that breaks one fails the build.
   every row and every press of every cell, is one of the exact shapes; the configured commands run as
   given.
 - `the_quick_panel_has_no_panicking_path`: no `unwrap`, `expect` or `panic!` in the production code
-  of the panel's files (`mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `draw.rs`, `state.rs`, `app.rs`, `wifi.rs`, `secret.rs`, `bt.rs`,
-  `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `bt_app.rs`, and `features/battery/panel.rs`).
+  of the panel's files (`mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `draw.rs`, `state.rs`, `app.rs`, `secret.rs`, `bt.rs`,
+  `vpn.rs`, `dnd.rs`, `shield.rs`, `session.rs`, `bt_app.rs`, `features/wifi/` and `features/battery/panel.rs`).
 - `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`: the password is written to `nmcli`'s
-  standard input, followed by a newline, and then the field closes; `quick/mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`, `wifi.rs`,
-  `secret.rs`, `app.rs`, `draw.rs` and `popup.rs` format no key, secret, password or field with
+  standard input, followed by a newline, and then the field closes; `quick/mod.rs`, `rows.rs`, `keys.rs`, `follow.rs`,
+  `features/wifi/`, `secret.rs`, `app.rs`, `draw.rs` and `popup.rs` format no key, secret, password or field with
   `Debug`; the password buffer derives neither `Debug` nor `Clone` and has one `unsafe` block, the
   volatile wipe.
 - `the_vpn_logs_name_no_profile`: no log line of the VPN files or the VPN lines of `app.rs` names a

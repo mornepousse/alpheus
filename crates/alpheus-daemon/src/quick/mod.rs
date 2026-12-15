@@ -42,6 +42,7 @@ use crate::clock::LocalTime;
 use crate::config::{ModuleId, QuickConfig};
 use crate::features::auto::NightRow;
 use crate::features::battery::{BatteryDetail, PowerState};
+use crate::features::wifi::Wifi;
 use crate::grid::{Target, text_width};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
@@ -52,7 +53,6 @@ use crate::quick::bt::{Bt, BtOrder, Code};
 use crate::quick::dnd::{DndChoice, DndDetail};
 use crate::quick::shield::{ShieldAsk, ShieldPanel};
 use crate::quick::vpn::Vpn;
-use crate::quick::wifi::Wifi;
 use crate::rfkill::Airplane;
 use crate::session::{self, Activation};
 pub use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
@@ -958,7 +958,6 @@ mod rows;
 pub mod secret;
 pub mod shield;
 pub mod vpn;
-pub mod wifi;
 
 #[cfg(test)]
 mod tests;

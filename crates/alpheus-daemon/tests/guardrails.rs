@@ -1717,7 +1717,9 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/draw.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd_file.rs",
-    "quick/wifi.rs",
+    "features/wifi/mod.rs",
+    "features/wifi/attempt.rs",
+    "features/wifi/rows.rs",
     "quick/secret.rs",
     "quick/bt.rs",
     "quick/vpn.rs",
@@ -1796,7 +1798,9 @@ fn the_tray_spawns_no_thread() {
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
-    for folder in "quick notify osd timer features/notes shield power privacy resources launcher/tools features/battery".split(' ') {
+    for folder in
+        "quick notify osd timer features/notes shield power privacy resources launcher/tools features/battery features/wifi".split(' ')
+    {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
     }
     let mut checked = 0;
@@ -2655,6 +2659,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
     let secret =
         "its one `unsafe` is the password buffer's volatile wipe, pinned to one by the_wifi_password_goes_to_stdin_only_and_is_wiped_after";
     assert_listed(QUICK_MODEL_FILES, "quick", &[("quick/app.rs", wiring), ("quick/bt_app.rs", wiring), ("quick/secret.rs", secret)]);
+    assert_listed(QUICK_MODEL_FILES, "features/wifi", &[]);
     const QUICK_MODEL_FILES: &[&str] = &[
         "quick/mod.rs",
         "quick/rows.rs",
@@ -2662,7 +2667,9 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "quick/follow.rs",
         "quick/draw.rs",
         "alpheus-common/toggle_state.rs",
-        "quick/wifi.rs",
+        "features/wifi/mod.rs",
+        "features/wifi/attempt.rs",
+        "features/wifi/rows.rs",
         "quick/bt.rs",
         "quick/vpn.rs",
         "quick/dnd.rs",
@@ -2753,7 +2760,7 @@ fn the_radio_readers_have_no_panicking_path() {
 #[test]
 fn the_quick_panel_has_no_panicking_path() {
     let files = source_files();
-    for name in listed(
+    let names = listed(
         "quick",
         &[],
         [
@@ -2763,7 +2770,9 @@ fn the_quick_panel_has_no_panicking_path() {
             "quick/follow.rs",
             "quick/draw.rs",
             "quick/app.rs",
-            "quick/wifi.rs",
+            "features/wifi/mod.rs",
+            "features/wifi/attempt.rs",
+            "features/wifi/rows.rs",
             "quick/secret.rs",
             "quick/bt.rs",
             "quick/vpn.rs",
@@ -2774,7 +2783,9 @@ fn the_quick_panel_has_no_panicking_path() {
             "session.rs",
             "quick/bt_app.rs",
         ],
-    ) {
+    );
+    assert_listed(&names, "features/wifi", &[]);
+    for name in names {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -2903,17 +2914,21 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     assert!(matches!((input, sent), (Some(i), Some(s)) if i < s), "handed on stdin, then the field closed: {body}");
     assert!(body.contains("b\"\\n\""), "followed by a newline: {body}");
     assert!(!body.contains(".spawn("), "never an argument: {body}");
-    for name in [
+    let names = [
         "quick/mod.rs",
         "quick/rows.rs",
         "quick/keys.rs",
         "quick/follow.rs",
-        "quick/wifi.rs",
+        "features/wifi/mod.rs",
+        "features/wifi/attempt.rs",
+        "features/wifi/rows.rs",
         "quick/secret.rs",
         "quick/app.rs",
         "quick/draw.rs",
         "popup.rs",
-    ] {
+    ];
+    assert_listed(&names, "features/wifi", &[]);
+    for name in names {
         let prod = production_code(raw(name));
         for leak in
             ["{k:?}", "{key:?}", "secret:?", "password:?", "{field:?}", "{k:#?}", "{key:#?}", "secret:#?", "password:#?", "{field:#?}"]
