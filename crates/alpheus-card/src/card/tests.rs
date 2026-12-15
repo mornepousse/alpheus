@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::field::Notice;
+use crate::picture::Picture;
 
 fn span(text: &str, tone: Tone) -> Span {
     Span { text: text.into(), tone }
@@ -297,4 +298,55 @@ fn wrap_reads_only_the_first_bytes_of_a_huge_message() {
     let w = wrap(&wide, 40, 3);
     assert_eq!(w.len(), 3);
     assert!(w[2].ends_with('…'));
+}
+
+fn picture_view<'a>(picture: Option<&'a Picture>, pairs: &'a [(&'a str, &'a str)], message: &'a str) -> View<'a> {
+    View {
+        title: "Wi-Fi QR code",
+        message,
+        users: &[],
+        chosen: 0,
+        notice: None,
+        body: Body::Picture(PictureView { picture, pairs }),
+        keys: "Esc close",
+    }
+}
+
+fn texts(rows: &[Vec<Span>]) -> Vec<String> {
+    rows.iter().map(|r| text(r)).collect()
+}
+
+#[test]
+fn picture_rows_order() {
+    let pic = Picture::new(1, [true].into_iter()).unwrap();
+    let pairs = [("Network", "Maison-Test"), ("Password", "fake-pass-1234")];
+    let view = picture_view(Some(&pic), &pairs, "");
+    assert_eq!(texts(&rows(&view, COLUMNS)), ["Wi-Fi QR code", "Network   Maison-Test", "Password  fake-pass-1234", "Esc close"]);
+    assert_eq!(picture_after(&view), Some(0));
+    assert_eq!(picture_after(&picture_view(None, &pairs, "Could not read the password")), None);
+    let refusal = picture_view(None, &[], "Not connected to a Wi-Fi network");
+    assert_eq!(texts(&rows(&refusal, COLUMNS)), ["Wi-Fi QR code", "Not connected to a Wi-Fi network", "Esc close"]);
+    let open = picture_view(Some(&pic), &pairs[..1], "Open network, no password");
+    assert_eq!(texts(&rows(&open, COLUMNS)), ["Wi-Fi QR code", "Network  Maison-Test", "Open network, no password", "Esc close"]);
+}
+
+#[test]
+fn a_wide_password_wraps_by_width_never_cut() {
+    let pic = Picture::new(1, [true].into_iter()).unwrap();
+    let value: String = "漢字パスワード😀".chars().cycle().take(40).collect();
+    let pairs = [("Network", "Maison-Test"), ("Password", value.as_str())];
+    let out = rows(&picture_view(Some(&pic), &pairs, ""), COLUMNS);
+    let inner = usize::from(COLUMNS) - 2;
+    let lines = texts(&out);
+    let at = lines.iter().position(|l| l.starts_with("Password  ")).expect("the password row");
+    let mut joined = String::new();
+    for (i, line) in lines[at..lines.len() - 1].iter().enumerate() {
+        assert!(line.width() <= inner, "{line:?} fits");
+        assert!(!line.contains('…'), "never cut");
+        let (pad, rest) = line.split_at(10);
+        assert!(if i == 0 { pad == "Password  " } else { pad.trim().is_empty() }, "continuations are indented: {pad:?}");
+        joined.push_str(rest);
+    }
+    assert_eq!(joined, value, "every character, in order");
+    assert!(lines.len() - at > 2, "it took several rows");
 }

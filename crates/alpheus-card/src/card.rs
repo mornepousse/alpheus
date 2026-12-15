@@ -10,6 +10,7 @@
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 use crate::field::{FieldView, Notice, Shown};
+use crate::picture::Picture;
 
 pub const COLUMNS: u16 = 48;
 pub const MESSAGE_ROWS: usize = 3;
@@ -37,10 +38,18 @@ pub struct Span {
     pub tone: Tone,
 }
 
-/// What sits under the notice: a password field, or nothing (a confirmation card).
+/// What sits under the notice: a password field, nothing (a confirmation card), or a picture and
+/// the labelled lines beside it (the Wi-Fi QR code).
 pub enum Body<'a> {
     Field(FieldView<'a>),
     Confirm,
+    Picture(PictureView<'a>),
+}
+
+/// A picture card's body: the picture, none for a refusal, and the (label, value) lines under it.
+pub struct PictureView<'a> {
+    pub picture: Option<&'a Picture>,
+    pub pairs: &'a [(&'a str, &'a str)],
 }
 
 pub struct View<'a> {
@@ -244,10 +253,65 @@ fn field_row(field: &FieldView, inner: usize) -> Vec<Span> {
     row
 }
 
+/// `text` cut into rows of at most `width` columns, nothing dropped and no `…`: a character that
+/// does not fit starts the next row, and a lone one wider than `width` takes a row alone.
+fn hard_wrap(text: &str, width: usize) -> Vec<String> {
+    let mut lines = vec![String::new()];
+    let mut used = 0;
+    for c in text.chars().filter(|c| !c.is_control()) {
+        let w = char_width(c);
+        let row = lines.last_mut().expect("one row at least");
+        if used + w > width && !row.is_empty() {
+            lines.push(String::new());
+            used = 0;
+        }
+        lines.last_mut().expect("one row at least").push(c);
+        used += w;
+    }
+    lines
+}
+
+/// A picture card's rows: title, the pairs (labels padded to the widest + 2, values wrapped under
+/// their own column), the message when there is one, keys.
+fn picture_rows(view: &View, pictured: &PictureView, inner: usize) -> Vec<Vec<Span>> {
+    let mut out = vec![vec![span(fit(view.title, inner), Tone::Title)]];
+    let label = pictured.pairs.iter().map(|(l, _)| l.width()).max().unwrap_or(0) + 2;
+    for (name, value) in pictured.pairs {
+        for (i, line) in hard_wrap(value, inner.saturating_sub(label)).into_iter().enumerate() {
+            let head = if i == 0 { format!("{name}{}", " ".repeat(label - name.width())) } else { " ".repeat(label) };
+            out.push(vec![span(head, Tone::Dim), span(line, Tone::Text)]);
+        }
+    }
+    if !view.message.is_empty() {
+        for line in wrap(view.message, inner, MESSAGE_ROWS) {
+            out.push(vec![span(line, Tone::Text)]);
+        }
+    }
+    out.push(vec![span(fit(view.keys, inner), Tone::Dim)]);
+    out
+}
+
+/// The row a picture is drawn under (`0`, the title), when the body holds one.
+pub fn picture_after(view: &View) -> Option<usize> {
+    matches!(&view.body, Body::Picture(PictureView { picture: Some(_), .. })).then_some(0)
+}
+
+/// Zeroes the text of every span: the rows of a card that showed a password are not left on the heap.
+pub fn wipe_rows(rows: &mut [Vec<Span>]) {
+    for s in rows.iter_mut().flatten() {
+        // SAFETY: zero bytes are valid UTF-8, so the String stays well formed.
+        crate::secret::wipe_bytes(unsafe { s.text.as_bytes_mut() });
+    }
+}
+
 /// The card's rows, top to bottom: title, message, users (none when there are none), notice (blank
-/// when none), field (none on a confirmation), keys.
+/// when none), field (none on a confirmation), keys. A picture card has its own order
+/// (`picture_rows`).
 pub fn rows(view: &View, columns: u16) -> Vec<Vec<Span>> {
     let inner = usize::from(columns.saturating_sub(2));
+    if let Body::Picture(pictured) = &view.body {
+        return picture_rows(view, pictured, inner);
+    }
     let mut out = vec![vec![span(fit(view.title, inner), Tone::Title)]];
     for line in wrap(view.message, inner, MESSAGE_ROWS) {
         out.push(vec![span(line, Tone::Text)]);

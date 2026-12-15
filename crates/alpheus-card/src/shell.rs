@@ -27,11 +27,12 @@ use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle};
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use smithay_client_toolkit::reexports::client::delegate_noop;
 use smithay_client_toolkit::reexports::client::globals::registry_queue_init;
-use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_output, wl_seat, wl_shm, wl_surface};
+use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_output, wl_pointer, wl_seat, wl_shm, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter};
 use smithay_client_toolkit::registry::{ProvidesRegistryState, RegistryState};
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers, RawModifiers};
+use smithay_client_toolkit::seat::pointer::{PointerEvent, PointerEventKind, PointerHandler};
 use smithay_client_toolkit::seat::{Capability, SeatHandler, SeatState};
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{
@@ -55,6 +56,7 @@ pub const EXIT_FAILED: i32 = 2;
 pub enum BodyKind {
     Field,
     Confirm,
+    Picture,
 }
 
 /// The kind of card a view is: the body without what it borrows.
@@ -62,6 +64,7 @@ pub fn kind_of(body: &Body) -> BodyKind {
     match body {
         Body::Field(_) => BodyKind::Field,
         Body::Confirm => BodyKind::Confirm,
+        Body::Picture(_) => BodyKind::Picture,
     }
 }
 
@@ -86,6 +89,15 @@ pub trait Driver: 'static {
     fn key(&mut self, key: &Key, field: &mut Field) -> Option<Next> {
         let _ = (key, field);
         None
+    }
+    /// Whether a press of the pointer means something to the driver; the shell binds the seat's
+    /// pointer only when it does.
+    fn clicks(&self) -> bool {
+        false
+    }
+    /// A button pressed on the card or a scrim.
+    fn click(&mut self) -> Next {
+        Next::Stay
     }
 }
 
@@ -121,12 +133,13 @@ pub fn key_of(sym: Keysym, utf8: Option<&str>) -> Option<Key> {
 }
 
 /// What `key` means on a card of `kind`: a confirmation answers Enter and Escape and takes nothing
-/// else (no text reaches the buffer); a field card hands it to the field.
+/// else (no text reaches the buffer); a picture card closes on Enter, Escape and `q`; a field card
+/// hands it to the field.
 pub fn action_of(kind: BodyKind, key: Key, field: &mut Field, users: usize) -> Action {
     match (kind, key) {
-        (BodyKind::Confirm, Key::Enter) => Action::Submit,
-        (BodyKind::Confirm, Key::Escape) => Action::Cancel,
-        (BodyKind::Confirm, _) => Action::None,
+        (BodyKind::Confirm | BodyKind::Picture, Key::Enter) => Action::Submit,
+        (BodyKind::Confirm | BodyKind::Picture, Key::Escape) | (BodyKind::Picture, Key::Text('q')) => Action::Cancel,
+        (BodyKind::Confirm | BodyKind::Picture, _) => Action::None,
         (BodyKind::Field, key) => field.key(key, users),
     }
 }
@@ -151,6 +164,7 @@ pub struct Shell<D: Driver> {
     scrims: Vec<Scrim>,
     card: Option<LayerSurface>,
     keyboard: Option<wl_keyboard::WlKeyboard>,
+    pointer: Option<wl_pointer::WlPointer>,
     scale: i32,
     size: (u32, u32),
     configured: bool,
@@ -181,8 +195,10 @@ impl<D: Driver> Shell<D> {
                 Scrim::with(&self.compositor, &self.layers, self.viewporter.as_ref(), output, &self.qh, self.namespace, ScrimFill::Dim);
             self.scrims.extend(scrim);
         }
-        let rows = self.rows().len();
-        self.size = draw::card_size(&mut self.fonts, rows, self.scale);
+        let mut rows = self.rows();
+        let picture = self.picture_size();
+        self.size = draw::card_size(&mut self.fonts, rows.len(), picture, self.scale);
+        card::wipe_rows(&mut rows);
         let surface = self.compositor.create_surface(&self.qh);
         let card = self.layers.create_layer_surface(&self.qh, surface, Layer::Overlay, Some(self.namespace), None);
         card.set_size(self.size.0, self.size.1);
@@ -205,8 +221,9 @@ impl<D: Driver> Shell<D> {
     /// Paints the card again from the driver's view; a card that needs another size asks for it and
     /// paints on the compositor's answer. The rows are built once for both.
     pub fn redraw(&mut self) {
-        let rows = self.rows();
-        let size = draw::card_size(&mut self.fonts, rows.len(), self.scale);
+        let mut rows = self.rows();
+        let picture = self.picture_size();
+        let size = draw::card_size(&mut self.fonts, rows.len(), picture, self.scale);
         if size != self.size {
             self.size = size;
             if let Some(card) = &self.card {
@@ -215,6 +232,15 @@ impl<D: Driver> Shell<D> {
             }
         } else {
             self.draw(&rows);
+        }
+        card::wipe_rows(&mut rows);
+    }
+
+    /// The side, in modules, of the picture the driver shows now.
+    fn picture_size(&self) -> Option<u16> {
+        match self.driver.view(&self.field).body {
+            Body::Picture(card::PictureView { picture, .. }) => picture.map(|p| p.size()),
+            _ => None,
         }
     }
 
@@ -254,7 +280,12 @@ impl<D: Driver> Shell<D> {
             self.stale = true;
             return;
         };
-        draw::paint(&mut self.fonts, &self.roles, rows, px, w, h, self.scale);
+        let view = self.driver.view(&self.field);
+        let picture = match (&view.body, card::picture_after(&view)) {
+            (Body::Picture(card::PictureView { picture: Some(p), .. }), Some(at)) => Some((*p, at)),
+            _ => None,
+        };
+        draw::paint(&mut self.fonts, &self.roles, rows, picture, px, w, h, self.scale);
         let surface = card.wl_surface();
         surface.set_buffer_scale(self.scale);
         surface.damage_buffer(0, 0, w as i32, h as i32);
@@ -358,8 +389,9 @@ impl<D: Driver> LayerShellHandler for Shell<D> {
                 card.commit();
                 return;
             }
-            let rows = self.rows();
+            let mut rows = self.rows();
             self.draw(&rows);
+            card::wipe_rows(&mut rows);
         } else if let Some(i) = self.scrims.iter().position(|s| s.layer == *layer) {
             let Shell { scrims, pool, .. } = self;
             if scrims[i].show(pool, configure.new_size).is_err() {
@@ -375,6 +407,13 @@ impl<D: Driver> SeatHandler for Shell<D> {
     }
     fn new_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
     fn new_capability(&mut self, _: &Connection, qh: &QueueHandle<Self>, seat: wl_seat::WlSeat, capability: Capability) {
+        if capability == Capability::Pointer && self.driver.clicks() && self.pointer.is_none() {
+            match self.seats.get_pointer(qh, &seat) {
+                Ok(p) => self.pointer = Some(p),
+                Err(_) => log("no pointer"),
+            }
+            return;
+        }
         if capability != Capability::Keyboard || self.keyboard.is_some() {
             return;
         }
@@ -385,8 +424,10 @@ impl<D: Driver> SeatHandler for Shell<D> {
         }
     }
     fn remove_capability(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat, capability: Capability) {
-        if capability == Capability::Keyboard {
-            self.keyboard = None;
+        match capability {
+            Capability::Keyboard => self.keyboard = None,
+            Capability::Pointer => self.pointer = None,
+            _ => {}
         }
     }
     fn remove_seat(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_seat::WlSeat) {}
@@ -422,6 +463,19 @@ impl<D: Driver> KeyboardHandler for Shell<D> {
         _: RawModifiers,
         _: u32,
     ) {
+    }
+}
+
+impl<D: Driver> PointerHandler for Shell<D> {
+    /// A button pressed: the pointer is bound only when the driver listens to clicks, and the only
+    /// surfaces it can enter are the card and the scrims, so any press is a click on one of them.
+    fn pointer_frame(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_pointer::WlPointer, events: &[PointerEvent]) {
+        for event in events {
+            if matches!(event.kind, PointerEventKind::Press { .. }) && self.exit.is_none() && self.shown() {
+                let next = self.driver.click();
+                self.apply(next);
+            }
+        }
     }
 }
 
@@ -501,6 +555,7 @@ pub fn connect<D: Driver>(driver: D, namespace: &'static str) -> Result<(EventLo
         scrims: Vec::new(),
         card: None,
         keyboard: None,
+        pointer: None,
         scale: 1,
         size: (0, 0),
         configured: false,
