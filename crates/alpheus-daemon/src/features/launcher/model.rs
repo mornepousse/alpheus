@@ -27,6 +27,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 mod choose;
+mod files;
 mod keys;
 mod processes;
 mod rank;
@@ -162,6 +163,8 @@ enum Identity {
     /// A kill-list row by its pid and start time: the sort moves rows, the pair stays, and a pid
     /// reused since the last read is another process.
     Proc(i32, u64),
+    /// A recent file by its path.
+    File(String),
 }
 
 pub struct Launcher {
@@ -496,6 +499,7 @@ impl Launcher {
                 Identity::Proc(row.pid, row.start)
             }
             Source::Tool(i) => Identity::Tool(self.tool_rows().get(i)?.id),
+            Source::File(i) => Identity::File(self.catalog.as_ref()?.files.get(i)?.path.clone()),
             Source::Entry(i) => {
                 let e = self.entries.as_ref()?;
                 let item = e.items.get(i)?;

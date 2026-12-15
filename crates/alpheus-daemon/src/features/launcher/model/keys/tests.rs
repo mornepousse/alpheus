@@ -93,9 +93,11 @@ fn tab_cycles_modes_but_not_in_script_mode() {
     l.key(Key::Tab);
     assert_eq!(l.mode, Mode::Commands);
     l.key(Key::Tab);
+    assert_eq!(l.mode, Mode::Files, "the last tab, there while recent_files is above 0");
+    l.key(Key::Tab);
     assert_eq!(l.mode, Mode::All, "wraps");
     l.key(Key::BackTab);
-    assert_eq!(l.mode, Mode::Commands);
+    assert_eq!(l.mode, Mode::Files);
     let mut s = Launcher::for_script(LauncherConfig::default(), None, vec!["a".into()]);
     assert_eq!(s.key(Key::Tab), Outcome::Nothing);
     assert_eq!(s.key(Key::BackTab), Outcome::Nothing);

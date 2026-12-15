@@ -53,7 +53,7 @@ pub(in crate::features::launcher::view) fn render(l: &Launcher, b: &BoxLayout, g
 /// Cell (column, row) of the box → what it hits: a tab is the mode it names.
 pub(in crate::features::launcher::view) fn hit(l: &Launcher, b: &BoxLayout, column: u16, row: u16, eighth: u8) -> Click {
     match hit_sheet(&sheet(l, page(l, b), &mut AllDrawn), b, column, row, eighth) {
-        Click::Tab(i) => Mode::CYCLE.get(i).map_or(Click::Inside, |m| Click::Mode(*m)),
+        Click::Tab(i) => l.cycle().get(i).map_or(Click::Inside, |m| Click::Mode(*m)),
         click => click,
     }
 }
@@ -111,8 +111,8 @@ pub(in crate::features::launcher::view) fn sheet<'a>(l: &'a Launcher, page: usiz
     Sheet {
         look: Look::Classic,
         field: Field { text: &l.query, placeholder, keys: &[], crumb: l.prompt.as_deref().filter(|_| l.is_script()), masked: l.password },
-        tabs: if tabs { Mode::CYCLE.iter().map(|m| Cow::Borrowed(m.label())).collect() } else { Vec::new() },
-        open_tab: Mode::CYCLE.iter().position(|m| *m == l.mode).filter(|_| tabs),
+        tabs: if tabs { l.cycle().iter().map(|m| Cow::Borrowed(m.label())).collect() } else { Vec::new() },
+        open_tab: l.cycle().iter().position(|m| *m == l.mode).filter(|_| tabs),
         rows,
         first,
         selected,
@@ -177,6 +177,7 @@ fn empty(l: &Launcher) -> &'static str {
         Mode::Calc => "type an expression",
         Mode::Clipboard if l.query.trim().is_empty() => prefix::hint(Prefix::Clipboard),
         Mode::Processes if l.procs.is_empty() => "no process",
+        Mode::Files if l.catalog.is_some() && l.query.trim().is_empty() => "no recent files",
         _ if l.is_switcher() => "no window open",
         _ if l.catalog.is_none() && !l.is_script() => "scanning…",
         _ => "no match",
@@ -216,6 +217,29 @@ fn symbol_item<'a>(
         *name_style = Style::MUTED;
     }
     (None, Cow::Owned(format!("{}{gap}{}", l.symbol, l.name)), Some(set_label(row.set).into()))
+}
+
+/// A kill-list row: the name over the pid and memory; the question, or the mark of a signal sent.
+fn proc_item<'a>(
+    l: &'a Launcher,
+    i: usize,
+    (note, name_style): (&mut Option<Cow<'a, str>>, &mut Style),
+) -> (Option<Tile>, Cow<'a, str>, Option<Cow<'a, str>>) {
+    match l.procs.get(i) {
+        Some(p) if l.proc_question_key() == Some((p.pid, p.start)) => {
+            *name_style = Style::WARN;
+            (None, Cow::Owned(format!("Force kill {}? Enter again", p.name)), None)
+        }
+        Some(p) => {
+            // A process that was sent a signal stays listed, dim, until the next read.
+            if let Some(sig) = l.proc_mark(p.pid) {
+                *name_style = Style::MUTED;
+                *note = Some(if sig == Sig::Kill { "killed" } else { "asked to quit" }.into());
+            }
+            (None, Cow::Borrowed(&p.name[..]), Some(Cow::Owned(format!("{} · {}", p.pid, memory_text(p.rss_kb)))))
+        }
+        None => (None, Cow::Borrowed(""), None),
+    }
 }
 
 /// `source` as a row: its tile, its name, and under it what says more (the old right-aligned
@@ -272,19 +296,9 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
                 (None, "Clear history".into(), None)
             }
         }
-        Source::Proc(i) => match l.procs.get(i) {
-            Some(p) if l.proc_question_key() == Some((p.pid, p.start)) => {
-                name_style = Style::WARN;
-                (None, Cow::Owned(format!("Force kill {}? Enter again", p.name)), None)
-            }
-            Some(p) => {
-                // A process that was sent a signal stays listed, dim, until the next read.
-                if let Some(sig) = l.proc_mark(p.pid) {
-                    name_style = Style::MUTED;
-                    note = Some(if sig == Sig::Kill { "killed" } else { "asked to quit" }.into());
-                }
-                (None, Cow::Borrowed(&p.name[..]), Some(Cow::Owned(format!("{} · {}", p.pid, memory_text(p.rss_kb)))))
-            }
+        Source::Proc(i) => proc_item(l, i, (&mut note, &mut name_style)),
+        Source::File(i) => match l.catalog.as_ref().and_then(|c| c.files.get(i)) {
+            Some(f) => (None, Cow::Borrowed(f.name()), Some(Cow::Borrowed(f.parent()))),
             None => (None, Cow::Borrowed(""), None),
         },
         Source::Tool(i) => match l.tool_rows().get(i) {
@@ -433,7 +447,7 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.actions.push(act("Force kill", &["Ctrl", "⏎"]));
         }
         // A menu's line has neither a description nor an action: no card.
-        Source::Line(_) => return None,
+        Source::Line(_) | Source::File(_) => return None,
     }
     // Nothing to say beyond the title: no card.
     Some(c).filter(|c| !c.lines.is_empty() || c.description.is_some() || !c.actions.is_empty())

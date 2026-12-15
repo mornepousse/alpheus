@@ -105,8 +105,8 @@ impl Launcher {
             Key::End => self.move_by(i32::MAX),
             Key::Tab if self.is_switcher() => self.step(1),
             Key::BackTab if self.is_switcher() => self.step(-1),
-            Key::Tab => self.switch_mode(self.mode.next()),
-            Key::BackTab => self.switch_mode(self.mode.previous()),
+            Key::Tab => self.switch_mode(self.mode.next(self.cycle())),
+            Key::BackTab => self.switch_mode(self.mode.previous(self.cycle())),
             // Forgets the selected history row (nothing on any other row).
             Key::Delete => self.delete(),
             Key::Left => self.pick_action(-1),
@@ -143,6 +143,8 @@ impl Launcher {
             Mode::Windows
         } else if !p.tools.is_empty() && self.query == p.tools && self.tools.is_some() {
             Mode::Tools
+        } else if !p.files.is_empty() && self.query == p.files && self.files_on() {
+            Mode::Files
         } else {
             return None;
         };

@@ -43,7 +43,8 @@ impl Launcher {
                 Some(Source::Clip(i)) => self.clips.get(i).map_or(Outcome::Nothing, |c| Outcome::Activate(Activation::Clip { id: c.id })),
                 Some(Source::ClipClear) => self.clear(),
                 // A kill-list row exists only in `Mode::Processes`, handled above.
-                Some(Source::Proc(_)) | None => Outcome::Nothing,
+                // A file row's activations come with the file keys.
+                Some(Source::Proc(_) | Source::File(_)) | None => Outcome::Nothing,
             },
         }
     }
