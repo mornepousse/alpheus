@@ -94,6 +94,8 @@ yet), `No networks` or `Wi-Fi is off`. `More…` opens the network tool in the m
 Home End walk the networks and `More…` without wrapping, Enter acts, Esc or ← go back to the rows; a
 left press on a network chooses and enters it, a press on the header goes back.
 
+**Share and log in** ([the network's extras](network.md)). While the program `alpheus-wifi-qr` sits beside the daemon, the connected network's row carries a `share` tag: `s` on that row, or a click on the tag, closes the panel and shows the network's QR code and password on a card (Enter on that row still disconnects). While NetworkManager reports a captive portal, a `Log in…` row above `More…` opens the login page through `[network] portal` (Enter or a click), unless that key is `[]`. Opening the detail in portal or limited state asks NetworkManager for one fresh connectivity check (`nmcli networking connectivity check`), so the state clears after you logged in; never on a timer.
+
 **Enter on a network** runs the command for its kind:
 
 | The network is | Enter runs |

@@ -5,7 +5,7 @@
 //! Never: open anything without the click, read or keep an SSID, a password or a link's name (the
 //! URL is NetworkManager's own check address, kept only while in portal state), log the URL.
 //!
-//! See: docs/features/bar.md (the network module).
+//! See: docs/features/network.md.
 
 use crate::notify::action;
 use crate::notify::{Incoming, Urgency};

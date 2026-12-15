@@ -10,6 +10,18 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **The Wi-Fi QR code.** `alpheus-wifi-qr`, a program of its own that shows the connected network's QR code,
+  name and password on a card, so a phone joins it with its camera; closes on Esc, Enter, `q`, a click and
+  after 2 minutes. Started by `s` or a click on the `share` tag of the connected row in the Wi-Fi detail, or by
+  `Wi-Fi QR code` in the Tools menu, when the program sits beside the daemon. Enterprise, Enhanced Open and
+  networks whose password NetworkManager does not keep get a message and no code. Not resident; the encoder is
+  the `qrcodegen` crate, in that program alone. See [docs/features/network.md](docs/features/network.md).
+- **Captive portal.** When NetworkManager reports a portal, alpheus's notification server gives one
+  `Wi-Fi login needed` bubble per episode whose click opens the login page through `[network] portal`
+  (default `["xdg-open"]`, `[]` turns it off); the Wi-Fi detail gains a `Log in…` row, the network tooltip reads
+  `login needed`, and opening the detail asks NetworkManager for one fresh check. Nothing opens without the
+  click. NetworkManager reports a portal only when a connectivity check URI is set (NixOS sets none: see the
+  page). No new source, thread or timer. See [docs/features/network.md](docs/features/network.md).
 - **Automatic power saving.** `[auto] power_saver = 20` (5 to 50): once, when the battery is discharging
   and at or under that percent, alpheus sets the `power-saver` profile and lowers the backlight one step,
   and tells you in a bubble if the notification server already runs. When the charger comes back it

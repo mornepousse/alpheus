@@ -277,6 +277,7 @@ Each move updates its row.
 | [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs` the glue) | yes |
 | [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
 | [On-screen display](features/osd.md) | `osd/` | no |
+| [Portal](features/network.md) (the captive portal's bubble) | `features/portal/` (`mod.rs` the pure machine, `config.rs` `[network]`, `app.rs` the wiring) | yes |
 | [Power menu and profiles](features/power.md) | `power/`, `sources/dbus/power.rs` | no |
 | [Privacy](features/privacy.md) | `privacy/`, `pipewire/graph.rs` | no |
 | [Quick settings](features/quick-settings.md) | `quick/` | no |
@@ -287,7 +288,7 @@ Each move updates its row.
 | [Tools menu](features/tools-menu.md) | `launcher/tools/` | no |
 | [Tray](features/tray.md) | `tray/`, `session_bus/` | no |
 | [Wallpaper](features/wallpaper.md) | `wallpaper/`, `wallpaper.rs`, `state_file.rs` | no |
-| [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `follow.rs` the attempt that outlives the panel, `rows.rs` the rows), `sources/dbus/wifi.rs` | yes |
+| [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `follow.rs` the attempt that outlives the panel, `rows.rs` the rows and the `share` tag), `alpheus-wifi-qr` for the QR card, `sources/dbus/wifi.rs` | yes |
 
 ### The core
 

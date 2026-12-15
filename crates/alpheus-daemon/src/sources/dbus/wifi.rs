@@ -3,7 +3,8 @@
 //! (`WifiScope::Row`); with the detail open, every access point and the saved Wi-Fi profiles too,
 //! their signals followed through five match rules added and removed with it (`WifiScope::Detail`).
 //! The loop asks through a `WifiTap`; the D-Bus thread reads here, through NetworkManager's unique
-//! name as every reader does. Secrets are never asked for.
+//! name as every reader does. Secrets are never asked for here: the QR card reads one through `nmcli`,
+//! in a program of its own (`docs/features/network.md`).
 //!
 //! Never:
 //! - read while the panel is closed, or keep its match rules: both follow the scope, so a closed

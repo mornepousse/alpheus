@@ -407,7 +407,7 @@ See [Automatic behaviours](features/auto.md).
 
 ### `[network]`
 
-The captive portal (the network module: `docs/features/bar.md`). Read at start. A wrong value is an error naming the key.
+The captive portal ([the network's extras](features/network.md)). Read at start. A wrong value is an error naming the key.
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
