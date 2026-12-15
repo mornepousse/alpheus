@@ -287,6 +287,8 @@ impl App {
                 self.notes_outcome(out);
             }
             NotesOutcome::Paste => self.notes_paste(),
+            // The tab glue arrives with the switch; until then a tab key does nothing here.
+            NotesOutcome::Tabs(_) => {}
         }
     }
 

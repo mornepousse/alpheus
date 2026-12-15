@@ -6,6 +6,7 @@
 use crate::features::notes::keys::{Motion, NoteKey};
 use crate::features::notes::lines::{lines, locate, offset_at};
 use crate::features::notes::marks::{box_of, line_around, new_box};
+use crate::features::notes::tabs::{CONFIRM_CLOSE, READ_ONLY_CLOSE, TabMove};
 use crate::features::notes::text::{Fit, Pad, TAB};
 use alpheus_common::exec::MAX_INPUT;
 use std::ops::Range;
@@ -53,6 +54,8 @@ pub(super) enum NotesOutcome {
     },
     /// Read the clipboard and hand the text back through `paste`.
     Paste,
+    /// A tab key: the glue moves, opens or closes a tab.
+    Tabs(TabMove),
 }
 
 /// Wrap width and rows before the first `set_area` (the default box: 60 columns, 14 text rows).
@@ -70,6 +73,8 @@ pub(super) struct Notes {
     refusal: Option<String>,
     pub(super) save_failed: bool,
     message: Option<String>,
+    /// Ctrl+W asked `close this tab?`: the next Ctrl+W answers yes, any other key no.
+    confirm_close: bool,
     width: u16,
     rows: usize,
 }
@@ -92,6 +97,7 @@ impl Notes {
             dirty: false,
             read_only,
             message: refusal.clone(),
+            confirm_close: false,
             refusal,
             save_failed: false,
             width: DEFAULT_WIDTH,
@@ -115,6 +121,13 @@ impl Notes {
 
     pub(super) fn message(&self) -> Option<&str> {
         self.message.as_deref()
+    }
+
+    /// Drops the close question (a switch, a click, the pad closing).
+    pub(super) fn cancel_confirm(&mut self) {
+        if std::mem::take(&mut self.confirm_close) {
+            self.message = None;
+        }
     }
 
     pub(super) fn show_message(&mut self, m: String) {
@@ -235,24 +248,28 @@ impl Notes {
 
     pub(super) fn key(&mut self, k: NoteKey) -> NotesOutcome {
         let had_message = self.message.take().is_some();
-        let out = self.apply(k);
+        let confirming = std::mem::take(&mut self.confirm_close);
+        let out = self.apply(k, confirming);
         match (out, had_message) {
             (NotesOutcome::Nothing, true) => NotesOutcome::Redraw,
             (out, _) => out,
         }
     }
 
-    fn apply(&mut self, k: NoteKey) -> NotesOutcome {
+    fn apply(&mut self, k: NoteKey, confirming: bool) -> NotesOutcome {
         let vertical = matches!(k, NoteKey::Move { to: Motion::Up | Motion::Down | Motion::PageUp | Motion::PageDown, .. });
         if !vertical {
             self.goal = None;
         }
         match k {
+            NoteKey::Escape if confirming => NotesOutcome::Redraw,
             NoteKey::Escape => NotesOutcome::Close,
-            // Until the model answers tab keys (next commit) they do nothing.
-            NoteKey::NewTab | NoteKey::CloseTab | NoteKey::ReopenTab | NoteKey::NextTab | NoteKey::PrevTab | NoteKey::Jump(_) => {
-                NotesOutcome::Nothing
-            }
+            NoteKey::NewTab => NotesOutcome::Tabs(TabMove::New),
+            NoteKey::ReopenTab => NotesOutcome::Tabs(TabMove::Reopen),
+            NoteKey::NextTab => NotesOutcome::Tabs(TabMove::Next),
+            NoteKey::PrevTab => NotesOutcome::Tabs(TabMove::Prev),
+            NoteKey::Jump(n) => NotesOutcome::Tabs(TabMove::Jump(n)),
+            NoteKey::CloseTab => self.close_tab(confirming),
             NoteKey::Move { to, extend } => {
                 self.motion(to, extend);
                 self.follow_caret();
@@ -282,6 +299,20 @@ impl Notes {
             NoteKey::Delete => self.delete_with(Pad::delete),
             NoteKey::WordBackspace => self.delete_with(Pad::delete_word_back),
             NoteKey::WordDelete => self.delete_with(Pad::delete_word_forward),
+        }
+    }
+
+    /// Ctrl+W: an empty tab or the second press closes; a read-only tab never; else it asks.
+    fn close_tab(&mut self, confirming: bool) -> NotesOutcome {
+        if self.read_only.is_some() {
+            self.message = Some(READ_ONLY_CLOSE.to_string());
+            NotesOutcome::Redraw
+        } else if confirming || self.pad.text().is_empty() {
+            NotesOutcome::Tabs(TabMove::Close)
+        } else {
+            self.confirm_close = true;
+            self.message = Some(CONFIRM_CLOSE.to_string());
+            NotesOutcome::Redraw
         }
     }
 
@@ -378,6 +409,7 @@ impl Notes {
 
     /// A left press on visible text row `row`, cell `column`.
     pub(super) fn click(&mut self, row: usize, column: u16) -> NotesOutcome {
+        self.cancel_confirm();
         let ls = lines(self.pad.text(), self.width);
         let at = offset_at(self.pad.text(), &ls, self.top + row, column);
         if let Some(start) = self.box_hit(&ls, self.top + row, column) {

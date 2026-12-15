@@ -219,9 +219,11 @@ fn a_read_only_pad_still_draws_its_marks() {
 }
 
 #[test]
-fn the_help_row_names_the_tick_and_fills_its_width() {
+fn the_help_row_names_the_tabs_and_the_tick_and_fits_its_width() {
     let b = layout(232, 49);
-    assert_eq!(crate::grid::text_width(HELP), b.text_columns);
+    assert_eq!(HELP, "esc close · ctrl+t tab · ctrl+v paste · ctrl+enter tick");
+    assert_eq!(crate::grid::text_width(HELP), 55);
+    assert!(crate::grid::text_width(HELP) <= b.text_columns);
     let (n, b) = notes("x");
     assert!(text_of(&render(&n, &b).rows[17]).contains("ctrl+enter tick"));
     assert_eq!(HELP_READ_ONLY, "esc close · ctrl+c copy");

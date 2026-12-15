@@ -15,7 +15,7 @@ pub(super) const MIN_COLUMNS: u16 = 24;
 pub(super) const MIN_TEXT_ROWS: u16 = 3;
 
 const HINT: &str = "Type here. Esc closes; the text is kept.";
-const HELP: &str = "esc close · ctrl+c copy · ctrl+v paste · ctrl+enter tick";
+const HELP: &str = "esc close · ctrl+t tab · ctrl+v paste · ctrl+enter tick";
 const HELP_READ_ONLY: &str = "esc close · ctrl+c copy";
 
 /// Rows: ring, title, separator, `text_rows` text rows, separator, help, ring.
