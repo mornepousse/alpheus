@@ -42,9 +42,14 @@ fn tag_room() -> u16 {
     [RUNNING_TAG, FAILED_TAG, SAVED_TAG, SHARE_TAG].into_iter().map(text_width).max().unwrap_or(0)
 }
 
+/// The column a tag starts at in a grid `end` cells wide.
+fn tag_start(end: u16) -> u16 {
+    end.saturating_sub(tag_room() + 1)
+}
+
 /// The columns of the `share` tag in a grid `end` cells wide (`network_row` writes a tag there).
 pub fn tag_columns(end: u16) -> Range<u16> {
-    let start = end.saturating_sub(tag_room() + 1);
+    let start = tag_start(end);
     start..start + text_width(SHARE_TAG)
 }
 
@@ -111,8 +116,8 @@ pub(super) fn network_row(g: &mut Grid, n: &Network, tag: &str, tag_style: Style
     let x = g.write(x, end, " ", pick(Style::NORMAL));
     let x = g.write(x, end, &lock.to_string(), pick(Style::NORMAL));
     if !tag.is_empty() {
-        let x = g.write(x, end, " ", pick(Style::NORMAL));
-        g.write(x, end, tag, pick(tag_style));
+        g.write(x, end, " ", pick(Style::NORMAL));
+        g.write(tag_start(end), end, tag, pick(tag_style));
     }
 }
 
