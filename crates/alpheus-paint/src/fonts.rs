@@ -525,7 +525,8 @@ mod tests {
 
     #[test]
     fn a_space_is_never_looked_up() {
-        // Whatever fonts are installed, a space draws nothing and is not a missing glyph.
+        // The helper is tested apart from `has_glyphs`: it decides without any font, so this holds
+        // whatever fonts are installed, while a space draws nothing and is not a missing glyph.
         for c in [' ', '\u{00A0}', '\u{2003}', '\u{3000}'] {
             assert!(is_unchecked(c), "{c:?}");
         }
