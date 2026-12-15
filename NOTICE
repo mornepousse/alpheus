@@ -13,6 +13,13 @@ cldr-annotations-derived-full, English and French). That data is distributed und
 License v3, reproduced below as it stands at https://www.unicode.org/license.txt. The data
 files' own copyright lines read: "© 2024 Unicode®, Inc." and "Copyright © 2015-2024 Unicode, Inc."
 
+The Unicode symbol tables behind the same prefix
+(crates/alpheus-daemon/src/features/launcher/symbols/tables/unicode.txt and unicode_fr.txt)
+take their names from the Unicode Character Database's UnicodeData.txt, version 16.0
+(https://www.unicode.org/Public/16.0.0/ucd/UnicodeData.txt), and their keywords and French names
+from the same CLDR 47 annotations. They are distributed under the same Unicode License v3,
+reproduced below. The data file's own copyright line reads: "© 2024 Unicode®, Inc."
+
 The rest of alpheus is under the MIT license (LICENSE).
 
 ----------------------------------------------------------------------------

@@ -58,6 +58,14 @@ impl Cldr {
         Self { by_symbol }
     }
 
+    /// Every key that is one code point (a trailing U+FE0F ignored): the characters CLDR annotates.
+    pub(super) fn single_code_points(&self) -> impl Iterator<Item = char> + '_ {
+        self.by_symbol.keys().filter_map(|k| {
+            let mut chars = k.chars().filter(|&c| c != '\u{fe0f}');
+            chars.next().filter(|_| chars.next().is_none())
+        })
+    }
+
     /// The annotation of `symbol`, else of `symbol` without U+FE0F.
     pub(super) fn get(&self, symbol: &str) -> Option<&Annotation> {
         self.by_symbol.get(symbol).or_else(|| self.by_symbol.get(&without_fe0f(symbol)))
