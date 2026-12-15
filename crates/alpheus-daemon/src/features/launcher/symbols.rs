@@ -2,7 +2,10 @@
 //! generated from Unicode's `emoji-test.txt` (see `table.rs`; the data's notice is in NOTICE). A row
 //! of the list is the byte offset of its line. Pure: no thread, no command, nothing can panic.
 
+mod fold;
 mod table;
+
+pub use fold::fold;
 
 use table::TABLE;
 
