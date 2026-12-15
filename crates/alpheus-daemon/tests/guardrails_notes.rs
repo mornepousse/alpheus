@@ -256,3 +256,15 @@ fn the_notes_hold_at_most_nine_tabs() {
     let entries = files.trim().trim_start_matches('[').split(',').filter(|e| !e.trim().is_empty()).count();
     assert_eq!(entries, 9, "the FILES array holds nine entries: {files}");
 }
+
+/// Quick notes: the pad's box follows the launcher's rule: its scrims are created before it, under
+/// their own namespace, so it stacks above them.
+#[test]
+fn the_notes_scrims_are_created_before_the_box() {
+    let prod = production_code_without_comments(&file("features/notes/surface.rs"));
+    let body = function_body(&prod, "pub(super) fn notes_open(");
+    let scrims_at = body.find("self.notes_scrims(qh)").expect("the scrims are created in notes_open");
+    let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in notes_open");
+    assert!(scrims_at < box_at, "the pad's scrims must be created before its box, so it stacks above them");
+    assert!(prod.contains("const SCRIM_NAMESPACE: &str = \"alpheus-notes-scrim\";"), "the pad's scrims are alpheus-notes-scrim");
+}

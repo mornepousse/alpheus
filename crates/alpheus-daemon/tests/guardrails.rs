@@ -637,15 +637,6 @@ fn scrims_are_created_before_the_box_so_it_stacks_above_them() {
     let scrims_at = body.find("self.launcher_scrims(qh)").expect("the scrims are created in launcher_open");
     let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in launcher_open");
     assert!(scrims_at < box_at, "the scrims must be created before the box, so it stacks above them");
-    // Quick notes: the pad's box follows the same rule, its scrims under their own namespace.
-    let (_, text) =
-        source_files().into_iter().find(|(p, _)| relative_path(p) == "features/notes/surface.rs").expect("features/notes/surface.rs");
-    let prod = production_code_without_comments(&text);
-    let body = function_body(&prod, "pub(super) fn notes_open(");
-    let scrims_at = body.find("self.notes_scrims(qh)").expect("the scrims are created in notes_open");
-    let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in notes_open");
-    assert!(scrims_at < box_at, "the pad's scrims must be created before its box, so it stacks above them");
-    assert!(prod.contains("const SCRIM_NAMESPACE: &str = \"alpheus-notes-scrim\";"), "the pad's scrims are alpheus-notes-scrim");
 }
 
 /// Quick notes: a daemon stopping saves the pad (an edit not yet autosaved, or after a failed
