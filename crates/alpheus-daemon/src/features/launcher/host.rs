@@ -3,6 +3,7 @@
 //! `guarded`: a launcher error closes the launcher, never the bar.
 
 use crate::compositor::Toplevel;
+use crate::config::FontConfig;
 use crate::features::launcher::config::{LauncherConfig, config_path};
 use crate::features::launcher::history::History;
 use crate::features::launcher::model::{Launcher, Origin, Outcome};
@@ -289,6 +290,14 @@ pub(crate) fn read_config(config_dir: &Path, log: &mut dyn FnMut(&str)) -> Launc
     config
 }
 
+/// The model of an apps open: the app launcher, with the Nerd glyphs on when the bar's font is a
+/// Nerd Font (read at each open).
+fn apps_open_model(config: LauncherConfig, windows: Vec<Toplevel>, (history, now): (History, u64), font: &FontConfig) -> Launcher {
+    let mut model = Launcher::for_apps(config, windows, history, now);
+    model.nerd = symbols::nerd_on(font);
+    model
+}
+
 /// Whether a scan's deliveries (catalog, entries) are for this model: by how the open began, not
 /// by its current mode (`Origin`), so a `/` jump into the Tools menu and back keeps them; a
 /// `--tools` open, a script menu, the calculator or the switcher take none.
@@ -550,9 +559,8 @@ impl App {
         let history = load_history(&config, now);
         let env = ScanEnv::from_env(|k| std::env::var_os(k));
         let (tools, folder) = self.tools_catalog(&config, false);
-        let mut model = Launcher::for_apps(config, self.launcher_toplevels(), history, now);
+        let mut model = apps_open_model(config, self.launcher_toplevels(), (history, now), &self.bar.config.font);
         model.path_dirs = env.path_dirs.clone();
-        model.nerd = symbols::nerd_on(&self.bar.config.font);
         // The Tools entries rank in the typed search and the `/` prefix jumps in (rebuilt at each open).
         model.set_tools(tools);
         model.set_tools_folder(folder);
