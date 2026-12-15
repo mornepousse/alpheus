@@ -73,8 +73,8 @@
 - [x] Lot 4 : ranking, recents and history, the row (Tasks 7-9)
 - [x] Lot 5 : `type` and `skin_tone`, Shift+Enter and Ctrl+C, typing after the close, tones (Tasks 10-13)
 - [x] Lot 6 : the missing-glyph mark (Tasks 14-15)
-- [ ] Lot 7 : Nerd glyphs, only if Task 1 passed (Tasks 16-17)
-- [ ] Lot 8 : measurements on pc-simu and the X230t, the launcher page, the changelog (Tasks 18-20)
+- [x] Lot 7 : Nerd glyphs, only if Task 1 passed (Tasks 16-17)
+- [x] Lot 8 : measurements on pc-simu and the X230t, the launcher page, the changelog (Tasks 18-20)
 
 The order follows the spec's "Left to the builder", except that the licence check comes first (Lot 2). Lot 7 can be dropped without touching the others.
 
