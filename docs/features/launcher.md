@@ -98,6 +98,7 @@ unit with `KillMode=control-group` (the default) cleans them up.
 | `↑` `↓`, `Ctrl+P` `Ctrl+N`, `Page Up` `Page Down`, `Home` `End` | move the selection |
 | `Enter` | runs the selection: a command or typed shell text goes to the held terminal, which stays open so you can read the output |
 | `Ctrl+Enter` | runs it detached instead, or acts on the row (a clipboard entry's pin, an emoji's name) |
+| `Ctrl+C` | on a `:` symbol row, does what Enter does; on any other row it does nothing, but like any key it clears a shown message and cancels a pending question |
 | `Backspace`, `Ctrl+W`, `Ctrl+U` | erase a character, a word, the whole query |
 | `Delete` | forgets the selected entry, where the mode has one to forget |
 | `Esc` | closes the box |
