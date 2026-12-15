@@ -2,5 +2,6 @@
 
 pub(crate) mod app;
 pub(crate) mod control;
+pub(crate) mod device;
 pub mod history;
 pub mod offer;

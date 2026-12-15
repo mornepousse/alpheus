@@ -1200,9 +1200,9 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("outputs/app.rs", "Timer::", 1),
         // The timed do-not-disturb's end, built in `DndTimed::new`: armed only while a timed do-not-disturb is on.
         ("notify/app.rs", "Timer::", 1),
-        // The clipboard history's read deadline, built in `ClipboardApp::bind`: armed only while a
+        // The clipboard history's read deadline, built in `DataDevice::bind`: armed only while a
         // read is pending, disarmed by every way a read ends.
-        ("clipboard/app.rs", "Timer::", 1),
+        ("clipboard/device.rs", "Timer::", 1),
         // The pad's save, armed only while it is open and edited (quick notes), built in `NotesApp::new`.
         ("features/notes/app.rs", "Timer::", 1),
         // The Displays tab's try client's hang-up watch: only while its `outputs-try` waits for
@@ -4198,7 +4198,8 @@ fn the_join_hooks_are_filled_in() {
 /// The clipboard history's pure files (and `control.rs`, which never logs either) run on each copy and must never panic (a boundary panic's
 /// message embeds the text), slice a string by range nor log (a copy is private). Production code
 /// only; Tasks 2 and 3 append theirs.
-const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &["clipboard/history.rs", "clipboard/offer.rs", "clipboard/control.rs", "clipboard/mod.rs"];
+const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] =
+    &["clipboard/history.rs", "clipboard/offer.rs", "clipboard/control.rs", "clipboard/device.rs", "clipboard/mod.rs"];
 
 #[test]
 fn clipboard_no_panic_no_log_files_have_no_panicking_path_and_log_nothing() {

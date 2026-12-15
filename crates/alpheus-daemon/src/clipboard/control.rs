@@ -369,8 +369,8 @@ pub(crate) fn start_read(app: &mut App, offer: Offer, mime: &'static str) {
     offer.destroy();
     let pipe = ReadPipe::from(OwnedFd::from(reader));
     let generation = app.clipboard.as_mut().map_or(0, |c| {
-        c.control.next_generation += 1;
-        c.control.next_generation
+        c.device.control.next_generation += 1;
+        c.device.control.next_generation
     });
     let inserted = handle.insert_source(pipe, move |(), file, app: &mut App| {
         let mut pipe: &std::fs::File = file.as_ref();
@@ -378,7 +378,7 @@ pub(crate) fn start_read(app: &mut App, offer: Offer, mime: &'static str) {
     });
     if let (Ok(token), Some(c)) = (inserted, app.clipboard.as_mut()) {
         let reading = Reading { token, buffer: ReadBuffer::default(), started: Instant::now(), generation };
-        replace_and_remove(&mut c.control.reading, reading, |old| handle.remove(old.token));
+        replace_and_remove(&mut c.device.control.reading, reading, |old| handle.remove(old.token));
     }
     app.clipboard_timer_sync();
 }
@@ -393,7 +393,7 @@ macro_rules! data_control_family {
             fn event(state: &mut App, device: &$device, event: $device_mod::Event, _: &(), _: &Connection, _: &QueueHandle<App>) {
                 use $device_mod::Event as E;
                 // A queued event of a device already replaced or removed: its offers go, nothing else.
-                if !state.clipboard.as_ref().is_some_and(|c| c.control.is_device(&device.id())) {
+                if !state.clipboard.as_ref().is_some_and(|c| c.device.control.is_device(&device.id())) {
                     match event {
                         E::DataOffer { id } | E::Selection { id: Some(id) } | E::PrimarySelection { id: Some(id) } => id.destroy(),
                         _ => {}

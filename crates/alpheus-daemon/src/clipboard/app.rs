@@ -1,10 +1,10 @@
 //! The clipboard history on `App` (docs/features/clipboard.md): the control, the history, the read
 //! deadline and the episode flags. Logs fixed words only: never a text, a length, a type or a count.
 
-use crate::clipboard::control::{self, Control, Offer, Reading, is_current, read_once};
+use crate::clipboard::control::{self, Offer, Reading, is_current, read_once};
+use crate::clipboard::device::{DataDevice, read_deadline};
 use crate::clipboard::history::History;
-use crate::clipboard::offer::{PasswordQuiet, READ_DEADLINE, Step, Verdict, verdict};
-use crate::deadline::DeadlineTimer;
+use crate::clipboard::offer::{PasswordQuiet, Step, Verdict, verdict};
 use crate::launcher::model::ClipEdit;
 use crate::log::write as log;
 use crate::wayland::App;
@@ -19,24 +19,12 @@ use std::os::fd::OwnedFd;
 use std::time::Instant;
 
 pub(crate) struct ClipboardApp {
-    pub(crate) control: Control,
+    pub(crate) device: DataDevice,
     pub(crate) history: History,
-    /// The read deadline, armed only while a read is pending.
-    timer: DeadlineTimer,
-    /// Which protocol was bound: the start line's.
-    protocol: &'static str,
     timed_out_logged: bool,
     failed_logged: bool,
-    /// The device was re-made once after a `finished` with no seat event since (see `refinish`).
-    refinished: bool,
     /// Nothing is stored while an alpheus `--password` prompt is open, or for 5 s after it.
     quiet: PasswordQuiet,
-}
-
-/// A `finished` device is made again once, then only after a seat event: a compositor that
-/// finishes each new device cannot loop us. True when this `finished` may re-attach.
-pub(crate) fn refinish(refinished: &mut bool) -> bool {
-    !std::mem::replace(refinished, true)
 }
 
 /// A read stored a text: the error episodes end. A refused read (oversize, blank, not UTF-8)
@@ -46,11 +34,6 @@ pub(crate) fn episodes_end(stored: bool, timed_out_logged: &mut bool, failed_log
         *timed_out_logged = false;
         *failed_logged = false;
     }
-}
-
-/// The read's deadline, if a read started at `started`.
-pub(crate) fn read_deadline(started: Option<Instant>) -> Option<Instant> {
-    started.map(|t| t + READ_DEADLINE)
 }
 
 /// Why a verb cannot be served: the history is off (`[clipboard] enabled`), or on without a
@@ -146,15 +129,11 @@ impl<T: Destroy> Drop for DestroyOnDrop<T> {
 impl ClipboardApp {
     /// The manager bound, or None (no data-control protocol).
     pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>) -> Option<ClipboardApp> {
-        let (control, protocol) = control::bind(globals, qh)?;
         Some(ClipboardApp {
-            control,
+            device: DataDevice::bind(globals, qh)?,
             history: History::default(),
-            timer: DeadlineTimer::new(),
-            protocol,
             timed_out_logged: false,
             failed_logged: false,
-            refinished: false,
             quiet: PasswordQuiet::default(),
         })
     }
@@ -183,7 +162,7 @@ impl App {
     /// The start line: the protocol bound, or why there is no history.
     pub(crate) fn clipboard_start_line(&self) {
         match self.clipboard.as_ref() {
-            Some(c) if c.protocol == control::EXT_NAME => log("clipboard: ext-data-control-v1"),
+            Some(c) if c.device.is_ext() => log("clipboard: ext-data-control-v1"),
             Some(_) => log("clipboard: wlr-data-control-unstable-v1"),
             None if self.bar.config.clipboard.enabled => log("clipboard: the compositor offers no data-control protocol; no history"),
             None => {}
@@ -236,9 +215,10 @@ impl App {
 
     /// One wake-up of the pipe: more data, or the end of the read.
     pub(crate) fn clipboard_read_wake(&mut self, generation: u64, file: &mut impl Read) -> PostAction {
-        let current = self.clipboard.as_ref().and_then(|c| c.control.reading.get()).map(|r| r.generation);
+        let current = self.clipboard.as_ref().and_then(|c| c.device.control.reading.get()).map(|r| r.generation);
         // A source that is no longer the pending read never touches its bytes.
-        let Some(reading) = self.clipboard.as_mut().and_then(|c| c.control.reading.get_mut()).filter(|_| is_current(current, generation))
+        let Some(reading) =
+            self.clipboard.as_mut().and_then(|c| c.device.control.reading.get_mut()).filter(|_| is_current(current, generation))
         else {
             return PostAction::Remove;
         };
@@ -257,7 +237,7 @@ impl App {
 
     /// The read ended by itself (the loop removes its source on return).
     fn clipboard_finish_read(&mut self, outcome: Result<(), ErrorKind>) {
-        let Some(reading) = self.clipboard.as_mut().and_then(|c| c.control.reading.take()) else { return };
+        let Some(reading) = self.clipboard.as_mut().and_then(|c| c.device.control.reading.take()) else { return };
         let Reading { buffer, .. } = reading;
         let text = match outcome {
             Ok(()) => buffer.finish(),
@@ -289,7 +269,7 @@ impl App {
 
     /// Drops the pending read: its source leaves the loop and its bytes are zeroed.
     pub(crate) fn clipboard_stop_read(&mut self) {
-        let Some(reading) = self.clipboard.as_mut().and_then(|c| c.control.reading.take()) else { return };
+        let Some(reading) = self.clipboard.as_mut().and_then(|c| c.device.control.reading.take()) else { return };
         if let Some(handle) = self.loop_handle.as_ref() {
             handle.remove(reading.token);
         }
@@ -298,13 +278,13 @@ impl App {
     /// The deadline exists only while a read is pending.
     pub(crate) fn clipboard_timer_sync(&mut self) {
         let Some(c) = self.clipboard.as_mut() else { return };
-        let deadline = read_deadline(c.control.reading.get().map(|r| r.started));
-        c.timer.sync_opt(self.loop_handle.as_ref(), deadline, App::clipboard_deadline);
+        let deadline = read_deadline(c.device.control.reading.get().map(|r| r.started));
+        c.device.sync_timer(self.loop_handle.as_ref(), deadline, App::clipboard_deadline);
     }
 
     fn clipboard_deadline(app: &mut App, _now: Instant) {
         if let Some(c) = app.clipboard.as_mut() {
-            c.timer.fired();
+            c.device.fired();
         }
         app.clipboard_guarded("deadline", |app| {
             app.clipboard_stop_read();
@@ -322,7 +302,7 @@ impl App {
     /// daemon's own source (its marker keeps the copy from being read back).
     pub(crate) fn clipboard_copy(&mut self, qh: &QueueHandle<App>, id: u64) -> Result<(), String> {
         let Some(c) = self.clipboard.as_mut() else { return Err(NOT_AVAILABLE.into()) };
-        copy_entry(&mut c.history, id, |text| c.control.own_selection(text, qh))
+        copy_entry(&mut c.history, id, |text| c.device.control.own_selection(text, qh))
     }
 
     /// The launcher's pin, delete or clear, applied to the history (ids only, nothing logged but a
@@ -356,7 +336,7 @@ impl App {
     /// A paste of the own source: its text goes out on `fd` (closed on return, or at once when the
     /// source is not the current own one).
     pub(crate) fn clipboard_source_send(&mut self, id: &ObjectId, mime: &str, fd: OwnedFd) {
-        if let Some(own) = self.clipboard.as_ref().and_then(|c| c.control.own.as_ref()).filter(|o| o.is(id)) {
+        if let Some(own) = self.clipboard.as_ref().and_then(|c| c.device.control.own.as_ref()).filter(|o| o.is(id)) {
             own.send(mime, fd);
         }
     }
@@ -364,9 +344,9 @@ impl App {
     /// The compositor replaced our selection: the own source is destroyed and its text wiped.
     pub(crate) fn clipboard_source_cancelled(&mut self, id: &ObjectId) {
         if let Some(c) = self.clipboard.as_mut()
-            && c.control.own.as_ref().is_some_and(|o| o.is(id))
+            && c.device.control.own.as_ref().is_some_and(|o| o.is(id))
         {
-            c.control.own = None;
+            c.device.control.own = None;
         }
     }
 
@@ -374,14 +354,9 @@ impl App {
     pub(crate) fn clipboard_seat(&mut self, qh: &QueueHandle<App>) {
         let seat = self.seat.clone();
         let Some(c) = self.clipboard.as_mut() else { return };
-        c.refinished = false;
-        match seat {
-            Some(seat) => c.control.attach(&seat, qh),
-            None => {
-                c.control.detach();
-                self.clipboard_stop_read();
-                self.clipboard_timer_sync();
-            }
+        if c.device.follow(seat.as_ref(), qh) {
+            self.clipboard_stop_read();
+            self.clipboard_timer_sync();
         }
     }
 
@@ -404,7 +379,7 @@ impl App {
         }
         let qh = self.qh.clone();
         let Some(c) = self.clipboard.as_mut() else { return };
-        c.control.attach(&seat, &qh);
+        c.device.attach(&seat, &qh);
     }
 
     /// The tracked seat `gone` was removed: the device follows another seat if one is left.
@@ -418,9 +393,8 @@ impl App {
         self.clipboard_stop_read();
         let mut again = false;
         if let Some(c) = self.clipboard.as_mut() {
-            c.control.detach();
+            again = c.device.finished();
             log("clipboard: the data device finished");
-            again = refinish(&mut c.refinished);
         }
         if again {
             self.clipboard_attach_any(None);
@@ -435,7 +409,7 @@ impl App {
         if let Some(c) = self.clipboard.as_mut() {
             // Everything, pins included.
             c.history = History::default();
-            c.control.detach();
+            c.device.shutdown();
         }
     }
 }
@@ -454,15 +428,6 @@ mod tests {
         buffer: ReadBuffer,
         step: Option<Step>,
         wakes: u32,
-    }
-
-    #[test]
-    fn a_finished_device_is_remade_once_until_a_seat_event() {
-        let mut refinished = false;
-        assert!(refinish(&mut refinished), "the first finish re-attaches");
-        assert!(!refinish(&mut refinished), "a second one with no seat event in between does not");
-        refinished = false; // what `clipboard_seat` does
-        assert!(refinish(&mut refinished));
     }
 
     #[test]
@@ -582,13 +547,6 @@ mod tests {
         }));
         assert!(result.is_err());
         assert_eq!(count.get(), 1, "unwinding drops the guard");
-    }
-
-    #[test]
-    fn the_deadline_exists_only_while_reading() {
-        let t = Instant::now();
-        assert_eq!(read_deadline(None), None);
-        assert_eq!(read_deadline(Some(t)), Some(t + READ_DEADLINE));
     }
 
     #[test]
