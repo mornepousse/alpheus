@@ -49,7 +49,6 @@ pub(super) fn catalog() -> Catalog {
             app("btop.desktop", "btop++", None, "btop"),
         ],
         commands: vec!["btop".into(), "htop".into(), "nvim".into()],
-        files: vec![],
     }
 }
 

@@ -34,7 +34,6 @@ pub(super) fn catalog() -> Catalog {
             app("fish.desktop", "Fish", &[]),
         ],
         commands: vec!["fd".into(), "fish".into(), "htop".into()],
-        files: vec![],
     }
 }
 

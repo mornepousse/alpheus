@@ -6,6 +6,7 @@ use crate::clipboard::history::{ClipRow, MAX_PINS};
 use crate::compositor::Toplevel;
 use crate::features::launcher::calc::{Calc, evaluate, looks_like_math};
 use crate::features::launcher::config::LauncherConfig;
+use crate::features::launcher::files::RecentFile;
 use crate::features::launcher::history::{History, source_key, symbol_key};
 use crate::features::launcher::matching::{
     Hit, Mode, Query, Ranker, Source, ToolHitRow, group_by_category, group_choices, holds_every_word,
@@ -185,6 +186,9 @@ pub struct Launcher {
     /// Command-source entries: None until the scan delivers them (never with no
     /// source configured). Changed only through `set_entries`, for the reason `catalog` is.
     pub entries: Option<Entries>,
+    /// The recent files: None until the scan delivers them (never with `recent_files` at 0 or
+    /// outside the app launcher). Changed only through `set_recent`, for the reason `entries` is.
+    pub recent: Option<Vec<RecentFile>>,
     /// Changed only through `set_windows`: a direct assignment skips `ranker.forget_windows()`
     /// and the identity-preserving reselection `set_windows` does (`Launcher::identity`).
     pub windows: Vec<Toplevel>,
@@ -302,6 +306,7 @@ impl Launcher {
             prompt: None,
             catalog: None,
             entries: None,
+            recent: None,
             windows: Vec::new(),
             lines: Vec::new(),
             index: false,
@@ -499,7 +504,7 @@ impl Launcher {
                 Identity::Proc(row.pid, row.start)
             }
             Source::Tool(i) => Identity::Tool(self.tool_rows().get(i)?.id),
-            Source::File(i) => Identity::File(self.catalog.as_ref()?.files.get(i)?.path.clone()),
+            Source::File(i) => Identity::File(self.recent.as_ref()?.get(i)?.path.clone()),
             Source::Entry(i) => {
                 let e = self.entries.as_ref()?;
                 let item = e.items.get(i)?;

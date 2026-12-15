@@ -177,7 +177,8 @@ fn empty(l: &Launcher) -> &'static str {
         Mode::Calc => "type an expression",
         Mode::Clipboard if l.query.trim().is_empty() => prefix::hint(Prefix::Clipboard),
         Mode::Processes if l.procs.is_empty() => "no process",
-        Mode::Files if l.catalog.is_some() && l.query.trim().is_empty() => "no recent files",
+        Mode::Files if l.recent.as_ref().is_some_and(Vec::is_empty) && l.query.trim().is_empty() => "no recent files",
+        Mode::Files if l.recent.is_none() => "scanning…",
         _ if l.is_switcher() => "no window open",
         _ if l.catalog.is_none() && !l.is_script() => "scanning…",
         _ => "no match",
@@ -297,7 +298,7 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
             }
         }
         Source::Proc(i) => proc_item(l, i, (&mut note, &mut name_style)),
-        Source::File(i) => match l.catalog.as_ref().and_then(|c| c.files.get(i)) {
+        Source::File(i) => match l.recent.as_ref().and_then(|r| r.get(i)) {
             Some(f) => (None, Cow::Borrowed(f.name()), Some(Cow::Borrowed(f.parent()))),
             None => (None, Cow::Borrowed(""), None),
         },

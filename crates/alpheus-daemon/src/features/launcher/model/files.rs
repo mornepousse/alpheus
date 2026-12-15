@@ -9,6 +9,14 @@ impl Launcher {
         self.origin == Origin::Apps && self.config.files.on()
     }
 
+    /// The recent files, the open's own delivery: refilters, keeping the selection by identity like
+    /// `set_catalog` (back on top unless the user moved).
+    pub fn set_recent(&mut self, files: Vec<RecentFile>) {
+        let kept = self.selected_hit().and_then(|h| self.identity(h.source));
+        self.recent = Some(files);
+        self.refilter_keeping(kept);
+    }
+
     /// The modes row of this open (`Mode::cycle`).
     pub fn cycle(&self) -> &'static [Mode] {
         Mode::cycle(self.files_on())

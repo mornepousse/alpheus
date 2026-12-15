@@ -5,9 +5,7 @@ use crate::features::launcher::files::rank::tests::file;
 
 fn files_launcher(files: Vec<RecentFile>) -> Launcher {
     let mut l = launcher();
-    let mut c = catalog();
-    c.files = files;
-    l.set_catalog(c);
+    l.set_recent(files);
     l
 }
 
@@ -19,7 +17,7 @@ fn off() -> Launcher {
 }
 
 fn paths(l: &Launcher) -> Vec<&str> {
-    let files = l.catalog.as_ref().map(|c| &c.files[..]).unwrap_or(&[]);
+    let files = l.recent.as_deref().unwrap_or(&[]);
     l.results
         .iter()
         .filter_map(|h| match h.source {
@@ -78,13 +76,11 @@ fn a_selection_survives_a_reordering_catalog() {
     typed(&mut l, "~");
     l.key(Key::Down);
     let at = |l: &Launcher| match l.selected_hit().map(|h| h.source) {
-        Some(Source::File(i)) => l.catalog.as_ref().and_then(|c| c.files.get(i)).map(|f| f.path.clone()),
+        Some(Source::File(i)) => l.recent.as_ref().and_then(|r| r.get(i)).map(|f| f.path.clone()),
         _ => None,
     };
     assert_eq!(at(&l).as_deref(), Some("/home/user/notes.txt"));
-    let mut c = catalog();
-    c.files = vec![file("/home/user/b.txt", false), file("/home/user/a.txt", false), file("/home/user/notes.txt", false)];
-    l.set_catalog(c);
+    l.set_recent(vec![file("/home/user/b.txt", false), file("/home/user/a.txt", false), file("/home/user/notes.txt", false)]);
     assert_eq!(at(&l).as_deref(), Some("/home/user/notes.txt"), "kept by identity, not by index");
 }
 

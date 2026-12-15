@@ -38,12 +38,12 @@
 use crate::clock;
 use crate::clock::LocalTime;
 use crate::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
-use crate::features::launcher::scan::Catalog;
 use crate::features::launcher::socket::Server;
 use crate::features::launcher::socket_glue::{launcher_socket_outcome, watch_launcher_socket};
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::surface::CloseReason;
 use crate::features::launcher::tools::nav::{Counts, StateJob};
+use crate::features::launcher::{host::launcher_scan_mail, scan::Catalog};
 use crate::lock;
 use crate::modules::{Needs, needs_of};
 use crate::nonblocking::NonBlocking;
@@ -101,6 +101,7 @@ pub enum Mail {
         generation: u64,
         entries: Entries,
     },
+    Files(u64, Vec<crate::features::launcher::files::RecentFile>), // the recent files: `host::launcher_files`
     /// One entry's `state`, read for the open Tools menu: adopted by the open
     /// launcher with this generation only.
     ToolState {
@@ -683,8 +684,7 @@ fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<M
     // same way (`after_dispatch_windows`, below the loop).
     let mail = handle.insert_source(rx, |ev, _, state: &mut App| match ev {
         channel::Event::Msg(Mail::Bar(m)) => state.on_bar_message(m),
-        channel::Event::Msg(Mail::Catalog { generation, catalog }) => state.launcher_catalog(generation, catalog),
-        channel::Event::Msg(Mail::Entries { generation, entries }) => state.launcher_entries(generation, entries),
+        channel::Event::Msg(m @ (Mail::Catalog { .. } | Mail::Files(..) | Mail::Entries { .. })) => launcher_scan_mail(state, m),
         // The Tools menu's reader (features/launcher/tools/app.rs): one entry's state, the end of a states read, a choices read.
         channel::Event::Msg(Mail::ToolState { generation, entry, state: read }) => state.tools_state(generation, entry, read),
         channel::Event::Msg(Mail::ToolStatesDone { generation, unread, counts }) => state.tools_states_done(generation, unread, counts),

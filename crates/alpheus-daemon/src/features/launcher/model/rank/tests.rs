@@ -6,7 +6,7 @@ use crate::features::launcher::calc::Answer;
 
 fn with_calculator_app() -> Launcher {
     let mut l = Launcher::for_apps(LauncherConfig::default(), vec![], History::empty(200), NOW);
-    l.set_catalog(Catalog { apps: vec![app("calc.desktop", "Calculator 2+2", &[])], commands: vec![], files: vec![] });
+    l.set_catalog(Catalog { apps: vec![app("calc.desktop", "Calculator 2+2", &[])], commands: vec![] });
     l
 }
 

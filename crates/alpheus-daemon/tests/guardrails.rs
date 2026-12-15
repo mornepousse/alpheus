@@ -1900,7 +1900,6 @@ fn every_launcher_activation_stays_on_the_allowlist() {
             launcher_app("files.desktop", "Files", "nautilus --new-window", false, &[]),
         ],
         commands: vec!["htop".into(), "nvim".into()],
-        files: vec![],
     };
     let toplevel = |selector: &str| Toplevel {
         selector: selector.into(),

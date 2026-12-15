@@ -8,13 +8,12 @@ use crate::features::launcher::config::{LauncherConfig, config_path};
 use crate::features::launcher::files::recent::RecentPlan;
 use crate::features::launcher::history::History;
 use crate::features::launcher::model::{Launcher, Origin, Outcome};
-use crate::features::launcher::scan::{self, Catalog, ScanEnv, SourcePlan};
+use crate::features::launcher::scan::{Catalog, ScanEnv, SourcePlan};
 use crate::features::launcher::socket::Conn;
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::surface::{CloseReason, history_path_for, reply_on_close};
 use crate::features::launcher::symbols;
 use crate::log::write as log;
-use crate::startup::Mail;
 use crate::state::Feed;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{DmenuFlags, Reply, Request};
@@ -565,6 +564,10 @@ impl App {
         let (tools, folder) = self.tools_catalog(&config, false);
         let mut model = apps_open_model(config, self.launcher_toplevels(), (history, now), &self.bar.config.font);
         model.path_dirs = env.path_dirs.clone();
+        // No plan to read (no home): nothing will come, so the list is empty rather than scanning.
+        if model.files_on() && env.recent.is_none() {
+            model.set_recent(Vec::new());
+        }
         // The Tools entries rank in the typed search and the `/` prefix jumps in (rebuilt at each open).
         model.set_tools(tools);
         model.set_tools_folder(folder);
@@ -579,21 +582,11 @@ impl App {
         let Some(tx) = self.mail.clone() else { return };
         // Sources: read after the apps on the same thread; no plan, no cost.
         let plan = (!sources.is_empty()).then(|| SourcePlan { sources, exec: self.exec.clone() });
-        let entries_tx = tx.clone();
         // How long the scan this reopen is about to wait on (if refused) has
         // already been running: computed BEFORE `spawn_scan`, which is the
         // one call that would start a brand new one.
         let running_for = self.scan_started.map(|t| t.elapsed());
-        match scan::spawn_scan(
-            env,
-            plan,
-            move |catalog| {
-                let _ = tx.send(Mail::Catalog { generation, catalog });
-            },
-            move |entries| {
-                let _ = entries_tx.send(Mail::Entries { generation, entries });
-            },
-        ) {
+        match start_scan(env, plan, tx, generation) {
             Ok(()) => {
                 self.scan_started = Some(Instant::now());
                 log("launcher scan: started");
@@ -757,6 +750,10 @@ impl App {
         }
     }
 }
+
+mod scan_mail;
+pub use scan_mail::launcher_scan_mail;
+use scan_mail::start_scan;
 
 #[cfg(test)]
 mod tests;

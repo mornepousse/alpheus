@@ -353,7 +353,7 @@ fn has_program_both_forms() {
 
 /// The apps scan alone: no plan, no second delivery.
 fn apps_only(env: ScanEnv, run_scan: fn(&ScanEnv) -> Catalog, deliver: impl FnOnce(Catalog) + Send + 'static) -> io::Result<()> {
-    spawn_with(env, run_scan, None, read_plan, deliver, |_| {})
+    spawn_with(env, run_scan, None, read_plan, deliver, |_| {}, |_| {})
 }
 
 fn empty() -> ScanEnv {
@@ -402,7 +402,7 @@ fn spawn_scan_delivers_once_and_the_thread_is_gone() {
     let (_root, env) = tree("spawn");
     let expected = scan(&env);
     let (tx, rx) = mpsc::channel();
-    spawn_scan(env, None, move |c| tx.send((c, std::thread::current().name().map(str::to_string))).unwrap(), |_| {}).unwrap();
+    spawn_scan(env, None, move |c| tx.send((c, std::thread::current().name().map(str::to_string))).unwrap(), |_| {}, |_| {}).unwrap();
     let (catalog, thread) = rx.recv_timeout(Duration::from_secs(5)).unwrap();
     assert_eq!((catalog, thread.as_deref()), (expected, Some(SCAN_THREAD)));
     assert!(rx.recv_timeout(Duration::from_secs(5)).is_err(), "delivered once, then the sender is dropped");
@@ -482,6 +482,7 @@ fn sources_are_read_after_the_apps_and_delivered_second() {
         Some(plan(fake)),
         move |c| tx.send((Delivered::Catalog(c), std::thread::current().name().map(str::to_string))).unwrap(),
         move |e| tx2.send((Delivered::Entries(e), std::thread::current().name().map(str::to_string))).unwrap(),
+        |_| {},
     )
     .unwrap();
     let thread = Some(SCAN_THREAD.to_string());
@@ -497,7 +498,7 @@ fn with_no_source_there_is_no_second_delivery() {
     let _serial = SPAWNS.lock().unwrap_or_else(|p| p.into_inner());
     let (tx, rx) = mpsc::channel();
     let (etx, erx) = mpsc::channel::<Entries>();
-    spawn_scan(empty(), None, move |c| tx.send(c).unwrap(), move |e| etx.send(e).unwrap()).unwrap();
+    spawn_scan(empty(), None, move |c| tx.send(c).unwrap(), move |e| etx.send(e).unwrap(), |_| {}).unwrap();
     assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), Catalog::default());
     assert!(erx.recv_timeout(Duration::from_secs(1)).is_err(), "never called: its sender went with the thread");
     assert!(no_scan_thread_within(Duration::from_secs(1)));
@@ -515,6 +516,7 @@ fn a_panicking_source_run_loses_its_entries_never_the_apps() {
         |_| panic!("source exploded"),
         move |c| tx.send(Delivered::Catalog(c)).unwrap(),
         move |e| tx2.send(Delivered::Entries(e)).unwrap(),
+        |_| {},
     )
     .unwrap();
     assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), Delivered::Catalog(Catalog::default()));
@@ -545,6 +547,7 @@ fn one_source_run_at_a_time_and_a_reopen_still_gets_its_apps() {
         stuck_sources,
         move |_| c1.send("catalog 1").unwrap(),
         move |_| e1.send("entries 1").unwrap(),
+        |_| {},
     )
     .unwrap();
     assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), "catalog 1");
@@ -556,6 +559,7 @@ fn one_source_run_at_a_time_and_a_reopen_still_gets_its_apps() {
         stuck_sources,
         move |_| c2.send("catalog 2").unwrap(),
         move |_| e2.send("entries 2").unwrap(),
+        |_| {},
     )
     .expect("the apps scan is free again");
     assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), "catalog 2", "the reopen gets its apps at once");
@@ -567,17 +571,36 @@ fn one_source_run_at_a_time_and_a_reopen_still_gets_its_apps() {
     assert!(no_scan_thread_within(Duration::from_secs(1)));
 }
 
+/// The recent files are a delivery of their own, after the catalog and before the sources, and only
+/// with a plan: the apps never wait for the xbel or a `stat`.
 #[test]
-fn the_catalog_carries_the_files_only_with_a_plan() {
+fn the_files_come_second_and_only_with_a_plan() {
     use crate::features::launcher::files::recent::RecentPlan;
+    let _serial = SPAWNS.lock().unwrap_or_else(|p| p.into_inner());
     let d = temp("recent-files");
     fs::write(d.join("recently-used.xbel"), "<bookmark href=\"file:///home/user/a.txt\" modified=\"2026-12-14T09:00:00Z\"></bookmark>")
         .unwrap();
     fs::write(d.join("mountinfo"), "").unwrap();
+    let fake = FakeExecutor::new();
+    fake.capture_ok("fake-list", Captured { stdout: b"x\n".to_vec(), end: CaptureEnd::Exited(Some(0)) });
     let mut env = empty();
-    assert!(scan(&env).files.is_empty(), "no plan, no read");
     env.recent = Some(RecentPlan { xbel: d.join("recently-used.xbel"), mountinfo: d.join("mountinfo"), limit: 10 });
-    let files = scan(&env).files;
-    assert_eq!(files.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["/home/user/a.txt"]);
-    assert!(scan(&empty()).files.is_empty());
+    let (tx, rx) = mpsc::channel();
+    let (t2, t3) = (tx.clone(), tx.clone());
+    spawn_scan(
+        env,
+        Some(plan(fake)),
+        move |_| tx.send("catalog".to_string()).unwrap(),
+        move |_| t2.send("entries".to_string()).unwrap(),
+        move |f| t3.send(format!("files {}", f.iter().map(|f| f.path.as_str()).collect::<Vec<_>>().join(","))).unwrap(),
+    )
+    .unwrap();
+    let got: Vec<String> = (0..3).map(|_| rx.recv_timeout(Duration::from_secs(5)).unwrap()).collect();
+    assert_eq!(got, ["catalog", "files /home/user/a.txt", "entries"]);
+    assert!(no_scan_thread_within(Duration::from_secs(1)));
+    // No plan, no delivery.
+    let (tx, rx) = mpsc::channel::<Vec<RecentFile>>();
+    spawn_scan(empty(), None, |_| {}, |_| {}, move |f| tx.send(f).unwrap()).unwrap();
+    assert!(rx.recv_timeout(Duration::from_secs(1)).is_err(), "never called: its sender went with the thread");
+    assert!(no_scan_thread_within(Duration::from_secs(1)));
 }

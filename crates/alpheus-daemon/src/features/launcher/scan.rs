@@ -99,8 +99,6 @@ pub struct Catalog {
     pub apps: Vec<DesktopEntry>,
     /// Executable file names on $PATH, sorted, unique (first dir wins), at most MAX_COMMANDS.
     pub commands: Vec<String>,
-    /// Recent files and folders, newest first; empty when the read is off.
-    pub files: Vec<RecentFile>,
 }
 
 /// `.desktop` files under `dir`, sorted, and the number of directory entries
@@ -260,9 +258,7 @@ fn read_plan(plan: &SourcePlan) -> Entries {
 }
 
 pub fn scan(env: &ScanEnv) -> Catalog {
-    let (apps, commands) = (scan_apps(env), scan_commands(&env.path_dirs));
-    let files = env.recent.as_ref().map(|plan| recent::read(plan, &recent::stat_real)).unwrap_or_default();
-    Catalog { apps, commands, files }
+    Catalog { apps: scan_apps(env), commands: scan_commands(&env.path_dirs) }
 }
 
 /// Set while a scan thread runs: one scan at a time, so a scan stuck on a
@@ -312,8 +308,18 @@ fn read_sources_after(plan: &SourcePlan, run_sources: fn(&SourcePlan) -> Entries
     deliver(entries);
 }
 
+/// The recent files of the open: a panic is caught and logged, the list is then empty.
+fn read_files(plan: &RecentPlan) -> Vec<RecentFile> {
+    catch_unwind(AssertUnwindSafe(|| recent::read(plan, &recent::stat_real))).unwrap_or_else(|_| {
+        // Fixed words: a payload can quote a path.
+        log("launcher files failed");
+        Vec::new()
+    })
+}
+
 /// Runs `scan` on a thread named SCAN_THREAD: `deliver` gets the catalog first, as it did before
-/// the sources; then, with a `plan`, the same thread reads the sources (`read_sources_after`) and
+/// the sources; then, with `env.recent`, `deliver_files` gets the recent files (never without it);
+/// then, with a `plan`, the same thread reads the sources (`read_sources_after`) and
 /// `deliver_entries` gets them — never with no plan. A panic in the scan delivers an empty
 /// Catalog. One apps scan at a time: while a previous one runs, Err(WouldBlock) and no thread (no
 /// sources either). Err also if the thread cannot start.
@@ -322,8 +328,9 @@ pub fn spawn_scan(
     plan: Option<SourcePlan>,
     deliver: impl FnOnce(Catalog) + Send + 'static,
     deliver_entries: impl FnOnce(Entries) + Send + 'static,
+    deliver_files: impl FnOnce(Vec<RecentFile>) + Send + 'static,
 ) -> io::Result<()> {
-    spawn_with(env, scan, plan, read_plan, deliver, deliver_entries)
+    spawn_with(env, scan, plan, read_plan, deliver, deliver_entries, deliver_files)
 }
 
 /// `spawn_scan` with the scan and the source run injected (tests make them panic, or hang).
@@ -334,6 +341,7 @@ fn spawn_with(
     run_sources: fn(&SourcePlan) -> Entries,
     deliver: impl FnOnce(Catalog) + Send + 'static,
     deliver_entries: impl FnOnce(Entries) + Send + 'static,
+    deliver_files: impl FnOnce(Vec<RecentFile>) + Send + 'static,
 ) -> io::Result<()> {
     if SCAN_RUNNING.swap(true, Ordering::AcqRel) {
         return Err(io::Error::new(io::ErrorKind::WouldBlock, "the previous scan is still running"));
@@ -353,6 +361,10 @@ fn spawn_with(
         // a scan that, by the time `deliver` runs, has nothing left to give it.
         drop(running);
         deliver(catalog);
+        // The recent files come second, so the apps never wait for the xbel or a `stat`.
+        if let Some(recent) = &env.recent {
+            deliver_files(read_files(recent));
+        }
         if let Some(plan) = plan {
             read_sources_after(&plan, run_sources, deliver_entries);
         }
