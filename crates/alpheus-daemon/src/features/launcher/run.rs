@@ -107,6 +107,11 @@ pub enum Done {
     Builtin(usize),
     /// A built-in with fixed choices, and the label chosen: replayed the same way.
     BuiltinChoice(usize, String),
+    /// A symbol to type with `argv` (the open's `type`), once the box has closed (`type_text`).
+    Type {
+        argv: Vec<String>,
+        text: String,
+    },
 }
 
 fn spawn(exec: &dyn Executor, argv: &[String]) -> Result<(), ExecError> {
@@ -171,6 +176,28 @@ fn copy(l: &mut Launcher, ctx: &RunContext, text: &str, record: Option<String>) 
         remember(l, ctx, &key);
     }
     Ok(())
+}
+
+/// A picked symbol to type: the program is looked up while the box is open (a missing one is said
+/// and the box stays), the pick is recorded, and nothing is spawned here; the glue closes the
+/// box first, then calls `type_text`.
+fn type_pick(l: &mut Launcher, ctx: &RunContext, text: String, record: &str) -> Result<Done, String> {
+    let prog = l.config.type_argv.first().ok_or_else(|| "type: no program configured".to_string())?;
+    if !has_program(ctx.path_dirs, prog) {
+        return Err(failure(prog, ExecError::NotFound));
+    }
+    remember(l, ctx, record);
+    Ok(Done::Type { argv: l.config.type_argv.clone(), text })
+}
+
+/// Types `text` with `argv`, the symbol on its stdin and never its argv, once the box is gone
+/// (the focus is back on the window that gets the keys). No scope, no wait; a failure is a fixed line.
+pub(crate) fn type_text(exec: &dyn Executor, argv: &[String], text: &str) {
+    let Some((prog, args)) = argv.split_first() else { return };
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    if exec.spawn_with_input(prog, &args, &[text.as_bytes()]).is_err() {
+        log("launcher: symbol not typed");
+    }
 }
 
 /// A Tools menu row. A built-in is recorded under `tool:builtin:<id>` and handed
@@ -271,6 +298,7 @@ pub fn perform(l: &mut Launcher, a: Activation, ctx: &RunContext) -> Result<Done
             launch(ctx, shell_argv(&text, terminal))?;
         }
         Activation::Copy { text, record } => copy(l, ctx, &text, record)?,
+        Activation::Type { text, record } => return type_pick(l, ctx, text, &record),
         // The `?` row: `open` with the URL as its last argument, in a scope like an app; never
         // recorded, and a failure names the program only (the URL holds what the user typed).
         Activation::Open { url } => {

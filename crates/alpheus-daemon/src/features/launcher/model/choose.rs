@@ -68,13 +68,23 @@ impl Launcher {
 
     /// A symbol row's copy: the symbol, or with `name` the name the row shows (the language that
     /// matched). No `copy` command copies nothing.
-    fn symbol(&self, row: Row, name: bool) -> Outcome {
+    pub(super) fn symbol(&self, row: Row, name: bool) -> Outcome {
         match symbols::shown(row) {
             Some(l) if !self.config.copy.is_empty() => Outcome::Activate(Activation::Copy {
                 text: (if name { l.name } else { l.symbol }).to_string(),
                 record: Some(symbol_key(l.symbol)),
             }),
             _ => Outcome::Nothing,
+        }
+    }
+
+    /// Shift+Enter on a symbol row: typed when `type` is set (even with `copy` empty), else as Enter.
+    pub(super) fn symbol_typed(&self, row: Row) -> Outcome {
+        match symbols::shown(row) {
+            Some(l) if !self.config.type_argv.is_empty() => {
+                Outcome::Activate(Activation::Type { text: l.symbol.to_string(), record: symbol_key(l.symbol) })
+            }
+            _ => self.symbol(row, false),
         }
     }
 

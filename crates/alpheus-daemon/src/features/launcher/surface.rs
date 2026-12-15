@@ -674,6 +674,10 @@ impl App {
                         self.launcher_close(CloseReason::Activated);
                     }
                     Ok(Done::Close) => self.launcher_close(CloseReason::Activated),
+                    Ok(Done::Type { argv, text }) => {
+                        self.launcher_close(CloseReason::Activated);
+                        run::type_text(self.exec.as_ref(), &argv, &text);
+                    }
                     // The built-in's verb is replayed once the box is gone, as the socket verb would
                     // (this runs inside `launcher_guarded`: a panic there is caught like the box's).
                     Ok(Done::Builtin(i)) => {

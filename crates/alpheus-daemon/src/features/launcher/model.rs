@@ -69,6 +69,12 @@ pub enum Activation {
         text: String,
         record: Option<String>,
     },
+    /// Shift+Enter on a symbol row with `Config::type_argv` set: the symbol goes on that program's
+    /// stdin once the box has closed, and `record` is its history id (as for `Copy`).
+    Type {
+        text: String,
+        record: String,
+    },
     /// The `?` row: `Config::open` with this URL appended, in a scope like an app; never recorded.
     Open {
         url: String,
