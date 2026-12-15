@@ -405,6 +405,14 @@ alpheus did is kept in memory only, and what you did by hand is never undone.
 
 See [Automatic behaviours](features/auto.md).
 
+### `[network]`
+
+The captive portal (the network module: `docs/features/bar.md`). Read at start. A wrong value is an error naming the key.
+
+| Key | Type | Default | Bounds | Meaning |
+|---|---|---|---|---|
+| `portal` | command | `["xdg-open"]` | non-blank program, no NUL; `[]` turns it off | What opens the login page: this argv with the URL appended as the last argument (`["firefox", "--new-window"]` works). `[]`: no `Wi-Fi login needed` bubble and no `Log in…` row in the Wi-Fi detail (the tooltip's `login needed` stays). The bubble needs the notifications server to be running already; nothing opens without a click. |
+
 ### `[captures]`
 
 Screenshots and recordings, driven by `alpheus-launch --capture` and the Tools menu's Captures category. Read at start. The copy command is `launcher.toml`'s `copy`.
