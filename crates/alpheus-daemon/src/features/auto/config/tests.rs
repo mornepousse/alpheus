@@ -44,8 +44,8 @@ fn errors_name_the_key() {
     let cases = [
         ("power_saver = 4", "auto.power_saver: 5 to 50"),
         ("power_saver = 51", "auto.power_saver: 5 to 50"),
-        ("night_light = { temperature = 900 }", "auto.night_light.temperature: 1000 to 6500"),
-        ("night_light = { temperature = 6501 }", "auto.night_light.temperature: 1000 to 6500"),
+        ("night_light = { temperature = 900 }", "auto.night_light.temperature: 1000 to 6499"),
+        ("night_light = { temperature = 6500 }", "auto.night_light.temperature: 1000 to 6499"),
         ("night_light = { latitude = 48.0 }", "auto.night_light: latitude and longitude go together"),
         ("night_light = { longitude = 48.0 }", "auto.night_light: latitude and longitude go together"),
         ("night_light = { latitude = 91.0, longitude = 0.0 }", "auto.night_light.latitude: -90 to 90"),

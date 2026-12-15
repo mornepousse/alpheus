@@ -64,7 +64,7 @@ headset_pause = true
 
 Each key is absent by default. Shapes **(my calls)**: `night_light` is an inline table whose keys
 are all optional (`latitude` and `longitude` together or neither, `from` and `to` as `HH:MM`,
-`temperature` in kelvin from 1000 to 6500); `power_saver` is an integer from 5 to 50, nothing else;
+`temperature` in kelvin from 1000 to 6499); `power_saver` is an integer from 5 to 50, nothing else;
 `shield.trusted_wifi` may be empty (every Wi-Fi is then untrusted); `headset_pause` is a boolean, `false`
 meaning the same as absent. A key with a wrong value is an error naming the key only, like the
 other tables (`docs/configuration.md`). Every key and default goes in `docs/configuration.md`.

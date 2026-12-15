@@ -23,7 +23,7 @@ pub struct AutoConfig {
 #[serde(try_from = "RawNight")]
 pub struct NightLightConfig {
     pub place: Place,
-    /// Kelvin, 1000 to 6500; day is 6500.
+    /// Kelvin, 1000 to 6499: day is 6500, so a night at 6500 would be no night.
     pub temperature: u16,
 }
 
@@ -79,8 +79,8 @@ impl TryFrom<RawNight> for NightLightConfig {
     type Error = String;
 
     fn try_from(r: RawNight) -> Result<Self, String> {
-        if !(1000..=6500).contains(&r.temperature) {
-            return Err("auto.night_light.temperature: 1000 to 6500".into());
+        if !(1000..=6499).contains(&r.temperature) {
+            return Err("auto.night_light.temperature: 1000 to 6499".into());
         }
         let sun = r.latitude.is_some() || r.longitude.is_some();
         if sun && (r.from.is_some() || r.to.is_some()) {
