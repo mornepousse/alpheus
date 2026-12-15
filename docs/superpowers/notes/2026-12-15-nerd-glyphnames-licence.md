@@ -48,3 +48,8 @@ Caveat: the names are themselves taken from icon sets under CC BY 4.0, Apache 2.
 copyright of their own, and the maintainers redistribute the file as MIT, but the audit does not
 say so about the names. If the owner reads that as "not clearly yes", the spec's rule applies:
 Nerd is dropped and Lot 7 is skipped.
+
+## Owner's decision (2026-12-15)
+
+The owner read the caveat and chose to ship the Nerd Fonts glyph names (identifier and code point
+only) under the repository's MIT licence, with its notice in `NOTICE`. Lot 7 goes ahead.
