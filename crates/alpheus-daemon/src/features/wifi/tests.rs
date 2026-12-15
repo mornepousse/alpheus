@@ -1139,3 +1139,15 @@ fn the_tools_entry_runs_the_program_alone_or_says_it_is_missing() {
     assert_eq!(qr_argv(Some(Path::new(QR))), Ok(Some(vec![QR.to_string()])));
     assert_eq!(qr_argv(None), Err("not installed".to_string()));
 }
+
+#[test]
+fn a_tag_that_is_not_share_is_not_a_share_button() {
+    let (c, t) = (config(), Instant::now());
+    let mut w = sharing(state());
+    w.failed = Some((b"Maison-Test".to_vec(), t + Duration::from_secs(60)));
+    assert_eq!(w.tag(&w.networks()[0]).0, "failed", "a failed is drawn there");
+    pick(&mut w, "Maison-Test");
+    assert_eq!(w.key(&c, Key::Char('s'), t), QuickAction::Nothing, "s while a failed is drawn");
+    let down = run(&["nmcli", "connection", "down", "uuid", HOME], "wifi disconnect");
+    assert_eq!(w.press(&c, Line::Network(0), 28, Button::Left, t), down, "a click on the failed disconnects");
+}

@@ -657,7 +657,7 @@ impl Wifi {
                 let nets = self.networks();
                 let Some(n) = nets.get(i) else { return QuickAction::Nothing };
                 if tag_columns(crate::quick::WIDTH + 2).contains(&x)
-                    && let Some(share) = self.share_of(n)
+                    && let Some(share) = self.share_shown(n)
                 {
                     self.pick = Pick::Network(n.ssid.clone());
                     return share;
@@ -686,10 +686,16 @@ impl Wifi {
         Some(QuickAction::RunAndClose { argv: share_argv(program, uuid), what: "wifi share".into() })
     }
 
+    /// `share_of`, only while the `share` tag is the one drawn: under a `…` or a `failed` the row
+    /// is not a share button.
+    fn share_shown(&self, n: &Network) -> Option<QuickAction> {
+        if self.tag(n).0 == SHARE_TAG { self.share_of(n) } else { None }
+    }
+
     /// `s` on the picked network: its QR code when it can be shared, else nothing.
     fn share_picked(&self, nets: &[Network]) -> QuickAction {
         let Pick::Network(ssid) = &self.pick else { return QuickAction::Nothing };
-        nets.iter().find(|n| n.ssid == *ssid).and_then(|n| self.share_of(n)).unwrap_or(QuickAction::Nothing)
+        nets.iter().find(|n| n.ssid == *ssid).and_then(|n| self.share_shown(n)).unwrap_or(QuickAction::Nothing)
     }
 
     /// The tag after a network's marks: `…` during its attempt, `failed` (warn) for `FAILED_SHOWN`
