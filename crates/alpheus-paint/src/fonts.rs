@@ -78,9 +78,16 @@ fn shape(fs: &mut FontSystem, buffer: &mut Buffer, family: &str, ch: char, bold:
     shaped
 }
 
-/// A code point the glyph check skips (`Fonts::has_glyphs`).
-fn is_ignorable(c: char) -> bool {
+/// A code point that joins or selects and draws nothing of its own: the glyph check skips it
+/// (`Fonts::has_glyphs`), and a symbol's code point note does not count it.
+pub fn is_ignorable(c: char) -> bool {
     matches!(c, '\u{FE0F}' | '\u{FE0E}' | '\u{200D}' | '\u{1F3FB}'..='\u{1F3FF}' | '\u{E0020}'..='\u{E007F}')
+}
+
+/// A code point `Fonts::has_glyphs` does not look up: the ignorable ones, and the spaces, which
+/// draw nothing by design (a font without a space glyph does not make a space row "missing").
+fn is_unchecked(c: char) -> bool {
+    is_ignorable(c) || c.is_whitespace()
 }
 
 pub struct Fonts {
@@ -446,9 +453,9 @@ impl Fonts {
 
     /// Whether the fonts draw every character of `text`. U+FE0F, U+FE0E, U+200D, the skin-tone
     /// modifiers and the tag characters are not checked: they join or select, and draw nothing
-    /// of their own. Shapes through the `shapes` memo, so it adds no cache.
+    /// of their own; nor are the spaces. Shapes through the `shapes` memo, so it adds no cache.
     pub fn has_glyphs(&mut self, text: &str) -> bool {
-        text.chars().filter(|&c| !is_ignorable(c)).all(|c| !self.shaped(c, false).is_empty())
+        text.chars().filter(|&c| !is_unchecked(c)).all(|c| !self.shaped(c, false).is_empty())
     }
 
     /// The inked pixels' bounds (left, top, right, bottom, inclusive) of `shaped` drawn at the
@@ -514,6 +521,15 @@ mod tests {
     fn ignorable_code_points_are_not_checked() {
         let mut fonts = loaded();
         assert!(fonts.has_glyphs("a\u{FE0F}\u{FE0E}\u{200D}\u{1F3FD}\u{E0067}"));
+    }
+
+    #[test]
+    fn a_space_is_never_looked_up() {
+        // Whatever fonts are installed, a space draws nothing and is not a missing glyph.
+        for c in [' ', '\u{00A0}', '\u{2003}', '\u{3000}'] {
+            assert!(is_unchecked(c), "{c:?}");
+        }
+        assert!(is_unchecked('\u{FE0F}') && !is_unchecked('a') && !is_unchecked('\u{10FFFD}'));
     }
 
     #[test]
