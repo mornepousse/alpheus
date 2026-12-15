@@ -47,6 +47,7 @@ fn initial_dump_gives_both_defaults() {
             sinks: None,
             capture: None,
             headset: None,
+            departed: None,
         }]
     );
 }
@@ -296,6 +297,47 @@ fn a_default_named_before_its_node_is_a_switch_and_one_whose_node_went_is_gone()
             (None, None),
         ]
     );
+}
+
+/// A Bluetooth output removed in the batch that moves the default is told on the state published, so
+/// that a disconnect (removal and switch in one array) is told from a switch by hand (smart audio).
+#[test]
+fn a_removed_bluetooth_output_is_told_with_the_state_of_its_batch() {
+    const BT: &str = "bluez_output.00_11_22_33_44_55.1";
+    let meta = |sink: &str| {
+        format!(
+            r#"[{{"id":40,"type":"PipeWire:Interface:Metadata","props":{{"metadata.name":"default"}},"metadata":[{{"subject":0,"key":"default.audio.sink","type":"Spa:String:JSON","value":{{"name":"{sink}"}}}}]}}]"#
+        )
+    };
+    let node = |id: u32, name: &str| {
+        format!(
+            r#"[{{"id":{id},"type":"PipeWire:Interface:Node","info":{{"props":{{"media.class":"Audio/Sink","node.name":"{name}"}},"params":{{"Props":[{{"channelVolumes":[0.125,0.125],"mute":false}}]}}}}}}]"#
+        )
+    };
+    // The headset and the speakers are there, the headset is the default.
+    let setup = format!("{}\n{}\n{}\n{}\n", node(200, BT), node(201, "speakers"), node(202, "dock"), meta(BT));
+    let departed = |tail: String| {
+        let (seen, _) = published(&format!("{setup}{tail}"));
+        let last = seen.last().expect("a state").clone();
+        (last.sink_name.map(|d| d.node), last.departed)
+    };
+    // By hand, the headset still there: the default moves, nothing departed.
+    assert_eq!(departed(meta("speakers")), (Some("speakers".into()), None));
+    // One array: the removal then the switch, or the switch then the removal.
+    let batch = |a: &str, b: &str| format!("[{},{}]", &a[1..a.len() - 1], &b[1..b.len() - 1]);
+    let gone = r#"[{"id":200,"info":null}]"#;
+    assert_eq!(departed(batch(gone, &meta("speakers"))), (Some("speakers".into()), Some(BT.into())));
+    assert_eq!(departed(batch(&meta("speakers"), gone)), (Some("speakers".into()), Some(BT.into())));
+    // The removal alone: the default is gone, and told so.
+    assert_eq!(departed(gone.to_string()), (None, Some(BT.into())));
+    // What is told is of the batch: the next one forgets it.
+    let mut m = Model::default();
+    for text in setup.lines().chain([gone]).chain(node(203, "other").lines()) {
+        m.apply(serde_json::from_str::<Vec<Object>>(text).unwrap());
+    }
+    assert_eq!(m.state().departed, None);
+    // A speaker removed is no Bluetooth departure.
+    assert_eq!(departed(batch(r#"[{"id":201,"info":null}]"#, &meta("dock"))), (Some("dock".into()), None));
 }
 
 /// `pw-metadata -d 0`: every key of subject 0 cleared, the sink's and the source's alike.

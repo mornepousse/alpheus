@@ -32,6 +32,7 @@ impl Model {
     /// `apply` for a model built for privacy: the capture graph first, then the same
     /// sinks, sources and defaults as `apply`.
     pub fn apply_privacy(&mut self, batch: Vec<PrivacyObject>) {
+        self.departed = None;
         for o in batch {
             let PrivacyObject { id, kind, info, props, metadata } = o;
             let info = info.map(|i| {
