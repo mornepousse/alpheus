@@ -5,6 +5,7 @@
 
 mod prefixes;
 mod sources;
+mod symbols;
 #[cfg(test)]
 mod tests;
 
@@ -18,6 +19,8 @@ pub use prefixes::Prefixes;
 use prefixes::check_prefixes;
 use sources::check_sources;
 pub use sources::{LINE_MAX, LINE_PLACEHOLDER, MAX_SOURCES, NAME_MAX, SourceConfig};
+pub use symbols::SkinTone;
+use symbols::check_type;
 
 pub const ROWS_MIN: u16 = 3;
 pub const ROWS_MAX: u16 = 30;
@@ -39,6 +42,11 @@ pub struct LauncherConfig {
     pub search: String,
     /// Opens the search URL: the URL is appended as the last argument; empty disables the prefix.
     pub open: Vec<String>,
+    /// Shift+Enter on a symbol: the symbol goes on its stdin after the box closes (`["wtype", "-"]`);
+    /// empty types nothing and Shift+Enter copies.
+    pub type_argv: Vec<String>,
+    /// The tone `:` applies to tone-capable symbols at copy or type time.
+    pub skin_tone: SkinTone,
     pub rows: u16,
     /// Which pids the kill list lists: `/proc`, or an absolute folder shaped like it (a test's own,
     /// holding links to only its children). Only the list is narrowed: start times, ancestors and
@@ -67,6 +75,8 @@ impl Default for LauncherConfig {
             copy: vec!["wl-copy".into()],
             search: "https://duckduckgo.com/?q={query}".into(),
             open: vec!["xdg-open".into()],
+            type_argv: Vec::new(),
+            skin_tone: SkinTone::None,
             rows: 10,
             proc_dir: PathBuf::from("/proc"),
             history: 200,
@@ -88,6 +98,9 @@ struct Raw {
     copy: Vec<String>,
     search: String,
     open: Vec<String>,
+    #[serde(rename = "type")]
+    type_argv: Vec<String>,
+    skin_tone: SkinTone,
     rows: u16,
     proc_dir: PathBuf,
     history: usize,
@@ -107,6 +120,8 @@ impl Default for Raw {
             copy: d.copy,
             search: d.search,
             open: d.open,
+            type_argv: d.type_argv,
+            skin_tone: d.skin_tone,
             rows: d.rows,
             proc_dir: d.proc_dir,
             history: d.history,
@@ -140,6 +155,7 @@ impl LauncherConfig {
     /// Validation:
     /// - terminal, terminal_hold and focus: non-empty, with a non-blank program (copy may be
     ///   empty, otherwise the same rule);
+    /// - type may be empty, otherwise the same rule as copy; skin_tone is one of its six words;
     /// - search empty, or a `<scheme>://` URL holding "{query}"; open may be empty, otherwise the same rule as copy;
     /// - focus contains "{window}";
     /// - rows in ROWS_MIN..=ROWS_MAX, history ≤ HISTORY_MAX;
@@ -157,12 +173,7 @@ impl LauncherConfig {
                 return Err(format!("{key} empty (expected: [\"program\", \"argument\", …])"));
             }
         }
-        if r.copy.first().is_some_and(|p| p.trim().is_empty()) {
-            return Err("copy: empty program (expected: [\"program\", \"argument\", …], or [] for no copy)".into());
-        }
-        if r.open.first().is_some_and(|p| p.trim().is_empty()) {
-            return Err("open: empty program (expected: [\"program\", \"argument\", …], or [] to disable `?`)".into());
-        }
+        check_optional_argvs(&r.copy, &r.open, &r.type_argv)?;
         if !r.search.is_empty() && !r.search.contains("{query}") {
             return Err(
                 "search: no \"{query}\" placeholder (expected a URL such as \"https://duckduckgo.com/?q={query}\", or \"\" to disable `?`)"
@@ -201,6 +212,8 @@ impl LauncherConfig {
             copy: r.copy,
             search: r.search,
             open: r.open,
+            type_argv: r.type_argv,
+            skin_tone: r.skin_tone,
             rows: r.rows,
             proc_dir: r.proc_dir,
             history: r.history,
@@ -212,6 +225,17 @@ impl LauncherConfig {
             notes,
         })
     }
+}
+
+/// `copy`, `open` and `type` may be empty (the feature is off), otherwise their program is not blank.
+fn check_optional_argvs(copy: &[String], open: &[String], type_argv: &[String]) -> Result<(), String> {
+    if copy.first().is_some_and(|p| p.trim().is_empty()) {
+        return Err("copy: empty program (expected: [\"program\", \"argument\", …], or [] for no copy)".into());
+    }
+    if open.first().is_some_and(|p| p.trim().is_empty()) {
+        return Err("open: empty program (expected: [\"program\", \"argument\", …], or [] to disable `?`)".into());
+    }
+    check_type(type_argv)
 }
 
 /// A TOML error as logged: its message unquoted and the line it is on (from its span; no text of

@@ -40,7 +40,6 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/hooks/mod.rs", "env", 66),
     ("crates/alpheus-daemon/src/hooks/mod.rs", "on_msg", 84),
     ("crates/alpheus-daemon/src/features/launcher/calc.rs", "lex_number", 64),
-    ("crates/alpheus-daemon/src/features/launcher/config.rs", "from_text", 63),
     ("crates/alpheus-daemon/src/features/launcher/desktop.rs", "parse", 70),
     ("crates/alpheus-daemon/src/features/launcher/desktop.rs", "exec_argv", 77),
     ("crates/alpheus-daemon/src/features/launcher/host.rs", "decide", 72),
