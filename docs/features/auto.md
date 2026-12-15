@@ -101,7 +101,8 @@ default again within 10 minutes, each player that is still paused where alpheus 
 ### Night light
 
 `[auto] night_light = { ... }` warms the screen through `wlr-gamma-control-unstable-v1`, by the sun
-(`latitude`, `longitude`) or by the clock (`from`, `to`), at `temperature` kelvin, in 30-minute ramps.
+(`latitude`, `longitude`) or by the clock (`from`, `to`, which must differ: a config with `from == to` is refused, naming
+the key; a night under an hour is allowed), at `temperature` kelvin, in 30-minute ramps.
 The row of the quick panel and the Tools entry switch it by hand (`auto`, `on until 07:12`, `off until
 07:12`): a switch holds until the next transition.
 

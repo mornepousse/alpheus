@@ -100,6 +100,9 @@ impl TryFrom<RawNight> for NightLightConfig {
         } else {
             let from = r.from.as_deref().map_or(Some(21 * 60), hhmm).ok_or("auto.night_light.from: HH:MM")?;
             let to = r.to.as_deref().map_or(Some(7 * 60), hhmm).ok_or("auto.night_light.to: HH:MM")?;
+            if from == to {
+                return Err("auto.night_light: from and to must differ".into());
+            }
             Place::Hours { from, to }
         };
         Ok(NightLightConfig { place, temperature: r.temperature })

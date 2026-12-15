@@ -52,6 +52,8 @@ fn errors_name_the_key() {
         ("night_light = { latitude = 0.0, longitude = 181.0 }", "auto.night_light.longitude: -180 to 180"),
         ("night_light = { from = \"25:00\" }", "auto.night_light.from: HH:MM"),
         ("night_light = { to = \"7:5\" }", "auto.night_light.to: HH:MM"),
+        ("night_light = { from = \"21:00\", to = \"21:00\" }", "auto.night_light: from and to must differ"),
+        ("night_light = { from = \"07:00\" }", "auto.night_light: from and to must differ"),
         (
             "night_light = { latitude = 1.0, longitude = 1.0, from = \"20:00\" }",
             "auto.night_light: latitude and longitude, or from and to, not both",
@@ -61,6 +63,8 @@ fn errors_name_the_key() {
     for (line, want) in cases {
         assert_eq!(auto(&format!("[auto]\n{line}")).unwrap_err(), want, "{line}");
     }
+    let short = auto("[auto]\nnight_light = { from = \"23:30\", to = \"23:45\" }").unwrap().night_light.unwrap();
+    assert_eq!(short.place, Place::Hours { from: 23 * 60 + 30, to: 23 * 60 + 45 }, "a short night is allowed");
     let both = "[quick]\nnight_light = { toggle = [\"x\"] }\n[auto]\nnight_light = {}";
     assert_eq!(auto(both).unwrap_err(), "auto.night_light and quick.night_light: set one");
     let e = auto("[auto]\nawake_in_fullscreen = true").unwrap_err();
