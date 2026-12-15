@@ -1,0 +1,381 @@
+use super::*;
+use crate::features::voice::KeyAct;
+use alpheus_common::exec::fake::{FakeChild, FakeExecutor};
+use alpheus_common::launcher_ipc::DictateVerb;
+use std::os::unix::fs::DirBuilderExt;
+use std::time::Duration;
+
+const LINES: &str = "tts = [\"pocket-tts-lines\", \"--voice\", \"estelle\", \"--dir\", \"{dir}\"]";
+const PLAYER: &str = "player = [\"play\", \"-q\", \"{file}\", \"tempo\", \"{speed}\"]";
+const THREE: [&str; 3] = ["Alpha one.", "Bravo two.", "Charlie three."];
+
+/// A private folder of the test, removed with it.
+struct Tmp(PathBuf);
+
+impl Drop for Tmp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+struct Rig {
+    exec: FakeExecutor,
+    voice: VoiceApp,
+    dir: PathBuf,
+    _tmp: Tmp,
+}
+
+fn rig(name: &str, body: &str) -> Rig {
+    let dir = std::env::temp_dir().join(format!("alpheus-read-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
+    let config = crate::config::BarConfig::from_text(&format!("[voice]\n{body}\n")).unwrap().voice;
+    let exec = FakeExecutor::new();
+    for program in ["pocket-tts-lines", "piper-stdin", "play", "pw-record"] {
+        exec.watch_ok(program, None);
+    }
+    Rig { exec, voice: VoiceApp::in_dir(&config, dir.clone()), _tmp: Tmp(dir.clone()), dir }
+}
+
+/// The fed engine, a speed of 1.5 in the player.
+fn lines(name: &str) -> Rig {
+    rig(name, &format!("{LINES}\n{PLAYER}\nspeed = 1.5\nstt = [\"whisper\", \"{{file}}\"]"))
+}
+
+fn sentences() -> Vec<String> {
+    THREE.iter().map(|s| s.to_string()).collect()
+}
+
+impl Rig {
+    fn begin(&mut self) -> ReadOut {
+        self.voice.read_begin(&self.exec, Source::Selection(Instant::now()), sentences())
+    }
+
+    fn folder(&self) -> PathBuf {
+        self.dir.join("voice-reading")
+    }
+
+    fn children(&self) -> Vec<FakeChild> {
+        self.exec.children()
+    }
+
+    fn engine(&self) -> FakeChild {
+        self.children().remove(0)
+    }
+
+    /// The nth player started (the engine is the first child of a fed reading).
+    fn player(&self, n: usize) -> FakeChild {
+        self.children().into_iter().filter(|c| c.line().starts_with("play ")).nth(n).expect("a player")
+    }
+
+    fn generation(&self, who: Who) -> u64 {
+        self.voice.reading.as_ref().expect("a reading").generation_of(who).expect("a child of that kind")
+    }
+
+    /// The engine answers `name` in its folder (a file that exists and holds something).
+    fn answer(&mut self, name: &str) -> (PostAction, ReadOut) {
+        let path = self.folder().join(name);
+        std::fs::write(&path, b"RIFF").unwrap();
+        self.engine().reply(path.to_str().unwrap());
+        let generation = self.generation(Who::Engine);
+        self.voice.read_answers(&self.exec, generation)
+    }
+
+    /// The child of `who` ended with `code`, as the loop would hear it.
+    fn ended(&mut self, who: Who, child: &FakeChild, code: i32) -> (PostAction, ReadOut) {
+        child.end(Some(code));
+        let generation = self.generation(who);
+        self.voice.read_ended(&self.exec, who, generation)
+    }
+
+    fn spawned(&self, program: &str) -> usize {
+        self.exec.calls().iter().filter(|c| c.starts_with(program)).count()
+    }
+}
+
+#[test]
+fn one_engine_per_reading_fed_line_by_line() {
+    let mut r = lines("one-engine");
+    let out = r.begin();
+    assert_eq!(out.watch, [Who::Engine]);
+    let folder = r.folder();
+    assert_eq!(r.engine().line(), format!("pocket-tts-lines --voice estelle --dir {}", folder.display()));
+    assert_eq!(r.engine().sent(), [b"Alpha one.".to_vec()]);
+    let (post, out) = r.answer("0.wav");
+    assert_eq!(post, PostAction::Continue);
+    assert_eq!(out.watch, [Who::Player]);
+    assert_eq!(r.player(0).line(), format!("play -q {}/0.wav tempo 1.5", folder.display()));
+    assert_eq!(r.engine().sent(), [b"Alpha one.".to_vec(), b"Bravo two.".to_vec()]);
+    assert_eq!(r.spawned("pocket-tts-lines"), 1, "one engine for the whole reading");
+    for call in r.exec.calls() {
+        assert!(!call.contains("Alpha") && !call.contains("Bravo"), "a sentence in an argv: {call}");
+    }
+}
+
+#[test]
+fn the_last_answer_closes_the_input_and_the_engine_may_go() {
+    let mut r = lines("last-answer");
+    r.begin();
+    r.answer("0.wav");
+    r.answer("1.wav");
+    let first = r.player(0);
+    let (_, out) = r.ended(Who::Player, &first, 0);
+    assert_eq!(out.watch, [Who::Player], "the held sentence plays");
+    let second = r.player(1);
+    assert!(!r.engine().input_closed());
+    let (_, out) = r.answer("2.wav");
+    assert!(!out.failed);
+    assert!(r.engine().input_closed(), "the last answer closes the engine's input");
+    let engine = r.engine();
+    let (post, out) = r.ended(Who::Engine, &engine, 0);
+    assert_eq!(post, PostAction::Remove);
+    assert!(!out.failed && !out.finished, "the engine's clean end gives no notice and the players run on");
+    let (_, out) = r.ended(Who::Player, &second, 0);
+    assert_eq!(out.watch, [Who::Player]);
+    let third = r.player(2);
+    let (_, out) = r.ended(Who::Player, &third, 0);
+    assert!(out.finished && !out.failed);
+    assert!(r.voice.reading.is_none());
+    assert!(!r.folder().exists(), "the reading's folder goes with it");
+}
+
+#[test]
+fn an_engine_that_ends_early_fails_once() {
+    let mut r = lines("early-end");
+    r.begin();
+    let engine = r.engine();
+    let (post, out) = r.ended(Who::Engine, &engine, 1);
+    assert_eq!(post, PostAction::Remove);
+    assert!(out.failed && out.finished);
+    assert!(r.voice.reading.is_none());
+    assert_eq!(r.children().len(), 1, "no player started");
+    assert!(!r.folder().exists());
+}
+
+#[test]
+fn an_answer_outside_the_folder_fails() {
+    let mut r = lines("outside");
+    r.begin();
+    let outside = r.dir.join("x.wav");
+    std::fs::write(&outside, b"RIFF").unwrap();
+    r.engine().reply(outside.to_str().unwrap());
+    let generation = r.generation(Who::Engine);
+    let (post, out) = r.voice.read_answers(&r.exec, generation);
+    assert_eq!(post, PostAction::Remove);
+    assert!(out.failed && out.finished);
+    assert_eq!(r.children().len(), 1, "nothing played");
+    assert!(r.engine().killed(), "the engine never outlives its reading");
+}
+
+#[test]
+fn an_answer_with_nothing_awaited_fails() {
+    let mut r = lines("unasked");
+    r.begin();
+    r.answer("0.wav");
+    r.answer("1.wav");
+    r.engine().reply("2.wav");
+    let generation = r.generation(Who::Engine);
+    let (_, out) = r.voice.read_answers(&r.exec, generation);
+    assert!(out.failed, "sentence 2 was not asked for yet");
+}
+
+#[test]
+fn ending_a_paused_player_resumes_then_ends_it() {
+    let mut r = lines("paused-stop");
+    r.begin();
+    r.answer("0.wav");
+    let player = r.player(0);
+    r.voice.read_verb(&r.exec, ReadVerb::Pause);
+    assert_eq!(player.pauses(), 1);
+    let out = r.voice.read_verb(&r.exec, ReadVerb::Stop);
+    assert!(out.finished && !out.failed);
+    assert_eq!((player.resumes(), player.terminates()), (1, 1), "a stopped process does not act on SIGTERM");
+    assert!(player.killed(), "and it is dropped");
+    let engine = r.engine();
+    assert_eq!(engine.terminates(), 1);
+    assert!(engine.killed());
+    assert!(r.voice.reading.is_none());
+    assert!(!r.folder().exists(), "the WAVs and the folder are gone");
+}
+
+#[test]
+fn a_failed_player_fails_the_reading_once() {
+    let mut r = lines("player-fails");
+    r.begin();
+    r.answer("0.wav");
+    let player = r.player(0);
+    let (_, out) = r.ended(Who::Player, &player, 1);
+    assert!(out.failed && out.finished);
+    assert!(r.engine().killed());
+    assert!(!r.folder().exists());
+}
+
+#[test]
+fn the_read_key_again_stops_or_replaces() {
+    let mut r = lines("key");
+    let t = Instant::now();
+    r.voice.read_begin(&r.exec, Source::Selection(t), sentences());
+    assert_eq!(r.voice.key_act(None), KeyAct::Stop);
+    assert_eq!(r.voice.key_act(Some(t)), KeyAct::Stop, "the same selection");
+    r.voice.read_verb(&r.exec, ReadVerb::Stop);
+    assert_eq!(r.engine().terminates(), 1, "stop ends the engine");
+    assert_eq!(r.voice.key_act(Some(t + Duration::from_secs(1))), KeyAct::Start, "nothing reading");
+
+    r.voice.read_begin(&r.exec, Source::Selection(t), sentences());
+    let old = r.children().remove(1);
+    assert_eq!(r.voice.key_act(Some(t + Duration::from_secs(1))), KeyAct::Replace);
+    r.voice.read_begin(&r.exec, Source::Selection(t + Duration::from_secs(1)), sentences());
+    assert_eq!(old.terminates(), 1, "the old engine is ended first");
+    assert_eq!(r.spawned("pocket-tts-lines"), 3);
+    assert!(r.folder().is_dir(), "a new folder for the new engine");
+}
+
+#[test]
+fn speed_verbs_restart_the_player_only() {
+    let mut r = lines("speed");
+    r.begin();
+    r.answer("0.wav");
+    let first = r.player(0);
+    let sent = r.engine().sent();
+    let out = r.voice.read_verb(&r.exec, ReadVerb::Faster);
+    assert_eq!(out.watch, [Who::Player]);
+    assert_eq!(first.terminates(), 1);
+    assert_eq!(r.player(1).line(), format!("play -q {}/0.wav tempo 1.75", r.folder().display()));
+    assert_eq!(r.engine().sent(), sent, "the engine is not asked again");
+    assert_eq!(r.spawned("pocket-tts-lines"), 1);
+}
+
+#[test]
+fn per_sentence_engines_still_work() {
+    let mut r = rig("per-sentence", &format!("tts = [\"piper-stdin\", \"--out\", \"{{out}}\"]\n{PLAYER}"));
+    r.begin();
+    let engine = r.engine();
+    assert_eq!(engine.line(), format!("piper-stdin --out {}/voice-0.wav", r.dir.display()));
+    assert_eq!(engine.input(), Some(b"Alpha one.".to_vec()), "the sentence on standard input");
+    assert!(engine.sent().is_empty(), "no fed engine");
+    std::fs::write(r.dir.join("voice-0.wav"), b"RIFF").unwrap();
+    let (post, out) = r.ended(Who::Engine, &engine, 0);
+    assert_eq!(post, PostAction::Remove);
+    assert_eq!(out.watch, [Who::Player, Who::Engine], "the player, and the next sentence's run");
+    assert_eq!(r.player(0).line(), format!("play -q {}/voice-0.wav tempo 1.0", r.dir.display()));
+}
+
+#[test]
+fn a_failed_per_sentence_run_gives_one_notice() {
+    let mut r = rig("per-sentence-fails", &format!("tts = [\"piper-stdin\", \"--out\", \"{{out}}\"]\n{PLAYER}"));
+    r.begin();
+    let engine = r.engine();
+    let (_, out) = r.ended(Who::Engine, &engine, 1);
+    assert!(out.failed && out.finished);
+    assert!(!r.dir.join("voice-0.wav").exists(), "its file goes");
+    assert_eq!(r.children().len(), 1);
+}
+
+#[test]
+fn a_selection_change_during_a_reading_does_nothing() {
+    let mut r = lines("selection-change");
+    let t = Instant::now();
+    r.voice.read_begin(&r.exec, Source::Selection(t), sentences());
+    let calls = r.exec.calls();
+    assert_eq!(r.voice.key_act(Some(t + Duration::from_secs(5))), KeyAct::Replace, "only the key replaces");
+    assert_eq!(r.exec.calls(), calls);
+    assert!(r.voice.reading.is_some());
+}
+
+#[test]
+fn dropping_the_feature_ends_the_reading() {
+    let mut r = lines("drop");
+    r.begin();
+    r.answer("0.wav");
+    let (engine, player) = (r.engine(), r.player(0));
+    let (voice, folder) = (r.voice, r.dir.join("voice-reading"));
+    assert!(folder.is_dir());
+    drop(voice);
+    assert!(engine.killed() && player.killed(), "both killed and reaped");
+    assert!(!folder.exists());
+}
+
+#[test]
+fn the_engine_closing_its_output_ends_only_the_answers_watch() {
+    let mut r = lines("closed-output");
+    r.begin();
+    r.engine().close_output();
+    let generation = r.generation(Who::Engine);
+    let (post, out) = r.voice.read_answers(&r.exec, generation);
+    assert_eq!(post, PostAction::Remove);
+    assert!(!out.failed && r.voice.reading.is_some(), "the pidfd tells the end");
+}
+
+#[test]
+fn a_last_answer_and_the_end_in_one_wake_up_is_no_failure() {
+    let mut r = lines("answer-then-end");
+    r.voice.read_begin(&r.exec, Source::Selection(Instant::now()), vec!["Alpha one.".into()]);
+    let path = r.folder().join("0.wav");
+    std::fs::write(&path, b"RIFF").unwrap();
+    r.engine().reply(path.to_str().unwrap());
+    let engine = r.engine();
+    let (_, out) = r.ended(Who::Engine, &engine, 0);
+    assert!(!out.failed, "the answer waiting in the pipe is read before the end is judged");
+    assert_eq!(out.watch, [Who::Player]);
+}
+
+#[test]
+fn a_stale_end_is_dropped() {
+    let mut r = lines("stale");
+    r.begin();
+    let (post, out) = r.voice.read_ended(&r.exec, Who::Player, 999);
+    assert_eq!(post, PostAction::Remove);
+    assert!(!out.failed && r.voice.reading.is_some());
+    let (post, _) = r.voice.read_answers(&r.exec, 999);
+    assert_eq!(post, PostAction::Remove);
+}
+
+#[test]
+fn a_child_not_ended_yet_stays_watched() {
+    let mut r = lines("pending");
+    r.begin();
+    let generation = r.generation(Who::Engine);
+    let (post, _) = r.voice.read_ended(&r.exec, Who::Engine, generation);
+    assert_eq!(post, PostAction::Continue);
+}
+
+#[test]
+fn the_dictation_key_stops_a_reading_first() {
+    let mut r = lines("dictation-stops");
+    r.begin();
+    r.answer("0.wav");
+    let (engine, player) = (r.engine(), r.player(0));
+    let out = r.voice.dictate(&r.exec, &Vec::new, DictateVerb::Toggle);
+    assert!(out.read.finished, "the reading's end reaches the glue");
+    assert_eq!((engine.terminates(), player.terminates()), (1, 1));
+    assert!(r.voice.reading.is_none());
+    assert!(r.exec.calls().iter().any(|c| c.starts_with("pw-record")), "then the recording starts");
+}
+
+#[test]
+fn a_reading_shows_in_the_state_the_verbs_judge() {
+    let mut r = lines("state");
+    assert!(!r.voice.state().reading);
+    r.begin();
+    assert!(r.voice.state().reading);
+    r.voice.read_verb(&r.exec, ReadVerb::Stop);
+    assert!(!r.voice.state().reading);
+}
+
+#[test]
+fn a_child_that_cannot_be_started_fails_the_reading() {
+    let mut r = lines("no-engine");
+    r.exec.watch_err("pocket-tts-lines", alpheus_common::exec::ExecError::NotFound);
+    let out = r.begin();
+    assert!(out.failed && out.finished);
+    assert!(r.voice.reading.is_none());
+    assert!(!r.folder().exists());
+}
+
+#[test]
+fn a_line_the_engine_refuses_fails_the_reading() {
+    let mut r = lines("refused-line");
+    let long = "a".repeat(alpheus_common::exec::MAX_INPUT);
+    let out = r.voice.read_begin(&r.exec, Source::Area(Instant::now()), vec![long]);
+    assert!(out.failed && out.finished, "the model never hands the engine a refused line, but the glue judges the send");
+}

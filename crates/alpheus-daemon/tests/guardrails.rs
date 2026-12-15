@@ -1256,9 +1256,9 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // it runs, and the recorder while it records, each removed with the child's end. A pidfd turns
         // readable only when its process ends, so it never wakes the loop before.
         ("captures/app.rs", "Generic::new", 1),
-        // The voice feature's one child watch (a pidfd, readable only when its child ends) and its one DeadlineTimer (the
-        // dictation's cap, a note's end), armed only while one is pending (the owner's go, 2026-12-15).
-        ("features/voice/app.rs", "Generic::new", 1),
+        // The voice feature's child watch (a pidfd, readable only when its child ends) and a fed engine's answers (only while
+        // its reading runs), and its one DeadlineTimer (the cap, a note's end), armed only while pending (owner's go, 2026-12-15).
+        ("features/voice/app.rs", "Generic::new", 2),
         ("features/voice/app.rs", "Timer::", 1),
         // The managed control-center window's terminal: its pidfd is on the loop from its start to its
         // end, readable only then (`center/app.rs`).

@@ -7,7 +7,6 @@ mod config;
 mod dictation;
 mod files;
 mod lexicon;
-#[allow(dead_code)] // the reading's glue (the reading queue wired)
 mod reader;
 mod split;
 
@@ -77,7 +76,6 @@ pub enum KeyAct {
 /// The read key: `reading_since` is the moment of the text the reading in progress came from (None:
 /// no reading), `newest_selection` the newest selection held. A selection newer than the source
 /// replaces the reading; else the key stops it.
-#[allow(dead_code)] // the reading's glue
 pub fn on_read_key(reading_since: Option<Instant>, newest_selection: Option<Instant>) -> KeyAct {
     match (reading_since, newest_selection) {
         (None, _) => KeyAct::Start,

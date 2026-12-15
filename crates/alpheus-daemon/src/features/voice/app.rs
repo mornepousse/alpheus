@@ -4,7 +4,7 @@
 mod dictate;
 mod read;
 
-use super::{Lexicon, Note, State, Verb, VoiceConfig, load_lexicon, prepare, verdict};
+use super::{KeyAct, Lexicon, Note, State, Verb, VoiceConfig, load_lexicon, prepare, verdict};
 use crate::captures::{Plan, plan_read};
 use crate::deadline::DeadlineTimer;
 use crate::log::write as log;
@@ -12,6 +12,7 @@ use crate::wayland::App;
 use alpheus_common::exec::Watched;
 use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb, Reply, Request, wipe};
 use dictate::{Cx, Dictator, Out, Ready};
+use read::Reading;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction, RegistrationToken};
 use std::path::PathBuf;
@@ -39,6 +40,10 @@ pub(crate) struct VoiceApp {
     /// `$XDG_RUNTIME_DIR/alpheus`, where the private files are.
     dir: PathBuf,
     dictator: Dictator,
+    /// The reading in progress, if any; its children are on the loop only while it runs.
+    reading: Option<Reading>,
+    /// Gives each child of a reading its generation.
+    generations: std::cell::Cell<u64>,
     /// The one deadline: the dictation's cap while it records, a note's end.
     timer: DeadlineTimer,
 }
@@ -50,6 +55,10 @@ pub(super) enum Who {
     Recogniser,
     Typer,
     Copier,
+    /// The reading's engine, fed or one run per sentence.
+    Engine,
+    /// The reading's player.
+    Player,
 }
 
 /// A watched child of the feature: the handle (dropped: killed and reaped) and its pidfd's watch.
@@ -76,6 +85,8 @@ impl VoiceApp {
             area_pressed: None,
             dir,
             dictator: Dictator::new(config),
+            reading: None,
+            generations: std::cell::Cell::new(0),
             timer: DeadlineTimer::new(),
         }
     }
@@ -128,7 +139,7 @@ impl VoiceApp {
         State {
             reads: self.config.reads(),
             dictates: self.config.dictates(),
-            reading: false,
+            reading: self.reading.is_some(),
             dictating: self.dictator.running(),
             speed_at: self.config.speed_at(),
         }
@@ -165,25 +176,38 @@ fn guard(f: impl FnOnce() -> Reply) -> Reply {
 
 fn answer_request(app: &mut App, request: &Request) -> Reply {
     let reply = app.voice.answer(request);
-    if reply == Reply::Done && matches!(request, Request::Read(ReadVerb::Area)) {
-        return read_area(app);
+    if reply != Reply::Done {
+        return reply;
     }
-    if let (Reply::Done, Request::Dictate(verb)) = (&reply, request) {
-        dictate_verb(app, *verb);
+    match request {
+        Request::Read(ReadVerb::Area) => return read_area(app),
+        Request::Read(ReadVerb::Selection) => read_selection(app),
+        Request::Read(verb) => read::verb(app, *verb),
+        Request::Dictate(verb) => dictate_verb(app, *verb),
+        _ => {}
     }
-    if reply == Reply::Done && matches!(request, Request::Read(ReadVerb::Selection)) && !crate::clipboard::control::read_for_voice(app) {
+    reply
+}
+
+/// `--read selection`: the key stops the reading going unless a newer selection replaces it;
+/// else the selection is read.
+fn read_selection(app: &mut App) {
+    let newest = crate::clipboard::control::newest_for_voice(app);
+    if app.voice.key_act(newest) == KeyAct::Stop {
+        read::stop(app);
+    } else if !crate::clipboard::control::read_for_voice(app) {
         if app.clipboard.is_none() && !std::mem::replace(&mut app.voice.no_protocol_logged, true) {
             log("voice: no data-control protocol; the selection is not read");
         }
         app.voice.note = Some(Note::NothingToRead);
     }
-    reply
 }
 
 /// `--read area`: the capture flow with the reading goal; refused as `--capture ocr` is.
 fn read_area(app: &mut App) -> Reply {
     match plan_read(app.screencopy.is_some(), app.capture_tools()) {
         Plan::Capture(job) => {
+            read::stop(app);
             app.voice.area_pressed = Some(Instant::now());
             app.capture_guarded("verb", |app| app.capture_begin(job));
             Reply::Done
@@ -196,6 +220,7 @@ fn read_area(app: &mut App) -> Reply {
 impl Drop for VoiceApp {
     /// Every child killed and reaped, every private file removed, every text wiped.
     fn drop(&mut self) {
+        self.read_shutdown();
         self.dictator.shutdown(&self.dir);
     }
 }
@@ -291,6 +316,7 @@ fn step(app: &mut App, run: impl FnOnce(&mut VoiceApp, &dyn alpheus_common::exec
         out.failed |= more.failed;
         out.note = more.note.or(out.note);
     }
+    read::settle(app, std::mem::take(&mut out.read));
     app.voice.settle_note(&out);
     if out.failed {
         dictate::failed(app);
@@ -307,10 +333,39 @@ fn sync_timer(app: &mut App) {
 fn watch(app: &mut App) -> bool {
     let (Some(handle), Some(run)) = (app.loop_handle.clone(), app.voice.dictator.running_child()) else { return false };
     let Some(fd) = run.child.exit_fd() else { return false };
-    let (who, generation) = (run.who, run.generation);
-    let source = Generic::new(fd, Interest::READ, Mode::Level);
-    run.token = handle.insert_source(source, move |_, _, app: &mut App| Ok(child_ended(app, who, generation))).ok();
+    run.token = watch_pidfd(&handle, fd, run.who, run.generation);
     run.token.is_some()
+}
+
+/// The reading's child of `who`: its pidfd on the loop, and a fed engine's answers.
+fn watch_read(app: &mut App, who: Who) -> bool {
+    let Some(handle) = app.loop_handle.clone() else { return false };
+    let Some((fd, generation, answers)) = app.voice.reading.as_ref().and_then(|r| r.watch_of(who)) else { return false };
+    let token = watch_pidfd(&handle, fd, who, generation);
+    let answers = answers.and_then(|fd| {
+        let source = Generic::new(fd, Interest::READ, Mode::Level);
+        handle.insert_source(source, move |_, _, app: &mut App| Ok(read::engine_said(app, generation))).ok()
+    });
+    let watched = token.is_some();
+    if let Some(r) = app.voice.reading.as_mut() {
+        r.set_tokens(who, token, answers);
+    }
+    watched
+}
+
+fn watch_pidfd(
+    handle: &smithay_client_toolkit::reexports::calloop::LoopHandle<'static, App>,
+    fd: std::os::fd::OwnedFd,
+    who: Who,
+    generation: u64,
+) -> Option<RegistrationToken> {
+    let source = Generic::new(fd, Interest::READ, Mode::Level);
+    handle
+        .insert_source(source, move |_, _, app: &mut App| match who {
+            Who::Engine | Who::Player => Ok(read::child_ended(app, who, generation)),
+            _ => Ok(child_ended(app, who, generation)),
+        })
+        .ok()
 }
 
 impl VoiceApp {
@@ -326,7 +381,13 @@ impl VoiceApp {
 
     /// A dictation verb; the key while idle stops a reading first.
     fn dictate(&mut self, exec: &dyn alpheus_common::exec::Executor, copy: &dyn Fn() -> Vec<String>, verb: DictateVerb) -> Out {
-        self.with_cx(exec, copy, |d, cx| d.verb(cx, verb, &mut || read::stop()))
+        let rcx = read::ReadCx { exec, dir: &self.dir, config: &self.config, generations: &self.generations };
+        let cx = Cx { exec, dir: &self.dir, config: &self.config, copy_source: copy, copy: std::cell::OnceCell::new() };
+        let mut stopped = read::ReadOut::default();
+        let reading = &mut self.reading;
+        let mut out = self.dictator.verb(&cx, verb, &mut || stopped = read::stop_reading(reading, &rcx));
+        out.read = stopped;
+        out
     }
 
     fn dictate_cap(&mut self, exec: &dyn alpheus_common::exec::Executor, copy: &dyn Fn() -> Vec<String>) -> Out {

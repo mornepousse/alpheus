@@ -11,7 +11,6 @@ pub const DICTATION_WAV: &str = "dictation.wav";
 pub const DICTATION_TXT: &str = "dictation.txt";
 
 /// The reading's `n`th sentence, as the engine writes it.
-#[allow(dead_code)] // the reading queue
 pub fn voice_wav(n: usize) -> String {
     format!("voice-{n}.wav")
 }
@@ -21,7 +20,6 @@ pub const READING_DIR: &str = "voice-reading";
 
 /// The reading's folder in `dir` (the private folder, checked), made 0700 with a leftover one
 /// removed first; a link at the name is refused.
-#[allow(dead_code)] // the reading queue's glue
 pub fn make_reading_dir(dir: &Path) -> std::io::Result<PathBuf> {
     use std::os::unix::fs::DirBuilderExt;
     dir_is_ours(dir)?;
@@ -55,7 +53,6 @@ pub fn remove_reading_dir(dir: &Path) {
 /// The WAV an engine answered with, if it is a file of `folder` and nothing else: a trailing `\r`
 /// dropped, one plain name joined to the folder (or that same path written whole), the parent
 /// exactly the folder, the name not hidden, a regular non-empty file (never a link).
-#[allow(dead_code)] // the reading queue's glue
 pub fn answer_path(folder: &Path, line: &str) -> Option<PathBuf> {
     let line = line.strip_suffix('\r').unwrap_or(line);
     if line.is_empty() {

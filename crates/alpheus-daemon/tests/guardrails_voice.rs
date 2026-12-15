@@ -183,3 +183,40 @@ fn the_scans_bite() {
     assert!(!fixed_log("log(text)"));
     assert!(!fixed_log("log(\"a {}\")"));
 }
+
+/// A fed engine is written, closed and started by the reader's glue alone, and its argv is a filled
+/// template: `.send(`, `.close_input(` and `spawn_fed(` appear in `features/voice/app/read.rs` only.
+#[test]
+fn only_the_reader_feeds() {
+    let mut starts = 0;
+    for (name, code) in voice_files() {
+        let reader = name == "features/voice/app/read.rs";
+        for word in [".send(", ".close_input(", "spawn_fed("] {
+            assert!(reader || !code.contains(word), "{word} in {name}");
+        }
+        for call in call_texts(&code, &["start_fed("]).iter().filter(|c| !c.starts_with("start_fed(exec:")) {
+            starts += 1;
+            assert!(
+                call.starts_with("start_fed(cx.exec, &fill(") || call.starts_with("start_fed(exec, argv"),
+                "a fed argv not made by fill: {call}"
+            );
+        }
+    }
+    assert!(starts >= 1, "the fed start was found");
+}
+
+/// The reading's loop callbacks are guarded as the dictation's are, and `--read area` stops a
+/// reading at the request, before the capture begins.
+#[test]
+fn the_reading_s_callbacks_are_guarded_and_area_stops_it() {
+    let files = voice_files();
+    let code = |n: &str| &files.iter().find(|(f, _)| f == n).unwrap_or_else(|| panic!("{n}")).1;
+    let read = code("features/voice/app/read.rs");
+    for callback in ["child_ended", "engine_said"] {
+        assert!(body_of(read, callback).contains("guarded(app"), "{callback} is not guarded");
+    }
+    assert!(body_of(read, "guarded").contains("child_guard("));
+    let area = body_of(code("features/voice/app.rs"), "read_area");
+    let (stop, begin) = (area.find("read::stop(app)"), area.find("capture_begin"));
+    assert!(stop.is_some() && stop < begin, "the reading is stopped before the capture begins");
+}

@@ -453,6 +453,11 @@ pub(crate) fn voice_stop(app: &mut App) -> Option<VoiceRead> {
     Some(read)
 }
 
+/// When the newest selection voice holds arrived, if any.
+pub(crate) fn newest_for_voice(app: &App) -> Option<Instant> {
+    app.clipboard.as_ref().and_then(|c| c.device.newest())
+}
+
 /// `--read selection`: reads the newest usable offer, the older one when it gives nothing. False:
 /// nothing can be read (no device, no usable offer).
 pub(crate) fn read_for_voice(app: &mut App) -> bool {

@@ -57,6 +57,8 @@ pub(in crate::features::voice) struct Out {
     pub unwatch: Option<smithay_client_toolkit::reexports::calloop::RegistrationToken>,
     pub note: Option<Note>,
     pub failed: bool,
+    /// A reading the key stopped first: its glue (watches, files) is the reading's.
+    pub read: super::read::ReadOut,
 }
 
 /// What a pidfd turning readable meant.
@@ -162,7 +164,7 @@ impl Dictator {
                 let ends = cx.ends();
                 self.model.typer_ended(code == Some(0), text, &ends)
             }
-            Who::Copier => {
+            Who::Copier | Who::Engine | Who::Player => {
                 wipe_opt(&mut self.text);
                 self.model.copy_ended(code == Some(0))
             }
@@ -318,7 +320,12 @@ fn recorded(dir: &Path) -> bool {
 }
 
 /// `argv` started: the program and its arguments, with an input and a file for its output.
-fn start(exec: &dyn Executor, argv: &[String], input: Option<WatchedInput<'_>>, stdout: Option<&PathBuf>) -> Option<Box<dyn Watched>> {
+pub(super) fn start(
+    exec: &dyn Executor,
+    argv: &[String],
+    input: Option<WatchedInput<'_>>,
+    stdout: Option<&PathBuf>,
+) -> Option<Box<dyn Watched>> {
     let (program, args) = argv.split_first()?;
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let stdout = stdout.map(PathBuf::as_path);
@@ -332,14 +339,19 @@ fn start(exec: &dyn Executor, argv: &[String], input: Option<WatchedInput<'_>>, 
 /// The notice, through alpheus's own server only while it serves: critical, in fixed words.
 pub(super) fn failed(app: &mut App) {
     log("voice: dictation failed");
+    notify_critical(app, "Dictation", "Dictation failed");
+}
+
+/// A critical notice in fixed words, through alpheus's own server only while it serves.
+pub(super) fn notify_critical(app: &mut App, summary: &'static str, body: &'static str) {
     if !app.notifications().is_some_and(|s| s.held()) {
         return;
     }
     let incoming = Incoming {
         app_name: "alpheus".into(),
         replaces_id: 0,
-        summary: "Dictation".into(),
-        body: "Dictation failed".into(),
+        summary: summary.into(),
+        body: body.into(),
         actions: Vec::new(),
         urgency: Urgency::Critical,
         expire_ms: -1,

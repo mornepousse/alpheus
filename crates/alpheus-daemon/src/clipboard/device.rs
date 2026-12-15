@@ -152,6 +152,11 @@ impl DataDevice {
         slot.as_ref().map(|(offer, _)| offer.clone())
     }
 
+    /// When the newest held offer arrived (the read key replaces a reading only with a newer one).
+    pub(crate) fn newest(&self) -> Option<Instant> {
+        [&self.held_selection, &self.held_primary].into_iter().filter_map(|slot| slot.as_ref().map(|(_, at)| *at)).max()
+    }
+
     /// What the read key reads, best first.
     pub(crate) fn picks(&self, quiet: bool) -> Vec<Pick> {
         let seen = |slot: &Option<(Offer, Instant)>| slot.as_ref().map(|(offer, at)| Seen::of(&offer.mime_types(), *at));
