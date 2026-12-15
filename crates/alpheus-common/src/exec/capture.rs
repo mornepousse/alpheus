@@ -97,6 +97,13 @@ pub(super) fn wipe(b: &mut [u8]) {
     std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
 }
 
+/// Truncates `bytes` to `at`; what is dropped (the byte read past the cap) would stay in the
+/// buffer's spare room, so it is wiped first.
+fn drop_from(bytes: &mut Vec<u8>, at: usize) {
+    wipe(&mut bytes[at..]);
+    bytes.truncate(at);
+}
+
 /// How much the next read may take: up to one byte past the cap, never more than the array holds.
 fn room(limits: &CaptureLimits, have: usize, array: usize) -> usize {
     limits.max_bytes.saturating_add(1).saturating_sub(have).clamp(1, array)
@@ -151,9 +158,7 @@ fn read_loop(out: &mut ChildStdout, pid: u32, start: Instant, limits: &CaptureLi
                 Ok(n) => {
                     bytes.extend_from_slice(&chunk[..n]);
                     if let Some(at) = cutter.cut(&bytes, limits) {
-                        // The byte read past the cap stays in the buffer's spare room: wipe it first.
-                        wipe(&mut bytes[at..]);
-                        bytes.truncate(at);
+                        drop_from(&mut bytes, at);
                         return (bytes, Stop::Capped);
                     }
                 }
