@@ -1,7 +1,5 @@
-//! What the command panel draws, as data: a search field, a tab strip, a list of labels and
-//! two-line items beside a detail card, a footer. A source (the Tools menu, the launcher's modes)
-//! builds one `Sheet` per frame, borrowing its text; `panel::render_sheet` draws it and
-//! `panel::hit_sheet` answers a click on it. Types only: no drawing, no state.
+//! What the command panel draws, as data: a search field, a tab strip, a list beside a detail card, a
+//! footer. A source builds one `Sheet` per frame; `panel` draws it and answers a click. Types only.
 //!
 //! See: docs/features/launcher.md ("How it is built").
 

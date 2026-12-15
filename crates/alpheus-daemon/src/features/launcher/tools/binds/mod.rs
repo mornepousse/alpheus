@@ -1,11 +1,6 @@
 //! The keybinding cheatsheet's parser: the compositor's key bindings read from its config files,
-//! grouped and described. Pure: the files come through the `Files` seam, which the glue
-//! (`launcher/tools/app.rs`) fills with the disk when the Keybindings level opens.
-//!
-//! `roots` names the first files (`binds_files`, else the dialect's own config); `load` walks them
-//! breadth-first in file order, each file's includes queued after it, and the dialect's parser
-//! (`mango.rs`, `sway.rs`) turns each line into a `Bind`. Descriptions and combos come from
-//! `describe.rs`.
+//! grouped and described. Pure: the files come through the `Files` seam. The dialects are `mango.rs`
+//! and `sway.rs`; descriptions come from `describe.rs`.
 //!
 //! Never:
 //! - read without a bound: MAX_FILES files, MAX_BYTES in all, MAX_BINDS binds, MAX_GROUPS groups,

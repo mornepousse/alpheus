@@ -1,15 +1,8 @@
-//! `.desktop` files (XDG Desktop Entry Specification 1.5), the parts the
-//! launcher uses: the `[Desktop Entry]` group and its `[Desktop Action x]`
-//! groups, value escapes (`\s \n \t \r \\`, `\;` in lists), localized keys
-//! (`lang_COUNTRY@MODIFIER` lookup order), `Hidden`, `NoDisplay`,
-//! `OnlyShowIn`/`NotShowIn`, `TryExec`, and the `Exec` quoting rules and
-//! field codes. Hand-written (≈ 400 lines) rather than the
-//! `freedesktop-desktop-entry` crate: one dependency fewer for the part of the format the launcher
-//! actually reads (CONTRIBUTING.md, "No heavy dependency for configuration or convenience").
+//! `.desktop` files (Desktop Entry Specification 1.5), the parts the launcher uses: entries and
+//! actions, escapes, localized keys, the visibility keys, `Exec` quoting and field codes. Hand-written
+//! rather than a crate: lenient where real files are sloppy, strict where a mistake launches the wrong thing.
 //!
-//! Lenient where real files are sloppy (unknown escapes kept, booleans
-//! "true"/"1", desktop names compared case-insensitively), strict where a
-//! mistake would launch the wrong thing (Exec quoting, unknown field codes).
+//! See: docs/features/launcher.md ("How it is built").
 
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};

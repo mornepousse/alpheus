@@ -1,7 +1,6 @@
-//! The Tools menu's levels, rows and confirmation question: which rows the
-//! current level lists, what Enter does on each, how the question is asked and expires. Pure: no
-//! thread, no command, no log; the model (`Launcher`) owns the query and the selection and ranks
-//! the rows with its own `Ranker`, the host runs the jobs and arms the deadline.
+//! The Tools menu's levels, rows and confirmation question: what each level lists, what Enter does,
+//! how the question is asked and expires. Pure: no thread, no command, no log; the model owns the
+//! query and the selection, the host runs the jobs.
 
 use super::binds::{self, Binds};
 use super::catalog::{BUILTINS, BuiltinAction, Catalog, Choices, EntryKind, Item};

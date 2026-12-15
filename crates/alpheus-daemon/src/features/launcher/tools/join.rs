@@ -1,11 +1,6 @@
 //! The hook points of the Tools menu for the clipboard, the shield and the diagnostics tab: the only
 //! file of the menu that calls their own functions and types.
 //!
-//! Each of the three is a feature of its own, built in parallel with the menu and merged into it. The
-//! menu's other files do not know them; this one gives, for each, what the menu needs: a function that
-//! says whether its row shows, and one that opens it (the diagnostics tab, which is a page of the
-//! control center, is a constant instead).
-//!
 //! Never:
 //! - hold any state or start a thread, a process or a timer: each function asks the app or hands it a
 //!   request;

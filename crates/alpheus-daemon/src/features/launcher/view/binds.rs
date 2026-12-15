@@ -1,8 +1,5 @@
-//! The Keybindings level drawn in the command panel's box, with the panel's pieces: the search
-//! field, a blank row, the tab strip (`All`, then each group), a line, the list (each binding on
-//! two lines: its combo in a capsule then its description, its command dim under it; on All under
-//! its group's label) beside the selected binding's card, a line, the footer. Every number is in
-//! the ring's coordinates, as in the rest of the view.
+//! The Keybindings level drawn in the command panel's box: search field, tab strip, the list of
+//! bindings beside the selected one's card, the footer. Every number is in the ring's coordinates.
 //!
 //! See: docs/features/tools-menu.md ("Keybindings").
 

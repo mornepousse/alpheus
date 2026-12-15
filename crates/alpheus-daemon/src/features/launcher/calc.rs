@@ -1,8 +1,6 @@
-//! The launcher's calculator: a pure evaluator, no state, no I/O.
-//! A hand-written lexer, a recursive-descent parser carrying a depth counter, and
-//! evaluation over exact `i128` values that fall back to `f64`.
-//! `%` is the truncated remainder, as in Rust and C: it takes the sign of the left operand
-//! (`-7 % 3` is `-1`).
+//! The launcher's calculator: a pure evaluator over exact `i128` values that fall back to `f64`.
+//! A hand-written lexer and a depth-counted recursive-descent parser; `%` is the truncated
+//! remainder, as in Rust and C. No state, no I/O.
 
 use std::fmt;
 

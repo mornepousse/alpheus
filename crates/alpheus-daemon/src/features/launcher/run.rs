@@ -1,11 +1,6 @@
-//! Activation → argv → the executor: the only place
-//! the launcher builds a command line. Apps start in their own systemd
-//! scope when a user manager exists (they never die with the bar), fully
-//! detached otherwise; `Exec` is expanded per the Desktop Entry spec and
-//! passed as argv, never through a shell; the shell only for what the user
-//! typed in the Commands mode; windows are focused through the `focus`
-//! template (`wm-set focus-window` by default), the only write path to the
-//! compositor.
+//! Activation to argv to the executor: the only place the launcher builds a command line. Apps start
+//! in their own systemd scope, `Exec` is expanded per the spec and never goes through a shell, and
+//! windows are focused through the `focus` template, the only write path to the compositor.
 
 use crate::actions::substitute;
 use crate::features::launcher::desktop::{BadExec, DesktopEntry, ExecContext, exec_argv};

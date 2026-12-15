@@ -1,10 +1,5 @@
-//! Sway's config lines: `bindsym` and `bindcode` (`[--flags] combo action…`, alone or as a
-//! `bindsym { combo action }` block) become binds; `set $name value` defines a variable the lines
-//! after it expand; `include path` names files to read next (relative to the including file, a `*`
-//! or `?` in the last component listing that folder); `mode "name" { … }` is the group `name`;
-//! outside a mode, `# ── Name ──` opens a group. Every other block (`bar`, `input`, `output`…) is
-//! skipped whole, its own `bindsym` lines too (a bar's are mouse buttons on the bar). A line ending
-//! in `\` goes on with the next.
+//! Sway's config lines: `bindsym` and `bindcode` become binds, `set` defines a variable, `include`
+//! names the next files, a `mode` block is a group; every other block is skipped whole.
 
 use super::describe::{self, rule_name};
 use super::mango::split_comment;

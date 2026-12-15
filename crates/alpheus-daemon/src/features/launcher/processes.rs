@@ -1,12 +1,5 @@
 //! The kill list's pure half: a snapshot of the user's processes read from `/proc`, the rows built
-//! from one or two snapshots, and the signal that checks a pid's start time before it is sent.
-//!
-//! `snapshot` reads a `/proc`-shaped folder (the real one, or a temporary one in a test) and keeps
-//! only the processes of one user, at most `MAX_PROCESSES` of them. `rows` turns a snapshot into the
-//! list the box shows: the processes that may be offered, sorted by memory, or by CPU once a second
-//! snapshot gave a figure. `send` is the only way a signal leaves this file, and it goes through a
-//! `Signaller` so that a test records the signal instead of sending it. The other half,
-//! `processes_app.rs`, holds the box's state, the second sample and the real `Signaller`.
+//! from it, and the signal that checks a pid's start time before it is sent through a `Signaller`.
 //!
 //! Never:
 //! - offer PID 1, alpheus itself, the session leader, the compositor or the user manager: `rows`

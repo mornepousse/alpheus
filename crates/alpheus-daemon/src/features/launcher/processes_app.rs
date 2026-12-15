@@ -1,12 +1,5 @@
 //! The kill list's wiring on the daemon's state: opening the list, its second sample, the signal.
-//!
-//! The rows, the exclusions and the start-time check are pure and live in `processes.rs`; the keys
-//! and the question are the launcher model's. This file is the part that touches the rest of the
-//! daemon. When the list opens it reads `/proc` once and shows the rows sorted by memory; 300 ms
-//! later one more read fills in the CPU and sorts again; then nothing more is read. One
-//! `DeadlineTimer` follows the next of two moments (the second sample, the end of a force-kill
-//! question) and exists only while the list is open and one of them is pending. A signal goes
-//! through the `Signaller` seam, whose real form is `kill(2)` plus a start-time read.
+//! One `DeadlineTimer` follows the next pending moment and exists only while the list is open.
 //!
 //! Never:
 //! - keep a timer or a sample while the list is closed: `processes_timer_sync` clears both

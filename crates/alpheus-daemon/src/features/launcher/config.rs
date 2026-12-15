@@ -1,42 +1,7 @@
-//! ~/.config/alpheus/launcher.toml, optional, read at each open of the
-//! launcher (nothing kept while it is closed). Absent: defaults, no message.
-//! Invalid: defaults and one line in the daemon's log. Never an abort.
+//! launcher.toml, optional, read at each open of the launcher. Absent: defaults, no message. Invalid:
+//! defaults and one line in the daemon's log, never an abort.
 //!
-//! `terminal` and `terminal_hold` are separate keys, one per flag style a terminal emulator
-//! needs (plain vs. held-open): neither is derived from the other, so switching away from foot
-//! means setting both.
-//!
-//! ```toml
-//! terminal = ["foot", "-e"]                        # Terminal=true apps, plain (no hold)
-//! terminal_hold = ["foot", "--hold", "-e"]          # a command or typed shell text, Enter (stays open)
-//! copy = ["wl-copy"]                               # the calculator's Enter: the result on its stdin; [] hides the action
-//! search = "https://duckduckgo.com/?q={query}"     # the `?` prefix's URL, {query} percent-encoded; "" disables `?`
-//! open = ["xdg-open"]                              # opens that URL (the URL is appended); [] disables `?`
-//! rows = 10                                        # most results listed, 3 to 30
-//! proc_dir = "/proc"                               # a testing seam: only narrows which pids the kill list shows (an absolute path)
-//! history = 200                                    # entries kept, 0 to 1000; 0 disables the history
-//! focus = ["wm-set", "focus-window", "{window}"]   # {window}: address:0x… (Hyprland), id:N (niri)
-//! [[sources]]                                      # menu scripts whose lines are searchable (at most 8)
-//! name = "Outils"                                  # 1 to 32 characters, unique; in logs and the history key
-//! list = ["my-menu", "--list"]                     # argv, no shell, run once per open on the scan thread
-//! run = ["my-menu", "{line}"]                      # argv; the one element "{line}" becomes the chosen line
-//! [prefixes]
-//! commands = ">"
-//! windows = "w "
-//! tools = "/"                                      # jumps into the Tools menu; "" turns it off
-//! [tools]                                          # the Tools menu (`alpheus-launch --tools`), see tools::config
-//! builtins = true
-//! reload = ["my-reload"]                           # what "Reload the bar" runs; [] hides it
-//! [[tools.category]]                               # at most 16
-//! name = "Nix"
-//! [[tools.entry]]                                  # at most 128
-//! name = "Update"
-//! category = "Nix"
-//! run = ["my-update", "--all"]                       # also: terminal, hold, confirm, state, choices, choices_cmd
-//! [wallpaper]                                      # the wallpaper picker, off while dir is empty, see crate::wallpaper
-//! dir = "~/Pictures/walls"
-//! color = "#1d2021"                                # shown under the image and while none is drawn
-//! ```
+//! See: docs/configuration.md (every key and default).
 
 mod prefixes;
 mod sources;

@@ -1,7 +1,6 @@
-//! The launcher's command sources: a `[[sources]]` table's `list` read once per open on the scan thread
-//! (`Executor::capture`, 1 s, 2,000 lines, 256 KiB), its lines cleaned and split into an entry and its path; `run` built with
-//! the chosen line as one argument. Nothing here runs between opens, nothing through a shell, and
-//! no line ever reaches the log.
+//! The launcher's command sources: a `[[sources]]` table's `list` read once per open on the scan
+//! thread (1 s, 2,000 lines, 256 KiB), its lines cleaned into entries, `run` built with the chosen
+//! line as one argument. Nothing runs between opens or through a shell; no line reaches the log.
 //!
 //! See: docs/features/launcher.md and docs/decisions.md ("The launcher reads its command sources after the
 //! apps, on the same thread", "A command source is bounded and cannot stall the launcher").

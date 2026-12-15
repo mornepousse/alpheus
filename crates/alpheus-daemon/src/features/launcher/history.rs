@@ -1,8 +1,5 @@
-//! The launcher's history, for frecency ranking: which entries were
-//! launched, how often, how recently. It holds entry ids
-//! (`"app:<desktop id>"`, `"cmd:<name>"`, `"source:<name>:<line>"`) and numbers only, never typed
-//! text — the API takes ids. File `$XDG_STATE_HOME/alpheus/launcher-history`, one line per entry
-//! `"<last>\t<count>\t<id>"`, bounded, written atomically.
+//! The launcher's history, for frecency ranking: entry ids and numbers only, never typed text, in
+//! `$XDG_STATE_HOME/alpheus/launcher-history` (one line per entry, bounded, written atomically).
 
 use super::config::{HISTORY_MAX, LINE_MAX, NAME_MAX};
 use super::tools::config::{CHOICE_MAX, TOOL_NAME_MAX};

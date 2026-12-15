@@ -1,8 +1,6 @@
-//! The command panel drawn from a `Sheet`: the search field, a blank row (the P1 render's gap), the
-//! tab strip, a line, the list (section labels and items on two lines, fixed choices as chips)
-//! beside the selected item's detail card, a line, the footer. Every number is in the ring's
-//! coordinates, as in the rest of the view. What a source puts in the sheet is its own module
-//! (`tools` for the Super+X menu).
+//! The command panel drawn from a `Sheet`: search field, tab strip, the list beside the selected
+//! item's card, the footer. Every number is in the ring's coordinates; what a source puts in the
+//! sheet is its own module.
 //!
 //! See: docs/features/tools-menu.md ("The command panel").
 

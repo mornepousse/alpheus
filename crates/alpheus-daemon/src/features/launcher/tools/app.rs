@@ -1,21 +1,6 @@
-//! The Tools menu's wiring on the daemon's state: what the catalog's `Context` is made of, the
-//! built-ins replayed after the box closed, the reader's one-job-at-a-time schedule and its mail, and
-//! the confirmation question's timer.
-//!
-//! The catalog, the navigation and the configuration are pure and live in the files beside this one.
-//! This file is the part that touches the rest of the daemon. When the menu opens, it builds the
-//! catalog from the configuration it is given and the app's own state; it starts states and choices
-//! reads on the reader's short-lived thread (`read.rs`), one at a time, and adopts their mail into the
-//! open launcher; after the box has closed it runs the built-in that was chosen, either by replaying
-//! the daemon's own verb or by spawning the configured command; and it keeps one `DeadlineTimer`,
-//! armed only while a confirmation question is pending and disarmed by `launcher_close` and
-//! `launcher_fail`. The functions that decide something (`context`, `tab_argv`, `builtin_argv`,
-//! `Scheduler`) take plain values, so they are tested without an `App`.
-//!
-//! The path of a built-in: Enter on its row first reaches `tools_prepare`, which checks the program
-//! while the box is still open (a missing one is said in the box, which stays open). Otherwise the
-//! launcher closes, then `run_builtin` replays the daemon's verb, or `tools_spawn` hands the argv to
-//! the launcher's own start function, in its own scope.
+//! The Tools menu's wiring on the daemon's state: the catalog's `Context`, the built-ins replayed after
+//! the box closed, the reader's schedule and mail, and the confirmation question's timer. The
+//! deciding functions take plain values, so they are tested without an `App`.
 //!
 //! Never:
 //! - start a process itself, through a shell or otherwise: a built-in that spawns goes through the

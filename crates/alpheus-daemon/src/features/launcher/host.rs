@@ -1,8 +1,6 @@
-//! The launcher as one feature: socket requests decided purely (`decide`),
-//! the bar button and the toggle, the scan's catalog delivered by
-//! generation, the compositor's windows pushed to an open launcher, a dmenu
-//! client's hang-up — every entry point behind `guarded`: a launcher error
-//! closes the launcher, never the bar.
+//! The launcher as one feature: socket requests decided purely (`decide`), the bar button, the
+//! scan's catalog, the compositor's windows and a dmenu client's hang-up, every entry point behind
+//! `guarded`: a launcher error closes the launcher, never the bar.
 
 use crate::compositor::Toplevel;
 use crate::features::launcher::config::{LauncherConfig, config_path};

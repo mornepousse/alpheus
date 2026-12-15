@@ -1,9 +1,6 @@
-//! The launcher's Wayland side, kept thin. One centred `Overlay` layer
-//! surface with exclusive keyboard focus (the box), one transparent 1×1
-//! "scrim" per output scaled by wp_viewporter to catch a click outside, a
-//! keyboard that is the App's (shared with the popups, popup.rs), buffers
-//! from a pool of its own. Everything lives in `OpenLauncher`, dropped whole
-//! on close: nothing of the launcher stays resident.
+//! The launcher's Wayland side, kept thin: one centred `Overlay` surface with exclusive keyboard
+//! focus, one transparent scrim per output to catch a click outside, a pool of its own. All of it
+//! lives in `OpenLauncher`, dropped whole on close.
 
 use crate::actions::{self, Button};
 use crate::features::launcher::config::LauncherConfig;

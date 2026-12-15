@@ -1,22 +1,8 @@
-//! The daemon's side of the launcher socket (`launcher_ipc::socket_path`,
-//! in $XDG_RUNTIME_DIR): owner-only (0600 and the peer's uid checked), read
-//! without ever blocking, every request bounded by `launcher_ipc`'s limits
-//! and by `REQUEST_DEADLINE`. Pure of calloop: socket_glue.rs registers the file
-//! descriptors and calls `accept`/`read`/`reply`; host.rs keeps a dmenu
-//! client's `Pending` until the answer.
+//! The daemon's side of the launcher socket: owner-only (0600, the peer's uid checked), read without
+//! blocking, every request bounded by `launcher_ipc`'s limits and `REQUEST_DEADLINE`. Pure of calloop:
+//! `socket_glue.rs` registers the descriptors, `host.rs` keeps a dmenu client's `Pending`.
 //!
-//! Replies are written blocking but bounded: `REPLY_TIMEOUT` for the whole
-//! reply, not per write call. A client gone before its reply makes `write`
-//! fail with EPIPE: the Rust runtime ignores SIGPIPE in every binary, so it
-//! is a logged error, never a dead daemon.
-//!
-//! Every reply path (`Conn::reply`, `Pending::reply`) shuts the connection
-//! down right after sending, instead of leaving it to whichever caller
-//! happens to drop the value last: `alpheus-launch` reads until EOF, and a
-//! `--dmenu` client waits with no timeout of its own, so a reply that did
-//! not also close the connection would hang a script forever if anything
-//! ever kept another handle to the same fd open (`finish`'s unit test below
-//! proves this with a duplicated fd, not only by relying on `Drop`).
+//! See: docs/features/launcher.md ("How it is built").
 
 use crate::log::write as log;
 use alpheus_common::launcher_ipc::{IpcError, Reply, Request, RequestDecoder, encode_reply, zero};

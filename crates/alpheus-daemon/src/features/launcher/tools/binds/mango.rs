@@ -1,7 +1,5 @@
-//! Mango's config lines: `bind`, `bindl`, `bindsl`, `bindr` (`MODS,key,function[,args]`) become
-//! binds; `source=` names a file to read next (relative to the including file); `env=NAME,value`
-//! defines a variable later binds expand; `# ── Name ──` opens a group. `mousebind`, `axisbind`,
-//! `gesturebind` and every other key are not keyboard binds and are skipped silently.
+//! Mango's config lines: `bind*` lines become binds, `source=` names the next file, `env=` defines a
+//! variable, `# ── Name ──` opens a group; mouse, axis and gesture binds are skipped.
 
 use super::describe::{self, rule_name};
 use super::{Dialect, Parse};

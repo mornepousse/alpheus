@@ -1,13 +1,5 @@
-//! The diagnostics tools of the Tools menu: the network scans, the USB events script, and the subnet
-//! the host discovery sweeps.
-//!
-//! This is the pure half of the Diagnostics built-ins (`catalog.rs` lists them, `app.rs` spawns them).
-//! `Scan` is the ten nmap scans of the decision "The diagnostics tools run in the held terminal, and
-//! the scan's target is typed" (docs/decisions.md), in that order; `scan_argv` builds the exact argv of one,
-//! from a target and ports typed in the box, and the subnet when it is a sweep. `Subnet` is the seam
-//! to the network: its real form (`ProcSubnet`) reads `/proc/net/route` once, when the sweep is
-//! chosen, and takes the connected route of the default route's interface, so nothing parses the
-//! output of `ip`.
+//! The diagnostics tools of the Tools menu, pure half: the ten nmap scans' argv built from a target
+//! and ports typed in the box, and the `Subnet` seam the host sweep reads from `/proc/net/route`.
 //!
 //! Never:
 //! - go through a shell for a scan: each value (target, ports, subnet) is one whole argv element,

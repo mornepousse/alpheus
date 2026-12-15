@@ -1,8 +1,6 @@
-//! The launcher's catalog, rebuilt at each open on a short-lived thread
-//!: `.desktop` files from the XDG data dirs — no cache, a NixOS
-//! rebuild changes every path — and the executables on $PATH. Bounded
-//! everywhere (files, depth, counts); nothing outlives the delivery.
-//! Then, with sources configured, their lines (`sources.rs`), delivered second.
+//! The launcher's catalog, rebuilt at each open on a short-lived thread: `.desktop` files and the
+//! executables on $PATH, bounded everywhere and never cached, then the sources' lines (`sources.rs`)
+//! delivered second. Nothing outlives the delivery.
 
 use super::config::SourceConfig;
 use super::desktop::{DesktopEntry, Locale, ParseEnv, Verdict, desktop_id, parse};

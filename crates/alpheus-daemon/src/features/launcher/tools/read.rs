@@ -1,10 +1,6 @@
-//! The Tools menu's reader: the `state` of every entry that has one, a `choices_cmd`, and the
-//! wallpaper folder's names, read on one short-lived thread (`alpheus-tools`): the commands through
-//! `sources::capture_*` (1 s, 2,000 lines, 256 KiB, the group killed and reaped), the folder by one
-//! `read_dir` (`wallpaper::list`, 2,000 names). One job at a time across opens; states
-//! arrive one entry per delivery; a waiting choices job (`preempt`) stops a states job after its
-//! current entry and gets the unread ones back. Notes name an entry by its position in
-//! launcher.toml, never its name, command or output.
+//! The Tools menu's reader: each entry's `state`, a `choices_cmd` and the wallpaper folder's names,
+//! read on one short-lived thread, one job at a time, bounded in time, lines and bytes. A log note names
+//! an entry by its position, never its name, command or output.
 
 use super::nav::{Counts, Job, StateJob};
 use crate::features::launcher::sources;

@@ -1,13 +1,6 @@
-//! The launcher drawn as rows of cells: every mode as the command panel's sheet (`panel`), the
-//! Tools mode's list below its panel's root drawn here; the frame is the painter's
-//! (a pixel line, `list::Boxed`). Every row is a `Grid` written only
-//! through `Grid::write` (controls become spaces, wide characters are never
-//! cut): the painter copies it, tests snapshot it.
-//!
-//! The layout counts a ring of one blank cell all around (`BoxLayout::columns`
-//! and `rows` include it, as the box-drawing frame once did): every number
-//! below is in the ring's coordinates, and `render` drops the ring once
-//! built (`list::boxed`).
+//! The launcher drawn as rows of cells: every mode as the command panel's sheet (`panel`), the Tools
+//! list below its root drawn here. A `Grid` written only through `Grid::write`; the painter copies it,
+//! tests snapshot it. Numbers are in the coordinates of a one-cell ring, dropped by `render`.
 
 use crate::compositor::Toplevel;
 use crate::features::launcher::matching::{Mode, Source};

@@ -1,8 +1,6 @@
-//! The launcher's state and every key rule, pure: the query,
-//! the mode (and the prefixes that jump to one), the selection and the
-//! visible window of results, what Enter and Ctrl+Enter activate.
-//! Wayland feeds it keys and clicks and applies the `Outcome`;
-//! nothing here touches the session.
+//! The launcher's state and every key rule, pure: the query, the mode and its prefixes, the
+//! selection and the visible results, what Enter and Ctrl+Enter activate. Wayland feeds it keys and
+//! applies the `Outcome`; nothing here touches the session.
 
 use crate::clipboard::history::{ClipRow, MAX_PINS};
 use crate::compositor::Toplevel;
