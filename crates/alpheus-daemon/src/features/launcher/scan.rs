@@ -308,19 +308,48 @@ fn read_sources_after(plan: &SourcePlan, run_sources: fn(&SourcePlan) -> Entries
     deliver(entries);
 }
 
-/// The recent files of the open: a panic is caught and logged, the list is then empty.
-fn read_files(plan: &RecentPlan) -> Vec<RecentFile> {
-    catch_unwind(AssertUnwindSafe(|| recent::read(plan, &recent::stat_real))).unwrap_or_else(|_| {
+/// Set while a thread reads the recent files: one read at a time across opens, so a read stuck on a
+/// hung NFS home or a dead mount never piles up one thread per open.
+static FILES_RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// Clears FILES_RUNNING however the read ends.
+struct FilesRunning;
+
+impl Drop for FilesRunning {
+    fn drop(&mut self) {
+        FILES_RUNNING.store(false, Ordering::Release);
+    }
+}
+
+/// The recent files of the open, after its sources: while another open's read is still running,
+/// this open gets an empty list at once (the stuck read's own delivery, if it ever comes, is
+/// adopted only by an open still waiting: `host::launcher_files`). A panic is caught and logged;
+/// the list is then empty.
+fn read_files_after(plan: &RecentPlan, run_files: fn(&RecentPlan) -> Vec<RecentFile>, deliver: impl FnOnce(Vec<RecentFile>)) {
+    if FILES_RUNNING.swap(true, Ordering::AcqRel) {
+        log("launcher files: the previous open's are still being read");
+        deliver(Vec::new());
+        return;
+    }
+    let running = FilesRunning;
+    let files = catch_unwind(AssertUnwindSafe(|| run_files(plan))).unwrap_or_else(|_| {
         // Fixed words: a payload can quote a path.
         log("launcher files failed");
         Vec::new()
-    })
+    });
+    // Cleared before `deliver`, for SCAN_RUNNING's reason.
+    drop(running);
+    deliver(files);
+}
+
+fn read_real_files(plan: &RecentPlan) -> Vec<RecentFile> {
+    recent::read(plan, &recent::stat_real)
 }
 
 /// Runs `scan` on a thread named SCAN_THREAD: `deliver` gets the catalog first, as it did before
-/// the sources; then, with `env.recent`, `deliver_files` gets the recent files (never without it);
-/// then, with a `plan`, the same thread reads the sources (`read_sources_after`) and
-/// `deliver_entries` gets them — never with no plan. A panic in the scan delivers an empty
+/// the sources; then, with a `plan`, the same thread reads the sources (`read_sources_after`) and
+/// `deliver_entries` gets them — never with no plan; last, with `env.recent`, `deliver_files` gets
+/// the recent files (`read_files_after`, never without it). A panic in the scan delivers an empty
 /// Catalog. One apps scan at a time: while a previous one runs, Err(WouldBlock) and no thread (no
 /// sources either). Err also if the thread cannot start.
 pub fn spawn_scan(
@@ -361,12 +390,13 @@ fn spawn_with(
         // a scan that, by the time `deliver` runs, has nothing left to give it.
         drop(running);
         deliver(catalog);
-        // The recent files come second, so the apps never wait for the xbel or a `stat`.
-        if let Some(recent) = &env.recent {
-            deliver_files(read_files(recent));
-        }
+        // The sources, bounded by their own timeouts, then the recent files: a read stuck on a dead
+        // mount holds neither the apps nor the sources back.
         if let Some(plan) = plan {
             read_sources_after(&plan, run_sources, deliver_entries);
+        }
+        if let Some(recent) = &env.recent {
+            read_files_after(recent, read_real_files, deliver_files);
         }
     })?;
     Ok(())

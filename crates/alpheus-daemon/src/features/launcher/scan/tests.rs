@@ -571,8 +571,9 @@ fn one_source_run_at_a_time_and_a_reopen_still_gets_its_apps() {
     assert!(no_scan_thread_within(Duration::from_secs(1)));
 }
 
-/// The recent files are a delivery of their own, after the catalog and before the sources, and only
-/// with a plan: the apps never wait for the xbel or a `stat`.
+/// The recent files are a delivery of their own, after the catalog and the sources, and only with a
+/// plan: the apps never wait for the xbel or a `stat`, and a files read stuck on a dead mount never
+/// holds the sources back.
 #[test]
 fn the_files_come_second_and_only_with_a_plan() {
     use crate::features::launcher::files::recent::RecentPlan;
@@ -596,11 +597,56 @@ fn the_files_come_second_and_only_with_a_plan() {
     )
     .unwrap();
     let got: Vec<String> = (0..3).map(|_| rx.recv_timeout(Duration::from_secs(5)).unwrap()).collect();
-    assert_eq!(got, ["catalog", "files /home/user/a.txt", "entries"]);
+    assert_eq!(got, ["catalog", "entries", "files /home/user/a.txt"]);
     assert!(no_scan_thread_within(Duration::from_secs(1)));
     // No plan, no delivery.
     let (tx, rx) = mpsc::channel::<Vec<RecentFile>>();
     spawn_scan(empty(), None, |_| {}, |_| {}, move |f| tx.send(f).unwrap()).unwrap();
     assert!(rx.recv_timeout(Duration::from_secs(1)).is_err(), "never called: its sender went with the thread");
     assert!(no_scan_thread_within(Duration::from_secs(1)));
+}
+
+/// Holds an injected files read until the test lets it go, like an NFS home that never answers.
+static FILES_GATE: Mutex<()> = Mutex::new(());
+
+fn stuck_files(_: &RecentPlan) -> Vec<RecentFile> {
+    drop(FILES_GATE.lock().unwrap_or_else(|p| p.into_inner()));
+    vec![]
+}
+
+/// A second open while the first open's files read hangs: no second read, no second thread stuck
+/// on the same mount; it gets an empty list at once.
+#[test]
+fn one_files_read_at_a_time_and_a_reopen_gets_an_empty_list() {
+    let _serial = SPAWNS.lock().unwrap_or_else(|p| p.into_inner());
+    let plan = RecentPlan { xbel: "/none".into(), mountinfo: "/none".into(), limit: 10 };
+    let gate = FILES_GATE.lock().unwrap_or_else(|p| p.into_inner());
+    let (tx, rx) = mpsc::channel();
+    let first = {
+        let (plan, tx) = (plan.clone(), tx.clone());
+        std::thread::spawn(move || read_files_after(&plan, stuck_files, move |f| tx.send(("first", f.len())).unwrap()))
+    };
+    assert!(rx.recv_timeout(Duration::from_millis(300)).is_err(), "the first read is stuck");
+    static SECOND_READS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let calls = std::sync::atomic::AtomicUsize::new(0);
+    read_files_after(
+        &plan,
+        |_| {
+            SECOND_READS.fetch_add(1, Ordering::Relaxed);
+            vec![]
+        },
+        |f| {
+            calls.fetch_add(1, Ordering::Relaxed);
+            assert!(f.is_empty());
+        },
+    );
+    assert_eq!(calls.load(Ordering::Relaxed), 1, "the reopen is answered with an empty list");
+    assert_eq!(SECOND_READS.load(Ordering::Relaxed), 0, "a second read started while the first is stuck");
+    drop(gate);
+    assert_eq!(rx.recv_timeout(Duration::from_secs(5)).unwrap(), ("first", 0));
+    first.join().unwrap();
+    // Free again: the next open reads.
+    let (tx2, rx2) = mpsc::channel();
+    read_files_after(&plan, |_| vec![], move |f| tx2.send(f.len()).unwrap());
+    assert_eq!(rx2.recv_timeout(Duration::from_secs(1)).unwrap(), 0);
 }
