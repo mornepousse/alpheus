@@ -115,7 +115,7 @@ mod session {
         let mut seen = Vec::new();
         let (wifi, bt, vpn) = (bus.tap.clone(), bus.bt_tap.clone(), bus.vpn_tap.clone());
         let log = &mut DomainLog::default();
-        let opts = SessionOptions { trusted: trusted.map(std::sync::Arc::from), ..SessionOptions::default() };
+        let opts = SessionOptions { trusted: trusted.map(Trusted::new), ..SessionOptions::default() };
         let _ = session(
             bus,
             &[Domain::Network],
@@ -180,11 +180,20 @@ mod session {
 fn the_options_carry_the_list_only_with_the_key() {
     use crate::config::BarConfig;
     use crate::features::auto::ShieldAuto;
-    use crate::sources::dbus::SessionOptions;
+    use crate::sources::dbus::{SessionOptions, Trusted};
     let mut config = BarConfig::default();
     assert!(SessionOptions::of(&config).trusted.is_none(), "no key, no list, no read");
     config.auto.shield = Some(ShieldAuto { trusted_wifi: names(&[]) });
-    assert_eq!(SessionOptions::of(&config).trusted.as_deref(), Some(&[][..]), "an empty list still reads the uplink");
+    assert_eq!(SessionOptions::of(&config).trusted.as_ref().map(Trusted::as_slice), Some(&[][..]), "an empty list still reads the uplink");
     config.auto.shield = Some(ShieldAuto { trusted_wifi: names(&["Maison-Test"]) });
-    assert_eq!(SessionOptions::of(&config).trusted.as_deref(), Some(&names(&["Maison-Test"])[..]));
+    assert_eq!(SessionOptions::of(&config).trusted.as_ref().map(Trusted::as_slice), Some(&names(&["Maison-Test"])[..]));
+}
+
+#[test]
+fn the_list_is_never_formatted() {
+    use crate::sources::dbus::{SystemState, Trusted};
+    let state = SystemState { trusted: Some(Trusted::new(&names(&["Maison-Test"]))), ..SystemState::default() };
+    let shown = format!("{state:?}");
+    assert!(!shown.contains("Maison"), "{shown}");
+    assert!(shown.contains("Trusted(1 names)"), "{shown}");
 }

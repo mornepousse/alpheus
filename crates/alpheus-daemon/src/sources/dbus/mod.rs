@@ -65,7 +65,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use units::UnitsOptions;
-pub use uplink::Uplink;
+pub use uplink::{Trusted, Uplink};
 use vpn::{VpnReader, VpnTap};
 use wifi::{WifiReader, WifiTap};
 
@@ -222,7 +222,7 @@ pub struct SystemState {
     pub vpn_open: u64,
     /// `[auto] shield`'s trusted SSIDs, what the session reads the uplink for; None: it is never
     /// read. An input of the reads, the same in every state of a session.
-    pub trusted: Option<Arc<[String]>>,
+    pub trusted: Option<Trusted>,
     /// The Wi-Fi uplink and its trusted verdict, read with the network domain when `trusted` is set;
     /// None otherwise, or while the read fails. Never shown: it rides its own message (`Msg::Uplink`).
     pub uplink: Option<Uplink>,
@@ -233,13 +233,13 @@ pub struct SystemState {
 #[derive(Debug, Clone, Default)]
 pub struct SessionOptions {
     pub units: UnitsOptions,
-    pub trusted: Option<Arc<[String]>>,
+    pub trusted: Option<Trusted>,
 }
 
 impl SessionOptions {
     /// `[failed] subscribe`, and `[auto] shield`'s trusted list when the key is set.
     pub fn of(config: &crate::config::BarConfig) -> SessionOptions {
-        let trusted = config.auto.shield.as_ref().map(|s| Arc::from(&s.trusted_wifi[..]));
+        let trusted = config.auto.shield.as_ref().map(|s| Trusted::new(&s.trusted_wifi));
         SessionOptions { units: UnitsOptions { subscribe: config.failed.subscribe, ..Default::default() }, trusted }
     }
 }
