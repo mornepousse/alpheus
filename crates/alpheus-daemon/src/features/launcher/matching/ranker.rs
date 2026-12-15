@@ -244,7 +244,7 @@ pub(super) fn kind(s: Source) -> u8 {
         Source::Command(_) => 4,
         Source::Line(_) => 5,
         Source::Calc => 6,
-        Source::Search | Source::Emoji(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => 7,
+        Source::Search | Source::Symbol(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => 7,
     }
 }
 
@@ -256,7 +256,7 @@ pub(super) fn index(s: Source) -> usize {
         | Source::Line(i)
         | Source::Entry(i)
         | Source::Tool(i)
-        | Source::Emoji(i)
+        | Source::Symbol(i)
         | Source::Clip(i)
         | Source::Proc(i) => i,
         Source::Calc | Source::Search | Source::Shell | Source::ClipClear => 0,
@@ -277,7 +277,7 @@ pub(super) fn name<'a>(q: &Query<'a>, s: Source) -> &'a str {
         Source::Line(i) => &q.lines[i],
         Source::Entry(i) => &q.entries[i].entry,
         Source::Tool(i) => &q.tools[i].name,
-        Source::Calc | Source::Search | Source::Emoji(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => "",
+        Source::Calc | Source::Search | Source::Symbol(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => "",
     }
 }
 
@@ -337,10 +337,10 @@ impl Ranker {
         if pattern.atoms.is_empty() || limit == 0 {
             return Vec::new();
         }
-        let mut hits: Vec<Hit> = emoji::entries()
+        let mut hits: Vec<Hit> = symbols::entries()
             .filter_map(|(offset, _, name)| {
                 let score = self.score(&pattern, name)?;
-                Some(Hit { source: Source::Emoji(offset), score, frecency: 0 })
+                Some(Hit { source: Source::Symbol(offset), score, frecency: 0 })
             })
             .collect();
         hits.sort_unstable_by(|a, b| b.score.cmp(&a.score).then(index(a.source).cmp(&index(b.source))));
@@ -594,7 +594,7 @@ pub(super) fn finish(hits: Vec<Hit>, q: &Query, pr: &Prepared) -> Vec<Hit> {
             // The Tools mode keeps the level's order between equal hits (the index decides).
             Source::Tool(_) if q.mode == Mode::Tools => 0,
             Source::Tool(i) => pr.tool_name_rank[i],
-            Source::Calc | Source::Search | Source::Emoji(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => 0,
+            Source::Calc | Source::Search | Source::Symbol(_) | Source::Shell | Source::Clip(_) | Source::ClipClear | Source::Proc(_) => 0,
         }
     };
     let cmp = |&ia: &usize, &ib: &usize| -> Ordering {

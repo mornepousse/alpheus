@@ -1,6 +1,6 @@
 // Generated from https://www.unicode.org/Public/emoji/16.0/emoji-test.txt
 // (Unicode emoji 16.0, sha256 24f0c534e86cf142e2496953e8f0e46a3e702392911eddcd29c6cced85139697) by
-// `features::launcher::emoji::tests::regenerate_the_emoji_table`: fully-qualified lines without a
+// `features::launcher::symbols::tests::regenerate_the_emoji_table`: fully-qualified lines without a
 // skin-tone modifier, as `<emoji>\t<name>\n`. Do not edit by hand.
 //
 // © 2024 Unicode®, Inc.

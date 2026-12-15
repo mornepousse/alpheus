@@ -1749,8 +1749,8 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "notify/dnd.rs",
     "hooks/mod.rs",
     "features/launcher/prefix.rs",
-    "features/launcher/emoji.rs",
-    "features/launcher/emoji/",
+    "features/launcher/symbols.rs",
+    "features/launcher/symbols/",
     "resources/mod.rs",
     "sources/resources.rs",
     "timer/mod.rs",
@@ -2226,7 +2226,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                 l
             };
             let mut l = fresh();
-            assert!(matches!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::features::launcher::matching::Source::Emoji(_))));
+            assert!(matches!(l.selected_hit().map(|h| h.source), Some(alpheus_daemon::features::launcher::matching::Source::Symbol(_))));
             let Outcome::Activate(a) = l.key(key) else { panic!("{key:?} on an emoji row activates nothing") };
             let fake = FakeExecutor::new();
             fake.ok("wl-copy", "");
@@ -2262,7 +2262,7 @@ fn every_launcher_activation_stays_on_the_allowlist() {
                     let o = l.click(i, secondary);
                     let copies = matches!(&o, Outcome::Activate(a) if format!("{a:?}").starts_with("Copy"));
                     assert!(
-                        !copies || is_calc || matches!(source, alpheus_daemon::features::launcher::matching::Source::Emoji(_)),
+                        !copies || is_calc || matches!(source, alpheus_daemon::features::launcher::matching::Source::Symbol(_)),
                         "{mode:?} {query:?}: Copy from a result that is neither the calculator nor an emoji"
                     );
                     if is_calc {

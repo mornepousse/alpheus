@@ -57,7 +57,7 @@ fn regenerate_the_emoji_table() {
     let out = format!(
         "// Generated from https://www.unicode.org/Public/emoji/{version}/emoji-test.txt\n\
          // (Unicode emoji {version}, sha256 {sha}) by\n\
-         // `features::launcher::emoji::tests::regenerate_the_emoji_table`: fully-qualified lines without a\n\
+         // `features::launcher::symbols::tests::regenerate_the_emoji_table`: fully-qualified lines without a\n\
          // skin-tone modifier, as `<emoji>\\t<name>\\n`. Do not edit by hand.\n\
          //\n\
          // {copyright}\n\
@@ -68,7 +68,7 @@ fn regenerate_the_emoji_table() {
          #[rustfmt::skip]\n\
          pub(super) const TABLE: &str = concat!(\n{lines});\n"
     );
-    std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/src/features/launcher/emoji/table.rs"), out).unwrap();
+    std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/src/features/launcher/symbols/table.rs"), out).unwrap();
 }
 
 #[test]

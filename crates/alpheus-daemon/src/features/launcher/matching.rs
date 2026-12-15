@@ -6,10 +6,10 @@ use crate::clipboard::history::ClipRow;
 use crate::compositor::Toplevel;
 use crate::features::launcher::config::SourceConfig;
 use crate::features::launcher::desktop::{DesktopEntry, ExecContext, exec_argv};
-use crate::features::launcher::emoji;
 use crate::features::launcher::history::{History, source_id};
 use crate::features::launcher::processes::ProcRow;
 use crate::features::launcher::sources::SourceEntry;
+use crate::features::launcher::symbols;
 use nucleo_matcher::pattern::{AtomKind, CaseMatching, Normalization, Pattern};
 use nucleo_matcher::{Config, Matcher, Utf32Str};
 use std::borrow::Cow;
@@ -89,7 +89,7 @@ pub enum Source {
     /// The `?` prefix's one row (`Launcher::prefixed` holds its text): the web search.
     Search,
     /// An emoji row (`:`): a byte offset into the emoji table.
-    Emoji(usize),
+    Symbol(usize),
     /// The `$` prefix's one row: run the text in a shell.
     Shell,
     /// A clipboard history row (`"`): an index into the model's `clips`.

@@ -6,7 +6,6 @@ use crate::clipboard::history::{ClipRow, MAX_PINS};
 use crate::compositor::Toplevel;
 use crate::features::launcher::calc::{Calc, evaluate, looks_like_math};
 use crate::features::launcher::config::LauncherConfig;
-use crate::features::launcher::emoji;
 use crate::features::launcher::history::{History, source_key};
 use crate::features::launcher::matching::{
     Hit, Mode, Query, Ranker, Source, ToolHitRow, group_by_category, group_choices, holds_every_word,
@@ -15,6 +14,7 @@ use crate::features::launcher::prefix::{self, Prefix, search_url};
 use crate::features::launcher::processes::{ProcRow, Sig, SignalError};
 use crate::features::launcher::scan::Catalog;
 use crate::features::launcher::sources::Entries;
+use crate::features::launcher::symbols;
 use crate::features::launcher::tools::binds::{self, Binds};
 use crate::features::launcher::tools::catalog::Catalog as ToolsCatalog;
 use crate::features::launcher::tools::nav::{Job, Level, RowId, Step, ToolAction, ToolRow, ToolsState};
@@ -146,7 +146,7 @@ enum Identity {
     Calc,
     /// The prefix rows have one position each: nothing to carry across a refilter.
     Search,
-    Emoji(usize),
+    Symbol(usize),
     Shell,
     /// A history row by its entry's id: the row's place changes when rows go.
     Clip(u64),
@@ -477,7 +477,7 @@ impl Launcher {
             Source::Line(i) => Identity::Line(i),
             Source::Calc => Identity::Calc,
             Source::Search => Identity::Search,
-            Source::Emoji(i) => Identity::Emoji(i),
+            Source::Symbol(i) => Identity::Symbol(i),
             Source::Shell => Identity::Shell,
             Source::Clip(i) => Identity::Clip(self.clips.get(i)?.id),
             Source::ClipClear => return None,

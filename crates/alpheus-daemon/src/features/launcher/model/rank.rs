@@ -63,7 +63,7 @@ impl Launcher {
             self.results = match p {
                 Prefix::Clipboard => self.ranker.rank_clips(text, &self.clips),
                 Prefix::Search if !text.is_empty() => vec![Hit { source: Source::Search, score: u32::MAX, frecency: 0 }],
-                Prefix::Emoji => self.ranker.rank_emoji(text, usize::from(self.config.rows)),
+                Prefix::Symbol => self.ranker.rank_emoji(text, usize::from(self.config.rows)),
                 Prefix::Shell if !text.is_empty() => vec![Hit { source: Source::Shell, score: u32::MAX, frecency: 0 }],
                 _ => Vec::new(),
             };

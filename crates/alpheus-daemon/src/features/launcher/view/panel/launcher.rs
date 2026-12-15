@@ -5,11 +5,11 @@
 //! See: docs/features/launcher.md ("How it is built").
 
 use super::{hit_sheet, pane_lines, render_sheet};
-use crate::features::launcher::emoji;
 use crate::features::launcher::matching::{Mode, Source, app_for_window, command_path, exec_program};
 use crate::features::launcher::model::Launcher;
 use crate::features::launcher::prefix::{self, Prefix, search_url};
 use crate::features::launcher::processes::Sig;
+use crate::features::launcher::symbols;
 use crate::features::launcher::tools::nav::{RowId, Trail as ToolTrail};
 use crate::features::launcher::view::rows::{calc_text, memory_text, more_lines, window_title};
 use crate::features::launcher::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
@@ -79,7 +79,7 @@ fn tint(source: Source) -> Tint {
     match source {
         Source::Window(_) => Tint::Accent2,
         Source::Command(_) | Source::Shell => Tint::Warn,
-        Source::Calc | Source::Search | Source::Emoji(_) => Tint::Hue(Hue::Green),
+        Source::Calc | Source::Search | Source::Symbol(_) => Tint::Hue(Hue::Green),
         _ => Tint::Accent,
     }
 }
@@ -138,7 +138,7 @@ fn hints(l: &Launcher) -> &'static [Hint] {
         (_, Some(Source::Window(_))) if l.is_switcher() => &SWITCH_HINTS,
         (_, Some(Source::Window(_))) => &FOCUS_HINTS,
         (_, Some(Source::Command(_) | Source::Shell)) => &RUN_HINTS,
-        (_, Some(Source::Calc | Source::Emoji(_))) if copies => {
+        (_, Some(Source::Calc | Source::Symbol(_))) if copies => {
             if tabs {
                 &COPY_HINTS
             } else {
@@ -213,8 +213,8 @@ fn item(l: &Launcher, index: usize, source: Source) -> Item<'_> {
         },
         Source::Calc => (tile(CALC_ICON, source), Cow::Owned(calc_text(l)), Some("calculator".into())),
         Source::Search => (tile(SEARCH_ICON, source), Cow::Owned(format!("Search the web: {}", typed(l))), Some("web".into())),
-        Source::Emoji(offset) => {
-            let (emoji, name) = emoji::at(offset).unwrap_or_default();
+        Source::Symbol(offset) => {
+            let (emoji, name) = symbols::at(offset).unwrap_or_default();
             (None, Cow::Owned(format!("{emoji}  {name}")), Some("emoji".into()))
         }
         Source::Shell => (tile(COMMAND_ICON, source), Cow::Owned(format!("Run in a shell: {}", typed(l))), Some("shell".into())),
@@ -349,8 +349,8 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.lines.push(muted(search_url(&l.config.search, text).into()));
             c.actions.push(act("Search", &["⏎"]));
         }
-        Source::Emoji(offset) => {
-            let (emoji, name) = emoji::at(offset)?;
+        Source::Symbol(offset) => {
+            let (emoji, name) = symbols::at(offset)?;
             c.title = Cow::Borrowed(name);
             c.lines.push((Cow::Borrowed(emoji), Style::NORMAL));
             if copies {

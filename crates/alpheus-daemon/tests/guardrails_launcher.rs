@@ -37,8 +37,8 @@ fn the_calculator_has_no_panicking_path() {
 /// it sees is never logged. Production code only.
 #[test]
 fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
-    let list = ["features/launcher/prefix.rs", "features/launcher/emoji.rs", "features/launcher/emoji/table.rs"];
-    assert_listed(&list, "features/launcher/emoji", &[]);
+    let list = ["features/launcher/prefix.rs", "features/launcher/symbols.rs", "features/launcher/symbols/table.rs"];
+    assert_listed(&list, "features/launcher/symbols", &[]);
     for name in list {
         let production = production_code(&file(name));
         for p in [".expect(", ".unwrap()", "panic!("] {
