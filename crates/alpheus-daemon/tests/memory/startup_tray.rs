@@ -429,6 +429,27 @@ fn at_rest_no_wakeups() {
     assert!(threads <= 12, "{threads} threads");
 }
 
+/// The threads of the clock-only bar with no `[auto]` table, before the `[auto]` feature existed
+/// (measured on its base commit 4ccf272c, release, headless sway: 3).
+const AUTO_OFF_THREADS: usize = 3;
+
+/// A `bar.toml` without `[auto]` costs what it cost before the feature: the base's thread count, no
+/// timer (the clock is the only one, kept off the window) and no wake-up of any thread.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn auto_off_costs_nothing() {
+    require_release(cfg!(debug_assertions));
+    let bus = PrivateBus::start("auto-off");
+    let (_sway, _hypr, d) = start("auto-off", 3, &bus, None, Some(AT_REST_NO_RESOURCES), PwDump::Silent);
+    let threads = wait_for_stable_threads(&d, Duration::from_secs(5));
+    let rest = Duration::from_secs(5);
+    away_from_the_minute(rest);
+    displays_rest(&d, rest, "with no [auto] table");
+    eprintln!("auto off: {threads} threads, {} at the end", d.threads());
+    assert_eq!(threads, AUTO_OFF_THREADS, "a thread the [auto] feature started although the table is absent");
+    assert_eq!(d.threads(), threads, "a thread appeared at rest");
+}
+
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn resources_tick_at_the_configured_interval() {
