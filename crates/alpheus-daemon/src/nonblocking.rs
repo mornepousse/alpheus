@@ -86,6 +86,10 @@ impl<E: Executor> Executor for NonBlocking<E> {
         self.0.spawn_watched_with_input(prog, args, input, stdout)
     }
 
+    fn spawn_fed(&self, prog: &str, args: &[&str]) -> Result<Box<dyn alpheus_common::exec::Fed>, ExecError> {
+        self.0.spawn_fed(prog, args)
+    }
+
     fn spawn_watched_free(&self, prog: &str, args: &[&str]) -> Result<Box<dyn Watched>, ExecError> {
         self.0.spawn_watched_free(prog, args)
     }

@@ -8,7 +8,7 @@
 //!
 //! See: CONTRIBUTING.md (fakes), AGENTS.md ("Rules for agents"), docs/ARCHITECTURE.md ("Tests").
 
-use super::{CaptureEnd, CaptureLimits, Captured, ExecError, Executor, MAX_INPUT, Output, Stream, Watched, WatchedInput};
+use super::{CaptureEnd, CaptureLimits, Captured, ExecError, Executor, Fed, MAX_INPUT, Output, Replies, Stream, Watched, WatchedInput};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -172,6 +172,11 @@ struct FakeChildState {
     released: bool,
     exit_fd: bool,
     pid: Option<u32>,
+    /// `spawn_fed`: the lines sent (without their break), the answers queued, the pipes' state.
+    sent: Vec<Vec<u8>>,
+    input_closed: bool,
+    replies: std::collections::VecDeque<String>,
+    output_closed: bool,
 }
 
 impl FakeChild {
@@ -188,6 +193,26 @@ impl FakeChild {
     /// What `spawn_watched_with_input` fed it: the bytes, or the file's bytes read at the start.
     pub fn input(&self) -> Option<Vec<u8>> {
         self.0.lock().unwrap().input.clone()
+    }
+
+    /// The lines `spawn_fed`'s `send` wrote, each without its break.
+    pub fn sent(&self) -> Vec<Vec<u8>> {
+        self.0.lock().unwrap().sent.clone()
+    }
+
+    /// Whether its owner closed its input (`Fed::close_input`).
+    pub fn input_closed(&self) -> bool {
+        self.0.lock().unwrap().input_closed
+    }
+
+    /// A line it answers: given by the next `Fed::replies`.
+    pub fn reply(&self, line: &str) {
+        self.0.lock().unwrap().replies.push_back(line.to_string());
+    }
+
+    /// It closes its output: the next `Fed::replies` ends `Closed` (after the queued lines).
+    pub fn close_output(&self) {
+        self.0.lock().unwrap().output_closed = true;
     }
 
     /// The program ends: `code`, None for a signal.
@@ -310,6 +335,31 @@ impl Watched for FakeWatched {
     }
 }
 
+impl Fed for FakeWatched {
+    fn send(&mut self, line: &[u8]) -> Result<(), ExecError> {
+        let mut s = self.0.0.lock().unwrap();
+        if line.len() >= MAX_INPUT || line.contains(&b'\n') || s.input_closed {
+            return Err(ExecError::Io("line refused".into()));
+        }
+        s.sent.push(line.to_vec());
+        Ok(())
+    }
+
+    fn close_input(&mut self) {
+        self.0.0.lock().unwrap().input_closed = true;
+    }
+
+    fn reply_fd(&self) -> Option<std::os::fd::OwnedFd> {
+        None
+    }
+
+    fn replies(&mut self, lines: &mut Vec<String>) -> Replies {
+        let mut s = self.0.0.lock().unwrap();
+        lines.extend(s.replies.drain(..));
+        if s.output_closed { Replies::Closed } else { Replies::Open }
+    }
+}
+
 impl Drop for FakeWatched {
     fn drop(&mut self) {
         self.0.0.lock().unwrap().dropped = true;
@@ -427,7 +477,7 @@ impl Executor for FakeExecutor {
 
     /// Answers as `watch_ok` or `watch_err` programmed the program; an unprogrammed one is not found.
     fn spawn_watched(&self, prog: &str, args: &[&str], stdout: Option<&Path>) -> Result<Box<dyn Watched>, ExecError> {
-        self.start_watched(prog, args, stdout, None)
+        Ok(Box::new(self.start_watched(prog, args, stdout, None)?))
     }
 
     /// As `spawn_watched`, the input recorded (`FakeChild::input`); more than `MAX_INPUT` bytes or an
@@ -446,7 +496,13 @@ impl Executor for FakeExecutor {
             WatchedInput::Bytes(b) => b.to_vec(),
             WatchedInput::File(path) => read_nofollow(path).map_err(|e| ExecError::Io(e.to_string()))?,
         };
-        self.start_watched(prog, args, stdout, Some(bytes))
+        Ok(Box::new(self.start_watched(prog, args, stdout, Some(bytes))?))
+    }
+
+    /// As `spawn_watched` (programmed with `watch_ok` or `watch_err`), the lines sent and the answers
+    /// queued through the `FakeChild`.
+    fn spawn_fed(&self, prog: &str, args: &[&str]) -> Result<Box<dyn Fed>, ExecError> {
+        Ok(Box::new(self.start_watched(prog, args, None, None)?))
     }
 
     /// As `spawn_watched` (programmed with `watch_ok` or `watch_err`), recorded the same way.
@@ -457,13 +513,7 @@ impl Executor for FakeExecutor {
 
 impl FakeExecutor {
     /// The one start of a fake watched program, with or without an input.
-    fn start_watched(
-        &self,
-        prog: &str,
-        args: &[&str],
-        stdout: Option<&Path>,
-        input: Option<Vec<u8>>,
-    ) -> Result<Box<dyn Watched>, ExecError> {
+    fn start_watched(&self, prog: &str, args: &[&str], stdout: Option<&Path>, input: Option<Vec<u8>>) -> Result<FakeWatched, ExecError> {
         let l = line(prog, args);
         self.calls.lock().unwrap().push(l.clone());
         let on_interrupt = match self.watched.lock().unwrap().get(prog).cloned() {
@@ -481,7 +531,7 @@ impl FakeExecutor {
             s.exit_fd = *self.exit_fds.lock().unwrap() == ExitFds::Silent;
         }
         self.children.lock().unwrap().push(child.clone());
-        Ok(Box::new(FakeWatched(child)))
+        Ok(FakeWatched(child))
     }
 }
 
@@ -601,6 +651,36 @@ mod tests {
             [("nmcli --ask device wifi connect Bureau-Test".to_string(), b"fake-pass\n".to_vec()), ("nmcli x".to_string(), b"y".to_vec())]
         );
         assert!(f.calls().iter().all(|c| !c.contains("fake-pass")), "the input is not on the line");
+    }
+
+    #[test]
+    fn the_fake_records_sent_lines_and_replies() {
+        let f = FakeExecutor::new();
+        f.watch_ok("tts", None);
+        assert_eq!(f.spawn_fed("other", &[]).err(), Some(ExecError::NotFound), "never a real tool");
+        let mut fed = f.spawn_fed("tts", &["--dir", "x"]).unwrap();
+        let child = f.children().remove(0);
+        assert_eq!(child.line(), "tts --dir x");
+        fed.send(b"une phrase").unwrap();
+        assert!(fed.send(&[b'a'; MAX_INPUT]).is_err() && fed.send(b"a\nb").is_err(), "as the real one");
+        assert_eq!(child.sent(), [b"une phrase".to_vec()]);
+        assert!(fed.reply_fd().is_none());
+        let mut lines = Vec::new();
+        assert_eq!(fed.replies(&mut lines), Replies::Open);
+        assert!(lines.is_empty());
+        child.reply("0.wav");
+        child.reply("1.wav");
+        assert_eq!(fed.replies(&mut lines), Replies::Open);
+        assert_eq!(lines, ["0.wav", "1.wav"]);
+        assert!(!child.input_closed());
+        fed.close_input();
+        assert!(child.input_closed());
+        assert!(fed.send(b"late").is_err(), "after close_input");
+        assert_eq!(child.sent().len(), 1);
+        child.close_output();
+        assert_eq!(fed.replies(&mut lines), Replies::Closed);
+        drop(fed);
+        assert!(child.killed());
     }
 
     #[test]

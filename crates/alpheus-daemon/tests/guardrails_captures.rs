@@ -167,6 +167,10 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
                 "a watched child in {name}"
             );
         }
+        // A fed engine: the reading's, and this crate's executor wrapper that only forwards it.
+        if code.contains("spawn_fed(") {
+            assert!(["nonblocking.rs", "features/voice/app/read.rs"].contains(&name.as_str()), "a fed child in {name}");
+        }
         if code.contains("spawn_watched_with_input(") {
             assert!(
                 ["nonblocking.rs", "features/voice/app/dictate.rs", "features/voice/app/read.rs"].contains(&name.as_str()),

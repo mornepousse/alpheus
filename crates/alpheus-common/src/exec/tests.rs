@@ -1286,3 +1286,112 @@ fn pause_and_resume_are_never_sent_to_a_reaped_pid() {
         assert!(body[checked..signalled].contains("return false;"), "an ended program gets nothing");
     }
 }
+
+/// Waits (at most 3 s) for what `fed` printed, on its reply descriptor, then reads it.
+fn fed_replies(fed: &mut Box<dyn Fed>, lines: &mut Vec<String>) -> Replies {
+    use std::os::fd::AsRawFd;
+    let fd = fed.reply_fd().expect("a real fed program has a reply descriptor");
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(3) {
+        if readable(fd.as_raw_fd(), 100) == Ok(true) {
+            break;
+        }
+    }
+    fed.replies(lines)
+}
+
+#[test]
+fn a_fed_program_answers_line_by_line() {
+    let mut fed = exec().spawn_fed("cat", &[]).unwrap();
+    let mut lines = Vec::new();
+    fed.send(b"une").unwrap();
+    assert_eq!(fed_replies(&mut fed, &mut lines), Replies::Open);
+    assert_eq!(lines, ["une"]);
+    lines.clear();
+    fed.send(b"deux").unwrap();
+    assert_eq!(fed_replies(&mut fed, &mut lines), Replies::Open);
+    assert_eq!(lines, ["deux"]);
+    fed.close_input();
+    fed.close_input();
+    assert_eq!(fed.wait_exit(Duration::from_secs(3)), Some(Some(0)), "cat saw the end of its input");
+    lines.clear();
+    assert_eq!(fed_replies(&mut fed, &mut lines), Replies::Closed);
+    assert!(lines.is_empty());
+}
+
+#[test]
+fn send_refuses_without_writing() {
+    let mut fed = exec().spawn_fed("cat", &[]).unwrap();
+    assert!(fed.send(&[b'a'; MAX_INPUT]).is_err(), "line and break must fit one page");
+    assert!(fed.send(b"un\ndeux").is_err(), "a break inside");
+    let mut lines = Vec::new();
+    fed.send(&[b'a'; MAX_INPUT - 1]).unwrap();
+    fed.close_input();
+    assert!(fed.send(b"after").is_err(), "after close_input");
+    assert_eq!(fed.wait_exit(Duration::from_secs(3)), Some(Some(0)));
+    fed_replies(&mut fed, &mut lines);
+    assert_eq!(lines, ["a".repeat(MAX_INPUT - 1)], "nothing but the good line reached the program");
+}
+
+/// A program that never reads: the pipe fills, and the send says so at once, never waiting.
+#[test]
+fn a_full_pipe_is_refused_not_waited() {
+    let mut fed = exec().spawn_fed("sleep", &["30"]).unwrap();
+    // A bound for the test itself: were a send to block, the sleep is killed and the write fails.
+    let pid = fed.pid().unwrap();
+    let watchdog = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(5));
+        // SAFETY: the pid is our child's, still unreaped while the test runs.
+        unsafe { libc::kill(pid as libc::pid_t, libc::SIGKILL) };
+    });
+    let start = Instant::now();
+    let page = [b'a'; MAX_INPUT - 1];
+    let refused_after = (1..=40).find(|_| fed.send(&page).is_err()).expect("the pipe fills");
+    assert!(refused_after <= 17, "a pipe holds 64 KB: refused after {refused_after}");
+    assert!(start.elapsed() < Duration::from_secs(1), "never waited: {:?}", start.elapsed());
+    drop(fed);
+    drop(watchdog);
+}
+
+#[test]
+fn a_reply_past_max_reply_is_too_long() {
+    let mut fed = exec().spawn_fed("sh", &["-c", "head -c 5000 /dev/zero | tr '\\0' a; echo"]).unwrap();
+    let mut lines = Vec::new();
+    let mut end = fed_replies(&mut fed, &mut lines);
+    for _ in 0..30 {
+        if end != Replies::Open {
+            break;
+        }
+        end = fed_replies(&mut fed, &mut lines);
+    }
+    assert_eq!(end, Replies::TooLong);
+    assert!(lines.is_empty());
+    assert_eq!(fed.replies(&mut lines), Replies::TooLong, "nothing more is read");
+}
+
+#[test]
+fn a_reply_line_is_kept_whole_across_reads() {
+    let mut fed = exec().spawn_fed("sh", &["-c", "printf 'par'; sleep 0.3; printf 'tie\\nbad\\377\\n'"]).unwrap();
+    let mut lines = Vec::new();
+    assert_eq!(fed_replies(&mut fed, &mut lines), Replies::Open);
+    assert!(lines.is_empty(), "a partial line waits");
+    fed.wait_exit(Duration::from_secs(3));
+    assert_eq!(fed.replies(&mut lines), Replies::Closed);
+    assert_eq!(lines, ["partie", "bad\u{fffd}"]);
+}
+
+#[test]
+fn spawn_fed_refused_after_stop_running() {
+    let e = exec();
+    e.stop_running();
+    assert!(e.spawn_fed("cat", &[]).is_err());
+}
+
+/// The program's group dies with the handle, and its pipes close first.
+#[test]
+fn dropping_a_fed_program_kills_and_reaps_it() {
+    let fed = exec().spawn_fed("sleep", &["30"]).unwrap();
+    let pid = fed.pid().unwrap() as i32;
+    drop(fed);
+    wait_for_death(pid);
+}

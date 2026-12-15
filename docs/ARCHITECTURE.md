@@ -85,7 +85,7 @@ outright read the comments too — and fails on a forbidden pattern.
    connection's files name no acting method (`d_bus_is_confined_to_sources_and_read_only`).
 5. **No command by hand.** `alpheus-common::exec::Executor` is the **only** way alpheus launches a
    system tool (`run`, `spawn`, `stream`, `capture`, `run_silent`, `spawn_with_input`,
-   `run_with_stdin_file`, `spawn_with_env`, `spawn_watched`, `spawn_watched_with_input`). `SystemExecutor` takes argument
+   `run_with_stdin_file`, `spawn_with_env`, `spawn_watched`, `spawn_watched_with_input`, `spawn_fed`). `SystemExecutor` takes argument
    vectors, never a shell, and kills and reaps the process group on timeout; `spawn_watched` starts a
    long-running program (a capture's annotation editor or recognizer, the recorder) as the daemon's
    own child and hands the loop its pidfd, which turns readable only when the program ends, so

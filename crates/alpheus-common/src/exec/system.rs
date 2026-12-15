@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::capture::{ChildStream, Stop, read_until, readable};
-use super::{CaptureEnd, CaptureLimits, Captured, ExecError, Executor, MAX_INPUT, Output, Stream, Watched, WatchedInput};
+use super::{CaptureEnd, CaptureLimits, Captured, ExecError, Executor, Fed, MAX_INPUT, Output, Stream, Watched, WatchedInput};
 
 /// PIDs of the commands in progress — `run`s, and `stream`s not yet dropped —
 /// and a closing lock: once set to `true` by `kill_running`, it forbids any
@@ -115,7 +115,7 @@ fn wait_exited(pid: u32) {
     }
 }
 
-fn io_err(e: std::io::Error) -> ExecError {
+pub(super) fn io_err(e: std::io::Error) -> ExecError {
     if e.kind() == std::io::ErrorKind::NotFound { ExecError::NotFound } else { ExecError::Io(e.to_string()) }
 }
 
@@ -561,6 +561,12 @@ impl Executor for SystemExecutor {
     fn spawn_watched_free(&self, prog: &str, args: &[&str]) -> Result<Box<dyn Watched>, ExecError> {
         self.spawn_watched_as(prog, args, None, false, None)
     }
+
+    fn spawn_fed(&self, prog: &str, args: &[&str]) -> Result<Box<dyn Fed>, ExecError> {
+        self.refuse_when_closed()?;
+        let child = self.start_watched_child(prog, args, Stdio::piped(), Stdio::piped(), true)?;
+        super::fed::wrap(child)
+    }
 }
 
 impl SystemExecutor {
@@ -575,11 +581,34 @@ impl SystemExecutor {
         die_with_parent: bool,
         input: Option<WatchedInput<'_>>,
     ) -> Result<Box<dyn Watched>, ExecError> {
+        self.refuse_when_closed()?;
+        let (stdin, bytes) = watched_stdin(input)?;
+        let out = watched_stdout(stdout)?;
+        let mut child = self.start_watched_child(prog, args, stdin, out, die_with_parent)?;
+        // One page at most, so the pipe holds it whole and this never waits for the program; a write
+        // error is ignored: the end of the program is what judges it.
+        if let (Some(mut pipe), Some(bytes)) = (child.child.stdin.take(), bytes) {
+            let _ = pipe.write_all(bytes);
+        }
+        Ok(Box::new(child))
+    }
+
+    fn refuse_when_closed(&self) -> Result<(), ExecError> {
         if self.running.lock().unwrap_or_else(|p| p.into_inner()).closed {
             return Err(ExecError::Io("alpheus is shutting down".into()));
         }
-        let (stdin, bytes) = watched_stdin(input)?;
-        let out = watched_stdout(stdout)?;
+        Ok(())
+    }
+
+    /// The child of a watched program with its pidfd, standard error nowhere.
+    fn start_watched_child(
+        &self,
+        prog: &str,
+        args: &[&str],
+        stdin: Stdio,
+        out: Stdio,
+        die_with_parent: bool,
+    ) -> Result<WatchedChild, ExecError> {
         let parent = std::process::id();
         let mut command = Command::new(prog);
         command.args(args).stdin(stdin).stdout(out).stderr(Stdio::null()).process_group(0);
@@ -601,11 +630,6 @@ impl SystemExecutor {
         }
         let mut child = command.spawn().map_err(io_err)?;
         let pid = child.id();
-        // One page at most, so the pipe holds it whole and this never waits for the program; a write
-        // error is ignored: the end of the program is what judges it.
-        if let (Some(mut pipe), Some(bytes)) = (child.stdin.take(), bytes) {
-            let _ = pipe.write_all(bytes);
-        }
         // Without a pidfd nobody could hear the end without a thread or a timer: the program is
         // given up at once rather than left unwatched.
         let Some(pidfd) = pidfd_open(pid) else {
@@ -613,7 +637,7 @@ impl SystemExecutor {
             let _ = child.wait();
             return Err(ExecError::Io("no pidfd for the program".into()));
         };
-        Ok(Box::new(WatchedChild { child, pidfd, ended: None, released: false }))
+        Ok(WatchedChild { child, pidfd, ended: None, released: false })
     }
 }
 
@@ -670,12 +694,12 @@ fn pidfd_open(pid: u32) -> Option<std::os::fd::OwnedFd> {
 }
 
 /// `spawn_watched`'s program: the child, its pidfd, and its end once reaped.
-struct WatchedChild {
-    child: Child,
+pub(super) struct WatchedChild {
+    pub(super) child: Child,
     pidfd: std::os::fd::OwnedFd,
     ended: Option<Option<i32>>,
     /// Let run on (`release`): the drop leaves it alone.
-    released: bool,
+    pub(super) released: bool,
 }
 
 impl Watched for WatchedChild {
