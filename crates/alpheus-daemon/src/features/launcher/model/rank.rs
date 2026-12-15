@@ -63,7 +63,7 @@ impl Launcher {
             self.results = match p {
                 Prefix::Clipboard => self.ranker.rank_clips(text, &self.clips),
                 Prefix::Search if !text.is_empty() => vec![Hit { source: Source::Search, score: u32::MAX, frecency: 0 }],
-                Prefix::Symbol => self.ranker.rank_symbols(text, usize::from(self.config.rows), &self.history.symbol_frecency(self.now)),
+                Prefix::Symbol => symbol_hits(&mut self.ranker, (&self.history, self.now), (self.config.rows, self.nerd), text),
                 Prefix::Shell if !text.is_empty() => vec![Hit { source: Source::Shell, score: u32::MAX, frecency: 0 }],
                 _ => Vec::new(),
             };
@@ -217,6 +217,11 @@ impl Launcher {
         self.top = list::keep_visible(self.selected, self.top, self.list_rows, self.results.len());
         self.refresh_marks();
     }
+}
+
+/// The `:` prefix's rows: `(rows, nerd)` is the cap and whether the Nerd glyphs are offered.
+fn symbol_hits(ranker: &mut Ranker, (history, now): (&History, u64), (rows, nerd): (u16, bool), text: &str) -> Vec<Hit> {
+    ranker.rank_symbols(text, rows.into(), nerd, &history.symbol_frecency(now))
 }
 
 #[cfg(test)]

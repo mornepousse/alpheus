@@ -769,3 +769,35 @@ fn the_row_stays_selectable() {
     let (mut l, _) = symbol_view(":grinning face", 10, &mut glyphs);
     assert_eq!(enter(&mut l), Outcome::Activate(Activation::Copy { text: "\u{1f600}".into(), record: Some("sym:\u{1f600}".into()) }));
 }
+
+/// `symbol_view` with a Nerd Font configured.
+fn nerd_view(query: &str, glyphs: &mut Fake) -> Boxed {
+    let mut l = Launcher::for_apps(LauncherConfig::default(), windows(), History::empty(200), NOW);
+    l.nerd = true;
+    l.set_catalog(catalog());
+    let b = launcher_layout(232, 49, true);
+    fit(&mut l, &b);
+    type_text(&mut l, query);
+    render_with(&l, &b, glyphs)
+}
+
+#[test]
+fn a_nerd_row_shows_its_code_point_and_set() {
+    let rows = nerd_view(":nf md heart", &mut Fake { missing: vec![], asked: 0 });
+    let text = tool_text(&rows);
+    let y = row_of(&text, "nf-md-heart");
+    assert!(text[y].contains("U+F02D1 md"), "{text:#?}");
+    assert!(text[y + 1].contains("nerd font"), "{text:#?}");
+    let x = text[y].find("nf-md-heart").unwrap();
+    assert_ne!(rows.rows[y].styles().chars().nth(x), Some(Style::MUTED.code()), "a drawn glyph is not dim");
+}
+
+#[test]
+fn a_missing_nerd_glyph_is_dim_like_any_other() {
+    let rows = nerd_view(":nf md heart", &mut Fake { missing: vec!["\u{f02d1}"], asked: 0 });
+    let text = tool_text(&rows);
+    let y = row_of(&text, "nf-md-heart");
+    assert!(text[y].contains("U+F02D1 md") && !text[y].contains('…'), "{text:#?}");
+    let x = text[y].find("nf-md-heart").unwrap();
+    assert_eq!(rows.rows[y].styles().chars().nth(x), Some(Style::MUTED.code()), "{}", rows.rows[y].styles());
+}

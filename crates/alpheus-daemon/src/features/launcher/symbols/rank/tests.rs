@@ -142,21 +142,24 @@ fn a_bare_needle_lists_the_recent_symbols_by_frecency() {
 }
 
 fn names(text: &str, limit: usize) -> Vec<&'static str> {
-    let hits = Ranker::new().rank_symbols(text, limit, &HashMap::new());
+    let hits = Ranker::new().rank_symbols(text, limit, false, &HashMap::new());
     hits.iter().filter_map(|h| symbols::shown(row(h))).map(|l| l.name).collect()
 }
 
 #[test]
 fn real_tables_find_everyday_symbols() {
     let first = |text: &str, n: usize| -> Vec<&'static str> {
-        let hits = Ranker::new().rank_symbols(text, n, &HashMap::new());
+        let hits = Ranker::new().rank_symbols(text, n, false, &HashMap::new());
         hits.iter().filter_map(|h| line(row(h))).map(|l| l.symbol).collect()
     };
     assert!(first("euro", 3).contains(&"\u{20ac}"), "{:?}", first("euro", 3));
     // Two dozen hearts tie on name and score: the table order puts the red one 8th.
     let hearts = first("coeur", 30);
     assert_eq!(hearts.iter().position(|s| *s == "\u{2764}\u{fe0f}"), Some(7), "{hearts:?}");
-    assert_eq!(Ranker::new().rank_symbols("COEUR", 10, &HashMap::new()), Ranker::new().rank_symbols("coeur", 10, &HashMap::new()));
+    assert_eq!(
+        Ranker::new().rank_symbols("COEUR", 10, false, &HashMap::new()),
+        Ranker::new().rank_symbols("coeur", 10, false, &HashMap::new())
+    );
     assert_eq!(names("red heart", 5)[0], "red heart", "best first, not the first of the table");
     assert!(names("zzqx", 10).is_empty());
     assert_eq!(names("face", 3).len(), 3);
@@ -168,6 +171,52 @@ fn real_tables_match_non_ascii_names() {
     assert_eq!(names("Åland", 50)[0], "flag: Åland Islands", "a capital folds");
     assert!(names("côte", 50).contains(&"flag: Côte d’Ivoire"));
     assert!(names("cote", 50).contains(&"flag: Côte d’Ivoire"), "typed without the accent");
-    let hits = Ranker::new().rank_symbols("d’ivoire", 50, &HashMap::new());
+    let hits = Ranker::new().rank_symbols("d’ivoire", 50, false, &HashMap::new());
     assert!(hits.iter().any(|h| line(row(h)).is_some_and(|l| l.symbol == "\u{1F1E8}\u{1F1EE}")), "a curly apostrophe folds");
+}
+
+#[test]
+fn nerd_rows_come_after_every_emoji_and_unicode_row() {
+    // The Nerd id is a name-prefix hit, the Unicode symbol only an alias one, and the Nerd glyph
+    // is the more used: the Nerd row still comes last.
+    let tables = [
+        table(Set::Nerd, "\u{f02d1}\tnf-md-arrow\t\t\t\n", ""),
+        table(Set::Unicode, "→\tpointer\tarrow\t\t\n", "→\t\t\t\n"),
+        table(Set::Emoji, "🏹\tbow and arrow\t\t\t\n", "🏹\t\t\t\n"),
+    ];
+    let hits = run(&tables, "arrow", 10, &[("\u{f02d1}", 50)]);
+    assert_eq!(symbols_of(&tables, &hits), ["🏹", "→", "\u{f02d1}"]);
+}
+
+#[test]
+fn nf_heart_reaches_nerd_rows() {
+    let hits = Ranker::new().rank_symbols("nf heart", 5, true, &HashMap::new());
+    let first = row(&hits[0]);
+    assert_eq!(first.set, Set::Nerd, "{hits:?}");
+    assert!(line(first).is_some_and(|l| l.name.contains("heart")));
+    // The Nerd rows end the list: an emoji hit of the same needle comes before them.
+    let hits = Ranker::new().rank_symbols("heart", 3000, true, &HashMap::new());
+    let sets: Vec<Set> = hits.iter().map(|h| row(h).set).collect();
+    let first_nerd = sets.iter().position(|s| *s == Set::Nerd).expect("a Nerd heart");
+    assert!(sets[first_nerd..].iter().all(|s| *s == Set::Nerd), "a Nerd row before an emoji or Unicode one");
+    assert!(first_nerd > 0);
+}
+
+#[test]
+fn nerd_absent_without_a_nerd_font() {
+    for needle in ["nf heart", "heart", "nf-md-heart"] {
+        let hits = Ranker::new().rank_symbols(needle, 3000, false, &HashMap::new());
+        assert!(hits.iter().all(|h| row(h).set != Set::Nerd), "{needle}");
+    }
+}
+
+#[test]
+fn a_nerd_recent_without_a_nerd_font_is_skipped() {
+    let recents: HashMap<&str, u32> = [("\u{f02d1}", 9), ("\u{20ac}", 1)].into();
+    let symbols = |nerd: bool| -> Vec<&'static str> {
+        let hits = Ranker::new().rank_symbols("", 10, nerd, &recents);
+        hits.iter().filter_map(|h| line(row(h))).map(|l| l.symbol).collect()
+    };
+    assert_eq!(symbols(false), ["\u{20ac}"]);
+    assert_eq!(symbols(true), ["\u{f02d1}", "\u{20ac}"]);
 }

@@ -198,6 +198,8 @@ pub struct Launcher {
     /// them from the same `ScanEnv` the scan used); empty until then, or if never set — the
     /// preview falls back to naming $PATH alone.
     pub path_dirs: Vec<PathBuf>,
+    /// A Nerd Font is configured: the `:` prefix lists the Nerd glyphs too (set at each open).
+    pub nerd: bool,
     pub history: History,
     pub now: u64,
     pub results: Vec<Hit>,
@@ -303,6 +305,7 @@ impl Launcher {
             password: false,
             visible: None,
             path_dirs: Vec::new(),
+            nerd: false,
             history: History::empty(0),
             now: 0,
             results: Vec::new(),

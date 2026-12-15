@@ -182,6 +182,15 @@ fn empty(l: &Launcher) -> &'static str {
     }
 }
 
+/// What a symbol row says it is.
+fn set_label(set: Set) -> &'static str {
+    match set {
+        Set::Emoji => "emoji",
+        Set::Unicode => "symbol",
+        Set::Nerd => "nerd font",
+    }
+}
+
 /// A symbol row: no tile, the symbol then the name in the language that matched (laid out so that
 /// the names of narrow and wide symbols start in one column), what it is, and for a Unicode symbol
 /// its code point in `note`. A symbol the fonts lack dims its name and shows its first code point
@@ -194,15 +203,18 @@ fn symbol_item<'a>(
     let Some(l) = symbols::shown(row) else { return (None, Cow::Borrowed(""), None) };
     let gap = if text_width(l.symbol) >= 2 { "  " } else { "   " };
     let missing = !glyphs.has_glyphs(l.symbol);
-    if row.set == Set::Unicode || missing {
+    if row.set != Set::Emoji || missing {
         let mut chars = l.symbol.chars();
         let more = if chars.nth(1).is_some() { " …" } else { "" };
-        *note = Some(Cow::Owned(format!("U+{:04X}{more}", l.symbol.chars().next().map_or(0, u32::from))));
+        let code = l.symbol.chars().next().map_or(0, u32::from);
+        // A Nerd row names the icon set after its code point: the id's second segment (`nf-md-heart`).
+        let icon_set = if row.set == Set::Nerd { l.name.split('-').nth(1).map(|s| format!(" {s}")) } else { None };
+        *note = Some(Cow::Owned(format!("U+{code:04X}{more}{}", icon_set.unwrap_or_default())));
     }
     if missing {
         *name_style = Style::MUTED;
     }
-    (None, Cow::Owned(format!("{}{gap}{}", l.symbol, l.name)), Some(if row.set == Set::Emoji { "emoji" } else { "symbol" }.into()))
+    (None, Cow::Owned(format!("{}{gap}{}", l.symbol, l.name)), Some(set_label(row.set).into()))
 }
 
 /// `source` as a row: its tile, its name, and under it what says more (the old right-aligned

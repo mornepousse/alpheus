@@ -8,6 +8,8 @@ mod rank;
 mod tables;
 mod tone;
 
+use crate::config::FontConfig;
+
 pub use fold::fold;
 pub use rank::{Table, rank};
 pub use tone::with_tone;
@@ -69,16 +71,45 @@ pub fn line_fr(row: Row) -> Option<Line<'static>> {
     line::at(tables::table(row.set).1, row.fr)
 }
 
-/// The static tables of every set, in the order of `Set`.
-pub fn tables() -> [Table; 2] {
-    [Set::Emoji, Set::Unicode].map(|set| {
+/// The static tables of every set, in the order of `Set`: the first two are always searched, the
+/// Nerd one (the last) only when a Nerd Font is configured (`nerd_on`).
+pub fn tables() -> [Table; 3] {
+    [Set::Emoji, Set::Unicode, Set::Nerd].map(|set| {
         let (en, fr) = tables::table(set);
         Table { set, en, fr }
     })
+}
+
+/// Whether the Nerd glyphs are offered: the font family or one of its fallbacks is a Nerd Font
+/// (its name says `Nerd Font`, whatever the case). Read at each open; no font is loaded for it.
+pub fn nerd_on(font: &FontConfig) -> bool {
+    let named = |name: &str| name.to_lowercase().contains("nerd font");
+    named(&font.family) || font.fallback.iter().any(|f| named(f))
 }
 
 /// The line a row shows: the French one when that is the language that matched and it has a name
 /// (a row CLDR does not cover has none), else the English one.
 pub fn shown(row: Row) -> Option<Line<'static>> {
     line_fr(row).filter(|l| row.french && !l.name.is_empty()).or_else(|| line(row))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::nerd_on;
+    use crate::config::FontConfig;
+
+    fn font(family: &str, fallback: &[&str]) -> FontConfig {
+        FontConfig { family: family.into(), size: 14.0, fallback: fallback.iter().map(|f| (*f).into()).collect() }
+    }
+
+    #[test]
+    fn nerd_detection() {
+        assert!(nerd_on(&font("JetBrainsMono Nerd Font Mono", &[])));
+        assert!(nerd_on(&font("Noto Sans Mono", &["DejaVu Sans Mono", "Symbols Nerd Font Mono"])));
+        assert!(nerd_on(&font("jetbrainsmono nerd font", &[])));
+        assert!(!nerd_on(&font("DejaVu Sans Mono", &[])));
+        assert!(!nerd_on(&font("Noto Sans", &["Noto Emoji", "Symbols Nerd Mono"])));
+        assert!(!nerd_on(&FontConfig { fallback: Vec::new(), family: "Noto Sans".into(), ..FontConfig::default() }));
+        assert!(nerd_on(&FontConfig::default()), "the default family is a Nerd Font");
+    }
 }

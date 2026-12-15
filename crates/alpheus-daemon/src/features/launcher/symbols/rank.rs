@@ -109,8 +109,8 @@ fn walk(tables: &[Table]) -> impl Iterator<Item = (Row, Line<'static>, Line<'sta
 /// by symbol) breaks the ties. A needle with no word lists the symbols of `frecency` instead,
 /// the most used first.
 ///
-/// Sort key: tier, then the score's bucket, then frecency, then the shorter name, then the set,
-/// then the table's order.
+/// Sort key: Nerd rows last, then tier, then the score's bucket, then frecency, then the shorter
+/// name, then the set, then the table's order.
 /// A fuzzy match only counts when no row reached a tier: under the `limit`, fuzzy rows of one
 /// set would otherwise crowd out the prefix rows of the next.
 pub fn rank(matcher: &mut Matcher, needle: &str, tables: &[Table], limit: usize, frecency: &HashMap<&str, u32>) -> Vec<Hit> {
@@ -151,9 +151,11 @@ fn found_row(row: Row, lines: [&Line<'_>; 2], tier: Tier, score: u32, frecency: 
     Found { tier, len: shown.search().0.len(), hit: Hit { source: Source::Symbol(row), score, frecency } }
 }
 
-fn sort_key(f: &Found) -> (Tier, Reverse<u32>, Reverse<u32>, usize, Set, u32) {
-    let Source::Symbol(row) = f.hit.source else { return (f.tier, Reverse(0), Reverse(0), 0, Set::Emoji, 0) };
-    (f.tier, Reverse(f.hit.score / SCORE_BUCKET), Reverse(f.hit.frecency), f.len, row.set, row.en)
+/// Nerd rows come after every other row, whatever their tier; then the tier, the score's bucket,
+/// frecency, the shorter name, the set and the table's order.
+fn sort_key(f: &Found) -> (bool, Tier, Reverse<u32>, Reverse<u32>, usize, Set, u32) {
+    let Source::Symbol(row) = f.hit.source else { return (false, f.tier, Reverse(0), Reverse(0), 0, Set::Emoji, 0) };
+    (row.set == Set::Nerd, f.tier, Reverse(f.hit.score / SCORE_BUCKET), Reverse(f.hit.frecency), f.len, row.set, row.en)
 }
 
 /// The rows whose symbol is in `frecency`, from one pass over the tables, the most used first.

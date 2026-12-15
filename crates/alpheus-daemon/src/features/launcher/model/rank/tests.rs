@@ -351,3 +351,21 @@ fn ctrl_enter_copies_the_shown_name() {
     typed(&mut l, ":not equal to");
     assert_eq!(l.key(Key::CtrlEnter), activate(Activation::Copy { text: "not equal to".into(), record: Some("sym:\u{2260}".into()) }));
 }
+
+#[test]
+fn ctrl_enter_on_a_nerd_row_copies_its_id() {
+    let mut l = emoji_launcher(5);
+    l.nerd = true;
+    typed(&mut l, ":nf md heart");
+    let Some(Source::Symbol(row)) = l.selected_hit().map(|h| h.source) else { panic!("{:?}", sources(&l)) };
+    assert_eq!(row.set, Set::Nerd);
+    assert_eq!(l.key(Key::CtrlEnter), activate(Activation::Copy { text: "nf-md-heart".into(), record: Some("sym:\u{f02d1}".into()) }));
+    assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: "\u{f02d1}".into(), record: Some("sym:\u{f02d1}".into()) }));
+}
+
+#[test]
+fn nerd_rows_need_the_launcher_to_say_so() {
+    let mut l = emoji_launcher(5);
+    typed(&mut l, ":nf md heart");
+    assert!(l.results.iter().all(|h| !matches!(h.source, Source::Symbol(r) if r.set == Set::Nerd)));
+}

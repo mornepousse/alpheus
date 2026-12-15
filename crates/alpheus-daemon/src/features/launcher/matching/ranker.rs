@@ -330,9 +330,13 @@ impl Ranker {
     }
 
     /// The `:` prefix: the symbols whose name or keywords match `text` (see `symbols::rank`), or
-    /// the recent ones for a needle with no words, at most `limit`. `frecency` is keyed by symbol.
-    pub fn rank_symbols(&mut self, text: &str, limit: usize, frecency: &HashMap<&str, u32>) -> Vec<Hit> {
-        symbols::rank(&mut self.matcher, text, &symbols::tables(), limit, frecency)
+    /// the recent ones for a needle with no words, at most `limit`; the Nerd glyphs only when `nerd`.
+    /// `frecency` is keyed by symbol.
+    pub fn rank_symbols(&mut self, text: &str, limit: usize, nerd: bool, frecency: &HashMap<&str, u32>) -> Vec<Hit> {
+        let tables = symbols::tables();
+        // The Nerd table is the last: left out, its pages are never read.
+        let searched = if nerd { &tables[..] } else { &tables[..tables.len() - 1] };
+        symbols::rank(&mut self.matcher, text, searched, limit, frecency)
     }
 
     /// The `"` prefix and the clipboard mode: `rows` in their order (pinned first) for a blank

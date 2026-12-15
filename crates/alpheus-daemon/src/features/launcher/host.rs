@@ -10,6 +10,7 @@ use crate::features::launcher::scan::{self, Catalog, ScanEnv, SourcePlan};
 use crate::features::launcher::socket::Conn;
 use crate::features::launcher::sources::Entries;
 use crate::features::launcher::surface::{CloseReason, history_path_for, reply_on_close};
+use crate::features::launcher::symbols;
 use crate::log::write as log;
 use crate::startup::Mail;
 use crate::state::Feed;
@@ -537,22 +538,21 @@ impl App {
         self.launcher_open(qh, model, None, requested_at);
     }
 
+    /// The app launcher. The scan's environment is read once, here: its $PATH is also the one
+    /// activation checks programs against (`RunContext::path_dirs`, via `open.model.path_dirs`, the
+    /// single copy), so the launcher never says "found" for a list and "missing" for a launch. It is
+    /// set on the model BEFORE `launcher_open`, which keeps it as is for the app launcher, and not
+    /// read again inside it.
     pub(crate) fn launcher_open_apps(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         let config = read_config(&paths::config_dir(), &mut |m| log(m));
         let sources = config.sources.clone();
         let now = unix_now();
         let history = load_history(&config, now);
-        // The scan's environment, read once: its $PATH is also the one
-        // activation checks programs against (RunContext::path_dirs, via
-        // `open.model.path_dirs` — the single copy), so the
-        // launcher never says "found" for a list and "missing" for a
-        // launch. Set on the model BEFORE `launcher_open`, which then keeps
-        // it as is for the app launcher: the
-        // environment is read once, here, not again inside `launcher_open`.
         let env = ScanEnv::from_env(|k| std::env::var_os(k));
         let (tools, folder) = self.tools_catalog(&config, false);
         let mut model = Launcher::for_apps(config, self.launcher_toplevels(), history, now);
         model.path_dirs = env.path_dirs.clone();
+        model.nerd = symbols::nerd_on(&self.bar.config.font);
         // The Tools entries rank in the typed search and the `/` prefix jumps in (rebuilt at each open).
         model.set_tools(tools);
         model.set_tools_folder(folder);
