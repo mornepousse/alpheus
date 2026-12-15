@@ -79,12 +79,12 @@ pub(super) fn table_line(symbol: &str, name: &str, keywords: &[String], tone: Op
     for field in std::iter::once(symbol).chain(std::iter::once(name)).chain(keywords.iter().map(String::as_str)) {
         assert!(!field.contains(['\t', '\n', '\r']), "{field:?}");
     }
-    assert!(keywords.iter().all(|k| !k.contains('|')), "a keyword holds a `|`: {keywords:?}");
+    assert!(keywords.iter().all(|k| !k.contains('|')), "the keywords hold a `|`: {keywords:?}");
     let folded_name = fold(name);
     let mut folded_keywords: Vec<String> = Vec::new();
-    for keyword in keywords.iter().map(|k| fold(k)) {
-        if !keyword.is_empty() && keyword != folded_name && !folded_keywords.contains(&keyword) {
-            folded_keywords.push(keyword);
+    for word in keywords.iter().map(|k| fold(k)) {
+        if !word.is_empty() && word != folded_name && !folded_keywords.contains(&word) {
+            folded_keywords.push(word);
         }
     }
     let folded = if folded_name == name { "" } else { folded_name.as_str() };
@@ -171,8 +171,8 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "holds a `|`")]
-    fn a_keyword_with_a_bar_is_refused() {
+    #[should_panic(expected = "hold a `|`")]
+    fn a_bar_in_the_keywords_is_refused() {
         table_line("a", "arrow", &words(&["a|b"]), None);
     }
 }
