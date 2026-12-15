@@ -67,7 +67,7 @@
 
 ## Lot overview
 
-- [ ] Lot 1 : the launcher moves to `features/launcher/`, `config.rs` splits into `config/` — moves only (Tasks M1-M4)
+- [x] Lot 1 : the launcher moves to `features/launcher/`, `config.rs` splits into `config/` — moves only (Tasks M1-M4)
 - [ ] Lot 2 : the Nerd licence check, `emoji` renamed `symbols`, `fold` (Tasks 1-3)
 - [ ] Lot 3 : the tables and their generators: reader, emoji en/fr, Unicode en/fr (Tasks 4-6)
 - [ ] Lot 4 : ranking, recents and history, the row (Tasks 7-9)
@@ -138,7 +138,7 @@ The model is the notes move (`docs/superpowers/plans/2026-12-14-notes-marks.md`,
 **Files:** `docs/ARCHITECTURE.md`: the "Where each feature stands" rows become Launcher → `features/launcher/`, moved yes, and Tools menu → `features/launcher/tools/`, moved yes; the module map's `launcher/` lines change too. `docs/features/launcher.md:149`, `docs/features/tools-menu.md:336`, `docs/configuration.md:6`, and every other path that `grep -rn "launcher/" docs --include=*.md | grep -v "superpowers\|history"` finds in `docs/adding-a-module.md`, `STYLE.md`, `GLOSSARY.md`, `decisions.md`, `features/{timer,quick-settings,shield,wallpaper}.md` and `tour.md`. `docs/measurements.md`: one row under "Latest delivery".
 
 - [ ] **Step 1:** Update the paths. Run `durability` → PASS. Run `typos` on the touched docs. Commit `docs: the launcher's folder in the architecture`.
-- [ ] **Step 2:** Measure on pc-simu, the way Lot 8 says (remote worktrees, own target directories, `flock -o /tmp/alpheus-memory.lock`, `nice -n 19`). Compare the stripped `alpheus-demon` size in bytes with the base, then run `startup_tray::startup_pss_per_source` in 3 alternated pairings with `--exact`. Expected: equal within noise. Write the row the way the battery move's row is written, and commit it as `docs(measurements): the launcher's move`.
+- [ ] **Step 2 (deferred to Lot 8, 2026-12-15: the move changed no code; its measurement runs with the symbol picker's, against the same base):** Measure on pc-simu, the way Lot 8 says (remote worktrees, own target directories, `flock -o /tmp/alpheus-memory.lock`, `nice -n 19`). Compare the stripped `alpheus-demon` size in bytes with the base, then run `startup_tray::startup_pss_per_source` in 3 alternated pairings with `--exact`. Expected: equal within noise. Write the row the way the battery move's row is written, and commit it as `docs(measurements): the launcher's move`.
 
 ---
 
