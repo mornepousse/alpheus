@@ -93,10 +93,10 @@ struct BoxBounds {
 /// pages (code, fonts) and the glyph cache once (+0.4-0.7 MB, measured for a plain Toggle with the
 /// same typing too), so `closed` is read after one warm-up cycle; the first cycle's figures are
 /// printed.
-fn typed_box_pss(name: &str, label: &str, request: &Request, typed: &str, bounds: &BoxBounds) {
+fn typed_box_pss(name: &str, label: &str, request: &Request, typed: &str, bar_toml: Option<&str>, bounds: &BoxBounds) {
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start(name);
-    let (sway, _hypr, d) = start_launcher(name, &bus, None, &many_apps(), None);
+    let (sway, _hypr, d) = start_launcher(name, &bus, bar_toml, &many_apps(), None);
     std::thread::sleep(Duration::from_secs(3));
     let cold = d.pss_kb();
     let first_open = typed_cycle(&sway, &d, 1, request, typed);
@@ -124,7 +124,7 @@ fn typed_box_pss(name: &str, label: &str, request: &Request, typed: &str, bounds
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn launcher_calc_pss_open_and_closed() {
-    typed_box_pss("calc-cost", "calculator", &Request::Calc, "6*7", &BoxBounds { warm_up: Some(768), open: 1536, again: 256 });
+    typed_box_pss("calc-cost", "calculator", &Request::Calc, "6*7", None, &BoxBounds { warm_up: Some(768), open: 1536, again: 256 });
 }
 
 /// A do-not-disturb with an end an hour away is one armed timer and nothing
@@ -384,7 +384,20 @@ fn at_rest_no_wakeups_after_notes() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn launcher_prefixes_pss_open_and_closed() {
-    typed_box_pss("prefix-cost", "prefixes", &Request::Toggle, ":face", &BoxBounds { warm_up: None, open: 1536, again: 256 });
+    typed_box_pss("prefix-cost", "prefixes", &Request::Toggle, ":face", None, &BoxBounds { warm_up: None, open: 1536, again: 256 });
+}
+
+/// Launcher 2: `:fleche` over the symbol tables, once with a bar.toml whose fonts hold no Nerd Font
+/// (the Nerd table is never read) and once with the default family, a Nerd Font (it is). The
+/// tables are `.rodata`: the cost of the open is the pages the search touches, file-backed. Same
+/// bounds as `:face`; a failing bound is reported, never raised.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn launcher_symbols_pss_with_and_without_nerd() {
+    let bounds = BoxBounds { warm_up: None, open: 1536, again: 256 };
+    let no_nerd = "[font]\nfamily = \"DejaVu Sans Mono\"\nfallback = []\n";
+    typed_box_pss("symbols-plain", "symbols without Nerd", &Request::Toggle, ":fleche", Some(no_nerd), &bounds);
+    typed_box_pss("symbols-nerd", "symbols with Nerd", &Request::Toggle, ":fleche", None, &bounds);
 }
 
 /// Launcher 2: the window switcher with three windows, opened by `--windows` and stepped (a
