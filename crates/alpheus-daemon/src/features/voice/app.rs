@@ -80,9 +80,9 @@ impl VoiceApp {
         }
     }
 
-    /// The moment the one timer is for: the dictation's cap, or a note's end.
+    /// The moment the one timer is for: the dictation's cap or stop limit, or a note's end.
     fn deadline(&self) -> Option<Instant> {
-        [self.dictator.cap(), self.note_until.filter(|_| self.note.is_some())].into_iter().flatten().min()
+        [self.dictator.cap(), self.dictator.stop_by(), self.note_until.filter(|_| self.note.is_some())].into_iter().flatten().min()
     }
 
     /// What a step asked, for the state it can reach alone: the note, with its end.
@@ -207,7 +207,7 @@ fn dictate_verb(app: &mut App, verb: DictateVerb) {
     step(app, |voice, exec, copy| voice.dictate(exec, copy, verb));
 }
 
-/// The cap's deadline or a note's end (the one timer).
+/// The cap's deadline, the stop limit or a note's end (the one timer).
 ///
 /// Guarded as the verbs are: a panic is caught and logged as a fixed word, the timer stays
 /// disarmed and the note goes (the next key starts afresh).
@@ -231,6 +231,8 @@ fn due_step(app: &mut App, now: Instant) {
     }
     if app.voice.dictator.cap().is_some_and(|t| t <= now) {
         step(app, |voice, exec, copy| voice.dictate_cap(exec, copy));
+    } else if app.voice.dictator.stop_by().is_some_and(|t| t <= now) {
+        step(app, |voice, exec, copy| voice.dictate_stop_limit(exec, copy));
     } else {
         sync_timer(app);
     }
@@ -315,6 +317,10 @@ impl VoiceApp {
 
     fn dictate_cap(&mut self, exec: &dyn alpheus_common::exec::Executor, copy: &dyn Fn() -> Vec<String>) -> Out {
         self.with_cx(exec, copy, |d, cx| d.cap_reached(cx))
+    }
+
+    fn dictate_stop_limit(&mut self, exec: &dyn alpheus_common::exec::Executor, copy: &dyn Fn() -> Vec<String>) -> Out {
+        self.with_cx(exec, copy, |d, cx| d.stop_limit_reached(cx))
     }
 
     fn dictate_ready(

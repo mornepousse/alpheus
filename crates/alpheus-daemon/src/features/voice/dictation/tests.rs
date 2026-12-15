@@ -24,7 +24,7 @@ fn has_remove(acts: &[DAct]) -> bool {
 fn the_key_toggles() {
     let mut d = model();
     assert_eq!(d.key(), [DAct::Record, DAct::ArmCap(MAX)]);
-    assert_eq!(d.key(), [DAct::Interrupt]);
+    assert_eq!(d.key(), [DAct::Interrupt, DAct::ArmStop(STOP_LIMIT)]);
     assert_eq!(d.phase(), Phase::Stopping);
     assert!(d.key().is_empty(), "a third press while stopping does nothing");
 }
@@ -34,7 +34,7 @@ fn the_cap_stops_like_the_key() {
     let mut d = model();
     assert!(d.cap_reached().is_empty(), "no recording: nothing to stop");
     d.key();
-    assert_eq!(d.cap_reached(), [DAct::Interrupt]);
+    assert_eq!(d.cap_reached(), [DAct::Interrupt, DAct::ArmStop(STOP_LIMIT)]);
     assert!(d.cap_reached().is_empty(), "stopping already");
 }
 
@@ -176,4 +176,24 @@ fn the_view_follows_the_phase() {
     d.recorder_ended(true);
     assert_eq!(d.view(), Some(DictView::Transcribing));
     assert!(d.running());
+}
+
+#[test]
+fn a_recorder_that_does_not_stop_is_ended_and_what_it_wrote_is_read() {
+    assert_eq!(STOP_LIMIT, Duration::from_secs(2));
+    let mut d = model();
+    d.key();
+    assert!(d.stop_limit_reached(true).is_empty(), "still recording: nothing to end");
+    d.key();
+    assert_eq!(d.stop_limit_reached(true), [DAct::EndRecorder, DAct::Transcribe]);
+    assert_eq!(d.phase(), Phase::Transcribing);
+    assert!(d.stop_limit_reached(true).is_empty(), "no longer stopping");
+    let mut d = model();
+    d.key();
+    d.key();
+    let acts = d.stop_limit_reached(false);
+    assert_eq!(acts[0], DAct::EndRecorder);
+    assert!(has_remove(&acts) && acts.contains(&DAct::Failed), "an empty recording fails");
+    assert_eq!(d.phase(), Phase::Idle);
+    assert!(Dictation::new(MAX).stop_limit_reached(true).is_empty());
 }

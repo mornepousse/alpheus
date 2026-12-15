@@ -19,6 +19,10 @@ pub fn flatten(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// How long a recorder is given to finish its file after the stop key; past it, it is ended and
+/// what it wrote is read (as `captures`' `STOP_LIMIT`).
+pub const STOP_LIMIT: Duration = Duration::from_secs(2);
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
     Idle,
@@ -44,6 +48,8 @@ pub enum DAct {
     Record,
     ArmCap(Duration),
     Interrupt,
+    /// The deadline of `STOP_LIMIT`, armed with the interrupt.
+    ArmStop(Duration),
     EndRecorder,
     Transcribe,
     EndRecogniser,
@@ -111,7 +117,7 @@ impl Dictation {
             }
             Phase::Recording => {
                 self.phase = Phase::Stopping;
-                vec![DAct::Interrupt]
+                vec![DAct::Interrupt, DAct::ArmStop(STOP_LIMIT)]
             }
             _ => Vec::new(),
         }
@@ -120,6 +126,17 @@ impl Dictation {
     /// `max_seconds` passed: the same as the key, while recording.
     pub fn cap_reached(&mut self) -> Vec<DAct> {
         if self.phase == Phase::Recording { self.key() } else { Vec::new() }
+    }
+
+    /// The recorder has not exited `STOP_LIMIT` after the stop: it is ended, and what it wrote is
+    /// read (`wav_written`) as if it had ended itself.
+    pub fn stop_limit_reached(&mut self, wav_written: bool) -> Vec<DAct> {
+        if self.phase != Phase::Stopping {
+            return Vec::new();
+        }
+        let mut acts = vec![DAct::EndRecorder];
+        acts.extend(self.recorder_ended(wav_written));
+        acts
     }
 
     /// Stop and throw the recording away.

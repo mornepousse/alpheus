@@ -1,4 +1,5 @@
 use super::*;
+use crate::features::voice::dictation::STOP_LIMIT;
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::exec::{ExecError, MAX_INPUT};
 use std::os::unix::fs::DirBuilderExt;
@@ -246,4 +247,46 @@ fn giving_up_wipes_the_transcript() {
     let out = r.with(|d, cx| d.give_up(cx));
     assert!(out.failed);
     assert!(r.dictator.text.is_none(), "the text is not kept");
+}
+
+#[test]
+fn the_stop_limit_ends_a_recorder_that_does_not_exit() {
+    let mut r = rig("limit", STT);
+    r.exec.watch_ok("pw-record", None);
+    assert_eq!(r.dictator.stop_by(), None);
+    r.toggle();
+    assert_eq!(r.dictator.stop_by(), None, "recording: only the cap");
+    let before = Instant::now();
+    r.toggle();
+    let at = r.dictator.stop_by().expect("armed once stopping");
+    assert!(at >= before + STOP_LIMIT && at <= Instant::now() + STOP_LIMIT);
+    std::fs::write(r.dir.join(DICTATION_WAV), b"RIFF").unwrap();
+    let out = r.with(|d, cx| d.stop_limit_reached(cx));
+    assert!(out.started && !out.failed, "the recogniser started");
+    assert!(r.exec.children()[0].killed(), "the recorder is dropped: killed and reaped");
+    assert_eq!(r.exec.children().len(), 2, "the recogniser");
+    assert_eq!(r.dictator.running_child().unwrap().who, Who::Recogniser);
+    assert_eq!(r.dictator.stop_by(), None, "disarmed");
+}
+
+#[test]
+fn a_recorder_that_ended_in_time_leaves_no_stop_deadline() {
+    let mut r = rig("inlimit", STT);
+    r.toggle();
+    r.toggle();
+    std::fs::write(r.dir.join(DICTATION_WAV), b"RIFF").unwrap();
+    r.end(Some(0));
+    assert_eq!(r.dictator.stop_by(), None);
+    let out = r.with(|d, cx| d.stop_limit_reached(cx));
+    assert!(!out.started && !out.failed, "a late timer does nothing");
+}
+
+#[test]
+fn a_stuck_recorder_that_wrote_nothing_fails_at_the_limit() {
+    let mut r = rig("empty", STT);
+    r.toggle();
+    r.toggle();
+    let out = r.with(|d, cx| d.stop_limit_reached(cx));
+    assert!(out.failed);
+    assert_eq!(r.files(), Vec::<String>::new());
 }

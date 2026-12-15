@@ -117,6 +117,8 @@ fn the_loop_callbacks_are_guarded() {
     let app = &files.iter().find(|(n, _)| n == "features/voice/app.rs").expect("app.rs").1;
     assert!(body_of(app, "child_ended").contains("child_guard("), "the pidfd callback is not guarded");
     assert!(body_of(app, "due").contains("timer_guard("), "the timer callback is not guarded");
+    let due = body_of(app, "due_step");
+    assert!(due.contains("dictate_cap") && due.contains("dictate_stop_limit"), "the timer serves the cap and the stop limit");
     assert!(body_of(app, "child_guard").contains("guarded(\"voice child\""));
     assert!(body_of(app, "timer_guard").contains("guarded(\"voice timer\""));
 }

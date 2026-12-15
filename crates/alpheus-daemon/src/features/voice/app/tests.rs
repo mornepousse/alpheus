@@ -77,6 +77,23 @@ fn a_dictation_reads_as_running_to_the_verbs() {
 }
 
 #[test]
+fn the_one_timer_follows_the_stop_limit() {
+    use alpheus_common::exec::fake::FakeExecutor;
+    let config = crate::config::BarConfig::from_text("[voice]\nstt = [\"s\", \"{file}\"]\n").unwrap().voice;
+    let dir = std::env::temp_dir().join(format!("alpheus-voice-stop-{}", std::process::id()));
+    let exec = FakeExecutor::new();
+    exec.watch_ok("pw-record", None);
+    let mut v = VoiceApp::in_dir(&config, dir.clone());
+    v.dictate(&exec, &Vec::new, DictateVerb::Toggle);
+    let cap = v.deadline().expect("the cap");
+    v.dictate(&exec, &Vec::new, DictateVerb::Toggle);
+    let stop = v.deadline().expect("the stop limit");
+    assert!(stop < cap, "two seconds, not the cap");
+    drop(v);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn a_panicking_verb_is_answered_not_propagated() {
     assert_eq!(guard(|| Reply::Done), Reply::Done);
     assert_eq!(guard(|| panic!("a text")), Reply::Error("voice failed".into()));

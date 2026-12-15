@@ -75,6 +75,9 @@ pub(in crate::features::voice) struct Dictator {
     /// The transcript while it is typed or copied.
     text: Option<String>,
     cap: Option<Instant>,
+    /// When a recorder that was told to stop is ended: set with the stop, cleared once it is not
+    /// stopping.
+    stop_by: Option<Instant>,
     /// Files may exist (a dictation was started): the drop removes them.
     touched: bool,
 }
@@ -82,7 +85,7 @@ pub(in crate::features::voice) struct Dictator {
 impl Dictator {
     pub fn new(config: &VoiceConfig) -> Dictator {
         let max = std::time::Duration::from_secs(u64::from(config.max_seconds));
-        Dictator { model: Dictation::new(max), running: None, generation: 0, text: None, cap: None, touched: false }
+        Dictator { model: Dictation::new(max), running: None, generation: 0, text: None, cap: None, stop_by: None, touched: false }
     }
 
     pub fn running(&self) -> bool {
@@ -92,6 +95,11 @@ impl Dictator {
     /// The cap's deadline: set at the start of a recording, cleared with it.
     pub fn cap(&self) -> Option<Instant> {
         self.cap
+    }
+
+    /// The stop limit's deadline: set with the stop key, cleared once the recorder is not stopping.
+    pub fn stop_by(&self) -> Option<Instant> {
+        self.stop_by
     }
 
     pub fn running_child(&mut self) -> Option<&mut Running> {
@@ -119,6 +127,12 @@ impl Dictator {
         self.carry(cx, acts)
     }
 
+    /// The stop limit passed: a recorder still running is ended and its file read.
+    pub fn stop_limit_reached(&mut self, cx: &Cx) -> Out {
+        let acts = self.model.stop_limit_reached(recorded(cx.dir));
+        self.carry(cx, acts)
+    }
+
     /// A child's pidfd turned readable.
     pub fn child_ready(&mut self, cx: &Cx, who: Who, generation: u64) -> Ready {
         let Some(run) = self.running.as_mut().filter(|r| r.who == who && r.generation == generation) else { return Ready::Stale };
@@ -127,8 +141,7 @@ impl Dictator {
         self.running = None;
         let acts = match who {
             Who::Recorder => {
-                let written = std::fs::symlink_metadata(cx.dir.join(DICTATION_WAV)).is_ok_and(|m| m.is_file() && m.len() > 0);
-                self.model.recorder_ended(written)
+                self.model.recorder_ended(recorded(cx.dir))
             }
             Who::Recogniser => {
                 let text = match read_private(cx.dir, DICTATION_TXT, MAX_TEXT) {
@@ -187,6 +200,9 @@ impl Dictator {
         if !self.model.recording() {
             self.cap = None;
         }
+        if self.model.phase() != Phase::Stopping {
+            self.stop_by = None;
+        }
         out
     }
 
@@ -195,6 +211,10 @@ impl Dictator {
             DAct::Record => self.record(cx, out),
             DAct::ArmCap(d) => {
                 self.cap = Some(Instant::now() + d);
+                Vec::new()
+            }
+            DAct::ArmStop(d) => {
+                self.stop_by = Some(Instant::now() + d);
                 Vec::new()
             }
             DAct::Interrupt => {
@@ -290,6 +310,11 @@ impl Dictator {
             out.started = false;
         }
     }
+}
+
+/// The recording's file holds something.
+fn recorded(dir: &Path) -> bool {
+    std::fs::symlink_metadata(dir.join(DICTATION_WAV)).is_ok_and(|m| m.is_file() && m.len() > 0)
 }
 
 /// `argv` started: the program and its arguments, with an input and a file for its output.
