@@ -387,17 +387,36 @@ fn launcher_prefixes_pss_open_and_closed() {
     typed_box_pss("prefix-cost", "prefixes", &Request::Toggle, ":face", None, &BoxBounds { warm_up: None, open: 1536, again: 256 });
 }
 
-/// Launcher 2: `:fleche` over the symbol tables, once with a bar.toml whose fonts hold no Nerd Font
-/// (the Nerd table is never read) and once with the default family, a Nerd Font (it is). The
-/// tables are `.rodata`: the cost of the open is the pages the search touches, file-backed. Same
-/// bounds as `:face`; a failing bound is reported, never raised.
+/// Launcher 2: `:fleche` over the symbol tables with a bar.toml whose fonts hold no Nerd Font (the
+/// Nerd table is never read). The tables are `.rodata`: the open costs the pages the search touches,
+/// file-backed. Same bounds as `:face`; a failing bound is reported, never raised.
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
-fn launcher_symbols_pss_with_and_without_nerd() {
-    let bounds = BoxBounds { warm_up: None, open: 1536, again: 256 };
+fn launcher_symbols_pss_without_nerd() {
     let no_nerd = "[font]\nfamily = \"DejaVu Sans Mono\"\nfallback = []\n";
-    typed_box_pss("symbols-plain", "symbols without Nerd", &Request::Toggle, ":fleche", Some(no_nerd), &bounds);
-    typed_box_pss("symbols-nerd", "symbols with Nerd", &Request::Toggle, ":fleche", None, &bounds);
+    typed_box_pss(
+        "symbols-plain",
+        "symbols without Nerd",
+        &Request::Toggle,
+        ":fleche",
+        Some(no_nerd),
+        &BoxBounds { warm_up: None, open: 1536, again: 256 },
+    );
+}
+
+/// The same with the default family, a Nerd Font: the Nerd table is searched too. Two tests, so a
+/// bound that fails in the first still leaves the figures of the second.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn launcher_symbols_pss_with_nerd() {
+    typed_box_pss(
+        "symbols-nerd",
+        "symbols with Nerd",
+        &Request::Toggle,
+        ":fleche",
+        None,
+        &BoxBounds { warm_up: None, open: 1536, again: 256 },
+    );
 }
 
 /// Launcher 2: the window switcher with three windows, opened by `--windows` and stepped (a
