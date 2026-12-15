@@ -2,7 +2,7 @@
 
 Opt-in behaviours of the desktop, each switched on by its own key of the `[auto]` table of
 `bar.toml`. This page says what each one does, how to configure it, the rules it keeps and what it
-costs. It describes the code as it is today; power saving, Shield and smart audio are written.
+costs. It describes the code as it is today; power saving, Shield, smart audio and the night light are written.
 
 ## What it does
 
@@ -98,6 +98,22 @@ default again within 10 minutes, each player that is still paused where alpheus 
 - Making the arriving headset the default is WirePlumber's job; alpheus does not set it.
 - It does not start the notification server and gives no bubble.
 
+### Night light
+
+`[auto] night_light = { ... }` warms the screen through `wlr-gamma-control-unstable-v1`, by the sun
+(`latitude`, `longitude`) or by the clock (`from`, `to`), at `temperature` kelvin, in 30-minute ramps.
+The row of the quick panel and the Tools entry switch it by hand (`auto`, `on until 07:12`, `off until
+07:12`): a switch holds until the next transition.
+
+- By day (6500 K) no gamma control is held, so the compositor's own ramp is back.
+- An output that refuses its control (DisplayLink, a virtual output, a second gamma client holding it)
+  is skipped: the other outputs keep following the light and the toggle works. The row reads `in use`
+  (dim) only when every control asked for has failed, and the toggle then does nothing.
+- No timer of its own: the clock's tick (a minute, or a second with a seconds clock; it runs whenever
+  the daemon does) applies what the schedule gives now, so a laptop asleep across a dusk is caught up
+  at the first tick. A minute is read once.
+- Without the key nothing is bound; without the compositor's gamma global the row is hidden.
+
 ## Configuration
 
 See [`[auto]`](../configuration.md#auto). `power_saver` is an integer from 5 to 50; `shield` needs
@@ -106,7 +122,7 @@ See [`[auto]`](../configuration.md#auto). `power_saver` is an integer from 5 to 
 ## How it is built
 
 `crates/alpheus-daemon/src/features/auto/`: `config.rs` (the table), `power.rs`, `shield.rs` and `headset.rs` (the
-pure machines), `app.rs` (the glue: `AutoApp`, and `App::auto_feed` and `App::auto_run`). The machine never reads a
+pure machines), `night.rs` (the schedule), `gamma.rs` (the only file that speaks the gamma protocol), `app.rs` (the glue: `AutoApp`, and `App::auto_feed` and `App::auto_run`). The machine never reads a
 clock or a file: the glue judges a battery reading together with the profile of the same publish (the battery message is
 kept until the profile message that follows it), and reads the backlight only when that can matter:
 at the edge, or while a dimmed screen waits for the mains.
@@ -140,6 +156,10 @@ With `headset_pause`: the sound source (already the volume module's) and the med
 (`Needs::MEDIA`, MPRIS on the tray's connection or the bar's link, as without the media module); a
 sound message reads the players only when the default's Bluetooth address moved, and compares one node name otherwise, no timer, no thread. A pause or a play
 is one D-Bus message sent without a reply.
+
+With `night_light`: the gamma manager and one control per output, held only while the screen is warm
+(a table of a few kilobytes in a memfd per output and per ramp step), the clock's tick that already
+runs, no timer, no thread.
 
 ## No sleep in full screen
 
