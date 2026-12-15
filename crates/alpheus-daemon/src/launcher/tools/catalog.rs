@@ -5,10 +5,11 @@
 
 use super::config::{BUILTIN_CATEGORIES, DEFAULT_ORDER, ToolsConfig};
 use super::diag::{PORTS_PROMPT, Scan, TARGET_PROMPT};
+use crate::features::auto::NightRow;
 use crate::grid::Hue;
 use crate::quick::Toggle;
 use alpheus_common::diagnostics::query::Preset;
-use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, QuickVerb};
+use alpheus_common::launcher_ipc::{CaptureVerb, CenterAsk, CenterThen, QuickVerb, Reply};
 use std::borrow::Cow;
 
 /// A category with no glyph of its own.
@@ -584,6 +585,12 @@ impl Catalog {
 /// Whether `b` is the night light entry and the native light is there: no command to prepare, the daemon toggles it.
 pub fn drives_native_night(b: &Builtin, native: bool) -> bool {
     native && matches!(b.action, BuiltinAction::Toggle(Toggle::NightLight))
+}
+
+/// What the Tools entry answers for the native night light, from the row as it stood before the
+/// toggle: "in use" while every gamma control is dead (nothing was done), nothing otherwise.
+pub fn night_reply(row: Option<NightRow>) -> Option<Reply> {
+    (row == Some(NightRow::InUse)).then(|| Reply::Error(NightRow::InUse.to_string()))
 }
 
 /// The state of the built-in entries among `entries` whose state the daemon knows itself, as

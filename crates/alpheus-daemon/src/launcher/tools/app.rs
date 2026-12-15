@@ -35,14 +35,15 @@
 use crate::actions::substitute;
 use crate::config::{BarConfig, ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
-use crate::features::auto::NightRow;
 use crate::launcher::config::LauncherConfig;
 use crate::launcher::model::Launcher;
 use crate::launcher::run::{self, RunContext};
 use crate::launcher::scan::{ScanEnv, has_program};
 use crate::launcher::tools;
 use crate::launcher::tools::binds::{self, Dialect, Files};
-use crate::launcher::tools::catalog::{BUILTINS, Builtin, BuiltinAction, Catalog, Context, drives_native_night, known_builtin_states};
+use crate::launcher::tools::catalog::{
+    BUILTINS, Builtin, BuiltinAction, Catalog, Context, drives_native_night, known_builtin_states, night_reply,
+};
 use crate::launcher::tools::diag::{self, Scan, Subnet};
 use crate::launcher::tools::nav::{Counts, Job, StateJob};
 use crate::launcher::tools::read::{self, JobEvent};
@@ -212,12 +213,6 @@ pub fn tab_argv(open_tab: &[String], slug: &str, path_dirs: &[PathBuf]) -> Optio
         return Some(open_tab.iter().map(|a| substitute(a, &[("{tab}", slug)])).collect());
     }
     None
-}
-
-/// What the Tools entry answers for the native night light, from the row as it stood before the
-/// toggle: "in use" while every gamma control is dead (nothing was done), nothing otherwise.
-fn night_reply(row: Option<NightRow>) -> Option<Reply> {
-    (row == Some(NightRow::InUse)).then(|| Reply::Error(NightRow::InUse.to_string()))
 }
 
 /// A replayed verb's answer that says it did nothing.
