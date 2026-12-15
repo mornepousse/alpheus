@@ -1,14 +1,14 @@
 //! The notepad's guardrails that read the daemon's sources, apart from `guardrails.rs`, which sits at
 //! its ceiling; the scanners are the same (`support/code.rs`).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[path = "support/code.rs"]
 mod code;
-use code::{function_body, production_code_without_comments};
+use code::{function_body, log_calls, panicking_index, production_code, production_code_without_comments};
 #[path = "support/files.rs"]
 mod files;
-use files::files_under;
+use files::{assert_listed, files_under, listed};
 
 /// The text of one production file of `src/`, by its path under it.
 fn file(name: &str) -> String {
@@ -28,4 +28,196 @@ fn a_notes_click_starts_the_save_clock() {
     let stamp = after.find("stamp_dirty()").expect("a click stamps the save clock");
     let sync = after.find("notes_timer_sync()").expect("a click syncs the save timer");
     assert!(stamp < sync, "the clock is stamped before the timer is synced");
+}
+
+/// Every `.rs` file under `src/`, `tests.rs` included: for the scans of raw
+/// text, which must also see test code (no real call, no forbidden word).
+fn all_source_files() -> Vec<(PathBuf, String)> {
+    let f = files_under(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"));
+    assert!(f.len() > 10);
+    f
+}
+
+/// The production files: `all_source_files()` without the `tests.rs` files
+/// (the moved-out `#[cfg(test)] mod tests;` bodies).
+fn source_files() -> Vec<(PathBuf, String)> {
+    all_source_files().into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs")).collect()
+}
+
+/// Path of `p` relative to `src/` (e.g. `sources/hypr.rs`, or
+/// `sources/hypr/mod.rs` if `sources::hypr` ever becomes a directory):
+/// unlike the last two path components, this form stays correct no matter
+/// how deeply nested — a plain `components().rev().take(2)` would lose the
+/// `sources/` prefix as soon as a module gained a subdirectory.
+fn relative_path(p: &Path) -> String {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    p.strip_prefix(&root).expect("path outside src/").to_string_lossy().into_owned()
+}
+
+/// Quick notes: the pad's pure files run on each key and must never panic, slice a string by range
+/// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
+macro_rules! notes_files { ($($f:literal)*) => { [$(concat!("features/notes/", $f, ".rs")),*] } }
+
+const NOTES_PURE: [&str; 8] = notes_files!("text" "lines" "keys" "model" "view" "store" "mod" "marks");
+
+/// 1 when `text.rs`'s only `replace_range` is the one in `fn splice`, after both ends are checked
+/// with `is_char_boundary`; else 0 (so the count check fails). The body is read from the code alone,
+/// so a comment naming either check cannot grant the exemption.
+fn checked_replace_range(text: &str) -> usize {
+    let code = production_code_without_comments(text);
+    let splice = function_body(&code, "fn splice(");
+    let call = splice.find(".replace_range(");
+    let checks = splice.find("is_char_boundary(range.start)").zip(splice.find("is_char_boundary(range.end)"));
+    match (call, checks) {
+        (Some(call), Some((a, b))) if a < call && b < call => 1,
+        _ => 0,
+    }
+}
+
+#[test]
+fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
+    let glue = "the pad's glue: it logs fixed words and spawns the copy command, the_notes_glue_has_no_panicking_path reads it";
+    assert_listed(
+        &NOTES_PURE,
+        "features/notes",
+        &[("features/notes/app.rs", glue), ("features/notes/paste.rs", glue), ("features/notes/surface.rs", glue)],
+    );
+    let files = source_files();
+    for name in NOTES_PURE {
+        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
+        let production = production_code(t);
+        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log"] {
+            assert!(!production.contains(p), "{p} in {name}'s production code");
+        }
+        for code in production_code_without_comments(t).lines() {
+            if let Some(why) = panicking_index(code) {
+                panic!("{why} in {name}'s production code");
+            }
+        }
+        // The `String` methods that panic off a scalar boundary (M2). One exemption: `Pad::splice`'s
+        // `replace_range`, after it checked both ends with `is_char_boundary`.
+        for p in [".replace_range(", ".split_at(", ".truncate(", ".split_off("] {
+            let allowed = if name == "features/notes/text.rs" && p == ".replace_range(" { checked_replace_range(t) } else { 0 };
+            assert_eq!(production.matches(p).count(), allowed, "{p} in {name}'s production code");
+        }
+    }
+}
+
+/// Quick notes: the notes file is written only through `state_file` (atomic, private, never a
+/// followed link), and only `store.rs` calls its writers.
+#[test]
+fn notes_files_are_written_only_through_state_file() {
+    let mut seen = 0;
+    for (p, t) in source_files() {
+        let name = relative_path(&p);
+        if !name.starts_with("features/notes/") {
+            continue;
+        }
+        seen += 1;
+        let production = production_code(&t);
+        for never in ["File::create", "OpenOptions", "fs::write", "fs::rename"] {
+            assert!(!production.contains(never), "{never} in {name}");
+        }
+        if name != "features/notes/store.rs" {
+            for only_store in ["write_private", "remove_private"] {
+                assert!(!production.contains(only_store), "{only_store} in {name}");
+            }
+        }
+    }
+    assert!(seen >= 7, "the notes files were found: {seen}");
+}
+
+/// Quick notes: nothing of the pad outlives it. `notes_close` takes the pad out before it syncs the
+/// timer (so it disarms) and releases the keyboard (wanted while the pad is `Some`); the save timer's
+/// callback marks it fired before anything else.
+#[test]
+fn the_notes_timer_and_pipe_live_only_while_open() {
+    let files = source_files();
+    let app = &files.iter().find(|(p, _)| relative_path(p) == "features/notes/app.rs").expect("features/notes/app.rs").1;
+    let prod = production_code_without_comments(app);
+    let close = function_body(&prod, "pub(crate) fn notes_close(");
+    let take = close.find("self.notes.open.take()").expect("notes_close takes the pad out");
+    for later in ["notes_timer_sync()", "keyboard_release()"] {
+        let at = close.find(later).unwrap_or_else(|| panic!("notes_close calls {later}: {close}"));
+        assert!(take < at, "notes_close must take the pad before {later}: {close}");
+    }
+    let fire = function_body(&prod, "fn notes_save_fire(");
+    let first = fire.trim_start_matches('{').trim_start();
+    assert!(first.starts_with("app.notes.timer.fired()"), "notes_save_fire marks the timer fired first: {fire}");
+}
+
+/// Quick notes: the pad's glue never logs the note: no `log(` line names its text, its selection
+/// or its buffer. The code alone, so a commented example of a line that would leak is not read as
+/// one.
+#[test]
+fn the_notes_glue_never_logs_the_text() {
+    let files = source_files();
+    for name in listed(
+        "features/notes",
+        &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
+        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs"],
+    ) {
+        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
+        let prod = production_code_without_comments(t);
+        for call in log_calls(&prod) {
+            // A close reason's log word (`CloseReason::text`) is the one `text` allowed.
+            let call = call.replace("reason.text()", "reason");
+            for word in ["text", "selected", "pad.text", "model.pad"] {
+                assert!(!call.contains(word), "a log call in {name} names `{word}`: {call}");
+            }
+        }
+    }
+}
+
+/// Quick notes: the pad runs one command, the copy program, with the selection on its standard
+/// input; nothing else is started from `src/features/notes/`.
+#[test]
+fn the_notes_spawn_only_the_copy_command() {
+    let mut seen = 0;
+    for (p, t) in source_files() {
+        let name = relative_path(&p);
+        if !name.starts_with("features/notes/") {
+            continue;
+        }
+        seen += 1;
+        // The forbidden calls are a word list: the comments stay, so the token appears in neither.
+        let with_comments = production_code(&t);
+        for never in [".spawn(", ".capture(", ".stream(", ".run(", ".run_silent("] {
+            assert!(!with_comments.contains(never), "{never} in {name}");
+        }
+        // The count and the body are read from the code alone.
+        let prod = production_code_without_comments(&t);
+        let n = prod.matches("spawn_with_input(").count();
+        if name == "features/notes/app.rs" {
+            assert_eq!(n, 1, "one spawn_with_input in features/notes/app.rs");
+            let body = function_body(&prod, "fn copy_call(");
+            assert!(body.contains("spawn_with_input("), "the one spawn is copy_call's: {body}");
+        } else {
+            assert_eq!(n, 0, "spawn_with_input in {name}");
+        }
+    }
+    assert!(seen >= 8, "the notes files were found: {seen}");
+}
+
+/// The pad's glue never panics on its own either: no unwrap, expect, panic or
+/// panicking index (a boundary panic's message embeds the text, and the panic hook logs it).
+#[test]
+fn the_notes_glue_has_no_panicking_path() {
+    let files = source_files();
+    for name in listed(
+        "features/notes",
+        &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
+        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs"],
+    ) {
+        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
+        let production = production_code(t);
+        for p in [".expect(", ".unwrap()", "panic!("] {
+            assert!(!production.contains(p), "{p} in {name}'s production code");
+        }
+        for code in production_code_without_comments(t).lines() {
+            if let Some(why) = panicking_index(code) {
+                panic!("{why} in {name}'s production code");
+            }
+        }
+    }
 }

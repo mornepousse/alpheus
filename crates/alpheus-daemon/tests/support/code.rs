@@ -442,6 +442,62 @@ pub fn popup_ops_row(text: &str) -> &str {
     &text[at..at + end]
 }
 
+/// What in `line` indexes by `[...]` in a way that can panic: a `..` between a `[` and its matching
+/// `]` (a range slice, `s[a..b]`, `s[a..=b]`), or a bare index (`x[i]`: a `[` right after an
+/// identifier character, `)`, `]`, `?`, `}` or a closing quote; attributes follow `#`, macros `!`,
+/// array types a space).
+#[allow(dead_code)]
+pub fn panicking_index(line: &str) -> Option<String> {
+    let bytes = line.as_bytes();
+    let mut open: Vec<usize> = Vec::new();
+    for (i, &b) in bytes.iter().enumerate() {
+        match b {
+            b'[' => {
+                let prev = i.checked_sub(1).and_then(|p| bytes.get(p)).copied().unwrap_or(b' ');
+                if prev.is_ascii_alphanumeric() || matches!(prev, b'_' | b')' | b']' | b'?' | b'}' | b'"') {
+                    return Some(format!("bare index in `{}`", line.trim()));
+                }
+                open.push(i);
+            }
+            b']' => {
+                if let Some(start) = open.pop()
+                    && line.get(start..i).is_some_and(|inner| inner.contains(".."))
+                {
+                    return Some(format!("range inside brackets in `{}`", line.trim()));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Each `log(` call in `text`, whole: from `log(` to the end of its statement (its matching
+/// parenthesis, however many lines its arguments take).
+#[allow(dead_code)]
+pub fn log_calls(text: &str) -> Vec<&str> {
+    let mut calls = Vec::new();
+    for (at, _) in text.match_indices("log(") {
+        let mut depth = 0u32;
+        let mut end = text.len();
+        for (j, c) in text[at + 3..].char_indices() {
+            match c {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = at + 3 + j + 1;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        calls.push(&text[at..end]);
+    }
+    calls
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
