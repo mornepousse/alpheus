@@ -150,7 +150,7 @@ Lot 1 is one task; its implementer may run Lot 2 in the same session, Lot 1 comm
   - `next_and_prev_wrap`, `jump_beyond_the_count_is_none` (3 tabs: `jump(3) == Some(2)`, `jump(4) == None`, `jump(9) == None`).
   - `new_number_after_the_last_then_a_hole`: `[1, 2]` → 3; `[1, 3]` → 4; `[1, 2, 9]` → 3 (hole), inserted at index 2; nine tabs → `None`.
   - `close_plan_goes_down_in_order`: `[1, 2, 3]` close index 0 → `[(2, 1), (3, 2)]`; `[1, 2, 3, 5]` close 1 → `[(3, 2), (5, 3)]`.
-  - `a_read_only_tab_is_never_in_the_plan`: `[1, 2, 3ro, 4]` close 1 → `[]`; `[1, 2ro, 3]` close 0 → `[]`; `[1, 2, 3ro, 5]` close 0 → `[(2, 1)]`.
+  - `a_read_only_tab_is_never_in_the_plan`: `[1, 2, 3ro, 4]` close 1 → `[]`; `[1, 2ro, 3]` close 0 → `[]`; `[1, 2, 3ro, 5]` close 0 → `[(2, 1), (5, 4)]`.
   - `remove_keeps_a_tab_and_picks_the_next`: remove the middle of three → current stays at that index; remove the last → the new last; remove the only tab → still one tab.
 - [ ] **Step 2:** Add to `guardrails_notes.rs` `the_notes_hold_at_most_nine_tabs`: reads `tabs.rs`: holds `MAX_TABS: usize = 9` and the `FILES` array has exactly nine string literals.
 - [ ] **Step 3:** `nix develop -c cargo test -q -p alpheus-daemon tabs | tail`, `--test guardrails_notes --test guardrails` → FAIL.
