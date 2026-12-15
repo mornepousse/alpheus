@@ -170,6 +170,7 @@ impl App {
         });
         // The scheduled shutdown's warning is answered by this click: its Cancel.
         self.shutdown_notice_clicked(id);
+        self.portal.clicked(id, &*self.exec);
     }
 
     /// A right click on a bubble: dismissed (reason 2), nothing run.

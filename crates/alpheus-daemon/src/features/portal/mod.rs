@@ -1,6 +1,6 @@
 //! The captive portal (`docs/features/bar.md`, the network module): one `Wi-Fi login needed` bubble per portal
 //! episode, whose click opens the login page. A pure machine fed by the `NetState` the network
-//! reader already produces; the wiring that carries out its orders is not here.
+//! reader already produces; the wiring that carries out its orders is in `app.rs`.
 //!
 //! Never: open anything without the click, read or keep an SSID, a password or a link's name (the
 //! URL is NetworkManager's own check address, kept only while in portal state), log the URL.
@@ -11,10 +11,12 @@ use crate::notify::action;
 use crate::notify::{Incoming, Urgency};
 use crate::system::{Link, NetState, Reach};
 
+mod app;
 mod config;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use app::PortalApp;
 pub use config::NetworkConfig;
 pub(crate) use config::check_network;
 

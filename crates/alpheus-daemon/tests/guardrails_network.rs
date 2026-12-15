@@ -1,0 +1,133 @@
+//! The captive portal's guardrails, read from the daemon's sources: every log line of the feature is
+//! a fixed word, and the three places that feed it are where they must be. Separate from
+//! `guardrails.rs`, which sits at its ceiling; the scanners are the same (`support/code.rs`).
+
+use std::path::Path;
+
+#[path = "support/code.rs"]
+mod code;
+use code::production_code_without_comments;
+#[path = "support/files.rs"]
+mod files;
+use files::files_under;
+
+/// Every production file of `src/` with its path under it (the `tests.rs` files gone).
+fn source_files() -> Vec<(String, String)> {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    files_under(&src)
+        .into_iter()
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), t))
+        .collect()
+}
+
+/// Every `log(` call of `code`, from `log(` to its closing parenthesis (strings aware, so a `)` inside
+/// a format string ends nothing), however many lines it spans.
+fn log_statements(code: &str) -> Vec<String> {
+    statements(code, "log(")
+}
+
+/// Every call of `code` that starts with `head` as a whole word, to its closing parenthesis.
+fn statements(code: &str, head: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for (at, _) in code.match_indices(head) {
+        // Not `catalog(`, `dialog(`…: the call is a whole word.
+        if code[..at].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_') {
+            continue;
+        }
+        let (mut in_str, mut escaped, mut depth, mut end) = (false, false, 0usize, code.len());
+        for (i, c) in code[at..].char_indices() {
+            match (in_str, escaped, c) {
+                (true, true, _) => escaped = false,
+                (true, false, '\\') => escaped = true,
+                (true, false, '"') => in_str = false,
+                (false, _, '"') => in_str = true,
+                (false, _, '(') => depth += 1,
+                (false, _, ')') => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = at + i + 1;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        out.push(code[at..end].to_string());
+    }
+    out
+}
+
+/// Whether a log statement is a fixed word, or formats only the executor's word.
+fn leak_in(statement: &str) -> Option<String> {
+    let holes = statement.matches('{').count();
+    if holes != statement.matches("{}").count() || statement.matches("{}").count() != statement.matches("exec_word(").count() {
+        return Some("a placeholder that is not the executor's word".into());
+    }
+    ["uri", "url", "argv", "ssid", "uuid"]
+        .iter()
+        .find(|never| statement.to_lowercase().contains(**never))
+        .map(|never| format!("{never} in a log"))
+}
+
+/// What the feature logs is two fixed words and the executor's error word, never a URL, an argument,
+/// an SSID or a profile's uuid. Every file of `features/portal/` is read, and the share program's
+/// entry in the Wi-Fi feature when it exists, so a new one is pinned the day it exists.
+#[test]
+fn portal_and_share_logs_carry_no_private_value() {
+    let (mut files, mut seen) = (0, 0);
+    for (name, text) in source_files() {
+        if !name.starts_with("features/portal/") && name != "features/wifi/share.rs" {
+            continue;
+        }
+        files += 1;
+        let code = production_code_without_comments(&text);
+        assert!(!code.contains("log::write("), "{name} logs in a way the scan does not read");
+        // The line may be built apart (`format!`) and logged by name: both are read.
+        for s in log_statements(&code).into_iter().chain(statements(&code, "format!(")) {
+            seen += 1;
+            assert_eq!(leak_in(&s), None, "{name}: {s}");
+        }
+    }
+    assert!(files >= 3, "the feature's files were found: {files}");
+    assert!(seen >= 2, "the portal's log statements were found: {seen}");
+}
+
+/// The guard bites: a line that names the URL, an argument or an SSID is refused.
+#[test]
+fn a_leaking_line_would_be_seen() {
+    for leak in [
+        "log(&format!(\"portal: open {url}\"))",
+        "log(&format!(\"portal: {}\", argv.join(\" \")))",
+        "log(&format!(\"portal: {ssid}\"))",
+        "log(&format!(\"portal: open ({})\", exec_word(&e), uuid))",
+    ] {
+        let found = log_statements(leak);
+        assert_eq!(found.len(), 1);
+        assert!(leak_in(&found[0]).is_some(), "{leak}");
+    }
+    let fine = log_statements("log(&format!(\"portal: open could not start ({})\", exec_word(&e)))");
+    assert_eq!(leak_in(&fine[0]), None);
+}
+
+/// The portal is fed by the bar's messages (after the automatic behaviours'), by the server taking its
+/// name, and answers a click on a bubble: `App` has no test harness, so the three calls are pinned in
+/// the source. The machine never starts anything from a state alone: only `clicked` and `open` spawn.
+#[test]
+fn the_portal_is_fed_from_three_places_and_spawns_only_on_a_click() {
+    let files = source_files();
+    let code = |name: &str| production_code_without_comments(&files.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("{name}")).1);
+    let startup = code("startup.rs");
+    let (auto, portal) = (startup.find("self.auto_feed(&m)"), startup.find("self.portal_feed(&m)"));
+    assert!(matches!((auto, portal), (Some(a), Some(p)) if a < p), "on_bar_message feeds the portal after auto");
+    let view = code("notify/app.rs");
+    let body = &view[view.find("fn notify_view(").expect("notify_view")..];
+    let edge = body.find("view.serving && !before.is_some_and(|b| b.serving)").expect("the serving edge");
+    let fed = body.find("self.portal_feed(&Msg::Notifications(view))").expect("the edge feeds the portal");
+    assert!(fed > edge && fed < edge + 600, "the feed sits inside the serving edge");
+    assert!(code("notify/bubbles_surface.rs").contains("self.portal.clicked(id, &*self.exec)"), "a click reaches the portal");
+    let app = code("features/portal/app.rs");
+    let feed = &app[app.find("fn feed(").unwrap()..app.find("fn given(").unwrap()];
+    assert!(!feed.contains("spawn") && !feed.contains("run("), "a state opens nothing");
+    assert_eq!(app.matches(".spawn(").count(), 1, "one spawn, in `run`");
+}
