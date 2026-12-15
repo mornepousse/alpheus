@@ -98,6 +98,14 @@ pub(super) fn set_aside(state_dir: &Path, file: &str) -> io::Result<()> {
     rename_over_private(state_dir, file, CLOSED)
 }
 
+/// What a close does with the file of a tab whose text is empty: a 0-byte file is removed (the way an
+/// empty pad's save removes it, so it never replaces the closed slot); a file with something in it
+/// (changed on disk behind the pad) is set aside; no file is nothing to keep.
+pub(super) fn close_empty(state_dir: &Path, file: &str) -> io::Result<()> {
+    let zero = std::fs::symlink_metadata(state_dir.join(file)).is_ok_and(|m| m.file_type().is_file() && m.len() == 0);
+    if zero { save(state_dir, file, "") } else { set_aside(state_dir, file) }
+}
+
 /// The renames of a close's plan, `(from, to)` tab numbers, in order and never replacing. Returns the
 /// steps done and the kind of the error that stopped the rest. A tab with no file has nothing to
 /// move: its step counts as done.

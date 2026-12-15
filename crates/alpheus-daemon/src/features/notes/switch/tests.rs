@@ -272,6 +272,26 @@ fn closing_an_empty_tab_whose_file_exists_leaves_no_file_behind() {
 }
 
 #[test]
+fn an_empty_tab_never_replaces_the_closed_slot() {
+    let t = TempPath::dir("sw-close-slot");
+    let dir = state(&t, &[(FIRST, "a"), ("notes-2.txt", "b"), ("notes-3.txt", ""), (CLOSED, "A")]);
+    let mut o = open(&dir);
+    mv(&mut o, TabMove::Jump(3), &dir);
+    assert_eq!(mv(&mut o, TabMove::Close, &dir), Moved::Entered);
+    assert_eq!(read(&dir, CLOSED).as_deref(), Some("A"), "the slot is untouched");
+    assert!(!dir.join("notes-3.txt").exists());
+    assert_eq!(numbers(&o), vec![1, 2]);
+    // A file changed behind an unedited empty pad is not lost: it is set aside.
+    let t = TempPath::dir("sw-close-behind");
+    let dir = state(&t, &[(FIRST, "a"), ("notes-2.txt", "b"), ("notes-3.txt", "")]);
+    let mut o = open(&dir);
+    mv(&mut o, TabMove::Jump(3), &dir);
+    std::fs::write(dir.join("notes-3.txt"), "late").unwrap();
+    mv(&mut o, TabMove::Close, &dir);
+    assert_eq!(read(&dir, CLOSED).as_deref(), Some("late"));
+}
+
+#[test]
 fn closing_a_new_tab_with_no_file_keeps_nothing_and_closes() {
     let t = TempPath::dir("sw-close-new");
     let dir = state(&t, &[(FIRST, "a"), ("notes-2.txt", "b")]);
