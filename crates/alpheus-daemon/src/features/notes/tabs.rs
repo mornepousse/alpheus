@@ -79,6 +79,87 @@ pub(super) fn name_of(start: &str) -> String {
         .map_or_else(|| NEW_NAME.to_string(), |line| grid::truncate(line, NAME_CELLS))
 }
 
+/// How a span of the tab row is drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Look {
+    Current,
+    Other,
+    Warn,
+}
+
+/// A piece of the tab row: a tab's `1 ` or its name, from `column` (the row's start).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Span {
+    pub(super) tab: usize,
+    pub(super) column: u16,
+    pub(super) text: String,
+    pub(super) look: Look,
+}
+
+/// What the title row shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Row {
+    /// One tab: the word `Notes`.
+    Title,
+    /// The tabs, with click targets.
+    Tabs(Vec<Span>),
+    /// `3/7 courses`: no click target.
+    Narrow(String),
+}
+
+/// The blanks between two tabs.
+const GAP: u16 = 2;
+/// The narrowest an other tab's name gets cut before only its digit is left.
+const MIN_OTHER: u16 = 3;
+
+/// The row with the others' names cut to `others` cells, or only their digit; its width with it.
+fn laid_out(tabs: &Tabs, current_name: &str, others: Option<u16>) -> (Vec<Span>, u16) {
+    let mut spans = Vec::with_capacity(tabs.list().len() * 2);
+    let mut column = 0u16;
+    for (i, tab) in tabs.list().iter().enumerate() {
+        let current = i == tabs.current();
+        if i > 0 {
+            column += GAP;
+        }
+        let digit_look = if current { Look::Current } else { Look::Other };
+        let digit = if current || others.is_some() { format!("{} ", i + 1) } else { (i + 1).to_string() };
+        column += grid::text_width(&digit);
+        spans.push(Span { tab: i, column: column - grid::text_width(&digit), text: digit, look: digit_look });
+        let name = match (current, others) {
+            (true, _) => grid::truncate(current_name, NAME_CELLS),
+            (false, Some(w)) => grid::truncate(&tab.name, w),
+            (false, None) => continue,
+        };
+        let look = if tab.read_only { Look::Warn } else { digit_look };
+        let width = grid::text_width(&name);
+        spans.push(Span { tab: i, column, text: name, look });
+        column += width;
+    }
+    (spans, column)
+}
+
+/// The title row for `room` cells; the first that fits of: every name whole (12 cells), the others'
+/// names cut together (11 down to 3), the others' digits only, then `position/count name`.
+pub(super) fn fit(tabs: &Tabs, current_name: &str, room: u16) -> Row {
+    if tabs.list().len() < 2 {
+        return Row::Title;
+    }
+    let widths = (MIN_OTHER..NAME_CELLS).rev().map(Some).chain([None]);
+    for others in std::iter::once(Some(NAME_CELLS)).chain(widths) {
+        let (spans, end) = laid_out(tabs, current_name, others);
+        if end <= room {
+            return Row::Tabs(spans);
+        }
+    }
+    let text = format!("{}/{} {current_name}", tabs.current() + 1, tabs.list().len());
+    Row::Narrow(grid::truncate(&text, room))
+}
+
+/// The tab whose span covers `column`, if any.
+pub(super) fn tab_at(spans: &[Span], column: u16) -> Option<usize> {
+    spans.iter().find(|s| column >= s.column && column < s.column.saturating_add(grid::text_width(&s.text))).map(|s| s.tab)
+}
+
 /// What a tab key asks for. `Jump` carries the 1-based position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum TabMove {

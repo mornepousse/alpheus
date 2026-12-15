@@ -360,7 +360,7 @@ impl App {
         }
         let e = open.scale.max(1);
         let row_height = height * e as u32;
-        let rows = view::render(&open.model, &open.layout);
+        let rows = view::render(&open.model, &open.layout, &tabs::Tabs::single());
         if open.last.as_ref() == Some(&rows) {
             open.waiting = false;
             return;

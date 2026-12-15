@@ -2,6 +2,7 @@
 use super::*;
 use crate::features::notes::keys::{Motion, NoteKey};
 use crate::features::notes::model::{Notes, Refusal};
+use crate::features::notes::tabs::Tabs;
 use crate::grid::{Hue, Style};
 
 fn text_of(g: &Grid) -> String {
@@ -31,7 +32,7 @@ fn layout_fits_the_output() {
 fn render_shows_title_status_text_caret_and_help() {
     let (mut n, b) = notes("buy milk\nand tea");
     n.pad.set_caret(4, false);
-    let r = render(&n, &b);
+    let r = render(&n, &b, &Tabs::single());
     let title = text_of(&r.rows[0]);
     assert!(title.contains("Notes") && title.contains("saved"), "{title:?}");
     assert_eq!(r.separators, vec![1, 16]);
@@ -45,24 +46,24 @@ fn render_shows_title_status_text_caret_and_help() {
     assert_eq!(text_of(&r.rows[17]).trim(), HELP);
 
     n.dirty = true;
-    assert!(text_of(&render(&n, &b).rows[0]).contains("edited"));
+    assert!(text_of(&render(&n, &b, &Tabs::single()).rows[0]).contains("edited"));
     let mut ro = Notes::new("x".into(), Some(Refusal::NotOurs));
-    let r = render(&ro, &b);
+    let r = render(&ro, &b, &Tabs::single());
     assert!(text_of(&r.rows[0]).contains("read only"));
     assert_eq!(text_of(&r.rows[17]).trim(), "read only: notes.txt is not ours", "the refusal shows at open");
     ro.key(NoteKey::Move { to: Motion::Left, extend: false });
-    assert_eq!(text_of(&render(&ro, &b).rows[17]).trim(), "esc close · ctrl+c copy");
+    assert_eq!(text_of(&render(&ro, &b, &Tabs::single()).rows[17]).trim(), "esc close · ctrl+c copy");
 }
 
 #[test]
 fn the_caret_at_a_rows_end_or_on_a_newline_is_a_blank_active_cell() {
     let (mut n, b) = notes("ab\ncd");
     n.pad.set_caret(2, false);
-    let r = render(&n, &b);
+    let r = render(&n, &b, &Tabs::single());
     let c = &r.rows[2].cells()[usize::from(TEXT_LEFT - 1 + 2)];
     assert_eq!((c.ch, c.style), (' ', Style::ACTIVE));
     n.pad.set_caret(5, false);
-    let r = render(&n, &b);
+    let r = render(&n, &b, &Tabs::single());
     let c = &r.rows[3].cells()[usize::from(TEXT_LEFT - 1 + 2)];
     assert_eq!((c.ch, c.style), (' ', Style::ACTIVE));
 }
@@ -70,18 +71,18 @@ fn the_caret_at_a_rows_end_or_on_a_newline_is_a_blank_active_cell() {
 #[test]
 fn an_empty_pad_shows_the_hint_after_the_caret() {
     let (n, b) = notes("");
-    let r = render(&n, &b);
+    let r = render(&n, &b, &Tabs::single());
     let row = &r.rows[2];
     assert_eq!(row.cells()[usize::from(TEXT_LEFT - 1)].style, Style::ACTIVE);
     assert!(text_of(row).contains("Type here. Esc closes; the text is kept."));
     let at = text_of(row).find('T').unwrap();
     assert_eq!(row.cells()[at].style, Style::MUTED);
     let (n, _) = notes("x");
-    assert!(!text_of(&render(&n, &b).rows[2]).contains("Type here"));
+    assert!(!text_of(&render(&n, &b, &Tabs::single()).rows[2]).contains("Type here"));
     // An empty read-only pad (a file not ours) never invites typing.
     let mut ro = Notes::new(String::new(), Some(Refusal::NotOurs));
     ro.set_area(wrap_width(&b), usize::from(b.text_rows));
-    assert!(!text_of(&render(&ro, &b).rows[2]).contains("Type here"));
+    assert!(!text_of(&render(&ro, &b, &Tabs::single()).rows[2]).contains("Type here"));
 }
 
 /// `not saved` in the error style, `read only` in warn, the others muted.
@@ -89,7 +90,7 @@ fn an_empty_pad_shows_the_hint_after_the_caret() {
 fn the_status_word_styles() {
     let (mut n, b) = notes("x");
     let style_of = |n: &Notes, word: &str| {
-        let row = &render(n, &b).rows[0];
+        let row = &render(n, &b, &Tabs::single()).rows[0];
         let at = text_of(row).find(word).unwrap();
         row.cells()[at].style
     };
@@ -107,7 +108,7 @@ fn a_selection_is_drawn_selected() {
     let (mut n, b) = notes("buy milk");
     n.pad.set_caret(4, false);
     n.key(NoteKey::Move { to: Motion::End, extend: true });
-    let r = render(&n, &b);
+    let r = render(&n, &b, &Tabs::single());
     let cells = r.rows[2].cells();
     for i in 0..3 {
         assert_eq!(cells[usize::from(TEXT_LEFT - 1) + i].style, Style::NORMAL, "{i}");
@@ -121,7 +122,7 @@ fn a_selection_is_drawn_selected() {
 fn a_message_replaces_the_help_row_in_warn() {
     let (mut n, b) = notes("x");
     n.show_message("the pad is full (64 KiB)".into());
-    let r = render(&n, &b);
+    let r = render(&n, &b, &Tabs::single());
     let row = &r.rows[17];
     assert!(text_of(row).contains("the pad is full (64 KiB)"));
     assert!(!text_of(row).contains("esc close"));
@@ -133,7 +134,7 @@ fn a_message_replaces_the_help_row_in_warn() {
 fn a_scrolled_pad_draws_from_its_top_row() {
     let text = (0..40).map(|i| format!("l{i}")).collect::<Vec<_>>().join("\n");
     let (n, b) = notes(&text);
-    let r = render(&n, &b);
+    let r = render(&n, &b, &Tabs::single());
     assert!(text_of(&r.rows[2]).contains("l26"), "{:?}", text_of(&r.rows[2]));
     assert!(text_of(&r.rows[15]).contains("l39"));
 }
@@ -174,7 +175,7 @@ fn each_mark_styles_its_line() {
         let text = format!("first\n{line}\n");
         let (mut n, b) = notes(&text);
         n.pad.set_caret(text.len(), false);
-        let r = render(&n, &b);
+        let r = render(&n, &b, &Tabs::single());
         let last = line.chars().count() as u16 - 1;
         assert_eq!(cell_style(&r, 3, 0), want, "{line:?} first cell");
         assert_eq!(cell_style(&r, 3, last), want, "{line:?} last cell");
@@ -191,7 +192,7 @@ fn a_wrapped_marked_line_styles_every_row() {
     n.scroll(-100);
     n.scroll(1);
     assert_eq!(n.top(), 1);
-    let r = render(&n, &b);
+    let r = render(&n, &b, &Tabs::single());
     assert_eq!(cell_style(&r, 2, 0), Style::ERROR, "the second wrapped row");
     assert_eq!(cell_style(&r, 3, 0), Style::ERROR, "the next wrapped row");
     assert_eq!(cell_style(&r, 4, 0), Style::ERROR, "the last wrapped row");
@@ -203,7 +204,7 @@ fn selection_and_caret_are_drawn_over_a_mark() {
     let (mut n, b) = notes("! abc");
     n.pad.set_caret(2, false);
     n.pad.set_caret(4, true);
-    let r = render(&n, &b);
+    let r = render(&n, &b, &Tabs::single());
     assert_eq!(cell_style(&r, 2, 1), Style::ERROR);
     assert_eq!(cell_style(&r, 2, 2), Style::SELECTED);
     assert_eq!(cell_style(&r, 2, 3), Style::SELECTED);
@@ -214,7 +215,7 @@ fn selection_and_caret_are_drawn_over_a_mark() {
 fn a_read_only_pad_still_draws_its_marks() {
     let ro = Notes::new("# t\n".into(), Some(Refusal::NotClean));
     let b = layout(232, 49);
-    let r = render(&ro, &b);
+    let r = render(&ro, &b, &Tabs::single());
     assert_eq!(cell_style(&r, 2, 0), Style::BOLD);
 }
 
@@ -225,6 +226,45 @@ fn the_help_row_names_the_tabs_and_the_tick_and_fits_its_width() {
     assert_eq!(crate::grid::text_width(HELP), 55);
     assert!(crate::grid::text_width(HELP) <= b.text_columns);
     let (n, b) = notes("x");
-    assert!(text_of(&render(&n, &b).rows[17]).contains("ctrl+enter tick"));
+    assert!(text_of(&render(&n, &b, &Tabs::single()).rows[17]).contains("ctrl+enter tick"));
     assert_eq!(HELP_READ_ONLY, "esc close · ctrl+c copy");
+}
+
+fn two_tabs() -> Tabs {
+    let mut t = Tabs::listed(&[2], Some(1));
+    t.refresh(0, "courses".to_string(), false);
+    t.refresh(1, "todo".to_string(), false);
+    t
+}
+
+#[test]
+fn the_title_row_shows_tabs_from_two_on() {
+    let (n, b) = notes("courses");
+    assert!(text_of(&render(&n, &b, &Tabs::single()).rows[0]).contains("Notes"));
+    let r = render(&n, &b, &two_tabs());
+    let title = text_of(&r.rows[0]);
+    assert!(title.trim_start().starts_with("1 courses  2 todo"), "{title:?}");
+    assert!(title.trim_end().ends_with("saved"));
+    assert!(!title.contains("Notes"));
+    let bold = r.rows[0].cells()[2].style;
+    assert_eq!(bold, Style::BOLD_ACCENT, "the current tab");
+    assert_eq!(r.rows[0].cells()[13].style, Style::MUTED, "the other");
+}
+
+#[test]
+fn the_tab_room_keeps_the_status_word_apart() {
+    assert_eq!(tab_room(&layout(232, 49)), 46);
+    assert_eq!(tab_room(&layout(26, 49)), 10);
+}
+
+#[test]
+fn a_click_on_the_row_hits_a_tab_not_the_status() {
+    let (n, b) = notes("courses");
+    let t = two_tabs();
+    assert_eq!(tab_hit(&n, &b, &t, 2 + 11), Some(1));
+    assert_eq!(tab_hit(&n, &b, &t, 2), Some(0));
+    assert_eq!(tab_hit(&n, &b, &t, 2 + 9), None, "the gap");
+    assert_eq!(tab_hit(&n, &b, &Tabs::single(), 2), None);
+    let status = text_of(&render(&n, &b, &t).rows[0]).find("saved").unwrap() as u16;
+    assert_eq!(tab_hit(&n, &b, &t, status), None);
 }
