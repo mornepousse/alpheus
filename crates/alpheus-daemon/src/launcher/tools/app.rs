@@ -54,6 +54,7 @@ use crate::timer::shutdown::ShutdownChoice;
 use crate::wallpaper::{WallpaperConfig, resolve_dir};
 use crate::wayland::App;
 use alpheus_common::compositor::Compositor;
+use alpheus_common::exec::ExecError;
 use alpheus_common::launcher_ipc::{DndVerb, Reply, Request, TimerVerb};
 use alpheus_common::paths;
 use smithay_client_toolkit::reexports::client::QueueHandle;
@@ -83,6 +84,7 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         timer,
         keep_awake: !Toggle::KeepAwake.config(&bar.quick).toggle.is_empty(),
         night_light: join.night || !Toggle::NightLight.config(&bar.quick).toggle.is_empty(),
+        wifi_qr: false,
         lock: !bar.quick.lock.is_empty(),
         session: crate::power::any_rows(bar),
         reload: !launcher.tools.reload.is_empty(),
@@ -244,9 +246,9 @@ pub struct Commands<'a> {
 /// `rest` behind `terminal` (its first element's program must be on the `$PATH`); `name` is what
 /// the box says when the setting is empty.
 fn in_terminal(terminal: &[String], name: &str, rest: Vec<String>, path_dirs: &[PathBuf]) -> Result<Option<Vec<String>>, String> {
-    let Some(program) = terminal.first() else { return Err(run::failure(name, not_found())) };
+    let Some(program) = terminal.first() else { return Err(run::failure(name, ExecError::NotFound)) };
     if !has_program(path_dirs, program) {
-        return Err(run::failure(program, not_found()));
+        return Err(run::failure(program, ExecError::NotFound));
     }
     Ok(Some(terminal.iter().cloned().chain(rest).collect()))
 }
@@ -286,10 +288,11 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
             let slug = b.tab_slug().unwrap_or_default();
             return match tab_argv(c.open_tab, slug, c.path_dirs) {
                 Some(argv) => Ok(Some(argv)),
-                None => Err(run::failure(c.open_tab.first().map(String::as_str).unwrap_or_default(), not_found())),
+                None => Err(run::failure(c.open_tab.first().map(String::as_str).unwrap_or_default(), ExecError::NotFound)),
             };
         }
         BuiltinAction::Scan => return scan_in_terminal(c),
+        BuiltinAction::WifiQr => return crate::features::wifi::qr_argv(crate::features::wifi::qr_path(std::env::current_exe()).as_deref()),
         BuiltinAction::UsbEvents => return in_terminal(c.terminal_hold, "terminal_hold", diag::usb_events_argv(), c.path_dirs),
         BuiltinAction::UsbReset => {
             if c.usb_reset.is_empty() {
@@ -314,13 +317,9 @@ pub fn builtin_argv(b: &Builtin, c: &Commands) -> Result<Option<Vec<String>>, St
     };
     let Some(program) = argv.first() else { return Err("nothing to run".to_string()) };
     if !has_program(c.path_dirs, program) {
-        return Err(run::failure(program, not_found()));
+        return Err(run::failure(program, ExecError::NotFound));
     }
     Ok(Some(argv))
-}
-
-fn not_found() -> alpheus_common::exec::ExecError {
-    alpheus_common::exec::ExecError::NotFound
 }
 
 /// Starts `argv` for a built-in in its own scope when `runtime_dir` has systemd's private socket,
@@ -458,6 +457,7 @@ impl App {
             annotate: program_is_present(&tools.annotate, &path_dirs),
             ocr: program_is_present(&tools.ocr, &path_dirs),
             record: program_is_present(&tools.record, &path_dirs),
+            wifi_qr: crate::features::wifi::qr_program(std::env::current_exe(), std::path::Path::is_file).is_some(),
             ..context(&self.bar.config, launcher, self.timer.enabled, join)
         };
         // A shutdown pending: the entry's first choice cancels it, with the time left.
@@ -684,6 +684,7 @@ impl App {
                 reply
             }
             BuiltinAction::Toggle(_)
+            | BuiltinAction::WifiQr
             | BuiltinAction::Lock
             | BuiltinAction::Reload
             | BuiltinAction::Tab

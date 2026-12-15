@@ -1133,3 +1133,9 @@ fn the_qr_program_is_beside_the_executable() {
     assert_eq!(qr_path(Err(std::io::Error::other("no exe"))), None);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_tools_entry_runs_the_program_alone_or_says_it_is_missing() {
+    assert_eq!(qr_argv(Some(Path::new(QR))), Ok(Some(vec![QR.to_string()])));
+    assert_eq!(qr_argv(None), Err("not installed".to_string()));
+}

@@ -219,6 +219,7 @@ fn panel_context() -> crate::launcher::tools::catalog::Context {
         timer: true,
         keep_awake: true,
         night_light: true,
+        wifi_qr: false,
         lock: true,
         session: true,
         reload: true,

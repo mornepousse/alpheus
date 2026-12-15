@@ -37,7 +37,7 @@ mod follow;
 mod rows;
 
 pub use attempt::{Attempt, Field, Kind, Outcome, Pick};
-pub use rows::{PROGRAM, SHARE_TAG, qr_path, qr_program, share_argv, tag_columns};
+pub use rows::{PROGRAM, SHARE_TAG, qr_argv, qr_path, qr_program, share_argv, tag_columns};
 use rows::{SAVED_TAG, network_row, password_row};
 
 pub(crate) use follow::{WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};

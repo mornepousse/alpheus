@@ -27,6 +27,11 @@ pub fn qr_program(exe: io::Result<PathBuf>, exists: impl Fn(&Path) -> bool) -> O
     qr_path(exe).filter(|p| exists(p))
 }
 
+/// What the Tools entry runs: the program alone, no argument; `Err` (said in the box) without it.
+pub fn qr_argv(program: Option<&Path>) -> Result<Option<Vec<String>>, String> {
+    program.and_then(Path::to_str).map(|p| Some(vec![p.into()])).ok_or_else(|| "not installed".into())
+}
+
 /// The program's command line for the connection `uuid`.
 pub fn share_argv(program: &Path, uuid: &str) -> Vec<String> {
     vec![program.to_string_lossy().into_owned(), "--uuid".into(), uuid.into()]
