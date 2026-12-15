@@ -1,0 +1,111 @@
+//! The voice feature's guardrails, read from the daemon's sources: its logs are fixed words, no text
+//! reaches an argv, it names no data-control protocol, only the reader pauses, and the pill draws
+//! no word of a reading. Separate from `guardrails.rs`, which sits at its ceiling; the scanners are
+//! the same (`support/code.rs`). The files are read from the folder, so a new one is pinned the day
+//! it exists.
+
+use std::path::Path;
+
+#[path = "support/code.rs"]
+mod code;
+use code::{call_texts, production_code_without_comments};
+#[path = "support/files.rs"]
+mod files;
+use files::files_under;
+
+/// Every production file of `features/voice/` with its path under `src/` (the `tests.rs` gone).
+fn voice_files() -> Vec<(String, String)> {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let found: Vec<_> = files_under(&src.join("features/voice"))
+        .into_iter()
+        .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
+        .map(|(p, t)| (p.strip_prefix(&src).unwrap().display().to_string(), production_code_without_comments(&t)))
+        .collect();
+    assert!(found.len() >= 10, "the voice files were found: {}", found.len());
+    found
+}
+
+/// A log line is a string literal with no placeholder: never a text, a length, a path, a count.
+fn fixed_log(call: &str) -> bool {
+    let inner = call.strip_prefix("log(").and_then(|c| c.strip_suffix(')')).unwrap_or("");
+    inner.starts_with('"') && inner.ends_with('"') && !inner.contains('{') && inner.matches('"').count() == 2
+}
+
+#[test]
+fn voice_logs_are_fixed_words() {
+    let mut seen = 0;
+    for (name, code) in voice_files() {
+        assert!(!code.contains("log::write("), "{name} logs in a way the scan does not read");
+        for call in call_texts(&code, &["log("]) {
+            seen += 1;
+            assert!(fixed_log(&call), "a voice log that is not a fixed word in {name}: {call}");
+        }
+    }
+    assert!(seen >= 3, "the voice log calls were found: {seen}");
+}
+
+/// A sentence or a transcript reaches a child by standard input only: `fill` takes no text, and
+/// every start passes it an argv made of a filled template or of the configured one.
+#[test]
+fn voice_text_never_in_an_argv() {
+    let files = voice_files();
+    let argv = &files.iter().find(|(n, _)| n == "features/voice/argv.rs").expect("argv.rs").1;
+    let signature = &argv[argv.find("pub fn fill(").expect("fill")..];
+    let signature = &signature[..signature.find(") ->").expect("fill returns")];
+    for text in ["String", "&str", "Vec<u8>", "&[u8]", "Cow"] {
+        assert!(!signature.replace("&[String]", "").contains(text), "fill takes a text ({text}): {signature}");
+    }
+    let mut starts = 0;
+    for (name, code) in &files {
+        for call in call_texts(code, &["start("]).iter().filter(|c| c.starts_with("start(cx.exec,")) {
+            starts += 1;
+            let argv = call.trim_start_matches("start(cx.exec,").trim_start();
+            assert!(argv.starts_with("&fill(") || argv.starts_with("argv,"), "an argv not made by fill in {name}: {call}");
+        }
+        for call in call_texts(code, &["spawn_watched(", "spawn_watched_with_input("]) {
+            assert!(call.contains("program, &args"), "a start not from a split argv in {name}: {call}");
+            assert!(code.contains("argv.split_first()"), "{name} splits no argv");
+        }
+    }
+    assert!(starts >= 4, "the starts were found: {starts}");
+}
+
+#[test]
+fn voice_names_no_data_control_protocol() {
+    for (name, code) in voice_files() {
+        for word in ["data_control", "DataControl", "zwlr_data", "ext_data"] {
+            assert!(!code.contains(word), "{word} in {name}: the protocol is named in clipboard/control.rs only");
+        }
+    }
+}
+
+/// SIGSTOP and SIGCONT go to the player the reader holds, nowhere else (the file exists with the
+/// reading queue; until then the count is zero).
+#[test]
+fn only_the_reader_pauses() {
+    for (name, code) in voice_files() {
+        if name != "features/voice/app/read.rs" {
+            assert!(!code.contains(".pause()") && !code.contains(".resume()"), "{name} pauses or resumes a child");
+        }
+    }
+}
+
+/// What the pill draws is a state, a count, a speed or a fixed note, never a word of the reading.
+#[test]
+fn the_pill_draws_no_text_of_the_reading() {
+    for (name, code) in voice_files() {
+        if name.contains("pill") {
+            for word in ["sentence", "Sentence", "reading_text", "current_text"] {
+                assert!(!code.contains(word), "{word} in {name}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_scans_bite() {
+    assert!(fixed_log("log(\"voice: dictation failed\")"));
+    assert!(!fixed_log("log(&format!(\"voice: {text}\"))"));
+    assert!(!fixed_log("log(text)"));
+    assert!(!fixed_log("log(\"a {}\")"));
+}
