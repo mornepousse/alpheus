@@ -2,6 +2,7 @@
 //! presence of their engine's argv in `[voice]` and cost nothing while it is absent.
 
 mod config;
+mod split;
 
 pub use config::VoiceConfig;
 use serde::{Deserialize, Deserializer};
