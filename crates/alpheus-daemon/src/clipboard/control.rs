@@ -4,6 +4,7 @@
 //! the device, the offers and the one pending read on the loop. Never logs, and nothing here shows
 //! an offer's types or text.
 
+use crate::clipboard::app::DestroyOnDrop;
 use crate::clipboard::offer::{
     AfterRead, MARKER, Pick, ReadBuffer, SENSITIVE, Step, TEXT_TYPES, Verdict, after_read, own_offer_types, step, verdict,
 };
@@ -282,11 +283,16 @@ pub(crate) const EXT_NAME: &str = "ext-data-control-v1";
 
 /// `ext-data-control-v1` at version 1, else `wlr-data-control-unstable-v1` at version 1; the
 /// name is the start line's.
-pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>) -> Option<(Control, &'static str)> {
+/// The wlr manager version asked for: 2 brings the primary selection, which only voice reads.
+pub(crate) fn wlr_version(voice: bool) -> u32 {
+    if voice { 2 } else { 1 }
+}
+
+pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>, voice: bool) -> Option<(Control, &'static str)> {
     let (manager, name) = if let Ok(m) = globals.bind::<ExtDataControlManagerV1, _, _>(qh, 1..=1, ()) {
         (Manager::Ext(m), EXT_NAME)
     } else {
-        let m = globals.bind::<ZwlrDataControlManagerV1, _, _>(qh, 1..=2, ()).ok()?;
+        let m = globals.bind::<ZwlrDataControlManagerV1, _, _>(qh, 1..=wlr_version(voice), ()).ok()?;
         (Manager::Wlr(m), "wlr-data-control-unstable-v1")
     };
     Some((Control { manager, device: None, reading: Slot::default(), voice_reading: Slot::default(), next_generation: 0, own: None }, name))
@@ -428,10 +434,13 @@ pub(crate) fn start_read(app: &mut App, offer: Offer, mime: &'static str, keep: 
 }
 
 /// A new primary offer (or none): held for voice's key, else destroyed at once.
+/// One that arrived in the password quiet window is destroyed too. A panic still destroys the offer.
 pub(crate) fn primary_selected(app: &mut App, offer: Option<Offer>) {
-    match app.clipboard.as_mut() {
-        Some(c) => c.device.hold_primary(offer, Instant::now()),
-        None => offer.iter().for_each(Offer::destroy),
+    let mut guard = offer.map(DestroyOnDrop::new);
+    let now = Instant::now();
+    if let Some(c) = app.clipboard.as_mut() {
+        let quiet = c.quiet.active(now);
+        c.device.hold_primary(guard.as_mut().and_then(DestroyOnDrop::consume), quiet, now);
     }
 }
 

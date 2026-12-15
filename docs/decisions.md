@@ -1733,7 +1733,7 @@ Date: 2026-11-16 · Source: tests `clipboard_is_off_by_default` (`config/tests.r
 ### One file names the clipboard protocol, and only it sets the selection
 
 `clipboard/control.rs` is the only file that names a data-control protocol (`ext-data-control-v1`, else the
-wlr one at version 1) and the only one where `set_selection` appears: the history puts an entry back
+wlr one at version 1, or 2 when voice reads the primary selection) and the only one where `set_selection` appears: the history puts an entry back
 by owning the selection from the daemon, with a source of its own that carries a marker type, so that
 its own copy is not read back. The primary selection is never set, never kept as text and never in the
 history: it is read on voice's read key only (`[voice] tts`), from the offer held until then. Nothing ever clears the

@@ -4,7 +4,7 @@
 
 use crate::clipboard::app::Destroy;
 use crate::clipboard::control::{self, Control, Offer};
-use crate::clipboard::offer::{Pick, READ_DEADLINE, Seen, Verdict, order};
+use crate::clipboard::offer::{Pick, READ_DEADLINE, Seen, Skip, Verdict, order};
 use crate::deadline::DeadlineTimer;
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
@@ -24,6 +24,11 @@ impl Wants {
     /// What `[clipboard]` and `[voice]` ask for.
     pub(crate) fn of(config: &crate::config::BarConfig) -> Wants {
         Wants { history: config.clipboard.enabled, voice: config.voice.reads() }
+    }
+
+    /// Somebody asks: the device is bound.
+    pub(crate) fn any(self) -> bool {
+        self.history || self.voice
     }
 }
 
@@ -65,7 +70,13 @@ pub(crate) fn plan(wants: Wants, verdict: Verdict) -> Plan {
         Verdict::Read(mime) if wants.history => Some(mime),
         _ => None,
     };
-    Plan { hold: wants.voice, read }
+    Plan { hold: holds(wants.voice, matches!(verdict, Verdict::Skip(Skip::Quiet))), read }
+}
+
+/// Voice holds an offer only when it asks, and never one that arrived in the password quiet window
+/// (as the history refuses it): the key would read a password.
+pub(crate) fn holds(voice: bool, quiet: bool) -> bool {
+    voice && !quiet
 }
 
 /// Puts `new` in `slot`, stamped `now`, the offer it replaces destroyed; when voice does not ask
@@ -86,6 +97,17 @@ pub(crate) fn expired(started: Option<Instant>, now: Instant) -> bool {
     read_deadline(started).is_some_and(|d| now >= d)
 }
 
+/// A deadline came: whether the history's read is dropped. Only voice's read running out leaves it
+/// alone, unless it ran out too.
+pub(crate) fn drops_history_read(history: Option<Instant>, voice_ran_out: impl FnOnce() -> bool, now: Instant) -> bool {
+    expired(history, now) || !voice_ran_out()
+}
+
+/// The history exists only when it is asked for.
+pub(crate) fn history_for(wants: Wants) -> Option<crate::clipboard::history::History> {
+    wants.history.then(Default::default)
+}
+
 /// The earlier of the two reads' deadlines (the history's and voice's), if either is pending.
 pub(crate) fn deadline_for(history: Option<Instant>, voice: Option<Instant>) -> Option<Instant> {
     match (read_deadline(history), read_deadline(voice)) {
@@ -97,7 +119,7 @@ pub(crate) fn deadline_for(history: Option<Instant>, voice: Option<Instant>) -> 
 impl DataDevice {
     /// The manager bound, or None (no data-control protocol).
     pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>, wants: Wants) -> Option<DataDevice> {
-        let (control, protocol) = control::bind(globals, qh)?;
+        let (control, protocol) = control::bind(globals, qh, wants.voice)?;
         Some(DataDevice {
             control,
             voice: wants.voice,
@@ -120,8 +142,8 @@ impl DataDevice {
     }
 
     /// The latest primary offer (or none), stamped `now`.
-    pub(crate) fn hold_primary(&mut self, new: Option<Offer>, now: Instant) {
-        hold(&mut self.held_primary, new, self.voice, now);
+    pub(crate) fn hold_primary(&mut self, new: Option<Offer>, quiet: bool, now: Instant) {
+        hold(&mut self.held_primary, new, holds(self.voice, quiet), now);
     }
 
     /// The held offer a pick reads (a handle on the same proxy; the slot still owns its end).

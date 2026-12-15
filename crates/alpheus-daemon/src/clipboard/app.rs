@@ -2,7 +2,7 @@
 //! deadline and the episode flags. Logs fixed words only: never a text, a length, a type or a count.
 
 use crate::clipboard::control::{self, Offer, Reading, is_current, read_once};
-use crate::clipboard::device::{DataDevice, Wants, deadline_for, expired, plan};
+use crate::clipboard::device::{DataDevice, Wants, deadline_for, drops_history_read, history_for, plan};
 use crate::clipboard::history::History;
 use crate::clipboard::offer::{PasswordQuiet, Step, verdict};
 use crate::config::BarConfig;
@@ -135,7 +135,7 @@ impl ClipboardApp {
         let wants = Wants::of(config);
         Some(ClipboardApp {
             device: DataDevice::bind(globals, qh, wants)?,
-            history: wants.history.then(History::default),
+            history: history_for(wants),
             timed_out_logged: false,
             failed_logged: false,
             quiet: PasswordQuiet::default(),
@@ -166,6 +166,8 @@ impl App {
     /// The start line: the protocol bound, or why there is no history.
     pub(crate) fn clipboard_start_line(&self) {
         match self.clipboard.as_ref() {
+            // The device exists for voice alone: the history is not claimed.
+            Some(c) if c.history.is_none() => {}
             Some(c) if c.device.is_ext() => log("clipboard: ext-data-control-v1"),
             Some(_) => log("clipboard: wlr-data-control-unstable-v1"),
             None if self.bar.config.clipboard.enabled => log("clipboard: the compositor offers no data-control protocol; no history"),
@@ -312,7 +314,7 @@ impl App {
         app.clipboard_guarded("deadline", |app| {
             // Only voice's read ran out: the history's pending read is left to its own deadline.
             let history = app.clipboard.as_ref().and_then(|c| c.device.control.reading.get()).map(|r| r.started);
-            if expired(history, now) || !control::voice_ran_out(app, now) {
+            if drops_history_read(history, || control::voice_ran_out(app, now), now) {
                 app.clipboard_stop_read();
                 if let Some(c) = app.clipboard.as_mut()
                     && !c.timed_out_logged

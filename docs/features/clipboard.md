@@ -7,7 +7,8 @@ which rules the tests enforce on it, and what it costs. It describes the code as
 ## What it does
 
 With `[clipboard] enabled = true` the daemon follows the Wayland clipboard through
-`ext-data-control-v1`, or `zwlr_data_control_manager_v1` version 1 where that is all the compositor
+`ext-data-control-v1`, or `zwlr_data_control_manager_v1` (version 1; version 2 only when read aloud asks for the primary
+selection) where that is all the compositor
 has, and keeps the last copies as a list.
 
 - **Text only.** Images are never read, and the primary selection (the mouse selection) is never

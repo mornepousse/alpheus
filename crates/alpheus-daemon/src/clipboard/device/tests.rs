@@ -1,5 +1,4 @@
 use super::*;
-use crate::clipboard::offer::Skip;
 
 #[test]
 fn a_finished_device_is_remade_once_until_a_seat_event() {
@@ -59,4 +58,40 @@ fn history_off_reads_nothing() {
     assert_eq!(plan(Wants { history: true, voice: true }, verdict), Plan { hold: true, read: Some("text/plain") });
     assert_eq!(plan(Wants { history: true, voice: false }, verdict), Plan { hold: false, read: Some("text/plain") });
     assert_eq!(plan(Wants { history: true, voice: true }, Verdict::Skip(Skip::Sensitive)).read, None);
+}
+
+#[test]
+fn an_offer_that_arrives_in_the_password_quiet_window_is_never_held() {
+    let voice = Wants { history: false, voice: true };
+    assert_eq!(plan(voice, Verdict::Skip(Skip::Quiet)), Plan { hold: false, read: None });
+    assert!(plan(voice, Verdict::Read("text/plain")).hold);
+    assert!(holds(true, false));
+    assert!(!holds(true, true), "the primary offer too");
+    assert!(!holds(false, false));
+}
+
+#[test]
+fn the_device_is_wanted_by_either_and_the_history_by_its_own() {
+    assert!(!Wants { history: false, voice: false }.any());
+    assert!(Wants { history: true, voice: false }.any());
+    assert!(Wants { history: false, voice: true }.any());
+    assert!(history_for(Wants { history: false, voice: true }).is_none(), "voice alone keeps no history");
+    assert!(history_for(Wants { history: true, voice: false }).is_some());
+}
+
+#[test]
+fn a_voice_timeout_never_drops_a_history_read_in_progress() {
+    let t = Instant::now();
+    let now = t + READ_DEADLINE + std::time::Duration::from_millis(1);
+    let fresh = Some(now - std::time::Duration::from_millis(10));
+    assert!(!drops_history_read(fresh, || true, now), "voice ran out, the history's read is young");
+    assert!(drops_history_read(Some(t), || true, now), "its own deadline passed");
+    assert!(drops_history_read(fresh, || false, now), "neither is voice's: the history's goes");
+    assert!(!drops_history_read(None, || true, now));
+}
+
+#[test]
+fn history_only_users_get_no_primary_events() {
+    assert_eq!(control::wlr_version(false), 1);
+    assert_eq!(control::wlr_version(true), 2);
 }

@@ -30,6 +30,7 @@
 
 use crate::actions::{self, Action, Bound, Button, Wheel};
 use crate::clipboard::app::ClipboardApp;
+use crate::clipboard::device::Wants;
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
 use crate::grid::{Grid, Target};
@@ -603,8 +604,7 @@ impl App {
             .contains(&ModuleId::Displays)
             .then(|| crate::outputs::app::OutputsApp::bind(globals, qh, &bar.config.displays))
             .flatten();
-        let clipboard =
-            (bar.config.clipboard.enabled || bar.config.voice.reads()).then(|| ClipboardApp::bind(globals, qh, &bar.config)).flatten();
+        let clipboard = Wants::of(&bar.config).any().then(|| ClipboardApp::bind(globals, qh, &bar.config)).flatten();
         let timer = crate::timer::app::TimerApp::new(&bar.config);
         let failed_notice = crate::failed::notice_wanted(&bar.config).then(crate::failed::Notice::default);
         let hooks = crate::hooks::app::HooksApp::new(&bar.config.hooks);

@@ -5750,13 +5750,12 @@ fn data_control_only_in_control_rs() {
 /// `clipboard.enabled`.
 #[test]
 fn the_manager_is_bound_only_when_enabled() {
-    let files = source_files();
-    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland.rs").expect("wayland.rs").1;
-    let prod = production_code_without_comments(wayland);
-    let at = prod.find("let clipboard =").expect("the clipboard binding in App::new");
-    let stmt = &prod[at..at + prod[at..].find(';').expect("end of the statement")];
-    let (gate, bind) = (stmt.find("clipboard.enabled"), stmt.find("ClipboardApp::bind("));
-    assert!(gate.is_some() && bind.is_some() && gate < bind, "bound only under clipboard.enabled: {stmt}");
+    let src = |name: &str| production_code_without_comments(&captures_file(name));
+    let (wayland, device) = (src("wayland.rs"), src("clipboard/device.rs"));
+    let at = wayland.find("let clipboard =").expect("the clipboard binding in App::new");
+    let stmt = &wayland[at..at + wayland[at..].find(';').expect("end of the statement")];
+    let (gate, bind) = (stmt.find("Wants::of(&bar.config).any()"), stmt.find("ClipboardApp::bind("));
+    assert!(gate.is_some() && gate < bind && device.contains("history: config.clipboard.enabled"), "bound only under what asks: {stmt}");
 }
 
 /// The read deadline is armed by every function that starts or ends a read, and disarmed with it.
