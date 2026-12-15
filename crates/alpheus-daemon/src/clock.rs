@@ -84,6 +84,22 @@ impl LocalTime {
     }
 }
 
+/// The system zone's offset from UTC at `secs` since the epoch, in minutes east (`tm_gmtoff` of
+/// `localtime_r`); 0 when the zone is unreadable. A sun time is converted with the offset of its
+/// own date, so the day the clocks change is right.
+pub fn utc_offset_minutes(secs: i64) -> i32 {
+    let t = secs as libc::time_t;
+    // SAFETY: as in `LocalTime::from_epoch`.
+    unsafe { tzset() };
+    // SAFETY: tm is a plain C struct, valid when zero-filled.
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    // SAFETY: `t` and `tm` live for the duration of the call.
+    if unsafe { libc::localtime_r(&t, &mut tm) }.is_null() {
+        return 0;
+    }
+    i32::try_from(tm.tm_gmtoff / 60).unwrap_or(0)
+}
+
 /// Minutes in a day: a local stamp (`local_minutes`) over it is its day.
 pub const DAY_MINUTES: u32 = 24 * 60;
 
@@ -254,7 +270,7 @@ mod tests {
         // Fixed offsets ("FOO-3" = UTC+3, without a ":") rather than zone
         // names ("Europe/Paris"): no tzdata base needed, the test stays
         // portable (sandbox or CI without /usr/share/zoneinfo). Only THIS
-        // function reads TZ (`tzset`, see `from_epoch`); no other test in
+        // function reads TZ (`tzset`, see `from_epoch`, `utc_offset_minutes`); no other test in
         // this suite depends on it, so the risk from writing an environment
         // variable shared across test threads is nil in practice here.
         let before = std::env::var("TZ").ok();
@@ -264,6 +280,10 @@ mod tests {
         // SAFETY: same.
         unsafe { std::env::set_var("TZ", "BAR2") }; // UTC-2
         let h2 = LocalTime::from_epoch(1_700_000_000);
+        assert_eq!(utc_offset_minutes(1_700_000_000), -120, "the offset follows the zone, in minutes east");
+        // SAFETY: same.
+        unsafe { std::env::set_var("TZ", "FOO-3") };
+        assert_eq!(utc_offset_minutes(1_700_000_000), 180);
         assert_ne!(h1.hour, h2.hour, "the timezone changes: without tzset(), the second read would keep the first timezone");
         match before {
             // SAFETY: same.
