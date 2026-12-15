@@ -286,6 +286,70 @@ The one place a figure may be given against the delivery before it; older delive
 | Component | Memory | Notes |
 |---|---:|---|
 | Clean architecture, lots 2 and 3 (the battery moved into `src/features/battery/`, one object for the alerts and the tap), a pure refactor | −4…+4 KB anonymous at start, within the base's own 4 KB spread, vs. the base just before the move (after lot 1, which added only tests and guides) (`everything` of `startup_pss_per_source`, 3 pairings: `Pss_Anon` 1,148 → 1,148, 1,148 → 1,144, 1,144 → 1,148 KB; the base's own spread 4 KB); total PSS 10,060 → 10,250, 10,394 → 10,390, 10,390 → 10,394 KB, the first pairing's +190 KB a step of file pages alone (the base's first run read low; anon unchanged) | `startup_tray::pss_under_budget_and_stable` end of run 11,990 / 12,283 / 12,283 → 12,270 / 12,278 / 12,324 KB; `quick::quick_pss_idle_open_and_closed` idle 9,578 / 9,784 / 9,784 → 9,784 / 9,784 / 9,792 KB, open 9,890 / 10,190 / 10,184 → 10,190 / 10,190 / 10,152 KB, after 20 cycles 9,998 / 10,236 / 10,222 → 10,228 / 10,228 / 10,198 KB. Binary, stripped, bytes: daemon 8,967,096 → 8,967,096 (+0). Measured 2026-12-14, base `a7fc51ca` and tip `10704a13` on the build machine, each in a throwaway worktree with its own target directory, 3 alternated pairings under `flock -o`, `nice -n 19`, back to back |
+| The launcher's move (`src/launcher/` to `src/features/launcher/`, `config.rs` split into a folder), a pure move | Stripped binary 9,073,592 bytes, equal to the base to the byte; `Pss_Anon` 1,020 → 1,020 KB (`bar only`, `+ launcher`) and 1,160 → 1,160 KB (`everything`) in 3 pairings; total PSS `bar only` 9,384 → 9,384 KB, `everything` 10,581…10,593 → 10,593…10,622 KB (the base's own spread, 12 KB) | `startup_tray::startup_pss_per_source`, 3 alternated pairings on pc-simu, release, `flock -o`, `nice -n 19`, base `284f6fd5` against `9277782b` (the last commit of the move), each in its own worktree and target directory |
+
+### The symbol picker (2026-12-15)
+
+Measured on pc-simu, release builds, each in a throwaway worktree with its own target directory, under
+`flock -o`, `nice -n 19`: the base is `284f6fd5` (the merge base with `main`), the tip is the branch
+`feat/symbols` after the Nerd aliases (`778ff553` for the binary: later commits touch tests and docs
+only). The pairings alternate, base then tip, tip then base, base then tip. The tip includes the
+launcher's move, which on its own changed no byte of the binary (the row above). The tables are
+`.txt` files in `.rodata`: emoji 116,268 bytes (English) and 144,241 (French), Unicode 56,628 and
+29,221, Nerd 304,595 (10,615 rows, with the dropped ids kept as aliases).
+
+| Measure | Base | Tip |
+|---|---:|---:|
+| Binary, stripped, bytes | 9,073,592 | 9,749,432 (+675,840, +660 KiB) |
+| `Pss_Anon` at start, `bar only`, 3 runs (KB) | 1,020 / 1,020 / 1,024 | 1,020 / 1,020 / 1,020 |
+| `Pss_Anon` at start, `+ launcher` (module in the bar), 3 runs (KB) | 1,020 / 1,020 / 1,020 | 1,020 / 1,020 / 1,020 |
+| `Pss_Anon` at start, `everything`, 3 runs (KB) | 1,152 / 1,160 / 1,160 | 1,156 / 1,160 / 1,248 |
+| Total PSS at start, `bar only`, 3 runs (KB) | 9,422 / 9,422 / 9,758 | 9,506 / 9,506 / 9,408 |
+| Total PSS at start, `everything`, 3 runs (KB) | 10,614 / 10,622 / 10,622 | 10,702 / 10,706 / 10,710 |
+| `:face` open over closed, 3 runs (KB) | +1,996 / +2,000 / +2,236 | +2,204 / +1,900 / +2,092 |
+| `:face`, closed again over closed (KB) | −76 / −76 / +100 | +116 / +36 / +36 |
+| First open (warm-up) over cold, `:face` (KB) | +1,361 / +1,345 / +1,149 | +1,865 / +2,053 / +1,915 |
+| `:smile` typed, total CPU / longest burst (ms) | 6.3 / 2.5, 6.0 / 2.9, 6.3 / 3.0 | 21.8 / 3.9, 21.2 / 4.2, 23.0 / 4.7 |
+
+| `:fleche` over the tip | Without a Nerd Font (`DejaVu Sans Mono`, no fallback) | With one (the default family) |
+|---|---:|---:|
+| Open over closed, 3 runs (KB) | +1,930 / +2,004 / +2,025 | +2,081 / +2,015 / +2,175 |
+| Warm-up of the first open over cold (KB) | +1,597 / +1,588 / +1,477 | +2,037 / +1,937 / +2,049 |
+| Closed again over closed (KB) | −76 / +44 / +148 | −288 / +36 / −185 |
+
+- **At rest, nothing changes.** The binary grew by 660 KiB, of which the tables are 636 KiB (346 KB
+  without Nerd, 305 KB for Nerd), and the anonymous memory at start is the base's, so the tables are
+  not read until `:` is typed (`nothing_resident_while_the_launcher_is_closed` still holds). Total PSS
+  at start reads +80…+96 KB over the base on `everything` and −14…+84 KB on `bar only`, inside the
+  harness's own spread (the base alone moves 336 KB between two runs of `bar only`). One tip run reads
+  1,248 KB of `Pss_Anon` on `everything` where its other runs read 1,156 and 1,160; the same run's
+  next case reads 1,160, so it is a read of the heap at a bad moment, not a cost. The harness prints
+  `Pss_Anon` and total PSS, not `Pss_File`; the file-backed share is their difference.
+- **A binary estimate without Nerd** is the tip's minus the Nerd table: about 9,444,837 bytes, +371 KB
+  over the base. It is arithmetic, not a build: the table is one `.rodata` string.
+- **The first `:` costs the pages it touches, and they stay mapped.** The warm-up of the first open
+  reads +0.5…+0.8 MB more than the base's (+1,865…+2,053 against +1,149…+1,361 KB for `:face`), which
+  is the table pages the search walked: clean, file-backed, reclaimable, and not given back when the
+  box closes (closed again equals closed within ±0.15 MB). A Nerd Font adds about +0.4…+0.5 MB to that
+  warm-up (+1,937…+2,049 against +1,477…+1,597 KB), as many pages as the Nerd table is. The open itself
+  reads +1.9…+2.2 MB over closed in every case, the same as the base's own `:face` (+2.0…+2.2 MB).
+- **The open bound of `typed_box_pss` (1,536 KB) fails in every run, the base's included**
+  (`launcher_prefixes_pss_open_and_closed` reads +1,996…+2,236 KB on the base on this machine today:
+  the delivery that set it read +1.2…+1.3 MB). A failing bound is reported, never raised: the owner
+  decides whether to raise it, since the base alone fails it. The anonymous bounds hold.
+- **CPU: `:smile` costs 3.5 times the base's total** (21…23 ms against 6 ms for six keystrokes, so
+  about 3.5 ms a key) because each key ranks about 13,000 rows. The longest burst is 3.9…4.7 ms
+  against 2.5…3.0 ms, under `SPIKE` (5.3 ms on pc-simu) and under the test's 27 ms total
+  (`launcher_emoji_typing_cpu` passes).
+- **The time to rank one keystroke is over its budget.** `symbol_timing::ranking_one_symbol_keystroke`
+  (every prefix of `fleche`, `arrow`, `nf heart` and `c`, Nerd on, 10 rows, the median of 21) reads a
+  worst keystroke of 2.86, 2.86 and 2.86 ms on pc-simu, against a budget of 1.33 ms there (4 ms on the
+  X230t, factor 3): about 8.6 ms on the X230t by the factor, twice the budget. The one-letter needle
+  `c` is the worst. The test fails and is left failing for the owner to decide, as the plan says;
+  nothing was changed to pass it. With a 2 ms sleep put in `rank` it reads 5.20 ms, so the test
+  measures the ranking.
+- **The X230t was not reachable** (`No route to host` from the build machine's network, 2026-12-15),
+  so its figure is the factor's estimate above, not a measurement.
 
 ### The `[auto]` table (2026-12-15)
 
