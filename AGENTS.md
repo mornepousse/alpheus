@@ -36,8 +36,6 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
 - `crates/alpheus-keyring-prompt`: gcr's prompter on the session bus (the keyring unlock card, the
   `sx-aes-1` crypto).
 - `crates/alpheus-pinentry`: gpg-agent's PIN card (Assuan on stdin and stdout).
-- `crates/alpheus-wifi-qr`: the Wi-Fi QR card (`alpheus-wifi-qr`): the connected network's code and password read
-  through nmcli, over `alpheus-card`; no bus, no daemon.
 
 A new feature of the daemon goes in `crates/alpheus-daemon/src/features/<name>/`; the layout, the table
 of what has moved and the ratchets are in `docs/ARCHITECTURE.md`.
