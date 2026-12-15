@@ -20,7 +20,7 @@ use crate::clock;
 use crate::config::ResourceItem;
 use crate::segments;
 use crate::state::{Bar, Feed};
-use crate::system::{BtState, Link, NetState, SoundState};
+use crate::system::{BtState, Link, NetState, Reach, SoundState};
 
 /// The parts of a tooltip joined as one line.
 pub(crate) const JOIN: &str = " · ";
@@ -52,7 +52,7 @@ pub(crate) fn network(bar: &Bar) -> Option<String> {
         Feed::Waiting | Feed::Ready(NetState::Absent) => None,
         Feed::Down => unavailable("Network"),
         Feed::Ready(NetState::Offline) => Some("Offline".to_string()),
-        Feed::Ready(NetState::Online { link, vpns, limited }) => {
+        Feed::Ready(NetState::Online { link, vpns, reach, .. }) => {
             let mut parts = vec![
                 match link {
                     Link::Wifi => "Wi-Fi",
@@ -67,8 +67,10 @@ pub(crate) fn network(bar: &Bar) -> Option<String> {
                 1 => parts.push("1 VPN".to_string()),
                 n => parts.push(format!("{n} VPNs")),
             }
-            if *limited {
-                parts.push("limited connectivity".to_string());
+            match reach {
+                Reach::Full => {}
+                Reach::Limited => parts.push("limited connectivity".to_string()),
+                Reach::Portal { .. } => parts.push("login needed".to_string()),
             }
             Some(parts.join(JOIN))
         }

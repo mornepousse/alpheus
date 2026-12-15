@@ -96,3 +96,30 @@ fn wipe_text_zeroes_the_typed_text_in_place() {
     assert!(s.bytes().all(|b| b == 0), "every byte zeroed");
     wipe_text(&mut None);
 }
+
+#[test]
+fn picture_keys() {
+    let mut f = Field::new();
+    assert_eq!(action_of(BodyKind::Picture, Key::Enter, &mut f, 0), Action::Submit);
+    assert_eq!(action_of(BodyKind::Picture, Key::Escape, &mut f, 0), Action::Cancel);
+    assert_eq!(action_of(BodyKind::Picture, Key::Text('q'), &mut f, 0), Action::Cancel);
+    assert_eq!(action_of(BodyKind::Picture, Key::Text('a'), &mut f, 0), Action::None);
+    assert!(f.secret().is_empty(), "no text reaches the buffer");
+}
+
+#[test]
+fn a_driver_without_clicks_binds_no_pointer() {
+    let mut d = Lender { message: String::new(), users: Vec::new(), confirm: true };
+    assert!(!d.clicks(), "the polkit card's driver does not override it");
+    assert_eq!(d.click(), Next::Stay);
+}
+
+#[test]
+fn the_rows_of_a_draw_are_wiped() {
+    use crate::card::{Span, Tone, wipe_rows};
+    let mut rows = vec![vec![Span { text: "Password  hunter2".into(), tone: Tone::Text }]];
+    let ptr = rows[0][0].text.as_ptr();
+    wipe_rows(&mut rows);
+    assert_eq!(rows[0][0].text.as_ptr(), ptr);
+    assert!(rows[0][0].text.bytes().all(|b| b == 0));
+}

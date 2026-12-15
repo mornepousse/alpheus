@@ -71,7 +71,9 @@
           pname = "alpheus-demon";
           # The crate is alpheus-daemon; its binary (and so the package, the process) stays alpheus-demon.
           crate = "alpheus-daemon";
-          tests = [ "alpheus-daemon" "alpheus-paint" ];
+          # Two binaries: the daemon and the Wi-Fi QR card it starts from the Wi-Fi detail and the Tools menu.
+          crates = [ "alpheus-daemon" "alpheus-wifi-qr" ];
+          tests = [ "alpheus-daemon" "alpheus-paint" "alpheus-wifi-qr" "alpheus-card" ];
           description = "alpheus resident daemon: the bar, launcher, notifications and OSD (layer-shell; Hyprland, Sway, Mango and niri)";
           env.ALPHEUS_POLICES = fontDir pkgs;
           thirdParty = true;

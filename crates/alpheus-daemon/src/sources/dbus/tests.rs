@@ -12,7 +12,7 @@ use std::collections::VecDeque;
 use std::time::Duration;
 
 fn workstation_network() -> NetState {
-    NetState::Online { link: Link::Ethernet, vpns: 2, limited: false }
+    NetState::Online { link: Link::Ethernet, vpns: 2, reach: Reach::Full, connectivity: 4 }
 }
 
 fn messages(s: Option<SystemState>) -> Vec<Msg> {

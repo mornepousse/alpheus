@@ -13,11 +13,12 @@
 
 use super::props::Props;
 pub use super::tap::VpnTap;
-use super::wifi::{MAX_SAVED, valid_uuid};
+use super::wifi::MAX_SAVED;
 use super::{Bus, NM, is_service_gone, network, optional};
 use crate::log::write as log;
 use crate::system::{ActiveVpn, Saved, VpnKind, VpnProfile, VpnScope, VpnState};
 use crate::text;
+use alpheus_common::backends::network::valid_uuid;
 use std::collections::BTreeMap;
 use std::io;
 

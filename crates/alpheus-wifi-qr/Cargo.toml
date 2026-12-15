@@ -1,0 +1,20 @@
+[package]
+name = "alpheus-wifi-qr"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The Wi-Fi QR card of alpheus: the connected network's code and password, read through nmcli, on a layer-shell card"
+
+[[bin]]
+name = "alpheus-wifi-qr"
+path = "src/main.rs"
+
+[dependencies]
+alpheus-common.workspace = true
+alpheus-card.workspace = true
+smithay-client-toolkit.workspace = true
+qrcodegen.workspace = true
+
+[lints]
+workspace = true

@@ -2709,6 +2709,61 @@ Why write it down: the next feature to move follows the battery, and a rule that
 
 Date: 2026-12-14 · Source: `a_feature_s_object_is_not_counted`, `app_gets_no_new_field` (`crates/alpheus-daemon/tests/ratchets.rs`), `the_charge_limit_logs_fixed_words` (`crates/alpheus-daemon/tests/guardrails_charge.rs`)
 
+### The Wi-Fi QR code is a program of its own
+
+The QR code of the connected network is drawn by `alpheus-wifi-qr`, a separate binary shipped beside
+the daemon, not by the daemon. It is rare (a guest, once in a while), it needs a password read through
+`nmcli -s`, and a password in the resident process's memory is a password that stays there: the card's
+process is undumpable from its first instruction, keeps the password in a locked buffer, and ends when
+the card closes, so nothing of it outlives the 2 minutes the card may stay up. The daemon holds no
+secret, no encoder and no new D-Bus member (`d_bus_is_confined_to_sources_and_read_only` is untouched):
+its part is a `stat` for the program when the Wi-Fi detail or the Tools menu opens, and a `spawn` on a
+request (`s`, a click on `share`, the Tools entry). The program asks `nmcli` for the password only after
+the profile was read and judged shareable (an Enterprise or Enhanced Open network, or a password
+NetworkManager does not keep, gives a message and no code, never a code with an empty or wrong
+password), and it needs no polkit agent of its own: whether NetworkManager asks for the secret is
+polkit's business ([the page](features/network.md#does-networkmanager-ask-polkit-for-the-password)). The
+price is one more binary to package and one more process at the moment of use; the gain is a resident
+daemon that cost nothing for it (measured equal to `main`, `docs/measurements.md`).
+
+Date: 2026-12-15 · Source: `crates/alpheus-daemon/tests/guardrails_wifi_qr.rs`, `crates/alpheus-daemon/tests/wifi_qr_memory.rs`
+
+### The QR encoder is a crate, not a copy
+
+The code is encoded by `qrcodegen` 1.8 (Nayuki, MIT, `#![forbid(unsafe_code)]`, no dependency, no
+feature), a dependency of `alpheus-wifi-qr` alone (`qrcodegen` is in no other crate's tree). Vendoring
+its one 1,300-line file would give the same binary but break two rules: a production file over the
+800-line ceiling (`size_ceiling.rs` takes no new entry), and workspace lints and `STYLE.md` applied to
+code we did not write; we would also own Reed-Solomon and mask scoring, the bug-prone part. `qrcode`
+pulls `image` by default and is about four times the size, `fast_qr` about nine. Measured:
+the encoder adds 24,576 bytes (24 KB) to the 3.5 MB program, release build with and without it, back to back (`docs/measurements.md`). The encoder's output is pinned against `qrencode`'s matrix by a test,
+with the mask forced to `qrencode`'s (the standard leaves the mask to the encoder; qrcodegen picks by
+penalty, so production keeps its automatic mask and a second test checks it only differs where the two
+mask patterns differ or in the format bits). Error correction Medium: a payload of about 100 bytes
+stays at version 5 to 8, and Medium survives a screen's glare.
+
+Date: 2026-12-15 · Source: `encodes_like_qrencode`, `the_automatic_mask_only_differs_by_the_mask` (`crates/alpheus-wifi-qr/src/code/tests.rs`), `Cargo.toml`
+
+### A portal opens only on a click, over http
+
+When NetworkManager reports a captive portal (`Connectivity` 2), alpheus gives one bubble per episode
+and opens the login page only when the user clicks the bubble (or the `Log in…` row): no automatic
+browser, no key to enable one, because a page that opens by itself on every café Wi-Fi, in a
+browser the user did not choose, is the behaviour people complain about, and a spawn costs nothing
+at the click. The click is the bubble's `default` action, as the scheduled shutdown's `Cancel`: alpheus's
+bubbles draw no buttons, and drawn action buttons would change every application's bubbles. The URL
+is NetworkManager's own check address, taken only when it is `http://` (ASCII, no space or control
+character, at most 512 bytes), else a fixed `http://nmcheck.gnome.org/check_network_status.txt`; never
+`https://`, because a portal cannot answer TLS for another host and the plain request is what it
+redirects to the login page. The bubble is given only while alpheus's own server holds the name (the key
+does not start it), the episode ends only on full connectivity, offline or NetworkManager leaving the bus
+(2 to 3 to 2 repeats nothing), and the re-check NetworkManager's own source provides is asked for once
+when the Wi-Fi detail opens in portal or limited state, never on a timer. NixOS sets no check URI, so
+`Connectivity` stays 0 there and the feature is silent; alpheus shows no hint (a nag at every start would
+be noise), the page gives the setting. The log line is `portal: open`, never the URL.
+
+Date: 2026-12-15 · Source: `the_portal_is_fed_from_three_places_and_spawns_only_on_a_click` (`crates/alpheus-daemon/tests/guardrails_network.rs`), `crates/alpheus-daemon/src/features/portal/tests.rs`
+
 ### A closed tab is set aside, not deleted
 
 Ctrl+W on a tab with text asks once, then renames the tab's file to `notes-closed.txt`, one slot, and Ctrl+Shift+T brings it back as a new tab. A tab is closed with a key that sits next to Ctrl+Tab and Ctrl+T, and a note is the one thing the pad must never lose, so closing is undoable once instead of final. One slot, not a trash: a second closed tab replaces the first, which keeps the cost at one file and no listing, no limit to manage. The slot is replaced only when it is absent or a regular file of ours; if it is a link, a directory or someone else's, the close stops with `the closed tab could not be kept`, nothing moves, and the tab stays with its text. The tab is saved before it is set aside, and the later tabs are renumbered down one by `rename_private`, which never replaces, so a failed or interrupted renumbering can leave a hole or show one note under two names (the same text twice), and never loses one. A read-only tab cannot be closed (the pad would have to rename a file it does not own), and closing tab 1 next to a read-only tab 2 leaves an empty tab 1, whose file is free.

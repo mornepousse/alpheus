@@ -129,15 +129,6 @@ fn security_from_the_flags() {
 }
 
 #[test]
-fn uuids_are_checked_before_any_use() {
-    assert!(valid_uuid("11111111-2222-4333-8444-555555555555"));
-    assert!(valid_uuid(RECORDED_UUID));
-    for bad in ["", "-1111", "1111 2222", "1111;rm", "g111", &"a".repeat(65)] {
-        assert!(!valid_uuid(bad), "{bad:?}");
-    }
-}
-
-#[test]
 fn the_tap_wakes_only_on_a_change_and_drains() {
     let tap = WifiTap::new().unwrap();
     let fd = tap.wake_fd().expect("a socket pair");

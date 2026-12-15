@@ -417,6 +417,45 @@ tries to open `/var/log/journal/*/system.journal` and reads nothing from it; no 
 state, tool or bus is touched. The test also asserts that every call the tabs made was one a
 fake answers, so a changed argv cannot measure error screens.
 
+### Network extras (2026-12-15)
+
+The captive portal and `alpheus-wifi-qr` ([the page](features/network.md)). Release builds on pc-simu,
+the feature (`feat/network-extras`) back to back with its base (`main`, 284f6fd5), each in its own
+worktree and target directory, every run `nice -n 19 flock -o /tmp/alpheus-memory.lock nix develop -c ...`.
+The machine was shared with other sessions' builds and suites (load average up to 35 during the first
+full run): the full daemon suite ran once on each side (about 48 minutes each), not three times; a test
+that failed in it counts only if it failed three `--exact` reruns alone.
+
+| Measure | `main` | feature | Notes |
+|---|---:|---:|---|
+| Daemon, startup PSS, default `[network]` (portal key on, no portal) | Hyprland 10,597 / Sway 10,713 / Mango 10,737 KB | 10,644 / 10,761 / 10,703 KB | `backends::startup_pss_per_backend`: +47, +48, -34 KB, inside the drift; `portal = []` adds nothing resident (the key is read at start, the machine holds an argv) |
+| Daemon, release binary | 9,073,592 B | 9,094,072 B | +20,480 B (+0.23 %): the portal machine, the share tag and the Tools entry |
+| `alpheus-wifi-qr`, release binary | | 3,572,608 B | with the encoder |
+| `alpheus-wifi-qr`, with `code::encode` stubbed (scratch, never committed) | | 3,548,032 B | the encoder's own cost: 24,576 B (24 KB) |
+| `alpheus-wifi-qr`, PSS while shown | | 5,563–5,566 KB (3 runs; 5,263–5,339 KB on a refused network, no code) | `wifi_qr_memory::pss_while_shown_is_bounded`, sampled every 10 ms for 2 s after the start; bound 7 MB |
+| `alpheus-wifi-qr`, peak resident size | | 7,960 KB (7,364 KB refused) | `VmHWM`; bound 10 MB |
+| `alpheus-wifi-qr`, start to a card on screen | | 150–208 ms (5 runs) | headless sway, up to the first screenshot that shows the dim, which includes the screenshot's own polling: an upper bound; the three fake `nmcli` steps are in it |
+| `alpheus-launch` (`launch_memory`) | `--toggle` 797 KB, `--dmenu` 799 KB | 793 KB, 819 KB | PSS; peak 2,316 / 2,300 KB both |
+| Control center (`-p alpheus --test memory`) | start 3,243 KB, 3,527 KB after every tab, 3,631 KB after 20 cycles; peak 5,452 KB | 3,323 / 3,611 / 3,727 KB; peak 5,468 KB | PSS; the same +80 to +100 KB at every point is the shared libraries' drift: the control center's code did not change |
+| Idle wake-ups, the daemon's whole suite | 0 everywhere | 0 everywhere | the tests of the suite that count wake-ups at rest; the keyboard module's, one bluetooth's and the resources popup's failed once under the load of the first run and passed alone, see below |
+
+The card's process holds nothing after it closes: `nothing_is_left_after_the_close` finds the process
+gone and its group empty after Escape and after a refusal. The test's bounds are the first
+measurement plus 25 %, rounded up to the half megabyte.
+
+Failures of the full run, rerun alone with `--exact`, three times on each side:
+
+- Passed alone every time on both sides (the keyboard module's wake-up and PSS tests, the bluetooth detail's
+  wake-up test, the OSD pills' two tests, the resources popup's wake-up test): the failures of the full run
+  came from the machine's load. One of them failed once alone on `main`
+  (`at_rest_no_wakeups_with_the_keyboard_module`), once of three, and passed the other two.
+- Failed identically on `main` and on the feature, three of three each: `launcher_calc_pss_open_and_closed`
+  (open costs 1,968 to 2,114 KB on the feature, 1,972 to 2,096 KB on `main`, bound 1,536 KB),
+  `launcher_prefixes_pss_open_and_closed` (2,120 / 2,308 / 2,196 KB on the feature, 2,096 / 2,076 / 2,012 KB on
+  `main`) and `shield_kill::at_rest_no_wakeups_after_a_recording`. They are not a regression of this delivery;
+  they fail on this machine at this base, and the figures of the launcher's two tests are what they read
+  there ("report, never raise").
+
 ### The polkit agent
 
 `alpheus-polkit` (the resident) and `alpheus-polkit-prompt` (started per request, exits when the

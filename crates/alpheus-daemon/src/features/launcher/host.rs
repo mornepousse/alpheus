@@ -364,7 +364,9 @@ impl App {
         let open = self.launcher.take();
         let was_open = open.is_some();
         // Only one launcher exists: any open prompt is this one, and its model is not read after a panic.
-        self.clipboard_password_closed_if_open();
+        if let Some(c) = self.clipboard.as_mut() {
+            c.password_closed_if_open();
+        }
         if let Some(open) = open {
             let _ = guarded("close", move || {
                 let mut open = open;

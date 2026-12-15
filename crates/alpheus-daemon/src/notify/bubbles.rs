@@ -158,6 +158,14 @@ pub fn find(center: &Center, id: u32) -> Option<&Entry> {
     center.entry(id)
 }
 
+impl Activation {
+    /// Whether the click ran the `default` action (what a feature that answers it, as the portal's
+    /// bubble does, must wait for: a late or action-less click answers nothing).
+    pub fn invokes(self) -> bool {
+        matches!(self, Activation::Invoke { .. })
+    }
+}
+
 /// The left click's rule for the bubble drawn as (`entry`'s id, `revision`).
 pub fn activation(entry: Option<&Entry>, revision: u32) -> Activation {
     match entry {
@@ -333,9 +341,12 @@ mod tests {
     fn a_left_click_invokes_the_default_action_dismisses_or_is_stale() {
         let mut e = entry(3, "Mailer", "Report", "");
         assert_eq!(activation(Some(&e), 1), Activation::Dismiss, "no default action: it only dismisses");
+        assert!(!activation(Some(&e), 1).invokes() && !activation(Some(&e), 2).invokes(), "only an Invoke answers the application");
+        assert!(!activation(None, 1).invokes());
         e.actions =
             vec![Action { key: "later".into(), label: "Later".into() }, Action { key: DEFAULT_ACTION.into(), label: "Open".into() }];
         assert_eq!(activation(Some(&e), 1), Activation::Invoke { resident: false });
+        assert!(activation(Some(&e), 1).invokes());
         e.resident = true;
         assert_eq!(activation(Some(&e), 1), Activation::Invoke { resident: true });
         assert_eq!(activation(Some(&e), 2), Activation::Stale, "replaced since it was drawn");

@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::io::{Read, Write};
 use std::os::unix::process::CommandExt;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -74,6 +74,14 @@ pub(super) fn signal_group_and_pid(pid: u32, signal: libc::c_int) -> bool {
     // SAFETY: kill(2) towards our unreaped child itself; no pointer.
     let direct = unsafe { libc::kill(-target, signal) } == 0;
     group || direct
+}
+
+/// Waits for `child`; on a failure the bytes read from it (a secret, maybe) are wiped first.
+fn reap(child: &mut Child, bytes: &mut [u8]) -> Result<ExitStatus, ExecError> {
+    child.wait().map_err(|e| {
+        super::capture::wipe(bytes);
+        ExecError::Io(e.to_string())
+    })
 }
 
 /// Kills the whole process group `pgid` (a child launched with
@@ -482,7 +490,8 @@ impl Executor for SystemExecutor {
             }
             guard.pids.insert(pid);
         }
-        let (bytes, stop) = read_until(&mut stdout, pid, start, &limits);
+        let mut chunk = [0u8; 16 * 1024];
+        let (mut bytes, stop) = read_until(&mut stdout, pid, start, &limits, &mut chunk);
         {
             // Never panic here: a poisoned lock still holds a valid set. Still listed = neither
             // reaped nor killed by `kill_running`: its PID (= PGID) is still ours.
@@ -492,7 +501,7 @@ impl Executor for SystemExecutor {
             }
         }
         drop(stdout);
-        let status = child.wait().map_err(|e| ExecError::Io(e.to_string()))?;
+        let status = reap(&mut child, &mut bytes)?;
         let end = match stop {
             Stop::Exited => CaptureEnd::Exited(status.code()),
             Stop::TimedOut => CaptureEnd::TimedOut,

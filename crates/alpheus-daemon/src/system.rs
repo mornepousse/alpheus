@@ -104,7 +104,22 @@ pub enum NetState {
     Online {
         link: Link,
         vpns: usize,
-        limited: bool,
+        reach: Reach,
+        /// NMConnectivityState as read (0 when absent): the portal machine tells an episode's end
+        /// (4) from a state that says nothing (0, 1).
+        connectivity: u8,
+    },
+}
+
+/// What the bar shows of NetworkManager's connectivity: portal (2), limited (3), or nothing to say
+/// (0, 1, 4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Reach {
+    Full,
+    Limited,
+    /// Behind a captive portal; `uri`: NetworkManager's check address, only in this state.
+    Portal {
+        uri: Option<Box<str>>,
     },
 }
 

@@ -44,11 +44,11 @@
 
 ## Lot overview
 
-- [ ] Lot 1 : the moves: the quick allowlist test, the Wi-Fi list to `features/wifi/`, its follow, `valid_uuid` (Tasks 1-4)
-- [ ] Lot 2 : the captive portal: reading, machine, wiring, panel (Tasks 5-8)
-- [ ] Lot 3 : the card's picture and the `alpheus-wifi-qr` program (Tasks 9-12)
-- [ ] Lot 4 : the daemon's two entry points and the packaging (Tasks 13-15)
-- [ ] Lot 5 : measurements (own agent) and docs (Tasks 16-17)
+- [x] Lot 1 : the moves: the quick allowlist test, the Wi-Fi list to `features/wifi/`, its follow, `valid_uuid` (Tasks 1-4)
+- [x] Lot 2 : the captive portal: reading, machine, wiring, panel (Tasks 5-8)
+- [x] Lot 3 : the card's picture and the `alpheus-wifi-qr` program (Tasks 9-12)
+- [x] Lot 4 : the daemon's two entry points and the packaging (Tasks 13-15)
+- [x] Lot 5 : measurements (own agent) and docs (Tasks 16-17)
 
 The order is the spec's: the move alone, then the portal (no new crate, no source), then the card crate, then the daemon's entry points.
 
@@ -284,8 +284,8 @@ The program of Lot 3 checks `--uuid` exactly as the daemon does, and must not de
   - `pub struct Profile { pub ssid: String, pub hidden: bool, pub kind: KeyMgmt }` (no `Debug`).
   - `pub fn unescape_terse(line: &str) -> String`: undoes nmcli's `\:` and `\\`.
   - `pub fn active_wifi(stdout: &[u8]) -> Option<String>`: the uuid of the first `802-11-wireless` line of `UUID,TYPE`, checked with `valid_uuid`.
-  - `pub fn profile(stdout: &[u8]) -> Result<Profile, Refusal>`: the five lines of step 3 (ssid, hidden, key-mgmt, psk-flags, wep-key-flags); flags parsed from their leading integer; bit 1 or 2 of the flag that applies → `NotStored`; the `key-mgmt` table → `Enterprise`, `EnhancedOpen`; an SSID not UTF-8 (nmcli prints it as given) or holding a control character → `BadName`.
-  - `pub fn secret_field(kind: KeyMgmt) -> Option<&'static str>`: `None` → `None`, `Wep` → `802-11-wireless-security.wep-key0`, `Wpa` → `802-11-wireless-security.psk`.
+  - `pub fn profile(stdout: &[u8]) -> Result<Profile, Refusal>`: the six lines of step 3 (ssid, hidden, key-mgmt, psk-flags, wep-key-flags, wep-tx-keyidx); flags parsed from their leading integer; bit 1 or 2 of the flag that applies → `NotStored`; the `key-mgmt` table → `Enterprise`, `EnhancedOpen`; an SSID not UTF-8 (nmcli prints it as given) or holding a control character → `BadName`.
+  - `pub fn secret_field(kind: KeyMgmt, wep_key: u8) -> Option<&'static str>`: `None` → `None`, `Wep` → `802-11-wireless-security.wep-key<wep_key>` (0 to 3), `Wpa` → `802-11-wireless-security.psk`.
   - `pub fn payload(p: &Profile, secret: Option<&Secret>) -> Result<Box<Secret>, Refusal>`: the escaped `WIFI:` string pushed into a new `Secret`; a secured kind with no or an empty secret → `NoSecret`.
 - Left to this task (spec "Left to the builder"): nmcli's `-g` output format for several fields of one connection (one line each, `:` and `\` escaped) is read from nmcli's source, and the fixtures follow it; record what was found in the file's header.
 
@@ -437,3 +437,20 @@ Heavy runs go to pc-simu in a remote worktree, never its main checkout: push `fe
 
   Each check tells the host the machine's public address every 5 minutes and on each new connection; Fedora's `http://fedoraproject.org/static/hotspot.txt` (with `response = "OK"`) works the same. Which host, if any, is his choice. Without it NetworkManager never reports a portal, and the feature stays silent.
 - **The real trial is his:** the QR card on a real profile (whether NetworkManager asks polkit for the secret on his machines, Task 17 Step 1 gives the reading), a phone scanning it, and a real portal.
+
+## Progress notes
+
+- **QR mask (Task 11, decided by the orchestrator, 2026-12-15).** qrcodegen picks mask 2 by its
+  penalty, qrencode mask 7; with the mask forced to 7 the matrices have 0 differing modules. The
+  standard leaves the mask to the encoder, so production keeps qrcodegen's automatic mask.
+  `encodes_like_qrencode` forces mask 7 (`encode_with`, a private path `encode` calls with `None`)
+  and compares the whole matrix; `the_automatic_mask_only_differs_by_the_mask` checks the automatic
+  code has the same size and differs only where the two mask patterns differ or in the format bits.
+  Version, error correction, data placement and format stay pinned: nothing was loosened.
+- **nmcli's terse output (Task 11), read from NetworkManager's `src/nmcli` (utils.c, nmcli.c,
+  connections.c, settings.c).** A `:` or `\` in a value is escaped with `\`, nothing else. `-g`
+  keeps `connection show` tabular, each requested `setting.property` is its own line, and a
+  setting the profile lacks prints nothing: an open network gives two lines, not five.
+- **Task 12:** `PictureView.pairs` became `&[(&'static str, String)]` (a driver cannot lend slices
+  of strings it builds); `alpheus-wifi-qr` got its crate entries and a short `docs/features/network.md`
+  so the durability tests are green before Task 17, which extends the page.

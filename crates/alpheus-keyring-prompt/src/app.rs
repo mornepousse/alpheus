@@ -350,7 +350,7 @@ impl<W: Wire + 'static> Driver for App<W> {
             notice: field.notice_ref(),
             body: match self.body {
                 BodyKind::Field => Body::Field(field.view()),
-                BodyKind::Confirm => Body::Confirm,
+                BodyKind::Confirm | BodyKind::Picture => Body::Confirm, // this prompt never asks for a picture
             },
             keys: &self.keys,
         }

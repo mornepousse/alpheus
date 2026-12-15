@@ -176,6 +176,7 @@ impl App {
             self.shutdown_check_clock();
             self.battery_deliver(None);
             self.failed_deliver(true);
+            self.portal_feed(&Msg::Notifications(view));
         }
     }
 

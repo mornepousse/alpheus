@@ -14,6 +14,7 @@ fn all() -> Context {
         timer: true,
         keep_awake: true,
         night_light: true,
+        wifi_qr: true,
         lock: true,
         session: true,
         reload: true,
@@ -110,6 +111,7 @@ fn the_table_is_the_specs() {
             "dnd",
             "keep_awake",
             "night_light",
+            "wifi.qr",
             "tab.home",
             "tab.power",
             "tab.displays",
@@ -164,6 +166,7 @@ fn the_table_is_the_specs() {
             "Do not disturb",
             "Keep awake",
             "Night light",
+            "Wi-Fi QR code",
             "Home",
             "Power",
             "Displays",
@@ -205,7 +208,7 @@ fn the_table_is_the_specs() {
     let categories: Vec<&str> = BUILTINS.iter().map(|b| b.category).collect();
     let [quick, control, utilities, captures, system, session, diagnostics] = BUILTIN_CATEGORIES;
     assert_eq!(captures, "Captures");
-    let mut expected = vec![quick; 8];
+    let mut expected = vec![quick; 9];
     expected.extend([control; 5]);
     expected.extend([utilities; 5]);
     expected.extend([captures; 9]);
@@ -227,6 +230,7 @@ fn the_table_is_the_specs() {
     assert_eq!(action("quick.vpn"), BuiltinAction::Quick(QuickVerb::Vpn));
     assert_eq!(action("keep_awake"), BuiltinAction::Toggle(Toggle::KeepAwake));
     assert_eq!(action("night_light"), BuiltinAction::Toggle(Toggle::NightLight));
+    assert_eq!(action("wifi.qr"), BuiltinAction::WifiQr);
     assert_eq!(action("tab.displays"), BuiltinAction::Tab);
     assert_eq!(action("quick.shield"), BuiltinAction::Shield);
     assert_eq!(action("process.kill"), BuiltinAction::Kill);
@@ -273,12 +277,13 @@ fn shown_follows_the_context() {
         "the four tabs (not diagnostics), notes, emoji, the kill list and the USB events"
     );
     type Flip = (fn(&mut Context), &'static [&'static str]);
-    let flips: [Flip; 17] = [
+    let flips: [Flip; 18] = [
         (|c| c.quick = true, &["quick.sound", "quick.wifi", "quick.bluetooth", "quick.vpn"]),
         (|c| c.notifications = true, &["dnd"]),
         (|c| c.timer = true, &["timer"]),
         (|c| c.keep_awake = true, &["keep_awake"]),
         (|c| c.night_light = true, &["night_light"]),
+        (|c| c.wifi_qr = true, &["wifi.qr"]),
         (|c| c.lock = true, &["lock"]),
         (|c| c.session = true, &["power"]),
         (|c| c.reload = true, &["reload"]),
@@ -324,7 +329,7 @@ fn shown_follows_the_context() {
         flip_off(&mut off, rows);
         assert_eq!(before.len() - ids_shown(&off).len(), rows.len());
     }
-    assert_eq!(ids_shown(&all()).len(), 42, "the table's 44, less the two Record rows hidden while recording");
+    assert_eq!(ids_shown(&all()).len(), 43, "the table's 45, less the two Record rows hidden while recording");
 }
 
 /// `all()` with the flag behind `rows` turned off.
@@ -335,6 +340,7 @@ fn flip_off(c: &mut Context, rows: &[&str]) {
         "timer" => c.timer = false,
         "keep_awake" => c.keep_awake = false,
         "night_light" => c.night_light = false,
+        "wifi.qr" => c.wifi_qr = false,
         "lock" => c.lock = false,
         "power" => c.session = false,
         "reload" => c.reload = false,
@@ -388,11 +394,11 @@ fn the_tools_menu_has_one_entry_per_setting() {
 #[test]
 fn hide_and_builtins_false() {
     let (cat, notes) = build("", &all());
-    assert_eq!(builtin_ids(&cat).len(), 42);
+    assert_eq!(builtin_ids(&cat).len(), 43);
     assert!(notes.is_empty());
     let (cat, _) = build("[tools]\nhide = [\"tab.power\", \"notes\"]\n", &all());
     let ids = builtin_ids(&cat);
-    assert_eq!(ids.len(), 40);
+    assert_eq!(ids.len(), 41);
     assert!(!ids.contains(&"tab.power") && !ids.contains(&"notes"));
     let (cat, _) = build("[tools]\nbuiltins = false\nroot = [\"notes\"]\n[[tools.entry]]\nname = \"Mine\"\nrun = [\"x\"]\n", &all());
     assert!(builtin_ids(&cat).is_empty(), "no built-in, not even a root one");

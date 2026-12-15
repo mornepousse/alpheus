@@ -32,6 +32,8 @@ pub enum BuiltinAction {
     Dnd,
     /// A `[quick]` toggle's command.
     Toggle(Toggle),
+    /// The Wi-Fi QR card (`alpheus-wifi-qr`, beside the daemon), run with no argument.
+    WifiQr,
     /// The control center's tab named by the id after `tab.` (see `Builtin::tab_slug`).
     Tab,
     Notes,
@@ -128,7 +130,7 @@ const DIAGNOSTICS: &str = "Diagnostics";
 
 /// The built-in table, in its order: one row per line, read as a table.
 #[rustfmt::skip]
-pub const BUILTINS: [Builtin; 44] = [
+pub const BUILTINS: [Builtin; 45] = [
     b("quick.sound", "Sound", QUICK, "Set volume and output in quick settings", '\u{F057E}', BuiltinAction::Quick(QuickVerb::Sound)),
     b("quick.wifi", "Wi-Fi", QUICK, "Pick a Wi-Fi network in quick settings", '\u{F05A9}', BuiltinAction::Quick(QuickVerb::Wifi)).with_key('w'),
     b("quick.bluetooth", "Bluetooth", QUICK, "Connect a device in quick settings", '\u{F00AF}', BuiltinAction::Quick(QuickVerb::Bluetooth)).with_key('b'),
@@ -137,6 +139,7 @@ pub const BUILTINS: [Builtin; 44] = [
     b("dnd", "Do not disturb", QUICK, "Turn do not disturb on or off", '\u{F009B}', BuiltinAction::Dnd).with_key('d'),
     b("keep_awake", "Keep awake", QUICK, "Keep the screen on, or let it sleep", '\u{F0176}', BuiltinAction::Toggle(Toggle::KeepAwake)).with_key('z'),
     b("night_light", "Night light", QUICK, "Turn warmer screen colours on or off", '\u{F0594}', BuiltinAction::Toggle(Toggle::NightLight)).with_key('i'),
+    b("wifi.qr", "Wi-Fi QR code", QUICK, "Show a code that joins this Wi-Fi", '\u{F0432}', BuiltinAction::WifiQr),
     b("tab.home", "Home", CONTROL, "Open the control center's Home tab", '\u{F02DC}', BuiltinAction::Tab),
     b("tab.power", "Power", CONTROL, "Open the control center's Power tab", '\u{F0079}', BuiltinAction::Tab),
     b("tab.displays", "Displays", CONTROL, "Open the control center's Displays tab", '\u{F0379}', BuiltinAction::Tab),
@@ -190,6 +193,8 @@ pub struct Context {
     pub keep_awake: bool,
     /// `[quick] night_light.toggle` set.
     pub night_light: bool,
+    /// `alpheus-wifi-qr` sits beside the daemon.
+    pub wifi_qr: bool,
     /// `[quick] lock` set.
     pub lock: bool,
     /// Any of `[quick]` lock, logout, reboot, poweroff set.
@@ -249,6 +254,7 @@ pub fn shown(b: &Builtin, c: &Context) -> bool {
         BuiltinAction::Dnd => c.notifications,
         BuiltinAction::Toggle(Toggle::KeepAwake) => c.keep_awake,
         BuiltinAction::Toggle(Toggle::NightLight) => c.night_light,
+        BuiltinAction::WifiQr => c.wifi_qr,
         // Only the diagnostics tab is conditional, and it is the one with a hook.
         BuiltinAction::Tab => b.id != "tab.diagnostics" || c.diagnostics,
         BuiltinAction::Notes | BuiltinAction::Emoji | BuiltinAction::UsbEvents | BuiltinAction::Kill => true,
