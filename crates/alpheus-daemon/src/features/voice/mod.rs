@@ -2,10 +2,13 @@
 //! presence of their engine's argv in `[voice]` and cost nothing while it is absent.
 
 mod config;
+mod lexicon;
 mod split;
 
 pub use config::VoiceConfig;
+pub use lexicon::{Lexicon, LexiconError};
 use serde::{Deserialize, Deserializer};
+pub use split::{MAX_PIECE, cut, sentences};
 
 /// A speed in hundredths (`150` is ×1.5), 50 to 300 once checked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,3 +47,17 @@ pub enum SpeedAt {
     Player,
     Nowhere,
 }
+
+/// The sentences of `text` ready for the engine: split, the lexicon applied, and any sentence that
+/// outgrew the executor's one page (less its newline) cut again.
+pub fn prepare(text: &str, lexicon: Option<&Lexicon>) -> Vec<String> {
+    let page = alpheus_common::exec::MAX_INPUT - 1;
+    sentences(text)
+        .into_iter()
+        .map(|s| lexicon.map_or(s.clone(), |l| l.apply(&s)))
+        .flat_map(|s| if s.len() > page { cut(&s, MAX_PIECE) } else { vec![s] })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests;
