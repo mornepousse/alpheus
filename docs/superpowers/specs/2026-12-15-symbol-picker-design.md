@@ -243,3 +243,7 @@ on the X230t, with a budget of 4 ms on the X230t **(my call)**.
   `launcher/` → `features/launcher/` (with `launcher/config.rs` split into `config/`); its two keys
   (`type`, `skin_tone`) go in `config/symbols.rs`. Ctrl+C on a symbol row copies, like Enter; the
   Ctrl+K action list of a symbol row is built by the launcher files spec.
+
+### Answered by the owner (2026-12-15): emoji popularity
+
+The owner wanted a popularity rank for emoji (so `:heart` and `:coeur` put ❤️ first with no history), but no source has a clear redistribution licence: Unicode's "Frequency of Emoji Use 2019" is website content under the Unicode Terms of Use (no redistribution without written permission), and the CC BY-SA 4.0 Emoji Sentiment Ranking would put ShareAlike on alpheus's MIT tables. Decision: ask the Unicode Consortium for written permission first; until it is granted, no popularity rank ships and the order stays tier, score bucket, frecency, shorter name, set, table order. If permission comes, the rank goes after frecency and before the shorter name, bucketed from the 18 groups, emoji past Unicode 12 and Unicode-set rows unranked.
