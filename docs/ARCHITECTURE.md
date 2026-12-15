@@ -104,7 +104,7 @@ outright read the comments too — and fails on a forbidden pattern.
 
 ## Crates
 
-One Cargo workspace; the table names all twelve:
+One Cargo workspace; the table names all thirteen:
 
 | Crate | What it is | Does not depend on |
 |---|---|---|
@@ -116,6 +116,7 @@ One Cargo workspace; the table names all twelve:
 | `alpheus-launch` | a small client for the daemon's socket (`--toggle`, `--dmenu`, `--quick`, ...) | Wayland, fonts |
 | `alpheus-card` | the card the three prompts draw: card, field, `Secret`, drawing, style, the layer-shell loop, the lock that keeps one card on screen, and `harden` | crypto, D-Bus |
 | `alpheus-polkit-prompt`, `alpheus-keyring-prompt`, `alpheus-pinentry` | the three card programs, each started per request over `alpheus-card`: the polkit card, gcr's prompter on the session bus (with the `sx-aes-1` crypto), gpg-agent's PIN card (Assuan on stdin and stdout) | each other; the crypto crates are in the keyring prompt only |
+| `alpheus-wifi-qr` | the [Wi-Fi QR card](features/network.md) (binary `alpheus-wifi-qr`): the connected network's profile and password read through `nmcli`, encoded with `qrcodegen`, drawn over `alpheus-card`; started per use | D-Bus, the daemon, ratatui; `qrcodegen` is in its tree alone |
 | `alpheus-polkit` | the [polkit agent](features/polkit.md)'s resident: dbus-rs on the system bus, one `poll`, no Wayland, no font, no thread; it starts `alpheus-polkit-prompt` per request | Wayland, fonts |
 | `alpheus-lock` | the [lock screen](features/lock.md) (binary `alpheus-lock`): `ext-session-lock-v1`, PAM in forked authentication children, drawing through `alpheus-paint`, and the bar's grid, keys and timers taken from `alpheus-daemon` as a library (dbus-rs comes in through it; the lock makes no D-Bus call) | ratatui |
 
@@ -273,9 +274,10 @@ Each move updates its row.
 | [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
 | [Launcher](features/launcher.md) | `features/launcher/` | yes |
 | [Media](features/media.md) | `media/`, `session_bus/mpris.rs` | no |
-| [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs` the glue) | yes |
+| [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch.rs` the glue) | yes |
 | [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
 | [On-screen display](features/osd.md) | `osd/` | no |
+| [Portal](features/network.md) (the captive portal's bubble) | `features/portal/` (`mod.rs` the pure machine, `config.rs` `[network]`, `app.rs` the wiring) | yes |
 | [Power menu and profiles](features/power.md) | `power/`, `sources/dbus/power.rs` | no |
 | [Privacy](features/privacy.md) | `privacy/`, `pipewire/graph.rs` | no |
 | [Quick settings](features/quick-settings.md) | `quick/` | no |
@@ -286,6 +288,7 @@ Each move updates its row.
 | [Tools menu](features/tools-menu.md) | `features/launcher/tools/` | yes |
 | [Tray](features/tray.md) | `tray/`, `session_bus/` | no |
 | [Wallpaper](features/wallpaper.md) | `wallpaper/`, `wallpaper.rs`, `state_file.rs` | no |
+| [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `follow.rs` the attempt that outlives the panel, `rows.rs` the rows and the `share` tag), `alpheus-wifi-qr` for the QR card, `sources/dbus/wifi.rs` | yes |
 
 ### The core
 
@@ -373,7 +376,7 @@ Each move updates its row.
 Each has a page in [`features/`](features/README.md) unless noted.
 
 - **`quick/`** ([quick settings](features/quick-settings.md)). The panel under the bar's right end:
-  rows and a [detail](GLOSSARY.md#detail) for each list (`wifi.rs`, `bt.rs`, `vpn.rs`, `dnd.rs`,
+  rows and a [detail](GLOSSARY.md#detail) for each list (Wi-Fi is in `features/wifi/`; `bt.rs`, `vpn.rs`, `dnd.rs`,
   `shield.rs`). `mod.rs` holds `Quick`, with `rows.rs`, `keys.rs` and `follow.rs` beside it; `app.rs` the wiring; `state.rs` the state reader;
   `bt_app.rs` Bluetooth's glue. The D-Bus thread reads only while the panel is open, through a
   `PanelScope` and a `Tap`. It never runs a command that is not configured or on the allowlist,
@@ -469,10 +472,11 @@ Each has a page in [`features/`](features/README.md) unless noted.
 - **`calendar/`** ([calendar](features/calendar.md)). A month grid under the clock, dates worked out
   in the file (no date crate). It is on the `NO_THREAD_NOR_COMMAND` list.
 - **`features/notes/`** (the pad of `alpheus-launch --notes`, [notes](features/notes.md)). A
-  plain-text pad in the launcher's box; its file is written only through `state_file`, and its save
-  timer and paste pipe live only while it is open.
+  plain-text pad of up to nine tabs in the launcher's box; its files are written only through
+  `state_file`, their names come from `tabs.rs` alone, and its save timer, paste pipe and tab list
+  live only while it is open.
   **Architecture invariant:** `notes_files_are_written_only_through_state_file`,
-  `the_notes_timer_and_pipe_live_only_while_open`.
+  `the_notes_timer_and_pipe_live_only_while_open`, `nothing_of_the_tabs_is_resident_while_closed`.
 - **`clipboard/`** (the history, off unless enabled, [clipboard](features/clipboard.md)).
   `control.rs` is the one file that names the data-control protocols and the only `set_selection`;
   text only, bounded, memory only.

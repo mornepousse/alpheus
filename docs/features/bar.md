@@ -136,7 +136,7 @@ false` at the top of `bar.toml` turns every tooltip off, the tray's included.
 |---|---|
 | clock | The full date: `Friday 27 November 2026` |
 | volume | `Volume 40 %`, or `Volume muted (40 %)` |
-| network | The link's kind (`Wi-Fi`, `Ethernet`, `VPN`), how many VPNs, `limited connectivity`; `Offline` |
+| network | The link's kind (`Wi-Fi`, `Ethernet`, `VPN`), how many VPNs, `limited connectivity` or, behind a captive portal, `login needed` (see [the network's extras](network.md)); `Offline` |
 | Bluetooth | The first device's whole name, its battery, how many more; `Bluetooth on, nothing connected` |
 | battery | `Battery 82 %, discharging`, then each peripheral the bar draws by its kind (`Mouse 40 %`) |
 | resources | Each figure of `[resources] show` spelled out (`CPU 12 %`, `Memory 6.1 GiB`, …) |

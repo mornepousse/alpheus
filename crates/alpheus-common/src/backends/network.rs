@@ -107,6 +107,15 @@ pub fn parse_active(out: &str) -> BResult<Vec<Connection>> {
     Ok(v)
 }
 
+/// A NetworkManager uuid's longest, in bytes.
+const UUID_MAX: usize = 64;
+
+/// NetworkManager's uuid as a program will pass it to nmcli, one argument: hexadecimal digits and
+/// dashes only, never a leading dash, at most 64 bytes.
+pub fn valid_uuid(s: &str) -> bool {
+    (1..=UUID_MAX).contains(&s.len()) && !s.starts_with('-') && s.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -153,5 +162,13 @@ mod tests {
         assert!(st.wifi_enabled);
         assert_eq!(st.active.len(), 4);
         n.set_wifi(false).unwrap();
+    }
+
+    #[test]
+    fn uuids_are_checked_before_any_use() {
+        assert!(valid_uuid("11111111-2222-4333-8444-555555555555"));
+        for bad in ["", "-1111", "1111 2222", "1111;rm", "g111", &"a".repeat(65)] {
+            assert!(!valid_uuid(bad), "{bad:?}");
+        }
     }
 }

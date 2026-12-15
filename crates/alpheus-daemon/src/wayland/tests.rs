@@ -1,3 +1,4 @@
+use super::restore::should_restore;
 use super::*;
 use crate::state::Msg;
 

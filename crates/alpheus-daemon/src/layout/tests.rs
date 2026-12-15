@@ -7,7 +7,7 @@ use crate::media::MediaView;
 use crate::notify::NotifyView;
 use crate::privacy::{Capture, Indicator};
 use crate::state::Msg;
-use crate::system::{Link, NetState, SoundState, Volume};
+use crate::system::{Link, NetState, Reach, SoundState, Volume};
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 
 const SUN: LocalTime = LocalTime { year: 2026, month: 10, day: 4, weekday: 0, hour: 14, minute: 5, second: 9 };
@@ -337,7 +337,7 @@ fn bar_with_right_modules() -> Bar {
         ModuleId::Clock,
     ];
     b.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 55, muted: false }), ..SoundState::default() })));
-    b.apply(Msg::Network(Some(NetState::Online { link: Link::Wifi, vpns: 0, limited: false })));
+    b.apply(Msg::Network(Some(NetState::Online { link: Link::Wifi, vpns: 0, reach: Reach::Full, connectivity: 0 })));
     b.apply(Msg::Battery(Some(PowerState {
         laptop: Some(Battery { percent: 80, charge: Charge::Discharging }),
         peripherals: Vec::new(),

@@ -13,8 +13,8 @@
 #[path = "support/code.rs"]
 mod code;
 use code::{
-    assert_placeholders_reached, both_bodies, call_texts, function_body, popup_ops_row, production_code, production_code_without_comments,
-    without_comments,
+    assert_placeholders_reached, both_bodies, call_texts, function_body, log_calls, panicking_index, popup_ops_row, production_code,
+    production_code_without_comments, without_comments,
 };
 
 use alpheus_common::exec::fake::FakeExecutor;
@@ -22,7 +22,7 @@ use alpheus_common::exec::{CaptureLimits, Captured, ExecError, Executor, Output,
 use alpheus_daemon::actions::{Button, command, run};
 use alpheus_daemon::appearance::SETTING_RULE;
 use alpheus_daemon::compositor::{CompositorState, Toplevel, Window, Workspace};
-use alpheus_daemon::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig, ToggleConfig};
+use alpheus_daemon::config::{BarConfig, ModuleId, PowerEntryConfig, QuickConfig};
 use alpheus_daemon::features::battery::{Battery, Charge, PowerState};
 use alpheus_daemon::features::launcher::config::{LauncherConfig, SourceConfig};
 use alpheus_daemon::features::launcher::desktop::{DesktopAction, DesktopEntry};
@@ -32,13 +32,10 @@ use alpheus_daemon::features::launcher::model::{Activation, Launcher, Outcome};
 use alpheus_daemon::features::launcher::run::{RunContext, SYSTEMD_RUN, Spawner, perform};
 use alpheus_daemon::features::launcher::scan::Catalog;
 use alpheus_daemon::features::launcher::sources::{Entries, SourceEntry};
-use alpheus_daemon::kbd_backlight::Kbd;
 use alpheus_daemon::keys::Key;
 use alpheus_daemon::notify::NotifyView;
 use alpheus_daemon::power::{Power, PowerAction, PowerEntry};
 use alpheus_daemon::privacy::{Capture, Indicator};
-use alpheus_daemon::quick::{self, Backlight, Focus, Live, Quick, QuickAction};
-use alpheus_daemon::rfkill::Airplane;
 use alpheus_daemon::session;
 use alpheus_daemon::session_bus::bus::{Call, DBUS_NAME_FLAG_DO_NOT_QUEUE, Method as TrayMethod, NOTIFICATIONS_NAME_FLAGS, message};
 use alpheus_daemon::session_bus::{
@@ -105,7 +102,7 @@ fn full_bar() -> Bar {
         ..CompositorState::default()
     })));
     b.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 50, muted: false }), ..SoundState::default() })));
-    b.apply(Msg::Network(Some(NetState::Online { link: Link::Wifi, vpns: 0, limited: false })));
+    b.apply(Msg::Network(Some(NetState::Online { link: Link::Wifi, vpns: 0, reach: Reach::Full, connectivity: 0 })));
     b.apply(Msg::Bluetooth(Some(BtState::On { devices: vec![BtDevice { name: "CasqueBT".into(), battery: Some(72) }] })));
     b.apply(Msg::Battery(Some(PowerState { laptop: Some(Battery { percent: 60, charge: Charge::Discharging }), ..Default::default() })));
     b.apply(Msg::Resources(Sample { cpu: Some(12), memory: Some(61), temperature: Some(60), ..Sample::default() }));
@@ -637,15 +634,6 @@ fn scrims_are_created_before_the_box_so_it_stacks_above_them() {
     let scrims_at = body.find("self.launcher_scrims(qh)").expect("the scrims are created in launcher_open");
     let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in launcher_open");
     assert!(scrims_at < box_at, "the scrims must be created before the box, so it stacks above them");
-    // Quick notes: the pad's box follows the same rule, its scrims under their own namespace.
-    let (_, text) =
-        source_files().into_iter().find(|(p, _)| relative_path(p) == "features/notes/surface.rs").expect("features/notes/surface.rs");
-    let prod = production_code_without_comments(&text);
-    let body = function_body(&prod, "pub(super) fn notes_open(");
-    let scrims_at = body.find("self.notes_scrims(qh)").expect("the scrims are created in notes_open");
-    let box_at = body.find("Layer::Overlay, Some(NAMESPACE)").expect("the box's layer surface is created in notes_open");
-    assert!(scrims_at < box_at, "the pad's scrims must be created before its box, so it stacks above them");
-    assert!(prod.contains("const SCRIM_NAMESPACE: &str = \"alpheus-notes-scrim\";"), "the pad's scrims are alpheus-notes-scrim");
 }
 
 /// Quick notes: a daemon stopping saves the pad (an edit not yet autosaved, or after a failed
@@ -1723,7 +1711,9 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/draw.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd_file.rs",
-    "quick/wifi.rs",
+    "features/wifi/mod.rs",
+    "features/wifi/attempt.rs",
+    "features/wifi/rows.rs",
     "quick/secret.rs",
     "quick/bt.rs",
     "quick/vpn.rs",
@@ -1762,10 +1752,12 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notes/keys.rs",
     "features/notes/model.rs",
     "features/notes/marks.rs",
+    "features/notes/tabs.rs",
     "features/notes/view.rs",
     "features/notes/store.rs",
     "features/notes/surface.rs",
     "features/notes/paste.rs",
+    "features/notes/switch.rs",
     "clipboard/",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",
@@ -1794,6 +1786,7 @@ const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
     ("features/launcher/tools/app.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
     ("features/launcher/tools/read.rs", "reads a tool's output on its own thread (spawn_job)"),
+    ("features/wifi/follow.rs", "runs the failed profile's cleanup through the executor (spawn_logged)"),
 ];
 
 #[test]
@@ -1802,7 +1795,9 @@ fn the_tray_spawns_no_thread() {
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
-    for folder in "quick notify osd timer features/notes shield power privacy resources features/launcher/tools features/battery".split(' ')
+    for folder in
+        "quick notify osd timer features/notes shield power privacy resources features/launcher/tools features/battery features/wifi"
+            .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
     }
@@ -2669,6 +2664,8 @@ fn the_quick_model_and_its_state_reader_only_read() {
     let secret =
         "its one `unsafe` is the password buffer's volatile wipe, pinned to one by the_wifi_password_goes_to_stdin_only_and_is_wiped_after";
     assert_listed(QUICK_MODEL_FILES, "quick", &[("quick/app.rs", wiring), ("quick/bt_app.rs", wiring), ("quick/secret.rs", secret)]);
+    let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
+    assert_listed(QUICK_MODEL_FILES, "features/wifi", &[("features/wifi/follow.rs", follow)]);
     const QUICK_MODEL_FILES: &[&str] = &[
         "quick/mod.rs",
         "quick/rows.rs",
@@ -2676,7 +2673,9 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "quick/follow.rs",
         "quick/draw.rs",
         "alpheus-common/toggle_state.rs",
-        "quick/wifi.rs",
+        "features/wifi/mod.rs",
+        "features/wifi/attempt.rs",
+        "features/wifi/rows.rs",
         "quick/bt.rs",
         "quick/vpn.rs",
         "quick/dnd.rs",
@@ -2763,347 +2762,11 @@ fn the_radio_readers_have_no_panicking_path() {
     }
 }
 
-/// Every command the panel can build — every key on every row (twice: the
-/// confirmation's second activation), the outputs detail, every press of every cell with every
-/// button (twice), the wheel both ways — is one of the exact shapes; the configured commands run as
-/// given. And each shape is reached.
-#[test]
-fn every_quick_command_stays_on_the_allowlist() {
-    let config = QuickConfig {
-        keep_awake: ToggleConfig { toggle: vec!["fake-keep-awake".into()], state: String::new() },
-        night_light: ToggleConfig { toggle: vec!["fake-night".into(), "--toggle".into()], state: String::new() },
-        logout: vec!["fake-logout".into()],
-        wifi_more: Some(vec!["fake-more".into()]),
-        vpn_more: Some(vec!["fake-vpn-more".into()]),
-        mixer: Some(vec!["fake-mixer".into()]),
-        ..QuickConfig::default()
-    };
-    let sound = SoundState {
-        sink: Some(Volume { percent: 64, muted: false }),
-        source: Some(Volume { percent: 100, muted: false }),
-        ..SoundState::default()
-    };
-    let profile = ProfileState { active: Some(Profile::Balanced), offered: Profile::ALL.to_vec() };
-    let live = Live { sound: Some(&sound), dnd: Some(false), profile: Some(&profile), ..Live::bare(&config) };
-    let sinks = vec![Sink { id: 99, label: "Speaker".into(), default: false }, Sink { id: 122, label: "AG06/AG03".into(), default: true }];
-    let backlight = Backlight { device: "intel_backlight".into(), percent: 50 };
-    let fresh = || {
-        let mut q = Quick::new(Focus::Top, &live, sinks.clone(), Some(backlight.clone()), [Some(false), None], 40);
-        q.set_headset(Some(Headset { device: 61, label: "CasqueBT".into(), active: HeadsetMode::HiFi, hifi: 1, mic: 3 }));
-        q.set_kbd(Some(Kbd { device: "fake::kbd_backlight".into(), level: 1, max: 2 }));
-        q.set_airplane(Some(Airplane::Off));
-        q
-    };
-    let t = Instant::now();
-    // A second activation counts only from CONFIRM_AFTER on; past COALESCE too.
-    let later = t + quick::CONFIRM_AFTER.max(quick::COALESCE);
-    let mut calls: Vec<String> = Vec::new();
-    let mut record = |a: QuickAction| {
-        if let QuickAction::Run { argv, .. } | QuickAction::RunAndClose { argv, .. } | QuickAction::RunSecret { argv, .. } = a {
-            calls.push(argv.join(" "));
-        }
-    };
-    let keys = [Key::Up, Key::Down, Key::Left, Key::Right, Key::Char(' '), Key::Enter, Key::Home, Key::End, Key::Escape];
-    for row in quick::shown(&live, &fresh()) {
-        for k in keys {
-            let mut q = fresh();
-            q.selected = row;
-            record(q.key(&live, k, false, t));
-            record(q.key(&live, k, false, later));
-        }
-    }
-    // Airplane mode on: every key on every row and every press again, from that state.
-    let fresh_on = || {
-        let mut q = fresh();
-        q.set_airplane(Some(Airplane::On));
-        q
-    };
-    for row in quick::shown(&live, &fresh_on()) {
-        for k in keys {
-            let mut q = fresh_on();
-            q.selected = row;
-            record(q.key(&live, k, false, t));
-            record(q.key(&live, k, false, later));
-        }
-    }
-    for y in 0..quick::lines(&live, &fresh_on()).len() as u16 {
-        for x in 0..quick::WIDTH + 2 {
-            for b in [Button::Left, Button::Right, Button::Middle] {
-                let mut q = fresh_on();
-                record(q.press(&live, (x, y), b, t));
-                record(q.press(&live, (x, y), b, later));
-            }
-        }
-    }
-    let mut q = fresh();
-    for k in [Key::Enter, Key::Up, Key::Enter, Key::Down, Key::Enter] {
-        record(q.key(&live, k, false, t));
-    }
-    let lines = quick::lines(&live, &fresh()).len() as u16;
-    for y in 0..lines {
-        for x in 0..quick::WIDTH + 2 {
-            for b in [Button::Left, Button::Right, Button::Middle] {
-                let mut q = fresh();
-                record(q.press(&live, (x, y), b, t));
-                record(q.press(&live, (x, y), b, later));
-            }
-            for steps in [-1, 1, -3] {
-                record(fresh().scroll(&live, Some((x, y)), steps, t));
-            }
-        }
-    }
-    // The Wi-Fi row and its detail, the radio on and off, a network of every
-    // kind; every key on every pick (twice), every press of every cell with every button (twice).
-    const UUID_HOME: &str = "11111111-2222-4333-8444-555555555555";
-    const UUID_SAVED: &str = "33333333-4444-4555-8666-777777777777";
-    let ap = |s: &str, strength: u8, security: Security| AccessPoint { ssid: s.as_bytes().to_vec(), strength, security };
-    let wifi_state = |enabled: bool| WifiState {
-        enabled,
-        device: Some(WifiDevice {
-            state: 100,
-            active: Some(ap("Maison-Test", 80, Security::Psk)),
-            active_uuid: Some(UUID_HOME.into()),
-            access_points: Some(vec![
-                ap("Maison-Test", 80, Security::Psk),
-                ap("Bureau-Test", 60, Security::Psk),
-                ap("Cafe-Libre", 40, Security::Open),
-                ap("Labo-Test", 70, Security::Enterprise),
-                ap("Vieux-Test", 50, Security::Other),
-                ap("-x", 30, Security::Open),
-                ap("Atelier-Test", 20, Security::Open),
-            ]),
-            saved: Some(vec![
-                SavedWifi { uuid: UUID_HOME.into(), ssid: b"Maison-Test".to_vec() },
-                SavedWifi { uuid: UUID_SAVED.into(), ssid: b"Atelier-Test".to_vec() },
-            ]),
-        }),
-        stale: false,
-    };
-    for enabled in [true, false] {
-        let fresh_wifi = || {
-            let mut q = fresh();
-            q.set_wifi(Some(wifi_state(enabled)), t);
-            q.selected = quick::Row::Wifi;
-            q
-        };
-        for k in keys {
-            record(fresh_wifi().key(&live, k, false, t));
-        }
-        let mut opened = fresh_wifi();
-        record(opened.key(&live, Key::Enter, false, t));
-        let picks = opened.wifi.networks().len() + 1;
-        for down in 0..=picks {
-            for k in keys {
-                let mut q = opened.clone();
-                for _ in 0..down {
-                    q.key(&live, Key::Down, false, t);
-                }
-                record(q.key(&live, k, false, t));
-                record(q.key(&live, k, false, later));
-            }
-        }
-        let n = quick::lines(&live, &opened).len() as u16;
-        for y in 0..n {
-            for x in 0..quick::WIDTH + 2 {
-                for b in [Button::Left, Button::Right, Button::Middle] {
-                    let mut q = opened.clone();
-                    record(q.press(&live, (x, y), b, t));
-                    record(q.press(&live, (x, y), b, later));
-                }
-            }
-        }
-        // The password field, then a failure with the profile nmcli made: `--ask`, then the cleanup.
-        const UUID_NEW: &str = "22222222-3333-4444-8555-666666666666";
-        let mut q = opened.clone();
-        q.wifi.pick = quick::wifi::Pick::Network(b"Bureau-Test".to_vec());
-        record(q.key(&live, Key::Enter, false, t));
-        for ch in "fake-pass".chars() {
-            record(q.key(&live, Key::Char(ch), false, t));
-        }
-        record(q.key(&live, Key::Enter, false, t));
-        let mut failing = wifi_state(enabled);
-        if let Some(d) = failing.device.as_mut() {
-            d.saved.get_or_insert_with(Vec::new).push(SavedWifi { uuid: UUID_NEW.into(), ssid: b"Bureau-Test".to_vec() });
-            d.state = 60;
-        }
-        record(q.set_wifi(Some(failing.clone()), t).action);
-        if let Some(d) = failing.device.as_mut() {
-            d.state = 30;
-        }
-        record(q.set_wifi(Some(failing), t).action);
-        record(q.due(t + quick::wifi::CONNECT_TIMEOUT).run.into_iter().next().unwrap_or(QuickAction::Nothing));
-    }
-    // The VPN row and its detail with one profile of each kind, active or not; every
-    // key on every pick (twice), every press of every cell with every button (twice).
-    const UUID_VPN_1: &str = "00000000-0000-4000-8000-000000000001";
-    const UUID_VPN_2: &str = "00000000-0000-4000-8000-000000000002";
-    let vpn_state = |active: bool| VpnState {
-        profiles: vec![
-            VpnProfile { uuid: UUID_VPN_1.into(), name: "VPN-Test-1".into(), kind: VpnKind::Plugin, last_used: 10, asks: false },
-            VpnProfile { uuid: UUID_VPN_2.into(), name: "WG-Test".into(), kind: VpnKind::WireGuard, last_used: 20, asks: true },
-        ],
-        active: if active { vec![ActiveVpn { uuid: UUID_VPN_1.into(), state: 2 }] } else { Vec::new() },
-    };
-    for active in [false, true] {
-        let fresh_vpn = || {
-            let mut q = fresh();
-            q.set_vpn(Some(vpn_state(active)), t);
-            q.selected = quick::Row::Vpn;
-            q
-        };
-        for k in keys {
-            record(fresh_vpn().key(&live, k, false, t));
-        }
-        let mut opened = fresh_vpn();
-        record(opened.key(&live, Key::Enter, false, t));
-        for down in 0..=3 {
-            for k in keys {
-                let mut q = opened.clone();
-                for _ in 0..down {
-                    q.key(&live, Key::Down, false, t);
-                }
-                record(q.key(&live, k, false, t));
-                record(q.key(&live, k, false, later));
-            }
-        }
-        let n = quick::lines(&live, &opened).len() as u16;
-        for y in 0..n {
-            for x in 0..quick::WIDTH + 2 {
-                for b in [Button::Left, Button::Right, Button::Middle] {
-                    let mut q = opened.clone();
-                    record(q.press(&live, (x, y), b, t));
-                    record(q.press(&live, (x, y), b, later));
-                }
-            }
-        }
-    }
-    // Space on the row with rfkill holding the adapter off unblocks it.
-    let bt_off = Live { bluetooth: Some(&BtState::Off), ..live };
-    let mut q = Quick::new(Focus::Top, &bt_off, sinks.clone(), Some(backlight.clone()), [Some(false), None], 40);
-    q.bt.view =
-        Some(BtView { adapter: Some(BtAdapter { path: "/org/bluez/hci0".into(), powered: false, blocked: true }), ..BtView::default() });
-    q.selected = quick::Row::Bluetooth;
-    record(q.key(&bt_off, Key::Char(' '), false, t));
-    // The paced paths: a second slider key inside the window waits; the
-    // window's end (`due`) or the panel closing (`flush`) sends it. Each path is driven on its own.
-    let line = |a: &QuickAction| match a {
-        QuickAction::Run { argv, .. } | QuickAction::RunAndClose { argv, .. } => Some(argv.join(" ")),
-        _ => None,
-    };
-    let soon = t + Duration::from_millis(1);
-    let (mut by_due, mut by_flush) = (Vec::new(), Vec::new());
-    for row in quick::shown(&live, &fresh()) {
-        for k in keys {
-            let mut q = fresh();
-            q.selected = row;
-            record(q.key(&live, k, false, t));
-            record(q.key(&live, k, false, soon));
-            by_flush.extend(q.clone().flush().iter().filter_map(line));
-            by_due.extend(q.due(t + quick::COALESCE).run.iter().filter_map(line));
-            by_flush.extend(q.flush().iter().filter_map(line));
-        }
-    }
-    for paced in [
-        "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 74%",
-        "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 54%",
-        "brightnessctl --class=backlight --device=intel_backlight set 60%",
-        "brightnessctl --class=backlight --device=intel_backlight set 40%",
-    ] {
-        assert!(by_due.iter().any(|c| c == paced), "{paced} never sent by due(): {by_due:?}");
-        assert!(by_flush.iter().any(|c| c == paced), "{paced} never sent by flush(): {by_flush:?}");
-    }
-    calls.extend(by_due);
-    calls.extend(by_flush);
-    // Absolute levels only, 0 to 100 (`min` up); never a relative step.
-    let percent = |n: &str, min: u8| {
-        n.strip_suffix('%')
-            .filter(|d| !d.is_empty() && d.len() <= 3 && d.bytes().all(|b| b.is_ascii_digit()))
-            .and_then(|d| d.parse::<u8>().ok())
-            .is_some_and(|p| (min..=100).contains(&p))
-    };
-    let configured = [
-        "fake-keep-awake",
-        "fake-night --toggle",
-        "fake-logout",
-        "loginctl lock-session",
-        "systemctl reboot",
-        "systemctl poweroff",
-        "fake-more",
-        "fake-vpn-more",
-        "fake-mixer",
-    ];
-    for c in &calls {
-        // one row per allowed command.
-        #[allow(clippy::match_same_arms)]
-        let ok = match c.split(' ').collect::<Vec<_>>().as_slice() {
-            ["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", n] => percent(n, 0),
-            ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@" | "@DEFAULT_AUDIO_SOURCE@", "toggle"] => true,
-            ["wpctl", "set-default", id] => ["99", "122"].contains(id),
-            ["wpctl", "set-profile", id, idx] => *id == "61" && ["1", "3"].contains(idx),
-            ["brightnessctl", "--class=backlight", "--device=intel_backlight", "set", n] => percent(n, 1), // never below 1 % (docs/decisions.md)
-            ["brightnessctl", "--class=leds", "--device=fake::kbd_backlight", "set", n] => ["0", "1", "2"].contains(n), // the device's own levels
-            ["powerprofilesctl", "set", p] => ["power-saver", "balanced", "performance"].contains(p),
-            ["nmcli", "radio", "wifi", "on" | "off"] => true,
-            ["nmcli", "device", "wifi", "rescan"] => true,
-            ["nmcli", "connection", "up" | "down", "uuid", u] => [UUID_HOME, UUID_SAVED, UUID_VPN_1, UUID_VPN_2].contains(u),
-            ["nmcli", "device", "wifi", "connect", ssid] => *ssid == "Cafe-Libre",
-            ["nmcli", "--ask", "device", "wifi", "connect", ssid] => *ssid == "Bureau-Test",
-            ["nmcli", "connection", "delete", "uuid", u] => *u == "22222222-3333-4444-8555-666666666666",
-            ["rfkill", "unblock", "bluetooth"] => true,
-            ["rfkill", "block" | "unblock", "wlan", "bluetooth", "wwan"] => true, // airplane mode: by type, never an index
-            _ => configured.contains(&c.as_str()),
-        };
-        assert!(ok, "command outside the allowlist: {c}");
-        assert!(!c.to_lowercase().contains("dpms") && !c.contains("suspend") && !c.contains("hibernate"), "{c}");
-    }
-    assert!(!calls.iter().any(|c| c.ends_with(" -x")), "a refused SSID never reaches nmcli: {calls:?}");
-    assert!(!calls.iter().any(|c| c.contains("fake-pass")), "the password is never an argument: {calls:?}");
-    for expected in [
-        "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 69%",
-        "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 59%",
-        "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 50%",
-        "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
-        "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
-        "wpctl set-default 99",
-        "wpctl set-profile 61 3",
-        "brightnessctl --class=backlight --device=intel_backlight set 55%",
-        "brightnessctl --class=backlight --device=intel_backlight set 45%",
-        "brightnessctl --class=backlight --device=intel_backlight set 50%",
-        "brightnessctl --class=leds --device=fake::kbd_backlight set 2",
-        "brightnessctl --class=leds --device=fake::kbd_backlight set 0",
-        "powerprofilesctl set performance",
-        "fake-keep-awake",
-        "fake-night --toggle",
-        "fake-logout",
-        "loginctl lock-session",
-        "systemctl reboot",
-        "systemctl poweroff",
-        "nmcli radio wifi off",
-        "nmcli radio wifi on",
-        "nmcli device wifi rescan",
-        "nmcli connection down uuid 11111111-2222-4333-8444-555555555555",
-        "nmcli connection up uuid 33333333-4444-4555-8666-777777777777",
-        "nmcli device wifi connect Cafe-Libre",
-        "nmcli --ask device wifi connect Bureau-Test",
-        "nmcli connection delete uuid 22222222-3333-4444-8555-666666666666",
-        "nmcli connection up uuid 00000000-0000-4000-8000-000000000001",
-        "nmcli connection down uuid 00000000-0000-4000-8000-000000000001",
-        "fake-more",
-        "fake-vpn-more",
-        "fake-mixer",
-        "rfkill unblock bluetooth",
-        "rfkill block wlan bluetooth wwan",
-        "rfkill unblock wlan bluetooth wwan",
-    ] {
-        assert!(calls.iter().any(|c| c == expected), "{expected} never reached: {calls:?}");
-    }
-}
-
 /// No panic in the panel's production code.
 #[test]
 fn the_quick_panel_has_no_panicking_path() {
     let files = source_files();
-    for name in listed(
+    let names = listed(
         "quick",
         &[],
         [
@@ -3113,7 +2776,10 @@ fn the_quick_panel_has_no_panicking_path() {
             "quick/follow.rs",
             "quick/draw.rs",
             "quick/app.rs",
-            "quick/wifi.rs",
+            "features/wifi/mod.rs",
+            "features/wifi/attempt.rs",
+            "features/wifi/rows.rs",
+            "features/wifi/follow.rs",
             "quick/secret.rs",
             "quick/bt.rs",
             "quick/vpn.rs",
@@ -3124,7 +2790,9 @@ fn the_quick_panel_has_no_panicking_path() {
             "session.rs",
             "quick/bt_app.rs",
         ],
-    ) {
+    );
+    assert_listed(&names, "features/wifi", &[]);
+    for name in names {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3253,17 +2921,22 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     assert!(matches!((input, sent), (Some(i), Some(s)) if i < s), "handed on stdin, then the field closed: {body}");
     assert!(body.contains("b\"\\n\""), "followed by a newline: {body}");
     assert!(!body.contains(".spawn("), "never an argument: {body}");
-    for name in [
+    let names = [
         "quick/mod.rs",
         "quick/rows.rs",
         "quick/keys.rs",
         "quick/follow.rs",
-        "quick/wifi.rs",
+        "features/wifi/mod.rs",
+        "features/wifi/attempt.rs",
+        "features/wifi/rows.rs",
+        "features/wifi/follow.rs",
         "quick/secret.rs",
         "quick/app.rs",
         "quick/draw.rs",
         "popup.rs",
-    ] {
+    ];
+    assert_listed(&names, "features/wifi", &[]);
+    for name in names {
         let prod = production_code(raw(name));
         for leak in
             ["{k:?}", "{key:?}", "secret:?", "password:?", "{field:?}", "{k:#?}", "{key:#?}", "secret:#?", "password:#?", "{field:#?}"]
@@ -3343,7 +3016,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     // The decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): the D-Bus thread stops reading the Wi-Fi, unless an
     // attempt on a new network is still followed.
     assert!(closed.contains("wifi_closed(") && closed.contains("self.quick.wifi_follow"), "the Wi-Fi tap follows the close: {closed}");
-    let wifi_closed = function_body(&quick_app, "pub(crate) fn wifi_closed(");
+    let wifi_closed = function_body(&src("features/wifi/follow.rs"), "pub(crate) fn wifi_closed(").to_string();
     assert!(wifi_closed.contains("WifiScope::Closed"), "closed: no Wi-Fi read any more: {wifi_closed}");
     // The D-Bus thread follows what the open panel shows, and nothing once closed.
     for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_toggle("] {
@@ -3904,81 +3577,6 @@ fn the_kill_list_has_no_panicking_path_and_logs_fixed_words() {
     assert!(!glue.contains("Command::new") && !glue.contains("thread::"), "no process, no thread");
 }
 
-/// Quick notes: the pad's pure files run on each key and must never panic, slice a string by range
-/// (a boundary panic's message embeds the text) nor log (the note is private). Production code only.
-macro_rules! notes_files { ($($f:literal)*) => { [$(concat!("features/notes/", $f, ".rs")),*] } }
-const NOTES_PURE: [&str; 8] = notes_files!("text" "lines" "keys" "model" "view" "store" "mod" "marks");
-
-/// What in `line` indexes by `[...]` in a way that can panic: a `..` between a `[` and its matching
-/// `]` (a range slice, `s[a..b]`, `s[a..=b]`), or a bare index (`x[i]`: a `[` right after an
-/// identifier character, `)`, `]`, `?`, `}` or a closing quote; attributes follow `#`, macros `!`,
-/// array types a space).
-fn panicking_index(line: &str) -> Option<String> {
-    let bytes = line.as_bytes();
-    let mut open: Vec<usize> = Vec::new();
-    for (i, &b) in bytes.iter().enumerate() {
-        match b {
-            b'[' => {
-                let prev = i.checked_sub(1).and_then(|p| bytes.get(p)).copied().unwrap_or(b' ');
-                if prev.is_ascii_alphanumeric() || matches!(prev, b'_' | b')' | b']' | b'?' | b'}' | b'"') {
-                    return Some(format!("bare index in `{}`", line.trim()));
-                }
-                open.push(i);
-            }
-            b']' => {
-                if let Some(start) = open.pop()
-                    && line.get(start..i).is_some_and(|inner| inner.contains(".."))
-                {
-                    return Some(format!("range inside brackets in `{}`", line.trim()));
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-#[test]
-fn the_index_ban_sees_ranges_and_bare_indexes() {
-    for bad in ["let x = &s[a..b];", "s[a..=b]", "let t = v[i];", "f(x)[0]", "f()?[0]", "m[i][j]", "&s[..n]", "&s[n..]", "w[..]"] {
-        assert!(panicking_index(bad).is_some(), "{bad}");
-    }
-    for good in
-        ["let a: [u8; 4] = [0; 4];", "#[derive(Debug)]", "let v = vec![1, 2];", "s.get(a..b)", "for i in 0..n {}", "fn f(x: &[u8]) {}"]
-    {
-        assert!(panicking_index(good).is_none(), "{good}");
-    }
-}
-
-#[test]
-fn the_notes_pure_parts_have_no_panicking_path_and_log_nothing() {
-    let glue = "the pad's glue: it logs fixed words and spawns the copy command, the_notes_glue_has_no_panicking_path reads it";
-    assert_listed(
-        &NOTES_PURE,
-        "features/notes",
-        &[("features/notes/app.rs", glue), ("features/notes/paste.rs", glue), ("features/notes/surface.rs", glue)],
-    );
-    let files = source_files();
-    for name in NOTES_PURE {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log"] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-        for code in production_code_without_comments(t).lines() {
-            if let Some(why) = panicking_index(code) {
-                panic!("{why} in {name}'s production code");
-            }
-        }
-        // The `String` methods that panic off a scalar boundary (M2). One exemption: `Pad::splice`'s
-        // `replace_range`, after it checked both ends with `is_char_boundary`.
-        for p in [".replace_range(", ".split_at(", ".truncate(", ".split_off("] {
-            let allowed = if name == "features/notes/text.rs" && p == ".replace_range(" { checked_replace_range(t) } else { 0 };
-            assert_eq!(production.matches(p).count(), allowed, "{p} in {name}'s production code");
-        }
-    }
-}
-
 /// The Tools menu's pure parts: no panicking path (a name, a command or a choice
 /// may sit in a message), no log (their notes go through a callback the glue logs), no slicing by
 /// range. Production code only.
@@ -4323,44 +3921,6 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
         }
     }
     assert_eq!(seen, 1);
-}
-
-/// 1 when `text.rs`'s only `replace_range` is the one in `fn splice`, after both ends are checked
-/// with `is_char_boundary`; else 0 (so the count check fails). The body is read from the code alone,
-/// so a comment naming either check cannot grant the exemption.
-fn checked_replace_range(text: &str) -> usize {
-    let code = production_code_without_comments(text);
-    let splice = function_body(&code, "fn splice(");
-    let call = splice.find(".replace_range(");
-    let checks = splice.find("is_char_boundary(range.start)").zip(splice.find("is_char_boundary(range.end)"));
-    match (call, checks) {
-        (Some(call), Some((a, b))) if a < call && b < call => 1,
-        _ => 0,
-    }
-}
-
-/// Quick notes: the notes file is written only through `state_file` (atomic, private, never a
-/// followed link), and only `store.rs` calls its writers.
-#[test]
-fn notes_files_are_written_only_through_state_file() {
-    let mut seen = 0;
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        if !name.starts_with("features/notes/") {
-            continue;
-        }
-        seen += 1;
-        let production = production_code(&t);
-        for never in ["File::create", "OpenOptions", "fs::write", "fs::rename"] {
-            assert!(!production.contains(never), "{never} in {name}");
-        }
-        if name != "features/notes/store.rs" {
-            for only_store in ["write_private", "remove_private"] {
-                assert!(!production.contains(only_store), "{only_store} in {name}");
-            }
-        }
-    }
-    assert!(seen >= 7, "the notes files were found: {seen}");
 }
 
 /// Bluetooth's D-Bus files run on the D-Bus thread and the bar's loop; neither may panic.
@@ -4866,109 +4426,6 @@ fn the_hooks_are_fed_where_state_changes() {
     assert_eq!(checked, 7);
 }
 
-/// Quick notes: nothing of the pad outlives it. `notes_close` takes the pad out before it syncs the
-/// timer (so it disarms) and releases the keyboard (wanted while the pad is `Some`); the save timer's
-/// callback marks it fired before anything else.
-#[test]
-fn the_notes_timer_and_pipe_live_only_while_open() {
-    let files = source_files();
-    let app = &files.iter().find(|(p, _)| relative_path(p) == "features/notes/app.rs").expect("features/notes/app.rs").1;
-    let prod = production_code_without_comments(app);
-    let close = function_body(&prod, "pub(crate) fn notes_close(");
-    let take = close.find("self.notes.open.take()").expect("notes_close takes the pad out");
-    for later in ["notes_timer_sync()", "keyboard_release()"] {
-        let at = close.find(later).unwrap_or_else(|| panic!("notes_close calls {later}: {close}"));
-        assert!(take < at, "notes_close must take the pad before {later}: {close}");
-    }
-    let fire = function_body(&prod, "fn notes_save_fire(");
-    let first = fire.trim_start_matches('{').trim_start();
-    assert!(first.starts_with("app.notes.timer.fired()"), "notes_save_fire marks the timer fired first: {fire}");
-}
-
-/// Each `log(` call in `text`, whole: from `log(` to the end of its statement (its matching
-/// parenthesis, however many lines its arguments take).
-fn log_calls(text: &str) -> Vec<&str> {
-    let mut calls = Vec::new();
-    for (at, _) in text.match_indices("log(") {
-        let mut depth = 0u32;
-        let mut end = text.len();
-        for (j, c) in text[at + 3..].char_indices() {
-            match c {
-                '(' => depth += 1,
-                ')' => {
-                    depth -= 1;
-                    if depth == 0 {
-                        end = at + 3 + j + 1;
-                        break;
-                    }
-                }
-                _ => {}
-            }
-        }
-        calls.push(&text[at..end]);
-    }
-    calls
-}
-
-#[test]
-fn log_calls_take_the_whole_statement() {
-    let text = "log(\"a\");\nlog(&format!(\n    \"b {}\",\n    pad.text().len()\n));\nother(x);";
-    assert_eq!(log_calls(text), ["log(\"a\")", "log(&format!(\n    \"b {}\",\n    pad.text().len()\n))"]);
-}
-
-/// Quick notes: the pad's glue never logs the note: no `log(` line names its text, its selection
-/// or its buffer. The code alone, so a commented example of a line that would leak is not read as
-/// one.
-#[test]
-fn the_notes_glue_never_logs_the_text() {
-    let files = source_files();
-    for name in listed(
-        "features/notes",
-        &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
-        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs"],
-    ) {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let prod = production_code_without_comments(t);
-        for call in log_calls(&prod) {
-            // A close reason's log word (`CloseReason::text`) is the one `text` allowed.
-            let call = call.replace("reason.text()", "reason");
-            for word in ["text", "selected", "pad.text", "model.pad"] {
-                assert!(!call.contains(word), "a log call in {name} names `{word}`: {call}");
-            }
-        }
-    }
-}
-
-/// Quick notes: the pad runs one command, the copy program, with the selection on its standard
-/// input; nothing else is started from `src/features/notes/`.
-#[test]
-fn the_notes_spawn_only_the_copy_command() {
-    let mut seen = 0;
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        if !name.starts_with("features/notes/") {
-            continue;
-        }
-        seen += 1;
-        // The forbidden calls are a word list: the comments stay, so the token appears in neither.
-        let with_comments = production_code(&t);
-        for never in [".spawn(", ".capture(", ".stream(", ".run(", ".run_silent("] {
-            assert!(!with_comments.contains(never), "{never} in {name}");
-        }
-        // The count and the body are read from the code alone.
-        let prod = production_code_without_comments(&t);
-        let n = prod.matches("spawn_with_input(").count();
-        if name == "features/notes/app.rs" {
-            assert_eq!(n, 1, "one spawn_with_input in features/notes/app.rs");
-            let body = function_body(&prod, "fn copy_call(");
-            assert!(body.contains("spawn_with_input("), "the one spawn is copy_call's: {body}");
-        } else {
-            assert_eq!(n, 0, "spawn_with_input in {name}");
-        }
-    }
-    assert!(seen >= 8, "the notes files were found: {seen}");
-}
-
 /// The capture selector's model is pure: no log, no panicking path, no slicing by range (a
 /// selection is arithmetic on coordinates the pointer hands in). Production code only.
 #[test]
@@ -5251,29 +4708,6 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
     assert!(deliver.contains("catch_unwind("), "a panic in the worker ends the capture as a failure");
     for p in ["spawn_with_input(", ".spawn(", "Command::new", ".run(", ".capture("] {
         assert!(!deliver.contains(p), "{p} in deliver.rs");
-    }
-}
-
-/// The pad's glue never panics on its own either: no unwrap, expect, panic or
-/// panicking index (a boundary panic's message embeds the text, and the panic hook logs it).
-#[test]
-fn the_notes_glue_has_no_panicking_path() {
-    let files = source_files();
-    for name in listed(
-        "features/notes",
-        &NOTES_PURE.map(|f| (f, "a pure file: NOTES_PURE reads it")),
-        ["features/notes/surface.rs", "features/notes/app.rs", "features/notes/paste.rs"],
-    ) {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
-        }
-        for code in production_code_without_comments(t).lines() {
-            if let Some(why) = panicking_index(code) {
-                panic!("{why} in {name}'s production code");
-            }
-        }
     }
 }
 
@@ -6153,106 +5587,6 @@ fn the_tools_glue_spawns_only_through_launch() {
     }
     assert!(code.contains("run::launch("), "the one spawn");
     assert_eq!(code.matches("run::launch(").count(), 1);
-}
-
-/// Every built-in's argv is the configured command, `[actions] open_tab` with the tab, or the
-/// terminal running `alpheus --tab <tab>`, nothing else, never through a shell. The diagnostics are
-/// the only ones that name a program of their own, each in the one form pinned below: the fixed USB
-/// events script and the default USB reset (the only two `sh -c`, both in the held terminal), the
-/// control center with `--preset` (bare: it opens its own surface), and the ten nmap lines, each target behind `--`.
-#[test]
-fn every_builtin_argv_stays_on_the_allowlist() {
-    use alpheus_daemon::config::QuickConfig;
-    use alpheus_daemon::features::launcher::tools::app::{Commands, builtin_argv};
-    use alpheus_daemon::features::launcher::tools::catalog::{BUILTINS, BuiltinAction};
-    use alpheus_daemon::features::launcher::tools::config::BuiltinCommands;
-    use alpheus_daemon::features::launcher::tools::diag::Subnet;
-    struct Net;
-    impl Subnet for Net {
-        fn default_v4(&self) -> Option<String> {
-            Some("192.168.1.0/24".to_string())
-        }
-    }
-    use std::os::unix::fs::PermissionsExt;
-    let bin = std::env::temp_dir().join(format!("alpheus-guardrails-{}-builtins", std::process::id()));
-    std::fs::create_dir_all(&bin).unwrap();
-    let _bin_guard = RemoveOnDrop(bin.clone());
-    let programs = ["loginctl", "keepawake", "nightlight", "my-ctl", "foot", "alpheus"];
-    for p in programs {
-        std::fs::write(bin.join(p), "#!/bin/sh\n").unwrap();
-        std::fs::set_permissions(bin.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
-    }
-    let dirs = [bin.clone()];
-    let mut quick = QuickConfig::default();
-    quick.keep_awake.toggle = vec!["keepawake".into(), "--flip".into()];
-    quick.night_light.toggle = vec!["nightlight".into()];
-    let reload = vec!["my-ctl".to_string(), "reload-bar".to_string()];
-    // A set `open_tab` is run as given (empty, a tab asks the managed window and spawns nothing).
-    let open_tab = vec!["alpheus".to_string(), "--tab".to_string(), "{tab}".to_string()];
-    let hold = vec!["foot".to_string(), "--hold".to_string(), "-e".to_string()];
-    let usb_reset = BuiltinCommands::default().usb_reset;
-    let c = Commands {
-        quick: &quick,
-        reload: &reload,
-        open_tab: &open_tab,
-        terminal_hold: &hold,
-        usb_reset: &usb_reset,
-        subnet: &Net,
-        choice: None,
-        text: None,
-        path_dirs: &dirs,
-    };
-    let strings = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<String>>();
-    // The nmap lines, one per scan label; the `choice` and `text` are the box's answers.
-    let held = |rest: &[&str]| strings(&["foot", "--hold", "-e"]).into_iter().chain(strings(rest)).collect::<Vec<String>>();
-    let scans: [(&str, Option<&str>, Vec<String>); 10] = [
-        ("Host discovery (ping sweep)", None, held(&["nmap", "-sn", "192.168.1.0/24"])),
-        ("Quick scan (common ports)", Some("t"), held(&["nmap", "-F", "--", "t"])),
-        ("Full scan (all ports)", Some("t"), held(&["nmap", "-p-", "--", "t"])),
-        ("Services and versions", Some("t"), held(&["nmap", "-sV", "--", "t"])),
-        ("Default scripts and versions", Some("t"), held(&["nmap", "-sC", "-sV", "--", "t"])),
-        ("Specific ports", Some("t 22,80"), held(&["nmap", "-p", "22,80", "--", "t"])),
-        ("UDP scan (top 20, sudo)", Some("t"), held(&["sudo", "nmap", "-sU", "--top-ports", "20", "--", "t"])),
-        ("Vulnerabilities (--script vuln)", Some("t"), held(&["nmap", "--script", "vuln", "--", "t"])),
-        ("OS detection (sudo)", Some("t"), held(&["sudo", "nmap", "-O", "--", "t"])),
-        ("Aggressive scan -A (sudo)", Some("t"), held(&["sudo", "nmap", "-A", "--", "t"])),
-    ];
-    let scan = BUILTINS.iter().find(|b| b.id == "diag.scan").expect("the scan built-in");
-    for (label, text, expected) in scans {
-        let c = Commands { choice: Some(label), text, ..c };
-        assert_eq!(builtin_argv(scan, &c), Ok(Some(expected)), "{label}");
-    }
-    let mut spawned = 0;
-    for b in &BUILTINS {
-        if b.action == BuiltinAction::Scan {
-            continue;
-        }
-        let got = builtin_argv(b, &c).unwrap_or_else(|e| panic!("{}: {e}", b.id));
-        let expected: Option<Vec<String>> = match b.action {
-            BuiltinAction::Lock => Some(quick.lock.clone()),
-            BuiltinAction::Toggle(t) => Some(t.config(&quick).toggle.clone()),
-            BuiltinAction::Reload => Some(reload.clone()),
-            BuiltinAction::Tab => {
-                let slug = b.id.strip_prefix("tab.").expect("a tab id");
-                Some(["alpheus", "--tab", slug].map(String::from).to_vec())
-            }
-            BuiltinAction::UsbEvents => Some(held(&[
-                "sh",
-                "-c",
-                "trap 'trap - EXIT INT TERM; kill 0' EXIT INT TERM; udevadm monitor --udev --subsystem-match=usb & journalctl -kf -n 30 --grep=usb",
-            ])),
-            BuiltinAction::UsbReset => Some(held(&["sh", "-c", "sudo modprobe -r xhci_pci && sudo modprobe xhci_pci"])),
-            _ => None,
-        };
-        assert_eq!(got, expected, "{}", b.id);
-        if let Some(argv) = got {
-            // The two pinned scripts above are the only shell lines.
-            let shell = matches!(b.action, BuiltinAction::UsbEvents | BuiltinAction::UsbReset);
-            assert!(shell || !argv.iter().any(|a| a == "sh" || a == "-c"), "{}: {argv:?}", b.id);
-            spawned += 1;
-        }
-    }
-    assert!(spawned >= 5, "the spawning built-ins were reached: {spawned}");
 }
 
 /// Review I1, I2, M1, M5: what a Mod+Space open leaves alone, and what a closed menu stops.

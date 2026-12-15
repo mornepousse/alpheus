@@ -1,6 +1,7 @@
 //! Small files the daemon keeps: the mode for the TUI (`$XDG_RUNTIME_DIR/alpheus/mode`),
 //! do-not-disturb (`$XDG_STATE_HOME/alpheus/dnd`), the focus timer and the wallpaper's last name
-//! (`$XDG_STATE_HOME/alpheus/wallpaper`). One hardened writer: an owner-only directory
+//! (`$XDG_STATE_HOME/alpheus/wallpaper`), and the notepad's tab files (`rename_private` and
+//! `rename_over_private` move them, the first never replacing). One hardened writer: an owner-only directory
 //! (never a symlink, never open to others), a fresh temporary file never followed, renamed over the
 //! old one, so a reader sees the old file or the new one, never half of one.
 //!
@@ -96,6 +97,46 @@ pub fn remove_private(dir: &Path, name: &str) -> io::Result<()> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(()),
         other => other,
     }
+}
+
+/// `dir/name` when it is a regular file of ours (never a link, a directory or someone else's);
+/// `NotFound` when absent, `PermissionDenied` otherwise.
+fn ours(dir: &Path, name: &str) -> io::Result<()> {
+    let meta = std::fs::symlink_metadata(dir.join(name))?;
+    if meta.is_file() && meta.uid() == euid() {
+        Ok(())
+    } else {
+        Err(io::Error::new(io::ErrorKind::PermissionDenied, "not a regular file of ours"))
+    }
+}
+
+/// `dir/from` moved to `dir/to`, never replacing: both are plain names in a directory that passes
+/// `dir_is_ours`, and `from` is a regular file of ours (absent is `NotFound`, anything else
+/// `PermissionDenied`). A hard link then an unlink: an existing `to` is `AlreadyExists` and nothing
+/// moves, and a crash between the two leaves two names for one text (one inode, so a note can show
+/// twice), never none: safe, nothing is lost.
+pub fn rename_private(dir: &Path, from: &str, to: &str) -> io::Result<()> {
+    plain(from)?;
+    plain(to)?;
+    dir_is_ours(dir)?;
+    ours(dir, from)?;
+    std::fs::hard_link(dir.join(from), dir.join(to))?;
+    std::fs::remove_file(dir.join(from))
+}
+
+/// `dir/from` renamed over `dir/to`, which is replaced only when it is absent or a regular file of
+/// ours: else `PermissionDenied` and both stay. The checks of `rename_private` apply to `from`.
+pub fn rename_over_private(dir: &Path, from: &str, to: &str) -> io::Result<()> {
+    plain(from)?;
+    plain(to)?;
+    dir_is_ours(dir)?;
+    ours(dir, from)?;
+    match ours(dir, to) {
+        Ok(()) => {}
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
+    }
+    std::fs::rename(dir.join(from), dir.join(to))
 }
 
 /// What `read_private` found.
@@ -508,5 +549,96 @@ mod tests {
         write_private(&state_dir, WALLPAPER_FILE, &[b'a'; 5000]).unwrap();
         assert_eq!(read_wallpaper(&state_dir), None, "too long");
         let _ = std::fs::remove_dir_all(state_dir.parent().unwrap());
+    }
+
+    // ---- the notepad's renames ----
+
+    /// A 0700 directory holding the given files.
+    fn dir_with(name: &str, files: &[(&str, &str)]) -> PathBuf {
+        let dir = scratch(name).join("alpheus");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+        for (f, text) in files {
+            write_private(&dir, f, text.as_bytes()).unwrap();
+        }
+        dir
+    }
+
+    #[test]
+    fn a_rename_never_replaces() {
+        let d = dir_with("rename-keeps", &[("a", "one"), ("b", "two")]);
+        assert_eq!(rename_private(&d, "a", "b").unwrap_err().kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(d.join("a")).unwrap(), b"one");
+        assert_eq!(std::fs::read(d.join("b")).unwrap(), b"two");
+        let _ = std::fs::remove_dir_all(d.parent().unwrap());
+    }
+
+    #[test]
+    fn a_rename_moves_a_file_of_ours() {
+        let d = dir_with("rename-moves", &[("a", "one")]);
+        rename_private(&d, "a", "b").unwrap();
+        assert_eq!(std::fs::read(d.join("b")).unwrap(), b"one");
+        assert_eq!(mode(&d.join("b")), 0o600);
+        assert_eq!(names(&d), ["b"], "the old name is gone");
+        let _ = std::fs::remove_dir_all(d.parent().unwrap());
+    }
+
+    #[test]
+    fn a_rename_moves_only_a_regular_file() {
+        let d = dir_with("rename-regular", &[]);
+        let outside = d.parent().unwrap().join("outside");
+        std::fs::write(&outside, "secret").unwrap();
+        std::os::unix::fs::symlink(&outside, d.join("a")).unwrap();
+        assert_eq!(rename_private(&d, "a", "b").unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        assert!(d.join("a").symlink_metadata().unwrap().file_type().is_symlink(), "the link stays");
+        assert_eq!(std::fs::read(&outside).unwrap(), b"secret");
+        assert!(!d.join("b").exists());
+        std::fs::create_dir(d.join("dir")).unwrap();
+        assert_eq!(rename_private(&d, "dir", "b").unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        assert!(d.join("dir").is_dir());
+        let _ = std::fs::remove_dir_all(d.parent().unwrap());
+    }
+
+    #[test]
+    fn a_missing_source_is_not_found() {
+        let d = dir_with("rename-missing", &[]);
+        assert_eq!(rename_private(&d, "a", "b").unwrap_err().kind(), io::ErrorKind::NotFound);
+        assert_eq!(rename_over_private(&d, "a", "b").unwrap_err().kind(), io::ErrorKind::NotFound);
+        let _ = std::fs::remove_dir_all(d.parent().unwrap());
+    }
+
+    #[test]
+    fn a_rename_needs_plain_names_and_our_directory() {
+        let d = dir_with("rename-plain", &[("a", "one")]);
+        for (from, to) in [("a", "../x"), ("../a", "x"), ("a", ""), ("a", "x/y")] {
+            assert_eq!(rename_private(&d, from, to).unwrap_err().kind(), io::ErrorKind::InvalidInput, "{from} {to}");
+            assert_eq!(rename_over_private(&d, from, to).unwrap_err().kind(), io::ErrorKind::InvalidInput, "{from} {to}");
+        }
+        std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(rename_private(&d, "a", "b").is_err());
+        assert!(rename_over_private(&d, "a", "b").is_err());
+        assert_eq!(names(&d), ["a"], "nothing moved");
+        let _ = std::fs::remove_dir_all(d.parent().unwrap());
+    }
+
+    #[test]
+    fn rename_over_replaces_only_a_file_of_ours() {
+        let d = dir_with("rename-over", &[("a", "one"), ("b", "two")]);
+        rename_over_private(&d, "a", "b").unwrap();
+        assert_eq!(std::fs::read(d.join("b")).unwrap(), b"one");
+        assert!(!d.join("a").exists());
+        write_private(&d, "a", b"three").unwrap();
+        let outside = d.parent().unwrap().join("outside");
+        std::fs::write(&outside, "secret").unwrap();
+        std::fs::remove_file(d.join("b")).unwrap();
+        std::os::unix::fs::symlink(&outside, d.join("b")).unwrap();
+        assert_eq!(rename_over_private(&d, "a", "b").unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(std::fs::read(d.join("a")).unwrap(), b"three", "the source stays");
+        assert_eq!(std::fs::read(&outside).unwrap(), b"secret", "the link's target is untouched");
+        std::fs::remove_file(d.join("b")).unwrap();
+        std::fs::create_dir(d.join("b")).unwrap();
+        assert_eq!(rename_over_private(&d, "a", "b").unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        assert!(d.join("a").exists() && d.join("b").is_dir());
+        let _ = std::fs::remove_dir_all(d.parent().unwrap());
     }
 }

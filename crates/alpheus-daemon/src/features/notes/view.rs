@@ -5,7 +5,8 @@
 
 use crate::features::notes::lines::{lines, locate};
 use crate::features::notes::marks::{Mark, line_around, mark_of};
-use crate::features::notes::model::Notes;
+use crate::features::notes::model::{Notes, Refusal};
+use crate::features::notes::tabs::{self, READ_ONLY_NAME, Row, Tabs, name_of};
 use crate::grid::{Grid, Hue, Style, truncate};
 use crate::list::{self, Boxed};
 
@@ -13,9 +14,11 @@ pub(super) const COLUMNS: u16 = 60;
 pub(super) const TEXT_ROWS: u16 = 14;
 pub(super) const MIN_COLUMNS: u16 = 24;
 pub(super) const MIN_TEXT_ROWS: u16 = 3;
+/// The ring row of the title: `Notes` or the tabs.
+pub(super) const TITLE_ROW: u16 = 1;
 
 const HINT: &str = "Type here. Esc closes; the text is kept.";
-const HELP: &str = "esc close · ctrl+c copy · ctrl+v paste · ctrl+enter tick";
+const HELP: &str = "esc close · ctrl+t tab · ctrl+v paste · ctrl+enter tick";
 const HELP_READ_ONLY: &str = "esc close · ctrl+c copy";
 
 /// Rows: ring, title, separator, `text_rows` text rows, separator, help, ring.
@@ -44,16 +47,25 @@ pub(super) fn wrap_width(b: &NotesLayout) -> u16 {
 /// The text rows' first column.
 const TEXT_LEFT: u16 = 2;
 
-pub(super) fn render(n: &Notes, b: &NotesLayout) -> Boxed {
+/// The longest status word (`not saved`, `read only`): the tab row never reaches into it.
+const STATUS_CELLS: u16 = 9;
+
+/// The cells the tab row may use: from the text's first column to the status word, a blank apart.
+pub(super) fn tab_room(b: &NotesLayout) -> u16 {
+    b.columns.saturating_sub(2 + TEXT_LEFT + STATUS_CELLS + 1)
+}
+
+/// The showing tab's name, from its text as it is now; a refused file shows no text.
+fn current_name(n: &Notes) -> String {
+    match n.read_only {
+        Some(Refusal::NotOurs | Refusal::Unreadable) => READ_ONLY_NAME.to_string(),
+        _ => name_of(n.pad.text()),
+    }
+}
+
+/// The title row: `Notes` alone, or the tabs, and the status word flush right.
+fn title_row(g: &mut Grid, n: &Notes, b: &NotesLayout, tabs: &Tabs) {
     let end = b.columns.saturating_sub(2);
-    let mut rows: Vec<Grid> = (0..b.rows).map(|_| Grid::empty(b.columns)).collect();
-    let mut set = |r: u16, f: &dyn Fn(&mut Grid)| {
-        if let Some(g) = rows.get_mut(usize::from(r)) {
-            f(g);
-        }
-    };
-    // Title row: the name on the left, the status word flush right.
-    let status = n.status();
     // `read only` in warn, `not saved` in error, the others muted.
     let status_style = if n.read_only.is_some() {
         Style::WARN
@@ -62,11 +74,37 @@ pub(super) fn render(n: &Notes, b: &NotesLayout) -> Boxed {
     } else {
         Style::MUTED
     };
-    set(1, &|g| {
-        g.write(TEXT_LEFT, end, "Notes", Style::BOLD_ACCENT);
-        let w = crate::grid::text_width(status);
-        g.write(end.saturating_sub(w), end, status, status_style);
-    });
+    match tabs::fit(tabs, &current_name(n), tab_room(b)) {
+        Row::Title => {
+            g.write(TEXT_LEFT, end, "Notes", Style::BOLD_ACCENT);
+        }
+        Row::Narrow(text) => {
+            g.write(TEXT_LEFT, end, &text, Style::BOLD_ACCENT);
+        }
+        Row::Tabs(spans) => {
+            for s in &spans {
+                let style = match s.look {
+                    tabs::Look::Current => Style::BOLD_ACCENT,
+                    tabs::Look::Other => Style::MUTED,
+                    tabs::Look::Warn => Style::WARN,
+                };
+                g.write(TEXT_LEFT + s.column, end, &s.text, style);
+            }
+        }
+    }
+    let status = n.status();
+    g.write(end.saturating_sub(crate::grid::text_width(status)), end, status, status_style);
+}
+
+pub(super) fn render(n: &Notes, b: &NotesLayout, tabs: &Tabs) -> Boxed {
+    let end = b.columns.saturating_sub(2);
+    let mut rows: Vec<Grid> = (0..b.rows).map(|_| Grid::empty(b.columns)).collect();
+    let mut set = |r: u16, f: &dyn Fn(&mut Grid)| {
+        if let Some(g) = rows.get_mut(usize::from(r)) {
+            f(g);
+        }
+    };
+    set(TITLE_ROW, &|g| title_row(g, n, b, tabs));
     // Text rows.
     let text = n.pad.text();
     let ls = lines(text, wrap_width(b));
@@ -156,6 +194,15 @@ pub(super) fn hit(b: &NotesLayout, column: u16, row: u16) -> Option<(usize, u16)
     let r = row.checked_sub(b.text_top).filter(|r| *r < b.text_rows)?;
     let c = column.checked_sub(TEXT_LEFT).filter(|c| *c < b.text_columns)?;
     Some((usize::from(r), c))
+}
+
+/// The tab under `column` of the title row (ring coordinates, as `hit`; the caller checks the row).
+pub(super) fn tab_hit(n: &Notes, b: &NotesLayout, tabs: &Tabs, column: u16) -> Option<usize> {
+    let column = column.checked_sub(TEXT_LEFT)?;
+    match tabs::fit(tabs, &current_name(n), tab_room(b)) {
+        Row::Tabs(spans) => tabs::tab_at(&spans, column),
+        Row::Title | Row::Narrow(_) => None,
+    }
 }
 
 #[cfg(test)]

@@ -42,6 +42,7 @@ use crate::clock::LocalTime;
 use crate::config::{ModuleId, QuickConfig};
 use crate::features::auto::NightRow;
 use crate::features::battery::{BatteryDetail, PowerState};
+use crate::features::{portal::PortalAsk, wifi::Wifi};
 use crate::grid::{Target, text_width};
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
@@ -52,7 +53,6 @@ use crate::quick::bt::{Bt, BtOrder, Code};
 use crate::quick::dnd::{DndChoice, DndDetail};
 use crate::quick::shield::{ShieldAsk, ShieldPanel};
 use crate::quick::vpn::Vpn;
-use crate::quick::wifi::Wifi;
 use crate::rfkill::Airplane;
 use crate::session::{self, Activation};
 pub use crate::session::{CONFIRM, CONFIRM_AFTER, LOCK, LOGOUT, POWER, REBOOT, Session};
@@ -93,22 +93,10 @@ pub const NIGHT_LIGHT: char = '\u{f0594}';
 pub const MIXER: char = '\u{f066a}'; // md-tune_vertical
 pub const KBD_BACKLIGHT: char = '\u{f030c}'; // md-keyboard
 pub const AIRPLANE: char = '\u{f001d}'; // md-airplane
-/// Re-reads after a command: the backlight (and the keyboard's), a configured toggle's state (and
-/// the radios' after a radio command).
-pub const BRIGHTNESS_REREAD: Duration = Duration::from_millis(150);
-pub const TOGGLE_REREAD: Duration = Duration::from_millis(300);
-/// A slider sends at most one command per window this long: a held key, the wheel or clicks in a
-/// row coalesce into the latest level, sent when the window ends. See docs/decisions.md, "A slider
-/// sends one level per 150 ms window and keeps showing it". The window is the length of the
-/// backlight's re-read delay.
-pub const COALESCE: Duration = BRIGHTNESS_REREAD;
+pub use follow::{BRIGHTNESS_REREAD, COALESCE, SETTLE, TOGGLE_REREAD};
 /// The backlight's floor from the panel: never a black screen. See docs/decisions.md, "The quick
 /// panel never sets the backlight below 1 %".
 pub const BRIGHTNESS_MIN: u8 = 1;
-/// How long a slider keeps showing (and stepping from) the level it sent while the live source
-/// (pw-dump, sysfs) still reports another one: wpctl or brightnessctl may take longer than a window
-/// to apply it.
-pub const SETTLE: Duration = Duration::from_secs(1);
 /// How long a list's entry shows `failed` after what ran on it failed.
 pub const FAILED_SHOWN: Duration = Duration::from_secs(4);
 /// The tag a list's entry shows while what was asked of it runs.
@@ -178,6 +166,8 @@ pub struct Live<'a> {
     pub charge_limit: Option<bool>,
     /// `[auto] night_light`'s row text; None without the gamma global (the row is then the command's, or absent).
     pub night: Option<NightRow>,
+    /// What the network's portal state asks of the Wi-Fi detail (`Log in…`, the connectivity check).
+    pub portal: PortalAsk,
 }
 
 /// The bar's state as the panel reads it.
@@ -221,6 +211,7 @@ pub fn live_with<'a>(bar: &'a Bar, dnd: &Dnd, night: Option<NightRow>) -> Live<'
         },
         charge_limit: bar.config.battery.charge_limit,
         night,
+        portal: PortalAsk::of(&bar.network, &bar.config.network),
     }
 }
 
@@ -257,6 +248,10 @@ pub enum QuickAction {
     },
     /// Calls on BlueZ's acting connection, or the agent's answers (`bt.rs`), in order.
     Bluetooth(Vec<BtOrder>),
+    /// The Wi-Fi detail's `Log in…` (`PortalApp::open`, then the panel closes), and its rescan with the check.
+    PortalLogin,
+    /// Several `Run`s in order, each (argv, what it is for): the Wi-Fi detail's rescan and its connectivity check.
+    RunEach(Vec<(Vec<String>, String)>),
     /// A choice of the do-not-disturb detail: the wiring applies it (`app.rs`; `dnd_request` in `dnd.rs`).
     Dnd(DndChoice),
     /// The battery detail's button: `true` asks the one-shot full charge, `false` the limit back
@@ -631,7 +626,7 @@ impl Quick {
         }
         self.shield.fit(live.shield.as_ref());
         let was_open = self.wifi.open;
-        self.wifi.fit(live.config);
+        self.wifi.fit(live.config, live.portal);
         if self.wifi.open {
             self.detail = false;
         } else if was_open {
@@ -697,7 +692,7 @@ impl Quick {
         all.iter().position(|l| match *l {
             Line::Row(r) => r == self.selected,
             Line::Sink(i) => self.sinks.get(i).is_some_and(|s| Some(s.id) == self.sink),
-            l @ (Line::Network(_) | Line::WifiMore | Line::Password) => self.wifi.is_selected(l, &nets),
+            l @ (Line::Network(_) | Line::PortalLogin | Line::WifiMore | Line::Password) => self.wifi.is_selected(l, &nets),
             l @ (Line::BtHeader | Line::BtDevice(_)) => self.bt.is_selected(l, &devices),
             l @ (Line::VpnProfile(_) | Line::VpnMore) => self.vpn.is_selected(l, &profiles),
             Line::DndChoice(i) => i == self.dnd.selected,
@@ -958,7 +953,6 @@ mod rows;
 pub mod secret;
 pub mod shield;
 pub mod vpn;
-pub mod wifi;
 
 #[cfg(test)]
 mod tests;

@@ -391,6 +391,7 @@ pub(super) fn every_builtin() -> crate::features::launcher::tools::catalog::Cont
         timer: true,
         keep_awake: true,
         night_light: true,
+        wifi_qr: false,
         lock: true,
         session: true,
         reload: true,

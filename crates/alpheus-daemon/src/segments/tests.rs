@@ -10,7 +10,7 @@ use crate::privacy::{Capture, Indicator};
 use crate::session_bus::ItemKey;
 use crate::session_bus::icons::{DISCORD, STEAM, TELEGRAM};
 use crate::state::{Bar, Msg};
-use crate::system::{BtDevice, NetRate, Resources, Sample, Volume};
+use crate::system::{BtDevice, NetRate, Reach, Resources, Sample, Volume};
 
 // The segments under `module_colors = "none"` (no module takes its hue), shadowing the real ones: the
 // tests of the modules' own shapes stay as they were; the hue tests call `super::…` with a setting.
@@ -48,7 +48,12 @@ fn sound(percent: u8, muted: bool) -> Feed<SoundState> {
 }
 
 fn online(link: Link, vpns: usize, limited: bool) -> Feed<NetState> {
-    Feed::Ready(NetState::Online { link, vpns, limited })
+    Feed::Ready(NetState::Online {
+        link,
+        vpns,
+        reach: if limited { Reach::Limited } else { Reach::Full },
+        connectivity: if limited { 3 } else { 0 },
+    })
 }
 
 fn on(devices: &[(&str, Option<u8>)]) -> Feed<BtState> {
@@ -105,6 +110,8 @@ fn network_icons_only_and_vpn_count() {
         ("\u{f05a9} !".into(), "eee".into()),
         "limited connectivity: error tint"
     );
+    let portal = Feed::Ready(NetState::Online { link: Link::Wifi, vpns: 0, reach: Reach::Portal { uri: None }, connectivity: 2 });
+    assert_eq!(draw(&network(&portal).unwrap()), ("\u{f05a9} !".into(), "eee".into()), "a portal keeps the same glyph and tint");
     assert_eq!(draw(&network(&Feed::Ready(NetState::Offline)).unwrap()), ("\u{f0c9b}".into(), "m".into()));
     assert!(network(&Feed::Ready(NetState::Absent)).is_none());
     assert!(network(&Feed::Waiting).is_none());
@@ -399,7 +406,7 @@ fn three_modules_bar() -> Bar {
     b.apply(Msg::Compositor(Some(example())));
     b.apply(Msg::Clock(SUN));
     b.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 84, muted: false }), ..SoundState::default() })));
-    b.apply(Msg::Network(Some(NetState::Online { link: Link::Ethernet, vpns: 2, limited: false })));
+    b.apply(Msg::Network(Some(NetState::Online { link: Link::Ethernet, vpns: 2, reach: Reach::Full, connectivity: 0 })));
     b.apply(Msg::Bluetooth(Some(BtState::On { devices: vec![BtDevice { name: "CasqueBT".into(), battery: Some(72) }] })));
     b
 }
@@ -446,7 +453,7 @@ fn full_bar() -> Bar {
     b.apply(Msg::Compositor(Some(example())));
     b.apply(Msg::Clock(SUN));
     b.apply(Msg::Sound(Some(SoundState { sink: Some(Volume { percent: 84, muted: false }), ..SoundState::default() })));
-    b.apply(Msg::Network(Some(NetState::Online { link: Link::Ethernet, vpns: 2, limited: false })));
+    b.apply(Msg::Network(Some(NetState::Online { link: Link::Ethernet, vpns: 2, reach: Reach::Full, connectivity: 0 })));
     b.apply(Msg::Bluetooth(Some(BtState::On { devices: vec![BtDevice { name: "CasqueBT".into(), battery: Some(72) }] })));
     b.apply(Msg::Battery(Some(PowerState {
         laptop: Some(Battery { percent: 93, charge: Charge::Charging }),

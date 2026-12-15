@@ -15,14 +15,14 @@ the whole query in Mod+Space jumps into the Tools mode too (as a plain list, nev
 typing a path that starts with `/` does as well, from its first character (`[prefixes] tools = ""`
 gives the key back). Nothing is resident while it is closed: no thread, no timer, no catalog.
 
-- **Built-in entries**, each shown only when it can work: Sound, Wi-Fi, Bluetooth, VPN, Shield, Do not
+- **Built-in entries**, each shown only when it can work: Sound, Wi-Fi, Wi-Fi QR code (in Quick settings, no default letter; shown when `alpheus-wifi-qr` sits beside the daemon; it shares the active Wi-Fi, see [the network's extras](network.md)), Bluetooth, VPN, Shield, Do not
   disturb, Keep awake and Night light, the control center's tabs, Notes, Timer, Clipboard, Emoji,
   Wallpaper (only with `[wallpaper]` set: its level lists the folder's images by
   name, see [wallpaper.md](wallpaper.md)), the captures (Screenshot, Area, Area (save), Annotate, Record screen, Record area, Stop recording, Colour
   picker, Text from area (OCR): a tool's row only when its `[captures]` program is set and found, the
   Record rows only while nothing records, Stop only while a recording runs), Schedule shutdown, Kill a
   process, Keybindings (on Mango and Sway), Lock, the Power menu, an optional "Reload the bar", and
-  the Diagnostics entries (network scan, USB events and reset, the journal presets). The table has 47.
+  the Diagnostics entries (network scan, USB events and reset, the journal presets). The table has 48.
 - **Your own entries**, declared in `launcher.toml`: a command with no shell, optionally in the terminal,
   with a confirmation, an on/off state, choices, or a text typed in the box.
 - **A way in from a key:** `alpheus-launch --power` opens the ⏻ menu directly.
@@ -335,7 +335,7 @@ twice in Mod+Space's search: drop the source once the menu is yours).
 
 In `crates/alpheus-daemon/src/features/launcher/tools/`:
 
-- `config.rs`, `catalog.rs`, `nav.rs`: pure. The configuration and its bounds; the table of the 47
+- `config.rs`, `catalog.rs`, `nav.rs`: pure. The configuration and its bounds; the table of the 48
   built-ins (`BUILTINS`), the `Context` of booleans that decides which show, and the merged categories and
   entries; the levels (including the prompt level of an `ask` entry), rows and confirmation question.
 - `panel.rs`: pure. The command panel's model: its tabs (`Tab`), the rows of the open tab (All's

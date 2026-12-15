@@ -20,6 +20,26 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   while the launcher is closed; the first `:` of a session pages in about +0.5…+0.8 MB of file-backed
   tables, and a keystroke ranks in 0.6…1.2 ms on a build machine (about 3…3.6 ms estimated on the
   X230t, under its 4 ms budget). See [docs/features/launcher.md](docs/features/launcher.md).
+- **The Wi-Fi QR code.** `alpheus-wifi-qr`, a program of its own that shows the connected network's QR code,
+  name and password on a card, so a phone joins it with its camera; closes on Esc, Enter, `q`, a click and
+  after 2 minutes. Started by `s` or a click on the `share` tag of the connected row in the Wi-Fi detail, or by
+  `Wi-Fi QR code` in the Tools menu, when the program sits beside the daemon. Enterprise, Enhanced Open and
+  networks whose password NetworkManager does not keep get a message and no code. Not resident; the encoder is
+  the `qrcodegen` crate, in that program alone. See [docs/features/network.md](docs/features/network.md).
+- **Captive portal.** When NetworkManager reports a portal, alpheus's notification server gives one
+  `Wi-Fi login needed` bubble per episode whose click opens the login page through `[network] portal`
+  (default `["xdg-open"]`, `[]` turns it off); the Wi-Fi detail gains a `Log in…` row, the network tooltip reads
+  `login needed`, and opening the detail asks NetworkManager for one fresh check. Nothing opens without the
+  click. NetworkManager reports a portal only when a connectivity check URI is set (NixOS sets none: see the
+  page). No new source, thread or timer. See [docs/features/network.md](docs/features/network.md).
+- **Tabs in the notepad.** The pad `alpheus-launch --notes` holds up to nine notes, one file each
+  (`notes.txt`, `notes-2.txt` to `notes-9.txt`), with a tab row in its title row from two tabs on:
+  Ctrl+T a new tab, Ctrl+W close (asks once when the tab has text), Ctrl+Shift+T bring back the tab
+  closed last (a closed tab is set aside in `notes-closed.txt`, not deleted, one slot), Ctrl+Tab,
+  Ctrl+Shift+Tab and Ctrl+Page Up and Down to switch, Alt+1 to Alt+9 by key position, and a click on a
+  tab. The pad opens on the tab it was closed on. Costs nothing while closed; nine tabs open in about
+  2 ms on pc-simu (+0.5 ms against one tab), the binary grew by 32 KiB, no new timer, thread or
+  dependency. See [docs/features/notes.md](docs/features/notes.md).
 - **Automatic power saving.** `[auto] power_saver = 20` (5 to 50): once, when the battery is discharging
   and at or under that percent, alpheus sets the `power-saver` profile and lowers the backlight one step,
   and tells you in a bubble if the notification server already runs. When the charger comes back it

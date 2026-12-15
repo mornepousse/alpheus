@@ -189,6 +189,8 @@ logs are in [history/measurements-log.md](history/measurements-log.md).
 | Quick notepad, open with 2,000 characters typed | +794…+985 KB PSS over closed (3 runs) | `notes_pss_open_and_closed` (7.4–7.6 MB cold, 1 output; the pool, the text and the data device exist only while it shows); the first open also warms code and font pages once (+0.3–1.5 MB of file-backed PSS, the same as any box), so closed is read after one warm-up cycle |
 | Quick notepad, closed again | +0…+92 KB of anonymous memory over the warmed closed figure (3 runs); anonymous memory 1.40–1.41 MB cold, 1.48–1.50 MB warmed | the same test; its bounds are on `Anonymous:` (smaps_rollup), because total PSS moves ±1 MB with what other processes share and with the page cache; total PSS and the file-backed share are printed |
 | Quick notepad, at rest | 0 loop wake-ups in 5 s after a close, and 0 in 5 s with the pad open and saved | `at_rest_no_wakeups_after_notes`: the first window opens 1.1 s after the close (past SCTK's one key-repeat firing), the open-and-saved one is closed by the verb after it (never a scheduled key, which could land inside it); a save timer left re-arming every second makes the open-and-saved window read 5 |
+| Quick notepad, nine tabs | open +949…+1,101 KB PSS over warmed closed, closed again within +256 KB anonymous in 3 runs; first open 1,971-2,153 µs against 1,427-1,508 µs with one tab (+0.5…+0.65 ms) | `notes_tabs_pss_open_and_closed` (nine 2,000-character tabs on disk, `notes-tab` on 9), pc-simu, 3 runs back to back with `main`; the tab list lives only in `OpenNotes`, dropped with the pad; [Notes tabs](#notes-tabs-2026-12-15) |
+| Quick notepad, linked in by the tabs | `alpheus-demon` release binary 9,073,592 → 9,106,360 B (+32 KiB); one-tab open and closed figures within the base's spread | the same section; at rest 0 loop wake-ups after a close, as before |
 | Tools menu, one release run on the branch (no back-to-back base comparison) | PSS cold 9,549 KB; first open 11,711; closed 10,087; open 11,731 (+1,644 over closed); closed again 10,099; after 20 more cycles 10,217 | `tools_pss_open_and_closed`, a single run: the daemon's own anonymous memory cold 1,568 KB, closed 1,704, open 2,040 (+336), closed again 1,716 (+12), after 20 more cycles 1,780 (+64); the shm pools closed 56 KB, open 1,372 (+1,316), closed again 56; 6 threads before and after (the reader thread `alpheus-tools` lives only while the box is open). Not measured against a base |
 | Tools menu, a `choices_cmd` of 2,000 lines | anonymous memory +1,880 KB open over closed (1,704 → 3,584), +144 KB closed again (1,848), +64 KB after 5 more cycles (1,912); PSS open +2,656 KB over closed | `tools_choices_2000_lines`, a single run: the list is read on the short-lived thread under the 2,000-line, 256 KiB bound and dropped at close |
 | Tools menu, at rest | 0 loop wake-ups in 5 s after a cycle, with a confirmation question pending and closed, and after one left to expire | `at_rest_no_wakeups_after_tools` (the assertion is `delta == 0`); the full memory suite passed 86 of 87 in that run: `pss_under_30mb_and_stable` read a growth of 10,883 → 11,929 KB (a low warm-up reading) and passed 3 of 3 alone (+483…+545 KB, bound 1,024) |
@@ -358,6 +360,34 @@ launcher's move, which on its own changed no byte of the binary (the row above).
 - **The X230t was not reachable** (`No route to host` from the build machine's network, 2026-12-15),
   so its figure is the factor's estimate above, not a measurement.
 
+### Notes tabs (2026-12-15)
+
+Measured on pc-simu, release builds, `main` at `284f6fd5` (the base) and the branch, each in a throwaway
+worktree with its own target directory, under `flock -o` and `nice -n 19`, three runs each, alternated and
+back to back (base, branch, 9 tabs). The 9-tab test (`notes_tabs_pss_open_and_closed`) seeds `notes.txt`
+and `notes-2.txt` to `notes-9.txt` of 2,000 characters (0600, directory 0700) and `notes-tab = "9\n"`
+before the daemon starts, then runs the one-tab test's cycles and bounds. Open time is the
+`notes shown on … in N µs` line, first and second open; pc-simu, not the X230t (not measured there).
+
+| What | Base (`main`) | Branch, 1 tab | Branch, 9 tabs |
+|---|---:|---:|---:|
+| Open with 2,000 characters over warmed closed (PSS, 3 runs) | +989…+1,059 KB | +925…+1,162 KB | +949…+1,101 KB |
+| Anonymous memory, cold / warmed closed | 1,032 / 1,248-1,252 KB | 1,032-1,036 / 1,252-1,256 KB | 1,032-1,036 / 1,124-1,248 KB |
+| Closed again, anonymous over warmed closed | −112 KB (3 runs) | −116…−120 KB | −112, −112, +104 KB (bound +256) |
+| Loop wake-ups in 5 s after a close (`at_rest_no_wakeups_after_notes`) | 0, 0, 0 | 0, 0, 0 | not run (the test opens one tab) |
+| First open, `notes shown on` | not printed by the base test | 1,427-1,508 µs | 1,971-2,153 µs |
+| Second open | not printed | 987-1,279 µs | 1,226-1,319 µs |
+| `alpheus-demon` release binary | 9,073,592 B | 9,106,360 B (+32,768 B, +32 KiB) | the same binary |
+
+Reading it: total PSS moves ±0.3 MB between runs of the same binary (the cold figure alone read 9,291
+to 9,778 KB), so the open and closed figures of the three columns overlap; the branch's one-tab column is
+within the base's spread. Nine tabs cost about 0.5 to 0.65 ms on the first open (nine files listed and
+read for their names, 2,000 characters each) and under 0.25 ms on the second, which is under the 2 ms
+budget and not visible. The list is dropped with the pad: closed again stays within the +256 KB bound in
+every run, the shm pools return to 56 KB (110 KB once in each column, the harness's own variance), and
+nothing is added at rest. The one 9-tab run that read +104 KB anonymous had a low warmed-closed figure
+(1,124 KB) rather than a high closed-again one (1,228 KB, below every other column's warmed closed).
+
 ### The `[auto]` table (2026-12-15)
 
 Measured on pc-simu, release builds, the base `4ccf272c` (the commit the branch started from) and the
@@ -457,6 +487,45 @@ before the exec. The control center's figures include the Diag tab's journal che
 tries to open `/var/log/journal/*/system.journal` and reads nothing from it; no other session
 state, tool or bus is touched. The test also asserts that every call the tabs made was one a
 fake answers, so a changed argv cannot measure error screens.
+
+### Network extras (2026-12-15)
+
+The captive portal and `alpheus-wifi-qr` ([the page](features/network.md)). Release builds on pc-simu,
+the feature (`feat/network-extras`) back to back with its base (`main`, 284f6fd5), each in its own
+worktree and target directory, every run `nice -n 19 flock -o /tmp/alpheus-memory.lock nix develop -c ...`.
+The machine was shared with other sessions' builds and suites (load average up to 35 during the first
+full run): the full daemon suite ran once on each side (about 48 minutes each), not three times; a test
+that failed in it counts only if it failed three `--exact` reruns alone.
+
+| Measure | `main` | feature | Notes |
+|---|---:|---:|---|
+| Daemon, startup PSS, default `[network]` (portal key on, no portal) | Hyprland 10,597 / Sway 10,713 / Mango 10,737 KB | 10,644 / 10,761 / 10,703 KB | `backends::startup_pss_per_backend`: +47, +48, -34 KB, inside the drift; `portal = []` adds nothing resident (the key is read at start, the machine holds an argv) |
+| Daemon, release binary | 9,073,592 B | 9,094,072 B | +20,480 B (+0.23 %): the portal machine, the share tag and the Tools entry |
+| `alpheus-wifi-qr`, release binary | | 3,572,608 B | with the encoder |
+| `alpheus-wifi-qr`, with `code::encode` stubbed (scratch, never committed) | | 3,548,032 B | the encoder's own cost: 24,576 B (24 KB) |
+| `alpheus-wifi-qr`, PSS while shown | | 5,563–5,566 KB (3 runs; 5,263–5,339 KB on a refused network, no code) | `wifi_qr_memory::pss_while_shown_is_bounded`, sampled every 10 ms for 2 s after the start; bound 7 MB |
+| `alpheus-wifi-qr`, peak resident size | | 7,960 KB (7,364 KB refused) | `VmHWM`; bound 10 MB |
+| `alpheus-wifi-qr`, start to a card on screen | | 150–208 ms (5 runs) | headless sway, up to the first screenshot that shows the dim, which includes the screenshot's own polling: an upper bound; the three fake `nmcli` steps are in it |
+| `alpheus-launch` (`launch_memory`) | `--toggle` 797 KB, `--dmenu` 799 KB | 793 KB, 819 KB | PSS; peak 2,316 / 2,300 KB both |
+| Control center (`-p alpheus --test memory`) | start 3,243 KB, 3,527 KB after every tab, 3,631 KB after 20 cycles; peak 5,452 KB | 3,323 / 3,611 / 3,727 KB; peak 5,468 KB | PSS; the same +80 to +100 KB at every point is the shared libraries' drift: the control center's code did not change |
+| Idle wake-ups, the daemon's whole suite | 0 everywhere | 0 everywhere | the tests of the suite that count wake-ups at rest; the keyboard module's, one bluetooth's and the resources popup's failed once under the load of the first run and passed alone, see below |
+
+The card's process holds nothing after it closes: `nothing_is_left_after_the_close` finds the process
+gone and its group empty after Escape and after a refusal. The test's bounds are the first
+measurement plus 25 %, rounded up to the half megabyte.
+
+Failures of the full run, rerun alone with `--exact`, three times on each side:
+
+- Passed alone every time on both sides (the keyboard module's wake-up and PSS tests, the bluetooth detail's
+  wake-up test, the OSD pills' two tests, the resources popup's wake-up test): the failures of the full run
+  came from the machine's load. One of them failed once alone on `main`
+  (`at_rest_no_wakeups_with_the_keyboard_module`), once of three, and passed the other two.
+- Failed identically on `main` and on the feature, three of three each: `launcher_calc_pss_open_and_closed`
+  (open costs 1,968 to 2,114 KB on the feature, 1,972 to 2,096 KB on `main`, bound 1,536 KB),
+  `launcher_prefixes_pss_open_and_closed` (2,120 / 2,308 / 2,196 KB on the feature, 2,096 / 2,076 / 2,012 KB on
+  `main`) and `shield_kill::at_rest_no_wakeups_after_a_recording`. They are not a regression of this delivery;
+  they fail on this machine at this base, and the figures of the launcher's two tests are what they read
+  there ("report, never raise").
 
 ### The polkit agent
 

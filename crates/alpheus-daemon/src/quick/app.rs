@@ -33,6 +33,7 @@ use crate::backlight::{self, Reread};
 use crate::config::{ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::host::toggle_is_debounced;
+use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, starts_attempt, wifi_closed, wifi_scope};
 use crate::grid::Target;
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
@@ -40,7 +41,6 @@ use crate::log::write as log;
 use crate::notify::app::unix_now;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};
 use crate::quick::dnd::{dnd_request, dnd_word};
-use crate::quick::wifi::{Attempt, NM_GONE, Outcome, Wifi, starts_attempt};
 use crate::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle, WifiNews};
 use crate::rfkill::{self, Airplane};
 use crate::sources::dbus::wifi::WifiTap;
@@ -284,107 +284,6 @@ pub(crate) fn verb_debounced(opened: Option<Instant>, now: Instant) -> bool {
     }
 }
 
-/// An attempt on a not-saved network that outlives the panel: followed until it ends, so a failed
-/// new profile is still deleted after the panel closed (docs/decisions.md, "A Wi-Fi attempt on a new
-/// network outlives the quick panel"). It holds the attempt and
-/// the last Wi-Fi state it saw, nothing else (never a password: the field closed when it was sent);
-/// None at rest. The hand-over (`quick_flush`, then `quick_closed`) keeps the D-Bus thread's reader
-/// as it is (scope Detail, never Closed in between): a reset would read a profile it skipped before
-/// as a new one.
-#[derive(Debug)]
-pub struct WifiFollow {
-    attempt: Attempt,
-    /// Read again at the timeout: is the new profile still saved?
-    state: Option<WifiState>,
-}
-
-impl WifiFollow {
-    /// The panel closing on `wifi`: its attempt moved out with the state it saw, when it may leave
-    /// a new profile behind and could delete it (the saved list known when it began); None
-    /// otherwise (a saved network's attempt goes with the panel).
-    pub fn leaving(wifi: &mut Wifi) -> Option<WifiFollow> {
-        let attempt = wifi.attempt.take_if(|a| a.creates && a.known.is_some())?;
-        Some(WifiFollow { attempt, state: wifi.state.take() })
-    }
-
-    /// What it needs read: the detail's lists, to see the attempt's profile appear and go.
-    pub fn scope(&self) -> WifiScope {
-        WifiScope::Detail
-    }
-
-    /// The attempt's timeout (moved to ACTIVATION_BOUND for a slow activation): the panel's one
-    /// timer stays armed for it, and for nothing after.
-    pub fn deadline(&self) -> Instant {
-        self.attempt.until
-    }
-
-    /// The D-Bus thread's state, no panel open: anything but `Waiting` ends the follower (the
-    /// cleanup to run, why it failed for the log).
-    pub fn set_state(&mut self, state: Option<WifiState>) -> Outcome {
-        self.state = state;
-        self.attempt.observe(self.state.as_ref())
-    }
-
-    /// The timer, at `now`: `Failed` once the attempt timed out (its new profile deleted if still
-    /// saved in the last state seen).
-    pub fn due(&mut self, now: Instant) -> Outcome {
-        self.attempt.expired(self.state.as_ref(), now)
-    }
-
-    /// A panel opened meanwhile takes the attempt back (no second attempt; its scope stays the
-    /// detail's), and the state seen when it has none yet.
-    pub fn resume(self, wifi: &mut Wifi) {
-        if wifi.state.is_none() {
-            wifi.state = self.state;
-        }
-        wifi.attempt = Some(self.attempt);
-    }
-}
-
-/// The Wi-Fi the D-Bus thread follows: the wider of the open panel's (`panel`) and a follower's.
-pub(crate) fn wifi_scope(panel: WifiScope, follow: Option<&WifiFollow>) -> WifiScope {
-    let followed = match follow {
-        Some(f) => f.scope(),
-        None => WifiScope::Closed,
-    };
-    panel.max(followed)
-}
-
-/// The panel is gone: nothing of the Wi-Fi read or followed any more and the D-Bus thread's copy
-/// dropped, unless a follower still needs it (then the tap keeps its scope, and no word is sent).
-pub(crate) fn wifi_closed(tap: &WifiTap, follow: Option<&WifiFollow>) {
-    tap.set(wifi_scope(WifiScope::Closed, follow));
-}
-
-/// The follower after a state or the clock: `Waiting` keeps it; any end drops it,
-/// a failure (or NetworkManager gone) logged once, its new profile deleted through `exec` while
-/// still saved. The log lines, never an SSID.
-pub(crate) fn followed(exec: &dyn Executor, follow: &mut Option<WifiFollow>, outcome: Outcome) -> Vec<String> {
-    let mut lines = Vec::new();
-    match outcome {
-        Outcome::Waiting => return lines,
-        Outcome::Connected => {}
-        Outcome::Gone => lines.push(format!("quick: wifi connection failed ({NM_GONE})")),
-        Outcome::Failed { why, cleanup } => {
-            lines.push(format!("quick: wifi connection failed ({why})"));
-            if let Some(QuickAction::Run { argv, what }) = cleanup {
-                lines.extend(spawn_logged(exec, None, &argv, &what));
-            }
-        }
-    }
-    *follow = None;
-    lines
-}
-
-/// The panel `q` just opened takes back the followed attempt `f`: no second attempt. Opened on the
-/// Wi-Fi (the network module, `--quick wifi`), the detail opens at once from the state the follower
-/// carried, since no word of the D-Bus thread is coming (its scope did not change). The action to
-/// take: the detail's rescan, else a repaint.
-pub(crate) fn resumed(q: &mut Quick, f: WifiFollow) -> QuickAction {
-    f.resume(&mut q.wifi);
-    q.resumed_wifi_focus().unwrap_or(QuickAction::Redraw)
-}
-
 /// Spawns `argv` for the open panel `q` (None: none open), never waiting: the log line,
 /// `"quick: <what>"`, or `"quick: <what> could not start (<kind word>)"` once per program per open
 /// (its row stays), the program itself never named. A
@@ -569,15 +468,15 @@ impl App {
         };
         self.shield_before_panel();
         let backlight = self.quick_backlight();
-        let kbd = self.quick_kbd();
-        let airplane = airplane_at_open(&self.bar.config.quick);
         let toggles = [self.quick_toggle_state(Toggle::KeepAwake), self.quick_toggle_state(Toggle::NightLight)];
         let built = {
             let live = quick::live_with(&self.bar, &self.dnd_timed.model, crate::features::auto::night_row_now(&self.auto));
             let mut q = Quick::new(focus, &live, sinks, backlight, toggles, room);
             q.set_headset(headset);
-            q.set_kbd(kbd);
-            q.set_airplane(airplane);
+            q.set_kbd(self.quick_kbd());
+            q.set_airplane(airplane_at_open(&self.bar.config.quick));
+            // The one stat of the open: the Wi-Fi QR program beside the daemon.
+            q.wifi.share = crate::features::wifi::qr_program(std::env::current_exe(), Path::is_file);
             if q.is_empty(&live) {
                 None
             } else {
@@ -665,10 +564,9 @@ impl App {
             QuickAction::Nothing => {}
             QuickAction::Redraw => self.quick_refresh(),
             QuickAction::Close => self.popup_close(PopupClose::Escape),
-            QuickAction::Run { argv, what } => {
-                self.quick_spawn(&argv, &what);
-                self.quick_refresh();
-            }
+            QuickAction::Run { argv, what } => run_each(self, &[(argv, what)]),
+            QuickAction::RunEach(each) => run_each(self, &each),
+            QuickAction::PortalLogin => crate::features::portal::login(self),
             QuickAction::NightLight => crate::features::auto::night_toggle_now(self),
             QuickAction::Center(ask) => self.quick_center(ask),
             QuickAction::RunAndClose { argv, what } => {
@@ -720,7 +618,7 @@ impl App {
     }
 
     /// Spawns `argv` through the daemon's executor, never waiting: `spawn_logged`.
-    fn quick_spawn(&mut self, argv: &[String], what: &str) {
+    pub(crate) fn quick_spawn(&mut self, argv: &[String], what: &str) {
         let App { popup, exec, .. } = self;
         let q = match popup.as_mut().map(|p| &mut p.body) {
             Some(PopupBody::Quick(q)) => Some(q.as_mut()),

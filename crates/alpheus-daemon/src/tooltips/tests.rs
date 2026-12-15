@@ -5,7 +5,7 @@ use crate::config::{BarConfig, ModuleId, ResourceItem};
 use crate::modules::MODULES;
 use crate::notify::NotifyView;
 use crate::state::{Failed, Feed};
-use crate::system::{BtDevice, BtState, GpuBusy, Link, NetRate, NetState, Sample, SoundState, Volume};
+use crate::system::{BtDevice, BtState, GpuBusy, Link, NetRate, NetState, Reach, Sample, SoundState, Volume};
 
 fn bar() -> Bar {
     Bar::new(BarConfig::default())
@@ -36,7 +36,10 @@ fn the_volume_tooltip_says_percent_or_muted() {
 #[test]
 fn the_network_tooltip_says_link_vpns_and_limits() {
     let mut b = bar();
-    let online = |link, vpns, limited| Feed::Ready(NetState::Online { link, vpns, limited });
+    let online = |link, vpns, limited| {
+        let (reach, connectivity) = if limited { (Reach::Limited, 3) } else { (Reach::Full, 0) };
+        Feed::Ready(NetState::Online { link, vpns, reach, connectivity })
+    };
     b.network = online(Link::Wifi, 0, false);
     assert_eq!(network(&b).as_deref(), Some("Wi-Fi"));
     b.network = online(Link::Ethernet, 2, false);
@@ -45,6 +48,8 @@ fn the_network_tooltip_says_link_vpns_and_limits() {
     assert_eq!(network(&b).as_deref(), Some("Wi-Fi · 1 VPN"));
     b.network = online(Link::Wifi, 0, true);
     assert_eq!(network(&b).as_deref(), Some("Wi-Fi · limited connectivity"));
+    b.network = Feed::Ready(NetState::Online { link: Link::Wifi, vpns: 0, reach: Reach::Portal { uri: None }, connectivity: 2 });
+    assert_eq!(network(&b).as_deref(), Some("Wi-Fi · login needed"));
     b.network = online(Link::Vpn, 0, false);
     assert_eq!(network(&b).as_deref(), Some("VPN"));
     b.network = Feed::Ready(NetState::Offline);

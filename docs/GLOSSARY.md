@@ -36,7 +36,7 @@ and absent otherwise, so a feature that waits for a time costs no wake-up at res
 ### Detail
 
 A second page of the quick settings panel opened from one row (Wi-Fi, Bluetooth, VPN,
-do-not-disturb duration, outputs, Shield's blocked devices); in the code `quick/wifi.rs`,
+do-not-disturb duration, outputs, Shield's blocked devices); in the code `features/wifi/`,
 `quick/bt.rs`, `quick/vpn.rs`, `quick/dnd.rs` and `quick/shield.rs`.
 
 ### Domain

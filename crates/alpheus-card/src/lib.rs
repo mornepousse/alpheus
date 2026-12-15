@@ -12,6 +12,7 @@ pub mod draw;
 pub mod field;
 pub mod harden;
 pub mod log;
+pub mod picture;
 pub mod secret;
 pub mod shell;
 pub mod style;
