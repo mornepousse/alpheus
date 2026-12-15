@@ -91,6 +91,50 @@ fn a_mount_table_with_invalid_bytes_is_read_lossily() {
     assert!(files[0].remote);
 }
 
+/// A path through a link into a network mount is remote: it is never stat'ed, whatever the link's
+/// shape (absolute, relative, chained, looping), and nothing under the mount is touched.
+#[test]
+fn a_link_into_a_remote_mount_is_remote() {
+    use std::os::unix::fs::symlink;
+    let d = TempDir::new("recent-links");
+    let root: &Path = &d;
+    for dir in ["mnt/nfs", "local"] {
+        fs::create_dir_all(root.join(dir)).unwrap();
+    }
+    symlink(root.join("mnt/nfs"), root.join("nas")).unwrap();
+    symlink("mnt/nfs", root.join("rel")).unwrap();
+    symlink(root.join("nas"), root.join("hop")).unwrap();
+    symlink(root.join("hop"), root.join("chain")).unwrap();
+    symlink("mnt/../mnt/nfs", root.join("dots")).unwrap();
+    symlink(root.join("loop2"), root.join("loop1")).unwrap();
+    symlink(root.join("loop1"), root.join("loop2")).unwrap();
+    symlink(root.join("local"), root.join("here")).unwrap();
+    let names = ["nas", "rel", "chain", "dots", "loop1", "mnt/nfs", "local", "here"];
+    let xbel: String = names.iter().map(|n| bookmark(&format!("{}/{n}/f.txt", root.display()), "2026-12-14T09:00:00Z")).collect();
+    let table = format!("1 0 0:1 / {}/mnt/nfs rw - nfs4 s rw\n", root.display());
+    let p = plan(&d, &xbel, &table);
+    let asked = RefCell::new(Vec::new());
+    let files = read(&p, &|path: &Path| {
+        asked.borrow_mut().push(path.to_path_buf());
+        Stat::Missing
+    });
+    let remote: Vec<(&str, bool)> = names.iter().zip(&files).map(|(n, f)| (*n, f.remote)).collect();
+    assert_eq!(
+        remote,
+        [
+            ("nas", true),
+            ("rel", true),
+            ("chain", true),
+            ("dots", true),
+            ("loop1", true),
+            ("mnt/nfs", true),
+            ("local", false),
+            ("here", false)
+        ]
+    );
+    assert_eq!(asked.borrow().len(), 2, "only the two local ones were stat'ed: {:?}", asked.borrow());
+}
+
 #[test]
 fn the_limit_is_kept() {
     let d = TempDir::new("recent-limit");

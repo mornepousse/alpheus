@@ -66,7 +66,7 @@ pub fn read(plan: &RecentPlan, stat: &dyn Fn(&Path) -> Stat) -> Vec<RecentFile> 
     marks
         .into_iter()
         .map(|b| {
-            let remote = mounts.as_ref().is_none_or(|m| m.is_remote(&b.path));
+            let remote = mounts.as_ref().is_none_or(|m| through_remote(&b.path, m));
             let found = if remote { None } else { Some(stat(Path::new(&b.path))) };
             RecentFile {
                 path: b.path,
@@ -83,6 +83,52 @@ pub fn read(plan: &RecentPlan, stat: &dyn Fn(&Path) -> Stat) -> Vec<RecentFile> 
             }
         })
         .collect()
+}
+
+/// The most links followed while resolving one path; a longer chain, or a loop, counts as remote.
+const MAX_LINKS: usize = 40;
+
+/// Whether `path`, resolved link by link, sits on or goes through a network, FUSE or automount
+/// mount. It is walked component by component from `/`: each component's own path is checked against
+/// the mount table before the component is looked at (`symlink_metadata`, which never follows), so
+/// nothing under a remote mount is touched, whatever the links lead to. A mount point met on the way
+/// makes the entry remote even when a local mount lies deeper (the way in would have crossed the
+/// remote one). Unresolvable or non-UTF-8 steps are left to the `stat` (the path is then missing),
+/// except too many links, which fail closed.
+fn through_remote(path: &str, mounts: &mounts::Mounts) -> bool {
+    let mut cur = PathBuf::from("/");
+    let mut pending: Vec<OsString> = Path::new(path).components().rev().map(|c| c.as_os_str().to_owned()).collect();
+    let mut links = 0;
+    while let Some(part) = pending.pop() {
+        match part.to_str() {
+            Some("/" | ".") => continue,
+            Some("..") => {
+                cur.pop();
+                continue;
+            }
+            _ => {}
+        }
+        let next = cur.join(&part);
+        if next.to_str().is_none_or(|n| mounts.is_remote(n)) {
+            return true;
+        }
+        match std::fs::symlink_metadata(&next) {
+            Ok(m) if m.file_type().is_symlink() => {
+                links += 1;
+                let Ok(target) = std::fs::read_link(&next) else { return links > MAX_LINKS };
+                if links > MAX_LINKS {
+                    return true;
+                }
+                if target.is_absolute() {
+                    cur = PathBuf::from("/");
+                }
+                pending.extend(target.components().rev().map(|c| c.as_os_str().to_owned()));
+            }
+            Ok(_) => cur = next,
+            Err(_) => return false,
+        }
+    }
+    false
 }
 
 /// The xbel's bytes: absent gives none with no log, an oversized or unreadable one gives none and a
