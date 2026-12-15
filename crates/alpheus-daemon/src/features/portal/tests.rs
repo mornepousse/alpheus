@@ -49,6 +49,11 @@ fn offline_and_absent_reset() {
         let mut p = machine();
         let orders = feed(&mut p, &[online(Link::Wifi, 2), gone.clone(), online(Link::Wifi, 2)]);
         assert_eq!(bubbles(&orders), 2, "{gone:?}");
+        let mut p = machine();
+        feed(&mut p, &[online(Link::Wifi, 2)]);
+        p.bubble_given(7);
+        assert_eq!(p.net(Some(&gone), true), [Order::Close(7)], "the bubble that was shown is closed: {gone:?}");
+        assert!(p.net(Some(&gone), true).is_empty(), "closed once");
     }
     let mut p = machine();
     let mut orders = feed(&mut p, &[online(Link::Wifi, 2)]);
@@ -187,4 +192,14 @@ fn the_network_table_is_read_and_checked() {
     assert!(BarConfig::from_text("[network]\nportal = []\nx = 1\n").is_err());
     let nul = BarConfig::from_text("[network]\nportal = [\"firefox\", \"a\\u0000b\"]\n").unwrap_err();
     assert_eq!(nul, "network.portal: an argument holds a NUL");
+}
+
+#[test]
+fn serving_outside_a_portal_keeps_the_debt() {
+    let mut p = machine();
+    p.net(Some(&online(Link::Wifi, 2)), false);
+    p.net(Some(&online(Link::Wifi, 3)), false);
+    assert!(p.serving().is_empty(), "limited, not a portal: nothing now");
+    p.net(Some(&online(Link::Wifi, 2)), false);
+    assert_eq!(p.serving(), [Order::Bubble { wifi: true }], "the debt was kept for the same episode");
 }

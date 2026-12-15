@@ -109,8 +109,7 @@ impl Portal {
             None => Vec::new(),
             Some(NetState::Absent | NetState::Offline) => {
                 self.end();
-                self.shown = None;
-                Vec::new()
+                self.shown.take().map(Order::Close).into_iter().collect()
             }
             Some(NetState::Online { link, reach, connectivity, .. }) => match connectivity {
                 2 => self.portal(*link == Link::Wifi, reach, serving),
@@ -152,10 +151,10 @@ impl Portal {
 
     /// The server took its name: an owed bubble is given while the state is still 2.
     pub fn serving(&mut self) -> Vec<Order> {
-        match self.owed.take() {
-            Some(wifi) if self.in_portal => vec![Order::Bubble { wifi }],
-            _ => Vec::new(),
+        if !self.in_portal {
+            return Vec::new();
         }
+        self.owed.take().map(|wifi| Order::Bubble { wifi }).into_iter().collect()
     }
 
     /// The server gave the bubble this id (0: a rule dropped it, nothing is kept).
