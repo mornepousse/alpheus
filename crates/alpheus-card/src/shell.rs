@@ -28,7 +28,7 @@ use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use smithay_client_toolkit::reexports::client::delegate_noop;
 use smithay_client_toolkit::reexports::client::globals::registry_queue_init;
 use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_output, wl_pointer, wl_seat, wl_shm, wl_surface};
-use smithay_client_toolkit::reexports::client::{Connection, QueueHandle};
+use smithay_client_toolkit::reexports::client::{Connection, EventQueue, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter};
 use smithay_client_toolkit::registry::{ProvidesRegistryState, RegistryState};
 use smithay_client_toolkit::seat::keyboard::{KeyEvent, KeyboardHandler, Keysym, Modifiers, RawModifiers};
@@ -498,6 +498,17 @@ delegate_noop!(@<D: Driver> Shell<D>: ignore WpViewporter);
 delegate_noop!(@<D: Driver> Shell<D>: ignore WpViewport);
 delegate_registry!(@<D: Driver> Shell<D>);
 
+/// Outputs and the seat are announced during two round trips.
+fn announce<D: Driver>(queue: &mut EventQueue<Shell<D>>, shell: &mut Shell<D>) -> Result<(), Unavailable> {
+    for _ in 0..2 {
+        if queue.roundtrip(shell).is_err() {
+            log("Wayland lost");
+            return Err(Unavailable::NoDisplay);
+        }
+    }
+    Ok(())
+}
+
 /// The connection, the theme and the font, and a loop with the Wayland source in it; nothing on
 /// screen until `show`. Outputs and the seat are known when it returns. cosmic-text parses fonts
 /// with rayon: each program's `main` sets `RAYON_NUM_THREADS=1` before any thread starts (this
@@ -564,13 +575,7 @@ pub fn connect<D: Driver>(driver: D, namespace: &'static str) -> Result<(EventLo
         drawn: None,
         exit: None,
     };
-    // Outputs and the seat are announced during these two round trips.
-    for _ in 0..2 {
-        if queue.roundtrip(&mut shell).is_err() {
-            log("Wayland lost");
-            return Err(Unavailable::NoDisplay);
-        }
-    }
+    announce(&mut queue, &mut shell)?;
     if WaylandSource::new(conn, queue).insert(handle).is_err() {
         log("no Wayland source");
         return Err(Unavailable::MissingGlobal);
