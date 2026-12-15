@@ -80,11 +80,29 @@ pub(super) fn readable(fd: std::os::fd::RawFd, ms: i32) -> Result<bool, ()> {
 }
 
 /// Reads `out` until the command `pid` ends, the deadline (from `start`) passes or a cap is passed.
-pub(super) fn read_until(out: &mut ChildStdout, pid: u32, start: Instant, limits: &CaptureLimits) -> (Vec<u8>, Stop) {
+/// `chunk` is the caller's scratch array: what the command wrote passes through it, so it is wiped
+/// before returning (a password would otherwise stay in the stack frame).
+pub(super) fn read_until(out: &mut ChildStdout, pid: u32, start: Instant, limits: &CaptureLimits, chunk: &mut [u8]) -> (Vec<u8>, Stop) {
+    let r = read_loop(out, pid, start, limits, chunk);
+    wipe(chunk);
+    r
+}
+
+/// Zeroes `b` with volatile writes the optimiser may not drop.
+fn wipe(b: &mut [u8]) {
+    for byte in b.iter_mut() {
+        // SAFETY: `byte` is a valid, aligned, exclusive reference to one initialised u8.
+        unsafe { std::ptr::write_volatile(byte, 0) };
+    }
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+}
+
+fn read_loop(out: &mut ChildStdout, pid: u32, start: Instant, limits: &CaptureLimits, chunk: &mut [u8]) -> (Vec<u8>, Stop) {
     use std::os::fd::AsRawFd;
     let fd = out.as_raw_fd();
-    let mut bytes = Vec::new();
-    let mut chunk = [0u8; 16 * 1024];
+    // Room for one byte past the cap and no more is ever read, so a small cap (a password's) never
+    // reallocates the buffer: a growth would leave an unwiped copy behind.
+    let mut bytes = Vec::with_capacity(limits.max_bytes.saturating_add(1).min(chunk.len()));
     let mut cutter = Cutter::default();
     let mut eof = false;
     // The command is gone and its group killed: no wait any more, but what was written before may
@@ -123,18 +141,21 @@ pub(super) fn read_until(out: &mut ChildStdout, pid: u32, start: Instant, limits
                 checked = Instant::now();
                 draining = ended(pid);
             }
-            Ok(true) => match out.read(&mut chunk) {
-                Ok(0) => eof = true,
-                Ok(n) => {
-                    bytes.extend_from_slice(&chunk[..n]);
-                    if let Some(at) = cutter.cut(&bytes, limits) {
-                        bytes.truncate(at);
-                        return (bytes, Stop::Capped);
+            Ok(true) => {
+                let room = limits.max_bytes.saturating_add(1).saturating_sub(bytes.len()).clamp(1, chunk.len());
+                match out.read(&mut chunk[..room]) {
+                    Ok(0) => eof = true,
+                    Ok(n) => {
+                        bytes.extend_from_slice(&chunk[..n]);
+                        if let Some(at) = cutter.cut(&bytes, limits) {
+                            bytes.truncate(at);
+                            return (bytes, Stop::Capped);
+                        }
                     }
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                    Err(_) => eof = true,
                 }
-                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                Err(_) => eof = true,
-            },
+            }
         }
     }
 }

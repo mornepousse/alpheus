@@ -1177,3 +1177,18 @@ fn fake_watched_records_terminate() {
     assert!(!watched.terminate(), "an ended program gets nothing");
     assert_eq!(child.terminates(), 1);
 }
+
+/// The read's scratch array held what the command wrote (a password, for the Wi-Fi card): it is
+/// wiped before `read_until` returns, so a stack frame left behind keeps nothing.
+#[test]
+fn read_until_wipes_its_chunk() {
+    use std::os::unix::process::CommandExt;
+    let mut child =
+        Command::new("sh").args(["-c", "printf hunter2hunter2"]).stdout(std::process::Stdio::piped()).process_group(0).spawn().unwrap();
+    let mut out = child.stdout.take().unwrap();
+    let mut chunk = [0xAAu8; 16 * 1024];
+    let (bytes, _) = capture::read_until(&mut out, child.id(), Instant::now(), &limits(2000), &mut chunk);
+    assert_eq!(bytes, b"hunter2hunter2");
+    assert!(chunk.iter().all(|&b| b == 0), "the scratch array keeps what was read");
+    let _ = child.wait();
+}

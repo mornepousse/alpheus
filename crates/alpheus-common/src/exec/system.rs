@@ -482,7 +482,8 @@ impl Executor for SystemExecutor {
             }
             guard.pids.insert(pid);
         }
-        let (bytes, stop) = read_until(&mut stdout, pid, start, &limits);
+        let mut chunk = [0u8; 16 * 1024];
+        let (bytes, stop) = read_until(&mut stdout, pid, start, &limits, &mut chunk);
         {
             // Never panic here: a poisoned lock still holds a valid set. Still listed = neither
             // reaped nor killed by `kill_running`: its PID (= PGID) is still ours.
