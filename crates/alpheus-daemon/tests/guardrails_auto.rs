@@ -129,6 +129,12 @@ fn shield_tells_the_automatic_machine_and_names_no_ssid() {
     let code = |name: &str| production_code_without_comments(&files.iter().find(|(p, _)| p == name).unwrap_or_else(|| panic!("{name}")).1);
     let shield = code("shield/app.rs");
     assert_eq!(shield.matches("tell_auto(self").count(), 3, "start, the flag's reading, a command's report");
+    // A command's report frees the slot (`.done(`) before the machine is told: told earlier, a switch
+    // that met the held slot would be judged against the same held slot again.
+    let mail = &shield[shield.find("fn shield_mail").expect("shield_mail")..];
+    let mail = &mail[..mail.find("\n    }\n").expect("its end")];
+    let (done, told) = (mail.find(".done(").expect("the report is handled"), mail.find("tell_auto(self, None)").expect("then told"));
+    assert!(done < told, "tell_auto comes after `.done(` in shield_mail");
     assert!(shield.contains("self.auto.shield_refused()"), "a failed switch is not retried on that connection");
     assert!(!shield.to_lowercase().contains("ssid"), "Shield's wiring never touches an SSID");
     for s in log_statements(&shield) {
