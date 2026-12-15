@@ -317,10 +317,11 @@ here).
   did (`launcher_symbols_pss_without_nerd`, `launcher_symbols_pss_with_nerd`,
   `launcher_prefixes_pss_open_and_closed`). The open bound of those tests (1,536 KB) fails in every
   run, the base's included; it is reported, not raised.
-- **Typing in `:`:** a keystroke ranks the tables at about 2.9 ms on pc-simu at the worst (the
-  one-letter needle), and `:smile` costs 21…23 ms of CPU against 6 ms before, with a longest burst of
-  3.9…4.7 ms. The 4 ms budget of the X230t is over by the factor 3 (about 8.6 ms), which the owner
-  has to decide on; see [measurements](../measurements.md#the-symbol-picker-2026-12-15).
+- **Typing in `:`:** a keystroke ranks the tables in 0.6…1.2 ms on pc-simu at the worst (the
+  one-letter needle, 2.9 ms before the ranking skipped the lines and scores that cannot be shown), about
+  3.6 ms on the X230t by the factor 3 against its 4 ms budget; `:smile` costs 8.7…9.2 ms of CPU against
+  6 ms before the picker, with a longest burst of 2.6…3.2 ms; see
+  [measurements](../measurements.md#the-symbol-picker-2026-12-15).
 - **The prefixes and the old emoji table, linked in:** −91…+106 KB at start, which is the harness's
   spread; the binary grew by 64 KiB stripped, of which the emoji table's text was 43 KiB of read-only
   data, paged in only when `:` is used. Open with `:face` typed, +1.2–1.3 MB over closed, and

@@ -309,7 +309,7 @@ launcher's move, which on its own changed no byte of the binary (the row above).
 | `:face` open over closed, 3 runs (KB) | +1,996 / +2,000 / +2,236 | +2,204 / +1,900 / +2,092 |
 | `:face`, closed again over closed (KB) | −76 / −76 / +100 | +116 / +36 / +36 |
 | First open (warm-up) over cold, `:face` (KB) | +1,361 / +1,345 / +1,149 | +1,865 / +2,053 / +1,915 |
-| `:smile` typed, total CPU / longest burst (ms) | 6.3 / 2.5, 6.0 / 2.9, 6.3 / 3.0 | 21.8 / 3.9, 21.2 / 4.2, 23.0 / 4.7 |
+| `:smile` typed, total CPU / longest burst (ms) | 6.3 / 2.5, 6.0 / 2.9, 6.3 / 3.0 | 8.8 / 2.6, 8.7 / 3.0, 9.2 / 3.2 (21.8 / 3.9, 21.2 / 4.2, 23.0 / 4.7 before the ranking was made lighter, below) |
 
 | `:fleche` over the tip | Without a Nerd Font (`DejaVu Sans Mono`, no fallback) | With one (the default family) |
 |---|---:|---:|
@@ -337,17 +337,24 @@ launcher's move, which on its own changed no byte of the binary (the row above).
   (`launcher_prefixes_pss_open_and_closed` reads +1,996…+2,236 KB on the base on this machine today:
   the delivery that set it read +1.2…+1.3 MB). A failing bound is reported, never raised: the owner
   decides whether to raise it, since the base alone fails it. The anonymous bounds hold.
-- **CPU: `:smile` costs 3.5 times the base's total** (21…23 ms against 6 ms for six keystrokes, so
-  about 3.5 ms a key) because each key ranks about 13,000 rows. The longest burst is 3.9…4.7 ms
-  against 2.5…3.0 ms, under `SPIKE` (5.3 ms on pc-simu) and under the test's 27 ms total
-  (`launcher_emoji_typing_cpu` passes).
-- **The time to rank one keystroke is over its budget.** `symbol_timing::ranking_one_symbol_keystroke`
-  (every prefix of `fleche`, `arrow`, `nf heart` and `c`, Nerd on, 10 rows, the median of 21) reads a
-  worst keystroke of 2.86, 2.86 and 2.86 ms on pc-simu, against a budget of 1.33 ms there (4 ms on the
-  X230t, factor 3): about 8.6 ms on the X230t by the factor, twice the budget. The one-letter needle
-  `c` is the worst. The test fails and is left failing for the owner to decide, as the plan says;
-  nothing was changed to pass it. With a 2 ms sleep put in `rank` it reads 5.20 ms, so the test
-  measures the ranking.
+- **CPU: `:smile` costs 1.4 times the base's total** (8.7…9.2 ms against 6 ms for six keystrokes) and
+  its longest burst is 2.6…3.2 ms against 2.5…3.0 ms, under `SPIKE` (5.3 ms on pc-simu) and under the
+  test's 27 ms total (`launcher_emoji_typing_cpu` passes). The first measure of the branch read
+  21…23 ms and 3.9…4.7 ms, because each key parsed and ranked about 13,000 rows.
+- **The time to rank one keystroke fits its budget since the ranking was made lighter.**
+  `symbol_timing::ranking_one_symbol_keystroke` (every prefix of `fleche`, `arrow`, `nf heart` and `c`,
+  Nerd on, 10 rows, the median of 21) read a worst keystroke of 2.86 ms on pc-simu against a budget of
+  1.33 ms (4 ms on the X230t, factor 3), the one-letter needle `c` the worst and every other needle
+  2.5…2.8 ms. It now reads 0.97, 1.20 and 1.04 ms (one-letter needles `c` and `f`; the other needles
+  0.57…0.75 ms), so about 3.1…3.6 ms on the X230t by the factor, under its 4 ms. Same hits in the same
+  order (the ranking tests are unchanged, and a test compares a small `limit` with the head of the whole
+  list). Three changes, none keeps anything between keystrokes: the longest needle word must occur in a
+  row's raw line, else the row is not parsed; the word-prefix test is a substring search; and a row with
+  `limit` rows of an earlier (Nerd, tier) group ahead is not scored, the Nerd table not even read once
+  the emoji and Unicode tables fill the list. The extra memory is none while the launcher is open: no
+  allocation was added per row, and the warm-up reads fewer table pages (+1,477 KB without Nerd and
+  +1,762 KB with, against +1,477…+1,597 and +1,937…+2,049 KB). The open still reads +2,121 / +2,138 KB
+  over closed, over the 1,536 KB bound that the base's own `:face` fails too (reported, not raised).
 - **The X230t was not reachable** (`No route to host` from the build machine's network, 2026-12-15),
   so its figure is the factor's estimate above, not a measurement.
 
