@@ -791,4 +791,24 @@ Each `x.rs` keeps its tests in `x/tests.rs` (`docs/ARCHITECTURE.md`, "Inside a f
 
 ## Progress notes
 
-(Task 0 writes the actual names here.)
+Task 0, checked against `main` at acf4dfd1 (the symbol picker, the notepad's tabs and the network
+extras have landed). Names and paths that differ from the plan, adapted without changing behaviour:
+
+- Module files are `foo.rs` beside a `foo/` folder, never `foo/mod.rs` (the launcher's own layout). So
+  `files/mod.rs` is `features/launcher/files.rs`, and `config/files.rs` is declared from
+  `config.rs` (`mod files;`), which is where `Raw`, `LauncherConfig` and `from_text` live (there is no
+  `config/mod.rs`). Tests stay in `x/tests.rs`.
+- `Prefixes` and `check_prefixes` live in `config/prefixes.rs`; the `files` prefix is added there.
+- The launcher guardrails sit in `crates/alpheus-daemon/tests/guardrails_launcher.rs` (the prefix one
+  is `the_launcher_prefixes_have_no_panicking_path_and_log_nothing`, with `assert_listed`,
+  `production_code`, `panicking_index` from `tests/support/`), not in `guardrails.rs` (at its
+  ceiling). The two new files guardrails go there. `log_statements` is not shared in `support/`: it is
+  private to each guardrail file (`guardrails_auto.rs`, `guardrails_network.rs`), so the launcher file
+  gets its own copy of the same scanner.
+- The symbol picker's names for Task 8: the key's field is `LauncherConfig::type_argv` (TOML key
+  `type`), the typing activation is `Activation::Type { text, record }` (performed as `Done::Type`),
+  the table side is `features/launcher/symbols.rs` (`symbols::rows`, `line`, `shown`, `Row`), the keys
+  are `Key::ShiftEnter` (`keys.rs`), `Source::Symbol`, `Prefix::Symbol`.
+- Owner's answers (spec, last sections) override: recent files only, on by default
+  (`recent_files = 500`, `0` turns them off), read only when the launcher opens.
+
