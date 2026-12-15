@@ -48,6 +48,7 @@ alpheus-daemon polkit_prompt_headless debug - - -
 alpheus-daemon screencopy_headless debug - - -
 alpheus-daemon session_lock_viewport debug - - -
 alpheus-daemon tray_private_bus debug - - -
+alpheus-daemon wifi_qr_headless debug - - -
 alpheus-daemon lib debug - - render_every_style_for_the_docs
 alpheus-keyring-prompt private_bus debug - - -
 alpheus-lock acceptance release - fake-auth -
