@@ -417,6 +417,21 @@ Screenshots and recordings, driven by `alpheus-launch --capture` and the Tools m
 | `record` | command | `["wf-recorder", "-g", "{geometry}", "-f", "{out}"]` | same rules; `{out}` once, `{geometry}` at most once, no `{file}` | The recorder of `--capture record` and `record-area`: `{geometry}` is `x,y wxh` in the compositor's logical pixels (the whole focused output for `record`, the area for `record-area`), `{out}` a free `screenrecord-%Y%m%d-%H%M%S.mp4` in `$XDG_VIDEOS_DIR` (else `user-dirs.dirs`, else `~/Videos`). `--capture stop` sends SIGINT to its process group; exit 0 with a non-empty file is saved. The recorder must stay in that group (no `setsid`): a program that leaves it gets the signal alone, without what it started. Without `{geometry}` the area is not passed: `record-area` records whatever the tool picks (wf-recorder with several outputs and neither `-g` nor `-o` asks which output on its standard input, which is `/dev/null`). |
 | `pick_format` | string | `"{hex}"` | at least one placeholder, only `{r}`, `{g}`, `{b}`, `{hex}` between braces, no control character, at most 256 bytes | The colour picker's copied text: `{r}`, `{g}`, `{b}` are 0 to 255, `{hex}` is `#RRGGBB` in upper case. Any other `{…}` is refused, so the text cannot hold a literal brace pair. |
 
+### `[voice]`
+
+Read aloud (`alpheus-launch --read`) and dictation (`--dictate`). Read at start. Each half is off while its engine's argv is absent, and nothing is bound or armed then. Texts (sentences, transcripts) go to the programs by standard input only, never in an argument. **A network voice sends the text off the machine**: alpheus runs whatever argv you write, and chooses nothing for you.
+
+| Key | Type | Default | Bounds | Meaning |
+|---|---|---|---|---|
+| `tts` | command | `[]` | non-blank program, no NUL; `{out}` once, `{speed}` at most once, whole arguments, not the program, no `{file}`; `[]` or absent: read aloud off | The speech engine: the sentence arrives on standard input (UTF-8, one line), the engine writes a WAV to `{out}`. |
+| `player` | command | `["pw-play", "{file}"]` | same rules; `{file}` once, `{speed}` at most once | Plays the WAV. `{speed}` goes in `tts` or here, never both; in neither, the speed verbs are refused. A tempo-changing player: `["play", "-q", "{file}", "tempo", "{speed}"]`. |
+| `speed` | float | `1.0` | 0.5 to 3.0 | The starting speed, written as a decimal (`1.25`) in `{speed}`; each step is ±0.25. Lasts until the daemon stops. |
+| `lexicon` | path | absent | absolute or `~/…`, no NUL | A UTF-8 file of `word = replacement` lines (`#` comments), whole words, any case, the longest entry first, applied to each sentence; at most 64 KiB and 2,000 entries, read at each reading. |
+| `stt` | command | `[]` | same rules; `{file}` once; `[]` or absent: dictation off | The recogniser: its standard output is the text (at most 256 KiB). |
+| `record` | command | `["pw-record", "--rate", "16000", "--channels", "1", "{out}"]` | same rules; `{out}` once | The recorder; stopped by SIGINT to its process group. |
+| `type` | command | `["wtype", "-"]` | same rules; no placeholder; `[]`: always copy | Types the text at the cursor, the text on standard input. When it fails, the text is copied with `launcher.toml`'s `copy`. |
+| `max_seconds` | integer | `60` | 5 to 300 | A recording is stopped there, as by the key. |
+
 ### `[hooks]`
 
 A command per event, its data in `ALPHEUS_*` variables (never as arguments). Absent or `[]`: no
