@@ -71,7 +71,7 @@
 - [x] Lot 2 : the Nerd licence check, `emoji` renamed `symbols`, `fold` (Tasks 1-3)
 - [x] Lot 3 : the tables and their generators: reader, emoji en/fr, Unicode en/fr (Tasks 4-6)
 - [x] Lot 4 : ranking, recents and history, the row (Tasks 7-9)
-- [ ] Lot 5 : `type` and `skin_tone`, Shift+Enter and Ctrl+C, typing after the close, tones (Tasks 10-13)
+- [x] Lot 5 : `type` and `skin_tone`, Shift+Enter and Ctrl+C, typing after the close, tones (Tasks 10-13)
 - [ ] Lot 6 : the missing-glyph mark (Tasks 14-15)
 - [ ] Lot 7 : Nerd glyphs, only if Task 1 passed (Tasks 16-17)
 - [ ] Lot 8 : measurements on pc-simu and the X230t, the launcher page, the changelog (Tasks 18-20)
