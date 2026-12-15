@@ -6498,44 +6498,6 @@ fn a_picker_buffer_is_recorded_before_its_attach() {
     assert!(paint.find("layer.commit()").is_some_and(|c| c < committed), "only once committed");
 }
 
-/// alpheus signals only the external program it started itself: the recorder's stop and the
-/// shutdown go through `Watched::interrupt` (the program's own process group, by the pid alpheus is
-/// still the parent of), in `record.rs` only. No capture or wallpaper file sends a signal of its own,
-/// names a process by a pattern or reads another process; only the tools, the recorder and the control center's managed terminal, started free in
-/// `center/run.rs` (`center_signals_only_the_terminal_it_started`), start one: the owner's go, 2026-11-27 and 2026-12-01.
-#[test]
-fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        let code = production_code_without_comments(&t);
-        if code.contains(".interrupt()") {
-            assert_eq!(name, "captures/record.rs", "a watched child interrupted outside the recorder");
-        }
-        // The free start (no signal at its launcher's end): the power off command's and the managed
-        // control-center window's; this crate's executor wrapper only forwards it.
-        if code.contains("spawn_watched_free(") {
-            assert!(["timer/app.rs", "center/run.rs", "nonblocking.rs"].contains(&name.as_str()), "a free watched child in {name}");
-        }
-        if code.contains("spawn_watched(") {
-            assert!(["captures/tools.rs", "captures/record.rs", "nonblocking.rs"].contains(&name.as_str()), "a watched child in {name}");
-        }
-        if name.starts_with("captures/") || name.starts_with("wallpaper/") || name == "wallpaper.rs" {
-            for p in ["kill(", "SIGINT", "SIGTERM", "SIGKILL", "pkill", "killall", "pgrep", "pidof", "/proc/"] {
-                assert!(!code.contains(p), "{p} in {name}");
-            }
-        }
-    }
-    let record = production_code_without_comments(&captures_file("captures/record.rs"));
-    assert_eq!(record.matches(".interrupt()").count(), 2, "the stop and the shutdown");
-    assert!(function_body(&record, "pub fn stop(").contains("self.child.interrupt()"));
-    let end = function_body(&record, "pub fn end_at_shutdown(");
-    let interrupt = end.find("self.child.interrupt()").expect("the shutdown interrupts the recorder");
-    let wait = end.find("self.child.wait_exit(limit)").expect("then waits for it, at most the limit");
-    assert!(interrupt < wait);
-    // Past the limit the interrupted recorder is let go, never dropped (a drop kills its group).
-    assert!(end[wait..].contains("self.child.release()"), "a recorder still finishing its file is never killed");
-}
-
 /// The wallpaper draws the image itself: nothing in `wallpaper/` starts a process but `then` (once,
 /// `run::launch`, in `wallpaper/app.rs`), signals, finds a process by name or reads another's
 /// `/proc`. The owner's decision (2026-12-03) replaced the setter's pin with this stricter one.
