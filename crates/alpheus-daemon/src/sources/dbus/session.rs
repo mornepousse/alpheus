@@ -490,12 +490,10 @@ fn charged(charge: &mut Option<&mut Charging<'_>>, bus: &mut dyn Bus, s: &mut Sy
 
 /// The bar's messages for a published state, then the uplink's when it was read; None (the whole bus
 /// down): "–" for every module, no power profile, no Wi-Fi, no VPN, no failed-units count, no uplink.
-pub fn messages(s: Option<SystemState>) -> Vec<Msg> {
-    match s {
-        Some(s) => {
-            // Last, and only when read (`[auto] shield`): no key, no message.
-            let uplink = s.uplink.map(Msg::Uplink);
-            let mut all = vec![
+pub fn messages(s: Option<SystemState>) -> impl Iterator<Item = Msg> {
+    let (all, uplink) = match s {
+        Some(s) => (
+            [
                 Msg::Network(s.network),
                 Msg::Bluetooth(s.bluetooth),
                 // The keeper's one-shot flag rides with the battery: the read never sets it.
@@ -510,19 +508,23 @@ pub fn messages(s: Option<SystemState>) -> Vec<Msg> {
                 Msg::Bt { open: Some(s.bt_open), state: s.bt },
                 Msg::Vpn { open: Some(s.vpn_open), state: s.vpn },
                 Msg::Units(s.units),
-            ];
-            all.extend(uplink);
-            all
-        }
-        None => vec![
-            Msg::Network(None),
-            Msg::Bluetooth(None),
-            Msg::Battery(None),
-            Msg::Profile(None),
-            Msg::Wifi { open: None, state: None },
-            Msg::Bt { open: None, state: None },
-            Msg::Vpn { open: None, state: None },
-            Msg::Units(None),
-        ],
-    }
+            ],
+            // Last, and only when read (`[auto] shield`): no key, no message.
+            s.uplink.map(Msg::Uplink),
+        ),
+        None => (
+            [
+                Msg::Network(None),
+                Msg::Bluetooth(None),
+                Msg::Battery(None),
+                Msg::Profile(None),
+                Msg::Wifi { open: None, state: None },
+                Msg::Bt { open: None, state: None },
+                Msg::Vpn { open: None, state: None },
+                Msg::Units(None),
+            ],
+            None,
+        ),
+    };
+    all.into_iter().chain(uplink)
 }

@@ -158,7 +158,7 @@ mod session {
         let states = over(&mut bus, Some(&trusted));
         let read: Vec<_> = states.iter().map(|s| s.uplink).collect();
         assert_eq!(read, [Some(Uplink::Wifi { id: 9, trusted: true }), Some(Uplink::Wifi { id: 9, trusted: false })]);
-        let last = messages(states.last().cloned()).pop();
+        let last = messages(states.last().cloned()).last();
         assert_eq!(last, Some(Msg::Uplink(Uplink::Wifi { id: 9, trusted: false })), "the uplink rides last");
     }
 

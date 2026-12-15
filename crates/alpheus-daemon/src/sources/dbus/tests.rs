@@ -15,6 +15,10 @@ fn workstation_network() -> NetState {
     NetState::Online { link: Link::Ethernet, vpns: 2, limited: false }
 }
 
+fn messages(s: Option<SystemState>) -> Vec<Msg> {
+    super::messages(s).collect()
+}
+
 fn wifi_primary(b: &mut FakeBus) {
     b.props_mut(network::PATH, network::INTERFACE)
         .0
