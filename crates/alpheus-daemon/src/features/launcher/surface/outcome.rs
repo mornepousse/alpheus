@@ -1,7 +1,9 @@
-//! Two answers of `launcher_outcome_inner` that need no more than the app: a history row's copy and
-//! a dmenu client's reply.
+//! Three answers of `launcher_outcome_inner` that need no more than the app: a history row's copy, a
+//! dmenu client's reply and a symbol typed after the box closes.
 
 use super::*;
+use smithay_client_toolkit::reexports::client::Proxy;
+use smithay_client_toolkit::registry::ProvidesRegistryState;
 
 /// A history row's Enter: the entry becomes the clipboard again; a failure shows in the box.
 pub(super) fn clip_to_selection(app: &mut App, id: u64) {
@@ -28,4 +30,16 @@ pub(super) fn reply_to_client(pending: Option<Pending>, reply: &mut Reply, passw
     if let (Reply::Chosen(text), true) = (reply, password) {
         wipe(text);
     }
+}
+
+/// A symbol to type: the box closes, the close is sent to the compositor now (not at the loop's next
+/// turn, or the keys land on a box about to go), then the typing command starts and the pick is
+/// recorded if it did.
+pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&[String], &str, &str)) {
+    let at = app.launcher.as_ref().and_then(|o| Some((o.history_path.clone()?, o.model.config.history, o.model.now)));
+    app.launcher_close(CloseReason::Activated);
+    if let Some(backend) = app.registry().registry().backend().upgrade() {
+        let _ = backend.flush();
+    }
+    run::type_recorded(app.exec.as_ref(), (argv, text, record), at.as_ref().map(|(p, n, t)| (p.as_path(), *n, *t)));
 }

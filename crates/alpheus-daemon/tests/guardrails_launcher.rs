@@ -69,16 +69,22 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
 }
 
 /// A typed symbol goes to a program that types into the focused window: the box must be gone by
-/// then, or the keys would land in its own field. The `Done::Type` arm closes the launcher first.
+/// then, or the keys would land in its own field. The `Done::Type` arm hands over to
+/// `type_after_close`, which closes the launcher, sends the close to the compositor, then types.
 #[test]
 fn the_box_closes_before_the_symbol_is_typed() {
     let prod = production_code_without_comments(&file("features/launcher/surface.rs"));
     let arm = prod.split("Ok(Done::Type {").nth(1).expect("the Done::Type arm of launcher_outcome_inner");
     let arm = arm.split("Ok(Done::").next().unwrap_or(arm);
-    let close = arm.find("launcher_close(").expect("the arm closes the launcher");
-    let typed = arm.find("type_text(").expect("the arm types the symbol");
-    assert!(close < typed, "launcher_close must come before type_text");
+    assert!(arm.contains("type_after_close("), "the arm hands the symbol to type_after_close");
+    assert!(!arm.contains("type_text(") && !arm.contains("type_recorded("), "the arm types nothing itself");
     assert!(function_body(&prod, "fn launcher_outcome_inner(").contains("Done::Type"), "the arm is in launcher_outcome_inner");
+    let outcome = production_code_without_comments(&file("features/launcher/surface/outcome.rs"));
+    let body = function_body(&outcome, "fn type_after_close(");
+    let close = body.find("launcher_close(").expect("it closes the launcher");
+    let flush = body.find("flush(").expect("it sends the close before typing");
+    let typed = body.find("type_recorded(").expect("it types the symbol");
+    assert!(close < flush && flush < typed, "launcher_close, then the flush, then the typing");
 }
 
 /// Launcher 2: Shift+Enter on an emoji row with `type` set hands the glue the `type` argv unchanged
@@ -102,7 +108,7 @@ fn typing_a_symbol_keeps_the_copy_rule() {
         let fake = FakeExecutor::new();
         fake.ok("wtype -", "");
         let ctx = RunContext { exec: &fake, spawner, history_path: None, path_dirs: &dirs };
-        let Ok(Done::Type { argv, text }) = perform(&mut l, a, &ctx) else { panic!("{spawner:?}: not a Type") };
+        let Ok(Done::Type { argv, text, .. }) = perform(&mut l, a, &ctx) else { panic!("{spawner:?}: not a Type") };
         assert!(fake.calls().is_empty(), "{spawner:?}: perform spawns nothing, the box closes first");
         assert_eq!(argv, config.type_argv, "the argv is `type` unchanged");
         assert_eq!(text, "\u{1f600}");

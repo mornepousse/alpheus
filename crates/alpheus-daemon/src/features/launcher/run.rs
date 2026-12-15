@@ -4,7 +4,7 @@
 
 use crate::actions::substitute;
 use crate::features::launcher::desktop::{BadExec, DesktopEntry, ExecContext, exec_argv};
-use crate::features::launcher::history::{app_key, command_key, source_key};
+use crate::features::launcher::history::{History, app_key, command_key, source_key};
 use crate::features::launcher::model::{Activation, Launcher};
 use crate::features::launcher::scan::has_program;
 use crate::features::launcher::sources::run_argv;
@@ -111,6 +111,8 @@ pub enum Done {
     Type {
         argv: Vec<String>,
         text: String,
+        /// The history id, kept once the typing command started (`type_recorded`).
+        record: String,
     },
 }
 
@@ -186,17 +188,37 @@ fn type_pick(l: &mut Launcher, ctx: &RunContext, text: String, record: &str) -> 
     if !has_program(ctx.path_dirs, prog) {
         return Err(failure(prog, ExecError::NotFound));
     }
-    remember(l, ctx, record);
-    Ok(Done::Type { argv: l.config.type_argv.clone(), text })
+    Ok(Done::Type { argv: l.config.type_argv.clone(), text, record: record.to_string() })
 }
 
 /// Types `text` with `argv`, the symbol on its stdin and never its argv, once the box is gone
-/// (the focus is back on the window that gets the keys). No scope, no wait; a failure is a fixed line.
-pub fn type_text(exec: &dyn Executor, argv: &[String], text: &str) {
-    let Some((prog, args)) = argv.split_first() else { return };
+/// (the focus is back on the window that gets the keys). No scope, no wait; a failure is a fixed
+/// line, and tells the caller so.
+pub fn type_text(exec: &dyn Executor, argv: &[String], text: &str) -> bool {
+    let Some((prog, args)) = argv.split_first() else { return false };
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    if exec.spawn_with_input(prog, &args, &[text.as_bytes()]).is_err() {
+    let started = exec.spawn_with_input(prog, &args, &[text.as_bytes()]).is_ok();
+    if !started {
         log("launcher: symbol not typed");
+    }
+    started
+}
+
+/// Where the open's history lives, kept past the box's close: the file, its bound, the clock.
+pub type HistoryAt<'a> = Option<(&'a Path, usize, u64)>;
+
+/// `type_text`, then the pick is recorded as a copy's is, but only once the command started: a
+/// failed typing leaves no entry. The box (and its in-memory history) is gone by now, so the file
+/// is read, one id added and written back.
+pub fn type_recorded(exec: &dyn Executor, (argv, text, record): (&[String], &str, &str), history: HistoryAt) {
+    if !type_text(exec, argv, text) {
+        return;
+    }
+    let Some((path, limit, now)) = history else { return };
+    let (mut h, _) = History::load(path, limit, now);
+    h.record(record, now);
+    if let Err(e) = h.save(path) {
+        log(&format!("launcher history not saved ({})", crate::log::error_word(&e)));
     }
 }
 

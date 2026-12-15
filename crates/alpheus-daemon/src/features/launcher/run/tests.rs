@@ -539,12 +539,25 @@ fn shift_enter_types_with_type_set() {
     let a = activation(&mut l, crate::keys::Key::ShiftEnter);
     assert_eq!(a, Activation::Type { text: "\u{20ac}".into(), record: "sym:\u{20ac}".into() });
     let done = perform(&mut l, a, &ctx(&fake, Spawner::Detached, Some(&h), &dirs));
-    assert_eq!(done, Ok(Done::Type { argv: v(&["wtype", "-"]), text: "\u{20ac}".into() }));
+    let record = "sym:\u{20ac}".to_string();
+    assert_eq!(done, Ok(Done::Type { argv: v(&["wtype", "-"]), text: "\u{20ac}".into(), record: record.clone() }));
     assert!(fake.calls().is_empty(), "perform spawns nothing: the box closes first");
-    assert_eq!(std::fs::read_to_string(&h).unwrap(), format!("{NOW}\t1\tsym:\u{20ac}\n"));
-    type_text(&fake, &v(&["wtype", "-"]), "\u{20ac}");
+    assert!(!h.exists(), "nothing is recorded before the command started");
+    let at = Some((h.as_path(), 200, NOW));
+    type_recorded(&fake, (&v(&["wtype", "-"]), "\u{20ac}", &record), at);
     assert_eq!(fake.calls(), ["wtype -"]);
     assert_eq!(fake.inputs(), [("wtype -".to_string(), "\u{20ac}".as_bytes().to_vec())]);
+    assert_eq!(std::fs::read_to_string(&h).unwrap(), format!("{NOW}\t1\tsym:\u{20ac}\n"));
+}
+
+#[test]
+fn a_failed_type_leaves_no_history_entry() {
+    let fake = FakeExecutor::new();
+    let h = TempDir::new("run-type-failed").join("history");
+    let at = Some((h.as_path(), 200, NOW));
+    type_recorded(&fake, (&v(&["wtype", "-"]), "\u{20ac}", "sym:\u{20ac}"), at);
+    assert_eq!(fake.calls(), ["wtype -"], "it was tried");
+    assert!(!h.exists(), "a failed typing is not remembered");
 }
 
 #[test]
