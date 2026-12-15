@@ -4,6 +4,7 @@
 mod read;
 
 use super::{Lexicon, Note, State, Verb, VoiceConfig, load_lexicon, prepare, verdict};
+use crate::captures::{Plan, plan_read};
 use crate::log::write as log;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{ReadVerb, Reply, Request, wipe};
@@ -13,7 +14,6 @@ use std::time::Instant;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     Selection(Instant),
-    #[allow(dead_code)] // built by read area (Task 12)
     Area(Instant),
 }
 
@@ -21,7 +21,7 @@ pub enum Source {
 /// halves are off.
 pub(crate) struct VoiceApp {
     config: VoiceConfig,
-    /// What the pill says for a moment (the pill reads it with Task 19; its expiry joins the timer).
+    /// What the pill says for a moment (the pill reads it).
     note: Option<Note>,
     no_protocol_logged: bool,
 }
@@ -47,7 +47,7 @@ impl VoiceApp {
         sentences
     }
 
-    #[allow(dead_code)] // read by the pill (Task 19)
+    #[allow(dead_code)] // read by the pill (the pill)
     pub(crate) fn note(&self) -> Option<Note> {
         self.note
     }
@@ -81,6 +81,9 @@ impl VoiceApp {
 /// read key the selection's read. Without a data-control protocol it says so once, in fixed words.
 pub(crate) fn request(app: &mut App, request: &Request) -> Reply {
     let reply = app.voice.answer(request);
+    if reply == Reply::Done && matches!(request, Request::Read(ReadVerb::Area)) {
+        return read_area(app);
+    }
     if reply == Reply::Done && matches!(request, Request::Read(ReadVerb::Selection)) && !crate::clipboard::control::read_for_voice(app) {
         if app.clipboard.is_none() && !std::mem::replace(&mut app.voice.no_protocol_logged, true) {
             log("voice: no data-control protocol; the selection is not read");
@@ -88,6 +91,18 @@ pub(crate) fn request(app: &mut App, request: &Request) -> Reply {
         app.voice.note = Some(Note::NothingToRead);
     }
     reply
+}
+
+/// `--read area`: the capture flow with the reading goal; refused as `--capture ocr` is.
+fn read_area(app: &mut App) -> Reply {
+    match plan_read(app.screencopy.is_some(), app.capture_tools()) {
+        Plan::Capture(job) => {
+            app.capture_guarded("verb", |app| app.capture_begin(job));
+            Reply::Done
+        }
+        Plan::Refuse(why) => Reply::Error(why.text().into()),
+        Plan::Select | Plan::Stop => Reply::Done,
+    }
 }
 
 impl App {
