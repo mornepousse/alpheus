@@ -61,7 +61,7 @@ With `shield = { trusted_wifi = ["Home", "Office"] }` and a configured `[shield]
 - Offline, or a VPN alone, changes nothing: a VPN does not make a café Wi-Fi trusted.
 - With a cable and a Wi-Fi up at once, the Wi-Fi decides.
 - Names are compared exactly, upper and lower case included. `trusted_wifi = []` makes every Wi-Fi
-  untrusted. A Wi-Fi whose name cannot be read counts as untrusted.
+  untrusted. A Wi-Fi whose name cannot be read (its access point went away between two reads) gives no verdict: nothing is decided, and the next network change judges again.
 - While Shield's state is unknown nothing is ordered; it is judged as soon as the flag is read.
 - A switch that meets another Shield command still running is judged again when that command ends.
 

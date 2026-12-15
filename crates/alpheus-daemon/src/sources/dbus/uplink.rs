@@ -32,10 +32,11 @@ fn id_of(path: &str) -> Option<u32> {
     path.rsplit('/').next()?.parse().ok()
 }
 
-/// The uplink, the first activated Wi-Fi winning over any cable. A Wi-Fi whose access point cannot
-/// be read (it went away between two calls, no SSID) is not trusted. NetworkManager absent: Offline.
-pub fn read(bus: &mut dyn Bus, trusted: &[String]) -> io::Result<Uplink> {
-    let Some(nm) = bus.owner(NM)? else { return Ok(Uplink::Offline) };
+/// The uplink, the first activated Wi-Fi winning over any cable. None: no verdict, because the Wi-Fi's
+/// access point cannot be read (it went away between two calls, no SSID): the next network signal
+/// judges again, and nothing is decided on a guess. NetworkManager absent: Offline.
+pub fn read(bus: &mut dyn Bus, trusted: &[String]) -> io::Result<Option<Uplink>> {
+    let Some(nm) = bus.owner(NM)? else { return Ok(Some(Uplink::Offline)) };
     let root = bus.get_all(&nm, network::PATH, network::INTERFACE)?;
     let mut cable = None;
     for path in root.paths("ActiveConnections") {
@@ -47,18 +48,19 @@ pub fn read(bus: &mut dyn Bus, trusted: &[String]) -> io::Result<Uplink> {
         match active.str("Type") {
             Some("802-11-wireless") => {
                 let access_point = active.path("SpecificObject").map(String::from);
-                let ssid = match access_point {
+                let ap = match access_point {
                     Some(ap) => optional(bus.get_all(&nm, &ap, wifi::ACCESS_POINT))?,
                     None => None,
                 };
-                let trusted = ssid.as_ref().and_then(|p| p.bytes("Ssid")).is_some_and(|ssid| trusted.iter().any(|t| t.as_bytes() == ssid));
-                return Ok(Uplink::Wifi { id, trusted });
+                let Some(ssid) = ap.as_ref().and_then(|p| p.bytes("Ssid")) else { return Ok(None) };
+                let trusted = trusted.iter().any(|t| t.as_bytes() == ssid);
+                return Ok(Some(Uplink::Wifi { id, trusted }));
             }
             Some("802-3-ethernet") if cable.is_none() => cable = Some(id),
             _ => {}
         }
     }
-    Ok(cable.map_or(Uplink::Offline, |id| Uplink::Ethernet { id }))
+    Ok(Some(cable.map_or(Uplink::Offline, |id| Uplink::Ethernet { id })))
 }
 
 #[cfg(test)]

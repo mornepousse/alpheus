@@ -22,34 +22,34 @@ fn on(ssid: &str) -> FakeBus {
 #[test]
 fn trusted_wifi_is_trusted() {
     let mut bus = on("Maison-Test");
-    assert_eq!(read(&mut bus, &names(&["Cafe-Libre", "Maison-Test"])).unwrap(), Uplink::Wifi { id: 9, trusted: true });
+    assert_eq!(read(&mut bus, &names(&["Cafe-Libre", "Maison-Test"])).unwrap(), Some(Uplink::Wifi { id: 9, trusted: true }));
 }
 
 #[test]
 fn untrusted_wifi_is_not() {
     let mut bus = on("Cafe-Libre");
-    assert_eq!(read(&mut bus, &names(&["Maison-Test"])).unwrap(), Uplink::Wifi { id: 9, trusted: false });
-    assert_eq!(read(&mut bus, &[]).unwrap(), Uplink::Wifi { id: 9, trusted: false }, "an empty list trusts nothing");
+    assert_eq!(read(&mut bus, &names(&["Maison-Test"])).unwrap(), Some(Uplink::Wifi { id: 9, trusted: false }));
+    assert_eq!(read(&mut bus, &[]).unwrap(), Some(Uplink::Wifi { id: 9, trusted: false }), "an empty list trusts nothing");
 }
 
 #[test]
 fn the_case_matters() {
     let mut bus = on("maison-test");
-    assert_eq!(read(&mut bus, &names(&["Maison-Test"])).unwrap(), Uplink::Wifi { id: 9, trusted: false });
+    assert_eq!(read(&mut bus, &names(&["Maison-Test"])).unwrap(), Some(Uplink::Wifi { id: 9, trusted: false }));
 }
 
 #[test]
 fn wifi_wins_over_ethernet() {
     // The workstation has both activated (10 is the cable, primary).
     let mut bus = on("Cafe-Libre");
-    assert_eq!(read(&mut bus, &names(&["Maison-Test"])).unwrap(), Uplink::Wifi { id: 9, trusted: false });
+    assert_eq!(read(&mut bus, &names(&["Maison-Test"])).unwrap(), Some(Uplink::Wifi { id: 9, trusted: false }));
 }
 
 #[test]
 fn ethernet_alone() {
     let mut bus = on("Cafe-Libre");
     bus.props.remove(&(format!("{AC}/9"), ACTIVE.to_string()));
-    assert_eq!(read(&mut bus, &[]).unwrap(), Uplink::Ethernet { id: 10 });
+    assert_eq!(read(&mut bus, &[]).unwrap(), Some(Uplink::Ethernet { id: 10 }));
 }
 
 #[test]
@@ -57,20 +57,20 @@ fn vpn_only_is_offline() {
     let mut bus = on("Cafe-Libre");
     bus.props.remove(&(format!("{AC}/9"), ACTIVE.to_string()));
     bus.props.remove(&(format!("{AC}/10"), ACTIVE.to_string()));
-    assert_eq!(read(&mut bus, &[]).unwrap(), Uplink::Offline, "two WireGuard tunnels left");
+    assert_eq!(read(&mut bus, &[]).unwrap(), Some(Uplink::Offline), "two WireGuard tunnels left");
 }
 
 #[test]
 fn a_connection_not_activated_does_not_count() {
     let mut bus = on("Cafe-Libre");
     bus.props_mut(&format!("{AC}/9"), ACTIVE).0.insert("State".into(), Prop::Int(1));
-    assert_eq!(read(&mut bus, &[]).unwrap(), Uplink::Ethernet { id: 10 });
+    assert_eq!(read(&mut bus, &[]).unwrap(), Some(Uplink::Ethernet { id: 10 }));
 }
 
 #[test]
 fn no_networkmanager_is_offline() {
     let mut bus = FakeBus::empty();
-    assert_eq!(read(&mut bus, &names(&["Maison-Test"])).unwrap(), Uplink::Offline);
+    assert_eq!(read(&mut bus, &names(&["Maison-Test"])).unwrap(), Some(Uplink::Offline));
     assert_eq!(bus.calls, ["GetNameOwner org.freedesktop.NetworkManager"]);
 }
 
@@ -83,14 +83,16 @@ fn the_id_is_the_active_connection_number() {
     let root = bus.props_mut(PATH, "org.freedesktop.NetworkManager");
     let Some(Prop::Paths(paths)) = root.0.get_mut("ActiveConnections") else { panic!("recorded") };
     paths.iter_mut().filter(|p| **p == from).for_each(|p| *p = to.clone());
-    assert_eq!(read(&mut bus, &names(&["Maison-Test"])).unwrap(), Uplink::Wifi { id: 42, trusted: true });
+    assert_eq!(read(&mut bus, &names(&["Maison-Test"])).unwrap(), Some(Uplink::Wifi { id: 42, trusted: true }));
 }
 
 #[test]
-fn an_access_point_gone_is_not_trusted() {
+fn an_access_point_that_cannot_be_read_gives_no_verdict() {
     let mut bus = on("Maison-Test");
     bus.props.remove(&(format!("{AP}/10"), ACCESS_POINT.to_string()));
-    assert_eq!(read(&mut bus, &names(&["Maison-Test"])).unwrap(), Uplink::Wifi { id: 9, trusted: false });
+    assert_eq!(read(&mut bus, &names(&["Maison-Test"])).unwrap(), None, "neither trusted nor untrusted: judged at the next signal");
+    bus.props_mut(&format!("{AC}/9"), ACTIVE).0.remove("SpecificObject");
+    assert_eq!(read(&mut bus, &[]).unwrap(), None, "no access point named");
 }
 
 #[test]
@@ -158,6 +160,19 @@ mod session {
         assert_eq!(read, [Some(Uplink::Wifi { id: 9, trusted: true }), Some(Uplink::Wifi { id: 9, trusted: false })]);
         let last = messages(states.last().cloned()).pop();
         assert_eq!(last, Some(Msg::Uplink(Uplink::Wifi { id: 9, trusted: false })), "the uplink rides last");
+    }
+
+    #[test]
+    fn an_unreadable_access_point_publishes_no_uplink() {
+        let mut bus = on("Maison-Test");
+        bus.props.remove(&(format!("{AP}/10"), ACCESS_POINT.to_string()));
+        let trusted = names(&["Maison-Test"]);
+        let states = over(&mut bus, Some(&trusted));
+        assert!(states.iter().all(|s| s.uplink.is_none()));
+        assert!(
+            states.into_iter().flat_map(|s| messages(Some(s))).all(|m| !matches!(m, Msg::Uplink(_))),
+            "no message, the machine keeps the last verdict"
+        );
     }
 }
 

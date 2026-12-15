@@ -177,7 +177,7 @@ fn no_ssid_is_ever_held_or_shown() {
     bus.with_wifi();
     let ap = "/org/freedesktop/NetworkManager/AccessPoint/10";
     bus.props_mut(ap, "org.freedesktop.NetworkManager.AccessPoint").0.insert("Ssid".into(), Prop::Bytes(b"Cafe-Libre".to_vec()));
-    let uplink = crate::sources::dbus::uplink::read(&mut bus, &["Maison-Test".to_string()]).unwrap();
+    let uplink = crate::sources::dbus::uplink::read(&mut bus, &["Maison-Test".to_string()]).unwrap().unwrap();
     let mut r = rig("no_ssid_is_ever_held_or_shown");
     r.uplink(uplink);
     r.flag(true);

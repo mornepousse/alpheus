@@ -18,7 +18,7 @@ use units::UnitsLink;
 /// failure is the network domain's.
 fn uplinked(bus: &mut dyn Bus, s: &mut SystemState) -> io::Result<()> {
     let Some(trusted) = s.trusted.clone() else { return Ok(()) };
-    s.uplink = Some(uplink::read(bus, &trusted)?);
+    s.uplink = uplink::read(bus, &trusted)?;
     Ok(())
 }
 
