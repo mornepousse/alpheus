@@ -14,9 +14,10 @@ const DATA_URL: &str = "https://www.unicode.org/Public/16.0.0/ucd/UnicodeData.tx
 const RANGES: &[(u32, u32)] =
     &[(0xA1, 0xBF), (0xD7, 0xD7), (0xF7, 0xF7), (0x370, 0x3FF), (0x2000, 0x20CF), (0x2100, 0x22FF), (0x2500, 0x27BF)];
 
-/// General categories left out (decision 8): a lone control character, unassigned, private-use or
-/// surrogate code point, or combining mark is neither drawable nor searchable.
-const LEFT_OUT: &[&str] = &["Cc", "Cn", "Co", "Cs", "Mn", "Me"];
+/// General categories left out (decision 8): a lone control or format character (a bidi override,
+/// the soft hyphen), line or paragraph separator, unassigned, private-use or surrogate code point,
+/// or combining mark is neither drawable nor searchable. The spaces (`Zs`) stay: they are rows.
+const LEFT_OUT: &[&str] = &["Cc", "Cf", "Cn", "Co", "Cs", "Mn", "Me", "Zl", "Zp"];
 
 fn is_tone(c: char) -> bool {
     ('\u{1F3FB}'..='\u{1F3FF}').contains(&c)
@@ -177,6 +178,9 @@ fn everyday_symbols_are_there() {
     assert_eq!(row_of("\u{D7}").0.name, "multiplication sign");
     // CLDR annotates ASCII punctuation: it is searchable too.
     assert_eq!(row_of("#").0.name, "number sign");
-    // Control characters, combining marks and the emoji's skin tones are not rows.
-    assert!(rows(Set::Unicode).all(|(_, e, _)| !e.symbol.starts_with(['\u{85}', '\u{300}', '\u{1F3FB}'])));
+    // Control, format and separator characters (a bidi override, the soft hyphen), combining marks
+    // and the emoji's skin tones are not rows; the plain space is.
+    let hidden = ['\u{85}', '\u{ad}', '\u{300}', '\u{200b}', '\u{2028}', '\u{2029}', '\u{202e}', '\u{2066}', '\u{1F3FB}'];
+    assert!(rows(Set::Unicode).all(|(_, e, _)| !e.symbol.starts_with(hidden)));
+    assert!(rows(Set::Unicode).any(|(_, e, _)| e.symbol == "\u{2003}"));
 }

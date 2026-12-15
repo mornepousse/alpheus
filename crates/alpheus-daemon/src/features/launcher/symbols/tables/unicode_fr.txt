@@ -39,7 +39,6 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ª			
 «	guillemet gauche	anti-lambda|chevron|citation|crochet oblique|crochets|gauche|guillemet gauche	
 ¬	négation	négation|non	negation|negation|non
-­			
 ¯			
 °	degré	degré|heure|preuve	degre|degre|heure|preuve
 ±	plus-moins	plus-moins	
@@ -213,11 +212,6 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
  			
  			
  			
-​			
-‌			
-‍			
-‎			
-‏			
 ‐	trait d’union	tiret|trait d’union	trait d'union|tiret|trait d'union
 ‑			
 ‒			
@@ -242,13 +236,6 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ‥			
 …	points de suspension	ellipse|points de suspension|suspension	
 ‧	point de coupure de mot	point|point de coupure de mot|tiret|union	
- 			
- 			
-‪			
-‫			
-‬			
-‭			
-‮			
  			
 ‰	pour mille	par mille|pour mille	
 ‱			
@@ -296,21 +283,6 @@ _	trait de soulignement	ligne|tiret|tiret bas|trait de soulignement
 ⁝			
 ⁞			
  			
-⁠			
-⁡			
-⁢			
-⁣			
-⁤			
-⁦			
-⁧			
-⁨			
-⁩			
-⁪			
-⁫			
-⁬			
-⁭			
-⁮			
-⁯			
 ⁰			
 ⁱ			
 ⁴			

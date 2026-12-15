@@ -39,7 +39,6 @@ _	low line	dash|line|low|underdash|underline
 ª	feminine ordinal indicator			
 «	left-pointing double angle quotation mark	angle|brackets|carets|chevron|guillemet|left|quote		
 ¬	not sign	negation|not		
-­	soft hyphen			
 ¯	macron			
 °	degree sign	degree|hour|proof		
 ±	plus-minus sign	plus-minus		
@@ -213,11 +212,6 @@ _	low line	dash|line|low|underdash|underline
  	punctuation space			
  	thin space			
  	hair space			
-​	zero width space			
-‌	zero width non-joiner			
-‍	zero width joiner			
-‎	left-to-right mark			
-‏	right-to-left mark			
 ‐	hyphen	dash|hyphen		
 ‑	non-breaking hyphen			
 ‒	figure dash			
@@ -242,13 +236,6 @@ _	low line	dash|line|low|underdash|underline
 ‥	two dot leader			
 …	horizontal ellipsis	dots|ellipsis|omission		
 ‧	hyphenation point	dash|hyphen|hyphenation|point		
- 	line separator			
- 	paragraph separator			
-‪	left-to-right embedding			
-‫	right-to-left embedding			
-‬	pop directional formatting			
-‭	left-to-right override			
-‮	right-to-left override			
  	narrow no-break space			
 ‰	per mille sign	mil|mille|per|permil|permille		
 ‱	per ten thousand sign			
@@ -296,21 +283,6 @@ _	low line	dash|line|low|underdash|underline
 ⁝	tricolon			
 ⁞	vertical four dots			
  	medium mathematical space			
-⁠	word joiner			
-⁡	function application			
-⁢	invisible times			
-⁣	invisible separator			
-⁤	invisible plus			
-⁦	left-to-right isolate			
-⁧	right-to-left isolate			
-⁨	first strong isolate			
-⁩	pop directional isolate			
-⁪	inhibit symmetric swapping			
-⁫	activate symmetric swapping			
-⁬	inhibit arabic form shaping			
-⁭	activate arabic form shaping			
-⁮	national digit shapes			
-⁯	nominal digit shapes			
 ⁰	superscript zero			
 ⁱ	superscript latin small letter i			
 ⁴	superscript four			

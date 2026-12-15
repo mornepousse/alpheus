@@ -5,7 +5,7 @@
 //     sha256 78b50ed824fd2b68e7cbc3ab92f364407aa285d9f7920785bdb8d3b138d97fef
 //   https://raw.githubusercontent.com/unicode-org/cldr-json/47.0.0/cldr-json/cldr-annotations-derived-full/annotationsDerived/fr/annotations.json
 //     sha256 eeefc967e02b442f7396574111e3b01bd7f5a52447d96b82018ad2289b714089
-// 1496 lines of `symbol\tname\tkeywords\tfolded\n`, see line.rs. Do not edit by hand.
+// 1468 lines of `symbol\tname\tkeywords\tfolded\n`, see line.rs. Do not edit by hand.
 //
 // © 2024 Unicode®, Inc.
 // Copyright © 2015-2024 Unicode, Inc.
