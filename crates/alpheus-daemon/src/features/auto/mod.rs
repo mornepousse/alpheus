@@ -5,11 +5,13 @@
 
 mod app;
 mod config;
+mod headset;
 mod power;
 mod shield;
 
 pub(crate) use app::AutoApp;
 pub use config::{AutoConfig, NightLightConfig, Place, ShieldAuto};
+pub use headset::{HeadsetPause, bt_address};
 pub use power::{PowerActs, PowerSaver};
 pub use shield::AutoShield;
 
