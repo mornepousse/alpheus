@@ -8,9 +8,15 @@ use sha2::{Digest, Sha256};
 pub(super) fn pinned(var: &str) -> (String, String) {
     let path = std::env::var(format!("ALPHEUS_{var}")).unwrap_or_else(|_| panic!("ALPHEUS_{var}"));
     let given = std::env::var(format!("ALPHEUS_{var}_SHA256")).unwrap_or_else(|_| panic!("ALPHEUS_{var}_SHA256"));
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{var}: unreadable file"));
+    pinned_file(var, &path, &given)
+}
+
+/// The file at `path` (`label` names it in the messages) and its sha256 (lowercase hex); panics
+/// unless the sha256 equals `given`, in either case.
+pub(super) fn pinned_file(label: &str, path: &str, given: &str) -> (String, String) {
+    let text = std::fs::read_to_string(path).unwrap_or_else(|_| panic!("{label}: unreadable file"));
     let got = hex(&Sha256::digest(text.as_bytes()));
-    assert!(got == given.to_ascii_lowercase(), "{var}: sha256 {got}, expected {given}");
+    assert!(got == given.to_ascii_lowercase(), "{label}: sha256 {got}, expected {given}");
     (text, got)
 }
 
@@ -26,20 +32,14 @@ fn hex(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
 
-    /// `pinned` reads its file and its pin from the environment: run it on one thread of its own
-    /// with the variables set around the call (the names are this test's alone).
-    fn with_file(var: &str, text: &str, sha: &str) -> std::thread::Result<(String, String)> {
-        let dir = std::env::temp_dir().join(format!("alpheus-pinned-{var}-{}", std::process::id()));
+    /// `pinned_file` over a file of its own in a temporary directory; no environment involved.
+    fn with_file(label: &str, text: &str, sha: &str) -> std::thread::Result<(String, String)> {
+        let dir = std::env::temp_dir().join(format!("alpheus-pinned-{label}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("source.txt");
         std::fs::write(&file, text).unwrap();
-        // SAFETY: the variable names are unique to the test that sets them.
-        unsafe {
-            std::env::set_var(format!("ALPHEUS_{var}"), &file);
-            std::env::set_var(format!("ALPHEUS_{var}_SHA256"), sha);
-        }
-        let var = var.to_owned();
-        let out = std::panic::catch_unwind(move || pinned(&var));
+        let (label, path, sha) = (label.to_owned(), file.to_string_lossy().into_owned(), sha.to_owned());
+        let out = std::panic::catch_unwind(move || pinned_file(&label, &path, &sha));
         std::fs::remove_dir_all(dir).unwrap();
         out
     }

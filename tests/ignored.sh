@@ -13,7 +13,7 @@
 # `lib` is the crate's unit tests. Its two lines exist so that every target holding an `#[ignore]`
 # test has a line; their filters pick tests that are inert here: `render_every_style_for_the_docs`
 # writes images only when ALPHEUS_RENDER_DIR is set (the line unsets it, so a caller's shell cannot
-# make it write), and `refused_mlock_child` is the child of its parent test. the `regenerate_the_*`
+# make it write), and `refused_mlock_child` is the child of its parent test. The `regenerate_the_*`
 # tests are generators that need downloaded Unicode and CLDR files: they stay out of the filter.
 set -eu
 

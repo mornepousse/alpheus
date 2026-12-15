@@ -52,4 +52,4 @@ Nerd is dropped and Lot 7 is skipped.
 ## Owner's decision (2026-12-15)
 
 The owner read the caveat and chose to ship the Nerd Fonts glyph names (identifier and code point
-only) under the repository's MIT licence, with its notice in `NOTICE`. Lot 7 goes ahead.
+only) under Nerd Fonts' own MIT licence (Copyright (c) 2014 Ryan L McIntyre), with that notice in `NOTICE`. Lot 7 goes ahead.
