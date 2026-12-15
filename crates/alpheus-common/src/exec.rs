@@ -8,6 +8,8 @@
 //!   (`the_only_system_executor_is_wrapped_in_non_blocking`, in the daemon's guardrails);
 //! - write more than one page to a program's standard input (`MAX_INPUT`), so a write never waits
 //!   for the program to read (a payload that needs more goes through a file: `run_with_stdin_file`).
+//! - hand a watched program more than a page of input through a pipe (`spawn_watched_with_input`): a
+//!   longer text goes through a private file (`WatchedInput::File`);
 //! - signal a program it did not start, or one already reaped: a watched program (`spawn_watched`) is
 //!   interrupted through its own process group (by its pid if it left that group) only while it is
 //!   still our unreaped child (`an_interrupt_is_never_sent_to_a_reaped_pid`).
@@ -195,6 +197,20 @@ pub trait Executor: Send + Sync {
         Err(ExecError::Io("watched programs are not supported".into()))
     }
 
+    /// `spawn_watched` with a standard input: the bytes (at most `MAX_INPUT`, written once the
+    /// program runs, then the end of file) or a private file (opened read-only, never through a
+    /// link). More than a page, or a file that cannot be opened: refused, nothing started. A write
+    /// error after the start is ignored: the program's end judges it. Not supported by default.
+    fn spawn_watched_with_input(
+        &self,
+        _prog: &str,
+        _args: &[&str],
+        _input: WatchedInput<'_>,
+        _stdout: Option<&std::path::Path>,
+    ) -> Result<Box<dyn Watched>, ExecError> {
+        Err(ExecError::Io("watched programs are not supported".into()))
+    }
+
     /// `spawn_watched` for a program that must outlive its launcher: no PDEATHSIG (it is not
     /// interrupted when the launching thread, or the daemon, ends), standard output `/dev/null`.
     /// For the scheduled shutdown's power off command, which may end the session before it returns
@@ -203,6 +219,15 @@ pub trait Executor: Send + Sync {
     fn spawn_watched_free(&self, _prog: &str, _args: &[&str]) -> Result<Box<dyn Watched>, ExecError> {
         Err(ExecError::Io("watched programs are not supported".into()))
     }
+}
+
+/// What a watched program reads on its standard input (`Executor::spawn_watched_with_input`).
+#[derive(Debug, Clone, Copy)]
+pub enum WatchedInput<'a> {
+    /// Up to `MAX_INPUT` bytes, written to a pipe that is then closed.
+    Bytes(&'a [u8]),
+    /// A private file, opened read-only and never through a link.
+    File(&'a std::path::Path),
 }
 
 /// A program started by `spawn_watched`. It is our child until it is reaped here, so its pid, which

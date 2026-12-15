@@ -907,6 +907,54 @@ fn a_watched_program_writes_its_output_to_the_file_given() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The bytes reach the program's standard input, then the end of file; its output goes to the file.
+#[test]
+fn spawn_watched_with_input_feeds_the_bytes_then_closes() {
+    let dir = scratch("feed");
+    let out = dir.join("out.txt");
+    let mut child =
+        exec().spawn_watched_with_input("sh", &["-c", "cat"], WatchedInput::Bytes("une phrase\n".as_bytes()), Some(&out)).unwrap();
+    assert_eq!(child.wait_exit(Duration::from_secs(3)), Some(Some(0)), "cat ended: the input was closed");
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), "une phrase\n");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// More than a page is refused before anything starts; exactly a page goes.
+#[test]
+fn spawn_watched_with_input_refuses_past_a_page_and_starts_nothing() {
+    let dir = scratch("page");
+    let marker = dir.join("started");
+    let script = format!("touch {}", marker.display());
+    let page = vec![b'a'; MAX_INPUT];
+    let over = vec![b'a'; MAX_INPUT + 1];
+    let refused = exec().spawn_watched_with_input("sh", &["-c", &script], WatchedInput::Bytes(&over), None);
+    assert!(matches!(refused, Err(ExecError::Io(_))));
+    assert!(!marker.exists(), "nothing started");
+    let mut ok = exec().spawn_watched_with_input("sh", &["-c", &script], WatchedInput::Bytes(&page), None).unwrap();
+    assert_eq!(ok.wait_exit(Duration::from_secs(3)), Some(Some(0)));
+    assert!(marker.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A file is the standard input as it is; a link in its place is refused, nothing started.
+#[test]
+fn spawn_watched_with_input_reads_a_file() {
+    let dir = scratch("file");
+    let (input, out, link, marker) = (dir.join("in.txt"), dir.join("out.txt"), dir.join("link"), dir.join("started"));
+    std::fs::write(&input, "from a file").unwrap();
+    let mut child = exec().spawn_watched_with_input("sh", &["-c", "cat"], WatchedInput::File(&input), Some(&out)).unwrap();
+    assert_eq!(child.wait_exit(Duration::from_secs(3)), Some(Some(0)));
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), "from a file");
+    std::os::unix::fs::symlink(&input, &link).unwrap();
+    let script = format!("touch {}", marker.display());
+    let refused = exec().spawn_watched_with_input("sh", &["-c", &script], WatchedInput::File(&link), None);
+    assert!(matches!(refused, Err(ExecError::Io(_))), "never through a link");
+    let missing = exec().spawn_watched_with_input("sh", &["-c", &script], WatchedInput::File(&dir.join("absent")), None);
+    assert!(matches!(missing, Err(ExecError::Io(_))));
+    assert!(!marker.exists(), "nothing started");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn spawn_watched_names_a_missing_program_and_starts_nothing_after_closing() {
     assert_eq!(exec().spawn_watched("alpheus-nonexistent-program", &[], None).err(), Some(ExecError::NotFound));

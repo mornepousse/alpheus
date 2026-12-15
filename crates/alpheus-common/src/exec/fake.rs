@@ -8,7 +8,7 @@
 //!
 //! See: CONTRIBUTING.md (fakes), AGENTS.md ("Rules for agents"), docs/ARCHITECTURE.md ("Tests").
 
-use super::{CaptureEnd, CaptureLimits, Captured, ExecError, Executor, Output, Stream, Watched};
+use super::{CaptureEnd, CaptureLimits, Captured, ExecError, Executor, MAX_INPUT, Output, Stream, Watched, WatchedInput};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -160,6 +160,7 @@ pub struct FakeChild(Arc<Mutex<FakeChildState>>);
 struct FakeChildState {
     line: String,
     stdout: Option<PathBuf>,
+    input: Option<Vec<u8>>,
     ended: Option<Option<i32>>,
     on_interrupt: Option<Option<i32>>,
     interrupts: usize,
@@ -180,6 +181,11 @@ impl FakeChild {
     /// The file its standard output went to.
     pub fn stdout(&self) -> Option<PathBuf> {
         self.0.lock().unwrap().stdout.clone()
+    }
+
+    /// What `spawn_watched_with_input` fed it: the bytes, or the file's bytes read at the start.
+    pub fn input(&self) -> Option<Vec<u8>> {
+        self.0.lock().unwrap().input.clone()
     }
 
     /// The program ends: `code`, None for a signal.
@@ -382,6 +388,43 @@ impl Executor for FakeExecutor {
 
     /// Answers as `watch_ok` or `watch_err` programmed the program; an unprogrammed one is not found.
     fn spawn_watched(&self, prog: &str, args: &[&str], stdout: Option<&Path>) -> Result<Box<dyn Watched>, ExecError> {
+        self.start_watched(prog, args, stdout, None)
+    }
+
+    /// As `spawn_watched`, the input recorded (`FakeChild::input`); more than `MAX_INPUT` bytes or an
+    /// unreadable file are refused, as the real one does, nothing recorded.
+    fn spawn_watched_with_input(
+        &self,
+        prog: &str,
+        args: &[&str],
+        input: WatchedInput<'_>,
+        stdout: Option<&Path>,
+    ) -> Result<Box<dyn Watched>, ExecError> {
+        let bytes = match input {
+            WatchedInput::Bytes(b) if b.len() > MAX_INPUT => {
+                return Err(ExecError::Io(format!("standard input of {} bytes refused (at most {MAX_INPUT})", b.len())));
+            }
+            WatchedInput::Bytes(b) => b.to_vec(),
+            WatchedInput::File(path) => std::fs::read(path).map_err(|e| ExecError::Io(e.to_string()))?,
+        };
+        self.start_watched(prog, args, stdout, Some(bytes))
+    }
+
+    /// As `spawn_watched` (programmed with `watch_ok` or `watch_err`), recorded the same way.
+    fn spawn_watched_free(&self, prog: &str, args: &[&str]) -> Result<Box<dyn Watched>, ExecError> {
+        self.spawn_watched(prog, args, None)
+    }
+}
+
+impl FakeExecutor {
+    /// The one start of a fake watched program, with or without an input.
+    fn start_watched(
+        &self,
+        prog: &str,
+        args: &[&str],
+        stdout: Option<&Path>,
+        input: Option<Vec<u8>>,
+    ) -> Result<Box<dyn Watched>, ExecError> {
         let l = line(prog, args);
         self.calls.lock().unwrap().push(l.clone());
         let on_interrupt = match self.watched.lock().unwrap().get(prog).cloned() {
@@ -394,16 +437,12 @@ impl Executor for FakeExecutor {
             let mut s = child.0.lock().unwrap();
             s.line = l;
             s.stdout = stdout.map(Path::to_path_buf);
+            s.input = input;
             s.on_interrupt = on_interrupt;
             s.exit_fd = *self.exit_fds.lock().unwrap() == ExitFds::Silent;
         }
         self.children.lock().unwrap().push(child.clone());
         Ok(Box::new(FakeWatched(child)))
-    }
-
-    /// As `spawn_watched` (programmed with `watch_ok` or `watch_err`), recorded the same way.
-    fn spawn_watched_free(&self, prog: &str, args: &[&str]) -> Result<Box<dyn Watched>, ExecError> {
-        self.spawn_watched(prog, args, None)
     }
 }
 
@@ -523,6 +562,29 @@ mod tests {
             [("nmcli --ask device wifi connect Bureau-Test".to_string(), b"fake-pass\n".to_vec()), ("nmcli x".to_string(), b"y".to_vec())]
         );
         assert!(f.calls().iter().all(|c| !c.contains("fake-pass")), "the input is not on the line");
+    }
+
+    #[test]
+    fn the_fake_records_the_input() {
+        let f = FakeExecutor::new();
+        f.watch_ok("tts", None);
+        let dir = std::env::temp_dir().join(format!("alpheus-fake-watched-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("in.txt");
+        std::fs::write(&file, b"from a file").unwrap();
+        let _a = f.spawn_watched_with_input("tts", &["--out", "x"], WatchedInput::Bytes(b"une phrase"), None).unwrap();
+        let _b = f.spawn_watched_with_input("tts", &[], WatchedInput::File(&file), None).unwrap();
+        let _c = f.spawn_watched("tts", &[], None).unwrap();
+        let children = f.children();
+        assert_eq!(children[0].input(), Some(b"une phrase".to_vec()));
+        assert_eq!(children[1].input(), Some(b"from a file".to_vec()), "the file's bytes, read at the start");
+        assert_eq!(children[2].input(), None);
+        assert_eq!(f.calls()[0], "tts --out x", "the text is not on the line");
+        let over = vec![0u8; MAX_INPUT + 1];
+        assert!(f.spawn_watched_with_input("tts", &[], WatchedInput::Bytes(&over), None).is_err(), "as the real one");
+        assert!(f.spawn_watched_with_input("tts", &[], WatchedInput::File(&dir.join("absent")), None).is_err());
+        assert_eq!(f.children().len(), 3, "a refusal starts nothing");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
