@@ -243,14 +243,15 @@ pub trait Watched: Send {
     /// runs. The first call that sees the end reaps it; the later ones give the same answer.
     fn try_exit(&mut self) -> Option<Option<i32>>;
     /// Sends SIGINT to the program's own process group (the program and what it started, never
-    /// another group). False when it has already ended: nothing is sent.
+    /// another group), then SIGCONT, so a paused program acts on it. False when it has already
+    /// ended: nothing is sent.
     fn interrupt(&mut self) -> bool;
-    /// Sends SIGTERM to the program's own process group, as `interrupt` does with SIGINT: asks it to
-    /// end. False when it has already ended: nothing is sent.
+    /// Sends SIGTERM to the program's own process group, then SIGCONT, as `interrupt` does with
+    /// SIGINT: asks it to end, paused or not. False when it has already ended: nothing is sent.
     fn terminate(&mut self) -> bool;
     /// Sends SIGSTOP to the program's own process group (it keeps its place, say a sentence being
-    /// played): it does not act on a SIGTERM until `resume`. False when it has already ended:
-    /// nothing is sent.
+    /// played). `interrupt` and `terminate` wake it to end it, and a drop's SIGKILL needs no waking.
+    /// False when it has already ended: nothing is sent.
     fn pause(&mut self) -> bool;
     /// Sends SIGCONT to the program's own process group: it runs on from where `pause` stopped it.
     /// False when it has already ended: nothing is sent.
@@ -266,7 +267,8 @@ pub trait Watched: Send {
     /// Lets the program run on with nobody watching: the handle goes without the kill a drop sends.
     /// For the daemon's shutdown, once a recorder it interrupted has had its time and may still be
     /// finishing its file: a kill would leave the file unplayable. The program is not reaped here; it
-    /// stays our child until it ends or we exit.
+    /// stays our child until it ends or we exit. Releasing a paused program leaves it stopped: resume
+    /// it first if it must run on.
     fn release(self: Box<Self>);
 }
 #[cfg(test)]

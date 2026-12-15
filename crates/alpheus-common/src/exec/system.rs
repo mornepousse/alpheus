@@ -699,7 +699,10 @@ impl Watched for WatchedChild {
             return false;
         }
         // Not reaped (try_exit just saw it running): its pid, its group's, is still ours.
-        signal_group_and_pid(self.child.id(), libc::SIGINT)
+        let sent = signal_group_and_pid(self.child.id(), libc::SIGINT);
+        // A stopped group keeps the signal pending: wake it, as a shell does for a stopped job.
+        signal_group_and_pid(self.child.id(), libc::SIGCONT);
+        sent
     }
 
     fn terminate(&mut self) -> bool {
@@ -707,7 +710,10 @@ impl Watched for WatchedChild {
             return false;
         }
         // Not reaped (try_exit just saw it running): its pid, its group's, is still ours.
-        signal_group_and_pid(self.child.id(), libc::SIGTERM)
+        let sent = signal_group_and_pid(self.child.id(), libc::SIGTERM);
+        // A stopped group keeps the signal pending: wake it, as a shell does for a stopped job.
+        signal_group_and_pid(self.child.id(), libc::SIGCONT);
+        sent
     }
 
     fn pause(&mut self) -> bool {

@@ -1255,6 +1255,20 @@ fn a_paused_program_stops_and_resumes() {
     assert!(!ended.pause() && !ended.resume(), "an ended program gets no signal");
 }
 
+/// A stopped group keeps SIGINT and SIGTERM pending: ending a paused program must wake it too, or it
+/// is never reaped (a speed step, a stop or the daemon's exit while paused).
+#[test]
+fn a_paused_program_still_ends_on_terminate_and_interrupt() {
+    for terminate in [true, false] {
+        let mut child = exec().spawn_watched("sleep", &["30"], None).unwrap();
+        let pid = child.pid().expect("our child");
+        assert!(child.pause());
+        assert_eq!(state_becomes(pid, |c| c == 'T'), 'T', "stopped");
+        assert!(if terminate { child.terminate() } else { child.interrupt() });
+        assert!(child.wait_exit(Duration::from_secs(3)).is_some(), "ended though it was paused (terminate: {terminate})");
+    }
+}
+
 /// Pause and resume, like the interrupt, are sent only to a program not reaped yet: once reaped its
 /// pid may be another process's, so the order is read in the source.
 #[test]
