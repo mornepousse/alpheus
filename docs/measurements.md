@@ -300,7 +300,8 @@ config is `power_saver = 20`, `shield = { trusted_wifi = ["Elsewhere"] }`, `head
 control (the log says `night light: a gamma control failed` once per output): the night light's
 tables are therefore not held, and this measures the gamma manager's binding, the schedule and the
 three failed controls, not the held memfds. The measuring test is a throwaway case, never committed;
-`startup_tray::auto_off_costs_nothing` is the committed one.
+`startup_tray::auto_costs_no_thread_and_no_wakeup` is the committed one: the same bar with and
+without an `[auto]` table, equal threads, no extra wake-up.
 
 | Measure | Base | Branch, no `[auto]` | Branch, four keys on |
 |---|---:|---:|---:|
@@ -315,13 +316,16 @@ three failed controls, not the held memfds. The measuring test is a throwaway ca
   wake-up of its own from any key, the night light riding the clock's tick. The hour the plan asks
   for was not run: 600 s is a sixth of it, so 120 an hour for each, and no ramp falls inside.
 - Without the table the branch reads +60…+280 KB of PSS and +8…+16 KB of anonymous memory over the
-  base: the larger binary (+100 KiB, the branch's other work included, the night light's code, the
-  quick panel's row), file pages. Threads and wake-ups are equal; the `[auto]` keys themselves
-  are what `auto_off_costs_nothing` pins: 3 threads and 0 wake-ups with the table absent.
+  base. The mean over the three runs is +168 KB of PSS (10,287 to 10,455 KB) against a binary
+  that grew by 100 KiB: the file-backed part is larger than the binary's growth, which is
+  attributed to text layout (the added code moves hot pages across the 4 KiB pages it shares with
+  other code), and the anonymous part (+11 KB on average) is within the run-to-run spread of the
+  measure. The branch's other work is in the binary too (the night light's code, the quick panel's
+  row). Threads and wake-ups are equal; that the `[auto]` keys add none is what
+  `auto_costs_no_thread_and_no_wakeup` pins, by comparing the same bar with and without the table.
 - The four keys add +30…+140 KB of PSS and +4…+8 KB of anonymous memory over the same branch with the
   table absent, no thread, no timer. No figure is near 15 MB.
-- `auto_off_costs_nothing` was proven to bite: a sleeping thread started when no key is set reads 4
-  threads against 3 and fails; a thread that wakes every 500 ms reads 10 wake-ups in 5 s and fails.
+- `auto_costs_no_thread_and_no_wakeup` was proven to bite (pc-simu, release): a sleeping thread spawned only when `night_light` is set reads 6 threads against the base's 5 and fails. Unmutated: 5 and 5, 0 loop wake-ups and 0 in all over 5 s, both bars.
 
 ### The charge limit
 
