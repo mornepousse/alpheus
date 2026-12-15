@@ -225,3 +225,13 @@ fn the_close_timer_starts_before_the_wait() {
     assert!(at("arm_close(") < at("ask_turn("), "{run}");
     assert!(!body(app, "fn begin(").contains("Timer::"), "begin re-arms the timer");
 }
+
+/// The driver wipes the password text when it goes: dropping it cannot be observed (the strings are
+/// freed), so the `Drop` impl is pinned to call `wipe`.
+#[test]
+fn the_driver_wipes_on_drop() {
+    let files = qr_files();
+    let app = file(&files, "alpheus-wifi-qr/app.rs");
+    let drop = body(app, "impl Drop for Qr {");
+    assert!(drop.contains("self.wipe()"), "{drop}");
+}
