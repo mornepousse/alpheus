@@ -45,6 +45,8 @@ pub struct Table {
 /// A row that matched, in one language, before it is sorted.
 struct Found {
     tier: Tier,
+    /// The bytes of the name that matched: of two equal matches the shorter name is the tighter.
+    len: usize,
     hit: Hit,
 }
 
@@ -107,7 +109,8 @@ fn walk(tables: &[Table]) -> impl Iterator<Item = (Row, Line<'static>, Line<'sta
 /// by symbol) breaks the ties. A needle with no word lists the symbols of `frecency` instead,
 /// the most used first.
 ///
-/// Sort key: tier, then the score's bucket, then frecency, then the set, then the table's order.
+/// Sort key: tier, then the score's bucket, then frecency, then the shorter name, then the set,
+/// then the table's order.
 /// A fuzzy match only counts when no row reached a tier: under the `limit`, fuzzy rows of one
 /// set would otherwise crowd out the prefix rows of the next.
 pub fn rank(matcher: &mut Matcher, needle: &str, tables: &[Table], limit: usize, frecency: &HashMap<&str, u32>) -> Vec<Hit> {
@@ -125,14 +128,14 @@ pub fn rank(matcher: &mut Matcher, needle: &str, tables: &[Table], limit: usize,
     for (row, en, fr) in walk(tables) {
         let (e, f) = (scan.prefix(&en), scan.prefix(&fr));
         if let Some((tier, score, french)) = better(e, f) {
-            found.push(found_row(Row { french, ..row }, &en, tier, score, frecency));
+            found.push(found_row(Row { french, ..row }, [&en, &fr], tier, score, frecency));
         }
     }
     if found.is_empty() {
         for (row, en, fr) in walk(tables) {
             let (e, f) = (scan.fuzzy(&en).map(|s| (Tier::Fuzzy, s)), scan.fuzzy(&fr).map(|s| (Tier::Fuzzy, s)));
             if let Some((tier, score, french)) = better(e, f) {
-                found.push(found_row(Row { french, ..row }, &en, tier, score, frecency));
+                found.push(found_row(Row { french, ..row }, [&en, &fr], tier, score, frecency));
             }
         }
     }
@@ -141,14 +144,16 @@ pub fn rank(matcher: &mut Matcher, needle: &str, tables: &[Table], limit: usize,
     found.into_iter().map(|f| f.hit).collect()
 }
 
-fn found_row(row: Row, en: &Line<'_>, tier: Tier, score: u32, frecency: &HashMap<&str, u32>) -> Found {
-    let frecency = frecency.get(en.symbol).copied().unwrap_or(0);
-    Found { tier, hit: Hit { source: Source::Symbol(row), score, frecency } }
+/// A matched row: `lines` are its English and French lines, `row.french` says which one matched.
+fn found_row(row: Row, lines: [&Line<'_>; 2], tier: Tier, score: u32, frecency: &HashMap<&str, u32>) -> Found {
+    let shown = lines[usize::from(row.french)];
+    let frecency = frecency.get(lines[0].symbol).copied().unwrap_or(0);
+    Found { tier, len: shown.search().0.len(), hit: Hit { source: Source::Symbol(row), score, frecency } }
 }
 
-fn sort_key(f: &Found) -> (Tier, Reverse<u32>, Reverse<u32>, Set, u32) {
-    let Source::Symbol(row) = f.hit.source else { return (f.tier, Reverse(0), Reverse(0), Set::Emoji, 0) };
-    (f.tier, Reverse(f.hit.score / SCORE_BUCKET), Reverse(f.hit.frecency), row.set, row.en)
+fn sort_key(f: &Found) -> (Tier, Reverse<u32>, Reverse<u32>, usize, Set, u32) {
+    let Source::Symbol(row) = f.hit.source else { return (f.tier, Reverse(0), Reverse(0), 0, Set::Emoji, 0) };
+    (f.tier, Reverse(f.hit.score / SCORE_BUCKET), Reverse(f.hit.frecency), f.len, row.set, row.en)
 }
 
 /// The rows whose symbol is in `frecency`, from one pass over the tables, the most used first.

@@ -335,7 +335,7 @@ fn a_recent_symbol_breaks_a_tie() {
         (at("\u{1f30d}"), at("\u{1f1ea}\u{1f1fa}"))
     };
     let (globe, flag) = place("");
-    assert!(globe < flag, "the globe comes first in the table: {globe} {flag}");
-    let (globe, flag) = place(&format!("{NOW}\t5\tsym:\u{1f1ea}\u{1f1fa}\n"));
-    assert!(flag < globe, "the picked flag now first: {globe} {flag}");
+    assert!(flag < globe, "the shorter name first: {globe} {flag}");
+    let (globe, flag) = place(&format!("{NOW}\t5\tsym:\u{1f30d}\n"));
+    assert!(globe < flag, "the picked globe now first: {globe} {flag}");
 }

@@ -75,6 +75,14 @@ fn a_name_that_starts_with_the_needle_comes_first() {
 }
 
 #[test]
+fn on_equal_matches_the_shorter_name_comes_first() {
+    let tables = [table(Set::Emoji, "🅰\tmark with a long name\t\t\t\n🅱\tmark\t\t\t\n", "🅰\t\t\t\n🅱\t\t\t\n")];
+    assert_eq!(symbols_of(&tables, &run(&tables, "mark", 10, &[])), ["🅱", "🅰"]);
+    // Frecency comes first.
+    assert_eq!(symbols_of(&tables, &run(&tables, "mark", 10, &[("🅰", 3)])), ["🅰", "🅱"]);
+}
+
+#[test]
 fn a_prefix_hit_keeps_fuzzy_rows_out() {
     let tables = [table(Set::Emoji, EMOJI_EN, EMOJI_FR)];
     // `lotus leaf` matches `lol` fuzzily, and does not while a prefix row exists.
