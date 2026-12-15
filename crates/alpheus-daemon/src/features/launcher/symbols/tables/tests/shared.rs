@@ -141,7 +141,8 @@ pub(super) fn parsed(table: &'static str) -> Vec<Line<'static>> {
 pub(super) fn check_folded_lines(lines: &[Line<'static>]) {
     for l in lines {
         let folded_name = fold(l.name);
-        assert!(l.folded.is_empty() || (l.folded == folded_name && folded_name != l.name), "{l:?}");
+        let expected = if folded_name == l.name { "" } else { folded_name.as_str() };
+        assert_eq!(l.folded, expected, "{l:?}");
         assert_eq!(fold(l.keywords), l.keywords, "keywords not folded: {l:?}");
         let words: Vec<&str> = if l.keywords.is_empty() { Vec::new() } else { l.keywords.split('|').collect() };
         for (i, word) in words.iter().enumerate() {
