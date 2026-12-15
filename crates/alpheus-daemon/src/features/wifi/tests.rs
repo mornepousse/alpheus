@@ -5,7 +5,6 @@
 
 use super::rows::BARS;
 use super::*;
-use crate::quick::app::WifiFollow;
 use crate::quick::secret::CAPACITY;
 use crate::system::{SavedWifi, WifiDevice};
 use std::time::Duration;

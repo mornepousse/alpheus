@@ -286,7 +286,7 @@ Each move updates its row.
 | [Tools menu](features/tools-menu.md) | `launcher/tools/` | no |
 | [Tray](features/tray.md) | `tray/`, `session_bus/` | no |
 | [Wallpaper](features/wallpaper.md) | `wallpaper/`, `wallpaper.rs`, `state_file.rs` | no |
-| [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `rows.rs` the rows), `sources/dbus/wifi.rs` | yes |
+| [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `follow.rs` the attempt that outlives the panel, `rows.rs` the rows), `sources/dbus/wifi.rs` | yes |
 
 ### The core
 

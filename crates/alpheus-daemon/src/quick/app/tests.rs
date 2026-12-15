@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::config::{BarConfig, QuickConfig};
-use crate::features::wifi::Pick;
+use crate::features::wifi::{Attempt, Pick, Wifi};
 use crate::keys::Key;
 use crate::quick::{Row, shown};
 use crate::system::Volume;
@@ -17,7 +17,7 @@ use alpheus_common::exec::fake::FakeExecutor;
 /// new profile is still seen (and deleted) after the panel went.
 #[test]
 fn closing_the_panel_keeps_the_detail_read_while_an_attempt_is_followed() {
-    let follow = WifiFollow { attempt: Attempt::new(b"Cafe-Libre", true, None, Instant::now()), state: None };
+    let follow = WifiFollow::new(Attempt::new(b"Cafe-Libre", true, None, Instant::now()));
     let tap = WifiTap::new().unwrap();
     tap.set(WifiScope::Detail);
     wifi_closed(&tap, Some(&follow));
@@ -54,7 +54,7 @@ fn a_follower_ends_with_its_attempt_and_deletes_only_a_failed_new_profile() {
     let cleanup = || {
         Some(QuickAction::Run { argv: quick::argv(&delete.split(' ').collect::<Vec<_>>()), what: "wifi delete the failed profile".into() })
     };
-    let follower = || Some(WifiFollow { attempt: Attempt::new(b"Cafe-Libre", true, None, Instant::now()), state: None });
+    let follower = || Some(WifiFollow::new(Attempt::new(b"Cafe-Libre", true, None, Instant::now())));
     let fake = FakeExecutor::new();
     fake.ok(&delete, "");
     let mut f = follower();

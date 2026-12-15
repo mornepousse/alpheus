@@ -1790,6 +1790,7 @@ const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
     ("launcher/tools/app.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
     ("launcher/tools/read.rs", "reads a tool's output on its own thread (spawn_job)"),
+    ("features/wifi/follow.rs", "runs the failed profile's cleanup through the executor (spawn_logged)"),
 ];
 
 #[test]
@@ -2659,7 +2660,8 @@ fn the_quick_model_and_its_state_reader_only_read() {
     let secret =
         "its one `unsafe` is the password buffer's volatile wipe, pinned to one by the_wifi_password_goes_to_stdin_only_and_is_wiped_after";
     assert_listed(QUICK_MODEL_FILES, "quick", &[("quick/app.rs", wiring), ("quick/bt_app.rs", wiring), ("quick/secret.rs", secret)]);
-    assert_listed(QUICK_MODEL_FILES, "features/wifi", &[]);
+    let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
+    assert_listed(QUICK_MODEL_FILES, "features/wifi", &[("features/wifi/follow.rs", follow)]);
     const QUICK_MODEL_FILES: &[&str] = &[
         "quick/mod.rs",
         "quick/rows.rs",
@@ -2773,6 +2775,7 @@ fn the_quick_panel_has_no_panicking_path() {
             "features/wifi/mod.rs",
             "features/wifi/attempt.rs",
             "features/wifi/rows.rs",
+            "features/wifi/follow.rs",
             "quick/secret.rs",
             "quick/bt.rs",
             "quick/vpn.rs",
@@ -2922,6 +2925,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
         "features/wifi/mod.rs",
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
+        "features/wifi/follow.rs",
         "quick/secret.rs",
         "quick/app.rs",
         "quick/draw.rs",
@@ -3008,7 +3012,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     // The decision "A Wi-Fi attempt on a new network outlives the quick panel" (docs/decisions.md): the D-Bus thread stops reading the Wi-Fi, unless an
     // attempt on a new network is still followed.
     assert!(closed.contains("wifi_closed(") && closed.contains("self.quick.wifi_follow"), "the Wi-Fi tap follows the close: {closed}");
-    let wifi_closed = function_body(&quick_app, "pub(crate) fn wifi_closed(");
+    let wifi_closed = function_body(&src("features/wifi/follow.rs"), "pub(crate) fn wifi_closed(").to_string();
     assert!(wifi_closed.contains("WifiScope::Closed"), "closed: no Wi-Fi read any more: {wifi_closed}");
     // The D-Bus thread follows what the open panel shows, and nothing once closed.
     for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_toggle("] {

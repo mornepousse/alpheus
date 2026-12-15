@@ -31,10 +31,13 @@ use std::ops::RangeInclusive;
 use std::time::{Duration, Instant};
 
 mod attempt;
+mod follow;
 mod rows;
 
 pub use attempt::{Attempt, Field, Kind, Outcome, Pick};
 use rows::{SAVED_TAG, network_row, password_row};
+
+pub(crate) use follow::{WifiFollow, followed, resumed, wifi_closed, wifi_scope};
 pub use rows::{bars, hidden, label, refused, steps};
 
 /// The most networks the detail lists.
