@@ -266,6 +266,7 @@ Each move updates its row.
 | [Calendar](features/calendar.md) | `calendar/` | no |
 | [Captures](features/captures.md) | `captures/` | no |
 | [Clipboard](features/clipboard.md) | `clipboard/` | no |
+| [Voice](features/voice.md) | `features/voice/` (`config.rs`, `argv.rs`, `split.rs`, `lexicon.rs`, `reader.rs`, `dictation.rs`, `pill.rs` the pure parts; `app.rs`, `app/read.rs`, `app/dictate.rs`, `surface.rs`, `files.rs` the glue) | yes |
 | [Control center](features/control-center.md) (its terminal window) | `center/` | no |
 | [Displays](features/displays.md) | `outputs/` | no |
 | [Failed units](features/failed.md) | `failed/`, `sources/dbus/units.rs` | no |

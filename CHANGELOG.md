@@ -10,6 +10,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Read aloud and dictation.** `[voice] tts` reads the selection (or an area's text) aloud, one sentence
+  at a time, with a pill to pause, change the speed, skip and stop: `alpheus-launch --read selection|area|pause|faster|slower|next|stop`.
+  `[voice] stt` records and types what you say, or copies it when typing fails: `--dictate`. The
+  engines are programs of your own behind an argv; `contrib/pocket-tts-lines` feeds Pocket TTS one
+  sentence per line. Nothing is bound while `[voice]` is absent. See [docs/features/voice.md](docs/features/voice.md).
 - **Automatic power saving.** `[auto] power_saver = 20` (5 to 50): once, when the battery is discharging
   and at or under that percent, alpheus sets the `power-saver` profile and lowers the backlight one step,
   and tells you in a bubble if the notification server already runs. When the charger comes back it
