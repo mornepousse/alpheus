@@ -78,6 +78,7 @@ pub(crate) struct OpenPill {
 /// The surface follows the view: none when there is none; created, resized or left as it is.
 pub(crate) fn sync(app: &mut App) {
     let Some(view) = app.voice.view() else {
+        app.voice.refusal_forgotten();
         return drop_pill(app);
     };
     let layout = layout(&view);
@@ -106,7 +107,9 @@ fn create(app: &mut App, layout: Layout) {
     let k = scale as usize;
     let bytes = (size.0 as usize * k) * (size.1 as usize * k) * 4;
     let Ok(pool) = SlotPool::new((2 * bytes).max(4096), &app.shm) else {
-        log("voice: pill: no shared buffer, not shown");
+        if app.voice.refusal_to_log() {
+            log("voice: pill: no shared buffer, not shown");
+        }
         return;
     };
     // Raised above the OSD pill's place, so both can show.
@@ -162,7 +165,9 @@ fn draw(app: &mut App) {
     let OpenPill { buffers, pool, layer, layout, .. } = open;
     let Some(used) = pick_buffer(buffers, pool, w, h) else { return };
     let Some(px) = buffers[used].0.canvas(pool) else {
-        log("voice: pill buffer busy");
+        if voice.refusal_to_log() {
+            log("voice: pill buffer busy");
+        }
         return;
     };
     px.fill(0);

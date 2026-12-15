@@ -165,3 +165,12 @@ fn a_pill_click_is_its_verb() {
     assert_eq!(verb_of(&PillView::Recording, Button::Next), None, "a button the pill does not draw");
     assert_eq!(verb_of(&PillView::Note(Note::NothingHeard), Button::Stop), None, "a note has no button");
 }
+
+#[test]
+fn a_refused_pill_is_logged_once_per_view() {
+    let mut v = app("[voice]\ntts = [\"t\", \"{out}\"]\n");
+    assert!(v.refusal_to_log(), "the first refusal is logged");
+    assert!(!v.refusal_to_log(), "not again at the next sync");
+    v.refusal_forgotten();
+    assert!(v.refusal_to_log(), "a later view is logged afresh");
+}

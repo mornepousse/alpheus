@@ -438,7 +438,7 @@ impl VoiceApp {
     /// A reading begun with `sentences`, the one going (a replacement) ended first.
     pub(in crate::features::voice) fn read_begin(&mut self, exec: &dyn Executor, source: Source, mut sentences: Vec<String>) -> ReadOut {
         if self.dictator.running() {
-            // The microphone would record the voice: a text that arrives late is dropped, wiped.
+            // The microphone would record the voice: while dictating (recording or transcribing) a text that arrives late is dropped, wiped.
             sentences.iter_mut().for_each(wipe);
             return ReadOut::default();
         }

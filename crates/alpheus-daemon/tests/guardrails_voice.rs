@@ -113,6 +113,7 @@ fn the_pill_is_one_overlay_surface_without_the_keyboard() {
     let call = &code[at..at + code[at..].find(';').unwrap()];
     assert!(call.contains("Layer::Overlay"), "{call}");
     assert!(code.contains("set_keyboard_interactivity(KeyboardInteractivity::None)"), "the pill takes no keyboard");
+    assert!(code.contains("set_exclusive_zone(0)") && code.matches("set_exclusive_zone(").count() == 1, "no window moves for the pill");
     assert!(!code.contains("OnDemand") && !code.contains("Exclusive"), "no key focus, no exclusive zone but 0");
 }
 

@@ -51,6 +51,8 @@ pub(crate) struct VoiceApp {
     timer: DeadlineTimer,
     /// The pill's surface while a view shows (`surface.rs`); dropped with its pool when none is left.
     pub(super) pill: Option<surface::OpenPill>,
+    /// The pill was refused (no pool, no buffer) and logged for this view: not again at each sync.
+    pill_refused: bool,
 }
 
 /// Which child a pidfd is for; the generation (in the watch) drops a stale end.
@@ -94,12 +96,23 @@ impl VoiceApp {
             generations: std::cell::Cell::new(0),
             timer: DeadlineTimer::new(),
             pill: None,
+            pill_refused: false,
         }
     }
 
     /// The moment the one timer is for: the dictation's cap or stop limit, or a note's end.
     fn deadline(&self) -> Option<Instant> {
         [self.dictator.cap(), self.dictator.stop_by(), self.note_until.filter(|_| self.note.is_some())].into_iter().flatten().min()
+    }
+
+    /// Whether a refused pill is to be logged: once per view, not at every sync.
+    pub(super) fn refusal_to_log(&mut self) -> bool {
+        !std::mem::replace(&mut self.pill_refused, true)
+    }
+
+    /// The view is gone: a later refusal is logged afresh.
+    pub(super) fn refusal_forgotten(&mut self) {
+        self.pill_refused = false;
     }
 
     /// The note goes once its end is reached (the one timer's callback).
