@@ -13,7 +13,7 @@ use crate::features::launcher::scan::Catalog;
 use crate::features::launcher::view::tests::{
     NOW, app, assert_no_raw_hostile_characters, clip_box, clip_row, draw_in, kill_box, snapshot_with_shapes, tool_text,
 };
-use crate::features::launcher::view::{BoxLayout, Click, SEARCH_ICON, fit, hit, launcher_layout};
+use crate::features::launcher::view::{BoxLayout, Click, GlyphCheck, SEARCH_ICON, fit, hit, launcher_layout, render_with};
 use crate::keys::Key;
 use crate::list::{Boxed, ShapeKind};
 use alpheus_common::launcher_ipc::DmenuFlags;
@@ -705,4 +705,67 @@ fn narrow_and_wide_symbols_keep_one_name_column() {
         text_width(&row[..row.find(name).unwrap_or(0)])
     };
     assert_eq!(column("rightwards arrow"), column("grinning face"), "{text:#?}");
+}
+
+/// A font check that counts its questions and finds missing the texts it was given.
+struct Fake {
+    missing: Vec<&'static str>,
+    asked: usize,
+}
+
+impl GlyphCheck for Fake {
+    fn has_glyphs(&mut self, text: &str) -> bool {
+        self.asked += 1;
+        !self.missing.contains(&text)
+    }
+}
+
+/// `query` typed after `:`, drawn with `glyphs`.
+fn symbol_view(query: &str, rows: u16, glyphs: &mut Fake) -> (Launcher, Boxed) {
+    let mut l = Launcher::for_apps(LauncherConfig { rows, ..LauncherConfig::default() }, windows(), History::empty(200), NOW);
+    l.set_catalog(catalog());
+    let b = launcher_layout(232, 49, true);
+    fit(&mut l, &b);
+    type_text(&mut l, query);
+    let boxed = render_with(&l, &b, glyphs);
+    (l, boxed)
+}
+
+#[test]
+fn a_missing_glyph_is_marked_and_shows_its_code_point() {
+    let mut glyphs = Fake { missing: vec!["\u{1f600}"], asked: 0 };
+    let (_, rows) = symbol_view(":grinning face", 10, &mut glyphs);
+    let text = tool_text(&rows);
+    let y = row_of(&text, "\u{1f600}");
+    assert!(text[y].contains("U+1F600") && !text[y].contains('…'), "{text:#?}");
+    let x = text[y].find("grinning face").unwrap();
+    let styles: Vec<char> = rows.rows[y].styles().chars().collect();
+    assert_eq!(styles[x], Style::MUTED.code(), "the name is dim: {}", rows.rows[y].styles());
+    // A symbol the fonts have keeps its look and no code point.
+    let (_, rows) = symbol_view(":grinning face", 10, &mut Fake { missing: vec![], asked: 0 });
+    let text = tool_text(&rows);
+    let y = row_of(&text, "\u{1f600}");
+    assert!(!text[y].contains("U+"), "{text:#?}");
+    assert_ne!(rows.rows[y].styles().chars().nth(x), Some(Style::MUTED.code()));
+    // A sequence shows its first code point, then an ellipsis.
+    let (_, rows) = symbol_view(":woman technologist", 10, &mut Fake { missing: vec!["\u{1f469}\u{200d}\u{1f4bb}"], asked: 0 });
+    let text = tool_text(&rows);
+    assert!(text.iter().any(|r| r.contains("U+1F469 …")), "{text:#?}");
+}
+
+#[test]
+fn only_visible_rows_are_checked() {
+    let mut glyphs = Fake { missing: vec![], asked: 0 };
+    // `rows` is far above what the pane holds: the page is what bounds the questions.
+    let (l, _) = symbol_view(":a", 200, &mut glyphs);
+    let page = page(&l, &launcher_layout(232, 49, true));
+    assert!(l.results.len() > 3 * page, "many hits: {} for a page of {page}", l.results.len());
+    assert!(glyphs.asked > 0 && glyphs.asked <= page, "asked {} times for a page of {page}", glyphs.asked);
+}
+
+#[test]
+fn the_row_stays_selectable() {
+    let mut glyphs = Fake { missing: vec!["\u{1f600}"], asked: 0 };
+    let (mut l, _) = symbol_view(":grinning face", 10, &mut glyphs);
+    assert_eq!(enter(&mut l), Outcome::Activate(Activation::Copy { text: "\u{1f600}".into(), record: Some("sym:\u{1f600}".into()) }));
 }

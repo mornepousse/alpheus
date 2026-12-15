@@ -29,8 +29,8 @@ fn the_launcher_box_has_one_drawing() {
     {
         assert!(!view.contains(gone), "{gone} is the list view's: it is deleted");
     }
-    let render = body(&view, "pub fn render(");
-    assert!(render.contains("panel::launcher_render(l, b)"), "{render}");
+    let render = body(&view, "pub fn render_with(");
+    assert!(render.contains("panel::launcher_render(l, b, glyphs)"), "{render}");
     // The list view's rows are the Tools mode's alone: `drawn` is every mode but Tools, its branch
     // returns the panel's sheet, so a list path for another mode would have to sit before it.
     let panel = code(&std::fs::read_to_string(view_dir().join("panel/launcher.rs")).unwrap());

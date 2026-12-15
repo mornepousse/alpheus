@@ -540,7 +540,7 @@ impl App {
         }
         let e = open.scale.max(1);
         let row_height = height * e as u32;
-        let rows = view::render(&open.model, &open.layout);
+        let rows = view::render_with(&open.model, &open.layout, fonts);
         if open.last.as_ref() == Some(&rows) {
             // Back to the frame on screen while a draw waited: nothing left to draw.
             open.waiting = false;
