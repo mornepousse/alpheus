@@ -2,9 +2,10 @@
 //! so an engine says technical and English terms as the user wants. Pure, plus `load`.
 
 use std::io::Read;
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 
-/// Most entries kept; the rest of the file is ignored.
+/// Most entries a file may hold; a file with more is not used (`load`).
 pub const MAX_ENTRIES: usize = 2000;
 /// Largest file read.
 pub const MAX_BYTES: usize = 64 * 1024;
@@ -30,7 +31,8 @@ fn fold(c: char) -> char {
 
 impl Lexicon {
     /// One `word = replacement` per line, `#` comments; a line with no `=`, an empty key or an empty
-    /// replacement is skipped; at most `MAX_ENTRIES` are kept.
+    /// replacement is skipped. Reading stops at the first entry past `MAX_ENTRIES`, which `load`
+    /// takes as a file that is too big.
     pub fn parse(text: &str) -> Lexicon {
         let mut entries: Vec<(Vec<char>, String)> = Vec::new();
         for line in text.lines() {
@@ -44,7 +46,7 @@ impl Lexicon {
                 continue;
             }
             entries.push((key.chars().map(fold).collect(), replacement.to_string()));
-            if entries.len() == MAX_ENTRIES {
+            if entries.len() > MAX_ENTRIES {
                 break;
             }
         }
@@ -90,15 +92,20 @@ fn matches_at(chars: &[char], at: usize, key: &[char]) -> bool {
     end <= chars.len() && chars[at..end].iter().zip(key).all(|(c, k)| fold(*c) == *k) && chars.get(end).is_none_or(|c| !c.is_alphanumeric())
 }
 
-/// The file at `path`, at most `MAX_BYTES`, UTF-8.
+/// The regular file at `path`, at most `MAX_BYTES` and `MAX_ENTRIES`, UTF-8. Opened without
+/// waiting, so a FIFO or a device never blocks the loop; anything but a regular file is refused.
 pub fn load(path: &Path) -> Result<Lexicon, LexiconError> {
-    let file = std::fs::File::open(path).map_err(|_| LexiconError::Unreadable)?;
+    let file = std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NONBLOCK).open(path).map_err(|_| LexiconError::Unreadable)?;
+    if !file.metadata().is_ok_and(|m| m.is_file()) {
+        return Err(LexiconError::Unreadable);
+    }
     let mut bytes = Vec::new();
     file.take(MAX_BYTES as u64 + 1).read_to_end(&mut bytes).map_err(|_| LexiconError::Unreadable)?;
     if bytes.len() > MAX_BYTES {
         return Err(LexiconError::TooBig);
     }
-    String::from_utf8(bytes).map(|t| Lexicon::parse(&t)).map_err(|_| LexiconError::NotUtf8)
+    let lexicon = String::from_utf8(bytes).map(|t| Lexicon::parse(&t)).map_err(|_| LexiconError::NotUtf8)?;
+    if lexicon.len() > MAX_ENTRIES { Err(LexiconError::TooBig) } else { Ok(lexicon) }
 }
 
 #[cfg(test)]
