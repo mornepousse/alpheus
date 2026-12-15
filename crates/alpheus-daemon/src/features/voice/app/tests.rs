@@ -34,3 +34,8 @@ fn voice_read_text_wipes_and_notes_nothing() {
     assert_eq!(v.sentences_of("Hello there.".into(), None), ["Hello there."]);
     assert_eq!(v.note(), None, "a text to read leaves no note");
 }
+
+#[test]
+fn a_request_that_is_not_voice_s_is_an_error() {
+    assert_eq!(app("").answer(&Request::Toggle), Reply::Error("not a voice request".into()));
+}

@@ -68,7 +68,7 @@ impl VoiceApp {
         let verb = match request {
             Request::Read(v) => Verb::Read(*v),
             Request::Dictate(v) => Verb::Dictate(*v),
-            _ => return Reply::Done,
+            _ => return Reply::Error("not a voice request".into()),
         };
         match verdict(verb, &self.state()) {
             Ok(()) => Reply::Done,
