@@ -38,6 +38,8 @@ pub(super) fn reply_to_client(pending: Option<Pending>, reply: &mut Reply, passw
 pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&[String], &str, &str)) {
     let at = app.launcher.as_ref().and_then(|o| Some((o.history_path.clone()?, o.model.config.history, o.model.now)));
     app.launcher_close(CloseReason::Activated);
+    // A flush that fails (`WouldBlock` on a full socket) is ignored: the close is queued all the
+    // same, and the typing goes ahead.
     if let Some(backend) = app.registry().registry().backend().upgrade() {
         let _ = backend.flush();
     }
