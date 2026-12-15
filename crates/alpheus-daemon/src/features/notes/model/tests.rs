@@ -490,3 +490,13 @@ fn tab_moves_pass_even_read_only() {
     assert_eq!(n.key(NoteKey::Jump(3)), NotesOutcome::Tabs(TabMove::Jump(3)));
     assert_eq!(n.key(NoteKey::ReopenTab), NotesOutcome::Tabs(TabMove::Reopen));
 }
+
+#[test]
+fn cancel_confirm_says_whether_a_question_was_dropped() {
+    let mut n = Notes::new("todo".to_string(), None);
+    assert!(!n.cancel_confirm());
+    n.key(NoteKey::CloseTab);
+    assert_eq!(n.message(), Some(CONFIRM_CLOSE));
+    assert!(n.cancel_confirm());
+    assert_eq!(n.message(), None);
+}

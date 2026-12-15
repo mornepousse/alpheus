@@ -318,3 +318,15 @@ fn a_tab_switch_saves_before_it_loads() {
     assert!(function_body(&prod, "fn leave(").contains("store::save("), "leave saves");
     assert!(function_body(&prod, "fn enter(").contains("store::load("), "enter loads");
 }
+
+/// Quick notes: a key the pad does not map (F5, Ctrl+Z, Alt+a) answers the close question `no`; a
+/// modifier alone does not (it is half of a chord). No fake seat exists, so this reads the source.
+#[test]
+fn an_unmapped_key_cancels_the_close_question() {
+    let prod = production_code_without_comments(&file("features/notes/surface.rs"));
+    let body = function_body(&prod, "pub(crate) fn notes_key(");
+    let translate = body.find("keys::translate(").expect("notes_key translates the key");
+    let modifier = body.find("is_modifier_key()").expect("a modifier alone is not an answer");
+    let cancel = body.find("cancel_confirm()").expect("an unmapped key cancels the question");
+    assert!(translate < modifier && modifier < cancel, "translate, then the modifier check, then the cancel: {body}");
+}

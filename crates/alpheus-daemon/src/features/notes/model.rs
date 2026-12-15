@@ -124,10 +124,12 @@ impl Notes {
     }
 
     /// Drops the close question (a switch, a click, the pad closing).
-    pub(super) fn cancel_confirm(&mut self) {
-        if std::mem::take(&mut self.confirm_close) {
+    pub(super) fn cancel_confirm(&mut self) -> bool {
+        let asked = std::mem::take(&mut self.confirm_close);
+        if asked {
             self.message = None;
         }
+        asked
     }
 
     pub(super) fn show_message(&mut self, m: String) {
