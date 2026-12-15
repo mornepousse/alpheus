@@ -27,20 +27,12 @@ fn with_facts(mut f: RecentFile, size: u64, mtime: i64) -> RecentFile {
 }
 
 #[test]
-fn the_parent_line_cuts_by_characters() {
-    let long = "/home/user/Документы/очень-длинная-папка";
-    let cut = parent_line(long, None, 16);
-    assert_eq!(cut.chars().count(), 16);
-    assert_eq!(cut.matches('…').count(), 1);
-    assert!(cut.starts_with("/home/") && cut.ends_with("папка"), "{cut}");
-    assert_eq!(parent_line(long, None, 200), long, "short enough: untouched");
-    assert_eq!(parent_line("/home/user/Documents", Some("/home/user"), 200), "~/Documents");
-    assert_eq!(parent_line("/home/user", Some("/home/user"), 200), "~");
-    assert_eq!(parent_line("/home/username/x", Some("/home/user"), 200), "/home/username/x", "a component boundary");
-    assert_eq!(parent_line("/", Some("/home/user"), 20), "/");
-    let home_cut = parent_line("/home/user/Документы/очень-длинная-папка", Some("/home/user"), 8);
-    assert!(home_cut.starts_with("~/") && home_cut.chars().count() == 8, "{home_cut}");
-    assert_eq!(parent_line("/a", None, 0).chars().count(), 1, "never a panic on a zero width");
+fn the_parent_line_shows_the_home_as_a_tilde() {
+    assert_eq!(parent_line("/home/user/Documents", Some("/home/user")), "~/Documents");
+    assert_eq!(parent_line("/home/user", Some("/home/user")), "~");
+    assert_eq!(parent_line("/home/username/x", Some("/home/user")), "/home/username/x", "a component boundary");
+    assert_eq!(parent_line("/", Some("/home/user")), "/");
+    assert_eq!(parent_line("/home/user/Documents", None), "/home/user/Documents");
 }
 
 #[test]
@@ -120,7 +112,25 @@ fn a_folders_card_shows_the_date_and_no_size() {
 
 #[test]
 fn a_home_with_a_trailing_slash_still_shows_as_a_tilde() {
-    assert_eq!(parent_line("/home/user/Documents", Some("/home/user/"), 200), "~/Documents");
-    assert_eq!(parent_line("/home/user", Some("/home/user/"), 200), "~");
-    assert_eq!(parent_line("/home/user/Documents", Some("//"), 200), "/home/user/Documents", "a home that is only slashes is no home");
+    assert_eq!(parent_line("/home/user/Documents", Some("/home/user/")), "~/Documents");
+    assert_eq!(parent_line("/home/user", Some("/home/user/")), "~");
+    assert_eq!(parent_line("/home/user/Documents", Some("//")), "/home/user/Documents", "a home that is only slashes is no home");
+}
+
+const LONG_FOLDER: &str = "/home/user/Documents/a-rather-long-folder-name/and-another-one";
+
+/// The folder line is cut to the room the row has, not to a fixed width: a line that fits the pane
+/// shows whole, one that does not keeps both of its ends.
+#[test]
+fn the_folder_line_takes_the_room_there_is() {
+    let (l, b) = files_box(vec![file(&format!("{LONG_FOLDER}/report.pdf"), false)]);
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text.iter().any(|r| r.contains("~/Documents/a-rather-long-folder-name/and-another-one")), "{text:#?}");
+    let narrow = format!("/home/user/{}/{}/end-folder", "d".repeat(120), "e".repeat(120));
+    let (l, b) = files_box(vec![file(&format!("{narrow}/report.pdf"), false)]);
+    let text = tool_text(&draw_in(&l, &b));
+    let list: Vec<&str> = text.iter().map(|r| r.get(..62).unwrap_or(r)).collect();
+    assert!(list.iter().any(|r| r.contains("~/ddd") && r.contains('…') && r.contains("eee/end-folder")), "both ends: {list:#?}");
+    let card: Vec<&str> = text.iter().map(|r| r.get(62..).unwrap_or("")).collect();
+    assert!(card.iter().any(|r| r.contains("~/ddd") && r.contains('…') && r.contains("eee/end-folder")), "the card too: {card:#?}");
 }

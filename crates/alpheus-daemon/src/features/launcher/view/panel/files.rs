@@ -12,32 +12,19 @@ use crate::grid::Style;
 use crate::icons::{FILE_ICON, FOLDER_ICON};
 use std::borrow::Cow;
 
-/// The width the folder line is cut to (middle, by characters).
-const PARENT_WIDTH: usize = 48;
-
-/// The folder line: the home shown as `~`, then cut in the middle with `…` when over `width`
-/// characters (counted, never bytes).
-pub fn parent_line<'a>(parent: &'a str, home: Option<&str>, width: usize) -> Cow<'a, str> {
+/// The folder line: the home shown as `~`. It is cut to the room it has when drawn (`Item::path`,
+/// `Card::path`: the middle goes).
+pub fn parent_line<'a>(parent: &'a str, home: Option<&str>) -> Cow<'a, str> {
     // A trailing `/` on `$HOME` would hide the folder from the `~` it stands for.
     let home = home.map(|h| h.trim_end_matches('/')).filter(|h| !h.is_empty());
-    let shown = match home {
+    match home {
         Some(h) if parent == h => Cow::Borrowed("~"),
         Some(h) => match parent.strip_prefix(h).filter(|rest| rest.starts_with('/')) {
             Some(rest) => Cow::Owned(format!("~{rest}")),
             None => Cow::Borrowed(parent),
         },
         None => Cow::Borrowed(parent),
-    };
-    let width = width.max(1);
-    let n = shown.chars().count();
-    if n <= width {
-        return shown;
     }
-    let keep = width - 1;
-    let (head, tail) = (keep.div_ceil(2), keep / 2);
-    let start: String = shown.chars().take(head).collect();
-    let end: String = shown.chars().skip(n - tail).collect();
-    Cow::Owned(format!("{start}…{end}"))
 }
 
 /// A byte count as `812 B`, `1.5 KB`, `5.0 MB`, `3.0 GB`.
@@ -68,6 +55,7 @@ pub(in crate::features::launcher::view) fn file_item(l: &Launcher, index: usize,
             name_style: Style::NORMAL,
             marks: &[],
             description: None,
+            path: false,
             tall: false,
             trail: Trail::default(),
         };
@@ -79,7 +67,8 @@ pub(in crate::features::launcher::view) fn file_item(l: &Launcher, index: usize,
         name: Cow::Borrowed(f.name()),
         name_style,
         marks: l.row_marks(index),
-        description: Some(parent_line(f.parent(), l.home.as_deref(), PARENT_WIDTH)),
+        description: Some(parent_line(f.parent(), l.home.as_deref())),
+        path: true,
         tall: false,
         trail: Trail { note, ..Trail::default() },
     }
@@ -92,6 +81,7 @@ pub(in crate::features::launcher::view) fn file_card(l: &Launcher, file: usize) 
         tile: super::launcher::tile(glyph(f), Source::File(file)),
         title: Cow::Borrowed(f.name()),
         lines: Vec::new(),
+        path: None,
         description: None,
         actions: Vec::new(),
         picked: None,
@@ -99,7 +89,8 @@ pub(in crate::features::launcher::view) fn file_card(l: &Launcher, file: usize) 
     };
     let kind = if f.kind == FileKind::Folder { "folder" } else { "file" };
     c.lines.push((Cow::Borrowed(kind), Style::MUTED));
-    c.lines.push((parent_line(f.parent(), l.home.as_deref(), PARENT_WIDTH), Style::MUTED));
+    c.path = Some(c.lines.len());
+    c.lines.push((parent_line(f.parent(), l.home.as_deref()), Style::MUTED));
     if f.missing {
         c.lines.push((Cow::Borrowed("missing"), Style::WARN));
     }

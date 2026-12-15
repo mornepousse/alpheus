@@ -197,6 +197,7 @@ fn one_line_rows_keep_no_gap() {
             name_style: Style::NORMAL,
             marks: &[],
             description: None,
+            path: false,
             tall: false,
             trail: Trail::default(),
         })
@@ -469,6 +470,7 @@ fn drawn_card(look: Look, title: &str, rows: usize) -> (Vec<Grid>, Vec<Shape>) {
         tile: Some(Tile { glyph: 'x', fallback: 'x', tint: Tint::Fg }),
         title: Cow::Owned(title.to_string()),
         lines: vec![(Cow::Borrowed("Network · built-in"), Style::MUTED)],
+        path: None,
         description: Some("What it does."),
         actions: Vec::new(),
         picked: None,

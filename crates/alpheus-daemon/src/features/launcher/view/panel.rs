@@ -8,7 +8,7 @@ use super::sheet::{Card, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use super::{BoxLayout, Click, LETTER_CELLS, SEARCH_ICON, TOOLS_INSET, blank, capsule, key_hints, ring_shape};
 use crate::features::launcher::model::Launcher;
 use crate::features::launcher::tools::panel::panel_page;
-use crate::grid::{Grid, Style, Tint, text_width, truncate};
+use crate::grid::{Grid, Style, Tint, text_width, truncate, truncate_middle};
 use crate::list::{self, Boxed, EIGHTHS, Shape, ShapeKind, tail, wrap};
 use alpheus_common::launcher_ipc::wipe;
 use std::borrow::Cow;
@@ -368,7 +368,7 @@ fn item_row(item: &Item, selected: bool, y: usize, (list, look): ((u16, u16), Lo
         return;
     }
     if let Some(text) = &item.description {
-        grid[y + 1].write(x, stop, &truncate(text, room), Style::MUTED);
+        grid[y + 1].write(x, stop, &cut_to(text, room, item.path), Style::MUTED);
     }
 }
 
@@ -383,6 +383,11 @@ fn right_edge(t: &Trail, list: (u16, u16)) -> u16 {
 /// a wide one in one cell); the fallback drawn instead when no loaded face has the glyph.
 fn push_tile(t: &Tile, y: usize, x: u16, width: u16, shapes: &mut Vec<Shape>) {
     shapes.push(Shape { glyph: Some((t.glyph, t.fallback, t.tint)), ..ring_shape(y, x, width, 2, ShapeKind::Tile) });
+}
+
+/// `text` cut to `room` cells: at its end, or in its middle when it is a path.
+fn cut_to(text: &str, room: u16, path: bool) -> String {
+    if path { truncate_middle(text, room) } else { truncate(text, room) }
 }
 
 /// The columns a row's chips take in the list pane `list`: from past its tile to before its switch
@@ -486,16 +491,16 @@ pub(super) fn draw_card(
     let bottom = (top + rows).saturating_sub(1);
     let mut y = top + 1;
     // A line of the card at `y`, from column `from`, when it fits: `y` then moves past it.
-    let put_at = |grid: &mut [Grid], y: &mut usize, from: u16, text: &str, style: Style| {
+    let put_at = |grid: &mut [Grid], y: &mut usize, from: u16, text: &str, style: Style, path: bool| {
         if *y < bottom {
             // The card may show a history row's text: the copy is overwritten before it is freed.
-            let mut cut = truncate(text, end.saturating_sub(from));
+            let mut cut = cut_to(text, end.saturating_sub(from), path);
             grid[*y - base].write(from, end, &cut, style);
             wipe(&mut cut);
             *y += 1;
         }
     };
-    let put = |grid: &mut [Grid], y: &mut usize, text: &str, style: Style| put_at(grid, y, x, text, style);
+    let put = |grid: &mut [Grid], y: &mut usize, text: &str, style: Style| put_at(grid, y, x, text, style, false);
     let fits = y + 2 <= bottom;
     match look {
         // The panel's: the name and the first dim line on the tile's two rows, beside it, then
@@ -507,16 +512,16 @@ pub(super) fn draw_card(
                     push_tile(t, y, x, look.tile_columns(), shapes);
                 }
                 let mut at = y;
-                put_at(grid, &mut at, beside, &card.title, Style::BOLD);
+                put_at(grid, &mut at, beside, &card.title, Style::BOLD, false);
                 if let Some((text, style)) = card.lines.first() {
-                    put_at(grid, &mut at, beside, text, *style);
+                    put_at(grid, &mut at, beside, text, *style, card.path == Some(0));
                 }
                 y += 3;
             } else {
                 put(grid, &mut y, &card.title, Style::BOLD);
             }
-            for (text, style) in card.lines.iter().skip(1) {
-                put(grid, &mut y, text, *style);
+            for (i, (text, style)) in card.lines.iter().enumerate().skip(1) {
+                put_at(grid, &mut y, x, text, *style, card.path == Some(i));
             }
         }
         // The launcher's: the title right under the tile, then each line under the one before
@@ -529,8 +534,8 @@ pub(super) fn draw_card(
                 y += 2;
             }
             put(grid, &mut y, &card.title, Style::BOLD);
-            for (text, style) in &card.lines {
-                put(grid, &mut y, text, *style);
+            for (i, (text, style)) in card.lines.iter().enumerate() {
+                put_at(grid, &mut y, x, text, *style, card.path == Some(i));
             }
         }
     }

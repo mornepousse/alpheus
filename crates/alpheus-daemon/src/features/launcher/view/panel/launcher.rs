@@ -320,7 +320,16 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
     if matches!(source, Source::Calc) && matches!(l.calc, Some(Err(_))) {
         name_style = Style::ERROR;
     }
-    Item { tile, name, name_style, marks: l.row_marks(index), description, tall: false, trail: Trail { note, ..Trail::default() } }
+    Item {
+        tile,
+        name,
+        name_style,
+        marks: l.row_marks(index),
+        description,
+        path: false,
+        tall: false,
+        trail: Trail { note, ..Trail::default() },
+    }
 }
 
 /// What the `?`, `$` prefix's row was typed after it.
@@ -360,8 +369,7 @@ fn clip_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()
 /// The card of the selected `source`: what it is, then what Enter and the other keys do with it.
 fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
     let copies = !l.config.copy.is_empty();
-    let mut c =
-        Card { tile: None, title: Cow::Borrowed(""), lines: Vec::new(), description: None, actions: Vec::new(), picked: None, tail: None };
+    let mut c = Card::bare();
     match source {
         Source::App(i) => {
             let e = l.catalog.as_ref()?.apps.get(i)?;
