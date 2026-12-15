@@ -142,51 +142,6 @@ pub fn settings(directory: &Path) -> (BarConfig, Vec<String>, WallpaperConfig) {
     (config, warnings, launcher.wallpaper)
 }
 
-/// `[shield]` once the config directory is known: a partial table, or a flag whose watch would
-/// share a descriptor with the theme's, turns Shield mode off, with the warning to log. The flag's
-/// directory and its parent may equal neither the config directory nor its parent (compared as
-/// written: an alias the paths do not show is caught when the watch arms). See docs/decisions.md,
-/// "The Shield flag may not share a directory with alpheus's configuration".
-pub(crate) fn resolve_shield(s: &mut crate::config::ShieldConfig, config_dir: &Path) -> Option<String> {
-    if *s == crate::config::ShieldConfig::default() {
-        return None;
-    }
-    let warning = if !s.configured() {
-        Some("shield: needs flag, on and off; Shield mode off")
-    } else {
-        // Compared lexically normalised (`..` and `.` resolved as written).
-        let flag = normalise(Path::new(&s.flag));
-        let config_dir = &normalise(config_dir);
-        let flag_dir = flag.parent();
-        let mine = [flag_dir, flag_dir.and_then(Path::parent)];
-        let theirs = [Some(config_dir.as_path()), config_dir.parent()];
-        let shared = mine.iter().flatten().any(|m| theirs.iter().flatten().any(|t| m == t));
-        shared.then_some("shield.flag: must not share a directory with alpheus's config; Shield mode off")
-    };
-    let warning = warning?;
-    *s = crate::config::ShieldConfig::default();
-    Some(warning.to_string())
-}
-
-/// `path` with its `.` and `..` components resolved lexically (no file system access; a `..` at
-/// the root stays at the root).
-fn normalise(path: &Path) -> PathBuf {
-    use std::path::Component;
-    let mut out = PathBuf::new();
-    for c in path.components() {
-        match c {
-            Component::CurDir => {}
-            Component::ParentDir => {
-                if !out.pop() && !path.has_root() {
-                    out.push("..");
-                }
-            }
-            other => out.push(other),
-        }
-    }
-    out
-}
-
 /// The theme: theme.toml, the mode in effect (`portal`: the portal's word in mode
 /// auto, None before it answers or without one) and the colour files, through the shared resolver.
 /// Startup and every reload (`App::theme_changed`) go through `resolve_dir`. Warnings: one line each.
@@ -980,5 +935,7 @@ fn shut_down(mut core: Core, launcher_server: Option<Rc<Server>>) {
     log("shutdown");
 }
 
+mod shield;
+pub(crate) use shield::resolve_shield;
 #[cfg(test)]
 mod tests;
