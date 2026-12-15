@@ -102,6 +102,25 @@ fn the_pill_draws_no_text_of_the_reading() {
     }
 }
 
+/// The body of `fn <name>(` of `code`: up to the first line that is a lone `}`.
+fn body_of<'a>(code: &'a str, name: &str) -> &'a str {
+    let start = code.find(&format!("fn {name}(")).unwrap_or_else(|| panic!("fn {name} was found"));
+    let rest = &code[start..];
+    &rest[..rest.find("\n}\n").unwrap_or(rest.len())]
+}
+
+/// A loop callback of the feature (a child's pidfd, the one timer) runs the user's text through
+/// code that may panic: it is guarded, so a panic never takes the daemon down.
+#[test]
+fn the_loop_callbacks_are_guarded() {
+    let files = voice_files();
+    let app = &files.iter().find(|(n, _)| n == "features/voice/app.rs").expect("app.rs").1;
+    assert!(body_of(app, "child_ended").contains("child_guard("), "the pidfd callback is not guarded");
+    assert!(body_of(app, "due").contains("timer_guard("), "the timer callback is not guarded");
+    assert!(body_of(app, "child_guard").contains("guarded(\"voice child\""));
+    assert!(body_of(app, "timer_guard").contains("guarded(\"voice timer\""));
+}
+
 #[test]
 fn the_scans_bite() {
     assert!(fixed_log("log(\"voice: dictation failed\")"));

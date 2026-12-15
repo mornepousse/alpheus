@@ -208,8 +208,23 @@ fn dictate_verb(app: &mut App, verb: DictateVerb) {
 }
 
 /// The cap's deadline or a note's end (the one timer).
+///
+/// Guarded as the verbs are: a panic is caught and logged as a fixed word, the timer stays
+/// disarmed and the note goes (the next key starts afresh).
 fn due(app: &mut App, now: Instant) {
     app.voice.timer.fired();
+    if !timer_guard(|| due_step(app, now)) {
+        app.voice.note = None;
+        app.voice.note_until = None;
+    }
+}
+
+/// Whether `f` ran to its end; a panic is caught (the daemon goes on).
+fn timer_guard(f: impl FnOnce()) -> bool {
+    crate::launcher::host::guarded("voice timer", f).is_some()
+}
+
+fn due_step(app: &mut App, now: Instant) {
     if app.voice.note_until.is_some_and(|t| t <= now) {
         app.voice.note = None;
         app.voice.note_until = None;
@@ -221,21 +236,28 @@ fn due(app: &mut App, now: Instant) {
     }
 }
 
-/// A watched child's pidfd turned readable.
+/// A watched child's pidfd turned readable. Guarded as the verbs are: a panic removes the watch.
 fn child_ended(app: &mut App, who: Who, generation: u64) -> PostAction {
-    let mut ready = None;
-    step(app, |voice, exec, copy| match voice.dictate_ready(exec, copy, who, generation) {
-        Ready::Ended(out) => {
-            ready = Some(true);
-            out
-        }
-        Ready::Pending => {
-            ready = Some(false);
-            Out::default()
-        }
-        Ready::Stale => Out::default(),
-    });
-    if ready == Some(false) { PostAction::Continue } else { PostAction::Remove }
+    child_guard(|| {
+        let mut ready = None;
+        step(app, |voice, exec, copy| match voice.dictate_ready(exec, copy, who, generation) {
+            Ready::Ended(out) => {
+                ready = Some(true);
+                out
+            }
+            Ready::Pending => {
+                ready = Some(false);
+                Out::default()
+            }
+            Ready::Stale => Out::default(),
+        });
+        if ready == Some(false) { PostAction::Continue } else { PostAction::Remove }
+    })
+}
+
+/// `f`'s answer, or `Remove` when it panicked (a watch that cannot be trusted goes).
+fn child_guard(f: impl FnOnce() -> PostAction) -> PostAction {
+    crate::launcher::host::guarded("voice child", f).unwrap_or(PostAction::Remove)
 }
 
 /// Runs one step of the dictation, then its glue: a watch removed, the new child's pidfd put on

@@ -83,6 +83,18 @@ fn a_panicking_verb_is_answered_not_propagated() {
 }
 
 #[test]
+fn a_panicking_child_callback_removes_its_watch() {
+    assert_eq!(child_guard(|| PostAction::Continue), PostAction::Continue);
+    assert_eq!(child_guard(|| panic!("a text")), PostAction::Remove);
+}
+
+#[test]
+fn a_panicking_timer_callback_is_survived() {
+    assert!(timer_guard(|| {}), "a step that ran");
+    assert!(!timer_guard(|| panic!("a text")), "a step that panicked");
+}
+
+#[test]
 fn a_skipped_lexicon_is_logged_once() {
     let mut v = app("[voice]\ntts = [\"t\", \"{out}\"]\nlexicon = \"/nonexistent/lexicon\"\n");
     assert!(v.lexicon().is_none());
