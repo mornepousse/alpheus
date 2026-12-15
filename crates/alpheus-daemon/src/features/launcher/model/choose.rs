@@ -66,9 +66,10 @@ impl Launcher {
         }
     }
 
-    /// A symbol row's copy: the symbol, or with `name` its name. No `copy` command copies nothing.
+    /// A symbol row's copy: the symbol, or with `name` the name the row shows (the language that
+    /// matched). No `copy` command copies nothing.
     fn symbol(&self, row: Row, name: bool) -> Outcome {
-        match symbols::line(row) {
+        match symbols::shown(row) {
             Some(l) if !self.config.copy.is_empty() => Outcome::Activate(Activation::Copy {
                 text: (if name { l.name } else { l.symbol }).to_string(),
                 record: Some(symbol_key(l.symbol)),

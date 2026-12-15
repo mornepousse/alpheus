@@ -9,14 +9,14 @@ use crate::features::launcher::matching::{Mode, Source, app_for_window, command_
 use crate::features::launcher::model::Launcher;
 use crate::features::launcher::prefix::{self, Prefix, search_url};
 use crate::features::launcher::processes::Sig;
-use crate::features::launcher::symbols;
+use crate::features::launcher::symbols::{self, Row, Set};
 use crate::features::launcher::tools::nav::{RowId, Trail as ToolTrail};
 use crate::features::launcher::view::rows::{calc_text, memory_text, more_lines, window_title};
 use crate::features::launcher::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Tile, Trail};
 use crate::features::launcher::view::{
     BoxLayout, CALC_ICON, CLIPBOARD_PLACEHOLDER, COMMAND_ICON, Click, Hint, PIN_ICON, PROCESSES_PLACEHOLDER, SEARCH_ICON,
 };
-use crate::grid::{Hue, Style, Tint};
+use crate::grid::{Hue, Style, Tint, text_width};
 use crate::icons;
 use crate::list::Boxed;
 use std::borrow::Cow;
@@ -180,6 +180,18 @@ fn empty(l: &Launcher) -> &'static str {
     }
 }
 
+/// A symbol row: no tile, the symbol then the name in the language that matched (laid out so that
+/// the names of narrow and wide symbols start in one column), what it is, and for a Unicode symbol
+/// its code point in `note`.
+fn symbol_item<'a>(row: Row, note: &mut Option<Cow<'a, str>>) -> (Option<Tile>, Cow<'a, str>, Option<Cow<'a, str>>) {
+    let Some(l) = symbols::shown(row) else { return (None, Cow::Borrowed(""), None) };
+    let gap = if text_width(l.symbol) >= 2 { "  " } else { "   " };
+    if row.set == Set::Unicode {
+        *note = Some(Cow::Owned(format!("U+{:04X}", l.symbol.chars().next().map_or(0, u32::from))));
+    }
+    (None, Cow::Owned(format!("{}{gap}{}", l.symbol, l.name)), Some(if row.set == Set::Emoji { "emoji" } else { "symbol" }.into()))
+}
+
 /// `source` as a row: its tile, its name, and under it what says more (the old right-aligned
 /// kind when nothing does).
 fn item(l: &Launcher, index: usize, source: Source) -> Item<'_> {
@@ -213,10 +225,7 @@ fn item(l: &Launcher, index: usize, source: Source) -> Item<'_> {
         },
         Source::Calc => (tile(CALC_ICON, source), Cow::Owned(calc_text(l)), Some("calculator".into())),
         Source::Search => (tile(SEARCH_ICON, source), Cow::Owned(format!("Search the web: {}", typed(l))), Some("web".into())),
-        Source::Symbol(row) => {
-            let l = symbols::line(row).unwrap_or_default();
-            (None, Cow::Owned(format!("{}  {}", l.symbol, l.name)), Some("emoji".into()))
-        }
+        Source::Symbol(row) => symbol_item(row, &mut note),
         Source::Shell => (tile(COMMAND_ICON, source), Cow::Owned(format!("Run in a shell: {}", typed(l))), Some("shell".into())),
         // A history row is one line: a pin before a pinned copy, what its first line leaves out at
         // the right.
@@ -350,7 +359,7 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.actions.push(act("Search", &["⏎"]));
         }
         Source::Symbol(row) => {
-            let l = symbols::line(row)?;
+            let l = symbols::shown(row)?;
             c.title = Cow::Borrowed(l.name);
             c.lines.push((Cow::Borrowed(l.symbol), Style::NORMAL));
             if copies {

@@ -669,3 +669,40 @@ fn a_window_row_marks_the_name_it_draws() {
         text[y].chars().skip(x).take(6).zip(styles.iter().skip(x)).filter(|(_, s)| **s == Style::ACCENT.code()).map(|(c, _)| c).collect();
     assert_eq!(marked, "edt", "the class the row falls back to carries the marks: {}", rows.rows[y].styles());
 }
+
+/// The `:` prefix open on `query`, with `history` behind it, drawn in the panel.
+fn symbol_rows(history: &str, query: &str) -> Vec<String> {
+    let mut l = Launcher::for_apps(LauncherConfig::default(), windows(), History::parse(history, 200, NOW), NOW);
+    l.set_catalog(catalog());
+    let b = launcher_layout(232, 49, true);
+    fit(&mut l, &b);
+    type_text(&mut l, query);
+    tool_text(&draw_in(&l, &b))
+}
+
+#[test]
+fn a_symbol_row_shows_the_language_that_matched() {
+    // Only the French name starts with `non egal`.
+    let text = symbol_rows("", ":non egal");
+    let first = row_of(&text, "non égal");
+    assert!(text[first].contains("U+2260"), "the code point of a Unicode row: {text:#?}");
+    assert!(!text.iter().any(|r| r.contains("not equal to")), "{text:#?}");
+    let text = symbol_rows("", ":not equal");
+    assert!(text[row_of(&text, "not equal to")].contains("U+2260"), "{text:#?}");
+    assert!(!text.iter().any(|r| r.contains("non égal")), "{text:#?}");
+    // An emoji row has no code point; its description says what it is.
+    let text = symbol_rows("", ":grinning face");
+    let first = row_of(&text, "\u{1f600}");
+    assert!(text[first].contains("grinning face") && !text[first].contains("U+"), "{text:#?}");
+    assert!(text[first + 1].contains("emoji"), "{text:#?}");
+}
+
+#[test]
+fn narrow_and_wide_symbols_keep_one_name_column() {
+    let text = symbol_rows(&format!("{NOW}\t2\tsym:\u{2192}\n{NOW}\t1\tsym:\u{1f600}\n"), ":");
+    let column = |name: &str| {
+        let row = &text[row_of(&text, name)];
+        text_width(&row[..row.find(name).unwrap_or(0)])
+    };
+    assert_eq!(column("rightwards arrow"), column("grinning face"), "{text:#?}");
+}

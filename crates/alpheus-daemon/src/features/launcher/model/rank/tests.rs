@@ -339,3 +339,15 @@ fn a_recent_symbol_breaks_a_tie() {
     let (globe, flag) = place(&format!("{NOW}\t5\tsym:\u{1f30d}\n"));
     assert!(globe < flag, "the picked globe now first: {globe} {flag}");
 }
+
+#[test]
+fn ctrl_enter_copies_the_shown_name() {
+    // Only the French name matches: Ctrl+Enter copies that one, and records the symbol.
+    let mut l = emoji_launcher(5);
+    typed(&mut l, ":non egal");
+    assert_eq!(l.key(Key::Enter), activate(Activation::Copy { text: "\u{2260}".into(), record: Some("sym:\u{2260}".into()) }));
+    assert_eq!(l.key(Key::CtrlEnter), activate(Activation::Copy { text: "non \u{e9}gal".into(), record: Some("sym:\u{2260}".into()) }));
+    let mut l = emoji_launcher(5);
+    typed(&mut l, ":not equal to");
+    assert_eq!(l.key(Key::CtrlEnter), activate(Activation::Copy { text: "not equal to".into(), record: Some("sym:\u{2260}".into()) }));
+}
