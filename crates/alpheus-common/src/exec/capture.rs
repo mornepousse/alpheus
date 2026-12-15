@@ -97,12 +97,17 @@ fn wipe(b: &mut [u8]) {
     std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
 }
 
+/// How much the next read may take: up to one byte past the cap, never more than the array holds.
+fn room(limits: &CaptureLimits, have: usize, array: usize) -> usize {
+    limits.max_bytes.saturating_add(1).saturating_sub(have).clamp(1, array)
+}
+
 fn read_loop(out: &mut ChildStdout, pid: u32, start: Instant, limits: &CaptureLimits, chunk: &mut [u8]) -> (Vec<u8>, Stop) {
     use std::os::fd::AsRawFd;
-    let fd = out.as_raw_fd();
+    let (fd, array) = (out.as_raw_fd(), chunk.len());
     // Room for one byte past the cap and no more is ever read, so a small cap (a password's) never
     // reallocates the buffer: a growth would leave an unwiped copy behind.
-    let mut bytes = Vec::with_capacity(limits.max_bytes.saturating_add(1).min(chunk.len()));
+    let mut bytes = Vec::with_capacity(limits.max_bytes.saturating_add(1).min(array));
     let mut cutter = Cutter::default();
     let mut eof = false;
     // The command is gone and its group killed: no wait any more, but what was written before may
@@ -141,21 +146,18 @@ fn read_loop(out: &mut ChildStdout, pid: u32, start: Instant, limits: &CaptureLi
                 checked = Instant::now();
                 draining = ended(pid);
             }
-            Ok(true) => {
-                let room = limits.max_bytes.saturating_add(1).saturating_sub(bytes.len()).clamp(1, chunk.len());
-                match out.read(&mut chunk[..room]) {
-                    Ok(0) => eof = true,
-                    Ok(n) => {
-                        bytes.extend_from_slice(&chunk[..n]);
-                        if let Some(at) = cutter.cut(&bytes, limits) {
-                            bytes.truncate(at);
-                            return (bytes, Stop::Capped);
-                        }
+            Ok(true) => match out.read(&mut chunk[..room(limits, bytes.len(), array)]) {
+                Ok(0) => eof = true,
+                Ok(n) => {
+                    bytes.extend_from_slice(&chunk[..n]);
+                    if let Some(at) = cutter.cut(&bytes, limits) {
+                        bytes.truncate(at);
+                        return (bytes, Stop::Capped);
                     }
-                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-                    Err(_) => eof = true,
                 }
-            }
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(_) => eof = true,
+            },
         }
     }
 }
