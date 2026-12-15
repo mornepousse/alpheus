@@ -10,6 +10,8 @@ impl Launcher {
     /// `key`, told whether it is an auto-repeat. On a history row a held Enter (Clear), Ctrl+Enter
     /// (pin) or Delete does nothing: like the power menu, a held key repeats only to move.
     pub fn key_repeat(&mut self, k: Key, repeat: bool) -> Outcome {
+        // Shift+Enter is Enter on every row but a symbol's (which can type).
+        let k = if k == Key::ShiftEnter { Key::Enter } else { k };
         // A held Enter in the Tools menu does nothing: it neither drills, runs
         // nor asks, so a key held past the box's closing never acts in what it opened.
         if repeat && k == Key::Enter && self.mode == Mode::Tools {
@@ -111,6 +113,8 @@ impl Launcher {
             Key::Escape => Outcome::Close,
             Key::Enter => self.primary(),
             Key::CtrlEnter => self.secondary(),
+            // ShiftEnter was read as Enter above; Ctrl+C means something on a symbol row only.
+            Key::ShiftEnter | Key::CtrlC => Outcome::Nothing,
         }
     }
 

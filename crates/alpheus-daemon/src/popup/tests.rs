@@ -372,3 +372,15 @@ fn close_reasons_have_texts() {
         ]
     );
 }
+
+/// A grabbing popup reads Shift+Enter as Enter (only the launcher's symbol rows tell them apart),
+/// and Ctrl+C, which no popup binds, as nothing, as before.
+#[test]
+fn a_popup_reads_shift_enter_as_enter() {
+    use xkeysym::key;
+    let shift = Mods { shift: true, ..Mods::default() };
+    assert_eq!(popup_key_of(&event(28, key::Return, "\r"), shift, false), Some(Key::Enter));
+    assert_eq!(popup_key_of(&event(28, key::Return, "\r"), shift, true), Some(Key::Enter));
+    let ctrl = Mods { ctrl: true, ..Mods::default() };
+    assert_eq!(popup_key_of(&event(46, key::c, "\u{3}"), ctrl, false), None);
+}
