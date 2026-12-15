@@ -42,6 +42,8 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
         "features/launcher/symbols.rs",
         "features/launcher/symbols/table.rs",
         "features/launcher/symbols/fold.rs",
+        "features/launcher/symbols/line.rs",
+        "features/launcher/symbols/tables.rs",
     ];
     assert_listed(&list, "features/launcher/symbols", &[]);
     for name in list {
