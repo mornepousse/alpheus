@@ -22,5 +22,38 @@ impl Ranker {
     }
 }
 
+/// Most file rows All mixes in.
+const IN_ALL: usize = 3;
+
+/// Whether every whitespace-separated word of `needle` is a prefix of the whole `name` or of one of
+/// its words (its runs of alphanumeric characters), both folded to lowercase. A blank needle is false.
+/// This, not a fuzzy match, is what lets a file into All: a stray subsequence never lists one.
+pub fn word_prefix_match(name: &str, needle: &str) -> bool {
+    let name = name.to_lowercase();
+    let needle = needle.to_lowercase();
+    if needle.trim().is_empty() {
+        return false;
+    }
+    needle.split_whitespace().all(|word| name.starts_with(word) || name.split(|c: char| !c.is_alphanumeric()).any(|w| w.starts_with(word)))
+}
+
+/// All's files: with a query of at least 2 characters, the first `IN_ALL` files (list order, newest
+/// first) whose name passes `word_prefix_match` go in after the third result (at the end when there
+/// are fewer). The calculator row is not among the regular results: it goes in front afterwards.
+pub fn mix_into_all(results: &mut Vec<Hit>, files: &[RecentFile], query: &str) {
+    if query.trim().chars().count() < 2 {
+        return;
+    }
+    let hits: Vec<Hit> = files
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| word_prefix_match(f.name(), query))
+        .take(IN_ALL)
+        .map(|(i, _)| Hit { source: Source::File(i), score: 0, frecency: 0 })
+        .collect();
+    let at = results.len().min(3);
+    results.splice(at..at, hits);
+}
+
 #[cfg(test)]
 pub(crate) mod tests;

@@ -104,3 +104,59 @@ fn files_never_reach_other_origins() {
     }
     assert!(launcher().files_on());
 }
+
+fn all_with_files(config: LauncherConfig, files: Vec<RecentFile>) -> Launcher {
+    let mut l = Launcher::for_apps(config, vec![], History::empty(200), 1_800_000_000);
+    l.set_catalog(catalog());
+    l.set_recent(files);
+    l
+}
+
+fn has_file(l: &Launcher) -> bool {
+    l.results.iter().any(|h| matches!(h.source, Source::File(_)))
+}
+
+#[test]
+fn files_join_the_all_list_by_name_prefix_only() {
+    let files = vec![file("/home/user/Documents/report.pdf", false), file("/home/user/oldfish.txt", false)];
+    let mut l = all_with_files(LauncherConfig::default(), files.clone());
+    assert!(!has_file(&l), "an empty query");
+    typed(&mut l, "re");
+    assert_eq!(paths(&l), ["/home/user/Documents/report.pdf"]);
+    l.key(Key::CtrlU);
+    typed(&mut l, "ish");
+    assert!(!has_file(&l), "`ish` is inside `oldfish`, not a prefix of a word: fuzzy alone never lists a file");
+    l.key(Key::CtrlU);
+    typed(&mut l, "fi");
+    assert!(!paths(&l).contains(&"/home/user/oldfish.txt"));
+}
+
+#[test]
+fn no_file_on_a_one_character_or_prefixed_query() {
+    let files = vec![file("/home/user/report.pdf", false)];
+    for q in ["r", "?re", ":re", "$re", "\"re"] {
+        let mut l = all_with_files(LauncherConfig::default(), files.clone());
+        typed(&mut l, q);
+        assert!(!has_file(&l), "{q:?}");
+    }
+    let mut l = all_with_files(LauncherConfig::default(), files);
+    typed(&mut l, "re");
+    assert!(has_file(&l));
+}
+
+#[test]
+fn recent_files_zero_shows_no_file_row() {
+    let config = LauncherConfig::from_text("recent_files = 0").unwrap();
+    let mut l = all_with_files(config, vec![file("/home/user/report.pdf", false)]);
+    typed(&mut l, "re");
+    assert!(!has_file(&l));
+}
+
+#[test]
+fn files_stay_out_of_the_other_modes() {
+    let mut l = all_with_files(LauncherConfig::default(), vec![file("/home/user/report.pdf", false)]);
+    l.key(Key::Tab);
+    typed(&mut l, "re");
+    assert_eq!(l.mode, Mode::Apps);
+    assert!(!has_file(&l));
+}

@@ -54,3 +54,60 @@ fn equal_scores_keep_the_lists_order() {
     let files = [file("/a/note", false), file("/b/note", false), file("/c/note", false)];
     assert_eq!(indices(&Ranker::new().rank_files("note", &files)), [0, 1, 2]);
 }
+
+#[test]
+fn word_prefix_table() {
+    for (name, needle, want) in [
+        ("Annual-Report 2024.pdf", "rep", true),
+        ("annual report", "an rep", true),
+        ("prepare.txt", "rep", false),
+        ("Été.txt", "été", true),
+        ("Annual-Report 2024.pdf", "annual-r", true),
+        ("Annual-Report 2024.pdf", "port", false),
+        ("Annual-Report 2024.pdf", "2024", true),
+        ("x", " ", false),
+        ("x", "", false),
+        ("report.pdf", "rep xyz", false),
+    ] {
+        assert_eq!(word_prefix_match(name, needle), want, "{name:?} {needle:?}");
+    }
+}
+
+fn app_hits(n: usize) -> Vec<Hit> {
+    (0..n).map(|i| Hit { source: Source::App(i), score: 10, frecency: 0 }).collect()
+}
+
+fn sources(hits: &[Hit]) -> Vec<Source> {
+    hits.iter().map(|h| h.source).collect()
+}
+
+#[test]
+fn all_mode_puts_three_files_after_the_third_result() {
+    let files = [
+        file("/d/report1", false),
+        file("/d/other", false),
+        file("/d/report2", false),
+        file("/d/report3", false),
+        file("/d/report4", false),
+    ];
+    let (a, f) = (Source::App, Source::File);
+    let mut hits = app_hits(5);
+    mix_into_all(&mut hits, &files, "re");
+    assert_eq!(sources(&hits), [a(0), a(1), a(2), f(0), f(2), f(3), a(3), a(4)], "the first three in list order that match");
+    let mut hits = app_hits(1);
+    mix_into_all(&mut hits, &files, "re");
+    assert_eq!(sources(&hits), [a(0), f(0), f(2), f(3)]);
+    let mut hits = Vec::new();
+    mix_into_all(&mut hits, &files, "re");
+    assert_eq!(sources(&hits), [f(0), f(2), f(3)]);
+}
+
+#[test]
+fn a_query_under_two_characters_mixes_nothing() {
+    let files = [file("/d/report", false)];
+    for q in ["", " ", "r", " r "] {
+        let mut hits = app_hits(2);
+        mix_into_all(&mut hits, &files, q);
+        assert_eq!(hits.len(), 2, "{q:?}");
+    }
+}

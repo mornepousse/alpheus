@@ -1,6 +1,7 @@
 //! Ranking: the results of the query in each mode, the refilter that keeps the selection.
 
 use super::*;
+use crate::features::launcher::files::rank::mix_into_all;
 
 impl Launcher {
     pub(super) fn rank(&mut self) {
@@ -106,6 +107,15 @@ impl Launcher {
             now: self.now,
         };
         self.results = self.ranker.rank(&q);
+        self.rows_around_the_ranking();
+    }
+
+    /// What the catalog's ranking gets around it: the recent files in All, `--visible N`'s cut, the
+    /// calculator row.
+    fn rows_around_the_ranking(&mut self) {
+        if self.mode == Mode::All && self.files_on() {
+            mix_into_all(&mut self.results, self.recent.as_deref().unwrap_or(&[]), &self.query);
+        }
         // `--visible N`: an empty query lists the first N lines (`everything` keeps input order).
         // Empty as the ranker sees it: a blank query ("  ") holds no atom and lists every line.
         if let Some(n) = self.visible
