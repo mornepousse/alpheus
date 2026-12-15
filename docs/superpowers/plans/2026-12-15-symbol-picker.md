@@ -458,6 +458,11 @@ Tasks 18 and 19 go to a dedicated measuring implementer. Budget: about 2 hours a
 - Modify: `docs/features/launcher.md`: the `:` paragraph (the sets, both languages, the Nerd condition, folding, missing glyphs, recents; drop "an accented needle matches literally" for `:`), the keys table (`Shift+Enter`, `Ctrl+C` on a symbol row), "Configuration", "How it is built" (the `symbols/` files, the tables, the generators and how to rerun them), and "What it costs" (Task 18 and 19's figures)
 - Modify: `CHANGELOG.md` (an *Added* entry under Unreleased, with the measured cost)
 
+- **Notes carried from the earlier lots (for the page):**
+  - The missing-glyph sentence of the `:` paragraph (spec line ~204): a symbol the fonts lack is dimmed and shows its code point (the first one, then ` …` when it has more drawn code points), never hidden; only the visible rows are checked.
+  - `GlyphCheck` is implemented for `Fonts` in `view.rs` (`surface.rs` is at its size ceiling). The check is per code point: a ZWJ sequence or a flag whose pieces exist but whose ligature does not is not marked. Say so in the page.
+  - Nerd glyph names ship under Nerd Fonts' MIT licence (notice in NOTICE); only the id and the code point are stored. The generator is `regenerate_the_nerd_table`.
+
 - [ ] **Step 1:** Write. Run `durability` → PASS, `typos` → clean, and `--test wiki` → PASS. Commit `docs(launcher): the symbol picker`.
 
 ---
