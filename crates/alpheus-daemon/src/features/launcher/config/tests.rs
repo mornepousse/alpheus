@@ -325,4 +325,5 @@ fn skin_tone_reads_each_value() {
     }
     let e = LauncherConfig::from_text("skin_tone = \"tan\"").unwrap_err();
     assert!(e.contains("skin_tone"), "{e}");
+    assert!(!e.contains("tan"), "the bad value is not echoed: {e}");
 }
