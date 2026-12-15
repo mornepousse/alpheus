@@ -98,6 +98,15 @@ pub(super) fn set_aside(state_dir: &Path, file: &str) -> io::Result<()> {
     rename_over_private(state_dir, file, CLOSED)
 }
 
+/// The text of a tab whose file vanished behind the pad, written to the closed slot with the private
+/// writer; a slot that is not a regular file of ours is refused (`PermissionDenied`), as for a rename.
+pub(super) fn keep_text(state_dir: &Path, text: &str) -> io::Result<()> {
+    match read_private(state_dir, CLOSED, 1) {
+        PrivateRead::Absent | PrivateRead::Bytes(_) | PrivateRead::TooLarge(_) => write_private(state_dir, CLOSED, text.as_bytes()),
+        PrivateRead::NotOurs | PrivateRead::Failed => Err(io::Error::from(io::ErrorKind::PermissionDenied)),
+    }
+}
+
 /// What a close does with the file of a tab whose text is empty: a 0-byte file is removed (the way an
 /// empty pad's save removes it, so it never replaces the closed slot); a file with something in it
 /// (changed on disk behind the pad) is set aside; no file is nothing to keep.

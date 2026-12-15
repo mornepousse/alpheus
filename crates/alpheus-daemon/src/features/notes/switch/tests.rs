@@ -292,6 +292,28 @@ fn an_empty_tab_never_replaces_the_closed_slot() {
 }
 
 #[test]
+fn a_tab_whose_file_vanished_is_kept_from_its_text() {
+    let t = TempPath::dir("sw-close-vanished");
+    let dir = state(&t, &[(FIRST, "a"), ("notes-2.txt", "b")]);
+    let mut o = open(&dir);
+    std::fs::remove_file(dir.join(FIRST)).unwrap();
+    assert_eq!(mv(&mut o, TabMove::Close, &dir), Moved::Entered);
+    assert_eq!(read(&dir, CLOSED).as_deref(), Some("a"), "the text went to the slot");
+    assert_eq!(mv(&mut o, TabMove::Reopen, &dir), Moved::Entered);
+    assert_eq!(o.model.pad.text(), "a");
+    // A refused slot still stops that close.
+    let t = TempPath::dir("sw-close-vanished-refused");
+    let dir = state(&t, &[(FIRST, "a"), ("notes-2.txt", "b")]);
+    let target = t.join("outside.txt");
+    std::fs::write(&target, "qa").unwrap();
+    std::os::unix::fs::symlink(&target, dir.join(CLOSED)).unwrap();
+    let mut o = open(&dir);
+    std::fs::remove_file(dir.join(FIRST)).unwrap();
+    assert_eq!(mv(&mut o, TabMove::Close, &dir), Moved::Stayed);
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "qa");
+}
+
+#[test]
 fn closing_a_new_tab_with_no_file_keeps_nothing_and_closes() {
     let t = TempPath::dir("sw-close-new");
     let dir = state(&t, &[(FIRST, "a"), ("notes-2.txt", "b")]);
@@ -355,7 +377,7 @@ fn a_failed_rename_leaves_holes_and_loses_nothing() {
 
 #[test]
 fn a_refused_slot_stops_the_close() {
-    let t = TempPath::dir("sw-close-slot");
+    let t = TempPath::dir("sw-close-refused-slot");
     let dir = state(&t, &[(FIRST, "a"), ("notes-2.txt", "b")]);
     let target = t.join("outside.txt");
     std::fs::write(&target, "qa").unwrap();

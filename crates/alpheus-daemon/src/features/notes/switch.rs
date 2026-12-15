@@ -86,7 +86,7 @@ fn enter(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, index: usiz
     tabs.select(index);
     let file = tabs.current_file();
     *seen = Fingerprint::of(dir, file);
-    *model = opening_model(None, 0, *seen, file, || store::load(dir, file));
+    *model = opening_model(None, tabs.current_number(), *seen, file, || store::load(dir, file));
     refresh_current(tabs, model);
 }
 
@@ -154,7 +154,13 @@ fn close_tab(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, dir: &P
     // A tab with text is set aside; an empty one never replaces the slot (a 0-byte file is removed, a
     // file changed behind the pad is set aside, no file is nothing to keep).
     let file = tabs.current_file();
-    let kept = if model.pad.text().is_empty() { store::close_empty(dir, file) } else { store::set_aside(dir, file) };
+    let text = model.pad.text();
+    let kept = if text.is_empty() {
+        store::close_empty(dir, file)
+    } else {
+        // A file that vanished behind the pad: its text still goes to the slot, never lost.
+        store::set_aside(dir, file).or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { store::keep_text(dir, text) } else { Err(e) })
+    };
     if let Err(e) = kept
         && e.kind() != std::io::ErrorKind::NotFound
     {
