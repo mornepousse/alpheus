@@ -44,9 +44,9 @@ fn ranking_one_symbol_keystroke() {
     let mut worst = Duration::ZERO;
     for needle in &needles {
         let median = median_of_runs(&mut ranker, needle);
-        eprintln!("cpu symbols: {needle:?} median {:.2} ms", median.as_secs_f64() * 1e3);
+        println!("cpu symbols: {needle:?} median {:.2} ms", median.as_secs_f64() * 1e3);
         worst = worst.max(median);
     }
-    eprintln!("cpu symbols: worst keystroke {:.2} ms", worst.as_secs_f64() * 1e3);
+    println!("cpu symbols: worst keystroke {:.2} ms", worst.as_secs_f64() * 1e3);
     assert!(worst <= KEYSTROKE_MAX, "worst keystroke {worst:?} > {KEYSTROKE_MAX:?} (4 ms on the X230t) — report, never raise");
 }
