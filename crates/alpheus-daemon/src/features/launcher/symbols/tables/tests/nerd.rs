@@ -23,14 +23,18 @@ fn aliases_are_deduplicated() {
         "fa-heart":{"char":"","code":"f2d1"},
         "fa-hearts":{"char":"","code":"f2d1"},
         "md-star":{"char":"","code":"f01"}}"#;
-    // One line per code point, the shortest id winning, in code point order.
-    assert_eq!(nerd_rows(json).unwrap(), "\u{f01}\tnf-md-star\t\t\t\n\u{f2d1}\tnf-fa-heart\t\t\t\n");
+    // One line per code point, the shortest id winning and the others kept as its aliases, in
+    // code point order.
+    assert_eq!(
+        nerd_rows(json).unwrap(),
+        "\u{f01}\tnf-md-star\t\t\t\n\u{f2d1}\tnf-fa-heart\tnf-fa-hearts|nf-md-heart_outline\t\t\n"
+    );
 }
 
 #[test]
 fn equal_length_ids_go_alphabetically() {
     let json = r#"{"b-x":{"char":"","code":"e001"},"a-x":{"char":"","code":"e001"}}"#;
-    assert_eq!(nerd_rows(json).unwrap(), "\u{e001}\tnf-a-x\t\t\t\n");
+    assert_eq!(nerd_rows(json).unwrap(), "\u{e001}\tnf-a-x\tnf-b-x\t\t\n");
 }
 
 #[test]
@@ -48,7 +52,7 @@ fn the_nerd_table_is_well_formed() {
     let mut last = '\0';
     for l in &lines {
         assert!(l.name.starts_with("nf-"), "{l:?}");
-        assert!(l.keywords.is_empty() && !l.tone, "{l:?}");
+        assert!(!l.tone, "{l:?}");
         let mut chars = l.symbol.chars();
         let c = chars.next().unwrap();
         assert!(chars.next().is_none(), "{:?} is not one code point", l.symbol);
@@ -98,11 +102,11 @@ const NOTICE: &str = "Nerd Fonts v3.5.1: glyphnames.json, The MIT License (MIT)\
      The licence text is in the NOTICE file at the root of this repository.";
 
 /// The table's lines for a `glyphnames.json`: one per code point (the shortest id, then the
-/// alphabetical one, wins), by code point, the id spelled `nf-...` as the glyph classes and the
+/// alphabetical one, wins; the others are its aliases, in that order), by code point, the id spelled `nf-...` as the glyph classes and the
 /// fonts' own names are. A file of the 2.x names (`mdi-`) is refused.
 pub(super) fn nerd_rows(json: &str) -> Result<String, String> {
     let names: serde_json::Value = serde_json::from_str(json).map_err(|_| "not a JSON object".to_owned())?;
-    let mut by_code: BTreeMap<u32, String> = BTreeMap::new();
+    let mut by_code: BTreeMap<u32, Vec<String>> = BTreeMap::new();
     for (key, glyph) in names.as_object().ok_or("not a JSON object")? {
         if key == "METADATA" {
             continue;
@@ -112,17 +116,31 @@ pub(super) fn nerd_rows(json: &str) -> Result<String, String> {
             return Err("pre-3.0 glyph names".into());
         }
         let code = glyph["code"].as_str().and_then(|c| u32::from_str_radix(c, 16).ok()).ok_or("a glyph without a code")?;
-        let best = by_code.entry(code).or_insert_with(|| id.clone());
-        if (id.len(), &id) < (best.len(), &*best) {
-            *best = id;
-        }
+        by_code.entry(code).or_default().push(id);
     }
     let mut table = String::new();
-    for (code, id) in by_code {
+    for (code, mut ids) in by_code {
         let symbol = char::from_u32(code).ok_or("a code that is not a character")?;
-        table.push_str(&table_line(&symbol.to_string(), &id, &[], Some(false)));
+        ids.sort_by(|a, b| (a.len(), a).cmp(&(b.len(), b)));
+        let kept = ids.remove(0);
+        table.push_str(&table_line(&symbol.to_string(), &kept, &ids, Some(false)));
     }
     Ok(table)
+}
+
+/// The ids the generator drops for a code point are aliases of the kept row: `:nf bathtub` and
+/// `:nf euro` find the rows whose kept ids are `nf-fa-s15` and `nf-fa-eur`.
+#[test]
+fn a_dropped_id_is_found_as_an_alias() {
+    use crate::features::launcher::matching::{Ranker, Source};
+    use std::collections::HashMap;
+    for (needle, kept, alias) in [("nf bathtub", "nf-fa-s15", "nf-fa-bathtub"), ("nf euro", "nf-fa-eur", "nf-fa-euro")] {
+        let line = parsed(EN).into_iter().find(|l| l.name == kept).unwrap_or_else(|| panic!("{kept} is no row"));
+        assert!(line.keywords.split('|').any(|k| k == alias), "{kept} lacks {alias}: {line:?}");
+        let hits = Ranker::new().rank_symbols(needle, 20, true, &HashMap::new());
+        let found = hits.iter().any(|h| matches!(h.source, Source::Symbol(r) if crate::features::launcher::symbols::shown(r).is_some_and(|l| l.name == kept)));
+        assert!(found, "{needle:?} does not list {kept}");
+    }
 }
 
 /// The lines of `table` whose symbol is no row of the emoji or the Unicode set (the first set

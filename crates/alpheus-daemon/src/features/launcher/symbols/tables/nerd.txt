@@ -15,9 +15,9 @@
 	nf-pom-internal_interruption			
 	nf-pom-external_interruption			
 	nf-pl-branch			
-	nf-pl-line_number			
-	nf-pl-hostname			
-	nf-ple-column_number			
+	nf-pl-line_number	nf-pl-current_line		
+	nf-pl-hostname	nf-pl-readonly		
+	nf-ple-column_number	nf-ple-current_column		
 	nf-pl-left_hard_divider			
 	nf-pl-left_soft_divider			
 	nf-pl-right_hard_divider			
@@ -453,23 +453,23 @@
 	nf-weather-moon_alt_waning_crescent_6			
 	nf-weather-moon_alt_new			
 	nf-custom-folder_npm			
-	nf-custom-folder_git			
+	nf-custom-folder_git	nf-custom-folder_git_branch		
 	nf-custom-folder_config			
 	nf-custom-folder_github			
 	nf-custom-folder_open			
 	nf-custom-folder			
 	nf-seti-stylus			
 	nf-seti-project			
-	nf-seti-play_arrow			
+	nf-seti-play_arrow	nf-custom-play_arrow		
 	nf-seti-sass			
 	nf-seti-rails			
-	nf-seti-ruby			
+	nf-seti-ruby	nf-custom-ruby		
 	nf-seti-python			
 	nf-seti-heroku			
 	nf-seti-php			
 	nf-seti-markdown			
 	nf-seti-license			
-	nf-seti-json			
+	nf-seti-json	nf-seti-less		
 	nf-seti-javascript			
 	nf-seti-image			
 	nf-seti-html			
@@ -480,18 +480,18 @@
 	nf-seti-folder			
 	nf-seti-css			
 	nf-seti-config			
-	nf-seti-npm			
-	nf-seti-home			
+	nf-seti-npm	nf-seti-npm_ignored		
+	nf-seti-home	nf-custom-home		
 	nf-seti-ejs			
 	nf-seti-xml			
 	nf-seti-bower			
-	nf-seti-cjsx			
+	nf-seti-cjsx	nf-seti-coffee		
 	nf-seti-twig			
 	nf-custom-cpp			
 	nf-custom-c			
 	nf-seti-haskell			
 	nf-seti-lua			
-	nf-indent-line			
+	nf-indent-line	nf-indentation-line|nf-indent-dotted_guide		
 	nf-seti-karma			
 	nf-seti-favicon			
 	nf-seti-julia			
@@ -502,28 +502,28 @@
 	nf-custom-msdos			
 	nf-custom-windows			
 	nf-custom-vim			
-	nf-seti-elm			
-	nf-seti-elixir			
+	nf-seti-elm	nf-custom-elm		
+	nf-seti-elixir	nf-custom-elixir		
 	nf-custom-electron			
-	nf-seti-crystal			
-	nf-seti-purescript			
-	nf-seti-puppet			
+	nf-seti-crystal	nf-custom-crystal		
+	nf-seti-purescript	nf-custom-purescript		
+	nf-seti-puppet	nf-custom-puppet		
 	nf-custom-emacs			
 	nf-custom-orgmode			
-	nf-seti-kotlin			
+	nf-seti-kotlin	nf-custom-kotlin		
 	nf-seti-apple			
 	nf-seti-argdown			
 	nf-seti-asm			
 	nf-seti-audio			
 	nf-seti-babel			
-	nf-seti-bazel			
+	nf-seti-bazel	nf-custom-bazel		
 	nf-seti-bicep			
 	nf-seti-bsl			
 	nf-seti-cake_php			
 	nf-seti-cake			
 	nf-seti-checkbox			
 	nf-seti-checkbox_unchecked			
-	nf-seti-clock			
+	nf-seti-clock	nf-seti-time_cop		
 	nf-seti-clojure			
 	nf-seti-code_climate			
 	nf-seti-code_search			
@@ -536,7 +536,7 @@
 	nf-seti-cu			
 	nf-seti-dart			
 	nf-seti-db			
-	nf-seti-text			
+	nf-seti-text	nf-seti-default		
 	nf-seti-deprecation_cop			
 	nf-seti-docker			
 	nf-seti-d			
@@ -545,13 +545,13 @@
 	nf-seti-error			
 	nf-seti-eslint			
 	nf-seti-ethereum			
-	nf-seti-firebase			
+	nf-seti-firebase	nf-custom-firebase		
 	nf-seti-firefox			
 	nf-seti-font			
 	nf-seti-f_sharp			
 	nf-seti-github			
 	nf-seti-gitlab			
-	nf-seti-git			
+	nf-seti-git	nf-seti-git_folder|nf-seti-git_ignore		
 	nf-seti-go2			
 	nf-seti-godot			
 	nf-seti-gradle			
@@ -655,11 +655,11 @@
 	nf-dev-database			
 	nf-dev-dropbox			
 	nf-dev-akka			
-	nf-dev-github			
+	nf-dev-github	nf-dev-github_badge		
 	nf-dev-algolia			
 	nf-dev-wordpress			
 	nf-dev-visualstudio			
-	nf-dev-jekyll			
+	nf-dev-jekyll	nf-dev-jekyll_small		
 	nf-dev-android			
 	nf-dev-windows			
 	nf-dev-stackoverflow			
@@ -679,7 +679,7 @@
 	nf-dev-npm			
 	nf-dev-ghost			
 	nf-dev-angularmaterial			
-	nf-dev-unity			
+	nf-dev-unity	nf-dev-unity_small		
 	nf-dev-raspberry_pi			
 	nf-dev-ansible			
 	nf-dev-go			
@@ -705,7 +705,7 @@
 	nf-dev-java			
 	nf-dev-ruby			
 	nf-dev-ubuntu			
-	nf-dev-rails			
+	nf-dev-rails	nf-dev-ruby_on_rails		
 	nf-dev-python			
 	nf-dev-php			
 	nf-dev-markdown			
@@ -728,12 +728,12 @@
 	nf-dev-axios			
 	nf-dev-jquery			
 	nf-dev-coffeescript			
-	nf-dev-backbone			
+	nf-dev-backbone	nf-dev-backbonejs		
 	nf-dev-angular			
 	nf-dev-azure			
 	nf-dev-swift			
 	nf-dev-azuredevops			
-	nf-dev-symfony			
+	nf-dev-symfony	nf-dev-symfony_badge		
 	nf-dev-less			
 	nf-dev-stylus			
 	nf-dev-trello			
@@ -759,7 +759,7 @@
 	nf-dev-postgresql			
 	nf-dev-bun			
 	nf-dev-requirejs			
-	nf-dev-c			
+	nf-dev-c	nf-dev-c_lang		
 	nf-dev-typo3			
 	nf-dev-cairo			
 	nf-dev-doctrine			
@@ -775,10 +775,10 @@
 	nf-dev-travis			
 	nf-dev-dotnet			
 	nf-dev-codeigniter			
-	nf-dev-javascript			
+	nf-dev-javascript	nf-dev-javascript_badge		
 	nf-dev-yii			
 	nf-dev-composer			
-	nf-dev-krakenjs			
+	nf-dev-krakenjs	nf-dev-krakenjs_badge		
 	nf-dev-capacitor			
 	nf-dev-mozilla			
 	nf-dev-firebase			
@@ -819,8 +819,8 @@
 	nf-dev-sublime			
 	nf-dev-appcelerator			
 	nf-dev-crystal			
-	nf-dev-aws			
-	nf-dev-digitalocean			
+	nf-dev-aws	nf-dev-amazonwebservices		
+	nf-dev-digitalocean	nf-dev-digital_ocean		
 	nf-dev-dlang			
 	nf-dev-docker			
 	nf-dev-erlang			
@@ -1105,7 +1105,7 @@
 	nf-dev-trpc			
 	nf-dev-twitter			
 	nf-dev-typescript			
-	nf-dev-uml			
+	nf-dev-uml	nf-dev-unifiedmodelinglanguage		
 	nf-dev-unix			
 	nf-dev-unrealengine			
 	nf-dev-uwsgi			
@@ -2507,47 +2507,47 @@
 	nf-fa-square_parking			
 	nf-fa-diagram_project			
 	nf-fa-volume			
-	nf-fa-glass			
+	nf-fa-glass	nf-fa-martini_glass_empty		
 	nf-fa-music			
-	nf-fa-search			
+	nf-fa-search	nf-fa-magnifying_glass		
 	nf-fa-envelope_o			
 	nf-fa-heart			
 	nf-fa-star			
 	nf-fa-star_o			
 	nf-fa-user			
 	nf-fa-film			
-	nf-fa-th_large			
-	nf-fa-th			
-	nf-fa-th_list			
+	nf-fa-th_large	nf-fa-table_cells_large		
+	nf-fa-th	nf-fa-table_cells		
+	nf-fa-th_list	nf-fa-table_list		
 	nf-fa-check			
-	nf-fa-close			
-	nf-fa-search_plus			
+	nf-fa-close	nf-fa-times|nf-fa-xmark|nf-fa-remove		
+	nf-fa-search_plus	nf-fa-magnifying_glass_plus		
 	nf-fa-images			
-	nf-fa-search_minus			
+	nf-fa-search_minus	nf-fa-magnifying_glass_minus		
 	nf-fa-power_off			
 	nf-fa-signal			
-	nf-fa-cog			
-	nf-fa-trash_o			
-	nf-fa-home			
+	nf-fa-cog	nf-fa-gear		
+	nf-fa-trash_o	nf-fa-trash_can		
+	nf-fa-home	nf-fa-house		
 	nf-fa-file_o			
-	nf-fa-clock			
+	nf-fa-clock	nf-fa-clock_o		
 	nf-fa-road			
 	nf-fa-download			
-	nf-fa-circle_down			
-	nf-fa-circle_up			
+	nf-fa-circle_down	nf-fa-arrow_circle_o_down		
+	nf-fa-circle_up	nf-fa-arrow_circle_o_up		
 	nf-fa-inbox			
 	nf-fa-play_circle_o			
-	nf-fa-repeat			
+	nf-fa-repeat	nf-fa-arrow_rotate_right		
 	nf-fa-pen			
 	nf-fa-pen_clip			
-	nf-fa-refresh			
-	nf-fa-list_alt			
+	nf-fa-refresh	nf-fa-arrows_rotate		
+	nf-fa-list_alt	nf-fa-rectangle_list		
 	nf-fa-lock			
 	nf-fa-flag			
 	nf-fa-headphones			
 	nf-fa-volume_off			
-	nf-fa-volume_low			
-	nf-fa-volume_up			
+	nf-fa-volume_low	nf-fa-volume_down		
+	nf-fa-volume_up	nf-fa-volume_high		
 	nf-fa-qrcode			
 	nf-fa-barcode			
 	nf-fa-tag			
@@ -2566,126 +2566,126 @@
 	nf-fa-align_right			
 	nf-fa-align_justify			
 	nf-fa-list			
-	nf-fa-dedent			
+	nf-fa-dedent	nf-fa-outdent		
 	nf-fa-indent			
-	nf-fa-video			
-	nf-fa-image			
+	nf-fa-video	nf-fa-video_camera		
+	nf-fa-image	nf-fa-photo|nf-fa-picture_o		
 	nf-fa-down_long			
 	nf-fa-pencil			
-	nf-fa-map_marker			
-	nf-fa-adjust			
-	nf-fa-tint			
-	nf-fa-edit			
+	nf-fa-map_marker	nf-fa-location_pin		
+	nf-fa-adjust	nf-fa-circle_half_stroke		
+	nf-fa-tint	nf-fa-droplet		
+	nf-fa-edit	nf-fa-pen_to_square|nf-fa-pencil_square_o		
 	nf-fa-share_square_o			
 	nf-fa-check_square_o			
-	nf-fa-arrows			
-	nf-fa-backward_step			
-	nf-fa-backward_fast			
+	nf-fa-arrows	nf-fa-arrows_up_down_left_right		
+	nf-fa-backward_step	nf-fa-step_backward		
+	nf-fa-backward_fast	nf-fa-fast_backward		
 	nf-fa-backward			
 	nf-fa-play			
 	nf-fa-pause			
 	nf-fa-stop			
 	nf-fa-forward			
 	nf-fa-left_long			
-	nf-fa-fast_forward			
-	nf-fa-forward_step			
+	nf-fa-fast_forward	nf-fa-forward_fast		
+	nf-fa-forward_step	nf-fa-step_forward		
 	nf-fa-eject			
 	nf-fa-chevron_left			
 	nf-fa-chevron_right			
-	nf-fa-circle_plus			
-	nf-fa-circle_minus			
-	nf-fa-remove_sign			
-	nf-fa-ok_sign			
-	nf-fa-circle_question			
-	nf-fa-circle_info			
+	nf-fa-circle_plus	nf-fa-plus_circle		
+	nf-fa-circle_minus	nf-fa-minus_circle		
+	nf-fa-remove_sign	nf-fa-times_circle		
+	nf-fa-ok_sign	nf-fa-check_circle		
+	nf-fa-circle_question	nf-fa-question_circle		
+	nf-fa-circle_info	nf-fa-info_circle		
 	nf-fa-crosshairs			
-	nf-fa-circle_xmark			
-	nf-fa-circle_check			
+	nf-fa-circle_xmark	nf-fa-times_circle_o		
+	nf-fa-circle_check	nf-fa-check_circle_o		
 	nf-fa-ban			
 	nf-fa-file_pen			
 	nf-fa-arrow_left			
 	nf-fa-arrow_right			
 	nf-fa-arrow_up			
 	nf-fa-arrow_down			
-	nf-fa-share			
+	nf-fa-share	nf-fa-mail_forward		
 	nf-fa-expand			
 	nf-fa-compress			
 	nf-fa-plus			
 	nf-fa-minus			
 	nf-fa-asterisk			
-	nf-fa-circle_exclamation			
+	nf-fa-circle_exclamation	nf-fa-exclamation_circle		
 	nf-fa-gift			
 	nf-fa-leaf			
 	nf-fa-fire			
 	nf-fa-eye			
 	nf-fa-maximize			
 	nf-fa-eye_slash			
-	nf-fa-warning			
+	nf-fa-warning	nf-fa-exclamation_triangle|nf-fa-triangle_exclamation		
 	nf-fa-plane			
-	nf-fa-calendar			
-	nf-fa-random			
+	nf-fa-calendar	nf-fa-calendar_days		
+	nf-fa-random	nf-fa-shuffle		
 	nf-fa-comment			
 	nf-fa-magnet			
 	nf-fa-chevron_up			
 	nf-fa-chevron_down			
 	nf-fa-retweet			
-	nf-fa-cart_shopping			
+	nf-fa-cart_shopping	nf-fa-shopping_cart		
 	nf-fa-folder			
 	nf-fa-folder_open			
-	nf-fa-arrows_v			
-	nf-fa-arrows_h			
+	nf-fa-arrows_v	nf-fa-arrows_up_down		
+	nf-fa-arrows_h	nf-fa-arrows_left_right		
 	nf-fa-clipboard_alt			
-	nf-fa-bar_chart			
-	nf-fa-square_twitter			
-	nf-fa-facebook_square			
+	nf-fa-bar_chart	nf-fa-chart_bar|nf-fa-bar_chart_o		
+	nf-fa-square_twitter	nf-fa-twitter_square		
+	nf-fa-facebook_square	nf-fa-square_facebook		
 	nf-fa-camera_retro			
 	nf-fa-key			
-	nf-fa-cogs			
+	nf-fa-cogs	nf-fa-gears		
 	nf-fa-comments			
 	nf-fa-thumbs_o_up			
 	nf-fa-thumbs_o_down			
 	nf-fa-star_half			
-	nf-fa-heard_o			
-	nf-fa-sign_out			
+	nf-fa-heard_o	nf-fa-heart_o		
+	nf-fa-sign_out	nf-fa-arrow_right_from_bracket		
 	nf-fa-linkedin_square			
-	nf-fa-thumbtack			
-	nf-fa-external_link			
+	nf-fa-thumbtack	nf-fa-thumb_tack		
+	nf-fa-external_link	nf-fa-arrow_up_right_from_square		
 	nf-fa-left_right			
-	nf-fa-sign_in			
+	nf-fa-sign_in	nf-fa-arrow_right_to_bracket		
 	nf-fa-trophy			
-	nf-fa-github_square			
+	nf-fa-github_square	nf-fa-square_github		
 	nf-fa-upload			
-	nf-fa-lemon			
+	nf-fa-lemon	nf-fa-lemon_o		
 	nf-fa-phone			
 	nf-fa-square_o			
 	nf-fa-bookmark_o			
-	nf-fa-phone_square			
+	nf-fa-phone_square	nf-fa-square_phone		
 	nf-fa-twitter			
 	nf-fa-facebook			
 	nf-fa-github			
 	nf-fa-unlock			
 	nf-fa-credit_card			
-	nf-fa-rss			
+	nf-fa-rss	nf-fa-feed		
 	nf-fa-up_down			
-	nf-fa-hdd_o			
+	nf-fa-hdd_o	nf-fa-hard_drive		
 	nf-fa-bullhorn			
 	nf-fa-bell_o			
 	nf-fa-certificate			
-	nf-fa-hand_o_right			
-	nf-fa-hand_o_left			
-	nf-fa-hand_o_up			
-	nf-fa-hand_o_down			
-	nf-fa-arrow_circle_left			
-	nf-fa-arrow_circle_right			
-	nf-fa-arrow_circle_up			
-	nf-fa-arrow_circle_down			
+	nf-fa-hand_o_right	nf-fa-hand_point_right		
+	nf-fa-hand_o_left	nf-fa-hand_point_left		
+	nf-fa-hand_o_up	nf-fa-hand_point_up		
+	nf-fa-hand_o_down	nf-fa-hand_point_down		
+	nf-fa-arrow_circle_left	nf-fa-circle_arrow_left		
+	nf-fa-arrow_circle_right	nf-fa-circle_arrow_right		
+	nf-fa-arrow_circle_up	nf-fa-circle_arrow_up		
+	nf-fa-arrow_circle_down	nf-fa-circle_arrow_down		
 	nf-fa-globe			
 	nf-fa-wrench			
-	nf-fa-tasks			
+	nf-fa-tasks	nf-fa-list_check		
 	nf-fa-square_font_awesome_stroke			
 	nf-fa-filter			
 	nf-fa-briefcase			
-	nf-fa-arrows_alt			
+	nf-fa-arrows_alt	nf-fa-up_down_left_right		
 	nf-fa-up_right_from_square			
 	nf-fa-square_up_right			
 	nf-fa-right_left			
@@ -2699,74 +2699,74 @@
 	nf-fa-app_store			
 	nf-fa-app_store_ios			
 	nf-fa-apper			
-	nf-fa-group			
-	nf-fa-link			
+	nf-fa-group	nf-fa-users		
+	nf-fa-link	nf-fa-chain		
 	nf-fa-cloud			
 	nf-fa-flask			
-	nf-fa-cut			
-	nf-fa-copy			
+	nf-fa-cut	nf-fa-scissors		
+	nf-fa-copy	nf-fa-files_o		
 	nf-fa-paperclip			
-	nf-fa-save			
+	nf-fa-save	nf-fa-floppy_o|nf-fa-floppy_disk		
 	nf-fa-square			
-	nf-fa-bars			
+	nf-fa-bars	nf-fa-navicon|nf-fa-reorder		
 	nf-fa-list_ul			
 	nf-fa-list_ol			
 	nf-fa-strikethrough			
 	nf-fa-underline			
 	nf-fa-table			
 	nf-fa-asymmetrik			
-	nf-fa-magic			
+	nf-fa-magic	nf-fa-wand_magic		
 	nf-fa-truck			
 	nf-fa-pinterest			
-	nf-fa-pinterest_square			
-	nf-fa-google_plus_square			
+	nf-fa-pinterest_square	nf-fa-square_pinterest		
+	nf-fa-google_plus_square	nf-fa-square_google_plus		
 	nf-fa-google_plus			
-	nf-fa-money			
+	nf-fa-money	nf-fa-money_bill		
 	nf-fa-caret_down			
 	nf-fa-caret_up			
 	nf-fa-caret_left			
 	nf-fa-caret_right			
-	nf-fa-columns			
-	nf-fa-sort			
-	nf-fa-sort_desc			
-	nf-fa-sort_up			
+	nf-fa-columns	nf-fa-table_columns		
+	nf-fa-sort	nf-fa-unsorted		
+	nf-fa-sort_desc	nf-fa-sort_down		
+	nf-fa-sort_up	nf-fa-sort_asc		
 	nf-fa-audible			
 	nf-fa-envelope			
-	nf-fa-linkedin			
-	nf-fa-undo			
-	nf-fa-gavel			
-	nf-fa-dashboard			
+	nf-fa-linkedin	nf-fa-linkedin_in		
+	nf-fa-undo	nf-fa-arrow_rotate_left		
+	nf-fa-gavel	nf-fa-legal		
+	nf-fa-dashboard	nf-fa-tachometer|nf-fa-gauge_simple_high		
 	nf-fa-comment_o			
 	nf-fa-comments_o			
-	nf-fa-bolt			
+	nf-fa-bolt	nf-fa-flash		
 	nf-fa-sitemap			
 	nf-fa-umbrella			
-	nf-fa-paste			
-	nf-fa-lightbulb			
-	nf-fa-exchange			
-	nf-fa-cloud_download			
-	nf-fa-cloud_upload			
+	nf-fa-paste	nf-fa-clipboard		
+	nf-fa-lightbulb	nf-fa-lightbulb_o		
+	nf-fa-exchange	nf-fa-arrow_right_arrow_left		
+	nf-fa-cloud_download	nf-fa-cloud_arrow_down		
+	nf-fa-cloud_upload	nf-fa-cloud_arrow_up		
 	nf-fa-aws			
-	nf-fa-user_md			
+	nf-fa-user_md	nf-fa-user_doctor		
 	nf-fa-stethoscope			
 	nf-fa-suitcase			
 	nf-fa-bell			
-	nf-fa-coffee			
-	nf-fa-cutlery			
+	nf-fa-coffee	nf-fa-mug_saucer		
+	nf-fa-cutlery	nf-fa-utensils		
 	nf-fa-file_text_o			
 	nf-fa-building_o			
-	nf-fa-hospital			
-	nf-fa-ambulance			
-	nf-fa-medkit			
-	nf-fa-fighter_jet			
-	nf-fa-beer			
-	nf-fa-h_square			
-	nf-fa-plus_square			
+	nf-fa-hospital	nf-fa-hospital_o		
+	nf-fa-ambulance	nf-fa-truck_medical		
+	nf-fa-medkit	nf-fa-suitcase_medical		
+	nf-fa-fighter_jet	nf-fa-jet_fighter		
+	nf-fa-beer	nf-fa-beer_mug_empty		
+	nf-fa-h_square	nf-fa-square_h		
+	nf-fa-plus_square	nf-fa-square_plus		
 	nf-fa-bimobject			
-	nf-fa-angles_left			
-	nf-fa-angles_right			
-	nf-fa-angles_up			
-	nf-fa-angles_down			
+	nf-fa-angles_left	nf-fa-angle_double_left		
+	nf-fa-angles_right	nf-fa-angle_double_right		
+	nf-fa-angles_up	nf-fa-angle_double_up		
+	nf-fa-angles_down	nf-fa-angle_double_down		
 	nf-fa-angle_left			
 	nf-fa-angle_right			
 	nf-fa-angle_up			
@@ -2774,35 +2774,35 @@
 	nf-fa-desktop			
 	nf-fa-laptop			
 	nf-fa-tablet_screen_button			
-	nf-fa-mobile_phone			
+	nf-fa-mobile_phone	nf-fa-mobile_screen_button		
 	nf-fa-circle_o			
 	nf-fa-quote_left			
 	nf-fa-quote_right			
 	nf-fa-bitcoin			
 	nf-fa-spinner			
 	nf-fa-circle			
-	nf-fa-reply			
+	nf-fa-reply	nf-fa-mail_reply		
 	nf-fa-github_alt			
 	nf-fa-folder_o			
 	nf-fa-folder_open_o			
 	nf-fa-bity			
 	nf-fa-blackberry			
-	nf-fa-smile_o			
-	nf-fa-frown_o			
-	nf-fa-meh_o			
+	nf-fa-smile_o	nf-fa-face_smile		
+	nf-fa-frown_o	nf-fa-face_frown		
+	nf-fa-meh_o	nf-fa-face_meh		
 	nf-fa-gamepad			
-	nf-fa-keyboard			
+	nf-fa-keyboard	nf-fa-keyboard_o		
 	nf-fa-flag_o			
 	nf-fa-flag_checkered			
 	nf-fa-blogger			
 	nf-fa-terminal			
 	nf-fa-code			
-	nf-fa-reply_all			
-	nf-fa-star_half_o			
+	nf-fa-reply_all	nf-fa-mail_reply_all		
+	nf-fa-star_half_o	nf-fa-star_half_full|nf-fa-star_half_empty		
 	nf-fa-location_arrow			
 	nf-fa-crop			
-	nf-fa-code_fork			
-	nf-fa-unlink			
+	nf-fa-code_fork	nf-fa-code_branch		
+	nf-fa-unlink	nf-fa-link_slash|nf-fa-chain_broken		
 	nf-fa-question			
 	nf-fa-info			
 	nf-fa-exclamation			
@@ -2818,58 +2818,58 @@
 	nf-fa-fire_extinguisher			
 	nf-fa-rocket			
 	nf-fa-maxcdn			
-	nf-fa-chevron_circle_left			
-	nf-fa-chevron_circle_right			
-	nf-fa-chevron_circle_up			
-	nf-fa-chevron_circle_down			
+	nf-fa-chevron_circle_left	nf-fa-circle_chevron_left		
+	nf-fa-chevron_circle_right	nf-fa-circle_chevron_right		
+	nf-fa-chevron_circle_up	nf-fa-circle_chevron_up		
+	nf-fa-chevron_circle_down	nf-fa-circle_chevron_down		
 	nf-fa-html5			
 	nf-fa-css3			
 	nf-fa-anchor			
-	nf-fa-unlock_alt			
+	nf-fa-unlock_alt	nf-fa-unlock_keyhole		
 	nf-fa-buromobelexperte			
 	nf-fa-bullseye			
-	nf-fa-ellipsis			
-	nf-fa-ellipsis_v			
-	nf-fa-rss_square			
-	nf-fa-circle_play			
+	nf-fa-ellipsis	nf-fa-ellipsis_h		
+	nf-fa-ellipsis_v	nf-fa-ellipsis_vertical		
+	nf-fa-rss_square	nf-fa-square_rss		
+	nf-fa-circle_play	nf-fa-play_circle		
 	nf-fa-ticket			
-	nf-fa-minus_square			
+	nf-fa-minus_square	nf-fa-square_minus		
 	nf-fa-minus_square_o			
-	nf-fa-level_up			
-	nf-fa-level_down			
-	nf-fa-check_square			
-	nf-fa-square_pen			
-	nf-fa-external_link_square			
-	nf-fa-share_square			
+	nf-fa-level_up	nf-fa-arrow_turn_up		
+	nf-fa-level_down	nf-fa-arrow_turn_down		
+	nf-fa-check_square	nf-fa-square_check		
+	nf-fa-square_pen	nf-fa-pencil_square		
+	nf-fa-external_link_square	nf-fa-square_arrow_up_right		
+	nf-fa-share_square	nf-fa-share_from_square		
 	nf-fa-compass			
 	nf-fa-centercode			
-	nf-fa-toggle_down			
-	nf-fa-toggle_up			
-	nf-fa-toggle_right			
-	nf-fa-eur			
-	nf-fa-gbp			
-	nf-fa-usd			
-	nf-fa-inr			
-	nf-fa-cny			
-	nf-fa-rub			
-	nf-fa-krw			
+	nf-fa-toggle_down	nf-fa-square_caret_down|nf-fa-caret_square_o_down		
+	nf-fa-toggle_up	nf-fa-square_caret_up|nf-fa-caret_square_o_up		
+	nf-fa-toggle_right	nf-fa-square_caret_right|nf-fa-caret_square_o_right		
+	nf-fa-eur	nf-fa-euro|nf-fa-euro_sign		
+	nf-fa-gbp	nf-fa-sterling_sign		
+	nf-fa-usd	nf-fa-dollar|nf-fa-dollar_sign		
+	nf-fa-inr	nf-fa-rupee|nf-fa-rupee_sign		
+	nf-fa-cny	nf-fa-jpy|nf-fa-rmb|nf-fa-yen|nf-fa-yen_sign		
+	nf-fa-rub	nf-fa-ruble|nf-fa-rouble|nf-fa-ruble_sign		
+	nf-fa-krw	nf-fa-won|nf-fa-won_sign		
 	nf-fa-btc			
 	nf-fa-file			
-	nf-fa-file_text			
-	nf-fa-arrow_down_a_z			
-	nf-fa-arrow_up_a_z			
+	nf-fa-file_text	nf-fa-file_lines		
+	nf-fa-arrow_down_a_z	nf-fa-sort_alpha_asc		
+	nf-fa-arrow_up_a_z	nf-fa-sort_alpha_desc		
 	nf-fa-cloudscale			
-	nf-fa-sort_amount_asc			
-	nf-fa-sort_amount_desc			
-	nf-fa-arrow_down_1_9			
-	nf-fa-arrow_up_1_9			
+	nf-fa-sort_amount_asc	nf-fa-arrow_down_wide_short		
+	nf-fa-sort_amount_desc	nf-fa-arrow_up_wide_short		
+	nf-fa-arrow_down_1_9	nf-fa-sort_numeric_asc		
+	nf-fa-arrow_up_1_9	nf-fa-sort_numeric_desc		
 	nf-fa-thumbs_up			
 	nf-fa-thumbs_down			
-	nf-fa-square_youtube			
+	nf-fa-square_youtube	nf-fa-youtube_square		
 	nf-fa-cloudsmith			
 	nf-fa-xing			
-	nf-fa-square_xing			
-	nf-fa-youtube			
+	nf-fa-square_xing	nf-fa-xing_square		
+	nf-fa-youtube	nf-fa-youtube_play		
 	nf-fa-dropbox			
 	nf-fa-stack_overflow			
 	nf-fa-instagram			
@@ -2877,13 +2877,13 @@
 	nf-fa-cloudversify			
 	nf-fa-adn			
 	nf-fa-bitbucket			
-	nf-fa-code_commit			
+	nf-fa-code_commit	nf-fa-bitbucket_square		
 	nf-fa-tumblr			
-	nf-fa-square_tumblr			
-	nf-fa-arrow_down_long			
-	nf-fa-arrow_up_long			
-	nf-fa-arrow_left_long			
-	nf-fa-arrow_right_long			
+	nf-fa-square_tumblr	nf-fa-tumblr_square		
+	nf-fa-arrow_down_long	nf-fa-long_arrow_down		
+	nf-fa-arrow_up_long	nf-fa-long_arrow_up		
+	nf-fa-arrow_left_long	nf-fa-long_arrow_left		
+	nf-fa-arrow_right_long	nf-fa-long_arrow_right		
 	nf-fa-apple			
 	nf-fa-windows			
 	nf-fa-android			
@@ -2893,39 +2893,39 @@
 	nf-fa-code_merge			
 	nf-fa-foursquare			
 	nf-fa-trello			
-	nf-fa-female			
-	nf-fa-male			
-	nf-fa-gittip			
-	nf-fa-sun			
-	nf-fa-moon			
-	nf-fa-archive			
+	nf-fa-female	nf-fa-person_dress		
+	nf-fa-male	nf-fa-person		
+	nf-fa-gittip	nf-fa-gratipay		
+	nf-fa-sun	nf-fa-sun_o		
+	nf-fa-moon	nf-fa-moon_o		
+	nf-fa-archive	nf-fa-box_archive		
 	nf-fa-bug			
 	nf-fa-vk			
 	nf-fa-weibo			
 	nf-fa-renren			
 	nf-fa-pagelines			
 	nf-fa-stack_exchange			
-	nf-fa-circle_right			
+	nf-fa-circle_right	nf-fa-arrow_circle_o_right		
 	nf-fa-cpanel			
-	nf-fa-circle_left			
-	nf-fa-toggle_left			
-	nf-fa-circle_dot			
+	nf-fa-circle_left	nf-fa-arrow_circle_o_left		
+	nf-fa-toggle_left	nf-fa-square_caret_left|nf-fa-caret_square_o_left		
+	nf-fa-circle_dot	nf-fa-dot_circle_o		
 	nf-fa-wheelchair			
-	nf-fa-square_vimeo			
-	nf-fa-try			
+	nf-fa-square_vimeo	nf-fa-vimeo_square		
+	nf-fa-try	nf-fa-lira_sign|nf-fa-turkish_lira		
 	nf-fa-plus_square_o			
-	nf-fa-shuttle_space			
+	nf-fa-shuttle_space	nf-fa-space_shuttle		
 	nf-fa-slack			
-	nf-fa-envelope_square			
+	nf-fa-envelope_square	nf-fa-square_envelope		
 	nf-fa-wordpress			
 	nf-fa-openid			
-	nf-fa-bank			
-	nf-fa-mortar_board			
+	nf-fa-bank	nf-fa-university|nf-fa-institution|nf-fa-building_columns		
+	nf-fa-mortar_board	nf-fa-graduation_cap		
 	nf-fa-yahoo			
 	nf-fa-css3_alt			
 	nf-fa-google			
 	nf-fa-reddit			
-	nf-fa-reddit_square			
+	nf-fa-reddit_square	nf-fa-square_reddit		
 	nf-fa-stumbleupon_circle			
 	nf-fa-stumbleupon			
 	nf-fa-delicious			
@@ -2944,60 +2944,60 @@
 	nf-fa-cube			
 	nf-fa-cubes			
 	nf-fa-behance			
-	nf-fa-behance_square			
+	nf-fa-behance_square	nf-fa-square_behance		
 	nf-fa-steam			
-	nf-fa-square_steam			
+	nf-fa-square_steam	nf-fa-steam_square		
 	nf-fa-recycle			
-	nf-fa-car			
-	nf-fa-cab			
+	nf-fa-car	nf-fa-automobile		
+	nf-fa-cab	nf-fa-taxi		
 	nf-fa-tree			
 	nf-fa-spotify			
 	nf-fa-deviantart			
 	nf-fa-soundcloud			
 	nf-fa-d_and_d			
 	nf-fa-database			
-	nf-fa-file_pdf			
-	nf-fa-file_word			
-	nf-fa-file_excel			
-	nf-fa-file_powerpoint			
-	nf-fa-file_image			
-	nf-fa-file_zip_o			
-	nf-fa-file_audio			
-	nf-fa-file_video			
-	nf-fa-file_code			
+	nf-fa-file_pdf	nf-fa-file_pdf_o		
+	nf-fa-file_word	nf-fa-file_word_o		
+	nf-fa-file_excel	nf-fa-file_excel_o		
+	nf-fa-file_powerpoint	nf-fa-file_powerpoint_o		
+	nf-fa-file_image	nf-fa-file_image_o|nf-fa-file_photo_o|nf-fa-file_picture_o		
+	nf-fa-file_zip_o	nf-fa-file_zipper|nf-fa-file_archive_o		
+	nf-fa-file_audio	nf-fa-file_audio_o|nf-fa-file_sound_o		
+	nf-fa-file_video	nf-fa-file_movie_o|nf-fa-file_video_o		
+	nf-fa-file_code	nf-fa-file_code_o		
 	nf-fa-vine			
 	nf-fa-codepen			
 	nf-fa-jsfiddle			
-	nf-fa-support			
-	nf-fa-circle_notch			
+	nf-fa-support	nf-fa-life_bouy|nf-fa-life_buoy|nf-fa-life_ring|nf-fa-life_saver		
+	nf-fa-circle_notch	nf-fa-circle_o_notch		
 	nf-fa-deploydog			
-	nf-fa-ra			
-	nf-fa-ge			
-	nf-fa-git_square			
+	nf-fa-ra	nf-fa-rebel|nf-fa-resistance		
+	nf-fa-ge	nf-fa-empire		
+	nf-fa-git_square	nf-fa-square_git		
 	nf-fa-git			
-	nf-fa-yc_square			
+	nf-fa-yc_square	nf-fa-hacker_news|nf-fa-y_combinator_square		
 	nf-fa-tencent_weibo			
 	nf-fa-qq			
-	nf-fa-wechat			
-	nf-fa-send			
-	nf-fa-send_o			
-	nf-fa-history			
+	nf-fa-wechat	nf-fa-weixin		
+	nf-fa-send	nf-fa-paper_plane		
+	nf-fa-send_o	nf-fa-paper_plane_o		
+	nf-fa-history	nf-fa-clock_rotate_left		
 	nf-fa-circle_thin			
-	nf-fa-header			
+	nf-fa-header	nf-fa-heading		
 	nf-fa-paragraph			
 	nf-fa-sliders			
 	nf-fa-deskpro			
-	nf-fa-share_alt			
-	nf-fa-share_alt_square			
+	nf-fa-share_alt	nf-fa-share_nodes		
+	nf-fa-share_alt_square	nf-fa-square_share_nodes		
 	nf-fa-bomb			
-	nf-fa-futbol			
+	nf-fa-futbol	nf-fa-futbol_o|nf-fa-soccer_ball_o		
 	nf-fa-tty			
 	nf-fa-binoculars			
 	nf-fa-plug			
 	nf-fa-slideshare			
 	nf-fa-twitch			
 	nf-fa-yelp			
-	nf-fa-newspaper			
+	nf-fa-newspaper	nf-fa-newspaper_o		
 	nf-fa-wifi			
 	nf-fa-calculator			
 	nf-fa-paypal			
@@ -3014,24 +3014,24 @@
 	nf-fa-trash			
 	nf-fa-copyright			
 	nf-fa-at			
-	nf-fa-eyedropper			
-	nf-fa-paintbrush			
-	nf-fa-cake_candles			
-	nf-fa-area_chart			
+	nf-fa-eyedropper	nf-fa-eye_dropper		
+	nf-fa-paintbrush	nf-fa-paint_brush		
+	nf-fa-cake_candles	nf-fa-birthday_cake		
+	nf-fa-area_chart	nf-fa-chart_area		
 	nf-fa-discord			
-	nf-fa-chart_pie			
-	nf-fa-chart_line			
+	nf-fa-chart_pie	nf-fa-pie_chart		
+	nf-fa-chart_line	nf-fa-line_chart		
 	nf-fa-lastfm			
-	nf-fa-lastfm_square			
+	nf-fa-lastfm_square	nf-fa-square_lastfm		
 	nf-fa-toggle_off			
 	nf-fa-toggle_on			
 	nf-fa-bicycle			
 	nf-fa-bus			
 	nf-fa-ioxhost			
 	nf-fa-angellist			
-	nf-fa-cc			
-	nf-fa-ils			
-	nf-fa-meanpath			
+	nf-fa-cc	nf-fa-closed_captioning		
+	nf-fa-ils	nf-fa-shekel|nf-fa-sheqel|nf-fa-shekel_sign		
+	nf-fa-meanpath	nf-fa-discourse		
 	nf-fa-buysellads			
 	nf-fa-connectdevelop			
 	nf-fa-dochub			
@@ -3049,77 +3049,77 @@
 	nf-fa-user_secret			
 	nf-fa-motorcycle			
 	nf-fa-street_view			
-	nf-fa-heartbeat			
+	nf-fa-heartbeat	nf-fa-heart_pulse		
 	nf-fa-docker			
 	nf-fa-draft2digital			
 	nf-fa-venus			
 	nf-fa-mars			
 	nf-fa-mercury			
-	nf-fa-intersex			
+	nf-fa-intersex	nf-fa-transgender		
 	nf-fa-transgender_alt			
 	nf-fa-venus_double			
 	nf-fa-mars_double			
 	nf-fa-venus_mars			
 	nf-fa-mars_stroke			
-	nf-fa-mars_stroke_v			
-	nf-fa-mars_stroke_h			
+	nf-fa-mars_stroke_v	nf-fa-mars_stroke_up		
+	nf-fa-mars_stroke_h	nf-fa-mars_stroke_right		
 	nf-fa-neuter			
 	nf-fa-genderless			
 	nf-fa-square_dribbble			
 	nf-fa-dyalog			
-	nf-fa-earlybirds			
+	nf-fa-earlybirds	nf-fa-facebook_official		
 	nf-fa-pinterest_p			
 	nf-fa-whatsapp			
 	nf-fa-server			
 	nf-fa-user_plus			
-	nf-fa-user_times			
-	nf-fa-bed			
+	nf-fa-user_times	nf-fa-user_xmark		
+	nf-fa-bed	nf-fa-hotel		
 	nf-fa-viacoin			
 	nf-fa-train			
-	nf-fa-subway			
+	nf-fa-subway	nf-fa-train_subway		
 	nf-fa-medium			
-	nf-fa-yc			
+	nf-fa-yc	nf-fa-y_combinator		
 	nf-fa-optin_monster			
 	nf-fa-opencart			
 	nf-fa-expeditedssl			
 	nf-fa-erlang			
-	nf-fa-battery			
-	nf-fa-battery_3			
-	nf-fa-battery_2			
-	nf-fa-battery_1			
-	nf-fa-battery_0			
-	nf-fa-arrow_pointer			
+	nf-fa-battery	nf-fa-battery_4|nf-fa-battery_full		
+	nf-fa-battery_3	nf-fa-battery_three_quarters		
+	nf-fa-battery_2	nf-fa-battery_half		
+	nf-fa-battery_1	nf-fa-battery_quarter		
+	nf-fa-battery_0	nf-fa-battery_empty		
+	nf-fa-arrow_pointer	nf-fa-mouse_pointer		
 	nf-fa-i_cursor			
 	nf-fa-object_group			
 	nf-fa-object_ungroup			
-	nf-fa-note_sticky			
+	nf-fa-note_sticky	nf-fa-sticky_note		
 	nf-fa-sticky_note_o			
 	nf-fa-cc_jcb			
 	nf-fa-cc_diners_club			
 	nf-fa-clone			
-	nf-fa-balance_scale			
+	nf-fa-balance_scale	nf-fa-scale_balanced		
 	nf-fa-facebook_f			
 	nf-fa-hourglass_o			
-	nf-fa-hourglass_1			
-	nf-fa-hourglass_2			
-	nf-fa-hourglass_3			
+	nf-fa-hourglass_1	nf-fa-hourglass_start		
+	nf-fa-hourglass_2	nf-fa-hourglass_half		
+	nf-fa-hourglass_3	nf-fa-hourglass_end		
 	nf-fa-hourglass			
-	nf-fa-hand_grab_o			
-	nf-fa-hand			
-	nf-fa-hand_scissors			
-	nf-fa-hand_lizard			
-	nf-fa-hand_spock			
-	nf-fa-hand_pointer			
-	nf-fa-hand_peace			
+	nf-fa-hand_grab_o	nf-fa-hand_rock_o|nf-fa-hand_back_fist		
+	nf-fa-hand	nf-fa-hand_stop_o|nf-fa-hand_paper_o		
+	nf-fa-hand_scissors	nf-fa-hand_scissors_o		
+	nf-fa-hand_lizard	nf-fa-hand_lizard_o		
+	nf-fa-hand_spock	nf-fa-hand_spock_o		
+	nf-fa-hand_pointer	nf-fa-hand_pointer_o		
+	nf-fa-hand_peace	nf-fa-hand_peace_o		
 	nf-fa-trademark			
 	nf-fa-registered			
 	nf-fa-creative_commons			
 	nf-fa-facebook_messenger			
 	nf-fa-gg			
 	nf-fa-gg_circle			
-	nf-fa-firstdraft			
+	nf-fa-firstdraft	nf-fa-tripadvisor		
 	nf-fa-odnoklassniki			
-	nf-fa-odnoklassniki_square			
+	nf-fa-odnoklassniki_square	nf-fa-square_odnoklassniki		
 	nf-fa-get_pocket			
 	nf-fa-wikipedia_w			
 	nf-fa-safari			
@@ -3127,22 +3127,22 @@
 	nf-fa-firefox			
 	nf-fa-opera			
 	nf-fa-internet_explorer			
-	nf-fa-tv			
+	nf-fa-tv	nf-fa-television		
 	nf-fa-contao			
 	nf-fa-500px			
 	nf-fa-fonticons_fi			
 	nf-fa-amazon			
-	nf-fa-calendar_plus			
-	nf-fa-calendar_minus			
-	nf-fa-calendar_xmark			
-	nf-fa-calendar_check			
+	nf-fa-calendar_plus	nf-fa-calendar_plus_o		
+	nf-fa-calendar_minus	nf-fa-calendar_minus_o		
+	nf-fa-calendar_xmark	nf-fa-calendar_times_o		
+	nf-fa-calendar_check	nf-fa-calendar_check_o		
 	nf-fa-industry			
 	nf-fa-map_pin			
-	nf-fa-map_signs			
+	nf-fa-map_signs	nf-fa-signs_post		
 	nf-fa-map_o			
 	nf-fa-map			
-	nf-fa-message			
-	nf-fa-comment_dots			
+	nf-fa-message	nf-fa-commenting		
+	nf-fa-comment_dots	nf-fa-commenting_o		
 	nf-fa-houzz			
 	nf-fa-vimeo_v			
 	nf-fa-black_tie			
@@ -3158,13 +3158,13 @@
 	nf-fa-product_hunt			
 	nf-fa-mixcloud			
 	nf-fa-scribd			
-	nf-fa-circle_pause			
+	nf-fa-circle_pause	nf-fa-pause_circle		
 	nf-fa-pause_circle_o			
-	nf-fa-circle_stop			
+	nf-fa-circle_stop	nf-fa-stop_circle		
 	nf-fa-stop_circle_o			
 	nf-fa-freebsd			
-	nf-fa-bag_shopping			
-	nf-fa-basket_shopping			
+	nf-fa-bag_shopping	nf-fa-shopping_bag		
+	nf-fa-basket_shopping	nf-fa-shopping_basket		
 	nf-fa-hashtag			
 	nf-fa-bluetooth			
 	nf-fa-bluetooth_b			
@@ -3174,72 +3174,72 @@
 	nf-fa-wpforms			
 	nf-fa-envira			
 	nf-fa-universal_access			
-	nf-fa-wheelchair_alt			
+	nf-fa-wheelchair_alt	nf-fa-accessible_icon		
 	nf-fa-question_circle_o			
-	nf-fa-blind			
+	nf-fa-blind	nf-fa-person_walking_with_cane		
 	nf-fa-audio_description			
 	nf-fa-diamond			
-	nf-fa-phone_volume			
+	nf-fa-phone_volume	nf-fa-volume_control_phone		
 	nf-fa-braille			
-	nf-fa-ear_listen			
-	nf-fa-asl_interpreting			
-	nf-fa-deaf			
+	nf-fa-ear_listen	nf-fa-assistive_listening_systems		
+	nf-fa-asl_interpreting	nf-fa-hands_asl_interpreting|nf-fa-american_sign_language_interpreting		
+	nf-fa-deaf	nf-fa-deafness|nf-fa-ear_deaf|nf-fa-hard_of_hearing		
 	nf-fa-glide			
 	nf-fa-glide_g			
-	nf-fa-hands			
-	nf-fa-low_vision			
+	nf-fa-hands	nf-fa-signing|nf-fa-sign_language		
+	nf-fa-low_vision	nf-fa-eye_low_vision		
 	nf-fa-viadeo			
-	nf-fa-square_viadeo			
+	nf-fa-square_viadeo	nf-fa-viadeo_square		
 	nf-fa-snapchat			
-	nf-fa-gitkraken			
-	nf-fa-snapchat_square			
+	nf-fa-gitkraken	nf-fa-snapchat_ghost		
+	nf-fa-snapchat_square	nf-fa-square_snapchat		
 	nf-fa-pied_piper			
 	nf-fa-gofore			
 	nf-fa-first_order			
 	nf-fa-yoast			
 	nf-fa-themeisle			
-	nf-fa-google_plus_circle			
-	nf-fa-fa			
-	nf-fa-handshake			
+	nf-fa-google_plus_circle	nf-fa-google_plus_official		
+	nf-fa-fa	nf-fa-font_awesome		
+	nf-fa-handshake	nf-fa-handshake_o		
 	nf-fa-envelope_open			
 	nf-fa-envelope_open_o			
 	nf-fa-linode			
 	nf-fa-address_book			
 	nf-fa-address_book_o			
-	nf-fa-vcard			
-	nf-fa-vcard_o			
-	nf-fa-circle_user			
+	nf-fa-vcard	nf-fa-address_card		
+	nf-fa-vcard_o	nf-fa-address_card_o		
+	nf-fa-circle_user	nf-fa-user_circle		
 	nf-fa-user_circle_o			
 	nf-fa-goodreads			
 	nf-fa-user_o			
 	nf-fa-id_badge			
-	nf-fa-id_card			
-	nf-fa-id_card_o			
+	nf-fa-id_card	nf-fa-drivers_license		
+	nf-fa-id_card_o	nf-fa-drivers_license_o		
 	nf-fa-quora			
 	nf-fa-free_code_camp			
 	nf-fa-telegram			
-	nf-fa-thermometer			
-	nf-fa-thermometer_3			
-	nf-fa-thermometer_2			
-	nf-fa-thermometer_1			
-	nf-fa-thermometer_0			
+	nf-fa-thermometer	nf-fa-thermometer_4|nf-fa-temperature_full|nf-fa-thermometer_full		
+	nf-fa-thermometer_3	nf-fa-temperature_three_quarters|nf-fa-thermometer_three_quarters		
+	nf-fa-thermometer_2	nf-fa-temperature_half|nf-fa-thermometer_half		
+	nf-fa-thermometer_1	nf-fa-temperature_quarter|nf-fa-thermometer_quarter		
+	nf-fa-thermometer_0	nf-fa-temperature_empty|nf-fa-thermometer_empty		
 	nf-fa-shower			
-	nf-fa-s15			
+	nf-fa-s15	nf-fa-bath|nf-fa-bathtub		
 	nf-fa-podcast			
 	nf-fa-goodreads_g			
 	nf-fa-window_maximize			
 	nf-fa-window_minimize			
 	nf-fa-window_restore			
-	nf-fa-square_xmark			
-	nf-fa-window_close_o			
+	nf-fa-square_xmark	nf-fa-window_close|nf-fa-times_rectangle		
+	nf-fa-window_close_o	nf-fa-rectangle_xmark|nf-fa-times_rectangle_o		
 	nf-fa-bandcamp			
 	nf-fa-grav			
 	nf-fa-etsy			
 	nf-fa-imdb			
 	nf-fa-ravelry			
-	nf-fa-eercast			
+	nf-fa-eercast	nf-fa-sellcast		
 	nf-fa-microchip			
-	nf-fa-snowflake			
+	nf-fa-snowflake	nf-fa-snowflake_o		
 	nf-fa-superpowers			
 	nf-fa-wpexplorer			
 	nf-fa-google_drive			
