@@ -202,7 +202,10 @@ impl Reader {
     /// is played again, the engine untouched; fixed or clamped: nothing. Clears a pause.
     pub fn step_speed(&mut self, faster: bool) -> Vec<Act> {
         let stepped = self.speed.step(faster);
-        if self.over || self.at == SpeedAt::Nowhere || stepped == self.speed {
+        // A speed in the engine of a fed reading cannot be applied (the engine is one run): nothing
+        // moves, so the model never believes a held playback went on.
+        let applicable = !matches!((self.at, self.feed), (SpeedAt::Nowhere, _) | (SpeedAt::Engine, Feed::Lines));
+        if self.over || !applicable || stepped == self.speed {
             return Vec::new();
         }
         self.speed = stepped;
@@ -217,7 +220,7 @@ impl Reader {
                 }
                 _ => Vec::new(),
             },
-            _ => Vec::new(),
+            _ => Vec::new(), // checked above: not reached
         }
     }
 

@@ -136,6 +136,17 @@ fn a_speed_step_clears_a_pause() {
     assert!(!r.view().paused);
 }
 
+/// An engine speed with a fed engine has no way to be applied: the model must not believe the
+/// speed moved, nor that a held playback went on, when nothing was done.
+#[test]
+fn a_speed_the_feed_cannot_apply_changes_nothing() {
+    let mut r = playing(Feed::Lines, SpeedAt::Engine);
+    assert_eq!(r.toggle_pause(), [Act::PausePlayer]);
+    assert!(r.step_speed(true).is_empty());
+    assert_eq!(r.speed(), Speed(100), "the speed did not move");
+    assert!(r.view().paused, "the player is still held");
+}
+
 #[test]
 fn next_ends_the_player_and_plays_the_lookahead() {
     for feed in BOTH {
