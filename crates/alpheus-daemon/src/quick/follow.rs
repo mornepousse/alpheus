@@ -10,12 +10,14 @@ use super::*;
 /// the radios' after a radio command).
 pub const BRIGHTNESS_REREAD: Duration = Duration::from_millis(150);
 pub const TOGGLE_REREAD: Duration = Duration::from_millis(300);
-/// A slider sends at most one command per window this long: a held key, the wheel or clicks in a row coalesce into the latest level, sent
-/// when the window ends. See docs/decisions.md, "A slider sends one level per 150 ms window and keeps showing it". The window is the
-/// length of the backlight's re-read delay.
+/// A slider sends at most one command per window this long: a held key, the wheel or clicks in a
+/// row coalesce into the latest level, sent when the window ends. See docs/decisions.md, "A slider
+/// sends one level per 150 ms window and keeps showing it". The window is the length of the
+/// backlight's re-read delay.
 pub const COALESCE: Duration = BRIGHTNESS_REREAD;
-/// How long a slider keeps showing (and stepping from) the level it sent while the live source (pw-dump, sysfs) still reports another
-/// one: wpctl or brightnessctl may take longer than a window to apply it.
+/// How long a slider keeps showing (and stepping from) the level it sent while the live source
+/// (pw-dump, sysfs) still reports another one: wpctl or brightnessctl may take longer than a window
+/// to apply it.
 pub const SETTLE: Duration = Duration::from_secs(1);
 
 impl Quick {

@@ -117,7 +117,8 @@ pub enum Focus {
     /// The Bluetooth row, its detail opened: a click on the Bluetooth
     /// module, or `--quick bluetooth`. Without a Bluetooth row, the first row.
     Bluetooth,
-    /// The VPN row, its detail opened once the VPN state arrives: `--quick vpn`. Without a VPN row, the first row.
+    /// The VPN row, its detail opened once the VPN state arrives: `--quick vpn`.
+    /// Without a VPN row, the first row.
     Vpn,
     /// The Shield row: a click on the `shield` glyph. Nothing opens.
     Shield,
@@ -249,6 +250,7 @@ pub enum QuickAction {
     Bluetooth(Vec<BtOrder>),
     /// The Wi-Fi detail's `Log in…` (`PortalApp::open`, then the panel closes), and its rescan with the check.
     PortalLogin,
+    /// Several `Run`s in order, each (argv, what it is for): the Wi-Fi detail's rescan and its connectivity check.
     RunEach(Vec<(Vec<String>, String)>),
     /// A choice of the do-not-disturb detail: the wiring applies it (`app.rs`; `dnd_request` in `dnd.rs`).
     Dnd(DndChoice),

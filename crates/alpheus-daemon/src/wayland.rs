@@ -472,8 +472,10 @@ pub struct App {
     pub(crate) battery: crate::features::battery::BatteryApp,
     /// The automatic behaviours of `[auto]` (features/auto/app.rs).
     pub(crate) auto: crate::features::auto::AutoApp,
+    /// The captive-portal bubble and its click (features/portal/app.rs).
     pub(crate) portal: crate::features::portal::PortalApp,
-    /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and notifications modules.
+    /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
+    /// notifications modules.
     pub(crate) failed_notice: Option<crate::failed::Notice>,
     /// The event hooks (hooks/app.rs): None when `[hooks]` sets none.
     pub(crate) hooks: Option<crate::hooks::app::HooksApp>,
