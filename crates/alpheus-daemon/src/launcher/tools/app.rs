@@ -445,7 +445,7 @@ impl App {
             clipboard: tools::join::clipboard_available(self),
             diagnostics: tools::join::DIAGNOSTICS_TAB.is_some(),
             nmap: has_program(&path_dirs, "nmap"),
-            night: crate::features::auto::night_row_now(&self.auto).is_some(),
+            night: self.auto.night_present(),
         };
         let tools = &self.bar.config.captures;
         let compositor = alpheus_common::compositor::detect(|k| std::env::var_os(k));
@@ -664,11 +664,7 @@ impl App {
             text,
             path_dirs: &open.model.path_dirs,
         };
-        if drives_native_night(b, crate::features::auto::night_row_now(&self.auto).is_some()) {
-            Ok(None)
-        } else {
-            builtin_argv(b, &commands)
-        }
+        if drives_native_night(b, self.auto.night_present()) { Ok(None) } else { builtin_argv(b, &commands) }
     }
 
     /// Replays the built-in `i` after the box closed, as the socket verb would; `argv` is what
@@ -680,7 +676,7 @@ impl App {
         let reply = match b.action {
             BuiltinAction::Quick(verb) => Some(self.quick_verb(&Request::Quick(verb))),
             BuiltinAction::Dnd => Some(self.notifications_verb(&Request::Dnd(DndVerb::Toggle))),
-            BuiltinAction::Toggle(Toggle::NightLight) if crate::features::auto::night_row_now(&self.auto).is_some() => {
+            BuiltinAction::Toggle(_) if drives_native_night(b, self.auto.night_present()) => {
                 crate::features::auto::night_toggle_now(self);
                 None
             }
