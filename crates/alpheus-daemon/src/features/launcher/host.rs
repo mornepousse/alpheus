@@ -295,6 +295,7 @@ pub(crate) fn read_config(config_dir: &Path, log: &mut dyn FnMut(&str)) -> Launc
 fn apps_open_model(config: LauncherConfig, windows: Vec<Toplevel>, (history, now): (History, u64), font: &FontConfig) -> Launcher {
     let mut model = Launcher::for_apps(config, windows, history, now);
     model.nerd = symbols::nerd_on(font);
+    model.home = std::env::var("HOME").ok().filter(|h| h.starts_with('/'));
     model
 }
 

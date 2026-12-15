@@ -4,7 +4,7 @@
 //!
 //! See: docs/features/launcher.md ("How it is built").
 
-use super::{hit_sheet, pane_lines, render_sheet};
+use super::{files, hit_sheet, pane_lines, render_sheet};
 use crate::features::launcher::matching::{Mode, Source, app_for_window, command_path, exec_program};
 use crate::features::launcher::model::Launcher;
 use crate::features::launcher::prefix::{self, Prefix, search_url};
@@ -82,11 +82,12 @@ fn tint(source: Source) -> Tint {
         Source::Window(_) => Tint::Accent2,
         Source::Command(_) | Source::Shell => Tint::Warn,
         Source::Calc | Source::Search | Source::Symbol(_) => Tint::Hue(Hue::Green),
+        Source::File(_) => Tint::Hue(Hue::Cyan),
         _ => Tint::Accent,
     }
 }
 
-fn tile(glyph: char, source: Source) -> Option<Tile> {
+pub(in crate::features::launcher::view) fn tile(glyph: char, source: Source) -> Option<Tile> {
     Some(Tile { glyph, fallback: FALLBACK, tint: tint(source) })
 }
 
@@ -246,6 +247,9 @@ fn proc_item<'a>(
 /// `source` as a row: its tile, its name, and under it what says more (the old right-aligned
 /// kind when nothing does).
 fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn GlyphCheck) -> Item<'a> {
+    if let Source::File(file) = source {
+        return files::file_item(l, index, file);
+    }
     let apps = l.catalog.as_ref().map(|c| &c.apps[..]).unwrap_or(&[]);
     let commands = l.catalog.as_ref().map(|c| &c.commands[..]).unwrap_or(&[]);
     let mut note = None;
@@ -298,10 +302,8 @@ fn item<'a>(l: &'a Launcher, index: usize, source: Source, glyphs: &mut dyn Glyp
             }
         }
         Source::Proc(i) => proc_item(l, i, (&mut note, &mut name_style)),
-        Source::File(i) => match l.recent.as_ref().and_then(|r| r.get(i)) {
-            Some(f) => (None, Cow::Borrowed(f.name()), Some(Cow::Borrowed(f.parent()))),
-            None => (None, Cow::Borrowed(""), None),
-        },
+        // Drawn by `files::file_item`, above.
+        Source::File(_) => (None, Cow::Borrowed(""), None),
         Source::Tool(i) => match l.tool_rows().get(i) {
             Some(r) => {
                 // A tile needs a second line: a root entry (no category) says "tool", as the
@@ -333,6 +335,26 @@ fn muted(t: Cow<'_, str>) -> (Cow<'_, str>, Style) {
 fn act(label: &'static str, keys: &[&'static str]) -> CardAction<'static> {
     let key = |i: usize| keys.get(i).map(|k| Cow::Borrowed(*k));
     CardAction { label: Cow::Borrowed(label), keys: [key(0), key(1)] }
+}
+
+/// The card of a clipboard history row, or of its Clear row.
+fn clip_card<'a>(l: &'a Launcher, source: Source, c: &mut Card<'a>) -> Option<()> {
+    match source {
+        Source::Clip(i) => {
+            let clip = l.clips.get(i)?;
+            c.title = Cow::Borrowed("Clipboard");
+            c.description = Some(&clip.preview);
+            c.actions.push(act("Copy", &["⏎"]));
+            c.actions.push(act("Pin", &["Ctrl", "⏎"]));
+            c.actions.push(act("Forget", &["Del"]));
+        }
+        _ => {
+            c.title = Cow::Borrowed("Forget every copy");
+            c.lines.push(muted("pinned ones stay".into()));
+            c.actions.push(act("Clear", &["⏎"]));
+        }
+    }
+    Some(())
 }
 
 /// The card of the selected `source`: what it is, then what Enter and the other keys do with it.
@@ -414,19 +436,7 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.actions.push(act("Run in background", &["⏎"]));
             c.actions.push(act("Run in terminal", &["Ctrl", "⏎"]));
         }
-        Source::Clip(i) => {
-            let clip = l.clips.get(i)?;
-            c.title = Cow::Borrowed("Clipboard");
-            c.description = Some(&clip.preview);
-            c.actions.push(act("Copy", &["⏎"]));
-            c.actions.push(act("Pin", &["Ctrl", "⏎"]));
-            c.actions.push(act("Forget", &["Del"]));
-        }
-        Source::ClipClear => {
-            c.title = Cow::Borrowed("Forget every copy");
-            c.lines.push(muted("pinned ones stay".into()));
-            c.actions.push(act("Clear", &["⏎"]));
-        }
+        Source::Clip(_) | Source::ClipClear => clip_card(l, source, &mut c)?,
         Source::Tool(i) => {
             let row = l.tool_rows().get(i)?;
             c.title = Cow::Borrowed(&row.text);
@@ -448,7 +458,8 @@ fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.actions.push(act("Force kill", &["Ctrl", "⏎"]));
         }
         // A menu's line has neither a description nor an action: no card.
-        Source::Line(_) | Source::File(_) => return None,
+        Source::File(i) => return files::file_card(l, i),
+        Source::Line(_) => return None,
     }
     // Nothing to say beyond the title: no card.
     Some(c).filter(|c| !c.lines.is_empty() || c.description.is_some() || !c.actions.is_empty())

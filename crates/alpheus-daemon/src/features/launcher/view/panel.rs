@@ -13,6 +13,7 @@ use crate::list::{self, Boxed, EIGHTHS, Shape, ShapeKind, tail, wrap};
 use alpheus_common::launcher_ipc::wipe;
 use std::borrow::Cow;
 
+mod files;
 mod launcher;
 mod layout;
 mod tools;
