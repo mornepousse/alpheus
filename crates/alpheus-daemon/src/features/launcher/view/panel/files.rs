@@ -18,7 +18,8 @@ const PARENT_WIDTH: usize = 48;
 /// The folder line: the home shown as `~`, then cut in the middle with `…` when over `width`
 /// characters (counted, never bytes).
 pub fn parent_line<'a>(parent: &'a str, home: Option<&str>, width: usize) -> Cow<'a, str> {
-    let home = home.filter(|h| !h.is_empty() && *h != "/");
+    // A trailing `/` on `$HOME` would hide the folder from the `~` it stands for.
+    let home = home.map(|h| h.trim_end_matches('/')).filter(|h| !h.is_empty());
     let shown = match home {
         Some(h) if parent == h => Cow::Borrowed("~"),
         Some(h) => match parent.strip_prefix(h).filter(|rest| rest.starts_with('/')) {
@@ -103,7 +104,10 @@ pub(in crate::features::launcher::view) fn file_card(l: &Launcher, file: usize) 
         c.lines.push((Cow::Borrowed("missing"), Style::WARN));
     }
     if let Some(facts) = f.facts {
-        c.lines.push((Cow::Owned(size_text(facts.size)), Style::MUTED));
+        // A folder's own size is the filesystem's, not its content's: the date alone.
+        if f.kind == FileKind::File {
+            c.lines.push((Cow::Owned(size_text(facts.size)), Style::MUTED));
+        }
         let t = LocalTime::from_epoch(facts.mtime);
         c.lines.push((Cow::Owned(format!("{:04}-{:02}-{:02} {:02}:{:02}", t.year, t.month, t.day, t.hour, t.minute)), Style::MUTED));
     }

@@ -105,3 +105,22 @@ fn a_name_with_control_characters_is_drawn_safely() {
     let text = tool_text(&rows).join("\n");
     assert!(!text.contains('\u{1b}'), "{text:?}");
 }
+
+/// A directory's `st_size` is a filesystem artefact (4096 B), not something to show.
+#[test]
+fn a_folders_card_shows_the_date_and_no_size() {
+    let mtime = 1_800_000_000;
+    let (l, b) = files_box(vec![with_facts(file("/home/user/Projects", true), 4_096, mtime)]);
+    let text = tool_text(&draw_in(&l, &b));
+    let t = LocalTime::from_epoch(mtime);
+    let date = format!("{:04}-{:02}-{:02} {:02}:{:02}", t.year, t.month, t.day, t.hour, t.minute);
+    assert!(text.iter().any(|r| r.contains(&date)), "{date}: {text:#?}");
+    assert!(!text.iter().any(|r| r.contains("4.0 KB") || r.contains("4096 B")), "{text:#?}");
+}
+
+#[test]
+fn a_home_with_a_trailing_slash_still_shows_as_a_tilde() {
+    assert_eq!(parent_line("/home/user/Documents", Some("/home/user/"), 200), "~/Documents");
+    assert_eq!(parent_line("/home/user", Some("/home/user/"), 200), "~");
+    assert_eq!(parent_line("/home/user/Documents", Some("//"), 200), "/home/user/Documents", "a home that is only slashes is no home");
+}
