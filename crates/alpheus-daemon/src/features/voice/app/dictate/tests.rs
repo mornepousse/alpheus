@@ -249,6 +249,20 @@ fn giving_up_wipes_the_transcript() {
     assert!(r.dictator.text.is_none(), "the text is not kept");
 }
 
+/// What the panic branches of the timer and the pidfd callback rely on: a step that died in
+/// Stopping leaves the dictation idle again, its deadline gone.
+#[test]
+fn giving_up_from_stopping_leaves_the_dictation_idle() {
+    let mut r = rig("giveupstop", STT);
+    r.exec.watch_ok("pw-record", None);
+    r.toggle();
+    r.toggle();
+    assert_eq!(r.dictator.model.phase(), Phase::Stopping);
+    r.with(|d, cx| d.give_up(cx));
+    assert_eq!(r.dictator.model.phase(), Phase::Idle);
+    assert_eq!(r.dictator.stop_by(), None, "no deadline left");
+}
+
 #[test]
 fn the_stop_limit_ends_a_recorder_that_does_not_exit() {
     let mut r = rig("limit", STT);

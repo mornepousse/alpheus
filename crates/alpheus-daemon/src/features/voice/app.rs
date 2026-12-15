@@ -209,11 +209,13 @@ fn dictate_verb(app: &mut App, verb: DictateVerb) {
 
 /// The cap's deadline, the stop limit or a note's end (the one timer).
 ///
-/// Guarded as the verbs are: a panic is caught and logged as a fixed word, the timer stays
-/// disarmed and the note goes (the next key starts afresh).
+/// Guarded as the verbs are: a panic is caught and logged as a fixed word, the dictation is given
+/// up (never left in Stopping or Typing), the timer stays disarmed and the note goes (the next
+/// key starts afresh).
 fn due(app: &mut App, now: Instant) {
     app.voice.timer.fired();
     if !timer_guard(|| due_step(app, now)) {
+        give_up_after_panic(app);
         app.voice.note = None;
         app.voice.note_until = None;
     }
@@ -240,7 +242,8 @@ fn due_step(app: &mut App, now: Instant) {
 
 /// A watched child's pidfd turned readable. Guarded as the verbs are: a panic removes the watch.
 fn child_ended(app: &mut App, who: Who, generation: u64) -> PostAction {
-    child_guard(|| {
+    let mut ran = false;
+    let post = child_guard(|| {
         let mut ready = None;
         step(app, |voice, exec, copy| match voice.dictate_ready(exec, copy, who, generation) {
             Ready::Ended(out) => {
@@ -253,8 +256,19 @@ fn child_ended(app: &mut App, who: Who, generation: u64) -> PostAction {
             }
             Ready::Stale => Out::default(),
         });
+        ran = true;
         if ready == Some(false) { PostAction::Continue } else { PostAction::Remove }
-    })
+    });
+    if !ran {
+        give_up_after_panic(app);
+    }
+    post
+}
+
+/// The dictation given up after a caught panic, best effort and itself guarded: a step that
+/// panicked may have left it in Stopping or Typing, with no child left to end it.
+fn give_up_after_panic(app: &mut App) {
+    crate::launcher::host::guarded("voice give up", || step(app, |voice, exec, copy| voice.dictate_give_up(exec, copy)));
 }
 
 /// `f`'s answer, or `Remove` when it panicked (a watch that cannot be trusted goes).
