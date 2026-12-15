@@ -11,6 +11,7 @@
 
 use super::Note;
 use alpheus_common::exec::MAX_INPUT;
+use alpheus_common::launcher_ipc::wipe;
 use std::time::Duration;
 
 /// `text` trimmed, every line break and run of whitespace one space: a dictated line break would
@@ -186,8 +187,13 @@ impl Dictation {
         if self.phase != Phase::Transcribing {
             return Vec::new();
         }
-        let (Some(0), Some(text)) = (code, text) else { return self.fail() };
-        let text = flatten(&text);
+        let Some(mut raw) = text else { return self.fail() };
+        let mut text = flatten(&raw);
+        wipe(&mut raw);
+        if code != Some(0) {
+            wipe(&mut text);
+            return self.fail();
+        }
         let mut acts = vec![DAct::RemoveFiles];
         if text.is_empty() {
             self.phase = Phase::Idle;
@@ -202,12 +208,13 @@ impl Dictation {
     }
 
     /// The typer ended; one that could not start is `typer_ended(false, ..)`.
-    pub fn typer_ended(&mut self, ok: bool, text: String, ends: &Ends) -> Vec<DAct> {
+    pub fn typer_ended(&mut self, ok: bool, mut text: String, ends: &Ends) -> Vec<DAct> {
         if self.phase != Phase::Typing {
             return Vec::new();
         }
         if ok {
             self.phase = Phase::Idle;
+            wipe(&mut text);
             return vec![DAct::Clear];
         }
         let mut acts = vec![DAct::RemoveFiles];
@@ -226,9 +233,10 @@ impl Dictation {
 
     /// The copy fallback: the text copied (through a file when over a page), or dropped with the
     /// pill saying there is nothing to copy with.
-    fn copy(&mut self, text: String, ends: &Ends) -> Vec<DAct> {
+    fn copy(&mut self, mut text: String, ends: &Ends) -> Vec<DAct> {
         if !ends.can_copy {
             self.phase = Phase::Idle;
+            wipe(&mut text);
             return vec![DAct::Note(Note::NothingToCopyWith)];
         }
         self.phase = Phase::Copying;

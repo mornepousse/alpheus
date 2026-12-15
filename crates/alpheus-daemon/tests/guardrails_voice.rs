@@ -123,6 +123,25 @@ fn the_loop_callbacks_are_guarded() {
     assert!(body_of(app, "timer_guard").contains("guarded(\"voice timer\""));
 }
 
+/// A transcript that ends where it is dropped (typed, no copy command, a failed run) is wiped, not
+/// just freed: each body of the model that lets one go says so.
+#[test]
+fn the_model_wipes_the_transcript_it_lets_go() {
+    let files = voice_files();
+    let model = &files.iter().find(|(n, _)| n == "features/voice/dictation.rs").expect("dictation.rs").1;
+    for (name, wipes) in [("recogniser_ended", 2), ("typer_ended", 1), ("copy", 1)] {
+        let body = body_of_method(model, name);
+        assert!(body.matches("wipe(&mut ").count() >= wipes, "{name} does not wipe the text it lets go");
+    }
+}
+
+/// The body of `fn <name>(` in an `impl`: up to the first line that is a lone `    }`.
+fn body_of_method<'a>(code: &'a str, name: &str) -> &'a str {
+    let start = code.find(&format!("fn {name}(")).unwrap_or_else(|| panic!("fn {name} was found"));
+    let rest = &code[start..];
+    &rest[..rest.find("\n    }\n").unwrap_or(rest.len())]
+}
+
 #[test]
 fn the_scans_bite() {
     assert!(fixed_log("log(\"voice: dictation failed\")"));
