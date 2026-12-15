@@ -225,3 +225,71 @@ fn the_launcher_files_log_fixed_words() {
     let leak = log_statements("log(&format!(\"launcher files: {}\", path))");
     assert!(!fixed.iter().any(|w| leak[0] == format!("log(\"{w}\")")), "the check bites on a leak");
 }
+
+/// A recent file's row runs three shapes and no other: Open (in a scope or bare), a user action with
+/// the file as one whole argument, and the copies on the copy program's stdin, never on its argv.
+/// (Apart from `every_launcher_activation_stays_on_the_allowlist`, which sits in a file at its ceiling.)
+#[test]
+fn a_file_row_stays_on_its_allowlist() {
+    use alpheus_daemon::features::launcher::files::{FileKind, RecentFile};
+    use alpheus_daemon::features::launcher::model::FileAction;
+    use alpheus_daemon::features::launcher::run::SYSTEMD_RUN;
+    use std::os::unix::fs::PermissionsExt;
+    let bin = std::env::temp_dir().join(format!("alpheus-guardrails-files-{}-bin", std::process::id()));
+    std::fs::create_dir_all(&bin).unwrap();
+    for p in ["xdg-open", "clip-it", "print-it"] {
+        std::fs::write(bin.join(p), "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(bin.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let path_dirs = [bin.clone()];
+    let scope = format!("{} ", SYSTEMD_RUN.join(" "));
+    let file_path = "/home/user/Documents/my report; rm -rf ~.pdf";
+    let config = "copy = [\"clip-it\"]\n[[file_actions]]\nname = \"Print\"\nrun = [\"print-it\", \"{path}\"]\n";
+    let mut shapes = Vec::new();
+    for spawner in [Spawner::SystemdScope, Spawner::Detached] {
+        let mut l = Launcher::for_apps(LauncherConfig::from_text(config).unwrap(), vec![], History::empty(200), 1_800_000_000);
+        l.set_recent(vec![RecentFile {
+            path: file_path.into(),
+            href: format!("file://{file_path}"),
+            recency: 0,
+            kind: FileKind::File,
+            mime: None,
+            remote: false,
+            missing: false,
+            facts: None,
+        }]);
+        for action in [FileAction::Open, FileAction::User(0), FileAction::CopyPath, FileAction::CopyName] {
+            let fake = FakeExecutor::new();
+            for line in ["xdg-open", "print-it", "clip-it"] {
+                let argument = if line == "clip-it" { String::new() } else { format!(" {file_path}") };
+                fake.ok(&format!("{scope}{line}{argument}"), "");
+                fake.ok(&format!("{line}{argument}"), "");
+            }
+            let _ = perform(
+                &mut l,
+                Activation::File { index: 0, action },
+                &RunContext { exec: &fake, spawner, history_path: None, path_dirs: &path_dirs },
+            );
+            for c in fake.calls() {
+                let unwrapped = c.strip_prefix(&scope).unwrap_or(&c);
+                let shape = if unwrapped == format!("xdg-open {file_path}") {
+                    "open"
+                } else if unwrapped == format!("print-it {file_path}") {
+                    "user action"
+                } else if c == "clip-it" {
+                    "copy"
+                } else {
+                    panic!("file command outside the allowlist: {c}")
+                };
+                shapes.push((shape, c.starts_with(&scope)));
+            }
+            for (_, input) in fake.inputs() {
+                assert!(input == file_path.as_bytes() || input == b"my report; rm -rf ~.pdf", "only the path or the name is copied");
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&bin);
+    for expected in [("open", true), ("open", false), ("user action", true), ("user action", false), ("copy", false)] {
+        assert!(shapes.contains(&expected), "{expected:?} never reached: {shapes:?}");
+    }
+}

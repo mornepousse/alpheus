@@ -88,6 +88,22 @@ pub enum Activation {
     },
     /// A Tools menu row: what the glue runs after the box closed.
     Tool(ToolAction),
+    /// A recent file's row (`index` into `Launcher::recent`): never recorded in the history.
+    File {
+        index: usize,
+        action: FileAction,
+    },
+}
+
+/// What a file row does (`actions::RowAction` names them for the keys).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileAction {
+    Open,
+    OpenFolder,
+    CopyPath,
+    CopyName,
+    /// The `n`th `[[file_actions]]` entry.
+    User(usize),
 }
 
 /// A change to the clipboard history the launcher asks for: ids only, never text. The model has

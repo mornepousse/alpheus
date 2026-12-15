@@ -4,6 +4,7 @@
 pub mod mounts;
 pub mod rank;
 pub mod recent;
+pub mod show;
 pub mod xbel;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

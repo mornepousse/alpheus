@@ -3,9 +3,12 @@
 //! windows are focused through the `focus` template, the only write path to the compositor.
 
 use crate::actions::substitute;
+use crate::captures::tools::fill;
 use crate::features::launcher::desktop::{BadExec, DesktopEntry, ExecContext, exec_argv};
+use crate::features::launcher::files::RecentFile;
+use crate::features::launcher::files::show::path_uri;
 use crate::features::launcher::history::{History, app_key, command_key, source_key};
-use crate::features::launcher::model::{Activation, Launcher};
+use crate::features::launcher::model::{Activation, FileAction, Launcher};
 use crate::features::launcher::scan::has_program;
 use crate::features::launcher::sources::run_argv;
 use crate::features::launcher::tools::catalog::{BUILTINS, BuiltinAction, Choices, EntryKind};
@@ -82,6 +85,13 @@ pub fn tool_argv(e: &EntryConfig, choice: Option<&str>, text: Option<&str>, term
         _ => a.clone(),
     });
     front.iter().cloned().chain(run).collect()
+}
+
+/// A user file action's argv: `run`, each element that is exactly `{path}`, `{uri}`, `{name}` or
+/// `{dir}` replaced by that of the file, whole (`captures::tools::fill`); no shell is involved.
+pub fn user_argv(run: &[String], file: &RecentFile) -> Vec<String> {
+    let uri = path_uri(&file.path);
+    fill(run, &[("{path}", &file.path), ("{uri}", &uri), ("{name}", file.name()), ("{dir}", file.parent())])
 }
 
 pub struct RunContext<'a> {
@@ -178,6 +188,23 @@ fn copy(l: &mut Launcher, ctx: &RunContext, text: &str, record: Option<String>) 
         remember(l, ctx, &key);
     }
     Ok(())
+}
+
+/// A file row's action. Never recorded: a path is not an id the history may hold. Open folder is
+/// the parent opened by `open` until the file manager call is made (`Done::ShowFolder`).
+fn perform_file(l: &mut Launcher, index: usize, action: FileAction, ctx: &RunContext) -> Result<(), String> {
+    let gone = || "the list changed: try again".to_string();
+    let file = l.recent.as_ref().and_then(|r| r.get(index)).ok_or_else(gone)?.clone();
+    match action {
+        FileAction::Open => launch(ctx, l.config.open.iter().cloned().chain([file.path]).collect()),
+        FileAction::OpenFolder => launch(ctx, l.config.open.iter().cloned().chain([file.parent().to_string()]).collect()),
+        FileAction::CopyPath => copy(l, ctx, &file.path, None),
+        FileAction::CopyName => copy(l, ctx, file.name(), None),
+        FileAction::User(n) => {
+            let run = &l.config.files.actions.get(n).ok_or_else(gone)?.run;
+            launch(ctx, user_argv(run, &file))
+        }
+    }
 }
 
 /// A picked symbol to type: the program is looked up while the box is open (a missing one is said
@@ -326,6 +353,7 @@ pub fn perform(l: &mut Launcher, a: Activation, ctx: &RunContext) -> Result<Done
         Activation::Open { url } => {
             launch(ctx, l.config.open.iter().cloned().chain([url]).collect())?;
         }
+        Activation::File { index, action } => perform_file(l, index, action, ctx)?,
         // A history row never runs here: the app copies it from its own history first.
         Activation::Clip { .. } => return Err("not a launcher action".to_string()),
         Activation::Tool(action) => return perform_tool(l, action, ctx),
@@ -338,5 +366,7 @@ pub fn perform(l: &mut Launcher, a: Activation, ctx: &RunContext) -> Result<Done
     Ok(Done::Close)
 }
 
+#[cfg(test)]
+mod files_tests;
 #[cfg(test)]
 mod tests;
