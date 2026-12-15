@@ -461,3 +461,9 @@ the way alpheus feeds it (line N written when the answer of N-1 arrives: playbac
 2. **A long pause keeps the engine.** A paused reading holds the engine (about 1 GB) until resume or
    stop. My recommendation: keep it so (no timer; stop frees it at once), rather than ending the
    engine after some minutes paused, which would cost a timer and a reload on resume.
+
+### Answered by the owner (2026-12-15, after option B)
+
+- First-audio delay: no ceiling. The measured figure goes on the feature page; the owner judges it on the X230t.
+- A long pause keeps the fed engine (~1 GB) until resume or stop; no timer ends it while paused.
+- Dictation stop: if the recorder has not exited 2 s after the stop key, alpheus terminates it (as captures do with their stop limit) and transcribes what was recorded.
