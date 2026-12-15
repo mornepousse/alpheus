@@ -2,6 +2,9 @@
 //! paused; it comes back within ten minutes, the ones still paused where alpheus left them play
 //! again. Pure: the glue reads the sound state and the players and sends the orders.
 //!
+//! Pauses only when the headset is really gone, never when the default is switched by hand to another
+//! output while it is still connected.
+//!
 //! Never: log an address or a player; keep anything past a restart; resume what the user touched
 //! (its status or title changed more than alpheus's own pause did); set the default sink (that is
 //! WirePlumber's job); run a timer (the window is checked when the headset comes back).
@@ -31,6 +34,18 @@ pub fn bt_address(node: &str) -> Option<[u8; 6]> {
     parts.next().is_none().then_some(out)
 }
 
+/// The Bluetooth address of the default sink, if it is one.
+fn default_address(s: &SoundState) -> Option<[u8; 6]> {
+    s.sink_name.as_ref().and_then(|n| bt_address(&n.node))
+}
+
+/// Whether the headset of `address`, which was the default, is really gone: its node went (the
+/// default names none) or the batch that moved the default removed it. A default switched by hand
+/// while the headset is connected is neither.
+fn gone(s: &SoundState, address: &[u8; 6]) -> bool {
+    s.sink_name.is_none() || s.departed.as_deref().and_then(bt_address).as_ref() == Some(address)
+}
+
 /// What was paused when the headset left.
 #[derive(Debug)]
 struct Held {
@@ -53,6 +68,16 @@ impl HeadsetPause {
         HeadsetPause::default()
     }
 
+    /// Whether `sound` has anything to do with this state: the default's Bluetooth address moved, or
+    /// the source went down with something remembered. A volume drag does not, so the glue reads the
+    /// players only when it does.
+    pub fn moves(&self, s: Option<&SoundState>) -> bool {
+        match s {
+            None => self.sink.is_some() || self.held.is_some(),
+            Some(s) => default_address(s) != self.sink,
+        }
+    }
+
     /// The sound state (None: the sound source is down) and the players now; the pause or play
     /// orders, each for one player's unique name.
     pub fn sound(&mut self, s: Option<&SoundState>, players: &Players, now: Instant) -> Vec<(String, Control)> {
@@ -62,24 +87,26 @@ impl HeadsetPause {
             self.held = None;
             return Vec::new();
         };
-        let current = s.sink_name.as_ref().and_then(|n| bt_address(&n.node));
+        let current = default_address(s);
         let before = std::mem::replace(&mut self.sink, current);
         if before == current {
             return Vec::new();
         }
-        if let Some(address) = before {
-            return self.left(address, players, now);
+        // A Bluetooth address that became the default resumes first, with what was held before this
+        // departure; then a headset that really went is paused and held.
+        let mut orders = current.map(|address| self.back(address, players, now)).unwrap_or_default();
+        if let Some(address) = before.filter(|a| gone(s, a)) {
+            orders.extend(self.left(address, players, now));
         }
-        match current {
-            Some(address) => self.back(address, players, now),
-            None => Vec::new(),
-        }
+        orders
     }
 
     /// The default left a Bluetooth address: every player that plays is paused and remembered. The
     /// second PipeWire signal of the same departure finds nothing playing, and keeps the memory.
     fn left(&mut self, address: [u8; 6], players: &Players, now: Instant) -> Vec<(String, Control)> {
-        let playing: Vec<&crate::media::Player> = players.shown().filter(|p| p.status == Status::Playing).collect();
+        // A player that cannot pause is left alone: it would be played again after a hand pause.
+        let playing: Vec<&crate::media::Player> =
+            players.shown().filter(|p| p.status == Status::Playing && p.can(Control::Pause)).collect();
         if playing.is_empty() {
             return Vec::new();
         }

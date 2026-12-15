@@ -10,6 +10,11 @@ fn sink(node: Option<&str>) -> Option<SoundState> {
     Some(SoundState { sink_name: node.map(|n| DeviceName { node: n.into(), label: "Sink".into() }), ..SoundState::default() })
 }
 
+/// The state of a batch that removed the Bluetooth output `departed` and moved the default to `node`.
+fn sink_after_removal(node: &str, departed: &str) -> Option<SoundState> {
+    Some(SoundState { departed: Some(departed.into()), ..sink(Some(node)).unwrap() })
+}
+
 fn props(entries: &[(&str, Value)]) -> Vec<(String, Value)> {
     entries.iter().map(|(k, v)| (k.to_string(), v.clone())).collect()
 }
@@ -28,6 +33,8 @@ fn players() -> Players {
     for (name, unique, s) in [("tidewave", ":1.7", "Playing"), ("lanternfm", ":1.8", "Playing"), ("mpv", ":1.9", "Paused")] {
         assert!(p.add(format!("org.mpris.MediaPlayer2.{name}"), unique.into()));
         status(&mut p, unique, s);
+        set(&mut p, unique, "CanPause", Value::Bool(true));
+        set(&mut p, unique, "CanPlay", Value::Bool(true));
     }
     p
 }
@@ -87,11 +94,68 @@ fn the_second_signal_pauses_nothing_more() {
 }
 
 #[test]
-fn a_switch_straight_to_another_node_pauses_too() {
+fn a_switch_by_hand_with_the_headset_there_pauses_nothing() {
     let mut h = HeadsetPause::new();
     let p = players();
-    h.sound(sink(Some(HEADSET)).as_ref(), &p, Instant::now());
-    assert_eq!(h.sound(sink(Some(SPEAKERS)).as_ref(), &p, Instant::now()), pause(&[":1.7", ":1.8"]));
+    let now = Instant::now();
+    h.sound(sink(Some(HEADSET)).as_ref(), &p, now);
+    assert!(h.sound(sink(Some(SPEAKERS)).as_ref(), &p, now).is_empty());
+    assert!(h.held.is_none());
+    // Nor another headset's departure in the same batch: it is not the one that was the default.
+    let mut h = HeadsetPause::new();
+    h.sound(sink(Some(HEADSET)).as_ref(), &p, now);
+    assert!(h.sound(sink_after_removal(SPEAKERS, OTHER_HEADSET).as_ref(), &p, now).is_empty());
+    // Back by hand within the window: nothing was paused, nothing to resume.
+    assert!(h.sound(sink(Some(HEADSET)).as_ref(), &p, now).is_empty());
+}
+
+#[test]
+fn a_disconnect_batched_with_the_switch_pauses() {
+    let mut h = HeadsetPause::new();
+    let p = players();
+    let now = Instant::now();
+    h.sound(sink(Some(HEADSET)).as_ref(), &p, now);
+    assert_eq!(h.sound(sink_after_removal(SPEAKERS, HEADSET).as_ref(), &p, now), pause(&[":1.7", ":1.8"]));
+    assert!(h.held.is_some());
+}
+
+#[test]
+fn a_disconnect_batched_with_a_switch_to_another_headset_pauses_and_the_return_resumes() {
+    let t0 = Instant::now();
+    let mut h = HeadsetPause::new();
+    let mut p = players();
+    h.sound(sink(Some(HEADSET)).as_ref(), &p, t0);
+    // A leaves and the default goes to B in one batch.
+    assert_eq!(h.sound(sink_after_removal(OTHER_HEADSET, HEADSET).as_ref(), &p, t0), pause(&[":1.7", ":1.8"]));
+    status(&mut p, ":1.7", "Paused");
+    status(&mut p, ":1.8", "Paused");
+    // B, still connected, to A by hand: A is the default again, the players play.
+    assert_eq!(h.sound(sink(Some(HEADSET)).as_ref(), &p, t0 + Duration::from_secs(60)), play(&[":1.7", ":1.8"]));
+}
+
+#[test]
+fn a_player_that_cannot_pause_is_not_held() {
+    let t0 = Instant::now();
+    let mut h = HeadsetPause::new();
+    let mut p = players();
+    set(&mut p, ":1.8", "CanPause", Value::Bool(false));
+    h.sound(sink(Some(HEADSET)).as_ref(), &p, t0);
+    assert_eq!(h.sound(sink(None).as_ref(), &p, t0), pause(&[":1.7"]));
+    assert_eq!(h.held.as_ref().map(|x| x.players.len()), Some(1), "only the one that was paused is held");
+}
+
+#[test]
+fn moves_only_when_the_default_address_does() {
+    let mut h = HeadsetPause::new();
+    let p = players();
+    let now = Instant::now();
+    assert!(!h.moves(sink(Some(SPEAKERS)).as_ref()), "a wired default, a volume drag");
+    assert!(!h.moves(None), "nothing remembered");
+    assert!(h.moves(sink(Some(HEADSET)).as_ref()));
+    h.sound(sink(Some(HEADSET)).as_ref(), &p, now);
+    assert!(!h.moves(sink(Some(HEADSET)).as_ref()), "the same headset: a volume drag");
+    assert!(h.moves(sink(None).as_ref()));
+    assert!(h.moves(None), "the source down forgets the headset");
 }
 
 #[test]
