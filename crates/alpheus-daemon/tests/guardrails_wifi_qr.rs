@@ -213,3 +213,15 @@ fn the_close_timer_is_armed_once() {
         assert!(!code.contains("thread::spawn"), "{name} starts a thread");
     }
 }
+
+/// The close timer starts with the program, before the card's turn is asked: a card kept waiting
+/// behind another one still holds the password, and must go after the same two minutes.
+#[test]
+fn the_close_timer_starts_before_the_wait() {
+    let files = qr_files();
+    let app = file(&files, "alpheus-wifi-qr/app.rs");
+    let run = body(app, "pub fn run(");
+    let at = |needle: &str| run.find(needle).unwrap_or_else(|| panic!("{needle} missing: {run}"));
+    assert!(at("arm_close(") < at("ask_turn("), "{run}");
+    assert!(!body(app, "fn begin(").contains("Timer::"), "begin re-arms the timer");
+}

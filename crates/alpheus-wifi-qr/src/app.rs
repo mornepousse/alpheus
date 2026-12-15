@@ -3,8 +3,9 @@
 //! whole program: read through `nm`, encode, wait for the card's turn, show.
 //!
 //! The card closes on Esc, Enter, `q`, a click, and by itself after `CLOSE_AFTER`: a password left
-//! on a screen is not left for long. One calloop loop; the close timer is the only timer, armed once
-//! when the card shows.
+//! on a screen is not left for long, nor in memory: the timer starts with the program, before the
+//! card's turn is asked, so a card waiting behind another one goes after the same two minutes. One
+//! calloop loop; the close timer is the only timer, armed once.
 //!
 //! Never:
 //! - log or `Debug` the network's name, the password or the payload (`log` takes fixed words);
@@ -59,8 +60,6 @@ pub fn parse_args(mut args: impl Iterator<Item = OsString>) -> Result<Option<Str
 
 /// The card's driver: what to draw, nothing to answer.
 pub struct Qr {
-    /// The loop the close timer goes on; set once the shell is connected.
-    handle: Option<LoopHandle<'static, Shell<Qr>>>,
     /// Held while the card is up: no other alpheus card shows meanwhile.
     turn: Option<Turn>,
     picture: Option<Picture>,
@@ -71,7 +70,7 @@ pub struct Qr {
 impl Qr {
     /// The card of what `nm::read` came to.
     pub fn new(read: Read) -> Qr {
-        let mut qr = Qr { handle: None, turn: None, picture: None, pairs: Vec::new(), message: "" };
+        let mut qr = Qr { turn: None, picture: None, pairs: Vec::new(), message: "" };
         match read {
             Read::Code { profile, payload, secret } => match code::encode(&payload) {
                 Some(picture) => {
@@ -89,7 +88,7 @@ impl Qr {
         qr
     }
 
-    /// The close timer fired.
+    /// The close timer fired (the card may be up or still waiting its turn).
     pub fn expired(&mut self) -> Next {
         Next::Exit(0)
     }
@@ -148,7 +147,7 @@ pub fn run(exec: &dyn Executor, uuid: Option<String>) -> i32 {
         return EXIT_FAILED;
     };
     let handle = event_loop.handle();
-    shell.driver.handle = Some(handle.clone());
+    arm_close(&handle);
     // Another alpheus card is up: this one waits its turn, unmapped. A turn that cannot be asked
     // for does not keep the card from showing.
     match runtime_from(|k| std::env::var_os(k)).map(|dir| ask_turn(&dir)) {
@@ -175,12 +174,15 @@ pub fn run(exec: &dyn Executor, uuid: Option<String>) -> i32 {
     shell::run(event_loop, shell)
 }
 
-/// The card's turn came: show it and start the close timer.
+/// The card's turn came: show it. The close timer is already running.
 fn begin(shell: &mut Shell<Qr>, turn: Option<Turn>) {
     shell.driver.turn = turn;
     shell.show();
     log("shown");
-    let Some(handle) = shell.driver.handle.clone() else { return };
+}
+
+/// Starts the close timer: `CLOSE_AFTER` from now, whether the card is up or still waiting.
+fn arm_close(handle: &LoopHandle<'static, Shell<Qr>>) {
     let timer = Timer::from_duration(CLOSE_AFTER);
     let armed = handle.insert_source(timer, |_, _, shell: &mut Shell<Qr>| {
         let next = shell.driver.expired();
