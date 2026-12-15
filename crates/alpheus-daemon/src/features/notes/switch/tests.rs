@@ -98,11 +98,6 @@ fn a_kept_text_opens_its_own_tab_only() {
     let o = open_tabs(&dir, Some(&kept));
     assert_eq!(o.tabs.current_number(), 2);
     assert_eq!(o.model.pad.text(), "kept qa");
-    // The model-level rule: a kept text of tab 2 does not open tab 1.
-    let other = Fingerprint::of(&dir, FIRST);
-    let kept = Kept { seen: other, ..kept };
-    let model = opening_model(Some(&kept).filter(|k| k.number == 1), other, FIRST, || store::load(&dir, FIRST));
-    assert_eq!(model.pad.text(), "courses");
 }
 
 #[test]

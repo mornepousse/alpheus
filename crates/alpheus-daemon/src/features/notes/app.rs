@@ -129,7 +129,9 @@ pub(super) fn after_save(model: &mut Notes, result: &std::io::Result<()>) {
 /// close or edit writes it) when the file is still as the pad last saw it (`now`); if the file
 /// changed meanwhile, the file as `load` reads it (a refused one read only) and the kept text is
 /// dropped unwritten, with a help-row message: the file on disk wins (I-1). Else the file.
-pub(super) fn opening_model(kept: Option<&Kept>, now: Fingerprint, file: &str, load: impl FnOnce() -> Loaded) -> Notes {
+/// A kept text belongs to its own tab: of another `number` it is ignored.
+pub(super) fn opening_model(kept: Option<&Kept>, number: u8, now: Fingerprint, file: &str, load: impl FnOnce() -> Loaded) -> Notes {
+    let kept = kept.filter(|k| k.number == number);
     let stale = kept.is_some_and(|k| k.seen != now);
     if let Some(k) = kept.filter(|k| k.seen == now) {
         let mut model = Notes::new_for(k.text.clone(), None, file);
@@ -449,19 +451,21 @@ mod tests {
         let kept = kept_after_close(&n, seen, 1).expect("kept");
         assert_eq!((kept.text.as_str(), kept.number), ("a", 1));
         assert_eq!(kept_after_close(&n, seen, 4).map(|k| k.number), Some(4), "the kept text knows its tab");
-        let reopened = opening_model(Some(&kept), seen, FILE, || panic!("the file is not read while text is kept"));
+        let reopened = opening_model(Some(&kept), 1, seen, FILE, || panic!("the file is not read while text is kept"));
         assert_eq!(reopened.pad.text(), "a");
         assert_eq!(reopened.status(), "not saved");
         assert!(wants_save(&reopened), "the next close writes it again");
         assert_eq!(reopened.message(), None, "an unchanged file: nothing to say");
+        let other = opening_model(Some(&kept), 2, seen, FILE, || Loaded::Text("file".into()));
+        assert_eq!(other.pad.text(), "file", "a kept text of tab 1 never opens tab 2");
 
         after_save(&mut n, &Ok(()));
         assert!(kept_after_close(&n, seen, 1).is_none(), "saved: nothing kept");
         assert!(kept_after_close(&Notes::new("x".into(), None), seen, 1).is_none(), "never edited: nothing kept");
 
-        let from_file = opening_model(None, seen, FILE, || Loaded::Text("file".into()));
+        let from_file = opening_model(None, 1, seen, FILE, || Loaded::Text("file".into()));
         assert_eq!((from_file.pad.text(), from_file.status()), ("file", "saved"));
-        let refused = opening_model(None, seen, FILE, || Loaded::Refused(Refusal::TooLarge, "start".into()));
+        let refused = opening_model(None, 1, seen, FILE, || Loaded::Refused(Refusal::TooLarge, "start".into()));
         assert_eq!((refused.pad.text(), refused.read_only), ("start", Some(Refusal::TooLarge)));
     }
 
@@ -476,18 +480,18 @@ mod tests {
         for now in
             [Fingerprint(Some((1, 2, 3, 4, 6))), Fingerprint(Some((1, 9, 3, 4, 5))), Fingerprint(Some((1, 2, 3, 5, 5))), Fingerprint(None)]
         {
-            let m = opening_model(Some(&kept), now, FILE, || Loaded::Text("newer".into()));
+            let m = opening_model(Some(&kept), 1, now, FILE, || Loaded::Text("newer".into()));
             assert_eq!((m.pad.text(), m.status()), ("newer", "saved"), "{now:?}");
             assert!(!wants_save(&m), "the kept text is never written");
             assert_eq!(m.message(), Some(KEPT_DROPPED));
             assert!(!KEPT_DROPPED.contains("qz"));
         }
         let refused =
-            opening_model(Some(&kept), Fingerprint(Some((9, 9, 9, 9, 9))), FILE, || Loaded::Refused(Refusal::NotClean, "shown".into()));
+            opening_model(Some(&kept), 1, Fingerprint(Some((9, 9, 9, 9, 9))), FILE, || Loaded::Refused(Refusal::NotClean, "shown".into()));
         assert_eq!((refused.pad.text(), refused.read_only), ("shown", Some(Refusal::NotClean)));
         assert!(!wants_save(&refused), "a refused newer file is never rewritten");
         assert_eq!(refused.message(), Some(KEPT_DROPPED));
-        let large = opening_model(Some(&kept), Fingerprint(None), FILE, || Loaded::Refused(Refusal::TooLarge, "start".into()));
+        let large = opening_model(Some(&kept), 1, Fingerprint(None), FILE, || Loaded::Refused(Refusal::TooLarge, "start".into()));
         assert!(!wants_save(&large) && large.read_only == Some(Refusal::TooLarge));
     }
 

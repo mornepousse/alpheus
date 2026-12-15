@@ -50,8 +50,7 @@ pub(super) fn open_tabs(dir: &Path, kept: Option<&Kept>) -> Opened {
     let number = tabs.current_number();
     let file = tabs.current_file();
     let seen = Fingerprint::of(dir, file);
-    // A kept text belongs to its own tab: it never opens another.
-    let model = opening_model(kept.filter(|k| k.number == number), seen, file, || store::load(dir, file));
+    let model = opening_model(kept, number, seen, file, || store::load(dir, file));
     refresh_current(&mut tabs, &model);
     Opened { model, seen, tabs, tab_read }
 }
@@ -87,7 +86,7 @@ fn enter(model: &mut Notes, seen: &mut Fingerprint, tabs: &mut Tabs, index: usiz
     tabs.select(index);
     let file = tabs.current_file();
     *seen = Fingerprint::of(dir, file);
-    *model = opening_model(None, *seen, file, || store::load(dir, file));
+    *model = opening_model(None, 0, *seen, file, || store::load(dir, file));
     refresh_current(tabs, model);
 }
 
