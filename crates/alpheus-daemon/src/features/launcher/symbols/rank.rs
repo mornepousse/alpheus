@@ -164,19 +164,26 @@ pub fn rank(matcher: &mut Matcher, needle: &str, tables: &[Table], limit: usize,
     // orders by tier, so a row with `limit` rows in groups ahead of its own can never be shown:
     // it is not scored (the nucleo score is what a keystroke costs).
     let mut counts = [[0usize; 2]; 2];
-    for (row, en, fr) in walk(tables, must) {
-        let (te, tf) = (scan.tier(&en), scan.tier(&fr));
-        let Some(best) = te.into_iter().chain(tf).min() else { continue };
-        let (nerd, rank) = (usize::from(row.set == Set::Nerd), best as usize);
-        let ahead: usize = counts[..nerd].iter().flatten().sum::<usize>() + counts[nerd][..rank].iter().sum::<usize>();
-        if ahead >= limit {
+    for t in tables {
+        // The Nerd table is the last: with `limit` rows of the others it cannot show a row, so
+        // its lines are not even looked at.
+        if t.set == Set::Nerd && counts[0].iter().sum::<usize>() >= limit {
             continue;
         }
-        counts[nerd][rank] += 1;
-        let e = te.filter(|t| *t == best).map(|t| scan.prefix(&en, t));
-        let f = tf.filter(|t| *t == best).map(|t| scan.prefix(&fr, t));
-        if let Some((tier, score, french)) = better(e, f) {
-            found.push(found_row(Row { french, ..row }, [&en, &fr], tier, score, frecency));
+        for (row, en, fr) in walk(std::slice::from_ref(t), must) {
+            let (te, tf) = (scan.tier(&en), scan.tier(&fr));
+            let Some(best) = te.into_iter().chain(tf).min() else { continue };
+            let (nerd, rank) = (usize::from(row.set == Set::Nerd), best as usize);
+            let ahead: usize = counts[..nerd].iter().flatten().sum::<usize>() + counts[nerd][..rank].iter().sum::<usize>();
+            if ahead >= limit {
+                continue;
+            }
+            counts[nerd][rank] += 1;
+            let e = te.filter(|t| *t == best).map(|t| scan.prefix(&en, t));
+            let f = tf.filter(|t| *t == best).map(|t| scan.prefix(&fr, t));
+            if let Some((tier, score, french)) = better(e, f) {
+                found.push(found_row(Row { french, ..row }, [&en, &fr], tier, score, frecency));
+            }
         }
     }
     if found.is_empty() {
