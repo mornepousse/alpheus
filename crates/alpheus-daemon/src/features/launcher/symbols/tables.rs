@@ -4,6 +4,7 @@
 
 mod emoji;
 mod emoji_fr;
+mod nerd;
 #[cfg(test)]
 mod tests;
 mod unicode;
@@ -11,10 +12,11 @@ mod unicode_fr;
 
 use super::Set;
 
-/// The English and the French table of a set, line for line.
+/// The English and the French table of a set, line for line (the Nerd set has no French one).
 pub(super) fn table(set: Set) -> (&'static str, &'static str) {
     match set {
         Set::Emoji => (emoji::EMOJI, emoji_fr::EMOJI_FR),
         Set::Unicode => (unicode::UNICODE, unicode_fr::UNICODE_FR),
+        Set::Nerd => (nerd::NERD, ""),
     }
 }

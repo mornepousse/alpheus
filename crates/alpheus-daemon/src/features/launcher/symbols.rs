@@ -12,11 +12,12 @@ pub use fold::fold;
 pub use rank::{Table, rank};
 pub use tone::with_tone;
 
-/// The three sets of the picker, in ranking order (the derive order). `Nerd` joins with its table.
+/// The three sets of the picker, in ranking order (the derive order).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Set {
     Emoji,
     Unicode,
+    Nerd,
 }
 
 /// A hit of the ranking: the byte offsets of the row's English and French lines, and whether the

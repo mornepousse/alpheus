@@ -50,6 +50,7 @@ fn the_launcher_prefixes_have_no_panicking_path_and_log_nothing() {
         "features/launcher/symbols/tables/emoji_fr.rs",
         "features/launcher/symbols/tables/unicode.rs",
         "features/launcher/symbols/tables/unicode_fr.rs",
+        "features/launcher/symbols/tables/nerd.rs",
         "features/launcher/symbols/fold.rs",
         "features/launcher/symbols/line.rs",
         "features/launcher/symbols/tables.rs",

@@ -97,11 +97,32 @@ pub(super) fn table_line(symbol: &str, name: &str, keywords: &[String], tone: Op
     line
 }
 
+/// The Unicode License v3 paragraph of a wrapper's header.
+const UNICODE_NOTICE: &str = "The data is distributed under the Unicode License v3, whose copyright and permission\n\
+     notice is in the NOTICE file at the root of this repository\n\
+     (https://www.unicode.org/license.txt).";
+
 /// The wrapper `<name>.rs`: the header and the one constant over `<name>.txt`.
 pub(super) fn wrapper(
     generator: &str,
     sources: &[Source],
     copyright: &[&str],
+    shape: &str,
+    rows: usize,
+    constant: &str,
+    file: &str,
+) -> String {
+    wrapper_noticing(generator, sources, copyright, UNICODE_NOTICE, shape, rows, constant, file)
+}
+
+/// `wrapper` for data under another licence: `notice` is the paragraph (lines joined by `\n`)
+/// that says where the licence text is.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn wrapper_noticing(
+    generator: &str,
+    sources: &[Source],
+    copyright: &[&str],
+    notice: &str,
     shape: &str,
     rows: usize,
     constant: &str,
@@ -115,14 +136,10 @@ pub(super) fn wrapper(
     for line in copyright {
         let _ = writeln!(out, "// {line}");
     }
-    let _ = write!(
-        out,
-        "// The data is distributed under the Unicode License v3, whose copyright and permission\n\
-         // notice is in the NOTICE file at the root of this repository\n\
-         // (https://www.unicode.org/license.txt).\n\
-         \n\
-         pub(super) const {constant}: &str = include_str!(\"{file}.txt\");\n"
-    );
+    for line in notice.lines() {
+        let _ = writeln!(out, "// {}", line.trim_start());
+    }
+    let _ = write!(out, "\npub(super) const {constant}: &str = include_str!(\"{file}.txt\");\n");
     out
 }
 
