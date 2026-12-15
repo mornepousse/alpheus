@@ -697,7 +697,7 @@ impl App {
     /// without a keyboard yet is retried when the capability appears.
     pub(crate) fn launcher_key(&mut self, event: KeyEvent) {
         let Some(open) = self.launcher.as_mut() else { return };
-        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.keyboard.mods) else { return };
+        let Some(key) = keys::translate(event.keysym, event.utf8.as_deref(), self.keyboard.mods, event.raw_code) else { return };
         // The Clear question's clock: read once, by this key only (the model resets it).
         open.model.set_now(Instant::now());
         let outcome = open.model.key_repeat(key, self.keyboard.repeat);

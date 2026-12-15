@@ -20,6 +20,10 @@
 
 use xkeysym::{Keysym, key};
 
+/// The evdev codes of the top row's 1 and 9: Alt+digit is read by position.
+const KEY_1: u32 = 2;
+const KEY_9: u32 = 10;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {
     Char(char),
@@ -38,8 +42,18 @@ pub enum Key {
     /// Shift+Enter: the launcher's symbol rows type; everywhere else it is read as Enter.
     ShiftEnter,
     CtrlEnter,
-    /// Ctrl+C: a symbol row of the launcher copies; nothing else reads it.
+    /// Ctrl+C: a symbol or file row of the launcher copies; nothing else reads it.
     CtrlC,
+    /// Ctrl+Shift+C: a file row copies its name.
+    CtrlShiftC,
+    /// Ctrl+K: opens the launcher's action list on a file or symbol row.
+    CtrlK,
+    /// Ctrl+R: the launcher's recent searches.
+    CtrlR,
+    /// Ctrl+Space: the launcher's preview of a file row.
+    CtrlSpace,
+    /// Alt+1 to Alt+9 by key position: a user action of a file row. Only the launcher reads it.
+    Alt(u8),
     Escape,
     Tab,
     BackTab,
@@ -51,12 +65,12 @@ pub enum Key {
 }
 
 impl Key {
-    /// What a grabbing popup gets: Shift+Enter is Enter and Ctrl+C nothing, since only
-    /// the launcher's symbol rows read them.
+    /// What a grabbing popup gets: Shift+Enter is Enter, and the keys only the launcher's rows read
+    /// (Ctrl+C, Ctrl+Shift+C, Ctrl+K, Ctrl+R, Ctrl+Space, Alt+digit) nothing.
     pub fn for_popup(self) -> Option<Key> {
         match self {
             Key::ShiftEnter => Some(Key::Enter),
-            Key::CtrlC => None,
+            Key::CtrlC | Key::CtrlShiftC | Key::CtrlK | Key::CtrlR | Key::CtrlSpace | Key::Alt(_) => None,
             k => Some(k),
         }
     }
@@ -71,7 +85,8 @@ pub struct Mods {
 }
 
 /// xkb keysym (already layout-resolved by xkbcommon) + its text → Key.
-/// Ctrl+n/p/u/w/c/Enter and Shift+Enter by keysym; Shift+Tab or ISO_Left_Tab → BackTab;
+/// Ctrl+n/p/u/w/k/r/Space/c/Enter and Shift+Enter by keysym (Ctrl+Shift+c is its own key);
+/// Alt+1 to Alt+9 by `code`, the key's evdev code (as the notepad's tabs: AZERTY's `&` is 1); Shift+Tab or ISO_Left_Tab → BackTab;
 /// KP_Enter = Enter; printable text without Ctrl/Alt/Logo → Char (control
 /// characters never); anything else → None.
 ///
@@ -80,15 +95,27 @@ pub struct Mods {
 /// keysym on Linux regardless of the active layout (xkbcommon's own "Ctrl falls back to the
 /// ASCII keysym" behaviour). A layout that does not follow this convention would miss these
 /// shortcuts; nothing here can detect that without more context than a pure function has.
-pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods) -> Option<Key> {
+pub fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods, code: u32) -> Option<Key> {
     let raw = sym.raw();
+    if mods.alt
+        && !mods.ctrl
+        && !mods.logo
+        && (KEY_1..=KEY_9).contains(&code)
+        && let Ok(n) = u8::try_from(code - KEY_1 + 1)
+    {
+        return Some(Key::Alt(n));
+    }
     if mods.ctrl && !mods.alt && !mods.logo {
         let k = match raw {
             key::n | key::N => Some(Key::CtrlN),
             key::p | key::P => Some(Key::CtrlP),
             key::u | key::U => Some(Key::CtrlU),
             key::w | key::W => Some(Key::CtrlW),
+            key::c | key::C if mods.shift => Some(Key::CtrlShiftC),
             key::c | key::C => Some(Key::CtrlC),
+            key::k | key::K => Some(Key::CtrlK),
+            key::r | key::R => Some(Key::CtrlR),
+            key::space => Some(Key::CtrlSpace),
             key::Return | key::KP_Enter => Some(Key::CtrlEnter),
             _ => None,
         };
@@ -167,6 +194,46 @@ mod tests {
         Keysym::new(raw)
     }
 
+    /// `translate` for a key whose position does not matter.
+    fn translate(sym: Keysym, utf8: Option<&str>, mods: Mods) -> Option<Key> {
+        super::translate(sym, utf8, mods, 0)
+    }
+
+    #[test]
+    fn the_new_ctrl_keys() {
+        for shifted in [CTRL, Mods { shift: true, ..CTRL }] {
+            assert_eq!(translate(Keysym::from_char('k'), Some("\u{b}"), shifted), Some(Key::CtrlK));
+            assert_eq!(translate(Keysym::from_char('K'), None, shifted), Some(Key::CtrlK));
+            assert_eq!(translate(Keysym::from_char('r'), Some("\u{12}"), shifted), Some(Key::CtrlR));
+            assert_eq!(translate(Keysym::from_char('R'), None, shifted), Some(Key::CtrlR));
+            assert_eq!(translate(sym(key::space), Some(" "), shifted), Some(Key::CtrlSpace));
+        }
+        assert_eq!(translate(Keysym::from_char('c'), Some("\u{3}"), CTRL), Some(Key::CtrlC));
+        assert_eq!(translate(Keysym::from_char('C'), None, Mods { shift: true, ..CTRL }), Some(Key::CtrlShiftC));
+        assert_eq!(
+            translate(Keysym::from_char('c'), None, Mods { shift: true, ..CTRL }),
+            Some(Key::CtrlShiftC),
+            "Shift, not the keysym's case"
+        );
+        let alt = Mods { alt: true, ..CTRL };
+        assert_eq!(translate(Keysym::from_char('k'), None, alt), None, "Ctrl+Alt+k is not Ctrl+k");
+        assert_eq!(translate(Keysym::from_char('k'), Some("k"), NONE), Some(Key::Char('k')), "plain k is text");
+    }
+
+    #[test]
+    fn alt_digits_follow_the_key_position() {
+        // SCTK's `raw_code` is the evdev code (KEY_1 = 2 ... KEY_9 = 10), as the notepad's tests pin.
+        let alt = Mods { alt: true, ..NONE };
+        let at = |s, code, m| super::translate(s, None, m, code);
+        assert_eq!(at(sym(key::ampersand), 2, alt), Some(Key::Alt(1)), "AZERTY's & is the 1 key");
+        assert_eq!(at(sym(key::_9), 10, alt), Some(Key::Alt(9)));
+        assert_eq!(at(sym(key::_0), 11, alt), None, "0 is not a row");
+        assert_eq!(at(sym(key::KP_1), 79, alt), None, "the keypad is not a position");
+        assert_eq!(at(sym(key::ampersand), 2, Mods { alt: true, ctrl: true, ..NONE }), None);
+        assert_eq!(at(sym(key::ampersand), 2, Mods { alt: true, logo: true, ..NONE }), None);
+        assert_eq!(at(sym(key::ampersand), 2, NONE), None, "without Alt it types");
+    }
+
     #[test]
     fn navigation_and_editing_keys() {
         let cases = [
@@ -207,7 +274,7 @@ mod tests {
         assert_eq!(translate(sym(key::Return), None, CTRL), Some(Key::CtrlEnter));
         assert_eq!(translate(sym(key::KP_Enter), None, CTRL), Some(Key::CtrlEnter));
         assert_eq!(translate(Keysym::from_char('x'), Some("\u{18}"), CTRL), None, "an unbound Ctrl+key does nothing");
-        assert_eq!(translate(sym(key::space), Some(" "), CTRL), None, "Ctrl+Space: unbound (the preview toggle it drove is gone)");
+        assert_eq!(translate(sym(key::space), Some(" "), CTRL), Some(Key::CtrlSpace), "Ctrl+Space: the preview toggle");
         assert_eq!(translate(sym(key::Down), None, CTRL), Some(Key::Down), "Ctrl does not block navigation");
     }
 
@@ -220,9 +287,7 @@ mod tests {
             Some(Key::CtrlEnter),
             "Ctrl+Shift+Enter stays Ctrl+Enter"
         );
-        for (c, shifted) in [('c', NONE), ('C', SHIFT)] {
-            assert_eq!(translate(Keysym::from_char(c), Some("\u{3}"), Mods { ctrl: true, ..shifted }), Some(Key::CtrlC), "Ctrl+{c}");
-        }
+        assert_eq!(translate(Keysym::from_char('c'), Some("\u{3}"), CTRL), Some(Key::CtrlC));
         assert_eq!(translate(Keysym::from_char('c'), Some("c"), NONE), Some(Key::Char('c')), "plain c is text");
     }
 

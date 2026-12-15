@@ -114,10 +114,13 @@ impl Launcher {
             Key::Escape => Outcome::Close,
             Key::Enter => self.primary(),
             Key::CtrlEnter => self.secondary(),
-            Key::ShiftEnter | Key::CtrlC => self.symbol_key(k),
+            Key::ShiftEnter | Key::CtrlC | Key::CtrlShiftC => self.symbol_key(k),
+            Key::CtrlK | Key::CtrlR | Key::CtrlSpace | Key::Alt(_) => Outcome::Nothing,
         }
     }
 
+    /// Ctrl+Shift+C copies a symbol as Ctrl+C always did (Shift was ignored). Ctrl+K, R, Space and
+    /// Alt+digit come with the action list.
     /// Shift+Enter and Ctrl+C mean something on a symbol row only (Shift+Enter was read as Enter
     /// anywhere else): Shift+Enter types when `type` is set, Ctrl+C copies as Enter does.
     fn symbol_key(&self, k: Key) -> Outcome {
