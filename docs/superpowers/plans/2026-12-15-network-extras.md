@@ -48,7 +48,7 @@
 - [x] Lot 2 : the captive portal: reading, machine, wiring, panel (Tasks 5-8)
 - [x] Lot 3 : the card's picture and the `alpheus-wifi-qr` program (Tasks 9-12)
 - [x] Lot 4 : the daemon's two entry points and the packaging (Tasks 13-15)
-- [ ] Lot 5 : measurements (own agent) and docs (Tasks 16-17)
+- [x] Lot 5 : measurements (own agent) and docs (Tasks 16-17)
 
 The order is the spec's: the move alone, then the portal (no new crate, no source), then the card crate, then the daemon's entry points.
 
