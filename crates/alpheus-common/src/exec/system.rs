@@ -636,7 +636,8 @@ fn watched_stdout(stdout: Option<&std::path::Path>) -> Result<Stdio, ExecError> 
 
 /// The standard input of a watched program, and the bytes to write to its pipe once it runs:
 /// refused (nothing started) past one page, or for a file that cannot be opened read-only, never
-/// through a link.
+/// through a link. The caller makes the file 0600 in a private directory (a text that must not be
+/// readable by others): this opens, it does not check.
 fn watched_stdin(input: Option<WatchedInput<'_>>) -> Result<(Stdio, Option<&[u8]>), ExecError> {
     match input {
         None => Ok((Stdio::null(), None)),
