@@ -26,6 +26,9 @@ pub struct Bookmark {
 
 /// The local bookmarks of `bytes`, newest first, a path once (its newest entry), at most `limit`.
 pub fn parse(bytes: &[u8], limit: usize) -> Vec<Bookmark> {
+    if limit == 0 {
+        return Vec::new();
+    }
     let text = String::from_utf8_lossy(bytes);
     let mut out = Vec::new();
     let mut rest: &str = &text;
@@ -34,19 +37,30 @@ pub fn parse(bytes: &[u8], limit: usize) -> Vec<Bookmark> {
         let (attrs, tail) = attributes(after);
         let (_, inner) = tail.split_once('>').unwrap_or((tail, ""));
         // The element's own end: its closing tag, or the next element (a truncated or empty one).
-        let stop = [inner.find("</bookmark>"), next_bookmark(inner)].into_iter().flatten().min().unwrap_or(inner.len());
-        let body = inner.get(..stop).unwrap_or("");
+        // The closing tag is looked for up to the next element only, so no search runs to the end
+        // of the file once per tag.
+        let next = next_bookmark(inner).unwrap_or(inner.len());
+        let region = inner.get(..next).unwrap_or("");
+        let body = region.get(..region.find("</bookmark>").unwrap_or(region.len())).unwrap_or("");
         if let Some(b) = bookmark(&attrs, body) {
             out.push(b);
+            // Only the newest `limit` can survive: prune when twice as many are held.
+            if out.len() >= limit.saturating_mul(2) {
+                newest(&mut out, limit);
+            }
         }
         rest = inner;
     }
-    // Stable: equal dates keep the file's order.
+    newest(&mut out, limit);
+    out
+}
+
+/// Newest first (stable: equal dates keep the file's order), a path once, at most `limit`.
+fn newest(out: &mut Vec<Bookmark>, limit: usize) {
     out.sort_by_key(|b| std::cmp::Reverse(b.recency));
     let mut seen = std::collections::HashSet::new();
     out.retain(|b| seen.insert(b.path.clone()));
     out.truncate(limit);
-    out
 }
 
 const OPEN: &str = "<bookmark";
@@ -82,15 +96,19 @@ fn attributes(s: &str) -> (Vec<Attr<'_>>, &str) {
 
 /// One `name="value"` at the start of `s`: the name, the raw value, what follows.
 fn attribute(s: &str) -> Option<(&str, &str, &str)> {
-    let (name, rest) = s.trim_start().split_once('=')?;
-    let name = name.trim();
-    if name.is_empty() || name.contains(['>', '<', '/', '"', '\''].as_slice()) || name.contains(char::is_whitespace) {
+    // Each search stops at the tag's end (`>`) or the next tag (`<`): none runs on to the end of the
+    // file, so reading a hostile file costs time proportional to its size.
+    let s = s.trim_start();
+    let eq = s.find(['=', '>', '<'].as_slice()).filter(|&at| s.get(at..).is_some_and(|r| r.starts_with('=')))?;
+    let (name, rest) = (s.get(..eq)?.trim(), s.get(eq + 1..)?);
+    if name.is_empty() || name.contains(['/', '"', '\''].as_slice()) || name.contains(char::is_whitespace) {
         return None;
     }
     let rest = rest.trim_start();
     let quote = rest.chars().next().filter(|c| matches!(c, '"' | '\''))?;
-    let (value, after) = rest.get(1..)?.split_once(quote)?;
-    Some((name, value, after))
+    let body = rest.get(1..)?;
+    let end = body.find([quote, '<'].as_slice()).filter(|&at| body.get(at..).is_some_and(|r| r.starts_with(quote)))?;
+    Some((name, body.get(..end)?, body.get(end + 1..)?))
 }
 
 fn attr<'a>(attrs: &'a [Attr<'_>], name: &str) -> Option<&'a str> {

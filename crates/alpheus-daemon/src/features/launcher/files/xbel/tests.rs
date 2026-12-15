@@ -141,3 +141,38 @@ fn mutations_never_panic() {
         }
     }
 }
+
+/// Hostile input costs time proportional to its size: no search runs to the end of the file once
+/// per tag.
+#[test]
+fn hostile_input_is_parsed_in_linear_time() {
+    for unit in [
+        "<bookmark>",
+        "<bookmark ",
+        "<bookmark a=\"",
+        "<bookmark href=\"file:///a\"",
+        "<bookmark a=b ",
+        "<bookmark a='\"",
+        "<bookmark a=\"<",
+    ] {
+        let big = unit.repeat(MAX_XBEL as usize / unit.len());
+        let start = std::time::Instant::now();
+        let _ = parse(big.as_bytes(), 500);
+        assert!(start.elapsed() < std::time::Duration::from_secs(2), "{unit:?}: {:?}", start.elapsed());
+    }
+}
+
+/// Only the newest `limit` entries are kept while reading, and the result is the same as keeping all.
+#[test]
+fn pruning_while_reading_keeps_the_newest() {
+    let mut x = String::new();
+    for i in 0..2_000u32 {
+        // Dates climb, then every path is seen twice (the older date of the second sighting loses).
+        let (path, day) = (i % 1_000, 1 + i / 1_000);
+        x.push_str(&format!("<bookmark href=\"file:///d/{path}\" modified=\"2026-12-{:02}T00:00:{:02}Z\"></bookmark>\n", day, i % 60));
+    }
+    let all = parse(x.as_bytes(), 2_000);
+    assert_eq!(all.len(), 1_000, "a path once");
+    let few = parse(x.as_bytes(), 3);
+    assert_eq!(few, all.get(..3).unwrap_or(&[]));
+}
