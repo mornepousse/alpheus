@@ -104,7 +104,7 @@ prefix or word prefix only; the `stat` runs on the scan thread, never on the loo
 - [x] Lot 3 : the new keys, the action list, the file activations (Tasks 7-9)
 - [x] Lot 4 : Open folder, the query history (Tasks 10-12)
 - [x] Lot 5 : Quick Look (Tasks 13-15)
-- [ ] Lot 6 : docs, guardrails, measurements (Tasks 16-17)
+- [x] Lot 6 : docs, guardrails, measurements (Tasks 16-17)
 
 The order follows the spec's batch order: xbel and the Files mode; actions and file actions; query
 history; Quick Look. The two moves out of `surface.rs` (Tasks 10 and 15) come right before the code
