@@ -572,8 +572,12 @@ impl Launcher {
     }
 
     fn switch_mode(&mut self, m: Mode) -> Outcome {
-        if self.is_bare() || self.switcher || m == self.mode {
+        if self.is_bare() || self.switcher {
             return Outcome::Nothing;
+        }
+        if m == self.mode {
+            // The tab already shown: the sheet over it still closes.
+            return if self.recall.take().is_some() { Outcome::Redraw } else { Outcome::Nothing };
         }
         if self.mode == Mode::Tools {
             self.forget_tools();

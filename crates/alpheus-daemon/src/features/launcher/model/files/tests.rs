@@ -375,6 +375,15 @@ fn ctrl_r_fill_delete_back() {
 }
 
 #[test]
+fn a_click_on_the_current_tab_closes_the_sheet() {
+    let mut l = recalling(&["one"]);
+    let tab = l.mode;
+    assert_eq!(l.click_mode(tab), Outcome::Redraw);
+    assert!(l.recall.is_none());
+    assert_eq!(l.click_mode(tab), Outcome::Nothing, "no sheet, nothing to do");
+}
+
+#[test]
 fn a_held_delete_forgets_one_query_only() {
     let mut l = recalling(&["one", "two", "three"]);
     assert_eq!(l.key_repeat(Key::Delete, true), Outcome::Nothing, "an auto-repeat forgets nothing");
