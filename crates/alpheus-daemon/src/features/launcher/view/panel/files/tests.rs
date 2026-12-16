@@ -254,3 +254,78 @@ fn the_recent_searches_sheet_is_drawn() {
     let text = tool_text(&draw_in(&l, &b)).join("\n");
     assert!(!text.contains("Recent searches"), "{text}");
 }
+
+use crate::features::launcher::files::preview::{PreviewContent, Thumb};
+
+/// A box on the first file with its preview on and `content` loaded for it.
+fn previewing(content: PreviewContent) -> (Launcher, BoxLayout) {
+    let (mut l, b) = files_box(vec![with_facts(file("/home/user/Documents/report.txt", false), 2048, 1_700_000_000)]);
+    l.key(Key::CtrlSpace);
+    assert!(l.preview.as_ref().is_some_and(|p| p.on));
+    l.set_preview("/home/user/Documents/report.txt".into(), content);
+    (l, b)
+}
+
+fn thumb() -> PreviewContent {
+    PreviewContent::Thumb(Thumb { width: 2, height: 2, rgba: [255, 0, 0, 255].repeat(4) })
+}
+
+#[test]
+fn a_text_preview_snapshot() {
+    let (l, b) = previewing(PreviewContent::Text("first line\nsecond\tline\n\u{202e}hostile \u{1b}[31m end".into()));
+    let rows = draw_in(&l, &b);
+    let text = tool_text(&rows);
+    assert!(text.iter().any(|r| r.contains("first line")) && text.iter().any(|r| r.contains("second line")), "{text:#?}");
+    assert_no_raw_hostile_characters(&rows);
+    insta::assert_snapshot!("text_preview", snapshot_with_shapes(&rows));
+}
+
+#[test]
+fn a_nothing_preview_says_so_with_the_facts() {
+    let (l, b) = previewing(PreviewContent::Nothing);
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text.iter().any(|r| r.contains("no preview")) && text.iter().any(|r| r.contains("2.0 KB")), "{text:#?}");
+}
+
+#[test]
+fn a_thumbnail_preview_snapshot() {
+    let (l, b) = previewing(thumb());
+    let rows = draw_in(&l, &b);
+    let text = tool_text(&rows);
+    assert!(text.iter().any(|r| r.contains("report.txt")), "the title stays");
+    assert!(!text.iter().any(|r| r.contains("no preview") || r.contains("Open folder")), "the pane is left blank: {text:#?}");
+    insta::assert_snapshot!("thumbnail_preview", snapshot_with_shapes(&rows));
+}
+
+#[test]
+fn the_thumbnail_lands_in_the_pane() {
+    let (l, b) = previewing(thumb());
+    let (x0, y0, x1, y1) = preview_cells(&l, &b).expect("room for a pane");
+    let rows = draw_in(&l, &b);
+    // Under the title, inside the card, above the box's foot.
+    let card = crate::features::launcher::view::panel::geometry(&b).card.unwrap();
+    assert!(x0 >= card.0 + 2 && x1 <= card.1 - 2 && y1 < b.rows - 3 && y0 > 4, "{:?}", (x0, y0, x1, y1));
+    // The cells are blank text (the image is blitted over them).
+    for y in y0..y1 {
+        let line = &tool_text(&rows)[usize::from(y) - 1];
+        assert!(line.chars().skip(usize::from(x0)).take(usize::from(x1 - x0)).all(|c| c == ' '), "row {y}: {line:?}");
+    }
+    // A buffer laid out as the painter does it (8 px columns, 16 px rows, a 10 px margin): the
+    // blit's pixel at the pane's centre is the thumbnail's colour, the pane's corner outside is not.
+    let (w, h) = (u32::from(b.columns) * 8 + 20, u32::from(b.rows) * 16 + 20);
+    let mut px = vec![0x11u8; (w * h * 4) as usize];
+    let area = preview_area(&l, &b, (10, 10), 16, |c| c as u32 * 8).unwrap();
+    let Some(PreviewContent::Thumb(t)) = l.preview() else { panic!("thumb") };
+    alpheus_paint::pixels::blit_scaled(&mut px, w, h, area, (t.width, t.height, &t.rgba), alpheus_common::theme::Rgb(0, 0, 0));
+    let (cx, cy) = (area.0 + area.2 / 2, area.1 + area.3 / 2);
+    assert_eq!(alpheus_paint::pixels::pixel(&px, w, cx, cy), Some(alpheus_common::theme::Rgb(255, 0, 0)));
+    assert_eq!(alpheus_paint::pixels::pixel(&px, w, area.0 + area.2 + 1, cy).map(|c| c.0), Some(0x11));
+}
+
+#[test]
+fn only_a_thumbnail_has_cells() {
+    let (l, b) = previewing(PreviewContent::Nothing);
+    assert_eq!(preview_cells(&l, &b), None);
+    let (l, _) = previewing(thumb());
+    assert_eq!(preview_cells(&l, &launcher_layout(60, 20, false)), None, "no card on a narrow box");
+}

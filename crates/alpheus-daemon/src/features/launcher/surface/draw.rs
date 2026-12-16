@@ -1,6 +1,8 @@
 //! The box's draw: the frame the model renders, painted into the box's buffer and committed.
 
 use super::*;
+use crate::features::launcher::files::preview::PreviewContent;
+use alpheus_paint::pixels;
 
 impl App {
     pub(super) fn launcher_draw(&mut self) {
@@ -36,6 +38,15 @@ impl App {
         // A Tools question waiting for its second Enter turns the frame urgent; its row changes
         // with it, so the `last` check above never skips that frame.
         fonts.paint_boxed(&rows, roles, px, w, h, row_height, e, view::frame_ink(&open.model));
+        // Quick Look's thumbnail goes over the blank pane the card left under its title, inside the
+        // frame the rows were laid in; the frame's rounded edge is drawn before, so it is never covered.
+        if let Some(PreviewContent::Thumb(t)) = open.model.preview() {
+            let frame = fonts.boxed_frame(e, rows.edge).fitted(rows.cells(), fonts.advance(e), row_height, (w, h));
+            let area = view::preview_area(&open.model, &open.layout, (frame.side, frame.top), row_height, |c| fonts.edge(c));
+            if let Some(area) = area {
+                pixels::blit_scaled(px, w, h, area, (t.width, t.height, &t.rgba), roles.popup_bg);
+            }
+        }
         let surface = box_layer.wl_surface();
         surface.set_buffer_scale(e);
         surface.damage_buffer(0, 0, w as i32, h as i32);

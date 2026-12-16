@@ -482,7 +482,7 @@ pub(super) fn card(l: &Launcher, source: Source) -> Option<Card<'_>> {
             c.actions.push(act("Force kill", &["Ctrl", "⏎"]));
         }
         // A menu's line has neither a description nor an action: no card.
-        Source::File(i) => return files::file_card(l, i),
+        Source::File(i) => return if l.preview().is_some() { files::preview_card(l, i) } else { files::file_card(l, i) },
         Source::Line(_) => return None,
     }
     // Nothing to say beyond the title: no card.

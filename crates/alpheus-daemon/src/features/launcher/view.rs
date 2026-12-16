@@ -340,7 +340,7 @@ mod binds;
 mod panel;
 mod rows;
 mod sheet;
-pub use panel::{fit, model_rows, pane_lines};
+pub use panel::{fit, model_rows, pane_lines, preview_area, preview_cells};
 pub(crate) use rows::window_title;
 use rows::*;
 

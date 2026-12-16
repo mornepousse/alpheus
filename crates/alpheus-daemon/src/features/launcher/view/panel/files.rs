@@ -5,9 +5,11 @@
 
 use crate::clock::LocalTime;
 use crate::features::launcher::actions::{ActionRow, row_actions};
+use crate::features::launcher::files::preview::PreviewContent;
 use crate::features::launcher::files::{FileKind, RecentFile};
 use crate::features::launcher::matching::Source;
 use crate::features::launcher::model::{ActionList, Launcher, Recall};
+use crate::features::launcher::view::BoxLayout;
 use crate::features::launcher::view::Hint;
 use crate::features::launcher::view::sheet::{Card, CardAction, Field, Item, Sheet, SheetRow, Trail};
 use crate::grid::Style;
@@ -106,6 +108,68 @@ pub(in crate::features::launcher::view) fn file_card(l: &Launcher, file: usize) 
     }
     c.actions = row_actions(l, Source::File(file)).into_iter().map(card_action).collect();
     Some(c)
+}
+
+/// The most lines of a text head the card is given (the card draws as many as fit).
+const PREVIEW_LINES: usize = 64;
+
+/// The card while Quick Look shows `file`: its name and folder, then the head of a text file, `no
+/// preview` and the facts when there is nothing to show, or nothing under the title for a thumbnail
+/// (the pane is left blank for `preview_cells`). No actions: Esc ends it.
+pub(in crate::features::launcher::view) fn preview_card(l: &Launcher, file: usize) -> Option<Card<'_>> {
+    let f = l.recent.as_ref()?.get(file)?;
+    let content = l.preview()?;
+    let mut c = Card::bare();
+    c.tile = super::launcher::tile(glyph(f), Source::File(file));
+    c.title = Cow::Borrowed(f.name());
+    match content {
+        PreviewContent::Thumb(_) => {}
+        PreviewContent::Text(t) => {
+            c.path = Some(0);
+            c.lines.push((parent_line(f.parent(), l.home.as_deref()), Style::MUTED));
+            c.lines.extend(t.lines().take(PREVIEW_LINES).map(|line| (Cow::Borrowed(line), Style::NORMAL)));
+        }
+        PreviewContent::Nothing => {
+            c.path = Some(0);
+            c.lines.push((parent_line(f.parent(), l.home.as_deref()), Style::MUTED));
+            c.lines.push((Cow::Borrowed("no preview"), Style::MUTED));
+            if let Some(facts) = f.facts {
+                c.lines.push((Cow::Owned(size_text(facts.size)), Style::MUTED));
+            }
+        }
+    }
+    Some(c)
+}
+
+/// The cells under the preview card's title that a thumbnail fills: (first column, first row, end
+/// column, end row), the card's columns less its margins and the rows from under the title (the tile's
+/// two rows and the name) to the blank row the card keeps at its foot. `None` unless a thumbnail is
+/// shown and the box has room for the card and for them.
+pub fn preview_cells(l: &Launcher, b: &BoxLayout) -> Option<(u16, u16, u16, u16)> {
+    if !matches!(l.preview(), Some(PreviewContent::Thumb(_))) {
+        return None;
+    }
+    let g = super::geometry(b);
+    let (c0, c1) = g.card?;
+    let (x0, x1) = (c0 + 2, c1.checked_sub(2)?);
+    let top = u16::try_from(g.pane_top).ok()?;
+    let (y0, y1) = (top + 4, top.checked_add(u16::try_from(g.pane_rows).ok()?)?.checked_sub(1)?);
+    (x1 > x0 && y1 > y0).then_some((x0, y0, x1, y1))
+}
+
+/// `preview_cells` in pixels: (x, y, width, height), given where the rows start (`origin`, the
+/// frame's side and top), a row's height and the pixel edge of each column.
+pub fn preview_area(
+    l: &Launcher,
+    b: &BoxLayout,
+    origin: (u32, u32),
+    row_height: u32,
+    edge: impl Fn(usize) -> u32,
+) -> Option<(u32, u32, u32, u32)> {
+    let (x0, y0, x1, y1) = preview_cells(l, b)?;
+    let (px0, px1) = (origin.0 + edge(usize::from(x0)), origin.0 + edge(usize::from(x1)));
+    let (py0, py1) = (origin.1 + u32::from(y0) * row_height, origin.1 + u32::from(y1) * row_height);
+    Some((px0, py0, px1.saturating_sub(px0), py1.saturating_sub(py0)))
 }
 
 /// The footer while Ctrl+K's list is open.

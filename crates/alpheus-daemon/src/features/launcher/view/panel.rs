@@ -17,6 +17,7 @@ mod files;
 mod launcher;
 mod layout;
 mod tools;
+pub use files::{preview_area, preview_cells};
 pub(super) use launcher::{drawn as launcher_drawn, hit as launcher_hit, render as launcher_render};
 pub(super) use tools::{level_card, level_detail, section, shown};
 
