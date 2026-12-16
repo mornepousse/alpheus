@@ -1,8 +1,5 @@
-//! Tests of the quick panel's model (`mod.rs`) and its cells (`draw.rs`): the rows and their
-//! order, the selection, every key, click and wheel notch, the sliders' pacing, the confirmation,
-//! and what each list's row and detail (Wi-Fi, Bluetooth, VPN, Shield, do-not-disturb) do inside the
-//! panel. No file or command, and no waiting: each test takes one `Instant` and adds the time it
-//! wants to it, then reads the actions the panel returns.
+//! Tests of the quick panel's model (`mod.rs`) and its cells (`draw.rs`): rows, selection, keys,
+//! clicks, pacing; no file, no command, no waiting.
 
 use super::draw::{LabelForm, session_form, session_label, slider};
 use super::*;

@@ -1,27 +1,9 @@
 //! The quick settings panel as cells: one `Grid` per line shown, ready for the painter.
 //!
-//! This is the drawing half of the panel's model (`mod.rs`). `rows` takes the panel's state and
-//! what the daemon knows (`Quick` and `Live`) and gives the lines in the window; each row of the
-//! table has a `draw_*` function, and the small pieces they share (the switch, the slider, a text
-//! row, the session buttons) live here too. The lists with a detail (`wifi.rs`, `bt.rs`, `vpn.rs`,
-//! `dnd.rs`, `shield.rs`) draw their own lines and use `text_row` and `note_row` from here, and
-//! `switch` is also the tools menu's (`features/launcher/view.rs`).
-//!
-//! Never:
-//! - change the panel's state, decide what a key does or run anything: every function here only
-//!   reads the panel's state (`&Quick`, `&Live`) and returns or fills cells;
-//! - write or create a file, or make a raw system call (guardrail
-//!   `the_quick_model_and_its_state_reader_only_read`);
-//! - run a command or start a thread (guardrail `the_tray_spawns_no_thread`, through its
-//!   `NO_THREAD_NOR_COMMAND` list), or arm a timer (the table of timer and thread tokens in
-//!   `nothing_resident_while_the_launcher_is_closed`);
-//! - read a clock or a file;
-//! - format a key or the Wi-Fi secret with Debug (guardrail
-//!   `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`, which lists this file: the Wi-Fi
-//!   password row is drawn here);
-//! - panic (guardrail `the_quick_panel_has_no_panicking_path`).
-//!
-//! See: docs/features/quick-settings.md and docs/decisions.md ("The selected slider row is banded across the whole row").
+//! Never: change the panel's state, run anything, read a clock or a file, format a key or the Wi-Fi
+//!   secret with `Debug`, or panic.
+//! See: docs/features/quick-settings.md, docs/decisions.md ("The selected slider row is banded across
+//!   the whole row")
 
 use super::{
     AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, NightRow, PERCENT_AT, PROFILE, Question, Quick,

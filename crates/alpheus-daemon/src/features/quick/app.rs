@@ -1,33 +1,10 @@
-//! The quick settings panel's wiring: opens the panel, feeds it what the daemon knows, and carries
-//! out what it asks.
+//! The quick settings panel's wiring: opens the panel, feeds it what the daemon knows, and carries out
+//! what it asks.
 //!
-//! This is the half of the panel that touches the outside; the model it drives is `mod.rs`. The
-//! panel opens from a click on the volume, network or Bluetooth module, or from
-//! `alpheus-launch --quick`. It is filled from the bar's state, from the sound thread's sink list
-//! (`pipewire::SoundTap`), from the backlight and the keyboard's (`kbd_backlight.rs`), from the
-//! radios' kill switches (`rfkill.rs`), and from the configured toggles' states. Each key and click
-//! goes to the model, and the `QuickAction` that comes back is carried out here: a command is
-//! spawned through the daemon's executor and never waited for, the panel is closed or repainted. The wiring of the other lists is in `bt_app.rs` (Bluetooth) and `shield/app.rs`
-//! (Shield).
-//!
-//! One `DeadlineTimer` (`QuickApp::timer`) is armed only while something is pending: a slider's
-//! 150 ms window, a re-read, the reboot or forget question, a Wi-Fi, VPN or Bluetooth deadline, or a
-//! failed tag's end. Nothing of the panel stays once it closes (`quick_closed`),
-//! except for one thing: an attempt on a new network outlives the panel (`WifiFollow`). The Wi-Fi
-//! stays read and the timer stays armed for that attempt alone until it ends, so that a new profile
-//! that failed is still deleted.
-//!
-//! Never:
-//! - put the Wi-Fi password in a command's arguments (it goes on the command's standard input) or
-//!   format it with `Debug` (guardrail `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`);
-//! - put a VPN profile's name, label, uuid or path in a log line (guardrail
-//!   `the_vpn_logs_name_no_profile`, which reads this file's VPN lines);
-//! - panic (guardrail `the_quick_panel_has_no_panicking_path`).
-//!
-//! See: docs/features/quick-settings.md,
-//! and docs/decisions.md ("A verb-opened quick panel takes the keyboard without a grab",
-//! "A Wi-Fi attempt on a new network outlives the quick panel", "The quick panel reads the sink
-//! list through a shared tap").
+//! Never: put the Wi-Fi password in a command's arguments or format it with `Debug`, put a VPN profile
+//!   in a log line, or panic.
+//! See: docs/features/quick-settings.md, docs/decisions.md ("A Wi-Fi attempt on a new network outlives
+//!   the quick panel")
 
 use crate::backlight::{self, Reread};
 use crate::config::{ModuleId, QuickConfig};

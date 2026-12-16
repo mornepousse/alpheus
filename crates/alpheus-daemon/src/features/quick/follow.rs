@@ -1,8 +1,7 @@
-//! The quick panel following what the rest of the daemon learns: the outputs, Wi-Fi, Bluetooth,
-//! VPN, do-not-disturb and Shield details opening, and the states, scopes and answers the wiring
-//! hands the panel while one is open (`open_*`, `set_*`, `follow_*`, `*_scope`, `bt_*`).
+//! The quick panel following what the rest of the daemon learns: the details opening, and the states,
+//! scopes and answers the wiring hands the panel.
 //!
-//! Moved out of `mod.rs`: the same bans apply (no command run, no thread, no clock, no panic).
+//! Never: what `mod.rs` never does (a command, a thread, a clock, a panic).
 
 use super::*;
 

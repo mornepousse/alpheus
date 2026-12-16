@@ -1266,7 +1266,7 @@ Status: awaiting confirmation at the trial
 A session button (lock, log out, and reboot or power off after the second activation) closes the panel
 once its command is spawned. Why is not recorded.
 
-Date: 2026-10-11 · Source: test `reboot_and_power_off_ask_first_and_the_question_expires` (`quick/tests.rs`); `Quick::activate`
+Date: 2026-10-11 · Source: test `reboot_and_power_off_ask_first_and_the_question_expires` (`features/quick/tests.rs`); `Quick::activate`
 
 Status: awaiting confirmation at the trial
 
@@ -1336,7 +1336,7 @@ to connect rather than send a password cut short. What is not wiped: the per-key
 (the Wayland toolkit) creates for each typed key, and the `Key::Char` on the stack that carries
 each character to the panel.
 
-Date: 2026-10-11 · Source: tests `characters_go_in_whole_and_come_out_whole`, `clear_zeroes_the_whole_buffer` and `a_character_that_does_not_fit_is_refused_whole` (`quick/secret.rs`); `the_password_is_handed_on_stdin_and_the_field_closes`; `Secret`
+Date: 2026-10-11 · Source: tests `characters_go_in_whole_and_come_out_whole`, `clear_zeroes_the_whole_buffer` and `a_character_that_does_not_fit_is_refused_whole` (`features/quick/secret.rs`); `the_password_is_handed_on_stdin_and_the_field_closes`; `Secret`
 
 Status: awaiting confirmation at the trial: that `nmcli --ask` reads the password from a pipe is unverified until then
 
@@ -1387,7 +1387,7 @@ required") does not fail because of it; when its attempt fails, the reason is th
 `the connection may need a secret` instead of `the activation failed`, and `More…` is the way.
 `GetSecrets` is never called.
 
-Date: 2026-11-15 · Source: test `the_attempt_connects_or_fails` (the hedged reason `NEEDS_SECRET`, `quick/vpn.rs`); headless `quick_vpn_the_verb_opens_the_detail_and_enter_brings_a_profile_up_then_down`
+Date: 2026-11-15 · Source: test `the_attempt_connects_or_fails` (the hedged reason `NEEDS_SECRET`, `features/quick/vpn.rs`); headless `quick_vpn_the_verb_opens_the_detail_and_enter_brings_a_profile_up_then_down`
 
 Status: awaiting confirmation at the trial: does `nmcli connection up` find the VPNs' stored secrets without `--ask`?
 
@@ -1433,7 +1433,7 @@ file whose existence cannot be told (any error but "not found") is unknown, and 
 the panel does not say "off" on a guess. The same rule holds for Shield: see "An unknown Shield
 state is never read as off".
 
-Date: 2026-10-11 · Source: tests `an_unreadable_file_state_is_unknown_never_off` and `a_file_state_is_on_while_it_exists_and_expands_the_runtime_dir_and_home` (`quick/state.rs`); `state::read`
+Date: 2026-10-11 · Source: tests `an_unreadable_file_state_is_unknown_never_off` and `a_file_state_is_on_while_it_exists_and_expands_the_runtime_dir_and_home` (`features/quick/state.rs`); `state::read`
 
 Status: awaiting confirmation at the trial
 
@@ -1444,7 +1444,7 @@ The ● sits on `Off` when do-not-disturb is off, on `Until I turn it off` when 
 otherwise on nothing. The detail opens on the ● entry, else on `30 minutes`, also when the ● entry is
 `Off` (nothing to turn off). Why `30 minutes` is the fallback is not recorded.
 
-Date: 2026-11-15 · Source: tests `the_mark_sits_on_the_entry_the_state_matches` and `the_six_choices_and_their_labels` (`quick/dnd/tests.rs`); `marked`, `DndDetail::open`
+Date: 2026-11-15 · Source: tests `the_mark_sits_on_the_entry_the_state_matches` and `the_six_choices_and_their_labels` (`features/quick/dnd/tests.rs`); `marked`, `DndDetail::open`
 
 Status: awaiting confirmation at the trial
 
@@ -2128,7 +2128,7 @@ tests. The state is read from sysfs when the panel opens and 300 ms after a radi
 `/dev/rfkill` fd, watch or thread. A radio held off by a kill switch does not count, and when every
 one is, the row says `hard blocked` and does nothing.
 
-Date: 2026-11-27 · Source: test `airplane_toggle_runs_one_rfkill_for_the_three_types_and_nothing_when_hard_blocked` (`quick/tests/airplane.rs`), `airplane_state_from_sysfs` (`rfkill.rs`), `every_quick_command_stays_on_the_allowlist` (`tests/guardrails.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decisions 1 and 2)
+Date: 2026-11-27 · Source: test `airplane_toggle_runs_one_rfkill_for_the_three_types_and_nothing_when_hard_blocked` (`features/quick/tests/airplane.rs`), `airplane_state_from_sysfs` (`rfkill.rs`), `every_quick_command_stays_on_the_allowlist` (`tests/guardrails.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decisions 1 and 2)
 
 ### The keyboard backlight steps through the device's own levels, and 0 is allowed
 
@@ -2139,7 +2139,7 @@ A 5 % step like the screen's would move nothing on a keyboard with two lit level
 screen, which the panel never sets below 1 % (a black screen leaves no way back), 0 is allowed: an
 unlit keyboard is a normal state, and the screen still shows the row to light it again.
 
-Date: 2026-11-27 · Source: tests `kbd_backlight_steps_by_level_or_by_percent` (`kbd_backlight.rs`), `kbd_backlight_keys_clicks_and_the_wheel_ask_the_leds_class_command` (`quick/tests/kbd_backlight.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decision 3)
+Date: 2026-11-27 · Source: tests `kbd_backlight_steps_by_level_or_by_percent` (`kbd_backlight.rs`), `kbd_backlight_keys_clicks_and_the_wheel_ask_the_leds_class_command` (`features/quick/tests/kbd_backlight.rs`), `quick::the_radio_rows_send_their_commands_and_leave_the_loop_at_rest` (`tests/headless_session/quick.rs`); spec `docs/superpowers/specs/2026-11-27-quick-radios-design.md` (owner decision 3)
 
 ### The bar shows the fullest disk, the popup one block per path
 

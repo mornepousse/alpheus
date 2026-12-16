@@ -1,8 +1,7 @@
-//! The quick panel's input: a key, a click and the wheel (`Quick::key`, `press`, `scroll`) and what
-//! each does to the selection and to the rows' state, with the commands it asks for handed back
-//! as `QuickAction`.
+//! The quick panel's input: a key, a click and the wheel, and what each does to the selection and the
+//! rows' state.
 //!
-//! Moved out of `mod.rs`: the same bans apply (no command run, no thread, no clock, no panic).
+//! Never: what `mod.rs` never does (a command, a thread, a clock, a panic).
 
 use super::*;
 

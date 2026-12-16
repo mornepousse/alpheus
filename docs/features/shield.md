@@ -125,7 +125,7 @@ Files in `crates/alpheus-daemon/src/features/shield/`, and the parts of other fi
   of `App` that carry out what the model answers; `shield_devices_verb` answers the control center's two
   verbs. `mod.rs` holds their pure rules: `plan_devices`, `devices_body`, `allow_known`, `plan_allow_id`.
 - Elsewhere: `watch.rs` arms the flag's directory in the theme watch's inotify instance;
-  `quick/shield.rs` is the row and the detail; `startup::resolve_shield` turns a partial table, or a flag whose directory or its
+  `features/quick/shield.rs` is the row and the detail; `startup::resolve_shield` turns a partial table, or a flag whose directory or its
   parent equals the configuration directory or its parent, into a warning and no Shield; `notify/app.rs`'s
   `shield_notice` hands a notice to the server only while it serves; `hooks/app.rs`'s `hooks_shield`
   feeds the hook.

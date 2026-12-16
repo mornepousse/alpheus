@@ -1,8 +1,7 @@
-//! The quick panel's rows and lines: which rows exist (`Row`, the `ROWS` table), which of them show
-//! (`shown`), and the lines drawn (`Line`, `lines`).
+//! The quick panel's rows and lines: which rows exist (`Row`, the `ROWS` table), which show (`shown`),
+//! and the lines drawn (`Line`, `lines`).
 //!
-//! Moved out of `mod.rs`, which holds `Quick` and re-exports these names. Pure data and
-//! lookups: the same bans as `mod.rs` apply.
+//! Never: what `mod.rs` never does (a command, a thread, a clock, a panic).
 
 use super::draw::{
     dnd_switch, draw_airplane, draw_bluetooth, draw_brightness, draw_headset, draw_kbd, draw_mark, draw_mic, draw_night, draw_profile,

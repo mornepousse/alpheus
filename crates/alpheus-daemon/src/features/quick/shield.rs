@@ -1,23 +1,9 @@
-//! The quick panel's Shield detail: the USB devices the daemon read as blocked, and the keys and
-//! clicks that allow one.
+//! The quick panel's Shield detail: the USB devices the daemon read as blocked, and the keys and clicks
+//! that allow one.
 //!
-//! This is the pure half of the detail. It holds what the detail knows (`Listing`), the tags (`…`
-//! while a device's `allow` command runs, `failed` for `FAILED_SHOWN`) and the notes shown in place
-//! of a list ("Reading…", "No blocked device", and so on). What a key asks (`ShieldAsk`) is the
-//! wiring's, in `shield/app.rs`; the panel's own glue is `quick/app.rs`.
-//!
-//! Never:
-//! - write or create a file, or make a raw system call (guardrail
-//!   `the_quick_model_and_its_state_reader_only_read`);
-//! - run a command or start a thread (guardrail `the_tray_spawns_no_thread`, through its
-//!   `NO_THREAD_NOR_COMMAND` list), or arm a timer (the table of timer and thread tokens in
-//!   `nothing_resident_while_the_launcher_is_closed`);
-//! - read a clock or a file;
-//! - put a device's name, id or `vid:pid` in a log line (guardrail `the_shield_logs_name_nothing`);
-//! - panic: a USB name is text from outside (guardrail `the_shield_files_have_no_panicking_path`).
-//!
-//! See: docs/features/quick-settings.md,
-//! and docs/features/shield.md.
+//! Never: run a command, start a thread, arm a timer, read a clock, put a device's name or id in a log
+//!   line, or panic.
+//! See: docs/features/quick-settings.md, docs/features/shield.md
 
 use crate::actions::Button;
 pub use crate::features::quick::FAILED_SHOWN;

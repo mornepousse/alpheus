@@ -1,7 +1,5 @@
-//! Tests of the VPN list (`vpn.rs`): the row, the profiles listed, the exact `nmcli` commands, the
-//! connection attempt and its outcomes, and the detail's keys, rows and tags. A fake `VpnState` stands
-//! for what NetworkManager reports (made-up profiles and uuids); no D-Bus and no command: each test
-//! passes the times it wants.
+//! Tests of the VPN list (`vpn.rs`): the row, the profiles, the `nmcli` commands, the attempt and its
+//! outcomes; fake states, no D-Bus.
 
 use super::*;
 use crate::actions::Button;

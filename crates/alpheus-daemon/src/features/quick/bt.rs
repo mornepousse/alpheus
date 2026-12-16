@@ -1,39 +1,10 @@
-//! The quick panel's Bluetooth: the row, the list of devices behind it and the pairing codes.
+//! The quick panel's Bluetooth: the row, the list of devices behind it and the pairing codes (the pure
+//! half; the wiring is `bt_app.rs`).
 //!
-//! This is the pure half of the Bluetooth list; the wiring is in `bt_app.rs`. It holds the row's
-//! glyph and value, the devices the detail lists (the paired ones, then the ones nearby, at most
-//! `ROWS_MAX`, the selection kept by object path), the keys and clicks of the detail, and the BlueZ
-//! calls they ask for (`BtOrder`), which the wiring hands to the acting connection
-//! (`sources/dbus/bt_act.rs`). The view comes from the D-Bus thread (`sources/dbus/bt.rs`) only
-//! while the panel is open. One action runs at a time (a power toggle, a connect, a disconnect, a
-//! pairing, a forget), each call with its own `CALL_DEADLINE`, which waits while a pairing code
-//! shows. BlueZ's agent requests are answered for the device being paired only. The row's place on
-//! the panel belongs to `ROWS` in `rows.rs` and the window over the lines to `mod.rs`; the panel
-//! calls into this file for the Bluetooth row and the detail's lines.
-//!
-//! Never:
-//! - write or create a file, or make a raw system call (guardrail
-//!   `the_quick_model_and_its_state_reader_only_read`);
-//! - run a command or start a thread (guardrail `the_tray_spawns_no_thread`, through its
-//!   `NO_THREAD_NOR_COMMAND` list), or arm a timer (the table of timer and thread tokens in
-//!   `nothing_resident_while_the_launcher_is_closed`): a command is handed back as a `QuickAction`
-//!   (the one is `rfkill unblock bluetooth`), a BlueZ call as a `BtOrder`, and the wiring arms the
-//!   panel's one timer from `Quick::deadline`, which includes `Bt::deadline`;
-//! - call BlueZ itself: a `BtOrder` is carried out by `bt_app.rs` on the acting connection, whose
-//!   calls are the pinned `ActMethod` list (guardrail
-//!   `the_bluetooth_connection_acts_only_through_act_method`);
-//! - put a device's name, label, address or object path in a log line (guardrail
-//!   `the_bluetooth_logs_name_no_device`, which reads this file's log lines): a line holds an
-//!   action's word and the D-Bus error's name;
-//! - panic (guardrail `the_quick_panel_has_no_panicking_path`);
-//! - read a clock: the caller passes `now` (no guardrail checks it).
-//!
-//! See: docs/features/quick-settings.md and docs/decisions.md ("Space on a blocked Bluetooth radio
-//! unblocks it, then powers it on", "Nearby Bluetooth devices are inserted once, by signal strength",
-//! "A paired Bluetooth device is trusted, and a connect that is already done counts as done",
-//! "Forgetting a Bluetooth device asks first, as the power menu does", "Bluetooth deadlines live in
-//! the panel, and a late answer is forgotten", "A pairing is answered by alpheus's own agent, for
-//! that device only", "A pairing code has no timeout, and leaving the detail cancels the pairing").
+//! Never: write a file, run a command, start a thread, arm a timer, read a clock, call BlueZ itself,
+//!   put a device in a log line, or panic.
+//! See: docs/features/quick-settings.md, docs/decisions.md ("A pairing is answered by alpheus's own
+//!   agent, for that device only")
 
 use crate::actions::Button;
 pub use crate::features::quick::FAILED_SHOWN;

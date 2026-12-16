@@ -1,33 +1,10 @@
-//! The quick panel's acting Bluetooth connection, on the event loop: its whole life.
+//! The quick panel's acting Bluetooth connection, on the event loop: its whole life (the wiring half;
+//! the model is `bt.rs`).
 //!
-//! This is the wiring half of the Bluetooth list; the model is `bt.rs`. The acting connection
-//! (`sources/dbus/bt_act.rs`) is opened when the detail opens or a call goes out with an adapter
-//! seen, as one level-triggered fd source while it lives, and closed (its agent unregistered first)
-//! once the panel no longer wants it: the detail left with no call in flight, or the panel gone.
-//! When BlueZ goes or its owner changes, the connection is let go without a word (`bt_drop`):
-//! nothing is ever sent to an old unique name, the panel's action ends silently, and the next need
-//! opens a new one on the owner then there.
-//!
-//! Never:
-//! - reach BlueZ except through that connection: it is named only here, in `quick/app.rs` (for its
-//!   field) and in `bt_act.rs` (guardrail `only_bt_app_and_bt_act_name_btact`), and what it can call
-//!   is a pinned list (guardrail `the_bluetooth_connection_acts_only_through_act_method`);
-//! - keep the connection beyond the panel's need, or unregister the agent from a BlueZ that went
-//!   (guardrail `the_bluetooth_connection_goes_with_the_panel`: it reads `bt_close`, `bt_drop`,
-//!   `bt_let_go`, `bt_readable` and `bt_run` here, and the panel's open, flush, tick and close paths
-//!   in `quick/app.rs`; `bt_let_go` removes the source without closing);
-//! - run a command or start a thread (guardrail `the_tray_spawns_no_thread`, through its
-//!   `NO_THREAD_NOR_COMMAND` list), or arm a timer (the table of timer and thread tokens in
-//!   `nothing_resident_while_the_launcher_is_closed`, where this file's one entry is the
-//!   connection's fd source): the panel's one timer covers the deadlines;
-//! - put a device in a log line (guardrail `the_bluetooth_logs_name_no_device`): a line names an
-//!   action and a D-Bus error name, because BlueZ's object paths embed the device's address, and
-//!   the only thing formatted for a log with `Debug` is an `io::ErrorKind`;
-//! - panic (guardrail `the_quick_panel_has_no_panicking_path`).
-//!
-//! See: docs/features/quick-settings.md and docs/decisions.md ("The Bluetooth acting connection opens
-//! with one blocking connect and asks for BlueZ's owner itself", "Bluetooth deadlines live in the
-//! panel, and a late answer is forgotten").
+//! Never: reach BlueZ except through that connection, keep it beyond the panel's need, run a command or
+//!   start a thread, put a device in a log line, or panic.
+//! See: docs/features/quick-settings.md, docs/decisions.md ("The Bluetooth acting connection opens with
+//!   one blocking connect and asks for BlueZ's owner itself")
 
 use crate::features::quick::app::bt_scope_for;
 use crate::features::quick::bt::{Bt, BtOrder};

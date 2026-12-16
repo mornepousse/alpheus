@@ -1,22 +1,9 @@
 //! The quick panel's do-not-disturb detail: the six choices behind the row, and what a key or a click
 //! on them asks for.
 //!
-//! The choices are off, a duration (30 minutes, 1 hour, 2 hours), until a clock time
-//! (`[quick] dnd_until`) and until turned off. The `●` sits on the choice the current state matches.
-//! This file is the pure half: the choices themselves are in `alpheus_common::dnd_choices` (the control
-//! center offers the same), and what a choice does is the wiring's (`app.rs` runs `dnd_request`).
-//!
-//! Never:
-//! - write or create a file, or make a raw system call (guardrail
-//!   `the_quick_model_and_its_state_reader_only_read`);
-//! - run a command or start a thread (guardrail `the_tray_spawns_no_thread`, through its
-//!   `NO_THREAD_NOR_COMMAND` list), or arm a timer (the table of timer and thread tokens in
-//!   `nothing_resident_while_the_launcher_is_closed`);
-//! - read a clock or a file;
-//! - panic (guardrail `the_quick_panel_has_no_panicking_path`).
-//!
-//! See: docs/features/quick-settings.md,
-//! and docs/decisions.md ("The do-not-disturb detail marks and opens by the current state").
+//! Never: write a file, run a command, start a thread, arm a timer, read a clock or a file, or panic.
+//! See: docs/features/quick-settings.md, docs/decisions.md ("The do-not-disturb detail marks and opens
+//!   by the current state")
 
 use crate::actions::Button;
 use crate::features::quick::{Line, Live, QuickAction, moved, nav, text_row};

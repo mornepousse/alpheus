@@ -1,40 +1,10 @@
 //! The quick settings panel's model: which rows it shows, what a key, a click or the wheel does to
 //! them, and the commands it asks for.
 //!
-//! This is the pure half of the panel. `Quick` is the open panel's own state, dropped with its
-//! popup; `Live` borrows what the rest of the daemon knows (the sound state, do-not-disturb, the
-//! power profile, the configuration) each time it is used; `QuickAction` is what a key or a click
-//! asks the wiring to do (run a command, close the panel, repaint). `ROWS` says which rows exist
-//! and when each shows (in `rows.rs`), and the selection is kept by the row it is on, not by its position.
-//! The other files of this folder: `rows.rs` holds `Row`, `Line` and the `ROWS` table, `keys.rs` what a
-//! key, a click and the wheel do, `follow.rs` the details opening and following what the daemon
-//! learns; `app.rs` is the wiring (the popup, the reads, spawning the
-//! commands), `state.rs` reads a configured toggle's state, `draw.rs` turns the state into cells,
-//! and `wifi.rs`, `bt.rs`, `vpn.rs`, `dnd.rs` and `shield.rs` are the lists with a detail: each
-//! is its own struct with its own state, rows, keys and safety rules. This file only hands such a
-//! list its turn (`Row`, `ROWS`, `Line`, `lines`, `selected_line`, `key`, `press`, `fit`) and
-//! gives it the helpers they share (`nav`, `moved`, `run`, `argv`, `FAILED_SHOWN`,
-//! the tags, and `text_row` and `note_row` from `draw.rs`, re-exported here).
-//!
-//! Never:
-//! - write or create a file, or make a raw system call (guardrail
-//!   `the_quick_model_and_its_state_reader_only_read`);
-//! - run a command or start a thread (guardrail `the_tray_spawns_no_thread`, through its
-//!   `NO_THREAD_NOR_COMMAND` list), or arm a timer (the table of timer and thread tokens in
-//!   `nothing_resident_while_the_launcher_is_closed`): the wiring passes `now` and `Live`, and gets
-//!   the commands back as `QuickAction`;
-//! - read a clock: the wiring passes `now` (the one exception is the time zone: `live` turns the
-//!   do-not-disturb end into local time, which reads the zone);
-//! - put a configured command's argv in a log line: a command carries a short `what` word to log
-//!   instead;
-//! - panic (guardrail `the_quick_panel_has_no_panicking_path`).
-//!
-//! See: docs/features/quick-settings.md and docs/decisions.md ("A slider sends one level per
-//! 150 ms window and keeps showing it", "The quick panel never sets the backlight below 1 %",
-//! "A click on a slider's bar sets the level of the cell", "Only the arrow keys repeat in the quick
-//! panel", "The quick panel's outputs detail stays open after a choice", "A session button closes the
-//! quick panel", "Do not disturb shows in the quick panel only with the notifications module",
-//! "Reboot and power off ask first, and a second activation confirms from 0.4 s to 3 s").
+//! Never: write a file, make a raw system call, run a command, start a thread, arm a timer, read a
+//!   clock (the wiring passes `now`), log a command's argv, or panic.
+//! See: docs/features/quick-settings.md, docs/decisions.md ("A slider sends one level per 150 ms window
+//!   and keeps showing it")
 
 use crate::actions::Button;
 use crate::backlight::Reread;

@@ -1,7 +1,5 @@
-//! Tests of the quick panel's Bluetooth model (`bt.rs`): the row, the detail's devices, the keys and
-//! clicks, the actions and their deadlines, the pairing codes and the forget question. No clock and
-//! no D-Bus: each test takes one `Instant` as its start, adds the delays it wants and answers the
-//! calls itself.
+//! Tests of the quick panel's Bluetooth model (`bt.rs`): the row, the devices, the actions and their
+//! deadlines, the pairing codes; no D-Bus.
 
 use super::*;
 use crate::features::quick::{WIDTH, argv};

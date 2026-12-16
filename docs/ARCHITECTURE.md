@@ -277,12 +277,12 @@ Each move updates its row.
 | [Launcher](features/launcher.md) | `features/launcher/` (`files.rs` and `files/` the recent files and Quick Look, `actions.rs` the action list, `queries.rs` the query history, `symbols.rs` and `symbols/` the `:` tables, pure) | yes |
 | [Media](features/media.md) | `media/`, `session_bus/mpris.rs` | no |
 | [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch.rs` the glue) | yes |
-| [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
+| [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `features/quick/dnd.rs` | no |
 | [On-screen display](features/osd.md) | `osd/` | no |
 | [Portal](features/network.md) (the captive portal's bubble) | `features/portal/` (`mod.rs` the pure machine, `config.rs` `[network]`, `app.rs` the wiring) | yes |
 | [Power menu and profiles](features/power.md) | `features/power/`, `sources/dbus/power.rs` | yes |
 | [Privacy](features/privacy.md) | `features/privacy/`, `pipewire/graph.rs` | yes |
-| [Quick settings](features/quick-settings.md) | `quick/` | no |
+| [Quick settings](features/quick-settings.md) | `features/quick/` | yes |
 | [Resources](features/resources.md) | `features/resources/`, `sources/resources.rs`, `config/resources.rs` | yes |
 | [Shield](features/shield.md) | `features/shield/`, `features/quick/shield.rs` | yes |
 | [Themes](features/themes.md) | `appearance.rs`, `painter/`, `background.rs`, `placement.rs` | no |
@@ -377,7 +377,7 @@ Each move updates its row.
 
 Each has a page in [`features/`](features/README.md) unless noted.
 
-- **`quick/`** ([quick settings](features/quick-settings.md)). The panel under the bar's right end:
+- **`features/quick/`** ([quick settings](features/quick-settings.md)). The panel under the bar's right end:
   rows and a [detail](GLOSSARY.md#detail) for each list (Wi-Fi is in `features/wifi/`; `bt.rs`, `vpn.rs`, `dnd.rs`,
   `shield.rs`). `mod.rs` holds `Quick`, with `rows.rs`, `keys.rs` and `follow.rs` beside it; `app.rs` the wiring; `state.rs` the state reader;
   `bt_app.rs` Bluetooth's glue. The D-Bus thread reads only while the panel is open, through a

@@ -1,36 +1,9 @@
-//! The quick panel's VPN: the row, the list of profiles behind it and the connection attempt.
+//! The quick panel's VPN: the row, the list of profiles behind it and the connection attempt (the pure
+//! half).
 //!
-//! This is the pure half of the VPN list; the wiring is in `app.rs`. It holds the row's value, the
-//! profiles the detail lists (active first, then by name, at most `PROFILES_MAX`), the keys and
-//! clicks of the detail, the exact `nmcli` commands they ask for (as `QuickAction`s) and the
-//! connection attempt (`Attempt`), which NetworkManager's states and the clock follow to its end.
-//! The states come from the D-Bus thread (`sources/dbus/vpn.rs`) only while the panel is open. The
-//! row's place on the panel belongs to `ROWS` in `rows.rs` and the window over the lines to
-//! `mod.rs`; the panel hands this file its turn.
-//!
-//! Never:
-//! - write or create a file, or make a raw system call (guardrail
-//!   `the_quick_model_and_its_state_reader_only_read`);
-//! - run a command or start a thread (guardrail `the_tray_spawns_no_thread`, through its
-//!   `NO_THREAD_NOR_COMMAND` list), or arm a timer (the table of timer and thread tokens in
-//!   `nothing_resident_while_the_launcher_is_closed`): a command is handed back as a
-//!   `QuickAction`, and the wiring arms the panel's one timer from `Quick::deadline`, which includes
-//!   `Vpn::deadline`;
-//! - build a command other than `nmcli connection up|down uuid <uuid>` and the configured
-//!   `vpn_more` (guardrail `every_quick_command_stays_on_the_allowlist`, which checks every command
-//!   the panel builds against one allowlist; its VPN shapes are `connection up|down uuid`): no
-//!   `--ask`, no secret;
-//! - write a log line here: an attempt's `why` is a fixed phrase that the wiring logs, and a profile's
-//!   name, label or uuid is never in one (guardrail `the_vpn_logs_name_no_profile`, which reads the
-//!   VPN log lines of `sources/dbus/vpn.rs` and `quick/app.rs`, and this file);
-//! - panic (guardrail `the_quick_panel_has_no_panicking_path`);
-//! - read a clock: the caller passes `now` (no guardrail checks it).
-//!
-//! See: docs/features/quick-settings.md and
-//! docs/decisions.md ("alpheus never handles a VPN secret", "Space on the VPN row takes the active
-//! profile down, else brings the last used one up", "A VPN attempt lives in the panel only, and
-//! taking a profile down is no attempt", "Several active connections for one VPN profile count by
-//! the most advanced state", "A row under connection reads `…`").
+//! Never: write a file, run a command, start a thread, arm a timer, read a clock, build a command
+//!   beyond `nmcli connection up|down uuid` and `vpn_more`, log a profile, or panic.
+//! See: docs/features/quick-settings.md, docs/decisions.md ("alpheus never handles a VPN secret")
 
 use crate::actions::Button;
 use crate::config::QuickConfig;
