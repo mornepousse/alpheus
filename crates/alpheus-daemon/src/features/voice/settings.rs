@@ -8,6 +8,7 @@
 //! See: docs/features/voice.md.
 
 use super::{Feed, Speed, SpeedAt, VoiceConfig};
+use alpheus_common::launcher_ipc::VoiceSet;
 use alpheus_common::wire::voice::{FeedKind, SpeedPlace, VoiceBody, VoiceFrom, VoicePick, VoiceSettings, name_ok, speed_ok};
 use std::path::Path;
 
@@ -78,6 +79,56 @@ impl Held {
     }
 }
 
+/// What a `voice-set` asks of the file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Change {
+    /// The value held already: nothing to write.
+    Nothing,
+    /// The held values are to be written.
+    Write,
+    /// The file is to go.
+    Remove,
+}
+
+/// `to` applied to `held`, or the refusal's exact words. Pure: the caller writes what `Change` says.
+pub fn set(held: &mut Held, config: &VoiceConfig, to: &VoiceSet) -> Result<Change, &'static str> {
+    if !config.reads() {
+        return Err("read aloud is off: [voice] tts is not set");
+    }
+    match to {
+        VoiceSet::Speed(_) if config.speed_at() == SpeedAt::Nowhere => {
+            Err("the reading speed is fixed: no {speed} in [voice] tts or player")
+        }
+        VoiceSet::Speed(n) if !speed_ok(*n) => Err("speed 50 to 300 by 5"),
+        VoiceSet::Speed(n) => Ok(change(held, |h| h.speed = Some(Speed(*n)), |h| h.speed == Some(Speed(*n)))),
+        VoiceSet::Voice(name) => {
+            let index = config.voices.iter().position(|v| v.name == *name).and_then(|i| u8::try_from(i).ok()).ok_or("no such voice")?;
+            Ok(change(held, |h| h.voice = Some(index), |h| h.voice == Some(index)))
+        }
+        VoiceSet::Reset => {
+            *held = Held::default();
+            Ok(Change::Remove)
+        }
+    }
+}
+
+/// `apply` on `held` unless `already` says it holds the value; a write forgets a stale voice (the
+/// file no longer names it).
+fn change(held: &mut Held, apply: impl FnOnce(&mut Held), already: impl FnOnce(&Held) -> bool) -> Change {
+    if already(held) {
+        return Change::Nothing;
+    }
+    apply(held);
+    held.stale = false;
+    Change::Write
+}
+
+/// A speed the pill reached, as the file keeps it: to the nearest 5 (a configured 1.33 steps to
+/// 1.58), within 50 to 300.
+pub fn saveable(speed: Speed) -> Speed {
+    Speed(((speed.0 + 2) / 5 * 5).clamp(50, 300))
+}
+
 /// What `voice-settings` answers. A speed from `[voice] speed` is shown to the nearest 5, as the
 /// page steps by 5; the engine still gets the configured one.
 pub fn body(config: &VoiceConfig, held: &Held, lexicon: Option<&Path>) -> VoiceBody {
@@ -91,7 +142,7 @@ pub fn body(config: &VoiceConfig, held: &Held, lexicon: Option<&Path>) -> VoiceB
     });
     VoiceBody::On(VoiceSettings {
         feed: if config.feed() == Feed::Lines { FeedKind::Lines } else { FeedKind::Run },
-        speed: ((held.speed(config).0 + 2) / 5 * 5).clamp(50, 300),
+        speed: saveable(held.speed(config)).0,
         speed_saved: held.speed.is_some(),
         speed_at: match config.speed_at() {
             SpeedAt::Engine => SpeedPlace::Engine,

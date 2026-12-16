@@ -4,6 +4,7 @@ use crate::features::voice::pill::PillView;
 use crate::features::voice::settings::Held;
 use alpheus_common::exec::fake::{FakeChild, FakeExecutor};
 use alpheus_common::launcher_ipc::DictateVerb;
+use alpheus_common::launcher_ipc::{Reply, VoiceSet};
 use std::os::unix::fs::DirBuilderExt;
 use std::time::Duration;
 
@@ -529,4 +530,64 @@ fn off_costs_nothing() {
     assert_eq!(crate::features::voice::settings::body(&v.config, &v.held, None), alpheus_common::wire::voice::VoiceBody::Off);
     let on = crate::config::BarConfig::from_text(&format!("[voice]\n{VOICES}\n")).unwrap().voice;
     assert_eq!(VoiceApp::in_dirs(&on, dir.clone(), state).held.speed, Some(Speed(150)), "on: the file is read");
+}
+
+/// A reading of the per-sentence engine whose player takes `{speed}`, stepped by the pill.
+fn stepped(name: &str) -> Rig {
+    let mut r = rig(name, &format!("{VOICES}\n{PLAYER}"));
+    r.begin();
+    r
+}
+
+fn step(r: &mut Rig, verb: ReadVerb) -> ReadOut {
+    let out = r.voice.read_verb(&r.exec, verb);
+    assert!(out.save.is_none(), "a step saves nothing");
+    out
+}
+
+/// The reading ends by its stop key; the file's text.
+fn end(r: &mut Rig) -> Option<String> {
+    let out = r.voice.read_verb(&r.exec, ReadVerb::Stop);
+    assert!(out.finished);
+    std::fs::read_to_string(r.dir.join("state").join("voice")).ok()
+}
+
+#[test]
+fn a_stepped_speed_is_saved_once_at_the_end() {
+    let mut r = stepped("stepped");
+    std::fs::write(r.dir.join("voice-0.wav"), b"RIFF").unwrap();
+    let engine = r.engine();
+    r.ended(Who::Engine, &engine, 0);
+    step(&mut r, ReadVerb::Faster);
+    step(&mut r, ReadVerb::Faster);
+    assert!(!r.dir.join("state").join("voice").exists(), "nothing is written while the reading goes");
+    assert_eq!(end(&mut r).as_deref(), Some("speed=175\n"), "1.25 and two steps");
+    // A reading with no step writes nothing; steps back to the start neither.
+    let mut quiet = stepped("quiet");
+    assert_eq!(end(&mut quiet), None);
+    let mut back = stepped("back");
+    step(&mut back, ReadVerb::Faster);
+    step(&mut back, ReadVerb::Slower);
+    assert_eq!(end(&mut back), None, "the start speed again");
+}
+
+#[test]
+fn a_reset_during_a_reading_is_not_undone_by_its_end() {
+    let mut r = stepped("reset-during");
+    step(&mut r, ReadVerb::Faster);
+    assert_eq!(r.voice.set(&VoiceSet::Reset), Reply::Done);
+    assert_eq!(end(&mut r), None, "the file stays absent: the step before the reset is not saved");
+    let mut again = stepped("reset-then-step");
+    step(&mut again, ReadVerb::Faster);
+    again.voice.set(&VoiceSet::Reset);
+    step(&mut again, ReadVerb::Faster);
+    assert_eq!(end(&mut again).as_deref(), Some("speed=175\n"), "a step after the reset is saved");
+}
+
+#[test]
+fn a_saved_speed_off_the_fives_is_rounded() {
+    let mut r = rig("odd", &format!("tts = [\"eng\", \"{{out}}\"]\n{PLAYER}\nspeed = 1.33"));
+    r.begin();
+    step(&mut r, ReadVerb::Faster);
+    assert_eq!(end(&mut r).as_deref(), Some("speed=160\n"), "1.58 is kept as 1.6: the file takes multiples of 5");
 }

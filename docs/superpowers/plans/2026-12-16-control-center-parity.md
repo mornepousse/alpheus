@@ -401,16 +401,16 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
   - `pub(super) fn reading_ended(app: &mut App)`: when the reading's speed differs from `Held`'s speed in effect **and** a step happened since the reading started or since the last reset (`Reading.stepped_since_base: bool`, set by a step, cleared by reset), save it once.
   - Logs: `voice: state not saved ({kind:?})`, `voice: state not removed ({kind:?})`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `set_writes_only_on_change`: two `voice-set speed 150` → one write (the file's mtime or a write counter in the test's dir); `voice-set voice Alpha` when Alpha is held → no write.
   - `set_refuses_with_fixed_words` (table above).
   - `reset_removes_the_file_and_restores_the_config`.
   - `a_stepped_speed_is_saved_once_at_the_end` (Q3): two `faster` steps then the reading ends → one write, `speed=150`; a reading with no step → no write; steps back to the start speed → no write.
   - `a_reset_during_a_reading_is_not_undone_by_its_end` (Review Focus 1): step to 1.5, `voice-set reset`, the reading ends → the file stays absent; a step after the reset → saved at the end.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice | tail` → FAIL.
-- [ ] **Step 3:** Implement; no function over 60 lines (`--test ratchets`).
-- [ ] **Step 4:** Run → PASS. Mutate: save on every step instead of at the end, see `a_stepped_speed_is_saved_once_at_the_end` fail; drop the rebase on reset, see Review Focus 1's test fail; restore.
-- [ ] **Step 5:** Commit `feat(voice): the speed and voice set from the control center, the pill's speed kept`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice | tail` → FAIL.
+- [x] **Step 3:** Implement; no function over 60 lines (`--test ratchets`).
+- [x] **Step 4:** Run → PASS. Mutate: save on every step instead of at the end, see `a_stepped_speed_is_saved_once_at_the_end` fail; drop the rebase on reset, see Review Focus 1's test fail; restore.
+- [x] **Step 5:** Commit `feat(voice): the speed and voice set from the control center, the pill's speed kept`.
 
 ### Task 15: `read sample`
 

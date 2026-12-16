@@ -3,6 +3,7 @@
 
 mod dictate;
 mod read;
+mod state;
 
 use super::dictation::DictView;
 use super::pill::PillView;
@@ -44,7 +45,6 @@ pub(crate) struct VoiceApp {
     /// `$XDG_RUNTIME_DIR/alpheus`, where the private files are.
     dir: PathBuf,
     /// `$XDG_STATE_HOME/alpheus`, where the page's choices are kept.
-    #[allow(dead_code)] // written by the verbs of the next commit
     state_dir: PathBuf,
     /// The speed and voice the page chose, read once at the start and only with read aloud on.
     held: Held,
@@ -247,9 +247,12 @@ fn guard(f: impl FnOnce() -> Reply) -> Reply {
 }
 
 fn answer_request(app: &mut App, request: &Request) -> Reply {
-    // The Voice tab's verbs answer `not yet` until the voice settings exist.
-    if matches!(request, Request::VoiceSettings | Request::VoiceSet(_) | Request::Read(ReadVerb::Sample)) {
-        return Reply::Error(NOT_YET.into());
+    match request {
+        Request::VoiceSettings => return app.voice.settings_reply(),
+        Request::VoiceSet(to) => return app.voice.set(to),
+        // Filled by the sample's task.
+        Request::Read(ReadVerb::Sample) => return Reply::Error(NOT_YET.into()),
+        _ => {}
     }
     let reply = app.voice.answer(request);
     if reply != Reply::Done {

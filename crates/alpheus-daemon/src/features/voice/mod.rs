@@ -9,7 +9,6 @@ mod files;
 mod lexicon;
 mod pill;
 mod reader;
-#[allow(dead_code)] // `print` and `body` are used by the next commit
 mod settings;
 mod split;
 pub(crate) mod surface;
