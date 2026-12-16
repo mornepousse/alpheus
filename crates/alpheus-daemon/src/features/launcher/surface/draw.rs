@@ -4,6 +4,13 @@ use super::*;
 use crate::features::launcher::files::preview::PreviewContent;
 use alpheus_paint::pixels;
 
+impl OpenLauncher {
+    /// Whether `rows` and `thumbnail` are what the last commit drew.
+    fn is_on_screen(&self, rows: &Boxed, thumbnail: Option<(&str, u64)>) -> bool {
+        self.last.as_ref().is_some_and(|(r, t)| r == rows && t.as_ref().map(|(p, g)| (p.as_str(), *g)) == thumbnail)
+    }
+}
+
 impl App {
     pub(super) fn launcher_draw(&mut self) {
         // Every redraw (a key, a click, any mail) first loads the file the selection names (Quick Look).

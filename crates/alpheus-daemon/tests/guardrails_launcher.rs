@@ -523,8 +523,7 @@ fn the_draw_is_skipped_only_when_the_rows_and_the_thumbnail_are_unchanged() {
     let skip = body.find("open.is_on_screen(&rows, thumbnail)").expect("launcher_draw skips an unchanged frame");
     assert!(body[..skip].contains("let thumbnail = open.model.thumbnail_id()"), "{body}");
     assert!(body[skip..].contains("open.last = Some((rows, thumbnail"), "a commit remembers its thumbnail: {body}");
-    let surface = production_code_without_comments(&file("features/launcher/surface.rs"));
-    let check = function_body(&surface, "fn is_on_screen(");
+    let check = function_body(&prod, "fn is_on_screen(");
     assert!(check.contains("== thumbnail"), "the thumbnail must match too: {check}");
     assert!(check.contains("r == rows"), "and the rows: {check}");
 }
