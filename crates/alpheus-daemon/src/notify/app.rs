@@ -24,6 +24,7 @@
 
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
+use crate::features::tray::bridge::notifications_of;
 use crate::link::{Host, LinkOutput, LinkUser, host};
 use crate::log::write as log;
 use crate::notify::dnd::Dnd;
@@ -32,7 +33,6 @@ use crate::session_bus::notifications::{Notifications, minute_now};
 use crate::session_bus::router::TrayOutput;
 use crate::state::Msg;
 use crate::state_file;
-use crate::tray::bridge::notifications_of;
 use crate::wayland::App;
 use alpheus_common::dnd_file::{parse_saved, saved_text};
 use alpheus_common::launcher_ipc::{DND_MAX_SECS, DND_MIN_SECS, DndEnd, DndVerb, Reply, Request};

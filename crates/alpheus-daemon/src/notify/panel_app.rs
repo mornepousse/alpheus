@@ -19,6 +19,7 @@
 //!
 //! See: docs/features/notifications.md.
 
+use crate::features::tray::bridge::{mpris_of, notifications_of};
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::media::Players;
@@ -27,7 +28,6 @@ use crate::notify::Center;
 use crate::notify::panel::{self, Panel, PanelAction};
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
 use crate::session_bus::mpris::Mpris;
-use crate::tray::bridge::{mpris_of, notifications_of};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::Instant;
