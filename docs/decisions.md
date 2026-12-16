@@ -2870,6 +2870,8 @@ A query is kept only from an app-launcher open, in one of the five tabs, when an
 
 Why not the frecency file: its guardrail ("ids and numbers only") is worth more than the convenience, and a second file lets the history be off while the frecency stays on. Why opt-in: the owner's choice; a search is what a person types about their own files.
 
+The history is read and written on the loop, like the frecency `History`: a hung NFS state directory would stall `Ctrl+R`, as it would the frecency. A crash temporary (`.launcher-queries.<pid>`) whose pid was reused by a live process survives until that process ends.
+
 Date: 2026-12-16 · Source: `keeps_table`, `off_creates_no_file`, `saved_0600_and_atomic` (`crates/alpheus-daemon/src/features/launcher/queries/tests.rs`), `a_query_starting_with_a_prefix_character_is_never_recorded` (`crates/alpheus-daemon/src/features/launcher/model/files/tests.rs`), `the_query_history_is_written_only_by_queries_rs`, `the_query_history_logs_a_fixed_word` (`crates/alpheus-daemon/tests/guardrails_launcher.rs`)
 
 ### Open folder is one watched `gdbus`, and it falls back on `open`
