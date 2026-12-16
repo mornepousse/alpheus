@@ -18,13 +18,8 @@ use crate::osd;
 use alpheus_common::theme::settings::read_capped;
 use std::path::{Path, PathBuf};
 
-/// Entries of the backlight directory looked at, at most (a laptop lists one or two).
-pub const MAX_ENTRIES: usize = 64;
-
-/// A device name as sysfs lists it: no path, nothing hidden.
-pub(crate) fn plain(name: &str) -> bool {
-    !name.is_empty() && name != "." && name != ".." && !name.contains(['/', '\0']) && !name.chars().any(char::is_control)
-}
+use alpheus_common::radios::MAX_ENTRIES;
+use alpheus_common::radios::plain;
 
 /// The device directory: `wanted` when given (and only it), else the first entry in sorted order
 /// that is a directory (sysfs lists symlinks to the devices).

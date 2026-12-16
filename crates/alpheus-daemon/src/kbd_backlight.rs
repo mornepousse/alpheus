@@ -15,8 +15,8 @@
 //! See: docs/features/quick-settings.md (the keyboard backlight row), docs/configuration.md
 //! (`[quick] kbd_backlight`, `kbd_backlight_dir`).
 
-use crate::backlight::{MAX_ENTRIES, plain};
 use crate::osd::parse_level;
+use alpheus_common::radios::{MAX_ENTRIES, plain};
 use alpheus_common::theme::settings::read_capped;
 use std::path::Path;
 

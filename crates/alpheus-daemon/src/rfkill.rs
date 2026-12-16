@@ -13,7 +13,7 @@
 //! See: docs/features/quick-settings.md (the airplane mode row), docs/configuration.md
 //! (`[quick] airplane`, `rfkill_dir`).
 
-use crate::backlight::plain;
+use alpheus_common::radios::plain;
 use alpheus_common::theme::settings::read_capped;
 use std::path::Path;
 
