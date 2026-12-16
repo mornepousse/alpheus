@@ -836,3 +836,10 @@ with `-` (a file called `-rf`), so `docs/features/launcher.md` tells users whose
 to put `--` before the placeholders. Lot 4: the query history reads and writes through `state_file`
 (`.launcher-queries.<pid>` temporary, not the `History::save` name), and the Recall sheet keeps the
 launcher's own query untouched under it (no `back`/`query_before` fields: Esc just drops the sheet).
+
+Lot 5 fix round, left for Task 16 (docs): turning `query_history` back to 0 does not delete the file.
+With the key at 0 the file is never opened, read or written, so the old `launcher-queries` stays on
+disk unread; the docs (`docs/features/launcher.md`, `docs/configuration.md`) say so and tell the user
+to remove `$XDG_STATE_HOME/alpheus/launcher-queries` by hand to forget it. A query starting with any
+launcher prefix (built in or configured, on or off) is never recorded, and a history file that exists
+but cannot be read is left alone, never replaced by one row.
