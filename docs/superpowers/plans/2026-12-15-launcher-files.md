@@ -830,3 +830,9 @@ Lot 2, after the review of Lots 0-1 (changes the later tasks must follow):
   and bidi characters of every text it writes, so a file name needs no sanitiser of its own.
 - Files in All is `files/rank.rs` (`word_prefix_match`, `mix_into_all`), called from
   `rows_around_the_ranking` in `model/rank.rs`.
+
+Lot 3 review, left for Task 16 (docs): a `{name}` or `{path}` argument of a user file action can begin
+with `-` (a file called `-rf`), so `docs/features/launcher.md` tells users whose program takes options
+to put `--` before the placeholders. Lot 4: the query history reads and writes through `state_file`
+(`.launcher-queries.<pid>` temporary, not the `History::save` name), and the Recall sheet keeps the
+launcher's own query untouched under it (no `back`/`query_before` fields: Esc just drops the sheet).
