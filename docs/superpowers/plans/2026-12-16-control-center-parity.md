@@ -540,9 +540,9 @@ Worktree `.worktrees/ccp-shield`.
 **Interfaces:**
 - Produces: `shield devices` → `Reply::ShieldDevices(wire::shield::encode(&body))`: `Off`, `Unknown`, `Unlisted` (no `blocked` command, or the listing failed) or `Listed` (first 32, the panel's order); `shield allow <id>` → refused `ERR_UNKNOWN`/`ERR_OFF`/`ERR_NO_ALLOW`/`ERR_BUSY` as `plan_verb` does, `ERR_NO_SUCH` when `id` is not in the last listing; else the allow runs and `Done`.
 
-- [ ] **Step 1: Write the failing tests:** `devices_plan_follows_the_state` (table over `VerbCtx`); `allow_by_id_refuses_an_id_not_in_the_last_listing` (Review Focus 2: listing `[3, 5]`, allow 4 → `ERR_NO_SUCH`, nothing started; allow 5 → the allow argv with `5`); headless `shield_devices_round_trip` (stub `blocked` script printing two fixture devices, `[shield]` in the test's `bar.toml`).
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS with `--test guardrails`. Mutate: drop `allow_known`, see Review Focus 2's test fail; restore.
-- [ ] **Step 3:** Commit `feat(shield): the blocked devices and allow by id for the control center`.
+- [x] **Step 1: Write the failing tests:** `devices_plan_follows_the_state` (table over `VerbCtx`); `allow_by_id_refuses_an_id_not_in_the_last_listing` (Review Focus 2: listing `[3, 5]`, allow 4 → `ERR_NO_SUCH`, nothing started; allow 5 → the allow argv with `5`); headless `shield_devices_round_trip` (stub `blocked` script printing two fixture devices, `[shield]` in the test's `bar.toml`).
+- [x] **Step 2:** Run → FAIL; implement; run → PASS with `--test guardrails`. Mutate: drop `allow_known`, see Review Focus 2's test fail; restore.
+- [x] **Step 3:** Commit `feat(shield): the blocked devices and allow by id for the control center`.
 
 ### Task 25: The Shield section of the Network tab
 

@@ -510,3 +510,63 @@ fn every_refusal_is_a_word_of_the_closed_list() {
     sorted.dedup();
     assert_eq!(sorted.len(), ERR_ALL.len(), "one wording per condition");
 }
+
+// ---- the control center's verbs ----
+
+fn usb(id: u32, vid_pid: &str, name: &str) -> UsbDevice {
+    UsbDevice { id, vid_pid: vid_pid.into(), name: name.into() }
+}
+
+#[test]
+fn devices_plan_follows_the_state() {
+    let ctx = |state, can_list| VerbCtx { state, action_busy: false, can_list, can_allow: true };
+    assert_eq!(plan_devices(&ctx(None, true)), DevicesPlan::Answer(ShieldBody::Unknown));
+    assert_eq!(plan_devices(&ctx(Some(false), true)), DevicesPlan::Answer(ShieldBody::Off));
+    assert_eq!(plan_devices(&ctx(Some(true), false)), DevicesPlan::Answer(ShieldBody::Unlisted), "no `blocked` command");
+    assert_eq!(plan_devices(&ctx(Some(true), true)), DevicesPlan::Read);
+    // A running command does not stop the reading.
+    let busy = VerbCtx { action_busy: true, ..ctx(Some(true), true) };
+    assert_eq!(plan_devices(&busy), DevicesPlan::Read);
+}
+
+#[test]
+fn the_listing_becomes_the_body() {
+    let parsed = Parsed { devices: vec![usb(3, "1234:5678", "Stick"), usb(5, "abcd:0001", "Keyboard")], more: false };
+    let want = ShieldBody::Listed(vec![
+        BlockedDevice { id: 3, vid_pid: "1234:5678".into(), name: "Stick".into() },
+        BlockedDevice { id: 5, vid_pid: "abcd:0001".into(), name: "Keyboard".into() },
+    ]);
+    assert_eq!(devices_body(Some(true), Ok(&parsed)), want);
+    assert_eq!(devices_body(Some(true), Err(Reason::CouldNotStart)), ShieldBody::Unlisted);
+    // The mode went off, or became unreadable, while the list was read.
+    assert_eq!(devices_body(Some(false), Ok(&parsed)), ShieldBody::Off);
+    assert_eq!(devices_body(None, Ok(&parsed)), ShieldBody::Unknown);
+    // Only the first 32, the panel's order.
+    let many = Parsed { devices: (0..64).map(|id| usb(id, "1234:5678", "x")).collect(), more: true };
+    let ShieldBody::Listed(shown) = devices_body(Some(true), Ok(&many)) else { panic!("listed") };
+    assert_eq!(shown.len(), 32);
+    assert_eq!(shown[31].id, 31);
+}
+
+#[test]
+fn allow_by_id_refuses_an_id_not_in_the_last_listing() {
+    let ctx = verb_context(Some(true));
+    let known = [3, 5];
+    assert_eq!(plan_allow_id(&ctx, &known, 4), Err(ERR_NO_SUCH), "an unplugged and re-plugged device has a new id");
+    assert_eq!(plan_allow_id(&ctx, &known, 5), Ok(()));
+    assert_eq!(plan_allow_id(&ctx, &[], 5), Err(ERR_NO_SUCH), "nothing listed yet");
+    assert!(allow_known(&known, 3) && !allow_known(&known, 0));
+}
+
+#[test]
+fn allow_by_id_refuses_like_the_verb_before_it_looks_at_the_id() {
+    let known = [5];
+    assert_eq!(plan_allow_id(&verb_context(None), &known, 5), Err(ERR_UNKNOWN));
+    assert_eq!(plan_allow_id(&verb_context(Some(false)), &known, 5), Err(ERR_OFF));
+    let no_allow = VerbCtx { can_allow: false, ..verb_context(Some(true)) };
+    assert_eq!(plan_allow_id(&no_allow, &known, 5), Err(ERR_NO_ALLOW));
+    let no_list = VerbCtx { can_list: false, ..verb_context(Some(true)) };
+    assert_eq!(plan_allow_id(&no_list, &known, 5), Err(ERR_NO_ALLOW));
+    let busy = VerbCtx { action_busy: true, ..verb_context(Some(true)) };
+    assert_eq!(plan_allow_id(&busy, &known, 5), Err(ERR_BUSY));
+}
