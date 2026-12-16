@@ -36,3 +36,4 @@ pub mod terminal;
 pub mod text;
 pub mod theme;
 pub mod toggle_state;
+pub mod wire;

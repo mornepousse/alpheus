@@ -247,15 +247,15 @@ Lot 0 adds every `Request`/`Reply` variant, route, body, `Daemon*` client and `B
   - `wire::shield`: `pub struct BlockedDevice { pub id: u32, pub vid_pid: String, pub name: String }`; `pub enum ShieldBody { Off, Unknown, Listed(Vec<BlockedDevice>), Unlisted }`; `pub const DEVICES_SHOWN: usize = 32;` Text: `off` | `unknown` | `unlisted` | `listed <n>` then `n` lines `<id>\t<vid:pid>\t<name>`; `vid:pid` is 4+4 lowercase hex; name ≤ 64 chars, no control character, no tab.
   - `wire::voice` (its `encode` returns `Result<String, String>`, Review Focus 4): `pub enum VoiceBody { Off, On(VoiceSettings) }`; `pub struct VoiceSettings { pub feed: FeedKind, pub speed: u16, pub speed_saved: bool, pub speed_at: SpeedPlace, pub voice: Option<VoicePick>, pub lexicon: Option<String>, pub voices: Vec<String> }`; `pub enum FeedKind { Lines, Run }`; `pub enum SpeedPlace { Engine, Player, Nowhere }`; `pub struct VoicePick { pub index: u8, pub from: VoiceFrom }`; `pub enum VoiceFrom { Saved, Config, Stale }`. Text: `reads no` | `reads yes`, `feed lines|run`, `speed <n> saved|config`, `speed-at engine|player|nowhere`, `voice <i> saved|config|stale` (absent with no voices), `lexicon <path>` (absent when unset), `voices <n>` + `n` names. `voices` ≤ 32, names ≤ `MAX_VOICE_NAME`, `index < n`, speed 50..=300 and a multiple of 5.
 
-- [ ] **Step 1: Write the failing tests**, one file per body:
+- [x] **Step 1: Write the failing tests**, one file per body:
   - `<body>_round_trips` over a table (each variant, the extremes: 32 devices, 32 voices, `cycles` absent, `limit none`, `00:00`/`23:59`).
   - `<body>_refuses_bad_text`: unknown field, a field twice, a line of 4097 bytes, `listed 33`, `voices 33`, `voice 3` with two voices, `speed 152`, `on-until 24:00`, `vid:pid` `12345:abcd`, an id `0x1f`.
   - `a_name_with_a_newline_is_refused_both_ways` (Review Focus 4): `pub fn name_ok(name: &str) -> bool` (1 to `MAX_VOICE_NAME` bytes, no control character) is false for `"A\nB"` and `"A\tB"`; `encode` returns `Err` for such a name (this body's encoder is `pub fn encode(x: &VoiceBody) -> Result<String, String>`); `decode` of the forged text `voices 1\nAlpha\nreads no\n` is `Err` (a field after the names).
   - `reads_no_is_the_whole_off_body`: `decode("reads no\n") == Ok(VoiceBody::Off)`; `decode("reads no\nspeed 100 config\n")` → `Err` (spec: "`reads no` and nothing else").
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-common wire | tail` → FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run → PASS. Mutate: raise `DEVICES_SHOWN` check to `<=` 33, see `shield_body_refuses_bad_text` fail; drop the duplicate-field check in `Lines`, see each `refuses_bad_text` with a doubled field fail; restore.
-- [ ] **Step 5:** Commit `feat(wire): bounded bodies for the battery, night light, Shield and voice replies`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-common wire | tail` → FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run → PASS. Mutate: raise `DEVICES_SHOWN` check to `<=` 33, see `shield_body_refuses_bad_text` fail; drop the duplicate-field check in `Lines`, see each `refuses_bad_text` with a doubled field fail; restore.
+- [x] **Step 5:** Commit `feat(wire): bounded bodies for the battery, night light, Shield and voice replies`.
 
 ### Task 8: The daemon routes every new verb and answers `not yet`
 
