@@ -1,31 +1,10 @@
-//! Shield mode on the daemon's state: the model, the start and the flag's re-reads, the verbs, the
-//! workers that run the commands, the timer and the notices.
+//! Shield mode on the daemon's state: the start, the flag's re-reads, the verbs, the workers, the timer
+//! and the notices.
 //!
-//! This is the wiring half of Shield mode. `mod.rs` holds the pure rules (the state, its edges, the
-//! attempt of a switch, what each verb asks for); this file hands them what happens (the flag
-//! changed, a worker reported, a verb arrived, the timer fired) and carries out what they answer:
-//! it starts a worker, sends a notice, repaints the bar and the panel. Nothing exists without a
-//! configured `[shield]`: `App.shield` is then None and every call site is one `Option` check.
-//!
-//! The path of a switch: a click or a verb reaches `shield_switch`, which asks the model to begin
-//! and starts one worker (`shield_spawn`, in `run.rs`); the worker's report comes back as
-//! `Mail::Shield` to `shield_mail`; the flag's change, seen by the watch, reaches `shield_readable`,
-//! which settles the attempt, logs and announces the edge, and calls the hook.
-//!
-//! Never:
-//! - run anything but the argv the user configured, or do root work: the commands go through
-//!   `run.rs`, which builds no shell command;
-//! - write a device name, an id, a command, an argument or a path into a log line: the lines are
-//!   fixed words (a guardrail, `the_shield_logs_name_nothing`, reads them);
-//! - poll: the flag is watched, and re-read at events; the one timer is armed only while a switch
-//!   waits for its flag;
-//! - create a watch of its own: the flag is watched in the theme watch's inotify instance (a
-//!   guardrail, `the_shield_watch_is_the_theme_watchs_instance`).
-//!
-//! See: docs/features/shield.md and
-//! docs/decisions.md ("A Shield switch succeeds when the flag reaches its target", "Shield
-//! commands and reads run on a short-lived thread", "The Shield flag is watched in the theme
-//! watch's inotify instance").
+//! Never: run anything but the argv the user configured, log a device, a command or a path, poll, or
+//!   create a watch of its own.
+//! See: docs/features/shield.md, docs/decisions.md ("A Shield switch succeeds when the flag reaches its
+//!   target")
 
 use crate::config::ShieldConfig;
 use crate::deadline::DeadlineTimer;

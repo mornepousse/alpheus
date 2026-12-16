@@ -1,16 +1,10 @@
 //! USBGuard's `list-devices` text, read by alpheus itself: the blocked devices a `[shield] blocked`
 //! command prints.
 //!
-//! Bytes go in and devices come out, so nothing here starts anything or reads a file. A device's
-//! name comes from a USB descriptor, so it is hostile text: it is read at token level, cleaned, cut to a length and never logged.
-//!
-//! Never:
-//! - start a thread or a command, or read a file (`run.rs` runs the command and hands the bytes);
-//! - write a log line, or panic: guardrail tests (`the_shield_logs_name_nothing`,
-//!   `the_shield_files_have_no_panicking_path`) read this file's code.
-//!
-//! See: docs/features/shield.md and
-//! docs/decisions.md ("The picker line starts with the checked vendor and product ids").
+//! Never: start a thread or a command, read a file, write a log line, or panic; a device's name is
+//!   hostile text.
+//! See: docs/features/shield.md, docs/decisions.md ("The picker line starts with the checked vendor and
+//!   product ids")
 
 /// At most this many devices are kept.
 pub const DEVICES_MAX: usize = 64;

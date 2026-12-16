@@ -854,7 +854,7 @@ be told (any error but "not found"). Unknown is not off: the switch reads `·`, 
 Space does nothing and `toggle` answers an error (exit 2), and the detail says `Shield state unknown` instead of `Shield is off`.
 The rule is "never "off" on a guess", the one `[quick]`'s `file:` states already follow.
 
-Date: 2026-11-21 · Source: tests `read_flag_tells_missing_from_unreadable`, `an_unknown_state_is_an_error_but_for_status` and `unknown_state_starts_nothing`; `a_click_on_the_row_switches_to_the_other_state_and_does_nothing_when_unknown` (`shield/app/tests.rs`)
+Date: 2026-11-21 · Source: tests `read_flag_tells_missing_from_unreadable`, `an_unknown_state_is_an_error_but_for_status` and `unknown_state_starts_nothing`; `a_click_on_the_row_switches_to_the_other_state_and_does_nothing_when_unknown` (`features/shield/app/tests.rs`)
 
 Status: awaiting confirmation at the trial
 
@@ -890,7 +890,7 @@ commands: a `failed` on a non-zero exit is wanted, and only a command that is wa
 code; a detached spawn never sees one. For the listing: `capture` blocks up to its deadline, so it runs
 off the event loop (the comment on `only_the_runners_capture_and_never_through_a_shell`).
 
-Date: 2026-11-21 · Source: tests `the_worker_delivers_once_and_ends`, `a_panicking_worker_still_reports` and `a_worker_starts_only_when_the_loops_mail_channel_exists` (`shield/run/tests.rs`, `shield/app/tests.rs`); guardrail `only_the_runners_capture_and_never_through_a_shell`
+Date: 2026-11-21 · Source: tests `the_worker_delivers_once_and_ends`, `a_panicking_worker_still_reports` and `a_worker_starts_only_when_the_loops_mail_channel_exists` (`features/shield/run/tests.rs`, `features/shield/app/tests.rs`); guardrail `only_the_runners_capture_and_never_through_a_shell`
 
 Status: awaiting confirmation at the trial
 

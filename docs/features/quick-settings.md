@@ -382,7 +382,7 @@ pure model, pure details, and the wiring that touches the outside world.
   schedules the 300 ms re-read on the panel's one timer.
 - `session.rs` (outside this folder): the session entries and the confirmation rule, shared with the
   power menu.
-- The tests sit next to each file (`tests.rs`, `app/tests.rs`, `dnd/tests.rs`, `shield/tests.rs`,
+- The tests sit next to each file (`tests.rs`, `app/tests.rs`, `dnd/tests.rs`, `features/shield/tests.rs`,
   and so on); the panel's own tests are `tests.rs` and its children in `tests/` (one per row or
   detail: `airplane.rs`, `bluetooth.rs`, `dnd.rs`, `kbd_backlight.rs`, `shield.rs`, `vpn_panel.rs`).
 

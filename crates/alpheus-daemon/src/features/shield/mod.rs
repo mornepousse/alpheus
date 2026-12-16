@@ -1,27 +1,9 @@
 //! Shield mode's model: the state read from the flag file, its edges, and what the bar and the quick
 //! panel read of it.
 //!
-//! Shield mode is a security mode for public networks whose root work is done by commands the user
-//! configures (`[shield]` in `bar.toml`); alpheus shows the state, switches it, lists the blocked USB
-//! devices and allows one. This file is the pure half of that: the state (`Shield`) with its edges
-//! and the attempt of a switch waiting for its flag, the jobs and what becomes of them (`Job`,
-//! `RunOutcome`, `ShieldMail`, `Finish`, `Reason`), the notices, the text `--shield status` prints,
-//! and what each verb of `alpheus-launch --shield` asks for (`plan_verb`). The other half does the
-//! talking to the outside: `app.rs` is the wiring on the daemon's state (the flag's re-reads, the
-//! verbs, the timer, the notices), `run.rs` runs one command on a short-lived thread, `usb.rs`
-//! reads USBGuard's text, and the flag's watch is in `watch.rs`.
-//!
-//! Never:
-//! - read a clock: the caller always passes `now`;
-//! - start a thread or run a command, or write a log line;
-//! - panic: a guardrail test (`the_shield_files_have_no_panicking_path`) reads this file's code.
-//!
-//! The one thing read here is the flag itself, by `read_flag`, which tests whether the file exists.
-//!
-//! See: docs/features/shield.md and
-//! docs/decisions.md ("An unknown Shield state is never read as off", "A Shield switch succeeds
-//! when the flag reaches its target", "A running Shield command is never killed at its deadline",
-//! "A Shield verb for the state already held runs nothing").
+//! Never: read a clock (the caller passes `now`), start a thread, run a command, write a log line, or
+//!   panic.
+//! See: docs/features/shield.md, docs/decisions.md ("An unknown Shield state is never read as off")
 
 use crate::config::ShieldConfig;
 use crate::features::shield::usb::{Parsed, UsbDevice};

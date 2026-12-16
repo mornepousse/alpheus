@@ -1,6 +1,5 @@
-//! Tests of Shield mode's model (`mod.rs`): the flag's readings and edges, the attempt of a switch
-//! and its deadlines, the action and read slots, the status text, the notices and what each verb asks
-//! for. No clock, no file but a temporary flag, no daemon: each test passes the time it wants.
+//! Tests of Shield mode's model (`mod.rs`): the flag's readings and edges, the switch attempt, the
+//! status text and the verbs; no clock, no daemon.
 
 use super::*;
 use alpheus_common::temp_path::TempPath;

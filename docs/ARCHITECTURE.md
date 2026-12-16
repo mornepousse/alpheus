@@ -284,7 +284,7 @@ Each move updates its row.
 | [Privacy](features/privacy.md) | `features/privacy/`, `pipewire/graph.rs` | yes |
 | [Quick settings](features/quick-settings.md) | `quick/` | no |
 | [Resources](features/resources.md) | `features/resources/`, `sources/resources.rs`, `config/resources.rs` | yes |
-| [Shield](features/shield.md) | `shield/`, `quick/shield.rs` | no |
+| [Shield](features/shield.md) | `features/shield/`, `features/quick/shield.rs` | yes |
 | [Themes](features/themes.md) | `appearance.rs`, `painter/`, `background.rs`, `placement.rs` | no |
 | [Timer](features/timer.md) | `timer/` | no |
 | [Tools menu](features/tools-menu.md) | `features/launcher/tools/` | yes |
@@ -462,7 +462,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   **Architecture invariant:** the user manager is asked for one property (`NFailedUnits`, never
   `GetAll`) and told `Subscribe`, nothing else of systemd's
   (`the_user_manager_is_asked_for_one_property_and_subscribed_to`).
-- **`shield/`** ([Shield mode](features/shield.md)). A flag file's state, its switch and the
+- **`features/shield/`** ([Shield mode](features/shield.md)). A flag file's state, its switch and the
   blocked USB devices, all through commands the user configures; one job at a time on a short-lived
   thread (`run.rs`). It does no root work.
   **Architecture invariant:** `a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands`,
@@ -565,7 +565,7 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | the launcher's scan | applications, `$PATH`, the command sources, then the recent files (`recently-used.xbel`, `/proc/self/mountinfo` and a `stat` per local entry) | `features/launcher/scan.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
 | `alpheus-preview` | one Quick Look read: a thumbnail's decode or a text head | `features/launcher/files/preview.rs` (`LOADER_THREAD`) | only while Quick Look is on and a load runs; one at a time |
 | `alpheus-tools` | one Tools entry's state or choices | `features/launcher/tools/read.rs` | only while the Tools box is open |
-| `alpheus-shield` | one Shield command or device read | `shield/run.rs` | until it has reported |
+| `alpheus-shield` | one Shield command or device read | `features/shield/run.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `captures/app.rs` | until it has reported (one capture at a time) |
 | `alpheus-wallpaper` | decodes the image once and mails one frame per distinct buffer size, waiting for the loop's go after each | `wallpaper/app.rs` | until the set ends or goes stale (one at a time) |
 | pipe readers | drain a command's output so a full pipe cannot block it | `alpheus-common/src/exec/system.rs` (`drain`) | until the command ends |

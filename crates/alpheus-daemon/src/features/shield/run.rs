@@ -1,28 +1,10 @@
-//! Runs one Shield job: a command or a read of the blocked devices, on a short-lived thread that
-//! mails its outcome back.
+//! Runs one Shield job: a command or a read of the blocked devices, on a short-lived thread that mails
+//! its outcome back.
 //!
-//! The thread is named `alpheus-shield` and lives only while the job runs, so alpheus sees the exit
-//! code without ever blocking the event loop. The worker mails the outcome back (`Mail::Shield`).
-//! A listing (unprivileged, its output wanted) is read through `Executor::capture` and parsed here,
-//! bounded, so the loop never handles raw output. An action (on, off, allow: often a privileged
-//! helper such as pkexec, whose output is never wanted) goes through `Executor::run_silent`: waited
-//! for with no bound of its own (the model's 60 s deadline judges, and kills nothing), its standard
-//! output and error `/dev/null`, so a helper that cannot be killed never meets a closed pipe half
-//! way through its work.
-//!
-//! Never:
-//! - keep or log anything a command prints;
-//! - build a shell command: the configured argv is run as it is (a guardrail,
-//!   `only_the_runners_capture_and_never_through_a_shell`, reads this file's code);
-//! - read an action's output through `capture`: only the listing is, and a guardrail
-//!   (`a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands`) checks the order of the
-//!   two calls in `run_job`;
-//! - panic: a guardrail (`the_shield_files_have_no_panicking_path`) reads this file's code; should
-//!   `run_job` panic anyway, the worker still reports, as `WorkerFailed`.
-//!
-//! See: docs/features/shield.md and
-//! docs/decisions.md ("Shield commands and reads run on a short-lived thread", "A running Shield
-//! command is never killed at its deadline").
+//! Never: keep or log what a command prints, build a shell command, read an action's output through
+//!   `capture`, or panic.
+//! See: docs/features/shield.md, docs/decisions.md ("Shield commands and reads run on a short-lived
+//!   thread")
 
 use crate::features::shield::usb::parse_blocked;
 use crate::features::shield::{Job, RunOutcome, ShieldMail};
