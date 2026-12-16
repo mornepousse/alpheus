@@ -115,7 +115,12 @@ fn exec_error(tool: &str, e: ExecError) -> BackendError {
 
 /// Runs a command; anything short of a success becomes a BackendError.
 pub(crate) fn run_ok(exec: &dyn Executor, prog: &str, args: &[&str]) -> BResult<String> {
-    match exec.run(prog, args) {
+    checked(prog, exec.run(prog, args))
+}
+
+/// What `run_ok` makes of an answer.
+pub(crate) fn checked(prog: &str, answer: Result<crate::exec::Output, ExecError>) -> BResult<String> {
+    match answer {
         Ok(out) if out.success() => Ok(out.stdout),
         Ok(out) => Err(BackendError::Failed { tool: prog.to_string(), code: out.code, stderr: out.stderr }),
         Err(e) => Err(exec_error(prog, e)),

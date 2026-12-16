@@ -426,6 +426,9 @@ impl App {
                 displays::night_done(self, r, now);
             }
             Update::Done(op, r) => {
+                if matches!(op, Op::BtConnect { .. }) {
+                    self.data.bt_busy = None;
+                }
                 self.op_answered(&op);
                 self.op_done(op, r, now);
             }
@@ -1025,6 +1028,7 @@ pub(crate) mod testing {
             }),
             displays: Loadable::Ready(crate::displays::testing::machine()),
             night_auto: Loadable::Ready(NightBody::On { state: NightState::Auto, in_use: false }),
+            bt_busy: None,
             paired: Loadable::Ready(vec![
                 BtDevice { mac: "00:11:22:33:44:55".into(), name: "Example Mouse".into() },
                 BtDevice { mac: "AA:BB:CC:DD:EE:01".into(), name: "CasqueBT".into() },

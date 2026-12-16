@@ -65,6 +65,8 @@ fn enter_on(a: &mut App, mac: &str) -> Vec<Request> {
 fn enter_connects_or_disconnects() {
     let mut a = app();
     assert_eq!(enter_on(&mut a, MOUSE), vec![Request::Do(Op::BtConnect { mac: MOUSE.into(), on: true })], "paired, not connected");
+    a.on_update(Update::Done(Op::BtConnect { mac: MOUSE.into(), on: true }, Ok(())), Instant::now());
+    a.take_requests();
     assert_eq!(enter_on(&mut a, HEADSET), vec![Request::Do(Op::BtConnect { mac: HEADSET.into(), on: false })], "connected");
 }
 
@@ -79,4 +81,25 @@ fn an_answer_names_the_device_and_a_failure_names_the_tool() {
     let off = Op::BtConnect { mac: HEADSET.into(), on: false };
     a.on_update(Update::Done(off, Ok(())), Instant::now());
     assert_eq!(a.status.last.as_deref(), Some("Disconnected: CasqueBT"));
+}
+
+#[test]
+fn a_device_reads_connecting_until_the_tool_answers() {
+    let mut a = app();
+    assert_eq!(a.data.bt_busy, None);
+    enter_on(&mut a, MOUSE);
+    assert_eq!(a.data.bt_busy, Some((MOUSE.into(), true)));
+    assert_eq!(crate::app::bluetooth::busy_word(&a, MOUSE), Some("connecting…"));
+    assert_eq!(crate::app::bluetooth::busy_word(&a, HEADSET), None);
+    // A second press on the same device while it runs sends nothing.
+    assert_eq!(enter_on(&mut a, MOUSE), vec![]);
+    a.on_update(Update::Done(Op::BtConnect { mac: MOUSE.into(), on: true }, Ok(())), Instant::now());
+    assert_eq!(a.data.bt_busy, None);
+    enter_on(&mut a, HEADSET);
+    assert_eq!(crate::app::bluetooth::busy_word(&a, HEADSET), Some("disconnecting…"));
+    a.on_update(
+        Update::Done(Op::BtConnect { mac: HEADSET.into(), on: false }, Err(BackendError::Timeout { tool: "bluetoothctl".into() })),
+        Instant::now(),
+    );
+    assert_eq!(a.data.bt_busy, None, "a failure ends it too");
 }

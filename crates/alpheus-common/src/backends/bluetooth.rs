@@ -13,6 +13,10 @@ use std::sync::Arc;
 
 const TOOL: &str = "bluetoothctl";
 
+/// How long a connection may take: the bound of `connect` and `disconnect` only (every other
+/// command keeps the executor's own).
+pub const CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BtDevice {
     pub mac: String,
@@ -71,7 +75,8 @@ impl Bluetooth for BluetoothCtl {
         if !is_mac(mac) {
             return Err(unparsable(TOOL, "not a device address"));
         }
-        run_ok(&*self.exec, TOOL, &[if on { "connect" } else { "disconnect" }, mac]).map(|_| ())
+        let out = self.exec.run_within(TOOL, &[if on { "connect" } else { "disconnect" }, mac], CONNECT_TIMEOUT);
+        super::checked(TOOL, out).map(|_| ())
     }
 }
 
@@ -182,6 +187,67 @@ mod tests {
         b.set_connected("00:11:22:33:44:55", true).unwrap();
         b.set_connected("00:11:22:33:44:55", false).unwrap();
         assert_eq!(f.calls(), vec!["bluetoothctl connect 00:11:22:33:44:55", "bluetoothctl disconnect 00:11:22:33:44:55"]);
+    }
+
+    /// A fake that notes the bound each `run_within` was given and answers as the inner fake does.
+    struct Bounds {
+        inner: FakeExecutor,
+        seen: std::sync::Mutex<Vec<(String, std::time::Duration)>>,
+    }
+
+    impl Executor for Bounds {
+        fn run(&self, prog: &str, args: &[&str]) -> Result<crate::exec::Output, crate::exec::ExecError> {
+            self.inner.run(prog, args)
+        }
+        fn run_within(&self, prog: &str, args: &[&str], limit: std::time::Duration) -> Result<crate::exec::Output, crate::exec::ExecError> {
+            self.seen.lock().unwrap().push((format!("{prog} {}", args.join(" ")), limit));
+            self.inner.run(prog, args)
+        }
+        fn spawn(&self, _: &str, _: &[&str]) -> Result<(), crate::exec::ExecError> {
+            unreachable!()
+        }
+        fn spawn_with_input(&self, _: &str, _: &[&str], _: &[&[u8]]) -> Result<(), crate::exec::ExecError> {
+            unreachable!()
+        }
+        fn spawn_with_env(&self, _: &str, _: &[&str], _: &[(&str, &str)], _: &[&str]) -> Result<(), crate::exec::ExecError> {
+            unreachable!()
+        }
+        fn stream(&self, _: &str, _: &[&str]) -> Result<crate::exec::Stream, crate::exec::ExecError> {
+            unreachable!()
+        }
+        fn capture(&self, _: &str, _: &[&str], _: crate::exec::CaptureLimits) -> Result<crate::exec::Captured, crate::exec::ExecError> {
+            unreachable!()
+        }
+        fn run_silent(&self, _: &str, _: &[&str]) -> Result<Option<i32>, crate::exec::ExecError> {
+            unreachable!()
+        }
+    }
+
+    #[test]
+    fn only_connect_and_disconnect_get_fifteen_seconds() {
+        let inner = FakeExecutor::new();
+        inner.ok("bluetoothctl show", SHOW);
+        inner.ok("bluetoothctl devices Connected", DEVICES);
+        inner.ok("bluetoothctl devices Paired", PAIRED);
+        inner.ok("bluetoothctl power on", "");
+        inner.ok("bluetoothctl connect 00:11:22:33:44:55", "");
+        inner.ok("bluetoothctl disconnect 00:11:22:33:44:55", "");
+        let f = Arc::new(Bounds { inner, seen: Default::default() });
+        let b = BluetoothCtl::new(f.clone());
+        b.status().unwrap();
+        b.paired().unwrap();
+        b.set_power(true).unwrap();
+        assert!(f.seen.lock().unwrap().is_empty(), "the reads and the power switch keep the executor's bound");
+        b.set_connected("00:11:22:33:44:55", true).unwrap();
+        b.set_connected("00:11:22:33:44:55", false).unwrap();
+        let fifteen = std::time::Duration::from_secs(15);
+        assert_eq!(
+            *f.seen.lock().unwrap(),
+            vec![
+                ("bluetoothctl connect 00:11:22:33:44:55".to_string(), fifteen),
+                ("bluetoothctl disconnect 00:11:22:33:44:55".to_string(), fifteen)
+            ]
+        );
     }
 
     #[test]

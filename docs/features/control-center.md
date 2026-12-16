@@ -583,7 +583,9 @@ With the mouse: a click on the switch's row turns the adapter on or off; a click
 opens the tool, on a device connects or disconnects it. The search narrows the list of devices only; the switch and the button stay.
 
 The address is checked as six pairs of hexadecimal digits before the tool runs, so a malformed one
-(or one that would read as an option) runs nothing. A failed command says `Bluetooth: <error>`; a
+(or one that would read as an option) runs nothing. `connect` and `disconnect` are given 15 seconds (every other command keeps the 2 seconds of the
+control center's executor), and while one runs the device's row reads `connecting…` or
+`disconnecting…` in place of `connected`; a second Enter on any device waits for it. A failed command says `Bluetooth: <error>`; a
 successful one says `Connected: <name>` or `Disconnected: <name>`, and the tab reads again.
 
 The switch behaves as the Wi-Fi switch of the Network tab: it changes at once, a stale read does

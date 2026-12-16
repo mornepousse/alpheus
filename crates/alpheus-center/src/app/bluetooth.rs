@@ -54,7 +54,19 @@ pub(super) fn items(app: &App) -> Vec<Item> {
 /// shown before the tool answers; the tab reads again after it.
 pub(super) fn connect_toggle(app: &mut App, mac: &str) {
     let Some((_, connected)) = devices(app).into_iter().find(|(d, _)| d.mac == mac) else { return };
+    if app.data.bt_busy.is_some() {
+        return;
+    }
+    app.data.bt_busy = Some((mac.to_string(), !connected));
     app.send_op(Op::BtConnect { mac: mac.to_string(), on: !connected });
+}
+
+/// What the row of `mac` says while a connection runs on it.
+pub fn busy_word(app: &App, mac: &str) -> Option<&'static str> {
+    match &app.data.bt_busy {
+        Some((m, on)) if m == mac => Some(if *on { "connecting…" } else { "disconnecting…" }),
+        _ => None,
+    }
 }
 
 /// The toast of a connection that worked: the device's name, as the tab shows it.

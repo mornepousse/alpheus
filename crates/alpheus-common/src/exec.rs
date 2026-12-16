@@ -119,6 +119,12 @@ pub const MAX_REPLY: usize = 4096;
 pub trait Executor: Send + Sync {
     /// Launches `prog args…`, waits for it to finish (bounded delay), captures the outputs.
     fn run(&self, prog: &str, args: &[&str]) -> Result<Output, ExecError>;
+    /// `run`, with `limit` as the bound of this one command instead of the executor's own (a
+    /// connection that legitimately takes seconds). An executor with no bound of its own ignores it.
+    fn run_within(&self, prog: &str, args: &[&str], limit: Duration) -> Result<Output, ExecError> {
+        let _ = limit;
+        self.run(prog, args)
+    }
     /// Launches `prog args…` without waiting (e.g. a lock screen, or whatever a
     /// click's `[actions]`/`[workspaces]` command runs), outputs discarded.
     /// Fully detached (double fork): the launched program is never our

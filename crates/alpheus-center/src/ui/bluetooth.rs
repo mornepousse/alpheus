@@ -14,7 +14,7 @@ use super::draw::{put, truncate};
 use super::hit::{HitMap, Target};
 use super::tabs::Row;
 use crate::app::action::Action;
-use crate::app::bluetooth::devices;
+use crate::app::bluetooth::{busy_word, devices};
 use crate::app::keymap::Keymap;
 use crate::app::{App, Item, Loadable};
 use crate::theme::Shape;
@@ -62,7 +62,9 @@ pub fn draw_device(buf: &mut Buffer, body: Rect, y: u16, i: usize, mac: &str, fo
     hits.push(Rect::new(body.x, y, body.width, 1), Target::Item(i));
     let text = if rail { format!("󰂱  {:<24} {}", d.name, d.mac) } else { format!("{}  ({})", d.name, d.mac) };
     let w = put(buf, body, lx, y, &truncate(&text, usize::from(body.width.saturating_sub(2))), label);
-    if connected {
+    if let Some(word) = busy_word(app, mac) {
+        put(buf, body, lx.saturating_add(w + 2), y, word, Style::default().fg(th.ink(th.muted, under, 3.0)));
+    } else if connected {
         put(buf, body, lx.saturating_add(w + 2), y, "connected", Style::default().fg(th.ink(th.accent, under, 4.5)));
     }
 }

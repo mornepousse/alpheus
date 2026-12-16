@@ -27,6 +27,8 @@ pub struct Data {
     pub night_auto: Loadable<NightBody>,
     /// The Bluetooth tab's paired devices, by name.
     pub paired: Loadable<Vec<BtDevice>>,
+    /// The device a connect or disconnect is running on, and which: its row says so.
+    pub bt_busy: Option<(String, bool)>,
 }
 
 /// A slider: the default output's volume, the backlight, or one node of the Sound tab.

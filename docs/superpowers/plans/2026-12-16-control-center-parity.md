@@ -729,7 +729,7 @@ Worktree `.worktrees/ccp-displays`.
 - Modify: `crates/alpheus-common/src/backends/bluetooth.rs` (+ tests), `crates/alpheus-center/src/app/bluetooth.rs`, `ui/bluetooth.rs`, snapshots, `app/item.rs` (`Data.paired`, `Item::BtDevice(String)` by MAC), `app/worker.rs` (`Domain::Paired`, `Op::BtConnect { mac: String, on: bool }`), center guardrails `ops`
 
 **Interfaces:**
-- Produces: `Bluetooth::paired(&self) -> BResult<Vec<BtDevice>>` (`bluetoothctl devices Paired`, at most 32), `Bluetooth::set_connected(&self, mac: &str, on: bool) -> BResult<()>` (`bluetoothctl connect|disconnect <mac>`; a MAC checked as six hex pairs before any run); connected first then by name; `Pair a device` (`bluetui`) kept last.
+- Produces: `Bluetooth::paired(&self) -> BResult<Vec<BtDevice>>` (`bluetoothctl devices Paired`, at most 32), `Bluetooth::set_connected(&self, mac: &str, on: bool) -> BResult<()>` (`bluetoothctl connect|disconnect <mac>`; a MAC checked as six hex pairs before any run); connected first then by name; `Pair a device` (`bluetui`) kept last. Owner's decision (2026-12-16): `connect` and `disconnect` run with a 15 s bound (`Executor::run_within`, only those two), and the row reads `connecting…` / `disconnecting…` while the command runs.
 
 - [x] **Step 1: Write the failing tests:** `paired_devices_are_parsed_bounded_and_ordered` (fixture `Example Mouse`, `00:11:22:33:44:55`); `enter_connects_or_disconnects` (exact lines); `a_malformed_mac_runs_nothing`; snapshots.
 - [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: drop the MAC check, see its test fail; restore.
