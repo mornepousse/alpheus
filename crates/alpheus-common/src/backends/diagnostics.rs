@@ -122,6 +122,7 @@ impl SystemdTools {
     }
 
     /// The same, looking for the journal in `dirs` (tests).
+    #[cfg(test)]
     pub fn with_journal_dirs(mut self, dirs: Vec<PathBuf>) -> Self {
         self.journal_dirs = dirs;
         self

@@ -222,6 +222,7 @@ pub const ERR_NOT_CONFIGURED: &str = alpheus_common::wire::shield::NOT_CONFIGURE
 /// `shield allow <id>` for an id the last listing does not have.
 pub const ERR_NO_SUCH: &str = "no such blocked device";
 /// Every word a refusal may carry (the log's closed list).
+#[cfg(test)]
 pub const ERR_ALL: [&str; 7] = [ERR_BUSY, ERR_UNKNOWN, ERR_SAME, ERR_NO_ALLOW, ERR_OFF, ERR_NOT_CONFIGURED, ERR_NO_SUCH];
 
 /// A refusal: the client hears `why` as an error.

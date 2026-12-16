@@ -66,6 +66,7 @@ impl Painter {
         self.roles.bar_bg
     }
 
+    #[cfg(test)]
     pub fn has_fonts(&self) -> bool {
         self.fonts.is_some()
     }

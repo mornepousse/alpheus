@@ -200,6 +200,7 @@ pub fn decide(request: Request, open: Option<Opened>, since_open: Duration) -> (
 }
 
 /// The launcher's state after `action`.
+#[cfg(test)]
 pub fn open_after(open: Option<Opened>, action: &Action) -> Option<Opened> {
     match action {
         Action::Nothing | Action::StepWindows => open,
