@@ -176,7 +176,75 @@ body {
 	color: var(--fg);
 }
 
+/* The doc reader: navigation, text, contents. */
+
+.layout.reader {
+	grid-template-columns: 14rem minmax(0, var(--measure)) var(--toc);
+}
+
+.docnav {
+	position: sticky;
+	top: 24px;
+	align-self: start;
+	max-height: calc(100vh - 48px);
+	overflow-y: auto;
+	font-size: 14px;
+}
+
+.docnav h2 {
+	margin: 16px 0 6px;
+	font-family: var(--mono);
+	font-size: 13px;
+	font-weight: 400;
+	color: var(--fg-dim);
+}
+
+.docnav h2:first-child {
+	margin-top: 0;
+}
+
+.docnav ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.docnav li {
+	margin: 0 0 4px;
+}
+
+.docnav a {
+	color: var(--fg);
+	text-decoration: none;
+}
+
+.docnav a:hover,
+.docnav a[aria-current="page"] {
+	color: var(--accent);
+}
+
+.reader .toc ol ol {
+	margin: 4px 0 0 12px;
+}
+
+.reader main pre {
+	border-top: 2px solid var(--accent);
+}
+
 @media (max-width: 860px) {
+	.layout.reader {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.reader .toc {
+		display: none;
+	}
+
+	.docnav {
+		position: static;
+		max-height: none;
+	}
+
 	.layout {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 16px;
