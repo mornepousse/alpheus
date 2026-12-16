@@ -65,7 +65,7 @@ fn the_words_of_the_states_without_devices() {
 fn with_airplane(state: alpheus_common::radios::rfkill::Airplane) -> crate::app::App {
     let mut a = ready_app();
     a.go_tab(Tab::Network, Instant::now());
-    a.data.airplane = crate::app::Loadable::Ready(Some(state));
+    a.data.airplane = Loadable::Ready(Some(state));
     a
 }
 
@@ -83,7 +83,7 @@ fn the_vpn_section_lists_the_profiles() {
     use crate::backends::VpnProfile;
     let mut a = ready_app();
     a.go_tab(Tab::Network, Instant::now());
-    a.data.vpn = crate::app::Loadable::Ready(vec![
+    a.data.vpn = Loadable::Ready(vec![
         VpnProfile { name: "work-vpn".into(), uuid: "11111111-2222-4333-8444-555555555555".into(), active: true },
         VpnProfile { name: "home-wg".into(), uuid: "11111111-2222-4333-8444-666666666666".into(), active: false },
     ]);
@@ -102,7 +102,7 @@ fn the_wifi_list_shows_signal_lock_and_tag() {
     };
     let mut a = ready_app();
     a.go_tab(Tab::Network, Instant::now());
-    a.data.wifi = crate::app::Loadable::Ready(vec![
+    a.data.wifi = Loadable::Ready(vec![
         net("home-5g", 80, WifiSecurity::Psk, true, true),
         net("cafe-guest", 45, WifiSecurity::Open, false, false),
         net("\u{1b}[31mevil", 20, WifiSecurity::Psk, false, false),
@@ -118,8 +118,8 @@ fn share_and_log_in_are_rows_above_more() {
     let mut a = ready_app();
     a.go_tab(Tab::Network, Instant::now());
     a.wifi_share = Some("/opt/alpheus/alpheus-wifi-qr".into());
-    a.data.portal = crate::app::Loadable::Ready(true);
-    a.data.wifi = crate::app::Loadable::Ready(vec![WifiNetwork {
+    a.data.portal = Loadable::Ready(true);
+    a.data.wifi = Loadable::Ready(vec![WifiNetwork {
         ssid: b"home-5g".to_vec(),
         signal: 80,
         security: WifiSecurity::Psk,
