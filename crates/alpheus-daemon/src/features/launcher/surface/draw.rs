@@ -6,8 +6,7 @@ use alpheus_paint::pixels;
 
 impl App {
     pub(super) fn launcher_draw(&mut self) {
-        // Every redraw (a key, a click, the catalog's or the windows' mail) first loads the file the
-        // selection now names, when Quick Look is on.
+        // Every redraw (a key, a click, any mail) first loads the file the selection names (Quick Look).
         outcome::preview_sync(self);
         let height = self.bar.config.height;
         let App { launcher, fonts, roles, .. } = self;
@@ -18,7 +17,9 @@ impl App {
         let e = open.scale.max(1);
         let row_height = height * e as u32;
         let rows = view::render_with(&open.model, &open.layout, fonts);
-        if open.last.as_ref() == Some(&rows) {
+        // The rows do not carry a thumbnail's pixels: while one shows, the frame is drawn again.
+        let thumbnail = matches!(open.model.preview(), Some(PreviewContent::Thumb(_)));
+        if open.last.as_ref() == Some(&rows) && !thumbnail {
             // Back to the frame on screen while a draw waited: nothing left to draw.
             open.waiting = false;
             return;

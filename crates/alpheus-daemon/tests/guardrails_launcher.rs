@@ -512,3 +512,15 @@ fn the_draw_syncs_the_preview_before_it_renders() {
     let render = body.find("render_with(").expect("launcher_draw renders the rows");
     assert!(sync < render, "the preview is loaded before the rows are rendered: {body}");
 }
+
+/// A thumbnail is blitted over the painted rows, and the rows do not carry its pixels: the draw is
+/// never skipped as "the frame on screen" while the pane shows one.
+#[test]
+fn the_draw_is_not_skipped_while_a_thumbnail_shows() {
+    let prod = production_code_without_comments(&file("features/launcher/surface/draw.rs"));
+    let body = function_body(&prod, "fn launcher_draw(");
+    let skip = body.find("open.last.as_ref() == Some(&rows)").expect("launcher_draw skips an unchanged frame");
+    let line = &body[skip..body[skip..].find('{').map_or(body.len(), |e| skip + e)];
+    assert!(line.contains("!thumbnail"), "the skip must not hold for a thumbnail: {line}");
+    assert!(body[..skip].contains("let thumbnail = matches!(open.model.preview(), Some(PreviewContent::Thumb(_)))"), "{body}");
+}
