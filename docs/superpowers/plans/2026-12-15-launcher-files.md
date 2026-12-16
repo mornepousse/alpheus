@@ -103,7 +103,7 @@ prefix or word prefix only; the `stat` runs on the scan thread, never on the loo
 - [x] Lot 2 : the Files mode, files in All, the file rows and card (Tasks 4-6)
 - [x] Lot 3 : the new keys, the action list, the file activations (Tasks 7-9)
 - [x] Lot 4 : Open folder, the query history (Tasks 10-12)
-- [ ] Lot 5 : Quick Look (Tasks 13-15)
+- [x] Lot 5 : Quick Look (Tasks 13-15)
 - [ ] Lot 6 : docs, guardrails, measurements (Tasks 16-17)
 
 The order follows the spec's batch order: xbel and the Files mode; actions and file actions; query
