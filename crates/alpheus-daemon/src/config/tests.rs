@@ -1432,7 +1432,7 @@ fn a_power_entry_naming_sleep_makes_bar_toml_invalid() {
 /// parser. Three texts, both readers, the same answer.
 #[test]
 fn the_daemon_and_common_read_the_same_terminals() {
-    use crate::launcher::config::LauncherConfig;
+    use crate::features::launcher::config::LauncherConfig;
     use alpheus_common::config::terminals::launcher_terminals;
     let launcher_texts =
         ["", "terminal = [\"kitty\"]\nterminal_hold = [\"kitty\", \"--hold\"]\n", "terminal = [\"alacritty\", \"-e\"]\nrows = 6\n"];

@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 use std::io::{Read, Write};
 use std::os::unix::process::CommandExt;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -76,6 +76,14 @@ pub(super) fn signal_group_and_pid(pid: u32, signal: libc::c_int) -> bool {
     group || direct
 }
 
+/// Waits for `child`; on a failure the bytes read from it (a secret, maybe) are wiped first.
+fn reap(child: &mut Child, bytes: &mut [u8]) -> Result<ExitStatus, ExecError> {
+    child.wait().map_err(|e| {
+        super::capture::wipe(bytes);
+        ExecError::Io(e.to_string())
+    })
+}
+
 /// Kills the whole process group `pgid` (a child launched with
 /// `.process_group(0)` and its descendants). Only called for a child not
 /// yet reaped, whose PID is therefore still its own.
@@ -136,7 +144,10 @@ fn drain<R: Read + Send + 'static>(pipe: Option<R>) -> std::thread::JoinHandle<S
 /// them in one, shutdown.rs); a child inherits that mask across fork and
 /// exec, and std leaves it as is: without this, a PDEATHSIG SIGTERM would
 /// stay pending forever, and an application launched from the bar would
-/// ignore SIGTERM. Async-signal-safe (sigemptyset, sigprocmask).
+/// ignore SIGTERM. Dispositions survive exec too: a daemon started with SIGINT
+/// ignored (`nohup`, a background script) would hand that to its children, and a
+/// recorder stopped with SIGINT could never be stopped; every catchable signal
+/// goes back to SIG_DFL. Async-signal-safe (sigemptyset, sigprocmask, signal).
 fn unblock_signals() -> std::io::Result<()> {
     // SAFETY: a zero-filled sigset_t is valid storage, initialized by
     // sigemptyset; sigprocmask only changes the calling (child) process.
@@ -145,6 +156,13 @@ fn unblock_signals() -> std::io::Result<()> {
         libc::sigemptyset(&mut set);
         if libc::sigprocmask(libc::SIG_SETMASK, &set, std::ptr::null_mut()) != 0 {
             return Err(std::io::Error::last_os_error());
+        }
+        // 1..32 are the standard signals, 34..=64 the real-time ones on Linux (32 and 33 are
+        // reserved by glibc: signal() fails with EINVAL, as for SIGKILL and SIGSTOP; ignored).
+        for sig in 1..=64 {
+            if sig != libc::SIGKILL && sig != libc::SIGSTOP {
+                libc::signal(sig, libc::SIG_DFL);
+            }
         }
     }
     Ok(())
@@ -482,7 +500,8 @@ impl Executor for SystemExecutor {
             }
             guard.pids.insert(pid);
         }
-        let (bytes, stop) = read_until(&mut stdout, pid, start, &limits);
+        let mut chunk = [0u8; 16 * 1024];
+        let (mut bytes, stop) = read_until(&mut stdout, pid, start, &limits, &mut chunk);
         {
             // Never panic here: a poisoned lock still holds a valid set. Still listed = neither
             // reaped nor killed by `kill_running`: its PID (= PGID) is still ours.
@@ -492,7 +511,7 @@ impl Executor for SystemExecutor {
             }
         }
         drop(stdout);
-        let status = child.wait().map_err(|e| ExecError::Io(e.to_string()))?;
+        let status = reap(&mut child, &mut bytes)?;
         let end = match stop {
             Stop::Exited => CaptureEnd::Exited(status.code()),
             Stop::TimedOut => CaptureEnd::TimedOut,
@@ -788,5 +807,31 @@ impl Drop for WatchedChild {
             signal_group_and_pid(self.child.id(), libc::SIGKILL);
             let _ = self.child.wait();
         }
+    }
+}
+
+#[cfg(test)]
+mod signal_tests {
+    use super::*;
+
+    /// The ignored-signals mask (`SigIgn`) of a child that inherited SIGHUP, SIGINT and SIGQUIT
+    /// ignored (as from a `nohup` or a background script) and then went through `unblock_signals`
+    /// before exec: none may stay ignored, or a recorder could never be stopped with SIGINT.
+    #[test]
+    fn a_child_starts_with_default_dispositions() {
+        let mut command = Command::new("sh");
+        command.arg("-c").arg("grep '^SigIgn:' /proc/self/status").stdout(Stdio::piped());
+        // SAFETY: signal(2) and `unblock_signals` are async-signal-safe; only the child changes.
+        unsafe {
+            command.pre_exec(|| {
+                for sig in [libc::SIGHUP, libc::SIGINT, libc::SIGQUIT] {
+                    libc::signal(sig, libc::SIG_IGN);
+                }
+                unblock_signals()
+            });
+        }
+        let out = command.output().expect("sh runs");
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert_eq!(text.trim(), "SigIgn:\t0000000000000000", "no signal left ignored");
     }
 }

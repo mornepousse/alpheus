@@ -42,7 +42,7 @@ fn broken_lines_and_comments_are_skipped() {
 #[test]
 fn the_caps_hold() {
     let many: String = (0..2001).map(|i| format!("mot{i} = x\n")).collect();
-    let dir = crate::launcher::testing::TempDir::new("voice-lexicon");
+    let dir = crate::features::launcher::testing::TempDir::new("voice-lexicon");
     let at_cap: String = (0..MAX_ENTRIES).map(|i| format!("mot{i} = x\n")).collect();
     let file = dir.join("many");
     std::fs::write(&file, &at_cap).unwrap();
@@ -63,7 +63,7 @@ fn the_caps_hold() {
 /// A path that is a FIFO is refused, and never waited on: the open must not block the loop.
 #[test]
 fn a_fifo_is_refused_without_blocking() {
-    let dir = crate::launcher::testing::TempDir::new("voice-lexicon-fifo");
+    let dir = crate::features::launcher::testing::TempDir::new("voice-lexicon-fifo");
     let fifo = dir.join("pipe");
     let c = std::ffi::CString::new(fifo.to_str().unwrap()).unwrap();
     // SAFETY: `c` is a NUL-terminated path that lives through the call.

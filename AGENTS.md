@@ -31,6 +31,8 @@ only an agent needs. Where the two say the same thing, CONTRIBUTING.md is the te
 - `crates/alpheus-card`: the card the three prompts draw (card, field, `Secret`, layer-shell loop,
   the lock that keeps one card on screen, `harden`); no crypto, no D-Bus.
 - `crates/alpheus-polkit-prompt`: the polkit card, one process per request, over `alpheus-card`.
+- `crates/alpheus-wifi-qr`: the Wi-Fi QR card (`alpheus-wifi-qr`): the connected network's profile and
+  password read through `nmcli`, encoded with `qrcodegen`, drawn over `alpheus-card`; no D-Bus.
 - `crates/alpheus-keyring-prompt`: gcr's prompter on the session bus (the keyring unlock card, the
   `sx-aes-1` crypto).
 - `crates/alpheus-pinentry`: gpg-agent's PIN card (Assuan on stdin and stdout).

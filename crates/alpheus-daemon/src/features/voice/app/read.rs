@@ -618,7 +618,7 @@ fn guarded(app: &mut App, f: impl FnOnce(&mut App) -> PostAction) -> PostAction 
         post
     });
     if ran.is_none() {
-        crate::launcher::host::guarded("voice read give up", || step(app, |voice, exec| voice.read_fail(exec)));
+        crate::features::launcher::host::guarded("voice read give up", || step(app, |voice, exec| voice.read_fail(exec)));
     }
     post
 }

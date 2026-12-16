@@ -189,6 +189,8 @@ logs are in [history/measurements-log.md](history/measurements-log.md).
 | Quick notepad, open with 2,000 characters typed | +794…+985 KB PSS over closed (3 runs) | `notes_pss_open_and_closed` (7.4–7.6 MB cold, 1 output; the pool, the text and the data device exist only while it shows); the first open also warms code and font pages once (+0.3–1.5 MB of file-backed PSS, the same as any box), so closed is read after one warm-up cycle |
 | Quick notepad, closed again | +0…+92 KB of anonymous memory over the warmed closed figure (3 runs); anonymous memory 1.40–1.41 MB cold, 1.48–1.50 MB warmed | the same test; its bounds are on `Anonymous:` (smaps_rollup), because total PSS moves ±1 MB with what other processes share and with the page cache; total PSS and the file-backed share are printed |
 | Quick notepad, at rest | 0 loop wake-ups in 5 s after a close, and 0 in 5 s with the pad open and saved | `at_rest_no_wakeups_after_notes`: the first window opens 1.1 s after the close (past SCTK's one key-repeat firing), the open-and-saved one is closed by the verb after it (never a scheduled key, which could land inside it); a save timer left re-arming every second makes the open-and-saved window read 5 |
+| Quick notepad, nine tabs | open +949…+1,101 KB PSS over warmed closed, closed again within +256 KB anonymous in 3 runs; first open 1,971-2,153 µs against 1,427-1,508 µs with one tab (+0.5…+0.65 ms) | `notes_tabs_pss_open_and_closed` (nine 2,000-character tabs on disk, `notes-tab` on 9), pc-simu, 3 runs back to back with `main`; the tab list lives only in `OpenNotes`, dropped with the pad; [Notes tabs](#notes-tabs-2026-12-15) |
+| Quick notepad, linked in by the tabs | `alpheus-demon` release binary 9,073,592 → 9,106,360 B (+32 KiB); one-tab open and closed figures within the base's spread | the same section; at rest 0 loop wake-ups after a close, as before |
 | Tools menu, one release run on the branch (no back-to-back base comparison) | PSS cold 9,549 KB; first open 11,711; closed 10,087; open 11,731 (+1,644 over closed); closed again 10,099; after 20 more cycles 10,217 | `tools_pss_open_and_closed`, a single run: the daemon's own anonymous memory cold 1,568 KB, closed 1,704, open 2,040 (+336), closed again 1,716 (+12), after 20 more cycles 1,780 (+64); the shm pools closed 56 KB, open 1,372 (+1,316), closed again 56; 6 threads before and after (the reader thread `alpheus-tools` lives only while the box is open). Not measured against a base |
 | Tools menu, a `choices_cmd` of 2,000 lines | anonymous memory +1,880 KB open over closed (1,704 → 3,584), +144 KB closed again (1,848), +64 KB after 5 more cycles (1,912); PSS open +2,656 KB over closed | `tools_choices_2000_lines`, a single run: the list is read on the short-lived thread under the 2,000-line, 256 KiB bound and dropped at close |
 | Tools menu, at rest | 0 loop wake-ups in 5 s after a cycle, with a confirmation question pending and closed, and after one left to expire | `at_rest_no_wakeups_after_tools` (the assertion is `delta == 0`); the full memory suite passed 86 of 87 in that run: `pss_under_30mb_and_stable` read a growth of 10,883 → 11,929 KB (a low warm-up reading) and passed 3 of 3 alone (+483…+545 KB, bound 1,024) |
@@ -286,6 +288,105 @@ The one place a figure may be given against the delivery before it; older delive
 | Component | Memory | Notes |
 |---|---:|---|
 | Clean architecture, lots 2 and 3 (the battery moved into `src/features/battery/`, one object for the alerts and the tap), a pure refactor | −4…+4 KB anonymous at start, within the base's own 4 KB spread, vs. the base just before the move (after lot 1, which added only tests and guides) (`everything` of `startup_pss_per_source`, 3 pairings: `Pss_Anon` 1,148 → 1,148, 1,148 → 1,144, 1,144 → 1,148 KB; the base's own spread 4 KB); total PSS 10,060 → 10,250, 10,394 → 10,390, 10,390 → 10,394 KB, the first pairing's +190 KB a step of file pages alone (the base's first run read low; anon unchanged) | `startup_tray::pss_under_budget_and_stable` end of run 11,990 / 12,283 / 12,283 → 12,270 / 12,278 / 12,324 KB; `quick::quick_pss_idle_open_and_closed` idle 9,578 / 9,784 / 9,784 → 9,784 / 9,784 / 9,792 KB, open 9,890 / 10,190 / 10,184 → 10,190 / 10,190 / 10,152 KB, after 20 cycles 9,998 / 10,236 / 10,222 → 10,228 / 10,228 / 10,198 KB. Binary, stripped, bytes: daemon 8,967,096 → 8,967,096 (+0). Measured 2026-12-14, base `a7fc51ca` and tip `10704a13` on the build machine, each in a throwaway worktree with its own target directory, 3 alternated pairings under `flock -o`, `nice -n 19`, back to back |
+| The launcher's move (`src/launcher/` to `src/features/launcher/`, `config.rs` split into a folder), a pure move | Stripped binary 9,073,592 bytes, equal to the base to the byte; `Pss_Anon` 1,020 → 1,020 KB (`bar only`, `+ launcher`) and 1,160 → 1,160 KB (`everything`) in 3 pairings; total PSS `bar only` 9,384 → 9,384 KB, `everything` 10,581…10,593 → 10,593…10,622 KB (the base's own spread, 12 KB) | `startup_tray::startup_pss_per_source`, 3 alternated pairings on pc-simu, release, `flock -o`, `nice -n 19`, base `284f6fd5` against `9277782b` (the last commit of the move), each in its own worktree and target directory |
+
+### The symbol picker (2026-12-15)
+
+Measured on pc-simu, release builds, each in a throwaway worktree with its own target directory, under
+`flock -o`, `nice -n 19`: the base is `284f6fd5` (the merge base with `main`), the tip is the branch
+`feat/symbols` after the Nerd aliases (`778ff553` for the binary: later commits touch tests and docs
+only). The pairings alternate, base then tip, tip then base, base then tip. The tip includes the
+launcher's move, which on its own changed no byte of the binary (the row above). The tables are
+`.txt` files in `.rodata`: emoji 116,268 bytes (English) and 144,241 (French), Unicode 56,628 and
+29,221, Nerd 304,595 (10,615 rows, with the dropped ids kept as aliases).
+
+| Measure | Base | Tip |
+|---|---:|---:|
+| Binary, stripped, bytes | 9,073,592 | 9,749,432 (+675,840, +660 KiB) |
+| `Pss_Anon` at start, `bar only`, 3 runs (KB) | 1,020 / 1,020 / 1,024 | 1,020 / 1,020 / 1,020 |
+| `Pss_Anon` at start, `+ launcher` (module in the bar), 3 runs (KB) | 1,020 / 1,020 / 1,020 | 1,020 / 1,020 / 1,020 |
+| `Pss_Anon` at start, `everything`, 3 runs (KB) | 1,152 / 1,160 / 1,160 | 1,156 / 1,160 / 1,248 |
+| Total PSS at start, `bar only`, 3 runs (KB) | 9,422 / 9,422 / 9,758 | 9,506 / 9,506 / 9,408 |
+| Total PSS at start, `everything`, 3 runs (KB) | 10,614 / 10,622 / 10,622 | 10,702 / 10,706 / 10,710 |
+| `:face` open over closed, 3 runs (KB) | +1,996 / +2,000 / +2,236 | +2,204 / +1,900 / +2,092 |
+| `:face`, closed again over closed (KB) | −76 / −76 / +100 | +116 / +36 / +36 |
+| First open (warm-up) over cold, `:face` (KB) | +1,361 / +1,345 / +1,149 | +1,865 / +2,053 / +1,915 |
+| `:smile` typed, total CPU / longest burst (ms) | 6.3 / 2.5, 6.0 / 2.9, 6.3 / 3.0 | 8.8 / 2.6, 8.7 / 3.0, 9.2 / 3.2 (21.8 / 3.9, 21.2 / 4.2, 23.0 / 4.7 before the ranking was made lighter, below) |
+
+| `:fleche` over the tip | Without a Nerd Font (`DejaVu Sans Mono`, no fallback) | With one (the default family) |
+|---|---:|---:|
+| Open over closed, 3 runs (KB) | +1,930 / +2,004 / +2,025 | +2,081 / +2,015 / +2,175 |
+| Warm-up of the first open over cold (KB) | +1,597 / +1,588 / +1,477 | +2,037 / +1,937 / +2,049 |
+| Closed again over closed (KB) | −76 / +44 / +148 | −288 / +36 / −185 |
+
+- **At rest, nothing changes.** The binary grew by 660 KiB, of which the tables are 636 KiB (346 KB
+  without Nerd, 305 KB for Nerd), and the anonymous memory at start is the base's, so the tables are
+  not read until `:` is typed (`nothing_resident_while_the_launcher_is_closed` still holds). Total PSS
+  at start reads +80…+96 KB over the base on `everything` and −14…+84 KB on `bar only`, inside the
+  harness's own spread (the base alone moves 336 KB between two runs of `bar only`). One tip run reads
+  1,248 KB of `Pss_Anon` on `everything` where its other runs read 1,156 and 1,160; the same run's
+  next case reads 1,160, so it is a read of the heap at a bad moment, not a cost. The harness prints
+  `Pss_Anon` and total PSS, not `Pss_File`; the file-backed share is their difference.
+- **A binary estimate without Nerd** is the tip's minus the Nerd table: about 9,444,837 bytes, +371 KB
+  over the base. It is arithmetic, not a build: the table is one `.rodata` string.
+- **The first `:` costs the pages it touches, and they stay mapped.** The warm-up of the first open
+  reads +0.5…+0.8 MB more than the base's (+1,865…+2,053 against +1,149…+1,361 KB for `:face`), which
+  is the table pages the search walked: clean, file-backed, reclaimable, and not given back when the
+  box closes (closed again equals closed within ±0.15 MB). A Nerd Font adds about +0.4…+0.5 MB to that
+  warm-up (+1,937…+2,049 against +1,477…+1,597 KB), as many pages as the Nerd table is. The open itself
+  reads +1.9…+2.2 MB over closed in every case, the same as the base's own `:face` (+2.0…+2.2 MB).
+- **The open bound of `typed_box_pss` (1,536 KB) fails in every run, the base's included**
+  (`launcher_prefixes_pss_open_and_closed` reads +1,996…+2,236 KB on the base on this machine today:
+  the delivery that set it read +1.2…+1.3 MB). A failing bound is reported, never raised: the owner
+  decides whether to raise it, since the base alone fails it. The anonymous bounds hold.
+- **CPU: `:smile` costs 1.4 times the base's total** (8.7…9.2 ms against 6 ms for six keystrokes) and
+  its longest burst is 2.6…3.2 ms against 2.5…3.0 ms, under `SPIKE` (5.3 ms on pc-simu) and under the
+  test's 27 ms total (`launcher_emoji_typing_cpu` passes). The first measure of the branch read
+  21…23 ms and 3.9…4.7 ms, because each key parsed and ranked about 13,000 rows.
+- **The time to rank one keystroke fits its budget since the ranking was made lighter.**
+  `symbol_timing::ranking_one_symbol_keystroke` (every prefix of `fleche`, `arrow`, `nf heart` and `c`,
+  Nerd on, 10 rows, the median of 21) read a worst keystroke of 2.86 ms on pc-simu against a budget of
+  1.33 ms (4 ms on the X230t, factor 3), the one-letter needle `c` the worst and every other needle
+  2.5…2.8 ms. It now reads 0.97, 1.20 and 1.04 ms (one-letter needles `c` and `f`; the other needles
+  0.57…0.75 ms), so about 3.1…3.6 ms on the X230t by the factor, under its 4 ms. Same hits in the same
+  order (the ranking tests are unchanged, and a test compares a small `limit` with the head of the whole
+  list). Three changes, none keeps anything between keystrokes: the longest needle word must occur in a
+  row's raw line, else the row is not parsed; the word-prefix test is a substring search; and a row with
+  `limit` rows of an earlier (Nerd, tier) group ahead is not scored, the Nerd table not even read once
+  the emoji and Unicode tables fill the list. The extra memory is none while the launcher is open: no
+  allocation was added per row, and the warm-up reads fewer table pages (+1,477 KB without Nerd and
+  +1,762 KB with, against +1,477…+1,597 and +1,937…+2,049 KB). The open still reads +2,121 / +2,138 KB
+  over closed, over the 1,536 KB bound that the base's own `:face` fails too (reported, not raised).
+- **The X230t was not reachable** (`No route to host` from the build machine's network, 2026-12-15),
+  so its figure is the factor's estimate above, not a measurement.
+
+### Notes tabs (2026-12-15)
+
+Measured on pc-simu, release builds, `main` at `284f6fd5` (the base) and the branch, each in a throwaway
+worktree with its own target directory, under `flock -o` and `nice -n 19`, three runs each, alternated and
+back to back (base, branch, 9 tabs). The 9-tab test (`notes_tabs_pss_open_and_closed`) seeds `notes.txt`
+and `notes-2.txt` to `notes-9.txt` of 2,000 characters (0600, directory 0700) and `notes-tab = "9\n"`
+before the daemon starts, then runs the one-tab test's cycles and bounds. Open time is the
+`notes shown on … in N µs` line, first and second open; pc-simu, not the X230t (not measured there).
+
+| What | Base (`main`) | Branch, 1 tab | Branch, 9 tabs |
+|---|---:|---:|---:|
+| Open with 2,000 characters over warmed closed (PSS, 3 runs) | +989…+1,059 KB | +925…+1,162 KB | +949…+1,101 KB |
+| Anonymous memory, cold / warmed closed | 1,032 / 1,248-1,252 KB | 1,032-1,036 / 1,252-1,256 KB | 1,032-1,036 / 1,124-1,248 KB |
+| Closed again, anonymous over warmed closed | −112 KB (3 runs) | −116…−120 KB | −112, −112, +104 KB (bound +256) |
+| Loop wake-ups in 5 s after a close (`at_rest_no_wakeups_after_notes`) | 0, 0, 0 | 0, 0, 0 | not run (the test opens one tab) |
+| First open, `notes shown on` | not printed by the base test | 1,427-1,508 µs | 1,971-2,153 µs |
+| Second open | not printed | 987-1,279 µs | 1,226-1,319 µs |
+| `alpheus-demon` release binary | 9,073,592 B | 9,106,360 B (+32,768 B, +32 KiB) | the same binary |
+
+Reading it: total PSS moves ±0.3 MB between runs of the same binary (the cold figure alone read 9,291
+to 9,778 KB), so the open and closed figures of the three columns overlap; the branch's one-tab column is
+within the base's spread. Nine tabs cost about 0.5 to 0.65 ms on the first open (nine files listed and
+read for their names, 2,000 characters each) and under 0.25 ms on the second, which is under the 2 ms
+budget and not visible. The list is dropped with the pad: closed again stays within the +256 KB bound in
+every run, the shm pools return to 56 KB (110 KB once in each column, the harness's own variance), and
+nothing is added at rest. The one 9-tab run that read +104 KB anonymous had a low warmed-closed figure
+(1,124 KB) rather than a high closed-again one (1,228 KB, below every other column's warmed closed).
 
 ### The `[auto]` table (2026-12-15)
 
@@ -429,6 +530,45 @@ before the exec. The control center's figures include the Diag tab's journal che
 tries to open `/var/log/journal/*/system.journal` and reads nothing from it; no other session
 state, tool or bus is touched. The test also asserts that every call the tabs made was one a
 fake answers, so a changed argv cannot measure error screens.
+
+### Network extras (2026-12-15)
+
+The captive portal and `alpheus-wifi-qr` ([the page](features/network.md)). Release builds on pc-simu,
+the feature (`feat/network-extras`) back to back with its base (`main`, 284f6fd5), each in its own
+worktree and target directory, every run `nice -n 19 flock -o /tmp/alpheus-memory.lock nix develop -c ...`.
+The machine was shared with other sessions' builds and suites (load average up to 35 during the first
+full run): the full daemon suite ran once on each side (about 48 minutes each), not three times; a test
+that failed in it counts only if it failed three `--exact` reruns alone.
+
+| Measure | `main` | feature | Notes |
+|---|---:|---:|---|
+| Daemon, startup PSS, default `[network]` (portal key on, no portal) | Hyprland 10,597 / Sway 10,713 / Mango 10,737 KB | 10,644 / 10,761 / 10,703 KB | `backends::startup_pss_per_backend`: +47, +48, -34 KB, inside the drift; `portal = []` adds nothing resident (the key is read at start, the machine holds an argv) |
+| Daemon, release binary | 9,073,592 B | 9,094,072 B | +20,480 B (+0.23 %): the portal machine, the share tag and the Tools entry |
+| `alpheus-wifi-qr`, release binary | | 3,572,608 B | with the encoder |
+| `alpheus-wifi-qr`, with `code::encode` stubbed (scratch, never committed) | | 3,548,032 B | the encoder's own cost: 24,576 B (24 KB) |
+| `alpheus-wifi-qr`, PSS while shown | | 5,563–5,566 KB (3 runs; 5,263–5,339 KB on a refused network, no code) | `wifi_qr_memory::pss_while_shown_is_bounded`, sampled every 10 ms for 2 s after the start; bound 7 MB |
+| `alpheus-wifi-qr`, peak resident size | | 7,960 KB (7,364 KB refused) | `VmHWM`; bound 10 MB |
+| `alpheus-wifi-qr`, start to a card on screen | | 150–208 ms (5 runs) | headless sway, up to the first screenshot that shows the dim, which includes the screenshot's own polling: an upper bound; the three fake `nmcli` steps are in it |
+| `alpheus-launch` (`launch_memory`) | `--toggle` 797 KB, `--dmenu` 799 KB | 793 KB, 819 KB | PSS; peak 2,316 / 2,300 KB both |
+| Control center (`-p alpheus --test memory`) | start 3,243 KB, 3,527 KB after every tab, 3,631 KB after 20 cycles; peak 5,452 KB | 3,323 / 3,611 / 3,727 KB; peak 5,468 KB | PSS; the same +80 to +100 KB at every point is the shared libraries' drift: the control center's code did not change |
+| Idle wake-ups, the daemon's whole suite | 0 everywhere | 0 everywhere | the tests of the suite that count wake-ups at rest; the keyboard module's, one bluetooth's and the resources popup's failed once under the load of the first run and passed alone, see below |
+
+The card's process holds nothing after it closes: `nothing_is_left_after_the_close` finds the process
+gone and its group empty after Escape and after a refusal. The test's bounds are the first
+measurement plus 25 %, rounded up to the half megabyte.
+
+Failures of the full run, rerun alone with `--exact`, three times on each side:
+
+- Passed alone every time on both sides (the keyboard module's wake-up and PSS tests, the bluetooth detail's
+  wake-up test, the OSD pills' two tests, the resources popup's wake-up test): the failures of the full run
+  came from the machine's load. One of them failed once alone on `main`
+  (`at_rest_no_wakeups_with_the_keyboard_module`), once of three, and passed the other two.
+- Failed identically on `main` and on the feature, three of three each: `launcher_calc_pss_open_and_closed`
+  (open costs 1,968 to 2,114 KB on the feature, 1,972 to 2,096 KB on `main`, bound 1,536 KB),
+  `launcher_prefixes_pss_open_and_closed` (2,120 / 2,308 / 2,196 KB on the feature, 2,096 / 2,076 / 2,012 KB on
+  `main`) and `shield_kill::at_rest_no_wakeups_after_a_recording`. They are not a regression of this delivery;
+  they fail on this machine at this base, and the figures of the launcher's two tests are what they read
+  there ("report, never raise").
 
 ### The polkit agent
 

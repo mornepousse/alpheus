@@ -32,7 +32,7 @@ use crate::session::POWER;
 use crate::session_bus::Status;
 use crate::session_bus::icons::{Icon, TrayIcon};
 use crate::state::{Failed, Feed};
-use crate::system::{BtState, Link, NetState, Resources, SoundState};
+use crate::system::{BtState, Link, NetState, Reach, Resources, SoundState};
 use crate::timer::{ChipLook, TimerChip};
 use alpheus_common::theme::settings::ModuleColors;
 
@@ -215,14 +215,14 @@ pub(crate) fn network(feed: &Feed<NetState>, mc: ModuleColors) -> Option<Segment
         Feed::Down => return Some(down(ModuleId::Network, NETWORK_DOWN)),
         Feed::Ready(NetState::Offline) => vec![piece(OFFLINE.to_string(), Style::MUTED)],
         // Icons only, never a network's name: the primary link's, then the VPN count.
-        Feed::Ready(NetState::Online { link, vpns, limited }) => {
+        Feed::Ready(NetState::Online { link, vpns, reach, .. }) => {
             let icon = match link {
                 Link::Wifi => WIFI,
                 Link::Ethernet => ETHERNET,
                 Link::Vpn => VPN,
                 Link::Other => NETWORK_OTHER,
             };
-            let mut v = if *limited {
+            let mut v = if *reach != Reach::Full {
                 vec![piece(format!("{icon} !"), Style::ERROR)]
             } else {
                 vec![piece(icon.to_string(), icon_style(mc, Hue::Cyan, Style::NORMAL))]

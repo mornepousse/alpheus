@@ -26,7 +26,7 @@
 use crate::backlight;
 use crate::config::{ModuleId, OsdKind};
 use crate::deadline::DeadlineTimer;
-use crate::launcher::surface::{Redraw, plan_configure, plan_redraw};
+use crate::features::launcher::surface::{Redraw, plan_configure, plan_redraw};
 use crate::list::Boxed;
 use crate::log::write as log;
 use crate::notify::bubbles;

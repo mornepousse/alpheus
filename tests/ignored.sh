@@ -13,8 +13,8 @@
 # `lib` is the crate's unit tests. Its two lines exist so that every target holding an `#[ignore]`
 # test has a line; their filters pick tests that are inert here: `render_every_style_for_the_docs`
 # writes images only when ALPHEUS_RENDER_DIR is set (the line unsets it, so a caller's shell cannot
-# make it write), and `refused_mlock_child` is the child of its parent test. `regenerate_the_emoji_table`
-# is a generator that needs a downloaded emoji-test.txt: it stays out of the filter.
+# make it write), and `refused_mlock_child` is the child of its parent test. The `regenerate_the_*`
+# tests are generators that need downloaded Unicode and CLDR files: they stay out of the filter.
 set -eu
 
 cd "$(dirname "$0")/.."
@@ -48,6 +48,8 @@ alpheus-daemon polkit_prompt_headless debug - - -
 alpheus-daemon screencopy_headless debug - - -
 alpheus-daemon session_lock_viewport debug - - -
 alpheus-daemon tray_private_bus debug - - -
+alpheus-daemon wifi_qr_headless debug - - -
+alpheus-daemon wifi_qr_memory release 1 - -
 alpheus-daemon lib debug - - render_every_style_for_the_docs
 alpheus-keyring-prompt private_bus debug - - -
 alpheus-lock acceptance release - fake-auth -

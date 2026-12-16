@@ -93,10 +93,10 @@ struct BoxBounds {
 /// pages (code, fonts) and the glyph cache once (+0.4-0.7 MB, measured for a plain Toggle with the
 /// same typing too), so `closed` is read after one warm-up cycle; the first cycle's figures are
 /// printed.
-fn typed_box_pss(name: &str, label: &str, request: &Request, typed: &str, bounds: &BoxBounds) {
+fn typed_box_pss(name: &str, label: &str, request: &Request, typed: &str, bar_toml: Option<&str>, bounds: &BoxBounds) {
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start(name);
-    let (sway, _hypr, d) = start_launcher(name, &bus, None, &many_apps(), None);
+    let (sway, _hypr, d) = start_launcher(name, &bus, bar_toml, &many_apps(), None);
     std::thread::sleep(Duration::from_secs(3));
     let cold = d.pss_kb();
     let first_open = typed_cycle(&sway, &d, 1, request, typed);
@@ -124,7 +124,7 @@ fn typed_box_pss(name: &str, label: &str, request: &Request, typed: &str, bounds
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn launcher_calc_pss_open_and_closed() {
-    typed_box_pss("calc-cost", "calculator", &Request::Calc, "6*7", &BoxBounds { warm_up: Some(768), open: 1536, again: 256 });
+    typed_box_pss("calc-cost", "calculator", &Request::Calc, "6*7", None, &BoxBounds { warm_up: Some(768), open: 1536, again: 256 });
 }
 
 /// A do-not-disturb with an end an hour away is one armed timer and nothing
@@ -251,7 +251,17 @@ fn a_keymap_change_releases_the_kept_launcher_keyboard() {
 /// Quick notes: a daemon on the headless sway (the backend the notes tests use), the bar reduced to
 /// the three base modules, the launcher socket ready; a private state directory (the harness's).
 fn notes_daemon(name: &str) -> (Sway, Daemon) {
+    notes_daemon_seeded(name, |_| {})
+}
+
+/// `notes_daemon`, with `seed` run on the private state directory (`<runtime>/state/alpheus`, 0700)
+/// before the daemon starts.
+fn notes_daemon_seeded(name: &str, seed: impl FnOnce(&Path)) -> (Sway, Daemon) {
     let sway = Sway::start(name, 1);
+    let dir = sway.runtime.join("state/alpheus");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::set_permissions(&dir, std::os::unix::fs::PermissionsExt::from_mode(0o700)).unwrap();
+    seed(&dir);
     let d = start_daemon_with(
         &sway,
         &DaemonOptions { bar_toml: Some(AT_REST_NO_RESOURCES), backend: Backend::Sway, ..DaemonOptions::default() },
@@ -290,21 +300,50 @@ fn notes_cycle(sway: &Sway, d: &Daemon, n: usize) -> u64 {
 fn notes_pss_open_and_closed() {
     require_release(cfg!(debug_assertions));
     let (sway, d) = notes_daemon("notes-cost");
+    notes_open_and_closed(&sway, &d, "notes");
+}
+
+/// Quick notes with nine tabs of 2,000 characters each on disk and the state file on the last: the
+/// same cycles and bounds as the one-tab test (the tab list is read at the open and dropped with
+/// the pad), and the open time of each cycle printed from the log (as the one-tab test does).
+#[test]
+#[ignore = "headless sway and wtype (nix develop)"]
+fn notes_tabs_pss_open_and_closed() {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    require_release(cfg!(debug_assertions));
+    let (sway, d) = notes_daemon_seeded("notes-tabs-cost", |dir| {
+        let text = "lorem ipsum ".repeat(2000 / 12 + 1);
+        let put = |name: &str, body: &str| {
+            let mut f = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(dir.join(name)).unwrap();
+            f.write_all(body.as_bytes()).unwrap();
+        };
+        put("notes.txt", &text[..2000]);
+        for k in 2..=9 {
+            put(&format!("notes-{k}.txt"), &text[..2000]);
+        }
+        put("notes-tab", "9\n");
+    });
+    notes_open_and_closed(&sway, &d, "notes tabs");
+}
+
+/// The body of the two notes memory tests; `label` heads the printed figures.
+fn notes_open_and_closed(sway: &Sway, d: &Daemon, label: &str) {
     std::thread::sleep(Duration::from_secs(3));
     let read = |d: &Daemon| (d.pss_kb(), d.anonymous_kb(), d.file_pss_kb());
-    let cold = read(&d);
-    let first_open = notes_cycle(&sway, &d, 1);
-    let closed = read(&d);
+    let cold = read(d);
+    let first_open = notes_cycle(sway, d, 1);
+    let closed = read(d);
     let (_, closed_pools) = d.pss_and_shm_kb();
-    let open_pss = notes_cycle(&sway, &d, 2);
-    let again = read(&d);
+    let open_pss = notes_cycle(sway, d, 2);
+    let again = read(d);
     let (_, again_pools) = d.pss_and_shm_kb();
     eprintln!(
-        "notes PSS (KB): cold {}, first open {first_open}, warmed closed {}, open with 2,000 characters {open_pss}, closed again {}",
+        "{label} PSS (KB): cold {}, first open {first_open}, warmed closed {}, open with 2,000 characters {open_pss}, closed again {}",
         cold.0, closed.0, again.0
     );
     eprintln!(
-        "notes anonymous (KB): cold {}, warmed closed {}, closed again {} ({:+}); file-backed PSS: cold {}, closed {}, again {}",
+        "{label} anonymous (KB): cold {}, warmed closed {}, closed again {} ({:+}); file-backed PSS: cold {}, closed {}, again {}",
         cold.1,
         closed.1,
         again.1,
@@ -322,7 +361,10 @@ fn notes_pss_open_and_closed() {
     assert!(open_pss <= closed.0 + 1536, "open costs {} KB PSS: more than 1.5 MB — report, never raise", open_pss.saturating_sub(closed.0));
     assert!(again.1 <= closed.1 + 256, "closed again {} KB anon vs {} KB before: more than 256 KB kept", again.1, closed.1);
     // The shm pools alone (as for Wi-Fi and Bluetooth): the pad's own pool goes with it.
-    eprintln!("notes shm pools (KB): warmed closed {closed_pools}, closed again {again_pools}");
+    for line in d.log().iter().filter(|l| l.contains("notes shown on")) {
+        eprintln!("{label}: {line}");
+    }
+    eprintln!("{label} shm pools (KB): warmed closed {closed_pools}, closed again {again_pools}");
     assert!(again_pools <= closed_pools + 64, "the pools closed again {again_pools} KB vs {closed_pools} KB: the pad's pool kept");
 }
 
@@ -384,7 +426,39 @@ fn at_rest_no_wakeups_after_notes() {
 #[test]
 #[ignore = "headless sway and dbus-daemon (nix develop)"]
 fn launcher_prefixes_pss_open_and_closed() {
-    typed_box_pss("prefix-cost", "prefixes", &Request::Toggle, ":face", &BoxBounds { warm_up: None, open: 1536, again: 256 });
+    typed_box_pss("prefix-cost", "prefixes", &Request::Toggle, ":face", None, &BoxBounds { warm_up: None, open: 1536, again: 256 });
+}
+
+/// Launcher 2: `:fleche` over the symbol tables with a bar.toml whose fonts hold no Nerd Font (the
+/// Nerd table is never read). The tables are `.rodata`: the open costs the pages the search touches,
+/// file-backed. Same bounds as `:face`; a failing bound is reported, never raised.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn launcher_symbols_pss_without_nerd() {
+    let no_nerd = "[font]\nfamily = \"DejaVu Sans Mono\"\nfallback = []\n";
+    typed_box_pss(
+        "symbols-plain",
+        "symbols without Nerd",
+        &Request::Toggle,
+        ":fleche",
+        Some(no_nerd),
+        &BoxBounds { warm_up: None, open: 1536, again: 256 },
+    );
+}
+
+/// The same with the default family, a Nerd Font: the Nerd table is searched too. Two tests, so a
+/// bound that fails in the first still leaves the figures of the second.
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn launcher_symbols_pss_with_nerd() {
+    typed_box_pss(
+        "symbols-nerd",
+        "symbols with Nerd",
+        &Request::Toggle,
+        ":fleche",
+        None,
+        &BoxBounds { warm_up: None, open: 1536, again: 256 },
+    );
 }
 
 /// Launcher 2: the window switcher with three windows, opened by `--windows` and stepped (a

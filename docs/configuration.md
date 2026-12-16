@@ -3,7 +3,7 @@
 Every key of every file alpheus reads, with its type, its default, the bounds the code enforces and
 one sentence. The tables are checked against the configuration structs, not against other
 documents: `crates/alpheus-daemon/src/config.rs` and `config/` (`bar.toml`),
-`crates/alpheus-daemon/src/launcher/config.rs` and `launcher/tools/config.rs` (`launcher.toml`),
+`crates/alpheus-daemon/src/features/launcher/config.rs` and `features/launcher/tools/config.rs` (`launcher.toml`),
 `crates/alpheus-common/src/theme/settings.rs` (`theme.toml`),
 `crates/alpheus-common/src/config.rs` (`config.toml`) and
 `crates/alpheus-common/src/displays/profiles.rs` (`displays.toml`).
@@ -92,7 +92,7 @@ your own must name every module you want, including those added since you wrote 
 
 | Key | Type | Default | Bounds | Meaning |
 |---|---|---|---|---|
-| `family` | string | `"JetBrainsMono Nerd Font Mono"` | not blank | The monospace family; absent from the system: another monospace one. |
+| `family` | string | `"JetBrainsMono Nerd Font Mono"` | not blank | The monospace family; absent from the system: another monospace one. A name containing `Nerd Font`, or having `NF`, `NFM` or `NFP` as a whole word (`JetBrainsMono NF`), here or in `fallback`, any case, turns the Nerd glyphs of the launcher's `:` search on, read at each open. |
 | `size` | float (logical px) | `14.0` | 6 to 48 | The font size. |
 | `fallback` | list of strings | `["DejaVu Sans Mono"]` | none | Families tried, in order, for characters `family` lacks (symbols, emoji, CJK); setting the key replaces the default (list DejaVu to keep it), `[]` disables fallback. A character with no glyph anywhere is masked, never drawn as a box. |
 
@@ -405,6 +405,14 @@ alpheus did is kept in memory only, and what you did by hand is never undone.
 
 See [Automatic behaviours](features/auto.md).
 
+### `[network]`
+
+The captive portal ([the network's extras](features/network.md)). Read at start. A wrong value is an error naming the key.
+
+| Key | Type | Default | Bounds | Meaning |
+|---|---|---|---|---|
+| `portal` | command | `["xdg-open"]` | non-blank program, no NUL; `[]` turns it off | What opens the login page: this argv with the URL appended as the last argument (`["firefox", "--new-window"]` works). `[]`: no `Wi-Fi login needed` bubble and no `Log in…` row in the Wi-Fi detail (the tooltip's `login needed` stays). The bubble needs the notifications server to be running already; nothing opens without a click. |
+
 ### `[captures]`
 
 Screenshots and recordings, driven by `alpheus-launch --capture` and the Tools menu's Captures category. Read at start. The copy command is `launcher.toml`'s `copy`.
@@ -639,6 +647,8 @@ setting both of the first two.
 | `copy` | command | `["wl-copy"]` | non-blank program when set | The calculator's Enter, the emoji copy, the notepad's Ctrl+C/X: the text on its standard input; `[]` hides the action. |
 | `search` | string (URL) | `"https://duckduckgo.com/?q={query}"` | `""`, or `<scheme>://…` holding `{query}` | The `?` prefix's URL; `{query}` is percent-encoded; `""` turns `?` off. |
 | `open` | command | `["xdg-open"]` | non-blank program when set | Opens that URL (appended as the last argument); `[]` turns `?` off. |
+| `type` | command | `[]` | non-blank program when set | Shift+Enter on a `:` symbol: the box closes, then the program is started with the symbol on its standard input (`["wtype", "-"]`). It works where the compositor offers virtual-keyboard (Mango, Sway), not on GNOME or KWin; there, leave it empty and Shift+Enter copies like Enter. Some Electron apps mishandle wtype's keymap: copy (Enter) remains. If the first characters are lost, give wtype a delay in the argv (`["wtype", "-s", "50", "-"]`): the daemon arms no timer. `[]` types nothing. |
+| `skin_tone` | string | `"none"` | `none`, `light`, `medium-light`, `medium`, `medium-dark` or `dark` | The tone applied at copy or type time to a symbol that takes one (a hand, a person); two-person sequences stay neutral, and the history keeps the neutral symbol. |
 
 The `?`, `:`, `$` and `"` prefixes of Mod+Space's All mode are fixed (`:` and `$` are always
 claimed); [the launcher page](features/launcher.md) says what each does.
@@ -735,6 +745,8 @@ focus = ["wm-set", "focus-window", "{window}"]   # run to focus a window; {windo
 copy = ["wl-copy"]                               # the calculator's Enter, the emoji copy, the notepad's Ctrl+C/X: the text on its standard input; [] hides the action
 search = "https://duckduckgo.com/?q={query}"    # the ? prefix's URL; {query} is required, percent-encoded; "" turns ? off
 open = ["xdg-open"]                              # opens that URL (appended as the last argument); [] turns ? off
+# type = ["wtype", "-"]                            # Shift+Enter on a : symbol types it after the box closes (needs virtual-keyboard: Mango, Sway); [] types nothing
+skin_tone = "none"                               # none, light, medium-light, medium, medium-dark or dark: applied to hands and people at copy or type time
 
 [prefixes]
 commands = ">"       # non-empty, no leading space, neither a prefix of the other

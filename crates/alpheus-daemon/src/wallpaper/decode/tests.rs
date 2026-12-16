@@ -1,5 +1,5 @@
 use super::*;
-use crate::launcher::testing::TempDir;
+use crate::features::launcher::testing::TempDir;
 use std::path::PathBuf;
 
 fn png_file(

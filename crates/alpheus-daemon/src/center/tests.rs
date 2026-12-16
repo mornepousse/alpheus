@@ -130,7 +130,7 @@ fn a_young_child_with_no_window_yet_waits() {
 
 // The glue: `Center` over a `FakeExecutor` whose children the test ends.
 
-use crate::launcher::run::Spawner;
+use crate::features::launcher::run::Spawner;
 use alpheus_common::center_control::{self, Busy, Server, Show};
 use alpheus_common::config::terminals::TermColors;
 use alpheus_common::exec::fake::FakeExecutor;

@@ -154,7 +154,7 @@ alpheus runs and at each panel open, never on a timer.
   never panic, because a USB name is hostile text.
 - `the_shield_watch_is_the_theme_watchs_instance`: the Shield's files create no inotify instance;
   `watch.rs` has one and carries both targets.
-- `only_the_runners_capture_and_never_through_a_shell`: only `launcher/sources.rs` and `shield/run.rs`
+- `only_the_runners_capture_and_never_through_a_shell`: only `features/launcher/sources.rs` and `shield/run.rs`
   call `capture`, only `shield/run.rs` calls `run_silent` (the executor's `NonBlocking` delegate apart), and
   neither builds a shell command.
 - `a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands`: an action never goes through a

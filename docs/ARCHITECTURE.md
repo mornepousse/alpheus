@@ -104,7 +104,7 @@ outright read the comments too — and fails on a forbidden pattern.
 
 ## Crates
 
-One Cargo workspace; the table names all twelve:
+One Cargo workspace; the table names all thirteen:
 
 | Crate | What it is | Does not depend on |
 |---|---|---|
@@ -116,6 +116,7 @@ One Cargo workspace; the table names all twelve:
 | `alpheus-launch` | a small client for the daemon's socket (`--toggle`, `--dmenu`, `--quick`, ...) | Wayland, fonts |
 | `alpheus-card` | the card the three prompts draw: card, field, `Secret`, drawing, style, the layer-shell loop, the lock that keeps one card on screen, and `harden` | crypto, D-Bus |
 | `alpheus-polkit-prompt`, `alpheus-keyring-prompt`, `alpheus-pinentry` | the three card programs, each started per request over `alpheus-card`: the polkit card, gcr's prompter on the session bus (with the `sx-aes-1` crypto), gpg-agent's PIN card (Assuan on stdin and stdout) | each other; the crypto crates are in the keyring prompt only |
+| `alpheus-wifi-qr` | the [Wi-Fi QR card](features/network.md) (binary `alpheus-wifi-qr`): the connected network's profile and password read through `nmcli`, encoded with `qrcodegen`, drawn over `alpheus-card`; started per use | D-Bus, the daemon, ratatui; `qrcodegen` is in its tree alone |
 | `alpheus-polkit` | the [polkit agent](features/polkit.md)'s resident: dbus-rs on the system bus, one `poll`, no Wayland, no font, no thread; it starts `alpheus-polkit-prompt` per request | Wayland, fonts |
 | `alpheus-lock` | the [lock screen](features/lock.md) (binary `alpheus-lock`): `ext-session-lock-v1`, PAM in forked authentication children, drawing through `alpheus-paint`, and the bar's grid, keys and timers taken from `alpheus-daemon` as a library (dbus-rs comes in through it; the lock makes no D-Bus call) | ratatui |
 
@@ -272,11 +273,12 @@ Each move updates its row.
 | [Failed units](features/failed.md) | `failed/`, `sources/dbus/units.rs` | no |
 | [Hooks](features/hooks.md) | `hooks/` | no |
 | [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
-| [Launcher](features/launcher.md) | `launcher/` | no |
+| [Launcher](features/launcher.md) | `features/launcher/` | yes |
 | [Media](features/media.md) | `media/`, `session_bus/mpris.rs` | no |
-| [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs` the glue) | yes |
+| [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch.rs` the glue) | yes |
 | [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
 | [On-screen display](features/osd.md) | `osd/` | no |
+| [Portal](features/network.md) (the captive portal's bubble) | `features/portal/` (`mod.rs` the pure machine, `config.rs` `[network]`, `app.rs` the wiring) | yes |
 | [Power menu and profiles](features/power.md) | `power/`, `sources/dbus/power.rs` | no |
 | [Privacy](features/privacy.md) | `privacy/`, `pipewire/graph.rs` | no |
 | [Quick settings](features/quick-settings.md) | `quick/` | no |
@@ -284,9 +286,10 @@ Each move updates its row.
 | [Shield](features/shield.md) | `shield/`, `quick/shield.rs` | no |
 | [Themes](features/themes.md) | `appearance.rs`, `painter/`, `background.rs`, `placement.rs` | no |
 | [Timer](features/timer.md) | `timer/` | no |
-| [Tools menu](features/tools-menu.md) | `launcher/tools/` | no |
+| [Tools menu](features/tools-menu.md) | `features/launcher/tools/` | yes |
 | [Tray](features/tray.md) | `tray/`, `session_bus/` | no |
 | [Wallpaper](features/wallpaper.md) | `wallpaper/`, `wallpaper.rs`, `state_file.rs` | no |
+| [Wi-Fi](features/quick-settings.md) (the quick panel's list) | `features/wifi/` (`mod.rs` the list, `attempt.rs` the connection attempt, `follow.rs` the attempt that outlives the panel, `rows.rs` the rows and the `share` tag), `alpheus-wifi-qr` for the QR card, `sources/dbus/wifi.rs` | yes |
 
 ### The core
 
@@ -374,7 +377,7 @@ Each move updates its row.
 Each has a page in [`features/`](features/README.md) unless noted.
 
 - **`quick/`** ([quick settings](features/quick-settings.md)). The panel under the bar's right end:
-  rows and a [detail](GLOSSARY.md#detail) for each list (`wifi.rs`, `bt.rs`, `vpn.rs`, `dnd.rs`,
+  rows and a [detail](GLOSSARY.md#detail) for each list (Wi-Fi is in `features/wifi/`; `bt.rs`, `vpn.rs`, `dnd.rs`,
   `shield.rs`). `mod.rs` holds `Quick`, with `rows.rs`, `keys.rs` and `follow.rs` beside it; `app.rs` the wiring; `state.rs` the state reader;
   `bt_app.rs` Bluetooth's glue. The D-Bus thread reads only while the panel is open, through a
   `PanelScope` and a `Tap`. It never runs a command that is not configured or on the allowlist,
@@ -382,7 +385,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   **Architecture invariant:** `every_quick_command_stays_on_the_allowlist`,
   `the_quick_model_and_its_state_reader_only_read`,
   `the_wifi_password_goes_to_stdin_only_and_is_wiped_after`.
-- **`launcher/`** ([launcher](features/launcher.md), keys in [`configuration.md`](configuration.md), verbs in [`cli.md`](cli.md)).
+- **`features/launcher/`** ([launcher](features/launcher.md), keys in [`configuration.md`](configuration.md), verbs in [`cli.md`](cli.md)).
   The application launcher: a centred Overlay box created at open and freed at close. `host.rs`
   decides the socket's requests; `surface.rs` is the Wayland side; `socket.rs` and `socket_glue.rs`
   the socket; `scan.rs` the catalog built on a short-lived thread at each open; `tools/` (the
@@ -470,10 +473,11 @@ Each has a page in [`features/`](features/README.md) unless noted.
 - **`calendar/`** ([calendar](features/calendar.md)). A month grid under the clock, dates worked out
   in the file (no date crate). It is on the `NO_THREAD_NOR_COMMAND` list.
 - **`features/notes/`** (the pad of `alpheus-launch --notes`, [notes](features/notes.md)). A
-  plain-text pad in the launcher's box; its file is written only through `state_file`, and its save
-  timer and paste pipe live only while it is open.
+  plain-text pad of up to nine tabs in the launcher's box; its files are written only through
+  `state_file`, their names come from `tabs.rs` alone, and its save timer, paste pipe and tab list
+  live only while it is open.
   **Architecture invariant:** `notes_files_are_written_only_through_state_file`,
-  `the_notes_timer_and_pipe_live_only_while_open`.
+  `the_notes_timer_and_pipe_live_only_while_open`, `nothing_of_the_tabs_is_resident_while_closed`.
 - **`clipboard/`** (the history, off unless enabled, [clipboard](features/clipboard.md)).
   `control.rs` is the one file that names the data-control protocols and the only `set_selection`;
   text only, bounded, memory only.
@@ -530,7 +534,7 @@ domain), `displays/`, `diagnostics/` (parsers, redaction, the bug report), `comp
 compositor, from its environment variables; it opens no socket) and `launcher_ipc.rs` (the wire
 protocol: std only, every size bounded as soon as it is known). `alpheus-launch` is one `run`
 function: parse a verb, send one request on `$XDG_RUNTIME_DIR/alpheus-launcher.sock` (owner-only,
-mode 0600; the daemon's side is `launcher/socket.rs`), print the answer. The control center is its
+mode 0600; the daemon's side is `features/launcher/socket.rs`), print the answer. The control center is its
 second client (the Displays tab's verbs, the Diag tab's `failed-refresh`).
 
 ## Threads
@@ -545,8 +549,8 @@ The daemon is one event loop plus a few threads that block without a timeout:
 | `sound` | reads the `pw-dump -m -N -R` child's output | `sources/sound.rs` (`spawn_source`) | when the sound source is needed |
 | `D-Bus` | the system bus, one connection, blocked on it | `sources/dbus/mod.rs` | when a domain is needed |
 | a font thread | cosmic-text's rayon (`RAYON_NUM_THREADS` is 1) | `startup::build_app` | always |
-| the launcher's scan | applications, `$PATH`, then the command sources | `launcher/scan.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
-| `alpheus-tools` | one Tools entry's state or choices | `launcher/tools/read.rs` | only while the Tools box is open |
+| the launcher's scan | applications, `$PATH`, then the command sources | `features/launcher/scan.rs` (`SCAN_THREAD`) | one per open, ends after delivering |
+| `alpheus-tools` | one Tools entry's state or choices | `features/launcher/tools/read.rs` | only while the Tools box is open |
 | `alpheus-shield` | one Shield command or device read | `shield/run.rs` | until it has reported |
 | `alpheus-capture` | cuts, encodes and copies or saves one capture's frame (or copies a tool's result) | `captures/app.rs` | until it has reported (one capture at a time) |
 | `alpheus-wallpaper` | decodes the image once and mails one frame per distinct buffer size, waiting for the loop's go after each | `wallpaper/app.rs` | until the set ends or goes stale (one at a time) |

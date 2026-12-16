@@ -1,13 +1,31 @@
 Third-party data in alpheus
 ===========================
 
-The emoji table behind the launcher's `:` prefix
-(crates/alpheus-daemon/src/launcher/emoji/table.rs) is generated from the Unicode
-Consortium's emoji-test.txt, version 16.0
+The emoji tables behind the launcher's `:` prefix
+(crates/alpheus-daemon/src/features/launcher/symbols/tables/emoji.txt and emoji_fr.txt) are
+generated from the Unicode Consortium's emoji-test.txt, version 16.0
 (https://www.unicode.org/Public/emoji/16.0/emoji-test.txt), whose names come from the
-Unicode CLDR. That data is distributed under the Unicode License v3, reproduced below
-as it stands at https://www.unicode.org/license.txt. The data file's own copyright
-line reads: "© 2024 Unicode®, Inc."
+Unicode CLDR, and from emoji-data.txt, version 16.0
+(https://www.unicode.org/Public/16.0.0/ucd/emoji/emoji-data.txt), which says which emoji take a
+skin tone. The keywords and the French names come from the annotations of CLDR 47
+(https://github.com/unicode-org/cldr-json, release 47.0.0: cldr-annotations-full and
+cldr-annotations-derived-full, English and French). That data is distributed under the Unicode
+License v3, reproduced below as it stands at https://www.unicode.org/license.txt. The data
+files' own copyright lines read: "© 2024 Unicode®, Inc." and "Copyright © 2015-2024 Unicode, Inc."
+
+The Unicode symbol tables behind the same prefix
+(crates/alpheus-daemon/src/features/launcher/symbols/tables/unicode.txt and unicode_fr.txt)
+take their names from the Unicode Character Database's UnicodeData.txt, version 16.0
+(https://www.unicode.org/Public/16.0.0/ucd/UnicodeData.txt), and their keywords and French names
+from the same CLDR 47 annotations. They are distributed under the same Unicode License v3,
+reproduced below. The data file's own copyright line reads: "© 2024 Unicode®, Inc."
+
+The Nerd Font glyph table behind the same prefix
+(crates/alpheus-daemon/src/features/launcher/symbols/tables/nerd.txt) is generated from Nerd Fonts'
+glyphnames.json, v3.5.1 (https://github.com/ryanoasis/nerd-fonts/blob/v3.5.1/glyphnames.json).
+It carries only each glyph's identifier and code point, no outline and no artwork. Nerd Fonts
+distributes that file under the MIT License, reproduced below
+(https://github.com/ryanoasis/nerd-fonts/blob/v3.5.1/LICENSE).
 
 The rest of alpheus is under the MIT license (LICENSE).
 
@@ -52,3 +70,29 @@ Except as contained in this notice, the name of a copyright holder shall
 not be used in advertising or otherwise to promote the sale, use or other
 dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
+
+----------------------------------------------------------------------------
+
+NERD FONTS: THE MIT LICENSE (MIT)
+
+Nerd Fonts glyphnames.json (v3.5.1)
+
+Copyright (c) 2014 Ryan L McIntyre
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

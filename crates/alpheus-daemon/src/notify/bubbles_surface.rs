@@ -23,7 +23,7 @@
 
 use crate::actions::{self, Button};
 use crate::deadline::DeadlineTimer;
-use crate::launcher::surface::{Redraw, plan_configure, plan_redraw};
+use crate::features::launcher::surface::{Redraw, plan_configure, plan_redraw};
 use crate::log::write as log;
 use crate::notify::CloseReason;
 use crate::notify::bubbles::{self, Activation, BubbleBox, DEFAULT_ACTION};
@@ -160,8 +160,10 @@ impl App {
     /// does nothing.
     pub(crate) fn notify_activate(&mut self, id: u32, revision: u32) {
         let now = Instant::now();
+        let mut invoked = false;
         self.notify_act(|n| {
             let what = bubbles::activation(bubbles::find(n.center(), id), revision);
+            invoked = what.invokes();
             n.act(|c| match what {
                 Activation::Invoke { .. } => c.invoke(id, revision, DEFAULT_ACTION, now),
                 Activation::Dismiss => c.close(id, CloseReason::Dismissed, now),
@@ -170,6 +172,11 @@ impl App {
         });
         // The scheduled shutdown's warning is answered by this click: its Cancel.
         self.shutdown_notice_clicked(id);
+        // The portal's login page opens only when the click ran the bubble's `default` action: a late
+        // click on a replaced or closed notification does nothing.
+        if invoked {
+            self.portal.clicked(id, &*self.exec);
+        }
     }
 
     /// A right click on a bubble: dismissed (reason 2), nothing run.

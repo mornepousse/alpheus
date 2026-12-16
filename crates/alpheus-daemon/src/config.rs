@@ -138,6 +138,8 @@
 //! record = ["pw-record", "--rate", "16000", "--channels", "1", "{out}"]   # {out} once
 //! type = ["wtype", "-"]                                     # the text on standard input; []: always copy
 //! max_seconds = 60                                          # a recording is stopped there, 5 to 300
+//! [network]                                                # the captive portal's login page
+//! # portal = ["xdg-open"]                                  # the opener's argv, the URL appended; []: no bubble and no Log in… row
 //! [hooks]                                                   # a command run on an event, its data in ALPHEUS_* variables (none set: nothing runs)
 //! started = ["notify-send", "alpheus up"]                   # argv, run as given (no ~ or $VAR expansion), detached; [] or absent: no hook
 //! theme_mode = []                                           # also dnd, battery_charge, battery_level, power_profile, network, vpn, bluetooth, privacy, shield, failed_units, displays
@@ -158,6 +160,7 @@ use crate::clock;
 use crate::features::auto::AutoConfig;
 use crate::features::battery::BatteryConfig;
 use crate::features::voice::VoiceConfig;
+use crate::features::portal::{NetworkConfig, check_network};
 use crate::grid::text_width;
 use crate::modules::Needs;
 use crate::system::DISKS;
@@ -406,6 +409,7 @@ pub struct BarConfig {
     pub captures: CapturesConfig,
     pub auto: AutoConfig,
     pub voice: VoiceConfig,
+    pub network: NetworkConfig,
     /// `[bindings.<module>]`: the buttons bound to a command or a verb; empty: today's clicks.
     pub bindings: BTreeMap<ModuleId, ButtonBindings>,
     /// The hover tooltips of the modules and the tray; false: no hover timer at all.
@@ -442,6 +446,7 @@ impl Default for BarConfig {
             captures: CapturesConfig::default(),
             auto: AutoConfig::default(),
             voice: VoiceConfig::default(),
+            network: NetworkConfig::default(),
             bindings: BTreeMap::new(),
             tooltips: true,
             notes: Vec::new(),
@@ -508,6 +513,7 @@ raw! {
     captures: CapturesConfig = Default::default(),
     auto: AutoConfig = Default::default(),
     voice: VoiceConfig = Default::default(),
+    network: NetworkConfig = Default::default(),
     bindings: BTreeMap<ModuleId, ButtonBindings> = Default::default(),
     tooltips: bool = true,
 }
@@ -685,17 +691,17 @@ impl BarConfig {
         let voice = b.voice.checked()?;
         check_timer(&b.timer)?;
         check_bindings(&b.bindings, &modules)?;
-        let battery = b.battery.checked(&modules)?;
         Ok(BarConfig {
-            modules,
             height: b.height,
             font: b.font,
             clock: b.clock,
             workspaces: b.workspaces,
             actions: b.actions,
             resources: b.resources,
-            battery,
+            battery: b.battery.checked(&modules)?,
+            modules,
             auto: b.auto.checked(&b.shield, &b.quick)?,
+            network: check_network(b.network)?,
             tray: TrayConfig { icons: tray_icons(b.tray.icons)?, ..b.tray },
             media: b.media,
             privacy: b.privacy,

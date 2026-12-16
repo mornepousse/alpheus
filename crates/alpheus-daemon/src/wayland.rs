@@ -33,8 +33,8 @@ use crate::clipboard::app::ClipboardApp;
 use crate::clipboard::device::Wants;
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
+use crate::features::launcher::surface::{CloseReason, OpenLauncher};
 use crate::grid::{Grid, Target};
-use crate::launcher::surface::{CloseReason, OpenLauncher};
 use crate::painter::{self, Background, BarGeometry, Fonts, GridPaint, Rect};
 use crate::placement::{Placement, band_inset};
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, OpenPopup, PopupBody, PopupClose, PopupPointer};
@@ -476,6 +476,8 @@ pub struct App {
     pub(crate) auto: crate::features::auto::AutoApp,
     /// Read aloud and dictation of `[voice]` (features/voice/app.rs).
     pub(crate) voice: crate::features::voice::VoiceApp,
+    /// The captive-portal bubble and its click (features/portal/app.rs).
+    pub(crate) portal: crate::features::portal::PortalApp,
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
     /// notifications modules.
     pub(crate) failed_notice: Option<crate::failed::Notice>,
@@ -493,12 +495,12 @@ pub struct App {
     /// The power menu's timer: armed only while it is open and the reboot or
     /// power-off question (3 s) is pending.
     pub(crate) power_timer: DeadlineTimer,
-    /// The Tools menu's question timer and reader schedule (launcher/tools/app.rs); nothing armed or
+    /// The Tools menu's question timer and reader schedule (features/launcher/tools/app.rs); nothing armed or
     /// running while the menu is closed.
-    pub(crate) tools: crate::launcher::tools::app::ToolsApp,
-    /// The kill list's timer, first sample and signal seam (launcher/processes_app.rs); nothing armed or
+    pub(crate) tools: crate::features::launcher::tools::app::ToolsApp,
+    /// The kill list's timer, first sample and signal seam (features/launcher/processes_app.rs); nothing armed or
     /// held while the list is closed.
-    pub(crate) processes: crate::launcher::processes_app::ProcessesApp,
+    pub(crate) processes: crate::features::launcher::processes_app::ProcessesApp,
     /// When `alpheus-launch --power` opened the menu (its re-fired press is ignored); None for a click.
     pub(crate) power_verb_opened: Option<Instant>,
     /// The focus timer's model, lengths and deadline (timer/app.rs); the deadline is armed only
@@ -626,6 +628,7 @@ impl App {
             battery: crate::features::battery::BatteryApp::new(&bar.config),
             auto: crate::features::auto::AutoApp::bound(&bar.config, globals, qh),
             voice: crate::features::voice::VoiceApp::new(&bar.config.voice),
+            portal: crate::features::portal::PortalApp::new(&bar.config),
             bar,
             theme: crate::appearance::ThemeState::new(theme_settings),
             roles,
@@ -677,8 +680,8 @@ impl App {
             quick: crate::quick::app::QuickApp::new(),
             units_tap: None,
             power_timer: DeadlineTimer::new(),
-            tools: crate::launcher::tools::app::ToolsApp::new(),
-            processes: crate::launcher::processes_app::ProcessesApp::new(),
+            tools: crate::features::launcher::tools::app::ToolsApp::new(),
+            processes: crate::features::launcher::processes_app::ProcessesApp::new(),
             power_verb_opened: None,
             timer,
             privacy_timer: DeadlineTimer::new(),
@@ -1538,11 +1541,10 @@ impl crate::startup::WindowsFeed for App {
 mod clicks;
 mod globals;
 mod outputs;
-#[cfg(test)]
-use outputs::should_restore;
-use outputs::{pending_restores, should_restore_once};
 mod placing;
+mod restore;
 mod small;
 use clicks::*;
+use restore::{pending_restores, should_restore_once};
 #[cfg(test)]
 mod tests;

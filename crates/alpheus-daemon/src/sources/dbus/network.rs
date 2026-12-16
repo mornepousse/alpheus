@@ -10,7 +10,7 @@
 //! See: docs/features/bar.md (the network module), docs/features/quick-settings.md.
 
 use super::{Bus, NM, optional};
-use crate::system::{Link, NetState};
+use crate::system::{Link, NetState, Reach};
 use std::io;
 
 pub const PATH: &str = "/org/freedesktop/NetworkManager";
@@ -19,7 +19,18 @@ pub const ACTIVE: &str = "org.freedesktop.NetworkManager.Connection.Active";
 /// NMActiveConnectionState: activated.
 const ACTIVATED: i64 = 2;
 /// NMConnectivityState: portal, limited.
-const LIMITED: [i64; 2] = [2, 3];
+const PORTAL: i64 = 2;
+const LIMITED: i64 = 3;
+/// The longest check URI kept: a longer one is not what NetworkManager ships.
+const MAX_URI: usize = 512;
+
+/// The check URI the login page is reached from: plain `http://` (a portal cannot answer TLS for
+/// another host), ASCII with no space or control character, bounded.
+fn check_uri(raw: Option<&str>) -> Option<Box<str>> {
+    let uri = raw?;
+    let ok = uri.starts_with("http://") && uri.len() <= MAX_URI && uri.bytes().all(|b| b.is_ascii_graphic());
+    ok.then(|| uri.into())
+}
 
 /// None: not shown (loopback).
 fn link(kind: &str, vpn: bool) -> Option<Link> {
@@ -42,7 +53,12 @@ pub fn read(bus: &mut dyn Bus) -> io::Result<NetState> {
     let Some(nm) = bus.owner(NM)? else { return Ok(NetState::Absent) };
     let root = bus.get_all(&nm, PATH, INTERFACE)?;
     let primary = root.path("PrimaryConnection").map(String::from);
-    let limited = root.int("Connectivity").is_some_and(|c| LIMITED.contains(&c));
+    let connectivity = root.int("Connectivity").unwrap_or(0);
+    let reach = match connectivity {
+        PORTAL => Reach::Portal { uri: check_uri(root.str("ConnectivityCheckUri")) },
+        LIMITED => Reach::Limited,
+        _ => Reach::Full,
+    };
     let mut online = None;
     let mut vpns = 0;
     for path in root.paths("ActiveConnections") {
@@ -58,7 +74,7 @@ pub fn read(bus: &mut dyn Bus) -> io::Result<NetState> {
         }
     }
     Ok(match online {
-        Some(link) => NetState::Online { link, vpns, limited },
+        Some(link) => NetState::Online { link, vpns, reach, connectivity: connectivity.clamp(0, 4) as u8 },
         None => NetState::Offline,
     })
 }
@@ -78,14 +94,14 @@ mod tests {
     #[test]
     fn the_workstation_ethernet_primary_and_two_vpns() {
         let mut bus = FakeBus::workstation();
-        assert_eq!(read(&mut bus).unwrap(), NetState::Online { link: Link::Ethernet, vpns: 2, limited: false });
+        assert_eq!(read(&mut bus).unwrap(), NetState::Online { link: Link::Ethernet, vpns: 2, reach: Reach::Full, connectivity: 4 });
     }
 
     #[test]
     fn wifi_primary_and_no_name_read() {
         let mut bus = FakeBus::workstation();
         primary(&mut bus, 9);
-        assert_eq!(read(&mut bus).unwrap(), NetState::Online { link: Link::Wifi, vpns: 2, limited: false });
+        assert_eq!(read(&mut bus).unwrap(), NetState::Online { link: Link::Wifi, vpns: 2, reach: Reach::Full, connectivity: 4 });
         assert!(bus.calls.iter().all(|c| !c.contains("AccessPoint")), "icons only: the access point is never read: {:?}", bus.calls);
     }
 
@@ -93,14 +109,14 @@ mod tests {
     fn a_vpn_as_primary_and_the_other_vpns() {
         let mut bus = FakeBus::workstation();
         primary(&mut bus, 3);
-        assert_eq!(read(&mut bus).unwrap(), NetState::Online { link: Link::Vpn, vpns: 1, limited: false });
+        assert_eq!(read(&mut bus).unwrap(), NetState::Online { link: Link::Vpn, vpns: 1, reach: Reach::Full, connectivity: 4 });
     }
 
     #[test]
     fn limited_connectivity_offline_and_vanishing_connections() {
         let mut bus = FakeBus::workstation();
         bus.props_mut(PATH, INTERFACE).0.insert("Connectivity".into(), Prop::Int(3));
-        assert!(matches!(read(&mut bus).unwrap(), NetState::Online { limited: true, .. }));
+        assert!(matches!(read(&mut bus).unwrap(), NetState::Online { reach: Reach::Limited, .. }));
         bus.props.remove(&(format!("{AC}/2"), ACTIVE.to_string()));
         let NetState::Online { vpns, .. } = read(&mut bus).unwrap() else { panic!("online") };
         assert_eq!(vpns, 1, "a connection gone between two reads is skipped");
@@ -123,5 +139,58 @@ mod tests {
         let mut bus = FakeBus::workstation();
         bus.failing.insert(format!("{AC}/2"));
         assert_eq!(read(&mut bus).unwrap_err().kind(), io::ErrorKind::Other, "an active connection: a timeout is not a connection gone");
+    }
+
+    fn connectivity(bus: &mut FakeBus, c: i64, uri: Option<&str>) -> NetState {
+        let props = &mut bus.props_mut(PATH, INTERFACE).0;
+        props.insert("Connectivity".into(), Prop::Int(c));
+        match uri {
+            Some(u) => props.insert("ConnectivityCheckUri".into(), Prop::Str(u.into())),
+            None => props.remove("ConnectivityCheckUri"),
+        };
+        read(bus).unwrap()
+    }
+
+    fn portal(uri: &str) -> Reach {
+        Reach::Portal { uri: Some(uri.into()) }
+    }
+
+    #[test]
+    fn connectivity_maps_to_reach() {
+        let uri = "http://check.example/test";
+        for (c, want) in [(0, Reach::Full), (1, Reach::Full), (2, portal(uri)), (3, Reach::Limited), (4, Reach::Full)] {
+            let mut bus = FakeBus::workstation();
+            let NetState::Online { reach, connectivity: raw, .. } = connectivity(&mut bus, c, Some(uri)) else { panic!("online") };
+            assert_eq!((reach, i64::from(raw)), (want, c), "connectivity {c}");
+        }
+    }
+
+    #[test]
+    fn the_check_uri_is_read_only_in_portal_state() {
+        let uri = "http://check.example/test";
+        let mut bus = FakeBus::workstation();
+        assert!(matches!(connectivity(&mut bus, 3, Some(uri)), NetState::Online { reach: Reach::Limited, .. }));
+        assert!(matches!(connectivity(&mut bus, 2, Some(uri)), NetState::Online { reach, .. } if reach == portal(uri)));
+        assert!(matches!(connectivity(&mut bus, 2, None), NetState::Online { reach: Reach::Portal { uri: None }, .. }));
+    }
+
+    #[test]
+    fn a_bad_check_uri_is_dropped() {
+        let long = |n: usize| format!("http://{}", "a".repeat(n - 7));
+        let bad = ["https://check.example/", "http://a b/", "http://\u{e9}.example/", "http://a\u{7}b/", "http://a\tb/"];
+        let too_long = long(513);
+        for uri in bad.iter().copied().chain([too_long.as_str()]) {
+            let mut bus = FakeBus::workstation();
+            assert!(
+                matches!(connectivity(&mut bus, 2, Some(uri)), NetState::Online { reach: Reach::Portal { uri: None }, .. }),
+                "{uri:?} is dropped"
+            );
+        }
+        let ok = long(512);
+        let mut bus = FakeBus::workstation();
+        assert!(
+            matches!(connectivity(&mut bus, 2, Some(&ok)), NetState::Online { reach, .. } if reach == portal(&ok)),
+            "512 bytes are kept"
+        );
     }
 }

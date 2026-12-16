@@ -31,7 +31,6 @@ pub mod icons;
 pub mod inotify;
 pub mod kbd_backlight;
 pub mod keys;
-pub mod launcher;
 pub mod layout;
 pub mod link;
 pub mod list;

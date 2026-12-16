@@ -212,7 +212,7 @@ pub(crate) fn request(app: &mut App, request: &Request) -> Reply {
 
 /// `f`'s reply, or a fixed error when it panicked.
 fn guard(f: impl FnOnce() -> Reply) -> Reply {
-    crate::launcher::host::guarded("voice verb", f).unwrap_or_else(|| Reply::Error("voice failed".into()))
+    crate::features::launcher::host::guarded("voice verb", f).unwrap_or_else(|| Reply::Error("voice failed".into()))
 }
 
 fn answer_request(app: &mut App, request: &Request) -> Reply {
@@ -290,7 +290,7 @@ fn due(app: &mut App, now: Instant) {
 
 /// Whether `f` ran to its end; a panic is caught (the daemon goes on).
 fn timer_guard(f: impl FnOnce()) -> bool {
-    crate::launcher::host::guarded("voice timer", f).is_some()
+    crate::features::launcher::host::guarded("voice timer", f).is_some()
 }
 
 fn due_step(app: &mut App, now: Instant) {
@@ -332,19 +332,19 @@ fn child_ended(app: &mut App, who: Who, generation: u64) -> PostAction {
 /// The dictation given up after a caught panic, best effort and itself guarded: a step that
 /// panicked may have left it in Stopping or Typing, with no child left to end it.
 fn give_up_after_panic(app: &mut App) {
-    crate::launcher::host::guarded("voice give up", || step(app, |voice, exec, copy| voice.dictate_give_up(exec, copy)));
+    crate::features::launcher::host::guarded("voice give up", || step(app, |voice, exec, copy| voice.dictate_give_up(exec, copy)));
 }
 
 /// `f`'s answer, or `Remove` when it panicked (a watch that cannot be trusted goes).
 fn child_guard(f: impl FnOnce() -> PostAction) -> PostAction {
-    crate::launcher::host::guarded("voice child", f).unwrap_or(PostAction::Remove)
+    crate::features::launcher::host::guarded("voice child", f).unwrap_or(PostAction::Remove)
 }
 
 /// Runs one step of the dictation, then its glue: a watch removed, the new child's pidfd put on
 /// the loop (one that cannot be watched is given up), the note, the notice, the timer.
 fn step(app: &mut App, run: impl FnOnce(&mut VoiceApp, &dyn alpheus_common::exec::Executor, &dyn Fn() -> Vec<String>) -> Out) {
     let exec = app.exec.clone();
-    let copy = || crate::launcher::host::read_config(&alpheus_common::paths::config_dir(), &mut |_| {}).copy;
+    let copy = || crate::features::launcher::host::read_config(&alpheus_common::paths::config_dir(), &mut |_| {}).copy;
     let mut out = run(&mut app.voice, exec.as_ref(), &copy);
     if let (Some(handle), Some(token)) = (app.loop_handle.as_ref(), out.unwatch.take()) {
         handle.remove(token);

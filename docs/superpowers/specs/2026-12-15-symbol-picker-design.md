@@ -94,8 +94,10 @@ not guarantee.
 
 **Accent folding (my call).** One `fold` function: NFD through `unicode-normalization` (already a
 dependency), combining marks dropped, then `œ`→`oe`, `æ`→`ae`, `ß`→`ss` (no decomposition gives
-those), lowercase. The generator stores the folded search text in the table, only where it differs
-from the shown name, so a keystroke folds the needle once and allocates nothing per row. Nucleo then
+those), lowercase, and the curly apostrophes made straight. Keywords are never shown, so the
+generator stores them already folded (no raw copy), without a repeat or a keyword equal to the name;
+the name carries a folded copy only where it differs from the shown name. A keystroke folds the
+needle once and allocates nothing per row. Nucleo then
 runs with `Normalization::Never`. `:cœur`, `:coeur` and `:COEUR` match alike; the launcher page's
 "an accented needle matches literally" no longer holds for `:` and is corrected.
 
@@ -145,7 +147,7 @@ the reviewer checks the swap is the only loosening.
 - `launcher/emoji/` moves to `launcher/symbols/` and `Source::Emoji` becomes `Source::Symbol` in one
   commit with no other change (a move is its own commit).
 - Tables (my call: five statics, one file each, all `&'static str` in `.rodata`): `emoji` (shown
-  name, folded text, en keywords, tone bit), `emoji_fr`, `unicode`, `unicode_fr` (CLDR-covered only),
+  name, folded keywords, folded name where it differs, tone bit), `emoji_fr`, `unicode`, `unicode_fr` (CLDR-covered only),
   `nerd`. A row is a byte offset into its table plus a set tag. The French tables are separate so
   that an English-only scan path could skip them later; today every query walks all four.
 - Generators: like today's, one `#[ignore]`d regenerate test per table, reading a downloaded file
@@ -241,3 +243,16 @@ on the X230t, with a budget of 4 ms on the X230t **(my call)**.
   `launcher/` → `features/launcher/` (with `launcher/config.rs` split into `config/`); its two keys
   (`type`, `skin_tone`) go in `config/symbols.rs`. Ctrl+C on a symbol row copies, like Enter; the
   Ctrl+K action list of a symbol row is built by the launcher files spec.
+
+### Answered by the owner (2026-12-15): emoji popularity
+
+The owner wanted a popularity rank for emoji (so `:heart` and `:coeur` put ❤️ first with no history), but no source has a clear redistribution licence: Unicode's "Frequency of Emoji Use 2019" is website content under the Unicode Terms of Use (no redistribution without written permission), and the CC BY-SA 4.0 Emoji Sentiment Ranking would put ShareAlike on alpheus's MIT tables. Decision: ask the Unicode Consortium for written permission first; until it is granted, no popularity rank ships and the order stays tier, score bucket, frecency, shorter name, set, table order. If permission comes, the rank goes after frecency and before the shorter name, bucketed from the 18 groups, emoji past Unicode 12 and Unicode-set rows unranked.
+
+### Answered by the owner (2026-12-15): Nerd aliases kept; short NF names recognised
+
+- The Nerd ids that deduplication drops (378 before the overlap with the other sets; for example
+  `nf-fa-bathtub`, `nf-fa-euro`, `nf-fa-dollar_sign`, `nf-dev-amazonwebservices`) are kept as aliases of
+  the row that wins: one row per code point, its shortest id shown and copied by `Ctrl+Enter`, the
+  others stored folded in its keywords, so `:nf bathtub` and `:nf euro` find their rows.
+- The Nerd glyphs are also offered when the family or a fallback has `NF`, `NFM` or `NFP` as a whole word
+  (`JetBrainsMono NF`, `JetBrainsMono NFM`), in any case; `NFL Sans` does not count.

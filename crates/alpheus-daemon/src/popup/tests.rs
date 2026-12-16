@@ -62,6 +62,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
         battery: None,
         night: None,
         charge_limit: None,
+        portal: Default::default(),
     };
     let center = Center::new(&NotificationsConfig::default(), false);
     let bodies = [
@@ -371,4 +372,16 @@ fn close_reasons_have_texts() {
             "error"
         ]
     );
+}
+
+/// A grabbing popup reads Shift+Enter as Enter (only the launcher's symbol rows tell them apart),
+/// and Ctrl+C, which no popup binds, as nothing.
+#[test]
+fn a_popup_reads_shift_enter_as_enter() {
+    use xkeysym::key;
+    let shift = Mods { shift: true, ..Mods::default() };
+    assert_eq!(popup_key_of(&event(28, key::Return, "\r"), shift, false), Some(Key::Enter));
+    assert_eq!(popup_key_of(&event(28, key::Return, "\r"), shift, true), Some(Key::Enter));
+    let ctrl = Mods { ctrl: true, ..Mods::default() };
+    assert_eq!(popup_key_of(&event(46, key::c, "\u{3}"), ctrl, false), None);
 }

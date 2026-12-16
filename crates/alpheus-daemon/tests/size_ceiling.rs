@@ -15,27 +15,25 @@ const SLACK: usize = 50;
 
 /// Production files over the ceiling, with their own ceiling (workspace-relative path, lines).
 const PRODUCTION_LISTED: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/src/launcher/emoji/table.rs", 1919),
     ("crates/alpheus-daemon/src/wayland.rs", 1548),
     ("crates/alpheus-center/src/app/mod.rs", 1154),
     ("crates/alpheus-daemon/src/popup.rs", 1080),
     ("crates/alpheus-daemon/src/timer/app.rs", 1132),
     ("crates/alpheus-center/src/app/displays.rs", 1034),
-    ("crates/alpheus-daemon/src/quick/app.rs", 1029),
-    ("crates/alpheus-daemon/src/quick/wifi.rs", 993),
-    ("crates/alpheus-daemon/src/startup.rs", 983),
+    ("crates/alpheus-daemon/src/quick/app.rs", 915),
+    ("crates/alpheus-daemon/src/startup.rs", 941),
     ("crates/alpheus-daemon/src/painter/shape_tests.rs", 902),
-    ("crates/alpheus-daemon/src/quick/mod.rs", 966),
-    ("crates/alpheus-daemon/src/launcher/tools/nav.rs", 911),
+    ("crates/alpheus-daemon/src/quick/mod.rs", 958),
+    ("crates/alpheus-daemon/src/features/launcher/tools/nav.rs", 911),
     ("crates/alpheus-daemon/src/quick/bt.rs", 888),
     ("crates/alpheus-daemon/src/sources/resources.rs", 883),
-    ("crates/alpheus-daemon/src/launcher/surface.rs", 877),
+    ("crates/alpheus-daemon/src/features/launcher/surface.rs", 860),
     ("crates/alpheus-common/src/theme/presets.rs", 862),
 ];
 
 /// Test files over the ceiling (`guardrails.rs` stays whole: the one permanent exception), with their own ceiling (workspace-relative path, lines).
 const TEST_LISTED: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/tests/guardrails.rs", 6662),
+    ("crates/alpheus-daemon/tests/guardrails.rs", 5993),
     ("crates/alpheus-daemon/tests/common/mod.rs", 2135),
     ("crates/alpheus-daemon/src/sources/dbus/tests.rs", 1797),
     ("crates/alpheus-daemon/tests/tray_private_bus.rs", 1518),

@@ -85,7 +85,7 @@ autostart; for any other session, its own autostart.
 - `wallpaper/app.rs`: the glue on `App`: `wallpaper_apply`, the thread's `Mail`, the paint of each
   frame, the outputs coming and going, the outcome (`remember`, `then`). The hooks the compositor
   and the mail reach are guarded (`the_wallpaper_hooks_are_guarded`).
-- The Tools menu (`launcher/tools/`): `BuiltinAction::Wallpaper`, shown when `[wallpaper] dir` is
+- The Tools menu (`features/launcher/tools/`): `BuiltinAction::Wallpaper`, shown when `[wallpaper] dir` is
   set (no syscall on the event loop, a missing folder is the reader's to find). Its choices are
   `Choices::Command`: never in the flat search, never recorded. Enter on it hands the reader a
   `Job::Folder`, listed by `wallpaper::list` on the `alpheus-tools` thread. The chosen name is

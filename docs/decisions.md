@@ -169,7 +169,7 @@ under the bar's right end when the chip is hidden, taking the keyboard without a
 verb within 250 ms of the one that opened it is ignored, because some compositors fire a key bind
 twice (Hyprland re-fires a press bind).
 
-Date: 2026-11-15 · Source: headless `timer_popup_verb_opens_and_closes_it`; `TOGGLE_DEBOUNCE` in `launcher/host.rs`
+Date: 2026-11-15 · Source: headless `timer_popup_verb_opens_and_closes_it`; `TOGGLE_DEBOUNCE` in `features/launcher/host.rs`
 
 Status: awaiting confirmation at the trial
 
@@ -459,7 +459,7 @@ session command is set or no bar can anchor the menu; both are decided before an
 closed. A second verb closes the menu, except within 250 ms of its own open (some compositors fire a key bind twice:
 Hyprland re-fires a press bind).
 
-Date: 2026-11-21 · Source: tests `the_verb_is_refused_only_without_any_session_command` and `the_verb_is_refused_without_a_bar_to_open_under`; headless `power_verb_opens_and_closes_the_menu`; `TOGGLE_DEBOUNCE` in `launcher/host.rs`
+Date: 2026-11-21 · Source: tests `the_verb_is_refused_only_without_any_session_command` and `the_verb_is_refused_without_a_bar_to_open_under`; headless `power_verb_opens_and_closes_the_menu`; `TOGGLE_DEBOUNCE` in `features/launcher/host.rs`
 
 ### The resources history is kept always, as whole samples
 
@@ -986,7 +986,7 @@ Date: 2026-10-30 · Source: tests `an_invalid_displays_toml_is_logged_once_per_c
 
 ### The Tools menu reaches the clipboard, the shield and the diagnostics tab through one file
 
-The three features were built in parallel with the menu. `launcher/tools/join.rs` is the only file of the
+The three features were built in parallel with the menu. `features/launcher/tools/join.rs` is the only file of the
 menu that calls their own functions and types, with one function each for "does its row show" and "open
 it" (the diagnostics tab is a constant). `app.rs` has a `Join` struct carrying the three answers and
 reads that constant. The guardrail `the_parallel_branches_are_named_only_in_tools_join` looks in the
@@ -1053,7 +1053,7 @@ scan, so the reader is its own thread. States are delivered one entry at a time;
 a drill-in asks for goes first, the states read stops after its current entry and its unread entries wait
 behind it; a delivery for a closed open still frees the slot.
 
-Date: 2026-11-21 · Source: tests `one_job_at_a_time`, `states_arrive_one_by_one` and `preempt_stops_after_the_current_entry_and_returns_the_rest` (`launcher/tools/read/tests.rs`); guardrail `the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box`
+Date: 2026-11-21 · Source: tests `one_job_at_a_time`, `states_arrive_one_by_one` and `preempt_stops_after_the_current_entry_and_returns_the_rest` (`features/launcher/tools/read/tests.rs`); guardrail `the_tools_reads_belong_to_the_tools_mode_and_stop_with_the_box`
 
 Status: awaiting confirmation at the trial
 
@@ -1673,7 +1673,7 @@ from `$PATH` is reported in the box before anything is spawned. The command mode
 a shell is used, and only for the text the user typed. A window is focused through the configured
 template, never in a scope.
 
-Date: 2026-10-05 · Source: tests `an_app_starts_in_its_scope_or_detached`, `without_systemd_run_the_app_is_retried_detached`, `a_missing_program_is_reported_before_systemd_run` and `windows_are_focused_through_the_template_never_in_a_scope` (`launcher/run/tests.rs`); guardrail `every_launcher_activation_stays_on_the_allowlist`
+Date: 2026-10-05 · Source: tests `an_app_starts_in_its_scope_or_detached`, `without_systemd_run_the_app_is_retried_detached`, `a_missing_program_is_reported_before_systemd_run` and `windows_are_focused_through_the_template_never_in_a_scope` (`features/launcher/run/tests.rs`); guardrail `every_launcher_activation_stays_on_the_allowlist`
 
 ### The launcher reads its command sources after the apps, on the same thread
 
@@ -1684,7 +1684,7 @@ source costs nothing, and a source that panics loses its own entries, never the 
 show in the All mode on a typed query only; at equal score they come after windows, apps and tools and
 before commands, and their frecency is kept per source and line.
 
-Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`launcher/scan/tests.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`launcher/host/tests.rs`), `entries_arriving_after_typing_join_the_results` (`launcher/model/tests.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`launcher/matching/tests.rs`); headless `the_empty_query_shows_no_source_entry`
+Date: 2026-10-10 · Source: tests `a_panicking_source_run_loses_its_entries_never_the_apps` (`features/launcher/scan/tests.rs`), `entries_follow_the_catalog_rule_on_an_app_launcher_only` (`features/launcher/host/tests.rs`), `entries_arriving_after_typing_join_the_results` (`features/launcher/model/tests.rs`), `the_kind_order_puts_tools_between_apps_and_source_entries` and `entry_frecency_is_kept_per_source_and_line` (`features/launcher/matching/tests.rs`); headless `the_empty_query_shows_no_source_entry`
 
 ### A command source is bounded and cannot stall the launcher
 
@@ -1695,7 +1695,7 @@ dropped, lines over 512 bytes and empty lines skipped, duplicates kept once) and
 logged once per open with its name and never its lines. There are at most 8 sources, and a `run`
 command holds `{line}` as exactly one whole argument, so a line can never be split or reinterpreted.
 
-Date: 2026-10-10 · Source: tests `a_hang_is_killed_at_one_second_and_its_lines_so_far_are_kept`, `a_flood_stops_at_the_line_cap`, `a_flood_of_long_lines_stops_at_the_byte_cap`, `a_source_s_lines_are_cleaned_and_deduplicated_in_order` and `run_argv_puts_the_whole_line_in_one_argument` (`launcher/sources.rs`); `each_source_rule_refuses_with_its_reason` and `the_source_limits_themselves_are_accepted` (`launcher/config.rs`); headless `a_hung_source_is_killed_and_nothing_stays_awake`
+Date: 2026-10-10 · Source: tests `a_hang_is_killed_at_one_second_and_its_lines_so_far_are_kept`, `a_flood_stops_at_the_line_cap`, `a_flood_of_long_lines_stops_at_the_byte_cap`, `a_source_s_lines_are_cleaned_and_deduplicated_in_order` and `run_argv_puts_the_whole_line_in_one_argument` (`features/launcher/sources.rs`); `each_source_rule_refuses_with_its_reason` and `the_source_limits_themselves_are_accepted` (`features/launcher/config.rs`); headless `a_hung_source_is_killed_and_nothing_stays_awake`
 
 ### The tray owns the watcher when it can, and is a host of another's otherwise
 
@@ -1929,7 +1929,7 @@ running then is let go, never killed (a kill would leave its file unplayable), a
 logged as not confirmed. An ending at shutdown is a log word only, never a notice: the notification
 server is alpheus's own and stops with the daemon, so nobody would see it. Nothing is persisted: a recording is never adopted after a restart.
 
-Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`captures/record/tests.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`privacy/tests.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`launcher/tools/catalog/tests.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
+Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`captures/record/tests.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`privacy/tests.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`features/launcher/tools/catalog/tests.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
 
 ### Large blocks are always mapped on their own
 
@@ -1964,7 +1964,7 @@ time that differs sends nothing; `kill(2)` by pid is the fallback only for a ker
 as the power menu asks. The outcome is said in the box only: no log line or notification carries a
 name, a pid or a command line.
 
-Date: 2026-11-24 · Source: tests `only_the_users_processes_are_listed`, `pid_1_alpheus_and_the_session_leader_are_never_offered`, `the_compositor_and_the_user_manager_are_never_offered_by_name`, `a_reused_pid_is_never_signalled`, `a_pid_that_could_reach_a_group_or_init_is_refused`, `an_excluded_pid_is_refused_even_when_asked_for` (`launcher/processes/tests.rs`), `ctrl_enter_asks_then_a_second_enter_kills`, `a_reused_pid_says_so_and_sends_nothing`, `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`, `only_a_kernel_without_pidfd_falls_back_to_kill`, `a_signal_without_a_pinned_process_sends_nothing` (`launcher/processes_app/tests.rs`), `the_pid_is_the_peer_of_the_socket`, `a_wedged_compositor_never_blocks_the_caller` (`sources/peer/tests.rs`), `the_kill_list_has_no_panicking_path_and_logs_fixed_words` (`tests/guardrails.rs`), `kill_list_opens_and_signals_by_enter` (`tests/headless_session.rs`)
+Date: 2026-11-24 · Source: tests `only_the_users_processes_are_listed`, `pid_1_alpheus_and_the_session_leader_are_never_offered`, `the_compositor_and_the_user_manager_are_never_offered_by_name`, `a_reused_pid_is_never_signalled`, `a_pid_that_could_reach_a_group_or_init_is_refused`, `an_excluded_pid_is_refused_even_when_asked_for` (`features/launcher/processes/tests.rs`), `ctrl_enter_asks_then_a_second_enter_kills`, `a_reused_pid_says_so_and_sends_nothing`, `every_ancestor_of_the_compositor_and_of_alpheus_is_excluded`, `only_a_kernel_without_pidfd_falls_back_to_kill`, `a_signal_without_a_pinned_process_sends_nothing` (`features/launcher/processes_app/tests.rs`), `the_pid_is_the_peer_of_the_socket`, `a_wedged_compositor_never_blocks_the_caller` (`sources/peer/tests.rs`), `the_kill_list_has_no_panicking_path_and_logs_fixed_words` (`tests/guardrails.rs`), `kill_list_opens_and_signals_by_enter` (`tests/headless_session.rs`)
 
 ### A scheduled shutdown always warns a minute before, even when its time has passed
 
@@ -2020,7 +2020,7 @@ readable by every user in `/proc/<pid>/cmdline`. It is never in a log line, the 
 (which keeps the entry and its fixed choice), a `{:?}` of the action, or another mode's query when
 the prompt is left by a click.
 
-Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`launcher/run/tests.rs`), `invalid_rules_make_the_file_invalid` (`launcher/tools/config/tests.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`launcher/tools/nav/tests.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`launcher/model/tools/tests.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails.rs`)
+Date: 2026-11-24 · Source: tests `the_typed_text_is_one_whole_argv_element`, `text_is_never_recorded_in_history_nor_shown_by_debug`, `a_built_ins_choice_is_recorded_under_its_key_and_its_text_never` (`features/launcher/run/tests.rs`), `invalid_rules_make_the_file_invalid` (`features/launcher/tools/config/tests.rs`), `a_typed_scan_target_never_shows_in_debug_output`, `an_empty_text_runs_nothing` (`features/launcher/tools/nav/tests.rs`), `a_mode_click_from_the_prompt_drops_the_typed_text` (`features/launcher/model/tools/tests.rs`), `the_tools_logs_are_fixed_words` (`tests/guardrails.rs`)
 
 ### The diagnostics tools run in the held terminal, and the scan's target is typed
 
@@ -2038,7 +2038,7 @@ it opens the control center on that preset (`alpheus --tab diagnostics --preset 
 `launcher.toml`'s plain `terminal`, never through `[actions] open_tab`, whose command takes a tab and
 nothing else.
 
-Date: 2026-11-24 · Source: tests `each_scan_builds_its_nmap_command`, `a_target_starting_with_a_dash_is_a_host_never_an_option`, `only_digits_commas_and_dashes_are_ports`, `host_discovery_without_a_subnet_runs_nothing`, `no_default_route_no_connected_route_or_a_tiny_or_huge_net_is_no_subnet`, `the_usb_events_script_is_the_fixed_one` (`launcher/tools/diag/tests.rs`), `each_scan_runs_in_the_held_terminal_with_its_target_whole`, `usb_reset_runs_the_configured_command_in_the_terminal_after_confirm`, `the_usb_events_run_the_fixed_script_in_the_held_terminal` (`launcher/tools/app/tests.rs`), `nmap_missing_hides_the_scan_entry`, `an_empty_usb_reset_hides_it` (`launcher/tools/catalog/tests.rs`), `every_builtin_argv_stays_on_the_allowlist` (`tests/guardrails.rs`), `a_diag_preset_entry_opens_the_tab_on_it` (`tests/headless_session.rs`)
+Date: 2026-11-24 · Source: tests `each_scan_builds_its_nmap_command`, `a_target_starting_with_a_dash_is_a_host_never_an_option`, `only_digits_commas_and_dashes_are_ports`, `host_discovery_without_a_subnet_runs_nothing`, `no_default_route_no_connected_route_or_a_tiny_or_huge_net_is_no_subnet`, `the_usb_events_script_is_the_fixed_one` (`features/launcher/tools/diag/tests.rs`), `each_scan_runs_in_the_held_terminal_with_its_target_whole`, `usb_reset_runs_the_configured_command_in_the_terminal_after_confirm`, `the_usb_events_run_the_fixed_script_in_the_held_terminal` (`features/launcher/tools/app/tests.rs`), `nmap_missing_hides_the_scan_entry`, `an_empty_usb_reset_hides_it` (`features/launcher/tools/catalog/tests.rs`), `every_builtin_argv_stays_on_the_allowlist` (`tests/guardrails.rs`), `a_diag_preset_entry_opens_the_tab_on_it` (`tests/headless_session.rs`)
 
 ### A system-bus signal is heard only when it is a broadcast
 
@@ -2091,7 +2091,7 @@ launcher's existing history (no new file), so a tool run from Mod+Space counts t
 sized once per open and keeps that size, so nothing jumps on the first key; one font size only, so
 no second font is loaded. `[tools] panel = false` keeps the category list.
 
-Date: 2026-11-26 · Source: tests `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`, `a_held_letter_space_or_slash_runs_and_types_nothing`, `a_mod_space_jump_into_tools_never_runs_a_letter`, `enter_without_a_picked_chip_opens_the_choices`, `a_click_on_a_chip_picks_it_and_runs_nothing`, `panel_off_keeps_today_s_root` (`launcher/model/tools/tests.rs`), `a_chip_is_picked_only_by_words_found_in_its_text` (`launcher/matching/tests.rs`), `tools_panel_slash_then_letters_search`, `tools_panel_tab_changes_the_tab` (`tests/headless_session/launcher.rs`); spec `docs/superpowers/specs/2026-11-26-superx-panel-design.md`
+Date: 2026-11-26 · Source: tests `a_letter_runs_the_tool_its_capsule_shows`, `a_letter_of_a_tool_not_in_the_tab_starts_the_search`, `a_held_letter_space_or_slash_runs_and_types_nothing`, `a_mod_space_jump_into_tools_never_runs_a_letter`, `enter_without_a_picked_chip_opens_the_choices`, `a_click_on_a_chip_picks_it_and_runs_nothing`, `panel_off_keeps_today_s_root` (`features/launcher/model/tools/tests.rs`), `a_chip_is_picked_only_by_words_found_in_its_text` (`features/launcher/matching/tests.rs`), `tools_panel_slash_then_letters_search`, `tools_panel_tab_changes_the_tab` (`tests/headless_session/launcher.rs`); spec `docs/superpowers/specs/2026-11-26-superx-panel-design.md`
 
 ### Every part is measured, resident or not
 
@@ -2684,7 +2684,7 @@ Date: 2026-12-07 · Source: `crates/alpheus-daemon/src/features/battery/charge.r
 
 The Super+X panel needs half a row and small gaps, which blank grid rows are too big for. Rows and shapes carry a vertical nudge in eighths of a row, rounded once for both the painter and the hit test so a click lands on what is drawn under it; a `Look` on the `Sheet` keeps the launcher's modes on today's drawing, and the card, whose rows would inherit the gaps, is an overlay. The details are on the feature page.
 
-Date: 2026-12-07 · Source: `the_launcher_s_modes_keep_every_nudge_at_zero`, `every_drawn_tool_is_hit_where_it_is_painted` (`launcher/view/panel_tests.rs`); `painter/tests/nudge.rs`
+Date: 2026-12-07 · Source: `the_launcher_s_modes_keep_every_nudge_at_zero`, `every_drawn_tool_is_hit_where_it_is_painted` (`features/launcher/view/panel_tests.rs`); `painter/tests/nudge.rs`
 
 ### The daemon's code is a folder per feature
 
@@ -2749,3 +2749,97 @@ An engine that loads a model (Pocket TTS: 3.1 to 3.5 s and about 1 GB) cannot be
 Why: the first audio then costs the load once, and nothing stays resident when nothing is read.
 
 Date: 2026-12-15 · Source: tests `one_engine_per_reading_fed_line_by_line`, `ending_a_paused_player_resumes_then_ends_it`, `the_read_key_again_stops_or_replaces` (`features/voice/app/read/tests.rs`), headless `read_selection_feeds_one_engine_line_by_line` and `stop_and_the_read_key_end_both_children_and_remove_the_folder`
+
+### A picked symbol is recorded in the history
+
+Every pick key on a symbol row of the `:` prefix (Enter, Ctrl+Enter, Shift+Enter and Ctrl+C) records the pick in `launcher-history` as `sym:<symbol>`, through the same `remember` as an app, with the same bound and eviction. The bare `:` lists the recorded symbols, most used first, and a tie between two matching rows goes to the one used more. Nothing else is stored: never the query that found the symbol, never its name, and a calculator answer or any other copied text is still never recorded.
+
+Why: a symbol is looked up again and again (the same arrow, the same heart), and a short list of the last ones saves the typing; the file already holds ids and numbers only, and a symbol is an id. It replaces the earlier rule that an emoji is never recorded, which the owner chose to drop: what the user picks is not what they typed.
+
+Date: 2026-12-15 · Source: `a_picked_symbol_is_recorded_by_its_symbol_only`, `the_calculator_answer_is_never_recorded` (`crates/alpheus-daemon/src/features/launcher/run/tests.rs`)
+
+### No popularity rank for emoji, until Unicode allows one
+
+The `:` search has no popularity rank: `:heart` and `:coeur` do not put ❤️ first by how often people use it. The order inside a tier is the score bucket, the frecency of the symbols you picked, a shorter name, then the set and the table's order. If the Unicode Consortium grants written permission to ship its "Frequency of Emoji Use" figures, the rank goes after frecency and before the shorter name, bucketed from the 18 groups, with emoji past Unicode 12 and every Unicode-set row unranked.
+
+Why: no source of a popularity order may be redistributed under alpheus's MIT licence. Unicode's "Frequency of Emoji Use 2019" is website content under the Unicode Terms of Use, which forbid redistribution without written permission, and the Emoji Sentiment Ranking is CC BY-SA 4.0, whose ShareAlike would reach the tables that carry it. The owner asked for the rank, then chose to ask Unicode first and ship none until the answer comes.
+
+Date: 2026-12-15 · Source: none (the absence of a rank; `docs/superpowers/specs/2026-12-15-symbol-picker-design.md`, "Answered by the owner")
+
+### The Nerd Fonts glyph names ship under their MIT licence
+
+The `:` search carries the 10,615 glyph names of Nerd Fonts' `glyphnames.json` (v3.5.1): each glyph's identifier and code point, nothing else, no outline and no artwork. Nerd Fonts' own licence, MIT, is reproduced in `NOTICE`. The glyphs are listed only when a configured font family or fallback contains `Nerd Font` (or names one by the whole word `NF`, `NFM` or `NFP`), and no font is ever downloaded or bundled.
+
+Why: the file sits at the repository's root, is generated by an MIT-licensed script, and carries no licence line of its own, so it is MIT. The names are taken from icon sets under CC BY 4.0, Apache 2.0, OFL and one "Unlicensed" set, and Nerd Fonts' audit does not say whether a bare identifier is covered; the owner read the caveat and chose to ship. The reading of the licence is in `docs/superpowers/notes/2026-12-15-nerd-glyphnames-licence.md`.
+
+Date: 2026-12-15 · Source: `regenerate_the_nerd_table` (`crates/alpheus-daemon/src/features/launcher/symbols/tables/tests/nerd.rs`), `NOTICE`
+### The Wi-Fi QR code is a program of its own
+
+The QR code of the connected network is drawn by `alpheus-wifi-qr`, a separate binary shipped beside
+the daemon, not by the daemon. It is rare (a guest, once in a while), it needs a password read through
+`nmcli -s`, and a password in the resident process's memory is a password that stays there: the card's
+process is undumpable from its first instruction, keeps the password in a locked buffer, and ends when
+the card closes, so nothing of it outlives the 2 minutes the card may stay up. The daemon holds no
+secret, no encoder and no new D-Bus member (`d_bus_is_confined_to_sources_and_read_only` is untouched):
+its part is a `stat` for the program when the Wi-Fi detail or the Tools menu opens, and a `spawn` on a
+request (`s`, a click on `share`, the Tools entry). The program asks `nmcli` for the password only after
+the profile was read and judged shareable (an Enterprise or Enhanced Open network, or a password
+NetworkManager does not keep, gives a message and no code, never a code with an empty or wrong
+password), and it needs no polkit agent of its own: whether NetworkManager asks for the secret is
+polkit's business ([the page](features/network.md#does-networkmanager-ask-polkit-for-the-password)). The
+price is one more binary to package and one more process at the moment of use; the gain is a resident
+daemon that cost nothing for it (measured equal to `main`, `docs/measurements.md`).
+
+Date: 2026-12-15 · Source: `crates/alpheus-daemon/tests/guardrails_wifi_qr.rs`, `crates/alpheus-daemon/tests/wifi_qr_memory.rs`
+
+### The QR encoder is a crate, not a copy
+
+The code is encoded by `qrcodegen` 1.8 (Nayuki, MIT, `#![forbid(unsafe_code)]`, no dependency, no
+feature), a dependency of `alpheus-wifi-qr` alone (`qrcodegen` is in no other crate's tree). Vendoring
+its one 1,300-line file would give the same binary but break two rules: a production file over the
+800-line ceiling (`size_ceiling.rs` takes no new entry), and workspace lints and `STYLE.md` applied to
+code we did not write; we would also own Reed-Solomon and mask scoring, the bug-prone part. `qrcode`
+pulls `image` by default and is about four times the size, `fast_qr` about nine. Measured:
+the encoder adds 24,576 bytes (24 KB) to the 3.5 MB program, release build with and without it, back to back (`docs/measurements.md`). The encoder's output is pinned against `qrencode`'s matrix by a test,
+with the mask forced to `qrencode`'s (the standard leaves the mask to the encoder; qrcodegen picks by
+penalty, so production keeps its automatic mask and a second test checks it only differs where the two
+mask patterns differ or in the format bits). Error correction Medium: a payload of about 100 bytes
+stays at version 5 to 8, and Medium survives a screen's glare.
+
+Date: 2026-12-15 · Source: `encodes_like_qrencode`, `the_automatic_mask_only_differs_by_the_mask` (`crates/alpheus-wifi-qr/src/code/tests.rs`), `Cargo.toml`
+
+### A portal opens only on a click, over http
+
+When NetworkManager reports a captive portal (`Connectivity` 2), alpheus gives one bubble per episode
+and opens the login page only when the user clicks the bubble (or the `Log in…` row): no automatic
+browser, no key to enable one, because a page that opens by itself on every café Wi-Fi, in a
+browser the user did not choose, is the behaviour people complain about, and a spawn costs nothing
+at the click. The click is the bubble's `default` action, as the scheduled shutdown's `Cancel`: alpheus's
+bubbles draw no buttons, and drawn action buttons would change every application's bubbles. The URL
+is NetworkManager's own check address, taken only when it is `http://` (ASCII, no space or control
+character, at most 512 bytes), else a fixed `http://nmcheck.gnome.org/check_network_status.txt`; never
+`https://`, because a portal cannot answer TLS for another host and the plain request is what it
+redirects to the login page. The bubble is given only while alpheus's own server holds the name (the key
+does not start it), the episode ends only on full connectivity, offline or NetworkManager leaving the bus
+(2 to 3 to 2 repeats nothing), and the re-check NetworkManager's own source provides is asked for once
+when the Wi-Fi detail opens in portal or limited state, never on a timer. NixOS sets no check URI, so
+`Connectivity` stays 0 there and the feature is silent; alpheus shows no hint (a nag at every start would
+be noise), the page gives the setting. The log line is `portal: open`, never the URL.
+
+Date: 2026-12-15 · Source: `the_portal_is_fed_from_three_places_and_spawns_only_on_a_click` (`crates/alpheus-daemon/tests/guardrails_network.rs`), `crates/alpheus-daemon/src/features/portal/tests.rs`
+
+### A closed tab is set aside, not deleted
+
+Ctrl+W on a tab with text asks once, then renames the tab's file to `notes-closed.txt`, one slot, and Ctrl+Shift+T brings it back as a new tab. A tab is closed with a key that sits next to Ctrl+Tab and Ctrl+T, and a note is the one thing the pad must never lose, so closing is undoable once instead of final. One slot, not a trash: a second closed tab replaces the first, which keeps the cost at one file and no listing, no limit to manage. The slot is replaced only when it is absent or a regular file of ours; if it is a link, a directory or someone else's, the close stops with `the closed tab could not be kept`, nothing moves, and the tab stays with its text. The tab is saved before it is set aside, and the later tabs are renumbered down one by `rename_private`, which never replaces, so a failed or interrupted renumbering can leave a hole or show one note under two names (the same text twice), and never loses one. A read-only tab cannot be closed (the pad would have to rename a file it does not own), and closing tab 1 next to a read-only tab 2 leaves an empty tab 1, whose file is free.
+
+Why not delete, or a trash of several: a delete after a confirmation is still a delete, and a trash is a feature (listing, naming, emptying) the pad does not need; the slot answers the one accident, closing the wrong tab.
+
+Date: 2026-12-15 · Source: `a_refused_slot_stops_the_close`, `close_sets_aside_and_renumbers`, `an_edited_tab_is_saved_before_it_is_set_aside`, `a_refused_file_keeps_its_number`, `a_failed_rename_leaves_holes_and_loses_nothing` (`crates/alpheus-daemon/src/features/notes/switch/tests.rs`), `notes_tabs_close_asks_and_sets_aside` (`crates/alpheus-daemon/tests/headless_session/notes_tabs.rs`)
+
+### Alt+digit reads the key's position
+
+Alt+1 to Alt+9 go to a tab by the evdev code of the key (`KEY_1` to `KEY_9`, raw codes 2 to 10), with Alt held, Ctrl and Logo not held, Shift ignored. The keysym is not used: on an AZERTY layout the unshifted row above the letters gives `&é"'(-è_ç`, and the digits need Shift, so a shortcut by symbol would not exist for the owner's layout. AltGr is a level-three chooser, not Alt (`alt: false`), so it types as before (`@`, `#`). Ctrl+T, Ctrl+W and Ctrl+Shift+T stay by Latin keysym, which works with Caps Lock and on any layout that has Latin letters; Ctrl+Tab is `Tab` or `ISO_Left_Tab` with Ctrl+Shift.
+
+Why: a shortcut that depends on which symbol a layout puts on a key moves with the layout, and the position of the digit row does not. The cost is that a layout that moves the row moves the shortcut; a compositor bind on Ctrl+Tab or Alt+digit takes the key before the pad, and Ctrl+Page Up and Down then work.
+
+Date: 2026-12-15 · Source: `alt_digit_by_position`, `altgr_still_types`, `ctrl_t_w_by_latin_keysym` (`crates/alpheus-daemon/src/features/notes/keys.rs`)

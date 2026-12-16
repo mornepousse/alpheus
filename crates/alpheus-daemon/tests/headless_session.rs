@@ -35,6 +35,8 @@ mod media;
 mod menus;
 #[path = "headless_session/notes.rs"]
 mod notes;
+#[path = "headless_session/notes_tabs.rs"]
+mod notes_tabs;
 #[path = "headless_session/notifications.rs"]
 mod notifications;
 #[path = "headless_session/osd.rs"]
@@ -881,6 +883,7 @@ fn every_test_compositor_has_its_own_name() {
         include_str!("headless_session/media.rs"),
         include_str!("headless_session/menus.rs"),
         include_str!("headless_session/notes.rs"),
+        include_str!("headless_session/notes_tabs.rs"),
         include_str!("headless_session/notifications.rs"),
         include_str!("headless_session/osd.rs"),
         include_str!("headless_session/quick.rs"),

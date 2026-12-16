@@ -80,11 +80,41 @@ pub(super) fn readable(fd: std::os::fd::RawFd, ms: i32) -> Result<bool, ()> {
 }
 
 /// Reads `out` until the command `pid` ends, the deadline (from `start`) passes or a cap is passed.
-pub(super) fn read_until(out: &mut ChildStdout, pid: u32, start: Instant, limits: &CaptureLimits) -> (Vec<u8>, Stop) {
+/// `chunk` is the caller's scratch array: what the command wrote passes through it, so it is wiped
+/// before returning (a password would otherwise stay in the stack frame).
+pub(super) fn read_until(out: &mut ChildStdout, pid: u32, start: Instant, limits: &CaptureLimits, chunk: &mut [u8]) -> (Vec<u8>, Stop) {
+    let r = read_loop(out, pid, start, limits, chunk);
+    wipe(chunk);
+    r
+}
+
+/// Zeroes `b` with volatile writes the optimiser may not drop.
+pub(super) fn wipe(b: &mut [u8]) {
+    for byte in b.iter_mut() {
+        // SAFETY: `byte` is a valid, aligned, exclusive reference to one initialised u8.
+        unsafe { std::ptr::write_volatile(byte, 0) };
+    }
+    std::sync::atomic::compiler_fence(std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Truncates `bytes` to `at`; what is dropped (the byte read past the cap) would stay in the
+/// buffer's spare room, so it is wiped first.
+fn drop_from(bytes: &mut Vec<u8>, at: usize) {
+    wipe(&mut bytes[at..]);
+    bytes.truncate(at);
+}
+
+/// How much the next read may take: up to one byte past the cap, never more than the array holds.
+fn room(limits: &CaptureLimits, have: usize, array: usize) -> usize {
+    limits.max_bytes.saturating_add(1).saturating_sub(have).clamp(1, array)
+}
+
+fn read_loop(out: &mut ChildStdout, pid: u32, start: Instant, limits: &CaptureLimits, chunk: &mut [u8]) -> (Vec<u8>, Stop) {
     use std::os::fd::AsRawFd;
-    let fd = out.as_raw_fd();
-    let mut bytes = Vec::new();
-    let mut chunk = [0u8; 16 * 1024];
+    let (fd, array) = (out.as_raw_fd(), chunk.len());
+    // Room for one byte past the cap and no more is ever read, so a small cap (a password's) never
+    // reallocates the buffer: a growth would leave an unwiped copy behind.
+    let mut bytes = Vec::with_capacity(limits.max_bytes.saturating_add(1).min(array));
     let mut cutter = Cutter::default();
     let mut eof = false;
     // The command is gone and its group killed: no wait any more, but what was written before may
@@ -123,12 +153,12 @@ pub(super) fn read_until(out: &mut ChildStdout, pid: u32, start: Instant, limits
                 checked = Instant::now();
                 draining = ended(pid);
             }
-            Ok(true) => match out.read(&mut chunk) {
+            Ok(true) => match out.read(&mut chunk[..room(limits, bytes.len(), array)]) {
                 Ok(0) => eof = true,
                 Ok(n) => {
                     bytes.extend_from_slice(&chunk[..n]);
                     if let Some(at) = cutter.cut(&bytes, limits) {
-                        bytes.truncate(at);
+                        drop_from(&mut bytes, at);
                         return (bytes, Stop::Capped);
                     }
                 }

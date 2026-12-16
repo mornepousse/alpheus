@@ -442,6 +442,62 @@ pub fn popup_ops_row(text: &str) -> &str {
     &text[at..at + end]
 }
 
+/// What in `line` indexes by `[...]` in a way that can panic: a `..` between a `[` and its matching
+/// `]` (a range slice, `s[a..b]`, `s[a..=b]`), or a bare index (`x[i]`: a `[` right after an
+/// identifier character, `)`, `]`, `?`, `}` or a closing quote; attributes follow `#`, macros `!`,
+/// array types a space).
+#[allow(dead_code)]
+pub fn panicking_index(line: &str) -> Option<String> {
+    let bytes = line.as_bytes();
+    let mut open: Vec<usize> = Vec::new();
+    for (i, &b) in bytes.iter().enumerate() {
+        match b {
+            b'[' => {
+                let prev = i.checked_sub(1).and_then(|p| bytes.get(p)).copied().unwrap_or(b' ');
+                if prev.is_ascii_alphanumeric() || matches!(prev, b'_' | b')' | b']' | b'?' | b'}' | b'"') {
+                    return Some(format!("bare index in `{}`", line.trim()));
+                }
+                open.push(i);
+            }
+            b']' => {
+                if let Some(start) = open.pop()
+                    && line.get(start..i).is_some_and(|inner| inner.contains(".."))
+                {
+                    return Some(format!("range inside brackets in `{}`", line.trim()));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// Each `log(` call in `text`, whole: from `log(` to the end of its statement (its matching
+/// parenthesis, however many lines its arguments take).
+#[allow(dead_code)]
+pub fn log_calls(text: &str) -> Vec<&str> {
+    let mut calls = Vec::new();
+    for (at, _) in text.match_indices("log(") {
+        let mut depth = 0u32;
+        let mut end = text.len();
+        for (j, c) in text[at + 3..].char_indices() {
+            match c {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = at + 3 + j + 1;
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        calls.push(&text[at..end]);
+    }
+    calls
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -655,5 +711,23 @@ mod tests {
         assert_placeholders_reached(&["{what}"], code, &["log(", "note("]);
         let dead = std::panic::catch_unwind(|| assert_placeholders_reached(&["{what}", "{dead}"], code, &["log(", "note("]));
         assert!(dead.is_err(), "a placeholder only a longer name carries is not reached");
+    }
+
+    #[test]
+    fn the_index_ban_sees_ranges_and_bare_indexes() {
+        for bad in ["let x = &s[a..b];", "s[a..=b]", "let t = v[i];", "f(x)[0]", "f()?[0]", "m[i][j]", "&s[..n]", "&s[n..]", "w[..]"] {
+            assert!(panicking_index(bad).is_some(), "{bad}");
+        }
+        for good in
+            ["let a: [u8; 4] = [0; 4];", "#[derive(Debug)]", "let v = vec![1, 2];", "s.get(a..b)", "for i in 0..n {}", "fn f(x: &[u8]) {}"]
+        {
+            assert!(panicking_index(good).is_none(), "{good}");
+        }
+    }
+
+    #[test]
+    fn log_calls_take_the_whole_statement() {
+        let text = "log(\"a\");\nlog(&format!(\n    \"b {}\",\n    pad.text().len()\n));\nother(x);";
+        assert_eq!(log_calls(text), ["log(\"a\")", "log(&format!(\n    \"b {}\",\n    pad.text().len()\n))"]);
     }
 }

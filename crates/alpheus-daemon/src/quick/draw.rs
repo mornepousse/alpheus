@@ -5,7 +5,7 @@
 //! table has a `draw_*` function, and the small pieces they share (the switch, the slider, a text
 //! row, the session buttons) live here too. The lists with a detail (`wifi.rs`, `bt.rs`, `vpn.rs`,
 //! `dnd.rs`, `shield.rs`) draw their own lines and use `text_row` and `note_row` from here, and
-//! `switch` is also the tools menu's (`launcher/view.rs`).
+//! `switch` is also the tools menu's (`features/launcher/view.rs`).
 //!
 //! Never:
 //! - change the panel's state, decide what a key does or run anything: every function here only
@@ -60,7 +60,7 @@ pub fn rows(live: &Live, q: &Quick) -> Boxed {
             Line::Row(row) => draw(&mut g, row, live, q),
             // `l @ (A | B)` binds the whole line to `l` when it is one of those variants, so the
             // list can draw the line it was given.
-            l @ (Line::WifiHeader | Line::Network(_) | Line::WifiNote(_) | Line::WifiMore | Line::Password) => {
+            l @ (Line::WifiHeader | Line::Network(_) | Line::WifiNote(_) | Line::PortalLogin | Line::WifiMore | Line::Password) => {
                 q.wifi.draw(&mut g, l, &nets, q.wifi.is_selected(l, &nets));
             }
             l @ (Line::BtHeader | Line::BtDevice(_) | Line::BtNearby | Line::BtNote(_) | Line::BtCode) => {

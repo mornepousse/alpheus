@@ -34,11 +34,11 @@
 
 use crate::actions::Button;
 use crate::config::QuickConfig;
+use crate::features::wifi::NM_GONE;
+pub use crate::features::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 pub use crate::quick::FAILED_SHOWN;
-use crate::quick::wifi::NM_GONE;
-pub use crate::quick::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, run, text_row};
 use crate::session;
 use crate::system::{VpnKind, VpnProfile, VpnScope, VpnState};

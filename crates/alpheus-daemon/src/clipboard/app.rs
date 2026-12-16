@@ -6,7 +6,7 @@ use crate::clipboard::device::{DataDevice, Wants, deadline_for, drops_history_re
 use crate::clipboard::history::History;
 use crate::clipboard::offer::{PasswordQuiet, Step, verdict};
 use crate::config::BarConfig;
-use crate::launcher::model::ClipEdit;
+use crate::features::launcher::model::ClipEdit;
 use crate::log::write as log;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, Request};

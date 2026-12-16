@@ -221,3 +221,16 @@ alpheus-launch --dnd toggle
 alpheus-launch --quick wifi
 alpheus-launch --tools; [ $? -eq 3 ] && my-menu   # fall back to a menu script only when the daemon is too old or not running
 ```
+
+## `alpheus-wifi-qr` (the Wi-Fi QR card)
+
+```
+alpheus-wifi-qr [--uuid <uuid>]
+```
+
+Shows the QR code of a Wi-Fi network on a card, with its name and password, and exits: no daemon, no
+socket, nothing resident. Without an argument it is the active Wi-Fi connection; `--uuid` a stored
+connection, by the uuid `nmcli` lists it under (a malformed uuid is refused). The card closes on Esc,
+Enter, `q`, a click, and after 2 minutes. Exit 0 when the card closed, 2 when no card could be shown
+(a bad command line included). The daemon starts it from the Wi-Fi detail (`s`, or a click on `share`)
+and from the Tools menu; it can be run by hand too. See [the network's extras](features/network.md).

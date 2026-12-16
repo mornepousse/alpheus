@@ -113,6 +113,7 @@ impl<'a> Live<'a> {
             battery: None,
             charge_limit: None,
             night: None,
+            portal: Default::default(),
         }
     }
 }
@@ -133,6 +134,8 @@ pub enum Line {
     Network(usize),
     /// "Wi-Fi is off", "Searching…", "No networks".
     WifiNote(&'static str),
+    /// "Log in…": the Wi-Fi detail's captive portal row.
+    PortalLogin,
     /// "More…" (`[quick] wifi_more`).
     WifiMore,
     /// The Wi-Fi detail's password field, under its network.

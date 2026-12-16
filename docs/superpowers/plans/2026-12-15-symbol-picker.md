@@ -23,7 +23,7 @@
 - Lot 1 is moves only: no behaviour change, and a move commit changes nothing else (`CONTRIBUTING.md`, "When code is tidied", "A move keeps the guardrails").
 - Sets: emoji (Unicode 16.0, fully qualified, no tone variants, emoji-test.txt's English names) with CLDR keywords in English and French. Unicode symbols: the blocks the spec lists, plus Latin-1's U+00A1–00BF, `×` and `÷`, plus every non-emoji character CLDR annotates. Names come from UnicodeData.txt, lowercased. Nerd: all of `glyphnames.json` at a pinned 3.x release, with aliases deduplicated.
 - Nerd glyphs are shown only when `[font] family` or any `[font] fallback` contains `Nerd Font`, case-insensitive. This is decided at each open. They rank after every emoji and Unicode row. They ship only if the licence check of Task 1 passes, and are never downloaded at run time.
-- Folding: NFD, combining marks dropped, `œ`→`oe`, `æ`→`ae`, `ß`→`ss`, lowercase. The table stores folded text only where it differs. Nucleo runs with `Normalization::Never`.
+- Folding: NFD, combining marks dropped, `œ`→`oe`, `æ`→`ae`, `ß`→`ss`, lowercase, curly apostrophes made straight. The table stores the keywords already folded and the folded name only where it differs. Nucleo runs with `Normalization::Never`.
 - Ranking tiers: name prefix, then keyword prefix, then fuzzy. Inside a tier: score bucket (`SCORE_BUCKET`), then frecency, then set (emoji, Unicode, Nerd), then table order. At most `rows`.
 - A glyph the fonts lack is marked: dim, with its code point shown. It is never hidden. Only visible rows are checked. The check ignores U+FE0F, U+FE0E, U+200D, U+1F3FB–1F3FF and the tag characters U+E0020–E007F.
 - Keys: `Enter` copies through `copy` (on stdin), and `copy = []` copies nothing. `Ctrl+Enter` copies the shown name, or the Nerd id for a Nerd row. `Shift+Enter` types through `type` when that is set, and otherwise does what Enter does. `Ctrl+C` on a symbol row does what Enter does.
@@ -49,7 +49,7 @@
 5. **Every pick is recorded:** Enter, Ctrl+C, Ctrl+Enter, Shift+Enter.
 6. **`Key::CtrlC` is added here**, because the settled section says Ctrl+C on a symbol row copies. On any other row it does nothing until the files spec gives it a meaning. Shift on Ctrl letters stays ignored.
 7. **The tone bit is set only when a row has exactly one Emoji_Modifier_Base and it is the row's first code point.** The generator prints how many rows it left neutral for that reason.
-8. **The Unicode set drops general categories Cc, Cn, Co, Cs, Mn and Me.** A lone control character or combining mark is neither drawable nor searchable.
+8. **The Unicode set drops general categories Cc, Cf, Cn, Co, Cs, Mn, Me, Zl and Zp.** A lone control or format character (a bidi override, the soft hyphen), line or paragraph separator, or combining mark is neither drawable nor searchable. The spaces (`Zs`) stay as rows.
 9. **The launcher's submodules stay `pub` after the move.** Narrowing about 60 files to re-exports is not a move, and it would touch every integration test import. It is left for a later piece of real work.
 10. **Versions:** Unicode 16.0 everywhere (no emoji bump, so today's names do not churn); CLDR at its latest release built on Unicode 16.0 (the builder confirms which in CLDR's release notes); Nerd Fonts v3.5.1 (the one the prior art measured).
 11. **wtype and `-`:** Task 12 runs `wtype -h` in the dev shell (it types nothing) to confirm that wtype reads stdin as `-`. If it does not, stop and ask the owner. The spec's fallback would put the symbol in argv, which the extended guardrail forbids.
@@ -67,14 +67,14 @@
 
 ## Lot overview
 
-- [ ] Lot 1 : the launcher moves to `features/launcher/`, `config.rs` splits into `config/` — moves only (Tasks M1-M4)
-- [ ] Lot 2 : the Nerd licence check, `emoji` renamed `symbols`, `fold` (Tasks 1-3)
-- [ ] Lot 3 : the tables and their generators: reader, emoji en/fr, Unicode en/fr (Tasks 4-6)
-- [ ] Lot 4 : ranking, recents and history, the row (Tasks 7-9)
-- [ ] Lot 5 : `type` and `skin_tone`, Shift+Enter and Ctrl+C, typing after the close, tones (Tasks 10-13)
-- [ ] Lot 6 : the missing-glyph mark (Tasks 14-15)
-- [ ] Lot 7 : Nerd glyphs, only if Task 1 passed (Tasks 16-17)
-- [ ] Lot 8 : measurements on pc-simu and the X230t, the launcher page, the changelog (Tasks 18-20)
+- [x] Lot 1 : the launcher moves to `features/launcher/`, `config.rs` splits into `config/` — moves only (Tasks M1-M4)
+- [x] Lot 2 : the Nerd licence check, `emoji` renamed `symbols`, `fold` (Tasks 1-3)
+- [x] Lot 3 : the tables and their generators: reader, emoji en/fr, Unicode en/fr (Tasks 4-6)
+- [x] Lot 4 : ranking, recents and history, the row (Tasks 7-9)
+- [x] Lot 5 : `type` and `skin_tone`, Shift+Enter and Ctrl+C, typing after the close, tones (Tasks 10-13)
+- [x] Lot 6 : the missing-glyph mark (Tasks 14-15)
+- [x] Lot 7 : Nerd glyphs, only if Task 1 passed (Tasks 16-17)
+- [x] Lot 8 : measurements on pc-simu and the X230t, the launcher page, the changelog (Tasks 18-20)
 
 The order follows the spec's "Left to the builder", except that the licence check comes first (Lot 2). Lot 7 can be dropped without touching the others.
 
@@ -138,7 +138,7 @@ The model is the notes move (`docs/superpowers/plans/2026-12-14-notes-marks.md`,
 **Files:** `docs/ARCHITECTURE.md`: the "Where each feature stands" rows become Launcher → `features/launcher/`, moved yes, and Tools menu → `features/launcher/tools/`, moved yes; the module map's `launcher/` lines change too. `docs/features/launcher.md:149`, `docs/features/tools-menu.md:336`, `docs/configuration.md:6`, and every other path that `grep -rn "launcher/" docs --include=*.md | grep -v "superpowers\|history"` finds in `docs/adding-a-module.md`, `STYLE.md`, `GLOSSARY.md`, `decisions.md`, `features/{timer,quick-settings,shield,wallpaper}.md` and `tour.md`. `docs/measurements.md`: one row under "Latest delivery".
 
 - [ ] **Step 1:** Update the paths. Run `durability` → PASS. Run `typos` on the touched docs. Commit `docs: the launcher's folder in the architecture`.
-- [ ] **Step 2:** Measure on pc-simu, the way Lot 8 says (remote worktrees, own target directories, `flock -o /tmp/alpheus-memory.lock`, `nice -n 19`). Compare the stripped `alpheus-demon` size in bytes with the base, then run `startup_tray::startup_pss_per_source` in 3 alternated pairings with `--exact`. Expected: equal within noise. Write the row the way the battery move's row is written, and commit it as `docs(measurements): the launcher's move`.
+- [ ] **Step 2 (deferred to Lot 8, 2026-12-15: the move changed no code; its measurement runs with the symbol picker's, against the same base):** Measure on pc-simu, the way Lot 8 says (remote worktrees, own target directories, `flock -o /tmp/alpheus-memory.lock`, `nice -n 19`). Compare the stripped `alpheus-demon` size in bytes with the base, then run `startup_tray::startup_pss_per_source` in 3 alternated pairings with `--exact`. Expected: equal within noise. Write the row the way the battery move's row is written, and commit it as `docs(measurements): the launcher's move`.
 
 ---
 
@@ -188,18 +188,18 @@ The model is the notes move (`docs/superpowers/plans/2026-12-14-notes-marks.md`,
 - Modify: `launcher/symbols.rs`; `crates/alpheus-daemon/Cargo.toml` (`[dev-dependencies] sha2.workspace = true`); `tests/guardrails.rs` (`line.rs` and `tables.rs` join the prefixes guard's list; the folder stays under `NO_THREAD_NOR_COMMAND`)
 
 **Interfaces:**
-- Line format, one row per line. English: `symbol\tname\tkeywords\tfolded\tflags\n`. French: `symbol\tname\tkeywords\tfolded\n`. `keywords` are joined by `|`. `folded` is empty when `fold(name|keywords)` equals `name|keywords`; otherwise it is that fold, and its first `|` separates the name from the keywords. `flags` is `t` for tone-capable, otherwise empty. No field holds `\t` or `\n`, and only `keywords` and `folded` hold `|`.
+- Line format, one row per line. English: `symbol\tname\tkeywords\tfolded\tflags\n`. French: `symbol\tname\tkeywords\tfolded\n`. `keywords` are stored already folded (they are never shown), joined by `|`, without an empty one, a repeat or one equal to the folded name. `folded` is `fold(name)`, empty when that equals `name`. `flags` is `t` for tone-capable, otherwise empty. No field holds `\t` or `\n`, and only `keywords` holds `|`.
 - Produces, in `symbols.rs`:
   - `#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)] pub enum Set { Emoji, Unicode, Nerd }`. The derive order is the ranking order. `Nerd` is added only in Lot 7.
   - `#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)] pub struct Row { pub set: Set, pub en: u32, pub fr: u32, pub french: bool }`. `en` and `fr` are the byte offsets of the row's lines; `french` says whether the French name was the one that matched.
-  - `#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)] pub struct Line<'a> { pub symbol: &'a str, pub name: &'a str, pub keywords: &'a str, pub folded: &'a str, pub tone: bool }`, and `impl Line<'_> { pub fn search(&self) -> (&str, &str) }`, which returns the folded name and keywords, or the plain ones when `folded` is empty.
+  - `#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)] pub struct Line<'a> { pub symbol: &'a str, pub name: &'a str, pub keywords: &'a str, pub folded: &'a str, pub tone: bool }`, and `impl Line<'_> { pub fn search(&self) -> (&str, &str) }`, which returns the folded name (`name` when `folded` is empty) and the keywords, which are already folded.
   - `pub fn rows(set: Set) -> impl Iterator<Item = (Row, Line<'static>, Line<'static>)>`: the English and French lines in lockstep. A set without a French table yields `Line::default()`.
   - `pub fn line(row: Row) -> Option<Line<'static>>`, `pub fn line_fr(row: Row) -> Option<Line<'static>>`.
 - In `line.rs`: `pub(super) fn parse(line: &str) -> Option<Line<'_>>` (both widths), `pub(super) fn lines(table: &'static str) -> impl Iterator<Item = (u32, Line<'static>)>`, `pub(super) fn at(table: &'static str, offset: u32) -> Option<Line<'static>>` (`None` unless `offset` starts a line).
 - In `tables/tests/pinned.rs`: `pub(super) fn pinned(var: &str) -> (String, String)`. It reads the file named by `ALPHEUS_<var>`, computes its sha256 with `sha2`, panics with `"<var>: sha256 <got>, expected <given>"` unless that equals `ALPHEUS_<var>_SHA256`, and returns `(text, sha)`.
 
 - [ ] **Step 1: Write the failing tests:**
-  - `line.rs`: `parse_reads_both_widths` (an English line with the `t` flag gives `tone: true`; a French 4-field line gives `tone: false`; 3 fields give `None`; an empty `symbol` gives `None`); `search_prefers_the_folded_text` (`"→\tflèche droite\tflèche\tfleche droite|fleche\t"` → `("fleche droite", "fleche")`); `at_reads_line_starts_only` (offset 0 and the second line's start → `Some`; offset 1 and an offset past the end → `None`).
+  - `line.rs`: `parse_reads_both_widths` (an English line with the `t` flag gives `tone: true`; a French 4-field line gives `tone: false`; 3 fields give `None`; an empty `symbol` gives `None`); `search_prefers_the_folded_text` (`"→\tflèche droite\tfleche|direction\tfleche droite\t"` → `("fleche droite", "fleche|direction")`); `at_reads_line_starts_only` (offset 0 and the second line's start → `Some`; offset 1 and an offset past the end → `None`).
   - `pinned.rs`: `a_file_whose_sha256_differs_is_refused` (a temp file, a wrong sha → the panic, through `std::panic::catch_unwind`); `a_matching_file_is_read` (sha from `sha2` of the same bytes). These two are not `#[ignore]`d.
 - [ ] **Step 2:** Run → FAIL.
 - [ ] **Step 3:** Implement. Keep today's `entries()`/`at()` callers (ranker, `choose.rs`, the view) compiling on the old emoji table until Task 5 replaces it. → PASS. Mutations: accept an offset not preceded by `\n` (`at_reads_line_starts_only` goes red); compare the sha in lowercase on one side only (red).
@@ -260,7 +260,7 @@ The model is the notes move (`docs/superpowers/plans/2026-12-14-notes-marks.md`,
   - `#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)] pub(super) enum Tier { Name, Keyword, Fuzzy }`.
   - `pub(super) fn prefix_tier(needle: &[&str], name: &str, keywords: &str) -> Option<Tier>`: `Name` when every needle word is the prefix of a word of `name`, otherwise `Keyword` when every needle word is the prefix of a word of `keywords`.
   - `pub struct Table { pub set: Set, pub en: &'static str, pub fr: &'static str }`. Fixture tables in tests are `&'static str` literals.
-  - `pub fn rank(matcher: &mut Matcher, needle: &str, tables: &[Table], limit: usize, frecency: &HashMap<&str, u32>) -> Vec<Hit>`. It folds the needle once and splits it with `words`; an empty word list returns an empty `Vec` (the caller lists recents). It walks each table in lockstep and takes, per row, the better of English and French (English on a tie). A row with no prefix tier keeps its best fuzzy score, matched with nucleo `Pattern::parse(needle, CaseMatching::Ignore, Normalization::Never)` against the folded name, then the folded keywords. Fuzzy rows are kept only when no row reached a prefix tier (Decision 4). Sort key: `(tier, Reverse(score / SCORE_BUCKET), Reverse(frecency), set, en)`; Task 17 puts `set == Nerd` in front of it. `frecency` is keyed by the symbol.
+  - `pub fn rank(matcher: &mut Matcher, needle: &str, tables: &[Table], limit: usize, frecency: &HashMap<&str, u32>) -> Vec<Hit>`. It folds the needle once and splits it with `words`; an empty word list returns an empty `Vec` (the caller lists recents). It walks each table in lockstep and takes, per row, the better of English and French (English on a tie). A row with no prefix tier keeps its best fuzzy score, matched with nucleo `Pattern::parse(needle, CaseMatching::Ignore, Normalization::Never)` against the folded name, then the folded keywords. Fuzzy rows are kept only when no row reached a prefix tier (Decision 4). Sort key: `(tier, Reverse(score / SCORE_BUCKET), Reverse(frecency), name length, set, en)`, the score of a Name row gaining one bucket when the first word of the name starts with the needle (`euro sign` before `globe showing europe`), the name length being the matched name's bytes (the tighter match; `not equal to` before `not asymptotically equal to`); Task 17 puts `set == Nerd` in front of it. `frecency` is keyed by the symbol.
 - `ranker.rs`: `pub fn rank_symbols(&mut self, text: &str, limit: usize, frecency: &HashMap<&str, u32>) -> Vec<Hit>`, which calls `rank` with the static tables.
 
 - [ ] **Step 1: Write the failing tests** in `rank/tests.rs`, on fixture tables:
@@ -381,13 +381,15 @@ The model is the notes move (`docs/superpowers/plans/2026-12-14-notes-marks.md`,
 - [ ] **Step 2:** FAIL → implement → PASS (`cargo test -q -p alpheus-paint`). Mutation: drop the ignore list (red).
 - [ ] **Step 3:** Commit `feat(paint): ask whether the fonts draw every character of a text`.
 
+> **Note from Lot 4's review (for this task and the view).** The name gap of Task 9 is computed from the summed `text_width` of the symbol's code points. A symbol that renders two cells wide but sums to one (❤️ is U+2764 plus U+FE0F, a keycap, a ZWJ sequence such as 👨‍👩‍👧) therefore gets the width-1 gap and its name starts one cell early next to a true width-2 emoji. The fix, if wanted, is a width rule for emoji rows (a row of the emoji set is width 2 unless it is a single narrow code point). It is cosmetic and not done in Lot 5.
+
 ### Task 15: The view marks a missing glyph
 
 **Files:**
 - Modify: `launcher/view.rs` (`pub trait GlyphCheck { fn has_glyphs(&mut self, text: &str) -> bool; }`; `pub fn render_with(l: &Launcher, b: &BoxLayout, glyphs: &mut dyn GlyphCheck) -> Boxed`; `render(l, b)` keeps its signature and calls `render_with` with a check that answers true); `view/panel.rs` and `view/panel/launcher.rs` (`sheet`, `item` and `symbol_item` take `glyphs`; `render_sheet` and `item` must not grow, so pass it through the existing helpers or a field of `Sheet`); `launcher/surface.rs` (`impl GlyphCheck for crate::painter::Fonts`, whose `has_glyphs` calls the paint crate's; the draw at the old line 546 calls `view::render_with(&open.model, &open.layout, fonts)`)
 
 **Interfaces:**
-- A symbol row whose check is false: `name_style = Style::MUTED`. The note shows the code point even for an emoji row: the first code point, followed by ` …` when the symbol has more. The glyph is left to the existing masking.
+- A symbol row whose check is false: `name_style = Style::MUTED`. The Unicode set keeps the spaces (`Zs`, Decision 8), which draw nothing: `has_glyphs` must answer true for a space row (a blank glyph is not a missing one), or the row is not marked. The note shows the code point even for an emoji row: the first code point, followed by ` …` when the symbol has more. The glyph is left to the existing masking.
 
 - [ ] **Step 1: Failing tests** (`view/panel/launcher/tests.rs`, with a fake `GlyphCheck` that counts its calls and answers from a set): `a_missing_glyph_is_marked_and_shows_its_code_point` (with `😀` missing: the row is drawn `MUTED` and its note is `U+1F600`; with `👩‍💻` missing, the note is `U+1F469 …`); `only_visible_rows_are_checked` (`:a`, many hits, `rows = 10`: the count is at most the page's rows); `the_row_stays_selectable` (Enter on a marked row still copies).
 - [ ] **Step 2:** FAIL → implement → PASS. Mutation: check every result instead of the page (the count test goes red).
@@ -455,6 +457,11 @@ Tasks 18 and 19 go to a dedicated measuring implementer. Budget: about 2 hours a
 **Files:**
 - Modify: `docs/features/launcher.md`: the `:` paragraph (the sets, both languages, the Nerd condition, folding, missing glyphs, recents; drop "an accented needle matches literally" for `:`), the keys table (`Shift+Enter`, `Ctrl+C` on a symbol row), "Configuration", "How it is built" (the `symbols/` files, the tables, the generators and how to rerun them), and "What it costs" (Task 18 and 19's figures)
 - Modify: `CHANGELOG.md` (an *Added* entry under Unreleased, with the measured cost)
+
+- **Notes carried from the earlier lots (for the page):**
+  - The missing-glyph sentence of the `:` paragraph (spec line ~204): a symbol the fonts lack is dimmed and shows its code point (the first one, then ` …` when it has more drawn code points), never hidden; only the visible rows are checked.
+  - `GlyphCheck` is implemented for `Fonts` in `view.rs` (`surface.rs` is at its size ceiling). The check is per code point: a ZWJ sequence or a flag whose pieces exist but whose ligature does not is not marked. Say so in the page.
+  - Nerd glyph names ship under Nerd Fonts' MIT licence (notice in NOTICE); only the id and the code point are stored. The generator is `regenerate_the_nerd_table`.
 
 - [ ] **Step 1:** Write. Run `durability` → PASS, `typos` → clean, and `--test wiki` → PASS. Commit `docs(launcher): the symbol picker`.
 

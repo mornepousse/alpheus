@@ -1,22 +1,25 @@
 # The quick notepad
 
-One pad of plain text, opened by a key bind of your own. This page says what it does, how to use it,
+One pad of plain text, with up to nine tabs, opened by a key bind of your own. This page says what it does, how to use it,
 how to configure it, how it is built, which rules the tests enforce on it, and what it costs. It
 describes the code as it is today.
 
 ## What it does
 
 `alpheus-launch --notes` toggles one pad, drawn as the launcher's box (60 columns and 14 text rows,
-down to 24 by 3 on a small output) on the focused output. It holds one note, in
-`$XDG_STATE_HOME/alpheus/notes.txt`: at most 64 KiB, owner only, written atomically.
+down to 24 by 3 on a small output) on the focused output. It holds up to nine notes, one per tab, in
+`$XDG_STATE_HOME/alpheus/`: `notes.txt` (tab 1), `notes-2.txt` to `notes-9.txt`; each at most 64 KiB,
+owner only, written atomically.
 
-- The file is read when the pad opens and written after a pause of two seconds in the typing, at
+- The pad opens on the tab it was closed on (`notes-tab`, below). The file of a tab is read when the
+  pad opens or the tab is switched to, and written after a pause of two seconds in the typing, at
   every close, and when the daemon stops.
 - Nothing of the pad is resident while it is closed: no surface, no keyboard, no timer, no text. The
   one exception is the text of a save that failed, kept for the next open (see the paragraph on a
   save that fails, below).
-- The title row says `saved` or `not saved`, and the help row reads
-  `esc close · ctrl+c copy · ctrl+v paste · ctrl+enter tick`, or the last message.
+- The title row says `Notes` (one tab) or the tab row (two tabs and more), then `saved` or `not saved`;
+  the help row reads `esc close · ctrl+t tab · ctrl+v paste · ctrl+enter tick`, or the last message
+  (`esc close · ctrl+c copy` on a read-only tab).
 
 **A file the pad cannot safely take over opens read only** and is never overwritten: moves, the
 selection and copy work, edits and paste are refused, and the reason is on the help row.
@@ -44,18 +47,77 @@ close saves. A `--notes` less than 250 ms after the one that opened the pad is i
 (`notes: toggle debounced`), because some compositors fire a key bind twice. The pad and the launcher
 share the box: opening one closes the other, and a waiting `--dmenu` is cancelled.
 
+**Tabs.** From two tabs on, the title row reads `1 courses  2 todo  3 new`: the tab's number, then the
+start of its first non-blank line (a leading mark or box, `# `, `// `, `[ ] `, is skipped; cut to 12
+cells with `…`; `new` when empty), the current tab in bold accent, the others muted, a tab whose file
+the pad cannot take over named `read only` in the warning colour. With a single tab the row says
+`Notes` as before. When the names do not fit the 46 cells before the status word (60-column box), the
+row narrows in four steps: every name at 12 cells; the others cut to the same width (down to 3 cells)
+with their number; the others reduced to their number; at last the current tab alone, as `3/7 cours…`
+(position, count, name cut to what is left: 10 cells in that example), and then the row cannot be
+clicked. On the 24-column box the row narrows the same way.
+
+A new tab (Ctrl+T) takes the lowest free number above the last tab, else the lowest free number
+below it; it exists only in memory until its first save, and an empty tab other than tab 1 leaves no
+file and is gone when the pad closes. At nine tabs the help row says `nine tabs at most`.
+
+Switching (Ctrl+Tab and friends, Alt+digit, a click on a tab) saves the current tab first, and
+refuses with `not saved: the tab stays open` when that fails; the target is then read from its file as
+it is on disk. Ctrl+Tab wraps from the last tab to the first. A paste still pending is dropped. Alt+N
+beyond the number of tabs does nothing.
+
+**Closing a tab (Ctrl+W).** An empty tab closes at once. A tab with text asks
+`close this tab? ctrl+w again · any other key keeps it`, on the help row, which on the 24-column box
+shows the question cut at the width of the box; a second Ctrl+W closes, Esc cancels the question
+without closing the pad, a switch, a click or the pad closing cancel it, and any other key cancels it
+and then does its own job; so does a key the pad does not map (F5, Ctrl+Z, Alt+a), which answers no. A
+modifier alone does not. The tab is saved if it was edited, then set aside, not deleted: its file is
+renamed to `notes-closed.txt`, one slot holding the last closed tab (see `docs/decisions.md`).
+Ctrl+Shift+T brings that tab back as a new tab when fewer than nine are open. If the slot is a link or
+a directory, or not ours, nothing moves and the help row says `the closed tab could not be kept`.
+A read-only tab cannot be closed (`a read-only tab cannot be closed`). An empty tab never replaces the
+slot: its 0-byte file, if any, is removed (as an empty pad's save removes it), and a file that gained
+text behind the pad is set aside like any other; a tab with text whose file vanished behind the pad is
+written to the slot from the pad's text, so the text is never lost. The only tab, with text, is asked
+and set aside, and stays as an empty tab; empty and alone, closing does nothing.
+
+After a close the tabs after it move one number down (`notes-4.txt` becomes `notes-3.txt`), in
+ascending order and never replacing a file. A read-only tab is never renamed: it keeps its number and a
+hole may appear, which the list skips (positions count tabs, not file numbers). Closing tab 1 next to
+a read-only tab 2 leaves an empty tab 1, whose file is free. A rename that fails stops the renumbering
+(`notes: tabs not renumbered (<kind>)`) and loses nothing. A crash in the middle of the renumbering
+can show one note twice (the file kept under two names is the same text), never lose one.
+
+**The state file `notes-tab`** holds the number of the tab the pad was closed on (one digit and a
+newline): read when the pad opens, written at the close only when it changed. Absent, refused, or a
+number that is not a tab now, it opens tab 1. A text kept after a failed save opens its own tab
+whatever the file says.
+
 **The keys.**
 
 | Keys | What they do |
 | --- | --- |
-| characters, Enter, Tab | type; Tab is four spaces |
+| characters, Enter, Tab | type; Tab is four spaces (Shift+Tab does nothing) |
 | Backspace, Delete, Ctrl+Backspace, Ctrl+Delete | erase a character, or a word |
 | arrows, Ctrl+arrows, Home, End, Ctrl+Home, Ctrl+End, Page Up, Page Down | move the caret, by character, word, line or page |
 | Shift with a move, Ctrl+A | select |
 | Ctrl+C, Ctrl+X | copy or cut the selection, through `copy` of `launcher.toml` |
 | Ctrl+V | paste the Wayland clipboard |
 | Ctrl+Enter | tick or untick the line's box; on a line without one, add a box after its indentation |
-| Esc | close |
+| Ctrl+T | a new tab |
+| Ctrl+W | close the tab (asks first when it has text) |
+| Ctrl+Shift+T | bring back the tab closed last |
+| Ctrl+Tab, Ctrl+Shift+Tab | next tab, previous tab (they wrap) |
+| Ctrl+Page Down, Ctrl+Page Up | next tab, previous tab |
+| Alt+1 to Alt+9 | go to that tab |
+| a click on a tab's name | go to that tab |
+| Esc | close (cancels the close question first) |
+
+Ctrl+T, Ctrl+W and Ctrl+Shift+T are read by letter, so they work with Caps Lock on and on any layout
+with Latin letters. Alt+digit is read by the key's position (`KEY_1` to `KEY_9`, the row above the
+letters), not by the symbol the layout gives, so it works on an AZERTY layout, where the digits need
+Shift; AltGr is not Alt and types as before. A held Ctrl+Tab or Ctrl+Page key repeats; Ctrl+T, Ctrl+W,
+Ctrl+Shift+T and Alt+digit never do.
 
 **Marks and boxes.** `notes.txt` stays plain text: a mark or a box is characters in the file, and
 the pad shows them as they are. A mark needs its space (`/etc/fstab` and `#tag` stay plain), may follow
@@ -83,7 +145,12 @@ there is no selection with the mouse.
 
 **Known limits.**
 
-- One pad: no several notes, no pinning, no colours beyond the line marks.
+- Nine tabs at most; no reordering, no renaming by hand (a tab is named by its first line), no
+  pinning, no colours beyond the line marks.
+- Alt+digit is the key's position, so a layout that moves the digit row moves the shortcut; a user bind
+  on Ctrl+Tab or Alt+digit in the compositor takes it before the pad (Ctrl+Page Up and Down then work).
+- Only the last closed tab can be reopened: the slot (`notes-closed.txt`) holds one tab and each close
+  replaces it.
 - No undo.
 - Copy and cut are capped at 4 KiB (one page, which a pipe holds whatever its size), and a cut whose
   copy program fails after it started loses the text, since the program is only known to have
@@ -92,7 +159,8 @@ there is no selection with the mouse.
   release the device, so one protocol object per open stays on the server until the bar exits
   (wlroots compositors, Sway and Mango among them, offer version 3; verified headless on Sway only).
 - There is no `fsync`, the rename being atomic.
-- Something else writing the file while the pad is open is overwritten by the pad's next save.
+- Something else writing the file of the current tab while it is shown is overwritten by the pad's next
+  save; a tab in the background is read again as it is on disk when it is switched to.
 
 ## Configuration
 
@@ -118,19 +186,25 @@ then the Wayland side (`mod.rs` declares them and re-exports `NotesApp`):
   selection, the help row — in the painter's frame, as the launcher's box.
 - `marks.rs`: one logical line read for its mark (a box, ticked or not, or the line's style) and
   where its box sits. Pure: computed while drawing and editing, nothing kept.
-- `store.rs`: the file. Read once when the pad opens, written after the pause in typing, and only
-  through `state_file` (atomic, private, never a followed link). Pure and silent: it never logs,
-  because the note is private.
+- `tabs.rs`: the tab list, pure and without I/O: the nine file names as statics (no `format!` builds a
+  notes path), the names of the tabs, next and previous with wrap, the new tab's number, the close's
+  target and the renumbering plan, the row's fitting and its hit test by column.
+- `store.rs`: the files. A tab is read when the pad opens or is switched to, written after the pause in
+  typing, and only through `state_file` (atomic, private, never a followed link); the listing, the
+  setting aside and the renumbering are here too. Pure and silent: it never logs, because the note is
+  private.
 - `paste.rs`: Ctrl+V, through the data device the pad creates when it opens. The pipe is a source of
   the event loop only while a paste is pending, bounded by `CAP`, so a clipboard owner that streams
   for ever is cut at the first byte past it. The pad never owns a selection and accepts no drop.
+- `switch.rs`: the glue of the tabs: opening on the remembered tab, the save-then-load of a switch, a
+  new or reopened tab, the close (saved, set aside, renumbered) and the state file at the pad's close.
 - `app.rs`: the pad as one feature of the `App`: the toggle decided purely (`decide`), the guard that
   saves what was typed and closes the pad on an error of its own, the outcomes of its keys, the
   autosave timer and the copy command.
 - `surface.rs`: the Wayland side, shaped like the launcher's. One centred `Overlay` layer surface
   with exclusive keyboard focus, one transparent scrim per output on the same layer to catch a click
   outside, the `App`'s keyboard, and buffers from a pool of its own. Everything lives in `OpenNotes`,
-  dropped whole on close.
+  the tab list and the current tab included, dropped whole on close.
 
 **One timer**, the autosave's, armed only while the pad is open and edited. There is no thread, and
 the paste pipe is on the loop only while a paste is pending.
@@ -152,7 +226,7 @@ nor the launcher's logs it (`notes error in <what>`, `launcher error in <what>`)
 
 These are enforced by tests, so a change that breaks one fails the build.
 
-- `the_notes_pure_parts_have_no_panicking_path_and_log_nothing` (`tests/guardrails.rs`): the eight pure
+- `the_notes_pure_parts_have_no_panicking_path_and_log_nothing` (`tests/guardrails.rs`): the nine pure
   files never panic, never slice a string by range (a boundary panic's message would embed the text)
   and never log, the note being private.
 - Marks and boxes. `marks_need_their_space`, `a_box_then_a_mark_and_the_tick_wins` and
@@ -180,6 +254,20 @@ These are enforced by tests, so a change that breaks one fails the build.
   text, its selection or its buffer.
 - `notes_files_are_written_only_through_state_file`: the note reaches the disk only through
   `state_file`, and only `store.rs` calls its writers.
+- Tabs. `the_notes_file_names_come_from_tabs_only`: no `format!` builds a notes path outside `tabs.rs`;
+  `the_notes_hold_at_most_nine_tabs`; `nothing_of_the_tabs_is_resident_while_closed`: `NotesApp` keeps
+  `open`, `timer` and `unsaved` and nothing else, so the tab list dies with the pad;
+  `a_tab_switch_saves_before_it_loads` and `an_unmapped_key_cancels_the_close_question` read the
+  source (`tests/guardrails_notes.rs`). In `switch/tests.rs`: `the_pad_opens_on_the_remembered_tab`,
+  `a_bad_state_file_opens_tab_one`, `the_kept_tab_wins_over_the_state_file`, `a_kept_new_tab_comes_back`,
+  `a_failed_save_refuses_the_switch`, `a_tab_removed_while_open_loads_empty`,
+  `an_empty_new_tab_leaves_no_file`, `reopen_at_nine_tabs_is_refused`, `remember_writes_only_a_change`,
+  `a_refused_slot_stops_the_close`, `renumber_skips_a_tab_without_a_file`,
+  `a_refused_file_keeps_its_number` (which also pins the empty tab 1). In `keys.rs`:
+  `ctrl_t_w_by_latin_keysym` (Caps Lock included), `ctrl_tab_and_its_reverse`, `alt_digit_by_position`,
+  `altgr_still_types`. In `tabs/tests.rs`: `fit_step_one_at_46` to `fit_step_four_at_20` and
+  `the_current_tab_is_always_named`. In `model/tests.rs`: `ctrl_w_asks_then_closes`,
+  `an_empty_tab_closes_without_asking`.
 - `the_notes_spawn_only_the_copy_command`: the pad runs one command, the copy program, with the text
   on its standard input; nothing else under `features/notes/` is started.
 - `the_notes_timer_and_pipe_live_only_while_open` and `the_paste_pipe_lives_only_while_the_pad_is_open`:
@@ -193,7 +281,9 @@ These are enforced by tests, so a change that breaks one fails the build.
 - `the_panic_hook_is_installed_before_anything_else`: the hook that names the thread and the place,
   never the message.
 - The headless tests run the real daemon on an isolated compositor:
-  `notes_type_close_and_find_the_file`, `notes_autosaves_while_open`,
+  `notes_tabs_new_switch_and_reopen_on_last`, `notes_tabs_close_asks_and_sets_aside`,
+  `notes_tabs_close_renumbers_files`, `notes_tabs_refused_file_stays_and_is_not_renamed`,
+  `notes_tabs_failed_save_refuses_the_switch`, `notes_type_close_and_find_the_file`, `notes_autosaves_while_open`,
   `notes_toggle_is_debounced_and_a_click_outside_closes`, `notes_replaces_the_launcher_and_back`,
   `notes_a_failed_close_save_is_kept_for_the_next_open`,
   `notes_a_kept_text_never_overwrites_a_newer_file`,
@@ -229,3 +319,12 @@ Measured in release, back to back with the version before it, 3 runs each (the
   closed again 1,064–1,120 KB against 1,092–1,116 KB. The delta is within the harness's spread (the
   branch reads lower, mostly in file-backed PSS, which follows the binary's layout); a mark costs
   one line scan per drawn row while the pad is open.
+- **Tabs:** nothing resident was added: the tab list lives in `OpenNotes` and is dropped with the pad;
+  `NotesApp` keeps `open`, `timer` and `unsaved`. Against `main`, release, three runs back to back on
+  pc-simu (the section "Notes tabs" of the memory tables): the one-tab open and closed figures stay in
+  the base's spread (open +925…+1,162 KB over closed against +989…+1,059 KB); with nine 2,000-character
+  tabs on disk, open is +949…+1,101 KB, closed again stays within +256 KB of anonymous memory, and the
+  first open takes 1,971-2,153 µs against 1,427-1,508 µs with one tab (+0.5…+0.65 ms: nine files read for
+  their names), the second 1,226-1,319 µs against 987-1,279 µs. The daemon's release binary grew by
+  32 KiB (9,073,592 to 9,106,360 B). At rest: 0 loop wake-ups in 5 s after a close, as before; there is
+  no new timer, thread, descriptor or dependency.

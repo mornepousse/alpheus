@@ -8,11 +8,11 @@ use super::draw::{LabelForm, session_form, session_label, slider};
 use super::*;
 use crate::config::ToggleConfig;
 use crate::features::battery::PowerState;
+use crate::features::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
 use crate::grid::{Grid, Tint};
 use crate::list::Boxed;
 use crate::osd::{BRIGHTNESS, MIC_OFF, MIC_ON};
 use crate::quick::dnd::DndChoice;
-use crate::quick::wifi::{OFF_NOTE, STRENGTH, WIFI_OFF, WIFI_ON};
 use crate::segments::VOLUME_MEDIUM;
 use crate::segments::{BELL, BLUETOOTH_CONNECTED};
 use crate::system::{
@@ -93,6 +93,7 @@ impl World {
             battery: self.battery.as_ref(),
             charge_limit: self.charge_limit,
             night: self.night,
+            portal: Default::default(),
         }
     }
 }
@@ -401,6 +402,7 @@ fn with_nothing_to_show_the_panel_is_empty() {
         battery: None,
         charge_limit: None,
         night: None,
+        portal: Default::default(),
     };
     let q = Quick::new(Focus::Sound, &l, Vec::new(), None, [None, None], 40);
     assert!(q.is_empty(&l), "nothing to open: the wiring logs it and opens nothing");
@@ -1179,10 +1181,10 @@ fn the_wifi_attempt_rides_the_panel_s_one_timer() {
         q.key(&l, Key::Char(c), false, t);
     }
     assert!(matches!(q.key(&l, Key::Enter, false, t), QuickAction::RunSecret { .. }));
-    assert_eq!(q.deadline(), Some(t + wifi::CONNECT_TIMEOUT));
-    let d = q.due(t + wifi::CONNECT_TIMEOUT);
+    assert_eq!(q.deadline(), Some(t + crate::features::wifi::CONNECT_TIMEOUT));
+    let d = q.due(t + crate::features::wifi::CONNECT_TIMEOUT);
     assert_eq!((d.wifi_failed, d.redraw), (Some("no answer in 20 s"), true));
-    assert_eq!(q.deadline(), Some(t + wifi::CONNECT_TIMEOUT + FAILED_SHOWN));
+    assert_eq!(q.deadline(), Some(t + crate::features::wifi::CONNECT_TIMEOUT + FAILED_SHOWN));
 }
 
 /// A held Backspace keeps erasing in the password field; elsewhere it
@@ -1420,4 +1422,26 @@ fn in_use_row_does_nothing_on_space() {
 fn without_the_gamma_global_and_without_a_command_the_row_is_absent() {
     let w = World::full();
     assert!(!shown(&w.live(), &panel_opened_on(&w, Focus::Top)).contains(&Row::NightLight));
+}
+
+#[test]
+fn live_asks_for_the_login_row_and_the_check_by_the_network_state() {
+    use crate::config::BarConfig;
+    use crate::system::{Link, NetState, Reach};
+    let online = |reach: Reach, connectivity| Feed::Ready(NetState::Online { link: Link::Ethernet, vpns: 0, reach, connectivity });
+    let read = |net: Feed<NetState>, portal: &[&str]| {
+        let mut config = BarConfig::default();
+        config.network.portal = portal.iter().map(ToString::to_string).collect();
+        let mut bar = Bar::new(config);
+        bar.network = net;
+        let l = live(&bar, &Dnd::user(false));
+        (l.portal.login, l.portal.recheck)
+    };
+    let portal = || online(Reach::Portal { uri: None }, 2);
+    assert_eq!(read(portal(), &["xdg-open"]), (true, true));
+    assert_eq!(read(portal(), &[]), (false, true), "portal = []: no row, the check stays");
+    assert_eq!(read(online(Reach::Limited, 3), &["xdg-open"]), (false, true), "limited: the check, no row");
+    assert_eq!(read(online(Reach::Full, 4), &["xdg-open"]), (false, false));
+    assert_eq!(read(Feed::Ready(NetState::Offline), &["xdg-open"]), (false, false));
+    assert_eq!(read(Feed::Waiting, &["xdg-open"]), (false, false));
 }

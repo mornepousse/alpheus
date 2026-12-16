@@ -18,7 +18,7 @@
 use super::pill::{self, Button, PillView};
 use crate::actions;
 use crate::grid::{Grid, Style};
-use crate::launcher::surface::{Redraw, plan_configure, plan_redraw};
+use crate::features::launcher::surface::{Redraw, plan_configure, plan_redraw};
 use crate::list::{self, Boxed};
 use crate::log::write as log;
 use crate::notify::bubbles;
