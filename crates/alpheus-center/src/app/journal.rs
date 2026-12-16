@@ -222,6 +222,24 @@ impl JournalView {
             self.scroll = Scroll::At(k);
         }
     }
+
+    /// A key while the filter is being typed: text, Backspace, Enter keeps it and Esc drops it. The
+    /// view goes back to the newest entry, except on a key that edits nothing.
+    fn edit_filter(&mut self, code: KeyCode) {
+        match code {
+            KeyCode::Esc => {
+                self.filter.clear();
+                self.filter_editing = false;
+            }
+            KeyCode::Enter => self.filter_editing = false,
+            KeyCode::Backspace => {
+                self.filter.pop();
+            }
+            KeyCode::Char(c) => self.filter.push(c),
+            _ => return,
+        }
+        self.set_offset(0);
+    }
 }
 
 impl App {
@@ -369,19 +387,7 @@ impl App {
             return true;
         }
         if j.filter_editing {
-            match e.code {
-                KeyCode::Esc => {
-                    j.filter.clear();
-                    j.filter_editing = false;
-                }
-                KeyCode::Enter => j.filter_editing = false,
-                KeyCode::Backspace => {
-                    j.filter.pop();
-                }
-                KeyCode::Char(c) => j.filter.push(c),
-                _ => return true,
-            }
-            j.set_offset(0);
+            j.edit_filter(e.code);
             return true;
         }
         let shown = j.visible().len();
