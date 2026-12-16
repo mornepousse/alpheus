@@ -764,7 +764,7 @@ impl App {
             Some(Item::WifiMore) => self.run_command(Command::Open(External::Network), now),
             Some(Item::WifiShare) => self.wifi_share(),
             Some(Item::WifiLogin) => self.send_op(Op::PortalLogin),
-            Some(Item::Voice(item)) => voice::activate(self, &item, &*run::process_env()),
+            Some(Item::Voice(item)) => voice::activate(self, &item, &*run::process_env(), now),
             _ => {}
         }
     }

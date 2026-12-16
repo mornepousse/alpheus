@@ -126,13 +126,13 @@ pub(super) fn choose(app: &mut App, right: bool) {
 /// by name (the one already saved is left alone, a stale or configured one is overwritten); the
 /// lexicon opens in `$VISUAL`, else `$EDITOR`, in the window (`env` reads them), and without either
 /// the status line says so.
-pub(super) fn activate(app: &mut App, item: &VoiceItem, env: &dyn Fn(&str) -> Option<OsString>) {
+pub(super) fn activate(app: &mut App, item: &VoiceItem, env: &dyn Fn(&str) -> Option<OsString>, now: Instant) {
     match item {
         VoiceItem::Speed => {}
         VoiceItem::Choice => save_choice(app),
         VoiceItem::Try => app.send_op(Op::VoiceSample),
         VoiceItem::Reset => app.send_op(Op::VoiceSet(VoiceSet::Reset)),
-        VoiceItem::Edit => edit(app, env),
+        VoiceItem::Edit => edit(app, env, now),
     }
 }
 
@@ -149,13 +149,13 @@ fn save_choice(app: &mut App) {
     app.send_op(Op::VoiceSet(VoiceSet::Voice(name)));
 }
 
-fn edit(app: &mut App, env: &dyn Fn(&str) -> Option<OsString>) {
+fn edit(app: &mut App, env: &dyn Fn(&str) -> Option<OsString>, now: Instant) {
     let Some(path) = settings(app).and_then(|s| s.lexicon.clone()) else { return };
     match editor_argv(env("VISUAL").as_deref(), env("EDITOR").as_deref(), Path::new(&path)) {
         Ok(argv) => app.queue_foreground(Foreground { argv, intro: None, tab: Tab::Voice }),
         Err(msg) => {
             app.status.error = Some(msg.to_string());
-            app.toast(msg.to_string(), true, Instant::now());
+            app.toast(msg.to_string(), true, now);
         }
     }
 }

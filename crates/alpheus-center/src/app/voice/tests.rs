@@ -133,7 +133,7 @@ fn enter_on_a_voice_sends_its_name() {
     choose(&mut a, true);
     assert_eq!(a.voice.cursor, Some(1));
     assert_eq!(sent(&mut a), vec![], "moving the chooser sends nothing");
-    activate(&mut a, &VoiceItem::Choice, &env_of(None, None));
+    activate(&mut a, &VoiceItem::Choice, &env_of(None, None), Instant::now());
     assert_eq!(sent(&mut a), vec![set(VoiceSet::Voice("Beta".into()))]);
     let Some(VoiceBody::On(s)) = a.data.voice.ready() else { panic!("not on") };
     assert_eq!(s.voice, Some(VoicePick { index: 1, from: VoiceFrom::Saved }));
@@ -153,17 +153,17 @@ fn the_chooser_stops_at_both_ends() {
 #[test]
 fn a_stale_voice_is_overwritten_by_enter_on_the_first() {
     let mut a = app_on(|s| s.voice = Some(VoicePick { index: 0, from: VoiceFrom::Stale }));
-    activate(&mut a, &VoiceItem::Choice, &env_of(None, None));
+    activate(&mut a, &VoiceItem::Choice, &env_of(None, None), Instant::now());
     assert_eq!(sent(&mut a), vec![set(VoiceSet::Voice("Alpha".into()))]);
     // Enter on the voice already saved sends nothing.
-    activate(&mut a, &VoiceItem::Choice, &env_of(None, None));
+    activate(&mut a, &VoiceItem::Choice, &env_of(None, None), Instant::now());
     assert_eq!(sent(&mut a), vec![]);
 }
 
 #[test]
 fn edit_hands_the_editor_the_lexicon() {
     let mut a = app_on(|_| {});
-    activate(&mut a, &VoiceItem::Edit, &env_of(Some("vi"), Some("nano")));
+    activate(&mut a, &VoiceItem::Edit, &env_of(Some("vi"), Some("nano")), Instant::now());
     let want = Foreground { argv: vec!["vi".into(), "/home/u/.config/alpheus/lexicon.txt".into()], intro: None, tab: Tab::Voice };
     assert_eq!(a.take_foreground(), Some(want));
     assert_eq!(sent(&mut a), vec![], "nothing goes through the worker");
@@ -172,8 +172,10 @@ fn edit_hands_the_editor_the_lexicon() {
 #[test]
 fn edit_without_an_editor_says_so() {
     let mut a = app_on(|_| {});
-    activate(&mut a, &VoiceItem::Edit, &env_of(None, Some("  ")));
+    let now = Instant::now() + std::time::Duration::from_secs(1000);
+    activate(&mut a, &VoiceItem::Edit, &env_of(None, Some("  ")), now);
     assert_eq!(a.take_foreground(), None);
+    assert_eq!(a.toasts.last().map(|t| t.until), Some(now + crate::app::TOAST_TTL), "the toast runs on the caller's clock");
     assert_eq!(a.status.error.as_deref(), Some("set $EDITOR to edit"));
     assert!(a.toasts.last().is_some_and(|t| t.error));
 }
@@ -181,8 +183,8 @@ fn edit_without_an_editor_says_so() {
 #[test]
 fn reset_and_try_send_their_verb() {
     let mut a = app_on(|_| {});
-    activate(&mut a, &VoiceItem::Reset, &env_of(None, None));
-    activate(&mut a, &VoiceItem::Try, &env_of(None, None));
+    activate(&mut a, &VoiceItem::Reset, &env_of(None, None), Instant::now());
+    activate(&mut a, &VoiceItem::Try, &env_of(None, None), Instant::now());
     assert_eq!(sent(&mut a), vec![set(VoiceSet::Reset), Request::Do(Op::VoiceSample)]);
 }
 
