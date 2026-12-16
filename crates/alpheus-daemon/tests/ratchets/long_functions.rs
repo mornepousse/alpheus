@@ -73,7 +73,6 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/wayland.rs", "new", 118),
     ("crates/alpheus-daemon/src/wayland.rs", "closed", 66),
     ("crates/alpheus-daemon/src/wayland.rs", "pointer_frame", 147),
-    ("crates/alpheus-polkit/src/run.rs", "run", 66),
 ];
 
 /// Functions over the ceiling whose body is one `match` or one array whose arms are data (workspace
