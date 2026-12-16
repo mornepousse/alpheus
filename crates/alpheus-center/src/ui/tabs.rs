@@ -28,7 +28,7 @@ use super::rail::tab_hue;
 use super::shape::{self, Ink};
 use super::sound;
 use crate::app::action::{Tab, profile_label};
-use crate::app::{App, Item, Loadable, toggle_label};
+use crate::app::{App, Item, Loadable, SliderId, ToggleId, toggle_label};
 use crate::theme::{Shape, Theme};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -162,25 +162,8 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
     let vx = lx + label_w;
     let label_max = usize::from(label_w - 1);
     match item {
-        Item::Slider(id) => {
-            put(buf, body, lx, y, &truncate(&app.slider_label(*id), label_max), label_style);
-            hits.push(row, Target::Item(i));
-            let (v, muted) = (app.slider_loadable(*id), app.slider_muted(*id));
-            let bar =
-                if rail { controls::gauge(buf, body, vx, y, &v, muted, th, hue) } else { draw_slider(buf, body, vx, y, &v, muted, th) };
-            if let Some(bar) = bar {
-                hits.push(bar, Target::Slider { item: i });
-            }
-        }
-        Item::Toggle(id) => {
-            put(buf, body, lx, y, toggle_label(*id), label_style);
-            hits.push(row, Target::Item(i));
-            if rail {
-                controls::switch(buf, body, vx, y, &app.toggle_loadable(*id), th, hue);
-            } else {
-                draw_toggle(buf, body, vx, y, &app.toggle_loadable(*id), th);
-            }
-        }
+        Item::Slider(id) => slider_row(buf, body, row, (lx, vx, label_max), i, *id, label_style, app, hits, (rail, hue)),
+        Item::Toggle(id) => toggle_row(buf, body, row, (lx, vx), i, *id, label_style, app, hits, (rail, hue)),
         Item::Profile => {
             put(buf, body, lx, y, "Energy profile", label_style);
             hits.push(row, Target::Item(i));
@@ -200,6 +183,54 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
             // Clickable area intentionally limited to the drawn button (not the whole row).
             hits.push(Rect::new(body.x, y, w + 2, 1), Target::Item(i));
         }
+    }
+}
+
+/// A slider's row: its label, then the gauge (Rail) or the bar; the row and the bar are clickable.
+#[allow(clippy::too_many_arguments)]
+fn slider_row(
+    buf: &mut Buffer,
+    body: Rect,
+    row: Rect,
+    (lx, vx, label_max): (u16, u16, usize),
+    i: usize,
+    id: SliderId,
+    label_style: Style,
+    app: &App,
+    hits: &mut HitMap,
+    (rail, hue): (bool, Color),
+) {
+    let (th, y) = (&app.theme, row.y);
+    put(buf, body, lx, y, &truncate(&app.slider_label(id), label_max), label_style);
+    hits.push(row, Target::Item(i));
+    let (v, muted) = (app.slider_loadable(id), app.slider_muted(id));
+    let bar = if rail { controls::gauge(buf, body, vx, y, &v, muted, th, hue) } else { draw_slider(buf, body, vx, y, &v, muted, th) };
+    if let Some(bar) = bar {
+        hits.push(bar, Target::Slider { item: i });
+    }
+}
+
+/// A switch's row: its label, then the switch (Rail) or the toggle; the whole row is clickable.
+#[allow(clippy::too_many_arguments)]
+fn toggle_row(
+    buf: &mut Buffer,
+    body: Rect,
+    row: Rect,
+    (lx, vx): (u16, u16),
+    i: usize,
+    id: ToggleId,
+    label_style: Style,
+    app: &App,
+    hits: &mut HitMap,
+    (rail, hue): (bool, Color),
+) {
+    let (th, y) = (&app.theme, row.y);
+    put(buf, body, lx, y, toggle_label(id), label_style);
+    hits.push(row, Target::Item(i));
+    if rail {
+        controls::switch(buf, body, vx, y, &app.toggle_loadable(id), th, hue);
+    } else {
+        draw_toggle(buf, body, vx, y, &app.toggle_loadable(id), th);
     }
 }
 

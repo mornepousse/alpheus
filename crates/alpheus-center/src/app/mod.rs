@@ -422,34 +422,25 @@ impl App {
             Some(item @ Item::Diag(DiagItem::Failed(..) | DiagItem::Loop(..))) => Some(item),
             _ => None,
         };
-        match u {
-            Update::Volume(r) => self.data.volume = r.into(),
-            Update::Brightness(r) => self.data.brightness = r.into(),
-            Update::Network(r) => self.data.network = r.into(),
-            Update::Bluetooth(r) => self.data.bluetooth = r.into(),
-            Update::Dnd(r) => self.data.dnd = r.into(),
-            Update::Kbd(r) => self.data.kbd = r.into(),
-            Update::NightQuick(r) => self.data.night_quick = r.into(),
-            Update::KeepAwake(r) => self.data.keep_awake = r.into(),
-            Update::Profiles(r) => self.data.profiles = r.into(),
-            Update::Audio(r) => self.data.audio = r.into(),
-            Update::Displays(r) => self.displays_read(r, now),
-            Update::Battery(r) => self.data.battery = r.into(),
-            Update::Shield(r) => self.data.shield = r.into(),
-            Update::Failed(Scope::System, r) => self.diag.failed_system.set(r),
-            Update::Failed(Scope::User, r) => self.diag.failed_user.set(r),
-            Update::Health(h) => self.diag.health = Some(h),
-            Update::Diag(read, result) => self.diag_update(read, result, now),
-            Update::Poke(answer) => self.diag.daemon = Some(answer),
-            Update::Done(op @ (Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays), r) => {
-                self.op_answered(&op);
-                self.displays_done(op, r, now);
+        if let Some(u) = self.data.store(u) {
+            match u {
+                Update::Displays(r) => self.displays_read(r, now),
+                Update::Failed(Scope::System, r) => self.diag.failed_system.set(r),
+                Update::Failed(Scope::User, r) => self.diag.failed_user.set(r),
+                Update::Health(h) => self.diag.health = Some(h),
+                Update::Diag(read, result) => self.diag_update(read, result, now),
+                Update::Poke(answer) => self.diag.daemon = Some(answer),
+                Update::Done(op @ (Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays), r) => {
+                    self.op_answered(&op);
+                    self.displays_done(op, r, now);
+                }
+                Update::Done(op, r) => {
+                    self.op_answered(&op);
+                    self.op_done(op, r, now);
+                }
+                Update::Superseded(op) => self.op_answered(&op),
+                _ => {} // a plain read, kept by `Data::store`
             }
-            Update::Done(op, r) => {
-                self.op_answered(&op);
-                self.op_done(op, r, now);
-            }
-            Update::Superseded(op) => self.op_answered(&op),
         }
         if let Some(kept) = keep
             && let Some(i) = self.items().iter().position(|i| *i == kept)

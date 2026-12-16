@@ -5,6 +5,7 @@
 use super::DiagItem;
 use super::Loadable;
 use super::action::Command;
+use super::worker::Update;
 use crate::backends::{AudioStatus, BtStatus, DndState, NetStatus, Profiles, Volume};
 use crate::displays::Output;
 use alpheus_common::radios::kbd_backlight::Kbd;
@@ -33,6 +34,28 @@ pub struct Data {
     pub battery: Loadable<BatteryBody>,
     /// The daemon's Shield state and blocked devices (the Network tab's Shield section).
     pub shield: Loadable<ShieldBody>,
+}
+
+impl Data {
+    /// Keeps a read that is only data for a field; any other update comes back to the app.
+    pub(crate) fn store(&mut self, u: Update) -> Option<Update> {
+        match u {
+            Update::Volume(r) => self.volume = r.into(),
+            Update::Brightness(r) => self.brightness = r.into(),
+            Update::Network(r) => self.network = r.into(),
+            Update::Bluetooth(r) => self.bluetooth = r.into(),
+            Update::Dnd(r) => self.dnd = r.into(),
+            Update::Kbd(r) => self.kbd = r.into(),
+            Update::NightQuick(r) => self.night_quick = r.into(),
+            Update::KeepAwake(r) => self.keep_awake = r.into(),
+            Update::Profiles(r) => self.profiles = r.into(),
+            Update::Audio(r) => self.audio = r.into(),
+            Update::Battery(r) => self.battery = r.into(),
+            Update::Shield(r) => self.shield = r.into(),
+            other => return Some(other),
+        }
+        None
+    }
 }
 
 /// A slider: the default output's volume, the backlight, or one node of the Sound tab.
