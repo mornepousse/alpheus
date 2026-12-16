@@ -1,5 +1,6 @@
 //! Open folder: the file shown in the file manager through `org.freedesktop.FileManager1.ShowItems`
-//! (`gdbus call`, with its own 2 s limit), falling back on `open` of the parent folder when `gdbus`
+//! (`gdbus call`, bounded by D-Bus's default reply timeout, about 25 s, plus its own 2 s `--timeout`
+//! on the method call), falling back on `open` of the parent folder when `gdbus`
 //! fails, times out or cannot start; and the file's URI for a user action's `{uri}`.
 //!
 //! `gdbus call` prints `Error: ...` and exits 1 when the call fails: no service on the bus
@@ -9,12 +10,12 @@
 
 use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::files::RecentFile;
-use crate::features::launcher::run::{Spawner, wrap};
+use crate::features::launcher::run::{SYSTEMD_RUN, Spawner, wrap};
 use crate::log::write as log;
 use crate::wayland::App;
-use alpheus_common::exec::{Executor, Watched};
+use alpheus_common::exec::{ExecError, Executor, Watched};
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
-use smithay_client_toolkit::reexports::calloop::{Interest, Mode, PostAction, RegistrationToken};
+use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode, PostAction, RegistrationToken};
 use std::fmt::Write;
 
 /// `file://` plus the path, every byte percent-encoded except `A-Z a-z 0-9 - . _ ~ /`: the result
@@ -85,9 +86,18 @@ pub fn begin(exec: &dyn Executor, items: ShowItems) -> Option<ShowRun> {
 
 /// `open` of the parent. A failure is a fixed word: the argv holds the path.
 fn fall_back(exec: &dyn Executor, fallback: Option<&[String]>) {
-    let Some((prog, args)) = fallback.and_then(<[String]>::split_first) else { return };
-    let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    if exec.spawn(prog, &args).is_err() {
+    let Some(argv) = fallback else { return };
+    let started = |argv: &[String]| {
+        let (prog, args) = argv.split_first().ok_or(ExecError::NotFound)?;
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        exec.spawn(prog, &args)
+    };
+    let mut result = started(argv);
+    // `systemd-run` itself missing: the program is started bare, as `run::launch` does.
+    if let (Err(ExecError::NotFound), Some(bare)) = (&result, argv.strip_prefix(&SYSTEMD_RUN.map(String::from))) {
+        result = started(bare);
+    }
+    if result.is_err() {
         log("launcher files: folder fallback failed");
     }
 }
@@ -107,8 +117,8 @@ impl ShowRun {
     }
 }
 
-/// Starts Open folder's call and puts its pidfd on the loop: quiet until `gdbus` ends (its 2 s limit
-/// at most), and removed with the answer. A call still pending is dropped first (its watch removed,
+/// Starts Open folder's call and puts its pidfd on the loop: quiet until `gdbus` ends (D-Bus's
+/// default timeout plus 2 s at most: the call first introspects the file manager), and removed with the answer. A call still pending is dropped first (its watch removed,
 /// its child killed). No descriptor or no loop: the fallback now.
 pub(crate) fn start(app: &mut App, items: ShowItems) {
     drop_pending(app);
@@ -130,20 +140,30 @@ pub(crate) fn start(app: &mut App, items: ShowItems) {
 
 /// The pidfd turned readable: the call ended. Its watch goes with this answer.
 fn ended(app: &mut App) -> PostAction {
-    let Some(mut run) = app.tools.show.take() else { return PostAction::Remove };
-    if run.ended(app.exec.as_ref()) {
-        // The loop removes this watch on our answer: it must not be removed again.
+    settle(&mut app.tools.show, app.exec.as_ref())
+}
+
+/// `ended` on the slot: a finished call leaves it (the loop removes the watch on our answer, so it
+/// is never removed again), a running one stays.
+fn settle(slot: &mut Option<ShowRun>, exec: &dyn Executor) -> PostAction {
+    let Some(mut run) = slot.take() else { return PostAction::Remove };
+    if run.ended(exec) {
         run.watch = None;
         return PostAction::Remove;
     }
-    app.tools.show = Some(run);
+    *slot = Some(run);
     PostAction::Continue
 }
 
 /// A call still pending is given up: its watch off the loop, its child killed by the drop.
 fn drop_pending(app: &mut App) {
-    if let Some(run) = app.tools.show.take()
-        && let (Some(handle), Some(token)) = (app.loop_handle.as_ref(), run.watch)
+    cancel(&mut app.tools.show, app.loop_handle.as_ref());
+}
+
+/// `drop_pending` on the slot and the loop (the loop's data is any: the tests run one of `()`).
+fn cancel<D>(slot: &mut Option<ShowRun>, handle: Option<&LoopHandle<'_, D>>) {
+    if let Some(run) = slot.take()
+        && let (Some(handle), Some(token)) = (handle, run.watch)
     {
         handle.remove(token);
     }

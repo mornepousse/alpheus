@@ -10,6 +10,12 @@ use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::files::rank::tests::file;
 use crate::features::launcher::run::{SYSTEMD_RUN, Spawner};
 use alpheus_common::exec::fake::FakeExecutor;
+use smithay_client_toolkit::reexports::calloop::EventLoop;
+use std::cell::Cell;
+use std::io::Write;
+use std::os::unix::net::UnixStream;
+use std::rc::Rc;
+use std::time::Duration;
 
 const GDBUS: &str = "gdbus call --session --dest org.freedesktop.FileManager1 --object-path /org/freedesktop/FileManager1 \
     --method org.freedesktop.FileManager1.ShowItems";
@@ -105,4 +111,73 @@ fn dropping_a_run_kills_its_child() {
     let run = begin(&fake, items("/home/user/a.txt", Spawner::Detached)).unwrap();
     drop(run);
     assert!(fake.children()[0].killed(), "a second Open folder replaces the first");
+}
+
+#[test]
+fn a_scope_that_cannot_start_retries_the_fallback_bare() {
+    use alpheus_common::exec::ExecError;
+    let fake = fake();
+    let scoped = format!("{} xdg-open /home/user/Documents", SYSTEMD_RUN.join(" "));
+    fake.respond(&scoped, Err(ExecError::NotFound));
+    fake.ok("xdg-open /home/user/Documents", "");
+    let mut run = begin(&fake, items("/home/user/Documents/report.pdf", Spawner::SystemdScope)).unwrap();
+    fake.children()[0].end(Some(1));
+    assert!(run.ended(&fake));
+    let calls = fake.calls();
+    assert_eq!(calls.get(calls.len().saturating_sub(2)), Some(&scoped));
+    assert_eq!(calls.last().map(String::as_str), Some("xdg-open /home/user/Documents"), "retried without systemd-run");
+}
+
+type Loop = EventLoop<'static, ()>;
+
+/// A socket pair's source on a loop of `()`, standing for the call's pidfd: the writer, and how many
+/// times the source fired.
+fn watched_pipe(event_loop: &Loop) -> (UnixStream, Rc<Cell<u32>>, RegistrationToken) {
+    let (rd, wr) = UnixStream::pair().unwrap();
+    let fired = Rc::new(Cell::new(0u32));
+    let seen = fired.clone();
+    let token = event_loop
+        .handle()
+        .insert_source(Generic::new(rd, Interest::READ, Mode::Edge), move |_, _, _: &mut ()| {
+            seen.set(seen.get() + 1);
+            Ok(PostAction::Continue)
+        })
+        .unwrap();
+    (wr, fired, token)
+}
+
+fn poke(event_loop: &mut Loop, mut wr: &UnixStream) {
+    // A removed source drops its end: the write may then fail, which is the point.
+    let _ = wr.write_all(b"x");
+    event_loop.dispatch(Some(Duration::from_millis(50)), &mut ()).unwrap();
+}
+
+#[test]
+fn a_pending_call_is_given_up_with_its_watch_and_its_child() {
+    let fake = fake();
+    let mut event_loop = Loop::try_new().unwrap();
+    let (wr, fired, token) = watched_pipe(&event_loop);
+    let mut run = begin(&fake, items("/home/user/a.txt", Spawner::Detached)).unwrap();
+    run.watch = Some(token);
+    let mut slot = Some(run);
+    poke(&mut event_loop, &wr);
+    assert_eq!(fired.get(), 1, "the watch is live");
+    cancel(&mut slot, Some(&event_loop.handle()));
+    assert!(slot.is_none());
+    assert!(fake.children()[0].killed(), "its child is killed by the drop");
+    poke(&mut event_loop, &wr);
+    assert_eq!(fired.get(), 1, "its watch is off the loop");
+    cancel(&mut slot, Some(&event_loop.handle()));
+}
+
+#[test]
+fn the_answer_removes_the_watch_once_and_a_running_call_stays() {
+    let fake = fake();
+    let mut slot = begin(&fake, items("/home/user/a.txt", Spawner::Detached));
+    assert_eq!(settle(&mut slot, &fake), PostAction::Continue);
+    assert!(slot.is_some(), "still running: kept");
+    fake.children()[0].end(Some(0));
+    assert_eq!(settle(&mut slot, &fake), PostAction::Remove);
+    assert!(slot.is_none());
+    assert_eq!(settle(&mut slot, &fake), PostAction::Remove, "nothing pending: removed");
 }
