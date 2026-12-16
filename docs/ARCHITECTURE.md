@@ -271,7 +271,7 @@ Each move updates its row.
 | [Voice](features/voice.md) | `features/voice/` (`config.rs`, `argv.rs`, `split.rs`, `lexicon.rs`, `reader.rs`, `dictation.rs`, `pill.rs` the pure parts; `app.rs`, `app/read.rs`, `app/dictate.rs`, `surface.rs`, `files.rs` the glue) | yes |
 | [Control center](features/control-center.md) (its terminal window) | `center/` | no |
 | [Displays](features/displays.md) | `outputs/` | no |
-| [Failed units](features/failed.md) | `failed/`, `sources/dbus/units.rs` | no |
+| [Failed units](features/failed.md) | `features/failed/`, `sources/dbus/units.rs` | yes |
 | [Hooks](features/hooks.md) | `hooks/` | no |
 | [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
 | [Launcher](features/launcher.md) | `features/launcher/` (`files.rs` and `files/` the recent files and Quick Look, `actions.rs` the action list, `queries.rs` the query history, `symbols.rs` and `symbols/` the `:` tables, pure) | yes |
@@ -457,8 +457,8 @@ Each has a page in [`features/`](features/README.md) unless noted.
   `[quick]` session command that is set, and reboot and power off ask first.
   **Architecture invariant:** `every_power_menu_activation_is_a_configured_session`,
   `the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry`.
-- **`failed/`** ([failed units](features/failed.md)). The count: the system manager's is a domain
-  of the D-Bus thread (`sources/dbus/units.rs`), the user manager's is read in `failed/app.rs`.
+- **`features/failed/`** ([failed units](features/failed.md)). The count: the system manager's is a domain
+  of the D-Bus thread (`sources/dbus/units.rs`), the user manager's is read in `features/failed/app.rs`.
   **Architecture invariant:** the user manager is asked for one property (`NFailedUnits`, never
   `GetAll`) and told `Subscribe`, nothing else of systemd's
   (`the_user_manager_is_asked_for_one_property_and_subscribed_to`).

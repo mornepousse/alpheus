@@ -1,30 +1,10 @@
-//! The user manager's count of failed units: the session bus's half of the `failed` module.
+//! The user manager's count of failed units: the session bus's half of the failed module, and its
+//! wiring on the daemon.
 //!
-//! `UserUnits` reads `NFailedUnits` of `org.freedesktop.systemd1` on the session bus, through the
-//! owner's unique name. It `Subscribe`s to systemd only when `[failed] subscribe` is on, and it reads
-//! the count again whenever the system count was read (`Msg::UnitsRead`: a poke, a resume, a read
-//! added to another domain's wake-up), so with the subscription off the user count follows the same
-//! triggers as the system count. The `impl App` block at the end ties it to the daemon: it starts
-//! the client, hands the count to the bar, the hooks and the notice, and answers
-//! `alpheus-launch --failed-refresh`.
-//!
-//! It rides the tray's session-bus connection, else the bar's own link (`link.rs`), exactly as the
-//! media module does: one connection, never one of its own. Calls and decoding are the tray's typed
-//! allowlist (a `Get` of the count property, the subscription, the owner's lookup).
-//!
-//! Never:
-//! - name the dbus crate or build a call by hand: the tray's typed calls and codec do that;
-//! - read anything but that one property: no whole-interface read (that of the Manager carries its
-//!   environment, which may hold secrets), and no unit name;
-//! - log anything but fixed words (no owner, no unit name, no path);
-//! - start a thread or a process.
-//!
-//! A guardrail counts the calls this file builds and looks for the word `method_call` in it, so no
-//! function here is named with it.
-//!
-//! See: docs/features/failed.md and
-//! docs/decisions.md ("The failed-units count is asked for one property, never the whole
-//! interface", "A source that is down is not a state").
+//! Never: name the dbus crate or build a call by hand (the tray's typed calls do), read more than the
+//!   one count property, log more than fixed words, or start a thread or a process.
+//! See: docs/features/failed.md, docs/decisions.md ("The failed-units count is asked for one property,
+//!   never the whole interface")
 
 use crate::link::{Host, LinkOutput, LinkUser, host};
 use crate::log::write as log;

@@ -1,19 +1,8 @@
 //! The failed-units module's pure half: the total of the two managers' counts, and the notice's rule.
 //!
-//! The `failed` module shows `󰀦 N` in the bar when systemd has units in the failed state. `N` is
-//! the system manager's count plus the user manager's, each when it is known (`total`). `Notice`
-//! decides when `[failed] notify` sends its one notification (`Notice::feed`), and `incoming` builds
-//! that notification. The counts come from other files: the system manager's from the D-Bus thread
-//! (`sources/dbus/units.rs`), the user manager's from `app.rs` in this folder; `notify/app.rs`
-//! feeds the notice and sends it.
-//!
-//! Never:
-//! - read a bus, a file or a clock: it only works on the counts it is handed;
-//! - start anything (a thread, a process, a timer).
-//!
-//! See: docs/features/failed.md and
-//! docs/decisions.md ("A source that is down is not a state", "The failed-units notice waits for
-//! both managers").
+//! Never: read a bus, a file or a clock, or start anything; it only works on the counts it is handed.
+//! See: docs/features/failed.md, docs/decisions.md ("A source that is down is not a state", "The
+//!   failed-units notice waits for both managers")
 
 use crate::config::{BarConfig, ModuleId};
 use crate::notify::{Incoming, Urgency};
