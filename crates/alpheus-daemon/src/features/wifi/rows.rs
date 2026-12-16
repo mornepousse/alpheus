@@ -73,31 +73,6 @@ pub fn hidden(ssid: &[u8]) -> bool {
     ssid.iter().all(|b| *b == 0) || label(ssid).is_empty()
 }
 
-/// An SSID that cannot be one nmcli argument as it is: empty, holding a NUL, starting with `-`
-/// (read as an option), not UTF-8, or one nmcli reads as something else: `h`, `he`, `hel`, `help`
-/// (the word help), or six hexadecimal groups (a BSSID). See docs/decisions.md, "An SSID that nmcli
-/// would misread is never passed to it".
-pub fn refused(ssid: &[u8]) -> bool {
-    ssid.is_empty()
-        || ssid.contains(&0)
-        || ssid.first() == Some(&b'-')
-        || std::str::from_utf8(ssid).is_err()
-        || b"help".starts_with(ssid)
-        || looks_like_bssid(ssid)
-}
-
-/// Six groups of one or two hexadecimal digits, joined by ':' or '-' (as libnm parses a BSSID).
-fn looks_like_bssid(ssid: &[u8]) -> bool {
-    // Tried once for each separator; `groups` counts the groups seen while `all` checks each one.
-    b":-".iter().any(|sep| {
-        let mut groups = 0;
-        ssid.split(|b| b == sep).all(|g| {
-            groups += 1;
-            (1..=2).contains(&g.len()) && g.iter().all(u8::is_ascii_hexdigit)
-        }) && groups == 6
-    })
-}
-
 /// "● HomeNet-5G  ▂▄▆█ 🔒 saved": ● on the connected one in the accent,
 /// the SSID cut to fit, then the signal, the lock for a secured one, and the tag. The signal and
 /// the lock sit in one column on every row: the tag's room is the widest tag's, one cell from the

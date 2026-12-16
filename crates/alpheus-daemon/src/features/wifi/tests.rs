@@ -704,17 +704,6 @@ fn hidden_ssids_are_left_out_and_a_connected_one_says_so() {
     assert!(!labels(&w).iter().any(|l| l.is_empty()), "{:?}", labels(&w));
 }
 
-/// nmcli reads a BSSID-looking SSID as a BSSID, and h, he, hel, help as help.
-#[test]
-fn bssid_and_help_lookalikes_are_refused() {
-    for ssid in ["00:00:5E:00:53:01", "00-00-5e-00-53-01", "0:0:5E:0:53:1", "h", "he", "hel", "help"] {
-        assert!(refused(ssid.as_bytes()), "{ssid}");
-    }
-    for ssid in ["helpdesk", "Help", "00:00:5E:00:53", "00:00:5E:00:53:0G", "Maison-Test:01"] {
-        assert!(!refused(ssid.as_bytes()), "{ssid}");
-    }
-}
-
 /// The selection is an SSID, not a position: it follows its network across a
 /// reorder.
 /// The detail opens before its list is read (`Searching…`); the selection

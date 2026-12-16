@@ -49,6 +49,31 @@ pub fn vpn_argv(uuid: &str, up: bool) -> Vec<String> {
     argv(&["nmcli", "connection", if up { "up" } else { "down" }, "uuid", uuid])
 }
 
+/// An SSID that cannot be one nmcli argument as it is: empty, holding a NUL, starting with `-`
+/// (read as an option), not UTF-8, or one nmcli reads as something else: `h`, `he`, `hel`, `help`
+/// (the word help), or six hexadecimal groups (a BSSID). See docs/decisions.md, "An SSID that nmcli
+/// would misread is never passed to it".
+pub fn refused(ssid: &[u8]) -> bool {
+    ssid.is_empty()
+        || ssid.contains(&0)
+        || ssid.first() == Some(&b'-')
+        || std::str::from_utf8(ssid).is_err()
+        || b"help".starts_with(ssid)
+        || looks_like_bssid(ssid)
+}
+
+/// Six groups of one or two hexadecimal digits, joined by ':' or '-' (as libnm parses a BSSID).
+fn looks_like_bssid(ssid: &[u8]) -> bool {
+    // Tried once for each separator; `groups` counts the groups seen while `all` checks each one.
+    b":-".iter().any(|sep| {
+        let mut groups = 0;
+        ssid.split(|b| b == sep).all(|g| {
+            groups += 1;
+            (1..=2).contains(&g.len()) && g.iter().all(u8::is_ascii_hexdigit)
+        }) && groups == 6
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,5 +100,16 @@ mod tests {
         let v = wifi_enter_argv(WifiEnter::Open { ssid: "-x a b" });
         assert_eq!(v.last().map(String::as_str), Some("-x a b"));
         assert_eq!(v.len(), 5);
+    }
+
+    /// nmcli reads a BSSID-looking SSID as a BSSID, and h, he, hel, help as help.
+    #[test]
+    fn bssid_and_help_lookalikes_are_refused() {
+        for ssid in ["00:00:5E:00:53:01", "00-00-5e-00-53-01", "0:0:5E:0:53:1", "h", "he", "hel", "help"] {
+            assert!(refused(ssid.as_bytes()), "{ssid}");
+        }
+        for ssid in ["helpdesk", "Help", "00:00:5E:00:53", "00:00:5E:00:53:0G", "Maison-Test:01"] {
+            assert!(!refused(ssid.as_bytes()), "{ssid}");
+        }
     }
 }
