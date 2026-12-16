@@ -1178,7 +1178,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("outputs/app.rs", "Generic::new", 1),
         // A dmenu client's hang-up watch: only while its menu is open.
         ("features/launcher/host.rs", "Generic::new", 1),
-        // Open folder's `gdbus` pidfd: only until that `gdbus` ends (2 s timeout), removed with its answer.
+        // Open folder's `gdbus` pidfd: only until that `gdbus` ends (D-Bus's default timeout plus 2 s), removed with its answer.
         ("features/launcher/files/show.rs", "Generic::new", 1),
         // The theme's inotify fd: readable only when theme.toml or a colour file
         // changes; `drain` reads it to EAGAIN, so it never wakes the loop at rest.
@@ -4670,18 +4670,6 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
     for p in ["spawn_with_input(", ".spawn(", "Command::new", ".run(", ".capture("] {
         assert!(!deliver.contains(p), "{p} in deliver.rs");
     }
-}
-
-/// Quick notes: a press on the bar while the pad is open closes
-/// it, and the launcher button then opens the launcher — opening one closes the other. Only the
-/// launcher's own close swallows its button (`click`'s `launcher_was_open`).
-#[test]
-fn a_bar_press_swallows_only_a_launcher_it_closed() {
-    let (_, text) = source_files().into_iter().find(|(p, _)| relative_path(p) == "wayland.rs").expect("wayland.rs");
-    let prod = production_code_without_comments(&text);
-    let body = function_body(&prod, "fn pointer_frame(");
-    assert!(body.contains("self.click(qh, i, ev.position.0, b, launcher_was_open)"), "click gets the launcher's own state: {body}");
-    assert!(!body.contains("launcher_was_open || notes_was_open"), "the pad's close never swallows the launcher button");
 }
 
 /// The paste pipe is a source of the loop only inside `features/notes/paste.rs`, and

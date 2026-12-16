@@ -449,3 +449,14 @@ fn the_query_history_logs_a_fixed_word() {
     let q = production_code(&file("features/launcher/queries.rs"));
     assert!(!q.contains("log(") && !q.contains("crate::log"), "queries.rs logs nothing");
 }
+
+/// Quick notes: a press on the bar while the pad is open closes
+/// it, and the launcher button then opens the launcher — opening one closes the other. Only the
+/// launcher's own close swallows its button (`click`'s `launcher_was_open`).
+#[test]
+fn a_bar_press_swallows_only_a_launcher_it_closed() {
+    let prod = production_code_without_comments(&file("wayland.rs"));
+    let body = function_body(&prod, "fn pointer_frame(");
+    assert!(body.contains("self.click(qh, i, ev.position.0, b, launcher_was_open)"), "click gets the launcher's own state: {body}");
+    assert!(!body.contains("launcher_was_open || notes_was_open"), "the pad's close never swallows the launcher button");
+}
