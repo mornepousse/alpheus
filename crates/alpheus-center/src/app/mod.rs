@@ -45,9 +45,9 @@ mod sound;
 pub mod tab;
 pub mod worker;
 
-use crate::backends::{AudioNode, BResult, BackendError, DndState, NodeRef, PowerAction, SessionCommands, UnitAction, brightness};
 #[cfg(test)]
 use crate::backends::{AudioStatus, BtStatus, NetStatus, Profiles, Volume};
+use crate::backends::{BResult, BackendError, DndState, NodeRef, PowerAction, SessionCommands, UnitAction, brightness};
 use crate::config::Config;
 use crate::diagnostics::query::Scope;
 #[cfg(test)]
@@ -55,7 +55,6 @@ use crate::displays::Output;
 use crate::fuzzy;
 use crate::theme::Theme;
 use action::{Command, External, Tab, palette_entries, profile_label};
-use alpheus_common::radios::kbd_backlight::Kbd;
 pub use appearance::AppearanceTab;
 pub use diagnostics::{DiagItem, DiagnosticsTab};
 pub use displays::{DisplaysTab, KEEP_DELAY, Keep, Panel, PanelField, PlaceChoice, SaveDialog, Trial};
@@ -894,56 +893,6 @@ impl App {
 
     // ── Views for rendering ──────────────────────────────────────────
 
-    /// The audio node `id`, an output or an input, once the audio data has loaded.
-    fn node(&self, id: u32) -> Option<&AudioNode> {
-        let audio = self.data.audio.ready()?;
-        audio.sinks.iter().chain(&audio.sources).find(|n| n.id == id)
-    }
-
-    /// A slider's value as a `Loadable`, so the drawing can say loading or failed.
-    pub fn slider_loadable(&self, id: SliderId) -> Loadable<u8> {
-        match id {
-            SliderId::Volume => self.data.volume.map(|v| v.percent),
-            SliderId::Brightness => self.data.brightness.clone(),
-            SliderId::Kbd => self.data.kbd.map(|k| k.as_ref().map_or(0, Kbd::percent)),
-            SliderId::Node(n) => match &self.data.audio {
-                // The data is read but holds no such node (it left between two reads): loading.
-                Loadable::Ready(_) => match self.node(n) {
-                    Some(x) => Loadable::Ready(x.volume.percent),
-                    None => Loadable::Loading,
-                },
-                other => other.map(|_| 0),
-            },
-        }
-    }
-
-    /// A slider's value, when it is known.
-    pub fn slider_value(&self, id: SliderId) -> Option<u8> {
-        self.slider_loadable(id).ready().copied()
-    }
-
-    /// Whether the slider's node is muted (brightness never is).
-    pub fn slider_muted(&self, id: SliderId) -> bool {
-        match id {
-            SliderId::Volume => self.data.volume.ready().is_some_and(|v| v.muted),
-            SliderId::Brightness | SliderId::Kbd => false,
-            SliderId::Node(n) => self.node(n).is_some_and(|x| x.volume.muted),
-        }
-    }
-
-    /// The slider's row label; a node's carries a `●` when it is the default.
-    pub fn slider_label(&self, id: SliderId) -> String {
-        match id {
-            SliderId::Volume => "Volume".into(),
-            SliderId::Brightness => "Brightness".into(),
-            SliderId::Kbd => "Keyboard backlight".into(),
-            SliderId::Node(n) => match self.node(n) {
-                Some(x) => format!("{} {}", if x.default { "●" } else { " " }, x.name),
-                None => "?".into(),
-            },
-        }
-    }
-
     /// A toggle's state as a `Loadable` (an unknown one reads as off; see `toggle_unknown`).
     pub fn toggle_loadable(&self, id: ToggleId) -> Loadable<bool> {
         match id {
@@ -956,6 +905,8 @@ impl App {
         }
     }
 }
+
+mod sliders;
 
 #[cfg(test)]
 pub(crate) mod testing;

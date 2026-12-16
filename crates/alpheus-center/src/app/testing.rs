@@ -1,7 +1,7 @@
 //! The test fixtures of the control center's app: canned backends, a ready app, display profiles.
 
 use super::*;
-use crate::backends::Displays;
+use crate::backends::{AudioNode, Displays};
 use crate::displays::Step;
 use crate::displays::wire::{Snapshot, Status, TrialState};
 use std::sync::Mutex;
