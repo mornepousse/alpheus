@@ -61,3 +61,18 @@ fn the_server_taking_its_name_gives_an_owed_bubble() {
     let view = crate::notify::NotifyView { unread: 0, dnd: false, serving: true };
     assert_eq!(p.feed(&Msg::Notifications(view), true), [Order::Bubble { wifi: true }]);
 }
+
+#[test]
+fn portal_login_opens_only_in_portal_state() {
+    let (mut p, exec) = (app(), FakeExecutor::new());
+    exec.respond(&format!("xdg-open {URL}"), Ok(Output::ok("")));
+    assert_eq!(p.request(&exec), Reply::Error("no login page".into()));
+    assert!(exec.calls().is_empty(), "no portal: nothing runs");
+    p.feed(&portal_state(), true);
+    assert_eq!(p.request(&exec), Reply::Done);
+    assert_eq!(exec.calls(), [format!("xdg-open {URL}")]);
+    // The page left (online again): refused again.
+    p.feed(&Msg::Network(Some(NetState::Online { link: Link::Wifi, vpns: 0, reach: Reach::Full, connectivity: 4 })), true);
+    assert_eq!(p.request(&exec), Reply::Error("no login page".into()));
+    assert_eq!(exec.calls().len(), 1);
+}

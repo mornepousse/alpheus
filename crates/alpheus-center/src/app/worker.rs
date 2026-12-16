@@ -142,6 +142,10 @@ pub enum Op {
     WifiEnter(WifiEnterOwned),
     /// One rescan, asked when the Network tab is shown (never on its period).
     WifiRescan,
+    /// Starts the QR program with the panel's line (`share_argv`).
+    WifiShare(Vec<String>),
+    /// Asks the daemon to open the captive portal's login page.
+    PortalLogin,
     SetDnd(bool),
     /// Do not disturb on for a while or until a time (the six durations of Home).
     SetDndUntil(DndEnd),
@@ -255,6 +259,8 @@ pub enum Update {
     Airplane(BResult<Option<Airplane>>),
     Vpn(BResult<Vec<VpnProfile>>),
     Wifi(BResult<Vec<WifiNetwork>>),
+    /// Read with the Wi-Fi list (one update more for `Domain::Wifi`).
+    Portal(BResult<bool>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
@@ -294,7 +300,13 @@ impl Op {
             Op::ShieldToggle | Op::ShieldAllow(_) => &[Domain::Shield],
             Op::NightSet(_) => &[Domain::NightAuto],
             Op::UnitUser(..) => &[Domain::Failed],
-            Op::Power(_) | Op::PowerEntry(_) | Op::FailedRefresh | Op::Copy { .. } | Op::WifiRescan => &[],
+            Op::Power(_)
+            | Op::PowerEntry(_)
+            | Op::FailedRefresh
+            | Op::Copy { .. }
+            | Op::WifiRescan
+            | Op::WifiShare(_)
+            | Op::PortalLogin => &[],
         }
     }
 }
@@ -311,6 +323,7 @@ pub fn empty_env() -> Env {
 /// What reading `d` gives: one update, two for the failed units (one per manager).
 pub fn fetch_all(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString>) -> Vec<Update> {
     match d {
+        Domain::Wifi => vec![fetch_with(b, d, var), Update::Portal(b.network.portal())],
         Domain::Failed => [Scope::System, Scope::User].into_iter().map(|s| Update::Failed(s, b.diagnostics.failed(s))).collect(),
         d => vec![fetch_with(b, d, var)],
     }
@@ -411,6 +424,8 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::Vpn { uuid, up } => b.network.vpn_set(uuid, *up),
         Op::WifiEnter(e) => b.network.wifi_enter(e),
         Op::WifiRescan => b.network.rescan(),
+        Op::WifiShare(argv) => b.network.share(argv),
+        Op::PortalLogin => b.portal.login().map_err(BackendError::Daemon),
         Op::SetDnd(on) => b.notifications.set_dnd(*on),
         Op::SetDndUntil(end) => b.notifications.set_dnd_end(*end),
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),

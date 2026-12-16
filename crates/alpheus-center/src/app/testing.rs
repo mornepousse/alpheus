@@ -109,6 +109,7 @@ pub fn ready_app() -> App {
         airplane: Loadable::Ready(None),
         vpn: Loadable::Ready(Vec::new()),
         wifi: Loadable::Ready(Vec::new()),
+        portal: Loadable::Ready(false),
         battery: Loadable::Ready(alpheus_common::wire::battery::BatteryBody::Off),
         // Not configured: the Network tab has no Shield section.
         shield: Loadable::Failed(alpheus_common::wire::shield::NOT_CONFIGURED.into()),

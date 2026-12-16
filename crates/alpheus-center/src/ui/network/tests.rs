@@ -111,3 +111,22 @@ fn the_wifi_list_shows_signal_lock_and_tag() {
     assert!(!text.contains('\u{1b}'), "an SSID is cleaned before it is drawn");
     insta::assert_snapshot!("network_tab_wifi_list", text);
 }
+
+#[test]
+fn share_and_log_in_are_rows_above_more() {
+    use crate::backends::{WifiNetwork, WifiSecurity};
+    let mut a = ready_app();
+    a.go_tab(Tab::Network, Instant::now());
+    a.wifi_share = Some("/opt/alpheus/alpheus-wifi-qr".into());
+    a.data.portal = crate::app::Loadable::Ready(true);
+    a.data.wifi = crate::app::Loadable::Ready(vec![WifiNetwork {
+        ssid: b"home-5g".to_vec(),
+        signal: 80,
+        security: WifiSecurity::Psk,
+        saved: Some("11111111-2222-4333-8444-000000000002".into()),
+        active: true,
+    }]);
+    let text = draw(&a, 80, 24).0.join("\n");
+    let at = |s: &str| text.find(s).unwrap_or_else(|| panic!("{s} in\n{text}"));
+    assert!(at("home-5g") < at("[ Share network ]") && at("[ Share network ]") < at("[ Log in… ]") && at("[ Log in… ]") < at("[ More… ]"));
+}

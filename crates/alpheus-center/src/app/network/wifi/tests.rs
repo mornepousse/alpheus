@@ -144,3 +144,59 @@ fn the_tab_shown_reads_the_list_with_its_other_domains() {
     assert!(!Domain::Wifi.on_period());
     assert!(Domain::Network.on_period());
 }
+
+fn connected_with_profile() -> Vec<WifiNetwork> {
+    vec![net(b"home-5g", WifiSecurity::Psk, Some(UUID), true), net(b"cafe-guest", WifiSecurity::Open, None, false)]
+}
+
+#[test]
+fn share_shows_only_beside_the_program() {
+    let mut a = network_tab(connected_with_profile());
+    assert!(!a.items().contains(&Item::WifiShare), "no program beside this one");
+    a.wifi_share = Some(std::path::PathBuf::from("/opt/alpheus/alpheus-wifi-qr"));
+    assert!(a.items().contains(&Item::WifiShare));
+    // Nothing connected, or the connected one has no profile: nothing to share.
+    a.data.wifi = Loadable::Ready(vec![net(b"home-5g", WifiSecurity::Psk, Some(UUID), false)]);
+    assert!(!a.items().contains(&Item::WifiShare));
+    a.data.wifi = Loadable::Ready(vec![net(b"home-5g", WifiSecurity::Psk, None, true)]);
+    assert!(!a.items().contains(&Item::WifiShare));
+    // Enter runs the panel's line, detached, through the worker.
+    a.data.wifi = Loadable::Ready(connected_with_profile());
+    a.wifi_share();
+    assert_eq!(sent(&mut a), vec![Op::WifiShare(["/opt/alpheus/alpheus-wifi-qr", "--uuid", UUID].map(String::from).to_vec())]);
+    let f = Arc::new(FakeExecutor::new());
+    f.ok(&format!("/opt/alpheus/alpheus-wifi-qr --uuid {UUID}"), "");
+    let b = Backends::system_isolated(f.clone(), std::env::temp_dir().join("alpheus-wifi-no-runtime"));
+    assert_eq!(perform(&b, &Op::WifiShare(["/opt/alpheus/alpheus-wifi-qr", "--uuid", UUID].map(String::from).to_vec())), Ok(()));
+    assert_eq!(f.calls(), [format!("/opt/alpheus/alpheus-wifi-qr --uuid {UUID}")]);
+}
+
+#[test]
+fn log_in_shows_only_in_portal_state() {
+    let mut a = network_tab(connected_with_profile());
+    assert!(!a.items().contains(&Item::WifiLogin));
+    a.data.portal = Loadable::Ready(true);
+    assert!(a.items().contains(&Item::WifiLogin));
+    let at = a.items().iter().position(|i| *i == Item::WifiLogin).unwrap();
+    a.focus = at;
+    a.activate(Instant::now());
+    assert_eq!(sent(&mut a), vec![Op::PortalLogin]);
+    let portal = Arc::new(crate::backends::portal::testing::FakePortal::default());
+    let mut b = Backends::system_isolated(Arc::new(FakeExecutor::new()), std::env::temp_dir().join("alpheus-wifi-no-runtime"));
+    b.portal = portal.clone();
+    assert_eq!(perform(&b, &Op::PortalLogin), Ok(()));
+    assert_eq!(*portal.logins.lock().unwrap(), 1);
+}
+
+#[test]
+fn the_wifi_read_brings_the_portal_state_with_it() {
+    let f = Arc::new(FakeExecutor::new());
+    f.ok("nmcli -t -f CONNECTIVITY general", "portal\n");
+    let b = Backends::system_isolated(f, std::env::temp_dir().join("alpheus-wifi-no-runtime"));
+    let ups = fetch_all(&b, Domain::Wifi, &|_| None);
+    assert_eq!(ups.len(), 2);
+    assert_eq!(ups[1], Update::Portal(Ok(true)));
+    let mut a = network_tab(vec![]);
+    a.on_update(ups[1].clone(), Instant::now());
+    assert_eq!(a.data.portal, Loadable::Ready(true));
+}

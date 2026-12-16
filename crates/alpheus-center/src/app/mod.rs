@@ -211,7 +211,8 @@ fn op_label(op: &Op) -> String {
         Op::SetBluetooth(_) | Op::BtConnect { .. } => toggle_label(ToggleId::Bluetooth).into(),
         Op::SetAirplane(_) => toggle_label(ToggleId::Airplane).into(),
         Op::Vpn { .. } => "VPN".into(),
-        Op::WifiEnter(_) | Op::WifiRescan => "Wi-Fi".into(),
+        Op::WifiEnter(_) | Op::WifiRescan | Op::WifiShare(_) => "Wi-Fi".into(),
+        Op::PortalLogin => "Log in".into(),
         Op::SetDnd(_) | Op::SetDndUntil(_) => toggle_label(ToggleId::Dnd).into(),
         Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
         Op::SetKbd(..) => "Keyboard backlight".into(),
@@ -252,7 +253,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::NightAuto(_) => Domain::NightAuto,
         Update::Airplane(_) => Domain::Airplane,
         Update::Vpn(_) => Domain::Vpn,
-        Update::Wifi(_) => Domain::Wifi,
+        Update::Wifi(_) | Update::Portal(_) => Domain::Wifi,
         Update::Failed(..) => Domain::Failed,
         Update::Health(_) => Domain::Health,
         Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
@@ -279,6 +280,8 @@ pub struct App {
     /// Set by the Quit action; `run.rs` leaves its loop when it sees it.
     pub should_quit: bool,
     pub displays: DisplaysTab,
+    /// `alpheus-wifi-qr` beside the running program, when it is there (the Network tab's Share row).
+    pub wifi_share: Option<std::path::PathBuf>,
     pub appearance: AppearanceTab,
     pub diag: DiagnosticsTab,
     /// Slider currently being dragged with the mouse, and its bar.
@@ -332,6 +335,7 @@ impl App {
             theme,
             should_quit: false,
             displays: DisplaysTab::default(),
+            wifi_share: None,
             appearance: AppearanceTab::default(),
             diag: DiagnosticsTab::default(),
             dragging: None,
@@ -532,7 +536,7 @@ impl App {
             Op::SetAirplane(b) => onoff(ToggleId::Airplane, *b),
             Op::Vpn { uuid, up } => self.vpn_message(uuid, *up)?,
             Op::WifiEnter(e) => network::wifi::enter_message(e),
-            Op::WifiRescan => return None,
+            Op::WifiRescan | Op::WifiShare(_) | Op::PortalLogin => return None,
             Op::SetDnd(b) => onoff(ToggleId::Dnd, *b),
             Op::SetDndUntil(_) => onoff(ToggleId::Dnd, true),
             Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
@@ -801,6 +805,8 @@ impl App {
             Some(Item::Vpn(uuid)) => self.vpn_activate(&uuid),
             Some(Item::Wifi(ssid)) => self.wifi_activate(&ssid, now),
             Some(Item::WifiMore) => self.run_command(Command::Open(External::Network), now),
+            Some(Item::WifiShare) => self.wifi_share(),
+            Some(Item::WifiLogin) => self.send_op(Op::PortalLogin),
             _ => {}
         }
     }

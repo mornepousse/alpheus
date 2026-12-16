@@ -48,6 +48,8 @@ pub struct Data {
     pub vpn: Loadable<Vec<VpnProfile>>,
     /// The Wi-Fi networks in range (Network), read when the tab is shown and after an action only.
     pub wifi: Loadable<Vec<WifiNetwork>>,
+    /// Whether the connection is behind a captive portal (read with the Wi-Fi list).
+    pub portal: Loadable<bool>,
 }
 
 impl Data {
@@ -71,6 +73,7 @@ impl Data {
             Update::Airplane(r) => self.airplane = r.into(),
             Update::Vpn(r) => self.vpn = r.into(),
             Update::Wifi(r) => self.wifi = r.into(),
+            Update::Portal(r) => self.portal = r.into(),
             other => return Some(other),
         }
         None
@@ -127,4 +130,8 @@ pub enum Item {
     Wifi(Vec<u8>),
     /// `More…` under the Wi-Fi list: the network tool (`nmtui` by default) in the same window.
     WifiMore,
+    /// `Share network`: the QR of the connected network, in the terminal's window.
+    WifiShare,
+    /// `Log in…`: the captive portal's page, opened by the daemon.
+    WifiLogin,
 }

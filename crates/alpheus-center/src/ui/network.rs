@@ -104,7 +104,9 @@ fn wifi_rows(app: &App, items: &[Item], rows: &mut Vec<Row>) {
         Loadable::Ready(_) if listed.is_empty() => rows.push(Row::Text("none".into())),
         Loadable::Ready(_) => rows.extend(listed.into_iter().map(Row::Item)),
     }
-    rows.extend(items.iter().position(|i| *i == Item::WifiMore).map(Row::Item));
+    for extra in [Item::WifiShare, Item::WifiLogin, Item::WifiMore] {
+        rows.extend(items.iter().position(|i| *i == extra).map(Row::Item));
+    }
 }
 
 /// The VPN section: a heading and one row per profile; nothing while there is none. Says whether it drew.
@@ -159,9 +161,14 @@ pub(super) fn draw_row(
             let x = vx + put(buf, body, vx, y, &format!("{} {lock} ", bars(n.signal)), Style::default().fg(app.theme.fg));
             put(buf, body, x, y, tag, muted);
         }
-        Item::WifiMore => {
+        Item::WifiMore | Item::WifiShare | Item::WifiLogin => {
             let style = if i == app.focus { app.theme.filled() } else { Style::default().fg(app.theme.accent) };
-            put(buf, body, lx, y, "[ More… ]", style);
+            let text = match item {
+                Item::WifiShare => "[ Share network ]",
+                Item::WifiLogin => "[ Log in… ]",
+                _ => "[ More… ]",
+            };
+            put(buf, body, lx, y, text, style);
         }
         _ => {}
     }

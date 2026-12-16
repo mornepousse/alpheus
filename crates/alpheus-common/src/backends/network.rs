@@ -56,6 +56,10 @@ pub trait Network: Send + Sync {
     fn wifi_enter(&self, e: &WifiEnterOwned) -> BResult<()>;
     /// One rescan, when the radio is on; the rescan's own refusal (too soon after the last) is not an error.
     fn rescan(&self) -> BResult<()>;
+    /// Whether NetworkManager says the connection is behind a captive portal (`CONNECTIVITY` = `portal`).
+    fn portal(&self) -> BResult<bool>;
+    /// Starts the QR program of `share_argv`, detached: it takes the terminal's window on its own.
+    fn share(&self, argv: &[String]) -> BResult<()>;
 }
 
 pub struct NmCli {
@@ -106,6 +110,16 @@ impl Network for NmCli {
             return Err(unparsable(TOOL, "a profile uuid"));
         }
         run_argv(&*self.exec, &e.argv())
+    }
+
+    fn portal(&self) -> BResult<bool> {
+        Ok(run_ok(&*self.exec, TOOL, &["-t", "-f", "CONNECTIVITY", "general"])?.trim() == "portal")
+    }
+
+    fn share(&self, argv: &[String]) -> BResult<()> {
+        let Some((program, args)) = argv.split_first() else { return Err(unparsable(TOOL, "a share line")) };
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        super::spawn_ok(&*self.exec, program, &args)
     }
 
     fn rescan(&self) -> BResult<()> {
@@ -399,6 +413,15 @@ mod tests {
         assert_eq!(line(mk(WifiSecurity::Open, None, false)), "nmcli device wifi connect home-5g");
         assert_eq!(line(mk(WifiSecurity::Psk, None, false)), "ask home-5g");
         assert_eq!(line(mk(WifiSecurity::Other, None, false)), "unsupported");
+    }
+
+    #[test]
+    fn the_portal_state_is_read_from_the_connectivity() {
+        let f = Arc::new(FakeExecutor::new());
+        f.ok("nmcli -t -f CONNECTIVITY general", "portal\n");
+        assert_eq!(NmCli::new(f.clone()).portal(), Ok(true));
+        f.ok("nmcli -t -f CONNECTIVITY general", "full\n");
+        assert_eq!(NmCli::new(f).portal(), Ok(false));
     }
 
     #[test]
