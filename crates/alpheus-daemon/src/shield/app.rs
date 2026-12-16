@@ -37,12 +37,14 @@ use crate::quick::shield::ShieldAsk;
 use crate::shield::run::spawn_job;
 use crate::shield::usb::{Parsed, allow_argv};
 use crate::shield::{
-    ERR_BUSY, ERR_NO_ALLOW, ERR_NOT_CONFIGURED, ERR_OFF, ERR_SAME, ERR_UNKNOWN, Edge, Finish, Job, NoticeKind, Reason, RunOutcome, Shield,
-    ShieldMail, ShieldView, VerbCtx, VerbPlan, device_name, picked, picker, plan_verb, read_flag, status_text,
+    DevicesPlan, ERR_BUSY, ERR_NO_ALLOW, ERR_NOT_CONFIGURED, ERR_OFF, ERR_SAME, ERR_UNKNOWN, Edge, Finish, Job, NoticeKind, Reason,
+    RunOutcome, Shield, ShieldMail, ShieldView, VerbCtx, VerbPlan, device_name, devices_body, picked, picker, plan_allow_id, plan_devices,
+    plan_verb, read_flag, status_text,
 };
 use crate::startup::Mail;
 use crate::wayland::App;
-use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
+use alpheus_common::launcher_ipc::{Reply, Request};
+use alpheus_common::wire::shield::{DEVICES_SHOWN, encode};
 use std::path::Path;
 use std::time::Instant;
 
@@ -60,6 +62,8 @@ pub(crate) enum Waiter {
     Status(Pending),
     /// `--shield allow`: the picker opens for it.
     Picker(Pending),
+    /// `shield devices`: the control center's listing goes back.
+    Devices(Pending),
 }
 
 /// Everything Shield mode keeps on the `App`: the model, the configuration, the timer and who waits
@@ -76,6 +80,9 @@ pub(crate) struct ShieldApp {
     /// The last read of the blocked devices, kept only while the quick panel is open (the allow takes
     /// the device's name from it).
     pub(crate) listing: Option<Result<Parsed, Reason>>,
+    /// The ids and names of the last listing answered to the control center (at most
+    /// `DEVICES_SHOWN`): `shield allow <id>` takes only one of these. Cleared by a failed read.
+    known: Vec<(u32, String)>,
 }
 
 impl ShieldApp {
@@ -91,7 +98,18 @@ impl ShieldApp {
             askers: Vec::new(),
             waiting: Vec::new(),
             listing: None,
+            known: Vec::new(),
         })
+    }
+
+    /// What the model knows for a verb.
+    fn verb_ctx(&self) -> VerbCtx {
+        VerbCtx {
+            state: self.model.state(),
+            action_busy: self.model.action_busy(),
+            can_list: !self.config.blocked_argv().is_empty(),
+            can_allow: !self.config.allow.is_empty(),
+        }
     }
 
     /// The flag file's path.
@@ -339,6 +357,8 @@ impl App {
                 self.shield_notice(NoticeKind::SwitchFailed);
             }
             Finish::Allowed(id, name) => {
+                // The device is no longer blocked: its id must not be allowed a second time.
+                sh.known.retain(|(known, _)| *known != id);
                 self.shield_panel_allow_done(id, false);
                 self.shield_notice(NoticeKind::Allowed(name));
             }
@@ -352,6 +372,7 @@ impl App {
                     log("shield: more than 64 blocked devices; the rest not listed");
                 }
                 sh.askers.clear();
+                sh.known = parsed.devices.iter().take(DEVICES_SHOWN).map(|d| (d.id, d.name.clone())).collect();
                 self.shield_answer_waiting(Ok(&parsed));
                 // Kept only for an open panel (the allow's device name; nothing resident while closed).
                 if self.quick_shown() {
@@ -364,6 +385,7 @@ impl App {
             Finish::ListFailed(why) => {
                 log(&format!("shield: listing failed ({})", why.text()));
                 sh.askers.clear();
+                sh.known.clear();
                 self.shield_answer_waiting(Err(why));
                 if self.quick_shown() {
                     self.shield_panel_listed(Err(()));
@@ -394,12 +416,7 @@ impl App {
             self.shield_readable();
         }
         let Some(sh) = self.shield.as_ref() else { return };
-        let context = VerbCtx {
-            state: sh.model.state(),
-            action_busy: sh.model.action_busy(),
-            can_list: !sh.config.blocked_argv().is_empty(),
-            can_allow: !sh.config.allow.is_empty(),
-        };
+        let context = sh.verb_ctx();
         match plan_verb(*verb, &context) {
             VerbPlan::Answer(r) => {
                 if let Reply::Error(why) = &r {
@@ -436,6 +453,9 @@ impl App {
         let (waiting, state) = (std::mem::take(&mut sh.waiting), sh.model.state());
         for waiter in waiting {
             match waiter {
+                Waiter::Devices(pending) => {
+                    pending.reply(&Reply::ShieldDevices(encode(&devices_body(state, result))));
+                }
                 Waiter::Status(pending) => pending.reply(&Reply::Shield(status_text(state, Some(result)))),
                 Waiter::Picker(pending) => match (state, result) {
                     (Some(true), Ok(parsed)) if parsed.devices.is_empty() => {
@@ -593,9 +613,36 @@ impl App {
 
 /// `shield devices` and `shield allow <id>`, the control center's verbs: answered at once or with
 /// the connection kept while the devices are read.
-// The feature does not read its state yet: `not yet` until it does.
-pub(crate) fn shield_devices_verb(_app: &mut App, _request: &Request, conn: Conn) {
-    reply_guarded(conn, &Reply::Error(NOT_YET.into()));
+pub(crate) fn shield_devices_verb(app: &mut App, request: &Request, conn: Conn) {
+    if app.shield.is_none() {
+        return reply_guarded(conn, &Reply::Error(ERR_NOT_CONFIGURED.into()));
+    }
+    // Degraded (no watch): the flag is read again now, so the verb acts on the truth.
+    if !app.shield_watched() {
+        app.shield_readable();
+    }
+    let Some(sh) = app.shield.as_ref() else { return };
+    let context = sh.verb_ctx();
+    match request {
+        Request::ShieldDevices => match plan_devices(&context) {
+            DevicesPlan::Answer(body) => reply_guarded(conn, &Reply::ShieldDevices(encode(&body))),
+            DevicesPlan::Read => app.shield_wait(Waiter::Devices(conn.into_pending())),
+        },
+        Request::ShieldAllowId(id) => {
+            let known: Vec<u32> = sh.known.iter().map(|(id, _)| *id).collect();
+            let name = sh.known.iter().find(|(known, _)| known == id).map(|(_, name)| name.clone()).unwrap_or_else(|| "?".into());
+            let started = plan_allow_id(&context, &known, *id).and_then(|()| app.shield_allow(*id, name));
+            let r = match started {
+                Ok(()) => Reply::Done,
+                Err(why) => {
+                    log(&format!("shield: not started ({why})"));
+                    Reply::Error(why.into())
+                }
+            };
+            reply_guarded(conn, &r);
+        }
+        _ => reply_guarded(conn, &Reply::Error("not a shield request".into())),
+    }
 }
 
 #[cfg(test)]

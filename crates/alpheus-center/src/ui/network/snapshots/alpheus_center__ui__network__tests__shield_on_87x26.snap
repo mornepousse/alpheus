@@ -1,0 +1,30 @@
+---
+source: crates/alpheus-center/src/ui/network/tests.rs
+expression: "shield_tab(two_devices(), 87, 26)"
+---
+                                                                                       
+  ◆ alpheus       󰖩  Network                                                           
+ control center   Wi-Fi on · 2 active connections                                      
+                  ━━━━━━━━━━━━───────────────────────────────────────────────────────  
+                                                                                       
+  󰋜 Home     1    ▌ Wi-Fi                ON   ●                                        
+                                                                                       
+  󰕾 Sound    2    ACTIVE CONNECTIONS ────────────────────────────────────────          
+                    󰖩  MON_WIFI_1               Wi-Fi      wlp0s1f01                   
+ ▌󰖩 Network  3      󰈀  Wired connection 1       Ethernet   enp0s0u1u2i10               
+                                                                                       
+  󰂯 BT       4        󰖩  Choose a network     󰁔                                        
+                      󰒓  Edit connections     󰁔                                        
+  󰐥 Power    5                                                                         
+                    Shield               ON   ●                                        
+  󰍹 Displays 6        1234:5678  Example Stick                                         
+                      abcd:0001  Example Keyboard                                      
+  󰏘 Theme    7                                                                         
+                                                                                       
+  󰃤 Diag     8                                                                         
+                                                                                       
+                                                                                       
+                                                                                       
+  ● ready                                                                              
+                                                                                       
+                   Space  Toggle    Enter  Open    /  Search    q  Quit    F1  Help

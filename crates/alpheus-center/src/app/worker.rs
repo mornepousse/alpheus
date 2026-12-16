@@ -37,6 +37,7 @@ use crate::diagnostics::units::FailedUnit;
 use crate::displays::Plan;
 use crate::displays::wire::Snapshot;
 use alpheus_common::wire::battery::BatteryBody;
+use alpheus_common::wire::shield::ShieldBody;
 use std::ffi::OsString;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -56,6 +57,8 @@ pub enum Domain {
     Displays,
     /// The daemon's last battery reading and its charge limit (the Power tab).
     Battery,
+    /// The daemon's Shield state and blocked devices.
+    Shield,
     /// The failed units of both managers.
     Failed,
     /// The session health checks that are cheap enough to repeat.
@@ -64,7 +67,7 @@ pub enum Domain {
 
 impl Domain {
     /// Every domain.
-    pub const ALL: [Domain; 12] = [
+    pub const ALL: [Domain; 13] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
@@ -75,6 +78,7 @@ impl Domain {
         Domain::Audio,
         Domain::Displays,
         Domain::Battery,
+        Domain::Shield,
         Domain::Failed,
         Domain::Health,
     ];
@@ -109,6 +113,10 @@ pub enum Op {
     KeepDisplays,
     /// Reverts the daemon's trial.
     RevertDisplays,
+    /// Asks the daemon to switch Shield mode (`shield toggle`); answered once it has started.
+    ShieldToggle,
+    /// Allows the blocked USB device of this id in the daemon's last listing.
+    ShieldAllow(u32),
     /// Restarts or clears a user unit (never a system one: those run in the TUI's own window).
     UnitUser(UnitAction, String),
     /// Asks the alpheus daemon to re-read its failed-units count; answered by `Update::Poke`.
@@ -178,6 +186,7 @@ pub enum Update {
     Audio(BResult<AudioStatus>),
     Displays(BResult<Snapshot>),
     Battery(BResult<BatteryBody>),
+    Shield(BResult<ShieldBody>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
@@ -205,6 +214,7 @@ impl Op {
             Op::SetProfile(_) => &[Domain::Profiles],
             Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => &[Domain::Displays],
             Op::BatteryAsk(_) => &[Domain::Battery],
+            Op::ShieldToggle | Op::ShieldAllow(_) => &[Domain::Shield],
             Op::UnitUser(..) => &[Domain::Failed],
             Op::Power(_) | Op::PowerEntry(_) | Op::FailedRefresh | Op::Copy { .. } => &[],
         }
@@ -249,6 +259,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Audio => Update::Audio(b.sound.status()),
         Domain::Displays => Update::Displays(b.displays.snapshot().map_err(BackendError::Daemon)),
         Domain::Battery => Update::Battery(b.battery.read().map_err(BackendError::Daemon)),
+        Domain::Shield => Update::Shield(b.shield.devices().map_err(BackendError::Daemon)),
         Domain::Failed => Update::Failed(Scope::System, b.diagnostics.failed(Scope::System)),
         Domain::Health => Update::Health(health(b, var)),
     }
@@ -319,6 +330,8 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::TryDisplays(plan) => b.displays.try_(&plan.steps).map_err(BackendError::Daemon),
         Op::KeepDisplays => b.displays.keep().map_err(BackendError::Daemon),
         Op::RevertDisplays => b.displays.revert().map_err(BackendError::Daemon),
+        Op::ShieldToggle => b.shield.toggle().map_err(BackendError::Daemon),
+        Op::ShieldAllow(id) => b.shield.allow(*id).map_err(BackendError::Daemon),
         Op::UnitUser(a, unit) => b.diagnostics.user_action(*a, unit),
         Op::Copy { argv, text } => b.diagnostics.copy(argv, text),
         Op::FailedRefresh => match b.poke.failed_refresh() {

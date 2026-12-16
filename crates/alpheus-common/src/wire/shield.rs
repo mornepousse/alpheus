@@ -7,6 +7,9 @@ use super::{Lines, number};
 pub const DEVICES_SHOWN: usize = 32;
 /// The longest device name, in characters.
 pub const MAX_NAME_CHARS: usize = 64;
+/// What the daemon answers a Shield verb when `bar.toml` has no `[shield]`: the control center
+/// hides its Shield section on this text, so the two sides spell it from here.
+pub const NOT_CONFIGURED: &str = "shield is not configured in bar.toml";
 
 /// A device Shield blocks, as USBGuard numbers it now.
 #[derive(Debug, Clone, PartialEq, Eq)]

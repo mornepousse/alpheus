@@ -51,6 +51,14 @@ row reads `…` while `allow` runs, then the list is read again; a failure reads
 the chosen line runs `allow` and the client hears exit 0, Escape exits 1, nothing blocked gives the
 `No blocked USB device` notice and exits 0, the mode off exits 2.
 
+**From the control center.** The Network tab (it asks on entering, after a request and on refresh, never on a timer) has the same switch and list (see
+[control-center.md](control-center.md#shield)), over two verbs of the daemon's socket that
+`alpheus-launch` does not offer: `shield devices` (the state, and while the mode is on and `blocked` is set,
+the first 32 blocked devices as `<id>  <vid:pid>  <name>`) and `shield allow <id>`. The allow takes only an
+id of the last listing answered to `shield devices` or `--shield status`; any other, such as the old id of a
+device that was unplugged and plugged again, is refused with `no such blocked device` and nothing runs. It
+refuses like the picker does otherwise (unknown state, mode off, no `allow`, a command already running).
+
 The detail shows at most 32 rows, with the `vid:pid` muted, and says `Reading…`, `No blocked device`,
 `Cannot list the devices` or `Shield is off` when it has no list. The flag's directory is watched in the
 theme watch's inotify instance: give the flag a directory of its own, since one that other programs keep
@@ -113,7 +121,9 @@ Files in `crates/alpheus-daemon/src/shield/`, and the parts of other files that 
   `Executor::capture` (2 s, 64 KiB, 1,024 lines); `spawn_job` mails the result back as
   `Mail::Shield`, and a worker that panics still reports.
 - `app.rs`: the wiring on the daemon's state. `ShieldApp` (the model, the configuration, the timer, who
-  waits for the read) and the methods of `App` that carry out what the model answers.
+  waits for the read, and the ids and names of the last listing answered, at most 32) and the methods
+  of `App` that carry out what the model answers; `shield_devices_verb` answers the control center's two
+  verbs. `mod.rs` holds their pure rules: `plan_devices`, `devices_body`, `allow_known`, `plan_allow_id`.
 - Elsewhere: `watch.rs` arms the flag's directory in the theme watch's inotify instance;
   `quick/shield.rs` is the row and the detail; `startup::resolve_shield` turns a partial table, or a flag whose directory or its
   parent equals the configuration directory or its parent, into a warning and no Shield; `notify/app.rs`'s
@@ -160,6 +170,10 @@ alpheus runs and at each panel open, never on a timer.
 - `a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands`: an action never goes through a
   pipe that could be cut; `shield_mail` and the timer's tick read the flag before judging a failed
   switch or the deadline; shutdown stops the commands it can still reach.
+- `devices_plan_follows_the_state`, `the_listing_becomes_the_body` and
+  `allow_by_id_refuses_an_id_not_in_the_last_listing` (`shield/tests.rs`): what `shield devices` answers
+  in each state, and that an allow by id runs only for an id of the last listing;
+  `shield_devices_round_trip` (headless) does it over the socket.
 - `the_hooks_are_fed_where_state_changes`: `shield_readable` calls the hook.
 - `the_quick_panels_timer_follows_the_view_from_the_open`: a `failed` shown at open clears at its 4 s.
 - The thread and timer inventory in `guardrails.rs` counts the worker's `thread::Builder` and the one

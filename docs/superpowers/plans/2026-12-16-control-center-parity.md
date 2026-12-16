@@ -540,9 +540,9 @@ Worktree `.worktrees/ccp-shield`.
 **Interfaces:**
 - Produces: `shield devices` → `Reply::ShieldDevices(wire::shield::encode(&body))`: `Off`, `Unknown`, `Unlisted` (no `blocked` command, or the listing failed) or `Listed` (first 32, the panel's order); `shield allow <id>` → refused `ERR_UNKNOWN`/`ERR_OFF`/`ERR_NO_ALLOW`/`ERR_BUSY` as `plan_verb` does, `ERR_NO_SUCH` when `id` is not in the last listing; else the allow runs and `Done`.
 
-- [ ] **Step 1: Write the failing tests:** `devices_plan_follows_the_state` (table over `VerbCtx`); `allow_by_id_refuses_an_id_not_in_the_last_listing` (Review Focus 2: listing `[3, 5]`, allow 4 → `ERR_NO_SUCH`, nothing started; allow 5 → the allow argv with `5`); headless `shield_devices_round_trip` (stub `blocked` script printing two fixture devices, `[shield]` in the test's `bar.toml`).
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS with `--test guardrails`. Mutate: drop `allow_known`, see Review Focus 2's test fail; restore.
-- [ ] **Step 3:** Commit `feat(shield): the blocked devices and allow by id for the control center`.
+- [x] **Step 1: Write the failing tests:** `devices_plan_follows_the_state` (table over `VerbCtx`); `allow_by_id_refuses_an_id_not_in_the_last_listing` (Review Focus 2: listing `[3, 5]`, allow 4 → `ERR_NO_SUCH`, nothing started; allow 5 → the allow argv with `5`); headless `shield_devices_round_trip` (stub `blocked` script printing two fixture devices, `[shield]` in the test's `bar.toml`).
+- [x] **Step 2:** Run → FAIL; implement; run → PASS with `--test guardrails`. Mutate: drop `allow_known`, see Review Focus 2's test fail; restore.
+- [x] **Step 3:** Commit `feat(shield): the blocked devices and allow by id for the control center`.
 
 ### Task 25: The Shield section of the Network tab
 
@@ -553,14 +553,14 @@ Worktree `.worktrees/ccp-shield`.
 **Interfaces:**
 - Produces: `pub(super) fn items(body: &Loadable<ShieldBody>) -> Vec<Item>`: hidden when the daemon answers `shield is not configured in bar.toml` (`ERR_NOT_CONFIGURED` text matched in one place); a switch; while on, one item per device (`vid:pid name`), Enter → `Op::ShieldAllow(id)`; words `Reading…` (Loading), `No blocked device`, `Cannot list the devices` (`Unlisted`), `Shield is off`.
 
-- [ ] **Step 1: Write the failing tests:** `shield_items_follow_the_body` (table); `enter_on_a_device_allows_its_id`; snapshots 80×24, 87×26 (on with two devices; off; not configured = no block).
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: list devices while off, see the table fail; restore.
-- [ ] **Step 3:** Commit `feat(center): Shield and its blocked devices in the Network tab`.
+- [x] **Step 1: Write the failing tests:** `shield_items_follow_the_body` (table); `enter_on_a_device_allows_its_id`; snapshots 80×24, 87×26 (on with two devices; off; not configured = no block).
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: list devices while off, see the table fail; restore.
+- [x] **Step 3:** Commit `feat(center): Shield and its blocked devices in the Network tab`.
 
 ### Task 26: Shield docs and measurements
 
-- [ ] **Step 1 (measurement agent):** `alpheus` PSS on Network with Shield on; daemon at rest with the center open there (0 wake-ups). Record.
-- [ ] **Step 2:** Docs: `control-center.md` (Network: Shield), `shield.md`, `quick-settings.md` one line, `cli.md` (`shield devices`, `shield allow <id>` on the socket), `CHANGELOG.md`. Commit `docs(shield): the control center's Shield section`.
+- [x] **Step 1 (measurement agent):** `alpheus` PSS on Network with Shield on; daemon at rest with the center open there (0 wake-ups). Record.
+- [x] **Step 2:** Docs: `control-center.md` (Network: Shield), `shield.md`, `quick-settings.md` one line, `cli.md` (`shield devices`, `shield allow <id>` on the socket), `CHANGELOG.md`. Commit `docs(shield): the control center's Shield section`.
 
 ---
 

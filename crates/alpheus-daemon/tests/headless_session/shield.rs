@@ -220,6 +220,26 @@ fn shield_status_and_allow_verbs() {
     assert!(w.record().len() > before, "the two reads happened: {:?}", w.record());
 }
 
+/// The control center's verbs over the socket: `shield devices` lists the blocked devices with
+/// their ids, `shield allow <id>` runs `allow` for an id of that listing and refuses any other.
+#[test]
+#[ignore = "headless sway, grim and wtype (nix develop)"]
+fn shield_devices_round_trip() {
+    use alpheus_common::wire::shield::{ShieldBody, decode};
+    let w = shield_daemon("shield-devices", &ShieldSetup { flag_present: true, ..ShieldSetup::default() });
+    let Reply::ShieldDevices(body) = launcher(&w.sway, &Request::ShieldDevices) else { panic!("a devices body") };
+    let ShieldBody::Listed(devices) = decode(&body).unwrap() else { panic!("listed: {body}") };
+    let seen: Vec<_> = devices.iter().map(|d| (d.id, d.vid_pid.as_str(), d.name.as_str())).collect();
+    assert_eq!(seen, [(7, "abcd:0001", "Test Keyboard"), (12, "1234:5678", "Test Stick")]);
+    // An id outside the listing: refused, nothing run.
+    assert_eq!(launcher(&w.sway, &Request::ShieldAllowId(99)), Reply::Error("no such blocked device".into()));
+    assert!(w.record().iter().all(|l| !l.starts_with("allow")), "{:?}", w.record());
+    assert!(w.d.wait_for("shield: not started (no such blocked device)", DELAY), "{:?}", w.d.log());
+    // An id of the listing runs the allow.
+    assert_eq!(launcher(&w.sway, &Request::ShieldAllowId(12)), Reply::Done);
+    assert!(wait_until(|| w.record().last().is_some_and(|l| l == "allow 12")), "{:?}", w.record());
+}
+
 /// The picker stayed open while the mode went off: the chosen device is not
 /// allowed, the client hears why (exit 2) and nothing runs.
 #[test]

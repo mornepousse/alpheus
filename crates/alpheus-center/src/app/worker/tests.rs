@@ -327,3 +327,46 @@ fn spawn_does_not_block_the_caller() {
     // The first domain arrives without waiting for the other six.
     assert!(matches!(rx.recv_timeout(Duration::from_secs(1)).unwrap(), Update::Volume(Err(_))));
 }
+
+// ---- Shield (the Network tab's section) ----
+
+/// Backends whose daemon-path Shield is the fake, answering `body`.
+fn with_shield(
+    f: &Arc<FakeExecutor>,
+    body: Result<ShieldBody, String>,
+) -> (Backends, Arc<alpheus_common::backends::shield::testing::FakeShield>) {
+    let fake = Arc::new(alpheus_common::backends::shield::testing::FakeShield::new(body));
+    let mut b = backends(f);
+    b.shield = fake.clone();
+    (b, fake)
+}
+
+#[test]
+fn the_shield_domain_reads_the_daemons_answer_and_its_refusal() {
+    use alpheus_common::wire::shield::NOT_CONFIGURED;
+    let f = Arc::new(FakeExecutor::new());
+    let (b, _) = with_shield(&f, Ok(ShieldBody::Off));
+    assert_eq!(fetch_with(&b, Domain::Shield, &|_| None), Update::Shield(Ok(ShieldBody::Off)));
+    let (b, _) = with_shield(&f, Err(NOT_CONFIGURED.into()));
+    let Update::Shield(Err(e)) = fetch_with(&b, Domain::Shield, &|_| None) else { panic!("an error") };
+    assert_eq!(e.to_string(), NOT_CONFIGURED, "the daemon's words reach the tab whole");
+    assert!(f.calls().is_empty(), "the daemon answers, no tool runs");
+}
+
+#[test]
+fn the_shield_actions_go_to_the_daemon_only() {
+    let f = Arc::new(FakeExecutor::new());
+    let (b, fake) = with_shield(&f, Ok(ShieldBody::Off));
+    assert!(perform(&b, &Op::ShieldToggle).is_ok());
+    assert!(perform(&b, &Op::ShieldAllow(12)).is_ok());
+    assert_eq!(*fake.toggled.lock().unwrap(), 1);
+    assert_eq!(*fake.allowed.lock().unwrap(), vec![12]);
+    assert!(f.calls().is_empty());
+    assert_eq!(Op::ShieldToggle.domains(), &[Domain::Shield]);
+    assert_eq!(Op::ShieldAllow(1).domains(), &[Domain::Shield]);
+}
+
+#[test]
+fn the_network_tab_reads_shield_last() {
+    assert_eq!(Tab::Network.domains(), &[Domain::Network, Domain::Shield]);
+}
