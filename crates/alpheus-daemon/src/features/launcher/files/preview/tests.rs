@@ -152,14 +152,14 @@ fn a_remote_file_skips_the_comparison() {
     assert!(matches!(load(&f, &s.env()), PreviewContent::Thumb(_)));
 }
 
+/// Not the side cap's test (`a_wide_thumbnail_within_the_byte_limit_is_refused_by_its_side` is): at
+/// 1024 px the decoded size is over `MAX_DECODED` too, so either limit refuses it.
 #[test]
-fn a_1024_px_thumbnail_is_refused_before_allocation() {
+fn a_1024_px_thumbnail_with_no_pixels_is_refused() {
     let s = Scratch::new(MOUNTS_LOCAL);
     // Header only: no IDAT, so the refusal can only come from the header.
-    let bytes = png_bytes(1024, [0; 4], Some("5"), false);
-    write(&s.thumb_path("large", HREF), &bytes);
+    write(&s.thumb_path("large", HREF), &png_bytes(1024, [0; 4], Some("5"), false));
     assert_eq!(load(&image(HREF, Some(5)), &s.env()), PreviewContent::Nothing);
-    // The same header at 512 passes the size test (and then fails to decode: no data).
     assert!(decode_thumb(&s.thumb_path("large", HREF), Some(5)).is_none());
 }
 
