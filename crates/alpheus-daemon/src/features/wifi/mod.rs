@@ -27,6 +27,7 @@ use crate::quick::{FAILED_TAG, LOCK, Line, QuickAction, RUNNING_TAG, argv, moved
 use crate::session;
 use crate::system::{AccessPoint, SavedWifi, Security, WifiDevice, WifiScope, WifiState};
 use crate::text;
+use alpheus_common::quick_argv::{WifiEnter, wifi_enter_argv};
 use std::cmp::Reverse;
 use std::ops::RangeInclusive;
 use std::path::PathBuf;
@@ -98,25 +99,6 @@ pub fn starts_attempt(what: &str) -> bool {
 
 /// `More…`: `wifi_more` as given, else the managed window on the network tool; then the panel
 /// closes. Nothing when it is empty.
-/// What Enter on a network runs, by its kind.
-enum WifiEnter<'a> {
-    Disconnect { uuid: &'a str },
-    Saved { uuid: &'a str },
-    Open { ssid: &'a str },
-    Secured { ssid: &'a str },
-}
-
-/// The exact `nmcli` line of each kind: `connection down|up uuid <u>`, `device wifi connect <ssid>`,
-/// and `--ask device wifi connect <ssid>` (the password on standard input).
-fn wifi_enter_argv(e: WifiEnter<'_>) -> Vec<String> {
-    match e {
-        WifiEnter::Disconnect { uuid } => argv(&["nmcli", "connection", "down", "uuid", uuid]),
-        WifiEnter::Saved { uuid } => argv(&["nmcli", "connection", "up", "uuid", uuid]),
-        WifiEnter::Open { ssid } => argv(&["nmcli", "device", "wifi", "connect", ssid]),
-        WifiEnter::Secured { ssid } => argv(&["nmcli", "--ask", "device", "wifi", "connect", ssid]),
-    }
-}
-
 fn run_more(config: &QuickConfig) -> QuickAction {
     crate::quick::more::wifi(config).action("wifi more")
 }

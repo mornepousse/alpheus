@@ -39,7 +39,7 @@ pub use crate::features::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 pub use crate::quick::FAILED_SHOWN;
-use crate::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, argv, moved, nav, text_row};
+use crate::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
 use crate::session;
 use crate::system::{VpnKind, VpnProfile, VpnScope, VpnState};
 use std::time::Instant;
@@ -119,11 +119,6 @@ fn advance_rank(state: u32) -> u8 {
 /// count by the most advanced state".
 fn active_state(state: &VpnState, uuid: &str) -> Option<u32> {
     state.active.iter().filter(|a| a.uuid == uuid).map(|a| a.state).min_by_key(|s| advance_rank(*s))
-}
-
-/// `nmcli connection up|down uuid <uuid>`.
-fn vpn_argv(uuid: &str, up: bool) -> Vec<String> {
-    argv(&["nmcli", "connection", if up { "up" } else { "down" }, "uuid", uuid])
 }
 
 /// 1, 2 or 3: a connection that is activating, activated or deactivating (it sorts first in the
@@ -307,7 +302,9 @@ impl Vpn {
             return QuickAction::Nothing;
         }
         match state {
-            Some(ACTIVATING | ACTIVATED) => QuickAction::Run { argv: vpn_argv(uuid, false), what: "vpn down".into() },
+            Some(ACTIVATING | ACTIVATED) => {
+                QuickAction::Run { argv: alpheus_common::quick_argv::vpn_argv(uuid, false), what: "vpn down".into() }
+            }
             Some(DEACTIVATING) => QuickAction::Nothing,
             _ => {
                 let asks = match self.profile(uuid) {
@@ -317,7 +314,7 @@ impl Vpn {
                 self.attempt =
                     Some(Attempt { uuid: uuid.to_string(), started: now, until: now + CONNECT_TIMEOUT, activating: false, asks });
                 self.failed = None;
-                QuickAction::Run { argv: vpn_argv(uuid, true), what: "vpn up".into() }
+                QuickAction::Run { argv: alpheus_common::quick_argv::vpn_argv(uuid, true), what: "vpn up".into() }
             }
         }
     }
