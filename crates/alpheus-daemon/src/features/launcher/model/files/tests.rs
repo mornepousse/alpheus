@@ -375,6 +375,16 @@ fn ctrl_r_fill_delete_back() {
 }
 
 #[test]
+fn a_held_delete_forgets_one_query_only() {
+    let mut l = recalling(&["one", "two", "three"]);
+    assert_eq!(l.key_repeat(Key::Delete, true), Outcome::Nothing, "an auto-repeat forgets nothing");
+    assert_eq!(l.recall.as_ref().unwrap().shown(), ["one", "two", "three"]);
+    assert_eq!(l.key_repeat(Key::Delete, false), Outcome::ForgetQuery("one".into()), "a fresh press does");
+    assert_eq!(l.key_repeat(Key::Delete, true), Outcome::Nothing, "then the hold stops there");
+    assert_eq!(l.recall.as_ref().unwrap().shown(), ["two", "three"]);
+}
+
+#[test]
 fn recall_moves_and_clicks() {
     let mut l = recalling(&["one", "two", "three"]);
     l.key(Key::Down);

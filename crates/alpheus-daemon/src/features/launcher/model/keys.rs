@@ -8,7 +8,7 @@ impl Launcher {
     }
 
     /// `key`, told whether it is an auto-repeat. On a history row a held Enter (Clear), Ctrl+Enter
-    /// (pin) or Delete does nothing: like the power menu, a held key repeats only to move.
+    /// (pin) or Delete, or Delete in the recall sheet, does nothing: like the power menu, a held key repeats only to move.
     pub fn key_repeat(&mut self, k: Key, repeat: bool) -> Outcome {
         // Shift+Enter is Enter on every row but a symbol's (which can type).
         let k =
@@ -33,6 +33,8 @@ impl Launcher {
             let guarded = match k {
                 // A held key never signals a process: one press, one signal.
                 _ if matches!(hit, Some(Source::Proc(_))) => true,
+                // The same in the recall sheet: a held Delete forgets one query, not the list.
+                Key::Delete if self.recall.is_some() => true,
                 Key::Enter => matches!(hit, Some(Source::ClipClear)),
                 _ => matches!(hit, Some(Source::Clip(_) | Source::ClipClear)),
             };
