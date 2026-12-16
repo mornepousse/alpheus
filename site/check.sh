@@ -1,7 +1,9 @@
 #!/bin/sh
-# Checks the site before it is published: every local link is relative and
-# resolves, no resource comes from another host, no script, every image has
-# alt, width and height, and the whole stays within its size budget.
+# Checks the site before it is published, every page of it: every local link
+# is relative and resolves, its #fragment included (an id of the page it names),
+# no resource comes from another host, no script, every image has alt, width
+# and height, every page has its language, a title and one h1, and the whole
+# stays within its size budget.
 # Usage: sh site/check.sh [dir]   (default: site). Exit 1 on any fault.
 # POSIX sh with grep, sed, find, wc: CI's policy job installs nothing else.
 # Attributes are read in double quotes only, as the page writes them.
@@ -26,7 +28,11 @@ images_budget=$((2560 * 1024))    # images/ in all
 check_ref() {
 	file=$1 kind=$2 ref=$3
 	case $ref in
-	'#'* | mailto:* | data:*) return ;;
+	'#'*)
+		has_id "$file" "${ref#\#}" || fault "$file: no id for $ref"
+		return
+		;;
+	mailto:* | data:*) return ;;
 	http://* | https://*)
 		[ "$kind" = nav ] || fault "$file: external resource: $ref"
 		return
@@ -40,7 +46,18 @@ check_ref() {
 	*/../*) fault "$file: leaves the site: $path"; return ;;
 	esac
 	base=$(dirname "$file")
-	[ -e "$base/$path" ] || fault "$file: missing: $path"
+	if [ ! -e "$base/$path" ]; then
+		fault "$file: missing: $path"
+		return
+	fi
+	case $ref in
+	*'#'*) has_id "$base/$path" "${ref#*#}" || fault "$file: no id for $ref" ;;
+	esac
+}
+
+# Whether the page `$1` has an element with the id `$2`.
+has_id() {
+	grep -q " id=\"$2\"" "$1"
 }
 
 for f in $(find "$dir" -type f -name '*.html'); do
@@ -48,6 +65,10 @@ for f in $(find "$dir" -type f -name '*.html'); do
 	if printf '%s' "$flat" | grep -qi '<script'; then
 		fault "$f: script"
 	fi
+	printf '%s' "$flat" | grep -q '<html lang="en">' || fault "$f: no <html lang=\"en\">"
+	printf '%s' "$flat" | grep -q '<title>[^<][^<]*</title>' || fault "$f: no title"
+	h1=$(printf '%s' "$flat" | grep -o '<h1[ >]' | wc -l | tr -d ' ')
+	[ "$h1" -eq 1 ] || fault "$f: $h1 h1 (one wanted)"
 	# Every tag, read in this shell (a here-document, not a pipe) so that
 	# fault() counts.
 	tags=$(printf '%s' "$flat" | grep -o '<[a-zA-Z][^>]*>')
