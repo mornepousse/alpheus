@@ -12,6 +12,10 @@ use crate::exec::Executor;
 use crate::quick_argv::vpn_argv;
 use std::sync::Arc;
 
+mod wifi;
+
+pub use wifi::{Enter, SAVED_MAX, WIFI_MAX, WifiEnterOwned, WifiNetwork, WifiSecurity};
+
 const TOOL: &str = "nmcli";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,6 +50,12 @@ pub trait Network: Send + Sync {
     fn vpn_profiles(&self) -> BResult<Vec<VpnProfile>>;
     /// Brings a profile up or down (`nmcli connection up|down uuid <uuid>`, the panel's line).
     fn vpn_set(&self, uuid: &str, up: bool) -> BResult<()>;
+    /// The Wi-Fi networks in range (`--rescan no`), at most `WIFI_MAX`, saved profiles matched by SSID.
+    fn wifi_list(&self) -> BResult<Vec<WifiNetwork>>;
+    /// Runs the panel's line for a connected, saved or open network.
+    fn wifi_enter(&self, e: &WifiEnterOwned) -> BResult<()>;
+    /// One rescan, when the radio is on; the rescan's own refusal (too soon after the last) is not an error.
+    fn rescan(&self) -> BResult<()>;
 }
 
 pub struct NmCli {
@@ -78,6 +88,46 @@ impl Network for NmCli {
             return Err(unparsable(TOOL, "a profile uuid"));
         }
         run_argv(&*self.exec, &vpn_argv(uuid, up))
+    }
+
+    fn wifi_list(&self) -> BResult<Vec<WifiNetwork>> {
+        let out = run_ok(&*self.exec, TOOL, &["-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list", "--rescan", "no"])?;
+        // The profiles are read only for a list that has networks, and one run each, bounded.
+        let saved = if out.trim().is_empty() { Vec::new() } else { self.saved_profiles()? };
+        wifi::parse_list(&out, &saved)
+    }
+
+    fn wifi_enter(&self, e: &WifiEnterOwned) -> BResult<()> {
+        let uuid = match e {
+            WifiEnterOwned::Disconnect { uuid } | WifiEnterOwned::Saved { uuid } => Some(uuid),
+            WifiEnterOwned::Open { .. } => None,
+        };
+        if uuid.is_some_and(|u| !valid_uuid(u)) {
+            return Err(unparsable(TOOL, "a profile uuid"));
+        }
+        run_argv(&*self.exec, &e.argv())
+    }
+
+    fn rescan(&self) -> BResult<()> {
+        if parse_radio(&run_ok(&*self.exec, TOOL, &["-t", "radio", "wifi"])?)? {
+            let _ = run_ok(&*self.exec, TOOL, &["device", "wifi", "rescan"]);
+        }
+        Ok(())
+    }
+}
+
+impl NmCli {
+    /// `(uuid, ssid)` of the saved Wi-Fi profiles, at most `SAVED_MAX`: the list of profiles, then the
+    /// SSID of each. A profile whose SSID cannot be read is left out.
+    fn saved_profiles(&self) -> BResult<Vec<(String, Vec<u8>)>> {
+        let uuids = wifi::parse_wifi_profiles(&run_ok(&*self.exec, TOOL, &["-t", "-f", "UUID,TYPE", "connection", "show"])?)?;
+        Ok(uuids
+            .into_iter()
+            .filter_map(|u| {
+                let out = run_ok(&*self.exec, TOOL, &["-g", "802-11-wireless.ssid", "connection", "show", "uuid", &u]).ok()?;
+                Some((u, wifi::parse_profile_ssid(&out)))
+            })
+            .collect())
     }
 }
 
@@ -259,6 +309,110 @@ mod tests {
                 format!("nmcli connection down uuid {U1}"),
             ]
         );
+    }
+
+    const LIST: &str = "\
+ :home-5g:40:WPA2\n\
+*:home-5g:72:WPA2\n\
+ :cafe-guest:55:--\n\
+ :cafe-guest:80:--\n\
+ ::90:WPA2\n\
+ :work-eap:60:WPA2 802.1X\n\
+ :a\\:b\\\\c:30:WPA3\n\
+ :-x:20:--\n";
+    const PROFILES: &str = "11111111-2222-4333-8444-000000000001:802-3-ethernet\n11111111-2222-4333-8444-000000000002:802-11-wireless\n11111111-2222-4333-8444-000000000003:vpn\n";
+    const LIST_LINE: &str = "nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan no";
+    const UUID_HOME: &str = "11111111-2222-4333-8444-000000000002";
+
+    fn wifi_fake() -> Arc<FakeExecutor> {
+        let f = Arc::new(FakeExecutor::new());
+        f.ok(LIST_LINE, LIST);
+        f.ok("nmcli -t -f UUID,TYPE connection show", PROFILES);
+        f.ok(&format!("nmcli -g 802-11-wireless.ssid connection show uuid {UUID_HOME}"), "home-5g\n");
+        f
+    }
+
+    #[test]
+    fn wifi_list_is_one_row_per_ssid_bounded_and_ordered() {
+        let n = NmCli::new(wifi_fake());
+        let v = n.wifi_list().unwrap();
+        let names: Vec<String> = v.iter().map(|w| String::from_utf8(w.ssid.clone()).unwrap()).collect();
+        // The connected, saved network first, then by signal; the hidden one (no SSID) is dropped.
+        assert_eq!(names, ["home-5g", "cafe-guest", "work-eap", "a:b\\c", "-x"]);
+        assert_eq!((v[0].signal, v[0].active, v[0].saved.as_deref()), (72, true, Some(UUID_HOME)), "the strongest of the two");
+        assert_eq!((v[1].signal, v[1].security, v[1].saved.clone()), (80, WifiSecurity::Open, None));
+        assert_eq!(v[2].security, WifiSecurity::Other, "802.1X is not a password network");
+        assert_eq!(v[3].security, WifiSecurity::Psk);
+        // 40 networks and 20 saved profiles: at most 32 networks, at most 16 profile reads.
+        let many: String = (0..40).map(|i| format!(" :net-{i:02}:{}:WPA2\n", 10 + i)).collect();
+        let profiles: String = (0..20).map(|i| format!("11111111-2222-4333-8444-0000000001{i:02}:802-11-wireless\n")).collect();
+        let f = Arc::new(FakeExecutor::new());
+        f.ok(LIST_LINE, &many);
+        f.ok("nmcli -t -f UUID,TYPE connection show", &profiles);
+        let v = NmCli::new(f.clone()).wifi_list().unwrap();
+        assert_eq!(v.len(), WIFI_MAX);
+        assert_eq!(f.calls().iter().filter(|c| c.starts_with("nmcli -g 802-11-wireless.ssid")).count(), SAVED_MAX);
+    }
+
+    #[test]
+    fn an_escaped_ssid_reaches_nmcli_whole() {
+        let f = wifi_fake();
+        let n = NmCli::new(f.clone());
+        let v = n.wifi_list().unwrap();
+        let escaped = v.iter().find(|w| w.ssid == b"a:b\\c").expect("the terse escapes are undone");
+        assert!(matches!(escaped.enter(), Enter::Ask(ref s) if s == "a:b\\c"));
+        // An open network with such a name is one argv element.
+        let open = WifiNetwork { ssid: b"a:b\\c".to_vec(), signal: 50, security: WifiSecurity::Open, saved: None, active: false };
+        let Enter::Run(e) = open.enter() else { panic!("an open network runs") };
+        f.ok("nmcli device wifi connect a:b\\c", "");
+        n.wifi_enter(&e).unwrap();
+        assert_eq!(e.argv(), ["nmcli", "device", "wifi", "connect", "a:b\\c"]);
+        // A name that looks like an option is refused as the panel refuses it, and never split.
+        let dash = v.iter().find(|w| w.ssid == b"-x").unwrap();
+        assert!(matches!(dash.enter(), Enter::Unsupported));
+        assert_eq!(WifiEnterOwned::Open { ssid: "-x".into() }.argv().last().map(String::as_str), Some("-x"));
+        // Not UTF-8 (as bytes, or as the executor's lossy conversion leaves it): no action.
+        for ssid in [vec![0x43, 0x61, 0x66, 0xE9], "caf\u{FFFD}".as_bytes().to_vec()] {
+            let w = WifiNetwork { ssid, signal: 50, security: WifiSecurity::Open, saved: None, active: false };
+            assert!(matches!(w.enter(), Enter::Unsupported));
+        }
+    }
+
+    #[test]
+    fn each_kind_of_network_has_the_panels_enter() {
+        let mk = |security, saved: Option<&str>, active| WifiNetwork {
+            ssid: b"home-5g".to_vec(),
+            signal: 50,
+            security,
+            saved: saved.map(String::from),
+            active,
+        };
+        let line = |n: WifiNetwork| match n.enter() {
+            Enter::Run(e) => e.argv().join(" "),
+            Enter::Ask(s) => format!("ask {s}"),
+            Enter::Unsupported => "unsupported".into(),
+            Enter::Nothing => "nothing".into(),
+        };
+        assert_eq!(line(mk(WifiSecurity::Psk, Some(U1), true)), format!("nmcli connection down uuid {U1}"));
+        assert_eq!(line(mk(WifiSecurity::Psk, None, true)), "nothing");
+        assert_eq!(line(mk(WifiSecurity::Psk, Some(U1), false)), format!("nmcli connection up uuid {U1}"));
+        assert_eq!(line(mk(WifiSecurity::Open, None, false)), "nmcli device wifi connect home-5g");
+        assert_eq!(line(mk(WifiSecurity::Psk, None, false)), "ask home-5g");
+        assert_eq!(line(mk(WifiSecurity::Other, None, false)), "unsupported");
+    }
+
+    #[test]
+    fn a_rescan_is_one_request_and_only_with_the_radio_on() {
+        let f = Arc::new(FakeExecutor::new());
+        f.ok("nmcli -t radio wifi", "disabled\n");
+        NmCli::new(f.clone()).rescan().unwrap();
+        assert_eq!(f.calls(), ["nmcli -t radio wifi"]);
+        f.ok("nmcli -t radio wifi", "enabled\n");
+        f.ok("nmcli device wifi rescan", "");
+        NmCli::new(f.clone()).rescan().unwrap();
+        assert_eq!(f.calls()[1..], ["nmcli -t radio wifi", "nmcli device wifi rescan"]);
+        // The list itself never rescans.
+        assert!(LIST_LINE.ends_with("--rescan no"));
     }
 
     #[test]

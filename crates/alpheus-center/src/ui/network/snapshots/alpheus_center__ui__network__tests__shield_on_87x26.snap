@@ -13,15 +13,15 @@ expression: "shield_tab(two_devices(), 87, 26)"
                     󰖩  MON_WIFI_1               Wi-Fi      wlp0s1f01                   
  ▌󰖩 Network  3      󰈀  Wired connection 1       Ethernet   enp0s0u1u2i10               
                                                                                        
-  󰂯 BT       4        󰖩  Choose a network     󰁔                                        
+  󰂯 BT       4    WI-FI NETWORKS ────────────────────────────────────────              
+                    none                                                               
+  󰐥 Power    5      [ More… ]                                                          
                                                                                        
-  󰐥 Power    5      Shield               ON   ●                                        
+  󰍹 Displays 6      Shield               ON   ●                                        
                       1234:5678  Example Stick                                         
-  󰍹 Displays 6        abcd:0001  Example Keyboard                                      
+  󰏘 Theme    7        abcd:0001  Example Keyboard                                      
                                                                                        
-  󰏘 Theme    7        󰒓  Edit connections     󰁔                                        
-                                                                                       
-  󰃤 Diag     8                                                                         
+  󰃤 Diag     8        󰒓  Edit connections     󰁔                                        
                                                                                        
                                                                                        
                                                                                        

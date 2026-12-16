@@ -26,7 +26,7 @@
 use crate::app::diagnostics::{HealthRead, health};
 use crate::backends::{
     AudioStatus, BResult, BackendError, Backends, BtDevice, BtStatus, CheckResult, DndState, JournalRead, NetStatus, NodeRef, PokeAnswer,
-    PowerAction, Profiles, UnitAction, Volume, VpnProfile,
+    PowerAction, Profiles, UnitAction, Volume, VpnProfile, WifiEnterOwned, WifiNetwork,
 };
 use crate::config::Check;
 use crate::diagnostics::analyze::Blame;
@@ -76,6 +76,8 @@ pub enum Domain {
     Airplane,
     /// The saved VPN profiles (Network).
     Vpn,
+    /// The Wi-Fi list (Network): read when the tab is shown and after an action, never on its period.
+    Wifi,
     /// The failed units of both managers.
     Failed,
     /// The session health checks that are cheap enough to repeat.
@@ -83,8 +85,15 @@ pub enum Domain {
 }
 
 impl Domain {
+    /// Whether the tab's period reads it again: the Wi-Fi list (one `nmcli` run, and one per saved
+    /// profile) and Shield (the daemon's `blocked` command) are read on entering the tab, after an
+    /// action and on F5 only.
+    pub fn on_period(self) -> bool {
+        !matches!(self, Domain::Wifi | Domain::Shield)
+    }
+
     /// Every domain.
-    pub const ALL: [Domain; 19] = [
+    pub const ALL: [Domain; 20] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
@@ -102,6 +111,7 @@ impl Domain {
         Domain::Paired,
         Domain::Airplane,
         Domain::Vpn,
+        Domain::Wifi,
         Domain::Failed,
         Domain::Health,
     ];
@@ -128,6 +138,10 @@ pub enum Op {
         uuid: String,
         up: bool,
     },
+    /// Joins, leaves or reconnects a Wi-Fi network: the panel's `nmcli` line for its kind.
+    WifiEnter(WifiEnterOwned),
+    /// One rescan, asked when the Network tab is shown (never on its period).
+    WifiRescan,
     SetDnd(bool),
     /// Do not disturb on for a while or until a time (the six durations of Home).
     SetDndUntil(DndEnd),
@@ -240,6 +254,7 @@ pub enum Update {
     NightAuto(BResult<NightBody>),
     Airplane(BResult<Option<Airplane>>),
     Vpn(BResult<Vec<VpnProfile>>),
+    Wifi(BResult<Vec<WifiNetwork>>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
@@ -268,6 +283,7 @@ impl Op {
             Op::BtConnect { .. } => &[Domain::Bluetooth, Domain::Paired],
             Op::SetAirplane(_) => &[Domain::Airplane],
             Op::Vpn { .. } => &[Domain::Vpn],
+            Op::WifiEnter(_) => &[Domain::Wifi, Domain::Network],
             Op::SetDnd(_) | Op::SetDndUntil(_) => &[Domain::Dnd],
             Op::ToggleKeepAwake { .. } => &[Domain::KeepAwake],
             Op::SetKbd(..) => &[Domain::KbdBacklight],
@@ -278,7 +294,7 @@ impl Op {
             Op::ShieldToggle | Op::ShieldAllow(_) => &[Domain::Shield],
             Op::NightSet(_) => &[Domain::NightAuto],
             Op::UnitUser(..) => &[Domain::Failed],
-            Op::Power(_) | Op::PowerEntry(_) | Op::FailedRefresh | Op::Copy { .. } => &[],
+            Op::Power(_) | Op::PowerEntry(_) | Op::FailedRefresh | Op::Copy { .. } | Op::WifiRescan => &[],
         }
     }
 }
@@ -328,6 +344,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::NightAuto => Update::NightAuto(b.night_light.read().map_err(BackendError::Daemon)),
         Domain::Airplane => Update::Airplane(b.airplane.read()),
         Domain::Vpn => Update::Vpn(b.network.vpn_profiles()),
+        Domain::Wifi => Update::Wifi(b.network.wifi_list()),
         Domain::Failed => Update::Failed(Scope::System, b.diagnostics.failed(Scope::System)),
         Domain::Health => Update::Health(health(b, var)),
     }
@@ -392,6 +409,8 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::BtConnect { mac, on } => b.bluetooth.set_connected(mac, *on),
         Op::SetAirplane(block) => b.airplane.set(*block),
         Op::Vpn { uuid, up } => b.network.vpn_set(uuid, *up),
+        Op::WifiEnter(e) => b.network.wifi_enter(e),
+        Op::WifiRescan => b.network.rescan(),
         Op::SetDnd(on) => b.notifications.set_dnd(*on),
         Op::SetDndUntil(end) => b.notifications.set_dnd_end(*end),
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),

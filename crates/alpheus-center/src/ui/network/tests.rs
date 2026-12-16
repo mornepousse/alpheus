@@ -89,3 +89,25 @@ fn the_vpn_section_lists_the_profiles() {
     ]);
     insta::assert_snapshot!("network_tab_vpn", draw(&a, 80, 24).0.join("\n"));
 }
+
+#[test]
+fn the_wifi_list_shows_signal_lock_and_tag() {
+    use crate::backends::{WifiNetwork, WifiSecurity};
+    let net = |ssid: &str, signal, security, saved: bool, active| WifiNetwork {
+        ssid: ssid.as_bytes().to_vec(),
+        signal,
+        security,
+        saved: saved.then(|| "11111111-2222-4333-8444-000000000002".to_string()),
+        active,
+    };
+    let mut a = ready_app();
+    a.go_tab(Tab::Network, Instant::now());
+    a.data.wifi = crate::app::Loadable::Ready(vec![
+        net("home-5g", 80, WifiSecurity::Psk, true, true),
+        net("cafe-guest", 45, WifiSecurity::Open, false, false),
+        net("\u{1b}[31mevil", 20, WifiSecurity::Psk, false, false),
+    ]);
+    let text = draw(&a, 80, 24).0.join("\n");
+    assert!(!text.contains('\u{1b}'), "an SSID is cleaned before it is drawn");
+    insta::assert_snapshot!("network_tab_wifi_list", text);
+}

@@ -1,0 +1,74 @@
+//! The Wi-Fi list of the Network tab: the networks in range, one item each, joined with the quick
+//! panel's own `nmcli` line for their kind (`quick_argv::wifi_enter_argv`), and `More…` for the
+//! network tool.
+//!
+//! The list is read when the tab is shown and after an action, never on its period (`Domain::on_period`),
+//! and one rescan is asked when the tab is shown (`App::go_tab`). A new password network is joined in
+//! the window (`nmcli --ask`, a foreground command): the control center never takes a password
+//! itself. A name nmcli would misread (`quick_argv::refused`) has no Enter action, as in the panel.
+//!
+//! Never:
+//! - run `nmcli` here (the worker does) or a rescan on a read;
+//! - put an SSID in a log line; draw (`ui/network.rs` does, from `App::wifi_items`).
+//!
+//! See: docs/features/control-center.md.
+
+use crate::app::action::Tab;
+use crate::app::foreground::Foreground;
+use crate::app::worker::Op;
+use crate::app::{App, Item, Loadable};
+use crate::backends::{Enter, WifiEnterOwned, WifiNetwork};
+use alpheus_common::quick_argv::{WifiEnter, wifi_enter_argv};
+use std::time::Instant;
+
+/// A network's name as shown: lossy UTF-8, cleaned like any text from outside.
+pub fn label(ssid: &[u8]) -> String {
+    alpheus_common::text::clean_line(&String::from_utf8_lossy(ssid), 64)
+}
+
+/// The toast of an action that went through.
+pub(in crate::app) fn enter_message(e: &WifiEnterOwned) -> String {
+    match e {
+        WifiEnterOwned::Disconnect { .. } => "Wi-Fi: disconnected".into(),
+        WifiEnterOwned::Saved { .. } | WifiEnterOwned::Open { .. } => "Wi-Fi: connected".into(),
+    }
+}
+
+impl App {
+    /// The networks shown: none with the radio off or while the list has not read, and only those that
+    /// pass the search.
+    pub(super) fn wifi_list(&self) -> Vec<&WifiNetwork> {
+        if matches!(self.data.network, Loadable::Ready(ref n) if !n.wifi_enabled) {
+            return Vec::new();
+        }
+        match &self.data.wifi {
+            Loadable::Ready(v) => v.iter().filter(|n| self.matches_search(&label(&n.ssid))).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// One item per network, then `More…`.
+    pub(super) fn wifi_items(&self) -> Vec<Item> {
+        let mut v: Vec<Item> = self.wifi_list().into_iter().map(|n| Item::Wifi(n.ssid.clone())).collect();
+        v.push(Item::WifiMore);
+        v
+    }
+
+    /// Enter on a network: the panel's command for its kind, or the window for a new password network.
+    pub(crate) fn wifi_activate(&mut self, ssid: &[u8], now: Instant) {
+        let Some(n) = self.data.wifi.ready().and_then(|v| v.iter().find(|n| n.ssid == ssid)) else { return };
+        match n.enter() {
+            Enter::Run(e) => self.send_op(Op::WifiEnter(e)),
+            Enter::Ask(ssid) => self.queue_foreground(Foreground {
+                argv: wifi_enter_argv(WifiEnter::Secured { ssid: &ssid }),
+                intro: Some("NetworkManager asks for the password below.".into()),
+                tab: Tab::Network,
+            }),
+            Enter::Unsupported => self.toast("Wi-Fi: choose this network with More…".into(), false, now),
+            Enter::Nothing => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

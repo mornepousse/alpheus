@@ -211,6 +211,7 @@ fn op_label(op: &Op) -> String {
         Op::SetBluetooth(_) | Op::BtConnect { .. } => toggle_label(ToggleId::Bluetooth).into(),
         Op::SetAirplane(_) => toggle_label(ToggleId::Airplane).into(),
         Op::Vpn { .. } => "VPN".into(),
+        Op::WifiEnter(_) | Op::WifiRescan => "Wi-Fi".into(),
         Op::SetDnd(_) | Op::SetDndUntil(_) => toggle_label(ToggleId::Dnd).into(),
         Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
         Op::SetKbd(..) => "Keyboard backlight".into(),
@@ -251,6 +252,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::NightAuto(_) => Domain::NightAuto,
         Update::Airplane(_) => Domain::Airplane,
         Update::Vpn(_) => Domain::Vpn,
+        Update::Wifi(_) => Domain::Wifi,
         Update::Failed(..) => Domain::Failed,
         Update::Health(_) => Domain::Health,
         Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
@@ -486,6 +488,10 @@ impl App {
                     (Op::UnitUser(..), BackendError::Timeout { .. }) => {
                         "systemctl is not responding; the list will show the result".to_string()
                     }
+                    // Joining a network or bringing a VPN up outlives the 2 s limit; NetworkManager carries on.
+                    (Op::WifiEnter(_) | Op::Vpn { .. }, BackendError::Timeout { .. }) => {
+                        "nmcli is not responding; the list will show the result".to_string()
+                    }
                     _ => format!("{}: {e}", op_label(&op)),
                 };
                 self.status.error = Some(msg.clone());
@@ -525,6 +531,8 @@ impl App {
             Op::BtConnect { mac, on } => bluetooth::connect_message(self, mac, *on),
             Op::SetAirplane(b) => onoff(ToggleId::Airplane, *b),
             Op::Vpn { uuid, up } => self.vpn_message(uuid, *up)?,
+            Op::WifiEnter(e) => network::wifi::enter_message(e),
+            Op::WifiRescan => return None,
             Op::SetDnd(b) => onoff(ToggleId::Dnd, *b),
             Op::SetDndUntil(_) => onoff(ToggleId::Dnd, true),
             Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
@@ -572,8 +580,8 @@ impl App {
         // entering the tab or after an action.
         let mut ds: Vec<Domain> = Vec::new();
         for d in self.tab.read_domains(&self.session) {
-            // Shield runs the daemon's `blocked` command: read on entry, after an action and on F5 only.
-            if d == Domain::Shield {
+            // Shield and the Wi-Fi list cost a command or more: read on entry, after an action and on F5 only.
+            if !d.on_period() {
                 continue;
             }
             let read_now = if self.domain_failed(d) {
@@ -626,6 +634,7 @@ impl App {
             Domain::NightAuto => self.data.night_auto.is_failed(),
             Domain::Airplane => self.data.airplane.is_failed(),
             Domain::Vpn => self.data.vpn.is_failed(),
+            Domain::Wifi => self.data.wifi.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
         }
@@ -654,6 +663,9 @@ impl App {
             self.search = Search::default();
             if t == Tab::Appearance {
                 self.appearance_open();
+            }
+            if t == Tab::Network {
+                self.requests.push(Request::Do(Op::WifiRescan));
             }
             if t == Tab::Diagnostics {
                 self.diag.touched = false; // the first click on a returning visit only selects
@@ -787,6 +799,8 @@ impl App {
             Some(Item::Diag(item)) => self.diag_activate(item),
             Some(Item::ShieldDevice(id)) => self.send_op(Op::ShieldAllow(id)),
             Some(Item::Vpn(uuid)) => self.vpn_activate(&uuid),
+            Some(Item::Wifi(ssid)) => self.wifi_activate(&ssid, now),
+            Some(Item::WifiMore) => self.run_command(Command::Open(External::Network), now),
             _ => {}
         }
     }

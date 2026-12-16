@@ -17,6 +17,7 @@ use super::tabs::Row;
 pub(super) mod shield;
 use crate::app::action::{Action, Command, External};
 use crate::app::keymap::Keymap;
+use crate::app::network::wifi;
 use crate::app::{App, Item, Loadable, ToggleId, toggle_label};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -64,7 +65,7 @@ pub(super) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
         }
     }
     rows.push(Row::Blank);
-    rows.extend(at(&Item::Button(Command::Open(External::Network))).map(Row::Item));
+    wifi_rows(app, &items, rows);
     let vpn = vpn_rows(&items, rows);
     shield::rows(app, rows);
     if vpn || crate::app::network::shield::visible(&app.data.shield) {
@@ -89,6 +90,21 @@ pub(super) fn draw_hard_blocked(
     hits.push(Rect::new(body.x, y, body.width, 1), Target::Item(i));
     put(buf, body, cols.0, y, toggle_label(ToggleId::Airplane), label);
     put(buf, body, cols.1, y, "hard blocked", Style::default().fg(app.theme.muted));
+}
+
+/// The Wi-Fi section: a heading, one row per network (or why there is none), then `More…`.
+fn wifi_rows(app: &App, items: &[Item], rows: &mut Vec<Row>) {
+    rows.push(Row::Heading("Wi-Fi networks"));
+    let listed: Vec<usize> = items.iter().enumerate().filter(|(_, i)| matches!(i, Item::Wifi(_))).map(|(k, _)| k).collect();
+    let off = matches!(&app.data.network, Loadable::Ready(n) if !n.wifi_enabled);
+    match &app.data.wifi {
+        _ if off => rows.push(Row::Text("Wi-Fi is off".into())),
+        Loadable::Loading => rows.push(Row::Text("…".into())),
+        Loadable::Failed(e) => rows.push(Row::Error(e.clone())),
+        Loadable::Ready(_) if listed.is_empty() => rows.push(Row::Text("none".into())),
+        Loadable::Ready(_) => rows.extend(listed.into_iter().map(Row::Item)),
+    }
+    rows.extend(items.iter().position(|i| *i == Item::WifiMore).map(Row::Item));
 }
 
 /// The VPN section: a heading and one row per profile; nothing while there is none. Says whether it drew.
@@ -120,12 +136,41 @@ pub(super) fn draw_row(
     let (lx, vx) = cols;
     let row = Rect::new(body.x, y, body.width, 1);
     hits.push(row, Target::Item(i));
-    if let Item::Vpn(uuid) = item {
-        let Some(p) = app.data.vpn.ready().and_then(|v| v.iter().find(|p| p.uuid == *uuid)) else { return };
-        put(buf, body, lx, y, &truncate(&p.name, usize::from(vx.saturating_sub(lx)).saturating_sub(1)), label);
-        let (text, fg) = if p.active { ("active", app.theme.ok) } else { ("off", app.theme.muted) };
-        put(buf, body, vx, y, text, Style::default().fg(fg));
+    match item {
+        Item::Vpn(uuid) => {
+            let Some(p) = app.data.vpn.ready().and_then(|v| v.iter().find(|p| p.uuid == *uuid)) else { return };
+            put(buf, body, lx, y, &truncate(&p.name, usize::from(vx.saturating_sub(lx)).saturating_sub(1)), label);
+            let (text, fg) = if p.active { ("active", app.theme.ok) } else { ("off", app.theme.muted) };
+            put(buf, body, vx, y, text, Style::default().fg(fg));
+        }
+        Item::Wifi(ssid) => {
+            let Some(n) = app.data.wifi.ready().and_then(|v| v.iter().find(|n| n.ssid == *ssid)) else { return };
+            let room = usize::from(vx.saturating_sub(lx)).saturating_sub(3);
+            put(buf, body, lx, y, &format!("{} {}", if n.active { "●" } else { " " }, truncate(&wifi::label(&n.ssid), room)), label);
+            let lock = if n.secured() { "󰌾" } else { " " };
+            let tag = if n.active {
+                "connected"
+            } else if n.saved.is_some() {
+                "saved"
+            } else {
+                ""
+            };
+            let muted = Style::default().fg(app.theme.muted);
+            let x = vx + put(buf, body, vx, y, &format!("{} {lock} ", bars(n.signal)), Style::default().fg(app.theme.fg));
+            put(buf, body, x, y, tag, muted);
+        }
+        Item::WifiMore => {
+            let style = if i == app.focus { app.theme.filled() } else { Style::default().fg(app.theme.accent) };
+            put(buf, body, lx, y, "[ More… ]", style);
+        }
+        _ => {}
     }
+}
+
+/// "▂▄▆█", "▂▄▆_", "▂▄__", "▂___": 1 to 4 steps for 0–24, 25–49, 50–74 and 75–100 %.
+fn bars(signal: u8) -> String {
+    let steps = 1 + usize::from(signal >= 25) + usize::from(signal >= 50) + usize::from(signal >= 75);
+    ['▂', '▄', '▆', '█'].iter().enumerate().map(|(k, c)| if k < steps { *c } else { '_' }).collect()
 }
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: switch Wi-Fi, open the network tool, and search

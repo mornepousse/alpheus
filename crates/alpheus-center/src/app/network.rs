@@ -20,6 +20,7 @@
 mod airplane;
 pub(crate) mod shield;
 mod vpn;
+pub(crate) mod wifi;
 
 use super::action::{Command, External};
 use super::{App, Item, ToggleId};
@@ -35,7 +36,7 @@ pub(super) fn items(app: &App) -> Vec<Item> {
         v.push(Item::Toggle(ToggleId::Airplane));
     }
     v.push(Item::Toggle(ToggleId::Wifi));
-    v.push(Item::Button(Command::Open(External::Network)));
+    v.extend(app.wifi_items());
     v.extend(app.vpn_items());
     v.extend(shield::items(&app.data.shield));
     v.push(Item::Button(Command::Open(External::Connections)));

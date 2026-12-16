@@ -6,7 +6,7 @@ use super::DiagItem;
 use super::Loadable;
 use super::action::Command;
 use super::worker::Update;
-use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, Profiles, Volume, VpnProfile};
+use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, Profiles, Volume, VpnProfile, WifiNetwork};
 use crate::displays::Output;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::radios::rfkill::Airplane;
@@ -46,6 +46,8 @@ pub struct Data {
     pub airplane: Loadable<Option<Airplane>>,
     /// The saved VPN and WireGuard profiles (Network); none: the section is hidden.
     pub vpn: Loadable<Vec<VpnProfile>>,
+    /// The Wi-Fi networks in range (Network), read when the tab is shown and after an action only.
+    pub wifi: Loadable<Vec<WifiNetwork>>,
 }
 
 impl Data {
@@ -68,6 +70,7 @@ impl Data {
             Update::NightAuto(r) => self.night_auto = r.into(),
             Update::Airplane(r) => self.airplane = r.into(),
             Update::Vpn(r) => self.vpn = r.into(),
+            Update::Wifi(r) => self.wifi = r.into(),
             other => return Some(other),
         }
         None
@@ -120,4 +123,8 @@ pub enum Item {
     ShieldDevice(u32),
     /// A VPN or WireGuard profile of the Network tab, by uuid (Enter brings it up or down).
     Vpn(String),
+    /// A Wi-Fi network of the Network tab, by its SSID bytes (Enter joins or leaves it).
+    Wifi(Vec<u8>),
+    /// `More…` under the Wi-Fi list: the network tool (`nmtui` by default) in the same window.
+    WifiMore,
 }

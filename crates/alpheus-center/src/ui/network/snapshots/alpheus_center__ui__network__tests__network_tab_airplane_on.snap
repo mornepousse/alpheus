@@ -11,10 +11,10 @@ expression: "draw(&with_airplane(Airplane::On), 80, 24).0.join(\"\\n\")"
    Wi-Fi      MON_WIFI_1  (wlp0s1f01)                                           
    Ethernet   Wired connection 1  (enp0s0u1u2i10)                               
                                                                                 
-   [ Choose a network ]                                                         
+ Wi-Fi networks                                                                 
+   none                                                                         
+   [ More… ]                                                                    
    [ Edit connections ]                                                         
-                                                                                
-                                                                                
                                                                                 
                                                                                 
                                                                                 

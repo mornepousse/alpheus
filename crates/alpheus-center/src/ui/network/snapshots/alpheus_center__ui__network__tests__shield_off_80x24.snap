@@ -10,14 +10,14 @@ expression: "shield_tab(Loadable::Ready(ShieldBody::Off), 80, 24)"
    Wi-Fi      MON_WIFI_1  (wlp0s1f01)                                           
    Ethernet   Wired connection 1  (enp0s0u1u2i10)                               
                                                                                 
-   [ Choose a network ]                                                         
+ Wi-Fi networks                                                                 
+   none                                                                         
+   [ More… ]                                                                    
                                                                                 
    Shield              [ ] off                                                  
    Shield is off                                                                
                                                                                 
    [ Edit connections ]                                                         
-                                                                                
-                                                                                
                                                                                 
                                                                                 
                                                                                 

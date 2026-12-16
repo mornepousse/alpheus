@@ -178,7 +178,7 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
         Item::BtDevice(mac) => bluetooth::draw_device(buf, body, y, i, mac, focused, app, hits, rail),
         Item::NightLight => displays::draw_night(buf, body, y, i, focused, app, hits, rail),
         Item::Diag(_) => {} // drawn by `diagnostics`, which has its own rows
-        Item::Vpn(_) => network::draw_row(buf, body, y, i, item, app, (lx, vx), label_style, hits),
+        Item::Vpn(_) | Item::Wifi(_) | Item::WifiMore => network::draw_row(buf, body, y, i, item, app, (lx, vx), label_style, hits),
         Item::Button(c) => {
             let w = if rail {
                 controls::button(buf, body, lx, y, c, focused, th, hue)
