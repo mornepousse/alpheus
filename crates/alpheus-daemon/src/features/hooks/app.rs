@@ -1,12 +1,6 @@
 //! The event hooks' wiring: it hands each change to the pure model, and starts the command of the
 //! hook that fires.
 //!
-//! The `hooks_*` methods on `App` are the feed points: the places where something changes call
-//! one of them, and it passes the change to `Hooks` (`mod.rs`), which decides whether a hook runs.
-//! A `Fire` is then started like the launcher starts an app: in a systemd user scope when a user
-//! manager exists, detached otherwise, with the event's variables added through the executor's
-//! `spawn_with_env`. `hook_spawn` looks the program up first. The log says fixed words only.
-//!
 //! Never:
 //! - wait for a hook, read its output or kill it;
 //! - put event data in the command's arguments: it goes in the environment only;

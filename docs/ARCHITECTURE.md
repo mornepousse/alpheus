@@ -272,7 +272,7 @@ Each move updates its row.
 | [Control center](features/control-center.md) (its terminal window) | `center/` | no |
 | [Displays](features/displays.md) | `outputs/` | no |
 | [Failed units](features/failed.md) | `failed/`, `sources/dbus/units.rs` | no |
-| [Hooks](features/hooks.md) | `hooks/` | no |
+| [Hooks](features/hooks.md) | `features/hooks/` | yes |
 | [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
 | [Launcher](features/launcher.md) | `features/launcher/` (`files.rs` and `files/` the recent files and Quick Look, `actions.rs` the action list, `queries.rs` the query history, `symbols.rs` and `symbols/` the `:` tables, pure) | yes |
 | [Media](features/media.md) | `features/media/`, `session_bus/mpris.rs` | yes |
@@ -467,7 +467,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   thread (`run.rs`). It does no root work.
   **Architecture invariant:** `a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands`,
   `the_shield_logs_name_nothing`, `the_shield_watch_is_the_theme_watchs_instance`.
-- **`hooks/`** ([event hooks](features/hooks.md)). A command of the user's per event, with the data
+- **`features/hooks/`** ([event hooks](features/hooks.md)). A command of the user's per event, with the data
   in the environment; each event's first value is a [seed](GLOSSARY.md#seed) and the
   [quiet window](GLOSSARY.md#quiet-window) of the first 3 s fires nothing.
   **Architecture invariant:** `hook_logs_carry_fixed_words_only`,

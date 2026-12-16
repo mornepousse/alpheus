@@ -145,7 +145,7 @@ file, decoded on one short-lived thread ([the launcher](features/launcher.md#qui
 
 ### Quiet window
 
-The first 3 seconds after the daemon starts (`QUIET` in `hooks/mod.rs`), during which a change
+The first 3 seconds after the daemon starts (`QUIET` in `features/hooks/mod.rs`), during which a change
 only moves a hook's seed and fires nothing.
 
 ### Role and hue
@@ -161,7 +161,7 @@ the bus. The thread reads and follows only what the scope covers, and nothing wh
 
 ### Seed
 
-A hook event's first observed value (`hooks/mod.rs`): it is stored, never fired, so that the state
+A hook event's first observed value (`features/hooks/mod.rs`): it is stored, never fired, so that the state
 at start does not run a hook; only later changes (edges) do.
 
 ### Segment

@@ -115,7 +115,7 @@ on_message(self, m, || LocalTime::now().0);   // the bar's own state
 
 For `Msg::Battery` three of them matter.
 
-**The hooks feed.** `App::hooks_msg` (`hooks/app.rs`) calls `Hooks::on_msg` (`hooks/mod.rs`), the
+**The hooks feed.** `App::hooks_msg` (`features/hooks/app.rs`) calls `Hooks::on_msg` (`features/hooks/mod.rs`), the
 pure model. For `Msg::Battery(Some(PowerState { laptop: Some(b), .. }))` it compares the charge
 state and the percentage with the last ones seen, and returns `Event::BatteryCharge` or
 `Event::BatteryLevel` only for a change; the first value of each is a [seed](GLOSSARY.md#seed) and
@@ -199,7 +199,7 @@ woke, and `0` is the number of wake-ups until the next event.
 | dedupe | `session.rs`: `publish_if_changed` | nothing published if equal |
 | to the loop | `session.rs`: `messages`; `startup.rs`: `Mail::Bar` | all eight `Msg`, each kept only if it differs |
 | dispatch | `startup.rs`: `insert_core_sources`, `App::on_bar_message` | hooks, alerts, then the bar |
-| hooks | `hooks/app.rs`: `hooks_msg`; `hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
+| hooks | `features/hooks/app.rs`: `hooks_msg`; `features/hooks/mod.rs`: `Hooks::on_msg` | edges only, seeds, quiet window |
 | alerts | `features/battery/app.rs`: `battery_feed`; `features/battery/alert.rs`: `BatteryAlerts::feed` | one per threshold |
 | state | `startup.rs`: `on_message`, `dispatch_msg`; `state.rs`: `Bar::apply` | `Feed::Ready`, dirty flag |
 | redraw | `startup.rs`: `after_dispatch`; `wayland.rs`: `redraw_all`, `draw` | once per loop pass |

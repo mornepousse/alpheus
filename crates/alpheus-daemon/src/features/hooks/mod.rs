@@ -1,14 +1,5 @@
 //! The event hooks' pure half: which events exist, when each one fires, and what it hands to the hook.
 //!
-//! A hook is a command the user wrote in `[hooks]`, run when something happens in the shell. This
-//! file works out the events from what the sources already publish: `Hooks::on_msg` and its
-//! siblings turn a message into edges (the changes), where each event's first value is a seed and
-//! never an edge; `Hooks::fire` says whether an event runs now, after the quiet window that follows
-//! the start and through the event's token bucket; `Event::env` gives the variables the hook is
-//! handed. The other half, `app.rs`, feeds this file and starts the command: it reads the clock,
-//! the `$PATH`, and finds out whether a systemd user manager runs, and hands this file every instant
-//! it needs.
-//!
 //! Never:
 //! - read a clock: the caller passes `now`, so a test can pick any instant;
 //! - read a file, or start anything (a thread, a process, a timer);
