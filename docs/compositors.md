@@ -180,4 +180,10 @@ The daemon focuses the window through the `focus` command of `launcher.toml` (`w
 | `wiremix`, `nmtui`, `bluetui` | the TUI, to open a full tool | yes: `[commands] mixer`, `network`, `bluetooth` in `config.toml` | an interactive terminal program |
 | `wiremix` in the managed window | the quick panel's "Mixer…" | yes: `[quick] mixer` (run as given) | the default opens the managed window on the mixer |
 | `nmtui` in the managed window | the quick panel's Wi-Fi "More…" | yes: `[quick] wifi_more` (run as given) | the default opens the managed window on the network tool |
+| `xdg-open <login URL>` | the notification bubble `Wi-Fi login needed` and the Wi-Fi detail's `Log in…` row, on a click | yes: `[network] portal` (`[]` turns it off) | any command that takes the URL as its last argument |
+| `powerprofilesctl`, `brightnessctl` | `[auto] power_saver`, once on battery at the threshold | no | power-profiles-daemon (the profile) and a backlight (the dimming); each half is skipped without its tool |
+| `wtype -` | the launcher's `Shift+Enter` on a `:` symbol | yes: `launcher.toml` `type` (`[]` copies instead) | the virtual-keyboard protocol (Mango, Sway) |
+| `gdbus`, then `open` | the launcher's Open folder on a file row | no | a file manager that answers `org.freedesktop.FileManager1.ShowItems`; else the folder is opened with `launcher.toml`'s `open` |
+| your TTS, player, STT, recorder and typer | `--read` and `--dictate` | yes: `[voice] tts`, `player`, `stt`, `record`, `type` | programs of your own; nothing runs while `[voice]` is absent |
+| `alpheus-wifi-qr` | the Wi-Fi detail (`s`, `share`) and the Tools menu | no | the program beside the daemon, and NetworkManager's `nmcli` to read the profile |
 | `[[sources]]` `list` / `run` | the launcher's command sources | yes: `launcher.toml` | `list` prints one entry per line within 1 s; `run` receives the chosen line as `{line}` |
