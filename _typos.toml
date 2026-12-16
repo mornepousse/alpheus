@@ -29,6 +29,18 @@ commandes = "commandes"
 complet = "complet"
 # A deliberately partial query ("/alph") in the launcher's chip tests.
 alph = "alph"
+# French test data of the symbol picker and the voice splitter: accent-folded
+# names ("pouce leve", "non egal") and the French sentences the splitter cuts
+# ("se connecte", "espaces", "Le reste").
+leve = "leve"
+egal = "egal"
+connecte = "connecte"
+espaces = "espaces"
+reste = "reste"
+# The Unicode name of U+03BB is spelled "LAMDA" in UnicodeData.txt.
+lamda = "lamda"
+# English: programs that make thumbnails (the launcher's files spec).
+thumbnailers = "thumbnailers"
 # Informal plural used in the notification tests ("two criticals").
 criticals = "criticals"
 # Test function names spelling "the entry's" without the apostrophe.
@@ -54,10 +66,21 @@ extend-ignore-re = [
     "\\bfo: bool|, fo\\)|[Ff]o\\\\+\"o",
     # `"fo"`: the RFC 4648 base64 test vectors ("f", "fo", "foo"...).
     "\\(\"fo\", \"Zm8=\"\\)",
+    # `fo`: a deliberately partial query ("fo" for "foo") in the launcher's files
+    # tests: `"fo"`, `"fo\n"` (the history file) and `\tfo"`.
+    "\"fo(?:\\\\n)?\"|\\\\tfo\"",
     # `mor`: unknown keys the config tests type on purpose.
     "(?:vpn|wifi)_mor\\b",
     # `caf`: "café" cut by lossy decoding, or typed as a prefix query.
     "(?:\\\\?\"|app:)[Cc]af\\b",
+    # `Caf`: an SSID cut at its escaped colon (`Caf\:e-Test`) in the nmcli tests and notes.
+    "\\bCaf\\\\?:e-Test",
+    # `mesures`: the name of a French memory note cited in the plans.
+    "anticiper-mesures-pc-simu",
+    # `cours`: a tab name cut to what is left of the row (`3/7 cours…`).
+    "3/7 cours…",
+    # `tha`: a test rig's name cut to the length its socket path allows.
+    "_retried_on_tha\"",
     # `hel`: the `h`, `he`, `hel`, `help` prefixes of nmcli's refusal rule.
     "\\bhe[`\", ]+hel\\b",
     # `fre`: the frecency closure of the ranking tests.
