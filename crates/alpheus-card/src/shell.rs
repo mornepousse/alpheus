@@ -26,7 +26,7 @@ use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use smithay_client_toolkit::reexports::calloop::{EventLoop, LoopHandle};
 use smithay_client_toolkit::reexports::calloop_wayland_source::WaylandSource;
 use smithay_client_toolkit::reexports::client::delegate_noop;
-use smithay_client_toolkit::reexports::client::globals::registry_queue_init;
+use smithay_client_toolkit::reexports::client::globals::{GlobalList, registry_queue_init};
 use smithay_client_toolkit::reexports::client::protocol::{wl_keyboard, wl_output, wl_pointer, wl_seat, wl_shm, wl_surface};
 use smithay_client_toolkit::reexports::client::{Connection, EventQueue, QueueHandle};
 use smithay_client_toolkit::reexports::protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter};
@@ -509,18 +509,34 @@ fn announce<D: Driver>(queue: &mut EventQueue<Shell<D>>, shell: &mut Shell<D>) -
     Ok(())
 }
 
-/// The connection, the theme and the font, and a loop with the Wayland source in it; nothing on
-/// screen until `show`. Outputs and the seat are known when it returns. cosmic-text parses fonts
-/// with rayon: each program's `main` sets `RAYON_NUM_THREADS=1` before any thread starts (this
-/// library never calls `set_var`, which is unsound beside another thread, and a driver may connect
-/// late, beside a turn's waiter).
-pub fn connect<D: Driver>(driver: D, namespace: &'static str) -> Result<(EventLoop<'static, Shell<D>>, Shell<D>), Unavailable> {
+/// The card's fonts and colours, read from the user's configuration; `Unavailable` when no font loads.
+fn load_style() -> Result<(Fonts, Roles), Unavailable> {
     let config = alpheus_common::paths::config_dir();
     let (_, resolved) = resolve_dir(&config, || Some(read_mode(runtime_from(|k| std::env::var_os(k)).as_deref())));
     let Ok((fonts, _)) = Fonts::load(&font_config(&config), ROW_HEIGHT) else {
         log("no font");
         return Err(Unavailable::MissingGlobal);
     };
+    Ok((fonts, resolved.roles))
+}
+
+/// The compositor, layer shell and shared memory globals; `Unavailable` when one is missing.
+fn bind_shell<D: Driver>(globals: &GlobalList, qh: &QueueHandle<Shell<D>>) -> Result<(CompositorState, LayerShell, Shm), Unavailable> {
+    let (Ok(compositor), Ok(layers), Ok(shm)) = (CompositorState::bind(globals, qh), LayerShell::bind(globals, qh), Shm::bind(globals, qh))
+    else {
+        log("no layer shell");
+        return Err(Unavailable::MissingGlobal);
+    };
+    Ok((compositor, layers, shm))
+}
+
+/// The connection, the theme and the font, and a loop with the Wayland source in it; nothing on
+/// screen until `show`. Outputs and the seat are known when it returns. cosmic-text parses fonts
+/// with rayon: each program's `main` sets `RAYON_NUM_THREADS=1` before any thread starts (this
+/// library never calls `set_var`, which is unsound beside another thread, and a driver may connect
+/// late, beside a turn's waiter).
+pub fn connect<D: Driver>(driver: D, namespace: &'static str) -> Result<(EventLoop<'static, Shell<D>>, Shell<D>), Unavailable> {
+    let (fonts, roles) = load_style()?;
     let Ok(conn) = Connection::connect_to_env() else {
         log("no Wayland session");
         return Err(Unavailable::NoDisplay);
@@ -535,12 +551,7 @@ pub fn connect<D: Driver>(driver: D, namespace: &'static str) -> Result<(EventLo
         return Err(Unavailable::MissingGlobal);
     };
     let handle = event_loop.handle();
-    let (Ok(compositor), Ok(layers), Ok(shm)) =
-        (CompositorState::bind(&globals, &qh), LayerShell::bind(&globals, &qh), Shm::bind(&globals, &qh))
-    else {
-        log("no layer shell");
-        return Err(Unavailable::MissingGlobal);
-    };
+    let (compositor, layers, shm) = bind_shell(&globals, &qh)?;
     let viewporter = globals.bind::<WpViewporter, _, _>(&qh, 1..=1, ()).ok();
     let Ok(pool) = SlotPool::new(64 * 1024, &shm) else {
         log("no shared buffer");
@@ -560,7 +571,7 @@ pub fn connect<D: Driver>(driver: D, namespace: &'static str) -> Result<(EventLo
         qh,
         handle: handle.clone(),
         fonts,
-        roles: resolved.roles,
+        roles,
         pool,
         buffers: Vec::new(),
         scrims: Vec::new(),

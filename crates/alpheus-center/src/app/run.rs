@@ -128,52 +128,19 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
     let mut managed = None;
     let mut i = 0;
     while i < args.len() {
-        let a = args[i].as_str();
-        if a == "--tab" || a.starts_with("--tab=") {
-            let value = if a == "--tab" {
-                i += 1;
-                args.get(i).map(String::as_str).ok_or("--tab expects a tab name")?
-            } else {
-                &a["--tab=".len()..]
-            };
-            tab = Tab::from_slug(value).ok_or_else(|| {
-                let names: Vec<&str> = Tab::ALL.iter().map(|t| t.slug()).collect();
-                format!("unknown tab: \"{value}\" (expected: {})", names.join(", "))
-            })?;
-        } else if a == "--preset" || a.starts_with("--preset=") {
-            let value = if a == "--preset" {
-                i += 1;
-                args.get(i).map(String::as_str).ok_or("--preset expects a preset name")?
-            } else {
-                &a["--preset=".len()..]
-            };
-            preset = Some(Preset::from_slug(value).ok_or_else(|| {
-                let names: Vec<&str> = Preset::ALL.iter().map(|p| p.slug()).collect();
-                format!("unknown preset: \"{value}\" (expected: {})", names.join(", "))
-            })?);
-        } else if a == "--tool" || a.starts_with("--tool=") {
-            let value = if a == "--tool" {
-                i += 1;
-                args.get(i).map(String::as_str).ok_or("--tool expects a tool name")?
-            } else {
-                &a["--tool=".len()..]
-            };
-            tool = Some(External::from_slug(value).ok_or_else(|| {
-                let names: Vec<&str> = External::ALL.iter().map(|e| e.slug()).collect();
-                format!("unknown tool: \"{value}\" (expected: {})", names.join(", "))
-            })?);
-        } else if a == "--managed" || a.starts_with("--managed=") {
-            let value = if a == "--managed" {
-                i += 1;
-                args.get(i).map(String::as_str).ok_or("--managed expects a token")?
-            } else {
-                &a["--managed=".len()..]
-            };
+        if let Some(value) = option_value(args, &mut i, "--tab", "a tab name")? {
+            tab = Tab::from_slug(value).ok_or_else(|| unknown("tab", value, Tab::ALL.iter().map(|t| t.slug())))?;
+        } else if let Some(value) = option_value(args, &mut i, "--preset", "a preset name")? {
+            preset = Some(Preset::from_slug(value).ok_or_else(|| unknown("preset", value, Preset::ALL.iter().map(|p| p.slug())))?);
+        } else if let Some(value) = option_value(args, &mut i, "--tool", "a tool name")? {
+            tool = Some(External::from_slug(value).ok_or_else(|| unknown("tool", value, External::ALL.iter().map(|e| e.slug())))?);
+        } else if let Some(value) = option_value(args, &mut i, "--managed", "a token")? {
             if !center_control::token_ok(value) {
                 return Err("--managed expects the daemon's token".to_string());
             }
             managed = Some(value.to_string());
         } else {
+            let a = &args[i];
             return Err(format!("unknown option: \"{a}\" (usage: alpheus [--terminal] [--tab <name>] [--preset <slug> | --tool <name>])"));
         }
         i += 1;
@@ -185,6 +152,24 @@ pub fn parse_options(args: &[String]) -> Result<Options, String> {
         return Err("--tool cannot go with --preset".to_string());
     }
     Ok(Options { tab, preset, tool, managed })
+}
+
+/// The value of option `name` when `args[*i]` is it, as `--name=value` or `--name value` (then `*i`
+/// moves onto the value); None when `args[*i]` is another argument.
+fn option_value<'a>(args: &'a [String], i: &mut usize, name: &str, expects: &str) -> Result<Option<&'a str>, String> {
+    let a = args[*i].as_str();
+    if a == name {
+        *i += 1;
+        let value = args.get(*i).map(String::as_str).ok_or_else(|| format!("{name} expects {expects}"))?;
+        return Ok(Some(value));
+    }
+    Ok(a.strip_prefix(name).and_then(|rest| rest.strip_prefix('=')))
+}
+
+/// The error for a `kind` ("tab", "preset", "tool") that `value` is not one of.
+fn unknown<'a>(kind: &str, value: &str, names: impl Iterator<Item = &'a str>) -> String {
+    let names: Vec<&str> = names.collect();
+    format!("unknown {kind}: \"{value}\" (expected: {})", names.join(", "))
 }
 
 /// Opens the Diag tab's journal on `preset`, as Enter on its chip does.

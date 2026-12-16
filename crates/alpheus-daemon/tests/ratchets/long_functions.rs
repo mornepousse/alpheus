@@ -9,24 +9,6 @@ pub const SLACK: usize = 10;
 
 /// Production functions over the ceiling (workspace path, function name, lines).
 pub const LONG: &[(&str, &str, usize)] = &[
-    ("crates/alpheus-card/src/card.rs", "users_row", 68),
-    ("crates/alpheus-card/src/shell.rs", "connect", 68),
-    ("crates/alpheus-center/src/app/diagnostics.rs", "health_rows", 62),
-    ("crates/alpheus-center/src/app/journal.rs", "journal_key", 64),
-    ("crates/alpheus-center/src/app/keymap.rs", "parse", 68),
-    ("crates/alpheus-center/src/app/mouse.rs", "click", 79),
-    ("crates/alpheus-center/src/app/run.rs", "parse_options", 65),
-    ("crates/alpheus-center/src/ui/appearance.rs", "render", 107),
-    ("crates/alpheus-center/src/ui/appearance.rs", "mini_blocks", 146),
-    ("crates/alpheus-center/src/ui/diagnostics.rs", "lines", 152),
-    ("crates/alpheus-center/src/ui/diagnostics.rs", "overview", 97),
-    ("crates/alpheus-center/src/ui/displays.rs", "map_canvas", 78),
-    ("crates/alpheus-center/src/ui/displays.rs", "panel", 61),
-    ("crates/alpheus-center/src/ui/home.rs", "tile", 89),
-    ("crates/alpheus-common/src/displays/profiles.rs", "plan_profile", 87),
-    ("crates/alpheus-common/src/launcher_ipc/decode.rs", "feed_inner", 82),
-    ("crates/alpheus-common/src/launcher_ipc/decode.rs", "parse_header", 90),
-    ("crates/alpheus-common/src/theme/settings.rs", "parse_settings_or", 74),
     ("crates/alpheus-daemon/src/background.rs", "opaque_rects", 76),
     ("crates/alpheus-daemon/src/captures/pick_app.rs", "pick_paint", 94),
     ("crates/alpheus-daemon/src/captures/select_app.rs", "select_draw", 61),
@@ -91,10 +73,6 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/wayland.rs", "new", 118),
     ("crates/alpheus-daemon/src/wayland.rs", "closed", 66),
     ("crates/alpheus-daemon/src/wayland.rs", "pointer_frame", 147),
-    ("crates/alpheus-launch/src/lib.rs", "parse_args", 157),
-    ("crates/alpheus-lock/src/session/paint.rs", "paint_content", 72),
-    ("crates/alpheus-paint/src/fonts.rs", "from_dir", 62),
-    ("crates/alpheus-polkit/src/run.rs", "run", 66),
 ];
 
 /// Functions over the ceiling whose body is one `match` or one array whose arms are data (workspace

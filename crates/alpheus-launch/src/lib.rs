@@ -20,10 +20,12 @@
 //! See: docs/cli.md (every verb, option and exit code), docs/features/launcher.md.
 
 use alpheus_common::backends::daemon::is_older_refusal;
+#[cfg(test)]
+use alpheus_common::launcher_ipc::CenterThen;
 use alpheus_common::launcher_ipc::{
-    CaptureVerb, CenterAsk, CenterThen, DND_MAX_SECS, DND_MIN_SECS, DictateVerb, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES,
-    MAX_PROMPT, OsdVerb, QuickVerb, REPLY_TIMEOUT, ReadVerb, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb,
-    WallpaperVerb, center_word_ok, exchange_waiting, numbered_lines, wipe,
+    CaptureVerb, CenterAsk, DND_MAX_SECS, DND_MIN_SECS, DictateVerb, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES, MAX_PROMPT,
+    OsdVerb, QuickVerb, REPLY_TIMEOUT, ReadVerb, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb, WallpaperVerb,
+    exchange_waiting, numbered_lines, wipe,
 };
 use alpheus_common::local_time;
 pub use alpheus_common::local_time::parse_clock;
@@ -44,7 +46,9 @@ pub const EXIT_UNREACHABLE: i32 = 3;
 /// own `socket::REPLY_TIMEOUT` bounds its reply writes, so a stuck client cannot hold the daemon.)
 pub const CLIENT_REPLY_TIMEOUT: Duration = REPLY_TIMEOUT;
 
+mod parse;
 mod usage;
+pub use parse::parse_args;
 use usage::USAGE;
 
 /// How a timed `--dnd on` ends, as typed: a length, or a local time of day.
@@ -81,164 +85,6 @@ pub enum Invocation {
     Read(ReadVerb),
     Dictate(DictateVerb),
     Help,
-}
-
-/// No argument or --toggle → Toggle; --close; --dmenu [--prompt TEXT | --prompt=TEXT | -p TEXT]
-/// [--index] [--password] [--placeholder TEXT] [--width N] [--lines N]; -h/--help. The last three
-/// are fuzzel's, accepted (also as `--name=value`) and ignored: nothing of them is sent. A dmenu
-/// option without --dmenu, unknown options, two modes, a second prompt → Err(usage message).
-/// `args` excludes the program name.
-pub fn parse_args(args: &[OsString]) -> Result<Invocation, String> {
-    let mut mode: Option<Invocation> = None;
-    let mut prompt: Option<String> = None;
-    let mut flags = DmenuFlags::default();
-    // The first dmenu-only option seen, for the message when --dmenu is missing.
-    let mut dmenu_only: Option<&'static str> = None;
-    // `--for` / `--until`, as typed (the first one's flag and value, and whether both came).
-    let mut end: Option<(&'static str, EndArg)> = None;
-    // `--preset` / `--tool`, as typed (the first one's flag and its word).
-    let mut then: Option<(&'static str, CenterThen)> = None;
-    let mut it = args.iter().peekable();
-    while let Some(arg) = it.next() {
-        let arg = utf8(arg)?;
-        match arg {
-            "--toggle" => choose(&mut mode, Invocation::Toggle)?,
-            "--close" => choose(&mut mode, Invocation::Close)?,
-            "--dmenu" => choose(&mut mode, Invocation::Dmenu { prompt: None, flags: DmenuFlags::default() })?,
-            "--dnd" => choose(&mut mode, Invocation::Dnd(verb_arg(&mut it, "--dnd", "on, off or toggle", DndVerb::parse)?, None))?,
-            "--clear-notifications" => choose(&mut mode, Invocation::ClearNotifications)?,
-            "--failed-refresh" => choose(&mut mode, Invocation::FailedRefresh)?,
-            "--osd" => choose(&mut mode, Invocation::Osd(verb_arg(&mut it, "--osd", "brightness", OsdVerb::parse)?))?,
-            "--quick" => {
-                // The one optional word: taken only when it is one of QuickVerb's.
-                let verb = match it.peek().and_then(|a| a.to_str()).and_then(QuickVerb::parse) {
-                    Some(v) => {
-                        it.next();
-                        v
-                    }
-                    None => QuickVerb::Top,
-                };
-                choose(&mut mode, Invocation::Quick(verb))?;
-            }
-            "--center" => {
-                // The one optional word: taken only when it has a center word's shape and is no option.
-                let tab = match it.peek().and_then(|a| a.to_str()).filter(|w| center_word_ok(w)) {
-                    Some(w) => {
-                        let w = w.to_string();
-                        it.next();
-                        Some(w)
-                    }
-                    None => None,
-                };
-                choose(&mut mode, Invocation::Center(CenterAsk { tab, then: None }))?;
-            }
-            flag @ ("--preset" | "--tool") => {
-                let flag = if flag == "--preset" { "--preset" } else { "--tool" };
-                let value = utf8(it.next().ok_or_else(|| format!("{flag} needs a word"))?)?;
-                if !center_word_ok(value) {
-                    return Err(format!("{flag} takes a word of a-z, 0-9 and - (1 to 24 characters)"));
-                }
-                let word = value.to_string();
-                let word = if flag == "--preset" { CenterThen::Preset(word) } else { CenterThen::Tool(word) };
-                match &then {
-                    Some((first, _)) if *first == flag => return Err(format!("{flag} given twice")),
-                    Some(_) => return Err("--preset and --tool do not go together".into()),
-                    None => then = Some((flag, word)),
-                }
-            }
-            "--for" => {
-                let value = it.next().ok_or_else(|| "--for needs a duration".to_string())?;
-                set_end(&mut end, "--for", utf8(value)?)?;
-            }
-            "--until" => {
-                let value = it.next().ok_or_else(|| "--until needs a time".to_string())?;
-                set_end(&mut end, "--until", utf8(value)?)?;
-            }
-            "--timer" => choose(&mut mode, Invocation::Timer(timer_arg(&mut it)?))?,
-            "--calc" => choose(&mut mode, Invocation::Calc)?,
-            "--windows" => choose(&mut mode, Invocation::Windows)?,
-            "--notes" => choose(&mut mode, Invocation::Notes)?,
-            "--clipboard" => choose(&mut mode, Invocation::Clipboard)?,
-            "--clipboard-clear" => choose(&mut mode, Invocation::ClipboardClear)?,
-            "--tools" => choose(&mut mode, Invocation::Tools)?,
-            "--binds" => choose(&mut mode, Invocation::Binds)?,
-            "--kill" => choose(&mut mode, Invocation::Kill)?,
-            "--power" => choose(&mut mode, Invocation::Power)?,
-            "--shield" | "--capture" | "--wallpaper" | "--read" | "--dictate" => choose(&mut mode, verb_option(arg, &mut it)?)?,
-            "-h" | "--help" => choose(&mut mode, Invocation::Help)?,
-            "-p" | "--prompt" => {
-                let value = it.next().ok_or_else(|| format!("{arg} needs a value"))?;
-                set_prompt(&mut prompt, utf8(value)?)?;
-                dmenu_only.get_or_insert("--prompt");
-            }
-            "--index" => {
-                flags.index = true;
-                dmenu_only.get_or_insert("--index");
-            }
-            "--password" => {
-                flags.password = true;
-                dmenu_only.get_or_insert("--password");
-            }
-            "--visible" => {
-                let value = it.next().ok_or_else(|| "--visible needs a number".to_string())?;
-                set_visible(&mut flags, utf8(value)?)?;
-                dmenu_only.get_or_insert("--visible");
-            }
-            _ => {
-                let (name, inline) = match arg.split_once('=') {
-                    Some((name, value)) => (name, Some(value)),
-                    None => (arg, None),
-                };
-                if let ("--prompt", Some(value)) = (name, inline) {
-                    set_prompt(&mut prompt, value)?;
-                    dmenu_only.get_or_insert("--prompt");
-                    continue;
-                }
-                if let (flag @ ("--for" | "--until"), Some(value)) = (name, inline) {
-                    set_end(&mut end, if flag == "--for" { "--for" } else { "--until" }, value)?;
-                    continue;
-                }
-                if let ("--visible", Some(value)) = (name, inline) {
-                    set_visible(&mut flags, value)?;
-                    dmenu_only.get_or_insert("--visible");
-                    continue;
-                }
-                let Some(&name) = IGNORED.iter().find(|&&n| n == name) else {
-                    return Err(format!("unknown option {arg:?}"));
-                };
-                let value = match inline {
-                    Some(value) => value,
-                    None => utf8(it.next().ok_or_else(|| format!("{name} needs a value"))?)?,
-                };
-                ignored(name, value, &mut dmenu_only)?;
-            }
-        }
-    }
-    // The end belongs to `--dnd on` alone.
-    let mode = match (mode, end) {
-        (mode, None) => mode,
-        (Some(Invocation::Dnd(DndVerb::On, _)), Some((_, arg))) => Some(Invocation::Dnd(DndVerb::On, Some(arg))),
-        (_, Some((flag, _))) => return Err(format!("{flag} only goes with --dnd on")),
-    };
-    // The preset or tool belongs to `--center` alone, and needs its tab.
-    let mode = match (mode, then) {
-        (mode, None) => mode,
-        (Some(Invocation::Center(CenterAsk { tab: Some(tab), .. })), Some((_, then))) => {
-            Some(Invocation::Center(CenterAsk { tab: Some(tab), then: Some(then) }))
-        }
-        (Some(Invocation::Center(_)), Some((flag, _))) => return Err(format!("{flag} needs a tab after --center")),
-        (_, Some((flag, _))) => return Err(format!("{flag} only goes with --center")),
-    };
-    match (mode, dmenu_only) {
-        // A masked entry has no list to point into: refused rather than silently answered -1.
-        (Some(Invocation::Dmenu { .. }), _) if flags.index && flags.password => Err("--password and --index do not go together".into()),
-        (Some(Invocation::Dmenu { .. }), _) if flags.password && flags.visible.is_some() => {
-            Err("--password and --visible do not go together".into())
-        }
-        (Some(Invocation::Dmenu { .. }), _) => Ok(Invocation::Dmenu { prompt, flags }),
-        (_, Some(option)) => Err(format!("{option} only goes with --dmenu")),
-        (mode, None) => Ok(mode.unwrap_or(Invocation::Toggle)),
-    }
 }
 
 /// `--for D` or `--until HH:MM`: parsed now (a bad value is a usage error), one of them only.

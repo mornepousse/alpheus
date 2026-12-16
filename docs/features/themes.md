@@ -298,7 +298,7 @@ The colours are shared by the daemon and the control center, so they live in
 - `mod.rs`: the 16 roles and the 7 hues, read from a colour file holding the 16 roles (the 7 keys of earlier
   versions are refused since 0.4.6, as a file with roles missing). It is independent of any display: the
   control center converts them to ratatui colours, the daemon to pixels.
-- `presets.rs`: the compiled-in themes, each a dark half and (but for Nord, Dracula and Phosphor) a
+- `presets.rs` (its palettes in `presets/classic.rs` and `presets/own.rs`): the compiled-in themes, each a dark half and (but for Nord, Dracula and Phosphor) a
   light half, taken from the official palettes, with the last six designed for alpheus rather than
   taken from a palette. Role choices follow Catppuccin's UI style guide and map the other families
   by analogy; where an official colour failed the contrast test, the nearest passing palette colour

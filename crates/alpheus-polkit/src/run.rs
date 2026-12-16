@@ -268,9 +268,23 @@ pub fn run(args: impl Iterator<Item = OsString>) -> i32 {
         log("polkit not ready");
         return EXIT_FAILURE;
     };
+    if let Err(code) = register(&channel, &session) {
+        return code;
+    }
+    let agent = Agent::new(owner, Box::new(|| probe_helper(|p| p.exists())));
+    let mut resident = Resident { channel, agent, prompt_bin, prompt: None };
+    match resident.run(&signals) {
+        Ending::Signal => stop(resident, &session),
+        Ending::Failure => EXIT_FAILURE,
+    }
+}
+
+/// Registers the agent for `session` with polkitd; the exit code to leave with when it refuses or
+/// polkitd is not ready.
+fn register(channel: &Channel, session: &str) -> Result<(), i32> {
     let locale = locale(|k| std::env::var(k).ok());
-    if let Err(e) = call_block(&channel, register_call(&session, &locale)) {
-        return match classify(e.name()) {
+    if let Err(e) = call_block(channel, register_call(session, &locale)) {
+        return Err(match classify(e.name()) {
             StartFailure::Refused => {
                 log("registration refused");
                 EXIT_NOT_HERE
@@ -279,24 +293,23 @@ pub fn run(args: impl Iterator<Item = OsString>) -> i32 {
                 log("polkit not ready");
                 EXIT_FAILURE
             }
-        };
+        });
     }
     log("registered");
-    let agent = Agent::new(owner, Box::new(|| probe_helper(|p| p.exists())));
-    let mut resident = Resident { channel, agent, prompt_bin, prompt: None };
-    match resident.run(&signals) {
-        Ending::Signal => {
-            let effects = resident.agent.on_shutdown();
-            resident.apply(effects);
-            // Dropping the prompt SIGKILLs and reaps it, bounded: a prompt that ignores SIGTERM
-            // cannot hold the shutdown (the Cancelled replies are already flushed).
-            drop(resident.prompt.take());
-            let _ = call_block(&resident.channel, unregister_call(&session));
-            log("stopped");
-            EXIT_OK
-        }
-        Ending::Failure => EXIT_FAILURE,
-    }
+    Ok(())
+}
+
+/// The shutdown after a signal: the pending requests are cancelled, the prompt is dropped and the
+/// agent unregistered.
+fn stop(mut resident: Resident, session: &str) -> i32 {
+    let effects = resident.agent.on_shutdown();
+    resident.apply(effects);
+    // Dropping the prompt SIGKILLs and reaps it, bounded: a prompt that ignores SIGTERM
+    // cannot hold the shutdown (the Cancelled replies are already flushed).
+    drop(resident.prompt.take());
+    let _ = call_block(&resident.channel, unregister_call(session));
+    log("stopped");
+    EXIT_OK
 }
 
 #[cfg(test)]
