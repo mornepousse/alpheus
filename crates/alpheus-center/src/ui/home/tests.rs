@@ -15,6 +15,12 @@ use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use std::time::Instant;
 
+// The items' indices of the default layout (no keyboard backlight): `home_item_indices_match_the_app`.
+const WIFI: usize = 2;
+const BLUETOOTH: usize = 3;
+const DND: usize = 4;
+const KEEP_AWAKE: usize = 5;
+
 /// The text of `r` on the drawn rows, one line per row.
 fn inside(rows: &[String], r: Rect) -> String {
     rows[usize::from(r.y)..usize::from(r.bottom())]
@@ -510,4 +516,32 @@ fn the_durations_list_is_drawn_and_clicked() {
     press(&mut a, &hits, r.x + 2, r.y);
     assert_eq!(a.take_requests(), vec![Request::Do(Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::For(3600)))]);
     assert_eq!(a.overlay, crate::app::Overlay::None);
+}
+
+/// The keyboard backlight: a second gauge in the brightness card on the dashboard, a row after
+/// Brightness in the rows; a press on its gauge picks the LED's nearest level.
+#[test]
+fn the_dashboard_fits_the_keyboard_gauge() {
+    let mut a = ready_app();
+    a.data.kbd =
+        Loadable::Ready(Some(alpheus_common::radios::kbd_backlight::Kbd { device: "tpacpi::kbd_backlight".into(), level: 1, max: 2 }));
+    for (w, h, name) in [(87, 26, "home_dashboard_kbd_87x26"), (120, 36, "home_dashboard_kbd_120x36"), (80, 24, "home_tab_kbd")] {
+        let (rows, hits) = draw_at(&a, w, h, Some(T));
+        let all = rows.join("\n");
+        assert!(all.contains("Keyboard"), "{w}x{h}:\n{all}");
+        assert!(hits.find(Target::Slider { item: 2 }).is_some(), "{w}x{h}: the gauge is clickable");
+        insta::assert_snapshot!(name, all);
+    }
+    // Every item still has its place: the tiles and the cards follow the items' order.
+    let (rows, hits) = draw_at(&a, 87, 26, Some(T));
+    let cards = item(&hits, VOLUME);
+    let (screen, kbd) = (hits.find(Target::Slider { item: BRIGHTNESS }).unwrap(), hits.find(Target::Slider { item: 2 }).unwrap());
+    assert!(screen.x > cards.right() && screen.x == kbd.x, "the two gauges share the brightness card: {screen:?} {kbd:?}");
+    assert!(kbd.y > screen.y && kbd.bottom() <= cards.bottom(), "the keyboard's under the screen's: {screen:?} {kbd:?}");
+    assert!(inside(&rows, item(&hits, 3)).contains("Wi-Fi"), "Wi-Fi moved one item down");
+    assert!(inside(&rows, item(&hits, 5)).contains("Do not"), "so did Do not disturb");
+    let (_, hits) = draw_at(&a, 87, 26, Some(T));
+    let bar = hits.find(Target::Slider { item: 2 }).unwrap();
+    press(&mut a, &hits, bar.right() - 1, bar.y);
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::SetKbd("tpacpi::kbd_backlight".into(), 2))]);
 }

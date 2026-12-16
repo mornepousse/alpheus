@@ -365,7 +365,7 @@ fn tick_does_not_reread_a_failed_domain() {
     assert_eq!(r.len(), 1);
     let Request::Refresh(ds) = &r[0] else { panic!("{r:?}") };
     assert!(!ds.contains(&Domain::Dnd));
-    assert_eq!(ds.len(), 6);
+    assert_eq!(ds.len(), 7);
 }
 
 #[test]
@@ -582,11 +582,11 @@ fn an_unconfigured_keep_awake_is_never_read() {
             .collect::<Vec<_>>()
     };
     let first = reads(&mut a);
-    assert_eq!(first.len(), 6, "the first load: {first:?}");
+    assert_eq!(first.len(), 7, "the first load: {first:?}");
     assert!(!first.contains(&Domain::KeepAwake));
     a.on_tick(later(1100));
     let tick = reads(&mut a);
-    assert_eq!(tick.len(), 6, "a later tick: {tick:?}");
+    assert_eq!(tick.len(), 7, "a later tick: {tick:?}");
     assert!(!tick.contains(&Domain::KeepAwake));
     // Leaving the tab and coming back reads the tab's domains again, still without it.
     a.go_tab(Tab::Sound, later(1200));

@@ -30,7 +30,7 @@ use super::rail::plural;
 use super::shape;
 use crate::app::action::{Action, profile_label};
 use crate::app::keymap::Keymap;
-use crate::app::{App, Loadable, SliderId, ToggleId};
+use crate::app::{App, Item, Loadable, SliderId, ToggleId};
 use crate::theme::{Shape, Theme};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
@@ -47,18 +47,39 @@ pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, km: &Keymap, adjust
 pub const MIN_W: u16 = 64;
 pub const MIN_H: u16 = 20;
 
-// Item indices, as `App::items()` orders Home (checked by a test).
+// The first two items never move; the rest follow `App::items()` (`Slots`, checked by a test).
 const VOLUME: usize = 0;
 const BRIGHTNESS: usize = 1;
-const WIFI: usize = 2;
-const BLUETOOTH: usize = 3;
-const DND: usize = 4;
-/// Only when bar.toml gives Keep awake a toggle; otherwise the profile takes this index.
-const KEEP_AWAKE: usize = 5;
 
-/// The energy profile's item: after Keep awake's tile when it is shown, in its place otherwise.
+/// Where the dashboard's items sit in `App::items()`: the keyboard backlight, Keep awake and Night
+/// light are listed only when there is something to show.
+struct Slots {
+    kbd: Option<usize>,
+    wifi: usize,
+    bluetooth: usize,
+    dnd: usize,
+    keep_awake: Option<usize>,
+    profile: usize,
+}
+
+fn slots(app: &App) -> Slots {
+    let items = app.items();
+    let at = |item: Item| items.iter().position(|i| *i == item);
+    let toggle = |id| at(Item::Toggle(id)).unwrap_or(usize::MAX);
+    Slots {
+        kbd: at(Item::Slider(SliderId::Kbd)),
+        wifi: toggle(ToggleId::Wifi),
+        bluetooth: toggle(ToggleId::Bluetooth),
+        dnd: toggle(ToggleId::Dnd),
+        keep_awake: at(Item::Toggle(ToggleId::KeepAwake)),
+        profile: at(Item::Profile).unwrap_or(usize::MAX),
+    }
+}
+
+/// The energy profile's item: after the last tile.
+#[cfg(test)]
 fn profile_index(app: &App) -> usize {
-    KEEP_AWAKE + usize::from(app.session.keep_awake.is_some())
+    slots(app).profile
 }
 
 /// A tile at least this wide puts its state beside the label and a subtitle under it; a narrower
@@ -184,22 +205,25 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, now: O
     let y1 = hero.bottom();
     let cards = split(Rect::new(body.x, y1, body.width, b.cards), 3);
     slider_card(buf, cards[0], app, VOLUME, SliderId::Volume, " 󰕾 Volume ", th.blue, hits);
-    slider_card(buf, cards[1], app, BRIGHTNESS, SliderId::Brightness, " 󰃠 Brightness ", th.yellow, hits);
-    profile_card(buf, cards[2], app, hits);
+    let at = slots(app);
+    match at.kbd {
+        Some(kbd) => backlight_card(buf, cards[1], app, kbd, hits),
+        None => slider_card(buf, cards[1], app, BRIGHTNESS, SliderId::Brightness, " 󰃠 Brightness ", th.yellow, hits),
+    }
+    profile_card(buf, cards[2], app, at.profile, hits);
     let y2 = y1 + b.cards + b.gap1;
-    let shown = app.session.keep_awake.is_some();
-    let tiles = split(Rect::new(body.x, y2, body.width, b.tiles), if shown { 4 } else { 3 });
+    let tiles = split(Rect::new(body.x, y2, body.width, b.tiles), if at.keep_awake.is_some() { 4 } else { 3 });
     let ssid = wifi_name(app);
     let device = first_device_name(app);
-    let wifi = TileSpec { i: WIFI, id: ToggleId::Wifi, glyph: "󰖩", hue: th.cyan, detail: ssid };
-    let bluetooth = TileSpec { i: BLUETOOTH, id: ToggleId::Bluetooth, glyph: "󰂯", hue: th.purple, detail: device };
+    let wifi = TileSpec { i: at.wifi, id: ToggleId::Wifi, glyph: "󰖩", hue: th.cyan, detail: ssid };
+    let bluetooth = TileSpec { i: at.bluetooth, id: ToggleId::Bluetooth, glyph: "󰂯", hue: th.purple, detail: device };
     let until = dnd_until(app);
-    let dnd = TileSpec { i: DND, id: ToggleId::Dnd, glyph: "󰂛", hue: th.red, detail: until.as_deref() };
+    let dnd = TileSpec { i: at.dnd, id: ToggleId::Dnd, glyph: "󰂛", hue: th.red, detail: until.as_deref() };
     tile(buf, tiles[0], app, wifi, hits);
     tile(buf, tiles[1], app, bluetooth, hits);
     tile(buf, tiles[2], app, dnd, hits);
-    if shown {
-        let keep_awake = TileSpec { i: KEEP_AWAKE, id: ToggleId::KeepAwake, glyph: "󰅶", hue: th.orange, detail: None };
+    if let Some(i) = at.keep_awake {
+        let keep_awake = TileSpec { i, id: ToggleId::KeepAwake, glyph: "󰅶", hue: th.orange, detail: None };
         tile(buf, tiles[3], app, keep_awake, hits);
     }
     let y3 = y2 + b.tiles + b.gap2;
@@ -342,12 +366,51 @@ fn slider_card(buf: &mut Buffer, r: Rect, app: &App, i: usize, id: SliderId, tit
     }
 }
 
-/// The energy card: one row per available profile, the active one filled in the card's green.
-fn profile_card(buf: &mut Buffer, r: Rect, app: &App, hits: &mut HitMap) {
+/// The brightness card when the keyboard has a backlight too: each gauge is a label with its
+/// percentage and a one-row bar, the screen's above the keyboard's (the digits make room); the
+/// focused one's label is bold.
+fn backlight_card(buf: &mut Buffer, r: Rect, app: &App, kbd: usize, hits: &mut HitMap) {
     let th = &app.theme;
-    let focused = app.focus == profile_index(app);
+    let focused = app.focus == BRIGHTNESS || app.focus == kbd;
+    let inner = card(buf, r, " 󰃠 Brightness ", th.yellow, focused, th);
+    hits.push(r, Target::Item(BRIGHTNESS));
+    if inner.height < 5 || inner.width < 12 {
+        return;
+    }
+    let gap = u16::from(inner.height >= 6);
+    for (n, (id, item, label)) in [(SliderId::Brightness, BRIGHTNESS, "Screen"), (SliderId::Kbd, kbd, "Keyboard")].into_iter().enumerate() {
+        let y = inner.y + n as u16 * (2 + gap);
+        let name = Style::default().fg(if app.focus == item { th.fg } else { th.muted });
+        let name = if app.focus == item { name.add_modifier(Modifier::BOLD) } else { name };
+        put(buf, inner, inner.x + 1, y, label, name);
+        hits.push(Rect::new(inner.x, y, inner.width, 1), Target::Item(item));
+        match app.slider_loadable(id) {
+            Loadable::Loading => {
+                put(buf, inner, inner.x + 1, y + 1, "…", Style::default().fg(th.muted));
+            }
+            Loadable::Failed(e) => failed(buf, inner, y + 1, &e, th),
+            Loadable::Ready(p) => {
+                let value = format!("{p} %");
+                put(buf, inner, inner.right().saturating_sub(width(&value) + 1), y, &value, Style::default().fg(th.fg));
+                let gw = inner.width - 2;
+                let filled = (u32::from(p.min(100)) * u32::from(gw) + 50) / 100;
+                for k in 0..gw {
+                    let on = u32::from(k) < filled;
+                    let style = Style::default().fg(if on { th.yellow } else { th.raised });
+                    put(buf, inner, inner.x + 1 + k, y + 1, if on { "█" } else { "▔" }, style);
+                }
+                hits.push(Rect::new(inner.x + 1, y + 1, gw, 1), Target::Slider { item });
+            }
+        }
+    }
+}
+
+/// The energy card: one row per available profile, the active one filled in the card's green.
+fn profile_card(buf: &mut Buffer, r: Rect, app: &App, item: usize, hits: &mut HitMap) {
+    let th = &app.theme;
+    let focused = app.focus == item;
     let inner = card(buf, r, " 󰓅 Energy ", th.green, focused, th);
-    hits.push(r, Target::Item(profile_index(app)));
+    hits.push(r, Target::Item(item));
     match &app.data.profiles {
         Loadable::Loading => {
             put(buf, inner, inner.x + 1, inner.y + 1, "…", Style::default().fg(th.muted));

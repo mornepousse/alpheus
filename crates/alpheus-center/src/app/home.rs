@@ -18,25 +18,24 @@ use super::action::Action;
 use super::journal::wall_secs;
 use super::worker::Op;
 use super::{App, Item, Loadable, SliderId, ToggleId};
-use crate::backends::{DndState, SessionCommands};
+use crate::backends::DndState;
 use alpheus_common::dnd_choices::{CHOICES, dnd_request, marked};
 use alpheus_common::launcher_ipc::{DndEnd, DndVerb, Request};
 use alpheus_common::local_time::local_hm;
+use alpheus_common::radios::kbd_backlight::Kbd;
 use ratatui::crossterm::event::{KeyCode, KeyEvent};
 use std::time::Instant;
 
-/// The focusable items of the Home tab, in the order they are drawn: volume, brightness, Wi-Fi,
-/// Bluetooth, do not disturb, keep awake (only when bar.toml's `[quick] keep_awake` has a
-/// `toggle`), the energy profile.
-pub(super) fn items(session: &SessionCommands) -> Vec<Item> {
-    let mut v = vec![
-        Item::Slider(SliderId::Volume),
-        Item::Slider(SliderId::Brightness),
-        Item::Toggle(ToggleId::Wifi),
-        Item::Toggle(ToggleId::Bluetooth),
-        Item::Toggle(ToggleId::Dnd),
-    ];
-    if session.keep_awake.is_some() {
+/// The focusable items of the Home tab, in the order they are drawn: volume, brightness, the
+/// keyboard backlight (only with an LED to show), Wi-Fi, Bluetooth, do not disturb, keep awake (only
+/// when bar.toml's `[quick] keep_awake` has a `toggle`), the energy profile.
+pub(super) fn items(app: &App) -> Vec<Item> {
+    let mut v = vec![Item::Slider(SliderId::Volume), Item::Slider(SliderId::Brightness)];
+    if matches!(app.data.kbd, Loadable::Ready(Some(_))) {
+        v.push(Item::Slider(SliderId::Kbd));
+    }
+    v.extend([Item::Toggle(ToggleId::Wifi), Item::Toggle(ToggleId::Bluetooth), Item::Toggle(ToggleId::Dnd)]);
+    if app.session.keep_awake.is_some() {
         v.push(Item::Toggle(ToggleId::KeepAwake));
     }
     v.push(Item::Profile);
@@ -104,6 +103,31 @@ impl App {
         };
         self.data.dnd = Loadable::Ready(state);
         self.send_op(op);
+    }
+}
+
+impl App {
+    /// A press or drag on the gauge: the LED's level nearest to `percent` (0 allowed), shown at once.
+    pub(super) fn kbd_set(&mut self, percent: i32) {
+        let Some(Some(k)) = self.data.kbd.ready().cloned() else { return };
+        self.kbd_send(k, |k| k.nearest(percent.clamp(0, 100) as u8));
+    }
+
+    /// `-`/`+` or the arrows: one step over the LED's own levels (one level on a small maximum, else
+    /// the slider's percent step), the sign of `delta` choosing the way.
+    pub(super) fn kbd_nudge(&mut self, delta: i32) {
+        let Some(Some(k)) = self.data.kbd.ready().cloned() else { return };
+        self.kbd_send(k, |k| k.stepped(delta > 0, super::STEP as u8));
+    }
+
+    /// Sends the level `pick` chooses unless it is the one held.
+    fn kbd_send(&mut self, k: Kbd, pick: impl Fn(&Kbd) -> u8) {
+        let level = pick(&k);
+        if level == k.level {
+            return;
+        }
+        self.data.kbd = Loadable::Ready(Some(Kbd { level, ..k.clone() }));
+        self.send_op(Op::SetKbd(k.device, level));
     }
 }
 

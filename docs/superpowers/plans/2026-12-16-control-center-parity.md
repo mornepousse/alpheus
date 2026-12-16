@@ -651,9 +651,9 @@ Worktree `.worktrees/ccp-home`.
 **Interfaces:**
 - Produces: `pub trait KbdBacklight: Send + Sync { fn read(&self) -> BResult<Option<Kbd>>; fn set(&self, device: &str, level: u8) -> BResult<()>; }`; `SysKbd::new(exec, dir: PathBuf, shown: bool)` (`radios::kbd_backlight::find`; `set` runs `quick_argv::kbd_argv`; 0 allowed; steps over the LED's own levels with `kbd_backlight::step`).
 
-- [ ] **Step 1: Write the failing tests:** `kbd_follows_the_led` (temporary LED tree: none → hidden; `kbd_backlight = false` → hidden, no read; a ThinkPad-like max 2 → three steps 0,1,2); `the_slider_runs_brightnessctl_on_the_led` (exact line); dashboard snapshots at 87×26 with and without the gauge (Home's dashboard fits a third gauge: snapshot first, spec "Left to the builder").
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: step by percent instead of levels, see the max-2 table fail; restore.
-- [ ] **Step 3:** Commit `feat(center): the keyboard backlight on Home`.
+- [x] **Step 1: Write the failing tests:** `kbd_follows_the_led` (temporary LED tree: none → hidden; `kbd_backlight = false` → hidden, no read; a ThinkPad-like max 2 → three steps 0,1,2); `the_slider_runs_brightnessctl_on_the_led` (exact line); dashboard snapshots at 87×26 with and without the gauge (Home's dashboard fits a third gauge: snapshot first, spec "Left to the builder").
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: step by percent instead of levels, see the max-2 table fail; restore.
+- [x] **Step 3:** Commit `feat(center): the keyboard backlight on Home`.
 
 ### Task 34: The `[quick]` night light switch
 

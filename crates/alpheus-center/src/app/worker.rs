@@ -37,6 +37,7 @@ use crate::diagnostics::units::FailedUnit;
 use crate::displays::Plan;
 use crate::displays::wire::Snapshot;
 use alpheus_common::launcher_ipc::DndEnd;
+use alpheus_common::radios::kbd_backlight::Kbd;
 use std::ffi::OsString;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -49,6 +50,8 @@ pub enum Domain {
     Brightness,
     Dnd,
     KeepAwake,
+    /// The keyboard's backlight (Home), read only when `[quick] kbd_backlight` allows it.
+    KbdBacklight,
     Profiles,
     Network,
     Bluetooth,
@@ -62,11 +65,12 @@ pub enum Domain {
 
 impl Domain {
     /// Every domain.
-    pub const ALL: [Domain; 11] = [
+    pub const ALL: [Domain; 12] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
         Domain::KeepAwake,
+        Domain::KbdBacklight,
         Domain::Profiles,
         Domain::Network,
         Domain::Bluetooth,
@@ -89,6 +93,8 @@ pub enum Op {
     SetDnd(bool),
     /// Do not disturb on for a while or until a time (the six durations of Home).
     SetDndUntil(DndEnd),
+    /// The keyboard backlight's own level on the LED named.
+    SetKbd(String, u8),
     /// Toggles "Keep awake"; `now_on` is the state aimed for, known at the
     /// time of the action (so the success message doesn't depend on a
     /// stale read arriving in the meantime).
@@ -169,6 +175,7 @@ pub enum Update {
     Bluetooth(BResult<BtStatus>),
     Dnd(BResult<DndState>),
     KeepAwake(BResult<Option<bool>>),
+    Kbd(BResult<Option<Kbd>>),
     Profiles(BResult<Profiles>),
     Audio(BResult<AudioStatus>),
     Displays(BResult<Snapshot>),
@@ -196,6 +203,7 @@ impl Op {
             Op::SetBluetooth(_) => &[Domain::Bluetooth],
             Op::SetDnd(_) | Op::SetDndUntil(_) => &[Domain::Dnd],
             Op::ToggleKeepAwake { .. } => &[Domain::KeepAwake],
+            Op::SetKbd(..) => &[Domain::KbdBacklight],
             Op::SetProfile(_) => &[Domain::Profiles],
             Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => &[Domain::Displays],
             Op::UnitUser(..) => &[Domain::Failed],
@@ -236,6 +244,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         // A state that cannot be told (no `state` configured) is `None`: the tile shows `·`, never off;
         // the toggle still runs.
         Domain::KeepAwake => Update::KeepAwake(b.energy.keep_awake()),
+        Domain::KbdBacklight => Update::Kbd(b.kbd.read()),
         Domain::Profiles => Update::Profiles(b.energy.profiles()),
         Domain::Network => Update::Network(b.network.status()),
         Domain::Bluetooth => Update::Bluetooth(b.bluetooth.status()),
@@ -305,6 +314,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::SetDnd(on) => b.notifications.set_dnd(*on),
         Op::SetDndUntil(end) => b.notifications.set_dnd_end(*end),
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),
+        Op::SetKbd(device, level) => b.kbd.set(device, *level),
         Op::SetProfile(p) => b.energy.set_profile(p),
         Op::Power(a) => b.power.perform(*a),
         Op::TryDisplays(plan) => b.displays.try_(&plan.steps).map_err(BackendError::Daemon),

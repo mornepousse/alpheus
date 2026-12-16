@@ -102,6 +102,8 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::SetDnd(false),
         Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::For(1800)),
         Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::Until(1_763_229_600)),
+        Op::SetKbd("tpacpi::kbd_backlight".into(), 1),
+        Op::SetKbd("tpacpi::kbd_backlight".into(), 0),
         Op::ToggleKeepAwake { now_on: true },
         Op::SetProfile("balanced".into()),
         Op::TryDisplays(Plan { steps: vec![Step { output: "eDP-1".into(), active: None }] }),
@@ -135,6 +137,12 @@ fn every_launched_command_is_on_the_allowlist() {
                 );
             }
             "loginctl" => assert_eq!(c, "loginctl lock-session"),
+            "brightnessctl" => assert!(
+                c == "brightnessctl -m --class=backlight info"
+                    || (c.starts_with("brightnessctl --class=backlight set ") && c.ends_with('%'))
+                    || c.starts_with("brightnessctl --class=leds --device=tpacpi::kbd_backlight set "),
+                "{c}"
+            ),
             "coredumpctl" => assert_eq!(c, "coredumpctl list --json=short --no-pager --reverse --since=-7d -n 20"),
             "systemd-analyze" => {
                 assert!(

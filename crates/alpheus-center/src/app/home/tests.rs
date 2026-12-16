@@ -1,9 +1,10 @@
 //! Tests of the Home tab's own behaviour: the do-not-disturb durations.
 
 use super::*;
+use crate::app::action::Tab;
 use crate::app::journal::wall_secs;
 use crate::app::testing::ready_app;
-use crate::app::worker::{Op, Request, Update};
+use crate::app::worker::{Domain, Op, Request, Update};
 use crate::app::{Overlay, ToggleId};
 use alpheus_common::backends::DndState;
 use alpheus_common::dnd_choices::CHOICES;
@@ -88,4 +89,68 @@ fn a_timed_dnd_reads_on() {
     a.on_update(Update::Dnd(Ok(DndState { on: true, until: Some(at) })), Instant::now());
     assert_eq!(a.toggle_loadable(ToggleId::Dnd), Loadable::Ready(true));
     assert_eq!(a.data.dnd.ready().and_then(|s| s.until), Some(at));
+}
+
+// ── The keyboard backlight ───────────────────────────────────────────
+
+use crate::app::{STEP, SliderId};
+use alpheus_common::radios::kbd_backlight::Kbd;
+
+const LED: &str = "tpacpi::kbd_backlight";
+
+fn kbd(level: u8, max: u8) -> Kbd {
+    Kbd { device: LED.into(), level, max }
+}
+
+#[test]
+fn the_kbd_slider_is_listed_only_with_a_led() {
+    let mut a = ready_app();
+    let kinds = |a: &App| a.items().iter().filter(|i| **i == Item::Slider(SliderId::Kbd)).count();
+    assert_eq!(kinds(&a), 0, "not read yet");
+    a.data.kbd = Loadable::Ready(None);
+    assert_eq!(kinds(&a), 0, "no LED");
+    a.data.kbd = Loadable::Ready(Some(kbd(1, 2)));
+    let items = a.items();
+    assert_eq!(items[2], Item::Slider(SliderId::Kbd), "a row after Brightness");
+    assert_eq!(items[3], Item::Toggle(ToggleId::Wifi));
+    assert_eq!(a.slider_loadable(SliderId::Kbd), Loadable::Ready(50));
+}
+
+/// A ThinkPad-like LED (max 2) has three steps, the LED's own levels, 0 allowed; a percent step
+/// would never leave 0.
+#[test]
+fn the_kbd_steps_over_the_leds_own_levels() {
+    let mut a = ready_app();
+    a.data.kbd = Loadable::Ready(Some(kbd(0, 2)));
+    a.focus = 2;
+    let now = Instant::now();
+    let sent = |a: &mut App| a.take_requests();
+    a.adjust(1, now);
+    assert_eq!(sent(&mut a), vec![Request::Do(Op::SetKbd(LED.into(), 1))]);
+    a.adjust(1, now);
+    assert_eq!(sent(&mut a), vec![Request::Do(Op::SetKbd(LED.into(), 2))]);
+    a.adjust(1, now);
+    assert!(sent(&mut a).is_empty(), "at the top: nothing sent");
+    a.adjust(-1, now);
+    a.adjust(-1, now);
+    assert_eq!(sent(&mut a), vec![Request::Do(Op::SetKbd(LED.into(), 1)), Request::Do(Op::SetKbd(LED.into(), 0))], "0 is allowed");
+    assert_eq!(STEP, 5, "the percent step the other sliders take");
+}
+
+#[test]
+fn a_press_on_the_gauge_picks_the_nearest_level() {
+    let mut a = ready_app();
+    a.data.kbd = Loadable::Ready(Some(kbd(0, 2)));
+    a.set_slider(SliderId::Kbd, 100);
+    a.set_slider(SliderId::Kbd, 50);
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::SetKbd(LED.into(), 2)), Request::Do(Op::SetKbd(LED.into(), 1))]);
+    assert_eq!(a.data.kbd, Loadable::Ready(Some(kbd(1, 2))), "shown at once");
+}
+
+#[test]
+fn a_disabled_kbd_backlight_is_never_read() {
+    let mut a = ready_app();
+    assert!(Tab::Home.read_domains(&a.session).contains(&Domain::KbdBacklight));
+    a.session.kbd_backlight = false;
+    assert!(!Tab::Home.read_domains(&a.session).contains(&Domain::KbdBacklight), "`[quick] kbd_backlight = false`");
 }

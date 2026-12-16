@@ -55,6 +55,7 @@ use crate::displays::Output;
 use crate::fuzzy;
 use crate::theme::Theme;
 use action::{Command, External, Tab, palette_entries, profile_label};
+use alpheus_common::radios::kbd_backlight::Kbd;
 pub use appearance::AppearanceTab;
 pub use diagnostics::{DiagItem, DiagnosticsTab};
 pub use displays::{DisplaysTab, KEEP_DELAY, Keep, Panel, PanelField, PlaceChoice, SaveDialog, Trial};
@@ -200,6 +201,7 @@ fn op_label(op: &Op) -> String {
         Op::SetBluetooth(_) => toggle_label(ToggleId::Bluetooth).into(),
         Op::SetDnd(_) | Op::SetDndUntil(_) => toggle_label(ToggleId::Dnd).into(),
         Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
+        Op::SetKbd(..) => "Keyboard backlight".into(),
         Op::SetProfile(_) => "Energy profile".into(),
         Op::Power(a) => a.label().into(),
         Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => "Displays".into(),
@@ -218,6 +220,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::Network(_) => Domain::Network,
         Update::Bluetooth(_) => Domain::Bluetooth,
         Update::Dnd(_) => Domain::Dnd,
+        Update::Kbd(_) => Domain::KbdBacklight,
         Update::KeepAwake(_) => Domain::KeepAwake,
         Update::Profiles(_) => Domain::Profiles,
         Update::Audio(_) => Domain::Audio,
@@ -406,6 +409,7 @@ impl App {
             Update::Network(r) => self.data.network = r.into(),
             Update::Bluetooth(r) => self.data.bluetooth = r.into(),
             Update::Dnd(r) => self.data.dnd = r.into(),
+            Update::Kbd(r) => self.data.kbd = r.into(),
             Update::KeepAwake(r) => self.data.keep_awake = r.into(),
             Update::Profiles(r) => self.data.profiles = r.into(),
             Update::Audio(r) => self.data.audio = r.into(),
@@ -445,7 +449,7 @@ impl App {
                 }
                 // Sliders: the displayed value is already correct; reading
                 // again mid-drag would make the slider jump.
-                if !matches!(op, Op::SetVolume(..) | Op::SetBrightness(_)) {
+                if !matches!(op, Op::SetVolume(..) | Op::SetBrightness(_) | Op::SetKbd(..)) {
                     self.refresh_tab(now);
                 }
             }
@@ -471,7 +475,13 @@ impl App {
     fn success_message(&self, op: &Op) -> Option<String> {
         let onoff = |id: ToggleId, b: bool| format!("{}: {}", toggle_label(id), if b { "on" } else { "off" });
         Some(match op {
-            Op::SetVolume(..) | Op::SetBrightness(_) | Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays | Op::FailedRefresh => {
+            Op::SetVolume(..)
+            | Op::SetBrightness(_)
+            | Op::SetKbd(..)
+            | Op::TryDisplays(_)
+            | Op::KeepDisplays
+            | Op::RevertDisplays
+            | Op::FailedRefresh => {
                 return None;
             }
             Op::SetDefault(id) => {
@@ -560,6 +570,7 @@ impl App {
             Domain::Volume => self.data.volume.is_failed(),
             Domain::Brightness => self.data.brightness.is_failed(),
             Domain::Dnd => self.data.dnd.is_failed(),
+            Domain::KbdBacklight => self.data.kbd.is_failed(),
             Domain::KeepAwake => self.data.keep_awake.is_failed(),
             Domain::Profiles => self.data.profiles.is_failed(),
             Domain::Network => self.data.network.is_failed(),
@@ -609,7 +620,7 @@ impl App {
     /// The focusable items of the shown tab, in drawing order: each tab's own file builds its list.
     pub fn items(&self) -> Vec<Item> {
         match self.tab {
-            Tab::Home => home::items(&self.session),
+            Tab::Home => home::items(self),
             Tab::Sound => sound::items(self),
             Tab::Network => network::items(),
             Tab::Bluetooth => bluetooth::items(),
@@ -736,6 +747,9 @@ impl App {
     /// asks for more (it would be clamped to 100 and lower the sound). Brightness never goes below `brightness::MIN_PERCENT`
     /// (0 % would turn the screen off, which alpheus never does).
     pub fn set_slider(&mut self, id: SliderId, value: i32) {
+        if id == SliderId::Kbd {
+            return self.kbd_set(value);
+        }
         let min = if id == SliderId::Brightness { i32::from(brightness::MIN_PERCENT) } else { 0 };
         let v = value.clamp(min, 100) as u8;
         match self.slider_value(id) {
@@ -759,6 +773,7 @@ impl App {
                 self.data.brightness = Loadable::Ready(v);
                 Op::SetBrightness(v)
             }
+            SliderId::Kbd => return,
             SliderId::Node(n) => {
                 if let Loadable::Ready(a) = &mut self.data.audio {
                     for node in a.sinks.iter_mut().chain(a.sources.iter_mut()) {
@@ -775,6 +790,9 @@ impl App {
 
     /// Moves a slider by `delta` percent.
     pub fn nudge_slider(&mut self, id: SliderId, delta: i32) {
+        if id == SliderId::Kbd {
+            return self.kbd_nudge(delta);
+        }
         if let Some(cur) = self.slider_value(id) {
             self.set_slider(id, i32::from(cur) + delta);
         }
@@ -850,6 +868,7 @@ impl App {
         match id {
             SliderId::Volume => self.data.volume.map(|v| v.percent),
             SliderId::Brightness => self.data.brightness.clone(),
+            SliderId::Kbd => self.data.kbd.map(|k| k.as_ref().map_or(0, Kbd::percent)),
             SliderId::Node(n) => match &self.data.audio {
                 // The data is read but holds no such node (it left between two reads): loading.
                 Loadable::Ready(_) => match self.node(n) {
@@ -870,7 +889,7 @@ impl App {
     pub fn slider_muted(&self, id: SliderId) -> bool {
         match id {
             SliderId::Volume => self.data.volume.ready().is_some_and(|v| v.muted),
-            SliderId::Brightness => false,
+            SliderId::Brightness | SliderId::Kbd => false,
             SliderId::Node(n) => self.node(n).is_some_and(|x| x.volume.muted),
         }
     }
@@ -880,6 +899,7 @@ impl App {
         match id {
             SliderId::Volume => "Volume".into(),
             SliderId::Brightness => "Brightness".into(),
+            SliderId::Kbd => "Keyboard backlight".into(),
             SliderId::Node(n) => match self.node(n) {
                 Some(x) => format!("{} {}", if x.default { "●" } else { " " }, x.name),
                 None => "?".into(),
@@ -999,6 +1019,7 @@ pub(crate) mod testing {
             }),
             dnd: Loadable::Ready(DndState::default()),
             keep_awake: Loadable::Ready(Some(false)),
+            kbd: Loadable::Loading,
             profiles: Loadable::Ready(Profiles {
                 active: "balanced".into(),
                 available: vec!["performance".into(), "balanced".into(), "power-saver".into()],

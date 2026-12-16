@@ -7,6 +7,7 @@ use super::Loadable;
 use super::action::Command;
 use crate::backends::{AudioStatus, BtStatus, DndState, NetStatus, Profiles, Volume};
 use crate::displays::Output;
+use alpheus_common::radios::kbd_backlight::Kbd;
 
 /// What the worker has read, one field per domain that the Home, Sound, Network, Bluetooth and
 /// Displays tabs show.
@@ -19,6 +20,8 @@ pub struct Data {
     pub dnd: Loadable<DndState>,
     /// `Ready(None)`: the state cannot be told (the tile shows `·`, never off).
     pub keep_awake: Loadable<Option<bool>>,
+    /// `Ready(None)`: no keyboard backlight (the slider is not listed).
+    pub kbd: Loadable<Option<Kbd>>,
     pub profiles: Loadable<Profiles>,
     pub audio: Loadable<AudioStatus>,
     pub displays: Loadable<Vec<Output>>,
@@ -29,6 +32,8 @@ pub struct Data {
 pub enum SliderId {
     Volume,
     Brightness,
+    /// The keyboard backlight, over the LED's own levels.
+    Kbd,
     Node(u32),
 }
 

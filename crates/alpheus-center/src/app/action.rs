@@ -91,8 +91,12 @@ impl Tab {
     /// The domains to read now: Keep awake's is left out while bar.toml gives it no toggle (its tile
     /// is hidden, and its `NotConfigured` error would mark the domain failed and be retried).
     pub fn read_domains(self, session: &SessionCommands) -> Vec<Domain> {
-        let keep_awake = session.keep_awake.is_some();
-        self.domains().iter().copied().filter(|d| keep_awake || *d != Domain::KeepAwake).collect()
+        let shown = |d: Domain| match d {
+            Domain::KeepAwake => session.keep_awake.is_some(),
+            Domain::KbdBacklight => session.kbd_backlight,
+            _ => true,
+        };
+        self.domains().iter().copied().filter(|d| shown(*d)).collect()
     }
 
     /// Tab named `name`, case- and accent-insensitive.
