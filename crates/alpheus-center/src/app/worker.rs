@@ -36,6 +36,8 @@ use crate::diagnostics::show::Restarts;
 use crate::diagnostics::units::FailedUnit;
 use crate::displays::Plan;
 use crate::displays::wire::Snapshot;
+use alpheus_common::launcher_ipc::NightSet;
+use alpheus_common::wire::night::NightBody;
 use std::ffi::OsString;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -53,6 +55,8 @@ pub enum Domain {
     Bluetooth,
     Audio,
     Displays,
+    /// The daemon's night light state, for the Displays tab.
+    NightAuto,
     /// The failed units of both managers.
     Failed,
     /// The session health checks that are cheap enough to repeat.
@@ -61,7 +65,7 @@ pub enum Domain {
 
 impl Domain {
     /// Every domain.
-    pub const ALL: [Domain; 11] = [
+    pub const ALL: [Domain; 12] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
@@ -71,6 +75,7 @@ impl Domain {
         Domain::Bluetooth,
         Domain::Audio,
         Domain::Displays,
+        Domain::NightAuto,
         Domain::Failed,
         Domain::Health,
     ];
@@ -97,6 +102,8 @@ pub enum Op {
     /// Display setting, tried by the daemon: answered once the compositor
     /// has, its 15 s trial then open there.
     TryDisplays(Plan),
+    /// The night light's `auto`, `on` or `off`, asked of the daemon.
+    NightSet(NightSet),
     /// Keeps the daemon's trial.
     KeepDisplays,
     /// Reverts the daemon's trial.
@@ -169,6 +176,7 @@ pub enum Update {
     Profiles(BResult<Profiles>),
     Audio(BResult<AudioStatus>),
     Displays(BResult<Snapshot>),
+    NightAuto(BResult<NightBody>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
@@ -195,6 +203,7 @@ impl Op {
             Op::ToggleKeepAwake { .. } => &[Domain::KeepAwake],
             Op::SetProfile(_) => &[Domain::Profiles],
             Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => &[Domain::Displays],
+            Op::NightSet(_) => &[Domain::NightAuto],
             Op::UnitUser(..) => &[Domain::Failed],
             Op::Power(_) | Op::FailedRefresh | Op::Copy { .. } => &[],
         }
@@ -238,6 +247,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Bluetooth => Update::Bluetooth(b.bluetooth.status()),
         Domain::Audio => Update::Audio(b.sound.status()),
         Domain::Displays => Update::Displays(b.displays.snapshot().map_err(BackendError::Daemon)),
+        Domain::NightAuto => Update::NightAuto(b.night_light.read().map_err(BackendError::Daemon)),
         Domain::Failed => Update::Failed(Scope::System, b.diagnostics.failed(Scope::System)),
         Domain::Health => Update::Health(health(b, var)),
     }
@@ -304,6 +314,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::SetProfile(p) => b.energy.set_profile(p),
         Op::Power(a) => b.power.perform(*a),
         Op::TryDisplays(plan) => b.displays.try_(&plan.steps).map_err(BackendError::Daemon),
+        Op::NightSet(to) => b.night_light.set(*to).map_err(BackendError::Daemon),
         Op::KeepDisplays => b.displays.keep().map_err(BackendError::Daemon),
         Op::RevertDisplays => b.displays.revert().map_err(BackendError::Daemon),
         Op::UnitUser(a, unit) => b.diagnostics.user_action(*a, unit),

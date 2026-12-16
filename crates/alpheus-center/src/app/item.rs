@@ -7,6 +7,7 @@ use super::Loadable;
 use super::action::Command;
 use crate::backends::{AudioStatus, BtStatus, NetStatus, Profiles, Volume};
 use crate::displays::Output;
+use alpheus_common::wire::night::NightBody;
 
 /// What the worker has read, one field per domain that the Home, Sound, Network, Bluetooth and
 /// Displays tabs show.
@@ -22,6 +23,8 @@ pub struct Data {
     pub profiles: Loadable<Profiles>,
     pub audio: Loadable<AudioStatus>,
     pub displays: Loadable<Vec<Output>>,
+    /// The Displays tab's night light row, as the daemon says it.
+    pub night_auto: Loadable<NightBody>,
 }
 
 /// A slider: the default output's volume, the backlight, or one node of the Sound tab.
@@ -53,6 +56,8 @@ pub enum Item {
     DisplayProfiles,
     /// A display output, by connector.
     Output(String),
+    /// The Displays tab's night light row (←/→ cycles auto, on, off).
+    NightLight,
     /// A row of the Diag tab's overview.
     Diag(DiagItem),
 }

@@ -224,10 +224,16 @@ fn a_refused_try_closes_the_box_with_the_daemons_words() {
 fn opening_the_tab_asks_for_a_read_and_lists_the_profile_bar_then_each_output() {
     let mut a = ready_app();
     a.go_tab(Tab::Displays, Instant::now());
-    assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Displays])]);
+    assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Displays, Domain::NightAuto])]);
     assert_eq!(
         a.items(),
-        vec![Item::DisplayProfiles, Item::Output("eDP-1".into()), Item::Output("DVI-I-1".into()), Item::Output("HDMI-A-1".into()),]
+        vec![
+            Item::DisplayProfiles,
+            Item::Output("eDP-1".into()),
+            Item::Output("DVI-I-1".into()),
+            Item::Output("HDMI-A-1".into()),
+            Item::NightLight,
+        ]
     );
 }
 
@@ -270,7 +276,7 @@ fn profile_applied_with_countdown() {
     a.on_update(Update::Done(Op::TryDisplays(plan), Ok(())), t0);
     let t = a.displays.trial.clone().unwrap();
     assert_eq!((t.deadline, t.remaining), (Some(t0 + KEEP_DELAY), 15));
-    assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Displays])], "re-read after applying");
+    assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Displays, Domain::NightAuto])], "re-read after applying");
 }
 
 /// The countdown runs on the tab's clock between reads; the daemon's seconds left bring it
@@ -480,7 +486,7 @@ fn palette_profile_applied_on_the_next_read() {
     let mut a = ready_app();
     a.run_command(Command::ApplyDisplayProfile("Bureau".into()), Instant::now());
     assert_eq!(a.tab, Tab::Displays);
-    assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Displays])], "read first, nothing applied yet");
+    assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Displays, Domain::NightAuto])], "read first, nothing applied yet");
     read(&mut a, machine(), TrialState::None, Instant::now());
     let plan = sent_trial(&mut a);
     assert!(plan.touches("DVI-I-1"));

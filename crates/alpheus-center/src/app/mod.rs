@@ -200,6 +200,7 @@ fn op_label(op: &Op) -> String {
         Op::SetProfile(_) => "Energy profile".into(),
         Op::Power(a) => a.label().into(),
         Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => "Displays".into(),
+        Op::NightSet(_) => "Night light".into(),
         Op::UnitUser(UnitAction::Restart, _) => "Restart".into(),
         Op::UnitUser(UnitAction::ResetFailed, _) => "Reset failed".into(),
         Op::FailedRefresh => "Failed units".into(),
@@ -219,6 +220,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::Profiles(_) => Domain::Profiles,
         Update::Audio(_) => Domain::Audio,
         Update::Displays(_) => Domain::Displays,
+        Update::NightAuto(_) => Domain::NightAuto,
         Update::Failed(..) => Domain::Failed,
         Update::Health(_) => Domain::Health,
         Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
@@ -407,6 +409,7 @@ impl App {
             Update::Profiles(r) => self.data.profiles = r.into(),
             Update::Audio(r) => self.data.audio = r.into(),
             Update::Displays(r) => self.displays_read(r, now),
+            Update::NightAuto(r) => self.data.night_auto = r.into(),
             Update::Failed(Scope::System, r) => self.diag.failed_system.set(r),
             Update::Failed(Scope::User, r) => self.diag.failed_user.set(r),
             Update::Health(h) => self.diag.health = Some(h),
@@ -415,6 +418,10 @@ impl App {
             Update::Done(op @ (Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays), r) => {
                 self.op_answered(&op);
                 self.displays_done(op, r, now);
+            }
+            Update::Done(op @ Op::NightSet(_), r) => {
+                self.op_answered(&op);
+                displays::night_done(self, r, now);
             }
             Update::Done(op, r) => {
                 self.op_answered(&op);
@@ -468,7 +475,13 @@ impl App {
     fn success_message(&self, op: &Op) -> Option<String> {
         let onoff = |id: ToggleId, b: bool| format!("{}: {}", toggle_label(id), if b { "on" } else { "off" });
         Some(match op {
-            Op::SetVolume(..) | Op::SetBrightness(_) | Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays | Op::FailedRefresh => {
+            Op::SetVolume(..)
+            | Op::SetBrightness(_)
+            | Op::TryDisplays(_)
+            | Op::KeepDisplays
+            | Op::RevertDisplays
+            | Op::NightSet(_)
+            | Op::FailedRefresh => {
                 return None;
             }
             Op::SetDefault(id) => {
@@ -562,6 +575,7 @@ impl App {
             Domain::Bluetooth => self.data.bluetooth.is_failed(),
             Domain::Audio => self.data.audio.is_failed(),
             Domain::Displays => self.data.displays.is_failed(),
+            Domain::NightAuto => self.data.night_auto.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
         }
@@ -710,6 +724,7 @@ impl App {
             Some(Item::Slider(SliderId::Node(id))) => self.set_default(id),
             Some(Item::DisplayProfiles) => self.profile_bar_activate(now),
             Some(Item::Output(name)) => self.open_panel(&name, now),
+            Some(Item::NightLight) => displays::night_adjust(self, 1),
             Some(Item::Diag(item)) => self.diag_activate(item),
             _ => {}
         }
@@ -721,6 +736,7 @@ impl App {
             Some(Item::Slider(id)) => self.nudge_slider(id, dir * STEP),
             Some(Item::Profile) => self.cycle_profile(dir, now),
             Some(Item::DisplayProfiles) => self.profile_bar_move(dir),
+            Some(Item::NightLight) => displays::night_adjust(self, dir),
             _ => {}
         }
     }
@@ -903,6 +919,7 @@ pub(crate) mod testing {
     use crate::backends::Displays;
     use crate::displays::Step;
     use crate::displays::wire::{Snapshot, Status, TrialState};
+    use alpheus_common::wire::night::{NightBody, NightState};
     use std::sync::Mutex;
 
     /// The daemon's displays, answered from memory: what the tab asks is recorded.
@@ -1002,6 +1019,7 @@ pub(crate) mod testing {
                 sources: vec![node(113, "Stereo Microphone", 100, true)],
             }),
             displays: Loadable::Ready(crate::displays::testing::machine()),
+            night_auto: Loadable::Ready(NightBody::On { state: NightState::Auto, in_use: false }),
         };
         a.displays.profiles = crate::displays::profiles::parse(PROFILES).unwrap();
         a

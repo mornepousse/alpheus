@@ -44,3 +44,31 @@ fn a_reference_screen_that_is_not_connected_shows_the_brand_from_its_description
     panel.reference = None;
     assert_eq!(field_value(&a, &panel, PanelField::Reference), "—");
 }
+
+fn night_screen(body: Loadable<alpheus_common::wire::night::NightBody>, w: u16, h: u16) -> String {
+    let mut a = ready_app();
+    a.data.night_auto = body;
+    a.go_tab(Tab::Displays, Instant::now());
+    draw(&a, w, h).0.join("\n")
+}
+
+#[test]
+fn the_night_row_held_on_until_dawn_at_80_by_24_and_87_by_26() {
+    use alpheus_common::wire::night::{NightBody, NightState};
+    let held = || Loadable::Ready(NightBody::On { state: NightState::OnUntil(432), in_use: false });
+    insta::assert_snapshot!("night_row_80x24", night_screen(held(), 80, 24));
+    insta::assert_snapshot!("night_row_87x26", night_screen(held(), 87, 26));
+}
+
+#[test]
+fn the_night_row_in_use_is_dim_and_a_refusal_replaces_the_state() {
+    use alpheus_common::wire::night::{NightBody, NightState};
+    insta::assert_snapshot!(
+        "night_row_in_use_80x24",
+        night_screen(Loadable::Ready(NightBody::On { state: NightState::Auto, in_use: true }), 80, 24)
+    );
+    // No light on the machine: no row at all; an older daemon: its words, in the row's place.
+    assert!(!night_screen(Loadable::Ready(NightBody::Off), 80, 24).contains("Night light"));
+    let older = night_screen(Loadable::Failed("the alpheus daemon is older than the control center; restart it".into()), 80, 24);
+    assert!(older.contains("Night light: the alpheus daemon is older"), "{older}");
+}

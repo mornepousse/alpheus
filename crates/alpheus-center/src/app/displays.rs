@@ -31,13 +31,18 @@ use crate::displays::{Mode, Output, Plan, Scale, Step, active_count, short_names
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
+mod night;
 mod placement;
+pub use night::night_text;
+pub(super) use night::{night_adjust, night_done};
 use placement::*;
 pub use placement::{panel_fields, place_label, placement_labels};
 
-/// The focusable items of the Displays tab: the profile bar, then one row per output.
+/// The focusable items of the Displays tab: the profile bar, one row per output, then the night
+/// light's row when the daemon has one.
 pub(super) fn items(app: &App) -> Vec<Item> {
-    std::iter::once(Item::DisplayProfiles).chain(app.outputs().iter().map(|o| Item::Output(o.name.clone()))).collect()
+    let outputs = app.outputs().iter().map(|o| Item::Output(o.name.clone()));
+    std::iter::once(Item::DisplayProfiles).chain(outputs).chain(night::present(app).then_some(Item::NightLight)).collect()
 }
 
 /// Delay before the daemon rolls back to the previous settings.
@@ -77,6 +82,8 @@ pub struct DisplaysTab {
     /// is busy or reported an end: the known outputs may be those of a rejected trial, so
     /// nothing is planned on top of them until a read with no trial (or this tab's own open one).
     pub awaiting_read: bool,
+    /// What the daemon said to the last night light choice it refused: shown in that row only.
+    pub night_note: Option<String>,
 }
 
 /// A trial in progress: applied (or being applied), not kept yet.

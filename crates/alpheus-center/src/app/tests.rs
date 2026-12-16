@@ -371,10 +371,10 @@ fn tick_does_not_reread_a_failed_domain() {
 #[test]
 fn tick_refreshes_sound_network_bluetooth_every_two_seconds() {
     for (tab, d) in [
-        (Tab::Sound, Domain::Audio),
-        (Tab::Network, Domain::Network),
-        (Tab::Bluetooth, Domain::Bluetooth),
-        (Tab::Displays, Domain::Displays),
+        (Tab::Sound, vec![Domain::Audio]),
+        (Tab::Network, vec![Domain::Network]),
+        (Tab::Bluetooth, vec![Domain::Bluetooth]),
+        (Tab::Displays, vec![Domain::Displays, Domain::NightAuto]),
     ] {
         let mut a = ready_app();
         let t0 = Instant::now();
@@ -383,7 +383,7 @@ fn tick_refreshes_sound_network_bluetooth_every_two_seconds() {
         a.on_tick(t0 + Duration::from_millis(1100));
         assert!(a.take_requests().is_empty(), "{tab:?}: not read at 1 s");
         a.on_tick(t0 + Duration::from_millis(2100));
-        assert_eq!(a.take_requests(), vec![Request::Refresh(vec![d])], "{tab:?}: read at 2 s");
+        assert_eq!(a.take_requests(), vec![Request::Refresh(d)], "{tab:?}: read at 2 s");
         a.on_tick(t0 + Duration::from_millis(3000));
         assert!(a.take_requests().is_empty(), "{tab:?}: the period restarted from the read");
     }

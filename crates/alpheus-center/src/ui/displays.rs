@@ -20,12 +20,13 @@ use super::overlays::frame;
 use super::shape::{self, Ink};
 use super::tabs::Row;
 use crate::app::action::Action;
-use crate::app::displays::{panel_fields, place_label, placement_labels};
+use crate::app::displays::{night_text, panel_fields, place_label, placement_labels};
 use crate::app::keymap::Keymap;
 use crate::app::{App, Item, Keep, Loadable, Panel, PanelField, PlaceChoice, SaveDialog};
 use crate::displays::geometry::logical_size;
 use crate::displays::{Output, active_count, rotation_label, short_from_description, short_names};
 use crate::theme::Shape;
+use alpheus_common::wire::night::NightBody;
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -48,6 +49,15 @@ pub(super) fn rows(app: &App, map_rows: usize, rows: &mut Vec<Row>) {
             rows.extend((1..=outs.len()).map(Row::Item));
         }
     }
+    // The night light's row, below the outputs: the item when the daemon has a light, else (a daemon
+    // that answers displays but not the light) its refusal, in the row's place.
+    if let Some(i) = app.items().iter().position(|i| *i == Item::NightLight) {
+        rows.push(Row::Blank);
+        rows.push(Row::Item(i));
+    } else if let (Loadable::Ready(_), Loadable::Failed(e)) = (&app.data.displays, &app.data.night_auto) {
+        rows.push(Row::Blank);
+        rows.push(Row::Error(format!("Night light: {e}")));
+    }
 }
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab.
@@ -57,6 +67,7 @@ pub(super) fn hints(pairs: &mut Vec<(String, &'static str)>, app: &App, km: &Key
             pairs.push((format!("{}/{}", km.label(Action::Left), km.label(Action::Right)), "Choose"));
             pairs.push((km.label(Action::Activate), "Apply"));
         }
+        Some(Item::NightLight) => pairs.push((format!("{}/{}", km.label(Action::Left), km.label(Action::Right)), "Change")),
         _ => {
             pairs.push((km.label(Action::Toggle), "Toggle"));
             pairs.push((km.label(Action::Activate), "Adjust"));
@@ -178,6 +189,26 @@ pub fn draw_profiles(buf: &mut Buffer, body: Rect, y: u16, focused: bool, app: &
         hits.push(Rect::new(x, y, w, 1), Target::DisplayProfile(j));
         x = x.saturating_add(w + gap);
     }
+}
+
+/// The night light's row: `Night light  ‹ auto ›`, `‹ on until 07:12 ›`, `in use` (dim), or what the
+/// daemon refused to do, in the error colour.
+#[allow(clippy::too_many_arguments)]
+pub fn draw_night(buf: &mut Buffer, body: Rect, y: u16, i: usize, focused: bool, app: &App, hits: &mut HitMap, rail: bool) {
+    let th = &app.theme;
+    let lx = body.x + 2;
+    let label = if focused && !rail { Style::default().fg(th.accent).add_modifier(Modifier::BOLD) } else { Style::default().fg(th.fg) };
+    let under = if rail && focused && th.shape != Shape::Line { th.selection } else { th.bg };
+    hits.push(Rect::new(body.x, y, body.width, 1), Target::Item(i));
+    put(buf, body, lx, y, "Night light", label);
+    let Loadable::Ready(state) = &app.data.night_auto else { return };
+    let (text, style) = match (&app.displays.night_note, night_text(state)) {
+        (Some(note), _) => (format!("✗ {note}"), Style::default().fg(th.error)),
+        (None, Some(t)) if matches!(state, NightBody::On { in_use: true, .. }) => (t, Style::default().fg(th.ink(th.muted, under, 3.0))),
+        (None, Some(t)) => (t, Style::default().fg(th.ink(th.accent, under, 4.5))),
+        (None, None) => return,
+    };
+    put(buf, body, lx + 14, y, &truncate(&text, usize::from(body.right().saturating_sub(lx + 14))), style);
 }
 
 /// An output's row: number and short name, connector (⚠ DisplayLink),

@@ -36,7 +36,7 @@ fn a_keep_awake_state_that_cannot_be_read_is_unknown() {
 fn each_tab_asks_for_its_own_domains() {
     assert_eq!(Tab::Home.domains().len(), 7);
     assert_eq!(Tab::Sound.domains(), &[Domain::Audio]);
-    assert_eq!(Tab::Displays.domains(), &[Domain::Displays]);
+    assert_eq!(Tab::Displays.domains(), &[Domain::Displays, Domain::NightAuto]);
     assert_eq!(Tab::Diagnostics.domains(), &[Domain::Failed, Domain::Health]);
     assert!(Tab::Power.domains().is_empty());
     assert!(Tab::Appearance.domains().is_empty());
@@ -326,4 +326,23 @@ fn spawn_does_not_block_the_caller() {
     assert!(t.elapsed() < Duration::from_millis(50));
     // The first domain arrives without waiting for the other six.
     assert!(matches!(rx.recv_timeout(Duration::from_secs(1)).unwrap(), Update::Volume(Err(_))));
+}
+
+#[test]
+fn the_night_light_is_read_and_set_through_the_daemon_path() {
+    use alpheus_common::backends::night::testing::FakeNightLight;
+    use alpheus_common::launcher_ipc::NightSet;
+    use alpheus_common::wire::night::{NightBody, NightState};
+    let f = Arc::new(FakeExecutor::new());
+    let mut b = backends(&f);
+    let body = NightBody::On { state: NightState::OffUntil(450), in_use: false };
+    let fake = Arc::new(FakeNightLight::new(Ok(body)));
+    b.night_light = fake.clone();
+    assert_eq!(fetch(&b, Domain::NightAuto), Update::NightAuto(Ok(body)));
+    assert_eq!(respond(&b, Op::NightSet(NightSet::On)), Update::Done(Op::NightSet(NightSet::On), Ok(())));
+    assert_eq!(*fake.set_to.lock().unwrap(), vec![NightSet::On]);
+    *fake.body.lock().unwrap() = Err("the alpheus daemon is not running".into());
+    assert_eq!(fetch(&b, Domain::NightAuto), Update::NightAuto(Err(BackendError::Daemon("the alpheus daemon is not running".into()))));
+    assert_eq!(Op::NightSet(NightSet::Off).domains(), &[Domain::NightAuto]);
+    assert!(f.calls().is_empty(), "no tool is run: the daemon path");
 }
