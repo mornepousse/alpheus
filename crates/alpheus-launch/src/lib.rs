@@ -499,10 +499,6 @@ fn read_lines(stdin: &mut dyn Read, numbered: bool) -> Result<(Vec<String>, Vec<
     Ok((lines, positions))
 }
 
-fn unix_now() -> i64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
-}
-
 /// One line on stderr; the exit code for a plain failure.
 fn fail(stderr: &mut dyn Write, m: &str) -> i32 {
     let _ = writeln!(stderr, "alpheus-launch: {m}");
@@ -546,7 +542,7 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
             | Invocation::Wallpaper(_)
             | Invocation::Read(_)
             | Invocation::Dictate(_)),
-        ) => match request_of(i, unix_now()) {
+        ) => match request_of(i, local_time::unix_secs() as i64) {
             Ok(request) => request,
             Err(m) => return fail(stderr, &m),
         },

@@ -274,7 +274,7 @@ impl Diagnostics for SystemdTools {
         let crashes = self.crashes().ok();
         let errors = self.journal(&JournalQuery::report_errors(200)).ok();
         let systemd = self.systemd_version().ok().map(|l| l.strip_prefix("systemd ").unwrap_or(&l).to_string()).unwrap_or_default();
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        let now = crate::local_time::unix_secs();
         let inputs = ReportInputs {
             when: report::utc_stamp(now),
             alpheus: env!("CARGO_PKG_VERSION").to_string(),

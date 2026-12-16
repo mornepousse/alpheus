@@ -25,7 +25,6 @@ use alpheus_common::wire::night::{NightBody, NightState, encode};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 /// The schedule, what was last applied and the last minute looked at.
 #[derive(Debug)]
@@ -87,7 +86,7 @@ pub(super) struct NightApp {
 
 /// Seconds since the epoch now.
 fn epoch_now() -> i64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
+    alpheus_common::local_time::unix_secs() as i64
 }
 
 /// The local minute of an instant, with the offset of its own date.

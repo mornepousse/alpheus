@@ -15,6 +15,11 @@ unsafe extern "C" {
     fn tzset();
 }
 
+/// The wall clock in whole seconds since the Unix epoch; 0 if the clock reads before it.
+pub fn unix_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
 /// The first instant after `now` (Unix seconds) at which the local clock reads `hour:minute:00`:
 /// today when still ahead, else tomorrow. None for an hour above 23, a minute above 59, or when
 /// the C library cannot place the time.
@@ -86,7 +91,14 @@ mod tests {
     use super::*;
 
     fn now() -> i64 {
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64
+        unix_secs() as i64
+    }
+
+    #[test]
+    fn unix_secs_reads_the_wall_clock() {
+        // 2024-01-01 and 2100-01-01: the clock is neither unset nor absurd.
+        let t = unix_secs();
+        assert!((1_704_067_200..4_102_444_800).contains(&t), "{t}");
     }
 
     /// `(hour, minute, second)` the local clock reads at `t`.
