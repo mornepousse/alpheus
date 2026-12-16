@@ -585,6 +585,19 @@ fn a_reset_during_a_reading_is_not_undone_by_its_end() {
 }
 
 #[test]
+fn a_speed_set_from_the_page_during_a_reading_is_not_overwritten_by_its_end() {
+    let mut r = stepped("set-during");
+    step(&mut r, ReadVerb::Faster);
+    assert_eq!(r.voice.set(&VoiceSet::Speed(100)), Reply::Done);
+    assert_eq!(end(&mut r).as_deref(), Some("speed=100\n"), "the last explicit choice wins");
+    // A voice chosen meanwhile leaves the pill's step to be saved.
+    let mut v = stepped("voice-during");
+    step(&mut v, ReadVerb::Faster);
+    v.voice.set(&VoiceSet::Voice("Beta".into()));
+    assert!(end(&mut v).is_some_and(|t| t.contains("speed=150")), "only a speed change rebases");
+}
+
+#[test]
 fn a_saved_speed_off_the_fives_is_rounded() {
     let mut r = rig("odd", &format!("tts = [\"eng\", \"{{out}}\"]\n{PLAYER}\nspeed = 1.33"));
     r.begin();

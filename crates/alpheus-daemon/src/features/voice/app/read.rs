@@ -103,7 +103,7 @@ pub(in crate::features::voice) struct Reading {
     /// A fed engine's folder.
     folder: Option<PathBuf>,
     source: Source,
-    /// The pill stepped the speed since the reading began or since the last reset: its end keeps it.
+    /// The pill stepped the speed since the reading began or since the last reset or speed set: its end keeps it.
     stepped: bool,
 }
 
@@ -123,7 +123,7 @@ fn start_fed(exec: &dyn Executor, argv: &[String]) -> Option<Box<dyn Fed>> {
 }
 
 impl Reading {
-    /// A reset of the page's choices: a step made before it is not to be saved at the end.
+    /// A reset or a speed from the page: a step made before it is not to be saved at the end.
     pub fn rebase(&mut self) {
         self.stepped = false;
     }

@@ -23,13 +23,14 @@ impl VoiceApp {
         }
     }
 
-    /// `voice-set`: the held values changed and written when they differ; a reset also puts the
-    /// reading going (if any) back on the config's speed, so its end does not write the old one.
+    /// `voice-set`: the held values changed and written when they differ; a reset or a
+    /// speed also rebases the reading going (if any), so its end does not write the pill's older step over
+    /// the last explicit choice.
     pub(super) fn set(&mut self, to: &VoiceSet) -> Reply {
         match settings::set(&mut self.held, &self.config, to) {
             Err(why) => Reply::Error(why.into()),
             Ok(change) => {
-                if *to == VoiceSet::Reset {
+                if matches!(to, VoiceSet::Reset | VoiceSet::Speed(_)) {
                     self.reading.iter_mut().for_each(|r| r.rebase());
                 }
                 self.persist(change);
