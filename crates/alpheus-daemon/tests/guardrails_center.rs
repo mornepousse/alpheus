@@ -12,7 +12,7 @@ use files::files_under;
 mod code;
 use code::production_code;
 
-/// Every line `src/center/` may write.
+/// Every line `src/features/center/` may write.
 const WORDS: [&str; 9] = [
     "center: opened",
     "center: focused",
@@ -25,10 +25,10 @@ const WORDS: [&str; 9] = [
     "center: starting",
 ];
 
-/// The production code of every file of `src/center/` (its tests dropped, comment lines blanked),
+/// The production code of every file of `src/features/center/` (its tests dropped, comment lines blanked),
 /// with the file's name.
 fn center_code() -> Vec<(String, String)> {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/center");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/center");
     files_under(&dir)
         .into_iter()
         .filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs"))
@@ -76,7 +76,7 @@ fn center_logs_only_fixed_words() {
             seen.push(arg);
         }
         for p in ["eprintln!(", "println!(", "dbg!(", "log::write(", ".unwrap()", ".expect(", "panic!("] {
-            assert!(!code.contains(p), "{p} in center/{name}");
+            assert!(!code.contains(p), "{p} in features/center/{name}");
         }
     }
     for w in WORDS {
@@ -105,7 +105,7 @@ fn center_signals_only_the_terminal_it_started() {
             "Command::new",
             ".interrupt()",
         ] {
-            assert!(!code.contains(p), "{p} in center/{name}");
+            assert!(!code.contains(p), "{p} in features/center/{name}");
         }
         for _ in code.matches(".terminate()") {
             terminates.push(name.clone());

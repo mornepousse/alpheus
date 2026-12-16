@@ -452,7 +452,7 @@ pub struct App {
     /// The wallpaper: a backdrop per output, the decode thread's state; empty at rest.
     pub(crate) wallpaper: crate::wallpaper::app::Wallpaper,
     /// The managed control-center window; `None` inside while closed.
-    pub(crate) center: crate::center::Center,
+    pub(crate) center: crate::features::center::Center,
     /// The loop's mailbox (startup.rs sets it): a scan posts its catalog there.
     pub(crate) mail: Option<channel::Sender<Mail>>,
     /// xdg_wm_base, for the popups; None: no popups (logged once at startup).
@@ -663,7 +663,7 @@ impl App {
             pick: None,
             capture: crate::features::captures::app::CaptureApp::new(),
             wallpaper: crate::wallpaper::app::Wallpaper::default(),
-            center: crate::center::Center::new(),
+            center: crate::features::center::Center::new(),
             mail: None,
             xdg,
             popup: None,

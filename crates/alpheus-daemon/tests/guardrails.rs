@@ -1246,7 +1246,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("features/voice/app.rs", "Timer::", 1),
         // The managed control-center window's terminal: its pidfd is on the loop from its start to its
         // end, readable only then (`center/app.rs`).
-        ("center/app.rs", "Generic::new", 1),
+        ("features/center/app.rs", "Generic::new", 1),
         // The scheduled shutdown's power off command (`[quick] poweroff`), a watched child: its pidfd
         // is on the loop from the command's start to its end, so an error exit or a refusal is told
         // to the user instead of vanishing. Readable only when the command ends.
