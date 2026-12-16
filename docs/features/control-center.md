@@ -425,20 +425,53 @@ second period: not recorded.)
 
 ### What it does
 
-The Network tab has the **Wi-Fi** switch, the list of **active connections**, and a **Choose a
-network** button at the end. Each connection line gives its name, its kind (Wi-Fi, Ethernet,
-WireGuard, VPN, Bluetooth, or the type NetworkManager reports) and the device it runs on; the
-loopback connection is never listed. While the data is loading the list shows `…`; if the read
-failed it shows its error; with no connection it shows `none`.
+The Network tab has, from the top: **Airplane mode**, the **Wi-Fi** switch, the list of **active
+connections**, the **Wi-Fi networks** in range, the saved **VPN** profiles, the **Shield** section and an **Edit connections**
+button. Each connection line gives its name, its kind (Wi-Fi, Ethernet, WireGuard, VPN, Bluetooth, or
+the type NetworkManager reports) and the device it runs on; the loopback connection is never listed.
+While the data is loading the list shows `…`; if the read failed it shows its error; with no connection
+it shows `none`.
+
+- **Airplane mode** is the quick panel's row, with its hiding rule: shown while `[quick] airplane` is on
+  and rfkill lists a Wi-Fi, Bluetooth or WWAN switch (the sysfs reader of `[quick] rfkill_dir`), read
+  on the tab's period. Space runs the panel's own line, `rfkill block|unblock wlan bluetooth wwan`;
+  `hard blocked` replaces the switch when every radio is held off by a kill switch.
+- **Wi-Fi networks** lists the networks in range (`nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi
+  list --rescan no`), one row per name at its strongest signal, hidden names left out, ordered as the
+  panel does (the connected one, the saved ones, then by signal), at most 32. Enter runs the panel's
+  line for the row: `nmcli connection down|up uuid <uuid>` for the connected or a saved network,
+  `nmcli device wifi connect <ssid>` for an open one. A new password network is joined in the window
+  itself (`nmcli --ask device wifi connect <ssid>`, a foreground command: NetworkManager asks for the
+  password on the terminal, the control center never takes one), and the tab reads again when it
+  ends. A name nmcli would misread (a leading dash, not UTF-8, `help`, a BSSID look-alike) has no
+  action, as in the panel; a name is always one argument. The list is read when the tab is shown and
+  after an action, never on the tab's period; saved profiles are matched by name with one `nmcli -g
+  802-11-wireless.ssid connection show uuid …` per profile (16 at most), and one `nmcli device wifi
+  rescan` is asked when the tab is shown with the radio on. **Share network** (the connected network
+  has a profile and `alpheus-wifi-qr` is beside `alpheus`) starts the QR card; **Log in…** (the
+  connection is behind a captive portal, `nmcli -t -f CONNECTIVITY general`) asks the daemon to open the
+  login page, as the bubble's click does; **More…** opens the network tool as before.
+- **VPN** lists the `vpn` and `wireguard` profiles (`nmcli -t -f NAME,UUID,TYPE,ACTIVE connection
+  show`, active first then by name, at most 16), hidden without one. Enter brings a profile up or down
+  with `nmcli connection up|down uuid <uuid>`; a join or a bring-up that outlives the two-second limit
+  says `nmcli is not responding; the list will show the result`.
 
 ```
- ▶ Wi-Fi               [■] on
+ ▶ Airplane mode       [ ] off
+   Wi-Fi               [■] on
 
  Active connections
    Wi-Fi      MON_WIFI_1  (wlp0s1f01)
    Ethernet   Wired connection 1  (enp0s0u1u2i10)
 
-   [ Choose a network ]
+ Wi-Fi networks
+   ● home-5g           ▂▄▆█ 󰌾 connected
+     cafe-guest        ▂▄__
+   [ More… ]
+
+ VPN
+   work-vpn            active
+
    [ Edit connections ]
 ```
 
@@ -546,7 +579,21 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
 
 ### Rules it keeps
 
-- `items_per_tab` (`app/tests.rs`): the Network tab's items, the switch then the button.
+- `items_per_tab` (`app/tests.rs`): the Network tab's items, the switch, `More…`, then the button.
+- `the_row_is_first_when_listed_and_absent_when_hidden`, `a_hard_block_has_nothing_to_flip`,
+  `the_worker_reads_the_switch_and_runs_the_panels_line` (`app/network/airplane/tests.rs`) and
+  `airplane_follows_the_radios`, `space_runs_the_panels_command` (`backends/airplane.rs`): the airplane
+  row's hiding rule and the panel's exact `rfkill` line; the center's guardrail allows `rfkill` with those
+  two lines only.
+- `vpn_profiles_are_parsed_bounded_and_ordered`, `enter_brings_a_profile_up_or_down`
+  (`backends/network.rs`) and `enter_brings_a_profile_down_or_up_and_says_so` (`app/network/vpn/tests.rs`):
+  16 profiles at most, the panel's line.
+- `wifi_list_is_one_row_per_ssid_bounded_and_ordered`, `an_escaped_ssid_reaches_nmcli_whole`,
+  `each_kind_of_network_has_the_panels_enter` (`backends/network.rs`), `each_kind_runs_the_panels_command`,
+  `an_ssid_nmcli_would_misread_has_no_action`, `the_period_never_rescans`, `share_shows_only_beside_the_program`,
+  `log_in_shows_only_in_portal_state` (`app/network/wifi/tests.rs`): one row per name, the terse escapes
+  undone and the name one argument, the window for a new password network, the list and the rescan never
+  on the period.
 - `optimistic_toggle`, `stale_read_ignored_during_a_toggle`, `two_toggles_wait_for_both_responses`
   (`app/tests.rs`): the switch shows the new value at once and a stale read does not undo it.
 - `tick_refreshes_sound_network_bluetooth_every_two_seconds` (`app/tests.rs`): a read after 2

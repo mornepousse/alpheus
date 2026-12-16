@@ -577,9 +577,9 @@ Worktree `.worktrees/ccp-network`, rebased on S before merging. Its sections are
 **Interfaces:**
 - Produces: `pub trait AirplaneMode: Send + Sync { fn read(&self) -> BResult<Option<Airplane>>; fn set(&self, block: bool) -> BResult<()>; }`; `SysAirplane::new(exec, rfkill_dir: PathBuf, shown: bool)` (`shown = session.airplane`; `false` → `Ok(None)` without reading); `set` runs `quick_argv::airplane_argv`.
 
-- [ ] **Step 1: Write the failing tests:** `airplane_follows_the_radios` (a temporary rfkill tree: none → `None`; `airplane = false` → `None` and no read; all soft-blocked → on; one hard-blocked → `hard blocked` when all are); `space_runs_the_panels_command` (`FakeExecutor` line); snapshot with the row first.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS with the center's guardrails. Mutate: unblock only `wlan`, see the guardrail's exact-line arm and the backend test fail; restore.
-- [ ] **Step 3:** Commit `feat(center): airplane mode in the Network tab`.
+- [x] **Step 1: Write the failing tests:** `airplane_follows_the_radios` (a temporary rfkill tree: none → `None`; `airplane = false` → `None` and no read; all soft-blocked → on; one hard-blocked → `hard blocked` when all are); `space_runs_the_panels_command` (`FakeExecutor` line); snapshot with the row first.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS with the center's guardrails. Mutate: unblock only `wlan`, see the guardrail's exact-line arm and the backend test fail; restore.
+- [x] **Step 3:** Commit `feat(center): airplane mode in the Network tab`.
 
 ### Task 28: VPN profiles
 
@@ -590,9 +590,9 @@ Worktree `.worktrees/ccp-network`, rebased on S before merging. Its sections are
 **Interfaces:**
 - Produces: `pub struct VpnProfile { pub name: String, pub uuid: String, pub active: bool }`; `Network::vpn_profiles(&self) -> BResult<Vec<VpnProfile>>` (`nmcli -t -f NAME,UUID,TYPE,ACTIVE connection show`, types `vpn` and `wireguard`, active first then by name, at most 16); `Network::vpn_set(&self, uuid: &str, up: bool) -> BResult<()>` (`quick_argv::vpn_argv`). Section hidden without a profile.
 
-- [ ] **Step 1: Write the failing tests:** `vpn_profiles_are_parsed_bounded_and_ordered` (fixture with `work-vpn`, a WireGuard, an Ethernet profile, 20 VPNs → 16, escaped `:` in a name); `enter_brings_a_profile_up_or_down` (exact line); snapshot.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: keep 17, see the bound fail; restore.
-- [ ] **Step 3:** Commit `feat(center): VPN profiles in the Network tab`.
+- [x] **Step 1: Write the failing tests:** `vpn_profiles_are_parsed_bounded_and_ordered` (fixture with `work-vpn`, a WireGuard, an Ethernet profile, 20 VPNs → 16, escaped `:` in a name); `enter_brings_a_profile_up_or_down` (exact line); snapshot.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: keep 17, see the bound fail; restore.
+- [x] **Step 3:** Commit `feat(center): VPN profiles in the Network tab`.
 
 ### Task 29: The Wi-Fi list
 
@@ -603,9 +603,9 @@ Worktree `.worktrees/ccp-network`, rebased on S before merging. Its sections are
 **Interfaces:**
 - Produces: `pub struct WifiNetwork { pub ssid: Vec<u8>, pub signal: u8, pub secured: bool, pub saved: Option<String>, pub active: bool }`; `Network::wifi_list(&self) -> BResult<Vec<WifiNetwork>>` (`nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan no`; one row per SSID at its strongest; hidden SSIDs dropped; at most 32, ordered as the panel: connected, saved, then by signal); saved profiles matched by `nmcli -g 802-11-wireless.ssid connection show uuid <uuid>`, at most 16 profiles, read on show and after an action only; `Network::rescan(&self) -> BResult<()>` (`nmcli device wifi rescan`, asked once when the tab is shown with the radio on). Enter: `WifiEnter` through `quick_argv::wifi_enter_argv`; `Secured` with no saved profile → `queue_foreground(Foreground { argv: wifi_enter_argv(Secured{ssid}), intro: Some("NetworkManager asks for the password below."), tab: Tab::Network })`; a non-UTF-8 SSID has no Enter action.
 
-- [ ] **Step 1: Write the failing tests:** `wifi_list_is_one_row_per_ssid_bounded_and_ordered`; `an_escaped_ssid_reaches_nmcli_whole` (Review Focus 3: `a\:b\\c` in the terse output → argv element `a:b\c`; `-x` stays one element after `connect`; non-UTF-8 → no action); `each_kind_runs_the_panels_command` (Connected/Saved/Open exact lines; Secured → a foreground, nothing through the executor); `the_period_never_rescans` (two refreshes of the Network domains → no `rescan` line; showing the tab → one).
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: rescan in `fetch_with`, see `the_period_never_rescans` fail; restore.
-- [ ] **Step 3:** Commit `feat(center): the Wi-Fi networks listed and joined in the Network tab`.
+- [x] **Step 1: Write the failing tests:** `wifi_list_is_one_row_per_ssid_bounded_and_ordered`; `an_escaped_ssid_reaches_nmcli_whole` (Review Focus 3: `a\:b\\c` in the terse output → argv element `a:b\c`; `-x` stays one element after `connect`; non-UTF-8 → no action); `each_kind_runs_the_panels_command` (Connected/Saved/Open exact lines; Secured → a foreground, nothing through the executor); `the_period_never_rescans` (two refreshes of the Network domains → no `rescan` line; showing the tab → one).
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: rescan in `fetch_with`, see `the_period_never_rescans` fail; restore.
+- [x] **Step 3:** Commit `feat(center): the Wi-Fi networks listed and joined in the Network tab`.
 
 ### Task 30: Share and `Log in…`
 
@@ -615,14 +615,14 @@ Worktree `.worktrees/ccp-network`, rebased on S before merging. Its sections are
 **Interfaces:**
 - Produces: `Item::WifiShare`, `Item::WifiLogin`; `Op::WifiShare(String)`, `Op::PortalLogin` (through `b.portal`). The QR path helpers (`qr_path`, `share_argv`) are moved to `alpheus_common::quick_argv` first if the center needs them (a move, its own commit).
 
-- [ ] **Step 1: Write the failing tests:** daemon `portal_login_opens_only_in_portal_state` (`FakeExecutor`: one `xdg-open <url>` line in portal state, none otherwise); center `share_shows_only_beside_the_program` and `log_in_shows_only_in_portal_state`.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: open without the portal state, see the daemon test fail; restore.
-- [ ] **Step 3:** Commit `feat(center): share a network and log in to a portal from the Network tab`.
+- [x] **Step 1: Write the failing tests:** daemon `portal_login_opens_only_in_portal_state` (`FakeExecutor`: one `xdg-open <url>` line in portal state, none otherwise); center `share_shows_only_beside_the_program` and `log_in_shows_only_in_portal_state`.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: open without the portal state, see the daemon test fail; restore.
+- [x] **Step 3:** Commit `feat(center): share a network and log in to a portal from the Network tab`.
 
 ### Task 31: Network docs and measurements
 
-- [ ] **Step 1 (measurement agent):** `alpheus` PSS on Network (list of 32 networks and 16 VPNs from a fake); daemon at rest with the center open on Network (0 wake-ups); the time of one Network refresh on the X230t with the saved-profile reads (budget: no slower than today's refresh by more than one `nmcli` run on the period). Record.
-- [ ] **Step 2:** Docs: `control-center.md` (Network), `quick-settings.md` one line each (Airplane, Wi-Fi, VPN), `network.md` (`portal login`), `cli.md`, `CHANGELOG.md`. Commit `docs(network): the control center's airplane mode, VPN and Wi-Fi list`.
+- [x] **Step 1 (measurement agent):** `alpheus` PSS on Network (list of 32 networks and 16 VPNs from a fake); daemon at rest with the center open on Network (0 wake-ups); the time of one Network refresh on the X230t with the saved-profile reads (budget: no slower than today's refresh by more than one `nmcli` run on the period). Record.
+- [x] **Step 2:** Docs: `control-center.md` (Network), `quick-settings.md` one line each (Airplane, Wi-Fi, VPN), `network.md` (`portal login`), `cli.md`, `CHANGELOG.md`. Commit `docs(network): the control center's airplane mode, VPN and Wi-Fi list`.
 
 ---
 

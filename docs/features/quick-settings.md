@@ -32,7 +32,7 @@ A row whose tool, hardware or command is missing is not shown.
   center's Home has the same slider, with the same command ([control-center.md](control-center.md)).
   **Not yet verified:** that brightnessctl, unable to write the LED's root-owned file, reaches it
   through logind's `SetBrightness` on the `leds` subsystem for the active session.
-- **Airplane mode.** The first row of the radios' block, right above Wi-Fi: the switch on when every
+- **Airplane mode.** (The control center's Network tab has the same row, with the same hiding rule and the same `rfkill` line.) The first row of the radios' block, right above Wi-Fi: the switch on when every
   Wi-Fi, Bluetooth and WWAN radio that is not held off by a kill switch is blocked. Space or Enter
   (or a click) runs `rfkill block wlan bluetooth wwan`, or `rfkill unblock wlan bluetooth wwan` to
   leave: leaving unblocks all three types, whatever was on before. The radios are read from
@@ -74,7 +74,7 @@ A row whose tool, hardware or command is missing is not shown.
   `night_light`), with their state read from the `state` you give. Hidden unless configured. Home
   in the control center has a tile for each, with the same rules. (The
   `[auto]` night light has its own row; the control center's Displays tab shows it too.)
-- **Wi-Fi, Bluetooth, VPN.** One row each, with a detail list behind it (below).
+- **Wi-Fi, Bluetooth, VPN.** One row each, with a detail list behind it (below). The control center's Network tab lists the Wi-Fi networks and the VPN profiles with the same commands.
 - **Shield.** A row and a detail of the blocked USB devices, when `[shield]` is configured (see
   [shield.md](shield.md)). A left click on the `shield` module opens the panel on the Shield row (it
   needs `quick`). The control center's Network tab has the same row, through the daemon's
