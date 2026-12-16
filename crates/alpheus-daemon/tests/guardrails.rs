@@ -1711,8 +1711,12 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/draw.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd_file.rs",
+    "alpheus-common/radios/mod.rs",
     "alpheus-common/radios/kbd_backlight.rs",
     "alpheus-common/radios/rfkill.rs",
+    "alpheus-common/dnd_choices.rs",
+    "alpheus-common/quick_argv.rs",
+    "alpheus-common/power_menu.rs",
     "features/wifi/mod.rs",
     "features/wifi/attempt.rs",
     "features/wifi/rows.rs",
@@ -1793,7 +1797,8 @@ const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
 
 #[test]
 fn the_tray_spawns_no_thread() {
-    let common = common_sources(&["toggle_state.rs", "dnd_file.rs", "radios/kbd_backlight.rs", "radios/rfkill.rs"]);
+    let in_common: Vec<&str> = NO_THREAD_NOR_COMMAND.iter().filter_map(|n| n.strip_prefix("alpheus-common/")).collect();
+    let common = common_sources(&in_common);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
@@ -2652,6 +2657,8 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "quick/follow.rs",
         "quick/draw.rs",
         "alpheus-common/toggle_state.rs",
+        "alpheus-common/dnd_choices.rs",
+        "alpheus-common/quick_argv.rs",
         "features/wifi/mod.rs",
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
@@ -2662,7 +2669,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "quick/shield.rs",
         "quick/more.rs",
     ];
-    let common = common_sources(&["toggle_state.rs"]);
+    let common = common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(QUICK_MODEL_FILES, &names);
     assert!(unmatched.is_empty(), "QUICK_MODEL_FILES names no existing file: {unmatched:?}");
@@ -2726,8 +2733,9 @@ fn the_quick_panel_has_no_panicking_path() {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
-    let t = common_sources(&["toggle_state.rs"]).remove(0).1;
-    assert!([".expect(", ".unwrap()", "panic!("].iter().all(|p| !production_code(&t).contains(p)), "a panic in toggle_state.rs");
+    for (n, t) in common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs", "power_menu.rs"]) {
+        assert!([".expect(", ".unwrap()", "panic!("].iter().all(|p| !production_code(&t).contains(p)), "a panic in {n}");
+    }
 }
 
 /// The acting connection goes with the panel and is

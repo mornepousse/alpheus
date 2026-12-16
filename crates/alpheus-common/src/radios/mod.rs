@@ -5,7 +5,7 @@
 //! Never:
 //! - write, watch or run anything: each reader is a bounded read of a directory the caller names
 //!   (`the_radio_readers_only_read`, `the_radio_readers_have_no_panicking_path`, in the daemon's
-//!   tests/guardrails.rs; `the_radio_readers_run_nothing`, in tests/boundaries.rs);
+//!   tests/guardrails_radios.rs; `the_tray_spawns_no_thread`, in tests/guardrails.rs);
 //! - trust sysfs: a name is plain, a number is a few digits, a directory is read up to
 //!   `MAX_ENTRIES` entries.
 //!
