@@ -292,14 +292,14 @@ Lot 0 adds every `Request`/`Reply` variant, route, body, `Daemon*` client and `B
   - `pub trait VoiceControl: Send + Sync { fn read(&self) -> Result<VoiceBody, String>; fn set(&self, to: &VoiceSet) -> Result<(), String>; fn sample(&self) -> Result<(), String>; }` — `DaemonVoice`, `testing::FakeVoice`.
   - `pub trait Portal: Send + Sync { fn login(&self) -> Result<(), String>; }` — `DaemonPortal`, `testing::FakePortal`.
 
-- [ ] **Step 1:** Move `DaemonDisplays::ask` and `done` into `backends/daemon.rs` as free functions over the socket. Run → PASS. Commit `refactor(backends): the daemon socket's ask in backends/daemon.rs`.
-- [ ] **Step 2: Write the failing tests** (each client's tests, with the one-connection fake daemon of `displays.rs`'s tests, moved to `backends/daemon.rs` as `#[cfg(test)] pub(crate) fn serve`):
+- [x] **Step 1:** Move `DaemonDisplays::ask` and `done` into `backends/daemon.rs` as free functions over the socket. Run → PASS. Commit `refactor(backends): the daemon socket's ask in backends/daemon.rs`.
+- [x] **Step 2: Write the failing tests** (each client's tests, with the one-connection fake daemon of `displays.rs`'s tests, moved to `backends/daemon.rs` as `#[cfg(test)] pub(crate) fn serve`):
   - `<client>_decodes_the_daemon_body` and `<client>_sends_the_exact_request` (the request the fake daemon receives equals `Request::ShieldAllowId(7)`, `Request::VoiceSet(VoiceSet::Voice("Alpha".into()))`…).
   - `an_older_daemon_reads_as_older`: the fake answers `Reply::Error("malformed request: unknown request \"battery\"")` → `Err(OLDER)`; `unknown shield word "devices"` → `Err(OLDER)`; `Reply::Error("not yet")` → `Err("not yet")` (shown as is, never as older).
   - `no_daemon_reads_as_not_running`: no socket → `Err(NOT_RUNNING)`.
   - `an_unreadable_body_is_unexpected`: `Reply::Battery("limit 1\n")` → `Err` starting `unreadable battery state from the daemon`.
-- [ ] **Step 3:** Run `nix develop -c cargo test -q -p alpheus-common backends | tail` → FAIL; implement; run → PASS. Mutate: `is_older_refusal` matching only `unknown request`, see the Shield line fail; restore.
-- [ ] **Step 4:** Commit `feat(backends): the control center's clients of the daemon's new verbs`.
+- [x] **Step 3:** Run `nix develop -c cargo test -q -p alpheus-common backends | tail` → FAIL; implement; run → PASS. Mutate: `is_older_refusal` matching only `unknown request`, see the Shield line fail; restore.
+- [x] **Step 4:** Commit `feat(backends): the control center's clients of the daemon's new verbs`.
 
 ### Task 10: The foreground handoff
 

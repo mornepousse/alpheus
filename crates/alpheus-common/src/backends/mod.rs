@@ -17,6 +17,7 @@ use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+pub mod battery;
 pub mod bluetooth;
 pub mod brightness;
 pub mod daemon;
@@ -24,10 +25,15 @@ pub mod diagnostics;
 pub mod displays;
 pub mod energy;
 pub mod network;
+pub mod night;
 pub mod notifications;
+pub mod portal;
 pub mod power;
+pub mod shield;
 pub mod sound;
+pub mod voice;
 
+pub use battery::{BatteryLimit, DaemonBattery};
 pub use bluetooth::{Bluetooth, BluetoothCtl, BtDevice, BtStatus};
 pub use brightness::{Brightness, BrightnessCtl};
 pub use diagnostics::{CheckResult, DaemonPoke, Diagnostics, JournalRead, NoPoke, PokeAnswer, SocketPoke, SystemdTools, UnitAction};
@@ -37,9 +43,13 @@ pub type Env = Arc<dyn Fn(&str) -> Option<OsString> + Send + Sync>;
 
 pub use energy::{Energy, PowerProfiles, Profiles};
 pub use network::{Connection, NetStatus, Network, NmCli};
+pub use night::{DaemonNightLight, NightLight};
 pub use notifications::{DaemonDnd, Notifications};
+pub use portal::{DaemonPortal, Portal};
 pub use power::{KeepAwake, Power, PowerAction, SessionCommands, SessionPower};
+pub use shield::{DaemonShield, Shield};
 pub use sound::{AudioNode, AudioStatus, NodeRef, Sound, Volume, WpctlSound};
+pub use voice::{DaemonVoice, VoiceControl};
 
 /// Failure of a backend, displayed as-is in the relevant tab.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -128,6 +138,11 @@ pub struct Backends {
     pub notifications: Arc<dyn Notifications>,
     pub power: Arc<dyn Power>,
     pub displays: Arc<dyn Displays>,
+    pub battery: Arc<dyn BatteryLimit>,
+    pub night_light: Arc<dyn NightLight>,
+    pub shield: Arc<dyn Shield>,
+    pub voice: Arc<dyn VoiceControl>,
+    pub portal: Arc<dyn Portal>,
     pub diagnostics: Arc<dyn Diagnostics>,
     pub poke: Arc<dyn DaemonPoke>,
 }
@@ -146,6 +161,11 @@ impl Backends {
             notifications: Arc::new(DaemonDnd::new(crate::paths::state_dir(), crate::launcher_ipc::socket_path(&runtime_dir))),
             power: Arc::new(SessionPower::new(exec.clone(), session)),
             displays: Arc::new(DaemonDisplays::new(crate::launcher_ipc::socket_path(&runtime_dir))),
+            battery: Arc::new(DaemonBattery::new(crate::launcher_ipc::socket_path(&runtime_dir))),
+            night_light: Arc::new(DaemonNightLight::new(crate::launcher_ipc::socket_path(&runtime_dir))),
+            shield: Arc::new(DaemonShield::new(crate::launcher_ipc::socket_path(&runtime_dir))),
+            voice: Arc::new(DaemonVoice::new(crate::launcher_ipc::socket_path(&runtime_dir))),
+            portal: Arc::new(DaemonPortal::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             diagnostics: Arc::new(SystemdTools::new(exec)),
             poke: Arc::new(SocketPoke::new(crate::launcher_ipc::socket_path(&runtime_dir))),
         }

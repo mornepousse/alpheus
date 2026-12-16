@@ -74,33 +74,13 @@ mod tests {
     use super::*;
     use crate::displays::testing::*;
     use crate::displays::wire::{Status, TrialState, decode_desired, encode_snapshot};
-    use crate::launcher_ipc::{RequestDecoder, encode_reply};
     use crate::temp_path::TempPath;
-    use std::io::{Read, Write};
     use std::os::unix::net::UnixListener;
     use std::path::Path;
     use std::thread::JoinHandle;
 
-    /// A daemon of one connection on a socket in the test's own directory: it reads one request,
-    /// answers `reply` and hands the request back.
     fn serve(dir: &Path, reply: Reply) -> (DaemonDisplays, JoinHandle<Request>) {
-        let socket = dir.join("alpheus-launcher.sock");
-        let _ = std::fs::remove_file(&socket);
-        let listener = UnixListener::bind(&socket).unwrap();
-        let h = std::thread::spawn(move || {
-            let (mut conn, _) = listener.accept().unwrap();
-            let mut decoder = RequestDecoder::new();
-            let mut chunk = [0u8; 4096];
-            let request = loop {
-                let n = conn.read(&mut chunk).unwrap();
-                assert!(n > 0, "the client hung up before a whole request");
-                if let Some(r) = decoder.feed(&chunk[..n]).unwrap() {
-                    break r;
-                }
-            };
-            conn.write_all(&encode_reply(&reply)).unwrap();
-            request
-        });
+        let (socket, h) = crate::backends::daemon::serve(dir, reply);
         (DaemonDisplays::new(socket), h)
     }
 
@@ -144,11 +124,11 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_request_is_an_ordinary_error() {
+    fn an_unknown_request_is_an_older_daemon() {
         let dir = TempPath::dir("displays-unknown");
         let refusal = "malformed request: unknown request \"outputs\"";
         let (d, h) = serve(&dir, Reply::Error(refusal.into()));
-        assert_eq!(d.snapshot(), Err(refusal.to_string()));
+        assert_eq!(d.snapshot(), Err(crate::backends::daemon::OLDER.to_string()));
         h.join().unwrap();
     }
 
