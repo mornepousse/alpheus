@@ -359,66 +359,15 @@ pub fn plan_profile(p: &Profile, outs: &[Output]) -> Result<ProfilePlan, String>
         return Err("two screens look the same".into());
     }
     let found = assignment.found;
-    let connected = |d: &str| outs.iter().any(|o| o.is(d));
-    // A reference names an output by a profile string: the identity, an
-    // older compositor description, even for an output outside the profile.
-    // Several outputs can share it (twins): only the single profile screen
-    // holding that string, through its hint, can say which.
-    let reference_to = |r: &str| -> Result<String, String> {
-        let fits: Vec<usize> = (0..outs.len()).filter(|&i| outs[i].is(r)).collect();
-        match fits.as_slice() {
-            [one] => Ok(format!("#{one}")),
-            _ => {
-                let named: Vec<usize> = (0..p.screens.len()).filter(|&k| p.screens[k].description == r).collect();
-                match named.as_slice() {
-                    [k] => found[*k].map(|i| format!("#{i}")).ok_or_else(|| "two screens look the same".to_string()),
-                    _ => Err("two screens look the same".to_string()),
-                }
-            }
-        }
-    };
     let absent: Vec<String> =
         p.screens.iter().zip(&found).filter(|(_, f)| f.is_none()).map(|(s, _)| short_from_description(&s.description)).collect();
-    // The profile screen standing for output `i`; its string is the
-    // identifier placements refer to.
-    let in_profile = |i: usize| found.iter().position(|f| *f == Some(i)).map(|k| &p.screens[k]);
-    let mut has_origin = (0..outs.len()).filter_map(in_profile).any(|s| s.enabled && s.placement == Placement::Origin);
+    let planner = Planner { p, outs, found: &found };
+    let mut has_origin = (0..outs.len()).filter_map(|i| planner.in_profile(i)).any(|s| s.enabled && s.placement == Placement::Origin);
     let mut screens = Vec::new();
     // Target setting of each enabled output: mode, scale, rotation.
-    let mut settings: Vec<Option<(Mode, Scale, u8)>> = Vec::new();
+    let mut settings: Vec<Setting> = Vec::new();
     for (i, (o, label)) in outs.iter().zip(&labels).enumerate() {
-        // Distinct per output, so twins never share an identifier.
-        let id = format!("#{i}");
-        let off = Screen { id, label: label.clone(), enabled: false, size: (0, 0), placement: Placement::Origin };
-        let (screen, setting) = match in_profile(i) {
-            Some(s) if s.enabled => {
-                let mode = s.mode.ok_or_else(|| format!("{label}: missing mode"))?;
-                let mut placement = s.placement.clone();
-                if let Placement::Relative { reference, .. } = &placement {
-                    if !connected(reference) {
-                        if has_origin {
-                            return Err(format!("{label} is placed relative to {}, which is missing", short_from_description(reference)));
-                        }
-                        placement = Placement::Origin;
-                        has_origin = true;
-                    } else if let Placement::Relative { relation, align, .. } = placement {
-                        placement = Placement::Relative { relation, reference: reference_to(reference)?, align };
-                    }
-                }
-                let size = logical_size(mode, s.scale, s.transform);
-                (Screen { enabled: true, size, placement, ..off }, Some((mode, s.scale, s.transform)))
-            }
-            Some(_) => (off, None),
-            // Plugged in but missing from the profile: stays where it is.
-            None => match &o.active {
-                Some(a) => {
-                    let size = logical_size(a.mode, a.scale, a.transform);
-                    let placement = Placement::Absolute { x: a.x, y: a.y };
-                    (Screen { enabled: true, size, placement, ..off }, Some((a.mode, a.scale, a.transform)))
-                }
-                None => (off, None),
-            },
-        };
+        let (screen, setting) = planner.screen_of(i, o, label, &mut has_origin)?;
         screens.push(screen);
         settings.push(setting);
     }
@@ -438,6 +387,89 @@ pub fn plan_profile(p: &Profile, outs: &[Output]) -> Result<ProfilePlan, String>
         })
         .collect();
     Ok(ProfilePlan { plan: Plan::between(outs, &target), absent })
+}
+
+/// The target setting of an enabled output: mode, scale, rotation.
+type Setting = Option<(Mode, Scale, u8)>;
+
+/// What `plan_profile` reads while it lays the profile's screens over the plugged-in outputs.
+struct Planner<'a> {
+    p: &'a Profile,
+    outs: &'a [Output],
+    /// `Assignment::found`: the output index of each profile screen.
+    found: &'a [Option<usize>],
+}
+
+impl Planner<'_> {
+    /// The profile screen standing for output `i`; its string is the identifier placements refer to.
+    fn in_profile(&self, i: usize) -> Option<&ProfileScreen> {
+        self.found.iter().position(|f| *f == Some(i)).map(|k| &self.p.screens[k])
+    }
+
+    /// A reference names an output by a profile string: the identity, an
+    /// older compositor description, even for an output outside the profile.
+    /// Several outputs can share it (twins): only the single profile screen
+    /// holding that string, through its hint, can say which.
+    fn reference_to(&self, r: &str) -> Result<String, String> {
+        let outs = self.outs;
+        let fits: Vec<usize> = (0..outs.len()).filter(|&i| outs[i].is(r)).collect();
+        match fits.as_slice() {
+            [one] => Ok(format!("#{one}")),
+            _ => {
+                let screens = &self.p.screens;
+                let named: Vec<usize> = (0..screens.len()).filter(|&k| screens[k].description == r).collect();
+                match named.as_slice() {
+                    [k] => self.found[*k].map(|i| format!("#{i}")).ok_or_else(|| "two screens look the same".to_string()),
+                    _ => Err("two screens look the same".to_string()),
+                }
+            }
+        }
+    }
+
+    /// The screen output `i` (`o`, named `label`) becomes, and its target setting (mode, scale,
+    /// rotation) when it stays on. `has_origin` is whether a screen already stands at the origin; a
+    /// placement whose reference is gone takes it when nothing else does.
+    fn screen_of(&self, i: usize, o: &Output, label: &str, has_origin: &mut bool) -> Result<(Screen, Setting), String> {
+        // Distinct per output, so twins never share an identifier.
+        let id = format!("#{i}");
+        let off = Screen { id, label: label.to_string(), enabled: false, size: (0, 0), placement: Placement::Origin };
+        Ok(match self.in_profile(i) {
+            Some(s) if s.enabled => {
+                let mode = s.mode.ok_or_else(|| format!("{label}: missing mode"))?;
+                let placement = self.placement_of(s, label, has_origin)?;
+                let size = logical_size(mode, s.scale, s.transform);
+                (Screen { enabled: true, size, placement, ..off }, Some((mode, s.scale, s.transform)))
+            }
+            Some(_) => (off, None),
+            // Plugged in but missing from the profile: stays where it is.
+            None => match &o.active {
+                Some(a) => {
+                    let size = logical_size(a.mode, a.scale, a.transform);
+                    let placement = Placement::Absolute { x: a.x, y: a.y };
+                    (Screen { enabled: true, size, placement, ..off }, Some((a.mode, a.scale, a.transform)))
+                }
+                None => (off, None),
+            },
+        })
+    }
+
+    /// The placement of profile screen `s`: its own, with a reference that is plugged in turned into
+    /// an output identifier; one whose reference is missing becomes the origin, or refuses the profile.
+    fn placement_of(&self, s: &ProfileScreen, label: &str, has_origin: &mut bool) -> Result<Placement, String> {
+        let mut placement = s.placement.clone();
+        if let Placement::Relative { reference, .. } = &placement {
+            if !self.outs.iter().any(|o| o.is(reference)) {
+                if *has_origin {
+                    return Err(format!("{label} is placed relative to {}, which is missing", short_from_description(reference)));
+                }
+                placement = Placement::Origin;
+                *has_origin = true;
+            } else if let Placement::Relative { relation, align, .. } = placement {
+                placement = Placement::Relative { relation, reference: self.reference_to(reference)?, align };
+            }
+        }
+        Ok(placement)
+    }
 }
 
 #[cfg(test)]
