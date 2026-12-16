@@ -208,6 +208,7 @@ pub fn build_app(dir: &Path, tab: Tab, now: Instant) -> App {
     let (display_profiles, w_displays) = profiles::load(&displays_toml);
     let mut app = App::with_session(config, theme, keymap, session, tab, now);
     app.displays.profiles = display_profiles;
+    app.wifi_share = alpheus_common::quick_argv::qr_program(std::env::current_exe(), Path::is_file);
     app.displays.profiles_path = Some(displays_toml);
     // Unreadable or invalid file: saving would overwrite it without having
     // read it, so saving is refused until the file has been fixed.

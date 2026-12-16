@@ -26,7 +26,7 @@
 use crate::app::diagnostics::{HealthRead, health};
 use crate::backends::{
     AudioStatus, BResult, BackendError, Backends, BtDevice, BtStatus, CheckResult, DndState, JournalRead, NetStatus, NodeRef, PokeAnswer,
-    PowerAction, Profiles, UnitAction, Volume,
+    PowerAction, Profiles, UnitAction, Volume, VpnProfile, WifiEnterOwned, WifiNetwork,
 };
 use crate::config::Check;
 use crate::diagnostics::analyze::Blame;
@@ -39,6 +39,7 @@ use crate::displays::wire::Snapshot;
 use alpheus_common::launcher_ipc::DndEnd;
 use alpheus_common::launcher_ipc::NightSet;
 use alpheus_common::radios::kbd_backlight::Kbd;
+use alpheus_common::radios::rfkill::Airplane;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::shield::ShieldBody;
@@ -71,6 +72,12 @@ pub enum Domain {
     NightAuto,
     /// The paired Bluetooth devices.
     Paired,
+    /// The airplane mode's switch (Network).
+    Airplane,
+    /// The saved VPN profiles (Network).
+    Vpn,
+    /// The Wi-Fi list (Network): read when the tab is shown and after an action, never on its period.
+    Wifi,
     /// The failed units of both managers.
     Failed,
     /// The session health checks that are cheap enough to repeat.
@@ -78,8 +85,15 @@ pub enum Domain {
 }
 
 impl Domain {
+    /// Whether the tab's period reads it again: the Wi-Fi list (one `nmcli` run, and one per saved
+    /// profile) and Shield (the daemon's `blocked` command) are read on entering the tab, after an
+    /// action and on F5 only.
+    pub fn on_period(self) -> bool {
+        !matches!(self, Domain::Wifi | Domain::Shield)
+    }
+
     /// Every domain.
-    pub const ALL: [Domain; 17] = [
+    pub const ALL: [Domain; 20] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
@@ -95,6 +109,9 @@ impl Domain {
         Domain::Shield,
         Domain::NightAuto,
         Domain::Paired,
+        Domain::Airplane,
+        Domain::Vpn,
+        Domain::Wifi,
         Domain::Failed,
         Domain::Health,
     ];
@@ -114,6 +131,21 @@ pub enum Op {
         mac: String,
         on: bool,
     },
+    /// Blocks (`true`) or unblocks the three radio types: the quick panel's `rfkill` line.
+    SetAirplane(bool),
+    /// Brings a VPN profile up or down, by uuid: the panel's `nmcli connection up|down uuid` line.
+    Vpn {
+        uuid: String,
+        up: bool,
+    },
+    /// Joins, leaves or reconnects a Wi-Fi network: the panel's `nmcli` line for its kind.
+    WifiEnter(WifiEnterOwned),
+    /// One rescan, asked when the Network tab is shown (never on its period).
+    WifiRescan,
+    /// Starts the QR program with the panel's line (`share_argv`).
+    WifiShare(Vec<String>),
+    /// Asks the daemon to open the captive portal's login page.
+    PortalLogin,
     SetDnd(bool),
     /// Do not disturb on for a while or until a time (the six durations of Home).
     SetDndUntil(DndEnd),
@@ -224,6 +256,11 @@ pub enum Update {
     Battery(BResult<BatteryBody>),
     Shield(BResult<ShieldBody>),
     NightAuto(BResult<NightBody>),
+    Airplane(BResult<Option<Airplane>>),
+    Vpn(BResult<Vec<VpnProfile>>),
+    Wifi(BResult<Vec<WifiNetwork>>),
+    /// Read with the Wi-Fi list (one update more for `Domain::Wifi`).
+    Portal(BResult<bool>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
@@ -250,6 +287,9 @@ impl Op {
             Op::SetWifi(_) => &[Domain::Network],
             Op::SetBluetooth(_) => &[Domain::Bluetooth],
             Op::BtConnect { .. } => &[Domain::Bluetooth, Domain::Paired],
+            Op::SetAirplane(_) => &[Domain::Airplane],
+            Op::Vpn { .. } => &[Domain::Vpn],
+            Op::WifiEnter(_) => &[Domain::Wifi, Domain::Network],
             Op::SetDnd(_) | Op::SetDndUntil(_) => &[Domain::Dnd],
             Op::ToggleKeepAwake { .. } => &[Domain::KeepAwake],
             Op::SetKbd(..) => &[Domain::KbdBacklight],
@@ -260,7 +300,13 @@ impl Op {
             Op::ShieldToggle | Op::ShieldAllow(_) => &[Domain::Shield],
             Op::NightSet(_) => &[Domain::NightAuto],
             Op::UnitUser(..) => &[Domain::Failed],
-            Op::Power(_) | Op::PowerEntry(_) | Op::FailedRefresh | Op::Copy { .. } => &[],
+            Op::Power(_)
+            | Op::PowerEntry(_)
+            | Op::FailedRefresh
+            | Op::Copy { .. }
+            | Op::WifiRescan
+            | Op::WifiShare(_)
+            | Op::PortalLogin => &[],
         }
     }
 }
@@ -277,6 +323,7 @@ pub fn empty_env() -> Env {
 /// What reading `d` gives: one update, two for the failed units (one per manager).
 pub fn fetch_all(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString>) -> Vec<Update> {
     match d {
+        Domain::Wifi => vec![fetch_with(b, d, var), Update::Portal(b.network.portal())],
         Domain::Failed => [Scope::System, Scope::User].into_iter().map(|s| Update::Failed(s, b.diagnostics.failed(s))).collect(),
         d => vec![fetch_with(b, d, var)],
     }
@@ -308,6 +355,9 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Battery => Update::Battery(b.battery.read().map_err(BackendError::Daemon)),
         Domain::Shield => Update::Shield(b.shield.devices().map_err(BackendError::Daemon)),
         Domain::NightAuto => Update::NightAuto(b.night_light.read().map_err(BackendError::Daemon)),
+        Domain::Airplane => Update::Airplane(b.airplane.read()),
+        Domain::Vpn => Update::Vpn(b.network.vpn_profiles()),
+        Domain::Wifi => Update::Wifi(b.network.wifi_list()),
         Domain::Failed => Update::Failed(Scope::System, b.diagnostics.failed(Scope::System)),
         Domain::Health => Update::Health(health(b, var)),
     }
@@ -370,6 +420,12 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::SetWifi(on) => b.network.set_wifi(*on),
         Op::SetBluetooth(on) => b.bluetooth.set_power(*on),
         Op::BtConnect { mac, on } => b.bluetooth.set_connected(mac, *on),
+        Op::SetAirplane(block) => b.airplane.set(*block),
+        Op::Vpn { uuid, up } => b.network.vpn_set(uuid, *up),
+        Op::WifiEnter(e) => b.network.wifi_enter(e),
+        Op::WifiRescan => b.network.rescan(),
+        Op::WifiShare(argv) => b.network.share(argv),
+        Op::PortalLogin => b.portal.login().map_err(BackendError::Daemon),
         Op::SetDnd(on) => b.notifications.set_dnd(*on),
         Op::SetDndUntil(end) => b.notifications.set_dnd_end(*end),
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),

@@ -17,6 +17,7 @@ use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+pub mod airplane;
 pub mod battery;
 pub mod bluetooth;
 pub mod brightness;
@@ -34,6 +35,7 @@ pub mod shield;
 pub mod sound;
 pub mod voice;
 
+pub use airplane::{AirplaneMode, SysAirplane};
 pub use battery::{BatteryLimit, DaemonBattery};
 pub use bluetooth::{Bluetooth, BluetoothCtl, BtDevice, BtStatus};
 pub use brightness::{Brightness, BrightnessCtl};
@@ -44,7 +46,7 @@ pub type Env = Arc<dyn Fn(&str) -> Option<OsString> + Send + Sync>;
 
 pub use energy::{Energy, PowerProfiles, Profiles};
 pub use kbd::{KbdBacklight, SysKbd};
-pub use network::{Connection, NetStatus, Network, NmCli};
+pub use network::{Connection, Enter, NetStatus, Network, NmCli, VpnProfile, WifiEnterOwned, WifiNetwork, WifiSecurity};
 pub use night::{DaemonNightLight, NightLight};
 pub use notifications::{DaemonDnd, DndState, Notifications};
 pub use portal::{DaemonPortal, Portal};
@@ -140,6 +142,7 @@ pub struct Backends {
     pub sound: Arc<dyn Sound>,
     pub brightness: Arc<dyn Brightness>,
     pub network: Arc<dyn Network>,
+    pub airplane: Arc<dyn AirplaneMode>,
     pub bluetooth: Arc<dyn Bluetooth>,
     pub energy: Arc<dyn Energy>,
     pub notifications: Arc<dyn Notifications>,
@@ -164,6 +167,7 @@ impl Backends {
             sound: Arc::new(WpctlSound::new(exec.clone())),
             brightness: Arc::new(BrightnessCtl::new(exec.clone())),
             network: Arc::new(NmCli::new(exec.clone())),
+            airplane: Arc::new(SysAirplane::new(exec.clone(), session.rfkill_dir.clone(), session.airplane)),
             bluetooth: Arc::new(BluetoothCtl::new(exec.clone())),
             energy: Arc::new(
                 PowerProfiles::new(exec.clone(), session.keep_awake.clone(), PathBuf::from("/proc"), env)
@@ -190,6 +194,7 @@ impl Backends {
         let mut b = Backends::system(exec.clone(), runtime_dir.clone(), SessionCommands::default(), Arc::new(|_| None));
         b.energy = Arc::new(PowerProfiles::new(exec.clone(), None, runtime_dir.join("no-proc"), Arc::new(|_| None)));
         b.kbd = Arc::new(SysKbd::new(exec.clone(), runtime_dir.join("no-leds"), true));
+        b.airplane = Arc::new(SysAirplane::new(exec.clone(), runtime_dir.join("no-rfkill"), true));
         b.notifications = Arc::new(DaemonDnd::new(runtime_dir.join("no-state"), crate::launcher_ipc::socket_path(&runtime_dir)));
         b.diagnostics =
             Arc::new(SystemdTools::for_tests(exec, vec![runtime_dir.join("no-journal")], crate::diagnostics::report::HostFacts::default()));

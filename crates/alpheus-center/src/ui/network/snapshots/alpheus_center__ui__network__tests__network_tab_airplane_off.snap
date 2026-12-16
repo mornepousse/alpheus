@@ -1,0 +1,28 @@
+---
+source: crates/alpheus-center/src/ui/network/tests.rs
+expression: "draw(&with_airplane(Airplane::Off), 80, 24).0.join(\"\\n\")"
+---
+  1 Home  2 Sound  3 Network  4 BT  5 Power  6 Displays  7 Theme  8 Diag        
+                                                                                
+ ▶ Airplane mode       [ ] off                                                  
+   Wi-Fi               [■] on                                                   
+                                                                                
+ Active connections                                                             
+   Wi-Fi      MON_WIFI_1  (wlp0s1f01)                                           
+   Ethernet   Wired connection 1  (enp0s0u1u2i10)                               
+                                                                                
+ Wi-Fi networks                                                                 
+   none                                                                         
+   [ More… ]                                                                    
+   [ Edit connections ]                                                         
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Network · ready                                                                
+ Space Toggle  Enter Open  / Search  q Quit  F1 Help  Ctrl+P Palette  Esc Back

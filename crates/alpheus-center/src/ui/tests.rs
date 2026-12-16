@@ -97,7 +97,7 @@ fn network_bluetooth_power_tabs() {
     let mut a = ready_app();
     a.go_tab(Tab::Network, Instant::now());
     let all = draw(&a, 80, 24).0.join("\n");
-    assert!(all.contains("Active connections") && all.contains("MON_WIFI_1") && all.contains("[ Choose a network ]"));
+    assert!(all.contains("Active connections") && all.contains("MON_WIFI_1") && all.contains("[ More… ]"));
     a.go_tab(Tab::Bluetooth, Instant::now());
     let all = draw(&a, 80, 24).0.join("\n");
     assert!(
@@ -694,8 +694,9 @@ fn rail_controls_fit_an_87_by_26_window() {
     // Network and Bluetooth: the list rows whole, the button whole.
     let a = tab_app(Tab::Network);
     let (rows, _) = draw(&a, 87, 26);
-    cut(&rows);
-    for s in ["󰖩  MON_WIFI_1", "wlp0s1f01", "󰈀  Wired connection 1", "enp0s0u1u2i10", "  󰖩  Choose a network"] {
+    // `More…` is the one label that ends in the ellipsis by name.
+    cut(&rows.iter().map(|r| r.replace("More…", "More")).collect::<Vec<_>>());
+    for s in ["󰖩  MON_WIFI_1", "wlp0s1f01", "󰈀  Wired connection 1", "enp0s0u1u2i10", "[ More… ]"] {
         assert!(rows.join("\n").contains(s), "{s}");
     }
     let a = tab_app(Tab::Bluetooth);

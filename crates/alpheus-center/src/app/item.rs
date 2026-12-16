@@ -6,9 +6,10 @@ use super::DiagItem;
 use super::Loadable;
 use super::action::Command;
 use super::worker::Update;
-use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, Profiles, Volume};
+use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, Profiles, Volume, VpnProfile, WifiNetwork};
 use crate::displays::Output;
 use alpheus_common::radios::kbd_backlight::Kbd;
+use alpheus_common::radios::rfkill::Airplane;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::shield::ShieldBody;
@@ -41,6 +42,14 @@ pub struct Data {
     pub paired: Loadable<Vec<BtDevice>>,
     /// The device a connect or disconnect is running on, and which: its row says so.
     pub bt_busy: Option<(String, bool)>,
+    /// `Ready(None)`: no switch to show (`[quick] airplane = false`, or no radio): the row is hidden.
+    pub airplane: Loadable<Option<Airplane>>,
+    /// The saved VPN and WireGuard profiles (Network); none: the section is hidden.
+    pub vpn: Loadable<Vec<VpnProfile>>,
+    /// The Wi-Fi networks in range (Network), read when the tab is shown and after an action only.
+    pub wifi: Loadable<Vec<WifiNetwork>>,
+    /// Whether the connection is behind a captive portal (read with the Wi-Fi list).
+    pub portal: Loadable<bool>,
 }
 
 impl Data {
@@ -61,6 +70,10 @@ impl Data {
             Update::Battery(r) => self.battery = r.into(),
             Update::Shield(r) => self.shield = r.into(),
             Update::NightAuto(r) => self.night_auto = r.into(),
+            Update::Airplane(r) => self.airplane = r.into(),
+            Update::Vpn(r) => self.vpn = r.into(),
+            Update::Wifi(r) => self.wifi = r.into(),
+            Update::Portal(r) => self.portal = r.into(),
             other => return Some(other),
         }
         None
@@ -88,6 +101,8 @@ pub enum ToggleId {
     /// Shield mode, on the Network tab.
     Shield,
     NightLight,
+    /// The Network tab's airplane mode (the three radios, by `rfkill`).
+    Airplane,
 }
 
 /// Focusable element of the current tab (order = display order).
@@ -109,4 +124,14 @@ pub enum Item {
     Diag(DiagItem),
     /// A blocked USB device of the Network tab's Shield section, by the id of the daemon's listing.
     ShieldDevice(u32),
+    /// A VPN or WireGuard profile of the Network tab, by uuid (Enter brings it up or down).
+    Vpn(String),
+    /// A Wi-Fi network of the Network tab, by its SSID bytes (Enter joins or leaves it).
+    Wifi(Vec<u8>),
+    /// `More…` under the Wi-Fi list: the network tool (`nmtui` by default) in the same window.
+    WifiMore,
+    /// `Share network`: the QR of the connected network, in the terminal's window.
+    WifiShare,
+    /// `Log in…`: the captive portal's page, opened by the daemon.
+    WifiLogin,
 }

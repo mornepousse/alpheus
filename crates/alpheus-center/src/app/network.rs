@@ -17,25 +17,28 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::action::{Command, External};
-use super::{Item, Loadable, ToggleId};
-use alpheus_common::wire::shield::ShieldBody;
-
+mod airplane;
 pub(crate) mod shield;
+mod vpn;
+pub(crate) mod wifi;
 
-/// The focusable items of the Network tab, in the order they are drawn: the Wi-Fi switch, then
-/// the "Choose a network" and "Edit connections" buttons.
+use super::action::{Command, External};
+use super::{App, Item, ToggleId};
+
+/// The focusable items of the Network tab, in the order they are drawn: the airplane switch (when
+/// listed), the Wi-Fi switch, the "Choose a network" button, the VPN profiles (when there are any), the
+/// Shield section's items (`shield::items`) and the "Edit connections" button.
 ///
-/// `ui/network.rs` draws the switch before the list of active connections and the buttons after
-/// it, and finds them by these three positions (0, 1 and 2).
-///
-/// The Shield section's items (`shield::items`) follow them.
-pub(super) fn items(shield: &Loadable<ShieldBody>) -> Vec<Item> {
-    let mut v = vec![
-        Item::Toggle(ToggleId::Wifi),
-        Item::Button(Command::Open(External::Network)),
-        Item::Button(Command::Open(External::Connections)),
-    ];
-    v.extend(shield::items(shield));
+/// `ui/network.rs` finds each by its kind, never by a fixed position.
+pub(super) fn items(app: &App) -> Vec<Item> {
+    let mut v = Vec::new();
+    if app.airplane_shown() {
+        v.push(Item::Toggle(ToggleId::Airplane));
+    }
+    v.push(Item::Toggle(ToggleId::Wifi));
+    v.extend(app.wifi_items());
+    v.extend(app.vpn_items());
+    v.extend(shield::items(&app.data.shield));
+    v.push(Item::Button(Command::Open(External::Connections)));
     v
 }

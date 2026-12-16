@@ -36,6 +36,7 @@ mod input;
 mod item;
 pub mod journal;
 pub mod keymap;
+mod labels;
 mod mouse;
 pub(crate) mod network;
 mod power;
@@ -60,6 +61,7 @@ pub use diagnostics::{DiagItem, DiagnosticsTab};
 pub use displays::{DisplaysTab, KEEP_DELAY, Keep, Panel, PanelField, PlaceChoice, SaveDialog, Trial};
 pub use item::*;
 use keymap::Keymap;
+use labels::{op_label, update_domain};
 use ratatui::layout::Rect;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -197,59 +199,8 @@ pub fn toggle_label(id: ToggleId) -> &'static str {
         ToggleId::KeepAwake => "Keep awake",
         ToggleId::Shield => "Shield",
         ToggleId::NightLight => "Night light",
+        ToggleId::Airplane => "Airplane mode",
     }
-}
-
-/// The word that starts an action's failure message (`Volume: ...`).
-fn op_label(op: &Op) -> String {
-    match op {
-        Op::SetVolume(..) => "Volume".into(),
-        Op::SetDefault(_) => "Default device".into(),
-        Op::SetBrightness(_) => "Brightness".into(),
-        Op::SetWifi(_) => toggle_label(ToggleId::Wifi).into(),
-        Op::SetBluetooth(_) | Op::BtConnect { .. } => toggle_label(ToggleId::Bluetooth).into(),
-        Op::SetDnd(_) | Op::SetDndUntil(_) => toggle_label(ToggleId::Dnd).into(),
-        Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
-        Op::SetKbd(..) => "Keyboard backlight".into(),
-        Op::ToggleMute(_) => "Mute".into(),
-        Op::ToggleNightLight { .. } => toggle_label(ToggleId::NightLight).into(),
-        Op::SetProfile(_) => "Energy profile".into(),
-        Op::Power(a) => a.label().into(),
-        Op::BatteryAsk(_) => "Battery".into(),
-        Op::PowerEntry(_) => "Power menu".into(),
-        Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => "Displays".into(),
-        Op::ShieldToggle => toggle_label(ToggleId::Shield).into(),
-        Op::ShieldAllow(_) => "USB device".into(),
-        Op::NightSet(_) => "Night light".into(),
-        Op::UnitUser(UnitAction::Restart, _) => "Restart".into(),
-        Op::UnitUser(UnitAction::ResetFailed, _) => "Reset failed".into(),
-        Op::FailedRefresh => "Failed units".into(),
-        Op::Copy { .. } => "Copy".into(),
-    }
-}
-
-/// Domain re-read by an update (none for an action's response).
-fn update_domain(u: &Update) -> Option<Domain> {
-    Some(match u {
-        Update::Volume(_) => Domain::Volume,
-        Update::Brightness(_) => Domain::Brightness,
-        Update::Network(_) => Domain::Network,
-        Update::Bluetooth(_) => Domain::Bluetooth,
-        Update::Paired(_) => Domain::Paired,
-        Update::Dnd(_) => Domain::Dnd,
-        Update::Kbd(_) => Domain::KbdBacklight,
-        Update::NightQuick(_) => Domain::NightQuick,
-        Update::KeepAwake(_) => Domain::KeepAwake,
-        Update::Profiles(_) => Domain::Profiles,
-        Update::Audio(_) => Domain::Audio,
-        Update::Displays(_) => Domain::Displays,
-        Update::Battery(_) => Domain::Battery,
-        Update::Shield(_) => Domain::Shield,
-        Update::NightAuto(_) => Domain::NightAuto,
-        Update::Failed(..) => Domain::Failed,
-        Update::Health(_) => Domain::Health,
-        Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
-    })
 }
 
 /// Everything the control center remembers. The real loop (`run.rs`) owns one.
@@ -272,6 +223,8 @@ pub struct App {
     /// Set by the Quit action; `run.rs` leaves its loop when it sees it.
     pub should_quit: bool,
     pub displays: DisplaysTab,
+    /// `alpheus-wifi-qr` beside the running program, when it is there (the Network tab's Share row).
+    pub wifi_share: Option<std::path::PathBuf>,
     pub appearance: AppearanceTab,
     pub diag: DiagnosticsTab,
     /// Slider currently being dragged with the mouse, and its bar.
@@ -325,6 +278,7 @@ impl App {
             theme,
             should_quit: false,
             displays: DisplaysTab::default(),
+            wifi_share: None,
             appearance: AppearanceTab::default(),
             diag: DiagnosticsTab::default(),
             dragging: None,
@@ -481,6 +435,10 @@ impl App {
                     (Op::UnitUser(..), BackendError::Timeout { .. }) => {
                         "systemctl is not responding; the list will show the result".to_string()
                     }
+                    // Joining a network or bringing a VPN up outlives the 2 s limit; NetworkManager carries on.
+                    (Op::WifiEnter(_) | Op::Vpn { .. }, BackendError::Timeout { .. }) => {
+                        "nmcli is not responding; the list will show the result".to_string()
+                    }
                     _ => format!("{}: {e}", op_label(&op)),
                 };
                 self.status.error = Some(msg.clone());
@@ -518,6 +476,10 @@ impl App {
             Op::SetWifi(b) => onoff(ToggleId::Wifi, *b),
             Op::SetBluetooth(b) => onoff(ToggleId::Bluetooth, *b),
             Op::BtConnect { mac, on } => bluetooth::connect_message(self, mac, *on),
+            Op::SetAirplane(b) => onoff(ToggleId::Airplane, *b),
+            Op::Vpn { uuid, up } => self.vpn_message(uuid, *up)?,
+            Op::WifiEnter(e) => network::wifi::enter_message(e),
+            Op::WifiRescan | Op::WifiShare(_) | Op::PortalLogin => return None,
             Op::SetDnd(b) => onoff(ToggleId::Dnd, *b),
             Op::SetDndUntil(_) => onoff(ToggleId::Dnd, true),
             Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
@@ -565,8 +527,8 @@ impl App {
         // entering the tab or after an action.
         let mut ds: Vec<Domain> = Vec::new();
         for d in self.tab.read_domains(&self.session) {
-            // Shield runs the daemon's `blocked` command: read on entry, after an action and on F5 only.
-            if d == Domain::Shield {
+            // Shield and the Wi-Fi list cost a command or more: read on entry, after an action and on F5 only.
+            if !d.on_period() {
                 continue;
             }
             let read_now = if self.domain_failed(d) {
@@ -617,6 +579,9 @@ impl App {
             Domain::Battery => self.data.battery.is_failed(),
             Domain::Shield => self.data.shield.is_failed(),
             Domain::NightAuto => self.data.night_auto.is_failed(),
+            Domain::Airplane => self.data.airplane.is_failed(),
+            Domain::Vpn => self.data.vpn.is_failed(),
+            Domain::Wifi => self.data.wifi.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
         }
@@ -646,6 +611,9 @@ impl App {
             if t == Tab::Appearance {
                 self.appearance_open();
             }
+            if t == Tab::Network {
+                self.requests.push(Request::Do(Op::WifiRescan));
+            }
             if t == Tab::Diagnostics {
                 self.diag.touched = false; // the first click on a returning visit only selects
                 self.diagnostics_reads();
@@ -662,7 +630,7 @@ impl App {
         match self.tab {
             Tab::Home => home::items(self),
             Tab::Sound => sound::items(self),
-            Tab::Network => network::items(&self.data.shield),
+            Tab::Network => network::items(self),
             Tab::Bluetooth => bluetooth::items(self),
             Tab::Power => power::items(&self.session, &self.data.battery),
             Tab::Appearance => appearance::items(),
@@ -752,6 +720,7 @@ impl App {
                 }
                 Op::SetBluetooth(!on)
             }
+            ToggleId::Airplane => return self.toggle_airplane(on),
             ToggleId::Dnd => {
                 self.data.dnd = Loadable::Ready(DndState { on: !on, until: None });
                 Op::SetDnd(!on)
@@ -776,6 +745,11 @@ impl App {
             Some(Item::BtDevice(mac)) => bluetooth::connect_toggle(self, &mac),
             Some(Item::Diag(item)) => self.diag_activate(item),
             Some(Item::ShieldDevice(id)) => self.send_op(Op::ShieldAllow(id)),
+            Some(Item::Vpn(uuid)) => self.vpn_activate(&uuid),
+            Some(Item::Wifi(ssid)) => self.wifi_activate(&ssid, now),
+            Some(Item::WifiMore) => self.run_command(Command::Open(External::Network), now),
+            Some(Item::WifiShare) => self.wifi_share(),
+            Some(Item::WifiLogin) => self.send_op(Op::PortalLogin),
             _ => {}
         }
     }
@@ -919,6 +893,7 @@ impl App {
             ToggleId::KeepAwake => self.data.keep_awake.map(|on| on.unwrap_or(false)),
             ToggleId::Shield => network::shield::shield_loadable(&self.data.shield),
             ToggleId::NightLight => self.data.night_quick.map(|on| on.unwrap_or(false)),
+            ToggleId::Airplane => self.data.airplane.map(|a| *a == Some(alpheus_common::radios::rfkill::Airplane::On)),
         }
     }
 }

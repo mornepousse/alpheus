@@ -16,7 +16,7 @@ use crate::session_bus::notifications::minute_now;
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
-use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
+use alpheus_common::launcher_ipc::{Reply, Request};
 use std::time::Instant;
 
 /// The portal's object on the `App`.
@@ -56,7 +56,22 @@ impl PortalApp {
             log(&run(&cmd, exec));
         }
     }
+
+    /// `portal login` from the control center: opens the page as the bubble's click does, while the
+    /// state is a portal; else `no login page`, and nothing runs.
+    pub(crate) fn request(&self, exec: &dyn Executor) -> Reply {
+        match self.machine.login() {
+            Some(cmd) => {
+                log(&run(&cmd, exec));
+                Reply::Done
+            }
+            None => Reply::Error(NO_PAGE.into()),
+        }
+    }
 }
+
+/// The refusal of `portal login` outside the portal state.
+const NO_PAGE: &str = "no login page";
 
 /// Spawns the opener; the log line is a fixed word and, when it could not start, the executor's.
 fn run(argv: &[String], exec: &dyn Executor) -> String {
@@ -99,9 +114,8 @@ impl App {
 }
 
 /// `portal login` (`features/launcher/socket_glue.rs`).
-// The feature does not read its state yet: `not yet` until it does.
-pub(crate) fn portal_request(_app: &mut App, _request: &Request) -> Reply {
-    Reply::Error(NOT_YET.into())
+pub(crate) fn portal_request(app: &mut App, _request: &Request) -> Reply {
+    app.portal.request(&*app.exec)
 }
 
 #[cfg(test)]

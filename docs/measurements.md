@@ -667,6 +667,27 @@ delivery). **The X230t figure of Home's open time is pending**: `192.168.1.20` d
 back. The binary's growth is code (the durations list, the gauges, the night light's reader), no new
 dependency, thread or timer.
 
+### The control center's Network tab (2026-12-16)
+
+Airplane mode, the Wi-Fi list and the VPN profiles in the Network tab (Lot N of the control center
+parity plan). Release builds on the P16 (pc-simu was not used: the lot's measurements were run locally,
+`nice -n 19`), the lot's branch back to back with its base (5eaa3ca7), each in its own worktree and
+target directory. The memory test's `nmcli` fake answers 32 networks (16 with a saved profile) and 16
+VPN profiles, so the Network tab is visited with both lists full.
+
+| Measure | base | branch | Notes |
+|---|---:|---:|---|
+| Control center PSS, start / every tab / after 20 cycles (3 runs) | 2,885 / 3,190 / 3,202; 2,878 / 3,078 / 3,278; 3,089 / 3,301 / 3,417 KB | 3,120 / 3,148 / 3,228; 2,982 / 3,390 / 3,311; 3,121 / 3,277 / 3,429 KB | `-p alpheus --test memory`: the same range on both sides, the run-to-run drift is larger than the difference |
+| Control center, anonymous memory, after the cycles | 984, 984, 988 KB | 1,076, 1,088, 1,028 KB | +40 to +100 KB: the two lists and their fixtures' strings |
+| Control center, peak RSS | 5,484 / 5,484 / 5,488 KB | 5,580 / 5,560 / 5,500 KB | +12 to +96 KB |
+| Daemon, release binary | 10,150,840 B | 10,154,936 B | +4,096 B: the `portal login` answer and the moved helpers |
+| Daemon at rest, wake-ups | | | unchanged by construction: the only daemon change is one verb answered on the existing socket, no timer, thread or poll |
+| One refresh of the Network tab on its period | 2 `nmcli` runs | 3 `nmcli` runs | the VPN list is the one run more; the Wi-Fi list (one run, plus one per saved profile, 16 at most) and the rescan run when the tab is shown and after an action only, never on the period |
+
+Not measured: the time of a Network refresh on the X230t (the machine was not reached from this session);
+the budget (no slower than today's by more than one `nmcli` run on the period) holds by count, as the
+last row says.
+
 ### Network extras (2026-12-15)
 
 The captive portal and `alpheus-wifi-qr` ([the page](features/network.md)). Release builds on pc-simu,

@@ -13,10 +13,10 @@ expression: text
                     󰖩  MON_WIFI_1               Wi-Fi      wlp0s1f01                   
  ▌󰖩 Network  3      󰈀  Wired connection 1       Ethernet   enp0s0u1u2i10               
                                                                                        
-  󰂯 BT       4        󰖩  Choose a network     󰁔                                        
+  󰂯 BT       4    WI-FI NETWORKS ────────────────────────────────────────              
+                    none                                                               
+  󰐥 Power    5      [ More… ]                                                          
                       󰒓  Edit connections     󰁔                                        
-  󰐥 Power    5                                                                         
-                                                                                       
   󰍹 Displays 6                                                                         
                                                                                        
   󰏘 Theme    7                                                                         

@@ -13,14 +13,14 @@ expression: "shield_tab(Loadable::Ready(ShieldBody::Off), 87, 26)"
                     󰖩  MON_WIFI_1               Wi-Fi      wlp0s1f01                   
  ▌󰖩 Network  3      󰈀  Wired connection 1       Ethernet   enp0s0u1u2i10               
                                                                                        
-  󰂯 BT       4        󰖩  Choose a network     󰁔                                        
-                      󰒓  Edit connections     󰁔                                        
-  󰐥 Power    5                                                                         
-                    Shield               ○  off                                        
-  󰍹 Displays 6      Shield is off                                                      
+  󰂯 BT       4    WI-FI NETWORKS ────────────────────────────────────────              
+                    none                                                               
+  󰐥 Power    5      [ More… ]                                                          
                                                                                        
+  󰍹 Displays 6      Shield               ○  off                                        
+                    Shield is off                                                      
   󰏘 Theme    7                                                                         
-                                                                                       
+                      󰒓  Edit connections     󰁔                                        
   󰃤 Diag     8                                                                         
                                                                                        
                                                                                        

@@ -11,7 +11,7 @@
 //!
 //! See: docs/features/control-center.md (Network), docs/features/shield.md.
 
-use super::{Item, Loadable, ToggleId};
+use crate::app::{Item, Loadable, ToggleId};
 use alpheus_common::wire::shield::{NOT_CONFIGURED, ShieldBody};
 
 /// The Shield section's focusable items: nothing while it is hidden, being read or unreachable; the

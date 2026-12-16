@@ -61,3 +61,72 @@ fn the_words_of_the_states_without_devices() {
         assert!(text.contains(word), "{word}: {text}");
     }
 }
+
+fn with_airplane(state: alpheus_common::radios::rfkill::Airplane) -> crate::app::App {
+    let mut a = ready_app();
+    a.go_tab(Tab::Network, Instant::now());
+    a.data.airplane = Loadable::Ready(Some(state));
+    a
+}
+
+#[test]
+fn the_airplane_row_comes_first() {
+    use alpheus_common::radios::rfkill::Airplane;
+    insta::assert_snapshot!("network_tab_airplane_off", draw(&with_airplane(Airplane::Off), 80, 24).0.join("\n"));
+    insta::assert_snapshot!("network_tab_airplane_on", draw(&with_airplane(Airplane::On), 80, 24).0.join("\n"));
+    let hard = draw(&with_airplane(Airplane::HardBlocked), 80, 24).0.join("\n");
+    assert!(hard.contains("Airplane mode") && hard.contains("hard blocked"), "{hard}");
+}
+
+#[test]
+fn the_vpn_section_lists_the_profiles() {
+    use crate::backends::VpnProfile;
+    let mut a = ready_app();
+    a.go_tab(Tab::Network, Instant::now());
+    a.data.vpn = Loadable::Ready(vec![
+        VpnProfile { name: "work-vpn".into(), uuid: "11111111-2222-4333-8444-555555555555".into(), active: true },
+        VpnProfile { name: "home-wg".into(), uuid: "11111111-2222-4333-8444-666666666666".into(), active: false },
+    ]);
+    insta::assert_snapshot!("network_tab_vpn", draw(&a, 80, 24).0.join("\n"));
+}
+
+#[test]
+fn the_wifi_list_shows_signal_lock_and_tag() {
+    use crate::backends::{WifiNetwork, WifiSecurity};
+    let net = |ssid: &str, signal, security, saved: bool, active| WifiNetwork {
+        ssid: ssid.as_bytes().to_vec(),
+        signal,
+        security,
+        saved: saved.then(|| "11111111-2222-4333-8444-000000000002".to_string()),
+        active,
+    };
+    let mut a = ready_app();
+    a.go_tab(Tab::Network, Instant::now());
+    a.data.wifi = Loadable::Ready(vec![
+        net("home-5g", 80, WifiSecurity::Psk, true, true),
+        net("cafe-guest", 45, WifiSecurity::Open, false, false),
+        net("\u{1b}[31mevil", 20, WifiSecurity::Psk, false, false),
+    ]);
+    let text = draw(&a, 80, 24).0.join("\n");
+    assert!(!text.contains('\u{1b}'), "an SSID is cleaned before it is drawn");
+    insta::assert_snapshot!("network_tab_wifi_list", text);
+}
+
+#[test]
+fn share_and_log_in_are_rows_above_more() {
+    use crate::backends::{WifiNetwork, WifiSecurity};
+    let mut a = ready_app();
+    a.go_tab(Tab::Network, Instant::now());
+    a.wifi_share = Some("/opt/alpheus/alpheus-wifi-qr".into());
+    a.data.portal = Loadable::Ready(true);
+    a.data.wifi = Loadable::Ready(vec![WifiNetwork {
+        ssid: b"home-5g".to_vec(),
+        signal: 80,
+        security: WifiSecurity::Psk,
+        saved: Some("11111111-2222-4333-8444-000000000002".into()),
+        active: true,
+    }]);
+    let text = draw(&a, 80, 24).0.join("\n");
+    let at = |s: &str| text.find(s).unwrap_or_else(|| panic!("{s} in\n{text}"));
+    assert!(at("home-5g") < at("[ Share network ]") && at("[ Share network ]") < at("[ Log in… ]") && at("[ Log in… ]") < at("[ More… ]"));
+}

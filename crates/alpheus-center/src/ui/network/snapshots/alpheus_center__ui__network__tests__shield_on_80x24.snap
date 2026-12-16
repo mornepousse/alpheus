@@ -10,15 +10,15 @@ expression: "shield_tab(two_devices(), 80, 24)"
    Wi-Fi      MON_WIFI_1  (wlp0s1f01)                                           
    Ethernet   Wired connection 1  (enp0s0u1u2i10)                               
                                                                                 
-   [ Choose a network ]                                                         
-   [ Edit connections ]                                                         
+ Wi-Fi networks                                                                 
+   none                                                                         
+   [ More… ]                                                                    
                                                                                 
    Shield              [■] on                                                   
      1234:5678  Example Stick                                                   
      abcd:0001  Example Keyboard                                                
                                                                                 
-                                                                                
-                                                                                
+   [ Edit connections ]                                                         
                                                                                 
                                                                                 
                                                                                 

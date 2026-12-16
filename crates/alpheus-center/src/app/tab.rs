@@ -78,7 +78,7 @@ pub const TABS: [TabSpec; 8] = [
         searchable: true,
         refresh: Some(Duration::from_secs(2)),
         // The Shield read goes last: it may wait up to `STATUS_TIMEOUT` for the daemon's listing.
-        domains: &[Domain::Network, Domain::Shield],
+        domains: &[Domain::Network, Domain::Airplane, Domain::Vpn, Domain::Wifi, Domain::Shield],
         label_width: 20,
     },
     TabSpec {
