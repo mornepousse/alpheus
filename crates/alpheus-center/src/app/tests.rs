@@ -2,6 +2,7 @@
 //! sliders and toggles, the palette and the toasts. No terminal, no worker thread: each test calls
 //! the methods and passes the time it wants.
 
+use super::action::palette_entries;
 use super::testing::*;
 use super::*;
 use crate::backends::BackendError;
