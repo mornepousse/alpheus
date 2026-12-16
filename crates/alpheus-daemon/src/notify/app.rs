@@ -78,7 +78,7 @@ pub fn sharing_edge(seen: bool, now: bool) -> Option<bool> {
 /// The wall clock in Unix seconds; 0 if the clock reads before 1970 (the only way `duration_since`
 /// fails).
 pub(crate) fn unix_now() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+    alpheus_common::local_time::unix_secs()
 }
 
 /// The Unix time a requested end falls at, `now` being the Unix time. The wire is not trusted:

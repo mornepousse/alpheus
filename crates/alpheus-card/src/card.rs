@@ -300,6 +300,21 @@ pub fn picture_after(view: &View) -> Option<usize> {
     matches!(&view.body, Body::Picture(PictureView { picture: Some(_), .. })).then_some(0)
 }
 
+/// A button label without its mnemonic marks: `_` goes, `__` is one `_`.
+pub fn plain(label: &str) -> String {
+    let mut out = String::with_capacity(label.len());
+    let mut chars = label.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c != '_' {
+            out.push(c);
+        } else if chars.peek() == Some(&'_') {
+            out.push('_');
+            chars.next();
+        }
+    }
+    out
+}
+
 /// Zeroes the text of every span: the rows of a card that showed a password are not left on the heap.
 pub fn wipe_rows(rows: &mut [Vec<Span>]) {
     for s in rows.iter_mut().flatten() {

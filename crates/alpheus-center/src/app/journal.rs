@@ -33,10 +33,7 @@ pub const MAX_ENTRIES: usize = 2000;
 pub const POLL: Duration = Duration::from_secs(1);
 /// The wall clock, in seconds since the epoch.
 pub(super) fn wall_secs() -> u64 {
-    match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
-        Ok(since_epoch) => since_epoch.as_secs(),
-        Err(_) => 0,
-    }
+    alpheus_common::local_time::unix_secs()
 }
 
 /// How far the wheel moves, in entries.

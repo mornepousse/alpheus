@@ -148,6 +148,7 @@ impl Watcher {
         self.serving = serving;
     }
 
+    #[cfg(test)]
     pub fn is_serving(&self) -> bool {
         self.serving
     }

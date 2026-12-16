@@ -19,6 +19,7 @@
 //!
 //! See: docs/cli.md (every verb, option and exit code), docs/features/launcher.md.
 
+use alpheus_common::backends::daemon::is_older_refusal;
 use alpheus_common::launcher_ipc::{
     CaptureVerb, CenterAsk, CenterThen, DND_MAX_SECS, DND_MIN_SECS, DictateVerb, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES,
     MAX_PROMPT, OsdVerb, QuickVerb, REPLY_TIMEOUT, ReadVerb, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb,
@@ -499,10 +500,6 @@ fn read_lines(stdin: &mut dyn Read, numbered: bool) -> Result<(Vec<String>, Vec<
     Ok((lines, positions))
 }
 
-fn unix_now() -> i64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64)
-}
-
 /// One line on stderr; the exit code for a plain failure.
 fn fail(stderr: &mut dyn Write, m: &str) -> i32 {
     let _ = writeln!(stderr, "alpheus-launch: {m}");
@@ -546,7 +543,7 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
             | Invocation::Wallpaper(_)
             | Invocation::Read(_)
             | Invocation::Dictate(_)),
-        ) => match request_of(i, unix_now()) {
+        ) => match request_of(i, local_time::unix_secs() as i64) {
             Ok(request) => request,
             Err(m) => return fail(stderr, &m),
         },
@@ -668,20 +665,12 @@ fn too_old_for(request: &Request, error: &str) -> Option<String> {
 /// The message when `error` is the daemon's answer to a request or a word it does not know: the
 /// running daemon is older than this program, whatever the option.
 fn too_old(option: &str, error: &str) -> Option<String> {
-    is_unknown_to_daemon(error).then(|| too_old_message(option))
+    is_older_refusal(error).then(|| too_old_message(option))
 }
 
 /// The fixed sentence for an option the running daemon does not know.
 fn too_old_message(option: &str) -> String {
     format!("the running daemon is older than this alpheus-launch and does not know `{option}`; restart it")
-}
-
-/// Whether `error` is what `socket::describe` makes of a request or a word the daemon does not
-/// know: `unknown request "x"`, or `unknown <kind> word "x"`. Any other refusal is the daemon's own.
-fn is_unknown_to_daemon(error: &str) -> bool {
-    let Some(rest) = error.strip_prefix("malformed request: unknown ") else { return false };
-    let mut words = rest.split(' ');
-    matches!((words.next(), words.next()), (Some("request"), Some(_)) | (Some(_), Some("word")))
 }
 
 /// The option that makes `request`, for the message.

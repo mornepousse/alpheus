@@ -105,6 +105,7 @@ impl Agent {
         Agent { owner: polkit_owner, helper, running: None, queue: VecDeque::new() }
     }
 
+    #[cfg(test)]
     pub fn is_running(&self) -> bool {
         self.running.is_some()
     }

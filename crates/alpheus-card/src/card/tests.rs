@@ -360,3 +360,10 @@ fn hard_wrap_rows_are_allocated_once() {
         assert!(row.capacity() >= secret.len(), "a row that can regrow");
     }
 }
+
+#[test]
+fn plain_drops_mnemonic_marks_and_keeps_doubled_ones() {
+    assert_eq!(plain("_OK"), "OK");
+    assert_eq!(plain("Save__as _now"), "Save_as now");
+    assert_eq!(plain("plain"), "plain");
+}

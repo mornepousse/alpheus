@@ -26,7 +26,7 @@
 use std::os::fd::BorrowedFd;
 use std::time::{Duration, Instant};
 
-use alpheus_card::card::{Body, View};
+use alpheus_card::card::{Body, View, plain};
 use alpheus_card::field::{Action, Echo, Field, Key, Notice};
 use alpheus_card::shell::{self, BodyKind, Driver, EXIT_FAILED, Next, Shell};
 use alpheus_card::turn::{Ask, Turn, ask_turn};
@@ -189,21 +189,6 @@ impl Before {
 
 pub fn title_of(props: &Props) -> &str {
     props.message.as_deref().unwrap_or(DEFAULT_TITLE)
-}
-
-/// A gcr label without its mnemonic marks: `_` goes, `__` is one `_`.
-fn plain(label: &str) -> String {
-    let mut out = String::with_capacity(label.len());
-    let mut chars = label.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c != '_' {
-            out.push(c);
-        } else if chars.peek() == Some(&'_') {
-            out.push('_');
-            chars.next();
-        }
-    }
-    out
 }
 
 /// The key hints: Enter for the caller's continue label, Escape for its cancel label.
