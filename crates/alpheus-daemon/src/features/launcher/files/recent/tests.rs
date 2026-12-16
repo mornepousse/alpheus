@@ -19,13 +19,18 @@ fn plan(dir: &Path, xbel: &str, mountinfo: &str) -> RecentPlan {
 #[test]
 fn reads_marks_and_stats() {
     let d = TempDir::new("recent-reads");
+    // The mount point is a real directory under the temp dir: the walk to a remote entry stops at
+    // the first component that is not there (`/mnt` is absent in a build sandbox).
+    let nas = d.join("mnt/nas");
+    fs::create_dir_all(&nas).unwrap();
+    let nas_file = format!("{}/b.txt", nas.display());
     let xbel = format!(
         "{}{}{}",
         bookmark("/home/user/a.txt", "2026-12-14T09:00:00Z"),
-        bookmark("/mnt/nas/b.txt", "2026-12-13T09:00:00Z"),
+        bookmark(&nas_file, "2026-12-13T09:00:00Z"),
         bookmark("/home/user/gone.txt", "2026-12-12T09:00:00Z"),
     );
-    let p = plan(&d, &xbel, "1 0 0:1 / / rw - ext4 a rw\n2 1 0:2 / /mnt/nas rw - nfs4 b rw\n");
+    let p = plan(&d, &xbel, &format!("{ROOT}2 1 0:2 / {} rw - nfs4 b rw\n", nas.display()));
     let asked = RefCell::new(Vec::new());
     let stat = |path: &Path| {
         asked.borrow_mut().push(path.to_string_lossy().into_owned());
@@ -36,7 +41,7 @@ fn reads_marks_and_stats() {
     assert_eq!(*asked.borrow(), ["/home/user/a.txt", "/home/user/gone.txt"], "the remote entry is never stat'ed");
     let [a, nas, gone] = [&files[0], &files[1], &files[2]];
     assert_eq!((a.remote, a.missing, a.facts), (false, false, Some(FileFacts { size: 12, mtime: 34 })));
-    assert_eq!((nas.path.as_str(), nas.remote, nas.missing, nas.facts), ("/mnt/nas/b.txt", true, false, None));
+    assert_eq!((nas.path.as_str(), nas.remote, nas.missing, nas.facts), (nas_file.as_str(), true, false, None));
     assert_eq!((gone.remote, gone.missing, gone.facts), (false, true, None));
 }
 
@@ -110,10 +115,13 @@ fn an_xbel_on_a_remote_mount_is_not_read() {
 #[test]
 fn a_mount_table_with_invalid_bytes_is_read_lossily() {
     let d = TempDir::new("recent-lossy");
-    let p = plan(&d, &bookmark("/mnt/nas/b.txt", "2026-12-14T09:00:00Z"), "");
+    let nas = d.join("mnt/nas");
+    fs::create_dir_all(&nas).unwrap();
+    let p = plan(&d, &bookmark(&format!("{}/b.txt", nas.display()), "2026-12-14T09:00:00Z"), "");
     let mut table = ROOT.as_bytes().to_vec();
-    table.extend_from_slice(b"1 0 0:1 / /mnt/\xff rw - ext4 a rw\n");
-    table.extend_from_slice(b"2 1 0:2 / /mnt/nas rw - nfs4 b rw\n");
+    table.extend_from_slice(format!("1 0 0:1 / {}/mnt/", d.display()).as_bytes());
+    table.extend_from_slice(b"\xff rw - ext4 a rw\n");
+    table.extend_from_slice(format!("2 1 0:2 / {} rw - nfs4 b rw\n", nas.display()).as_bytes());
     fs::write(&p.mountinfo, table).unwrap();
     let files = read(&p, &|_| panic!("stat'ed"));
     assert!(files[0].remote);
