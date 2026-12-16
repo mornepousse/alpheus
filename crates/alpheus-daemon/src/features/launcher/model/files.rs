@@ -42,7 +42,7 @@ impl Launcher {
         if self.recall.is_some() {
             return Some(self.apply_recall(k));
         }
-        if k == Key::CtrlR && self.origin == Origin::Apps {
+        if k == Key::CtrlR && self.origin == Origin::Apps && crate::features::launcher::queries::tab_keeps(self.mode) {
             return Some(self.ctrl_r());
         }
         if self.action_list.is_some() {

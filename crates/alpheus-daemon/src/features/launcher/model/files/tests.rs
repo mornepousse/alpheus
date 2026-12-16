@@ -291,6 +291,21 @@ fn the_symbol_list_copies_names_and_types() {
     assert_eq!(l.action_list.as_ref().map(|a| a.picked), Some(1));
 }
 
+#[test]
+fn ctrl_r_is_inert_outside_the_five_tabs() {
+    for mode in [Mode::Tools, Mode::Processes, Mode::Calc, Mode::Clipboard, Mode::Script] {
+        let mut l = launcher();
+        l.queries_path = Some(PathBuf::from("/nowhere/launcher-queries"));
+        l.mode = mode;
+        assert_eq!(l.key(Key::CtrlR), Outcome::Nothing, "{mode:?}");
+        assert!(l.recall.is_none() && l.message.is_none(), "{mode:?}");
+    }
+    let mut l = launcher();
+    l.queries_path = Some(PathBuf::from("/nowhere/launcher-queries"));
+    l.mode = Mode::Files;
+    assert_eq!(l.key(Key::CtrlR), Outcome::Recall, "a kept tab");
+}
+
 fn recalling(rows: &[&str]) -> Launcher {
     let mut l = launcher();
     l.queries_path = Some(PathBuf::from("/nowhere/launcher-queries"));

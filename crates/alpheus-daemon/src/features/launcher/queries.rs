@@ -120,6 +120,12 @@ fn split(path: &Path) -> Option<(&Path, &str)> {
     Some((path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new(".")), path.file_name()?.to_str()?))
 }
 
+/// The five tabs whose searches are kept; the other modes (script, calculator, clipboard, Tools,
+/// processes) keep none, so Ctrl+R has nothing to recall there.
+pub fn tab_keeps(mode: Mode) -> bool {
+    matches!(mode, Mode::All | Mode::Apps | Mode::Windows | Mode::Commands | Mode::Files)
+}
+
 /// Whether the search that ended in `activation` is kept: only a plain search of the app launcher
 /// (`origin` Apps), in one of the five tabs, not entered through a prefix (`by_prefix`, or `prefixed`:
 /// `?`, `:`, `$`, `"`), not empty, not starting with a space, at most `QUERY_MAX` bytes; and not an
@@ -135,7 +141,7 @@ pub fn keeps(
     prefixed: bool,
 ) -> bool {
     origin == Origin::Apps
-        && matches!(mode, Mode::All | Mode::Apps | Mode::Windows | Mode::Commands | Mode::Files)
+        && tab_keeps(mode)
         && !by_prefix
         && !prefixed
         && !query.starts_with(' ')
