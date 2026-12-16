@@ -66,11 +66,6 @@ impl Painter {
         self.roles.bar_bg
     }
 
-    #[cfg(test)]
-    pub fn has_fonts(&self) -> bool {
-        self.fonts.is_some()
-    }
-
     /// The content box's physical size at `scale`, the same on every output; None without fonts.
     pub fn content_size(&mut self, scale: i32) -> Option<(u32, u32)> {
         let e = scale.max(1) as u32;
@@ -207,7 +202,7 @@ mod tests {
 
     fn painter() -> Painter {
         let (p, warnings) = Painter::new(Roles::default(), &FontConfig::default());
-        assert!(p.has_fonts(), "{warnings:?}");
+        assert!(p.fonts.is_some(), "{warnings:?}");
         p
     }
 
