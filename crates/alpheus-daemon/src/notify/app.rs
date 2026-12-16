@@ -307,9 +307,9 @@ impl App {
     fn failed_deliver(&mut self, again: bool) {
         let serving = self.notifications().is_some_and(|n| n.held());
         let Some(notice) = self.failed_notice.as_mut() else { return };
-        let total = if again { notice.last() } else { crate::failed::total(&self.bar.failed) };
+        let total = if again { notice.last() } else { crate::features::failed::total(&self.bar.failed) };
         let Some(n) = notice.feed(total, serving) else { return };
-        let incoming = crate::failed::incoming(n);
+        let incoming = crate::features::failed::incoming(n);
         self.notify_act(move |s| {
             s.act(|c| {
                 c.notify(incoming, Instant::now(), minute_now());

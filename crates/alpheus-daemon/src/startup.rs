@@ -359,7 +359,7 @@ impl App {
         let units = matches!(m, Msg::Units(_));
         on_message(self, m, || LocalTime::now().0);
         if units {
-            self.failed_notice.iter_mut().for_each(crate::failed::Notice::settle_system);
+            self.failed_notice.iter_mut().for_each(crate::features::failed::Notice::settle_system);
             self.failed_notify();
         }
         if quick {

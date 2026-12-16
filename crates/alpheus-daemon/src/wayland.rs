@@ -479,7 +479,7 @@ pub struct App {
     pub(crate) portal: crate::features::portal::PortalApp,
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
     /// notifications modules.
-    pub(crate) failed_notice: Option<crate::failed::Notice>,
+    pub(crate) failed_notice: Option<crate::features::failed::Notice>,
     /// The event hooks (hooks/app.rs): None when `[hooks]` sets none.
     pub(crate) hooks: Option<crate::hooks::app::HooksApp>,
     /// Shield mode (shield/app.rs): None unless `[shield]` is configured.
@@ -607,7 +607,7 @@ impl App {
             .flatten();
         let clipboard = Wants::of(&bar.config).any().then(|| crate::clipboard::app::ClipboardApp::bind(globals, qh, &bar.config)).flatten();
         let timer = crate::timer::app::TimerApp::new(&bar.config);
-        let failed_notice = crate::failed::notice_wanted(&bar.config).then(crate::failed::Notice::default);
+        let failed_notice = crate::features::failed::notice_wanted(&bar.config).then(crate::features::failed::Notice::default);
         let hooks = crate::hooks::app::HooksApp::new(&bar.config.hooks);
         let shield = crate::shield::app::ShieldApp::new(&bar.config.shield);
         // Optional: without it, no popup (menus, tooltips, calendar); the bar is unaffected.

@@ -1650,7 +1650,7 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
     assert_eq!(sub.destination().as_deref(), Some(":1.9"), "to its unique name, never the well-known one");
     assert!(!sub.get_auto_start());
     assert_eq!(SYSTEMD_NAME, "org.freedesktop.systemd1");
-    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "failed/app.rs").expect("failed/app.rs").1;
+    let file = source_files().into_iter().find(|(p, _)| relative_path(p) == "features/failed/app.rs").expect("features/failed/app.rs").1;
     let prod = production_code(&file);
     assert!(!uses_crate(&prod, "dbus"), "failed/app.rs goes through the tray's typed calls and codec");
     assert!(!prod.contains("method_call(") && !prod.contains("get_all") && !prod.contains("GetAll"), "one Get, built by bus::message");
@@ -1699,7 +1699,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "state_file.rs",
     "notify/app.rs",
     "link.rs",
-    "failed/app.rs",
+    "features/failed/app.rs",
     "background.rs",
     "painter/",
     "placement.rs",

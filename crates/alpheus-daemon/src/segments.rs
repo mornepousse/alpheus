@@ -151,7 +151,7 @@ pub(crate) fn privacy(p: &Privacy) -> Option<Segment> {
 /// The failed units: `󰀦 N` in the error role, whatever `module_colors` says,
 /// one click zone, no block hue. None at 0 and while neither manager's count is known.
 pub(crate) fn failed(f: &Failed) -> Option<Segment> {
-    let n = crate::failed::total(f).filter(|n| *n > 0)?;
+    let n = crate::features::failed::total(f).filter(|n| *n > 0)?;
     Some(module_segment(ModuleId::Failed, vec![piece(format!("{FAILED} {n}"), Style::ERROR)]))
 }
 

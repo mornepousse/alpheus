@@ -2,6 +2,7 @@
 
 pub mod auto;
 pub mod battery;
+pub mod failed;
 pub mod launcher;
 pub mod notes;
 pub mod portal;
