@@ -47,7 +47,11 @@ pub fn fake_tools(bin: &Path) {
     fake(
         bin,
         "bluetoothctl",
-        &[("'show'", fixture("bluetoothctl-show.txt")), ("'devices Connected'", fixture("bluetoothctl-devices.txt"))],
+        &[
+            ("'show'", fixture("bluetoothctl-show.txt")),
+            ("'devices Connected'", fixture("bluetoothctl-devices.txt")),
+            ("'devices Paired'", fixture("bluetoothctl-devices.txt")),
+        ],
     );
     fake(bin, "brightnessctl", &[("'-m --class=backlight info'", "intel_backlight,backlight,600,60%,1000\n".into())]);
     fake(bin, "powerprofilesctl", &[("'list'", fixture("powerprofilesctl-list.txt"))]);
