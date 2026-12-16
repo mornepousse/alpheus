@@ -441,7 +441,7 @@ fn the_daemon_only_reads_from_the_compositor() {
         }
         // Only the glue sends one, so none bypasses the controller.
         if t.contains("wlr.send(") {
-            assert_eq!(name, "outputs/app.rs", "an output configuration sent outside the displays glue");
+            assert_eq!(name, "features/displays/app.rs", "an output configuration sent outside the displays glue");
         }
     }
 }
@@ -471,7 +471,7 @@ fn the_displays_are_restored_before_the_app_is_dropped() {
 }
 
 /// The only file that speaks `zwlr_output_manager_v1`.
-const OUTPUTS_PROTOCOL_FILE: &str = "outputs/wlr.rs";
+const OUTPUTS_PROTOCOL_FILE: &str = "features/displays/wlr.rs";
 
 /// What builds or applies an output configuration. `.apply()` with nothing inside: `Bar::apply`
 /// takes a message.
@@ -1179,7 +1179,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The displays' one DeadlineTimer: the hotplug debounce (500 ms after a
         // change of screens), the watchdog (5 s, while a configuration waits for its answer) or the
         // trial (15 s), armed only while one of them is pending.
-        ("outputs/app.rs", "Timer::", 1),
+        ("features/displays/app.rs", "Timer::", 1),
         // The timed do-not-disturb's end, built in `DndTimed::new`: armed only while a timed do-not-disturb is on.
         ("notify/app.rs", "Timer::", 1),
         // The clipboard history's read deadline, built in `DataDevice::bind`: armed only while a
@@ -1189,7 +1189,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("features/notes/app.rs", "Timer::", 1),
         // The Displays tab's try client's hang-up watch: only while its `outputs-try` waits for
         // the compositor's answer (the watchdog: 5 s at most), removed with the answer.
-        ("outputs/app.rs", "Generic::new", 1),
+        ("features/displays/app.rs", "Generic::new", 1),
         // A dmenu client's hang-up watch: only while its menu is open.
         ("features/launcher/host.rs", "Generic::new", 1),
         // Open folder's `gdbus` pidfd: only until that `gdbus` ends (D-Bus's default timeout plus 2 s), removed with its answer.
@@ -1739,7 +1739,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "sources/dbus/bt.rs",
     "sources/dbus/bt_act.rs",
     "quick/bt_app.rs",
-    "outputs/",
+    "features/displays/",
     "features/launcher/calc.rs",
     "features/launcher/calc/units.rs",
     "notify/dnd.rs",
@@ -4921,7 +4921,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("features/launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/surface.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
-        ("outputs/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
+        ("features/displays/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         ("session_bus/codec.rs", "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"),
         ("session_bus/bus.rs", "tray call {method:?} to {destination} {path}: {e}", "a panic message: the hook never prints one"),

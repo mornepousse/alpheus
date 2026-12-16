@@ -5,6 +5,7 @@ pub mod battery;
 pub mod captures;
 pub mod center;
 pub mod clipboard;
+pub mod displays;
 pub mod launcher;
 pub mod notes;
 pub mod portal;

@@ -29,13 +29,13 @@
 
 use crate::config::{DisplaysConfig, ModuleId};
 use crate::deadline::DeadlineTimer;
+use crate::features::displays::control::{Action, Controller, Event, ReplyTo};
+use crate::features::displays::model::{Head, Target, to_output};
+use crate::features::displays::wlr::Wlr;
 use crate::features::launcher::host::guarded;
 use crate::features::launcher::socket::{Conn, Pending};
 use crate::features::launcher::socket_glue::reply_guarded;
 use crate::log::write as log;
-use crate::outputs::control::{Action, Controller, Event, ReplyTo};
-use crate::outputs::model::{Head, Target, to_output};
-use crate::outputs::wlr::Wlr;
 use crate::wayland::App;
 use alpheus_common::displays::profiles::{self, Profile};
 use alpheus_common::displays::wire::{ERROR_NO_MANAGER, ERROR_NO_TRIAL, ERROR_OFF, Snapshot, Status, decode_desired, encode_snapshot};

@@ -342,7 +342,7 @@ impl Dispatch<ZwlrOutputConfigurationV1, u64> for App {
         _: &Connection,
         _: &QueueHandle<App>,
     ) {
-        use crate::outputs::control::Event as C;
+        use crate::features::displays::control::Event as C;
         use zwlr_output_configuration_v1::Event as E;
         let answer = match event {
             E::Succeeded => C::Succeeded(*generation),

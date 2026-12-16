@@ -38,7 +38,6 @@ pub mod modules;
 pub mod nonblocking;
 pub mod notify;
 pub mod osd;
-pub mod outputs;
 pub mod painter;
 pub mod pipewire;
 pub mod placement;

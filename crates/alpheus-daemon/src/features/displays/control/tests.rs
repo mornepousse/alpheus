@@ -1,5 +1,5 @@
 use super::*;
-use crate::outputs::model::{HeadMode, KEEP};
+use crate::features::displays::model::{HeadMode, KEEP};
 use alpheus_common::displays::profiles::parse;
 use alpheus_common::displays::{Active, Mode, Scale};
 use std::cell::Cell;

@@ -397,7 +397,7 @@ pub struct App {
     pub(crate) screencopy: Option<crate::features::captures::screencopy::Screencopy>,
     /// The screens through the output management protocol (outputs/app.rs); None without `displays` in
     /// `modules` or without the manager.
-    pub(crate) displays: Option<crate::outputs::app::OutputsApp>,
+    pub(crate) displays: Option<crate::features::displays::app::OutputsApp>,
     /// The clipboard history; None with `[clipboard] enabled` off (nothing bound) or
     /// without a data-control protocol.
     pub(crate) clipboard: Option<crate::features::clipboard::app::ClipboardApp>,
@@ -603,7 +603,7 @@ impl App {
             .config
             .modules
             .contains(&ModuleId::Displays)
-            .then(|| crate::outputs::app::OutputsApp::bind(globals, qh, &bar.config.displays))
+            .then(|| crate::features::displays::app::OutputsApp::bind(globals, qh, &bar.config.displays))
             .flatten();
         let clipboard = Wants::of(&bar.config).any().then(|| clip::ClipboardApp::bind(globals, qh, &bar.config)).flatten();
         let timer = crate::timer::app::TimerApp::new(&bar.config);

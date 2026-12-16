@@ -132,8 +132,8 @@ fn displaylink_is_read_once_per_new_head_name() {
     assert_eq!(reads, ["eDP-1", "DVI-I-1", "DVI-I-1"], "a head that left and came back is new");
 }
 
-use crate::outputs::control::WATCHDOG;
-use crate::outputs::model::HeadMode;
+use crate::features::displays::control::WATCHDOG;
+use crate::features::displays::model::HeadMode;
 use alpheus_common::displays::wire::{TrialEnd, TrialState, decode_snapshot, encode_desired};
 use alpheus_common::displays::{Active, Mode, Scale, Step};
 use alpheus_common::launcher_ipc::decode_reply;
