@@ -6,7 +6,14 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
-## [Unreleased]
+## [0.4.7] - 2026-12-16
+
+### Fixed
+
+- **A program alpheus starts no longer inherits an ignored signal** (16). Under `nohup`, or started with
+  `&` from a script, the daemon ignores SIGINT, and the programs it started ignored it too: a recording
+  could not be stopped and outlived the bar. Every child now starts with the default dispositions.
+  [exec](crates/alpheus-common/src/exec/system.rs)
 
 ### Added
 
