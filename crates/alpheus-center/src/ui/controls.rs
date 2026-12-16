@@ -133,6 +133,8 @@ pub fn command_glyph(c: &Command) -> &'static str {
         Command::Power(PowerAction::Suspend) => "󰤄",
         Command::Power(PowerAction::Reboot) => "󰜉",
         Command::Power(PowerAction::Poweroff) => "󰐥",
+        Command::BatteryAsk(true) => "󰂄",
+        Command::BatteryAsk(false) => "󰁹",
         Command::Open(External::Mixer) => "󰝚",
         Command::Open(External::Network) => "󰖩",
         Command::Open(External::Connections) => "󰒓",

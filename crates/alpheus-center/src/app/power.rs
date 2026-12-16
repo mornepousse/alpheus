@@ -1,7 +1,8 @@
-//! The Power tab's items: one button per session action.
+//! The Power tab's items: the charge limit button when the daemon offers it, then one button per
+//! session action.
 //!
-//! This tab has no state of its own and reads nothing: its row in `tab.rs` (`TabSpec`) lists no
-//! domain and no refresh period. What a button does is shared code in `mod.rs`: `App::run_command`
+//! The tab's one read is the daemon's last battery reading (`Domain::Battery`, `data.battery`), taken
+//! when the tab is shown and after the button, never on a period (`refresh: None`). What a button does is shared code in `mod.rs`: `App::run_command`
 //! asks for a confirmation first when the action needs one (`PowerAction::needs_confirm`: log out,
 //! reboot and power off), and `App::close_confirm` queues `Op::Power` only when the answer is
 //! Confirm (`close_confirm(false)` sends nothing). The commands themselves are in the backend
@@ -14,13 +15,28 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::Item;
 use super::action::Command;
+use super::{Item, Loadable};
 use crate::backends::{PowerAction, SessionCommands};
+use alpheus_common::wire::battery::BatteryBody;
 
-/// The focusable items of the Power tab: one button per action of `PowerAction::ALL` that
-/// `session` offers (bar.toml's `[quick]`: an empty command hides its action), in that order
-/// (Lock, Log out, Suspend, Reboot, Power off).
-pub(super) fn items(session: &SessionCommands) -> Vec<Item> {
-    PowerAction::ALL.iter().filter(|a| session.shows(**a)).map(|a| Item::Button(Command::Power(*a))).collect()
+/// The charge limit button, when the daemon says it can be pressed now: `Keep the limit` during the
+/// one-shot, `Charge to 100 % until unplugged` otherwise. The daemon decides (`can_one_shot` is the
+/// quick panel's own rule); a missing, loading or failed reading offers nothing.
+pub(super) fn battery_command(battery: &Loadable<BatteryBody>) -> Option<Command> {
+    match battery {
+        Loadable::Ready(BatteryBody::On(b)) if b.can_one_shot => Some(Command::BatteryAsk(!b.one_shot)),
+        _ => None,
+    }
 }
+
+/// The focusable items of the Power tab: the charge limit button first when shown, then one button
+/// per action of `PowerAction::ALL` that `session` offers (bar.toml's `[quick]`: an empty command
+/// hides its action), in that order (Lock, Log out, Suspend, Reboot, Power off).
+pub(super) fn items(session: &SessionCommands, battery: &Loadable<BatteryBody>) -> Vec<Item> {
+    let limit = battery_command(battery).map(Item::Button);
+    limit.into_iter().chain(PowerAction::ALL.iter().filter(|a| session.shows(**a)).map(|a| Item::Button(Command::Power(*a)))).collect()
+}
+
+#[cfg(test)]
+mod tests;

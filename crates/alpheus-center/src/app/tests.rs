@@ -204,7 +204,7 @@ fn changing_tab() {
     assert_eq!(a.search, Search::default());
     assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Audio])]);
     a.go_tab(Tab::Power, Instant::now());
-    assert!(a.take_requests().is_empty()); // nothing to read
+    assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Battery])]); // the daemon's battery reading, once
 }
 
 #[test]
