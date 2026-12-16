@@ -172,6 +172,8 @@ pub enum Command {
     Power(PowerAction),
     /// The Power tab's charge limit button: `true` charges to 100 % once, `false` keeps the limit.
     BatteryAsk(bool),
+    /// A `[[power.entry]]` row of the bar's power menu, by position in the file, with its name.
+    PowerEntry(usize, String),
     Open(External),
     GoTab(Tab),
     /// Applies a display profile (palette "Display profile: …").
@@ -190,6 +192,7 @@ impl Command {
             Command::Power(a) => a.label().into(),
             Command::BatteryAsk(true) => "Charge to 100 % until unplugged".into(),
             Command::BatteryAsk(false) => "Keep the limit".into(),
+            Command::PowerEntry(_, name) => name.clone(),
             Command::Open(e) => e.label().into(),
             Command::GoTab(t) => format!("Go to: {}", t.title()),
             Command::ApplyDisplayProfile(p) => format!("Display profile: {p}"),

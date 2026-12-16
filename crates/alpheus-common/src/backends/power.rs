@@ -245,6 +245,8 @@ impl PowerAction {
 
 pub trait Power: Send + Sync {
     fn perform(&self, a: PowerAction) -> BResult<()>;
+    /// The `[[power.entry]]` row at `i` (file order), as the bar's menu runs it.
+    fn entry(&self, i: usize) -> BResult<()>;
 }
 
 pub struct SessionPower {
@@ -273,6 +275,16 @@ impl Power for SessionPower {
         // would kill it after its 2 s limit) and its exit status is not waited for; only a program
         // that cannot start is reported.
         spawn_ok(e, &argv[0], &args)
+    }
+
+    fn entry(&self, i: usize) -> BResult<()> {
+        let Some(row) = self.commands.power.entry.get(i) else {
+            return Err(BackendError::NotConfigured("no such row in bar.toml's [[power.entry]]".into()));
+        };
+        // The argv as given, never through a shell, started detached as the menu does; `check_power`
+        // already refused an empty `run`.
+        let args: Vec<&str> = row.run[1..].iter().map(String::as_str).collect();
+        spawn_ok(&*self.exec, &row.run[0], &args)
     }
 }
 

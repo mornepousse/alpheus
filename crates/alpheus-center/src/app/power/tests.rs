@@ -2,6 +2,7 @@
 //! session buttons never depend on it.
 
 use super::*;
+use crate::app::Asked;
 use crate::app::testing::ready_app;
 use crate::app::worker::{Domain, Op, Request, Update, fetch, perform};
 use crate::backends::BackendError;
@@ -96,4 +97,72 @@ fn the_worker_reads_and_asks_through_the_daemon_client() {
     assert_eq!(*fake.asked.lock().unwrap(), vec![true, false]);
     *fake.body.lock().unwrap() = Err("the alpheus daemon is not running".into());
     assert_eq!(fetch(&b, Domain::Battery), Update::Battery(Err(BackendError::Daemon("the alpheus daemon is not running".into()))));
+}
+
+mod rows {
+    use super::*;
+    use crate::app::{Confirm, Overlay};
+    use crate::backends::{PowerAction, SessionCommands};
+    use alpheus_common::power_menu::{PowerConfig, PowerEntryConfig};
+
+    fn entry(name: &str, run: &[&str], confirm: bool) -> PowerEntryConfig {
+        PowerEntryConfig { name: name.into(), icon: None, run: run.iter().map(|s| s.to_string()).collect(), confirm, countdown: None }
+    }
+
+    fn with_entries(builtins: bool) -> SessionCommands {
+        let power = PowerConfig {
+            builtins,
+            entry: vec![entry("Example Backup", &["example-backup", "--now"], false), entry("Example Wipe", &["example-wipe"], true)],
+            ..PowerConfig::default()
+        };
+        SessionCommands { power, ..crate::app::testing::full_session() }
+    }
+
+    fn row(i: usize, name: &str) -> Item {
+        Item::Button(Command::PowerEntry(i, name.into()))
+    }
+
+    #[test]
+    fn own_rows_follow_the_menu() {
+        let none = Loadable::Ready(BatteryBody::Off);
+        let all = items(&with_entries(true), &none);
+        let fixed: Vec<Item> = PowerAction::ALL.iter().map(|p| Item::Button(Command::Power(*p))).collect();
+        let tail = [row(0, "Example Backup"), row(1, "Example Wipe")];
+        assert_eq!(all, [fixed.clone(), tail.to_vec()].concat(), "file order, after the fixed buttons");
+        // `builtins = false` hides the menu's four rows; Suspend is the tab's own and stays.
+        let own = items(&with_entries(false), &none);
+        assert_eq!(own, [vec![Item::Button(Command::Power(PowerAction::Suspend))], tail.to_vec()].concat());
+        assert_eq!(Command::PowerEntry(0, "Example Backup".into()).label(), "Example Backup");
+    }
+
+    #[test]
+    fn a_confirming_row_asks_first() {
+        let f = Arc::new(crate::exec::fake::FakeExecutor::new());
+        f.ok("example-wipe", "");
+        f.ok("example-backup --now", "");
+        let mut b = crate::backends::Backends::system_isolated(f.clone(), std::env::temp_dir().join("alpheus-power-no-flag"));
+        b.power = Arc::new(crate::backends::SessionPower::new(f.clone(), with_entries(true)));
+        let mut a = ready_app();
+        a.session = with_entries(true);
+        let now = Instant::now();
+        a.run_command(Command::PowerEntry(1, "Example Wipe".into()), now);
+        assert_eq!(a.overlay, Overlay::Confirm(Confirm { action: Asked::Row(1), yes_focused: false }));
+        assert!(a.take_requests().is_empty(), "nothing is asked of the worker before Confirm");
+        assert!(f.calls().is_empty());
+        a.close_confirm(false);
+        assert!(a.take_requests().is_empty() && f.calls().is_empty(), "Cancel sends nothing");
+        a.run_command(Command::PowerEntry(1, "Example Wipe".into()), now);
+        a.close_confirm(true);
+        let reqs = a.take_requests();
+        assert_eq!(reqs, vec![Request::Do(Op::PowerEntry(1))]);
+        assert_eq!(perform(&b, &Op::PowerEntry(1)), Ok(()));
+        assert_eq!(f.calls(), vec!["example-wipe"], "the exact argv, once");
+        // A row that does not confirm runs at once.
+        a.run_command(Command::PowerEntry(0, "Example Backup".into()), now);
+        assert_eq!(a.overlay, Overlay::None);
+        assert_eq!(a.take_requests(), vec![Request::Do(Op::PowerEntry(0))]);
+        assert_eq!(perform(&b, &Op::PowerEntry(0)), Ok(()));
+        assert_eq!(f.calls(), vec!["example-wipe", "example-backup --now"]);
+        assert!(perform(&b, &Op::PowerEntry(7)).is_err(), "a row that is not there runs nothing");
+    }
 }

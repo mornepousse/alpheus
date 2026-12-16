@@ -13,7 +13,7 @@ use super::draw::{centered, clear, put, truncate};
 use super::hit::{HitMap, Target};
 use super::{diagnostics, displays};
 use crate::app::action::{Action, Tab};
-use crate::app::{App, Confirm, Overlay, Palette};
+use crate::app::{App, Asked, Confirm, Overlay, Palette};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::{Modifier, Style};
@@ -128,7 +128,11 @@ fn confirm(buf: &mut Buffer, area: Rect, app: &App, c: &Confirm, hits: &mut HitM
     let th = &app.theme;
     let r = centered(area, 46, 6);
     let inner = frame(buf, r, " Confirmation ", app, hits);
-    put(buf, inner, inner.x + 1, inner.y, c.action.question(), Style::default().fg(th.fg).bg(th.surface).add_modifier(Modifier::BOLD));
+    let question = match c.action {
+        Asked::Session(a) => a.question().to_string(),
+        Asked::Row(i) => app.session.power.entry.get(i).map_or_else(String::new, |e| format!("{}?", e.name)),
+    };
+    put(buf, inner, inner.x + 1, inner.y, &question, Style::default().fg(th.fg).bg(th.surface).add_modifier(Modifier::BOLD));
     let y = inner.y + inner.height.saturating_sub(1);
     let on = th.filled();
     let off = Style::default().fg(th.fg).bg(th.surface);

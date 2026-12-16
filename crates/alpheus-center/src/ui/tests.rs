@@ -22,7 +22,7 @@ fn the_selected_tab_sits_on_selection_and_the_title_stays_accent() {
     assert_eq!((cell.fg, cell.bg), (a.theme.fg, a.theme.selection), "a selected tab is on selection");
     assert_ne!(a.theme.selection, a.theme.accent, "the test bites only if the two differ");
 }
-use crate::app::{Confirm, Loadable, Overlay, Palette, SliderId};
+use crate::app::{Asked, Confirm, Loadable, Overlay, Palette, SliderId};
 use crate::backends::PowerAction;
 use crate::config::KeysConfig;
 use std::collections::BTreeMap;
@@ -479,7 +479,7 @@ fn palette_scrolls_to_the_selection() {
 #[test]
 fn confirmation_screen() {
     let mut a = ready_app();
-    a.overlay = Overlay::Confirm(Confirm { action: PowerAction::Poweroff, yes_focused: false });
+    a.overlay = Overlay::Confirm(Confirm { action: Asked::Session(PowerAction::Poweroff), yes_focused: false });
     let (rows, hits) = draw(&a, 80, 24);
     let all = rows.join("\n");
     assert!(all.contains("Shut down the computer?") && all.contains("[ Cancel ]") && all.contains("[ Confirm ]"));
@@ -521,9 +521,11 @@ fn apply_greyed_out_if_refused() {
 #[test]
 fn overlays_never_panic_in_a_small_window() {
     let mut a = ready_app();
-    for o in
-        [Overlay::Help, Overlay::Palette(Palette::default()), Overlay::Confirm(Confirm { action: PowerAction::Reboot, yes_focused: true })]
-    {
+    for o in [
+        Overlay::Help,
+        Overlay::Palette(Palette::default()),
+        Overlay::Confirm(Confirm { action: Asked::Session(PowerAction::Reboot), yes_focused: true }),
+    ] {
         a.overlay = o;
         for (w, h) in [(30, 8), (31, 9), (40, 10)] {
             draw(&a, w, h);

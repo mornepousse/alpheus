@@ -121,10 +121,18 @@ pub struct Palette {
     pub selected: usize,
 }
 
+/// What a confirmation box asks about: a session action, or one of the power menu's own rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Asked {
+    Session(PowerAction),
+    /// A `[[power.entry]]` row, by position in the file.
+    Row(usize),
+}
+
 /// The power confirmation box (`Overlay::Confirm`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Confirm {
-    pub action: PowerAction,
+    pub action: Asked,
     /// Focus starts on "Cancel": Enter by reflex powers nothing off.
     pub yes_focused: bool,
 }
@@ -200,6 +208,7 @@ fn op_label(op: &Op) -> String {
         Op::SetProfile(_) => "Energy profile".into(),
         Op::Power(a) => a.label().into(),
         Op::BatteryAsk(_) => "Battery".into(),
+        Op::PowerEntry(_) => "Power menu".into(),
         Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => "Displays".into(),
         Op::UnitUser(UnitAction::Restart, _) => "Restart".into(),
         Op::UnitUser(UnitAction::ResetFailed, _) => "Reset failed".into(),
@@ -487,6 +496,7 @@ impl App {
             Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
             Op::SetProfile(p) => format!("Profile: {}", profile_label(p)),
             Op::Power(a) => a.label().to_string(),
+            Op::PowerEntry(i) => self.session.power.entry.get(*i)?.name.clone(),
             Op::BatteryAsk(true) => "Charging to 100 %".to_string(),
             Op::BatteryAsk(false) => "Limit kept".to_string(),
             Op::UnitUser(UnitAction::Restart, unit) => format!("Restart queued: {unit}"),
@@ -662,9 +672,14 @@ impl App {
                 self.send_op(Op::SetProfile(name));
             }
             Command::Power(a) if a.needs_confirm() => {
-                self.overlay = Overlay::Confirm(Confirm { action: a, yes_focused: false });
+                self.overlay = Overlay::Confirm(Confirm { action: Asked::Session(a), yes_focused: false });
             }
             Command::Power(a) => self.send_op(Op::Power(a)),
+            // The menu's `confirm` is honoured, its countdown is not: the window is a deliberate place.
+            Command::PowerEntry(i, _) if self.session.power.entry.get(i).is_some_and(|e| e.confirm) => {
+                self.overlay = Overlay::Confirm(Confirm { action: Asked::Row(i), yes_focused: false });
+            }
+            Command::PowerEntry(i, _) => self.send_op(Op::PowerEntry(i)),
             Command::BatteryAsk(full) => self.send_op(Op::BatteryAsk(full)),
             Command::Open(e) => self.external = Some(e),
             Command::GoTab(t) => self.go_tab(t, now),
@@ -797,7 +812,10 @@ impl App {
         match std::mem::replace(&mut self.overlay, Overlay::None) {
             Overlay::Confirm(c) => {
                 if yes {
-                    self.send_op(Op::Power(c.action));
+                    self.send_op(match c.action {
+                        Asked::Session(a) => Op::Power(a),
+                        Asked::Row(i) => Op::PowerEntry(i),
+                    });
                 }
             }
             Overlay::UnitConfirm { scope, unit, action, .. } => {

@@ -276,7 +276,7 @@ fn profile_is_bounded() {
 fn power_with_or_without_confirmation() {
     let mut a = ready_app();
     a.run_command(Command::Power(PowerAction::Poweroff), Instant::now());
-    assert_eq!(a.overlay, Overlay::Confirm(Confirm { action: PowerAction::Poweroff, yes_focused: false }));
+    assert_eq!(a.overlay, Overlay::Confirm(Confirm { action: Asked::Session(PowerAction::Poweroff), yes_focused: false }));
     assert!(a.take_requests().is_empty());
     a.close_confirm(false);
     assert_eq!(a.overlay, Overlay::None);

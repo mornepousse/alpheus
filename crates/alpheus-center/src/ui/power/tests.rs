@@ -59,3 +59,26 @@ fn the_section_says_what_it_shows_and_hides_with_the_battery() {
     assert!(down.contains("✗ the alpheus daemon is not running") && down.contains("Lock"), "{down}");
     assert!(!down.contains("Health"));
 }
+
+fn with_rows() -> crate::app::App {
+    use alpheus_common::power_menu::PowerEntryConfig;
+    let row =
+        |name: &str, confirm| PowerEntryConfig { name: name.into(), icon: None, run: vec!["example-run".into()], confirm, countdown: None };
+    let mut a = ready_app();
+    a.session.power.entry = vec![row("Example Backup", false), row("Example Wipe", true)];
+    a.go_tab(Tab::Power, Instant::now());
+    a
+}
+
+#[test]
+fn the_menus_own_rows_at_80_by_24_match_their_snapshot() {
+    insta::assert_snapshot!("power_tab_own_rows", draw(&with_rows(), 80, 24).0.join("\n"));
+}
+
+#[test]
+fn a_confirming_row_is_asked_by_its_name() {
+    let mut a = with_rows();
+    a.run_command(crate::app::action::Command::PowerEntry(1, "Example Wipe".into()), Instant::now());
+    let text = draw(&a, 80, 24).0.join("\n");
+    assert!(text.contains("Confirmation") && text.contains("Example Wipe?"), "{text}");
+}

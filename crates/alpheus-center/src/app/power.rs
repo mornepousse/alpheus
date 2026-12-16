@@ -35,7 +35,11 @@ pub(super) fn battery_command(battery: &Loadable<BatteryBody>) -> Option<Command
 /// hides its action), in that order (Lock, Log out, Suspend, Reboot, Power off).
 pub(super) fn items(session: &SessionCommands, battery: &Loadable<BatteryBody>) -> Vec<Item> {
     let limit = battery_command(battery).map(Item::Button);
-    limit.into_iter().chain(PowerAction::ALL.iter().filter(|a| session.shows(**a)).map(|a| Item::Button(Command::Power(*a)))).collect()
+    // `[power] builtins = false` hides the menu's four fixed rows; Suspend is the tab's own and stays.
+    let builtin = |a: &&PowerAction| session.shows(**a) && (session.power.builtins || **a == PowerAction::Suspend);
+    let fixed = PowerAction::ALL.iter().filter(builtin).map(|a| Item::Button(Command::Power(*a)));
+    let own = session.power.entry.iter().enumerate().map(|(i, e)| Item::Button(Command::PowerEntry(i, e.name.clone())));
+    limit.into_iter().chain(fixed).chain(own).collect()
 }
 
 #[cfg(test)]

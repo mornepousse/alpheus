@@ -100,6 +100,8 @@ pub enum Op {
     Power(PowerAction),
     /// The Power tab's charge limit button: charge to 100 % once (`true`), or keep the limit.
     BatteryAsk(bool),
+    /// A `[[power.entry]]` row of the power menu, by position, run as the menu runs it.
+    PowerEntry(usize),
     /// Display setting, tried by the daemon: answered once the compositor
     /// has, its 15 s trial then open there.
     TryDisplays(Plan),
@@ -204,7 +206,7 @@ impl Op {
             Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => &[Domain::Displays],
             Op::BatteryAsk(_) => &[Domain::Battery],
             Op::UnitUser(..) => &[Domain::Failed],
-            Op::Power(_) | Op::FailedRefresh | Op::Copy { .. } => &[],
+            Op::Power(_) | Op::PowerEntry(_) | Op::FailedRefresh | Op::Copy { .. } => &[],
         }
     }
 }
@@ -312,6 +314,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),
         Op::SetProfile(p) => b.energy.set_profile(p),
         Op::Power(a) => b.power.perform(*a),
+        Op::PowerEntry(i) => b.power.entry(*i),
         Op::BatteryAsk(full) => b.battery.ask(*full).map_err(BackendError::Daemon),
         Op::TryDisplays(plan) => b.displays.try_(&plan.steps).map_err(BackendError::Daemon),
         Op::KeepDisplays => b.displays.keep().map_err(BackendError::Daemon),
