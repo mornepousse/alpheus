@@ -160,12 +160,13 @@ done
 version=$(sed -n 's/^export const VERSION = "\([^"]*\)";.*/\1/p' "$dir/docs.js" 2>/dev/null)
 [ -n "$version" ] || fault "$dir/docs.js: no VERSION"
 for f in "$dir"/*.html; do
-	grep -qF "href=\"https://github.com/mornepousse/alpheus/releases/tag/v$version\">$version</a>" "$f" ||
+	sed -n '/<footer>/,/<\/footer>/p' "$f" |
+		grep -qF "href=\"https://github.com/mornepousse/alpheus/releases/tag/v$version\">$version</a>" ||
 		fault "$f: footer version is not $version"
 done
 if [ -f "$dir/docs.html" ]; then
 	grep -qF "href=\"https://github.com/mornepousse/alpheus/tree/v$version/docs\">docs at v$version</a>" "$dir/docs.html" ||
-		fault "$dir/docs.html: footer version: the noscript link is not tree/v$version"
+		fault "$dir/docs.html: noscript version: the link is not tree/v$version"
 fi
 
 size() { wc -c <"$1" | tr -d ' '; }
