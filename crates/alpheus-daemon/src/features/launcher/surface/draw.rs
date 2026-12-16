@@ -17,11 +17,9 @@ impl App {
         let e = open.scale.max(1);
         let row_height = height * e as u32;
         let rows = view::render_with(&open.model, &open.layout, fonts);
-        // The rows do not carry a thumbnail's pixels: the frame is skipped only when the rows and the
-        // shown thumbnail (its file and request) are both the ones on screen.
+        // The rows do not carry a thumbnail's pixels: a frame is skipped only if its thumbnail is on screen too.
         let thumbnail = open.model.thumbnail_id();
-        let on_screen = open.last_thumb.as_ref().map(|(p, g)| (p.as_str(), *g));
-        if open.last.as_ref() == Some(&rows) && thumbnail == on_screen {
+        if open.is_on_screen(&rows, thumbnail) {
             // Back to the frame on screen while a draw waited: nothing left to draw.
             open.waiting = false;
             return;
@@ -60,8 +58,7 @@ impl App {
             return;
         }
         box_layer.commit();
-        open.last = Some(rows);
-        open.last_thumb = thumbnail.map(|(p, g)| (p.to_owned(), g));
+        open.last = Some((rows, thumbnail.map(|(p, g)| (p.to_owned(), g))));
         if !open.shown_logged {
             open.shown_logged = true;
             let place = open.output_name.as_deref().unwrap_or("the compositor's choice of output");

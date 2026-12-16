@@ -267,10 +267,9 @@ pub struct OpenLauncher {
     scale: i32,
     configured: bool,
     shown_logged: bool,
-    /// Rows last committed: an unchanged frame is not repainted.
-    last: Option<Boxed>,
-    /// The thumbnail (file, request) committed with `last`: the rows do not carry its pixels.
-    last_thumb: Option<(String, u64)>,
+    /// Rows last committed, with the thumbnail (file, request) drawn over them: an unchanged frame
+    /// is not repainted (the rows do not carry the thumbnail's pixels).
+    last: Option<(Boxed, Option<(String, u64)>)>,
     /// A draw found both buffers held by the compositor: drawn again after the release
     /// (`launcher_after_dispatch`), so a burst of redraws coalesces instead of growing the pool.
     waiting: bool,
@@ -279,6 +278,11 @@ pub struct OpenLauncher {
 }
 
 impl OpenLauncher {
+    /// Whether `rows` and `thumbnail` are what the last commit drew.
+    fn is_on_screen(&self, rows: &Boxed, thumbnail: Option<(&str, u64)>) -> bool {
+        self.last.as_ref().is_some_and(|(r, t)| r == rows && t.as_ref().map(|(p, g)| (p.as_str(), *g)) == thumbnail)
+    }
+
     /// Called by `host.rs`'s `launcher_watch_client` once the dmenu client's
     /// hang-up watch is registered on the loop; `client_watch`'s own `Drop`
     /// removes it when the launcher closes.
@@ -420,7 +424,6 @@ impl App {
             configured: false,
             shown_logged: false,
             last: None,
-            last_thumb: None,
             client_watch: None,
         });
         self.launcher_keyboard_acquire(qh);

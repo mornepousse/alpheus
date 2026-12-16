@@ -520,13 +520,13 @@ fn the_draw_syncs_the_preview_before_it_renders() {
 fn the_draw_is_skipped_only_when_the_rows_and_the_thumbnail_are_unchanged() {
     let prod = production_code_without_comments(&file("features/launcher/surface/draw.rs"));
     let body = function_body(&prod, "fn launcher_draw(");
-    let skip = body.find("open.last.as_ref() == Some(&rows)").expect("launcher_draw skips an unchanged frame");
-    let line = &body[skip..body[skip..].find('{').map_or(body.len(), |e| skip + e)];
-    assert!(line.contains("thumbnail == on_screen"), "the skip needs the same thumbnail on screen: {line}");
-    assert!(!line.contains("!thumbnail"), "no blanket never-skip rule any more: {line}");
+    let skip = body.find("open.is_on_screen(&rows, thumbnail)").expect("launcher_draw skips an unchanged frame");
     assert!(body[..skip].contains("let thumbnail = open.model.thumbnail_id()"), "{body}");
-    assert!(body[..skip].contains("open.last_thumb"), "the thumbnail on screen is the committed one: {body}");
-    assert!(body[skip..].contains("open.last_thumb = thumbnail"), "a commit remembers its thumbnail: {body}");
+    assert!(body[skip..].contains("open.last = Some((rows, thumbnail"), "a commit remembers its thumbnail: {body}");
+    let surface = production_code_without_comments(&file("features/launcher/surface.rs"));
+    let check = function_body(&surface, "fn is_on_screen(");
+    assert!(check.contains("== thumbnail"), "the thumbnail must match too: {check}");
+    assert!(check.contains("r == rows"), "and the rows: {check}");
 }
 
 /// Quick Look's loader is the one thread of the launcher's files: spawned only in `preview.rs`, only
