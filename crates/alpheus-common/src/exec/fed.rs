@@ -3,7 +3,8 @@
 //!
 //! Never wait: a write that the pipe cannot take whole is refused (`a_full_pipe_is_refused_not_waited`).
 
-use super::system::{WatchedChild, io_err};
+use super::system::io_err;
+use super::watched::WatchedChild;
 use super::{ExecError, Fed, MAX_INPUT, MAX_REPLY, Replies, Watched};
 use std::io::{Read, Write};
 use std::time::Duration;

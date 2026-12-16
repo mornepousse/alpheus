@@ -31,6 +31,7 @@ pub mod fake;
 mod capture;
 mod fed;
 mod system;
+mod watched;
 #[cfg(test)]
 use capture::{Cutter, cut_at, ended, readable};
 pub use system::SystemExecutor;

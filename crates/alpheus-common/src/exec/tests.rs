@@ -1015,7 +1015,7 @@ fn a_watched_program_is_interrupted_when_its_thread_ends() {
 /// process's, and no test can make the kernel reuse it on cue, so the order is read in the source.
 #[test]
 fn an_interrupt_is_never_sent_to_a_reaped_pid() {
-    let source = include_str!("system.rs");
+    let source = include_str!("watched.rs");
     let start = source.find("    fn interrupt(&mut self) -> bool {").expect("the watched interrupt");
     let body = &source[start..start + source[start..].find("\n    }\n").expect("its end")];
     let checked = body.find("if self.try_exit().is_some() {").expect("the end is checked first");
@@ -1065,7 +1065,7 @@ fn a_program_outside_its_group_is_signalled_by_its_pid() {
 /// its group is still stopped, and a drop never waits for a program its kill missed.
 #[test]
 fn a_watched_program_s_signals_fall_back_to_its_pid() {
-    let source = include_str!("system.rs");
+    let source = include_str!("watched.rs");
     let start = source.find("impl Watched for WatchedChild {").expect("the watched child");
     let rest = &source[start..];
     let body = |name: &str| {
@@ -1273,7 +1273,7 @@ fn a_paused_program_still_ends_on_terminate_and_interrupt() {
 /// pid may be another process's, so the order is read in the source.
 #[test]
 fn pause_and_resume_are_never_sent_to_a_reaped_pid() {
-    let source = include_str!("system.rs");
+    let source = include_str!("watched.rs");
     for (signature, signal) in [
         ("    fn pause(&mut self) -> bool {", "signal_group_and_pid(self.child.id(), libc::SIGSTOP)"),
         ("    fn resume(&mut self) -> bool {", "signal_group_and_pid(self.child.id(), libc::SIGCONT)"),
