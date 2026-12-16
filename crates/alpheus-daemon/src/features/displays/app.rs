@@ -1,31 +1,12 @@
 //! The displays' wiring on the daemon's state: the output manager bound by `wlr.rs`, its events turned
-//! into the controller's, the controller's actions run, and the replies to the socket's displays
-//! verbs.
+//! into the controller's, the controller's actions run, and the replies to the socket's displays verbs.
 //!
-//! This is the glue between three things. `wlr.rs` speaks the compositor's output protocol; `control.rs`
-//! is the pure controller (one configuration in flight, the hotplug debounce, the automatic profiles,
-//! the DisplayLink 120 Hz rule and the 15 s trial); `model.rs` is the model of the heads. This file hands
-//! the controller what happens (a `done`, a verb, the timer firing) and carries out what it answers: it
-//! sends a configuration, writes a log line, answers the waiting client, tells the hooks which profile
-//! was applied. It is the only file that calls `wlr.send` (a guardrail,
-//! `the_daemon_only_reads_from_the_compositor`, checks that); `wlr.rs` builds and applies the
-//! configuration. So every change goes through the controller's rules.
-//!
-//! One `DeadlineTimer` follows `Controller::next_deadline`: the debounce, the watchdog, the trial, or the
-//! retry of a profile the 3-a-minute limit skipped; none at rest. DisplayLink heads are told from
-//! `[displays] drm_dir`, read once per new head name, never watched, and nothing is opened under `/dev`.
-//!
-//! Never:
-//! - send a configuration that the controller did not ask for, or write to the compositor in any other
-//!   way (power management included);
-//! - write a screen's identity or an error text that may quote one into a log line: only the fixed
-//!   lines, and a profile's name, which is the user's own word (`profile_line`);
-//! - start a thread or a command (the module is checked by `the_tray_spawns_no_thread`), or read
-//!   anything unbounded: `displays.toml` is read capped, from a regular file only.
-//!
-//! See: docs/features/displays.md, and docs/decisions.md ("The displays are changed by the daemon, and its
-//! trial lives there", "displays.toml is read at each evaluation of the profiles, never watched", "A DisplayLink
-//! screen is told from the DRM directory, once per screen name").
+//! Never: send a configuration the controller did not ask for, or write to the compositor in any other
+//! way (power management included); write a screen's identity or an error text that may quote one into
+//! a log line (a profile's name is the user's own word); start a thread or a command, or read anything
+//! unbounded.
+//! See: docs/features/displays.md, docs/decisions.md ("The displays are changed by the daemon, and its
+//! trial lives there")
 
 use crate::config::{DisplaysConfig, ModuleId};
 use crate::deadline::DeadlineTimer;

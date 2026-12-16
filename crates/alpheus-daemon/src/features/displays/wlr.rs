@@ -1,9 +1,9 @@
-//! The only file that speaks `zwlr_output_manager_v1`: heads and modes
-//! followed as the compositor announces them, handed to the controller as one `Vec<Head>` at
-//! each manager `done`, whose serial is the only one a configuration is ever created with. A
-//! configuration is built and applied in one call (`send`), never across a dispatch, and checked
-//! first: every head of that `done` exactly once, valid modes, so the compositor never has a
-//! protocol error to raise against the bar's connection. Never anything about power.
+//! The only file that speaks `zwlr_output_manager_v1`: heads and modes followed as the compositor
+//! announces them, and a configuration built, checked and applied in one call.
+//!
+//! Never: anything about power; a configuration that is not checked first (every head of the `done`
+//! exactly once, valid modes).
+//! See: docs/features/displays.md
 
 use super::model::{Head, HeadMode, KEEP, MAX_MODES, Target};
 use crate::log::write as log;

@@ -1,3 +1,5 @@
+//! The tests of the output controller.
+
 use super::*;
 use crate::features::displays::model::{HeadMode, KEEP};
 use alpheus_common::displays::profiles::parse;

@@ -1,6 +1,5 @@
-//! Head model of the output protocol: identity, mode resolution in whole Hz,
-//! the DisplayLink 120 Hz cap, conversion to the shared `Output` and the
-//! no-op diff. Pure: the protocol side lives in `wlr.rs`.
+//! Head model of the output protocol: identity, mode resolution in whole Hz, the DisplayLink 120 Hz
+//! cap, conversion to the shared `Output` and the no-op diff. Pure: the protocol side is `wlr.rs`.
 
 use alpheus_common::displays::{Active, Mode, Output, Scale, Step};
 

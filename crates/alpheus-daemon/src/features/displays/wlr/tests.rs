@@ -1,3 +1,5 @@
+//! The tests of the pure parts of the output protocol file.
+
 use super::*;
 
 fn on(name: &str, mode: usize) -> Target {

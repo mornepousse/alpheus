@@ -1,7 +1,5 @@
-//! The output controller: one configuration in flight, the hotplug
-//! debounce and the automatic profiles, the DisplayLink 120 Hz rule and
-//! the 15 s trial. Pure: no Wayland and no clock (every call takes `now`);
-//! the glue turns protocol events into `Event`s and runs the `Action`s.
+//! The output controller: one configuration in flight, the hotplug debounce, the automatic profiles,
+//! the DisplayLink 120 Hz rule and the 15 s trial. Pure: no Wayland, no clock (every call takes `now`).
 
 use super::model::{Head, HeadMode, KEEP, NO_SCREEN, Target, is_noop, over_cap, targets, to_output};
 use alpheus_common::displays::Step;

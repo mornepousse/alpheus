@@ -1,3 +1,5 @@
+//! The tests of the head model.
+
 use super::*;
 use alpheus_common::displays::{Active, Mode, Scale, Step};
 
