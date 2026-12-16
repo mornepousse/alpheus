@@ -8,6 +8,7 @@ use crate::app::testing::{ready, ready_app};
 use crate::app::worker::{Domain, Request, Update};
 use crate::app::{Item, Loadable};
 use crate::backends::BackendError;
+use crate::displays::Active;
 use crate::displays::profiles::from_outputs;
 use crate::displays::testing::*;
 
