@@ -118,6 +118,11 @@ for f in $(find "$dir" -type f -name '*.js' ! -path "$dir/vendor/*"); do
 	done
 done
 
+# Every page of the docs manifest exists in the docs.
+for path in $(grep -o 'path: "[^"]*"' "$dir/docs.js" 2>/dev/null | sed 's/^path: "//; s/"$//'); do
+	[ -f "$docs/$path" ] || fault "manifest: missing: $path"
+done
+
 size() { wc -c <"$1" | tr -d ' '; }
 
 text=0

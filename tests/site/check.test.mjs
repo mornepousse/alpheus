@@ -76,3 +76,18 @@ test("a JS file naming the repository's hosts passes", () => {
   );
   assert.equal(r.code, 0, r.out);
 });
+
+test("a manifest path missing from docs fails", () => {
+  const r = runCheck((dir) => {
+    const p = join(dir, "docs.js");
+    writeFileSync(
+      p,
+      readFileSync(p, "utf8").replace(
+        /(pages: \[)/,
+        '$1 { path: "features/nope.md", title: "x" },',
+      ),
+    );
+  });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /manifest: missing: features\/nope.md/);
+});
