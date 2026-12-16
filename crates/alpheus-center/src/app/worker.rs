@@ -39,6 +39,7 @@ use crate::displays::wire::Snapshot;
 use alpheus_common::launcher_ipc::DndEnd;
 use alpheus_common::launcher_ipc::NightSet;
 use alpheus_common::radios::kbd_backlight::Kbd;
+use alpheus_common::radios::rfkill::Airplane;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::shield::ShieldBody;
@@ -71,6 +72,8 @@ pub enum Domain {
     NightAuto,
     /// The paired Bluetooth devices.
     Paired,
+    /// The airplane mode's switch (Network).
+    Airplane,
     /// The failed units of both managers.
     Failed,
     /// The session health checks that are cheap enough to repeat.
@@ -79,7 +82,7 @@ pub enum Domain {
 
 impl Domain {
     /// Every domain.
-    pub const ALL: [Domain; 17] = [
+    pub const ALL: [Domain; 18] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
@@ -95,6 +98,7 @@ impl Domain {
         Domain::Shield,
         Domain::NightAuto,
         Domain::Paired,
+        Domain::Airplane,
         Domain::Failed,
         Domain::Health,
     ];
@@ -114,6 +118,8 @@ pub enum Op {
         mac: String,
         on: bool,
     },
+    /// Blocks (`true`) or unblocks the three radio types: the quick panel's `rfkill` line.
+    SetAirplane(bool),
     SetDnd(bool),
     /// Do not disturb on for a while or until a time (the six durations of Home).
     SetDndUntil(DndEnd),
@@ -224,6 +230,7 @@ pub enum Update {
     Battery(BResult<BatteryBody>),
     Shield(BResult<ShieldBody>),
     NightAuto(BResult<NightBody>),
+    Airplane(BResult<Option<Airplane>>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
@@ -250,6 +257,7 @@ impl Op {
             Op::SetWifi(_) => &[Domain::Network],
             Op::SetBluetooth(_) => &[Domain::Bluetooth],
             Op::BtConnect { .. } => &[Domain::Bluetooth, Domain::Paired],
+            Op::SetAirplane(_) => &[Domain::Airplane],
             Op::SetDnd(_) | Op::SetDndUntil(_) => &[Domain::Dnd],
             Op::ToggleKeepAwake { .. } => &[Domain::KeepAwake],
             Op::SetKbd(..) => &[Domain::KbdBacklight],
@@ -308,6 +316,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Battery => Update::Battery(b.battery.read().map_err(BackendError::Daemon)),
         Domain::Shield => Update::Shield(b.shield.devices().map_err(BackendError::Daemon)),
         Domain::NightAuto => Update::NightAuto(b.night_light.read().map_err(BackendError::Daemon)),
+        Domain::Airplane => Update::Airplane(b.airplane.read()),
         Domain::Failed => Update::Failed(Scope::System, b.diagnostics.failed(Scope::System)),
         Domain::Health => Update::Health(health(b, var)),
     }
@@ -370,6 +379,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::SetWifi(on) => b.network.set_wifi(*on),
         Op::SetBluetooth(on) => b.bluetooth.set_power(*on),
         Op::BtConnect { mac, on } => b.bluetooth.set_connected(mac, *on),
+        Op::SetAirplane(block) => b.airplane.set(*block),
         Op::SetDnd(on) => b.notifications.set_dnd(*on),
         Op::SetDndUntil(end) => b.notifications.set_dnd_end(*end),
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),

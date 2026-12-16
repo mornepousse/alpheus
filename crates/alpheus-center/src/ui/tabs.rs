@@ -163,6 +163,9 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
     let label_max = usize::from(label_w - 1);
     match item {
         Item::Slider(id) => slider_row(buf, body, row, (lx, vx, label_max), i, *id, label_style, app, hits, (rail, hue)),
+        Item::Toggle(ToggleId::Airplane) if app.airplane_hard_blocked() => {
+            network::draw_hard_blocked(buf, body, y, i, app, (lx, vx), label_style, hits);
+        }
         Item::Toggle(id) => toggle_row(buf, body, row, (lx, vx), i, *id, label_style, app, hits, (rail, hue)),
         Item::Profile => {
             put(buf, body, lx, y, "Energy profile", label_style);

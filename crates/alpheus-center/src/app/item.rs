@@ -9,6 +9,7 @@ use super::worker::Update;
 use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, Profiles, Volume};
 use crate::displays::Output;
 use alpheus_common::radios::kbd_backlight::Kbd;
+use alpheus_common::radios::rfkill::Airplane;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::shield::ShieldBody;
@@ -41,6 +42,8 @@ pub struct Data {
     pub paired: Loadable<Vec<BtDevice>>,
     /// The device a connect or disconnect is running on, and which: its row says so.
     pub bt_busy: Option<(String, bool)>,
+    /// `Ready(None)`: no switch to show (`[quick] airplane = false`, or no radio): the row is hidden.
+    pub airplane: Loadable<Option<Airplane>>,
 }
 
 impl Data {
@@ -61,6 +64,7 @@ impl Data {
             Update::Battery(r) => self.battery = r.into(),
             Update::Shield(r) => self.shield = r.into(),
             Update::NightAuto(r) => self.night_auto = r.into(),
+            Update::Airplane(r) => self.airplane = r.into(),
             other => return Some(other),
         }
         None
@@ -88,6 +92,8 @@ pub enum ToggleId {
     /// Shield mode, on the Network tab.
     Shield,
     NightLight,
+    /// The Network tab's airplane mode (the three radios, by `rfkill`).
+    Airplane,
 }
 
 /// Focusable element of the current tab (order = display order).

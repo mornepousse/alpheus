@@ -380,7 +380,7 @@ fn tick_does_not_reread_a_failed_domain() {
 fn tick_refreshes_sound_network_bluetooth_every_two_seconds() {
     for (tab, d) in [
         (Tab::Sound, vec![Domain::Audio]),
-        (Tab::Network, vec![Domain::Network]),
+        (Tab::Network, vec![Domain::Network, Domain::Airplane]),
         (Tab::Bluetooth, vec![Domain::Bluetooth, Domain::Paired]),
         (Tab::Displays, vec![Domain::Displays, Domain::NightAuto]),
     ] {

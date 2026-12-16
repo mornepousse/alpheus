@@ -9,7 +9,7 @@ use alpheus_center::exec::fake::FakeExecutor;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-const ALLOWED: [&str; 10] = [
+const ALLOWED: [&str; 11] = [
     "wpctl",
     "brightnessctl",
     "nmcli",
@@ -20,6 +20,7 @@ const ALLOWED: [&str; 10] = [
     "journalctl",
     "coredumpctl",
     "systemd-analyze",
+    "rfkill",
 ];
 
 /// The bug report's clipboard program, read from the config's default rather than spelled here: the
@@ -105,6 +106,8 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::BtConnect { mac: "00:11:22:33:44:55".into(), on: false },
         // A malformed address runs nothing: its refusal is the backend's.
         Op::BtConnect { mac: "-h".into(), on: true },
+        Op::SetAirplane(true),
+        Op::SetAirplane(false),
         Op::SetDnd(true),
         Op::SetDnd(false),
         Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::For(1800)),
@@ -165,6 +168,7 @@ fn every_launched_command_is_on_the_allowlist() {
                     || c.starts_with("brightnessctl --class=leds --device=tpacpi::kbd_backlight set "),
                 "{c}"
             ),
+            "rfkill" => assert!(c == "rfkill block wlan bluetooth wwan" || c == "rfkill unblock wlan bluetooth wwan", "{c}"),
             "coredumpctl" => assert_eq!(c, "coredumpctl list --json=short --no-pager --reverse --since=-7d -n 20"),
             "systemd-analyze" => {
                 assert!(

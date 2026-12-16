@@ -10,12 +10,17 @@
 //!
 //! See: docs/features/control-center.md.
 
+use super::draw::put;
+use super::hit::{HitMap, Target};
 use super::tabs::Row;
 
 pub(super) mod shield;
-use crate::app::action::Action;
+use crate::app::action::{Action, Command, External};
 use crate::app::keymap::Keymap;
-use crate::app::{App, Loadable};
+use crate::app::{App, Item, Loadable, ToggleId, toggle_label};
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
+use ratatui::style::Style;
 
 /// Adds the Network tab's rows to `rows`: the Wi-Fi switch, the "Active connections" heading with
 /// one line per connection that passes the search, then the "Choose a network" and "Edit connections" buttons.
@@ -26,8 +31,13 @@ use crate::app::{App, Loadable};
 /// then the device in parentheses. A list that has not loaded shows `…`, a failed read shows its
 /// error, and an empty one shows `none`.
 pub(super) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
-    // The switch and the buttons are the three items of `items` in `app/network.rs`, by position.
-    rows.push(Row::Item(0));
+    // Each item is found by its kind (`app/network.rs` lists them in the order drawn).
+    let items = app.items();
+    let at = |want: &Item| items.iter().position(|i| i == want);
+    if let Some(i) = at(&Item::Toggle(ToggleId::Airplane)) {
+        rows.push(Row::Item(i));
+    }
+    rows.extend(at(&Item::Toggle(ToggleId::Wifi)).map(Row::Item));
     rows.push(Row::Blank);
     rows.push(Row::Heading("Active connections"));
     match &app.data.network {
@@ -54,9 +64,27 @@ pub(super) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
         }
     }
     rows.push(Row::Blank);
-    rows.push(Row::Item(1));
-    rows.push(Row::Item(2));
+    rows.extend(at(&Item::Button(Command::Open(External::Network))).map(Row::Item));
+    rows.extend(at(&Item::Button(Command::Open(External::Connections))).map(Row::Item));
     shield::rows(app, rows);
+}
+
+/// The airplane row when every radio is held off by a kill switch: its label and `hard blocked`.
+// It takes more arguments than clippy's default limit allows.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn draw_hard_blocked(
+    buf: &mut Buffer,
+    body: Rect,
+    y: u16,
+    i: usize,
+    app: &App,
+    cols: (u16, u16),
+    label: Style,
+    hits: &mut HitMap,
+) {
+    hits.push(Rect::new(body.x, y, body.width, 1), Target::Item(i));
+    put(buf, body, cols.0, y, toggle_label(ToggleId::Airplane), label);
+    put(buf, body, cols.1, y, "hard blocked", Style::default().fg(app.theme.muted));
 }
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: switch Wi-Fi, open the network tool, and search

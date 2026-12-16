@@ -197,6 +197,7 @@ pub fn toggle_label(id: ToggleId) -> &'static str {
         ToggleId::KeepAwake => "Keep awake",
         ToggleId::Shield => "Shield",
         ToggleId::NightLight => "Night light",
+        ToggleId::Airplane => "Airplane mode",
     }
 }
 
@@ -208,6 +209,7 @@ fn op_label(op: &Op) -> String {
         Op::SetBrightness(_) => "Brightness".into(),
         Op::SetWifi(_) => toggle_label(ToggleId::Wifi).into(),
         Op::SetBluetooth(_) | Op::BtConnect { .. } => toggle_label(ToggleId::Bluetooth).into(),
+        Op::SetAirplane(_) => toggle_label(ToggleId::Airplane).into(),
         Op::SetDnd(_) | Op::SetDndUntil(_) => toggle_label(ToggleId::Dnd).into(),
         Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
         Op::SetKbd(..) => "Keyboard backlight".into(),
@@ -246,6 +248,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::Battery(_) => Domain::Battery,
         Update::Shield(_) => Domain::Shield,
         Update::NightAuto(_) => Domain::NightAuto,
+        Update::Airplane(_) => Domain::Airplane,
         Update::Failed(..) => Domain::Failed,
         Update::Health(_) => Domain::Health,
         Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
@@ -518,6 +521,7 @@ impl App {
             Op::SetWifi(b) => onoff(ToggleId::Wifi, *b),
             Op::SetBluetooth(b) => onoff(ToggleId::Bluetooth, *b),
             Op::BtConnect { mac, on } => bluetooth::connect_message(self, mac, *on),
+            Op::SetAirplane(b) => onoff(ToggleId::Airplane, *b),
             Op::SetDnd(b) => onoff(ToggleId::Dnd, *b),
             Op::SetDndUntil(_) => onoff(ToggleId::Dnd, true),
             Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
@@ -617,6 +621,7 @@ impl App {
             Domain::Battery => self.data.battery.is_failed(),
             Domain::Shield => self.data.shield.is_failed(),
             Domain::NightAuto => self.data.night_auto.is_failed(),
+            Domain::Airplane => self.data.airplane.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
         }
@@ -662,7 +667,7 @@ impl App {
         match self.tab {
             Tab::Home => home::items(self),
             Tab::Sound => sound::items(self),
-            Tab::Network => network::items(&self.data.shield),
+            Tab::Network => network::items(self),
             Tab::Bluetooth => bluetooth::items(self),
             Tab::Power => power::items(&self.session, &self.data.battery),
             Tab::Appearance => appearance::items(),
@@ -752,6 +757,7 @@ impl App {
                 }
                 Op::SetBluetooth(!on)
             }
+            ToggleId::Airplane => return self.toggle_airplane(on),
             ToggleId::Dnd => {
                 self.data.dnd = Loadable::Ready(DndState { on: !on, until: None });
                 Op::SetDnd(!on)
@@ -919,6 +925,7 @@ impl App {
             ToggleId::KeepAwake => self.data.keep_awake.map(|on| on.unwrap_or(false)),
             ToggleId::Shield => network::shield::shield_loadable(&self.data.shield),
             ToggleId::NightLight => self.data.night_quick.map(|on| on.unwrap_or(false)),
+            ToggleId::Airplane => self.data.airplane.map(|a| *a == Some(alpheus_common::radios::rfkill::Airplane::On)),
         }
     }
 }
