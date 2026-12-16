@@ -3,8 +3,8 @@
 # is relative and resolves, its #fragment included (an id of the page it names),
 # no resource comes from another host, no inline script (scripts come from the
 # site only, and a JS file names no host but the repository's), every image has
-# alt, width and height, every page has its language, a title and one h1, and
-# the whole stays within its size budget.
+# alt, width and height, every page has its language, a title and one h1, the
+# footers carry the VERSION of docs.js, and the whole stays within its size budget.
 # Usage: sh site/check.sh [dir] [docs]   (default: site, and docs beside it).
 # Exit 1 on any fault.
 # POSIX sh with grep, sed, find, wc: CI's policy job installs nothing else.
@@ -151,6 +151,19 @@ done
 for path in $(grep -o 'path: "[^"]*"' "$dir/docs.js" 2>/dev/null | sed 's/^path: "//; s/"$//'); do
 	[ -f "$docs/$path" ] || fault "manifest: missing: $path"
 done
+
+# One version for the whole site: VERSION in docs.js, the footer link of every
+# page (releases/tag/vX, text X) and the <noscript> link of docs.html (tree/vX).
+version=$(sed -n 's/^export const VERSION = "\([^"]*\)";.*/\1/p' "$dir/docs.js" 2>/dev/null)
+[ -n "$version" ] || fault "$dir/docs.js: no VERSION"
+for f in "$dir"/*.html; do
+	grep -qF "href=\"https://github.com/mornepousse/alpheus/releases/tag/v$version\">$version</a>" "$f" ||
+		fault "$f: footer version is not $version"
+done
+if [ -f "$dir/docs.html" ]; then
+	grep -qF "href=\"https://github.com/mornepousse/alpheus/tree/v$version/docs\">docs at v$version</a>" "$dir/docs.html" ||
+		fault "$dir/docs.html: footer version: the noscript link is not tree/v$version"
+fi
 
 size() { wc -c <"$1" | tr -d ' '; }
 

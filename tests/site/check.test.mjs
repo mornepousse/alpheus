@@ -201,3 +201,21 @@ test("every Features card leads to a doc page", () => {
     assert.ok(m && manifestPaths.includes(m[1]), href);
   }
 });
+
+test("a footer with another version fails", () => {
+  const r = runCheck((dir) => {
+    const p = join(dir, "index.html");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/releases\/tag\/v[\d.]+">[\d.]+</, 'releases/tag/v0.0.1">0.0.1<'));
+  });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /footer version/);
+});
+
+test("a docs.html noscript link to another tag fails", () => {
+  const r = runCheck((dir) => {
+    const p = join(dir, "docs.html");
+    writeFileSync(p, readFileSync(p, "utf8").replace(/tree\/v[\d.]+\/docs">docs at v[\d.]+/, 'tree/v0.0.1/docs">docs at v0.0.1'));
+  });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /footer version/);
+});
