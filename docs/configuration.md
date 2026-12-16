@@ -1083,7 +1083,8 @@ characters, no control or invisible character; shown as text, never run).
 
 Action names for `[keys.bindings]`: `quit`, `back`, `help`, `palette`, `search`, `next_tab`,
 `prev_tab`, `tab_1`…`tab_8`, `unit_restart`, `unit_reset`, `refresh`, `left`, `right`, `up`,
-`down`, `page_up`, `page_down`, `home`, `end`, `toggle`, `activate`, `decrease`, `increase`. A
+`down`, `page_up`, `page_down`, `home`, `end`, `toggle`, `activate`, `decrease`, `increase`, `mute`
+(Sound tab: mute the focused node; `m` by default). A
 chord is optional modifiers joined by `+` (`ctrl`, `alt`, `shift`) then a key: a single character
 (`?`, `-`, `+`, `k`…), or `esc`, `enter`, `space`, `tab`, `backspace`, `up`, `down`, `left`,
 `right`, `pageup`, `pagedown`, `home`, `end`, `f1`…; case does not matter (`ctrl+p`,

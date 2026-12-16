@@ -28,7 +28,8 @@ A row whose tool, hardware or command is missing is not shown.
   `*::kbd_backlight` LED in `[quick] kbd_backlight_dir` (sorted order; a maximum of 1 to 255), set
   with `brightnessctl --class=leds --device=<led> set <level>`, re-read 150 ms after. 0 is allowed:
   an unlit keyboard is not a black screen. Hidden without such an LED, and nothing is read with
-  `kbd_backlight = false`. The log names no device: `quick: keyboard backlight 2`.
+  `kbd_backlight = false`. The log names no device: `quick: keyboard backlight 2`. The control
+  center's Home has the same slider, with the same command ([control-center.md](control-center.md)).
   **Not yet verified:** that brightnessctl, unable to write the LED's root-owned file, reaches it
   through logind's `SetBrightness` on the `leds` subsystem for the active session.
 - **Airplane mode.** The first row of the radios' block, right above Wi-Fi: the switch on when every
@@ -45,11 +46,13 @@ A row whose tool, hardware or command is missing is not shown.
   Unprivileged write is granted by the uaccess ACL: on the owner's NixOS machine `/dev/rfkill` is
   `crw-rw-r--+` with `user:<the logged-in user>:rw-`. **Not yet verified:** `rfkill` itself has not
   been run by any test (the tests use a recorder); the first real switch is the trial's.
-- **Microphone.** `Microphone`, muted or live. Hidden without a default source.
+- **Microphone.** `Microphone`, muted or live. Hidden without a default source. The control center's
+  Sound tab mutes any node with `m` (the default input by `@DEFAULT_AUDIO_SOURCE@`, as here).
 - **Mixer.** `Mixer…` opens the mixer in the managed window (`[quick] mixer` set: that command, run as given).
 - **Do not disturb.** Space toggles it. Enter or → opens a detail with six choices (`Off`,
   `30 minutes`, `1 hour`, `2 hours`, `Until <dnd_until>`, `Until I turn it off`); a timed one reads
-  `until HH:MM` on the row. Shown only with the `notifications` module.
+  `until HH:MM` on the row. Shown only with the `notifications` module. Home in the control center
+  offers the same six choices on Enter or →.
 - **Power profile.** The active profile of `net.hadess.PowerProfiles`, read only; Enter or a click
   cycles to the next one offered with `powerprofilesctl set`. Hidden when the service has no owner.
 - **Battery.** Right under the power profile: UPower's charge limit as `Limited to 80 %` (the end
@@ -68,7 +71,8 @@ A row whose tool, hardware or command is missing is not shown.
   [decisions.md](../decisions.md), "The charge limit goes through UPower, and alpheus reasserts it
   at start".
 - **Keep awake and night light.** Rows for the toggles you configure (`[quick] keep_awake`,
-  `night_light`), with their state read from the `state` you give. Hidden unless configured.
+  `night_light`), with their state read from the `state` you give. Hidden unless configured. Home
+  in the control center has a tile for each, with the same rules.
 - **Wi-Fi, Bluetooth, VPN.** One row each, with a detail list behind it (below).
 - **Shield.** A row and a detail of the blocked USB devices, when `[shield]` is configured (see
   [shield.md](shield.md)). A left click on the `shield` module opens the panel on the Shield row (it

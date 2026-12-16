@@ -22,6 +22,13 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   listing). Hidden without `[shield]`. See [docs/features/control-center.md](docs/features/control-center.md#shield)
   and [docs/features/shield.md](docs/features/shield.md).
 
+
+- **Home and Sound in the control center reach more of the quick panel.** Do not disturb for a while
+  (the panel's six durations, Enter or → on the tile, `until HH:MM` when timed), the keyboard
+  backlight as a slider after Brightness, the `[quick]` night light switch beside Keep awake, and
+  `m` to mute any audio node on the Sound tab (`mute` in `[keys]`). Nothing new is resident.
+  [control-center](docs/features/control-center.md)
+
 - **Kyutai TTS 1.6B for read aloud.** `contrib/kyutai-tts-lines` feeds Kyutai TTS (en_fr) one sentence
   per line, on an NVIDIA GPU with CUDA (no CPU fallback), with the same recording `estelle` comes
   from. See [docs/features/voice.md](docs/features/voice.md).

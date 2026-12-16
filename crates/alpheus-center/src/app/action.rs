@@ -91,8 +91,13 @@ impl Tab {
     /// The domains to read now: Keep awake's is left out while bar.toml gives it no toggle (its tile
     /// is hidden, and its `NotConfigured` error would mark the domain failed and be retried).
     pub fn read_domains(self, session: &SessionCommands) -> Vec<Domain> {
-        let keep_awake = session.keep_awake.is_some();
-        self.domains().iter().copied().filter(|d| keep_awake || *d != Domain::KeepAwake).collect()
+        let shown = |d: Domain| match d {
+            Domain::KeepAwake => session.keep_awake.is_some(),
+            Domain::KbdBacklight => session.kbd_backlight,
+            Domain::NightQuick => session.night_light.is_some(),
+            _ => true,
+        };
+        self.domains().iter().copied().filter(|d| shown(*d)).collect()
     }
 
     /// Tab named `name`, case- and accent-insensitive.
@@ -168,6 +173,7 @@ pub enum Command {
     ToggleBluetooth,
     ToggleDnd,
     ToggleKeepAwake,
+    ToggleNightLight,
     SetProfile(String),
     Power(PowerAction),
     /// The Power tab's charge limit button: `true` charges to 100 % once, `false` keeps the limit.
@@ -188,6 +194,7 @@ impl Command {
             Command::ToggleBluetooth => toggle_label(ToggleId::Bluetooth).into(),
             Command::ToggleDnd => toggle_label(ToggleId::Dnd).into(),
             Command::ToggleKeepAwake => toggle_label(ToggleId::KeepAwake).into(),
+            Command::ToggleNightLight => toggle_label(ToggleId::NightLight).into(),
             Command::SetProfile(p) => format!("Profile: {}", profile_label(p)),
             Command::Power(a) => a.label().into(),
             Command::BatteryAsk(true) => "Charge to 100 % until unplugged".into(),
@@ -229,12 +236,14 @@ pub enum Action {
     UnitReset,
     /// Read the tab again, now.
     Refresh,
+    /// Sound tab: mute or unmute the node under the cursor.
+    Mute,
 }
 
 impl Action {
     /// Every action. One `GoTab` per tab, right after `PrevTab`, in tab
     /// order (a test checks the list against `Tab::ALL`).
-    pub const ALL: [Action; 30] = [
+    pub const ALL: [Action; 31] = [
         Action::Quit,
         Action::Back,
         Action::Help,
@@ -265,6 +274,7 @@ impl Action {
         Action::UnitRestart,
         Action::UnitReset,
         Action::Refresh,
+        Action::Mute,
     ];
 
     /// The action's name in `[keys]` of config.toml. The tab keys are `tab_1` to `tab_8`, numbered
@@ -294,6 +304,7 @@ impl Action {
             Action::UnitRestart => "unit_restart".into(),
             Action::UnitReset => "unit_reset".into(),
             Action::Refresh => "refresh".into(),
+            Action::Mute => "mute".into(),
         }
     }
 
@@ -328,6 +339,7 @@ impl Action {
             Action::UnitRestart => "Restart unit".into(),
             Action::UnitReset => "Clear failed state".into(),
             Action::Refresh => "Refresh".into(),
+            Action::Mute => "Mute".into(),
         }
     }
 }
@@ -348,6 +360,9 @@ pub fn palette_entries(profiles: &[String], display_profiles: &[String], session
     let mut v: Vec<Command> = vec![Command::ToggleDnd, Command::ToggleWifi, Command::ToggleBluetooth];
     if session.keep_awake.is_some() {
         v.push(Command::ToggleKeepAwake);
+    }
+    if session.night_light.is_some() {
+        v.push(Command::ToggleNightLight);
     }
     v.extend(Tab::ALL.map(Command::GoTab));
     v.extend(External::ALL.map(Command::Open));

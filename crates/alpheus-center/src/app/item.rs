@@ -5,8 +5,9 @@
 use super::DiagItem;
 use super::Loadable;
 use super::action::Command;
-use crate::backends::{AudioStatus, BtStatus, NetStatus, Profiles, Volume};
+use crate::backends::{AudioStatus, BtStatus, DndState, NetStatus, Profiles, Volume};
 use crate::displays::Output;
+use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::shield::ShieldBody;
 
@@ -18,9 +19,13 @@ pub struct Data {
     pub brightness: Loadable<u8>,
     pub network: Loadable<NetStatus>,
     pub bluetooth: Loadable<BtStatus>,
-    pub dnd: Loadable<bool>,
+    pub dnd: Loadable<DndState>,
     /// `Ready(None)`: the state cannot be told (the tile shows `·`, never off).
     pub keep_awake: Loadable<Option<bool>>,
+    /// `Ready(None)`: no keyboard backlight (the slider is not listed).
+    pub kbd: Loadable<Option<Kbd>>,
+    /// `[quick] night_light`, as `keep_awake`: `Ready(None)` shows `·`.
+    pub night_quick: Loadable<Option<bool>>,
     pub profiles: Loadable<Profiles>,
     pub audio: Loadable<AudioStatus>,
     pub displays: Loadable<Vec<Output>>,
@@ -35,11 +40,13 @@ pub struct Data {
 pub enum SliderId {
     Volume,
     Brightness,
+    /// The keyboard backlight, over the LED's own levels.
+    Kbd,
     Node(u32),
 }
 
 /// A switch with two states. Wi-Fi is on Home and on the Network tab, Bluetooth on Home and the
-/// Bluetooth tab; Do not disturb and Keep awake are on Home only (no tab of their own).
+/// Bluetooth tab; Do not disturb, Keep awake and Night light are on Home only (no tab of their own).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ToggleId {
     Wifi,
@@ -48,6 +55,7 @@ pub enum ToggleId {
     KeepAwake,
     /// Shield mode, on the Network tab.
     Shield,
+    NightLight,
 }
 
 /// Focusable element of the current tab (order = display order).

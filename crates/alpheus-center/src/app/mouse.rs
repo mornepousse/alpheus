@@ -46,6 +46,7 @@ impl App {
                 Some(Target::ConfirmYes) => self.dialog_answer(true, now),
                 Some(Target::ConfirmNo) => self.dialog_answer(false, now),
                 Some(Target::PaletteEntry(i)) => self.palette_run(Some(i), now),
+                Some(Target::DndChoice(i)) => self.dnd_pick(i, now),
                 Some(Target::PanelField(f)) => self.panel_focus(f),
                 Some(Target::PanelStep { field, dir }) => {
                     self.panel_focus(field);
@@ -68,13 +69,7 @@ impl App {
         let Some((rect, target)) = hit else { return };
         match target {
             Target::Tab(t) => self.go_tab(t, now),
-            Target::Item(i) => {
-                if self.tab == Tab::Diagnostics && self.diag_click(i) {
-                    return;
-                }
-                self.focus = i;
-                self.activate(now);
-            }
+            Target::Item(i) => self.click_item(i, now),
             Target::Slider { item } => {
                 self.focus = item;
                 if let Some(Item::Slider(id)) = self.focused() {
@@ -118,6 +113,15 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    /// A press on item `i`: the Diag tab's own rows first, else the item takes the focus and acts.
+    fn click_item(&mut self, i: usize, now: Instant) {
+        if self.tab == Tab::Diagnostics && self.diag_click(i) {
+            return;
+        }
+        self.focus = i;
+        self.click_activate(now);
     }
 
     /// Yes/no of a dialog, depending on the open overlay.

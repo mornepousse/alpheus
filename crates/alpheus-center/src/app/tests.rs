@@ -14,7 +14,7 @@ fn later(ms: u64) -> Instant {
 fn startup_requests_home() {
     let mut a = app();
     assert_eq!(a.tab, Tab::Home);
-    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.domains().to_vec())]);
+    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.read_domains(&a.session))]);
     assert_eq!(a.data.volume, Loadable::Loading);
 }
 
@@ -124,8 +124,8 @@ fn stale_read_ignored_during_a_toggle() {
 fn other_domains_keep_being_read_during_a_toggle() {
     let mut a = ready_app();
     a.toggle(ToggleId::Wifi, Instant::now());
-    a.on_update(Update::Dnd(Ok(true)), Instant::now());
-    assert_eq!(a.data.dnd, Loadable::Ready(true));
+    a.on_update(Update::Dnd(Ok(DndState { on: true, until: None })), Instant::now());
+    assert_eq!(a.toggle_loadable(ToggleId::Dnd), Loadable::Ready(true));
 }
 
 #[test]
@@ -322,7 +322,7 @@ fn successful_action() {
     a.on_update(Update::Done(Op::SetWifi(false), Ok(())), Instant::now());
     assert_eq!(a.toasts[0].text, "Wi-Fi: off");
     assert_eq!(a.status.last.as_deref(), Some("Wi-Fi: off"));
-    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.domains().to_vec())]);
+    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.read_domains(&a.session))]);
     a.on_update(Update::Done(Op::SetDefault(116), Ok(())), Instant::now());
     assert_eq!(a.toasts[1].text, "Output: CasqueBT");
     a.on_update(Update::Done(Op::SetDefault(113), Ok(())), Instant::now());
@@ -351,7 +351,7 @@ fn failed_action() {
 fn tick_refreshes_home_every_second() {
     let mut a = ready_app();
     a.on_tick(later(1100));
-    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.domains().to_vec())]);
+    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.read_domains(&a.session))]);
     a.on_tick(later(1500));
     assert!(a.take_requests().is_empty());
 }
@@ -365,7 +365,7 @@ fn tick_does_not_reread_a_failed_domain() {
     assert_eq!(r.len(), 1);
     let Request::Refresh(ds) = &r[0] else { panic!("{r:?}") };
     assert!(!ds.contains(&Domain::Dnd));
-    assert_eq!(ds.len(), 6);
+    assert_eq!(ds.len(), 7);
 }
 
 #[test]
@@ -582,11 +582,11 @@ fn an_unconfigured_keep_awake_is_never_read() {
             .collect::<Vec<_>>()
     };
     let first = reads(&mut a);
-    assert_eq!(first.len(), 6, "the first load: {first:?}");
+    assert_eq!(first.len(), 7, "the first load: {first:?}");
     assert!(!first.contains(&Domain::KeepAwake));
     a.on_tick(later(1100));
     let tick = reads(&mut a);
-    assert_eq!(tick.len(), 6, "a later tick: {tick:?}");
+    assert_eq!(tick.len(), 7, "a later tick: {tick:?}");
     assert!(!tick.contains(&Domain::KeepAwake));
     // Leaving the tab and coming back reads the tab's domains again, still without it.
     a.go_tab(Tab::Sound, later(1200));

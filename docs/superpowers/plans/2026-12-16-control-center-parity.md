@@ -638,9 +638,9 @@ Worktree `.worktrees/ccp-home`.
 **Interfaces:**
 - Produces: `pub struct DndState { pub on: bool, pub until: Option<i64> }`; `Notifications::dnd_state(&self) -> BResult<DndState>` (the state file's text, as the daemon writes it); `Notifications::set_dnd_end(&self, end: DndEnd) -> BResult<()>` (`dnd on for <s>` / `dnd on until <t>`); the list from `dnd_choices::CHOICES`, its labels from `dnd_choices::label`, the request from `dnd_choices::dnd_request` (`Off`, `30 minutes`, `1 hour`, `2 hours`, `Until 08:00` from `[quick] dnd_until`, `Until I turn it off`); Space toggles as today; Enter or → opens it; the tile `until HH:MM` when timed.
 
-- [ ] **Step 1: Write the failing tests:** `the_six_durations_send_the_panels_requests` (each choice → the exact `Request`); `a_timed_dnd_reads_until`; snapshots (Home dashboard with `until 09:30`; the list open) at 80×24 and 87×26.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: send `For(3600)` for `30 minutes`, see the table fail; restore.
-- [ ] **Step 3:** Commit `feat(center): do-not-disturb for a while from Home`.
+- [x] **Step 1: Write the failing tests:** `the_six_durations_send_the_panels_requests` (each choice → the exact `Request`); `a_timed_dnd_reads_until`; snapshots (Home dashboard with `until 09:30`; the list open) at 80×24 and 87×26.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: send `For(3600)` for `30 minutes`, see the table fail; restore.
+- [x] **Step 3:** Commit `feat(center): do-not-disturb for a while from Home`.
 
 ### Task 33: The keyboard backlight
 
@@ -651,9 +651,9 @@ Worktree `.worktrees/ccp-home`.
 **Interfaces:**
 - Produces: `pub trait KbdBacklight: Send + Sync { fn read(&self) -> BResult<Option<Kbd>>; fn set(&self, device: &str, level: u8) -> BResult<()>; }`; `SysKbd::new(exec, dir: PathBuf, shown: bool)` (`radios::kbd_backlight::find`; `set` runs `quick_argv::kbd_argv`; 0 allowed; steps over the LED's own levels with `kbd_backlight::step`).
 
-- [ ] **Step 1: Write the failing tests:** `kbd_follows_the_led` (temporary LED tree: none → hidden; `kbd_backlight = false` → hidden, no read; a ThinkPad-like max 2 → three steps 0,1,2); `the_slider_runs_brightnessctl_on_the_led` (exact line); dashboard snapshots at 87×26 with and without the gauge (Home's dashboard fits a third gauge: snapshot first, spec "Left to the builder").
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: step by percent instead of levels, see the max-2 table fail; restore.
-- [ ] **Step 3:** Commit `feat(center): the keyboard backlight on Home`.
+- [x] **Step 1: Write the failing tests:** `kbd_follows_the_led` (temporary LED tree: none → hidden; `kbd_backlight = false` → hidden, no read; a ThinkPad-like max 2 → three steps 0,1,2); `the_slider_runs_brightnessctl_on_the_led` (exact line); dashboard snapshots at 87×26 with and without the gauge (Home's dashboard fits a third gauge: snapshot first, spec "Left to the builder").
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: step by percent instead of levels, see the max-2 table fail; restore.
+- [x] **Step 3:** Commit `feat(center): the keyboard backlight on Home`.
 
 ### Task 34: The `[quick]` night light switch
 
@@ -663,9 +663,9 @@ Worktree `.worktrees/ccp-home`.
 **Interfaces:**
 - Produces: `Energy::night_light(&self) -> BResult<Option<bool>>`, `Energy::toggle_night_light(&self) -> BResult<()>`, exactly keep awake's rules (shown only with a `toggle`; `Ready(None)` shows `·`).
 
-- [ ] **Step 1: Write the failing tests:** `night_light_follows_keep_awakes_rules` (the keep-awake test table, run for both toggles); snapshots of the dashboard with the fifth tile at 80×24 and 87×26.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: read `keep_awake`'s state for night light, see the table fail; restore.
-- [ ] **Step 3:** Commit `feat(center): the [quick] night light switch on Home`.
+- [x] **Step 1: Write the failing tests:** `night_light_follows_keep_awakes_rules` (the keep-awake test table, run for both toggles); snapshots of the dashboard with the fifth tile at 80×24 and 87×26.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: read `keep_awake`'s state for night light, see the table fail; restore.
+- [x] **Step 3:** Commit `feat(center): the [quick] night light switch on Home`.
 
 ### Task 35: Mute in the Sound tab
 
@@ -675,14 +675,14 @@ Worktree `.worktrees/ccp-home`.
 **Interfaces:**
 - Produces: `Sound::toggle_mute(&self, node: NodeRef) -> BResult<()>` → `wpctl set-mute <id>|@DEFAULT_AUDIO_SOURCE@ toggle`; `m` on a focused node toggles it; the default input's row reads the panel's Microphone state.
 
-- [ ] **Step 1: Write the failing tests:** `m_mutes_the_focused_node` (exact line for `Id(64)`); `m_is_bound_by_default_and_rebindable` (`[keys] mute = ["u"]`); Sound snapshots with a muted input.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: send `set-mute <id> 1` instead of `toggle`, see the exact line fail; restore.
-- [ ] **Step 3:** Commit `feat(center): mute any audio node with m`.
+- [x] **Step 1: Write the failing tests:** `m_mutes_the_focused_node` (exact line for `Id(64)`); `m_is_bound_by_default_and_rebindable` (`[keys] mute = ["u"]`); Sound snapshots with a muted input.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: send `set-mute <id> 1` instead of `toggle`, see the exact line fail; restore.
+- [x] **Step 3:** Commit `feat(center): mute any audio node with m`.
 
 ### Task 36: Home and Sound docs and measurements
 
-- [ ] **Step 1 (measurement agent):** `alpheus` PSS on Home and on Sound; daemon at rest with the center open on Home (0 wake-ups); **the open time of Home's dashboard on the X230t** (`mae@192.168.1.20`, binaries built on pc-simu), back to back against the plan's branch after Lot 0: budget **under 2 ms more** (spec). Record.
-- [ ] **Step 2:** Docs: `control-center.md` (Home, Sound, the key table: `m`), `configuration.md` (`config.toml [keys]` default for `mute`), `quick-settings.md` one line each, `CHANGELOG.md`. Commit `docs(center): Home's keyboard backlight, night light and DnD durations, Sound's mute`.
+- [x] **Step 1 (measurement agent):** `alpheus` PSS on Home and on Sound; daemon at rest with the center open on Home (0 wake-ups); **the open time of Home's dashboard on the X230t** (`mae@192.168.1.20`, binaries built on pc-simu), back to back against the plan's branch after Lot 0: budget **under 2 ms more** (spec). Record.
+- [x] **Step 2:** Docs: `control-center.md` (Home, Sound, the key table: `m`), `configuration.md` (`config.toml [keys]` default for `mute`), `quick-settings.md` one line each, `CHANGELOG.md`. Commit `docs(center): Home's keyboard backlight, night light and DnD durations, Sound's mute`.
 
 ---
 

@@ -25,8 +25,8 @@
 
 use crate::app::diagnostics::{HealthRead, health};
 use crate::backends::{
-    AudioStatus, BResult, BackendError, Backends, BtStatus, CheckResult, JournalRead, NetStatus, NodeRef, PokeAnswer, PowerAction,
-    Profiles, UnitAction, Volume,
+    AudioStatus, BResult, BackendError, Backends, BtStatus, CheckResult, DndState, JournalRead, NetStatus, NodeRef, PokeAnswer,
+    PowerAction, Profiles, UnitAction, Volume,
 };
 use crate::config::Check;
 use crate::diagnostics::analyze::Blame;
@@ -36,6 +36,8 @@ use crate::diagnostics::show::Restarts;
 use crate::diagnostics::units::FailedUnit;
 use crate::displays::Plan;
 use crate::displays::wire::Snapshot;
+use alpheus_common::launcher_ipc::DndEnd;
+use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::shield::ShieldBody;
 use std::ffi::OsString;
@@ -50,6 +52,10 @@ pub enum Domain {
     Brightness,
     Dnd,
     KeepAwake,
+    /// The keyboard's backlight (Home), read only when `[quick] kbd_backlight` allows it.
+    KbdBacklight,
+    /// `[quick] night_light`'s state (Home), read only with a `toggle` configured.
+    NightQuick,
     Profiles,
     Network,
     Bluetooth,
@@ -67,11 +73,13 @@ pub enum Domain {
 
 impl Domain {
     /// Every domain.
-    pub const ALL: [Domain; 13] = [
+    pub const ALL: [Domain; 15] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
         Domain::KeepAwake,
+        Domain::KbdBacklight,
+        Domain::NightQuick,
         Domain::Profiles,
         Domain::Network,
         Domain::Bluetooth,
@@ -94,6 +102,16 @@ pub enum Op {
     SetWifi(bool),
     SetBluetooth(bool),
     SetDnd(bool),
+    /// Do not disturb on for a while or until a time (the six durations of Home).
+    SetDndUntil(DndEnd),
+    /// The keyboard backlight's own level on the LED named.
+    SetKbd(String, u8),
+    /// Flips a node's mute (`m` on the Sound tab).
+    ToggleMute(NodeRef),
+    /// Presses `[quick] night_light`'s toggle; `now_on` is the state aimed for.
+    ToggleNightLight {
+        now_on: bool,
+    },
     /// Toggles "Keep awake"; `now_on` is the state aimed for, known at the
     /// time of the action (so the success message doesn't depend on a
     /// stale read arriving in the meantime).
@@ -180,8 +198,10 @@ pub enum Update {
     Brightness(BResult<u8>),
     Network(BResult<NetStatus>),
     Bluetooth(BResult<BtStatus>),
-    Dnd(BResult<bool>),
+    Dnd(BResult<DndState>),
     KeepAwake(BResult<Option<bool>>),
+    Kbd(BResult<Option<Kbd>>),
+    NightQuick(BResult<Option<bool>>),
     Profiles(BResult<Profiles>),
     Audio(BResult<AudioStatus>),
     Displays(BResult<Snapshot>),
@@ -205,12 +225,17 @@ impl Op {
     pub fn domains(&self) -> &'static [Domain] {
         match self {
             Op::SetVolume(NodeRef::DefaultSink, _) => &[Domain::Volume, Domain::Audio],
-            Op::SetVolume(NodeRef::Id(_), _) | Op::SetDefault(_) => &[Domain::Audio, Domain::Volume],
+            Op::ToggleMute(NodeRef::DefaultSource) => &[Domain::Audio],
+            Op::SetVolume(NodeRef::Id(_) | NodeRef::DefaultSource, _) | Op::SetDefault(_) | Op::ToggleMute(_) => {
+                &[Domain::Audio, Domain::Volume]
+            }
             Op::SetBrightness(_) => &[Domain::Brightness],
             Op::SetWifi(_) => &[Domain::Network],
             Op::SetBluetooth(_) => &[Domain::Bluetooth],
-            Op::SetDnd(_) => &[Domain::Dnd],
+            Op::SetDnd(_) | Op::SetDndUntil(_) => &[Domain::Dnd],
             Op::ToggleKeepAwake { .. } => &[Domain::KeepAwake],
+            Op::SetKbd(..) => &[Domain::KbdBacklight],
+            Op::ToggleNightLight { .. } => &[Domain::NightQuick],
             Op::SetProfile(_) => &[Domain::Profiles],
             Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => &[Domain::Displays],
             Op::BatteryAsk(_) => &[Domain::Battery],
@@ -249,10 +274,12 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
     match d {
         Domain::Volume => Update::Volume(b.sound.volume()),
         Domain::Brightness => Update::Brightness(b.brightness.get()),
-        Domain::Dnd => Update::Dnd(b.notifications.dnd()),
+        Domain::Dnd => Update::Dnd(b.notifications.dnd_state()),
         // A state that cannot be told (no `state` configured) is `None`: the tile shows `·`, never off;
         // the toggle still runs.
         Domain::KeepAwake => Update::KeepAwake(b.energy.keep_awake()),
+        Domain::KbdBacklight => Update::Kbd(b.kbd.read()),
+        Domain::NightQuick => Update::NightQuick(b.energy.night_light()),
         Domain::Profiles => Update::Profiles(b.energy.profiles()),
         Domain::Network => Update::Network(b.network.status()),
         Domain::Bluetooth => Update::Bluetooth(b.bluetooth.status()),
@@ -322,7 +349,11 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::SetWifi(on) => b.network.set_wifi(*on),
         Op::SetBluetooth(on) => b.bluetooth.set_power(*on),
         Op::SetDnd(on) => b.notifications.set_dnd(*on),
+        Op::SetDndUntil(end) => b.notifications.set_dnd_end(*end),
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),
+        Op::SetKbd(device, level) => b.kbd.set(device, *level),
+        Op::ToggleMute(node) => b.sound.toggle_mute(*node),
+        Op::ToggleNightLight { .. } => b.energy.toggle_night_light(),
         Op::SetProfile(p) => b.energy.set_profile(p),
         Op::Power(a) => b.power.perform(*a),
         Op::PowerEntry(i) => b.power.entry(*i),

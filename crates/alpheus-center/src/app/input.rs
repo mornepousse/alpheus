@@ -48,6 +48,7 @@ impl App {
             Overlay::Keep(_) => return self.key_keep(e),
             Overlay::Panel(_) => return self.key_panel(e, now),
             Overlay::SaveProfile(_) => return self.key_save(e, now),
+            Overlay::DndDurations(_) => return self.key_dnd(e, now),
             Overlay::None => {}
         }
         if self.search.editing {
@@ -311,6 +312,7 @@ impl App {
             // other tab they do nothing.
             Action::UnitRestart | Action::UnitReset => {}
             Action::Refresh => self.refresh_tab(now),
+            Action::Mute => self.mute_focused(),
         }
     }
 }

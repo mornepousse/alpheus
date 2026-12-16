@@ -92,8 +92,10 @@ pub fn ready_app() -> App {
             powered: true,
             connected: vec![BtDevice { mac: "AA:BB:CC:DD:EE:01".into(), name: "CasqueBT".into() }],
         }),
-        dnd: Loadable::Ready(false),
+        dnd: Loadable::Ready(DndState::default()),
         keep_awake: Loadable::Ready(Some(false)),
+        kbd: Loadable::Loading,
+        night_quick: Loadable::Loading,
         profiles: Loadable::Ready(Profiles {
             active: "balanced".into(),
             available: vec!["performance".into(), "balanced".into(), "power-saver".into()],

@@ -24,6 +24,7 @@ pub mod daemon;
 pub mod diagnostics;
 pub mod displays;
 pub mod energy;
+pub mod kbd;
 pub mod network;
 pub mod night;
 pub mod notifications;
@@ -42,9 +43,10 @@ pub use displays::{DaemonDisplays, Displays};
 pub type Env = Arc<dyn Fn(&str) -> Option<OsString> + Send + Sync>;
 
 pub use energy::{Energy, PowerProfiles, Profiles};
+pub use kbd::{KbdBacklight, SysKbd};
 pub use network::{Connection, NetStatus, Network, NmCli};
 pub use night::{DaemonNightLight, NightLight};
-pub use notifications::{DaemonDnd, Notifications};
+pub use notifications::{DaemonDnd, DndState, Notifications};
 pub use portal::{DaemonPortal, Portal};
 pub use power::{KeepAwake, Power, PowerAction, SessionCommands, SessionPower};
 pub use shield::{DaemonShield, Shield};
@@ -136,6 +138,7 @@ pub struct Backends {
     pub bluetooth: Arc<dyn Bluetooth>,
     pub energy: Arc<dyn Energy>,
     pub notifications: Arc<dyn Notifications>,
+    pub kbd: Arc<dyn KbdBacklight>,
     pub power: Arc<dyn Power>,
     pub displays: Arc<dyn Displays>,
     pub battery: Arc<dyn BatteryLimit>,
@@ -157,8 +160,12 @@ impl Backends {
             brightness: Arc::new(BrightnessCtl::new(exec.clone())),
             network: Arc::new(NmCli::new(exec.clone())),
             bluetooth: Arc::new(BluetoothCtl::new(exec.clone())),
-            energy: Arc::new(PowerProfiles::new(exec.clone(), session.keep_awake.clone(), PathBuf::from("/proc"), env)),
+            energy: Arc::new(
+                PowerProfiles::new(exec.clone(), session.keep_awake.clone(), PathBuf::from("/proc"), env)
+                    .with_night_light(session.night_light.clone()),
+            ),
             notifications: Arc::new(DaemonDnd::new(crate::paths::state_dir(), crate::launcher_ipc::socket_path(&runtime_dir))),
+            kbd: Arc::new(SysKbd::new(exec.clone(), session.kbd_backlight_dir.clone(), session.kbd_backlight)),
             power: Arc::new(SessionPower::new(exec.clone(), session)),
             displays: Arc::new(DaemonDisplays::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             battery: Arc::new(DaemonBattery::new(crate::launcher_ipc::socket_path(&runtime_dir))),
@@ -177,6 +184,7 @@ impl Backends {
     pub fn system_isolated(exec: Arc<dyn Executor>, runtime_dir: PathBuf) -> Self {
         let mut b = Backends::system(exec.clone(), runtime_dir.clone(), SessionCommands::default(), Arc::new(|_| None));
         b.energy = Arc::new(PowerProfiles::new(exec.clone(), None, runtime_dir.join("no-proc"), Arc::new(|_| None)));
+        b.kbd = Arc::new(SysKbd::new(exec.clone(), runtime_dir.join("no-leds"), true));
         b.notifications = Arc::new(DaemonDnd::new(runtime_dir.join("no-state"), crate::launcher_ipc::socket_path(&runtime_dir)));
         b.diagnostics =
             Arc::new(SystemdTools::for_tests(exec, vec![runtime_dir.join("no-journal")], crate::diagnostics::report::HostFacts::default()));

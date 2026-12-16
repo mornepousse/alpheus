@@ -15,6 +15,12 @@ use ratatui::buffer::Buffer;
 use ratatui::crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use std::time::Instant;
 
+// The items' indices of the default layout (no keyboard backlight): `home_item_indices_match_the_app`.
+const WIFI: usize = 2;
+const BLUETOOTH: usize = 3;
+const DND: usize = 4;
+const KEEP_AWAKE: usize = 5;
+
 /// The text of `r` on the drawn rows, one line per row.
 fn inside(rows: &[String], r: Rect) -> String {
     rows[usize::from(r.y)..usize::from(r.bottom())]
@@ -471,4 +477,100 @@ fn home_dashboard_without_keep_awake() {
     a.session.keep_awake = None;
     let rows = draw_at(&a, 120, 36, Some(T)).0;
     insta::assert_snapshot!("home_dashboard_without_keep_awake", rows.join("\n"));
+}
+
+/// A timed do-not-disturb: the tile's subtitle says when it ends, in the dashboard.
+#[test]
+fn a_timed_dnd_tile_reads_until() {
+    let mut a = ready_app();
+    let wall = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+    let at = alpheus_common::local_time::next_local(9, 30, wall).unwrap();
+    a.data.dnd = Loadable::Ready(crate::backends::DndState { on: true, until: Some(at) });
+    for (w, h, name) in [(87, 26, "home_dashboard_dnd_until_87x26"), (120, 36, "home_dashboard_dnd_until_120x36")] {
+        let rows = draw_at(&a, w, h, Some(T)).0;
+        let all = rows.join("\n");
+        assert!(all.contains("until 09:30"), "{w}x{h}:\n{all}");
+        insta::assert_snapshot!(name, all);
+    }
+    a.data.dnd = Loadable::Ready(crate::backends::DndState { on: true, until: None });
+    assert!(!draw_at(&a, 120, 36, Some(T)).0.join("\n").contains("until 0"), "untimed: no end");
+}
+
+/// The six durations as an overlay at 80x24 (the rows) and 87x26 (the dashboard); a click on a row
+/// sends it.
+#[test]
+fn the_durations_list_is_drawn_and_clicked() {
+    let mut a = ready_app();
+    a.focus = DND;
+    a.on_key(ratatui::crossterm::event::KeyEvent::new(ratatui::crossterm::event::KeyCode::Enter, KeyModifiers::NONE), Instant::now());
+    for (w, h, name) in [(80, 24, "home_dnd_durations_80x24"), (87, 26, "home_dnd_durations_87x26")] {
+        let (rows, _) = draw_at(&a, w, h, Some(T));
+        let all = rows.join("\n");
+        for s in ["Do not disturb", "30 minutes", "1 hour", "2 hours", "Until 08:00", "Until I turn it off", "● Off"] {
+            assert!(all.contains(s), "{w}x{h}: {s:?}\n{all}");
+        }
+        insta::assert_snapshot!(name, all);
+    }
+    let (_, hits) = draw_at(&a, 87, 26, Some(T));
+    let r = hits.find(Target::DndChoice(2)).expect("the third row");
+    press(&mut a, &hits, r.x + 2, r.y);
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::For(3600)))]);
+    assert_eq!(a.overlay, crate::app::Overlay::None);
+}
+
+/// The keyboard backlight: a second gauge in the brightness card on the dashboard, a row after
+/// Brightness in the rows; a press on its gauge picks the LED's nearest level.
+#[test]
+fn the_dashboard_fits_the_keyboard_gauge() {
+    let mut a = ready_app();
+    a.data.kbd =
+        Loadable::Ready(Some(alpheus_common::radios::kbd_backlight::Kbd { device: "tpacpi::kbd_backlight".into(), level: 1, max: 2 }));
+    for (w, h, name) in [(87, 26, "home_dashboard_kbd_87x26"), (120, 36, "home_dashboard_kbd_120x36"), (80, 24, "home_tab_kbd")] {
+        let (rows, hits) = draw_at(&a, w, h, Some(T));
+        let all = rows.join("\n");
+        assert!(all.contains("Keyboard"), "{w}x{h}:\n{all}");
+        assert!(hits.find(Target::Slider { item: 2 }).is_some(), "{w}x{h}: the gauge is clickable");
+        insta::assert_snapshot!(name, all);
+    }
+    // Every item still has its place: the tiles and the cards follow the items' order.
+    let (rows, hits) = draw_at(&a, 87, 26, Some(T));
+    let cards = item(&hits, VOLUME);
+    let (screen, kbd) = (hits.find(Target::Slider { item: BRIGHTNESS }).unwrap(), hits.find(Target::Slider { item: 2 }).unwrap());
+    assert!(screen.x > cards.right() && screen.x == kbd.x, "the two gauges share the brightness card: {screen:?} {kbd:?}");
+    assert!(kbd.y > screen.y && kbd.bottom() <= cards.bottom(), "the keyboard's under the screen's: {screen:?} {kbd:?}");
+    assert!(inside(&rows, item(&hits, 3)).contains("Wi-Fi"), "Wi-Fi moved one item down");
+    assert!(inside(&rows, item(&hits, 5)).contains("Do not"), "so did Do not disturb");
+    let (_, hits) = draw_at(&a, 87, 26, Some(T));
+    let bar = hits.find(Target::Slider { item: 2 }).unwrap();
+    press(&mut a, &hits, bar.right() - 1, bar.y);
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::SetKbd("tpacpi::kbd_backlight".into(), 2))]);
+}
+
+/// The fifth tile: Night light beside Keep awake, same states; a click presses its toggle.
+#[test]
+fn the_dashboard_fits_a_fifth_tile() {
+    let mut a = ready_app();
+    a.session.night_light = Some(crate::app::home::test_keep_awake());
+    a.data.night_quick = Loadable::Ready(Some(true));
+    for (w, h, name) in [(87, 26, "home_dashboard_night_87x26"), (120, 36, "home_dashboard_night_120x36"), (80, 24, "home_tab_night")] {
+        let (rows, hits) = draw_at(&a, w, h, Some(T));
+        let all = rows.join("\n");
+        assert!(all.contains("Night light") && all.contains("Keep awake"), "{w}x{h}:\n{all}");
+        assert!(hits.find(Target::Item(6)).is_some(), "{w}x{h}: the tile is clickable");
+        insta::assert_snapshot!(name, all);
+    }
+    let (rows, hits) = draw_at(&a, 87, 26, Some(T));
+    let tile = item(&hits, 6);
+    let text = inside(&rows, tile);
+    assert!(text.contains("Night light") && text.contains("ON"), "{text}");
+    for i in [DND, KEEP_AWAKE] {
+        let t = inside(&rows, item(&hits, i));
+        assert!(!t.contains('…'), "no label is cut to fit five tiles: {t}");
+    }
+    press(&mut a, &hits, tile.x + 1, tile.y + 1);
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::ToggleNightLight { now_on: false })]);
+    // Unknown: a dot, as Keep awake's.
+    a.data.night_quick = Loadable::Ready(None);
+    let (rows, hits) = draw_at(&a, 87, 26, Some(T));
+    assert!(inside(&rows, item(&hits, 6)).contains('·'));
 }
