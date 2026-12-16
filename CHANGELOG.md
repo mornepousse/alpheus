@@ -34,6 +34,14 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   `[auto] night_light`), answered by the daemon (`night-light`, `night-light auto|on|off`); the BT tab
   lists the paired devices, connected first, and Enter connects or disconnects one. See
   [docs/features/control-center.md](docs/features/control-center.md).
+- **A Voice tab in the control center, and a voice list in `[voice]`.** The ninth tab (`9`, `alpheus --tab
+  voice`) keeps a default reading speed and a voice among `[voice] voices = [{ name, value }]` (`{voice}` in
+  `tts`) in `$XDG_STATE_HOME/alpheus/voice`, reads a sample (`[voice] sample`, `alpheus-launch --read sample`),
+  opens the pronunciation file in `$VISUAL` or `$EDITOR` and resets; a speed stepped with the pill is saved when
+  the reading ends. `contrib/*-tts-lines --print-voices` prints the cached voices as `voices` lines. At rest the
+  daemon holds nothing more: 5 threads, 0 wake-ups, +0 to +12 KB anonymous with voices and a saved state; the
+  control center's PSS at start is +76 KB with nine tabs. See [docs/features/voice.md](docs/features/voice.md),
+  [docs/measurements.md](docs/measurements.md#control-center-parity-voice-2026-12-16).
 - **Kyutai TTS 1.6B for read aloud.** `contrib/kyutai-tts-lines` feeds Kyutai TTS (en_fr) one sentence
   per line, on an NVIDIA GPU with CUDA (no CPU fallback), with the same recording `estelle` comes
   from. See [docs/features/voice.md](docs/features/voice.md).

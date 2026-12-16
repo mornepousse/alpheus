@@ -83,7 +83,7 @@ cards below.
 - [**The OSD**](docs/features/osd.md): a pill for volume, microphone and brightness.
 - [**Quick settings**](docs/features/quick-settings.md): volume, brightness, Wi-Fi, Bluetooth, VPN,
   do-not-disturb, power profile, session buttons.
-- [**The control center**](docs/features/control-center.md): eight tabs from Sound to Diag, in a terminal (the daemon's managed window).
+- [**The control center**](docs/features/control-center.md): nine tabs from Sound to Voice, in a terminal (the daemon's managed window).
 - [**Displays**](docs/features/displays.md): screen layouts and profiles, with a "keep these settings?" trial.
 - [**Themes and bar styles**](docs/features/themes.md): fifteen presets or your wallpaper, light and dark, 23 bar styles.
 - [**Shield mode**](docs/features/shield.md): a public-network security mode, shown and switched by alpheus.

@@ -475,9 +475,9 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 **Files:**
 - Modify: `docs/features/voice.md`, `docs/features/control-center.md` (the key table `1`…`9`, the Voice section), `docs/configuration.md` (`[voice] voices`, `sample`, `{voice}`, `speed`'s new wording), `docs/cli.md` (`--tab voice`, `--read sample`), `docs/decisions.md` ("A voice choice is kept by name and a stale one is kept, not used"; "The voice list is written in the configuration, not asked of the engine"; and, as Lot 0's, "The control center asks the daemon only for what lives in the daemon"), `CHANGELOG.md` `[Unreleased]` *Added*, `README.md` if it lists the tabs, `docs/measurements.md`
 
-- [ ] **Step 1 (measurement agent, pc-simu, `flock -o`, back to back against `main`, release, three runs):** daemon startup PSS with `[voice]` off and on (`--test memory -- --exact voice::…`, the existing voice module; with `voices` and a state file for "on"); `alpheus` PSS on the Voice tab (`-p alpheus --test memory`); 0 wake-ups at rest with the center open on Voice (`--test cpu`, its at-rest case). Record deltas in `docs/measurements.md`, "### Control center parity: Voice (2026-12-…)".
-- [ ] **Step 2:** Write the docs; the CHANGELOG line carries the measured deltas.
-- [ ] **Step 3:** Run `nix develop -c cargo test -q --workspace | tail`, `clippy -D warnings`, `cargo doc` with `-D warnings` → PASS. Commit `docs(voice): the Voice tab, the saved settings and their cost`.
+- [x] **Step 1 (measurement agent, pc-simu, `flock -o`, back to back against `main`, release, three runs):** daemon startup PSS with `[voice]` off and on (`--test memory -- --exact voice::…`, the existing voice module; with `voices` and a state file for "on"); `alpheus` PSS on the Voice tab (`-p alpheus --test memory`); 0 wake-ups at rest with the center open on Voice (`--test cpu`, its at-rest case). Record deltas in `docs/measurements.md`, "### Control center parity: Voice (2026-12-…)".
+- [x] **Step 2:** Write the docs; the CHANGELOG line carries the measured deltas.
+- [x] **Step 3:** Run `nix develop -c cargo test -q --workspace | tail`, `clippy -D warnings`, `cargo doc` with `-D warnings` → PASS. Commit `docs(voice): the Voice tab, the saved settings and their cost`.
 
 ---
 

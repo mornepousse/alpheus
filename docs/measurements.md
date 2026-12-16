@@ -555,6 +555,49 @@ The voice tests compare the same bar of the same run:
   `a_watched_program_dies_on_interrupt_though_the_parent_ignores_it`). The runs above still reset SIGINT first
   (`perl -e '$SIG{INT}="DEFAULT"; exec @ARGV' -- ...`), as they predate the fix.
 
+### Control center parity: Voice (2026-12-16)
+
+Measured on pc-simu, release builds, the base `5eaa3ca7` (where Lot V started) and the tip `bc525847` (the
+Voice lots V1 and V2), each in its own scratch tree and target directory, under `flock -o`, `nice -n 19`,
+alternated and back to back, three runs each, SIGINT reset first. The tip carries all of V1 and V2
+(the saved settings, the verbs, the tab), not the tab alone.
+
+| Measure | Base (3 runs) | Tip (3 runs) |
+|---|---:|---:|
+| `startup_pss_per_source` `everything`, PSS at start (KB) | 10,554 / 10,554 / 10,566 | 10,782 / 10,786 / 10,782 |
+| same, `Pss_Anon` (KB) | 1,180 / 1,180 / 1,192 | 1,184 / 1,188 / 1,184 |
+| same, `bar only` PSS (KB) | 9,294 / 9,294 / 9,294 | 9,586 / 9,582 / 9,586 |
+| `voice_idle_with_tts_set`: `tts` set and idle over the same bar (KB, anonymous / PSS) | +24 / +24, +4 / +4, +0 / +0 | +20 / +84, +92 / +156, +0 / +44 |
+| `voice_off_costs_nothing` | 5 threads, 0 wake-ups, anonymous 1,212 to 1,216 vs 1,216 (one run 1,288 vs 1,212) | 5 threads, 0 wake-ups, anonymous 1,200 to 1,220 vs 1,220 to 1,224 |
+| `voice_idle_with_voices_and_a_saved_state` (voices and state over `tts` alone, tip only) | n/a | +0 / +0, +0 / +0, +12 / +12 KB (anonymous / PSS); 5 threads and 0 wake-ups, no engine |
+| `alpheus` (control center), PSS at start / every tab visited / after 20 more cycles (KB) | 3,641 / 3,869 / 3,981 (3 runs: 3,641 to 3,645, 3,869, 3,981 to 3,993) | 3,717 / 3,945 to 3,949 / 4,049 to 4,053 (eight tabs on the base, nine on the tip) |
+| same, anonymous at start / visited / cycled (KB) | 720 to 724 / 884 / 996 to 1,008 | 724 / 888 to 892 / 992 to 996 |
+| same, peak RSS (KB) | 5,560 to 5,572 | 5,628 to 5,632 |
+| control center at rest on Power (no period), 10 s, context switches / CPU ticks | 298 to 299 / 1 to 2 (Home: 458 to 463 / 5) | not measured (see below) |
+
+- The daemon's `everything` PSS rises by about 230 KB and `bar only` by about 290 KB on this machine against the
+  base: the binary is larger (code pages: the wire body, the settings, the verbs) while `Pss_Anon` is within
+  the runs' own spread (+4 to +8 KB). This is file pages, not heap, and the base's own readings of
+  `bar only` stay flat to the KB across runs, so it is a real step of the binary, paid once per daemon.
+- With `tts` set and idle the anonymous delta is within the bound (128 KB) in 3 of 3 runs; one run read
+  +92 KB, the others +20 and +0 (the base read +24, +4 and +0): the spread of the harness.
+- A `[voice]` with `voices` and a saved state holds nothing more than `tts` alone (+0, +0 and +12 KB), with
+  0 wake-ups and no thread: the state is read once at start. The test asserts that the daemon really read the
+  file (the speed and the voice by name) before it counts.
+- The control center walks nine tabs on the tip against eight: +76 KB PSS at start (the larger binary), the
+  visit and the 20 cycles grow the same as on the base (+228…+232 / +104 KB against +228 / +112…+124 KB) and anonymous
+  memory grows by the same amount (bound 1,024 KB). The Voice tab reads a daemon that is not there in this
+  harness and shows `the alpheus daemon is not running`.
+- **Wake-ups.** The control center's loop turns every 100 ms whatever the tab (`run.rs`'s `TURN`), so it has
+  no zero-wake-up rest; what the Voice tab owes is *nothing more* than a tab with no period. It has `refresh:
+  None` and `the_page_is_never_read_on_a_period` pins that a tick asks nothing, whatever the last read said.
+  The same 10 s on the tip's Voice tab was not run on pc-simu (the machine became unreachable before it);
+  the figures above for Power are the base's.
+- Not measured: the stripped binaries' sizes (pc-simu unreachable at that step). The daemon's two new verbs and
+  the state read answer from memory; nothing is resident that was not.
+- The tests bite: the one that reads the state asserts the speed and the voice; `the_page_is_never_read_on_a_period`
+  fails with `refresh: Some(2 s)` on the tab (mutated).
+
 ### The charge limit
 
 Measured 2026-12-07 on pc-simu, release builds, `startup_pss_per_source` of the memory suite
