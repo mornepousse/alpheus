@@ -1,25 +1,9 @@
 //! The resources popup's pure half: the rows it draws, the graphs' series, and its keys.
 //!
-//! This is the popup that opens from the bar's resources module. It is built from
-//! `system::Resources`, which holds the latest sample the bar read and a ring of the last 60
-//! (`History`), written on every tick of the bar's resources timer; the code that reads `/proc` and
-//! `/sys` to make those samples is `sources/resources.rs`. This file only reads them: a
-//! `ResourcesPopup` draws one block per item of `[resources] show`, and one per `disk_mounts` path
-//! for `disk` (`blocks`: its icon, name and current figure, then a graph two rows tall), a header with the span, and a `Monitor…` row, and answers
-//! keys and the pointer with a `ResourcesAction`. `series` turns an item's history into the
-//! graphs' points in permille, and `render` returns a `Boxed` that also carries the graphs, which
-//! the painter draws in pixels. The other half, `app.rs`, opens the popup, repaints it on each
-//! tick while it is open, and runs the `Monitor…` command.
-//!
-//! Never:
-//! - read a file or a clock, or start a thread or a command (a guardrail checks the thread and the
-//!   command, none checks the file or the clock): everything is handed in as arguments;
-//! - panic (a guardrail checks).
-//!
-//! See: docs/features/resources.md, and docs/decisions.md ("The resources history is kept always, as whole samples",
-//! "The resources popup spans 60 times the interval", "Every resources item keeps its block in the popup",
-//! "Each resources graph has a set scale; the network's follows its peak, with a floor",
-//! "The bar shows the fullest disk, the popup one block per path").
+//! Never: read a file or a clock, start a thread or a command, or panic; everything is handed in as
+//!   arguments.
+//! See: docs/features/resources.md, docs/decisions.md ("The resources history is kept always, as whole
+//!   samples")
 
 use crate::actions::Button;
 use crate::config::{ResourceItem, ResourcesConfig};

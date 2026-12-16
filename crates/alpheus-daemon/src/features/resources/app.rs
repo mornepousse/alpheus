@@ -1,22 +1,8 @@
 //! The resources popup's wiring: opens the popup, repaints it on each tick, runs `Monitor…`.
 //!
-//! A left press on the resources module toggles the popup (`PopupBody::Resources`, whose model is
-//! in `mod.rs`). Each tick of the bar's resources timer goes through `resources_tick`, which
-//! applies the new reading to the bar and then repaints the popup, but only while the
-//! popup is the one that is open. `Monitor…` runs `[actions] resources` as written, handed to the
-//! daemon's executor (the object every program the daemon runs goes through, which tests replace
-//! with a fake) and never waited for. `OPS` is this popup's row in the table of popups
-//! (`popup::POPUPS`), which is how the shared popup code reaches the functions below.
-//!
-//! Never:
-//! - own a timer: the bar's resources timer is the only clock, so nothing here wakes the daemon
-//!   (see docs/decisions.md, "The resources popup has no timer of its own");
-//! - wait for the command, or log it: the log line says `resources: monitor`, because the command's
-//!   program or arguments may name the user (see docs/decisions.md, "Logs carry fixed words and
-//!   numbers only");
-//! - panic (a guardrail checks).
-//!
-//! See: docs/features/resources.md.
+//! Never: own a timer (the bar's resources timer is the only clock), wait for the command or log it, or
+//!   panic.
+//! See: docs/features/resources.md, docs/decisions.md ("The resources popup has no timer of its own")
 
 use crate::clock::LocalTime;
 use crate::features::resources::{ResourcesAction, ResourcesPopup};

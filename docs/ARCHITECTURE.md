@@ -283,7 +283,7 @@ Each move updates its row.
 | [Power menu and profiles](features/power.md) | `power/`, `sources/dbus/power.rs` | no |
 | [Privacy](features/privacy.md) | `privacy/`, `pipewire/graph.rs` | no |
 | [Quick settings](features/quick-settings.md) | `quick/` | no |
-| [Resources](features/resources.md) | `resources/`, `sources/resources.rs`, `config/resources.rs` | no |
+| [Resources](features/resources.md) | `features/resources/`, `sources/resources.rs`, `config/resources.rs` | yes |
 | [Shield](features/shield.md) | `shield/`, `quick/shield.rs` | no |
 | [Themes](features/themes.md) | `appearance.rs`, `painter/`, `background.rs`, `placement.rs` | no |
 | [Timer](features/timer.md) | `timer/` | no |
@@ -449,7 +449,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   `the_capture_worker_always_mails_its_ending`,
   `the_recording_signal_reaches_only_the_recorder_alpheus_started`,
   `the_capture_logs_fixed_words_only`.
-- **`resources/`** ([resources](features/resources.md)). The popup's rows and graphs, from the ring
+- **`features/resources/`** ([resources](features/resources.md)). The popup's rows and graphs, from the ring
   of the last 60 samples in `system::Resources`.
   **Architecture invariant:** `the_resources_popup_has_no_panicking_path`,
   `a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading`.
