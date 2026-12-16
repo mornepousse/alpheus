@@ -409,6 +409,25 @@ fn a_click_on_the_current_tab_closes_the_sheet() {
 }
 
 #[test]
+fn the_recall_filter_stops_at_256_bytes() {
+    let mut l = recalling(&["one"]);
+    for _ in 0..300 {
+        l.key(Key::Char('a'));
+    }
+    assert_eq!(l.recall.as_ref().unwrap().filter.len(), 256);
+    // A wide character that would cross the cap is refused whole, not cut.
+    let mut l = recalling(&["one"]);
+    for _ in 0..255 {
+        l.key(Key::Char('a'));
+    }
+    l.key(Key::Char('é'));
+    assert_eq!(l.recall.as_ref().unwrap().filter.len(), 255);
+    l.key(Key::Backspace);
+    l.key(Key::Char('b'));
+    assert_eq!(l.recall.as_ref().unwrap().filter.len(), 255, "Backspace frees room");
+}
+
+#[test]
 fn a_held_delete_forgets_one_query_only() {
     let mut l = recalling(&["one", "two", "three"]);
     assert_eq!(l.key_repeat(Key::Delete, true), Outcome::Nothing, "an auto-repeat forgets nothing");

@@ -262,7 +262,8 @@ impl Launcher {
         let Some(r) = self.recall.as_mut() else { return Outcome::Nothing };
         let count = r.shown().len();
         match k {
-            Key::Char(c) => {
+            // The filter is typed text too: it stops at the longest query kept.
+            Key::Char(c) if r.filter.len() + c.len_utf8() <= crate::features::launcher::queries::QUERY_MAX => {
                 r.filter.push(c);
                 r.selected = 0;
             }
