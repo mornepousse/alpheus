@@ -230,7 +230,11 @@ impl Launcher {
         if self.recall.is_some() {
             return self.recall_click(index);
         }
-        // The open list's lines are not the results: it has its own bound (`run_listed`).
+        // The open list's lines are not the results: it has its own bound (`run_listed`). Only a
+        // left click runs one; a right click does nothing and the list stays.
+        if secondary && self.action_list.is_some() {
+            return Outcome::Nothing;
+        }
         if let Some(list) = self.action_list.take() {
             return self.run_listed(list, index);
         }
