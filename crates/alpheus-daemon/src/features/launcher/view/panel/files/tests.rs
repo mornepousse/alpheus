@@ -310,24 +310,39 @@ fn a_thumbnail_preview_snapshot() {
     insta::assert_snapshot!("thumbnail_preview", snapshot_with_shapes(&rows));
 }
 
+/// Where the card's shape is painted, in pixels, for 8 px columns, 16 px rows and a 10 px origin:
+/// what the painter does with a `Shape` (`row_y`: the slot's top, moved by the nudge in eighths).
+fn card_pixels(rows: &crate::list::Boxed) -> (u32, u32, u32, u32) {
+    let sh = rows.shapes.iter().find(|s| s.kind == crate::list::ShapeKind::Card).expect("a card");
+    let y = |slot: usize, nudge: i16| (10 + slot as i64 * 16 + (i64::from(nudge) * 16).div_euclid(i64::from(crate::list::EIGHTHS))) as u32;
+    (
+        10 + u32::from(sh.col) * 8,
+        y(sh.row, sh.nudge.0),
+        10 + (u32::from(sh.col) + u32::from(sh.width)) * 8,
+        y(sh.row + usize::from(sh.rows), sh.nudge.1),
+    )
+}
+
 #[test]
-fn the_thumbnail_lands_in_the_pane() {
+fn the_thumbnail_lands_in_the_card_as_it_is_painted() {
     let (l, b) = previewing(thumb());
-    let (x0, y0, x1, y1) = preview_cells(&l, &b).expect("room for a pane");
     let rows = draw_in(&l, &b);
-    // Under the title, inside the card, above the box's foot.
-    let card = crate::features::launcher::view::panel::geometry(&b).card.unwrap();
-    assert!(x0 >= card.0 + 2 && x1 <= card.1 - 2 && y1 < b.rows - 3 && y0 > 4, "{:?}", (x0, y0, x1, y1));
-    // The cells are blank text (the image is blitted over them).
-    for y in y0..y1 {
-        let line = &tool_text(&rows)[usize::from(y) - 1];
-        assert!(line.chars().skip(usize::from(x0)).take(usize::from(x1 - x0)).all(|c| c == ' '), "row {y}: {line:?}");
+    let area = preview_area(&l, &b, (10, 10), 16, |c| c as u32 * 8).expect("room for a pane");
+    let (cx0, cy0, cx1, cy1) = card_pixels(&rows);
+    // Equal margins left and right, the image under the card's top and a blank row above its foot.
+    assert_eq!(area.0 - cx0, cx1 - (area.0 + area.2), "margins: card {:?}, image {area:?}", (cx0, cx1));
+    assert!(area.1 > cy0 + 16 && area.1 + area.3 + 16 <= cy1, "card {:?}, image {area:?}", (cy0, cy1));
+    // The cells under it are blank text (the image is blitted over them), on the rows as painted.
+    let text = tool_text(&rows);
+    for y in (area.1 - 10) / 16..(area.1 + area.3 - 10) / 16 {
+        let line = &text[y as usize];
+        let (c0, c1) = ((area.0 - 10) / 8, (area.0 + area.2 - 10) / 8);
+        assert!(line.chars().skip(c0 as usize).take((c1 - c0) as usize).all(|c| c == ' '), "slot {y}: {line:?}");
     }
-    // A buffer laid out as the painter does it (8 px columns, 16 px rows, a 10 px margin): the
-    // blit's pixel at the pane's centre is the thumbnail's colour, the pane's corner outside is not.
+    // A buffer laid out as the painter does it: the blit's centre is the thumbnail's colour, the
+    // pane's edge outside is not.
     let (w, h) = (u32::from(b.columns) * 8 + 20, u32::from(b.rows) * 16 + 20);
     let mut px = vec![0x11u8; (w * h * 4) as usize];
-    let area = preview_area(&l, &b, (10, 10), 16, |c| c as u32 * 8).unwrap();
     let Some(PreviewContent::Thumb(t)) = l.preview() else { panic!("thumb") };
     alpheus_paint::pixels::blit_scaled(&mut px, w, h, area, (t.width, t.height, &t.rgba), alpheus_common::theme::Rgb(0, 0, 0));
     let (cx, cy) = (area.0 + area.2 / 2, area.1 + area.3 / 2);

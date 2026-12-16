@@ -11,7 +11,7 @@ use crate::features::launcher::matching::Source;
 use crate::features::launcher::model::{ActionList, Launcher, Recall};
 use crate::features::launcher::view::BoxLayout;
 use crate::features::launcher::view::Hint;
-use crate::features::launcher::view::sheet::{Card, CardAction, Field, Item, Sheet, SheetRow, Trail};
+use crate::features::launcher::view::sheet::{Card, CardAction, Field, Item, Look, Sheet, SheetRow, Trail};
 use crate::grid::Style;
 use crate::icons::{FILE_ICON, FOLDER_ICON};
 use std::borrow::Cow;
@@ -158,7 +158,9 @@ pub fn preview_cells(l: &Launcher, b: &BoxLayout) -> Option<(u16, u16, u16, u16)
 }
 
 /// `preview_cells` in pixels: (x, y, width, height), given where the rows start (`origin`, the
-/// frame's side and top), a row's height and the pixel edge of each column.
+/// frame's side and top), a row's height and the pixel edge of each column. The cells are in the
+/// ring's coordinates and `list::boxed` drops the ring, so a cell lies one column and one row
+/// before them, lower by the sheet's look's lift as every shape is (`row_y`).
 pub fn preview_area(
     l: &Launcher,
     b: &BoxLayout,
@@ -167,8 +169,12 @@ pub fn preview_area(
     edge: impl Fn(usize) -> u32,
 ) -> Option<(u32, u32, u32, u32)> {
     let (x0, y0, x1, y1) = preview_cells(l, b)?;
-    let (px0, px1) = (origin.0 + edge(usize::from(x0)), origin.0 + edge(usize::from(x1)));
-    let (py0, py1) = (origin.1 + u32::from(y0) * row_height, origin.1 + u32::from(y1) * row_height);
+    let (x0, x1) = (usize::from(x0).saturating_sub(1), usize::from(x1).saturating_sub(1));
+    // The launcher's sheet is `Look::Classic` (`launcher::sheet`): its lift is 0, kept in the sum.
+    let lift = i64::from(Look::Classic.lift()) * i64::from(row_height) / i64::from(crate::list::EIGHTHS);
+    let row = |r: u16| origin.1.saturating_add(u32::from(r.saturating_sub(1)) * row_height).saturating_add_signed(-lift as i32);
+    let (px0, px1) = (origin.0 + edge(x0), origin.0 + edge(x1));
+    let (py0, py1) = (row(y0), row(y1));
     Some((px0, py0, px1.saturating_sub(px0), py1.saturating_sub(py0)))
 }
 
