@@ -37,7 +37,7 @@
 //! the same popup").
 
 use crate::actions::{Button, Wheel};
-use crate::calendar::Calendar;
+use crate::features::calendar::Calendar;
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
 use crate::list::Boxed;
@@ -283,7 +283,7 @@ pub(crate) struct PopupOps {
 /// popup: its variant, its body in `PopupBody` and `module_popup`, an `OPS` row in its `*_app.rs`,
 /// listed here, and the module's `popup` in `modules.rs`.
 static POPUPS: [PopupOps; 8] = [
-    crate::calendar::app::OPS,
+    crate::features::calendar::app::OPS,
     crate::media::app::OPS,
     crate::notify::panel_app::OPS,
     crate::quick::app::OPS,

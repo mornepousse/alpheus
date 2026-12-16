@@ -2,6 +2,7 @@
 
 pub mod auto;
 pub mod battery;
+pub mod calendar;
 pub mod launcher;
 pub mod notes;
 pub mod portal;

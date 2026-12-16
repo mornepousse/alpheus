@@ -13,8 +13,8 @@
 //!
 //! See: docs/features/calendar.md.
 
-use crate::calendar::{Calendar, locale_first_day};
 use crate::clock::LocalTime;
+use crate::features::calendar::{Calendar, locale_first_day};
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};

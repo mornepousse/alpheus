@@ -43,9 +43,9 @@ fn the_power_menu_reads_the_top_rows_digits_by_position() {
 /// Which hooks run at a close hang on this map: every module body names its popup.
 #[test]
 fn every_module_body_names_its_popup_and_the_others_none() {
-    use crate::calendar::Calendar;
     use crate::clock::LocalTime;
     use crate::config::{NotificationsConfig, QuickConfig};
+    use crate::features::calendar::Calendar;
     use crate::media::Players;
     use crate::notify::Center;
     use crate::quick::Live;

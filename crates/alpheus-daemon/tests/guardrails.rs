@@ -1690,7 +1690,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "notify/panel.rs",
     "media/popup.rs",
     "popup.rs",
-    "calendar/mod.rs",
+    "features/calendar/mod.rs",
     "deadline.rs",
     "list.rs",
     "keys.rs",
