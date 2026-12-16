@@ -53,7 +53,9 @@ function wire(desk) {
   const paint = () => {
     const v = variant(preset, light.matches);
     for (const [key, prop] of Object.entries(VARS)) desk.style.setProperty(prop, v[key]);
-    for (const [i, p] of PRESETS.entries()) swatches[i].style.background = variant(p, light.matches).accent;
+    swatches.forEach((b, i) => {
+      b.style.background = variant(PRESETS[i], light.matches).accent;
+    });
   };
   const show = () => {
     desk.dataset.style = style;
@@ -111,9 +113,7 @@ function wire(desk) {
   };
   let clockTimer = null;
   let noteTimer = null;
-  const start = () => {
-    drawClock();
-    drawNote();
+  const begin = () => {
     clockTimer = setInterval(drawClock, 1000);
     noteTimer = setInterval(drawNote, 6000);
   };
@@ -124,13 +124,20 @@ function wire(desk) {
   };
   document.addEventListener("visibilitychange", () => {
     stop();
-    if (!document.hidden) start();
+    if (!document.hidden) {
+      drawClock();
+      begin();
+    }
   });
 
   light.addEventListener("change", paint);
   paint();
   show();
-  if (!document.hidden) start();
+  if (!document.hidden) {
+    drawClock();
+    drawNote();
+    begin();
+  }
 }
 
 if (typeof document !== "undefined") {

@@ -3,7 +3,7 @@
 //!
 //! See: docs/superpowers/specs/2026-12-16-site-docs-vitrine-design.md ("The living desktop").
 
-use alpheus_common::theme::presets::PRESETS;
+use alpheus_common::theme::presets::{preset, PRESETS};
 use alpheus_common::theme::settings::BarStyle;
 use alpheus_common::theme::{Rgb, Roles};
 
@@ -70,4 +70,51 @@ fn every_offered_style_is_a_bar_style() {
     for n in names {
         assert!(BarStyle::from_name(n).is_some(), "{n} is not a bar style");
     }
+}
+
+/// `#desk`'s custom properties in the CSS text from `from` up to the next `}`, as `--d-x: #rrggbb`.
+fn desk_block(css: &str, from: usize) -> String {
+    let end = from + css[from..].find('}').expect("end of block");
+    let names = ["bar", "pill", "popup", "fg", "dim", "accent", "on-accent", "red", "orange", "yellow", "green", "cyan", "blue", "purple"];
+    let mut out = String::new();
+    for css_name in names {
+        let key = format!("--d-{css_name}: ");
+        let at = css[from..end].find(&key).unwrap_or_else(|| panic!("{key} missing")) + from + key.len();
+        out.push_str(&format!("{css_name}={};", &css[at..at + 7]));
+    }
+    out
+}
+
+fn ink_expected(r: &Roles) -> String {
+    let h = &r.hues;
+    let cols = [
+        r.bar_bg,
+        r.pill_bg,
+        r.popup_bg,
+        r.fg,
+        r.fg_dim,
+        r.accent,
+        r.on_accent,
+        h.red,
+        h.orange,
+        h.yellow,
+        h.green,
+        h.cyan,
+        h.blue,
+        h.purple,
+    ];
+    let names = ["bar", "pill", "popup", "fg", "dim", "accent", "on-accent", "red", "orange", "yellow", "green", "cyan", "blue", "purple"];
+    names.iter().zip(cols).map(|(n, c)| format!("{n}={};", hex(c))).collect()
+}
+
+#[test]
+fn desk_css_defaults_are_ink() {
+    let path = format!("{}/../../site/style.css", env!("CARGO_MANIFEST_DIR"));
+    let css = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let ink = preset("ink").expect("ink");
+    let dark = css.find("#desk {").expect("#desk defaults");
+    assert_eq!(desk_block(&css, dark), ink_expected(&ink.dark), "dark defaults");
+    let light = dark + css[dark..].find("@media (prefers-color-scheme: light)").expect("light block");
+    let light = light + css[light..].find("#desk {").expect("#desk light");
+    assert_eq!(desk_block(&css, light), ink_expected(ink.light.as_ref().expect("ink light")), "light defaults");
 }
