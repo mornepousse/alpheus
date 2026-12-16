@@ -14,7 +14,7 @@ pub(crate) mod surface;
 
 use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
 pub(crate) use app::{Source, VoiceApp, read_text, request};
-pub use config::VoiceConfig;
+pub use config::{VoiceArg, VoiceConfig, VoiceEntry};
 pub use files::remove_stale;
 pub use lexicon::{Lexicon, LexiconError, load as load_lexicon};
 use serde::{Deserialize, Deserializer};

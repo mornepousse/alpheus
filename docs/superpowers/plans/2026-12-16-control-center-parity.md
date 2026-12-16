@@ -338,14 +338,14 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
   - `pub fn fill(template: &[String], out: Option<&Path>, file: Option<&Path>, dir: Option<&Path>, speed: Option<Speed>, voice: Option<&VoiceArg>) -> Vec<String>` (`{voice}` replaced whole, only with `Some`).
   - New guardrail `voice_args_are_built_only_from_the_config`: `VoiceArg(` appears in production code only in `features/voice/config.rs`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `voices_are_checked` (table, each error names `voice.voices`, `voice.tts` or `voice.sample` and never the value): `{voice}` twice in `tts`; `{voice}` in `player`; `{voice}` without `voices`; `voices` without `{voice}`; 33 entries; a duplicate name; an empty name; a 49-byte name; a name with `\n` (Review Focus 4); a value with a NUL; a 4,097-byte value; `sample = ""`. A valid list passes.
   - `the_voice_reaches_only_its_argument_whole`: `fill(["eng", "--voice", "{voice}", "--dir", "{dir}"], …, Some(&arg))` → `["eng", "--voice", "voices/alpha.wav", "--dir", "/r"]`; with `None`, `{voice}` stays as written (unreachable after `checked`, documented); a value with spaces stays one element.
   - `voice_text_never_in_an_argv` stays as it is and passes (the signature adds `Option<&VoiceArg>`, no text type).
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice::config voice::argv | tail` → FAIL.
-- [ ] **Step 3:** Implement; every existing `fill` call passes `None` for now.
-- [ ] **Step 4:** Run → PASS with `--test guardrails_voice`. Mutate: build a `VoiceArg(` in `app/read.rs`, see the new guardrail fail; drop the `{voice}`-in-`player` check, see its line fail; restore.
-- [ ] **Step 5:** Commit `feat(voice): a list of voices in [voice] and the {voice} placeholder`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice::config voice::argv | tail` → FAIL.
+- [x] **Step 3:** Implement; every existing `fill` call passes `None` for now.
+- [x] **Step 4:** Run → PASS with `--test guardrails_voice`. Mutate: build a `VoiceArg(` in `app/read.rs`, see the new guardrail fail; drop the `{voice}`-in-`player` check, see its line fail; restore.
+- [x] **Step 5:** Commit `feat(voice): a list of voices in [voice] and the {voice} placeholder`.
 
 ### Task 12: `settings.rs` and the state file
 

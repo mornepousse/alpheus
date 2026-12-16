@@ -236,7 +236,9 @@ impl Reading {
     fn start_engine(&mut self, cx: &ReadCx, out: &mut ReadOut) -> Vec<Act> {
         let Ok(folder) = make_reading_dir(cx.dir) else { return self.reader.fail() };
         self.folder = Some(folder.clone());
-        let Some(child) = start_fed(cx.exec, &fill(&cx.config.tts, None, None, Some(&folder), None)) else { return self.reader.fail() };
+        let Some(child) = start_fed(cx.exec, &fill(&cx.config.tts, None, None, Some(&folder), None, None)) else {
+            return self.reader.fail();
+        };
         self.engine = Some(Engine { child: Child::Fed(child), generation: cx.next(), token: None, answers: None });
         out.watch.push(Who::Engine);
         Vec::new()
@@ -256,7 +258,7 @@ impl Reading {
         let input = WatchedInput::Bytes(self.reader.sentence(n).as_bytes());
         let started = write_private(cx.dir, &voice_wav(n), b"")
             .ok()
-            .and_then(|()| start(cx.exec, &fill(&cx.config.tts, Some(&wav), None, None, speed), Some(input), None));
+            .and_then(|()| start(cx.exec, &fill(&cx.config.tts, Some(&wav), None, None, speed, None), Some(input), None));
         match started {
             Some(child) => {
                 self.engine = Some(Engine { child: Child::Run(child), generation: cx.next(), token: None, answers: None });
@@ -271,7 +273,7 @@ impl Reading {
     fn play(&mut self, cx: &ReadCx, n: usize, out: &mut ReadOut) -> Vec<Act> {
         let file = self.wavs.get(n).cloned().flatten().unwrap_or_else(|| cx.dir.join(voice_wav(n)));
         let speed = (cx.config.speed_at() == SpeedAt::Player).then(|| self.reader.speed());
-        let Some(child) = start(cx.exec, &fill(&cx.config.player, None, Some(&file), None, speed), None, None) else {
+        let Some(child) = start(cx.exec, &fill(&cx.config.player, None, Some(&file), None, speed, None), None, None) else {
             return self.reader.fail();
         };
         self.end_player(out);

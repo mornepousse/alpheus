@@ -238,3 +238,19 @@ fn the_reading_s_callbacks_are_guarded_and_area_stops_it() {
     let (stop, begin) = (area.find("read::stop(app)"), area.find("capture_begin"));
     assert!(stop.is_some() && stop < begin, "the reading is stopped before the capture begins");
 }
+
+/// A `{voice}` argument is made from a configured entry and nothing else: `VoiceArg(` is built in
+/// `config.rs` only, so no request, state file or sentence can put a text in an argv through it.
+#[test]
+fn voice_args_are_built_only_from_the_config() {
+    let mut built = 0;
+    for (name, code) in voice_files() {
+        let n = code.matches("VoiceArg(").count();
+        if name == "features/voice/config.rs" {
+            built += n;
+        } else {
+            assert_eq!(n, 0, "{name} builds a VoiceArg");
+        }
+    }
+    assert!(built >= 1, "the builder was found: {built}");
+}
