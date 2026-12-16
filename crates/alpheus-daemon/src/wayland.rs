@@ -481,7 +481,7 @@ pub struct App {
     /// notifications modules.
     pub(crate) failed_notice: Option<crate::failed::Notice>,
     /// The event hooks (hooks/app.rs): None when `[hooks]` sets none.
-    pub(crate) hooks: Option<crate::hooks::app::HooksApp>,
+    pub(crate) hooks: Option<crate::features::hooks::app::HooksApp>,
     /// Shield mode (shield/app.rs): None unless `[shield]` is configured.
     pub(crate) shield: Option<crate::shield::app::ShieldApp>,
     /// The OSD's trigger memory, surface and hide timer (osd/surface.rs).
@@ -608,7 +608,7 @@ impl App {
         let clipboard = Wants::of(&bar.config).any().then(|| crate::clipboard::app::ClipboardApp::bind(globals, qh, &bar.config)).flatten();
         let timer = crate::features::timer::app::TimerApp::new(&bar.config);
         let failed_notice = crate::failed::notice_wanted(&bar.config).then(crate::failed::Notice::default);
-        let hooks = crate::hooks::app::HooksApp::new(&bar.config.hooks);
+        let hooks = crate::features::hooks::app::HooksApp::new(&bar.config.hooks);
         let shield = crate::shield::app::ShieldApp::new(&bar.config.shield);
         // Optional: without it, no popup (menus, tooltips, calendar); the bar is unaffected.
         let xdg =

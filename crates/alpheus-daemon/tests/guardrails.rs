@@ -1743,7 +1743,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/launcher/calc.rs",
     "features/launcher/calc/units.rs",
     "notify/dnd.rs",
-    "hooks/mod.rs",
+    "features/hooks/mod.rs",
     "features/launcher/prefix.rs",
     "features/launcher/symbols.rs",
     "features/launcher/symbols/",
@@ -4252,9 +4252,9 @@ fn spawn_with_env_only_runs_hooks() {
         }
     }
     seen.sort();
-    // nonblocking.rs declares and delegates it (twice); hooks/app.rs calls it once.
-    assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["hooks/app.rs", "nonblocking.rs"]);
-    assert_eq!(seen[0].1, 1, "hooks/app.rs starts a hook in one place");
+    // nonblocking.rs declares and delegates it (twice); features/hooks/app.rs calls it once.
+    assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["features/hooks/app.rs", "nonblocking.rs"]);
+    assert_eq!(seen[0].1, 1, "features/hooks/app.rs starts a hook in one place");
 }
 
 /// The hooks see a sound or compositor message before the privacy indicators
@@ -4316,7 +4316,7 @@ fn log_statements_span_lines_and_ignore_a_semicolon_in_a_string() {
 #[test]
 fn hook_logs_carry_fixed_words_only() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "hooks/app.rs").expect("hooks/app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/hooks/app.rs").expect("features/hooks/app.rs").1;
     let production = production_code_without_comments(t);
     let statements = log_statements(&production);
     assert!(statements.len() >= 5, "the hook log statements were not found: {}", statements.len());
@@ -4362,7 +4362,7 @@ fn the_hooks_are_fed_where_state_changes() {
         let t = text(file);
         assert!(function_body(&t, signature).contains(call), "{signature} in {file} must call {call}");
     }
-    let app = text("hooks/app.rs");
+    let app = text("features/hooks/app.rs");
     let mut checked = 0;
     for (at, _) in app.match_indices("pub(crate) fn hooks_") {
         let body = function_body(&app[at..], "pub(crate) fn hooks_");
@@ -5576,7 +5576,7 @@ fn the_shield_logs_name_nothing() {
         "features/launcher/socket_glue.rs",
         "features/launcher/host.rs",
         "features/launcher/surface.rs",
-        "hooks/app.rs",
+        "features/hooks/app.rs",
         "watch.rs",
     ] {
         calls.extend(

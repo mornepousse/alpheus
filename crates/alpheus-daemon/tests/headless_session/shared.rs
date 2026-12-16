@@ -709,7 +709,7 @@ pub(crate) fn hook_calls(sway: &Sway, d: &Daemon, n: usize) -> Vec<String> {
 }
 /// Past the quiet window: an edge before it only moves a seed.
 pub(crate) fn past_the_quiet_window() {
-    thread::sleep(alpheus_daemon::hooks::QUIET + Duration::from_millis(500));
+    thread::sleep(alpheus_daemon::features::hooks::QUIET + Duration::from_millis(500));
 }
 pub(crate) const TIMER_END_MODULES: &str = "[\"timer\", \"notifications\", \"clock\"]";
 pub(crate) const NOTES_SHOWN: &str = "notes shown on";

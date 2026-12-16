@@ -3,6 +3,7 @@
 pub mod auto;
 pub mod battery;
 pub mod calendar;
+pub mod hooks;
 pub mod launcher;
 pub mod media;
 pub mod notes;
