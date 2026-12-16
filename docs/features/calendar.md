@@ -47,14 +47,14 @@ week_numbers = true
 
 ## How it is built
 
-Two files in `crates/alpheus-daemon/src/calendar/`:
+Two files in `crates/alpheus-daemon/src/features/calendar/`:
 
 - `mod.rs`: the pure model. `Calendar` (the shown month, today, the first day, whether week numbers
   show), `Month`, `iso_week`, and `locale_first_day` (the one function that reads the locale, with
   three small `unsafe` blocks that each say why they are sound). `Calendar::render` returns the
   popup's rows as cell grids. Dates are worked out in the file itself (days counted from 1 January
   1970), with no date crate. The tests sit at the bottom of the file, with their snapshots in
-  `calendar/snapshots/`.
+  `features/calendar/snapshots/`.
 - `app.rs`: the wiring. `OPS` is the calendar's row in the table of popups (`popup::POPUPS`):
   the toggle, the key handler and the pointer handler. `calendar_toggle` builds the `Calendar` from
   the current local time, the locale's first day and `[clock] week_numbers`, opens the popup and
@@ -67,7 +67,7 @@ reaches `calendar_key` and a wheel step `calendar_pointer`; both end in `calenda
 
 ## Rules it keeps
 
-- `the_tray_spawns_no_thread`: `calendar/mod.rs` starts no thread, process or command.
+- `the_tray_spawns_no_thread`: `features/calendar/mod.rs` starts no thread, process or command.
 - `render_normalises_out_of_range_fields`: `shown` and `first_day` are public fields, and `render`
   never panics whatever they hold.
 - The headless tests `menus::the_calendar_opens_on_the_clock_and_closes_on_escape_or_a_second_click`,

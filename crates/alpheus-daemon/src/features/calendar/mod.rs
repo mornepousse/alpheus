@@ -1,12 +1,4 @@
-//! The calendar's pure half: one month as a grid of cells, and the dates behind it.
-//!
-//! A `Calendar` holds the shown month, today, the first day of the week and whether week numbers
-//! show; `Calendar::render` turns it into the popup's rows: the month's title, the weekday
-//! initials, and the days with today inverted like the active workspace, optionally with ISO week
-//! numbers on the left. The dates are worked out in this file (days counted from 1 January 1970,
-//! leap years, ISO weeks), with no date crate. `locale_first_day` reads the first day of the week
-//! from the locale. The other half, `app.rs`, builds a `Calendar` at each open and drops it at
-//! close, so nothing is kept while the calendar is closed.
+//! The calendar's pure half: one month as a grid of cells, and the dates behind it, with no date crate.
 //!
 //! Never:
 //! - read a clock: the caller passes today as a `LocalTime`;

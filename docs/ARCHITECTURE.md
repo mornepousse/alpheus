@@ -265,7 +265,7 @@ Each move updates its row.
 | Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader, `charge.rs` and `charge/act.rs` the charge limit, `alert.rs` the low-battery alerts, `app.rs` the object that holds the alerts and the charge tap and feeds them, `chip.rs` the bar's chip and tooltip, `panel.rs` the quick settings row) | yes |
 | [Automatic behaviours](features/auto.md) | `features/auto/` (`config.rs` the `[auto]` table; `power.rs`, `shield.rs`, `headset.rs`, `night.rs` the pure machines; `gamma.rs` the one file that speaks `zwlr_gamma_control_v1`; `app.rs` the glue, `AutoApp`) | yes |
 | [Bar](features/bar.md) | `segments.rs`, `modules.rs`, `layout.rs`, `grid.rs`, `painter.rs`, `background.rs`, `state.rs` | no |
-| [Calendar](features/calendar.md) | `calendar/` | no |
+| [Calendar](features/calendar.md) | `features/calendar/` | yes |
 | [Captures](features/captures.md) | `captures/` | no |
 | [Clipboard](features/clipboard.md) | `clipboard/` | no |
 | [Voice](features/voice.md) | `features/voice/` (`config.rs`, `argv.rs`, `split.rs`, `lexicon.rs`, `reader.rs`, `dictation.rs`, `pill.rs` the pure parts; `app.rs`, `app/read.rs`, `app/dictate.rs`, `surface.rs`, `files.rs` the glue) | yes |
@@ -478,7 +478,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   alpheus changes the screens' layout.
   **Architecture invariant:** `outputs_protocol_only_in_wlr_rs`,
   `output_power_management_never_appears`, `the_displays_are_restored_before_the_app_is_dropped`.
-- **`calendar/`** ([calendar](features/calendar.md)). A month grid under the clock, dates worked out
+- **`features/calendar/`** ([calendar](features/calendar.md)). A month grid under the clock, dates worked out
   in the file (no date crate). It is on the `NO_THREAD_NOR_COMMAND` list.
 - **`features/notes/`** (the pad of `alpheus-launch --notes`, [notes](features/notes.md)). A
   plain-text pad of up to nine tabs in the launcher's box; its files are written only through

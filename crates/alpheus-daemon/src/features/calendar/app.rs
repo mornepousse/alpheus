@@ -1,11 +1,5 @@
 //! The calendar popup's wiring: opens it under the clock, moves the month, closes it.
 //!
-//! A left press on the clock's zone toggles the popup. A `Calendar` (`mod.rs`) is built fresh at
-//! each open from the locale's first day and the bar's `[clock]`, and dropped on close. The month
-//! moves with the arrow keys and the wheel (`calendar_key`, `calendar_pointer`); Escape closes it.
-//! `OPS` is this popup's row in the table of popups (`popup::POPUPS`), which is how the shared
-//! popup code reaches the functions below.
-//!
 //! Never:
 //! - read the locale at start or keep anything while closed: the locale is read at each open (see
 //!   docs/decisions.md, "The calendar's first day comes from the locale, read at each open");
