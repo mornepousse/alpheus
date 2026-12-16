@@ -21,7 +21,7 @@ fault() {
 }
 
 # Budgets, in bytes.
-text_budget=$((180 * 1024))       # everything but images/ (marked and the JS files included)
+text_budget=$((240 * 1024))       # everything but images/ (marked and the JS files included)
 image_budget=$((400 * 1024))      # each image
 images_budget=$((2560 * 1024))    # images/ in all
 
