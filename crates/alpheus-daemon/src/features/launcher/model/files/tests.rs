@@ -374,6 +374,31 @@ fn ctrl_r_fill_delete_back() {
     assert_eq!(l.key(Key::Escape), Outcome::Close, "Esc closes again once back");
 }
 
+fn kept_when_typed(l: &mut Launcher, q: &str) -> bool {
+    l.query = q.to_string();
+    l.keeps_query(&Activation::App { index: 0, action: None })
+}
+
+#[test]
+fn a_query_starting_with_a_prefix_character_is_never_recorded() {
+    let mut l = launcher();
+    l.queries_path = Some(PathBuf::from("/nowhere/launcher-queries"));
+    assert!(kept_when_typed(&mut l, "fire"));
+    assert!(kept_when_typed(&mut l, "wezterm"), "`w ` is the windows prefix, `wezterm` is not");
+    // Built in, switched on or not (`?` and `"` are off in this launcher).
+    for q in ["?cats", "/x", "~x", ":x", "$x", "\"x", "=1+1", ">x", "w x"] {
+        assert!(!kept_when_typed(&mut l, q), "{q}");
+    }
+    // Configured: the user's own, whatever it is.
+    let config = LauncherConfig::from_text("[prefixes]\ncommands = \"!\"\nwindows = \"@@\"\ntools = \"%\"\nfiles = \"^\"").unwrap();
+    let mut l = Launcher::for_apps(config, vec![], History::empty(200), 1_800_000_000);
+    l.queries_path = Some(PathBuf::from("/nowhere/launcher-queries"));
+    for q in ["!x", "@@x", "%x", "^x"] {
+        assert!(!kept_when_typed(&mut l, q), "{q}");
+    }
+    assert!(kept_when_typed(&mut l, "@x"));
+}
+
 #[test]
 fn a_click_on_the_current_tab_closes_the_sheet() {
     let mut l = recalling(&["one"]);

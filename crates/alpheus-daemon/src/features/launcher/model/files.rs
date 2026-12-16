@@ -220,6 +220,7 @@ impl Launcher {
     /// Whether the search that ends in `a` is kept (`queries::keeps`): never with the history off.
     pub fn keeps_query(&self, a: &Activation) -> bool {
         self.queries_path.is_some()
+            && !self.starts_with_prefix()
             && crate::features::launcher::queries::keeps(
                 &self.query,
                 self.mode,
@@ -229,6 +230,15 @@ impl Launcher {
                 a,
                 self.prefixed().is_some(),
             )
+    }
+
+    /// Whether the query starts with a launcher prefix, built in or configured, turned on or not
+    /// (`?` `/` `~` `:` `$` `"` `=`, and each non-empty configured one): never recorded, so a
+    /// prefix switched off later cannot leave typed text behind.
+    fn starts_with_prefix(&self) -> bool {
+        let p = &self.config.prefixes;
+        self.query.starts_with(['?', '/', '~', ':', '$', '"', '='])
+            || [&p.commands, &p.windows, &p.tools, &p.files].into_iter().any(|f| !f.is_empty() && self.query.starts_with(f.as_str()))
     }
 
     /// Ctrl+R: the host reads the kept searches; with the history off, a line says so.
