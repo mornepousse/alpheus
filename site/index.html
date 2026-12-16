@@ -3,230 +3,84 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>alpheus(1)</title>
-<meta name="description" content="A lightweight, terminal-spirited Wayland desktop shell, written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center.">
+<title>alpheus: a Wayland desktop shell</title>
+<meta name="description" content="A Wayland desktop shell written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="alpheus(1)">
-<meta property="og:description" content="A lightweight, terminal-spirited Wayland desktop shell, written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center.">
+<meta property="og:title" content="alpheus: a Wayland desktop shell">
+<meta property="og:description" content="A Wayland desktop shell written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center.">
 <meta property="og:image" content="https://mornepousse.github.io/alpheus/images/bar.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to the text</a>
 
-<header class="page runner">
-<span>ALPHEUS(1)</span>
-<span class="mid">User Commands</span>
-<span>ALPHEUS(1)</span>
+<header class="top">
+<nav aria-label="Topics">
+<a class="name" href="index.html" aria-current="page">alpheus</a>
+<a href="features.html">Features</a>
+<a href="how-it-fits.html">How it fits together</a>
+<a href="a-day.html">A day with it</a>
+<a href="install.html">Install and configure</a>
+<a href="https://github.com/mornepousse/alpheus">Source</a>
+</nav>
 </header>
 
-<main class="page">
+<div class="layout home">
+<main id="main">
 
-<section id="name">
-<h2>NAME</h2>
-<div class="body">
-<p><b>alpheus</b>, <b>alpheus-demon</b>, <b>alpheus-launch</b> - a lightweight, terminal-spirited Wayland desktop shell</p>
-</div>
-</section>
+<h1>alpheus</h1>
+<p class="lede">A Wayland desktop shell written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center. It keeps nothing resident that it does not need and wakes up for nothing at rest. Mouse and keyboard everywhere.</p>
 
-<section id="synopsis">
-<h2>SYNOPSIS</h2>
-<div class="body synopsis">
-<p><b>alpheus-demon</b></p>
-<p><b>alpheus-launch</b> [<b>--toggle</b> | <b>--dmenu</b> | <b>--quick</b> [<i>detail</i>] | <b>--capture</b> <i>verb</i> | <b>--tools</b> | <b>--read</b> <i>verb</i> | <b>--dictate</b> | <b>--dnd</b> <b>on</b>|<b>off</b>|<b>toggle</b> | …]</p>
-<p><b>alpheus</b> [<b>--tab</b> <i>name</i>]</p>
-</div>
-</section>
+<figure class="wide bar">
+<img src="images/bar.png" alt="The alpheus bar in the Ink theme, with sample data, in two rows: workspace 1, the window title, the track playing, volume, Bluetooth headset, battery, CPU, memory, temperature, notifications and the clock" width="972" height="44">
+<figcaption>The bar, Ink theme, sample data, split in two rows.</figcaption>
+</figure>
 
-<section id="description">
-<h2>DESCRIPTION</h2>
-<div class="body">
-<p>A lightweight, terminal-spirited Wayland desktop shell, written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center. Aimed at modest hardware with modern features, and light first: it keeps nothing resident that it does not need and wakes up for nothing at rest. Mouse and keyboard everywhere.</p>
-<p>Three programs from one Cargo workspace: <b>alpheus-demon</b> (the resident daemon), <b>alpheus-launch</b> (a tiny client that talks to it from a key bind or a script) and <b>alpheus</b> (the control center). A few small programs are started per use and leave nothing resident: the lock screen, the Wi-Fi QR card and the password cards.</p>
-</div>
-<figure class="shot wide"><img src="images/bar.png" alt="The alpheus bar in the Ink theme, with sample data: workspaces, window title, media, sound, network, Bluetooth, battery, resources, notifications and clock" width="972" height="44"></figure>
-</section>
+<p>A personal project, used daily by its author, who keeps adding to it; expect rough edges outside that setup. It is used and tested on Mango and Sway; Hyprland and niri are supported and tested against fakes and recordings (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/compositors.md">compositors.md</a>).</p>
 
-<section id="components">
-<h2>COMPONENTS</h2>
-<dl class="body">
+<p>Three programs from one Cargo workspace: <code>alpheus-demon</code>, the resident daemon; <code>alpheus-launch</code>, a small client that talks to it from a key bind or a script; and <code>alpheus</code>, the control center, a terminal program. A few small programs are started per use and leave nothing resident: the lock screen, the Wi-Fi QR card and the password cards.</p>
 
-<dt><b>The bar</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/bar.md">bar.md</a>)</dt>
-<dd><p>Workspaces, window title, media, sound, network, Bluetooth, battery, resources, tray, clock, one bar per screen; with the tray, calendar, media, resources, timer, privacy indicators, failed units and the power menu.</p></dd>
+<h2>Where to start</h2>
+<ul class="ways">
+<li><a href="features.html">Features</a>
+<p>Each part with its screenshot: the bar, the launcher with recent files and symbols, the notepad, quick settings, notifications, voice, the Wi-Fi QR card, the control center, the lock screen, the password cards.</p></li>
+<li><a href="how-it-fits.html">How it fits together</a>
+<p>The resident daemon, the programs started per use, and what an option costs when it is off.</p></li>
+<li><a href="a-day.html">A day with it</a>
+<p>One day of use, key by key: open the launcher, find a recent file, read a text aloud, share the Wi-Fi, lock.</p></li>
+<li><a href="install.html">Install and configure</a>
+<p>Nix, .deb, .rpm or the tarball; the compositor's key binds; a first <code>bar.toml</code>, and where each key is documented.</p></li>
+</ul>
 
-<dt><b>The launcher</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/launcher.md">launcher.md</a>)</dt>
-<dd><p>Apps, windows, commands, recent files (<b>~</b>, with actions, a preview and an opt-in query history), a calculator, a symbol picker (<b>:</b>, emoji, Unicode and Nerd Font glyphs, in English and French), web search, a window switcher, your own command sources, and a <b>--dmenu</b> mode for scripts.</p>
-<figure class="shot"><img src="images/launcher.png" alt="The launcher open on a short query, with apps and windows in the results" width="884" height="528"></figure></dd>
-
-<dt><b>Notifications</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/notifications.md">notifications.md</a>)</dt>
-<dd><p>alpheus's own server, bubbles, a bell, a history panel.</p>
-<figure class="shot"><img src="images/notifications.png" alt="Notification bubbles stacked in a corner of the screen" width="382" height="292"></figure></dd>
-
-<dt><b>The OSD</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/osd.md">osd.md</a>)</dt>
-<dd><p>A pill for volume, microphone and brightness.</p>
-<figure class="shot"><img src="images/osd.png" alt="The on-screen display pill showing the volume" width="314" height="54"></figure></dd>
-
-<dt><b>Quick settings</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/quick-settings.md">quick-settings.md</a>)</dt>
-<dd><p>Volume, brightness, Wi-Fi, Bluetooth, VPN, do-not-disturb, power profile, session buttons.</p>
-<figure class="shot"><img src="images/quick.png" alt="The quick settings panel: volume and brightness, Wi-Fi, Bluetooth, microphone, mixer, do-not-disturb, power profile, keep awake, night light and session buttons" width="294" height="330"></figure></dd>
-
-<dt><b>The control center</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/control-center.md">control-center.md</a>)</dt>
-<dd><p>A terminal program, nine tabs from Sound to Voice.</p>
-<figure class="shot"><img src="images/control-center.png" alt="The terminal control center on its Home tab: clock, volume, brightness, energy profile, switches, connections and devices" width="897" height="559"></figure></dd>
-
-<dt><b>Themes and bar styles</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/themes.md">themes.md</a>)</dt>
-<dd><p>Fifteen presets or your wallpaper, light and dark, 23 bar styles.</p>
-<figure class="shot"><img src="images/styles.png" alt="The bar in four styles, one above the other: flat, islands, powerline and underline" width="1062" height="200"></figure></dd>
-
-<dt><b>The Tools menu</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/tools-menu.md">tools-menu.md</a>)</dt>
-<dd><p>One box for “do something to my session”, with a kill list, a scheduled shutdown and diagnostics tools.</p></dd>
-
-<dt><b>Captures</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/captures.md">captures.md</a>)</dt>
-<dd><p>Screenshots of the screen or an area, a colour picker, annotation, OCR and screen recording through external tools.</p></dd>
-
-<dt><b>Displays</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/displays.md">displays.md</a>)</dt>
-<dd><p>Screen layouts and profiles, with a “keep these settings?” trial.</p></dd>
-
-<dt><b>Shield mode</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/shield.md">shield.md</a>)</dt>
-<dd><p>A public-network security mode, shown and switched by alpheus.</p></dd>
-
-<dt><b>Automatic behaviours</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/auto.md">auto.md</a>)</dt>
-<dd><p>Each off until its own <b>[auto]</b> key is set: power saving on a low battery, Shield on an untrusted Wi-Fi, pausing the players when a Bluetooth headset goes, and a night light through the compositor's gamma.</p></dd>
-
-<dt><b>Voice</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/voice.md">voice.md</a>)</dt>
-<dd><p>Read the selection aloud, with a pill to pause and change the speed, and dictate at the cursor, with engines of your own. Off unless <b>[voice]</b> is set.</p></dd>
-
-<dt><b>The Wi-Fi QR code and the captive portal</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/network.md">network.md</a>)</dt>
-<dd><p><b>alpheus-wifi-qr</b> shows the connected network's QR code for a phone to scan; a notification opens the login page of a captive portal.</p></dd>
-
-<dt><b>The lock screen</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/lock.md">lock.md</a>)</dt>
-<dd><p><b>alpheus-lock</b>, on <b>ext-session-lock-v1</b>, checked by PAM; nothing resident while unlocked.</p></dd>
-
-<dt><b>Event hooks</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/hooks.md">hooks.md</a>)</dt>
-<dd><p>A command of your own when something changes.</p></dd>
-
-<dt><b>Clipboard history</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/clipboard.md">clipboard.md</a>), <b>quick notepad</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/notes.md">notes.md</a>)</dt>
-<dd><p>The clipboard history is off unless enabled. The notepad holds up to nine tabs.</p></dd>
-
-</dl>
-</section>
-
-<section id="installation">
-<h2>INSTALLATION</h2>
-<div class="body">
-<p>The x86_64 Linux <b>.deb</b> or <b>.rpm</b> of a <a href="https://github.com/mornepousse/alpheus/releases">release</a>, checked against its <b>SHA256SUMS</b>. The package manager pulls the libraries the programs link; the tools of optional modules are only suggested:</p>
-<pre><code>v=0.4.7
-base=https://github.com/mornepousse/alpheus/releases/download/v$v
-curl -fLO "$base/SHA256SUMS"
-curl -fLO "$base/alpheus_${v}_amd64.deb"     # or: curl -fLO "$base/alpheus-$v-1.x86_64.rpm"
-sha256sum -c --ignore-missing SHA256SUMS
-sudo apt install "./alpheus_${v}_amd64.deb"  # or: sudo dnf install "./alpheus-$v-1.x86_64.rpm"</code></pre>
-<p>Elsewhere, the tarball:</p>
-<pre><code>v=0.4.7
-base=https://github.com/mornepousse/alpheus/releases/download/v$v
-curl -fLO "$base/alpheus-$v-x86_64-linux.tar.gz"
-curl -fLO "$base/SHA256SUMS"
-sha256sum -c --ignore-missing SHA256SUMS     # must print: alpheus-0.4.7-x86_64-linux.tar.gz: OK
-tar -xzf "alpheus-$v-x86_64-linux.tar.gz"
-install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch</code></pre>
-<p>Or with Nix, or from source:</p>
-<pre><code>nix run github:mornepousse/alpheus#alpheus-demon       # straight from GitHub, no clone
-nix build .#alpheus-demon .#alpheus-launch .#alpheus   # or: cargo build --release</code></pre>
-<p>Then:</p>
-<pre><code>alpheus-demon                # from your compositor's startup
-alpheus-launch --toggle      # bind this to a key
-alpheus --tab sound          # the control center, on a tab</code></pre>
-<p>Build and runtime dependencies, a flake input, and key binds for Hyprland, Sway, niri and Mango: <a href="https://github.com/mornepousse/alpheus/blob/main/docs/install.md">install.md</a>.</p>
-</div>
-</section>
-
-<section id="files">
-<h2>FILES</h2>
-<div class="body">
-<p>Four small TOML files you write, all optional, no message when one is missing, under <i>$XDG_CONFIG_HOME</i>/alpheus/ (~/.config/alpheus/ by default):</p>
-<dl>
-<dt><b>bar.toml</b></dt>
-<dd><p>The daemon: modules, font, per-module keys, hooks. Read once at start.</p></dd>
-<dt><b>launcher.toml</b></dt>
-<dd><p>The launcher.</p></dd>
-<dt><b>theme.toml</b></dt>
-<dd><p>Colours, mode, bar style. A new one is picked up by itself.</p></dd>
-<dt><b>config.toml</b></dt>
-<dd><p>The control center.</p></dd>
-<dt><b>displays.toml</b></dt>
-<dd><p>A fifth, written by the control center's Displays tab.</p></dd>
-</dl>
-<p>Every key, its default and its bounds: <a href="https://github.com/mornepousse/alpheus/blob/main/docs/configuration.md">configuration.md</a>.</p>
-<p>Recipes by use case: <a href="https://github.com/mornepousse/alpheus/wiki">the wiki</a>. configuration.md stays the reference.</p>
-</div>
-</section>
-
-<section id="memory">
-<h2>MEMORY</h2>
-<div class="body">
-<p>What a desktop shell keeps resident, measured as PSS on release builds.</p>
+<h2>What it costs</h2>
+<p>Memory measured as PSS on release builds, by the test suites in the repository.</p>
 <div class="table">
 <table>
-<thead><tr><th>SHELL</th><th>TOOLKIT</th><th class="num">RESIDENT</th><th>COVERS</th></tr></thead>
+<thead><tr><th>Part</th><th class="num">Memory</th><th>When</th></tr></thead>
 <tbody>
-<tr><td><b>alpheus</b></td><td>Rust, no toolkit</td><td class="num"><b>≈ 12 MB</b></td><td>bar, notifications, OSD, launcher, sound source</td></tr>
-<tr><td>waybar + mako + swayosd</td><td>GTK / C</td><td class="num">≈ 53 MB</td><td>bar, notifications, OSD</td></tr>
-<tr><td>HyprPanel</td><td>GJS</td><td class="num">≈ 151 MB</td><td>bar, notifications, OSD (Hyprland only)</td></tr>
-<tr><td>Wayle</td><td>Rust, GTK4</td><td class="num">≈ 168 MB</td><td>bar, panels</td></tr>
-<tr><td>ashell + swaync</td><td>Rust, iced</td><td class="num">≈ 194 MB</td><td>bar, notifications</td></tr>
-<tr><td>Noctalia 4.7</td><td>Quickshell (QML)</td><td class="num">≈ 517 MB</td><td>full shell</td></tr>
-<tr><td>DankMaterialShell</td><td>Quickshell (QML)</td><td class="num">≈ 537 MB</td><td>full shell</td></tr>
-<tr><td>Caelestia</td><td>Quickshell (QML)</td><td class="num">≈ 730 MB</td><td>full shell</td></tr>
+<tr><td><code>alpheus-demon</code></td><td class="num">≈ 12 MB</td><td>all session long; 0 wake-ups at rest</td></tr>
+<tr><td><code>alpheus</code> (control center)</td><td class="num">3.3 MB</td><td>while it is open</td></tr>
+<tr><td><code>alpheus-lock</code></td><td class="num">5.3 MB</td><td>while the session is locked</td></tr>
+<tr><td><code>alpheus-launch</code></td><td class="num">0.8 MB</td><td>while it waits for the daemon's answer</td></tr>
 </tbody>
 </table>
 </div>
-<p>How each figure was taken, and alpheus component by component: <a href="https://github.com/mornepousse/alpheus/blob/main/docs/measurements.md">measurements.md</a>.</p>
-</div>
-</section>
+<p>Other shells, measured the same way, range from about 53 MB (waybar, mako and swayosd together) to about 730 MB. Every figure, how it was taken, and alpheus component by component: <a href="https://github.com/mornepousse/alpheus/blob/main/docs/measurements.md">measurements.md</a>; feature by feature against other shells: <a href="https://github.com/mornepousse/alpheus/blob/main/docs/comparison.md">comparison.md</a>.</p>
 
-<section id="notes">
-<h2>NOTES</h2>
-<div class="body">
-<p>What it leaves to other tools: idle, sleep and screen power-off (<b>hypridle</b>(1), <b>swayidle</b>(1)…) and file choosers. The lock screen is <b>alpheus-lock</b>. alpheus draws the wallpaper itself (a folder of images, off until <code>[wallpaper] dir</code> is set). It never touches sleep or screen power-off.</p>
-<p>It works under Mango, Sway, Hyprland and niri (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/compositors.md">compositors.md</a>).</p>
-</div>
-</section>
+<h2>What it leaves to other tools</h2>
+<p>Idle, sleep and screen power-off (hypridle, swayidle…) and file choosers. alpheus never touches sleep or screen power-off: on some outputs, DisplayLink in particular, a misplaced power-off can freeze the machine.</p>
 
-<section id="bugs">
-<h2>BUGS</h2>
-<div class="body">
-<p>A personal project, used daily by its author, who keeps adding to it; expect rough edges outside that setup.</p>
-<p>Each release carries a .deb, an .rpm and a tarball for x86_64 Linux; it also builds with Nix or Cargo. Some defaults still call commands alpheus does not ship, such as <b>wm-set</b> to switch a workspace; those of the bar and the launcher are configurable, and a missing command fails visibly and breaks nothing else.</p>
-<p>Issues: <a href="https://github.com/mornepousse/alpheus/issues">github.com/mornepousse/alpheus/issues</a>.</p>
-</div>
-</section>
-
-<section id="see-also">
-<h2>SEE ALSO</h2>
-<div class="body">
-<p><a href="https://github.com/mornepousse/alpheus">source</a>,
-<a href="https://github.com/mornepousse/alpheus/blob/main/docs/install.md">install.md</a>,
-<a href="https://github.com/mornepousse/alpheus/blob/main/docs/cli.md">cli.md</a>,
-<a href="https://github.com/mornepousse/alpheus/blob/main/docs/configuration.md">configuration.md</a>,
-<a href="https://github.com/mornepousse/alpheus/blob/main/docs/compositors.md">compositors.md</a>,
-<a href="https://github.com/mornepousse/alpheus/blob/main/CHANGELOG.md">CHANGELOG.md</a>,
-<a href="https://github.com/mornepousse/alpheus/tree/main/docs">docs/</a></p>
-</div>
-</section>
-
-<section id="license">
-<h2>LICENSE</h2>
-<div class="body">
-<p><a href="https://github.com/mornepousse/alpheus/blob/main/LICENSE">MIT</a>. Set in JetBrains Mono (<a href="fonts/OFL.txt">OFL</a>).</p>
-</div>
-</section>
+<h2>How this is built</h2>
+<p>alpheus is written with substantial help from an AI coding assistant (Claude Code), directed by its maintainer, who sets the scope, the guardrails and the budgets, decides what merges and runs it every day. Every change goes through tests written first and shown to fail without the change, guardrail tests, release memory and wake-up budgets, and automated reviews (<a href="https://github.com/mornepousse/alpheus/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>).</p>
 
 </main>
+</div>
 
-<footer class="page runner">
-<span>alpheus <a href="https://github.com/mornepousse/alpheus/releases/tag/v0.4.7">0.4.7</a></span>
-<span class="mid">2026-12-16</span>
-<span>ALPHEUS(1)</span>
+<footer>
+alpheus <a href="https://github.com/mornepousse/alpheus/releases/tag/v0.4.7">0.4.7</a> ·
+<a href="https://github.com/mornepousse/alpheus/blob/main/LICENSE">MIT</a> ·
+set in JetBrains Mono (<a href="fonts/OFL.txt">OFL</a>) and your system's sans-serif
 </footer>
 
 </body>
