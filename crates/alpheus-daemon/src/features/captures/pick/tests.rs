@@ -2,8 +2,8 @@
 //! and rotation, the lens, the value's text, the gestures and where the lens goes.
 
 use super::*;
-use crate::captures::screencopy::Format;
-use crate::captures::{Finish, Flow, Goal, Job, PickAnswer, Scope, Step, notice};
+use crate::features::captures::screencopy::Format;
+use crate::features::captures::{Finish, Flow, Goal, Job, PickAnswer, Scope, Step, notice};
 
 /// A `width` × `height` XRGB frame whose pixel (x, y) is (x, y, 7) as R, G, B.
 fn ramp(width: u32, height: u32) -> Frame {
@@ -62,7 +62,12 @@ fn the_pixel_under_the_pointer_follows_the_scale_and_the_rotation() {
     // buffer's (40 - y - 1, x), as `map_area` maps a 1 by 1 area.
     let turned = Shot::new(ramp(40, 30), Some((30, 40)), 1, Transform::_90);
     assert_eq!(turned.colour_at((3.0, 5.0)), rgb(34, 3));
-    let r = crate::captures::screencopy::map_area(crate::captures::Rect { x: 3, y: 5, width: 1, height: 1 }, 1.0, Transform::_90, (30, 40));
+    let r = crate::features::captures::screencopy::map_area(
+        crate::features::captures::Rect { x: 3, y: 5, width: 1, height: 1 },
+        1.0,
+        Transform::_90,
+        (30, 40),
+    );
     assert_eq!(turned.colour_at((3.0, 5.0)), rgb(i64::from(r.x), i64::from(r.y)));
     // The lens is laid out as the output is shown: the cell right of the centre is the shown pixel
     // right of the pointer.

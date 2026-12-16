@@ -394,7 +394,7 @@ pub struct App {
     /// scrims to their output (no full-output buffer).
     pub(crate) viewporter: Option<WpViewporter>,
     /// wlr-screencopy, if the compositor has it (captures/screencopy.rs); None hides the captures.
-    pub(crate) screencopy: Option<crate::captures::screencopy::Screencopy>,
+    pub(crate) screencopy: Option<crate::features::captures::screencopy::Screencopy>,
     /// The screens through the output management protocol (outputs/app.rs); None without `displays` in
     /// `modules` or without the manager.
     pub(crate) displays: Option<crate::outputs::app::OutputsApp>,
@@ -444,11 +444,11 @@ pub struct App {
     /// The quick notepad: its pad while open (None at rest) and its save timer.
     pub(crate) notes: crate::features::notes::NotesApp,
     /// The capture area selector while open; None at rest (nothing of it resident).
-    pub(crate) select: Option<crate::captures::select_app::OpenSelect>,
+    pub(crate) select: Option<crate::features::captures::select_app::OpenSelect>,
     /// The colour picker while open, with its frozen frame; None at rest (nothing of it resident).
-    pub(crate) pick: Option<crate::captures::pick_app::OpenPick>,
+    pub(crate) pick: Option<crate::features::captures::pick_app::OpenPick>,
     /// The capture flow: idle at rest, one capture at a time (nothing else of it resident).
-    pub(crate) capture: crate::captures::app::CaptureApp,
+    pub(crate) capture: crate::features::captures::app::CaptureApp,
     /// The wallpaper: a backdrop per output, the decode thread's state; empty at rest.
     pub(crate) wallpaper: crate::wallpaper::app::Wallpaper,
     /// The managed control-center window; `None` inside while closed.
@@ -597,7 +597,7 @@ impl App {
         // Optional: without it, the launcher has no click-outside scrim (logged at open).
         let viewporter = globals.bind::<WpViewporter, _, _>(qh, 1..=1, ()).ok();
         // Bound only as a global: nothing is allocated until a capture is asked for.
-        let screencopy = crate::captures::screencopy::Screencopy::bind(globals, qh);
+        let screencopy = crate::features::captures::screencopy::Screencopy::bind(globals, qh);
         // Only with the module: otherwise the global is not bound at all.
         let displays = bar
             .config
@@ -661,7 +661,7 @@ impl App {
             notes: crate::features::notes::NotesApp::new(),
             select: None,
             pick: None,
-            capture: crate::captures::app::CaptureApp::new(),
+            capture: crate::features::captures::app::CaptureApp::new(),
             wallpaper: crate::wallpaper::app::Wallpaper::default(),
             center: crate::center::Center::new(),
             mail: None,

@@ -495,7 +495,7 @@ fn outputs_protocol_only_in_wlr_rs() {
 }
 
 /// The only file that speaks `zwlr_screencopy_manager_v1`.
-const SCREENCOPY_PROTOCOL_FILE: &str = "captures/screencopy.rs";
+const SCREENCOPY_PROTOCOL_FILE: &str = "features/captures/screencopy.rs";
 
 /// One file speaks the screencopy protocol; the rest of the daemon only sees a `Frame`.
 #[test]
@@ -660,9 +660,9 @@ fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
         ("osd/surface.rs", "fn osd_create("),
         ("notify/bubbles_surface.rs", "fn bubbles_create("),
         // The capture selector: on Overlay too, or a fullscreen game on Hyprland would hide it.
-        ("captures/select_app.rs", "fn select_open("),
+        ("features/captures/select_app.rs", "fn select_open("),
         // The colour picker: the same, over the frozen output.
-        ("captures/pick_app.rs", "fn pick_open("),
+        ("features/captures/pick_app.rs", "fn pick_open("),
     ] {
         let text = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let prod = production_code_without_comments(text);
@@ -1231,15 +1231,15 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("shield/app.rs", "Timer::", 1),
         // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and copies or saves one frame,
         // started when the frame arrives and ending with its report (one capture at a time).
-        ("captures/app.rs", "thread::Builder", 1),
+        ("features/captures/app.rs", "thread::Builder", 1),
         // The awaited frame's deadline (5 s), built in `CaptureApp::new`: armed only while a frame is
         // awaited, disarmed by every way a capture ends; a compositor that never answers cannot hold
         // the one capture slot for ever.
-        ("captures/app.rs", "Timer::", 1),
+        ("features/captures/app.rs", "Timer::", 1),
         // A watched child's pidfd: the external tool of a capture (annotation, text recognition) while
         // it runs, and the recorder while it records, each removed with the child's end. A pidfd turns
         // readable only when its process ends, so it never wakes the loop before.
-        ("captures/app.rs", "Generic::new", 1),
+        ("features/captures/app.rs", "Generic::new", 1),
         // The voice feature's child watch (a pidfd, readable only when its child ends) and a fed engine's answers (only while
         // its reading runs), and its one DeadlineTimer (the cap, a note's end), armed only while pending (owner's go, 2026-12-15).
         ("features/voice/app.rs", "Generic::new", 2),
@@ -4367,14 +4367,14 @@ fn the_hooks_are_fed_where_state_changes() {
 #[test]
 fn the_selector_model_is_pure_and_cannot_panic() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "captures/select.rs").expect("captures/select.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/captures/select.rs").expect("features/captures/select.rs").1;
     let production = production_code(t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log", "Instant", "SystemTime"] {
-        assert!(!production.contains(p), "{p} in captures/select.rs's production code");
+        assert!(!production.contains(p), "{p} in features/captures/select.rs's production code");
     }
     for code in production_code_without_comments(t).lines() {
         if let Some(why) = panicking_index(code) {
-            panic!("{why} in captures/select.rs's production code");
+            panic!("{why} in features/captures/select.rs's production code");
         }
     }
 }
@@ -4401,12 +4401,12 @@ fn selector_unfixed_log(code: &str) -> Option<String> {
 #[test]
 fn the_selector_logs_fixed_words_only() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "captures/select_app.rs").expect("select_app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/captures/select_app.rs").expect("select_app.rs").1;
     let code = production_code_without_comments(t);
     assert_eq!(selector_unfixed_log(&code), None);
     assert!(code.matches("log(").count() >= 6, "the log calls were found");
     for p in [".expect(", ".unwrap()", "panic!("] {
-        assert!(!production_code(t).contains(p), "{p} in captures/select_app.rs's production code");
+        assert!(!production_code(t).contains(p), "{p} in features/captures/select_app.rs's production code");
     }
 }
 
@@ -4431,21 +4431,21 @@ fn captures_file(name: &str) -> String {
 #[test]
 fn the_capture_logs_fixed_words_only() {
     for name in listed(
-        "captures",
+        "features/captures",
         &[],
         [
-            "captures/app.rs",
-            "captures/deliver.rs",
-            "captures/mod.rs",
-            "captures/paths.rs",
-            "captures/tools.rs",
-            "captures/record.rs",
-            "captures/encode.rs",
-            "captures/pick.rs",
-            "captures/pick_app.rs",
-            "captures/screencopy.rs",
-            "captures/select.rs",
-            "captures/select_app.rs",
+            "features/captures/app.rs",
+            "features/captures/deliver.rs",
+            "features/captures/mod.rs",
+            "features/captures/paths.rs",
+            "features/captures/tools.rs",
+            "features/captures/record.rs",
+            "features/captures/encode.rs",
+            "features/captures/pick.rs",
+            "features/captures/pick_app.rs",
+            "features/captures/screencopy.rs",
+            "features/captures/select.rs",
+            "features/captures/select_app.rs",
         ],
     ) {
         let t = captures_file(name);
@@ -4455,24 +4455,24 @@ fn the_capture_logs_fixed_words_only() {
             assert!(!production_code(&t).contains(p), "{p} in {name}'s production code");
         }
     }
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(app.matches("log(").count() >= 10, "the log calls were found");
     // The worker, the protocol, the encoder and the pure files never log at all: the glue says one
     // word per ending, and a frame or a buffer never reaches a log line.
     let logs = "it logs fixed words, the_capture_logs_fixed_words_only reads it";
     for name in listed(
-        "captures",
-        &[("captures/app.rs", logs), ("captures/pick_app.rs", logs), ("captures/select_app.rs", logs)],
+        "features/captures",
+        &[("features/captures/app.rs", logs), ("features/captures/pick_app.rs", logs), ("features/captures/select_app.rs", logs)],
         [
-            "captures/deliver.rs",
-            "captures/mod.rs",
-            "captures/paths.rs",
-            "captures/screencopy.rs",
-            "captures/encode.rs",
-            "captures/pick.rs",
-            "captures/tools.rs",
-            "captures/record.rs",
-            "captures/select.rs",
+            "features/captures/deliver.rs",
+            "features/captures/mod.rs",
+            "features/captures/paths.rs",
+            "features/captures/screencopy.rs",
+            "features/captures/encode.rs",
+            "features/captures/pick.rs",
+            "features/captures/tools.rs",
+            "features/captures/record.rs",
+            "features/captures/select.rs",
         ],
     ) {
         let code = production_code_without_comments(&captures_file(name));
@@ -4486,22 +4486,22 @@ fn the_capture_logs_fixed_words_only() {
 #[test]
 fn the_capture_flow_and_paths_are_pure() {
     for name in listed(
-        "captures",
+        "features/captures",
         &[
-            ("captures/app.rs", "the glue: it owns the clock, the environment and the worker thread"),
-            ("captures/deliver.rs", "the worker's delivery: it saves the file"),
-            ("captures/record.rs", "the recorder: it reads the file the recording leaves"),
-            ("captures/tools.rs", "the external tools: they are judged by the files they leave"),
+            ("features/captures/app.rs", "the glue: it owns the clock, the environment and the worker thread"),
+            ("features/captures/deliver.rs", "the worker's delivery: it saves the file"),
+            ("features/captures/record.rs", "the recorder: it reads the file the recording leaves"),
+            ("features/captures/tools.rs", "the external tools: they are judged by the files they leave"),
         ],
         [
-            "captures/mod.rs",
-            "captures/paths.rs",
-            "captures/encode.rs",
-            "captures/pick.rs",
-            "captures/pick_app.rs",
-            "captures/screencopy.rs",
-            "captures/select.rs",
-            "captures/select_app.rs",
+            "features/captures/mod.rs",
+            "features/captures/paths.rs",
+            "features/captures/encode.rs",
+            "features/captures/pick.rs",
+            "features/captures/pick_app.rs",
+            "features/captures/screencopy.rs",
+            "features/captures/select.rs",
+            "features/captures/select_app.rs",
         ],
     ) {
         let code = production_code_without_comments(&captures_file(name));
@@ -4515,7 +4515,7 @@ fn the_capture_flow_and_paths_are_pure() {
 /// as the user's silent cancel.
 #[test]
 fn a_selector_that_cannot_open_fails_its_capture() {
-    let select = production_code_without_comments(&captures_file("captures/select_app.rs"));
+    let select = production_code_without_comments(&captures_file("features/captures/select_app.rs"));
     let open = function_body(&select, "pub(crate) fn select_open(");
     let refused = open.find("SlotPool::new(").expect("the pool is made at open");
     let answer = open[refused..].find("select_finished(").map(|i| &open[refused + i..]).expect("a refused pool is answered");
@@ -4527,7 +4527,7 @@ fn a_selector_that_cannot_open_fails_its_capture() {
 /// the capture (docs/decisions.md, "A capture waits for the selector's removal").
 #[test]
 fn a_frame_is_asked_only_after_the_selectors_removal_is_settled() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert_eq!(app.matches("capture_output(").count(), 1, "one place asks for a frame");
     assert!(function_body(&app, "fn capture_grab(").contains("capture_output("));
     let selected = function_body(&app, "pub(crate) fn capture_selected(");
@@ -4538,7 +4538,7 @@ fn a_frame_is_asked_only_after_the_selectors_removal_is_settled() {
     // The step that follows the round trip is the only other way to a grab.
     let settled = function_body(&app, "fn event(");
     assert!(settled.contains("flow.settled("), "the round trip's answer is what lets the flow go on");
-    let flow = production_code_without_comments(&captures_file("captures/mod.rs"));
+    let flow = production_code_without_comments(&captures_file("features/captures/mod.rs"));
     assert!(function_body(&flow, "pub fn selected(").contains("Step::Settle"), "a selection waits");
     assert!(!function_body(&flow, "pub fn selected(").contains("Step::Grab"), "and never grabs in the same turn");
     // A whole screen waits too: it is asked as a menu may be closing.
@@ -4557,7 +4557,7 @@ fn the_tools_menu_hides_the_captures_without_screencopy() {
 /// caught there), and the closure sends it after `run`, unconditionally.
 #[test]
 fn the_capture_worker_always_mails_its_ending() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let deliver_fn = function_body(&app, "fn capture_deliver(");
     let run = deliver_fn.find("let finish = run(").expect("the worker runs the job");
     let after_run = run + deliver_fn[run..].find(';').expect("the job is one statement") + 1;
@@ -4571,7 +4571,7 @@ fn the_capture_worker_always_mails_its_ending() {
     assert!(function_body(&app, "fn capture_tool_ended(").contains("self.capture_deliver(Work::Annotated("));
     assert!(function_body(&app, "fn capture_encode(").contains("self.capture_deliver(Work::Image {"));
     assert!(function_body(&app, "fn capture_copy_value(").contains("self.capture_deliver(Work::Text("));
-    let deliver = production_code_without_comments(&captures_file("captures/deliver.rs"));
+    let deliver = production_code_without_comments(&captures_file("features/captures/deliver.rs"));
     assert!(function_body(&deliver, "pub fn run(").contains("catch_unwind("), "a panic in the job is caught");
 }
 
@@ -4580,7 +4580,7 @@ fn the_capture_worker_always_mails_its_ending() {
 /// too (`a_panicking_executor_ends_the_capture_as_a_failure_and_leaves_no_file`).
 #[test]
 fn an_annotated_image_the_worker_never_runs_is_removed() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let deliver_fn = function_body(&app, "fn capture_deliver(");
     let named = deliver_fn.find("let owned = work.private_file().map(str::to_owned);").expect("the work's file is named first");
     let remove = "remove_unrun(&temp_dir, owned.as_deref());";
@@ -4590,7 +4590,7 @@ fn an_annotated_image_the_worker_never_runs_is_removed() {
     assert!(named < first && first < early, "removed before the early return");
     let unstarted = deliver_fn.find("if started.is_err() {").expect("the thread that cannot start");
     assert!(deliver_fn[unstarted..].contains(remove), "removed when the thread cannot start");
-    let deliver = production_code_without_comments(&captures_file("captures/deliver.rs"));
+    let deliver = production_code_without_comments(&captures_file("features/captures/deliver.rs"));
     assert!(function_body(&deliver, "pub fn run(").contains("remove_unrun(d.temp_dir, owned.as_deref());"), "and on a panic");
 }
 
@@ -4601,15 +4601,15 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let code = production_code_without_comments(&t);
-        if name != "captures/encode.rs" && name != "captures/deliver.rs" {
+        if name != "features/captures/encode.rs" && name != "features/captures/deliver.rs" {
             assert!(!code.contains("encode_png("), "{name} encodes a PNG");
         }
     }
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(app.contains(".name(\"alpheus-capture\".into())"), "the worker is named");
     assert!(app.contains("run(exec.as_ref(), work"), "the frame is encoded in the worker's closure");
     assert_eq!(app.matches("Work::Image {").count(), 1, "the frame becomes the worker's work in one place");
-    let deliver = production_code_without_comments(&captures_file("captures/deliver.rs"));
+    let deliver = production_code_without_comments(&captures_file("features/captures/deliver.rs"));
     assert!(deliver.contains("run_with_stdin_file("));
     assert!(deliver.contains("catch_unwind("), "a panic in the worker ends the capture as a failure");
     for p in ["spawn_with_input(", ".spawn(", "Command::new", ".run(", ".capture("] {
@@ -5684,14 +5684,14 @@ fn the_quick_panels_timer_follows_the_view_from_the_open() {
 /// frame is read through `screencopy::pixel`, which answers None past its end). Production code only.
 #[test]
 fn the_picker_model_is_pure_and_cannot_panic() {
-    let t = captures_file("captures/pick.rs");
+    let t = captures_file("features/captures/pick.rs");
     let production = production_code(&t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log", "Instant", "SystemTime", "std::fs", "std::env"] {
-        assert!(!production.contains(p), "{p} in captures/pick.rs's production code");
+        assert!(!production.contains(p), "{p} in features/captures/pick.rs's production code");
     }
     for code in production_code_without_comments(&t).lines() {
         if let Some(why) = panicking_index(code) {
-            panic!("{why} in captures/pick.rs's production code");
+            panic!("{why} in features/captures/pick.rs's production code");
         }
     }
 }
@@ -5700,15 +5700,15 @@ fn the_picker_model_is_pure_and_cannot_panic() {
 /// key. The two variable parts are a close reason's word and the guard's `what`, themselves fixed.
 #[test]
 fn the_picker_logs_fixed_words_only() {
-    let t = captures_file("captures/pick_app.rs");
+    let t = captures_file("features/captures/pick_app.rs");
     let code = production_code_without_comments(&t);
     assert_eq!(selector_unfixed_log(&code), None);
     assert!(code.matches("log(").count() >= 5, "the log calls were found");
     for p in [".expect(", ".unwrap()", "panic!("] {
-        assert!(!production_code(&t).contains(p), "{p} in captures/pick_app.rs's production code");
+        assert!(!production_code(&t).contains(p), "{p} in features/captures/pick_app.rs's production code");
     }
     // The value's text is the notice's, never a log's: the glue's ending word is fixed.
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(app.contains("Finish::Picked(_) => log(\"capture: colour copied\")"));
 }
 
@@ -5718,7 +5718,7 @@ fn the_picker_logs_fixed_words_only() {
 /// flow ignores once the capture has ended).
 #[test]
 fn a_pick_always_ends() {
-    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
+    let pick = production_code_without_comments(&captures_file("features/captures/pick_app.rs"));
     let draw = function_body(&pick, "fn pick_draw(");
     assert!(draw.contains("self.pick_close(PickClose::Error)"), "{draw}");
     let paint = function_body(&pick, "fn pick_paint(");
@@ -5735,7 +5735,7 @@ fn a_pick_always_ends() {
 /// wipe the wrong area and leave a lens behind.
 #[test]
 fn a_picker_buffer_is_recorded_before_its_attach() {
-    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
+    let pick = production_code_without_comments(&captures_file("features/captures/pick_app.rs"));
     let paint = function_body(&pick, "fn pick_paint(");
     let recorded = paint.find("overlays.push((mark, drawn))").expect("the buffer's overlay is recorded");
     let attach = paint.find(".attach_to(").expect("the buffer is attached");
@@ -5843,8 +5843,8 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
     for later in ["stop_running()", "drop(core.state)"] {
         assert!(captures < shut.find(later).expect(later), "the recording ends before {later}");
     }
-    assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(crate::captures::record::LIVE.load("));
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(crate::features::captures::record::LIVE.load("));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(
         function_body(&app, "pub(crate) fn capture_shutdown(").contains("capture_guarded(\"shutdown\""),
         "a panic never turns a stop into a crash"
@@ -5863,7 +5863,7 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
 /// recording ends, however it ends. A child's pidfd is watched only while the child runs.
 #[test]
 fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let record = function_body(&app, "fn capture_record(");
     let stored = record.find("self.capture.recording = Some(").expect("the recording is kept");
     assert!(record[stored..].contains("LIVE.store(true") && record[stored..].contains("self.capture_privacy(true)"));
@@ -5892,7 +5892,7 @@ fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it
 /// off and judged failed, instead of staying lit with a Stop that reaches nobody.
 #[test]
 fn a_panic_reading_the_recorders_end_ends_the_recording() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let ready = function_body(&app, "fn capture_child_ready(");
     let guarded = ready.find("self.capture_guarded(\"child\"").expect("the read is guarded");
     let lost = ready.find("if ended.is_none() && child == Child::Recorder {").expect("a panic for the recorder is handled");

@@ -2,8 +2,8 @@
 //! say how it ended. The executor is always a `FakeExecutor`; the files are in a temporary folder.
 
 use super::*;
-use crate::captures::screencopy::Format;
-use crate::captures::{Scope, notice};
+use crate::features::captures::screencopy::Format;
+use crate::features::captures::{Scope, notice};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
 

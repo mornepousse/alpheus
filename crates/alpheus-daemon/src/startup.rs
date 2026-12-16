@@ -35,8 +35,7 @@
 //! See: docs/ARCHITECTURE.md ("Entry points", "Threads"), docs/tour.md, docs/cli.md (the exit
 //! codes and the lock), docs/measurements.md (the per-source figures).
 
-use crate::clock;
-use crate::clock::LocalTime;
+use crate::clock::{self, LocalTime};
 use crate::config::{BarConfig, ModuleId, OsdConfig, ResourcesConfig};
 use crate::features::launcher::socket::Server;
 use crate::features::launcher::socket_glue::{launcher_socket_outcome, watch_launcher_socket};
@@ -128,7 +127,7 @@ pub enum Mail {
     /// A Shield worker's report.
     Shield(crate::shield::ShieldMail),
     /// A capture's frame, or the worker's ending.
-    Capture(crate::captures::app::CaptureMail),
+    Capture(crate::features::captures::app::CaptureMail),
     Wallpaper(crate::wallpaper::app::WallpaperMail),
     Stop,
 }
@@ -765,7 +764,8 @@ fn start_modules(state: &mut App, handle: &LoopHandle<'static, App>, plan: &Plan
     state.timer_load(crate::timer::app::unix_ms());
     state.start_notifications(want.notifications);
     // A capture's or a voice private file left by a daemon that was killed mid-copy or mid-dictation.
-    _ = [crate::captures::deliver::remove_stale, crate::features::voice::remove_stale].map(|f| f(&paths::runtime_dir().join("alpheus")));
+    _ = [crate::features::captures::deliver::remove_stale, crate::features::voice::remove_stale]
+        .map(|f| f(&paths::runtime_dir().join("alpheus")));
     // The mode file for the TUI: $XDG_RUNTIME_DIR/alpheus/mode, nothing when unset.
     state.theme.mode_runtime = alpheus_common::theme::mode_file::runtime_from(|k| std::env::var_os(k));
     // mode = "auto": the portal on the tray's connection, or on the bar's link (shared with the media
@@ -846,7 +846,7 @@ fn start_sources(state: &mut App, tx: &channel::Sender<Mail>, plan: &Plan, exec:
 /// finish its file (docs/decisions.md, "Recording is the external tool's, driven and stopped by
 /// alpheus").
 fn shutdown_grace(recording: bool) -> Duration {
-    if recording { GRACE + crate::captures::record::STOP_LIMIT } else { GRACE }
+    if recording { GRACE + crate::features::captures::record::STOP_LIMIT } else { GRACE }
 }
 
 /// Guard thread: waits for a signal without running, asks the loop to
@@ -857,7 +857,7 @@ fn start_guard(signals: libc::sigset_t, tx: channel::Sender<Mail>) -> bool {
         let sig = shutdown::wait_signal(&signals);
         STOP.store(true, Ordering::SeqCst);
         let _ = tx.send(Mail::Stop);
-        let grace = shutdown_grace(crate::captures::record::LIVE.load(Ordering::SeqCst));
+        let grace = shutdown_grace(crate::features::captures::record::LIVE.load(Ordering::SeqCst));
         shutdown::watch(&STOP, &FINISHED, grace, Duration::from_millis(20), || std::process::exit(128 + sig));
     });
     if guard.is_err() {
@@ -908,9 +908,9 @@ fn shut_down(mut core: Core, launcher_server: Option<Rc<Server>>) {
     // The quick notepad saves what was typed (even after a failed autosave) and goes, guarded too.
     core.state.notes_guarded("shutdown", |app| app.notes_close(CloseReason::Close));
     // A selection in progress is cancelled: the daemon is stopping.
-    core.state.select_guarded("shutdown", |app| app.select_close(crate::captures::select_app::SelectClose::Cancelled));
+    core.state.select_guarded("shutdown", |app| app.select_close(crate::features::captures::select_app::SelectClose::Cancelled));
     // A pick in progress likewise: nothing is copied.
-    core.state.pick_guarded("shutdown", |app| app.pick_close(crate::captures::pick_app::PickClose::Cancelled));
+    core.state.pick_guarded("shutdown", |app| app.pick_close(crate::features::captures::pick_app::PickClose::Cancelled));
     // A tool still open is closed; a recording gets SIGINT and at most two seconds to finish its file,
     // then its notice: before the executor kills its commands, and before the app goes.
     core.state.capture_shutdown();

@@ -5,9 +5,9 @@
 
 mod common;
 
-use alpheus_daemon::captures::Rect;
-use alpheus_daemon::captures::encode::encode_png;
-use alpheus_daemon::captures::screencopy::{CaptureError, Frame, Screencopy, to_rgba};
+use alpheus_daemon::features::captures::Rect;
+use alpheus_daemon::features::captures::encode::encode_png;
+use alpheus_daemon::features::captures::screencopy::{CaptureError, Frame, Screencopy, to_rgba};
 use alpheus_daemon::memory::release_memory;
 use common::Sway;
 use smithay_client_toolkit::delegate_dispatch2;

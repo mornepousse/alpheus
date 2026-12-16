@@ -169,7 +169,7 @@ fn the_real_paths_use_the_guard_and_the_stamp() {
     let (press, begin) = (area.find("area_pressed = Some(Instant::now())"), area.find("capture_begin"));
     assert!(press.is_some() && press < begin, "the press is stamped before the capture begins");
     let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let captures = production_code_without_comments(&std::fs::read_to_string(src.join("captures/app.rs")).unwrap());
+    let captures = production_code_without_comments(&std::fs::read_to_string(src.join("features/captures/app.rs")).unwrap());
     let read = &captures[captures.find("Step::Read(text) =>").expect("the read step")..];
     let read = &read[..read.find("Step::Record").expect("the next step")];
     assert!(

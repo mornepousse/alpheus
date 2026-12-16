@@ -4,9 +4,9 @@
 //! writing its output file and ending its fake child.
 
 use super::*;
-use crate::captures::deliver::{Delivery, Work, remove_stale, run};
-use crate::captures::{Finish, Goal, Job, Scope};
 use crate::config::CapturesConfig;
+use crate::features::captures::deliver::{Delivery, Work, remove_stale, run};
+use crate::features::captures::{Finish, Goal, Job, Scope};
 use alpheus_common::exec::fake::FakeExecutor;
 use alpheus_common::temp_path::TempPath;
 use std::os::unix::fs::PermissionsExt;
@@ -33,7 +33,7 @@ fn prepare(dir: &Path, files: &ToolFiles, goal: Goal) {
         temp_dir: dir,
         tool_input: Some(&files.input),
     };
-    assert_eq!(crate::captures::deliver::deliver(&FakeExecutor::new(), PNG, &d), Finish::Prepared);
+    assert_eq!(crate::features::captures::deliver::deliver(&FakeExecutor::new(), PNG, &d), Finish::Prepared);
 }
 
 /// The worker's second run, on `work`, with `copy` as `launcher.toml`'s copy.

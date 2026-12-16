@@ -140,7 +140,7 @@ fn a_draw_damages_what_it_wipes_what_the_screen_shows_and_what_it_draws() {
 /// which a click would copy, so the lens must show it.
 #[test]
 fn the_lens_follows_the_frames_pixel_not_the_logical_one() {
-    use crate::captures::screencopy::{Format, Frame};
+    use crate::features::captures::screencopy::{Format, Frame};
     let frame = Frame { width: 40, height: 40, stride: 160, format: Format::Xrgb8888, y_invert: false, data: vec![0; 40 * 160] };
     let shot = Shot::new(frame, Some((20, 20)), 2, Transform::Normal);
     assert_ne!(draw_key(&shot, Some((10.2, 5.0))), draw_key(&shot, Some((10.7, 5.0))), "pixel 20, then 21");
