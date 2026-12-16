@@ -139,8 +139,10 @@ fn absolute(key: &str, given: Option<PathBuf>, default: PathBuf) -> Result<PathB
 
 impl SessionCommands {
     /// From bar.toml's text: a key that is absent keeps its default, one that is given (even
-    /// empty) is kept as is. Unreadable or invalid text (a `keep_awake` the daemon's `check_quick`
-    /// refuses): an error, and `load` falls back on the defaults, like the daemon's own fallback.
+    /// empty) is kept as is. Unreadable or invalid text is an error, and `load` falls back on the
+    /// defaults, like the daemon's own fallback: a `keep_awake` or `night_light` the daemon's
+    /// `check_quick` refuses, a `kbd_backlight_dir` or `rfkill_dir` that is not absolute, a
+    /// `dnd_until` that is not a local time, a `[power]` that `check_power` refuses.
     pub fn from_text(s: &str) -> Result<SessionCommands, String> {
         let raw: RawFile = toml::from_str(s).map_err(|e| e.message().to_string())?;
         let q = raw.quick.unwrap_or_default();
