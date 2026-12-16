@@ -1,29 +1,10 @@
 //! What the capture's worker thread does with a frame: cut it to its area, encode it, then copy it
 //! to the clipboard or save it, and say how it ended; or, for the colour picker, copy its value.
 //!
-//! `run` is the whole job and runs on the short-lived `alpheus-capture` thread (`app.rs` starts
-//! it); `render` and `deliver` are its two halves, tested apart. The copy goes through the
-//! executor like every other tool: the PNG is written to a private file in `$XDG_RUNTIME_DIR/alpheus`
-//! (owner only, atomically) and handed to the copy command as its standard input, since a PNG is
-//! far past the page a pipe write may carry (`run_with_stdin_file`). The command's exit code is what
-//! "copied" means, and the file is removed as soon as the command is done. The colour picker's
-//! value goes the same way, as text (`pick.txt`), to the copy command as written, so that its exit
-//! says whether it was copied. A save writes a new file in the pictures folder, never over one.
-//!
-//! For an annotation or a text recognition the worker runs twice. First it writes the PNG where the
-//! external tool will open it (`capture-<n>.png`, owner only: `Prepared`); once the tool has ended,
-//! it copies what the tool gave: the annotated image straight from the tool's file, as a PNG, or the
-//! text through `ocr.txt`, as written; then the file goes.
-//!
-//! Never:
-//! - copy a capture that failed, or save it: the clipboard is only reached with PNG bytes in hand
-//!   (docs/decisions.md, "A capture never touches the clipboard unless it succeeded");
-//! - write over a file of the user: a taken name gets a number;
-//! - keep a frame, a buffer or a file once it has ended;
-//! - panic or log: the glue logs one fixed word per ending.
-//!
+//! Never: copy or save a capture that failed; write over a file of the user; keep a frame, a buffer
+//! or a file once it has ended; panic or log (the glue logs one fixed word per ending).
 //! See: docs/features/captures.md, docs/decisions.md ("A screenshot reaches the copy command as a
-//! file on its standard input").
+//! file on its standard input")
 
 use super::encode::{EncodeError, encode_png};
 use super::paths::numbered;

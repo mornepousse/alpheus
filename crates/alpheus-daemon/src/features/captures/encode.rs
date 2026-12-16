@@ -1,14 +1,7 @@
 //! The PNG writer of a capture: RGBA bytes in, PNG bytes out.
 //!
-//! The `png` crate with its fast compression: a capture is encoded once, on the short-lived
-//! `alpheus-capture` thread, so the speed matters more than the last percent of size. Pure: it
-//! reads no file and no clock.
-//!
-//! Never:
-//! - write a file (the caller saves or copies the bytes);
-//! - keep a buffer after it returns.
-//!
-//! See: docs/features/captures.md (when it lands), docs/decisions.md.
+//! Never: write a file (the caller saves or copies the bytes); keep a buffer after it returns.
+//! See: docs/features/captures.md
 
 use png::{BitDepth, ColorType, Compression, Encoder};
 

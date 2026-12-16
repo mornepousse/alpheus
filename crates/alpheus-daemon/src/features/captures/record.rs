@@ -1,25 +1,10 @@
 //! The screen recording: the recorder alpheus starts as its own child, stops with SIGINT, and judges
 //! by the file it leaves.
 //!
-//! `Recording::start` picks a free name in the videos folder (`paths::videos_dir`, never over a file
-//! that is there), fills `[captures] record`'s `{geometry}` and `{out}` (whole arguments) and starts
-//! the recorder as a watched child (`Executor::spawn_watched`): the loop hears its end on its pidfd,
-//! nothing waits for it. `stop` sends SIGINT to the recorder's own process group and nothing else;
-//! the recorder finishes its file and exits, and `finish` turns that exit into the notice's ending:
-//! saved when it exited 0 and the file holds something, failed otherwise. At the daemon's shutdown,
-//! `end_at_shutdown` does the same and waits at most `STOP_LIMIT` for it; a recorder still running
-//! after that is let go, never killed (a kill would leave its file unplayable), and its ending is
-//! not known. One recording at a time, and nothing survives a restart: the daemon keeps
-//! no state of it.
-//!
-//! Never:
-//! - signal anything but the recorder it started (its own process group, by the pid it is still the
-//!   parent of: `Watched::interrupt`), nor a process found by name;
-//! - write over a file of the user: a name that is taken gets a number;
-//! - log or panic: the glue logs one fixed word per ending, never the file's name or its path.
-//!
+//! Never: signal anything but the recorder it started, nor a process found by name; write over a
+//! file of the user; log or panic (never the file's name or path).
 //! See: docs/features/captures.md, docs/decisions.md ("Recording is the external tool's, driven and
-//! stopped by alpheus").
+//! stopped by alpheus")
 
 use super::Finish;
 use super::paths::numbered;

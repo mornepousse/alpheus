@@ -1,19 +1,9 @@
 //! The only file that speaks `zwlr_screencopy_manager_v1`: one output captured into one shm buffer,
-//! handed over as a `Frame`, and the pure conversions around it (pixels to RGBA, a logical area to
-//! buffer pixels).
+//! handed over as a `Frame`, and the pure conversions around it.
 //!
-//! `Screencopy` is the bound manager; `request` asks it for one frame of one output and the
-//! result comes back through a `CaptureDone` closure (the daemon's glue sends it to its mail).
-//! Everything a capture needs lives in the frame's user data (`FrameData`): its own short-lived
-//! `SlotPool`, dropped the moment the compositor says `ready` or `failed`, so nothing is held at
-//! rest and the bar's own pool never grows by a screenshot.
-//!
-//! Never:
-//! - capture anything but the output it is given, or more than once per `request` call;
-//! - keep a pool, a buffer or a pixel once the capture is answered;
-//! - log a size, a format or an output name.
-//!
-//! See: docs/features/captures.md (when it lands), docs/decisions.md.
+//! Never: capture anything but the output it is given, or more than once per `request`; keep a pool,
+//! a buffer or a pixel once the capture is answered; log a size, a format or an output name.
+//! See: docs/features/captures.md
 
 use super::Rect;
 use crate::wayland::App;

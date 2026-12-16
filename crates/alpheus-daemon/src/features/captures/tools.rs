@@ -1,25 +1,10 @@
 //! The external tools of a capture: an annotation editor and a text recognizer, started on a private
 //! copy of the area and judged by what they leave.
 //!
-//! The worker (`deliver.rs`) writes the area's PNG to `capture-<n>.png` in the private folder
-//! (`$XDG_RUNTIME_DIR/alpheus`, owner only). `start` makes the tool's output file there, empty and
-//! owner-only (`capture-<n>-out.png` for an annotation, which the tool writes into; `capture-<n>.txt`
-//! for a recognition, which is the tool's standard output), fills `{file}` and `{out}` with the two
-//! paths, each a whole argument, and starts the tool as a watched child of the daemon
-//! (`Executor::spawn_watched`): the loop hears its end on its pidfd, however long the user keeps it
-//! open. `judge` reads what it left once it ended: exit 0 with an image or a text is a result, exit
-//! 0 with nothing is a cancel, anything else a failure. Every file goes on every path: `judge`
-//! removes them all but an annotated image, which the worker copies and then removes, and `remove`
-//! is for a run given up.
-//!
-//! Never:
-//! - put a path inside a longer argument, or run a shell: `{file}` and `{out}` are whole arguments,
-//!   as `[captures]` is checked to hold them (`config.rs`);
-//! - read more than `MAX_TEXT` of a recognition, or follow a link: the private reads refuse both;
-//! - log or panic: the glue logs one fixed word per ending, and the text is never one.
-//!
-//! See: docs/features/captures.md, docs/decisions.md ("A capture never touches the clipboard unless
-//! it succeeded", "An external capture tool runs as a watched child of the daemon").
+//! Never: put a path inside a longer argument or run a shell; read more than `MAX_TEXT` of a
+//! recognition or follow a link; log or panic (the glue logs one fixed word per ending).
+//! See: docs/features/captures.md, docs/decisions.md ("An external capture tool runs as a watched
+//! child of the daemon")
 
 use super::ToolEnd;
 use crate::state_file::{PrivateRead, read_private, remove_private, write_private};

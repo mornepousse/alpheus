@@ -1,27 +1,11 @@
 //! The colour picker's layer surface: the focused output frozen as it was captured, a zoom lens that
 //! follows the pointer, a swatch and the `#RRGGBB` of the pixel under it.
 //!
-//! This is the Wayland half of the picker (the model is `pick.rs`). One `Overlay` layer surface
-//! covers the output, over the bar too, and takes the keyboard exclusively. It shows the frame the
-//! capture took at open (`Shot`), so moving content stands still while picking. Beside the pointer
-//! go the lens (9 × 9 pixels, each `ZOOM` logical px wide, in a 2 px `accent` frame, the pointer's
-//! pixel outlined), a swatch of its colour and a card in the launcher's font and card colours with
-//! its `#RRGGBB`. The pointer is a crosshair, through SCTK's cursor-shape support. A left click or
-//! Enter picks, Escape or a right click cancels; on either the surface is destroyed and the capture
-//! is told (`capture_picked`). Everything, the frame included, lives in `OpenPick`, dropped whole on
-//! close: nothing of the picker stays resident.
-//!
-//! Each draw repaints from the frame only what the last overlay of that buffer covered, then draws
-//! the new overlay: a motion costs the lens's pixels, not the output's.
-//!
-//! Never:
-//! - capture anything: the frame comes with the open, from the capture's one screencopy;
-//! - stay alive after its answer, or draw when the pixel under the pointer did not change;
-//! - put a colour, a position, an output name or a key in a log line (`the_picker_logs_fixed_words_only`);
-//! - keep a timer or a thread: it is driven by Wayland events alone.
-//!
-//! See: docs/features/captures.md and docs/decisions.md ("A capture never touches the clipboard
-//! unless it succeeded").
+//! Never: capture anything; stay alive after its answer or draw when the pixel under the pointer did
+//! not change; put a colour, a position, an output name or a key in a log line; keep a timer or a
+//! thread.
+//! See: docs/features/captures.md, docs/decisions.md ("A capture never touches the clipboard unless
+//! it succeeded")
 
 use super::PickAnswer;
 use super::pick::{DEFAULT_FORMAT, LENS, PickInput, PickState, Picker, Shot, ZOOM, lens_origin, value_text};

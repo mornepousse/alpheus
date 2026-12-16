@@ -1,40 +1,12 @@
 //! The captures on the daemon's state: the verbs, the flow's steps, the frame, the worker thread
 //! that encodes and delivers it, and the notice.
 //!
-//! This is the wiring half (the pure half is `mod.rs`'s `Flow`). A verb reaches `capture_verb`,
-//! which asks the plan what it wants: a refusal is the reply (exit 2), a capture is `Flow::begin`.
-//! The steps the flow answers with are carried out here: open the selector (`select_app.rs`), wait
-//! for the compositor to have removed it (a `wl_display.sync`, answered by `Settled`), ask one frame
-//! of the focused output (`screencopy.rs`), hand the frame to the short-lived `alpheus-capture`
-//! thread (`deliver.rs`), and show the notice of its ending. For the colour picker the frame opens
-//! the picker instead (`pick_app.rs`), and its answer's value, in `[captures] pick_format`, is what
-//! the worker copies. An annotation or a recognition starts its external tool once the worker has
-//! written the image (`tools.rs`); a recording starts the recorder instead of asking a frame
-//! (`record.rs`), lights the privacy screen glyph, and is stopped by `stop` or the daemon's shutdown.
-//! The frame and the worker's result come back through the loop's mail (`Mail::Capture`), the end
-//! of a tool or of the recorder through its pidfd on the loop (`capture_child_ready`), so the flow
-//! only ever moves on the loop's thread.
-//!
-//! Never:
-//! - ask for a frame in the turn the selector was destroyed: the compositor must first have dealt
-//!   with the removal, or the dim is in the capture (docs/decisions.md, "A capture waits for the
-//!   selector's removal");
-//! - keep a frame, a thread or a file once the capture has ended, or start a second capture while
-//!   one runs (`Flow`);
-//! - write a path, a geometry, an output name or a file name into a log line (a guardrail,
-//!   `the_capture_logs_fixed_words_only`);
-//! - poll, or keep a timer armed when no frame is awaited: every step is an event of the compositor,
-//!   the mail or the verb, and the one deadline (`GRAB_LIMIT`) runs only from the frame request to
-//!   its answer (`the_frame_deadline_is_armed_only_while_a_frame_is_awaited`); a tool or the
-//!   recorder is heard through its pidfd, readable only when it ends;
-//! - signal anything but the recorder it started, through `Recording::stop` (a guardrail,
-//!   `the_recording_signal_reaches_only_the_recorder_alpheus_started`).
-//!
-//! See: docs/features/captures.md, docs/decisions.md ("A capture never touches the clipboard unless
-//! it succeeded", "A capture waits for the selector's removal", "Screenshots are encoded by the
-//! `png` crate, on a short-lived thread, and nothing of a capture is kept", "An external capture tool
-//! runs as a watched child of the daemon", "Recording is the external tool's, driven and stopped by
-//! alpheus").
+//! Never: ask for a frame in the turn the selector was destroyed; keep a frame, a thread or a file
+//! once the capture has ended; write a path, a geometry, an output name or a file name into a log
+//! line; poll or keep a timer armed when no frame is awaited; signal anything but the recorder it
+//! started.
+//! See: docs/features/captures.md, docs/decisions.md ("A capture waits for the selector's removal",
+//! "A capture never touches the clipboard unless it succeeded")
 
 use super::deliver::{Delivery, Work, remove_unrun, run};
 use super::paths::{file_name, geometry, save_dir, user_dir, video_name, videos_dir};

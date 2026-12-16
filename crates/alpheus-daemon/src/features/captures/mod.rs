@@ -1,27 +1,10 @@
-//! Captures: the daemon takes screenshots natively.
+//! Captures: the daemon takes screenshots natively; this file is the pure flow (`plan`, `Flow`,
+//! `Finish`, `notice`) and the files beside it are the pipeline.
 //!
-//! This folder holds the capture pipeline. `screencopy.rs` is the only file that speaks the
-//! screencopy protocol and turns one output into a `Frame`; `select.rs` and `select_app.rs` are the
-//! area selector (a pure model and its layer surface); `pick.rs` and `pick_app.rs` are the colour
-//! picker (its lens and value, and its layer surface over the frozen frame); `encode.rs` writes a
-//! PNG, `deliver.rs` copies it or saves it, `paths.rs` says where; `tools.rs` runs the external
-//! annotation and text recognition tools and `record.rs` the recorder; `app.rs` wires all of it to
-//! the daemon.
-//!
-//! This file is the pure flow: which verb asks for what (`plan`), where a capture stands
-//! (`Flow`, one at a time, an external tool's run included), how it ended (`Finish`) and the notice
-//! that follows (`notice`). A recording leaves the flow once it starts: it runs beside the captures.
-//!
-//! Never:
-//! - hold anything at rest: a frame, a buffer or the selector's surface lives only while its
-//!   capture is open;
-//! - read a clock, a file or the environment, start anything or log: the glue does;
-//! - notify a cancel, or a success that did not happen: the clipboard and the notice follow the
-//!   capture's own result (docs/decisions.md, "A capture never touches the clipboard unless it
-//!   succeeded");
-//! - log a path, a geometry or an output name.
-//!
-//! See: docs/features/captures.md, docs/decisions.md.
+//! Never: hold anything at rest; read a clock, a file or the environment, start anything or log
+//! here (the glue does); notify a cancel, or a success that did not happen; log a path, a geometry
+//! or an output name.
+//! See: docs/features/captures.md, docs/decisions.md
 
 pub mod app;
 pub mod deliver;

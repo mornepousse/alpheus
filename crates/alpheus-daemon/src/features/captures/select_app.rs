@@ -1,23 +1,9 @@
 //! The area selector's layer surface: a live dim over the focused output, the rubber band, a size
 //! label and the keys.
 //!
-//! This is the Wayland half of the selector (the model is `select.rs`). One `Overlay` layer
-//! surface covers the output, over the bar too, and takes the keyboard exclusively. It is dimmed
-//! to a quarter, with the selection punched clear and a 2 px border in the `accent` role around
-//! it; a `W×H` card in the launcher's font and card colours (`popup_bg`, `fg`, the frame) follows
-//! the corner. The pointer is a crosshair, through SCTK's cursor-shape support. The pointer's
-//! presses, motions and releases and the keys become `SelInput`; when the model answers `Done` or
-//! `Cancelled` the surface is destroyed and `select_finished` is told. Everything lives in
-//! `OpenSelect`, dropped whole on close: nothing of the selector stays resident.
-//!
-//! Never:
-//! - capture anything: the selector's answer is an `Option<Rect>` in the output's logical pixels;
-//! - stay alive after its answer, or draw when nothing changed;
-//! - put a geometry, an output name or a key in a log line (`the_selector_logs_fixed_words_only`);
-//! - keep a timer or a thread: it is driven by Wayland events alone.
-//!
-//! See: docs/features/captures.md and docs/decisions.md ("A capture never touches the clipboard
-//! unless it succeeded").
+//! Never: capture anything; stay alive after its answer or draw when nothing changed; put a
+//! geometry, an output name or a key in a log line; keep a timer or a thread.
+//! See: docs/features/captures.md
 
 use super::select::{SelInput, SelKey, SelState, Selection, label_origin};
 use super::{Rect, SelectorAnswer};

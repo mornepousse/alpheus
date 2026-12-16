@@ -1,7 +1,5 @@
 //! Tests of the external tools' run (`tools.rs`) and of the worker's copy of what they gave
-//! (`deliver.rs`): the whole `{file}` and `{out}`, the private files and their removal, and what an
-//! exit means. The executor is always a `FakeExecutor`: no tool runs; the test plays the tool by
-//! writing its output file and ending its fake child.
+//! (`deliver.rs`); the executor is always a `FakeExecutor`: no tool runs.
 
 use super::*;
 use crate::config::CapturesConfig;

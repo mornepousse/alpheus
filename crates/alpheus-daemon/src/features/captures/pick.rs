@@ -1,21 +1,9 @@
 //! The colour picker's model: the frozen frame read under the pointer, the lens, the value's text and
 //! what the pointer and the keys make of a pick.
 //!
-//! This is the pure half of the picker. A `Shot` holds the frame captured once at open and reads it
-//! the way the output shows it: a pointer position in logical pixels is scaled to the frame's own
-//! pixels (the scale read off the frame, so a fractional scale is exact) and turned back through the
-//! output's rotation (`screencopy::buffer_pixel`). `Shot::lens` gives the 9 × 9 pixels around the
-//! pointer, `Shot::paint` the frozen frame into the surface's buffer. A `Picker` is told about the
-//! pointer and the keys (`PickInput`) and answers with `PickState`. `value_text` is the text copied.
-//! The other half, `pick_app.rs`, owns the layer surface and draws.
-//!
-//! Never:
-//! - read a clock, a file or the Wayland connection, or log: the caller hands in every event;
-//! - read outside the frame: a position past the output is clamped to its edge;
-//! - change its answer once it has given `Picked` or `Cancelled` (the end is latched).
-//!
-//! See: docs/features/captures.md and docs/decisions.md ("A capture never touches the clipboard
-//! unless it succeeded").
+//! Never: read a clock, a file or the Wayland connection, or log; read outside the frame; change its
+//! answer once it has given `Picked` or `Cancelled`.
+//! See: docs/features/captures.md
 
 use super::screencopy::{Frame, buffer_pixel, pixel, turned_a_quarter};
 use alpheus_common::theme::Rgb;

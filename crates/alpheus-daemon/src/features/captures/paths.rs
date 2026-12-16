@@ -1,18 +1,9 @@
 //! Where a screenshot or a recording is saved and what it is called, and the recorder's geometry:
 //! pure arithmetic on strings and paths.
 //!
-//! The folder is `[captures] dir`, else `$XDG_PICTURES_DIR/screenshots`, else
-//! `~/Pictures/screenshots`; the file is `%Y%m%d-%H%M%S.png` in local time. A recording goes to
-//! `$XDG_VIDEOS_DIR`, else `~/Videos`, as `screenrecord-%Y%m%d-%H%M%S.mp4`. `user_dir` reads one
-//! entry of `~/.config/user-dirs.dirs`, since a session often sets no `XDG_PICTURES_DIR` or
-//! `XDG_VIDEOS_DIR` variable. The caller reads the environment, the file and the clock and hands
-//! them in.
-//!
-//! Never:
-//! - read the environment, a file or the clock: the glue (`app.rs`) does, so a test picks any value;
-//! - expand more than `~/` and the `$HOME` that opens a `user-dirs.dirs` value.
-//!
-//! See: docs/features/captures.md and docs/configuration.md (`[captures] dir`).
+//! Never: read the environment, a file or the clock (the glue does); expand more than `~/` and the
+//! `$HOME` that opens a `user-dirs.dirs` value.
+//! See: docs/features/captures.md, docs/configuration.md (`[captures] dir`)
 
 use super::Rect;
 use crate::clock::LocalTime;

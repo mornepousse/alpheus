@@ -1,24 +1,8 @@
 //! The area selector's model: what a pointer and a keyboard make of a selection on one output.
 //!
-//! This is the pure half of the selector. A `Selection` is told about the pointer pressing, moving
-//! and letting go, and about the keys (`SelInput`), and answers with `SelState`: still selecting,
-//! done with a `Rect`, or cancelled. The other half, `select_app.rs`, owns the layer surface, turns
-//! Wayland events into `SelInput` and draws `Selection::rect` and `Selection::label`. All
-//! coordinates are logical pixels of the one output the selector covers.
-//!
-//! The gestures are slurp's, with a few additions: a drag selects and its release confirms; a
-//! click without a drag cancels; Escape cancels; Space held moves the selection instead of
-//! resizing it. Enter confirms the rectangle being dragged; the arrow keys nudge it by 1 px (10 px
-//! with Shift), and with Ctrl they resize it, so a button held down can be given pixel precision.
-//!
-//! Never:
-//! - give a rectangle outside the output, or with a zero width or height: such a selection is a
-//!   cancel (`a_zero_area_is_a_cancel`, `an_area_past_the_edge_is_clamped`);
-//! - read a clock, a file or the Wayland connection: the caller hands in every event;
-//! - change its answer once it has given `Done` or `Cancelled` (the end is latched).
-//!
-//! See: docs/features/captures.md and docs/decisions.md ("A capture never touches the clipboard
-//! unless it succeeded").
+//! Never: give a rectangle outside the output or with a zero side; read a clock, a file or the
+//! Wayland connection; change its answer once it has given `Done` or `Cancelled`.
+//! See: docs/features/captures.md
 
 use super::Rect;
 use crate::keys::Mods;
