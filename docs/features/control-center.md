@@ -12,7 +12,7 @@ How the program is laid out, for every tab. The state lives in `crates/alpheus-c
 own) and the drawing in `crates/alpheus-center/src/ui/` (`render` draws the whole screen and returns the
 map of clickable regions). A tab that has code of its own has a file of the same name in each
 folder: `app/sound.rs` and `ui/sound.rs`, `app/network.rs` and `ui/network.rs`, and so on. What
-every tab shares stays in `app/mod.rs`, `app/tab.rs` (one row of plain data per tab),
+every tab shares stays in `app/mod.rs` (what the worker's answers do is in `app/updates.rs`), `app/tab.rs` (one row of plain data per tab),
 `ui/tabs.rs` (the item rows), `ui/rail.rs` (the rail, the tab hues) and `ui/mod.rs` (the frame
 and the shortcut hints). The hints are drawn on the shortcut bar, the last row of the classic
 layout; in the layout with the rail they are the keycaps row (`ui/rail.rs`). The status line, above
