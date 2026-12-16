@@ -1287,6 +1287,22 @@ fn pause_and_resume_are_never_sent_to_a_reaped_pid() {
     }
 }
 
+/// A watched program starts with default dispositions: the parent ignoring SIGINT (a daemon started
+/// by `nohup` or from a background script) must not hand that to a recorder, or `interrupt` could
+/// never end it.
+#[test]
+fn a_watched_program_dies_on_interrupt_though_the_parent_ignores_it() {
+    // SAFETY: signal(2) with SIG_IGN and a restore of what was there; the test binary has no handler
+    // of its own for SIGINT, and a child forked meanwhile resets it before exec.
+    let before = unsafe { libc::signal(libc::SIGINT, libc::SIG_IGN) };
+    let spawned = exec().spawn_watched("sleep", &["30"], None);
+    // SAFETY: restores the previous disposition.
+    unsafe { libc::signal(libc::SIGINT, before) };
+    let mut child = spawned.expect("sleep starts");
+    assert!(child.interrupt());
+    assert!(child.wait_exit(Duration::from_secs(3)).is_some(), "SIGINT ended it though the parent ignored SIGINT");
+}
+
 /// Waits (at most 3 s) for what `fed` printed, on its reply descriptor, then reads it.
 fn fed_replies(fed: &mut Box<dyn Fed>, lines: &mut Vec<String>) -> Replies {
     use std::os::fd::AsRawFd;

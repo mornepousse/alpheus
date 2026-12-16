@@ -467,9 +467,12 @@ The voice tests compare the same bar of the same run:
   and fails `voice_reading_and_dictation_delta`. A first try of the leak with a bare `Box::leak` was
   optimised away by the compiler and stayed green: the mutation needs `black_box`.
 - **Harness note:** the voice stubs' recorder stops on SIGINT. A suite started from a shell with SIGINT ignored
-  (`nohup`, a background `&` of a non-interactive shell) inherits that and the recorder never traps it:
-  the dictation then fails with `nothing typed`. The runs above reset SIGINT first
-  (`perl -e '$SIG{INT}="DEFAULT"; exec @ARGV' -- ...`). It touches the harness, not the daemon.
+  (`nohup`, a background `&` of a non-interactive shell) handed that disposition to its children, and the
+  daemon's own children inherited it too, so a recorder never trapped SIGINT and the dictation failed
+  with `nothing typed`. It was no harness quirk: the daemon was affected. Fixed since: every child
+  goes back to default signal dispositions before exec (`unblock_signals`, pinned by
+  `a_watched_program_dies_on_interrupt_though_the_parent_ignores_it`). The runs above still reset SIGINT first
+  (`perl -e '$SIG{INT}="DEFAULT"; exec @ARGV' -- ...`), as they predate the fix.
 
 ### The charge limit
 
