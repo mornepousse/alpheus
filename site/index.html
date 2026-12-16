@@ -11,6 +11,7 @@
 <meta property="og:image" content="https://mornepousse.github.io/alpheus/images/bar.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<script type="module" src="desktop.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the text</a>
@@ -19,9 +20,7 @@
 <nav aria-label="Topics">
 <a class="name" href="index.html" aria-current="page">alpheus</a>
 <a href="features.html">Features</a>
-<a href="how-it-fits.html">How it fits together</a>
-<a href="a-day.html">A day with it</a>
-<a href="install.html">Install and configure</a>
+<a href="docs.html">Docs</a>
 <a href="https://github.com/mornepousse/alpheus">Source</a>
 </nav>
 </header>
@@ -32,10 +31,32 @@
 <h1>alpheus</h1>
 <p class="lede">A Wayland desktop shell written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center. It keeps nothing resident that it does not need and wakes up for nothing at rest. Mouse and keyboard everywhere.</p>
 
-<figure class="wide bar">
-<img src="images/bar.png" alt="The alpheus bar in the Ink theme, with sample data, in two rows: workspace 1, the window title, the track playing, volume, Bluetooth headset, battery, CPU, memory, temperature, notifications and the clock" width="972" height="44">
-<figcaption>The bar, Ink theme, sample data, split in two rows.</figcaption>
-</figure>
+<div id="desk" data-style="flat" role="img" aria-label="A sample alpheus desktop: the bar with workspaces, a window title, media, volume, battery and the clock, and a notification">
+<div class="bar">
+<div class="side">
+<div class="grp g-ws"><span class="ws on">1</span><span class="ws">2</span><span class="ws">3</span></div>
+<div class="grp g-title">Notes - sample.txt</div>
+</div>
+<span class="sp"></span>
+<div class="side">
+<div class="grp g-media">♪ Sample track</div>
+<div class="grp g-sys"><span>vol 42%</span><span>bat 81%</span></div>
+<div class="grp g-clock"><span class="clock">09:41:00</span></div>
+</div>
+</div>
+<div class="wall">
+<div class="notif"><b class="notif-title">Battery</b><span class="notif-body">Charged to 80 %, held there</span></div>
+</div>
+</div>
+<div id="desk-themes" class="pickers" role="group" aria-label="Theme"></div>
+<div id="desk-styles" class="pickers" role="group" aria-label="Bar style"></div>
+<pre><code id="desk-line">theme = "ink"
+style = "flat"</code></pre>
+<p>Pick a theme and a bar style: these two lines are what <a href="docs.html?p=configuration.md#themetoml"><code>theme.toml</code></a> takes to get them.</p>
+
+<aside class="honest">
+<p>alpheus is built with an LLM (Claude Code), directed by its author. It has no aim beyond daily use. The one thing I can prove about it: I run it every day, on my own computer.</p>
+</aside>
 
 <p>A personal project, used daily by its author, who keeps adding to it; expect rough edges outside that setup. It is used and tested on Mango and Sway; Hyprland and niri are supported and tested against fakes and recordings (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/compositors.md">compositors.md</a>).</p>
 
@@ -49,7 +70,7 @@
 <p>The resident daemon, the programs started per use, and what an option costs when it is off.</p></li>
 <li><a href="a-day.html">A day with it</a>
 <p>One day of use, key by key: open the launcher, find a recent file, read a text aloud, share the Wi-Fi, lock.</p></li>
-<li><a href="install.html">Install and configure</a>
+<li><a href="docs.html?p=install.md">Docs: install and configure</a>
 <p>Nix, .deb, .rpm or the tarball; the compositor's key binds; a first <code>bar.toml</code>, and where each key is documented.</p></li>
 </ul>
 
