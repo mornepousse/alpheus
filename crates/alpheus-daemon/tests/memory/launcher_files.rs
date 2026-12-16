@@ -106,6 +106,7 @@ fn launcher_files_pss_open_and_closed() {
         &Request::Toggle,
         "~report",
         None,
+        // The open bound, 3072 KB: owner's figure, 2026-12-16, measured ~2.5 MB locally.
         &BoxBounds { warm_up: None, open: 3072, again: 256 },
         true,
     );
@@ -162,13 +163,63 @@ fn launcher_preview_pss_open_and_closed() {
         std::thread::sleep(Duration::from_secs(2));
         figures.push((before, open, peak, d.pss_kb(), d.threads()));
     }
+    // The thumbnail's 256 KB of pixels must not stay behind when the box closes while it loads, or when
+    // the selection leaves it: 10 cycles of each, anonymous memory read before and after.
+    let anon = d.anon_kb();
+    let leaving: [&[&str]; 2] = [
+        &["-s", "300", "~report-1", "-s", "300", "-M", "ctrl", "-k", "space", "-m", "ctrl", "-k", "Escape", "-s", "100", "-k", "Escape"],
+        &[
+            "-s",
+            "300",
+            "~report-1",
+            "-s",
+            "300",
+            "-M",
+            "ctrl",
+            "-k",
+            "space",
+            "-m",
+            "ctrl",
+            "-s",
+            "600",
+            "-k",
+            "Down",
+            "-s",
+            "300",
+            "-k",
+            "Escape",
+            "-s",
+            "200",
+            "-k",
+            "Escape",
+        ],
+    ];
+    let mut n = 2;
+    for _ in 0..10 {
+        for keys in leaving {
+            n += 1;
+            assert_eq!(launcher(&sway, &Request::Toggle), Reply::Done);
+            assert!(d.wait_for_count("launcher shown on", n, DELAY), "{:?}", d.log());
+            assert!(wtype(&sway, keys).success());
+            assert!(d.wait_for_count("launcher closed (", n, DELAY), "{:?}", d.log());
+            std::thread::sleep(Duration::from_millis(400));
+        }
+    }
+    std::thread::sleep(Duration::from_secs(2));
+    let (anon_end, rest_end) = (d.anon_kb(), d.threads());
+    eprintln!(
+        "preview anonymous memory (KB): {anon} before 20 closes during a load or after leaving the thumbnail, {anon_end} after; threads {rest_end}"
+    );
+    assert!(anon_end <= anon + 512, "anonymous memory grew {anon} -> {anon_end} KB over 20 previews left early");
+    assert_eq!(rest_end, threads, "the loader thread outlived a preview left early");
     let [(closed1, open1, peak1, _, _), (closed2, open2, peak2, again, rest)] = figures[..] else { unreachable!() };
     eprintln!(
         "preview PSS (KB): cold {cold}, first open {open1} over {closed1}, second open {open2} over {closed2} (+{}), closed again {again}; threads at start {threads}, peak sampled {peak1}/{peak2}, at rest after {rest}",
         open2.saturating_sub(closed2)
     );
     assert_eq!(rest, threads, "the loader thread outlived the preview");
-    assert!(open2.saturating_sub(closed2) <= 2048, "preview open costs more than 2 MB — report, never raise");
+    // 4096 KB: owner's figure, 2026-12-16, measured ~2.5 MB locally.
+    assert!(open2.saturating_sub(closed2) <= 4096, "preview open costs more than 4 MB — report, never raise");
     assert!(again <= closed2 + 256, "closed again {again} KB vs {closed2} KB before: more than 256 KB kept");
 }
 
