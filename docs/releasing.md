@@ -12,17 +12,20 @@ uploaded by hand.
 3. In `CHANGELOG.md`, rename `## [Unreleased]` (or `## [X.Y.Z] - unreleased`) to
    `## [X.Y.Z] - YYYY-MM-DD` (the release day). Anything merged since goes under that section;
    later work starts a new `## [Unreleased]` heading above it.
-4. Update the site to the new version: `VERSION` in `site/docs.js`, the footers of
-   `site/*.html` and the `<noscript>` link of `site/docs.html` (`site/check.sh` refuses a
-   mismatch); add to the manifest the pages that exist at the tag, and a Features card for a
-   new feature page.
-5. Commit (`chore(release): X.Y.Z`), merge to `main`, check that CI passes.
-6. Tag and push the tag (only the owner pushes):
+4. Commit (`chore(release): X.Y.Z`), merge to `main`, check that CI passes.
+5. Tag and push the tag (only the owner pushes):
 
    ```sh
    git tag -a vX.Y.Z -m "alpheus X.Y.Z"
    git push origin vX.Y.Z
    ```
+
+6. Update the site to the release, in a follow-up commit on `main`
+   (`chore(site): docs of vX.Y.Z`): `VERSION` in `site/docs.js`, the footers of `site/*.html`
+   and the `<noscript>` link of `site/docs.html` (`site/check.sh` refuses a mismatch); add to
+   the manifest the pages that exist at the tag, and a Features card for a new feature page.
+   It comes after the tag because the site deploys on every push to `main` touching `site/`,
+   and the reader fetches the docs at the tag, which would 404 until the tag exists.
 
 ## What the workflow does
 
