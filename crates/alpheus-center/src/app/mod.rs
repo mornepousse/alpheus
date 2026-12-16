@@ -227,6 +227,8 @@ fn op_label(op: &Op) -> String {
         Op::UnitUser(UnitAction::ResetFailed, _) => "Reset failed".into(),
         Op::FailedRefresh => "Failed units".into(),
         Op::Copy { .. } => "Copy".into(),
+        Op::VoiceSet(_) => "Voice".into(),
+        Op::VoiceSample => "Sample".into(),
     }
 }
 
@@ -510,7 +512,9 @@ impl App {
             | Op::KeepDisplays
             | Op::RevertDisplays
             | Op::NightSet(_)
-            | Op::FailedRefresh => {
+            | Op::FailedRefresh
+            | Op::VoiceSet(_)
+            | Op::VoiceSample => {
                 return None;
             }
             Op::SetDefault(id) => {
@@ -783,6 +787,7 @@ impl App {
             Some(Item::BtDevice(mac)) => bluetooth::connect_toggle(self, &mac),
             Some(Item::Diag(item)) => self.diag_activate(item),
             Some(Item::ShieldDevice(id)) => self.send_op(Op::ShieldAllow(id)),
+            Some(Item::Voice(item)) => voice::activate(self, &item, &*run::process_env()),
             _ => {}
         }
     }
@@ -795,6 +800,8 @@ impl App {
             Some(Item::Toggle(ToggleId::Dnd)) if dir > 0 => self.dnd_open(),
             Some(Item::DisplayProfiles) => self.profile_bar_move(dir),
             Some(Item::NightLight) => displays::night_adjust(self, dir),
+            Some(Item::Voice(VoiceItem::Speed)) => voice::adjust(self, dir > 0),
+            Some(Item::Voice(VoiceItem::Choice)) => voice::choose(self, dir > 0),
             _ => {}
         }
     }

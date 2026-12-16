@@ -444,7 +444,7 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 - [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-center voice | tail` → FAIL.
 - [x] **Step 3:** Implement.
 - [x] **Step 4:** Run → PASS (review each new snapshot by eye before accepting it). Mutate: show `VoiceChoice` with no voices, see the items table fail; restore.
-- [ ] **Step 5:** Commit `feat(center): the Voice tab, tab 9`.
+- [x] **Step 5:** Commit `feat(center): the Voice tab, tab 9`.
 
 ### Task 17: The Voice tab acts
 
@@ -454,9 +454,9 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 **Interfaces:**
 - Produces in `app/voice.rs`: `pub(super) fn adjust(app: &mut App, up: bool)` (speed ±25, clamped 50..=300, one `Op::VoiceSet(Speed)` per step), `pub(super) fn choose(app: &mut App, right: bool)` (moves the shown choice; Enter sends `Op::VoiceSet(Voice(name))`), `pub(super) fn activate(app: &mut App, item: &Item, env: &dyn Fn(&str) -> Option<OsString>)` (Try → `Op::VoiceSample`; Edit → `queue_foreground(Foreground { argv: editor_argv(…)?, intro: None, tab: Tab::Voice })`, the refusal shown in the status line; Reset → `Op::VoiceSet(Reset)`). Every `Op::VoiceSet` lists `Domain::Voice` in `domains()` so the tab reads after it.
 
-- [ ] **Step 1: Write the failing tests** (with `FakeVoice` and a fake env): `speed_steps_send_one_set_each` (`+` twice → `[Speed(125), Speed(150)]` from 100); `enter_on_a_voice_sends_its_name`; `edit_hands_the_editor_the_lexicon` (`VISUAL=vi` → foreground `["vi", "/home/u/.config/alpheus/lexicon.txt"]`, the path as the body gave it); `edit_without_an_editor_says_so` (no foreground, status `set $EDITOR to edit`); `reset_and_try_send_their_verb`; `each_change_reads_the_tab_again`.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: send `Speed` before clamping, see the 300 edge in `speed_steps_send_one_set_each` fail; restore.
-- [ ] **Step 3:** Commit `feat(center): the Voice tab sets the speed and voice, tries and edits`.
+- [x] **Step 1: Write the failing tests** (with `FakeVoice` and a fake env): `speed_steps_send_one_set_each` (`+` twice → `[Speed(125), Speed(150)]` from 100); `enter_on_a_voice_sends_its_name`; `edit_hands_the_editor_the_lexicon` (`VISUAL=vi` → foreground `["vi", "/home/u/.config/alpheus/lexicon.txt"]`, the path as the body gave it); `edit_without_an_editor_says_so` (no foreground, status `set $EDITOR to edit`); `reset_and_try_send_their_verb`; `each_change_reads_the_tab_again`.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: send `Speed` before clamping, see the 300 edge in `speed_steps_send_one_set_each` fail; restore.
+- [x] **Step 3:** Commit `feat(center): the Voice tab sets the speed and voice, tries and edits`.
 
 ### Task 18: `--print-voices` in the two wrappers
 

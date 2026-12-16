@@ -38,6 +38,7 @@ use crate::displays::Plan;
 use crate::displays::wire::Snapshot;
 use alpheus_common::launcher_ipc::DndEnd;
 use alpheus_common::launcher_ipc::NightSet;
+use alpheus_common::launcher_ipc::VoiceSet;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::night::NightBody;
@@ -156,6 +157,10 @@ pub enum Op {
     ShieldAllow(u32),
     /// Restarts or clears a user unit (never a system one: those run in the TUI's own window).
     UnitUser(UnitAction, String),
+    /// Saves a reading speed or a voice, or forgets them: asked of the daemon.
+    VoiceSet(VoiceSet),
+    /// Asks the daemon to read the configured sample with the chosen settings.
+    VoiceSample,
     /// Asks the alpheus daemon to re-read its failed-units count; answered by `Update::Poke`.
     FailedRefresh,
     /// Puts the bug report on the clipboard: the text on the copy program's standard input.
@@ -265,7 +270,8 @@ impl Op {
             Op::ShieldToggle | Op::ShieldAllow(_) => &[Domain::Shield],
             Op::NightSet(_) => &[Domain::NightAuto],
             Op::UnitUser(..) => &[Domain::Failed],
-            Op::Power(_) | Op::PowerEntry(_) | Op::FailedRefresh | Op::Copy { .. } => &[],
+            Op::VoiceSet(_) => &[Domain::Voice],
+            Op::Power(_) | Op::PowerEntry(_) | Op::FailedRefresh | Op::Copy { .. } | Op::VoiceSample => &[],
         }
     }
 }
@@ -394,6 +400,8 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::ShieldAllow(id) => b.shield.allow(*id).map_err(BackendError::Daemon),
         Op::UnitUser(a, unit) => b.diagnostics.user_action(*a, unit),
         Op::Copy { argv, text } => b.diagnostics.copy(argv, text),
+        Op::VoiceSet(to) => b.voice.set(to).map_err(BackendError::Daemon),
+        Op::VoiceSample => b.voice.sample().map_err(BackendError::Daemon),
         Op::FailedRefresh => match b.poke.failed_refresh() {
             PokeAnswer::Done => Ok(()),
             PokeAnswer::Unreachable(why) => Err(BackendError::Daemon(why)),
