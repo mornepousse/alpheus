@@ -19,6 +19,7 @@
 //!
 //! See: docs/cli.md (every verb, option and exit code), docs/features/launcher.md.
 
+use alpheus_common::backends::daemon::is_older_refusal;
 use alpheus_common::launcher_ipc::{
     CaptureVerb, CenterAsk, CenterThen, DND_MAX_SECS, DND_MIN_SECS, DictateVerb, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES,
     MAX_PROMPT, OsdVerb, QuickVerb, REPLY_TIMEOUT, ReadVerb, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb,
@@ -664,20 +665,12 @@ fn too_old_for(request: &Request, error: &str) -> Option<String> {
 /// The message when `error` is the daemon's answer to a request or a word it does not know: the
 /// running daemon is older than this program, whatever the option.
 fn too_old(option: &str, error: &str) -> Option<String> {
-    is_unknown_to_daemon(error).then(|| too_old_message(option))
+    is_older_refusal(error).then(|| too_old_message(option))
 }
 
 /// The fixed sentence for an option the running daemon does not know.
 fn too_old_message(option: &str) -> String {
     format!("the running daemon is older than this alpheus-launch and does not know `{option}`; restart it")
-}
-
-/// Whether `error` is what `socket::describe` makes of a request or a word the daemon does not
-/// know: `unknown request "x"`, or `unknown <kind> word "x"`. Any other refusal is the daemon's own.
-fn is_unknown_to_daemon(error: &str) -> bool {
-    let Some(rest) = error.strip_prefix("malformed request: unknown ") else { return false };
-    let mut words = rest.split(' ');
-    matches!((words.next(), words.next()), (Some("request"), Some(_)) | (Some(_), Some("word")))
 }
 
 /// The option that makes `request`, for the message.
