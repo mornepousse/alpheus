@@ -97,3 +97,33 @@ fn a_read_of_shield_fills_the_data_and_a_pending_action_holds_it_back() {
     a.on_update(Update::Shield(Ok(ShieldBody::Listed(vec![]))), Instant::now());
     assert_eq!(a.data.shield, Loadable::Ready(ShieldBody::Off));
 }
+
+/// No `usbguard` run every 2 s: Shield is read on entering the tab, after an action and on F5, never
+/// on the periodic tick (a failed read is not retried on it either).
+#[test]
+fn a_tick_never_reads_shield_but_entry_and_f5_do() {
+    use crate::app::worker::Domain;
+    use std::time::Duration;
+    let shield_in = |r: Vec<Request>| r.iter().any(|q| matches!(q, Request::Refresh(ds) if ds.contains(&Domain::Shield)));
+    for failed in [false, true] {
+        let mut a = ready_app();
+        a.data.shield =
+            if failed { Loadable::Failed("the alpheus daemon is not running".into()) } else { Loadable::Ready(ShieldBody::Off) };
+        let t0 = Instant::now();
+        a.go_tab(Tab::Network, t0);
+        assert!(shield_in(a.take_requests()), "entry reads it");
+        for secs in [3, 6, 20, 40] {
+            a.on_tick(t0 + Duration::from_secs(secs));
+            let r = a.take_requests();
+            assert!(!shield_in(r.clone()), "failed={failed}: a tick at {secs} s");
+            if secs == 3 {
+                assert!(
+                    r.iter().any(|q| matches!(q, Request::Refresh(ds) if ds.contains(&Domain::Network))),
+                    "the tab itself still refreshes"
+                );
+            }
+        }
+        a.refresh_tab(t0 + Duration::from_secs(41));
+        assert!(shield_in(a.take_requests()), "F5 reads it");
+    }
+}

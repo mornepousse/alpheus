@@ -527,6 +527,10 @@ impl App {
         // entering the tab or after an action.
         let mut ds: Vec<Domain> = Vec::new();
         for d in self.tab.read_domains(&self.session) {
+            // Shield runs the daemon's `blocked` command: read on entry, after an action and on F5 only.
+            if d == Domain::Shield {
+                continue;
+            }
             let read_now = if self.domain_failed(d) {
                 match self.last_read.get(&d) {
                     Some(t) => now.duration_since(*t) >= FAILED_RETRY,

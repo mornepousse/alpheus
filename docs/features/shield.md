@@ -51,7 +51,7 @@ row reads `…` while `allow` runs, then the list is read again; a failure reads
 the chosen line runs `allow` and the client hears exit 0, Escape exits 1, nothing blocked gives the
 `No blocked USB device` notice and exits 0, the mode off exits 2.
 
-**From the control center.** The Network tab has the same switch and list (see
+**From the control center.** The Network tab (it asks on entering, after a request and on refresh, never on a timer) has the same switch and list (see
 [control-center.md](control-center.md#shield)), over two verbs of the daemon's socket that
 `alpheus-launch` does not offer: `shield devices` (the state, and while the mode is on and `blocked` is set,
 the first 32 blocked devices as `<id>  <vid:pid>  <name>`) and `shield allow <id>`. The allow takes only an

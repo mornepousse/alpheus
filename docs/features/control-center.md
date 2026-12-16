@@ -334,7 +334,9 @@ asks the daemon to switch the mode (`shield toggle`: the daemon runs the configu
 may ask for a password in its own way, and announces the change as it always does); Enter or a
 click on a device asks it to allow that device (`shield allow <id>`). The toast says the request
 was made (`Shield: asked`, `USB device: allow asked`), the switch follows once the daemon's flag
-does, and the list is read again after each request.
+does, and the list is read again after each request. The tab reads Shield on entering, after a
+Shield request and on the refresh key, never on its 2 second period: that read runs the configured
+`blocked` command, and a change made elsewhere shows at the next of those.
 
 The words of the states without a list are the panel's: `Reading…` while the first answer is
 awaited, `No blocked device`, `Cannot list the devices` (no `blocked` command, or it failed) and
@@ -573,7 +575,8 @@ render in under 100 milliseconds, and nothing read while a tab is not shown. Thi
 two `nmcli` commands every 2 seconds while it is shown (the Wi-Fi radio, and the active
 connections), and nothing otherwise. (Reason for the 2 second period: not recorded.)
 
-The Shield section adds one daemon request per read of the tab (`shield devices`: the state, and
+The Shield section adds one daemon request when the tab is entered, after a Shield request and on the
+refresh key, never on the 2 second period (`shield devices`: the state, and
 while Shield is on the daemon's listing of the blocked devices, which runs the configured `blocked`
 command), and nothing while the tab is not shown, nothing in the control center when `[shield]` is not
 configured beyond that one refused request. The measurements are in

@@ -1777,6 +1777,14 @@ background and nothing when the window is closed.
 
 Date: 2026-10-03 · Source: tests `tick_refreshes_home_every_second`, `tick_refreshes_sound_network_bluetooth_every_two_seconds`, `tick_reads_nothing_on_power`, `tick_does_not_reread_a_failed_domain` and `a_failed_domain_never_read_is_read_at_the_next_tick` (`app/tests.rs`)
 
+### The control center reads Shield on entry, after an action and on refresh, never on the period
+
+The Network tab's Shield read makes the daemon run the configured `blocked` command (`usbguard`), so
+it is left out of the tab's 2 s tick (and of the failed-domain retry): it is read on entering the tab,
+after a Shield request and on the refresh key. A change made elsewhere shows at the next of those.
+
+Date: 2026-12-16 · Source: test `a_tick_never_reads_shield_but_entry_and_f5_do` (`app/network/shield/tests.rs`)
+
 ### The control center draws its first frame before any read returns
 
 The first render never waits for a system tool: it is drawn at once and filled as the worker thread

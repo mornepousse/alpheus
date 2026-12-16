@@ -615,8 +615,8 @@ characters) in the tab's data, replaced at each read, and was not measured on it
 daemon to answer it. On the daemon's side the two verbs add no thread, timer or watch: `shield devices`
 joins the one read of the blocked devices that `status` and the panel already share, and the daemon
 keeps the ids and names of the last listing (at most 32 entries) beside the model. At rest with the
-control center open, the daemon is asked once per 2 s period of the tab (as with Displays) and wakes only
-for that request; `shield_at_rest_no_wakeups` (the loop's own wake-ups, headless) is unchanged.
+control center open, the daemon is not asked on the tab's 2 s period (Shield is read on entry, after a
+request and on F5 only); `shield_at_rest_no_wakeups` (the loop's own wake-ups, headless) is unchanged.
 
 ### Network extras (2026-12-15)
 
