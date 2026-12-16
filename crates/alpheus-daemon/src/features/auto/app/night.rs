@@ -20,7 +20,8 @@ use crate::features::auto::NightLightConfig;
 use crate::features::auto::gamma::Gamma;
 use crate::features::auto::night::{DAY_KELVIN, LocalMinute, NightLight, NightRow};
 use crate::wayland::App;
-use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
+use alpheus_common::launcher_ipc::{NightSet, Reply, Request};
+use alpheus_common::wire::night::{NightBody, NightState, encode};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
@@ -70,6 +71,12 @@ impl NightPlan {
         self.light.toggle(now);
         self.checked = None;
     }
+
+    /// The control center chose `auto`, `on` or `off`: looked at again at once, as a toggle.
+    fn set(&mut self, now: LocalMinute, to: NightSet) {
+        self.light.set(now, to);
+        self.checked = None;
+    }
 }
 
 /// The night light on the daemon: the plan and the gamma controls.
@@ -116,6 +123,15 @@ impl AutoApp {
         let Some(night) = self.night.as_mut().filter(|n| !n.gamma.in_use()) else { return };
         night.plan.toggle(local_minute(epoch));
         self.night_check(epoch, qh);
+    }
+
+    /// The control center chose a state. False when it was not taken: with every output refusing
+    /// gamma nothing is done, as for a toggle.
+    pub(crate) fn night_set(&mut self, epoch: i64, to: NightSet, qh: &QueueHandle<App>) -> bool {
+        let Some(night) = self.night.as_mut().filter(|n| !n.gamma.in_use()) else { return false };
+        night.plan.set(local_minute(epoch), to);
+        self.night_check(epoch, qh);
+        true
     }
 
     /// Is the native light there (the key is set and the compositor serves the global)? No clock read:
@@ -170,10 +186,39 @@ pub(crate) fn night_row_now(auto: &AutoApp) -> Option<NightRow> {
     auto.night_row(epoch_now())
 }
 
-/// `night-light` and `night-light auto|on|off` (`features/launcher/socket_glue.rs`).
-// The feature does not read its state yet: `not yet` until it does.
-pub(crate) fn night_request(_app: &mut App, _request: &Request) -> Reply {
-    Reply::Error(NOT_YET.into())
+/// The body of the `night-light` reply: what the row says, `Off` without the gamma global.
+pub(crate) fn night_body(auto: &AutoApp, epoch: i64) -> NightBody {
+    auto.night_row(epoch).map_or(NightBody::Off, body_of)
+}
+
+fn body_of(row: NightRow) -> NightBody {
+    let (state, in_use) = match row {
+        NightRow::Auto => (NightState::Auto, false),
+        NightRow::OnUntil(m) => (NightState::OnUntil(m), false),
+        NightRow::OffUntil(m) => (NightState::OffUntil(m), false),
+        NightRow::InUse => (NightState::Auto, true),
+    };
+    NightBody::On { state, in_use }
+}
+
+/// `night-light` and `night-light auto|on|off` (`features/launcher/socket_glue.rs`): the row from
+/// memory and the clock; a choice is taken as the row's own toggle is, and the open panel repainted.
+pub(crate) fn night_request(app: &mut App, request: &Request) -> Reply {
+    match request {
+        Request::NightLight => Reply::NightLight(encode(&night_body(&app.auto, epoch_now()))),
+        Request::NightLightSet(to) => {
+            let qh = app.qh.clone();
+            if !app.auto.night_present() {
+                return Reply::Error("night light is off".into());
+            }
+            if !app.auto.night_set(epoch_now(), *to, &qh) {
+                return Reply::Error("night light in use".into());
+            }
+            app.quick_refresh();
+            Reply::Done
+        }
+        _ => Reply::Error("unexpected request".into()),
+    }
 }
 
 #[cfg(test)]

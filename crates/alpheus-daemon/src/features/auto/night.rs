@@ -14,6 +14,7 @@ mod sun;
 
 use super::{NightLightConfig, Place};
 use crate::clock::{civil_from_days, days_from_civil};
+use alpheus_common::launcher_ipc::NightSet;
 pub use ramp::{DAY_KELVIN, ramp_entry, whitepoint};
 use std::fmt;
 use sun::Sun;
@@ -188,11 +189,24 @@ impl NightLight {
         }
     }
 
-    /// Forces the opposite of what is in force, until the schedule next settles on that state: the
-    /// next dusk to hold the night, the end of the next dawn to hold the day. A ramp stops at
-    /// once at the chosen end. A toggle back to what the schedule gives is no hold at all.
+    /// Forces the opposite of what is in force (`set`).
     pub fn toggle(&mut self, now: LocalMinute) {
         let want_on = self.at(now) >= DAY_KELVIN;
+        self.set(now, if want_on { NightSet::On } else { NightSet::Off });
+    }
+
+    /// Forces night or day until the schedule next settles on that state: the next dusk to hold the
+    /// night, the end of the next dawn to hold the day. A ramp stops at once at the chosen end. A
+    /// choice equal to what the schedule gives is no hold at all, and `Auto` clears the hold.
+    pub fn set(&mut self, now: LocalMinute, to: NightSet) {
+        let want_on = match to {
+            NightSet::Auto => {
+                self.held = None;
+                return;
+            }
+            NightSet::On => true,
+            NightSet::Off => false,
+        };
         if want_on == (self.scheduled(&now) < DAY_KELVIN) {
             self.held = None;
             return;

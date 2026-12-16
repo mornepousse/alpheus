@@ -59,3 +59,28 @@ fn a_second_tick_in_the_same_minute_is_not_looked_at_at_all() {
     p.toggle(local_minute(epoch + 61));
     assert!(p.check_at(epoch + 62).is_some(), "a toggle forgets the minute");
 }
+
+#[test]
+fn night_body_is_off_without_the_table() {
+    let auto = AutoApp::new(&BarConfig::default());
+    assert_eq!(night_body(&auto, 1_800_000_000), NightBody::Off);
+}
+
+#[test]
+fn the_body_says_the_row() {
+    use alpheus_common::wire::night::NightState;
+    assert_eq!(body_of(NightRow::Auto), NightBody::On { state: NightState::Auto, in_use: false });
+    assert_eq!(body_of(NightRow::OnUntil(432)), NightBody::On { state: NightState::OnUntil(432), in_use: false });
+    assert_eq!(body_of(NightRow::OffUntil(450)), NightBody::On { state: NightState::OffUntil(450), in_use: false });
+    assert_eq!(body_of(NightRow::InUse), NightBody::On { state: NightState::Auto, in_use: true });
+}
+
+#[test]
+fn a_set_is_applied_at_once_by_the_plan() {
+    let mut p = plan();
+    assert_eq!(p.check(lm(23 * 60)), Some(4000), "night");
+    p.set(lm(23 * 60), NightSet::Off);
+    assert_eq!(p.check(lm(23 * 60)), Some(DAY_KELVIN), "off at once, in the same minute");
+    p.set(lm(23 * 60), NightSet::Auto);
+    assert_eq!(p.check(lm(23 * 60)), Some(4000), "auto at once too");
+}
