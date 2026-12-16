@@ -1,8 +1,8 @@
-//! The only file that names a data-control protocol (docs/decisions.md, "One file names the clipboard
-//! protocol, and only it sets the selection"): ext-data-control-v1 first,
-//! wlr-data-control-unstable-v1 (version 1) as the fallback, both through one macro. The manager,
-//! the device, the offers and the one pending read on the loop. Never logs, and nothing here shows
-//! an offer's types or text.
+//! The only file that names a data-control protocol: ext-data-control-v1 first, wlr-data-control as
+//! the fallback, with the device, the offers and the one pending read on the loop.
+//!
+//! Never: log, or show an offer's types or text.
+//! See: docs/decisions.md ("One file names the clipboard protocol, and only it sets the selection")
 
 use crate::features::clipboard::app::DestroyOnDrop;
 use crate::features::clipboard::offer::{

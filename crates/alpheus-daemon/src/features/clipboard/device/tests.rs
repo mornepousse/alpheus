@@ -1,3 +1,5 @@
+//! The tests of the data-control device's owner.
+
 use super::*;
 
 #[test]

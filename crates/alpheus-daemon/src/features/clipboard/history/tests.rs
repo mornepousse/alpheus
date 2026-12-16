@@ -1,3 +1,5 @@
+//! The tests of the clipboard history.
+
 use super::*;
 
 fn texts(h: &History) -> Vec<String> {

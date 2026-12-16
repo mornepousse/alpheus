@@ -1,3 +1,5 @@
+//! The tests of the offer's verdict, the quiet window and the read buffer.
+
 use super::*;
 use std::time::Duration;
 
