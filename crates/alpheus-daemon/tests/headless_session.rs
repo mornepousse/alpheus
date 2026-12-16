@@ -892,6 +892,7 @@ fn every_test_compositor_has_its_own_name() {
         include_str!("headless_session/resources_privacy.rs"),
         include_str!("headless_session/shared.rs"),
         include_str!("headless_session/shield.rs"),
+        include_str!("headless_session/site_shots.rs"),
         include_str!("headless_session/sources_and_backends.rs"),
         include_str!("headless_session/theme.rs"),
         include_str!("headless_session/timer.rs"),
