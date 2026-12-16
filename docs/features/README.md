@@ -24,8 +24,8 @@ volume, the network, Bluetooth, the battery and the clock — are described on t
 
 ## Panels and overlays
 
-- [The launcher](launcher.md): apps, windows, commands, a calculator, prefixes, a window switcher, command sources and a dmenu mode.
-- [The quick notepad](notes.md): one pad of plain text on a key.
+- [The launcher](launcher.md): apps, windows, commands, recent files, a calculator, a symbol picker, prefixes, a window switcher, command sources and a dmenu mode.
+- [The quick notepad](notes.md): up to nine pads of plain text, in tabs, on a key.
 - [Voice](voice.md): read the selection aloud and dictate at the cursor, with your own engines and a pill to control the reading, off unless `[voice]` is set.
 - [Clipboard history](clipboard.md): a text history through data-control, off unless enabled.
 - [The quick settings panel](quick-settings.md): volume, brightness, microphone, do-not-disturb, Wi-Fi, Bluetooth, VPN, Shield and session buttons without opening the control center.
@@ -40,11 +40,11 @@ volume, the network, Bluetooth, the battery and the clock — are described on t
 
 - [The polkit agent](polkit.md): a tiny resident that registers with polkit and a prompt, drawn in the theme, started per request; off until you enable its unit.
 - [The keyring prompt and the pinentry](keyring-prompt.md): the password and PIN cards of gnome-keyring and gpg-agent, drawn in the theme, started per prompt; nothing resident.
-- [The Wi-Fi QR code](network.md): `alpheus-wifi-qr`, a card with the connected network's QR code and password, read through nmcli; nothing resident.
-- [Themes and bar styles](themes.md): presets or wallpaper colours, light and dark, module colours and the six bar shapes.
+- [The Wi-Fi QR code](network.md): `alpheus-wifi-qr`, a card with the connected network's QR code and password, read through nmcli; nothing resident; and the captive portal's notice, on the same page.
+- [Themes and bar styles](themes.md): presets or wallpaper colours, light and dark, module colours and the 23 bar styles.
 - [Event hooks](hooks.md): a command of your own, run when something happens in the shell.
 - [Shield mode](shield.md): a public-network security mode, switched and shown by alpheus while your system does the root work.
-- [Automatic behaviours](auto.md): power saving, Shield, smart audio and night light, each on its own `[auto]` key.
+- [Automatic behaviours](auto.md): power saving, Shield, smart audio (pausing the players when a headset goes) and night light, each on its own `[auto]` key.
 - [Displays](displays.md): the daemon's side of screen layouts, profiles and the "keep these settings?" trial.
 
 ## The control center
