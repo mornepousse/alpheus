@@ -98,6 +98,25 @@ pub fn starts_attempt(what: &str) -> bool {
 
 /// `More…`: `wifi_more` as given, else the managed window on the network tool; then the panel
 /// closes. Nothing when it is empty.
+/// What Enter on a network runs, by its kind.
+enum WifiEnter<'a> {
+    Disconnect { uuid: &'a str },
+    Saved { uuid: &'a str },
+    Open { ssid: &'a str },
+    Secured { ssid: &'a str },
+}
+
+/// The exact `nmcli` line of each kind: `connection down|up uuid <u>`, `device wifi connect <ssid>`,
+/// and `--ask device wifi connect <ssid>` (the password on standard input).
+fn wifi_enter_argv(e: WifiEnter<'_>) -> Vec<String> {
+    match e {
+        WifiEnter::Disconnect { uuid } => argv(&["nmcli", "connection", "down", "uuid", uuid]),
+        WifiEnter::Saved { uuid } => argv(&["nmcli", "connection", "up", "uuid", uuid]),
+        WifiEnter::Open { ssid } => argv(&["nmcli", "device", "wifi", "connect", ssid]),
+        WifiEnter::Secured { ssid } => argv(&["nmcli", "--ask", "device", "wifi", "connect", ssid]),
+    }
+}
+
 fn run_more(config: &QuickConfig) -> QuickAction {
     crate::quick::more::wifi(config).action("wifi more")
 }
@@ -580,7 +599,7 @@ impl Wifi {
             return QuickAction::Nothing;
         }
         let Ok(ssid) = std::str::from_utf8(&f.ap.ssid) else { return QuickAction::Nothing };
-        let argv = argv(&["nmcli", "--ask", "device", "wifi", "connect", ssid]);
+        let argv = wifi_enter_argv(WifiEnter::Secured { ssid });
         let target = f.ap.ssid.clone();
         self.begin(&target, true, now);
         QuickAction::RunSecret { argv, what: "wifi connect (password)".into() }
@@ -611,15 +630,17 @@ impl Wifi {
             return QuickAction::Nothing;
         }
         match kind {
-            Kind::Connected(Some(uuid)) => run(&["nmcli", "connection", "down", "uuid", &uuid], "wifi disconnect"),
+            Kind::Connected(Some(uuid)) => {
+                QuickAction::Run { argv: wifi_enter_argv(WifiEnter::Disconnect { uuid: &uuid }), what: "wifi disconnect".into() }
+            }
             Kind::Connected(None) => QuickAction::Nothing,
             Kind::Saved(uuid) => {
                 self.begin(&n.ssid, false, now);
-                run(&["nmcli", "connection", "up", "uuid", &uuid], "wifi connect (saved)")
+                QuickAction::Run { argv: wifi_enter_argv(WifiEnter::Saved { uuid: &uuid }), what: "wifi connect (saved)".into() }
             }
             Kind::Open => match std::str::from_utf8(&n.ssid) {
                 Ok(ssid) => {
-                    let action = run(&["nmcli", "device", "wifi", "connect", ssid], "wifi connect (open)");
+                    let action = QuickAction::Run { argv: wifi_enter_argv(WifiEnter::Open { ssid }), what: "wifi connect (open)".into() };
                     self.begin(&n.ssid, true, now);
                     action
                 }

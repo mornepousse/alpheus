@@ -397,22 +397,22 @@ fn brightness_command(b: &Backlight) -> QuickAction {
 }
 
 /// `brightnessctl --class=leds --device=<name> set N`: the device's own level, never a percent.
+fn kbd_argv(device: &str, level: u8) -> Vec<String> {
+    vec!["brightnessctl".into(), "--class=leds".into(), format!("--device={device}"), "set".into(), level.to_string()]
+}
+
 fn kbd_command(k: &Kbd) -> QuickAction {
-    let argv = vec![
-        "brightnessctl".to_string(),
-        "--class=leds".to_string(),
-        format!("--device={}", k.device),
-        "set".to_string(),
-        k.level.to_string(),
-    ];
-    QuickAction::Run { argv, what: format!("keyboard backlight {}", k.level) }
+    QuickAction::Run { argv: kbd_argv(&k.device, k.level), what: format!("keyboard backlight {}", k.level) }
 }
 
 /// `rfkill block|unblock wlan bluetooth wwan`: the three types in one command, by type (never an
 /// index). Leaving airplane mode unblocks all three, whatever was on before.
+fn airplane_argv(block: bool) -> Vec<String> {
+    argv(&["rfkill", if block { "block" } else { "unblock" }, "wlan", "bluetooth", "wwan"])
+}
+
 fn airplane_command(block: bool) -> QuickAction {
-    let verb = if block { "block" } else { "unblock" };
-    run(&["rfkill", verb, "wlan", "bluetooth", "wwan"], if block { "airplane on" } else { "airplane off" })
+    QuickAction::Run { argv: airplane_argv(block), what: if block { "airplane on" } else { "airplane off" }.to_string() }
 }
 
 /// A command that switches a radio (the Wi-Fi row's `nmcli radio`, the Bluetooth row's or
