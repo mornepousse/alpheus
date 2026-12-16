@@ -104,7 +104,10 @@ impl Queries {
             text.push_str(r);
             text.push('\n');
         }
-        write_private(dir, name, text.as_bytes())
+        write_private(dir, name, text.as_bytes())?;
+        // `write_private` clears its own temporary only: a dead process's would keep a forgotten query.
+        crate::features::launcher::history::remove_stale_with_prefix(dir, &format!(".{name}."));
+        Ok(())
     }
 }
 

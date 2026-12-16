@@ -131,3 +131,22 @@ fn load_reads_at_most_limit_lines_worth_of_bytes() {
     assert_eq!(q.rows().len(), 1);
     assert_eq!(q.rows()[0].len(), QUERY_MAX);
 }
+
+#[test]
+fn save_removes_the_temporaries_of_dead_processes() {
+    let d = private("queries-stale");
+    let path = d.join(FILE_NAME);
+    let dead = d.join(format!(".{FILE_NAME}.4294967290"));
+    let live = d.join(format!(".{FILE_NAME}.1"));
+    let other = d.join(".launcher-other.4294967290");
+    for f in [&dead, &live, &other] {
+        std::fs::write(f, "forgotten\n").unwrap();
+    }
+    let mut q = Queries { rows: Vec::new(), limit: 3 };
+    q.record("a");
+    q.save(&path).unwrap();
+    assert!(!dead.exists(), "a crash leftover of a dead process holds a forgotten query");
+    assert!(live.exists(), "a running process's temporary is not ours to remove");
+    assert!(other.exists(), "only this file's temporaries");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "a\n");
+}
