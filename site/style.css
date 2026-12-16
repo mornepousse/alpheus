@@ -1,7 +1,9 @@
-/* alpheus's site, set as a manual page read in a terminal: bold and
-   underline do the work, colour stays out of the way. Colours: the Ink
-   preset, dark half (INK_DARK in crates/alpheus-common/src/theme/presets.rs);
-   no colour outside these tokens. */
+/* alpheus's site: a top menu, long topic pages with their contents beside
+   the text, a reading column. Body text in the system's own sans-serif
+   (nothing downloaded for it); code, names and the menu in JetBrains Mono.
+   Colours: the Ink preset (crates/alpheus-common/src/theme/presets.rs),
+   dark by default, Ink light when the system asks for light; no colour
+   outside these tokens. */
 
 @font-face {
 	font-family: "JetBrains Mono";
@@ -27,10 +29,25 @@
 	--fg-dim: #8f8d88;
 	--accent: #ff5a3c;
 
-	/* A man page's body sits 7 columns in; a tagged paragraph 7 more. */
-	--indent: 7ch;
+	--mono: "JetBrains Mono", ui-monospace, monospace;
+	--sans: system-ui, -apple-system, "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
+	--measure: 44rem;
+	--toc: 13rem;
 
-	color-scheme: dark;
+	color-scheme: dark light;
+}
+
+@media (prefers-color-scheme: light) {
+	:root {
+		--bg: #f4f3ef;
+		--pill: #ecebe6;
+		--popup: #ecebe6;
+		--raised: #cbc9c1;
+		--selection: #b9b7ae;
+		--fg: #1a1a1a;
+		--fg-dim: #5c5a55;
+		--accent: #c2381d;
+	}
 }
 
 *,
@@ -41,105 +58,182 @@
 
 html {
 	background: var(--bg);
-	scrollbar-color: var(--raised) var(--bg);
+	scroll-padding-top: 16px;
 }
 
 body {
 	margin: 0;
 	background: var(--bg);
 	color: var(--fg);
-	font-family: "JetBrains Mono", ui-monospace, monospace;
-	font-size: 15px;
-	line-height: 1.55;
+	font-family: var(--sans);
+	font-size: 17px;
+	line-height: 1.6;
 }
 
 ::selection {
 	background: var(--selection);
 }
 
-/* The page: 80 columns, as a terminal. */
-
-.page {
-	max-width: calc(80ch + 32px);
-	margin-inline: auto;
-	padding-inline: 16px;
+/* Skip link: shown only when it has the focus. */
+.skip {
+	position: absolute;
+	left: -999px;
 }
 
-/* The running header and footer: NAME(1) at both ends, a title between. */
+.skip:focus {
+	left: 16px;
+	top: 8px;
+	padding: 4px 8px;
+	background: var(--pill);
+}
 
-.runner {
+/* Top menu: the name, then the topics; wraps on a phone. */
+
+.top {
+	border-bottom: 1px solid var(--raised);
+}
+
+.top nav {
 	display: flex;
-	justify-content: space-between;
-	gap: 2ch;
-	padding-block: 24px;
-	color: var(--fg);
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 24px;
+	max-width: calc(var(--toc) + var(--measure) + 64px);
+	margin-inline: auto;
+	padding: 14px 16px;
+	font-family: var(--mono);
+	font-size: 14px;
 }
 
-.runner .mid {
+.top .name {
+	margin-right: auto;
+	font-weight: 700;
+	font-size: 16px;
+}
+
+.top a {
+	color: var(--fg);
+	text-decoration: none;
+}
+
+.top a:hover,
+.top a[aria-current="page"] {
+	color: var(--accent);
+}
+
+.top a[aria-current="page"] {
+	text-decoration: underline;
+	text-underline-offset: 6px;
+}
+
+/* The page: the contents beside one reading column. */
+
+.layout {
+	display: grid;
+	grid-template-columns: var(--toc) minmax(0, var(--measure));
+	gap: 48px;
+	justify-content: center;
+	padding: 32px 16px 64px;
+}
+
+.layout.home {
+	grid-template-columns: minmax(0, var(--measure));
+}
+
+.toc {
+	position: sticky;
+	top: 24px;
+	align-self: start;
+	max-height: calc(100vh - 48px);
+	overflow-y: auto;
+	font-size: 14px;
+}
+
+.toc h2 {
+	margin: 0 0 8px;
+	font-family: var(--mono);
+	font-size: 13px;
+	font-weight: 400;
 	color: var(--fg-dim);
 }
 
-footer.runner {
-	margin-top: 32px;
-}
-
-/* Sections */
-
-section {
-	margin-bottom: 24px;
-}
-
-h2 {
+.toc ol {
 	margin: 0;
-	font-size: inherit;
-	font-weight: 700;
+	padding: 0;
+	list-style: none;
 }
 
-.body {
-	margin: 0 0 0 var(--indent);
+.toc li {
+	margin: 0 0 6px;
 }
 
-p {
-	margin: 0 0 1em;
+.toc a {
+	color: var(--fg-dim);
+	text-decoration: none;
 }
 
-b {
-	font-weight: 700;
+.toc a:hover {
 	color: var(--fg);
 }
 
-/* Replaceable words: underlined, as a terminal shows them. */
-i {
-	font-style: normal;
-	text-decoration: underline;
-	text-underline-offset: 3px;
+@media (max-width: 860px) {
+	.layout {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+	}
+
+	.toc {
+		position: static;
+		max-height: none;
+		padding: 12px 16px;
+		background: var(--popup);
+	}
 }
 
-.synopsis p {
-	margin-bottom: 0.4em;
-	padding-left: 2ch;
-	text-indent: -2ch;
+/* Text */
+
+main h1 {
+	margin: 0 0 8px;
+	font-size: 34px;
+	line-height: 1.2;
 }
 
-/* Tagged paragraphs: the tag at the body's margin, its text indented. */
-
-#name b {
-	white-space: nowrap;
+.lede {
+	margin: 0 0 24px;
+	font-size: 19px;
 }
 
+main h2 {
+	margin: 48px 0 12px;
+	padding-top: 8px;
+	border-top: 1px solid var(--raised);
+	font-size: 24px;
+	line-height: 1.3;
+}
+
+main h3 {
+	margin: 32px 0 8px;
+	font-size: 18px;
+}
+
+p,
+ul,
+ol,
 dl {
-	margin: 0;
+	margin: 0 0 1em;
+}
+
+li {
+	margin-bottom: 4px;
 }
 
 dt {
-	margin: 0;
+	font-weight: 600;
 }
 
 dd {
-	margin: 0 0 1em var(--indent);
+	margin: 0 0 12px 1.5em;
 }
-
-/* Links */
 
 a {
 	color: var(--fg);
@@ -157,104 +251,297 @@ a:focus-visible {
 	outline-offset: 2px;
 }
 
-/* Screenshots: rendered at scale 2, declared at half size (sharp on a 2x
-   screen), never wider than the text, a 1-px frame. */
-
-.shot {
-	width: fit-content;
-	max-width: 100%;
-	margin: 0 0 1em;
-	border: 1px solid var(--raised);
-	background: var(--bg);
-	line-height: 0;
+code,
+kbd,
+pre {
+	font-family: var(--mono);
+	font-size: 0.85em;
 }
 
-.shot img {
+code {
+	padding: 1px 4px;
+	background: var(--pill);
+}
+
+kbd {
+	padding: 1px 5px;
+	border: 1px solid var(--raised);
+	border-bottom-width: 2px;
+	white-space: nowrap;
+}
+
+/* Commands: scroll inside, never wrap (a wrapped line breaks copy and paste). */
+pre {
+	overflow-x: auto;
+	margin: 0 0 1em;
+	padding: 12px 16px;
+	background: var(--popup);
+	border-left: 2px solid var(--raised);
+	line-height: 1.5;
+}
+
+pre code {
+	padding: 0;
+	background: none;
+}
+
+.dim {
+	color: var(--fg-dim);
+}
+
+/* Screenshots: rendered at scale 2, declared at half size; a wide one
+   leaves the column, up to 960 px. Without the image, its alt text shows
+   in the same frame. */
+
+figure {
+	margin: 24px 0;
+}
+
+figure img {
 	display: block;
 	max-width: 100%;
 	height: auto;
+	border: 1px solid var(--raised);
+	background: var(--popup);
+	color: var(--fg-dim);
+	font-size: 14px;
 }
 
-/* The bar is 1945 px wide: it leaves the text for the page's width. */
-.shot.wide {
-	position: relative;
-	left: 50%;
-	width: min(100vw - 32px, 1280px);
-	max-width: none;
-	margin-block: 8px 0;
+figure.wide {
+	width: min(100vw - 32px, 960px);
+	margin-left: 50%;
 	transform: translateX(-50%);
 }
 
-.shot.wide img {
+figure.wide img {
 	width: 100%;
 }
 
-/* Memory table: plain columns, scrolls inside itself on a narrow screen. */
+/* The bar on a phone: kept readable, scrolled sideways inside its frame. */
+figure.bar {
+	overflow-x: auto;
+}
+
+figure.bar img {
+	min-width: 720px;
+}
+
+figure.pair {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 16px;
+	align-items: flex-start;
+}
+
+figure.pair figcaption {
+	flex-basis: 100%;
+	margin-top: 0;
+}
+
+figcaption {
+	margin-top: 8px;
+	font-size: 14px;
+	color: var(--fg-dim);
+}
+
+/* The diagram: drawn with the page's own colours. */
+
+.diagram svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	font-family: var(--mono);
+}
+
+.diagram .box {
+	fill: var(--popup);
+	stroke: var(--raised);
+	stroke-width: 1.5;
+}
+
+.diagram .resident {
+	stroke: var(--accent);
+}
+
+.diagram .optional {
+	stroke-dasharray: 5 4;
+}
+
+.diagram .system {
+	fill: var(--bg);
+}
+
+.diagram text {
+	fill: var(--fg);
+	font-size: 14px;
+}
+
+.diagram .t {
+	font-weight: 700;
+	font-size: 15px;
+}
+
+.diagram .s {
+	fill: var(--fg-dim);
+	font-size: 12.5px;
+}
+
+.diagram .head {
+	fill: var(--fg-dim);
+	font-size: 13px;
+}
+
+.diagram .wire {
+	stroke: var(--fg-dim);
+	stroke-width: 1.5;
+	fill: none;
+}
+
+.diagram .tip {
+	fill: var(--fg-dim);
+}
+
+/* Tables: plain rules, figures aligned right, scroll on a phone. */
 
 .table {
 	overflow-x: auto;
-	margin-bottom: 1em;
+	margin: 0 0 1em;
 }
 
 table {
+	width: 100%;
 	border-collapse: collapse;
-	font-size: 13px;
+	font-size: 15px;
 }
 
 th,
 td {
-	padding: 2px 2ch 2px 0;
+	padding: 6px 12px 6px 0;
 	text-align: left;
 	vertical-align: top;
+	border-bottom: 1px solid var(--raised);
 }
 
 th {
-	font-weight: 700;
-	white-space: nowrap;
-}
-
-td:not(:last-child) {
-	white-space: nowrap;
-}
-
-td:last-child {
-	min-width: 24ch;
+	font-weight: 600;
 	color: var(--fg-dim);
 }
 
 .num {
 	text-align: right;
 	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
 }
 
-/* Commands: scroll inside, never wrap (a wrapped line breaks copy and paste). */
+/* The home page's four ways in: a plain list, one line of text each. */
 
-pre {
-	overflow-x: auto;
-	margin: 0 0 1em;
-	padding: 8px 2ch;
+.ways {
+	padding: 0;
+	list-style: none;
+	border-top: 1px solid var(--raised);
+}
+
+.ways li {
+	margin: 0;
+	padding: 14px 0;
+	border-bottom: 1px solid var(--raised);
+}
+
+.ways a {
+	font-weight: 600;
+	font-size: 18px;
+}
+
+.ways p {
+	margin: 4px 0 0;
+	color: var(--fg-dim);
+}
+
+/* The features' cards: a picture over a name and one line, each leading
+   to its section below; the whole card is the link. */
+
+.cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+	gap: 12px;
+	margin: 0 0 16px;
+	padding: 0;
+	list-style: none;
+}
+
+.card {
+	position: relative;
+	margin: 0;
 	background: var(--popup);
+	border: 1px solid var(--raised);
+}
+
+.card:hover,
+.card:focus-within {
+	border-color: var(--fg-dim);
+}
+
+.card .pic {
+	position: relative;
+	aspect-ratio: 16 / 10;
+	background: var(--bg);
+	border-bottom: 1px solid var(--raised);
+}
+
+.card .pic img {
+	position: absolute;
+	inset: 8px;
+	width: calc(100% - 16px);
+	height: calc(100% - 16px);
+	object-fit: contain;
+	color: var(--fg-dim);
+	font-size: 12px;
+}
+
+.card .body {
+	padding: 8px 12px 10px;
+}
+
+.card a {
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.card a::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+
+.card p {
+	margin: 2px 0 0;
+	font-size: 14px;
+	line-height: 1.4;
+	color: var(--fg-dim);
+}
+
+/* Previous and next at the end of a topic. */
+
+.pager {
+	display: flex;
+	justify-content: space-between;
+	gap: 16px;
+	margin-top: 48px;
+	padding-top: 16px;
+	border-top: 1px solid var(--raised);
+	font-family: var(--mono);
+	font-size: 14px;
+}
+
+footer {
+	padding: 16px;
+	border-top: 1px solid var(--raised);
+	font-family: var(--mono);
 	font-size: 13px;
-	line-height: 1.5;
+	text-align: center;
+	color: var(--fg-dim);
 }
 
-pre code {
-	font-family: inherit;
-	color: var(--fg);
-}
-
-/* A phone: the indents shrink so the text keeps its width. */
-
-@media (max-width: 560px) {
-	:root {
-		--indent: 2ch;
-	}
-
-	body {
-		font-size: 14px;
-	}
-
-	.runner .mid {
-		display: none;
-	}
+footer a {
+	color: var(--fg-dim);
 }

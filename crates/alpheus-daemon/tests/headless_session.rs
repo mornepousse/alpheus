@@ -49,6 +49,8 @@ mod resources_privacy;
 mod shared;
 #[path = "headless_session/shield.rs"]
 mod shield;
+#[path = "headless_session/site_shots.rs"]
+mod site_shots;
 #[path = "headless_session/sources_and_backends.rs"]
 mod sources_and_backends;
 #[path = "headless_session/theme.rs"]

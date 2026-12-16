@@ -631,3 +631,40 @@ fn exit_returns_once_the_last_lines_are_in_the_log() {
     assert_eq!(l.exit(Duration::from_secs(3)), Some(0));
     assert_eq!(l.log(), ["last"]);
 }
+
+/// The website's picture of the lock (`site/images/lock.png`), Ink dark at scale 2, four characters
+/// typed and never sent: the whole output written to `$ALPHEUS_SITE_SHOTS` (an absolute folder of the
+/// caller's), cropped by hand afterwards. Without that variable the test does nothing: a tool for the
+/// site, as the daemon's `site_shots` (crates/alpheus-daemon/tests/headless_session/site_shots.rs).
+#[test]
+#[ignore = "headless sway, grim and wtype (nix develop, --features fake-auth); a tool for the site"]
+fn site_shot_of_the_lock() {
+    let Some(dir) = std::env::var_os("ALPHEUS_SITE_SHOTS").map(std::path::PathBuf::from).filter(|d| d.is_absolute()) else {
+        eprintln!("site_shot_of_the_lock: ALPHEUS_SITE_SHOTS is not an absolute folder, skipped");
+        return;
+    };
+    fs::create_dir_all(&dir).unwrap();
+    let sway = Sway::start_logged("site-lock", 1);
+    sway.command("output HEADLESS-1 resolution 2560x1440 scale 2");
+    let config = sway.runtime.join("config/alpheus");
+    fs::create_dir_all(&config).unwrap();
+    fs::write(config.join("theme.toml"), "theme = \"ink\"\nmode = \"dark\"\n").unwrap();
+    std::thread::sleep(Duration::from_millis(800));
+    let l = start_locker(&sway);
+    assert!(l.wait_for("session locked", DELAY), "{:?}", l.log());
+    let typing = wtype_spawn(&sway, &["-s", "300", "abcd", "-s", "8000"]);
+    std::thread::sleep(Duration::from_millis(2000));
+    let to = dir.join("lock.png");
+    let status = Command::new("grim")
+        .env_clear()
+        .env("PATH", std::env::var_os("PATH").unwrap_or_default())
+        .env("XDG_RUNTIME_DIR", &sway.runtime)
+        .env("WAYLAND_DISPLAY", &sway.wayland)
+        .args(["-t", "png", "-o", "HEADLESS-1"])
+        .arg(&to)
+        .stdout(Stdio::null())
+        .status()
+        .unwrap();
+    assert!(status.success(), "grim wrote the lock");
+    drop(typing);
+}
