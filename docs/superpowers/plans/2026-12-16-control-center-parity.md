@@ -76,7 +76,7 @@ Small product calls, listed in the report for the owner (defaults applied unless
 
 ## Progress overview
 
-- [ ] Lot 0a: room at the ceilings, the moves to `alpheus-common`, the `[quick]` reads (Tasks 1-5) — alone, first
+- [x] Lot 0a: room at the ceilings, the moves to `alpheus-common`, the `[quick]` reads (Tasks 1-5) — alone, first
 - [ ] Lot 0b: the verbs, their bodies, the daemon's `not yet`, the clients, the foreground handoff (Tasks 6-10) — alone, after 0a
 - [ ] Lot V1: Voice, daemon side: `voices`, `{voice}`, state file, verbs, sample (Tasks 11-15) — parallel after 0b
 - [ ] Lot V2: Voice, the tab, the helpers, docs, measurements (Tasks 16-19) — after V1, same worktree
@@ -141,10 +141,10 @@ Lot 0 adds every `Request`/`Reply` variant, route, body, `Daemon*` client and `B
 **Interfaces:**
 - Produces: `app::item::{Data, SliderId, ToggleId, Item}` re-exported from `app/mod.rs` as `pub use item::*;` (every path `crate::app::Item` keeps compiling); `run::terminal::TerminalFront` (`pub(super)`).
 
-- [ ] **Step 1:** Move `Data`, `SliderId`, `ToggleId`, `Item` and their docs into `app/item.rs` (header: `//! What a tab holds and what can be focused: the worker's data and the items.` + `Never: read or draw anything.`). Run `nix develop -c cargo test -q -p alpheus-center | tail` → PASS. Commit `refactor(center): the items and the data in app/item.rs`.
-- [ ] **Step 2:** Move `worker.rs`'s `#[cfg(test)] mod tests { … }` to `app/worker/tests.rs` (`#[cfg(test)] mod tests;`). Run → PASS, same test count (`-- --list | wc -l` before and after). Commit `refactor(center): the worker's tests in their own file`.
-- [ ] **Step 3:** Move `TerminalFront` and its `impl Front` to `app/run/terminal.rs`. Run → PASS. Commit `refactor(center): the terminal front in run/terminal.rs`.
-- [ ] **Step 4:** Lower the `app/mod.rs` entry; `--test size_ceiling` → PASS. Commit `chore(ceiling): app/mod.rs after the items' move`.
+- [x] **Step 1:** Move `Data`, `SliderId`, `ToggleId`, `Item` and their docs into `app/item.rs` (header: `//! What a tab holds and what can be focused: the worker's data and the items.` + `Never: read or draw anything.`). Run `nix develop -c cargo test -q -p alpheus-center | tail` → PASS. Commit `refactor(center): the items and the data in app/item.rs`.
+- [x] **Step 2:** Move `worker.rs`'s `#[cfg(test)] mod tests { … }` to `app/worker/tests.rs` (`#[cfg(test)] mod tests;`). Run → PASS, same test count (`-- --list | wc -l` before and after). Commit `refactor(center): the worker's tests in their own file`.
+- [x] **Step 3:** Move `TerminalFront` and its `impl Front` to `app/run/terminal.rs`. Run → PASS. Commit `refactor(center): the terminal front in run/terminal.rs`.
+- [x] **Step 4:** Lower the `app/mod.rs` entry; `--test size_ceiling` → PASS. Commit `chore(ceiling): app/mod.rs after the items' move`.
 
 ### Task 2: The radio readers move to `alpheus-common`
 
@@ -155,9 +155,9 @@ Lot 0 adds every `Request`/`Reply` variant, route, body, `Daemon*` client and `B
 **Interfaces:**
 - Produces: `alpheus_common::radios::{plain(name: &str) -> bool, parse_level(text: &str) -> Option<u32>}`; `alpheus_common::radios::rfkill::{read(dir: &Path) -> Option<Radios>, Radios, Radio, Kind, Airplane}`; `alpheus_common::radios::kbd_backlight::{find(dir: &Path) -> Option<Kbd>, reread, step, Kbd, KbdReread, SUFFIX, MAX_LEVEL}` (signatures unchanged).
 
-- [ ] **Step 1:** Move `plain` and `parse_level` (with `LEVEL_DIGITS`) to `radios/mod.rs`; the daemon imports them. Run `nix develop -c cargo test -q -p alpheus-common -p alpheus-daemon | tail` → PASS. Commit `refactor(common): the sysfs name and level checks in alpheus-common`.
-- [ ] **Step 2:** Move `rfkill.rs` and `kbd_backlight.rs`; guardrail lists follow by name. Run the two crates' tests and `--test guardrails --test guardrails_quick` → PASS. Mutate: add `std::fs::write(` to `radios/rfkill.rs`'s production code, see `the_radio_readers_only_read` fail; add `.unwrap()`, see `the_radio_readers_have_no_panicking_path` fail; restore. Commit `refactor(common): the radio readers move to alpheus-common`.
-- [ ] **Step 3:** The moved files' headers name their new callers (`See:` the quick panel and the control center). Commit `docs(common): the radio readers' headers after the move`.
+- [x] **Step 1:** Move `plain` and `parse_level` (with `LEVEL_DIGITS`) to `radios/mod.rs`; the daemon imports them. Run `nix develop -c cargo test -q -p alpheus-common -p alpheus-daemon | tail` → PASS. Commit `refactor(common): the sysfs name and level checks in alpheus-common`.
+- [x] **Step 2:** Move `rfkill.rs` and `kbd_backlight.rs`; guardrail lists follow by name. Run the two crates' tests and `--test guardrails --test guardrails_quick` → PASS. Mutate: add `std::fs::write(` to `radios/rfkill.rs`'s production code, see `the_radio_readers_only_read` fail; add `.unwrap()`, see `the_radio_readers_have_no_panicking_path` fail; restore. Commit `refactor(common): the radio readers move to alpheus-common`.
+- [x] **Step 3:** The moved files' headers name their new callers (`See:` the quick panel and the control center). Commit `docs(common): the radio readers' headers after the move`.
 
 ### Task 3: The panel's argv builders move to `alpheus-common`
 
@@ -173,8 +173,8 @@ Lot 0 adds every `Request`/`Reply` variant, route, body, `Daemon*` client and `B
   - `pub fn wifi_enter_argv(e: WifiEnter<'_>) -> Vec<String>` → `nmcli connection down uuid <u>` / `nmcli connection up uuid <u>` / `nmcli device wifi connect <ssid>` / `nmcli --ask device wifi connect <ssid>`
   - `pub fn vpn_argv(uuid: &str, up: bool) -> Vec<String>` → `nmcli connection up|down uuid <uuid>`
 
-- [ ] **Step 1:** In the daemon first (no move yet), make the four builders return `Vec<String>` and wrap them into `QuickAction` at the call sites; run `-p alpheus-daemon` → PASS. Commit `refactor(quick): the argv builders return plain argvs`.
-- [ ] **Step 2:** Move them to `quick_argv.rs` with their tests (`argv_of_each_kind` asserts the exact lines above). Run → PASS. Mutate: swap `down`/`up` in `Disconnect`, see the table test fail; restore. Commit `refactor(common): the quick panel's argv builders in alpheus-common`.
+- [x] **Step 1:** In the daemon first (no move yet), make the four builders return `Vec<String>` and wrap them into `QuickAction` at the call sites; run `-p alpheus-daemon` → PASS. Commit `refactor(quick): the argv builders return plain argvs`.
+- [x] **Step 2:** Move them to `quick_argv.rs` with their tests (`argv_of_each_kind` asserts the exact lines above). Run → PASS. Mutate: swap `down`/`up` in `Disconnect`, see the table test fail; restore. Commit `refactor(common): the quick panel's argv builders in alpheus-common`.
 
 ### Task 4: The DnD choices and the power menu's configuration move to `alpheus-common`
 
@@ -185,8 +185,8 @@ Lot 0 adds every `Request`/`Reply` variant, route, body, `Daemon*` client and `B
 **Interfaces:**
 - Produces: `alpheus_common::dnd_choices::{DndChoice, CHOICES: [DndChoice; 6], label(c: DndChoice, until: (u32, u32)) -> String, marked(on: Option<bool>, end: Option<(u8, u8)>, until: (u32, u32)) -> Option<usize>, dnd_request(c: DndChoice, until: (u32, u32), now: i64) -> Option<Request>}` (from `quick/dnd.rs`, unchanged; the daemon's `dnd_word` stays, it is the panel's); `alpheus_common::power_menu::{PowerConfig, PowerEntryConfig, POWER_ENTRIES_MAX, check_power(p: &PowerConfig) -> Result<(), String>}` (from `config/quick.rs`, unchanged but `pub`).
 
-- [ ] **Step 1:** Move `DndChoice`, `CHOICES` and the until computation with their tests. Run → PASS. Commit `refactor(common): the do-not-disturb choices in alpheus-common`.
-- [ ] **Step 2:** Move `PowerConfig`, `PowerEntryConfig` and their check with their tests; `tests/config_errors.rs` still passes unchanged. Commit `refactor(common): the power menu's configuration in alpheus-common`.
+- [x] **Step 1:** Move `DndChoice`, `CHOICES` and the until computation with their tests. Run → PASS. Commit `refactor(common): the do-not-disturb choices in alpheus-common`.
+- [x] **Step 2:** Move `PowerConfig`, `PowerEntryConfig` and their check with their tests; `tests/config_errors.rs` still passes unchanged. Commit `refactor(common): the power menu's configuration in alpheus-common`.
 
 ### Task 5: The control center reads the same `[quick]` and `[power]` keys
 
@@ -196,14 +196,14 @@ Lot 0 adds every `Request`/`Reply` variant, route, body, `Daemon*` client and `B
 **Interfaces:**
 - Produces: `SessionCommands` gains `pub night_light: Option<KeepAwake>`, `pub kbd_backlight: bool` (default true), `pub kbd_backlight_dir: PathBuf` (`/sys/class/leds`), `pub airplane: bool` (default true), `pub rfkill_dir: PathBuf` (`/sys/class/rfkill`), `pub dnd_until: (u32, u32)` (`08:00`, the daemon's `dnd_until_hm()` rule), `pub power: alpheus_common::power_menu::PowerConfig`. `from_text` reads `[quick] night_light` with the same checks as `keep_awake` (`quick.night_light.toggle: …`), the two bools, the two paths (absolute, else the daemon's error word), and `[power]` through `check_power`.
 
-- [ ] **Step 1: Write the failing tests** in `power.rs`'s tests:
+- [x] **Step 1: Write the failing tests** in `power.rs`'s tests:
   - `quick_reads_follow_the_daemon`: a table of `bar.toml` texts → `night_light` `Some`/`None` as `keep_awake`; `kbd_backlight = false` → false; `rfkill_dir = "/x"` → `/x`; absent → the defaults above; `rfkill_dir = "rel"` → `Err` naming `quick.rfkill_dir`.
   - `power_entries_are_read_in_file_order`: two `[[power.entry]]` → `power.entry[0].name == "first"`; `builtins = false` kept; an entry with `run = []` → `Err` naming `power.entry`.
   - `the_daemon_and_the_center_share_the_defaults`: `QuickConfig::default().rfkill_dir == SessionCommands::default().rfkill_dir` (and the three others) — in the daemon's config tests.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-common backends::power | tail` → FAIL (no such field).
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run → PASS. Mutate: default `airplane` to false, see `quick_reads_follow_the_daemon` fail; restore.
-- [ ] **Step 5:** Commit `feat(common): the control center reads the panel's [quick] and [power] keys`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-common backends::power | tail` → FAIL (no such field).
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run → PASS. Mutate: default `airplane` to false, see `quick_reads_follow_the_daemon` fail; restore.
+- [x] **Step 5:** Commit `feat(common): the control center reads the panel's [quick] and [power] keys`.
 
 ---
 

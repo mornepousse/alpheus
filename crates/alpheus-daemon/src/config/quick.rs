@@ -79,11 +79,11 @@ impl Default for QuickConfig {
             wifi_more: None,
             vpn_more: None,
             mixer: None,
-            dnd_until: "08:00".into(),
-            kbd_backlight: true,
-            kbd_backlight_dir: PathBuf::from("/sys/class/leds"),
-            airplane: true,
-            rfkill_dir: PathBuf::from("/sys/class/rfkill"),
+            dnd_until: format!("{:02}:{:02}", session.dnd_until.0, session.dnd_until.1),
+            kbd_backlight: session.kbd_backlight,
+            kbd_backlight_dir: session.kbd_backlight_dir,
+            airplane: session.airplane,
+            rfkill_dir: session.rfkill_dir,
         }
     }
 }

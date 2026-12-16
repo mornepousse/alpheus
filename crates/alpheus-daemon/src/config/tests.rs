@@ -1445,3 +1445,14 @@ fn the_daemon_and_common_read_the_same_terminals() {
         assert_eq!((daemon.terminal, daemon.terminal_hold), (common.terminal, common.terminal_hold), "{launcher}");
     }
 }
+
+#[test]
+fn the_daemon_and_the_center_share_the_defaults() {
+    let (q, s) = (QuickConfig::default(), alpheus_common::backends::SessionCommands::default());
+    assert_eq!(q.rfkill_dir, s.rfkill_dir);
+    assert_eq!(q.kbd_backlight_dir, s.kbd_backlight_dir);
+    assert_eq!((q.airplane, q.kbd_backlight), (s.airplane, s.kbd_backlight));
+    assert_eq!(q.dnd_until_hm(), s.dnd_until);
+    assert_eq!(BarConfig::default().power, s.power);
+    assert_eq!(q.night_light.toggle.is_empty(), s.night_light.is_none());
+}
