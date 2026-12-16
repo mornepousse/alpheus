@@ -104,7 +104,10 @@ default again within 10 minutes, each player that is still paused where alpheus 
 (`latitude`, `longitude`) or by the clock (`from`, `to`, which must differ: a config with `from == to` is refused, naming
 the key; a night under an hour is allowed), at `temperature` kelvin, in 30-minute ramps.
 The row of the quick panel and the Tools entry switch it by hand (`auto`, `on until 07:12`, `off until
-07:12`): a switch holds until the next transition.
+07:12`): a switch holds until the next transition. The control center's Displays tab drives the same
+light by the socket (`night-light`, `night-light auto|on|off`): a choice goes through the same rule as
+the toggle (a choice equal to the schedule is no hold, `auto` clears one), is refused while the light
+is in use, and is answered from memory.
 
 - By day (6500 K) no gamma control is held, so the compositor's own ramp is back.
 - An output that refuses its control (DisplayLink, a virtual output, a second gamma client holding it)

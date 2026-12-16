@@ -268,13 +268,14 @@ fn the_control_center_stays_light_through_every_tab() {
     std::thread::sleep(SETTLE);
     assert!(tui.output_contains(b"Volume"), "the Home tab is drawn");
     let start = tui.memory_kb();
-    let tabs = 8;
+    let tabs = 9;
     for _ in 0..tabs {
         tui.keys(b"\t");
         std::thread::sleep(VISIT);
     }
     let visited = tui.memory_kb();
-    // The Diag tab, the last one, read its units: every tab was really visited.
+    // The Diag tab read its units, and the Voice tab, the last, asked a daemon that is not there:
+    // every tab was really visited.
     let calls = fs::read_to_string(home.0.join("bin/calls")).unwrap_or_default();
     for tool in ["wpctl", "nmcli", "bluetoothctl", "systemctl"] {
         assert!(calls.lines().any(|l| l == tool), "{tool} never asked: {calls}");

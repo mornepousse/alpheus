@@ -1,0 +1,28 @@
+---
+source: crates/alpheus-center/src/ui/displays/tests.rs
+expression: "night_screen(Loadable::Ready(NightBody::On\n{ state: NightState::Auto, in_use: true }), 80, 24)"
+---
+  1 Home 2 Sound 3 Network 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice       
+                                                                                
+ ▶ Profiles   [ Laptop seul ]  [ Bureau ]  [ + Save current ]                   
+                                                                                
+ Map                                                                            
+    ┌──Alpha───┐┌──Bravo──┐                                                     
+    │    2     ││    3    │                                                     
+    └──────────┘└─────────┘                                                     
+   ┌───Laptop────┐                                                              
+   │             │                                                              
+   │      1      │                                                              
+   │             │                                                              
+   └─────────────┘                                                              
+                                                                                
+ Displays                                                                       
+   1 Laptop     eDP-1     [■] on        2560×1600@60  position 0, 1080          
+   2 Alpha      DVI-I-1 ⚠ [■] on        1920×1080@60  origin                    
+   3 Bravo      HDMI-A-1  [■] on        1920×1080@240 right of Alpha            
+                                                                                
+   Night light   in use                                                         
+                                                                                
+                                                                                
+ Displays · ready                                                               
+ ←/→ Choose  Enter Apply  q Quit  F1 Help  Ctrl+P Palette  Esc Back

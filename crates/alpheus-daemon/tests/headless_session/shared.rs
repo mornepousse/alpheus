@@ -837,3 +837,17 @@ pub(crate) fn fingerprint(s: &Ppm) -> u64 {
     }
     h
 }
+
+/// The Power tab's `battery` verbs on a real daemon with no UPower: the reading is `off`, and a
+/// button's ask is refused in words (the key is not `true`), nothing reaching a keeper.
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn battery_verb_round_trip() {
+    let sway = Sway::start("battery-verb", 1);
+    let mut d = start_daemon(&sway);
+    ready(&d);
+    let Reply::Battery(body) = launcher(&sway, &Request::Battery) else { panic!("not a battery reply: {:?}", d.log()) };
+    assert_eq!(body, "off\n");
+    assert!(matches!(launcher(&sway, &Request::BatteryAsk(true)), Reply::Error(m) if m.contains("charge_limit is not true")));
+    assert_eq!(d.exit(Duration::from_millis(100)), None, "the bar keeps running");
+}

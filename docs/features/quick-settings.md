@@ -28,10 +28,11 @@ A row whose tool, hardware or command is missing is not shown.
   `*::kbd_backlight` LED in `[quick] kbd_backlight_dir` (sorted order; a maximum of 1 to 255), set
   with `brightnessctl --class=leds --device=<led> set <level>`, re-read 150 ms after. 0 is allowed:
   an unlit keyboard is not a black screen. Hidden without such an LED, and nothing is read with
-  `kbd_backlight = false`. The log names no device: `quick: keyboard backlight 2`.
+  `kbd_backlight = false`. The log names no device: `quick: keyboard backlight 2`. The control
+  center's Home has the same slider, with the same command ([control-center.md](control-center.md)).
   **Not yet verified:** that brightnessctl, unable to write the LED's root-owned file, reaches it
   through logind's `SetBrightness` on the `leds` subsystem for the active session.
-- **Airplane mode.** The first row of the radios' block, right above Wi-Fi: the switch on when every
+- **Airplane mode.** (The control center's Network tab has the same row, with the same hiding rule and the same `rfkill` line.) The first row of the radios' block, right above Wi-Fi: the switch on when every
   Wi-Fi, Bluetooth and WWAN radio that is not held off by a kill switch is blocked. Space or Enter
   (or a click) runs `rfkill block wlan bluetooth wwan`, or `rfkill unblock wlan bluetooth wwan` to
   leave: leaving unblocks all three types, whatever was on before. The radios are read from
@@ -45,11 +46,13 @@ A row whose tool, hardware or command is missing is not shown.
   Unprivileged write is granted by the uaccess ACL: on the owner's NixOS machine `/dev/rfkill` is
   `crw-rw-r--+` with `user:<the logged-in user>:rw-`. **Not yet verified:** `rfkill` itself has not
   been run by any test (the tests use a recorder); the first real switch is the trial's.
-- **Microphone.** `Microphone`, muted or live. Hidden without a default source.
+- **Microphone.** `Microphone`, muted or live. Hidden without a default source. The control center's
+  Sound tab mutes any node with `m` (the default input by `@DEFAULT_AUDIO_SOURCE@`, as here).
 - **Mixer.** `Mixer…` opens the mixer in the managed window (`[quick] mixer` set: that command, run as given).
 - **Do not disturb.** Space toggles it. Enter or → opens a detail with six choices (`Off`,
   `30 minutes`, `1 hour`, `2 hours`, `Until <dnd_until>`, `Until I turn it off`); a timed one reads
-  `until HH:MM` on the row. Shown only with the `notifications` module.
+  `until HH:MM` on the row. Shown only with the `notifications` module. Home in the control center
+  offers the same six choices on Enter or →.
 - **Power profile.** The active profile of `net.hadess.PowerProfiles`, read only; Enter or a click
   cycles to the next one offered with `powerprofilesctl set`. Hidden when the service has no owner.
 - **Battery.** Right under the power profile: UPower's charge limit as `Limited to 80 %` (the end
@@ -63,15 +66,19 @@ A row whose tool, hardware or command is missing is not shown.
   unplugged`. It turns the limit off at once; the limit comes back by itself at the first reading
   with every line power device offline, never by a timer, and a restart of the daemon loses the
   flag and puts the limit back with the start rule. During the one-shot the button reads `Keep the
-  limit` and undoes it. The log is a fixed word: `quick: charge limit asked`. See
+  limit` and undoes it. The control center's Power tab has the same row and button
+  ([control-center.md](control-center.md#power)). The log is a fixed word: `quick: charge limit asked`. See
   [decisions.md](../decisions.md), "The charge limit goes through UPower, and alpheus reasserts it
   at start".
 - **Keep awake and night light.** Rows for the toggles you configure (`[quick] keep_awake`,
-  `night_light`), with their state read from the `state` you give. Hidden unless configured.
-- **Wi-Fi, Bluetooth, VPN.** One row each, with a detail list behind it (below).
+  `night_light`), with their state read from the `state` you give. Hidden unless configured. Home
+  in the control center has a tile for each, with the same rules. (The
+  `[auto]` night light has its own row; the control center's Displays tab shows it too.)
+- **Wi-Fi, Bluetooth, VPN.** One row each, with a detail list behind it (below). The control center's Network tab lists the Wi-Fi networks and the VPN profiles with the same commands.
 - **Shield.** A row and a detail of the blocked USB devices, when `[shield]` is configured (see
   [shield.md](shield.md)). A left click on the `shield` module opens the panel on the Shield row (it
-  needs `quick`).
+  needs `quick`). The control center's Network tab has the same row, through the daemon's
+  `shield devices` and `shield allow <id>`.
 - **Session buttons.** Lock, Log out, Reboot and Power off, each a command from `[quick]`; a button
   whose command is empty is not drawn. Reboot and power off ask first.
 

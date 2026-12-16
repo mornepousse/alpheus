@@ -25,6 +25,9 @@ cost. It describes the code as it is today.
 - **Without the server, or without the bubble**, the tooltip of the network module reads `login needed`
   in place of `limited connectivity` (the glyph stays the `!`), and the Wi-Fi detail gains a `Log in…`
   row above `More…` while in portal state: Enter or a click runs the opener, as the bubble does.
+- **From the control center.** The Network tab's `Log in…` row sends `portal login` on the daemon's socket:
+  the opener runs exactly as the bubble's click runs it, only in portal state (`no login page` otherwise,
+  and nothing runs). The page's address never crosses the socket.
 - **Checking again.** Opening the Wi-Fi detail while in portal or limited state runs `nmcli networking
   connectivity check` once, so a user back from the login page sees the state clear. Never on a timer,
   never on the click that opens the page.

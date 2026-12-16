@@ -9,14 +9,13 @@
 //!
 //! See: docs/features/control-center.md, docs/install.md (the tools), docs/compositors.md (the `wm-set` contract).
 
+pub use super::daemon::NOT_RUNNING;
+use super::daemon::UNEXPECTED;
+use super::daemon::{ask, done};
 use crate::displays::Step;
 use crate::displays::wire::{Snapshot, decode_snapshot, encode_desired};
-use crate::launcher_ipc::{Reply, Request, exchange_waiting};
-use std::io::ErrorKind;
+use crate::launcher_ipc::{Reply, Request};
 use std::path::PathBuf;
-
-pub const NOT_RUNNING: &str = "the alpheus daemon is not running";
-pub(crate) const UNEXPECTED: &str = "unexpected answer from the alpheus daemon";
 
 pub trait Displays: Send + Sync {
     /// The daemon's heads and its trial, from memory.
@@ -41,21 +40,11 @@ impl DaemonDisplays {
     }
 
     fn ask(&self, request: &Request) -> Result<Reply, String> {
-        let reply = exchange_waiting(&self.socket, request, request.reply_timeout()).map_err(|e| match e.kind() {
-            ErrorKind::NotFound | ErrorKind::ConnectionRefused => NOT_RUNNING.to_string(),
-            _ => e.to_string(),
-        })?;
-        match reply {
-            Reply::Error(e) => Err(e),
-            r => Ok(r),
-        }
+        ask(&self.socket, request)
     }
 
     fn done(&self, request: &Request) -> Result<(), String> {
-        match self.ask(request)? {
-            Reply::Done => Ok(()),
-            _ => Err(UNEXPECTED.into()),
-        }
+        done(&self.socket, request)
     }
 }
 
@@ -85,33 +74,13 @@ mod tests {
     use super::*;
     use crate::displays::testing::*;
     use crate::displays::wire::{Status, TrialState, decode_desired, encode_snapshot};
-    use crate::launcher_ipc::{RequestDecoder, encode_reply};
     use crate::temp_path::TempPath;
-    use std::io::{Read, Write};
     use std::os::unix::net::UnixListener;
     use std::path::Path;
     use std::thread::JoinHandle;
 
-    /// A daemon of one connection on a socket in the test's own directory: it reads one request,
-    /// answers `reply` and hands the request back.
     fn serve(dir: &Path, reply: Reply) -> (DaemonDisplays, JoinHandle<Request>) {
-        let socket = dir.join("alpheus-launcher.sock");
-        let _ = std::fs::remove_file(&socket);
-        let listener = UnixListener::bind(&socket).unwrap();
-        let h = std::thread::spawn(move || {
-            let (mut conn, _) = listener.accept().unwrap();
-            let mut decoder = RequestDecoder::new();
-            let mut chunk = [0u8; 4096];
-            let request = loop {
-                let n = conn.read(&mut chunk).unwrap();
-                assert!(n > 0, "the client hung up before a whole request");
-                if let Some(r) = decoder.feed(&chunk[..n]).unwrap() {
-                    break r;
-                }
-            };
-            conn.write_all(&encode_reply(&reply)).unwrap();
-            request
-        });
+        let (socket, h) = crate::backends::daemon::serve(dir, reply);
         (DaemonDisplays::new(socket), h)
     }
 
@@ -155,11 +124,11 @@ mod tests {
     }
 
     #[test]
-    fn an_unknown_request_is_an_ordinary_error() {
+    fn an_unknown_request_is_an_older_daemon() {
         let dir = TempPath::dir("displays-unknown");
         let refusal = "malformed request: unknown request \"outputs\"";
         let (d, h) = serve(&dir, Reply::Error(refusal.into()));
-        assert_eq!(d.snapshot(), Err(refusal.to_string()));
+        assert_eq!(d.snapshot(), Err(crate::backends::daemon::OLDER.to_string()));
         h.join().unwrap();
     }
 

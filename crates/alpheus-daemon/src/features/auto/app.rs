@@ -21,7 +21,7 @@ use alpheus_common::exec::Executor;
 use std::time::Instant;
 
 mod night;
-pub(crate) use night::{night_row_now, night_tick, night_toggle_now};
+pub(crate) use night::{night_request, night_row_now, night_tick, night_toggle_now};
 
 /// What the machines read besides the message, read by the glue so that a machine never touches a file.
 #[derive(Debug, Default)]

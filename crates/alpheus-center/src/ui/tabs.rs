@@ -23,15 +23,17 @@ use super::draw::{put, truncate};
 use super::hit::{HitMap, Target};
 use super::home::{self, LocalTime};
 use super::network;
+use super::power;
 use super::rail::tab_hue;
 use super::shape::{self, Ink};
 use super::sound;
+use super::voice;
 use crate::app::action::{Tab, profile_label};
-use crate::app::{App, Item, Loadable, toggle_label};
+use crate::app::{App, Item, Loadable, SliderId, ToggleId, toggle_label};
 use crate::theme::{Shape, Theme};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::{Color, Modifier, Style};
 
 /// Maximum width of a slider bar, in cells.
 const BAR_W: u16 = 24;
@@ -54,6 +56,9 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, chrome
     }
     if app.tab == Tab::Diagnostics {
         return diagnostics::render(buf, body, app, hits, chrome, now);
+    }
+    if app.tab == Tab::Voice {
+        return voice::render(buf, body, app, hits, chrome);
     }
     // Home as a dashboard beside the rail when its body has room (the classic chrome keeps the rows).
     if app.tab == Tab::Home && chrome == Chrome::Rail && home::fits(body) {
@@ -113,7 +118,8 @@ fn rows(app: &App, map_rows: usize, rail: bool) -> Vec<Row> {
     }
     let items = app.items();
     match app.tab {
-        Tab::Home | Tab::Power => {
+        Tab::Power => power::rows(app, &items, &mut rows),
+        Tab::Home => {
             for i in 0..items.len() {
                 if i > 0 {
                     rows.push(Row::Blank);
@@ -123,9 +129,9 @@ fn rows(app: &App, map_rows: usize, rail: bool) -> Vec<Row> {
         }
         Tab::Sound => sound::rows(app, &items, &mut rows),
         Tab::Network => network::rows(app, rail, &mut rows),
-        Tab::Appearance | Tab::Diagnostics => {}
+        Tab::Appearance | Tab::Diagnostics | Tab::Voice => {}
         Tab::Displays => displays::rows(app, map_rows, &mut rows),
-        Tab::Bluetooth => bluetooth::rows(app, rail, &mut rows),
+        Tab::Bluetooth => bluetooth::rows(app, &mut rows),
     }
     rows
 }
@@ -160,57 +166,25 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
     let vx = lx + label_w;
     let label_max = usize::from(label_w - 1);
     match item {
-        Item::Slider(id) => {
-            put(buf, body, lx, y, &truncate(&app.slider_label(*id), label_max), label_style);
-            hits.push(row, Target::Item(i));
-            let (v, muted) = (app.slider_loadable(*id), app.slider_muted(*id));
-            let bar =
-                if rail { controls::gauge(buf, body, vx, y, &v, muted, th, hue) } else { draw_slider(buf, body, vx, y, &v, muted, th) };
-            if let Some(bar) = bar {
-                hits.push(bar, Target::Slider { item: i });
-            }
+        Item::Slider(id) => slider_row(buf, body, row, (lx, vx, label_max), i, *id, label_style, app, hits, (rail, hue)),
+        Item::Toggle(ToggleId::Airplane) if app.airplane_hard_blocked() => {
+            network::draw_hard_blocked(buf, body, y, i, app, (lx, vx), label_style, hits);
         }
-        Item::Toggle(id) => {
-            put(buf, body, lx, y, toggle_label(*id), label_style);
-            hits.push(row, Target::Item(i));
-            if rail {
-                controls::switch(buf, body, vx, y, &app.toggle_loadable(*id), th, hue);
-            } else {
-                draw_toggle(buf, body, vx, y, &app.toggle_loadable(*id), th);
-            }
-        }
+        Item::Toggle(id) => toggle_row(buf, body, row, (lx, vx), i, *id, label_style, app, hits, (rail, hue)),
         Item::Profile => {
             put(buf, body, lx, y, "Energy profile", label_style);
             hits.push(row, Target::Item(i));
-            match &app.data.profiles {
-                Loadable::Loading => {
-                    put(buf, body, vx, y, "…", Style::default().fg(th.muted));
-                }
-                Loadable::Failed(e) => {
-                    put(buf, body, vx, y, &format!("✗ {e}"), Style::default().fg(th.error));
-                }
-                Loadable::Ready(p) => {
-                    let mut x = vx;
-                    for (j, name) in p.available.iter().enumerate() {
-                        let active = *name == p.active;
-                        let text = format!(" {} ", profile_label(name));
-                        let w = if rail {
-                            let (fg, fill) = if active { (th.on_accent, hue) } else { (th.ink(th.muted, th.raised, 3.0), th.raised) };
-                            let fill = if line && !active { th.muted } else { fill };
-                            shape::chip(buf, body, x, y, &text, Ink { fg, fill, behind, bold: active }, th.shape)
-                        } else {
-                            let style = if active { th.filled() } else { Style::default().fg(th.muted) };
-                            put(buf, body, x, y, &text, style)
-                        };
-                        hits.push(Rect::new(x, y, w, 1), Target::ProfileOption(j));
-                        x = x.saturating_add(w + 1);
-                    }
-                }
-            }
+            draw_profile_value(buf, body, vx, y, behind, app, hits, rail);
         }
         Item::DisplayProfiles => displays::draw_profiles(buf, body, y, focused, app, hits, rail),
         Item::Output(name) => displays::draw_output(buf, body, y, i, name, focused, app, hits, rail),
-        Item::Diag(_) => {} // drawn by `diagnostics`, which has its own rows
+        Item::ShieldDevice(id) => network::shield::draw_device(buf, body, y, i, *id, focused, app, hits, rail),
+        Item::BtDevice(mac) => bluetooth::draw_device(buf, body, y, i, mac, focused, app, hits, rail),
+        Item::NightLight => displays::draw_night(buf, body, y, i, focused, app, hits, rail),
+        Item::Diag(_) | Item::Voice(_) => {} // drawn by `diagnostics` and `voice`, which have their own rows
+        Item::Vpn(_) | Item::Wifi(_) | Item::WifiMore | Item::WifiShare | Item::WifiLogin => {
+            network::draw_row(buf, body, y, i, item, app, (lx, vx), label_style, hits);
+        }
         Item::Button(c) => {
             let w = if rail {
                 controls::button(buf, body, lx, y, c, focused, th, hue)
@@ -220,6 +194,88 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
             };
             // Clickable area intentionally limited to the drawn button (not the whole row).
             hits.push(Rect::new(body.x, y, w + 2, 1), Target::Item(i));
+        }
+    }
+}
+
+/// A slider's row: its label, then the gauge (Rail) or the bar; the row and the bar are clickable.
+#[allow(clippy::too_many_arguments)]
+fn slider_row(
+    buf: &mut Buffer,
+    body: Rect,
+    row: Rect,
+    (lx, vx, label_max): (u16, u16, usize),
+    i: usize,
+    id: SliderId,
+    label_style: Style,
+    app: &App,
+    hits: &mut HitMap,
+    (rail, hue): (bool, Color),
+) {
+    let (th, y) = (&app.theme, row.y);
+    put(buf, body, lx, y, &truncate(&app.slider_label(id), label_max), label_style);
+    hits.push(row, Target::Item(i));
+    let (v, muted) = (app.slider_loadable(id), app.slider_muted(id));
+    let bar = if rail { controls::gauge(buf, body, vx, y, &v, muted, th, hue) } else { draw_slider(buf, body, vx, y, &v, muted, th) };
+    if let Some(bar) = bar {
+        hits.push(bar, Target::Slider { item: i });
+    }
+}
+
+/// A switch's row: its label, then the switch (Rail) or the toggle; the whole row is clickable.
+#[allow(clippy::too_many_arguments)]
+fn toggle_row(
+    buf: &mut Buffer,
+    body: Rect,
+    row: Rect,
+    (lx, vx): (u16, u16),
+    i: usize,
+    id: ToggleId,
+    label_style: Style,
+    app: &App,
+    hits: &mut HitMap,
+    (rail, hue): (bool, Color),
+) {
+    let (th, y) = (&app.theme, row.y);
+    put(buf, body, lx, y, toggle_label(id), label_style);
+    hits.push(row, Target::Item(i));
+    if rail {
+        controls::switch(buf, body, vx, y, &app.toggle_loadable(id), th, hue);
+    } else {
+        draw_toggle(buf, body, vx, y, &app.toggle_loadable(id), th);
+    }
+}
+
+/// The values of the "Energy profile" row: `…` while loading, the error, or one chip per profile
+/// (the active one filled), each clickable.
+// It takes more arguments than clippy's default limit allows.
+#[allow(clippy::too_many_arguments)]
+fn draw_profile_value(buf: &mut Buffer, body: Rect, vx: u16, y: u16, behind: Color, app: &App, hits: &mut HitMap, rail: bool) {
+    let th = &app.theme;
+    let (hue, line) = (tab_hue(th, app.tab), th.shape == Shape::Line);
+    match &app.data.profiles {
+        Loadable::Loading => {
+            put(buf, body, vx, y, "…", Style::default().fg(th.muted));
+        }
+        Loadable::Failed(e) => {
+            put(buf, body, vx, y, &format!("✗ {e}"), Style::default().fg(th.error));
+        }
+        Loadable::Ready(p) => {
+            let mut x = vx;
+            for (j, name) in p.available.iter().enumerate() {
+                let active = *name == p.active;
+                let text = format!(" {} ", profile_label(name));
+                let w = if rail {
+                    let (fg, fill) = if active { (th.on_accent, hue) } else { (th.ink(th.muted, th.raised, 3.0), th.raised) };
+                    let fill = if line && !active { th.muted } else { fill };
+                    shape::chip(buf, body, x, y, &text, Ink { fg, fill, behind, bold: active }, th.shape)
+                } else {
+                    let style = if active { th.filled() } else { Style::default().fg(th.muted) };
+                    put(buf, body, x, y, &text, style)
+                };
+                hits.push(Rect::new(x, y, w, 1), Target::ProfileOption(j));
+                x = x.saturating_add(w + 1);
+            }
         }
     }
 }

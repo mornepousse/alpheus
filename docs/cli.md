@@ -34,9 +34,9 @@ started, and only a process started with it serves the window's control socket. 
 (no TTY and no `--terminal`) it is refused: `alpheus: --managed needs a terminal`, exit code 1.
 
 `<name>` is one of `home`, `sound`, `network`, `bluetooth`, `power`,
-`displays`, `appearance`, `diagnostics` (`theme` is accepted for `appearance`
-and `diag` for `diagnostics`; case is ignored). The tabs are also reached with
-`1` to `8` once open. `--preset <slug>` (`errors`, `usb`, `suspend`, `oom`, `thermal`, `network`,
+`displays`, `appearance`, `diagnostics`, `voice` (`theme` is accepted for `appearance`,
+`diag` for `diagnostics`, `read` and `speech` for `voice`; case is ignored). The tabs are also reached with
+`1` to `9` once open. `--preset <slug>` (`errors`, `usb`, `suspend`, `oom`, `thermal`, `network`,
 `live`, `service`; only with `--tab diagnostics`) opens the Diag tab on that journal view, as the
 Tools menu's Diagnostics entries do.
 
@@ -68,7 +68,16 @@ session with layer-shell (`WAYLAND_DISPLAY` set).
   kernel drops the lock if the daemon dies, so nothing stale is left.
 - **Socket.** The launcher's socket is
   `$XDG_RUNTIME_DIR/alpheus-launcher.sock` (mode 0600, and the daemon refuses any peer whose uid is not its own), which
-  `alpheus-launch` talks to.
+  `alpheus-launch` talks to. The control center speaks it too, with verbs `alpheus-launch` does not
+  offer: `battery`, `battery full|keep`, `night-light`, `night-light auto|on|off`, `shield devices`,
+  `shield allow <id>`, `voice-settings`, `voice-set speed <n>`, `voice-set voice <len>` (the name follows
+  the line), `voice-set reset`, `read sample` and `portal login`. The replies are `battery`, `night-light`,
+  `shield-devices` and `voice`, each `<kind> <len>` then the body (8 KiB at most). `night-light` answers
+  `off`, or `auto`, `on-until HH:MM` or `off-until HH:MM` then `in-use yes|no`, from memory and the clock;
+  `night-light auto|on|off` answers done, or an error while there is no light or it is in use. A daemon older than the
+  control center refuses them as unknown, and the control center says so. `shield devices` answers the
+  state or the first 32 blocked devices; `shield allow <id>` runs the picker's allow for an id of the
+  last listing, else `no such blocked device` (see [shield.md](features/shield.md)).
 - **Signals.** SIGTERM, SIGHUP and SIGINT stop it: the loop ends normally
   (a waiting `--dmenu` gets "cancelled"), and if it does not finish within a
   grace period (1 second; 3 seconds while alpheus records, so the recorder gets SIGINT and up to
@@ -102,7 +111,7 @@ alpheus-launch [--toggle | --close
                | --timer shutdown DURATION | --timer shutdown-cancel
                | --shield on|off|toggle|status|allow
                | --capture full|area|area-save|pick|annotate|ocr|record|record-area|stop
-               | --read selection|area|pause|faster|slower|next|stop
+               | --read selection|area|sample|pause|faster|slower|next|stop
                | --dictate [toggle|cancel]
                | --clipboard | --clipboard-clear
                | --tools | --binds
@@ -134,7 +143,7 @@ for the answer: no Wayland, no fonts. Exactly one verb is allowed; with none,
 | `--timer shutdown <duration>\|shutdown-cancel` | schedule a power off that long from now (the same forms, 1 second to 24 hours), alongside any timer and replacing the shutdown pending, or cancel it: a minute before the end a critical notice says so, and a click on it cancels; at the end `[quick] poweroff` runs. An end noticed late (a laptop that woke up, a restarted bar) still warns first and powers off a minute later at the earliest ([the focus timer](features/timer.md#the-scheduled-shutdown)). Exit 2 without the `timer` module or, for `shutdown`, with `[quick] poweroff` empty; nothing to cancel is not an error |
 | `--shield on\|off\|toggle\|status\|allow` | drive [Shield mode](features/shield.md); exit 2 when `[shield]` is not set, the state cannot be read, a command is already running, or `allow` is asked with the mode off or nothing to run |
 | `--capture full\|area\|area-save` | take a screenshot: `full` copies the focused output, `area` lets you drag an area (release or Enter confirms; Esc, a right click or a click without a drag cancels, silently) and copies it, `area-save` saves it as `%Y%m%d-%H%M%S.png` in `[captures] dir`. The copy goes through `launcher.toml`'s `copy` (PNG on its standard input; the default `wl-copy` is given `--type image/png`). One notice per capture; a failure is critical and leaves the clipboard untouched. A copy counts only when the copy command exits 0 within 5 s. A verb sent while a capture runs is ignored. Exit 2 when the compositor has no screencopy |
-| `--read selection\|area\|pause\|faster\|slower\|next\|stop` | read aloud (needs `[voice] tts`): `selection` reads the newer of the primary selection and the clipboard (the key again stops, a newer selection replaces), `area` drags an area and reads its recognised text, the others drive the reading. Exit 2 with a fixed text when read aloud is off (`read aloud is off: [voice] tts is not set`), nothing is being read (`nothing is being read`), the speed is fixed, or a dictation runs (`dictation is running`). See [voice](features/voice.md) |
+| `--read selection\|area\|sample\|pause\|faster\|slower\|next\|stop` | read aloud (needs `[voice] tts`): `selection` reads the newer of the primary selection and the clipboard (the key again stops, a newer selection replaces), `area` drags an area and reads its recognised text, `sample` reads `[voice] sample` with the speed and voice in effect (replacing a reading), the others drive the reading. Exit 2 with a fixed text when read aloud is off (`read aloud is off: [voice] tts is not set`), nothing is being read (`nothing is being read`), the speed is fixed, or a dictation runs (`dictation is running`). See [voice](features/voice.md) |
 | `--dictate [toggle\|cancel]` | dictation (needs `[voice] stt`): the first call records, the next stops, recognises and types the text (or copies it); `cancel` throws the recording away. Exit 2 when dictation is off (`dictation is off: [voice] stt is not set`) |
 | `--capture pick` | the colour picker: the focused output is frozen under a zoom lens; a left click or Enter copies the pixel's colour as text (`#RRGGBB`, or `[captures] pick_format`) through `launcher.toml`'s `copy`, run as written, and one notice gives the value; Esc or a right click cancels, silently. Exit 2 when the compositor has no screencopy |
 | `--capture annotate\|ocr` | drag an area (as `area`), then hand its PNG to `[captures] annotate` or `ocr`: alpheus copies the image the annotation tool wrote back, or the text the recognizer printed, through `launcher.toml`'s `copy`, and says so. A tool closed with nothing is a silent cancel; a tool that fails is critical; neither touches the clipboard. One capture at a time: while the tool is open, other captures are ignored. Exit 2 when the tool is `[]` or the compositor has no screencopy |

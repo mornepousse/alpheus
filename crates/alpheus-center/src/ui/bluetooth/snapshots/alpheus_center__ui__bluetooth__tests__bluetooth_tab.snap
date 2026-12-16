@@ -1,16 +1,16 @@
 ---
-source: crates/alpheus/src/ui/bluetooth/tests.rs
+source: crates/alpheus-center/src/ui/bluetooth/tests.rs
 expression: "draw(&a, 80, 24).0.join(\"\\n\")"
 ---
-  1 Home  2 Sound  3 Network  4 BT  5 Power  6 Displays  7 Theme  8 Diag        
+  1 Home 2 Sound 3 Network 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice       
                                                                                 
  ▶ Bluetooth           [■] on                                                   
                                                                                 
- Connected devices                                                              
-   CasqueBT  (AA:BB:CC:DD:EE:01)                                                
+ Paired devices                                                                 
+   CasqueBT  (AA:BB:CC:DD:EE:01)  connected                                     
+   Example Mouse  (00:11:22:33:44:55)                                           
                                                                                 
    [ Pair a device ]                                                            
-                                                                                
                                                                                 
                                                                                 
                                                                                 

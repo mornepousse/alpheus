@@ -49,4 +49,4 @@ volume, the network, Bluetooth, the battery and the clock — are described on t
 
 ## The control center
 
-- [The control center](control-center.md): the terminal program with eight tabs, from Sound to Diag, run in the daemon's managed terminal window.
+- [The control center](control-center.md): the terminal program with nine tabs, from Sound to Voice, run in the daemon's managed terminal window.

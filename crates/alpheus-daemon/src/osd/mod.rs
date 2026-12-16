@@ -33,6 +33,7 @@ use crate::notify::NotifyView;
 use crate::quick::PROFILE;
 use crate::segments::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY, VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
 use crate::system::{BtState, DeviceName, Profile, ProfileState, SoundState, Volume};
+pub use alpheus_common::radios::parse_level;
 use std::time::{Duration, Instant};
 
 /// After startup, a pw-dump restart, or a default device appearing or switching: no pill. See docs/decisions.md, "A sound change within a second of a start or a new default
@@ -40,8 +41,6 @@ use std::time::{Duration, Instant};
 pub const GRACE: Duration = Duration::from_secs(1);
 /// Cells the percentage takes: "100%", " 64%", "255%".
 pub const PERCENT_CELLS: u16 = 4;
-/// The longest sysfs number read (a u32 has 10 digits).
-pub const LEVEL_DIGITS: usize = 10;
 // Material Design glyphs of the Nerd Font, checked by name in the post table of
 // JetBrainsMonoNerdFontMono-Regular.ttf (3.4.0). `\u{f036c}` is the character with that code.
 pub const MIC_ON: char = '\u{f036c}'; // md-microphone
@@ -547,16 +546,6 @@ pub fn describe(pill: &Pill) -> String {
         Pill::Layout(_) => "layout changed".into(),
         Pill::Track(_) => "track changed".into(),
     }
-}
-
-/// A sysfs number: trimmed, 1 to `LEVEL_DIGITS` ASCII digits, no sign. (Ten digits can still be
-/// larger than a `u32`; that gives None too.)
-pub fn parse_level(text: &str) -> Option<u32> {
-    let t = text.trim();
-    if t.is_empty() || t.len() > LEVEL_DIGITS || !t.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    t.parse().ok()
 }
 
 /// The backlight's level in percent from its `brightness` and `max_brightness` texts; None when

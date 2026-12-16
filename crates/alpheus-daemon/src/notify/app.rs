@@ -381,7 +381,16 @@ impl App {
             | Request::Wallpaper(_)
             | Request::Read(_)
             | Request::Dictate(_)
-            | Request::Center(_) => {}
+            | Request::Center(_)
+            | Request::Battery
+            | Request::BatteryAsk(_)
+            | Request::NightLight
+            | Request::NightLightSet(_)
+            | Request::ShieldDevices
+            | Request::ShieldAllowId(_)
+            | Request::VoiceSettings
+            | Request::VoiceSet(_)
+            | Request::PortalLogin => {}
         }
         Reply::Done
     }

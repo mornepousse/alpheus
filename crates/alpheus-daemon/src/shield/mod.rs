@@ -27,6 +27,7 @@ use crate::config::ShieldConfig;
 use crate::quick::FAILED_SHOWN;
 use crate::shield::usb::{Parsed, UsbDevice};
 use alpheus_common::launcher_ipc::{MAX_SHIELD_BODY, Reply, ShieldVerb};
+use alpheus_common::wire::shield::{BlockedDevice, DEVICES_SHOWN, ShieldBody};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -217,9 +218,11 @@ pub const ERR_UNKNOWN: &str = "the shield state is unknown";
 pub const ERR_SAME: &str = "already in that state";
 pub const ERR_NO_ALLOW: &str = "allow is not configured";
 pub const ERR_OFF: &str = "the shield is off";
-pub const ERR_NOT_CONFIGURED: &str = "shield is not configured in bar.toml";
+pub const ERR_NOT_CONFIGURED: &str = alpheus_common::wire::shield::NOT_CONFIGURED;
+/// `shield allow <id>` for an id the last listing does not have.
+pub const ERR_NO_SUCH: &str = "no such blocked device";
 /// Every word a refusal may carry (the log's closed list).
-pub const ERR_ALL: [&str; 6] = [ERR_BUSY, ERR_UNKNOWN, ERR_SAME, ERR_NO_ALLOW, ERR_OFF, ERR_NOT_CONFIGURED];
+pub const ERR_ALL: [&str; 7] = [ERR_BUSY, ERR_UNKNOWN, ERR_SAME, ERR_NO_ALLOW, ERR_OFF, ERR_NOT_CONFIGURED, ERR_NO_SUCH];
 
 /// A refusal: the client hears `why` as an error.
 fn refusal(why: &str) -> VerbPlan {
@@ -259,6 +262,63 @@ pub fn plan_verb(verb: ShieldVerb, context: &VerbCtx) -> VerbPlan {
             Some(true) if !(context.can_allow && context.can_list) => refusal(ERR_NO_ALLOW),
             Some(true) => VerbPlan::AllowRead,
         },
+    }
+}
+
+/// What the daemon does for `shield devices`, decided without side effects.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DevicesPlan {
+    /// Answer at once.
+    Answer(ShieldBody),
+    /// Read the blocked devices, then answer with them (`devices_body`).
+    Read,
+}
+
+/// The plan for `shield devices`: the devices are read only while the mode is on and `blocked` is
+/// set, as for `status`; a running command does not stop the read.
+pub fn plan_devices(context: &VerbCtx) -> DevicesPlan {
+    match (context.state, context.can_list) {
+        (None, _) => DevicesPlan::Answer(ShieldBody::Unknown),
+        (Some(false), _) => DevicesPlan::Answer(ShieldBody::Off),
+        (Some(true), false) => DevicesPlan::Answer(ShieldBody::Unlisted),
+        (Some(true), true) => DevicesPlan::Read,
+    }
+}
+
+/// The body of a `shield devices` reply once the read ended: the first `DEVICES_SHOWN` devices in
+/// the panel's order, or why there are none (the mode may have changed while the list was read).
+pub fn devices_body(state: Option<bool>, result: Result<&Parsed, Reason>) -> ShieldBody {
+    match (state, result) {
+        (None, _) => ShieldBody::Unknown,
+        (Some(false), _) => ShieldBody::Off,
+        (Some(true), Err(_)) => ShieldBody::Unlisted,
+        (Some(true), Ok(parsed)) => ShieldBody::Listed(
+            parsed
+                .devices
+                .iter()
+                .take(DEVICES_SHOWN)
+                .map(|d| BlockedDevice { id: d.id, vid_pid: d.vid_pid.clone(), name: d.name.clone() })
+                .collect(),
+        ),
+    }
+}
+
+/// Whether `id` is one of the ids of the daemon's last listing.
+pub fn allow_known(ids: &[u32], id: u32) -> bool {
+    ids.contains(&id)
+}
+
+/// Whether `shield allow <id>` may run: the picker's conditions in the picker's order, then the id
+/// must be one of the last listing (`known`): USBGuard gives a re-plugged device a new id, so an
+/// old one must never reach `allow`.
+pub fn plan_allow_id(context: &VerbCtx, known: &[u32], id: u32) -> Result<(), &'static str> {
+    match context.state {
+        None => Err(ERR_UNKNOWN),
+        Some(false) => Err(ERR_OFF),
+        Some(true) if !(context.can_allow && context.can_list) => Err(ERR_NO_ALLOW),
+        Some(true) if context.action_busy => Err(ERR_BUSY),
+        Some(true) if !allow_known(known, id) => Err(ERR_NO_SUCH),
+        Some(true) => Ok(()),
     }
 }
 

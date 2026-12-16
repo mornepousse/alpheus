@@ -15,6 +15,7 @@ enforce and what it costs. The decisions are in [../decisions.md](../decisions.m
 |---|---|
 | `--read selection` | Reads the newer of the primary selection and the clipboard. While a reading goes: the same selection stops it, a newer one replaces it. A clipboard offer that carries a password-manager hint is never read. |
 | `--read area` | Drag an area; its text is recognised (`[captures] ocr`) and read. It stops a reading at the request, before the selector opens, so a selector you cancel leaves nothing playing. |
+| `--read sample` | Reads `[voice] sample` (a fixed sentence, `This is how alpheus reads to you.` unless you wrote another) with the speed and voice in effect, through the lexicon, exactly as a selection is read; it replaces a reading in progress and is refused as `--read selection` is (read aloud off, a dictation running). The control center's Voice page runs it as Try. |
 | `--read pause`, `faster`, `slower`, `next`, `stop` | The pill's buttons as verbs, for keys. Exit 2 with nothing reading; `faster` and `slower` exit 2 when the speed is fixed. |
 | `--dictate` | Starts recording; again, stops, recognises and types. `--dictate cancel` throws the recording away. |
 
@@ -73,6 +74,53 @@ with its text on standard input (a run per sentence), or behind a small wrapper 
 protocol if its load time matters. **A network voice sends the text off the machine**: alpheus never
 does, but an engine that calls a service does what its program says.
 
+### Voices, the saved settings and the sample
+
+`[voice] voices` lists the voices the engine offers, written by you: `voices = [{ name = "Alpha",
+value = "voices/alpha.wav" }, ...]` (at most 32). alpheus never asks the engine for them. `{voice}`
+in `tts` stands, as one whole argument, for the `value` of the voice in effect; `voices` and
+`{voice}` go together (one without the other is refused, naming its key). With no `voices` the engine
+runs as written and the Voice page shows no voice row. The first voice is the one in effect until
+the page saves another. `python3 -I contrib/kyutai-tts-lines --print-voices` (and the same for
+`contrib/pocket-tts-lines`) prints the voices already in the local Hugging Face cache as these lines,
+sorted, without importing the engine; alpheus never runs it:
+
+```toml
+[voice]
+tts    = ["/path/to/venv/bin/python", "-I", "/path/to/contrib/kyutai-tts-lines", "--voice", "{voice}", "--dir", "{dir}"]
+voices = [{ name = "developpeuse-3", value = "unmute-prod-website/developpeuse-3.wav" }]
+sample = "This is how alpheus reads to you."   # the default; 1 to 512 bytes
+```
+
+What the control center's Voice page (or the pill) chooses lives in a small file of alpheus's own,
+`$XDG_STATE_HOME/alpheus/voice` (`speed=150`, `voice=Alpha`), never in `bar.toml`, which stays
+read-only. The daemon alone writes it (private, 0600) and reads it once, at start, and only when
+`tts` is set. The speed is the page's, else `[voice] speed`; the voice is the saved name when
+`voices` still offers it, else the first. A speed the pill stepped during a reading is saved once, when
+that reading ends or is replaced (not when the daemon stops mid-reading: that step is lost), and a
+speed set from the page meanwhile wins over it; the page's Reset removes the file, and a reset during a reading wins over the
+pill's speed. A saved voice the configuration no longer offers is kept in the file, the first voice
+is used, the daemon logs `voice: saved voice not offered` once and the page says `(saved voice not
+offered)`; choosing a voice overwrites it. With a fixed speed (no `{speed}` in `tts` or `player`)
+neither speed counts. A file that is not ours is ignored and logged once (`voice: state not ours`);
+a write or a removal that fails is logged by kind only (`voice: state not saved (refused)` or `(io)`, and `voice: state not removed` the same way).
+
+A voice is kept by name; the `value`, which may be a path, never crosses the socket and is never
+logged: the control center shows names only.
+
+## The control center's Voice page
+
+The ninth tab (key `9`, `alpheus --tab voice`), always listed. It reads `voice-settings` from the
+daemon when it is shown and after each change, never on a period; off, with no daemon or with an
+older one it has no row and says why. Rows: `Read aloud` (`on` and how the engine is fed), `Speed`
+(`-`/`+` or ←/→, a step of ×0.25 from ×0.50 to ×3.00, saved at once; hidden with a fixed speed, which the
+page says), `Voice` (←/→ moves, Enter saves; shown only with `voices`), `Try` (reads the sample),
+`Pronunciations` (the lexicon's path, Enter opens it in `$VISUAL`, else `$EDITOR`, inside the
+window; without either the status line says `set $EDITOR to edit`) and `Reset` (removes the saved
+speed and voice). The daemon's refusals show as they are (`dictation is running`, `read aloud is
+off: [voice] tts is not set`, `speed 50 to 300 by 5`, `no such voice`). See
+[control-center.md](control-center.md#voice).
+
 Dictation types with `wtype` and falls back to the copy command of `launcher.toml` when typing
 fails, when `type = []`, or when the text is longer than one page (a page is the executor's input
 bound). Where the compositor has no virtual keyboard (GNOME, KDE) the copy is the path and the pill
@@ -82,10 +130,10 @@ and copy inside the app first.
 
 ## Construction
 
-`features/voice/`: `config.rs` and `argv.rs` (the keys, the placeholders), `split.rs` and `lexicon.rs`
+`features/voice/`: `config.rs` and `argv.rs` (the keys, the placeholders, `{voice}`), `settings.rs` (the saved speed and voice, parsed, printed and ranked against `[voice]`), `split.rs` and `lexicon.rs`
 (sentences, the word list), `reader.rs` (the pure queue: acts, no I/O), `dictation.rs` (the pure
 state), `pill.rs` (its rows) and `surface.rs` (its layer surface), `app.rs`, `app/read.rs` and
-`app/dictate.rs` (the glue: children, loop sources, notices), `files.rs` (the private files). The
+`app/dictate.rs` (the glue: children, loop sources, notices), `files.rs` (the private files); the state file goes through `state_file.rs`. The two verbs of the page, `voice-settings` and `voice-set`, are free functions of `app.rs`, bounded by `alpheus-common/src/wire/voice.rs` (no engine value in the body). The
 data-control device is shared with the clipboard history (`clipboard/device.rs`); the primary
 selection is read on the read key only.
 

@@ -1,6 +1,5 @@
 ---
-source: crates/alpheus/src/ui/journal/tests.rs
-assertion_line: 60
+source: crates/alpheus-center/src/ui/journal/tests.rs
 expression: "rows(&a, 87, 26)"
 ---
                                                                                        
@@ -24,7 +23,7 @@ expression: "rows(&a, 87, 26)"
                                                                                        
  ▌󰃤 Diag     8                                                                         
                                                                                        
-                                                                                       
+  󰔊 Voice    9                                                                         
                                                                                        
   ● ready                                                                              
                                                                                        

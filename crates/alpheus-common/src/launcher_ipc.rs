@@ -48,6 +48,12 @@ pub const OUTPUTS_TRY_TIMEOUT: Duration = Duration::from_secs(7);
 pub const STATUS_TIMEOUT: Duration = Duration::from_secs(4);
 /// The `shield status` text, in bytes.
 pub const MAX_SHIELD_BODY: usize = 16 * 1024;
+/// The most a battery, night light, Shield device or voice reply carries (`wire/`).
+pub const MAX_FEATURE_BODY: usize = 8 * 1024;
+/// The longest voice name `voice-set voice` carries (and `[voice] voices` allows).
+pub const MAX_VOICE_NAME: usize = 48;
+/// What a verb whose daemon side is not built yet answers; the client shows it as is.
+pub const NOT_YET: &str = "not yet";
 
 pub fn socket_path(runtime_dir: &Path) -> PathBuf {
     runtime_dir.join(SOCKET_NAME)
@@ -148,6 +154,27 @@ pub enum Request {
     /// The managed terminal window: started, focused, closed or switched to a tab by the daemon.
     /// Answered Done. An older daemon refuses it as an unknown request.
     Center(CenterAsk),
+    /// The Power tab's battery section: answered `Reply::Battery`. An older daemon refuses it as
+    /// an unknown request.
+    Battery,
+    /// `battery full` (true) charges to 100 % once, `battery keep` (false) ends that: answered
+    /// Done, or an error naming why it is refused.
+    BatteryAsk(bool),
+    /// The Displays tab's night light: answered `Reply::NightLight`.
+    NightLight,
+    /// Sets the night light's switch: answered Done.
+    NightLightSet(NightSet),
+    /// The blocked USB devices, listed: answered `Reply::ShieldDevices`. An older daemon refuses
+    /// it as an unknown shield word.
+    ShieldDevices,
+    /// Allows one device of the last listing, by its id: answered Done, or an error.
+    ShieldAllowId(u32),
+    /// The Voice tab's settings: answered `Reply::Voice`.
+    VoiceSettings,
+    /// Changes what the Voice tab saves: answered Done, or an error.
+    VoiceSet(VoiceSet),
+    /// Opens the captive portal's page, as the bubble's click does: answered Done.
+    PortalLogin,
 }
 
 impl Request {
@@ -157,7 +184,7 @@ impl Request {
             // The Shield picker waits for the person, as dmenu does.
             Request::Dmenu { .. } | Request::Shield(ShieldVerb::Allow) => None,
             Request::OutputsTry(_) => Some(OUTPUTS_TRY_TIMEOUT),
-            Request::Shield(ShieldVerb::Status) => Some(STATUS_TIMEOUT),
+            Request::Shield(ShieldVerb::Status) | Request::ShieldDevices => Some(STATUS_TIMEOUT),
             _ => Some(REPLY_TIMEOUT),
         }
     }
@@ -181,6 +208,14 @@ pub enum Reply {
     Outputs(String),
     /// `shield status`: the text to print (`MAX_SHIELD_BODY` bytes at most).
     Shield(String),
+    /// `battery`: the encoded body (`wire::battery`).
+    Battery(String),
+    /// `night-light`: the encoded body (`wire::night`).
+    NightLight(String),
+    /// `shield devices`: the encoded body (`wire::shield`).
+    ShieldDevices(String),
+    /// `voice-settings`: the encoded body (`wire::voice`).
+    Voice(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -234,6 +269,10 @@ fn encode_center(ask: &CenterAsk) -> Vec<u8> {
 /// alpheus-launcher/1 read <ReadVerb>\n | alpheus-launcher/1 dictate <DictateVerb>\n
 /// alpheus-launcher/1 center[ <tab>][ preset=<word>| tool=<word>]\n
 /// alpheus-launcher/1 outputs|outputs-keep|outputs-revert\n
+/// alpheus-launcher/1 battery\n | battery full|keep\n | night-light\n | night-light auto|on|off\n
+/// alpheus-launcher/1 shield devices\n | shield allow <id>\n | portal login\n
+/// alpheus-launcher/1 voice-settings\n | voice-set speed <n>\n | voice-set reset\n
+/// alpheus-launcher/1 voice-set voice <name_len>\n<name bytes>
 /// alpheus-launcher/1 outputs-try <body_len>\n<body bytes>
 /// alpheus-launcher/1 dmenu <prompt_len|-> <body_len>[ index][ password][ visible <N>]\n<prompt bytes><body bytes>
 /// ```
@@ -302,12 +341,38 @@ pub fn encode_request(r: &Request) -> Vec<u8> {
             out.extend_from_slice(body.as_bytes());
             out
         }
+        other => encode_feature_request(other),
+    }
+}
+
+/// The control center's verbs (the arm of `encode_request` for every request it does not list);
+/// `every_new_request_round_trips` and the daemon's exhaustive tripwire keep a new variant from
+/// falling through unseen.
+fn encode_feature_request(r: &Request) -> Vec<u8> {
+    match r {
+        Request::Battery => format!("{MAGIC} battery\n").into_bytes(),
+        Request::BatteryAsk(full) => format!("{MAGIC} battery {}\n", if *full { "full" } else { "keep" }).into_bytes(),
+        Request::NightLight => format!("{MAGIC} night-light\n").into_bytes(),
+        Request::NightLightSet(v) => format!("{MAGIC} night-light {}\n", v.word()).into_bytes(),
+        Request::ShieldDevices => format!("{MAGIC} shield devices\n").into_bytes(),
+        Request::ShieldAllowId(id) => format!("{MAGIC} shield allow {id}\n").into_bytes(),
+        Request::PortalLogin => format!("{MAGIC} portal login\n").into_bytes(),
+        Request::VoiceSettings => format!("{MAGIC} voice-settings\n").into_bytes(),
+        Request::VoiceSet(VoiceSet::Speed(n)) => format!("{MAGIC} voice-set speed {n}\n").into_bytes(),
+        Request::VoiceSet(VoiceSet::Reset) => format!("{MAGIC} voice-set reset\n").into_bytes(),
+        Request::VoiceSet(VoiceSet::Voice(name)) => {
+            let mut out = format!("{MAGIC} voice-set voice {}\n", name.len()).into_bytes();
+            out.extend_from_slice(name.as_bytes());
+            out
+        }
+        _ => Vec::new(),
     }
 }
 
 /// ```text
 /// done\n | cancelled\n | busy\n | error <text>\n
 /// chosen <len>\n<bytes> | outputs <len>\n<bytes> | shield <len>\n<bytes>
+/// battery <len>\n<bytes> | night-light <len>\n<bytes> | shield-devices <len>\n<bytes> | voice <len>\n<bytes>
 /// index <n>\n | index -\n
 /// ```
 pub fn encode_reply(r: &Reply) -> Vec<u8> {
@@ -328,12 +393,19 @@ pub fn encode_reply(r: &Reply) -> Vec<u8> {
             out.extend_from_slice(s.as_bytes());
             out
         }
-        Reply::Shield(s) => {
-            let mut out = format!("shield {}\n", s.len()).into_bytes();
-            out.extend_from_slice(s.as_bytes());
-            out
-        }
+        Reply::Shield(s) => sized("shield", s),
+        Reply::Battery(s) => sized("battery", s),
+        Reply::NightLight(s) => sized("night-light", s),
+        Reply::ShieldDevices(s) => sized("shield-devices", s),
+        Reply::Voice(s) => sized("voice", s),
     }
+}
+
+/// `<kind> <len>\n<bytes>`.
+fn sized(kind: &str, body: &str) -> Vec<u8> {
+    let mut out = format!("{kind} {}\n", body.len()).into_bytes();
+    out.extend_from_slice(body.as_bytes());
+    out
 }
 
 /// Control characters become spaces; cut to MAX_ERROR bytes on a char boundary.

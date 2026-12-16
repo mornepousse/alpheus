@@ -6,7 +6,8 @@
 //! docs/features/voice.md (Cost), measured on their own machine.
 
 use super::*;
-use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
+use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb, Reply, Request};
+use alpheus_common::wire::voice::{VoiceBody, VoiceFrom, decode};
 
 const TEXT: &str = "Beta text for the selection. A second sentence follows it here. And a third one ends it.";
 
@@ -42,10 +43,24 @@ const BOTH: &str = "[voice]\ntts = [\"fed-engine\", \"--dir\", \"{dir}\"]\nplaye
 /// A `[voice]` table that names no engine: both halves off.
 const NO_ENGINE: &str = "[voice]\nspeed = 1.5\nmax_seconds = 30\n";
 
-/// The bar of `AT_REST` plus `voice`, on a private bus with the stubs written, the daemon up.
-fn voice_bar(name: &str, voice: &str, bus: &PrivateBus) -> (Sway, Daemon) {
+/// The page's saved settings, where the daemon reads them at start: `$XDG_STATE_HOME/alpheus/voice`
+/// (the harness points it into the test's folder), private as the daemon writes it.
+fn saved_state(sway: &Sway, text: &str) {
+    use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+    let dir = sway.runtime.join("state/alpheus");
+    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(&dir).unwrap();
+    let mut f = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(dir.join("voice")).unwrap();
+    f.write_all(text.as_bytes()).unwrap();
+}
+
+/// The bar of `AT_REST` plus `voice`, on a private bus with the stubs written (and the saved state,
+/// when given), the daemon up.
+fn voice_bar(name: &str, voice: &str, state: Option<&str>, bus: &PrivateBus) -> (Sway, Daemon) {
     let sway = Sway::start(name, 3);
     stubs(&sway);
+    if let Some(text) = state {
+        saved_state(&sway, text);
+    }
     let bar = format!("{AT_REST}{voice}");
     let d = start_daemon_with(
         &sway,
@@ -75,9 +90,20 @@ struct Rest {
 }
 
 fn voice_rest(name: &str, voice: &str) -> Rest {
+    voice_rest_with_state(name, voice, None)
+}
+
+fn voice_rest_with_state(name: &str, voice: &str, state: Option<&str>) -> Rest {
     let bus = PrivateBus::start(name);
     let _workstation = Workstation::serve(&bus);
-    let (sway, d) = voice_bar(name, voice, &bus);
+    let (sway, d) = voice_bar(name, voice, state, &bus);
+    if state.is_some() {
+        // The measure is only worth something if the daemon read the file it was given.
+        let Reply::Voice(body) = launcher(&sway, &Request::VoiceSettings) else { panic!("a voice body") };
+        let Ok(VoiceBody::On(s)) = decode(&body) else { panic!("an on body: {body:?}") };
+        assert!(s.speed_saved && s.speed == 150, "the saved speed was not read: {s:?}");
+        assert_eq!(s.voice.map(|p| (p.index, p.from)), Some((1, VoiceFrom::Saved)), "the saved voice was not read");
+    }
     let threads = wait_for_stable_threads(&d, Duration::from_secs(5));
     std::thread::sleep(Duration::from_secs(2));
     let rest = Duration::from_secs(5);
@@ -124,6 +150,29 @@ fn voice_idle_with_tts_set() {
     let (anon, pss) = (idle.anon.saturating_sub(base.anon), idle.pss.saturating_sub(base.pss));
     eprintln!("tts set and idle over the same bar: +{anon} KB anonymous, +{pss} KB PSS");
     assert!(anon <= ANON_IDLE_KB, "tts set and idle holds {anon} KB of anonymous memory over the bar");
+}
+
+/// `tts` with the `{voice}` placeholder and a list of two voices, as the Voice page needs them.
+const WITH_VOICES: &str = "[voice]\ntts = [\"fed-engine\", \"--dir\", \"{dir}\", \"--voice\", \"{voice}\"]\n\
+                           voices = [{ name = \"Alpha\", value = \"voices/alpha.wav\" }, { name = \"Beta\", value = \"voices/beta.wav\" }]\n";
+/// What the page saved: a speed and the second voice.
+const SAVED: &str = "speed=150\nvoice=Beta\n";
+
+/// A list of voices and a saved state, read once at start, cost nothing more at rest than `tts` alone:
+/// no thread, no wake-up, no engine, and a few bytes of anonymous memory (the names and two numbers).
+#[test]
+#[ignore = "headless sway and dbus-daemon (nix develop)"]
+fn voice_idle_with_voices_and_a_saved_state() {
+    require_release(cfg!(debug_assertions));
+    let base = voice_rest("voice-listed-base", TTS_ONLY);
+    let listed = voice_rest_with_state("voice-listed", WITH_VOICES, Some(SAVED));
+    assert_eq!(listed.threads, base.threads, "a thread the voices or the state started");
+    assert!(listed.main <= base.main, "the voices woke the loop: {} against {} in 5 s", listed.main, base.main);
+    assert!(listed.all <= base.all + 1, "the voices woke the daemon: {} against {} in 5 s", listed.all, base.all);
+    assert_eq!(listed.engines, 0, "an engine process at rest");
+    let (anon, pss) = (listed.anon.saturating_sub(base.anon), listed.pss.saturating_sub(base.pss));
+    eprintln!("voices and a saved state over tts alone: +{anon} KB anonymous, +{pss} KB PSS");
+    assert!(anon <= ANON_NOISE_KB, "the voices and the state hold {anon} KB of anonymous memory over tts alone");
 }
 
 /// First bound of what `tts` set holds at rest over the same bar, anonymous (the data-control device
@@ -192,7 +241,7 @@ fn voice_reading_and_dictation_delta() {
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start("voice-delta");
     let _workstation = Workstation::serve(&bus);
-    let (sway, d) = voice_bar("voice-delta", BOTH, &bus);
+    let (sway, d) = voice_bar("voice-delta", BOTH, None, &bus);
     let out = out_dir(&sway);
     let _selection = common::wl_copy(&sway, TEXT, None, false);
     std::thread::sleep(Duration::from_secs(1));

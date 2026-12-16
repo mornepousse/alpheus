@@ -43,3 +43,62 @@ fn the_charge_limit_helper_passes_the_ask_to_the_tap_once_and_does_nothing_witho
     assert_eq!(tap.asked_since(&mut seen), Some(false), "the limit back, as asked");
     assert_eq!(tap.asks(), 2);
 }
+
+mod center {
+    use super::*;
+    use crate::features::battery::{Battery, Charge, ChargeLimit, PowerState};
+    use alpheus_common::wire::battery::{BatteryBody, decode};
+
+    fn power(on_mains: bool, one_shot: bool) -> PowerState {
+        let limit = ChargeLimit { limited: !one_shot, start: Some(75), end: Some(80), health: Some(87), cycles: Some(277), one_shot };
+        PowerState {
+            laptop: Some(Battery { percent: 64, charge: Charge::PendingCharge }),
+            peripherals: vec![],
+            limit: Some(limit),
+            on_mains: Some(on_mains),
+        }
+    }
+
+    /// A battery object with a tap, and the reply to `request`.
+    fn ask(power: &PowerState, key: Option<bool>, request: &Request) -> (Reply, u64) {
+        let mut b = BatteryApp::new(&config_with(&[]));
+        b.make_tap(key, true);
+        let reply = answer(&b, Some(power), key, request);
+        (reply, b.tap().map_or(0, |t| t.asks()))
+    }
+
+    #[test]
+    fn the_read_encodes_the_body() {
+        let (r, _) = ask(&power(true, false), Some(true), &Request::Battery);
+        let Reply::Battery(body) = r else { panic!("{r:?}") };
+        assert!(matches!(decode(&body), Ok(BatteryBody::On(i)) if i.can_one_shot));
+    }
+
+    #[test]
+    fn battery_full_on_mains_asks_the_keeper_once() {
+        let (r, asks) = ask(&power(true, false), Some(true), &Request::BatteryAsk(true));
+        assert_eq!((r, asks), (Reply::Done, 1));
+    }
+
+    #[test]
+    fn battery_full_off_mains_is_refused_and_nothing_is_asked() {
+        let (r, asks) = ask(&power(false, false), Some(true), &Request::BatteryAsk(true));
+        assert_eq!((r, asks), (Reply::Error("not on mains".into()), 0));
+    }
+
+    #[test]
+    fn full_without_the_key_or_during_the_one_shot_is_refused() {
+        let (r, asks) = ask(&power(true, false), None, &Request::BatteryAsk(true));
+        assert_eq!((r, asks), (Reply::Error("the charge limit is not asked here: charge_limit is not true in [battery]".into()), 0));
+        let (r, asks) = ask(&power(true, true), Some(true), &Request::BatteryAsk(true));
+        assert_eq!((r, asks), (Reply::Error("already charging to 100 %".into()), 0));
+    }
+
+    #[test]
+    fn keep_outside_the_one_shot_is_refused() {
+        let (r, asks) = ask(&power(true, false), Some(true), &Request::BatteryAsk(false));
+        assert_eq!((r, asks), (Reply::Error("the limit is already kept".into()), 0));
+        let (r, asks) = ask(&power(true, true), Some(true), &Request::BatteryAsk(false));
+        assert_eq!((r, asks), (Reply::Done, 1));
+    }
+}

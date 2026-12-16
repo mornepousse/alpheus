@@ -17,16 +17,26 @@ use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+pub mod airplane;
+pub mod battery;
 pub mod bluetooth;
 pub mod brightness;
+pub mod daemon;
 pub mod diagnostics;
 pub mod displays;
 pub mod energy;
+pub mod kbd;
 pub mod network;
+pub mod night;
 pub mod notifications;
+pub mod portal;
 pub mod power;
+pub mod shield;
 pub mod sound;
+pub mod voice;
 
+pub use airplane::{AirplaneMode, SysAirplane};
+pub use battery::{BatteryLimit, DaemonBattery};
 pub use bluetooth::{Bluetooth, BluetoothCtl, BtDevice, BtStatus};
 pub use brightness::{Brightness, BrightnessCtl};
 pub use diagnostics::{CheckResult, DaemonPoke, Diagnostics, JournalRead, NoPoke, PokeAnswer, SocketPoke, SystemdTools, UnitAction};
@@ -35,10 +45,15 @@ pub use displays::{DaemonDisplays, Displays};
 pub type Env = Arc<dyn Fn(&str) -> Option<OsString> + Send + Sync>;
 
 pub use energy::{Energy, PowerProfiles, Profiles};
-pub use network::{Connection, NetStatus, Network, NmCli};
-pub use notifications::{DaemonDnd, Notifications};
+pub use kbd::{KbdBacklight, SysKbd};
+pub use network::{Connection, Enter, NetStatus, Network, NmCli, VpnProfile, WifiEnterOwned, WifiNetwork, WifiSecurity};
+pub use night::{DaemonNightLight, NightLight};
+pub use notifications::{DaemonDnd, DndState, Notifications};
+pub use portal::{DaemonPortal, Portal};
 pub use power::{KeepAwake, Power, PowerAction, SessionCommands, SessionPower};
+pub use shield::{DaemonShield, Shield};
 pub use sound::{AudioNode, AudioStatus, NodeRef, Sound, Volume, WpctlSound};
+pub use voice::{DaemonVoice, VoiceControl};
 
 /// Failure of a backend, displayed as-is in the relevant tab.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -104,7 +119,12 @@ fn exec_error(tool: &str, e: ExecError) -> BackendError {
 
 /// Runs a command; anything short of a success becomes a BackendError.
 pub(crate) fn run_ok(exec: &dyn Executor, prog: &str, args: &[&str]) -> BResult<String> {
-    match exec.run(prog, args) {
+    checked(prog, exec.run(prog, args))
+}
+
+/// What `run_ok` makes of an answer.
+pub(crate) fn checked(prog: &str, answer: Result<crate::exec::Output, ExecError>) -> BResult<String> {
+    match answer {
         Ok(out) if out.success() => Ok(out.stdout),
         Ok(out) => Err(BackendError::Failed { tool: prog.to_string(), code: out.code, stderr: out.stderr }),
         Err(e) => Err(exec_error(prog, e)),
@@ -122,11 +142,18 @@ pub struct Backends {
     pub sound: Arc<dyn Sound>,
     pub brightness: Arc<dyn Brightness>,
     pub network: Arc<dyn Network>,
+    pub airplane: Arc<dyn AirplaneMode>,
     pub bluetooth: Arc<dyn Bluetooth>,
     pub energy: Arc<dyn Energy>,
     pub notifications: Arc<dyn Notifications>,
+    pub kbd: Arc<dyn KbdBacklight>,
     pub power: Arc<dyn Power>,
     pub displays: Arc<dyn Displays>,
+    pub battery: Arc<dyn BatteryLimit>,
+    pub night_light: Arc<dyn NightLight>,
+    pub shield: Arc<dyn Shield>,
+    pub voice: Arc<dyn VoiceControl>,
+    pub portal: Arc<dyn Portal>,
     pub diagnostics: Arc<dyn Diagnostics>,
     pub poke: Arc<dyn DaemonPoke>,
 }
@@ -140,11 +167,21 @@ impl Backends {
             sound: Arc::new(WpctlSound::new(exec.clone())),
             brightness: Arc::new(BrightnessCtl::new(exec.clone())),
             network: Arc::new(NmCli::new(exec.clone())),
+            airplane: Arc::new(SysAirplane::new(exec.clone(), session.rfkill_dir.clone(), session.airplane)),
             bluetooth: Arc::new(BluetoothCtl::new(exec.clone())),
-            energy: Arc::new(PowerProfiles::new(exec.clone(), session.keep_awake.clone(), PathBuf::from("/proc"), env)),
+            energy: Arc::new(
+                PowerProfiles::new(exec.clone(), session.keep_awake.clone(), PathBuf::from("/proc"), env)
+                    .with_night_light(session.night_light.clone()),
+            ),
             notifications: Arc::new(DaemonDnd::new(crate::paths::state_dir(), crate::launcher_ipc::socket_path(&runtime_dir))),
+            kbd: Arc::new(SysKbd::new(exec.clone(), session.kbd_backlight_dir.clone(), session.kbd_backlight)),
             power: Arc::new(SessionPower::new(exec.clone(), session)),
             displays: Arc::new(DaemonDisplays::new(crate::launcher_ipc::socket_path(&runtime_dir))),
+            battery: Arc::new(DaemonBattery::new(crate::launcher_ipc::socket_path(&runtime_dir))),
+            night_light: Arc::new(DaemonNightLight::new(crate::launcher_ipc::socket_path(&runtime_dir))),
+            shield: Arc::new(DaemonShield::new(crate::launcher_ipc::socket_path(&runtime_dir))),
+            voice: Arc::new(DaemonVoice::new(crate::launcher_ipc::socket_path(&runtime_dir))),
+            portal: Arc::new(DaemonPortal::new(crate::launcher_ipc::socket_path(&runtime_dir))),
             diagnostics: Arc::new(SystemdTools::new(exec)),
             poke: Arc::new(SocketPoke::new(crate::launcher_ipc::socket_path(&runtime_dir))),
         }
@@ -156,6 +193,8 @@ impl Backends {
     pub fn system_isolated(exec: Arc<dyn Executor>, runtime_dir: PathBuf) -> Self {
         let mut b = Backends::system(exec.clone(), runtime_dir.clone(), SessionCommands::default(), Arc::new(|_| None));
         b.energy = Arc::new(PowerProfiles::new(exec.clone(), None, runtime_dir.join("no-proc"), Arc::new(|_| None)));
+        b.kbd = Arc::new(SysKbd::new(exec.clone(), runtime_dir.join("no-leds"), true));
+        b.airplane = Arc::new(SysAirplane::new(exec.clone(), runtime_dir.join("no-rfkill"), true));
         b.notifications = Arc::new(DaemonDnd::new(runtime_dir.join("no-state"), crate::launcher_ipc::socket_path(&runtime_dir)));
         b.diagnostics =
             Arc::new(SystemdTools::for_tests(exec, vec![runtime_dir.join("no-journal")], crate::diagnostics::report::HostFacts::default()));

@@ -27,14 +27,14 @@ use crate::config::Config;
 use crate::diagnostics::query::Preset;
 use crate::displays::profiles;
 use crate::exec::SystemExecutor;
-use crate::external_tools::{self, CrosstermScreen, ProcessLauncher};
+use crate::external_tools::{self, ProcessLauncher};
 use crate::theme::Theme;
 use crate::ui;
 use alpheus_common::center_control;
 pub use alpheus_common::paths::{config_dir, runtime_dir};
 use alpheus_common::shutdown::{SIGNAL_RECEIVED, STOP_REQUESTED, install_signals, watch};
 use ratatui::DefaultTerminal;
-use ratatui::crossterm::event::{self, DisableMouseCapture, EnableMouseCapture, Event};
+use ratatui::crossterm::event::{DisableMouseCapture, EnableMouseCapture};
 use ratatui::crossterm::execute;
 use std::io;
 use std::path::Path;
@@ -42,8 +42,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, Instant};
+use terminal::TerminalFront;
 
 pub mod managed;
+mod terminal;
 
 /// Maximum time a system command gets before being killed.
 pub const TOOL_TIMEOUT: Duration = Duration::from_secs(2);
@@ -206,6 +208,7 @@ pub fn build_app(dir: &Path, tab: Tab, now: Instant) -> App {
     let (display_profiles, w_displays) = profiles::load(&displays_toml);
     let mut app = App::with_session(config, theme, keymap, session, tab, now);
     app.displays.profiles = display_profiles;
+    app.wifi_share = alpheus_common::quick_argv::qr_program(std::env::current_exe(), Path::is_file);
     app.displays.profiles_path = Some(displays_toml);
     // Unreadable or invalid file: saving would overwrite it without having
     // read it, so saving is refused until the file has been fixed.
@@ -333,64 +336,6 @@ pub fn turn(
     }
     app.on_tick(Instant::now());
     Ok(Flow::Continue)
-}
-
-/// The terminal: ratatui's, crossterm's input, and the external tools in its own window.
-struct TerminalFront<'a> {
-    terminal: &'a mut DefaultTerminal,
-    hits: ui::HitMap,
-    /// The daemon's control socket and busy lock, for a managed window.
-    control: Option<managed::Control>,
-}
-
-impl Front for TerminalFront<'_> {
-    fn draw(&mut self, app: &App) -> io::Result<()> {
-        self.terminal.draw(|f| self.hits = ui::render(f, app))?;
-        Ok(())
-    }
-
-    fn tools(&mut self, app: &mut App) -> io::Result<bool> {
-        if let Some(ext) = app.take_external() {
-            let argv = app.external_argv(ext);
-            // The `while_busy` wrapping and the launcher passed here (`launcher`, not a bare
-            // `ProcessLauncher::new(None)`) are not covered by a test: they need this real front.
-            let r = managed::while_busy(self.control.as_ref(), || {
-                external_tools::open(&mut CrosstermScreen, &mut launcher(&process_env()), &argv)
-            });
-            self.terminal.clear()?;
-            app.external_done(ext, r, Instant::now());
-            return Ok(true);
-        }
-        if let Some(job) = app.take_system_unit() {
-            // In the TUI's own window, never through the executor: systemd asks for the password
-            // on the terminal it is given.
-            let argv = App::system_unit_argv(&job);
-            let intro = App::system_unit_intro(&job);
-            // Same: the `while_busy` wrapping and the launcher passed here are not covered by a test.
-            let r = managed::while_busy(self.control.as_ref(), || {
-                external_tools::open_noticed(&mut CrosstermScreen, &mut launcher(&process_env()), &argv, &intro)
-            });
-            self.terminal.clear()?;
-            app.system_unit_done(&job, r, Instant::now());
-            return Ok(true);
-        }
-        Ok(false)
-    }
-
-    fn wait(&mut self, app: &mut App) -> io::Result<()> {
-        if event::poll(TURN)? {
-            let now = Instant::now();
-            match event::read()? {
-                Event::Key(k) => app.on_key(k, now),
-                Event::Mouse(m) => app.on_mouse(m, &self.hits, now),
-                _ => {} // resize: redrawn on the next turn
-            }
-        }
-        if let Some(c) = &self.control {
-            c.serve(app, Instant::now());
-        }
-        Ok(())
-    }
 }
 
 /// The loop: see the header. It returns when `turn` says `Done`; the `Cleanup` guard restores the
@@ -582,7 +527,7 @@ mod tests {
     fn the_tab_is_available_under_sway() {
         let dir = alpheus_common::temp_path::TempPath::new("run-tab-under-sway");
         let mut a = build_app(&dir, Tab::Displays, Instant::now());
-        assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Displays])]);
+        assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Displays, Domain::NightAuto])]);
         let mut b = Backends::system_isolated(Arc::new(FakeExecutor::new()), dir.to_path_buf());
         let fake = Arc::new(FakeDisplays::default());
         b.displays = fake.clone();

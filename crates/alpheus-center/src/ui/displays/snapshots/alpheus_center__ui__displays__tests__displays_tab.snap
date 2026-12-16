@@ -1,8 +1,8 @@
 ---
-source: crates/alpheus/src/ui/displays/tests.rs
+source: crates/alpheus-center/src/ui/displays/tests.rs
 expression: "draw(&a, 80, 24).0.join(\"\\n\")"
 ---
-  1 Home  2 Sound  3 Network  4 BT  5 Power  6 Displays  7 Theme  8 Diag        
+  1 Home 2 Sound 3 Network 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice       
                                                                                 
  ▶ Profiles   [ Laptop seul ]  [ Bureau ]  [ + Save current ]                   
                                                                                 
@@ -21,7 +21,7 @@ expression: "draw(&a, 80, 24).0.join(\"\\n\")"
    2 Alpha      DVI-I-1 ⚠ [■] on        1920×1080@60  origin                    
    3 Bravo      HDMI-A-1  [■] on        1920×1080@240 right of Alpha            
                                                                                 
-                                                                                
+   Night light   ‹ auto ›                                                       
                                                                                 
                                                                                 
  Displays · ready                                                               

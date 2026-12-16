@@ -17,7 +17,7 @@ use super::{ToggleId, toggle_label};
 use crate::backends::{PowerAction, SessionCommands};
 use std::time::Duration;
 
-/// One of the eight tabs, in tab order (the order of `TABS` in `tab.rs`).
+/// One of the nine tabs, in tab order (the order of `TABS` in `tab.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tab {
     Home,
@@ -28,6 +28,7 @@ pub enum Tab {
     Displays,
     Appearance,
     Diagnostics,
+    Voice,
 }
 
 impl Tab {
@@ -91,8 +92,13 @@ impl Tab {
     /// The domains to read now: Keep awake's is left out while bar.toml gives it no toggle (its tile
     /// is hidden, and its `NotConfigured` error would mark the domain failed and be retried).
     pub fn read_domains(self, session: &SessionCommands) -> Vec<Domain> {
-        let keep_awake = session.keep_awake.is_some();
-        self.domains().iter().copied().filter(|d| keep_awake || *d != Domain::KeepAwake).collect()
+        let shown = |d: Domain| match d {
+            Domain::KeepAwake => session.keep_awake.is_some(),
+            Domain::KbdBacklight => session.kbd_backlight,
+            Domain::NightQuick => session.night_light.is_some(),
+            _ => true,
+        };
+        self.domains().iter().copied().filter(|d| shown(*d)).collect()
     }
 
     /// Tab named `name`, case- and accent-insensitive.
@@ -168,8 +174,13 @@ pub enum Command {
     ToggleBluetooth,
     ToggleDnd,
     ToggleKeepAwake,
+    ToggleNightLight,
     SetProfile(String),
     Power(PowerAction),
+    /// The Power tab's charge limit button: `true` charges to 100 % once, `false` keeps the limit.
+    BatteryAsk(bool),
+    /// A `[[power.entry]]` row of the bar's power menu, by position in the file, with its name.
+    PowerEntry(usize, String),
     Open(External),
     GoTab(Tab),
     /// Applies a display profile (palette "Display profile: …").
@@ -184,8 +195,12 @@ impl Command {
             Command::ToggleBluetooth => toggle_label(ToggleId::Bluetooth).into(),
             Command::ToggleDnd => toggle_label(ToggleId::Dnd).into(),
             Command::ToggleKeepAwake => toggle_label(ToggleId::KeepAwake).into(),
+            Command::ToggleNightLight => toggle_label(ToggleId::NightLight).into(),
             Command::SetProfile(p) => format!("Profile: {}", profile_label(p)),
             Command::Power(a) => a.label().into(),
+            Command::BatteryAsk(true) => "Charge to 100 % until unplugged".into(),
+            Command::BatteryAsk(false) => "Keep the limit".into(),
+            Command::PowerEntry(_, name) => name.clone(),
             Command::Open(e) => e.label().into(),
             Command::GoTab(t) => format!("Go to: {}", t.title()),
             Command::ApplyDisplayProfile(p) => format!("Display profile: {p}"),
@@ -222,12 +237,14 @@ pub enum Action {
     UnitReset,
     /// Read the tab again, now.
     Refresh,
+    /// Sound tab: mute or unmute the node under the cursor.
+    Mute,
 }
 
 impl Action {
     /// Every action. One `GoTab` per tab, right after `PrevTab`, in tab
     /// order (a test checks the list against `Tab::ALL`).
-    pub const ALL: [Action; 30] = [
+    pub const ALL: [Action; 32] = [
         Action::Quit,
         Action::Back,
         Action::Help,
@@ -243,6 +260,7 @@ impl Action {
         Action::GoTab(Tab::Displays),
         Action::GoTab(Tab::Appearance),
         Action::GoTab(Tab::Diagnostics),
+        Action::GoTab(Tab::Voice),
         Action::Left,
         Action::Right,
         Action::Up,
@@ -258,9 +276,10 @@ impl Action {
         Action::UnitRestart,
         Action::UnitReset,
         Action::Refresh,
+        Action::Mute,
     ];
 
-    /// The action's name in `[keys]` of config.toml. The tab keys are `tab_1` to `tab_8`, numbered
+    /// The action's name in `[keys]` of config.toml. The tab keys are `tab_1` to `tab_9`, numbered
     /// as the tab bar is.
     pub fn name(self) -> String {
         match self {
@@ -287,6 +306,7 @@ impl Action {
             Action::UnitRestart => "unit_restart".into(),
             Action::UnitReset => "unit_reset".into(),
             Action::Refresh => "refresh".into(),
+            Action::Mute => "mute".into(),
         }
     }
 
@@ -321,6 +341,7 @@ impl Action {
             Action::UnitRestart => "Restart unit".into(),
             Action::UnitReset => "Clear failed state".into(),
             Action::Refresh => "Refresh".into(),
+            Action::Mute => "Mute".into(),
         }
     }
 }
@@ -342,6 +363,9 @@ pub fn palette_entries(profiles: &[String], display_profiles: &[String], session
     if session.keep_awake.is_some() {
         v.push(Command::ToggleKeepAwake);
     }
+    if session.night_light.is_some() {
+        v.push(Command::ToggleNightLight);
+    }
     v.extend(Tab::ALL.map(Command::GoTab));
     v.extend(External::ALL.map(Command::Open));
     v.extend(profiles.iter().cloned().map(Command::SetProfile));
@@ -356,11 +380,12 @@ mod tests {
 
     #[test]
     fn the_tabs_wrap_around_at_both_ends() {
-        assert_eq!(Tab::Home.prev(), Tab::Diagnostics);
+        assert_eq!(Tab::Home.prev(), Tab::Voice);
         assert_eq!(Tab::Power.next(), Tab::Displays);
         assert_eq!(Tab::Displays.next(), Tab::Appearance);
         assert_eq!(Tab::Appearance.next(), Tab::Diagnostics);
-        assert_eq!(Tab::Diagnostics.next(), Tab::Home);
+        assert_eq!(Tab::Diagnostics.next(), Tab::Voice);
+        assert_eq!(Tab::Voice.next(), Tab::Home);
         assert_eq!(Tab::Diagnostics.title(), "Diag");
         assert_eq!(Tab::Appearance.title(), "Theme");
         assert_eq!(Tab::Bluetooth.title(), "BT");
@@ -372,7 +397,7 @@ mod tests {
     fn tab_names_on_the_command_line() {
         let mut names: Vec<&str> = Tab::ALL.iter().map(|t| t.slug()).collect();
         names.sort();
-        assert_eq!(names, ["appearance", "bluetooth", "diagnostics", "displays", "home", "network", "power", "sound"]);
+        assert_eq!(names, ["appearance", "bluetooth", "diagnostics", "displays", "home", "network", "power", "sound", "voice"]);
         for t in Tab::ALL {
             assert_eq!(Tab::from_slug(t.slug()), Some(t));
         }

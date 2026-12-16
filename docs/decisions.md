@@ -1777,6 +1777,14 @@ background and nothing when the window is closed.
 
 Date: 2026-10-03 · Source: tests `tick_refreshes_home_every_second`, `tick_refreshes_sound_network_bluetooth_every_two_seconds`, `tick_reads_nothing_on_power`, `tick_does_not_reread_a_failed_domain` and `a_failed_domain_never_read_is_read_at_the_next_tick` (`app/tests.rs`)
 
+### The control center reads Shield on entry, after an action and on refresh, never on the period
+
+The Network tab's Shield read makes the daemon run the configured `blocked` command (`usbguard`), so
+it is left out of the tab's 2 s tick (and of the failed-domain retry): it is read on entering the tab,
+after a Shield request and on the refresh key. A change made elsewhere shows at the next of those.
+
+Date: 2026-12-16 · Source: test `a_tick_never_reads_shield_but_entry_and_f5_do` (`app/network/shield/tests.rs`)
+
 ### The control center draws its first frame before any read returns
 
 The first render never waits for a system tool: it is drawn at once and filled as the worker thread
@@ -2881,3 +2889,21 @@ Date: 2026-12-16 · Source: `keeps_table`, `off_creates_no_file`, `saved_0600_an
 The pin: `show.rs` is the one file outside the capture and voice code that may call `spawn_watched`, a row the owner approved on 2026-12-16 in the allowlist of `the_recording_signal_reaches_only_the_recorder_alpheus_started`, itself pinned to that one call by `open_folder_watches_only_gdbus`. A user's `[[file_actions]]` argv puts each placeholder in one whole element, so a path full of shell syntax is one argument; `{name}` and `{path}` may begin with `-`, so a program that reads options needs `--` before them (the docs say so).
 
 Date: 2026-12-16 · Source: `exit_1_or_a_signal_runs_the_fallback`, `a_gdbus_that_does_not_start_opens_the_parent_at_once`, `a_scope_that_cannot_start_retries_the_fallback_bare`, `a_pending_call_is_given_up_with_its_watch_and_its_child` (`crates/alpheus-daemon/src/features/launcher/files/show/tests.rs`), `open_folder_watches_only_gdbus`, `open_folder_stays_on_its_allowlist`, `a_file_row_stays_on_its_allowlist` (`crates/alpheus-daemon/tests/guardrails_launcher.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started` (`crates/alpheus-daemon/tests/guardrails_captures.rs`)
+
+### A voice choice is kept by name, and a stale one is kept, not used
+
+The Voice page's choice is the voice's `name` in `$XDG_STATE_HOME/alpheus/voice` (`voice=Alpha`), not its position and not its `value`. A position moves when the configuration's list is edited and would read a different voice; a `value` may be a path and must never leave `bar.toml`'s side of the socket or a log. A name that `[voice] voices` no longer offers does not fail the reading: the first voice is used, the file is kept, the daemon logs `voice: saved voice not offered` once and the page says `(saved voice not offered)`; only a choice made in the page overwrites it. Why keep it: the configuration may be mid-edit (a voice renamed, then renamed back) and the owner's choice is not the daemon's to erase; why not fail: a bar whose voice list changed must still read.
+
+Date: 2026-12-16 · Source: `a_stale_voice_falls_back_logs_once_and_keeps_the_file` (`crates/alpheus-daemon/src/features/voice/app/read/tests.rs`), `reset_clears_a_stale_voice_too` (`app/state/tests.rs`), `a_stale_voice_is_overwritten_by_enter_on_the_first` (`crates/alpheus-center/src/app/voice/tests.rs`), `a_name_with_a_newline_is_refused_both_ways` (`crates/alpheus-common/src/wire/voice/tests.rs`)
+
+### The voice list is written in the configuration, not asked of the engine
+
+`[voice] voices = [{ name, value }]` is written by the person, with `{voice}` standing for the chosen `value` in `tts`. alpheus does not run the engine to list its voices: there is no common way to ask one (Piper reads a model file, Pocket TTS a short name, Kyutai a path of a Hugging Face repository), a listing would start a heavy program (a model load, a GPU) at the moment a page opens, and a parsed answer is text the daemon would then put in an argument. The wrappers in `contrib/` print the voices already in the local cache as these lines with `--print-voices`, before importing anything, so the list can be pasted; alpheus never runs them. `voices` and `{voice}` come together or not at all, and `{voice}` is a whole argument of `tts` only, once, never of `player`, so no text of the page can add a word to an argv.
+
+Date: 2026-12-16 · Source: `voices_are_checked` (`crates/alpheus-daemon/src/features/voice/config/tests.rs`), `the_voice_reaches_only_its_argument_whole` (`argv/tests.rs`), `contrib/tests/print_voices.sh`
+
+### The control center asks the daemon only for what lives in the daemon
+
+Every row of the quick panel has a place in the control center, by one of two paths. What a tool answers (`wpctl`, `nmcli`, `rfkill`, sysfs) the control center reads itself through its worker, with the panel's own argv builders moved to `alpheus-common`: it needs no daemon. What only the daemon knows (the battery's limit and its one-shot, the night light, the shield's devices, the voice's saved settings, the portal state) goes through one verb on the socket and one bounded line-based body in `alpheus-common/src/wire/`. A section of the second kind shows `the alpheus daemon is not running` without the daemon (as Displays does) and `the alpheus daemon is older than the control center; restart it` with an older one, while the tool rows keep working. Why not read the daemon's state files from the window: a second reader would drift from the first and would have to repeat the daemon's checks (a file that is not ours, a value outside its bounds); why not tools for everything: the daemon's state is not in any tool. The daemon gains no thread, timer or poll for it: each verb is a free function answering from memory, and a tab that is not shown is never read.
+
+Date: 2026-12-16 · Source: `crates/alpheus-common/src/backends/voice.rs` (`voice_decodes_the_daemon_body`, `an_older_daemon_reads_as_older`, `no_daemon_reads_as_not_running`), `the_page_is_never_read_on_a_period` (`crates/alpheus-center/src/app/voice/tests.rs`)

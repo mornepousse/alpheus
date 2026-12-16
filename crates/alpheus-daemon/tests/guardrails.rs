@@ -1035,6 +1035,11 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::Read(_) => "read",
             Request::Dictate(_) => "dictate",
             Request::Center(_) => "center",
+            Request::Battery | Request::BatteryAsk(_) => "battery",
+            Request::NightLight | Request::NightLightSet(_) => "night-light",
+            Request::ShieldDevices | Request::ShieldAllowId(_) => "shield-devices",
+            Request::VoiceSettings | Request::VoiceSet(_) => "voice",
+            Request::PortalLogin => "portal-login",
         }
     }
     let all = [
@@ -1067,10 +1072,14 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
         Request::Read(ReadVerb::Stop),
         Request::Dictate(DictateVerb::Toggle),
         Request::Center(CenterAsk::default()),
+        Request::Battery,
+        Request::NightLight,
+        Request::ShieldDevices,
+        Request::VoiceSettings,
     ];
     assert_eq!(
         all.iter().map(verb).collect::<Vec<_>>(),
-        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper read dictate center"
+        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper read dictate center battery night-light shield-devices voice"
             .split(' ')
             .collect::<Vec<_>>()
     );
@@ -1676,8 +1685,6 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "osd/mod.rs",
     "osd/surface.rs",
     "backlight.rs",
-    "kbd_backlight.rs",
-    "rfkill.rs",
     "notify/bubbles.rs",
     "notify/bubbles_surface.rs",
     "notify/panel.rs",
@@ -1704,6 +1711,12 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/draw.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd_file.rs",
+    "alpheus-common/radios/mod.rs",
+    "alpheus-common/radios/kbd_backlight.rs",
+    "alpheus-common/radios/rfkill.rs",
+    "alpheus-common/dnd_choices.rs",
+    "alpheus-common/quick_argv.rs",
+    "alpheus-common/power_menu.rs",
     "features/wifi/mod.rs",
     "features/wifi/attempt.rs",
     "features/wifi/rows.rs",
@@ -1784,7 +1797,8 @@ const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
 
 #[test]
 fn the_tray_spawns_no_thread() {
-    let common = common_sources(&["toggle_state.rs", "dnd_file.rs"]);
+    let in_common: Vec<&str> = NO_THREAD_NOR_COMMAND.iter().filter_map(|n| n.strip_prefix("alpheus-common/")).collect();
+    let common = common_sources(&in_common);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
@@ -2643,6 +2657,8 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "quick/follow.rs",
         "quick/draw.rs",
         "alpheus-common/toggle_state.rs",
+        "alpheus-common/dnd_choices.rs",
+        "alpheus-common/quick_argv.rs",
         "features/wifi/mod.rs",
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
@@ -2653,7 +2669,7 @@ fn the_quick_model_and_its_state_reader_only_read() {
         "quick/shield.rs",
         "quick/more.rs",
     ];
-    let common = common_sources(&["toggle_state.rs"]);
+    let common = common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(QUICK_MODEL_FILES, &names);
     assert!(unmatched.is_empty(), "QUICK_MODEL_FILES names no existing file: {unmatched:?}");
@@ -2676,58 +2692,6 @@ fn the_quick_model_and_its_state_reader_only_read() {
             "unsafe",
         ] {
             assert!(!prod.contains(never), "{never} in {name}: the quick panel's model only reads");
-        }
-    }
-}
-
-/// The quick panel's sysfs readers for the keyboard backlight and the radios: each file
-/// must exist (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
-const RADIO_READERS: &[&str] = &["kbd_backlight.rs", "rfkill.rs"];
-
-/// The radio readers read sysfs and decide, nothing else: no file written, nothing created, no raw
-/// system call; and, through `NO_THREAD_NOR_COMMAND`, no command run (brightnessctl and rfkill go through
-/// the panel's `QuickAction`, never from here). Production code only.
-#[test]
-fn the_radio_readers_only_read() {
-    let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).collect();
-    let unmatched = unmatched_entries(RADIO_READERS, &names);
-    assert!(unmatched.is_empty(), "RADIO_READERS names no existing file: {unmatched:?}");
-    let mut checked = 0;
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        if !RADIO_READERS.contains(&name.as_str()) {
-            continue;
-        }
-        checked += 1;
-        let prod = production_code(&t);
-        for never in [
-            "fs::write",
-            "OpenOptions",
-            "File::create",
-            "File::options(",
-            "set_permissions",
-            "remove_file",
-            "create_dir",
-            "fs::rename",
-            "fs::copy",
-            "libc::",
-            "unsafe",
-        ] {
-            assert!(!prod.contains(never), "{never} in {name}: the radio readers only read");
-        }
-    }
-    assert_eq!(checked, RADIO_READERS.len());
-}
-
-/// No panic in the radio readers' production code, whatever sysfs says.
-#[test]
-fn the_radio_readers_have_no_panicking_path() {
-    let files = source_files();
-    for &name in RADIO_READERS {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
-        for p in [".expect(", ".unwrap()", "panic!("] {
-            assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
 }
@@ -2769,8 +2733,9 @@ fn the_quick_panel_has_no_panicking_path() {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
     }
-    let t = common_sources(&["toggle_state.rs"]).remove(0).1;
-    assert!([".expect(", ".unwrap()", "panic!("].iter().all(|p| !production_code(&t).contains(p)), "a panic in toggle_state.rs");
+    for (n, t) in common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs", "power_menu.rs"]) {
+        assert!([".expect(", ".unwrap()", "panic!("].iter().all(|p| !production_code(&t).contains(p)), "a panic in {n}");
+    }
 }
 
 /// The acting connection goes with the panel and is

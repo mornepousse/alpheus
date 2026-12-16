@@ -22,7 +22,7 @@ fn the_selected_tab_sits_on_selection_and_the_title_stays_accent() {
     assert_eq!((cell.fg, cell.bg), (a.theme.fg, a.theme.selection), "a selected tab is on selection");
     assert_ne!(a.theme.selection, a.theme.accent, "the test bites only if the two differ");
 }
-use crate::app::{Confirm, Loadable, Overlay, Palette, SliderId};
+use crate::app::{Asked, Confirm, Loadable, Overlay, Palette, SliderId};
 use crate::backends::PowerAction;
 use crate::config::KeysConfig;
 use std::collections::BTreeMap;
@@ -33,11 +33,11 @@ fn home_frame() {
     let (rows, _) = draw(&ready_app(), 80, 24);
     assert!(rows[0].contains(" 1 Home ") && rows[0].contains(" 5 Power "));
     assert!(
-        rows[0].contains(" 7 Theme ") && rows[0].contains(" 8 Diag ") && rows[0].contains(" 4 BT "),
-        "eight tabs in 80 columns: {:?}",
+        rows[0].contains(" 7 Theme ") && rows[0].contains(" 8 Diag ") && rows[0].contains(" 9 Voice") && rows[0].contains(" 4 BT "),
+        "nine tabs in 80 columns: {:?}",
         rows[0]
     );
-    assert!(!rows[0].contains("alpheus"), "the brand gives way to the eighth tab at 80 columns: {:?}", rows[0]);
+    assert!(!rows[0].contains("alpheus"), "the brand gives way to the ninth tab at 80 columns: {:?}", rows[0]);
     assert!(rows[2].starts_with(" ▶ Volume"), "{:?}", rows[2]);
     assert!(rows[2].contains("  62 %"));
     assert!(rows[4].contains("Brightness") && rows[4].contains("  20 %"));
@@ -60,7 +60,9 @@ fn proportional_slider_bar() {
 fn clickable_regions() {
     let (_, hits) = draw(&ready_app(), 80, 24);
     let sound = hits.find(Target::Tab(Tab::Sound)).unwrap();
-    assert_eq!((sound.y, sound.width), (0, 9));
+    assert_eq!((sound.y, sound.width), (0, 8), "the nine tabs of the 80-column bar lose their trailing space");
+    let wide = draw(&ready_app(), 100, 24).1.find(Target::Tab(Tab::Sound)).unwrap();
+    assert_eq!(wide.width, 9, "with room they keep it");
     assert_eq!(hits.find(Target::Slider { item: 0 }), Some(Rect::new(23, 2, 24, 1)));
     assert_eq!(hits.at(30, 2).map(|h| h.1), Some(Target::Slider { item: 0 }));
     assert_eq!(hits.at(5, 6).map(|h| h.1), Some(Target::Item(2)));
@@ -97,10 +99,12 @@ fn network_bluetooth_power_tabs() {
     let mut a = ready_app();
     a.go_tab(Tab::Network, Instant::now());
     let all = draw(&a, 80, 24).0.join("\n");
-    assert!(all.contains("Active connections") && all.contains("MON_WIFI_1") && all.contains("[ Choose a network ]"));
+    assert!(all.contains("Active connections") && all.contains("MON_WIFI_1") && all.contains("[ More… ]"));
     a.go_tab(Tab::Bluetooth, Instant::now());
     let all = draw(&a, 80, 24).0.join("\n");
-    assert!(all.contains("Connected devices") && all.contains("CasqueBT") && all.contains("[ Pair a device ]"));
+    assert!(
+        all.contains("Paired devices") && all.contains("CasqueBT") && all.contains("Example Mouse") && all.contains("[ Pair a device ]")
+    );
     a.go_tab(Tab::Power, Instant::now());
     let all = draw(&a, 80, 24).0.join("\n");
     assert!(all.contains("[ Lock ]") && all.contains("[ Power off ]"));
@@ -424,15 +428,15 @@ fn full_help_fits_in_80x26() {
     let all = rows.join("\n");
     assert!(all.contains("Help — Esc to close"), "{all}");
     assert!(all.contains("Mouse") && all.contains("click, drag, scroll"), "last row cut off:\n{all}");
-    assert!(all.contains("Tabs 1 to 8") && all.contains("1, 2, 3, 4, 5, 6, 7, 8"), "{all}");
-    assert!(!all.contains("Tab Sound"), "the eight tabs fit on one line");
+    assert!(all.contains("Tabs 1 to 9") && all.contains("1, 2, 3, 4, 5, 6, 7, 8, 9"), "{all}");
+    assert!(!all.contains("Tab Sound"), "the nine tabs fit on one line");
 }
 
 /// With every tab key unbound the help names no tab line at all, not an empty one.
 #[test]
 fn help_has_no_tab_line_when_every_tab_key_is_unbound() {
     let mut bindings = BTreeMap::new();
-    for n in 1..=8 {
+    for n in 1..=9 {
         bindings.insert(format!("tab_{n}"), Vec::new());
     }
     let mut a = ready_app();
@@ -479,7 +483,7 @@ fn palette_scrolls_to_the_selection() {
 #[test]
 fn confirmation_screen() {
     let mut a = ready_app();
-    a.overlay = Overlay::Confirm(Confirm { action: PowerAction::Poweroff, yes_focused: false });
+    a.overlay = Overlay::Confirm(Confirm { action: Asked::Session(PowerAction::Poweroff), yes_focused: false });
     let (rows, hits) = draw(&a, 80, 24);
     let all = rows.join("\n");
     assert!(all.contains("Shut down the computer?") && all.contains("[ Cancel ]") && all.contains("[ Confirm ]"));
@@ -521,9 +525,11 @@ fn apply_greyed_out_if_refused() {
 #[test]
 fn overlays_never_panic_in_a_small_window() {
     let mut a = ready_app();
-    for o in
-        [Overlay::Help, Overlay::Palette(Palette::default()), Overlay::Confirm(Confirm { action: PowerAction::Reboot, yes_focused: true })]
-    {
+    for o in [
+        Overlay::Help,
+        Overlay::Palette(Palette::default()),
+        Overlay::Confirm(Confirm { action: Asked::Session(PowerAction::Reboot), yes_focused: true }),
+    ] {
         a.overlay = o;
         for (w, h) in [(30, 8), (31, 9), (40, 10)] {
             draw(&a, w, h);
@@ -690,8 +696,9 @@ fn rail_controls_fit_an_87_by_26_window() {
     // Network and Bluetooth: the list rows whole, the button whole.
     let a = tab_app(Tab::Network);
     let (rows, _) = draw(&a, 87, 26);
-    cut(&rows);
-    for s in ["󰖩  MON_WIFI_1", "wlp0s1f01", "󰈀  Wired connection 1", "enp0s0u1u2i10", "  󰖩  Choose a network"] {
+    // `More…` is the one label that ends in the ellipsis by name.
+    cut(&rows.iter().map(|r| r.replace("More…", "More")).collect::<Vec<_>>());
+    for s in ["󰖩  MON_WIFI_1", "wlp0s1f01", "󰈀  Wired connection 1", "enp0s0u1u2i10", "[ More… ]"] {
         assert!(rows.join("\n").contains(s), "{s}");
     }
     let a = tab_app(Tab::Bluetooth);

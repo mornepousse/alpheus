@@ -27,39 +27,46 @@
 
 pub mod action;
 pub mod appearance;
-mod bluetooth;
+pub mod bluetooth;
 pub mod diagnostics;
 pub mod displays;
-mod home;
+pub mod foreground;
+pub(crate) mod home;
 mod input;
+mod item;
 pub mod journal;
 pub mod keymap;
+mod labels;
 mod mouse;
-mod network;
+pub(crate) mod network;
 mod power;
 pub mod report_views;
 pub mod run;
 mod sound;
 pub mod tab;
+pub mod voice;
 pub mod worker;
 
-use crate::backends::{
-    AudioNode, AudioStatus, BResult, BackendError, BtStatus, NetStatus, NodeRef, PowerAction, Profiles, SessionCommands, UnitAction,
-    Volume, brightness,
-};
+#[cfg(test)]
+use crate::backends::{AudioStatus, BtStatus, NetStatus, Profiles, Volume};
+use crate::backends::{BResult, BackendError, DndState, NodeRef, PowerAction, SessionCommands, UnitAction, brightness};
 use crate::config::Config;
 use crate::diagnostics::query::Scope;
+#[cfg(test)]
 use crate::displays::Output;
 use crate::fuzzy;
 use crate::theme::Theme;
-use action::{Command, External, Tab, palette_entries, profile_label};
+use action::{Command, External, Tab, profile_label};
 pub use appearance::AppearanceTab;
 pub use diagnostics::{DiagItem, DiagnosticsTab};
 pub use displays::{DisplaysTab, KEEP_DELAY, Keep, Panel, PanelField, PlaceChoice, SaveDialog, Trial};
+pub use item::*;
 use keymap::Keymap;
+use labels::{op_label, update_domain};
 use ratatui::layout::Rect;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
+pub use voice::VoiceItem;
 use worker::{Domain, Op, Request, Update};
 
 /// Slider step (-/+ keys, scroll wheel).
@@ -111,55 +118,6 @@ impl<T> From<BResult<T>> for Loadable<T> {
     }
 }
 
-/// What the worker has read, one field per domain that the Home, Sound, Network, Bluetooth and
-/// Displays tabs show.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Data {
-    pub volume: Loadable<Volume>,
-    pub brightness: Loadable<u8>,
-    pub network: Loadable<NetStatus>,
-    pub bluetooth: Loadable<BtStatus>,
-    pub dnd: Loadable<bool>,
-    /// `Ready(None)`: the state cannot be told (the tile shows `·`, never off).
-    pub keep_awake: Loadable<Option<bool>>,
-    pub profiles: Loadable<Profiles>,
-    pub audio: Loadable<AudioStatus>,
-    pub displays: Loadable<Vec<Output>>,
-}
-
-/// A slider: the default output's volume, the backlight, or one node of the Sound tab.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum SliderId {
-    Volume,
-    Brightness,
-    Node(u32),
-}
-
-/// A switch with two states. Wi-Fi is on Home and on the Network tab, Bluetooth on Home and the
-/// Bluetooth tab; Do not disturb and Keep awake are on Home only (no tab of their own).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ToggleId {
-    Wifi,
-    Bluetooth,
-    Dnd,
-    KeepAwake,
-}
-
-/// Focusable element of the current tab (order = display order).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Item {
-    Slider(SliderId),
-    Toggle(ToggleId),
-    Profile,
-    Button(Command),
-    /// Display profile bar (←/→ chooses, Enter applies).
-    DisplayProfiles,
-    /// A display output, by connector.
-    Output(String),
-    /// A row of the Diag tab's overview.
-    Diag(DiagItem),
-}
-
 /// The command palette's state: the text typed and the entry under the cursor.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Palette {
@@ -167,10 +125,18 @@ pub struct Palette {
     pub selected: usize,
 }
 
+/// What a confirmation box asks about: a session action, or one of the power menu's own rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Asked {
+    Session(PowerAction),
+    /// A `[[power.entry]]` row, by position in the file.
+    Row(usize),
+}
+
 /// The power confirmation box (`Overlay::Confirm`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Confirm {
-    pub action: PowerAction,
+    pub action: Asked,
     /// Focus starts on "Cancel": Enter by reflex powers nothing off.
     pub yes_focused: bool,
 }
@@ -188,6 +154,9 @@ pub enum Overlay {
     Panel(Panel),
     /// "Save current": display profile name.
     SaveProfile(SaveDialog),
+    /// Do not disturb's six durations (Home); the choice under the cursor, an index of
+    /// `dnd_choices::CHOICES`.
+    DndDurations(usize),
     /// "Restart this unit?": a failed or looping unit's action. Focus starts on "Cancel".
     UnitConfirm {
         scope: Scope,
@@ -230,45 +199,10 @@ pub fn toggle_label(id: ToggleId) -> &'static str {
         ToggleId::Bluetooth => "Bluetooth",
         ToggleId::Dnd => "Do not disturb",
         ToggleId::KeepAwake => "Keep awake",
+        ToggleId::Shield => "Shield",
+        ToggleId::NightLight => "Night light",
+        ToggleId::Airplane => "Airplane mode",
     }
-}
-
-/// The word that starts an action's failure message (`Volume: ...`).
-fn op_label(op: &Op) -> String {
-    match op {
-        Op::SetVolume(..) => "Volume".into(),
-        Op::SetDefault(_) => "Default device".into(),
-        Op::SetBrightness(_) => "Brightness".into(),
-        Op::SetWifi(_) => toggle_label(ToggleId::Wifi).into(),
-        Op::SetBluetooth(_) => toggle_label(ToggleId::Bluetooth).into(),
-        Op::SetDnd(_) => toggle_label(ToggleId::Dnd).into(),
-        Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
-        Op::SetProfile(_) => "Energy profile".into(),
-        Op::Power(a) => a.label().into(),
-        Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => "Displays".into(),
-        Op::UnitUser(UnitAction::Restart, _) => "Restart".into(),
-        Op::UnitUser(UnitAction::ResetFailed, _) => "Reset failed".into(),
-        Op::FailedRefresh => "Failed units".into(),
-        Op::Copy { .. } => "Copy".into(),
-    }
-}
-
-/// Domain re-read by an update (none for an action's response).
-fn update_domain(u: &Update) -> Option<Domain> {
-    Some(match u {
-        Update::Volume(_) => Domain::Volume,
-        Update::Brightness(_) => Domain::Brightness,
-        Update::Network(_) => Domain::Network,
-        Update::Bluetooth(_) => Domain::Bluetooth,
-        Update::Dnd(_) => Domain::Dnd,
-        Update::KeepAwake(_) => Domain::KeepAwake,
-        Update::Profiles(_) => Domain::Profiles,
-        Update::Audio(_) => Domain::Audio,
-        Update::Displays(_) => Domain::Displays,
-        Update::Failed(..) => Domain::Failed,
-        Update::Health(_) => Domain::Health,
-        Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
-    })
 }
 
 /// Everything the control center remembers. The real loop (`run.rs`) owns one.
@@ -291,8 +225,11 @@ pub struct App {
     /// Set by the Quit action; `run.rs` leaves its loop when it sees it.
     pub should_quit: bool,
     pub displays: DisplaysTab,
+    /// `alpheus-wifi-qr` beside the running program, when it is there (the Network tab's Share row).
+    pub wifi_share: Option<std::path::PathBuf>,
     pub appearance: AppearanceTab,
     pub diag: DiagnosticsTab,
+    pub voice: voice::VoiceTab,
     /// Slider currently being dragged with the mouse, and its bar.
     pub(crate) dragging: Option<(SliderId, Rect)>,
     /// When the shown tab was last asked for a whole refresh (`on_tick` compares it with the
@@ -304,6 +241,8 @@ pub struct App {
     external: Option<External>,
     /// A system unit's action waiting to run in the TUI's own window (see `take_system_unit`).
     system_unit: Option<(UnitAction, String)>,
+    /// A command to run in the window (see `take_foreground`).
+    foreground: Option<foreground::Foreground>,
     /// Actions sent and still unanswered, by domain touched. As long as a
     /// domain has one, its reads are ignored: if launched before the
     /// action, they would bring back the old state over the optimistic
@@ -342,13 +281,16 @@ impl App {
             theme,
             should_quit: false,
             displays: DisplaysTab::default(),
+            wifi_share: None,
             appearance: AppearanceTab::default(),
             diag: DiagnosticsTab::default(),
+            voice: voice::VoiceTab::default(),
             dragging: None,
             last_refresh: now,
             requests: Vec::new(),
             external: None,
             system_unit: None,
+            foreground: None,
             pending: HashMap::new(),
             last_read: HashMap::new(),
         };
@@ -440,30 +382,38 @@ impl App {
             Some(item @ Item::Diag(DiagItem::Failed(..) | DiagItem::Loop(..))) => Some(item),
             _ => None,
         };
-        match u {
-            Update::Volume(r) => self.data.volume = r.into(),
-            Update::Brightness(r) => self.data.brightness = r.into(),
-            Update::Network(r) => self.data.network = r.into(),
-            Update::Bluetooth(r) => self.data.bluetooth = r.into(),
-            Update::Dnd(r) => self.data.dnd = r.into(),
-            Update::KeepAwake(r) => self.data.keep_awake = r.into(),
-            Update::Profiles(r) => self.data.profiles = r.into(),
-            Update::Audio(r) => self.data.audio = r.into(),
-            Update::Displays(r) => self.displays_read(r, now),
-            Update::Failed(Scope::System, r) => self.diag.failed_system.set(r),
-            Update::Failed(Scope::User, r) => self.diag.failed_user.set(r),
-            Update::Health(h) => self.diag.health = Some(h),
-            Update::Diag(read, result) => self.diag_update(read, result, now),
-            Update::Poke(answer) => self.diag.daemon = Some(answer),
-            Update::Done(op @ (Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays), r) => {
-                self.op_answered(&op);
-                self.displays_done(op, r, now);
+        if let Some(u) = self.data.store(u) {
+            match u {
+                Update::Displays(r) => self.displays_read(r, now),
+                Update::Failed(Scope::System, r) => self.diag.failed_system.set(r),
+                Update::Failed(Scope::User, r) => self.diag.failed_user.set(r),
+                Update::Health(h) => self.diag.health = Some(h),
+                Update::Diag(read, result) => self.diag_update(read, result, now),
+                Update::Poke(answer) => self.diag.daemon = Some(answer),
+                Update::Done(op @ (Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays), r) => {
+                    self.op_answered(&op);
+                    self.displays_done(op, r, now);
+                }
+                Update::Done(op @ Op::NightSet(_), r) => {
+                    self.op_answered(&op);
+                    displays::night_done(self, r, now);
+                }
+                Update::Done(op, r) => {
+                    if matches!(op, Op::BtConnect { .. }) {
+                        self.data.bt_busy = None;
+                    }
+                    self.op_answered(&op);
+                    self.op_done(op, r, now);
+                }
+                Update::Superseded(op) => self.op_answered(&op),
+                // The plain reads `Data::store` keeps: named, so a new variant must be placed. One arm (the
+                // lint refuses the same body twice), its patterns kept by hand in rows of five.
+                #[rustfmt::skip]
+                Update::Volume(_) | Update::Brightness(_) | Update::Network(_) | Update::Bluetooth(_) | Update::Paired(_)
+                | Update::Dnd(_) | Update::KeepAwake(_) | Update::Kbd(_) | Update::NightQuick(_) | Update::Profiles(_)
+                | Update::Audio(_) | Update::Battery(_) | Update::Shield(_) | Update::NightAuto(_) | Update::Airplane(_)
+                | Update::Vpn(_) | Update::Wifi(_) | Update::Portal(_) | Update::Voice(_) => {}
             }
-            Update::Done(op, r) => {
-                self.op_answered(&op);
-                self.op_done(op, r, now);
-            }
-            Update::Superseded(op) => self.op_answered(&op),
         }
         if let Some(kept) = keep
             && let Some(i) = self.items().iter().position(|i| *i == kept)
@@ -485,7 +435,7 @@ impl App {
                 }
                 // Sliders: the displayed value is already correct; reading
                 // again mid-drag would make the slider jump.
-                if !matches!(op, Op::SetVolume(..) | Op::SetBrightness(_)) {
+                if !matches!(op, Op::SetVolume(..) | Op::SetBrightness(_) | Op::SetKbd(..)) {
                     self.refresh_tab(now);
                 }
             }
@@ -494,6 +444,10 @@ impl App {
                 let msg = match (&op, &e) {
                     (Op::UnitUser(..), BackendError::Timeout { .. }) => {
                         "systemctl is not responding; the list will show the result".to_string()
+                    }
+                    // Joining a network or bringing a VPN up outlives the 2 s limit; NetworkManager carries on.
+                    (Op::WifiEnter(_) | Op::Vpn { .. }, BackendError::Timeout { .. }) => {
+                        "nmcli is not responding; the list will show the result".to_string()
                     }
                     _ => format!("{}: {e}", op_label(&op)),
                 };
@@ -511,7 +465,17 @@ impl App {
     fn success_message(&self, op: &Op) -> Option<String> {
         let onoff = |id: ToggleId, b: bool| format!("{}: {}", toggle_label(id), if b { "on" } else { "off" });
         Some(match op {
-            Op::SetVolume(..) | Op::SetBrightness(_) | Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays | Op::FailedRefresh => {
+            Op::SetVolume(..)
+            | Op::SetBrightness(_)
+            | Op::SetKbd(..)
+            | Op::ToggleMute(_)
+            | Op::TryDisplays(_)
+            | Op::KeepDisplays
+            | Op::RevertDisplays
+            | Op::NightSet(_)
+            | Op::FailedRefresh
+            | Op::VoiceSet(_)
+            | Op::VoiceSample => {
                 return None;
             }
             Op::SetDefault(id) => {
@@ -523,12 +487,24 @@ impl App {
             }
             Op::SetWifi(b) => onoff(ToggleId::Wifi, *b),
             Op::SetBluetooth(b) => onoff(ToggleId::Bluetooth, *b),
+            Op::BtConnect { mac, on } => bluetooth::connect_message(self, mac, *on),
+            Op::SetAirplane(b) => onoff(ToggleId::Airplane, *b),
+            Op::Vpn { uuid, up } => self.vpn_message(uuid, *up)?,
+            Op::WifiEnter(e) => network::wifi::enter_message(e),
+            Op::WifiRescan | Op::WifiShare(_) | Op::PortalLogin => return None,
             Op::SetDnd(b) => onoff(ToggleId::Dnd, *b),
+            Op::SetDndUntil(_) => onoff(ToggleId::Dnd, true),
             Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
+            Op::ToggleNightLight { now_on } => onoff(ToggleId::NightLight, *now_on),
             Op::SetProfile(p) => format!("Profile: {}", profile_label(p)),
             Op::Power(a) => a.label().to_string(),
+            Op::PowerEntry(i) => self.session.power.entry.get(*i)?.name.clone(),
+            Op::BatteryAsk(true) => "Charging to 100 %".to_string(),
+            Op::BatteryAsk(false) => "Limit kept".to_string(),
             Op::UnitUser(UnitAction::Restart, unit) => format!("Restart queued: {unit}"),
             Op::UnitUser(UnitAction::ResetFailed, unit) => format!("Cleared: {unit}"),
+            Op::ShieldToggle => "Shield: asked".to_string(),
+            Op::ShieldAllow(_) => "USB device: allow asked".to_string(),
             Op::Copy { .. } => "Copied to the clipboard".to_string(),
         })
     }
@@ -563,6 +539,10 @@ impl App {
         // entering the tab or after an action.
         let mut ds: Vec<Domain> = Vec::new();
         for d in self.tab.read_domains(&self.session) {
+            // Shield and the Wi-Fi list cost a command or more: read on entry, after an action and on F5 only.
+            if !d.on_period() {
+                continue;
+            }
             let read_now = if self.domain_failed(d) {
                 match self.last_read.get(&d) {
                     Some(t) => now.duration_since(*t) >= FAILED_RETRY,
@@ -599,12 +579,22 @@ impl App {
             Domain::Volume => self.data.volume.is_failed(),
             Domain::Brightness => self.data.brightness.is_failed(),
             Domain::Dnd => self.data.dnd.is_failed(),
+            Domain::KbdBacklight => self.data.kbd.is_failed(),
+            Domain::NightQuick => self.data.night_quick.is_failed(),
             Domain::KeepAwake => self.data.keep_awake.is_failed(),
             Domain::Profiles => self.data.profiles.is_failed(),
             Domain::Network => self.data.network.is_failed(),
             Domain::Bluetooth => self.data.bluetooth.is_failed(),
+            Domain::Paired => self.data.paired.is_failed(),
             Domain::Audio => self.data.audio.is_failed(),
             Domain::Displays => self.data.displays.is_failed(),
+            Domain::Battery => self.data.battery.is_failed(),
+            Domain::Shield => self.data.shield.is_failed(),
+            Domain::NightAuto => self.data.night_auto.is_failed(),
+            Domain::Airplane => self.data.airplane.is_failed(),
+            Domain::Vpn => self.data.vpn.is_failed(),
+            Domain::Wifi => self.data.wifi.is_failed(),
+            Domain::Voice => self.data.voice.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
         }
@@ -634,6 +624,9 @@ impl App {
             if t == Tab::Appearance {
                 self.appearance_open();
             }
+            if t == Tab::Network {
+                self.requests.push(Request::Do(Op::WifiRescan));
+            }
             if t == Tab::Diagnostics {
                 self.diag.touched = false; // the first click on a returning visit only selects
                 self.diagnostics_reads();
@@ -648,14 +641,15 @@ impl App {
     /// The focusable items of the shown tab, in drawing order: each tab's own file builds its list.
     pub fn items(&self) -> Vec<Item> {
         match self.tab {
-            Tab::Home => home::items(&self.session),
+            Tab::Home => home::items(self),
             Tab::Sound => sound::items(self),
-            Tab::Network => network::items(),
-            Tab::Bluetooth => bluetooth::items(),
-            Tab::Power => power::items(&self.session),
+            Tab::Network => network::items(self),
+            Tab::Bluetooth => bluetooth::items(self),
+            Tab::Power => power::items(&self.session, &self.data.battery),
             Tab::Appearance => appearance::items(),
             Tab::Diagnostics => self.diag_items(),
             Tab::Displays => displays::items(self),
+            Tab::Voice => voice::items(&self.data.voice),
         }
     }
 
@@ -692,6 +686,7 @@ impl App {
             Command::ToggleBluetooth => self.toggle(ToggleId::Bluetooth, now),
             Command::ToggleDnd => self.toggle(ToggleId::Dnd, now),
             Command::ToggleKeepAwake => self.toggle(ToggleId::KeepAwake, now),
+            Command::ToggleNightLight => self.toggle(ToggleId::NightLight, now),
             Command::SetProfile(name) => {
                 if let Loadable::Ready(p) = &mut self.data.profiles {
                     p.active = name.clone();
@@ -699,9 +694,15 @@ impl App {
                 self.send_op(Op::SetProfile(name));
             }
             Command::Power(a) if a.needs_confirm() => {
-                self.overlay = Overlay::Confirm(Confirm { action: a, yes_focused: false });
+                self.overlay = Overlay::Confirm(Confirm { action: Asked::Session(a), yes_focused: false });
             }
             Command::Power(a) => self.send_op(Op::Power(a)),
+            // The menu's `confirm` is honoured, its countdown is not: the window is a deliberate place.
+            Command::PowerEntry(i, _) if self.session.power.entry.get(i).is_some_and(|e| e.confirm) => {
+                self.overlay = Overlay::Confirm(Confirm { action: Asked::Row(i), yes_focused: false });
+            }
+            Command::PowerEntry(i, _) => self.send_op(Op::PowerEntry(i)),
+            Command::BatteryAsk(full) => self.send_op(Op::BatteryAsk(full)),
             Command::Open(e) => self.external = Some(e),
             Command::GoTab(t) => self.go_tab(t, now),
             Command::ApplyDisplayProfile(name) => {
@@ -733,14 +734,14 @@ impl App {
                 }
                 Op::SetBluetooth(!on)
             }
+            ToggleId::Airplane => return self.toggle_airplane(on),
             ToggleId::Dnd => {
-                self.data.dnd = Loadable::Ready(!on);
+                self.data.dnd = Loadable::Ready(DndState { on: !on, until: None });
                 Op::SetDnd(!on)
             }
-            ToggleId::KeepAwake => {
-                self.data.keep_awake = Loadable::Ready(Some(!on));
-                Op::ToggleKeepAwake { now_on: !on }
-            }
+            ToggleId::KeepAwake | ToggleId::NightLight => self.flip_quick(id, on),
+            // Shown only once the daemon has answered: the switch follows the next read.
+            ToggleId::Shield => Op::ShieldToggle,
         };
         self.send_op(op);
     }
@@ -748,12 +749,22 @@ impl App {
     /// Enter (or click) on the focused item.
     pub(crate) fn activate(&mut self, now: Instant) {
         match self.focused() {
+            Some(Item::Toggle(ToggleId::Dnd)) => self.dnd_open(),
             Some(Item::Toggle(id)) => self.toggle(id, now),
             Some(Item::Button(c)) => self.run_command(c, now),
             Some(Item::Slider(SliderId::Node(id))) => self.set_default(id),
             Some(Item::DisplayProfiles) => self.profile_bar_activate(now),
             Some(Item::Output(name)) => self.open_panel(&name, now),
+            Some(Item::NightLight) => displays::night_adjust(self, 1),
+            Some(Item::BtDevice(mac)) => bluetooth::connect_toggle(self, &mac),
             Some(Item::Diag(item)) => self.diag_activate(item),
+            Some(Item::ShieldDevice(id)) => self.send_op(Op::ShieldAllow(id)),
+            Some(Item::Vpn(uuid)) => self.vpn_activate(&uuid),
+            Some(Item::Wifi(ssid)) => self.wifi_activate(&ssid, now),
+            Some(Item::WifiMore) => self.run_command(Command::Open(External::Network), now),
+            Some(Item::WifiShare) => self.wifi_share(),
+            Some(Item::WifiLogin) => self.send_op(Op::PortalLogin),
+            Some(Item::Voice(item)) => voice::activate(self, &item, &*run::process_env(), now),
             _ => {}
         }
     }
@@ -763,7 +774,11 @@ impl App {
         match self.focused() {
             Some(Item::Slider(id)) => self.nudge_slider(id, dir * STEP),
             Some(Item::Profile) => self.cycle_profile(dir, now),
+            Some(Item::Toggle(ToggleId::Dnd)) if dir > 0 => self.dnd_open(),
             Some(Item::DisplayProfiles) => self.profile_bar_move(dir),
+            Some(Item::NightLight) => displays::night_adjust(self, dir),
+            Some(Item::Voice(VoiceItem::Speed)) => voice::adjust(self, dir > 0),
+            Some(Item::Voice(VoiceItem::Choice)) => voice::choose(self, dir > 0),
             _ => {}
         }
     }
@@ -773,6 +788,9 @@ impl App {
     /// asks for more (it would be clamped to 100 and lower the sound). Brightness never goes below `brightness::MIN_PERCENT`
     /// (0 % would turn the screen off, which alpheus never does).
     pub fn set_slider(&mut self, id: SliderId, value: i32) {
+        if id == SliderId::Kbd {
+            return self.kbd_set(value);
+        }
         let min = if id == SliderId::Brightness { i32::from(brightness::MIN_PERCENT) } else { 0 };
         let v = value.clamp(min, 100) as u8;
         match self.slider_value(id) {
@@ -796,6 +814,7 @@ impl App {
                 self.data.brightness = Loadable::Ready(v);
                 Op::SetBrightness(v)
             }
+            SliderId::Kbd => return,
             SliderId::Node(n) => {
                 if let Loadable::Ready(a) = &mut self.data.audio {
                     for node in a.sinks.iter_mut().chain(a.sources.iter_mut()) {
@@ -812,6 +831,9 @@ impl App {
 
     /// Moves a slider by `delta` percent.
     pub fn nudge_slider(&mut self, id: SliderId, delta: i32) {
+        if id == SliderId::Kbd {
+            return self.kbd_nudge(delta);
+        }
         if let Some(cur) = self.slider_value(id) {
             self.set_slider(id, i32::from(cur) + delta);
         }
@@ -833,7 +855,10 @@ impl App {
         match std::mem::replace(&mut self.overlay, Overlay::None) {
             Overlay::Confirm(c) => {
                 if yes {
-                    self.send_op(Op::Power(c.action));
+                    self.send_op(match c.action {
+                        Asked::Session(a) => Op::Power(a),
+                        Asked::Row(i) => Op::PowerEntry(i),
+                    });
                 }
             }
             Overlay::UnitConfirm { scope, unit, action, .. } => {
@@ -845,304 +870,27 @@ impl App {
         }
     }
 
-    /// The palette entries that match what is typed, best first (all of them when nothing is typed).
-    pub fn palette_matches(&self) -> Vec<(String, Command)> {
-        let query = match &self.overlay {
-            Overlay::Palette(p) => p.query.as_str(),
-            _ => "",
-        };
-        let profiles = match self.data.profiles.ready() {
-            Some(p) => p.available.clone(),
-            None => Vec::new(),
-        };
-        let display_profiles: Vec<String> = self.displays.profiles.iter().map(|p| p.name.clone()).collect();
-        let entries = palette_entries(&profiles, &display_profiles, &self.session);
-        let labels: Vec<&str> = entries.iter().map(|(l, _)| l.as_str()).collect();
-        fuzzy::rank(query, &labels).into_iter().map(|i| entries[i].clone()).collect()
-    }
-
-    /// Runs the palette's `index` entry (or the selection), then closes it.
-    pub(crate) fn palette_run(&mut self, index: Option<usize>, now: Instant) {
-        let sel = match &self.overlay {
-            Overlay::Palette(p) => index.unwrap_or(p.selected),
-            _ => return,
-        };
-        let matches = self.palette_matches();
-        self.overlay = Overlay::None;
-        if let Some((_, c)) = matches.into_iter().nth(sel) {
-            self.run_command(c, now);
-        }
-    }
-
     // ── Views for rendering ──────────────────────────────────────────
-
-    /// The audio node `id`, an output or an input, once the audio data has loaded.
-    fn node(&self, id: u32) -> Option<&AudioNode> {
-        let audio = self.data.audio.ready()?;
-        audio.sinks.iter().chain(&audio.sources).find(|n| n.id == id)
-    }
-
-    /// A slider's value as a `Loadable`, so the drawing can say loading or failed.
-    pub fn slider_loadable(&self, id: SliderId) -> Loadable<u8> {
-        match id {
-            SliderId::Volume => self.data.volume.map(|v| v.percent),
-            SliderId::Brightness => self.data.brightness.clone(),
-            SliderId::Node(n) => match &self.data.audio {
-                // The data is read but holds no such node (it left between two reads): loading.
-                Loadable::Ready(_) => match self.node(n) {
-                    Some(x) => Loadable::Ready(x.volume.percent),
-                    None => Loadable::Loading,
-                },
-                other => other.map(|_| 0),
-            },
-        }
-    }
-
-    /// A slider's value, when it is known.
-    pub fn slider_value(&self, id: SliderId) -> Option<u8> {
-        self.slider_loadable(id).ready().copied()
-    }
-
-    /// Whether the slider's node is muted (brightness never is).
-    pub fn slider_muted(&self, id: SliderId) -> bool {
-        match id {
-            SliderId::Volume => self.data.volume.ready().is_some_and(|v| v.muted),
-            SliderId::Brightness => false,
-            SliderId::Node(n) => self.node(n).is_some_and(|x| x.volume.muted),
-        }
-    }
-
-    /// The slider's row label; a node's carries a `●` when it is the default.
-    pub fn slider_label(&self, id: SliderId) -> String {
-        match id {
-            SliderId::Volume => "Volume".into(),
-            SliderId::Brightness => "Brightness".into(),
-            SliderId::Node(n) => match self.node(n) {
-                Some(x) => format!("{} {}", if x.default { "●" } else { " " }, x.name),
-                None => "?".into(),
-            },
-        }
-    }
-
-    /// A toggle whose state was read and cannot be told: drawn as `·`, and pressed it still runs the toggle.
-    pub fn toggle_unknown(&self, id: ToggleId) -> bool {
-        id == ToggleId::KeepAwake && matches!(self.data.keep_awake, Loadable::Ready(None))
-    }
 
     /// A toggle's state as a `Loadable` (an unknown one reads as off; see `toggle_unknown`).
     pub fn toggle_loadable(&self, id: ToggleId) -> Loadable<bool> {
         match id {
             ToggleId::Wifi => self.data.network.map(|n| n.wifi_enabled),
             ToggleId::Bluetooth => self.data.bluetooth.map(|b| b.powered),
-            ToggleId::Dnd => self.data.dnd.clone(),
+            ToggleId::Dnd => self.data.dnd.map(|s| s.on),
             ToggleId::KeepAwake => self.data.keep_awake.map(|on| on.unwrap_or(false)),
+            ToggleId::Shield => network::shield::shield_loadable(&self.data.shield),
+            ToggleId::NightLight => self.data.night_quick.map(|on| on.unwrap_or(false)),
+            ToggleId::Airplane => self.data.airplane.map(|a| *a == Some(alpheus_common::radios::rfkill::Airplane::On)),
         }
     }
 }
+
+mod palette;
+mod sliders;
 
 #[cfg(test)]
-pub(crate) mod testing {
-    use super::*;
-    use crate::backends::Displays;
-    use crate::displays::Step;
-    use crate::displays::wire::{Snapshot, Status, TrialState};
-    use std::sync::Mutex;
-
-    /// The daemon's displays, answered from memory: what the tab asks is recorded.
-    pub struct FakeDisplays {
-        pub snapshot: Mutex<Result<Snapshot, String>>,
-        /// The answer to a try, a keep or a revert.
-        pub answer: Mutex<Result<(), String>>,
-        calls: Mutex<Vec<String>>,
-    }
-
-    impl Default for FakeDisplays {
-        fn default() -> Self {
-            let snapshot = Snapshot { status: Status::Ready, outputs: crate::displays::testing::machine(), trial: TrialState::None };
-            FakeDisplays { snapshot: Mutex::new(Ok(snapshot)), answer: Mutex::new(Ok(())), calls: Mutex::default() }
-        }
-    }
-
-    impl FakeDisplays {
-        /// "snapshot", "try <output>,<output>", "keep", "revert".
-        pub fn calls(&self) -> Vec<String> {
-            self.calls.lock().unwrap().clone()
-        }
-
-        fn call(&self, c: String) -> Result<(), String> {
-            self.calls.lock().unwrap().push(c);
-            self.answer.lock().unwrap().clone()
-        }
-    }
-
-    impl Displays for FakeDisplays {
-        fn snapshot(&self) -> Result<Snapshot, String> {
-            self.calls.lock().unwrap().push("snapshot".into());
-            self.snapshot.lock().unwrap().clone()
-        }
-
-        fn try_(&self, steps: &[Step]) -> Result<(), String> {
-            self.call(format!("try {}", steps.iter().map(|s| s.output.as_str()).collect::<Vec<_>>().join(",")))
-        }
-
-        fn keep(&self) -> Result<(), String> {
-            self.call("keep".into())
-        }
-
-        fn revert(&self) -> Result<(), String> {
-            self.call("revert".into())
-        }
-    }
-
-    /// The daemon's snapshot of `outputs`, no trial.
-    pub fn ready(outputs: Vec<Output>) -> Snapshot {
-        Snapshot { status: Status::Ready, outputs, trial: TrialState::None }
-    }
-
-    use crate::backends::{BtDevice, Connection};
-
-    pub fn app() -> App {
-        let session = SessionCommands { keep_awake: Some(home::test_keep_awake()), ..SessionCommands::default() };
-        App::with_session(Config::default(), Theme::default(), Keymap::default(), session, Tab::Home, Instant::now())
-    }
-
-    pub fn node(id: u32, name: &str, percent: u8, default: bool) -> AudioNode {
-        AudioNode { id, name: name.into(), volume: Volume { percent, muted: false }, default }
-    }
-
-    /// The four `[quick]` commands all set: the Power tab offers its five buttons.
-    pub fn full_session() -> SessionCommands {
-        SessionCommands { logout: vec!["session-logout".into()], keep_awake: Some(home::test_keep_awake()), ..SessionCommands::default() }
-    }
-
-    /// Ready data, taken from the machine's recordings, with the five Power buttons.
-    pub fn ready_app() -> App {
-        let mut a = app();
-        a.session = full_session();
-        a.take_requests();
-        a.data = Data {
-            volume: Loadable::Ready(Volume { percent: 62, muted: false }),
-            brightness: Loadable::Ready(20),
-            network: Loadable::Ready(NetStatus {
-                wifi_enabled: true,
-                active: vec![
-                    Connection { name: "MON_WIFI_1".into(), kind: "Wi-Fi".into(), device: "wlp0s1f01".into() },
-                    Connection { name: "Wired connection 1".into(), kind: "Ethernet".into(), device: "enp0s0u1u2i10".into() },
-                ],
-            }),
-            bluetooth: Loadable::Ready(BtStatus {
-                powered: true,
-                connected: vec![BtDevice { mac: "AA:BB:CC:DD:EE:01".into(), name: "CasqueBT".into() }],
-            }),
-            dnd: Loadable::Ready(false),
-            keep_awake: Loadable::Ready(Some(false)),
-            profiles: Loadable::Ready(Profiles {
-                active: "balanced".into(),
-                available: vec!["performance".into(), "balanced".into(), "power-saver".into()],
-            }),
-            audio: Loadable::Ready(AudioStatus {
-                sinks: vec![node(64, "Dock D6000 Dell", 75, false), node(116, "CasqueBT", 62, true)],
-                sources: vec![node(113, "Stereo Microphone", 100, true)],
-            }),
-            displays: Loadable::Ready(crate::displays::testing::machine()),
-        };
-        a.displays.profiles = crate::displays::profiles::parse(PROFILES).unwrap();
-        a
-    }
-
-    /// The Diag tab filled with anonymised data: all good, or with problems (a stale environment,
-    /// failed units of both managers, a loop, a crash). Its reads are taken.
-    pub fn diag_app(problems: bool) -> App {
-        use crate::app::diagnostics::{CompositorHealth, HealthRead, WaylandHealth};
-        use crate::app::worker::{DiagRead, DiagResult};
-        use crate::backends::PokeAnswer;
-        use crate::diagnostics::crashes::Crash;
-        use crate::diagnostics::query::Scope;
-        use crate::diagnostics::show::Restarts;
-        use crate::diagnostics::units::FailedUnit;
-        let t = Instant::now();
-        let mut a = ready_app();
-        a.go_tab(Tab::Diagnostics, t);
-        let sock = "/run/user/1000/mango-1.sock";
-        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
-        let theirs = if problems { "wayland-0" } else { "wayland-1" };
-        a.on_update(
-            Update::Health(HealthRead {
-                compositor: Some(CompositorHealth { name: "Mango", var: "MANGO_INSTANCE_SIGNATURE", answers: true }),
-                wayland: WaylandHealth::Reachable("wayland-1".into()),
-                systemd_env: Ok(vec![pair("WAYLAND_DISPLAY", theirs), pair("MANGO_INSTANCE_SIGNATURE", sock)]),
-                own_env: vec![pair("WAYLAND_DISPLAY", "wayland-1"), pair("MANGO_INSTANCE_SIGNATURE", sock)],
-            }),
-            t,
-        );
-        a.on_update(Update::Poke(PokeAnswer::Done), t);
-        let unit = |n: &str, d: &str| FailedUnit {
-            unit: n.into(),
-            load: "loaded".into(),
-            active: "failed".into(),
-            sub: "failed".into(),
-            description: d.into(),
-        };
-        let (system, user) = if problems {
-            (
-                vec![unit("mnt-data.mount", "/mnt/data"), unit("example-sync.service", "Example sync job")],
-                vec![unit("example-app.service", "Example app")],
-            )
-        } else {
-            (vec![], vec![])
-        };
-        a.on_update(Update::Failed(Scope::System, Ok(system)), t);
-        a.on_update(Update::Failed(Scope::User, Ok(user)), t);
-        let loops = if problems {
-            vec![Restarts { unit: "example-sync.service".into(), restarts: 7, active: "activating".into(), sub: "auto-restart".into() }]
-        } else {
-            vec![]
-        };
-        let crashes = if problems {
-            vec![Crash { time_us: 1_795_183_320_000_000, pid: 4242, signal: 11, core_present: true, exe_name: "example-app".into() }]
-        } else {
-            vec![]
-        };
-        let boot = "Startup finished in 18.1s (firmware) + 3.3s (loader) + 0.9s (kernel) + 10.8s (initrd) + 9.8s (userspace) = 42.9s";
-        for (read, result) in [
-            (DiagRead::Restarts(3), DiagResult::Restarts { system: Ok(vec![]), user: Ok(loops) }),
-            (DiagRead::Crashes, DiagResult::Crashes(Ok(crashes))),
-            (DiagRead::BootTime, DiagResult::BootTime(Ok(boot.into()))),
-        ] {
-            a.on_update(Update::Diag(read, result), t);
-        }
-        a.take_requests();
-        a
-    }
-
-    /// Test display profiles (anonymized descriptions from the machine).
-    pub const PROFILES: &str = r#"
-[[profile]]
-name = "Laptop seul"
-[[profile.display]]
-description = "Interne Dalle 0x0001"
-mode = "2560x1600@60"
-[[profile.display]]
-description = "Alpha Modèle 1 SERIE0001"
-enabled = false
-[[profile.display]]
-description = "Bravo Modèle 2 SERIE0002"
-enabled = false
-
-[[profile]]
-name = "Bureau"
-[[profile.display]]
-description = "Alpha Modèle 1 SERIE0001"
-mode = "1920x1080@60"
-[[profile.display]]
-description = "Bravo Modèle 2 SERIE0002"
-mode = "1920x1080@60"
-placement = { relation = "right_of", reference = "Alpha Modèle 1 SERIE0001" }
-[[profile.display]]
-description = "Interne Dalle 0x0001"
-enabled = false
-"#;
-}
+pub(crate) mod testing;
 
 #[cfg(test)]
 mod tests;

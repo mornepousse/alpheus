@@ -39,7 +39,7 @@ pub use crate::features::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 pub use crate::quick::FAILED_SHOWN;
-use crate::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, run, text_row};
+use crate::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
 use crate::session;
 use crate::system::{VpnKind, VpnProfile, VpnScope, VpnState};
 use std::time::Instant;
@@ -302,7 +302,9 @@ impl Vpn {
             return QuickAction::Nothing;
         }
         match state {
-            Some(ACTIVATING | ACTIVATED) => run(&["nmcli", "connection", "down", "uuid", uuid], "vpn down"),
+            Some(ACTIVATING | ACTIVATED) => {
+                QuickAction::Run { argv: alpheus_common::quick_argv::vpn_argv(uuid, false), what: "vpn down".into() }
+            }
             Some(DEACTIVATING) => QuickAction::Nothing,
             _ => {
                 let asks = match self.profile(uuid) {
@@ -312,7 +314,7 @@ impl Vpn {
                 self.attempt =
                     Some(Attempt { uuid: uuid.to_string(), started: now, until: now + CONNECT_TIMEOUT, activating: false, asks });
                 self.failed = None;
-                run(&["nmcli", "connection", "up", "uuid", uuid], "vpn up")
+                QuickAction::Run { argv: alpheus_common::quick_argv::vpn_argv(uuid, true), what: "vpn up".into() }
             }
         }
     }

@@ -25,8 +25,8 @@
 
 use crate::app::diagnostics::{HealthRead, health};
 use crate::backends::{
-    AudioStatus, BResult, BackendError, Backends, BtStatus, CheckResult, JournalRead, NetStatus, NodeRef, PokeAnswer, PowerAction,
-    Profiles, UnitAction, Volume,
+    AudioStatus, BResult, BackendError, Backends, BtDevice, BtStatus, CheckResult, DndState, JournalRead, NetStatus, NodeRef, PokeAnswer,
+    PowerAction, Profiles, UnitAction, Volume, VpnProfile, WifiEnterOwned, WifiNetwork,
 };
 use crate::config::Check;
 use crate::diagnostics::analyze::Blame;
@@ -36,6 +36,15 @@ use crate::diagnostics::show::Restarts;
 use crate::diagnostics::units::FailedUnit;
 use crate::displays::Plan;
 use crate::displays::wire::Snapshot;
+use alpheus_common::launcher_ipc::DndEnd;
+use alpheus_common::launcher_ipc::NightSet;
+use alpheus_common::launcher_ipc::VoiceSet;
+use alpheus_common::radios::kbd_backlight::Kbd;
+use alpheus_common::radios::rfkill::Airplane;
+use alpheus_common::wire::battery::BatteryBody;
+use alpheus_common::wire::night::NightBody;
+use alpheus_common::wire::shield::ShieldBody;
+use alpheus_common::wire::voice::VoiceBody;
 use std::ffi::OsString;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -48,11 +57,31 @@ pub enum Domain {
     Brightness,
     Dnd,
     KeepAwake,
+    /// The keyboard's backlight (Home), read only when `[quick] kbd_backlight` allows it.
+    KbdBacklight,
+    /// `[quick] night_light`'s state (Home), read only with a `toggle` configured.
+    NightQuick,
     Profiles,
     Network,
     Bluetooth,
     Audio,
     Displays,
+    /// The daemon's last battery reading and its charge limit (the Power tab).
+    Battery,
+    /// The daemon's Shield state and blocked devices.
+    Shield,
+    /// The daemon's night light state, for the Displays tab.
+    NightAuto,
+    /// The paired Bluetooth devices.
+    Paired,
+    /// The airplane mode's switch (Network).
+    Airplane,
+    /// The saved VPN profiles (Network).
+    Vpn,
+    /// The Wi-Fi list (Network): read when the tab is shown and after an action, never on its period.
+    Wifi,
+    /// The Voice tab's settings, asked of the daemon.
+    Voice,
     /// The failed units of both managers.
     Failed,
     /// The session health checks that are cheap enough to repeat.
@@ -60,17 +89,34 @@ pub enum Domain {
 }
 
 impl Domain {
+    /// Whether the tab's period reads it again: the Wi-Fi list (one `nmcli` run, and one per saved
+    /// profile) and Shield (the daemon's `blocked` command) are read on entering the tab, after an
+    /// action and on F5 only.
+    pub fn on_period(self) -> bool {
+        !matches!(self, Domain::Wifi | Domain::Shield)
+    }
+
     /// Every domain.
-    pub const ALL: [Domain; 11] = [
+    pub const ALL: [Domain; 21] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
         Domain::KeepAwake,
+        Domain::KbdBacklight,
+        Domain::NightQuick,
         Domain::Profiles,
         Domain::Network,
         Domain::Bluetooth,
         Domain::Audio,
         Domain::Displays,
+        Domain::Battery,
+        Domain::Shield,
+        Domain::NightAuto,
+        Domain::Paired,
+        Domain::Airplane,
+        Domain::Vpn,
+        Domain::Wifi,
+        Domain::Voice,
         Domain::Failed,
         Domain::Health,
     ];
@@ -85,7 +131,37 @@ pub enum Op {
     SetBrightness(u8),
     SetWifi(bool),
     SetBluetooth(bool),
+    /// Connects or disconnects the paired device at this address.
+    BtConnect {
+        mac: String,
+        on: bool,
+    },
+    /// Blocks (`true`) or unblocks the three radio types: the quick panel's `rfkill` line.
+    SetAirplane(bool),
+    /// Brings a VPN profile up or down, by uuid: the panel's `nmcli connection up|down uuid` line.
+    Vpn {
+        uuid: String,
+        up: bool,
+    },
+    /// Joins, leaves or reconnects a Wi-Fi network: the panel's `nmcli` line for its kind.
+    WifiEnter(WifiEnterOwned),
+    /// One rescan, asked when the Network tab is shown (never on its period).
+    WifiRescan,
+    /// Starts the QR program with the panel's line (`share_argv`).
+    WifiShare(Vec<String>),
+    /// Asks the daemon to open the captive portal's login page.
+    PortalLogin,
     SetDnd(bool),
+    /// Do not disturb on for a while or until a time (the six durations of Home).
+    SetDndUntil(DndEnd),
+    /// The keyboard backlight's own level on the LED named.
+    SetKbd(String, u8),
+    /// Flips a node's mute (`m` on the Sound tab).
+    ToggleMute(NodeRef),
+    /// Presses `[quick] night_light`'s toggle; `now_on` is the state aimed for.
+    ToggleNightLight {
+        now_on: bool,
+    },
     /// Toggles "Keep awake"; `now_on` is the state aimed for, known at the
     /// time of the action (so the success message doesn't depend on a
     /// stale read arriving in the meantime).
@@ -94,15 +170,29 @@ pub enum Op {
     },
     SetProfile(String),
     Power(PowerAction),
+    /// The Power tab's charge limit button: charge to 100 % once (`true`), or keep the limit.
+    BatteryAsk(bool),
+    /// A `[[power.entry]]` row of the power menu, by position, run as the menu runs it.
+    PowerEntry(usize),
     /// Display setting, tried by the daemon: answered once the compositor
     /// has, its 15 s trial then open there.
     TryDisplays(Plan),
+    /// The night light's `auto`, `on` or `off`, asked of the daemon.
+    NightSet(NightSet),
     /// Keeps the daemon's trial.
     KeepDisplays,
     /// Reverts the daemon's trial.
     RevertDisplays,
+    /// Asks the daemon to switch Shield mode (`shield toggle`); answered once it has started.
+    ShieldToggle,
+    /// Allows the blocked USB device of this id in the daemon's last listing.
+    ShieldAllow(u32),
     /// Restarts or clears a user unit (never a system one: those run in the TUI's own window).
     UnitUser(UnitAction, String),
+    /// Saves a reading speed or a voice, or forgets them: asked of the daemon.
+    VoiceSet(VoiceSet),
+    /// Asks the daemon to read the configured sample with the chosen settings.
+    VoiceSample,
     /// Asks the alpheus daemon to re-read its failed-units count; answered by `Update::Poke`.
     FailedRefresh,
     /// Puts the bug report on the clipboard: the text on the copy program's standard input.
@@ -164,11 +254,23 @@ pub enum Update {
     Brightness(BResult<u8>),
     Network(BResult<NetStatus>),
     Bluetooth(BResult<BtStatus>),
-    Dnd(BResult<bool>),
+    Paired(BResult<Vec<BtDevice>>),
+    Dnd(BResult<DndState>),
     KeepAwake(BResult<Option<bool>>),
+    Kbd(BResult<Option<Kbd>>),
+    NightQuick(BResult<Option<bool>>),
     Profiles(BResult<Profiles>),
     Audio(BResult<AudioStatus>),
     Displays(BResult<Snapshot>),
+    Battery(BResult<BatteryBody>),
+    Shield(BResult<ShieldBody>),
+    NightAuto(BResult<NightBody>),
+    Airplane(BResult<Option<Airplane>>),
+    Vpn(BResult<Vec<VpnProfile>>),
+    Wifi(BResult<Vec<WifiNetwork>>),
+    /// Read with the Wi-Fi list (one update more for `Domain::Wifi`).
+    Portal(BResult<bool>),
+    Voice(Result<VoiceBody, String>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
@@ -187,16 +289,36 @@ impl Op {
     pub fn domains(&self) -> &'static [Domain] {
         match self {
             Op::SetVolume(NodeRef::DefaultSink, _) => &[Domain::Volume, Domain::Audio],
-            Op::SetVolume(NodeRef::Id(_), _) | Op::SetDefault(_) => &[Domain::Audio, Domain::Volume],
+            Op::ToggleMute(NodeRef::DefaultSource) => &[Domain::Audio],
+            Op::SetVolume(NodeRef::Id(_) | NodeRef::DefaultSource, _) | Op::SetDefault(_) | Op::ToggleMute(_) => {
+                &[Domain::Audio, Domain::Volume]
+            }
             Op::SetBrightness(_) => &[Domain::Brightness],
             Op::SetWifi(_) => &[Domain::Network],
             Op::SetBluetooth(_) => &[Domain::Bluetooth],
-            Op::SetDnd(_) => &[Domain::Dnd],
+            Op::BtConnect { .. } => &[Domain::Bluetooth, Domain::Paired],
+            Op::SetAirplane(_) => &[Domain::Airplane],
+            Op::Vpn { .. } => &[Domain::Vpn],
+            Op::WifiEnter(_) => &[Domain::Wifi, Domain::Network],
+            Op::SetDnd(_) | Op::SetDndUntil(_) => &[Domain::Dnd],
             Op::ToggleKeepAwake { .. } => &[Domain::KeepAwake],
+            Op::SetKbd(..) => &[Domain::KbdBacklight],
+            Op::ToggleNightLight { .. } => &[Domain::NightQuick],
             Op::SetProfile(_) => &[Domain::Profiles],
             Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => &[Domain::Displays],
+            Op::BatteryAsk(_) => &[Domain::Battery],
+            Op::ShieldToggle | Op::ShieldAllow(_) => &[Domain::Shield],
+            Op::NightSet(_) => &[Domain::NightAuto],
             Op::UnitUser(..) => &[Domain::Failed],
-            Op::Power(_) | Op::FailedRefresh | Op::Copy { .. } => &[],
+            Op::VoiceSet(_) => &[Domain::Voice],
+            Op::Power(_)
+            | Op::PowerEntry(_)
+            | Op::FailedRefresh
+            | Op::Copy { .. }
+            | Op::WifiRescan
+            | Op::WifiShare(_)
+            | Op::PortalLogin
+            | Op::VoiceSample => &[],
         }
     }
 }
@@ -213,6 +335,7 @@ pub fn empty_env() -> Env {
 /// What reading `d` gives: one update, two for the failed units (one per manager).
 pub fn fetch_all(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString>) -> Vec<Update> {
     match d {
+        Domain::Wifi => vec![fetch_with(b, d, var), Update::Portal(b.network.portal())],
         Domain::Failed => [Scope::System, Scope::User].into_iter().map(|s| Update::Failed(s, b.diagnostics.failed(s))).collect(),
         d => vec![fetch_with(b, d, var)],
     }
@@ -229,15 +352,25 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
     match d {
         Domain::Volume => Update::Volume(b.sound.volume()),
         Domain::Brightness => Update::Brightness(b.brightness.get()),
-        Domain::Dnd => Update::Dnd(b.notifications.dnd()),
+        Domain::Dnd => Update::Dnd(b.notifications.dnd_state()),
         // A state that cannot be told (no `state` configured) is `None`: the tile shows `·`, never off;
         // the toggle still runs.
         Domain::KeepAwake => Update::KeepAwake(b.energy.keep_awake()),
+        Domain::KbdBacklight => Update::Kbd(b.kbd.read()),
+        Domain::NightQuick => Update::NightQuick(b.energy.night_light()),
         Domain::Profiles => Update::Profiles(b.energy.profiles()),
         Domain::Network => Update::Network(b.network.status()),
         Domain::Bluetooth => Update::Bluetooth(b.bluetooth.status()),
+        Domain::Paired => Update::Paired(b.bluetooth.paired()),
         Domain::Audio => Update::Audio(b.sound.status()),
         Domain::Displays => Update::Displays(b.displays.snapshot().map_err(BackendError::Daemon)),
+        Domain::Battery => Update::Battery(b.battery.read().map_err(BackendError::Daemon)),
+        Domain::Shield => Update::Shield(b.shield.devices().map_err(BackendError::Daemon)),
+        Domain::NightAuto => Update::NightAuto(b.night_light.read().map_err(BackendError::Daemon)),
+        Domain::Airplane => Update::Airplane(b.airplane.read()),
+        Domain::Vpn => Update::Vpn(b.network.vpn_profiles()),
+        Domain::Wifi => Update::Wifi(b.network.wifi_list()),
+        Domain::Voice => Update::Voice(b.voice.read()),
         Domain::Failed => Update::Failed(Scope::System, b.diagnostics.failed(Scope::System)),
         Domain::Health => Update::Health(health(b, var)),
     }
@@ -299,15 +432,33 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::SetBrightness(v) => b.brightness.set(*v),
         Op::SetWifi(on) => b.network.set_wifi(*on),
         Op::SetBluetooth(on) => b.bluetooth.set_power(*on),
+        Op::BtConnect { mac, on } => b.bluetooth.set_connected(mac, *on),
+        Op::SetAirplane(block) => b.airplane.set(*block),
+        Op::Vpn { uuid, up } => b.network.vpn_set(uuid, *up),
+        Op::WifiEnter(e) => b.network.wifi_enter(e),
+        Op::WifiRescan => b.network.rescan(),
+        Op::WifiShare(argv) => b.network.share(argv),
+        Op::PortalLogin => b.portal.login().map_err(BackendError::Daemon),
         Op::SetDnd(on) => b.notifications.set_dnd(*on),
+        Op::SetDndUntil(end) => b.notifications.set_dnd_end(*end),
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),
+        Op::SetKbd(device, level) => b.kbd.set(device, *level),
+        Op::ToggleMute(node) => b.sound.toggle_mute(*node),
+        Op::ToggleNightLight { .. } => b.energy.toggle_night_light(),
         Op::SetProfile(p) => b.energy.set_profile(p),
         Op::Power(a) => b.power.perform(*a),
+        Op::PowerEntry(i) => b.power.entry(*i),
+        Op::BatteryAsk(full) => b.battery.ask(*full).map_err(BackendError::Daemon),
         Op::TryDisplays(plan) => b.displays.try_(&plan.steps).map_err(BackendError::Daemon),
+        Op::NightSet(to) => b.night_light.set(*to).map_err(BackendError::Daemon),
         Op::KeepDisplays => b.displays.keep().map_err(BackendError::Daemon),
         Op::RevertDisplays => b.displays.revert().map_err(BackendError::Daemon),
+        Op::ShieldToggle => b.shield.toggle().map_err(BackendError::Daemon),
+        Op::ShieldAllow(id) => b.shield.allow(*id).map_err(BackendError::Daemon),
         Op::UnitUser(a, unit) => b.diagnostics.user_action(*a, unit),
         Op::Copy { argv, text } => b.diagnostics.copy(argv, text),
+        Op::VoiceSet(to) => b.voice.set(to).map_err(BackendError::Daemon),
+        Op::VoiceSample => b.voice.sample().map_err(BackendError::Daemon),
         Op::FailedRefresh => match b.poke.failed_refresh() {
             PokeAnswer::Done => Ok(()),
             PokeAnswer::Unreachable(why) => Err(BackendError::Daemon(why)),
@@ -425,334 +576,4 @@ pub fn spawn_with(b: Backends, env: Env) -> (Sender<Request>, Receiver<Update>) 
 }
 
 #[cfg(test)]
-mod tests {
-    //! Tests of the worker (`worker.rs`): what each domain reads, what each action runs, how a burst
-    //! is merged, and that the spawned thread answers every request. Fake backends, no real tool.
-
-    use super::*;
-    use crate::app::action::Tab;
-    use crate::exec::fake::FakeExecutor;
-    use std::sync::Arc;
-    use std::time::{Duration, Instant};
-
-    fn backends(f: &Arc<FakeExecutor>) -> Backends {
-        Backends::system_isolated(f.clone(), std::env::temp_dir().join("alpheus-worker-no-flag"))
-    }
-
-    /// Backends whose Keep awake has the given `state` (a toggle that runs nothing here: the fake answers).
-    fn with_keep_awake(f: &Arc<FakeExecutor>, state: &str) -> Backends {
-        let mut b = backends(f);
-        let ka = crate::backends::KeepAwake { toggle: vec!["awaketoggle".into()], state: state.into() };
-        b.energy = Arc::new(crate::backends::PowerProfiles::new(
-            f.clone(),
-            Some(ka),
-            std::env::temp_dir().join("alpheus-worker-no-proc"),
-            empty_env(),
-        ));
-        b
-    }
-
-    /// A state that cannot be told reaches the app as unknown, never as off.
-    #[test]
-    fn a_keep_awake_state_that_cannot_be_read_is_unknown() {
-        let f = Arc::new(FakeExecutor::new());
-        let b = with_keep_awake(&f, "");
-        assert_eq!(fetch_all(&b, Domain::KeepAwake, &|_| None), vec![Update::KeepAwake(Ok(None))]);
-    }
-
-    #[test]
-    fn each_tab_asks_for_its_own_domains() {
-        assert_eq!(Tab::Home.domains().len(), 7);
-        assert_eq!(Tab::Sound.domains(), &[Domain::Audio]);
-        assert_eq!(Tab::Displays.domains(), &[Domain::Displays]);
-        assert_eq!(Tab::Diagnostics.domains(), &[Domain::Failed, Domain::Health]);
-        assert!(Tab::Power.domains().is_empty());
-        assert!(Tab::Appearance.domains().is_empty());
-    }
-
-    #[test]
-    fn the_health_read_sees_only_the_environment_it_is_given() {
-        let f = Arc::new(FakeExecutor::new());
-        let b = backends(&f);
-        // Plain `fetch` is an empty environment: no compositor, no Wayland display, whatever the
-        // session running the tests has.
-        let Update::Health(h) = fetch(&b, Domain::Health) else { panic!("not a health read") };
-        assert!(h.compositor.is_none(), "{h:?}");
-        assert_eq!(h.wayland, crate::app::diagnostics::WaylandHealth::Unset);
-        // A given one is used, and a socket that is not there answers no.
-        let env = |k: &str| (k == "SWAYSOCK").then(|| OsString::from("/nonexistent/alpheus-test.sock"));
-        let Update::Health(h) = fetch_with(&b, Domain::Health, &env) else { panic!("not a health read") };
-        let c = h.compositor.expect("the injected variable is read");
-        assert_eq!((c.name, c.answers), ("Sway", false));
-    }
-
-    #[test]
-    fn the_spawned_worker_reads_an_empty_environment() {
-        let f = Arc::new(FakeExecutor::new());
-        let (tx, rx) = spawn(backends(&f));
-        tx.send(Request::Refresh(vec![Domain::Health])).unwrap();
-        let mut got = None;
-        for _ in 0..50 {
-            if let Ok(Update::Health(h)) = rx.recv_timeout(Duration::from_millis(100)) {
-                got = Some(h);
-                break;
-            }
-        }
-        assert!(got.expect("a health update").compositor.is_none());
-    }
-
-    #[test]
-    fn a_fetch_and_an_action_each_answer_once() {
-        let f = Arc::new(FakeExecutor::new());
-        f.ok("nmcli radio wifi off", "");
-        let b = backends(&f);
-        assert_eq!(fetch(&b, Domain::Dnd), Update::Dnd(Ok(false)), "no state file: off, and no command");
-        assert_eq!(perform(&b, &Op::SetWifi(false)), Ok(()));
-        assert_eq!(f.calls(), vec!["nmcli radio wifi off"]);
-    }
-
-    #[test]
-    fn a_burst_of_requests_is_coalesced() {
-        let (r, dropped) = coalesce(vec![
-            Request::Do(Op::SetVolume(NodeRef::DefaultSink, 10)),
-            Request::Refresh(vec![Domain::Volume]),
-            Request::Do(Op::SetVolume(NodeRef::DefaultSink, 20)),
-            Request::Do(Op::SetVolume(NodeRef::Id(64), 30)),
-            Request::Do(Op::SetBrightness(5)),
-            Request::Do(Op::SetBrightness(9)),
-            Request::Refresh(vec![Domain::Volume, Domain::Brightness]),
-        ]);
-        assert_eq!(
-            r,
-            vec![
-                Request::Do(Op::SetVolume(NodeRef::DefaultSink, 20)),
-                Request::Do(Op::SetVolume(NodeRef::Id(64), 30)),
-                Request::Do(Op::SetBrightness(9)),
-                Request::Refresh(vec![Domain::Volume, Domain::Brightness]),
-            ]
-        );
-        assert_eq!(dropped, vec![Op::SetVolume(NodeRef::DefaultSink, 10), Op::SetBrightness(5)]);
-    }
-
-    #[test]
-    fn displays_are_read_and_changed_through_the_daemon() {
-        use crate::app::testing::FakeDisplays;
-        use crate::displays::Step;
-        use crate::displays::wire::{Status, TrialState};
-        let f = Arc::new(FakeExecutor::new());
-        let fake = Arc::new(FakeDisplays::default());
-        let mut b = backends(&f);
-        b.displays = fake.clone();
-        let snapshot = Snapshot { status: Status::Ready, outputs: crate::displays::testing::machine(), trial: TrialState::None };
-        *fake.snapshot.lock().unwrap() = Ok(snapshot.clone());
-        assert_eq!(fetch(&b, Domain::Displays), Update::Displays(Ok(snapshot)));
-        let plan = Plan { steps: vec![Step { output: "eDP-1".into(), active: None }] };
-        assert_eq!(perform(&b, &Op::TryDisplays(plan)), Ok(()));
-        assert_eq!(perform(&b, &Op::KeepDisplays), Ok(()));
-        assert_eq!(perform(&b, &Op::RevertDisplays), Ok(()));
-        assert_eq!(fake.calls(), vec!["snapshot", "try eDP-1", "keep", "revert"]);
-        assert!(f.calls().is_empty(), "no command: {:?}", f.calls());
-        // The daemon's words become the error, as they are.
-        *fake.answer.lock().unwrap() = Err("another change is in progress".into());
-        let e = perform(&b, &Op::KeepDisplays).unwrap_err();
-        assert_eq!(e.to_string(), "another change is in progress");
-    }
-
-    #[test]
-    fn display_settings_are_never_coalesced() {
-        // A trial then its rollback: both pass, in order.
-        let trial = Op::TryDisplays(Plan::default());
-        let rollback = Op::RevertDisplays;
-        let (r, dropped) = coalesce(vec![Request::Do(trial.clone()), Request::Do(rollback.clone())]);
-        assert_eq!(r, vec![Request::Do(trial), Request::Do(rollback)]);
-        assert!(dropped.is_empty());
-    }
-
-    #[test]
-    fn the_failed_units_of_both_managers_and_the_diag_reads_go_through_the_backend() {
-        use crate::exec::{CaptureEnd, Captured};
-        let f = Arc::new(FakeExecutor::new());
-        let done = |s: &str| Captured { stdout: s.as_bytes().to_vec(), end: CaptureEnd::Exited(Some(0)) };
-        f.capture_ok("systemctl list-units --failed --output=json --no-pager", done("[]"));
-        f.capture_ok("systemctl --user list-units --failed --output=json --no-pager", done("[]"));
-        f.capture_ok("systemd-analyze time --no-pager", done("Startup finished in 42.9s\n"));
-        let b = backends(&f);
-        assert_eq!(
-            fetch_all(&b, Domain::Failed, &|_| None),
-            vec![Update::Failed(Scope::System, Ok(vec![])), Update::Failed(Scope::User, Ok(vec![]))],
-            "one update per manager"
-        );
-        assert_eq!(diag_fetch(&b, &DiagRead::BootTime), DiagResult::BootTime(Ok("Startup finished in 42.9s".into())));
-        // A read nobody programmed is an error shown in its section, never a panic.
-        assert!(matches!(diag_fetch(&b, &DiagRead::Crashes), DiagResult::Crashes(Err(_))));
-        assert_eq!(f.calls().len(), 4);
-    }
-
-    /// The journal's unit list tags each unit with its manager, keeps one manager's list when the
-    /// other fails, and fails only when both do.
-    #[test]
-    fn the_unit_list_tags_each_unit_with_its_manager_and_survives_one_failing() {
-        use crate::exec::{CaptureEnd, Captured, ExecError};
-        let system_cmd = "systemctl list-units --type=service --all --output=json --no-pager";
-        let user_cmd = "systemctl --user list-units --type=service --all --output=json --no-pager";
-        let one = |name: &str| Captured {
-            stdout: format!(r#"[{{"unit":"{name}","load":"loaded","active":"active","sub":"running","description":"x"}}]"#).into_bytes(),
-            end: CaptureEnd::Exited(Some(0)),
-        };
-        let f = Arc::new(FakeExecutor::new());
-        f.capture_ok(system_cmd, one("system-one.service"));
-        f.capture_ok(user_cmd, one("user-one.service"));
-        let b = backends(&f);
-        assert_eq!(
-            diag_fetch(&b, &DiagRead::ServiceUnits),
-            DiagResult::ServiceUnits(Ok(vec![(Scope::System, "system-one.service".into()), (Scope::User, "user-one.service".into())]))
-        );
-        let f = Arc::new(FakeExecutor::new());
-        f.capture_ok(system_cmd, one("system-one.service"));
-        f.capture_err(user_cmd, ExecError::Io("boom".into()));
-        assert_eq!(
-            diag_fetch(&backends(&f), &DiagRead::ServiceUnits),
-            DiagResult::ServiceUnits(Ok(vec![(Scope::System, "system-one.service".into())])),
-            "the user manager failing leaves the system list"
-        );
-        let f = Arc::new(FakeExecutor::new());
-        f.capture_err(system_cmd, ExecError::Io("boom".into()));
-        f.capture_ok(user_cmd, one("user-one.service"));
-        assert_eq!(
-            diag_fetch(&backends(&f), &DiagRead::ServiceUnits),
-            DiagResult::ServiceUnits(Ok(vec![(Scope::User, "user-one.service".into())])),
-            "the system manager failing leaves the user list"
-        );
-        let f = Arc::new(FakeExecutor::new());
-        f.capture_err(system_cmd, ExecError::Io("boom".into()));
-        f.capture_err(user_cmd, ExecError::Io("boom".into()));
-        assert!(matches!(diag_fetch(&backends(&f), &DiagRead::ServiceUnits), DiagResult::ServiceUnits(Err(_))));
-    }
-
-    #[test]
-    fn a_user_unit_action_goes_through_the_backend_and_a_poke_answers_by_itself() {
-        let f = Arc::new(FakeExecutor::new());
-        f.ok("systemctl --user --no-block restart -- example-sync.service", "");
-        let b = backends(&f);
-        let op = Op::UnitUser(UnitAction::Restart, "example-sync.service".into());
-        assert_eq!(respond(&b, op.clone()), Update::Done(op, Ok(())));
-        assert_eq!(f.calls(), vec!["systemctl --user --no-block restart -- example-sync.service"]);
-        assert!(matches!(respond(&b, Op::FailedRefresh), Update::Poke(PokeAnswer::Unreachable(_))), "no daemon wired: unreachable");
-    }
-
-    #[test]
-    fn a_repeated_diag_read_is_made_once_and_the_order_is_kept() {
-        let (r, dropped) = coalesce(vec![
-            Request::Diag(DiagRead::Crashes),
-            Request::Refresh(vec![Domain::Failed]),
-            Request::Diag(DiagRead::BootTime),
-            Request::Diag(DiagRead::Crashes),
-            Request::Do(Op::FailedRefresh),
-            Request::Do(Op::FailedRefresh),
-        ]);
-        // The actions first, then the tab's main content (the failed units and the health), then
-        // the once-reads: what the person looks at arrives before what is below it.
-        assert_eq!(
-            r,
-            vec![
-                Request::Do(Op::FailedRefresh),
-                Request::Refresh(vec![Domain::Failed]),
-                Request::Diag(DiagRead::Crashes),
-                Request::Diag(DiagRead::BootTime),
-            ],
-            "the poke is asked once"
-        );
-        assert!(dropped.is_empty());
-    }
-
-    #[test]
-    fn a_newer_journal_read_replaces_a_queued_one() {
-        use crate::diagnostics::query::{JournalQuery, Preset};
-        let q = |preset, n| Request::Diag(DiagRead::Journal(JournalQuery::new(preset, n)));
-        let (r, dropped) =
-            coalesce(vec![q(Preset::Live, 100), Request::Diag(DiagRead::Crashes), q(Preset::ErrorsThisBoot, 200), q(Preset::Live, 300)]);
-        assert_eq!(r, vec![Request::Diag(DiagRead::Crashes), q(Preset::Live, 300)], "only the newest journal read is made");
-        assert!(dropped.is_empty());
-        // Other reads are not touched.
-        let (r, _) = coalesce(vec![Request::Diag(DiagRead::Crashes), Request::Diag(DiagRead::BootTime)]);
-        assert_eq!(r.len(), 2);
-    }
-
-    #[test]
-    fn toggles_are_never_coalesced() {
-        let (r, dropped) = coalesce(vec![Request::Do(Op::SetWifi(false)), Request::Do(Op::SetWifi(true))]);
-        assert_eq!(r.len(), 2);
-        assert!(dropped.is_empty());
-    }
-
-    #[test]
-    fn the_thread_answers_every_request() {
-        let f = Arc::new(FakeExecutor::new());
-        let (tx, rx) = spawn(backends(&f));
-        tx.send(Request::Refresh(vec![Domain::Dnd, Domain::KeepAwake])).unwrap();
-        let t = Duration::from_secs(1);
-        assert_eq!(rx.recv_timeout(t).unwrap(), Update::Dnd(Ok(false)));
-        assert_eq!(
-            rx.recv_timeout(t).unwrap(),
-            Update::KeepAwake(Err(BackendError::NotConfigured("Keep awake is not configured in bar.toml's [quick]".into()))),
-            "isolated backends have no keep_awake"
-        );
-        tx.send(Request::Do(Op::SetDnd(true))).unwrap();
-        // No daemon listens in the test's runtime directory: the change says so.
-        assert_eq!(
-            rx.recv_timeout(t).unwrap(),
-            Update::Done(Op::SetDnd(true), Err(BackendError::Daemon(crate::backends::displays::NOT_RUNNING.into())))
-        );
-    }
-
-    #[test]
-    fn each_setting_gets_a_response_even_when_coalesced() {
-        // The thread is busy for 200 ms on a slow read: the three settings
-        // pile up behind it and form a single burst.
-        let f = Arc::new(FakeExecutor::with_delay(Duration::from_millis(200)));
-        let (tx, rx) = spawn(backends(&f));
-        tx.send(Request::Refresh(vec![Domain::Volume])).unwrap();
-        // The call is recorded before the wait: as soon as it shows up, the
-        // thread is busy and its current burst already formed.
-        let t0 = Instant::now();
-        while f.calls().is_empty() {
-            assert!(t0.elapsed() < Duration::from_secs(2), "the thread did not start");
-            std::thread::yield_now();
-        }
-        tx.send(Request::Do(Op::SetBrightness(30))).unwrap();
-        tx.send(Request::Do(Op::SetBrightness(40))).unwrap();
-        tx.send(Request::Do(Op::SetBrightness(50))).unwrap();
-        let t = Duration::from_secs(2);
-        assert!(matches!(rx.recv_timeout(t).unwrap(), Update::Volume(_)));
-        let mut received = Vec::new();
-        while received.len() < 3 {
-            received.push(rx.recv_timeout(t).expect("one response per setting"));
-        }
-        let last = received.pop().unwrap();
-        assert!(matches!(last, Update::Done(Op::SetBrightness(50), _)), "{last:?}");
-        assert_eq!(received, vec![Update::Superseded(Op::SetBrightness(30)), Update::Superseded(Op::SetBrightness(40))]);
-    }
-
-    #[test]
-    fn domains_touched_by_an_action() {
-        assert_eq!(Op::SetWifi(true).domains(), &[Domain::Network]);
-        assert_eq!(Op::ToggleKeepAwake { now_on: true }.domains(), &[Domain::KeepAwake]);
-        assert!(Op::SetVolume(NodeRef::DefaultSink, 5).domains().contains(&Domain::Audio));
-        assert!(Op::SetDefault(64).domains().contains(&Domain::Volume));
-        assert!(Op::Power(PowerAction::Lock).domains().is_empty());
-        for op in [Op::TryDisplays(Plan::default()), Op::KeepDisplays, Op::RevertDisplays] {
-            assert_eq!(op.domains(), &[Domain::Displays]);
-        }
-    }
-
-    #[test]
-    fn spawn_does_not_block_the_caller() {
-        let f = Arc::new(FakeExecutor::with_delay(Duration::from_millis(300)));
-        let (tx, rx) = spawn(backends(&f));
-        let t = Instant::now();
-        tx.send(Request::Refresh(Tab::Home.domains().to_vec())).unwrap();
-        assert!(t.elapsed() < Duration::from_millis(50));
-        // The first domain arrives without waiting for the other six.
-        assert!(matches!(rx.recv_timeout(Duration::from_secs(1)).unwrap(), Update::Volume(Err(_))));
-    }
-}
+mod tests;

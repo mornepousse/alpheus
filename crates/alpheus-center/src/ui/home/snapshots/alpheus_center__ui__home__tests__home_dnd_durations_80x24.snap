@@ -1,0 +1,28 @@
+---
+source: crates/alpheus-center/src/ui/home/tests.rs
+expression: all
+---
+  1 Home 2 Sound 3 Network 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice       
+                                                                                
+   Volume              ███████████████░░░░░░░░░  62 %                           
+                                                                                
+   Brightness          █████░░░░░░░░░░░░░░░░░░░  20 %                           
+                                                                                
+   Wi-Fi               [■] on                                                   
+                                                                                
+   Bluetooth           ┌ Do not disturb ────────────────┐                       
+                       │ ● Off                          │                       
+ ▶ Do not disturb      │   30 minutes                   │                       
+                       │   1 hour                       │                       
+   Keep awake          │   2 hours                      │                       
+                       │   Until 08:00                  │                       
+   Energy profile      │   Until I turn it off          │ver                    
+                       └────────────────────────────────┘                       
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Home · ready                                                                   
+ Space Toggle  -/+ Adjust  q Quit  F1 Help  Ctrl+P Palette  Esc Back

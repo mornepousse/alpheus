@@ -1,0 +1,30 @@
+---
+source: crates/alpheus-center/src/ui/power/tests.rs
+expression: "power_with(Loadable::Ready(BatteryBody::Off), 87, 26)"
+---
+                                                                                       
+  ◆ alpheus       󰐥  Power                                                             
+ control center   Lock, leave or restart the session                                   
+                  ━━━━━━━━━━━━───────────────────────────────────────────────────────  
+                                                                                       
+  󰋜 Home     1    ▌   󰌾  Lock                 󰁔                                        
+                                                                                       
+  󰕾 Sound    2        󰍃  Log out              󰁔                                        
+                                                                                       
+  󰖩 Network  3        󰤄  Suspend              󰁔                                        
+                                                                                       
+  󰂯 BT       4        󰜉  Reboot               󰁔                                        
+                                                                                       
+ ▌󰐥 Power    5        󰐥  Power off            󰁔                                        
+                                                                                       
+  󰍹 Displays 6                                                                         
+                                                                                       
+  󰏘 Theme    7                                                                         
+                                                                                       
+  󰃤 Diag     8                                                                         
+                                                                                       
+  󰔊 Voice    9                                                                         
+                                                                                       
+  ● ready                                                                              
+                                                                                       
+                   Enter  Activate    q  Quit    F1  Help    Ctrl+P  Palette

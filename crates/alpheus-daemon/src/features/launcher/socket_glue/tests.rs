@@ -45,6 +45,32 @@ fn each_verb_goes_to_its_handler() {
     }
 }
 
+/// Every verb of the control center has its own route, and none falls through to the launcher
+/// (which would open or close on it).
+#[test]
+fn every_new_verb_is_routed_and_answers_not_yet() {
+    use alpheus_common::launcher_ipc::{NightSet, VoiceSet};
+    let cases = [
+        (Request::Battery, Route::Battery),
+        (Request::BatteryAsk(true), Route::Battery),
+        (Request::BatteryAsk(false), Route::Battery),
+        (Request::NightLight, Route::NightLight),
+        (Request::NightLightSet(NightSet::On), Route::NightLight),
+        (Request::ShieldDevices, Route::Shield),
+        (Request::ShieldAllowId(7), Route::Shield),
+        (Request::VoiceSettings, Route::Voice),
+        (Request::VoiceSet(VoiceSet::Reset), Route::Voice),
+        (Request::VoiceSet(VoiceSet::Speed(150)), Route::Voice),
+        (Request::VoiceSet(VoiceSet::Voice("Alpha".into())), Route::Voice),
+        (Request::Read(ReadVerb::Sample), Route::Voice),
+        (Request::PortalLogin, Route::Portal),
+    ];
+    for (request, want) in cases {
+        assert_eq!(route(&request), want, "{request:?}");
+        assert_ne!(route(&request), Route::Launcher, "{request:?}");
+    }
+}
+
 #[test]
 fn a_socket_bind_failure_is_logged_and_the_bar_runs_without_a_launcher() {
     assert_eq!(launcher_socket_outcome(Ok::<_, io::Error>(5)), (Some(5), None));

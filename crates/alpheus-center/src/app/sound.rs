@@ -16,7 +16,7 @@
 use super::action::{Command, External};
 use super::worker::Op;
 use super::{App, Item, Loadable, SliderId};
-use crate::backends::AudioNode;
+use crate::backends::{AudioNode, NodeRef};
 
 /// The focusable items of the Sound tab, in the order they are drawn: one slider per output that
 /// passes the search, one per input that passes it, then the "Per-app mixer" button.
@@ -43,6 +43,27 @@ impl App {
         }
     }
 
+    /// `m` on a node of the Sound tab: flips its mute, shown at once. The defaults go by their own
+    /// names, as the quick panel's Mute and Microphone rows do; any other node by its id.
+    pub(super) fn mute_focused(&mut self) {
+        let Some(Item::Slider(SliderId::Node(id))) = self.focused() else { return };
+        let Loadable::Ready(a) = &mut self.data.audio else { return };
+        let target = match (a.sinks.iter().any(|n| n.id == id && n.default), a.sources.iter().any(|n| n.id == id && n.default)) {
+            (true, _) => NodeRef::DefaultSink,
+            (_, true) => NodeRef::DefaultSource,
+            _ => NodeRef::Id(id),
+        };
+        let Some(node) = a.sinks.iter_mut().chain(a.sources.iter_mut()).find(|n| n.id == id) else { return };
+        node.volume.muted = !node.volume.muted;
+        let muted = node.volume.muted;
+        if target == NodeRef::DefaultSink
+            && let Loadable::Ready(v) = &mut self.data.volume
+        {
+            v.muted = muted;
+        }
+        self.send_op(Op::ToggleMute(target));
+    }
+
     /// Makes the output or input `id` the default and queues `Op::SetDefault` for the worker.
     ///
     /// When the audio data is loaded and holds `id`, the change shows at once, before the tool
@@ -64,3 +85,6 @@ impl App {
         self.send_op(Op::SetDefault(id));
     }
 }
+
+#[cfg(test)]
+mod tests;

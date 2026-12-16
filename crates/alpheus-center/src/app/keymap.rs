@@ -172,6 +172,7 @@ fn default_keys(a: Action, dvorak: bool) -> Vec<&'static str> {
         Action::UnitRestart => vec!["r"],
         Action::UnitReset => vec!["c"],
         Action::Refresh => vec!["f5"],
+        Action::Mute => vec!["m"],
     };
     if dvorak {
         match a {

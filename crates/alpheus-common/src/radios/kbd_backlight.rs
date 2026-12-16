@@ -1,8 +1,9 @@
 //! The keyboard's backlight, read when the quick panel opens (or 150 ms after its keyboard
-//! backlight command): the first `<kbd_backlight_dir>/*::kbd_backlight` LED in sorted order, its
+//! backlight command) and when the control center's Home tab is shown: the first
+//! `<kbd_backlight_dir>/*::kbd_backlight` LED in sorted order, its
 //! `brightness` and `max_brightness`, each a small number. Read only and capped (`read_capped`);
-//! never watched, never written: `brightnessctl --class=leds` changes it (`quick/mod.rs`,
-//! `kbd_command`). The level is the device's own (three on a ThinkPad: off, low, high), shown as a
+//! never watched, never written: `brightnessctl --class=leds` changes it (`quick_argv::kbd_argv`).
+//! The level is the device's own (three on a ThinkPad: off, low, high), shown as a
 //! percentage of its maximum.
 //!
 //! Never:
@@ -12,12 +13,12 @@
 //!   or above `MAX_LEVEL`;
 //! - panic on what sysfs says (`the_radio_readers_have_no_panicking_path`).
 //!
-//! See: docs/features/quick-settings.md (the keyboard backlight row), docs/configuration.md
-//! (`[quick] kbd_backlight`, `kbd_backlight_dir`).
+//! See: docs/features/quick-settings.md (the keyboard backlight row), docs/features/control-center.md,
+//! docs/configuration.md (`[quick] kbd_backlight`, `kbd_backlight_dir`). Callers: the daemon's quick
+//! panel (`quick/app.rs`) and the control center.
 
-use crate::backlight::{MAX_ENTRIES, plain};
-use crate::osd::parse_level;
-use alpheus_common::theme::settings::read_capped;
+use super::{MAX_ENTRIES, parse_level, plain};
+use crate::theme::settings::read_capped;
 use std::path::Path;
 
 /// What a keyboard backlight's LED name ends with (`tpacpi::kbd_backlight`, `asus::kbd_backlight`).

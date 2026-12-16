@@ -30,6 +30,8 @@ pub enum Target {
     ConfirmYes,
     ConfirmNo,
     PaletteEntry(usize),
+    /// A row of Home's do-not-disturb durations (index into `dnd_choices::CHOICES`).
+    DndChoice(usize),
     /// Chip in the display-profile bar (count = number of profiles:
     /// "+ Save current").
     DisplayProfile(usize),

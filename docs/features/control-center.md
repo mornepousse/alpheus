@@ -2,10 +2,10 @@
 
 `alpheus` is the control center: a ratatui program that runs in a terminal (the daemon's managed
 window, or one you open yourself), with
-eight tabs (Home, Sound, Network,
-Bluetooth (BT), Power, Displays, Theme, Diag). This page is written one tab at a time, in the order the
+nine tabs (Home, Sound, Network,
+Bluetooth (BT), Power, Displays, Theme, Diag, Voice). This page is written one tab at a time, in the order the
 tabs are brought to the house standard (`docs/STYLE.md`); today it holds the Sound, Network,
-Bluetooth, Power, Home, Displays, Theme and Diag tabs, which is all of them.
+Bluetooth, Power, Home, Displays, Theme, Diag and Voice tabs, which is all of them.
 
 How the program is laid out, for every tab. The state lives in `crates/alpheus-center/src/app/` (one
 `App` that every key, mouse event and worker answer changes, with no terminal and no thread of its
@@ -119,15 +119,15 @@ are in `docs/measurements.md`.
 
 | Key | Action |
 |---|---|
-| `1`…`8`, `Tab` / `Shift+Tab` | switch tabs |
+| `1`…`9`, `Tab` / `Shift+Tab` | switch tabs |
 | `Ctrl+P` | command palette (fuzzy search) |
 | `/`, `Ctrl+F` | search a list |
 | `F1`, `?` | help |
 | `Esc` | go back; `q` quits |
 
 `alpheus --tab <name>` opens directly on a tab (`home`, `sound`, `network`, `bluetooth`, `power`,
-`displays`, `appearance`, `diagnostics`; `theme` is accepted for `appearance`, `diag` for
-`diagnostics`; see [../cli.md](../cli.md)). `alpheus --tab diagnostics --preset <slug>` opens the Diag
+`displays`, `appearance`, `diagnostics`, `voice`; `theme` is accepted for `appearance`, `diag` for
+`diagnostics`, `read` and `speech` for `voice`; see [../cli.md](../cli.md)). `alpheus --tab diagnostics --preset <slug>` opens the Diag
 tab on one journal preset, as Enter on its row would: the slugs are `errors`, `usb`, `suspend`, `oom`,
 `thermal`, `network`, `live` and `service` (`Preset::slug` in `alpheus-common/src/diagnostics/query.rs`;
 the Tools menu's Diagnostics entries use them). A preset without `--tab diagnostics`, or an unknown
@@ -197,6 +197,9 @@ to revert a display trial that is still open. A `Cleanup` guard restores the ter
 tool still running on every way out, a panic included; the guard thread ends the process shortly
 after a stop signal if the loop is stuck.
 
+There is one worker thread: a Bluetooth connect or disconnect (up to 15 s) holds the other reads and
+actions of the control center until it answers.
+
 The `App` itself holds no terminal and no thread: a key, a mouse event, a worker answer and a tick
 are method calls, and what it wants done outside is mostly left in boxes the loop empties. Two
 writes it makes itself, on the loop thread: theme.toml (the Theme tab's `appearance_apply`, which
@@ -244,7 +247,7 @@ because one launched before the action would bring the old state back over the n
 shown at once. A displays trial's end is the one thing still told from such a read.
 
 **The keymap (`app/keymap.rs`).** `Keymap` maps a key press to an `Action`. The defaults are the
-usual conventions (Ctrl+P, F1, Esc, the arrows, `1` to `8` for the tabs), plus the Dvorak
+usual conventions (Ctrl+P, F1, Esc, the arrows, `1` to `9` for the tabs), plus the Dvorak
 navigation keys when `[keys] dvorak_nav = true`; `[keys]` in config.toml overrides any action by name and takes its keys from every
 other action, so one key never has two meanings. `app/input.rs` decides who gets a key first: an
 open overlay (a confirmation, the command palette, help, the display trial's Keep box, an output's
@@ -308,11 +311,14 @@ and a knob on each gauge. The items and their order are the same.)
 | `-` `+` | lower or raise the volume of the focused node by 5 points |
 | `/` or Ctrl+F | search: only the nodes whose name matches the text are listed (a fuzzy match) |
 | Esc | clear the search; with an empty search, go back to Home |
+| `m` | mute or unmute the focused node (`wpctl set-mute <node> toggle`; the default output and input by `@DEFAULT_AUDIO_SINK@` and `@DEFAULT_AUDIO_SOURCE@`, as the panel's rows; `mute` in `[keys]`) |
 | F5 | read the audio data again |
 
 With the mouse: a click on a row selects it and makes it the default (the same as Enter); a click
 or a drag on a gauge sets the volume; the wheel over a gauge changes it by 5 points, and the wheel
 elsewhere moves the focus; a click on the button opens the mixer.
+
+A muted node shows `muted` after its percentage (the default input's is the panel's Microphone row).
 
 Two rules about the volume. It is never sent above 100 %: `wpctl` is called with `-l 1.0`. And a
 node already above 100 % (wpctl allows it) is not lowered by `+`: a requested increase would be
@@ -324,6 +330,31 @@ and a read in the middle of a drag would make the slider jump (a comment in `App
 The **Per-app mixer** button opens the program set under `[commands] mixer` in `config.toml`
 (default `wiremix`) in alpheus's own window. The other keys (the number keys for the tabs, Ctrl+P
 for the palette) are the same on every tab, and `[keys.bindings]` assigns other keys to any of them.
+
+#### Shield
+
+When `[shield]` is configured in `bar.toml` (see [shield.md](shield.md)), the tab ends with the
+quick panel's Shield row: a **Shield** switch and, while Shield is on, one line per blocked USB
+device (`1234:5678  Example Stick`, at most 32, in the panel's order). Space or Enter on the switch
+asks the daemon to switch the mode (`shield toggle`: the daemon runs the configured command, which
+may ask for a password in its own way, and announces the change as it always does); Enter or a
+click on a device asks it to allow that device (`shield allow <id>`). The toast says the request
+was made (`Shield: asked`, `USB device: allow asked`), the switch follows once the daemon's flag
+does, and the list is read again after each request. The tab reads Shield on entering, after a
+Shield request and on the refresh key, never on its 2 second period: that read runs the configured
+`blocked` command, and a change made elsewhere shows at the next of those.
+
+The words of the states without a list are the panel's: `Reading…` while the first answer is
+awaited, `No blocked device`, `Cannot list the devices` (no `blocked` command, or it failed) and
+`Shield is off`; a state that cannot be told is a failed switch, never `off`. With no daemon the
+section says `the alpheus daemon is not running`, and with one older than the control center
+`the alpheus daemon is older than the control center; restart it`. When the daemon says
+`shield is not configured in bar.toml`, the section is not drawn at all. The control center never
+runs `usbguard` or the Shield commands: the daemon does, with the argv you configured.
+
+`shield allow <id>` accepts only an id of the daemon's last listing; a device unplugged and
+plugged again has a new id (USBGuard's), so an old id is refused with `no such blocked device` and
+nothing runs. The tab then reads again and shows the new one.
 
 ### Configuration
 
@@ -338,7 +369,10 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `activate`, `in
 
 ### How it is built
 
-Two files, one per layer, and the tab's row in `app/tab.rs`.
+Two files, one per layer, and the tab's row in `app/tab.rs`; the Shield section is two more
+(`app/network/shield.rs`: its items and the switch's state; `ui/network/shield.rs`: its rows and a
+device's line), asking the daemon through `backends::Shield` (`Domain::Shield`, read last: it may
+wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
 
 - `app/sound.rs`: `items` (the focusable items, in drawing order), `App::visible_nodes` (the
   outputs and inputs that pass the search) and `App::set_default` (make a node the default). The
@@ -394,20 +428,53 @@ second period: not recorded.)
 
 ### What it does
 
-The Network tab has the **Wi-Fi** switch, the list of **active connections**, and a **Choose a
-network** button at the end. Each connection line gives its name, its kind (Wi-Fi, Ethernet,
-WireGuard, VPN, Bluetooth, or the type NetworkManager reports) and the device it runs on; the
-loopback connection is never listed. While the data is loading the list shows `…`; if the read
-failed it shows its error; with no connection it shows `none`.
+The Network tab has, from the top: **Airplane mode**, the **Wi-Fi** switch, the list of **active
+connections**, the **Wi-Fi networks** in range, the saved **VPN** profiles, the **Shield** section and an **Edit connections**
+button. Each connection line gives its name, its kind (Wi-Fi, Ethernet, WireGuard, VPN, Bluetooth, or
+the type NetworkManager reports) and the device it runs on; the loopback connection is never listed.
+While the data is loading the list shows `…`; if the read failed it shows its error; with no connection
+it shows `none`.
+
+- **Airplane mode** is the quick panel's row, with its hiding rule: shown while `[quick] airplane` is on
+  and rfkill lists a Wi-Fi, Bluetooth or WWAN switch (the sysfs reader of `[quick] rfkill_dir`), read
+  on the tab's period. Space runs the panel's own line, `rfkill block|unblock wlan bluetooth wwan`;
+  `hard blocked` replaces the switch when every radio is held off by a kill switch.
+- **Wi-Fi networks** lists the networks in range (`nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi
+  list --rescan no`), one row per name at its strongest signal, hidden names left out, ordered as the
+  panel does (the connected one, the saved ones, then by signal), at most 32. Enter runs the panel's
+  line for the row: `nmcli connection down|up uuid <uuid>` for the connected or a saved network,
+  `nmcli device wifi connect <ssid>` for an open one. A new password network is joined in the window
+  itself (`nmcli --ask device wifi connect <ssid>`, a foreground command: NetworkManager asks for the
+  password on the terminal, the control center never takes one), and the tab reads again when it
+  ends. A name nmcli would misread (a leading dash, not UTF-8, `help`, a BSSID look-alike) has no
+  action, as in the panel; a name is always one argument. The list is read when the tab is shown and
+  after an action, never on the tab's period; saved profiles are matched by name with one `nmcli -g
+  802-11-wireless.ssid connection show uuid …` per profile (16 at most), and one `nmcli device wifi
+  rescan` is asked when the tab is shown with the radio on. **Share network** (the connected network
+  has a profile and `alpheus-wifi-qr` is beside `alpheus`) starts the QR card; **Log in…** (the
+  connection is behind a captive portal, `nmcli -t -f CONNECTIVITY general`) asks the daemon to open the
+  login page, as the bubble's click does; **More…** opens the network tool as before.
+- **VPN** lists the `vpn` and `wireguard` profiles (`nmcli -t -f NAME,UUID,TYPE,ACTIVE connection
+  show`, active first then by name, at most 16), hidden without one. Enter brings a profile up or down
+  with `nmcli connection up|down uuid <uuid>`; a join or a bring-up that outlives the two-second limit
+  says `nmcli is not responding; the list will show the result`.
 
 ```
- ▶ Wi-Fi               [■] on
+ ▶ Airplane mode       [ ] off
+   Wi-Fi               [■] on
 
  Active connections
    Wi-Fi      MON_WIFI_1  (wlp0s1f01)
    Ethernet   Wired connection 1  (enp0s0u1u2i10)
 
-   [ Choose a network ]
+ Wi-Fi networks
+   ● home-5g           ▂▄▆█ 󰌾 connected
+     cafe-guest        ▂▄__
+   [ More… ]
+
+ VPN
+   work-vpn            active
+
    [ Edit connections ]
 ```
 
@@ -515,7 +582,21 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
 
 ### Rules it keeps
 
-- `items_per_tab` (`app/tests.rs`): the Network tab's items, the switch then the button.
+- `items_per_tab` (`app/tests.rs`): the Network tab's items, the switch, `More…`, then the button.
+- `the_row_is_first_when_listed_and_absent_when_hidden`, `a_hard_block_has_nothing_to_flip`,
+  `the_worker_reads_the_switch_and_runs_the_panels_line` (`app/network/airplane/tests.rs`) and
+  `airplane_follows_the_radios`, `space_runs_the_panels_command` (`backends/airplane.rs`): the airplane
+  row's hiding rule and the panel's exact `rfkill` line; the center's guardrail allows `rfkill` with those
+  two lines only.
+- `vpn_profiles_are_parsed_bounded_and_ordered`, `enter_brings_a_profile_up_or_down`
+  (`backends/network.rs`) and `enter_brings_a_profile_down_or_up_and_says_so` (`app/network/vpn/tests.rs`):
+  16 profiles at most, the panel's line.
+- `wifi_list_is_one_row_per_ssid_bounded_and_ordered`, `an_escaped_ssid_reaches_nmcli_whole`,
+  `each_kind_of_network_has_the_panels_enter` (`backends/network.rs`), `each_kind_runs_the_panels_command`,
+  `an_ssid_nmcli_would_misread_has_no_action`, `the_period_never_rescans`, `share_shows_only_beside_the_program`,
+  `log_in_shows_only_in_portal_state` (`app/network/wifi/tests.rs`): one row per name, the terse escapes
+  undone and the name one argument, the window for a new password network, the list and the rescan never
+  on the period.
 - `optimistic_toggle`, `stale_read_ignored_during_a_toggle`, `two_toggles_wait_for_both_responses`
   (`app/tests.rs`): the switch shows the new value at once and a stale read does not undo it.
 - `tick_refreshes_sound_network_bluetooth_every_two_seconds` (`app/tests.rs`): a read after 2
@@ -527,6 +608,15 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
   `ui/network/snapshots/`): the whole 80 by 24 screen.
 - `exact_commands` (`alpheus-common`, `backends/network.rs`): the exact `nmcli` lines, and no
   other.
+- `shield_items_follow_the_body`, `enter_on_a_device_allows_its_id`,
+  `a_switch_that_cannot_be_told_asks_nothing` (`app/network/shield/tests.rs`): which items each answer
+  of the daemon gives (none for a section that is hidden, the unreachable or the loading one; devices
+  only while Shield lists them), and what Enter sends. The snapshots `shield_on_*`, `shield_off_*` and
+  `shield_hidden_87x26` (`ui/network/snapshots/`) pin the drawing at 80 by 24 and 87 by 26, and
+  `the_words_of_the_states_without_devices` (`ui/network/tests.rs`) the panel's words.
+- `the_shield_domain_reads_the_daemons_answer_and_its_refusal` and
+  `the_shield_actions_go_to_the_daemon_only` (`app/worker/tests.rs`): the daemon's words reach the tab
+  whole, and no tool runs.
 - `every_launched_command_is_on_the_allowlist` (`tests/guardrails.rs`): every command the backends
   run is on the allowed list, `nmcli` included. That no test runs the real tool is the rule "Never a real session tool in a test" in
   [CONTRIBUTING.md](../../CONTRIBUTING.md#the-rules): the tests use the fake executor.
@@ -538,6 +628,13 @@ render in under 100 milliseconds, and nothing read while a tab is not shown. Thi
 two `nmcli` commands every 2 seconds while it is shown (the Wi-Fi radio, and the active
 connections), and nothing otherwise. (Reason for the 2 second period: not recorded.)
 
+The Shield section adds one daemon request when the tab is entered, after a Shield request and on the
+refresh key, never on the 2 second period (`shield devices`: the state, and
+while Shield is on the daemon's listing of the blocked devices, which runs the configured `blocked`
+command), and nothing while the tab is not shown, nothing in the control center when `[shield]` is not
+configured beyond that one refused request. The measurements are in
+[measurements.md](../measurements.md#the-control-centers-shield-section-2026-12-16).
+
 The palette is a constant string handed to the tool when it starts: nothing while no tool is open.
 Measured 2026-12-01, release, back to back against the commit before: the stripped `alpheus` binary is
 2 094 080 bytes on both sides, and the memory suite's `the_control_center_stays_light_through_every_tab`
@@ -548,15 +645,17 @@ Measured 2026-12-01, release, back to back against the commit before: the stripp
 ### What it does
 
 The Bluetooth tab (named **BT** in the tab bar) has the **Bluetooth** switch, the list of
-**connected devices**, and a **Pair a device** button at the end. Each device line gives its name
-and its address. While the data is loading the list shows `…`; if the read failed it shows its
-error; with the adapter off it shows `Bluetooth is off`; with nothing connected it shows `none`.
+**paired devices**, and a **Pair a device** button at the end. Each device line gives its name and
+its address, and `connected` when it is; the connected ones come first, then the others by name (at
+most 32). While the data is loading the list shows `…`; if the read failed it shows its error; with
+the adapter off it shows `Bluetooth is off`; with nothing paired it shows `none`.
 
 ```
  ▶ Bluetooth           [■] on
 
- Connected devices
-   CasqueBT  (AA:BB:CC:DD:EE:01)
+ Paired devices
+   CasqueBT  (AA:BB:CC:DD:EE:01)  connected
+   Example Mouse  (00:11:22:33:44:55)
 
    [ Pair a device ]
 ```
@@ -571,13 +670,20 @@ each device, and the button with a glyph. The items and their order are the same
 | --- | --- |
 | ↑ ↓ | move to the previous or next item |
 | Space or Enter | on the Bluetooth switch: turn the adapter on or off |
+| Enter | on a device: connect it, or disconnect it when it is connected (`bluetoothctl connect <address>` or `disconnect <address>`) |
 | Enter | on the button: open the pairing tool |
 | `/` or Ctrl+F | search: only the devices whose name matches the text are listed (a fuzzy match) |
 | Esc | clear the search; with an empty search, go back to Home |
 | F5 | read the Bluetooth data again |
 
 With the mouse: a click on the switch's row turns the adapter on or off; a click on the button
-opens the tool. The search narrows the list of devices only; the two items stay.
+opens the tool, on a device connects or disconnects it. The search narrows the list of devices only; the switch and the button stay.
+
+The address is checked as six pairs of hexadecimal digits before the tool runs, so a malformed one
+(or one that would read as an option) runs nothing. `connect` and `disconnect` are given 15 seconds (every other command keeps the 2 seconds of the
+control center's executor), and while one runs the device's row reads `connecting…` or
+`disconnecting…` in place of `connected`; a second Enter on any device waits for it. A failed command says `Bluetooth: <error>`; a
+successful one says `Connected: <name>` or `Disconnected: <name>`, and the tab reads again.
 
 The switch behaves as the Wi-Fi switch of the Network tab: it changes at once, a stale read does
 not undo it, with the state unknown it does nothing and a message says `Bluetooth: unknown state`,
@@ -603,15 +709,20 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `acti
 
 Two files, one per layer, and the tab's row in `app/tab.rs`.
 
-- `app/bluetooth.rs`: `items` (the Bluetooth switch, then the button). Three things are in
+- `app/bluetooth.rs`: `items` (the Bluetooth switch, the paired devices, then the button), `devices`
+  (the list the tab shows: connected first, then by name, filtered by the search, empty while the
+  adapter is off) and what Enter does on a device (`Op::BtConnect`, answered by
+  `BluetoothCtl::set_connected`). The paired list is its own domain (`Domain::Paired`, read with
+  `Domain::Bluetooth` while the tab is shown). Three things are in
   `app/mod.rs` and `app/action.rs`, each because another place uses it: the switch's change
   (`App::toggle`, `ToggleId::Bluetooth`; Home has the same switch), the Bluetooth data
   (`App::data.bluetooth`, a `BtStatus`; Home reads `Domain::Bluetooth` too) and the opening of the
   external tool (`Command::Open`, `External::Bluetooth`; the palette's "Pair a device" and Sound's
   mixer button run the same command).
-- `ui/bluetooth.rs`: `rows` (the switch, the heading, the device lines, the button) and `hints`
+- `ui/bluetooth.rs`: `rows` (the switch, the heading, the device lines, the button), `draw_device`
+  and `hints`
   (the keys named on the shortcut bar, or the keycaps row in the rail). The switch and the button
-  are drawn by the shared item drawing in `ui/tabs.rs`. A device line is the name and the address
+  are drawn by the shared item drawing in `ui/tabs.rs`, a device by `draw_device`. A device line is the name and the address
   in parentheses in the classic layout; in the rail, a glyph, the name (padded to 24) and the
   address.
 - `app/tab.rs`: the tab's row says it is searchable, that it is read every 2 seconds while it is
@@ -628,7 +739,10 @@ and `Op::SetBluetooth(false)`; the worker runs `bluetoothctl power off`
 ### Rules it keeps
 
 - `items_per_tab` (`app/tests.rs`): the Bluetooth tab's items, the switch
-  (`Toggle(Bluetooth)`) then the button (`Button(Open(Bluetooth))`).
+  (`Toggle(Bluetooth)`), the paired devices, then the button (`Button(Open(Bluetooth))`).
+  `connected_devices_come_first_then_by_name`, `enter_connects_or_disconnects` (`app/bluetooth/tests.rs`)
+  and `a_malformed_mac_runs_nothing` (`alpheus-common`, `bluetooth.rs`): the order, the two exact
+  lines, and no run on a malformed address.
   `network_bluetooth_power_tabs` (`ui/tests.rs`) checks that the heading, a device and the button
   are drawn.
 - `optimistic_toggle`, `stale_read_ignored_during_a_toggle`, `two_toggles_wait_for_both_responses`
@@ -656,8 +770,9 @@ on. (Reason for the 2 second period: not recorded.)
 The Power tab is up to five buttons: **Lock**, **Log out**, **Suspend**, **Reboot** and
 **Power off**. Lock, Log out, Reboot and Power off run the commands of `[quick]` in `bar.toml`, the
 same as the bar's ⏻ menu; one whose command is empty is not shown (with the defaults there is no
-Log out, which needs a command of yours). It shows nothing else; it reads `[quick]` from `bar.toml`
-once, when the control center starts. Log out, Reboot and Power off ask first: a box
+Log out, which needs a command of yours). It also carries the quick panel's Battery row and the
+power menu's own rows, below. It reads `[quick]` and `[power]` from `bar.toml` once, when the
+control center starts. Log out, Reboot and Power off ask first: a box
 **Confirmation** with the question (`Log out of the session?`, `Restart the computer?`,
 `Shut down the computer?`) and two buttons, **Cancel** and **Confirm**. Lock and Suspend run at
 once.
@@ -673,6 +788,26 @@ once.
 
    [ Power off ]
 ```
+
+**Battery.** When the daemon reads a laptop battery that UPower can limit, a **Battery** section opens
+the tab: `Health 87 % (277 cycles)`, `Limit 75 – 80 %` and, with `[battery] charge_limit = true`, the
+limit on and the laptop on mains, the button **Charge to 100 % until unplugged**; during the one-shot
+it reads **Keep the limit** and undoes it. It is the quick panel's own row, with the same rule (the
+daemon answers `battery` from its last reading, and the button is the panel's `button`), the same
+hiding (a desktop, an old UPower or no `battery` module shows nothing) and the same effect (the
+keeper's tap). The section is read when the tab is shown and after the button, never on a period.
+With the daemon not running the section shows `the alpheus daemon is not running` and the session
+buttons work as ever; an older daemon reads `the alpheus daemon is older than the control center`.
+If the laptop is unplugged, or the one-shot ends, between the draw and the press, the daemon refuses
+with the panel's own words (`not on mains`, `the limit is already kept`), nothing reaches the keeper
+and the tab reads again.
+
+**The menu's own rows.** The `[[power.entry]]` rows of the bar's power menu come after the five
+buttons, in file order, by name. A row with `confirm = true` asks through the same **Confirmation**
+box (`Example Backup?`); its `countdown` is not used here, the window being a deliberate place.
+`[power] builtins = false` hides Lock, Log out, Reboot and Power off, as in the menu; Suspend is the
+tab's own and stays. A row's `run` starts as given, never through a shell, detached. The icon is not
+drawn in the window.
 
 (The tab with all five commands set; the default `[quick]` has no log out command, so there the Log
 out button is absent and the others keep their order. The classic layout, in a window narrower than
@@ -705,8 +840,8 @@ not recorded.
 
 ### Configuration
 
-The tab has no setting of its own: it reads `[quick]`'s `lock`, `logout`, `reboot` and `poweroff`
-from `bar.toml` (the daemon's file, shared with the bar;
+The tab has no setting of its own: it reads `[quick]`'s `lock`, `logout`, `reboot` and `poweroff`, and
+`[power]`'s `builtins` and `entry` rows, from `bar.toml` (the daemon's file, shared with the bar;
 [`[quick]`](../configuration.md#quick)), once, when the control center starts. A missing `bar.toml`
 or key gives the neutral defaults. A `bar.toml` that cannot be read, is not valid TOML, or has a
 wrong type in one of those four keys gives the defaults and a warning on the status line; the
@@ -791,10 +926,11 @@ center as a whole is under 100 milliseconds.
 
 ### What it does
 
-Home is the first tab and the everyday one: two sliders (**Volume** and **Brightness**), four
-switches (**Wi-Fi**, **Bluetooth**, **Do not disturb**, **Keep awake**, the last only when
+Home is the first tab and the everyday one: two sliders (**Volume** and **Brightness**), a third
+for the **Keyboard backlight** when the machine has one, four to five
+switches (**Wi-Fi**, **Bluetooth**, **Do not disturb**, then **Keep awake** and **Night light**, each only when
 `bar.toml` configures it) and the **Energy profile**
-(the power profiles the system offers, one of them active). It reads these six or seven things and nothing
+(the power profiles the system offers, one of them active). It reads these six to nine things and nothing
 else, apart from the list of active connections and the connected Bluetooth devices, which the
 dashboard shows.
 
@@ -828,6 +964,20 @@ layout, or any window without the rail):
 (What the rows say is the same on the dashboard: the same six or seven items in the same order, so the
 keys, the palette and the mouse reach the same things.)
 
+**Do not disturb for a while.** Space still turns it on or off, and a click on the tile too; Enter or →
+opens the panel's own list (`Off`, `30 minutes`, `1 hour`, `2 hours`, `Until <dnd_until>`, `Until I
+turn it off`, from `alpheus_common::dnd_choices`), the choice the state matches marked `●`, and a
+choice sends the request the panel sends (`dnd on for <seconds>`, `dnd on until <time>`). A timed state
+reads `until HH:MM` on the tile (the end the daemon keeps in its file, shown in local time).
+**Keyboard backlight** is a slider after Brightness, over the LED's own levels (three on a ThinkPad), 0
+allowed, read from the first `*::kbd_backlight` LED in `[quick] kbd_backlight_dir` and set with
+`brightnessctl --class=leds --device=<led> set <level>`, the panel's own line; it is not listed without
+such an LED or with `kbd_backlight = false` (and then nothing is read). On the dashboard the brightness
+card holds two one-row gauges, the screen's and the keyboard's. **Night light** is `bar.toml`'s
+`[quick] night_light = { toggle, state }`, a tile beside Keep awake with exactly its rules (absent
+without a `toggle`, `·` when the state cannot be told). With five tiles each gets what its label needs
+(the network's name gives way first).
+
 **Do not disturb** reads the file the daemon keeps in the state directory (no file is off) and
 changes the state by asking the daemon (`dnd on`, `dnd off`), as the bar's verbs do; with no daemon
 running the tile still shows the file's state, and a change says the daemon is not running.
@@ -847,8 +997,10 @@ bar's row does, and the toggle still runs.
 | ↑ ↓ | move to the previous or next of the six or seven items |
 | ← → or `-` `+` | on a slider: lower or raise it by 5 points; on the energy profile: the previous or next profile |
 | Space | on a switch: turn it on or off |
+| Enter or → | on Do not disturb: open the six durations (↑ ↓ choose, Enter sends, Esc closes) |
 
-There is no search on this tab. With the mouse: a click on a card or a tile selects it, and on a
+On the keyboard backlight slider ← → and `-` `+` move one level (one on a small maximum, else 5
+points of it). There is no search on this tab. With the mouse: a click on a card or a tile selects it, and on a
 tile switches it; a click or a drag on a gauge sets the value; a click on a profile chooses it.
 
 The volume and brightness sliders follow the rules the Sound tab states (never above 100 % from here;
@@ -864,8 +1016,9 @@ None of its own. The keys come from `[keys]` and `[keys.bindings]` (the names ar
 
 Two files and the tab's row in `app/tab.rs`.
 
-- `app/home.rs`: `items`, the six or seven focusable items (seven when Keep awake is configured)
-  in the order they are drawn. What they do is shared, in `app/mod.rs`: `App::adjust` (sliders and
+- `app/home.rs`: `items`, the six to nine focusable items (the keyboard backlight, Keep awake and
+  Night light only when there is something to show) in the order they are drawn, the do-not-disturb
+  durations and the keyboard backlight's steps. What they do is shared, in `app/mod.rs`: `App::adjust` (sliders and
   profile), `App::toggle` (the three or four switches), `Command::SetProfile`. Their data is in `App::data` (volume, brightness, Wi-Fi, Bluetooth, Dnd,
   Keep awake, profiles, and the two lists).
 - `ui/home.rs`: the dashboard (`render`, and one function per card, tile and list), the clock
@@ -874,11 +1027,13 @@ Two files and the tab's row in `app/tab.rs`.
   stays there because Power draws its rows with the same code (see the Power section); the items are
   drawn by the shared item drawing in the same file.
 - `app/tab.rs`: the tab's row says it is not searchable, that it is read every second while it is
-  shown (the Volume, Brightness, Dnd, KeepAwake, Profiles, Network and Bluetooth domains) and that its
+  shown (the Volume, Brightness, Dnd, KeepAwake, KbdBacklight, NightQuick, Profiles, Network and Bluetooth
+  domains; the keyboard's and the night light's only when `[quick]` allows them) and that its
   label column is 20 cells wide.
 
-**The dashboard's six or seven positions.** `ui/home.rs` names the items by position (`VOLUME` is 0, `WIFI`
-is 2, and so on) and a test (`home_item_indices_match_the_app`) fails if `app/home.rs` reorders them.
+**The dashboard's positions.** `ui/home.rs` knows the volume (0) and the brightness (1); the others
+are looked up in `App::items()` (`Slots`), so the optional ones shift the rest and a test
+(`home_item_indices_match_the_app`) fails if `app/home.rs` reorders the default layout.
 
 **The layout.** `bands` gives the heights: at 20 rows a 4-row clock, 7-row cards, 4-row tiles and what
 is left for the lists. Each row more goes, in the order cards, gap, cards, tiles, gap, clock, cards,
@@ -943,12 +1098,22 @@ read has come: a change is never planned on screens that may have been rolled ba
    1 Laptop     eDP-1     [■] on        2560×1600@60  position 0, 1080
    2 Alpha      DVI-I-1 ⚠ [■] on        1920×1080@60  origin
    3 Bravo      HDMI-A-1  [■] on        1920×1080@240 right of Alpha
+
+   Night light   ‹ auto ›
 ```
 
 (The classic layout at 80 columns, copied from the snapshot of
 `the_displays_tab_at_80_by_24_matches_its_snapshot` in `ui/displays/tests.rs`. From 84 columns by 26 rows the tab is drawn with the rail, in green; at 80
 columns the scale column is dropped, and when the placement text still does not fit the connector
 too: the placement is what the tab is for, a comment in `ui/displays.rs`.)
+
+**Night light** is the last row, below the outputs, and only when the daemon has a light to drive
+(`[auto] night_light` set and a compositor that offers the gamma control; otherwise the row is
+hidden). It reads `‹ auto ›`, `‹ on until 07:12 ›` or `‹ off until 07:12 ›`, the same words as the quick
+panel's row, and `in use` (dim) when every output refused its gamma control: the arrows then do
+nothing. ← → (or Enter, forward) go round `auto → on → off`; a choice the schedule already gives is
+no hold, as the quick panel's toggle. What the daemon refuses is said in the row, not as a message.
+With a daemon older than the control center the row says so, in its place.
 
 The settings panel of an output has the fields **Mode**, **Scale**, **Rotation**, **Placement** and,
 for a placement relative to another screen, **Reference** and **Alignment**, then **Cancel** and
@@ -959,7 +1124,7 @@ for a placement relative to another screen, **Reference** and **Alignment**, the
 | Key (default) | What it does |
 | --- | --- |
 | ↑ ↓ | move over the profile bar and the outputs |
-| ← → | on the profile bar: choose a profile (or `+ Save current`) |
+| ← → | on the profile bar: choose a profile (or `+ Save current`); on the Night light row: the previous or next state |
 | Enter | on the profile bar: apply the profile, or open the name entry for `+ Save current`; on an output: open its settings panel |
 | Space | on an output: switch it on or off (never the last active one) |
 | ↑ ↓, ← → or `-` `+` | in the panel: the previous or next field; the value of the field |
@@ -1308,3 +1473,72 @@ escape sequence.
 Nothing while the tab is not shown. Shown, three reads every 5 seconds (the failed units of both managers and the health); the once-per-showing reads run through the executor's `capture` on the
 tab's worker, with fixed deadlines and caps. The tab's first render is
 209–491 µs ([measurements](../measurements.md)). The journal view makes no read while it is closed and no child outlives it.
+
+## Voice
+
+### What it does
+
+The ninth tab sets how alpheus reads aloud (the daemon's `[voice]`, see
+[voice.md](voice.md#the-control-centers-voice-page)): the default speed, the voice among
+`[voice] voices`, a sample read with them, the pronunciation file and a reset. It asks the daemon for
+everything (`voice-settings`, `voice-set`, `read sample`) and keeps nothing but the voice the chooser
+stands on; the engine's own values never reach the window, only the names.
+
+```
+ Read aloud          on · fed engine
+ ▶ Speed             ×1.50  ██████░░░░░░░░░  saved
+   Voice             ‹ Alpha ›  saved
+   Try               [ Read a sample ]
+   Pronunciations    ~/.config/alpheus/lexicon.txt  [ Edit ]
+   Reset             [ Back to bar.toml's speed and voice ]
+```
+
+Off (`[voice] tts` unset), the tab says `Read aloud is off: [voice] tts is not set in bar.toml`. A
+fixed speed (no `{speed}` in `tts` or `player`) hides the Speed row and says so; no `voices` hides the
+Voice row; no `lexicon` shows `not set in bar.toml`. Without the daemon the tab shows `the alpheus
+daemon is not running`, with an older one `the alpheus daemon is older than the control center;
+restart it`.
+
+### Using it
+
+`9` or `Tab`; `-`/`+` or ←/→ on Speed (one step of ×0.25 from ×0.50 to ×3.00, saved at once), ←/→ on
+Voice to move and Enter to save, Enter on Try, Edit or Reset. Edit opens the lexicon in `$VISUAL`,
+else `$EDITOR`, in the window (the window suspends while it runs); with neither set the status line
+says `set $EDITOR to edit` and nothing runs. A refusal of the daemon is shown as it says it
+(`dictation is running`, `no such voice`).
+
+### Configuration
+
+None of its own: `[voice]` in `bar.toml` (`tts`, `voices`, `speed`, `sample`, `lexicon`;
+[configuration](../configuration.md#voice)). What the page chooses is in
+`$XDG_STATE_HOME/alpheus/voice`, written by the daemon only.
+
+### How it is built
+
+`app/voice.rs` (the items, the speed step, the chooser, the three buttons and the editor's argv, over
+`Item::Voice(VoiceItem)`), `ui/voice.rs` (the rows: the tab draws its own, so `draw_item` is
+untouched), `Domain::Voice`, `Update::Voice` and `Op::VoiceSet`, `Op::VoiceSample` in `app/worker.rs`,
+the client `DaemonVoice` and the body `wire/voice.rs` in `alpheus-common`. Each speed step is shown at
+once and sent as one `voice-set` (the stale read of the domain is dropped while it is in flight); the
+editor goes through `Foreground` (`app/foreground.rs`).
+
+### Rules it keeps
+
+- `voice_items_follow_the_body` (`app/voice/tests.rs`): off, a fixed speed, no voices, no lexicon and
+  everything give exactly their rows.
+- `speed_steps_send_one_set_each`, `the_speed_stops_at_its_edges`: one `voice-set` per step, clamped to
+  50 and 300, nothing sent at an edge.
+- `enter_on_a_voice_sends_its_name`, `a_stale_voice_is_overwritten_by_enter_on_the_first`: the name, never
+  a value; a stale voice is overwritten.
+- `edit_hands_the_editor_the_lexicon`, `edit_without_an_editor_says_so`: `$VISUAL` before `$EDITOR`, the
+  path whole; no editor, no foreground.
+- `each_change_reads_the_tab_again`, `a_read_that_left_before_a_change_does_not_undo_it`,
+  `the_page_is_never_read_on_a_period`: a read after each change, none on a tick.
+- `ui/voice/tests.rs`: the whole screen at 80 by 24 and 87 by 26 for off, everything, a stale voice, a
+  fixed speed, the configuration's speed with no lexicon, no daemon, an older daemon and loading.
+
+### What it costs
+
+Nothing while the tab is not shown. Shown, one read of the daemon's socket when it is entered and after
+each change; never on a period, so it adds no wake-up to the window's own 100 ms turn
+([measurements](../measurements.md#control-center-parity-voice-2026-12-16)).

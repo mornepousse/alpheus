@@ -3,38 +3,20 @@
 //! Never: write a byte of the password, run a command, panic. Same guardrails as `mod.rs`.
 
 use super::*;
-use std::io;
 use std::ops::Range;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// The four bars of a network row, from the weakest step to the strongest.
 pub(super) const BARS: [char; 4] = ['▂', '▄', '▆', '█'];
 /// A saved network's tag.
 pub(super) const SAVED_TAG: &str = "saved";
 
-/// The Wi-Fi QR program, shipped beside the daemon.
-pub const PROGRAM: &str = "alpheus-wifi-qr";
 /// The connected network's tag when the program is there: a key (`s`) or a click shares it.
 pub const SHARE_TAG: &str = "share";
-
-/// The QR program beside the running executable `exe`, without asking whether it exists.
-pub fn qr_path(exe: io::Result<PathBuf>) -> Option<PathBuf> {
-    exe.ok()?.parent().map(|dir| dir.join(PROGRAM)).filter(|p| p.to_str().is_some())
-}
-
-/// The QR program, when it exists (`exists` is the one stat, at the panel's open).
-pub fn qr_program(exe: io::Result<PathBuf>, exists: impl Fn(&Path) -> bool) -> Option<PathBuf> {
-    qr_path(exe).filter(|p| exists(p))
-}
 
 /// What the Tools entry runs: the program alone, no argument; `Err` (said in the box) without it.
 pub fn qr_argv(program: Option<&Path>) -> Result<Option<Vec<String>>, String> {
     program.and_then(Path::to_str).map(|p| Some(vec![p.into()])).ok_or_else(|| "not installed".into())
-}
-
-/// The program's command line for the connection `uuid`.
-pub fn share_argv(program: &Path, uuid: &str) -> Vec<String> {
-    vec![program.to_string_lossy().into_owned(), "--uuid".into(), uuid.into()]
 }
 
 /// The widest tag sets the room every row keeps for its tag.
@@ -71,31 +53,6 @@ pub fn label(ssid: &[u8]) -> String {
 /// An SSID the detail cannot show: zeros only (a hidden network's), or nothing left once cleaned.
 pub fn hidden(ssid: &[u8]) -> bool {
     ssid.iter().all(|b| *b == 0) || label(ssid).is_empty()
-}
-
-/// An SSID that cannot be one nmcli argument as it is: empty, holding a NUL, starting with `-`
-/// (read as an option), not UTF-8, or one nmcli reads as something else: `h`, `he`, `hel`, `help`
-/// (the word help), or six hexadecimal groups (a BSSID). See docs/decisions.md, "An SSID that nmcli
-/// would misread is never passed to it".
-pub fn refused(ssid: &[u8]) -> bool {
-    ssid.is_empty()
-        || ssid.contains(&0)
-        || ssid.first() == Some(&b'-')
-        || std::str::from_utf8(ssid).is_err()
-        || b"help".starts_with(ssid)
-        || looks_like_bssid(ssid)
-}
-
-/// Six groups of one or two hexadecimal digits, joined by ':' or '-' (as libnm parses a BSSID).
-fn looks_like_bssid(ssid: &[u8]) -> bool {
-    // Tried once for each separator; `groups` counts the groups seen while `all` checks each one.
-    b":-".iter().any(|sep| {
-        let mut groups = 0;
-        ssid.split(|b| b == sep).all(|g| {
-            groups += 1;
-            (1..=2).contains(&g.len()) && g.iter().all(u8::is_ascii_hexdigit)
-        }) && groups == 6
-    })
 }
 
 /// "● HomeNet-5G  ▂▄▆█ 🔒 saved": ● on the connected one in the accent,

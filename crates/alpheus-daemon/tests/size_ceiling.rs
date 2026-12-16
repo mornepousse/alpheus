@@ -16,10 +16,9 @@ const SLACK: usize = 50;
 /// Production files over the ceiling, with their own ceiling (workspace-relative path, lines).
 const PRODUCTION_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/wayland.rs", 1528),
-    ("crates/alpheus-center/src/app/mod.rs", 1154),
+    ("crates/alpheus-center/src/app/mod.rs", 907),
     ("crates/alpheus-daemon/src/popup.rs", 1080),
     ("crates/alpheus-daemon/src/timer/app.rs", 1132),
-    ("crates/alpheus-center/src/app/displays.rs", 1034),
     ("crates/alpheus-daemon/src/quick/app.rs", 915),
     ("crates/alpheus-daemon/src/startup.rs", 940),
     ("crates/alpheus-daemon/src/painter/shape_tests.rs", 902),

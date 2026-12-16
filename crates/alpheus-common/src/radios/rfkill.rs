@@ -1,8 +1,9 @@
-//! The radios' kill switches, read when the quick panel opens (or 300 ms after a radio command):
+//! The radios' kill switches, read when the quick panel opens (or 300 ms after a radio command)
+//! and when the control center's Network tab is shown:
 //! at most `MAX_ENTRIES` entries `<rfkill_dir>/rfkill*/{type,soft,hard}`, each a short word or a
 //! `0`/`1`. Only the Wi-Fi, Bluetooth and WWAN switches count (`Kind`); a GPS, NFC or UWB one is
 //! left alone. Read only and capped (`read_capped`); never watched, never written: `rfkill
-//! block|unblock wlan bluetooth wwan` changes them (`quick/mod.rs`, `airplane_command`).
+//! block|unblock wlan bluetooth wwan` changes them (`quick_argv::airplane_argv`).
 //!
 //! Never:
 //! - write a switch, open `/dev/rfkill`, watch the switches or run a command (`the_tray_spawns_no_thread`
@@ -10,11 +11,12 @@
 //! - count a hard-blocked radio as one airplane mode can switch: a kill switch wins;
 //! - panic on what sysfs says (`the_radio_readers_have_no_panicking_path`).
 //!
-//! See: docs/features/quick-settings.md (the airplane mode row), docs/configuration.md
-//! (`[quick] airplane`, `rfkill_dir`).
+//! See: docs/features/quick-settings.md (the airplane mode row), docs/features/control-center.md,
+//! docs/configuration.md (`[quick] airplane`, `rfkill_dir`). Callers: the daemon's quick panel
+//! (`quick/app.rs`) and the control center.
 
-use crate::backlight::plain;
-use alpheus_common::theme::settings::read_capped;
+use super::plain;
+use crate::theme::settings::read_capped;
 use std::path::Path;
 
 /// Entries of the rfkill directory looked at, at most (a laptop lists two to four).

@@ -1,0 +1,28 @@
+---
+source: crates/alpheus-center/src/ui/sound/tests.rs
+expression: all
+---
+  1 Home 2 Sound 3 Network 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice       
+                                                                                
+ Outputs                                                                        
+ ▶   Dock D6000 Dell                 ██████████████████░░░░░░  75 %             
+   ● CasqueBT                        ███████████████░░░░░░░░░  62 %             
+                                                                                
+ Inputs                                                                         
+   ● Stereo Microphone               ████████████████████████ 100 % muted       
+                                                                                
+   [ Per-app mixer ]                                                            
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+ Sound · ready                                                                  
+ Enter Default  -/+ Volume  / Search  q Quit  F1 Help  Ctrl+P Palette  Esc Back

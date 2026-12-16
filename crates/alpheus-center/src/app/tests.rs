@@ -2,6 +2,7 @@
 //! sliders and toggles, the palette and the toasts. No terminal, no worker thread: each test calls
 //! the methods and passes the time it wants.
 
+use super::action::palette_entries;
 use super::testing::*;
 use super::*;
 use crate::backends::BackendError;
@@ -14,7 +15,7 @@ fn later(ms: u64) -> Instant {
 fn startup_requests_home() {
     let mut a = app();
     assert_eq!(a.tab, Tab::Home);
-    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.domains().to_vec())]);
+    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.read_domains(&a.session))]);
     assert_eq!(a.data.volume, Loadable::Loading);
 }
 
@@ -124,8 +125,8 @@ fn stale_read_ignored_during_a_toggle() {
 fn other_domains_keep_being_read_during_a_toggle() {
     let mut a = ready_app();
     a.toggle(ToggleId::Wifi, Instant::now());
-    a.on_update(Update::Dnd(Ok(true)), Instant::now());
-    assert_eq!(a.data.dnd, Loadable::Ready(true));
+    a.on_update(Update::Dnd(Ok(DndState { on: true, until: None })), Instant::now());
+    assert_eq!(a.toggle_loadable(ToggleId::Dnd), Loadable::Ready(true));
 }
 
 #[test]
@@ -204,7 +205,7 @@ fn changing_tab() {
     assert_eq!(a.search, Search::default());
     assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Audio])]);
     a.go_tab(Tab::Power, Instant::now());
-    assert!(a.take_requests().is_empty()); // nothing to read
+    assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Battery])]); // the daemon's battery reading, once
 }
 
 #[test]
@@ -224,16 +225,17 @@ fn items_per_tab() {
     a.go_tab(Tab::Power, Instant::now());
     assert_eq!(a.items(), PowerAction::ALL.iter().map(|p| Item::Button(Command::Power(*p))).collect::<Vec<_>>());
     a.go_tab(Tab::Network, Instant::now());
+    assert_eq!(a.items(), vec![Item::Toggle(ToggleId::Wifi), Item::WifiMore, Item::Button(Command::Open(External::Connections))]);
+    a.go_tab(Tab::Bluetooth, Instant::now());
     assert_eq!(
         a.items(),
         vec![
-            Item::Toggle(ToggleId::Wifi),
-            Item::Button(Command::Open(External::Network)),
-            Item::Button(Command::Open(External::Connections))
+            Item::Toggle(ToggleId::Bluetooth),
+            Item::BtDevice("AA:BB:CC:DD:EE:01".into()),
+            Item::BtDevice("00:11:22:33:44:55".into()),
+            Item::Button(Command::Open(External::Bluetooth))
         ]
     );
-    a.go_tab(Tab::Bluetooth, Instant::now());
-    assert_eq!(a.items(), vec![Item::Toggle(ToggleId::Bluetooth), Item::Button(Command::Open(External::Bluetooth))]);
 }
 
 #[test]
@@ -276,7 +278,7 @@ fn profile_is_bounded() {
 fn power_with_or_without_confirmation() {
     let mut a = ready_app();
     a.run_command(Command::Power(PowerAction::Poweroff), Instant::now());
-    assert_eq!(a.overlay, Overlay::Confirm(Confirm { action: PowerAction::Poweroff, yes_focused: false }));
+    assert_eq!(a.overlay, Overlay::Confirm(Confirm { action: Asked::Session(PowerAction::Poweroff), yes_focused: false }));
     assert!(a.take_requests().is_empty());
     a.close_confirm(false);
     assert_eq!(a.overlay, Overlay::None);
@@ -322,7 +324,7 @@ fn successful_action() {
     a.on_update(Update::Done(Op::SetWifi(false), Ok(())), Instant::now());
     assert_eq!(a.toasts[0].text, "Wi-Fi: off");
     assert_eq!(a.status.last.as_deref(), Some("Wi-Fi: off"));
-    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.domains().to_vec())]);
+    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.read_domains(&a.session))]);
     a.on_update(Update::Done(Op::SetDefault(116), Ok(())), Instant::now());
     assert_eq!(a.toasts[1].text, "Output: CasqueBT");
     a.on_update(Update::Done(Op::SetDefault(113), Ok(())), Instant::now());
@@ -351,7 +353,7 @@ fn failed_action() {
 fn tick_refreshes_home_every_second() {
     let mut a = ready_app();
     a.on_tick(later(1100));
-    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.domains().to_vec())]);
+    assert_eq!(a.take_requests(), vec![Request::Refresh(Tab::Home.read_domains(&a.session))]);
     a.on_tick(later(1500));
     assert!(a.take_requests().is_empty());
 }
@@ -365,16 +367,16 @@ fn tick_does_not_reread_a_failed_domain() {
     assert_eq!(r.len(), 1);
     let Request::Refresh(ds) = &r[0] else { panic!("{r:?}") };
     assert!(!ds.contains(&Domain::Dnd));
-    assert_eq!(ds.len(), 6);
+    assert_eq!(ds.len(), 7);
 }
 
 #[test]
 fn tick_refreshes_sound_network_bluetooth_every_two_seconds() {
     for (tab, d) in [
-        (Tab::Sound, Domain::Audio),
-        (Tab::Network, Domain::Network),
-        (Tab::Bluetooth, Domain::Bluetooth),
-        (Tab::Displays, Domain::Displays),
+        (Tab::Sound, vec![Domain::Audio]),
+        (Tab::Network, vec![Domain::Network, Domain::Airplane, Domain::Vpn]),
+        (Tab::Bluetooth, vec![Domain::Bluetooth, Domain::Paired]),
+        (Tab::Displays, vec![Domain::Displays, Domain::NightAuto]),
     ] {
         let mut a = ready_app();
         let t0 = Instant::now();
@@ -383,7 +385,7 @@ fn tick_refreshes_sound_network_bluetooth_every_two_seconds() {
         a.on_tick(t0 + Duration::from_millis(1100));
         assert!(a.take_requests().is_empty(), "{tab:?}: not read at 1 s");
         a.on_tick(t0 + Duration::from_millis(2100));
-        assert_eq!(a.take_requests(), vec![Request::Refresh(vec![d])], "{tab:?}: read at 2 s");
+        assert_eq!(a.take_requests(), vec![Request::Refresh(d)], "{tab:?}: read at 2 s");
         a.on_tick(t0 + Duration::from_millis(3000));
         assert!(a.take_requests().is_empty(), "{tab:?}: the period restarted from the read");
     }
@@ -540,7 +542,7 @@ fn an_empty_session_command_hides_its_power_action() {
     let labels = |a: &App| a.palette_matches().into_iter().map(|(l, _)| l).collect::<Vec<_>>();
     assert!(!labels(&a).contains(&"Log out".to_string()), "not in the palette either");
     // Everything empty but Suspend, which is fixed.
-    a.session = SessionCommands { lock: vec![], logout: vec![], reboot: vec![], poweroff: vec![], keep_awake: None };
+    a.session = SessionCommands { lock: vec![], logout: vec![], reboot: vec![], poweroff: vec![], ..SessionCommands::default() };
     assert_eq!(shown(&a), vec![PowerAction::Suspend]);
     assert!(!labels(&a).contains(&"Power off".to_string()));
     // The focus never points past the shorter list.
@@ -582,11 +584,11 @@ fn an_unconfigured_keep_awake_is_never_read() {
             .collect::<Vec<_>>()
     };
     let first = reads(&mut a);
-    assert_eq!(first.len(), 6, "the first load: {first:?}");
+    assert_eq!(first.len(), 7, "the first load: {first:?}");
     assert!(!first.contains(&Domain::KeepAwake));
     a.on_tick(later(1100));
     let tick = reads(&mut a);
-    assert_eq!(tick.len(), 6, "a later tick: {tick:?}");
+    assert_eq!(tick.len(), 7, "a later tick: {tick:?}");
     assert!(!tick.contains(&Domain::KeepAwake));
     // Leaving the tab and coming back reads the tab's domains again, still without it.
     a.go_tab(Tab::Sound, later(1200));

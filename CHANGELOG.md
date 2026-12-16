@@ -10,6 +10,44 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **The battery and the power menu's own rows in the control center's Power tab.** A Battery section
+  (health, limit, `Charge to 100 % until unplugged` / `Keep the limit`) with the quick panel's own
+  rule, answered by the daemon from memory (`battery`, `battery full|keep`; nothing new resident,
+  nothing wakes), and the `[[power.entry]]` rows of the bar's menu after the five buttons, with
+  their `confirm`. See [docs/features/control-center.md](docs/features/control-center.md#power).
+
+- **Shield in the control center.** The Network tab has the quick panel's Shield row: a switch and,
+  while the mode is on, the blocked USB devices, Enter allowing one. Two new verbs of the daemon's
+  socket carry it (`shield devices`, `shield allow <id>`, the latter only for an id of the last
+  listing). Hidden without `[shield]`. See [docs/features/control-center.md](docs/features/control-center.md#shield)
+  and [docs/features/shield.md](docs/features/shield.md).
+
+- **Home and Sound in the control center reach more of the quick panel.** Do not disturb for a while
+  (the panel's six durations, Enter or → on the tile, `until HH:MM` when timed), the keyboard
+  backlight as a slider after Brightness, the `[quick]` night light switch beside Keep awake, and
+  `m` to mute any audio node on the Sound tab (`mute` in `[keys]`). Nothing new is resident. See
+  [docs/features/control-center.md](docs/features/control-center.md).
+
+- **The night light and the paired Bluetooth devices in the control center.** The Displays tab has a
+  *Night light* row (`auto`, `on until 07:12`, `off until 07:12`, cycled with the arrows, hidden without
+  `[auto] night_light`), answered by the daemon (`night-light`, `night-light auto|on|off`); the BT tab
+  lists the paired devices, connected first, and Enter connects or disconnects one. See
+  [docs/features/control-center.md](docs/features/control-center.md).
+
+- **The control center reaches the panel's network rows.** The Network tab gains airplane mode, the
+  Wi-Fi networks in range (join, leave, share, `Log in…`) and the saved VPN profiles, each with the
+  panel's own command and hiding rule; `portal login` is a new verb on the daemon's socket. See
+  [docs/features/control-center.md](docs/features/control-center.md).
+
+- **A Voice tab in the control center, and a voice list in `[voice]`.** The ninth tab (`9`, `alpheus --tab
+  voice`) keeps a default reading speed and a voice among `[voice] voices = [{ name, value }]` (`{voice}` in
+  `tts`) in `$XDG_STATE_HOME/alpheus/voice`, reads a sample (`[voice] sample`, `alpheus-launch --read sample`),
+  opens the pronunciation file in `$VISUAL` or `$EDITOR` and resets; a speed stepped with the pill is saved when
+  the reading ends. `contrib/*-tts-lines --print-voices` prints the cached voices as `voices` lines. At rest the
+  daemon holds nothing more: 5 threads, 0 wake-ups, +0 to +12 KB anonymous with voices and a saved state; the
+  control center's PSS at start is +76 KB with nine tabs. See [docs/features/voice.md](docs/features/voice.md),
+  [docs/measurements.md](docs/measurements.md#control-center-parity-voice-2026-12-16).
+
 - **Kyutai TTS 1.6B for read aloud.** `contrib/kyutai-tts-lines` feeds Kyutai TTS (en_fr) one sentence
   per line, on an NVIDIA GPU with CUDA (no CPU fallback), with the same recording `estelle` comes
   from. See [docs/features/voice.md](docs/features/voice.md).

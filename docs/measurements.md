@@ -291,6 +291,29 @@ The one place a figure may be given against the delivery before it; older delive
 | Clean architecture, lots 2 and 3 (the battery moved into `src/features/battery/`, one object for the alerts and the tap), a pure refactor | −4…+4 KB anonymous at start, within the base's own 4 KB spread, vs. the base just before the move (after lot 1, which added only tests and guides) (`everything` of `startup_pss_per_source`, 3 pairings: `Pss_Anon` 1,148 → 1,148, 1,148 → 1,144, 1,144 → 1,148 KB; the base's own spread 4 KB); total PSS 10,060 → 10,250, 10,394 → 10,390, 10,390 → 10,394 KB, the first pairing's +190 KB a step of file pages alone (the base's first run read low; anon unchanged) | `startup_tray::pss_under_budget_and_stable` end of run 11,990 / 12,283 / 12,283 → 12,270 / 12,278 / 12,324 KB; `quick::quick_pss_idle_open_and_closed` idle 9,578 / 9,784 / 9,784 → 9,784 / 9,784 / 9,792 KB, open 9,890 / 10,190 / 10,184 → 10,190 / 10,190 / 10,152 KB, after 20 cycles 9,998 / 10,236 / 10,222 → 10,228 / 10,228 / 10,198 KB. Binary, stripped, bytes: daemon 8,967,096 → 8,967,096 (+0). Measured 2026-12-14, base `a7fc51ca` and tip `10704a13` on the build machine, each in a throwaway worktree with its own target directory, 3 alternated pairings under `flock -o`, `nice -n 19`, back to back |
 | The launcher's move (`src/launcher/` to `src/features/launcher/`, `config.rs` split into a folder), a pure move | Stripped binary 9,073,592 bytes, equal to the base to the byte; `Pss_Anon` 1,020 → 1,020 KB (`bar only`, `+ launcher`) and 1,160 → 1,160 KB (`everything`) in 3 pairings; total PSS `bar only` 9,384 → 9,384 KB, `everything` 10,581…10,593 → 10,593…10,622 KB (the base's own spread, 12 KB) | `startup_tray::startup_pss_per_source`, 3 alternated pairings on pc-simu, release, `flock -o`, `nice -n 19`, base `284f6fd5` against `9277782b` (the last commit of the move), each in its own worktree and target directory |
 
+### Control center: night light row and paired Bluetooth devices (2026-12-16)
+
+Measured on pc-simu, release builds, the base `5eaa3ca7` and the branch tip (`1d019a1a` plus the memory
+suite's fake line), each unpacked from a `git archive` into one scratch directory with a target
+directory of its own, under `flock -o /tmp/alpheus-memory.lock`, `nice -n 19`. The machine was busy with
+another lot's release build (load average 6 on 24 threads).
+
+| Measure | Base | Branch |
+|---|---:|---:|
+| `alpheus` PSS at start / every tab visited / after 20 more cycles, 3 alternated pairings (KB) | 3,645 / 3,869 / 3,977; 3,641 / 3,869 / 3,981; 3,645 / 3,873 / 3,977 | 3,717 / 3,953 / 4,061 (all three runs; 4,065 once) |
+| `alpheus` anonymous memory at the same three points (KB) | 720-724 / 884-888 / 992-996 | 720 / 892 / 1,000-1,004 |
+| `alpheus` peak RSS (KB) | 5,556-5,560 | 5,640-5,644 |
+| Stripped binaries, bytes: `alpheus` / `alpheus-demon` | 2,221,056 / 10,150,840 | 2,245,632 / 10,159,032 (+24,576 / +8,192) |
+| Daemon at rest, `auto_costs_no_thread_and_no_wakeup`, 3 runs | n/a | 5 threads, 0 loop wake-ups, 0 in all over 5 s, both bars |
+
+The control center is not resident and the Displays and BT tabs add one daemon read (`night-light`) and
+one `bluetoothctl devices Paired` to the 2-second read of their tab: +72 to +84 KB of file pages, anonymous
+memory within +8 KB. The daemon gains no thread, timer or poll: `night-light` is answered from memory and the
+clock when asked. Not measured: the daemon's wake-ups with the center open on each tab (no harness drives
+the real center against a real daemon); each request is one connection accepted by the loop already
+there. A first set of runs read the base 400-500 KB lower at start in another session (2,709 / 3,198 KB),
+the file-page noise of a shared machine: the figures above are back to back.
+
 ### The symbol picker (2026-12-15)
 
 Measured on pc-simu, release builds, each in a throwaway worktree with its own target directory, under
@@ -532,6 +555,49 @@ The voice tests compare the same bar of the same run:
   `a_watched_program_dies_on_interrupt_though_the_parent_ignores_it`). The runs above still reset SIGINT first
   (`perl -e '$SIG{INT}="DEFAULT"; exec @ARGV' -- ...`), as they predate the fix.
 
+### Control center parity: Voice (2026-12-16)
+
+Measured on pc-simu, release builds, the base `5eaa3ca7` (where Lot V started) and the tip `bc525847` (the
+Voice lots V1 and V2), each in its own scratch tree and target directory, under `flock -o`, `nice -n 19`,
+alternated and back to back, three runs each, SIGINT reset first. The tip carries all of V1 and V2
+(the saved settings, the verbs, the tab), not the tab alone.
+
+| Measure | Base (3 runs) | Tip (3 runs) |
+|---|---:|---:|
+| `startup_pss_per_source` `everything`, PSS at start (KB) | 10,554 / 10,554 / 10,566 | 10,782 / 10,786 / 10,782 |
+| same, `Pss_Anon` (KB) | 1,180 / 1,180 / 1,192 | 1,184 / 1,188 / 1,184 |
+| same, `bar only` PSS (KB) | 9,294 / 9,294 / 9,294 | 9,586 / 9,582 / 9,586 |
+| `voice_idle_with_tts_set`: `tts` set and idle over the same bar (KB, anonymous / PSS) | +24 / +24, +4 / +4, +0 / +0 | +20 / +84, +92 / +156, +0 / +44 |
+| `voice_off_costs_nothing` | 5 threads, 0 wake-ups, anonymous 1,212 to 1,216 vs 1,216 (one run 1,288 vs 1,212) | 5 threads, 0 wake-ups, anonymous 1,200 to 1,220 vs 1,220 to 1,224 |
+| `voice_idle_with_voices_and_a_saved_state` (voices and state over `tts` alone, tip only) | n/a | +0 / +0, +0 / +0, +12 / +12 KB (anonymous / PSS); 5 threads and 0 wake-ups, no engine |
+| `alpheus` (control center), PSS at start / every tab visited / after 20 more cycles (KB) | 3,641 / 3,869 / 3,981 (3 runs: 3,641 to 3,645, 3,869, 3,981 to 3,993) | 3,717 / 3,945 to 3,949 / 4,049 to 4,053 (eight tabs on the base, nine on the tip) |
+| same, anonymous at start / visited / cycled (KB) | 720 to 724 / 884 / 996 to 1,008 | 724 / 888 to 892 / 992 to 996 |
+| same, peak RSS (KB) | 5,560 to 5,572 | 5,628 to 5,632 |
+| control center at rest on Power (no period), 10 s, context switches / CPU ticks | 298 to 299 / 1 to 2 (Home: 458 to 463 / 5) | not measured (see below) |
+
+- The daemon's `everything` PSS rises by about 230 KB and `bar only` by about 290 KB on this machine against the
+  base: the binary is larger (code pages: the wire body, the settings, the verbs) while `Pss_Anon` is within
+  the runs' own spread (+4 to +8 KB). This is file pages, not heap, and the base's own readings of
+  `bar only` stay flat to the KB across runs, so it is a real step of the binary, paid once per daemon.
+- With `tts` set and idle the anonymous delta is within the bound (128 KB) in 3 of 3 runs; one run read
+  +92 KB, the others +20 and +0 (the base read +24, +4 and +0): the spread of the harness.
+- A `[voice]` with `voices` and a saved state holds nothing more than `tts` alone (+0, +0 and +12 KB), with
+  0 wake-ups and no thread: the state is read once at start. The test asserts that the daemon really read the
+  file (the speed and the voice by name) before it counts.
+- The control center walks nine tabs on the tip against eight: +76 KB PSS at start (the larger binary), the
+  visit and the 20 cycles grow the same as on the base (+228…+232 / +104 KB against +228 / +112…+124 KB) and anonymous
+  memory grows by the same amount (bound 1,024 KB). The Voice tab reads a daemon that is not there in this
+  harness and shows `the alpheus daemon is not running`.
+- **Wake-ups.** The control center's loop turns every 100 ms whatever the tab (`run.rs`'s `TURN`), so it has
+  no zero-wake-up rest; what the Voice tab owes is *nothing more* than a tab with no period. It has `refresh:
+  None` and `the_page_is_never_read_on_a_period` pins that a tick asks nothing, whatever the last read said.
+  The same 10 s on the tip's Voice tab was not run on pc-simu (the machine became unreachable before it);
+  the figures above for Power are the base's.
+- Not measured: the stripped binaries' sizes (pc-simu unreachable at that step). The daemon's two new verbs and
+  the state read answer from memory; nothing is resident that was not.
+- The tests bite: the one that reads the state asserts the speed and the voice; `the_page_is_never_read_on_a_period`
+  fails with `refresh: Some(2 s)` on the tab (mutated).
+
 ### The charge limit
 
 Measured 2026-12-07 on pc-simu, release builds, `startup_pss_per_source` of the memory suite
@@ -591,6 +657,79 @@ before the exec. The control center's figures include the Diag tab's journal che
 tries to open `/var/log/journal/*/system.journal` and reads nothing from it; no other session
 state, tool or bus is touched. The test also asserts that every call the tabs made was one a
 fake answers, so a changed argv cannot measure error screens.
+
+### The control center's Shield section (2026-12-16)
+
+Release, back to back against the base of the delivery (5eaa3ca7, its own target directory), three
+runs each of `the_control_center_stays_light_through_every_tab` (the real binary in a pseudo-terminal,
+every tab visited; no daemon runs in this test, so the Network tab's Shield section is the
+`the alpheus daemon is not running` row, the path every user without a running daemon sees), while
+other worktrees' builds ran on the same machine (load about 11):
+
+| | Base | With the section |
+|---|---:|---:|
+| PSS at start | 2,637 / 2,716 / 2,801 KB | 2,805 / 2,865 / 2,883 KB |
+| PSS, every tab visited | 2,948 / 2,973 / 2,998 KB | 3,018 / 3,037 / 3,041 KB |
+| PSS, after 20 more cycles | 3,081 / 3,144 / 3,265 KB | 3,145 / 3,175 / 3,209 KB |
+| Anonymous (start / visited / after cycles) | 724 / 880–888 / 996–1,004 KB | 720–724 / 888–892 / 992–1,000 KB |
+| Peak resident size | 5,496–5,504 KB | 5,560–5,568 KB |
+
+The deltas are inside the harness's drift (the base's own runs span 164 KB at start); the anonymous
+memory, the figure the leak bound reads, is unchanged within 8 KB, and the peak is +64 KB (the new
+code). The path with Shield on holds one `ShieldBody` of at most 32 devices (names at most 64
+characters) in the tab's data, replaced at each read, and was not measured on its own: the test has no
+daemon to answer it. On the daemon's side the two verbs add no thread, timer or watch: `shield devices`
+joins the one read of the blocked devices that `status` and the panel already share, and the daemon
+keeps the ids and names of the last listing (at most 32 entries) beside the model. At rest with the
+control center open, the daemon is not asked on the tab's 2 s period (Shield is read on entry, after a
+request and on F5 only); `shield_at_rest_no_wakeups` (the loop's own wake-ups, headless) is unchanged.
+
+### Home and Sound in the control center (2026-12-16)
+
+Do-not-disturb durations, the keyboard backlight, the `[quick]` night light switch, `m` to mute.
+Base `5eaa3ca7` (the plan's branch after Lot 0), tip `39911736`; pc-simu, release, each in its own
+extracted tree and target directory, `nice -n 19 flock -o /tmp/alpheus-memory.lock`, three
+alternated pairings, the real binary in the memory suite's pseudo-terminal with its fake tools.
+
+| What | Base | Tip | Reading |
+|---|---|---|---|
+| `alpheus` PSS at start (Home) | 2,929 (first run, reads low) / 3,496 / 3,496 KB | 3,580 / 3,580 / 3,576 KB | +80…+84 KB against the settled base runs |
+| after every tab (Sound included) | 3,157 / 3,720 / 3,720 KB | 3,804 / 3,808 / 3,812 KB | +84…+92 KB |
+| after 20 more cycles | 3,265 / 3,836 / 3,820 KB | 3,928 / 3,924 / 3,928 KB; anonymous 1,016 / 1,012 / 1,016 against 996 / 1,000 / 984 KB | +92…+108 KB total, +16…+32 KB anonymous; bound unchanged |
+| peak RSS | 5,560 / 5,564 / 5,548 KB | 5,656 / 5,652 / 5,656 KB | +92…+108 KB |
+| open: spawn to first full frame (`cpu`, the real binary in a pty) | 2.1 / 2.4 / 2.6 ms | 2.4 / 2.3 / 2.2 ms | within noise (budget: under 2 ms more) |
+| Tab walk | 6.1 / 6.1 / 6.2 ms | 6.3 / 6.1 / 6.0 ms | unchanged |
+| first render of the Home dashboard (`first_render`, 120 x 36) | 323 / 311 / 309 us (median of 20: 219 / 214 / 210 us) | 372 / 494 / 310 us (median of 20: 212 / 213 / 212 us) | the medians are equal; the tip's second sample is one outlier |
+
+The daemon is not involved: every new Home read is a file (the do-not-disturb state, which the tile
+already read) or a sysfs LED, and the new actions run `brightnessctl`, `wpctl` or the user's own
+toggle, or send a `dnd on` request the bar already answers; the control center sends the daemon
+nothing at rest, so its idle wake-ups are those of the base (no daemon run was needed for this
+delivery). **The X230t figure of Home's open time is pending**: `192.168.1.20` did not answer
+(`No route to host`) on 2026-12-16; the pc-simu and P16-class figures above stand in until it is
+back. The binary's growth is code (the durations list, the gauges, the night light's reader), no new
+dependency, thread or timer.
+
+### The control center's Network tab (2026-12-16)
+
+Airplane mode, the Wi-Fi list and the VPN profiles in the Network tab (Lot N of the control center
+parity plan). Release builds on the P16 (pc-simu was not used: the lot's measurements were run locally,
+`nice -n 19`), the lot's branch back to back with its base (5eaa3ca7), each in its own worktree and
+target directory. The memory test's `nmcli` fake answers 32 networks (16 with a saved profile) and 16
+VPN profiles, so the Network tab is visited with both lists full.
+
+| Measure | base | branch | Notes |
+|---|---:|---:|---|
+| Control center PSS, start / every tab / after 20 cycles (3 runs) | 2,885 / 3,190 / 3,202; 2,878 / 3,078 / 3,278; 3,089 / 3,301 / 3,417 KB | 3,120 / 3,148 / 3,228; 2,982 / 3,390 / 3,311; 3,121 / 3,277 / 3,429 KB | `-p alpheus --test memory`: the same range on both sides, the run-to-run drift is larger than the difference |
+| Control center, anonymous memory, after the cycles | 984, 984, 988 KB | 1,076, 1,088, 1,028 KB | +40 to +100 KB: the two lists and their fixtures' strings |
+| Control center, peak RSS | 5,484 / 5,484 / 5,488 KB | 5,580 / 5,560 / 5,500 KB | +12 to +96 KB |
+| Daemon, release binary | 10,150,840 B | 10,154,936 B | +4,096 B: the `portal login` answer and the moved helpers |
+| Daemon at rest, wake-ups | | | unchanged by construction: the only daemon change is one verb answered on the existing socket, no timer, thread or poll |
+| One refresh of the Network tab on its period | 2 `nmcli` runs | 3 `nmcli` runs | the VPN list is the one run more; the Wi-Fi list (one run, plus one per saved profile, 16 at most) and the rescan run when the tab is shown and after an action only, never on the period |
+
+Not measured: the time of a Network refresh on the X230t (the machine was not reached from this session);
+the budget (no slower than today's by more than one `nmcli` run on the period) holds by count, as the
+last row says.
 
 ### Network extras (2026-12-15)
 
@@ -805,6 +944,28 @@ the card warm is three times shorter for the keyring and eight times for gpg, an
 after the card closes (the keyring prompt exits 4.5 s after the answer, the pinentry at once; the
 script's final `pgrep` on its marker found nothing). The polkit prompt's figures moved by
 472 KB at first and are back to the base's after the fix above.
+
+### The control center's Power tab: Battery section and menu rows (2026-12-16)
+
+Release, pc-simu, base `5eaa3ca7` against the tip of the Power lot, each in a throwaway directory with
+its own target directory, three alternated pairings under `flock -o /tmp/alpheus-memory.lock`,
+`nice -n 19`, `the_control_center_stays_light_through_every_tab` (the Power tab is visited, its battery
+read goes to a socket that does not exist, so the section shows the daemon's error):
+
+| Part | Base | Tip |
+|---|---:|---:|
+| `alpheus` PSS at start | 3,620–3,624 KB | 3,692 KB (+68…+72) |
+| every tab visited | 3,848 KB | 3,920–3,924 KB (+72…+76) |
+| after 20 more cycles | 3,952–3,960 KB | 4,028 KB (+68…+76) |
+| anonymous (start / every tab / after cycles) | 720–724 / 884 / 988–996 KB | 724 / 888–892 / 996 KB (+0…+8) |
+| peak resident size | 5,552–5,560 KB | 5,628 KB (+68…+76) |
+| stripped binary, bytes | `alpheus` 2,221,056; `alpheus-demon` 10,154,936 | 2,225,152; 10,159,032 (+4,096 each) |
+
+The growth is file-backed pages (the code of the section and the rows); the anonymous memory, which
+the leak bound reads, moves within 8 KB. The daemon only gained two routes answered from memory
+(`battery`, `battery full|keep`): no thread, timer or resident state was added, so its wake-ups at
+rest are unchanged by construction; its own start and steady PSS were not re-measured. The headless
+`battery_verb_round_trip` checks the round trip on a real daemon.
 
 ## CPU
 

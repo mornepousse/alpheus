@@ -420,7 +420,7 @@ fn verb_arg<'a, T>(
 }
 
 /// The words `--read` takes, for the usage errors.
-const READ_WORDS: &str = "selection, area, pause, faster, slower, next or stop";
+const READ_WORDS: &str = "selection, area, pause, faster, slower, next, stop or sample";
 
 /// `--dictate`'s optional word: absent (or followed by another option) is a toggle.
 fn dictate_arg<'a>(it: &mut std::iter::Peekable<impl Iterator<Item = &'a OsString>>) -> Result<DictateVerb, String> {
@@ -714,6 +714,16 @@ fn option_of(request: &Request) -> &'static str {
         Request::Read(_) => "--read",
         Request::Dictate(_) => "--dictate",
         Request::Center(_) => "--center",
+        // The control center's own verbs: this client never sends them.
+        Request::Battery
+        | Request::BatteryAsk(_)
+        | Request::NightLight
+        | Request::NightLightSet(_)
+        | Request::ShieldDevices
+        | Request::ShieldAllowId(_)
+        | Request::VoiceSettings
+        | Request::VoiceSet(_)
+        | Request::PortalLogin => "the control center",
     }
 }
 

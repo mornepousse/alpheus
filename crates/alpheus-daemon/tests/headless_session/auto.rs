@@ -39,3 +39,24 @@ fn without_the_key_no_gamma_is_bound() {
     assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
     assert_eq!(d.log().into_iter().find(|l| l.contains("night light:")), None, "{:?}", d.log());
 }
+
+/// The control center's `night-light` over the socket. Without the key there is no row (`off`) and a
+/// choice is refused; with it, the headless output refuses gamma, so the row says `in use` and a
+/// choice is refused again, never applied.
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn night_light_round_trip() {
+    use alpheus_common::launcher_ipc::NightSet;
+    let sway = Sway::start("night-light-ask", 1);
+    let _hypr = FakeHyprland::start(&sway.runtime, SIGNATURE);
+    let d = start_daemon(&sway);
+    assert!(d.wait_for("bar placed on HEADLESS-1", DELAY), "{:?}", d.log());
+    assert_eq!(launcher(&sway, &Request::NightLight), Reply::NightLight("off\n".into()));
+    assert!(matches!(launcher(&sway, &Request::NightLightSet(NightSet::Off)), Reply::Error(_)));
+    drop(d);
+    let toml = format!("[auto]\nnight_light = {{ from = \"{}\", to = \"{}\" }}\n", hhmm(12 * 60 + 10), hhmm(12 * 60 - 10));
+    let d = start_daemon_with(&sway, &DaemonOptions { bar_toml: Some(&toml), ..DaemonOptions::default() });
+    assert!(d.wait_for("night light: a gamma control failed", DELAY), "{:?}", d.log());
+    assert_eq!(launcher(&sway, &Request::NightLight), Reply::NightLight("auto\nin-use yes\n".into()));
+    assert!(matches!(launcher(&sway, &Request::NightLightSet(NightSet::On)), Reply::Error(_)));
+}

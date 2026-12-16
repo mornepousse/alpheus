@@ -566,3 +566,14 @@ fn an_older_daemon_names_the_voice_options() {
         assert!(err.contains(&format!("`{option}`")), "{err}");
     }
 }
+
+/// `--read sample` reaches a daemon that predates it as an unknown read word: exit 3, naming the option.
+#[test]
+fn an_older_daemon_does_not_know_read_sample() {
+    assert_eq!(parse_args(&args(&["--read", "sample"])), Ok(Invocation::Read(ReadVerb::Sample)));
+    assert!(parse_args(&args(&["--read", "loudly"])).unwrap_err().contains("sample"), "the usage error names it");
+    assert!(USAGE.contains("--read sample"), "the usage says it");
+    let (code, err) = old_daemon_answer(&Request::Read(ReadVerb::Sample), "malformed request: unknown read word \"sample\"");
+    assert_eq!(code, EXIT_UNREACHABLE);
+    assert!(err.contains("`--read`"), "{err}");
+}

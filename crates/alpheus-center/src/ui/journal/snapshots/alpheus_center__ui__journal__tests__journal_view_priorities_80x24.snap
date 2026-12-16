@@ -1,9 +1,8 @@
 ---
-source: crates/alpheus/src/ui/journal/tests.rs
-assertion_line: 61
+source: crates/alpheus-center/src/ui/journal/tests.rs
 expression: "rows(&a, 80, 24)"
 ---
-  1 Home  2 Sound  3 Network  4 BT  5 Power  6 Displays  7 Theme  8 Diag        
+  1 Home 2 Sound 3 Network 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice       
                                                                                 
  Journal · Errors this boot                                            Esc back 
  unit: any  ·  level: err and worse  ·  follow: off  ·  / filter                
