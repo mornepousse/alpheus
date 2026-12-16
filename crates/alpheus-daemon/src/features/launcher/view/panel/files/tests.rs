@@ -277,7 +277,20 @@ fn a_text_preview_snapshot() {
     let text = tool_text(&rows);
     assert!(text.iter().any(|r| r.contains("first line")) && text.iter().any(|r| r.contains("second line")), "{text:#?}");
     assert_no_raw_hostile_characters(&rows);
+    assert!(
+        text.iter().any(|r| r.contains("Esc  Back")) && !text.iter().any(|r| r.contains("Esc  Close")),
+        "Esc closes the preview first: {text:#?}"
+    );
     insta::assert_snapshot!("text_preview", snapshot_with_shapes(&rows));
+}
+
+#[test]
+fn the_footer_says_close_again_once_the_preview_is_off() {
+    let (mut l, b) = previewing(thumb());
+    l.key(Key::Escape);
+    assert!(l.preview.is_none());
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text.iter().any(|r| r.contains("Esc  Close")) && !text.iter().any(|r| r.contains("Esc  Back")), "{text:#?}");
 }
 
 #[test]

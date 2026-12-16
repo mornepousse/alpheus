@@ -34,6 +34,8 @@ const MODE_CLOSE_HINTS: [Hint; 2] = [(&["Tab"], "Mode"), (&["Esc"], "Close")];
 // The menus with no modes row.
 const CHOOSE_HINTS: [Hint; 2] = [(&["⏎"], "Choose"), (&["Esc"], "Cancel")];
 const SWITCH_HINTS: [Hint; 3] = [(&["⏎"], "Focus"), (&["Tab"], "Next"), (&["Esc"], "Close")];
+/// With Quick Look on, Esc closes the preview first: it goes back to the list.
+const PREVIEW_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Back")];
 const OPEN_LIST_HINTS: [Hint; 4] = [(&["⏎"], "Open"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const COPY_LIST_HINTS: [Hint; 4] = [(&["⏎"], "Copy"), (&["Ctrl", "K"], "Actions"), (&["Tab"], "Mode"), (&["Esc"], "Close")];
 const COPY_BARE_LIST_HINTS: [Hint; 3] = [(&["⏎"], "Copy"), (&["Ctrl", "K"], "Actions"), (&["Esc"], "Close")];
@@ -144,6 +146,7 @@ fn hints(l: &Launcher) -> &'static [Hint] {
     // Ctrl+K lists what a file or a symbol can do, when it can do anything.
     let listed = source.is_some_and(|s| !row_actions(l, s).is_empty());
     match (l.mode, source) {
+        (_, Some(Source::File(_))) if listed && tabs && l.preview.as_ref().is_some_and(|p| p.on) => &PREVIEW_HINTS,
         (_, Some(Source::File(_))) if listed && tabs => &OPEN_LIST_HINTS,
         (_, Some(Source::Symbol(_))) if listed && copies => {
             if tabs {
