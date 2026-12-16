@@ -94,3 +94,13 @@ Offered and not ticked: translate the selection, a local LLM on the selection, i
 clipboard history, an offline dictionary, hot corners, auto-hiding bar, workspace thumbnails,
 quick look, query history, text replacement, automatic do-not-disturb, pause on lock, microphone
 muted by default, per-device volume, a profile on display hotplug, lock when the phone leaves.
+
+## The control center (2026-12-16)
+
+- **Voice page and quick-panel parity in the control center**: a Voice tab (the reading speed kept
+  across readings and restarts, the voice chosen among those the engine offers, a sample read, the
+  pronunciation list opened in the editor, the choices in a state file since `bar.toml` is
+  read-only), and every row of the quick panel reachable from Super+A (Shield, the battery's charge
+  limit, airplane mode, keyboard backlight, night light, VPN, Wi-Fi and Bluetooth lists, timed
+  do-not-disturb, the microphone). **wanted** (2026-12-16); spec
+  `docs/superpowers/specs/2026-12-16-control-center-parity-design.md`.
