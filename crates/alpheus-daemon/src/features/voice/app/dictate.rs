@@ -142,6 +142,10 @@ impl Dictator {
 
     /// A child's pidfd turned readable.
     pub fn child_ready(&mut self, cx: &Cx, who: Who, generation: u64) -> Ready {
+        // The reading's children (engine, player) are the reading's, never a dictation's.
+        if matches!(who, Who::Engine | Who::Player) {
+            return Ready::Stale;
+        }
         let Some(run) = self.running.as_mut().filter(|r| r.who == who && r.generation == generation) else { return Ready::Stale };
         let Some(code) = run.child.try_exit() else { return Ready::Pending };
         // The loop removes this watch on our answer: it must not be removed again.
@@ -313,7 +317,8 @@ impl Dictator {
     /// The running child dropped (killed and reaped when it still runs); its watch to be removed.
     fn end_child(&mut self, out: &mut Out) {
         if let Some(run) = self.running.take() {
-            out.unwatch = run.token.or(out.unwatch.take());
+            debug_assert!(out.unwatch.is_none(), "one watch is removed per answer");
+            out.unwatch = run.token;
             out.started = false;
         }
     }
