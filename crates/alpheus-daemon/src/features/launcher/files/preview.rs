@@ -1,5 +1,5 @@
 //! Quick Look: what the preview pane shows for a recent file. An existing freedesktop thumbnail
-//! (`$XDG_CACHE_HOME/thumbnails/{large,normal}/<md5 of the URI>.png`, decoded with the `png` crate the
+//! (`$XDG_CACHE_HOME/thumbnails/{x-large,large,normal}/<md5 of the URI>.png`, decoded with the `png` crate the
 //! daemon already has, never a new decoder), else the head of a text file. Nothing here makes a thumbnail.
 //!
 //! Everything read is bounded and untrusted: the thumbnail's size, dimensions and decoded bytes are
@@ -76,23 +76,36 @@ pub fn load(file: &RecentFile, env: &PreviewEnv) -> PreviewContent {
     text_head(file).map_or(PreviewContent::Nothing, PreviewContent::Text)
 }
 
-/// `large/` then `normal/`. A remote file's modification time is not known (it was never `stat`ed),
-/// so the check is skipped for it; a local file without facts cannot be checked and gets none.
+/// The thumbnail files that exist for `href`, largest size first (`x-large/`, `large/`, `normal/`).
+fn candidates(href: &str, env: &PreviewEnv) -> Vec<PathBuf> {
+    let name = format!("{}.png", md5::hex(&md5::md5(href.as_bytes())));
+    ["x-large", "large", "normal"]
+        .iter()
+        .map(|size| env.cache_home.join("thumbnails").join(size).join(&name))
+        .filter(|p| std::fs::symlink_metadata(p).is_ok())
+        .collect()
+}
+
+/// `x-large/`, `large/` then `normal/`. A remote file's modification time is not known (it was never
+/// `stat`ed), so the check is skipped for it; a local file without facts cannot be checked and gets
+/// none. The mount table is read only once a candidate exists.
 fn thumbnail(file: &RecentFile, env: &PreviewEnv) -> Option<Thumb> {
     let mtime = match (file.remote, file.facts) {
         (true, _) => None,
         (false, Some(f)) => Some(f.mtime),
         (false, None) => return None,
     };
-    let name = format!("{}.png", md5::hex(&md5::md5(file.href.as_bytes())));
+    let found = candidates(&file.href, env);
+    if found.is_empty() {
+        return None;
+    }
     let mounts = read_mounts(&env.mountinfo).filter(|m| m.has_root())?;
-    ["large", "normal"].iter().find_map(|size| {
-        let path = env.cache_home.join("thumbnails").join(size).join(&name);
+    found.iter().find_map(|path| {
         // A cache behind a network mount (or a link into one) is never touched.
         if path.to_str().is_none_or(|p| through_remote(p, &mounts)) {
             return None;
         }
-        decode_thumb(&path, mtime)
+        decode_thumb(path, mtime)
     })
 }
 

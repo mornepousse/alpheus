@@ -85,6 +85,32 @@ fn large_before_normal() {
 }
 
 #[test]
+fn x_large_before_large_before_normal() {
+    let s = Scratch::new(MOUNTS_LOCAL);
+    std::fs::create_dir_all(s.root.join("cache/thumbnails/x-large")).unwrap();
+    write(&s.thumb_path("normal", HREF), &png_bytes(128, [0, 255, 0, 255], Some("100"), true));
+    write(&s.thumb_path("large", HREF), &png_bytes(256, [255, 0, 0, 255], Some("100"), true));
+    write(&s.thumb_path("x-large", HREF), &png_bytes(400, [0, 0, 255, 255], Some("100"), true));
+    let PreviewContent::Thumb(t) = load(&image(HREF, Some(100)), &s.env()) else { panic!("no thumbnail") };
+    assert_eq!(t.width, 400);
+    // A refused x-large falls through to the next size.
+    write(&s.thumb_path("x-large", HREF), &png_bytes(400, [0, 0, 255, 255], Some("1"), true));
+    let PreviewContent::Thumb(t) = load(&image(HREF, Some(100)), &s.env()) else { panic!("no thumbnail") };
+    assert_eq!(t.width, 256);
+}
+
+#[test]
+fn only_the_thumbnails_that_exist_are_candidates() {
+    let s = Scratch::new(MOUNTS_LOCAL);
+    assert!(candidates(HREF, &s.env()).is_empty(), "no thumbnail, no mount table to read");
+    write(&s.thumb_path("normal", HREF), &png_bytes(8, [0; 4], Some("1"), true));
+    assert_eq!(candidates(HREF, &s.env()), vec![s.thumb_path("normal", HREF)]);
+    std::fs::create_dir_all(s.root.join("cache/thumbnails/x-large")).unwrap();
+    write(&s.thumb_path("x-large", HREF), &png_bytes(8, [0; 4], Some("1"), true));
+    assert_eq!(candidates(HREF, &s.env()), vec![s.thumb_path("x-large", HREF), s.thumb_path("normal", HREF)]);
+}
+
+#[test]
 fn normal_when_large_is_refused() {
     let s = Scratch::new(MOUNTS_LOCAL);
     write(&s.thumb_path("large", HREF), &png_bytes(256, [255, 0, 0, 255], Some("1"), true));
