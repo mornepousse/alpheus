@@ -459,6 +459,35 @@ fn the_query_history_logs_a_fixed_word() {
     }
     let q = production_code(&file("features/launcher/queries.rs"));
     assert!(!q.contains("log(") && !q.contains("crate::log"), "queries.rs logs nothing");
+    // Nothing in the record and forget paths formats, prints or logs anything but the fixed word:
+    // the query is a local there, and a `{}` or `{q}` would carry it out.
+    let run = production_code_without_comments(&file("features/launcher/run.rs"));
+    let outcome = production_code_without_comments(&file("features/launcher/surface/outcome.rs"));
+    let paths = [
+        ("queries.rs", q.clone()),
+        ("run.rs record_query", function_body(&run, "fn record_query(").to_string()),
+        ("outcome.rs recall", function_body(&outcome, "fn recall(").to_string()),
+        ("outcome.rs forget_query", function_body(&outcome, "fn forget_query(").to_string()),
+    ];
+    for (what, body) in paths {
+        for w in [
+            "format!(",
+            "format_args!(",
+            "println!(",
+            "eprintln!(",
+            "print!(",
+            "eprint!(",
+            "dbg!(",
+            "write!(",
+            "writeln!(",
+            "panic!(",
+            "{}",
+            "{:?}",
+            "{q}",
+        ] {
+            assert!(!body.contains(w), "{w} in {what}: a query would reach a log or a message");
+        }
+    }
 }
 
 /// Quick notes: a press on the bar while the pad is open closes
