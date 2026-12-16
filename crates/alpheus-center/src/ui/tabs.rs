@@ -31,7 +31,7 @@ use crate::app::{App, Item, Loadable, toggle_label};
 use crate::theme::{Shape, Theme};
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
-use ratatui::style::{Modifier, Style};
+use ratatui::style::{Color, Modifier, Style};
 
 /// Maximum width of a slider bar, in cells.
 const BAR_W: u16 = 24;
@@ -182,31 +182,7 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
         Item::Profile => {
             put(buf, body, lx, y, "Energy profile", label_style);
             hits.push(row, Target::Item(i));
-            match &app.data.profiles {
-                Loadable::Loading => {
-                    put(buf, body, vx, y, "…", Style::default().fg(th.muted));
-                }
-                Loadable::Failed(e) => {
-                    put(buf, body, vx, y, &format!("✗ {e}"), Style::default().fg(th.error));
-                }
-                Loadable::Ready(p) => {
-                    let mut x = vx;
-                    for (j, name) in p.available.iter().enumerate() {
-                        let active = *name == p.active;
-                        let text = format!(" {} ", profile_label(name));
-                        let w = if rail {
-                            let (fg, fill) = if active { (th.on_accent, hue) } else { (th.ink(th.muted, th.raised, 3.0), th.raised) };
-                            let fill = if line && !active { th.muted } else { fill };
-                            shape::chip(buf, body, x, y, &text, Ink { fg, fill, behind, bold: active }, th.shape)
-                        } else {
-                            let style = if active { th.filled() } else { Style::default().fg(th.muted) };
-                            put(buf, body, x, y, &text, style)
-                        };
-                        hits.push(Rect::new(x, y, w, 1), Target::ProfileOption(j));
-                        x = x.saturating_add(w + 1);
-                    }
-                }
-            }
+            draw_profile_value(buf, body, vx, y, behind, app, hits, rail);
         }
         Item::DisplayProfiles => displays::draw_profiles(buf, body, y, focused, app, hits, rail),
         Item::Output(name) => displays::draw_output(buf, body, y, i, name, focused, app, hits, rail),
@@ -220,6 +196,40 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
             };
             // Clickable area intentionally limited to the drawn button (not the whole row).
             hits.push(Rect::new(body.x, y, w + 2, 1), Target::Item(i));
+        }
+    }
+}
+
+/// The values of the "Energy profile" row: `…` while loading, the error, or one chip per profile
+/// (the active one filled), each clickable.
+// It takes more arguments than clippy's default limit allows.
+#[allow(clippy::too_many_arguments)]
+fn draw_profile_value(buf: &mut Buffer, body: Rect, vx: u16, y: u16, behind: Color, app: &App, hits: &mut HitMap, rail: bool) {
+    let th = &app.theme;
+    let (hue, line) = (tab_hue(th, app.tab), th.shape == Shape::Line);
+    match &app.data.profiles {
+        Loadable::Loading => {
+            put(buf, body, vx, y, "…", Style::default().fg(th.muted));
+        }
+        Loadable::Failed(e) => {
+            put(buf, body, vx, y, &format!("✗ {e}"), Style::default().fg(th.error));
+        }
+        Loadable::Ready(p) => {
+            let mut x = vx;
+            for (j, name) in p.available.iter().enumerate() {
+                let active = *name == p.active;
+                let text = format!(" {} ", profile_label(name));
+                let w = if rail {
+                    let (fg, fill) = if active { (th.on_accent, hue) } else { (th.ink(th.muted, th.raised, 3.0), th.raised) };
+                    let fill = if line && !active { th.muted } else { fill };
+                    shape::chip(buf, body, x, y, &text, Ink { fg, fill, behind, bold: active }, th.shape)
+                } else {
+                    let style = if active { th.filled() } else { Style::default().fg(th.muted) };
+                    put(buf, body, x, y, &text, style)
+                };
+                hits.push(Rect::new(x, y, w, 1), Target::ProfileOption(j));
+                x = x.saturating_add(w + 1);
+            }
         }
     }
 }
