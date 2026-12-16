@@ -11,12 +11,12 @@ expression: "shield_tab(two_devices(), 80, 24)"
    Ethernet   Wired connection 1  (enp0s0u1u2i10)                               
                                                                                 
    [ Choose a network ]                                                         
-   [ Edit connections ]                                                         
                                                                                 
    Shield              [■] on                                                   
      1234:5678  Example Stick                                                   
      abcd:0001  Example Keyboard                                                
                                                                                 
+   [ Edit connections ]                                                         
                                                                                 
                                                                                 
                                                                                 

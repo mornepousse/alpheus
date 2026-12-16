@@ -9,6 +9,7 @@
 
 use super::{BResult, run_ok, unparsable};
 use crate::exec::Executor;
+use crate::quick_argv::vpn_argv;
 use std::sync::Arc;
 
 const TOOL: &str = "nmcli";
@@ -27,9 +28,24 @@ pub struct NetStatus {
     pub active: Vec<Connection>,
 }
 
+/// A saved VPN or WireGuard profile, as the quick panel lists them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VpnProfile {
+    pub name: String,
+    pub uuid: String,
+    pub active: bool,
+}
+
+/// The profiles the VPN section lists, at most.
+pub const VPN_MAX: usize = 16;
+
 pub trait Network: Send + Sync {
     fn status(&self) -> BResult<NetStatus>;
     fn set_wifi(&self, on: bool) -> BResult<()>;
+    /// The saved `vpn` and `wireguard` profiles, the active ones first, then by name, at most `VPN_MAX`.
+    fn vpn_profiles(&self) -> BResult<Vec<VpnProfile>>;
+    /// Brings a profile up or down (`nmcli connection up|down uuid <uuid>`, the panel's line).
+    fn vpn_set(&self, uuid: &str, up: bool) -> BResult<()>;
 }
 
 pub struct NmCli {
@@ -52,6 +68,42 @@ impl Network for NmCli {
     fn set_wifi(&self, on: bool) -> BResult<()> {
         run_ok(&*self.exec, TOOL, &["radio", "wifi", if on { "on" } else { "off" }]).map(|_| ())
     }
+
+    fn vpn_profiles(&self) -> BResult<Vec<VpnProfile>> {
+        parse_vpn(&run_ok(&*self.exec, TOOL, &["-t", "-f", "NAME,UUID,TYPE,ACTIVE", "connection", "show"])?)
+    }
+
+    fn vpn_set(&self, uuid: &str, up: bool) -> BResult<()> {
+        if !valid_uuid(uuid) {
+            return Err(unparsable(TOOL, "a profile uuid"));
+        }
+        run_argv(&*self.exec, &vpn_argv(uuid, up))
+    }
+}
+
+/// Runs a line built by `quick_argv` (the program first): the one way the panel's own lines run here.
+fn run_argv(exec: &dyn Executor, argv: &[String]) -> BResult<()> {
+    let args: Vec<&str> = argv[1..].iter().map(String::as_str).collect();
+    run_ok(exec, &argv[0], &args).map(|_| ())
+}
+
+/// The VPN and WireGuard profiles of `connection show`: a profile with a uuid nmcli could not take
+/// as one argument is dropped.
+pub fn parse_vpn(out: &str) -> BResult<Vec<VpnProfile>> {
+    let mut v = Vec::new();
+    for line in out.lines().filter(|l| !l.trim().is_empty()) {
+        let f = split_terse(line);
+        if f.len() != 4 {
+            return Err(unparsable(TOOL, format!("{} fields instead of 4", f.len())));
+        }
+        if !matches!(f[2].as_str(), "vpn" | "wireguard") || !valid_uuid(&f[1]) {
+            continue;
+        }
+        v.push(VpnProfile { name: f[0].clone(), uuid: f[1].clone(), active: f[3] == "yes" });
+    }
+    v.sort_by(|a, b| b.active.cmp(&a.active).then_with(|| a.name.cmp(&b.name)));
+    v.truncate(VPN_MAX);
+    Ok(v)
 }
 
 /// Fields separated by ":"; a field's ":" and "\" are escaped with "\".
@@ -162,6 +214,51 @@ mod tests {
         assert!(st.wifi_enabled);
         assert_eq!(st.active.len(), 4);
         n.set_wifi(false).unwrap();
+    }
+
+    const U1: &str = "11111111-2222-4333-8444-555555555555";
+    const U2: &str = "11111111-2222-4333-8444-666666666666";
+
+    #[test]
+    fn vpn_profiles_are_parsed_bounded_and_ordered() {
+        let out = format!(
+            "work-vpn:{U1}:vpn:no\nWired connection 1:{U2}:802-3-ethernet:yes\nwg\\:home:{U2}:wireguard:yes\nbad:not a uuid:vpn:no\n"
+        );
+        let v = parse_vpn(&out).unwrap();
+        assert_eq!(
+            v,
+            vec![
+                VpnProfile { name: "wg:home".into(), uuid: U2.into(), active: true },
+                VpnProfile { name: "work-vpn".into(), uuid: U1.into(), active: false },
+            ],
+            "the Ethernet profile and the one without a uuid are dropped, the active one first, `:` unescaped"
+        );
+        let many: String = (0..20).map(|i| format!("vpn-{i:02}:11111111-2222-4333-8444-5555555555{i:02}:vpn:no\n")).collect();
+        let v = parse_vpn(&many).unwrap();
+        assert_eq!(v.len(), VPN_MAX);
+        assert_eq!(v[15].name, "vpn-15");
+        assert!(parse_vpn("only:two\n").is_err());
+    }
+
+    #[test]
+    fn enter_brings_a_profile_up_or_down() {
+        let f = Arc::new(FakeExecutor::new());
+        f.ok("nmcli -t -f NAME,UUID,TYPE,ACTIVE connection show", &format!("work-vpn:{U1}:vpn:no\n"));
+        f.ok(&format!("nmcli connection up uuid {U1}"), "");
+        f.ok(&format!("nmcli connection down uuid {U1}"), "");
+        let n = NmCli::new(f.clone());
+        assert_eq!(n.vpn_profiles().unwrap().len(), 1);
+        n.vpn_set(U1, true).unwrap();
+        n.vpn_set(U1, false).unwrap();
+        assert!(n.vpn_set("-x", true).is_err(), "never a name that looks like an option");
+        assert_eq!(
+            f.calls(),
+            [
+                "nmcli -t -f NAME,UUID,TYPE,ACTIVE connection show".to_string(),
+                format!("nmcli connection up uuid {U1}"),
+                format!("nmcli connection down uuid {U1}"),
+            ]
+        );
     }
 
     #[test]

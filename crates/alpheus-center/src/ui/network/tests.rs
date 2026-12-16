@@ -77,3 +77,15 @@ fn the_airplane_row_comes_first() {
     let hard = draw(&with_airplane(Airplane::HardBlocked), 80, 24).0.join("\n");
     assert!(hard.contains("Airplane mode") && hard.contains("hard blocked"), "{hard}");
 }
+
+#[test]
+fn the_vpn_section_lists_the_profiles() {
+    use crate::backends::VpnProfile;
+    let mut a = ready_app();
+    a.go_tab(Tab::Network, Instant::now());
+    a.data.vpn = crate::app::Loadable::Ready(vec![
+        VpnProfile { name: "work-vpn".into(), uuid: "11111111-2222-4333-8444-555555555555".into(), active: true },
+        VpnProfile { name: "home-wg".into(), uuid: "11111111-2222-4333-8444-666666666666".into(), active: false },
+    ]);
+    insta::assert_snapshot!("network_tab_vpn", draw(&a, 80, 24).0.join("\n"));
+}

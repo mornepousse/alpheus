@@ -11,11 +11,11 @@ expression: "shield_tab(Loadable::Ready(ShieldBody::Off), 80, 24)"
    Ethernet   Wired connection 1  (enp0s0u1u2i10)                               
                                                                                 
    [ Choose a network ]                                                         
-   [ Edit connections ]                                                         
                                                                                 
    Shield              [ ] off                                                  
    Shield is off                                                                
                                                                                 
+   [ Edit connections ]                                                         
                                                                                 
                                                                                 
                                                                                 

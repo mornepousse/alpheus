@@ -6,7 +6,7 @@ use super::DiagItem;
 use super::Loadable;
 use super::action::Command;
 use super::worker::Update;
-use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, Profiles, Volume};
+use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, Profiles, Volume, VpnProfile};
 use crate::displays::Output;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::radios::rfkill::Airplane;
@@ -44,6 +44,8 @@ pub struct Data {
     pub bt_busy: Option<(String, bool)>,
     /// `Ready(None)`: no switch to show (`[quick] airplane = false`, or no radio): the row is hidden.
     pub airplane: Loadable<Option<Airplane>>,
+    /// The saved VPN and WireGuard profiles (Network); none: the section is hidden.
+    pub vpn: Loadable<Vec<VpnProfile>>,
 }
 
 impl Data {
@@ -65,6 +67,7 @@ impl Data {
             Update::Shield(r) => self.shield = r.into(),
             Update::NightAuto(r) => self.night_auto = r.into(),
             Update::Airplane(r) => self.airplane = r.into(),
+            Update::Vpn(r) => self.vpn = r.into(),
             other => return Some(other),
         }
         None
@@ -115,4 +118,6 @@ pub enum Item {
     Diag(DiagItem),
     /// A blocked USB device of the Network tab's Shield section, by the id of the daemon's listing.
     ShieldDevice(u32),
+    /// A VPN or WireGuard profile of the Network tab, by uuid (Enter brings it up or down).
+    Vpn(String),
 }

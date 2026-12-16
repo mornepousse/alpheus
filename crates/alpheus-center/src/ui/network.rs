@@ -10,7 +10,7 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::draw::put;
+use super::draw::{put, truncate};
 use super::hit::{HitMap, Target};
 use super::tabs::Row;
 
@@ -65,8 +65,12 @@ pub(super) fn rows(app: &App, rail: bool, rows: &mut Vec<Row>) {
     }
     rows.push(Row::Blank);
     rows.extend(at(&Item::Button(Command::Open(External::Network))).map(Row::Item));
-    rows.extend(at(&Item::Button(Command::Open(External::Connections))).map(Row::Item));
+    let vpn = vpn_rows(&items, rows);
     shield::rows(app, rows);
+    if vpn || crate::app::network::shield::visible(&app.data.shield) {
+        rows.push(Row::Blank);
+    }
+    rows.extend(at(&Item::Button(Command::Open(External::Connections))).map(Row::Item));
 }
 
 /// The airplane row when every radio is held off by a kill switch: its label and `hard blocked`.
@@ -85,6 +89,43 @@ pub(super) fn draw_hard_blocked(
     hits.push(Rect::new(body.x, y, body.width, 1), Target::Item(i));
     put(buf, body, cols.0, y, toggle_label(ToggleId::Airplane), label);
     put(buf, body, cols.1, y, "hard blocked", Style::default().fg(app.theme.muted));
+}
+
+/// The VPN section: a heading and one row per profile; nothing while there is none. Says whether it drew.
+fn vpn_rows(items: &[Item], rows: &mut Vec<Row>) -> bool {
+    let profiles: Vec<usize> = items.iter().enumerate().filter(|(_, i)| matches!(i, Item::Vpn(_))).map(|(k, _)| k).collect();
+    if profiles.is_empty() {
+        return false;
+    }
+    rows.push(Row::Blank);
+    rows.push(Row::Heading("VPN"));
+    rows.extend(profiles.into_iter().map(Row::Item));
+    true
+}
+
+/// Draws a row of this tab's own kinds of item: the label from `lx`, the state from `vx`.
+// It takes more arguments than clippy's default limit allows.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn draw_row(
+    buf: &mut Buffer,
+    body: Rect,
+    y: u16,
+    i: usize,
+    item: &Item,
+    app: &App,
+    cols: (u16, u16),
+    label: Style,
+    hits: &mut HitMap,
+) {
+    let (lx, vx) = cols;
+    let row = Rect::new(body.x, y, body.width, 1);
+    hits.push(row, Target::Item(i));
+    if let Item::Vpn(uuid) = item {
+        let Some(p) = app.data.vpn.ready().and_then(|v| v.iter().find(|p| p.uuid == *uuid)) else { return };
+        put(buf, body, lx, y, &truncate(&p.name, usize::from(vx.saturating_sub(lx)).saturating_sub(1)), label);
+        let (text, fg) = if p.active { ("active", app.theme.ok) } else { ("off", app.theme.muted) };
+        put(buf, body, vx, y, text, Style::default().fg(fg));
+    }
 }
 
 /// The keys the shortcut bar (the keycaps row in the rail) offers on this tab: switch Wi-Fi, open the network tool, and search

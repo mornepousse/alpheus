@@ -210,6 +210,7 @@ fn op_label(op: &Op) -> String {
         Op::SetWifi(_) => toggle_label(ToggleId::Wifi).into(),
         Op::SetBluetooth(_) | Op::BtConnect { .. } => toggle_label(ToggleId::Bluetooth).into(),
         Op::SetAirplane(_) => toggle_label(ToggleId::Airplane).into(),
+        Op::Vpn { .. } => "VPN".into(),
         Op::SetDnd(_) | Op::SetDndUntil(_) => toggle_label(ToggleId::Dnd).into(),
         Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
         Op::SetKbd(..) => "Keyboard backlight".into(),
@@ -249,6 +250,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::Shield(_) => Domain::Shield,
         Update::NightAuto(_) => Domain::NightAuto,
         Update::Airplane(_) => Domain::Airplane,
+        Update::Vpn(_) => Domain::Vpn,
         Update::Failed(..) => Domain::Failed,
         Update::Health(_) => Domain::Health,
         Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
@@ -522,6 +524,7 @@ impl App {
             Op::SetBluetooth(b) => onoff(ToggleId::Bluetooth, *b),
             Op::BtConnect { mac, on } => bluetooth::connect_message(self, mac, *on),
             Op::SetAirplane(b) => onoff(ToggleId::Airplane, *b),
+            Op::Vpn { uuid, up } => self.vpn_message(uuid, *up)?,
             Op::SetDnd(b) => onoff(ToggleId::Dnd, *b),
             Op::SetDndUntil(_) => onoff(ToggleId::Dnd, true),
             Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
@@ -622,6 +625,7 @@ impl App {
             Domain::Shield => self.data.shield.is_failed(),
             Domain::NightAuto => self.data.night_auto.is_failed(),
             Domain::Airplane => self.data.airplane.is_failed(),
+            Domain::Vpn => self.data.vpn.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
         }
@@ -782,6 +786,7 @@ impl App {
             Some(Item::BtDevice(mac)) => bluetooth::connect_toggle(self, &mac),
             Some(Item::Diag(item)) => self.diag_activate(item),
             Some(Item::ShieldDevice(id)) => self.send_op(Op::ShieldAllow(id)),
+            Some(Item::Vpn(uuid)) => self.vpn_activate(&uuid),
             _ => {}
         }
     }

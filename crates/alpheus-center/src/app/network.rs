@@ -19,15 +19,16 @@
 
 mod airplane;
 pub(crate) mod shield;
+mod vpn;
 
 use super::action::{Command, External};
 use super::{App, Item, ToggleId};
 
 /// The focusable items of the Network tab, in the order they are drawn: the airplane switch (when
-/// listed), the Wi-Fi switch, then the "Choose a network" and "Edit connections" buttons.
+/// listed), the Wi-Fi switch, the "Choose a network" button, the VPN profiles (when there are any), the
+/// Shield section's items (`shield::items`) and the "Edit connections" button.
 ///
-/// `ui/network.rs` finds each by its kind, never by a fixed position. The Shield section's items
-/// (`shield::items`) follow them.
+/// `ui/network.rs` finds each by its kind, never by a fixed position.
 pub(super) fn items(app: &App) -> Vec<Item> {
     let mut v = Vec::new();
     if app.airplane_shown() {
@@ -35,7 +36,8 @@ pub(super) fn items(app: &App) -> Vec<Item> {
     }
     v.push(Item::Toggle(ToggleId::Wifi));
     v.push(Item::Button(Command::Open(External::Network)));
-    v.push(Item::Button(Command::Open(External::Connections)));
+    v.extend(app.vpn_items());
     v.extend(shield::items(&app.data.shield));
+    v.push(Item::Button(Command::Open(External::Connections)));
     v
 }

@@ -26,7 +26,7 @@
 use crate::app::diagnostics::{HealthRead, health};
 use crate::backends::{
     AudioStatus, BResult, BackendError, Backends, BtDevice, BtStatus, CheckResult, DndState, JournalRead, NetStatus, NodeRef, PokeAnswer,
-    PowerAction, Profiles, UnitAction, Volume,
+    PowerAction, Profiles, UnitAction, Volume, VpnProfile,
 };
 use crate::config::Check;
 use crate::diagnostics::analyze::Blame;
@@ -74,6 +74,8 @@ pub enum Domain {
     Paired,
     /// The airplane mode's switch (Network).
     Airplane,
+    /// The saved VPN profiles (Network).
+    Vpn,
     /// The failed units of both managers.
     Failed,
     /// The session health checks that are cheap enough to repeat.
@@ -82,7 +84,7 @@ pub enum Domain {
 
 impl Domain {
     /// Every domain.
-    pub const ALL: [Domain; 18] = [
+    pub const ALL: [Domain; 19] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
@@ -99,6 +101,7 @@ impl Domain {
         Domain::NightAuto,
         Domain::Paired,
         Domain::Airplane,
+        Domain::Vpn,
         Domain::Failed,
         Domain::Health,
     ];
@@ -120,6 +123,11 @@ pub enum Op {
     },
     /// Blocks (`true`) or unblocks the three radio types: the quick panel's `rfkill` line.
     SetAirplane(bool),
+    /// Brings a VPN profile up or down, by uuid: the panel's `nmcli connection up|down uuid` line.
+    Vpn {
+        uuid: String,
+        up: bool,
+    },
     SetDnd(bool),
     /// Do not disturb on for a while or until a time (the six durations of Home).
     SetDndUntil(DndEnd),
@@ -231,6 +239,7 @@ pub enum Update {
     Shield(BResult<ShieldBody>),
     NightAuto(BResult<NightBody>),
     Airplane(BResult<Option<Airplane>>),
+    Vpn(BResult<Vec<VpnProfile>>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
@@ -258,6 +267,7 @@ impl Op {
             Op::SetBluetooth(_) => &[Domain::Bluetooth],
             Op::BtConnect { .. } => &[Domain::Bluetooth, Domain::Paired],
             Op::SetAirplane(_) => &[Domain::Airplane],
+            Op::Vpn { .. } => &[Domain::Vpn],
             Op::SetDnd(_) | Op::SetDndUntil(_) => &[Domain::Dnd],
             Op::ToggleKeepAwake { .. } => &[Domain::KeepAwake],
             Op::SetKbd(..) => &[Domain::KbdBacklight],
@@ -317,6 +327,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Shield => Update::Shield(b.shield.devices().map_err(BackendError::Daemon)),
         Domain::NightAuto => Update::NightAuto(b.night_light.read().map_err(BackendError::Daemon)),
         Domain::Airplane => Update::Airplane(b.airplane.read()),
+        Domain::Vpn => Update::Vpn(b.network.vpn_profiles()),
         Domain::Failed => Update::Failed(Scope::System, b.diagnostics.failed(Scope::System)),
         Domain::Health => Update::Health(health(b, var)),
     }
@@ -380,6 +391,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::SetBluetooth(on) => b.bluetooth.set_power(*on),
         Op::BtConnect { mac, on } => b.bluetooth.set_connected(mac, *on),
         Op::SetAirplane(block) => b.airplane.set(*block),
+        Op::Vpn { uuid, up } => b.network.vpn_set(uuid, *up),
         Op::SetDnd(on) => b.notifications.set_dnd(*on),
         Op::SetDndUntil(end) => b.notifications.set_dnd_end(*end),
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),

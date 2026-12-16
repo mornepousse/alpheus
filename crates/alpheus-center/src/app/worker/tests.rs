@@ -368,7 +368,7 @@ fn the_shield_actions_go_to_the_daemon_only() {
 
 #[test]
 fn the_network_tab_reads_shield_last() {
-    assert_eq!(Tab::Network.domains(), &[Domain::Network, Domain::Airplane, Domain::Shield]);
+    assert_eq!(Tab::Network.domains(), &[Domain::Network, Domain::Airplane, Domain::Vpn, Domain::Shield]);
 }
 
 #[test]

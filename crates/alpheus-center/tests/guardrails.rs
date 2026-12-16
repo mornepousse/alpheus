@@ -108,6 +108,8 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::BtConnect { mac: "-h".into(), on: true },
         Op::SetAirplane(true),
         Op::SetAirplane(false),
+        Op::Vpn { uuid: "11111111-2222-4333-8444-555555555555".into(), up: true },
+        Op::Vpn { uuid: "11111111-2222-4333-8444-555555555555".into(), up: false },
         Op::SetDnd(true),
         Op::SetDnd(false),
         Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::For(1800)),
