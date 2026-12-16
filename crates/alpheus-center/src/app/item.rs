@@ -5,7 +5,7 @@
 use super::DiagItem;
 use super::Loadable;
 use super::action::Command;
-use crate::backends::{AudioStatus, BtStatus, NetStatus, Profiles, Volume};
+use crate::backends::{AudioStatus, BtStatus, DndState, NetStatus, Profiles, Volume};
 use crate::displays::Output;
 
 /// What the worker has read, one field per domain that the Home, Sound, Network, Bluetooth and
@@ -16,7 +16,7 @@ pub struct Data {
     pub brightness: Loadable<u8>,
     pub network: Loadable<NetStatus>,
     pub bluetooth: Loadable<BtStatus>,
-    pub dnd: Loadable<bool>,
+    pub dnd: Loadable<DndState>,
     /// `Ready(None)`: the state cannot be told (the tile shows `·`, never off).
     pub keep_awake: Loadable<Option<bool>>,
     pub profiles: Loadable<Profiles>,

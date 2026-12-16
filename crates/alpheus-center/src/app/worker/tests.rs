@@ -78,7 +78,7 @@ fn a_fetch_and_an_action_each_answer_once() {
     let f = Arc::new(FakeExecutor::new());
     f.ok("nmcli radio wifi off", "");
     let b = backends(&f);
-    assert_eq!(fetch(&b, Domain::Dnd), Update::Dnd(Ok(false)), "no state file: off, and no command");
+    assert_eq!(fetch(&b, Domain::Dnd), Update::Dnd(Ok(DndState::default())), "no state file: off, and no command");
     assert_eq!(perform(&b, &Op::SetWifi(false)), Ok(()));
     assert_eq!(f.calls(), vec!["nmcli radio wifi off"]);
 }
@@ -263,7 +263,7 @@ fn the_thread_answers_every_request() {
     let (tx, rx) = spawn(backends(&f));
     tx.send(Request::Refresh(vec![Domain::Dnd, Domain::KeepAwake])).unwrap();
     let t = Duration::from_secs(1);
-    assert_eq!(rx.recv_timeout(t).unwrap(), Update::Dnd(Ok(false)));
+    assert_eq!(rx.recv_timeout(t).unwrap(), Update::Dnd(Ok(DndState::default())));
     assert_eq!(
         rx.recv_timeout(t).unwrap(),
         Update::KeepAwake(Err(BackendError::NotConfigured("Keep awake is not configured in bar.toml's [quick]".into()))),

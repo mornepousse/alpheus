@@ -31,7 +31,7 @@ mod bluetooth;
 pub mod diagnostics;
 pub mod displays;
 pub mod foreground;
-mod home;
+pub(crate) mod home;
 mod input;
 mod item;
 pub mod journal;
@@ -45,7 +45,7 @@ mod sound;
 pub mod tab;
 pub mod worker;
 
-use crate::backends::{AudioNode, BResult, BackendError, NodeRef, PowerAction, SessionCommands, UnitAction, brightness};
+use crate::backends::{AudioNode, BResult, BackendError, DndState, NodeRef, PowerAction, SessionCommands, UnitAction, brightness};
 #[cfg(test)]
 use crate::backends::{AudioStatus, BtStatus, NetStatus, Profiles, Volume};
 use crate::config::Config;
@@ -142,6 +142,9 @@ pub enum Overlay {
     Panel(Panel),
     /// "Save current": display profile name.
     SaveProfile(SaveDialog),
+    /// Do not disturb's six durations (Home); the choice under the cursor, an index of
+    /// `dnd_choices::CHOICES`.
+    DndDurations(usize),
     /// "Restart this unit?": a failed or looping unit's action. Focus starts on "Cancel".
     UnitConfirm {
         scope: Scope,
@@ -195,7 +198,7 @@ fn op_label(op: &Op) -> String {
         Op::SetBrightness(_) => "Brightness".into(),
         Op::SetWifi(_) => toggle_label(ToggleId::Wifi).into(),
         Op::SetBluetooth(_) => toggle_label(ToggleId::Bluetooth).into(),
-        Op::SetDnd(_) => toggle_label(ToggleId::Dnd).into(),
+        Op::SetDnd(_) | Op::SetDndUntil(_) => toggle_label(ToggleId::Dnd).into(),
         Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
         Op::SetProfile(_) => "Energy profile".into(),
         Op::Power(a) => a.label().into(),
@@ -481,6 +484,7 @@ impl App {
             Op::SetWifi(b) => onoff(ToggleId::Wifi, *b),
             Op::SetBluetooth(b) => onoff(ToggleId::Bluetooth, *b),
             Op::SetDnd(b) => onoff(ToggleId::Dnd, *b),
+            Op::SetDndUntil(_) => onoff(ToggleId::Dnd, true),
             Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
             Op::SetProfile(p) => format!("Profile: {}", profile_label(p)),
             Op::Power(a) => a.label().to_string(),
@@ -691,7 +695,7 @@ impl App {
                 Op::SetBluetooth(!on)
             }
             ToggleId::Dnd => {
-                self.data.dnd = Loadable::Ready(!on);
+                self.data.dnd = Loadable::Ready(DndState { on: !on, until: None });
                 Op::SetDnd(!on)
             }
             ToggleId::KeepAwake => {
@@ -705,6 +709,7 @@ impl App {
     /// Enter (or click) on the focused item.
     pub(crate) fn activate(&mut self, now: Instant) {
         match self.focused() {
+            Some(Item::Toggle(ToggleId::Dnd)) => self.dnd_open(),
             Some(Item::Toggle(id)) => self.toggle(id, now),
             Some(Item::Button(c)) => self.run_command(c, now),
             Some(Item::Slider(SliderId::Node(id))) => self.set_default(id),
@@ -720,6 +725,7 @@ impl App {
         match self.focused() {
             Some(Item::Slider(id)) => self.nudge_slider(id, dir * STEP),
             Some(Item::Profile) => self.cycle_profile(dir, now),
+            Some(Item::Toggle(ToggleId::Dnd)) if dir > 0 => self.dnd_open(),
             Some(Item::DisplayProfiles) => self.profile_bar_move(dir),
             _ => {}
         }
@@ -891,7 +897,7 @@ impl App {
         match id {
             ToggleId::Wifi => self.data.network.map(|n| n.wifi_enabled),
             ToggleId::Bluetooth => self.data.bluetooth.map(|b| b.powered),
-            ToggleId::Dnd => self.data.dnd.clone(),
+            ToggleId::Dnd => self.data.dnd.map(|s| s.on),
             ToggleId::KeepAwake => self.data.keep_awake.map(|on| on.unwrap_or(false)),
         }
     }
@@ -991,7 +997,7 @@ pub(crate) mod testing {
                 powered: true,
                 connected: vec![BtDevice { mac: "AA:BB:CC:DD:EE:01".into(), name: "CasqueBT".into() }],
             }),
-            dnd: Loadable::Ready(false),
+            dnd: Loadable::Ready(DndState::default()),
             keep_awake: Loadable::Ready(Some(false)),
             profiles: Loadable::Ready(Profiles {
                 active: "balanced".into(),

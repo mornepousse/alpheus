@@ -13,8 +13,17 @@
 //!
 //! See: docs/features/control-center.md.
 
-use super::{Item, SliderId, ToggleId};
-use crate::backends::SessionCommands;
+use super::Overlay;
+use super::action::Action;
+use super::journal::wall_secs;
+use super::worker::Op;
+use super::{App, Item, Loadable, SliderId, ToggleId};
+use crate::backends::{DndState, SessionCommands};
+use alpheus_common::dnd_choices::{CHOICES, dnd_request, marked};
+use alpheus_common::launcher_ipc::{DndEnd, DndVerb, Request};
+use alpheus_common::local_time::local_hm;
+use ratatui::crossterm::event::{KeyCode, KeyEvent};
+use std::time::Instant;
 
 /// The focusable items of the Home tab, in the order they are drawn: volume, brightness, Wi-Fi,
 /// Bluetooth, do not disturb, keep awake (only when bar.toml's `[quick] keep_awake` has a
@@ -34,8 +43,75 @@ pub(super) fn items(session: &SessionCommands) -> Vec<Item> {
     v
 }
 
+/// The local hour and minute a timed do-not-disturb ends at.
+pub(crate) fn dnd_end_hm(state: &DndState) -> Option<(u8, u8)> {
+    let (h, m) = local_hm(state.until?)?;
+    Some((u8::try_from(h).ok()?, u8::try_from(m).ok()?))
+}
+
+impl App {
+    /// A click on the focused item: a switch flips (Do not disturb's durations are Enter's and →'s),
+    /// the rest does what Enter does.
+    pub(super) fn click_activate(&mut self, now: Instant) {
+        match self.focused() {
+            Some(Item::Toggle(id)) => self.toggle(id, now),
+            _ => self.activate(now),
+        }
+    }
+
+    /// Opens the six durations, the cursor on the one the state marks (the first when none is).
+    pub(super) fn dnd_open(&mut self) {
+        let state = self.data.dnd.ready().copied();
+        let at = marked(state.map(|s| s.on), state.as_ref().and_then(dnd_end_hm), self.session.dnd_until);
+        self.overlay = Overlay::DndDurations(at.unwrap_or(0));
+    }
+
+    /// The durations list: ↑/↓ move, Enter chooses, Esc, ← or the quit key close.
+    pub(super) fn key_dnd(&mut self, e: KeyEvent, now: Instant) {
+        let action = if e.code == KeyCode::Esc { Some(Action::Back) } else { self.keymap.lookup(&e) };
+        let Overlay::DndDurations(at) = &mut self.overlay else { return };
+        match action {
+            Some(Action::Up) => *at = at.saturating_sub(1),
+            Some(Action::Down) => *at = (*at + 1).min(CHOICES.len() - 1),
+            Some(Action::Activate) => {
+                let at = *at;
+                self.dnd_pick(at, now);
+            }
+            Some(Action::Back | Action::Quit | Action::Left) => self.overlay = Overlay::None,
+            _ => {}
+        }
+    }
+
+    /// Sends choice `i` as the panel does (`dnd_choices::dnd_request`), showing it at once.
+    pub(super) fn dnd_pick(&mut self, i: usize, now: Instant) {
+        self.overlay = Overlay::None;
+        let Some(choice) = CHOICES.get(i) else { return };
+        let wall = i64::try_from(wall_secs()).unwrap_or(0);
+        let (op, state) = match dnd_request(*choice, self.session.dnd_until, wall) {
+            Some(Request::Dnd(DndVerb::Off)) => (Op::SetDnd(false), DndState::default()),
+            Some(Request::Dnd(_)) => (Op::SetDnd(true), DndState { on: true, until: None }),
+            Some(Request::DndOn(end)) => {
+                let until = match end {
+                    DndEnd::For(s) => wall + i64::from(s),
+                    DndEnd::Until(t) => i64::try_from(t).unwrap_or(0),
+                };
+                (Op::SetDndUntil(end), DndState { on: true, until: Some(until) })
+            }
+            _ => {
+                self.toast("Do not disturb: that time cannot be placed".into(), true, now);
+                return;
+            }
+        };
+        self.data.dnd = Loadable::Ready(state);
+        self.send_op(op);
+    }
+}
+
 /// A configured Keep awake: the test apps show its tile, so every Home snapshot keeps it.
 #[cfg(test)]
 pub(crate) fn test_keep_awake() -> crate::backends::KeepAwake {
     crate::backends::KeepAwake { toggle: vec!["keep-awake-test".into()], state: String::new() }
 }
+
+#[cfg(test)]
+mod tests;

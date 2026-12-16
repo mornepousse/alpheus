@@ -472,3 +472,42 @@ fn home_dashboard_without_keep_awake() {
     let rows = draw_at(&a, 120, 36, Some(T)).0;
     insta::assert_snapshot!("home_dashboard_without_keep_awake", rows.join("\n"));
 }
+
+/// A timed do-not-disturb: the tile's subtitle says when it ends, in the dashboard.
+#[test]
+fn a_timed_dnd_tile_reads_until() {
+    let mut a = ready_app();
+    let wall = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64;
+    let at = alpheus_common::local_time::next_local(9, 30, wall).unwrap();
+    a.data.dnd = Loadable::Ready(crate::backends::DndState { on: true, until: Some(at) });
+    for (w, h, name) in [(87, 26, "home_dashboard_dnd_until_87x26"), (120, 36, "home_dashboard_dnd_until_120x36")] {
+        let rows = draw_at(&a, w, h, Some(T)).0;
+        let all = rows.join("\n");
+        assert!(all.contains("until 09:30"), "{w}x{h}:\n{all}");
+        insta::assert_snapshot!(name, all);
+    }
+    a.data.dnd = Loadable::Ready(crate::backends::DndState { on: true, until: None });
+    assert!(!draw_at(&a, 120, 36, Some(T)).0.join("\n").contains("until 0"), "untimed: no end");
+}
+
+/// The six durations as an overlay at 80x24 (the rows) and 87x26 (the dashboard); a click on a row
+/// sends it.
+#[test]
+fn the_durations_list_is_drawn_and_clicked() {
+    let mut a = ready_app();
+    a.focus = DND;
+    a.on_key(ratatui::crossterm::event::KeyEvent::new(ratatui::crossterm::event::KeyCode::Enter, KeyModifiers::NONE), Instant::now());
+    for (w, h, name) in [(80, 24, "home_dnd_durations_80x24"), (87, 26, "home_dnd_durations_87x26")] {
+        let (rows, _) = draw_at(&a, w, h, Some(T));
+        let all = rows.join("\n");
+        for s in ["Do not disturb", "30 minutes", "1 hour", "2 hours", "Until 08:00", "Until I turn it off", "● Off"] {
+            assert!(all.contains(s), "{w}x{h}: {s:?}\n{all}");
+        }
+        insta::assert_snapshot!(name, all);
+    }
+    let (_, hits) = draw_at(&a, 87, 26, Some(T));
+    let r = hits.find(Target::DndChoice(2)).expect("the third row");
+    press(&mut a, &hits, r.x + 2, r.y);
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::For(3600)))]);
+    assert_eq!(a.overlay, crate::app::Overlay::None);
+}

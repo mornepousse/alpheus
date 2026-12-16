@@ -124,8 +124,8 @@ fn stale_read_ignored_during_a_toggle() {
 fn other_domains_keep_being_read_during_a_toggle() {
     let mut a = ready_app();
     a.toggle(ToggleId::Wifi, Instant::now());
-    a.on_update(Update::Dnd(Ok(true)), Instant::now());
-    assert_eq!(a.data.dnd, Loadable::Ready(true));
+    a.on_update(Update::Dnd(Ok(DndState { on: true, until: None })), Instant::now());
+    assert_eq!(a.toggle_loadable(ToggleId::Dnd), Loadable::Ready(true));
 }
 
 #[test]

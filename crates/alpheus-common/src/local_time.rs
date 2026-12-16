@@ -55,6 +55,21 @@ pub fn next_local(hour: u32, minute: u32, now: i64) -> Option<i64> {
     None
 }
 
+/// The hour and minute the local clock reads at `t` (Unix seconds); None when the C library
+/// cannot place `t`. The control center's tile reads a timed do-not-disturb's end with it.
+pub fn local_hm(t: i64) -> Option<(u32, u32)> {
+    // Like `next_local`: re-read TZ, so a zone change during a long-lived process is seen.
+    // SAFETY: `tzset` takes no argument and only refreshes libc's own zone state.
+    unsafe { tzset() };
+    // SAFETY: tm is a plain C struct, valid when zero-filled; localtime_r keeps no pointer.
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    // SAFETY: `t` and `tm` live for the duration of the call.
+    if unsafe { libc::localtime_r(&t, &mut tm) }.is_null() {
+        return None;
+    }
+    Some((u32::try_from(tm.tm_hour).ok()?, u32::try_from(tm.tm_min).ok()?))
+}
+
 /// `H:MM` or `HH:MM`, from 0:00 to 23:59.
 pub fn parse_clock(s: &str) -> Option<(u32, u32)> {
     let (h, m) = s.split_once(':')?;
@@ -102,6 +117,15 @@ mod tests {
             } else {
                 assert!(r - now > 82_800, "one minute behind is tomorrow: {} s", r - now);
             }
+        }
+    }
+
+    #[test]
+    fn local_hm_reads_what_next_local_set() {
+        let now = now();
+        for (h, m) in [(0, 0), (9, 30), (23, 59)] {
+            let at = next_local(h, m, now).expect("a valid time");
+            assert_eq!(local_hm(at), Some((h, m)));
         }
     }
 

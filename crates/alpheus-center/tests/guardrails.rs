@@ -100,6 +100,8 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::SetBluetooth(false),
         Op::SetDnd(true),
         Op::SetDnd(false),
+        Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::For(1800)),
+        Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::Until(1_763_229_600)),
         Op::ToggleKeepAwake { now_on: true },
         Op::SetProfile("balanced".into()),
         Op::TryDisplays(Plan { steps: vec![Step { output: "eDP-1".into(), active: None }] }),

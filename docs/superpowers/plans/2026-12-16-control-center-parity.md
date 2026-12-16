@@ -638,9 +638,9 @@ Worktree `.worktrees/ccp-home`.
 **Interfaces:**
 - Produces: `pub struct DndState { pub on: bool, pub until: Option<i64> }`; `Notifications::dnd_state(&self) -> BResult<DndState>` (the state file's text, as the daemon writes it); `Notifications::set_dnd_end(&self, end: DndEnd) -> BResult<()>` (`dnd on for <s>` / `dnd on until <t>`); the list from `dnd_choices::CHOICES`, its labels from `dnd_choices::label`, the request from `dnd_choices::dnd_request` (`Off`, `30 minutes`, `1 hour`, `2 hours`, `Until 08:00` from `[quick] dnd_until`, `Until I turn it off`); Space toggles as today; Enter or → opens it; the tile `until HH:MM` when timed.
 
-- [ ] **Step 1: Write the failing tests:** `the_six_durations_send_the_panels_requests` (each choice → the exact `Request`); `a_timed_dnd_reads_until`; snapshots (Home dashboard with `until 09:30`; the list open) at 80×24 and 87×26.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: send `For(3600)` for `30 minutes`, see the table fail; restore.
-- [ ] **Step 3:** Commit `feat(center): do-not-disturb for a while from Home`.
+- [x] **Step 1: Write the failing tests:** `the_six_durations_send_the_panels_requests` (each choice → the exact `Request`); `a_timed_dnd_reads_until`; snapshots (Home dashboard with `until 09:30`; the list open) at 80×24 and 87×26.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: send `For(3600)` for `30 minutes`, see the table fail; restore.
+- [x] **Step 3:** Commit `feat(center): do-not-disturb for a while from Home`.
 
 ### Task 33: The keyboard backlight
 

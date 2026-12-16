@@ -193,7 +193,8 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, now: O
     let device = first_device_name(app);
     let wifi = TileSpec { i: WIFI, id: ToggleId::Wifi, glyph: "󰖩", hue: th.cyan, detail: ssid };
     let bluetooth = TileSpec { i: BLUETOOTH, id: ToggleId::Bluetooth, glyph: "󰂯", hue: th.purple, detail: device };
-    let dnd = TileSpec { i: DND, id: ToggleId::Dnd, glyph: "󰂛", hue: th.red, detail: None };
+    let until = dnd_until(app);
+    let dnd = TileSpec { i: DND, id: ToggleId::Dnd, glyph: "󰂛", hue: th.red, detail: until.as_deref() };
     tile(buf, tiles[0], app, wifi, hits);
     tile(buf, tiles[1], app, bluetooth, hits);
     tile(buf, tiles[2], app, dnd, hits);
@@ -207,6 +208,12 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, now: O
         connections_card(buf, lists[0], app);
         devices_card(buf, lists[1], app);
     }
+}
+
+/// `until HH:MM` while a timed do-not-disturb is on: the tile's subtitle.
+fn dnd_until(app: &App) -> Option<String> {
+    let (h, m) = crate::app::home::dnd_end_hm(app.data.dnd.ready()?)?;
+    Some(format!("until {h:02}:{m:02}"))
 }
 
 /// The name of the active Wi-Fi connection, if the network data is read and one is active.

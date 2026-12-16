@@ -46,6 +46,7 @@ impl App {
                 Some(Target::ConfirmYes) => self.dialog_answer(true, now),
                 Some(Target::ConfirmNo) => self.dialog_answer(false, now),
                 Some(Target::PaletteEntry(i)) => self.palette_run(Some(i), now),
+                Some(Target::DndChoice(i)) => self.dnd_pick(i, now),
                 Some(Target::PanelField(f)) => self.panel_focus(f),
                 Some(Target::PanelStep { field, dir }) => {
                     self.panel_focus(field);
@@ -120,7 +121,7 @@ impl App {
             return;
         }
         self.focus = i;
-        self.activate(now);
+        self.click_activate(now);
     }
 
     /// Yes/no of a dialog, depending on the open overlay.

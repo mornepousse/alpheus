@@ -33,6 +33,7 @@ pub fn render(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
         Overlay::Keep(k) => displays::keep(buf, area, app, k, hits),
         Overlay::Panel(p) => displays::panel(buf, area, app, p, hits),
         Overlay::SaveProfile(d) => displays::save(buf, area, app, d, hits),
+        Overlay::DndDurations(at) => dnd_durations(buf, area, app, *at, hits),
         Overlay::UnitConfirm { scope, unit, action, yes_focused } => {
             diagnostics::unit_confirm(buf, area, app, *scope, unit, *action, *yes_focused, hits);
         }
@@ -138,4 +139,26 @@ fn confirm(buf: &mut Buffer, area: Rect, app: &App, c: &Confirm, hits: &mut HitM
     x = x.saturating_add(w + 2);
     let w = put(buf, inner, x, y, "[ Confirm ]", if c.yes_focused { on } else { off });
     hits.push(Rect::new(x, y, w, 1), Target::ConfirmYes);
+}
+
+/// Home's do-not-disturb durations: the panel's six entries, the state's own marked with `●`, the
+/// cursor's filled.
+fn dnd_durations(buf: &mut Buffer, area: Rect, app: &App, at: usize, hits: &mut HitMap) {
+    use crate::app::home::dnd_end_hm;
+    use alpheus_common::dnd_choices::{CHOICES, label, marked};
+    let th = &app.theme;
+    let state = app.data.dnd.ready().copied();
+    let mark = marked(state.map(|s| s.on), state.as_ref().and_then(dnd_end_hm), app.session.dnd_until);
+    let r = centered(area, 34, CHOICES.len() as u16 + 2);
+    let inner = frame(buf, r, " Do not disturb ", app, hits);
+    for (n, choice) in CHOICES.iter().enumerate() {
+        let y = inner.y + n as u16;
+        let style = if n == at { th.selected() } else { Style::default().fg(th.fg).bg(th.surface) };
+        let row = Rect::new(inner.x, y, inner.width, 1);
+        clear(buf, row, style);
+        let dot = if mark == Some(n) { '●' } else { ' ' };
+        let text = format!("{dot} {}", label(*choice, app.session.dnd_until));
+        put(buf, row, inner.x + 1, y, &truncate(&text, usize::from(inner.width.saturating_sub(2))), style);
+        hits.push(row, Target::DndChoice(n));
+    }
 }

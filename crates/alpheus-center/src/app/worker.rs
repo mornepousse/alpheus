@@ -25,8 +25,8 @@
 
 use crate::app::diagnostics::{HealthRead, health};
 use crate::backends::{
-    AudioStatus, BResult, BackendError, Backends, BtStatus, CheckResult, JournalRead, NetStatus, NodeRef, PokeAnswer, PowerAction,
-    Profiles, UnitAction, Volume,
+    AudioStatus, BResult, BackendError, Backends, BtStatus, CheckResult, DndState, JournalRead, NetStatus, NodeRef, PokeAnswer,
+    PowerAction, Profiles, UnitAction, Volume,
 };
 use crate::config::Check;
 use crate::diagnostics::analyze::Blame;
@@ -36,6 +36,7 @@ use crate::diagnostics::show::Restarts;
 use crate::diagnostics::units::FailedUnit;
 use crate::displays::Plan;
 use crate::displays::wire::Snapshot;
+use alpheus_common::launcher_ipc::DndEnd;
 use std::ffi::OsString;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -86,6 +87,8 @@ pub enum Op {
     SetWifi(bool),
     SetBluetooth(bool),
     SetDnd(bool),
+    /// Do not disturb on for a while or until a time (the six durations of Home).
+    SetDndUntil(DndEnd),
     /// Toggles "Keep awake"; `now_on` is the state aimed for, known at the
     /// time of the action (so the success message doesn't depend on a
     /// stale read arriving in the meantime).
@@ -164,7 +167,7 @@ pub enum Update {
     Brightness(BResult<u8>),
     Network(BResult<NetStatus>),
     Bluetooth(BResult<BtStatus>),
-    Dnd(BResult<bool>),
+    Dnd(BResult<DndState>),
     KeepAwake(BResult<Option<bool>>),
     Profiles(BResult<Profiles>),
     Audio(BResult<AudioStatus>),
@@ -191,7 +194,7 @@ impl Op {
             Op::SetBrightness(_) => &[Domain::Brightness],
             Op::SetWifi(_) => &[Domain::Network],
             Op::SetBluetooth(_) => &[Domain::Bluetooth],
-            Op::SetDnd(_) => &[Domain::Dnd],
+            Op::SetDnd(_) | Op::SetDndUntil(_) => &[Domain::Dnd],
             Op::ToggleKeepAwake { .. } => &[Domain::KeepAwake],
             Op::SetProfile(_) => &[Domain::Profiles],
             Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => &[Domain::Displays],
@@ -229,7 +232,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
     match d {
         Domain::Volume => Update::Volume(b.sound.volume()),
         Domain::Brightness => Update::Brightness(b.brightness.get()),
-        Domain::Dnd => Update::Dnd(b.notifications.dnd()),
+        Domain::Dnd => Update::Dnd(b.notifications.dnd_state()),
         // A state that cannot be told (no `state` configured) is `None`: the tile shows `·`, never off;
         // the toggle still runs.
         Domain::KeepAwake => Update::KeepAwake(b.energy.keep_awake()),
@@ -300,6 +303,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::SetWifi(on) => b.network.set_wifi(*on),
         Op::SetBluetooth(on) => b.bluetooth.set_power(*on),
         Op::SetDnd(on) => b.notifications.set_dnd(*on),
+        Op::SetDndUntil(end) => b.notifications.set_dnd_end(*end),
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),
         Op::SetProfile(p) => b.energy.set_profile(p),
         Op::Power(a) => b.power.perform(*a),

@@ -44,7 +44,7 @@ pub type Env = Arc<dyn Fn(&str) -> Option<OsString> + Send + Sync>;
 pub use energy::{Energy, PowerProfiles, Profiles};
 pub use network::{Connection, NetStatus, Network, NmCli};
 pub use night::{DaemonNightLight, NightLight};
-pub use notifications::{DaemonDnd, Notifications};
+pub use notifications::{DaemonDnd, DndState, Notifications};
 pub use portal::{DaemonPortal, Portal};
 pub use power::{KeepAwake, Power, PowerAction, SessionCommands, SessionPower};
 pub use shield::{DaemonShield, Shield};
