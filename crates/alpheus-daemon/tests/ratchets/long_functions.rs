@@ -16,8 +16,6 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-center/src/app/keymap.rs", "parse", 68),
     ("crates/alpheus-center/src/app/mouse.rs", "click", 79),
     ("crates/alpheus-center/src/app/run.rs", "parse_options", 65),
-    ("crates/alpheus-center/src/ui/appearance.rs", "render", 107),
-    ("crates/alpheus-center/src/ui/appearance.rs", "mini_blocks", 146),
     ("crates/alpheus-center/src/ui/displays.rs", "map_canvas", 78),
     ("crates/alpheus-center/src/ui/displays.rs", "panel", 61),
     ("crates/alpheus-center/src/ui/home.rs", "tile", 89),
