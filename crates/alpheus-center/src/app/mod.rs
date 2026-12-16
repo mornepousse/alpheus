@@ -30,6 +30,7 @@ pub mod appearance;
 mod bluetooth;
 pub mod diagnostics;
 pub mod displays;
+pub mod foreground;
 mod home;
 mod input;
 mod item;
@@ -257,6 +258,8 @@ pub struct App {
     external: Option<External>,
     /// A system unit's action waiting to run in the TUI's own window (see `take_system_unit`).
     system_unit: Option<(UnitAction, String)>,
+    /// A command to run in the window (see `take_foreground`).
+    foreground: Option<foreground::Foreground>,
     /// Actions sent and still unanswered, by domain touched. As long as a
     /// domain has one, its reads are ignored: if launched before the
     /// action, they would bring back the old state over the optimistic
@@ -302,6 +305,7 @@ impl App {
             requests: Vec::new(),
             external: None,
             system_unit: None,
+            foreground: None,
             pending: HashMap::new(),
             last_read: HashMap::new(),
         };

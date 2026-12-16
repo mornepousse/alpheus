@@ -313,11 +313,11 @@ Lot 0 adds every `Request`/`Reply` variant, route, body, `Daemon*` client and `B
   - `impl App { pub fn queue_foreground(&mut self, f: Foreground); pub fn take_foreground(&mut self) -> Option<Foreground>; pub fn foreground_done(&mut self, f: &Foreground, r: Result<(), String>, now: Instant) }` (`foreground_done` refreshes the tab, an error becomes the status message and a toast, as `external_done`)
   - `pub fn editor_argv(visual: Option<&OsStr>, editor: Option<&OsStr>, path: &Path) -> Result<Vec<String>, &'static str>`: `$VISUAL` else `$EDITOR`, split on ASCII whitespace (`"code --wait"` works), the path last, whole; neither, blank, or not UTF-8 → `Err("set $EDITOR to edit")`. The variables come from `run.rs`'s `process_env()` (`nothing_but_the_real_entry_point_reads_the_process_environment` unchanged).
 
-- [ ] **Step 1: Write the failing tests:** `editor_from_visual_then_editor` (table: `VISUAL=vi` wins over `EDITOR=nano`; `EDITOR="code --wait"` → `["code", "--wait", "/l.txt"]`; both absent or `"  "` → the refusal); `a_queued_foreground_is_taken_once`; `a_failed_foreground_says_so_and_reads_again` (a pending `Request::Refresh` of the tab's domains after `foreground_done(Err)`).
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-center foreground | tail` → FAIL.
-- [ ] **Step 3:** Implement. `the_control_center_starts_the_known_tools_only` stays green unchanged.
-- [ ] **Step 4:** Run → PASS. Mutate: prefer `$EDITOR` over `$VISUAL`, see the table fail; restore.
-- [ ] **Step 5:** Commit `feat(center): a foreground handoff for the editor and nmcli's password prompt`.
+- [x] **Step 1: Write the failing tests:** `editor_from_visual_then_editor` (table: `VISUAL=vi` wins over `EDITOR=nano`; `EDITOR="code --wait"` → `["code", "--wait", "/l.txt"]`; both absent or `"  "` → the refusal); `a_queued_foreground_is_taken_once`; `a_failed_foreground_says_so_and_reads_again` (a pending `Request::Refresh` of the tab's domains after `foreground_done(Err)`).
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-center foreground | tail` → FAIL.
+- [x] **Step 3:** Implement. `the_control_center_starts_the_known_tools_only` stays green unchanged.
+- [x] **Step 4:** Run → PASS. Mutate: prefer `$EDITOR` over `$VISUAL`, see the table fail; restore.
+- [x] **Step 5:** Commit `feat(center): a foreground handoff for the editor and nmcli's password prompt`.
 
 ---
 

@@ -53,6 +53,16 @@ impl Front for TerminalFront<'_> {
             app.system_unit_done(&job, r, Instant::now());
             return Ok(true);
         }
+        if let Some(f) = app.take_foreground() {
+            // Same: the `while_busy` wrapping and the launcher passed here are not covered by a test.
+            let r = managed::while_busy(self.control.as_ref(), || match &f.intro {
+                Some(intro) => external_tools::open_noticed(&mut CrosstermScreen, &mut launcher(&process_env()), &f.argv, intro),
+                None => external_tools::open(&mut CrosstermScreen, &mut launcher(&process_env()), &f.argv),
+            });
+            self.terminal.clear()?;
+            app.foreground_done(&f, r, Instant::now());
+            return Ok(true);
+        }
         Ok(false)
     }
 
