@@ -91,7 +91,6 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/wayland.rs", "new", 118),
     ("crates/alpheus-daemon/src/wayland.rs", "closed", 66),
     ("crates/alpheus-daemon/src/wayland.rs", "pointer_frame", 147),
-    ("crates/alpheus-launch/src/lib.rs", "parse_args", 157),
     ("crates/alpheus-lock/src/session/paint.rs", "paint_content", 72),
     ("crates/alpheus-paint/src/fonts.rs", "from_dir", 62),
     ("crates/alpheus-polkit/src/run.rs", "run", 66),
