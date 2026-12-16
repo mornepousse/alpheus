@@ -70,19 +70,19 @@ autostart; for any other session, its own autostart.
 
 ## How it is built
 
-- `wallpaper.rs`, pure: the configuration and its checks, the folder's listing, the name guard
+- `features/wallpaper/mod.rs`, pure: the configuration and its checks, the folder's listing, the name guard
   (`is_plain_name`, `is_image_name`), `fill` (the element `{file}` of `then` replaced whole), `next_after`.
-- `wallpaper/decode.rs`, pure: `decode(path, sizes, under, deliver)` opens the file, refuses
+- `features/wallpaper/decode.rs`, pure: `decode(path, sizes, under, deliver)` opens the file, refuses
   anything that is not a regular file (`fstat` of the opened file: a FIFO swapped in after the
   listing would block the thread), decodes through `png` or `jpeg-decoder` under the limits above,
   and hands `deliver` one XRGB8888 frame per size, scaled cover-and-crop with bilinear taps. The
   decoded image is dropped after the last frame.
-- `wallpaper/job.rs`, pure: the scheduler (`missing_sizes`: the physical sizes an output set still
+- `features/wallpaper/job.rs`, pure: the scheduler (`missing_sizes`: the physical sizes an output set still
   needs, deduplicated; one thread at a time, the latest request wins, stale generations dropped).
-- `wallpaper/surface.rs`: one `Layer::Background` surface per output (namespace `alpheus-wallpaper`,
+- `features/wallpaper/surface.rs`: one `Layer::Background` surface per output (namespace `alpheus-wallpaper`,
   anchored on all edges, exclusive zone -1, no keyboard, empty input region), painted with the
   colour first, then with each frame.
-- `wallpaper/app.rs`: the glue on `App`: `wallpaper_apply`, the thread's `Mail`, the paint of each
+- `features/wallpaper/app.rs`: the glue on `App`: `wallpaper_apply`, the thread's `Mail`, the paint of each
   frame, the outputs coming and going, the outcome (`remember`, `then`). The hooks the compositor
   and the mail reach are guarded (`the_wallpaper_hooks_are_guarded`).
 - The Tools menu (`features/launcher/tools/`): `BuiltinAction::Wallpaper`, shown when `[wallpaper] dir` is

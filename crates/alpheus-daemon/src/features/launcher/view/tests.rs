@@ -131,11 +131,17 @@ pub(super) fn assert_no_raw_hostile_characters(rows: &Boxed) {
 
 // ---- the clipboard history (clipboard history) ----
 
-pub(super) fn clip_row(id: u64, preview: &str, first: &str, more_lines: usize, pinned: bool) -> crate::clipboard::history::ClipRow {
-    crate::clipboard::history::ClipRow { id, preview: preview.into(), first: first.into(), more_lines, pinned }
+pub(super) fn clip_row(
+    id: u64,
+    preview: &str,
+    first: &str,
+    more_lines: usize,
+    pinned: bool,
+) -> crate::features::clipboard::history::ClipRow {
+    crate::features::clipboard::history::ClipRow { id, preview: preview.into(), first: first.into(), more_lines, pinned }
 }
 
-pub(super) fn clip_box(rows: Vec<crate::clipboard::history::ClipRow>) -> Launcher {
+pub(super) fn clip_box(rows: Vec<crate::features::clipboard::history::ClipRow>) -> Launcher {
     Launcher::for_clipboard(LauncherConfig::default(), rows)
 }
 

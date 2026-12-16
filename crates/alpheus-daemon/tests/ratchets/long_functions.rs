@@ -10,8 +10,8 @@ pub const SLACK: usize = 10;
 /// Production functions over the ceiling (workspace path, function name, lines).
 pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/background.rs", "opaque_rects", 76),
-    ("crates/alpheus-daemon/src/captures/pick_app.rs", "pick_paint", 94),
-    ("crates/alpheus-daemon/src/captures/select_app.rs", "select_draw", 61),
+    ("crates/alpheus-daemon/src/features/captures/pick_app.rs", "pick_paint", 94),
+    ("crates/alpheus-daemon/src/features/captures/select_app.rs", "select_draw", 61),
     ("crates/alpheus-daemon/src/compositor/hypr.rs", "apply", 66),
     ("crates/alpheus-daemon/src/compositor/mango.rs", "state", 81),
     ("crates/alpheus-daemon/src/compositor/niri.rs", "apply_line", 110),
@@ -68,8 +68,8 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/sources/mod.rs", "supervise", 67),
     ("crates/alpheus-daemon/src/startup.rs", "build_app", 66),
     ("crates/alpheus-daemon/src/features/timer/app.rs", "shutdown_check_clock", 80),
-    ("crates/alpheus-daemon/src/tray/bridge.rs", "tray_output", 110),
-    ("crates/alpheus-daemon/src/tray/menu_app.rs", "menu_layout_changed", 67),
+    ("crates/alpheus-daemon/src/features/tray/bridge.rs", "tray_output", 110),
+    ("crates/alpheus-daemon/src/features/tray/menu_app.rs", "menu_layout_changed", 67),
     ("crates/alpheus-daemon/src/wayland.rs", "new", 118),
     ("crates/alpheus-daemon/src/wayland.rs", "closed", 66),
     ("crates/alpheus-daemon/src/wayland.rs", "pointer_frame", 147),

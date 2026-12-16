@@ -122,7 +122,7 @@ the match rule of the menu's session.
   sources and keyboard bindings the daemon builds.
 - `the_tray_adds_no_thread` and `at_rest_no_wakeups_with_a_populated_tray` (release memory tests): no
   thread more, no wake-up at rest with a populated tray.
-- The unit tests of `tray/bridge/tests.rs` and `tray/menu_app/tests.rs` pin the three small rules
+- The unit tests of `features/tray/bridge/tests.rs` and `features/tray/menu_app/tests.rs` pin the three small rules
   that do not need a Wayland connection; the headless tests (for example
   `a_fake_apps_menu_opens_runs_an_item_and_closes`, `a_submenu_opens_with_right_and_back_with_left`,
   `steam_left_click_opens_the_menu`, `a_second_left_click_on_steams_icon_only_closes_its_menu`,

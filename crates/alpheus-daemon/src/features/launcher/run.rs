@@ -3,7 +3,7 @@
 //! windows are focused through the `focus` template, the only write path to the compositor.
 
 use crate::actions::substitute;
-use crate::captures::tools::fill;
+use crate::features::captures::tools::fill;
 use crate::features::launcher::desktop::{BadExec, DesktopEntry, ExecContext, exec_argv};
 use crate::features::launcher::files::RecentFile;
 use crate::features::launcher::files::show::{ShowItems, path_uri, show_items};

@@ -12,12 +12,12 @@
 use crate::actions::Button;
 use crate::features::media::popup::{MediaAction, MediaPopup};
 use crate::features::media::{self, MediaView, Players};
+use crate::features::tray::bridge::mpris_of;
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
 use crate::session_bus::mpris::Mpris;
 use crate::state::Msg;
-use crate::tray::bridge::mpris_of;
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use std::time::Instant;

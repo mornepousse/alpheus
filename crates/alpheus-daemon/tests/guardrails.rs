@@ -454,7 +454,7 @@ fn the_daemon_only_reads_from_the_compositor() {
         }
         // Only the glue sends one, so none bypasses the controller.
         if t.contains("wlr.send(") {
-            assert_eq!(name, "outputs/app.rs", "an output configuration sent outside the displays glue");
+            assert_eq!(name, "features/displays/app.rs", "an output configuration sent outside the displays glue");
         }
     }
 }
@@ -484,7 +484,7 @@ fn the_displays_are_restored_before_the_app_is_dropped() {
 }
 
 /// The only file that speaks `zwlr_output_manager_v1`.
-const OUTPUTS_PROTOCOL_FILE: &str = "outputs/wlr.rs";
+const OUTPUTS_PROTOCOL_FILE: &str = "features/displays/wlr.rs";
 
 /// What builds or applies an output configuration. `.apply()` with nothing inside: `Bar::apply`
 /// takes a message.
@@ -508,7 +508,7 @@ fn outputs_protocol_only_in_wlr_rs() {
 }
 
 /// The only file that speaks `zwlr_screencopy_manager_v1`.
-const SCREENCOPY_PROTOCOL_FILE: &str = "captures/screencopy.rs";
+const SCREENCOPY_PROTOCOL_FILE: &str = "features/captures/screencopy.rs";
 
 /// One file speaks the screencopy protocol; the rest of the daemon only sees a `Frame`.
 #[test]
@@ -673,9 +673,9 @@ fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
         ("features/osd/surface.rs", "fn osd_create("),
         ("features/notify/bubbles_surface.rs", "fn bubbles_create("),
         // The capture selector: on Overlay too, or a fullscreen game on Hyprland would hide it.
-        ("captures/select_app.rs", "fn select_open("),
+        ("features/captures/select_app.rs", "fn select_open("),
         // The colour picker: the same, over the frozen output.
-        ("captures/pick_app.rs", "fn pick_open("),
+        ("features/captures/pick_app.rs", "fn pick_open("),
     ] {
         let text = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let prod = production_code_without_comments(text);
@@ -887,7 +887,7 @@ fn answers_left_by_the_settle_rounds_are_routed_from_an_idle() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (link, bridge) = (src("link.rs"), src("tray/bridge.rs"));
+    let (link, bridge) = (src("link.rs"), src("features/tray/bridge.rs"));
     for (body, ready, read) in [
         (function_body(&link, "pub(crate) fn link_sync("), "SessionLink::has_ready", "app.link_readable()"),
         (function_body(&bridge, "fn tray_sync("), "Tray::has_ready", "app.tray_readable()"),
@@ -911,7 +911,7 @@ fn menu_repaint_launcher_open_and_the_interactivity_reset_keep_their_guards() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (menu_app, popup, surface) = (src("tray/menu_app.rs"), src("popup.rs"), src("features/launcher/surface.rs"));
+    let (menu_app, popup, surface) = (src("features/tray/menu_app.rs"), src("popup.rs"), src("features/launcher/surface.rs"));
     let repaint = function_body(&menu_app, "fn menu_repaint(");
     assert!(!repaint.contains(".name =="), "menu_repaint must not find its bar by name: {repaint}");
     assert!(repaint.contains("position_by"), "menu_repaint must find its bar by the popup's parent surface: {repaint}");
@@ -1192,17 +1192,17 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The displays' one DeadlineTimer: the hotplug debounce (500 ms after a
         // change of screens), the watchdog (5 s, while a configuration waits for its answer) or the
         // trial (15 s), armed only while one of them is pending.
-        ("outputs/app.rs", "Timer::", 1),
+        ("features/displays/app.rs", "Timer::", 1),
         // The timed do-not-disturb's end, built in `DndTimed::new`: armed only while a timed do-not-disturb is on.
         ("features/notify/app.rs", "Timer::", 1),
         // The clipboard history's read deadline, built in `DataDevice::bind`: armed only while a
         // read is pending, disarmed by every way a read ends.
-        ("clipboard/device.rs", "Timer::", 1),
+        ("features/clipboard/device.rs", "Timer::", 1),
         // The pad's save, armed only while it is open and edited (quick notes), built in `NotesApp::new`.
         ("features/notes/app.rs", "Timer::", 1),
         // The Displays tab's try client's hang-up watch: only while its `outputs-try` waits for
         // the compositor's answer (the watchdog: 5 s at most), removed with the answer.
-        ("outputs/app.rs", "Generic::new", 1),
+        ("features/displays/app.rs", "Generic::new", 1),
         // A dmenu client's hang-up watch: only while its menu is open.
         ("features/launcher/host.rs", "Generic::new", 1),
         // Open folder's `gdbus` pidfd: only until that `gdbus` ends (D-Bus's default timeout plus 2 s), removed with its answer.
@@ -1244,22 +1244,22 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("shield/app.rs", "Timer::", 1),
         // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and copies or saves one frame,
         // started when the frame arrives and ending with its report (one capture at a time).
-        ("captures/app.rs", "thread::Builder", 1),
+        ("features/captures/app.rs", "thread::Builder", 1),
         // The awaited frame's deadline (5 s), built in `CaptureApp::new`: armed only while a frame is
         // awaited, disarmed by every way a capture ends; a compositor that never answers cannot hold
         // the one capture slot for ever.
-        ("captures/app.rs", "Timer::", 1),
+        ("features/captures/app.rs", "Timer::", 1),
         // A watched child's pidfd: the external tool of a capture (annotation, text recognition) while
         // it runs, and the recorder while it records, each removed with the child's end. A pidfd turns
         // readable only when its process ends, so it never wakes the loop before.
-        ("captures/app.rs", "Generic::new", 1),
+        ("features/captures/app.rs", "Generic::new", 1),
         // The voice feature's child watch (a pidfd, readable only when its child ends) and a fed engine's answers (only while
         // its reading runs), and its one DeadlineTimer (the cap, a note's end), armed only while pending (owner's go, 2026-12-15).
         ("features/voice/app.rs", "Generic::new", 2),
         ("features/voice/app.rs", "Timer::", 1),
         // The managed control-center window's terminal: its pidfd is on the loop from its start to its
         // end, readable only then (`center/app.rs`).
-        ("center/app.rs", "Generic::new", 1),
+        ("features/center/app.rs", "Generic::new", 1),
         // The scheduled shutdown's power off command (`[quick] poweroff`), a watched child: its pidfd
         // is on the loop from the command's start to its end, so an error exit or a refusal is told
         // to the user instead of vanishing. Readable only when the command ends.
@@ -1267,7 +1267,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The wallpaper's decode thread, `alpheus-wallpaper`: short-lived (it decodes once, mails one
         // frame per buffer size and ends), one at a time, started by a set or a size change and never
         // resident. The owner's decision, 2026-12-03, replacing the setter's pidfd source.
-        ("wallpaper/app.rs", "thread::Builder", 1),
+        ("features/wallpaper/app.rs", "thread::Builder", 1),
         // The bar's sources (compositor, sound; D-Bus).
         ("sources/dbus/mod.rs", "thread::Builder", 1),
         ("sources/mod.rs", "thread::Builder", 1),
@@ -1691,7 +1691,7 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
 /// entry would otherwise skip its file without a word (`unmatched_entries`).
 const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "session_bus/",
-    "tray/",
+    "features/tray/",
     "features/media/mod.rs",
     "features/notify/mod.rs",
     "features/notify/text.rs",
@@ -1752,7 +1752,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "sources/dbus/bt.rs",
     "sources/dbus/bt_act.rs",
     "quick/bt_app.rs",
-    "outputs/",
+    "features/displays/",
     "features/launcher/calc.rs",
     "features/launcher/calc/units.rs",
     "features/notify/dnd.rs",
@@ -1777,7 +1777,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notes/surface.rs",
     "features/notes/paste.rs",
     "features/notes/switch.rs",
-    "clipboard/",
+    "features/clipboard/",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",
     "features/launcher/tools/nav.rs",
@@ -3612,17 +3612,17 @@ fn tooltips_name_no_private_field() {
 /// The wallpaper picker's pure files: no panicking path (a file name or the folder may sit in a
 /// message), no log (a name, the folder or an argv never reaches one), no slicing by range.
 /// Production code only; the setter and the glue are pinned by their own test.
-const WALLPAPER_PURE: &[&str] = &["wallpaper.rs", "wallpaper/decode.rs", "wallpaper/job.rs"];
+const WALLPAPER_PURE: &[&str] = &["features/wallpaper/mod.rs", "features/wallpaper/decode.rs", "features/wallpaper/job.rs"];
 
 #[test]
 fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
     let files = source_files();
     assert_listed(
         WALLPAPER_PURE,
-        "wallpaper",
+        "features/wallpaper",
         &[
-            ("wallpaper/surface.rs", "the Wayland half: the shm pool and the layer surfaces"),
-            ("wallpaper/app.rs", "the glue, read by `the_wallpaper_hooks_are_guarded`"),
+            ("features/wallpaper/surface.rs", "the Wayland half: the shm pool and the layer surfaces"),
+            ("features/wallpaper/app.rs", "the glue, read by `the_wallpaper_hooks_are_guarded`"),
         ],
     );
     for name in WALLPAPER_PURE.iter().copied() {
@@ -3725,15 +3725,20 @@ fn the_join_hooks_are_filled_in() {
 /// The clipboard history's pure files (and `control.rs`, which never logs either) run on each copy and must never panic (a boundary panic's
 /// message embeds the text), slice a string by range nor log (a copy is private). Production code
 /// only; Tasks 2 and 3 append theirs.
-const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] =
-    &["clipboard/history.rs", "clipboard/offer.rs", "clipboard/control.rs", "clipboard/device.rs", "clipboard/mod.rs"];
+const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &[
+    "features/clipboard/history.rs",
+    "features/clipboard/offer.rs",
+    "features/clipboard/control.rs",
+    "features/clipboard/device.rs",
+    "features/clipboard/mod.rs",
+];
 
 #[test]
 fn clipboard_no_panic_no_log_files_have_no_panicking_path_and_log_nothing() {
     assert_listed(
         CLIPBOARD_NO_PANIC_NO_LOG,
-        "clipboard",
-        &[("clipboard/app.rs", "it logs fixed words, clipboard_app_never_panics_and_logs_fixed_words reads it")],
+        "features/clipboard",
+        &[("features/clipboard/app.rs", "it logs fixed words, clipboard_app_never_panics_and_logs_fixed_words reads it")],
     );
     let files = source_files();
     for name in CLIPBOARD_NO_PANIC_NO_LOG.iter().copied() {
@@ -3804,7 +3809,7 @@ fn clipboard_print_macro(code: &str) -> Option<&'static str> {
 #[test]
 fn clipboard_app_never_panics_and_logs_fixed_words() {
     let files = source_files();
-    let name = "clipboard/app.rs";
+    let name = "features/clipboard/app.rs";
     let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
     let production = production_code(t);
     for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3827,7 +3832,7 @@ fn nothing_under_clipboard_prints() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("clipboard/") {
+        if !name.starts_with("features/clipboard/") {
             continue;
         }
         seen += 1;
@@ -3864,7 +3869,7 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let production = production_code(&t);
-        if name == "clipboard/offer.rs" {
+        if name == "features/clipboard/offer.rs" {
             let mut rest = production.clone();
             let start = rest.find("pub const SENSITIVE").expect("SENSITIVE");
             let end = start + rest[start..].find("];").expect("end of SENSITIVE") + 2;
@@ -4393,14 +4398,14 @@ fn the_hooks_are_fed_where_state_changes() {
 #[test]
 fn the_selector_model_is_pure_and_cannot_panic() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "captures/select.rs").expect("captures/select.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/captures/select.rs").expect("features/captures/select.rs").1;
     let production = production_code(t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log", "Instant", "SystemTime"] {
-        assert!(!production.contains(p), "{p} in captures/select.rs's production code");
+        assert!(!production.contains(p), "{p} in features/captures/select.rs's production code");
     }
     for code in production_code_without_comments(t).lines() {
         if let Some(why) = panicking_index(code) {
-            panic!("{why} in captures/select.rs's production code");
+            panic!("{why} in features/captures/select.rs's production code");
         }
     }
 }
@@ -4427,12 +4432,12 @@ fn selector_unfixed_log(code: &str) -> Option<String> {
 #[test]
 fn the_selector_logs_fixed_words_only() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "captures/select_app.rs").expect("select_app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/captures/select_app.rs").expect("select_app.rs").1;
     let code = production_code_without_comments(t);
     assert_eq!(selector_unfixed_log(&code), None);
     assert!(code.matches("log(").count() >= 6, "the log calls were found");
     for p in [".expect(", ".unwrap()", "panic!("] {
-        assert!(!production_code(t).contains(p), "{p} in captures/select_app.rs's production code");
+        assert!(!production_code(t).contains(p), "{p} in features/captures/select_app.rs's production code");
     }
 }
 
@@ -4457,21 +4462,21 @@ fn captures_file(name: &str) -> String {
 #[test]
 fn the_capture_logs_fixed_words_only() {
     for name in listed(
-        "captures",
+        "features/captures",
         &[],
         [
-            "captures/app.rs",
-            "captures/deliver.rs",
-            "captures/mod.rs",
-            "captures/paths.rs",
-            "captures/tools.rs",
-            "captures/record.rs",
-            "captures/encode.rs",
-            "captures/pick.rs",
-            "captures/pick_app.rs",
-            "captures/screencopy.rs",
-            "captures/select.rs",
-            "captures/select_app.rs",
+            "features/captures/app.rs",
+            "features/captures/deliver.rs",
+            "features/captures/mod.rs",
+            "features/captures/paths.rs",
+            "features/captures/tools.rs",
+            "features/captures/record.rs",
+            "features/captures/encode.rs",
+            "features/captures/pick.rs",
+            "features/captures/pick_app.rs",
+            "features/captures/screencopy.rs",
+            "features/captures/select.rs",
+            "features/captures/select_app.rs",
         ],
     ) {
         let t = captures_file(name);
@@ -4481,24 +4486,24 @@ fn the_capture_logs_fixed_words_only() {
             assert!(!production_code(&t).contains(p), "{p} in {name}'s production code");
         }
     }
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(app.matches("log(").count() >= 10, "the log calls were found");
     // The worker, the protocol, the encoder and the pure files never log at all: the glue says one
     // word per ending, and a frame or a buffer never reaches a log line.
     let logs = "it logs fixed words, the_capture_logs_fixed_words_only reads it";
     for name in listed(
-        "captures",
-        &[("captures/app.rs", logs), ("captures/pick_app.rs", logs), ("captures/select_app.rs", logs)],
+        "features/captures",
+        &[("features/captures/app.rs", logs), ("features/captures/pick_app.rs", logs), ("features/captures/select_app.rs", logs)],
         [
-            "captures/deliver.rs",
-            "captures/mod.rs",
-            "captures/paths.rs",
-            "captures/screencopy.rs",
-            "captures/encode.rs",
-            "captures/pick.rs",
-            "captures/tools.rs",
-            "captures/record.rs",
-            "captures/select.rs",
+            "features/captures/deliver.rs",
+            "features/captures/mod.rs",
+            "features/captures/paths.rs",
+            "features/captures/screencopy.rs",
+            "features/captures/encode.rs",
+            "features/captures/pick.rs",
+            "features/captures/tools.rs",
+            "features/captures/record.rs",
+            "features/captures/select.rs",
         ],
     ) {
         let code = production_code_without_comments(&captures_file(name));
@@ -4512,22 +4517,22 @@ fn the_capture_logs_fixed_words_only() {
 #[test]
 fn the_capture_flow_and_paths_are_pure() {
     for name in listed(
-        "captures",
+        "features/captures",
         &[
-            ("captures/app.rs", "the glue: it owns the clock, the environment and the worker thread"),
-            ("captures/deliver.rs", "the worker's delivery: it saves the file"),
-            ("captures/record.rs", "the recorder: it reads the file the recording leaves"),
-            ("captures/tools.rs", "the external tools: they are judged by the files they leave"),
+            ("features/captures/app.rs", "the glue: it owns the clock, the environment and the worker thread"),
+            ("features/captures/deliver.rs", "the worker's delivery: it saves the file"),
+            ("features/captures/record.rs", "the recorder: it reads the file the recording leaves"),
+            ("features/captures/tools.rs", "the external tools: they are judged by the files they leave"),
         ],
         [
-            "captures/mod.rs",
-            "captures/paths.rs",
-            "captures/encode.rs",
-            "captures/pick.rs",
-            "captures/pick_app.rs",
-            "captures/screencopy.rs",
-            "captures/select.rs",
-            "captures/select_app.rs",
+            "features/captures/mod.rs",
+            "features/captures/paths.rs",
+            "features/captures/encode.rs",
+            "features/captures/pick.rs",
+            "features/captures/pick_app.rs",
+            "features/captures/screencopy.rs",
+            "features/captures/select.rs",
+            "features/captures/select_app.rs",
         ],
     ) {
         let code = production_code_without_comments(&captures_file(name));
@@ -4541,7 +4546,7 @@ fn the_capture_flow_and_paths_are_pure() {
 /// as the user's silent cancel.
 #[test]
 fn a_selector_that_cannot_open_fails_its_capture() {
-    let select = production_code_without_comments(&captures_file("captures/select_app.rs"));
+    let select = production_code_without_comments(&captures_file("features/captures/select_app.rs"));
     let open = function_body(&select, "pub(crate) fn select_open(");
     let refused = open.find("SlotPool::new(").expect("the pool is made at open");
     let answer = open[refused..].find("select_finished(").map(|i| &open[refused + i..]).expect("a refused pool is answered");
@@ -4553,7 +4558,7 @@ fn a_selector_that_cannot_open_fails_its_capture() {
 /// the capture (docs/decisions.md, "A capture waits for the selector's removal").
 #[test]
 fn a_frame_is_asked_only_after_the_selectors_removal_is_settled() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert_eq!(app.matches("capture_output(").count(), 1, "one place asks for a frame");
     assert!(function_body(&app, "fn capture_grab(").contains("capture_output("));
     let selected = function_body(&app, "pub(crate) fn capture_selected(");
@@ -4564,7 +4569,7 @@ fn a_frame_is_asked_only_after_the_selectors_removal_is_settled() {
     // The step that follows the round trip is the only other way to a grab.
     let settled = function_body(&app, "fn event(");
     assert!(settled.contains("flow.settled("), "the round trip's answer is what lets the flow go on");
-    let flow = production_code_without_comments(&captures_file("captures/mod.rs"));
+    let flow = production_code_without_comments(&captures_file("features/captures/mod.rs"));
     assert!(function_body(&flow, "pub fn selected(").contains("Step::Settle"), "a selection waits");
     assert!(!function_body(&flow, "pub fn selected(").contains("Step::Grab"), "and never grabs in the same turn");
     // A whole screen waits too: it is asked as a menu may be closing.
@@ -4583,7 +4588,7 @@ fn the_tools_menu_hides_the_captures_without_screencopy() {
 /// caught there), and the closure sends it after `run`, unconditionally.
 #[test]
 fn the_capture_worker_always_mails_its_ending() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let deliver_fn = function_body(&app, "fn capture_deliver(");
     let run = deliver_fn.find("let finish = run(").expect("the worker runs the job");
     let after_run = run + deliver_fn[run..].find(';').expect("the job is one statement") + 1;
@@ -4597,7 +4602,7 @@ fn the_capture_worker_always_mails_its_ending() {
     assert!(function_body(&app, "fn capture_tool_ended(").contains("self.capture_deliver(Work::Annotated("));
     assert!(function_body(&app, "fn capture_encode(").contains("self.capture_deliver(Work::Image {"));
     assert!(function_body(&app, "fn capture_copy_value(").contains("self.capture_deliver(Work::Text("));
-    let deliver = production_code_without_comments(&captures_file("captures/deliver.rs"));
+    let deliver = production_code_without_comments(&captures_file("features/captures/deliver.rs"));
     assert!(function_body(&deliver, "pub fn run(").contains("catch_unwind("), "a panic in the job is caught");
 }
 
@@ -4606,7 +4611,7 @@ fn the_capture_worker_always_mails_its_ending() {
 /// too (`a_panicking_executor_ends_the_capture_as_a_failure_and_leaves_no_file`).
 #[test]
 fn an_annotated_image_the_worker_never_runs_is_removed() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let deliver_fn = function_body(&app, "fn capture_deliver(");
     let named = deliver_fn.find("let owned = work.private_file().map(str::to_owned);").expect("the work's file is named first");
     let remove = "remove_unrun(&temp_dir, owned.as_deref());";
@@ -4616,7 +4621,7 @@ fn an_annotated_image_the_worker_never_runs_is_removed() {
     assert!(named < first && first < early, "removed before the early return");
     let unstarted = deliver_fn.find("if started.is_err() {").expect("the thread that cannot start");
     assert!(deliver_fn[unstarted..].contains(remove), "removed when the thread cannot start");
-    let deliver = production_code_without_comments(&captures_file("captures/deliver.rs"));
+    let deliver = production_code_without_comments(&captures_file("features/captures/deliver.rs"));
     assert!(function_body(&deliver, "pub fn run(").contains("remove_unrun(d.temp_dir, owned.as_deref());"), "and on a panic");
 }
 
@@ -4627,15 +4632,15 @@ fn the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let code = production_code_without_comments(&t);
-        if name != "captures/encode.rs" && name != "captures/deliver.rs" {
+        if name != "features/captures/encode.rs" && name != "features/captures/deliver.rs" {
             assert!(!code.contains("encode_png("), "{name} encodes a PNG");
         }
     }
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(app.contains(".name(\"alpheus-capture\".into())"), "the worker is named");
     assert!(app.contains("run(exec.as_ref(), work"), "the frame is encoded in the worker's closure");
     assert_eq!(app.matches("Work::Image {").count(), 1, "the frame becomes the worker's work in one place");
-    let deliver = production_code_without_comments(&captures_file("captures/deliver.rs"));
+    let deliver = production_code_without_comments(&captures_file("features/captures/deliver.rs"));
     assert!(deliver.contains("run_with_stdin_file("));
     assert!(deliver.contains("catch_unwind("), "a panic in the worker ends the capture as a failure");
     for p in ["spawn_with_input(", ".spawn(", "Command::new", ".run(", ".capture("] {
@@ -4656,14 +4661,14 @@ fn the_paste_pipe_lives_only_while_the_pad_is_open() {
             seen += 1;
         }
         // The clipboard history reads its offers through the same SCTK pipe, in its one protocol file.
-        if name != "features/notes/paste.rs" && name != "clipboard/control.rs" {
+        if name != "features/notes/paste.rs" && name != "features/clipboard/control.rs" {
             assert!(
                 !((prod.contains("insert_source(") || prod.contains(".receive(")) && prod.contains("ReadPipe")),
                 "a ReadPipe source outside features/notes/paste.rs: {name}"
             );
         }
         for never in ["create_copy_paste_source", "set_selection", "create_drag_and_drop_source"] {
-            let allowed = never == "set_selection" && name == "clipboard/control.rs";
+            let allowed = never == "set_selection" && name == "features/clipboard/control.rs";
             assert!(allowed || !prod.contains(never), "{never} in {name}: the pad never owns a selection");
         }
     }
@@ -4698,11 +4703,11 @@ fn the_clipboard_selection_is_set_only_by_the_own_source() {
         // Word lists over every file: the comments stay, so neither name appears in one either.
         let with_comments = production_code(t);
         assert!(!with_comments.contains("set_primary_selection"), "the primary selection is never set: {name}");
-        if name != "clipboard/control.rs" {
+        if name != "features/clipboard/control.rs" {
             assert!(!with_comments.contains("set_selection("), "set_selection outside clipboard/control.rs: {name}");
         }
     }
-    let control = &files.iter().find(|(p, _)| relative_path(p) == "clipboard/control.rs").expect("control.rs").1;
+    let control = &files.iter().find(|(p, _)| relative_path(p) == "features/clipboard/control.rs").expect("control.rs").1;
     assert!(!production_code(control).contains("set_selection(None"), "the selection is never cleared");
     // The counts and the body are read from the code alone.
     let prod = production_code_without_comments(control);
@@ -4718,7 +4723,7 @@ fn the_clipboard_selection_is_set_only_by_the_own_source() {
 #[test]
 fn the_clipboard_offer_is_wrapped_in_destroy_on_drop() {
     let files = source_files();
-    let app = &files.iter().find(|(p, _)| relative_path(p) == "clipboard/app.rs").expect("clipboard/app.rs").1;
+    let app = &files.iter().find(|(p, _)| relative_path(p) == "features/clipboard/app.rs").expect("features/clipboard/app.rs").1;
     let prod = production_code_without_comments(app);
     let body = function_body(&prod, "fn clipboard_selection_inner(");
     let take = body.find("slot.take()").expect("the offer is taken out of its slot");
@@ -4942,7 +4947,7 @@ fn no_log_line_names_a_program_an_error_text_or_a_panic_payload() {
         ("features/launcher/socket.rs", "read: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/surface.rs", "the launcher could not open: {e}", "the reply to the launcher's client, not the log"),
         ("features/launcher/view/rows.rs", "error: {e}", "the launcher's own message line, not the log"),
-        ("outputs/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
+        ("features/displays/app.rs", "malformed request: {e}", "the reply to the CLI's client, not the log"),
         ("pipewire/follow.rs", "pw-dump: {e}", "an io::Error of the sound thread: logged as `error_word`"),
         ("session_bus/codec.rs", "{what}: {e}", "a `CallError::BadReply` whose text only `CallError::word` reaches the log from"),
         ("session_bus/bus.rs", "tray call {method:?} to {destination} {path}: {e}", "a panic message: the hook never prints one"),
@@ -5100,7 +5105,7 @@ fn data_control_only_in_control_rs() {
         let name = relative_path(&p);
         for token in ["data_control", "DataControl", "zwlr_data_control", "ext_data_control"] {
             if t.contains(token) {
-                assert_eq!(name, "clipboard/control.rs", "\"{token}\" outside the protocol file");
+                assert_eq!(name, "features/clipboard/control.rs", "\"{token}\" outside the protocol file");
                 seen = true;
             }
         }
@@ -5113,7 +5118,7 @@ fn data_control_only_in_control_rs() {
 #[test]
 fn the_manager_is_bound_only_when_enabled() {
     let src = |name: &str| production_code_without_comments(&captures_file(name));
-    let (wayland, device) = (src("wayland.rs"), src("clipboard/device.rs"));
+    let (wayland, device) = (src("wayland.rs"), src("features/clipboard/device.rs"));
     let at = wayland.find("let clipboard =").expect("the clipboard binding in App::new");
     let stmt = &wayland[at..at + wayland[at..].find(';').expect("end of the statement")];
     let (gate, bind) = (stmt.find("Wants::of(&bar.config).any()"), stmt.find("ClipboardApp::bind("));
@@ -5130,17 +5135,17 @@ fn every_clipboard_read_start_and_end_syncs_the_timer() {
         function_body(&production_code_without_comments(t), sig).to_string()
     };
     for (file, sig) in [
-        ("clipboard/control.rs", "fn start_read("),
-        ("clipboard/app.rs", "fn clipboard_selection_inner("),
-        ("clipboard/app.rs", "fn clipboard_read_done("),
-        ("clipboard/app.rs", "fn clipboard_deadline("),
+        ("features/clipboard/control.rs", "fn start_read("),
+        ("features/clipboard/app.rs", "fn clipboard_selection_inner("),
+        ("features/clipboard/app.rs", "fn clipboard_read_done("),
+        ("features/clipboard/app.rs", "fn clipboard_deadline("),
     ] {
         assert!(body(file, sig).contains("clipboard_timer_sync()"), "{sig} syncs the read deadline");
     }
-    let deadline = body("clipboard/app.rs", "fn clipboard_deadline(");
+    let deadline = body("features/clipboard/app.rs", "fn clipboard_deadline(");
     let (fired, stop) = (deadline.find(".fired()"), deadline.find("clipboard_stop_read()"));
     assert!(fired.is_some() && fired < stop, "the deadline drops its own timer first: {deadline}");
-    assert!(body("clipboard/control.rs", "fn start_read(").contains("clipboard_stop_read()"), "a new read drops the pending one");
+    assert!(body("features/clipboard/control.rs", "fn start_read(").contains("clipboard_stop_read()"), "a new read drops the pending one");
 }
 
 /// The clipboard's log lines are the fixed words, never a text, a type or a count.
@@ -5159,7 +5164,7 @@ fn clipboard_logs_only_fixed_words() {
     ];
     let (mut calls, mut used) = (0, Vec::new());
     for (p, t) in source_files() {
-        if !relative_path(&p).starts_with("clipboard/") {
+        if !relative_path(&p).starts_with("features/clipboard/") {
             continue;
         }
         let prod = production_code(&t);
@@ -5197,7 +5202,7 @@ fn clipboard_logs_only_fixed_words() {
 #[test]
 fn a_cleared_selection_does_not_drop_a_read() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "clipboard/app.rs").expect("app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/clipboard/app.rs").expect("app.rs").1;
     let prod = production_code_without_comments(t);
     let body = function_body(&prod, "fn clipboard_selection_inner(");
     let (take, stop) = (body.find("let Some(offer) = slot.take() else { return }"), body.find("clipboard_stop_read()"));
@@ -5208,7 +5213,7 @@ fn a_cleared_selection_does_not_drop_a_read() {
 #[test]
 fn the_clipboard_shutdown_wipes_pins_too() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "clipboard/app.rs").expect("app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/clipboard/app.rs").expect("app.rs").1;
     let prod = production_code_without_comments(t);
     let body = function_body(&prod, "fn clipboard_shutdown(");
     assert!(body.contains("History::default()") && !body.contains(".clear()"), "{body}");
@@ -5710,14 +5715,14 @@ fn the_quick_panels_timer_follows_the_view_from_the_open() {
 /// frame is read through `screencopy::pixel`, which answers None past its end). Production code only.
 #[test]
 fn the_picker_model_is_pure_and_cannot_panic() {
-    let t = captures_file("captures/pick.rs");
+    let t = captures_file("features/captures/pick.rs");
     let production = production_code(&t);
     for p in [".expect(", ".unwrap()", "panic!(", "log(", "log::write", "crate::log", "Instant", "SystemTime", "std::fs", "std::env"] {
-        assert!(!production.contains(p), "{p} in captures/pick.rs's production code");
+        assert!(!production.contains(p), "{p} in features/captures/pick.rs's production code");
     }
     for code in production_code_without_comments(&t).lines() {
         if let Some(why) = panicking_index(code) {
-            panic!("{why} in captures/pick.rs's production code");
+            panic!("{why} in features/captures/pick.rs's production code");
         }
     }
 }
@@ -5726,15 +5731,15 @@ fn the_picker_model_is_pure_and_cannot_panic() {
 /// key. The two variable parts are a close reason's word and the guard's `what`, themselves fixed.
 #[test]
 fn the_picker_logs_fixed_words_only() {
-    let t = captures_file("captures/pick_app.rs");
+    let t = captures_file("features/captures/pick_app.rs");
     let code = production_code_without_comments(&t);
     assert_eq!(selector_unfixed_log(&code), None);
     assert!(code.matches("log(").count() >= 5, "the log calls were found");
     for p in [".expect(", ".unwrap()", "panic!("] {
-        assert!(!production_code(&t).contains(p), "{p} in captures/pick_app.rs's production code");
+        assert!(!production_code(&t).contains(p), "{p} in features/captures/pick_app.rs's production code");
     }
     // The value's text is the notice's, never a log's: the glue's ending word is fixed.
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(app.contains("Finish::Picked(_) => log(\"capture: colour copied\")"));
 }
 
@@ -5744,7 +5749,7 @@ fn the_picker_logs_fixed_words_only() {
 /// flow ignores once the capture has ended).
 #[test]
 fn a_pick_always_ends() {
-    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
+    let pick = production_code_without_comments(&captures_file("features/captures/pick_app.rs"));
     let draw = function_body(&pick, "fn pick_draw(");
     assert!(draw.contains("self.pick_close(PickClose::Error)"), "{draw}");
     let paint = function_body(&pick, "fn pick_paint(");
@@ -5761,7 +5766,7 @@ fn a_pick_always_ends() {
 /// wipe the wrong area and leave a lens behind.
 #[test]
 fn a_picker_buffer_is_recorded_before_its_attach() {
-    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
+    let pick = production_code_without_comments(&captures_file("features/captures/pick_app.rs"));
     let paint = function_body(&pick, "fn pick_paint(");
     let recorded = paint.find("overlays.push((mark, drawn))").expect("the buffer's overlay is recorded");
     let attach = paint.find(".attach_to(").expect("the buffer is attached");
@@ -5778,7 +5783,7 @@ fn the_wallpaper_spawns_nothing_but_then() {
     let mut launches = Vec::new();
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !(name.starts_with("wallpaper/") || name == "wallpaper.rs") {
+        if !(name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs") {
             continue;
         }
         let code = production_code_without_comments(&t);
@@ -5805,14 +5810,14 @@ fn the_wallpaper_spawns_nothing_but_then() {
             launches.push(name.clone());
         }
     }
-    assert_eq!(launches, ["wallpaper/app.rs"], "`then` is started once, in app.rs");
+    assert_eq!(launches, ["features/wallpaper/app.rs"], "`then` is started once, in app.rs");
 }
 
 /// The hooks the compositor's events and the mail reach go through the panic boundary, as the
 /// other features' do: a panic in the wallpaper never takes the bar down.
 #[test]
 fn the_wallpaper_hooks_are_guarded() {
-    let app = production_code_without_comments(&captures_file("wallpaper/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/wallpaper/app.rs"));
     for hook in [
         "pub(crate) fn wallpaper_output_added(",
         "pub(crate) fn wallpaper_output_gone(",
@@ -5833,7 +5838,7 @@ fn the_wallpaper_logs_fixed_words_only() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !(name.starts_with("wallpaper/") || name == "wallpaper.rs") {
+        if !(name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs") {
             continue;
         }
         let code = production_code_without_comments(&t);
@@ -5848,7 +5853,7 @@ fn the_wallpaper_logs_fixed_words_only() {
         for p in ["eprintln!(", "println!(", "dbg!(", "log::write("] {
             assert!(!code.contains(p), "{p} in {name}");
         }
-        if name.starts_with("wallpaper/") {
+        if name.starts_with("features/wallpaper/") && name != "features/wallpaper/mod.rs" {
             assert!(!code.contains("format!("), "format! in {name}");
         }
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -5869,8 +5874,8 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
     for later in ["stop_running()", "drop(core.state)"] {
         assert!(captures < shut.find(later).expect(later), "the recording ends before {later}");
     }
-    assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(crate::captures::record::LIVE.load("));
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    assert!(function_body(&startup, "fn start_guard(").contains("shutdown_grace(crate::features::captures::record::LIVE.load("));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     assert!(
         function_body(&app, "pub(crate) fn capture_shutdown(").contains("capture_guarded(\"shutdown\""),
         "a panic never turns a stop into a crash"
@@ -5889,7 +5894,7 @@ fn the_shutdown_ends_the_recording_before_anything_goes() {
 /// recording ends, however it ends. A child's pidfd is watched only while the child runs.
 #[test]
 fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let record = function_body(&app, "fn capture_record(");
     let stored = record.find("self.capture.recording = Some(").expect("the recording is kept");
     assert!(record[stored..].contains("LIVE.store(true") && record[stored..].contains("self.capture_privacy(true)"));
@@ -5918,7 +5923,7 @@ fn a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it
 /// off and judged failed, instead of staying lit with a Stop that reaches nobody.
 #[test]
 fn a_panic_reading_the_recorders_end_ends_the_recording() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/captures/app.rs"));
     let ready = function_body(&app, "fn capture_child_ready(");
     let guarded = ready.find("self.capture_guarded(\"child\"").expect("the read is guarded");
     let lost = ready.find("if ended.is_none() && child == Child::Recorder {").expect("a panic for the recorder is handled");

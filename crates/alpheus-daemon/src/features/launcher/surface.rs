@@ -309,8 +309,8 @@ impl App {
             self.notes_guarded("replaced", |app| app.notes_close(CloseReason::Replaced));
         }
         // Never open together with the capture selector or the colour picker: they cancel and go.
-        self.select_close(crate::captures::select_app::SelectClose::Replaced);
-        self.pick_close(crate::captures::pick_app::PickClose::Replaced);
+        self.select_close(crate::features::captures::select_app::SelectClose::Replaced);
+        self.pick_close(crate::features::captures::pick_app::PickClose::Replaced);
         // One of the two at a time: an open popup (menu, calendar, tooltip) goes.
         self.popup_close(PopupClose::Launcher);
         // A failed Activate answered after the launcher opened must not open a menu over it.
