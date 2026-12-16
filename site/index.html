@@ -33,7 +33,7 @@
 <h2>SYNOPSIS</h2>
 <div class="body synopsis">
 <p><b>alpheus-demon</b></p>
-<p><b>alpheus-launch</b> [<b>--toggle</b> | <b>--dmenu</b> | <b>--quick</b> [<i>detail</i>] | <b>--capture</b> <i>verb</i> | <b>--tools</b> | <b>--dnd</b> <b>on</b>|<b>off</b>|<b>toggle</b> | …]</p>
+<p><b>alpheus-launch</b> [<b>--toggle</b> | <b>--dmenu</b> | <b>--quick</b> [<i>detail</i>] | <b>--capture</b> <i>verb</i> | <b>--tools</b> | <b>--read</b> <i>verb</i> | <b>--dictate</b> | <b>--dnd</b> <b>on</b>|<b>off</b>|<b>toggle</b> | …]</p>
 <p><b>alpheus</b> [<b>--tab</b> <i>name</i>]</p>
 </div>
 </section>
@@ -42,7 +42,7 @@
 <h2>DESCRIPTION</h2>
 <div class="body">
 <p>A lightweight, terminal-spirited Wayland desktop shell, written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center. Aimed at modest hardware with modern features, and light first: it keeps nothing resident that it does not need and wakes up for nothing at rest. Mouse and keyboard everywhere.</p>
-<p>Three programs from one Cargo workspace: <b>alpheus-demon</b> (the resident daemon), <b>alpheus-launch</b> (a tiny client that talks to it from a key bind or a script) and <b>alpheus</b> (the control center).</p>
+<p>Three programs from one Cargo workspace: <b>alpheus-demon</b> (the resident daemon), <b>alpheus-launch</b> (a tiny client that talks to it from a key bind or a script) and <b>alpheus</b> (the control center). A few small programs are started per use and leave nothing resident: the lock screen, the Wi-Fi QR card and the password cards.</p>
 </div>
 <figure class="shot wide"><img src="images/bar.png" alt="The alpheus bar in the Ink theme, with sample data: workspaces, window title, media, sound, network, Bluetooth, battery, resources, notifications and clock" width="972" height="44"></figure>
 </section>
@@ -55,7 +55,7 @@
 <dd><p>Workspaces, window title, media, sound, network, Bluetooth, battery, resources, tray, clock, one bar per screen; with the tray, calendar, media, resources, timer, privacy indicators, failed units and the power menu.</p></dd>
 
 <dt><b>The launcher</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/launcher.md">launcher.md</a>)</dt>
-<dd><p>Apps, windows, commands, a calculator, emoji, web search, a window switcher, your own command sources, and a <b>--dmenu</b> mode for scripts.</p>
+<dd><p>Apps, windows, commands, recent files (<b>~</b>, with actions, a preview and an opt-in query history), a calculator, a symbol picker (<b>:</b>, emoji, Unicode and Nerd Font glyphs, in English and French), web search, a window switcher, your own command sources, and a <b>--dmenu</b> mode for scripts.</p>
 <figure class="shot"><img src="images/launcher.png" alt="The launcher open on a short query, with apps and windows in the results" width="884" height="528"></figure></dd>
 
 <dt><b>Notifications</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/notifications.md">notifications.md</a>)</dt>
@@ -90,11 +90,23 @@
 <dt><b>Shield mode</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/shield.md">shield.md</a>)</dt>
 <dd><p>A public-network security mode, shown and switched by alpheus.</p></dd>
 
+<dt><b>Automatic behaviours</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/auto.md">auto.md</a>)</dt>
+<dd><p>Each off until its own <b>[auto]</b> key is set: power saving on a low battery, Shield on an untrusted Wi-Fi, pausing the players when a Bluetooth headset goes, and a night light through the compositor's gamma.</p></dd>
+
+<dt><b>Voice</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/voice.md">voice.md</a>)</dt>
+<dd><p>Read the selection aloud, with a pill to pause and change the speed, and dictate at the cursor, with engines of your own. Off unless <b>[voice]</b> is set.</p></dd>
+
+<dt><b>The Wi-Fi QR code and the captive portal</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/network.md">network.md</a>)</dt>
+<dd><p><b>alpheus-wifi-qr</b> shows the connected network's QR code for a phone to scan; a notification opens the login page of a captive portal.</p></dd>
+
+<dt><b>The lock screen</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/lock.md">lock.md</a>)</dt>
+<dd><p><b>alpheus-lock</b>, on <b>ext-session-lock-v1</b>, checked by PAM; nothing resident while unlocked.</p></dd>
+
 <dt><b>Event hooks</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/hooks.md">hooks.md</a>)</dt>
 <dd><p>A command of your own when something changes.</p></dd>
 
 <dt><b>Clipboard history</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/clipboard.md">clipboard.md</a>), <b>quick notepad</b> (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/features/notes.md">notes.md</a>)</dt>
-<dd><p>The clipboard history is off unless enabled.</p></dd>
+<dd><p>The clipboard history is off unless enabled. The notepad holds up to nine tabs.</p></dd>
 
 </dl>
 </section>
@@ -103,18 +115,18 @@
 <h2>INSTALLATION</h2>
 <div class="body">
 <p>The x86_64 Linux <b>.deb</b> or <b>.rpm</b> of a <a href="https://github.com/mornepousse/alpheus/releases">release</a>, checked against its <b>SHA256SUMS</b>. The package manager pulls the libraries the programs link; the tools of optional modules are only suggested:</p>
-<pre><code>v=0.4.5
+<pre><code>v=0.4.7
 base=https://github.com/mornepousse/alpheus/releases/download/v$v
 curl -fLO "$base/SHA256SUMS"
 curl -fLO "$base/alpheus_${v}_amd64.deb"     # or: curl -fLO "$base/alpheus-$v-1.x86_64.rpm"
 sha256sum -c --ignore-missing SHA256SUMS
 sudo apt install "./alpheus_${v}_amd64.deb"  # or: sudo dnf install "./alpheus-$v-1.x86_64.rpm"</code></pre>
 <p>Elsewhere, the tarball:</p>
-<pre><code>v=0.4.5
+<pre><code>v=0.4.7
 base=https://github.com/mornepousse/alpheus/releases/download/v$v
 curl -fLO "$base/alpheus-$v-x86_64-linux.tar.gz"
 curl -fLO "$base/SHA256SUMS"
-sha256sum -c --ignore-missing SHA256SUMS     # must print: alpheus-0.4.5-x86_64-linux.tar.gz: OK
+sha256sum -c --ignore-missing SHA256SUMS     # must print: alpheus-0.4.7-x86_64-linux.tar.gz: OK
 tar -xzf "alpheus-$v-x86_64-linux.tar.gz"
 install -Dm755 -t ~/.local/bin "alpheus-$v-x86_64-linux"/alpheus "alpheus-$v-x86_64-linux"/alpheus-demon "alpheus-$v-x86_64-linux"/alpheus-launch</code></pre>
 <p>Or with Nix, or from source:</p>
@@ -175,7 +187,7 @@ alpheus --tab sound          # the control center, on a tab</code></pre>
 <section id="notes">
 <h2>NOTES</h2>
 <div class="body">
-<p>What it leaves to other tools: idle, sleep and screen power-off (<b>hypridle</b>(1), <b>swayidle</b>(1)…), the lock screen and file choosers. alpheus draws the wallpaper itself (a folder of images, off until <code>[wallpaper] dir</code> is set). It never touches sleep or screen power-off.</p>
+<p>What it leaves to other tools: idle, sleep and screen power-off (<b>hypridle</b>(1), <b>swayidle</b>(1)…) and file choosers. The lock screen is <b>alpheus-lock</b>. alpheus draws the wallpaper itself (a folder of images, off until <code>[wallpaper] dir</code> is set). It never touches sleep or screen power-off.</p>
 <p>It works under Mango, Sway, Hyprland and niri (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/compositors.md">compositors.md</a>).</p>
 </div>
 </section>
@@ -212,8 +224,8 @@ alpheus --tab sound          # the control center, on a tab</code></pre>
 </main>
 
 <footer class="page runner">
-<span>alpheus <a href="https://github.com/mornepousse/alpheus/releases/tag/v0.4.5">0.4.5</a></span>
-<span class="mid">2026-11-25</span>
+<span>alpheus <a href="https://github.com/mornepousse/alpheus/releases/tag/v0.4.7">0.4.7</a></span>
+<span class="mid">2026-12-16</span>
 <span>ALPHEUS(1)</span>
 </footer>
 
