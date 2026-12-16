@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A day with it · alpheus</title>
+<meta name="description" content="A Wayland desktop shell written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="A day with it · alpheus">
+<meta property="og:description" content="A Wayland desktop shell written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center.">
+<meta property="og:image" content="https://mornepousse.github.io/alpheus/images/bar.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+
+<header class="top">
+<nav aria-label="Topics">
+<a class="name" href="index.html">alpheus</a>
+<a href="features.html">Features</a>
+<a href="how-it-fits.html">How it fits together</a>
+<a href="a-day.html" aria-current="page">A day with it</a>
+<a href="install.html">Install and configure</a>
+<a href="https://github.com/mornepousse/alpheus">Source</a>
+</nav>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-labelledby="toc-h">
+<h2 id="toc-h">On this page</h2>
+<ol>
+<li><a href="#binds">The keys used here</a></li>
+<li><a href="#morning">Morning: the bar</a></li>
+<li><a href="#open">Open something</a></li>
+<li><a href="#file">Find yesterday's file</a></li>
+<li><a href="#small">A sum, a symbol</a></li>
+<li><a href="#jot">Jot it down</a></li>
+<li><a href="#focus">Focus for a while</a></li>
+<li><a href="#read">Read a text aloud</a></li>
+<li><a href="#share">Share the Wi-Fi</a></li>
+<li><a href="#deeper">A deeper setting</a></li>
+<li><a href="#leave">Leave the desk</a></li>
+</ol>
+</nav>
+<main id="main">
+
+<h1>A day with it</h1>
+<p class="lede">One ordinary day, key by key. Every key and verb below is documented; the binds are yours to choose.</p>
+
+<h2 id="binds">The keys used here</h2>
+<p>alpheus binds no global key: your compositor runs <code>alpheus-launch</code> with one verb. This page assumes the three binds of the <a href="https://github.com/mornepousse/alpheus/blob/main/docs/install.md">install guide</a>, and a few more of your own:</p>
+<div class="table">
+<table>
+<thead><tr><th>Key</th><th>Runs</th></tr></thead>
+<tbody>
+<tr><td><kbd>Super</kbd>+<kbd>Space</kbd></td><td><code>alpheus-launch --toggle</code>: the launcher</td></tr>
+<tr><td><kbd>Super</kbd>+<kbd>S</kbd></td><td><code>alpheus-launch --quick</code>: quick settings</td></tr>
+<tr><td><kbd>Super</kbd>+<kbd>A</kbd></td><td><code>alpheus</code>: the control center</td></tr>
+<tr><td>a key of your own</td><td><code>alpheus-launch --notes</code>, <code>--read selection</code>, <code>--power</code>…</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="morning">Morning: the bar</h2>
+<p>The compositor starts <code>alpheus-demon</code> at login, and the bar comes up on every screen: workspaces, the window title, sound, network, Bluetooth, battery, resources and the clock. A click on the clock opens the month; a click on the volume, the network or Bluetooth opens the quick panel on that part.</p>
+
+<h2 id="open">Open something</h2>
+<p><kbd>Super</kbd>+<kbd>Space</kbd> opens the launcher. Type a few letters of an app or an open window and press <kbd>Enter</kbd>; the results learn from what you pick. <kbd>Tab</kbd> moves between All, Apps, Windows, Commands and Files. <kbd>Esc</kbd> closes the box.</p>
+
+<h2 id="file">Find yesterday's file</h2>
+<figure>
+<img src="images/launcher-files.png" alt="The launcher on its Files tab after typing notes, with the preview of a meeting note on the right" width="884" height="529">
+<figcaption><code>~notes</code>, then <kbd>Ctrl</kbd>+<kbd>Space</kbd>.</figcaption>
+</figure>
+
+<ol>
+<li><kbd>Super</kbd>+<kbd>Space</kbd>, then <code>~</code> and part of the name: <code>~notes</code>. The Files tab lists the files your applications recorded, newest first.</li>
+<li><kbd>Ctrl</kbd>+<kbd>Space</kbd> shows the selected file's preview, and follows the selection. Again to leave.</li>
+<li><kbd>Enter</kbd> opens the file; <kbd>Ctrl</kbd>+<kbd>Enter</kbd> shows it in the file manager; <kbd>Ctrl</kbd>+<kbd>C</kbd> copies its path; <kbd>Ctrl</kbd>+<kbd>K</kbd> lists every action.</li>
+</ol>
+
+<h2 id="small">A sum, a symbol</h2>
+<p>In the same box, <code>5 km to mi</code> shows the answer above the results; <kbd>Enter</kbd> copies it. <code>:arrow</code> lists arrows, <code>:coeur</code> or <code>:heart</code> finds the heart; <kbd>Enter</kbd> copies the symbol; with a <code>type</code> command set in <code>launcher.toml</code>, <kbd>Shift</kbd>+<kbd>Enter</kbd> types it where you were.</p>
+
+<h2 id="jot">Jot it down</h2>
+<figure>
+<img src="images/notes.png" alt="The notepad with three tabs, a release checklist open" width="496" height="412">
+<figcaption>The notepad, three tabs.</figcaption>
+</figure>
+
+<p>The notepad key (<code>alpheus-launch --notes</code>) opens the pad on the tab you left. Type; it saves itself after two seconds of quiet and when it closes. <kbd>Ctrl</kbd>+<kbd>T</kbd> opens a new tab, <kbd>Ctrl</kbd>+<kbd>Tab</kbd> goes to the next, <kbd>Ctrl</kbd>+<kbd>Enter</kbd> ticks a line, <kbd>Esc</kbd> closes it.</p>
+
+<h2 id="focus">Focus for a while</h2>
+<pre><code>alpheus-launch --dnd on --for 30m      # bubbles wait in the history
+alpheus-launch --timer start 25m       # a countdown chip in the bar; or: --timer pomodoro</code></pre>
+<p>Do-not-disturb ends by itself; the bell in the bar keeps what came meanwhile.</p>
+
+<h2 id="read">Read a text aloud</h2>
+<figure>
+<img src="images/voice.png" alt="The reading pill: the second sentence of three, at speed 1.5, and its buttons" width="202" height="38">
+<figcaption>The pill: sentence 2 of 3, at ×1.5.</figcaption>
+</figure>
+
+<p>Select a long text and press your read key (<code>alpheus-launch --read selection</code>). It is read sentence by sentence by the engine you set in <code>[voice]</code>, and a pill at the bottom of the screen shows where it is. Click its buttons, or bind <code>--read pause</code>, <code>faster</code>, <code>slower</code>, <code>next</code> and <code>stop</code>. The same key on the same selection stops it; a newer selection replaces it. <code>--dictate</code> works the other way: press it, speak, press it again, and the text is typed at the cursor.</p>
+
+<h2 id="share">Share the Wi-Fi</h2>
+<figure>
+<img src="images/wifi-qr.png" alt="The Wi-Fi QR card on an invented network" width="412" height="494">
+<figcaption>The card a phone scans.</figcaption>
+</figure>
+
+<ol>
+<li><kbd>Super</kbd>+<kbd>S</kbd> opens quick settings; <kbd>Enter</kbd> on the Wi-Fi row opens its detail (or bind <code>alpheus-launch --quick wifi</code>).</li>
+<li>The connected network carries a <code>share</code> tag: <kbd>s</kbd> on that row, or a click on the tag, shows the card.</li>
+<li>The visitor's phone scans the code with its camera. <kbd>Esc</kbd> closes the card, and nothing of it stays.</li>
+</ol>
+<p>In a café whose Wi-Fi wants a login first, one notification says <em>Wi-Fi login needed</em>; a click opens the login page.</p>
+
+<h2 id="deeper">A deeper setting</h2>
+<p><kbd>Super</kbd>+<kbd>A</kbd> opens the control center in its own terminal window. <kbd>1</kbd> to <kbd>8</kbd> switch tabs: Home, Sound, Network, Bluetooth, Power, Displays, Theme, Diag. <kbd>q</kbd> quits, and it is gone from memory.</p>
+
+<h2 id="leave">Leave the desk</h2>
+<figure>
+<img src="images/lock.png" alt="The lock screen: the time, the date and a password field" width="472" height="273">
+<figcaption>The lock screen.</figcaption>
+</figure>
+
+<p>Click the ⏻ button at the end of the bar (or <code>alpheus-launch --power</code>) and press <kbd>1</kbd> for Lock, or press your lock key. <code>alpheus-lock</code> covers every screen. Back at the desk, type your password and press <kbd>Enter</kbd>; <kbd>Esc</kbd> clears the field, and <em>Caps Lock</em> shows when that key is on.</p>
+<p>Every verb of the day, and the others: <a href="https://github.com/mornepousse/alpheus/blob/main/docs/cli.md">cli.md</a>.</p>
+
+<nav class="pager" aria-label="Topics">
+<a href="how-it-fits.html">← How it fits together</a>
+<a href="install.html">Install and configure →</a>
+</nav>
+
+</main>
+</div>
+
+<footer>
+alpheus <a href="https://github.com/mornepousse/alpheus/releases/tag/v0.4.7">0.4.7</a> ·
+<a href="https://github.com/mornepousse/alpheus/blob/main/LICENSE">MIT</a> ·
+set in JetBrains Mono (<a href="fonts/OFL.txt">OFL</a>) and your system's sans-serif
+</footer>
+
+</body>
+</html>

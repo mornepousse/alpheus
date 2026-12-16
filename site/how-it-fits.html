@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How it fits together · alpheus</title>
 <meta name="description" content="A Wayland desktop shell written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center.">
-<link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How it fits together · alpheus">
+<meta property="og:description" content="A Wayland desktop shell written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center.">
+<meta property="og:image" content="https://mornepousse.github.io/alpheus/images/bar.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -89,7 +93,7 @@
 <text class="t" x="36" y="442">Your system</text>
 <text class="s" x="36" y="460">PipeWire, the system bus (NetworkManager, BlueZ), the tools it runs</text>
 </svg>
-<figcaption>Figures: PSS on release builds, from <a href="https://github.com/mornepousse/alpheus/blob/main/docs/measurements.md">measurements.md</a>. The same content as a table below.</figcaption>
+<figcaption>Memory: PSS on release builds, from <a href="https://github.com/mornepousse/alpheus/blob/main/docs/measurements.md">measurements.md</a>. The same content as a table below.</figcaption>
 </figure>
 
 <div class="table">
@@ -100,25 +104,22 @@
 <tr><td><code>alpheus-polkit</code></td><td>its user unit, once you enable it</td><td class="num">≈ 1.1 MB</td><td>all session long; off by default</td></tr>
 <tr><td><code>alpheus-launch</code></td><td>a key bind or a script</td><td class="num">0.8 MB</td><td>until the daemon answers</td></tr>
 <tr><td><code>alpheus</code></td><td>a key bind, a click on the bar</td><td class="num">3.3 MB</td><td>until you quit it</td></tr>
-<tr><td><code>alpheus-lock</code></td><td>the ⏻ menu, your idle tool</td><td class="num">5.3 MB</td><td>until you unlock</td></tr>
+<tr><td><code>alpheus-lock</code></td><td>your idle tool, a key bind</td><td class="num">5.3 MB</td><td>until you unlock</td></tr>
 <tr><td><code>alpheus-wifi-qr</code></td><td>the quick panel, the Tools menu</td><td class="num">5.6 MB</td><td>until the card closes</td></tr>
-<tr><td>polkit, keyring, gpg cards</td><td>polkit, the session bus, gpg-agent</td><td class="num">4.7 to 6.1 MB</td><td>while a card is up</td></tr>
+<tr><td>polkit, keyring, gpg cards</td><td>the polkit agent, the session bus, gpg-agent</td><td class="num">4.7 to 6.1 MB</td><td>while a card is up</td></tr>
 </tbody>
 </table>
 </div>
 
 <h2 id="daemon">The daemon</h2>
 <p><code>alpheus-demon</code> runs all session long. It is one process with one event loop; it draws the bar and everything that pops up from it, and it does nothing unless something happened: a message from a source, a Wayland event, a deadline.</p>
-<p>Sources read the outside world on their own threads and post to the loop: the compositor's IPC, PipeWire through <code>pw-dump</code>, the system bus. At rest, with every module on, the daemon has six threads: the loop, a signal guard, the compositor, a font thread, sound and D-Bus. Everything else exists only while it has work, such as the launcher's scan of your applications, which runs once per open.</p>
-<figure>
-<img src="../../site/images/quick.png" alt="The quick settings panel: volume and brightness, Wi-Fi, Bluetooth, microphone, mixer, do-not-disturb, power profile, keep awake, night light and session buttons" width="294" height="330">
-<figcaption>The quick settings panel: built when it opens, dropped when it closes.</figcaption>
-</figure>
+<p>Sources read the outside world on their own threads and post to the loop: the compositor's IPC, PipeWire through <code>pw-dump</code>, the system bus. At rest, with every module on, the daemon has six threads: the loop, a signal guard, the compositor, a font thread, sound and D-Bus. Everything else exists only while it has work, such as the launcher's scan of your applications, which runs once per open and ends.</p>
+<p>It reads <code>bar.toml</code> once at start and picks up a new <code>theme.toml</code> by itself.</p>
 
 <h2 id="per-use">Started per use</h2>
 <p>The control center is a terminal program. Run from a terminal, it draws there; from a key bind without a terminal, it asks the daemon for its managed terminal window. It runs the system's tools through a worker thread and exits when closed.</p>
-<p>The lock screen, <code>alpheus-lock</code>, locks through <code>ext-session-lock-v1</code>, which the compositor enforces, and checks the password with PAM. Nothing of it stays in memory while you work. A crash, a signal or a dead connection leaves the session locked.</p>
-<p>The password cards are three small programs drawing the same card: <code>alpheus-polkit-prompt</code>, started by the polkit agent per request; <code>alpheus-keyring-prompt</code>, started by the session bus for gnome-keyring, which exits 5 seconds after its last prompt; <code>alpheus-pinentry</code>, started by gpg-agent.</p>
+<p>The lock screen, <code>alpheus-lock</code>, locks through <code>ext-session-lock-v1</code>, which the compositor enforces, and checks the password with PAM in forked children. Whatever locks the session runs it: an idle tool's lock command, a key bind; the ⏻ menu's Lock runs <code>loginctl lock-session</code>, which reaches the idle tool the same way.</p>
+<p>The password cards are three small programs drawing the same card: <code>alpheus-polkit-prompt</code>, started by the polkit agent per request; <code>alpheus-keyring-prompt</code>, started by the session bus for gnome-keyring, which exits 5 seconds after its last prompt; and <code>alpheus-pinentry</code>, started by gpg-agent.</p>
 
 <h2 id="off">What an option costs when off</h2>
 <ul>
@@ -127,23 +128,24 @@
 <li>Voice, the clipboard history, the wallpaper and each automatic behaviour are off until their own key is set.</li>
 <li>A bar style nobody picks costs nothing, and none wakes the bar at rest.</li>
 </ul>
-<p>These are rules the tests check: memory and wake-up budgets on a headless Sway, release builds only.</p>
+<p>These are rules the tests check: memory and wake-up budgets on a headless Sway, on release builds.</p>
 
 <h2 id="key">A key, end to end</h2>
-<p>alpheus binds no global key itself. Your compositor runs <code>alpheus-launch</code>, which sends the daemon one verb on its socket and exits:</p>
+<p>alpheus binds no global key itself. Your compositor runs <code>alpheus-launch</code>, which sends the daemon one verb on its socket and exits. In Sway:</p>
 <pre><code>bindsym $mod+space exec alpheus-launch --toggle
 bindsym $mod+s exec alpheus-launch --quick
 bindsym $mod+a exec alpheus</code></pre>
-<p><code>alpheus-launch</code> exits 3 when the daemon is not running, which lets a bind fall back to another menu.</p>
+<p><code>alpheus-launch</code> exits 3 when the daemon is not running, which lets a bind fall back to another menu. Every verb is in <a href="https://github.com/mornepousse/alpheus/blob/main/docs/cli.md">cli.md</a>.</p>
 
 <h2 id="outside">What it leaves to others</h2>
-<p>Idle, sleep and screen power-off, and file choosers. alpheus writes nothing to the compositor except through commands you can configure, with three exceptions, each in one file: the screens' layout, the clipboard history's own selection, and the night light's gamma ramps.</p>
+<p>Idle, sleep and screen power-off, and file choosers. alpheus writes nothing to the compositor except through commands you can configure, with three exceptions, each in one file: the screens' layout, the clipboard history's own selection, and the night light's gamma ramps. It never manages output power.</p>
 
 <h2 id="more">Reading further</h2>
 <ul>
 <li><a href="https://github.com/mornepousse/alpheus/blob/main/docs/ARCHITECTURE.md">ARCHITECTURE.md</a>: the crates, the event loop, the threads.</li>
 <li><a href="https://github.com/mornepousse/alpheus/blob/main/docs/tour.md">tour.md</a>: one battery change followed through the code.</li>
 <li><a href="https://github.com/mornepousse/alpheus/blob/main/docs/measurements.md">measurements.md</a>: every figure on this page, and how it was taken.</li>
+<li><a href="https://github.com/mornepousse/alpheus/blob/main/docs/decisions.md">decisions.md</a>: why it is the way it is.</li>
 </ul>
 
 <nav class="pager" aria-label="Topics">
@@ -157,7 +159,7 @@ bindsym $mod+a exec alpheus</code></pre>
 <footer>
 alpheus <a href="https://github.com/mornepousse/alpheus/releases/tag/v0.4.7">0.4.7</a> ·
 <a href="https://github.com/mornepousse/alpheus/blob/main/LICENSE">MIT</a> ·
-set in JetBrains Mono (<a href="../../site/fonts/OFL.txt">OFL</a>) and your system's sans-serif
+set in JetBrains Mono (<a href="fonts/OFL.txt">OFL</a>) and your system's sans-serif
 </footer>
 
 </body>
