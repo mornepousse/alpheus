@@ -1,6 +1,7 @@
 //! Recent files and folders (GTK's `recently-used.xbel`), read at each open of the launcher on the
 //! scan thread, and what is known of each entry. Nothing here is resident while the box is closed.
 
+pub mod md5;
 pub mod mounts;
 pub mod rank;
 pub mod recent;

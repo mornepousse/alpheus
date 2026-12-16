@@ -166,7 +166,12 @@ fn the_launcher_socket_is_bound_only_in_socket_rs() {
 /// control: no panicking path, no range slice, no log. Production code only.
 #[test]
 fn the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing() {
-    let list = ["features/launcher/files/xbel.rs", "features/launcher/files/mounts.rs", "features/launcher/queries.rs"];
+    let list = [
+        "features/launcher/files/xbel.rs",
+        "features/launcher/files/mounts.rs",
+        "features/launcher/files/md5.rs",
+        "features/launcher/queries.rs",
+    ];
     for name in list {
         let production = production_code(&file(name));
         for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {
