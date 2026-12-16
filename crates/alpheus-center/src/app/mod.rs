@@ -406,11 +406,13 @@ impl App {
                     self.op_done(op, r, now);
                 }
                 Update::Superseded(op) => self.op_answered(&op),
-                // The plain reads `Data::store` keeps: named, so a new variant must be placed.
-                Update::Volume(_) | Update::Brightness(_) | Update::Network(_) | Update::Bluetooth(_) | Update::Paired(_) => {}
-                Update::Dnd(_) | Update::KeepAwake(_) | Update::Kbd(_) | Update::NightQuick(_) | Update::Profiles(_) => {}
-                Update::Audio(_) | Update::Battery(_) | Update::Shield(_) | Update::NightAuto(_) | Update::Airplane(_) => {}
-                Update::Vpn(_) | Update::Wifi(_) | Update::Portal(_) | Update::Voice(_) => {}
+                // The plain reads `Data::store` keeps: named, so a new variant must be placed. One arm (the
+                // lint refuses the same body twice), its patterns kept by hand in rows of five.
+                #[rustfmt::skip]
+                Update::Volume(_) | Update::Brightness(_) | Update::Network(_) | Update::Bluetooth(_) | Update::Paired(_)
+                | Update::Dnd(_) | Update::KeepAwake(_) | Update::Kbd(_) | Update::NightQuick(_) | Update::Profiles(_)
+                | Update::Audio(_) | Update::Battery(_) | Update::Shield(_) | Update::NightAuto(_) | Update::Airplane(_)
+                | Update::Vpn(_) | Update::Wifi(_) | Update::Portal(_) | Update::Voice(_) => {}
             }
         }
         if let Some(kept) = keep

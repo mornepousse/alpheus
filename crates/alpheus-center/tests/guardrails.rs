@@ -3,7 +3,7 @@
 //! nothing touches turning displays off.
 
 use alpheus_center::app::worker::{Domain, Op, fetch, perform};
-use alpheus_center::backends::{Backends, NodeRef, PowerAction};
+use alpheus_center::backends::{Backends, NodeRef, PowerAction, WifiEnterOwned};
 use alpheus_center::displays::{Plan, Step};
 use alpheus_center::exec::fake::FakeExecutor;
 use std::path::{Path, PathBuf};
@@ -123,6 +123,13 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::KeepDisplays,
         Op::RevertDisplays,
         Op::BatteryAsk(true),
+        Op::WifiEnter(WifiEnterOwned::Disconnect { uuid: UUID.into() }),
+        Op::WifiEnter(WifiEnterOwned::Saved { uuid: UUID.into() }),
+        Op::WifiEnter(WifiEnterOwned::Open { ssid: "Example".into() }),
+        Op::WifiRescan,
+        Op::WifiShare(vec![format!("/opt/alpheus/{}", alpheus_common::quick_argv::PROGRAM), "--uuid".into(), UUID.into()]),
+        // The default configuration has no `[[power.entry]]` row: the refusal is the backend's.
+        Op::PowerEntry(0),
     ];
     for op in ops.into_iter().chain(PowerAction::ALL.map(Op::Power)) {
         let _ = perform(&b, &op);
@@ -136,7 +143,11 @@ fn every_launched_command_is_on_the_allowlist() {
     for c in &calls {
         let prog = c.split(' ').next().unwrap();
         reached.insert(prog);
-        assert!(ALLOWED.contains(&prog) || prog == copy_program(), "command off the list: {c}");
+        let share = prog.ends_with(&format!("/{}", alpheus_common::quick_argv::PROGRAM));
+        if share {
+            assert_eq!(c, &format!("{prog} --uuid {UUID}"), "the QR program takes the connection's uuid only");
+        }
+        assert!(ALLOWED.contains(&prog) || prog == copy_program() || share, "command off the list: {c}");
         assert!(!c.to_lowercase().contains("dpms"), "turning a display off is forbidden: {c}");
         if prog == "systemctl" {
             assert!(systemctl_line_is_allowed(c), "systemctl line off the list: {c}");
@@ -163,6 +174,7 @@ fn every_launched_command_is_on_the_allowlist() {
                 .contains(&c.as_str()),
                 "{c}"
             ),
+            "nmcli" => assert!(nmcli_line_is_allowed(c), "nmcli line off the list: {c}"),
             "loginctl" => assert_eq!(c, "loginctl lock-session"),
             "brightnessctl" => assert!(
                 c == "brightnessctl -m --class=backlight info"
@@ -187,6 +199,27 @@ fn every_launched_command_is_on_the_allowlist() {
     for entry in ALLOWED {
         assert!(reached.contains(entry), "entry never used: {entry}");
     }
+}
+
+const UUID: &str = "11111111-2222-4333-8444-555555555555";
+
+/// Every line the control center sends nmcli, whole: the uuid and the SSID are the only free words.
+fn nmcli_line_is_allowed(c: &str) -> bool {
+    [
+        "nmcli -t radio wifi",
+        "nmcli radio wifi on",
+        "nmcli radio wifi off",
+        "nmcli -t -f NAME,TYPE,DEVICE connection show --active",
+        "nmcli -t -f NAME,UUID,TYPE,ACTIVE connection show",
+        "nmcli -t -f UUID,TYPE connection show",
+        "nmcli -t -f CONNECTIVITY general",
+        "nmcli device wifi rescan",
+        "nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan no",
+        "nmcli connection up uuid 11111111-2222-4333-8444-555555555555",
+        "nmcli connection down uuid 11111111-2222-4333-8444-555555555555",
+        "nmcli device wifi connect Example",
+    ]
+    .contains(&c)
 }
 
 #[test]
