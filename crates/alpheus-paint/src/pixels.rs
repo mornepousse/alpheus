@@ -67,10 +67,10 @@ pub fn fill_rect(px: &mut [u8], width: u32, height: u32, x: (u32, u32), y: (u32,
 
 /// Draws the RGBA8 image `src` (width, height, bytes) into `area` (x, y, width, height) of a BGRA
 /// buffer `width` × `height` px: scaled down to fit with its aspect kept, never up, centred; each
-/// destination pixel is the box average of its source rectangle (alpha-weighted), blended over
-/// `under`. Nothing is written outside `area` or the buffer, and a source shorter than its stated
+/// destination pixel is the box average of its source rectangle (alpha-weighted), blended over the
+/// pixel already in the buffer (the card, the band or the frame under it). Nothing is written outside `area` or the buffer, and a source shorter than its stated
 /// size, an empty one or an empty area draws nothing.
-pub fn blit_scaled(px: &mut [u8], width: u32, height: u32, area: (u32, u32, u32, u32), src: (u32, u32, &[u8]), under: Rgb) {
+pub fn blit_scaled(px: &mut [u8], width: u32, height: u32, area: (u32, u32, u32, u32), src: (u32, u32, &[u8])) {
     let (ax, ay, aw, ah) = area;
     let (sw, sh, data) = src;
     let needed = (u64::from(sw) * u64::from(sh)).saturating_mul(4);
@@ -91,7 +91,6 @@ pub fn blit_scaled(px: &mut [u8], width: u32, height: u32, area: (u32, u32, u32,
         let to = ((u64::from(i + 1) * u64::from(s) / u64::from(d)) as u32).max(from + 1).min(s);
         (from, to)
     };
-    let Rgb(ur, ug, ub) = under;
     for j in 0..dh {
         let y = oy.saturating_add(j);
         if y >= height {
@@ -119,12 +118,13 @@ pub fn blit_scaled(px: &mut [u8], width: u32, height: u32, area: (u32, u32, u32,
             if n == 0 {
                 continue;
             }
-            // Premultiplied average over `under` with what alpha leaves: out = P + under * (1 - A).
+            // Premultiplied average over the destination with what alpha leaves: out = P + dst * (1 - A).
             let a = alpha / n;
             let mix = |p: u64, under: u8| ((p / (255 * n)) + u64::from(under) * (255 - a) / 255).min(255) as u8;
             let o = (y as usize * width as usize + x as usize) * 4;
             if let Some(dst) = px.get_mut(o..o + 4) {
-                dst.copy_from_slice(&[mix(sum[2], ub), mix(sum[1], ug), mix(sum[0], ur), 255]);
+                let out = [mix(sum[2], dst[0]), mix(sum[1], dst[1]), mix(sum[0], dst[2]), 255];
+                dst.copy_from_slice(&out);
             }
         }
     }
@@ -160,10 +160,9 @@ mod tests {
     #[test]
     fn blit_scales_down_never_up() {
         let red = solid(4, 4, [255, 0, 0, 255]);
-        let under = Rgb(0, 0, 0);
         // Into a 2x2 area at (3, 3): its 4 pixels are red (BGRA), the rest untouched.
         let mut px = buffer(10, 10);
-        blit_scaled(&mut px, 10, 10, (3, 3, 2, 2), (4, 4, &red), under);
+        blit_scaled(&mut px, 10, 10, (3, 3, 2, 2), (4, 4, &red));
         for y in 0..10 {
             for x in 0..10 {
                 let inside = (3..5).contains(&x) && (3..5).contains(&y);
@@ -173,7 +172,7 @@ mod tests {
         }
         // Into an 8x8 area at (1, 1): a 4x4 block centred at (3, 3), the border untouched.
         let mut px = buffer(10, 10);
-        blit_scaled(&mut px, 10, 10, (1, 1, 8, 8), (4, 4, &red), under);
+        blit_scaled(&mut px, 10, 10, (1, 1, 8, 8), (4, 4, &red));
         for y in 0..10 {
             for x in 0..10 {
                 let inside = (3..7).contains(&x) && (3..7).contains(&y);
@@ -191,21 +190,21 @@ mod tests {
             src.extend([255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255, 0, 0, 0, 255]);
         }
         let mut px = buffer(2, 3);
-        blit_scaled(&mut px, 2, 3, (0, 0, 2, 3), (4, 2, &src), Rgb(9, 9, 9));
+        blit_scaled(&mut px, 2, 3, (0, 0, 2, 3), (4, 2, &src));
         assert_eq!(at(&px, 2, 0, 1), [255, 255, 255, 255]);
         assert_eq!(at(&px, 2, 1, 1), [0, 0, 0, 255]);
         assert_eq!(at(&px, 2, 0, 0), [BORDER; 4]);
         // Averaged: a 2x1 source of white and black into a 1x1 area is mid grey.
         let mut px = buffer(1, 1);
-        blit_scaled(&mut px, 1, 1, (0, 0, 1, 1), (2, 1, &[255, 255, 255, 255, 0, 0, 0, 255]), Rgb(0, 0, 0));
+        blit_scaled(&mut px, 1, 1, (0, 0, 1, 1), (2, 1, &[255, 255, 255, 255, 0, 0, 0, 255]));
         assert_eq!(at(&px, 1, 0, 0), [127, 127, 127, 255]);
     }
 
     #[test]
     fn blit_blends_alpha_and_clips() {
         // Half-transparent white over (10, 20, 30): about half way.
-        let mut px = buffer(1, 1);
-        blit_scaled(&mut px, 1, 1, (0, 0, 1, 1), (1, 1, &[255, 255, 255, 128]), Rgb(10, 20, 30));
+        let mut px = solid(1, 1, [30, 20, 10, 255]);
+        blit_scaled(&mut px, 1, 1, (0, 0, 1, 1), (1, 1, &[255, 255, 255, 128]));
         let p = at(&px, 1, 0, 0);
         assert!(p.get(3) == Some(&255));
         for (got, base) in [(p.first(), 30u8), (p.get(1), 20), (p.get(2), 10)] {
@@ -215,27 +214,43 @@ mod tests {
         // An area that hangs past the buffer writes nothing out of it and keeps what it covers.
         let red = solid(4, 4, [255, 0, 0, 255]);
         let mut px = buffer(3, 3);
-        blit_scaled(&mut px, 3, 3, (2, 2, 4, 4), (4, 4, &red), Rgb(0, 0, 0));
+        blit_scaled(&mut px, 3, 3, (2, 2, 4, 4), (4, 4, &red));
         assert_eq!(px.len(), 36);
         assert_eq!(at(&px, 3, 2, 2), [0, 0, 255, 255]);
         assert_eq!(at(&px, 3, 1, 1), [BORDER; 4]);
         // An area wholly outside, or empty, draws nothing.
         let mut px = buffer(3, 3);
-        blit_scaled(&mut px, 3, 3, (5, 5, 2, 2), (4, 4, &red), Rgb(0, 0, 0));
-        blit_scaled(&mut px, 3, 3, (0, 0, 0, 2), (4, 4, &red), Rgb(0, 0, 0));
+        blit_scaled(&mut px, 3, 3, (5, 5, 2, 2), (4, 4, &red));
+        blit_scaled(&mut px, 3, 3, (0, 0, 0, 2), (4, 4, &red));
         assert!(px.iter().all(|b| *b == BORDER));
+    }
+
+    #[test]
+    fn blit_blends_over_the_pixel_already_there() {
+        // Half-transparent white over a destination of (10, 20, 30) written as BGRA: about half way,
+        // whatever the caller thinks the surface colour is.
+        let mut px = solid(1, 1, [30, 20, 10, 255]);
+        blit_scaled(&mut px, 1, 1, (0, 0, 1, 1), (1, 1, &[255, 255, 255, 128]));
+        for (got, base) in [(px.first(), 30u8), (px.get(1), 20), (px.get(2), 10)] {
+            let want = (255 * 128 + u32::from(base) * 127) / 255;
+            assert!(got.is_some_and(|g| u32::from(*g).abs_diff(want) <= 1), "{got:?} vs {want}");
+        }
+        // A transparent source leaves the destination as it was.
+        let mut px = solid(1, 1, [30, 20, 10, 255]);
+        blit_scaled(&mut px, 1, 1, (0, 0, 1, 1), (1, 1, &[255, 255, 255, 0]));
+        assert_eq!(px, [30, 20, 10, 255]);
     }
 
     #[test]
     fn blit_refuses_a_short_source() {
         let mut px = buffer(4, 4);
-        blit_scaled(&mut px, 4, 4, (0, 0, 4, 4), (4, 4, &[255; 10]), Rgb(0, 0, 0));
-        blit_scaled(&mut px, 4, 4, (0, 0, 4, 4), (0, 4, &[]), Rgb(0, 0, 0));
-        blit_scaled(&mut px, 4, 4, (0, 0, 4, 4), (u32::MAX, u32::MAX, &[1, 2, 3, 4]), Rgb(0, 0, 0));
+        blit_scaled(&mut px, 4, 4, (0, 0, 4, 4), (4, 4, &[255; 10]));
+        blit_scaled(&mut px, 4, 4, (0, 0, 4, 4), (0, 4, &[]));
+        blit_scaled(&mut px, 4, 4, (0, 0, 4, 4), (u32::MAX, u32::MAX, &[1, 2, 3, 4]));
         assert!(px.iter().all(|b| *b == BORDER));
         // A buffer shorter than its stated size is not written past its end.
         let mut short = vec![BORDER; 8];
-        blit_scaled(&mut short, 4, 4, (0, 0, 4, 4), (1, 1, &[255, 0, 0, 255]), Rgb(0, 0, 0));
+        blit_scaled(&mut short, 4, 4, (0, 0, 4, 4), (1, 1, &[255, 0, 0, 255]));
         assert_eq!(short.len(), 8);
     }
 }

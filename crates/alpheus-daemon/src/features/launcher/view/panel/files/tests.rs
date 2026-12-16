@@ -344,7 +344,7 @@ fn the_thumbnail_lands_in_the_card_as_it_is_painted() {
     let (w, h) = (u32::from(b.columns) * 8 + 20, u32::from(b.rows) * 16 + 20);
     let mut px = vec![0x11u8; (w * h * 4) as usize];
     let Some(PreviewContent::Thumb(t)) = l.preview() else { panic!("thumb") };
-    alpheus_paint::pixels::blit_scaled(&mut px, w, h, area, (t.width, t.height, &t.rgba), alpheus_common::theme::Rgb(0, 0, 0));
+    alpheus_paint::pixels::blit_scaled(&mut px, w, h, area, (t.width, t.height, &t.rgba));
     let (cx, cy) = (area.0 + area.2 / 2, area.1 + area.3 / 2);
     assert_eq!(alpheus_paint::pixels::pixel(&px, w, cx, cy), Some(alpheus_common::theme::Rgb(255, 0, 0)));
     assert_eq!(alpheus_paint::pixels::pixel(&px, w, area.0 + area.2 + 1, cy).map(|c| c.0), Some(0x11));

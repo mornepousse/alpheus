@@ -44,7 +44,7 @@ impl App {
             let frame = fonts.boxed_frame(e, rows.edge).fitted(rows.cells(), fonts.advance(e), row_height, (w, h));
             let area = view::preview_area(&open.model, &open.layout, (frame.side, frame.top), row_height, |c| fonts.edge(c));
             if let Some(area) = area {
-                pixels::blit_scaled(px, w, h, area, (t.width, t.height, &t.rgba), roles.popup_bg);
+                pixels::blit_scaled(px, w, h, area, (t.width, t.height, &t.rgba));
             }
         }
         let surface = box_layer.wl_surface();
