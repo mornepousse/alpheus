@@ -420,14 +420,14 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 **Interfaces:**
 - Produces: `Request::Read(ReadVerb::Sample)` → `read_text(app, Source::Sample(now), app.voice.sample().to_string())`; refused `dictation is running` while dictating; replaces a reading (its pill speed saved first, Task 14's rule).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `the_sample_reads_like_a_selection` (app tests, `FakeExecutor`): the sample goes through the lexicon (`alpheus` → `alfeus` in a test lexicon appears on the engine's standard input, never in an argv), with the held speed and voice in the argv; refused while dictating; a reading in progress is stopped first.
   - `alpheus-launch`: `--read sample` encodes `read sample`; an older daemon's `unknown read word "sample"` → exit 3.
   - Headless (`#[ignore]`, stub engine and player scripts in the test's folder, `XDG_STATE_HOME` temporary): `voice_settings_saved_and_used_by_the_next_reading` (`voice-set speed 150`, `voice-set voice Beta`, then `read sample`: the stub engine's recorded argv holds `voices/beta.wav`, the player's `1.5`; the state file holds both), `voice_sample_reads_with_the_saved_voice` (restart the daemon: the saved voice is used), `voice_stale_voice_falls_back_and_is_kept` (state `voice=Gone`: first voice used, file unchanged).
-- [ ] **Step 2:** Run the unit tests → FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run → PASS; `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored voice` → PASS; `pgrep -u "$USER" -f 'alpheus-demon|sway'` shows nothing of the test's. Mutate: skip the lexicon for `Source::Sample`, see the unit test fail; restore.
-- [ ] **Step 5:** Commit `feat(voice): read sample plays the configured sentence`.
+- [x] **Step 2:** Run the unit tests → FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run → PASS; `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored voice` → PASS; `pgrep -u "$USER" -f 'alpheus-demon|sway'` shows nothing of the test's. Mutate: skip the lexicon for `Source::Sample`, see the unit test fail; restore.
+- [x] **Step 5:** Commit `feat(voice): read sample plays the configured sentence`.
 
 ## Lot V2: Voice, the tab
 

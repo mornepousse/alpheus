@@ -110,7 +110,7 @@ pub(in crate::features::voice) struct Reading {
 impl Source {
     fn at(self) -> Instant {
         match self {
-            Source::Selection(t) | Source::Area(t) => t,
+            Source::Selection(t) | Source::Area(t) | Source::Sample(t) => t,
         }
     }
 }

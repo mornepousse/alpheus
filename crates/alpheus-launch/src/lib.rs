@@ -420,7 +420,7 @@ fn verb_arg<'a, T>(
 }
 
 /// The words `--read` takes, for the usage errors.
-const READ_WORDS: &str = "selection, area, pause, faster, slower, next or stop";
+const READ_WORDS: &str = "selection, area, pause, faster, slower, next, stop or sample";
 
 /// `--dictate`'s optional word: absent (or followed by another option) is a toggle.
 fn dictate_arg<'a>(it: &mut std::iter::Peekable<impl Iterator<Item = &'a OsString>>) -> Result<DictateVerb, String> {

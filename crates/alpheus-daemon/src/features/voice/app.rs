@@ -15,7 +15,7 @@ use crate::deadline::DeadlineTimer;
 use crate::log::write as log;
 use crate::wayland::App;
 use alpheus_common::exec::Watched;
-use alpheus_common::launcher_ipc::{DictateVerb, NOT_YET, ReadVerb, Reply, Request, wipe};
+use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb, Reply, Request, wipe};
 use dictate::{Cx, Dictator, Out, Ready};
 use read::Reading;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
@@ -28,6 +28,8 @@ use std::time::Instant;
 pub enum Source {
     Selection(Instant),
     Area(Instant),
+    /// The configured sample sentence (the control center's Voice tab).
+    Sample(Instant),
 }
 
 /// What `[voice]` switched on, and the state of what runs. Nothing is bound or armed while both
@@ -178,6 +180,12 @@ impl VoiceApp {
         !std::mem::replace(&mut self.lexicon_skip_logged, true)
     }
 
+    /// The sentences of a text to read with the lexicon applied (a selection, an area, the sample).
+    fn prepared(&mut self, text: String) -> Vec<String> {
+        let lexicon = self.lexicon();
+        self.sentences_of(text, lexicon.as_ref())
+    }
+
     /// The sentences of a text to read, the text wiped; nothing to read leaves the note.
     fn sentences_of(&mut self, mut text: String, lexicon: Option<&Lexicon>) -> Vec<String> {
         let sentences = prepare(&text, lexicon);
@@ -250,8 +258,6 @@ fn answer_request(app: &mut App, request: &Request) -> Reply {
     match request {
         Request::VoiceSettings => return app.voice.settings_reply(),
         Request::VoiceSet(to) => return app.voice.set(to),
-        // Filled by the sample's task.
-        Request::Read(ReadVerb::Sample) => return Reply::Error(NOT_YET.into()),
         _ => {}
     }
     let reply = app.voice.answer(request);
@@ -261,6 +267,7 @@ fn answer_request(app: &mut App, request: &Request) -> Reply {
     match request {
         Request::Read(ReadVerb::Area) => return read_area(app),
         Request::Read(ReadVerb::Selection) => read_selection(app),
+        Request::Read(ReadVerb::Sample) => read_sample(app),
         Request::Read(verb) => read::verb(app, *verb),
         Request::Dictate(verb) => dictate_verb(app, *verb),
         _ => {}
@@ -280,6 +287,13 @@ fn read_selection(app: &mut App) {
         }
         app.voice.note = Some(Note::NothingToRead);
     }
+}
+
+/// `--read sample`: the configured sentence, read like a selection (the lexicon, the saved speed and
+/// voice), replacing a reading in progress.
+fn read_sample(app: &mut App) {
+    let text = app.voice.config.sample.clone();
+    read_text(app, Source::Sample(Instant::now()), text);
 }
 
 /// `--read area`: the capture flow with the reading goal; refused as `--capture ocr` is.
@@ -503,8 +517,7 @@ impl VoiceApp {
 /// A text to read aloud, from the selection or an area: split, the lexicon applied, the text
 /// wiped, then handed to the reading.
 pub(crate) fn read_text(app: &mut App, source: Source, text: String) {
-    let lexicon = app.voice.lexicon();
-    let sentences = app.voice.sentences_of(text, lexicon.as_ref());
+    let sentences = app.voice.prepared(text);
     if !sentences.is_empty() {
         read::begin(app, source, sentences);
     }

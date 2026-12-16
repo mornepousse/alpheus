@@ -139,8 +139,8 @@ pub fn verdict(verb: Verb, s: &State) -> Result<(), &'static str> {
     match verb {
         Verb::Read(_) if !s.reads => Err("read aloud is off: [voice] tts is not set"),
         // The microphone would record the voice.
-        Verb::Read(ReadVerb::Selection | ReadVerb::Area) if s.dictating => Err("dictation is running"),
-        Verb::Read(ReadVerb::Selection | ReadVerb::Area) => Ok(()),
+        Verb::Read(ReadVerb::Selection | ReadVerb::Area | ReadVerb::Sample) if s.dictating => Err("dictation is running"),
+        Verb::Read(ReadVerb::Selection | ReadVerb::Area | ReadVerb::Sample) => Ok(()),
         Verb::Read(_) if !s.reading => Err("nothing is being read"),
         Verb::Read(ReadVerb::Faster | ReadVerb::Slower) if s.speed_at == SpeedAt::Nowhere => {
             Err("the reading speed is fixed: no {speed} in [voice] tts or player")

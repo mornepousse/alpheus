@@ -591,3 +591,28 @@ fn a_saved_speed_off_the_fives_is_rounded() {
     step(&mut r, ReadVerb::Faster);
     assert_eq!(end(&mut r).as_deref(), Some("speed=160\n"), "1.58 is kept as 1.6: the file takes multiples of 5");
 }
+
+#[test]
+fn the_sample_reads_like_a_selection() {
+    let name = "sample";
+    let lexicon = std::env::temp_dir().join(format!("alpheus-read-{name}-{}", std::process::id())).join("lexicon.txt");
+    let body = format!("{VOICES}\n{PLAYER}\nlexicon = \"{}\"", lexicon.display());
+    let mut r = rig_saved(name, &body, Some("speed=150\nvoice=Beta\n"));
+    std::fs::write(&lexicon, "alpheus = alfeus\n").unwrap();
+    // A reading is going: the sample replaces it.
+    r.begin();
+    let old = r.engine();
+    let text = r.voice.config.sample.clone();
+    let sentences = r.voice.prepared(text);
+    r.voice.read_begin(&r.exec, Source::Sample(Instant::now()), sentences);
+    assert!(old.killed() || old.terminates() > 0, "the reading in progress is stopped first");
+    let engine = r.children().into_iter().last().expect("the sample's engine");
+    assert_eq!(engine.input(), Some(b"This is how alfeus reads to you.".to_vec()), "through the lexicon, on standard input");
+    assert!(engine.line().contains("voices/beta.wav"), "the saved voice: {}", engine.line());
+    for call in r.exec.calls() {
+        assert!(!call.contains("alfeus") && !call.contains("reads to you"), "the sentence in an argv: {call}");
+    }
+    std::fs::write(r.dir.join("voice-0.wav"), b"RIFF").unwrap();
+    r.ended(Who::Engine, &engine, 0);
+    assert!(r.player(0).line().ends_with(" tempo 1.5"), "the saved speed");
+}
