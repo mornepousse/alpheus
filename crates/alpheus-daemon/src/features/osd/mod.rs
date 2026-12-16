@@ -1,17 +1,5 @@
 //! The on-screen display's model: when a change shows the pill, and what the pill says.
 //!
-//! The pill is the small bar that shows a volume, microphone or brightness level, or a passive
-//! kind's state (Bluetooth, do-not-disturb, the power profile, the keyboard layout, a new track),
-//! for a moment. This file is its pure half. `Watch` decides when a sound change shows it: the
-//! baseline after pw-dump (re)starts, a 1 s grace after startup or after a default device appears,
-//! a level that must move, the microphone on a mute flip only, a default sink that was switched
-//! (its name card kept up to date while it shows). `Passive` does the same for one passive value
-//! (baseline, grace, change), `TrackWatch` for the track (a new title shows only while playing),
-//! and `Kinds` holds one per kind with the mapping from each source's message. `Osd` keeps the
-//! pill that is shown and its deadline. `rows` builds the pill's one row of cells, and
-//! `brightness_percent` turns the backlight's two sysfs texts into a level. The Wayland surface is
-//! `surface.rs`'s; the files of the backlight are read by `backlight.rs`.
-//!
 //! Never:
 //! - talk to Wayland, read a file, start a thread or run a command: texts and times are handed in,
 //!   so a test can pass any of them;

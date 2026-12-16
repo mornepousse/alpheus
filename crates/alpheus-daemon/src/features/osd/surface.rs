@@ -1,16 +1,5 @@
 //! The OSD's Wayland side: the pill's surface, its hide timer and the two ways a pill is shown.
 //!
-//! The pill is one `Overlay` layer surface on the focused output (the compositor's choice when that
-//! is unknown), anchored at the bottom only so that it is centred, `margin` px above the edge,
-//! with an exclusive zone of 0 (no window moves for it). It takes no keyboard and its input region
-//! is EMPTY, so it never takes a click. It is created when a pill is shown and dropped when the
-//! pill goes, with its own small pool of shared memory, so nothing of it stays resident. One
-//! `DeadlineTimer` (`OsdSurface::timer`) hides it `timeout_ms` after the last change. `osd_sound`
-//! (every sound message), `osd_passive` (a passive kind's message) and `osd_verb`
-//! (`alpheus-launch --osd brightness`) all end in `osd_show`, each for the kinds `[osd] kinds`
-//! lists; `osd_sync` is the one place that creates or updates the surface, `osd_drop` the one
-//! place that drops it. The rules that decide what shows are `mod.rs`'s; this file is kept thin.
-//!
 //! Never:
 //! - take a click: the input region is empty, and if it cannot be made nothing is shown;
 //! - write brightness, or read the backlight outside the verb (`backlight.rs` reads it once, on

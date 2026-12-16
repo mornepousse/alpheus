@@ -603,7 +603,7 @@ switched: a change inside it shows nothing, since the levels of a new default se
 is on screen, a change inside it updates the card. The switch itself shows the card, unless an
 earlier grace is running; a card waiting for a volume that arrives inside the second shows then.
 
-Date: 2026-10-09 · Source: tests `nothing_shows_within_the_grace_and_a_change_at_its_end_does`, `the_first_state_is_the_baseline_and_a_restart_takes_a_new_one`, `a_shown_card_follows_a_switch_and_a_level_inside_the_grace` and `a_switch_before_its_volume_shows_the_card_once_the_volume_is_known`; `side` in `osd/mod.rs`
+Date: 2026-10-09 · Source: tests `nothing_shows_within_the_grace_and_a_change_at_its_end_does`, `the_first_state_is_the_baseline_and_a_restart_takes_a_new_one`, `a_shown_card_follows_a_switch_and_a_level_inside_the_grace` and `a_switch_before_its_volume_shows_the_card_once_the_volume_is_known`; `side` in `features/osd/mod.rs`
 
 ### The OSD counts a volume change in whole percent
 
@@ -648,7 +648,7 @@ One log line when the surface appears (with what it shows) and one when it goes 
 changes it showed), never one per change: a held key would write 25 lines a second to the journal.
 No line names a device (a card's label stays out of the journal).
 
-Date: 2026-10-09 · Source: test `each_pill_is_described_for_the_log`; `describe` in `osd/mod.rs`
+Date: 2026-10-09 · Source: test `each_pill_is_described_for_the_log`; `describe` in `features/osd/mod.rs`
 
 ### A tray menu is shown only once its layout has arrived
 
@@ -2288,7 +2288,7 @@ pill's rules (`osd::Passive`): the first state after its source (re)starts is th
 grace follows, a source going down takes a new baseline. Bluetooth shows on a power flip only,
 never a device, and no pill or log line names a device or a profile.
 
-Date: 2026-11-27 · Source: tests `osd_kinds_are_read_and_checked` (`config/tests.rs`), `osd_without_sound_kinds_needs_no_sound`, `osd_kinds_bring_their_source`, `kinds_without_the_osd_module_bring_nothing` (`startup/tests.rs`), `passive_first_value_is_the_baseline`, `passive_a_source_going_down_takes_a_new_baseline`, `bluetooth_device_changes_do_not_show` (`osd/tests.rs`), `the_osd_logs_are_fixed_words` (`tests/guardrails.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
+Date: 2026-11-27 · Source: tests `osd_kinds_are_read_and_checked` (`config/tests.rs`), `osd_without_sound_kinds_needs_no_sound`, `osd_kinds_bring_their_source`, `kinds_without_the_osd_module_bring_nothing` (`startup/tests.rs`), `passive_first_value_is_the_baseline`, `passive_a_source_going_down_takes_a_new_baseline`, `bluetooth_device_changes_do_not_show` (`features/osd/tests.rs`), `the_osd_logs_are_fixed_words` (`tests/guardrails.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
 
 ### A user binding replaces a module's default for that button only; a verb runs no new command
 

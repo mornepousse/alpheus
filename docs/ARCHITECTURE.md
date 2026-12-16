@@ -278,7 +278,7 @@ Each move updates its row.
 | [Media](features/media.md) | `features/media/`, `session_bus/mpris.rs` | yes |
 | [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch.rs` the glue) | yes |
 | [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
-| [On-screen display](features/osd.md) | `osd/` | no |
+| [On-screen display](features/osd.md) | `features/osd/` | yes |
 | [Portal](features/network.md) (the captive portal's bubble) | `features/portal/` (`mod.rs` the pure machine, `config.rs` `[network]`, `app.rs` the wiring) | yes |
 | [Power menu and profiles](features/power.md) | `power/`, `sources/dbus/power.rs` | no |
 | [Privacy](features/privacy.md) | `privacy/`, `pipewire/graph.rs` | no |
@@ -414,7 +414,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   panics on a client's text and never logs it.
   **Architecture invariant:** `every_dnd_change_goes_through_dnd_apply`,
   `the_notification_server_has_no_panicking_path`, `the_notification_rules_log_nothing`.
-- **`osd/`** ([the on-screen display](features/osd.md)). `Watch` decides when a sound change shows
+- **`features/osd/`** ([the on-screen display](features/osd.md)). `Watch` decides when a sound change shows
   the [pill](GLOSSARY.md#pill); `surface.rs` is its Overlay surface, with an empty input region,
   dropped after 1.3 s. It reads sysfs and shows; it never writes.
   **Architecture invariant:** `the_osd_only_reads`,

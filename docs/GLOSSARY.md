@@ -117,7 +117,7 @@ The warm tint of the screen at night, applied by the daemon through the composit
 ### Pill
 
 The small bar of the on-screen display that shows a volume, microphone or brightness level for a
-moment (`osd/`), and the one that shows the reading of [voice](features/voice.md) (`features/voice/pill.rs`); also the module-colours mode `pills` (`module_colors = "pills"`), which fills a
+moment (`features/osd/`), and the one that shows the reading of [voice](features/voice.md) (`features/voice/pill.rs`); also the module-colours mode `pills` (`module_colors = "pills"`), which fills a
 block with its hue.
 
 ### Popup body
