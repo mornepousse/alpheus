@@ -37,9 +37,10 @@ mod attempt;
 mod follow;
 mod rows;
 
+pub use alpheus_common::quick_argv::{PROGRAM, qr_path, qr_program, share_argv};
 pub use attempt::{Attempt, Field, Kind, Outcome, Pick};
-pub use rows::{PROGRAM, SHARE_TAG, qr_argv, qr_path, qr_program, share_argv, tag_columns};
 use rows::{SAVED_TAG, network_row, password_row};
+pub use rows::{SHARE_TAG, qr_argv, tag_columns};
 
 pub use alpheus_common::quick_argv::refused;
 pub(crate) use follow::{WifiFollow, followed, resumed, run_each, wifi_closed, wifi_scope};

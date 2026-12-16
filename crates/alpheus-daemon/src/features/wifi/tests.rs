@@ -1113,20 +1113,6 @@ fn a_click_on_the_tag_shares_and_elsewhere_disconnects() {
 }
 
 #[test]
-fn the_qr_program_is_beside_the_executable() {
-    let dir = std::env::temp_dir().join(format!("alpheus-share-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).expect("a directory");
-    let exe = || Ok(dir.join("alpheus-demon"));
-    assert_eq!(qr_path(exe()), Some(dir.join(PROGRAM)), "no stat");
-    assert_eq!(qr_program(exe(), Path::is_file), None, "absent");
-    std::fs::write(dir.join(PROGRAM), b"").expect("a file");
-    assert_eq!(qr_program(exe(), Path::is_file), Some(dir.join(PROGRAM)));
-    assert_eq!(qr_program(Err(std::io::Error::other("no exe")), |_| true), None, "no executable path");
-    assert_eq!(qr_path(Err(std::io::Error::other("no exe"))), None);
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
 fn the_tools_entry_runs_the_program_alone_or_says_it_is_missing() {
     assert_eq!(qr_argv(Some(Path::new(QR))), Ok(Some(vec![QR.to_string()])));
     assert_eq!(qr_argv(None), Err("not installed".to_string()));

@@ -3,38 +3,20 @@
 //! Never: write a byte of the password, run a command, panic. Same guardrails as `mod.rs`.
 
 use super::*;
-use std::io;
 use std::ops::Range;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// The four bars of a network row, from the weakest step to the strongest.
 pub(super) const BARS: [char; 4] = ['▂', '▄', '▆', '█'];
 /// A saved network's tag.
 pub(super) const SAVED_TAG: &str = "saved";
 
-/// The Wi-Fi QR program, shipped beside the daemon.
-pub const PROGRAM: &str = "alpheus-wifi-qr";
 /// The connected network's tag when the program is there: a key (`s`) or a click shares it.
 pub const SHARE_TAG: &str = "share";
-
-/// The QR program beside the running executable `exe`, without asking whether it exists.
-pub fn qr_path(exe: io::Result<PathBuf>) -> Option<PathBuf> {
-    exe.ok()?.parent().map(|dir| dir.join(PROGRAM)).filter(|p| p.to_str().is_some())
-}
-
-/// The QR program, when it exists (`exists` is the one stat, at the panel's open).
-pub fn qr_program(exe: io::Result<PathBuf>, exists: impl Fn(&Path) -> bool) -> Option<PathBuf> {
-    qr_path(exe).filter(|p| exists(p))
-}
 
 /// What the Tools entry runs: the program alone, no argument; `Err` (said in the box) without it.
 pub fn qr_argv(program: Option<&Path>) -> Result<Option<Vec<String>>, String> {
     program.and_then(Path::to_str).map(|p| Some(vec![p.into()])).ok_or_else(|| "not installed".into())
-}
-
-/// The program's command line for the connection `uuid`.
-pub fn share_argv(program: &Path, uuid: &str) -> Vec<String> {
-    vec![program.to_string_lossy().into_owned(), "--uuid".into(), uuid.into()]
 }
 
 /// The widest tag sets the room every row keeps for its tag.

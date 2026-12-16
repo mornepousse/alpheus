@@ -8,6 +8,9 @@
 //!
 //! See: docs/features/quick-settings.md, docs/features/control-center.md.
 
+use std::io;
+use std::path::{Path, PathBuf};
+
 fn argv(parts: &[&str]) -> Vec<String> {
     parts.iter().map(|s| (*s).to_string()).collect()
 }
@@ -74,6 +77,23 @@ fn looks_like_bssid(ssid: &[u8]) -> bool {
     })
 }
 
+/// The Wi-Fi QR program, shipped beside the daemon.
+pub const PROGRAM: &str = "alpheus-wifi-qr";
+/// The QR program beside the running executable `exe`, without asking whether it exists.
+pub fn qr_path(exe: io::Result<PathBuf>) -> Option<PathBuf> {
+    exe.ok()?.parent().map(|dir| dir.join(PROGRAM)).filter(|p| p.to_str().is_some())
+}
+
+/// The QR program, when it exists (`exists` is the one stat, at the panel's open).
+pub fn qr_program(exe: io::Result<PathBuf>, exists: impl Fn(&Path) -> bool) -> Option<PathBuf> {
+    qr_path(exe).filter(|p| exists(p))
+}
+
+/// The program's command line for the connection `uuid`.
+pub fn share_argv(program: &Path, uuid: &str) -> Vec<String> {
+    vec![program.to_string_lossy().into_owned(), "--uuid".into(), uuid.into()]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -111,5 +131,19 @@ mod tests {
         for ssid in ["helpdesk", "Help", "00:00:5E:00:53", "00:00:5E:00:53:0G", "Maison-Test:01"] {
             assert!(!refused(ssid.as_bytes()), "{ssid}");
         }
+    }
+
+    #[test]
+    fn the_qr_program_is_beside_the_executable() {
+        let dir = std::env::temp_dir().join(format!("alpheus-share-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a directory");
+        let exe = || Ok(dir.join("alpheus-demon"));
+        assert_eq!(qr_path(exe()), Some(dir.join(PROGRAM)), "no stat");
+        assert_eq!(qr_program(exe(), Path::is_file), None, "absent");
+        std::fs::write(dir.join(PROGRAM), b"").expect("a file");
+        assert_eq!(qr_program(exe(), Path::is_file), Some(dir.join(PROGRAM)));
+        assert_eq!(qr_program(Err(io::Error::other("no exe")), |_| true), None, "no executable path");
+        assert_eq!(qr_path(Err(io::Error::other("no exe"))), None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
