@@ -273,3 +273,20 @@ fn the_voice_state_is_written_only_through_state_file() {
         }
     }
 }
+
+/// The state file is read once, by one function, and only after it has seen read aloud on: with
+/// `[voice] tts` unset nothing is opened.
+#[test]
+fn the_voice_state_is_read_only_when_read_aloud_is_on() {
+    for (name, code) in voice_files() {
+        let reads = code.matches("read_voice(").count();
+        if name == "features/voice/app.rs" {
+            assert_eq!(reads, 1, "one read of the voice state");
+            let body = body_of(&code, "load_held");
+            let (guard, read) = (body.find(".reads()"), body.find("read_voice("));
+            assert!(guard.is_some() && read.is_some() && guard < read, "the read is not behind the reads() check:\n{body}");
+        } else {
+            assert_eq!(reads, 0, "{name} reads the voice state");
+        }
+    }
+}

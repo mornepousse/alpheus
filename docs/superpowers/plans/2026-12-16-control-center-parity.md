@@ -380,14 +380,14 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 **Interfaces:**
 - Produces: `VoiceApp` gains `held: Held` and `state_dir: PathBuf`; `VoiceApp::in_dirs(config: &VoiceConfig, runtime: PathBuf, state: PathBuf) -> VoiceApp` (the test entry; `new` passes `paths::state_dir()`); the file is read only inside `if config.reads()`. `fn stale_logged: bool` field (one log). New guardrail `the_voice_state_is_read_only_when_read_aloud_is_on`: in `app.rs`, `read_voice(` appears once and after `.reads()` within the same function body.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `off_costs_nothing` (spec): `tts = []`, a state directory that is a regular file (any read through it fails loudly, `dir_is_ours` refuses): `VoiceApp::in_dirs` builds, `held == Held::default()`, and the answer to `voice-settings` encodes `reads no` only.
   - `the_next_reading_uses_the_saved_speed_and_voice`: state `speed=150\nvoice=Beta\n`, `{voice}` in `tts`; a reading started on `FakeExecutor` records the argv with `voices/beta.wav` and the player's `{speed}` as `1.5`.
   - `a_stale_voice_falls_back_logs_once_and_keeps_the_file`: state `voice=Gone` → first voice in the argv; the file's bytes unchanged.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice::app | tail` → FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run → PASS with `--test guardrails_voice`. Mutate: move the read before the `reads()` check, see `off_costs_nothing` and the new guardrail fail; restore.
-- [ ] **Step 5:** Commit `feat(voice): the reading starts with the saved speed and voice`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice::app | tail` → FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run → PASS with `--test guardrails_voice`. Mutate: move the read before the `reads()` check, see `off_costs_nothing` and the new guardrail fail; restore.
+- [x] **Step 5:** Commit `feat(voice): the reading starts with the saved speed and voice`.
 
 ### Task 14: `voice-settings`, `voice-set`, and the pill's speed kept
 

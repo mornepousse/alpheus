@@ -12,9 +12,10 @@
 //! - put a sentence in an argv, a log or a notice: it reaches the engine by standard input only.
 
 use super::super::argv::fill;
+use super::super::config::VoiceArg;
 use super::super::files::{answer_path, make_reading_dir, remove_reading_dir, voice_wav};
 use super::super::reader::{Act, Reader};
-use super::super::{Feed, KeyAct, SpeedAt, VoiceConfig, on_read_key};
+use super::super::{Feed, KeyAct, Speed, SpeedAt, VoiceConfig, on_read_key};
 use super::dictate::start;
 use super::{Running, Source, VoiceApp, Who};
 use crate::log::write as log;
@@ -37,6 +38,10 @@ pub(in crate::features::voice) struct ReadCx<'a> {
     pub dir: &'a Path,
     pub config: &'a VoiceConfig,
     pub generations: &'a Cell<u64>,
+    /// The speed a reading starts at: the saved one, else `[voice] speed`.
+    pub speed: Speed,
+    /// The voice `{voice}` is replaced by, when `[voice] voices` is set.
+    pub voice: Option<&'a VoiceArg>,
 }
 
 impl ReadCx<'_> {
@@ -236,7 +241,7 @@ impl Reading {
     fn start_engine(&mut self, cx: &ReadCx, out: &mut ReadOut) -> Vec<Act> {
         let Ok(folder) = make_reading_dir(cx.dir) else { return self.reader.fail() };
         self.folder = Some(folder.clone());
-        let Some(child) = start_fed(cx.exec, &fill(&cx.config.tts, None, None, Some(&folder), None, None)) else {
+        let Some(child) = start_fed(cx.exec, &fill(&cx.config.tts, None, None, Some(&folder), None, cx.voice)) else {
             return self.reader.fail();
         };
         self.engine = Some(Engine { child: Child::Fed(child), generation: cx.next(), token: None, answers: None });
@@ -258,7 +263,7 @@ impl Reading {
         let input = WatchedInput::Bytes(self.reader.sentence(n).as_bytes());
         let started = write_private(cx.dir, &voice_wav(n), b"")
             .ok()
-            .and_then(|()| start(cx.exec, &fill(&cx.config.tts, Some(&wav), None, None, speed, None), Some(input), None));
+            .and_then(|()| start(cx.exec, &fill(&cx.config.tts, Some(&wav), None, None, speed, cx.voice), Some(input), None));
         match started {
             Some(child) => {
                 self.engine = Some(Engine { child: Child::Run(child), generation: cx.next(), token: None, answers: None });
@@ -428,7 +433,15 @@ impl Reading {
 impl VoiceApp {
     /// The reading, its engine and player given what they need from `self` (a slot to fill).
     fn with_read<R>(&mut self, exec: &dyn Executor, f: impl FnOnce(&mut Option<Reading>, &ReadCx) -> R) -> R {
-        let cx = ReadCx { exec, dir: &self.dir, config: &self.config, generations: &self.generations };
+        let voice = self.held.voice(&self.config).and_then(|i| self.config.voice_arg(i));
+        let cx = ReadCx {
+            exec,
+            dir: &self.dir,
+            config: &self.config,
+            generations: &self.generations,
+            speed: self.held.speed(&self.config),
+            voice: voice.as_ref(),
+        };
         f(&mut self.reading, &cx)
     }
 
@@ -450,7 +463,7 @@ impl VoiceApp {
                 old.halt(cx, &mut out);
             }
             out.finished = false;
-            let (reader, acts) = Reader::start(sentences, cx.config.speed, cx.config.speed_at(), cx.config.feed());
+            let (reader, acts) = Reader::start(sentences, cx.speed, cx.config.speed_at(), cx.config.feed());
             let wavs = vec![None; reader.view().of];
             let mut reading = Reading { reader, engine: None, player: None, playing: 0, wavs, folder: None, source };
             reading.carry(cx, acts, &mut out);

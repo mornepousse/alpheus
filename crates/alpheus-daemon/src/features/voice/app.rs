@@ -6,6 +6,7 @@ mod read;
 
 use super::dictation::DictView;
 use super::pill::PillView;
+use super::settings::{self, Held};
 use super::surface;
 use super::{KeyAct, Lexicon, Note, State, Verb, VoiceConfig, load_lexicon, prepare, verdict};
 use crate::captures::{Plan, plan_read};
@@ -42,6 +43,11 @@ pub(crate) struct VoiceApp {
     area_pressed: Option<Instant>,
     /// `$XDG_RUNTIME_DIR/alpheus`, where the private files are.
     dir: PathBuf,
+    /// `$XDG_STATE_HOME/alpheus`, where the page's choices are kept.
+    #[allow(dead_code)] // written by the verbs of the next commit
+    state_dir: PathBuf,
+    /// The speed and voice the page chose, read once at the start and only with read aloud on.
+    held: Held,
     dictator: Dictator,
     /// The reading in progress, if any; its children are on the loop only while it runs.
     reading: Option<Reading>,
@@ -53,6 +59,28 @@ pub(crate) struct VoiceApp {
     pub(super) pill: Option<surface::OpenPill>,
     /// The pill was refused (no pool, no buffer) and logged for this view: not again at each sync.
     pill_refused: bool,
+}
+
+/// What the state file holds, ranked against `config`; a stale voice is logged once, here. The
+/// file is read only while read aloud is on: off, nothing is touched. A file that is not ours is
+/// ignored and said once; one too large or unreadable reads as nothing.
+fn load_held(config: &VoiceConfig, state_dir: &std::path::Path) -> Held {
+    if !config.reads() {
+        return Held::default();
+    }
+    let saved = match crate::state_file::read_voice(state_dir) {
+        crate::state_file::PrivateRead::Bytes(bytes) => settings::parse(&bytes),
+        crate::state_file::PrivateRead::NotOurs => {
+            log("voice: state not ours");
+            settings::Saved::default()
+        }
+        _ => settings::Saved::default(),
+    };
+    let held = Held::from(&saved, config);
+    if held.stale {
+        log("voice: saved voice not offered");
+    }
+    held
 }
 
 /// Which child a pidfd is for; the generation (in the watch) drops a stale end.
@@ -78,11 +106,12 @@ pub(super) struct Running {
 
 impl VoiceApp {
     pub(crate) fn new(config: &VoiceConfig) -> VoiceApp {
-        VoiceApp::in_dir(config, alpheus_common::paths::runtime_dir().join("alpheus"))
+        VoiceApp::in_dirs(config, alpheus_common::paths::runtime_dir().join("alpheus"), alpheus_common::paths::state_dir())
     }
 
-    /// As `new`, with the private folder given (the tests').
-    fn in_dir(config: &VoiceConfig, dir: PathBuf) -> VoiceApp {
+    /// As `new`, with the private folder and the state folder given (the tests').
+    fn in_dirs(config: &VoiceConfig, dir: PathBuf, state_dir: PathBuf) -> VoiceApp {
+        let held = load_held(config, &state_dir);
         VoiceApp {
             config: config.clone(),
             note: None,
@@ -91,6 +120,8 @@ impl VoiceApp {
             lexicon_skip_logged: false,
             area_pressed: None,
             dir,
+            state_dir,
+            held,
             dictator: Dictator::new(config),
             reading: None,
             generations: std::cell::Cell::new(0),
@@ -427,7 +458,14 @@ impl VoiceApp {
 
     /// A dictation verb; the key while idle stops a reading first.
     fn dictate(&mut self, exec: &dyn alpheus_common::exec::Executor, copy: &dyn Fn() -> Vec<String>, verb: DictateVerb) -> Out {
-        let rcx = read::ReadCx { exec, dir: &self.dir, config: &self.config, generations: &self.generations };
+        let rcx = read::ReadCx {
+            exec,
+            dir: &self.dir,
+            config: &self.config,
+            generations: &self.generations,
+            speed: self.held.speed(&self.config),
+            voice: None,
+        };
         let cx = Cx { exec, dir: &self.dir, config: &self.config, copy_source: copy, copy: std::cell::OnceCell::new() };
         let mut stopped = read::ReadOut::default();
         let reading = &mut self.reading;
