@@ -816,7 +816,7 @@ extras have landed). Names and paths that differ from the plan, adapted without 
 Lot 2, after the review of Lots 0-1 (changes the later tasks must follow):
 
 - The recent files are not in `Catalog`. The scan thread delivers them as their own mail,
-  `Mail::Files(generation, files)`, after the catalog and before the sources, so the app list never
+  `Mail::Files(generation, files)`, after the catalog and after the sources (the files are read last), so the app list never
   waits on the xbel or a `stat`. The model holds them in `Launcher.recent: Option<Vec<RecentFile>>`
   (`None` while scanning), set by `set_recent`; `Source::File(i)` indexes into it, and every later
   task that reads `catalog.files` reads `recent` instead. `ScanEnv.recent` stays; `spawn_scan` and
