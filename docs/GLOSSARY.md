@@ -32,7 +32,7 @@ the page on a click, through `[network] portal` ([the network's extras](features
 ### Chip
 
 The small block a module draws in the bar for a state, a glyph and sometimes a text: the timer's
-`TimerChip` (`timer/mod.rs`) is the example.
+`TimerChip` (`features/timer/mod.rs`) is the example.
 
 ### Deadline timer
 
@@ -117,7 +117,7 @@ The warm tint of the screen at night, applied by the daemon through the composit
 ### Pill
 
 The small bar of the on-screen display that shows a volume, microphone or brightness level for a
-moment (`osd/`), and the one that shows the reading of [voice](features/voice.md) (`features/voice/pill.rs`); also the module-colours mode `pills` (`module_colors = "pills"`), which fills a
+moment (`features/osd/`), and the one that shows the reading of [voice](features/voice.md) (`features/voice/pill.rs`); also the module-colours mode `pills` (`module_colors = "pills"`), which fills a
 block with its hue.
 
 ### Popup body
@@ -145,7 +145,7 @@ file, decoded on one short-lived thread ([the launcher](features/launcher.md#qui
 
 ### Quiet window
 
-The first 3 seconds after the daemon starts (`QUIET` in `hooks/mod.rs`), during which a change
+The first 3 seconds after the daemon starts (`QUIET` in `features/hooks/mod.rs`), during which a change
 only moves a hook's seed and fires nothing.
 
 ### Role and hue
@@ -161,7 +161,7 @@ the bus. The thread reads and follows only what the scope covers, and nothing wh
 
 ### Seed
 
-A hook event's first observed value (`hooks/mod.rs`): it is stored, never fired, so that the state
+A hook event's first observed value (`features/hooks/mod.rs`): it is stored, never fired, so that the state
 at start does not run a hook; only later changes (edges) do.
 
 ### Segment

@@ -14,12 +14,12 @@ the timer, which still sits in the old layout; its files are named in the new on
 
 | The timer's file | In a new feature |
 |---|---|
-| `timer/mod.rs` | `mod.rs` |
-| `timer/popup.rs` | `panel.rs` |
+| `features/timer/mod.rs` | `mod.rs` |
+| `features/timer/popup.rs` | `panel.rs` |
 | `segments.rs` (`timer`) | `chip.rs` |
 | `config/timer.rs` | `config.rs` |
-| `timer/app.rs` | `app.rs` |
-| `timer/tests.rs` | `tests.rs` |
+| `features/timer/app.rs` | `app.rs` |
+| `features/timer/tests.rs` | `tests.rs` |
 
 The battery (`features/battery/`) is the first feature in the new layout, and the one to copy: each
 file's tests are a child module of that file (inline, or `chip/tests.rs` once long), and its `app.rs` holds its
@@ -47,9 +47,9 @@ and the popup, the glue reads the configuration. Add the row in step 3 with `seg
 `popup: None` (the defaults of `row(...)`), and fill them in at steps 4 and 7; until the glue
 exists, leave the `Msg` arm in step 2 as the only reader of the new `Bar` field.
 
-## 1. The pure model: `timer/mod.rs`
+## 1. The pure model: `features/timer/mod.rs`
 
-Start here, with its tests. `src/timer/mod.rs` begins with the `//!` header STYLE asks for (what it
+Start here, with its tests. `src/features/timer/mod.rs` begins with the `//!` header STYLE asks for (what it
 is, `Never:` lines, `See:` line), and the folder is declared in `src/lib.rs` (`pub mod timer;`,
 in alphabetical order with the others). It holds:
 
@@ -62,7 +62,7 @@ in alphabetical order with the others). It holds:
   becomes (`incoming`).
 
 Every time is passed in (`now` in Unix milliseconds): the model never reads a clock, which is why
-`src/timer/tests.rs` can test any moment (`a_late_end_is_applied_once_and_the_next_phase_starts_now`,
+`src/features/timer/tests.rs` can test any moment (`a_late_end_is_applied_once_and_the_next_phase_starts_now`,
 `the_chip_reads_minutes`, `the_saved_line_round_trips`). Write these tests first and watch them
 fail for the right reason.
 
@@ -132,9 +132,9 @@ The segment is what the module draws in the bar: `segments::timer(chip, module_c
 - An unused option costs nothing: with `timer` absent from `modules`, `TimerApp::enabled` is false
   and `timer_do` returns at its first line.
 
-## 6. The glue: `timer/app.rs`
+## 6. The glue: `features/timer/app.rs`
 
-`src/timer/app.rs` ties the model to the daemon. Its header says what it never does (start a
+`src/features/timer/app.rs` ties the model to the daemon. Its header says what it never does (start a
 thread, wait for the sound, log a command). The pieces:
 
 - `TimerApp` holds the model, the lengths, two `DeadlineTimer`s (`deadline`, the countdown's, and
@@ -152,7 +152,7 @@ thread, wait for the sound, log a command). The pieces:
   `actions::timer_middle` (`src/actions.rs`), which decides that a middle click on the chip is the
   daemon's own and runs no command.
 
-Tests of the glue that need no Wayland live in `src/timer/app/tests.rs`
+Tests of the glue that need no Wayland live in `src/features/timer/app/tests.rs`
 (`effects_follow_dnd_serving_and_the_sound`, `change_lines_are_fixed_words`,
 `a_due_end_is_applied_before_the_change`): the functions that matter are free functions over plain
 values (`step`, `change_step`, `effects`) precisely so that they can be tested alone.
@@ -169,11 +169,11 @@ A module popup is three small additions (then fill in the row's `popup` field):
 1. `src/popup.rs`: a `ModulePopup` variant (`Timer`), a `PopupBody` variant (`Timer(TimerPopup)`)
    and a row of the static `POPUPS` table, in variant order (the test
    `one_popup_row_per_variant_in_variant_order` checks it). The row is the module's `OPS`.
-2. `src/timer/popup.rs`: the popup's pure content (`TimerPopup`, `items`, `render`, `key`, `hover`,
+2. `src/features/timer/popup.rs`: the popup's pure content (`TimerPopup`, `items`, `render`, `key`, `hover`,
    `press`, `scroll`); it answers a `TimerAction` and changes nothing itself (tests in
-   `src/timer/popup/tests.rs`). It draws through the shared `list` rows, so the keys and the mouse
+   `src/features/timer/popup/tests.rs`). It draws through the shared `list` rows, so the keys and the mouse
    behave as in the other menus.
-3. `src/timer/app.rs`: `pub(crate) const OPS: PopupOps` with `toggle`, `key`, `pointer`, `flush` and
+3. `src/features/timer/app.rs`: `pub(crate) const OPS: PopupOps` with `toggle`, `key`, `pointer`, `flush` and
    `closed`. `closed` runs whatever closed the popup and lets go of what only it needed (the
    one-second tick): the guardrail `the_timer_popup_closing_drops_its_tick_and_sees_the_end` keeps
    that. `popup_needs_quick` in the module's row says whether the popup needs the `quick` module.
@@ -194,7 +194,7 @@ A module popup is three small additions (then fill in the row's `popup` field):
   (`src/tests.rs`), and `an_old_daemon_refusing_a_verb_exits_3_after_one_request`
   (`crates/alpheus-launch/tests/client.rs`).
 - `src/features/launcher/socket_glue.rs`: `Route::Timer` sends the request to `App::timer_verb`
-  (`src/timer/app.rs`), answered before the launcher's own guard. The reply is an error when the
+  (`src/features/timer/app.rs`), answered before the launcher's own guard. The reply is an error when the
   module is not in `modules` (a headless test, `timer_verbs_need_the_module`).
 - The exhaustive match in the guardrail `adding_a_request_variant_must_update_this_exhaustive_match`
   (`tests/guardrails.rs`) fails until the new variant is listed (the timer is `"timer"`), so a verb
@@ -209,10 +209,10 @@ A module popup is three small additions (then fill in the row's `popup` field):
 
 - `nothing_resident_while_the_launcher_is_closed`: every place that builds a timer, thread, watch
   or keyboard is in a table with the reason it does not run at rest (despite its name it covers the
-  whole daemon). The timer's line is `("timer/app.rs", "Timer::", 1)`. A second timer in your
+  whole daemon). The timer's line is `("features/timer/app.rs", "Timer::", 1)`. A second timer in your
   module makes this test fail until you add it, with a reason.
 - `the_tray_spawns_no_thread`: the list of files that must start no thread, process or command
-  (`NO_THREAD_NOR_COMMAND`) includes `"timer/mod.rs"` and `"timer/popup.rs"`; a new pure file is
+  (`NO_THREAD_NOR_COMMAND`) includes `"features/timer/mod.rs"` and `"features/timer/popup.rs"`; a new pure file is
   added to it, and an entry that names no file fails (`unmatched_entries`).
 - `the_timer_is_wired_through_one_path` and `the_timer_has_no_panicking_path`: a module's own rules
   (the model is assigned in three functions only; no `unwrap`, `expect` or `panic!` in production
@@ -294,7 +294,7 @@ anything.
 
 | Step | The timer's file | Test or guardrail |
 |---|---|---|
-| model, `pub mod` | `src/timer/mod.rs`, `src/lib.rs` | `src/timer/tests.rs` |
+| model, `pub mod` | `src/features/timer/mod.rs`, `src/lib.rs` | `src/features/timer/tests.rs` |
 | `Msg` and state | `src/state.rs` | `a_timer_message_redraws_only_on_change` |
 | `ModuleId` variant | `src/config.rs` | `the_timer_module_sits_just_before_the_clock` |
 | `GroupKind` | `src/grid.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
@@ -302,10 +302,10 @@ anything.
 | `REMOVAL` | `src/layout.rs` | `the_timer_is_a_block_of_its_own_before_the_clock` |
 | segment | `src/segments.rs` (`timer`) | `src/segments/tests.rs` |
 | config keys | `src/config/timer.rs` (`TimerConfig`) | `timer_defaults_and_bounds` |
-| glue, its `App` field | `src/timer/app.rs`, `src/wayland.rs` | `src/timer/app/tests.rs` |
+| glue, its `App` field | `src/features/timer/app.rs`, `src/wayland.rs` | `src/features/timer/app/tests.rs` |
 | clock tick, start | `src/startup.rs` (`timer_check_clock`, `timer_load`) | `the_timer_is_wired_through_one_path` |
 | middle click | `src/actions.rs` (`timer_middle`) | `src/actions/tests.rs` |
-| popup | `src/timer/popup.rs`, `src/popup.rs` | `one_popup_row_per_variant_in_variant_order` |
+| popup | `src/features/timer/popup.rs`, `src/popup.rs` | `one_popup_row_per_variant_in_variant_order` |
 | verb | `launcher_ipc.rs`, `launcher_ipc/verbs.rs`, `alpheus-launch/src/lib.rs`, `socket_glue.rs` | `adding_a_request_variant_must_update_this_exhaustive_match`, `a_daemon_without_timer_is_too_old` |
 | guardrails | `tests/guardrails.rs` | the ones named in step 9 |
 | ratchets | `tests/ratchets.rs` (a new feature adds its one `App` field, typed with its full `crate::features::` path; its methods go on its object) | `app_gets_no_new_field`, `app_gets_no_new_method`, `no_function_is_longer_than_its_ceiling` |

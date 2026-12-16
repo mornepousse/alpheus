@@ -1,5 +1,5 @@
 use super::*;
-use crate::media::{Status, Value};
+use crate::features::media::{Status, Value};
 use crate::session_bus::bus::Method;
 use crate::session_bus::bus::testing::FakeOutbox;
 use std::cell::RefCell;

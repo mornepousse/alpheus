@@ -131,15 +131,15 @@ impl ShieldApp {
 }
 
 /// A notice as the server takes it: app `alpheus`, normal urgency, the server's default timeout.
-pub(crate) fn incoming(kind: &NoticeKind, config: &ShieldConfig) -> crate::notify::Incoming {
+pub(crate) fn incoming(kind: &NoticeKind, config: &ShieldConfig) -> crate::features::notify::Incoming {
     let (summary, body) = crate::shield::notice(kind, config);
-    crate::notify::Incoming {
+    crate::features::notify::Incoming {
         app_name: "alpheus".into(),
         replaces_id: 0,
         summary,
         body,
         actions: Vec::new(),
-        urgency: crate::notify::Urgency::Normal,
+        urgency: crate::features::notify::Urgency::Normal,
         expire_ms: -1,
         desktop_entry: None,
         category: None,

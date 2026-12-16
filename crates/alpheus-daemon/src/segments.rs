@@ -23,17 +23,17 @@
 use crate::compositor::CompositorState;
 use crate::config::{BarConfig, KeyboardConfig, ModuleId, Passive, ResourceItem, TrayConfig};
 use crate::features::battery::charge_style;
+use crate::features::media::MediaView;
+use crate::features::notify::NotifyView;
+use crate::features::timer::{ChipLook, TimerChip};
 use crate::grid::{Hue, Style, Target, truncate};
 use crate::layout::{Piece, Segment, piece};
-use crate::media::MediaView;
-use crate::notify::NotifyView;
 use crate::privacy::{CAMERA, MIC, Privacy, SCREEN};
 use crate::session::POWER;
 use crate::session_bus::Status;
 use crate::session_bus::icons::{Icon, TrayIcon};
 use crate::state::{Failed, Feed};
 use crate::system::{BtState, Link, NetState, Reach, Resources, SoundState};
-use crate::timer::{ChipLook, TimerChip};
 use alpheus_common::theme::settings::ModuleColors;
 
 // Material Design glyphs of the Nerd Font, checked by name in the post table

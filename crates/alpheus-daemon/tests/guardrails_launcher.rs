@@ -27,8 +27,8 @@ fn file(name: &str) -> String {
 /// query and must never panic, whatever is typed. Production code only.
 #[test]
 fn the_calculator_has_no_panicking_path() {
-    let list = ["features/launcher/calc.rs", "features/launcher/calc/units.rs", "hooks/mod.rs", "hooks/app.rs"];
-    for folder in ["features/launcher/calc", "hooks"] {
+    let list = ["features/launcher/calc.rs", "features/launcher/calc/units.rs", "features/hooks/mod.rs", "features/hooks/app.rs"];
+    for folder in ["features/launcher/calc", "features/hooks"] {
         assert_listed(&list, folder, &[]);
     }
     for name in list {

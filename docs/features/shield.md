@@ -126,8 +126,8 @@ Files in `crates/alpheus-daemon/src/shield/`, and the parts of other files that 
   verbs. `mod.rs` holds their pure rules: `plan_devices`, `devices_body`, `allow_known`, `plan_allow_id`.
 - Elsewhere: `watch.rs` arms the flag's directory in the theme watch's inotify instance;
   `quick/shield.rs` is the row and the detail; `startup::resolve_shield` turns a partial table, or a flag whose directory or its
-  parent equals the configuration directory or its parent, into a warning and no Shield; `notify/app.rs`'s
-  `shield_notice` hands a notice to the server only while it serves; `hooks/app.rs`'s `hooks_shield`
+  parent equals the configuration directory or its parent, into a warning and no Shield; `features/notify/app.rs`'s
+  `shield_notice` hands a notice to the server only while it serves; `features/hooks/app.rs`'s `hooks_shield`
   feeds the hook.
 
 **One timer.** `ShieldApp` has one `DeadlineTimer`, armed only while a switch waits for its flag: 5 s

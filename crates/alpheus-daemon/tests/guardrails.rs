@@ -32,8 +32,8 @@ use alpheus_daemon::features::launcher::model::{Activation, Launcher, Outcome};
 use alpheus_daemon::features::launcher::run::{RunContext, SYSTEMD_RUN, Spawner, perform};
 use alpheus_daemon::features::launcher::scan::Catalog;
 use alpheus_daemon::features::launcher::sources::{Entries, SourceEntry};
+use alpheus_daemon::features::notify::NotifyView;
 use alpheus_daemon::keys::Key;
-use alpheus_daemon::notify::NotifyView;
 use alpheus_daemon::power::{Power, PowerAction, PowerEntry};
 use alpheus_daemon::privacy::{Capture, Indicator};
 use alpheus_daemon::session;
@@ -298,10 +298,10 @@ fn the_mango_and_sway_backends_have_no_panicking_path() {
 }
 
 /// The media model parses what a player publishes over D-Bus (titles, positions, lengths): no
-/// path in `media/mod.rs`, `media/popup.rs` or `media/app.rs` may panic. Production code only.
+/// path in `features/media/mod.rs`, `features/media/popup.rs` or `features/media/app.rs` may panic. Production code only.
 #[test]
 fn the_media_files_have_no_panicking_path() {
-    for file in listed("media", &[], ["media/mod.rs", "media/popup.rs", "media/app.rs"]) {
+    for file in listed("features/media", &[], ["features/media/mod.rs", "features/media/popup.rs", "features/media/app.rs"]) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
         for never in [".unwrap()", ".expect(", "panic!(", "unreachable!(", "[0]", "[1]", "[..n]"] {
@@ -313,20 +313,33 @@ fn the_media_files_have_no_panicking_path() {
 }
 
 /// Notification rules: the rules never name an app or a text in a log, and
-/// notify/mod.rs, the pure model, logs nothing.
+/// features/notify/mod.rs, the pure model, logs nothing.
 #[test]
 fn the_notification_rules_log_nothing() {
     for file in listed(
-        "notify",
+        "features/notify",
         &[
-            ("notify/app.rs", "the server's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it"),
             (
-                "notify/bubbles_surface.rs",
+                "features/notify/app.rs",
+                "the server's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
+            ),
+            (
+                "features/notify/bubbles_surface.rs",
                 "the bubbles' Wayland half: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
             ),
-            ("notify/panel_app.rs", "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it"),
+            (
+                "features/notify/panel_app.rs",
+                "the panel's wiring: it logs; no_log_line_names_a_program_an_error_text_or_a_panic_payload reads it",
+            ),
         ],
-        ["notify/mod.rs", "notify/text.rs", "features/battery/alert.rs", "notify/bubbles.rs", "notify/dnd.rs", "notify/panel.rs"],
+        [
+            "features/notify/mod.rs",
+            "features/notify/text.rs",
+            "features/battery/alert.rs",
+            "features/notify/bubbles.rs",
+            "features/notify/dnd.rs",
+            "features/notify/panel.rs",
+        ],
     ) {
         let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
         let prod = production_code(&text);
@@ -657,8 +670,8 @@ fn shutting_down_closes_and_saves_the_pad() {
 fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
     let files = source_files();
     for (name, create) in [
-        ("osd/surface.rs", "fn osd_create("),
-        ("notify/bubbles_surface.rs", "fn bubbles_create("),
+        ("features/osd/surface.rs", "fn osd_create("),
+        ("features/notify/bubbles_surface.rs", "fn bubbles_create("),
         // The capture selector: on Overlay too, or a fullscreen game on Hyprland would hide it.
         ("captures/select_app.rs", "fn select_open("),
         // The colour picker: the same, over the frozen output.
@@ -851,7 +864,7 @@ fn a_released_keyboard_is_retired_then_dropped_after_the_dispatch() {
 fn the_panel_marks_read_only_after_it_opened() {
     let files = source_files();
     let panel_app = production_code_without_comments(
-        &files.iter().find(|(p, _)| relative_path(p) == "notify/panel_app.rs").expect("notify/panel_app.rs").1,
+        &files.iter().find(|(p, _)| relative_path(p) == "features/notify/panel_app.rs").expect("features/notify/panel_app.rs").1,
     );
     let body = function_body(&panel_app, "pub(crate) fn panel_toggle(");
     let open = body.find("self.popup_open(").expect("panel_toggle opens a popup");
@@ -1160,12 +1173,12 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // while a timer runs (at its end, and at each minute of the chip), and the scheduled
         // shutdown's, armed only while a shutdown is scheduled (at its warning, its end and each
         // minute of the chip).
-        ("timer/app.rs", "Timer::", 2),
+        ("features/timer/app.rs", "Timer::", 2),
         // The notification bubbles' expiry, built in `BubbleSurface::new`: armed only while a live
         // bubble (shown, or hidden by do-not-disturb) has a finite timeout; the OSD's hide timer,
         // built in `OsdSurface::new`: armed only while the pill shows.
-        ("notify/bubbles_surface.rs", "Timer::", 1),
-        ("osd/surface.rs", "Timer::", 1),
+        ("features/notify/bubbles_surface.rs", "Timer::", 1),
+        ("features/osd/surface.rs", "Timer::", 1),
         // The Tools menu's confirmation timer, built in `ToolsApp::new`: armed only while a
         // confirm question is pending, disarmed by `launcher_close` and `launcher_fail`.
         ("features/launcher/tools/app.rs", "Timer::", 1),
@@ -1181,7 +1194,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // trial (15 s), armed only while one of them is pending.
         ("outputs/app.rs", "Timer::", 1),
         // The timed do-not-disturb's end, built in `DndTimed::new`: armed only while a timed do-not-disturb is on.
-        ("notify/app.rs", "Timer::", 1),
+        ("features/notify/app.rs", "Timer::", 1),
         // The clipboard history's read deadline, built in `DataDevice::bind`: armed only while a
         // read is pending, disarmed by every way a read ends.
         ("clipboard/device.rs", "Timer::", 1),
@@ -1250,7 +1263,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The scheduled shutdown's power off command (`[quick] poweroff`), a watched child: its pidfd
         // is on the loop from the command's start to its end, so an error exit or a refusal is told
         // to the user instead of vanishing. Readable only when the command ends.
-        ("timer/app.rs", "Generic::new", 1),
+        ("features/timer/app.rs", "Generic::new", 1),
         // The wallpaper's decode thread, `alpheus-wallpaper`: short-lived (it decodes once, mails one
         // frame per buffer size and ends), one at a time, started by a set or a size change and never
         // resident. The owner's decision, 2026-12-03, replacing the setter's pidfd source.
@@ -1679,25 +1692,25 @@ fn the_user_manager_is_asked_for_one_property_and_subscribed_to() {
 const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "session_bus/",
     "tray/",
-    "media/mod.rs",
-    "notify/mod.rs",
-    "notify/text.rs",
-    "osd/mod.rs",
-    "osd/surface.rs",
+    "features/media/mod.rs",
+    "features/notify/mod.rs",
+    "features/notify/text.rs",
+    "features/osd/mod.rs",
+    "features/osd/surface.rs",
     "backlight.rs",
-    "notify/bubbles.rs",
-    "notify/bubbles_surface.rs",
-    "notify/panel.rs",
-    "media/popup.rs",
+    "features/notify/bubbles.rs",
+    "features/notify/bubbles_surface.rs",
+    "features/notify/panel.rs",
+    "features/media/popup.rs",
     "popup.rs",
-    "calendar/mod.rs",
+    "features/calendar/mod.rs",
     "deadline.rs",
     "list.rs",
     "keys.rs",
     "watch.rs",
     "appearance.rs",
     "state_file.rs",
-    "notify/app.rs",
+    "features/notify/app.rs",
     "link.rs",
     "failed/app.rs",
     "background.rs",
@@ -1742,17 +1755,17 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "outputs/",
     "features/launcher/calc.rs",
     "features/launcher/calc/units.rs",
-    "notify/dnd.rs",
-    "hooks/mod.rs",
+    "features/notify/dnd.rs",
+    "features/hooks/mod.rs",
     "features/launcher/prefix.rs",
     "features/launcher/symbols.rs",
     "features/launcher/symbols/",
     "resources/mod.rs",
     "sources/resources.rs",
-    "timer/mod.rs",
-    "timer/popup.rs",
-    "timer/shutdown.rs",
-    "timer/lockscreen.rs",
+    "features/timer/mod.rs",
+    "features/timer/popup.rs",
+    "features/timer/shutdown.rs",
+    "features/timer/lockscreen.rs",
     "features/notes/text.rs",
     "features/notes/lines.rs",
     "features/notes/keys.rs",
@@ -1776,7 +1789,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/more.rs",
     "features/notes/mod.rs",
     "privacy/app.rs",
-    "notify/panel_app.rs",
+    "features/notify/panel_app.rs",
     "features/battery/",
 ];
 
@@ -1784,7 +1797,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
 /// runs a command, and says which.
 const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
-    ("timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
+    ("features/timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
     ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
     ("shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
     ("shield/run.rs", "the shield's worker thread and its executor calls"),
@@ -1803,7 +1816,7 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "quick notify osd timer features/notes shield power privacy resources features/launcher/tools features/battery features/wifi"
+        "quick features/notify features/osd features/timer features/notes shield power privacy resources features/launcher/tools features/battery features/wifi"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
@@ -2356,7 +2369,7 @@ fn the_startup_theme_is_resolved_again_after_the_watch_and_the_portal() {
 /// (a suspended laptop's monotonic timer is late).
 #[test]
 fn the_dnd_tick_fires_before_checking() {
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/notify/app.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/notify/app.rs")).unwrap();
     let start = text.find("fn dnd_tick(").expect("dnd_tick");
     let body = &text[start..];
     let body = &body[..body.find("\n    }\n").expect("the end of dnd_tick")];
@@ -2381,13 +2394,13 @@ fn every_dnd_change_goes_through_dnd_apply() {
         let name = relative_path(&p);
         let prod = production_code_without_comments(&t);
         assert!(!prod.contains("state.dnd ="), "state.dnd = in {name}");
-        // notify/mod.rs's `Center` has a `dnd` of its own (the server's copy, told by `set_dnd`).
-        if name == "notify/app.rs" || name == "notify/mod.rs" {
+        // features/notify/mod.rs's `Center` has a `dnd` of its own (the server's copy, told by `set_dnd`).
+        if name == "features/notify/app.rs" || name == "features/notify/mod.rs" {
             continue;
         }
         assert!(!prod.contains("self.dnd ="), "self.dnd = in {name}");
     }
-    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/notify/app.rs")).unwrap();
+    let text = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/notify/app.rs")).unwrap();
     let prod = production_code_without_comments(&text);
     let mut owner = String::new();
     let mut allowed = true;
@@ -2400,7 +2413,7 @@ fn every_dnd_change_goes_through_dnd_apply() {
         }
     }
     assert!(prod.contains("self.dnd ="), "dnd_apply sets it");
-    assert!(allowed, "self.dnd = outside dnd_apply and dnd_load in notify/app.rs");
+    assert!(allowed, "self.dnd = outside dnd_apply and dnd_load in features/notify/app.rs");
 }
 
 /// No panic in the notification server's production code: its model,
@@ -2414,18 +2427,18 @@ fn the_notification_server_has_no_panicking_path() {
     let text =
         |name: &str| files.iter().find(|(p, _)| relative_path(p) == name).map(|(_, t)| t.clone()).unwrap_or_else(|| panic!("{name}"));
     for name in listed(
-        "notify",
+        "features/notify",
         &[],
         [
-            "notify/mod.rs",
-            "notify/text.rs",
+            "features/notify/mod.rs",
+            "features/notify/text.rs",
             "session_bus/notifications.rs",
-            "notify/app.rs",
-            "notify/dnd.rs",
-            "notify/bubbles.rs",
-            "notify/bubbles_surface.rs",
-            "notify/panel.rs",
-            "notify/panel_app.rs",
+            "features/notify/app.rs",
+            "features/notify/dnd.rs",
+            "features/notify/bubbles.rs",
+            "features/notify/bubbles_surface.rs",
+            "features/notify/panel.rs",
+            "features/notify/panel_app.rs",
             "features/battery/alert.rs",
             "features/battery/app.rs",
             "state_file.rs",
@@ -2446,14 +2459,14 @@ fn the_notification_server_has_no_panicking_path() {
 
 /// The OSD's three files, each checked by the guardrails below; every entry must name a file
 /// (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
-const OSD_FILES: &[&str] = &["osd/mod.rs", "osd/surface.rs", "backlight.rs"];
+const OSD_FILES: &[&str] = &["features/osd/mod.rs", "features/osd/surface.rs", "backlight.rs"];
 
 /// The OSD reads sysfs and shows, nothing else. Its three files
 /// write no file, create nothing, change no permission, make no raw system call (no `libc::`, no
 /// `unsafe`), and, through `NO_THREAD_NOR_COMMAND`, run no command. Production code only.
 #[test]
 fn the_osd_only_reads() {
-    assert_listed(OSD_FILES, "osd", &[]);
+    assert_listed(OSD_FILES, "features/osd", &[]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).collect();
     let unmatched = unmatched_entries(OSD_FILES, &names);
     assert!(unmatched.is_empty(), "OSD_FILES names no existing file: {unmatched:?}");
@@ -2481,7 +2494,7 @@ fn the_osd_only_reads() {
             assert!(!prod.contains(never), "{never} in {name}: the OSD only reads");
         }
     }
-    assert_eq!(checked, 3, "osd/mod.rs, osd/surface.rs and backlight.rs");
+    assert_eq!(checked, 3, "features/osd/mod.rs, features/osd/surface.rs and backlight.rs");
 }
 
 /// No panic in the OSD's production code: with its tests left out, each file has no
@@ -2566,7 +2579,7 @@ fn the_osd_logs_are_fixed_words() {
     assert!(seen >= 8, "the OSD's log calls were found: {seen}");
     assert_placeholders_reached(&OSD_LOG_PLACEHOLDERS, &all, &["log("]);
     let surface =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "osd/surface.rs").expect("surface.rs").1);
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/osd/surface.rs").expect("surface.rs").1);
     // `what` comes from `describe` alone, and travels by `osd_sync(&what)` to the surface's line.
     assert_eq!(surface.matches("let what = ").count(), 1, "one place makes `what`");
     assert!(surface.contains("let what = osd::describe(&pill);"), "`what` is describe's");
@@ -2587,7 +2600,7 @@ fn the_osd_logs_are_fixed_words() {
         let arg = &arg[arg.find('(').unwrap_or(0) + 1..];
         assert!(arg.starts_with('"'), "a drop's reason is a literal: {}", &arg[..arg.find(')').unwrap_or(0)]);
     }
-    let model = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "osd/mod.rs").expect("mod.rs").1);
+    let model = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/osd/mod.rs").expect("mod.rs").1);
     let describe = function_body(&model, "pub fn describe(");
     // Each arm is a literal, or a format of numbers: a level's percent and its "muted" word.
     let mut arms = 0;
@@ -2919,7 +2932,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, quick_app, notify_app) = (src("popup.rs"), src("quick/app.rs"), src("notify/app.rs"));
+    let (popup, quick_app, notify_app) = (src("popup.rs"), src("quick/app.rs"), src("features/notify/app.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
     // the row's `flush` runs before the take, its `closed` once the body is dropped.
@@ -2930,12 +2943,12 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let row = popup_ops_row(&quick_app);
     assert!(row.contains("flush: App::quick_flush,") && row.contains("closed: App::quick_closed,"), "the quick panel's row: {row}");
     // The media popup's and the panel's card's Seeked rule and 1 s tick go when either closes.
-    for name in ["media/app.rs", "notify/panel_app.rs"] {
+    for name in ["features/media/app.rs", "features/notify/panel_app.rs"] {
         let text = src(name);
         let row = popup_ops_row(&text);
         assert!(row.contains("closed: App::media_closed,"), "{name}: the tick must go with the popup: {row}");
     }
-    let media_closed = function_body(&src("media/app.rs"), "pub(crate) fn media_closed(").to_string();
+    let media_closed = function_body(&src("features/media/app.rs"), "pub(crate) fn media_closed(").to_string();
     assert!(media_closed.contains("popup_closed(out)") && media_closed.contains("self.media_timer_sync()"), "{media_closed}");
     let tick = function_body(&quick_app, "pub(crate) fn quick_tick(");
     assert!(tick.contains("due.run") && tick.contains("quick_spawn("), "the tick sends the levels that waited: {tick}");
@@ -3231,7 +3244,7 @@ fn the_timer_is_wired_through_one_path() {
     let src = |f: &str| {
         production_code_without_comments(&std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(f)).unwrap())
     };
-    let app = src("timer/app.rs");
+    let app = src("features/timer/app.rs");
     let tick = function_body(&app, "fn timer_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("timer_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3243,7 +3256,7 @@ fn the_timer_is_wired_through_one_path() {
     let notifications = function_body(modules, "if want.notifications");
     assert!(modules.contains("state.timer_load("), "the timer is loaded at start");
     assert!(!notifications.contains("timer_load"), "not only with the notifications module: {notifications}");
-    // Every file under src/: the model is assigned in timer/app.rs's three owners and nowhere else
+    // Every file under src/: the model is assigned in features/timer/app.rs's three owners and nowhere else
     // (`self.timer.model =`, `app.timer.model =`, `state.timer.model =` alike).
     for (path, text) in source_files() {
         let name = relative_path(&path);
@@ -3261,7 +3274,7 @@ fn the_timer_is_wired_through_one_path() {
             }) || (["replace(&mut", "swap(&mut"].iter().any(|f| line.contains(f)) && line.contains("timer.model"));
             if assigns {
                 assert!(
-                    name == "timer/app.rs" && ["timer_do", "timer_check_clock", "timer_load"].contains(&owner.as_str()),
+                    name == "features/timer/app.rs" && ["timer_do", "timer_check_clock", "timer_load"].contains(&owner.as_str()),
                     "the model changed in {name}'s {owner}"
                 );
             }
@@ -3281,8 +3294,9 @@ fn the_timer_is_wired_through_one_path() {
 /// `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
-    let app =
-        production_code_without_comments(&std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/timer/app.rs")).unwrap());
+    let app = production_code_without_comments(
+        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/timer/app.rs")).unwrap(),
+    );
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3310,7 +3324,7 @@ fn the_shutdown_is_wired_through_one_path() {
     let waits = check.find("warning_waits(").unwrap_or(usize::MAX);
     assert!(waits < check.find("self.timer.warned = warned").unwrap_or(0), "the wait comes before `warned` is set: {check}");
     let notify = production_code_without_comments(
-        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/notify/app.rs")).unwrap(),
+        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/notify/app.rs")).unwrap(),
     );
     let view = function_body(&notify, "pub(crate) fn notify_view(");
     assert!(view.contains("shutdown_check_clock()"), "the server's arrival re-runs the check: {view}");
@@ -3352,7 +3366,7 @@ fn the_shutdown_is_wired_through_one_path() {
     assert!(watch.contains("Interest::READ") && !watch.contains(".wait_exit("), "a pidfd on the loop, never a wait: {watch}");
     // What the lookup reads is a process's name, the user's business: it logs nothing.
     let lock = production_code_without_comments(
-        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/timer/lockscreen.rs")).unwrap(),
+        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/timer/lockscreen.rs")).unwrap(),
     );
     for p in ["log(", "log::write", "println!", "dbg!"] {
         assert!(!lock.contains(p), "{p} in the lock lookup: it logs nothing");
@@ -3456,7 +3470,17 @@ fn the_shutdown_scan_is_not_fooled() {
 #[test]
 fn the_timer_has_no_panicking_path() {
     let files = source_files();
-    for name in listed("timer", &[], ["timer/mod.rs", "timer/app.rs", "timer/popup.rs", "timer/shutdown.rs", "timer/lockscreen.rs"]) {
+    for name in listed(
+        "features/timer",
+        &[],
+        [
+            "features/timer/mod.rs",
+            "features/timer/app.rs",
+            "features/timer/popup.rs",
+            "features/timer/shutdown.rs",
+            "features/timer/lockscreen.rs",
+        ],
+    ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3961,7 +3985,7 @@ fn the_timer_popup_closing_drops_its_tick_and_sees_the_end() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let app = src("timer/app.rs");
+    let app = src("features/timer/app.rs");
     let row = popup_ops_row(&app);
     assert!(row.contains("closed: App::timer_closed,"), "popup_close must run the timer's closed hook: {row}");
     let closed = function_body(&app, "fn timer_closed(");
@@ -4223,7 +4247,9 @@ fn on_bar_message_feeds_the_battery_alerts() {
 #[test]
 fn a_new_server_gets_the_last_battery_reading() {
     let files = source_files();
-    let app = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "notify/app.rs").expect("notify/app.rs").1);
+    let app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/notify/app.rs").expect("features/notify/app.rs").1,
+    );
     let view = function_body(&app, "pub(crate) fn notify_view(");
     assert!(view.contains("view.serving") && view.contains("self.battery_deliver(None)"), "{view}");
 }
@@ -4241,9 +4267,9 @@ fn spawn_with_env_only_runs_hooks() {
         }
     }
     seen.sort();
-    // nonblocking.rs declares and delegates it (twice); hooks/app.rs calls it once.
-    assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["hooks/app.rs", "nonblocking.rs"]);
-    assert_eq!(seen[0].1, 1, "hooks/app.rs starts a hook in one place");
+    // nonblocking.rs declares and delegates it (twice); features/hooks/app.rs calls it once.
+    assert_eq!(seen.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["features/hooks/app.rs", "nonblocking.rs"]);
+    assert_eq!(seen[0].1, 1, "features/hooks/app.rs starts a hook in one place");
 }
 
 /// The hooks see a sound or compositor message before the privacy indicators
@@ -4305,7 +4331,7 @@ fn log_statements_span_lines_and_ignore_a_semicolon_in_a_string() {
 #[test]
 fn hook_logs_carry_fixed_words_only() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "hooks/app.rs").expect("hooks/app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/hooks/app.rs").expect("features/hooks/app.rs").1;
     let production = production_code_without_comments(t);
     let statements = log_statements(&production);
     assert!(statements.len() >= 5, "the hook log statements were not found: {}", statements.len());
@@ -4342,7 +4368,7 @@ fn the_hooks_are_fed_where_state_changes() {
     };
     for (file, signature, call) in [
         ("startup.rs", "fn on_bar_message(", "hooks_msg("),
-        ("notify/app.rs", "fn dnd_apply(", "hooks_dnd("),
+        ("features/notify/app.rs", "fn dnd_apply(", "hooks_dnd("),
         ("appearance.rs", "fn publish_mode(", "hooks_mode("),
         ("privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
         ("startup.rs", "pub fn run(", "hooks_started("),
@@ -4351,7 +4377,7 @@ fn the_hooks_are_fed_where_state_changes() {
         let t = text(file);
         assert!(function_body(&t, signature).contains(call), "{signature} in {file} must call {call}");
     }
-    let app = text("hooks/app.rs");
+    let app = text("features/hooks/app.rs");
     let mut checked = 0;
     for (at, _) in app.match_indices("pub(crate) fn hooks_") {
         let body = function_body(&app[at..], "pub(crate) fn hooks_");
@@ -5561,11 +5587,11 @@ fn the_shield_logs_name_nothing() {
     }
     for name in [
         "quick/app.rs",
-        "notify/app.rs",
+        "features/notify/app.rs",
         "features/launcher/socket_glue.rs",
         "features/launcher/host.rs",
         "features/launcher/surface.rs",
-        "hooks/app.rs",
+        "features/hooks/app.rs",
         "watch.rs",
     ] {
         calls.extend(

@@ -7,8 +7,8 @@ mod common;
 
 use alpheus_common::theme::Mode;
 use alpheus_daemon::config::{MediaConfig, NotificationsConfig};
+use alpheus_daemon::features::notify::{Center, CloseReason, Effect, NotifyView, Urgency};
 use alpheus_daemon::link::{LinkOutput, SessionLink};
-use alpheus_daemon::notify::{Center, CloseReason, Effect, NotifyView, Urgency};
 use alpheus_daemon::session_bus::bus::{Incoming, SessionBus, refusal};
 use alpheus_daemon::session_bus::codec;
 use alpheus_daemon::session_bus::notifications::{self, Notifications};

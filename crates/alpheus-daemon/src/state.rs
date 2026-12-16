@@ -22,12 +22,12 @@ use crate::clock::LocalTime;
 use crate::compositor::CompositorState;
 use crate::config::{BarConfig, ModuleId};
 use crate::features::battery::PowerState;
-use crate::media::MediaView;
-use crate::notify::NotifyView;
+use crate::features::media::MediaView;
+use crate::features::notify::NotifyView;
+use crate::features::timer::TimerChip;
 use crate::privacy::Privacy;
 use crate::session_bus::icons::TrayIcon;
 use crate::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
-use crate::timer::TimerChip;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use std::time::{Duration, Instant};
 
@@ -553,7 +553,7 @@ mod tests {
 
     #[test]
     fn media_message_redraws_only_on_change() {
-        use crate::media::MediaView;
+        use crate::features::media::MediaView;
         let song = |playing| Some(MediaView { playing, title: "Bohemian Rhapsody".into() });
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.media, None, "nothing at start");
@@ -568,7 +568,7 @@ mod tests {
 
     #[test]
     fn a_timer_message_redraws_only_on_change() {
-        use crate::timer::{ChipLook, DONE, TIMER, TimerChip};
+        use crate::features::timer::{ChipLook, DONE, TIMER, TimerChip};
         let chip = |text: Option<&str>| Some(TimerChip { glyph: TIMER, text: text.map(str::to_string), look: ChipLook::Running });
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.timer, None, "nothing at start");
@@ -585,7 +585,7 @@ mod tests {
 
     #[test]
     fn notifications_message_redraws_only_on_change() {
-        use crate::notify::NotifyView;
+        use crate::features::notify::NotifyView;
         let v = |unread| NotifyView { unread, dnd: false, serving: true };
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.notifications, None, "nothing heard at start: no bell");

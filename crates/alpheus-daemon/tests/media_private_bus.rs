@@ -7,8 +7,8 @@ mod common;
 
 use alpheus_common::theme::Mode;
 use alpheus_daemon::config::MediaConfig;
+use alpheus_daemon::features::media::{Control, MAX_PLAYERS, MediaView};
 use alpheus_daemon::link::{LinkOutput, SessionLink};
-use alpheus_daemon::media::{Control, MAX_PLAYERS, MediaView};
 use alpheus_daemon::session_bus::bus::{Call, Incoming, SessionBus, refusal};
 use alpheus_daemon::session_bus::codec;
 use alpheus_daemon::session_bus::mpris::Mpris;

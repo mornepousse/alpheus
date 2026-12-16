@@ -419,7 +419,7 @@ pub struct App {
     /// Mirrors `dnd_timed.model.on`; `dnd_apply` and `dnd_load` set both together.
     pub(crate) dnd: bool,
     /// Its timed model and the timer of its end (`notify/app.rs`).
-    pub(crate) dnd_timed: crate::notify::app::DndTimed,
+    pub(crate) dnd_timed: crate::features::notify::app::DndTimed,
     /// An idle callback is queued to route what a void tray call's flush drained
     /// (`Tray::take_deferred`): `open_menu`, `menu_submenu`, `menu_click`, `close_menu` return no
     /// output, so it is routed right after the current dispatch, never re-entrantly.
@@ -468,7 +468,7 @@ pub struct App {
     /// plays, up to the track's end; never at rest.
     pub(crate) media_timer: DeadlineTimer,
     /// The notification bubbles' surface, expiry timer and close memory (notify/bubbles_surface.rs).
-    pub(crate) bubbles: crate::notify::bubbles_surface::BubbleSurface,
+    pub(crate) bubbles: crate::features::notify::bubbles_surface::BubbleSurface,
     /// The battery's alerts and the charge limit's tap (features/battery/app.rs).
     pub(crate) battery: crate::features::battery::BatteryApp,
     /// The automatic behaviours of `[auto]` (features/auto/app.rs).
@@ -481,11 +481,11 @@ pub struct App {
     /// notifications modules.
     pub(crate) failed_notice: Option<crate::failed::Notice>,
     /// The event hooks (hooks/app.rs): None when `[hooks]` sets none.
-    pub(crate) hooks: Option<crate::hooks::app::HooksApp>,
+    pub(crate) hooks: Option<crate::features::hooks::app::HooksApp>,
     /// Shield mode (shield/app.rs): None unless `[shield]` is configured.
     pub(crate) shield: Option<crate::shield::app::ShieldApp>,
     /// The OSD's trigger memory, surface and hide timer (osd/surface.rs).
-    pub(crate) osd: crate::osd::surface::OsdSurface,
+    pub(crate) osd: crate::features::osd::surface::OsdSurface,
     /// The quick panel's timer, taps, acting Bluetooth connection and followed Wi-Fi attempt
     /// (`quick/app.rs`).
     pub(crate) quick: crate::quick::app::QuickApp,
@@ -504,7 +504,7 @@ pub struct App {
     pub(crate) power_verb_opened: Option<Instant>,
     /// The focus timer's model, lengths and deadline (timer/app.rs); the deadline is armed only
     /// while a timer runs.
-    pub(crate) timer: crate::timer::app::TimerApp,
+    pub(crate) timer: crate::features::timer::app::TimerApp,
     /// The privacy indicators' off-delay: the bar's, armed only while an
     /// indicator is pending off, popup open or not.
     pub(crate) privacy_timer: DeadlineTimer,
@@ -606,9 +606,9 @@ impl App {
             .then(|| crate::outputs::app::OutputsApp::bind(globals, qh, &bar.config.displays))
             .flatten();
         let clipboard = Wants::of(&bar.config).any().then(|| crate::clipboard::app::ClipboardApp::bind(globals, qh, &bar.config)).flatten();
-        let timer = crate::timer::app::TimerApp::new(&bar.config);
+        let timer = crate::features::timer::app::TimerApp::new(&bar.config);
         let failed_notice = crate::failed::notice_wanted(&bar.config).then(crate::failed::Notice::default);
-        let hooks = crate::hooks::app::HooksApp::new(&bar.config.hooks);
+        let hooks = crate::features::hooks::app::HooksApp::new(&bar.config.hooks);
         let shield = crate::shield::app::ShieldApp::new(&bar.config.shield);
         // Optional: without it, no popup (menus, tooltips, calendar); the bar is unaffected.
         let xdg =
@@ -650,7 +650,7 @@ impl App {
             tray_frame_pending: None,
             link: crate::link::LinkState::new(),
             dnd: false,
-            dnd_timed: crate::notify::app::DndTimed::new(),
+            dnd_timed: crate::features::notify::app::DndTimed::new(),
             tray_deferred_queued: false,
             tray_ready_queued: false,
             hwheel: Wheel::default(),
@@ -671,11 +671,11 @@ impl App {
             hover: Hover::new(),
             hover_timer: DeadlineTimer::new(),
             media_timer: DeadlineTimer::new(),
-            bubbles: crate::notify::bubbles_surface::BubbleSurface::new(),
+            bubbles: crate::features::notify::bubbles_surface::BubbleSurface::new(),
             failed_notice,
             hooks,
             shield,
-            osd: crate::osd::surface::OsdSurface::new(),
+            osd: crate::features::osd::surface::OsdSurface::new(),
             quick: crate::quick::app::QuickApp::new(),
             units_tap: None,
             power_timer: DeadlineTimer::new(),

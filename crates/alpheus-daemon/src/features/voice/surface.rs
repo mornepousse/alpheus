@@ -18,10 +18,10 @@
 use super::pill::{self, Button, PillView};
 use crate::actions;
 use crate::features::launcher::surface::{Redraw, plan_configure, plan_redraw};
+use crate::features::notify::bubbles;
 use crate::grid::{Grid, Style};
 use crate::list::{self, Boxed};
 use crate::log::write as log;
-use crate::notify::bubbles;
 use crate::painter::{FrameInk, GridPaint};
 use crate::popup::{box_size, cell_under_fitted};
 use crate::wayland::{App, pick_buffer};
@@ -113,7 +113,7 @@ fn create(app: &mut App, layout: Layout) {
         return;
     };
     // Raised above the OSD pill's place, so both can show.
-    let osd_height = crate::osd::surface::pill_height(app, scale);
+    let osd_height = crate::features::osd::surface::pill_height(app, scale);
     let margin = pill::margin(app.bar.config.osd.margin, osd_height);
     let surface = app.compositor.create_surface(&app.qh);
     let layer = app.layers.create_layer_surface(&app.qh, surface, Layer::Overlay, Some(NAMESPACE), output.as_ref());

@@ -3,8 +3,8 @@ use crate::clock::LocalTime;
 use crate::compositor::{Window, example};
 use crate::config::{BarConfig, ModuleId};
 use crate::features::battery::{Battery, BatteryConfig, BatteryVisibility, Charge, Peripheral, PeripheralKind, PowerState};
-use crate::media::MediaView;
-use crate::notify::NotifyView;
+use crate::features::media::MediaView;
+use crate::features::notify::NotifyView;
 use crate::privacy::{Capture, Indicator};
 use crate::state::Msg;
 use crate::system::{Link, NetState, Reach, SoundState, Volume};
@@ -952,7 +952,11 @@ fn flat_separates_with_a_dim_dot() {
 // ---- the timer chip ----
 
 fn with_timer(mut b: Bar) -> Bar {
-    let chip = crate::timer::TimerChip { glyph: crate::timer::TIMER, text: Some("25m".into()), look: crate::timer::ChipLook::Running };
+    let chip = crate::features::timer::TimerChip {
+        glyph: crate::features::timer::TIMER,
+        text: Some("25m".into()),
+        look: crate::features::timer::ChipLook::Running,
+    };
     b.apply(Msg::Timer(Some(chip)));
     b
 }
@@ -970,7 +974,11 @@ fn the_timer_is_a_block_of_its_own_before_the_clock() {
     let mut idle = bar();
     idle.config.modules = vec![ModuleId::Workspaces, ModuleId::Timer, ModuleId::Clock];
     idle.module_colors = ModuleColors::Pills;
-    idle.apply(Msg::Timer(Some(crate::timer::TimerChip { glyph: crate::timer::TIMER, text: None, look: crate::timer::ChipLook::Idle })));
+    idle.apply(Msg::Timer(Some(crate::features::timer::TimerChip {
+        glyph: crate::features::timer::TIMER,
+        text: None,
+        look: crate::features::timer::ChipLook::Idle,
+    })));
     let g = styled(idle, BarStyle::Islands).grid("HDMI-A-1", 60);
     assert_eq!(g.groups().iter().find(|x| x.kind == GroupKind::Timer).map(|x| x.hue), Some(None));
     // Nothing without a chip: exactly the bar without the module.

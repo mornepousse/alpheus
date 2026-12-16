@@ -148,7 +148,7 @@ instead of Add, a stopwatch only Pause or Resume and Stop. The first action is s
 popup opens, and again whenever the list changes. It stays open after an action. Stop asks no
 question and a new start replaces whatever runs.
 
-Date: 2026-11-15 · Source: tests `the_items_follow_the_state` and `follow_resets_the_selection_when_the_items_change` (`timer/popup/tests.rs`)
+Date: 2026-11-15 · Source: tests `the_items_follow_the_state` and `follow_resets_the_selection_when_the_items_change` (`features/timer/popup/tests.rs`)
 
 Status: awaiting confirmation at the trial
 
@@ -219,7 +219,7 @@ consumer answers in its own way:
 The bar's other modules do not keep their value: the network, Bluetooth and battery modules show
 `–` while their bus is out.
 
-Date: 2026-11-15 · Source: tests `a_source_down_is_not_a_state`, `the_sound_source_going_down_fires_nothing`, `the_compositor_going_down_keeps_only_the_screen` (`hooks/tests.rs`) and `an_unknown_total_changes_nothing` (`failed/tests.rs`)
+Date: 2026-11-15 · Source: tests `a_source_down_is_not_a_state`, `the_sound_source_going_down_fires_nothing`, `the_compositor_going_down_keeps_only_the_screen` (`features/hooks/tests.rs`) and `an_unknown_total_changes_nothing` (`failed/tests.rs`)
 
 ### The failed-units count is pushed by a subscription, and read on triggers when it is off
 
@@ -603,7 +603,7 @@ switched: a change inside it shows nothing, since the levels of a new default se
 is on screen, a change inside it updates the card. The switch itself shows the card, unless an
 earlier grace is running; a card waiting for a volume that arrives inside the second shows then.
 
-Date: 2026-10-09 · Source: tests `nothing_shows_within_the_grace_and_a_change_at_its_end_does`, `the_first_state_is_the_baseline_and_a_restart_takes_a_new_one`, `a_shown_card_follows_a_switch_and_a_level_inside_the_grace` and `a_switch_before_its_volume_shows_the_card_once_the_volume_is_known`; `side` in `osd/mod.rs`
+Date: 2026-10-09 · Source: tests `nothing_shows_within_the_grace_and_a_change_at_its_end_does`, `the_first_state_is_the_baseline_and_a_restart_takes_a_new_one`, `a_shown_card_follows_a_switch_and_a_level_inside_the_grace` and `a_switch_before_its_volume_shows_the_card_once_the_volume_is_known`; `side` in `features/osd/mod.rs`
 
 ### The OSD counts a volume change in whole percent
 
@@ -648,7 +648,7 @@ One log line when the surface appears (with what it shows) and one when it goes 
 changes it showed), never one per change: a held key would write 25 lines a second to the journal.
 No line names a device (a card's label stays out of the journal).
 
-Date: 2026-10-09 · Source: test `each_pill_is_described_for_the_log`; `describe` in `osd/mod.rs`
+Date: 2026-10-09 · Source: test `each_pill_is_described_for_the_log`; `describe` in `features/osd/mod.rs`
 
 ### A tray menu is shown only once its layout has arrived
 
@@ -1146,7 +1146,7 @@ as off, `sharing` reads as off (a capture still running turns it back on when ev
 contents that cannot be read read as on, because an existing file was always "on". When what was read
 differs from what is saved, the file is rewritten or removed at once.
 
-Date: 2026-11-15 · Source: tests `loaded_drops_a_past_end_and_a_sharing_state`, `saved_forms_round_trip` and `an_end_with_a_sign_or_no_space_after_until_is_unreadable` (`notify/dnd.rs`); headless `a_past_or_sharing_dnd_file_is_cleaned_at_start`
+Date: 2026-11-15 · Source: tests `loaded_drops_a_past_end_and_a_sharing_state`, `saved_forms_round_trip` and `an_end_with_a_sign_or_no_space_after_until_is_unreadable` (`features/notify/dnd.rs`); headless `a_past_or_sharing_dnd_file_is_cleaned_at_start`
 
 Status: awaiting confirmation at the trial
 
@@ -1191,7 +1191,7 @@ bubbles (their ids and revisions); closed again for the same stack, it stays clo
 changes, so there is never a create-and-close loop. A close followed in the same dispatch batch by an
 output going is that output's loss (an unplug) and does not spend the one reopen.
 
-Date: 2026-10-09 · Source: guardrail `the_osd_and_the_bubbles_are_created_on_the_overlay_layer`; tests `a_compositor_close_reopens_once_per_stack` and `a_close_from_an_unplug_is_not_the_stacks_one_reopen` (`notify/bubbles_surface.rs`)
+Date: 2026-10-09 · Source: guardrail `the_osd_and_the_bubbles_are_created_on_the_overlay_layer`; tests `a_compositor_close_reopens_once_per_stack` and `a_close_from_an_unplug_is_not_the_stacks_one_reopen` (`features/notify/bubbles_surface.rs`)
 
 ### The bubbles move to the focused output only when the stack changes
 
@@ -2001,7 +2001,7 @@ was set aside because the hyprlock and hypridle 0.1.7 binaries, the only ones re
 it, and its `Lock`/`Unlock` signals because hyprlock, left by its password, sends no `Unlock` (it
 does not call `loginctl unlock-session`): a state kept from them would hold the shutdown for ever.
 An unknown locker, a zombie or an unreadable `/proc` reads as unlocked, which is how the shutdown
-behaved before; the list is in `timer/lockscreen.rs`, the folder read is `[timer] proc_dir`.
+behaved before; the list is in `features/timer/lockscreen.rs`, the folder read is `[timer] proc_dir`.
 
 A power off that does not happen is not left to a log line either: the shutdown has already left
 the chip and the warning when its command runs, so a command that cannot start or ends with an error
@@ -2014,7 +2014,7 @@ event loop hears at its end (nothing polls), the way the recorder does, but star
 PDEATHSIG) and let run on when dropped: a custom command that ends the session before it returns,
 a crash or a pending polkit prompt must never cancel a power off.
 
-Date: 2026-11-24, amended 2026-11-25 · Source: tests `the_warning_comes_sixty_seconds_before_the_end`, `a_past_shutdown_warns_first_then_powers_off`, `a_warning_holds_only_if_the_wall_clock_did_not_outrun_the_monotonic_one`, `the_warning_is_a_sticky_critical_notice_with_a_cancel_action` (`timer/shutdown/tests.rs`), `a_timer_change_never_touches_the_shutdown` (`timer/tests.rs`), `the_shutdown_check_warns_then_powers_off_and_never_at_once`, `a_suspend_in_the_warning_minute_warns_again_and_never_powers_off_at_once`, `a_short_suspend_in_the_warning_minute_warns_again`, `a_shutdown_from_before_this_boot_is_dropped`, `no_poweroff_command_refuses_the_verb_and_drops_a_pending_shutdown`, `a_warning_waits_for_the_server_but_never_for_long` (`timer/app/tests.rs`), `the_failure_notice_is_critical_and_says_the_shutdown_failed` (`timer/shutdown/tests.rs`), `only_a_non_zero_exit_is_a_failed_power_off`, `a_power_off_still_running_is_released_never_killed_when_dropped`, `a_lock_inside_the_warning_minute_gives_a_fresh_minute_at_the_unlock`, `a_free_watched_program_outlives_its_launching_thread_and_a_watched_one_does_not` (`alpheus-common/src/exec/tests.rs`), `the_power_off_runs_the_configured_command_and_logs_no_command`, `a_locked_session_is_never_warned_or_powered_off_until_it_unlocks`, `the_lock_is_looked_at_only_when_a_step_is_due_or_a_warning_is_in_force`, `the_lock_is_sampled_only_while_the_warning_minute_runs` (`timer/app/tests.rs`), `the_known_lockers_are_told_by_name`, `a_running_locker_of_the_user_is_found`, `a_zombie_locker_holds_no_lock`, `another_users_locker_is_not_ours`, `only_numeric_folders_are_processes`, `an_unreadable_proc_is_not_locked` (`timer/lockscreen/tests.rs`), `the_shutdown_is_wired_through_one_path` (`tests/guardrails.rs`), `shutdown_warns_then_runs_poweroff`, `a_past_shutdown_at_start_warns_with_a_bubble_before_any_power_off`, `a_shutdown_due_while_locked_waits_for_the_unlock_then_warns`, `a_failed_power_off_shows_a_critical_notice`, `a_shutdown_and_a_timer_run_side_by_side` (`tests/headless_session.rs`)
+Date: 2026-11-24, amended 2026-11-25 · Source: tests `the_warning_comes_sixty_seconds_before_the_end`, `a_past_shutdown_warns_first_then_powers_off`, `a_warning_holds_only_if_the_wall_clock_did_not_outrun_the_monotonic_one`, `the_warning_is_a_sticky_critical_notice_with_a_cancel_action` (`features/timer/shutdown/tests.rs`), `a_timer_change_never_touches_the_shutdown` (`features/timer/tests.rs`), `the_shutdown_check_warns_then_powers_off_and_never_at_once`, `a_suspend_in_the_warning_minute_warns_again_and_never_powers_off_at_once`, `a_short_suspend_in_the_warning_minute_warns_again`, `a_shutdown_from_before_this_boot_is_dropped`, `no_poweroff_command_refuses_the_verb_and_drops_a_pending_shutdown`, `a_warning_waits_for_the_server_but_never_for_long` (`features/timer/app/tests.rs`), `the_failure_notice_is_critical_and_says_the_shutdown_failed` (`features/timer/shutdown/tests.rs`), `only_a_non_zero_exit_is_a_failed_power_off`, `a_power_off_still_running_is_released_never_killed_when_dropped`, `a_lock_inside_the_warning_minute_gives_a_fresh_minute_at_the_unlock`, `a_free_watched_program_outlives_its_launching_thread_and_a_watched_one_does_not` (`alpheus-common/src/exec/tests.rs`), `the_power_off_runs_the_configured_command_and_logs_no_command`, `a_locked_session_is_never_warned_or_powered_off_until_it_unlocks`, `the_lock_is_looked_at_only_when_a_step_is_due_or_a_warning_is_in_force`, `the_lock_is_sampled_only_while_the_warning_minute_runs` (`features/timer/app/tests.rs`), `the_known_lockers_are_told_by_name`, `a_running_locker_of_the_user_is_found`, `a_zombie_locker_holds_no_lock`, `another_users_locker_is_not_ours`, `only_numeric_folders_are_processes`, `an_unreadable_proc_is_not_locked` (`features/timer/lockscreen/tests.rs`), `the_shutdown_is_wired_through_one_path` (`tests/guardrails.rs`), `shutdown_warns_then_runs_poweroff`, `a_past_shutdown_at_start_warns_with_a_bubble_before_any_power_off`, `a_shutdown_due_while_locked_waits_for_the_unlock_then_warns`, `a_failed_power_off_shows_a_critical_notice`, `a_shutdown_and_a_timer_run_side_by_side` (`tests/headless_session.rs`)
 
 ### A typed text is one argv element and is never logged
 
@@ -2288,7 +2288,7 @@ pill's rules (`osd::Passive`): the first state after its source (re)starts is th
 grace follows, a source going down takes a new baseline. Bluetooth shows on a power flip only,
 never a device, and no pill or log line names a device or a profile.
 
-Date: 2026-11-27 · Source: tests `osd_kinds_are_read_and_checked` (`config/tests.rs`), `osd_without_sound_kinds_needs_no_sound`, `osd_kinds_bring_their_source`, `kinds_without_the_osd_module_bring_nothing` (`startup/tests.rs`), `passive_first_value_is_the_baseline`, `passive_a_source_going_down_takes_a_new_baseline`, `bluetooth_device_changes_do_not_show` (`osd/tests.rs`), `the_osd_logs_are_fixed_words` (`tests/guardrails.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
+Date: 2026-11-27 · Source: tests `osd_kinds_are_read_and_checked` (`config/tests.rs`), `osd_without_sound_kinds_needs_no_sound`, `osd_kinds_bring_their_source`, `kinds_without_the_osd_module_bring_nothing` (`startup/tests.rs`), `passive_first_value_is_the_baseline`, `passive_a_source_going_down_takes_a_new_baseline`, `bluetooth_device_changes_do_not_show` (`features/osd/tests.rs`), `the_osd_logs_are_fixed_words` (`tests/guardrails.rs`); spec `docs/superpowers/specs/2026-11-27-osd-keyboard-design.md`
 
 ### A user binding replaces a module's default for that button only; a verb runs no new command
 

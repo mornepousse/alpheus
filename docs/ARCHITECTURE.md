@@ -265,20 +265,20 @@ Each move updates its row.
 | Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader, `charge.rs` and `charge/act.rs` the charge limit, `alert.rs` the low-battery alerts, `app.rs` the object that holds the alerts and the charge tap and feeds them, `chip.rs` the bar's chip and tooltip, `panel.rs` the quick settings row) | yes |
 | [Automatic behaviours](features/auto.md) | `features/auto/` (`config.rs` the `[auto]` table; `power.rs`, `shield.rs`, `headset.rs`, `night.rs` the pure machines; `gamma.rs` the one file that speaks `zwlr_gamma_control_v1`; `app.rs` the glue, `AutoApp`) | yes |
 | [Bar](features/bar.md) | `segments.rs`, `modules.rs`, `layout.rs`, `grid.rs`, `painter.rs`, `background.rs`, `state.rs` | no |
-| [Calendar](features/calendar.md) | `calendar/` | no |
+| [Calendar](features/calendar.md) | `features/calendar/` | yes |
 | [Captures](features/captures.md) | `captures/` | no |
 | [Clipboard](features/clipboard.md) | `clipboard/` | no |
 | [Voice](features/voice.md) | `features/voice/` (`config.rs`, `argv.rs`, `split.rs`, `lexicon.rs`, `reader.rs`, `dictation.rs`, `pill.rs` the pure parts; `app.rs`, `app/read.rs`, `app/dictate.rs`, `surface.rs`, `files.rs` the glue) | yes |
 | [Control center](features/control-center.md) (its terminal window) | `center/` | no |
 | [Displays](features/displays.md) | `outputs/` | no |
 | [Failed units](features/failed.md) | `failed/`, `sources/dbus/units.rs` | no |
-| [Hooks](features/hooks.md) | `hooks/` | no |
+| [Hooks](features/hooks.md) | `features/hooks/` | yes |
 | [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
 | [Launcher](features/launcher.md) | `features/launcher/` (`files.rs` and `files/` the recent files and Quick Look, `actions.rs` the action list, `queries.rs` the query history, `symbols.rs` and `symbols/` the `:` tables, pure) | yes |
-| [Media](features/media.md) | `media/`, `session_bus/mpris.rs` | no |
+| [Media](features/media.md) | `features/media/`, `session_bus/mpris.rs` | yes |
 | [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch.rs` the glue) | yes |
-| [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
-| [On-screen display](features/osd.md) | `osd/` | no |
+| [Notifications](features/notifications.md) | `features/notify/`, `session_bus/`, `quick/dnd.rs` | yes |
+| [On-screen display](features/osd.md) | `features/osd/` | yes |
 | [Portal](features/network.md) (the captive portal's bubble) | `features/portal/` (`mod.rs` the pure machine, `config.rs` `[network]`, `app.rs` the wiring) | yes |
 | [Power menu and profiles](features/power.md) | `power/`, `sources/dbus/power.rs` | no |
 | [Privacy](features/privacy.md) | `privacy/`, `pipewire/graph.rs` | no |
@@ -286,7 +286,7 @@ Each move updates its row.
 | [Resources](features/resources.md) | `resources/`, `sources/resources.rs`, `config/resources.rs` | no |
 | [Shield](features/shield.md) | `shield/`, `quick/shield.rs` | no |
 | [Themes](features/themes.md) | `appearance.rs`, `painter/`, `background.rs`, `placement.rs` | no |
-| [Timer](features/timer.md) | `timer/` | no |
+| [Timer](features/timer.md) | `features/timer/` | yes |
 | [Tools menu](features/tools-menu.md) | `features/launcher/tools/` | yes |
 | [Tray](features/tray.md) | `tray/`, `session_bus/` | no |
 | [Wallpaper](features/wallpaper.md) | `wallpaper/`, `wallpaper.rs`, `state_file.rs` | no |
@@ -408,18 +408,18 @@ Each has a page in [`features/`](features/README.md) unless noted.
   `the_parallel_branches_are_named_only_in_tools_join`,
   `the_kill_list_has_no_panicking_path_and_logs_fixed_words`, `open_folder_watches_only_gdbus`,
   `the_query_history_is_written_only_by_queries_rs`, `the_preview_loader_starts_only_behind_its_running_flag`.
-- **`notify/`** ([notifications](features/notifications.md)). The model of alpheus's own
+- **`features/notify/`** ([notifications](features/notifications.md)). The model of alpheus's own
   `org.freedesktop.Notifications` server, the bubbles (`bubbles_surface.rs`), the panel under the
   bell and the battery alerts; the server itself is `session_bus/notifications.rs`. It never
   panics on a client's text and never logs it.
   **Architecture invariant:** `every_dnd_change_goes_through_dnd_apply`,
   `the_notification_server_has_no_panicking_path`, `the_notification_rules_log_nothing`.
-- **`osd/`** ([the on-screen display](features/osd.md)). `Watch` decides when a sound change shows
+- **`features/osd/`** ([the on-screen display](features/osd.md)). `Watch` decides when a sound change shows
   the [pill](GLOSSARY.md#pill); `surface.rs` is its Overlay surface, with an empty input region,
   dropped after 1.3 s. It reads sysfs and shows; it never writes.
   **Architecture invariant:** `the_osd_only_reads`,
   `the_osd_and_the_bubbles_are_created_on_the_overlay_layer`.
-- **`media/`** ([media](features/media.md)). The MPRIS players and the popup, fed from
+- **`features/media/`** ([media](features/media.md)). The MPRIS players and the popup, fed from
   `session_bus/mpris`.
   **Architecture invariant:** `the_media_files_have_no_panicking_path`.
 - **`privacy/`** ([privacy](features/privacy.md)). Who holds the microphone, the camera or the
@@ -427,7 +427,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   `camera_app.rs`) a watch on `/dev/video*` plus one debounced `/proc/*/fd` scan.
   **Architecture invariant:** `the_camera_watch_opens_nothing_under_dev`,
   `the_camera_logs_name_no_process`, `the_privacy_module_has_no_panicking_path`.
-- **`timer/`** ([the focus timer](features/timer.md), the reference feature: `mod.rs` model,
+- **`features/timer/`** ([the focus timer](features/timer.md), the reference feature: `mod.rs` model,
   `app.rs` glue, `popup.rs`) and the scheduled shutdown beside it (`shutdown.rs`, pure). Two
   `DeadlineTimer`s: the timer's, armed only while a timer runs, and the shutdown's, armed only while a
   shutdown is scheduled; the models read no clock.
@@ -467,7 +467,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   thread (`run.rs`). It does no root work.
   **Architecture invariant:** `a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands`,
   `the_shield_logs_name_nothing`, `the_shield_watch_is_the_theme_watchs_instance`.
-- **`hooks/`** ([event hooks](features/hooks.md)). A command of the user's per event, with the data
+- **`features/hooks/`** ([event hooks](features/hooks.md)). A command of the user's per event, with the data
   in the environment; each event's first value is a [seed](GLOSSARY.md#seed) and the
   [quiet window](GLOSSARY.md#quiet-window) of the first 3 s fires nothing.
   **Architecture invariant:** `hook_logs_carry_fixed_words_only`,
@@ -478,7 +478,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   alpheus changes the screens' layout.
   **Architecture invariant:** `outputs_protocol_only_in_wlr_rs`,
   `output_power_management_never_appears`, `the_displays_are_restored_before_the_app_is_dropped`.
-- **`calendar/`** ([calendar](features/calendar.md)). A month grid under the clock, dates worked out
+- **`features/calendar/`** ([calendar](features/calendar.md)). A month grid under the clock, dates worked out
   in the file (no date crate). It is on the `NO_THREAD_NOR_COMMAND` list.
 - **`features/notes/`** (the pad of `alpheus-launch --notes`, [notes](features/notes.md)). A
   plain-text pad of up to nine tabs in the launcher's box; its files are written only through

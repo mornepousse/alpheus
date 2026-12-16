@@ -139,14 +139,14 @@ fn the_portal_is_fed_from_three_places_and_spawns_only_on_a_click() {
     let startup = code("startup.rs");
     let (auto, portal) = (startup.find("self.auto_feed(&m)"), startup.find("self.portal_feed(&m)"));
     assert!(matches!((auto, portal), (Some(a), Some(p)) if a < p), "on_bar_message feeds the portal after auto");
-    let view = code("notify/app.rs");
+    let view = code("features/notify/app.rs");
     let body = &view[view.find("fn notify_view(").expect("notify_view")..];
     let edge = body.find("view.serving && !before.is_some_and(|b| b.serving)").expect("the serving edge");
     let fed = body.find("self.portal_feed(&Msg::Notifications(view))").expect("the edge feeds the portal");
     let open = edge + body[edge..].find('{').expect("the edge's block");
     let close = open + block_len(&body[open..]);
     assert!(fed > open && fed < close, "the feed sits inside the serving edge's block");
-    assert!(code("notify/bubbles_surface.rs").contains("self.portal.clicked(id, &*self.exec)"), "a click reaches the portal");
+    assert!(code("features/notify/bubbles_surface.rs").contains("self.portal.clicked(id, &*self.exec)"), "a click reaches the portal");
     let app = code("features/portal/app.rs");
     let feed = &app[app.find("fn feed(").unwrap()..app.find("fn given(").unwrap()];
     assert!(!feed.contains("spawn") && !feed.contains("run("), "a state opens nothing");

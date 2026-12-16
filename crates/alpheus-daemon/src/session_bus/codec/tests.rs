@@ -1,6 +1,6 @@
 use super::*;
-use crate::media::Control;
-use crate::notify::{Action, Incoming, MAX_ACTIONS, MAX_APP, MAX_BODY, MAX_LABEL, MAX_SUMMARY, Urgency};
+use crate::features::media::Control;
+use crate::features::notify::{Action, Incoming, MAX_ACTIONS, MAX_APP, MAX_BODY, MAX_LABEL, MAX_SUMMARY, Urgency};
 use crate::session_bus::DEFAULT_ITEM_PATH;
 use crate::session_bus::{NOTIFICATIONS_NAME, WATCHER_NAME};
 use dbus::arg::{IterAppend, Variant};

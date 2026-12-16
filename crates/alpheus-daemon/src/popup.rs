@@ -37,13 +37,14 @@
 //! the same popup").
 
 use crate::actions::{Button, Wheel};
-use crate::calendar::Calendar;
+use crate::features::calendar::Calendar;
+use crate::features::media::popup::MediaPopup;
+use crate::features::notify::panel::Panel;
+use crate::features::timer::popup::TimerPopup;
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
 use crate::list::Boxed;
 use crate::log::write as log;
-use crate::media::popup::MediaPopup;
-use crate::notify::panel::Panel;
 #[cfg(test)]
 use crate::painter::Frame;
 use crate::painter::{FrameInk, GridPaint};
@@ -53,7 +54,6 @@ use crate::resources::ResourcesPopup;
 use crate::session_bus::codec::Layout;
 use crate::session_bus::menu::{Menu, MenuAction};
 use crate::session_bus::menu_session::MenuSession;
-use crate::timer::popup::TimerPopup;
 use crate::wayland::{App, pick_buffer, position_by};
 use alpheus_paint::overlay;
 pub use alpheus_paint::overlay::{box_size, cell_under_fitted};
@@ -283,14 +283,14 @@ pub(crate) struct PopupOps {
 /// popup: its variant, its body in `PopupBody` and `module_popup`, an `OPS` row in its `*_app.rs`,
 /// listed here, and the module's `popup` in `modules.rs`.
 static POPUPS: [PopupOps; 8] = [
-    crate::calendar::app::OPS,
-    crate::media::app::OPS,
-    crate::notify::panel_app::OPS,
+    crate::features::calendar::app::OPS,
+    crate::features::media::app::OPS,
+    crate::features::notify::panel_app::OPS,
     crate::quick::app::OPS,
     crate::power::app::OPS,
     crate::privacy::app::OPS,
     crate::resources::app::OPS,
-    crate::timer::app::OPS,
+    crate::features::timer::app::OPS,
 ];
 
 /// A row's hook for a popup with nothing to do there.

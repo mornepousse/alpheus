@@ -3,9 +3,9 @@ use crate::clock::LocalTime;
 use crate::compositor::example;
 use crate::config::{BarConfig, KeyboardConfig, ResourceItem, ResourcesConfig};
 use crate::features::battery::{Battery, BatteryConfig, Charge, Peripheral, PeripheralKind, PowerState};
+use crate::features::notify::NotifyView;
 use crate::grid::Grid;
 use crate::layout::lay_out;
-use crate::notify::NotifyView;
 use crate::privacy::{Capture, Indicator};
 use crate::session_bus::ItemKey;
 use crate::session_bus::icons::{DISCORD, STEAM, TELEGRAM};
@@ -909,7 +909,7 @@ fn chip(glyph: char, text: Option<&str>, look: ChipLook) -> TimerChip {
 /// `done` in warn, the idle glyph dim, nothing without a chip.
 #[test]
 fn the_timer_chip_by_look() {
-    use crate::timer::{ChipLook, DONE, TIMER};
+    use crate::features::timer::{ChipLook, DONE, TIMER};
     let at = |c: &TimerChip, mc| draw(&timer(Some(c), mc).unwrap());
     let running = chip(TIMER, Some("25m"), ChipLook::Running);
     assert_eq!(at(&running, FULL), ("\u{f051b} 25m".into(), "yyyyy".into()));
