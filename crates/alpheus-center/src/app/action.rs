@@ -229,12 +229,14 @@ pub enum Action {
     UnitReset,
     /// Read the tab again, now.
     Refresh,
+    /// Sound tab: mute or unmute the node under the cursor.
+    Mute,
 }
 
 impl Action {
     /// Every action. One `GoTab` per tab, right after `PrevTab`, in tab
     /// order (a test checks the list against `Tab::ALL`).
-    pub const ALL: [Action; 30] = [
+    pub const ALL: [Action; 31] = [
         Action::Quit,
         Action::Back,
         Action::Help,
@@ -265,6 +267,7 @@ impl Action {
         Action::UnitRestart,
         Action::UnitReset,
         Action::Refresh,
+        Action::Mute,
     ];
 
     /// The action's name in `[keys]` of config.toml. The tab keys are `tab_1` to `tab_8`, numbered
@@ -294,6 +297,7 @@ impl Action {
             Action::UnitRestart => "unit_restart".into(),
             Action::UnitReset => "unit_reset".into(),
             Action::Refresh => "refresh".into(),
+            Action::Mute => "mute".into(),
         }
     }
 
@@ -328,6 +332,7 @@ impl Action {
             Action::UnitRestart => "Restart unit".into(),
             Action::UnitReset => "Clear failed state".into(),
             Action::Refresh => "Refresh".into(),
+            Action::Mute => "Mute".into(),
         }
     }
 }

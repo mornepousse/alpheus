@@ -203,6 +203,7 @@ fn op_label(op: &Op) -> String {
         Op::SetDnd(_) | Op::SetDndUntil(_) => toggle_label(ToggleId::Dnd).into(),
         Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
         Op::SetKbd(..) => "Keyboard backlight".into(),
+        Op::ToggleMute(_) => "Mute".into(),
         Op::ToggleNightLight { .. } => toggle_label(ToggleId::NightLight).into(),
         Op::SetProfile(_) => "Energy profile".into(),
         Op::Power(a) => a.label().into(),
@@ -482,6 +483,7 @@ impl App {
             Op::SetVolume(..)
             | Op::SetBrightness(_)
             | Op::SetKbd(..)
+            | Op::ToggleMute(_)
             | Op::TryDisplays(_)
             | Op::KeepDisplays
             | Op::RevertDisplays

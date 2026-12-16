@@ -38,7 +38,20 @@ pub struct AudioStatus {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NodeRef {
     DefaultSink,
+    /// The default input (the quick panel's Microphone row).
+    DefaultSource,
     Id(u32),
+}
+
+impl NodeRef {
+    /// What `wpctl` is told: the default's own name, or the node's id.
+    fn target(self) -> String {
+        match self {
+            NodeRef::DefaultSink => "@DEFAULT_AUDIO_SINK@".to_string(),
+            NodeRef::DefaultSource => "@DEFAULT_AUDIO_SOURCE@".to_string(),
+            NodeRef::Id(id) => id.to_string(),
+        }
+    }
 }
 
 pub trait Sound: Send + Sync {
@@ -48,6 +61,8 @@ pub trait Sound: Send + Sync {
     fn volume(&self) -> BResult<Volume>;
     fn set_volume(&self, node: NodeRef, percent: u8) -> BResult<()>;
     fn set_default(&self, id: u32) -> BResult<()>;
+    /// Flips a node's mute: `wpctl set-mute <node> toggle`.
+    fn toggle_mute(&self, node: NodeRef) -> BResult<()>;
 }
 
 pub struct WpctlSound {
@@ -70,10 +85,7 @@ impl Sound for WpctlSound {
     }
 
     fn set_volume(&self, node: NodeRef, percent: u8) -> BResult<()> {
-        let target = match node {
-            NodeRef::DefaultSink => "@DEFAULT_AUDIO_SINK@".to_string(),
-            NodeRef::Id(id) => id.to_string(),
-        };
+        let target = node.target();
         let value = format!("{:.2}", f32::from(percent.min(100)) / 100.0);
         // -l 1.0: never beyond 100%, whatever is asked of it.
         run_ok(&*self.exec, TOOL, &["set-volume", "-l", "1.0", &target, &value]).map(|_| ())
@@ -81,6 +93,10 @@ impl Sound for WpctlSound {
 
     fn set_default(&self, id: u32) -> BResult<()> {
         run_ok(&*self.exec, TOOL, &["set-default", &id.to_string()]).map(|_| ())
+    }
+
+    fn toggle_mute(&self, node: NodeRef) -> BResult<()> {
+        run_ok(&*self.exec, TOOL, &["set-mute", &node.target(), "toggle"]).map(|_| ())
     }
 }
 
@@ -230,6 +246,24 @@ mod tests {
         s.set_volume(NodeRef::DefaultSink, 65).unwrap();
         s.set_volume(NodeRef::Id(64), 150).unwrap(); // clamped to 100%
         s.set_default(116).unwrap();
+    }
+
+    /// `wpctl set-mute <node> toggle`: by id for a node, by the default's name for the defaults (the
+    /// quick panel's own lines), never an explicit `0` or `1`.
+    #[test]
+    fn mute_toggles_by_the_nodes_own_name() {
+        let f = Arc::new(FakeExecutor::new());
+        for target in ["64", "@DEFAULT_AUDIO_SINK@", "@DEFAULT_AUDIO_SOURCE@"] {
+            f.ok(&format!("wpctl set-mute {target} toggle"), "");
+        }
+        let s = WpctlSound::new(f.clone());
+        s.toggle_mute(NodeRef::Id(64)).unwrap();
+        s.toggle_mute(NodeRef::DefaultSink).unwrap();
+        s.toggle_mute(NodeRef::DefaultSource).unwrap();
+        assert_eq!(
+            f.calls(),
+            ["wpctl set-mute 64 toggle", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle", "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"]
+        );
     }
 
     #[test]

@@ -675,9 +675,9 @@ Worktree `.worktrees/ccp-home`.
 **Interfaces:**
 - Produces: `Sound::toggle_mute(&self, node: NodeRef) -> BResult<()>` → `wpctl set-mute <id>|@DEFAULT_AUDIO_SOURCE@ toggle`; `m` on a focused node toggles it; the default input's row reads the panel's Microphone state.
 
-- [ ] **Step 1: Write the failing tests:** `m_mutes_the_focused_node` (exact line for `Id(64)`); `m_is_bound_by_default_and_rebindable` (`[keys] mute = ["u"]`); Sound snapshots with a muted input.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: send `set-mute <id> 1` instead of `toggle`, see the exact line fail; restore.
-- [ ] **Step 3:** Commit `feat(center): mute any audio node with m`.
+- [x] **Step 1: Write the failing tests:** `m_mutes_the_focused_node` (exact line for `Id(64)`); `m_is_bound_by_default_and_rebindable` (`[keys] mute = ["u"]`); Sound snapshots with a muted input.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: send `set-mute <id> 1` instead of `toggle`, see the exact line fail; restore.
+- [x] **Step 3:** Commit `feat(center): mute any audio node with m`.
 
 ### Task 36: Home and Sound docs and measurements
 

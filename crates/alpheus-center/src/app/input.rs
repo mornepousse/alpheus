@@ -312,6 +312,7 @@ impl App {
             // other tab they do nothing.
             Action::UnitRestart | Action::UnitReset => {}
             Action::Refresh => self.refresh_tab(now),
+            Action::Mute => self.mute_focused(),
         }
     }
 }

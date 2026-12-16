@@ -98,6 +98,8 @@ pub enum Op {
     SetDndUntil(DndEnd),
     /// The keyboard backlight's own level on the LED named.
     SetKbd(String, u8),
+    /// Flips a node's mute (`m` on the Sound tab).
+    ToggleMute(NodeRef),
     /// Presses `[quick] night_light`'s toggle; `now_on` is the state aimed for.
     ToggleNightLight {
         now_on: bool,
@@ -205,7 +207,10 @@ impl Op {
     pub fn domains(&self) -> &'static [Domain] {
         match self {
             Op::SetVolume(NodeRef::DefaultSink, _) => &[Domain::Volume, Domain::Audio],
-            Op::SetVolume(NodeRef::Id(_), _) | Op::SetDefault(_) => &[Domain::Audio, Domain::Volume],
+            Op::ToggleMute(NodeRef::DefaultSource) => &[Domain::Audio],
+            Op::SetVolume(NodeRef::Id(_) | NodeRef::DefaultSource, _) | Op::SetDefault(_) | Op::ToggleMute(_) => {
+                &[Domain::Audio, Domain::Volume]
+            }
             Op::SetBrightness(_) => &[Domain::Brightness],
             Op::SetWifi(_) => &[Domain::Network],
             Op::SetBluetooth(_) => &[Domain::Bluetooth],
@@ -325,6 +330,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::SetDndUntil(end) => b.notifications.set_dnd_end(*end),
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),
         Op::SetKbd(device, level) => b.kbd.set(device, *level),
+        Op::ToggleMute(node) => b.sound.toggle_mute(*node),
         Op::ToggleNightLight { .. } => b.energy.toggle_night_light(),
         Op::SetProfile(p) => b.energy.set_profile(p),
         Op::Power(a) => b.power.perform(*a),

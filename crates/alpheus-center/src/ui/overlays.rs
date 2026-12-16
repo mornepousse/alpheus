@@ -73,6 +73,7 @@ fn help(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
     // the whole help screen thus fits in 80×26.
     let mut tab_keys: Vec<String> = Vec::new();
     let mut tab_line: Option<usize> = None;
+    let mut page_keys: Vec<String> = Vec::new();
     for (a, keys) in app.keymap.all() {
         let k: Vec<String> = keys.iter().map(|c| c.label()).collect();
         if matches!(a, Action::GoTab(_)) {
@@ -81,6 +82,14 @@ fn help(buf: &mut Buffer, area: Rect, app: &App, hits: &mut HitMap) {
                 tab_line = Some(lines.len());
             }
             tab_keys.extend(k);
+        } else if *a == Action::PageUp {
+            // Page up and Page down share a line: the help box must fit 80 by 26 whatever the actions.
+            page_keys = k;
+        } else if *a == Action::PageDown {
+            page_keys.extend(k);
+            if !page_keys.is_empty() {
+                lines.push(line("Page up / down", &page_keys));
+            }
         } else if !k.is_empty() {
             lines.push(line(&a.label(), &k));
         }
