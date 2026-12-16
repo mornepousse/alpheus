@@ -197,6 +197,9 @@ to revert a display trial that is still open. A `Cleanup` guard restores the ter
 tool still running on every way out, a panic included; the guard thread ends the process shortly
 after a stop signal if the loop is stuck.
 
+There is one worker thread: a Bluetooth connect or disconnect (up to 15 s) holds the other reads and
+actions of the control center until it answers.
+
 The `App` itself holds no terminal and no thread: a key, a mouse event, a worker answer and a tick
 are method calls, and what it wants done outside is mostly left in boxes the loop empties. Two
 writes it makes itself, on the loop thread: theme.toml (the Theme tab's `appearance_apply`, which

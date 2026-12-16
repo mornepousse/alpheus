@@ -97,7 +97,8 @@ What the control center's Voice page (or the pill) chooses lives in a small file
 read-only. The daemon alone writes it (private, 0600) and reads it once, at start, and only when
 `tts` is set. The speed is the page's, else `[voice] speed`; the voice is the saved name when
 `voices` still offers it, else the first. A speed the pill stepped during a reading is saved once, when
-that reading ends; the page's Reset removes the file, and a reset during a reading wins over the
+that reading ends or is replaced (not when the daemon stops mid-reading: that step is lost), and a
+speed set from the page meanwhile wins over it; the page's Reset removes the file, and a reset during a reading wins over the
 pill's speed. A saved voice the configuration no longer offers is kept in the file, the first voice
 is used, the daemon logs `voice: saved voice not offered` once and the page says `(saved voice not
 offered)`; choosing a voice overwrites it. With a fixed speed (no `{speed}` in `tts` or `player`)

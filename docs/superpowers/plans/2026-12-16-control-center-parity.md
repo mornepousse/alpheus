@@ -78,13 +78,13 @@ Small product calls, listed in the report for the owner (defaults applied unless
 
 - [x] Lot 0a: room at the ceilings, the moves to `alpheus-common`, the `[quick]` reads (Tasks 1-5) — alone, first
 - [x] Lot 0b: the verbs, their bodies, the daemon's `not yet`, the clients, the foreground handoff (Tasks 6-10) — alone, after 0a
-- [ ] Lot V1: Voice, daemon side: `voices`, `{voice}`, state file, verbs, sample (Tasks 11-15) — parallel after 0b
-- [ ] Lot V2: Voice, the tab, the helpers, docs, measurements (Tasks 16-19) — after V1, same worktree
-- [ ] Lot P: Power: the battery section, the menu's own rows (Tasks 20-23) — parallel after 0b
-- [ ] Lot S: Shield in Network (Tasks 24-26) — parallel after 0b
-- [ ] Lot N: Network: airplane, VPN, the Wi-Fi list, share and portal login (Tasks 27-31) — parallel after 0b, **merged after S**
-- [ ] Lot H: Home and Sound: DnD durations, keyboard backlight, night light switch, mute (Tasks 32-36) — parallel after 0b
-- [ ] Lot D: Displays night light, Bluetooth paired devices (Tasks 37-41) — parallel after 0b
+- [x] Lot V1: Voice, daemon side: `voices`, `{voice}`, state file, verbs, sample (Tasks 11-15) — parallel after 0b
+- [x] Lot V2: Voice, the tab, the helpers, docs, measurements (Tasks 16-19) — after V1, same worktree
+- [x] Lot P: Power: the battery section, the menu's own rows (Tasks 20-23) — parallel after 0b
+- [x] Lot S: Shield in Network (Tasks 24-26) — parallel after 0b
+- [x] Lot N: Network: airplane, VPN, the Wi-Fi list, share and portal login (Tasks 27-31) — parallel after 0b, **merged after S**
+- [x] Lot H: Home and Sound: DnD durations, keyboard backlight, night light switch, mute (Tasks 32-36) — parallel after 0b
+- [x] Lot D: Displays night light, Bluetooth paired devices (Tasks 37-41) — parallel after 0b
 
 ## File map
 
