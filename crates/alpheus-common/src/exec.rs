@@ -8,9 +8,14 @@
 //!   (`the_only_system_executor_is_wrapped_in_non_blocking`, in the daemon's guardrails);
 //! - write more than one page to a program's standard input (`MAX_INPUT`), so a write never waits
 //!   for the program to read (a payload that needs more goes through a file: `run_with_stdin_file`).
+//! - hand a watched program more than a page of input through a pipe (`spawn_watched_with_input`): a
+//!   longer text goes through a private file (`WatchedInput::File`);
+//! - write to a fed program (`spawn_fed`) except a line at a time that fits one pipe write, and never
+//!   wait for it (`a_full_pipe_is_refused_not_waited`);
 //! - signal a program it did not start, or one already reaped: a watched program (`spawn_watched`) is
-//!   interrupted through its own process group (by its pid if it left that group) only while it is
-//!   still our unreaped child (`an_interrupt_is_never_sent_to_a_reaped_pid`).
+//!   interrupted, terminated, paused or resumed through its own process group (by its pid if it left
+//!   that group) only while it is still our unreaped child (`an_interrupt_is_never_sent_to_a_reaped_pid`,
+//!   `pause_and_resume_are_never_sent_to_a_reaped_pid`).
 //!
 //! See: docs/ARCHITECTURE.md ("The foundation and the client"), docs/features/shield.md and
 //! docs/features/quick-settings.md (what runs through it), docs/decisions.md ("An external capture tool
@@ -24,7 +29,9 @@ use std::{os::unix::process::CommandExt, process::Command, sync::Arc, time::Inst
 pub mod fake;
 
 mod capture;
+mod fed;
 mod system;
+mod watched;
 #[cfg(test)]
 use capture::{Cutter, cut_at, ended, readable};
 pub use system::SystemExecutor;
@@ -105,6 +112,9 @@ pub struct Captured {
 /// The most bytes `spawn_with_input` writes, all parts together: one page (4,096 bytes), which every
 /// pipe holds whatever its size, so the write never waits for the program to read.
 pub const MAX_INPUT: usize = 4096;
+
+/// The longest line a fed program may answer with; past it the answers are refused (`Replies::TooLong`).
+pub const MAX_REPLY: usize = 4096;
 
 pub trait Executor: Send + Sync {
     /// Launches `prog args…`, waits for it to finish (bounded delay), captures the outputs.
@@ -195,6 +205,28 @@ pub trait Executor: Send + Sync {
         Err(ExecError::Io("watched programs are not supported".into()))
     }
 
+    /// `spawn_watched` with a standard input: the bytes (at most `MAX_INPUT`, written once the
+    /// program runs, then the end of file) or a private file (opened read-only, never through a
+    /// link). More than a page, or a file that cannot be opened: refused, nothing started. A write
+    /// error after the start is ignored: the program's end judges it. Not supported by default.
+    fn spawn_watched_with_input(
+        &self,
+        _prog: &str,
+        _args: &[&str],
+        _input: WatchedInput<'_>,
+        _stdout: Option<&std::path::Path>,
+    ) -> Result<Box<dyn Watched>, ExecError> {
+        Err(ExecError::Io("watched programs are not supported".into()))
+    }
+
+    /// `spawn_watched` with a standard input and a standard output kept as pipes, for a program that
+    /// is fed a line at a time and answers a line at a time (`Fed`). Both parent ends are
+    /// non-blocking and close-on-exec; standard error `/dev/null`; as `spawn_watched` otherwise
+    /// (PDEATHSIG, own group). Refused once `stop_running` was called. Not supported by default.
+    fn spawn_fed(&self, _prog: &str, _args: &[&str]) -> Result<Box<dyn Fed>, ExecError> {
+        Err(ExecError::Io("watched programs are not supported".into()))
+    }
+
     /// `spawn_watched` for a program that must outlive its launcher: no PDEATHSIG (it is not
     /// interrupted when the launching thread, or the daemon, ends), standard output `/dev/null`.
     /// For the scheduled shutdown's power off command, which may end the session before it returns
@@ -203,6 +235,45 @@ pub trait Executor: Send + Sync {
     fn spawn_watched_free(&self, _prog: &str, _args: &[&str]) -> Result<Box<dyn Watched>, ExecError> {
         Err(ExecError::Io("watched programs are not supported".into()))
     }
+}
+
+/// What a watched program reads on its standard input (`Executor::spawn_watched_with_input`).
+#[derive(Debug, Clone, Copy)]
+pub enum WatchedInput<'a> {
+    /// Up to `MAX_INPUT` bytes, written to a pipe that is then closed.
+    Bytes(&'a [u8]),
+    /// A private file, opened read-only and never through a link.
+    File(&'a std::path::Path),
+}
+
+/// What `Fed::replies` found at the program's output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Replies {
+    /// Nothing more for now (a partial line is kept).
+    Open,
+    /// The program closed its output.
+    Closed,
+    /// A line passed `MAX_REPLY` without a break; nothing more is read.
+    TooLong,
+}
+
+/// A watched program fed one line at a time (`Executor::spawn_fed`). Dropping it closes both pipes,
+/// then kills its group and reaps it, as a `Watched` does.
+pub trait Fed: Watched {
+    /// One `write` of `line` and a break. Refused with nothing written when `line` is `MAX_INPUT`
+    /// bytes or more (line and break then fit one page, so the write is whole or nothing), holds a
+    /// break, or comes after `close_input`. A pipe that cannot take it now (`EAGAIN`), a closed
+    /// reader (`EPIPE`) or any other error: `Err`, never a wait, never a retry.
+    fn send(&mut self, line: &[u8]) -> Result<(), ExecError>;
+    /// Closes the parent's end: the program sees the end of its input. Idempotent.
+    fn close_input(&mut self);
+    /// A duplicate of the output pipe's read end, for an event loop (readable: answers or the end);
+    /// None for the fakes.
+    fn reply_fd(&self) -> Option<std::os::fd::OwnedFd>;
+    /// Reads what is there without waiting and appends each complete line (break removed, lossy
+    /// UTF-8); a partial line is kept for the next call. A final line left unterminated at the end of
+    /// the output is dropped, never delivered: an engine must end each answer with a newline.
+    fn replies(&mut self, lines: &mut Vec<String>) -> Replies;
 }
 
 /// A program started by `spawn_watched`. It is our child until it is reaped here, so its pid, which
@@ -217,11 +288,19 @@ pub trait Watched: Send {
     /// runs. The first call that sees the end reaps it; the later ones give the same answer.
     fn try_exit(&mut self) -> Option<Option<i32>>;
     /// Sends SIGINT to the program's own process group (the program and what it started, never
-    /// another group). False when it has already ended: nothing is sent.
+    /// another group), then SIGCONT, so a paused program acts on it. False when it has already
+    /// ended: nothing is sent.
     fn interrupt(&mut self) -> bool;
-    /// Sends SIGTERM to the program's own process group, as `interrupt` does with SIGINT: asks it to
-    /// end. False when it has already ended: nothing is sent.
+    /// Sends SIGTERM to the program's own process group, then SIGCONT, as `interrupt` does with
+    /// SIGINT: asks it to end, paused or not. False when it has already ended: nothing is sent.
     fn terminate(&mut self) -> bool;
+    /// Sends SIGSTOP to the program's own process group (it keeps its place, say a sentence being
+    /// played). `interrupt` and `terminate` wake it to end it, and a drop's SIGKILL needs no waking.
+    /// False when it has already ended: nothing is sent.
+    fn pause(&mut self) -> bool;
+    /// Sends SIGCONT to the program's own process group: it runs on from where `pause` stopped it.
+    /// False when it has already ended: nothing is sent.
+    fn resume(&mut self) -> bool;
     /// Waits at most `limit` for the program's end (on its descriptor: no busy loop), then answers
     /// as `try_exit`. Blocks: only where blocking is the point (the daemon's shutdown).
     fn wait_exit(&mut self, limit: Duration) -> Option<Option<i32>>;
@@ -233,7 +312,8 @@ pub trait Watched: Send {
     /// Lets the program run on with nobody watching: the handle goes without the kill a drop sends.
     /// For the daemon's shutdown, once a recorder it interrupted has had its time and may still be
     /// finishing its file: a kill would leave the file unplayable. The program is not reaped here; it
-    /// stays our child until it ends or we exit.
+    /// stays our child until it ends or we exit. Releasing a paused program leaves it stopped: resume
+    /// it first if it must run on.
     fn release(self: Box<Self>);
 }
 #[cfg(test)]

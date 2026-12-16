@@ -29,6 +29,7 @@
 //! docs/features/bar.md, docs/compositors.md (what each compositor gives).
 
 use crate::actions::{self, Action, Bound, Button, Wheel};
+use crate::clipboard::device::Wants;
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::surface::{CloseReason, OpenLauncher};
@@ -472,6 +473,8 @@ pub struct App {
     pub(crate) battery: crate::features::battery::BatteryApp,
     /// The automatic behaviours of `[auto]` (features/auto/app.rs).
     pub(crate) auto: crate::features::auto::AutoApp,
+    /// Read aloud and dictation of `[voice]` (features/voice/app.rs).
+    pub(crate) voice: crate::features::voice::VoiceApp,
     /// The captive-portal bubble and its click (features/portal/app.rs).
     pub(crate) portal: crate::features::portal::PortalApp,
     /// The failed-units notice (failed/mod.rs): only with `[failed] notify` and the failed and
@@ -602,8 +605,7 @@ impl App {
             .contains(&ModuleId::Displays)
             .then(|| crate::outputs::app::OutputsApp::bind(globals, qh, &bar.config.displays))
             .flatten();
-        // Only when switched on: otherwise no manager is bound and nothing is allocated.
-        let clipboard = bar.config.clipboard.enabled.then(|| crate::clipboard::app::ClipboardApp::bind(globals, qh)).flatten();
+        let clipboard = Wants::of(&bar.config).any().then(|| crate::clipboard::app::ClipboardApp::bind(globals, qh, &bar.config)).flatten();
         let timer = crate::timer::app::TimerApp::new(&bar.config);
         let failed_notice = crate::failed::notice_wanted(&bar.config).then(crate::failed::Notice::default);
         let hooks = crate::hooks::app::HooksApp::new(&bar.config.hooks);
@@ -624,6 +626,7 @@ impl App {
             wheel: Wheel::default(),
             battery: crate::features::battery::BatteryApp::new(&bar.config),
             auto: crate::features::auto::AutoApp::bound(&bar.config, globals, qh),
+            voice: crate::features::voice::VoiceApp::new(&bar.config.voice),
             portal: crate::features::portal::PortalApp::new(&bar.config),
             bar,
             theme: crate::appearance::ThemeState::new(theme_settings),
@@ -992,10 +995,7 @@ impl CompositorHandler for App {
             self.wallpaper_scale(surface, f);
             return;
         }
-        if self.bubbles_scale(surface, f) {
-            return;
-        }
-        if self.osd_scale(surface, f) {
+        if small::scale(self, surface, f) {
             return;
         }
         if self.popup_scale(surface, f) {
@@ -1050,13 +1050,8 @@ impl LayerShellHandler for App {
             self.wallpaper_closed(layer.wl_surface());
             return; // a backdrop: the bar's restore logic is not involved
         }
-        if self.bubbles_owns(layer.wl_surface()) {
-            self.bubbles_layer_closed();
-            return; // the bubbles' surface: the bar's restore logic is not involved
-        }
-        if self.osd_owns(layer.wl_surface()) {
-            self.osd_layer_closed();
-            return; // the pill's surface: the bar's restore logic is not involved
+        if small::closed(self, layer) {
+            return; // the bubbles' or the pill's surface: the bar's restore logic is not involved
         }
         // The compositor closed the surface. Usually (screen unplugged),
         // `output_destroyed` follows: we forget this bar, the others carry
@@ -1115,12 +1110,7 @@ impl LayerShellHandler for App {
             self.wallpaper_configured(layer.wl_surface(), c.new_size);
             return;
         }
-        if self.bubbles_owns(layer.wl_surface()) {
-            self.bubbles_configured(c.new_size);
-            return;
-        }
-        if self.osd_owns(layer.wl_surface()) {
-            self.osd_configured(c.new_size);
+        if small::configured(self, layer, c.new_size) {
             return;
         }
         let Some(i) = self.index(layer.wl_surface()) else { return };
@@ -1229,12 +1219,7 @@ impl PointerHandler for App {
             if self.pick_guarded("pointer", |app| app.pick_pointer(conn, ev)).unwrap_or(true) {
                 continue;
             }
-            if self.bubbles_pointer(conn, ev) {
-                continue;
-            }
-            if self.osd_owns(&ev.surface) {
-                // Its input region is empty: an event here is a bug, never the bar's.
-                log("osd: a pointer event reached the pill");
+            if small::pointer(self, conn, ev) {
                 continue;
             }
             if self.popup.as_ref().is_some_and(|p| p.wl_surface() == &ev.surface) {
@@ -1507,27 +1492,6 @@ impl App {
     }
 }
 
-/// A pointer event as the popup sees it; the wheel goes through the bar's `Wheel` (notches).
-fn popup_pointer_kind(wheel: &mut Wheel, kind: &PointerEventKind) -> Option<PopupPointer> {
-    match kind {
-        PointerEventKind::Enter { .. } | PointerEventKind::Motion { .. } => Some(PopupPointer::Motion),
-        PointerEventKind::Leave { .. } => Some(PopupPointer::Leave),
-        PointerEventKind::Press { button, .. } => actions::button(*button).map(PopupPointer::Press),
-        PointerEventKind::Axis { vertical, .. } => {
-            let step = wheel.add(vertical.absolute, vertical.discrete, vertical.value120);
-            if vertical.stop {
-                wheel.stop();
-            }
-            match step {
-                Some(Button::WheelUp) => Some(PopupPointer::Scroll(-1)),
-                Some(Button::WheelDown) => Some(PopupPointer::Scroll(1)),
-                _ => None,
-            }
-        }
-        _ => None,
-    }
-}
-
 impl crate::startup::DeferredRedraw for App {
     fn bar_mut(&mut self) -> &mut Bar {
         &mut self.bar
@@ -1557,6 +1521,7 @@ mod globals;
 mod outputs;
 mod placing;
 mod restore;
+mod small;
 use clicks::*;
 use restore::{pending_restores, should_restore_once};
 #[cfg(test)]

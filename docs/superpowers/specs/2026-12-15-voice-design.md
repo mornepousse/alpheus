@@ -1,6 +1,7 @@
 # Voice: read aloud and dictation — design
 
-Date: 2026-12-15. Status: draft, for the owner. Source: the "Voice" leads of
+Date: 2026-12-15. Status: draft, for the owner; **amended the same day for option B** (Gate A failed:
+see "Amendment: option B", which overrides the earlier text where they differ). Source: the "Voice" leads of
 `docs/superpowers/notes/2026-12-06-feature-leads.md` (both **wanted**) and the prior-art pass
 `.superpowers/sdd/voice/prior-art.md`. Choices the owner did not state are marked **(my call)**.
 
@@ -55,8 +56,8 @@ alpheus is public: both halves are opt-in, switched on by the presence of their 
 
 ```toml
 [voice]
-tts    = ["pocket-tts-stdin", "--voice", "estelle", "--out", "{out}", "--speed", "{speed}"]
-player = ["pw-play", "{file}"]
+tts    = ["pocket-tts-lines", "--voice", "estelle", "--dir", "{dir}"]
+player = ["play", "-q", "{file}", "tempo", "{speed}"]
 speed  = 1.5
 lexicon = "~/.config/alpheus/lexicon.txt"
 stt    = ["whisper-cli", "-m", "/path/ggml-base-q5_1.bin", "-l", "fr", "-nt", "-np", "-f", "{file}"]
@@ -65,9 +66,10 @@ type   = ["wtype", "-"]
 max_seconds = 60
 ```
 
-- `tts`: absent or `[]` by default: read aloud is off, every `--read` verb exits 2. `{out}` once
-  (the WAV it must write), `{speed}` at most once; the sentence comes on standard input, UTF-8, one
-  line. **(my call:** no default engine; Pocket TTS is not a package a public default can name**)**.
+- `tts`: absent or `[]` by default: read aloud is off, every `--read` verb exits 2. Exactly one of
+  `{out}` (an engine run per sentence: the WAV it must write; the sentence on standard input, UTF-8,
+  one line) and `{dir}` (one engine per reading, fed one sentence per line: see "Amendment: option
+  B"), once; `{speed}` at most once, and never with `{dir}`. **(my call:** no default engine; Pocket TTS is not a package a public default can name**)**.
 - `player`: `["pw-play", "{file}"]` **(my call:** PipeWire is already there, a WAV carries its own
   rate**)**; `{file}` once, `{speed}` at most once. `{speed}` may be in `tts` or in `player`, not both;
   in neither, the speed buttons and verbs are hidden. A player that changes tempo by itself:
@@ -128,7 +130,8 @@ entry first, applied to each sentence after splitting. Read at each `--read` (no
 64 KiB and 2,000 entries; past that, or unreadable, the reading goes on without it and the pill shows
 nothing of it; one fixed log line.
 
-**The queue.** One engine run per sentence, with one sentence of lookahead: while sentence N plays,
+**The queue.** (Amended: with `{dir}` in `tts`, one engine per reading fed line by line, see
+"Amendment: option B"; what follows stays true of an `{out}` engine.) One engine run per sentence, with one sentence of lookahead: while sentence N plays,
 N+1 is synthesised; never more **(owner's choice)**. Per sentence: the engine is started watched
 (`spawn_watched` with the sentence on standard input, see Construction) and writes
 `voice-<n>.wav` in `$XDG_RUNTIME_DIR/alpheus` (created empty, 0600, by alpheus); its exit 0 with a
@@ -161,7 +164,9 @@ It is made when a reading starts and dropped when it ends, with its pool, as the
 controls are verbs for keys: `alpheus-launch --read pause|faster|slower|next|stop`. The text is never
 drawn **(owner's choice)**; no "show sentence" option in this spec.
 
-**Pocket TTS, measured first on the X230t (owner's choice).** Before the reader is written, the
+**Pocket TTS, measured first on the X230t (owner's choice).** (Run on 2026-12-15: Gate A failed on
+pc-simu already, the model load alone being 3.1-3.5 s; the owner chose option B. The gate is now
+the one of "Amendment: option B".) Before the reader is written, the
 builder prepares Pocket TTS (MIT, French voice `estelle`) on pc-simu, copies it to the X230t
 (mae@192.168.1.20, i5-3320M: AVX, no AVX2) and measures, on a fixed French technical text:
 time to first audio, time per sentence including the model load, real-time factor, peak RSS, at
@@ -221,7 +226,8 @@ without his go.
 - IPC: `Request::Read(ReadVerb)` and `Request::Dictate(DictateVerb)` in `launcher_ipc.rs`;
   `alpheus-launch --read selection|area|pause|faster|slower|next|stop` and `--dictate [cancel]`.
   An older daemon exits 3, as the other new verbs.
-- **The executor gains two things (my call):** `spawn_watched_with_input(prog, args, input, stdout)`,
+- **The executor gains two things (my call)** (a third with option B: `spawn_fed`, see
+  "Amendment: option B"): `spawn_watched_with_input(prog, args, input, stdout)`,
   `spawn_watched` with the standard input a pipe that gets `input` (at most `MAX_INPUT`, so the write
   never waits) and is closed; and `Watched::pause` / `resume`, SIGSTOP and SIGCONT to the child's own
   group while it is still our unreaped child (the rule `interrupt` follows). Both in `FakeExecutor`,
@@ -231,7 +237,8 @@ without his go.
   `dictation.txt`.
 
 **What appears while active, and nothing else.** Reading: at most two watched children (the engine
-on the lookahead, the player), so two pidfd sources; the pill's layer surface and its pool; a 2 s
+on the lookahead, the player), so two pidfd sources, plus with a `{dir}` engine its answers' pipe
+(three sources); the pill's layer surface and its pool; a 2 s
 `DeadlineTimer` only for the `nothing to read` pill. Read area adds the capture's existing selector
 and worker thread, for the time of the capture, as `--capture ocr` today. Dictation: one watched
 child at a time (recorder, then recogniser, then the typer or the copy), its pidfd, the pill, one
@@ -250,6 +257,10 @@ changes. With `[voice]` absent: nothing. Each new `Generic::new` and timer place
   exactly one lookahead; pause and resume go to the player only; a speed step re-synthesises the
   current sentence and drops the lookahead (or replays, with `{speed}` in the player); next; stop
   ends both and removes every file; the read key replaces or stops; a failed engine gives one notice.
+  With option B, also: one engine per reading, fed line by line, its input closed after the last
+  answer; an engine ending early fails once; an answer outside its folder is never played; stop,
+  replace and the daemon's drop end the engine and remove the folder; `spawn_fed` never waits on a
+  full pipe and refuses a line holding a break or over a page.
 - **Dictation on `FakeExecutor`:** toggle, cancel, the cap timer, the recogniser on the recorded
   file, line breaks flattened, typed on stdin, the copy fallback on a failed, missing or too-long
   type, every file removed on every end.
@@ -267,7 +278,9 @@ Measured as `docs/measurements.md` says, against `main`: `[voice]` absent (must 
 `tts` set and idle, the clipboard history off (the data-control device alone; expected a few KB, no
 wake-up at rest); during a reading and a dictation, the daemon's delta (the pill, the queue). The
 engines' own memory and time are transient, measured on the X230t (above) and written on the feature
-page. `alpheus-launch`'s memory test covers the new verbs.
+page. `alpheus-launch`'s memory test covers the new verbs. With option B the engine child holds its
+model for the whole reading: about 1,060 MB RSS on pc-simu for Pocket TTS (the X230t figure from the
+amended Gate A), in the engine's process, never in the daemon's, and nothing once the reading ends.
 
 ## Docs
 
@@ -275,15 +288,17 @@ page. `alpheus-launch`'s memory test covers the new verbs.
 `docs/cli.md` (`--read`, `--dictate`), `docs/features/clipboard.md`'s primary-selection rule amended,
 `docs/compositors.md` (primary selection, virtual-keyboard per compositor), `docs/decisions.md`
 (the primary selection read on the read key; text by standard input only; the reading pill takes
-clicks), `docs/ARCHITECTURE.md` (the executor's methods, the feature table), `CHANGELOG.md`
-(Unreleased, Added).
+clicks; with option B, "A fed engine lives only for its reading"), `docs/ARCHITECTURE.md` (the
+executor's methods, the feature table), `CHANGELOG.md` (Unreleased, Added). With option B the
+feature page also gives the line protocol, `contrib/pocket-tts-lines` and the engine's memory
+(about 1 GB, in its own process, for the time of a reading).
 
 ## Notes for the owner (never made by an agent)
 
 - **Keys go in your compositor config, in nixos-config:** for example on Mango a bind each for
   `alpheus-launch --read selection`, `--read area`, `--read stop`, `--read pause`, and
   `--dictate`. Your choice of keys; lismoi's bind is the natural one for `--read selection`.
-- Packages there: the Pocket TTS wrapper from the measurement, whisper.cpp and its model, `wtype`,
+- Packages there: Pocket TTS 4.0.1 (a venv: nixpkgs has 2.1.0) and `contrib/pocket-tts-lines`, whisper.cpp and its model, `wtype`,
   `pw-play` and `pw-record` (PipeWire), `sox` if speed goes through the player, tesseract's French
   data, and `[captures] ocr` with `-l fra+eng`.
 - lismoi stays until you have tried this on the X230t and on your main machine.
@@ -317,3 +332,148 @@ clicks), `docs/ARCHITECTURE.md` (the executor's methods, the feature table), `CH
   "the primary offer goes at once" changes on purpose (the clipboard still destroys it when voice
   does not ask), and `docs/decisions.md` records why.
 - **A selection change during a reading** does nothing; only a key press replaces or stops it.
+
+## Amendment: option B (2026-12-15)
+
+**Why.** Gate A (`.superpowers/sdd/voice/gates.md`, run of 2026-12-15) failed on pc-simu already:
+Pocket TTS 4.0.1 (French, voice `estelle`) takes 4.1-4.7 s per call, of which 3.1-3.5 s is the
+start and the model load; synthesis alone runs at about 0.22x real time (0.13x with `--quantize`);
+every call peaks at about 1,060 MB RSS. At x2 a sentence plays for 1.7-3 s, so loading the model per
+sentence fails 11/11. The X230t was off and is unmeasured. The owner chose **option B** the same day:
+one engine process per reading, fed sentence by sentence, the model loaded once; it lives only while
+a reading runs and ends with it, never resident when idle.
+
+What Pocket TTS offers (from the gate report): its CLI reads the text from standard input
+(`--text -`, the whole of it), has no speed option, and has a `serve` command (a FastAPI server, an
+HTTP port and a resident process: refused, see below). It has no line-by-line mode. Hence a wrapper.
+
+### The line protocol (my call)
+
+An engine fed line by line is named by `{dir}` in `[voice] tts` (instead of `{out}`):
+
+- alpheus creates the reading's folder `$XDG_RUNTIME_DIR/alpheus/voice-reading/` (0700, refused if it
+  is a link), starts the engine once with `{dir}` replaced by that path, and keeps its standard input
+  open.
+- alpheus writes **one sentence per line** (UTF-8, no line break inside, at most one page with its
+  break: `MAX_INPUT`), and writes the next only when the one before starts playing: the lookahead of
+  one sentence stays as the owner chose it.
+- For each line, in order, the engine writes one WAV in the folder and **prints its path on one line**
+  of standard output (absolute, or a name in the folder), once the file is complete.
+- alpheus closes the engine's standard input after the last sentence's answer: the engine ends on the
+  end of file, so its memory goes while the last sentence still plays.
+- An engine that ends before its last answer, an answer that is not a non-empty regular file directly
+  in the folder (no link, no subfolder, no `..`), a line over `MAX_REPLY` (4,096 bytes), or a line
+  with no sentence awaited: the reading fails (`Reading failed`, one fixed log line). The answers are
+  paths, never logged anyway.
+
+This is Piper's own `--output_dir` mode (one line in, one WAV in the folder, its path printed), so
+Piper fits either way **(to verify by the builder on a current Piper; the feature page says which
+versions)**. Speed: an engine fed by lines takes no `{speed}` (a change would restart it and pay the
+load again); `{speed}` goes in `player` (`["play", "-q", "{file}", "tempo", "{speed}"]`, sox), and a
+speed step restarts the current sentence from its WAV, nothing re-synthesised, the lookahead kept.
+
+**Two kinds, one key (my call).** The placeholder decides, as `{speed}`'s place already does: `{out}`
+is an engine run per sentence (as before, `spawn_watched_with_input`), `{dir}` is one fed engine per
+reading. No `tts_mode` key: one fewer thing to get wrong, and a check refuses both or neither.
+Reasons: Piper-like engines that start fast keep working unchanged; a heavy engine opts into the
+protocol by its argv alone.
+
+**Refused:** `pocket-tts serve` (an HTTP server: a port any local process can reach, a client in the
+daemon, and a process that outlives the reading unless managed); a resident engine started with the
+daemon (the anti-goal "a resident engine while nothing is read"); per-sentence files named by
+alpheus in the protocol (it would lose Piper's mode for nothing).
+
+### The wrapper: `contrib/pocket-tts-lines` (my call: shipped under `contrib/`, not installed)
+
+A short Python script in the repository's new `contrib/` folder, documented on the feature page.
+Reasons: the protocol is alpheus's, so its reference engine belongs beside it and is reviewed with
+it; the gate measures exactly that file; a user of Pocket TTS would otherwise rewrite it. It is not
+installed by the flake nor packaged (the non-goal "packaging engines" holds): the user runs it with
+the Python of his Pocket TTS venv. What it does: loads the model and the voice once
+(`--voice estelle`, `--language french`, `--quantize` optional; the calls the installed
+`pocket_tts` CLI's `generate` makes), sets `HF_HUB_OFFLINE=1` before importing (no network at
+reading time; the model is fetched once by the user's own `pocket-tts generate`), then for each
+line of standard input synthesises, writes `<dir>/<k>.wav.part`, renames it to `<dir>/<k>.wav`,
+prints the absolute path, newline-terminated, and flushes (alpheus drops an unterminated last
+line); at the end of file it exits 0; on any error it exits 1. It never
+prints, logs or stores the text.
+
+### alpheus's side
+
+- **The executor gains `spawn_fed` (my call)**, because `spawn_watched_with_input` writes once and
+  closes, and `stream` reads but takes no input and is not watched on the loop: `spawn_fed(prog,
+  args) -> Box<dyn Fed>`, a watched program (pidfd, own group, PDEATHSIG, standard error `/dev/null`)
+  whose standard input and output are pipes kept by the parent, non-blocking. `Fed::send(line)`
+  writes the line and its break in one write of at most `MAX_INPUT` bytes (atomic on a pipe, so
+  whole or nothing) and **never waits**: a pipe that cannot take it now is an error, not a wait
+  (with one sentence of lookahead the pipe never holds more than two). A line holding a break, or
+  sent after `close_input`, is refused. `Fed::reply_fd` is the descriptor the loop watches;
+  `Fed::replies` returns the complete lines read so far, each at most `MAX_REPLY`. The text still
+  never goes in an argv, a file or a log: it goes down the pipe only.
+- **The reader** keeps its rules (at most one sentence in the engine, at most one player, the
+  lookahead started when the sentence before starts playing). With `{dir}`: the start is
+  `StartEngine` then the first line; the k-th answer is sentence k (the engine always answers every
+  line in order, since next never skips the line being made); the last answer closes the input; the
+  engine's end before it is a failure, after it nothing.
+- **Pause:** SIGSTOP to the player only; the engine runs on (on the lookahead, or idle with its
+  model loaded). **Stop, a failure, the end of the reading, a replacing key, dictation, the daemon's
+  exit:** the engine is ended (SIGTERM to its group, then dropped: killed and reaped) and the folder
+  removed with its files. **Next:** the player is ended; the engine is untouched.
+- **The read key on a newer selection** stops the reading and starts a new one with a new engine,
+  paying the load again **(my call:** reusing the loaded engine would mean telling its pending answer
+  from the new reading's; a second of simplicity is worth more than 3-4 s that only a replacement
+  pays**)**.
+- **Files:** the folder replaces `voice-<n>.wav` for a fed engine; each WAV is removed when its
+  sentence has played or is dropped, the folder at the reading's end; the start-up sweep also removes
+  a `voice-reading` folder a killed daemon left.
+- **What appears while reading** with a fed engine: two watched children (the engine, the player),
+  three loop sources (the engine's pidfd and its answers' pipe, the player's pidfd), the pill. No
+  thread, no timer added. Idle: nothing of it.
+
+### Memory (stated in Cost and on the feature page)
+
+About 1 GB (1,060 MB RSS on pc-simu) for the whole reading, **in the engine's own process, not the
+daemon's**, freed when the reading ends (at the last answer, the engine exits by itself). The
+daemon's own delta during a reading stays the queue, the pill and one more source. The X230t figure
+and its total memory are written by the amended gate.
+
+### Gate A, amended: option B's steady state on the X230t
+
+Run by the measurement agent with the kit on pc-simu (`~/alpheus-gates`; the copy and run commands are
+in `.superpowers/sdd/voice/gates.md`) plus `contrib/pocket-tts-lines`, over the same gate text, fed
+the way alpheus feeds it (line N written when the answer of N-1 arrives: playback of N-1 starts then):
+
+- **First audio:** the time from the engine's start to its first answer (load plus the first
+  sentence). Expected 3-4 s on pc-simu, more on the X230t. Reported, not gated (see the owner's
+  question below).
+- **Steady state, the gate:** `gen(N)`, from writing line N to its answer, against `d(N-1) / s`.
+  **Pass when `gen(N) <= d(N-1) / 2` for every N >= 1**, with or without `--quantize` (the argv uses
+  whichever passes, `--quantize` if only it does). Reported at 1 and 1.5 too.
+- Peak RSS of the engine, the X230t's total memory, and the torch thread count used.
+- **If it cannot keep up at x2 on the X230t either: STOP again for the owner**, with the figures.
+  Nothing of the reader is built before the verdict.
+
+### Questions for the owner (product-visible, not decided here)
+
+1. **First-audio delay.** Option B still loads the model once per reading: 3-4 s before the first
+   word on pc-simu, likely more on the X230t, the pill showing `…` meanwhile. Is there a ceiling past
+   which you would rather stop (as for the steady state)? My recommendation: no hard gate; the figure
+   goes on the feature page, and you judge it on the X230t.
+2. **A long pause keeps the engine.** A paused reading holds the engine (about 1 GB) until resume or
+   stop. My recommendation: keep it so (no timer; stop frees it at once), rather than ending the
+   engine after some minutes paused, which would cost a timer and a reload on resume.
+
+### Answered by the owner (2026-12-15, after option B)
+
+- First-audio delay: no ceiling. The measured figure goes on the feature page; the owner judges it on the X230t.
+- A long pause keeps the fed engine (~1 GB) until resume or stop; no timer ends it while paused.
+- Dictation stop: if the recorder has not exited 2 s after the stop key, alpheus terminates it (as captures do with their stop limit) and transcribes what was recorded.
+
+### Answered by the owner (2026-12-15, after the X230t gates)
+
+- Ship the voice as it is. The engine is the user's `[voice] tts` command; alpheus does not choose it.
+- The docs say: Pocket TTS on a fast machine (x2 holds on a 24-thread machine). On a potato machine
+  (X230t: first audio about 9.5 s, gap-free only at x1, `--quantize` crashes without AVX2), either Pocket
+  TTS at x1, or Piper (light and instant, less intelligible). lismoi stays until the owner has tried it.
+- Dictation: recommend whisper.cpp `tiny-q5_1` (text in 3 to 5 s on the X230t, about 127 MB), with
+  `base-q5_1` as the more accurate, slower option.

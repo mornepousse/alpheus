@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Pocket TTS fed one sentence per line: alpheus's line protocol for `[voice] tts`.
+
+The protocol (docs/superpowers/specs/2026-12-15-voice-design.md, "The line protocol"):
+
+- alpheus starts this engine once per reading, with `{dir}` replaced by the reading's folder, and
+  keeps its standard input open;
+- each line of standard input is one sentence (UTF-8, no line break inside);
+- for each line, in order, the engine writes `<dir>/<k>.wav` (k = 0, 1, ...: first as
+  `<k>.wav.part`, renamed once complete) and prints the file's absolute path on one line of
+  standard output, newline-terminated, then flushes;
+- at the end of its input it exits 0; on any error (an empty line included) it exits 1 with one
+  fixed line on standard error.
+
+The model and the voice are loaded once, with the calls `pocket-tts generate` makes. The network
+is never used (`HF_HUB_OFFLINE=1`): fetch the model once beforehand with your own
+`pocket-tts generate --language french`. The text is never printed, logged or stored outside the
+WAVs.
+
+In `[voice]`, with the Python of the venv Pocket TTS is installed in:
+
+    tts = ["/path/to/venv/bin/python", "-I", "/path/to/contrib/pocket-tts-lines",
+           "--voice", "estelle", "--dir", "{dir}"]
+    player = ["play", "-q", "{file}", "tempo", "{speed}"]
+
+alpheus does not install this file nor Pocket TTS.
+"""
+
+import os
+
+# Before any import that may reach Hugging Face: no network at reading time.
+os.environ["HF_HUB_OFFLINE"] = "1"
+
+import argparse  # noqa: E402
+import logging  # noqa: E402
+import sys  # noqa: E402
+import warnings  # noqa: E402
+
+
+def fail(words: str) -> "None":
+    sys.stderr.write(f"pocket-tts-lines: {words}\n")
+    sys.stderr.flush()
+    sys.exit(1)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Pocket TTS fed one sentence per line.")
+    parser.add_argument("--dir", required=True, help="folder the WAVs are written in")
+    parser.add_argument("--voice", default="estelle")
+    parser.add_argument("--language", default="french")
+    parser.add_argument("--quantize", action="store_true", help="int8 weights")
+    args = parser.parse_args()
+
+    folder = os.path.abspath(args.dir)
+    if not os.path.isdir(folder):
+        fail("no such folder")
+
+    # Nothing from the libraries reaches standard error: a log line could carry the text.
+    logging.disable(logging.CRITICAL)
+    warnings.filterwarnings("ignore")
+
+    try:
+        from pocket_tts.data.audio import stream_audio_chunks
+        from pocket_tts.default_parameters import (
+            DEFAULT_FRAMES_AFTER_EOS,
+            DEFAULT_NOISE_CLAMP,
+            DEFAULT_SAMPLER_DECODE_STEPS,
+            MAX_TOKEN_PER_CHUNK,
+        )
+        from pocket_tts.models.tts_model import TTSModel
+    except Exception:
+        fail("pocket_tts not importable")
+
+    try:
+        model = TTSModel.load_model(
+            language=args.language,
+            config=None,
+            temp=None,
+            sampler_decode_steps=DEFAULT_SAMPLER_DECODE_STEPS,
+            noise_clamp=DEFAULT_NOISE_CLAMP,
+            eos_threshold=None,
+            quantize=args.quantize,
+            checkpoint=None,
+        )
+        model.to("cpu")
+        voice_state = model.get_state_for_audio_prompt(args.voice)
+        rate = model.config.mimi.sample_rate
+    except Exception:
+        fail("model or voice not loaded")
+
+    stdin = sys.stdin.buffer
+    stdout = sys.stdout
+    k = 0
+    while True:
+        raw = stdin.readline()
+        if not raw:
+            break
+        try:
+            text = raw.rstrip(b"\n").decode("utf-8")
+        except UnicodeDecodeError:
+            fail("line not UTF-8")
+        if not text.strip():
+            fail("empty line")
+        final = os.path.join(folder, f"{k}.wav")
+        part = final + ".part"
+        try:
+            chunks = model.generate_audio_stream(
+                model_state=voice_state,
+                text_to_generate=text,
+                frames_after_eos=DEFAULT_FRAMES_AFTER_EOS,
+                max_tokens=MAX_TOKEN_PER_CHUNK,
+            )
+            stream_audio_chunks(part, chunks, rate)
+            os.rename(part, final)
+        except Exception:
+            fail("synthesis failed")
+        del text
+        try:
+            stdout.write(final + "\n")
+            stdout.flush()
+        except BrokenPipeError:
+            sys.exit(1)
+        k += 1
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

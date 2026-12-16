@@ -10,6 +10,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Read aloud and dictation.** `[voice] tts` reads the selection (or an area's text) aloud, one sentence
+  at a time, with a pill to pause, change the speed, skip and stop: `alpheus-launch --read selection|area|pause|faster|slower|next|stop`.
+  `[voice] stt` records and types what you say, or copies it when typing fails: `--dictate`. The
+  engines are programs of your own behind an argv; `contrib/pocket-tts-lines` feeds Pocket TTS one
+  sentence per line. Nothing is bound while `[voice]` is absent. See [docs/features/voice.md](docs/features/voice.md).
 - **Symbol picker.** `:` in the launcher now searches emoji, everyday Unicode symbols (arrows, maths,
   currency, box drawing, Greek...) and, when `[font]` has a Nerd Font, the 10,615 Nerd Font glyphs,
   in English and French, with folding (`:fleche` finds `→`). `Enter` and `Ctrl+C` copy, `Ctrl+Enter`

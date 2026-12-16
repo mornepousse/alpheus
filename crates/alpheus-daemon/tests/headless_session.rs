@@ -59,6 +59,8 @@ mod timer;
 mod tools;
 #[path = "headless_session/tray.rs"]
 mod tray;
+#[path = "headless_session/voice.rs"]
+mod voice;
 #[path = "headless_session/wallpaper.rs"]
 mod wallpaper;
 use shared::*;
@@ -893,6 +895,7 @@ fn every_test_compositor_has_its_own_name() {
         include_str!("headless_session/timer.rs"),
         include_str!("headless_session/tools.rs"),
         include_str!("headless_session/tray.rs"),
+        include_str!("headless_session/voice.rs"),
         include_str!("headless_session/wallpaper.rs"),
     ];
     // A module left out of the list above would escape the check without a word.
@@ -909,6 +912,7 @@ fn every_test_compositor_has_its_own_name() {
         "shape_bar(",
         "media_daemon(",
         "timer_daemon(",
+        "voice_daemon(",
     ];
     let mut names = Vec::new();
     for source in sources {

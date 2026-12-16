@@ -204,6 +204,65 @@ impl WallpaperVerb {
     }
 }
 
+/// `--read`'s words: what the reading aloud is asked to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReadVerb {
+    /// Read the newer of the selection and the clipboard.
+    Selection,
+    /// Select an area, recognise its text, read it.
+    Area,
+    Pause,
+    Faster,
+    Slower,
+    Next,
+    Stop,
+}
+
+impl ReadVerb {
+    pub const ALL: [ReadVerb; 7] =
+        [ReadVerb::Selection, ReadVerb::Area, ReadVerb::Pause, ReadVerb::Faster, ReadVerb::Slower, ReadVerb::Next, ReadVerb::Stop];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            ReadVerb::Selection => "selection",
+            ReadVerb::Area => "area",
+            ReadVerb::Pause => "pause",
+            ReadVerb::Faster => "faster",
+            ReadVerb::Slower => "slower",
+            ReadVerb::Next => "next",
+            ReadVerb::Stop => "stop",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<ReadVerb> {
+        ReadVerb::ALL.into_iter().find(|v| v.word() == s)
+    }
+}
+
+/// `--dictate`'s words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DictateVerb {
+    /// Start recording, or stop it and transcribe.
+    Toggle,
+    /// Stop and throw the recording away.
+    Cancel,
+}
+
+impl DictateVerb {
+    pub const ALL: [DictateVerb; 2] = [DictateVerb::Toggle, DictateVerb::Cancel];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            DictateVerb::Toggle => "toggle",
+            DictateVerb::Cancel => "cancel",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<DictateVerb> {
+        DictateVerb::ALL.into_iter().find(|v| v.word() == s)
+    }
+}
+
 /// The shortest and the longest countdown `--timer start` asks for, in seconds.
 pub const TIMER_MIN_SECS: u32 = 1;
 pub const TIMER_MAX_SECS: u32 = 86_400;

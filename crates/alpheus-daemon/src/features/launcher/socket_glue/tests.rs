@@ -1,6 +1,6 @@
 use super::*;
 use alpheus_common::launcher_ipc::{
-    CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, ShieldVerb, TimerVerb, WallpaperVerb,
+    CaptureVerb, CenterAsk, DictateVerb, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, ReadVerb, ShieldVerb, TimerVerb, WallpaperVerb,
 };
 use std::io;
 
@@ -9,6 +9,8 @@ use std::io;
 #[test]
 fn each_verb_goes_to_its_handler() {
     let cases = [
+        (Request::Read(ReadVerb::Stop), Route::Voice),
+        (Request::Dictate(DictateVerb::Toggle), Route::Voice),
         (Request::Outputs, Route::Displays),
         (Request::OutputsTry("step\tDP-1\toff\n".into()), Route::Displays),
         (Request::OutputsKeep, Route::Displays),
@@ -134,4 +136,15 @@ fn a_panic_while_reading_a_request_is_a_failed_request() {
     let progress = guarded_progress(|| panic!("decoder bug"));
     assert!(matches!(progress, Progress::Failed(ref m) if m == "internal error"), "{progress:?}");
     assert!(matches!(guarded_progress(|| Progress::Pending), Progress::Pending));
+}
+
+/// Every `--read` and `--dictate` word goes to the voice feature, never the launcher's guard.
+#[test]
+fn voice_requests_route_to_voice() {
+    for v in ReadVerb::ALL {
+        assert_eq!(route(&Request::Read(v)), Route::Voice, "{v:?}");
+    }
+    for v in DictateVerb::ALL {
+        assert_eq!(route(&Request::Dictate(v)), Route::Voice, "{v:?}");
+    }
 }

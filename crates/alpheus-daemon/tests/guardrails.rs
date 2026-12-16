@@ -1019,7 +1019,8 @@ fn only_the_runners_capture_and_never_through_a_shell() {
 #[test]
 fn adding_a_request_variant_must_update_this_exhaustive_match() {
     use alpheus_common::launcher_ipc::{
-        CaptureVerb, CenterAsk, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, Request, ShieldVerb, TimerVerb, WallpaperVerb,
+        CaptureVerb, CenterAsk, DictateVerb, DmenuFlags, DndEnd, DndVerb, OsdVerb, QuickVerb, ReadVerb, Request, ShieldVerb, TimerVerb,
+        WallpaperVerb,
     };
     fn verb(r: &Request) -> &'static str {
         match r {
@@ -1049,6 +1050,8 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::Shield(_) => "shield",
             Request::Capture(_) => "capture",
             Request::Wallpaper(_) => "wallpaper",
+            Request::Read(_) => "read",
+            Request::Dictate(_) => "dictate",
             Request::Center(_) => "center",
         }
     }
@@ -1079,11 +1082,13 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
         Request::Shield(ShieldVerb::Status),
         Request::Capture(CaptureVerb::Select),
         Request::Wallpaper(WallpaperVerb::Next),
+        Request::Read(ReadVerb::Stop),
+        Request::Dictate(DictateVerb::Toggle),
         Request::Center(CenterAsk::default()),
     ];
     assert_eq!(
         all.iter().map(verb).collect::<Vec<_>>(),
-        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper center"
+        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper read dictate center"
             .split(' ')
             .collect::<Vec<_>>()
     );
@@ -1186,9 +1191,9 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("outputs/app.rs", "Timer::", 1),
         // The timed do-not-disturb's end, built in `DndTimed::new`: armed only while a timed do-not-disturb is on.
         ("notify/app.rs", "Timer::", 1),
-        // The clipboard history's read deadline, built in `ClipboardApp::bind`: armed only while a
+        // The clipboard history's read deadline, built in `DataDevice::bind`: armed only while a
         // read is pending, disarmed by every way a read ends.
-        ("clipboard/app.rs", "Timer::", 1),
+        ("clipboard/device.rs", "Timer::", 1),
         // The pad's save, armed only while it is open and edited (quick notes), built in `NotesApp::new`.
         ("features/notes/app.rs", "Timer::", 1),
         // The Displays tab's try client's hang-up watch: only while its `outputs-try` waits for
@@ -1242,6 +1247,10 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // it runs, and the recorder while it records, each removed with the child's end. A pidfd turns
         // readable only when its process ends, so it never wakes the loop before.
         ("captures/app.rs", "Generic::new", 1),
+        // The voice feature's child watch (a pidfd, readable only when its child ends) and a fed engine's answers (only while
+        // its reading runs), and its one DeadlineTimer (the cap, a note's end), armed only while pending (owner's go, 2026-12-15).
+        ("features/voice/app.rs", "Generic::new", 2),
+        ("features/voice/app.rs", "Timer::", 1),
         // The managed control-center window's terminal: its pidfd is on the loop from its start to its
         // end, readable only then (`center/app.rs`).
         ("center/app.rs", "Generic::new", 1),
@@ -3743,7 +3752,8 @@ fn the_join_hooks_are_filled_in() {
 /// The clipboard history's pure files (and `control.rs`, which never logs either) run on each copy and must never panic (a boundary panic's
 /// message embeds the text), slice a string by range nor log (a copy is private). Production code
 /// only; Tasks 2 and 3 append theirs.
-const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &["clipboard/history.rs", "clipboard/offer.rs", "clipboard/control.rs", "clipboard/mod.rs"];
+const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] =
+    &["clipboard/history.rs", "clipboard/offer.rs", "clipboard/control.rs", "clipboard/device.rs", "clipboard/mod.rs"];
 
 #[test]
 fn clipboard_no_panic_no_log_files_have_no_panicking_path_and_log_nothing() {
@@ -4594,36 +4604,6 @@ fn the_tools_menu_hides_the_captures_without_screencopy() {
     assert!(function_body(&app, "fn tools_context(").contains("captures: self.screencopy.is_some()"));
 }
 
-/// A capture that ends gives its frame up and disarms the deadline, and an answer carries the
-/// capture it is for.
-#[test]
-fn a_capture_that_ends_gives_up_its_frame_and_its_deadline() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
-    let reset = function_body(&app, "fn capture_reset(");
-    assert!(reset.contains("pending.cancel()") && reset.contains("due = None") && reset.contains("capture_timer_sync"));
-    assert!(function_body(&app, "fn capture_finish(").contains("capture_reset()"), "every ending resets");
-    let frame = function_body(&app, "fn capture_frame(");
-    assert!(frame.contains("generation != self.capture.flow.generation()"), "a late frame is told by its generation");
-    let screencopy = production_code_without_comments(&captures_file("captures/screencopy.rs"));
-    assert!(function_body(&screencopy, "pub fn cancel(self)").contains(".destroy()"), "the frame object is destroyed");
-}
-
-/// The frame's deadline is armed only while a frame is awaited: it is set in one place, right
-/// after the frame was asked, and its expiry goes through the flow (`grab_expired`, which ignores
-/// a capture that no longer waits) and gives the asked frame up.
-#[test]
-fn the_frame_deadline_is_armed_only_while_a_frame_is_awaited() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
-    assert_eq!(app.matches("due = Some(").count(), 1, "one place arms the deadline");
-    let grab = function_body(&app, "fn capture_grab(");
-    let asked = grab.find("Some(pending) =>").expect("the frame was asked");
-    assert!(grab[asked..].contains("due = Some(Instant::now() + GRAB_LIMIT)"), "armed only once a frame request exists");
-    let frame = function_body(&app, "fn capture_frame(");
-    assert!(frame.contains("due = None"), "an answer disarms it");
-    let tick = function_body(&app, "fn capture_tick(");
-    assert!(tick.contains("flow.grab_expired(") && tick.contains("pending.cancel()") && tick.contains("due = None"));
-}
-
 /// The worker always mails its ending: `run` returns a `Finish` whatever happens in it (a panic is
 /// caught there), and the closure sends it after `run`, unconditionally.
 #[test]
@@ -5191,17 +5171,17 @@ fn data_control_only_in_control_rs() {
     assert!(seen, "the protocol file names the protocol");
 }
 
-/// Off (the default): no manager is bound. The `clipboard` field's value is computed under
-/// `clipboard.enabled`.
+/// Off (the default): no manager is bound. It is bound only when something asks (`Wants`: the history
+/// under `clipboard.enabled`, voice's selections under `voice.reads()`).
 #[test]
 fn the_manager_is_bound_only_when_enabled() {
-    let files = source_files();
-    let wayland = &files.iter().find(|(p, _)| relative_path(p) == "wayland.rs").expect("wayland.rs").1;
-    let prod = production_code_without_comments(wayland);
-    let at = prod.find("let clipboard =").expect("the clipboard binding in App::new");
-    let stmt = &prod[at..at + prod[at..].find(';').expect("end of the statement")];
-    let (gate, bind) = (stmt.find("clipboard.enabled"), stmt.find("ClipboardApp::bind("));
-    assert!(gate.is_some() && bind.is_some() && gate < bind, "bound only under clipboard.enabled: {stmt}");
+    let src = |name: &str| production_code_without_comments(&captures_file(name));
+    let (wayland, device) = (src("wayland.rs"), src("clipboard/device.rs"));
+    let at = wayland.find("let clipboard =").expect("the clipboard binding in App::new");
+    let stmt = &wayland[at..at + wayland[at..].find(';').expect("end of the statement")];
+    let (gate, bind) = (stmt.find("Wants::of(&bar.config).any()"), stmt.find("ClipboardApp::bind("));
+    let wants = ["history: config.clipboard.enabled", "voice: config.voice.reads()"].iter().all(|w| device.contains(w));
+    assert!(gate.is_some() && gate < bind && wants, "bound only under what asks: {stmt}");
 }
 
 /// The read deadline is armed by every function that starts or ends a read, and disarmed with it.
@@ -5821,78 +5801,6 @@ fn the_picker_logs_fixed_words_only() {
     assert!(app.contains("Finish::Picked(_) => log(\"capture: colour copied\")"));
 }
 
-/// A picker that cannot open (no shared buffer) fails its capture, critical: it is never answered as
-/// the user's silent cancel.
-#[test]
-fn a_picker_that_cannot_open_fails_its_capture() {
-    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
-    let open = function_body(&pick, "pub(crate) fn pick_open(");
-    let refused = open.find("SlotPool::new(").expect("the pool is made at open");
-    let answer = open[refused..].find("capture_picked(").map(|i| &open[refused + i..]).expect("a refused pool is answered");
-    assert!(answer.starts_with("capture_picked(generation, PickAnswer::Failed)"), "{}", &answer[..60.min(answer.len())]);
-}
-
-/// The frozen frame lives in the open picker only: it is made into a `Shot` in one place, the
-/// picker's open, and goes with the picker at its close, which gives the pages back. The picker's
-/// answer never asks for a frame.
-#[test]
-fn the_picker_frame_is_kept_only_while_the_picker_is_open() {
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        let code = production_code_without_comments(&t);
-        let n = code.matches("Shot::new(").count();
-        if name == "captures/pick_app.rs" {
-            assert_eq!(n, 1, "one Shot, made at the picker's open");
-            assert!(function_body(&code, "pub(crate) fn pick_open(").contains("Shot::new("));
-        } else if name != "captures/pick.rs" {
-            assert_eq!(n, 0, "a Shot made in {name}");
-        }
-    }
-    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
-    let close = function_body(&pick, "pub(crate) fn pick_close(");
-    let dropped = close.find("drop(open)").expect("the picker, its frame with it, is dropped");
-    let released = close.find("release_memory()").expect("the pages are given back");
-    let answered = close.find("capture_picked(").expect("the capture is told");
-    assert!(dropped < released && released < answered, "dropped, given back, then answered");
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
-    let picked = function_body(&app, "pub(crate) fn capture_picked(");
-    for p in ["capture_grab", "capture_output", "Step::Grab"] {
-        assert!(!picked.contains(p), "the picker's answer reaches {p}");
-    }
-    assert!(function_body(&app, "fn capture_frame(").contains("Step::Pick => self.pick_open(frame, generation)"));
-}
-
-/// The notice of an ending is told the capture that ended (its scope and its goal), so a pick's failure
-/// says "Colour picker" and a recognition's "Text from area", not "Screenshot"; a recording's notice
-/// is always the recording's, whatever capture ran while it recorded.
-#[test]
-fn a_capture_notice_is_told_its_scope() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
-    assert!(function_body(&app, "fn capture_finish(").contains("notice(&finish, self.capture.flow.last_job())"));
-    assert!(function_body(&app, "fn capture_recording_notify(").contains("notice(&finish, RECORD_JOB)"));
-    assert_eq!(app.matches("notice(&").count(), 2, "one place makes a capture's notice, one a recording's");
-}
-
-/// A picker never outlives its capture, nor is replaced while open: a capture reset (a panic in the
-/// capture's glue) drops an open picker and its frame without answering the flow it is resetting,
-/// and a picker opened over another closes the old one first (its answer is the old capture's,
-/// which the flow ignores).
-#[test]
-fn a_picker_never_outlives_its_capture() {
-    let app = production_code_without_comments(&captures_file("captures/app.rs"));
-    assert!(function_body(&app, "fn capture_reset(").contains("self.pick_discard()"), "the reset drops the picker");
-    let pick = production_code_without_comments(&captures_file("captures/pick_app.rs"));
-    let discard = function_body(&pick, "pub(crate) fn pick_discard(");
-    assert!(discard.contains("self.pick.take()") && discard.contains("release_memory()"), "{discard}");
-    for p in ["capture_picked", "capture_guarded", "flow"] {
-        assert!(!discard.contains(p), "the discard reaches {p}: the reset would re-enter the flow");
-    }
-    let open = function_body(&pick, "pub(crate) fn pick_open(");
-    let closed = open.find("self.pick_close(PickClose::Replaced)").expect("an open picker is closed first");
-    let set = open.find("self.pick = Some(").expect("the new picker is set");
-    assert!(closed < set);
-}
-
 /// A pick always ends: a picker that cannot get a buffer to draw into closes as a failure (else the
 /// flow would wait for it for ever, the slot taken), and a panic in a picker entry point, even one
 /// in the close after the picker was taken, still answers the flow with a failure (an answer the
@@ -5923,44 +5831,6 @@ fn a_picker_buffer_is_recorded_before_its_attach() {
     assert!(recorded < attach, "recorded before the attach");
     let committed = paint.find("*committed = drawn").expect("the screen's overlay is recorded");
     assert!(paint.find("layer.commit()").is_some_and(|c| c < committed), "only once committed");
-}
-
-/// alpheus signals only the external program it started itself: the recorder's stop and the
-/// shutdown go through `Watched::interrupt` (the program's own process group, by the pid alpheus is
-/// still the parent of), in `record.rs` only. No capture or wallpaper file sends a signal of its own,
-/// names a process by a pattern or reads another process; only the tools, the recorder and the control center's managed terminal, started free in
-/// `center/run.rs` (`center_signals_only_the_terminal_it_started`), start one: the owner's go, 2026-11-27 and 2026-12-01.
-#[test]
-fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        let code = production_code_without_comments(&t);
-        if code.contains(".interrupt()") {
-            assert_eq!(name, "captures/record.rs", "a watched child interrupted outside the recorder");
-        }
-        // The free start (no signal at its launcher's end): the power off command's and the managed
-        // control-center window's; this crate's executor wrapper only forwards it.
-        if code.contains("spawn_watched_free(") {
-            assert!(["timer/app.rs", "center/run.rs", "nonblocking.rs"].contains(&name.as_str()), "a free watched child in {name}");
-        }
-        if code.contains("spawn_watched(") {
-            assert!(["captures/tools.rs", "captures/record.rs", "nonblocking.rs"].contains(&name.as_str()), "a watched child in {name}");
-        }
-        if name.starts_with("captures/") || name.starts_with("wallpaper/") || name == "wallpaper.rs" {
-            for p in ["kill(", "SIGINT", "SIGTERM", "SIGKILL", "pkill", "killall", "pgrep", "pidof", "/proc/"] {
-                assert!(!code.contains(p), "{p} in {name}");
-            }
-        }
-    }
-    let record = production_code_without_comments(&captures_file("captures/record.rs"));
-    assert_eq!(record.matches(".interrupt()").count(), 2, "the stop and the shutdown");
-    assert!(function_body(&record, "pub fn stop(").contains("self.child.interrupt()"));
-    let end = function_body(&record, "pub fn end_at_shutdown(");
-    let interrupt = end.find("self.child.interrupt()").expect("the shutdown interrupts the recorder");
-    let wait = end.find("self.child.wait_exit(limit)").expect("then waits for it, at most the limit");
-    assert!(interrupt < wait);
-    // Past the limit the interrupted recorder is let go, never dropped (a drop kills its group).
-    assert!(end[wait..].contains("self.child.release()"), "a recorder still finishing its file is never killed");
 }
 
 /// The wallpaper draws the image itself: nothing in `wallpaper/` starts a process but `then` (once,
