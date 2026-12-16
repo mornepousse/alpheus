@@ -9,7 +9,7 @@ use crate::clock::LocalTime;
 use crate::compositor::{CompositorState, Window, Workspace};
 use crate::config::{BarConfig, DEFAULT_HEIGHT, ModuleId};
 use crate::features::battery::{Battery, Charge, PowerState};
-use crate::notify::NotifyView;
+use crate::features::notify::NotifyView;
 use crate::placement::Placement;
 use crate::state::{Bar, Msg};
 use crate::system::Sample;

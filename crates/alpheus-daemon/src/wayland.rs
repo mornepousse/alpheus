@@ -419,7 +419,7 @@ pub struct App {
     /// Mirrors `dnd_timed.model.on`; `dnd_apply` and `dnd_load` set both together.
     pub(crate) dnd: bool,
     /// Its timed model and the timer of its end (`notify/app.rs`).
-    pub(crate) dnd_timed: crate::notify::app::DndTimed,
+    pub(crate) dnd_timed: crate::features::notify::app::DndTimed,
     /// An idle callback is queued to route what a void tray call's flush drained
     /// (`Tray::take_deferred`): `open_menu`, `menu_submenu`, `menu_click`, `close_menu` return no
     /// output, so it is routed right after the current dispatch, never re-entrantly.
@@ -468,7 +468,7 @@ pub struct App {
     /// plays, up to the track's end; never at rest.
     pub(crate) media_timer: DeadlineTimer,
     /// The notification bubbles' surface, expiry timer and close memory (notify/bubbles_surface.rs).
-    pub(crate) bubbles: crate::notify::bubbles_surface::BubbleSurface,
+    pub(crate) bubbles: crate::features::notify::bubbles_surface::BubbleSurface,
     /// The battery's alerts and the charge limit's tap (features/battery/app.rs).
     pub(crate) battery: crate::features::battery::BatteryApp,
     /// The automatic behaviours of `[auto]` (features/auto/app.rs).
@@ -650,7 +650,7 @@ impl App {
             tray_frame_pending: None,
             link: crate::link::LinkState::new(),
             dnd: false,
-            dnd_timed: crate::notify::app::DndTimed::new(),
+            dnd_timed: crate::features::notify::app::DndTimed::new(),
             tray_deferred_queued: false,
             tray_ready_queued: false,
             hwheel: Wheel::default(),
@@ -671,7 +671,7 @@ impl App {
             hover: Hover::new(),
             hover_timer: DeadlineTimer::new(),
             media_timer: DeadlineTimer::new(),
-            bubbles: crate::notify::bubbles_surface::BubbleSurface::new(),
+            bubbles: crate::features::notify::bubbles_surface::BubbleSurface::new(),
             failed_notice,
             hooks,
             shield,

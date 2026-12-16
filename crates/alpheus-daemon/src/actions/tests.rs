@@ -448,7 +448,7 @@ fn an_unbound_button_keeps_today() {
 fn drawn(config: BarConfig) -> Bar {
     let mut b = full();
     b.config = config;
-    b.apply(Msg::Notifications(crate::notify::NotifyView { unread: 2, dnd: false, serving: true }));
+    b.apply(Msg::Notifications(crate::features::notify::NotifyView { unread: 2, dnd: false, serving: true }));
     b
 }
 

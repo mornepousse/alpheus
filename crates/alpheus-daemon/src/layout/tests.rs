@@ -4,7 +4,7 @@ use crate::compositor::{Window, example};
 use crate::config::{BarConfig, ModuleId};
 use crate::features::battery::{Battery, BatteryConfig, BatteryVisibility, Charge, Peripheral, PeripheralKind, PowerState};
 use crate::features::media::MediaView;
-use crate::notify::NotifyView;
+use crate::features::notify::NotifyView;
 use crate::privacy::{Capture, Indicator};
 use crate::state::Msg;
 use crate::system::{Link, NetState, Reach, SoundState, Volume};

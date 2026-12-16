@@ -33,12 +33,12 @@ use crate::backlight::{self, Reread};
 use crate::config::{ModuleId, QuickConfig};
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::host::toggle_is_debounced;
+use crate::features::notify::app::unix_now;
 use crate::features::wifi::{Outcome, WifiFollow, followed, resumed, run_each, starts_attempt, wifi_closed, wifi_scope};
 use crate::grid::Target;
 use crate::kbd_backlight::{self, Kbd, KbdReread};
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::notify::app::unix_now;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};
 use crate::quick::dnd::{dnd_request, dnd_word};
 use crate::quick::{self, Backlight, Focus, Live, Quick, QuickAction, Toggle, WifiNews};
@@ -191,7 +191,7 @@ pub(crate) fn open_current(open: Option<u64>, current: Option<u64>) -> bool {
 
 /// The lines of the panel as it is drawn: the bar's state with the native night row, so what a
 /// message follows (`follow_selection`) is what the user sees.
-fn panel_live<'a>(bar: &'a Bar, dnd: &crate::notify::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
+fn panel_live<'a>(bar: &'a Bar, dnd: &crate::features::notify::dnd::Dnd, auto: &crate::features::auto::AutoApp) -> Live<'a> {
     quick::live_with(bar, dnd, crate::features::auto::night_row_now(auto))
 }
 

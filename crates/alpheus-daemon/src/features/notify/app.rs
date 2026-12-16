@@ -24,10 +24,10 @@
 
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
+use crate::features::notify::dnd::Dnd;
+use crate::features::notify::{Center, NotifyView};
 use crate::link::{Host, LinkOutput, LinkUser, host};
 use crate::log::write as log;
-use crate::notify::dnd::Dnd;
-use crate::notify::{Center, NotifyView};
 use crate::session_bus::notifications::{Notifications, minute_now};
 use crate::session_bus::router::TrayOutput;
 use crate::state::Msg;

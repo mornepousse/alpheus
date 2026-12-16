@@ -17,6 +17,7 @@
 use crate::actions::Button;
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
+use crate::features::notify::CloseReason;
 use crate::features::timer::lockscreen;
 use crate::features::timer::popup::{TimerAction, TimerPopup};
 use crate::features::timer::shutdown::{self, Shutdown, ShutdownChoice, ShutdownStep, warning_holds};
@@ -24,7 +25,6 @@ use crate::features::timer::{Change, End, Lengths, Phase, Timer as Model, chip_w
 use crate::grid::Target;
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::notify::CloseReason;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer};
 use crate::quick::app::verb_debounced;
 use crate::session_bus::notifications::minute_now;

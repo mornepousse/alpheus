@@ -21,7 +21,7 @@ fn an_unconfigured_shield_adds_no_watch() {
 
 #[test]
 fn a_shield_notice_comes_from_alpheus_at_normal_urgency() {
-    use crate::notify::Urgency;
+    use crate::features::notify::Urgency;
     let c = ShieldConfig { on_text: Some("Up".into()), ..Default::default() };
     let n = incoming(&NoticeKind::On, &c);
     assert_eq!((n.app_name.as_str(), n.summary.as_str(), n.body.as_str()), ("alpheus", "Shield on", "Up"));

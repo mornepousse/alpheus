@@ -15,9 +15,9 @@
 use crate::compositor::CompositorState;
 use crate::config::OsdConfig;
 use crate::features::media::{MediaView, truncate_title};
+use crate::features::notify::NotifyView;
 use crate::grid::{Grid, Style, Tint, text_width};
 use crate::list::{self, Boxed};
-use crate::notify::NotifyView;
 use crate::quick::PROFILE;
 use crate::segments::{BELL, BELL_OFF, BLUETOOTH, KEYBOARD, PLAY, VOLUME_HIGH, VOLUME_LOW, VOLUME_MEDIUM, VOLUME_OFF};
 use crate::system::{BtState, DeviceName, Profile, ProfileState, SoundState, Volume};

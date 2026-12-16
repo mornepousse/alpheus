@@ -23,8 +23,8 @@ use crate::compositor::CompositorState;
 use crate::config::{BarConfig, ModuleId};
 use crate::features::battery::PowerState;
 use crate::features::media::MediaView;
+use crate::features::notify::NotifyView;
 use crate::features::timer::TimerChip;
-use crate::notify::NotifyView;
 use crate::privacy::Privacy;
 use crate::session_bus::icons::TrayIcon;
 use crate::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
@@ -585,7 +585,7 @@ mod tests {
 
     #[test]
     fn notifications_message_redraws_only_on_change() {
-        use crate::notify::NotifyView;
+        use crate::features::notify::NotifyView;
         let v = |unread| NotifyView { unread, dnd: false, serving: true };
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.notifications, None, "nothing heard at start: no bell");

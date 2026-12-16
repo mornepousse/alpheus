@@ -10,7 +10,7 @@
 //! passed").
 
 use super::{MINUTE_MS, SAVED_AHEAD_MS, countdown_tick, minutes_text, num};
-use crate::notify::{Incoming, Urgency, action};
+use crate::features::notify::{Incoming, Urgency, action};
 use std::time::Duration;
 
 /// The warning comes this long before the end, and the power off is never sooner than this after

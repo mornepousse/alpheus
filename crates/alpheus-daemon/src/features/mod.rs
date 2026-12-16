@@ -7,6 +7,7 @@ pub mod hooks;
 pub mod launcher;
 pub mod media;
 pub mod notes;
+pub mod notify;
 pub mod osd;
 pub mod portal;
 pub mod timer;

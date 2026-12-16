@@ -36,7 +36,6 @@ pub mod lock;
 pub mod log;
 pub mod modules;
 pub mod nonblocking;
-pub mod notify;
 pub mod outputs;
 pub mod painter;
 pub mod pipewire;

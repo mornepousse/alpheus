@@ -7,8 +7,8 @@
 //!
 //! See: docs/features/network.md.
 
-use crate::notify::action;
-use crate::notify::{Incoming, Urgency};
+use crate::features::notify::action;
+use crate::features::notify::{Incoming, Urgency};
 use crate::state::Feed;
 use crate::system::{Link, NetState, Reach};
 

@@ -22,7 +22,7 @@ use super::{
     PropValue, SETTINGS_INTERFACE, SYSTEMD_MANAGER, SYSTEMD_PATH, Status, WATCHER_INTERFACE,
 };
 use crate::features::media::Value;
-use crate::notify::{self, Action, Incoming, Urgency};
+use crate::features::notify::{self, Action, Incoming, Urgency};
 use crate::sources::dbus::BUS_DRIVER;
 use crate::sources::dbus::dbusrs_bus::sig;
 /// Moved to `text` (shared with the sound model); kept here for the codec and its callers.

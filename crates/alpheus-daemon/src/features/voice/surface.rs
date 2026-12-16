@@ -18,10 +18,10 @@
 use super::pill::{self, Button, PillView};
 use crate::actions;
 use crate::features::launcher::surface::{Redraw, plan_configure, plan_redraw};
+use crate::features::notify::bubbles;
 use crate::grid::{Grid, Style};
 use crate::list::{self, Boxed};
 use crate::log::write as log;
-use crate::notify::bubbles;
 use crate::painter::{FrameInk, GridPaint};
 use crate::popup::{box_size, cell_under_fitted};
 use crate::wayland::{App, pick_buffer};

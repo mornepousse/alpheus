@@ -16,7 +16,7 @@
 //! both managers").
 
 use crate::config::{BarConfig, ModuleId};
-use crate::notify::{Incoming, Urgency};
+use crate::features::notify::{Incoming, Urgency};
 use crate::state::Failed;
 
 /// The system count plus the user count, each when known; None when neither is known.

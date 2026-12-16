@@ -8,7 +8,7 @@
 //! docs/decisions.md ("The timer counts wall-clock time", "A late end is applied once").
 
 use crate::config::{TimerConfig, TimerIdle};
-use crate::notify::{Incoming, Urgency};
+use crate::features::notify::{Incoming, Urgency};
 use crate::segments::PAUSE;
 use crate::session::POWER;
 use shutdown::Shutdown;

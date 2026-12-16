@@ -27,8 +27,8 @@ use super::codec::{self, Inbound, Reply, Signal};
 use super::{NOTIFICATIONS_NAME, NOTIFICATIONS_PATH};
 use crate::clock::{LocalTime, local_minutes};
 use crate::config::NotificationsConfig;
+use crate::features::notify::{Center, CloseReason, Effect, NotifyView};
 use crate::log::write as log;
-use crate::notify::{Center, CloseReason, Effect, NotifyView};
 use std::time::Instant;
 
 /// Whether `call` is addressed to the Notifications object: the hosts route it here, before the

@@ -4,7 +4,7 @@
 use super::*;
 use crate::config::NotificationsConfig;
 use crate::features::media::{Control, PositionSync, Value};
-use crate::notify::{Action, Incoming, Urgency};
+use crate::features::notify::{Action, Incoming, Urgency};
 use std::time::Duration;
 
 const LEN: i64 = 245_000_000; // 4:05

@@ -17,9 +17,9 @@
 
 use crate::clock::{DAY_MINUTES, SHORT_MONTHS, civil_from_days};
 use crate::features::media::truncate_title;
+use crate::features::notify::{Center, Entry, Shown};
 use crate::grid::{Grid, Style, text_width};
 use crate::list::{self, Boxed};
-use crate::notify::{Center, Entry, Shown};
 
 /// Logical px between two bubbles, and between the bar and the first one.
 pub const GAP: u32 = 6;
@@ -207,8 +207,8 @@ mod tests {
     //! output rules. No Wayland and no bus: each test passes the time it wants.
     use super::*;
     use crate::config::NotificationsConfig;
+    use crate::features::notify::{Action, CloseReason, Effect, Incoming, Urgency};
     use crate::grid::text_width;
-    use crate::notify::{Action, CloseReason, Effect, Incoming, Urgency};
     use std::time::Instant;
 
     /// A live notification as `Center` keeps it (fictional apps and texts), at 14:02.

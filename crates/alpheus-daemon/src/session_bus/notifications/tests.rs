@@ -1,5 +1,5 @@
 use super::*;
-use crate::notify::{Action, Incoming, Urgency};
+use crate::features::notify::{Action, Incoming, Urgency};
 use crate::session_bus::bus::testing::FakeOutbox;
 use crate::session_bus::{NOTIFICATIONS_INTERFACE, WATCHER_NAME};
 

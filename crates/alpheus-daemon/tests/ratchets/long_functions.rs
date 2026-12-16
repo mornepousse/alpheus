@@ -59,7 +59,7 @@ pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-daemon/src/layout.rs", "lay_out_capped", 66),
     ("crates/alpheus-daemon/src/features/notes/surface.rs", "notes_open", 84),
     ("crates/alpheus-daemon/src/features/notes/view.rs", "render", 76),
-    ("crates/alpheus-daemon/src/notify/mod.rs", "take_in", 109),
+    ("crates/alpheus-daemon/src/features/notify/mod.rs", "take_in", 109),
     ("crates/alpheus-daemon/src/features/osd/mod.rs", "side", 74),
     ("crates/alpheus-daemon/src/painter.rs", "paint_bar", 95),
     ("crates/alpheus-daemon/src/painter.rs", "paint_boxed", 68),

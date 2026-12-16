@@ -21,10 +21,10 @@
 
 use crate::features::media::Players;
 use crate::features::media::popup::MediaAction;
+use crate::features::notify::Center;
+use crate::features::notify::panel::{self, Panel, PanelAction};
 use crate::keys::Key;
 use crate::log::write as log;
-use crate::notify::Center;
-use crate::notify::panel::{self, Panel, PanelAction};
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
 use crate::session_bus::mpris::Mpris;
 use crate::tray::bridge::{mpris_of, notifications_of};
