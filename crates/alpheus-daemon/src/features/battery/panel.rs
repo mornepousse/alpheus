@@ -6,10 +6,11 @@
 //! alpheus reasserts it at start")
 
 use crate::actions::Button;
-use crate::features::battery::{BATTERY_FULL, ChargeLimit};
+use crate::features::battery::{BATTERY_FULL, ChargeLimit, PowerState};
 use crate::grid::{Grid, Style};
 use crate::keys::Key;
 use crate::quick::{Line, Live, Quick, QuickAction, text_row};
+use alpheus_common::wire::battery::{BatteryBody, BatteryInfo};
 
 /// The row's state column: the limit's end threshold, the one-shot's `100 %`, or no limit. The
 /// one-shot is checked first: it holds the limit off (`limited` is false) or, in the instant before
@@ -43,10 +44,15 @@ pub(crate) fn draw_row(g: &mut Grid, live: &Live, _: &Quick, selected: bool) {
 /// 100 % until unplugged` with `charge_limit = true`, the limit on and the laptop on mains (on battery
 /// a full charge means nothing). Without the key nothing in the detail asks for a change.
 fn button(live: &Live) -> Option<&'static str> {
-    if live.charge_limit != Some(true) {
+    button_of(live.battery, live.charge_limit)
+}
+
+/// `button`'s rule on its two inputs, shared with the control center's answer (`battery_body`).
+pub(crate) fn button_of(power: Option<&PowerState>, charge_limit: Option<bool>) -> Option<&'static str> {
+    if charge_limit != Some(true) {
         return None;
     }
-    let p = live.battery?;
+    let p = power?;
     let l = p.limit?;
     if l.one_shot {
         Some("Keep the limit")
@@ -55,6 +61,21 @@ fn button(live: &Live) -> Option<&'static str> {
     } else {
         None
     }
+}
+
+/// What the control center is told: `Off` unless a laptop battery that UPower can limit; the thresholds
+/// only when both are known; `can_one_shot` is the panel's button rule, so the two never disagree.
+pub(crate) fn battery_body(bar: Option<&PowerState>, charge_limit: Option<bool>) -> BatteryBody {
+    let Some(p) = bar.filter(|p| p.laptop.is_some()) else { return BatteryBody::Off };
+    let Some(l) = p.limit else { return BatteryBody::Off };
+    BatteryBody::On(BatteryInfo {
+        limit: l.start.zip(l.end),
+        one_shot: l.one_shot,
+        can_one_shot: button_of(bar, charge_limit).is_some(),
+        health: l.health,
+        cycles: l.cycles,
+        on_mains: p.on_mains,
+    })
 }
 
 /// The open detail's own state: the only line that can be selected is the button.
