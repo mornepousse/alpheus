@@ -1178,6 +1178,8 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("outputs/app.rs", "Generic::new", 1),
         // A dmenu client's hang-up watch: only while its menu is open.
         ("features/launcher/host.rs", "Generic::new", 1),
+        // Open folder's `gdbus` pidfd: only until that `gdbus` ends (2 s timeout), removed with its answer.
+        ("features/launcher/files/show.rs", "Generic::new", 1),
         // The theme's inotify fd: readable only when theme.toml or a colour file
         // changes; `drain` reads it to EAGAIN, so it never wakes the loop at rest.
         ("watch.rs", "Generic::new", 1),
@@ -5900,7 +5902,12 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
             assert!(["timer/app.rs", "center/run.rs", "nonblocking.rs"].contains(&name.as_str()), "a free watched child in {name}");
         }
         if code.contains("spawn_watched(") {
-            assert!(["captures/tools.rs", "captures/record.rs", "nonblocking.rs"].contains(&name.as_str()), "a watched child in {name}");
+            // `features/launcher/files/show.rs`: Open folder's `gdbus`, pinned to that one call by
+            // `open_folder_watches_only_gdbus` (guardrails_launcher.rs); the owner's go, 2026-12-16.
+            assert!(
+                ["captures/tools.rs", "captures/record.rs", "nonblocking.rs", "features/launcher/files/show.rs"].contains(&name.as_str()),
+                "a watched child in {name}"
+            );
         }
         if name.starts_with("captures/") || name.starts_with("wallpaper/") || name == "wallpaper.rs" {
             for p in ["kill(", "SIGINT", "SIGTERM", "SIGKILL", "pkill", "killall", "pgrep", "pidof", "/proc/"] {

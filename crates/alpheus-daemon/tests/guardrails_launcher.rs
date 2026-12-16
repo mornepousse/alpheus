@@ -294,6 +294,89 @@ fn a_file_row_stays_on_its_allowlist() {
     }
 }
 
+/// Open folder runs two shapes and no other: the `gdbus` ShowItems call with the file as one
+/// percent-encoded element, and on any end but a clean exit `open` of the parent folder (in a scope
+/// or bare). Nothing is spawned by `perform` itself: the box closes first.
+#[test]
+fn open_folder_stays_on_its_allowlist() {
+    use alpheus_daemon::features::launcher::files::show::begin;
+    use alpheus_daemon::features::launcher::files::{FileKind, RecentFile};
+    use alpheus_daemon::features::launcher::model::FileAction;
+    use alpheus_daemon::features::launcher::run::SYSTEMD_RUN;
+    use std::os::unix::fs::PermissionsExt;
+    let bin = std::env::temp_dir().join(format!("alpheus-guardrails-folder-{}-bin", std::process::id()));
+    std::fs::create_dir_all(&bin).unwrap();
+    for p in ["xdg-open", "gdbus"] {
+        std::fs::write(bin.join(p), "#!/bin/sh\n").unwrap();
+        std::fs::set_permissions(bin.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    let path_dirs = [bin.clone()];
+    let scope = format!("{} ", SYSTEMD_RUN.join(" "));
+    let (parent, name) = ("/home/user/Documents", "my report; rm -rf ~.pdf");
+    let mut l = Launcher::for_apps(LauncherConfig::from_text("open = [\"xdg-open\"]").unwrap(), vec![], History::empty(200), 1_800_000_000);
+    l.set_recent(vec![RecentFile {
+        path: format!("{parent}/{name}"),
+        href: String::new(),
+        recency: 0,
+        kind: FileKind::File,
+        mime: None,
+        remote: false,
+        missing: false,
+        facts: None,
+    }]);
+    let mut shapes = Vec::new();
+    for spawner in [Spawner::SystemdScope, Spawner::Detached] {
+        let fake = FakeExecutor::new();
+        fake.watch_ok("gdbus", None);
+        fake.ok(&format!("{scope}xdg-open {parent}"), "");
+        fake.ok(&format!("xdg-open {parent}"), "");
+        let ctx = RunContext { exec: &fake, spawner, history_path: None, path_dirs: &path_dirs };
+        let done = perform(&mut l, Activation::File { index: 0, action: FileAction::OpenFolder }, &ctx);
+        assert!(fake.calls().is_empty(), "perform spawns nothing");
+        let Ok(Done::ShowFolder(items)) = done else { panic!("{done:?}") };
+        let mut run = begin(&fake, items).expect("gdbus starts");
+        fake.children()[0].end(Some(1));
+        assert!(run.ended(&fake));
+        for c in fake.calls() {
+            let unwrapped = c.strip_prefix(&scope).unwrap_or(&c);
+            let shape = if unwrapped == format!("xdg-open {parent}") {
+                "fallback"
+            } else if c.starts_with("gdbus call --session --dest org.freedesktop.FileManager1 ") && c.ends_with("']  --timeout 2") {
+                let uri = c.split('\'').nth(1).expect("the quoted URI");
+                assert!(uri.starts_with("file:///") && !uri.contains([' ', ';', '"', '\'']), "one encoded element: {uri}");
+                "gdbus"
+            } else {
+                panic!("folder command outside the allowlist: {c}")
+            };
+            shapes.push((shape, c.starts_with(&scope)));
+        }
+    }
+    let _ = std::fs::remove_dir_all(&bin);
+    for expected in [("gdbus", false), ("fallback", true), ("fallback", false)] {
+        assert!(shapes.contains(&expected), "{expected:?} never reached: {shapes:?}");
+    }
+}
+
+/// Open folder's `show.rs` may hold a watched child (an exception of
+/// `the_recording_signal_reaches_only_the_recorder_alpheus_started`, the owner's go of 2026-12-16)
+/// for `gdbus` only: one `spawn_watched(` call, whose program is the first element of the `gdbus`
+/// argv, which `show_items` starts with the literal `"gdbus"`, and no signal of any kind.
+#[test]
+fn open_folder_watches_only_gdbus() {
+    let code = production_code_without_comments(&file("features/launcher/files/show.rs"));
+    assert_eq!(code.matches("spawn_watched(").count(), 1, "one watched child in show.rs");
+    assert_eq!(code.matches("spawn_watched_free(").count(), 0);
+    let begin = function_body(&code, "pub fn begin(");
+    assert!(begin.contains("items.gdbus.split_first()"), "the program is the gdbus argv's first element: {begin}");
+    assert!(begin.contains("exec.spawn_watched(prog, "), "{begin}");
+    let items = function_body(&code, "pub fn show_items(");
+    let argv = items.split_once("let gdbus = [").expect("the gdbus argv").1.trim_start();
+    assert!(argv.starts_with("\"gdbus\","), "the argv starts with gdbus: {argv}");
+    for signal in [".interrupt()", ".terminate()", "kill(", "SIGTERM", "SIGKILL"] {
+        assert!(!code.contains(signal), "{signal} in show.rs");
+    }
+}
+
 /// The launcher's guard logs the place only (as the pad's): a panic message can quote the query, a
 /// menu line or a password, which are never logged. The guard's body is read in both views, and the
 /// whole-file lists keep their comments, so a leak form appears in neither.

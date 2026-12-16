@@ -45,3 +45,9 @@ pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&[String], 
     }
     run::type_recorded(app.exec.as_ref(), (argv, text, record), at.as_ref().map(|(p, n, t)| (p.as_path(), *n, *t)));
 }
+
+/// Open folder: the box closes, then the file manager is asked (`files::show::start`).
+pub(super) fn show_after_close(app: &mut App, items: crate::features::launcher::files::show::ShowItems) {
+    app.launcher_close(CloseReason::Activated);
+    crate::features::launcher::files::show::start(app, items);
+}

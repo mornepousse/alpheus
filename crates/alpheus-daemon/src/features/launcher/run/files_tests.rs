@@ -51,9 +51,19 @@ fn started() -> FakeExecutor {
 }
 
 fn run(l: &mut Launcher, action: FileAction, spawner: Spawner, fake: &FakeExecutor, history: Option<&Path>) -> Result<Done, String> {
+    run_on(l, action, (spawner, fake, history), &["xdg-open", "wl-copy", "print-it"])
+}
+
+/// `run` with `programs` on the `$PATH` of the open.
+fn run_on(
+    l: &mut Launcher,
+    action: FileAction,
+    (spawner, fake, history): (Spawner, &FakeExecutor, Option<&Path>),
+    programs: &[&str],
+) -> Result<Done, String> {
     // One directory per call: the tests run in parallel and a guard removes its own.
     static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    let bin = stubs(&CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed).to_string(), &["xdg-open", "wl-copy", "print-it"]);
+    let bin = stubs(&CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed).to_string(), programs);
     let dirs = [bin.to_path_buf()];
     let ctx = RunContext { exec: fake, spawner, history_path: history, path_dirs: &dirs };
     perform(l, Activation::File { index: 0, action }, &ctx)
@@ -104,11 +114,30 @@ fn a_user_action_runs_in_a_scope() {
 }
 
 #[test]
-fn open_folder_falls_back_on_the_parent_until_the_file_manager_call_exists() {
+fn open_folder_without_gdbus_opens_the_parent_at_once() {
     let fake = started();
     let mut l = with_files("");
-    run(&mut l, FileAction::OpenFolder, Spawner::Detached, &fake, None).unwrap();
+    assert_eq!(run(&mut l, FileAction::OpenFolder, Spawner::Detached, &fake, None), Ok(Done::Close));
     assert_eq!(fake.calls(), ["xdg-open /home/user/Documents"]);
+    // Without an opener either, there is nothing to fall back on.
+    let fake = started();
+    let mut l = with_files("open = []");
+    assert_eq!(run(&mut l, FileAction::OpenFolder, Spawner::Detached, &fake, None), Err("gdbus: program not found".to_string()));
+    assert!(fake.calls().is_empty());
+}
+
+#[test]
+fn open_folder_with_gdbus_hands_the_call_to_the_glue_and_spawns_nothing() {
+    let fake = started();
+    let mut l = with_files("");
+    let done = run_on(&mut l, FileAction::OpenFolder, (Spawner::SystemdScope, &fake, None), &["xdg-open", "gdbus"]);
+    let Ok(Done::ShowFolder(items)) = done else { panic!("{done:?}") };
+    assert_eq!(items.gdbus.get(9).map(String::as_str), Some("['file:///home/user/Documents/report.pdf']"));
+    assert_eq!(
+        items.fallback,
+        Some(v(&["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", "xdg-open", "/home/user/Documents"]))
+    );
+    assert!(fake.calls().is_empty(), "the box closes first: nothing is spawned here");
 }
 
 #[test]

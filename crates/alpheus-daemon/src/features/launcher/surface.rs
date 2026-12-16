@@ -675,6 +675,7 @@ impl App {
                     }
                     Ok(Done::Close) => self.launcher_close(CloseReason::Activated),
                     Ok(Done::Type { argv, text, record }) => outcome::type_after_close(self, (&argv, &text, &record)),
+                    Ok(Done::ShowFolder(items)) => outcome::show_after_close(self, items),
                     // The built-in's verb is replayed once the box is gone, as the socket verb would
                     // (this runs inside `launcher_guarded`: a panic there is caught like the box's).
                     Ok(Done::Builtin(i)) => {
