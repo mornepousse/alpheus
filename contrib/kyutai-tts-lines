@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Kyutai TTS 1.6B (en_fr) fed one sentence per line: alpheus's line protocol for `[voice] tts`.
+
+The protocol (docs/superpowers/specs/2026-12-15-voice-design.md, "The line protocol"):
+
+- alpheus starts this engine once per reading, with `{dir}` replaced by the reading's folder, and
+  keeps its standard input open;
+- each line of standard input is one sentence (UTF-8, no line break inside);
+- for each line, in order, the engine writes `<dir>/<k>.wav` (k = 0, 1, ...: first as
+  `<k>.wav.part`, renamed once complete) and prints the file's absolute path on one line of
+  standard output, newline-terminated, then flushes;
+- at the end of its input it exits 0; on any error (an empty line included) it exits 1 with one
+  fixed line on standard error.
+
+The model (`kyutai/tts-1.6b-en_fr`, moshi) and the voice (a path of the `kyutai/tts-voices`
+repository) are loaded once, with the calls `moshi.run_tts` makes, on an NVIDIA GPU: there is no
+silent CPU fallback, `--device cuda` without CUDA fails. The network is never used
+(`HF_HUB_OFFLINE=1`): fetch the model and the voice once beforehand with your own tools. The
+text is never printed, logged or stored outside the WAVs. The WAVs are 16-bit mono PCM at the
+sample rate of the Mimi codec.
+
+In `[voice]`, with the Python of a venv that has moshi and a CUDA torch:
+
+    tts = ["/path/to/venv/bin/python", "-I", "/path/to/contrib/kyutai-tts-lines",
+           "--voice", "unmute-prod-website/developpeuse-3.wav", "--dir", "{dir}"]
+    player = ["play", "-q", "{file}", "tempo", "{speed}"]
+
+alpheus does not install this file nor moshi.
+"""
+
+import os
+
+# Before any import that may reach Hugging Face or compile: no network at reading time, and
+# no torch.compile (read when moshi is imported).
+os.environ["HF_HUB_OFFLINE"] = "1"
+os.environ["NO_TORCH_COMPILE"] = "1"
+
+import argparse  # noqa: E402
+import logging  # noqa: E402
+import sys  # noqa: E402
+import wave  # noqa: E402
+import warnings  # noqa: E402
+
+REPO = "kyutai/tts-1.6b-en_fr"
+CFG = 2.0  # the default of moshi.run_tts
+
+
+def fail(words: str) -> "None":
+    sys.stderr.write(f"kyutai-tts-lines: {words}\n")
+    sys.stderr.flush()
+    sys.exit(1)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Kyutai TTS 1.6B fed one sentence per line.")
+    parser.add_argument("--dir", required=True, help="folder the WAVs are written in")
+    parser.add_argument("--voice", default="unmute-prod-website/developpeuse-3.wav",
+                        help="path in the kyutai/tts-voices repository")
+    parser.add_argument("--device", default="cuda")
+    args = parser.parse_args()
+
+    folder = os.path.abspath(args.dir)
+    if not os.path.isdir(folder):
+        fail("no such folder")
+
+    # Nothing from the libraries reaches standard error: a log line could carry the text.
+    logging.disable(logging.CRITICAL)
+    warnings.filterwarnings("ignore")
+
+    try:
+        import torch
+        from moshi.models.loaders import CheckpointInfo
+        from moshi.models.tts import TTSModel
+    except Exception:
+        fail("moshi not importable")
+
+    try:
+        cuda_wanted = torch.device(args.device).type == "cuda"
+    except Exception:
+        fail("device not usable")
+    if cuda_wanted and not torch.cuda.is_available():
+        fail("CUDA not available")
+
+    try:
+        info = CheckpointInfo.from_hf_repo(REPO)
+        tts = TTSModel.from_checkpoint_info(
+            info, n_q=32, temp=0.6, cfg_coef=CFG, device=args.device
+        )
+        cfg_conditioning = None
+        if tts.valid_cfg_conditionings:  # distilled CFG, as in run_tts
+            cfg_conditioning = tts.cfg_coef
+            tts.cfg_coef = 1.0
+        if not tts.multi_speaker:
+            raise RuntimeError
+        attributes = tts.make_condition_attributes(
+            [tts.get_voice_path(args.voice)], cfg_conditioning
+        )
+        rate = int(tts.mimi.sample_rate)
+    except Exception:
+        fail("model or voice not loaded")
+
+    plain_cfg = cfg_conditioning is None
+    stdin = sys.stdin.buffer
+    stdout = sys.stdout
+    k = 0
+    while True:
+        raw = stdin.readline()
+        if not raw:
+            break
+        try:
+            text = raw.rstrip(b"\n").decode("utf-8")
+        except UnicodeDecodeError:
+            fail("line not UTF-8")
+        if not text.strip():
+            fail("empty line")
+        final = os.path.join(folder, f"{k}.wav")
+        part = final + ".part"
+        try:
+            entries = tts.prepare_script([text], padding_between=1)
+            result = tts.generate(
+                [entries], [attributes], prefixes=None,
+                cfg_is_no_prefix=plain_cfg, cfg_is_no_text=plain_cfg,
+            )
+            pieces = []
+            with torch.no_grad(), tts.mimi.streaming(1):
+                for frame in result.frames[tts.delay_steps:]:
+                    pieces.append(tts.mimi.decode(frame[:, 1:]))
+            pcm = torch.cat(pieces, dim=-1)[0, 0]
+            end = result.end_steps[0]
+            if end is not None:
+                pcm = pcm[: int(rate * (end + tts.final_padding) / tts.mimi.frame_rate)]
+            data = (pcm.clamp(-1, 1).float() * 32767).round().to(torch.int16).cpu()
+            if sys.byteorder == "big":
+                data = data.byteswap()
+            with wave.open(part, "wb") as out:
+                out.setnchannels(1)
+                out.setsampwidth(2)
+                out.setframerate(rate)
+                out.writeframes(data.numpy().tobytes())
+            os.rename(part, final)
+        except Exception:
+            fail("synthesis failed")
+        del text
+        try:
+            stdout.write(final + "\n")
+            stdout.flush()
+        except BrokenPipeError:
+            sys.exit(1)
+        k += 1
+    sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()

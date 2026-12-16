@@ -53,6 +53,21 @@ player = ["play", "-q", "{file}", "tempo", "{speed}"]   # the speed lives in the
 stt    = ["whisper-cli", "-m", "/path/ggml-base-q5_1.bin", "-l", "fr", "-nt", "-np", "-f", "{file}"]
 ```
 
+`contrib/kyutai-tts-lines` is the same protocol for Kyutai TTS 1.6B (`kyutai/tts-1.6b-en_fr`, moshi),
+for a machine with an **NVIDIA GPU and CUDA** and a venv of its own (moshi and a CUDA torch). It is a
+heavier, more natural voice than Pocket TTS: the default voice, `unmute-prod-website/developpeuse-3.wav`
+of the `kyutai/tts-voices` repository, is the very recording `estelle` comes from. `--voice` takes a
+path of that repository, `--device` defaults to `cuda`, and without CUDA the engine fails with one
+fixed line: there is no CPU fallback. Fetch the model and the voice once beforehand (the engine runs
+with `HF_HUB_OFFLINE=1`). On NixOS the venv's torch only sees the driver with
+`LD_LIBRARY_PATH=/run/opengl-driver/lib` in the daemon's environment.
+
+```toml
+[voice]
+tts    = ["/path/to/venv/bin/python", "-I", "/path/to/contrib/kyutai-tts-lines", "--voice", "unmute-prod-website/developpeuse-3.wav", "--dir", "{dir}"]
+player = ["play", "-q", "{file}", "tempo", "{speed}"]
+```
+
 Piper works either way: `tts = ["piper", "--model", "/path/voice.onnx", "--output_file", "{out}"]`
 with its text on standard input (a run per sentence), or behind a small wrapper that follows the line
 protocol if its load time matters. **A network voice sends the text off the machine**: alpheus never
@@ -112,6 +127,9 @@ what runs.
 | Pocket TTS, steady state | about 0.23x real time (0.15x with `--quantize`) | 0.6 to 0.8x real time |
 | Pocket TTS, peak RSS, held while it reads | 1,023 MB | 1,024 MB |
 | Pocket TTS, exit after the input ends | 0.4 to 0.6 s | 0.8 s |
+| Kyutai TTS 1.6B (RTX A2000 8 GB laptop, p16), first audio (model load plus sentence 0) | 5.9 to 8.5 s | not applicable (needs CUDA) |
+| Kyutai TTS 1.6B, steady state | about 0.6x real time | not applicable |
+| Kyutai TTS 1.6B, peak RSS / GPU memory, held while it reads | 3.8 to 4.3 GB / about 4.4 GB | not applicable |
 | Speed x2 holds (every sentence ready before the one before ends, at x2) | yes, 0 late of 11 | no: 3 to 17 sentences late, worst 1.3 to 2.3 s |
 | Speed x1 holds | yes | in 7 of 9 runs; in the other two, one sentence late by 0.07 to 0.29 s |
 | `--quantize` | works, peak RSS unchanged | **dies with SIGILL**: the int8 kernels need AVX2 |
@@ -122,6 +140,9 @@ What to write in `tts`, by machine:
 
 - **A fast machine:** Pocket TTS through `contrib/pocket-tts-lines`. The x2 speed holds and the first
   audio comes in about 4 s.
+- **A machine with an NVIDIA GPU:** `contrib/kyutai-tts-lines` for the most natural voice, at about
+  0.6x real time (a sentence of 5 s is ready in 3 s) and 4.4 GB of GPU memory while it reads; the
+  figures are one machine, a few runs, and are not those of pc-simu or the X230t.
 - **A potato machine (an X230t):** either Pocket TTS and a speed of x1 at most (the first audio takes
   about 9.5 s, and every `--quantize` run crashes without AVX2), or Piper, which starts at once and is
   light, at the price of a less intelligible voice.
