@@ -1,19 +1,12 @@
 //! Whether the session is locked: a screen locker of the user's own is running.
 //!
-//! No locker tells a bar when it ends. The logind session has a `LockedHint` property, but the
-//! lockers read (hyprlock, hypridle 0.1.7) never mention it, and the session's `Lock` signal can
-//! come without an `Unlock` when a locker is left by its password (it does not call `loginctl
-//! unlock-session`). A state kept from those would stay "locked" for ever. A locker is a process
-//! for as long as it holds the lock, so this looks for one by name, and only when the shutdown has a
-//! step to take or its warning's minute runs: nothing watches, nothing wakes at rest.
-//!
 //! Never:
 //! - run at rest: the caller asks when a step is due, never on a timer of its own;
 //! - log, or keep what it reads: a process's name is the user's business;
 //! - take unknown for locked: a `/proc` that cannot be read, or a locker this list does not know,
 //!   reads as not locked, which is the behaviour the shutdown had before it looked at all.
 //!
-//! See: docs/features/timer.md, and
+//! See: docs/features/timer.md ("How it is built": why a locker is found by its process), and
 //! docs/decisions.md ("A scheduled shutdown always warns a minute before, even when its time has
 //! passed").
 

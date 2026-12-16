@@ -1,11 +1,5 @@
 //! The scheduled shutdown's model: a wall-clock end, its warning, and everything it shows.
 //!
-//! The shutdown is a second slot beside the timer (`mod.rs`): it runs alongside any timer, never
-//! replaces one and is never replaced by one. This file holds its state (`Shutdown`), the steps it
-//! goes through (`next`: a warning a minute before the end, then the power off), the choices the
-//! Tools menu offers, the chip text and the one line kept in the state file. The wiring (`app.rs`)
-//! does the talking to the outside: the clock, the notification and the `[quick] poweroff` command.
-//!
 //! Never:
 //! - read a clock: the caller always passes `now` in Unix milliseconds;
 //! - read or write a file, run a command or start anything (a thread, a process, a timer);

@@ -1,17 +1,5 @@
 //! The focus timer's wiring: everything that ties the pure timer (`mod.rs`) to the running daemon.
 //!
-//! Every change to the timer, from a click, a key or an `alpheus-launch --timer` verb, goes
-//! through one function, `App::timer_do`, which saves the state, writes the log line, updates the
-//! chip and re-arms the deadline. The deadline (a `DeadlineTimer`, alpheus's one-shot timer on the
-//! event loop) is armed only while a timer runs, so an idle or paused timer wakes nothing. A
-//! suspended laptop's deadline can fire late, so the clock's minute tick also re-checks the timer.
-//! This file also sends the end's notification and plays its sound, and reads and writes the state
-//! file.
-//!
-//! The scheduled shutdown (`shutdown.rs`) lives beside the timer here: its own deadline, armed only
-//! while a shutdown is scheduled, its warning notice (critical, with a Cancel action) and, at its
-//! end, the `[quick] poweroff` command through the executor. It never touches the timer's model.
-//!
 //! Never:
 //! - start a thread: everything runs on the event loop;
 //! - wait for the end's sound: it is started through the daemon's executor (the object every

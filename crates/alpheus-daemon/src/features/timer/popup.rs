@@ -1,12 +1,5 @@
 //! The timer popup's content: the rows it shows and what a key or the pointer asks of the timer.
 //!
-//! The popup is the small window that opens under the timer's chip. Its first row is the status of
-//! the timer, then a separator, then the actions the timer's state offers (a running countdown
-//! offers Pause, Add 1 min and Stop; an idle timer offers to start one). This file holds the
-//! rows, which action is selected, and what each key, the pointer and the wheel do. It does not
-//! change the timer itself: it answers with a `TimerAction` and the wiring (`app.rs`) acts on it.
-//! The window itself (`PopupBody::Timer`) and the one-second tick are the wiring's too.
-//!
 //! Never:
 //! - read a clock (the caller passes `now`);
 //! - start a thread, a process or a command;

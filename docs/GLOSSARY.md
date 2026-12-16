@@ -32,7 +32,7 @@ the page on a click, through `[network] portal` ([the network's extras](features
 ### Chip
 
 The small block a module draws in the bar for a state, a glyph and sometimes a text: the timer's
-`TimerChip` (`timer/mod.rs`) is the example.
+`TimerChip` (`features/timer/mod.rs`) is the example.
 
 ### Deadline timer
 

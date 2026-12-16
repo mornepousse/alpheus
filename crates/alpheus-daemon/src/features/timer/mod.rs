@@ -1,12 +1,5 @@
 //! The focus timer's model: a countdown, a Pomodoro or a stopwatch, and everything it shows.
 //!
-//! This is the pure half of the timer. It holds the timer's state (`Timer`), every change that can
-//! be made to it (`Change`), the end it can come to (`End`), the chip the bar draws (`TimerChip`),
-//! the next moment that chip changes, the one line kept in the state file, and the notification an
-//! end becomes. The other half, `app.rs`, does the talking to the outside: it reads the clock, the
-//! keys and the file, and hands this file every time it needs as Unix milliseconds (wall-clock
-//! time counted from 1 January 1970).
-//!
 //! Never:
 //! - read a clock: the caller always passes `now`, so a test can pick any time it likes;
 //! - read or write a file, or start anything (a thread, a process, a timer).

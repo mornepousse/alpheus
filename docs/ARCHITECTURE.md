@@ -286,7 +286,7 @@ Each move updates its row.
 | [Resources](features/resources.md) | `resources/`, `sources/resources.rs`, `config/resources.rs` | no |
 | [Shield](features/shield.md) | `shield/`, `quick/shield.rs` | no |
 | [Themes](features/themes.md) | `appearance.rs`, `painter/`, `background.rs`, `placement.rs` | no |
-| [Timer](features/timer.md) | `timer/` | no |
+| [Timer](features/timer.md) | `features/timer/` | yes |
 | [Tools menu](features/tools-menu.md) | `features/launcher/tools/` | yes |
 | [Tray](features/tray.md) | `tray/`, `session_bus/` | no |
 | [Wallpaper](features/wallpaper.md) | `wallpaper/`, `wallpaper.rs`, `state_file.rs` | no |
@@ -427,7 +427,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   `camera_app.rs`) a watch on `/dev/video*` plus one debounced `/proc/*/fd` scan.
   **Architecture invariant:** `the_camera_watch_opens_nothing_under_dev`,
   `the_camera_logs_name_no_process`, `the_privacy_module_has_no_panicking_path`.
-- **`timer/`** ([the focus timer](features/timer.md), the reference feature: `mod.rs` model,
+- **`features/timer/`** ([the focus timer](features/timer.md), the reference feature: `mod.rs` model,
   `app.rs` glue, `popup.rs`) and the scheduled shutdown beside it (`shutdown.rs`, pure). Two
   `DeadlineTimer`s: the timer's, armed only while a timer runs, and the shutdown's, armed only while a
   shutdown is scheduled; the models read no clock.
