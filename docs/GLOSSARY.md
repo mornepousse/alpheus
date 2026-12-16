@@ -23,6 +23,12 @@ or wake-up bound; it refuses a debug build, so it is run in release (see
 The event-loop library the daemon is built on: it waits on file descriptors, channels and timers
 and calls one callback per source; Wayland (through smithay-client-toolkit) is one of them.
 
+### Captive portal
+
+A Wi-Fi network whose login page must be visited before it routes anything. NetworkManager reports
+one only when a connectivity check URI is set; alpheus then gives one bubble per episode and opens
+the page on a click, through `[network] portal` ([the network's extras](features/network.md#the-captive-portal)).
+
 ### Chip
 
 The small block a module draws in the bar for a state, a glyph and sometimes a text: the timer's
@@ -102,10 +108,16 @@ modules.
 The `Needs` bit flags in `modules.rs`: the sources a module asks for. `startup::wanted` reads them
 from the `modules` list, so a module that is not listed starts nothing.
 
+### Night light
+
+The warm tint of the screen at night, applied by the daemon through the compositor's gamma
+(`zwlr_gamma_control_v1`, `features/auto/gamma.rs`), either from the quick panel's row or from
+`[auto] night_light` ([automatic behaviours](features/auto.md#night-light)).
+
 ### Pill
 
 The small bar of the on-screen display that shows a volume, microphone or brightness level for a
-moment (`osd/`); also the module-colours mode `pills` (`module_colors = "pills"`), which fills a
+moment (`osd/`), and the one that shows the reading of [voice](features/voice.md) (`features/voice/pill.rs`); also the module-colours mode `pills` (`module_colors = "pills"`), which fills a
 block with its hue.
 
 ### Popup body
@@ -125,6 +137,11 @@ see the test go red, restore it (see [`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 Proportional set size, the memory figure alpheus is measured in: a process's share of each page it
 maps, read from `/proc/<pid>/smaps_rollup`; the budget tests print it and, for leak bounds, assert
 `Anonymous:` (heap, stacks, written data) instead.
+
+### Quick Look
+
+The launcher's preview of a file row (`Ctrl+Space`): an existing thumbnail or the head of a text
+file, decoded on one short-lived thread ([the launcher](features/launcher.md#quick-look)).
 
 ### Quiet window
 

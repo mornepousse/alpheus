@@ -263,6 +263,7 @@ Each move updates its row.
 | Feature | Where it is | Moved |
 |---|---|---|
 | Battery (the model, a feature of the bar and the panel) | `features/battery/` (`mod.rs` the model, `config.rs`, `bus.rs` the UPower reader, `charge.rs` and `charge/act.rs` the charge limit, `alert.rs` the low-battery alerts, `app.rs` the object that holds the alerts and the charge tap and feeds them, `chip.rs` the bar's chip and tooltip, `panel.rs` the quick settings row) | yes |
+| [Automatic behaviours](features/auto.md) | `features/auto/` (`config.rs` the `[auto]` table; `power.rs`, `shield.rs`, `headset.rs`, `night.rs` the pure machines; `gamma.rs` the one file that speaks `zwlr_gamma_control_v1`; `app.rs` the glue, `AutoApp`) | yes |
 | [Bar](features/bar.md) | `segments.rs`, `modules.rs`, `layout.rs`, `grid.rs`, `painter.rs`, `background.rs`, `state.rs` | no |
 | [Calendar](features/calendar.md) | `calendar/` | no |
 | [Captures](features/captures.md) | `captures/` | no |
@@ -273,7 +274,7 @@ Each move updates its row.
 | [Failed units](features/failed.md) | `failed/`, `sources/dbus/units.rs` | no |
 | [Hooks](features/hooks.md) | `hooks/` | no |
 | [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
-| [Launcher](features/launcher.md) | `features/launcher/` (`files.rs` and `files/` the recent files and Quick Look, `actions.rs` the action list, `queries.rs` the query history) | yes |
+| [Launcher](features/launcher.md) | `features/launcher/` (`files.rs` and `files/` the recent files and Quick Look, `actions.rs` the action list, `queries.rs` the query history, `symbols.rs` and `symbols/` the `:` tables, pure) | yes |
 | [Media](features/media.md) | `media/`, `session_bus/mpris.rs` | no |
 | [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch.rs` the glue) | yes |
 | [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
@@ -485,6 +486,11 @@ Each has a page in [`features/`](features/README.md) unless noted.
   live only while it is open.
   **Architecture invariant:** `notes_files_are_written_only_through_state_file`,
   `the_notes_timer_and_pipe_live_only_while_open`, `nothing_of_the_tabs_is_resident_while_closed`.
+- **`features/auto/`** ([automatic behaviours](features/auto.md)). One pure machine per behaviour (power
+  saving, Shield on an untrusted Wi-Fi, the headset pause, the night light), each armed by its own
+  `[auto]` key and absent otherwise; `app.rs` feeds them from messages the daemon already receives and
+  carries out their orders through the executor. `gamma.rs` is the only file that names the gamma
+  protocol. None of them has a timer or a thread of its own: the night light follows the clock's tick.
 - **`clipboard/`** (the history, off unless enabled, [clipboard](features/clipboard.md)).
   `control.rs` is the one file that names the data-control protocols and the only `set_selection`;
   text only, bounded, memory only.
