@@ -4,6 +4,7 @@
 
 use super::DiagItem;
 use super::Loadable;
+use super::VoiceItem;
 use super::action::Command;
 use super::worker::Update;
 use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, Profiles, Volume, VpnProfile, WifiNetwork};
@@ -13,9 +14,10 @@ use alpheus_common::radios::rfkill::Airplane;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::shield::ShieldBody;
+use alpheus_common::wire::voice::VoiceBody;
 
-/// What the worker has read, one field per domain that the Home, Sound, Network, Bluetooth and
-/// Displays tabs show.
+/// What the worker has read, one field per domain that the Home, Sound, Network, Bluetooth,
+/// Displays and Voice tabs show.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Data {
     pub volume: Loadable<Volume>,
@@ -50,6 +52,8 @@ pub struct Data {
     pub wifi: Loadable<Vec<WifiNetwork>>,
     /// Whether the connection is behind a captive portal (read with the Wi-Fi list).
     pub portal: Loadable<bool>,
+    /// The Voice tab's settings, as the daemon states them (names only).
+    pub voice: Loadable<VoiceBody>,
 }
 
 impl Data {
@@ -74,6 +78,7 @@ impl Data {
             Update::Vpn(r) => self.vpn = r.into(),
             Update::Wifi(r) => self.wifi = r.into(),
             Update::Portal(r) => self.portal = r.into(),
+            Update::Voice(r) => self.voice = r.map_or_else(Loadable::Failed, Loadable::Ready),
             other => return Some(other),
         }
         None
@@ -134,4 +139,6 @@ pub enum Item {
     WifiShare,
     /// `Log in…`: the captive portal's page, opened by the daemon.
     WifiLogin,
+    /// A row of the Voice tab.
+    Voice(VoiceItem),
 }

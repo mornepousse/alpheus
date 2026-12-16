@@ -3,7 +3,9 @@ use crate::features::voice::Note;
 use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
 
 fn app(text: &str) -> VoiceApp {
-    VoiceApp::new(&crate::config::BarConfig::from_text(text).unwrap().voice)
+    // The state folder is one that does not exist: a test never reads the owner's.
+    let config = crate::config::BarConfig::from_text(text).unwrap().voice;
+    VoiceApp::in_dirs(&config, alpheus_common::paths::runtime_dir().join("alpheus"), std::env::temp_dir().join("alpheus-voice-no-state"))
 }
 
 #[test]
@@ -50,7 +52,7 @@ fn dropping_the_feature_ends_every_child() {
     let config = crate::config::BarConfig::from_text("[voice]\nstt = [\"s\", \"{file}\"]\n").unwrap().voice;
     let exec = FakeExecutor::new();
     exec.watch_ok("pw-record", None);
-    let mut v = VoiceApp::in_dir(&config, dir.clone());
+    let mut v = VoiceApp::in_dirs(&config, dir.clone(), dir.join("state"));
     v.dictate(&exec, &Vec::new, DictateVerb::Toggle);
     assert!(dir.join("dictation.wav").exists());
     let child = exec.children().remove(0);
@@ -68,7 +70,7 @@ fn a_dictation_reads_as_running_to_the_verbs() {
     let dir = std::env::temp_dir().join(format!("alpheus-voice-run-{}", std::process::id()));
     let exec = FakeExecutor::new();
     exec.watch_ok("pw-record", None);
-    let mut v = VoiceApp::in_dir(&config, dir.clone());
+    let mut v = VoiceApp::in_dirs(&config, dir.clone(), dir.join("state"));
     assert_eq!(v.answer(&Request::Read(ReadVerb::Selection)), Reply::Done);
     v.dictate(&exec, &Vec::new, DictateVerb::Toggle);
     assert_eq!(v.answer(&Request::Read(ReadVerb::Selection)), Reply::Error("dictation is running".into()));
@@ -83,7 +85,7 @@ fn the_one_timer_follows_the_stop_limit() {
     let dir = std::env::temp_dir().join(format!("alpheus-voice-stop-{}", std::process::id()));
     let exec = FakeExecutor::new();
     exec.watch_ok("pw-record", None);
-    let mut v = VoiceApp::in_dir(&config, dir.clone());
+    let mut v = VoiceApp::in_dirs(&config, dir.clone(), dir.join("state"));
     v.dictate(&exec, &Vec::new, DictateVerb::Toggle);
     let cap = v.deadline().expect("the cap");
     v.dictate(&exec, &Vec::new, DictateVerb::Toggle);

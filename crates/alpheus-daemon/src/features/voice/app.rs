@@ -3,9 +3,11 @@
 
 mod dictate;
 mod read;
+mod state;
 
 use super::dictation::DictView;
 use super::pill::PillView;
+use super::settings::{self, Held};
 use super::surface;
 use super::{KeyAct, Lexicon, Note, State, Verb, VoiceConfig, load_lexicon, prepare, verdict};
 use crate::captures::{Plan, plan_read};
@@ -13,7 +15,7 @@ use crate::deadline::DeadlineTimer;
 use crate::log::write as log;
 use crate::wayland::App;
 use alpheus_common::exec::Watched;
-use alpheus_common::launcher_ipc::{DictateVerb, NOT_YET, ReadVerb, Reply, Request, wipe};
+use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb, Reply, Request, wipe};
 use dictate::{Cx, Dictator, Out, Ready};
 use read::Reading;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
@@ -26,6 +28,8 @@ use std::time::Instant;
 pub enum Source {
     Selection(Instant),
     Area(Instant),
+    /// The configured sample sentence (the control center's Voice tab).
+    Sample(Instant),
 }
 
 /// What `[voice]` switched on, and the state of what runs. Nothing is bound or armed while both
@@ -42,6 +46,10 @@ pub(crate) struct VoiceApp {
     area_pressed: Option<Instant>,
     /// `$XDG_RUNTIME_DIR/alpheus`, where the private files are.
     dir: PathBuf,
+    /// `$XDG_STATE_HOME/alpheus`, where the page's choices are kept.
+    state_dir: PathBuf,
+    /// The speed and voice the page chose, read once at the start and only with read aloud on.
+    held: Held,
     dictator: Dictator,
     /// The reading in progress, if any; its children are on the loop only while it runs.
     reading: Option<Reading>,
@@ -53,6 +61,28 @@ pub(crate) struct VoiceApp {
     pub(super) pill: Option<surface::OpenPill>,
     /// The pill was refused (no pool, no buffer) and logged for this view: not again at each sync.
     pill_refused: bool,
+}
+
+/// What the state file holds, ranked against `config`; a stale voice is logged once, here. The
+/// file is read only while read aloud is on: off, nothing is touched. A file that is not ours is
+/// ignored and said once; one too large or unreadable reads as nothing.
+fn load_held(config: &VoiceConfig, state_dir: &std::path::Path) -> Held {
+    if !config.reads() {
+        return Held::default();
+    }
+    let saved = match crate::state_file::read_voice(state_dir) {
+        crate::state_file::PrivateRead::Bytes(bytes) => settings::parse(&bytes),
+        crate::state_file::PrivateRead::NotOurs => {
+            log("voice: state not ours");
+            settings::Saved::default()
+        }
+        _ => settings::Saved::default(),
+    };
+    let held = Held::from(&saved, config);
+    if held.stale {
+        log("voice: saved voice not offered");
+    }
+    held
 }
 
 /// Which child a pidfd is for; the generation (in the watch) drops a stale end.
@@ -78,11 +108,12 @@ pub(super) struct Running {
 
 impl VoiceApp {
     pub(crate) fn new(config: &VoiceConfig) -> VoiceApp {
-        VoiceApp::in_dir(config, alpheus_common::paths::runtime_dir().join("alpheus"))
+        VoiceApp::in_dirs(config, alpheus_common::paths::runtime_dir().join("alpheus"), alpheus_common::paths::state_dir())
     }
 
-    /// As `new`, with the private folder given (the tests').
-    fn in_dir(config: &VoiceConfig, dir: PathBuf) -> VoiceApp {
+    /// As `new`, with the private folder and the state folder given (the tests').
+    fn in_dirs(config: &VoiceConfig, dir: PathBuf, state_dir: PathBuf) -> VoiceApp {
+        let held = load_held(config, &state_dir);
         VoiceApp {
             config: config.clone(),
             note: None,
@@ -91,6 +122,8 @@ impl VoiceApp {
             lexicon_skip_logged: false,
             area_pressed: None,
             dir,
+            state_dir,
+            held,
             dictator: Dictator::new(config),
             reading: None,
             generations: std::cell::Cell::new(0),
@@ -145,6 +178,12 @@ impl VoiceApp {
     /// Whether the skipped lexicon is to be logged: once, not at every key.
     fn lexicon_skip_to_log(&mut self) -> bool {
         !std::mem::replace(&mut self.lexicon_skip_logged, true)
+    }
+
+    /// The sentences of a text to read with the lexicon applied (a selection, an area, the sample).
+    fn prepared(&mut self, text: String) -> Vec<String> {
+        let lexicon = self.lexicon();
+        self.sentences_of(text, lexicon.as_ref())
     }
 
     /// The sentences of a text to read, the text wiped; nothing to read leaves the note.
@@ -216,9 +255,10 @@ fn guard(f: impl FnOnce() -> Reply) -> Reply {
 }
 
 fn answer_request(app: &mut App, request: &Request) -> Reply {
-    // The Voice tab's verbs answer `not yet` until the voice settings exist.
-    if matches!(request, Request::VoiceSettings | Request::VoiceSet(_) | Request::Read(ReadVerb::Sample)) {
-        return Reply::Error(NOT_YET.into());
+    match request {
+        Request::VoiceSettings => return app.voice.settings_reply(),
+        Request::VoiceSet(to) => return app.voice.set(to),
+        _ => {}
     }
     let reply = app.voice.answer(request);
     if reply != Reply::Done {
@@ -227,6 +267,7 @@ fn answer_request(app: &mut App, request: &Request) -> Reply {
     match request {
         Request::Read(ReadVerb::Area) => return read_area(app),
         Request::Read(ReadVerb::Selection) => read_selection(app),
+        Request::Read(ReadVerb::Sample) => read_sample(app),
         Request::Read(verb) => read::verb(app, *verb),
         Request::Dictate(verb) => dictate_verb(app, *verb),
         _ => {}
@@ -246,6 +287,13 @@ fn read_selection(app: &mut App) {
         }
         app.voice.note = Some(Note::NothingToRead);
     }
+}
+
+/// `--read sample`: the configured sentence, read like a selection (the lexicon, the saved speed and
+/// voice), replacing a reading in progress.
+fn read_sample(app: &mut App) {
+    let text = app.voice.config.sample.clone();
+    read_text(app, Source::Sample(Instant::now()), text);
 }
 
 /// `--read area`: the capture flow with the reading goal; refused as `--capture ocr` is.
@@ -427,7 +475,14 @@ impl VoiceApp {
 
     /// A dictation verb; the key while idle stops a reading first.
     fn dictate(&mut self, exec: &dyn alpheus_common::exec::Executor, copy: &dyn Fn() -> Vec<String>, verb: DictateVerb) -> Out {
-        let rcx = read::ReadCx { exec, dir: &self.dir, config: &self.config, generations: &self.generations };
+        let rcx = read::ReadCx {
+            exec,
+            dir: &self.dir,
+            config: &self.config,
+            generations: &self.generations,
+            speed: self.held.speed(&self.config),
+            voice: None,
+        };
         let cx = Cx { exec, dir: &self.dir, config: &self.config, copy_source: copy, copy: std::cell::OnceCell::new() };
         let mut stopped = read::ReadOut::default();
         let reading = &mut self.reading;
@@ -462,8 +517,7 @@ impl VoiceApp {
 /// A text to read aloud, from the selection or an area: split, the lexicon applied, the text
 /// wiped, then handed to the reading.
 pub(crate) fn read_text(app: &mut App, source: Source, text: String) {
-    let lexicon = app.voice.lexicon();
-    let sentences = app.voice.sentences_of(text, lexicon.as_ref());
+    let sentences = app.voice.prepared(text);
     if !sentences.is_empty() {
         read::begin(app, source, sentences);
     }

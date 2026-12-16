@@ -38,11 +38,13 @@ use crate::displays::Plan;
 use crate::displays::wire::Snapshot;
 use alpheus_common::launcher_ipc::DndEnd;
 use alpheus_common::launcher_ipc::NightSet;
+use alpheus_common::launcher_ipc::VoiceSet;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::radios::rfkill::Airplane;
 use alpheus_common::wire::battery::BatteryBody;
 use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::shield::ShieldBody;
+use alpheus_common::wire::voice::VoiceBody;
 use std::ffi::OsString;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -78,6 +80,8 @@ pub enum Domain {
     Vpn,
     /// The Wi-Fi list (Network): read when the tab is shown and after an action, never on its period.
     Wifi,
+    /// The Voice tab's settings, asked of the daemon.
+    Voice,
     /// The failed units of both managers.
     Failed,
     /// The session health checks that are cheap enough to repeat.
@@ -93,7 +97,7 @@ impl Domain {
     }
 
     /// Every domain.
-    pub const ALL: [Domain; 20] = [
+    pub const ALL: [Domain; 21] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
@@ -112,6 +116,7 @@ impl Domain {
         Domain::Airplane,
         Domain::Vpn,
         Domain::Wifi,
+        Domain::Voice,
         Domain::Failed,
         Domain::Health,
     ];
@@ -184,6 +189,10 @@ pub enum Op {
     ShieldAllow(u32),
     /// Restarts or clears a user unit (never a system one: those run in the TUI's own window).
     UnitUser(UnitAction, String),
+    /// Saves a reading speed or a voice, or forgets them: asked of the daemon.
+    VoiceSet(VoiceSet),
+    /// Asks the daemon to read the configured sample with the chosen settings.
+    VoiceSample,
     /// Asks the alpheus daemon to re-read its failed-units count; answered by `Update::Poke`.
     FailedRefresh,
     /// Puts the bug report on the clipboard: the text on the copy program's standard input.
@@ -261,6 +270,7 @@ pub enum Update {
     Wifi(BResult<Vec<WifiNetwork>>),
     /// Read with the Wi-Fi list (one update more for `Domain::Wifi`).
     Portal(BResult<bool>),
+    Voice(Result<VoiceBody, String>),
     Failed(Scope, BResult<Vec<FailedUnit>>),
     Health(HealthRead),
     Diag(DiagRead, DiagResult),
@@ -300,13 +310,15 @@ impl Op {
             Op::ShieldToggle | Op::ShieldAllow(_) => &[Domain::Shield],
             Op::NightSet(_) => &[Domain::NightAuto],
             Op::UnitUser(..) => &[Domain::Failed],
+            Op::VoiceSet(_) => &[Domain::Voice],
             Op::Power(_)
             | Op::PowerEntry(_)
             | Op::FailedRefresh
             | Op::Copy { .. }
             | Op::WifiRescan
             | Op::WifiShare(_)
-            | Op::PortalLogin => &[],
+            | Op::PortalLogin
+            | Op::VoiceSample => &[],
         }
     }
 }
@@ -358,6 +370,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Airplane => Update::Airplane(b.airplane.read()),
         Domain::Vpn => Update::Vpn(b.network.vpn_profiles()),
         Domain::Wifi => Update::Wifi(b.network.wifi_list()),
+        Domain::Voice => Update::Voice(b.voice.read()),
         Domain::Failed => Update::Failed(Scope::System, b.diagnostics.failed(Scope::System)),
         Domain::Health => Update::Health(health(b, var)),
     }
@@ -444,6 +457,8 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::ShieldAllow(id) => b.shield.allow(*id).map_err(BackendError::Daemon),
         Op::UnitUser(a, unit) => b.diagnostics.user_action(*a, unit),
         Op::Copy { argv, text } => b.diagnostics.copy(argv, text),
+        Op::VoiceSet(to) => b.voice.set(to).map_err(BackendError::Daemon),
+        Op::VoiceSample => b.voice.sample().map_err(BackendError::Daemon),
         Op::FailedRefresh => match b.poke.failed_refresh() {
             PokeAnswer::Done => Ok(()),
             PokeAnswer::Unreachable(why) => Err(BackendError::Daemon(why)),

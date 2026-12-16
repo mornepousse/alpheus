@@ -44,6 +44,7 @@ pub mod report_views;
 pub mod run;
 mod sound;
 pub mod tab;
+pub mod voice;
 pub mod worker;
 
 #[cfg(test)]
@@ -65,6 +66,7 @@ use labels::{op_label, update_domain};
 use ratatui::layout::Rect;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
+pub use voice::VoiceItem;
 use worker::{Domain, Op, Request, Update};
 
 /// Slider step (-/+ keys, scroll wheel).
@@ -227,6 +229,7 @@ pub struct App {
     pub wifi_share: Option<std::path::PathBuf>,
     pub appearance: AppearanceTab,
     pub diag: DiagnosticsTab,
+    pub voice: voice::VoiceTab,
     /// Slider currently being dragged with the mouse, and its bar.
     pub(crate) dragging: Option<(SliderId, Rect)>,
     /// When the shown tab was last asked for a whole refresh (`on_tick` compares it with the
@@ -281,6 +284,7 @@ impl App {
             wifi_share: None,
             appearance: AppearanceTab::default(),
             diag: DiagnosticsTab::default(),
+            voice: voice::VoiceTab::default(),
             dragging: None,
             last_refresh: now,
             requests: Vec::new(),
@@ -463,7 +467,9 @@ impl App {
             | Op::KeepDisplays
             | Op::RevertDisplays
             | Op::NightSet(_)
-            | Op::FailedRefresh => {
+            | Op::FailedRefresh
+            | Op::VoiceSet(_)
+            | Op::VoiceSample => {
                 return None;
             }
             Op::SetDefault(id) => {
@@ -582,6 +588,7 @@ impl App {
             Domain::Airplane => self.data.airplane.is_failed(),
             Domain::Vpn => self.data.vpn.is_failed(),
             Domain::Wifi => self.data.wifi.is_failed(),
+            Domain::Voice => self.data.voice.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
         }
@@ -636,6 +643,7 @@ impl App {
             Tab::Appearance => appearance::items(),
             Tab::Diagnostics => self.diag_items(),
             Tab::Displays => displays::items(self),
+            Tab::Voice => voice::items(&self.data.voice),
         }
     }
 
@@ -750,6 +758,7 @@ impl App {
             Some(Item::WifiMore) => self.run_command(Command::Open(External::Network), now),
             Some(Item::WifiShare) => self.wifi_share(),
             Some(Item::WifiLogin) => self.send_op(Op::PortalLogin),
+            Some(Item::Voice(item)) => voice::activate(self, &item, &*run::process_env()),
             _ => {}
         }
     }
@@ -762,6 +771,8 @@ impl App {
             Some(Item::Toggle(ToggleId::Dnd)) if dir > 0 => self.dnd_open(),
             Some(Item::DisplayProfiles) => self.profile_bar_move(dir),
             Some(Item::NightLight) => displays::night_adjust(self, dir),
+            Some(Item::Voice(VoiceItem::Speed)) => voice::adjust(self, dir > 0),
+            Some(Item::Voice(VoiceItem::Choice)) => voice::choose(self, dir > 0),
             _ => {}
         }
     }

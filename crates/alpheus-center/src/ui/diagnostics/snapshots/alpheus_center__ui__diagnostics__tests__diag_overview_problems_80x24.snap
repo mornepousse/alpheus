@@ -1,8 +1,8 @@
 ---
-source: crates/alpheus/src/ui/diagnostics/tests.rs
+source: crates/alpheus-center/src/ui/diagnostics/tests.rs
 expression: "rows(&a, 80, 24)"
 ---
-  1 Home  2 Sound  3 Network  4 BT  5 Power  6 Displays  7 Theme  8 Diag        
+  1 Home 2 Sound 3 Network 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice       
                                                                                 
  Session health                                                    ✗ 2 problems 
    ✓ Mango answers                                                              

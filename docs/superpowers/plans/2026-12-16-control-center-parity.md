@@ -338,14 +338,14 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
   - `pub fn fill(template: &[String], out: Option<&Path>, file: Option<&Path>, dir: Option<&Path>, speed: Option<Speed>, voice: Option<&VoiceArg>) -> Vec<String>` (`{voice}` replaced whole, only with `Some`).
   - New guardrail `voice_args_are_built_only_from_the_config`: `VoiceArg(` appears in production code only in `features/voice/config.rs`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `voices_are_checked` (table, each error names `voice.voices`, `voice.tts` or `voice.sample` and never the value): `{voice}` twice in `tts`; `{voice}` in `player`; `{voice}` without `voices`; `voices` without `{voice}`; 33 entries; a duplicate name; an empty name; a 49-byte name; a name with `\n` (Review Focus 4); a value with a NUL; a 4,097-byte value; `sample = ""`. A valid list passes.
   - `the_voice_reaches_only_its_argument_whole`: `fill(["eng", "--voice", "{voice}", "--dir", "{dir}"], …, Some(&arg))` → `["eng", "--voice", "voices/alpha.wav", "--dir", "/r"]`; with `None`, `{voice}` stays as written (unreachable after `checked`, documented); a value with spaces stays one element.
   - `voice_text_never_in_an_argv` stays as it is and passes (the signature adds `Option<&VoiceArg>`, no text type).
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice::config voice::argv | tail` → FAIL.
-- [ ] **Step 3:** Implement; every existing `fill` call passes `None` for now.
-- [ ] **Step 4:** Run → PASS with `--test guardrails_voice`. Mutate: build a `VoiceArg(` in `app/read.rs`, see the new guardrail fail; drop the `{voice}`-in-`player` check, see its line fail; restore.
-- [ ] **Step 5:** Commit `feat(voice): a list of voices in [voice] and the {voice} placeholder`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice::config voice::argv | tail` → FAIL.
+- [x] **Step 3:** Implement; every existing `fill` call passes `None` for now.
+- [x] **Step 4:** Run → PASS with `--test guardrails_voice`. Mutate: build a `VoiceArg(` in `app/read.rs`, see the new guardrail fail; drop the `{voice}`-in-`player` check, see its line fail; restore.
+- [x] **Step 5:** Commit `feat(voice): a list of voices in [voice] and the {voice} placeholder`.
 
 ### Task 12: `settings.rs` and the state file
 
@@ -362,15 +362,15 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 - Produces in `state_file.rs`: `pub const VOICE_FILE: &str = "voice";` `const VOICE_READ_CAP: u64 = 256;` `pub fn read_voice(state_dir: &Path) -> PrivateRead` (cap 256; `TooLarge` read as nothing), `pub fn save_voice(state_dir: &Path, text: &str) -> io::Result<()>`, `pub fn remove_voice(state_dir: &Path) -> io::Result<()>` — never logging.
 - New guardrail `the_voice_state_is_written_only_through_state_file`: no `write_private(`, `remove_private(`, `std::fs::` write or `File::create` under `features/voice/` naming the voice file; `VOICE_FILE` used only in `state_file.rs`.
 
-- [ ] **Step 1: Write the failing tests** (`settings/tests.rs`, `state_file.rs` tests):
+- [x] **Step 1: Write the failing tests** (`settings/tests.rs`, `state_file.rs` tests):
   - `bad_state_leaves_the_value_unset` (table): absent, `garbage`, `speed=49`, `speed=301`, `speed=152`, `speed=`, invalid UTF-8 in the voice line, a line without `=`, an unknown key (the other value still read).
   - `precedence_of_speed_and_voice`: no state → config speed, first voice; state speed and voice → them; a stale name → index 0 and `stale`; `SpeedAt::Nowhere` → `body.speed_at == Nowhere` and the config speed ignored either way.
   - `the_body_says_reads_no_when_off`: `tts = []` → `VoiceBody::Off`.
   - `read_voice_refuses_what_is_not_ours` (state_file): a link, a directory, 257 bytes → not `Bytes`; mode 0600 after `save_voice`; `remove_voice` of an absent file is `Ok`.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice::settings state_file | tail` → FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run → PASS with `--test guardrails_voice` (`voice_logs_are_fixed_words` now scans `settings.rs`). Mutate: accept `speed=152`, see the table fail; make the stale case drop the name, see the precedence test fail; restore.
-- [ ] **Step 5:** Commit `feat(voice): the saved speed and voice, parsed, printed and ranked`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice::settings state_file | tail` → FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run → PASS with `--test guardrails_voice` (`voice_logs_are_fixed_words` now scans `settings.rs`). Mutate: accept `speed=152`, see the table fail; make the stale case drop the name, see the precedence test fail; restore.
+- [x] **Step 5:** Commit `feat(voice): the saved speed and voice, parsed, printed and ranked`.
 
 ### Task 13: `VoiceApp` holds the settings and the reading uses them
 
@@ -380,14 +380,14 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 **Interfaces:**
 - Produces: `VoiceApp` gains `held: Held` and `state_dir: PathBuf`; `VoiceApp::in_dirs(config: &VoiceConfig, runtime: PathBuf, state: PathBuf) -> VoiceApp` (the test entry; `new` passes `paths::state_dir()`); the file is read only inside `if config.reads()`. `fn stale_logged: bool` field (one log). New guardrail `the_voice_state_is_read_only_when_read_aloud_is_on`: in `app.rs`, `read_voice(` appears once and after `.reads()` within the same function body.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `off_costs_nothing` (spec): `tts = []`, a state directory that is a regular file (any read through it fails loudly, `dir_is_ours` refuses): `VoiceApp::in_dirs` builds, `held == Held::default()`, and the answer to `voice-settings` encodes `reads no` only.
   - `the_next_reading_uses_the_saved_speed_and_voice`: state `speed=150\nvoice=Beta\n`, `{voice}` in `tts`; a reading started on `FakeExecutor` records the argv with `voices/beta.wav` and the player's `{speed}` as `1.5`.
   - `a_stale_voice_falls_back_logs_once_and_keeps_the_file`: state `voice=Gone` → first voice in the argv; the file's bytes unchanged.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice::app | tail` → FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run → PASS with `--test guardrails_voice`. Mutate: move the read before the `reads()` check, see `off_costs_nothing` and the new guardrail fail; restore.
-- [ ] **Step 5:** Commit `feat(voice): the reading starts with the saved speed and voice`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice::app | tail` → FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run → PASS with `--test guardrails_voice`. Mutate: move the read before the `reads()` check, see `off_costs_nothing` and the new guardrail fail; restore.
+- [x] **Step 5:** Commit `feat(voice): the reading starts with the saved speed and voice`.
 
 ### Task 14: `voice-settings`, `voice-set`, and the pill's speed kept
 
@@ -401,16 +401,16 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
   - `pub(super) fn reading_ended(app: &mut App)`: when the reading's speed differs from `Held`'s speed in effect **and** a step happened since the reading started or since the last reset (`Reading.stepped_since_base: bool`, set by a step, cleared by reset), save it once.
   - Logs: `voice: state not saved ({kind:?})`, `voice: state not removed ({kind:?})`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `set_writes_only_on_change`: two `voice-set speed 150` → one write (the file's mtime or a write counter in the test's dir); `voice-set voice Alpha` when Alpha is held → no write.
   - `set_refuses_with_fixed_words` (table above).
   - `reset_removes_the_file_and_restores_the_config`.
   - `a_stepped_speed_is_saved_once_at_the_end` (Q3): two `faster` steps then the reading ends → one write, `speed=150`; a reading with no step → no write; steps back to the start speed → no write.
   - `a_reset_during_a_reading_is_not_undone_by_its_end` (Review Focus 1): step to 1.5, `voice-set reset`, the reading ends → the file stays absent; a step after the reset → saved at the end.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice | tail` → FAIL.
-- [ ] **Step 3:** Implement; no function over 60 lines (`--test ratchets`).
-- [ ] **Step 4:** Run → PASS. Mutate: save on every step instead of at the end, see `a_stepped_speed_is_saved_once_at_the_end` fail; drop the rebase on reset, see Review Focus 1's test fail; restore.
-- [ ] **Step 5:** Commit `feat(voice): the speed and voice set from the control center, the pill's speed kept`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice | tail` → FAIL.
+- [x] **Step 3:** Implement; no function over 60 lines (`--test ratchets`).
+- [x] **Step 4:** Run → PASS. Mutate: save on every step instead of at the end, see `a_stepped_speed_is_saved_once_at_the_end` fail; drop the rebase on reset, see Review Focus 1's test fail; restore.
+- [x] **Step 5:** Commit `feat(voice): the speed and voice set from the control center, the pill's speed kept`.
 
 ### Task 15: `read sample`
 
@@ -420,14 +420,14 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 **Interfaces:**
 - Produces: `Request::Read(ReadVerb::Sample)` → `read_text(app, Source::Sample(now), app.voice.sample().to_string())`; refused `dictation is running` while dictating; replaces a reading (its pill speed saved first, Task 14's rule).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
   - `the_sample_reads_like_a_selection` (app tests, `FakeExecutor`): the sample goes through the lexicon (`alpheus` → `alfeus` in a test lexicon appears on the engine's standard input, never in an argv), with the held speed and voice in the argv; refused while dictating; a reading in progress is stopped first.
   - `alpheus-launch`: `--read sample` encodes `read sample`; an older daemon's `unknown read word "sample"` → exit 3.
   - Headless (`#[ignore]`, stub engine and player scripts in the test's folder, `XDG_STATE_HOME` temporary): `voice_settings_saved_and_used_by_the_next_reading` (`voice-set speed 150`, `voice-set voice Beta`, then `read sample`: the stub engine's recorded argv holds `voices/beta.wav`, the player's `1.5`; the state file holds both), `voice_sample_reads_with_the_saved_voice` (restart the daemon: the saved voice is used), `voice_stale_voice_falls_back_and_is_kept` (state `voice=Gone`: first voice used, file unchanged).
-- [ ] **Step 2:** Run the unit tests → FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run → PASS; `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored voice` → PASS; `pgrep -u "$USER" -f 'alpheus-demon|sway'` shows nothing of the test's. Mutate: skip the lexicon for `Source::Sample`, see the unit test fail; restore.
-- [ ] **Step 5:** Commit `feat(voice): read sample plays the configured sentence`.
+- [x] **Step 2:** Run the unit tests → FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run → PASS; `nice -n 19 nix develop -c cargo test -q -p alpheus-daemon --test headless_session -- --include-ignored voice` → PASS; `pgrep -u "$USER" -f 'alpheus-demon|sway'` shows nothing of the test's. Mutate: skip the lexicon for `Source::Sample`, see the unit test fail; restore.
+- [x] **Step 5:** Commit `feat(voice): read sample plays the configured sentence`.
 
 ## Lot V2: Voice, the tab
 
@@ -440,11 +440,11 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 **Interfaces:**
 - Produces: `pub(super) fn items(data: &Loadable<VoiceBody>) -> Vec<Item>` in `app/voice.rs` (off: none; `Nowhere`: no `VoiceSpeed`; no voices: no `VoiceChoice`; always `Try` and `Reset` when on; the lexicon row an item only when the lexicon is set); `ui::voice::draw` (rows of the spec's "What it shows": `Read aloud on · fed engine` / `one run per sentence`, `Speed ×1.50 … saved|bar.toml`, `Voice ‹ Alpha › saved`, `(saved voice not offered)`, `Try [ Read a sample ]`, `Pronunciations <path> [ Edit ]` / `not set in bar.toml` / `set $EDITOR to edit`, `Reset [ Back to bar.toml's speed and voice ]`; off: the one line `Read aloud is off: [voice] tts is not set in bar.toml` and `See docs/features/voice.md`).
 
-- [ ] **Step 1: Write the failing tests:** `voice_items_follow_the_body` (table: `Off`, `Nowhere`, no voices, no lexicon, all); `the_voice_tab_is_ninth_and_keyed_9` (`Tab::from_slug("voice")`, `digit(8) == Some("9")`); snapshots at 80×24 and 87×26 for: off, on with everything, stale voice, fixed speed, daemon not running (`NOT_RUNNING`), older daemon (`OLDER`).
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-center voice | tail` → FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run → PASS (review each new snapshot by eye before accepting it). Mutate: show `VoiceChoice` with no voices, see the items table fail; restore.
-- [ ] **Step 5:** Commit `feat(center): the Voice tab, tab 9`.
+- [x] **Step 1: Write the failing tests:** `voice_items_follow_the_body` (table: `Off`, `Nowhere`, no voices, no lexicon, all); `the_voice_tab_is_ninth_and_keyed_9` (`Tab::from_slug("voice")`, `digit(8) == Some("9")`); snapshots at 80×24 and 87×26 for: off, on with everything, stale voice, fixed speed, daemon not running (`NOT_RUNNING`), older daemon (`OLDER`).
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-center voice | tail` → FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run → PASS (review each new snapshot by eye before accepting it). Mutate: show `VoiceChoice` with no voices, see the items table fail; restore.
+- [x] **Step 5:** Commit `feat(center): the Voice tab, tab 9`.
 
 ### Task 17: The Voice tab acts
 
@@ -454,9 +454,9 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 **Interfaces:**
 - Produces in `app/voice.rs`: `pub(super) fn adjust(app: &mut App, up: bool)` (speed ±25, clamped 50..=300, one `Op::VoiceSet(Speed)` per step), `pub(super) fn choose(app: &mut App, right: bool)` (moves the shown choice; Enter sends `Op::VoiceSet(Voice(name))`), `pub(super) fn activate(app: &mut App, item: &Item, env: &dyn Fn(&str) -> Option<OsString>)` (Try → `Op::VoiceSample`; Edit → `queue_foreground(Foreground { argv: editor_argv(…)?, intro: None, tab: Tab::Voice })`, the refusal shown in the status line; Reset → `Op::VoiceSet(Reset)`). Every `Op::VoiceSet` lists `Domain::Voice` in `domains()` so the tab reads after it.
 
-- [ ] **Step 1: Write the failing tests** (with `FakeVoice` and a fake env): `speed_steps_send_one_set_each` (`+` twice → `[Speed(125), Speed(150)]` from 100); `enter_on_a_voice_sends_its_name`; `edit_hands_the_editor_the_lexicon` (`VISUAL=vi` → foreground `["vi", "/home/u/.config/alpheus/lexicon.txt"]`, the path as the body gave it); `edit_without_an_editor_says_so` (no foreground, status `set $EDITOR to edit`); `reset_and_try_send_their_verb`; `each_change_reads_the_tab_again`.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: send `Speed` before clamping, see the 300 edge in `speed_steps_send_one_set_each` fail; restore.
-- [ ] **Step 3:** Commit `feat(center): the Voice tab sets the speed and voice, tries and edits`.
+- [x] **Step 1: Write the failing tests** (with `FakeVoice` and a fake env): `speed_steps_send_one_set_each` (`+` twice → `[Speed(125), Speed(150)]` from 100); `enter_on_a_voice_sends_its_name`; `edit_hands_the_editor_the_lexicon` (`VISUAL=vi` → foreground `["vi", "/home/u/.config/alpheus/lexicon.txt"]`, the path as the body gave it); `edit_without_an_editor_says_so` (no foreground, status `set $EDITOR to edit`); `reset_and_try_send_their_verb`; `each_change_reads_the_tab_again`.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: send `Speed` before clamping, see the 300 edge in `speed_steps_send_one_set_each` fail; restore.
+- [x] **Step 3:** Commit `feat(center): the Voice tab sets the speed and voice, tries and edits`.
 
 ### Task 18: `--print-voices` in the two wrappers
 
@@ -466,18 +466,18 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 **Interfaces:**
 - Produces: `--print-voices [--cache DIR]` prints, for each voice present in the local Hugging Face cache (Kyutai: `models--kyutai--tts-voices/snapshots/*/**/*.safetensors` with the `.wav.<hash>@240.safetensors` suffix turned back into `.wav`; Pocket: its short names whose file is cached), one TOML line `{ name = "<stem>", value = "<value>" },` sorted, then exits 0, **before** importing torch or the engine; never run by the daemon.
 
-- [ ] **Step 1: Write the check** as a shell test in the worktree's scratch dir (`mktemp -d`, not committed beyond the script): a fake cache tree with two Kyutai embeddings and one stray file → `python3 -I contrib/kyutai-tts-lines --print-voices --cache <dir>` prints exactly two lines; an empty cache prints nothing and exits 0. Commit the check as `contrib/tests/print_voices.sh`, run by `nix flake check` if the flake already runs `contrib/` checks, else documented in the header.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: forget to strip the hash suffix, see the line compare fail; restore.
-- [ ] **Step 3:** Commit `feat(contrib): print the cached voices as [voice] voices lines`.
+- [x] **Step 1: Write the check** as a shell test in the worktree's scratch dir (`mktemp -d`, not committed beyond the script): a fake cache tree with two Kyutai embeddings and one stray file → `python3 -I contrib/kyutai-tts-lines --print-voices --cache <dir>` prints exactly two lines; an empty cache prints nothing and exits 0. Commit the check as `contrib/tests/print_voices.sh`, run by `nix flake check` if the flake already runs `contrib/` checks, else documented in the header.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: forget to strip the hash suffix, see the line compare fail; restore.
+- [x] **Step 3:** Commit `feat(contrib): print the cached voices as [voice] voices lines`.
 
 ### Task 19: Voice docs and measurements
 
 **Files:**
 - Modify: `docs/features/voice.md`, `docs/features/control-center.md` (the key table `1`…`9`, the Voice section), `docs/configuration.md` (`[voice] voices`, `sample`, `{voice}`, `speed`'s new wording), `docs/cli.md` (`--tab voice`, `--read sample`), `docs/decisions.md` ("A voice choice is kept by name and a stale one is kept, not used"; "The voice list is written in the configuration, not asked of the engine"; and, as Lot 0's, "The control center asks the daemon only for what lives in the daemon"), `CHANGELOG.md` `[Unreleased]` *Added*, `README.md` if it lists the tabs, `docs/measurements.md`
 
-- [ ] **Step 1 (measurement agent, pc-simu, `flock -o`, back to back against `main`, release, three runs):** daemon startup PSS with `[voice]` off and on (`--test memory -- --exact voice::…`, the existing voice module; with `voices` and a state file for "on"); `alpheus` PSS on the Voice tab (`-p alpheus --test memory`); 0 wake-ups at rest with the center open on Voice (`--test cpu`, its at-rest case). Record deltas in `docs/measurements.md`, "### Control center parity: Voice (2026-12-…)".
-- [ ] **Step 2:** Write the docs; the CHANGELOG line carries the measured deltas.
-- [ ] **Step 3:** Run `nix develop -c cargo test -q --workspace | tail`, `clippy -D warnings`, `cargo doc` with `-D warnings` → PASS. Commit `docs(voice): the Voice tab, the saved settings and their cost`.
+- [x] **Step 1 (measurement agent, pc-simu, `flock -o`, back to back against `main`, release, three runs):** daemon startup PSS with `[voice]` off and on (`--test memory -- --exact voice::…`, the existing voice module; with `voices` and a state file for "on"); `alpheus` PSS on the Voice tab (`-p alpheus --test memory`); 0 wake-ups at rest with the center open on Voice (`--test cpu`, its at-rest case). Record deltas in `docs/measurements.md`, "### Control center parity: Voice (2026-12-…)".
+- [x] **Step 2:** Write the docs; the CHANGELOG line carries the measured deltas.
+- [x] **Step 3:** Run `nix develop -c cargo test -q --workspace | tail`, `clippy -D warnings`, `cargo doc` with `-D warnings` → PASS. Commit `docs(voice): the Voice tab, the saved settings and their cost`.
 
 ---
 

@@ -1,0 +1,30 @@
+---
+source: crates/alpheus-center/src/ui/voice/tests.rs
+expression: text
+---
+                                                                                       
+  ◆ alpheus       󰔊  Voice                                                             
+ control center   Reading speed, voice and pronunciations                              
+                  ━━━━━━━━━━━━───────────────────────────────────────────────────────  
+                                                                                       
+  󰋜 Home     1      Read aloud is off: [voice] tts is not set in bar.toml              
+                                                                                       
+  󰕾 Sound    2      See docs/features/voice.md                                         
+                                                                                       
+  󰖩 Network  3                                                                         
+                                                                                       
+  󰂯 BT       4                                                                         
+                                                                                       
+  󰐥 Power    5                                                                         
+                                                                                       
+  󰍹 Displays 6                                                                         
+                                                                                       
+  󰏘 Theme    7                                                                         
+                                                                                       
+  󰃤 Diag     8                                                                         
+                                                                                       
+ ▌󰔊 Voice    9                                                                         
+                                                                                       
+  ● ready                                                                              
+                                                                                       
+                   -/+  Speed    ←/→  Voice    Enter  Activate    q  Quit    F1  Help

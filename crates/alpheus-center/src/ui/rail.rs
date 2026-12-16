@@ -42,6 +42,7 @@ pub fn tab_hue(th: &Theme, t: Tab) -> Color {
         Tab::Displays => th.green,
         Tab::Appearance => th.orange,
         Tab::Diagnostics => th.yellow,
+        Tab::Voice => th.accent2,
     }
 }
 
@@ -56,6 +57,7 @@ pub fn icon(t: Tab) -> &'static str {
         Tab::Displays => "󰍹",
         Tab::Appearance => "󰏘",
         Tab::Diagnostics => "󰃤",
+        Tab::Voice => "󰔊",
     }
 }
 
@@ -104,6 +106,7 @@ pub fn subtitle(app: &App) -> String {
         },
         Tab::Appearance => "Theme, mode, bar style and module colours".into(),
         Tab::Diagnostics => "Session health, failed units and the journal".into(),
+        Tab::Voice => "Reading speed, voice and pronunciations".into(),
     }
 }
 

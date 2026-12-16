@@ -38,7 +38,9 @@ fn tabs() {
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
-    assert_eq!(a.tab, Tab::Diagnostics, "Shift+Tab from Home: the last tab");
+    assert_eq!(a.tab, Tab::Voice, "Shift+Tab from Home: the last tab");
+    press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
+    assert_eq!(a.tab, Tab::Diagnostics);
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);
     assert_eq!(a.tab, Tab::Appearance);
     press(&mut a, KeyCode::BackTab, KeyModifiers::SHIFT);

@@ -21,7 +21,7 @@ pub struct TabSpec {
     /// The tab this row describes; equals the row's index in `TABS`.
     pub tab: Tab,
     /// Label in the tab bar, the status line, the palette (the rail's entries and header use it
-    /// too). The help does not list it: it shows one line, "Tabs 1 to 8", with the tab keys.
+    /// too). The help does not list it: it shows one line, "Tabs 1 to 9", with the tab keys.
     pub title: &'static str,
     /// Name on the command line (`alpheus --tab <slug>`).
     pub slug: &'static str,
@@ -37,9 +37,9 @@ pub struct TabSpec {
     pub label_width: u16,
 }
 
-/// One row per tab, in tab order. The order is the order of the tab bar and of the keys 1 to 8,
+/// One row per tab, in tab order. The order is the order of the tab bar and of the keys 1 to 9,
 /// so Displays comes before Theme and Diag, as in `Tab`.
-pub const TABS: [TabSpec; 8] = [
+pub const TABS: [TabSpec; 9] = [
     TabSpec {
         tab: Tab::Home,
         title: "Home",
@@ -132,6 +132,16 @@ pub const TABS: [TabSpec; 8] = [
         domains: &[Domain::Failed, Domain::Health],
         label_width: 20,
     },
+    TabSpec {
+        tab: Tab::Voice,
+        title: "Voice",
+        slug: "voice",
+        aliases: &["read", "speech"],
+        searchable: false,
+        refresh: None,
+        domains: &[Domain::Voice],
+        label_width: 20,
+    },
 ];
 
 /// Key name bound to tab number `index + 1` by default: "1" to "9". A tenth
@@ -158,9 +168,8 @@ mod tests {
     #[test]
     fn digits_for_the_first_nine_tabs_only() {
         for i in 0..TABS.len() {
-            assert_eq!(digit(i), Some(["1", "2", "3", "4", "5", "6", "7", "8"][i]));
+            assert_eq!(digit(i), Some(["1", "2", "3", "4", "5", "6", "7", "8", "9"][i]));
         }
-        assert_eq!(digit(8), Some("9"));
         assert_eq!(digit(9), None);
         assert_eq!(digit(usize::MAX), None);
     }

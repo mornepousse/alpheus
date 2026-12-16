@@ -238,3 +238,55 @@ fn the_reading_s_callbacks_are_guarded_and_area_stops_it() {
     let (stop, begin) = (area.find("read::stop(app)"), area.find("capture_begin"));
     assert!(stop.is_some() && stop < begin, "the reading is stopped before the capture begins");
 }
+
+/// A `{voice}` argument is made from a configured entry and nothing else: `VoiceArg(` is built in
+/// `config.rs` only, so no request, state file or sentence can put a text in an argv through it.
+#[test]
+fn voice_args_are_built_only_from_the_config() {
+    let mut built = 0;
+    for (name, code) in voice_files() {
+        let n = code.matches("VoiceArg(").count();
+        if name == "features/voice/config.rs" {
+            built += n;
+        } else {
+            assert_eq!(n, 0, "{name} builds a VoiceArg");
+        }
+    }
+    assert!(built >= 1, "the builder was found: {built}");
+}
+
+/// The voice state reaches the disk only through `state_file.rs`'s three functions: no voice file
+/// is written, removed or created from `features/voice/`, and the file's name is held there only.
+#[test]
+fn the_voice_state_is_written_only_through_state_file() {
+    for (name, code) in voice_files() {
+        for call in call_texts(&code, &["write_private(", "remove_private(", "File::create(", "fs::write(", "fs::remove_file("]) {
+            assert!(!call.contains("\"voice\"") && !call.contains("VOICE_FILE"), "a voice file written in {name}: {call}");
+        }
+        assert!(!code.contains("VOICE_FILE"), "VOICE_FILE in {name}");
+    }
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    for (path, text) in files_under(&src) {
+        let name = path.strip_prefix(&src).unwrap().display().to_string();
+        if name != "state_file.rs" && !name.ends_with("tests.rs") {
+            assert!(!production_code_without_comments(&text).contains("VOICE_FILE"), "VOICE_FILE in {name}");
+        }
+    }
+}
+
+/// The state file is read once, by one function, and only after it has seen read aloud on: with
+/// `[voice] tts` unset nothing is opened.
+#[test]
+fn the_voice_state_is_read_only_when_read_aloud_is_on() {
+    for (name, code) in voice_files() {
+        let reads = code.matches("read_voice(").count();
+        if name == "features/voice/app.rs" {
+            assert_eq!(reads, 1, "one read of the voice state");
+            let body = body_of(&code, "load_held");
+            let (guard, read) = (body.find(".reads()"), body.find("read_voice("));
+            assert!(guard.is_some() && read.is_some() && guard < read, "the read is not behind the reads() check:\n{body}");
+        } else {
+            assert_eq!(reads, 0, "{name} reads the voice state");
+        }
+    }
+}

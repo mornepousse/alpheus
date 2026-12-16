@@ -1,8 +1,10 @@
 use super::*;
 use crate::features::voice::KeyAct;
 use crate::features::voice::pill::PillView;
+use crate::features::voice::settings::Held;
 use alpheus_common::exec::fake::{FakeChild, FakeExecutor};
 use alpheus_common::launcher_ipc::DictateVerb;
+use alpheus_common::launcher_ipc::{Reply, VoiceSet};
 use std::os::unix::fs::DirBuilderExt;
 use std::time::Duration;
 
@@ -27,15 +29,24 @@ struct Rig {
 }
 
 fn rig(name: &str, body: &str) -> Rig {
+    rig_saved(name, body, None)
+}
+
+/// As `rig`, the state file holding `saved` before the feature starts.
+fn rig_saved(name: &str, body: &str, saved: Option<&str>) -> Rig {
     let dir = std::env::temp_dir().join(format!("alpheus-read-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
     let config = crate::config::BarConfig::from_text(&format!("[voice]\n{body}\n")).unwrap().voice;
     let exec = FakeExecutor::new();
-    for program in ["pocket-tts-lines", "piper-stdin", "play", "pw-record"] {
+    for program in ["pocket-tts-lines", "piper-stdin", "play", "pw-record", "eng"] {
         exec.watch_ok(program, None);
     }
-    Rig { exec, voice: VoiceApp::in_dir(&config, dir.clone()), _tmp: Tmp(dir.clone()), dir }
+    let state = dir.join("state");
+    if let Some(text) = saved {
+        crate::state_file::save_voice(&state, text).unwrap();
+    }
+    Rig { exec, voice: VoiceApp::in_dirs(&config, dir.clone(), state), _tmp: Tmp(dir.clone()), dir }
 }
 
 /// The fed engine, a speed of 1.5 in the player.
@@ -438,7 +449,7 @@ fn finishing_ends_the_engine_too() {
     let mut out = ReadOut::default();
     let reading = r.voice.reading.as_mut().unwrap();
     reading.act(
-        &ReadCx { exec: &r.exec, dir: &r.dir, config: &r.voice.config, generations: &r.voice.generations },
+        &ReadCx { exec: &r.exec, dir: &r.dir, config: &r.voice.config, generations: &r.voice.generations, speed: Speed(100), voice: None },
         Act::Finished,
         &mut out,
     );
@@ -457,4 +468,151 @@ fn a_child_already_gone_is_not_a_watch_failure() {
     let reading = r.voice.reading.as_mut().unwrap();
     reading.end_engine(&mut out);
     assert!(!reading.has(Who::Engine), "an engine ended in the same step has nothing to watch");
+}
+
+const VOICES: &str = "tts = [\"eng\", \"--voice\", \"{voice}\", \"--out\", \"{out}\"]\n\
+    voices = [{ name = \"Alpha\", value = \"voices/alpha.wav\" }, { name = \"Beta\", value = \"voices/beta.wav\" }]\n\
+    speed = 1.25";
+
+/// The first sentence's engine run ended well: the player's line.
+fn first_player(r: &mut Rig) -> String {
+    r.begin();
+    std::fs::write(r.dir.join("voice-0.wav"), b"RIFF").unwrap();
+    let engine = r.engine();
+    r.ended(Who::Engine, &engine, 0);
+    r.player(0).line()
+}
+
+#[test]
+fn the_next_reading_uses_the_saved_speed_and_voice() {
+    let mut r = rig_saved("saved", &format!("{VOICES}\n{PLAYER}"), Some("speed=150\nvoice=Beta\n"));
+    r.begin();
+    assert_eq!(r.engine().line(), format!("eng --voice voices/beta.wav --out {}/voice-0.wav", r.dir.display()));
+    let mut p = rig_saved("saved-player", &format!("{VOICES}\n{PLAYER}"), Some("speed=150\nvoice=Beta\n"));
+    assert!(first_player(&mut p).ends_with(" tempo 1.5"), "the saved speed, not [voice] speed");
+}
+
+#[test]
+fn without_a_saved_state_the_config_and_the_first_voice_rule() {
+    let mut r = rig("unsaved", &format!("{VOICES}\n{PLAYER}"));
+    r.begin();
+    assert!(r.engine().line().starts_with("eng --voice voices/alpha.wav --out "));
+    let mut r = rig("unsaved-speed", &format!("{VOICES}\n{PLAYER}"));
+    assert!(first_player(&mut r).ends_with(" tempo 1.25"), "[voice] speed");
+}
+
+#[test]
+fn a_stale_voice_falls_back_logs_once_and_keeps_the_file() {
+    let mut r = rig_saved("stale-voice", &format!("{VOICES}\n{PLAYER}"), Some("voice=Gone\n"));
+    r.begin();
+    assert!(r.engine().line().starts_with("eng --voice voices/alpha.wav --out "), "the first voice");
+    let text = std::fs::read(r.dir.join("state").join("voice")).unwrap();
+    assert_eq!(text, b"voice=Gone\n", "the file is kept as it was");
+    assert!(r.voice.held.stale);
+}
+
+#[test]
+fn off_costs_nothing() {
+    // A state file that would be read if anything read it, and a state folder that is a file.
+    let dir = std::env::temp_dir().join(format!("alpheus-read-off-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
+    let _tmp = Tmp(dir.clone());
+    let state = dir.join("state");
+    crate::state_file::save_voice(&state, "speed=150\nvoice=Beta\n").unwrap();
+    let off = crate::config::BarConfig::from_text("").unwrap().voice;
+    let v = VoiceApp::in_dirs(&off, dir.clone(), state.clone());
+    assert_eq!(v.held, Held::default(), "read aloud off: the file is not read");
+    let not_a_dir = dir.join("file");
+    std::fs::write(&not_a_dir, "x").unwrap();
+    let v = VoiceApp::in_dirs(&off, dir.clone(), not_a_dir);
+    assert_eq!(v.held, Held::default());
+    assert_eq!(crate::features::voice::settings::body(&v.config, &v.held, None), alpheus_common::wire::voice::VoiceBody::Off);
+    let on = crate::config::BarConfig::from_text(&format!("[voice]\n{VOICES}\n")).unwrap().voice;
+    assert_eq!(VoiceApp::in_dirs(&on, dir.clone(), state).held.speed, Some(Speed(150)), "on: the file is read");
+}
+
+/// A reading of the per-sentence engine whose player takes `{speed}`, stepped by the pill.
+fn stepped(name: &str) -> Rig {
+    let mut r = rig(name, &format!("{VOICES}\n{PLAYER}"));
+    r.begin();
+    r
+}
+
+fn step(r: &mut Rig, verb: ReadVerb) -> ReadOut {
+    let out = r.voice.read_verb(&r.exec, verb);
+    assert!(out.save.is_none(), "a step saves nothing");
+    out
+}
+
+/// The reading ends by its stop key; the file's text.
+fn end(r: &mut Rig) -> Option<String> {
+    let out = r.voice.read_verb(&r.exec, ReadVerb::Stop);
+    assert!(out.finished);
+    std::fs::read_to_string(r.dir.join("state").join("voice")).ok()
+}
+
+#[test]
+fn a_stepped_speed_is_saved_once_at_the_end() {
+    let mut r = stepped("stepped");
+    std::fs::write(r.dir.join("voice-0.wav"), b"RIFF").unwrap();
+    let engine = r.engine();
+    r.ended(Who::Engine, &engine, 0);
+    step(&mut r, ReadVerb::Faster);
+    step(&mut r, ReadVerb::Faster);
+    assert!(!r.dir.join("state").join("voice").exists(), "nothing is written while the reading goes");
+    assert_eq!(end(&mut r).as_deref(), Some("speed=175\n"), "1.25 and two steps");
+    // A reading with no step writes nothing; steps back to the start neither.
+    let mut quiet = stepped("quiet");
+    assert_eq!(end(&mut quiet), None);
+    let mut back = stepped("back");
+    step(&mut back, ReadVerb::Faster);
+    step(&mut back, ReadVerb::Slower);
+    assert_eq!(end(&mut back), None, "the start speed again");
+}
+
+#[test]
+fn a_reset_during_a_reading_is_not_undone_by_its_end() {
+    let mut r = stepped("reset-during");
+    step(&mut r, ReadVerb::Faster);
+    assert_eq!(r.voice.set(&VoiceSet::Reset), Reply::Done);
+    assert_eq!(end(&mut r), None, "the file stays absent: the step before the reset is not saved");
+    let mut again = stepped("reset-then-step");
+    step(&mut again, ReadVerb::Faster);
+    again.voice.set(&VoiceSet::Reset);
+    step(&mut again, ReadVerb::Faster);
+    assert_eq!(end(&mut again).as_deref(), Some("speed=175\n"), "a step after the reset is saved");
+}
+
+#[test]
+fn a_saved_speed_off_the_fives_is_rounded() {
+    let mut r = rig("odd", &format!("tts = [\"eng\", \"{{out}}\"]\n{PLAYER}\nspeed = 1.33"));
+    r.begin();
+    step(&mut r, ReadVerb::Faster);
+    assert_eq!(end(&mut r).as_deref(), Some("speed=160\n"), "1.58 is kept as 1.6: the file takes multiples of 5");
+}
+
+#[test]
+fn the_sample_reads_like_a_selection() {
+    let name = "sample";
+    let lexicon = std::env::temp_dir().join(format!("alpheus-read-{name}-{}", std::process::id())).join("lexicon.txt");
+    let body = format!("{VOICES}\n{PLAYER}\nlexicon = \"{}\"", lexicon.display());
+    let mut r = rig_saved(name, &body, Some("speed=150\nvoice=Beta\n"));
+    std::fs::write(&lexicon, "alpheus = alfeus\n").unwrap();
+    // A reading is going: the sample replaces it.
+    r.begin();
+    let old = r.engine();
+    let text = r.voice.config.sample.clone();
+    let sentences = r.voice.prepared(text);
+    r.voice.read_begin(&r.exec, Source::Sample(Instant::now()), sentences);
+    assert!(old.killed() || old.terminates() > 0, "the reading in progress is stopped first");
+    let engine = r.children().into_iter().last().expect("the sample's engine");
+    assert_eq!(engine.input(), Some(b"This is how alfeus reads to you.".to_vec()), "through the lexicon, on standard input");
+    assert!(engine.line().contains("voices/beta.wav"), "the saved voice: {}", engine.line());
+    for call in r.exec.calls() {
+        assert!(!call.contains("alfeus") && !call.contains("reads to you"), "the sentence in an argv: {call}");
+    }
+    std::fs::write(r.dir.join("voice-0.wav"), b"RIFF").unwrap();
+    r.ended(Who::Engine, &engine, 0);
+    assert!(r.player(0).line().ends_with(" tempo 1.5"), "the saved speed");
 }

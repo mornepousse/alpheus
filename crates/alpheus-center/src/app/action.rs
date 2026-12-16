@@ -17,7 +17,7 @@ use super::{ToggleId, toggle_label};
 use crate::backends::{PowerAction, SessionCommands};
 use std::time::Duration;
 
-/// One of the eight tabs, in tab order (the order of `TABS` in `tab.rs`).
+/// One of the nine tabs, in tab order (the order of `TABS` in `tab.rs`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tab {
     Home,
@@ -28,6 +28,7 @@ pub enum Tab {
     Displays,
     Appearance,
     Diagnostics,
+    Voice,
 }
 
 impl Tab {
@@ -243,7 +244,7 @@ pub enum Action {
 impl Action {
     /// Every action. One `GoTab` per tab, right after `PrevTab`, in tab
     /// order (a test checks the list against `Tab::ALL`).
-    pub const ALL: [Action; 31] = [
+    pub const ALL: [Action; 32] = [
         Action::Quit,
         Action::Back,
         Action::Help,
@@ -259,6 +260,7 @@ impl Action {
         Action::GoTab(Tab::Displays),
         Action::GoTab(Tab::Appearance),
         Action::GoTab(Tab::Diagnostics),
+        Action::GoTab(Tab::Voice),
         Action::Left,
         Action::Right,
         Action::Up,
@@ -277,7 +279,7 @@ impl Action {
         Action::Mute,
     ];
 
-    /// The action's name in `[keys]` of config.toml. The tab keys are `tab_1` to `tab_8`, numbered
+    /// The action's name in `[keys]` of config.toml. The tab keys are `tab_1` to `tab_9`, numbered
     /// as the tab bar is.
     pub fn name(self) -> String {
         match self {
@@ -378,11 +380,12 @@ mod tests {
 
     #[test]
     fn the_tabs_wrap_around_at_both_ends() {
-        assert_eq!(Tab::Home.prev(), Tab::Diagnostics);
+        assert_eq!(Tab::Home.prev(), Tab::Voice);
         assert_eq!(Tab::Power.next(), Tab::Displays);
         assert_eq!(Tab::Displays.next(), Tab::Appearance);
         assert_eq!(Tab::Appearance.next(), Tab::Diagnostics);
-        assert_eq!(Tab::Diagnostics.next(), Tab::Home);
+        assert_eq!(Tab::Diagnostics.next(), Tab::Voice);
+        assert_eq!(Tab::Voice.next(), Tab::Home);
         assert_eq!(Tab::Diagnostics.title(), "Diag");
         assert_eq!(Tab::Appearance.title(), "Theme");
         assert_eq!(Tab::Bluetooth.title(), "BT");
@@ -394,7 +397,7 @@ mod tests {
     fn tab_names_on_the_command_line() {
         let mut names: Vec<&str> = Tab::ALL.iter().map(|t| t.slug()).collect();
         names.sort();
-        assert_eq!(names, ["appearance", "bluetooth", "diagnostics", "displays", "home", "network", "power", "sound"]);
+        assert_eq!(names, ["appearance", "bluetooth", "diagnostics", "displays", "home", "network", "power", "sound", "voice"]);
         for t in Tab::ALL {
             assert_eq!(Tab::from_slug(t.slug()), Some(t));
         }

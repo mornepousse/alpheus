@@ -5,7 +5,7 @@
 //! The selection is served by the harness `wl_copy` on THIS sway only.
 
 use super::*;
-use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb};
+use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb, VoiceSet};
 
 const TEXT: &str = "Beta text for the selection. A second sentence follows it here. And a third one ends it.";
 
@@ -56,8 +56,14 @@ const VOICE: &str = "[voice]\ntts = [\"fed-engine\", \"--dir\", \"{dir}\"]\nplay
 fn voice_daemon(name: &str, bar_toml: &str, prepare: impl FnOnce(&Sway)) -> (Sway, Daemon) {
     let sway = Sway::start(name, 1);
     prepare(&sway);
+    let d = voice_session(&sway, bar_toml);
+    (sway, d)
+}
+
+/// A daemon on `sway` with `[voice]` as `bar_toml` says (a restart starts another one).
+fn voice_session(sway: &Sway, bar_toml: &str) -> Daemon {
     let d = start_daemon_with(
-        &sway,
+        sway,
         &DaemonOptions {
             backend: Backend::Sway,
             bar_toml: Some(bar_toml),
@@ -66,7 +72,7 @@ fn voice_daemon(name: &str, bar_toml: &str, prepare: impl FnOnce(&Sway)) -> (Swa
         },
     );
     ready(&d);
-    (sway, d)
+    d
 }
 
 fn pids(sway: &Sway, prefix: &str) -> Vec<u32> {
@@ -401,4 +407,74 @@ fn read_and_dictate_off_exit_2() {
     let (sway, _d) = voice_daemon("voice-off", "", |_| {});
     assert_eq!(read(&sway, ReadVerb::Selection), Reply::Error("read aloud is off: [voice] tts is not set".into()));
     assert_eq!(launcher(&sway, &Request::Dictate(DictateVerb::Toggle)), Reply::Error("dictation is off: [voice] stt is not set".into()));
+}
+
+/// A per-sentence engine and a player that record their argv, `{voice}` and `{speed}` in them.
+const VOICES: &str = "[voice]\ntts = [\"stub-say\", \"--voice\", \"{voice}\", \"{out}\"]\nplayer = [\"stub-play\", \"{file}\", \"{speed}\"]\n\
+                      voices = [{ name = \"Alpha\", value = \"voices/alpha.wav\" }, { name = \"Beta\", value = \"voices/beta.wav\" }]\n\
+                      sample = \"A sample sentence.\"\n";
+
+fn recording_stubs(sway: &Sway) {
+    let o = out_dir(sway);
+    tools_script(
+        sway,
+        "stub-say",
+        &format!("printf '%s\\n' \"$*\" >> {o}/argv-say\ncat > /dev/null\nprintf RIFF > \"$3\"", o = o.display()),
+    );
+    tools_script(sway, "stub-play", &format!("printf '%s\\n' \"$*\" >> {o}/argv-play\nexit 0", o = o.display()));
+}
+
+fn recorded(sway: &Sway, file: &str) -> String {
+    std::fs::read_to_string(out_dir(sway).join(file)).unwrap_or_default()
+}
+
+fn state_file(sway: &Sway) -> PathBuf {
+    sway.runtime.join("state/alpheus/voice")
+}
+
+/// `voice-set` then `read sample`: the next reading uses the saved voice and speed, which the file keeps.
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn voice_settings_saved_and_used_by_the_next_reading() {
+    let (sway, d) = voice_daemon("voice-saved", VOICES, recording_stubs);
+    assert_eq!(launcher(&sway, &Request::VoiceSet(VoiceSet::Speed(150))), Reply::Done);
+    assert_eq!(launcher(&sway, &Request::VoiceSet(VoiceSet::Voice("Beta".into()))), Reply::Done);
+    assert_eq!(read(&sway, ReadVerb::Sample), Reply::Done);
+    assert!(wait_until(|| recorded(&sway, "argv-play").contains("1.5")), "{:?}", d.log());
+    assert!(recorded(&sway, "argv-say").contains("--voice voices/beta.wav"), "{}", recorded(&sway, "argv-say"));
+    assert_eq!(std::fs::read_to_string(state_file(&sway)).unwrap(), "speed=150\nvoice=Beta\n");
+    let Reply::Voice(body) = launcher(&sway, &Request::VoiceSettings) else { panic!("a voice body") };
+    assert!(body.contains("speed 150 saved") && body.contains("voice 1 saved"), "{body}");
+    assert!(!body.contains("voices/"), "a value never crosses the socket: {body}");
+}
+
+/// After a restart the saved voice is used again.
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn voice_sample_reads_with_the_saved_voice() {
+    let (sway, d) = voice_daemon("voice-restart", VOICES, recording_stubs);
+    assert_eq!(launcher(&sway, &Request::VoiceSet(VoiceSet::Voice("Beta".into()))), Reply::Done);
+    drop(d);
+    let d = voice_session(&sway, VOICES);
+    assert_eq!(read(&sway, ReadVerb::Sample), Reply::Done);
+    assert!(wait_until(|| recorded(&sway, "argv-say").contains("voices/beta.wav")), "{:?}", d.log());
+}
+
+/// A saved voice the configuration no longer offers: the first voice is used, the file is kept.
+#[test]
+#[ignore = "headless sway (nix develop)"]
+fn voice_stale_voice_falls_back_and_is_kept() {
+    let (sway, d) = voice_daemon("voice-stale", VOICES, |s| {
+        recording_stubs(s);
+        let dir = s.runtime.join("state/alpheus");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::set_permissions(&dir, PermissionsExt::from_mode(0o700)).unwrap();
+        std::fs::write(dir.join("voice"), "voice=Gone\n").unwrap();
+    });
+    assert_eq!(read(&sway, ReadVerb::Sample), Reply::Done);
+    assert!(wait_until(|| recorded(&sway, "argv-say").contains("voices/alpha.wav")), "{:?}", d.log());
+    assert_eq!(std::fs::read_to_string(state_file(&sway)).unwrap(), "voice=Gone\n", "kept as it was");
+    assert_eq!(d.count("voice: saved voice not offered"), 1, "{:?}", d.log());
+    let Reply::Voice(body) = launcher(&sway, &Request::VoiceSettings) else { panic!("a voice body") };
+    assert!(body.contains("voice 0 stale"), "{body}");
 }

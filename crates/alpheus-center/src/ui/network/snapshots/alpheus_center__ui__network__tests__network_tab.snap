@@ -2,7 +2,7 @@
 source: crates/alpheus-center/src/ui/network/tests.rs
 expression: "draw(&a, 80, 24).0.join(\"\\n\")"
 ---
-  1 Home  2 Sound  3 Network  4 BT  5 Power  6 Displays  7 Theme  8 Diag        
+  1 Home 2 Sound 3 Network 4 BT 5 Power 6 Displays 7 Theme 8 Diag 9 Voice       
                                                                                 
  ▶ Wi-Fi               [■] on                                                   
                                                                                 

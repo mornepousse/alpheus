@@ -2,7 +2,40 @@
 
 use super::{Feed, Speed, SpeedAt};
 use crate::config::check_placeholders;
+use alpheus_common::launcher_ipc::MAX_VOICE_NAME;
+use alpheus_common::wire::voice::{MAX_VOICES, name_ok};
 use serde::Deserialize;
+use std::ffi::OsStr;
+
+/// The longest `value` of a `[voice] voices` entry, in bytes.
+const MAX_VOICE_VALUE: usize = 4096;
+/// The longest `[voice] sample`, in bytes.
+const MAX_SAMPLE: usize = 512;
+
+/// One voice the engine offers: the name the page shows and the value `{voice}` is replaced by.
+/// The value never leaves the daemon (not on the socket, not in a log).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VoiceEntry {
+    pub name: String,
+    pub value: String,
+}
+
+/// The value of `{voice}`, whole: built only by `VoiceConfig::voice_arg` from an entry, so no text of a
+/// reading, a request or a state file can reach an argv through it (`tests/guardrails_voice.rs`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VoiceArg(String);
+
+impl VoiceArg {
+    pub(super) fn as_os(&self) -> &OsStr {
+        OsStr::new(&self.0)
+    }
+
+    #[cfg(test)]
+    pub(super) fn for_test(value: &str) -> VoiceArg {
+        VoiceArg(value.to_string())
+    }
+}
 
 /// `[voice]`: both halves are off while their engine's argv is absent (`docs/configuration.md`).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -27,6 +60,11 @@ pub struct VoiceConfig {
     pub typer: Vec<String>,
     /// A recording is stopped there, 5 to 300.
     pub max_seconds: u32,
+    /// The voices the engine offers, at most 32; `{voice}` goes once in `tts`. Empty: the engine runs
+    /// as written and the control center shows no Voice row.
+    pub voices: Vec<VoiceEntry>,
+    /// The sentence `alpheus-launch --read sample` reads, 1 to 512 bytes.
+    pub sample: String,
 }
 
 impl Default for VoiceConfig {
@@ -41,6 +79,8 @@ impl Default for VoiceConfig {
             record: argv(&["pw-record", "--rate", "16000", "--channels", "1", "{out}"]),
             typer: argv(&["wtype", "-"]),
             max_seconds: 60,
+            voices: Vec::new(),
+            sample: "This is how alpheus reads to you.".into(),
         }
     }
 }
@@ -73,6 +113,39 @@ impl VoiceConfig {
         }
     }
 
+    /// The `{voice}` argument of voice `index`, if there is one.
+    pub fn voice_arg(&self, index: u8) -> Option<VoiceArg> {
+        self.voices.get(usize::from(index)).map(|v| VoiceArg(v.value.clone()))
+    }
+
+    /// The hard errors of the voice list and the sample; each names its key, never a value.
+    fn check_voices(&self) -> Result<(), String> {
+        let in_tts = self.tts.iter().any(|a| a == "{voice}");
+        match (in_tts, self.voices.is_empty()) {
+            (true, true) => return Err("voice.voices: \"{voice}\" in voice.tts needs voices".into()),
+            (false, false) => return Err("voice.voices: set without \"{voice}\" in voice.tts".into()),
+            _ => {}
+        }
+        if self.voices.len() > MAX_VOICES {
+            return Err(format!("voice.voices: at most {MAX_VOICES}"));
+        }
+        for (i, v) in self.voices.iter().enumerate() {
+            if !name_ok(&v.name) {
+                return Err(format!("voice.voices: a name must be 1 to {MAX_VOICE_NAME} bytes, no control character"));
+            }
+            if v.value.is_empty() || v.value.len() > MAX_VOICE_VALUE || v.value.contains('\0') {
+                return Err(format!("voice.voices: a value must be 1 to {MAX_VOICE_VALUE} bytes, no NUL"));
+            }
+            if self.voices[..i].iter().any(|w| w.name == v.name) {
+                return Err("voice.voices: a name is given twice".into());
+            }
+        }
+        if self.sample.is_empty() || self.sample.len() > MAX_SAMPLE || self.sample.contains('\0') {
+            return Err(format!("voice.sample: 1 to {MAX_SAMPLE} bytes, no NUL"));
+        }
+        Ok(())
+    }
+
     /// The hard errors of the table; each names its key, never a value.
     pub fn checked(self) -> Result<VoiceConfig, String> {
         let commands = [
@@ -98,11 +171,11 @@ impl VoiceConfig {
             }
         }
         let rules = [
-            ("voice.tts", &self.tts, [("{out}", 0, 1), ("{dir}", 0, 1), ("{file}", 0, 0), ("{speed}", 0, 1)]),
-            ("voice.player", &self.player, [("{file}", 1, 1), ("{out}", 0, 0), ("{dir}", 0, 0), ("{speed}", 0, 1)]),
-            ("voice.stt", &self.stt, [("{file}", 1, 1), ("{out}", 0, 0), ("{dir}", 0, 0), ("{speed}", 0, 0)]),
-            ("voice.record", &self.record, [("{out}", 1, 1), ("{file}", 0, 0), ("{dir}", 0, 0), ("{speed}", 0, 0)]),
-            ("voice.type", &self.typer, [("{file}", 0, 0), ("{out}", 0, 0), ("{dir}", 0, 0), ("{speed}", 0, 0)]),
+            ("voice.tts", &self.tts, [("{out}", 0, 1), ("{dir}", 0, 1), ("{file}", 0, 0), ("{speed}", 0, 1), ("{voice}", 0, 1)]),
+            ("voice.player", &self.player, [("{file}", 1, 1), ("{out}", 0, 0), ("{dir}", 0, 0), ("{speed}", 0, 1), ("{voice}", 0, 0)]),
+            ("voice.stt", &self.stt, [("{file}", 1, 1), ("{out}", 0, 0), ("{dir}", 0, 0), ("{speed}", 0, 0), ("{voice}", 0, 0)]),
+            ("voice.record", &self.record, [("{out}", 1, 1), ("{file}", 0, 0), ("{dir}", 0, 0), ("{speed}", 0, 0), ("{voice}", 0, 0)]),
+            ("voice.type", &self.typer, [("{file}", 0, 0), ("{out}", 0, 0), ("{dir}", 0, 0), ("{speed}", 0, 0), ("{voice}", 0, 0)]),
         ];
         for (key, command, placeholders) in rules {
             check_placeholders(key, command, &placeholders)?;
@@ -128,6 +201,7 @@ impl VoiceConfig {
         if !l.is_empty() && (!(l.starts_with('/') || l.starts_with("~/")) || l.contains('\0')) {
             return Err("voice.lexicon: must be an absolute path (\"/…\" or \"~/…\")".into());
         }
+        self.check_voices()?;
         Ok(self)
     }
 }

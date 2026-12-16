@@ -23,6 +23,17 @@ In `[voice]`, with the Python of the venv Pocket TTS is installed in:
            "--voice", "estelle", "--dir", "{dir}"]
     player = ["play", "-q", "{file}", "tempo", "{speed}"]
 
+To fill `[voice] voices` (the control center's Voice page lists these names), print one line for
+each voice of `--language` already in the local Hugging Face cache, sorted, and nothing else; no
+model is loaded and no engine is imported:
+
+    python3 -I /path/to/contrib/pocket-tts-lines --print-voices [--cache DIR] [--language french]
+
+`--cache` is the hub cache (default: `$HF_HUB_CACHE`, else `$HF_HOME/hub`, else
+`~/.cache/huggingface/hub`). Each line is `{ name = "<voice>", value = "<voice>" },`; in `tts`,
+write `{voice}` where `--voice`'s argument goes. alpheus never runs this mode itself. The check is
+`contrib/tests/print_voices.sh`.
+
 alpheus does not install this file nor Pocket TTS.
 """
 
@@ -43,13 +54,69 @@ def fail(words: str) -> "None":
     sys.exit(1)
 
 
+def cache_dir(given: "str | None") -> str:
+    """The Hugging Face hub cache: --cache, else where huggingface_hub keeps it."""
+    if given:
+        return given
+    if os.environ.get("HF_HUB_CACHE"):
+        return os.environ["HF_HUB_CACHE"]
+    home = os.environ.get("HF_HOME") or os.path.join(os.path.expanduser("~"), ".cache", "huggingface")
+    return os.path.join(home, "hub")
+
+
+def toml_line(name: str, value: str) -> "str | None":
+    """One `[voice] voices` entry, or none when `[voice]` would refuse it (size, control
+    character) or when it would need escaping in TOML."""
+    if not 1 <= len(name.encode()) <= 48 or not 1 <= len(value.encode()) <= 4096:
+        return None
+    if any(c in '"\\' or ord(c) < 32 or ord(c) == 127 for c in name + value):
+        return None
+    return f'{{ name = "{name}", value = "{value}" }},'
+
+
+def snapshots(cache: "str | None", repo: str) -> "list[str]":
+    root = os.path.join(cache_dir(cache), "models--" + repo.replace("/", "--"), "snapshots")
+    try:
+        return [os.path.join(root, s) for s in sorted(os.listdir(root))]
+    except OSError:
+        return []
+
+
+def print_voices(cache: "str | None", language: str) -> None:
+    lines = set()
+    for snap in snapshots(cache, "kyutai/pocket-tts-without-voice-cloning"):
+        langs = os.path.join(snap, "languages")
+        try:
+            dirs = [d for d in sorted(os.listdir(langs)) if d.startswith(language)]
+        except OSError:
+            continue
+        for d in dirs:
+            try:
+                names = sorted(os.listdir(os.path.join(langs, d, "embeddings")))
+            except OSError:
+                continue
+            for f in names:
+                if f.endswith(".safetensors"):
+                    line = toml_line(f[: -len(".safetensors")], f[: -len(".safetensors")])
+                    if line:
+                        lines.add(line)
+    for line in sorted(lines):
+        print(line)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Pocket TTS fed one sentence per line.")
-    parser.add_argument("--dir", required=True, help="folder the WAVs are written in")
+    parser.add_argument("--dir", help="folder the WAVs are written in")
+    parser.add_argument("--print-voices", action="store_true", help="print the cached voices as [voice] voices lines")
+    parser.add_argument("--cache", help="the hub cache --print-voices reads")
     parser.add_argument("--voice", default="estelle")
     parser.add_argument("--language", default="french")
     parser.add_argument("--quantize", action="store_true", help="int8 weights")
     args = parser.parse_args()
+    if args.print_voices:
+        return print_voices(args.cache, args.language)
+    if not args.dir:
+        parser.error("--dir is required")
 
     folder = os.path.abspath(args.dir)
     if not os.path.isdir(folder):

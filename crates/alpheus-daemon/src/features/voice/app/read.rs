@@ -12,9 +12,11 @@
 //! - put a sentence in an argv, a log or a notice: it reaches the engine by standard input only.
 
 use super::super::argv::fill;
+use super::super::config::VoiceArg;
 use super::super::files::{answer_path, make_reading_dir, remove_reading_dir, voice_wav};
 use super::super::reader::{Act, Reader};
-use super::super::{Feed, KeyAct, SpeedAt, VoiceConfig, on_read_key};
+use super::super::settings::saveable;
+use super::super::{Feed, KeyAct, Speed, SpeedAt, VoiceConfig, on_read_key};
 use super::dictate::start;
 use super::{Running, Source, VoiceApp, Who};
 use crate::log::write as log;
@@ -37,6 +39,10 @@ pub(in crate::features::voice) struct ReadCx<'a> {
     pub dir: &'a Path,
     pub config: &'a VoiceConfig,
     pub generations: &'a Cell<u64>,
+    /// The speed a reading starts at: the saved one, else `[voice] speed`.
+    pub speed: Speed,
+    /// The voice `{voice}` is replaced by, when `[voice] voices` is set.
+    pub voice: Option<&'a VoiceArg>,
 }
 
 impl ReadCx<'_> {
@@ -57,6 +63,8 @@ pub(in crate::features::voice) struct ReadOut {
     pub failed: bool,
     /// The reading is over and dropped.
     pub finished: bool,
+    /// The speed the pill stepped to, to be kept now that the reading is over.
+    pub save: Option<Speed>,
 }
 
 /// The engine of a reading: a fed program, or the run of one sentence.
@@ -95,12 +103,14 @@ pub(in crate::features::voice) struct Reading {
     /// A fed engine's folder.
     folder: Option<PathBuf>,
     source: Source,
+    /// The pill stepped the speed since the reading began or since the last reset: its end keeps it.
+    stepped: bool,
 }
 
 impl Source {
     fn at(self) -> Instant {
         match self {
-            Source::Selection(t) | Source::Area(t) => t,
+            Source::Selection(t) | Source::Area(t) | Source::Sample(t) => t,
         }
     }
 }
@@ -113,6 +123,17 @@ fn start_fed(exec: &dyn Executor, argv: &[String]) -> Option<Box<dyn Fed>> {
 }
 
 impl Reading {
+    /// A reset of the page's choices: a step made before it is not to be saved at the end.
+    pub fn rebase(&mut self) {
+        self.stepped = false;
+    }
+
+    /// The speed this reading ended on, when a step brought it off `held` (the speed in effect).
+    fn speed_to_save(&self, held: Speed) -> Option<Speed> {
+        let speed = saveable(self.reader.speed());
+        (self.stepped && speed != saveable(held)).then_some(speed)
+    }
+
     pub fn view(&self) -> super::super::reader::ReadView {
         self.reader.view()
     }
@@ -236,7 +257,9 @@ impl Reading {
     fn start_engine(&mut self, cx: &ReadCx, out: &mut ReadOut) -> Vec<Act> {
         let Ok(folder) = make_reading_dir(cx.dir) else { return self.reader.fail() };
         self.folder = Some(folder.clone());
-        let Some(child) = start_fed(cx.exec, &fill(&cx.config.tts, None, None, Some(&folder), None)) else { return self.reader.fail() };
+        let Some(child) = start_fed(cx.exec, &fill(&cx.config.tts, None, None, Some(&folder), None, cx.voice)) else {
+            return self.reader.fail();
+        };
         self.engine = Some(Engine { child: Child::Fed(child), generation: cx.next(), token: None, answers: None });
         out.watch.push(Who::Engine);
         Vec::new()
@@ -256,7 +279,7 @@ impl Reading {
         let input = WatchedInput::Bytes(self.reader.sentence(n).as_bytes());
         let started = write_private(cx.dir, &voice_wav(n), b"")
             .ok()
-            .and_then(|()| start(cx.exec, &fill(&cx.config.tts, Some(&wav), None, None, speed), Some(input), None));
+            .and_then(|()| start(cx.exec, &fill(&cx.config.tts, Some(&wav), None, None, speed, cx.voice), Some(input), None));
         match started {
             Some(child) => {
                 self.engine = Some(Engine { child: Child::Run(child), generation: cx.next(), token: None, answers: None });
@@ -271,7 +294,7 @@ impl Reading {
     fn play(&mut self, cx: &ReadCx, n: usize, out: &mut ReadOut) -> Vec<Act> {
         let file = self.wavs.get(n).cloned().flatten().unwrap_or_else(|| cx.dir.join(voice_wav(n)));
         let speed = (cx.config.speed_at() == SpeedAt::Player).then(|| self.reader.speed());
-        let Some(child) = start(cx.exec, &fill(&cx.config.player, None, Some(&file), None, speed), None, None) else {
+        let Some(child) = start(cx.exec, &fill(&cx.config.player, None, Some(&file), None, speed, None), None, None) else {
             return self.reader.fail();
         };
         self.end_player(out);
@@ -426,7 +449,15 @@ impl Reading {
 impl VoiceApp {
     /// The reading, its engine and player given what they need from `self` (a slot to fill).
     fn with_read<R>(&mut self, exec: &dyn Executor, f: impl FnOnce(&mut Option<Reading>, &ReadCx) -> R) -> R {
-        let cx = ReadCx { exec, dir: &self.dir, config: &self.config, generations: &self.generations };
+        let voice = self.held.voice(&self.config).and_then(|i| self.config.voice_arg(i));
+        let cx = ReadCx {
+            exec,
+            dir: &self.dir,
+            config: &self.config,
+            generations: &self.generations,
+            speed: self.held.speed(&self.config),
+            voice: voice.as_ref(),
+        };
         f(&mut self.reading, &cx)
     }
 
@@ -442,53 +473,70 @@ impl VoiceApp {
             sentences.iter_mut().for_each(wipe);
             return ReadOut::default();
         }
-        self.with_read(exec, |slot, cx| {
+        let out = self.with_read(exec, |slot, cx| {
             let mut out = ReadOut::default();
+            // The reading replaced keeps its pill speed, and the new one starts on it.
+            let mut speed = cx.speed;
             if let Some(mut old) = slot.take() {
+                out.save = old.speed_to_save(cx.speed);
+                speed = out.save.unwrap_or(speed);
                 old.halt(cx, &mut out);
             }
             out.finished = false;
-            let (reader, acts) = Reader::start(sentences, cx.config.speed, cx.config.speed_at(), cx.config.feed());
+            let (reader, acts) = Reader::start(sentences, speed, cx.config.speed_at(), cx.config.feed());
             let wavs = vec![None; reader.view().of];
-            let mut reading = Reading { reader, engine: None, player: None, playing: 0, wavs, folder: None, source };
+            let mut reading = Reading { reader, engine: None, player: None, playing: 0, wavs, folder: None, source, stepped: false };
             reading.carry(cx, acts, &mut out);
             if !out.finished {
                 *slot = Some(reading);
             }
             out
-        })
+        });
+        self.saved(out)
+    }
+
+    /// `out`, its speed to keep kept: the pill's speed becomes the saved one when its reading ends.
+    fn saved(&mut self, mut out: ReadOut) -> ReadOut {
+        if let Some(speed) = out.save.take() {
+            self.save_speed(speed);
+        }
+        out
     }
 
     /// `--read pause|faster|slower|next|stop`, and the stop of every other end.
     pub(in crate::features::voice) fn read_verb(&mut self, exec: &dyn Executor, verb: ReadVerb) -> ReadOut {
-        self.with_read(exec, |slot, cx| stop_or_step(slot, cx, verb))
+        let out = self.with_read(exec, |slot, cx| stop_or_step(slot, cx, verb));
+        self.saved(out)
     }
 
     /// A child's pidfd turned readable.
     pub(in crate::features::voice) fn read_ended(&mut self, exec: &dyn Executor, who: Who, generation: u64) -> (PostAction, ReadOut) {
-        self.with_read(exec, |slot, cx| {
+        let (post, out) = self.with_read(exec, |slot, cx| {
             let mut out = ReadOut::default();
             let post = slot.as_mut().map_or(PostAction::Remove, |r| r.child_ready(cx, who, generation, &mut out));
-            drop_if_finished(slot, &out);
+            drop_if_finished(slot, &mut out, cx.speed);
             (post, out)
-        })
+        });
+        (post, self.saved(out))
     }
 
     /// A fed engine's output turned readable.
     pub(in crate::features::voice) fn read_answers(&mut self, exec: &dyn Executor, generation: u64) -> (PostAction, ReadOut) {
-        self.with_read(exec, |slot, cx| {
+        let (post, out) = self.with_read(exec, |slot, cx| {
             let mut out = ReadOut::default();
             let post = slot.as_mut().map_or(PostAction::Remove, |r| r.answers(cx, generation, &mut out));
-            drop_if_finished(slot, &out);
+            drop_if_finished(slot, &mut out, cx.speed);
             (post, out)
-        })
+        });
+        (post, self.saved(out))
     }
 
     /// The reading given up (a child that cannot be watched, a panic): the failure.
     pub(in crate::features::voice) fn read_fail(&mut self, exec: &dyn Executor) -> ReadOut {
-        self.with_read(exec, |slot, cx| {
+        let out = self.with_read(exec, |slot, cx| {
             let mut out = ReadOut::default();
             if let Some(mut r) = slot.take() {
+                out.save = r.speed_to_save(cx.speed);
                 let acts = r.reader.fail();
                 r.carry(cx, acts, &mut out);
                 // Whatever the reader says (it may be over already), the reading goes: watches off,
@@ -499,7 +547,8 @@ impl VoiceApp {
                 out.finished = true;
             }
             out
-        })
+        });
+        self.saved(out)
     }
 
     /// The daemon stops: the reading ended, its files removed.
@@ -510,15 +559,17 @@ impl VoiceApp {
     }
 }
 
-fn drop_if_finished(slot: &mut Option<Reading>, out: &ReadOut) {
+/// The reading dropped once it is over; the speed it ended on is to be kept when the pill stepped it.
+fn drop_if_finished(slot: &mut Option<Reading>, out: &mut ReadOut, held: Speed) {
     if out.finished {
-        *slot = None;
+        out.save = slot.take().and_then(|r| r.speed_to_save(held));
     }
 }
 
 fn stop_or_step(slot: &mut Option<Reading>, cx: &ReadCx, verb: ReadVerb) -> ReadOut {
     let mut out = ReadOut::default();
     if let Some(r) = slot.as_mut() {
+        let before = r.reader.speed();
         let acts = match verb {
             ReadVerb::Pause => r.reader.toggle_pause(),
             ReadVerb::Faster => r.reader.step_speed(true),
@@ -527,9 +578,10 @@ fn stop_or_step(slot: &mut Option<Reading>, cx: &ReadCx, verb: ReadVerb) -> Read
             ReadVerb::Stop => r.reader.stop(),
             ReadVerb::Selection | ReadVerb::Area | ReadVerb::Sample => Vec::new(),
         };
+        r.stepped |= r.reader.speed() != before;
         r.carry(cx, acts, &mut out);
     }
-    drop_if_finished(slot, &out);
+    drop_if_finished(slot, &mut out, cx.speed);
     out
 }
 

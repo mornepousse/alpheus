@@ -36,6 +36,7 @@ mod report_views;
 pub mod shape;
 mod sound;
 mod tabs;
+mod voice;
 
 pub use hit::{HitMap, Target};
 
@@ -105,9 +106,15 @@ pub fn render_at(f: &mut Frame, app: &App, now: Option<LocalTime>) -> HitMap {
 fn tab_bar(buf: &mut Buffer, r: Rect, app: &App, hits: &mut HitMap) {
     let th = &app.theme;
     let mut x = r.x + 1;
-    let labels: Vec<String> = Tab::ALL.iter().enumerate().map(|(i, t)| format!(" {} {} ", i + 1, t.title())).collect();
-    // The brand ("alpheus" and two spaces) goes first when the eight tabs would not fit beside it.
-    let tabs_w: usize = labels.iter().map(|l| l.chars().count()).sum();
+    // Each label carries its own spaces, so the tabs sit glued together; when the padded labels do
+    // not fit (nine tabs in 80 columns) the trailing space of each goes and one space is left between.
+    let width = |labels: &[String]| labels.iter().map(|l| l.chars().count()).sum::<usize>();
+    let mut labels: Vec<String> = Tab::ALL.iter().enumerate().map(|(i, t)| format!(" {} {} ", i + 1, t.title())).collect();
+    if width(&labels) + 1 > usize::from(r.width) {
+        labels = Tab::ALL.iter().enumerate().map(|(i, t)| format!(" {} {}", i + 1, t.title())).collect();
+    }
+    // The brand ("alpheus" and two spaces) goes first when the nine tabs would not fit beside it.
+    let tabs_w = width(&labels);
     if tabs_w + BRAND_W < usize::from(r.width) {
         x += put(buf, r, x, r.y, "alpheus", Style::default().fg(th.accent).add_modifier(Modifier::BOLD)) + 2;
     }
@@ -115,8 +122,7 @@ fn tab_bar(buf: &mut Buffer, r: Rect, app: &App, hits: &mut HitMap) {
         let style = if *t == app.tab { th.selected() } else { Style::default().fg(th.fg) };
         let w = put(buf, r, x, r.y, label, style);
         hits.push(Rect::new(x, r.y, w, 1), Target::Tab(*t));
-        // Glued together: each label already carries its own spaces, so
-        // the eight tabs fit in 80 columns this way (the brand dropped).
+        // Glued together: each label already carries its own spaces.
         x = x.saturating_add(w);
     }
 }
@@ -157,6 +163,7 @@ pub(crate) fn shortcut_pairs(app: &App) -> Vec<(String, &'static str)> {
             Tab::Diagnostics => diagnostics::hints(&mut pairs, app, km),
             Tab::Appearance => appearance::hints(&mut pairs, app, km),
             Tab::Displays => displays::hints(&mut pairs, app, km),
+            Tab::Voice => voice::hints(&mut pairs, km),
         }
         // Generic keys last: a bar too narrow for every pair drops Back, then Palette, then Help
         // then Quit before any key that acts on the focused item.
