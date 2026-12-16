@@ -1,24 +1,9 @@
-//! The wallpaper on the daemon's state: a backdrop per output, the short-lived decode thread and
-//! what a set's ending leads to.
+//! The wallpaper on the daemon's state: a backdrop per output, the short-lived decode thread and what
+//! a set's ending leads to.
 //!
-//! This is the wiring half (the pure parts are `wallpaper.rs`, `decode.rs`, `job.rs`; the surface
-//! is `surface.rs`). A set or a size change starts one `alpheus-wallpaper` thread (one at a time,
-//! `Job` decides) that decodes once and mails one frame per distinct buffer size, waiting after
-//! each for the loop's go: the loop paints the frame into a fresh pool, commits, frees it, then
-//! lets the thread scale the next. A stale generation's frames are dropped, which ends its thread
-//! at the next wait. The daemon also applies on its own: the remembered name once the loop exists
-//! at start (without `then`: the colour files are already written), and the folder's next name for
-//! `alpheus-launch --wallpaper next` (an external timer's). Nothing resident: no thread, timer or
-//! source while at rest.
-//!
-//! Never:
-//! - decode on the loop's thread;
-//! - keep the decoded image or a frame after its commit;
-//! - log a file name, the folder or a size: one fixed word per ending (a guardrail,
-//!   `the_wallpaper_logs_fixed_words_only`);
-//! - start a process but `then` (`the_wallpaper_spawns_nothing_but_then`).
-//!
-//! See: docs/features/wallpaper.md ("How it is built").
+//! Never: decode on the loop's thread; keep the decoded image or a frame after its commit; log a file
+//! name, the folder or a size; start a process but `then`.
+//! See: docs/features/wallpaper.md ("How it is built")
 
 use super::decode::{Refused, Size, decode};
 use super::job::{Intent, Job, Purpose, View, after, refresh_wanted, repair, sizes_to_paint, stranded};

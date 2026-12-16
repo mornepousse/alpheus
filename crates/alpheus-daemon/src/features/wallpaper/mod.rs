@@ -1,11 +1,8 @@
-//! The wallpaper picker's pure part: `launcher.toml`'s `[wallpaper]`, the folder's listing, the
-//! name guard and the rotation's next name.
+//! The wallpaper picker's pure part: `launcher.toml`'s `[wallpaper]`, the folder's listing, the name
+//! guard and the rotation's next name.
 //!
-//! The daemon draws the wallpaper itself (`app.rs`, `decode.rs`, `surface.rs`): a name listed from
-//! `dir`, a PNG or a JPEG. Off (`dir` empty) nothing here runs.
-//! No log: a file name, the folder or an argv never reaches one (the callers log fixed words).
-//!
-//! See: docs/configuration.md (`[wallpaper]`), docs/features/wallpaper.md ("How it is built").
+//! Never: log (a file name, the folder or an argv never reaches one).
+//! See: docs/configuration.md (`[wallpaper]`), docs/features/wallpaper.md ("How it is built")
 
 pub mod app;
 pub mod decode;

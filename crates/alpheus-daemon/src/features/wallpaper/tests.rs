@@ -1,3 +1,5 @@
+//! The tests of the wallpaper's pure part.
+
 use super::*;
 use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::testing::TempDir;

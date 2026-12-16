@@ -1,16 +1,8 @@
 //! A backdrop: the background layer surface of one output, showing the colour or a frame.
 //!
-//! The colour is a 1 x 1 shm buffer scaled to the output by a `wp_viewport` (a full-size buffer of
-//! the colour with `set_buffer_scale` without `wp_viewporter`). A frame is copied into a fresh pool
-//! of exactly its size, attached and committed, and the pool and its buffer are dropped at once
-//! (swaybg's order): nothing of the image stays resident.
-//!
-//! Never:
-//! - take the keyboard or the pointer (no keyboard, empty input region);
-//! - keep a pool or a buffer after its commit;
-//! - log a size, a name or a path.
-//!
-//! See: docs/features/wallpaper.md ("How it is built").
+//! Never: take the keyboard or the pointer; keep a pool or a buffer after its commit; log a size, a
+//! name or a path.
+//! See: docs/features/wallpaper.md ("How it is built")
 
 use super::decode::Size;
 use crate::wayland::App;

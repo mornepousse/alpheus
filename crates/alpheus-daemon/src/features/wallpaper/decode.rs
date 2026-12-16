@@ -1,11 +1,7 @@
 //! The wallpaper's decoder: a PNG or JPEG file to one XRGB8888 frame per buffer size, cover-and-crop.
 //!
-//! Pure and bounded: the file is checked and its header read before anything is allocated, the
-//! decoded image never exceeds `MAX_DECODED`, and it is dropped before `decode` returns (only the
-//! frame in flight lives besides it). Runs on the wallpaper thread, never on the loop's.
-//! No log: the callers log fixed words from the `Refused` verdict.
-//!
-//! See: docs/features/wallpaper.md ("How it is built").
+//! Never: allocate before the header is checked or exceed `MAX_DECODED`; run on the loop's thread; log.
+//! See: docs/features/wallpaper.md ("How it is built")
 
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Seek};

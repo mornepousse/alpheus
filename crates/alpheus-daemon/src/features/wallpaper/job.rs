@@ -1,10 +1,7 @@
-//! The wallpaper thread's scheduler: pure bookkeeping, no thread and no clock.
+//! The wallpaper thread's scheduler: pure bookkeeping, no thread and no clock; one decode at a time.
 //!
-//! At most one decode runs at a time. A `Set` supersedes the running one (its generation goes
-//! stale: its frames are dropped) and replaces whatever is queued; a `Refresh` (the same name for
-//! outputs that lack it) never supersedes and never replaces a queued `Set`. No log here.
-//!
-//! See: docs/features/wallpaper.md ("How it is built").
+//! Never: log.
+//! See: docs/features/wallpaper.md ("How it is built")
 
 use super::decode::Size;
 

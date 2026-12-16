@@ -1,3 +1,5 @@
+//! The tests of the wallpaper's scheduler.
+
 use super::*;
 
 fn set(name: &str) -> Intent {

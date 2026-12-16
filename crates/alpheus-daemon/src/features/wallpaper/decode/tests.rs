@@ -1,3 +1,5 @@
+//! The tests of the wallpaper's decoder.
+
 use super::*;
 use crate::features::launcher::testing::TempDir;
 use std::path::PathBuf;
