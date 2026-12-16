@@ -136,7 +136,7 @@ stay beside it, is not decided yet).
 
 ## How it is built
 
-Two files in `crates/alpheus-daemon/src/power/`, and the rule they share in `session.rs`:
+Two files in `crates/alpheus-daemon/src/features/power/`, and the rule they share in `session.rs`:
 
 - `mod.rs`: the pure model. `PowerEntry` (what a row runs: a fixed `Session`, or `User(i)`, the
   `i`th `[[power.entry]]`; its `command` and its log `word`), `PowerRow` (its entry, glyph, label,
@@ -185,7 +185,7 @@ start), never as its command or its name, which can name the user.
 
 ## Rules it keeps
 
-- `the_tray_spawns_no_thread`: `power/mod.rs` starts no thread, process or command.
+- `the_tray_spawns_no_thread`: `features/power/mod.rs` starts no thread, process or command.
 - `the_power_menu_has_no_panicking_path`: neither file's production code panics.
 - `power_countdown_closed_popup_disarms_the_timer`: `power_closed` disarms the timer, `power_tick`
   re-syncs it after every tick, and a countdown is held by the menu's `Power` only, never by a field

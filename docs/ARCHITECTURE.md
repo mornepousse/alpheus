@@ -280,7 +280,7 @@ Each move updates its row.
 | [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
 | [On-screen display](features/osd.md) | `osd/` | no |
 | [Portal](features/network.md) (the captive portal's bubble) | `features/portal/` (`mod.rs` the pure machine, `config.rs` `[network]`, `app.rs` the wiring) | yes |
-| [Power menu and profiles](features/power.md) | `power/`, `sources/dbus/power.rs` | no |
+| [Power menu and profiles](features/power.md) | `features/power/`, `sources/dbus/power.rs` | yes |
 | [Privacy](features/privacy.md) | `privacy/`, `pipewire/graph.rs` | no |
 | [Quick settings](features/quick-settings.md) | `quick/` | no |
 | [Resources](features/resources.md) | `features/resources/`, `sources/resources.rs`, `config/resources.rs` | yes |
@@ -453,7 +453,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   of the last 60 samples in `system::Resources`.
   **Architecture invariant:** `the_resources_popup_has_no_panicking_path`,
   `a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading`.
-- **`power/`** ([the power menu](features/power.md)). The power button's menu; it runs only a
+- **`features/power/`** ([the power menu](features/power.md)). The power button's menu; it runs only a
   `[quick]` session command that is set, and reboot and power off ask first.
   **Architecture invariant:** `every_power_menu_activation_is_a_configured_session`,
   `the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry`.

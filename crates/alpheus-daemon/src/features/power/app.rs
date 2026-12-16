@@ -1,24 +1,8 @@
-//! The ⏻ power menu's wiring: opens the menu, passes it keys and the pointer, runs its entries.
+//! The power menu's wiring: opens the menu, passes it keys and the pointer, runs its entries.
 //!
-//! A left press on the power button, or the `alpheus-launch --power` verb, toggles the popup
-//! (`PopupBody::Power`, whose model is in `mod.rs`). An entry runs the `[quick]` command that is
-//! set for it, handed to the daemon's executor (the object every program the daemon runs goes
-//! through, which tests replace with a fake) exactly as written and never waited for. One
-//! `DeadlineTimer` (alpheus's one-shot timer on the event loop), `power_timer`, is armed only while
-//! a question is pending (to its end) or a countdown runs (once a second), and goes with the menu
-//! whatever closes it (`power_closed`). `OPS` is this popup's row in the table of popups
-//! (`popup::POPUPS`), which is how the shared popup code reaches the functions below.
-//!
-//! Never:
-//! - wait for a command, or log it: the log line names the entry (`power: power off`), because the
-//!   command's program or arguments may name the user (see docs/decisions.md, "Logs carry fixed
-//!   words and numbers only");
-//! - run anything but the entry's own `[quick]` command (a guardrail checks);
-//! - leave the timer armed once the menu is gone, or keep a countdown anywhere but in the menu's
-//!   `Power` (`power_countdown_closed_popup_disarms_the_timer`).
-//!
-//! See: docs/features/power.md and docs/decisions.md ("The power menu has its own timer",
-//! "`alpheus-launch --power` opens the menu without a grab").
+//! Never: wait for a command or log it, run anything but the entry's own `[quick]` command, or leave
+//!   the timer armed once the menu is gone.
+//! See: docs/features/power.md, docs/decisions.md ("The power menu has its own timer")
 
 use crate::actions::Button;
 use crate::config::BarConfig;

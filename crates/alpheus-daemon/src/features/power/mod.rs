@@ -1,26 +1,9 @@
-//! The ⏻ power menu's pure half: its rows, the selection, the keys, and the grid it draws.
+//! The power menu's pure half: its rows, the selection, the keys, and the grid it draws.
 //!
-//! A `Power` holds the rows (the `[quick]` session commands that are set, in the order Lock,
-//! Log out, Reboot, Power off, unless `[power] builtins = false`; then the `[[power.entry]]` rows
-//! in file order), which one is selected, and the question a row that asks (Reboot, Power off, a
-//! user row with `confirm`) shows before it runs, and the countdown a row with one shows before it
-//! runs (`Countdown`). `key`, `hover`, `press` and `due` change it and answer with a `PowerAction`
-//! (nothing to do, redraw, close, or run a row and close); `render` turns it into the grid. The
-//! rule for the question (when a second activation confirms, when the question expires) is
-//! `session::ask` and `session::expire`, shared with the quick panel's session buttons. The other
-//! half, `app.rs`, opens the popup (`PopupBody::Power`), arms the timer and spawns the commands.
-//!
-//! Never:
-//! - read a clock: the caller passes `now` to every call that needs it;
-//! - read a file, start a thread or run a command (a guardrail checks the thread and the command,
-//!   none checks the file);
-//! - panic (a guardrail checks).
-//!
-//! See: docs/features/power.md and
-//! docs/decisions.md ("The power menu runs the `[quick]` commands, and `[power]` adds rows", "A
-//! user row of the power menu never sleeps", "Reboot and power off ask first, and a second
-//! activation confirms from 0.4 s to 3 s", "Nothing is selected when the power menu opens", "A
-//! held key repeats only to move, in the power menu").
+//! Never: read a clock (the caller passes `now`), read a file, start a thread or run a command, or
+//!   panic.
+//! See: docs/features/power.md, docs/decisions.md ("The power menu runs the `[quick]` commands, and
+//!   `[power]` adds rows")
 
 use crate::config::BarConfig;
 use crate::grid::{Grid, Style, Tint, text_width};
