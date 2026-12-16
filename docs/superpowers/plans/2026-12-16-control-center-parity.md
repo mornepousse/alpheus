@@ -466,9 +466,9 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 **Interfaces:**
 - Produces: `--print-voices [--cache DIR]` prints, for each voice present in the local Hugging Face cache (Kyutai: `models--kyutai--tts-voices/snapshots/*/**/*.safetensors` with the `.wav.<hash>@240.safetensors` suffix turned back into `.wav`; Pocket: its short names whose file is cached), one TOML line `{ name = "<stem>", value = "<value>" },` sorted, then exits 0, **before** importing torch or the engine; never run by the daemon.
 
-- [ ] **Step 1: Write the check** as a shell test in the worktree's scratch dir (`mktemp -d`, not committed beyond the script): a fake cache tree with two Kyutai embeddings and one stray file → `python3 -I contrib/kyutai-tts-lines --print-voices --cache <dir>` prints exactly two lines; an empty cache prints nothing and exits 0. Commit the check as `contrib/tests/print_voices.sh`, run by `nix flake check` if the flake already runs `contrib/` checks, else documented in the header.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: forget to strip the hash suffix, see the line compare fail; restore.
-- [ ] **Step 3:** Commit `feat(contrib): print the cached voices as [voice] voices lines`.
+- [x] **Step 1: Write the check** as a shell test in the worktree's scratch dir (`mktemp -d`, not committed beyond the script): a fake cache tree with two Kyutai embeddings and one stray file → `python3 -I contrib/kyutai-tts-lines --print-voices --cache <dir>` prints exactly two lines; an empty cache prints nothing and exits 0. Commit the check as `contrib/tests/print_voices.sh`, run by `nix flake check` if the flake already runs `contrib/` checks, else documented in the header.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: forget to strip the hash suffix, see the line compare fail; restore.
+- [x] **Step 3:** Commit `feat(contrib): print the cached voices as [voice] voices lines`.
 
 ### Task 19: Voice docs and measurements
 
