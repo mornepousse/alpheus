@@ -1,19 +1,9 @@
-//! The managed control-center window, decided: what a press of any door does, from what the
-//! daemon sees. This is the pure half (`press`, `managed_argv`); the other halves start, watch and
-//! signal the terminal.
+//! The managed control-center window, decided: what a press of any door does, from what the daemon
+//! sees. This is the pure half (`press`, `managed_argv`).
 //!
-//! Which window is ours: while our child runs, the toplevel whose app id is `alpheus`; with our
-//! child gone, none is. Without a window list each press opens a new window, once the last one
-//! is older than `GRACE`.
-//!
-//! A child started less than `GRACE` ago whose window is not yet listed is a window being mapped:
-//! a press then opens nothing (a second terminal would retire the first one).
-//!
-//! Never:
-//! - read the clock, a file or the compositor: the caller passes what it saw;
-//! - name a window that is not ours: the child's end is the only proof a window is ours.
-//!
-//! See: docs/features/control-center.md ("The managed window (the daemon's half)").
+//! Never: read the clock, a file or the compositor; name a window that is not ours (the child's end
+//! is the only proof a window is ours).
+//! See: docs/features/control-center.md ("The managed window (the daemon's half)")
 
 mod app;
 mod run;

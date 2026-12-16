@@ -1,10 +1,6 @@
 //! The managed window on the daemon: the `center` verb answered, the terminal's pidfd on the event
-//! loop (readable once it ends, quiet until then: no timer, no thread), and what its end leads to.
-//!
-//! `launcher.toml` is read again at each press (the terminal and focus commands, as the wallpaper's
-//! `next` does): nothing of it stays resident.
-//!
-//! See: docs/features/control-center.md.
+//! loop, and what its end leads to; `launcher.toml` is read again at each press.
+//! See: docs/features/control-center.md
 
 use super::Setup;
 use crate::actions::{self, Action};

@@ -1,17 +1,8 @@
-//! The managed window's one terminal: started, focused, closed or switched on a press, and
-//! forgotten when it ends. The glue to the event loop is `app.rs`; this half takes everything it
-//! needs as arguments, so a test drives it with the fake executor.
+//! The managed window's one terminal: started, focused, closed or switched on a press, and forgotten
+//! when it ends; it takes everything it needs as arguments, so a test drives it with the fake executor.
 //!
-//! The terminal is a free watched child (no PDEATHSIG, in a systemd scope when the user manager
-//! exists): it outlives the bar, and dropping this lets it run on. Its end is heard on its pidfd
-//! by the loop, so nothing here waits or polls.
-//!
-//! Never:
-//! - signal a process this did not start, or by a pattern: closing is SIGTERM to our child's own
-//!   group (`Watched::terminate`);
-//! - log anything but the fixed words below (a command, a tool, a tab, a path, a token).
-//!
-//! See: docs/features/control-center.md.
+//! Never: signal a process this did not start, or by a pattern; log anything but fixed words.
+//! See: docs/features/control-center.md
 
 use super::{GRACE, Seen, Step, managed_argv, press};
 use crate::compositor::CompositorState;
