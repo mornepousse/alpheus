@@ -72,7 +72,9 @@ session with layer-shell (`WAYLAND_DISPLAY` set).
   offer: `battery`, `battery full|keep`, `night-light`, `night-light auto|on|off`, `shield devices`,
   `shield allow <id>`, `voice-settings`, `voice-set speed <n>`, `voice-set voice <len>` (the name follows
   the line), `voice-set reset`, `read sample` and `portal login`. The replies are `battery`, `night-light`,
-  `shield-devices` and `voice`, each `<kind> <len>` then the body (8 KiB at most). A daemon older than the
+  `shield-devices` and `voice`, each `<kind> <len>` then the body (8 KiB at most). `night-light` answers
+  `off`, or `auto`, `on-until HH:MM` or `off-until HH:MM` then `in-use yes|no`, from memory and the clock;
+  `night-light auto|on|off` answers done, or an error while there is no light or it is in use. A daemon older than the
   control center refuses them as unknown, and the control center says so.
 - **Signals.** SIGTERM, SIGHUP and SIGINT stop it: the loop ends normally
   (a waiting `--dmenu` gets "cancelled"), and if it does not finish within a

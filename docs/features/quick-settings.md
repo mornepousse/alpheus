@@ -67,7 +67,8 @@ A row whose tool, hardware or command is missing is not shown.
   [decisions.md](../decisions.md), "The charge limit goes through UPower, and alpheus reasserts it
   at start".
 - **Keep awake and night light.** Rows for the toggles you configure (`[quick] keep_awake`,
-  `night_light`), with their state read from the `state` you give. Hidden unless configured.
+  `night_light`), with their state read from the `state` you give. Hidden unless configured. (The
+  `[auto]` night light has its own row; the control center's Displays tab shows it too.)
 - **Wi-Fi, Bluetooth, VPN.** One row each, with a detail list behind it (below).
 - **Shield.** A row and a detail of the blocked USB devices, when `[shield]` is configured (see
   [shield.md](shield.md)). A left click on the `shield` module opens the panel on the Shield row (it
