@@ -10,7 +10,6 @@ description = "Terminal control center of the alpheus desktop shell"
 alpheus-center.workspace = true
 alpheus-common.workspace = true
 libc.workspace = true
-ratatui.workspace = true
 
 [lints]
 workspace = true

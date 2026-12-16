@@ -42,7 +42,6 @@ dependencies = [
  "alpheus-center",
  "alpheus-common",
  "libc",
- "ratatui",
 ]
 
 [[package]]
