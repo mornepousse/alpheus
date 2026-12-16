@@ -129,6 +129,11 @@ pub(in crate::features::launcher::view) fn preview_card(l: &Launcher, file: usiz
             c.lines.push((parent_line(f.parent(), l.home.as_deref()), Style::MUTED));
             c.lines.extend(t.lines().take(PREVIEW_LINES).map(|line| (Cow::Borrowed(line), Style::NORMAL)));
         }
+        PreviewContent::Loading => {
+            c.path = Some(0);
+            c.lines.push((parent_line(f.parent(), l.home.as_deref()), Style::MUTED));
+            c.lines.push((Cow::Borrowed("…"), Style::MUTED));
+        }
         PreviewContent::Nothing => {
             c.path = Some(0);
             c.lines.push((parent_line(f.parent(), l.home.as_deref()), Style::MUTED));

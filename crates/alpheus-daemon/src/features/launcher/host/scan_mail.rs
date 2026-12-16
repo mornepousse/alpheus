@@ -2,6 +2,7 @@
 
 use super::{entries_are_current, takes_scan_deliveries};
 use crate::features::launcher::files::RecentFile;
+use crate::features::launcher::files::preview::{Job, Loaded, PreviewEnv, Started, adopt, spawn_loader};
 use crate::features::launcher::model::Launcher;
 use crate::features::launcher::scan::{self, ScanEnv, SourcePlan};
 use crate::startup::Mail;
@@ -33,6 +34,7 @@ pub fn launcher_scan_mail(app: &mut App, mail: Mail) {
         Mail::Catalog { generation, catalog } => app.launcher_catalog(generation, catalog),
         Mail::Entries { generation, entries } => app.launcher_entries(generation, entries),
         Mail::Files(generation, files) => launcher_files(app, generation, files),
+        Mail::Preview(loaded) => launcher_preview_mail(app, loaded),
         _ => {}
     }
 }
@@ -59,4 +61,23 @@ pub(super) fn adopt_files(model: &mut Launcher, open_generation: u64, generation
     }
     model.set_recent(files);
     true
+}
+
+/// Quick Look's loader finished: the result is adopted by the open launcher whose pane waits for it,
+/// else dropped; a stale one starts the next load (`preview::adopt`). Nothing starts with the box closed.
+fn launcher_preview_mail(app: &mut App, loaded: Loaded) {
+    app.launcher_guarded("preview", move |app| {
+        let (Some(tx), Some(env)) = (app.mail.clone(), PreviewEnv::from_env(|k| std::env::var_os(k))) else { return };
+        let adopted = app.launcher.as_mut().is_some_and(|o| adopt(&mut o.model, &env, loaded, |job| start_loader(job, tx)));
+        if adopted {
+            app.launcher_redraw();
+        }
+    });
+}
+
+/// A loader for `job`, its result mailed to the loop.
+pub fn start_loader(job: Job, tx: channel::Sender<Mail>) -> Started {
+    spawn_loader(job, move |loaded| {
+        let _ = tx.send(Mail::Preview(loaded));
+    })
 }

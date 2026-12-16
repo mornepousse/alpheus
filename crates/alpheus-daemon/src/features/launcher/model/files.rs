@@ -178,7 +178,7 @@ impl Launcher {
         if !self.on_a_previewable_file() {
             return Outcome::Nothing;
         }
-        self.preview = Some(PreviewState { on: true, loaded: None });
+        self.preview = Some(PreviewState { on: true, loaded: None, generation: 0 });
         Outcome::Redraw
     }
 

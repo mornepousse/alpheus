@@ -1197,8 +1197,9 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("link.rs", "Generic::new", 1),
         // The scan: started at open, ends once its catalog is delivered.
         ("features/launcher/scan.rs", "thread::Builder", 1),
-        // The Tools menu's reader: one short-lived thread per read of states or of a
-        // `choices_cmd`, started while the menu is open, ending with its last delivery.
+        // Quick Look's loader (owner's decision, 2026-12-16; "Quick Look loads off the loop" in `docs/decisions.md`): one short-lived thread, behind its running flag.
+        ("features/launcher/files/preview.rs", "thread::Builder", 1),
+        // The Tools menu's reader: one short-lived thread per read of states or of a `choices_cmd`, while the menu is open.
         ("features/launcher/tools/read.rs", "thread::Builder", 1),
         // The keyboard, shared by the launcher and the grabbing popups: bound
         // while one of them is open, released once neither is, except after a launcher close, which
@@ -1214,9 +1215,8 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // switch waits for its flag (the 5 s grace or the 60 s bound).
         ("shield/run.rs", "thread::Builder", 1),
         ("shield/app.rs", "Timer::", 1),
-        // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and
-        // copies or saves one frame, started when the frame arrives and ending with its report
-        // (one capture at a time, so one thread at most).
+        // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and copies or saves one frame,
+        // started when the frame arrives and ending with its report (one capture at a time).
         ("captures/app.rs", "thread::Builder", 1),
         // The awaited frame's deadline (5 s), built in `CaptureApp::new`: armed only while a frame is
         // awaited, disarmed by every way a capture ends; a compositor that never answers cannot hold

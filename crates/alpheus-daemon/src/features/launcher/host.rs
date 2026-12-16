@@ -762,6 +762,7 @@ impl App {
 
 mod scan_mail;
 pub use scan_mail::launcher_scan_mail;
+pub use scan_mail::start_loader;
 use scan_mail::start_scan;
 
 #[cfg(test)]

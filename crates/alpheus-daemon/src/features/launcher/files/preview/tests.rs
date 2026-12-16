@@ -18,7 +18,7 @@ struct Scratch {
 impl Scratch {
     fn new(mounts: &str) -> Scratch {
         static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-        let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let n = COUNT.fetch_add(1, Ordering::Relaxed);
         let root = std::env::temp_dir().join(format!("alpheus-preview-{}-{n}", std::process::id()));
         std::fs::create_dir_all(root.join("cache/thumbnails/large")).unwrap();
         std::fs::create_dir_all(root.join("cache/thumbnails/normal")).unwrap();
@@ -354,7 +354,9 @@ fn an_app_row_shows_the_card_and_frees_the_content() {
     l.key(Key::Backspace);
     assert_eq!(l.mode, Mode::All);
     assert!(l.preview().is_none() && l.preview_wants().is_none(), "an app is not a file");
-    sync(&mut l, &PreviewEnv { cache_home: PathBuf::from("/nonexistent"), mountinfo: PathBuf::from("/nonexistent") });
+    sync(&mut l, &PreviewEnv { cache_home: PathBuf::from("/nonexistent"), mountinfo: PathBuf::from("/nonexistent") }, |_| {
+        unreachable!("an app row asks nothing")
+    });
     assert!(!kept(&l), "the content is freed");
     assert!(l.preview.as_ref().is_some_and(|p| p.on), "still on: it comes back with the next file");
 }
@@ -381,7 +383,7 @@ fn sync_loads_once_per_file() {
     }]);
     l.key(Key::CtrlSpace);
     assert!(l.preview_wants().is_some());
-    sync(&mut l, &s.env());
+    sync_inline(&mut l, &s.env());
     assert_eq!(l.preview(), Some(&PreviewContent::Text("hello".into())));
     assert!(l.preview_wants().is_none(), "already loaded");
 }
@@ -412,4 +414,168 @@ fn a_wide_thumbnail_within_the_byte_limit_is_refused_by_its_side() {
     }
     write(&s.thumb_path("large", HREF), &out);
     assert_eq!(load(&image(HREF, Some(5)), &s.env()), PreviewContent::Nothing);
+}
+
+/// `sync`, the loader's work done on the spot: the job is run and its result adopted.
+fn sync_inline(l: &mut Launcher, env: &PreviewEnv) {
+    let mut jobs = Vec::new();
+    sync(l, env, |j| {
+        jobs.push(j);
+        Started::Yes
+    });
+    for j in jobs {
+        let got = Loaded { generation: j.generation, path: j.file.path.clone(), content: load(&j.file, &j.env) };
+        assert!(adopt(l, env, got, |_| unreachable!()));
+    }
+}
+
+/// A launcher on a file with Quick Look on, over `n` recent files.
+fn previewing(n: usize) -> Launcher {
+    let mut l = on_files();
+    l.set_recent((0..n).map(|i| file(&format!("/home/user/f{i}.txt"), false)).collect());
+    l.key(Key::CtrlSpace);
+    l
+}
+
+fn gone() -> PreviewEnv {
+    PreviewEnv { cache_home: PathBuf::from("/nonexistent"), mountinfo: PathBuf::from("/nonexistent") }
+}
+
+fn loaded(j: &Job, content: PreviewContent) -> Loaded {
+    Loaded { generation: j.generation, path: j.file.path.clone(), content }
+}
+
+#[test]
+fn a_request_shows_an_ellipsis_and_loads_nothing_on_the_loop() {
+    let mut l = previewing(2);
+    let mut asked = Vec::new();
+    sync(&mut l, &gone(), |j| {
+        asked.push(j);
+        Started::Yes
+    });
+    assert_eq!(asked.len(), 1);
+    assert_eq!(l.preview(), Some(&PreviewContent::Loading));
+    assert!(l.preview_wants().is_none(), "asked once, not once per draw");
+}
+
+/// Spawns are serialised on the loader flag, as the scan's tests are.
+static LOADER_GATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+static HOLD: std::sync::Mutex<()> = std::sync::Mutex::new(());
+static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+fn hanging(_: &RecentFile, _: &PreviewEnv) -> PreviewContent {
+    RUNS.fetch_add(1, Ordering::SeqCst);
+    let _held = HOLD.lock().unwrap_or_else(|e| e.into_inner());
+    PreviewContent::Text("late".into())
+}
+
+fn job(n: u64) -> Job {
+    Job { generation: n, file: file("/home/user/a.txt", false), env: gone() }
+}
+
+#[test]
+fn a_hanging_load_does_not_block_and_a_second_request_spawns_no_second_loader() {
+    let _gate = LOADER_GATE.lock().unwrap_or_else(|e| e.into_inner());
+    RUNS.store(0, Ordering::SeqCst);
+    let (tx, rx) = std::sync::mpsc::channel();
+    let hold = HOLD.lock().unwrap();
+    // The caller comes back at once although the load is stuck.
+    assert_eq!(spawn_with(job(1), hanging, move |l| drop(tx.send(l))), Started::Yes);
+    assert_eq!(spawn_with(job(2), hanging, |_| unreachable!("no second loader")), Started::Busy);
+    assert!(rx.try_recv().is_err(), "nothing delivered while the load hangs");
+    drop(hold);
+    let got = rx.recv_timeout(std::time::Duration::from_secs(5)).expect("the result comes back");
+    assert_eq!((got.generation, got.content), (1, PreviewContent::Text("late".into())));
+    assert_eq!(RUNS.load(Ordering::SeqCst), 1);
+    // The flag is clear before the delivery: the next request starts.
+    let (tx, rx) = std::sync::mpsc::channel();
+    assert_eq!(spawn_with(job(3), hanging, move |l| drop(tx.send(l))), Started::Yes);
+    rx.recv_timeout(std::time::Duration::from_secs(5)).expect("again");
+}
+
+#[test]
+fn a_stale_result_is_dropped_and_starts_the_waiting_request() {
+    let mut l = previewing(3);
+    let mut first = None;
+    sync(&mut l, &gone(), |j| {
+        first = Some(j);
+        Started::Yes
+    });
+    let first = first.expect("asked");
+    l.key(Key::Down);
+    let mut second = None;
+    sync(&mut l, &gone(), |j| {
+        second = Some(j);
+        Started::Busy
+    });
+    let second = second.expect("asked");
+    assert!(second.generation > first.generation);
+    // The first loader finishes: its result is not shown, and the second request starts.
+    let mut next = None;
+    assert!(!adopt(&mut l, &gone(), loaded(&first, PreviewContent::Text("old".into())), |j| {
+        next = Some(j);
+        Started::Yes
+    }));
+    assert_eq!(l.preview(), Some(&PreviewContent::Loading));
+    let next = next.expect("the waiting request starts");
+    assert_eq!((next.generation, next.file.path.as_str()), (second.generation, second.file.path.as_str()));
+    assert!(adopt(&mut l, &gone(), loaded(&next, PreviewContent::Text("new".into())), |_| unreachable!()));
+    assert_eq!(l.preview(), Some(&PreviewContent::Text("new".into())));
+}
+
+#[test]
+fn nothing_starts_with_the_preview_off_or_off_a_file() {
+    let mut off = on_files();
+    sync(&mut off, &gone(), |_| unreachable!("Quick Look is off"));
+    let mut l = previewing(2);
+    let mut first = None;
+    sync(&mut l, &gone(), |j| {
+        first = Some(j);
+        Started::Yes
+    });
+    let first = first.expect("asked");
+    // Off, or an app row, or no box: the late result starts and shows nothing.
+    l.key(Key::CtrlSpace);
+    assert!(!adopt(&mut l, &gone(), loaded(&first, PreviewContent::Nothing), |_| unreachable!("off")));
+    let mut closed = on_files();
+    assert!(!adopt(&mut closed, &gone(), loaded(&first, PreviewContent::Nothing), |_| unreachable!("no preview")));
+}
+
+#[test]
+fn a_file_behind_a_mount_since_the_scan_gets_no_text_head() {
+    let s = Scratch::new("1 1 0:1 / / rw - ext4 /dev/root rw\n2 1 0:2 / /srv rw - nfs4 server:/x rw\n");
+    let mut f = text_file(&s, "t.txt", b"hello", "text/plain");
+    assert_eq!(load(&f, &s.env()), PreviewContent::Text("hello".into()));
+    f.path = "/srv/t.txt".into();
+    assert_eq!(load(&f, &s.env()), PreviewContent::Nothing, "remote now, whatever the scan said");
+    let unreadable = PreviewEnv { mountinfo: s.root.join("none"), ..s.env() };
+    f.path = s.root.join("t.txt").to_string_lossy().into_owned();
+    assert_eq!(load(&f, &unreadable), PreviewContent::Nothing, "an unreadable table counts as remote");
+}
+
+#[test]
+fn a_result_for_the_same_file_of_an_older_request_is_stale_too() {
+    let mut l = previewing(3);
+    let ask = |l: &mut Launcher, answer: Started| {
+        let mut asked = None;
+        sync(l, &gone(), |j| {
+            asked = Some(j);
+            answer
+        });
+        asked.expect("asked")
+    };
+    let old = ask(&mut l, Started::Yes);
+    l.key(Key::Down);
+    ask(&mut l, Started::Busy);
+    l.key(Key::Up);
+    let current = ask(&mut l, Started::Busy);
+    assert_eq!(old.file.path, current.file.path);
+    let mut restarted = None;
+    let got = loaded(&old, PreviewContent::Text("old".into()));
+    assert!(!adopt(&mut l, &gone(), got, |j| {
+        restarted = Some(j);
+        Started::Yes
+    }));
+    assert_eq!(restarted.map(|j| j.generation), Some(current.generation));
+    assert_eq!(l.preview(), Some(&PreviewContent::Loading));
 }

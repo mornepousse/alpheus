@@ -6,16 +6,18 @@ use crate::features::launcher::queries::Queries;
 use smithay_client_toolkit::reexports::client::Proxy;
 use smithay_client_toolkit::registry::ProvidesRegistryState;
 
-/// Quick Look: the file the selection now names is loaded before the draw (`launcher_draw`; capped local reads,
-/// nothing when the preview is off).
+/// Quick Look: the file the selection now names is asked of the loader thread before the draw (the
+/// pane shows an ellipsis until its mail comes; nothing when the preview is off or the box closed).
 pub(super) fn preview_sync(app: &mut App) {
     use crate::features::launcher::files::preview::{PreviewEnv, sync};
-    let Some(open) = app.launcher.as_mut() else { return };
-    if open.model.preview.is_none() {
+    use crate::features::launcher::host::start_loader;
+    if app.launcher.as_ref().is_none_or(|o| o.model.preview.is_none()) {
         return;
     }
+    let Some(tx) = app.mail.clone() else { return };
+    let Some(open) = app.launcher.as_mut() else { return };
     if let Some(env) = PreviewEnv::from_env(|k| std::env::var_os(k)) {
-        sync(&mut open.model, &env);
+        sync(&mut open.model, &env, |job| start_loader(job, tx));
     }
 }
 

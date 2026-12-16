@@ -5,15 +5,22 @@
 //! Everything read is bounded and untrusted: the thumbnail's size, dimensions and decoded bytes are
 //! capped before anything is allocated, a cache that lies on or goes through a network mount is not
 //! touched, a text head is read from a regular file only. A refusal is `Nothing`; no log carries a path.
+//!
+//! The reads run on one short-lived loader thread (`spawn_loader`), never on the event loop: a
+//! spun-down or dying disk stalls the loader, not the bar. See "Quick Look loads off the loop" in
+//! `docs/decisions.md`.
 
 use super::md5;
 use super::recent::{read_mounts, through_remote};
 use super::{FileKind, RecentFile};
 use crate::features::launcher::model::Launcher;
+use std::cell::OnceCell;
 use std::ffi::OsString;
 use std::io::Read;
 use std::os::unix::fs::OpenOptionsExt;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// A thumbnail file larger than this is not opened further.
 pub const MAX_THUMB_FILE: u64 = 2 * 1024 * 1024;
@@ -37,6 +44,8 @@ pub enum PreviewContent {
     Thumb(Thumb),
     Text(String),
     Nothing,
+    /// Asked of the loader and not back yet: the pane shows an ellipsis.
+    Loading,
 }
 
 /// The preview of an open box: whether it is on, and the one file loaded (keyed by its path).
@@ -45,6 +54,8 @@ pub enum PreviewContent {
 pub struct PreviewState {
     pub on: bool,
     pub loaded: Option<(String, PreviewContent)>,
+    /// The generation of the latest request: a loader's result of another one is stale.
+    pub generation: u64,
 }
 
 /// Where the thumbnails are, and the mount table that says which paths are remote.
@@ -65,13 +76,21 @@ impl PreviewEnv {
     }
 }
 
-/// What the pane shows for `file`: a thumbnail, a text head, or nothing.
+/// What the pane shows for `file`: a thumbnail, a text head, or nothing. The mount table is read
+/// once, and only if a thumbnail exists or a text head is wanted.
 pub fn load(file: &RecentFile, env: &PreviewEnv) -> PreviewContent {
     if file.kind == FileKind::Folder || file.missing {
         return PreviewContent::Nothing;
     }
-    if let Some(t) = thumbnail(file, env) {
+    let cell = OnceCell::new();
+    let mounts = || cell.get_or_init(|| read_mounts(&env.mountinfo).filter(|m| m.has_root())).as_ref();
+    if let Some(t) = thumbnail(file, env, &mounts) {
         return PreviewContent::Thumb(t);
+    }
+    // The file may have moved behind a network mount since the scan: checked again here, and a
+    // table that cannot be read counts as remote.
+    if file.remote || mounts().is_none_or(|m| through_remote(&file.path, m)) {
+        return PreviewContent::Nothing;
     }
     text_head(file).map_or(PreviewContent::Nothing, PreviewContent::Text)
 }
@@ -89,7 +108,7 @@ fn candidates(href: &str, env: &PreviewEnv) -> Vec<PathBuf> {
 /// `x-large/`, `large/` then `normal/`. A remote file's modification time is not known (it was never
 /// `stat`ed), so the check is skipped for it; a local file without facts cannot be checked and gets
 /// none. The mount table is read only once a candidate exists.
-fn thumbnail(file: &RecentFile, env: &PreviewEnv) -> Option<Thumb> {
+fn thumbnail<'m>(file: &RecentFile, env: &PreviewEnv, mounts: &dyn Fn() -> Option<&'m super::mounts::Mounts>) -> Option<Thumb> {
     let mtime = match (file.remote, file.facts) {
         (true, _) => None,
         (false, Some(f)) => Some(f.mtime),
@@ -99,10 +118,10 @@ fn thumbnail(file: &RecentFile, env: &PreviewEnv) -> Option<Thumb> {
     if found.is_empty() {
         return None;
     }
-    let mounts = read_mounts(&env.mountinfo).filter(|m| m.has_root())?;
+    let mounts = mounts()?;
     found.iter().find_map(|path| {
         // A cache behind a network mount (or a link into one) is never touched.
-        if path.to_str().is_none_or(|p| through_remote(p, &mounts)) {
+        if path.to_str().is_none_or(|p| through_remote(p, mounts)) {
             return None;
         }
         decode_thumb(path, mtime)
@@ -221,17 +240,97 @@ fn text_head(file: &RecentFile) -> Option<String> {
     Some(text.replace('\t', "    "))
 }
 
-/// Before a draw: loads the file the model asks for (`preview_wants`), or frees the content of one
-/// that is no longer the selection. Done on the key's own turn: the reads are capped and local.
-pub fn sync(model: &mut Launcher, env: &PreviewEnv) {
-    match model.preview_wants() {
-        Some(i) => {
-            let Some(file) = model.recent.as_ref().and_then(|r| r.get(i)) else { return };
-            let (path, content) = (file.path.clone(), load(file, env));
-            model.set_preview(path, content);
-        }
-        None => model.release_preview_content(),
+/// One file for the loader: its generation, the file and where to look.
+#[derive(Debug, Clone)]
+pub struct Job {
+    pub generation: u64,
+    pub file: RecentFile,
+    pub env: PreviewEnv,
+}
+
+/// A loader's result, mailed to the loop (`Mail::Preview`).
+#[derive(Debug)]
+pub struct Loaded {
+    pub generation: u64,
+    pub path: String,
+    pub content: PreviewContent,
+}
+
+/// What asking for a loader came to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Started {
+    Yes,
+    /// One is running: its result starts the next one if it is stale.
+    Busy,
+    Failed,
+}
+
+/// Set while the loader thread runs: one at a time, so a stuck disk holds one thread, not one per key.
+static LOADER_RUNNING: AtomicBool = AtomicBool::new(false);
+const LOADER_THREAD: &str = "alpheus-preview";
+
+/// Clears LOADER_RUNNING however the loader ends.
+struct LoaderRunning;
+
+impl Drop for LoaderRunning {
+    fn drop(&mut self) {
+        LOADER_RUNNING.store(false, Ordering::Release);
     }
+}
+
+/// Runs `job` on the loader thread, `deliver` getting its result; `Busy` and no thread while another
+/// loader runs. The thread ends with its delivery.
+pub fn spawn_loader(job: Job, deliver: impl FnOnce(Loaded) + Send + 'static) -> Started {
+    spawn_with(job, load, deliver)
+}
+
+/// `spawn_loader` with the load injected (tests make it hang).
+fn spawn_with(job: Job, run: fn(&RecentFile, &PreviewEnv) -> PreviewContent, deliver: impl FnOnce(Loaded) + Send + 'static) -> Started {
+    if LOADER_RUNNING.swap(true, Ordering::AcqRel) {
+        return Started::Busy;
+    }
+    let running = LoaderRunning;
+    let spawned = std::thread::Builder::new().name(LOADER_THREAD.into()).spawn(move || {
+        // A panic is `Nothing` (no payload is read: it can quote a path).
+        let content = catch_unwind(AssertUnwindSafe(|| run(&job.file, &job.env))).unwrap_or(PreviewContent::Nothing);
+        // Cleared before `deliver`, for SCAN_RUNNING's reason (scan.rs): the next request may race it.
+        drop(running);
+        deliver(Loaded { generation: job.generation, path: job.file.path, content });
+    });
+    // A failed spawn drops the closure, and with it `running`.
+    if spawned.is_ok() { Started::Yes } else { Started::Failed }
+}
+
+/// Before a draw: asks `start` for the file the model wants (`preview_wants`; the pane shows an
+/// ellipsis until the answer is adopted), or frees the content of one that is no longer the selection.
+pub fn sync(model: &mut Launcher, env: &PreviewEnv, start: impl FnOnce(Job) -> Started) {
+    let Some(i) = model.preview_wants() else { return model.release_preview_content() };
+    let Some(file) = model.recent.as_ref().and_then(|r| r.get(i)).cloned() else { return };
+    let Some(state) = model.preview.as_mut() else { return };
+    state.generation += 1;
+    let job = Job { generation: state.generation, file, env: env.clone() };
+    state.loaded = Some((job.file.path.clone(), PreviewContent::Loading));
+    if start(job.clone()) == Started::Failed {
+        state.loaded = Some((job.file.path, PreviewContent::Nothing));
+    }
+}
+
+/// A loader's result: adopted when it is the latest request's and the pane still waits for it;
+/// else dropped, and the waiting request (if any) is started now. Says whether it was adopted.
+pub fn adopt(model: &mut Launcher, env: &PreviewEnv, got: Loaded, start: impl FnOnce(Job) -> Started) -> bool {
+    let Some(state) = model.preview.as_mut().filter(|p| p.on) else { return false };
+    let waiting = state.loaded.as_ref().filter(|(_, c)| *c == PreviewContent::Loading).map(|(p, _)| p.clone());
+    let Some(path) = waiting else { return false };
+    if got.generation == state.generation && got.path == path {
+        state.loaded = Some((path, got.content));
+        return true;
+    }
+    let generation = state.generation;
+    let file = model.recent.as_ref().and_then(|r| r.iter().find(|f| f.path == path)).cloned();
+    if let Some(file) = file {
+        let _ = start(Job { generation, file, env: env.clone() });
+    }
+    false
 }
 
 #[cfg(test)]

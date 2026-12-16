@@ -524,3 +524,30 @@ fn the_draw_is_not_skipped_while_a_thumbnail_shows() {
     assert!(line.contains("!thumbnail"), "the skip must not hold for a thumbnail: {line}");
     assert!(body[..skip].contains("let thumbnail = matches!(open.model.preview(), Some(PreviewContent::Thumb(_)))"), "{body}");
 }
+
+/// Quick Look's loader is the one thread of the launcher's files: spawned only in `preview.rs`, only
+/// after the running flag was taken, and nothing else in the launcher's folder starts a thread.
+#[test]
+fn the_preview_loader_starts_only_behind_its_running_flag() {
+    let prod = production_code_without_comments(&file("features/launcher/files/preview.rs"));
+    let body = function_body(&prod, "fn spawn_with(");
+    let flag = body.find("LOADER_RUNNING.swap(true").expect("the flag is taken first");
+    let spawn = body.find("thread::Builder").expect("the loader is spawned here");
+    assert!(flag < spawn, "the flag comes before the spawn: {body}");
+    assert!(body[..flag].contains("return") || body[flag..spawn].contains("return Started::Busy"), "a taken flag spawns nothing: {body}");
+    assert_eq!(prod.matches("thread::Builder").count(), 1);
+    assert_eq!(prod.matches("spawn_with(").count(), 2, "its definition and spawn_loader's one call");
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/launcher");
+    for (p, text) in files_under(&src) {
+        if p.ends_with("files/preview.rs") || p.file_name().is_some_and(|n| n == "tests.rs") {
+            continue;
+        }
+        let code = production_code(&text);
+        for token in ["LOADER_RUNNING", "alpheus-preview"] {
+            assert!(!code.contains(token), "{} names the loader's {token}", p.display());
+        }
+        if p.starts_with(src.join("files")) {
+            assert!(!code.contains("thread::"), "{} starts a thread beside the loader", p.display());
+        }
+    }
+}

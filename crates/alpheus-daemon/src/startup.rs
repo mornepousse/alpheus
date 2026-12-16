@@ -95,13 +95,13 @@ pub enum Mail {
         generation: u64,
         catalog: Catalog,
     },
-    /// A finished source run: the same open's second delivery, adopted under
-    /// the catalog's rule on an app launcher only (`host::entries_are_current`).
+    /// A finished source run, the same open's second delivery: adopted under the catalog's rule on an app launcher only.
     Entries {
         generation: u64,
         entries: Entries,
     },
     Files(u64, Vec<crate::features::launcher::files::RecentFile>), // the recent files: `host::launcher_files`
+    Preview(crate::features::launcher::files::preview::Loaded),    // Quick Look's loader: `host::launcher_scan_mail`
     /// One entry's `state`, read for the open Tools menu: adopted by the open
     /// launcher with this generation only.
     ToolState {
@@ -675,16 +675,15 @@ fn build_app(loaded: Loaded, exec: &Arc<dyn Executor>) -> Option<(Core, channel:
 /// The loop's own sources: the mail channel, the clock, and the resources timer when shown.
 /// False: one was refused (logged).
 fn insert_core_sources(handle: &LoopHandle<'static, App>, rx: channel::Channel<Mail>, plan: &Plan) -> bool {
-    // Each callback (channel, clock) only raises the `dirty` flag (see
-    // `DeferredRedraw`): neither one draws. A burst of several messages
-    // (e.g. niri, which sends several at once) handled in the same
-    // `dispatch()` pass thus redraws only once, after the `while` loop,
-    // instead of once per message. A `Msg::Compositor` among them also
-    // raises `WindowsFeed`'s flag, fed to an open launcher at most once the
-    // same way (`after_dispatch_windows`, below the loop).
+    // Each callback (channel, clock) only raises the `dirty` flag (see `DeferredRedraw`): neither one draws. A burst of several
+    // messages (e.g. niri, which sends several at once) handled in the same `dispatch()` pass thus redraws only once, after the
+    // `while` loop, instead of once per message. A `Msg::Compositor` among them also raises `WindowsFeed`'s flag, fed to an open
+    // launcher at most once the same way (`after_dispatch_windows`, below the loop).
     let mail = handle.insert_source(rx, |ev, _, state: &mut App| match ev {
         channel::Event::Msg(Mail::Bar(m)) => state.on_bar_message(m),
-        channel::Event::Msg(m @ (Mail::Catalog { .. } | Mail::Files(..) | Mail::Entries { .. })) => launcher_scan_mail(state, m),
+        channel::Event::Msg(m @ (Mail::Catalog { .. } | Mail::Files(..) | Mail::Entries { .. } | Mail::Preview(..))) => {
+            launcher_scan_mail(state, m);
+        }
         // The Tools menu's reader (features/launcher/tools/app.rs): one entry's state, the end of a states read, a choices read.
         channel::Event::Msg(Mail::ToolState { generation, entry, state: read }) => state.tools_state(generation, entry, read),
         channel::Event::Msg(Mail::ToolStatesDone { generation, unread, counts }) => state.tools_states_done(generation, unread, counts),

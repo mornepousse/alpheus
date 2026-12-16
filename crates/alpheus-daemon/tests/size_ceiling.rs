@@ -21,7 +21,7 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
     ("crates/alpheus-daemon/src/timer/app.rs", 1132),
     ("crates/alpheus-center/src/app/displays.rs", 1034),
     ("crates/alpheus-daemon/src/quick/app.rs", 915),
-    ("crates/alpheus-daemon/src/startup.rs", 941),
+    ("crates/alpheus-daemon/src/startup.rs", 940),
     ("crates/alpheus-daemon/src/painter/shape_tests.rs", 902),
     ("crates/alpheus-daemon/src/quick/mod.rs", 958),
     ("crates/alpheus-daemon/src/features/launcher/tools/nav.rs", 911),

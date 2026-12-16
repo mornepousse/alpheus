@@ -62,7 +62,7 @@ prefix or word prefix only; the `stat` runs on the scan thread, never on the loo
 - Fixed log words only: `"launcher files: unreadable"`, `"launcher files: too large"`,
   `"launcher queries: unwritable"`, `"launcher files: folder fallback failed"`. No path, file name,
   query, file text or thumbnail name in a log, a fixture or `launcher-history`.
-- No new `App` field, thread, timer or socket. `App`'s method count does not rise
+- No new `App` field, thread, timer or socket. One exception, the owner's, 2026-12-16: Quick Look's loader, one short-lived thread behind its running flag (`docs/decisions.md`, "Quick Look loads off the loop"). `App`'s method count does not rise
   (`tests/ratchets.rs` `APP_METHODS`): new loop-side glue is free functions `fn f(app: &mut App, …)`.
   `surface.rs` gains no line (`tests/size_ceiling.rs` holds it at 877, only downward).
 - Production files ≤ 800 lines, test files ≤ 1 500 (`launcher/view/tests.rs` is at 1 462: new view
