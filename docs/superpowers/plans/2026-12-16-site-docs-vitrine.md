@@ -59,7 +59,7 @@
 
 ## Lot 1: foundation (check.sh accepts scripts, marked vendored, manifest)
 
-- [ ] Lot 1 : check.sh, marked, manifest, CI
+- [x] Lot 1 : check.sh, marked, manifest, CI (0b9d97c5..5cb0999f). Owner's decisions: marked 18.4.2 ESM is 62 KB, its test limit is 64 KB; the text budget is 240 KB (167 KB used after Lot 1). Node 24 takes no directory: run `node --test tests/site/*.test.mjs`.
 
 ### Task 1: `check.sh` accepts the site's own module scripts, with a node test harness
 
