@@ -233,7 +233,15 @@ fn items_per_tab() {
         ]
     );
     a.go_tab(Tab::Bluetooth, Instant::now());
-    assert_eq!(a.items(), vec![Item::Toggle(ToggleId::Bluetooth), Item::Button(Command::Open(External::Bluetooth))]);
+    assert_eq!(
+        a.items(),
+        vec![
+            Item::Toggle(ToggleId::Bluetooth),
+            Item::BtDevice("AA:BB:CC:DD:EE:01".into()),
+            Item::BtDevice("00:11:22:33:44:55".into()),
+            Item::Button(Command::Open(External::Bluetooth))
+        ]
+    );
 }
 
 #[test]
@@ -373,7 +381,7 @@ fn tick_refreshes_sound_network_bluetooth_every_two_seconds() {
     for (tab, d) in [
         (Tab::Sound, vec![Domain::Audio]),
         (Tab::Network, vec![Domain::Network]),
-        (Tab::Bluetooth, vec![Domain::Bluetooth]),
+        (Tab::Bluetooth, vec![Domain::Bluetooth, Domain::Paired]),
         (Tab::Displays, vec![Domain::Displays, Domain::NightAuto]),
     ] {
         let mut a = ready_app();

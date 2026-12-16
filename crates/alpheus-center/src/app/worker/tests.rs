@@ -346,3 +346,17 @@ fn the_night_light_is_read_and_set_through_the_daemon_path() {
     assert_eq!(Op::NightSet(NightSet::Off).domains(), &[Domain::NightAuto]);
     assert!(f.calls().is_empty(), "no tool is run: the daemon path");
 }
+
+#[test]
+fn the_paired_devices_are_read_and_connected_through_bluetoothctl() {
+    let f = Arc::new(FakeExecutor::new());
+    f.ok("bluetoothctl devices Paired", "Device 00:11:22:33:44:55 Example Mouse\n");
+    f.ok("bluetoothctl connect 00:11:22:33:44:55", "Connection successful\n");
+    let b = backends(&f);
+    let Update::Paired(Ok(list)) = fetch(&b, Domain::Paired) else { panic!("not a paired read") };
+    assert_eq!(list.len(), 1);
+    let op = Op::BtConnect { mac: "00:11:22:33:44:55".into(), on: true };
+    assert_eq!(respond(&b, op.clone()), Update::Done(op.clone(), Ok(())));
+    assert_eq!(op.domains(), &[Domain::Bluetooth, Domain::Paired]);
+    assert_eq!(f.calls(), vec!["bluetoothctl devices Paired", "bluetoothctl connect 00:11:22:33:44:55"]);
+}

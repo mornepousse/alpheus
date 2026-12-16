@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus/src/ui/tests.rs
+source: crates/alpheus-center/src/ui/tests.rs
 expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
 ---
                                                                                                                         
@@ -9,11 +9,11 @@ expression: "draw(&tab_app(t), 120, 36).0.join(\"\\n\")"
                                                                                                                         
   󰋜 Home     1    ▌ Bluetooth            ON   ●                                                                         
                                                                                                                         
-  󰕾 Sound    2    CONNECTED DEVICES ────────────────────────────────────────                                            
-                    󰂱  CasqueBT                 AA:BB:CC:DD:EE:01                                                       
-  󰖩 Network  3                                                                                                          
-                      󰂯  Pair a device        󰁔                                                                         
- ▌󰂯 BT       4                                                                                                          
+  󰕾 Sound    2    PAIRED DEVICES ────────────────────────────────────────                                               
+                    󰂱  CasqueBT                 AA:BB:CC:DD:EE:01  connected                                            
+  󰖩 Network  3      󰂱  Example Mouse            00:11:22:33:44:55                                                       
+                                                                                                                        
+ ▌󰂯 BT       4        󰂯  Pair a device        󰁔                                                                         
                                                                                                                         
   󰐥 Power    5                                                                                                          
                                                                                                                         

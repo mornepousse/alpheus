@@ -5,7 +5,7 @@
 use super::DiagItem;
 use super::Loadable;
 use super::action::Command;
-use crate::backends::{AudioStatus, BtStatus, NetStatus, Profiles, Volume};
+use crate::backends::{AudioStatus, BtDevice, BtStatus, NetStatus, Profiles, Volume};
 use crate::displays::Output;
 use alpheus_common::wire::night::NightBody;
 
@@ -25,6 +25,8 @@ pub struct Data {
     pub displays: Loadable<Vec<Output>>,
     /// The Displays tab's night light row, as the daemon says it.
     pub night_auto: Loadable<NightBody>,
+    /// The Bluetooth tab's paired devices, by name.
+    pub paired: Loadable<Vec<BtDevice>>,
 }
 
 /// A slider: the default output's volume, the backlight, or one node of the Sound tab.
@@ -58,6 +60,8 @@ pub enum Item {
     Output(String),
     /// The Displays tab's night light row (←/→ cycles auto, on, off).
     NightLight,
+    /// A paired Bluetooth device, by address (Enter connects or disconnects).
+    BtDevice(String),
     /// A row of the Diag tab's overview.
     Diag(DiagItem),
 }

@@ -100,7 +100,9 @@ fn network_bluetooth_power_tabs() {
     assert!(all.contains("Active connections") && all.contains("MON_WIFI_1") && all.contains("[ Choose a network ]"));
     a.go_tab(Tab::Bluetooth, Instant::now());
     let all = draw(&a, 80, 24).0.join("\n");
-    assert!(all.contains("Connected devices") && all.contains("CasqueBT") && all.contains("[ Pair a device ]"));
+    assert!(
+        all.contains("Paired devices") && all.contains("CasqueBT") && all.contains("Example Mouse") && all.contains("[ Pair a device ]")
+    );
     a.go_tab(Tab::Power, Instant::now());
     let all = draw(&a, 80, 24).0.join("\n");
     assert!(all.contains("[ Lock ]") && all.contains("[ Power off ]"));

@@ -85,7 +85,7 @@ pub const TABS: [TabSpec; 8] = [
         aliases: &[],
         searchable: true,
         refresh: Some(Duration::from_secs(2)),
-        domains: &[Domain::Bluetooth],
+        domains: &[Domain::Bluetooth, Domain::Paired],
         label_width: 20,
     },
     TabSpec {

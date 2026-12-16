@@ -25,9 +25,17 @@ pub struct BtStatus {
     pub connected: Vec<BtDevice>,
 }
 
+/// The most paired devices listed: past it the list is cut, after the sort by name.
+pub const MAX_PAIRED: usize = 32;
+
 pub trait Bluetooth: Send + Sync {
     fn status(&self) -> BResult<BtStatus>;
     fn set_power(&self, on: bool) -> BResult<()>;
+    /// The paired devices by name, at most `MAX_PAIRED`; one whose address is not six hex pairs is
+    /// left out (it could not be connected to).
+    fn paired(&self) -> BResult<Vec<BtDevice>>;
+    /// `bluetoothctl connect|disconnect <mac>`; a `mac` that is not six hex pairs runs nothing.
+    fn set_connected(&self, mac: &str, on: bool) -> BResult<()>;
 }
 
 pub struct BluetoothCtl {
@@ -50,6 +58,27 @@ impl Bluetooth for BluetoothCtl {
     fn set_power(&self, on: bool) -> BResult<()> {
         run_ok(&*self.exec, TOOL, &["power", if on { "on" } else { "off" }]).map(|_| ())
     }
+
+    fn paired(&self) -> BResult<Vec<BtDevice>> {
+        let mut list: Vec<BtDevice> = parse_devices(&run_ok(&*self.exec, TOOL, &["devices", "Paired"])?);
+        list.retain(|d| is_mac(&d.mac));
+        list.sort_by_cached_key(|d| d.name.to_lowercase());
+        list.truncate(MAX_PAIRED);
+        Ok(list)
+    }
+
+    fn set_connected(&self, mac: &str, on: bool) -> BResult<()> {
+        if !is_mac(mac) {
+            return Err(unparsable(TOOL, "not a device address"));
+        }
+        run_ok(&*self.exec, TOOL, &[if on { "connect" } else { "disconnect" }, mac]).map(|_| ())
+    }
+}
+
+/// Six pairs of hex digits joined by `:`.
+pub fn is_mac(s: &str) -> bool {
+    let pairs: Vec<&str> = s.split(':').collect();
+    pairs.len() == 6 && pairs.iter().all(|p| p.len() == 2 && p.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 /// `Powered: yes|no` field of the default controller.
@@ -124,5 +153,53 @@ mod tests {
         let b = BluetoothCtl::new(f.clone());
         assert_eq!(b.status().unwrap().connected.len(), 1);
         b.set_power(true).unwrap();
+    }
+
+    const PAIRED: &str = "Device 00:11:22:33:44:55 Example Mouse\nDevice AA:BB:CC:DD:EE:01 CasqueBT\nDevice not-a-mac Broken\nWaiting to connect to bluetoothd...\nDevice 00:11:22:33:44:66 alpha keys\n";
+
+    #[test]
+    fn paired_devices_are_parsed_bounded_and_ordered() {
+        let f = Arc::new(FakeExecutor::new());
+        f.ok("bluetoothctl devices Paired", PAIRED);
+        let list = BluetoothCtl::new(f.clone()).paired().unwrap();
+        let names: Vec<&str> = list.iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(names, ["alpha keys", "CasqueBT", "Example Mouse"], "by name, case aside; the broken address is left out");
+        assert_eq!(list[2].mac, "00:11:22:33:44:55");
+        assert_eq!(f.calls(), vec!["bluetoothctl devices Paired"]);
+        // Past the bound the list is cut, after the sort.
+        let many: String = (0..40).map(|i| format!("Device 00:11:22:33:44:{i:02x} dev{i:02}\n")).collect();
+        f.ok("bluetoothctl devices Paired", &many);
+        let list = BluetoothCtl::new(f).paired().unwrap();
+        assert_eq!((list.len(), list[0].name.as_str(), list[31].name.as_str()), (MAX_PAIRED, "dev00", "dev31"));
+    }
+
+    #[test]
+    fn connecting_runs_the_exact_lines() {
+        let f = Arc::new(FakeExecutor::new());
+        f.ok("bluetoothctl connect 00:11:22:33:44:55", "Connection successful\n");
+        f.ok("bluetoothctl disconnect 00:11:22:33:44:55", "Successful disconnected\n");
+        let b = BluetoothCtl::new(f.clone());
+        b.set_connected("00:11:22:33:44:55", true).unwrap();
+        b.set_connected("00:11:22:33:44:55", false).unwrap();
+        assert_eq!(f.calls(), vec!["bluetoothctl connect 00:11:22:33:44:55", "bluetoothctl disconnect 00:11:22:33:44:55"]);
+    }
+
+    #[test]
+    fn a_malformed_mac_runs_nothing() {
+        let f = Arc::new(FakeExecutor::new());
+        let b = BluetoothCtl::new(f.clone());
+        for bad in [
+            "",
+            "-h",
+            "00:11:22:33:44",
+            "00:11:22:33:44:55:66",
+            "00:11:22:33:44:5g",
+            "0:11:22:33:44:55",
+            "00-11-22-33-44-55",
+            "00:11:22:33:44:55 x",
+        ] {
+            assert!(b.set_connected(bad, true).is_err(), "{bad:?}");
+        }
+        assert!(f.calls().is_empty(), "{:?}", f.calls());
     }
 }

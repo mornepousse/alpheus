@@ -98,6 +98,10 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::SetWifi(false),
         Op::SetBluetooth(true),
         Op::SetBluetooth(false),
+        Op::BtConnect { mac: "00:11:22:33:44:55".into(), on: true },
+        Op::BtConnect { mac: "00:11:22:33:44:55".into(), on: false },
+        // A malformed address runs nothing: its refusal is the backend's.
+        Op::BtConnect { mac: "-h".into(), on: true },
         Op::SetDnd(true),
         Op::SetDnd(false),
         Op::ToggleKeepAwake { now_on: true },
@@ -132,6 +136,19 @@ fn every_launched_command_is_on_the_allowlist() {
                     "{c}"
                 );
             }
+            "bluetoothctl" => assert!(
+                [
+                    "bluetoothctl show",
+                    "bluetoothctl devices Connected",
+                    "bluetoothctl devices Paired",
+                    "bluetoothctl power on",
+                    "bluetoothctl power off",
+                    "bluetoothctl connect 00:11:22:33:44:55",
+                    "bluetoothctl disconnect 00:11:22:33:44:55",
+                ]
+                .contains(&c.as_str()),
+                "{c}"
+            ),
             "loginctl" => assert_eq!(c, "loginctl lock-session"),
             "coredumpctl" => assert_eq!(c, "coredumpctl list --json=short --no-pager --reverse --since=-7d -n 20"),
             "systemd-analyze" => {

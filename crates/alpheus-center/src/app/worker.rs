@@ -25,8 +25,8 @@
 
 use crate::app::diagnostics::{HealthRead, health};
 use crate::backends::{
-    AudioStatus, BResult, BackendError, Backends, BtStatus, CheckResult, JournalRead, NetStatus, NodeRef, PokeAnswer, PowerAction,
-    Profiles, UnitAction, Volume,
+    AudioStatus, BResult, BackendError, Backends, BtDevice, BtStatus, CheckResult, JournalRead, NetStatus, NodeRef, PokeAnswer,
+    PowerAction, Profiles, UnitAction, Volume,
 };
 use crate::config::Check;
 use crate::diagnostics::analyze::Blame;
@@ -57,6 +57,8 @@ pub enum Domain {
     Displays,
     /// The daemon's night light state, for the Displays tab.
     NightAuto,
+    /// The paired Bluetooth devices.
+    Paired,
     /// The failed units of both managers.
     Failed,
     /// The session health checks that are cheap enough to repeat.
@@ -65,7 +67,7 @@ pub enum Domain {
 
 impl Domain {
     /// Every domain.
-    pub const ALL: [Domain; 12] = [
+    pub const ALL: [Domain; 13] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
@@ -76,6 +78,7 @@ impl Domain {
         Domain::Audio,
         Domain::Displays,
         Domain::NightAuto,
+        Domain::Paired,
         Domain::Failed,
         Domain::Health,
     ];
@@ -90,6 +93,11 @@ pub enum Op {
     SetBrightness(u8),
     SetWifi(bool),
     SetBluetooth(bool),
+    /// Connects or disconnects the paired device at this address.
+    BtConnect {
+        mac: String,
+        on: bool,
+    },
     SetDnd(bool),
     /// Toggles "Keep awake"; `now_on` is the state aimed for, known at the
     /// time of the action (so the success message doesn't depend on a
@@ -171,6 +179,7 @@ pub enum Update {
     Brightness(BResult<u8>),
     Network(BResult<NetStatus>),
     Bluetooth(BResult<BtStatus>),
+    Paired(BResult<Vec<BtDevice>>),
     Dnd(BResult<bool>),
     KeepAwake(BResult<Option<bool>>),
     Profiles(BResult<Profiles>),
@@ -199,6 +208,7 @@ impl Op {
             Op::SetBrightness(_) => &[Domain::Brightness],
             Op::SetWifi(_) => &[Domain::Network],
             Op::SetBluetooth(_) => &[Domain::Bluetooth],
+            Op::BtConnect { .. } => &[Domain::Bluetooth, Domain::Paired],
             Op::SetDnd(_) => &[Domain::Dnd],
             Op::ToggleKeepAwake { .. } => &[Domain::KeepAwake],
             Op::SetProfile(_) => &[Domain::Profiles],
@@ -245,6 +255,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         Domain::Profiles => Update::Profiles(b.energy.profiles()),
         Domain::Network => Update::Network(b.network.status()),
         Domain::Bluetooth => Update::Bluetooth(b.bluetooth.status()),
+        Domain::Paired => Update::Paired(b.bluetooth.paired()),
         Domain::Audio => Update::Audio(b.sound.status()),
         Domain::Displays => Update::Displays(b.displays.snapshot().map_err(BackendError::Daemon)),
         Domain::NightAuto => Update::NightAuto(b.night_light.read().map_err(BackendError::Daemon)),
@@ -309,6 +320,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::SetBrightness(v) => b.brightness.set(*v),
         Op::SetWifi(on) => b.network.set_wifi(*on),
         Op::SetBluetooth(on) => b.bluetooth.set_power(*on),
+        Op::BtConnect { mac, on } => b.bluetooth.set_connected(mac, *on),
         Op::SetDnd(on) => b.notifications.set_dnd(*on),
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),
         Op::SetProfile(p) => b.energy.set_profile(p),

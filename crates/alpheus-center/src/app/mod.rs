@@ -27,7 +27,7 @@
 
 pub mod action;
 pub mod appearance;
-mod bluetooth;
+pub mod bluetooth;
 pub mod diagnostics;
 pub mod displays;
 pub mod foreground;
@@ -194,7 +194,7 @@ fn op_label(op: &Op) -> String {
         Op::SetDefault(_) => "Default device".into(),
         Op::SetBrightness(_) => "Brightness".into(),
         Op::SetWifi(_) => toggle_label(ToggleId::Wifi).into(),
-        Op::SetBluetooth(_) => toggle_label(ToggleId::Bluetooth).into(),
+        Op::SetBluetooth(_) | Op::BtConnect { .. } => toggle_label(ToggleId::Bluetooth).into(),
         Op::SetDnd(_) => toggle_label(ToggleId::Dnd).into(),
         Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
         Op::SetProfile(_) => "Energy profile".into(),
@@ -215,6 +215,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::Brightness(_) => Domain::Brightness,
         Update::Network(_) => Domain::Network,
         Update::Bluetooth(_) => Domain::Bluetooth,
+        Update::Paired(_) => Domain::Paired,
         Update::Dnd(_) => Domain::Dnd,
         Update::KeepAwake(_) => Domain::KeepAwake,
         Update::Profiles(_) => Domain::Profiles,
@@ -404,6 +405,7 @@ impl App {
             Update::Brightness(r) => self.data.brightness = r.into(),
             Update::Network(r) => self.data.network = r.into(),
             Update::Bluetooth(r) => self.data.bluetooth = r.into(),
+            Update::Paired(r) => self.data.paired = r.into(),
             Update::Dnd(r) => self.data.dnd = r.into(),
             Update::KeepAwake(r) => self.data.keep_awake = r.into(),
             Update::Profiles(r) => self.data.profiles = r.into(),
@@ -493,6 +495,7 @@ impl App {
             }
             Op::SetWifi(b) => onoff(ToggleId::Wifi, *b),
             Op::SetBluetooth(b) => onoff(ToggleId::Bluetooth, *b),
+            Op::BtConnect { mac, on } => bluetooth::connect_message(self, mac, *on),
             Op::SetDnd(b) => onoff(ToggleId::Dnd, *b),
             Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
             Op::SetProfile(p) => format!("Profile: {}", profile_label(p)),
@@ -573,6 +576,7 @@ impl App {
             Domain::Profiles => self.data.profiles.is_failed(),
             Domain::Network => self.data.network.is_failed(),
             Domain::Bluetooth => self.data.bluetooth.is_failed(),
+            Domain::Paired => self.data.paired.is_failed(),
             Domain::Audio => self.data.audio.is_failed(),
             Domain::Displays => self.data.displays.is_failed(),
             Domain::NightAuto => self.data.night_auto.is_failed(),
@@ -622,7 +626,7 @@ impl App {
             Tab::Home => home::items(&self.session),
             Tab::Sound => sound::items(self),
             Tab::Network => network::items(),
-            Tab::Bluetooth => bluetooth::items(),
+            Tab::Bluetooth => bluetooth::items(self),
             Tab::Power => power::items(&self.session),
             Tab::Appearance => appearance::items(),
             Tab::Diagnostics => self.diag_items(),
@@ -725,6 +729,7 @@ impl App {
             Some(Item::DisplayProfiles) => self.profile_bar_activate(now),
             Some(Item::Output(name)) => self.open_panel(&name, now),
             Some(Item::NightLight) => displays::night_adjust(self, 1),
+            Some(Item::BtDevice(mac)) => bluetooth::connect_toggle(self, &mac),
             Some(Item::Diag(item)) => self.diag_activate(item),
             _ => {}
         }
@@ -1020,6 +1025,10 @@ pub(crate) mod testing {
             }),
             displays: Loadable::Ready(crate::displays::testing::machine()),
             night_auto: Loadable::Ready(NightBody::On { state: NightState::Auto, in_use: false }),
+            paired: Loadable::Ready(vec![
+                BtDevice { mac: "00:11:22:33:44:55".into(), name: "Example Mouse".into() },
+                BtDevice { mac: "AA:BB:CC:DD:EE:01".into(), name: "CasqueBT".into() },
+            ]),
         };
         a.displays.profiles = crate::displays::profiles::parse(PROFILES).unwrap();
         a
