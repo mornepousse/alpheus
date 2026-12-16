@@ -283,7 +283,7 @@
 
 ## Lot 4: the whole site points at the reader
 
-- [ ] Lot 4 : menu, liens, version, release
+- [x] Lot 4 : menu, reader links, one version, release step (ab16d579..49c0c29d). The site's version bump is its own step after the tag push (`chore(site): docs of vX.Y.Z`), so the live site never points at a missing tag. `check.sh` reads the release link in the `<footer>` only; pagers are labelled "Pages". Cards with several docs link the first: Password cards → polkit.md, Notifications and OSD → notifications.md. Still to be done by hand in a browser: dark mode on every page, clicking cards and a fragment link, the offline failure line, the `<noscript>` text, narrow widths (plus Lot 3's list).
 
 ### Task 10: the menu on every page; `install.html` removed
 
