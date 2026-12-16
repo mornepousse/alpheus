@@ -59,6 +59,7 @@ struct Slots {
     bluetooth: usize,
     dnd: usize,
     keep_awake: Option<usize>,
+    night: Option<usize>,
     profile: usize,
 }
 
@@ -72,6 +73,7 @@ fn slots(app: &App) -> Slots {
         bluetooth: toggle(ToggleId::Bluetooth),
         dnd: toggle(ToggleId::Dnd),
         keep_awake: at(Item::Toggle(ToggleId::KeepAwake)),
+        night: at(Item::Toggle(ToggleId::NightLight)),
         profile: at(Item::Profile).unwrap_or(usize::MAX),
     }
 }
@@ -212,7 +214,10 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, now: O
     }
     profile_card(buf, cards[2], app, at.profile, hits);
     let y2 = y1 + b.cards + b.gap1;
-    let tiles = split(Rect::new(body.x, y2, body.width, b.tiles), if at.keep_awake.is_some() { 4 } else { 3 });
+    let n = 3 + u16::from(at.keep_awake.is_some()) + u16::from(at.night.is_some());
+    let row = Rect::new(body.x, y2, body.width, b.tiles);
+    // Five tiles are too tight to share the row equally: each first gets what its label needs.
+    let tiles = if n == 5 { split_by_label(row) } else { split(row, n) };
     let ssid = wifi_name(app);
     let device = first_device_name(app);
     let wifi = TileSpec { i: at.wifi, id: ToggleId::Wifi, glyph: "󰖩", hue: th.cyan, detail: ssid };
@@ -225,6 +230,10 @@ pub fn render(buf: &mut Buffer, body: Rect, app: &App, hits: &mut HitMap, now: O
     if let Some(i) = at.keep_awake {
         let keep_awake = TileSpec { i, id: ToggleId::KeepAwake, glyph: "󰅶", hue: th.orange, detail: None };
         tile(buf, tiles[3], app, keep_awake, hits);
+    }
+    if let Some(i) = at.night {
+        let night = TileSpec { i, id: ToggleId::NightLight, glyph: "󰖔", hue: th.blue, detail: None };
+        tile(buf, tiles[usize::from(n) - 1], app, night, hits);
     }
     let y3 = y2 + b.tiles + b.gap2;
     if y3 + 4 <= body.bottom() {
@@ -268,6 +277,31 @@ fn split(r: Rect, n: u16) -> Vec<Rect> {
             let x = r.x + k * (w + 1);
             let w = if k == n - 1 { r.right().saturating_sub(x) } else { w };
             Rect::new(x, r.y, w, r.height)
+        })
+        .collect()
+}
+
+/// Five tiles in `r`, one cell apart, each as wide as its label and two cells of margin (at least
+/// ten), the spare cells shared out (the first tile, the network's, gives way when short).
+fn split_by_label(r: Rect) -> Vec<Rect> {
+    let needs: Vec<u16> = [ToggleId::Wifi, ToggleId::Bluetooth, ToggleId::Dnd, ToggleId::KeepAwake, ToggleId::NightLight]
+        .into_iter()
+        .map(|id| (width(crate::app::toggle_label(id)) + 2).max(10))
+        .collect();
+    let avail = r.width.saturating_sub(4);
+    let total: u16 = needs.iter().sum();
+    let spare = avail.saturating_sub(total) / 5;
+    let short = total.saturating_sub(avail);
+    let mut x = r.x;
+    needs
+        .iter()
+        .enumerate()
+        .map(|(k, need)| {
+            let w = if k == 0 { need.saturating_sub(short) } else { *need } + spare;
+            let w = if k == 4 { r.right().saturating_sub(x) } else { w };
+            let tile = Rect::new(x, r.y, w, r.height);
+            x += w + 1;
+            tile
         })
         .collect()
 }

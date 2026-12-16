@@ -94,6 +94,7 @@ impl Tab {
         let shown = |d: Domain| match d {
             Domain::KeepAwake => session.keep_awake.is_some(),
             Domain::KbdBacklight => session.kbd_backlight,
+            Domain::NightQuick => session.night_light.is_some(),
             _ => true,
         };
         self.domains().iter().copied().filter(|d| shown(*d)).collect()
@@ -172,6 +173,7 @@ pub enum Command {
     ToggleBluetooth,
     ToggleDnd,
     ToggleKeepAwake,
+    ToggleNightLight,
     SetProfile(String),
     Power(PowerAction),
     Open(External),
@@ -188,6 +190,7 @@ impl Command {
             Command::ToggleBluetooth => toggle_label(ToggleId::Bluetooth).into(),
             Command::ToggleDnd => toggle_label(ToggleId::Dnd).into(),
             Command::ToggleKeepAwake => toggle_label(ToggleId::KeepAwake).into(),
+            Command::ToggleNightLight => toggle_label(ToggleId::NightLight).into(),
             Command::SetProfile(p) => format!("Profile: {}", profile_label(p)),
             Command::Power(a) => a.label().into(),
             Command::Open(e) => e.label().into(),
@@ -345,6 +348,9 @@ pub fn palette_entries(profiles: &[String], display_profiles: &[String], session
     let mut v: Vec<Command> = vec![Command::ToggleDnd, Command::ToggleWifi, Command::ToggleBluetooth];
     if session.keep_awake.is_some() {
         v.push(Command::ToggleKeepAwake);
+    }
+    if session.night_light.is_some() {
+        v.push(Command::ToggleNightLight);
     }
     v.extend(Tab::ALL.map(Command::GoTab));
     v.extend(External::ALL.map(Command::Open));

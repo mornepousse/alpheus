@@ -28,7 +28,8 @@ use std::time::Instant;
 
 /// The focusable items of the Home tab, in the order they are drawn: volume, brightness, the
 /// keyboard backlight (only with an LED to show), Wi-Fi, Bluetooth, do not disturb, keep awake (only
-/// when bar.toml's `[quick] keep_awake` has a `toggle`), the energy profile.
+/// when bar.toml's `[quick] keep_awake` has a `toggle`), night light (the same for `night_light`),
+/// the energy profile.
 pub(super) fn items(app: &App) -> Vec<Item> {
     let mut v = vec![Item::Slider(SliderId::Volume), Item::Slider(SliderId::Brightness)];
     if matches!(app.data.kbd, Loadable::Ready(Some(_))) {
@@ -37,6 +38,9 @@ pub(super) fn items(app: &App) -> Vec<Item> {
     v.extend([Item::Toggle(ToggleId::Wifi), Item::Toggle(ToggleId::Bluetooth), Item::Toggle(ToggleId::Dnd)]);
     if app.session.keep_awake.is_some() {
         v.push(Item::Toggle(ToggleId::KeepAwake));
+    }
+    if app.session.night_light.is_some() {
+        v.push(Item::Toggle(ToggleId::NightLight));
     }
     v.push(Item::Profile);
     v
@@ -49,6 +53,25 @@ pub(crate) fn dnd_end_hm(state: &DndState) -> Option<(u8, u8)> {
 }
 
 impl App {
+    /// A toggle whose state was read and cannot be told: drawn as `·`, and pressed it still runs the toggle.
+    pub fn toggle_unknown(&self, id: ToggleId) -> bool {
+        match id {
+            ToggleId::KeepAwake => matches!(self.data.keep_awake, Loadable::Ready(None)),
+            ToggleId::NightLight => matches!(self.data.night_quick, Loadable::Ready(None)),
+            _ => false,
+        }
+    }
+
+    /// Presses Keep awake's or Night light's `[quick]` toggle (`on` is the state read): shown at once.
+    pub(super) fn flip_quick(&mut self, id: ToggleId, on: bool) -> Op {
+        if id == ToggleId::NightLight {
+            self.data.night_quick = Loadable::Ready(Some(!on));
+            return Op::ToggleNightLight { now_on: !on };
+        }
+        self.data.keep_awake = Loadable::Ready(Some(!on));
+        Op::ToggleKeepAwake { now_on: !on }
+    }
+
     /// A click on the focused item: a switch flips (Do not disturb's durations are Enter's and →'s),
     /// the rest does what Enter does.
     pub(super) fn click_activate(&mut self, now: Instant) {

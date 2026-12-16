@@ -22,6 +22,8 @@ pub struct Data {
     pub keep_awake: Loadable<Option<bool>>,
     /// `Ready(None)`: no keyboard backlight (the slider is not listed).
     pub kbd: Loadable<Option<Kbd>>,
+    /// `[quick] night_light`, as `keep_awake`: `Ready(None)` shows `·`.
+    pub night_quick: Loadable<Option<bool>>,
     pub profiles: Loadable<Profiles>,
     pub audio: Loadable<AudioStatus>,
     pub displays: Loadable<Vec<Output>>,
@@ -38,13 +40,14 @@ pub enum SliderId {
 }
 
 /// A switch with two states. Wi-Fi is on Home and on the Network tab, Bluetooth on Home and the
-/// Bluetooth tab; Do not disturb and Keep awake are on Home only (no tab of their own).
+/// Bluetooth tab; Do not disturb, Keep awake and Night light are on Home only (no tab of their own).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ToggleId {
     Wifi,
     Bluetooth,
     Dnd,
     KeepAwake,
+    NightLight,
 }
 
 /// Focusable element of the current tab (order = display order).

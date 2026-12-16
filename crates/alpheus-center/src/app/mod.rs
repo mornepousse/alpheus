@@ -188,6 +188,7 @@ pub fn toggle_label(id: ToggleId) -> &'static str {
         ToggleId::Bluetooth => "Bluetooth",
         ToggleId::Dnd => "Do not disturb",
         ToggleId::KeepAwake => "Keep awake",
+        ToggleId::NightLight => "Night light",
     }
 }
 
@@ -202,6 +203,7 @@ fn op_label(op: &Op) -> String {
         Op::SetDnd(_) | Op::SetDndUntil(_) => toggle_label(ToggleId::Dnd).into(),
         Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
         Op::SetKbd(..) => "Keyboard backlight".into(),
+        Op::ToggleNightLight { .. } => toggle_label(ToggleId::NightLight).into(),
         Op::SetProfile(_) => "Energy profile".into(),
         Op::Power(a) => a.label().into(),
         Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => "Displays".into(),
@@ -221,6 +223,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::Bluetooth(_) => Domain::Bluetooth,
         Update::Dnd(_) => Domain::Dnd,
         Update::Kbd(_) => Domain::KbdBacklight,
+        Update::NightQuick(_) => Domain::NightQuick,
         Update::KeepAwake(_) => Domain::KeepAwake,
         Update::Profiles(_) => Domain::Profiles,
         Update::Audio(_) => Domain::Audio,
@@ -410,6 +413,7 @@ impl App {
             Update::Bluetooth(r) => self.data.bluetooth = r.into(),
             Update::Dnd(r) => self.data.dnd = r.into(),
             Update::Kbd(r) => self.data.kbd = r.into(),
+            Update::NightQuick(r) => self.data.night_quick = r.into(),
             Update::KeepAwake(r) => self.data.keep_awake = r.into(),
             Update::Profiles(r) => self.data.profiles = r.into(),
             Update::Audio(r) => self.data.audio = r.into(),
@@ -496,6 +500,7 @@ impl App {
             Op::SetDnd(b) => onoff(ToggleId::Dnd, *b),
             Op::SetDndUntil(_) => onoff(ToggleId::Dnd, true),
             Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
+            Op::ToggleNightLight { now_on } => onoff(ToggleId::NightLight, *now_on),
             Op::SetProfile(p) => format!("Profile: {}", profile_label(p)),
             Op::Power(a) => a.label().to_string(),
             Op::UnitUser(UnitAction::Restart, unit) => format!("Restart queued: {unit}"),
@@ -571,6 +576,7 @@ impl App {
             Domain::Brightness => self.data.brightness.is_failed(),
             Domain::Dnd => self.data.dnd.is_failed(),
             Domain::KbdBacklight => self.data.kbd.is_failed(),
+            Domain::NightQuick => self.data.night_quick.is_failed(),
             Domain::KeepAwake => self.data.keep_awake.is_failed(),
             Domain::Profiles => self.data.profiles.is_failed(),
             Domain::Network => self.data.network.is_failed(),
@@ -664,6 +670,7 @@ impl App {
             Command::ToggleBluetooth => self.toggle(ToggleId::Bluetooth, now),
             Command::ToggleDnd => self.toggle(ToggleId::Dnd, now),
             Command::ToggleKeepAwake => self.toggle(ToggleId::KeepAwake, now),
+            Command::ToggleNightLight => self.toggle(ToggleId::NightLight, now),
             Command::SetProfile(name) => {
                 if let Loadable::Ready(p) = &mut self.data.profiles {
                     p.active = name.clone();
@@ -709,10 +716,7 @@ impl App {
                 self.data.dnd = Loadable::Ready(DndState { on: !on, until: None });
                 Op::SetDnd(!on)
             }
-            ToggleId::KeepAwake => {
-                self.data.keep_awake = Loadable::Ready(Some(!on));
-                Op::ToggleKeepAwake { now_on: !on }
-            }
+            ToggleId::KeepAwake | ToggleId::NightLight => self.flip_quick(id, on),
         };
         self.send_op(op);
     }
@@ -907,11 +911,6 @@ impl App {
         }
     }
 
-    /// A toggle whose state was read and cannot be told: drawn as `·`, and pressed it still runs the toggle.
-    pub fn toggle_unknown(&self, id: ToggleId) -> bool {
-        id == ToggleId::KeepAwake && matches!(self.data.keep_awake, Loadable::Ready(None))
-    }
-
     /// A toggle's state as a `Loadable` (an unknown one reads as off; see `toggle_unknown`).
     pub fn toggle_loadable(&self, id: ToggleId) -> Loadable<bool> {
         match id {
@@ -919,6 +918,7 @@ impl App {
             ToggleId::Bluetooth => self.data.bluetooth.map(|b| b.powered),
             ToggleId::Dnd => self.data.dnd.map(|s| s.on),
             ToggleId::KeepAwake => self.data.keep_awake.map(|on| on.unwrap_or(false)),
+            ToggleId::NightLight => self.data.night_quick.map(|on| on.unwrap_or(false)),
         }
     }
 }
@@ -1020,6 +1020,7 @@ pub(crate) mod testing {
             dnd: Loadable::Ready(DndState::default()),
             keep_awake: Loadable::Ready(Some(false)),
             kbd: Loadable::Loading,
+            night_quick: Loadable::Loading,
             profiles: Loadable::Ready(Profiles {
                 active: "balanced".into(),
                 available: vec!["performance".into(), "balanced".into(), "power-saver".into()],

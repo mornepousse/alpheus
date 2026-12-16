@@ -34,7 +34,7 @@ fn a_keep_awake_state_that_cannot_be_read_is_unknown() {
 
 #[test]
 fn each_tab_asks_for_its_own_domains() {
-    assert_eq!(Tab::Home.domains().len(), 8);
+    assert_eq!(Tab::Home.domains().len(), 9);
     assert_eq!(Tab::Sound.domains(), &[Domain::Audio]);
     assert_eq!(Tab::Displays.domains(), &[Domain::Displays]);
     assert_eq!(Tab::Diagnostics.domains(), &[Domain::Failed, Domain::Health]);

@@ -545,3 +545,32 @@ fn the_dashboard_fits_the_keyboard_gauge() {
     press(&mut a, &hits, bar.right() - 1, bar.y);
     assert_eq!(a.take_requests(), vec![Request::Do(Op::SetKbd("tpacpi::kbd_backlight".into(), 2))]);
 }
+
+/// The fifth tile: Night light beside Keep awake, same states; a click presses its toggle.
+#[test]
+fn the_dashboard_fits_a_fifth_tile() {
+    let mut a = ready_app();
+    a.session.night_light = Some(crate::app::home::test_keep_awake());
+    a.data.night_quick = Loadable::Ready(Some(true));
+    for (w, h, name) in [(87, 26, "home_dashboard_night_87x26"), (120, 36, "home_dashboard_night_120x36"), (80, 24, "home_tab_night")] {
+        let (rows, hits) = draw_at(&a, w, h, Some(T));
+        let all = rows.join("\n");
+        assert!(all.contains("Night light") && all.contains("Keep awake"), "{w}x{h}:\n{all}");
+        assert!(hits.find(Target::Item(6)).is_some(), "{w}x{h}: the tile is clickable");
+        insta::assert_snapshot!(name, all);
+    }
+    let (rows, hits) = draw_at(&a, 87, 26, Some(T));
+    let tile = item(&hits, 6);
+    let text = inside(&rows, tile);
+    assert!(text.contains("Night light") && text.contains("ON"), "{text}");
+    for i in [DND, KEEP_AWAKE] {
+        let t = inside(&rows, item(&hits, i));
+        assert!(!t.contains('…'), "no label is cut to fit five tiles: {t}");
+    }
+    press(&mut a, &hits, tile.x + 1, tile.y + 1);
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::ToggleNightLight { now_on: false })]);
+    // Unknown: a dot, as Keep awake's.
+    a.data.night_quick = Loadable::Ready(None);
+    let (rows, hits) = draw_at(&a, 87, 26, Some(T));
+    assert!(inside(&rows, item(&hits, 6)).contains('·'));
+}

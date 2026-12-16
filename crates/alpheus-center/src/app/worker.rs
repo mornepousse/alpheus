@@ -52,6 +52,8 @@ pub enum Domain {
     KeepAwake,
     /// The keyboard's backlight (Home), read only when `[quick] kbd_backlight` allows it.
     KbdBacklight,
+    /// `[quick] night_light`'s state (Home), read only with a `toggle` configured.
+    NightQuick,
     Profiles,
     Network,
     Bluetooth,
@@ -65,12 +67,13 @@ pub enum Domain {
 
 impl Domain {
     /// Every domain.
-    pub const ALL: [Domain; 12] = [
+    pub const ALL: [Domain; 13] = [
         Domain::Volume,
         Domain::Brightness,
         Domain::Dnd,
         Domain::KeepAwake,
         Domain::KbdBacklight,
+        Domain::NightQuick,
         Domain::Profiles,
         Domain::Network,
         Domain::Bluetooth,
@@ -95,6 +98,10 @@ pub enum Op {
     SetDndUntil(DndEnd),
     /// The keyboard backlight's own level on the LED named.
     SetKbd(String, u8),
+    /// Presses `[quick] night_light`'s toggle; `now_on` is the state aimed for.
+    ToggleNightLight {
+        now_on: bool,
+    },
     /// Toggles "Keep awake"; `now_on` is the state aimed for, known at the
     /// time of the action (so the success message doesn't depend on a
     /// stale read arriving in the meantime).
@@ -176,6 +183,7 @@ pub enum Update {
     Dnd(BResult<DndState>),
     KeepAwake(BResult<Option<bool>>),
     Kbd(BResult<Option<Kbd>>),
+    NightQuick(BResult<Option<bool>>),
     Profiles(BResult<Profiles>),
     Audio(BResult<AudioStatus>),
     Displays(BResult<Snapshot>),
@@ -204,6 +212,7 @@ impl Op {
             Op::SetDnd(_) | Op::SetDndUntil(_) => &[Domain::Dnd],
             Op::ToggleKeepAwake { .. } => &[Domain::KeepAwake],
             Op::SetKbd(..) => &[Domain::KbdBacklight],
+            Op::ToggleNightLight { .. } => &[Domain::NightQuick],
             Op::SetProfile(_) => &[Domain::Profiles],
             Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => &[Domain::Displays],
             Op::UnitUser(..) => &[Domain::Failed],
@@ -245,6 +254,7 @@ pub fn fetch_with(b: &Backends, d: Domain, var: &dyn Fn(&str) -> Option<OsString
         // the toggle still runs.
         Domain::KeepAwake => Update::KeepAwake(b.energy.keep_awake()),
         Domain::KbdBacklight => Update::Kbd(b.kbd.read()),
+        Domain::NightQuick => Update::NightQuick(b.energy.night_light()),
         Domain::Profiles => Update::Profiles(b.energy.profiles()),
         Domain::Network => Update::Network(b.network.status()),
         Domain::Bluetooth => Update::Bluetooth(b.bluetooth.status()),
@@ -315,6 +325,7 @@ pub fn perform(b: &Backends, op: &Op) -> BResult<()> {
         Op::SetDndUntil(end) => b.notifications.set_dnd_end(*end),
         Op::ToggleKeepAwake { .. } => b.energy.toggle_keep_awake(),
         Op::SetKbd(device, level) => b.kbd.set(device, *level),
+        Op::ToggleNightLight { .. } => b.energy.toggle_night_light(),
         Op::SetProfile(p) => b.energy.set_profile(p),
         Op::Power(a) => b.power.perform(*a),
         Op::TryDisplays(plan) => b.displays.try_(&plan.steps).map_err(BackendError::Daemon),

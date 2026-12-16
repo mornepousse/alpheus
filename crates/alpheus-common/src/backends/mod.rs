@@ -160,7 +160,10 @@ impl Backends {
             brightness: Arc::new(BrightnessCtl::new(exec.clone())),
             network: Arc::new(NmCli::new(exec.clone())),
             bluetooth: Arc::new(BluetoothCtl::new(exec.clone())),
-            energy: Arc::new(PowerProfiles::new(exec.clone(), session.keep_awake.clone(), PathBuf::from("/proc"), env)),
+            energy: Arc::new(
+                PowerProfiles::new(exec.clone(), session.keep_awake.clone(), PathBuf::from("/proc"), env)
+                    .with_night_light(session.night_light.clone()),
+            ),
             notifications: Arc::new(DaemonDnd::new(crate::paths::state_dir(), crate::launcher_ipc::socket_path(&runtime_dir))),
             kbd: Arc::new(SysKbd::new(exec.clone(), session.kbd_backlight_dir.clone(), session.kbd_backlight)),
             power: Arc::new(SessionPower::new(exec.clone(), session)),

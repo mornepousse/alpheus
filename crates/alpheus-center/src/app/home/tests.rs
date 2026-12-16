@@ -154,3 +154,39 @@ fn a_disabled_kbd_backlight_is_never_read() {
     a.session.kbd_backlight = false;
     assert!(!Tab::Home.read_domains(&a.session).contains(&Domain::KbdBacklight), "`[quick] kbd_backlight = false`");
 }
+
+// ── The `[quick]` night light switch ─────────────────────────────────
+
+fn with_night_light(a: &mut App, on: Option<bool>) {
+    a.session.night_light = Some(test_keep_awake());
+    a.data.night_quick = Loadable::Ready(on);
+}
+
+#[test]
+fn the_night_light_switch_sits_beside_keep_awake_with_its_rules() {
+    let mut a = ready_app();
+    let night = |a: &App| a.items().iter().position(|i| *i == Item::Toggle(ToggleId::NightLight));
+    assert_eq!(night(&a), None, "no `toggle`: no switch");
+    with_night_light(&mut a, Some(false));
+    let keep = a.items().iter().position(|i| *i == Item::Toggle(ToggleId::KeepAwake)).unwrap();
+    assert_eq!(night(&a), Some(keep + 1), "right after Keep awake");
+    assert_eq!(a.items().last(), Some(&Item::Profile));
+    // Pressed: shown at once, one op, as Keep awake's.
+    a.focus = keep + 1;
+    k(&mut a, KeyCode::Char(' '));
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::ToggleNightLight { now_on: true })]);
+    assert_eq!(a.toggle_loadable(ToggleId::NightLight), Loadable::Ready(true));
+    // A state that cannot be told reads as unknown, never off; pressing still runs the toggle.
+    with_night_light(&mut a, None);
+    assert!(a.toggle_unknown(ToggleId::NightLight) && !a.toggle_unknown(ToggleId::Dnd));
+    k(&mut a, KeyCode::Char(' '));
+    assert_eq!(a.take_requests(), vec![Request::Do(Op::ToggleNightLight { now_on: true })]);
+}
+
+#[test]
+fn an_unconfigured_night_light_is_never_read() {
+    let mut a = ready_app();
+    assert!(!Tab::Home.read_domains(&a.session).contains(&Domain::NightQuick));
+    with_night_light(&mut a, Some(false));
+    assert!(Tab::Home.read_domains(&a.session).contains(&Domain::NightQuick));
+}

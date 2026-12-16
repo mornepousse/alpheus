@@ -663,9 +663,9 @@ Worktree `.worktrees/ccp-home`.
 **Interfaces:**
 - Produces: `Energy::night_light(&self) -> BResult<Option<bool>>`, `Energy::toggle_night_light(&self) -> BResult<()>`, exactly keep awake's rules (shown only with a `toggle`; `Ready(None)` shows `·`).
 
-- [ ] **Step 1: Write the failing tests:** `night_light_follows_keep_awakes_rules` (the keep-awake test table, run for both toggles); snapshots of the dashboard with the fifth tile at 80×24 and 87×26.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: read `keep_awake`'s state for night light, see the table fail; restore.
-- [ ] **Step 3:** Commit `feat(center): the [quick] night light switch on Home`.
+- [x] **Step 1: Write the failing tests:** `night_light_follows_keep_awakes_rules` (the keep-awake test table, run for both toggles); snapshots of the dashboard with the fifth tile at 80×24 and 87×26.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: read `keep_awake`'s state for night light, see the table fail; restore.
+- [x] **Step 3:** Commit `feat(center): the [quick] night light switch on Home`.
 
 ### Task 35: Mute in the Sound tab
 

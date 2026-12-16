@@ -105,6 +105,7 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::SetKbd("tpacpi::kbd_backlight".into(), 1),
         Op::SetKbd("tpacpi::kbd_backlight".into(), 0),
         Op::ToggleKeepAwake { now_on: true },
+        Op::ToggleNightLight { now_on: true },
         Op::SetProfile("balanced".into()),
         Op::TryDisplays(Plan { steps: vec![Step { output: "eDP-1".into(), active: None }] }),
         Op::KeepDisplays,

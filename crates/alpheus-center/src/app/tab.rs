@@ -53,6 +53,7 @@ pub const TABS: [TabSpec; 8] = [
             Domain::Dnd,
             Domain::KeepAwake,
             Domain::KbdBacklight,
+            Domain::NightQuick,
             Domain::Profiles,
             Domain::Network,
             Domain::Bluetooth,
