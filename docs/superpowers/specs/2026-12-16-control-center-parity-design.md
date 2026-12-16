@@ -548,3 +548,10 @@ None yet: filled after the builder's read of the spec, as in the other specs.
    and `bluetui` kept behind `More…` and `Pair a device`; or keep today's tools only. And do any of
    the bar-only pop-ups (calendar, media, notification history, privacy, resources, timer) get a
    place? **Recommendation:** native lists, tools kept; the bar-only pop-ups stay in the bar.
+
+## Answered by the owner (2026-12-16)
+
+1. **Layout:** extend the existing tabs; Voice is tab 9 (key `9`), always listed, showing "off" when `[voice] tts` is unset. No "System" tab.
+2. **Voice listing:** approach A, `[voice] voices = [{ name, value }]` and a `{voice}` placeholder in `tts`, with the `--print-voices` helpers in `contrib/`.
+3. **Pill speed:** a speed changed with the pill becomes the saved speed, written once when the reading ends.
+4. **Sample and lists:** a `[voice] sample` key (English default); native Wi-Fi and Bluetooth lists in the control center, `nmtui` and `bluetui` kept behind `More…` and `Pair a device`. The calendar, media, notification history, privacy, resources and timer pop-ups stay in the bar.
