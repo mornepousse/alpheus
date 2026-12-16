@@ -182,7 +182,7 @@ fn next_after_wraps_and_starts_at_the_first() {
 /// docs/configuration.md itself, so the example cannot drift).
 #[test]
 fn the_configuration_references_wallpaper_example_parses() {
-    let reference = include_str!("../../../../docs/configuration.md");
+    let reference = include_str!("../../../../../docs/configuration.md");
     let block = reference
         .split("```toml\n")
         .skip(1)

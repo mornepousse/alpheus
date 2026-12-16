@@ -1254,7 +1254,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The wallpaper's decode thread, `alpheus-wallpaper`: short-lived (it decodes once, mails one
         // frame per buffer size and ends), one at a time, started by a set or a size change and never
         // resident. The owner's decision, 2026-12-03, replacing the setter's pidfd source.
-        ("wallpaper/app.rs", "thread::Builder", 1),
+        ("features/wallpaper/app.rs", "thread::Builder", 1),
         // The bar's sources (compositor, sound; D-Bus).
         ("sources/dbus/mod.rs", "thread::Builder", 1),
         ("sources/mod.rs", "thread::Builder", 1),
@@ -3588,17 +3588,17 @@ fn tooltips_name_no_private_field() {
 /// The wallpaper picker's pure files: no panicking path (a file name or the folder may sit in a
 /// message), no log (a name, the folder or an argv never reaches one), no slicing by range.
 /// Production code only; the setter and the glue are pinned by their own test.
-const WALLPAPER_PURE: &[&str] = &["wallpaper.rs", "wallpaper/decode.rs", "wallpaper/job.rs"];
+const WALLPAPER_PURE: &[&str] = &["features/wallpaper/mod.rs", "features/wallpaper/decode.rs", "features/wallpaper/job.rs"];
 
 #[test]
 fn the_wallpaper_pure_files_have_no_panicking_path_and_log_nothing() {
     let files = source_files();
     assert_listed(
         WALLPAPER_PURE,
-        "wallpaper",
+        "features/wallpaper",
         &[
-            ("wallpaper/surface.rs", "the Wayland half: the shm pool and the layer surfaces"),
-            ("wallpaper/app.rs", "the glue, read by `the_wallpaper_hooks_are_guarded`"),
+            ("features/wallpaper/surface.rs", "the Wayland half: the shm pool and the layer surfaces"),
+            ("features/wallpaper/app.rs", "the glue, read by `the_wallpaper_hooks_are_guarded`"),
         ],
     );
     for name in WALLPAPER_PURE.iter().copied() {
@@ -5757,7 +5757,7 @@ fn the_wallpaper_spawns_nothing_but_then() {
     let mut launches = Vec::new();
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !(name.starts_with("wallpaper/") || name == "wallpaper.rs") {
+        if !(name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs") {
             continue;
         }
         let code = production_code_without_comments(&t);
@@ -5784,14 +5784,14 @@ fn the_wallpaper_spawns_nothing_but_then() {
             launches.push(name.clone());
         }
     }
-    assert_eq!(launches, ["wallpaper/app.rs"], "`then` is started once, in app.rs");
+    assert_eq!(launches, ["features/wallpaper/app.rs"], "`then` is started once, in app.rs");
 }
 
 /// The hooks the compositor's events and the mail reach go through the panic boundary, as the
 /// other features' do: a panic in the wallpaper never takes the bar down.
 #[test]
 fn the_wallpaper_hooks_are_guarded() {
-    let app = production_code_without_comments(&captures_file("wallpaper/app.rs"));
+    let app = production_code_without_comments(&captures_file("features/wallpaper/app.rs"));
     for hook in [
         "pub(crate) fn wallpaper_output_added(",
         "pub(crate) fn wallpaper_output_gone(",
@@ -5812,7 +5812,7 @@ fn the_wallpaper_logs_fixed_words_only() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !(name.starts_with("wallpaper/") || name == "wallpaper.rs") {
+        if !(name.starts_with("features/wallpaper/") || name == "features/wallpaper/mod.rs") {
             continue;
         }
         let code = production_code_without_comments(&t);
@@ -5827,7 +5827,7 @@ fn the_wallpaper_logs_fixed_words_only() {
         for p in ["eprintln!(", "println!(", "dbg!(", "log::write("] {
             assert!(!code.contains(p), "{p} in {name}");
         }
-        if name.starts_with("wallpaper/") {
+        if name.starts_with("features/wallpaper/") && name != "features/wallpaper/mod.rs" {
             assert!(!code.contains("format!("), "format! in {name}");
         }
         for p in [".expect(", ".unwrap()", "panic!("] {

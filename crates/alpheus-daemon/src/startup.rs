@@ -43,6 +43,7 @@ use crate::features::launcher::sources::Entries;
 use crate::features::launcher::surface::CloseReason;
 use crate::features::launcher::tools::nav::{Counts, StateJob};
 use crate::features::launcher::{host::launcher_scan_mail, scan::Catalog};
+use crate::features::wallpaper::WallpaperConfig;
 use crate::lock;
 use crate::modules::{Needs, needs_of};
 use crate::nonblocking::NonBlocking;
@@ -54,7 +55,6 @@ use crate::sources;
 use crate::sources::dbus::Domain;
 use crate::sources::resources;
 use crate::state::{Bar, Msg};
-use crate::wallpaper::WallpaperConfig;
 use crate::wayland::App;
 use alpheus_common::exec::{Executor, SystemExecutor};
 use alpheus_common::launcher_ipc;
@@ -128,7 +128,7 @@ pub enum Mail {
     Shield(crate::shield::ShieldMail),
     /// A capture's frame, or the worker's ending.
     Capture(crate::features::captures::app::CaptureMail),
-    Wallpaper(crate::wallpaper::app::WallpaperMail),
+    Wallpaper(crate::features::wallpaper::app::WallpaperMail),
     Stop,
 }
 

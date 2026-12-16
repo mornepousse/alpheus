@@ -11,7 +11,7 @@ mod symbols;
 mod tests;
 
 use super::tools::config::{self as tools_config, ToolsConfig};
-use crate::wallpaper::{self, WallpaperConfig};
+use crate::features::wallpaper::{self, WallpaperConfig};
 use alpheus_common::config::terminals::Terminals;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};

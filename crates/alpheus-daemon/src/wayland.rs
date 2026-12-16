@@ -450,7 +450,7 @@ pub struct App {
     /// The capture flow: idle at rest, one capture at a time (nothing else of it resident).
     pub(crate) capture: crate::features::captures::app::CaptureApp,
     /// The wallpaper: a backdrop per output, the decode thread's state; empty at rest.
-    pub(crate) wallpaper: crate::wallpaper::app::Wallpaper,
+    pub(crate) wallpaper: crate::features::wallpaper::app::Wallpaper,
     /// The managed control-center window; `None` inside while closed.
     pub(crate) center: crate::features::center::Center,
     /// The loop's mailbox (startup.rs sets it): a scan posts its catalog there.
@@ -662,7 +662,7 @@ impl App {
             select: None,
             pick: None,
             capture: crate::features::captures::app::CaptureApp::new(),
-            wallpaper: crate::wallpaper::app::Wallpaper::default(),
+            wallpaper: crate::features::wallpaper::app::Wallpaper::default(),
             center: crate::features::center::Center::new(),
             mail: None,
             xdg,

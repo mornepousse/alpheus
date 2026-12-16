@@ -11,4 +11,5 @@ pub mod notes;
 pub mod portal;
 pub mod tray;
 pub mod voice;
+pub mod wallpaper;
 pub mod wifi;

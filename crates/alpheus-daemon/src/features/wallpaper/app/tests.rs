@@ -269,7 +269,7 @@ fn next_with_a_failed_save_steps_from_the_name_last_applied() {
 
 #[test]
 fn buffer_size_is_logical_times_scale() {
-    use crate::wallpaper::surface::buffer_size;
+    use crate::features::wallpaper::surface::buffer_size;
     assert_eq!(buffer_size((1366, 768), 1), (1366, 768));
     assert_eq!(buffer_size((1280, 720), 2), (2560, 1440));
     // A scale below 1 never shrinks the buffer to nothing.

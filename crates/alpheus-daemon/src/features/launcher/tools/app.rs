@@ -32,11 +32,11 @@ use crate::features::launcher::tools::catalog::{
 use crate::features::launcher::tools::diag::{self, Scan, Subnet};
 use crate::features::launcher::tools::nav::{Counts, Job, StateJob};
 use crate::features::launcher::tools::read::{self, JobEvent};
+use crate::features::wallpaper::{WallpaperConfig, resolve_dir};
 use crate::log::write as log;
 use crate::quick::Toggle;
 use crate::startup::Mail;
 use crate::timer::shutdown::ShutdownChoice;
-use crate::wallpaper::{WallpaperConfig, resolve_dir};
 use crate::wayland::App;
 use alpheus_common::compositor::Compositor;
 use alpheus_common::exec::ExecError;

@@ -15,11 +15,11 @@ mod long_functions;
 use long_functions::{CEILING, LONG, SLACK, TABLES};
 
 /// Fields of `App` that are not a feature's object.
-const APP_FIELDS: usize = 63;
+const APP_FIELDS: usize = 62;
 /// Methods in the `impl App` blocks.
 const APP_METHODS: usize = 531;
 /// `.rs` files at the root of the daemon's `src/`.
-const ROOT_FILES: usize = 37;
+const ROOT_FILES: usize = 36;
 
 fn daemon() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()
