@@ -559,8 +559,8 @@ Worktree `.worktrees/ccp-shield`.
 
 ### Task 26: Shield docs and measurements
 
-- [ ] **Step 1 (measurement agent):** `alpheus` PSS on Network with Shield on; daemon at rest with the center open there (0 wake-ups). Record.
-- [ ] **Step 2:** Docs: `control-center.md` (Network: Shield), `shield.md`, `quick-settings.md` one line, `cli.md` (`shield devices`, `shield allow <id>` on the socket), `CHANGELOG.md`. Commit `docs(shield): the control center's Shield section`.
+- [x] **Step 1 (measurement agent):** `alpheus` PSS on Network with Shield on; daemon at rest with the center open there (0 wake-ups). Record.
+- [x] **Step 2:** Docs: `control-center.md` (Network: Shield), `shield.md`, `quick-settings.md` one line, `cli.md` (`shield devices`, `shield allow <id>` on the socket), `CHANGELOG.md`. Commit `docs(shield): the control center's Shield section`.
 
 ---
 

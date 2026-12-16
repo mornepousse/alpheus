@@ -325,6 +325,29 @@ The **Per-app mixer** button opens the program set under `[commands] mixer` in `
 (default `wiremix`) in alpheus's own window. The other keys (the number keys for the tabs, Ctrl+P
 for the palette) are the same on every tab, and `[keys.bindings]` assigns other keys to any of them.
 
+#### Shield
+
+When `[shield]` is configured in `bar.toml` (see [shield.md](shield.md)), the tab ends with the
+quick panel's Shield row: a **Shield** switch and, while Shield is on, one line per blocked USB
+device (`1234:5678  Example Stick`, at most 32, in the panel's order). Space or Enter on the switch
+asks the daemon to switch the mode (`shield toggle`: the daemon runs the configured command, which
+may ask for a password in its own way, and announces the change as it always does); Enter or a
+click on a device asks it to allow that device (`shield allow <id>`). The toast says the request
+was made (`Shield: asked`, `USB device: allow asked`), the switch follows once the daemon's flag
+does, and the list is read again after each request.
+
+The words of the states without a list are the panel's: `Reading…` while the first answer is
+awaited, `No blocked device`, `Cannot list the devices` (no `blocked` command, or it failed) and
+`Shield is off`; a state that cannot be told is a failed switch, never `off`. With no daemon the
+section says `the alpheus daemon is not running`, and with one older than the control center
+`the alpheus daemon is older than the control center; restart it`. When the daemon says
+`shield is not configured in bar.toml`, the section is not drawn at all. The control center never
+runs `usbguard` or the Shield commands: the daemon does, with the argv you configured.
+
+`shield allow <id>` accepts only an id of the daemon's last listing; a device unplugged and
+plugged again has a new id (USBGuard's), so an old id is refused with `no such blocked device` and
+nothing runs. The tab then reads again and shows the new one.
+
 ### Configuration
 
 The tab has one setting of its own, in `config.toml`, read once when the control center starts:
@@ -338,7 +361,10 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `activate`, `in
 
 ### How it is built
 
-Two files, one per layer, and the tab's row in `app/tab.rs`.
+Two files, one per layer, and the tab's row in `app/tab.rs`; the Shield section is two more
+(`app/network/shield.rs`: its items and the switch's state; `ui/network/shield.rs`: its rows and a
+device's line), asking the daemon through `backends::Shield` (`Domain::Shield`, read last: it may
+wait for the daemon's listing; `Op::ShieldToggle` and `Op::ShieldAllow(id)`).
 
 - `app/sound.rs`: `items` (the focusable items, in drawing order), `App::visible_nodes` (the
   outputs and inputs that pass the search) and `App::set_default` (make a node the default). The
@@ -527,6 +553,15 @@ at most every 15 seconds (a broken tool must not be relaunched every second: a c
   `ui/network/snapshots/`): the whole 80 by 24 screen.
 - `exact_commands` (`alpheus-common`, `backends/network.rs`): the exact `nmcli` lines, and no
   other.
+- `shield_items_follow_the_body`, `enter_on_a_device_allows_its_id`,
+  `a_switch_that_cannot_be_told_asks_nothing` (`app/network/shield/tests.rs`): which items each answer
+  of the daemon gives (none for a section that is hidden, the unreachable or the loading one; devices
+  only while Shield lists them), and what Enter sends. The snapshots `shield_on_*`, `shield_off_*` and
+  `shield_hidden_87x26` (`ui/network/snapshots/`) pin the drawing at 80 by 24 and 87 by 26, and
+  `the_words_of_the_states_without_devices` (`ui/network/tests.rs`) the panel's words.
+- `the_shield_domain_reads_the_daemons_answer_and_its_refusal` and
+  `the_shield_actions_go_to_the_daemon_only` (`app/worker/tests.rs`): the daemon's words reach the tab
+  whole, and no tool runs.
 - `every_launched_command_is_on_the_allowlist` (`tests/guardrails.rs`): every command the backends
   run is on the allowed list, `nmcli` included. That no test runs the real tool is the rule "Never a real session tool in a test" in
   [CONTRIBUTING.md](../../CONTRIBUTING.md#the-rules): the tests use the fake executor.
@@ -537,6 +572,12 @@ The control center is not measured tab by tab. What is fixed for it as a whole: 
 render in under 100 milliseconds, and nothing read while a tab is not shown. This tab's reads are
 two `nmcli` commands every 2 seconds while it is shown (the Wi-Fi radio, and the active
 connections), and nothing otherwise. (Reason for the 2 second period: not recorded.)
+
+The Shield section adds one daemon request per read of the tab (`shield devices`: the state, and
+while Shield is on the daemon's listing of the blocked devices, which runs the configured `blocked`
+command), and nothing while the tab is not shown, nothing in the control center when `[shield]` is not
+configured beyond that one refused request. The measurements are in
+[measurements.md](../measurements.md#the-control-centers-shield-section-2026-12-16).
 
 The palette is a constant string handed to the tool when it starts: nothing while no tool is open.
 Measured 2026-12-01, release, back to back against the commit before: the stripped `alpheus` binary is

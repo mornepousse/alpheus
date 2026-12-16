@@ -10,6 +10,12 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **Shield in the control center.** The Network tab has the quick panel's Shield row: a switch and,
+  while the mode is on, the blocked USB devices, Enter allowing one. Two new verbs of the daemon's
+  socket carry it (`shield devices`, `shield allow <id>`, the latter only for an id of the last
+  listing). Hidden without `[shield]`. See [docs/features/control-center.md](docs/features/control-center.md#shield)
+  and [docs/features/shield.md](docs/features/shield.md).
+
 - **Kyutai TTS 1.6B for read aloud.** `contrib/kyutai-tts-lines` feeds Kyutai TTS (en_fr) one sentence
   per line, on an NVIDIA GPU with CUDA (no CPU fallback), with the same recording `estelle` comes
   from. See [docs/features/voice.md](docs/features/voice.md).

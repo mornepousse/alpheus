@@ -592,6 +592,32 @@ tries to open `/var/log/journal/*/system.journal` and reads nothing from it; no 
 state, tool or bus is touched. The test also asserts that every call the tabs made was one a
 fake answers, so a changed argv cannot measure error screens.
 
+### The control center's Shield section (2026-12-16)
+
+Release, back to back against the base of the delivery (5eaa3ca7, its own target directory), three
+runs each of `the_control_center_stays_light_through_every_tab` (the real binary in a pseudo-terminal,
+every tab visited; no daemon runs in this test, so the Network tab's Shield section is the
+`the alpheus daemon is not running` row, the path every user without a running daemon sees), while
+other worktrees' builds ran on the same machine (load about 11):
+
+| | Base | With the section |
+|---|---:|---:|
+| PSS at start | 2,637 / 2,716 / 2,801 KB | 2,805 / 2,865 / 2,883 KB |
+| PSS, every tab visited | 2,948 / 2,973 / 2,998 KB | 3,018 / 3,037 / 3,041 KB |
+| PSS, after 20 more cycles | 3,081 / 3,144 / 3,265 KB | 3,145 / 3,175 / 3,209 KB |
+| Anonymous (start / visited / after cycles) | 724 / 880–888 / 996–1,004 KB | 720–724 / 888–892 / 992–1,000 KB |
+| Peak resident size | 5,496–5,504 KB | 5,560–5,568 KB |
+
+The deltas are inside the harness's drift (the base's own runs span 164 KB at start); the anonymous
+memory, the figure the leak bound reads, is unchanged within 8 KB, and the peak is +64 KB (the new
+code). The path with Shield on holds one `ShieldBody` of at most 32 devices (names at most 64
+characters) in the tab's data, replaced at each read, and was not measured on its own: the test has no
+daemon to answer it. On the daemon's side the two verbs add no thread, timer or watch: `shield devices`
+joins the one read of the blocked devices that `status` and the panel already share, and the daemon
+keeps the ids and names of the last listing (at most 32 entries) beside the model. At rest with the
+control center open, the daemon is asked once per 2 s period of the tab (as with Displays) and wakes only
+for that request; `shield_at_rest_no_wakeups` (the loop's own wake-ups, headless) is unchanged.
+
 ### Network extras (2026-12-15)
 
 The captive portal and `alpheus-wifi-qr` ([the page](features/network.md)). Release builds on pc-simu,
