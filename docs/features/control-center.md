@@ -656,8 +656,9 @@ on. (Reason for the 2 second period: not recorded.)
 The Power tab is up to five buttons: **Lock**, **Log out**, **Suspend**, **Reboot** and
 **Power off**. Lock, Log out, Reboot and Power off run the commands of `[quick]` in `bar.toml`, the
 same as the bar's ⏻ menu; one whose command is empty is not shown (with the defaults there is no
-Log out, which needs a command of yours). It shows nothing else; it reads `[quick]` from `bar.toml`
-once, when the control center starts. Log out, Reboot and Power off ask first: a box
+Log out, which needs a command of yours). It also carries the quick panel's Battery row and the
+power menu's own rows, below. It reads `[quick]` and `[power]` from `bar.toml` once, when the
+control center starts. Log out, Reboot and Power off ask first: a box
 **Confirmation** with the question (`Log out of the session?`, `Restart the computer?`,
 `Shut down the computer?`) and two buttons, **Cancel** and **Confirm**. Lock and Suspend run at
 once.
@@ -673,6 +674,26 @@ once.
 
    [ Power off ]
 ```
+
+**Battery.** When the daemon reads a laptop battery that UPower can limit, a **Battery** section opens
+the tab: `Health 87 % (277 cycles)`, `Limit 75 – 80 %` and, with `[battery] charge_limit = true`, the
+limit on and the laptop on mains, the button **Charge to 100 % until unplugged**; during the one-shot
+it reads **Keep the limit** and undoes it. It is the quick panel's own row, with the same rule (the
+daemon answers `battery` from its last reading, and the button is the panel's `button`), the same
+hiding (a desktop, an old UPower or no `battery` module shows nothing) and the same effect (the
+keeper's tap). The section is read when the tab is shown and after the button, never on a period.
+With the daemon not running the section shows `the alpheus daemon is not running` and the session
+buttons work as ever; an older daemon reads `the alpheus daemon is older than the control center`.
+If the laptop is unplugged, or the one-shot ends, between the draw and the press, the daemon refuses
+with the panel's own words (`not on mains`, `the limit is already kept`), nothing reaches the keeper
+and the tab reads again.
+
+**The menu's own rows.** The `[[power.entry]]` rows of the bar's power menu come after the five
+buttons, in file order, by name. A row with `confirm = true` asks through the same **Confirmation**
+box (`Example Backup?`); its `countdown` is not used here, the window being a deliberate place.
+`[power] builtins = false` hides Lock, Log out, Reboot and Power off, as in the menu; Suspend is the
+tab's own and stays. A row's `run` starts as given, never through a shell, detached. The icon is not
+drawn in the window.
 
 (The tab with all five commands set; the default `[quick]` has no log out command, so there the Log
 out button is absent and the others keep their order. The classic layout, in a window narrower than
@@ -705,8 +726,8 @@ not recorded.
 
 ### Configuration
 
-The tab has no setting of its own: it reads `[quick]`'s `lock`, `logout`, `reboot` and `poweroff`
-from `bar.toml` (the daemon's file, shared with the bar;
+The tab has no setting of its own: it reads `[quick]`'s `lock`, `logout`, `reboot` and `poweroff`, and
+`[power]`'s `builtins` and `entry` rows, from `bar.toml` (the daemon's file, shared with the bar;
 [`[quick]`](../configuration.md#quick)), once, when the control center starts. A missing `bar.toml`
 or key gives the neutral defaults. A `bar.toml` that cannot be read, is not valid TOML, or has a
 wrong type in one of those four keys gives the defaults and a warning on the status line; the

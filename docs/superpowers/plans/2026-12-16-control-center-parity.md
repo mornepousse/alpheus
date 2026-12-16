@@ -493,9 +493,9 @@ Worktree `.worktrees/ccp-power`.
 **Interfaces:**
 - Produces: `fn battery_body(bar: Option<&PowerState>, charge_limit: Option<bool>) -> BatteryBody` (pure, `features/battery/panel.rs`): `Off` unless a laptop battery with `limit`; `can_one_shot = button(live).is_some()` (the panel's rule); `battery full` → refused with `the charge limit is not asked here: charge_limit is not true in [battery]` when the key is not `true`, `not on mains` when off mains, `already charging to 100 %` during the one-shot; `battery keep` → refused `the limit is already kept` outside the one-shot; else `ask_charge_limit(full)` and `Done`.
 
-- [ ] **Step 1: Write the failing tests:** `battery_body_follows_the_reading` (table: desktop → `Off`; no limit → `Off`; limited 75–80, health 87, cycles 277, on mains → the full info); `battery_full_off_mains_is_refused_and_nothing_is_asked` (Review Focus 5: a tap counter stays 0); `keep_outside_the_one_shot_is_refused`; headless `battery_verb_round_trip` (`#[ignore]`, no UPower: the reply is `off`).
-- [ ] **Step 2:** Run `-p alpheus-daemon battery` → FAIL; implement; run → PASS. Mutate: compute `can_one_shot` without `on_mains`, see the table fail; restore.
-- [ ] **Step 3:** Commit `feat(battery): the charge limit answered to the control center`.
+- [x] **Step 1: Write the failing tests:** `battery_body_follows_the_reading` (table: desktop → `Off`; no limit → `Off`; limited 75–80, health 87, cycles 277, on mains → the full info); `battery_full_off_mains_is_refused_and_nothing_is_asked` (Review Focus 5: a tap counter stays 0); `keep_outside_the_one_shot_is_refused`; headless `battery_verb_round_trip` (`#[ignore]`, no UPower: the reply is `off`).
+- [x] **Step 2:** Run `-p alpheus-daemon battery` → FAIL; implement; run → PASS. Mutate: compute `can_one_shot` without `on_mains`, see the table fail; restore.
+- [x] **Step 3:** Commit `feat(battery): the charge limit answered to the control center`.
 
 ### Task 21: The Battery section of the Power tab
 
@@ -505,9 +505,9 @@ Worktree `.worktrees/ccp-power`.
 **Interfaces:**
 - Produces: `pub(super) fn items(session: &SessionCommands, battery: &Loadable<BatteryBody>) -> Vec<Item>`: the button `Command::BatteryAsk(bool)` first when shown (`Keep the limit` during the one-shot; `Charge to 100 % until unplugged` when `can_one_shot`), then the session buttons; the section's lines `Health 87 % (277 cycles)`, `Limit 75 – 80 %` drawn above, hidden when `Off`; a daemon error shown in the section only.
 
-- [ ] **Step 1: Write the failing tests:** `the_battery_section_follows_the_daemon` (items table over `Off`, can-one-shot, one-shot, `NOT_RUNNING`); snapshots 80×24 and 87×26 (with and without the section).
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: show the button when `can_one_shot` is false, see the table fail; restore.
-- [ ] **Step 3:** Commit `feat(center): the battery's limit and health in the Power tab`.
+- [x] **Step 1: Write the failing tests:** `the_battery_section_follows_the_daemon` (items table over `Off`, can-one-shot, one-shot, `NOT_RUNNING`); snapshots 80×24 and 87×26 (with and without the section).
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: show the button when `can_one_shot` is false, see the table fail; restore.
+- [x] **Step 3:** Commit `feat(center): the battery's limit and health in the Power tab`.
 
 ### Task 22: The power menu's own rows
 
@@ -517,14 +517,14 @@ Worktree `.worktrees/ccp-power`.
 **Interfaces:**
 - Produces: `items` appends `[[power.entry]]` in file order after the fixed buttons; `builtins = false` hides the fixed four (and Suspend stays, as the menu does — check `docs/features/power.md` and follow it); `confirm = true` asks; `countdown` is not used in the center (plan call, in the report).
 
-- [ ] **Step 1: Write the failing tests:** `own_rows_follow_the_menu` (file order; `builtins = false`); `a_confirming_row_asks_first` (`FakeExecutor` records nothing until Confirm, then the exact argv); snapshot 80×24 with two rows.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: skip the confirmation, see the test fail; restore.
-- [ ] **Step 3:** Commit `feat(center): the power menu's own rows in the Power tab`.
+- [x] **Step 1: Write the failing tests:** `own_rows_follow_the_menu` (file order; `builtins = false`); `a_confirming_row_asks_first` (`FakeExecutor` records nothing until Confirm, then the exact argv); snapshot 80×24 with two rows.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: skip the confirmation, see the test fail; restore.
+- [x] **Step 3:** Commit `feat(center): the power menu's own rows in the Power tab`.
 
 ### Task 23: Power docs and measurements
 
-- [ ] **Step 1 (measurement agent):** `alpheus` PSS on Power with and without the section; daemon at rest with the center open on Power (0 wake-ups). Back to back against the plan's branch after Lot 0, release, pc-simu. Record in `docs/measurements.md`.
-- [ ] **Step 2:** Docs: `docs/features/control-center.md` (Power), `docs/features/power.md` and `quick-settings.md` (one line each: the center has the same row, in Power), `CHANGELOG.md`. Commit `docs(power): the control center's battery section and menu rows`.
+- [x] **Step 1 (measurement agent):** `alpheus` PSS on Power with and without the section; daemon at rest with the center open on Power (0 wake-ups). Back to back against the plan's branch after Lot 0, release, pc-simu. Record in `docs/measurements.md`.
+- [x] **Step 2:** Docs: `docs/features/control-center.md` (Power), `docs/features/power.md` and `quick-settings.md` (one line each: the center has the same row, in Power), `CHANGELOG.md`. Commit `docs(power): the control center's battery section and menu rows`.
 
 ---
 

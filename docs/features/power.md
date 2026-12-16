@@ -34,6 +34,8 @@ the clock. A left click on it opens a popup under it with one row per session co
 - **Rows of your own** (`[[power.entry]]`) come after the fixed ones, in file order: their icon
   (`•` without one) and their name. One runs at once, or asks first like Reboot when it has
   `confirm = true`. `[power] builtins = false` hides the four fixed rows.
+- The control center's Power tab lists the same rows, after its own buttons (`confirm` is honoured,
+  the countdown is not); see [the control center](control-center.md#power).
 - With no row at all (the four commands empty or hidden, and no row of your own) there is no menu,
   and no button.
 
