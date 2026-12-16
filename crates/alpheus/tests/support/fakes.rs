@@ -43,7 +43,26 @@ fn fake(bin: &Path, name: &str, answers: &[(&str, String)]) {
 pub fn fake_tools(bin: &Path) {
     fs::create_dir_all(bin).unwrap();
     fake(bin, "wpctl", &[("'status'", fixture("wpctl-status.txt")), ("'get-volume @DEFAULT_AUDIO_SINK@'", "Volume: 0.45\n".into())]);
-    fake(bin, "nmcli", &[("'-t radio wifi'", "enabled\n".into()), ("*'connection show --active'", fixture("nmcli-active.txt"))]);
+    // The Network tab's full lists: 32 networks (16 of them saved) and 16 VPN profiles, anonymised.
+    let wifi_list: String = (0..32).map(|i| format!("{}:cafe-net-{i:02}:{}:WPA2\n", if i == 0 { "*" } else { " " }, 90 - i)).collect();
+    let profiles: String = (0..16).map(|i| format!("00000000-0000-4000-8000-0000000000{i:02}:802-11-wireless\n")).collect();
+    let vpns: String = (0..16)
+        .map(|i| format!("work-vpn-{i:02}:11111111-2222-4333-8444-0000000000{i:02}:vpn:{}\n", if i == 0 { "yes" } else { "no" }))
+        .collect();
+    fake(
+        bin,
+        "nmcli",
+        &[
+            ("'-t radio wifi'", "enabled\n".into()),
+            ("*'connection show --active'", fixture("nmcli-active.txt")),
+            ("'-t -f IN-USE,SSID,SIGNAL,SECURITY device wifi list --rescan no'", wifi_list),
+            ("'-t -f UUID,TYPE connection show'", profiles),
+            ("'-g 802-11-wireless.ssid connection show uuid '*", "cafe-net-00\n".into()),
+            ("'-t -f NAME,UUID,TYPE,ACTIVE connection show'", vpns),
+            ("'device wifi rescan'", String::new()),
+            ("'-t -f CONNECTIVITY general'", "full\n".into()),
+        ],
+    );
     fake(
         bin,
         "bluetoothctl",
