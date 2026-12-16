@@ -1,0 +1,78 @@
+<style>
+.dm{--bg:#101010;--pill:#1e1e1e;--pop:#161616;--fg:#e8e6e1;--dim:#8f8d88;--ac:#ff5a3c;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;border-radius:6px;overflow:hidden;font-size:13px;transition:none}
+.dm .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.dm .bar{display:flex;gap:6px;align-items:center;padding:5px 6px;background:var(--bg);font-family:ui-monospace,monospace;font-size:11px}
+.dm .p{background:var(--pill);padding:2px 8px;border-radius:9px;white-space:nowrap}
+.dm .ws{background:var(--ac);color:var(--bg)}
+.dm .sp{flex:1}
+.dm .dimt{color:var(--dim)}
+.dm .chips{display:flex;gap:5px;flex-wrap:wrap}
+.dm .chip{width:18px;height:18px;border-radius:50%;border:2px solid var(--pill);cursor:pointer}
+.dm .chip.on{border-color:var(--fg)}
+.dm .notif{background:var(--pop);border-left:3px solid var(--ac);padding:6px 8px;border-radius:4px;font-size:11px;width:170px}
+.dm .btn{background:var(--ac);color:var(--bg);padding:4px 10px;border-radius:4px;font-weight:600;display:inline-block}
+.dm .honest{border:1px solid var(--pill);border-left:3px solid var(--ac);padding:8px 10px;font-size:11.5px;color:var(--fg);background:var(--pop)}
+.dm h1{font-family:ui-monospace,monospace;font-size:26px;margin:0;color:var(--fg)}
+.dm .wall{background:radial-gradient(circle at 70% 30%,var(--pill),var(--bg) 70%);position:relative;height:150px}
+.dm .code{background:var(--pop);padding:6px 8px;font-family:ui-monospace,monospace;font-size:11px;border-radius:4px;color:var(--dim)}
+.dm .code b{color:var(--ac);font-weight:400}
+</style>
+
+<h2>L'accueil : quelle direction te parle ?</h2>
+<p class="subtitle">Les trois ont la barre vivante (l'horloge avance, une notification arrive) et le sélecteur de thème : clique les pastilles, ça recolore la maquette. Elles diffèrent par la place qu'elles donnent au produit.</p>
+
+<div class="cards">
+
+<div class="card" data-choice="bureau" onclick="toggleSelect(this)">
+<div class="card-image"><div class="dm">
+ <div class="bar"><span class="p ws">1</span><span class="p">2</span><span class="p dimt">firefox — alpheus docs</span><span class="sp"></span><span class="p">♪ vol 42%</span><span class="p">bat 81%</span><span class="p clk mono">--:--</span></div>
+ <div class="wall"><div class="notif nt" style="position:absolute;right:10px;top:10px"><b>Battery</b><br><span class="dimt">Charged to 80%, held there</span></div>
+  <div style="position:absolute;left:14px;bottom:12px"><h1>alpheus</h1><span class="dimt">a Wayland shell, 12 MB, 0 wake-ups at rest</span></div></div>
+ <div style="padding:10px;display:flex;gap:10px;align-items:center"><div class="chips"></div><span class="dimt" style="font-size:11px">theme: <span class="tn mono">ink</span></span><span class="sp" style="flex:1"></span><span class="btn">Install</span></div>
+ <div style="padding:0 10px 10px"><div class="honest">Built with an LLM (Claude Code). No goal but daily use. The one thing I can prove: I run it every day on my own machine.</div></div>
+</div></div>
+<div class="card-body"><h3>A. Un faux bureau</h3><p>L'accueil s'ouvre sur un petit bureau alpheus : la barre en haut, un fond, une notification qui arrive. On voit le produit avant de lire. Le plus « vitrine ».</p></div>
+</div>
+
+<div class="card" data-choice="bandeau" onclick="toggleSelect(this)">
+<div class="card-image"><div class="dm">
+ <div class="bar"><span class="p ws">home</span><span class="p">features</span><span class="p">docs</span><span class="p">install</span><span class="sp"></span><span class="p nt2 dimt">—</span><span class="p clk mono">--:--</span></div>
+ <div style="padding:14px 12px"><h1>alpheus</h1><p class="dimt" style="margin:4px 0 10px">A Wayland desktop shell in Rust. A bar, a launcher, notifications, quick settings.</p>
+  <div class="honest">Built with an LLM (Claude Code). No goal but daily use. The one thing I can prove: I run it every day on my own machine.</div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><div class="chips"></div><span class="dimt" style="font-size:11px">theme: <span class="tn mono">ink</span></span></div></div>
+</div></div>
+<div class="card-body"><h3>B. Le menu du site EST la barre</h3><p>Sur toutes les pages, le menu prend la forme d'une barre alpheus : les rubriques sont les espaces de travail, l'horloge tourne, les notifications passent dedans. Discret, cohérent partout, la doc reste calme dessous.</p></div>
+</div>
+
+<div class="card" data-choice="essai" onclick="toggleSelect(this)">
+<div class="card-image"><div class="dm">
+ <div style="display:flex;gap:10px;padding:12px">
+  <div style="flex:1"><h1>alpheus</h1><p class="dimt" style="margin:4px 0 8px">Change a line, watch the bar change.</p>
+   <div class="code">[bar]<br>style = <b class="sty">"pills"</b><br>modules = [<b>"clock"</b>, <b>"battery"</b>]</div>
+   <div style="margin-top:8px" class="chips"></div></div>
+  <div style="flex:1.2;display:flex;flex-direction:column;gap:8px">
+   <div class="bar" style="border-radius:4px;background:var(--pop)"><span class="p ws">1</span><span class="sp"></span><span class="p">bat 81%</span><span class="p clk mono">--:--</span></div>
+   <div class="notif nt">—</div>
+   <div class="honest" style="font-size:10.5px">Built with an LLM. No goal but daily use. I run it every day on my own machine.</div>
+  </div></div>
+</div></div>
+<div class="card-body"><h3>C. Un bac à sable</h3><p>Texte à gauche, à droite un petit atelier : on choisit un thème, un style de barre, on modifie un bout de <code>bar.toml</code> et la barre suit. Le plus « interactif », plus de code à écrire.</p></div>
+</div>
+
+</div>
+
+<script>
+(function(){
+ var T={ink:['#101010','#1e1e1e','#161616','#e8e6e1','#8f8d88','#ff5a3c'],ember:['#1a1412','#2c221d','#211a16','#ecdfd0','#a8927f','#f0a04b'],glacier:['#0e1418','#1a242b','#121b21','#dbe9f1','#7f98a8','#7fd6f2'],sorbet:['#1f1a26','#2f2839','#272030','#f1e9f7','#a99bb8','#ffb3d1'],phosphor:['#050a05','#0f1a0f','#081008','#b8f5b0','#5fa060','#3dff5a'],'ink light':['#f4f3ef','#ecebe6','#ecebe6','#1a1a1a','#5c5a55','#c2381d']};
+ var V=['--bg','--pill','--pop','--fg','--dim','--ac'];
+ document.querySelectorAll('.dm').forEach(function(dm){
+  var box=dm.querySelector('.chips');
+  Object.keys(T).forEach(function(n,i){var c=document.createElement('span');c.className='chip'+(i?'':' on');c.title=n;c.style.background=T[n][5];
+   c.onclick=function(e){e.stopPropagation();V.forEach(function(v,j){dm.style.setProperty(v,T[n][j])});box.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on')});c.classList.add('on');var tn=dm.querySelector('.tn');if(tn)tn.textContent=n;var s=dm.querySelector('.sty');if(s)s.textContent='"'+(n==='phosphor'?'flat':n==='sorbet'?'rounded':'pills')+'"';};box.appendChild(c);});
+ });
+ var N=['<b>Battery</b><br><span class="dimt">Charged to 80%, held there</span>','<b>Mail</b><br><span class="dimt">2 new messages</span>','<b>Wi-Fi</b><br><span class="dimt">Connected</span>','<b>Timer</b><br><span class="dimt">Tea is ready</span>'],k=0;
+ function tick(){var d=new Date(),s=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2);document.querySelectorAll('.clk').forEach(function(e){e.textContent=s});}
+ function notif(){k=(k+1)%N.length;document.querySelectorAll('.nt').forEach(function(e){e.innerHTML=N[k]});document.querySelectorAll('.nt2').forEach(function(e){e.textContent=N[k].replace(/<[^>]+>/g,' ').trim()});}
+ tick();notif();setInterval(tick,1000);setInterval(notif,4000);
+})();
+</script>
