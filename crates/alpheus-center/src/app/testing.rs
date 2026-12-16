@@ -4,6 +4,7 @@ use super::*;
 use crate::backends::{AudioNode, Displays};
 use crate::displays::Step;
 use crate::displays::wire::{Snapshot, Status, TrialState};
+use alpheus_common::wire::night::{NightBody, NightState};
 use std::sync::Mutex;
 
 /// The daemon's displays, answered from memory: what the tab asks is recorded.
@@ -108,6 +109,12 @@ pub fn ready_app() -> App {
         battery: Loadable::Ready(alpheus_common::wire::battery::BatteryBody::Off),
         // Not configured: the Network tab has no Shield section.
         shield: Loadable::Failed(alpheus_common::wire::shield::NOT_CONFIGURED.into()),
+        night_auto: Loadable::Ready(NightBody::On { state: NightState::Auto, in_use: false }),
+        bt_busy: None,
+        paired: Loadable::Ready(vec![
+            BtDevice { mac: "00:11:22:33:44:55".into(), name: "Example Mouse".into() },
+            BtDevice { mac: "AA:BB:CC:DD:EE:01".into(), name: "CasqueBT".into() },
+        ]),
     };
     a.displays.profiles = crate::displays::profiles::parse(PROFILES).unwrap();
     a

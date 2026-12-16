@@ -526,7 +526,7 @@ mod tests {
     fn the_tab_is_available_under_sway() {
         let dir = alpheus_common::temp_path::TempPath::new("run-tab-under-sway");
         let mut a = build_app(&dir, Tab::Displays, Instant::now());
-        assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Displays])]);
+        assert_eq!(a.take_requests(), vec![Request::Refresh(vec![Domain::Displays, Domain::NightAuto])]);
         let mut b = Backends::system_isolated(Arc::new(FakeExecutor::new()), dir.to_path_buf());
         let fake = Arc::new(FakeDisplays::default());
         b.displays = fake.clone();

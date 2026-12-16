@@ -285,6 +285,10 @@ fn spawn_detached_with_input(prog: &str, args: &[&str], input: &[&[u8]]) -> Resu
 
 impl Executor for SystemExecutor {
     fn run(&self, prog: &str, args: &[&str]) -> Result<Output, ExecError> {
+        self.run_within(prog, args, self.timeout)
+    }
+
+    fn run_within(&self, prog: &str, args: &[&str], limit: Duration) -> Result<Output, ExecError> {
         // alpheus is shutting down (`kill_running` already called): no launch.
         if self.running.lock().unwrap().closed {
             return Err(ExecError::Io("alpheus is shutting down".into()));
@@ -325,7 +329,7 @@ impl Executor for SystemExecutor {
         let ended = loop {
             match exited(pid) {
                 Ok(true) => break Ok(()),
-                Ok(false) if start.elapsed() >= self.timeout => {
+                Ok(false) if start.elapsed() >= limit => {
                     // Child not yet reaped: its PID (= PGID) is ours.
                     kill_group(pid);
                     break Err(ExecError::Timeout);

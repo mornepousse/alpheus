@@ -2,6 +2,7 @@ use super::ramp::whitepoint;
 use super::sun::{Sun, sun_times};
 use super::*;
 use crate::features::auto::Place;
+use alpheus_common::launcher_ipc::NightSet;
 
 fn near(got: i32, want: i32) {
     assert!((got - want).abs() <= 3, "got {got}, want {want} (+-3)");
@@ -178,4 +179,30 @@ fn a_hold_across_the_clocks_changing_is_judged_in_utc() {
     assert_eq!(n.row(after(480), false), NightRow::OffUntil(510), "08:00: the wall clock alone would say it ended");
     assert_eq!(n.at(after(500)), 6500, "still held at 08:20");
     assert_eq!(n.row(after(511), false), NightRow::Auto, "gone one minute past it");
+}
+
+#[test]
+fn set_follows_the_toggles_rule() {
+    // 22:00 in a 21:00-07:00 night: the schedule is on.
+    let mut n = light();
+    assert_eq!(n.at(lm(4, 1320)), 4000);
+    n.set(lm(4, 1320), NightSet::Off);
+    assert_eq!(n.at(lm(4, 1321)), 6500);
+    assert_eq!(n.row(lm(4, 1321), false), NightRow::OffUntil(450), "held to the end of the dawn, as a toggle");
+    // On is what the schedule gives: no hold at all, and it lifts the hold there was.
+    n.set(lm(4, 1322), NightSet::On);
+    assert_eq!(n.row(lm(4, 1322), false), NightRow::Auto);
+    assert_eq!(n.at(lm(4, 1322)), 4000);
+    // Auto clears a hold.
+    n.set(lm(4, 1323), NightSet::Off);
+    assert_eq!(n.row(lm(4, 1323), false), NightRow::OffUntil(450));
+    n.set(lm(4, 1324), NightSet::Auto);
+    assert_eq!(n.row(lm(4, 1324), false), NightRow::Auto);
+    assert_eq!(n.at(lm(4, 1324)), 4000);
+    // By day, On holds the night until the next dusk, Off is the schedule.
+    let mut d = light();
+    d.set(lm(4, 720), NightSet::On);
+    assert_eq!(d.row(lm(4, 721), false), NightRow::OnUntil(1260));
+    d.set(lm(4, 722), NightSet::Off);
+    assert_eq!(d.row(lm(4, 722), false), NightRow::Auto);
 }

@@ -233,7 +233,15 @@ fn items_per_tab() {
         ]
     );
     a.go_tab(Tab::Bluetooth, Instant::now());
-    assert_eq!(a.items(), vec![Item::Toggle(ToggleId::Bluetooth), Item::Button(Command::Open(External::Bluetooth))]);
+    assert_eq!(
+        a.items(),
+        vec![
+            Item::Toggle(ToggleId::Bluetooth),
+            Item::BtDevice("AA:BB:CC:DD:EE:01".into()),
+            Item::BtDevice("00:11:22:33:44:55".into()),
+            Item::Button(Command::Open(External::Bluetooth))
+        ]
+    );
 }
 
 #[test]
@@ -371,10 +379,10 @@ fn tick_does_not_reread_a_failed_domain() {
 #[test]
 fn tick_refreshes_sound_network_bluetooth_every_two_seconds() {
     for (tab, d) in [
-        (Tab::Sound, Domain::Audio),
-        (Tab::Network, Domain::Network),
-        (Tab::Bluetooth, Domain::Bluetooth),
-        (Tab::Displays, Domain::Displays),
+        (Tab::Sound, vec![Domain::Audio]),
+        (Tab::Network, vec![Domain::Network]),
+        (Tab::Bluetooth, vec![Domain::Bluetooth, Domain::Paired]),
+        (Tab::Displays, vec![Domain::Displays, Domain::NightAuto]),
     ] {
         let mut a = ready_app();
         let t0 = Instant::now();
@@ -383,7 +391,7 @@ fn tick_refreshes_sound_network_bluetooth_every_two_seconds() {
         a.on_tick(t0 + Duration::from_millis(1100));
         assert!(a.take_requests().is_empty(), "{tab:?}: not read at 1 s");
         a.on_tick(t0 + Duration::from_millis(2100));
-        assert_eq!(a.take_requests(), vec![Request::Refresh(vec![d])], "{tab:?}: read at 2 s");
+        assert_eq!(a.take_requests(), vec![Request::Refresh(d)], "{tab:?}: read at 2 s");
         a.on_tick(t0 + Duration::from_millis(3000));
         assert!(a.take_requests().is_empty(), "{tab:?}: the period restarted from the read");
     }

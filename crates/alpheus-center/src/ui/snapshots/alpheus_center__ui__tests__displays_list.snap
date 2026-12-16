@@ -1,5 +1,5 @@
 ---
-source: crates/alpheus/src/ui/tests.rs
+source: crates/alpheus-center/src/ui/tests.rs
 expression: "draw(&a, 100, 28).0.join(\"\\n\")"
 ---
                                                                                                     
@@ -24,7 +24,7 @@ expression: "draw(&a, 100, 28).0.join(\"\\n\")"
   󰃤 Diag     8    ▌ 2 Alpha      DVI-I-1 ⚠ [■] on        1920×1080@60  origin                       
                     3 Bravo      HDMI-A-1  [■] on        1920×1080@240 right of Alpha               
                                                                                                     
-                                                                                                    
+                    Night light   ‹ auto ›                                                          
                                                                                                     
                                                                                                     
   ● ready                                                                                           

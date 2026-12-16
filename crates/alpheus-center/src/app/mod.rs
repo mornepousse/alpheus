@@ -27,7 +27,7 @@
 
 pub mod action;
 pub mod appearance;
-mod bluetooth;
+pub mod bluetooth;
 pub mod diagnostics;
 pub mod displays;
 pub mod foreground;
@@ -207,7 +207,7 @@ fn op_label(op: &Op) -> String {
         Op::SetDefault(_) => "Default device".into(),
         Op::SetBrightness(_) => "Brightness".into(),
         Op::SetWifi(_) => toggle_label(ToggleId::Wifi).into(),
-        Op::SetBluetooth(_) => toggle_label(ToggleId::Bluetooth).into(),
+        Op::SetBluetooth(_) | Op::BtConnect { .. } => toggle_label(ToggleId::Bluetooth).into(),
         Op::SetDnd(_) | Op::SetDndUntil(_) => toggle_label(ToggleId::Dnd).into(),
         Op::ToggleKeepAwake { .. } => toggle_label(ToggleId::KeepAwake).into(),
         Op::SetKbd(..) => "Keyboard backlight".into(),
@@ -220,6 +220,7 @@ fn op_label(op: &Op) -> String {
         Op::TryDisplays(_) | Op::KeepDisplays | Op::RevertDisplays => "Displays".into(),
         Op::ShieldToggle => toggle_label(ToggleId::Shield).into(),
         Op::ShieldAllow(_) => "USB device".into(),
+        Op::NightSet(_) => "Night light".into(),
         Op::UnitUser(UnitAction::Restart, _) => "Restart".into(),
         Op::UnitUser(UnitAction::ResetFailed, _) => "Reset failed".into(),
         Op::FailedRefresh => "Failed units".into(),
@@ -234,6 +235,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::Brightness(_) => Domain::Brightness,
         Update::Network(_) => Domain::Network,
         Update::Bluetooth(_) => Domain::Bluetooth,
+        Update::Paired(_) => Domain::Paired,
         Update::Dnd(_) => Domain::Dnd,
         Update::Kbd(_) => Domain::KbdBacklight,
         Update::NightQuick(_) => Domain::NightQuick,
@@ -243,6 +245,7 @@ fn update_domain(u: &Update) -> Option<Domain> {
         Update::Displays(_) => Domain::Displays,
         Update::Battery(_) => Domain::Battery,
         Update::Shield(_) => Domain::Shield,
+        Update::NightAuto(_) => Domain::NightAuto,
         Update::Failed(..) => Domain::Failed,
         Update::Health(_) => Domain::Health,
         Update::Done(..) | Update::Superseded(_) | Update::Diag(..) | Update::Poke(_) => return None,
@@ -433,7 +436,14 @@ impl App {
                     self.op_answered(&op);
                     self.displays_done(op, r, now);
                 }
+                Update::Done(op @ Op::NightSet(_), r) => {
+                    self.op_answered(&op);
+                    displays::night_done(self, r, now);
+                }
                 Update::Done(op, r) => {
+                    if matches!(op, Op::BtConnect { .. }) {
+                        self.data.bt_busy = None;
+                    }
                     self.op_answered(&op);
                     self.op_done(op, r, now);
                 }
@@ -494,6 +504,7 @@ impl App {
             | Op::TryDisplays(_)
             | Op::KeepDisplays
             | Op::RevertDisplays
+            | Op::NightSet(_)
             | Op::FailedRefresh => {
                 return None;
             }
@@ -506,6 +517,7 @@ impl App {
             }
             Op::SetWifi(b) => onoff(ToggleId::Wifi, *b),
             Op::SetBluetooth(b) => onoff(ToggleId::Bluetooth, *b),
+            Op::BtConnect { mac, on } => bluetooth::connect_message(self, mac, *on),
             Op::SetDnd(b) => onoff(ToggleId::Dnd, *b),
             Op::SetDndUntil(_) => onoff(ToggleId::Dnd, true),
             Op::ToggleKeepAwake { now_on } => onoff(ToggleId::KeepAwake, *now_on),
@@ -599,10 +611,12 @@ impl App {
             Domain::Profiles => self.data.profiles.is_failed(),
             Domain::Network => self.data.network.is_failed(),
             Domain::Bluetooth => self.data.bluetooth.is_failed(),
+            Domain::Paired => self.data.paired.is_failed(),
             Domain::Audio => self.data.audio.is_failed(),
             Domain::Displays => self.data.displays.is_failed(),
             Domain::Battery => self.data.battery.is_failed(),
             Domain::Shield => self.data.shield.is_failed(),
+            Domain::NightAuto => self.data.night_auto.is_failed(),
             Domain::Failed => self.domain_diag_failing(d),
             Domain::Health => false,
         }
@@ -649,7 +663,7 @@ impl App {
             Tab::Home => home::items(self),
             Tab::Sound => sound::items(self),
             Tab::Network => network::items(&self.data.shield),
-            Tab::Bluetooth => bluetooth::items(),
+            Tab::Bluetooth => bluetooth::items(self),
             Tab::Power => power::items(&self.session, &self.data.battery),
             Tab::Appearance => appearance::items(),
             Tab::Diagnostics => self.diag_items(),
@@ -758,6 +772,8 @@ impl App {
             Some(Item::Slider(SliderId::Node(id))) => self.set_default(id),
             Some(Item::DisplayProfiles) => self.profile_bar_activate(now),
             Some(Item::Output(name)) => self.open_panel(&name, now),
+            Some(Item::NightLight) => displays::night_adjust(self, 1),
+            Some(Item::BtDevice(mac)) => bluetooth::connect_toggle(self, &mac),
             Some(Item::Diag(item)) => self.diag_activate(item),
             Some(Item::ShieldDevice(id)) => self.send_op(Op::ShieldAllow(id)),
             _ => {}
@@ -771,6 +787,7 @@ impl App {
             Some(Item::Profile) => self.cycle_profile(dir, now),
             Some(Item::Toggle(ToggleId::Dnd)) if dir > 0 => self.dnd_open(),
             Some(Item::DisplayProfiles) => self.profile_bar_move(dir),
+            Some(Item::NightLight) => displays::night_adjust(self, dir),
             _ => {}
         }
     }

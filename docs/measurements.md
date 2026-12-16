@@ -291,6 +291,29 @@ The one place a figure may be given against the delivery before it; older delive
 | Clean architecture, lots 2 and 3 (the battery moved into `src/features/battery/`, one object for the alerts and the tap), a pure refactor | −4…+4 KB anonymous at start, within the base's own 4 KB spread, vs. the base just before the move (after lot 1, which added only tests and guides) (`everything` of `startup_pss_per_source`, 3 pairings: `Pss_Anon` 1,148 → 1,148, 1,148 → 1,144, 1,144 → 1,148 KB; the base's own spread 4 KB); total PSS 10,060 → 10,250, 10,394 → 10,390, 10,390 → 10,394 KB, the first pairing's +190 KB a step of file pages alone (the base's first run read low; anon unchanged) | `startup_tray::pss_under_budget_and_stable` end of run 11,990 / 12,283 / 12,283 → 12,270 / 12,278 / 12,324 KB; `quick::quick_pss_idle_open_and_closed` idle 9,578 / 9,784 / 9,784 → 9,784 / 9,784 / 9,792 KB, open 9,890 / 10,190 / 10,184 → 10,190 / 10,190 / 10,152 KB, after 20 cycles 9,998 / 10,236 / 10,222 → 10,228 / 10,228 / 10,198 KB. Binary, stripped, bytes: daemon 8,967,096 → 8,967,096 (+0). Measured 2026-12-14, base `a7fc51ca` and tip `10704a13` on the build machine, each in a throwaway worktree with its own target directory, 3 alternated pairings under `flock -o`, `nice -n 19`, back to back |
 | The launcher's move (`src/launcher/` to `src/features/launcher/`, `config.rs` split into a folder), a pure move | Stripped binary 9,073,592 bytes, equal to the base to the byte; `Pss_Anon` 1,020 → 1,020 KB (`bar only`, `+ launcher`) and 1,160 → 1,160 KB (`everything`) in 3 pairings; total PSS `bar only` 9,384 → 9,384 KB, `everything` 10,581…10,593 → 10,593…10,622 KB (the base's own spread, 12 KB) | `startup_tray::startup_pss_per_source`, 3 alternated pairings on pc-simu, release, `flock -o`, `nice -n 19`, base `284f6fd5` against `9277782b` (the last commit of the move), each in its own worktree and target directory |
 
+### Control center: night light row and paired Bluetooth devices (2026-12-16)
+
+Measured on pc-simu, release builds, the base `5eaa3ca7` and the branch tip (`1d019a1a` plus the memory
+suite's fake line), each unpacked from a `git archive` into one scratch directory with a target
+directory of its own, under `flock -o /tmp/alpheus-memory.lock`, `nice -n 19`. The machine was busy with
+another lot's release build (load average 6 on 24 threads).
+
+| Measure | Base | Branch |
+|---|---:|---:|
+| `alpheus` PSS at start / every tab visited / after 20 more cycles, 3 alternated pairings (KB) | 3,645 / 3,869 / 3,977; 3,641 / 3,869 / 3,981; 3,645 / 3,873 / 3,977 | 3,717 / 3,953 / 4,061 (all three runs; 4,065 once) |
+| `alpheus` anonymous memory at the same three points (KB) | 720-724 / 884-888 / 992-996 | 720 / 892 / 1,000-1,004 |
+| `alpheus` peak RSS (KB) | 5,556-5,560 | 5,640-5,644 |
+| Stripped binaries, bytes: `alpheus` / `alpheus-demon` | 2,221,056 / 10,150,840 | 2,245,632 / 10,159,032 (+24,576 / +8,192) |
+| Daemon at rest, `auto_costs_no_thread_and_no_wakeup`, 3 runs | n/a | 5 threads, 0 loop wake-ups, 0 in all over 5 s, both bars |
+
+The control center is not resident and the Displays and BT tabs add one daemon read (`night-light`) and
+one `bluetoothctl devices Paired` to the 2-second read of their tab: +72 to +84 KB of file pages, anonymous
+memory within +8 KB. The daemon gains no thread, timer or poll: `night-light` is answered from memory and the
+clock when asked. Not measured: the daemon's wake-ups with the center open on each tab (no harness drives
+the real center against a real daemon); each request is one connection accepted by the loop already
+there. A first set of runs read the base 400-500 KB lower at start in another session (2,709 / 3,198 KB),
+the file-page noise of a shared machine: the figures above are back to back.
+
 ### The symbol picker (2026-12-15)
 
 Measured on pc-simu, release builds, each in a throwaway worktree with its own target directory, under

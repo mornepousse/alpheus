@@ -36,7 +36,7 @@ fn a_keep_awake_state_that_cannot_be_read_is_unknown() {
 fn each_tab_asks_for_its_own_domains() {
     assert_eq!(Tab::Home.domains().len(), 9);
     assert_eq!(Tab::Sound.domains(), &[Domain::Audio]);
-    assert_eq!(Tab::Displays.domains(), &[Domain::Displays]);
+    assert_eq!(Tab::Displays.domains(), &[Domain::Displays, Domain::NightAuto]);
     assert_eq!(Tab::Diagnostics.domains(), &[Domain::Failed, Domain::Health]);
     assert_eq!(Tab::Power.domains(), &[Domain::Battery]);
     assert!(Tab::Appearance.domains().is_empty());
@@ -369,4 +369,37 @@ fn the_shield_actions_go_to_the_daemon_only() {
 #[test]
 fn the_network_tab_reads_shield_last() {
     assert_eq!(Tab::Network.domains(), &[Domain::Network, Domain::Shield]);
+}
+
+#[test]
+fn the_night_light_is_read_and_set_through_the_daemon_path() {
+    use alpheus_common::backends::night::testing::FakeNightLight;
+    use alpheus_common::launcher_ipc::NightSet;
+    use alpheus_common::wire::night::{NightBody, NightState};
+    let f = Arc::new(FakeExecutor::new());
+    let mut b = backends(&f);
+    let body = NightBody::On { state: NightState::OffUntil(450), in_use: false };
+    let fake = Arc::new(FakeNightLight::new(Ok(body)));
+    b.night_light = fake.clone();
+    assert_eq!(fetch(&b, Domain::NightAuto), Update::NightAuto(Ok(body)));
+    assert_eq!(respond(&b, Op::NightSet(NightSet::On)), Update::Done(Op::NightSet(NightSet::On), Ok(())));
+    assert_eq!(*fake.set_to.lock().unwrap(), vec![NightSet::On]);
+    *fake.body.lock().unwrap() = Err("the alpheus daemon is not running".into());
+    assert_eq!(fetch(&b, Domain::NightAuto), Update::NightAuto(Err(BackendError::Daemon("the alpheus daemon is not running".into()))));
+    assert_eq!(Op::NightSet(NightSet::Off).domains(), &[Domain::NightAuto]);
+    assert!(f.calls().is_empty(), "no tool is run: the daemon path");
+}
+
+#[test]
+fn the_paired_devices_are_read_and_connected_through_bluetoothctl() {
+    let f = Arc::new(FakeExecutor::new());
+    f.ok("bluetoothctl devices Paired", "Device 00:11:22:33:44:55 Example Mouse\n");
+    f.ok("bluetoothctl connect 00:11:22:33:44:55", "Connection successful\n");
+    let b = backends(&f);
+    let Update::Paired(Ok(list)) = fetch(&b, Domain::Paired) else { panic!("not a paired read") };
+    assert_eq!(list.len(), 1);
+    let op = Op::BtConnect { mac: "00:11:22:33:44:55".into(), on: true };
+    assert_eq!(respond(&b, op.clone()), Update::Done(op.clone(), Ok(())));
+    assert_eq!(op.domains(), &[Domain::Bluetooth, Domain::Paired]);
+    assert_eq!(f.calls(), vec!["bluetoothctl devices Paired", "bluetoothctl connect 00:11:22:33:44:55"]);
 }

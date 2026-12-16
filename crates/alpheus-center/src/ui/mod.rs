@@ -152,7 +152,7 @@ pub(crate) fn shortcut_pairs(app: &App) -> Vec<(String, &'static str)> {
             Tab::Home => home::hints(&mut pairs, km, adjust),
             Tab::Sound => sound::hints(&mut pairs, km, adjust),
             Tab::Network => network::hints(&mut pairs, km),
-            Tab::Bluetooth => bluetooth::hints(&mut pairs, km),
+            Tab::Bluetooth => bluetooth::hints(&mut pairs, app, km),
             Tab::Power => power::hints(&mut pairs, km),
             Tab::Diagnostics => diagnostics::hints(&mut pairs, app, km),
             Tab::Appearance => appearance::hints(&mut pairs, app, km),

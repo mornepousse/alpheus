@@ -101,6 +101,10 @@ fn every_launched_command_is_on_the_allowlist() {
         Op::SetWifi(false),
         Op::SetBluetooth(true),
         Op::SetBluetooth(false),
+        Op::BtConnect { mac: "00:11:22:33:44:55".into(), on: true },
+        Op::BtConnect { mac: "00:11:22:33:44:55".into(), on: false },
+        // A malformed address runs nothing: its refusal is the backend's.
+        Op::BtConnect { mac: "-h".into(), on: true },
         Op::SetDnd(true),
         Op::SetDnd(false),
         Op::SetDndUntil(alpheus_common::launcher_ipc::DndEnd::For(1800)),
@@ -141,6 +145,19 @@ fn every_launched_command_is_on_the_allowlist() {
                     "{c}"
                 );
             }
+            "bluetoothctl" => assert!(
+                [
+                    "bluetoothctl show",
+                    "bluetoothctl devices Connected",
+                    "bluetoothctl devices Paired",
+                    "bluetoothctl power on",
+                    "bluetoothctl power off",
+                    "bluetoothctl connect 00:11:22:33:44:55",
+                    "bluetoothctl disconnect 00:11:22:33:44:55",
+                ]
+                .contains(&c.as_str()),
+                "{c}"
+            ),
             "loginctl" => assert_eq!(c, "loginctl lock-session"),
             "brightnessctl" => assert!(
                 c == "brightnessctl -m --class=backlight info"

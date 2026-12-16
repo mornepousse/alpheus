@@ -127,7 +127,7 @@ fn rows(app: &App, map_rows: usize, rail: bool) -> Vec<Row> {
         Tab::Network => network::rows(app, rail, &mut rows),
         Tab::Appearance | Tab::Diagnostics => {}
         Tab::Displays => displays::rows(app, map_rows, &mut rows),
-        Tab::Bluetooth => bluetooth::rows(app, rail, &mut rows),
+        Tab::Bluetooth => bluetooth::rows(app, &mut rows),
     }
     rows
 }
@@ -172,6 +172,8 @@ fn draw_item(buf: &mut Buffer, body: Rect, y: u16, i: usize, item: &Item, app: &
         Item::DisplayProfiles => displays::draw_profiles(buf, body, y, focused, app, hits, rail),
         Item::Output(name) => displays::draw_output(buf, body, y, i, name, focused, app, hits, rail),
         Item::ShieldDevice(id) => network::shield::draw_device(buf, body, y, i, *id, focused, app, hits, rail),
+        Item::BtDevice(mac) => bluetooth::draw_device(buf, body, y, i, mac, focused, app, hits, rail),
+        Item::NightLight => displays::draw_night(buf, body, y, i, focused, app, hits, rail),
         Item::Diag(_) => {} // drawn by `diagnostics`, which has its own rows
         Item::Button(c) => {
             let w = if rail {

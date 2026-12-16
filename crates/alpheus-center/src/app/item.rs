@@ -6,10 +6,11 @@ use super::DiagItem;
 use super::Loadable;
 use super::action::Command;
 use super::worker::Update;
-use crate::backends::{AudioStatus, BtStatus, DndState, NetStatus, Profiles, Volume};
+use crate::backends::{AudioStatus, BtDevice, BtStatus, DndState, NetStatus, Profiles, Volume};
 use crate::displays::Output;
 use alpheus_common::radios::kbd_backlight::Kbd;
 use alpheus_common::wire::battery::BatteryBody;
+use alpheus_common::wire::night::NightBody;
 use alpheus_common::wire::shield::ShieldBody;
 
 /// What the worker has read, one field per domain that the Home, Sound, Network, Bluetooth and
@@ -34,6 +35,12 @@ pub struct Data {
     pub battery: Loadable<BatteryBody>,
     /// The daemon's Shield state and blocked devices (the Network tab's Shield section).
     pub shield: Loadable<ShieldBody>,
+    /// The Displays tab's night light row, as the daemon says it.
+    pub night_auto: Loadable<NightBody>,
+    /// The Bluetooth tab's paired devices, by name.
+    pub paired: Loadable<Vec<BtDevice>>,
+    /// The device a connect or disconnect is running on, and which: its row says so.
+    pub bt_busy: Option<(String, bool)>,
 }
 
 impl Data {
@@ -44,6 +51,7 @@ impl Data {
             Update::Brightness(r) => self.brightness = r.into(),
             Update::Network(r) => self.network = r.into(),
             Update::Bluetooth(r) => self.bluetooth = r.into(),
+            Update::Paired(r) => self.paired = r.into(),
             Update::Dnd(r) => self.dnd = r.into(),
             Update::Kbd(r) => self.kbd = r.into(),
             Update::NightQuick(r) => self.night_quick = r.into(),
@@ -52,6 +60,7 @@ impl Data {
             Update::Audio(r) => self.audio = r.into(),
             Update::Battery(r) => self.battery = r.into(),
             Update::Shield(r) => self.shield = r.into(),
+            Update::NightAuto(r) => self.night_auto = r.into(),
             other => return Some(other),
         }
         None
@@ -92,6 +101,10 @@ pub enum Item {
     DisplayProfiles,
     /// A display output, by connector.
     Output(String),
+    /// The Displays tab's night light row (←/→ cycles auto, on, off).
+    NightLight,
+    /// A paired Bluetooth device, by address (Enter connects or disconnects).
+    BtDevice(String),
     /// A row of the Diag tab's overview.
     Diag(DiagItem),
     /// A blocked USB device of the Network tab's Shield section, by the id of the daemon's listing.

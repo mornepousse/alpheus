@@ -29,6 +29,11 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
   `m` to mute any audio node on the Sound tab (`mute` in `[keys]`). Nothing new is resident.
   [control-center](docs/features/control-center.md)
 
+- **The night light and the paired Bluetooth devices in the control center.** The Displays tab has a
+  *Night light* row (`auto`, `on until 07:12`, `off until 07:12`, cycled with the arrows, hidden without
+  `[auto] night_light`), answered by the daemon (`night-light`, `night-light auto|on|off`); the BT tab
+  lists the paired devices, connected first, and Enter connects or disconnects one. See
+  [docs/features/control-center.md](docs/features/control-center.md).
 - **Kyutai TTS 1.6B for read aloud.** `contrib/kyutai-tts-lines` feeds Kyutai TTS (en_fr) one sentence
   per line, on an NVIDIA GPU with CUDA (no CPU fallback), with the same recording `estelle` comes
   from. See [docs/features/voice.md](docs/features/voice.md).

@@ -595,15 +595,17 @@ Measured 2026-12-01, release, back to back against the commit before: the stripp
 ### What it does
 
 The Bluetooth tab (named **BT** in the tab bar) has the **Bluetooth** switch, the list of
-**connected devices**, and a **Pair a device** button at the end. Each device line gives its name
-and its address. While the data is loading the list shows `…`; if the read failed it shows its
-error; with the adapter off it shows `Bluetooth is off`; with nothing connected it shows `none`.
+**paired devices**, and a **Pair a device** button at the end. Each device line gives its name and
+its address, and `connected` when it is; the connected ones come first, then the others by name (at
+most 32). While the data is loading the list shows `…`; if the read failed it shows its error; with
+the adapter off it shows `Bluetooth is off`; with nothing paired it shows `none`.
 
 ```
  ▶ Bluetooth           [■] on
 
- Connected devices
-   CasqueBT  (AA:BB:CC:DD:EE:01)
+ Paired devices
+   CasqueBT  (AA:BB:CC:DD:EE:01)  connected
+   Example Mouse  (00:11:22:33:44:55)
 
    [ Pair a device ]
 ```
@@ -618,13 +620,20 @@ each device, and the button with a glyph. The items and their order are the same
 | --- | --- |
 | ↑ ↓ | move to the previous or next item |
 | Space or Enter | on the Bluetooth switch: turn the adapter on or off |
+| Enter | on a device: connect it, or disconnect it when it is connected (`bluetoothctl connect <address>` or `disconnect <address>`) |
 | Enter | on the button: open the pairing tool |
 | `/` or Ctrl+F | search: only the devices whose name matches the text are listed (a fuzzy match) |
 | Esc | clear the search; with an empty search, go back to Home |
 | F5 | read the Bluetooth data again |
 
 With the mouse: a click on the switch's row turns the adapter on or off; a click on the button
-opens the tool. The search narrows the list of devices only; the two items stay.
+opens the tool, on a device connects or disconnects it. The search narrows the list of devices only; the switch and the button stay.
+
+The address is checked as six pairs of hexadecimal digits before the tool runs, so a malformed one
+(or one that would read as an option) runs nothing. `connect` and `disconnect` are given 15 seconds (every other command keeps the 2 seconds of the
+control center's executor), and while one runs the device's row reads `connecting…` or
+`disconnecting…` in place of `connected`; a second Enter on any device waits for it. A failed command says `Bluetooth: <error>`; a
+successful one says `Connected: <name>` or `Disconnected: <name>`, and the tab reads again.
 
 The switch behaves as the Wi-Fi switch of the Network tab: it changes at once, a stale read does
 not undo it, with the state unknown it does nothing and a message says `Bluetooth: unknown state`,
@@ -650,15 +659,20 @@ The keys come from `[keys]` and `[keys.bindings]` (the names are `toggle`, `acti
 
 Two files, one per layer, and the tab's row in `app/tab.rs`.
 
-- `app/bluetooth.rs`: `items` (the Bluetooth switch, then the button). Three things are in
+- `app/bluetooth.rs`: `items` (the Bluetooth switch, the paired devices, then the button), `devices`
+  (the list the tab shows: connected first, then by name, filtered by the search, empty while the
+  adapter is off) and what Enter does on a device (`Op::BtConnect`, answered by
+  `BluetoothCtl::set_connected`). The paired list is its own domain (`Domain::Paired`, read with
+  `Domain::Bluetooth` while the tab is shown). Three things are in
   `app/mod.rs` and `app/action.rs`, each because another place uses it: the switch's change
   (`App::toggle`, `ToggleId::Bluetooth`; Home has the same switch), the Bluetooth data
   (`App::data.bluetooth`, a `BtStatus`; Home reads `Domain::Bluetooth` too) and the opening of the
   external tool (`Command::Open`, `External::Bluetooth`; the palette's "Pair a device" and Sound's
   mixer button run the same command).
-- `ui/bluetooth.rs`: `rows` (the switch, the heading, the device lines, the button) and `hints`
+- `ui/bluetooth.rs`: `rows` (the switch, the heading, the device lines, the button), `draw_device`
+  and `hints`
   (the keys named on the shortcut bar, or the keycaps row in the rail). The switch and the button
-  are drawn by the shared item drawing in `ui/tabs.rs`. A device line is the name and the address
+  are drawn by the shared item drawing in `ui/tabs.rs`, a device by `draw_device`. A device line is the name and the address
   in parentheses in the classic layout; in the rail, a glyph, the name (padded to 24) and the
   address.
 - `app/tab.rs`: the tab's row says it is searchable, that it is read every 2 seconds while it is
@@ -675,7 +689,10 @@ and `Op::SetBluetooth(false)`; the worker runs `bluetoothctl power off`
 ### Rules it keeps
 
 - `items_per_tab` (`app/tests.rs`): the Bluetooth tab's items, the switch
-  (`Toggle(Bluetooth)`) then the button (`Button(Open(Bluetooth))`).
+  (`Toggle(Bluetooth)`), the paired devices, then the button (`Button(Open(Bluetooth))`).
+  `connected_devices_come_first_then_by_name`, `enter_connects_or_disconnects` (`app/bluetooth/tests.rs`)
+  and `a_malformed_mac_runs_nothing` (`alpheus-common`, `bluetooth.rs`): the order, the two exact
+  lines, and no run on a malformed address.
   `network_bluetooth_power_tabs` (`ui/tests.rs`) checks that the heading, a device and the button
   are drawn.
 - `optimistic_toggle`, `stale_read_ignored_during_a_toggle`, `two_toggles_wait_for_both_responses`
@@ -1031,12 +1048,22 @@ read has come: a change is never planned on screens that may have been rolled ba
    1 Laptop     eDP-1     [■] on        2560×1600@60  position 0, 1080
    2 Alpha      DVI-I-1 ⚠ [■] on        1920×1080@60  origin
    3 Bravo      HDMI-A-1  [■] on        1920×1080@240 right of Alpha
+
+   Night light   ‹ auto ›
 ```
 
 (The classic layout at 80 columns, copied from the snapshot of
 `the_displays_tab_at_80_by_24_matches_its_snapshot` in `ui/displays/tests.rs`. From 84 columns by 26 rows the tab is drawn with the rail, in green; at 80
 columns the scale column is dropped, and when the placement text still does not fit the connector
 too: the placement is what the tab is for, a comment in `ui/displays.rs`.)
+
+**Night light** is the last row, below the outputs, and only when the daemon has a light to drive
+(`[auto] night_light` set and a compositor that offers the gamma control; otherwise the row is
+hidden). It reads `‹ auto ›`, `‹ on until 07:12 ›` or `‹ off until 07:12 ›`, the same words as the quick
+panel's row, and `in use` (dim) when every output refused its gamma control: the arrows then do
+nothing. ← → (or Enter, forward) go round `auto → on → off`; a choice the schedule already gives is
+no hold, as the quick panel's toggle. What the daemon refuses is said in the row, not as a message.
+With a daemon older than the control center the row says so, in its place.
 
 The settings panel of an output has the fields **Mode**, **Scale**, **Rotation**, **Placement** and,
 for a placement relative to another screen, **Reference** and **Alignment**, then **Cancel** and
@@ -1047,7 +1074,7 @@ for a placement relative to another screen, **Reference** and **Alignment**, the
 | Key (default) | What it does |
 | --- | --- |
 | ↑ ↓ | move over the profile bar and the outputs |
-| ← → | on the profile bar: choose a profile (or `+ Save current`) |
+| ← → | on the profile bar: choose a profile (or `+ Save current`); on the Night light row: the previous or next state |
 | Enter | on the profile bar: apply the profile, or open the name entry for `+ Save current`; on an output: open its settings panel |
 | Space | on an output: switch it on or off (never the last active one) |
 | ↑ ↓, ← → or `-` `+` | in the panel: the previous or next field; the value of the field |

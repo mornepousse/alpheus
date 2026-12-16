@@ -696,7 +696,7 @@ Worktree `.worktrees/ccp-displays`.
 - Create: `crates/alpheus-center/src/app/displays/placement.rs`
 - Modify: `app/displays.rs`, `crates/alpheus-daemon/tests/size_ceiling.rs` (its entry lowered, or removed when under 800)
 
-- [ ] **Step 1:** Move the pure placement helpers (`place_label` … `wrap`, lines ~153-355 today) to `app/displays/placement.rs`, `pub(super)` where `displays.rs` calls them. Run `-p alpheus-center` and `--test size_ceiling` → PASS. Commit `refactor(center): the displays' placement helpers in their own file`.
+- [x] **Step 1:** Move the pure placement helpers (`place_label` … `wrap`, lines ~153-355 today) to `app/displays/placement.rs`, `pub(super)` where `displays.rs` calls them. Run `-p alpheus-center` and `--test size_ceiling` → PASS. Commit `refactor(center): the displays' placement helpers in their own file`.
 
 ### Task 38: The daemon answers `night-light`
 
@@ -706,9 +706,9 @@ Worktree `.worktrees/ccp-displays`.
 **Interfaces:**
 - Produces: `pub fn set(&mut self, now: LocalMinute, to: NightSet)` on `NightLight`: `Auto` clears the hold; `On`/`Off` hold until the schedule next settles on that state (the `toggle` rule), and a choice equal to the schedule is no hold; `pub(crate) fn night_body(auto: &AutoApp, epoch: i64) -> NightBody` (`Off` when `[auto] night_light` is absent or no gamma global; `in_use` when every control failed).
 
-- [ ] **Step 1: Write the failing tests:** `set_follows_the_toggles_rule` (table at 22:00 with a 21:00–07:00 night: `Off` → `OffUntil(07:30-end-of-dawn)`, `On` → no hold, `Auto` → clears); `night_body_is_off_without_the_table`; headless `night_light_round_trip`.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: make `On` hold even when the schedule is already on, see the table fail; restore.
-- [ ] **Step 3:** Commit `feat(auto): the night light answered to the control center`.
+- [x] **Step 1: Write the failing tests:** `set_follows_the_toggles_rule` (table at 22:00 with a 21:00–07:00 night: `Off` → `OffUntil(07:30-end-of-dawn)`, `On` → no hold, `Auto` → clears); `night_body_is_off_without_the_table`; headless `night_light_round_trip`.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: make `On` hold even when the schedule is already on, see the table fail; restore.
+- [x] **Step 3:** Commit `feat(auto): the night light answered to the control center`.
 
 ### Task 39: The Night light row in Displays
 
@@ -719,9 +719,9 @@ Worktree `.worktrees/ccp-displays`.
 **Interfaces:**
 - Produces: one row `Night light  ‹ auto ›` / `on until 07:12` / `off until 07:12`; ←/→ cycles `auto → on → off`; `in use` (dim) when every control failed; hidden on `Off`; a daemon error shown in the row only.
 
-- [ ] **Step 1: Write the failing tests:** `the_night_row_follows_the_body` (items table); `left_right_send_the_next_state`; snapshots 80×24 and 87×26.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: hide the row on `in_use`, see the table fail; restore.
-- [ ] **Step 3:** Commit `feat(center): the night light row in Displays`.
+- [x] **Step 1: Write the failing tests:** `the_night_row_follows_the_body` (items table); `left_right_send_the_next_state`; snapshots 80×24 and 87×26.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: hide the row on `in_use`, see the table fail; restore.
+- [x] **Step 3:** Commit `feat(center): the night light row in Displays`.
 
 ### Task 40: Paired Bluetooth devices
 
@@ -729,16 +729,16 @@ Worktree `.worktrees/ccp-displays`.
 - Modify: `crates/alpheus-common/src/backends/bluetooth.rs` (+ tests), `crates/alpheus-center/src/app/bluetooth.rs`, `ui/bluetooth.rs`, snapshots, `app/item.rs` (`Data.paired`, `Item::BtDevice(String)` by MAC), `app/worker.rs` (`Domain::Paired`, `Op::BtConnect { mac: String, on: bool }`), center guardrails `ops`
 
 **Interfaces:**
-- Produces: `Bluetooth::paired(&self) -> BResult<Vec<BtDevice>>` (`bluetoothctl devices Paired`, at most 32), `Bluetooth::set_connected(&self, mac: &str, on: bool) -> BResult<()>` (`bluetoothctl connect|disconnect <mac>`; a MAC checked as six hex pairs before any run); connected first then by name; `Pair a device` (`bluetui`) kept last.
+- Produces: `Bluetooth::paired(&self) -> BResult<Vec<BtDevice>>` (`bluetoothctl devices Paired`, at most 32), `Bluetooth::set_connected(&self, mac: &str, on: bool) -> BResult<()>` (`bluetoothctl connect|disconnect <mac>`; a MAC checked as six hex pairs before any run); connected first then by name; `Pair a device` (`bluetui`) kept last. Owner's decision (2026-12-16): `connect` and `disconnect` run with a 15 s bound (`Executor::run_within`, only those two), and the row reads `connecting…` / `disconnecting…` while the command runs.
 
-- [ ] **Step 1: Write the failing tests:** `paired_devices_are_parsed_bounded_and_ordered` (fixture `Example Mouse`, `00:11:22:33:44:55`); `enter_connects_or_disconnects` (exact lines); `a_malformed_mac_runs_nothing`; snapshots.
-- [ ] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: drop the MAC check, see its test fail; restore.
-- [ ] **Step 3:** Commit `feat(center): paired Bluetooth devices connect and disconnect`.
+- [x] **Step 1: Write the failing tests:** `paired_devices_are_parsed_bounded_and_ordered` (fixture `Example Mouse`, `00:11:22:33:44:55`); `enter_connects_or_disconnects` (exact lines); `a_malformed_mac_runs_nothing`; snapshots.
+- [x] **Step 2:** Run → FAIL; implement; run → PASS. Mutate: drop the MAC check, see its test fail; restore.
+- [x] **Step 3:** Commit `feat(center): paired Bluetooth devices connect and disconnect`.
 
 ### Task 41: Displays and Bluetooth docs and measurements
 
-- [ ] **Step 1 (measurement agent):** `alpheus` PSS on Displays and BT; daemon at rest with the center open on each (0 wake-ups). Record.
-- [ ] **Step 2:** Docs: `control-center.md` (Displays, BT), `auto.md` and `quick-settings.md` one line each, `cli.md` (`night-light`), `CHANGELOG.md`. Commit `docs(center): the night light row and the paired Bluetooth devices`.
+- [x] **Step 1 (measurement agent):** `alpheus` PSS on Displays and BT; daemon at rest with the center open on each (0 wake-ups). Record.
+- [x] **Step 2:** Docs: `control-center.md` (Displays, BT), `auto.md` and `quick-settings.md` one line each, `cli.md` (`night-light`), `CHANGELOG.md`. Commit `docs(center): the night light row and the paired Bluetooth devices`.
 
 ---
 
