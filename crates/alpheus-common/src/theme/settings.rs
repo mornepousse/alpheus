@@ -370,23 +370,9 @@ fn parse_settings_or(text: &str, source: ThemeSource) -> (ThemeSettings, Vec<Str
         Ok(t) => t,
         Err(e) => return (s, vec![format!("invalid {THEME_FILE}: {}", e.message().trim())]),
     };
-    let fallback = DEFAULT_PRESET.name;
     for (key, value) in &table {
         match key.as_str() {
-            "theme" => match value.as_str() {
-                Some("wallpaper") => s.source = ThemeSource::Wallpaper,
-                Some(name) => match presets::preset(name) {
-                    Some(p) => s.source = ThemeSource::Preset(p.name),
-                    None => {
-                        s.source = ThemeSource::Preset(fallback);
-                        w.push(format!("{THEME_FILE}: unknown theme {name:?}, using {fallback:?} (known: {}, wallpaper)", known()));
-                    }
-                },
-                None => {
-                    s.source = ThemeSource::Preset(fallback);
-                    w.push(format!("{THEME_FILE}: theme must be a string, using {fallback:?}"));
-                }
-            },
+            "theme" => set_source(&mut s, &mut w, value),
             "mode" => match value.as_str().and_then(ModeSetting::from_name) {
                 Some(mode) => s.mode = mode,
                 None => w.push(format!("{THEME_FILE}: mode must be \"auto\", \"dark\" or \"light\", got {value}; using \"auto\"")),
@@ -401,36 +387,64 @@ fn parse_settings_or(text: &str, source: ThemeSource) -> (ThemeSettings, Vec<Str
                 Some(style) => s.style = style,
                 None => w.push(format!("{THEME_FILE}: style must be one of {}, got {value}; using \"flat\"", style_names())),
             },
-            "opacity" => match value.as_float().or_else(|| value.as_integer().map(|i| i as f64)) {
-                Some(v) if !v.is_nan() => {
-                    let clamped = v.clamp(OPACITY_MIN_F64, OPACITY_MAX_F64);
-                    if clamped != v {
-                        w.push(format!("{THEME_FILE}: opacity {v} is outside 0.3..=1.0, using {clamped}"));
-                    }
-                    s.opacity = clamped as f32;
-                }
-                _ => w.push(format!("{THEME_FILE}: opacity must be a number from 0.3 to 1.0, got {value}; using {OPACITY_DEFAULT}")),
-            },
-            "colors" => match value.as_table() {
-                Some(colors) => {
-                    for (role, v) in colors {
-                        match ROLE_NAMES.iter().chain(&HUE_NAMES).find(|n| **n == role.as_str()) {
-                            None => w.push(format!("{THEME_FILE}: [colors] {role:?} is not a role or a hue, ignored")),
-                            Some(name) => match v.as_str().and_then(parse_hex) {
-                                Some(c) => s.overrides.0.push((*name, c)),
-                                None => {
-                                    w.push(format!("{THEME_FILE}: [colors] {role:?}: invalid colour {v} (expected \"#rrggbb\"), ignored"));
-                                }
-                            },
-                        }
-                    }
-                }
-                None => w.push(format!("{THEME_FILE}: colors must be a table ([colors]), ignored")),
-            },
+            "opacity" => set_opacity(&mut s, &mut w, value),
+            "colors" => set_colors(&mut s, &mut w, value),
             other => w.push(format!("{THEME_FILE}: unknown key {other:?}, ignored")),
         }
     }
     (s, w)
+}
+
+/// `theme = "..."`: the wallpaper, a preset, or the default one (with a warning) when it is neither.
+fn set_source(s: &mut ThemeSettings, w: &mut Vec<String>, value: &toml::Value) {
+    let fallback = DEFAULT_PRESET.name;
+    match value.as_str() {
+        Some("wallpaper") => s.source = ThemeSource::Wallpaper,
+        Some(name) => match presets::preset(name) {
+            Some(p) => s.source = ThemeSource::Preset(p.name),
+            None => {
+                s.source = ThemeSource::Preset(fallback);
+                w.push(format!("{THEME_FILE}: unknown theme {name:?}, using {fallback:?} (known: {}, wallpaper)", known()));
+            }
+        },
+        None => {
+            s.source = ThemeSource::Preset(fallback);
+            w.push(format!("{THEME_FILE}: theme must be a string, using {fallback:?}"));
+        }
+    }
+}
+
+/// `opacity = n`: clamped to its range (with a warning when it was outside), a warning when it is no number.
+fn set_opacity(s: &mut ThemeSettings, w: &mut Vec<String>, value: &toml::Value) {
+    match value.as_float().or_else(|| value.as_integer().map(|i| i as f64)) {
+        Some(v) if !v.is_nan() => {
+            let clamped = v.clamp(OPACITY_MIN_F64, OPACITY_MAX_F64);
+            if clamped != v {
+                w.push(format!("{THEME_FILE}: opacity {v} is outside 0.3..=1.0, using {clamped}"));
+            }
+            s.opacity = clamped as f32;
+        }
+        _ => w.push(format!("{THEME_FILE}: opacity must be a number from 0.3 to 1.0, got {value}; using {OPACITY_DEFAULT}")),
+    }
+}
+
+/// `[colors]`: each role or hue override that is a `#rrggbb`; the rest are ignored with a warning.
+fn set_colors(s: &mut ThemeSettings, w: &mut Vec<String>, value: &toml::Value) {
+    let Some(colors) = value.as_table() else {
+        w.push(format!("{THEME_FILE}: colors must be a table ([colors]), ignored"));
+        return;
+    };
+    for (role, v) in colors {
+        match ROLE_NAMES.iter().chain(&HUE_NAMES).find(|n| **n == role.as_str()) {
+            None => w.push(format!("{THEME_FILE}: [colors] {role:?} is not a role or a hue, ignored")),
+            Some(name) => match v.as_str().and_then(parse_hex) {
+                Some(c) => s.overrides.0.push((*name, c)),
+                None => {
+                    w.push(format!("{THEME_FILE}: [colors] {role:?}: invalid colour {v} (expected \"#rrggbb\"), ignored"));
+                }
+            },
+        }
+    }
 }
 
 /// The theme when theme.toml names none: the
