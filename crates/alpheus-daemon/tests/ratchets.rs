@@ -19,7 +19,7 @@ const APP_FIELDS: usize = 71;
 /// Methods in the `impl App` blocks.
 const APP_METHODS: usize = 531;
 /// `.rs` files at the root of the daemon's `src/`.
-const ROOT_FILES: usize = 39;
+const ROOT_FILES: usize = 37;
 
 fn daemon() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).to_path_buf()

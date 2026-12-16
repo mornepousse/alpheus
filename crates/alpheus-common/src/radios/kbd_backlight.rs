@@ -15,9 +15,8 @@
 //! See: docs/features/quick-settings.md (the keyboard backlight row), docs/configuration.md
 //! (`[quick] kbd_backlight`, `kbd_backlight_dir`).
 
-use crate::osd::parse_level;
-use alpheus_common::radios::{MAX_ENTRIES, plain};
-use alpheus_common::theme::settings::read_capped;
+use super::{MAX_ENTRIES, parse_level, plain};
+use crate::theme::settings::read_capped;
 use std::path::Path;
 
 /// What a keyboard backlight's LED name ends with (`tpacpi::kbd_backlight`, `asus::kbd_backlight`).

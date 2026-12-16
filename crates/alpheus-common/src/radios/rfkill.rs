@@ -13,8 +13,8 @@
 //! See: docs/features/quick-settings.md (the airplane mode row), docs/configuration.md
 //! (`[quick] airplane`, `rfkill_dir`).
 
-use alpheus_common::radios::plain;
-use alpheus_common::theme::settings::read_capped;
+use super::plain;
+use crate::theme::settings::read_capped;
 use std::path::Path;
 
 /// Entries of the rfkill directory looked at, at most (a laptop lists two to four).

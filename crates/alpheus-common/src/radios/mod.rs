@@ -11,6 +11,9 @@
 //!
 //! See: docs/features/quick-settings.md, docs/features/control-center.md.
 
+pub mod kbd_backlight;
+pub mod rfkill;
+
 /// Entries of a sysfs directory looked at, at most (a laptop lists one or two).
 pub const MAX_ENTRIES: usize = 64;
 

@@ -1676,8 +1676,6 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "osd/mod.rs",
     "osd/surface.rs",
     "backlight.rs",
-    "kbd_backlight.rs",
-    "rfkill.rs",
     "notify/bubbles.rs",
     "notify/bubbles_surface.rs",
     "notify/panel.rs",
@@ -1704,6 +1702,8 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/draw.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd_file.rs",
+    "alpheus-common/radios/kbd_backlight.rs",
+    "alpheus-common/radios/rfkill.rs",
     "features/wifi/mod.rs",
     "features/wifi/attempt.rs",
     "features/wifi/rows.rs",
@@ -1784,7 +1784,7 @@ const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
 
 #[test]
 fn the_tray_spawns_no_thread() {
-    let common = common_sources(&["toggle_state.rs", "dnd_file.rs"]);
+    let common = common_sources(&["toggle_state.rs", "dnd_file.rs", "radios/kbd_backlight.rs", "radios/rfkill.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
@@ -2680,25 +2680,19 @@ fn the_quick_model_and_its_state_reader_only_read() {
     }
 }
 
-/// The quick panel's sysfs readers for the keyboard backlight and the radios: each file
-/// must exist (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
-const RADIO_READERS: &[&str] = &["kbd_backlight.rs", "rfkill.rs"];
+/// The sysfs readers of the keyboard backlight and the radios, which live in `alpheus-common`
+/// since the control center reads them too: `common_sources` fails on a file that is gone, so a
+/// rename cannot take one out of the checks in silence.
+const RADIO_READERS: &[&str] = &["radios/kbd_backlight.rs", "radios/rfkill.rs"];
 
 /// The radio readers read sysfs and decide, nothing else: no file written, nothing created, no raw
-/// system call; and, through `NO_THREAD_NOR_COMMAND`, no command run (brightnessctl and rfkill go through
-/// the panel's `QuickAction`, never from here). Production code only.
+/// system call; and, through `NO_THREAD_NOR_COMMAND`, no command run (brightnessctl and rfkill go
+/// through the panel's `QuickAction`, never from here). Production code only.
 #[test]
 fn the_radio_readers_only_read() {
-    let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).collect();
-    let unmatched = unmatched_entries(RADIO_READERS, &names);
-    assert!(unmatched.is_empty(), "RADIO_READERS names no existing file: {unmatched:?}");
-    let mut checked = 0;
-    for (p, t) in source_files() {
-        let name = relative_path(&p);
-        if !RADIO_READERS.contains(&name.as_str()) {
-            continue;
-        }
-        checked += 1;
+    let files = common_sources(RADIO_READERS);
+    assert_eq!(files.len(), RADIO_READERS.len());
+    for (name, t) in files {
         let prod = production_code(&t);
         for never in [
             "fs::write",
@@ -2716,16 +2710,13 @@ fn the_radio_readers_only_read() {
             assert!(!prod.contains(never), "{never} in {name}: the radio readers only read");
         }
     }
-    assert_eq!(checked, RADIO_READERS.len());
 }
 
 /// No panic in the radio readers' production code, whatever sysfs says.
 #[test]
 fn the_radio_readers_have_no_panicking_path() {
-    let files = source_files();
-    for &name in RADIO_READERS {
-        let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-        let production = production_code(t);
+    for (name, t) in common_sources(RADIO_READERS) {
+        let production = production_code(&t);
         for p in [".expect(", ".unwrap()", "panic!("] {
             assert!(!production.contains(p), "{p} in {name}'s production code");
         }
