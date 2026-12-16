@@ -592,6 +592,32 @@ tries to open `/var/log/journal/*/system.journal` and reads nothing from it; no 
 state, tool or bus is touched. The test also asserts that every call the tabs made was one a
 fake answers, so a changed argv cannot measure error screens.
 
+### Home and Sound in the control center (2026-12-16)
+
+Do-not-disturb durations, the keyboard backlight, the `[quick]` night light switch, `m` to mute.
+Base `5eaa3ca7` (the plan's branch after Lot 0), tip `39911736`; pc-simu, release, each in its own
+extracted tree and target directory, `nice -n 19 flock -o /tmp/alpheus-memory.lock`, three
+alternated pairings, the real binary in the memory suite's pseudo-terminal with its fake tools.
+
+| What | Base | Tip | Reading |
+|---|---|---|---|
+| `alpheus` PSS at start (Home) | 2,929 (first run, reads low) / 3,496 / 3,496 KB | 3,580 / 3,580 / 3,576 KB | +80…+84 KB against the settled base runs |
+| after every tab (Sound included) | 3,157 / 3,720 / 3,720 KB | 3,804 / 3,808 / 3,812 KB | +84…+92 KB |
+| after 20 more cycles | 3,265 / 3,836 / 3,820 KB | 3,928 / 3,924 / 3,928 KB; anonymous 1,016 / 1,012 / 1,016 against 996 / 1,000 / 984 KB | +92…+108 KB total, +16…+32 KB anonymous; bound unchanged |
+| peak RSS | 5,560 / 5,564 / 5,548 KB | 5,656 / 5,652 / 5,656 KB | +92…+108 KB |
+| open: spawn to first full frame (`cpu`, the real binary in a pty) | 2.1 / 2.4 / 2.6 ms | 2.4 / 2.3 / 2.2 ms | within noise (budget: under 2 ms more) |
+| Tab walk | 6.1 / 6.1 / 6.2 ms | 6.3 / 6.1 / 6.0 ms | unchanged |
+| first render of the Home dashboard (`first_render`, 120 x 36) | 323 / 311 / 309 us (median of 20: 219 / 214 / 210 us) | 372 / 494 / 310 us (median of 20: 212 / 213 / 212 us) | the medians are equal; the tip's second sample is one outlier |
+
+The daemon is not involved: every new Home read is a file (the do-not-disturb state, which the tile
+already read) or a sysfs LED, and the new actions run `brightnessctl`, `wpctl` or the user's own
+toggle, or send a `dnd on` request the bar already answers; the control center sends the daemon
+nothing at rest, so its idle wake-ups are those of the base (no daemon run was needed for this
+delivery). **The X230t figure of Home's open time is pending**: `192.168.1.20` did not answer
+(`No route to host`) on 2026-12-16; the pc-simu and P16-class figures above stand in until it is
+back. The binary's growth is code (the durations list, the gauges, the night light's reader), no new
+dependency, thread or timer.
+
 ### Network extras (2026-12-15)
 
 The captive portal and `alpheus-wifi-qr` ([the page](features/network.md)). Release builds on pc-simu,

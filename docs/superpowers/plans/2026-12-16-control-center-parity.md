@@ -681,8 +681,8 @@ Worktree `.worktrees/ccp-home`.
 
 ### Task 36: Home and Sound docs and measurements
 
-- [ ] **Step 1 (measurement agent):** `alpheus` PSS on Home and on Sound; daemon at rest with the center open on Home (0 wake-ups); **the open time of Home's dashboard on the X230t** (`mae@192.168.1.20`, binaries built on pc-simu), back to back against the plan's branch after Lot 0: budget **under 2 ms more** (spec). Record.
-- [ ] **Step 2:** Docs: `control-center.md` (Home, Sound, the key table: `m`), `configuration.md` (`config.toml [keys]` default for `mute`), `quick-settings.md` one line each, `CHANGELOG.md`. Commit `docs(center): Home's keyboard backlight, night light and DnD durations, Sound's mute`.
+- [x] **Step 1 (measurement agent):** `alpheus` PSS on Home and on Sound; daemon at rest with the center open on Home (0 wake-ups); **the open time of Home's dashboard on the X230t** (`mae@192.168.1.20`, binaries built on pc-simu), back to back against the plan's branch after Lot 0: budget **under 2 ms more** (spec). Record.
+- [x] **Step 2:** Docs: `control-center.md` (Home, Sound, the key table: `m`), `configuration.md` (`config.toml [keys]` default for `mute`), `quick-settings.md` one line each, `CHANGELOG.md`. Commit `docs(center): Home's keyboard backlight, night light and DnD durations, Sound's mute`.
 
 ---
 

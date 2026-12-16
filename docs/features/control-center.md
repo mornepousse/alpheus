@@ -308,11 +308,14 @@ and a knob on each gauge. The items and their order are the same.)
 | `-` `+` | lower or raise the volume of the focused node by 5 points |
 | `/` or Ctrl+F | search: only the nodes whose name matches the text are listed (a fuzzy match) |
 | Esc | clear the search; with an empty search, go back to Home |
+| `m` | mute or unmute the focused node (`wpctl set-mute <node> toggle`; the default output and input by `@DEFAULT_AUDIO_SINK@` and `@DEFAULT_AUDIO_SOURCE@`, as the panel's rows; `mute` in `[keys]`) |
 | F5 | read the audio data again |
 
 With the mouse: a click on a row selects it and makes it the default (the same as Enter); a click
 or a drag on a gauge sets the volume; the wheel over a gauge changes it by 5 points, and the wheel
 elsewhere moves the focus; a click on the button opens the mixer.
+
+A muted node shows `muted` after its percentage (the default input's is the panel's Microphone row).
 
 Two rules about the volume. It is never sent above 100 %: `wpctl` is called with `-l 1.0`. And a
 node already above 100 % (wpctl allows it) is not lowered by `+`: a requested increase would be
@@ -791,10 +794,11 @@ center as a whole is under 100 milliseconds.
 
 ### What it does
 
-Home is the first tab and the everyday one: two sliders (**Volume** and **Brightness**), four
-switches (**Wi-Fi**, **Bluetooth**, **Do not disturb**, **Keep awake**, the last only when
+Home is the first tab and the everyday one: two sliders (**Volume** and **Brightness**), a third
+for the **Keyboard backlight** when the machine has one, four to five
+switches (**Wi-Fi**, **Bluetooth**, **Do not disturb**, then **Keep awake** and **Night light**, each only when
 `bar.toml` configures it) and the **Energy profile**
-(the power profiles the system offers, one of them active). It reads these six or seven things and nothing
+(the power profiles the system offers, one of them active). It reads these six to nine things and nothing
 else, apart from the list of active connections and the connected Bluetooth devices, which the
 dashboard shows.
 
@@ -828,6 +832,20 @@ layout, or any window without the rail):
 (What the rows say is the same on the dashboard: the same six or seven items in the same order, so the
 keys, the palette and the mouse reach the same things.)
 
+**Do not disturb for a while.** Space still turns it on or off, and a click on the tile too; Enter or →
+opens the panel's own list (`Off`, `30 minutes`, `1 hour`, `2 hours`, `Until <dnd_until>`, `Until I
+turn it off`, from `alpheus_common::dnd_choices`), the choice the state matches marked `●`, and a
+choice sends the request the panel sends (`dnd on for <seconds>`, `dnd on until <time>`). A timed state
+reads `until HH:MM` on the tile (the end the daemon keeps in its file, shown in local time).
+**Keyboard backlight** is a slider after Brightness, over the LED's own levels (three on a ThinkPad), 0
+allowed, read from the first `*::kbd_backlight` LED in `[quick] kbd_backlight_dir` and set with
+`brightnessctl --class=leds --device=<led> set <level>`, the panel's own line; it is not listed without
+such an LED or with `kbd_backlight = false` (and then nothing is read). On the dashboard the brightness
+card holds two one-row gauges, the screen's and the keyboard's. **Night light** is `bar.toml`'s
+`[quick] night_light = { toggle, state }`, a tile beside Keep awake with exactly its rules (absent
+without a `toggle`, `·` when the state cannot be told). With five tiles each gets what its label needs
+(the network's name gives way first).
+
 **Do not disturb** reads the file the daemon keeps in the state directory (no file is off) and
 changes the state by asking the daemon (`dnd on`, `dnd off`), as the bar's verbs do; with no daemon
 running the tile still shows the file's state, and a change says the daemon is not running.
@@ -847,8 +865,10 @@ bar's row does, and the toggle still runs.
 | ↑ ↓ | move to the previous or next of the six or seven items |
 | ← → or `-` `+` | on a slider: lower or raise it by 5 points; on the energy profile: the previous or next profile |
 | Space | on a switch: turn it on or off |
+| Enter or → | on Do not disturb: open the six durations (↑ ↓ choose, Enter sends, Esc closes) |
 
-There is no search on this tab. With the mouse: a click on a card or a tile selects it, and on a
+On the keyboard backlight slider ← → and `-` `+` move one level (one on a small maximum, else 5
+points of it). There is no search on this tab. With the mouse: a click on a card or a tile selects it, and on a
 tile switches it; a click or a drag on a gauge sets the value; a click on a profile chooses it.
 
 The volume and brightness sliders follow the rules the Sound tab states (never above 100 % from here;
@@ -864,8 +884,9 @@ None of its own. The keys come from `[keys]` and `[keys.bindings]` (the names ar
 
 Two files and the tab's row in `app/tab.rs`.
 
-- `app/home.rs`: `items`, the six or seven focusable items (seven when Keep awake is configured)
-  in the order they are drawn. What they do is shared, in `app/mod.rs`: `App::adjust` (sliders and
+- `app/home.rs`: `items`, the six to nine focusable items (the keyboard backlight, Keep awake and
+  Night light only when there is something to show) in the order they are drawn, the do-not-disturb
+  durations and the keyboard backlight's steps. What they do is shared, in `app/mod.rs`: `App::adjust` (sliders and
   profile), `App::toggle` (the three or four switches), `Command::SetProfile`. Their data is in `App::data` (volume, brightness, Wi-Fi, Bluetooth, Dnd,
   Keep awake, profiles, and the two lists).
 - `ui/home.rs`: the dashboard (`render`, and one function per card, tile and list), the clock
@@ -874,11 +895,13 @@ Two files and the tab's row in `app/tab.rs`.
   stays there because Power draws its rows with the same code (see the Power section); the items are
   drawn by the shared item drawing in the same file.
 - `app/tab.rs`: the tab's row says it is not searchable, that it is read every second while it is
-  shown (the Volume, Brightness, Dnd, KeepAwake, Profiles, Network and Bluetooth domains) and that its
+  shown (the Volume, Brightness, Dnd, KeepAwake, KbdBacklight, NightQuick, Profiles, Network and Bluetooth
+  domains; the keyboard's and the night light's only when `[quick]` allows them) and that its
   label column is 20 cells wide.
 
-**The dashboard's six or seven positions.** `ui/home.rs` names the items by position (`VOLUME` is 0, `WIFI`
-is 2, and so on) and a test (`home_item_indices_match_the_app`) fails if `app/home.rs` reorders them.
+**The dashboard's positions.** `ui/home.rs` knows the volume (0) and the brightness (1); the others
+are looked up in `App::items()` (`Slots`), so the optional ones shift the rest and a test
+(`home_item_indices_match_the_app`) fails if `app/home.rs` reorders the default layout.
 
 **The layout.** `bands` gives the heights: at 20 rows a 4-row clock, 7-row cards, 4-row tiles and what
 is left for the lists. Each row more goes, in the order cards, gap, cards, tiles, gap, clock, cards,
