@@ -42,7 +42,7 @@ use crate::shield::{
 };
 use crate::startup::Mail;
 use crate::wayland::App;
-use alpheus_common::launcher_ipc::{Reply, Request};
+use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
 use std::path::Path;
 use std::time::Instant;
 
@@ -378,6 +378,9 @@ impl App {
     /// A verb from the launcher socket (`features/launcher/socket_glue.rs`). Answered at once, or the
     /// connection kept while the blocked devices are read (`status`, `allow`).
     pub(crate) fn shield_verb(&mut self, request: &Request, conn: Conn) {
+        if matches!(request, Request::ShieldDevices | Request::ShieldAllowId(_)) {
+            return shield_devices_verb(self, request, conn);
+        }
         let Request::Shield(verb) = request else {
             reply_guarded(conn, &Reply::Error("not a shield request".into()));
             return;
@@ -586,6 +589,13 @@ impl App {
             self.quick_refresh();
         }
     }
+}
+
+/// `shield devices` and `shield allow <id>`, the control center's verbs: answered at once or with
+/// the connection kept while the devices are read.
+// The feature does not read its state yet: `not yet` until it does.
+pub(crate) fn shield_devices_verb(_app: &mut App, _request: &Request, conn: Conn) {
+    reply_guarded(conn, &Reply::Error(NOT_YET.into()));
 }
 
 #[cfg(test)]

@@ -16,6 +16,7 @@ use crate::session_bus::notifications::minute_now;
 use crate::state::Msg;
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
+use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
 use std::time::Instant;
 
 /// The portal's object on the `App`.
@@ -95,6 +96,12 @@ impl App {
             }
         }
     }
+}
+
+/// `portal login` (`features/launcher/socket_glue.rs`).
+// The feature does not read its state yet: `not yet` until it does.
+pub(crate) fn portal_request(_app: &mut App, _request: &Request) -> Reply {
+    Reply::Error(NOT_YET.into())
 }
 
 #[cfg(test)]

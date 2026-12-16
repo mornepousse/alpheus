@@ -13,6 +13,7 @@ use crate::session_bus::notifications::minute_now;
 use crate::sources::dbus::ChargeTap;
 use crate::state::Msg;
 use crate::wayland::App;
+use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -79,6 +80,12 @@ impl App {
         });
         log(&format!("battery: alert at {} %", alert.threshold));
     }
+}
+
+/// `battery` and `battery full|keep` (`features/launcher/socket_glue.rs`).
+// The feature does not read its state yet: `not yet` until it does.
+pub(crate) fn battery_request(_app: &mut App, _request: &Request) -> Reply {
+    Reply::Error(NOT_YET.into())
 }
 
 #[cfg(test)]

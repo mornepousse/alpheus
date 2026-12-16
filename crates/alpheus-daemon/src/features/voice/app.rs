@@ -13,7 +13,7 @@ use crate::deadline::DeadlineTimer;
 use crate::log::write as log;
 use crate::wayland::App;
 use alpheus_common::exec::Watched;
-use alpheus_common::launcher_ipc::{DictateVerb, ReadVerb, Reply, Request, wipe};
+use alpheus_common::launcher_ipc::{DictateVerb, NOT_YET, ReadVerb, Reply, Request, wipe};
 use dictate::{Cx, Dictator, Out, Ready};
 use read::Reading;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
@@ -216,6 +216,10 @@ fn guard(f: impl FnOnce() -> Reply) -> Reply {
 }
 
 fn answer_request(app: &mut App, request: &Request) -> Reply {
+    // The Voice tab's verbs answer `not yet` until the voice settings exist.
+    if matches!(request, Request::VoiceSettings | Request::VoiceSet(_) | Request::Read(ReadVerb::Sample)) {
+        return Reply::Error(NOT_YET.into());
+    }
     let reply = app.voice.answer(request);
     if reply != Reply::Done {
         return reply;

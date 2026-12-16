@@ -17,7 +17,7 @@ mod config;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use app::{PortalApp, login};
+pub(crate) use app::{PortalApp, login, portal_request};
 pub use config::NetworkConfig;
 pub(crate) use config::check_network;
 

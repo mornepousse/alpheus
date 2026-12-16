@@ -271,11 +271,11 @@ Lot 0 adds every `Request`/`Reply` variant, route, body, `Daemon*` client and `B
   - `voice::request` handles `VoiceSettings`, `VoiceSet` and `ReadVerb::Sample`.
   - Each answers `Reply::Error(NOT_YET.into())` for now; a stub carries `// Filled by Lot <X> (docs/superpowers/plans/2026-12-16-control-center-parity.md).`
 
-- [ ] **Step 1: Write the failing test** `every_new_verb_is_routed_and_answers_not_yet` in `socket_glue/tests.rs`: for each new `Request`, `route(&r)` is the expected `Route` (table), and none is `Route::Launcher`.
-- [ ] **Step 2:** Run `nix develop -c cargo test -q -p alpheus-daemon socket_glue | tail` → FAIL.
-- [ ] **Step 3:** Implement; `--test ratchets` stays green (no `App` method, no root file).
-- [ ] **Step 4:** Run → PASS, and `--test ratchets --test guardrails --test guardrails_voice` → PASS. Mutate: route `Request::Battery` to `Route::Launcher`, see the table fail; restore.
-- [ ] **Step 5:** Commit `feat(socket): the control center's verbs routed, answered not yet`.
+- [x] **Step 1: Write the failing test** `every_new_verb_is_routed_and_answers_not_yet` in `socket_glue/tests.rs`: for each new `Request`, `route(&r)` is the expected `Route` (table), and none is `Route::Launcher`.
+- [x] **Step 2:** Run `nix develop -c cargo test -q -p alpheus-daemon socket_glue | tail` → FAIL.
+- [x] **Step 3:** Implement; `--test ratchets` stays green (no `App` method, no root file).
+- [x] **Step 4:** Run → PASS, and `--test ratchets --test guardrails --test guardrails_voice` → PASS. Mutate: route `Request::Battery` to `Route::Launcher`, see the table fail; restore.
+- [x] **Step 5:** Commit `feat(socket): the control center's verbs routed, answered not yet`.
 
 ### Task 9: The clients of the daemon path
 

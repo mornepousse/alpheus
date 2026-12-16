@@ -20,6 +20,7 @@ use crate::features::auto::NightLightConfig;
 use crate::features::auto::gamma::Gamma;
 use crate::features::auto::night::{DAY_KELVIN, LocalMinute, NightLight, NightRow};
 use crate::wayland::App;
+use alpheus_common::launcher_ipc::{NOT_YET, Reply, Request};
 use smithay_client_toolkit::reexports::client::QueueHandle;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
 use smithay_client_toolkit::reexports::client::protocol::wl_output::WlOutput;
@@ -167,6 +168,12 @@ pub(crate) fn night_toggle_now(app: &mut App) {
 /// The native night light's row now; None without the gamma global.
 pub(crate) fn night_row_now(auto: &AutoApp) -> Option<NightRow> {
     auto.night_row(epoch_now())
+}
+
+/// `night-light` and `night-light auto|on|off` (`features/launcher/socket_glue.rs`).
+// The feature does not read its state yet: `not yet` until it does.
+pub(crate) fn night_request(_app: &mut App, _request: &Request) -> Reply {
+    Reply::Error(NOT_YET.into())
 }
 
 #[cfg(test)]

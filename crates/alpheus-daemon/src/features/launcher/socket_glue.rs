@@ -217,18 +217,11 @@ fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight
                 Route::Wallpaper => reply_guarded(conn, &state.wallpaper_verb(&request)),
                 Route::Voice => reply_guarded(conn, &crate::features::voice::request(state, &request)),
                 Route::Center => reply_guarded(conn, &state.center_verb(&request)),
-                Route::Launcher => {
-                    // A dmenu request may have buffered up to 4 MiB: once it
-                    // reached RELEASE_AFTER, give the pages back as soon as it
-                    // is consumed, whatever the daemon then decides to do with
-                    // it (opened, or Busy). Read before `conn` is handed to
-                    // `launcher_request`, which consumes it.
-                    let buffered = conn.received();
-                    if releases_memory_once_consumed(&request, buffered) {
-                        crate::memory::release_memory();
-                    }
-                    state.launcher_request(&q, request, conn);
-                }
+                // The control center's battery, night light and portal verbs: each from its feature.
+                Route::Battery => reply_guarded(conn, &crate::features::battery::battery_request(state, &request)),
+                Route::NightLight => reply_guarded(conn, &crate::features::auto::night_request(state, &request)),
+                Route::Portal => reply_guarded(conn, &crate::features::portal::portal_request(state, &request)),
+                Route::Launcher => hand_to_launcher(state, &q, request, conn),
             },
             Progress::Failed(m) => {
                 log("launcher socket: request refused");
@@ -270,6 +263,18 @@ fn watch_connection(state: &mut App, conn: Conn, qh: &QueueHandle<App>, inflight
     }
 }
 
+/// A request of the launcher's: a dmenu request may have buffered up to 4 MiB, so once it reached
+/// RELEASE_AFTER the pages go back as soon as it is consumed, whatever the daemon then decides to
+/// do with it (opened, or Busy). Read before `conn` is handed to `launcher_request`, which
+/// consumes it.
+fn hand_to_launcher(state: &mut App, q: &QueueHandle<App>, request: Request, conn: Conn) {
+    let buffered = conn.received();
+    if releases_memory_once_consumed(&request, buffered) {
+        crate::memory::release_memory();
+    }
+    state.launcher_request(q, request, conn);
+}
+
 /// Who answers a whole request: the verbs answered here, before the launcher's guard, or the
 /// launcher.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -283,6 +288,9 @@ enum Route {
     Clipboard,
     Displays,
     Shield,
+    Battery,
+    NightLight,
+    Portal,
     Failed,
     Capture,
     Wallpaper,
@@ -303,10 +311,13 @@ fn route(request: &Request) -> Route {
         Request::ClipboardClear => Route::Clipboard,
         Request::FailedRefresh => Route::Failed,
         Request::Outputs | Request::OutputsTry(_) | Request::OutputsKeep | Request::OutputsRevert => Route::Displays,
-        Request::Shield(_) => Route::Shield,
+        Request::Shield(_) | Request::ShieldDevices | Request::ShieldAllowId(_) => Route::Shield,
+        Request::Battery | Request::BatteryAsk(_) => Route::Battery,
+        Request::NightLight | Request::NightLightSet(_) => Route::NightLight,
+        Request::PortalLogin => Route::Portal,
         Request::Capture(_) => Route::Capture,
         Request::Wallpaper(_) => Route::Wallpaper,
-        Request::Read(_) | Request::Dictate(_) => Route::Voice,
+        Request::Read(_) | Request::Dictate(_) | Request::VoiceSettings | Request::VoiceSet(_) => Route::Voice,
         Request::Toggle
         | Request::Close
         | Request::Calc
@@ -315,16 +326,6 @@ fn route(request: &Request) -> Route {
         | Request::Tools
         | Request::Binds
         | Request::Kill
-        // The control center's verbs: not routed yet, so they reach the launcher's guard.
-        | Request::Battery
-        | Request::BatteryAsk(_)
-        | Request::NightLight
-        | Request::NightLightSet(_)
-        | Request::ShieldDevices
-        | Request::ShieldAllowId(_)
-        | Request::VoiceSettings
-        | Request::VoiceSet(_)
-        | Request::PortalLogin
         | Request::Dmenu { .. } => Route::Launcher,
     }
 }
