@@ -82,10 +82,10 @@ fn typed_cycle(sway: &Sway, d: &Daemon, n: usize, request: &Request, typed: &str
 
 /// One launcher box's own bounds, KB: the warm-up's over cold (`None`: printed only), open over
 /// closed, closed again over closed.
-struct BoxBounds {
-    warm_up: Option<u64>,
-    open: u64,
-    again: u64,
+pub(super) struct BoxBounds {
+    pub(super) warm_up: Option<u64>,
+    pub(super) open: u64,
+    pub(super) again: u64,
 }
 
 /// A launcher box opened by `request` with `typed` typed, then closed (a typed Escape): the box's
@@ -94,9 +94,22 @@ struct BoxBounds {
 /// same typing too), so `closed` is read after one warm-up cycle; the first cycle's figures are
 /// printed.
 fn typed_box_pss(name: &str, label: &str, request: &Request, typed: &str, bar_toml: Option<&str>, bounds: &BoxBounds) {
+    typed_box_pss_with(name, label, request, typed, bar_toml, bounds, false);
+}
+
+/// `typed_box_pss`, with the recent files' fixtures present when `recent`.
+pub(super) fn typed_box_pss_with(
+    name: &str,
+    label: &str,
+    request: &Request,
+    typed: &str,
+    bar_toml: Option<&str>,
+    bounds: &BoxBounds,
+    recent: bool,
+) {
     require_release(cfg!(debug_assertions));
     let bus = PrivateBus::start(name);
-    let (sway, _hypr, d) = start_launcher(name, &bus, bar_toml, &many_apps(), None);
+    let (sway, _hypr, d) = start_launcher_with(name, &bus, bar_toml, &many_apps(), None, recent);
     std::thread::sleep(Duration::from_secs(3));
     let cold = d.pss_kb();
     let first_open = typed_cycle(&sway, &d, 1, request, typed);
