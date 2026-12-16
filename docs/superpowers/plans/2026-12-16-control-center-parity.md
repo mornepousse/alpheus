@@ -362,15 +362,15 @@ Worktree `.worktrees/ccp-voice`. Tasks 11 to 15 then, in the same worktree, Lot 
 - Produces in `state_file.rs`: `pub const VOICE_FILE: &str = "voice";` `const VOICE_READ_CAP: u64 = 256;` `pub fn read_voice(state_dir: &Path) -> PrivateRead` (cap 256; `TooLarge` read as nothing), `pub fn save_voice(state_dir: &Path, text: &str) -> io::Result<()>`, `pub fn remove_voice(state_dir: &Path) -> io::Result<()>` — never logging.
 - New guardrail `the_voice_state_is_written_only_through_state_file`: no `write_private(`, `remove_private(`, `std::fs::` write or `File::create` under `features/voice/` naming the voice file; `VOICE_FILE` used only in `state_file.rs`.
 
-- [ ] **Step 1: Write the failing tests** (`settings/tests.rs`, `state_file.rs` tests):
+- [x] **Step 1: Write the failing tests** (`settings/tests.rs`, `state_file.rs` tests):
   - `bad_state_leaves_the_value_unset` (table): absent, `garbage`, `speed=49`, `speed=301`, `speed=152`, `speed=`, invalid UTF-8 in the voice line, a line without `=`, an unknown key (the other value still read).
   - `precedence_of_speed_and_voice`: no state → config speed, first voice; state speed and voice → them; a stale name → index 0 and `stale`; `SpeedAt::Nowhere` → `body.speed_at == Nowhere` and the config speed ignored either way.
   - `the_body_says_reads_no_when_off`: `tts = []` → `VoiceBody::Off`.
   - `read_voice_refuses_what_is_not_ours` (state_file): a link, a directory, 257 bytes → not `Bytes`; mode 0600 after `save_voice`; `remove_voice` of an absent file is `Ok`.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice::settings state_file | tail` → FAIL.
-- [ ] **Step 3:** Implement.
-- [ ] **Step 4:** Run → PASS with `--test guardrails_voice` (`voice_logs_are_fixed_words` now scans `settings.rs`). Mutate: accept `speed=152`, see the table fail; make the stale case drop the name, see the precedence test fail; restore.
-- [ ] **Step 5:** Commit `feat(voice): the saved speed and voice, parsed, printed and ranked`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-daemon voice::settings state_file | tail` → FAIL.
+- [x] **Step 3:** Implement.
+- [x] **Step 4:** Run → PASS with `--test guardrails_voice` (`voice_logs_are_fixed_words` now scans `settings.rs`). Mutate: accept `speed=152`, see the table fail; make the stale case drop the name, see the precedence test fail; restore.
+- [x] **Step 5:** Commit `feat(voice): the saved speed and voice, parsed, printed and ranked`.
 
 ### Task 13: `VoiceApp` holds the settings and the reading uses them
 

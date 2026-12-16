@@ -9,6 +9,8 @@ mod files;
 mod lexicon;
 mod pill;
 mod reader;
+#[allow(dead_code)] // wired by the next commit
+mod settings;
 mod split;
 pub(crate) mod surface;
 

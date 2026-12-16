@@ -254,3 +254,22 @@ fn voice_args_are_built_only_from_the_config() {
     }
     assert!(built >= 1, "the builder was found: {built}");
 }
+
+/// The voice state reaches the disk only through `state_file.rs`'s three functions: no voice file
+/// is written, removed or created from `features/voice/`, and the file's name is held there only.
+#[test]
+fn the_voice_state_is_written_only_through_state_file() {
+    for (name, code) in voice_files() {
+        for call in call_texts(&code, &["write_private(", "remove_private(", "File::create(", "fs::write(", "fs::remove_file("]) {
+            assert!(!call.contains("\"voice\"") && !call.contains("VOICE_FILE"), "a voice file written in {name}: {call}");
+        }
+        assert!(!code.contains("VOICE_FILE"), "VOICE_FILE in {name}");
+    }
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    for (path, text) in files_under(&src) {
+        let name = path.strip_prefix(&src).unwrap().display().to_string();
+        if name != "state_file.rs" && !name.ends_with("tests.rs") {
+            assert!(!production_code_without_comments(&text).contains("VOICE_FILE"), "VOICE_FILE in {name}");
+        }
+    }
+}
