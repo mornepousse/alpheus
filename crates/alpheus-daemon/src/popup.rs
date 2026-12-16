@@ -39,6 +39,7 @@
 use crate::actions::{Button, Wheel};
 use crate::features::calendar::Calendar;
 use crate::features::media::popup::MediaPopup;
+use crate::features::timer::popup::TimerPopup;
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
 use crate::list::Boxed;
@@ -53,7 +54,6 @@ use crate::resources::ResourcesPopup;
 use crate::session_bus::codec::Layout;
 use crate::session_bus::menu::{Menu, MenuAction};
 use crate::session_bus::menu_session::MenuSession;
-use crate::timer::popup::TimerPopup;
 use crate::wayland::{App, pick_buffer, position_by};
 use alpheus_paint::overlay;
 pub use alpheus_paint::overlay::{box_size, cell_under_fitted};
@@ -290,7 +290,7 @@ static POPUPS: [PopupOps; 8] = [
     crate::power::app::OPS,
     crate::privacy::app::OPS,
     crate::resources::app::OPS,
-    crate::timer::app::OPS,
+    crate::features::timer::app::OPS,
 ];
 
 /// A row's hook for a popup with nothing to do there.

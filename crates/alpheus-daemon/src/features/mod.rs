@@ -8,5 +8,6 @@ pub mod media;
 pub mod notes;
 pub mod osd;
 pub mod portal;
+pub mod timer;
 pub mod voice;
 pub mod wifi;

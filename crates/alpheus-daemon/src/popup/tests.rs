@@ -76,7 +76,7 @@ fn every_module_body_names_its_popup_and_the_others_none() {
         (PopupBody::Power(Power::new(&crate::config::BarConfig::default()).unwrap()), Some(ModulePopup::Power)),
         (PopupBody::Privacy, Some(ModulePopup::Privacy)),
         (PopupBody::Resources(ResourcesPopup::default()), Some(ModulePopup::Resources)),
-        (PopupBody::Timer(TimerPopup::new(10, &crate::timer::Timer::Idle { done: false })), Some(ModulePopup::Timer)),
+        (PopupBody::Timer(TimerPopup::new(10, &crate::features::timer::Timer::Idle { done: false })), Some(ModulePopup::Timer)),
         (PopupBody::Menu(Menu::new()), None),
         (PopupBody::Tooltip("x".into()), None),
     ];

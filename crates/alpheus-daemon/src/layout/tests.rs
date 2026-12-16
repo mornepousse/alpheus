@@ -952,7 +952,11 @@ fn flat_separates_with_a_dim_dot() {
 // ---- the timer chip ----
 
 fn with_timer(mut b: Bar) -> Bar {
-    let chip = crate::timer::TimerChip { glyph: crate::timer::TIMER, text: Some("25m".into()), look: crate::timer::ChipLook::Running };
+    let chip = crate::features::timer::TimerChip {
+        glyph: crate::features::timer::TIMER,
+        text: Some("25m".into()),
+        look: crate::features::timer::ChipLook::Running,
+    };
     b.apply(Msg::Timer(Some(chip)));
     b
 }
@@ -970,7 +974,11 @@ fn the_timer_is_a_block_of_its_own_before_the_clock() {
     let mut idle = bar();
     idle.config.modules = vec![ModuleId::Workspaces, ModuleId::Timer, ModuleId::Clock];
     idle.module_colors = ModuleColors::Pills;
-    idle.apply(Msg::Timer(Some(crate::timer::TimerChip { glyph: crate::timer::TIMER, text: None, look: crate::timer::ChipLook::Idle })));
+    idle.apply(Msg::Timer(Some(crate::features::timer::TimerChip {
+        glyph: crate::features::timer::TIMER,
+        text: None,
+        look: crate::features::timer::ChipLook::Idle,
+    })));
     let g = styled(idle, BarStyle::Islands).grid("HDMI-A-1", 60);
     assert_eq!(g.groups().iter().find(|x| x.kind == GroupKind::Timer).map(|x| x.hue), Some(None));
     // Nothing without a chip: exactly the bar without the module.

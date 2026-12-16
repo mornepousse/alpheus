@@ -23,11 +23,11 @@ use crate::compositor::CompositorState;
 use crate::config::{BarConfig, ModuleId};
 use crate::features::battery::PowerState;
 use crate::features::media::MediaView;
+use crate::features::timer::TimerChip;
 use crate::notify::NotifyView;
 use crate::privacy::Privacy;
 use crate::session_bus::icons::TrayIcon;
 use crate::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
-use crate::timer::TimerChip;
 use alpheus_common::theme::settings::{BarStyle, ModuleColors};
 use std::time::{Duration, Instant};
 
@@ -568,7 +568,7 @@ mod tests {
 
     #[test]
     fn a_timer_message_redraws_only_on_change() {
-        use crate::timer::{ChipLook, DONE, TIMER, TimerChip};
+        use crate::features::timer::{ChipLook, DONE, TIMER, TimerChip};
         let chip = |text: Option<&str>| Some(TimerChip { glyph: TIMER, text: text.map(str::to_string), look: ChipLook::Running });
         let mut b = Bar::new(BarConfig::default());
         assert_eq!(b.timer, None, "nothing at start");

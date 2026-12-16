@@ -3,8 +3,8 @@
 //! executor stands in for the real one, so no program is ever started.
 
 use super::*;
-use crate::timer::shutdown::{LOCK_SAMPLE_MS, WARN_MS};
-use crate::timer::{MAX_MS, MINUTE_MS, Run};
+use crate::features::timer::shutdown::{LOCK_SAMPLE_MS, WARN_MS};
+use crate::features::timer::{MAX_MS, MINUTE_MS, Run};
 use alpheus_common::exec::ExecError;
 use alpheus_common::exec::fake::FakeExecutor;
 

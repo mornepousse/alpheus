@@ -1160,7 +1160,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // while a timer runs (at its end, and at each minute of the chip), and the scheduled
         // shutdown's, armed only while a shutdown is scheduled (at its warning, its end and each
         // minute of the chip).
-        ("timer/app.rs", "Timer::", 2),
+        ("features/timer/app.rs", "Timer::", 2),
         // The notification bubbles' expiry, built in `BubbleSurface::new`: armed only while a live
         // bubble (shown, or hidden by do-not-disturb) has a finite timeout; the OSD's hide timer,
         // built in `OsdSurface::new`: armed only while the pill shows.
@@ -1250,7 +1250,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The scheduled shutdown's power off command (`[quick] poweroff`), a watched child: its pidfd
         // is on the loop from the command's start to its end, so an error exit or a refusal is told
         // to the user instead of vanishing. Readable only when the command ends.
-        ("timer/app.rs", "Generic::new", 1),
+        ("features/timer/app.rs", "Generic::new", 1),
         // The wallpaper's decode thread, `alpheus-wallpaper`: short-lived (it decodes once, mails one
         // frame per buffer size and ends), one at a time, started by a set or a size change and never
         // resident. The owner's decision, 2026-12-03, replacing the setter's pidfd source.
@@ -1749,10 +1749,10 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/launcher/symbols/",
     "resources/mod.rs",
     "sources/resources.rs",
-    "timer/mod.rs",
-    "timer/popup.rs",
-    "timer/shutdown.rs",
-    "timer/lockscreen.rs",
+    "features/timer/mod.rs",
+    "features/timer/popup.rs",
+    "features/timer/shutdown.rs",
+    "features/timer/lockscreen.rs",
     "features/notes/text.rs",
     "features/notes/lines.rs",
     "features/notes/keys.rs",
@@ -1784,7 +1784,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
 /// runs a command, and says which.
 const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
-    ("timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
+    ("features/timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
     ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
     ("shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
     ("shield/run.rs", "the shield's worker thread and its executor calls"),
@@ -1803,7 +1803,7 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "quick notify features/osd timer features/notes shield power privacy resources features/launcher/tools features/battery features/wifi"
+        "quick notify features/osd features/timer features/notes shield power privacy resources features/launcher/tools features/battery features/wifi"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
@@ -3231,7 +3231,7 @@ fn the_timer_is_wired_through_one_path() {
     let src = |f: &str| {
         production_code_without_comments(&std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(f)).unwrap())
     };
-    let app = src("timer/app.rs");
+    let app = src("features/timer/app.rs");
     let tick = function_body(&app, "fn timer_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("timer_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3243,7 +3243,7 @@ fn the_timer_is_wired_through_one_path() {
     let notifications = function_body(modules, "if want.notifications");
     assert!(modules.contains("state.timer_load("), "the timer is loaded at start");
     assert!(!notifications.contains("timer_load"), "not only with the notifications module: {notifications}");
-    // Every file under src/: the model is assigned in timer/app.rs's three owners and nowhere else
+    // Every file under src/: the model is assigned in features/timer/app.rs's three owners and nowhere else
     // (`self.timer.model =`, `app.timer.model =`, `state.timer.model =` alike).
     for (path, text) in source_files() {
         let name = relative_path(&path);
@@ -3261,7 +3261,7 @@ fn the_timer_is_wired_through_one_path() {
             }) || (["replace(&mut", "swap(&mut"].iter().any(|f| line.contains(f)) && line.contains("timer.model"));
             if assigns {
                 assert!(
-                    name == "timer/app.rs" && ["timer_do", "timer_check_clock", "timer_load"].contains(&owner.as_str()),
+                    name == "features/timer/app.rs" && ["timer_do", "timer_check_clock", "timer_load"].contains(&owner.as_str()),
                     "the model changed in {name}'s {owner}"
                 );
             }
@@ -3281,8 +3281,9 @@ fn the_timer_is_wired_through_one_path() {
 /// `shutdown_step` yields after a warning; and the state is written whenever it changes.
 #[test]
 fn the_shutdown_is_wired_through_one_path() {
-    let app =
-        production_code_without_comments(&std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/timer/app.rs")).unwrap());
+    let app = production_code_without_comments(
+        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/timer/app.rs")).unwrap(),
+    );
     let tick = function_body(&app, "fn shutdown_tick(");
     let (fired, check) = (tick.find(".fired()"), tick.find("shutdown_check_clock"));
     assert!(fired.is_some() && check.is_some() && fired < check, "fired() before the check: {tick}");
@@ -3352,7 +3353,7 @@ fn the_shutdown_is_wired_through_one_path() {
     assert!(watch.contains("Interest::READ") && !watch.contains(".wait_exit("), "a pidfd on the loop, never a wait: {watch}");
     // What the lookup reads is a process's name, the user's business: it logs nothing.
     let lock = production_code_without_comments(
-        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/timer/lockscreen.rs")).unwrap(),
+        &std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src/features/timer/lockscreen.rs")).unwrap(),
     );
     for p in ["log(", "log::write", "println!", "dbg!"] {
         assert!(!lock.contains(p), "{p} in the lock lookup: it logs nothing");
@@ -3456,7 +3457,17 @@ fn the_shutdown_scan_is_not_fooled() {
 #[test]
 fn the_timer_has_no_panicking_path() {
     let files = source_files();
-    for name in listed("timer", &[], ["timer/mod.rs", "timer/app.rs", "timer/popup.rs", "timer/shutdown.rs", "timer/lockscreen.rs"]) {
+    for name in listed(
+        "features/timer",
+        &[],
+        [
+            "features/timer/mod.rs",
+            "features/timer/app.rs",
+            "features/timer/popup.rs",
+            "features/timer/shutdown.rs",
+            "features/timer/lockscreen.rs",
+        ],
+    ) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3961,7 +3972,7 @@ fn the_timer_popup_closing_drops_its_tick_and_sees_the_end() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let app = src("timer/app.rs");
+    let app = src("features/timer/app.rs");
     let row = popup_ops_row(&app);
     assert!(row.contains("closed: App::timer_closed,"), "popup_close must run the timer's closed hook: {row}");
     let closed = function_body(&app, "fn timer_closed(");

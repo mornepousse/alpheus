@@ -3,7 +3,7 @@
 //! read back as text and as style letters.
 
 use super::*;
-use crate::timer::{BREAK, Run, Timer};
+use crate::features::timer::{BREAK, Run, Timer};
 
 /// The same lengths as the model's tests: 25 minutes of work, 5 and 15 of break, 4 rounds.
 const L: Lengths = Lengths { work: 25 * MINUTE_MS, short: 5 * MINUTE_MS, long: 15 * MINUTE_MS, rounds: 4 };

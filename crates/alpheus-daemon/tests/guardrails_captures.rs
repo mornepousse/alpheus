@@ -152,7 +152,10 @@ fn the_recording_signal_reaches_only_the_recorder_alpheus_started() {
         // The free start (no signal at its launcher's end): the power off command's and the managed
         // control-center window's; this crate's executor wrapper only forwards it.
         if code.contains("spawn_watched_free(") {
-            assert!(["timer/app.rs", "center/run.rs", "nonblocking.rs"].contains(&name.as_str()), "a free watched child in {name}");
+            assert!(
+                ["features/timer/app.rs", "center/run.rs", "nonblocking.rs"].contains(&name.as_str()),
+                "a free watched child in {name}"
+            );
         }
         if code.contains("spawn_watched(") {
             // `features/launcher/files/show.rs`: Open folder's `gdbus`, pinned to that one call by

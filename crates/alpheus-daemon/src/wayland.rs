@@ -504,7 +504,7 @@ pub struct App {
     pub(crate) power_verb_opened: Option<Instant>,
     /// The focus timer's model, lengths and deadline (timer/app.rs); the deadline is armed only
     /// while a timer runs.
-    pub(crate) timer: crate::timer::app::TimerApp,
+    pub(crate) timer: crate::features::timer::app::TimerApp,
     /// The privacy indicators' off-delay: the bar's, armed only while an
     /// indicator is pending off, popup open or not.
     pub(crate) privacy_timer: DeadlineTimer,
@@ -606,7 +606,7 @@ impl App {
             .then(|| crate::outputs::app::OutputsApp::bind(globals, qh, &bar.config.displays))
             .flatten();
         let clipboard = Wants::of(&bar.config).any().then(|| crate::clipboard::app::ClipboardApp::bind(globals, qh, &bar.config)).flatten();
-        let timer = crate::timer::app::TimerApp::new(&bar.config);
+        let timer = crate::features::timer::app::TimerApp::new(&bar.config);
         let failed_notice = crate::failed::notice_wanted(&bar.config).then(crate::failed::Notice::default);
         let hooks = crate::hooks::app::HooksApp::new(&bar.config.hooks);
         let shield = crate::shield::app::ShieldApp::new(&bar.config.shield);

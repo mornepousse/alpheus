@@ -15,11 +15,11 @@
 //! See: docs/features/timer.md, and
 //! docs/decisions.md ("The popup lists what the state allows").
 
+use crate::features::timer::{BREAK, Change, DONE, Lengths, MINUTE_MS, Phase, STOPWATCH, TIMER, Timer as Model, WORK, clock_text};
 use crate::grid::{Grid, Style};
 use crate::keys::Key;
 use crate::list::{self, Boxed, Row};
 use crate::segments::{PAUSE, PLAY, SKIP_NEXT};
-use crate::timer::{BREAK, Change, DONE, Lengths, MINUTE_MS, Phase, STOPWATCH, TIMER, Timer as Model, WORK, clock_text};
 
 /// A row's width in terminal-style cells, the pad cell at each end included.
 pub const WIDTH: u16 = 26;

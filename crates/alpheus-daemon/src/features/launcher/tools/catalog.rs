@@ -377,7 +377,7 @@ fn builtin_shape(action: BuiltinAction, c: &Context) -> Shape {
             ..plain
         },
         BuiltinAction::UsbReset => Shape { confirm: true, ..plain },
-        BuiltinAction::Shutdown => Shape { choices: Choices::Fixed(crate::timer::shutdown::labels(c.shutdown_left)), ..plain },
+        BuiltinAction::Shutdown => Shape { choices: Choices::Fixed(crate::features::timer::shutdown::labels(c.shutdown_left)), ..plain },
         // The folder is read when its level opens (`nav.rs`'s `Job::Folder`): never in the flat
         // search, never recorded, as a `choices_cmd`.
         BuiltinAction::Wallpaper => Shape { choices: Choices::Command, ..plain },
