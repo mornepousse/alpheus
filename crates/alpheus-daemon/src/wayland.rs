@@ -29,7 +29,6 @@
 //! docs/features/bar.md, docs/compositors.md (what each compositor gives).
 
 use crate::actions::{self, Action, Bound, Button, Wheel};
-use crate::clipboard::app::ClipboardApp;
 use crate::clipboard::device::Wants;
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
@@ -401,7 +400,7 @@ pub struct App {
     pub(crate) displays: Option<crate::outputs::app::OutputsApp>,
     /// The clipboard history; None with `[clipboard] enabled` off (nothing bound) or
     /// without a data-control protocol.
-    pub(crate) clipboard: Option<ClipboardApp>,
+    pub(crate) clipboard: Option<crate::clipboard::app::ClipboardApp>,
     /// The event loop's handle (startup.rs sets it): keyboard repeat, socket
     /// connections, the dmenu client watch, the tray's deadline timer.
     pub loop_handle: Option<LoopHandle<'static, App>>,
@@ -606,7 +605,7 @@ impl App {
             .contains(&ModuleId::Displays)
             .then(|| crate::outputs::app::OutputsApp::bind(globals, qh, &bar.config.displays))
             .flatten();
-        let clipboard = Wants::of(&bar.config).any().then(|| ClipboardApp::bind(globals, qh, &bar.config)).flatten();
+        let clipboard = Wants::of(&bar.config).any().then(|| crate::clipboard::app::ClipboardApp::bind(globals, qh, &bar.config)).flatten();
         let timer = crate::timer::app::TimerApp::new(&bar.config);
         let failed_notice = crate::failed::notice_wanted(&bar.config).then(crate::failed::Notice::default);
         let hooks = crate::hooks::app::HooksApp::new(&bar.config.hooks);
@@ -1490,27 +1489,6 @@ impl App {
         let output_height = self.outputs.info(&s.output).and_then(|o| o.logical_size).map_or(720, |(_, h)| h.max(1) as u32);
         let rows = (output_height / height).saturating_sub(1).min(u32::from(u16::MAX)) as u16;
         (columns, rows)
-    }
-}
-
-/// A pointer event as the popup sees it; the wheel goes through the bar's `Wheel` (notches).
-fn popup_pointer_kind(wheel: &mut Wheel, kind: &PointerEventKind) -> Option<PopupPointer> {
-    match kind {
-        PointerEventKind::Enter { .. } | PointerEventKind::Motion { .. } => Some(PopupPointer::Motion),
-        PointerEventKind::Leave { .. } => Some(PopupPointer::Leave),
-        PointerEventKind::Press { button, .. } => actions::button(*button).map(PopupPointer::Press),
-        PointerEventKind::Axis { vertical, .. } => {
-            let step = wheel.add(vertical.absolute, vertical.discrete, vertical.value120);
-            if vertical.stop {
-                wheel.stop();
-            }
-            match step {
-                Some(Button::WheelUp) => Some(PopupPointer::Scroll(-1)),
-                Some(Button::WheelDown) => Some(PopupPointer::Scroll(1)),
-                _ => None,
-            }
-        }
-        _ => None,
     }
 }
 

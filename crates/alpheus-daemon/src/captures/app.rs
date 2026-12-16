@@ -306,7 +306,7 @@ impl App {
             Step::CopyText(text) => self.capture_deliver(Work::Recognised(text)),
             Step::Read(text) => {
                 let stamp = self.voice.area_stamp();
-                self.voice_read_text(Source::Area(stamp), text);
+                crate::features::voice::read_text(self, Source::Area(stamp), text);
             }
             Step::Record(area) => self.capture_record(area),
             // The frame is in hand where the first two come (`capture_frame`), the tool's file where

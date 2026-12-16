@@ -477,7 +477,7 @@ fn voice_advance(app: &mut App, stamp: Instant, text: Option<String>, mut rest: 
     loop {
         match after_read(text.take(), &mut rest) {
             AfterRead::Deliver(t) => {
-                app.voice_read_text(Source::Selection(stamp), t);
+                crate::features::voice::read_text(app, Source::Selection(stamp), t);
                 return true;
             }
             AfterRead::Nothing => return false,
@@ -536,7 +536,7 @@ fn voice_ended(app: &mut App, ok: bool) {
     let VoiceRead { reading, rest, stamp } = read;
     let text = if ok { reading.buffer.finish() } else { None };
     if !voice_advance(app, stamp, text, rest) {
-        app.voice_read_text(Source::Selection(stamp), String::new());
+        crate::features::voice::read_text(app, Source::Selection(stamp), String::new());
     }
     app.clipboard_timer_sync();
 }
@@ -554,7 +554,7 @@ pub(crate) fn voice_expired(app: &mut App, now: Instant) {
     {
         let VoiceRead { rest, stamp, .. } = read;
         if !voice_advance(app, stamp, None, rest) {
-            app.voice_read_text(Source::Selection(stamp), String::new());
+            crate::features::voice::read_text(app, Source::Selection(stamp), String::new());
         }
     }
 }

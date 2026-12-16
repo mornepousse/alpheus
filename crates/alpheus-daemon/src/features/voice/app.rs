@@ -455,17 +455,15 @@ impl VoiceApp {
     }
 }
 
-impl App {
-    /// A text to read aloud, from the selection or an area: split, the lexicon applied, the text
-    /// wiped, then handed to the reading.
-    pub(crate) fn voice_read_text(&mut self, source: Source, text: String) {
-        let lexicon = self.voice.lexicon();
-        let sentences = self.voice.sentences_of(text, lexicon.as_ref());
-        if !sentences.is_empty() {
-            read::begin(self, source, sentences);
-        }
-        surface::sync(self);
+/// A text to read aloud, from the selection or an area: split, the lexicon applied, the text
+/// wiped, then handed to the reading.
+pub(crate) fn read_text(app: &mut App, source: Source, text: String) {
+    let lexicon = app.voice.lexicon();
+    let sentences = app.voice.sentences_of(text, lexicon.as_ref());
+    if !sentences.is_empty() {
+        read::begin(app, source, sentences);
     }
+    surface::sync(app);
 }
 
 #[cfg(test)]
