@@ -67,42 +67,8 @@ impl App {
         let Some(want) = Self::box_at(painter, e) else { return };
         // Never negative: a box larger than the output starts at the corner and is clipped.
         c.sub.set_position(layout::centred(w, want.0 / ue) as i32, layout::centred(h, want.1 / ue) as i32);
-        if c.buffers.iter().any(|b| b.size != want) {
-            // A new scale: the pool of the old size goes with its buffers.
-            c.buffers.clear();
-            c.pool = None;
-        }
-        let pool = match c.pool.as_mut() {
-            Some(p) => p,
-            None => match SlotPool::new(want.0 as usize * want.1 as usize * 4 * MAX_BUFFERS, shm) {
-                Ok(p) => c.pool.insert(p),
-                Err(err) => {
-                    log(&format!("{}: no shm pool: {err}", s.name));
-                    return;
-                }
-            },
-        };
-        let mut states = [((0, 0), false); MAX_BUFFERS];
-        for (slot, b) in states.iter_mut().zip(&c.buffers) {
-            *slot = (b.size, b.buffer.slot().has_active_buffers());
-        }
-        let index = match plan_buffer(states.get(..c.buffers.len().min(MAX_BUFFERS)).unwrap_or(&[]), want) {
-            BufferPlan::Reuse(k) => k,
-            BufferPlan::Wait => {
-                c.stale = true;
-                return;
-            }
-            BufferPlan::Add | BufferPlan::Restart => {
-                match pool.create_buffer(want.0 as i32, want.1 as i32, want.0 as i32 * 4, wl_shm::Format::Argb8888) {
-                    Ok((buffer, _)) => c.buffers.push(Painted { buffer, size: want }),
-                    Err(err) => {
-                        log(&format!("{}: no content buffer: {err}", s.name));
-                        return;
-                    }
-                }
-                c.buffers.len() - 1
-            }
-        };
+        let Some(index) = pick_buffer(c, shm, want, &s.name) else { return };
+        let Some(pool) = c.pool.as_mut() else { return };
         let Some(painted) = c.buffers.get_mut(index) else { return };
         let Some(px) = painted.buffer.canvas(pool) else {
             log(&format!("{}: buffer unexpectedly busy", s.name));
@@ -193,5 +159,47 @@ impl App {
             return;
         }
         surface.commit();
+    }
+}
+
+/// The content buffer to paint next, of size `want`: one of the surface's (its pool made on the
+/// first use, a new scale dropping the old ones), or a new one. None when the compositor still holds
+/// both (the surface is marked stale and painted again later) or when the pool or buffer fails.
+fn pick_buffer(c: &mut Content, shm: &Shm, want: (u32, u32), name: &str) -> Option<usize> {
+    if c.buffers.iter().any(|b| b.size != want) {
+        // A new scale: the pool of the old size goes with its buffers.
+        c.buffers.clear();
+        c.pool = None;
+    }
+    let pool = match c.pool.as_mut() {
+        Some(p) => p,
+        None => match SlotPool::new(want.0 as usize * want.1 as usize * 4 * MAX_BUFFERS, shm) {
+            Ok(p) => c.pool.insert(p),
+            Err(err) => {
+                log(&format!("{name}: no shm pool: {err}"));
+                return None;
+            }
+        },
+    };
+    let mut states = [((0, 0), false); MAX_BUFFERS];
+    for (slot, b) in states.iter_mut().zip(&c.buffers) {
+        *slot = (b.size, b.buffer.slot().has_active_buffers());
+    }
+    match plan_buffer(states.get(..c.buffers.len().min(MAX_BUFFERS)).unwrap_or(&[]), want) {
+        BufferPlan::Reuse(k) => Some(k),
+        BufferPlan::Wait => {
+            c.stale = true;
+            None
+        }
+        BufferPlan::Add | BufferPlan::Restart => {
+            match pool.create_buffer(want.0 as i32, want.1 as i32, want.0 as i32 * 4, wl_shm::Format::Argb8888) {
+                Ok((buffer, _)) => c.buffers.push(Painted { buffer, size: want }),
+                Err(err) => {
+                    log(&format!("{name}: no content buffer: {err}"));
+                    return None;
+                }
+            }
+            Some(c.buffers.len() - 1)
+        }
     }
 }
