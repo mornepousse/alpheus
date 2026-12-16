@@ -72,7 +72,7 @@ the defaults, as for every other table.
 
 ## How it is built
 
-Three files in `crates/alpheus-daemon/src/media/`, and the bus side in
+Three files in `crates/alpheus-daemon/src/features/media/`, and the bus side in
 `crates/alpheus-daemon/src/session_bus/mpris.rs`:
 
 - `mod.rs`: the model, pure. `Players` (at most 16 `Player`s, each with its `Status`, `Track`, `Caps`,
@@ -118,16 +118,16 @@ rule goes off and the tick with it.
 
 ## Rules it keeps
 
-- `the_tray_spawns_no_thread`: `media/mod.rs` and `media/popup.rs` start no thread, process or
+- `the_tray_spawns_no_thread`: `features/media/mod.rs` and `features/media/popup.rs` start no thread, process or
   command.
 - `the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it`: the media popup's row, and
   the notification panel's, name `media_closed`, which drops the `Seeked` rule and the tick.
 - `nothing_resident_while_the_launcher_is_closed`: counts the timers the daemon builds, so the media
   tick cannot be joined by another unnoticed.
-- `the_media_files_have_no_panicking_path`: the production code of `media/mod.rs`, `media/popup.rs`
-  and `media/app.rs` has no `.unwrap()`, `.expect(`, `panic!(`, `unreachable!(` or indexing by a
+- `the_media_files_have_no_panicking_path`: the production code of `features/media/mod.rs`, `features/media/popup.rs`
+  and `features/media/app.rs` has no `.unwrap()`, `.expect(`, `panic!(`, `unreachable!(` or indexing by a
   constant, `i` or `..n`.
-- The unit tests of `media/tests.rs` and `media/popup/tests.rs` pin the model and the popup's rows,
+- The unit tests of `features/media/tests.rs` and `features/media/popup/tests.rs` pin the model and the popup's rows,
   keys and tick, with hostile players (an unknown status, a length sent as a string, an empty artist
   list, a 100 KB title, a newline in a title, a 17th player). `tests/media_private_bus.rs` runs the
   consumer against fake players on a private bus; the headless tests

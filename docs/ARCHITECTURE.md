@@ -275,7 +275,7 @@ Each move updates its row.
 | [Hooks](features/hooks.md) | `hooks/` | no |
 | [Keyboard](features/keyboard.md) | `segments.rs`, `compositor/`, `sources/mango.rs`, `sources/sway.rs` | no |
 | [Launcher](features/launcher.md) | `features/launcher/` (`files.rs` and `files/` the recent files and Quick Look, `actions.rs` the action list, `queries.rs` the query history, `symbols.rs` and `symbols/` the `:` tables, pure) | yes |
-| [Media](features/media.md) | `media/`, `session_bus/mpris.rs` | no |
+| [Media](features/media.md) | `features/media/`, `session_bus/mpris.rs` | yes |
 | [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch.rs` the glue) | yes |
 | [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
 | [On-screen display](features/osd.md) | `osd/` | no |
@@ -419,7 +419,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   dropped after 1.3 s. It reads sysfs and shows; it never writes.
   **Architecture invariant:** `the_osd_only_reads`,
   `the_osd_and_the_bubbles_are_created_on_the_overlay_layer`.
-- **`media/`** ([media](features/media.md)). The MPRIS players and the popup, fed from
+- **`features/media/`** ([media](features/media.md)). The MPRIS players and the popup, fed from
   `session_bus/mpris`.
   **Architecture invariant:** `the_media_files_have_no_panicking_path`.
 - **`privacy/`** ([privacy](features/privacy.md)). Who holds the microphone, the camera or the

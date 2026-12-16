@@ -1,12 +1,5 @@
 //! The media popup's content: its rows, its keys, its mouse map and the rule for its redraw tick.
 //!
-//! The popup opens under the media module of the bar. This file is its pure half: the rows as cells
-//! (title, artist, elapsed time with a progress bar, the ⏮ ⏯ ⏭ buttons, then the players with ●
-//! on the active one when there are two or more), what a key or a left press asks (`MediaAction`),
-//! and when the open popup must next redraw (`tick_due`). The popup itself (`PopupBody::Media`),
-//! its timer and the D-Bus calls are `app.rs`'s. The notification panel's media card uses the same
-//! rows, keys and press map (`notify/panel.rs`).
-//!
 //! Never:
 //! - talk to a bus, start a thread or run a command: the actions are returned and `app.rs` carries
 //!   them out;

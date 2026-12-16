@@ -1,15 +1,5 @@
 //! The media module's wiring: the bar's view, the popup's opening, its actions, and its 1 s tick.
 //!
-//! This is the half of the media module that touches the outside. `media_view` hands the bar what
-//! to show. `media_toggle` opens (or closes) the popup under the module, `media_key` and
-//! `media_pointer` pass keys and presses to `popup.rs`, and `media_action` carries out what comes
-//! back: a redraw, a close, a control sent to the active player, a pin. After anything that can
-//! change what the popup shows, `media_popup_refresh` rebuilds and repaints its rows, and
-//! `media_timer_sync` keeps the 1 s tick (`media_timer`) armed only while the popup, or the
-//! notification panel's media card, is shown and the active player plays. `OPS` is the popup's row
-//! in the table of popups (`popup::POPUPS`), which is how the shared popup code reaches these
-//! functions. The players are reached only through `App::mpris_do`'s closures and `mpris_of`.
-//!
 //! Never:
 //! - arm the tick for a closed popup, or when the player is paused or at the end of its track:
 //!   nothing runs at rest;

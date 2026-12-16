@@ -1,15 +1,7 @@
-//! The media module's model: the MPRIS players, which one is active, and what the bar and the popup
-//! show about it.
+//! The media module's model: the MPRIS players, which one is active, and what the bar and the popup show.
 //!
-//! MPRIS is the D-Bus interface media players use to say what they play and to be controlled.
-//! This file is the pure half of the media module. It holds the players that are known (`Players`),
-//! their status, track and abilities, the rule that picks the active one, the title the bar shows
-//! (`view`, `display_title`, `truncate_title`) and the time the popup shows (`position_now`,
-//! `clock`). `popup.rs` builds the popup's rows from it, `app.rs` is the wiring (the popup, its
-//! timer, the clicks), and `session_bus/mpris.rs` talks to the bus and feeds this file.
-//!
-//! Bounded, so that a hostile player cannot grow memory: at most 16 players, strings
-//! cleaned and cut at 256 characters, at most 8 artists.
+//! Bounded, so that a hostile player cannot grow memory: at most 16 players, strings cleaned and cut
+//! at 256 characters, at most 8 artists.
 //!
 //! Never:
 //! - name D-Bus: `session_bus/codec.rs` turns what a player sends into this file's `Value`;
