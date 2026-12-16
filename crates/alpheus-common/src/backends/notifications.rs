@@ -49,7 +49,7 @@ impl Notifications for DaemonDnd {
         match exchange_waiting(&self.socket, &request, request.reply_timeout()) {
             Ok(Reply::Done) => Ok(()),
             Ok(Reply::Error(e)) => Err(BackendError::Daemon(e)),
-            Ok(_) => Err(BackendError::Daemon(super::displays::UNEXPECTED.into())),
+            Ok(_) => Err(BackendError::Daemon(super::daemon::UNEXPECTED.into())),
             Err(e) => Err(BackendError::Daemon(match e.kind() {
                 ErrorKind::NotFound | ErrorKind::ConnectionRefused => NOT_RUNNING.to_string(),
                 _ => e.to_string(),

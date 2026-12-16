@@ -9,14 +9,13 @@
 //!
 //! See: docs/features/control-center.md, docs/install.md (the tools), docs/compositors.md (the `wm-set` contract).
 
+pub use super::daemon::NOT_RUNNING;
+use super::daemon::UNEXPECTED;
+use super::daemon::{ask, done};
 use crate::displays::Step;
 use crate::displays::wire::{Snapshot, decode_snapshot, encode_desired};
-use crate::launcher_ipc::{Reply, Request, exchange_waiting};
-use std::io::ErrorKind;
+use crate::launcher_ipc::{Reply, Request};
 use std::path::PathBuf;
-
-pub const NOT_RUNNING: &str = "the alpheus daemon is not running";
-pub(crate) const UNEXPECTED: &str = "unexpected answer from the alpheus daemon";
 
 pub trait Displays: Send + Sync {
     /// The daemon's heads and its trial, from memory.
@@ -41,21 +40,11 @@ impl DaemonDisplays {
     }
 
     fn ask(&self, request: &Request) -> Result<Reply, String> {
-        let reply = exchange_waiting(&self.socket, request, request.reply_timeout()).map_err(|e| match e.kind() {
-            ErrorKind::NotFound | ErrorKind::ConnectionRefused => NOT_RUNNING.to_string(),
-            _ => e.to_string(),
-        })?;
-        match reply {
-            Reply::Error(e) => Err(e),
-            r => Ok(r),
-        }
+        ask(&self.socket, request)
     }
 
     fn done(&self, request: &Request) -> Result<(), String> {
-        match self.ask(request)? {
-            Reply::Done => Ok(()),
-            _ => Err(UNEXPECTED.into()),
-        }
+        done(&self.socket, request)
     }
 }
 

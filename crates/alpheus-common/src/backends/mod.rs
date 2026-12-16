@@ -19,6 +19,7 @@ use std::sync::Arc;
 
 pub mod bluetooth;
 pub mod brightness;
+pub mod daemon;
 pub mod diagnostics;
 pub mod displays;
 pub mod energy;
