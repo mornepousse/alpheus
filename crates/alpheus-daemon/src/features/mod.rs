@@ -5,4 +5,5 @@ pub mod battery;
 pub mod launcher;
 pub mod notes;
 pub mod portal;
+pub mod voice;
 pub mod wifi;

@@ -4,7 +4,11 @@
 //! the device, the offers and the one pending read on the loop. Never logs, and nothing here shows
 //! an offer's types or text.
 
-use crate::clipboard::offer::{MARKER, ReadBuffer, SENSITIVE, Step, TEXT_TYPES, own_offer_types, step};
+use crate::clipboard::app::DestroyOnDrop;
+use crate::clipboard::offer::{
+    AfterRead, MARKER, Pick, ReadBuffer, SENSITIVE, Step, TEXT_TYPES, Verdict, after_read, own_offer_types, step, verdict,
+};
+use crate::features::voice::Source;
 use crate::sys::set_nonblocking;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::wipe;
@@ -103,7 +107,9 @@ impl<T> Slot<T> {
     }
 }
 
-/// The offer of the current selection, whichever protocol brought it.
+/// The offer of the current selection, whichever protocol brought it. A clone is a handle on the
+/// same proxy: whoever destroys it ends it for all.
+#[derive(Clone)]
 pub(crate) enum Offer {
     Ext(ExtDataControlOfferV1),
     Wlr(ZwlrDataControlOfferV1),
@@ -208,6 +214,11 @@ impl OwnSource {
         self.source.id() == *id
     }
 
+    /// The text the source serves (for a read of the own offer, no pipe).
+    pub(crate) fn text(&self) -> &str {
+        &self.text
+    }
+
     /// A paste asked for `mime`: the text goes out on `fd`, which is closed on return.
     pub(crate) fn send(&self, mime: &str, fd: OwnedFd) {
         if set_nonblocking(fd.as_fd()).is_err() {
@@ -243,10 +254,26 @@ pub(crate) struct Reading {
     pub(crate) generation: u64,
 }
 
+/// Voice's pending read: the read, the picks still to try, and when the key was pressed.
+pub(crate) struct VoiceRead {
+    reading: Reading,
+    rest: Vec<Pick>,
+    stamp: Instant,
+}
+
+impl VoiceRead {
+    /// When the read started (its deadline's origin).
+    pub(crate) fn started(&self) -> Instant {
+        self.reading.started
+    }
+}
+
 pub(crate) struct Control {
     manager: Manager,
     device: Option<Device>,
     pub(crate) reading: Slot<Reading>,
+    /// Voice's read on its key: its own slot, which a history read never drops.
+    pub(crate) voice_reading: Slot<VoiceRead>,
     next_generation: u64,
     /// The entry last put back on the clipboard, while its source lives.
     pub(crate) own: Option<OwnSource>,
@@ -256,14 +283,19 @@ pub(crate) const EXT_NAME: &str = "ext-data-control-v1";
 
 /// `ext-data-control-v1` at version 1, else `wlr-data-control-unstable-v1` at version 1; the
 /// name is the start line's.
-pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>) -> Option<(Control, &'static str)> {
+/// The wlr manager version asked for: 2 brings the primary selection, which only voice reads.
+pub(crate) fn wlr_version(voice: bool) -> u32 {
+    if voice { 2 } else { 1 }
+}
+
+pub(crate) fn bind(globals: &GlobalList, qh: &QueueHandle<App>, voice: bool) -> Option<(Control, &'static str)> {
     let (manager, name) = if let Ok(m) = globals.bind::<ExtDataControlManagerV1, _, _>(qh, 1..=1, ()) {
         (Manager::Ext(m), EXT_NAME)
     } else {
-        let m = globals.bind::<ZwlrDataControlManagerV1, _, _>(qh, 1..=1, ()).ok()?;
+        let m = globals.bind::<ZwlrDataControlManagerV1, _, _>(qh, 1..=wlr_version(voice), ()).ok()?;
         (Manager::Wlr(m), "wlr-data-control-unstable-v1")
     };
-    Some((Control { manager, device: None, reading: Slot::default(), next_generation: 0, own: None }, name))
+    Some((Control { manager, device: None, reading: Slot::default(), voice_reading: Slot::default(), next_generation: 0, own: None }, name))
 }
 
 impl Control {
@@ -350,37 +382,181 @@ pub(crate) fn read_once(file: &mut impl Read, buffer: &mut ReadBuffer) -> Step {
     step
 }
 
-/// Asks `offer` for `mime` on a fresh pipe read on the loop, a previous read dropped first.
-/// The offer is destroyed at once. The deadline is armed here and by every way the read ends.
-pub(crate) fn start_read(app: &mut App, offer: Offer, mime: &'static str) {
-    app.clipboard_stop_read();
-    // The loop handle exists before any device does: seat events (SCTK's `new_capability`) run
-    // only in dispatch, after startup stored it. Without one, the offer is simply dropped.
-    let Some(handle) = app.loop_handle.clone() else {
-        offer.destroy();
-        return;
-    };
-    let Ok((reader, writer)) = UnixStream::pair() else {
-        offer.destroy();
-        return;
-    };
+/// Who a read is for.
+#[derive(Clone, Copy)]
+enum Who {
+    History,
+    Voice,
+}
+
+/// Asks `offer` for `mime` on a fresh pipe watched on the loop for `who`: its token and generation.
+/// The offer is left to its owner. The loop handle exists before any device does: seat events
+/// (SCTK's `new_capability`) run only in dispatch, after startup stored it.
+fn open_read(app: &mut App, offer: &Offer, mime: &'static str, who: Who) -> Option<(RegistrationToken, u64)> {
+    let handle = app.loop_handle.clone()?;
+    let (reader, writer) = UnixStream::pair().ok()?;
     offer.receive(mime, writer.as_fd());
     drop(writer);
-    offer.destroy();
     let pipe = ReadPipe::from(OwnedFd::from(reader));
     let generation = app.clipboard.as_mut().map_or(0, |c| {
-        c.control.next_generation += 1;
-        c.control.next_generation
+        c.device.control.next_generation += 1;
+        c.device.control.next_generation
     });
-    let inserted = handle.insert_source(pipe, move |(), file, app: &mut App| {
-        let mut pipe: &std::fs::File = file.as_ref();
-        app.clipboard_guarded("read", |app| app.clipboard_read_wake(generation, &mut pipe)).unwrap_or(PostAction::Remove)
-    });
-    if let (Ok(token), Some(c)) = (inserted, app.clipboard.as_mut()) {
+    let token = handle
+        .insert_source(pipe, move |(), file, app: &mut App| {
+            let mut pipe: &std::fs::File = file.as_ref();
+            match who {
+                Who::History => app.clipboard_guarded("read", |app| app.clipboard_read_wake(generation, &mut pipe)),
+                Who::Voice => app.clipboard_guarded("voice read", |app| voice_wake(app, generation, &mut pipe)),
+            }
+            .unwrap_or(PostAction::Remove)
+        })
+        .ok()?;
+    Some((token, generation))
+}
+
+/// Asks `offer` for `mime` for the history, a previous read dropped first. The offer is destroyed
+/// at once unless `keep` (voice holds it and destroys it itself). The deadline is armed here and
+/// by every way the read ends.
+pub(crate) fn start_read(app: &mut App, offer: Offer, mime: &'static str, keep: bool) {
+    app.clipboard_stop_read();
+    let opened = open_read(app, &offer, mime, Who::History);
+    if !keep {
+        offer.destroy();
+    }
+    if let (Some((token, generation)), Some(handle)) = (opened, app.loop_handle.clone())
+        && let Some(c) = app.clipboard.as_mut()
+    {
         let reading = Reading { token, buffer: ReadBuffer::default(), started: Instant::now(), generation };
-        replace_and_remove(&mut c.control.reading, reading, |old| handle.remove(old.token));
+        replace_and_remove(&mut c.device.control.reading, reading, |old| handle.remove(old.token));
     }
     app.clipboard_timer_sync();
+}
+
+/// A new primary offer (or none): held for voice's key, else destroyed at once.
+/// One that arrived in the password quiet window is destroyed too. A panic still destroys the offer.
+pub(crate) fn primary_selected(app: &mut App, offer: Option<Offer>) {
+    let mut guard = offer.map(DestroyOnDrop::new);
+    let now = Instant::now();
+    if let Some(c) = app.clipboard.as_mut() {
+        let quiet = c.quiet.active(now);
+        c.device.hold_primary(guard.as_mut().and_then(DestroyOnDrop::consume), quiet, now);
+    }
+}
+
+/// Drops voice's pending read: its source leaves the loop and its bytes are zeroed.
+pub(crate) fn voice_stop(app: &mut App) -> Option<VoiceRead> {
+    let read = app.clipboard.as_mut()?.device.control.voice_reading.take()?;
+    if let Some(handle) = app.loop_handle.as_ref() {
+        handle.remove(read.reading.token);
+    }
+    Some(read)
+}
+
+/// When the newest selection voice holds arrived, if any.
+pub(crate) fn newest_for_voice(app: &App) -> Option<Instant> {
+    app.clipboard.as_ref().and_then(|c| c.device.newest())
+}
+
+/// `--read selection`: reads the newest usable offer, the older one when it gives nothing. False:
+/// nothing can be read (no device, no usable offer).
+pub(crate) fn read_for_voice(app: &mut App) -> bool {
+    let now = Instant::now();
+    voice_stop(app);
+    let Some(c) = app.clipboard.as_ref() else { return false };
+    let picks = c.device.picks(c.quiet.active(now));
+    let started = voice_advance(app, now, None, picks);
+    app.clipboard_timer_sync();
+    started
+}
+
+/// One step of the pick chain: a text read tries the next pick when empty, delivers when not. True
+/// when a read is pending or a text was delivered.
+fn voice_advance(app: &mut App, stamp: Instant, text: Option<String>, mut rest: Vec<Pick>) -> bool {
+    let mut text = text;
+    loop {
+        match after_read(text.take(), &mut rest) {
+            AfterRead::Deliver(t) => {
+                crate::features::voice::read_text(app, Source::Selection(stamp), t);
+                return true;
+            }
+            AfterRead::Nothing => return false,
+            AfterRead::Next(pick) => match voice_attempt(app, pick) {
+                Ok(text_now) => text = text_now,
+                Err((token, generation)) => {
+                    let reading = Reading { token, buffer: ReadBuffer::default(), started: Instant::now(), generation };
+                    if let Some(c) = app.clipboard.as_mut() {
+                        c.device.control.voice_reading.replace(VoiceRead { reading, rest, stamp });
+                    }
+                    return true;
+                }
+            },
+        }
+    }
+}
+
+/// Asks for one pick: its text at once (the own offer, or none when it cannot be asked), or, as the
+/// `Err` arm, the pipe now pending.
+fn voice_attempt(app: &mut App, pick: Pick) -> Result<Option<String>, (RegistrationToken, u64)> {
+    let Some(c) = app.clipboard.as_ref() else { return Ok(None) };
+    if pick == Pick::Own {
+        return Ok(c.device.control.own.as_ref().map(|own| own.text().to_string()));
+    }
+    let Some(offer) = c.device.held(pick) else { return Ok(None) };
+    let types = offer.mime_types();
+    match verdict(types.iter().map(String::as_str), false) {
+        Verdict::Read(mime) => open_read(app, &offer, mime, Who::Voice).map_or(Ok(None), Err),
+        Verdict::Skip(_) => Ok(None),
+    }
+}
+
+/// One wake-up of voice's pipe.
+fn voice_wake(app: &mut App, generation: u64, file: &mut impl Read) -> PostAction {
+    let Some(read) = app.clipboard.as_mut().and_then(|c| c.device.control.voice_reading.get_mut()) else { return PostAction::Remove };
+    if !is_current(Some(read.reading.generation), generation) {
+        return PostAction::Remove;
+    }
+    match read_once(file, &mut read.reading.buffer) {
+        Step::Continue => PostAction::Continue,
+        Step::Stop => {
+            voice_ended(app, true);
+            PostAction::Remove
+        }
+        Step::Failed(_) => {
+            voice_ended(app, false);
+            PostAction::Remove
+        }
+    }
+}
+
+/// Voice's read ended (`ok`: by the end of the data) or ran out of time: its text, or the next
+/// pick, or nothing to read.
+fn voice_ended(app: &mut App, ok: bool) {
+    let Some(read) = app.clipboard.as_mut().and_then(|c| c.device.control.voice_reading.take()) else { return };
+    let VoiceRead { reading, rest, stamp } = read;
+    let text = if ok { reading.buffer.finish() } else { None };
+    if !voice_advance(app, stamp, text, rest) {
+        crate::features::voice::read_text(app, Source::Selection(stamp), String::new());
+    }
+    app.clipboard_timer_sync();
+}
+
+/// Voice's pending read has run out of time at `now`.
+pub(crate) fn voice_ran_out(app: &App, now: Instant) -> bool {
+    let started = app.clipboard.as_ref().and_then(|c| c.device.control.voice_reading.get()).map(VoiceRead::started);
+    crate::clipboard::device::expired(started, now)
+}
+
+/// The deadline: voice's read, if it ran out, is ended as a failed one.
+pub(crate) fn voice_expired(app: &mut App, now: Instant) {
+    if voice_ran_out(app, now)
+        && let Some(read) = voice_stop(app)
+    {
+        let VoiceRead { rest, stamp, .. } = read;
+        if !voice_advance(app, stamp, None, rest) {
+            crate::features::voice::read_text(app, Source::Selection(stamp), String::new());
+        }
+    }
 }
 
 macro_rules! data_control_family {
@@ -393,7 +569,7 @@ macro_rules! data_control_family {
             fn event(state: &mut App, device: &$device, event: $device_mod::Event, _: &(), _: &Connection, _: &QueueHandle<App>) {
                 use $device_mod::Event as E;
                 // A queued event of a device already replaced or removed: its offers go, nothing else.
-                if !state.clipboard.as_ref().is_some_and(|c| c.control.is_device(&device.id())) {
+                if !state.clipboard.as_ref().is_some_and(|c| c.device.control.is_device(&device.id())) {
                     match event {
                         E::DataOffer { id } | E::Selection { id: Some(id) } | E::PrimarySelection { id: Some(id) } => id.destroy(),
                         _ => {}
@@ -402,8 +578,11 @@ macro_rules! data_control_family {
                 }
                 match event {
                     E::Selection { id } => state.clipboard_selection(id.map($wrap)),
-                    // The primary selection is never read: its offer goes at once.
-                    E::PrimarySelection { id: Some(offer) } => offer.destroy(),
+                    // Held for voice's key when it asks, else destroyed at once.
+                    E::PrimarySelection { id } => {
+                        let offer = id.map($wrap);
+                        state.clipboard_guarded("primary", |app| primary_selected(app, offer));
+                    }
                     E::Finished => state.clipboard_device_finished(),
                     _ => {}
                 }

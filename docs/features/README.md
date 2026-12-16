@@ -26,6 +26,7 @@ volume, the network, Bluetooth, the battery and the clock — are described on t
 
 - [The launcher](launcher.md): apps, windows, commands, a calculator, prefixes, a window switcher, command sources and a dmenu mode.
 - [The quick notepad](notes.md): one pad of plain text on a key.
+- [Voice](voice.md): read the selection aloud and dictate at the cursor, with your own engines and a pill to control the reading, off unless `[voice]` is set.
 - [Clipboard history](clipboard.md): a text history through data-control, off unless enabled.
 - [The quick settings panel](quick-settings.md): volume, brightness, microphone, do-not-disturb, Wi-Fi, Bluetooth, VPN, Shield and session buttons without opening the control center.
 - [Notifications](notifications.md): alpheus's own notification server, with bubbles, a bell, a history panel and do-not-disturb.

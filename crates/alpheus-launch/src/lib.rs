@@ -20,9 +20,9 @@
 //! See: docs/cli.md (every verb, option and exit code), docs/features/launcher.md.
 
 use alpheus_common::launcher_ipc::{
-    CaptureVerb, CenterAsk, CenterThen, DND_MAX_SECS, DND_MIN_SECS, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES, MAX_PROMPT,
-    OsdVerb, QuickVerb, REPLY_TIMEOUT, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb, WallpaperVerb,
-    center_word_ok, exchange_waiting, numbered_lines, wipe,
+    CaptureVerb, CenterAsk, CenterThen, DND_MAX_SECS, DND_MIN_SECS, DictateVerb, DmenuFlags, DndEnd, DndVerb, MAX_DMENU_BYTES, MAX_LINES,
+    MAX_PROMPT, OsdVerb, QuickVerb, REPLY_TIMEOUT, ReadVerb, Reply, Request, ShieldVerb, TIMER_MAX_SECS, TIMER_MIN_SECS, TimerVerb,
+    WallpaperVerb, center_word_ok, exchange_waiting, numbered_lines, wipe,
 };
 use alpheus_common::local_time;
 pub use alpheus_common::local_time::parse_clock;
@@ -43,74 +43,8 @@ pub const EXIT_UNREACHABLE: i32 = 3;
 /// own `socket::REPLY_TIMEOUT` bounds its reply writes, so a stuck client cannot hold the daemon.)
 pub const CLIENT_REPLY_TIMEOUT: Duration = REPLY_TIMEOUT;
 
-const USAGE: &str = "\
-Usage: alpheus-launch [--toggle | --close | --dmenu [--prompt TEXT] [--index] [--password] [--visible N]
-                      | --dnd on|off|toggle [--for 1h30m | --until HH:MM] | --clear-notifications | --failed-refresh | --osd brightness | --quick [sound|wifi|bluetooth|vpn] | --center [TAB] [--preset SLUG | --tool NAME] | --calc | --windows
-                      | --timer start DURATION|pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
-                      | --timer shutdown DURATION | --timer shutdown-cancel | --notes
-                      | --clipboard | --clipboard-clear | --tools | --binds | --kill | --power | --shield on|off|toggle|status|allow | --capture full|area|area-save|pick|annotate|ocr|record|record-area|stop
-                      | --wallpaper next | --help]
-
-  (no option), --toggle   open the launcher, or close it if it is open
-  --close                 close the launcher
-  --dmenu                 show the lines read on standard input, print the chosen one
-  -p, --prompt TEXT       with --dmenu: text shown before the input
-  --index                 with --dmenu: print the chosen line's position (from 0) instead of
-                          its text; -1 for typed text that matches no line
-  --password              with --dmenu: show the typed text as dots and no list (standard
-                          input is ignored); the text is printed as typed, never logged
-  --visible N             with --dmenu: list only the first N lines until something is typed;
-                          typing searches every line (not with --password)
-  --placeholder TEXT, --width N, --lines N
-                          with --dmenu: accepted for fuzzel's sake, ignored
-  --dnd on|off|toggle     the bar's do-not-disturb (notifications module)
-  --for DURATION, --until HH:MM
-                          with --dnd on: end it after 30m, 2h or 1h30m (1m to 24h), or at the
-                          next local HH:MM; either one replaces an earlier end
-  --clear-notifications   empty the bar's notification history
-  --failed-refresh        read the bar's failed-unit counts again now (the failed module; nothing without it)
-  --osd brightness        show the laptop's backlight level (read once; never changed)
-  --quick [sound|wifi|bluetooth|vpn]
-                          open or close the bar's quick settings (at the volume with sound, on the Wi-Fi
-                          with wifi, on Bluetooth with bluetooth, on the VPNs with vpn)
-  --center [TAB] [--preset SLUG | --tool NAME]
-                          open, focus or close the control center's terminal window, on TAB, with a
-                          Diagnostics preset or a tool started (words: a-z, 0-9 and -)
-  --calc                  open the launcher as a calculator (Enter copies the result), or close it
-  --windows               open the window switcher (the previous window selected), or select the next window when it is open
-  --timer start DURATION  start the bar's focus timer: 90s, 25m, 1h30m or a bare number of minutes (1 s to 24 h)
-  --timer shutdown DURATION  power off after DURATION (same forms), alongside the timer; shutdown-cancel cancels it
-  --timer pomodoro|stopwatch|pause|resume|toggle|stop|skip|popup
-                          start a Pomodoro or a stopwatch, pause, resume, toggle or stop the timer,
-                          skip to a Pomodoro's next phase, open or close its popup
-  --notes                 open or close the quick notepad (its text is kept in $XDG_STATE_HOME/alpheus/notes.txt)
-  --clipboard             open or close the clipboard history (with [clipboard] enabled in bar.toml)
-  --clipboard-clear       empty the clipboard history (pinned entries stay)
-  --tools                 open the Tools menu, or close it
-  --binds                 open the compositor's key bindings (Mango, Sway), or close them
-  --kill                  open the kill list (your processes), or close it
-  --power                 open the power menu (lock, log out, reboot, power off), or close it
-  --shield on|off|toggle  switch Shield mode (the commands of [shield] in bar.toml; the password prompt is theirs)
-  --shield status         print the state, and the blocked USB devices while it is on
-  --shield allow          pick a blocked USB device in the launcher's box and allow it
-  --capture full          copy a screenshot of the focused output
-  --capture area          pick an area (drag, Enter or release to confirm, Esc to cancel), copy its screenshot
-  --capture area-save     pick an area, save its screenshot to the pictures folder
-  --capture pick|annotate|ocr|record|record-area|stop
-                          colour picker, annotate an area, text of an area, record the screen or an area, stop recording
-  --capture select        debug: run the area selector alone; nothing is captured
-  --wallpaper next        apply the next image of [wallpaper] dir in launcher.toml (after the last one applied), for a timer
-  -h, --help              show this help
-
-Exit codes: 0 done or chosen (--osd: also when there is nothing to show; --quick: also without the quick module), 1 menu cancelled,
-2 error (another menu open, bad usage, no answer, the bar restarting mid-request, the notifications
-or timer module not in bar.toml, the clipboard history off in bar.toml or without a data-control protocol, no [quick] session command for --power, --binds on a compositor with no key bindings source, no [shield] in bar.toml, [wallpaper] off or its folder without an image, a shield command already running, --shield status with the state unreadable, or --shield allow with the mode off), 3 alpheus-demon not running (launcher unreachable), or older than
-the option used (it answers the verb or a word of it as unknown, or lacks a dmenu flag: --index/--password/--visible; restarted since the upgrade? until then, use another menu).
-
---shield allow waits for a choice the same way; Escape exits 1.
---dmenu waits for a choice with no timeout of its own: as long as the
-person takes to pick a line, however long that is.
-";
+mod usage;
+use usage::USAGE;
 
 /// How a timed `--dnd on` ends, as typed: a length, or a local time of day.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -143,6 +77,8 @@ pub enum Invocation {
     Shield(ShieldVerb),
     Capture(CaptureVerb),
     Wallpaper(WallpaperVerb),
+    Read(ReadVerb),
+    Dictate(DictateVerb),
     Help,
 }
 
@@ -227,12 +163,7 @@ pub fn parse_args(args: &[OsString]) -> Result<Invocation, String> {
             "--binds" => choose(&mut mode, Invocation::Binds)?,
             "--kill" => choose(&mut mode, Invocation::Kill)?,
             "--power" => choose(&mut mode, Invocation::Power)?,
-            "--shield" => choose(
-                &mut mode,
-                Invocation::Shield(verb_arg(&mut it, "--shield", "on, off, toggle, status or allow", ShieldVerb::parse)?),
-            )?,
-            "--capture" => choose(&mut mode, Invocation::Capture(verb_arg(&mut it, "--capture", CAPTURE_WORDS, CaptureVerb::parse)?))?,
-            "--wallpaper" => choose(&mut mode, Invocation::Wallpaper(verb_arg(&mut it, "--wallpaper", "next", WallpaperVerb::parse)?))?,
+            "--shield" | "--capture" | "--wallpaper" | "--read" | "--dictate" => choose(&mut mode, verb_option(arg, &mut it)?)?,
             "-h" | "--help" => choose(&mut mode, Invocation::Help)?,
             "-p" | "--prompt" => {
                 let value = it.next().ok_or_else(|| format!("{arg} needs a value"))?;
@@ -376,6 +307,8 @@ pub fn request_of(i: Invocation, now: i64) -> Result<Request, String> {
         Invocation::Shield(v) => Request::Shield(v),
         Invocation::Capture(v) => Request::Capture(v),
         Invocation::Wallpaper(v) => Request::Wallpaper(v),
+        Invocation::Read(v) => Request::Read(v),
+        Invocation::Dictate(v) => Request::Dictate(v),
         Invocation::Help | Invocation::Dmenu { .. } => return Err("not a plain request".into()),
     })
 }
@@ -463,6 +396,18 @@ fn timer_arg<'a>(it: &mut impl Iterator<Item = &'a OsString>) -> Result<TimerVer
     TimerVerb::parse_word(word).ok_or_else(|| format!("--timer takes {WORDS}, not {word:?}"))
 }
 
+/// The options that take one word of a closed list: `--shield`, `--capture`, `--wallpaper`, `--read`
+/// and `--dictate` (whose word is optional).
+fn verb_option<'a>(flag: &str, it: &mut std::iter::Peekable<impl Iterator<Item = &'a OsString>>) -> Result<Invocation, String> {
+    Ok(match flag {
+        "--shield" => Invocation::Shield(verb_arg(it, "--shield", "on, off, toggle, status or allow", ShieldVerb::parse)?),
+        "--capture" => Invocation::Capture(verb_arg(it, "--capture", CAPTURE_WORDS, CaptureVerb::parse)?),
+        "--wallpaper" => Invocation::Wallpaper(verb_arg(it, "--wallpaper", "next", WallpaperVerb::parse)?),
+        "--read" => Invocation::Read(verb_arg(it, "--read", READ_WORDS, ReadVerb::parse)?),
+        _ => Invocation::Dictate(dictate_arg(it)?),
+    })
+}
+
 /// The word after `--dnd` or `--osd`: one of `words` (as `parse` knows them), else a usage message.
 fn verb_arg<'a, T>(
     it: &mut impl Iterator<Item = &'a OsString>,
@@ -474,6 +419,16 @@ fn verb_arg<'a, T>(
     parse(value).ok_or_else(|| format!("{flag} takes {words}, not {value:?}"))
 }
 
+/// The words `--read` takes, for the usage errors.
+const READ_WORDS: &str = "selection, area, pause, faster, slower, next or stop";
+
+/// `--dictate`'s optional word: absent (or followed by another option) is a toggle.
+fn dictate_arg<'a>(it: &mut std::iter::Peekable<impl Iterator<Item = &'a OsString>>) -> Result<DictateVerb, String> {
+    let Some(arg) = it.next_if(|a| !a.as_encoded_bytes().starts_with(b"-")) else { return Ok(DictateVerb::Toggle) };
+    let word = utf8(arg)?;
+    DictateVerb::parse(word).filter(|v| *v == DictateVerb::Cancel).ok_or_else(|| format!("--dictate takes cancel or nothing, not {word:?}"))
+}
+
 fn utf8(arg: &OsString) -> Result<&str, String> {
     arg.to_str().ok_or_else(|| format!("argument is not valid UTF-8: {}", arg.to_string_lossy()))
 }
@@ -481,7 +436,7 @@ fn utf8(arg: &OsString) -> Result<&str, String> {
 fn choose(slot: &mut Option<Invocation>, i: Invocation) -> Result<(), String> {
     if slot.is_some() {
         return Err(
-            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --quick, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --help"
+            "only one of --toggle, --close, --dmenu, --dnd, --clear-notifications, --failed-refresh, --osd, --quick, --center, --calc, --windows, --timer, --notes, --clipboard, --clipboard-clear, --tools, --binds, --kill, --power, --shield, --capture, --wallpaper, --read, --dictate, --help"
                 .into(),
         );
     }
@@ -588,7 +543,9 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
             | Invocation::Power
             | Invocation::Shield(_)
             | Invocation::Capture(_)
-            | Invocation::Wallpaper(_)),
+            | Invocation::Wallpaper(_)
+            | Invocation::Read(_)
+            | Invocation::Dictate(_)),
         ) => match request_of(i, unix_now()) {
             Ok(request) => request,
             Err(m) => return fail(stderr, &m),
@@ -613,28 +570,12 @@ pub fn run(args: &[OsString], socket: &Path, stdin: &mut dyn Read, stdout: &mut 
     }
 }
 
-/// What the daemon's `reply` to `request` means for the person: the output and the exit code.
-/// `positions` are the stdin positions of the lines sent, for `--index`.
-fn reply_to_exit(request: &Request, reply: Reply, positions: &[usize], stdout: &mut dyn Write, stderr: &mut dyn Write) -> i32 {
-    let mut print = |text: &str| if writeln!(stdout, "{text}").and_then(|()| stdout.flush()).is_ok() { EXIT_OK } else { EXIT_ERROR };
-    match (request, reply) {
-        (Request::Dmenu { flags, .. }, Reply::Chosen(mut line)) if !flags.index => {
-            let code = print(&line);
-            if flags.password {
-                wipe(&mut line);
-            }
-            code
-        }
-        // fuzzel prints -1 for typed text that matched no line, and exits 0.
-        (Request::Dmenu { flags, .. }, Reply::Index(None)) if flags.index => print("-1"),
-        (Request::Dmenu { flags, .. }, Reply::Index(Some(i))) if flags.index => match positions.get(i) {
-            Some(position) => print(&position.to_string()),
-            None => fail(stderr, &format!("unexpected answer from alpheus-demon: line {i} of {}", positions.len())),
-        },
-        // The picker's Escape (Shield's) is dmenu's.
-        (Request::Dmenu { .. } | Request::Shield(ShieldVerb::Allow), Reply::Cancelled) => EXIT_CANCELLED,
-        (
-            Request::Toggle
+/// The requests a plain `Done` answers (all but `--dmenu`, which waits for a choice, and the
+/// displays snapshot, which answers its own reply).
+fn answers_done(request: &Request) -> bool {
+    matches!(
+        request,
+        Request::Toggle
             | Request::Close
             | Request::Dnd(_)
             | Request::DndOn(_)
@@ -658,9 +599,33 @@ fn reply_to_exit(request: &Request, reply: Reply, positions: &[usize], stdout: &
             | Request::OutputsRevert
             | Request::Shield(_)
             | Request::Capture(_)
-            | Request::Wallpaper(_),
-            Reply::Done,
-        ) => EXIT_OK,
+            | Request::Wallpaper(_)
+            | Request::Read(_)
+            | Request::Dictate(_)
+    )
+}
+
+/// What the daemon's `reply` to `request` means for the person: the output and the exit code.
+/// `positions` are the stdin positions of the lines sent, for `--index`.
+fn reply_to_exit(request: &Request, reply: Reply, positions: &[usize], stdout: &mut dyn Write, stderr: &mut dyn Write) -> i32 {
+    let mut print = |text: &str| if writeln!(stdout, "{text}").and_then(|()| stdout.flush()).is_ok() { EXIT_OK } else { EXIT_ERROR };
+    match (request, reply) {
+        (Request::Dmenu { flags, .. }, Reply::Chosen(mut line)) if !flags.index => {
+            let code = print(&line);
+            if flags.password {
+                wipe(&mut line);
+            }
+            code
+        }
+        // fuzzel prints -1 for typed text that matched no line, and exits 0.
+        (Request::Dmenu { flags, .. }, Reply::Index(None)) if flags.index => print("-1"),
+        (Request::Dmenu { flags, .. }, Reply::Index(Some(i))) if flags.index => match positions.get(i) {
+            Some(position) => print(&position.to_string()),
+            None => fail(stderr, &format!("unexpected answer from alpheus-demon: line {i} of {}", positions.len())),
+        },
+        // The picker's Escape (Shield's) is dmenu's.
+        (Request::Dmenu { .. } | Request::Shield(ShieldVerb::Allow), Reply::Cancelled) => EXIT_CANCELLED,
+        (request, Reply::Done) if answers_done(request) => EXIT_OK,
         // `status` prints the daemon's text; an unreadable state is told first-line-first and exits 2.
         (Request::Shield(ShieldVerb::Status), Reply::Shield(text)) => {
             let code = print(&text);
@@ -746,6 +711,8 @@ fn option_of(request: &Request) -> &'static str {
         Request::Shield(_) => "--shield",
         Request::Capture(_) => "--capture",
         Request::Wallpaper(_) => "--wallpaper",
+        Request::Read(_) => "--read",
+        Request::Dictate(_) => "--dictate",
         Request::Center(_) => "--center",
     }
 }

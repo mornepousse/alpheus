@@ -129,6 +129,15 @@
 //! # shield = { trusted_wifi = ["Home"] }                    # Shield on any other Wi-Fi; needs [shield]; exact, case-sensitive names, [] allowed
 //! # headset_pause = true                                    # pause when a Bluetooth headset leaves, resume within 10 minutes of its return
 //! # night_light = { latitude = 48.85, longitude = 2.35, temperature = 4000 }   # or { from = "21:00", to = "07:00" }, or {}; not with [quick] night_light
+//! [voice]                                                  # read aloud and dictation; each half off while its engine's argv is absent
+//! # tts = ["my-tts", "--out", "{out}"]                      # the sentence on standard input; {out} once, {speed} at most once; absent or []: read aloud off
+//! player = ["pw-play", "{file}"]                            # {file} once, {speed} at most once ({speed} in tts or here, not both)
+//! speed = 1.0                                               # the starting speed, 0.5 to 3.0
+//! # lexicon = "~/.config/alpheus/lexicon.txt"               # one `word = replacement` per line; absolute
+//! # stt = ["whisper-cli", "-m", "/path/model.bin", "-f", "{file}"]   # {file} once; the text on its standard output; absent or []: dictation off
+//! record = ["pw-record", "--rate", "16000", "--channels", "1", "{out}"]   # {out} once
+//! type = ["wtype", "-"]                                     # the text on standard input; []: always copy
+//! max_seconds = 60                                          # a recording is stopped there, 5 to 300
 //! [network]                                                # the captive portal's login page
 //! # portal = ["xdg-open"]                                  # the opener's argv, the URL appended; []: no bubble and no Log in… row
 //! [hooks]                                                   # a command run on an event, its data in ALPHEUS_* variables (none set: nothing runs)
@@ -151,6 +160,7 @@ use crate::clock;
 use crate::features::auto::AutoConfig;
 use crate::features::battery::BatteryConfig;
 use crate::features::portal::{NetworkConfig, check_network};
+use crate::features::voice::VoiceConfig;
 use crate::grid::text_width;
 use crate::modules::Needs;
 use crate::system::DISKS;
@@ -398,6 +408,7 @@ pub struct BarConfig {
     pub shield: ShieldConfig,
     pub captures: CapturesConfig,
     pub auto: AutoConfig,
+    pub voice: VoiceConfig,
     pub network: NetworkConfig,
     /// `[bindings.<module>]`: the buttons bound to a command or a verb; empty: today's clicks.
     pub bindings: BTreeMap<ModuleId, ButtonBindings>,
@@ -434,6 +445,7 @@ impl Default for BarConfig {
             shield: ShieldConfig::default(),
             captures: CapturesConfig::default(),
             auto: AutoConfig::default(),
+            voice: VoiceConfig::default(),
             network: NetworkConfig::default(),
             bindings: BTreeMap::new(),
             tooltips: true,
@@ -500,9 +512,19 @@ raw! {
     shield: ShieldConfig = Default::default(),
     captures: CapturesConfig = Default::default(),
     auto: AutoConfig = Default::default(),
+    voice: VoiceConfig = Default::default(),
     network: NetworkConfig = Default::default(),
     bindings: BTreeMap<ModuleId, ButtonBindings> = Default::default(),
     tooltips: bool = true,
+}
+
+/// `n` with the app name of each rule trimmed.
+fn with_trimmed_apps(n: &NotificationsConfig) -> NotificationsConfig {
+    let mut n = n.clone();
+    for r in &mut n.rules {
+        r.app = r.app.trim().to_string();
+    }
+    n
 }
 
 impl BarConfig {
@@ -666,6 +688,7 @@ impl BarConfig {
         check_hooks(&b.hooks)?;
         check_shield(&b.shield)?;
         check_captures(&b.captures)?;
+        let voice = b.voice.checked()?;
         check_timer(&b.timer)?;
         check_bindings(&b.bindings, &modules)?;
         Ok(BarConfig {
@@ -683,13 +706,7 @@ impl BarConfig {
             media: b.media,
             privacy: b.privacy,
             failed: b.failed,
-            notifications: {
-                let mut n = b.notifications.clone();
-                for r in &mut n.rules {
-                    r.app = r.app.trim().to_string();
-                }
-                n
-            },
+            notifications: with_trimmed_apps(&b.notifications),
             osd: b.osd,
             quick: b.quick,
             power: b.power,
@@ -700,6 +717,7 @@ impl BarConfig {
             hooks: b.hooks,
             shield: b.shield,
             captures: b.captures,
+            voice,
             bindings: b.bindings,
             tooltips: b.tooltips,
             notes: Vec::new(),

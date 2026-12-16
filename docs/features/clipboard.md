@@ -7,11 +7,12 @@ which rules the tests enforce on it, and what it costs. It describes the code as
 ## What it does
 
 With `[clipboard] enabled = true` the daemon follows the Wayland clipboard through
-`ext-data-control-v1`, or `zwlr_data_control_manager_v1` version 1 where that is all the compositor
+`ext-data-control-v1`, or `zwlr_data_control_manager_v1` (version 1; version 2 only when read aloud asks for the primary
+selection) where that is all the compositor
 has, and keeps the last copies as a list.
 
 - **Text only.** Images are never read, and the primary selection (the mouse selection) is never
-  read. Every copy is read once, and the table below says when one is skipped instead.
+  kept in the history: it is read on [voice](voice.md)'s read key only, from the offer held until then. Every copy is read once, and the table below says when one is skipped instead.
 - **In memory only.** The last 50 copies are kept, newest first; copying a text that is already
   there moves it to the top. Nothing is written to disk, so the history goes when the daemon stops.
 - **Pins.** At most 10 entries can be pinned. A pinned entry is kept first and is never evicted, and

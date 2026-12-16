@@ -907,6 +907,54 @@ fn a_watched_program_writes_its_output_to_the_file_given() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// The bytes reach the program's standard input, then the end of file; its output goes to the file.
+#[test]
+fn spawn_watched_with_input_feeds_the_bytes_then_closes() {
+    let dir = scratch("feed");
+    let out = dir.join("out.txt");
+    let mut child =
+        exec().spawn_watched_with_input("sh", &["-c", "cat"], WatchedInput::Bytes("une phrase\n".as_bytes()), Some(&out)).unwrap();
+    assert_eq!(child.wait_exit(Duration::from_secs(3)), Some(Some(0)), "cat ended: the input was closed");
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), "une phrase\n");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// More than a page is refused before anything starts; exactly a page goes.
+#[test]
+fn spawn_watched_with_input_refuses_past_a_page_and_starts_nothing() {
+    let dir = scratch("page");
+    let marker = dir.join("started");
+    let script = format!("touch {}", marker.display());
+    let page = vec![b'a'; MAX_INPUT];
+    let over = vec![b'a'; MAX_INPUT + 1];
+    let refused = exec().spawn_watched_with_input("sh", &["-c", &script], WatchedInput::Bytes(&over), None);
+    assert!(matches!(refused, Err(ExecError::Io(_))));
+    assert!(!marker.exists(), "nothing started");
+    let mut ok = exec().spawn_watched_with_input("sh", &["-c", &script], WatchedInput::Bytes(&page), None).unwrap();
+    assert_eq!(ok.wait_exit(Duration::from_secs(3)), Some(Some(0)));
+    assert!(marker.exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A file is the standard input as it is; a link in its place is refused, nothing started.
+#[test]
+fn spawn_watched_with_input_reads_a_file() {
+    let dir = scratch("file");
+    let (input, out, link, marker) = (dir.join("in.txt"), dir.join("out.txt"), dir.join("link"), dir.join("started"));
+    std::fs::write(&input, "from a file").unwrap();
+    let mut child = exec().spawn_watched_with_input("sh", &["-c", "cat"], WatchedInput::File(&input), Some(&out)).unwrap();
+    assert_eq!(child.wait_exit(Duration::from_secs(3)), Some(Some(0)));
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), "from a file");
+    std::os::unix::fs::symlink(&input, &link).unwrap();
+    let script = format!("touch {}", marker.display());
+    let refused = exec().spawn_watched_with_input("sh", &["-c", &script], WatchedInput::File(&link), None);
+    assert!(matches!(refused, Err(ExecError::Io(_))), "never through a link");
+    let missing = exec().spawn_watched_with_input("sh", &["-c", &script], WatchedInput::File(&dir.join("absent")), None);
+    assert!(matches!(missing, Err(ExecError::Io(_))));
+    assert!(!marker.exists(), "nothing started");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn spawn_watched_names_a_missing_program_and_starts_nothing_after_closing() {
     assert_eq!(exec().spawn_watched("alpheus-nonexistent-program", &[], None).err(), Some(ExecError::NotFound));
@@ -967,7 +1015,7 @@ fn a_watched_program_is_interrupted_when_its_thread_ends() {
 /// process's, and no test can make the kernel reuse it on cue, so the order is read in the source.
 #[test]
 fn an_interrupt_is_never_sent_to_a_reaped_pid() {
-    let source = include_str!("system.rs");
+    let source = include_str!("watched.rs");
     let start = source.find("    fn interrupt(&mut self) -> bool {").expect("the watched interrupt");
     let body = &source[start..start + source[start..].find("\n    }\n").expect("its end")];
     let checked = body.find("if self.try_exit().is_some() {").expect("the end is checked first");
@@ -1017,7 +1065,7 @@ fn a_program_outside_its_group_is_signalled_by_its_pid() {
 /// its group is still stopped, and a drop never waits for a program its kill missed.
 #[test]
 fn a_watched_program_s_signals_fall_back_to_its_pid() {
-    let source = include_str!("system.rs");
+    let source = include_str!("watched.rs");
     let start = source.find("impl Watched for WatchedChild {").expect("the watched child");
     let rest = &source[start..];
     let body = |name: &str| {
@@ -1176,6 +1224,195 @@ fn fake_watched_records_terminate() {
     child.end(None);
     assert!(!watched.terminate(), "an ended program gets nothing");
     assert_eq!(child.terminates(), 1);
+}
+
+/// The kernel's state letter of a process of ours (`T` once stopped), polled until it is `want` or
+/// two seconds passed (a signal lands a moment after `kill` returns).
+fn state_becomes(pid: u32, want: impl Fn(char) -> bool) -> char {
+    let t = Instant::now();
+    loop {
+        let st = std::fs::read_to_string(format!("/proc/{pid}/stat")).unwrap();
+        let state = st.rsplit_once(')').and_then(|(_, r)| r.trim_start().chars().next()).unwrap();
+        if want(state) || t.elapsed() > Duration::from_secs(2) {
+            return state;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// A paused program stops where it is and runs again on resume; an ended one gets nothing.
+#[test]
+fn a_paused_program_stops_and_resumes() {
+    let mut child = exec().spawn_watched("sleep", &["30"], None).unwrap();
+    let pid = child.pid().expect("our child");
+    assert!(child.pause());
+    assert_eq!(state_becomes(pid, |c| c == 'T'), 'T', "stopped");
+    assert!(child.resume());
+    assert_ne!(state_becomes(pid, |c| c != 'T'), 'T', "running again");
+    drop(child);
+    let mut ended = exec().spawn_watched("sh", &["-c", "true"], None).unwrap();
+    assert_eq!(ended.wait_exit(Duration::from_secs(3)), Some(Some(0)));
+    assert!(!ended.pause() && !ended.resume(), "an ended program gets no signal");
+}
+
+/// A stopped group keeps SIGINT and SIGTERM pending: ending a paused program must wake it too, or it
+/// is never reaped (a speed step, a stop or the daemon's exit while paused).
+#[test]
+fn a_paused_program_still_ends_on_terminate_and_interrupt() {
+    for terminate in [true, false] {
+        let mut child = exec().spawn_watched("sleep", &["30"], None).unwrap();
+        let pid = child.pid().expect("our child");
+        assert!(child.pause());
+        assert_eq!(state_becomes(pid, |c| c == 'T'), 'T', "stopped");
+        assert!(if terminate { child.terminate() } else { child.interrupt() });
+        assert!(child.wait_exit(Duration::from_secs(3)).is_some(), "ended though it was paused (terminate: {terminate})");
+    }
+}
+
+/// Pause and resume, like the interrupt, are sent only to a program not reaped yet: once reaped its
+/// pid may be another process's, so the order is read in the source.
+#[test]
+fn pause_and_resume_are_never_sent_to_a_reaped_pid() {
+    let source = include_str!("watched.rs");
+    for (signature, signal) in [
+        ("    fn pause(&mut self) -> bool {", "signal_group_and_pid(self.child.id(), libc::SIGSTOP)"),
+        ("    fn resume(&mut self) -> bool {", "signal_group_and_pid(self.child.id(), libc::SIGCONT)"),
+    ] {
+        let start = source.find(signature).expect(signature);
+        let body = &source[start..start + source[start..].find("\n    }\n").expect("its end")];
+        let checked = body.find("if self.try_exit().is_some() {").expect("the end is checked first");
+        let signalled = body.find(signal).expect("then the group is signalled");
+        assert!(checked < signalled, "{body}");
+        assert!(body[checked..signalled].contains("return false;"), "an ended program gets nothing");
+    }
+}
+
+/// A watched program starts with default dispositions: the parent ignoring SIGINT (a daemon started
+/// by `nohup` or from a background script) must not hand that to a recorder, or `interrupt` could
+/// never end it.
+#[test]
+fn a_watched_program_dies_on_interrupt_though_the_parent_ignores_it() {
+    // SAFETY: signal(2) with SIG_IGN and a restore of what was there; the test binary has no handler
+    // of its own for SIGINT, and a child forked meanwhile resets it before exec.
+    let before = unsafe { libc::signal(libc::SIGINT, libc::SIG_IGN) };
+    let spawned = exec().spawn_watched("sleep", &["30"], None);
+    // SAFETY: restores the previous disposition.
+    unsafe { libc::signal(libc::SIGINT, before) };
+    let mut child = spawned.expect("sleep starts");
+    assert!(child.interrupt());
+    assert!(child.wait_exit(Duration::from_secs(3)).is_some(), "SIGINT ended it though the parent ignored SIGINT");
+}
+
+/// Waits (at most 3 s) for what `fed` printed, on its reply descriptor, then reads it.
+fn fed_replies(fed: &mut Box<dyn Fed>, lines: &mut Vec<String>) -> Replies {
+    use std::os::fd::AsRawFd;
+    let fd = fed.reply_fd().expect("a real fed program has a reply descriptor");
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_secs(3) {
+        if readable(fd.as_raw_fd(), 100) == Ok(true) {
+            break;
+        }
+    }
+    fed.replies(lines)
+}
+
+#[test]
+fn a_fed_program_answers_line_by_line() {
+    let mut fed = exec().spawn_fed("cat", &[]).unwrap();
+    let mut lines = Vec::new();
+    fed.send(b"une").unwrap();
+    assert_eq!(fed_replies(&mut fed, &mut lines), Replies::Open);
+    assert_eq!(lines, ["une"]);
+    lines.clear();
+    fed.send(b"deux").unwrap();
+    assert_eq!(fed_replies(&mut fed, &mut lines), Replies::Open);
+    assert_eq!(lines, ["deux"]);
+    fed.close_input();
+    fed.close_input();
+    assert_eq!(fed.wait_exit(Duration::from_secs(3)), Some(Some(0)), "cat saw the end of its input");
+    lines.clear();
+    assert_eq!(fed_replies(&mut fed, &mut lines), Replies::Closed);
+    assert!(lines.is_empty());
+}
+
+#[test]
+fn send_refuses_without_writing() {
+    let mut fed = exec().spawn_fed("cat", &[]).unwrap();
+    assert!(fed.send(&[b'a'; MAX_INPUT]).is_err(), "line and break must fit one page");
+    assert!(fed.send(b"un\ndeux").is_err(), "a break inside");
+    let mut lines = Vec::new();
+    fed.send(&[b'a'; MAX_INPUT - 1]).unwrap();
+    fed.close_input();
+    assert!(fed.send(b"after").is_err(), "after close_input");
+    assert_eq!(fed.wait_exit(Duration::from_secs(3)), Some(Some(0)));
+    fed_replies(&mut fed, &mut lines);
+    assert_eq!(lines, ["a".repeat(MAX_INPUT - 1)], "nothing but the good line reached the program");
+}
+
+/// A program that never reads: the pipe fills, and the send says so at once, never waiting.
+#[test]
+fn a_full_pipe_is_refused_not_waited() {
+    let mut fed = exec().spawn_fed("sleep", &["30"]).unwrap();
+    // Were a send to block, the test hangs: a visible failure, and no test signals a pid it may not hold.
+    let start = Instant::now();
+    let page = [b'a'; MAX_INPUT - 1];
+    let refused_after = (1..=40).find(|_| fed.send(&page).is_err()).expect("the pipe fills");
+    assert!(refused_after <= 17, "a pipe holds 64 KB: refused after {refused_after}");
+    assert!(start.elapsed() < Duration::from_secs(1), "never waited: {:?}", start.elapsed());
+    drop(fed);
+}
+
+#[test]
+fn a_reply_past_max_reply_is_too_long() {
+    let mut fed = exec().spawn_fed("sh", &["-c", "head -c 5000 /dev/zero | tr '\\0' a; echo"]).unwrap();
+    let mut lines = Vec::new();
+    let mut end = fed_replies(&mut fed, &mut lines);
+    for _ in 0..30 {
+        if end != Replies::Open {
+            break;
+        }
+        end = fed_replies(&mut fed, &mut lines);
+    }
+    assert_eq!(end, Replies::TooLong);
+    assert!(lines.is_empty());
+    assert_eq!(fed.replies(&mut lines), Replies::TooLong, "nothing more is read");
+}
+
+#[test]
+fn a_reply_line_is_kept_whole_across_reads() {
+    let mut fed = exec().spawn_fed("sh", &["-c", "printf 'par'; sleep 0.3; printf 'tie\\nbad\\377\\n'"]).unwrap();
+    let mut lines = Vec::new();
+    assert_eq!(fed_replies(&mut fed, &mut lines), Replies::Open);
+    assert!(lines.is_empty(), "a partial line waits");
+    fed.wait_exit(Duration::from_secs(3));
+    assert_eq!(fed.replies(&mut lines), Replies::Closed);
+    assert_eq!(lines, ["partie", "bad\u{fffd}"]);
+}
+
+/// The documented rule: an answer without its newline at the end of the output is dropped.
+#[test]
+fn an_unterminated_last_line_is_dropped_at_the_end() {
+    let mut fed = exec().spawn_fed("sh", &["-c", "printf 'whole\\npartial'"]).unwrap();
+    let mut lines = Vec::new();
+    fed.wait_exit(Duration::from_secs(3));
+    assert_eq!(fed.replies(&mut lines), Replies::Closed);
+    assert_eq!(lines, ["whole"]);
+}
+
+#[test]
+fn spawn_fed_refused_after_stop_running() {
+    let e = exec();
+    e.stop_running();
+    assert!(e.spawn_fed("cat", &[]).is_err());
+}
+
+/// The program's group dies with the handle, and its pipes close first.
+#[test]
+fn dropping_a_fed_program_kills_and_reaps_it() {
+    let fed = exec().spawn_fed("sleep", &["30"]).unwrap();
+    let pid = fed.pid().unwrap() as i32;
+    drop(fed);
+    wait_for_death(pid);
 }
 
 /// The read's scratch array held what the command wrote (a password, for the Wi-Fi card): it is

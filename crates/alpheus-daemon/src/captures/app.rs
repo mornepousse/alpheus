@@ -49,6 +49,7 @@ use super::{
 use crate::clock::LocalTime;
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::host::read_config;
+use crate::features::voice::Source;
 use crate::log::write as log;
 use crate::notify::{Incoming, Urgency};
 use crate::session_bus::notifications::minute_now;
@@ -124,7 +125,7 @@ enum Child {
 fn tool_of(goal: Goal) -> Option<Tool> {
     match goal {
         Goal::Annotate => Some(Tool::Annotate),
-        Goal::Ocr => Some(Tool::Ocr),
+        Goal::Ocr | Goal::Read => Some(Tool::Ocr),
         Goal::Copy | Goal::Save | Goal::Record => None,
     }
 }
@@ -217,7 +218,7 @@ impl App {
     }
 
     /// Runs a capture entry point; a panic ends the capture, the bar goes on.
-    fn capture_guarded<R>(&mut self, what: &str, f: impl FnOnce(&mut App) -> R) -> Option<R> {
+    pub(crate) fn capture_guarded<R>(&mut self, what: &str, f: impl FnOnce(&mut App) -> R) -> Option<R> {
         let r = guarded(what, || f(self));
         if r.is_none() {
             self.capture_reset();
@@ -226,7 +227,7 @@ impl App {
     }
 
     /// Which external tools `[captures]` names (a key set to `[]` names none).
-    fn capture_tools(&self) -> Tools {
+    pub(crate) fn capture_tools(&self) -> Tools {
         let c = &self.bar.config.captures;
         Tools { annotate: !c.annotate.is_empty(), ocr: !c.ocr.is_empty(), record: !c.record.is_empty() }
     }
@@ -277,7 +278,7 @@ impl App {
         app.capture_timer_sync();
     }
 
-    fn capture_begin(&mut self, job: Job) {
+    pub(crate) fn capture_begin(&mut self, job: Job) {
         let Some(step) = self.capture.flow.begin(job) else {
             log("capture: busy");
             // The editor stays open as long as the user likes: say why the verb did nothing.
@@ -303,6 +304,10 @@ impl App {
             Step::Copy(colour) => self.capture_copy_value(colour),
             Step::RunTool => self.capture_run_tool(),
             Step::CopyText(text) => self.capture_deliver(Work::Recognised(text)),
+            Step::Read(text) => {
+                let stamp = self.voice.area_stamp();
+                crate::features::voice::read_text(self, Source::Area(stamp), text);
+            }
             Step::Record(area) => self.capture_record(area),
             // The frame is in hand where the first two come (`capture_frame`), the tool's file where
             // the third does (`capture_tool_ended`): handled there.

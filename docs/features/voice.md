@@ -1,0 +1,134 @@
+# Voice: read aloud and dictation
+
+`alpheus-launch --read selection` reads the text you selected (or copied) aloud, sentence by
+sentence, with a small pill to pause, change the speed, skip a sentence or stop. `--dictate` records
+your voice, recognises it and types the text at the cursor. Both halves are off until the engine of
+each is written in `[voice]`, and an absent `[voice]` binds nothing and arms nothing. The engines are
+programs of your own; alpheus owns the text, the queue and the pill.
+
+This page says what exists, how to use it, how to configure it, how it is built, what the tests
+enforce and what it costs. The decisions are in [../decisions.md](../decisions.md).
+
+## Use
+
+| Verb | What it does |
+|---|---|
+| `--read selection` | Reads the newer of the primary selection and the clipboard. While a reading goes: the same selection stops it, a newer one replaces it. A clipboard offer that carries a password-manager hint is never read. |
+| `--read area` | Drag an area; its text is recognised (`[captures] ocr`) and read. It stops a reading at the request, before the selector opens, so a selector you cancel leaves nothing playing. |
+| `--read pause`, `faster`, `slower`, `next`, `stop` | The pill's buttons as verbs, for keys. Exit 2 with nothing reading; `faster` and `slower` exit 2 when the speed is fixed. |
+| `--dictate` | Starts recording; again, stops, recognises and types. `--dictate cancel` throws the recording away. |
+
+The pill (an `Overlay` surface at the bottom centre, above the on-screen display's place) shows a
+glyph, `3/12`, `…` while a sentence is awaited and `×1.5` when the speed can change, and five
+buttons you can click. It never shows a word of the text. While dictating it shows `● recording` or
+`transcribing…` and one stop button; a note (`nothing to read`, `nothing heard`, `copied, paste it`,
+`nothing to copy with`) stays two or three seconds. Reading and dictating never overlap: the
+dictation key ends a reading first, and `--read` is refused with `dictation is running` while
+dictating (recording or transcribing). The pill's stop button, while recording, stops and recognises
+(the key again); during `transcribing…` it throws the recording away and nothing is typed; while the
+text is being typed or copied it does nothing.
+
+## Configuration
+
+Keys, defaults and bounds are in [../configuration.md](../configuration.md#voice). A reading engine
+is one of two kinds:
+
+- **`{dir}`: one engine per reading, fed one sentence per line.** The engine starts when a reading
+  starts, reads a sentence per line on its standard input, writes `<dir>/<k>.wav` and prints that
+  path on one line of its standard output, and exits 0 at the end of its input. alpheus writes a line
+  only when it can without waiting, and accepts an answer only if it is a regular, non-empty file of
+  its own folder (never a link, a hidden name or another path). The engine never outlives its
+  reading: stop, a replacement, a failure and the daemon's exit all end it.
+- **`{out}`: one run per sentence**, the sentence on standard input and the WAV written to `{out}`.
+  Simple, and right for an engine that starts fast (Piper).
+
+`contrib/pocket-tts-lines` is the first kind for Pocket TTS (MIT, French voice `estelle`). Run it with
+the Python of the venv Pocket TTS is installed in; the model is fetched once beforehand with your own
+`pocket-tts generate --language french` (the engine runs with `HF_HUB_OFFLINE=1`):
+
+```toml
+[voice]
+tts    = ["/path/to/venv/bin/python", "-I", "/path/to/contrib/pocket-tts-lines", "--voice", "estelle", "--dir", "{dir}"]
+player = ["play", "-q", "{file}", "tempo", "{speed}"]   # the speed lives in the player: Pocket TTS has none
+stt    = ["whisper-cli", "-m", "/path/ggml-base-q5_1.bin", "-l", "fr", "-nt", "-np", "-f", "{file}"]
+```
+
+Piper works either way: `tts = ["piper", "--model", "/path/voice.onnx", "--output_file", "{out}"]`
+with its text on standard input (a run per sentence), or behind a small wrapper that follows the line
+protocol if its load time matters. **A network voice sends the text off the machine**: alpheus never
+does, but an engine that calls a service does what its program says.
+
+Dictation types with `wtype` and falls back to the copy command of `launcher.toml` when typing
+fails, when `type = []`, or when the text is longer than one page (a page is the executor's input
+bound). Where the compositor has no virtual keyboard (GNOME, KDE) the copy is the path and the pill
+says `copied, paste it`. In **Herdr** and in an app that sets neither a primary selection nor a
+clipboard offer, `--read selection` has nothing to read and the pill says `nothing to read`; select
+and copy inside the app first.
+
+## Construction
+
+`features/voice/`: `config.rs` and `argv.rs` (the keys, the placeholders), `split.rs` and `lexicon.rs`
+(sentences, the word list), `reader.rs` (the pure queue: acts, no I/O), `dictation.rs` (the pure
+state), `pill.rs` (its rows) and `surface.rs` (its layer surface), `app.rs`, `app/read.rs` and
+`app/dictate.rs` (the glue: children, loop sources, notices), `files.rs` (the private files). The
+data-control device is shared with the clipboard history (`clipboard/device.rs`); the primary
+selection is read on the read key only.
+
+Text goes by standard input only. It is never in an argv, a log line, the pill or on disk outside
+`$XDG_RUNTIME_DIR/alpheus` (files `voice-<n>.wav`, `dictation.wav`, `dictation.txt` at 0600, and a
+fed engine's folder `voice-reading/` at 0700, removed with its reading). A daemon killed mid-way
+leaves them, and the next start removes only those.
+
+No thread. While reading: at most two watched children (the engine, the player) and, for a fed
+engine, its answers' pipe on the loop; while dictating: one. One deadline timer serves the recording's
+cap and a note's end.
+
+## What the tests enforce
+
+`crates/alpheus-daemon/tests/guardrails_voice.rs`: fixed log words, no text in an argv, only the
+reader pauses, only the reader feeds an engine, the pill draws no text of a reading and is one
+`Overlay` surface without the keyboard. The reader's and glue's tests are in `features/voice/`
+(`ending_a_paused_player_resumes_then_ends_it`, `an_answer_outside_the_folder_fails`,
+`a_reading_does_not_begin_while_a_dictation_records`, `giving_up_ends_the_reading_even_when_the_reader_is_over`).
+The headless suite (`headless_session/voice.rs`) drives stub engines, players, recorders and typers
+on a disposable sway: one engine line by line, descriptors back to rest, stop and replace, a paused
+player reaped, a dying and four hostile engines failing once each, the daemon's exit mid-reading.
+
+## Cost
+
+Nothing with `[voice]` absent. With `tts` set and idle: the data-control device only. During a reading,
+the pill's surface and pool, the queue and up to three loop sources. Measured on pc-simu against the
+base (docs/measurements.md, "The voice"): with `tts` set and idle, +0 to +20 KB of anonymous memory and no
+thread, no wake-up and no process over the same bar; during a reading or a dictation, +8 to +32 KB of
+anonymous memory over idle, and back to it after (at most +36 KB over six cycles).
+
+The engine is not the daemon, and its figures are never mixed with the daemon's. They are measured on
+their own machines by `contrib/pocket-tts-lines` and whisper.cpp, and the user's `[voice] tts` is
+what runs.
+
+| Engine figure | pc-simu (24 threads, loaded) | X230t (i5-3320M, 2 torch threads) |
+|---|---|---|
+| Pocket TTS, first audio (model load plus sentence 0) | 3.7 to 4.2 s | 9.3 to 9.6 s |
+| Pocket TTS, steady state | about 0.23x real time (0.15x with `--quantize`) | 0.6 to 0.8x real time |
+| Pocket TTS, peak RSS, held while it reads | 1,023 MB | 1,024 MB |
+| Pocket TTS, exit after the input ends | 0.4 to 0.6 s | 0.8 s |
+| Speed x2 holds (every sentence ready before the one before ends, at x2) | yes, 0 late of 11 | no: 3 to 17 sentences late, worst 1.3 to 2.3 s |
+| Speed x1 holds | yes | in 7 of 9 runs; in the other two, one sentence late by 0.07 to 0.29 s |
+| `--quantize` | works, peak RSS unchanged | **dies with SIGILL**: the int8 kernels need AVX2 |
+| whisper.cpp `tiny-q5_1`, 4.8 / 8 / 19.2 s of speech | 0.65 / 0.86 / 1.14 s, 126 to 127 MB | 2.7 / 3.6 / 5.4 s, 127 MB |
+| whisper.cpp `base-q5_1`, same clips | 2.6 to 5.6 s, 192 MB | 5.7 / 7.8 / 11 s, 193 MB |
+
+What to write in `tts`, by machine:
+
+- **A fast machine:** Pocket TTS through `contrib/pocket-tts-lines`. The x2 speed holds and the first
+  audio comes in about 4 s.
+- **A potato machine (an X230t):** either Pocket TTS and a speed of x1 at most (the first audio takes
+  about 9.5 s, and every `--quantize` run crashes without AVX2), or Piper, which starts at once and is
+  light, at the price of a less intelligible voice.
+- **Dictation:** `whisper.cpp` with `tiny-q5_1` (the text in 3 to 5 s on the X230t, about 127 MB);
+  `base-q5_1` is the more accurate and slower option (twice the wait, about 193 MB). Both are
+  measured on synthetic clips, so their error rates (7 to 45 % for tiny, 7 to 32 % for base) are a
+  lower bound; technical words ("pull request", "PipeWire") suffer with both.
+
+A long pause keeps the fed engine and its 1 GB until the reading resumes or stops. The pill shows `…`
+during the model's load.

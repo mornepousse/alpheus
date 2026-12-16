@@ -240,3 +240,31 @@ fn alpheus_launch_stays_light() {
         assert!(peak <= PEAK_RSS_MAX_KB, "{what} peak RSS {peak} KB > {PEAK_RSS_MAX_KB} KB");
     }
 }
+
+/// `--read stop` and `--dictate cancel`, sampled while the stopped daemon keeps each waiting. The
+/// daemon here has no `[voice]`, so each is refused once it is continued (exit 2: nothing reading,
+/// nothing dictating): the client's cost is the connect, the request and the wait, as for any verb.
+#[test]
+#[ignore = "release only, headless sway (nix develop)"]
+fn alpheus_launch_voice_verbs_stay_light() {
+    require_release(cfg!(debug_assertions));
+    let binary = launch_binary();
+    let (sway, _hypr, d) = start("launch-memory-voice");
+    std::thread::sleep(Duration::from_secs(1));
+    let mut figures = Vec::new();
+    for args in [["--read", "stop"], ["--dictate", "cancel"]] {
+        signal_daemon(&d, libc::SIGSTOP);
+        let mut verb = Launch::spawn(&binary, &sway, &args, None);
+        let t = Instant::now();
+        let sampled = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| verb.sample_while(|| t.elapsed() < STOPPED)));
+        signal_daemon(&d, libc::SIGCONT); // before any panic goes on: the daemon is never left stopped
+        let (pss, peak) = sampled.unwrap_or_else(|e| std::panic::resume_unwind(e));
+        assert_eq!(verb.wait(), 2, "{args:?} exits 2 with nothing to stop");
+        figures.push((args.join(" "), pss, peak));
+    }
+    for (what, pss, peak) in &figures {
+        println!("alpheus-launch: {what} PSS {pss} KB, peak RSS {peak} KB");
+        assert!(*pss <= PSS_MAX_KB, "{what} PSS {pss} KB > {PSS_MAX_KB} KB");
+        assert!(*peak <= PEAK_RSS_MAX_KB, "{what} peak RSS {peak} KB > {PEAK_RSS_MAX_KB} KB");
+    }
+}

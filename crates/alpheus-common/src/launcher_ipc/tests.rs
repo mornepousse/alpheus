@@ -71,6 +71,10 @@ fn requests() -> Vec<Request> {
         Request::Capture(CaptureVerb::AreaSave),
         Request::Capture(CaptureVerb::RecordArea),
         Request::Wallpaper(WallpaperVerb::Next),
+        Request::Read(ReadVerb::Selection),
+        Request::Read(ReadVerb::Stop),
+        Request::Dictate(DictateVerb::Toggle),
+        Request::Dictate(DictateVerb::Cancel),
     ]
 }
 
@@ -713,4 +717,33 @@ fn center_refuses_bad_words() {
     }
     assert!(center_word_ok(&"a".repeat(24)) && center_word_ok("a-1"));
     assert!(!center_word_ok("") && !center_word_ok("A") && !center_word_ok("a_b"));
+}
+
+#[test]
+fn read_and_dictate_round_trip() {
+    for v in ReadVerb::ALL {
+        let r = Request::Read(v);
+        assert_eq!(encode_request(&r), format!("alpheus-launcher/1 read {}\n", v.word()).into_bytes());
+        assert_eq!(decode(&encode_request(&r)), Ok(Some(r.clone())));
+        assert_eq!(ReadVerb::parse(v.word()), Some(v));
+    }
+    for v in DictateVerb::ALL {
+        let r = Request::Dictate(v);
+        assert_eq!(encode_request(&r), format!("alpheus-launcher/1 dictate {}\n", v.word()).into_bytes());
+        assert_eq!(decode(&encode_request(&r)), Ok(Some(r.clone())));
+    }
+}
+
+#[test]
+fn the_voice_words_are_exact() {
+    let words: Vec<_> = ReadVerb::ALL.iter().map(|v| v.word()).collect();
+    assert_eq!(words, ["selection", "area", "pause", "faster", "slower", "next", "stop"]);
+    assert_eq!(DictateVerb::ALL.map(DictateVerb::word), ["toggle", "cancel"]);
+    assert_eq!(ReadVerb::parse("Selection"), None);
+    assert_eq!(DictateVerb::parse("Toggle"), None);
+    assert!(matches!(decode(b"alpheus-launcher/1 read\n"), Err(IpcError::Malformed(_))));
+    assert!(matches!(decode(b"alpheus-launcher/1 dictate\n"), Err(IpcError::Malformed(_))));
+    assert_eq!(decode(b"alpheus-launcher/1 read loudly\n"), Err(IpcError::Malformed("unknown read word \"loudly\"".into())));
+    assert_eq!(decode(b"alpheus-launcher/1 dictate now\n"), Err(IpcError::Malformed("unknown dictate word \"now\"".into())));
+    assert!(matches!(decode(b"alpheus-launcher/1 read stop now\n"), Err(IpcError::Malformed(_))));
 }

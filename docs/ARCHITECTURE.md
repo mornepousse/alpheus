@@ -85,7 +85,7 @@ outright read the comments too — and fails on a forbidden pattern.
    connection's files name no acting method (`d_bus_is_confined_to_sources_and_read_only`).
 5. **No command by hand.** `alpheus-common::exec::Executor` is the **only** way alpheus launches a
    system tool (`run`, `spawn`, `stream`, `capture`, `run_silent`, `spawn_with_input`,
-   `run_with_stdin_file`, `spawn_with_env`, `spawn_watched`). `SystemExecutor` takes argument
+   `run_with_stdin_file`, `spawn_with_env`, `spawn_watched`, `spawn_watched_with_input`, `spawn_fed`). `SystemExecutor` takes argument
    vectors, never a shell, and kills and reaps the process group on timeout; `spawn_watched` starts a
    long-running program (a capture's annotation editor or recognizer, the recorder) as the daemon's
    own child and hands the loop its pidfd, which turns readable only when the program ends, so
@@ -267,6 +267,7 @@ Each move updates its row.
 | [Calendar](features/calendar.md) | `calendar/` | no |
 | [Captures](features/captures.md) | `captures/` | no |
 | [Clipboard](features/clipboard.md) | `clipboard/` | no |
+| [Voice](features/voice.md) | `features/voice/` (`config.rs`, `argv.rs`, `split.rs`, `lexicon.rs`, `reader.rs`, `dictation.rs`, `pill.rs` the pure parts; `app.rs`, `app/read.rs`, `app/dictate.rs`, `surface.rs`, `files.rs` the glue) | yes |
 | [Control center](features/control-center.md) (its terminal window) | `center/` | no |
 | [Displays](features/displays.md) | `outputs/` | no |
 | [Failed units](features/failed.md) | `failed/`, `sources/dbus/units.rs` | no |

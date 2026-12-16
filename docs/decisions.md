@@ -1733,9 +1733,10 @@ Date: 2026-11-16 · Source: tests `clipboard_is_off_by_default` (`config/tests.r
 ### One file names the clipboard protocol, and only it sets the selection
 
 `clipboard/control.rs` is the only file that names a data-control protocol (`ext-data-control-v1`, else the
-wlr one at version 1) and the only one where `set_selection` appears: the history puts an entry back
+wlr one at version 1, or 2 when voice reads the primary selection) and the only one where `set_selection` appears: the history puts an entry back
 by owning the selection from the daemon, with a source of its own that carries a marker type, so that
-its own copy is not read back. The primary selection is never read or set, and nothing ever clears the
+its own copy is not read back. The primary selection is never set, never kept as text and never in the
+history: it is read on voice's read key only (`[voice] tts`), from the offer held until then. Nothing ever clears the
 user's clipboard. This is not a write to the compositor's configuration, which `docs/SCOPE.md` forbids;
 it is what every application's copy does.
 
@@ -2708,6 +2709,46 @@ The battery was the first feature moved, and it corrected the rules written befo
 Why write it down: the next feature to move follows the battery, and a rule that the pilot bent without a word would be bent again, or checked against the wrong thing.
 
 Date: 2026-12-14 · Source: `a_feature_s_object_is_not_counted`, `app_gets_no_new_field` (`crates/alpheus-daemon/tests/ratchets.rs`), `the_charge_limit_logs_fixed_words` (`crates/alpheus-daemon/tests/guardrails_charge.rs`)
+
+### The data-control device has one owner, which the history and voice request
+
+The clipboard history and read aloud both need the compositor's data-control device, and a seat takes one. It lives in `clipboard/device.rs` (`DataDevice`: the manager's device, the read deadline's timer, the protocol bound), and `clipboard/control.rs` is still the only file that names the protocol. The device exists while either asks for it: the history (`[clipboard] enabled`) or voice (`[voice] tts` set, which keeps the selections to read on the key). With the history off and `tts` set it exists for voice alone, and the history is absent: nothing is stored, nothing is read on a selection change. With both off nothing is bound.
+
+Why one owner: one device per seat, one place naming the protocol, and the history's privacy rules (the sensitive hint, the own marker, the password quiet window, the 256 KiB cap) stay where they were, untouched by a second asker. Voice reads a selection on its key only, keeps no text, and its text never reaches the history.
+
+Date: 2026-12-15 · Source: tests `the_primary_offer_goes_at_once_unless_voice_asks` and `history_off_reads_nothing` (`clipboard/device/tests.rs`)
+
+### The primary selection is read on the read key only
+
+Read aloud reads the newer of the primary selection and the clipboard, so the data-control device is asked for the primary selection (the wlr protocol at version 2). The offer is held from the moment it appears and read when the key is pressed, never before: it is not kept as text, not put in the history, and it goes at once when voice is off.
+
+Why: the mouse selection changes with every drag; reading it into a history would keep what you never copied. An offer that carries a password-manager hint is never read.
+
+Date: 2026-12-15 · Source: tests `the_primary_offer_goes_at_once_unless_voice_asks` (`clipboard/device/tests.rs`), `voice_names_no_data_control_protocol` (`crates/alpheus-daemon/tests/guardrails_voice.rs`)
+
+### Spoken and dictated text goes by standard input only
+
+A sentence to read, a transcript, a text to type or copy goes to its program by standard input and nowhere else: never an argv (visible in `ps`), a log line, the pill, or a file outside `$XDG_RUNTIME_DIR/alpheus` (at 0600, a fed engine's folder at 0700, removed with the reading). A text longer than one page is copied through a private file opened as standard input, removed when the copy ends. A fed engine's answers are paths, accepted only as regular non-empty files of its folder.
+
+Why: what you read and say is private, and an argv is world-readable on the machine.
+
+Date: 2026-12-15 · Source: tests `voice_text_never_in_an_argv`, `voice_logs_are_fixed_words` (`guardrails_voice.rs`), `an_answer_outside_the_folder_fails` (`features/voice/app/read/tests.rs`)
+
+### The reading pill takes clicks
+
+The OSD pill takes no click, by a recorded decision. The reading pill must: pause, speed, next and stop are buttons, and they run the verbs of `alpheus-launch --read …` through the same path. It is its own `Overlay` surface (the only layer Hyprland draws above a fullscreen window), takes no keyboard, and has the pill's box as its input region. It is made when a view appears and dropped with its pool when none is left.
+
+Why not a click-through pill and keys only: a reading you cannot stop with the mouse when your keys are away is a trap.
+
+Date: 2026-12-15 · Source: tests `a_pill_click_is_its_verb` (`features/voice/app/tests.rs`), `the_pill_is_one_overlay_surface_without_the_keyboard`, `the_pill_draws_no_text_of_the_reading` (`guardrails_voice.rs`)
+
+### A fed engine lives only for its reading
+
+An engine that loads a model (Pocket TTS: 3.1 to 3.5 s and about 1 GB) cannot be run once per sentence: measured on pc-simu, a sentence costs more to start than to play at x2. So one engine is started per reading, fed a sentence per line, and ended with the reading (stop, failure, replacement, the daemon's exit). Not `serve` (a resident server): 1 GB held for a rare use is what the project refuses. A replacement starts a new engine rather than reuse the old one, so no state of one text reaches the next. Engines that start fast keep the `{out}` form, one run per sentence.
+
+Why: the first audio then costs the load once, and nothing stays resident when nothing is read.
+
+Date: 2026-12-15 · Source: tests `one_engine_per_reading_fed_line_by_line`, `ending_a_paused_player_resumes_then_ends_it`, `the_read_key_again_stops_or_replaces` (`features/voice/app/read/tests.rs`), headless `read_selection_feeds_one_engine_line_by_line` and `stop_and_the_read_key_end_both_children_and_remove_the_folder`
 
 ### A picked symbol is recorded in the history
 

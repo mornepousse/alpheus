@@ -8,7 +8,7 @@
 //!
 //! See: CONTRIBUTING.md (fakes), AGENTS.md ("Rules for agents"), docs/ARCHITECTURE.md ("Tests").
 
-use super::{CaptureEnd, CaptureLimits, Captured, ExecError, Executor, Output, Stream, Watched};
+use super::{CaptureEnd, CaptureLimits, Captured, ExecError, Executor, Fed, MAX_INPUT, Output, Replies, Stream, Watched, WatchedInput};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -160,15 +160,24 @@ pub struct FakeChild(Arc<Mutex<FakeChildState>>);
 struct FakeChildState {
     line: String,
     stdout: Option<PathBuf>,
+    input: Option<Vec<u8>>,
     ended: Option<Option<i32>>,
     on_interrupt: Option<Option<i32>>,
     interrupts: usize,
     terminates: usize,
+    pauses: usize,
+    resumes: usize,
     waits: Vec<Duration>,
     dropped: bool,
     released: bool,
     exit_fd: bool,
     pid: Option<u32>,
+    /// `spawn_fed`: the lines sent (without their break), the answers queued, the pipes' state.
+    sent: Vec<Vec<u8>>,
+    input_closed: bool,
+    replies: std::collections::VecDeque<String>,
+    output_closed: bool,
+    no_reply_fd: bool,
 }
 
 impl FakeChild {
@@ -180,6 +189,36 @@ impl FakeChild {
     /// The file its standard output went to.
     pub fn stdout(&self) -> Option<PathBuf> {
         self.0.lock().unwrap().stdout.clone()
+    }
+
+    /// What `spawn_watched_with_input` fed it: the bytes, or the file's bytes read at the start.
+    pub fn input(&self) -> Option<Vec<u8>> {
+        self.0.lock().unwrap().input.clone()
+    }
+
+    /// The lines `spawn_fed`'s `send` wrote, each without its break.
+    pub fn sent(&self) -> Vec<Vec<u8>> {
+        self.0.lock().unwrap().sent.clone()
+    }
+
+    /// Whether its owner closed its input (`Fed::close_input`).
+    pub fn input_closed(&self) -> bool {
+        self.0.lock().unwrap().input_closed
+    }
+
+    /// A line it answers: given by the next `Fed::replies`.
+    pub fn reply(&self, line: &str) {
+        self.0.lock().unwrap().replies.push_back(line.to_string());
+    }
+
+    /// Its answers' pipe cannot be duplicated (a full descriptor table): `Fed::reply_fd` gives none.
+    pub fn without_reply_fd(&self) {
+        self.0.lock().unwrap().no_reply_fd = true;
+    }
+
+    /// It closes its output: the next `Fed::replies` ends `Closed` (after the queued lines).
+    pub fn close_output(&self) {
+        self.0.lock().unwrap().output_closed = true;
     }
 
     /// The program ends: `code`, None for a signal.
@@ -195,6 +234,16 @@ impl FakeChild {
     /// How many terminations reached it while it ran.
     pub fn terminates(&self) -> usize {
         self.0.lock().unwrap().terminates
+    }
+
+    /// How many pauses reached it while it ran.
+    pub fn pauses(&self) -> usize {
+        self.0.lock().unwrap().pauses
+    }
+
+    /// How many resumes reached it while it ran.
+    pub fn resumes(&self) -> usize {
+        self.0.lock().unwrap().resumes
     }
 
     /// The limit of each `wait_exit`, in order.
@@ -220,6 +269,14 @@ impl FakeChild {
     }
 }
 
+/// A descriptor that is never readable: an eventfd nobody writes.
+fn silent_fd() -> Option<std::os::fd::OwnedFd> {
+    // SAFETY: eventfd(2) returns a fresh descriptor, owned here; it is never written, so never readable.
+    let fd = unsafe { libc::eventfd(0, libc::EFD_CLOEXEC) };
+    // SAFETY: `fd` is valid and owned by nobody else.
+    (fd >= 0).then(|| unsafe { std::os::fd::FromRawFd::from_raw_fd(fd) })
+}
+
 /// The handle `spawn_watched` returns: a `FakeChild` seen from its owner.
 struct FakeWatched(FakeChild);
 
@@ -228,10 +285,7 @@ impl Watched for FakeWatched {
         if !self.0.0.lock().unwrap().exit_fd {
             return None;
         }
-        // SAFETY: eventfd(2) returns a fresh descriptor, owned here; it is never written, so never readable.
-        let fd = unsafe { libc::eventfd(0, libc::EFD_CLOEXEC) };
-        // SAFETY: `fd` is valid and owned by nobody else.
-        (fd >= 0).then(|| unsafe { std::os::fd::FromRawFd::from_raw_fd(fd) })
+        silent_fd()
     }
 
     fn try_exit(&mut self) -> Option<Option<i32>> {
@@ -259,6 +313,24 @@ impl Watched for FakeWatched {
         true
     }
 
+    fn pause(&mut self) -> bool {
+        let mut s = self.0.0.lock().unwrap();
+        if s.ended.is_some() {
+            return false;
+        }
+        s.pauses += 1;
+        true
+    }
+
+    fn resume(&mut self) -> bool {
+        let mut s = self.0.0.lock().unwrap();
+        if s.ended.is_some() {
+            return false;
+        }
+        s.resumes += 1;
+        true
+    }
+
     fn wait_exit(&mut self, limit: Duration) -> Option<Option<i32>> {
         let mut s = self.0.0.lock().unwrap();
         s.waits.push(limit);
@@ -274,10 +346,46 @@ impl Watched for FakeWatched {
     }
 }
 
+impl Fed for FakeWatched {
+    fn send(&mut self, line: &[u8]) -> Result<(), ExecError> {
+        let mut s = self.0.0.lock().unwrap();
+        if line.len() >= MAX_INPUT || line.contains(&b'\n') || s.input_closed {
+            return Err(ExecError::Io("line refused".into()));
+        }
+        s.sent.push(line.to_vec());
+        Ok(())
+    }
+
+    fn close_input(&mut self) {
+        self.0.0.lock().unwrap().input_closed = true;
+    }
+
+    fn reply_fd(&self) -> Option<std::os::fd::OwnedFd> {
+        // As `exit_fd`: present when the test asked for descriptors, never readable.
+        let s = self.0.0.lock().unwrap();
+        if s.exit_fd && !s.no_reply_fd { silent_fd() } else { None }
+    }
+
+    fn replies(&mut self, lines: &mut Vec<String>) -> Replies {
+        let mut s = self.0.0.lock().unwrap();
+        lines.extend(s.replies.drain(..));
+        if s.output_closed { Replies::Closed } else { Replies::Open }
+    }
+}
+
 impl Drop for FakeWatched {
     fn drop(&mut self) {
         self.0.0.lock().unwrap().dropped = true;
     }
+}
+
+/// The bytes of `path`, opened as the real executor opens a standard input file: never through a link.
+fn read_nofollow(path: &Path) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut bytes = Vec::new();
+    std::fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW).open(path)?.read_to_end(&mut bytes)?;
+    Ok(bytes)
 }
 
 fn line(prog: &str, args: &[&str]) -> String {
@@ -382,6 +490,43 @@ impl Executor for FakeExecutor {
 
     /// Answers as `watch_ok` or `watch_err` programmed the program; an unprogrammed one is not found.
     fn spawn_watched(&self, prog: &str, args: &[&str], stdout: Option<&Path>) -> Result<Box<dyn Watched>, ExecError> {
+        Ok(Box::new(self.start_watched(prog, args, stdout, None)?))
+    }
+
+    /// As `spawn_watched`, the input recorded (`FakeChild::input`); more than `MAX_INPUT` bytes or an
+    /// unreadable file are refused, as the real one does, nothing recorded.
+    fn spawn_watched_with_input(
+        &self,
+        prog: &str,
+        args: &[&str],
+        input: WatchedInput<'_>,
+        stdout: Option<&Path>,
+    ) -> Result<Box<dyn Watched>, ExecError> {
+        let bytes = match input {
+            WatchedInput::Bytes(b) if b.len() > MAX_INPUT => {
+                return Err(ExecError::Io(format!("standard input of {} bytes refused (at most {MAX_INPUT})", b.len())));
+            }
+            WatchedInput::Bytes(b) => b.to_vec(),
+            WatchedInput::File(path) => read_nofollow(path).map_err(|e| ExecError::Io(e.to_string()))?,
+        };
+        Ok(Box::new(self.start_watched(prog, args, stdout, Some(bytes))?))
+    }
+
+    /// As `spawn_watched` (programmed with `watch_ok` or `watch_err`), the lines sent and the answers
+    /// queued through the `FakeChild`.
+    fn spawn_fed(&self, prog: &str, args: &[&str]) -> Result<Box<dyn Fed>, ExecError> {
+        Ok(Box::new(self.start_watched(prog, args, None, None)?))
+    }
+
+    /// As `spawn_watched` (programmed with `watch_ok` or `watch_err`), recorded the same way.
+    fn spawn_watched_free(&self, prog: &str, args: &[&str]) -> Result<Box<dyn Watched>, ExecError> {
+        self.spawn_watched(prog, args, None)
+    }
+}
+
+impl FakeExecutor {
+    /// The one start of a fake watched program, with or without an input.
+    fn start_watched(&self, prog: &str, args: &[&str], stdout: Option<&Path>, input: Option<Vec<u8>>) -> Result<FakeWatched, ExecError> {
         let l = line(prog, args);
         self.calls.lock().unwrap().push(l.clone());
         let on_interrupt = match self.watched.lock().unwrap().get(prog).cloned() {
@@ -394,16 +539,12 @@ impl Executor for FakeExecutor {
             let mut s = child.0.lock().unwrap();
             s.line = l;
             s.stdout = stdout.map(Path::to_path_buf);
+            s.input = input;
             s.on_interrupt = on_interrupt;
             s.exit_fd = *self.exit_fds.lock().unwrap() == ExitFds::Silent;
         }
         self.children.lock().unwrap().push(child.clone());
-        Ok(Box::new(FakeWatched(child)))
-    }
-
-    /// As `spawn_watched` (programmed with `watch_ok` or `watch_err`), recorded the same way.
-    fn spawn_watched_free(&self, prog: &str, args: &[&str]) -> Result<Box<dyn Watched>, ExecError> {
-        self.spawn_watched(prog, args, None)
+        Ok(FakeWatched(child))
     }
 }
 
@@ -523,6 +664,75 @@ mod tests {
             [("nmcli --ask device wifi connect Bureau-Test".to_string(), b"fake-pass\n".to_vec()), ("nmcli x".to_string(), b"y".to_vec())]
         );
         assert!(f.calls().iter().all(|c| !c.contains("fake-pass")), "the input is not on the line");
+    }
+
+    #[test]
+    fn the_fake_records_sent_lines_and_replies() {
+        let f = FakeExecutor::new();
+        f.watch_ok("tts", None);
+        assert_eq!(f.spawn_fed("other", &[]).err(), Some(ExecError::NotFound), "never a real tool");
+        let mut fed = f.spawn_fed("tts", &["--dir", "x"]).unwrap();
+        let child = f.children().remove(0);
+        assert_eq!(child.line(), "tts --dir x");
+        fed.send(b"une phrase").unwrap();
+        assert!(fed.send(&[b'a'; MAX_INPUT]).is_err() && fed.send(b"a\nb").is_err(), "as the real one");
+        assert_eq!(child.sent(), [b"une phrase".to_vec()]);
+        assert!(fed.reply_fd().is_none());
+        let mut lines = Vec::new();
+        assert_eq!(fed.replies(&mut lines), Replies::Open);
+        assert!(lines.is_empty());
+        child.reply("0.wav");
+        child.reply("1.wav");
+        assert_eq!(fed.replies(&mut lines), Replies::Open);
+        assert_eq!(lines, ["0.wav", "1.wav"]);
+        assert!(!child.input_closed());
+        fed.close_input();
+        assert!(child.input_closed());
+        assert!(fed.send(b"late").is_err(), "after close_input");
+        assert_eq!(child.sent().len(), 1);
+        child.close_output();
+        assert_eq!(fed.replies(&mut lines), Replies::Closed);
+        drop(fed);
+        assert!(child.killed());
+    }
+
+    #[test]
+    fn pauses_and_resumes_are_counted_while_running() {
+        let f = FakeExecutor::new();
+        f.watch_ok("player", None);
+        let mut p = f.spawn_watched("player", &[], None).unwrap();
+        assert!(p.pause() && p.pause() && p.resume());
+        let child = &f.children()[0];
+        assert_eq!((child.pauses(), child.resumes()), (2, 1));
+        child.end(Some(0));
+        assert!(!p.pause() && !p.resume(), "ended: nothing sent");
+        assert_eq!((child.pauses(), child.resumes()), (2, 1));
+    }
+
+    #[test]
+    fn the_fake_records_the_input() {
+        let f = FakeExecutor::new();
+        f.watch_ok("tts", None);
+        let dir = std::env::temp_dir().join(format!("alpheus-fake-watched-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("in.txt");
+        std::fs::write(&file, b"from a file").unwrap();
+        let _a = f.spawn_watched_with_input("tts", &["--out", "x"], WatchedInput::Bytes(b"une phrase"), None).unwrap();
+        let _b = f.spawn_watched_with_input("tts", &[], WatchedInput::File(&file), None).unwrap();
+        let _c = f.spawn_watched("tts", &[], None).unwrap();
+        let children = f.children();
+        assert_eq!(children[0].input(), Some(b"une phrase".to_vec()));
+        assert_eq!(children[1].input(), Some(b"from a file".to_vec()), "the file's bytes, read at the start");
+        assert_eq!(children[2].input(), None);
+        assert_eq!(f.calls()[0], "tts --out x", "the text is not on the line");
+        let over = vec![0u8; MAX_INPUT + 1];
+        assert!(f.spawn_watched_with_input("tts", &[], WatchedInput::Bytes(&over), None).is_err(), "as the real one");
+        assert!(f.spawn_watched_with_input("tts", &[], WatchedInput::File(&dir.join("absent")), None).is_err());
+        let link = dir.join("link");
+        std::os::unix::fs::symlink(&file, &link).unwrap();
+        assert!(f.spawn_watched_with_input("tts", &[], WatchedInput::File(&link), None).is_err(), "never through a link, as the real one");
+        assert_eq!(f.children().len(), 3, "a refusal starts nothing");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

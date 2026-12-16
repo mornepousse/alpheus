@@ -156,10 +156,8 @@ pub fn decide(request: Request, open: Option<Opened>, since_open: Duration) -> (
         (Request::Calc, None) => (Action::OpenCalc, Some(Reply::Done)),
         (Request::Calc, Some(_)) if toggle_is_debounced(since_open) => (Action::Nothing, Some(Reply::Done)),
         (Request::Calc, Some(_)) => (Action::Close(CloseReason::Toggle), Some(Reply::Done)),
-        // A repeated `--windows` (Alt+Tab held, or pressed again) steps to the next window, except
-        // within the debounce of the switcher's own open — Hyprland's press-bind refire, which
-        // would move the selection off the previous window. Past it, no debounce: a repeat is the
-        // point.
+        // A repeated `--windows` (Alt+Tab held) steps to the next window, except within the debounce of the
+        // switcher's own open (a press-bind refire would move the selection off the previous window).
         (Request::Windows, Some(Opened::Switcher)) if toggle_is_debounced(since_open) => (Action::Nothing, Some(Reply::Done)),
         (Request::Windows, Some(Opened::Switcher)) => (Action::StepWindows, Some(Reply::Done)),
         // From nothing, an app launcher or a script menu: the switcher replaces it, as a script does.
@@ -215,6 +213,8 @@ pub fn decide(request: Request, open: Option<Opened>, since_open: Duration) -> (
             | Request::Shield(_)
             | Request::Capture(_)
             | Request::Wallpaper(_)
+            | Request::Read(_)
+            | Request::Dictate(_)
             | Request::Center(_),
             _,
         ) => (Action::Nothing, Some(Reply::Error("not a launcher request".into()))),
@@ -547,7 +547,7 @@ impl App {
     /// `--clipboard`: the history alone. No scan, no `$PATH`; the rows are a snapshot of the history.
     pub(crate) fn launcher_open_clipboard(&mut self, qh: &QueueHandle<App>, requested_at: Instant) {
         let config = read_config(&paths::config_dir(), &mut |m| log(m));
-        let model = Launcher::for_clipboard(config, self.clipboard_rows());
+        let model = Launcher::for_clipboard(config, self.clipboard.as_ref().map(|c| c.rows()).unwrap_or_default());
         self.launcher_open(qh, model, None, requested_at);
     }
 
@@ -584,7 +584,7 @@ impl App {
         // The `"` prefix only with the history on and bound.
         if self.clipboard_availability().is_ok() {
             model.clipboard = true;
-            model.set_clips(self.clipboard_rows());
+            model.set_clips(self.clipboard.as_ref().map(|c| c.rows()).unwrap_or_default());
         }
         self.launcher_open(qh, model, None, requested_at);
         let Some(open) = self.launcher.as_mut() else { return };

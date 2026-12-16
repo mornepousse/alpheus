@@ -75,3 +75,24 @@ pub(super) fn closed_by_done(record: &mut Option<(ModulePopup, Instant)>, presse
         _ => false,
     }
 }
+
+/// A pointer event as the popup sees it; the wheel goes through the bar's `Wheel` (notches).
+pub(super) fn popup_pointer_kind(wheel: &mut Wheel, kind: &PointerEventKind) -> Option<PopupPointer> {
+    match kind {
+        PointerEventKind::Enter { .. } | PointerEventKind::Motion { .. } => Some(PopupPointer::Motion),
+        PointerEventKind::Leave { .. } => Some(PopupPointer::Leave),
+        PointerEventKind::Press { button, .. } => actions::button(*button).map(PopupPointer::Press),
+        PointerEventKind::Axis { vertical, .. } => {
+            let step = wheel.add(vertical.absolute, vertical.discrete, vertical.value120);
+            if vertical.stop {
+                wheel.stop();
+            }
+            match step {
+                Some(Button::WheelUp) => Some(PopupPointer::Scroll(-1)),
+                Some(Button::WheelDown) => Some(PopupPointer::Scroll(1)),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}

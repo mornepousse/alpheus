@@ -15,7 +15,7 @@ const SLACK: usize = 50;
 
 /// Production files over the ceiling, with their own ceiling (workspace-relative path, lines).
 const PRODUCTION_LISTED: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/src/wayland.rs", 1563),
+    ("crates/alpheus-daemon/src/wayland.rs", 1528),
     ("crates/alpheus-center/src/app/mod.rs", 1154),
     ("crates/alpheus-daemon/src/popup.rs", 1080),
     ("crates/alpheus-daemon/src/timer/app.rs", 1132),
@@ -33,7 +33,7 @@ const PRODUCTION_LISTED: &[(&str, usize)] = &[
 
 /// Test files over the ceiling (`guardrails.rs` stays whole: the one permanent exception), with their own ceiling (workspace-relative path, lines).
 const TEST_LISTED: &[(&str, usize)] = &[
-    ("crates/alpheus-daemon/tests/guardrails.rs", 6074),
+    ("crates/alpheus-daemon/tests/guardrails.rs", 5939),
     ("crates/alpheus-daemon/tests/common/mod.rs", 2135),
     ("crates/alpheus-daemon/src/sources/dbus/tests.rs", 1797),
     ("crates/alpheus-daemon/tests/tray_private_bus.rs", 1518),

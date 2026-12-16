@@ -139,6 +139,12 @@ pub enum Request {
     /// The wallpaper picker: answered Done once the image was asked of the daemon (a decode that fails is logged), or an error when `[wallpaper]`
     /// is off or the folder holds no image. An older daemon refuses it as an unknown request.
     Wallpaper(WallpaperVerb),
+    /// Reading aloud: answered Done, or an error naming why it was refused (off, nothing being
+    /// read, dictation running). An older daemon refuses it as an unknown request.
+    Read(ReadVerb),
+    /// Dictation: answered Done, or an error when it is off. An older daemon refuses it as an
+    /// unknown request.
+    Dictate(DictateVerb),
     /// The managed terminal window: started, focused, closed or switched to a tab by the daemon.
     /// Answered Done. An older daemon refuses it as an unknown request.
     Center(CenterAsk),
@@ -195,6 +201,22 @@ impl fmt::Display for IpcError {
     }
 }
 
+/// `center[ <tab>][ preset=<word>| tool=<word>]\n`.
+fn encode_center(ask: &CenterAsk) -> Vec<u8> {
+    let mut line = format!("{MAGIC} center");
+    if let Some(tab) = &ask.tab {
+        line.push(' ');
+        line.push_str(tab);
+    }
+    match &ask.then {
+        Some(CenterThen::Preset(w)) => line.push_str(&format!(" preset={w}")),
+        Some(CenterThen::Tool(w)) => line.push_str(&format!(" tool={w}")),
+        None => {}
+    }
+    line.push('\n');
+    line.into_bytes()
+}
+
 /// Wire format (all text UTF-8). A `<…Verb>` stands for that enum's `word()`:
 ///
 /// ```text
@@ -209,6 +231,7 @@ impl fmt::Display for IpcError {
 /// alpheus-launcher/1 shield <ShieldVerb>\n
 /// alpheus-launcher/1 capture <CaptureVerb>\n
 /// alpheus-launcher/1 wallpaper <WallpaperVerb>\n
+/// alpheus-launcher/1 read <ReadVerb>\n | alpheus-launcher/1 dictate <DictateVerb>\n
 /// alpheus-launcher/1 center[ <tab>][ preset=<word>| tool=<word>]\n
 /// alpheus-launcher/1 outputs|outputs-keep|outputs-revert\n
 /// alpheus-launcher/1 outputs-try <body_len>\n<body bytes>
@@ -255,20 +278,9 @@ pub fn encode_request(r: &Request) -> Vec<u8> {
         Request::Shield(v) => format!("{MAGIC} shield {}\n", v.word()).into_bytes(),
         Request::Capture(v) => format!("{MAGIC} capture {}\n", v.word()).into_bytes(),
         Request::Wallpaper(v) => format!("{MAGIC} wallpaper {}\n", v.word()).into_bytes(),
-        Request::Center(ask) => {
-            let mut line = format!("{MAGIC} center");
-            if let Some(tab) = &ask.tab {
-                line.push(' ');
-                line.push_str(tab);
-            }
-            match &ask.then {
-                Some(CenterThen::Preset(w)) => line.push_str(&format!(" preset={w}")),
-                Some(CenterThen::Tool(w)) => line.push_str(&format!(" tool={w}")),
-                None => {}
-            }
-            line.push('\n');
-            line.into_bytes()
-        }
+        Request::Read(v) => format!("{MAGIC} read {}\n", v.word()).into_bytes(),
+        Request::Dictate(v) => format!("{MAGIC} dictate {}\n", v.word()).into_bytes(),
+        Request::Center(ask) => encode_center(ask),
         Request::Outputs => format!("{MAGIC} outputs\n").into_bytes(),
         Request::OutputsKeep => format!("{MAGIC} outputs-keep\n").into_bytes(),
         Request::OutputsRevert => format!("{MAGIC} outputs-revert\n").into_bytes(),

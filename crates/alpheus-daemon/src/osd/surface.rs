@@ -447,3 +447,9 @@ impl App {
         app.osd_timer_sync();
     }
 }
+
+/// The height, in logical px, of the OSD's one-row pill at `scale`: the voice pill sits above its place.
+pub(crate) fn pill_height(app: &mut App, scale: i32) -> u32 {
+    let one_row = osd::rows(&Pill::Brightness(0), app.bar.config.osd.width);
+    app.osd_size(&one_row, scale).1
+}
