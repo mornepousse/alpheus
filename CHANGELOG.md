@@ -6,6 +6,14 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## [Unreleased]
+
+### Added
+
+- **Kyutai TTS 1.6B for read aloud.** `contrib/kyutai-tts-lines` feeds Kyutai TTS (en_fr) one sentence
+  per line, on an NVIDIA GPU with CUDA (no CPU fallback), with the same recording `estelle` comes
+  from. See [docs/features/voice.md](docs/features/voice.md).
+
 ## [0.4.7] - 2026-12-16
 
 ### Fixed
