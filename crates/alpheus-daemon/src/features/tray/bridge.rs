@@ -1,21 +1,9 @@
 //! The bar's side of the tray: what the bar does with what the tray reports, and what it asks of it.
 //!
-//! `tray_output` applies a callback's `TrayOutput` (a redraw, the bus closing, a menu asked for or
-//! closed). `tray_sync` runs after every callback: it queues the tray's deferred answers, keeps its
-//! deadline timer and asks for one frame callback. `tray_gesture_at` sends a click or a wheel step on
-//! an icon to its item. `mpris_do`, `notify_do`, `mpris_of` and `notifications_of` reach the media
-//! and notification consumers, which live on the tray's connection or, without the tray, on the
-//! bar's own `SessionLink`.
-//!
-//! Never:
-//! - start a thread, a process or a command: everything here runs on the bar's event loop;
-//! - talk to D-Bus directly: every call goes through `Tray` or `SessionLink`;
-//! - route an answer from inside the call that sent it: the answers a flush drained are routed from
-//!   an idle callback (`tray_sync` queues it), so no callback runs inside another.
-//!
-//! See: docs/features/tray.md, and docs/decisions.md
-//! ("A burst of tray changes is redrawn once per frame callback", "A closed session bus is never
-//! reconnected", "A failed Activate opens the menu of the icon that was pressed").
+//! Never: start a thread, a process or a command; talk to D-Bus directly; route an answer from inside
+//! the call that sent it.
+//! See: docs/features/tray.md, docs/decisions.md ("A burst of tray changes is redrawn once per frame
+//! callback")
 
 use crate::actions::Button;
 use crate::grid::Target;

@@ -1,23 +1,9 @@
 //! The tray menu on the bar: asked for by an icon, opened in a popup, patched, acted on and ended.
 //!
-//! A menu starts when an icon is pressed (`menu_requested`). It opens in its popup only when its
-//! first layout has arrived (`menu_layout_changed`); later layouts patch the open menu. What the
-//! user does in it (`MenuAction`) becomes a call to the item or a change of the popup
-//! (`menu_action`), and `menu_end` closes the menu's D-Bus session. `TrayMenu`, one field of `App`,
-//! holds the state that lives between these calls.
-//!
-//! Never:
-//! - start a thread, a process or a command: the item runs its own menu entries, the bar only sends
-//!   the click;
-//! - open the menu before its layout has arrived, or when the first layout arrives more than 2 s
-//!   after the request.
-//!
-//! See: docs/features/tray.md, and docs/decisions.md
-//! ("A tray menu is shown only once its layout has arrived", "A tray menu opens with its first entry
-//! selected", "A submenu opens in the same popup", "A failed Activate opens the menu of the icon
-//! that was pressed", "A tray menu is closed by the button that opened it, or by any right click",
-//! "A press right after the compositor closed a menu only closes it", "A late submenu graft is
-//! refused once the selection has moved").
+//! Never: start a thread, a process or a command; open the menu before its layout has arrived, or when
+//! the first layout arrives more than 2 s after the request.
+//! See: docs/features/tray.md, docs/decisions.md ("A tray menu is shown only once its layout has
+//! arrived")
 
 use crate::actions::Button;
 use crate::log::write as log;
