@@ -315,6 +315,16 @@ fn route(request: &Request) -> Route {
         | Request::Tools
         | Request::Binds
         | Request::Kill
+        // The control center's verbs: not routed yet, so they reach the launcher's guard.
+        | Request::Battery
+        | Request::BatteryAsk(_)
+        | Request::NightLight
+        | Request::NightLightSet(_)
+        | Request::ShieldDevices
+        | Request::ShieldAllowId(_)
+        | Request::VoiceSettings
+        | Request::VoiceSet(_)
+        | Request::PortalLogin
         | Request::Dmenu { .. } => Route::Launcher,
     }
 }

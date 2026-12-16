@@ -193,31 +193,9 @@ pub fn decide(request: Request, open: Option<Opened>, since_open: Duration) -> (
         (Request::Close, Some(_)) => (Action::Close(CloseReason::Close), Some(Reply::Done)),
         (Request::Dmenu { .. }, Some(Opened::Script)) => (Action::Nothing, Some(Reply::Busy)),
         (Request::Dmenu { prompt, lines, flags }, _) => (Action::OpenScript { prompt, lines, flags }, None),
-        // Not the launcher's: `watch_connection` answers them
+        // Not the launcher's: `watch_connection` answers them (`route`, exhaustive, names who)
         // before they could reach here. Answered all the same, never a panic.
-        (
-            Request::Dnd(_)
-            | Request::DndOn(_)
-            | Request::ClearNotifications
-            | Request::FailedRefresh
-            | Request::Osd(_)
-            | Request::Quick(_)
-            | Request::Timer(_)
-            | Request::Notes
-            | Request::ClipboardClear
-            | Request::Power
-            | Request::Outputs
-            | Request::OutputsTry(_)
-            | Request::OutputsKeep
-            | Request::OutputsRevert
-            | Request::Shield(_)
-            | Request::Capture(_)
-            | Request::Wallpaper(_)
-            | Request::Read(_)
-            | Request::Dictate(_)
-            | Request::Center(_),
-            _,
-        ) => (Action::Nothing, Some(Reply::Error("not a launcher request".into()))),
+        _ => (Action::Nothing, Some(Reply::Error("not a launcher request".into()))),
     }
 }
 

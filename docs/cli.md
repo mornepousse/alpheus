@@ -68,7 +68,12 @@ session with layer-shell (`WAYLAND_DISPLAY` set).
   kernel drops the lock if the daemon dies, so nothing stale is left.
 - **Socket.** The launcher's socket is
   `$XDG_RUNTIME_DIR/alpheus-launcher.sock` (mode 0600, and the daemon refuses any peer whose uid is not its own), which
-  `alpheus-launch` talks to.
+  `alpheus-launch` talks to. The control center speaks it too, with verbs `alpheus-launch` does not
+  offer: `battery`, `battery full|keep`, `night-light`, `night-light auto|on|off`, `shield devices`,
+  `shield allow <id>`, `voice-settings`, `voice-set speed <n>`, `voice-set voice <len>` (the name follows
+  the line), `voice-set reset`, `read sample` and `portal login`. The replies are `battery`, `night-light`,
+  `shield-devices` and `voice`, each `<kind> <len>` then the body (8 KiB at most). A daemon older than the
+  control center refuses them as unknown, and the control center says so.
 - **Signals.** SIGTERM, SIGHUP and SIGINT stop it: the loop ends normally
   (a waiting `--dmenu` gets "cancelled"), and if it does not finish within a
   grace period (1 second; 3 seconds while alpheus records, so the recorder gets SIGINT and up to

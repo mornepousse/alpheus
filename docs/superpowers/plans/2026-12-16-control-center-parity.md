@@ -224,15 +224,15 @@ Lot 0 adds every `Request`/`Reply` variant, route, body, `Daemon*` client and `B
   - Wire: `battery` | `battery full` | `battery keep` | `night-light` | `night-light auto|on|off` | `shield devices` | `shield allow <id>` | `voice-settings` | `voice-set speed <hundredths>` | `voice-set voice <len>\n<name>` | `voice-set reset` | `read sample` | `portal login`; replies `battery <len>\n…`, `night-light <len>\n…`, `shield-devices <len>\n…`, `voice <len>\n…`.
   - `Request::reply_timeout`: `ShieldDevices` → `STATUS_TIMEOUT` (it lists, as `status`); the others `REPLY_TIMEOUT`.
 
-- [ ] **Step 1: Write the failing tests** (`launcher_ipc/tests.rs`):
+- [x] **Step 1: Write the failing tests** (`launcher_ipc/tests.rs`):
   - `every_new_request_round_trips`: each variant above → `encode_request` → `RequestDecoder::feed` → equal.
   - `every_new_reply_round_trips`, including an empty body and one of `MAX_FEATURE_BODY` bytes.
   - `new_verbs_refuse_what_is_out_of_bounds`: `shield allow 12a`, `shield allow` (no id), `shield allow 99999999999`, `voice-set speed 3x`, `voice-set voice 49` (over `MAX_VOICE_NAME`), a voice name with `\n` or a NUL, `night-light dim`, `battery now`, a reply body of `MAX_FEATURE_BODY + 1` → each `Err(IpcError::…)`.
   - `an_older_daemon_refuses_with_an_unknown_word_or_request`: the old decoder's refusals (`unknown shield word "devices"`, `unknown request "battery"`) are what `is_older_refusal` (Task 9) matches; written as a table of the exact refusal strings.
-- [ ] **Step 2:** `nix develop -c cargo test -q -p alpheus-common launcher_ipc | tail` → FAIL.
-- [ ] **Step 3:** Implement; `docs/cli.md`'s protocol section lists the new words.
-- [ ] **Step 4:** Run → PASS. Mutate: drop the digits check on the Shield id, see `new_verbs_refuse_what_is_out_of_bounds` fail; restore.
-- [ ] **Step 5:** Commit `feat(ipc): the control center's new verbs on the launcher socket`.
+- [x] **Step 2:** `nix develop -c cargo test -q -p alpheus-common launcher_ipc | tail` → FAIL.
+- [x] **Step 3:** Implement; `docs/cli.md`'s protocol section lists the new words.
+- [x] **Step 4:** Run → PASS. Mutate: drop the digits check on the Shield id, see `new_verbs_refuse_what_is_out_of_bounds` fail; restore.
+- [x] **Step 5:** Commit `feat(ipc): the control center's new verbs on the launcher socket`.
 
 ### Task 7: The bounded bodies
 

@@ -1035,6 +1035,11 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
             Request::Read(_) => "read",
             Request::Dictate(_) => "dictate",
             Request::Center(_) => "center",
+            Request::Battery | Request::BatteryAsk(_) => "battery",
+            Request::NightLight | Request::NightLightSet(_) => "night-light",
+            Request::ShieldDevices | Request::ShieldAllowId(_) => "shield-devices",
+            Request::VoiceSettings | Request::VoiceSet(_) => "voice",
+            Request::PortalLogin => "portal-login",
         }
     }
     let all = [
@@ -1067,10 +1072,14 @@ fn adding_a_request_variant_must_update_this_exhaustive_match() {
         Request::Read(ReadVerb::Stop),
         Request::Dictate(DictateVerb::Toggle),
         Request::Center(CenterAsk::default()),
+        Request::Battery,
+        Request::NightLight,
+        Request::ShieldDevices,
+        Request::VoiceSettings,
     ];
     assert_eq!(
         all.iter().map(verb).collect::<Vec<_>>(),
-        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper read dictate center"
+        "toggle close calc windows notes clipboard clipboard-clear tools binds kill power dmenu dnd dnd-on clear-notifications failed-refresh osd quick timer outputs outputs-try outputs-keep outputs-revert shield capture wallpaper read dictate center battery night-light shield-devices voice"
             .split(' ')
             .collect::<Vec<_>>()
     );

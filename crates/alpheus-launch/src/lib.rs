@@ -714,6 +714,16 @@ fn option_of(request: &Request) -> &'static str {
         Request::Read(_) => "--read",
         Request::Dictate(_) => "--dictate",
         Request::Center(_) => "--center",
+        // The control center's own verbs: this client never sends them.
+        Request::Battery
+        | Request::BatteryAsk(_)
+        | Request::NightLight
+        | Request::NightLightSet(_)
+        | Request::ShieldDevices
+        | Request::ShieldAllowId(_)
+        | Request::VoiceSettings
+        | Request::VoiceSet(_)
+        | Request::PortalLogin => "the control center",
     }
 }
 

@@ -34,6 +34,17 @@ enum Header {
     Read(ReadVerb),
     Dictate(DictateVerb),
     Center(CenterAsk),
+    Battery,
+    BatteryAsk(bool),
+    NightLight,
+    NightLightSet(NightSet),
+    ShieldDevices,
+    ShieldAllowId(u32),
+    PortalLogin,
+    VoiceSettings,
+    VoiceSetSpeed(u16),
+    VoiceSetReset,
+    VoiceSetVoice { name: usize },
 }
 
 /// Incremental decoder (the daemon reads without blocking).
@@ -98,7 +109,7 @@ impl RequestDecoder {
                     // Bounded by the header check; the pages are only touched as the body arrives.
                     self.buf.reserve_exact(prompt.unwrap_or(0) + body);
                 }
-                if let Header::OutputsTry { body } = h {
+                if let Header::OutputsTry { body } | Header::VoiceSetVoice { name: body } = h {
                     self.buf.reserve_exact(body);
                 }
                 self.header = Some(h.clone());
@@ -137,17 +148,17 @@ impl RequestDecoder {
                 let lines = body.split('\n').filter(|l| !l.is_empty()).map(str::to_string).collect();
                 Ok(Some(Request::Dmenu { prompt, lines, flags }))
             }
-            Header::OutputsTry { body } => {
-                if self.buf.len() + bytes.len() > body {
-                    return Err(IpcError::Malformed("bytes after the request".into()));
+            Header::OutputsTry { body } => match self.fill(bytes, body)? {
+                Some(data) => Ok(Some(Request::OutputsTry(text(data, "outputs body")?))),
+                None => Ok(None),
+            },
+            Header::VoiceSetVoice { name } => {
+                let Some(data) = self.fill(bytes, name)? else { return Ok(None) };
+                let name = text(data, "voice name")?;
+                if name.chars().any(char::is_control) {
+                    return Err(IpcError::Malformed("voice name has a control character".into()));
                 }
-                self.buf.extend_from_slice(bytes);
-                if self.buf.len() < body {
-                    return Ok(None);
-                }
-                self.done = true;
-                let data = std::mem::take(&mut self.buf);
-                Ok(Some(Request::OutputsTry(text(data, "outputs body")?)))
+                Ok(Some(Request::VoiceSet(VoiceSet::Voice(name))))
             }
             bare => {
                 if !bytes.is_empty() {
@@ -157,6 +168,20 @@ impl RequestDecoder {
                 Ok(bare_request(bare))
             }
         }
+    }
+
+    /// Adds `bytes` to a body of `want` bytes: None while it is short, the whole body (and the
+    /// decoder done) once it is complete; more than `want` bytes is malformed.
+    fn fill(&mut self, bytes: &[u8], want: usize) -> Result<Option<Vec<u8>>, IpcError> {
+        if self.buf.len() + bytes.len() > want {
+            return Err(IpcError::Malformed("bytes after the request".into()));
+        }
+        self.buf.extend_from_slice(bytes);
+        if self.buf.len() < want {
+            return Ok(None);
+        }
+        self.done = true;
+        Ok(Some(std::mem::take(&mut self.buf)))
     }
 
     /// Bytes buffered so far: test-only (the memory-guard tests below),
@@ -196,7 +221,17 @@ fn bare_request(h: Header) -> Option<Request> {
         Header::Read(v) => Some(Request::Read(v)),
         Header::Dictate(v) => Some(Request::Dictate(v)),
         Header::Center(ask) => Some(Request::Center(ask)),
-        Header::Dmenu { .. } | Header::OutputsTry { .. } => None,
+        Header::Battery => Some(Request::Battery),
+        Header::BatteryAsk(full) => Some(Request::BatteryAsk(full)),
+        Header::NightLight => Some(Request::NightLight),
+        Header::NightLightSet(v) => Some(Request::NightLightSet(v)),
+        Header::ShieldDevices => Some(Request::ShieldDevices),
+        Header::ShieldAllowId(id) => Some(Request::ShieldAllowId(id)),
+        Header::PortalLogin => Some(Request::PortalLogin),
+        Header::VoiceSettings => Some(Request::VoiceSettings),
+        Header::VoiceSetSpeed(n) => Some(Request::VoiceSet(VoiceSet::Speed(n))),
+        Header::VoiceSetReset => Some(Request::VoiceSet(VoiceSet::Reset)),
+        Header::Dmenu { .. } | Header::OutputsTry { .. } | Header::VoiceSetVoice { .. } => None,
     }
 }
 
@@ -230,7 +265,15 @@ fn parse_center(words: &[&str]) -> Result<CenterAsk, IpcError> {
 /// unknown word named (cut short).
 fn parse_word_header(kind: &str, word: &str) -> Result<Header, IpcError> {
     let header = match kind {
+        "shield" if word == "devices" => Some(Header::ShieldDevices),
         "shield" => ShieldVerb::parse(word).map(Header::Shield),
+        "battery" => match word {
+            "full" => Some(Header::BatteryAsk(true)),
+            "keep" => Some(Header::BatteryAsk(false)),
+            _ => None,
+        },
+        "night-light" => NightSet::parse(word).map(Header::NightLightSet),
+        "portal" => (word == "login").then_some(Header::PortalLogin),
         "capture" => CaptureVerb::parse(word).map(Header::Capture),
         "wallpaper" => WallpaperVerb::parse(word).map(Header::Wallpaper),
         "read" => ReadVerb::parse(word).map(Header::Read),
@@ -318,6 +361,34 @@ fn parse_header(line: &[u8]) -> Result<Header, IpcError> {
             }
             Ok(Header::Dmenu { prompt, body, flags: dmenu_flags(flags)? })
         }
+        rest => parse_feature_header(rest),
+    }
+}
+
+/// The control center's verbs (`battery`, `night-light`, `shield devices|allow <id>`,
+/// `voice-set`, `voice-settings`, `portal login`), then the refusal of any other first word.
+fn parse_feature_header(words: &[&str]) -> Result<Header, IpcError> {
+    match words {
+        ["shield", "allow", id] => Ok(Header::ShieldAllowId(
+            u32::try_from(number(id, "shield device id")?)
+                .map_err(|_| IpcError::Malformed(format!("shield device id out of range: {:?}", cut(id))))?,
+        )),
+        [kind @ ("battery" | "night-light" | "portal"), word] => parse_word_header(kind, word),
+        ["battery"] => Ok(Header::Battery),
+        ["night-light"] => Ok(Header::NightLight),
+        ["voice-settings"] => Ok(Header::VoiceSettings),
+        ["voice-set", "reset"] => Ok(Header::VoiceSetReset),
+        ["voice-set", "speed", n] => u16::try_from(number(n, "voice speed")?)
+            .map(Header::VoiceSetSpeed)
+            .map_err(|_| IpcError::Malformed(format!("voice speed out of range: {:?}", cut(n)))),
+        ["voice-set", "voice", len] => {
+            let name = number(len, "voice name length")?;
+            if !(1..=MAX_VOICE_NAME).contains(&name) {
+                return Err(IpcError::TooLarge("voice name"));
+            }
+            Ok(Header::VoiceSetVoice { name })
+        }
+        ["voice-set", word, ..] => Err(IpcError::Malformed(format!("unknown voice-set word {:?}", cut(word)))),
         [verb, ..] => Err(IpcError::Malformed(format!("unknown request {:?}", cut(verb)))),
         [] => Err(IpcError::Malformed("empty request".into())),
     }
@@ -361,6 +432,20 @@ fn cut(s: &str) -> String {
     s.chars().take(64).collect()
 }
 
+/// A reply's `<len>` bytes of text: `len` is a number up to `max` (`what` names it when too
+/// large or not UTF-8), and `rest` is exactly that long.
+fn sized_body(rest: &[u8], len: &str, kind: &str, what: &'static str, max: usize) -> Result<String, IpcError> {
+    let n = number(len, &format!("{kind} length"))?;
+    if n > max {
+        return Err(IpcError::TooLarge(what));
+    }
+    match rest.len().cmp(&n) {
+        std::cmp::Ordering::Less => Err(IpcError::Truncated),
+        std::cmp::Ordering::Greater => Err(IpcError::Malformed("bytes after the reply".into())),
+        std::cmp::Ordering::Equal => text(rest.to_vec(), what),
+    }
+}
+
 pub fn decode_reply(bytes: &[u8]) -> Result<Reply, IpcError> {
     let Some(end) = bytes.iter().position(|&b| b == b'\n') else {
         return Err(IpcError::Truncated);
@@ -389,38 +474,17 @@ pub fn decode_reply(bytes: &[u8]) -> Result<Reply, IpcError> {
             }
             alone(Reply::Index(Some(n)))
         }
-        Some(("outputs", len)) => {
-            let n = number(len, "outputs length")?;
-            if n > MAX_OUTPUTS_BODY {
-                return Err(IpcError::TooLarge("outputs body"));
-            }
-            match rest.len().cmp(&n) {
-                std::cmp::Ordering::Less => Err(IpcError::Truncated),
-                std::cmp::Ordering::Greater => Err(IpcError::Malformed("bytes after the reply".into())),
-                std::cmp::Ordering::Equal => Ok(Reply::Outputs(text(rest.to_vec(), "outputs body")?)),
-            }
-        }
-        Some(("shield", len)) => {
-            let n = number(len, "shield length")?;
-            if n > MAX_SHIELD_BODY {
-                return Err(IpcError::TooLarge("shield body"));
-            }
-            match rest.len().cmp(&n) {
-                std::cmp::Ordering::Less => Err(IpcError::Truncated),
-                std::cmp::Ordering::Greater => Err(IpcError::Malformed("bytes after the reply".into())),
-                std::cmp::Ordering::Equal => Ok(Reply::Shield(text(rest.to_vec(), "shield body")?)),
-            }
-        }
-        Some(("chosen", len)) => {
-            let n = number(len, "chosen length")?;
-            if n > MAX_DMENU_BYTES {
-                return Err(IpcError::TooLarge("chosen line"));
-            }
-            match rest.len().cmp(&n) {
-                std::cmp::Ordering::Less => Err(IpcError::Truncated),
-                std::cmp::Ordering::Greater => Err(IpcError::Malformed("bytes after the reply".into())),
-                std::cmp::Ordering::Equal => Ok(Reply::Chosen(text(rest.to_vec(), "chosen line")?)),
-            }
+        Some(("outputs", len)) => Ok(Reply::Outputs(sized_body(rest, len, "outputs", "outputs body", MAX_OUTPUTS_BODY)?)),
+        Some(("shield", len)) => Ok(Reply::Shield(sized_body(rest, len, "shield", "shield body", MAX_SHIELD_BODY)?)),
+        Some(("chosen", len)) => Ok(Reply::Chosen(sized_body(rest, len, "chosen", "chosen line", MAX_DMENU_BYTES)?)),
+        Some((kind @ ("battery" | "night-light" | "shield-devices" | "voice"), len)) => {
+            let body = sized_body(rest, len, kind, "feature body", MAX_FEATURE_BODY)?;
+            Ok(match kind {
+                "battery" => Reply::Battery(body),
+                "night-light" => Reply::NightLight(body),
+                "shield-devices" => Reply::ShieldDevices(body),
+                _ => Reply::Voice(body),
+            })
         }
         Some((verb, _)) => Err(IpcError::Malformed(format!("unknown reply {:?}", cut(verb)))),
     }

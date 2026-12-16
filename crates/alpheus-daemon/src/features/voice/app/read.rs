@@ -525,7 +525,7 @@ fn stop_or_step(slot: &mut Option<Reading>, cx: &ReadCx, verb: ReadVerb) -> Read
             ReadVerb::Slower => r.reader.step_speed(false),
             ReadVerb::Next => r.reader.next(),
             ReadVerb::Stop => r.reader.stop(),
-            ReadVerb::Selection | ReadVerb::Area => Vec::new(),
+            ReadVerb::Selection | ReadVerb::Area | ReadVerb::Sample => Vec::new(),
         };
         r.carry(cx, acts, &mut out);
     }

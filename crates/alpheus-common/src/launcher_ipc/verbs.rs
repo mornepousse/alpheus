@@ -216,11 +216,21 @@ pub enum ReadVerb {
     Slower,
     Next,
     Stop,
+    /// Read the configured sample sentence with the chosen settings (the control center's Voice tab).
+    Sample,
 }
 
 impl ReadVerb {
-    pub const ALL: [ReadVerb; 7] =
-        [ReadVerb::Selection, ReadVerb::Area, ReadVerb::Pause, ReadVerb::Faster, ReadVerb::Slower, ReadVerb::Next, ReadVerb::Stop];
+    pub const ALL: [ReadVerb; 8] = [
+        ReadVerb::Selection,
+        ReadVerb::Area,
+        ReadVerb::Pause,
+        ReadVerb::Faster,
+        ReadVerb::Slower,
+        ReadVerb::Next,
+        ReadVerb::Stop,
+        ReadVerb::Sample,
+    ];
 
     pub fn word(self) -> &'static str {
         match self {
@@ -231,6 +241,7 @@ impl ReadVerb {
             ReadVerb::Slower => "slower",
             ReadVerb::Next => "next",
             ReadVerb::Stop => "stop",
+            ReadVerb::Sample => "sample",
         }
     }
 
@@ -344,4 +355,39 @@ pub fn center_word_ok(w: &str) -> bool {
     (1..=24).contains(&w.len())
         && w.bytes().next().is_some_and(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
         && w.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+/// `night-light`'s word: the switch of the control center's Displays tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NightSet {
+    Auto,
+    On,
+    Off,
+}
+
+impl NightSet {
+    pub const ALL: [NightSet; 3] = [NightSet::Auto, NightSet::On, NightSet::Off];
+
+    pub fn word(self) -> &'static str {
+        match self {
+            NightSet::Auto => "auto",
+            NightSet::On => "on",
+            NightSet::Off => "off",
+        }
+    }
+
+    pub fn parse(s: &str) -> Option<NightSet> {
+        NightSet::ALL.into_iter().find(|v| v.word() == s)
+    }
+}
+
+/// `voice-set`: what the control center's Voice tab changes. The voice goes by name, never by
+/// the engine's value (which never crosses the socket).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VoiceSet {
+    /// The default speed, in the engine's unit, as the state file holds it.
+    Speed(u16),
+    Voice(String),
+    /// Forget what the page saved: back to the configuration's speed and first voice.
+    Reset,
 }
