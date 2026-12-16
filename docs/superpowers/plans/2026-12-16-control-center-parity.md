@@ -77,7 +77,7 @@ Small product calls, listed in the report for the owner (defaults applied unless
 ## Progress overview
 
 - [x] Lot 0a: room at the ceilings, the moves to `alpheus-common`, the `[quick]` reads (Tasks 1-5) — alone, first
-- [ ] Lot 0b: the verbs, their bodies, the daemon's `not yet`, the clients, the foreground handoff (Tasks 6-10) — alone, after 0a
+- [x] Lot 0b: the verbs, their bodies, the daemon's `not yet`, the clients, the foreground handoff (Tasks 6-10) — alone, after 0a
 - [ ] Lot V1: Voice, daemon side: `voices`, `{voice}`, state file, verbs, sample (Tasks 11-15) — parallel after 0b
 - [ ] Lot V2: Voice, the tab, the helpers, docs, measurements (Tasks 16-19) — after V1, same worktree
 - [ ] Lot P: Power: the battery section, the menu's own rows (Tasks 20-23) — parallel after 0b
