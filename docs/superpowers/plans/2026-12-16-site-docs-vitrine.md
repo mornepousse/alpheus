@@ -135,7 +135,7 @@
 
 ## Lot 2: the doc reader
 
-- [ ] Lot 2 : reader.js, docs.html, check.sh doc links
+- [x] Lot 2 : reader.js, docs.html, check.sh doc links (73097c07..fb9d8872). docs-page.js was run by the reviewer under a fake DOM only: the browser checks of Task 5 Step 4 (anchor landing, TOC, offline failure line, narrow layout) are still to be done by hand. Only http, https, mailto links pass; other schemes become `#`.
 
 ### Task 4: `reader.js`, the reader's pure functions
 
