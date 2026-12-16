@@ -250,3 +250,14 @@ fn keys_reach_the_rows() {
     a.activate(now);
     assert_eq!(sent(&mut a), vec![Request::Do(Op::VoiceSample)]);
 }
+
+#[test]
+fn the_page_is_never_read_on_a_period() {
+    let later = Instant::now() + std::time::Duration::from_secs(3600);
+    for read in [Loadable::Ready(VoiceBody::Off), Loadable::Failed("the alpheus daemon is not running".into()), Loadable::Loading] {
+        let mut a = app_on(|_| {});
+        a.data.voice = read;
+        a.on_tick(later);
+        assert_eq!(sent(&mut a), vec![], "a tick read the Voice page");
+    }
+}
