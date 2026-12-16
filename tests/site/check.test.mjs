@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -146,4 +146,35 @@ test("a link into the reader to a heading the page lacks fails", () => {
   const r = runCheck((dir) => addDocLinks(dir, "configuration.md#no-such-heading"));
   assert.equal(r.code, 1);
   assert.match(r.out, /no heading/);
+});
+
+const siteDir = join(repo, "site");
+const pages = readdirSync(siteDir).filter((f) => f.endsWith(".html"));
+
+test("every page has the menu", () => {
+  const want = [
+    ["index.html", "alpheus"],
+    ["features.html", "Features"],
+    ["docs.html", "Docs"],
+    ["https://github.com/mornepousse/alpheus", "Source"],
+  ];
+  for (const f of pages) {
+    const html = readFileSync(join(siteDir, f), "utf8");
+    const nav = html.match(/<nav aria-label="Topics">([\s\S]*?)<\/nav>/);
+    assert.ok(nav, `${f}: no Topics menu`);
+    const links = [...nav[1].matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => [m[1], m[2]]);
+    assert.deepEqual(links, want, f);
+    const own = nav[1].match(/<a\b[^>]*aria-current="page"[^>]*>/g) || [];
+    if (["index.html", "features.html", "docs.html"].includes(f)) {
+      assert.equal(own.length, 1, `${f}: aria-current`);
+      assert.ok(own[0].includes(`href="${f}"`), `${f}: aria-current on its own entry`);
+    }
+  }
+});
+
+test("install.html is gone and no page links it", () => {
+  assert.ok(!existsSync(join(siteDir, "install.html")));
+  for (const f of pages) {
+    assert.ok(!/href="install\.html/.test(readFileSync(join(siteDir, f), "utf8")), f);
+  }
 });
