@@ -25,6 +25,7 @@ pub mod launcher_ipc;
 pub mod local_time;
 pub mod paths;
 pub mod polkit_request;
+pub mod power_menu;
 pub mod quick_argv;
 pub mod radios;
 pub mod retired;
