@@ -5,8 +5,8 @@
 //! sink's and source's volume and label, and the default sink's and source's
 //! names.
 
+use crate::features::privacy::{self, GraphLink, GraphNode};
 use crate::log::write as log;
-use crate::privacy::{self, GraphLink, GraphNode};
 use crate::system::{DeviceName, Headset, HeadsetMode, Sink, SoundState, Volume};
 use crate::text::clean;
 use std::collections::HashMap;

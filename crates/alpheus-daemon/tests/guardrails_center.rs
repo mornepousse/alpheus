@@ -119,7 +119,7 @@ fn full_bar() -> alpheus_daemon::state::Bar {
     use alpheus_daemon::compositor::{CompositorState, Window, Workspace};
     use alpheus_daemon::config::{BarConfig, ModuleId};
     use alpheus_daemon::features::battery::{Battery, Charge, PowerState};
-    use alpheus_daemon::privacy::{Capture, Indicator};
+    use alpheus_daemon::features::privacy::{Capture, Indicator};
     use alpheus_daemon::state::{Bar, Msg};
     use alpheus_daemon::system::*;
     let ws = |name: &str, output: &str, windows: u16, visible: bool| Workspace {

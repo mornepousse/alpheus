@@ -288,7 +288,7 @@ static POPUPS: [PopupOps; 8] = [
     crate::notify::panel_app::OPS,
     crate::quick::app::OPS,
     crate::features::power::app::OPS,
-    crate::privacy::app::OPS,
+    crate::features::privacy::app::OPS,
     crate::features::resources::app::OPS,
     crate::timer::app::OPS,
 ];

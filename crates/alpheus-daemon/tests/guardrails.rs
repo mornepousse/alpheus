@@ -33,9 +33,9 @@ use alpheus_daemon::features::launcher::run::{RunContext, SYSTEMD_RUN, Spawner, 
 use alpheus_daemon::features::launcher::scan::Catalog;
 use alpheus_daemon::features::launcher::sources::{Entries, SourceEntry};
 use alpheus_daemon::features::power::{Power, PowerAction, PowerEntry};
+use alpheus_daemon::features::privacy::{Capture, Indicator};
 use alpheus_daemon::keys::Key;
 use alpheus_daemon::notify::NotifyView;
-use alpheus_daemon::privacy::{Capture, Indicator};
 use alpheus_daemon::session;
 use alpheus_daemon::session_bus::bus::{Call, DBUS_NAME_FLAG_DO_NOT_QUEUE, Method as TrayMethod, NOTIFICATIONS_NAME_FLAGS, message};
 use alpheus_daemon::session_bus::{
@@ -1150,7 +1150,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The camera scan's debounce (see "A burst of camera triggers is scanned at most one second after its first" in
         // `docs/decisions.md`), built in `Camera::new`: armed only for
         // 300 ms after a device open, close, creation or removal.
-        ("privacy/camera_app.rs", "Timer::", 1),
+        ("features/privacy/camera_app.rs", "Timer::", 1),
         // The quick panel's timer, built in `QuickApp::new`: armed only while it is open and a
         // re-read (150 ms, 300 ms), the reboot question (3 s) or a Wi-Fi deadline is pending, or a
         // Bluetooth call's 30 s deadline (suspended while a code shows), its 4 s `failed` or the 3 s
@@ -1199,7 +1199,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("watch.rs", "Generic::new", 1),
         // The camera watch's inotify fd (see "The camera watch is a second inotify instance" in `docs/decisions.md`): readable only on an open, close,
         // creation or removal of a video device; `drain` reads it to EAGAIN.
-        ("privacy/camera_app.rs", "Generic::new", 1),
+        ("features/privacy/camera_app.rs", "Generic::new", 1),
         // The quick panel's acting Bluetooth connection: inserted only while the
         // Bluetooth detail is open or a call is in flight, removed with it; readable only when BlueZ
         // answers or calls the agent.
@@ -1733,9 +1733,9 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "sources/sway.rs",
     "session.rs",
     "features/power/mod.rs",
-    "privacy/mod.rs",
-    "privacy/camera.rs",
-    "privacy/camera_app.rs",
+    "features/privacy/mod.rs",
+    "features/privacy/camera.rs",
+    "features/privacy/camera_app.rs",
     "sources/dbus/bt.rs",
     "sources/dbus/bt_act.rs",
     "quick/bt_app.rs",
@@ -1775,7 +1775,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/launcher/tools/binds/",
     "quick/more.rs",
     "features/notes/mod.rs",
-    "privacy/app.rs",
+    "features/privacy/app.rs",
     "notify/panel_app.rs",
     "features/battery/",
 ];
@@ -1803,7 +1803,7 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "quick notify osd timer features/notes shield features/power privacy features/resources features/launcher/tools features/battery features/wifi"
+        "quick notify osd timer features/notes shield features/power features/privacy features/resources features/launcher/tools features/battery features/wifi"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
@@ -2319,7 +2319,7 @@ fn the_theme_and_camera_watches_only_read() {
         let name = relative_path(&p);
         let prod = production_code(&t);
         // privacy/camera.rs holds the second inotify instance, on /dev's video nodes.
-        if name == "watch.rs" || name == "privacy/camera.rs" || name == "inotify.rs" {
+        if name == "watch.rs" || name == "features/privacy/camera.rs" || name == "inotify.rs" {
             found |= name == "watch.rs";
             for never in
                 ["fs::write", "create_dir", "OpenOptions", "remove_file", "remove_dir", "fs::rename", "set_permissions", "File::create"]
@@ -3992,7 +3992,7 @@ fn the_keyboards_own_repeat_is_told_from_a_press() {
 fn the_privacy_module_has_no_panicking_path() {
     let files = source_files();
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
-    let mut texts = vec![production_code(raw("privacy/mod.rs")), production_code(raw("privacy/app.rs"))];
+    let mut texts = vec![production_code(raw("features/privacy/mod.rs")), production_code(raw("features/privacy/app.rs"))];
     // The graph's privacy functions only: each body in both views, so neither a token in a comment
     // nor a comment's brace ending a body early can hide a line from the scan.
     for f in ["fn flag(", "fn graph_node(", "pub fn apply_privacy(", "fn track(", "fn bound(", "fn bound_line(", "fn held("] {
@@ -4011,8 +4011,9 @@ fn the_privacy_module_has_no_panicking_path() {
 #[test]
 fn privacy_changed_follows_sharing_for_dnd() {
     let files = source_files();
-    let app =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "privacy/app.rs").expect("privacy/app.rs").1);
+    let app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/privacy/app.rs").expect("features/privacy/app.rs").1,
+    );
     let changed = function_body(&app, "pub(crate) fn privacy_changed(");
     let (sync, follow) = (changed.find("self.privacy_timer_sync()"), changed.find("self.dnd_sharing_follow()"));
     assert!(matches!((sync, follow), (Some(s), Some(f)) if s < f), "dnd_sharing_follow after the timer sync: {changed}");
@@ -4027,7 +4028,7 @@ fn the_privacy_timer_is_bar_level_and_fired_before_due() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (app, popup) = (src("privacy/app.rs"), src("popup.rs"));
+    let (app, popup) = (src("features/privacy/app.rs"), src("popup.rs"));
     let tick = function_body(&app, "pub(crate) fn privacy_tick(");
     let (fired, due) = (tick.find(".fired()"), tick.find(".due("));
     assert!(matches!((fired, due), (Some(f), Some(d)) if f < d), "the dropped source forgotten first: {tick}");
@@ -4084,7 +4085,7 @@ fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
 
 fn camera_sources() -> Vec<(&'static str, String)> {
     let files = source_files();
-    ["privacy/camera.rs", "privacy/camera_app.rs"]
+    ["features/privacy/camera.rs", "features/privacy/camera_app.rs"]
         .into_iter()
         .map(|name| (name, production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)))
         .collect()
@@ -4094,7 +4095,7 @@ fn camera_sources() -> Vec<(&'static str, String)> {
 /// can satisfy one of those checks, nor move a body's boundaries.
 fn camera_code() -> Vec<(&'static str, String)> {
     let files = source_files();
-    ["privacy/camera.rs", "privacy/camera_app.rs"]
+    ["features/privacy/camera.rs", "features/privacy/camera_app.rs"]
         .into_iter()
         .map(|name| {
             let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
@@ -4119,7 +4120,7 @@ fn the_camera_watch_has_no_panicking_path() {
 fn the_camera_watch_opens_nothing_under_dev() {
     let sources = camera_sources();
     let dev = &sources[0];
-    assert_eq!(dev.0, "privacy/camera.rs");
+    assert_eq!(dev.0, "features/privacy/camera.rs");
     for never in ["File::open", "OpenOptions", "fs::read("] {
         assert!(!dev.1.contains(never), "{never} in privacy/camera.rs's production code");
     }
@@ -4344,7 +4345,7 @@ fn the_hooks_are_fed_where_state_changes() {
         ("startup.rs", "fn on_bar_message(", "hooks_msg("),
         ("notify/app.rs", "fn dnd_apply(", "hooks_dnd("),
         ("appearance.rs", "fn publish_mode(", "hooks_mode("),
-        ("privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
+        ("features/privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
         ("startup.rs", "pub fn run(", "hooks_started("),
         ("shield/app.rs", "fn shield_readable(", "hooks_shield("),
     ] {

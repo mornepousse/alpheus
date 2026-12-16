@@ -19,10 +19,10 @@
 //! camera adds no name", "A video node udev has not opened to the user yet is watched again when its
 //! attributes change").
 
+use crate::features::privacy::Indicator;
 use crate::inotify::{Event, Events, Inotify};
 use crate::log::write as log;
 use crate::pipewire::drawable;
-use crate::privacy::Indicator;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;

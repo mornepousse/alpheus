@@ -22,9 +22,9 @@ use crate::clock::LocalTime;
 use crate::compositor::CompositorState;
 use crate::config::{BarConfig, ModuleId};
 use crate::features::battery::PowerState;
+use crate::features::privacy::Privacy;
 use crate::media::MediaView;
 use crate::notify::NotifyView;
-use crate::privacy::Privacy;
 use crate::session_bus::icons::TrayIcon;
 use crate::system::{BtState, BtView, NetState, ProfileState, Resources, Sample, SoundState, VpnState, WifiState};
 use crate::timer::TimerChip;
@@ -340,8 +340,8 @@ mod tests {
     // ---- privacy ----
 
     fn holding_the_mic() -> SoundState {
-        let mic = crate::privacy::Indicator { names: vec!["firefox".into()], unnamed: false };
-        SoundState { capture: Some(crate::privacy::Capture { mic, ..Default::default() }), ..SoundState::default() }
+        let mic = crate::features::privacy::Indicator { names: vec!["firefox".into()], unnamed: false };
+        SoundState { capture: Some(crate::features::privacy::Capture { mic, ..Default::default() }), ..SoundState::default() }
     }
 
     #[test]
@@ -383,7 +383,7 @@ mod tests {
         assert!(b.privacy.shown().screen.active(), "the off-delay still applies");
         b.privacy_at(&Msg::Compositor(None), now);
         assert!(b.privacy.deadline().is_some());
-        assert!(b.privacy.due(now + crate::privacy::OFF_DELAY));
+        assert!(b.privacy.due(now + crate::features::privacy::OFF_DELAY));
         assert!(!b.privacy.shown().screen.active());
     }
 

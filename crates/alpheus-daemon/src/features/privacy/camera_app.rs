@@ -19,8 +19,8 @@
 //! event loop", "The camera watch is a second inotify instance").
 
 use crate::deadline::DeadlineTimer;
+use crate::features::privacy::camera::{CameraWatch, scan, scan_deadline};
 use crate::log::write as log;
-use crate::privacy::camera::{CameraWatch, scan, scan_deadline};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
 use smithay_client_toolkit::reexports::calloop::{Interest, LoopHandle, Mode as Trigger, PostAction};

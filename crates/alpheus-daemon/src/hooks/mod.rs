@@ -23,8 +23,8 @@
 
 use crate::config::{HooksConfig, ModuleId, OsdConfig};
 use crate::features::battery::{Battery, Charge, PowerState};
+use crate::features::privacy::Capture;
 use crate::modules::{Needs, needs_of};
-use crate::privacy::Capture;
 use crate::state::{Failed, Msg};
 use crate::system::{BtState, Link, NetState, Profile, ProfileState};
 use crate::text;
