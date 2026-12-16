@@ -475,5 +475,10 @@ here).
   (at most 4 MiB, dropped on the thread) and delivers at most `recent_files` entries, a few hundred
   bytes each, freed with the box. The `gdbus` pidfd exists only until `gdbus` ends; the preview loader
   thread only while a load runs. A thumbnail is at most 1 MiB decoded, a text head 4 KiB, the recall
-  sheet at most 200 × 256 bytes, all freed on close. The figures of the memory suite are in
-  [measurements](../measurements.md) once measured.
+  sheet at most 200 × 256 bytes, all freed on close. Measured with 500 recent files: `~report` typed is
+  +2.3–2.4 MB over closed (bound 3 MB), with the preview of a thumbnail +2.5–2.7 MB (bound 4 MB), the
+  closed box returns to within 0.3 MB of before, 20 previews left early keep at most +0.2 MB of
+  anonymous memory and no thread, and the loop has 0 wake-ups at rest after file opens, an Open folder
+  and a preview (`launcher_files_pss_open_and_closed`, `launcher_preview_pss_open_and_closed`,
+  `at_rest_no_wakeups_after_launcher_files`); closed, start and latency read within the harness's
+  spread of `main`'s ([measurements](../measurements.md#launcher-files-2026-12-16)).

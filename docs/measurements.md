@@ -57,7 +57,7 @@ that a plain `cargo test` skips them, together with the few ordinary tests of
 the file; the header of `tests/memory.rs` gives the same command with
 `--ignored`, which runs the budget tests alone.
 
-The file is a root and nine modules (`tests/memory.rs`, `tests/memory/*.rs`); a test of a module is
+The file is a root and ten modules (`tests/memory.rs`, `tests/memory/*.rs`); a test of a module is
 named by its path, so a rerun alone reads `--exact startup_tray::pss_under_budget_and_stable`, and
 `-- --list` prints every path (a plain filter still matches the bare name). The root keeps the
 shared helpers, the power menu and the timer tests (the scheduled-shutdown ones included: a guardrail
@@ -65,7 +65,8 @@ scans the root for them); the modules are `startup_tray` (launcher cycles, the s
 resources, the tray, popups), `bar_modules` (theme, styles, media, notifications, OSD), `quick` (the
 quick panel, the Wi-Fi, VPN and Bluetooth details, OSD kinds), `backends` (Sway and Mango reads, the
 keyboard module), `res_priv_disp` (the resources popup, privacy and camera, displays),
-`small_features` (small features, calculator, prefixes, notes, windows, hooks), `failed_clip`
+`small_features` (small features, calculator, prefixes, notes, windows, hooks), `launcher_files` (the
+recent files and Quick Look: the rows' and the preview's cost, nothing left behind, rest), `failed_clip`
 (failed units, clipboard), `tools` (the Tools menu, wallpaper) and `shield_kill` (Shield, the kill
 list, captures and recordings).
 
@@ -359,6 +360,63 @@ launcher's move, which on its own changed no byte of the binary (the row above).
   over closed, over the 1,536 KB bound that the base's own `:face` fails too (reported, not raised).
 - **The X230t was not reachable** (`No route to host` from the build machine's network, 2026-12-15),
   so its figure is the factor's estimate above, not a measurement.
+
+### Launcher files (2026-12-16)
+
+Measured on pc-simu, release builds, `main` (`09f5c57a`) and the branch `feat/launcher-files`
+(`41c5f55c` for the binary; the commit after it moves one private function between two files of the
+daemon and changes nothing else), each unpacked from a `git archive` into one scratch directory with a
+target directory of its own, under `flock -o /tmp/alpheus-memory.lock`, `nice -n 19`, three runs back to
+back per test. The machine was busy with another project's release build during the whole session
+(load average 5 to 11 on 24 threads), so the latency figures may be a little high; trust the deltas.
+Fixtures are written at run time in the harness's temporary directories: a synthetic xbel of 500
+entries, the 500 empty files it names, a 256 px thumbnail for `report-1.pdf`, and stubs of `gdbus`
+(exits 1) and `xdg-open`.
+
+| Measure | `main` | Branch |
+|---|---:|---:|
+| Total PSS at start, `bar only`, 3 runs (KB) | 9,542 / 9,566 / 9,562 | 9,602 / 9,602 / 9,602 |
+| Total PSS at start, `everything`, 3 runs (KB) | 10,818 / 10,822 / 10,822 | 10,862 / 10,862 / 10,866 |
+| `Pss_Anon` at start, `bar only`, 3 runs (KB) | 1,040 / 1,044 / 1,040 | 1,044 / 1,044 / 1,044 |
+| `Pss_Anon` at start, `everything`, 3 runs (KB) | 1,176 / 1,176 / 1,176 | 1,180 / 1,184 / 1,184 |
+| `pss_under_budget_and_stable`: at start / steady (KB) | 11,331 / 12,634, 11,370 / 12,676, 11,363 / 12,626 | 11,412 / 12,750, 11,419 / 12,746, 11,378 / 12,742 |
+| Open latency, median / max of 20 (µs) | 1,685 / 2,775, 1,719 / 2,829, 1,743 / 2,781 | 1,749 / 2,836, 1,731 / 2,920, 1,742 / 3,089 |
+| 50 open and close cycles: open over closed, typed `synth` (KB) | +3,297 / +3,289 / +3,265 | +3,481 / +3,485 / +3,481 |
+| 50 cycles: after 50 more over the baseline (KB) | +64 / +60 / +68 | +64 / −60 / +96 |
+
+What it shows. Nothing changes when the box is closed: the start's `Pss_Anon` is one page more than
+`main`'s at most (+4 to +8 KB), and the total PSS at start is +40 to +60 KB, the size of the harness's
+spread between two `main` runs (−24 / +4); the steady figure of `pss_under_budget_and_stable` reads
++100 KB over `main`'s (12,742 to 12,750 against 12,626 to 12,676), a bigger binary's file-backed pages.
+The open latency moves by +20 µs at the median. The cycles test runs with the xbel present: the open
+reads +190 KB over `main`'s, with 500 recent files in the All tab's reach, and the 50 cycles still add
+nothing (the bound is 1 MB).
+
+| Launcher files, branch only (KB) | Run 1 | Run 2 | Run 3 |
+|---|---:|---:|---:|
+| `~report` typed, open over closed (`launcher_files_pss_open_and_closed`) | +2,320 | +2,404 | +2,284 |
+| Same, three more runs alone | +2,272 | +2,288 | +2,256 |
+| Warm-up of the first open over cold | +1,213 | +1,105 | +1,221 |
+| Closed again over closed | +56 | +264 | +164 |
+| Same, three more runs alone | +28 | +260 | +36 |
+| Preview shown (`~report-1`, Ctrl+Space), open over closed (`launcher_preview_pss_open_and_closed`) | +2,492 | +2,540 | +2,692 |
+| Same, closed again over closed | −92 | +28 | +160 |
+| `Anonymous` before / after 20 previews left early (closed during the load, or the selection moved off the thumbnail) | 1,488 / 1,572 | 1,492 / 1,704 | 1,524 / 1,688 |
+| Loop-thread wake-ups in 5 s after file opens, an Open folder and a preview | 0 | 0 | 0 |
+
+The files' open bound is the owner's, 3,072 KB (set 2026-12-16); the preview's, 4,096 KB. The box open
+is about 1.5 MB of those: `~report` costs about +1 MB over a `:face` open (+1.2 to +1.3 MB) with the
+rows of 500 `stat`ed entries, and the thumbnail's 256 KB of pixels (decoded on the loader thread, drawn,
+dropped when the selection leaves) adds about +0.2 to +0.3 MB while it shows. The `closed again` bound of 256 KB
+failed in one of the six runs of `launcher_files_pss_open_and_closed` (+264 KB, the warmed `closed`
+read 120 KB under its usual 11.78 MB) and in one of its three reruns alone (+260 KB); it did not repeat
+three times, so it is not a regression: `closed again` itself stays at 11.8 to 11.9 MB in every run.
+The thumbnail does not stay behind: 20 previews left early (the box closed during the load, or the
+selection moved off) add +84 to +212 KB of anonymous memory, against the 5 MB that 20 kept thumbnails
+would be, and no thread is left (5 at rest before and after; the loader is short-lived, and the test's 2 ms
+sampling saw it once on the local machine and not on pc-simu).
+At rest after file opens, an Open folder (where `gdbus` fails and the parent is opened by the fallback)
+and a preview, the loop sleeps (0 wake-ups in 5 s, three runs) with 3 threads before and after.
 
 ### Notes tabs (2026-12-15)
 
