@@ -370,3 +370,19 @@ fn recall_moves_and_clicks() {
     assert_eq!(l.click(0, false), Outcome::Redraw);
     assert_eq!(l.query, "one", "a click picks the row as Enter does");
 }
+
+/// A click on a row of the open action list runs that action, past the last result too: the list has
+/// more lines than the search has results (one file, four actions).
+#[test]
+fn a_click_on_an_action_row_runs_it_with_either_button() {
+    let mut l = on_a_file("");
+    assert_eq!(l.results.len(), 1);
+    l.key(Key::CtrlK);
+    assert_eq!(action(l.click(3, false)), Some(FileAction::CopyName));
+    assert!(l.action_list.is_none());
+    l.key(Key::CtrlK);
+    assert_eq!(action(l.click(1, true)), Some(FileAction::OpenFolder), "a right click runs it as a left one");
+    l.key(Key::CtrlK);
+    assert_eq!(l.click(9, false), Outcome::Redraw, "below the last action: the list closes, nothing runs");
+    assert!(l.action_list.is_none());
+}

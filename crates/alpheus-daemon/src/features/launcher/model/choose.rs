@@ -230,11 +230,12 @@ impl Launcher {
         if self.recall.is_some() {
             return self.recall_click(index);
         }
-        if index >= self.results.len() {
-            return Outcome::Nothing;
-        }
+        // The open list's lines are not the results: it has its own bound (`run_listed`).
         if let Some(list) = self.action_list.take() {
             return self.run_listed(list, index);
+        }
+        if index >= self.results.len() {
+            return Outcome::Nothing;
         }
         let had_message = self.message.take().is_some();
         let on_clear = matches!(self.results[index].source, Source::ClipClear);
