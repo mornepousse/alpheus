@@ -330,6 +330,25 @@ fn ctrl_space_toggles_and_follows() {
     assert_eq!(l.key(Key::Escape), Outcome::Close, "a second Esc closes the box");
 }
 
+/// The identity the draw compares to skip an unchanged frame: the shown thumbnail's file and request.
+#[test]
+fn a_shown_thumbnail_has_an_identity_that_follows_its_file_and_request() {
+    let thumb = || PreviewContent::Thumb(Thumb { width: 1, height: 1, rgba: vec![0; 4] });
+    let mut l = on_files();
+    assert_eq!(l.thumbnail_id(), None, "off: no thumbnail");
+    l.key(Key::CtrlSpace);
+    let first = l.preview_wants().expect("the selected file");
+    let path = l.recent.as_ref().and_then(|r| r.get(first)).map(|f| f.path.clone()).unwrap();
+    l.set_preview(path.clone(), PreviewContent::Text("x".into()));
+    assert_eq!(l.thumbnail_id(), None, "a text head is not a thumbnail");
+    l.set_preview(path.clone(), thumb());
+    assert_eq!(l.thumbnail_id(), Some((path.as_str(), 0)));
+    l.preview.as_mut().unwrap().generation += 1;
+    assert_eq!(l.thumbnail_id(), Some((path.as_str(), 1)), "another request is another thumbnail");
+    l.key(Key::Down);
+    assert_eq!(l.thumbnail_id(), None, "the selection left the loaded file");
+}
+
 fn kept(l: &Launcher) -> bool {
     l.preview.as_ref().is_some_and(|p| p.loaded.is_some())
 }

@@ -269,6 +269,8 @@ pub struct OpenLauncher {
     shown_logged: bool,
     /// Rows last committed: an unchanged frame is not repainted.
     last: Option<Boxed>,
+    /// The thumbnail (file, request) committed with `last`: the rows do not carry its pixels.
+    last_thumb: Option<(String, u64)>,
     /// A draw found both buffers held by the compositor: drawn again after the release
     /// (`launcher_after_dispatch`), so a burst of redraws coalesces instead of growing the pool.
     waiting: bool,
@@ -418,6 +420,7 @@ impl App {
             configured: false,
             shown_logged: false,
             last: None,
+            last_thumb: None,
             client_watch: None,
         });
         self.launcher_keyboard_acquire(qh);

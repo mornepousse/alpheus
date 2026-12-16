@@ -204,6 +204,16 @@ impl Launcher {
         state.loaded.as_ref().filter(|(p, _)| *p == file.path).map(|(_, c)| c)
     }
 
+    /// The shown thumbnail's file and the request that loaded it: the draw skips an unchanged frame
+    /// only while this is unchanged too (the rows do not carry the pixels).
+    pub fn thumbnail_id(&self) -> Option<(&str, u64)> {
+        let state = self.preview.as_ref()?;
+        match self.preview()? {
+            PreviewContent::Thumb(_) => state.loaded.as_ref().map(|(p, _)| (p.as_str(), state.generation)),
+            _ => None,
+        }
+    }
+
     /// The selection left the loaded file: its content is freed (the pane stays on).
     pub fn release_preview_content(&mut self) {
         if self.preview().is_none()

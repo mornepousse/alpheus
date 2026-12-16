@@ -514,15 +514,19 @@ fn the_draw_syncs_the_preview_before_it_renders() {
 }
 
 /// A thumbnail is blitted over the painted rows, and the rows do not carry its pixels: the draw is
-/// never skipped as "the frame on screen" while the pane shows one.
+/// skipped as "the frame on screen" only when the rows AND the shown thumbnail (its file and request)
+/// are unchanged, and the committed thumbnail is remembered for the next comparison.
 #[test]
-fn the_draw_is_not_skipped_while_a_thumbnail_shows() {
+fn the_draw_is_skipped_only_when_the_rows_and_the_thumbnail_are_unchanged() {
     let prod = production_code_without_comments(&file("features/launcher/surface/draw.rs"));
     let body = function_body(&prod, "fn launcher_draw(");
     let skip = body.find("open.last.as_ref() == Some(&rows)").expect("launcher_draw skips an unchanged frame");
     let line = &body[skip..body[skip..].find('{').map_or(body.len(), |e| skip + e)];
-    assert!(line.contains("!thumbnail"), "the skip must not hold for a thumbnail: {line}");
-    assert!(body[..skip].contains("let thumbnail = matches!(open.model.preview(), Some(PreviewContent::Thumb(_)))"), "{body}");
+    assert!(line.contains("thumbnail == on_screen"), "the skip needs the same thumbnail on screen: {line}");
+    assert!(!line.contains("!thumbnail"), "no blanket never-skip rule any more: {line}");
+    assert!(body[..skip].contains("let thumbnail = open.model.thumbnail_id()"), "{body}");
+    assert!(body[..skip].contains("open.last_thumb"), "the thumbnail on screen is the committed one: {body}");
+    assert!(body[skip..].contains("open.last_thumb = thumbnail"), "a commit remembers its thumbnail: {body}");
 }
 
 /// Quick Look's loader is the one thread of the launcher's files: spawned only in `preview.rs`, only
