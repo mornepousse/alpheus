@@ -1,15 +1,6 @@
 //! The notification panel: what it shows, how its selection moves, and what a key or a press on it
 //! asks for.
 //!
-//! This is the pure half of the panel. It shows:
-//! - the media card when a player is shown: the media popup's own rows, keys and press map;
-//! - the history, newest first, two lines an entry;
-//! - "Do not disturb ○/●" and "Clear all".
-//!
-//! It also holds the window over a history taller than the room, its keys and its mouse hit map.
-//! The other half, `panel_app.rs`, opens the popup (`PopupBody::Panel`), reads the server and the
-//! players, and carries out the action this file answers with.
-//!
 //! Never:
 //! - talk to a bus, start a thread or run a command;
 //! - panic (a guardrail, `the_notification_server_has_no_panicking_path`, covers this file).

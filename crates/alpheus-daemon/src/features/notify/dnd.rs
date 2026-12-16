@@ -1,12 +1,6 @@
 //! Do-not-disturb as a model: on or off, with an end when timed, and a flag saying a screen capture
 //! turned it on.
 //!
-//! This is the pure half of do-not-disturb. `Dnd` is the state and the changes made to it (a verb,
-//! a capture starting or ending, the end being reached), `Saved` (in `alpheus_common::dnd_file`, which the control
-//! center reads too) is the state file's text. The other half, `app.rs`, applies a state: it writes the file, tells the server and
-//! the bell, and arms the timer of the end. Times here are Unix seconds (counted from 1 January
-//! 1970) handed in by the caller.
-//!
 //! Never:
 //! - read the clock, a file or a setting: the caller passes `now` and the file's text;
 //! - start anything (a thread, a process, a timer);

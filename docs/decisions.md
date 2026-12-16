@@ -1146,7 +1146,7 @@ as off, `sharing` reads as off (a capture still running turns it back on when ev
 contents that cannot be read read as on, because an existing file was always "on". When what was read
 differs from what is saved, the file is rewritten or removed at once.
 
-Date: 2026-11-15 · Source: tests `loaded_drops_a_past_end_and_a_sharing_state`, `saved_forms_round_trip` and `an_end_with_a_sign_or_no_space_after_until_is_unreadable` (`notify/dnd.rs`); headless `a_past_or_sharing_dnd_file_is_cleaned_at_start`
+Date: 2026-11-15 · Source: tests `loaded_drops_a_past_end_and_a_sharing_state`, `saved_forms_round_trip` and `an_end_with_a_sign_or_no_space_after_until_is_unreadable` (`features/notify/dnd.rs`); headless `a_past_or_sharing_dnd_file_is_cleaned_at_start`
 
 Status: awaiting confirmation at the trial
 
@@ -1191,7 +1191,7 @@ bubbles (their ids and revisions); closed again for the same stack, it stays clo
 changes, so there is never a create-and-close loop. A close followed in the same dispatch batch by an
 output going is that output's loss (an unplug) and does not spend the one reopen.
 
-Date: 2026-10-09 · Source: guardrail `the_osd_and_the_bubbles_are_created_on_the_overlay_layer`; tests `a_compositor_close_reopens_once_per_stack` and `a_close_from_an_unplug_is_not_the_stacks_one_reopen` (`notify/bubbles_surface.rs`)
+Date: 2026-10-09 · Source: guardrail `the_osd_and_the_bubbles_are_created_on_the_overlay_layer`; tests `a_compositor_close_reopens_once_per_stack` and `a_close_from_an_unplug_is_not_the_stacks_one_reopen` (`features/notify/bubbles_surface.rs`)
 
 ### The bubbles move to the focused output only when the stack changes
 

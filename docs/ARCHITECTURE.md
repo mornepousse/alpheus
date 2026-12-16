@@ -277,7 +277,7 @@ Each move updates its row.
 | [Launcher](features/launcher.md) | `features/launcher/` (`files.rs` and `files/` the recent files and Quick Look, `actions.rs` the action list, `queries.rs` the query history, `symbols.rs` and `symbols/` the `:` tables, pure) | yes |
 | [Media](features/media.md) | `features/media/`, `session_bus/mpris.rs` | yes |
 | [Notes](features/notes.md) | `features/notes/` (`mod.rs` re-exports `NotesApp`; `text.rs`, `lines.rs`, `keys.rs`, `model.rs`, `view.rs`, `store.rs`, `marks.rs`, `tabs.rs` the pure parts; `app.rs`, `paste.rs`, `surface.rs`, `switch.rs` the glue) | yes |
-| [Notifications](features/notifications.md) | `notify/`, `session_bus/`, `quick/dnd.rs` | no |
+| [Notifications](features/notifications.md) | `features/notify/`, `session_bus/`, `quick/dnd.rs` | yes |
 | [On-screen display](features/osd.md) | `features/osd/` | yes |
 | [Portal](features/network.md) (the captive portal's bubble) | `features/portal/` (`mod.rs` the pure machine, `config.rs` `[network]`, `app.rs` the wiring) | yes |
 | [Power menu and profiles](features/power.md) | `power/`, `sources/dbus/power.rs` | no |
@@ -408,7 +408,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
   `the_parallel_branches_are_named_only_in_tools_join`,
   `the_kill_list_has_no_panicking_path_and_logs_fixed_words`, `open_folder_watches_only_gdbus`,
   `the_query_history_is_written_only_by_queries_rs`, `the_preview_loader_starts_only_behind_its_running_flag`.
-- **`notify/`** ([notifications](features/notifications.md)). The model of alpheus's own
+- **`features/notify/`** ([notifications](features/notifications.md)). The model of alpheus's own
   `org.freedesktop.Notifications` server, the bubbles (`bubbles_surface.rs`), the panel under the
   bell and the battery alerts; the server itself is `session_bus/notifications.rs`. It never
   panics on a client's text and never logs it.

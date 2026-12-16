@@ -1,21 +1,14 @@
-//! The notifications module on the daemon's state: where the server starts, the bell, do-not-disturb,
+//! The notifications module on the daemon's state: the server's start, the bell, do-not-disturb,
 //! Clear all, the battery and failed-units notices, and the `alpheus-launch` verbs.
-//!
-//! This is the wiring half of the notifications. The server (`session_bus/notifications.rs`) starts
-//! on the tray's session connection when the tray runs, else on the bar's own link; the model it
-//! serves is in `mod.rs`. This file gives the bell its view, applies every do-not-disturb change
-//! through one path (`dnd_apply`: kept, logged, persisted, handed to the server, the timer moved),
-//! and answers the verbs `--dnd` and `--clear-notifications`. It runs on the event loop. The bubbles
-//! and the panel reach the server through `App::notify_do` (`tray/bridge.rs`).
 //!
 //! Never:
 //! - start a thread or run a command (a guardrail, `the_tray_spawns_no_thread`, covers this file);
 //! - set the do-not-disturb flag anywhere but `dnd_apply` and `dnd_load` (a guardrail,
 //!   `every_dnd_change_goes_through_dnd_apply`);
 //! - arm its timer except while a timed do-not-disturb is on (`dnd_timer_sync`);
-//! - treat an alert or a notice as given while the server does not hold the name: `failed_deliver` and the battery's
-//!   `battery_deliver` (`features/battery/app.rs`) pass `serving`, and what is held back is offered
-//!   again when the server starts serving;
+//! - treat an alert or a notice as given while the server does not hold the name: `failed_deliver`
+//!   and the battery's `battery_deliver` (`features/battery/app.rs`) pass `serving`, and what is held
+//!   back is offered again when the server starts serving;
 //! - panic (a guardrail, `the_notification_server_has_no_panicking_path`, covers this file).
 //!
 //! See: docs/features/notifications.md, and

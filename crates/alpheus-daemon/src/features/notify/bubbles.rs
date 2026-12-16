@@ -1,12 +1,6 @@
 //! The notification bubbles' layout: each shown notification as a boxed set of rows, where it sits in
 //! the stack, and what a click on it does.
 //!
-//! This is the pure half of the bubbles. A bubble is the glyph, the app name and the time, then the
-//! summary in bold, then up to three body lines with their newlines kept. This file also places the
-//! bubbles in the stack (logical pixels, a gap between two), says which bubble a pointer falls on,
-//! gives the input region, and says what a left click does. The other half, `bubbles_surface.rs`,
-//! owns the Wayland surface, draws what this file lays out and handles the pointer.
-//!
 //! Never:
 //! - talk to Wayland or a bus, start a thread or run a command;
 //! - read the clock: the time a bubble shows is passed in (`now`, local minutes since 1970);

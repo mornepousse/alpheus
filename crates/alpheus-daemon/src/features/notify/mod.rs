@@ -1,15 +1,5 @@
 //! The notification server's model: what a client sent, cleaned and capped, and which of it shows.
 //!
-//! This is the pure half of the notification server. The cleaners (`app_text`, `summary_text`,
-//! `body_text`, `hint_text`, `action`) turn a client's raw fields into capped plain text, and
-//! `Center` holds everything after that: ids, tags and revisions, the timeouts, the spam guards
-//! (a 1 s merge window, a token bucket per application, a cap on live bubbles), the history,
-//! do-not-disturb, the unread count, the rules of `[[notifications.rules]]`, and which bubbles
-//! show. The D-Bus side decodes a call in `session_bus/codec.rs` and calls the cleaners here;
-//! `app.rs` is the daemon's side (the bell, do-not-disturb, Clear all, the `alpheus-launch`
-//! verbs), `bubbles.rs` and `bubbles_surface.rs` the bubbles, `panel.rs` and `panel_app.rs` the
-//! panel, `dnd.rs` a small model (the battery alerts are in `features/battery/alert.rs`).
-//!
 //! Never:
 //! - name D-Bus, or start anything (a thread, a process, a timer);
 //! - read the clock: the callers pass `now` (an `Instant`) and `at` (the local time in minutes,
@@ -20,10 +10,10 @@
 //!
 //! See: docs/features/notifications.md, and
 //! docs/decisions.md ("A bubble's timeout follows its urgency", "A bubble is given by guards in a
-//! fixed order, and a critical one always shows", "A bubble's timeout starts when it first shows", "An identical notification within one second is
-//! merged, unless it would add a bubble", "A notification's text is cleaned in one linear pass",
-//! "An unknown `replaces_id` is accepted as that id", "A rule is matched on the whole app name, any
-//! case").
+//! fixed order, and a critical one always shows", "A bubble's timeout starts when it first shows",
+//! "An identical notification within one second is merged, unless it would add a bubble", "A
+//! notification's text is cleaned in one linear pass", "An unknown `replaces_id` is accepted as
+//! that id", "A rule is matched on the whole app name, any case").
 
 use crate::config::{NotificationsConfig, NotifyRule, RuleAction, RuleUrgency};
 use crate::grid::text_width;

@@ -1,11 +1,6 @@
 //! The notification panel's wiring: opening it from the bell, carrying out what a key or a press
 //! asks for, and repainting it after each change.
 //!
-//! This is the wiring half of the panel. A left press on the bell toggles the popup; the actions
-//! are the card's controls, invoking a notification, removing one, do-not-disturb and clearing;
-//! `panel_refresh` repaints the panel after anything that may change what it shows. The pure half,
-//! `panel.rs`, holds the selection and says what each key or press asks for.
-//!
 //! Never:
 //! - mark the history read before the popup has opened (a guardrail,
 //!   `the_panel_marks_read_only_after_it_opened`, reads `panel_toggle`);

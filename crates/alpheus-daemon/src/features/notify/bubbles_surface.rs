@@ -1,13 +1,6 @@
 //! The notification bubbles' Wayland side: the layer surface, its buffers, the pointer and the expiry
 //! timer.
 //!
-//! This is the wiring half of the bubbles. There is one `Overlay` layer surface on the focused
-//! output (the compositor's choice when that is unknown), anchored at the top only: centred, under
-//! the bar's exclusive zone (zone 0), sized to the stack. It takes no keyboard, has an input region
-//! per bubble and a pool of its own. Everything lives in `OpenBubbles`, created with the first
-//! bubble and dropped whole with the last, so nothing of it stays resident. The pure half,
-//! `bubbles.rs`, lays the stack out; this file paints it and acts on a click.
-//!
 //! Never:
 //! - keep a surface or a pool while no bubble shows, or the timer armed except while a live bubble
 //!   has a finite expiry;
