@@ -128,6 +128,19 @@ fn a_scope_that_cannot_start_retries_the_fallback_bare() {
     assert_eq!(calls.last().map(String::as_str), Some("xdg-open /home/user/Documents"), "retried without systemd-run");
 }
 
+#[test]
+fn a_scope_that_fails_for_another_reason_is_not_retried_bare() {
+    use alpheus_common::exec::ExecError;
+    let fake = fake();
+    let scoped = format!("{} xdg-open /home/user/Documents", SYSTEMD_RUN.join(" "));
+    fake.respond(&scoped, Err(ExecError::Io("denied".into())));
+    fake.ok("xdg-open /home/user/Documents", "");
+    let mut run = begin(&fake, items("/home/user/Documents/report.pdf", Spawner::SystemdScope)).unwrap();
+    fake.children()[0].end(Some(1));
+    assert!(run.ended(&fake));
+    assert!(!fake.calls().iter().any(|c| c == "xdg-open /home/user/Documents"), "only a missing systemd-run falls back bare");
+}
+
 type Loop = EventLoop<'static, ()>;
 
 /// A socket pair's source on a loop of `()`, standing for the call's pidfd: the writer, and how many
