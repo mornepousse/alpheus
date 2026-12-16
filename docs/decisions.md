@@ -741,7 +741,7 @@ indicator stays lit even when the app muted its own stream, since the app still 
 microphone. Only the default source's mute changes how it is drawn: the glyph is dim, and so is the
 popup's heading.
 
-Date: 2026-10-16 · Source: tests `an_app_muted_stream_still_lights_the_microphone`, `the_microphone_dims_with_the_default_source_mute` and `the_popups_width_counts_the_glyph_of_a_heading` (`privacy/tests.rs`; the note "The model has no per-stream mute" is in the first)
+Date: 2026-10-16 · Source: tests `an_app_muted_stream_still_lights_the_microphone`, `the_microphone_dims_with_the_default_source_mute` and `the_popups_width_counts_the_glyph_of_a_heading` (`features/privacy/tests.rs`; the note "The model has no per-stream mute" is in the first)
 
 Status: awaiting confirmation at the trial
 
@@ -751,7 +751,7 @@ When a device video source (a v4l2 or libcamera device, or a source with the Cam
 and no link from it is seen, the camera indicator is lit with no app name. The same holds for a
 running screen producer, as long as no link has named a screen holder.
 
-Date: 2026-10-16 · Source: tests `a_running_camera_with_no_link_lights_it_unnamed` and `a_camera_is_a_device_video_source_linked_to_a_video_stream`; the screen case is `capture` in `privacy/mod.rs`
+Date: 2026-10-16 · Source: tests `a_running_camera_with_no_link_lights_it_unnamed` and `a_camera_is_a_device_video_source_linked_to_a_video_stream`; the screen case is `capture` in `features/privacy/mod.rs`
 
 ### An indicator going off stays shown for half a second
 
@@ -799,7 +799,7 @@ means "look again". What is shown comes from one scan of `/proc`, because a coun
 queue). The scan reads the links of `<pid>/fd` of the daemon's own user, never opens anything under
 `/dev`, and names a holder by its `comm`.
 
-Date: 2026-10-20 · Source: tests `a_holder_is_named_by_its_comm`, `a_process_of_another_user_is_skipped`, `an_open_and_a_close_of_a_node_are_triggers` and `a_node_touched_again_is_not_counted_twice` (`privacy/camera.rs`); guardrail `the_camera_watch_opens_nothing_under_dev`
+Date: 2026-10-20 · Source: tests `a_holder_is_named_by_its_comm`, `a_process_of_another_user_is_skipped`, `an_open_and_a_close_of_a_node_are_triggers` and `a_node_touched_again_is_not_counted_twice` (`features/privacy/camera.rs`); guardrail `the_camera_watch_opens_nothing_under_dev`
 
 ### A burst of camera triggers is scanned at most one second after its first
 
@@ -1937,7 +1937,7 @@ running then is let go, never killed (a kill would leave its file unplayable), a
 logged as not confirmed. An ending at shutdown is a log word only, never a notice: the notification
 server is alpheus's own and stops with the daemon, so nobody would see it. Nothing is persisted: a recording is never adopted after a restart.
 
-Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`captures/record/tests.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`privacy/tests.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`features/launcher/tools/catalog/tests.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
+Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`captures/record/tests.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`features/privacy/tests.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`features/launcher/tools/catalog/tests.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
 
 ### Large blocks are always mapped on their own
 

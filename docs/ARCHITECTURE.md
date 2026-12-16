@@ -281,7 +281,7 @@ Each move updates its row.
 | [On-screen display](features/osd.md) | `osd/` | no |
 | [Portal](features/network.md) (the captive portal's bubble) | `features/portal/` (`mod.rs` the pure machine, `config.rs` `[network]`, `app.rs` the wiring) | yes |
 | [Power menu and profiles](features/power.md) | `features/power/`, `sources/dbus/power.rs` | yes |
-| [Privacy](features/privacy.md) | `privacy/`, `pipewire/graph.rs` | no |
+| [Privacy](features/privacy.md) | `features/privacy/`, `pipewire/graph.rs` | yes |
 | [Quick settings](features/quick-settings.md) | `quick/` | no |
 | [Resources](features/resources.md) | `features/resources/`, `sources/resources.rs`, `config/resources.rs` | yes |
 | [Shield](features/shield.md) | `shield/`, `quick/shield.rs` | no |
@@ -335,7 +335,7 @@ Each move updates its row.
   theme's hot reload), `state_file.rs` (the hardened writer of small state files), `link.rs` (the
   bar's own session-bus connection when the tray is off), `memory.rs`, `sys.rs` (the one `poll`
   wrapper), `lock.rs`, `log.rs`, `text.rs`, `icons.rs`, `backlight.rs`, `session.rs`.
-  **Architecture invariant:** inotify lives in `inotify.rs`, `watch.rs` and `privacy/camera.rs`
+  **Architecture invariant:** inotify lives in `inotify.rs`, `watch.rs` and `features/privacy/camera.rs`
   alone, and only watches (`the_theme_and_camera_watches_only_read`).
 
 ### Sources: what feeds the loop
@@ -422,7 +422,7 @@ Each has a page in [`features/`](features/README.md) unless noted.
 - **`media/`** ([media](features/media.md)). The MPRIS players and the popup, fed from
   `session_bus/mpris`.
   **Architecture invariant:** `the_media_files_have_no_panicking_path`.
-- **`privacy/`** ([privacy](features/privacy.md)). Who holds the microphone, the camera or the
+- **`features/privacy/`** ([privacy](features/privacy.md)). Who holds the microphone, the camera or the
   screen, from the PipeWire capture graph, the compositor's screencast events and (`camera.rs`,
   `camera_app.rs`) a watch on `/dev/video*` plus one debounced `/proc/*/fd` scan.
   **Architecture invariant:** `the_camera_watch_opens_nothing_under_dev`,

@@ -1,22 +1,8 @@
 //! The camera devices' wiring on the bar: the watch on the event loop, the debounce and the scan.
 //!
-//! This is the glue half of the camera watch; the file-system half is `camera.rs`. `start` puts
-//! one inotify fd on the event loop, level-triggered and drained to the end (EAGAIN), so it never
-//! wakes the loop at rest. An event is only a trigger: it moves the 300 ms debounce (`camera.timer`)
-//! back, at most 1 s after the first trigger of the burst, and when that timer fires one scan of
-//! `/proc` decides what is shown. The scan at start runs once the watches are set, so a camera held
-//! across a restart of the daemon lights with no event.
-//!
-//! Never:
-//! - name a process or a pid in a log line;
-//! - be started without `privacy` in `modules` (`startup.rs` calls `start` only with it): with no
-//!   watch there is no fd, no timer and no scan;
-//! - start a thread, a process or a command: the scan runs on the event loop.
-//!
-//! See: docs/features/privacy.md and
-//! docs/decisions.md ("The camera is read from `/proc` after a trigger, never counted", "A burst of
-//! camera triggers is scanned at most one second after its first", "The camera scan runs on the
-//! event loop", "The camera watch is a second inotify instance").
+//! Never: name a process or a pid in a log line, be started without `privacy` in `modules`, or start a
+//!   thread, a process or a command.
+//! See: docs/features/privacy.md, docs/decisions.md ("The camera scan runs on the event loop")
 
 use crate::deadline::DeadlineTimer;
 use crate::features::privacy::camera::{CameraWatch, scan, scan_deadline};

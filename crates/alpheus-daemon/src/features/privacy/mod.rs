@@ -1,28 +1,9 @@
 //! The privacy indicators' model: which apps hold the microphone, the camera or the screen, and what
 //! the bar and the popup show of it.
 //!
-//! This is the pure half of the privacy module. It holds the PipeWire graph the sound model keeps
-//! for it (`GraphNode`, `GraphLink`), the rules that turn that graph into who holds what
-//! (`capture`), and `Privacy`, which merges what PipeWire, the video devices (`camera.rs`), the
-//! compositor and alpheus's own recorder (`captures/record.rs`, named `alpheus`) say. `Privacy`
-//! also keeps the ignore list, the 0.5 s off-delay, the compositor's release hold and the default
-//! source's mute, and it draws the popup (`render`). The other half, `app.rs`, does the talking to
-//! the outside: it feeds `Privacy` the messages and the time and runs the popup and the timer.
-//! `camera.rs` and `camera_app.rs` are the camera opened outside PipeWire.
-//!
-//! Never:
-//! - read a clock, a file or a socket, start a thread or a process, or run a command: the caller
-//!   always passes `now`, so a test can pick any time it likes;
-//! - panic: no `unwrap`, `expect` or `panic!` in the production code of this file or of `app.rs`
-//!   (the guardrail `the_privacy_module_has_no_panicking_path` checks both).
-//!
-//! See: docs/features/privacy.md and
-//! docs/decisions.md ("The microphone lights for a recording stream, never a meter or a filter",
-//! "A muted app stream still lights the microphone", "A running camera with no link lights it
-//! unnamed", "An indicator going off stays shown for half a second", "A compositor's screencast
-//! release counts after a one-second hold", "A screen lit by the compositor alone reads
-//! `(unnamed)`", "The privacy popup lists apps and selects nothing", "The camera is read from
-//! `/proc` after a trigger, never counted").
+//! Never: read a clock, a file or a socket, start a thread or a process, run a command, or panic.
+//! See: docs/features/privacy.md, docs/decisions.md ("The microphone lights for a recording stream,
+//!   never a meter or a filter")
 
 use crate::grid::{Grid, Hue, Style, text_width};
 use crate::list::{self, Boxed};

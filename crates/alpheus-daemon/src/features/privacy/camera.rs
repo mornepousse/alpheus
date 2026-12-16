@@ -1,23 +1,9 @@
 //! A camera opened outside PipeWire: who holds a `video*` device, and what a device event means.
 //!
-//! This file is the part of the camera watch that touches the file system. `scan` finds who holds
-//! a `video*` node by reading the links of `<proc_dir>/<pid>/fd` (never by opening anything under
-//! `dev_dir`). `classify` turns one inotify record into what the glue should do with it. `CameraWatch`
-//! is the inotify instance on `dev_dir` and on each node in it. The other half, `camera_app.rs`,
-//! puts the watch on the event loop and runs the scan after the debounce.
-//!
-//! Never:
-//! - open anything under `dev_dir`: it is only watched, and `/proc` is only read;
-//! - write, create, remove or change the permissions of a file (a guardrail reads this file's text
-//!   for the words that do);
-//! - count events: an event only means "look again", and what is shown comes from a scan alone;
-//! - start a thread, a process or a command.
-//!
-//! See: docs/features/privacy.md and
-//! docs/decisions.md ("The camera is read from `/proc` after a trigger, never counted", "A burst of
-//! camera triggers is scanned at most one second after its first", "PipeWire's own hold on a
-//! camera adds no name", "A video node udev has not opened to the user yet is watched again when its
-//! attributes change").
+//! Never: open anything under the device folder (it is only watched, `/proc` only read), change a file,
+//!   count events, or start a thread, a process or a command.
+//! See: docs/features/privacy.md, docs/decisions.md ("The camera is read from `/proc` after a trigger,
+//!   never counted")
 
 use crate::features::privacy::Indicator;
 use crate::inotify::{Event, Events, Inotify};

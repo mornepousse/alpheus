@@ -1,21 +1,8 @@
 //! The privacy indicators' wiring on the bar: the feed, the off-delay's timer and the popup.
 //!
-//! The loop feeds each sound or compositor message to `Bar.privacy` before the bar keeps it
-//! (`privacy_feed`); a change redraws the bar and follows the popup (`privacy_changed`). The
-//! off-delay's deadline timer (`privacy_timer`) follows `Privacy::deadline` whether the popup is
-//! open or not. The popup, opened by a left press on the module, follows what is shown and closes
-//! once nothing is. The model is `mod.rs`; the camera watch, which also feeds `Bar.privacy`, is
-//! `camera_app.rs`.
-//!
-//! Never:
-//! - let the popup own the timer: closing the popup leaves it alone (`popup_close` names no timer,
-//!   and the popup's row in `popup::POPUPS` has no hook for it);
-//! - start a thread, a process or a command, or panic: a guardrail checks that no `unwrap`, `expect`
-//!   or `panic!` is in this file or in `mod.rs`.
-//!
-//! See: docs/features/privacy.md and
-//! docs/decisions.md ("The privacy popup lists apps and selects nothing", "An indicator going off
-//! stays shown for half a second").
+//! Never: let the popup own the timer, start a thread, a process or a command, or panic.
+//! See: docs/features/privacy.md, docs/decisions.md ("The privacy popup lists apps and selects
+//!   nothing")
 
 use crate::keys::Key;
 use crate::log::write as log;
