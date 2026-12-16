@@ -6,6 +6,7 @@ pub mod calendar;
 pub mod launcher;
 pub mod media;
 pub mod notes;
+pub mod osd;
 pub mod portal;
 pub mod voice;
 pub mod wifi;

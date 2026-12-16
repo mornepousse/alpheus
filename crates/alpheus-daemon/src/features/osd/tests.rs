@@ -205,7 +205,7 @@ fn a_switch_before_its_volume_shows_the_card_once_the_volume_is_known() {
 /// once, with the node's label and level.
 #[test]
 fn the_card_survives_a_default_named_before_its_node_or_its_volume() {
-    const INITIAL: &str = include_str!("../../tests/fixtures/pw-dump-initial.json");
+    const INITIAL: &str = include_str!("../../../tests/fixtures/pw-dump-initial.json");
     let meta = r#"[{"id":40,"type":"PipeWire:Interface:Metadata","metadata":[{"subject":0,"key":"default.audio.sink","type":"Spa:String:JSON","value":{"name":"new-headset"}}]}]"#;
     let bare = r#"[{"id":200,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Sink","node.name":"new-headset","node.description":"New headset"},"params":{}}}]"#;
     let full = r#"[{"id":200,"type":"PipeWire:Interface:Node","info":{"props":{"media.class":"Audio/Sink","node.name":"new-headset","node.description":"New headset"},"params":{"Props":[{"channelVolumes":[0.125,0.125],"mute":false}]}}}]"#;

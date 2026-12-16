@@ -657,7 +657,7 @@ fn shutting_down_closes_and_saves_the_pad() {
 fn the_osd_and_the_bubbles_are_created_on_the_overlay_layer() {
     let files = source_files();
     for (name, create) in [
-        ("osd/surface.rs", "fn osd_create("),
+        ("features/osd/surface.rs", "fn osd_create("),
         ("notify/bubbles_surface.rs", "fn bubbles_create("),
         // The capture selector: on Overlay too, or a fullscreen game on Hyprland would hide it.
         ("captures/select_app.rs", "fn select_open("),
@@ -1165,7 +1165,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // bubble (shown, or hidden by do-not-disturb) has a finite timeout; the OSD's hide timer,
         // built in `OsdSurface::new`: armed only while the pill shows.
         ("notify/bubbles_surface.rs", "Timer::", 1),
-        ("osd/surface.rs", "Timer::", 1),
+        ("features/osd/surface.rs", "Timer::", 1),
         // The Tools menu's confirmation timer, built in `ToolsApp::new`: armed only while a
         // confirm question is pending, disarmed by `launcher_close` and `launcher_fail`.
         ("features/launcher/tools/app.rs", "Timer::", 1),
@@ -1682,8 +1682,8 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/media/mod.rs",
     "notify/mod.rs",
     "notify/text.rs",
-    "osd/mod.rs",
-    "osd/surface.rs",
+    "features/osd/mod.rs",
+    "features/osd/surface.rs",
     "backlight.rs",
     "notify/bubbles.rs",
     "notify/bubbles_surface.rs",
@@ -1803,7 +1803,7 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "quick notify osd timer features/notes shield power privacy resources features/launcher/tools features/battery features/wifi"
+        "quick notify features/osd timer features/notes shield power privacy resources features/launcher/tools features/battery features/wifi"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
@@ -2446,14 +2446,14 @@ fn the_notification_server_has_no_panicking_path() {
 
 /// The OSD's three files, each checked by the guardrails below; every entry must name a file
 /// (`unmatched_entries`), so a rename cannot take one out of the checks in silence.
-const OSD_FILES: &[&str] = &["osd/mod.rs", "osd/surface.rs", "backlight.rs"];
+const OSD_FILES: &[&str] = &["features/osd/mod.rs", "features/osd/surface.rs", "backlight.rs"];
 
 /// The OSD reads sysfs and shows, nothing else. Its three files
 /// write no file, create nothing, change no permission, make no raw system call (no `libc::`, no
 /// `unsafe`), and, through `NO_THREAD_NOR_COMMAND`, run no command. Production code only.
 #[test]
 fn the_osd_only_reads() {
-    assert_listed(OSD_FILES, "osd", &[]);
+    assert_listed(OSD_FILES, "features/osd", &[]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).collect();
     let unmatched = unmatched_entries(OSD_FILES, &names);
     assert!(unmatched.is_empty(), "OSD_FILES names no existing file: {unmatched:?}");
@@ -2481,7 +2481,7 @@ fn the_osd_only_reads() {
             assert!(!prod.contains(never), "{never} in {name}: the OSD only reads");
         }
     }
-    assert_eq!(checked, 3, "osd/mod.rs, osd/surface.rs and backlight.rs");
+    assert_eq!(checked, 3, "features/osd/mod.rs, features/osd/surface.rs and backlight.rs");
 }
 
 /// No panic in the OSD's production code: with its tests left out, each file has no
@@ -2566,7 +2566,7 @@ fn the_osd_logs_are_fixed_words() {
     assert!(seen >= 8, "the OSD's log calls were found: {seen}");
     assert_placeholders_reached(&OSD_LOG_PLACEHOLDERS, &all, &["log("]);
     let surface =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "osd/surface.rs").expect("surface.rs").1);
+        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/osd/surface.rs").expect("surface.rs").1);
     // `what` comes from `describe` alone, and travels by `osd_sync(&what)` to the surface's line.
     assert_eq!(surface.matches("let what = ").count(), 1, "one place makes `what`");
     assert!(surface.contains("let what = osd::describe(&pill);"), "`what` is describe's");
@@ -2587,7 +2587,7 @@ fn the_osd_logs_are_fixed_words() {
         let arg = &arg[arg.find('(').unwrap_or(0) + 1..];
         assert!(arg.starts_with('"'), "a drop's reason is a literal: {}", &arg[..arg.find(')').unwrap_or(0)]);
     }
-    let model = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "osd/mod.rs").expect("mod.rs").1);
+    let model = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "features/osd/mod.rs").expect("mod.rs").1);
     let describe = function_body(&model, "pub fn describe(");
     // Each arm is a literal, or a format of numbers: a level's percent and its "muted" word.
     let mut arms = 0;

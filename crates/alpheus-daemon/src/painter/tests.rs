@@ -625,7 +625,7 @@ fn the_glyphs_the_modules_draw_are_in_the_font() {
     use crate::timer::popup::{PLUS, STOP};
     use crate::timer::{BREAK, DONE, STOPWATCH, TIMER, WORK};
     let sets: [(&str, &[char]); 3] = [
-        ("osd", &[crate::osd::MIC_ON, crate::osd::MIC_OFF, crate::osd::BRIGHTNESS]),
+        ("osd", &[crate::features::osd::MIC_ON, crate::features::osd::MIC_OFF, crate::features::osd::BRIGHTNESS]),
         ("resource", &[crate::segments::DOWNLOAD, crate::segments::UPLOAD, crate::segments::HARDDISK, crate::segments::GPU]),
         ("timer", &[TIMER, WORK, BREAK, STOPWATCH, DONE, PLUS, STOP]),
     ];

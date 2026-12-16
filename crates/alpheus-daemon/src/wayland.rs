@@ -485,7 +485,7 @@ pub struct App {
     /// Shield mode (shield/app.rs): None unless `[shield]` is configured.
     pub(crate) shield: Option<crate::shield::app::ShieldApp>,
     /// The OSD's trigger memory, surface and hide timer (osd/surface.rs).
-    pub(crate) osd: crate::osd::surface::OsdSurface,
+    pub(crate) osd: crate::features::osd::surface::OsdSurface,
     /// The quick panel's timer, taps, acting Bluetooth connection and followed Wi-Fi attempt
     /// (`quick/app.rs`).
     pub(crate) quick: crate::quick::app::QuickApp,
@@ -675,7 +675,7 @@ impl App {
             failed_notice,
             hooks,
             shield,
-            osd: crate::osd::surface::OsdSurface::new(),
+            osd: crate::features::osd::surface::OsdSurface::new(),
             quick: crate::quick::app::QuickApp::new(),
             units_tap: None,
             power_timer: DeadlineTimer::new(),

@@ -113,7 +113,7 @@ fn create(app: &mut App, layout: Layout) {
         return;
     };
     // Raised above the OSD pill's place, so both can show.
-    let osd_height = crate::osd::surface::pill_height(app, scale);
+    let osd_height = crate::features::osd::surface::pill_height(app, scale);
     let margin = pill::margin(app.bar.config.osd.margin, osd_height);
     let surface = app.compositor.create_surface(&app.qh);
     let layer = app.layers.create_layer_surface(&app.qh, surface, Layer::Overlay, Some(NAMESPACE), output.as_ref());

@@ -147,7 +147,7 @@ mod tests {
     #[test]
     #[should_panic(expected = "list it or exclude it with a reason")]
     fn a_guard_list_that_forgets_a_file_of_its_folder_fails() {
-        listed("osd", &[], ["osd/mod.rs"]);
+        listed("features/osd", &[], ["features/osd/mod.rs"]);
     }
 
     #[test]

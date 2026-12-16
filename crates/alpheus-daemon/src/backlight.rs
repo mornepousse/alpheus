@@ -14,7 +14,7 @@
 //! See: docs/features/osd.md ("Brightness"), docs/features/quick-settings.md (the brightness row),
 //! docs/configuration.md (`[osd] backlight`, `backlight_dir`).
 
-use crate::osd;
+use crate::features::osd;
 use alpheus_common::theme::settings::read_capped;
 use std::path::{Path, PathBuf};
 
