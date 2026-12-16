@@ -301,6 +301,22 @@ fn a_nothing_preview_says_so_with_the_facts() {
 }
 
 #[test]
+fn a_folder_row_keeps_its_card_and_actions_while_quick_look_is_on() {
+    let (mut l, b) = files_box(vec![
+        with_facts(file("/home/user/Documents/report.txt", false), 2048, 1_700_000_000),
+        with_facts(file("/home/user/Projects", true), 4096, 1_700_000_000),
+    ]);
+    l.key(Key::CtrlSpace);
+    l.set_preview("/home/user/Documents/report.txt".into(), PreviewContent::Text("x".into()));
+    l.key(Key::Down);
+    assert!(l.preview.as_ref().is_some_and(|p| p.on), "Quick Look stays on");
+    assert_eq!(l.preview_wants(), None, "a folder is never loaded");
+    let text = tool_text(&draw_in(&l, &b));
+    assert!(text.iter().any(|r| r.contains("Open folder")), "{text:#?}");
+    assert!(!text.iter().any(|r| r.contains("no preview")), "{text:#?}");
+}
+
+#[test]
 fn a_thumbnail_preview_snapshot() {
     let (l, b) = previewing(thumb());
     let rows = draw_in(&l, &b);

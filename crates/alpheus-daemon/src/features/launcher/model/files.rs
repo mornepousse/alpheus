@@ -160,8 +160,14 @@ impl Launcher {
 
     /// The selected row is a recent file that is not a folder.
     fn on_a_previewable_file(&self) -> bool {
-        let Some(Source::File(i)) = self.selected_hit().map(|h| h.source) else { return false };
-        self.recent.as_ref().and_then(|r| r.get(i)).is_some_and(|f| f.kind == FileKind::File)
+        self.selected_file().is_some()
+    }
+
+    /// The selected row's recent file and its index, when it is not a folder: a folder keeps its
+    /// own card and actions while Quick Look is on, and is never loaded.
+    fn selected_file(&self) -> Option<(usize, &RecentFile)> {
+        let Some(Source::File(i)) = self.selected_hit().map(|h| h.source) else { return None };
+        self.recent.as_ref()?.get(i).filter(|f| f.kind == FileKind::File).map(|f| (i, f))
     }
 
     /// Turns Quick Look on from a file row, off from anywhere; off drops everything it loaded.
@@ -180,9 +186,8 @@ impl Launcher {
     /// one loaded: the host loads it (`files::preview::sync`).
     pub fn preview_wants(&self) -> Option<usize> {
         let state = self.preview.as_ref().filter(|p| p.on)?;
-        let Some(Source::File(i)) = self.selected_hit().map(|h| h.source) else { return None };
-        let path = &self.recent.as_ref()?.get(i)?.path;
-        (state.loaded.as_ref().map(|(p, _)| p) != Some(path)).then_some(i)
+        let (i, file) = self.selected_file()?;
+        (state.loaded.as_ref().map(|(p, _)| p) != Some(&file.path)).then_some(i)
     }
 
     /// The loaded file's content, loaded for the selected row only.
@@ -195,9 +200,8 @@ impl Launcher {
     /// What the pane shows: the content loaded for the selected file row.
     pub fn preview(&self) -> Option<&PreviewContent> {
         let state = self.preview.as_ref().filter(|p| p.on)?;
-        let Some(Source::File(i)) = self.selected_hit().map(|h| h.source) else { return None };
-        let path = &self.recent.as_ref()?.get(i)?.path;
-        state.loaded.as_ref().filter(|(p, _)| p == path).map(|(_, c)| c)
+        let (_, file) = self.selected_file()?;
+        state.loaded.as_ref().filter(|(p, _)| *p == file.path).map(|(_, c)| c)
     }
 
     /// The selection left the loaded file: its content is freed (the pane stays on).
