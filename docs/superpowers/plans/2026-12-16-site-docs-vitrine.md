@@ -217,7 +217,7 @@
 
 ## Lot 3: the living desktop and the home page
 
-- [ ] Lot 3 : données du bureau, bureau vivant, page d'accueil
+- [x] Lot 3 : desktop-data.js, desktop.js, index.html (e2b407a3..89ed7c79). `site_demo.rs` also pins the `#desk` CSS defaults to `ink`. Builder's choices: the compositor and three-programs paragraphs sit under a new heading "What it is used on" (owner to confirm the wording); on return to the tab only the clock refreshes; swatches show the current variant's accent; `og:image` still points at `images/bar.png`. Still to be done by hand in a browser (Task 9 Step 2): every swatch and style, light system with nord/dracula/phosphor, hidden tab and timers, JS off, narrow width.
 
 ### Task 7: the demo data, checked against `presets.rs`
 
