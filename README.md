@@ -61,7 +61,9 @@ feature: [`docs/comparison.md`](docs/comparison.md).
 
 Three programs from one Cargo workspace: `alpheus-demon` (the resident daemon), `alpheus-launch`
 (a tiny client that talks to it from a key bind or a script) and `alpheus` (the control center, a
-terminal program the daemon runs in its own managed terminal window).
+terminal program the daemon runs in its own managed terminal window). A few small programs are
+started per use and leave nothing resident: the lock screen, the Wi-Fi QR card and the password
+cards below.
 
 - [**The bar**](docs/features/bar.md): workspaces, window title, media, sound, network, Bluetooth, battery,
   resources, tray, clock, one bar per screen; with the [tray](docs/features/tray.md),
@@ -69,8 +71,10 @@ terminal program the daemon runs in its own managed terminal window).
   [resources](docs/features/resources.md), [timer](docs/features/timer.md),
   [privacy indicators](docs/features/privacy.md), [failed units](docs/features/failed.md)
   and the [⏻ menu](docs/features/power.md).
-- [**The launcher**](docs/features/launcher.md): apps, windows, commands, a calculator, emoji, web search,
-  a window switcher, your own command sources, and a `--dmenu` mode for scripts.
+- [**The launcher**](docs/features/launcher.md): apps, windows, commands, recent files (`~`, with actions,
+  a preview and an opt-in query history), a calculator, a symbol picker (`:`: emoji, Unicode and Nerd
+  Font glyphs, in English and French), web search, a window switcher, your own command sources, and a
+  `--dmenu` mode for scripts.
 - [**The Tools menu**](docs/features/tools-menu.md): one box for "do something to my session", with a
   kill list, a scheduled shutdown and diagnostics tools.
 - [**Captures**](docs/features/captures.md): screenshots of the screen or an area, a colour picker,
@@ -84,10 +88,19 @@ terminal program the daemon runs in its own managed terminal window).
 - [**Themes and bar styles**](docs/features/themes.md): fifteen presets or your wallpaper, light and dark, 23 bar styles.
 - [**Shield mode**](docs/features/shield.md): a public-network security mode, shown and switched by alpheus.
 - [**The wallpaper**](docs/features/wallpaper.md): drawn by the daemon on every output (off unless `[wallpaper] dir` is set), picked by name, no setter to run.
+- [**Automatic behaviours**](docs/features/auto.md): each off until its own `[auto]` key is set: power saving
+  on a low battery, Shield on an untrusted Wi-Fi, pausing the players when a Bluetooth headset goes, and a
+  night light through the compositor's gamma.
+- [**Voice**](docs/features/voice.md): read the selection aloud, with a pill to pause and change the speed,
+  and dictate at the cursor, with engines of your own; off unless `[voice]` is set.
+- [**The Wi-Fi QR code and the captive portal**](docs/features/network.md): `alpheus-wifi-qr` shows the
+  connected network's QR code for a phone to scan; a notification opens the login page of a captive portal.
+- [**The lock screen**](docs/features/lock.md): `alpheus-lock`, on `ext-session-lock-v1`, checked by PAM; nothing
+  resident while unlocked.
 - [**Event hooks**](docs/features/hooks.md): a command of your own when something changes.
 - [**The polkit agent**](docs/features/polkit.md): a resident of under 1.2 MB and a card drawn in the theme, off until you enable its unit.
 - [**The keyring prompt and the pinentry**](docs/features/keyring-prompt.md): the password and PIN cards of gnome-keyring and gpg-agent, drawn in the theme, started per prompt, nothing resident.
-- [Clipboard history](docs/features/clipboard.md) (off unless enabled) and a [quick notepad](docs/features/notes.md).
+- [Clipboard history](docs/features/clipboard.md) (off unless enabled) and a [quick notepad](docs/features/notes.md) of up to nine tabs.
 
 Every key of every configuration file is in [`docs/configuration.md`](docs/configuration.md); the command
 lines are in [`docs/cli.md`](docs/cli.md).
@@ -198,7 +211,8 @@ for_window [app_id="alpheus"] floating enable, resize set 1000 700
 
 `alpheus-launch` exits 3 when the daemon is not running, which lets a bind fall back to another
 menu. Other verbs open the Tools menu, the window switcher, the calculator, the notepad or the clipboard
-history, set do-not-disturb or drive the timer; `--dmenu` makes it a menu for your scripts. They are all
+history, set do-not-disturb, drive the timer, read the selection aloud (`--read selection`) or
+dictate (`--dictate`); `--dmenu` makes it a menu for your scripts. They are all
 in [`docs/cli.md`](docs/cli.md), and binds for Mango, Hyprland and niri in [`docs/install.md`](docs/install.md).
 
 ## How this is built
@@ -213,9 +227,10 @@ alpheus is written with substantial help from an AI coding assistant (Claude Cod
 - **Never `dpms`** nor sleep handling: turning off a screen on a
   DisplayLink output can freeze the machine.
 - **No direct writes to the compositor**: only configurable commands, with
-  two exceptions, each in one file: the daemon sets the screens' layout through
-  `zwlr_output_configuration_v1` (`outputs/wlr.rs`), and the clipboard history
-  sets its own selection (`clipboard/control.rs`); never output power
+  three exceptions, each in one file: the daemon sets the screens' layout through
+  `zwlr_output_configuration_v1` (`outputs/wlr.rs`), the clipboard history
+  sets its own selection (`clipboard/control.rs`), and the night light sets the
+  gamma ramps (`features/auto/gamma.rs`); never output power
   management, never `dpms`.
 - **Tests without a graphical session**: every command goes through an
   injectable executor, no test acts on the session.
@@ -237,5 +252,5 @@ alpheus is written with substantial help from an AI coding assistant (Claude Cod
 
 ## License
 
-[MIT](LICENSE) © 2026 Mae PUGIN. The launcher's emoji table is Unicode data under the
+[MIT](LICENSE) © 2026 Mae PUGIN. The launcher's emoji and symbol tables are Unicode data under the
 Unicode License v3: see [NOTICE](NOTICE).

@@ -18,9 +18,10 @@ for the words, [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
   one distribution's scripts is hard-coded; every command is configurable and
   has a neutral default.
 - **Guardrails hold.** alpheus handles no sleep or `dpms`, changes the
-  compositor only through configurable commands, with two exceptions, each in
-  one file (`zwlr_output_configuration_v1` in `outputs/wlr.rs` and the
-  clipboard's own selection in `clipboard/control.rs`), never manages output
+  compositor only through configurable commands, with three exceptions, each in
+  one file (`zwlr_output_configuration_v1` in `outputs/wlr.rs`, the
+  clipboard's own selection in `clipboard/control.rs` and the night light's
+  gamma ramps in `features/auto/gamma.rs`), never manages output
   power, and keeps nothing resident while unused. The guardrail tests are
   `crates/alpheus-daemon/tests/guardrails.rs`,
   `crates/alpheus-center/tests/guardrails.rs` and
