@@ -2,8 +2,8 @@
 //! from the history. Pure: the lists come in through `Query`, the hits go out as indices. The `Ranker`
 //! owns the matcher's scratch memory, built at open and dropped at close.
 
-use crate::clipboard::history::ClipRow;
 use crate::compositor::Toplevel;
+use crate::features::clipboard::history::ClipRow;
 use crate::features::launcher::config::SourceConfig;
 use crate::features::launcher::desktop::{DesktopEntry, ExecContext, exec_argv};
 use crate::features::launcher::history::{History, source_id};

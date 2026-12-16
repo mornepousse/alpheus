@@ -29,9 +29,10 @@
 //! docs/features/bar.md, docs/compositors.md (what each compositor gives).
 
 use crate::actions::{self, Action, Bound, Button, Wheel};
-use crate::clipboard::device::Wants;
 use crate::config::ModuleId;
 use crate::deadline::DeadlineTimer;
+use crate::features::clipboard::app as clip;
+use crate::features::clipboard::device::Wants;
 use crate::features::launcher::surface::{CloseReason, OpenLauncher};
 use crate::grid::{Grid, Target};
 use crate::painter::{self, Background, BarGeometry, Fonts, GridPaint, Rect};
@@ -43,8 +44,7 @@ use crate::session_bus::router::Tray;
 use crate::startup::Mail;
 use crate::state::Bar;
 use alpheus_common::exec::Executor;
-use alpheus_common::theme::Roles;
-use alpheus_common::theme::settings::ThemeSettings;
+use alpheus_common::theme::{Roles, settings::ThemeSettings};
 use smithay_client_toolkit::reexports::calloop::{LoopHandle, channel};
 use smithay_client_toolkit::reexports::client::delegate_noop;
 use smithay_client_toolkit::reexports::client::globals::GlobalList;
@@ -400,7 +400,7 @@ pub struct App {
     pub(crate) displays: Option<crate::outputs::app::OutputsApp>,
     /// The clipboard history; None with `[clipboard] enabled` off (nothing bound) or
     /// without a data-control protocol.
-    pub(crate) clipboard: Option<crate::clipboard::app::ClipboardApp>,
+    pub(crate) clipboard: Option<crate::features::clipboard::app::ClipboardApp>,
     /// The event loop's handle (startup.rs sets it): keyboard repeat, socket
     /// connections, the dmenu client watch, the tray's deadline timer.
     pub loop_handle: Option<LoopHandle<'static, App>>,
@@ -605,7 +605,7 @@ impl App {
             .contains(&ModuleId::Displays)
             .then(|| crate::outputs::app::OutputsApp::bind(globals, qh, &bar.config.displays))
             .flatten();
-        let clipboard = Wants::of(&bar.config).any().then(|| crate::clipboard::app::ClipboardApp::bind(globals, qh, &bar.config)).flatten();
+        let clipboard = Wants::of(&bar.config).any().then(|| clip::ClipboardApp::bind(globals, qh, &bar.config)).flatten();
         let timer = crate::timer::app::TimerApp::new(&bar.config);
         let failed_notice = crate::failed::notice_wanted(&bar.config).then(crate::failed::Notice::default);
         let hooks = crate::hooks::app::HooksApp::new(&bar.config.hooks);

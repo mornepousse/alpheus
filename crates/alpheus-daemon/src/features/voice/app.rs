@@ -278,10 +278,10 @@ fn answer_request(app: &mut App, request: &Request) -> Reply {
 /// `--read selection`: the key stops the reading going unless a newer selection replaces it;
 /// else the selection is read.
 fn read_selection(app: &mut App) {
-    let newest = crate::clipboard::control::newest_for_voice(app);
+    let newest = crate::features::clipboard::control::newest_for_voice(app);
     if app.voice.key_act(newest) == KeyAct::Stop {
         read::stop(app);
-    } else if !crate::clipboard::control::read_for_voice(app) {
+    } else if !crate::features::clipboard::control::read_for_voice(app) {
         if app.clipboard.is_none() && !std::mem::replace(&mut app.voice.no_protocol_logged, true) {
             log("voice: no data-control protocol; the selection is not read");
         }

@@ -415,7 +415,7 @@ fn a_refused_verb_reply_is_a_refusal() {
 /// The clipboard built-in shows only when the history is on AND a protocol is bound.
 #[test]
 fn the_clipboard_builtin_needs_the_history_on_and_bound() {
-    use crate::clipboard::app::availability;
+    use crate::features::clipboard::app::availability;
     use crate::features::launcher::tools::catalog::{Catalog, EntryKind};
     let shows = |enabled, bound| {
         let ctx = context(

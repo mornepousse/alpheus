@@ -1,11 +1,11 @@
 //! The clipboard history on `App` (docs/features/clipboard.md): the control, the history, the read
 //! deadline and the episode flags. Logs fixed words only: never a text, a length, a type or a count.
 
-use crate::clipboard::control::{self, Offer, Reading, is_current, read_once};
-use crate::clipboard::device::{DataDevice, Wants, deadline_for, drops_history_read, history_for, plan};
-use crate::clipboard::history::History;
-use crate::clipboard::offer::{PasswordQuiet, Step, verdict};
 use crate::config::BarConfig;
+use crate::features::clipboard::control::{self, Offer, Reading, is_current, read_once};
+use crate::features::clipboard::device::{DataDevice, Wants, deadline_for, drops_history_read, history_for, plan};
+use crate::features::clipboard::history::History;
+use crate::features::clipboard::offer::{PasswordQuiet, Step, verdict};
 use crate::features::launcher::model::ClipEdit;
 use crate::log::write as log;
 use crate::wayland::App;
@@ -157,7 +157,7 @@ impl ClipboardApp {
     }
 
     /// The history's rows for a launcher open: a snapshot (previews only).
-    pub(crate) fn rows(&self) -> Vec<crate::clipboard::history::ClipRow> {
+    pub(crate) fn rows(&self) -> Vec<crate::features::clipboard::history::ClipRow> {
         self.history.as_ref().map(History::rows).unwrap_or_default()
     }
 }
@@ -453,7 +453,7 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::clipboard::offer::ReadBuffer;
+    use crate::features::clipboard::offer::ReadBuffer;
     use smithay_client_toolkit::reexports::calloop::generic::Generic;
     use smithay_client_toolkit::reexports::calloop::{EventLoop, Interest, Mode};
     use std::io::Write;
@@ -477,16 +477,16 @@ mod tests {
 
     #[test]
     fn own_offer_is_never_read() {
-        use crate::clipboard::offer::{Skip, own_offer_types};
+        use crate::features::clipboard::offer::{Skip, own_offer_types};
         let types: Vec<&str> = own_offer_types().collect();
-        assert_eq!(verdict(types.iter().copied(), false), crate::clipboard::offer::Verdict::Skip(Skip::Own));
-        assert_eq!(types.last().copied(), Some(crate::clipboard::offer::MARKER), "the marker is offered last");
+        assert_eq!(verdict(types.iter().copied(), false), crate::features::clipboard::offer::Verdict::Skip(Skip::Own));
+        assert_eq!(types.last().copied(), Some(crate::features::clipboard::offer::MARKER), "the marker is offered last");
         assert!(types.contains(&"text/plain;charset=utf-8"), "the text types are offered");
     }
 
     #[test]
     fn clipboard_edit_applies_pin_delete_clear() {
-        use crate::clipboard::history::Pushed;
+        use crate::features::clipboard::history::Pushed;
         let mut h = History::default();
         let id = |p: Pushed| match p {
             Pushed::Added(id) => id,
@@ -510,7 +510,7 @@ mod tests {
 
     #[test]
     fn a_failed_copy_does_not_reorder_the_history() {
-        use crate::clipboard::history::Pushed;
+        use crate::features::clipboard::history::Pushed;
         let mut h = History::default();
         let Pushed::Added(old) = h.push("old".into()) else { panic!() };
         h.push("new".into());
@@ -544,7 +544,7 @@ mod tests {
         history.push("one".into());
         history.push("two".into());
         let id = match history.push("kept".into()) {
-            crate::clipboard::history::Pushed::Added(id) => id,
+            crate::features::clipboard::history::Pushed::Added(id) => id,
             other => panic!("{other:?}"),
         };
         assert_eq!(history.toggle_pin(id), Ok(true));

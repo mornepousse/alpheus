@@ -2,10 +2,10 @@
 //! owner, which the history and voice request"): the manager's bound device, the read deadline's
 //! timer, the protocol bound and the `finished` flag. Nothing here knows the history. Never logs.
 
-use crate::clipboard::app::Destroy;
-use crate::clipboard::control::{self, Control, Offer};
-use crate::clipboard::offer::{Pick, READ_DEADLINE, Seen, Skip, Verdict, order};
 use crate::deadline::DeadlineTimer;
+use crate::features::clipboard::app::Destroy;
+use crate::features::clipboard::control::{self, Control, Offer};
+use crate::features::clipboard::offer::{Pick, READ_DEADLINE, Seen, Skip, Verdict, order};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::calloop::LoopHandle;
 use smithay_client_toolkit::reexports::client::QueueHandle;
@@ -104,7 +104,7 @@ pub(crate) fn drops_history_read(history: Option<Instant>, voice_ran_out: impl F
 }
 
 /// The history exists only when it is asked for.
-pub(crate) fn history_for(wants: Wants) -> Option<crate::clipboard::history::History> {
+pub(crate) fn history_for(wants: Wants) -> Option<crate::features::clipboard::history::History> {
     wants.history.then(Default::default)
 }
 

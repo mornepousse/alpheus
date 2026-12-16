@@ -74,7 +74,7 @@ fn voice_text_never_in_an_argv() {
 fn voice_names_no_data_control_protocol() {
     for (name, code) in voice_files() {
         for word in ["data_control", "DataControl", "zwlr_data", "ext_data"] {
-            assert!(!code.contains(word), "{word} in {name}: the protocol is named in clipboard/control.rs only");
+            assert!(!code.contains(word), "{word} in {name}: the protocol is named in features/clipboard/control.rs only");
         }
     }
 }

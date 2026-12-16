@@ -4,8 +4,8 @@
 //! the device, the offers and the one pending read on the loop. Never logs, and nothing here shows
 //! an offer's types or text.
 
-use crate::clipboard::app::DestroyOnDrop;
-use crate::clipboard::offer::{
+use crate::features::clipboard::app::DestroyOnDrop;
+use crate::features::clipboard::offer::{
     AfterRead, MARKER, Pick, ReadBuffer, SENSITIVE, Step, TEXT_TYPES, Verdict, after_read, own_offer_types, step, verdict,
 };
 use crate::features::voice::Source;
@@ -544,7 +544,7 @@ fn voice_ended(app: &mut App, ok: bool) {
 /// Voice's pending read has run out of time at `now`.
 pub(crate) fn voice_ran_out(app: &App, now: Instant) -> bool {
     let started = app.clipboard.as_ref().and_then(|c| c.device.control.voice_reading.get()).map(VoiceRead::started);
-    crate::clipboard::device::expired(started, now)
+    crate::features::clipboard::device::expired(started, now)
 }
 
 /// The deadline: voice's read, if it ran out, is ended as a failed one.
@@ -717,7 +717,7 @@ mod tests {
 
     #[test]
     fn a_password_hint_past_the_type_cap_is_still_seen() {
-        use crate::clipboard::offer::{Skip, Verdict, verdict};
+        use crate::features::clipboard::offer::{Skip, Verdict, verdict};
         let data = OfferData::default();
         for i in 0..MAX_TYPES {
             data.push(format!("application/x-filler-{i}"));

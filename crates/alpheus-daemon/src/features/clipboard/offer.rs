@@ -1,7 +1,7 @@
 //! What to do with an offer (docs/features/clipboard.md): the verdict on its MIME types, the password quiet
 //! window, and the bounded read buffer. Pure: no log, no panic, no text in `Debug`.
 
-use crate::clipboard::history::MAX_BYTES;
+use crate::features::clipboard::history::MAX_BYTES;
 use alpheus_common::launcher_ipc::zero;
 use std::fmt;
 use std::io::{self, ErrorKind};

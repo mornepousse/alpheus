@@ -124,7 +124,7 @@ fn typing_a_symbol_keeps_the_copy_rule() {
 /// from its own history first), and no key or click on the rows reaches an executor.
 #[test]
 fn a_clipboard_row_spawns_nothing_from_the_launcher() {
-    use alpheus_daemon::clipboard::history::ClipRow;
+    use alpheus_daemon::features::clipboard::history::ClipRow;
     let rows = || {
         (0..3).map(|i| ClipRow { id: i, preview: format!("row {i}"), first: format!("row {i}"), more_lines: 0, pinned: i == 0 }).collect()
     };

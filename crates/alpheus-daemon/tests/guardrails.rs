@@ -1184,7 +1184,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         ("notify/app.rs", "Timer::", 1),
         // The clipboard history's read deadline, built in `DataDevice::bind`: armed only while a
         // read is pending, disarmed by every way a read ends.
-        ("clipboard/device.rs", "Timer::", 1),
+        ("features/clipboard/device.rs", "Timer::", 1),
         // The pad's save, armed only while it is open and edited (quick notes), built in `NotesApp::new`.
         ("features/notes/app.rs", "Timer::", 1),
         // The Displays tab's try client's hang-up watch: only while its `outputs-try` waits for
@@ -1764,7 +1764,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/notes/surface.rs",
     "features/notes/paste.rs",
     "features/notes/switch.rs",
-    "clipboard/",
+    "features/clipboard/",
     "features/launcher/tools/config.rs",
     "features/launcher/tools/catalog.rs",
     "features/launcher/tools/nav.rs",
@@ -3701,15 +3701,20 @@ fn the_join_hooks_are_filled_in() {
 /// The clipboard history's pure files (and `control.rs`, which never logs either) run on each copy and must never panic (a boundary panic's
 /// message embeds the text), slice a string by range nor log (a copy is private). Production code
 /// only; Tasks 2 and 3 append theirs.
-const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] =
-    &["clipboard/history.rs", "clipboard/offer.rs", "clipboard/control.rs", "clipboard/device.rs", "clipboard/mod.rs"];
+const CLIPBOARD_NO_PANIC_NO_LOG: &[&str] = &[
+    "features/clipboard/history.rs",
+    "features/clipboard/offer.rs",
+    "features/clipboard/control.rs",
+    "features/clipboard/device.rs",
+    "features/clipboard/mod.rs",
+];
 
 #[test]
 fn clipboard_no_panic_no_log_files_have_no_panicking_path_and_log_nothing() {
     assert_listed(
         CLIPBOARD_NO_PANIC_NO_LOG,
-        "clipboard",
-        &[("clipboard/app.rs", "it logs fixed words, clipboard_app_never_panics_and_logs_fixed_words reads it")],
+        "features/clipboard",
+        &[("features/clipboard/app.rs", "it logs fixed words, clipboard_app_never_panics_and_logs_fixed_words reads it")],
     );
     let files = source_files();
     for name in CLIPBOARD_NO_PANIC_NO_LOG.iter().copied() {
@@ -3780,7 +3785,7 @@ fn clipboard_print_macro(code: &str) -> Option<&'static str> {
 #[test]
 fn clipboard_app_never_panics_and_logs_fixed_words() {
     let files = source_files();
-    let name = "clipboard/app.rs";
+    let name = "features/clipboard/app.rs";
     let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
     let production = production_code(t);
     for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3803,7 +3808,7 @@ fn nothing_under_clipboard_prints() {
     let mut seen = 0;
     for (p, t) in source_files() {
         let name = relative_path(&p);
-        if !name.starts_with("clipboard/") {
+        if !name.starts_with("features/clipboard/") {
             continue;
         }
         seen += 1;
@@ -3840,7 +3845,7 @@ fn the_clipboard_sensitive_hint_type_is_never_received() {
     for (p, t) in source_files() {
         let name = relative_path(&p);
         let production = production_code(&t);
-        if name == "clipboard/offer.rs" {
+        if name == "features/clipboard/offer.rs" {
             let mut rest = production.clone();
             let start = rest.find("pub const SENSITIVE").expect("SENSITIVE");
             let end = start + rest[start..].find("];").expect("end of SENSITIVE") + 2;
@@ -4630,14 +4635,14 @@ fn the_paste_pipe_lives_only_while_the_pad_is_open() {
             seen += 1;
         }
         // The clipboard history reads its offers through the same SCTK pipe, in its one protocol file.
-        if name != "features/notes/paste.rs" && name != "clipboard/control.rs" {
+        if name != "features/notes/paste.rs" && name != "features/clipboard/control.rs" {
             assert!(
                 !((prod.contains("insert_source(") || prod.contains(".receive(")) && prod.contains("ReadPipe")),
                 "a ReadPipe source outside features/notes/paste.rs: {name}"
             );
         }
         for never in ["create_copy_paste_source", "set_selection", "create_drag_and_drop_source"] {
-            let allowed = never == "set_selection" && name == "clipboard/control.rs";
+            let allowed = never == "set_selection" && name == "features/clipboard/control.rs";
             assert!(allowed || !prod.contains(never), "{never} in {name}: the pad never owns a selection");
         }
     }
@@ -4672,11 +4677,11 @@ fn the_clipboard_selection_is_set_only_by_the_own_source() {
         // Word lists over every file: the comments stay, so neither name appears in one either.
         let with_comments = production_code(t);
         assert!(!with_comments.contains("set_primary_selection"), "the primary selection is never set: {name}");
-        if name != "clipboard/control.rs" {
+        if name != "features/clipboard/control.rs" {
             assert!(!with_comments.contains("set_selection("), "set_selection outside clipboard/control.rs: {name}");
         }
     }
-    let control = &files.iter().find(|(p, _)| relative_path(p) == "clipboard/control.rs").expect("control.rs").1;
+    let control = &files.iter().find(|(p, _)| relative_path(p) == "features/clipboard/control.rs").expect("control.rs").1;
     assert!(!production_code(control).contains("set_selection(None"), "the selection is never cleared");
     // The counts and the body are read from the code alone.
     let prod = production_code_without_comments(control);
@@ -4692,7 +4697,7 @@ fn the_clipboard_selection_is_set_only_by_the_own_source() {
 #[test]
 fn the_clipboard_offer_is_wrapped_in_destroy_on_drop() {
     let files = source_files();
-    let app = &files.iter().find(|(p, _)| relative_path(p) == "clipboard/app.rs").expect("clipboard/app.rs").1;
+    let app = &files.iter().find(|(p, _)| relative_path(p) == "features/clipboard/app.rs").expect("features/clipboard/app.rs").1;
     let prod = production_code_without_comments(app);
     let body = function_body(&prod, "fn clipboard_selection_inner(");
     let take = body.find("slot.take()").expect("the offer is taken out of its slot");
@@ -5074,7 +5079,7 @@ fn data_control_only_in_control_rs() {
         let name = relative_path(&p);
         for token in ["data_control", "DataControl", "zwlr_data_control", "ext_data_control"] {
             if t.contains(token) {
-                assert_eq!(name, "clipboard/control.rs", "\"{token}\" outside the protocol file");
+                assert_eq!(name, "features/clipboard/control.rs", "\"{token}\" outside the protocol file");
                 seen = true;
             }
         }
@@ -5087,7 +5092,7 @@ fn data_control_only_in_control_rs() {
 #[test]
 fn the_manager_is_bound_only_when_enabled() {
     let src = |name: &str| production_code_without_comments(&captures_file(name));
-    let (wayland, device) = (src("wayland.rs"), src("clipboard/device.rs"));
+    let (wayland, device) = (src("wayland.rs"), src("features/clipboard/device.rs"));
     let at = wayland.find("let clipboard =").expect("the clipboard binding in App::new");
     let stmt = &wayland[at..at + wayland[at..].find(';').expect("end of the statement")];
     let (gate, bind) = (stmt.find("Wants::of(&bar.config).any()"), stmt.find("ClipboardApp::bind("));
@@ -5104,17 +5109,17 @@ fn every_clipboard_read_start_and_end_syncs_the_timer() {
         function_body(&production_code_without_comments(t), sig).to_string()
     };
     for (file, sig) in [
-        ("clipboard/control.rs", "fn start_read("),
-        ("clipboard/app.rs", "fn clipboard_selection_inner("),
-        ("clipboard/app.rs", "fn clipboard_read_done("),
-        ("clipboard/app.rs", "fn clipboard_deadline("),
+        ("features/clipboard/control.rs", "fn start_read("),
+        ("features/clipboard/app.rs", "fn clipboard_selection_inner("),
+        ("features/clipboard/app.rs", "fn clipboard_read_done("),
+        ("features/clipboard/app.rs", "fn clipboard_deadline("),
     ] {
         assert!(body(file, sig).contains("clipboard_timer_sync()"), "{sig} syncs the read deadline");
     }
-    let deadline = body("clipboard/app.rs", "fn clipboard_deadline(");
+    let deadline = body("features/clipboard/app.rs", "fn clipboard_deadline(");
     let (fired, stop) = (deadline.find(".fired()"), deadline.find("clipboard_stop_read()"));
     assert!(fired.is_some() && fired < stop, "the deadline drops its own timer first: {deadline}");
-    assert!(body("clipboard/control.rs", "fn start_read(").contains("clipboard_stop_read()"), "a new read drops the pending one");
+    assert!(body("features/clipboard/control.rs", "fn start_read(").contains("clipboard_stop_read()"), "a new read drops the pending one");
 }
 
 /// The clipboard's log lines are the fixed words, never a text, a type or a count.
@@ -5133,7 +5138,7 @@ fn clipboard_logs_only_fixed_words() {
     ];
     let (mut calls, mut used) = (0, Vec::new());
     for (p, t) in source_files() {
-        if !relative_path(&p).starts_with("clipboard/") {
+        if !relative_path(&p).starts_with("features/clipboard/") {
             continue;
         }
         let prod = production_code(&t);
@@ -5171,7 +5176,7 @@ fn clipboard_logs_only_fixed_words() {
 #[test]
 fn a_cleared_selection_does_not_drop_a_read() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "clipboard/app.rs").expect("app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/clipboard/app.rs").expect("app.rs").1;
     let prod = production_code_without_comments(t);
     let body = function_body(&prod, "fn clipboard_selection_inner(");
     let (take, stop) = (body.find("let Some(offer) = slot.take() else { return }"), body.find("clipboard_stop_read()"));
@@ -5182,7 +5187,7 @@ fn a_cleared_selection_does_not_drop_a_read() {
 #[test]
 fn the_clipboard_shutdown_wipes_pins_too() {
     let files = source_files();
-    let t = &files.iter().find(|(p, _)| relative_path(p) == "clipboard/app.rs").expect("app.rs").1;
+    let t = &files.iter().find(|(p, _)| relative_path(p) == "features/clipboard/app.rs").expect("app.rs").1;
     let prod = production_code_without_comments(t);
     let body = function_body(&prod, "fn clipboard_shutdown(");
     assert!(body.contains("History::default()") && !body.contains(".clear()"), "{body}");

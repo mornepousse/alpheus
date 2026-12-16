@@ -18,7 +18,6 @@ pub use alpheus_common::radios::{kbd_backlight, rfkill};
 mod bar_pointer;
 pub mod calendar;
 pub mod center;
-pub mod clipboard;
 pub mod clock;
 pub mod compositor;
 pub mod config;

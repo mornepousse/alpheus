@@ -1,8 +1,8 @@
 //! The launcher's modes drawn as the command panel, on anonymised fixtures.
 
 use super::*;
-use crate::clipboard::history::ClipRow;
 use crate::compositor::Toplevel;
+use crate::features::clipboard::history::ClipRow;
 use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::desktop::DesktopAction;
 use crate::features::launcher::history::History;
