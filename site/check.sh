@@ -1,14 +1,17 @@
 #!/bin/sh
 # Checks the site before it is published, every page of it: every local link
 # is relative and resolves, its #fragment included (an id of the page it names),
-# no resource comes from another host, no script, every image has alt, width
-# and height, every page has its language, a title and one h1, and the whole
-# stays within its size budget.
-# Usage: sh site/check.sh [dir]   (default: site). Exit 1 on any fault.
+# no resource comes from another host, no inline script (scripts come from the
+# site only, and a JS file names no host but the repository's), every image has
+# alt, width and height, every page has its language, a title and one h1, and
+# the whole stays within its size budget.
+# Usage: sh site/check.sh [dir] [docs]   (default: site, and docs beside it).
+# Exit 1 on any fault.
 # POSIX sh with grep, sed, find, wc: CI's policy job installs nothing else.
 # Attributes are read in double quotes only, as the page writes them.
 
 dir=${1:-site}
+docs=${2:-$dir/../docs}
 faults=0
 
 fault() {
@@ -17,7 +20,7 @@ fault() {
 }
 
 # Budgets, in bytes.
-text_budget=$((120 * 1024))       # everything but images/
+text_budget=$((180 * 1024))       # everything but images/ (marked and the JS files included)
 image_budget=$((400 * 1024))      # each image
 images_budget=$((2560 * 1024))    # images/ in all
 
@@ -62,9 +65,6 @@ has_id() {
 
 for f in $(find "$dir" -type f -name '*.html'); do
 	flat=$(tr '\n' ' ' <"$f")
-	if printf '%s' "$flat" | grep -qi '<script'; then
-		fault "$f: script"
-	fi
 	printf '%s' "$flat" | grep -q '<html lang="en">' || fault "$f: no <html lang=\"en\">"
 	printf '%s' "$flat" | grep -q '<title>[^<][^<]*</title>' || fault "$f: no title"
 	h1=$(printf '%s' "$flat" | grep -o '<h1[ >]' | wc -l | tr -d ' ')
@@ -75,6 +75,12 @@ for f in $(find "$dir" -type f -name '*.html'); do
 	while IFS= read -r tag; do
 		name=${tag#<}
 		name=${name%%[ >]*}
+		if [ "$name" = script ]; then
+			case $tag in
+			*" src=\""*) ;;
+			*) fault "$f: inline script" ;;
+			esac
+		fi
 		if [ "$name" = img ]; then
 			for attr in alt width height; do
 				case $tag in
@@ -98,6 +104,17 @@ done
 for f in $(find "$dir" -type f -name '*.css'); do
 	for ref in $(grep -o 'url([^)]*)' "$f" | sed "s/^url(//; s/)\$//; s/^[\"']//; s/[\"']\$//"); do
 		check_ref "$f" url "$ref"
+	done
+done
+
+# A JS file of the site (the vendored library apart) names no host but the
+# repository's: raw files and the blob links of GitHub.
+for f in $(find "$dir" -type f -name '*.js' ! -path "$dir/vendor/*"); do
+	for url in $(grep -o "https\{0,1\}://[^\"'\` )]*" "$f"); do
+		case $url in
+		https://raw.githubusercontent.com/mornepousse/alpheus/* | https://github.com/mornepousse/alpheus*) ;;
+		*) fault "$f: other host: $url" ;;
+		esac
 	done
 done
 

@@ -1,0 +1,78 @@
+// Tests of site/check.sh: each one mutates a copy of the site and runs the
+// real script on it.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+// Copies site/ to a temporary folder, applies `mutate(dir)`, runs check.sh on
+// the copy against the repository's docs.
+function runCheck(mutate) {
+  const dir = mkdtempSync(join(tmpdir(), "site-check-"));
+  try {
+    cpSync(join(repo, "site"), dir, { recursive: true });
+    mutate(dir);
+    const r = spawnSync("sh", [join(repo, "site", "check.sh"), dir, join(repo, "docs")], {
+      cwd: repo,
+      encoding: "utf8",
+    });
+    return { code: r.status, out: r.stdout + r.stderr };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// Inserts `tag` before </head> of index.html.
+function addToHead(dir, tag) {
+  const p = join(dir, "index.html");
+  writeFileSync(p, readFileSync(p, "utf8").replace("</head>", `${tag}\n</head>`));
+}
+
+test("the real site passes", () => {
+  const r = runCheck(() => {});
+  assert.equal(r.code, 0, r.out);
+});
+
+test("a local module script passes", () => {
+  const r = runCheck((dir) => {
+    writeFileSync(join(dir, "x.js"), "export {};\n");
+    addToHead(dir, '<script type="module" src="x.js"></script>');
+  });
+  assert.equal(r.code, 0, r.out);
+});
+
+test("an inline script fails", () => {
+  const r = runCheck((dir) => addToHead(dir, "<script>1</script>"));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /inline script/);
+});
+
+test("a script from another host fails", () => {
+  const r = runCheck((dir) =>
+    addToHead(dir, '<script type="module" src="https://cdn.example/x.js"></script>'),
+  );
+  assert.equal(r.code, 1);
+  assert.match(r.out, /external resource/);
+});
+
+test("a JS file naming another host fails", () => {
+  const r = runCheck((dir) => writeFileSync(join(dir, "y.js"), 'fetch("https://example.com/a");\n'));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /other host/);
+});
+
+test("a JS file naming the repository's hosts passes", () => {
+  const r = runCheck((dir) =>
+    writeFileSync(
+      join(dir, "y.js"),
+      'export const a = "https://raw.githubusercontent.com/mornepousse/alpheus/";\n' +
+        'export const b = "https://github.com/mornepousse/alpheus/blob/";\n',
+    ),
+  );
+  assert.equal(r.code, 0, r.out);
+});
