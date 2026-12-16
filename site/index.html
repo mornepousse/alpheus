@@ -62,7 +62,7 @@ style = "flat"</code></pre>
 <p>alpheus is written with substantial help from an AI coding assistant (Claude Code), directed by its maintainer, who sets the scope, the guardrails and the budgets, decides what merges and runs it every day. Every change goes through tests written first and shown to fail without the change, guardrail tests, release memory and wake-up budgets, and automated reviews (<a href="https://github.com/mornepousse/alpheus/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>).</p>
 
 <h2>What it is used on</h2>
-<p>A personal project, used daily by its author, who keeps adding to it; expect rough edges outside that setup. It is used and tested on Mango and Sway; Hyprland and niri are supported and tested against fakes and recordings (<a href="https://github.com/mornepousse/alpheus/blob/main/docs/compositors.md">compositors.md</a>).</p>
+<p>A personal project, used daily by its author, who keeps adding to it; expect rough edges outside that setup. It is used and tested on Mango and Sway; Hyprland and niri are supported and tested against fakes and recordings (<a href="docs.html?p=compositors.md">compositors.md</a>).</p>
 
 <p>Three programs from one Cargo workspace: <code>alpheus-demon</code>, the resident daemon; <code>alpheus-launch</code>, a small client that talks to it from a key bind or a script; and <code>alpheus</code>, the control center, a terminal program. A few small programs are started per use and leave nothing resident: the lock screen, the Wi-Fi QR card and the password cards.</p>
 
@@ -91,7 +91,7 @@ style = "flat"</code></pre>
 </tbody>
 </table>
 </div>
-<p>Other shells, measured the same way, range from about 53 MB (waybar, mako and swayosd together) to about 730 MB. Every figure, how it was taken, and alpheus component by component: <a href="https://github.com/mornepousse/alpheus/blob/main/docs/measurements.md">measurements.md</a>; feature by feature against other shells: <a href="https://github.com/mornepousse/alpheus/blob/main/docs/comparison.md">comparison.md</a>.</p>
+<p>Other shells, measured the same way, range from about 53 MB (waybar, mako and swayosd together) to about 730 MB. Every figure, how it was taken, and alpheus component by component: <a href="docs.html?p=measurements.md">measurements.md</a>; feature by feature against other shells: <a href="docs.html?p=comparison.md">comparison.md</a>.</p>
 
 <h2>What it leaves to other tools</h2>
 <p>Idle, sleep and screen power-off (hypridle, swayidle…) and file choosers. alpheus never touches sleep or screen power-off: on some outputs, DisplayLink in particular, a misplaced power-off can freeze the machine.</p>

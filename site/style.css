@@ -527,7 +527,7 @@ th {
 }
 
 /* The features' cards: a picture over a name and one line, each leading
-   to its section below; the whole card is the link. */
+   to the feature's page in the reader; the whole card is the link. */
 
 .cards {
 	display: grid;

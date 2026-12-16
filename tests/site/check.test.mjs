@@ -178,3 +178,26 @@ test("install.html is gone and no page links it", () => {
     assert.ok(!/href="install\.html/.test(readFileSync(join(siteDir, f), "utf8")), f);
   }
 });
+
+const { GROUPS } = await import(join(siteDir, "docs.js"));
+const manifestPaths = GROUPS.flatMap((g) => g.pages.map((p) => p.path));
+
+test("no page links a shown doc on GitHub", () => {
+  for (const f of pages) {
+    const html = readFileSync(join(siteDir, f), "utf8");
+    for (const m of html.matchAll(/href="([^"]*)"/g)) {
+      const hit = m[1].match(/github\.com\/mornepousse\/alpheus\/blob\/[^/]*\/docs\/([^#?]*)/);
+      assert.ok(!hit || !manifestPaths.includes(hit[1]), `${f}: ${m[1]}`);
+    }
+  }
+});
+
+test("every Features card leads to a doc page", () => {
+  const html = readFileSync(join(siteDir, "features.html"), "utf8");
+  const cards = [...html.matchAll(/<li class="card">.*?<a href="([^"]*)"/g)].map((m) => m[1]);
+  assert.equal(cards.length, 12);
+  for (const href of cards) {
+    const m = href.match(/^docs\.html\?p=([^#]*)$/);
+    assert.ok(m && manifestPaths.includes(m[1]), href);
+  }
+});

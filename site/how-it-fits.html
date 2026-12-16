@@ -91,7 +91,7 @@
 <text class="t" x="36" y="442">Your system</text>
 <text class="s" x="36" y="460">PipeWire, the system bus (NetworkManager, BlueZ), the tools it runs</text>
 </svg>
-<figcaption>Memory: PSS on release builds, from <a href="https://github.com/mornepousse/alpheus/blob/main/docs/measurements.md">measurements.md</a>. The same content as a table below.</figcaption>
+<figcaption>Memory: PSS on release builds, from <a href="docs.html?p=measurements.md">measurements.md</a>. The same content as a table below.</figcaption>
 </figure>
 
 <div class="table">
@@ -133,7 +133,7 @@
 <pre><code>bindsym $mod+space exec alpheus-launch --toggle
 bindsym $mod+s exec alpheus-launch --quick
 bindsym $mod+a exec alpheus</code></pre>
-<p><code>alpheus-launch</code> exits 3 when the daemon is not running, which lets a bind fall back to another menu. Every verb is in <a href="https://github.com/mornepousse/alpheus/blob/main/docs/cli.md">cli.md</a>.</p>
+<p><code>alpheus-launch</code> exits 3 when the daemon is not running, which lets a bind fall back to another menu. Every verb is in <a href="docs.html?p=cli.md">cli.md</a>.</p>
 
 <h2 id="outside">What it leaves to others</h2>
 <p>Idle, sleep and screen power-off, and file choosers. alpheus writes nothing to the compositor except through commands you can configure, with three exceptions, each in one file: the screens' layout, the clipboard history's own selection, and the night light's gamma ramps. It never manages output power.</p>
@@ -142,7 +142,7 @@ bindsym $mod+a exec alpheus</code></pre>
 <ul>
 <li><a href="https://github.com/mornepousse/alpheus/blob/main/docs/ARCHITECTURE.md">ARCHITECTURE.md</a>: the crates, the event loop, the threads.</li>
 <li><a href="https://github.com/mornepousse/alpheus/blob/main/docs/tour.md">tour.md</a>: one battery change followed through the code.</li>
-<li><a href="https://github.com/mornepousse/alpheus/blob/main/docs/measurements.md">measurements.md</a>: every figure on this page, and how it was taken.</li>
+<li><a href="docs.html?p=measurements.md">measurements.md</a>: every figure on this page, and how it was taken.</li>
 <li><a href="https://github.com/mornepousse/alpheus/blob/main/docs/decisions.md">decisions.md</a>: why it is the way it is.</li>
 </ul>
 
