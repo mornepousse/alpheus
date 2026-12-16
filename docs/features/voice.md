@@ -134,7 +134,7 @@ and copy inside the app first.
 (sentences, the word list), `reader.rs` (the pure queue: acts, no I/O), `dictation.rs` (the pure
 state), `pill.rs` (its rows) and `surface.rs` (its layer surface), `app.rs`, `app/read.rs` and
 `app/dictate.rs` (the glue: children, loop sources, notices), `files.rs` (the private files); the state file goes through `state_file.rs`. The two verbs of the page, `voice-settings` and `voice-set`, are free functions of `app.rs`, bounded by `alpheus-common/src/wire/voice.rs` (no engine value in the body). The
-data-control device is shared with the clipboard history (`clipboard/device.rs`); the primary
+data-control device is shared with the clipboard history (`features/clipboard/device.rs`); the primary
 selection is read on the read key only.
 
 Text goes by standard input only. It is never in an argv, a log line, the pill or on disk outside

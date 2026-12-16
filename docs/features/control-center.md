@@ -47,7 +47,7 @@ for one terminal window that holds the control center. The daemon starts `termin
 (`foot -e` by default) with the app id `alpheus` and, for a foot that knows `[colors-dark]`, the theme's
 colours, running `alpheus --managed <token>`. It is started in a systemd scope when the user manager
 exists and is a free child: the window outlives the bar. What a press does (`center::press`, one row
-per test in `center/tests.rs`):
+per test in `features/center/tests.rs`):
 
 | Our terminal | Window of app id `alpheus` | Press |
 |---|---|---|
@@ -106,7 +106,7 @@ when set.
   version: `a_tty_runs_the_terminal_even_with_a_wayland_display`,
   `a_terminal_needs_a_tty_on_both_streams_and_a_controlling_terminal`.
 - The window: `no_child_no_window_is_ours`, `a_child_that_ends_at_once_is_forgotten`,
-  `a_busy_focused_window_is_not_closed` (`center/tests.rs`); the ask survives the wire:
+  `a_busy_focused_window_is_not_closed` (`features/center/tests.rs`); the ask survives the wire:
   `every_ask_survives_the_wire`.
 
 ### What it costs

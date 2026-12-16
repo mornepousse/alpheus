@@ -696,7 +696,7 @@ A compositor may deliver `xdg_popup.done` before the press that follows it reach
 after such a close, a press on the same icon that would have closed the menu (its opening button, or a
 right click) still only closes: it does not reopen what was just closed.
 
-Date: 2026-10-06 · Source: `RECENT_CLOSE_WINDOW` and `recently_closed` (`tray/menu_app.rs`); headless `a_quick_right_click_after_closing_reopens_the_menu` (the case where the press itself closed the menu)
+Date: 2026-10-06 · Source: `RECENT_CLOSE_WINDOW` and `recently_closed` (`features/tray/menu_app.rs`); headless `a_quick_right_click_after_closing_reopens_the_menu` (the case where the press itself closed the menu)
 
 ### A late submenu graft is refused once the selection has moved
 
@@ -705,7 +705,7 @@ user has moved the selection, gone back, asked for another submenu or run an ent
 dropped. Steam and Electron send `LayoutUpdated` often enough that a late graft could otherwise jump
 into "More" long after the user looked elsewhere.
 
-Date: 2026-10-06 · Source: tests `a_submenu_fetch_grafts_only_while_still_selected` and `a_menu_already_asked_for_an_icon_is_not_asked_again` (`tray/menu_app/tests.rs`); `submenu_still_selected`
+Date: 2026-10-06 · Source: tests `a_submenu_fetch_grafts_only_while_still_selected` and `a_menu_already_asked_for_an_icon_is_not_asked_again` (`features/tray/menu_app/tests.rs`); `submenu_still_selected`
 
 ### A burst of tray changes is redrawn once per frame callback
 
@@ -955,7 +955,7 @@ The resident daemon, not the control center, speaks the compositor's output prot
 center must stay free of Wayland (a boundaries test), and a control center that dies mid-trial can no
 longer leave a broken layout, because the daemon reverts at the deadline.
 
-Date: 2026-10-30 · Source: test `the_trial_reverts_at_the_deadline_without_the_tui` (`outputs/control/tests.rs`); guardrail `the_displays_are_restored_before_the_app_is_dropped`; the boundaries tests of alpheus-common and the control center (`the_tui_does_not_carry_wayland`, retargeted to `alpheus-center` when the surface arrived)
+Date: 2026-10-30 · Source: test `the_trial_reverts_at_the_deadline_without_the_tui` (`features/displays/control/tests.rs`); guardrail `the_displays_are_restored_before_the_app_is_dropped`; the boundaries tests of alpheus-common and the control center (`the_tui_does_not_carry_wayland`, retargeted to `alpheus-center` when the surface arrived)
 
 ### displays.toml is read at each evaluation of the profiles, never watched
 
@@ -982,7 +982,7 @@ A profile's name is the user's own word and may be logged (`displays: profile "<
 a screen's identity is device data and never is, and an invalid `displays.toml` is logged as one fixed line
 with no error text, because the error may quote a screen's identity.
 
-Date: 2026-10-30 · Source: tests `an_invalid_displays_toml_is_logged_once_per_change` and `a_profile_that_does_not_resolve_names_itself`; the comment on `LOG_INVALID_FILE` in `outputs/app.rs`
+Date: 2026-10-30 · Source: tests `an_invalid_displays_toml_is_logged_once_per_change` and `a_profile_that_does_not_resolve_names_itself`; the comment on `LOG_INVALID_FILE` in `features/displays/app.rs`
 
 ### The Tools menu reaches the clipboard, the shield and the diagnostics tab through one file
 
@@ -1563,7 +1563,7 @@ idle handling stays with the idle daemon (hypridle, swayidle) that the user alre
 write to the compositor is the screens' layout through the output protocol, which carries no power
 state.
 
-Date: 2026-10-02 · Source: docs/SCOPE.md, "Non-negotiable guardrails" (amended 2026-10-30 when the displays were added); `outputs/wlr.rs`
+Date: 2026-10-02 · Source: docs/SCOPE.md, "Non-negotiable guardrails" (amended 2026-10-30 when the displays were added); `features/displays/wlr.rs`
 
 ### The control center's session actions use bar.toml's [quick] commands
 
@@ -1728,11 +1728,11 @@ overwritten before it is freed; the history is wiped at shutdown, pins included.
 password-manager hint is never read, and neither is one made while a launcher password prompt is open
 or in the 5 s after it closes.
 
-Date: 2026-11-16 · Source: tests `clipboard_is_off_by_default` (`config/tests.rs`), `a_row_wipes_its_first_line_too` and `debug_never_prints_text` (`clipboard/history/tests.rs`), `sensitive_hint_wins_over_text` and `quiet_window_rules` (`clipboard/offer/tests.rs`); guardrails `the_clipboard_shutdown_wipes_pins_too` and `the_clipboard_sensitive_hint_type_is_never_received`; headless `clipboard_verbs_when_off_exit_2` and `clipboard_skips_copies_around_a_password_prompt`
+Date: 2026-11-16 · Source: tests `clipboard_is_off_by_default` (`config/tests.rs`), `a_row_wipes_its_first_line_too` and `debug_never_prints_text` (`features/clipboard/history/tests.rs`), `sensitive_hint_wins_over_text` and `quiet_window_rules` (`features/clipboard/offer/tests.rs`); guardrails `the_clipboard_shutdown_wipes_pins_too` and `the_clipboard_sensitive_hint_type_is_never_received`; headless `clipboard_verbs_when_off_exit_2` and `clipboard_skips_copies_around_a_password_prompt`
 
 ### One file names the clipboard protocol, and only it sets the selection
 
-`clipboard/control.rs` is the only file that names a data-control protocol (`ext-data-control-v1`, else the
+`features/clipboard/control.rs` is the only file that names a data-control protocol (`ext-data-control-v1`, else the
 wlr one at version 1, or 2 when voice reads the primary selection) and the only one where `set_selection` appears: the history puts an entry back
 by owning the selection from the daemon, with a source of its own that carries a marker type, so that
 its own copy is not read back. The primary selection is never set, never kept as text and never in the
@@ -1740,7 +1740,7 @@ history: it is read on voice's read key only (`[voice] tts`), from the offer hel
 user's clipboard. This is not a write to the compositor's configuration, which `docs/SCOPE.md` forbids;
 it is what every application's copy does.
 
-Date: 2026-11-16 · Source: guardrails `the_clipboard_selection_is_set_only_by_the_own_source` and `the_clipboard_offer_is_wrapped_in_destroy_on_drop`; tests `own_marker_is_skipped` (`clipboard/offer/tests.rs`) and `own_offer_is_never_read` (`clipboard/app.rs`)
+Date: 2026-11-16 · Source: guardrails `the_clipboard_selection_is_set_only_by_the_own_source` and `the_clipboard_offer_is_wrapped_in_destroy_on_drop`; tests `own_marker_is_skipped` (`features/clipboard/offer/tests.rs`) and `own_offer_is_never_read` (`features/clipboard/app.rs`)
 
 ### Night light writes gamma, from one file
 
@@ -1817,10 +1817,10 @@ The only new dependency of the captures is `png` with its default features off (
 `flate2` over `miniz_oxide`; no image-format zoo, no `image` crate): about 78 KB in the stripped
 daemon, measured back to back against the commit before it. A capture lives in its own shm pool,
 dropped the moment the compositor answers, so the bar's pool never grows by a screenshot and a cycle
-leaves the anonymous memory where it was. One file, `captures/screencopy.rs`, speaks the screencopy
+leaves the anonymous memory where it was. One file, `features/captures/screencopy.rs`, speaks the screencopy
 protocol.
 
-Date: 2026-11-24 · Source: tests `encode_png_round_trips_a_small_image`, `a_wrong_size_is_refused` (`captures/encode.rs`), `a_capture_cycle_gives_its_memory_back` and `capture_output_returns_a_frame_of_the_output_size` (`tests/screencopy_headless.rs`), `screencopy_only_in_screencopy_rs` (`tests/guardrails.rs`)
+Date: 2026-11-24 · Source: tests `encode_png_round_trips_a_small_image`, `a_wrong_size_is_refused` (`features/captures/encode.rs`), `a_capture_cycle_gives_its_memory_back` and `capture_output_returns_a_frame_of_the_output_size` (`tests/screencopy_headless.rs`), `screencopy_only_in_screencopy_rs` (`tests/guardrails.rs`)
 
 ### A capture never touches the clipboard unless it succeeded
 
@@ -1836,7 +1836,7 @@ itself. The copy command reads the whole image and throws it away: satty saves o
 to the command succeeded, and a command that does not read (`true`) breaks that write for any image
 past the pipe's 64 KiB, which would lose the annotation as a silent cancel.
 
-Date: 2026-11-24, tools 2026-11-25 · Source: tests `the_default_annotate_copy_command_reads_a_whole_large_image` (`config/tests.rs`), `a_cancel_is_silent_and_never_copies`, `the_notices_say_what_happened_and_only_a_success_is_a_calm_one`, `a_tool_closed_without_output_is_silent_and_a_failed_one_is_critical` (`captures/tests.rs`), `a_tool_failure_is_critical_and_never_copies`, `ocr_copies_stdout_text_and_an_empty_output_is_a_cancel` (`captures/tools/tests.rs`), `captures_default_to_the_external_tools_and_no_folder` (`config/tests.rs`), `an_area_outside_the_frame_is_a_capture_failure_and_nothing_is_copied`, `a_copy_that_cannot_start_is_a_copy_failure_and_no_file_stays`, `a_custom_copy_command_is_run_as_written` (`captures/deliver/tests.rs`), `a_cancelled_capture_is_silent_and_copies_nothing` (`tests/headless_session.rs`)
+Date: 2026-11-24, tools 2026-11-25 · Source: tests `the_default_annotate_copy_command_reads_a_whole_large_image` (`config/tests.rs`), `a_cancel_is_silent_and_never_copies`, `the_notices_say_what_happened_and_only_a_success_is_a_calm_one`, `a_tool_closed_without_output_is_silent_and_a_failed_one_is_critical` (`features/captures/tests.rs`), `a_tool_failure_is_critical_and_never_copies`, `ocr_copies_stdout_text_and_an_empty_output_is_a_cancel` (`features/captures/tools/tests.rs`), `captures_default_to_the_external_tools_and_no_folder` (`config/tests.rs`), `an_area_outside_the_frame_is_a_capture_failure_and_nothing_is_copied`, `a_copy_that_cannot_start_is_a_copy_failure_and_no_file_stays`, `a_custom_copy_command_is_run_as_written` (`features/captures/deliver/tests.rs`), `a_cancelled_capture_is_silent_and_copies_nothing` (`tests/headless_session.rs`)
 
 ### A capture waits for the selector's removal
 
@@ -1847,7 +1847,7 @@ answer never asks for the frame itself. On the harness's sway the dim stays out 
 (requests are handled in order), so the rule is pinned on the flow and by a guardrail, and the headless
 test checks the pixels.
 
-Date: 2026-11-24 · Source: tests `a_selection_waits_for_the_compositor_before_the_frame_is_asked`, `every_scope_waits_for_the_compositor_before_its_frame` (`captures/tests.rs`), `a_frame_is_asked_only_after_the_selectors_removal_is_settled` (`tests/guardrails.rs`), `an_area_capture_has_no_dim_tint` (`tests/headless_session.rs`)
+Date: 2026-11-24 · Source: tests `a_selection_waits_for_the_compositor_before_the_frame_is_asked`, `every_scope_waits_for_the_compositor_before_its_frame` (`features/captures/tests.rs`), `a_frame_is_asked_only_after_the_selectors_removal_is_settled` (`tests/guardrails.rs`), `an_area_capture_has_no_dim_tint` (`tests/headless_session.rs`)
 
 ### A screenshot reaches the copy command as a file on its standard input
 
@@ -1860,7 +1860,7 @@ never what it left behind) is a copy failure. The file is removed afterwards, al
 panics (a panic ends the capture as a failure), and a start clears one a killed daemon left. The cut,
 the encoding and this run on a short-lived `alpheus-capture` thread, one at a time.
 
-Date: 2026-11-24 · Source: tests `run_with_stdin_file_feeds_a_big_file_and_reports_the_exit`, `run_with_stdin_file_returns_at_the_foreground_exit_and_kills_at_the_limit` (`alpheus-common/src/exec/tests.rs`), `the_png_reaches_the_default_copy_command_as_a_file_on_its_stdin`, `a_copy_command_that_exits_badly_or_hangs_is_a_copy_failure`, `a_panicking_executor_ends_the_capture_as_a_failure_and_leaves_no_file`, `stale_private_files_are_removed_at_start_and_nothing_else` (`captures/deliver/tests.rs`), `the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file`, `the_capture_worker_always_mails_its_ending` (`tests/guardrails.rs`), `a_start_clears_the_capture_files_a_killed_daemon_left` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_screen_capture` (`tests/memory.rs`)
+Date: 2026-11-24 · Source: tests `run_with_stdin_file_feeds_a_big_file_and_reports_the_exit`, `run_with_stdin_file_returns_at_the_foreground_exit_and_kills_at_the_limit` (`alpheus-common/src/exec/tests.rs`), `the_png_reaches_the_default_copy_command_as_a_file_on_its_stdin`, `a_copy_command_that_exits_badly_or_hangs_is_a_copy_failure`, `a_panicking_executor_ends_the_capture_as_a_failure_and_leaves_no_file`, `stale_private_files_are_removed_at_start_and_nothing_else` (`features/captures/deliver/tests.rs`), `the_png_is_encoded_on_the_capture_thread_and_copied_through_a_file`, `the_capture_worker_always_mails_its_ending` (`tests/guardrails.rs`), `a_start_clears_the_capture_files_a_killed_daemon_left` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_screen_capture` (`tests/memory.rs`)
 
 ### A frame that never comes fails the capture, and a late frame is never the next one's
 
@@ -1870,7 +1870,7 @@ capture, destroys the frame object and frees the slot. Every answer (the round t
 deadline) carries the number of the capture it is for, so the late answer of a capture that has ended
 is dropped unread and never taken for the next one's.
 
-Date: 2026-11-24 · Source: tests `a_frame_that_never_comes_fails_the_capture`, `a_late_frame_from_an_old_generation_is_ignored` (`captures/tests.rs`), `a_capture_that_ends_gives_up_its_frame_and_its_deadline`, `the_frame_deadline_is_armed_only_while_a_frame_is_awaited` and the `Timer::` entry of `nothing_resident_while_the_launcher_is_closed` (`tests/guardrails.rs`)
+Date: 2026-11-24 · Source: tests `a_frame_that_never_comes_fails_the_capture`, `a_late_frame_from_an_old_generation_is_ignored` (`features/captures/tests.rs`), `a_capture_that_ends_gives_up_its_frame_and_its_deadline`, `the_frame_deadline_is_armed_only_while_a_frame_is_awaited` and the `Timer::` entry of `nothing_resident_while_the_launcher_is_closed` (`tests/guardrails.rs`)
 
 ### The colour picker picks from a frozen frame and copies text through `copy`, as written
 
@@ -1885,11 +1885,11 @@ is run as written, with no image type, and a custom one must accept text on its 
 a right click, focus taken or another surface opened is a silent cancel; the compositor taking the
 surface away, or no buffer to open it, is a critical failure; the clipboard is touched only by a pick.
 
-Date: 2026-11-24 · Source: tests `a_pick_settles_grabs_the_screen_then_opens_the_picker`, `a_picker_that_fails_ends_the_pick_as_a_critical_failure` (`captures/tests.rs`), `esc_picks_nothing_and_copies_nothing`, `the_value_is_uppercase_hex_by_default`, `pick_format_fills_r_g_b_hex` (`captures/pick/tests.rs`), `a_picked_value_reaches_the_copy_command_as_text`, `a_picked_value_the_copy_command_refuses_is_a_copy_failure` (`captures/deliver/tests.rs`), `the_picker_frame_is_kept_only_while_the_picker_is_open`, `a_picker_that_cannot_open_fails_its_capture` (`tests/guardrails.rs`), `colour_picker_copies_the_pixel_under_the_pointer` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_colour_pick` (`tests/memory.rs`)
+Date: 2026-11-24 · Source: tests `a_pick_settles_grabs_the_screen_then_opens_the_picker`, `a_picker_that_fails_ends_the_pick_as_a_critical_failure` (`features/captures/tests.rs`), `esc_picks_nothing_and_copies_nothing`, `the_value_is_uppercase_hex_by_default`, `pick_format_fills_r_g_b_hex` (`features/captures/pick/tests.rs`), `a_picked_value_reaches_the_copy_command_as_text`, `a_picked_value_the_copy_command_refuses_is_a_copy_failure` (`features/captures/deliver/tests.rs`), `the_picker_frame_is_kept_only_while_the_picker_is_open`, `a_picker_that_cannot_open_fails_its_capture` (`tests/guardrails.rs`), `colour_picker_copies_the_pixel_under_the_pointer` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_colour_pick` (`tests/memory.rs`)
 
 ### Only screencopy.rs names the capture protocol
 
-`zwlr_screencopy_manager_v1` is named in one file, `captures/screencopy.rs`, which captures one
+`zwlr_screencopy_manager_v1` is named in one file, `features/captures/screencopy.rs`, which captures one
 output into its own short-lived shm pool and answers ready or failed; everything else of the
 captures sees a `Frame`. The external recorder speaks the protocol itself, in its own process: alpheus
 never records through it. A later move to `ext-image-copy-capture` then touches one file.
@@ -1914,7 +1914,7 @@ killed daemon left. One capture at a time includes the tool's run: a screenshot 
 editor is open is ignored, as during any capture. A kernel without pidfds (before Linux 5.3) cannot
 run the tools: the child is killed at once and the capture fails.
 
-Date: 2026-11-25 · Source: tests `a_watched_program_signals_its_end_on_its_descriptor_and_gives_its_code`, `a_watched_program_writes_its_output_to_the_file_given`, `a_watched_program_is_interrupted_when_its_thread_ends` (`alpheus-common/src/exec/tests.rs`), `annotate_passes_whole_file_and_out_and_copies_the_result`, `ocr_copies_stdout_text_and_an_empty_output_is_a_cancel`, `a_tool_failure_is_critical_and_never_copies`, `temp_files_are_0600_and_removed` (`captures/tools/tests.rs`), `an_annotation_runs_the_tool_then_copies_what_it_wrote` (`captures/tests.rs`), `the_tool_placeholders_are_whole_arguments_where_each_tool_needs_them` (`config/tests.rs`), the `Generic::new` entry of `nothing_resident_while_the_launcher_is_closed` and `a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it` (`tests/guardrails.rs`), `annotate_copies_what_the_tool_wrote`, `ocr_copies_the_text_the_tool_printed` (`tests/headless_session.rs`)
+Date: 2026-11-25 · Source: tests `a_watched_program_signals_its_end_on_its_descriptor_and_gives_its_code`, `a_watched_program_writes_its_output_to_the_file_given`, `a_watched_program_is_interrupted_when_its_thread_ends` (`alpheus-common/src/exec/tests.rs`), `annotate_passes_whole_file_and_out_and_copies_the_result`, `ocr_copies_stdout_text_and_an_empty_output_is_a_cancel`, `a_tool_failure_is_critical_and_never_copies`, `temp_files_are_0600_and_removed` (`features/captures/tools/tests.rs`), `an_annotation_runs_the_tool_then_copies_what_it_wrote` (`features/captures/tests.rs`), `the_tool_placeholders_are_whole_arguments_where_each_tool_needs_them` (`config/tests.rs`), the `Generic::new` entry of `nothing_resident_while_the_launcher_is_closed` and `a_recording_lights_the_privacy_glyph_while_it_runs_and_its_watch_goes_with_it` (`tests/guardrails.rs`), `annotate_copies_what_the_tool_wrote`, `ocr_copies_the_text_the_tool_printed` (`tests/headless_session.rs`)
 
 ### Recording is the external tool's, driven and stopped by alpheus
 
@@ -1937,7 +1937,7 @@ running then is let go, never killed (a kill would leave its file unplayable), a
 logged as not confirmed. An ending at shutdown is a log word only, never a notice: the notification
 server is alpheus's own and stops with the daemon, so nobody would see it. Nothing is persisted: a recording is never adopted after a restart.
 
-Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`captures/record/tests.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`privacy/tests.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`features/launcher/tools/catalog/tests.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
+Date: 2026-11-25 · Source: tests `record_spawns_with_the_geometry_and_stop_sends_sigint_to_it_only`, `the_daemon_stop_ends_the_recording_with_sigint`, `a_recording_never_writes_over_a_file`, `a_recording_that_fails_or_leaves_nothing_is_a_failure` (`features/captures/record/tests.rs`), `a_released_watched_program_is_not_killed` (`alpheus-common/src/exec/tests.rs`), `recording_lights_the_privacy_screen_glyph` (`privacy/tests.rs`), `the_shutdown_grace_covers_the_recorders_stop_while_recording` (`startup/tests.rs`), `the_capture_rows_follow_their_tool_and_stop_shows_only_while_recording` (`features/launcher/tools/catalog/tests.rs`), `interrupt_reaches_the_watched_program_only`, `an_interrupt_is_never_sent_to_a_reaped_pid`, `a_program_outside_its_group_is_signalled_by_its_pid`, `a_watched_program_s_signals_fall_back_to_its_pid` (`alpheus-common/src/exec/tests.rs`), `the_recording_signal_reaches_only_the_recorder_alpheus_started`, `the_shutdown_ends_the_recording_before_anything_goes` (`tests/guardrails.rs`), `record_then_stop_notifies_saved`, `recording_lights_the_privacy_screen_glyph_on_the_bar`, `a_recording_running_at_the_daemon_stop_is_finished` (`tests/headless_session.rs`), `at_rest_no_wakeups_after_a_recording` (`tests/memory.rs`)
 
 ### Large blocks are always mapped on their own
 
@@ -2395,7 +2395,7 @@ Date: 2026-12-01 · Source: tests `the_launcher_box_is_the_panels_size`, `rows_c
 
 ### Without window pids, the managed window is the focused `alpheus` one
 
-On a compositor that names no window pids, `ours()` (`center/mod.rs`) takes the focused toplevel of the
+On a compositor that names no window pids, `ours()` (`features/center/mod.rs`) takes the focused toplevel of the
 app id `alpheus`, so a window opened by the no-daemon fallback (`alone_argv`, same app id) could be
 taken for ours and closed or focused by a press. Accepted: Sway, Hyprland, niri and Mango all give
 pids, and a press then compares them with our terminal's. If it ever matters: give the fallback its own
@@ -2468,7 +2468,7 @@ on the condition that the memory suite measures what ten JPEG sets leave behind
 and given to both decoders. The listed formats shrink to `png jpg jpeg`; WebP, BMP and GIF would
 each be a dependency of their own, decided on a measurement.
 
-Date: 2026-12-03 · Source: spec `docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md`; tests `the_wallpaper_spawns_nothing_but_then` and `the_wallpaper_logs_fixed_words_only` (`tests/guardrails.rs`), `a_fifo_is_refused_without_blocking`, `every_png_format_decodes_to_the_same_colour` (`wallpaper/decode/tests.rs`), `peak_while_setting_one_output`, `peak_while_setting_a_progressive_jpeg`, `anonymous_at_rest_after_jpeg_sets` (`tests/memory/wallpaper.rs`)
+Date: 2026-12-03 · Source: spec `docs/superpowers/specs/2026-12-03-wallpaper-drawn-design.md`; tests `the_wallpaper_spawns_nothing_but_then` and `the_wallpaper_logs_fixed_words_only` (`tests/guardrails.rs`), `a_fifo_is_refused_without_blocking`, `every_png_format_decodes_to_the_same_colour` (`features/wallpaper/decode/tests.rs`), `peak_while_setting_one_output`, `peak_while_setting_a_progressive_jpeg`, `anonymous_at_rest_after_jpeg_sets` (`tests/memory/wallpaper.rs`)
 
 ### One card on screen: a shared lock under the runtime directory
 
@@ -2720,11 +2720,11 @@ Date: 2026-12-14 · Source: `a_feature_s_object_is_not_counted`, `app_gets_no_ne
 
 ### The data-control device has one owner, which the history and voice request
 
-The clipboard history and read aloud both need the compositor's data-control device, and a seat takes one. It lives in `clipboard/device.rs` (`DataDevice`: the manager's device, the read deadline's timer, the protocol bound), and `clipboard/control.rs` is still the only file that names the protocol. The device exists while either asks for it: the history (`[clipboard] enabled`) or voice (`[voice] tts` set, which keeps the selections to read on the key). With the history off and `tts` set it exists for voice alone, and the history is absent: nothing is stored, nothing is read on a selection change. With both off nothing is bound.
+The clipboard history and read aloud both need the compositor's data-control device, and a seat takes one. It lives in `features/clipboard/device.rs` (`DataDevice`: the manager's device, the read deadline's timer, the protocol bound), and `features/clipboard/control.rs` is still the only file that names the protocol. The device exists while either asks for it: the history (`[clipboard] enabled`) or voice (`[voice] tts` set, which keeps the selections to read on the key). With the history off and `tts` set it exists for voice alone, and the history is absent: nothing is stored, nothing is read on a selection change. With both off nothing is bound.
 
 Why one owner: one device per seat, one place naming the protocol, and the history's privacy rules (the sensitive hint, the own marker, the password quiet window, the 256 KiB cap) stay where they were, untouched by a second asker. Voice reads a selection on its key only, keeps no text, and its text never reaches the history.
 
-Date: 2026-12-15 · Source: tests `the_primary_offer_goes_at_once_unless_voice_asks` and `history_off_reads_nothing` (`clipboard/device/tests.rs`)
+Date: 2026-12-15 · Source: tests `the_primary_offer_goes_at_once_unless_voice_asks` and `history_off_reads_nothing` (`features/clipboard/device/tests.rs`)
 
 ### The primary selection is read on the read key only
 
@@ -2732,7 +2732,7 @@ Read aloud reads the newer of the primary selection and the clipboard, so the da
 
 Why: the mouse selection changes with every drag; reading it into a history would keep what you never copied. An offer that carries a password-manager hint is never read.
 
-Date: 2026-12-15 · Source: tests `the_primary_offer_goes_at_once_unless_voice_asks` (`clipboard/device/tests.rs`), `voice_names_no_data_control_protocol` (`crates/alpheus-daemon/tests/guardrails_voice.rs`)
+Date: 2026-12-15 · Source: tests `the_primary_offer_goes_at_once_unless_voice_asks` (`features/clipboard/device/tests.rs`), `voice_names_no_data_control_protocol` (`crates/alpheus-daemon/tests/guardrails_voice.rs`)
 
 ### Spoken and dictated text goes by standard input only
 
