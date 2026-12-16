@@ -12,12 +12,12 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 // Copies site/ to a temporary folder, applies `mutate(dir)`, runs check.sh on
 // the copy against the repository's docs.
-function runCheck(mutate) {
+function runCheck(mutate, slash = false) {
   const dir = mkdtempSync(join(tmpdir(), "site-check-"));
   try {
     cpSync(join(repo, "site"), dir, { recursive: true });
     mutate(dir);
-    const r = spawnSync("sh", [join(repo, "site", "check.sh"), dir, join(repo, "docs")], {
+    const r = spawnSync("sh", [join(repo, "site", "check.sh"), slash ? dir + "/" : dir, join(repo, "docs")], {
       cwd: repo,
       encoding: "utf8",
     });
@@ -90,4 +90,34 @@ test("a manifest path missing from docs fails", () => {
   });
   assert.equal(r.code, 1);
   assert.match(r.out, /manifest: missing: features\/nope.md/);
+});
+
+test("scripts are refused whatever their case, spacing or form", () => {
+  const r = runCheck((dir) =>
+    addToHead(
+      dir,
+      '<SCRIPT>1</SCRIPT>\n<script\tsrc="nope.js"></script>\n<p onclick="x">a</p>',
+    ),
+  );
+  assert.equal(r.code, 1);
+  assert.equal(r.out.match(/inline script/g)?.length, 2, r.out);
+  assert.match(r.out, /missing: nope\.js/);
+});
+
+test("JS files name no host but the repository's, in any spelling", () => {
+  const r = runCheck((dir) => {
+    writeFileSync(join(dir, "a.mjs"), 'fetch("https://example.com/a");\n');
+    writeFileSync(join(dir, "b.js"), 'fetch("HTTPS://evil.example/a");\n');
+    writeFileSync(join(dir, "c.js"), 'fetch("//evil.example/a");\n');
+    writeFileSync(join(dir, "d.js"), 'fetch("https://github.com/mornepousse/alpheus-evil/a");\n');
+  });
+  assert.equal(r.code, 1);
+  for (const f of ["a.mjs", "b.js", "c.js", "d.js"]) {
+    assert.match(r.out, new RegExp(`${f}: other host`), f);
+  }
+});
+
+test("a trailing slash on the folder changes nothing", () => {
+  const r = runCheck(() => {}, true);
+  assert.equal(r.code, 0, r.out);
 });

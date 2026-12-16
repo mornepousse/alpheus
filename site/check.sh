@@ -11,6 +11,7 @@
 # Attributes are read in double quotes only, as the page writes them.
 
 dir=${1:-site}
+dir=${dir%/}
 docs=${2:-$dir/../docs}
 faults=0
 
@@ -64,7 +65,10 @@ has_id() {
 }
 
 for f in $(find "$dir" -type f -name '*.html'); do
-	flat=$(tr '\n' ' ' <"$f")
+	flat=$(tr '\n\t' '  ' <"$f")
+	if printf '%s' "$flat" | grep -qi '<[a-z][^>]* on[a-z]*='; then
+		fault "$f: inline script: event handler"
+	fi
 	printf '%s' "$flat" | grep -q '<html lang="en">' || fault "$f: no <html lang=\"en\">"
 	printf '%s' "$flat" | grep -q '<title>[^<][^<]*</title>' || fault "$f: no title"
 	h1=$(printf '%s' "$flat" | grep -o '<h1[ >]' | wc -l | tr -d ' ')
@@ -75,12 +79,14 @@ for f in $(find "$dir" -type f -name '*.html'); do
 	while IFS= read -r tag; do
 		name=${tag#<}
 		name=${name%%[ >]*}
-		if [ "$name" = script ]; then
+		case $name in
+		[Ss][Cc][Rr][Ii][Pp][Tt])
 			case $tag in
 			*" src=\""*) ;;
 			*) fault "$f: inline script" ;;
 			esac
-		fi
+			;;
+		esac
 		if [ "$name" = img ]; then
 			for attr in alt width height; do
 				case $tag in
@@ -108,11 +114,13 @@ for f in $(find "$dir" -type f -name '*.css'); do
 done
 
 # A JS file of the site (the vendored library apart) names no host but the
-# repository's: raw files and the blob links of GitHub.
-for f in $(find "$dir" -type f -name '*.js' ! -path "$dir/vendor/*"); do
-	for url in $(grep -o "https\{0,1\}://[^\"'\` )]*" "$f"); do
-		case $url in
-		https://raw.githubusercontent.com/mornepousse/alpheus/* | https://github.com/mornepousse/alpheus*) ;;
+# repository's: raw files and the blob links of GitHub, any case; a
+# protocol-relative URL (a quote, then //) is another host.
+for f in $(find "$dir" -type f \( -name '*.js' -o -name '*.mjs' \) ! -path "$dir/vendor/*"); do
+	for url in $(grep -oiE "(https?:|[\"'\`])//[^\"'\` )]+" "$f"); do
+		lower=$(printf '%s' "$url" | tr 'A-Z' 'a-z')
+		case $lower in
+		https://raw.githubusercontent.com/mornepousse/alpheus/* | https://github.com/mornepousse/alpheus/*) ;;
 		*) fault "$f: other host: $url" ;;
 		esac
 	done
