@@ -1,0 +1,88 @@
+// The doc reader's pure rules: page lookup, links, slugs, rendering, failure line.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  pageEntry,
+  resolve,
+  rewriteHref,
+  rewriteSrc,
+  slugger,
+  render,
+  rawUrl,
+  blobUrl,
+  failureHtml,
+} from "../../site/reader.js";
+
+const TAG = "v0.4.8";
+const f = "docs/features/bar.md";
+const GH = "https://github.com/mornepousse/alpheus";
+
+test("pageEntry matches the manifest exactly", () => {
+  assert.equal(pageEntry("features/bar.md").title, "Bar");
+  for (const p of ["../../etc/passwd", "https://x/y.md", "features/nope.md", "", null, undefined, "decisions.md"]) {
+    assert.equal(pageEntry(p), null, String(p));
+  }
+});
+
+test("resolve collapses dots and refuses to climb out", () => {
+  assert.equal(resolve(f, "../configuration.md"), "docs/configuration.md");
+  assert.equal(resolve(f, "./x.md"), "docs/features/x.md");
+  assert.equal(resolve(f, "../../crates/a/b.rs"), "crates/a/b.rs");
+  assert.equal(resolve(f, "../../../x"), null);
+});
+
+test("rewriteHref sends each link to the right place", () => {
+  assert.equal(rewriteHref(f, "../configuration.md#style", TAG), "docs.html?p=configuration.md#style");
+  assert.equal(rewriteHref(f, "launcher.md", TAG), "docs.html?p=features/launcher.md");
+  assert.equal(rewriteHref(f, "README.md", TAG), "docs.html");
+  assert.equal(rewriteHref("docs/cli.md", "features/README.md#in-the-bar", TAG), "docs.html");
+  assert.equal(rewriteHref(f, "../decisions.md#x", TAG), `${GH}/blob/v0.4.8/docs/decisions.md#x`);
+  assert.equal(
+    rewriteHref(f, "../../crates/alpheus-daemon/src/features/bar/mod.rs", TAG),
+    `${GH}/blob/v0.4.8/crates/alpheus-daemon/src/features/bar/mod.rs`,
+  );
+  assert.equal(rewriteHref(f, "#configuration", TAG), "#configuration");
+  assert.equal(rewriteHref(f, "https://example.org/a", TAG), "https://example.org/a");
+  assert.equal(rewriteHref(f, "mailto:a@b", TAG), "mailto:a@b");
+  assert.equal(rewriteHref(f, "../../../../etc", TAG), `${GH}/tree/v0.4.8`);
+});
+
+test("rewriteSrc points images at the tag", () => {
+  assert.equal(
+    rewriteSrc(f, "../images/bar.png", TAG),
+    "https://raw.githubusercontent.com/mornepousse/alpheus/v0.4.8/docs/images/bar.png",
+  );
+  assert.equal(rewriteSrc(f, "https://example.org/i.png", TAG), "https://example.org/i.png");
+});
+
+test("urls", () => {
+  assert.equal(rawUrl(TAG, "docs/a.md"), "https://raw.githubusercontent.com/mornepousse/alpheus/v0.4.8/docs/a.md");
+  assert.equal(blobUrl(TAG, "docs/a.md"), `${GH}/blob/v0.4.8/docs/a.md`);
+});
+
+test("slugs follow GitHub, duplicates get a counter", () => {
+  const s = slugger();
+  assert.equal(s("Presets"), "presets");
+  assert.equal(s("theme.toml"), "themetoml");
+  assert.equal(s("Where the files are and when they are read"), "where-the-files-are-and-when-they-are-read");
+  assert.equal(s("[bindings.<module>]"), "bindingsmodule");
+  assert.equal(s("Tools, [[tools.category]]"), "tools-toolscategory");
+  assert.equal(s("Presets"), "presets-1");
+  assert.equal(s("Presets"), "presets-2");
+});
+
+test("render escapes raw HTML except br", () => {
+  assert.ok(render("a<br>b").includes("<br>"));
+  assert.ok(render("a<BR/>b").includes("<br>"));
+  const x = render("x <script>alert(1)</script>");
+  assert.ok(x.includes("&lt;script&gt;"));
+  assert.ok(!x.includes("<script"));
+  assert.ok(!render("<img src=x onerror=y>").includes("<img"));
+  assert.ok(render("| a |\n|---|\n| b<br>c |").includes("<td>b<br>c</td>"));
+});
+
+test("failureHtml names the file on GitHub", () => {
+  const h = failureHtml("features/bar.md", TAG);
+  assert.ok(h.includes("blob/v0.4.8/docs/features/bar.md"));
+  assert.ok(h.includes("could not be loaded"));
+});
