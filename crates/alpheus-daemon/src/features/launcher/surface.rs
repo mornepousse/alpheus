@@ -613,6 +613,8 @@ impl App {
                 self.launcher_redraw();
             }
             Outcome::Close => self.launcher_close(CloseReason::Escape),
+            Outcome::Recall => outcome::recall(self),
+            Outcome::ForgetQuery(q) => outcome::forget_query(self, &q),
             // The history's pin, delete or clear: applied to the real one, the box stays open.
             Outcome::Edit(edit) => {
                 self.clipboard_guarded("edit", |app| app.clipboard_edit(&edit));

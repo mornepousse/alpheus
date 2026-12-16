@@ -232,3 +232,25 @@ fn the_symbol_card_equals_the_action_list() {
         assert_eq!(shown, list, "{extra}");
     }
 }
+
+/// Ctrl+R's sheet: the crumb, the filter in the field, the kept searches, the footer's keys.
+#[test]
+fn the_recent_searches_sheet_is_drawn() {
+    let (mut l, b) = files_box(vec![]);
+    l.queries_path = Some("/nowhere/launcher-queries".into());
+    l.key(Key::CtrlR);
+    l.open_recall(vec!["firefox".into(), "report".into(), "invoice".into()]);
+    fit(&mut l, &b);
+    let text = tool_text(&draw_in(&l, &b)).join("\n");
+    for want in ["Recent searches", "firefox", "report", "invoice", "Use", "Forget", "Back"] {
+        assert!(text.contains(want), "{want} in {text}");
+    }
+    for c in "rep".chars() {
+        l.key(Key::Char(c));
+    }
+    let text = tool_text(&draw_in(&l, &b)).join("\n");
+    assert!(text.contains("report") && !text.contains("firefox") && !text.contains("invoice"), "{text}");
+    l.key(Key::Escape);
+    let text = tool_text(&draw_in(&l, &b)).join("\n");
+    assert!(!text.contains("Recent searches"), "{text}");
+}

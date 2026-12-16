@@ -2,6 +2,7 @@ use super::super::tests::{catalog, launcher, typed};
 use super::*;
 use crate::features::launcher::files::RecentFile;
 use crate::features::launcher::files::rank::tests::file;
+use std::path::PathBuf;
 
 fn files_launcher(files: Vec<RecentFile>) -> Launcher {
     let mut l = launcher();
@@ -288,4 +289,84 @@ fn the_symbol_list_copies_names_and_types() {
         l.key(Key::Down);
     }
     assert_eq!(l.action_list.as_ref().map(|a| a.picked), Some(1));
+}
+
+fn recalling(rows: &[&str]) -> Launcher {
+    let mut l = launcher();
+    l.queries_path = Some(PathBuf::from("/nowhere/launcher-queries"));
+    assert_eq!(l.key(Key::CtrlR), Outcome::Recall);
+    l.open_recall(rows.iter().map(|r| r.to_string()).collect());
+    l
+}
+
+#[test]
+fn ctrl_r_off_says_so() {
+    let mut l = launcher();
+    assert!(l.queries_path.is_none());
+    assert_eq!(l.key(Key::CtrlR), Outcome::Redraw);
+    assert_eq!(l.message.as_deref(), Some("search history is off"));
+    assert!(l.recall.is_none());
+    // A menu that never keeps a search says nothing: Ctrl+R stays inert there.
+    let mut s = Launcher::for_script(LauncherConfig::default(), None, vec!["a".into()]);
+    assert_eq!(s.key(Key::CtrlR), Outcome::Nothing);
+    assert!(s.message.is_none());
+}
+
+#[test]
+fn ctrl_r_fill_delete_back() {
+    let mut l = recalling(&["firefox", "report"]);
+    typed(&mut l, "rep");
+    assert_eq!(l.query, "", "typing filters the sheet, the query waits");
+    assert_eq!(l.recall.as_ref().unwrap().shown(), ["report"]);
+    assert_eq!(l.key(Key::Enter), Outcome::Redraw, "runs nothing");
+    assert_eq!(l.query, "report");
+    assert_eq!(l.mode, Mode::All);
+    assert_eq!(l.key(Key::Char('s')), Outcome::Redraw);
+    l.key(Key::Backspace);
+    let mut r = recalling(&["firefox"]);
+    r.key(Key::Enter);
+    assert!(r.results.iter().any(|h| matches!(h.source, Source::App(_))), "refiltered on the query");
+    let mut r = recalling(&["zzzz-no-such-app"]);
+    r.key(Key::Enter);
+    assert!(r.results.iter().all(|h| !matches!(h.source, Source::App(_))), "the list follows the new query");
+    assert!(l.recall.is_none());
+
+    let mut l = recalling(&["firefox", "report"]);
+    typed(&mut l, "REP");
+    assert_eq!(l.key(Key::Delete), Outcome::ForgetQuery("report".into()));
+    assert!(l.recall.as_ref().unwrap().shown().is_empty());
+    assert_eq!(l.key(Key::Enter), Outcome::Nothing, "nothing to pick");
+    assert!(l.recall.is_some());
+
+    let mut l = recalling(&["firefox"]);
+    typed(&mut l, "fi");
+    l.key(Key::Backspace);
+    l.key(Key::Backspace);
+    typed(&mut l, "x");
+    assert_eq!(l.query, "");
+    assert_eq!(l.key(Key::Escape), Outcome::Redraw, "Esc goes back, never closes");
+    assert!(l.recall.is_none());
+    assert_eq!(l.query, "", "the query before is kept as it was");
+
+    let mut l = launcher();
+    typed(&mut l, "fire");
+    l.queries_path = Some(PathBuf::from("/nowhere/launcher-queries"));
+    l.key(Key::CtrlR);
+    l.open_recall(vec!["other".into()]);
+    assert_eq!(l.key(Key::CtrlR), Outcome::Redraw);
+    assert!(l.recall.is_none());
+    assert_eq!(l.query, "fire");
+    assert_eq!(l.key(Key::Escape), Outcome::Close, "Esc closes again once back");
+}
+
+#[test]
+fn recall_moves_and_clicks() {
+    let mut l = recalling(&["one", "two", "three"]);
+    l.key(Key::Down);
+    l.key(Key::Down);
+    l.key(Key::Down);
+    assert_eq!(l.recall.as_ref().unwrap().selected, 2, "clamped");
+    l.key(Key::Up);
+    assert_eq!(l.click(0, false), Outcome::Redraw);
+    assert_eq!(l.query, "one", "a click picks the row as Enter does");
 }

@@ -7,9 +7,9 @@ use crate::clock::LocalTime;
 use crate::features::launcher::actions::{ActionRow, row_actions};
 use crate::features::launcher::files::{FileKind, RecentFile};
 use crate::features::launcher::matching::Source;
-use crate::features::launcher::model::{ActionList, Launcher};
+use crate::features::launcher::model::{ActionList, Launcher, Recall};
 use crate::features::launcher::view::Hint;
-use crate::features::launcher::view::sheet::{Card, CardAction, Item, Sheet, SheetRow, Trail};
+use crate::features::launcher::view::sheet::{Card, CardAction, Field, Item, Sheet, SheetRow, Trail};
 use crate::grid::Style;
 use crate::icons::{FILE_ICON, FOLDER_ICON};
 use std::borrow::Cow;
@@ -141,6 +141,40 @@ pub(in crate::features::launcher::view) fn action_sheet<'a>(l: &'a Launcher, lis
     }
     base.hints = &LIST_HINTS;
     base.letter_hints = None;
+    base
+}
+
+/// The footer while the sheet of recent searches is open.
+const RECALL_HINTS: [Hint; 3] = [(&["⏎"], "Use"), (&["Del"], "Forget"), (&["Esc"], "Back")];
+
+/// Ctrl+R's sheet of recent searches in the place of the results: the field holds what was typed to
+/// narrow them, under the crumb `Recent searches`; one line per kept search, the picked one banded.
+pub(in crate::features::launcher::view) fn recall_sheet<'a>(recall: &'a Recall, mut base: Sheet<'a>) -> Sheet<'a> {
+    base.field = Field { text: &recall.filter, placeholder: "", keys: &[], crumb: Some("Recent searches"), masked: false };
+    base.rows = recall
+        .shown()
+        .into_iter()
+        .map(|q| {
+            SheetRow::Item(Item {
+                tile: None,
+                name: Cow::Borrowed(q),
+                name_style: Style::NORMAL,
+                marks: &[],
+                description: None,
+                path: false,
+                tall: false,
+                trail: Trail::default(),
+            })
+        })
+        .collect();
+    base.first = 0;
+    base.top = 0;
+    base.selected = Some(recall.selected).filter(|p| *p < base.rows.len());
+    base.follow = base.selected;
+    base.card = None;
+    base.hints = &RECALL_HINTS;
+    base.letter_hints = None;
+    base.empty = "No recent searches";
     base
 }
 

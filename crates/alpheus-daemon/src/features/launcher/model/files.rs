@@ -3,6 +3,23 @@
 use super::*;
 use crate::features::launcher::actions::{RowAction, key_action, row_actions};
 
+/// Ctrl+R's sheet: the kept searches (newest first), what was typed to narrow them, the one picked.
+/// The launcher's own query waits untouched under it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Recall {
+    rows: Vec<String>,
+    pub filter: String,
+    pub selected: usize,
+}
+
+impl Recall {
+    /// The rows holding the filter, case-insensitively.
+    pub fn shown(&self) -> Vec<&str> {
+        let f = self.filter.to_lowercase();
+        self.rows.iter().map(String::as_str).filter(|r| f.is_empty() || r.to_lowercase().contains(&f)).collect()
+    }
+}
+
 impl Launcher {
     /// The recent files are offered: the app launcher only (never a script, the calculator, the
     /// history, the Tools menu or the switcher), with `recent_files` above 0.
@@ -21,6 +38,12 @@ impl Launcher {
     /// A key a file or symbol row takes as an action (`actions::key_action`), Ctrl+K's list and the
     /// keys of the list while it is open: its outcome, `None` when the row does not take the key.
     pub(super) fn apply_files(&mut self, k: Key) -> Option<Outcome> {
+        if self.recall.is_some() {
+            return Some(self.apply_recall(k));
+        }
+        if k == Key::CtrlR && self.origin == Origin::Apps {
+            return Some(self.ctrl_r());
+        }
         if self.action_list.is_some() {
             return Some(self.apply_list(k));
         }
@@ -122,6 +145,89 @@ impl Launcher {
     /// The modes row of this open (`Mode::cycle`).
     pub fn cycle(&self) -> &'static [Mode] {
         Mode::cycle(self.files_on())
+    }
+}
+
+/// Ctrl+R's sheet of recent searches.
+impl Launcher {
+    /// Whether the search that ends in `a` is kept (`queries::keeps`): never with the history off.
+    pub fn keeps_query(&self, a: &Activation) -> bool {
+        self.queries_path.is_some()
+            && crate::features::launcher::queries::keeps(
+                &self.query,
+                self.mode,
+                self.by_prefix,
+                self.origin,
+                self.selected_hit().map(|h| h.source),
+                a,
+                self.prefixed().is_some(),
+            )
+    }
+
+    /// Ctrl+R: the host reads the kept searches; with the history off, a line says so.
+    fn ctrl_r(&mut self) -> Outcome {
+        if self.queries_path.is_none() {
+            self.show_message("search history is off".into());
+            return Outcome::Redraw;
+        }
+        Outcome::Recall
+    }
+
+    /// The sheet of `rows` (newest first), the picked one on top; the query stays as it is.
+    pub fn open_recall(&mut self, rows: Vec<String>) {
+        self.action_list = None;
+        self.recall = Some(Recall { rows, filter: String::new(), selected: 0 });
+    }
+
+    /// A key while the sheet is open: typing filters, Enter uses the row, Delete forgets it, Esc and
+    /// Ctrl+R go back; no other key does anything.
+    fn apply_recall(&mut self, k: Key) -> Outcome {
+        let Some(r) = self.recall.as_mut() else { return Outcome::Nothing };
+        let count = r.shown().len();
+        match k {
+            Key::Char(c) => {
+                r.filter.push(c);
+                r.selected = 0;
+            }
+            Key::Backspace if r.filter.pop().is_some() => r.selected = 0,
+            Key::CtrlU if !r.filter.is_empty() => {
+                r.filter.clear();
+                r.selected = 0;
+            }
+            Key::Up | Key::CtrlP if r.selected > 0 => r.selected -= 1,
+            Key::Down | Key::CtrlN if r.selected + 1 < count => r.selected += 1,
+            Key::Enter => return self.recall_pick(),
+            Key::Delete => {
+                let Some(q) = r.shown().get(r.selected).map(|q| (*q).to_string()) else { return Outcome::Nothing };
+                r.rows.retain(|x| *x != q);
+                r.selected = r.selected.min(r.shown().len().saturating_sub(1));
+                return Outcome::ForgetQuery(q);
+            }
+            Key::Escape | Key::CtrlR => {
+                self.recall = None;
+            }
+            _ => return Outcome::Nothing,
+        }
+        Outcome::Redraw
+    }
+
+    /// Enter or a click: the picked row becomes the query, the results are ranked again, nothing runs.
+    fn recall_pick(&mut self) -> Outcome {
+        let Some(r) = self.recall.take() else { return Outcome::Nothing };
+        let Some(q) = r.shown().get(r.selected).map(|q| (*q).to_string()) else {
+            self.recall = Some(r);
+            return Outcome::Nothing;
+        };
+        self.query = q;
+        self.query_changed()
+    }
+
+    /// A click on row `index` of the sheet.
+    pub(super) fn recall_click(&mut self, index: usize) -> Outcome {
+        if let Some(r) = self.recall.as_mut() {
+            r.selected = index;
+        }
+        self.recall_pick()
     }
 }
 

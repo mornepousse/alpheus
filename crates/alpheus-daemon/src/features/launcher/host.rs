@@ -8,6 +8,7 @@ use crate::features::launcher::config::{LauncherConfig, config_path};
 use crate::features::launcher::files::recent::RecentPlan;
 use crate::features::launcher::history::History;
 use crate::features::launcher::model::{Launcher, Origin, Outcome};
+use crate::features::launcher::queries;
 use crate::features::launcher::scan::{Catalog, ScanEnv, SourcePlan};
 use crate::features::launcher::socket::Conn;
 use crate::features::launcher::sources::Entries;
@@ -572,6 +573,7 @@ impl App {
         let (tools, folder) = self.tools_catalog(&config, false);
         let mut model = apps_open_model(config, self.launcher_toplevels(), (history, now), &self.bar.config.font);
         model.path_dirs = env.path_dirs.clone();
+        model.queries_path = queries::path_for(model.config.files.query_history, &paths::state_dir());
         // No plan to read (no home): nothing will come, so the list is empty rather than scanning.
         if model.files_on() && env.recent.is_none() {
             model.set_recent(Vec::new());

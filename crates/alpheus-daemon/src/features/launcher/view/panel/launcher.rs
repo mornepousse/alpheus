@@ -129,9 +129,10 @@ pub(in crate::features::launcher::view) fn sheet<'a>(l: &'a Launcher, page: usiz
         message: l.message.as_deref(),
         empty: empty(l),
     };
-    match &l.action_list {
-        Some(list) => files::action_sheet(l, list, s),
-        None => s,
+    match (&l.recall, &l.action_list) {
+        (Some(recall), _) => files::recall_sheet(recall, s),
+        (None, Some(list)) => files::action_sheet(l, list, s),
+        (None, None) => s,
     }
 }
 

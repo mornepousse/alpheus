@@ -400,3 +400,52 @@ fn the_launcher_guard_never_logs_a_panic_payload() {
         assert!(!scan.contains(leak), "features/launcher/scan.rs must never read a panic's message ({leak})");
     }
 }
+
+/// The query history is typed text: its file is written by `queries.rs` alone (through `state_file`),
+/// no other file spells its name or writes the disk for it, and the file's path is only built by
+/// `queries::path_for`, which is `None` with the key at 0.
+#[test]
+fn the_query_history_is_written_only_by_queries_rs() {
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let mut users = Vec::new();
+    for (p, t) in files_under(&src).into_iter().filter(|(p, _)| p.file_name().is_some_and(|n| n != "tests.rs" && n != "files_tests.rs")) {
+        let name = p.strip_prefix(&src).expect("path outside src/").to_string_lossy().into_owned();
+        let prod = production_code(&t);
+        if name != "features/launcher/queries.rs" {
+            assert!(!prod.contains("launcher-queries") && !prod.contains("queries::FILE_NAME"), "the file's name in {name}");
+            if prod.contains("Queries") {
+                for w in ["write_private(", "fs::write(", "File::create(", "OpenOptions", "rename("] {
+                    assert!(!prod.contains(w), "{w} in {name}, which holds the query history");
+                }
+                users.push(name);
+            }
+        }
+    }
+    users.sort();
+    assert_eq!(users, ["features/launcher/run.rs", "features/launcher/surface/outcome.rs"], "who touches the query history");
+    let q = production_code_without_comments(&file("features/launcher/queries.rs"));
+    assert_eq!(q.matches("write_private(").count(), 1, "one write, through state_file");
+    let (load, save) = (function_body(&q, "pub fn load("), function_body(&q, "pub fn save("));
+    assert!(
+        load.find("limit > 0").is_some_and(|a| a < load.find("read_private(").unwrap_or(0)),
+        "load asks the key before it reads: {load}"
+    );
+    assert!(save.trim_start_matches('{').trim_start().starts_with("if self.limit == 0 {"), "save asks the key first: {save}");
+    assert!(function_body(&q, "pub fn path_for(").contains("(limit > 0)"), "no path with the key off");
+    // `record` is a no-op with the key off, and the host builds the path only through `path_for`.
+    assert!(function_body(&q, "pub fn record(").contains("self.limit == 0"));
+    assert!(production_code(&file("features/launcher/host.rs")).contains("queries::path_for("));
+}
+
+/// A query is never in a log line: the history logs one fixed word, and nothing formatted.
+#[test]
+fn the_query_history_logs_a_fixed_word() {
+    for name in ["features/launcher/run.rs", "features/launcher/surface/outcome.rs"] {
+        let code = production_code_without_comments(&file(name));
+        for l in log_statements(&code).into_iter().filter(|l| l.contains("queries")) {
+            assert_eq!(l, "log(\"launcher queries: unwritable\")", "{name}");
+        }
+    }
+    let q = production_code(&file("features/launcher/queries.rs"));
+    assert!(!q.contains("log(") && !q.contains("crate::log"), "queries.rs logs nothing");
+}

@@ -9,6 +9,7 @@ use crate::features::launcher::files::RecentFile;
 use crate::features::launcher::files::show::{ShowItems, path_uri, show_items};
 use crate::features::launcher::history::{History, app_key, command_key, source_key};
 use crate::features::launcher::model::{Activation, FileAction, Launcher};
+use crate::features::launcher::queries::Queries;
 use crate::features::launcher::scan::has_program;
 use crate::features::launcher::sources::run_argv;
 use crate::features::launcher::tools::catalog::{BUILTINS, BuiltinAction, Choices, EntryKind};
@@ -318,6 +319,26 @@ fn perform_tool(l: &mut Launcher, action: ToolAction, ctx: &RunContext) -> Resul
 /// loop). Err(message) on a missing program or a spawn failure: the caller shows it in the box
 /// and stays open.
 pub fn perform(l: &mut Launcher, a: Activation, ctx: &RunContext) -> Result<Done, String> {
+    let keep = l.keeps_query(&a);
+    let done = act(l, a, ctx)?;
+    if keep {
+        record_query(l);
+    }
+    Ok(done)
+}
+
+/// The search that led to the action just done goes on top of the query history (read and written
+/// back: nothing of it stays in memory). Only the fixed word is logged on a failure.
+fn record_query(l: &Launcher) {
+    let Some(path) = l.queries_path.as_deref() else { return };
+    let mut q = Queries::load(path, l.config.files.query_history);
+    q.record(&l.query);
+    if q.save(path).is_err() {
+        log("launcher queries: unwritable");
+    }
+}
+
+fn act(l: &mut Launcher, a: Activation, ctx: &RunContext) -> Result<Done, String> {
     let gone = || "the list changed: try again".to_string();
     match a {
         // Never recorded: no typed text, and a dmenu line is not an app.

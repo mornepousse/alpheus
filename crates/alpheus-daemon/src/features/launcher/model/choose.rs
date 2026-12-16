@@ -227,6 +227,9 @@ impl Launcher {
     /// into a `Redraw` when it clears a message — otherwise the error line would linger after
     /// a click that already invalidated it.
     pub fn click(&mut self, index: usize, secondary: bool) -> Outcome {
+        if self.recall.is_some() {
+            return self.recall_click(index);
+        }
         if index >= self.results.len() {
             return Outcome::Nothing;
         }

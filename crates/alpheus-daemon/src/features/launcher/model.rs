@@ -34,6 +34,8 @@ mod processes;
 mod rank;
 mod tools;
 
+pub use files::Recall;
+
 /// Bytes reserved for a password's query at open (`for_dmenu`).
 const PASSWORD_ROOM: usize = 256;
 
@@ -138,6 +140,10 @@ pub enum Outcome {
     /// Enter on the Keybindings built-in: the host reads the compositor's bindings and hands them
     /// to `open_binds`.
     OpenBinds,
+    /// Ctrl+R with the query history on: the host reads the file and hands the rows to `open_recall`.
+    Recall,
+    /// Delete in the sheet of recent searches: the host drops the query from the file.
+    ForgetQuery(String),
     /// The kill list's Enter (`Sig::Term`) or its confirmed Ctrl+Enter (`Sig::Kill`): the glue
     /// sends the signal if the pid still started at `start`, then reports back (`signal_result`).
     Signal {
@@ -215,6 +221,10 @@ pub struct Launcher {
     pub recent: Option<Vec<RecentFile>>,
     /// Ctrl+K's list of the selected file or symbol row, while it is open.
     pub action_list: Option<ActionList>,
+    /// The query history's file, set at open only with `query_history` above 0 (`queries::path_for`).
+    pub queries_path: Option<PathBuf>,
+    /// Ctrl+R's sheet of the kept searches, while it is open.
+    pub recall: Option<Recall>,
     /// `$HOME`, shown as `~` in a file's folder line; set by the host at open.
     pub home: Option<String>,
     /// Changed only through `set_windows`: a direct assignment skips `ranker.forget_windows()`
@@ -336,6 +346,8 @@ impl Launcher {
             entries: None,
             recent: None,
             action_list: None,
+            queries_path: None,
+            recall: None,
             home: None,
             windows: Vec::new(),
             lines: Vec::new(),
@@ -564,6 +576,7 @@ impl Launcher {
         }
         self.mode = m;
         self.by_prefix = false;
+        self.recall = None;
         self.query_changed()
     }
 

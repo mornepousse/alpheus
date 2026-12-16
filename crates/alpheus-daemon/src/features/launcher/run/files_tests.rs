@@ -160,3 +160,144 @@ fn a_row_that_left_the_list_is_refused() {
     let mut l = Launcher::for_apps(LauncherConfig::default(), vec![], History::empty(200), 1_800_000_000);
     assert_eq!(run(&mut l, FileAction::Open, Spawner::Detached, &fake, None), Err("the list changed: try again".to_string()));
 }
+
+/// A launcher of the app list with the query history on at `path`, one app (`firefox`).
+fn recording(path: &Path, limit: usize) -> Launcher {
+    let config = LauncherConfig::from_text(&format!("query_history = {limit}")).unwrap();
+    let mut l = Launcher::for_apps(config, vec![], History::empty(200), 1_800_000_000);
+    l.set_catalog(crate::features::launcher::scan::Catalog {
+        apps: vec![DesktopEntry {
+            id: "fox.desktop".into(),
+            path: "/usr/share/applications/fox.desktop".into(),
+            name: "Fox".into(),
+            generic_name: None,
+            comment: None,
+            keywords: vec![],
+            icon: None,
+            exec: "fox".into(),
+            terminal: false,
+            startup_wm_class: None,
+            actions: vec![],
+        }],
+        commands: vec![],
+    });
+    l.queries_path = Some(path.to_path_buf());
+    l
+}
+
+fn type_and_enter(l: &mut Launcher, text: &str, fake: &FakeExecutor) -> Result<Done, String> {
+    for c in text.chars() {
+        l.key(crate::keys::Key::Char(c));
+    }
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let bin = stubs(&format!("queries-{}", CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)), &["fox"]);
+    let dirs = [bin.to_path_buf()];
+    let ctx = RunContext { exec: fake, spawner: Spawner::Detached, history_path: None, path_dirs: &dirs };
+    match l.key(crate::keys::Key::Enter) {
+        crate::features::launcher::model::Outcome::Activate(a) => perform(l, a, &ctx),
+        o => panic!("not an activation: {o:?}"),
+    }
+}
+
+fn private_dir(name: &str) -> TempDir {
+    use std::os::unix::fs::PermissionsExt;
+    let d = TempDir::new(name);
+    std::fs::set_permissions(&*d, std::fs::Permissions::from_mode(0o700)).unwrap();
+    d
+}
+
+#[test]
+fn an_acted_query_is_recorded_and_an_esc_closed_one_is_not() {
+    let d = private_dir("run-queries-acted");
+    let path = d.join("launcher-queries");
+    let fake = FakeExecutor::new();
+    fake.ok("fox", "");
+    let mut l = recording(&path, 50);
+    assert_eq!(type_and_enter(&mut l, "fo", &fake), Ok(Done::Close));
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "fo\n");
+    // A new open: a query ended by Esc never reaches `perform`, so the file is as it was.
+    let mut l = recording(&path, 50);
+    for c in "secret".chars() {
+        l.key(crate::keys::Key::Char(c));
+    }
+    assert_eq!(l.key(crate::keys::Key::Escape), crate::features::launcher::model::Outcome::Close);
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "fo\n");
+    // A launch that failed leaves nothing either.
+    let mut l = recording(&path, 50);
+    let none = FakeExecutor::new();
+    for c in "fox".chars() {
+        l.key(crate::keys::Key::Char(c));
+    }
+    let a = match l.key(crate::keys::Key::Enter) {
+        crate::features::launcher::model::Outcome::Activate(a) => a,
+        o => panic!("{o:?}"),
+    };
+    let ctx = RunContext { exec: &none, spawner: Spawner::Detached, history_path: None, path_dirs: &[] };
+    assert!(perform(&mut l, a, &ctx).is_err());
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "fo\n");
+}
+
+#[test]
+fn a_query_is_kept_only_with_the_history_on() {
+    let d = private_dir("run-queries-off");
+    let path = d.join("launcher-queries");
+    let fake = FakeExecutor::new();
+    fake.ok("fox", "");
+    let mut l = recording(&path, 50);
+    l.queries_path = None;
+    type_and_enter(&mut l, "fo", &fake).unwrap();
+    assert!(!path.exists());
+    let mut l = recording(&path, 0);
+    type_and_enter(&mut l, "fo", &fake).unwrap();
+    assert!(!path.exists(), "a limit of 0 writes nothing even with a path");
+}
+
+#[test]
+fn dmenu_and_password_queries_never_reach_disk() {
+    let d = private_dir("run-queries-dmenu");
+    let path = d.join("launcher-queries");
+    let fake = FakeExecutor::new();
+    let ctx = RunContext { exec: &fake, spawner: Spawner::Detached, history_path: None, path_dirs: &[] };
+    let config = LauncherConfig::from_text("query_history = 50").unwrap();
+    let mut menu = Launcher::for_script(config.clone(), None, vec!["alpha".into()]);
+    menu.queries_path = Some(path.clone());
+    for c in "alp".chars() {
+        menu.key(crate::keys::Key::Char(c));
+    }
+    let a = Activation::Choose { text: "alpha".into(), line: Some(0) };
+    assert!(perform(&mut menu, a, &ctx).is_ok());
+    let flags = alpheus_common::launcher_ipc::DmenuFlags { password: true, ..Default::default() };
+    let mut pw = Launcher::for_dmenu(config, None, vec![], flags);
+    pw.queries_path = Some(path.clone());
+    for c in "hunter".chars() {
+        pw.key(crate::keys::Key::Char(c));
+    }
+    assert!(perform(&mut pw, Activation::Choose { text: "hunter".into(), line: None }, &ctx).is_ok());
+    assert!(!path.exists());
+}
+
+#[test]
+fn launcher_history_still_holds_ids_only() {
+    let d = private_dir("run-queries-ids");
+    let queries = d.join("launcher-queries");
+    let history = d.join("launcher-history");
+    let fake = FakeExecutor::new();
+    fake.ok("fox", "");
+    let mut l = recording(&queries, 50);
+    l.history = History::empty(200);
+    let bin = stubs("queries-ids", &["fox"]);
+    let dirs = [bin.to_path_buf()];
+    let ctx = RunContext { exec: &fake, spawner: Spawner::Detached, history_path: Some(&history), path_dirs: &dirs };
+    for c in "fo".chars() {
+        l.key(crate::keys::Key::Char(c));
+    }
+    let a = match l.key(crate::keys::Key::Enter) {
+        crate::features::launcher::model::Outcome::Activate(a) => a,
+        o => panic!("{o:?}"),
+    };
+    perform(&mut l, a, &ctx).unwrap();
+    let text = std::fs::read_to_string(&history).unwrap();
+    assert!(text.contains("app:fox.desktop"), "{text}");
+    assert!(!text.contains("fo\n") && text.lines().all(|l| !l.ends_with("\tfo")), "the query is not in the history: {text}");
+    assert_eq!(std::fs::read_to_string(&queries).unwrap(), "fo\n");
+}

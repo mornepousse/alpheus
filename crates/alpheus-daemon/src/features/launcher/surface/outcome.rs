@@ -2,6 +2,7 @@
 //! dmenu client's reply and a symbol typed after the box closes.
 
 use super::*;
+use crate::features::launcher::queries::Queries;
 use smithay_client_toolkit::reexports::client::Proxy;
 use smithay_client_toolkit::registry::ProvidesRegistryState;
 
@@ -50,4 +51,30 @@ pub(super) fn type_after_close(app: &mut App, (argv, text, record): (&[String], 
 pub(super) fn show_after_close(app: &mut App, items: crate::features::launcher::files::show::ShowItems) {
     app.launcher_close(CloseReason::Activated);
     crate::features::launcher::files::show::start(app, items);
+}
+
+/// Ctrl+R with the history on: the file is read now, never kept by the box, and the rows go to the
+/// sheet (`Queries::load`; a missing or unreadable file is an empty sheet).
+pub(super) fn recall(app: &mut App) {
+    if let Some(open) = app.launcher.as_mut()
+        && let Some(path) = open.model.queries_path.clone()
+    {
+        let rows = Queries::load(&path, open.model.config.files.query_history).rows().to_vec();
+        open.model.open_recall(rows);
+    }
+    app.launcher_redraw();
+}
+
+/// Delete in the sheet: the query leaves the file. A failure logs a fixed word, never the query.
+pub(super) fn forget_query(app: &mut App, query: &str) {
+    if let Some(open) = app.launcher.as_ref()
+        && let Some(path) = open.model.queries_path.as_deref()
+    {
+        let mut q = Queries::load(path, open.model.config.files.query_history);
+        q.forget(query);
+        if q.save(path).is_err() {
+            log("launcher queries: unwritable");
+        }
+    }
+    app.launcher_redraw();
 }

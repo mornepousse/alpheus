@@ -18,7 +18,7 @@ use crate::features::launcher::matching::{Mode, Source};
 use crate::features::launcher::model::{Activation, Origin};
 use crate::state_file::{PrivateRead, read_private, write_private};
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub const FILE_NAME: &str = "launcher-queries";
 /// The longest query kept, in bytes.
@@ -93,6 +93,11 @@ impl Queries {
         }
         write_private(dir, name, text.as_bytes())
     }
+}
+
+/// `state_dir/launcher-queries`, only with the history on (`query_history` above 0).
+pub fn path_for(limit: usize, state_dir: &Path) -> Option<PathBuf> {
+    (limit > 0).then(|| state_dir.join(FILE_NAME))
 }
 
 fn split(path: &Path) -> Option<(&Path, &str)> {
