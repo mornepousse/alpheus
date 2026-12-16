@@ -99,68 +99,94 @@ pub fn map_canvas(outs: &[Output], focused: Option<&str>, width: u16) -> Vec<Vec
     if boxes.is_empty() || width < 4 {
         return Vec::new();
     }
-    let min_x = boxes.iter().map(|b| b.1).min().unwrap_or(0);
-    let min_y = boxes.iter().map(|b| b.2).min().unwrap_or(0);
-    let max_x = boxes.iter().map(|b| b.1 + b.3).max().unwrap_or(1);
-    let max_y = boxes.iter().map(|b| b.2 + b.4).max().unwrap_or(1);
-    let (bw, bh) = (f64::from((max_x - min_x).max(1)), f64::from((max_y - min_y).max(1)));
-    let ky = (f64::from(MAP_ROWS) / bh).min(f64::from(width) / bw / 2.0);
-    let kx = ky * 2.0;
-    let cols = ((bw * kx).round() as usize).clamp(1, usize::from(width));
-    let rows = ((bh * ky).round() as usize).clamp(1, usize::from(MAP_ROWS));
-    let mut grid: Vec<Vec<MapCell>> = vec![vec![None; cols]; rows];
+    let scale = MapScale::new(&boxes, width);
+    let mut grid: Vec<Vec<MapCell>> = vec![vec![None; scale.cols]; scale.rows];
     for (i, x, y, w, h) in boxes {
-        let cx = |v: i32| ((f64::from(v - min_x) * kx).round() as usize).min(cols);
-        let cy = |v: i32| ((f64::from(v - min_y) * ky).round() as usize).min(rows);
-        let (x0, y0) = (cx(x).min(cols - 1), cy(y).min(rows - 1));
-        let x1 = cx(x + w).max(x0 + 1);
-        let y1 = cy(y + h).max(y0 + 1);
         let foc = focused == Some(outs[i].name.as_str());
-        let mut set = |c: usize, r: usize, ch: char| {
-            if r < rows && c < cols {
-                grid[r][c] = Some((ch, foc));
-            }
-        };
-        let number = (i + 1).to_string();
-        let (wc, hc) = (x1 - x0, y1 - y0);
-        if hc == 1 || wc < 3 {
-            // Too small for a frame: "[Alpha 3]" on one line.
-            let text = truncate(&format!("[{} {number}]", labels[i]), wc);
-            for (k, ch) in text.chars().enumerate() {
-                set(x0 + k, y0, ch);
-            }
-            continue;
-        }
-        let (r0, r1) = (y0, y1 - 1);
-        for c in x0..x1 {
-            set(c, r0, '─');
-            set(c, r1, '─');
-        }
-        for r in r0..=r1 {
-            set(x0, r, '│');
-            set(x1 - 1, r, '│');
-        }
-        set(x0, r0, '┌');
-        set(x1 - 1, r0, '┐');
-        set(x0, r1, '└');
-        set(x1 - 1, r1, '┘');
-        let name = truncate(&labels[i], wc.saturating_sub(2));
-        let start = x0 + 1 + (wc - 2 - name.chars().count()) / 2;
-        for (k, ch) in name.chars().enumerate() {
-            set(start + k, r0, ch);
-        }
-        if hc >= 3 {
-            let mid = r0 + (r1 - r0) / 2;
-            let start = x0 + (wc - number.len()) / 2;
-            for (k, ch) in number.chars().enumerate() {
-                set(start + k, mid, ch);
-            }
-            if foc && wc >= 6 {
-                set(x1 - 3, mid, '●');
-            }
-        }
+        draw_screen(&mut grid, &scale, (x, y, w, h), &labels[i], i + 1, foc);
     }
     grid
+}
+
+/// How the screens' layout maps to cells: its top left corner, the cells per pixel on each axis and
+/// the grid's size.
+struct MapScale {
+    min_x: i32,
+    min_y: i32,
+    kx: f64,
+    ky: f64,
+    cols: usize,
+    rows: usize,
+}
+
+impl MapScale {
+    /// The scale that fits the `boxes` (index, x, y, width, height) in `width` columns and `MAP_ROWS` rows.
+    fn new(boxes: &[(usize, i32, i32, i32, i32)], width: u16) -> MapScale {
+        let min_x = boxes.iter().map(|b| b.1).min().unwrap_or(0);
+        let min_y = boxes.iter().map(|b| b.2).min().unwrap_or(0);
+        let max_x = boxes.iter().map(|b| b.1 + b.3).max().unwrap_or(1);
+        let max_y = boxes.iter().map(|b| b.2 + b.4).max().unwrap_or(1);
+        let (bw, bh) = (f64::from((max_x - min_x).max(1)), f64::from((max_y - min_y).max(1)));
+        let ky = (f64::from(MAP_ROWS) / bh).min(f64::from(width) / bw / 2.0);
+        let kx = ky * 2.0;
+        let cols = ((bw * kx).round() as usize).clamp(1, usize::from(width));
+        let rows = ((bh * ky).round() as usize).clamp(1, usize::from(MAP_ROWS));
+        MapScale { min_x, min_y, kx, ky, cols, rows }
+    }
+}
+
+/// One screen in the grid, at `(x, y, w, h)` of the layout: a frame with its name, its number and
+/// the focus mark, or the one-line form when it is too small for a frame.
+fn draw_screen(grid: &mut [Vec<MapCell>], sc: &MapScale, (x, y, w, h): (i32, i32, i32, i32), label: &str, num: usize, foc: bool) {
+    let (cols, rows) = (sc.cols, sc.rows);
+    let cx = |v: i32| ((f64::from(v - sc.min_x) * sc.kx).round() as usize).min(cols);
+    let cy = |v: i32| ((f64::from(v - sc.min_y) * sc.ky).round() as usize).min(rows);
+    let (x0, y0) = (cx(x).min(cols - 1), cy(y).min(rows - 1));
+    let x1 = cx(x + w).max(x0 + 1);
+    let y1 = cy(y + h).max(y0 + 1);
+    let mut set = |c: usize, r: usize, ch: char| {
+        if r < rows && c < cols {
+            grid[r][c] = Some((ch, foc));
+        }
+    };
+    let number = num.to_string();
+    let (wc, hc) = (x1 - x0, y1 - y0);
+    if hc == 1 || wc < 3 {
+        // Too small for a frame: "[Alpha 3]" on one line.
+        let text = truncate(&format!("[{label} {number}]"), wc);
+        for (k, ch) in text.chars().enumerate() {
+            set(x0 + k, y0, ch);
+        }
+        return;
+    }
+    let (r0, r1) = (y0, y1 - 1);
+    for c in x0..x1 {
+        set(c, r0, '─');
+        set(c, r1, '─');
+    }
+    for r in r0..=r1 {
+        set(x0, r, '│');
+        set(x1 - 1, r, '│');
+    }
+    set(x0, r0, '┌');
+    set(x1 - 1, r0, '┐');
+    set(x0, r1, '└');
+    set(x1 - 1, r1, '┘');
+    let name = truncate(label, wc.saturating_sub(2));
+    let start = x0 + 1 + (wc - 2 - name.chars().count()) / 2;
+    for (k, ch) in name.chars().enumerate() {
+        set(start + k, r0, ch);
+    }
+    if hc >= 3 {
+        let mid = r0 + (r1 - r0) / 2;
+        let start = x0 + (wc - number.len()) / 2;
+        for (k, ch) in number.chars().enumerate() {
+            set(start + k, mid, ch);
+        }
+        if foc && wc >= 6 {
+            set(x1 - 3, mid, '●');
+        }
+    }
 }
 
 /// Profile bar row: `"Profiles  [ Bureau ]  [ + Save current ]"`.
@@ -404,23 +430,12 @@ pub fn panel(buf: &mut Buffer, area: Rect, app: &App, p: &Panel, hits: &mut HitM
     let extra = u16::from(p.query.is_some()) + 1; // search, reason, or blank line
     let r = centered(area, 60, fields.len() as u16 + extra + 4);
     let inner = frame(buf, r, &title, app, hits);
-    let text = Style::default().fg(th.fg).bg(th.surface);
     for (n, f) in fields.iter().enumerate() {
         let y = inner.y + n as u16;
         if y >= inner.bottom().saturating_sub(1) {
             break;
         }
-        let focused = p.field == *f;
-        let style = if focused { Style::default().fg(th.accent).bg(th.surface).add_modifier(Modifier::BOLD) } else { text };
-        hits.push(Rect::new(inner.x, y, inner.width, 1), Target::PanelField(*f));
-        put(buf, inner, inner.x + 1, y, if focused { "▶" } else { " " }, style);
-        put(buf, inner, inner.x + 3, y, field_label(*f), style);
-        let vx = inner.x + 16;
-        put(buf, inner, vx, y, "◀", Style::default().fg(th.accent).bg(th.surface));
-        hits.push(Rect::new(vx, y, 1, 1), Target::PanelStep { field: *f, dir: -1 });
-        let w = put(buf, inner, vx + 2, y, &field_value(app, p, *f), text);
-        put(buf, inner, vx + 3 + w, y, "▶", Style::default().fg(th.accent).bg(th.surface));
-        hits.push(Rect::new(vx + 3 + w, y, 1, 1), Target::PanelStep { field: *f, dir: 1 });
+        panel_field(buf, inner, y, app, p, *f, hits);
     }
     let mut y = inner.y + fields.len() as u16;
     if let Some(q) = &p.query {
@@ -437,6 +452,30 @@ pub fn panel(buf: &mut Buffer, area: Rect, app: &App, p: &Panel, hits: &mut HitM
             Style::default().fg(th.error).bg(th.surface),
         );
     }
+    panel_buttons(buf, inner, app, p, preview.is_ok(), hits);
+}
+
+/// One field of the settings panel on row `y`: its label, then `◀ value ▶` with a hit for each arrow.
+fn panel_field(buf: &mut Buffer, inner: Rect, y: u16, app: &App, p: &Panel, f: PanelField, hits: &mut HitMap) {
+    let th = &app.theme;
+    let text = Style::default().fg(th.fg).bg(th.surface);
+    let focused = p.field == f;
+    let style = if focused { Style::default().fg(th.accent).bg(th.surface).add_modifier(Modifier::BOLD) } else { text };
+    hits.push(Rect::new(inner.x, y, inner.width, 1), Target::PanelField(f));
+    put(buf, inner, inner.x + 1, y, if focused { "▶" } else { " " }, style);
+    put(buf, inner, inner.x + 3, y, field_label(f), style);
+    let vx = inner.x + 16;
+    put(buf, inner, vx, y, "◀", Style::default().fg(th.accent).bg(th.surface));
+    hits.push(Rect::new(vx, y, 1, 1), Target::PanelStep { field: f, dir: -1 });
+    let w = put(buf, inner, vx + 2, y, &field_value(app, p, f), text);
+    put(buf, inner, vx + 3 + w, y, "▶", Style::default().fg(th.accent).bg(th.surface));
+    hits.push(Rect::new(vx + 3 + w, y, 1, 1), Target::PanelStep { field: f, dir: 1 });
+}
+
+/// The panel's last row: Cancel, and Apply (greyed out when the geometry is refused).
+fn panel_buttons(buf: &mut Buffer, inner: Rect, app: &App, p: &Panel, applicable: bool, hits: &mut HitMap) {
+    let th = &app.theme;
+    let text = Style::default().fg(th.fg).bg(th.surface);
     let by = inner.y + inner.height.saturating_sub(1);
     let on = th.filled();
     let mut x = inner.x + 1;
@@ -444,7 +483,7 @@ pub fn panel(buf: &mut Buffer, area: Rect, app: &App, p: &Panel, hits: &mut HitM
     let w = put(buf, inner, x, by, "[ Cancel ]", cancel_style);
     hits.push(Rect::new(x, by, w, 1), Target::PanelCancel);
     x = x.saturating_add(w + 2);
-    let apply_style = match (preview.is_ok(), p.field == PanelField::Apply) {
+    let apply_style = match (applicable, p.field == PanelField::Apply) {
         (false, _) => Style::default().fg(th.muted).bg(th.surface),
         (true, true) => on,
         (true, false) => text,
