@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>alpheus: a Wayland desktop shell</title>
+<meta name="description" content="A Wayland desktop shell written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center.">
+<link rel="icon" href="../../site/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the text</a>
+<header class="top">
+<nav class="wrap" aria-label="Topics">
+<a class="name" href="index.html" aria-current="page">alpheus</a>
+<a href="features.html">Features</a>
+<a href="how-it-fits.html">How it fits</a>
+<a href="a-day.html">A day</a>
+<a href="install.html">Install</a>
+<a href="https://github.com/mornepousse/alpheus">Source</a>
+</nav>
+</header>
+<main id="main" class="wrap">
+
+<h1>alpheus</h1>
+<div class="text">
+<p class="lede">A Wayland desktop shell written in Rust: a bar, a launcher, notifications, an on-screen display, quick settings and a terminal control center. It keeps nothing resident that it does not need and wakes up for nothing at rest.</p>
+<p class="dim">A personal project, used daily by its author. Used and tested on Mango and Sway; Hyprland and niri are supported. Release 0.4.7: .deb, .rpm and tarball for x86_64 Linux, or Nix.</p>
+</div>
+
+<figure class="bar">
+<img src="../../site/images/bar.png" alt="The alpheus bar in the Ink theme, with sample data: workspaces, window title, media, sound, network, Bluetooth, battery, resources, notifications and clock" width="972" height="44">
+<figcaption>The bar, Ink theme, sample data. The daemon behind it: ≈ 12 MB, 0 wake-ups at rest.</figcaption>
+</figure>
+
+<h2>Guides</h2>
+<ul class="guides">
+<li class="card"><h3><a href="features.html">Features</a></h3><p>Every part, one page each, with its screenshot.</p></li>
+<li class="card"><h3><a href="how-it-fits.html">How it fits together</a></h3><p>What stays in memory, what is started per use, what costs nothing when off.</p></li>
+<li class="card"><h3><a href="a-day.html">A day with it</a></h3><p>One day of use, key by key.</p></li>
+<li class="card"><h3><a href="install.html">Install and configure</a></h3><p>Nix, .deb, .rpm; key binds; a first bar.toml.</p></li>
+</ul>
+
+<h2>What is in the box</h2>
+<ul class="cards">
+<li class="card"><div class="pic"><img src="../../site/images/launcher.png" alt="The launcher open on a short query, with apps and windows in the results" width="810" height="306" loading="lazy"></div><div class="body"><h3><a href="features/launcher.html">The launcher</a></h3><p>Apps, windows, commands, a calculator, web search, a window switcher and a dmenu mode for scripts.</p></div></li>
+<li class="card"><div class="pic missing" aria-hidden="true">screenshot to take:<br>the Files tab with Quick Look; the symbol picker</div><div class="body"><h3><a href="features/launcher-files.html">Recent files and symbols</a></h3><p><code>~</code> lists recent files, with actions and a preview; <code>:</code> picks emoji, Unicode and Nerd Font glyphs.</p></div></li>
+<li class="card"><div class="pic"><img src="../../site/images/quick.png" alt="The quick settings panel: volume and brightness, Wi-Fi, Bluetooth, microphone, do-not-disturb, power profile and session buttons" width="294" height="330" loading="lazy"></div><div class="body"><h3><a href="features/quick-settings.html">Quick settings</a></h3><p>Volume, brightness, Wi-Fi, Bluetooth, VPN, do-not-disturb, power profile, session buttons.</p></div></li>
+<li class="card"><div class="pic"><img src="../../site/images/notifications.png" alt="Notification bubbles stacked in a corner of the screen" width="382" height="292" loading="lazy"></div><div class="body"><h3><a href="features/notifications.html">Notifications</a></h3><p>alpheus's own server: bubbles, a bell, a history panel.</p></div></li>
+<li class="card"><div class="pic"><img src="../../site/images/osd.png" alt="The on-screen display pill showing the volume" width="314" height="54" loading="lazy"></div><div class="body"><h3><a href="features/osd.html">The OSD</a></h3><p>A pill for volume, microphone and brightness.</p></div></li>
+<li class="card"><div class="pic"><img src="../../site/images/control-center.png" alt="The terminal control center on its Home tab" width="897" height="559" loading="lazy"></div><div class="body"><h3><a href="features/control-center.html">The control center</a></h3><p>A terminal program, eight tabs from Sound to Diag.</p></div></li>
+<li class="card"><div class="pic"><img src="../../site/images/styles.png" alt="The bar in four styles: flat, islands, powerline and underline" width="1062" height="200" loading="lazy"></div><div class="body"><h3><a href="features/themes.html">Themes and bar styles</a></h3><p>Fifteen presets or your wallpaper, light and dark, 23 bar styles.</p></div></li>
+<li class="card"><div class="pic missing" aria-hidden="true">screenshot to take:<br>the notepad with three tabs</div><div class="body"><h3><a href="features/notes.html">The notepad</a></h3><p>Up to nine pads of plain text, in tabs, on a key.</p></div></li>
+<li class="card"><div class="pic missing" aria-hidden="true">screenshot to take:<br>the reading pill at 3/12, ×1.5</div><div class="body"><h3><a href="features/voice.html">Voice</a></h3><p>Read the selection aloud, with a pill to pause and change the speed; dictate at the cursor.</p></div></li>
+<li class="card"><div class="pic missing" aria-hidden="true">screenshot to take:<br>the card on a fake network</div><div class="body"><h3><a href="features/wifi-qr.html">The Wi-Fi QR code</a></h3><p>A card with the connected network's QR code, for a phone to scan.</p></div></li>
+<li class="card"><div class="pic missing" aria-hidden="true">screenshot to take:<br>the lock screen, one output</div><div class="body"><h3><a href="features/lock.html">The lock screen</a></h3><p><code>alpheus-lock</code>: the time, a password field, PAM; nothing resident while unlocked.</p></div></li>
+<li class="card"><div class="pic missing" aria-hidden="true">screenshot to take:<br>the polkit card</div><div class="body"><h3><a href="features/prompts.html">Password cards</a></h3><p>The polkit, keyring and gpg prompts, drawn in the theme, started per prompt.</p></div></li>
+</ul>
+<p class="dim">Every key of every file: <a href="https://github.com/mornepousse/alpheus/blob/main/docs/configuration.md">configuration.md</a>. Every command line: <a href="https://github.com/mornepousse/alpheus/blob/main/docs/cli.md">cli.md</a>.</p>
+
+</main>
+<footer class="wrap">
+alpheus <a href="https://github.com/mornepousse/alpheus/releases/tag/v0.4.7">0.4.7</a> ·
+<a href="https://github.com/mornepousse/alpheus/blob/main/LICENSE">MIT</a> ·
+set in JetBrains Mono (<a href="../../site/fonts/OFL.txt">OFL</a>)
+</footer>
+</body>
+</html>
