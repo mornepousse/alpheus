@@ -174,10 +174,10 @@ fn the_footer_names_ctrl_k_on_file_and_symbol_rows_only() {
     l.config.open = vec!["opener".into()];
     let on_file = footer(&mut l);
     assert!(on_file.contains("Ctrl") && on_file.contains("Actions"), "{on_file:?}");
-    // The same row with its list empty has nothing to show.
+    // With no opener and no copy tool the list still holds Preview, which needs neither.
     l.config.open.clear();
     l.config.copy.clear();
-    assert!(!footer(&mut l).contains("Actions"));
+    assert!(footer(&mut l).contains("Actions"));
 
     let config = LauncherConfig::from_text("copy = [\"clip-it\"]").unwrap();
     let mut l = Launcher::for_apps(config, vec![], History::empty(200), NOW);

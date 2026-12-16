@@ -242,7 +242,7 @@ fn ctrl_k_opens_picks_runs_and_closes() {
     for _ in 0..9 {
         l.key(Key::Down);
     }
-    assert_eq!(l.action_list.as_ref().map(|a| a.picked), Some(3), "no wrap below the last action");
+    assert_eq!(l.action_list.as_ref().map(|a| a.picked), Some(4), "no wrap below the last action");
     // A row's own shortcut runs its action from inside the list.
     assert_eq!(action(l.key(Key::CtrlC)), Some(FileAction::CopyPath));
     assert!(l.action_list.is_none());
@@ -385,4 +385,12 @@ fn a_click_on_an_action_row_runs_it_with_either_button() {
     l.key(Key::CtrlK);
     assert_eq!(l.click(9, false), Outcome::Redraw, "below the last action: the list closes, nothing runs");
     assert!(l.action_list.is_none());
+}
+
+#[test]
+fn ctrl_space_on_an_app_row_does_nothing() {
+    let mut l = launcher();
+    assert!(matches!(l.selected_hit().map(|h| h.source), Some(Source::App(_))));
+    assert_eq!(l.key(Key::CtrlSpace), Outcome::Nothing);
+    assert!(l.preview.is_none() && l.preview_wants().is_none());
 }

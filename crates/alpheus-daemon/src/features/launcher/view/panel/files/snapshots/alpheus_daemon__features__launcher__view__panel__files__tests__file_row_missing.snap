@@ -1,5 +1,6 @@
 ---
 source: crates/alpheus-daemon/src/features/launcher/view/panel/files/tests.rs
+assertion_line: 60
 expression: snapshot_with_shapes(&rows)
 ---
   󰍉 ▏                                                                                                   
@@ -18,7 +19,7 @@ expression: snapshot_with_shapes(&rows)
                                                                  Open folder                Ctrl   ⏎    
                                                                  Copy path                  Ctrl   C    
                                                                  Copy name          Ctrl   Shift   C    
-                                                                                                        
+                                                                 Preview                Ctrl   Space    
                                                                                                         
                                                                                                         
                                                                                                         
@@ -47,7 +48,7 @@ expression: snapshot_with_shapes(&rows)
 ............................................................................................mmmm...m....
 ............................................................................................mmmm...m....
 ....................................................................................mmmm...mmmmm...m....
-........................................................................................................
+........................................................................................mmmm...mmmmm....
 ........................................................................................................
 ........................................................................................................
 ........................................................................................................
@@ -83,6 +84,8 @@ Chip(Selection) at row 14 col 91 width 6 rows 1
 Chip(Selection) at row 15 col 98 width 3 rows 1
 Chip(Selection) at row 15 col 90 width 7 rows 1
 Chip(Selection) at row 15 col 83 width 6 rows 1
+Chip(Selection) at row 16 col 94 width 7 rows 1
+Chip(Selection) at row 16 col 87 width 6 rows 1
 Chip(Pill) at row 27 col 1 width 3 rows 1
 Chip(Pill) at row 27 col 12 width 6 rows 1
 Chip(Pill) at row 27 col 19 width 3 rows 1

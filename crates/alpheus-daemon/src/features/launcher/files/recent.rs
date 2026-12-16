@@ -110,7 +110,7 @@ const MAX_LINKS: usize = 40;
 /// remote one). A step that is not UTF-8 counts as remote (the mount table is text, and nothing
 /// can be said of it), and so do too many links; a step that cannot be resolved (it is not there) is
 /// left to the `stat`, which then says missing.
-fn through_remote(path: &str, mounts: &mounts::Mounts) -> bool {
+pub(super) fn through_remote(path: &str, mounts: &mounts::Mounts) -> bool {
     let mut cur = PathBuf::from("/");
     let mut pending: Vec<OsString> = Path::new(path).components().rev().map(|c| c.as_os_str().to_owned()).collect();
     let mut links = 0;
@@ -187,7 +187,7 @@ fn read_xbel(path: &Path) -> Option<Vec<u8>> {
 
 /// The mount table, read as bytes and parsed lossily; `None` when it cannot be read at all or was
 /// cut at the cap.
-fn read_mounts(path: &Path) -> Option<mounts::Mounts> {
+pub(super) fn read_mounts(path: &Path) -> Option<mounts::Mounts> {
     let mut bytes = Vec::new();
     std::fs::File::open(path).ok()?.take(MAX_MOUNTINFO + 1).read_to_end(&mut bytes).ok()?;
     (bytes.len() as u64 <= MAX_MOUNTINFO).then(|| mounts::parse(&String::from_utf8_lossy(&bytes)))

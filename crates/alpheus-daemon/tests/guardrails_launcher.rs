@@ -170,6 +170,7 @@ fn the_launcher_files_pure_parts_have_no_panicking_path_and_log_nothing() {
         "features/launcher/files/xbel.rs",
         "features/launcher/files/mounts.rs",
         "features/launcher/files/md5.rs",
+        "features/launcher/files/preview.rs",
         "features/launcher/queries.rs",
     ];
     for name in list {

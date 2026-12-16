@@ -24,12 +24,12 @@ fn file_actions_in_order_with_alt_keys() {
     let l = launcher(TWO_ACTIONS);
     let rows = rows(&l, Source::File(0));
     let labels: Vec<&str> = rows.iter().map(|(l, _)| l.as_str()).collect();
-    assert_eq!(&labels[..4], ["Open", "Open folder", "Copy path", "Copy name"]);
-    assert_eq!(rows.get(4), Some(&("Send to phone".to_string(), "Alt 1".to_string())));
-    assert_eq!(rows.get(5), Some(&("Print".to_string(), "Alt 2".to_string())));
+    assert_eq!(&labels[..5], ["Open", "Open folder", "Copy path", "Copy name", "Preview"]);
+    assert_eq!(rows.get(5), Some(&("Send to phone".to_string(), "Alt 1".to_string())));
+    assert_eq!(rows.get(6), Some(&("Print".to_string(), "Alt 2".to_string())));
     assert_eq!(rows.get(2).map(|r| r.1.as_str()), Some("Ctrl C"));
     assert_eq!(rows.get(3).map(|r| r.1.as_str()), Some("Ctrl Shift C"));
-    assert_eq!(rows.len(), 6);
+    assert_eq!(rows.len(), 7);
 }
 
 #[test]
@@ -37,10 +37,10 @@ fn an_empty_open_or_copy_hides_what_needs_them() {
     let mut l = launcher("");
     l.config.open.clear();
     let labels = |l: &Launcher| rows(l, Source::File(0)).into_iter().map(|r| r.0).collect::<Vec<_>>();
-    assert_eq!(labels(&l), ["Copy path", "Copy name"], "both ways of opening use the opener");
+    assert_eq!(labels(&l), ["Copy path", "Copy name", "Preview"], "both ways of opening use the opener");
     let mut l = launcher("");
     l.config.copy.clear();
-    assert_eq!(labels(&l), ["Open", "Open folder"]);
+    assert_eq!(labels(&l), ["Open", "Open folder", "Preview"]);
 }
 
 #[test]

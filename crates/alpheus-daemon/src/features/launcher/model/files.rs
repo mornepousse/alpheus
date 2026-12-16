@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::features::launcher::actions::{RowAction, key_action, row_actions};
+use crate::features::launcher::files::FileKind;
 
 /// Ctrl+R's sheet: the kept searches (newest first), what was typed to narrow them, the one picked.
 /// The launcher's own query waits untouched under it.
@@ -46,6 +47,9 @@ impl Launcher {
         }
         if self.action_list.is_some() {
             return Some(self.apply_list(k));
+        }
+        if let Some(o) = self.preview_key(k) {
+            return Some(o);
         }
         let source = self.selected_hit()?.source;
         if !matches!(source, Source::File(_) | Source::Symbol(_)) {
@@ -133,6 +137,7 @@ impl Launcher {
             RowAction::CopyPath => FileAction::CopyPath,
             RowAction::CopyName => FileAction::CopyName,
             RowAction::User(n) => FileAction::User(usize::from(n)),
+            RowAction::Preview => return self.toggle_preview(),
             _ => return Outcome::Nothing,
         };
         if gone && matches!(action, FileAction::Open | FileAction::OpenFolder) {
@@ -140,6 +145,68 @@ impl Launcher {
             return Outcome::Redraw;
         }
         Outcome::Activate(Activation::File { index, action })
+    }
+
+    /// Ctrl+Space and Esc of Quick Look: Ctrl+Space turns it off wherever it is on, and on from a
+    /// file row; Esc turns it off and leaves the box open. `None` for any other key.
+    fn preview_key(&mut self, k: Key) -> Option<Outcome> {
+        let on = self.preview.as_ref().is_some_and(|p| p.on);
+        match k {
+            Key::CtrlSpace if on || self.on_a_previewable_file() => Some(self.toggle_preview()),
+            Key::Escape if on => Some(self.toggle_preview()),
+            _ => None,
+        }
+    }
+
+    /// The selected row is a recent file that is not a folder.
+    fn on_a_previewable_file(&self) -> bool {
+        let Some(Source::File(i)) = self.selected_hit().map(|h| h.source) else { return false };
+        self.recent.as_ref().and_then(|r| r.get(i)).is_some_and(|f| f.kind == FileKind::File)
+    }
+
+    /// Turns Quick Look on from a file row, off from anywhere; off drops everything it loaded.
+    pub fn toggle_preview(&mut self) -> Outcome {
+        if self.preview.take().is_some_and(|p| p.on) {
+            return Outcome::Redraw;
+        }
+        if !self.on_a_previewable_file() {
+            return Outcome::Nothing;
+        }
+        self.preview = Some(PreviewState { on: true, loaded: None });
+        Outcome::Redraw
+    }
+
+    /// The recent-list index of the file the pane must show, when it is on and that file is not the
+    /// one loaded: the host loads it (`files::preview::sync`).
+    pub fn preview_wants(&self) -> Option<usize> {
+        let state = self.preview.as_ref().filter(|p| p.on)?;
+        let Some(Source::File(i)) = self.selected_hit().map(|h| h.source) else { return None };
+        let path = &self.recent.as_ref()?.get(i)?.path;
+        (state.loaded.as_ref().map(|(p, _)| p) != Some(path)).then_some(i)
+    }
+
+    /// The loaded file's content, loaded for the selected row only.
+    pub fn set_preview(&mut self, path: String, c: PreviewContent) {
+        if let Some(p) = self.preview.as_mut().filter(|p| p.on) {
+            p.loaded = Some((path, c));
+        }
+    }
+
+    /// What the pane shows: the content loaded for the selected file row.
+    pub fn preview(&self) -> Option<&PreviewContent> {
+        let state = self.preview.as_ref().filter(|p| p.on)?;
+        let Some(Source::File(i)) = self.selected_hit().map(|h| h.source) else { return None };
+        let path = &self.recent.as_ref()?.get(i)?.path;
+        state.loaded.as_ref().filter(|(p, _)| p == path).map(|(_, c)| c)
+    }
+
+    /// The selection left the loaded file: its content is freed (the pane stays on).
+    pub fn release_preview_content(&mut self) {
+        if self.preview().is_none()
+            && let Some(p) = self.preview.as_mut()
+        {
+            p.loaded = None;
+        }
     }
 
     /// The modes row of this open (`Mode::cycle`).

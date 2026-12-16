@@ -7,6 +7,7 @@ use crate::compositor::Toplevel;
 use crate::features::launcher::calc::{Calc, evaluate, looks_like_math};
 use crate::features::launcher::config::LauncherConfig;
 use crate::features::launcher::files::RecentFile;
+use crate::features::launcher::files::preview::{PreviewContent, PreviewState};
 use crate::features::launcher::history::{History, source_key, symbol_key};
 use crate::features::launcher::matching::{
     Hit, Mode, Query, Ranker, Source, ToolHitRow, group_by_category, group_choices, holds_every_word,
@@ -219,6 +220,8 @@ pub struct Launcher {
     /// The recent files: None until the scan delivers them (never with `recent_files` at 0 or
     /// outside the app launcher). Changed only through `set_recent`, for the reason `entries` is.
     pub recent: Option<Vec<RecentFile>>,
+    /// Quick Look: on or off, and the one file loaded; `None` until first turned on, dropped when off.
+    pub preview: Option<PreviewState>,
     /// Ctrl+K's list of the selected file or symbol row, while it is open.
     pub action_list: Option<ActionList>,
     /// The query history's file, set at open only with `query_history` above 0 (`queries::path_for`).
@@ -345,6 +348,7 @@ impl Launcher {
             catalog: None,
             entries: None,
             recent: None,
+            preview: None,
             action_list: None,
             queries_path: None,
             recall: None,

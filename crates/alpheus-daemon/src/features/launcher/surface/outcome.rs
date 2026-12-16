@@ -6,6 +6,19 @@ use crate::features::launcher::queries::Queries;
 use smithay_client_toolkit::reexports::client::Proxy;
 use smithay_client_toolkit::registry::ProvidesRegistryState;
 
+/// Quick Look: the file the selection now names is loaded before the draw (capped local reads,
+/// nothing when the preview is off).
+pub(super) fn preview_sync(app: &mut App) {
+    use crate::features::launcher::files::preview::{PreviewEnv, sync};
+    let Some(open) = app.launcher.as_mut() else { return };
+    if open.model.preview.is_none() {
+        return;
+    }
+    if let Some(env) = PreviewEnv::from_env(|k| std::env::var_os(k)) {
+        sync(&mut open.model, &env);
+    }
+}
+
 /// A history row's Enter: the entry becomes the clipboard again; a failure shows in the box.
 pub(super) fn clip_to_selection(app: &mut App, id: u64) {
     let qh = app.qh.clone();

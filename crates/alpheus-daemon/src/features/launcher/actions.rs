@@ -1,5 +1,6 @@
 //! The actions of a file row: one list, read by the card and by the keys.
 
+use crate::features::launcher::files::FileKind;
 use crate::features::launcher::matching::Source;
 use crate::features::launcher::model::Launcher;
 use crate::keys::Key;
@@ -12,6 +13,8 @@ pub enum RowAction {
     OpenFolder,
     CopyPath,
     CopyName,
+    /// Quick Look on the row.
+    Preview,
     /// The `n`th `[[file_actions]]` entry.
     User(u8),
     /// A symbol's own: copied (Enter), its name copied (Ctrl+Enter), typed (Shift+Enter).
@@ -34,7 +37,7 @@ const ALT: [&[&str]; 9] =
 /// ways of opening need `open`, the copies need `copy`; each `[[file_actions]]` entry follows with its Alt+digit.
 pub fn row_actions(l: &Launcher, source: Source) -> Vec<ActionRow<'_>> {
     match source {
-        Source::File(_) => file_actions(l),
+        Source::File(i) => file_actions(l, l.recent.as_ref().and_then(|r| r.get(i)).is_some_and(|f| f.kind == FileKind::File)),
         Source::Symbol(_) => symbol_actions(l),
         _ => Vec::new(),
     }
@@ -54,7 +57,8 @@ fn symbol_actions(l: &Launcher) -> Vec<ActionRow<'_>> {
     out
 }
 
-fn file_actions(l: &Launcher) -> Vec<ActionRow<'_>> {
+/// `preview`: the row is a file, not a folder (a folder has no preview).
+fn file_actions(l: &Launcher, preview: bool) -> Vec<ActionRow<'_>> {
     let row = |action, label: &'static str, keys| ActionRow { action, label: Cow::Borrowed(label), keys };
     let mut out = Vec::new();
     if !l.config.open.is_empty() {
@@ -64,6 +68,9 @@ fn file_actions(l: &Launcher) -> Vec<ActionRow<'_>> {
     if !l.config.copy.is_empty() {
         out.push(row(RowAction::CopyPath, "Copy path", &["Ctrl", "C"]));
         out.push(row(RowAction::CopyName, "Copy name", &["Ctrl", "Shift", "C"]));
+    }
+    if preview {
+        out.push(row(RowAction::Preview, "Preview", &["Ctrl", "Space"]));
     }
     for (n, a) in l.config.files.actions.iter().enumerate().take(ALT.len()) {
         let keys = ALT.get(n).copied().unwrap_or(&[]);
@@ -83,6 +90,7 @@ pub fn key_action(k: Key, source: Source, l: &Launcher) -> Option<RowAction> {
         Key::CtrlEnter => RowAction::OpenFolder,
         Key::CtrlC => RowAction::CopyPath,
         Key::CtrlShiftC => RowAction::CopyName,
+        Key::CtrlSpace if !symbol => RowAction::Preview,
         Key::Alt(n) if !symbol => RowAction::User(n.checked_sub(1)?),
         _ => return None,
     };

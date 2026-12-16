@@ -583,6 +583,7 @@ impl App {
     /// Ok(Done::Reply) → that reply (Chosen or Index; a password's text wiped once sent) + close;
     /// Ok(Done::Close) → close Activated).
     pub fn launcher_outcome(&mut self, o: Outcome) {
+        outcome::preview_sync(self);
         self.launcher_outcome_inner(o);
         // A question asked, answered or cancelled by this outcome: the timers follow it.
         self.tools_timer_sync();

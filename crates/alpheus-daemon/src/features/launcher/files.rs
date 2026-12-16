@@ -3,6 +3,7 @@
 
 pub mod md5;
 pub mod mounts;
+pub mod preview;
 pub mod rank;
 pub mod recent;
 pub mod show;
