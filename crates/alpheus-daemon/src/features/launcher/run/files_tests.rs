@@ -12,7 +12,7 @@ const SCOPE: &str = "systemd-run --user --scope --quiet --collect --";
 const REPORT: &str = "/home/user/Documents/report.pdf";
 
 fn with_files(config: &str) -> Launcher {
-    let config = LauncherConfig::from_text(config).unwrap();
+    let config = LauncherConfig::from_text(&format!("copy = [\"clip-it\"]\n{config}")).unwrap();
     let mut l = Launcher::for_apps(config, vec![], History::empty(200), 1_800_000_000);
     l.set_recent(vec![file(REPORT, false), file("/home/user/Projects", true)]);
     l
@@ -43,7 +43,7 @@ fn started() -> FakeExecutor {
         format!("xdg-open {REPORT}"),
         format!("print-it {REPORT}"),
         "xdg-open /home/user/Documents".to_string(),
-        "wl-copy".to_string(),
+        "clip-it".to_string(),
     ] {
         fake.ok(&line, "");
     }
@@ -51,7 +51,7 @@ fn started() -> FakeExecutor {
 }
 
 fn run(l: &mut Launcher, action: FileAction, spawner: Spawner, fake: &FakeExecutor, history: Option<&Path>) -> Result<Done, String> {
-    run_on(l, action, (spawner, fake, history), &["xdg-open", "wl-copy", "print-it"])
+    run_on(l, action, (spawner, fake, history), &["xdg-open", "clip-it", "print-it"])
 }
 
 /// `run` with `programs` on the `$PATH` of the open.
@@ -85,7 +85,7 @@ fn copy_goes_on_stdin_never_argv() {
     let fake = started();
     let mut l = with_files("");
     run(&mut l, FileAction::CopyPath, Spawner::SystemdScope, &fake, None).unwrap();
-    assert_eq!(fake.inputs(), [("wl-copy".to_string(), REPORT.as_bytes().to_vec())]);
+    assert_eq!(fake.inputs(), [("clip-it".to_string(), REPORT.as_bytes().to_vec())]);
     assert!(fake.calls().iter().all(|c| !c.contains(REPORT)), "{:?}", fake.calls());
     run(&mut l, FileAction::CopyName, Spawner::SystemdScope, &fake, None).unwrap();
     assert_eq!(fake.inputs()[1].1, b"report.pdf");
