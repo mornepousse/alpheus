@@ -6,9 +6,9 @@
 
 use super::*;
 use crate::config::{BarConfig, QuickConfig};
+use crate::features::quick::{Row, shown};
 use crate::features::wifi::{Attempt, Pick, Wifi};
 use crate::keys::Key;
-use crate::quick::{Row, shown};
 use crate::system::Volume;
 use alpheus_common::exec::fake::FakeExecutor;
 
@@ -365,7 +365,7 @@ fn the_headset_goes_to_the_panel_never_the_bar() {
     assert_eq!(taken_headset(&mut Msg::Profile(None)), None, "only a sound message carries one");
 }
 
-use crate::quick::bt_app::tests::{HCI0, bar_bt_on, bt_view};
+use crate::features::quick::bt_app::tests::{HCI0, bar_bt_on, bt_view};
 use crate::system::BtScope;
 
 /// A Bluetooth view goes to the open panel; the message left for the
@@ -410,7 +410,7 @@ fn the_bluetooth_scope_follows_the_panel() {
 /// BlueZ restarting with the detail open.
 #[test]
 fn bluez_restarting_closes_the_detail_and_lets_the_connection_go() {
-    use crate::quick::bt_app::{adapter_seen, connection_wanted, opens_for};
+    use crate::features::quick::bt_app::{adapter_seen, connection_wanted, opens_for};
     let (t, bar) = (Instant::now(), bar_bt_on());
     let live = quick::live(&bar, &crate::notify::dnd::Dnd::default());
     let mut q = Quick::new(Focus::Bluetooth, &live, vec![], None, [None, None], 20);
@@ -441,7 +441,7 @@ fn a_view_without_an_adapter_of_this_open_lets_the_connection_go() {
 
 #[test]
 fn a_do_not_disturb_choice_becomes_the_request_the_command_line_sends() {
-    use crate::quick::dnd::DndChoice;
+    use crate::features::quick::dnd::DndChoice;
     use alpheus_common::launcher_ipc::{DndEnd, DndVerb};
     let now = 1_800_000_000;
     let at = (8, 0);

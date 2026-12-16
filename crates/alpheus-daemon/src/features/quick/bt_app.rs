@@ -29,11 +29,11 @@
 //! with one blocking connect and asks for BlueZ's owner itself", "Bluetooth deadlines live in the
 //! panel, and a late answer is forgotten").
 
+use crate::features::quick::app::bt_scope_for;
+use crate::features::quick::bt::{Bt, BtOrder};
+use crate::features::quick::{self, Quick, QuickAction};
 use crate::log::write as log;
 use crate::popup::PopupBody;
-use crate::quick::app::bt_scope_for;
-use crate::quick::bt::{Bt, BtOrder};
-use crate::quick::{self, Quick, QuickAction};
 use crate::sources::dbus::bt_act::{ActCall, ActError, AgentReply, AgentRequest, BtAct, BtEvent};
 use crate::wayland::App;
 use smithay_client_toolkit::reexports::calloop::generic::Generic;
@@ -352,7 +352,7 @@ impl App {
 pub(crate) mod tests {
     use super::*;
     use crate::config::BarConfig;
-    use crate::quick::{self, Focus};
+    use crate::features::quick::{self, Focus};
     use crate::sources::dbus::bt_act::AgentId;
     use crate::state::{Bar, Msg};
     use crate::system::{BtAdapter, BtEntry, BtKind, BtState, BtView};

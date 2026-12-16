@@ -19,9 +19,9 @@
 //! and docs/decisions.md ("The do-not-disturb detail marks and opens by the current state").
 
 use crate::actions::Button;
+use crate::features::quick::{Line, Live, QuickAction, moved, nav, text_row};
 use crate::grid::{Grid, Style};
 use crate::keys::Key;
-use crate::quick::{Line, Live, QuickAction, moved, nav, text_row};
 pub use alpheus_common::dnd_choices::{CHOICES, DndChoice, dnd_request, label, marked};
 
 /// The entry `open` falls back on when the state marks none, or `Off`: `30 minutes`.

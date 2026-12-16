@@ -448,7 +448,7 @@ pub(crate) fn wait_for_call(sway: &Sway, program: &str, call: &str) -> bool {
 }
 /// The panel's lines below the bar (the first six, its whole width), hanging from cell 1.
 pub(crate) fn quick_panel(s: &Ppm) -> Vec<[u8; 3]> {
-    let ((x0, y0), (x1, y1)) = (popup_cell(0, 0, 0), popup_cell(0, u32::from(alpheus_daemon::quick::WIDTH) + 1, 5));
+    let ((x0, y0), (x1, y1)) = (popup_cell(0, 0, 0), popup_cell(0, u32::from(alpheus_daemon::features::quick::WIDTH) + 1, 5));
     (y0 - 11..y1 + 11).flat_map(|y| (x0..x1).map(move |x| (x, y))).filter_map(|(x, y)| s.at(x, y)).collect()
 }
 /// The loop thread's wake-ups in the second after `batch` reaches the fake pw-dump.

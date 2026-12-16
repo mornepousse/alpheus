@@ -11,8 +11,8 @@ use super::draw::{
 use super::{KEEP_AWAKE, Live, MIXER, Quick};
 use crate::config::{QuickConfig, ToggleConfig};
 use crate::features::battery;
+use crate::features::quick::bt::Bt;
 use crate::grid::{Grid, Style};
-use crate::quick::bt::Bt;
 use crate::segments::BELL;
 use crate::session;
 

@@ -6,10 +6,10 @@ use crate::compositor::Toplevel;
 use crate::features::launcher::matching::{Mode, Source};
 use crate::features::launcher::model::{Launcher, Origin};
 use crate::features::launcher::tools::nav::{RowId, ToolsState, Trail};
+use crate::features::quick;
 use crate::grid::{Grid, Style, Tint, text_width, truncate};
 use crate::list::{self, Boxed, Edge, Row, Shape, ShapeKind};
 use crate::painter::FrameInk;
-use crate::quick;
 
 pub const BOX_COLUMNS: u16 = 60;
 /// Glyph for $PATH commands (md-console, as in icons.rs).

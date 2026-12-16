@@ -4,7 +4,7 @@
 //! calls itself.
 
 use super::*;
-use crate::quick::{WIDTH, argv};
+use crate::features::quick::{WIDTH, argv};
 use crate::session::{self, CONFIRM, CONFIRM_AFTER};
 use crate::system::BtDevice;
 

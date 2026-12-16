@@ -1155,7 +1155,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // re-read (150 ms, 300 ms), the reboot question (3 s) or a Wi-Fi deadline is pending, or a
         // Bluetooth call's 30 s deadline (suspended while a code shows), its 4 s `failed` or the 3 s
         // forget question is.
-        ("quick/app.rs", "Timer::", 1),
+        ("features/quick/app.rs", "Timer::", 1),
         // The focus timer's DeadlineTimers, built in `TimerApp::new`: the timer's, armed only
         // while a timer runs (at its end, and at each minute of the chip), and the scheduled
         // shutdown's, armed only while a shutdown is scheduled (at its warning, its end and each
@@ -1203,7 +1203,7 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // The quick panel's acting Bluetooth connection: inserted only while the
         // Bluetooth detail is open or a call is in flight, removed with it; readable only when BlueZ
         // answers or calls the agent.
-        ("quick/bt_app.rs", "Generic::new", 1),
+        ("features/quick/bt_app.rs", "Generic::new", 1),
         // The bar's own session link: only when the tray module is off
         // and mode = "auto" or the media module needs the session bus, ONE connection for both;
         // readable only when the portal or a player speaks. Its deadline timer, above, is
@@ -1318,7 +1318,11 @@ fn d_bus_is_confined_to_sources_and_read_only() {
             assert!(DBUS_FILES.contains(&name.as_str()), "the dbus crate used in {name}");
         }
         // bt_act.rs, Bluetooth's acting connection, has its own guardrail, below.
-        if (name.starts_with("sources/dbus/") || name.starts_with("features/")) && name != "sources/dbus/bt_act.rs" {
+        // features/quick/draw.rs spells "Reboot" as a session button label, not as a method.
+        if (name.starts_with("sources/dbus/") || name.starts_with("features/"))
+            && name != "sources/dbus/bt_act.rs"
+            && name != "features/quick/draw.rs"
+        {
             let prod = production_code(&t);
             for word in [
                 "\"Set\"",
@@ -1704,11 +1708,11 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "painter/",
     "placement.rs",
     "text.rs",
-    "quick/mod.rs",
-    "quick/rows.rs",
-    "quick/keys.rs",
-    "quick/follow.rs",
-    "quick/draw.rs",
+    "features/quick/mod.rs",
+    "features/quick/rows.rs",
+    "features/quick/keys.rs",
+    "features/quick/follow.rs",
+    "features/quick/draw.rs",
     "alpheus-common/toggle_state.rs",
     "alpheus-common/dnd_file.rs",
     "alpheus-common/radios/mod.rs",
@@ -1720,11 +1724,11 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/wifi/mod.rs",
     "features/wifi/attempt.rs",
     "features/wifi/rows.rs",
-    "quick/secret.rs",
-    "quick/bt.rs",
-    "quick/vpn.rs",
-    "quick/dnd.rs",
-    "quick/shield.rs",
+    "features/quick/secret.rs",
+    "features/quick/bt.rs",
+    "features/quick/vpn.rs",
+    "features/quick/dnd.rs",
+    "features/quick/shield.rs",
     "features/shield/mod.rs",
     "features/shield/usb.rs",
     "compositor/mango.rs",
@@ -1738,7 +1742,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/privacy/camera_app.rs",
     "sources/dbus/bt.rs",
     "sources/dbus/bt_act.rs",
-    "quick/bt_app.rs",
+    "features/quick/bt_app.rs",
     "outputs/",
     "features/launcher/calc.rs",
     "features/launcher/calc/units.rs",
@@ -1773,7 +1777,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/launcher/tools/join.rs",
     "features/launcher/tools/panel.rs",
     "features/launcher/tools/binds/",
-    "quick/more.rs",
+    "features/quick/more.rs",
     "features/notes/mod.rs",
     "features/privacy/app.rs",
     "notify/panel_app.rs",
@@ -1783,7 +1787,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
 /// What `NO_THREAD_NOR_COMMAND` leaves out of the folders it touches: each file starts a thread or
 /// runs a command, and says which.
 const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
-    ("quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
+    ("features/quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
     ("timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
     ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
     ("features/shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
@@ -1803,7 +1807,7 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "quick notify osd timer features/notes features/shield features/power features/privacy features/resources features/launcher/tools features/battery features/wifi"
+        "features/quick notify osd timer features/notes features/shield features/power features/privacy features/resources features/launcher/tools features/battery features/wifi"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
@@ -2647,27 +2651,31 @@ fn the_quick_model_and_its_state_reader_only_read() {
     let wiring = "the wiring half: it runs the panel's commands, the model is what only reads";
     let secret =
         "its one `unsafe` is the password buffer's volatile wipe, pinned to one by the_wifi_password_goes_to_stdin_only_and_is_wiped_after";
-    assert_listed(QUICK_MODEL_FILES, "quick", &[("quick/app.rs", wiring), ("quick/bt_app.rs", wiring), ("quick/secret.rs", secret)]);
+    assert_listed(
+        QUICK_MODEL_FILES,
+        "features/quick",
+        &[("features/quick/app.rs", wiring), ("features/quick/bt_app.rs", wiring), ("features/quick/secret.rs", secret)],
+    );
     let follow = "the wiring half of the attempt: it runs the failed profile's cleanup, the model is what only reads";
     assert_listed(QUICK_MODEL_FILES, "features/wifi", &[("features/wifi/follow.rs", follow)]);
     const QUICK_MODEL_FILES: &[&str] = &[
-        "quick/mod.rs",
-        "quick/rows.rs",
-        "quick/keys.rs",
-        "quick/follow.rs",
-        "quick/draw.rs",
+        "features/quick/mod.rs",
+        "features/quick/rows.rs",
+        "features/quick/keys.rs",
+        "features/quick/follow.rs",
+        "features/quick/draw.rs",
         "alpheus-common/toggle_state.rs",
         "alpheus-common/dnd_choices.rs",
         "alpheus-common/quick_argv.rs",
         "features/wifi/mod.rs",
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
-        "quick/bt.rs",
-        "quick/vpn.rs",
-        "quick/dnd.rs",
+        "features/quick/bt.rs",
+        "features/quick/vpn.rs",
+        "features/quick/dnd.rs",
         "features/battery/panel.rs",
-        "quick/shield.rs",
-        "quick/more.rs",
+        "features/quick/shield.rs",
+        "features/quick/more.rs",
     ];
     let common = common_sources(&["toggle_state.rs", "dnd_choices.rs", "quick_argv.rs"]);
     let names: Vec<String> = source_files().iter().map(|(p, _)| relative_path(p)).chain(common.iter().map(|(n, _)| n.clone())).collect();
@@ -2701,28 +2709,28 @@ fn the_quick_model_and_its_state_reader_only_read() {
 fn the_quick_panel_has_no_panicking_path() {
     let files = source_files();
     let names = listed(
-        "quick",
+        "features/quick",
         &[],
         [
-            "quick/mod.rs",
-            "quick/rows.rs",
-            "quick/keys.rs",
-            "quick/follow.rs",
-            "quick/draw.rs",
-            "quick/app.rs",
+            "features/quick/mod.rs",
+            "features/quick/rows.rs",
+            "features/quick/keys.rs",
+            "features/quick/follow.rs",
+            "features/quick/draw.rs",
+            "features/quick/app.rs",
             "features/wifi/mod.rs",
             "features/wifi/attempt.rs",
             "features/wifi/rows.rs",
             "features/wifi/follow.rs",
-            "quick/secret.rs",
-            "quick/bt.rs",
-            "quick/vpn.rs",
-            "quick/dnd.rs",
+            "features/quick/secret.rs",
+            "features/quick/bt.rs",
+            "features/quick/vpn.rs",
+            "features/quick/dnd.rs",
             "features/battery/panel.rs",
-            "quick/shield.rs",
-            "quick/more.rs",
+            "features/quick/shield.rs",
+            "features/quick/more.rs",
             "session.rs",
-            "quick/bt_app.rs",
+            "features/quick/bt_app.rs",
         ],
     );
     assert_listed(&names, "features/wifi", &[]);
@@ -2746,7 +2754,7 @@ fn the_bluetooth_connection_goes_with_the_panel() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (quick_app, bt_app) = (src("quick/app.rs"), src("quick/bt_app.rs"));
+    let (quick_app, bt_app) = (src("features/quick/app.rs"), src("features/quick/bt_app.rs"));
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
     assert!(closed.contains("BtScope::Closed") && closed.contains("self.bt_close()"), "{closed}");
     let flush = function_body(&quick_app, "pub(crate) fn quick_flush(");
@@ -2806,11 +2814,11 @@ fn only_bt_app_and_bt_act_name_btact() {
             naming.push(name.clone());
         }
         if prod.contains(".bt_act") {
-            assert_eq!(name, "quick/bt_app.rs", "the acting connection used outside quick/bt_app.rs");
+            assert_eq!(name, "features/quick/bt_app.rs", "the acting connection used outside quick/bt_app.rs");
         }
     }
     naming.sort();
-    assert_eq!(naming, ["quick/app.rs", "quick/bt_app.rs", "sources/dbus/bt_act.rs"]);
+    assert_eq!(naming, ["features/quick/app.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act.rs"]);
 }
 
 /// A log line never names a device (BlueZ paths embed the address), and
@@ -2821,7 +2829,7 @@ fn only_bt_app_and_bt_act_name_btact() {
 fn the_bluetooth_logs_name_no_device() {
     let files = source_files();
     let mut lines = 0;
-    for name in ["quick/bt.rs", "quick/bt_app.rs", "sources/dbus/bt_act.rs", "sources/dbus/bt.rs"] {
+    for name in ["features/quick/bt.rs", "features/quick/bt_app.rs", "sources/dbus/bt_act.rs", "sources/dbus/bt.rs"] {
         let prod =
             production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
         for line in prod.lines().filter(|l| l.contains("log(") || l.contains("\"quick: ")) {
@@ -2834,8 +2842,9 @@ fn the_bluetooth_logs_name_no_device() {
         }
     }
     assert!(lines >= 3, "the log lines were not found: the check is hollow");
-    let bt_app =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "quick/bt_app.rs").expect("quick/bt_app.rs").1);
+    let bt_app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/bt_app.rs").expect("features/quick/bt_app.rs").1,
+    );
     for line in bt_app.lines().filter(|l| l.contains(":?") || l.contains(":#?")) {
         assert!(line.contains(".kind()"), "bt_app.rs: Debug of anything but an io::ErrorKind: {line}");
     }
@@ -2850,24 +2859,24 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
     let raw = |name: &str| &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
     // The order of the calls is read from the code alone; the leak forms below are a word list, so
     // they keep the comments and the form appears in neither.
-    let quick_app = production_code_without_comments(raw("quick/app.rs"));
+    let quick_app = production_code_without_comments(raw("features/quick/app.rs"));
     let body = function_body(&quick_app, "fn quick_spawn_secret(");
     let (input, sent) = (body.find("spawn_with_input("), body.find("password_sent()"));
     assert!(matches!((input, sent), (Some(i), Some(s)) if i < s), "handed on stdin, then the field closed: {body}");
     assert!(body.contains("b\"\\n\""), "followed by a newline: {body}");
     assert!(!body.contains(".spawn("), "never an argument: {body}");
     let names = [
-        "quick/mod.rs",
-        "quick/rows.rs",
-        "quick/keys.rs",
-        "quick/follow.rs",
+        "features/quick/mod.rs",
+        "features/quick/rows.rs",
+        "features/quick/keys.rs",
+        "features/quick/follow.rs",
         "features/wifi/mod.rs",
         "features/wifi/attempt.rs",
         "features/wifi/rows.rs",
         "features/wifi/follow.rs",
-        "quick/secret.rs",
-        "quick/app.rs",
-        "quick/draw.rs",
+        "features/quick/secret.rs",
+        "features/quick/app.rs",
+        "features/quick/draw.rs",
         "popup.rs",
     ];
     assert_listed(&names, "features/wifi", &[]);
@@ -2889,7 +2898,7 @@ fn the_wifi_password_goes_to_stdin_only_and_is_wiped_after() {
             }
         }
     }
-    let secret = production_code_without_comments(raw("quick/secret.rs"));
+    let secret = production_code_without_comments(raw("features/quick/secret.rs"));
     assert_eq!(secret.matches("unsafe").count(), 1, "one unsafe block: the volatile write");
     assert!(secret.contains("write_volatile") && secret.contains("compiler_fence"));
     assert!(!secret.contains("derive(Debug") && !secret.contains("derive(Clone"), "its own Debug (no byte) and Clone");
@@ -2919,7 +2928,7 @@ fn the_quick_panel_lets_go_of_the_sound_and_its_timer_whatever_closes_it() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, quick_app, notify_app) = (src("popup.rs"), src("quick/app.rs"), src("notify/app.rs"));
+    let (popup, quick_app, notify_app) = (src("popup.rs"), src("features/quick/app.rs"), src("notify/app.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     // A slider level still waiting for its window is sent before the panel's body goes:
     // the row's `flush` runs before the take, its `closed` once the body is dropped.
@@ -4193,7 +4202,8 @@ fn the_resources_reader_never_logs_a_mount_an_interface_or_a_card() {
 #[test]
 fn the_bluetooth_row_reuses_the_modules_glyphs() {
     let files = source_files();
-    let quick_bt = production_code(&files.iter().find(|(p, _)| relative_path(p) == "quick/bt.rs").expect("quick/bt.rs").1);
+    let quick_bt =
+        production_code(&files.iter().find(|(p, _)| relative_path(p) == "features/quick/bt.rs").expect("features/quick/bt.rs").1);
     for copy in ["\\u{f00af}", "\\u{f00b1}", "\u{f00af}", "\u{f00b1}"] {
         assert!(!quick_bt.contains(copy), "a copy of a module glyph in quick/bt.rs: {copy}");
     }
@@ -5013,9 +5023,9 @@ fn the_vpn_logs_name_no_profile() {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
     let mut statements = 0;
-    for name in ["quick/vpn.rs", "sources/dbus/vpn.rs", "quick/app.rs"] {
+    for name in ["features/quick/vpn.rs", "sources/dbus/vpn.rs", "features/quick/app.rs"] {
         let prod = src(name);
-        let own = name != "quick/app.rs";
+        let own = name != "features/quick/app.rs";
         for statement in vpn_log_statements(&prod) {
             if !own && !statement.to_ascii_lowercase().contains("vpn") {
                 continue;
@@ -5053,8 +5063,9 @@ fn vpn_log_statements(text: &str) -> Vec<&str> {
 #[test]
 fn the_vpn_tap_follows_the_panel() {
     let files = source_files();
-    let quick_app =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "quick/app.rs").expect("quick/app.rs").1);
+    let quick_app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app.rs").expect("features/quick/app.rs").1,
+    );
     let closed = function_body(&quick_app, "pub(crate) fn quick_closed(");
     assert!(closed.contains("VpnScope::Closed"), "{closed}");
     for f in ["pub(crate) fn quick_refresh(", "pub(crate) fn quick_toggle("] {
@@ -5521,7 +5532,7 @@ fn literals_and_rest(call: &str) -> (Vec<String>, String) {
 
 /// The files of Shield mode whose guardrails read them all.
 const SHIELD_FILES: [&str; 5] =
-    ["features/shield/app.rs", "features/shield/mod.rs", "features/shield/run.rs", "features/shield/usb.rs", "quick/shield.rs"];
+    ["features/shield/app.rs", "features/shield/mod.rs", "features/shield/run.rs", "features/shield/usb.rs", "features/quick/shield.rs"];
 
 /// A log line is one of the closed list's fixed words. No device name, id, `vid:pid`,
 /// command, argument or path: what is left of each whole `log(` call once its literals are removed
@@ -5565,7 +5576,7 @@ fn the_shield_logs_name_nothing() {
         calls.extend(call_texts(&src(name), &["log::write("]).into_iter().map(|c| (name.to_string(), c)));
     }
     for name in [
-        "quick/app.rs",
+        "features/quick/app.rs",
         "notify/app.rs",
         "features/launcher/socket_glue.rs",
         "features/launcher/host.rs",
@@ -5682,8 +5693,9 @@ fn a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands() {
 #[test]
 fn the_quick_panels_timer_follows_the_view_from_the_open() {
     let files = source_files();
-    let quick_app =
-        production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "quick/app.rs").expect("quick/app.rs").1);
+    let quick_app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/quick/app.rs").expect("features/quick/app.rs").1,
+    );
     for f in ["pub(crate) fn quick_toggle(", "pub(crate) fn quick_refresh("] {
         assert!(function_body(&quick_app, f).contains("self.quick_timer_sync()"), "{f} must sync the panel's timer");
     }

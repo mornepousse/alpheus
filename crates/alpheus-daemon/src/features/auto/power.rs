@@ -6,7 +6,7 @@
 //! See: docs/features/auto.md
 
 use crate::features::battery::{Battery, Charge};
-use crate::quick::BRIGHTNESS_MIN;
+use crate::features::quick::BRIGHTNESS_MIN;
 use crate::system::{Profile, ProfileState};
 
 /// What a battery reading makes the glue do.

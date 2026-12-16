@@ -34,12 +34,12 @@
 
 use crate::actions::Button;
 use crate::config::QuickConfig;
+pub use crate::features::quick::FAILED_SHOWN;
+use crate::features::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
 use crate::features::wifi::NM_GONE;
 pub use crate::features::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
-pub use crate::quick::FAILED_SHOWN;
-use crate::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, text_row};
 use crate::session;
 use crate::system::{VpnKind, VpnProfile, VpnScope, VpnState};
 use std::time::Instant;
@@ -423,14 +423,14 @@ impl Vpn {
 /// `More…`: `vpn_more` as given, else the managed window on the connection editor; then the panel
 /// closes. Nothing when it is empty.
 fn run_more(config: &QuickConfig) -> QuickAction {
-    crate::quick::more::vpn(config).action("vpn more")
+    crate::features::quick::more::vpn(config).action("vpn more")
 }
 
 impl Vpn {
     /// The picks in order: the profiles listed, then `More…` when shown.
     fn picks(&self, config: &QuickConfig) -> Vec<Pick> {
         let mut v: Vec<Pick> = self.listed().into_iter().map(|p| Pick::Profile(p.uuid)).collect();
-        if crate::quick::more::vpn(config).shown() {
+        if crate::features::quick::more::vpn(config).shown() {
             v.push(Pick::More);
         }
         v
@@ -457,7 +457,7 @@ impl Vpn {
     pub fn lines(&self, config: &QuickConfig) -> Vec<Line> {
         let mut v = vec![Line::VpnHeader, Line::Separator];
         v.extend((0..self.listed().len()).map(Line::VpnProfile));
-        if crate::quick::more::vpn(config).shown() {
+        if crate::features::quick::more::vpn(config).shown() {
             v.push(Line::Separator);
             v.push(Line::VpnMore);
         }

@@ -139,7 +139,7 @@ fn module_action(bar: &Bar, m: ModuleId, b: Button) -> Option<Action> {
         (ModuleId::Volume, Button::WheelDown) => run(wpctl(&["set-volume", "-l", "1.0", SINK, VOLUME_DOWN])),
         (ModuleId::Resources, Button::Right) => run(bar.config.actions.resources.clone()),
         // The default source's mute, the quick panel's microphone command.
-        (ModuleId::Privacy, Button::Middle) => run(wpctl(&["set-mute", crate::quick::SOURCE, "toggle"])),
+        (ModuleId::Privacy, Button::Middle) => run(wpctl(&["set-mute", crate::features::quick::SOURCE, "toggle"])),
         (m, Button::Left) => open_tab(bar, m),
         _ => None,
     }

@@ -39,6 +39,7 @@
 use crate::actions::{Button, Wheel};
 use crate::calendar::Calendar;
 use crate::features::power::Power;
+use crate::features::quick::Quick;
 use crate::features::resources::ResourcesPopup;
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
@@ -49,7 +50,6 @@ use crate::notify::panel::Panel;
 #[cfg(test)]
 use crate::painter::Frame;
 use crate::painter::{FrameInk, GridPaint};
-use crate::quick::Quick;
 use crate::session_bus::codec::Layout;
 use crate::session_bus::menu::{Menu, MenuAction};
 use crate::session_bus::menu_session::MenuSession;
@@ -286,7 +286,7 @@ static POPUPS: [PopupOps; 8] = [
     crate::calendar::app::OPS,
     crate::media::app::OPS,
     crate::notify::panel_app::OPS,
-    crate::quick::app::OPS,
+    crate::features::quick::app::OPS,
     crate::features::power::app::OPS,
     crate::features::privacy::app::OPS,
     crate::features::resources::app::OPS,

@@ -10,6 +10,7 @@ use crate::config::ShieldConfig;
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::socket::{Conn, Pending};
 use crate::features::launcher::socket_glue::reply_guarded;
+use crate::features::quick::shield::ShieldAsk;
 use crate::features::shield::run::spawn_job;
 use crate::features::shield::usb::{Parsed, allow_argv};
 use crate::features::shield::{
@@ -19,7 +20,6 @@ use crate::features::shield::{
 };
 use crate::log::write as log;
 use crate::popup::PopupBody;
-use crate::quick::shield::ShieldAsk;
 use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -571,7 +571,7 @@ impl App {
         }
         if !self.quick_shown() {
             let qh = self.qh.clone();
-            self.quick_toggle(&qh, None, crate::quick::Focus::Shield);
+            self.quick_toggle(&qh, None, crate::features::quick::Focus::Shield);
         }
         let a = self.quick_with(|q, live| q.open_shield(live));
         self.quick_action(a);

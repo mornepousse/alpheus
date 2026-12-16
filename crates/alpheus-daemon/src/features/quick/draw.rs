@@ -27,10 +27,10 @@ use super::{
     AIRPLANE, FAILED_TAG, GLYPH_AT, KBD_BACKLIGHT, Line, Live, MORE_AT, NIGHT_LIGHT, NightRow, PERCENT_AT, PROFILE, Question, Quick,
     RUNNING_TAG, Row, WIDTH, lines,
 };
+use crate::features::quick::rows::Toggle;
 use crate::grid::{Grid, Style, text_width};
 use crate::list::{self, Boxed};
 use crate::osd::{self, BRIGHTNESS, MIC_OFF, MIC_ON, PERCENT_CELLS, volume_glyph};
-use crate::quick::rows::Toggle;
 use crate::rfkill::Airplane;
 use crate::segments::SHIELD;
 use crate::session::Session;

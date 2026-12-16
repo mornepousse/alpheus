@@ -6,8 +6,8 @@
 //! See: docs/features/shield.md, docs/decisions.md ("An unknown Shield state is never read as off")
 
 use crate::config::ShieldConfig;
+use crate::features::quick::FAILED_SHOWN;
 use crate::features::shield::usb::{Parsed, UsbDevice};
-use crate::quick::FAILED_SHOWN;
 use alpheus_common::launcher_ipc::{MAX_SHIELD_BODY, Reply, ShieldVerb};
 use alpheus_common::wire::shield::{BlockedDevice, DEVICES_SHOWN, ShieldBody};
 use std::path::Path;

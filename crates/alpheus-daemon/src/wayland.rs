@@ -488,7 +488,7 @@ pub struct App {
     pub(crate) osd: crate::osd::surface::OsdSurface,
     /// The quick panel's timer, taps, acting Bluetooth connection and followed Wi-Fi attempt
     /// (`quick/app.rs`).
-    pub(crate) quick: crate::quick::app::QuickApp,
+    pub(crate) quick: crate::features::quick::app::QuickApp,
     /// The failed-units count's word to the D-Bus thread; None without the `Units` domain.
     pub(crate) units_tap: Option<Arc<crate::sources::dbus::UnitsTap>>,
     /// The power menu's timer: armed only while it is open and the reboot or
@@ -676,7 +676,7 @@ impl App {
             hooks,
             shield,
             osd: crate::osd::surface::OsdSurface::new(),
-            quick: crate::quick::app::QuickApp::new(),
+            quick: crate::features::quick::app::QuickApp::new(),
             units_tap: None,
             power_timer: DeadlineTimer::new(),
             tools: crate::features::launcher::tools::app::ToolsApp::new(),

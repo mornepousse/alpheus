@@ -6,10 +6,10 @@
 use super::*;
 use crate::actions::Button;
 use crate::config::QuickConfig;
+use crate::features::quick::Line;
 use crate::features::wifi::{ACTIVATION_BOUND, CONNECT_TIMEOUT};
 use crate::grid::{Grid, Style, text_width};
 use crate::keys::Key;
-use crate::quick::Line;
 use crate::system::{ActiveVpn, VpnProfile};
 use std::time::Duration;
 
@@ -344,7 +344,7 @@ fn opened(v: Vpn) -> Vpn {
 }
 
 fn row(v: &Vpn, line: Line, selected: bool) -> Grid {
-    let mut g = Grid::empty(crate::quick::WIDTH + 2);
+    let mut g = Grid::empty(crate::features::quick::WIDTH + 2);
     v.draw(&mut g, line, &v.listed(), selected);
     g
 }
@@ -365,8 +365,8 @@ fn the_detail_lines_are_the_header_the_profiles_and_more() {
     );
     let hidden = QuickConfig { vpn_more: Some(vec![]), ..QuickConfig::default() };
     assert_eq!(v.lines(&hidden).last(), Some(&VpnProfile(2)), "[]: no More…, no separator");
-    assert!(crate::quick::more::vpn(&config()).shown());
-    assert!(!crate::quick::more::vpn(&hidden).shown());
+    assert!(crate::features::quick::more::vpn(&config()).shown());
+    assert!(!crate::features::quick::more::vpn(&hidden).shown());
     // The rows as drawn: ● on the activated one, the glyph by kind.
     assert_eq!(row(&v, VpnProfile(0), false).text().trim_end(), format!(" ● {WIREGUARD} WG-Test"));
     assert_eq!(row(&v, VpnProfile(1), false).text().trim_end(), format!("   {} VPN-Test-1", crate::segments::VPN));
@@ -389,7 +389,7 @@ fn a_long_name_keeps_the_tag_column() {
     let mut v = opened(vpn(vec![profile(1, &long, VpnKind::Plugin, 0, false)], &[(1, ACTIVATED)]));
     let t = Instant::now();
     v.failed = Some((uuid(1), t + FAILED_SHOWN));
-    let width = crate::quick::WIDTH + 2;
+    let width = crate::features::quick::WIDTH + 2;
     let g = row(&v, Line::VpnProfile(0), false);
     let text = g.text();
     assert!(text.trim_end().ends_with("… failed"), "{text:?}");
