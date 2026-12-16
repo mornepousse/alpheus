@@ -549,10 +549,30 @@ pub(super) fn draw_card(
             wipe(line);
         }
     }
-    put(grid, &mut y, &"─".repeat(usize::from(width)), Style::MUTED);
+    // A rule over the actions: a card with none (Ctrl+K's list shows them instead) has no rule.
+    if !card.actions.is_empty() {
+        put(grid, &mut y, &"─".repeat(usize::from(width)), Style::MUTED);
+    }
+    let Some(below) = draw_actions(card, columns, (grid, base), shapes, ((x, end), (y, bottom))) else { return };
+    y = below;
+    if let Some(last) = card.tail {
+        y += 1;
+        put(grid, &mut y, last, Style::MUTED);
+    }
+}
+
+/// The card's action lines from row `y` on: the picked one banded, its keys in capsules at the right.
+/// The row under the last line, or None when the card ran out of room.
+fn draw_actions(
+    card: &Card,
+    columns: (u16, u16),
+    (grid, base): (&mut [Grid], usize),
+    shapes: &mut Vec<Shape>,
+    ((x, end), (mut y, bottom)): ((u16, u16), (usize, usize)),
+) -> Option<usize> {
     for (i, action) in card.actions.iter().enumerate() {
         if y >= bottom {
-            return;
+            return None;
         }
         if card.picked == Some(i) {
             shapes.push(ring_shape(y, columns.0 + 1, columns.1.saturating_sub(columns.0 + 2), 1, ShapeKind::Band));
@@ -566,10 +586,7 @@ pub(super) fn draw_card(
         grid[y - base].write(x, kx, &truncate(&action.label, kx.saturating_sub(x + 1)), Style::NORMAL);
         y += 1;
     }
-    if let Some(last) = card.tail {
-        y += 1;
-        put(grid, &mut y, last, Style::MUTED);
-    }
+    Some(y)
 }
 
 /// Cell (column, row) of the panel → what it hits: a tab of the strip, a chip of a row, or an
