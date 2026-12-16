@@ -644,11 +644,13 @@ setting both of the first two.
 | `history` | integer | `200` | 0 to 1000 | Entries kept; 0: no history file (never read, never written). |
 | `proc_dir` | path | `"/proc"` | absolute | A testing seam for the kill list (`alpheus-launch --kill`): it decides only which pids are listed (a folder of links to `/proc/<pid>` narrows the list). Start times, ancestors and signals always use the real `/proc`. Leave it alone: the headless tests point it at a folder of their own so that they can never list a real process. |
 | `focus` | command | `["wm-set", "focus-window", "{window}"]` | non-empty, non-blank program that does not contain `{window}`; some element must contain `{window}` | Run to focus a window; `{window}` is `address:0x…` on Hyprland, `id:N` elsewhere. `wm-set` is an external script, see [compositors.md](compositors.md#external-commands). |
-| `copy` | command | `["wl-copy"]` | non-blank program when set | The calculator's Enter, the emoji copy, the notepad's Ctrl+C/X: the text on its standard input; `[]` hides the action. |
+| `copy` | command | `["wl-copy"]` | non-blank program when set | The calculator's Enter, the emoji copy, the notepad's Ctrl+C/X, and a file's Copy path and Copy name: the text on its standard input, never its argv; `[]` hides the action. |
 | `search` | string (URL) | `"https://duckduckgo.com/?q={query}"` | `""`, or `<scheme>://…` holding `{query}` | The `?` prefix's URL; `{query}` is percent-encoded; `""` turns `?` off. |
-| `open` | command | `["xdg-open"]` | non-blank program when set | Opens that URL (appended as the last argument); `[]` turns `?` off. |
+| `open` | command | `["xdg-open"]` | non-blank program when set | Opens that URL (appended as the last argument), and a recent file or folder (its path, the last argument); `[]` turns `?` off and hides a file's Open and the folder fallback of Open folder. |
 | `type` | command | `[]` | non-blank program when set | Shift+Enter on a `:` symbol: the box closes, then the program is started with the symbol on its standard input (`["wtype", "-"]`). It works where the compositor offers virtual-keyboard (Mango, Sway), not on GNOME or KWin; there, leave it empty and Shift+Enter copies like Enter. Some Electron apps mishandle wtype's keymap: copy (Enter) remains. If the first characters are lost, give wtype a delay in the argv (`["wtype", "-s", "50", "-"]`): the daemon arms no timer. `[]` types nothing. |
 | `skin_tone` | string | `"none"` | `none`, `light`, `medium-light`, `medium`, `medium-dark` or `dark` | The tone applied at copy or type time to a symbol that takes one (a hand, a person); two-person sequences stay neutral, and the history keeps the neutral symbol. |
+| `recent_files` | integer | `500` | 0 to 2000 | Recent files and folders kept, newest first, read from GTK's `recently-used.xbel` at each open of the app launcher (nothing between opens). `0` turns the files off entirely: no read, no Files tab, no `~` jump, no file row. |
+| `query_history` | integer | `0` | 0 to 200 | Searches kept for `Ctrl+R`, in `$XDG_STATE_HOME/alpheus/launcher-queries` (mode 0600). `0` (the default) is off: the file is never opened, read or written. Turning it back to `0` does not delete a file written earlier: it stays on disk unread, and you remove it by hand to forget it. |
 
 The `?`, `:`, `$` and `"` prefixes of Mod+Space's All mode are fixed (`:` and `$` are always
 claimed); [the launcher page](features/launcher.md) says what each does.
@@ -660,10 +662,32 @@ claimed); [the launcher page](features/launcher.md) says what each does.
 | `commands` | string | `">"` | non-empty, no leading whitespace | Switches to the `$PATH` commands mode. |
 | `windows` | string | `"w "` | non-empty, no leading whitespace | Switches to the windows mode. |
 | `tools` | string | `"/"` | may be empty (off); no leading whitespace | Jumps into the Tools menu (it swallows a path-like query); `""` turns it off. |
+| `files` | string | `"~"` | may be empty (off); no leading whitespace | Jumps into the Files mode (the recent files); `""` turns it off. |
 
-No prefix may be a prefix of another (equal included). A `tools` the file never sets that clashes
-with your `commands` or `windows` is turned off with a note in the log; one the file sets is
-refused.
+No prefix may be a prefix of another (equal included). A `tools` or `files` the file never sets that
+clashes with your `commands` or `windows` (or `files` with `tools`) is turned off with a note in the
+log; one the file sets is refused. With `recent_files = 0` the `files` prefix does nothing.
+
+### `[[file_actions]]`
+
+Programs run on the selected recent file, listed in the `Ctrl+K` action list after the built-in actions
+and bound to `Alt+1` to `Alt+9` in this order (by the key's position, so on any layout). **At most 9.**
+
+| Key | Type | Default | Bounds | Meaning |
+|---|---|---|---|---|
+| `name` | string | required | 1 to 32 characters, unique | The action's label in the list. |
+| `run` | command | required | non-blank program that is no placeholder; at least one of `{path}`, `{uri}`, `{name}`, `{dir}` as a whole element | Run on the file, with no shell, in a systemd scope like an app. Each placeholder, only as a whole element, becomes exactly one argument: the absolute path, its `file://` URI, the file name, the folder. |
+
+A placeholder inside a longer argument (`--to={path}`) is not replaced and, with no whole-element
+placeholder at all, the entry is refused. `{name}` and `{path}` can begin with `-` (a file called `-rf`),
+so when the program reads options, put `--` before them: `run = ["rm-safe", "--", "{path}"]`.
+[The launcher page](features/launcher.md) describes the list in use.
+
+```toml
+[[file_actions]]
+name = "Send to phone"
+run = ["kdeconnect-cli", "--share", "{path}", "-n", "phone"]
+```
 
 ### `[[sources]]`
 
@@ -740,6 +764,8 @@ terminal = ["foot", "-e"]                        # Terminal=true apps, plain
 terminal_hold = ["foot", "--hold", "-e"]         # a command or typed shell text on Enter: the terminal stays open
 rows = 10                                        # most results listed (3 to 30)
 history = 200                                    # entries kept (0 to 1000; 0: no history file)
+recent_files = 500                               # recent files kept (0 to 2000; 0: files off entirely)
+query_history = 0                                # searches kept for Ctrl+R (0 to 200; 0: off, the file is never read nor written)
 proc_dir = "/proc"                               # testing seam: only narrows which pids the kill list shows; leave it
 focus = ["wm-set", "focus-window", "{window}"]   # run to focus a window; {window} is required (address:0x… on Hyprland, id:N elsewhere)
 copy = ["wl-copy"]                               # the calculator's Enter, the emoji copy, the notepad's Ctrl+C/X: the text on its standard input; [] hides the action
@@ -752,6 +778,11 @@ skin_tone = "none"                               # none, light, medium-light, me
 commands = ">"       # non-empty, no leading space, neither a prefix of the other
 windows = "w "
 tools = "/"          # jumps into the Tools menu; "" turns it off
+files = "~"          # jumps into the Files mode; "" turns it off
+
+# [[file_actions]]   # at most 9, Alt+1 … Alt+9 in this order; a whole-element {path}, {uri}, {name} or {dir} is required
+# name = "Send to phone"
+# run = ["kdeconnect-cli", "--share", "{path}", "-n", "phone"]
 
 [tools]              # the Tools menu (`alpheus-launch --tools`), see features/tools-menu.md
 builtins = true      # false: no built-in entry

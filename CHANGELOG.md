@@ -10,6 +10,16 @@ tables are in [docs/measurements.md](docs/measurements.md). The number in parent
 
 ### Added
 
+- **The launcher finds files.** The Files tab (and `~`) lists the files and folders GTK applications
+  recorded in `recently-used.xbel`, read at each open and never indexed, and up to three of them join
+  a query of two characters or more in All when the name starts with it. `Ctrl+K` lists a file or
+  symbol row's actions: Open (`Enter`), Open folder (`Ctrl+Enter`, `gdbus` to the file manager, with
+  `open` of the folder as the fallback), Copy path (`Ctrl+C`), Copy name (`Ctrl+Shift+C`), Preview
+  (`Ctrl+Space`) and your own `[[file_actions]]` on `Alt+1` to `Alt+9`. Quick Look shows an existing
+  thumbnail (`x-large`, `large`, `normal`) or the head of a text file, loaded on a short-lived thread.
+  `query_history` (off by default) keeps the searches that led to an action for `Ctrl+R`. New keys
+  `recent_files` (500; `0` turns the files off entirely), `query_history`, `prefixes.files` and
+  `[[file_actions]]`. Nothing runs while the box is closed. See [docs/features/launcher.md](docs/features/launcher.md).
 - **Read aloud and dictation.** `[voice] tts` reads the selection (or an area's text) aloud, one sentence
   at a time, with a pill to pause, change the speed, skip and stop: `alpheus-launch --read selection|area|pause|faster|slower|next|stop`.
   `[voice] stt` records and types what you say, or copies it when typing fails: `--dictate`. The
