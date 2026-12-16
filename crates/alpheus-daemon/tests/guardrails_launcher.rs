@@ -500,3 +500,15 @@ fn a_bar_press_swallows_only_a_launcher_it_closed() {
     assert!(body.contains("self.click(qh, i, ev.position.0, b, launcher_was_open)"), "click gets the launcher's own state: {body}");
     assert!(!body.contains("launcher_was_open || notes_was_open"), "the pad's close never swallows the launcher button");
 }
+
+/// Quick Look's content follows the selection on every path that redraws the box (a key, a click, the
+/// catalog's, the files' or the windows' mail re-filtering the rows), so the sync sits in the draw,
+/// before the rows are rendered, and not in the key's outcome alone.
+#[test]
+fn the_draw_syncs_the_preview_before_it_renders() {
+    let prod = production_code_without_comments(&file("features/launcher/surface/draw.rs"));
+    let body = function_body(&prod, "fn launcher_draw(");
+    let sync = body.find("preview_sync(").expect("launcher_draw syncs the preview");
+    let render = body.find("render_with(").expect("launcher_draw renders the rows");
+    assert!(sync < render, "the preview is loaded before the rows are rendered: {body}");
+}

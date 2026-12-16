@@ -6,6 +6,9 @@ use alpheus_paint::pixels;
 
 impl App {
     pub(super) fn launcher_draw(&mut self) {
+        // Every redraw (a key, a click, the catalog's or the windows' mail) first loads the file the
+        // selection now names, when Quick Look is on.
+        outcome::preview_sync(self);
         let height = self.bar.config.height;
         let App { launcher, fonts, roles, .. } = self;
         let Some(open) = launcher.as_mut() else { return };

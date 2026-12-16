@@ -6,7 +6,7 @@ use crate::features::launcher::queries::Queries;
 use smithay_client_toolkit::reexports::client::Proxy;
 use smithay_client_toolkit::registry::ProvidesRegistryState;
 
-/// Quick Look: the file the selection now names is loaded before the draw (capped local reads,
+/// Quick Look: the file the selection now names is loaded before the draw (`launcher_draw`; capped local reads,
 /// nothing when the preview is off).
 pub(super) fn preview_sync(app: &mut App) {
     use crate::features::launcher::files::preview::{PreviewEnv, sync};
