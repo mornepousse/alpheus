@@ -100,7 +100,7 @@ prefix or word prefix only; the `stat` runs on the scan thread, never on the loo
 
 - [x] Lot 0 : preflight, the symbol picker has landed (Task 0)
 - [x] Lot 1 : the keys, the xbel scanner, the mount table, the read on the scan thread (Tasks 1-3)
-- [ ] Lot 2 : the Files mode, files in All, the file rows and card (Tasks 4-6)
+- [x] Lot 2 : the Files mode, files in All, the file rows and card (Tasks 4-6)
 - [ ] Lot 3 : the new keys, the action list, the file activations (Tasks 7-9)
 - [ ] Lot 4 : Open folder, the query history (Tasks 10-12)
 - [ ] Lot 5 : Quick Look (Tasks 13-15)
