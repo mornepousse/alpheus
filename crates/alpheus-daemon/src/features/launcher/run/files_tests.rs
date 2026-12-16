@@ -238,6 +238,30 @@ fn an_acted_query_is_recorded_and_an_esc_closed_one_is_not() {
 }
 
 #[test]
+fn an_unreadable_history_is_never_overwritten_by_one_row() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = private_dir("run-queries-unreadable");
+    let path = d.join("launcher-queries");
+    std::fs::write(&path, "one\ntwo\n").unwrap();
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o0)).unwrap();
+    let fake = FakeExecutor::new();
+    fake.ok("fox", "");
+    let mut l = recording(&path, 50);
+    assert_eq!(type_and_enter(&mut l, "fo", &fake), Ok(Done::Close));
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), "one\ntwo\n", "Failed: the record is skipped");
+    // A link is not ours (`NotOurs`): the target is untouched and the link stays.
+    let real = d.join("real");
+    std::fs::write(&real, "kept\n").unwrap();
+    let link = d.join("linked");
+    std::os::unix::fs::symlink(&real, &link).unwrap();
+    let mut l = recording(&link, 50);
+    assert_eq!(type_and_enter(&mut l, "fo", &fake), Ok(Done::Close));
+    assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+    assert_eq!(std::fs::read_to_string(&real).unwrap(), "kept\n");
+}
+
+#[test]
 fn a_query_is_kept_only_with_the_history_on() {
     let d = private_dir("run-queries-off");
     let path = d.join("launcher-queries");

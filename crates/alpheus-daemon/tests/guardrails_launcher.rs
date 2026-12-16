@@ -431,7 +431,12 @@ fn the_query_history_is_written_only_by_queries_rs() {
     assert_eq!(users, ["features/launcher/run.rs", "features/launcher/surface/outcome.rs"], "who touches the query history");
     let q = production_code_without_comments(&file("features/launcher/queries.rs"));
     assert_eq!(q.matches("write_private(").count(), 1, "one write, through state_file");
-    let (load, save) = (function_body(&q, "pub fn load("), function_body(&q, "pub fn save("));
+    // Both loads go through `read`, the one place the file is opened.
+    for f in ["pub fn load(", "pub fn load_for_update("] {
+        assert!(function_body(&q, f).contains("Self::read("), "{f} reads through `read`");
+    }
+    assert_eq!(q.matches("read_private(").count(), 1, "one read, through state_file");
+    let (load, save) = (function_body(&q, "fn read("), function_body(&q, "pub fn save("));
     assert!(
         load.find("limit > 0").is_some_and(|a| a < load.find("read_private(").unwrap_or(0)),
         "load asks the key before it reads: {load}"

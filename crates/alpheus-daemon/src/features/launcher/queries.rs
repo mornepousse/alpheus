@@ -41,13 +41,26 @@ impl Queries {
     /// empty, the file not opened. At most `limit × (QUERY_MAX + 1)` bytes are read; a line over
     /// `QUERY_MAX`, with a control character or not UTF-8 is skipped, and so is a repeat.
     pub fn load(path: &Path, limit: usize) -> Queries {
+        Self::read(path, limit).0
+    }
+
+    /// `load` for a read-modify-write: `None` when the file exists but cannot be read or is not
+    /// ours (`Failed`, `NotOurs`), so the caller skips the write and never replaces the history
+    /// with one row. Absent, or off (`limit` 0): `Some` of an empty list.
+    pub fn load_for_update(path: &Path, limit: usize) -> Option<Queries> {
+        let (q, readable) = Self::read(path, limit);
+        readable.then_some(q)
+    }
+
+    fn read(path: &Path, limit: usize) -> (Queries, bool) {
         let mut rows: Vec<String> = Vec::new();
-        let Some((dir, name)) = split(path).filter(|_| limit > 0) else { return Queries { rows, limit } };
+        let Some((dir, name)) = split(path).filter(|_| limit > 0) else { return (Queries { rows, limit }, true) };
         let cap = limit.saturating_mul(QUERY_MAX + 1) as u64;
         let (bytes, cut) = match read_private(dir, name, cap) {
             PrivateRead::Bytes(b) => (b, false),
             PrivateRead::TooLarge(b) => (b, true),
-            _ => return Queries { rows, limit },
+            PrivateRead::Absent => return (Queries { rows, limit }, true),
+            PrivateRead::Failed | PrivateRead::NotOurs => return (Queries { rows, limit }, false),
         };
         // Cut at the cap: the last line may be partial, a shorter query that looks valid.
         let whole = if cut { bytes.iter().rposition(|&b| b == b'\n').map_or(0, |i| i + 1) } else { bytes.len() };
@@ -58,7 +71,7 @@ impl Queries {
             }
         }
         rows.truncate(limit);
-        Queries { rows, limit }
+        (Queries { rows, limit }, true)
     }
 
     pub fn rows(&self) -> &[String] {

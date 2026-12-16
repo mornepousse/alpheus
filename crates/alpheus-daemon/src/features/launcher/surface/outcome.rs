@@ -82,8 +82,8 @@ pub(super) fn recall(app: &mut App) {
 pub(super) fn forget_query(app: &mut App, query: &str) {
     if let Some(open) = app.launcher.as_ref()
         && let Some(path) = open.model.queries_path.as_deref()
+        && let Some(mut q) = Queries::load_for_update(path, open.model.config.files.query_history)
     {
-        let mut q = Queries::load(path, open.model.config.files.query_history);
         q.forget(query);
         if q.save(path).is_err() {
             log("launcher queries: unwritable");

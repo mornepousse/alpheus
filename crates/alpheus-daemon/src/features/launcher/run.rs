@@ -331,7 +331,8 @@ pub fn perform(l: &mut Launcher, a: Activation, ctx: &RunContext) -> Result<Done
 /// back: nothing of it stays in memory). Only the fixed word is logged on a failure.
 fn record_query(l: &Launcher) {
     let Some(path) = l.queries_path.as_deref() else { return };
-    let mut q = Queries::load(path, l.config.files.query_history);
+    // A history that exists but cannot be read is left alone, never replaced by one row.
+    let Some(mut q) = Queries::load_for_update(path, l.config.files.query_history) else { return };
     q.record(&l.query);
     if q.save(path).is_err() {
         log("launcher queries: unwritable");
