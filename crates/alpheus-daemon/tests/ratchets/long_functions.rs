@@ -11,7 +11,6 @@ pub const SLACK: usize = 10;
 pub const LONG: &[(&str, &str, usize)] = &[
     ("crates/alpheus-card/src/card.rs", "users_row", 68),
     ("crates/alpheus-card/src/shell.rs", "connect", 68),
-    ("crates/alpheus-center/src/app/keymap.rs", "parse", 68),
     ("crates/alpheus-center/src/app/mouse.rs", "click", 79),
     ("crates/alpheus-center/src/app/run.rs", "parse_options", 65),
     ("crates/alpheus-common/src/displays/profiles.rs", "plan_profile", 87),
