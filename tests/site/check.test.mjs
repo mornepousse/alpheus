@@ -121,3 +121,29 @@ test("a trailing slash on the folder changes nothing", () => {
   const r = runCheck(() => {}, true);
   assert.equal(r.code, 0, r.out);
 });
+
+// Adds `<a href="docs.html?p=...">` links to the copy's index.html.
+function addDocLinks(dir, ...refs) {
+  const p = join(dir, "index.html");
+  const links = refs.map((r) => `<a href="docs.html?p=${r}">x</a>`).join("\n");
+  writeFileSync(p, readFileSync(p, "utf8").replace("</main>", `${links}\n</main>`));
+}
+
+test("links into the reader that name a page and a heading of the docs pass", () => {
+  const r = runCheck((dir) =>
+    addDocLinks(dir, "configuration.md#style", "features/bar.md", "configuration.md#themetoml"),
+  );
+  assert.equal(r.code, 0, r.out);
+});
+
+test("a link into the reader to a page outside the manifest fails", () => {
+  const r = runCheck((dir) => addDocLinks(dir, "decisions.md"));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /not in the manifest/);
+});
+
+test("a link into the reader to a heading the page lacks fails", () => {
+  const r = runCheck((dir) => addDocLinks(dir, "configuration.md#no-such-heading"));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /no heading/);
+});
