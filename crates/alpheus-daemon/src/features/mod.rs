@@ -9,5 +9,6 @@ pub mod portal;
 pub mod power;
 pub mod privacy;
 pub mod resources;
+pub mod shield;
 pub mod voice;
 pub mod wifi;

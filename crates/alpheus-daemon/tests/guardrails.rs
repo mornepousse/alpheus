@@ -964,17 +964,17 @@ fn only_the_runners_capture_and_never_through_a_shell() {
         let prod = production_code(&t);
         if prod.contains(".capture(") {
             assert!(
-                matches!(name.as_str(), "features/launcher/sources.rs" | "shield/run.rs" | "nonblocking.rs"),
+                matches!(name.as_str(), "features/launcher/sources.rs" | "features/shield/run.rs" | "nonblocking.rs"),
                 ".capture( in {name}: it blocks"
             );
         }
         // `run_silent` waits with no bound of its own: the Shield worker's thread alone (and the delegate).
         if prod.contains(".run_silent(") {
-            assert!(matches!(name.as_str(), "shield/run.rs" | "nonblocking.rs"), ".run_silent( in {name}: it blocks");
+            assert!(matches!(name.as_str(), "features/shield/run.rs" | "nonblocking.rs"), ".run_silent( in {name}: it blocks");
         }
         if name == "features/launcher/sources.rs" {
             runner = Some(prod);
-        } else if name == "shield/run.rs" {
+        } else if name == "features/shield/run.rs" {
             shield = Some(prod);
         }
     }
@@ -985,7 +985,7 @@ fn only_the_runners_capture_and_never_through_a_shell() {
     }
     // The Shield runner: a configured argv through `capture`, on its own worker
     // thread (`thread::Builder` is its one way to start it), never a shell and never a detached spawn.
-    let shield = shield.expect("shield/run.rs");
+    let shield = shield.expect("features/shield/run.rs");
     assert!(shield.contains(".capture("), "the Shield runner reads through the executor");
     for never in ["spawn_with_", ".run(", "exec.spawn(", "executor.spawn(", "\"sh\"", "\"-c\"", "shell_argv", "Command::new"] {
         assert!(!shield.contains(never), "{never} in shield/run.rs");
@@ -1227,8 +1227,8 @@ fn nothing_resident_while_the_launcher_is_closed() {
         // command or read runs (one action slot and one read slot, each held until the worker's
         // report), and its one DeadlineTimer, built in `ShieldApp::new`: armed only while a
         // switch waits for its flag (the 5 s grace or the 60 s bound).
-        ("shield/run.rs", "thread::Builder", 1),
-        ("shield/app.rs", "Timer::", 1),
+        ("features/shield/run.rs", "thread::Builder", 1),
+        ("features/shield/app.rs", "Timer::", 1),
         // A capture's worker: the short-lived `alpheus-capture` thread that cuts, encodes and copies or saves one frame,
         // started when the frame arrives and ending with its report (one capture at a time).
         ("captures/app.rs", "thread::Builder", 1),
@@ -1725,8 +1725,8 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "quick/vpn.rs",
     "quick/dnd.rs",
     "quick/shield.rs",
-    "shield/mod.rs",
-    "shield/usb.rs",
+    "features/shield/mod.rs",
+    "features/shield/usb.rs",
     "compositor/mango.rs",
     "sources/mango.rs",
     "compositor/sway.rs",
@@ -1786,8 +1786,8 @@ const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("quick/app.rs", "runs the panel's commands through the executor (spawn_logged, quick_spawn)"),
     ("timer/app.rs", "spawns the alarm sound and the poweroff command through the executor"),
     ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
-    ("shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
-    ("shield/run.rs", "the shield's worker thread and its executor calls"),
+    ("features/shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
+    ("features/shield/run.rs", "the shield's worker thread and its executor calls"),
     ("features/power/app.rs", "runs the session command of a power entry (spawn_session)"),
     ("features/resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
     ("features/launcher/tools/app.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
@@ -1803,7 +1803,7 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "quick notify osd timer features/notes shield features/power features/privacy features/resources features/launcher/tools features/battery features/wifi"
+        "quick notify osd timer features/notes features/shield features/power features/privacy features/resources features/launcher/tools features/battery features/wifi"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
@@ -4347,7 +4347,7 @@ fn the_hooks_are_fed_where_state_changes() {
         ("appearance.rs", "fn publish_mode(", "hooks_mode("),
         ("features/privacy/app.rs", "fn privacy_changed(", "hooks_capture("),
         ("startup.rs", "pub fn run(", "hooks_started("),
-        ("shield/app.rs", "fn shield_readable(", "hooks_shield("),
+        ("features/shield/app.rs", "fn shield_readable(", "hooks_shield("),
     ] {
         let t = text(file);
         assert!(function_body(&t, signature).contains(call), "{signature} in {file} must call {call}");
@@ -5519,6 +5519,10 @@ fn literals_and_rest(call: &str) -> (Vec<String>, String) {
     (quoted, rest)
 }
 
+/// The files of Shield mode whose guardrails read them all.
+const SHIELD_FILES: [&str; 5] =
+    ["features/shield/app.rs", "features/shield/mod.rs", "features/shield/run.rs", "features/shield/usb.rs", "quick/shield.rs"];
+
 /// A log line is one of the closed list's fixed words. No device name, id, `vid:pid`,
 /// command, argument or path: what is left of each whole `log(` call once its literals are removed
 /// names none of them, and every literal is one of the list's (a `<reason>` slot is filled by
@@ -5555,7 +5559,7 @@ fn the_shield_logs_name_nothing() {
     };
     // Every log call of the Shield's own files, and the Shield's lines of the others.
     let mut calls: Vec<(String, String)> = Vec::new();
-    for name in listed("shield", &[], ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"]) {
+    for name in listed("features/shield", &[], SHIELD_FILES) {
         calls.extend(log_calls(&src(name)).into_iter().map(|c| (name.to_string(), c.to_string())));
         // The worker's line goes through `crate::log::write(` rather than the `log` alias.
         calls.extend(call_texts(&src(name), &["log::write("]).into_iter().map(|c| (name.to_string(), c)));
@@ -5609,7 +5613,7 @@ fn the_shield_logs_name_nothing() {
 #[test]
 fn the_shield_watch_is_the_theme_watchs_instance() {
     let files = source_files();
-    for name in listed("shield", &[], ["shield/app.rs", "shield/mod.rs", "shield/run.rs", "shield/usb.rs", "quick/shield.rs"]) {
+    for name in listed("features/shield", &[], SHIELD_FILES) {
         let t = production_code(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1);
         for never in ["Inotify::new", "inotify_", "inotify::"] {
             assert!(!t.contains(never), "{never} in {name}");
@@ -5624,7 +5628,7 @@ fn the_shield_watch_is_the_theme_watchs_instance() {
 #[test]
 fn the_shield_files_have_no_panicking_path() {
     let files = source_files();
-    for name in listed("shield", &[], ["shield/mod.rs", "shield/usb.rs", "shield/run.rs", "quick/shield.rs", "shield/app.rs"]) {
+    for name in listed("features/shield", &[], SHIELD_FILES) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!(", "unreachable!("] {
@@ -5645,14 +5649,18 @@ fn the_shield_files_have_no_panicking_path() {
 #[test]
 fn a_shield_action_is_never_a_capture_and_shutdown_stops_the_commands() {
     let files = source_files();
-    let t = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "shield/run.rs").expect("shield/run.rs").1);
+    let t = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/shield/run.rs").expect("features/shield/run.rs").1,
+    );
     let body = function_body(&t, "pub fn run_job(");
     let list_at = body.find("exec.capture(").expect("the listing's capture");
     let silent_at = body.find("exec.run_silent(").expect("the actions' run_silent");
     assert!(silent_at < list_at, "the actions' branch comes first and returns before the listing's capture");
     assert_eq!(body.matches("exec.capture(").count(), 1);
     // A failed switch and a deadline are judged after one look at the flag.
-    let app = production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == "shield/app.rs").expect("shield/app.rs").1);
+    let app = production_code_without_comments(
+        &files.iter().find(|(p, _)| relative_path(p) == "features/shield/app.rs").expect("features/shield/app.rs").1,
+    );
     let mail = function_body(&app, "fn shield_mail(");
     assert!(
         mail.find("self.shield_readable()").expect("a read in shield_mail") < mail.find("model.done(").expect("model.done"),

@@ -56,7 +56,7 @@ struct World {
     profile: ProfileState,
     config: QuickConfig,
     bluetooth: Option<BtState>,
-    shield: Option<crate::shield::ShieldView>,
+    shield: Option<crate::features::shield::ShieldView>,
     battery: Option<PowerState>,
     charge_limit: Option<bool>,
     night: Option<NightRow>,

@@ -126,7 +126,7 @@ pub enum Mail {
         failed: bool,
     },
     /// A Shield worker's report.
-    Shield(crate::shield::ShieldMail),
+    Shield(crate::features::shield::ShieldMail),
     /// A capture's frame, or the worker's ending.
     Capture(crate::captures::app::CaptureMail),
     Wallpaper(crate::wallpaper::app::WallpaperMail),

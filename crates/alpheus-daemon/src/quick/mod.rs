@@ -160,7 +160,7 @@ pub struct Live<'a> {
     /// The bar's Bluetooth state; None while it is not read (no row).
     pub bluetooth: Option<&'a BtState>,
     /// Shield mode's view; None without `[shield]` (no row).
-    pub shield: Option<crate::shield::ShieldView>,
+    pub shield: Option<crate::features::shield::ShieldView>,
     /// The bar's battery state; None while it is not read (no Battery row).
     pub battery: Option<&'a PowerState>,
     /// `[battery] charge_limit`: the Battery detail's button needs `Some(true)`.

@@ -676,8 +676,13 @@ fn shield_is_its_own_block_dropped_just_before_privacy() {
         let mut b = styled(bar_with_right_modules(), style);
         let at = b.config.modules.iter().position(|m| *m == ModuleId::Volume).unwrap();
         b.config.modules.splice(at..at, [ModuleId::Privacy, ModuleId::Shield]);
-        b.shield =
-            Some(crate::shield::ShieldView { state: Some(true), switching: false, failed_until: None, can_list: false, can_allow: false });
+        b.shield = Some(crate::features::shield::ShieldView {
+            state: Some(true),
+            switching: false,
+            failed_until: None,
+            can_list: false,
+            can_allow: false,
+        });
         let b = with_mic(b);
         for w in (45u16..=140).rev() {
             let g = b.grid("HDMI-A-1", w);

@@ -20,12 +20,12 @@
 //! and docs/features/shield.md.
 
 use crate::actions::Button;
+use crate::features::shield::ShieldView;
+use crate::features::shield::usb::UsbDevice;
 use crate::grid::{Grid, Style, text_width, truncate};
 use crate::keys::Key;
 pub use crate::quick::FAILED_SHOWN;
 use crate::quick::{FAILED_TAG, Line, QuickAction, RUNNING_TAG, moved, nav, note_row, text_row};
-use crate::shield::ShieldView;
-use crate::shield::usb::UsbDevice;
 use std::time::Instant;
 
 /// The most device rows the detail lists (the Bluetooth detail's bound).

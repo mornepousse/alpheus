@@ -321,13 +321,13 @@ impl App {
 
     /// A Shield notice, through the server only while it serves: app `alpheus`,
     /// normal urgency; under do-not-disturb it goes to the history like every notice.
-    pub(crate) fn shield_notice(&mut self, kind: crate::shield::NoticeKind) {
+    pub(crate) fn shield_notice(&mut self, kind: crate::features::shield::NoticeKind) {
         let Some(sh) = self.shield.as_ref() else { return };
         if !self.notifications().is_some_and(|n| n.held()) {
             log("shield: no notification (not serving)");
             return;
         }
-        let n = crate::shield::app::incoming(&kind, &sh.config);
+        let n = crate::features::shield::app::incoming(&kind, &sh.config);
         self.notify_act(move |s| {
             s.act(|c| {
                 c.notify(n, Instant::now(), minute_now());

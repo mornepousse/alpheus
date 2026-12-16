@@ -31,16 +31,16 @@ use crate::config::ShieldConfig;
 use crate::deadline::DeadlineTimer;
 use crate::features::launcher::socket::{Conn, Pending};
 use crate::features::launcher::socket_glue::reply_guarded;
-use crate::log::write as log;
-use crate::popup::PopupBody;
-use crate::quick::shield::ShieldAsk;
-use crate::shield::run::spawn_job;
-use crate::shield::usb::{Parsed, allow_argv};
-use crate::shield::{
+use crate::features::shield::run::spawn_job;
+use crate::features::shield::usb::{Parsed, allow_argv};
+use crate::features::shield::{
     DevicesPlan, ERR_BUSY, ERR_NO_ALLOW, ERR_NOT_CONFIGURED, ERR_OFF, ERR_SAME, ERR_UNKNOWN, Edge, Finish, Job, NoticeKind, Reason,
     RunOutcome, Shield, ShieldMail, ShieldView, VerbCtx, VerbPlan, device_name, devices_body, picked, picker, plan_allow_id, plan_devices,
     plan_verb, read_flag, status_text,
 };
+use crate::log::write as log;
+use crate::popup::PopupBody;
+use crate::quick::shield::ShieldAsk;
 use crate::startup::Mail;
 use crate::wayland::App;
 use alpheus_common::launcher_ipc::{Reply, Request};
@@ -132,7 +132,7 @@ impl ShieldApp {
 
 /// A notice as the server takes it: app `alpheus`, normal urgency, the server's default timeout.
 pub(crate) fn incoming(kind: &NoticeKind, config: &ShieldConfig) -> crate::notify::Incoming {
-    let (summary, body) = crate::shield::notice(kind, config);
+    let (summary, body) = crate::features::shield::notice(kind, config);
     crate::notify::Incoming {
         app_name: "alpheus".into(),
         replaces_id: 0,
@@ -551,7 +551,7 @@ impl App {
     }
 
     /// A read's result for the open detail (dropped when it waits for none).
-    fn shield_panel_listed(&mut self, result: Result<Vec<crate::shield::usb::UsbDevice>, ()>) {
+    fn shield_panel_listed(&mut self, result: Result<Vec<crate::features::shield::usb::UsbDevice>, ()>) {
         let Some(view) = self.bar.shield else { return };
         if let Some(PopupBody::Quick(q)) = self.popup_body_mut() {
             q.shield.set_listing(&view, result);

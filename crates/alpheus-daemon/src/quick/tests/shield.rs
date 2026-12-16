@@ -9,11 +9,11 @@ fn a_click_on_the_shield_module_asks_for_the_shield_focus() {
 
 // ---- the Shield row ----
 
-fn shield_view(state: Option<bool>, can_list: bool, can_allow: bool) -> crate::shield::ShieldView {
-    crate::shield::ShieldView { state, switching: false, failed_until: None, can_list, can_allow }
+fn shield_view(state: Option<bool>, can_list: bool, can_allow: bool) -> crate::features::shield::ShieldView {
+    crate::features::shield::ShieldView { state, switching: false, failed_until: None, can_list, can_allow }
 }
 
-fn shield_world(view: crate::shield::ShieldView) -> World {
+fn shield_world(view: crate::features::shield::ShieldView) -> World {
     let mut w = World::full();
     w.shield = Some(view);
     w
@@ -37,7 +37,7 @@ fn the_shield_row_sits_under_vpn_and_needs_shield() {
 
 #[test]
 fn the_shield_row_draws_its_switch() {
-    let text = |v: crate::shield::ShieldView| {
+    let text = |v: crate::features::shield::ShieldView| {
         let w = shield_world(v);
         let (l, q) = (w.live(), panel_opened_on(&w, Focus::Shield));
         let at = lines(&l, &q).iter().position(|x| *x == Line::Row(Row::Shield)).unwrap();
@@ -118,7 +118,7 @@ fn a_device_row_is_reached_through_the_panels_keys() {
     q.key(&l, Key::Enter, false, t);
     q.shield.set_listing(
         &l.shield.unwrap(),
-        Ok(vec![crate::shield::usb::UsbDevice { id: 7, vid_pid: "1234:5678".into(), name: "Test Stick".into() }]),
+        Ok(vec![crate::features::shield::usb::UsbDevice { id: 7, vid_pid: "1234:5678".into(), name: "Test Stick".into() }]),
     );
     assert_eq!(q.key(&l, Key::Enter, false, t), QuickAction::Shield(ShieldAsk::Allow(7)));
     // A repeat of Enter allows nothing.

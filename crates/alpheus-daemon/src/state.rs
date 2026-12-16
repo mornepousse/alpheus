@@ -129,7 +129,7 @@ pub struct Bar {
     /// by the wiring like `module_colors`; `Flat` until then.
     pub style: BarStyle,
     /// Shield mode's view; None without `[shield]`. Set by `ShieldApp`, never by a message.
-    pub shield: Option<crate::shield::ShieldView>,
+    pub shield: Option<crate::features::shield::ShieldView>,
     /// `dividers`: the output and first cell of the block under the pointer, kept by
     /// `bar_pointer` and read by `bar_background`; None under any other style.
     pub hover: Option<(String, u16)>,

@@ -24,8 +24,8 @@
 //! docs/decisions.md ("Shield commands and reads run on a short-lived thread", "A running Shield
 //! command is never killed at its deadline").
 
-use crate::shield::usb::parse_blocked;
-use crate::shield::{Job, RunOutcome, ShieldMail};
+use crate::features::shield::usb::parse_blocked;
+use crate::features::shield::{Job, RunOutcome, ShieldMail};
 use alpheus_common::exec::{CaptureEnd, CaptureLimits, ExecError, Executor};
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
