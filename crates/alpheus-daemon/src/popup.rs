@@ -38,6 +38,7 @@
 
 use crate::actions::{Button, Wheel};
 use crate::calendar::Calendar;
+use crate::features::power::Power;
 use crate::features::resources::ResourcesPopup;
 use crate::grid::Target;
 use crate::keys::{self, Key, Mods};
@@ -48,7 +49,6 @@ use crate::notify::panel::Panel;
 #[cfg(test)]
 use crate::painter::Frame;
 use crate::painter::{FrameInk, GridPaint};
-use crate::power::Power;
 use crate::quick::Quick;
 use crate::session_bus::codec::Layout;
 use crate::session_bus::menu::{Menu, MenuAction};
@@ -287,7 +287,7 @@ static POPUPS: [PopupOps; 8] = [
     crate::media::app::OPS,
     crate::notify::panel_app::OPS,
     crate::quick::app::OPS,
-    crate::power::app::OPS,
+    crate::features::power::app::OPS,
     crate::privacy::app::OPS,
     crate::features::resources::app::OPS,
     crate::timer::app::OPS,
@@ -408,7 +408,7 @@ pub(crate) fn popup_key_of(event: &KeyEvent, mods: Mods, power: bool) -> Option<
             Some(Key::Char(c)) => !c.is_ascii_alphanumeric(),
             Some(_) => false,
         };
-    if by_position && let Some(digit) = crate::power::position_digit(event.raw_code, mods) {
+    if by_position && let Some(digit) = crate::features::power::position_digit(event.raw_code, mods) {
         return Some(digit);
     }
     typed

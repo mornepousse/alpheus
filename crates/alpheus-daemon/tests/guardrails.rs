@@ -32,9 +32,9 @@ use alpheus_daemon::features::launcher::model::{Activation, Launcher, Outcome};
 use alpheus_daemon::features::launcher::run::{RunContext, SYSTEMD_RUN, Spawner, perform};
 use alpheus_daemon::features::launcher::scan::Catalog;
 use alpheus_daemon::features::launcher::sources::{Entries, SourceEntry};
+use alpheus_daemon::features::power::{Power, PowerAction, PowerEntry};
 use alpheus_daemon::keys::Key;
 use alpheus_daemon::notify::NotifyView;
-use alpheus_daemon::power::{Power, PowerAction, PowerEntry};
 use alpheus_daemon::privacy::{Capture, Indicator};
 use alpheus_daemon::session;
 use alpheus_daemon::session_bus::bus::{Call, DBUS_NAME_FLAG_DO_NOT_QUEUE, Method as TrayMethod, NOTIFICATIONS_NAME_FLAGS, message};
@@ -1732,7 +1732,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "compositor/sway.rs",
     "sources/sway.rs",
     "session.rs",
-    "power/mod.rs",
+    "features/power/mod.rs",
     "privacy/mod.rs",
     "privacy/camera.rs",
     "privacy/camera_app.rs",
@@ -1788,7 +1788,7 @@ const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("features/notes/app.rs", "runs the copy program through the executor (copy_call)"),
     ("shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
     ("shield/run.rs", "the shield's worker thread and its executor calls"),
-    ("power/app.rs", "runs the session command of a power entry (spawn_session)"),
+    ("features/power/app.rs", "runs the session command of a power entry (spawn_session)"),
     ("features/resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
     ("features/launcher/tools/app.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
     ("features/launcher/tools/read.rs", "reads a tool's output on its own thread (spawn_job)"),
@@ -1803,7 +1803,7 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "quick notify osd timer features/notes shield power privacy features/resources features/launcher/tools features/battery features/wifi"
+        "quick notify osd timer features/notes shield features/power privacy features/resources features/launcher/tools features/battery features/wifi"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
@@ -3213,7 +3213,7 @@ fn a_power_entry_naming_sleep_or_dpms_makes_bar_toml_invalid() {
 #[test]
 fn the_power_menu_has_no_panicking_path() {
     let files = source_files();
-    for name in listed("power", &[], ["power/mod.rs", "power/app.rs"]) {
+    for name in listed("features/power", &[], ["features/power/mod.rs", "features/power/app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -3882,7 +3882,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (popup, power_app) = (src("popup.rs"), src("power/app.rs"));
+    let (popup, power_app) = (src("popup.rs"), src("features/power/app.rs"));
     let close = function_body(&popup, "pub fn popup_close(");
     assert!(close.contains("(p.ops().closed)(self)"), "popup_close must let a module popup's hooks run: {close}");
     let row = popup_ops_row(&power_app);
@@ -3898,7 +3898,7 @@ fn the_power_menu_lets_go_of_its_timer_and_runs_only_its_entry() {
     assert!(spawn.contains("entry.command(&self.bar.config)") && spawn.contains("spawn_session("), "{spawn}");
     // The command `power_spawn` hands on is the row's own and nothing else: a fixed row's `[quick]`
     // command, a user row's `run` (nothing past the rows), in exactly two arms.
-    let power_mod = src("power/mod.rs");
+    let power_mod = src("features/power/mod.rs");
     let command = function_body(&power_mod, "pub fn command(self, c: &BarConfig) -> &[String]");
     assert!(command.contains("PowerEntry::Session(s) => s.command(&c.quick),"), "{command}");
     assert!(command.contains("PowerEntry::User(i) => c.power.entry.get(i).map_or(&[], |e| e.run.as_slice()),"), "{command}");
@@ -3925,7 +3925,7 @@ fn power_countdown_closed_popup_disarms_the_timer() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let (power_mod, power_app, wayland) = (src("power/mod.rs"), src("power/app.rs"), src("wayland.rs"));
+    let (power_mod, power_app, wayland) = (src("features/power/mod.rs"), src("features/power/app.rs"), src("wayland.rs"));
     let closed = function_body(&power_app, "pub(crate) fn power_closed(");
     assert!(closed.contains("self.power_timer.sync_opt(self.loop_handle.as_ref(), None, App::power_tick)"), "{closed}");
     let tick = function_body(&power_app, "pub(crate) fn power_tick(");
@@ -3941,7 +3941,7 @@ fn power_countdown_closed_popup_disarms_the_timer() {
     assert!(power.contains("pub counting: Option<Countdown>,"), "{power}");
     for (path, text) in &files {
         let name = relative_path(path);
-        if name == "power/mod.rs" {
+        if name == "features/power/mod.rs" {
             continue;
         }
         let code = production_code_without_comments(text);

@@ -71,7 +71,7 @@ pub fn context(bar: &BarConfig, launcher: &LauncherConfig, timer: bool, join: Jo
         night_light: join.night || !Toggle::NightLight.config(&bar.quick).toggle.is_empty(),
         wifi_qr: false,
         lock: !bar.quick.lock.is_empty(),
-        session: crate::power::any_rows(bar),
+        session: crate::features::power::any_rows(bar),
         reload: !launcher.tools.reload.is_empty(),
         shield: join.shield,
         clipboard: join.clipboard,

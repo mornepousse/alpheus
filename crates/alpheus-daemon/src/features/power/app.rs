@@ -23,10 +23,10 @@
 use crate::actions::Button;
 use crate::config::BarConfig;
 use crate::features::launcher::surface::CloseReason;
+use crate::features::power::{Power, PowerAction, PowerEntry};
 use crate::keys::Key;
 use crate::log::write as log;
 use crate::popup::{Anchor as PopupAnchor, Input, ModulePopup, PopupBody, PopupClose, PopupOps, PopupPointer, no_hook};
-use crate::power::{Power, PowerAction, PowerEntry};
 use crate::quick::app::verb_debounced;
 use crate::wayland::App;
 use alpheus_common::exec::Executor;
@@ -50,7 +50,7 @@ pub(crate) const OPS: PopupOps = PopupOps {
 /// What `--power` answers when the menu has nothing to show (no `[quick]` session command shown
 /// and no `[[power.entry]]`).
 pub(crate) fn power_refusal(config: &BarConfig) -> Option<&'static str> {
-    if !crate::power::any_rows(config) {
+    if !crate::features::power::any_rows(config) {
         return Some("no power menu row is set ([quick] lock, logout, reboot, poweroff, or [[power.entry]])");
     }
     None

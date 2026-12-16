@@ -120,7 +120,7 @@ pub(crate) fn launcher() -> Segment {
 /// lock, logout, reboot and poweroff all empty or hidden by `[power] builtins = false`, and no
 /// `[[power.entry]]`).
 pub(crate) fn power(c: &BarConfig) -> Option<Segment> {
-    crate::power::any_rows(c).then(|| module_segment(ModuleId::Power, vec![piece(POWER.to_string(), Style::NORMAL)]))
+    crate::features::power::any_rows(c).then(|| module_segment(ModuleId::Power, vec![piece(POWER.to_string(), Style::NORMAL)]))
 }
 
 /// The privacy indicators: a glyph per held device, joined by one space, each in

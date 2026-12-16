@@ -45,7 +45,6 @@ pub mod painter;
 pub mod pipewire;
 pub mod placement;
 pub mod popup;
-pub mod power;
 pub mod privacy;
 pub mod quick;
 pub mod retired;
