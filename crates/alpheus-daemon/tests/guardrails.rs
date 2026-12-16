@@ -1747,7 +1747,7 @@ const NO_THREAD_NOR_COMMAND: &[&str] = &[
     "features/launcher/prefix.rs",
     "features/launcher/symbols.rs",
     "features/launcher/symbols/",
-    "resources/mod.rs",
+    "features/resources/mod.rs",
     "sources/resources.rs",
     "timer/mod.rs",
     "timer/popup.rs",
@@ -1789,7 +1789,7 @@ const THREAD_OR_COMMAND_FILES: &[(&str, &str)] = &[
     ("shield/app.rs", "hands the shield's jobs to its worker (shield_spawn)"),
     ("shield/run.rs", "the shield's worker thread and its executor calls"),
     ("power/app.rs", "runs the session command of a power entry (spawn_session)"),
-    ("resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
+    ("features/resources/app.rs", "starts the resource monitor command (spawn_monitor)"),
     ("features/launcher/tools/app.rs", "runs a built-in tool's command (spawn_builtin, tools_spawn)"),
     ("features/launcher/tools/read.rs", "reads a tool's output on its own thread (spawn_job)"),
     ("features/wifi/follow.rs", "runs the failed profile's cleanup through the executor (spawn_logged)"),
@@ -1803,7 +1803,7 @@ fn the_tray_spawns_no_thread() {
     let unmatched = unmatched_entries(NO_THREAD_NOR_COMMAND, &names);
     assert!(unmatched.is_empty(), "NO_THREAD_NOR_COMMAND names no existing file or folder: {unmatched:?}");
     for folder in
-        "quick notify osd timer features/notes shield power privacy resources features/launcher/tools features/battery features/wifi"
+        "quick notify osd timer features/notes shield power privacy features/resources features/launcher/tools features/battery features/wifi"
             .split(' ')
     {
         assert_listed(NO_THREAD_NOR_COMMAND, folder, THREAD_OR_COMMAND_FILES);
@@ -2630,7 +2630,7 @@ fn the_osd_log_guardrail_bites() {
 #[test]
 fn the_resources_popup_has_no_panicking_path() {
     let files = source_files();
-    for name in listed("resources", &[], ["resources/mod.rs", "resources/app.rs"]) {
+    for name in listed("features/resources", &[], ["features/resources/mod.rs", "features/resources/app.rs"]) {
         let t = &files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1;
         let production = production_code(t);
         for p in [".expect(", ".unwrap()", "panic!("] {
@@ -4068,7 +4068,7 @@ fn a_resources_tick_repaints_only_an_open_popup_after_applying_the_reading() {
     let src = |name: &str| {
         production_code_without_comments(&files.iter().find(|(p, _)| relative_path(p) == name).unwrap_or_else(|| panic!("{name}")).1)
     };
-    let app = src("resources/app.rs");
+    let app = src("features/resources/app.rs");
     let tick = function_body(&app, "pub(crate) fn resources_tick(");
     let (applied, shown, painted) = (tick.find("on_message("), tick.find("self.resources_shown()"), tick.find("self.resources_refresh()"));
     assert!(

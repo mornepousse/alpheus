@@ -48,7 +48,6 @@ pub mod popup;
 pub mod power;
 pub mod privacy;
 pub mod quick;
-pub mod resources;
 pub mod retired;
 pub mod segments;
 pub mod session;
