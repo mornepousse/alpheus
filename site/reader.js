@@ -40,9 +40,14 @@ export function resolve(fromPath, href) {
 }
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+const SAFE_LINK = /^(https?|mailto):/i;
+const SAFE_SRC = /^https?:/i;
+// Browsers ignore spaces and control characters inside a scheme (java\tscript:).
+const bare = (u) => u.replace(/[\x00-\x20]/g, "");
 
 export function rewriteHref(fromPath, href, tag) {
-  if (href.startsWith("#") || SCHEME.test(href)) return href;
+  if (href.startsWith("#")) return href;
+  if (SCHEME.test(bare(href))) return SAFE_LINK.test(bare(href)) ? href : "#";
   const hash = href.indexOf("#");
   const target = hash < 0 ? href : href.slice(0, hash);
   const fragment = hash < 0 ? "" : href.slice(hash);
@@ -57,7 +62,7 @@ export function rewriteHref(fromPath, href, tag) {
 }
 
 export function rewriteSrc(fromPath, src, tag) {
-  if (SCHEME.test(src)) return src;
+  if (SCHEME.test(bare(src))) return SAFE_SRC.test(bare(src)) ? src : "";
   const path = resolve(fromPath, src);
   return path === null ? `${REPO}tree/${tag}` : rawUrl(tag, path);
 }

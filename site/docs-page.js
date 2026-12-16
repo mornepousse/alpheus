@@ -7,7 +7,8 @@ import { pageEntry, rawUrl, blobUrl, rewriteHref, rewriteSrc, slugger, render, f
 const main = document.getElementById("main");
 const status = document.getElementById("status");
 const docnav = document.querySelector(".docnav");
-const toc = document.querySelector(".toc ol");
+const tocNav = document.querySelector(".toc");
+const toc = tocNav.querySelector("ol");
 
 const el = (tag, text, attrs = {}) => {
   const e = document.createElement(tag);
@@ -73,6 +74,7 @@ function drawToc() {
       sub.append(li);
     }
   }
+  tocNav.hidden = toc.children.length === 0;
 }
 
 function drawPage(entry, md) {
@@ -81,28 +83,47 @@ function drawPage(entry, md) {
   const slug = slugger();
   for (const h of main.querySelectorAll("h1, h2, h3, h4")) h.id = slug(h.textContent);
   for (const a of main.querySelectorAll("a[href]")) a.setAttribute("href", rewriteHref(fromPath, a.getAttribute("href"), TAG));
-  for (const img of main.querySelectorAll("img[src]")) img.setAttribute("src", rewriteSrc(fromPath, img.getAttribute("src"), TAG));
+  for (const img of main.querySelectorAll("img[src]")) {
+    const src = rewriteSrc(fromPath, img.getAttribute("src"), TAG);
+    if (src === "") img.removeAttribute("src");
+    else img.setAttribute("src", src);
+  }
   drawToc();
   const h1 = main.querySelector("h1");
   document.title = (h1 ? h1.textContent : entry.title) + " · alpheus docs";
   const line = el("p", `Docs of v${VERSION} · `);
   line.append(el("a", "edit on GitHub", { href: blobUrl(TAG, fromPath) }));
-  (h1 ?? main.firstChild).after(line);
-  if (location.hash.length > 1) {
-    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (target) target.scrollIntoView();
+  if (h1) h1.after(line);
+  else main.prepend(line);
+  scrollToHash();
+}
+
+// A malformed hash (#%zz) names nothing: stay at the top.
+function scrollToHash() {
+  if (location.hash.length < 2) return;
+  let id;
+  try {
+    id = decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return;
   }
+  const target = document.getElementById(id);
+  if (target) target.scrollIntoView();
 }
 
 async function load(entry) {
   status.textContent = "Loading…";
+  let md;
   try {
     const res = await fetch(rawUrl(TAG, "docs/" + entry.path));
     if (!res.ok) throw new Error("status");
-    drawPage(entry, await res.text());
+    md = await res.text();
   } catch {
     status.innerHTML = failureHtml(entry.path, TAG);
+    return;
   }
+  // Drawing replaces #status: it stays outside the fetch's error path.
+  drawPage(entry, md);
 }
 
 const p = new URLSearchParams(location.search).get("p");

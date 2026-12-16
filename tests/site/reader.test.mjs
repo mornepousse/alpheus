@@ -86,3 +86,17 @@ test("failureHtml names the file on GitHub", () => {
   assert.ok(h.includes("blob/v0.4.8/docs/features/bar.md"));
   assert.ok(h.includes("could not be loaded"));
 });
+
+test("only http, https and mailto links pass; other schemes become #", () => {
+  for (const h of ["javascript:alert(1)", "JavaScript:x", "data:text/html,x", "vbscript:x", " javascript:x"]) {
+    assert.equal(rewriteHref(f, h, TAG), "#", h);
+  }
+  assert.equal(rewriteHref(f, "HTTPS://example.org/a", TAG), "HTTPS://example.org/a");
+});
+
+test("only http and https images pass; other schemes are dropped", () => {
+  for (const h of ["javascript:x", "data:image/png;base64,AA", "JavaScript:x"]) {
+    assert.equal(rewriteSrc(f, h, TAG), "", h);
+  }
+  assert.equal(rewriteSrc(f, "http://example.org/i.png", TAG), "http://example.org/i.png");
+});
