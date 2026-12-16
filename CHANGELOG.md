@@ -6,6 +6,17 @@ not released yet goes under a new *Unreleased* heading above the latest version.
 code it touches). Costs are measured in release builds, back to back with the build before; the method and the
 tables are in [docs/measurements.md](docs/measurements.md). The number in parentheses after a title is the day of the month the delivery merged.
 
+## [Unreleased]
+
+### Changed
+
+- **The site opens on a living desktop and reads the docs.** The home page shows an alpheus
+  desktop the visitor can recolour and restyle, with the `theme.toml` line that gives the same
+  look, and says how the project is made. Every user doc is read on the site itself, fetched from
+  GitHub at the release tag (`site/docs.html`); the Features cards lead to the feature pages and
+  `install.html` is folded into the docs. One version across every footer, checked by
+  `site/check.sh`. See [docs/releasing.md](docs/releasing.md).
+
 ## [0.4.8] - 2026-12-16
 
 ### Added

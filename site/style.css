@@ -3,7 +3,10 @@
    (nothing downloaded for it); code, names and the menu in JetBrains Mono.
    Colours: the Ink preset (crates/alpheus-common/src/theme/presets.rs),
    dark by default, Ink light when the system asks for light; no colour
-   outside these tokens. */
+   outside these tokens, except in the home page's demo desktop, the one
+   place the presets' own colours appear (the data of desktop-data.js, set
+   as custom properties on the desktop). The doc reader (docs.html) has its
+   own three columns below: navigation, page, table of contents. */
 
 @font-face {
 	font-family: "JetBrains Mono";

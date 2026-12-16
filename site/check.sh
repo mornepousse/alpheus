@@ -1,10 +1,13 @@
 #!/bin/sh
 # Checks the site before it is published, every page of it: every local link
-# is relative and resolves, its #fragment included (an id of the page it names),
-# no resource comes from another host, no inline script (scripts come from the
-# site only, and a JS file names no host but the repository's), every image has
-# alt, width and height, every page has its language, a title and one h1, the
-# footers carry the VERSION of docs.js, and the whole stays within its size budget.
+# is relative and resolves, its #fragment included (an id of the page it names);
+# a link into the reader (docs.html?p=PAGE#heading) names a page of the manifest
+# in docs.js and a heading of that doc; every manifest page exists in the docs;
+# no resource comes from another host; no inline script (scripts come from the
+# site only, and a JS file names no host but the repository's); every image has
+# alt, width and height; every page has its language, a title and one h1; the
+# footers and the reader's noscript link carry the VERSION of docs.js; and the
+# whole stays within its size budget.
 # Usage: sh site/check.sh [dir] [docs]   (default: site, and docs beside it).
 # Exit 1 on any fault.
 # POSIX sh with grep, sed, find, wc: CI's policy job installs nothing else.
